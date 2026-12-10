@@ -1049,7 +1049,11 @@ takes it from there. catenae is built so that this is possible and cheap.
   status.
 - **What is tested is what ships.** The battery runs at both check levels. Coverage is
   measured on the configuration that ships (`boundary`, optimised). The configuration space
-  is finite and written down, and CI names the combinations it runs.
+  is finite and written down, and CI names the combinations it runs. Every push to `main`
+  runs every leg at both levels; a pull request runs `boundary` on every leg and `audit` on
+  four (Linux GCC and Clang, the address and undefined-behaviour sanitizers, the Cortex-M55),
+  waf on Linux GCC alone, and C++20 and 23 are built nightly (the maintainer's choices of
+  2026-12-10, `CLAUDE.md` lists the combinations).
 
 **In CI from C0a:** statement and branch coverage of the compiled core and of each
 instantiation the battery makes; `clang-tidy` and warnings as errors. These approximate a
@@ -1536,9 +1540,10 @@ then terracotta, plum, ochre and sky, on adobe's cream with its brown for ink, `
 too, a palette checked for colour-blind readers in both schemes (by a validator outside the
 repository, whose result `figures.py` records: the first three colours pass on every pair, the
 fourth and fifth only as neighbours, so those two take a dashed and a dotted line), values
-labelled where they first appear, edges and tolerances drawn, light and dark, and for a reader
-who cannot see it a title and a text description in each SVG and alt text where a page places
-it.
+labelled where they first appear, a label in a shade of its series colour that reaches 4.5:1 in
+either scheme, edges and tolerances drawn, light and dark, and for a reader who cannot see it a
+title and a text description in each SVG, which the site gives the image as its description
+beside the alt text where a page places it.
 
 One published site carries the guide and the reference, cross-linked. The icon and favicon
 are in `assets/icon/`.

@@ -12,7 +12,9 @@ of the data drawn in its output's metadata,
 
     {"catenae": {"digest": "<16 hex digits> (<n> arrays)"}}
 
-a hash of each line's points, each collection's offsets, segments or paths and values, each
+a hash of each line's points (a line in data coordinates clipped to its axes' limits, as it is
+drawn, so that a point far off the axes, which can be noise that differs from one CPU to another,
+does not register), each collection's offsets, segments or paths and values, each
 image's values and each patch's outline in its own coordinates, inset axes with their parent's.
 A point's x and y are each rounded to 9 significant digits of their own largest magnitude, and any
 other array to 9 of its own, so that noise far below what is plotted does not register and a
@@ -29,7 +31,9 @@ CATENAE_FIGURES names (scripts/notebooks.py points it at a scratch directory and
 what is written there). The SVG is byte-stable for a given environment (notebooks/requirements.txt
 pins it, and the font, Inter, is Ubuntu 24.04's fonts-inter 4.0+ds-1, its glyphs unhinted, since
 the layout follows the text's extents), carries its title and a text description for a reader who cannot see it, and draws in the
-dark palette where the reader's system asks for a dark scheme. Every colour in an exported figure
+dark palette where the reader's system asks for a dark scheme. Text drawn in a series colour, a
+label beside its curve, is written in that colour's label shade (LABEL), which reaches 4.5:1 in
+either scheme, while the curve keeps the colour itself. Every colour in an exported figure
 must be the house palette's: export() refuses any other, and refuses what carries no colour of its
 own to restyle (black, which matplotlib writes as no fill and the browser fills black, an embedded
 image, a hatch), so that dark mode cannot miss one.
@@ -74,6 +78,24 @@ LINESTYLES = ("-", "-", "-", "--", ":")
 # An ordered series (super_economy, economy, balanced, transparent): turquoise, least to most.
 TIERS = ("#6dbdba", "#2f9f9c", "#1a7a78", "#0d5150")
 
+# Each colour's shade for text, light and dark: a label beside a curve is small type, held to 4.5:1
+# where the colour itself, drawn as a line, need not be. Each keeps its colour's OKLCH hue, its
+# lightness stepped by 0.001 from the colour's own, toward the ink, to the first that reaches 4.5:1
+# on the surface and on the grid (a band's tint), and its chroma where sRGB holds it (the light
+# shades of turquoise, ochre and the second tier keep 0.85 to 0.88 of theirs); a colour that
+# reaches 4.5:1 already is its own shade. The module refuses to load if one falls short.
+LABEL = {
+    TURQUOISE: ("#037372", "#22a39f"),
+    TERRACOTTA: ("#b24219", "#e2724a"),
+    PLUM: ("#7d4a9a", "#a779d1"),
+    OCHRE: ("#866003", "#c08c24"),
+    SKY: ("#2e69a7", "#5f9be0"),
+    TIERS[0]: ("#1a7270", "#539896"),
+    TIERS[1]: ("#037371", "#229c9a"),
+    TIERS[2]: ("#0a7270", "#5cc2bf"),
+    TIERS[3]: ("#0d5150", "#a3e0dd"),
+}
+
 # Each light colour and the dark colour that takes its place, by the role it plays.
 DARK = {
     SURFACE: ("surface", "#1f1915"),
@@ -91,6 +113,22 @@ DARK = {
     TIERS[2]: ("tier3", "#5cc2bf"),
     TIERS[3]: ("tier4", "#a3e0dd"),
 }
+
+def _contrast(a: str, b: str) -> float:
+    """WCAG 2's contrast ratio of two colours written #rrggbb."""
+    def luminance(colour: str) -> float:
+        channels = [int(colour[i:i + 2], 16) / 255.0 for i in (1, 3, 5)]
+        r, g, b = (c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels)
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+    high, low = sorted((luminance(a), luminance(b)), reverse=True)
+    return (high + 0.05) / (low + 0.05)
+
+
+for _colour, (_light, _dark) in LABEL.items():
+    for _shade, _grounds in ((_light, (SURFACE, GRID)), (_dark, (DARK[SURFACE][1], DARK[GRID][1]))):
+        if min(_contrast(_shade, ground) for ground in _grounds) < 4.5:
+            raise ValueError(f"{_colour}'s label shade {_shade} is under 4.5:1 on its surface or grid")
 
 FONTS = "Inter, system-ui, -apple-system, 'Segoe UI', sans-serif"
 
@@ -166,11 +204,23 @@ def _axes(axes):
         yield from _axes(child)
 
 
+def _drawn(line, axes) -> np.ndarray:
+    """A line's points as its axes draw them: in data coordinates, each clipped to the axes' limits.
+    A point past them is not drawn, and one far past them can be the arithmetic's noise (a response
+    in dB where the filter's true value is below the sum's rounding), which differs with a CPU's
+    vector paths; inside the limits a point is its own value, bit for bit."""
+    xy = np.ma.filled(np.ma.asarray(line.get_xydata(), dtype=float), np.nan)
+    if line.get_transform() is axes.transData and xy.ndim == 2 and xy.shape[1] == 2:
+        for column, limits in ((0, axes.get_xlim()), (1, axes.get_ylim())):
+            xy[:, column] = np.clip(xy[:, column], min(limits), max(limits))
+    return xy
+
+
 def _arrays(figure):
     for parent in figure.get_axes():
         for axes in _axes(parent):
             for line in axes.get_lines():
-                yield line.get_xydata()
+                yield _drawn(line, axes)
             for collection in axes.collections:
                 yield collection.get_offsets()
                 if hasattr(collection, "get_segments"):
@@ -306,9 +356,14 @@ def _uncoloured(svg: str) -> list[str]:
     return found
 
 
+_TEXT_TAG = re.compile(r"<(?:text|tspan)\b[^>]*>")
+_FILL_VAR = re.compile(r"fill: var\(--([a-z0-9]+), (#[0-9a-f]{6})\)")
+
+
 def _restyle(svg: str) -> str:
-    """Each palette colour a custom property with its light value as the fallback, the font stack
-    the reader's own, and the dark values where the reader's system asks for them."""
+    """Each palette colour a custom property with its light value as the fallback, text in a series
+    colour its label shade, the font stack the reader's own, and the dark values where the reader's
+    system asks for them."""
     unknown = set()
 
     def var(match: re.Match) -> str:
@@ -321,9 +376,19 @@ def _restyle(svg: str) -> str:
     svg = _COLOUR.sub(var, svg)
     if unknown:
         raise ValueError(f"colours outside the house palette: {', '.join(sorted(unknown))}")
+
+    def label(match: re.Match) -> str:
+        colour = match.group(2)
+        if colour not in LABEL:
+            return match.group(0)
+        return f"fill: var(--{match.group(1)}-label, {LABEL[colour][0]})"
+
+    svg = _TEXT_TAG.sub(lambda tag: _FILL_VAR.sub(label, tag.group(0)), svg)
     svg = _FONT.sub(f"font-family: {FONTS}", svg)
-    light = " ".join(f"--{name}: {colour};" for colour, (name, _) in DARK.items())
-    dark = " ".join(f"--{name}: {value};" for name, value in DARK.values())
+    light = " ".join([f"--{name}: {colour};" for colour, (name, _) in DARK.items()]
+                     + [f"--{DARK[colour][0]}-label: {shades[0]};" for colour, shades in LABEL.items()])
+    dark = " ".join([f"--{name}: {value};" for name, value in DARK.values()]
+                    + [f"--{DARK[colour][0]}-label: {shades[1]};" for colour, shades in LABEL.items()])
     style = (f"<style type=\"text/css\">svg {{ {light} }}\n"
              f"  @media (prefers-color-scheme: dark) {{ svg {{ {dark} }} }}</style>")
     return svg.replace("<style type=\"text/css\">", style + "\n  <style type=\"text/css\">", 1)

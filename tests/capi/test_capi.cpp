@@ -12,6 +12,7 @@
 #include <cstring>
 #include <fstream>
 #include <limits>
+#include <map>
 #include <memory>
 #include <sstream>
 #include <string>
@@ -410,17 +411,25 @@ namespace {
         }
     }
 
+    /// The thread flushing subnormals as the build states, and as it was again when the scope ends.
+    struct flushing_as_built {
+        int was = catenae_c_set_flush_to_zero(CATENAE_FLUSH_TO_ZERO ? 1 : 0);
+
+        flushing_as_built()                                    = default;
+        flushing_as_built(const flushing_as_built&)            = delete;
+        flushing_as_built& operator=(const flushing_as_built&) = delete;
+
+        ~flushing_as_built() {
+            static_cast<void>(catenae_c_set_flush_to_zero(was));
+        }
+    };
+
     // @relation(CAT-CAPI-006, CAT-CAPI-007, scope=function)
     TEST(capi, AStateVariableFilterMadeFromNumbersIsItsStageAndRampsToTheNext) {
         // The thread flushes subnormals as the build states, as a host's audio thread does: the
         // filter checks it at the audit level.
-        struct as_built {
-            int was = catenae_c_set_flush_to_zero(CATENAE_FLUSH_TO_ZERO ? 1 : 0);
-            ~as_built() {
-                static_cast<void>(catenae_c_set_flush_to_zero(was));
-            }
-        } const flushing;
-        catenae_c_layout l{};
+        const flushing_as_built flushing;
+        catenae_c_layout        l{};
         catenae_c_svf_float_layout(&l);
         storage c(l.configuration_size, l.configuration_align);
         storage s(l.state_size, l.state_align);
@@ -636,6 +645,181 @@ namespace {
         EXPECT_EQ(catenae_c_region_feed_push(c.get(), l.configuration_size, s.get(), l.state_size, in.data(), 64, &n),
                   CATENAE_C_OK);
         EXPECT_EQ(n, 64u);
+    }
+
+    /// An entry's configuration and state, kept for its readers once it has run.
+    struct held_entry {
+        catenae_c_layout         l{};
+        std::unique_ptr<storage> configuration;
+        std::unique_ptr<storage> state;
+    };
+
+    /// An entry's input: noise at a quarter of full scale in its format, or any byte of a wire
+    /// format's.
+    template <typename T>
+    void fill(std::vector<T>& values, std::uint32_t& seed) {
+        for (T& v : values) {
+            seed                  = seed * 1664525u + 1013904223u;
+            const std::uint32_t u = seed >> 8; // 24 bits
+            if constexpr (std::is_floating_point<T>::value) {
+                v = static_cast<T>(static_cast<double>(u) / 33554432.0 - 0.25);
+            }
+            else if constexpr (std::is_same<T, std::uint8_t>::value) {
+                v = static_cast<T>(u & 0xffu);
+            }
+            else if constexpr (std::is_same<T, std::int16_t>::value) {
+                v = static_cast<T>((static_cast<std::int32_t>(u >> 8) - 32768) / 4);
+            }
+            else {
+                v = static_cast<T>((static_cast<std::int64_t>(u) - 8388608) * 64);
+            }
+        }
+    }
+
+    template <typename T>
+    bool all_finite(const T* values, std::size_t count) {
+        return std::all_of(values, values + count, [](T v) { return std::isfinite(static_cast<double>(v)); });
+    }
+
+    template <typename T>
+    bool none_nan(const T* values, std::size_t count) {
+        return std::none_of(values, values + count, [](T v) { return std::isnan(static_cast<double>(v)); });
+    }
+
+    template <typename In, typename Out>
+    struct chain_entry {
+        void (*layout)(catenae_c_layout*);
+        catenae_c_status (*copy)(void*, std::size_t);
+        catenae_c_status (*init)(const void*, std::size_t, void*, std::size_t);
+        catenae_c_status (*outputs_for)(const void*, std::size_t, const void*, std::size_t, std::size_t, std::size_t*);
+        catenae_c_status (*process)(const void*, std::size_t, void*, std::size_t, void*, std::size_t, const In*,
+                                    std::size_t, Out*, std::size_t, std::size_t*);
+    };
+
+    /// A chain entry from the configuration it ships, in sixteen calls of 64 frames.
+    template <typename In, std::size_t InValues, typename Out, std::size_t OutValues>
+    void run_chain(const char* name, const chain_entry<In, Out>& e, held_entry& held) {
+        SCOPED_TRACE(name);
+        e.layout(&held.l);
+        const catenae_c_layout& l = held.l;
+        held.configuration        = std::make_unique<storage>(l.configuration_size, l.configuration_align);
+        held.state                = std::make_unique<storage>(l.state_size, l.state_align);
+        storage workspace(l.workspace_size, l.workspace_align);
+        void*   c = held.configuration->get();
+        void*   s = held.state->get();
+        ASSERT_EQ(e.copy(c, l.configuration_size), CATENAE_C_OK);
+        ASSERT_EQ(e.init(c, l.configuration_size, s, l.state_size), CATENAE_C_OK);
+        std::uint32_t   seed = 3;
+        std::vector<In> in(64 * InValues);
+        for (int call = 0; call < 16; ++call) {
+            fill(in, seed);
+            std::size_t frames = 0;
+            ASSERT_EQ(e.outputs_for(c, l.configuration_size, s, l.state_size, 64, &frames), CATENAE_C_OK) << call;
+            std::vector<Out> out(frames * OutValues);
+            std::size_t      written = 0;
+            ASSERT_EQ(e.process(c, l.configuration_size, s, l.state_size, workspace.get(), l.workspace_size, in.data(),
+                                in.size(), out.data(), out.size(), &written),
+                      CATENAE_C_OK)
+                << call;
+            ASSERT_EQ(written, out.size()) << call;
+            ASSERT_TRUE(all_finite(out.data(), out.size())) << call;
+        }
+    }
+
+    template <typename V>
+    struct junction_entry {
+        void (*layout)(catenae_c_layout*);
+        catenae_c_status (*copy)(void*, std::size_t);
+        catenae_c_status (*init)(const void*, std::size_t, void*, std::size_t);
+        catenae_c_status (*push)(const void*, std::size_t, void*, std::size_t, const V*, std::size_t, std::size_t*);
+        catenae_c_status (*pull)(const void*, std::size_t, void*, std::size_t, V*, std::size_t, std::size_t*);
+        catenae_c_status (*report)(const void*, std::size_t, const void*, std::size_t, void*, std::size_t);
+    };
+
+    /// A junction entry from the configuration it ships: 32 pushes and pulls of 16 frames, in turn.
+    template <typename V, std::size_t Values>
+    void run_junction(const char* name, const junction_entry<V>& e, held_entry& held) {
+        SCOPED_TRACE(name);
+        e.layout(&held.l);
+        const catenae_c_layout& l = held.l;
+        held.configuration        = std::make_unique<storage>(l.configuration_size, l.configuration_align);
+        held.state                = std::make_unique<storage>(l.state_size, l.state_align);
+        storage report(l.report_size, l.report_align);
+        void*   c = held.configuration->get();
+        void*   s = held.state->get();
+        ASSERT_EQ(e.copy(c, l.configuration_size), CATENAE_C_OK);
+        ASSERT_EQ(e.init(c, l.configuration_size, s, l.state_size), CATENAE_C_OK);
+        std::uint32_t  seed = 5;
+        std::vector<V> in(16 * Values);
+        std::vector<V> out(16 * Values);
+        for (int round = 0; round < 32; ++round) {
+            fill(in, seed);
+            std::size_t n = 0;
+            ASSERT_EQ(e.push(c, l.configuration_size, s, l.state_size, in.data(), in.size(), &n), CATENAE_C_OK)
+                << round;
+            ASSERT_LE(n, in.size()) << round;
+            ASSERT_EQ(e.pull(c, l.configuration_size, s, l.state_size, out.data(), out.size(), &n), CATENAE_C_OK)
+                << round;
+            ASSERT_LE(n, out.size()) << round;
+            ASSERT_TRUE(all_finite(out.data(), out.size())) << round;
+        }
+        EXPECT_EQ(e.report(c, l.configuration_size, s, l.state_size, report.get(), l.report_size), CATENAE_C_OK);
+    }
+
+    // @relation(CAT-CAPI-006, scope=function)
+    TEST(capi, EveryEntryRunsFromTheConfigurationItShips) {
+        // Every row of the manifest, where the tests above take one entry of a kind: each chain in
+        // sixteen calls of 64 frames, each writing exactly the values its outputs_for promised, a
+        // floating-point output finite; each junction pushed and pulled; then each reader, none of
+        // its values NaN (a loudness meter reads silence as minus infinity). The notebooks run every
+        // entry too, on one host; this runs them wherever the battery runs. The thread flushes
+        // subnormals as the build states, which a recursive stage checks at the audit level.
+        const flushing_as_built           flushing;
+        std::map<std::string, held_entry> held;
+#define CATENAE_C_TEST_RUN_CHAIN(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign, wcap, walign,   \
+                                 share)                                                                                \
+    run_chain<in_type, in_vpf, out_type, out_vpf>(                                                                     \
+        #name,                                                                                                         \
+        chain_entry<in_type, out_type>{catenae_c_##name##_layout, catenae_c_##name##_configuration_copy,               \
+                                       catenae_c_##name##_init, catenae_c_##name##_outputs_for,                        \
+                                       catenae_c_##name##_process},                                                    \
+        held[#name]);
+#define CATENAE_C_TEST_RUN_JUNCTION(name, value_type, vpf, ccap, calign, scap, salign, rcap, ralign)                   \
+    run_junction<value_type, vpf>(#name,                                                                               \
+                                  junction_entry<value_type>{catenae_c_##name##_layout,                                \
+                                                             catenae_c_##name##_configuration_copy,                    \
+                                                             catenae_c_##name##_init, catenae_c_##name##_push,         \
+                                                             catenae_c_##name##_pull, catenae_c_##name##_report},      \
+                                  held[#name]);
+#define CATENAE_C_TEST_COUNT(...) ++rows;
+#define CATENAE_C_TEST_READ(name, reader, value_type, count)                                                           \
+    {                                                                                                                  \
+        const auto                    found = held.find(#name);                                                        \
+        std::array<value_type, count> values{};                                                                        \
+        if (found == held.end() || !found->second.configuration || !found->second.state) {                             \
+            ADD_FAILURE() << #name "_" #reader " reads an entry that did not run";                                     \
+        }                                                                                                              \
+        else {                                                                                                         \
+            const held_entry& e = found->second;                                                                       \
+            EXPECT_EQ(catenae_c_##name##_##reader(e.configuration->get(), e.l.configuration_size, e.state->get(),      \
+                                                  e.l.state_size, values.data(), count),                               \
+                      CATENAE_C_OK)                                                                                    \
+                << #name "_" #reader;                                                                                  \
+            EXPECT_TRUE(none_nan(values.data(), values.size())) << #name "_" #reader;                                  \
+        }                                                                                                              \
+    }
+        CATENAE_C_MANIFEST(CATENAE_C_TEST_RUN_CHAIN, CATENAE_C_TEST_RUN_JUNCTION, CATENAE_C_SKIP, CATENAE_C_SKIP,
+                           CATENAE_C_SKIP, CATENAE_C_SKIP)
+        std::size_t rows = 0;
+        CATENAE_C_MANIFEST(CATENAE_C_TEST_COUNT, CATENAE_C_TEST_COUNT, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP,
+                           CATENAE_C_SKIP)
+        EXPECT_EQ(held.size(), rows); // each entry's name its own
+        CATENAE_C_MANIFEST(CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP,
+                           CATENAE_C_TEST_READ)
+#undef CATENAE_C_TEST_RUN_CHAIN
+#undef CATENAE_C_TEST_RUN_JUNCTION
+#undef CATENAE_C_TEST_COUNT
+#undef CATENAE_C_TEST_READ
     }
 
 } // namespace

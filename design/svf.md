@@ -2,11 +2,11 @@
 
 # The state-variable filter: its design
 
-This is the design of `svf<S, Ch, Sections>`, the stage of milestone CS, in the detail it is to be
-written from. `PLAN.md` says what is decided (D58) and what CS's four pull requests
-are; this document says how: every formula, every type, every file, every test, and what the
-maintainer chose of it (section 15). Where the two disagree, `PLAN.md` is right and this
-document is wrong.
+This is the detailed design of `svf<S, Ch, Sections>` and of its designer, `svf_design<S,
+Sections>`: every formula, every type and what the maintainer chose of it (section 15). `PLAN.md`
+says what is decided (D58); where the two disagree, `PLAN.md` is right and this notebook is wrong.
+It was written as `docs/design/svf.md`, the document milestone CS was built from, and became this
+notebook in CA's third pull request, its sections numbered as they were.
 
 **Revised 2026-12-06, after its audit** (`docs/audits/2026-12-06-svf-design.md`, 53 findings, 18
 of them major) and the maintainer's agreement the same day to the ten choices that record left
@@ -14,22 +14,78 @@ him (A to J, section 15). The filter's shape and its formulas held and are as th
 changed is what was stated of the ideal row and is now stated of the words a stage holds: the
 bounds on Q and the check of the words' damping (2.2, 5.2), the tails and the residue (7), the
 latency deviation's definition (6), what a moving design does to the states (8.4), and fixed
-point, which is now one 64-bit kernel in three formats, saturating, with its acceptance counted
-(10). `docs/audits/2026-12-06-svf-design-response.md` says what was done for each finding.
+point, which became one 64-bit kernel in three formats, saturating, with its acceptance counted
+(10), and then q15 on 32-bit states (10.10, 10.11).
+`docs/audits/2026-12-06-svf-design-response.md` says what was done for each finding.
 
-It is a working document. When a pull request lands, what it settled moves to where the library
-keeps such things (the cards, the requirements, the contract pages) and this document says so
-beside it; when CS is done the document is evidence, as `docs/fit.md` is.
+**Where its numbers come from.** A number here is printed by a cell, never typed into the prose,
+and a claim the prose makes of one is pinned by a cell tagged `assert`, with its tolerance, which
+cites the units it checks (section 13). Each cell runs one of three things:
 
-Each number below is the output of `docs/sketches/svf/model.py`, a numpy model of this design that
-is not library code, and is quoted with the section of the model that prints it:
-`python3 docs/sketches/svf/model.py <section>`. Section 13 lists the eight.
+- **the C++**, through the design bridge (`design/catenae_design_py.py` over
+  `design/bridge/svf.cpp`): `make()` in every format, the stage run over a signal with its design
+  changed at given frames, and the kernel's own pieces. A figure of `float` or of fixed point is
+  always the C++'s, whose bits are the battery's;
+- **the model**, a second implementation of this design in `double` (numpy's `float64` and
+  Python's own floats and integers), labelled as such where it is defined. It was
+  `docs/sketches/svf/model.py`; its `double` code is in the cells below, and where it emulated
+  `float` with numpy's `float32` the C++ stands in its place. Its prototype of the fixed-point
+  kernel is kept as one (10.3);
+- **a record**, a cell holding what was measured once and cannot be measured again here: the
+  ratchet's counts on cores the notebook does not run on, a removed sketch's tables. Each names
+  its run or its commit.
+
+The long sweeps (`tails`, `stall`, `latency` and `fixed`) are the data path: `python3
+scripts/notebooks.py execute --full design/svf` runs them and writes `design/data/svf/`, which an
+ordinary execution reads. Each data file records numpy's version and the CPU features its loops
+dispatched to on the host that wrote it.
 
 Contents: 1 scope and sources; 2 the filter; 3 the responses; 4 the public surface; 5 the
-designer; 6 latency; 7 tails; 8 the ramp; 9 floating point; 10 fixed point; 11 the requirements;
-12 the battery; 13 the model; 14 the four pull requests, file by file; 15 what was decided and
-what is open; 16 what would stop the work.
+designer; 6 latency; 7 tails; 8 the ramp; 9 floating point; 10 fixed point; 11 where it sits; 12
+the battery; 13 the units; 14 the four pull requests, file by file; 15 what was decided and what
+is open; 16 what would stop the work.
 
+```{code-cell} ipython3
+import json
+import math
+import pathlib
+from fractions import Fraction
+
+import matplotlib.pyplot as plt
+import numpy as np
+
+import catenae_design_py as design
+import figures
+
+figures.install("svf")
+lib = design.load()
+FIXED = ("q15", "q31", "q4_27")
+
+
+def made(fmt, response, f, sections=1, q=0.70710678118654752, resonance=0.0, gain_db=0.0, position=0.0,
+         ramp_frames=0):
+    """The C++ design, `svf_design<S, sections>::make()` in `fmt`, or the name of the status it refused
+    with. Beside what make() holds, its `words`: each section's (g, k, m0, m1, m2, a1, a2) as numbers,
+    a fixed format's Q5.26 and Q1.30 words scaled to them, exactly."""
+    m = lib.svf_make(fmt, sections, design.svf_spec(response, f, q, resonance, position, gain_db, ramp_frames))
+    if isinstance(m, str):
+        return m
+    row, pair = (2.0 ** 26, 2.0 ** 30) if fmt in FIXED else (1.0, 1.0)
+    m["words"] = [tuple(float(v) / row for v in m["rows"][s]) + tuple(float(v) / pair for v in m["derived"][s])
+                  for s in range(sections)]
+    return m
+
+
+def spec(response, f, q=0.70710678118654752, resonance=0.0, gain_db=0.0, position=0.0, ramp_frames=0):
+    return design.svf_spec(response, f, q, resonance, position, gain_db, ramp_frames)
+
+
+def db(v):
+    return 20.0 * math.log10(v)
+
+
+print(f"the bridge: {lib.path.name}; numpy {np.__version__}")
+```
 
 ## 1. Scope and sources
 
@@ -38,9 +94,9 @@ it runs, the stage moving to the new design over a ramp; ten responses; `float`,
 q31 and Q4.27; its designer; its harness rows, example, C ABI section, notebook and guide chapter.
 
 **Out.** A cutoff that follows a signal (pull request 4, which waits on the control input of
-`PLAN.md` section 13). Nonlinear or self-oscillating variants, a one-pole section, odd orders.
-Oversampling (the caller's, with `oversample`). A ramp whose law is anything but linear in the
-design's own numbers. A Q above 100 or below 1/16.
+`PLAN.md` section 13; section 15.1 says where it stands). Nonlinear or self-oscillating variants,
+a one-pole section, odd orders. Oversampling (the caller's, with `oversample`). A ramp whose law is
+anything but linear in the design's own numbers. A Q above 100 or below 1/16.
 
 **Sources.** The filter is Simper's: A. Simper, "Solving the continuous SVF equations using
 trapezoidal integration and equivalent currents" (Cytomic, 2013), whose kernel, mixes and names
@@ -105,9 +161,147 @@ b1 = (-2 n2 + 2 n0 g^2) / a0       a2' = (1 - k g + g^2) / a0
 b2 = (n2 - n1 g + n0 g^2) / a0
 ```
 
-The model's kernel is this transfer function to 1.54e-11, the largest difference between the
-spectrum of its impulse response and the function over 240 designs (`responses`). The battery
-compares the stage with `biquad` through these five.
+The model below is these formulas and those of section 3 in `double`. It designs a section's row as
+the designer does and holds what a `double` stage would; with it, the biquad above and the
+cookbook's own coefficients, which the battery compares the stage with.
+
+```{code-cell} ipython3
+# The model, in double: not the library's. Sections 2 and 3's formulas over Python's floats.
+K_MIN, K_MAX = 1.0 / 100.0, 16.0                 # the bounds on k = 1 / Q in every format
+RESPONSES = ("lowpass", "highpass", "bandpass", "notch", "allpass", "peak", "bell", "low_shelf", "high_shelf")
+BUTTERWORTH_Q = {
+    1: (0.70710678118654752,),
+    2: (0.54119610014619698, 1.30656296487637653),
+    4: (0.50979557910415917, 0.60134488693504529, 0.89997622313641570, 2.56291544774150618),
+}
+
+
+def g_of(f):
+    """g = tan(pi f), by its reciprocal above a quarter of the rate."""
+    return math.tan(math.pi * f) if f <= 0.25 else 1.0 / math.tan(math.pi * (0.5 - f))
+
+
+def row_of(response, g, k, a, position):
+    """A section's row (g, k, m0, m1, m2) from its g, its k and the gain's A, by section 3."""
+    mixes = {"lowpass": (0.0, 0.0, 1.0), "highpass": (1.0, -k, -1.0), "bandpass": (0.0, 1.0, 0.0),
+             "notch": (1.0, -k, 0.0), "peak": (1.0, -k, -2.0), "allpass": (1.0, -2.0 * k, 0.0)}
+    if response in mixes:
+        return (g, k) + mixes[response]
+    if response == "bell":
+        k = k / a
+        return (g, k, 1.0, k * (a * a - 1.0), 0.0)
+    if response == "low_shelf":
+        return (g / math.sqrt(a), k, 1.0, k * (a - 1.0), a * a - 1.0)
+    if response == "high_shelf":
+        return (g * math.sqrt(a), k, a * a, k * (1.0 - a) * a, 1.0 - a * a)
+    stop = ((0.0, 0.0, 1.0), (0.0, 1.0, 0.0), (1.0, -k, -1.0), (1.0, -k, 0.0), (0.0, 0.0, 1.0))
+    p = min(max(position, 0.0), 1.0) * 4.0       # the morph
+    i = min(int(p), 3)
+    t = p - i
+    return (g, k) + tuple(stop[i][j] + t * (stop[i + 1][j] - stop[i][j]) for j in range(3))
+
+
+def ideal_rows(response, f, sections=1, q=0.70710678118654752, resonance=0.0, gain_db=0.0, position=0.0):
+    """The sections' rows: one section at its Q, or the Butterworth spread with a resonance (3.2)."""
+    g = g_of(f)
+    a = math.exp(gain_db * math.log(10.0) / 40.0)
+    if sections == 1:
+        return [row_of(response, g, 1.0 / q, a, position)]
+    rows = []
+    for i, bq in enumerate(BUTTERWORTH_Q[sections]):
+        k = 1.0 / bq
+        if i == sections - 1:
+            k = max(k * (1.0 - resonance), K_MIN)
+        rows.append(row_of(response, g, k, a, position))
+    return rows
+
+
+def stored(rows):
+    """What a double stage holds: each row with a1 and a2 beside it."""
+    out = []
+    for g, k, m0, m1, m2 in (r[:5] for r in rows):
+        a1 = 1.0 / (1.0 + g * (g + k))
+        out.append((g, k, m0, m1, m2, a1, g * a1))
+    return out
+
+
+def biquad_of(row):
+    """A section as b0, b1, b2, a1, a2 (2.1)."""
+    g, k, m0, m1, m2 = (float(v) for v in row[:5])
+    n2, n1, n0 = m0, m0 * k + m1, m0 + m2
+    a0 = 1.0 + k * g + g * g
+    return ((n2 + n1 * g + n0 * g * g) / a0, (-2.0 * n2 + 2.0 * n0 * g * g) / a0, (n2 - n1 * g + n0 * g * g) / a0,
+            2.0 * (g * g - 1.0) / a0, (1.0 - k * g + g * g) / a0)
+
+
+def response_of(rows, f):
+    """The cascade's frequency response at f cycles per sample, by its biquads."""
+    z = np.exp(-2j * np.pi * np.asarray(f, dtype=np.float64))
+    h = np.ones_like(z)
+    for row in rows:
+        b0, b1, b2, a1, a2 = biquad_of(row)
+        h = h * (b0 + b1 * z + b2 * z * z) / (1.0 + a1 * z + a2 * z * z)
+    return h
+
+
+def cookbook(response, f, q, gain_db):
+    """Bristow-Johnson's section, normalised."""
+    w = 2.0 * math.pi * f
+    c, s = math.cos(w), math.sin(w)
+    al = s / (2.0 * q)
+    a = 10.0 ** (gain_db / 40.0)
+    r = 2.0 * math.sqrt(a) * al
+    table = {
+        "lowpass": ((1 - c) / 2, 1 - c, (1 - c) / 2, 1 + al, -2 * c, 1 - al),
+        "highpass": ((1 + c) / 2, -(1 + c), (1 + c) / 2, 1 + al, -2 * c, 1 - al),
+        "bandpass": (s / 2, 0.0, -s / 2, 1 + al, -2 * c, 1 - al),
+        "notch": (1.0, -2 * c, 1.0, 1 + al, -2 * c, 1 - al),
+        "allpass": (1 - al, -2 * c, 1 + al, 1 + al, -2 * c, 1 - al),
+        "bell": (1 + al * a, -2 * c, 1 - al * a, 1 + al / a, -2 * c, 1 - al / a),
+        "low_shelf": (a * ((a + 1) - (a - 1) * c + r), 2 * a * ((a - 1) - (a + 1) * c), a * ((a + 1) - (a - 1) * c - r),
+                      (a + 1) + (a - 1) * c + r, -2 * ((a - 1) + (a + 1) * c), (a + 1) + (a - 1) * c - r),
+        "high_shelf": (a * ((a + 1) + (a - 1) * c + r), -2 * a * ((a - 1) + (a + 1) * c),
+                       a * ((a + 1) + (a - 1) * c - r), (a + 1) - (a - 1) * c + r, 2 * ((a - 1) - (a + 1) * c),
+                       (a + 1) - (a - 1) * c - r),
+    }
+    b0, b1, b2, a0, a1, a2 = table[response]
+    return (b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0)
+
+
+def peak_db(rows, points=1 << 17):
+    """The cascade's largest gain over the band, in dB, on a grid of `points`."""
+    f = (np.arange(points) + 0.5) / (2.0 * points)
+    return db(float(np.max(np.abs(response_of(rows, f)))))
+```
+
+The stage's kernel computes this transfer function. Below, the `double` stage's impulse response,
+from the C++, against the transfer function of the row its own `make()` made, over designs of every
+response from a hundredth of the rate to near half of it:
+
+```{code-cell} ipython3
+n = 1 << 15
+impulse = np.zeros(n)
+impulse[0] = 1.0
+kernel_cases, kernel_worst = 0, 0.0
+for response in RESPONSES + ("morph",):
+    for f in (0.01, 0.1, 0.25, 0.4, 0.49):
+        for q in (0.5, 0.7071, 2.0):
+            for gain in ((-12.0, 6.0, 24.0) if response in ("bell", "low_shelf", "high_shelf") else (0.0,)):
+                m = made("double", response, f, 1, q, gain_db=gain, position=0.3)
+                h = np.fft.rfft(lib.svf_run("double", 1, [(0, spec(response, f, q, gain_db=gain, position=0.3))],
+                                            impulse))
+                err = float(np.max(np.abs(h - response_of(m["words"], np.arange(len(h)) / n))))
+                kernel_worst, kernel_cases = max(kernel_worst, err), kernel_cases + 1
+print(f"the double stage's impulse response against its row's transfer function, {kernel_cases} designs: "
+      f"largest difference {kernel_worst:.2e}")
+```
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-U01)
+design.bounded("the kernel against its transfer function, largest difference", kernel_worst, 1e-10, "{:.2e}")
+```
 
 ### 2.2 What the form gives, and what it does not
 
@@ -122,11 +316,65 @@ the words a stage holds, where it is what the stage does.
    `float` at 1e-5 of the rate and Q 1000 it does: `a1` rounds to 1 and the filter grows. So the
    design is bounded and checked, not assumed (choice C): `k` is from 1/100 to 16 in every
    format, and `make()` and `from_table()` refuse a design whose words' damping,
-   `2 (1 - a1 - g a2)`, is not within an eighth of the row's, `2 k a2` (5.2). Within the bounds
-   no `float` design is refused and the words' damping is the row's within 1.6 %, worst at Q 100;
-   outside them the check is what stands: of 400 float designs at Q 1000 between 1e-5 and 1e-4 of
-   the rate, 102 are not stable, 306 are refused, and none that is not stable is accepted
-   (`words`).
+   `2 (1 - a1 - g a2)`, is not within an eighth of the row's, `2 k a2` (5.2). The cell below
+   makes `float` designs across the frequency bounds at five Qs from the bounds' ends and holds
+   each one's words to the row: within the bounds `make()` refuses none, and the words' damping,
+   in exact arithmetic, is the row's within the fraction it prints, worst at Q 100. Outside them
+   the check is what stands. The C++ designer refuses such a spec before it computes a row, so
+   there the words are the `double` row rounded to `float`, `g` and `k`, with `a1`, `a2` and the
+   check computed from them by the C++ kernel's own functions: between 1e-5 and 1e-4 of the rate
+   at Q 1000 some designs are not stable, more are refused, and none that is not stable is
+   accepted.
+
+```{code-cell} ipython3
+def exact_damping(g, a1, a2):
+    """2 (1 - a1 - g a2) of three binary numbers, exactly."""
+    return 2 * (1 - Fraction(a1) - Fraction(g) * Fraction(a2))
+
+
+bound_freqs = ([10.0 ** e for e in np.linspace(-4.0, math.log10(0.25), 80)]
+               + [0.5 - 10.0 ** e for e in np.linspace(-4.0, math.log10(0.25), 80)])
+damping_rows = []
+for q in (1.0 / K_MAX, 0.7071, 10.0, 50.0, 1.0 / K_MIN):
+    worst, at, refused = 0.0, None, 0
+    for f in bound_freqs:
+        m = made("float", "lowpass", f, 1, q)
+        if isinstance(m, str):
+            refused += 1
+            continue
+        g, k, _, _, _, a1, a2 = m["words"][0]
+        ideal = 2 * Fraction(k) * Fraction(a2)
+        err = abs(float((exact_damping(g, a1, a2) - ideal) / ideal))
+        if err > worst:
+            worst, at = err, f
+    damping_rows.append((q, worst, at, refused))
+    print(f"Q {q:8.4f}, {len(bound_freqs)} corners from 1e-4 to 1/2 - 1e-4: the words' damping off the row's "
+          f"by at most {100 * worst:.3f} % (at {at:.6g}); refused {refused}")
+
+outside = {}
+for q, lo in ((1000.0, 1e-4), (1e4, 1e-4), (1000.0, 1e-5), (100.0, 1e-5)):
+    fs = [10.0 ** e for e in np.linspace(math.log10(lo), math.log10(lo * 10.0), 400)]
+    g = np.array([np.float32(g_of(f)) for f in fs], dtype=np.float64)          # the double row, rounded to float
+    k = np.full(len(fs), float(np.float32(1.0 / q)))
+    d = lib.svf_derive("float", g, k)
+    unstable = np.array([exact_damping(gi, a1, a2) <= 0 for gi, a1, a2 in zip(g, d["a1"], d["a2"])])
+    outside[(q, lo)] = (int(unstable.sum()), int((~d["damped"]).sum()), int((unstable & d["damped"]).sum()))
+    print(f"outside the bounds, Q {q:g} from {lo:g} to {10 * lo:g}, {len(fs)} designs: {outside[(q, lo)][0]} not stable, "
+          f"{outside[(q, lo)][1]} refused, {outside[(q, lo)][2]} not stable and accepted")
+```
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-U02, CAT-SVF-DESIGN-U06)
+assert all(r[3] == 0 for r in damping_rows), "a float design inside the bounds was refused"
+design.bounded("the words' damping off the row's inside the bounds, largest fraction", max(r[1] for r in damping_rows),
+               0.02, "{:.4f}")
+assert max(damping_rows, key=lambda r: r[1])[0] == 1.0 / K_MIN, "the worst is not at Q 100"
+assert outside[(1000.0, 1e-5)][0] > 0 and outside[(1000.0, 1e-5)][1] > outside[(1000.0, 1e-5)][0]
+assert all(v[2] == 0 for v in outside.values()), "a design that is not stable was accepted"
+```
+
 2. **The row's gain at DC is exact, whatever `g` rounds to; a `float` stage has a dead band
    beneath it.** Settled on a constant input, `ic1` is constant, so `v1 = ic1` and then `v1 = 0`;
    so `v2 = ic2`, `v3 = 0`, and `v2 = v0`: no cancellation among coefficients, where the direct
@@ -134,18 +382,82 @@ the words a stage holds, where it is what the stage does.
    algebra's fixed point. In `float` the integrator's step `g v1` is added to an `ic2` near the
    input's level, and a step below half that level's last bit is lost: about `1e-7 / f` of a
    large DC is the band in which the filter does not move. A step settles well, which is the
-   measure kindest to the form: an order-2 Butterworth low-pass in `float` settles within
-   0.0007 dB of unity at 1e-3, 2e-4 and 1e-4 of the rate at 0, -40 and -80 dBFS, where the direct
-   form at 1e-4 is 1.2, -1.0 and -3.1 dB off. A small signal riding on a large one does not: a
-   tone at a quarter of the corner, 80 dB under a DC of 0.5, comes out 0.90 dB low at a corner of
-   1e-3, and at 1e-4 it is 0.83 dB low when 60 dB under and gone when 80 dB under (`float`). The
-   card states the band with that table. In fixed point the states have 24 to 40 bits below the
-   sample's last, and every step the model runs settles on its input exactly (section 10).
+   measure kindest to the form: the first table below is an order-2 Butterworth low-pass in
+   `float` settling on a step at three corners and three levels, beside a `float` direct form
+   whose coefficients were made in `double`. A small signal riding on a large one does not: the
+   second is a tone at a quarter of the corner under a DC of 0.5, which comes out low when it is
+   far enough under, and at the lowest corner is gone. The card states the band with that table.
+   In fixed point the states have 10 to 24 bits below the sample's last, and a step settles on
+   its input exactly from each response's lowest corner (section 10).
+
+```{code-cell} ipython3
+settled = {}
+print("settled gain in dB of an order-2 Butterworth low-pass from a step (exactly 0), in float:")
+print("  corner   level    svf       direct form (transposed II, its coefficients made in double)")
+for f in (1e-3, 2e-4, 1e-4):
+    n = int(40.0 / f)
+    b = biquad_of(ideal_rows("lowpass", f)[0])
+    for level_db in (0.0, -40.0, -80.0):
+        level = 10.0 ** (level_db / 20.0)
+        x = np.full(n, level)
+        a = float(np.mean(lib.svf_run("float", 1, [(0, spec("lowpass", f))], x)[-n // 8:]))
+        d = float(np.mean(lib.svf_direct_form(b, x)[-n // 8:]))
+        settled[(f, level_db)] = (db(abs(a) / level), db(abs(d) / level))
+        print(f"  {f:6.0e}  {level_db:5.0f}  {settled[(f, level_db)][0]:+9.5f}  {settled[(f, level_db)][1]:+9.5f}")
+
+
+def tone_gain(f, under_db, n):
+    """The gain in dB of a tone at a quarter of the corner, `under_db` under a DC of 0.5, through the float
+    low-pass at f; None where the tone is gone."""
+    t = np.arange(n)
+    amp = 0.5 * 10.0 ** (under_db / 20.0)
+    w = 2.0 * math.pi * (f / 4.0)
+    y = lib.svf_run("float", 1, [(0, spec("lowpass", f))], 0.5 + amp * np.sin(w * t))[n // 2:]
+    y = y - np.mean(y)
+    got = math.hypot(2.0 * np.mean(y * np.cos(w * t[n // 2:])), 2.0 * np.mean(y * np.sin(w * t[n // 2:])))
+    return db(got / amp) if got > 0.0 else None
+
+
+dead_band = {}
+print("a tone at a quarter of the corner under a DC of 0.5, through the same low-pass: the tone's gain in dB")
+for f, n in ((1e-3, 60000), (1e-4, 400000)):
+    dead_band[f] = {under: tone_gain(f, under, n) for under in (-40, -60, -80, -100)}
+    print(f"  at {f:g}: " + "; ".join(f"{u} dB under: " + ("gone" if v is None else f"{v:+.3f}")
+                                      for u, v in dead_band[f].items()))
+```
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-U01)
+design.bounded("svf, the settled gain's largest distance from 0 dB", max(abs(v[0]) for v in settled.values()), 0.001,
+               "{:.5f}")
+direct_least = min(abs(settled[(1e-4, level)][1]) for level in (0.0, -40.0, -80.0))
+print(f"the direct form at 1e-4: at least {direct_least:.2f} dB from 0 at each level")
+assert direct_least > 0.5
+assert dead_band[1e-3][-80] < -0.5 and dead_band[1e-4][-60] < -0.5 and dead_band[1e-4][-80] is None
+```
+
+The dead band is a limit of the card (CAT-SVF-006), and the figure is its table drawn: the tone's
+gain against how far it is under the DC, at the two corners.
+
+```{code-cell} ipython3
+fig, ax = plt.subplots(figsize=(6.4, 3.2))
+for f, cells in dead_band.items():
+    xs = [u for u in cells]
+    ax.plot(xs, [np.nan if v is None else v for v in cells.values()], marker="o", label=f"corner {f:g}")
+ax.set_xlabel("the tone under a DC of 0.5 (dB)")
+ax.set_ylabel("the tone's gain (dB)")
+ax.set_title("A float low-pass's dead band (a point missing: the tone is gone)")
+ax.legend()
+plt.show()
+```
+
 3. **A row part way between two rows is a row within the bounds.** `g` and `k` between two
    values inside their bounds are inside them, and a frame of a ramp derives `a1` and `a2` from
    them as a design does. It does not check their damping again: that a frame of a ramp between
-   two accepted designs is as well damped as a design rests on the `words` grid, which spans the
-   box of `g` and `k` (160 corners by five Qs), and not on a check a frame. (A biquad's
+   two accepted designs is as well damped as a design rests on the grid of property 1, which
+   spans the box of `g` and `k` (160 corners by five Qs), and not on a check a frame. (A biquad's
    coefficients part way between two stable sets are stable as well: the stable set of `a1'`,
    `a2'` is a triangle, which is convex. What the row gives over them is the fourth property, and
    values part way that are a corner and a Q part way.)
@@ -160,17 +472,44 @@ the words a stage holds, where it is what the stage does.
    ```
 
    which is an identity in `g` and `k`: with zero input `E` falls or stays, whatever `g > 0` and
-   `k > 0` each frame brings, so **no sequence of designs makes a silent filter louder**. The
-   model's largest growth over 80,000 frames of a new random design each frame is below zero
-   (`ramp`). With an input the identity bounds nothing, and no bound on the states under a moving
-   design is claimed: section 8.4 states what is measured.
+   `k > 0` each frame brings, so **no sequence of designs makes a silent filter louder**. Below,
+   the model's kernel in `double`, given a new random `g` and `k` every frame from random starts:
+   its largest growth of `E`, as a fraction of `E`, is below zero. With an input the identity
+   bounds nothing, and no bound on the states under a moving design is claimed: section 8.4 states
+   what is measured.
+
+```{code-cell} ipython3
+# The model, in double: the kernel with zero input and a new g and k every frame.
+rng = np.random.default_rng(3)
+energy_growth = -math.inf
+for _ in range(400):
+    ic1, ic2 = rng.uniform(-1.0, 1.0, 2)
+    for _ in range(200):
+        g = 10.0 ** rng.uniform(-4.0, 3.5)
+        k = 10.0 ** rng.uniform(-2.0, math.log10(K_MAX))
+        a1 = 1.0 / (1.0 + g * (g + k))
+        a2 = g * a1
+        before = ic1 * ic1 + ic2 * ic2
+        v1 = a1 * ic1 - a2 * ic2
+        v2 = ic2 + g * v1
+        ic1, ic2 = 2.0 * v1 - ic1, 2.0 * v2 - ic2
+        energy_growth = max(energy_growth, (ic1 * ic1 + ic2 * ic2 - before) / before)
+print(f"zero input, a new g and k every frame, 80,000 frames: ic1^2 + ic2^2 grows by at most {energy_growth:.1e} of itself")
+```
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-U05)
+design.bounded("the model: E's largest growth a frame, with zero input and a new design each frame", energy_growth,
+               0.0, "{:.1e}")
+```
 
 ### 2.3 A cascade
 
 Two or four sections run in series, the first's output the second's input, each with its own row
 and states. Sections of one design share `g`, except that a shelf's `g` is its own (section 3.1)
 and a shelf is one section only.
-
 
 ## 3. The responses
 
@@ -192,11 +531,34 @@ and a shelf is one section only.
 | `high_shelf` | `g sqrt(A)` | `1/Q` | `A^2` | `k (1 - A) A` | `1 - A^2` | the cookbook's high shelf, Q form |
 | `morph` | | `1/Q` | | section 3.3 | | a blend of two neighbours |
 
-The eight the cookbook has are the cookbook's coefficients through section 2.1's five, to 4.4e-16
-(the first five), 8.9e-16 (the bell) and 1.8e-14 (the shelves) at the model's frequencies, Qs and
-gains (`responses`). `peak` and `morph` have no cookbook counterpart and are held to their
-transfer functions alone. The names are Simper's, the maintainer's choice (O1); the table's last
-column, which the card carries, says which of `biquad_response`'s each is.
+The eight the cookbook has are the cookbook's coefficients through section 2.1's five, to the
+differences printed below, from the rows the C++ makes in `double` at six frequencies, four Qs and,
+for the bell and the shelves, three gains. `peak` and `morph` have no cookbook counterpart and are
+held to their transfer functions alone (2.1). The names are Simper's, the maintainer's choice (O1);
+the table's last column, which the card carries, says which of `biquad_response`'s each is.
+
+```{code-cell} ipython3
+cookbook_worst = {}
+for response in RESPONSES:
+    if response == "peak":
+        continue
+    for f in (0.001, 0.01, 0.1, 0.25, 0.4, 0.49):
+        for q in (0.5, 0.7071, 2.0, 10.0):
+            for gain in ((-12.0, 6.0, 24.0) if response in ("bell", "low_shelf", "high_shelf") else (0.0,)):
+                m = made("double", response, f, 1, q, gain_db=gain)
+                err = max(abs(u - v) for u, v in zip(biquad_of(m["words"][0]), cookbook(response, f, q, gain)))
+                cookbook_worst[response] = max(cookbook_worst.get(response, 0.0), err)
+for response, err in cookbook_worst.items():
+    print(f"{response:10s} the C++ row's biquad against the cookbook's, largest difference: {err:.2e}")
+```
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-DESIGN-U01)
+for response, err in cookbook_worst.items():
+    design.bounded(f"{response}: against the cookbook", err, 1e-13 if "shelf" in response else 1e-15, "{:.1e}")
+```
 
 The bounds of section 5.2 are on the row, so a bell's are on `1 / (Q A)` and a shelf's on its own
 `g`: a bell of +24 dB takes a Q up to 25, and a shelf of 24 dB a corner within a factor of 2 of
@@ -214,29 +576,109 @@ N = 4:  0.50979557910415917, 0.60134488693504529, 0.89997622313641570, 2.5629154
 in that order. The last section's `k` is then `max(k (1 - resonance), 1/100)`, with `resonance`
 from 0 to 1. Every section takes the response's mixes with its own `k`.
 
-What that is, response by response, is on the card in these words (`responses`):
+What that is, response by response, is on the card in these words, and the cells below print it
+from the rows the C++ makes in `double`:
 
 - **`lowpass`, `highpass`**: at resonance 0 the Butterworth of order `2N`, -3.0103 dB at its
-  cutoff at 1, 2 and 4 sections. Toward 1 the last section's Q rises to 100: a peak of +34.7 dB
-  at two sections and +28.8 dB at four.
+  cutoff at 1, 2 and 4 sections. Toward 1 the last section's Q rises to 100, and the cascade
+  peaks, less at four sections than at two.
 - **`bandpass`**: the product of `N` band-pass sections of those Qs, not a Butterworth band-pass:
   its peak at resonance 0 is -3.01 dB, at the corner.
 - **`notch`, `allpass`**: unity away from the corner at every resonance; the notch deepens and
   the all-pass turns `N` times as far.
-- **`peak`**: the sections' peaks multiply: +9.0 dB at two sections and +21.1 dB at four at
-  resonance 0, +46.7 dB and +52.9 dB at 1.
-- **The floor on `k`** is reached before resonance 1: above 0.98693 at two sections and 0.97437
-  at four a larger resonance changes nothing.
+- **`peak`**: the sections' peaks multiply, more at four sections than at two, and more again at
+  resonance 1.
+- **The floor on `k`** is reached before resonance 1: above `1 - Q_last / 100`, `Q_last` the last
+  section's Butterworth Q, a larger resonance changes nothing.
 - **`morph`** at two or four sections is each section's blend, so between two stops its level
   falls further than one section's (3.3).
 
+```{code-cell} ipython3
+cutoff_worst = 0.0
+for response in ("lowpass", "highpass"):
+    for sections in (1, 2, 4):
+        for f in (0.001, 0.02, 0.1, 0.25, 0.4):
+            h = abs(response_of(made("double", response, f, sections)["words"], [f])[0])
+            cutoff_worst = max(cutoff_worst, abs(db(h) + 10.0 * math.log10(2.0)))
+print(f"low-pass and high-pass at 1, 2 and 4 sections, five corners: from -3.0103 dB at the cutoff by at most "
+      f"{cutoff_worst:.1e} dB")
+
+cascade_peaks = {}
+print("a cascade at resonance 0 and 1 (corner 0.05), its largest gain in dB:")
+for response in ("lowpass", "bandpass", "notch", "allpass", "peak"):
+    for sections in (2, 4):
+        for r in (0.0, 1.0):
+            cascade_peaks[(response, sections, r)] = peak_db(made("double", response, 0.05, sections, resonance=r)["words"])
+    cells = [cascade_peaks[(response, s, r)] for s in (2, 4) for r in (0.0, 1.0)]
+    print(f"  {response:9s} 2 sections {cells[0]:+7.2f} {cells[1]:+7.2f}   4 sections {cells[2]:+7.2f} {cells[3]:+7.2f}")
+floors = {s: 1.0 - K_MIN * BUTTERWORTH_Q[s][-1] for s in (2, 4)}
+for s, r in floors.items():
+    print(f"{s} sections: a resonance above {r:.5f} changes nothing (the floor on k)")
+same = {s: np.array_equal(made("double", "lowpass", 0.05, s, resonance=floors[s] + 1e-3)["rows"],
+                          made("double", "lowpass", 0.05, s, resonance=1.0)["rows"]) for s in (2, 4)}
+print("the C++ rows just above the floor and at resonance 1 are the same: " + str(same))
+```
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-DESIGN-U01)
+design.bounded("the Butterworth's -3.0103 dB at its cutoff, largest miss in dB", cutoff_worst, 1e-9, "{:.1e}")
+design.agrees("a band-pass cascade's peak at resonance 0, two sections", cascade_peaks[("bandpass", 2, 0.0)], -3.01,
+              0.01)
+assert cascade_peaks[("lowpass", 2, 1.0)] > cascade_peaks[("lowpass", 4, 1.0)] > 20.0
+assert cascade_peaks[("peak", 4, 0.0)] > cascade_peaks[("peak", 2, 0.0)] > 6.0
+assert cascade_peaks[("peak", 4, 1.0)] > cascade_peaks[("peak", 2, 1.0)] > cascade_peaks[("peak", 4, 0.0)]
+for s in (2, 4):
+    assert abs(cascade_peaks[("notch", s, 1.0)]) < 0.01 and abs(cascade_peaks[("allpass", s, 1.0)]) < 0.01
+assert all(same.values())
+```
+
+A cascade of the other responses is a limit of the card (CAT-SVF-DESIGN-006): what each is, drawn
+at both resonances and both section counts.
+
+```{code-cell} ipython3
+f_axis = np.logspace(-3, math.log10(0.5), 800)
+fig, axes = plt.subplots(1, 4, figsize=(12.8, 3.2), sharey=True)
+for ax, response in zip(axes, ("lowpass", "bandpass", "allpass", "peak")):
+    for sections in (2, 4):
+        for r in (0.0, 1.0):
+            h = np.abs(response_of(made("double", response, 0.05, sections, resonance=r)["words"], f_axis))
+            ax.semilogx(f_axis, 20.0 * np.log10(np.maximum(h, 1e-12)), label=f"{sections} sections, resonance {r:g}")
+    ax.set_title(response)
+    ax.set_xlabel("frequency (cycles per sample)")
+    ax.set_ylim(-60, 60)
+axes[0].set_ylabel("gain (dB)")
+axes[0].legend(fontsize=7)
+plt.show()
+```
+
 **The order** is the sharpest section last (choice J), so its peak meets a signal the earlier
 sections have already shaped and its states stay small: a low-pass of four sections at resonance
-0 drives no state past 1.6 times a full-scale input at low corners (`fixed`). The cost is noise:
-what the earlier sections add passes through the last one's peak. White noise of equal power
-entering every section comes out 5.4 dB louder in this order than with the sharpest first at
-resonance 0, 11.8 dB at 0.9 and 13.7 dB at 1 (`responses`). In `float` that noise is rounding,
-far below the signal; the card states both sides.
+0 drives no state far past a full-scale input (10.5's table of cascades). The cost is noise: what
+the earlier sections add passes through the last one's peak. The cell below sends white noise of
+equal power into every section, in this order and with the sharpest first, and prints how much
+louder this order is; in `float` that noise is rounding, far below the signal, and the card states
+both sides.
+
+```{code-cell} ipython3
+f_dense = (np.arange(1 << 18) + 0.5) / (1 << 19)
+order_cost = {}
+for r in (0.0, 0.9, 1.0):
+    rows = made("double", "lowpass", 0.05, 4, resonance=r)["words"]
+    last = sum(float(np.mean(np.abs(response_of(rows[i:], f_dense)) ** 2)) for i in range(4))
+    first = sum(float(np.mean(np.abs(response_of(rows[::-1][i:], f_dense)) ** 2)) for i in range(4))
+    order_cost[r] = 10.0 * math.log10(last / first)
+    print(f"low-pass, 4 sections, resonance {r}: noise power {last:8.3f} sharpest last and {first:8.3f} sharpest first "
+          f"({order_cost[r]:+.1f} dB)")
+```
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-DESIGN-U01)
+assert 0.0 < order_cost[0.0] < order_cost[0.9] < order_cost[1.0], order_cost
+```
 
 `bell`, `low_shelf` and `high_shelf` are one section only: a cascade of them is not a bell or a
 shelf of the spec's gain, and `make()` at 2 or 4 sections returns `unsupported` for them (O3).
@@ -247,11 +689,46 @@ At one section `resonance` is not read.
 `position` from 0 to 1 walks five *stops*, low-pass, band-pass, high-pass, notch and low-pass
 again, each a quarter apart, and between two neighbours the mixes are their linear blend:
 `p = 4 position`, `i = min(floor(p), 3)`, `t = p - i`, `m = stop[i] + t (stop[i+1] - stop[i])`.
-At 0.125 the mixes are (0, 0.5, 0.5) (`responses`). It is a blend of two outputs of one section,
-which the card says in those words; it is not a path through a family of designs with a name,
-and its level is not constant along the walk: half way between low-pass and band-pass, and
-between band-pass and high-pass, the largest gain is -5.2 dB at one section of Q 0.7071, -8.4 dB
-at two sections and -14.4 dB at four (`responses`).
+It is a blend of two outputs of one section, which the card says in those words; it is not a path
+through a family of designs with a name, and its level is not constant along the walk: half way
+between low-pass and band-pass, and between band-pass and high-pass, the largest gain falls, and
+falls further at two sections and at four. The cells print the C++'s mixes along the walk and that
+largest gain, and the figure (CAT-SVF-DESIGN-008, a limit) draws it along the whole walk.
+
+```{code-cell} ipython3
+for p in (0.0, 0.125, 0.25, 0.5, 0.75, 1.0):
+    w = made("double", "morph", 0.05, 1, 2.0, position=p)["words"][0]
+    print(f"morph at {p:5.3f}: mixes {w[2]:+.3f} {w[3]:+.3f} {w[4]:+.3f}")
+morph_dips = {}
+for s, q in ((1, 0.7071), (2, 1.0), (4, 1.0)):
+    morph_dips[s] = [peak_db(made("double", "morph", 0.05, s, q, position=p)["words"]) for p in (0.125, 0.375)]
+    print(f"the morph's largest gain in dB half way between two stops, at 0.125 and 0.375, {s} section(s): "
+          f"{morph_dips[s][0]:+6.2f} {morph_dips[s][1]:+6.2f}")
+```
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-DESIGN-U01)
+w = made("double", "morph", 0.05, 1, 2.0, position=0.125)["words"][0]
+assert w[2:5] == (0.0, 0.5, 0.5), w
+assert -6.0 < morph_dips[1][0] < -3.0 and morph_dips[4][0] < morph_dips[2][0] < morph_dips[1][0]
+```
+
+```{code-cell} ipython3
+positions = np.linspace(0.0, 1.0, 97)
+fig, ax = plt.subplots(figsize=(6.4, 3.2))
+for s, q in ((1, 0.7071), (2, 1.0), (4, 1.0)):
+    ax.plot(positions, [peak_db(made("double", "morph", 0.05, s, q, position=float(p))["words"], 1 << 13)
+                        for p in positions], label=f"{s} section{'s' if s > 1 else ''}")
+for stop in (0.25, 0.5, 0.75):
+    figures.mark_x(ax, stop)
+ax.set_xlabel("position")
+ax.set_ylabel("largest gain (dB)")
+ax.set_title("The morph's level along its walk (corner 0.05)")
+ax.legend()
+plt.show()
+```
 
 
 ## 4. The public surface
@@ -297,7 +774,7 @@ of 0. A spec is written by name, as every spec is:
 
 ```cpp
 struct svf_numbers {
-    float       nominal_latency;        ///< frames; may be below 0 (section 6)
+    float       nominal_latency;        ///< frames; below 0 for a boost referred to DC (section 6)
     float       latency_deviation;      ///< frames
     std::size_t tail_frames;            ///< the exact tail
     std::size_t practical_tail_frames;  ///< 120 dB of decay
@@ -338,8 +815,24 @@ The design holds `a1` and `a2` beside the rows (O7). A stage that is not ramping
 nothing, `reset()` computes nothing, and a ramp's last frame copies the design's `a1` and `a2`
 and does not derive them, so a stage that has landed holds the bits of one that never moved,
 under any compiler flags (section 8.2). Its size: seven words a section, the numbers and the
-ramp, 264 bytes at four sections in `double` (248 where `size_t` is 32 bits), inside the 512 a
-configuration may be; the stage asserts its own size, as every stage does.
+ramp, printed below for every format and section count on this host, all inside the 512 bytes a
+configuration may be (a target whose `size_t` is 32 bits holds its two `size_t` numbers in half
+the room); the stage asserts its own size, as every stage does.
+
+```{code-cell} ipython3
+sizes = {(fmt, s): lib.svf_sizes(fmt, s) for fmt in ("float", "double") + FIXED for s in (1, 2, 4)}
+print("bytes on this host: the design, a mono stage, its state")
+for (fmt, s), v in sizes.items():
+    print(f"  {fmt:6s} {s} section(s): {v['design']:4d} {v['stage']:4d} {v['state']:4d}")
+```
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-U06)
+design.bounded("the largest design", max(v["design"] for v in sizes.values()), 512, "{:d}")
+assert all(v["stage"] == v["design"] for v in sizes.values()), "a stage's size is not its design's"
+```
 
 `from_table()` takes the rows and derives `a1` and `a2` in a constant expression, in floating
 point by the one division and one multiplication the designer uses and in fixed point by the
@@ -365,12 +858,12 @@ class svf : public one_to_one {
     static constexpr bool has_exact_latency = false;
 
     struct state {
-        std::array<std::array<svf_word_t<S>, 5>, Sections>               goal;      // the design the state is at or going to
-        std::array<std::array<svf_step_t<S>, 5>, Sections>               step;      // a frame's change of each, while ramping
-        std::array<std::array<svf_word_t<S>, 2>, Sections>               floor;     // the lower end of g and of k, while ramping
-        std::array<std::array<svf_word_t<S>, 2>, Sections>               derived;   // a1 and a2 now
-        std::uint32_t                                                    remaining; // frames of ramp left
-        std::array<std::array<std::array<svf_state_t<S>, 2>, Sections>, Ch> ic;     // ic1 and ic2
+        std::array<row_type, Sections>                               goal;      // the design it is at or going to
+        std::array<detail::svf_row<detail::svf_step_t<S>>, Sections> step;      // a frame's change of each
+        std::array<detail::svf_ramp_memo<S>, Sections>               memo;      // what a ramp keeps beside its steps
+        std::array<pair_type, Sections>                              derived;   // a1 and a2 now
+        std::uint32_t                                                remaining; // frames of ramp left
+        std::array<std::array<detail::svf_pair<detail::svf_state_t<S>>, Sections>, Ch> ic; // ic1 and ic2
     };
 
     using workspace = no_workspace;
@@ -391,10 +884,12 @@ class svf : public one_to_one {
 };
 ```
 
-The members `one_to_one` gives are not repeated. The state is a plain aggregate with no
-constructor; all-zero storage is "not yet reset", and `reset()` is written (the stage does not
-rest at zero: `goal` and `derived` are the design's). The sample type is the first template
-argument and always written. The stage is trivially copyable and its size is its design's.
+The members `one_to_one` gives are not repeated. A ramp's memo is, in floating point, the lower
+end of `g` and of `k` (8.1's `floor`), and in fixed point the divisor of the frame before (10.4).
+The state is a plain aggregate with no constructor; all-zero storage is "not yet reset", and
+`reset()` is written (the stage does not rest at zero: `goal` and `derived` are the design's). The
+sample type is the first template argument and always written. The stage is trivially copyable
+and its size is its design's.
 
 `run()` is `biquad`'s in shape, in place or not. The audit level checks what `biquad` checks:
 the indices, and on each call that the thread flushes subnormals to zero when
@@ -403,18 +898,17 @@ the indices, and on each call that the thread flushes subnormals to zero when
 
 ### 4.4 Traits, and the formats before they run
 
-`is_stage` is specialised for `svf<S, Ch, Sections>` as `biquad`'s is. The class is written for
-every format in pull request 1, so `tests/q31_traits.cpp` gains
+`is_stage` is specialised for `svf<S, Ch, Sections>` as `biquad`'s is. The class was written for
+every format in pull request 1, so `tests/q31_traits.cpp` gained
 `static_assert(contract<catenae::svf<catenae::q31, 2>>(), ...)` there and not later; until pull
-request 2 a fixed-point `make()` returns `status::unsupported` and a fixed-point `run()` is a
-`static_assert` whose words a compile-fail case expects.
+request 2 a fixed-point `make()` returned `status::unsupported` and a fixed-point `run()` was a
+`static_assert` whose words a compile-fail case expected.
 
 `status::unsupported` reads "a combination the build or the format does not provide" in
 `expected.h`. A bell at two sections is a combination the *stage* does not provide, so that
-comment gains "or the stage" in pull request 1, the one change this design makes outside its own
-files' contracts, and `docs/contracts/c_abi.md` says the same where pull request 3 gives the
+comment gained "or the stage" in pull request 1, the one change this design makes outside its own
+files' contracts, and `docs/contracts/c_abi.md` says the same where pull request 3 gave the
 stage its section.
-
 
 ## 5. The designer
 
@@ -427,9 +921,9 @@ is. In `R` throughout, every constant written in `R`:
 
 1. Refuse what section 5.2 lists of the spec.
 2. `g = tan(pi f)` for `f <= 1/4`, and `g = 1 / tan(pi (1/2 - f))` above it, so the argument of
-   `tan` is never near its pole. Against the `g` of the frequency the `float` holds, over 400
-   frequencies from 1e-5 to 1/2 - 1e-4, the plain form in `float` is off by up to 2.2e-4 and the
-   two forms by 1.8e-7 (`float`).
+   `tan` is never near its pole. The cell below holds the `float` designer's `g` against the `g`
+   of the frequency the `float` holds, computed in `double`, over 400 frequencies across the
+   bounds, beside the plain form in `float`, which the two forms improve on by three orders.
 3. `A = exp(gain_db ln(10) / 40)` where the response reads the gain; `sqrt(A)` for the shelves.
 4. For each section: its Q (the spec's, or 3.2's), `k`, the last section's resonance, the mixes
    by 3.1 or 3.3, then `a1 = 1 / (1 + g (g + k))` and `a2 = g a1`.
@@ -440,6 +934,28 @@ is. In `R` throughout, every constant written in `R`:
    once (10.4); the damping of step 5 is computed from the words in integers; and section 10.5's
    sums are counted.
 
+```{code-cell} ipython3
+tan_freqs = np.array([10.0 ** e for e in np.linspace(-4.0, math.log10(0.25), 200)]
+                     + [0.5 - 10.0 ** e for e in np.linspace(-4.0, math.log10(0.25), 200)])
+held = tan_freqs.astype(np.float32).astype(np.float64)                 # the frequency the float holds
+exact_g = np.array([math.tan(math.pi * f) for f in held])
+designer_g = np.array([made("float", "lowpass", f)["words"][0][0] for f in tan_freqs])
+plain_g = lib.svf_tan_float(tan_freqs)
+tan_errors = {"the designer's two forms": float(np.max(np.abs(designer_g - exact_g) / exact_g)),
+              "tan(pi f) in one form": float(np.max(np.abs(plain_g - exact_g) / exact_g))}
+for name, err in tan_errors.items():
+    print(f"g in float by {name}, {len(tan_freqs)} frequencies from 1e-4 to 1/2 - 1e-4, against the g of the "
+          f"float's own frequency: {err:.1e} relative")
+```
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-DESIGN-U01)
+design.bounded("g by the designer's two forms, relative error", tan_errors["the designer's two forms"], 2e-7, "{:.1e}")
+assert tan_errors["tan(pi f) in one form"] > 100.0 * tan_errors["the designer's two forms"]
+```
+
 It calls `tan`, `exp`, `sqrt`, `log` and `log1p` in `R` and nothing else of the maths library:
 not `fma`, which newlib computes in `double` for a `float`, and section 7.1's exact product is
 Dekker's for that reason. A floating-point design is a few thousand operations (step 6's points,
@@ -448,10 +964,18 @@ under a hundred a design, each evaluated as it is made and none kept, and at mos
 inside the compiled core's `-Wstack-usage=512`. A fixed-point design also counts, and that is a
 loop over the frames of its practical tail (10.5): its cost is the design's, not a constant, and
 is stated there. The instruction count and stack of each on the Cortex-M33 are measured by
-`bench/icount/design_main.cpp` and the designers' probe and written on the card.
-`biquad_design`'s card, for comparison, states 28.2 million instructions for one cookbook
-section, nearly all of it its 1,025-point latency scan in software double; what these forms save
-against it is measured, and stated under 14.1's As built.
+`bench/icount/design_main.cpp` and the designers' probe and written on the card. Beside them,
+the ratchet's baselines (`bench/baselines.json`, whose runs `bench/README.md` names) hold
+`biquad_design`'s cookbook section, nearly all of it its 1,025-point latency scan in software
+double; what these forms save against it is printed under 14.1's As built.
+
+```{code-cell} ipython3
+BASELINES = json.loads((design.ROOT / "bench" / "baselines.json").read_text())
+KEYS = ("m4-softfp", "m4f", "m33", "m55", "hexagon", "host")
+print(f"the M33's baselines: biquad_design's cookbook section {BASELINES['m33']['callmax_design_cookbook']:,} "
+      f"instructions; svf_design's largest float make() {BASELINES['m33']['callmax_design_svf']:,} and double "
+      f"{BASELINES['m33']['callmax_design_svf_double']:,}")
+```
 
 ### 5.2 What it refuses
 
@@ -459,31 +983,52 @@ against it is measured, and stated under 14.1's As built.
 |---|---|
 | `invalid_argument` | a member the response reads is NaN or infinite; `q` not above 0 at one section |
 | `out_of_range` | `frequency` below `svf_min_frequency<S>` or above `svf_max_frequency<S>`; a shelf's own `g` outside the `g` of those bounds; `q` outside 1/16 to 100 at one section, and a row's `k` outside 1/100 to 16 (a bell's is `1 / (Q A)`); `resonance` or `position` outside 0 to 1; `gain_db` outside -24 to +24; `ramp_frames` above 2^24; a row that in `S` is not finite; words whose damping `2 (1 - a1 - g a2)` is not above 0 and within an eighth of `2 k a2`; in fixed point, section 10.5 |
-| `unsupported` | `bell`, `low_shelf` or `high_shelf` at two or four sections; until pull request 2, a fixed-point format |
+| `unsupported` | `bell`, `low_shelf` or `high_shelf` at two or four sections |
 
 A member the response does not read is not looked at, NaN included, as `biquad_spec`'s `gain_db`
 is not.
 
 The damping check is the first property of 2.2 made a test: it is computed exactly (7.1), costs
-a dozen operations, and inside the bounds refuses nothing in the model (`words`, `tails`). It is
-there for the bounds' edges in a type or on a compiler the model did not run, and for
-`from_table()`, whose rows no designer made.
+a dozen operations, and inside the bounds refuses nothing (2.2's grid, and the tails' grid of
+section 7). It is there for the bounds' edges in a type or on a compiler the model did not run,
+and for `from_table()`, whose rows no designer made.
+
+```{code-cell} ipython3
+refusals = {
+    "a NaN q": made("float", "lowpass", 0.01, q=float("nan")),
+    "a NaN gain on a low-pass, which does not read it": made("float", "lowpass", 0.01, gain_db=float("nan")),
+    "a corner below the bound": made("float", "lowpass", 0.5e-4),
+    "Q 101": made("float", "lowpass", 0.01, q=101.0),
+    "a bell at two sections": made("float", "bell", 0.01, 2, gain_db=6.0),
+    "a ramp of 2^24 + 1 frames": made("float", "lowpass", 0.01, ramp_frames=(1 << 24) + 1),
+}
+for what, m in refusals.items():
+    print(f"{what}: {m if isinstance(m, str) else 'made'}")
+```
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-DESIGN-U06)
+assert [m if isinstance(m, str) else "made" for m in refusals.values()] == [
+    "invalid_argument", "made", "out_of_range", "out_of_range", "unsupported", "out_of_range"]
+```
 
 ### 5.3 The frequencies
 
 `svf_min_frequency<S>` and `svf_max_frequency<S>` are constants of `svf_design.h`, of type
-`svf_real_t<S>`, in cycles per sample. Their values are measured before they are written, each by a
-test that prints the table its comment quotes, as `min_frequency`'s is:
+`svf_real_t<S>`, in cycles per sample. Their values were measured before they were written, each
+by a test that prints the table its comment quotes, as `min_frequency`'s is:
 
 | S | Lowest | Highest | By |
 |---|---|---|---|
 | `double` | 1e-5 | 1/2 - 1e-5 | PR 1: the stage against its transfer function at the bounds |
-| `float` | 1e-4 | 1/2 - 1e-4 | PR 1: the words' damping, the settled gain and the dead band's table down to 1e-4; the model holds each there (`words`, `float`) |
-| q15, q31, Q4.27 | 1e-4 | 0.49 (`g` below 32) | PR 2: a step of 1 LSB and of full scale, and the error against the words' model, at the bounds; the model holds each there (`fixed`) |
+| `float` | 1e-4 | 1/2 - 1e-4 | PR 1: the words' damping, the settled gain and the dead band's table down to 1e-4 (2.2) |
+| q15, q31, Q4.27 | 1e-4 | 0.49 (`g` below 32) | PR 2: a step of 1 LSB and of full scale, and the error against the words' model, at the bounds (10.3, 10.9) |
 
 A `float` corner at 1e-4 has the dead band of 2.2 with it. The float row is section 13's open
-question of `PLAN.md` ("whether `svf`'s form holds it") and its answer, with the dead band's
-table, is recorded there when pull request 1 has measured it.
+question of `PLAN.md` ("whether `svf`'s form holds it"), and its answer, with the dead band's
+table, is recorded there.
 
 
 ## 6. Latency
@@ -509,20 +1054,212 @@ does not decide (choice E):
 | the corner, `x = 1` | `bandpass`; a `morph` up to its high-pass stop | `D(1)`; a band-pass's is `(1 + g^2) / (g k)` |
 | Nyquist, `x` infinite | `highpass` | `(k - n1 / n2) g / 2`, which is `k g` for a high-pass |
 
+The model's forms of `D`, its reference and the deviation's points, in `double`:
+
+```{code-cell} ipython3
+# The model, in double: section 6's group delay, its reference and the deviation's points.
+def numerator(row):
+    g, k, m0, m1, m2 = row[:5]
+    return m0, m0 * k + m1, m0 + m2              # n2, n1, n0
+
+
+def section_delay_at(row, x):
+    """A section's group delay in frames at prototype frequency x = tan(pi f) / g; x may be inf."""
+    g, k = row[0], row[1]
+    n2, n1, n0 = numerator(row)
+    if math.isinf(x):
+        num = n1 / n2 if n2 != 0.0 else (n0 / n1 if n1 != 0.0 else 0.0)
+        return (k - num) * g / 2.0
+    warp = (1.0 + g * g * x * x) / (2.0 * g)
+    den = k * (1.0 + x * x) / ((1.0 - x * x) ** 2 + k * k * x * x)
+    re, im = n0 - n2 * x * x, n1 * x
+    num = n1 * (n0 + n2 * x * x) / (re * re + im * im) if (re * re + im * im) > 0.0 else 0.0
+    return (den - num) * warp
+
+
+def gain2_at(rows, x):
+    """The cascade's power gain at the prototype frequency x."""
+    out = 1.0
+    for row in rows:
+        k = row[1]
+        n2, n1, n0 = numerator(row)
+        if math.isinf(x):
+            out *= n2 * n2
+        else:
+            out *= ((n0 - n2 * x * x) ** 2 + n1 * n1 * x * x) / ((1.0 - x * x) ** 2 + k * k * x * x)
+    return out
+
+
+def delay_at(rows, x):
+    return sum(section_delay_at(row, x) for row in rows)
+
+
+def group_delay(rows, f, h=1e-7):
+    """The group delay by a numeric derivative of the phase."""
+    ph = np.unwrap(np.angle(response_of(rows, [f - h, f + h])))
+    return float(-(ph[1] - ph[0]) / (2.0 * h * 2.0 * math.pi))
+
+
+GRID = [0.0] + [2.0 ** (j / 8.0) for j in range(-32, 33)] + [math.inf]
+THRESHOLD = 0.5 * (1.0 - 1.0 / 64.0)             # half power less a sixty-fourth
+
+
+def reference_of(response, position):
+    """Where the nominal is taken: 0 is DC, 1 the corner, inf Nyquist."""
+    if response == "highpass":
+        return math.inf
+    if response == "bandpass" or (response == "morph" and position <= 0.5):
+        return 1.0
+    return 0.0
+
+
+def known_points(rows):
+    """The frequencies a design knows its features are at: its peaks, its numerator's corner, their skirts."""
+    pts = []
+    for row in rows:
+        k = row[1]
+        n2, n1, n0 = numerator(row)
+        centres = [(1.0, k)]
+        if n0 * n2 > 0.0:
+            centres.append((math.sqrt(n0 / n2), abs(n1) / math.sqrt(n0 * n2)))
+        for c, width in centres:
+            for step in (0.0, 0.25, 0.5, 1.0, 2.0):
+                for sign in (-1.0, 1.0):
+                    x = c * (1.0 + sign * step * min(width, 1.0) / 2.0)
+                    if x > 0.0:
+                        pts.append(x)
+        if k * k < 2.0:
+            x = math.sqrt(1.0 - k * k / 2.0)
+            pts += [x, 1.0 / x]
+    return pts
+
+
+def everything_of(response):
+    return response in ("allpass", "bell", "low_shelf", "high_shelf")
+
+
+def latency_numbers(rows, response, position=0.0, points=None):
+    """(nominal, deviation, points used) by section 6: the grid, the points the design knows and the
+    band's edges, or the `points` given alone."""
+    everything = everything_of(response)
+    nominal = delay_at(rows, reference_of(response, position))
+    pts = sorted(set(GRID + known_points(rows))) if points is None else points
+    gains = [gain2_at(rows, x) for x in pts]
+    floor = THRESHOLD * max(gains)
+    inside = [everything or gg >= floor for gg in gains]
+    extra = []
+    for i in range(len(pts) - 1):
+        if points is None and inside[i] != inside[i + 1] and not math.isinf(pts[i + 1]) and pts[i] > 0.0:
+            lo, hi = (pts[i], pts[i + 1]) if inside[i] else (pts[i + 1], pts[i])
+            for _ in range(24):
+                mid = math.sqrt(lo * hi)
+                if gain2_at(rows, mid) >= floor:
+                    lo = mid
+                else:
+                    hi = mid
+            extra.append(lo)
+    best = max(abs(delay_at(rows, x) - nominal) for x, ok in list(zip(pts, inside)) + [(x, True) for x in extra] if ok)
+    return nominal, best, len(pts) + len(extra)
+```
+
+Against a numeric derivative of the phase of 2.1's transfer function, the closed forms hold, at DC
+over designs of seven responses, at Nyquist for a high-pass and at the corner for a band-pass; and
+the C++'s nominal, a `float` in its numbers, is the closed form to `float`'s precision:
+
+```{code-cell} ipython3
+closed_worst, cxx_worst = 0.0, 0.0
+closed_count = 0
+for response in ("lowpass", "notch", "allpass", "bell", "low_shelf", "high_shelf", "peak"):
+    for f in (0.001, 0.01, 0.1, 0.3):
+        for q in (0.5, 0.7071, 4.0):
+            m = made("double", response, f, 1, q, gain_db=6.0)
+            numeric = group_delay(m["words"], 1e-6)
+            closed = delay_at(m["words"], 0.0)
+            closed_worst = max(closed_worst, abs(closed - numeric) / max(abs(numeric), 1e-3))
+            cxx_worst = max(cxx_worst, abs(m["nominal_latency"] - closed) / max(abs(closed), 1e-3))
+            closed_count += 1
+print(f"the nominal at DC by its closed form against a numeric derivative at 1e-6, {closed_count} designs: "
+      f"{closed_worst:.2e} relative; the C++'s nominal against the closed form: {cxx_worst:.1e} relative")
+hp = made("double", "highpass", 0.01, 1, 0.7071)
+hp_closed, hp_numeric = delay_at(hp["words"], math.inf), group_delay(hp["words"], 0.5 - 1e-6)
+bp = made("double", "bandpass", 0.01, 1, 4.0)
+bp_closed, bp_numeric = delay_at(bp["words"], 1.0), group_delay(bp["words"], 0.01)
+print(f"high-pass at Nyquist: closed {hp_closed:.6f}, numeric {hp_numeric:.6f}, the C++ {hp['nominal_latency']:.6f}")
+print(f"band-pass at its corner: closed {bp_closed:.4f}, numeric {bp_numeric:.4f}, the C++ {bp['nominal_latency']:.4f}")
+```
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-DESIGN-U02)
+design.bounded("the closed form against the numeric derivative, relative", closed_worst, 1e-4, "{:.1e}")
+design.bounded("the C++'s nominal against the closed form, relative", cxx_worst, 1e-6, "{:.1e}")
+design.agrees("high-pass at Nyquist, closed against numeric", hp_closed, hp_numeric, 1e-6, "{:.6f}")
+design.agrees("band-pass at its corner, closed against numeric", bp_closed, bp_numeric, 1e-3, "{:.4f}")
+```
+
 A morph is referred to the corner over the first half of its walk and to DC over the second
-because those are where its level is: referred to DC throughout, as its numerator would have it,
-its nominal runs away as `n0` passes through 0 beside the band-pass stop (the audit found
--3,977,526 frames). By this table it is between 15.2 and 22.5 frames at the seven positions the
-model prints for a corner at 0.01 and Q 0.7071, 22.523 just before the reference changes and
-22.501 just after (`latency`); the card states that there is a step there.
+because those are where its level is. Referred to DC throughout, as its numerator would have it,
+its nominal runs away as `n0` passes through 0 beside the band-pass stop (the first lines below,
+the model's DC delay ever nearer the stop; the audit found millions of frames). By the table it
+moves along the walk within the range the C++ prints next, with a step where the reference
+changes at the high-pass stop, which the card states.
 
-**A nominal can be below 0.** The group delay at DC of a boost is negative: a bell of +12 dB at
-0.01 and Q 0.7071 has -33.6 frames, a low shelf of -12 dB and a high shelf of +12 dB -15.9
-(`latency`). It is the truth of the filter and is reported; `stage_latency`'s `nominal` is a
-`float` and a chain adds it as it is. The card says so, and a test pins the three.
+```{code-cell} ipython3
+for p in (0.25 - 1e-3, 0.25 - 1e-5, 0.25 - 1e-7):
+    print(f"referred to DC at position {p}: {delay_at(made('double', 'morph', 0.01, 1, 0.7071, position=p)['words'], 0.0):.4g} "
+          "frames")
+morph_nominal = {p: made("double", "morph", 0.01, 1, 0.7071, position=p)["nominal_latency"]
+                 for p in (0.2, 0.249999, 0.25, 0.4, 0.5, 0.500001, 0.75)}
+for p, v in morph_nominal.items():
+    print(f"the morph's nominal at position {p}: {v:.3f} frames")
+```
 
-The model: at DC the form is a numeric derivative of the phase to 1.1e-5 across 84 designs; a
-high-pass at Nyquist 0.022222 both ways; a band-pass at its corner 127.4078 both ways (`latency`).
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-DESIGN-U02)
+assert 10.0 < min(morph_nominal.values()) and max(morph_nominal.values()) < 30.0
+assert morph_nominal[0.5] != morph_nominal[0.500001]
+assert abs(delay_at(made("double", "morph", 0.01, 1, 0.7071, position=0.25 - 1e-7)["words"], 0.0)) > 1e5
+```
+
+**A nominal can be below 0.** The group delay at DC of a boost is negative: below, a bell of +12
+dB at 0.01 and Q 0.7071, a low shelf of -12 dB and a high shelf of +12 dB. It is the truth of the
+filter and is reported; `stage_latency`'s `nominal` is a `float` and a chain adds it as it is. The
+card says so, and a test pins the three. The figure (CAT-SVF-DESIGN-016, a limit) draws their
+group delay across the band.
+
+```{code-cell} ipython3
+boosts = {}
+for response, gain in (("bell", 12.0), ("low_shelf", -12.0), ("high_shelf", 12.0)):
+    boosts[response] = made("double", response, 0.01, 1, 0.7071, gain_db=gain)
+    print(f"a nominal below 0: {response} of {gain:+.0f} dB at 0.01, Q 0.7071: "
+          f"{boosts[response]['nominal_latency']:.1f} frames")
+```
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-DESIGN-U02)
+assert all(m["nominal_latency"] < -10.0 for m in boosts.values())
+design.agrees("the two shelves' nominals agree", boosts["low_shelf"]["nominal_latency"],
+              boosts["high_shelf"]["nominal_latency"], 0.05, "{:.1f}")
+```
+
+```{code-cell} ipython3
+fig, ax = plt.subplots(figsize=(6.4, 3.2))
+f_axis = np.logspace(-4, math.log10(0.49), 600)
+for response, m in boosts.items():
+    w = m["words"]
+    ax.semilogx(f_axis, [delay_at(w, math.tan(math.pi * f) / w[0][0]) for f in f_axis], label=response)
+figures.mark_y(ax, 0.0)
+ax.set_xlabel("frequency (cycles per sample)")
+ax.set_ylabel("group delay (frames)")
+ax.set_title("A boost's group delay is below 0 at DC (corner 0.01)")
+ax.legend()
+plt.show()
+```
 
 **The deviation** is the largest `|D(x) - nominal|` over the points of a set that are in the
 band. The set (choice E) is a fixed grid and the points the design itself knows:
@@ -542,17 +1279,109 @@ set, the gain being `((n0 - n2 x^2)^2 + n1^2 x^2) / ((1 - x^2)^2 + k^2 x^2)` a s
 all-pass, a bell and a shelf it is every point. The threshold is half power less a sixty-fourth,
 -3.08 dB, and is stated so: at half power exactly, a Butterworth's cutoff is a tie that a `float`
 design and a `double` design break differently, and their deviations then differ by a fifth (the
-audit found 145.61 against 120.70 frames). With the tie inside, a high-pass of four sections at
-0.01 is 145.887 both ways (`latency`).
+audit's finding). With the tie inside, a high-pass of two and of four sections at 0.01 has one
+deviation in either type, which the C++ prints:
+
+```{code-cell} ipython3
+tie = {s: (made("float", "highpass", 0.01, s)["latency_deviation"], made("double", "highpass", 0.01, s)["latency_deviation"])
+       for s in (2, 4)}
+for s, (a, b) in tie.items():
+    print(f"high-pass, {s} sections at 0.01: the float design's deviation {a:.3f} and the double's {b:.3f} frames")
+```
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-DESIGN-U02)
+for s, (a, b) in tie.items():
+    design.agrees(f"{s} sections, float against double", a, b, 0.01 * b, "{:.3f}")
+```
 
 It is a definition over those points, at most 86 of them a design, and not a bound over the
-continuum. Against 400,002 points over eight decades under the same band rule, across 1,640
-designs (every response, Qs from 1/16 to 100, gains to 24 dB, morphs, cascades at four
-resonances), it is at most 1.92 % under (a band-pass) and 1.42 % over (a morph, where the dense
-grid is the one that misses an edge) (`latency`). The card states the definition and the battery
-pins both margins. The 67 points alone, which the audited design had, report 0.000 frames for a
-band-pass of Q 10 whose deviation is 1,665.
+continuum. The sweep below holds the C++'s deviation, made in `double`, against the model's over
+400,002 points across eight decades under the same band rule, over designs of every response, Qs
+from 1/16 to 100, gains to 24 dB, morphs and cascades at four resonances, and prints by how much
+it is under or over, response by response. The card states the definition and the battery pins
+both margins. The 67 grid points alone, which the audited design had, miss a band-pass of Q 10
+whose band lies between two of them (the last line).
 
+```{code-cell} ipython3
+# The model, in double: the deviation over 400,002 points, the C++'s against it.
+DENSE = np.concatenate(([0.0], 10.0 ** np.linspace(-4.0, 4.0, 400001)))
+
+
+def dense_deviation(rows, response, position=0.0):
+    nominal = delay_at(rows, reference_of(response, position))
+    x = DENSE
+    gain = np.ones_like(x)
+    delay = np.zeros_like(x)
+    for row in rows:
+        g, k = row[0], row[1]
+        n2, n1, n0 = numerator(row)
+        gain *= ((n0 - n2 * x * x) ** 2 + n1 * n1 * x * x) / ((1.0 - x * x) ** 2 + k * k * x * x)
+        den = k * (1.0 + x * x) / ((1.0 - x * x) ** 2 + k * k * x * x)
+        mag = (n0 - n2 * x * x) ** 2 + (n1 * x) ** 2
+        num = np.where(mag > 0.0, n1 * (n0 + n2 * x * x) / np.where(mag > 0.0, mag, 1.0), 0.0)
+        delay += (den - num) * (1.0 + g * g * x * x) / (2.0 * g)
+    inside = np.ones_like(x, dtype=bool) if everything_of(response) else gain >= THRESHOLD * float(np.max(gain))
+    return float(np.max(np.abs(delay[inside] - nominal)))
+
+
+def latency_sweep():
+    out = {"under": {}, "over": {}, "designs": 0, "most_points": 0}
+
+    def score(response, m, position=0.0, key=None):
+        key = key or response
+        _, _, used = latency_numbers(m["words"], response, position)
+        dense = dense_deviation(m["words"], response, position)
+        out["most_points"] = max(out["most_points"], used)
+        out["designs"] += 1
+        mine = m["latency_deviation"]
+        if dense > 1e-9:
+            out["under"][key] = max(out["under"].get(key, 0.0), (dense - mine) / dense)
+            out["over"][key] = max(out["over"].get(key, 0.0), (mine - dense) / dense)
+
+    for f in (1e-3, 0.01, 0.1, 0.25, 0.4):
+        for q in (1.0 / K_MAX, 0.3, 0.5, 0.7071, 2.0, 5.8, 10.0, 20.0, 50.0, 100.0):
+            for response in ("lowpass", "highpass", "bandpass", "notch", "allpass", "peak"):
+                score(response, made("double", response, f, 1, q))
+            for response in ("bell", "low_shelf", "high_shelf"):
+                for gain in (-24.0, -7.3, 6.0, 12.0, 24.0):
+                    m = made("double", response, f, 1, q, gain_db=gain)
+                    if not isinstance(m, str):
+                        score(response, m)
+            for p in (0.05, 0.125, 0.3, 0.45, 0.55, 0.7, 0.9):
+                score("morph", made("double", "morph", f, 1, q, position=p), p)
+        for s in (2, 4):
+            for r in (0.0, 0.5, 0.9, 1.0):
+                for response in ("lowpass", "highpass", "bandpass", "notch", "allpass", "peak"):
+                    score(response, made("double", response, f, s, resonance=r), key=response + " cascade")
+    return out
+
+
+latency_found = design.sweep("latency", latency_sweep)
+print(f"{latency_found['designs']} designs against 400,002 points under the same rule; at most "
+      f"{latency_found['most_points']} points a design:")
+for response in latency_found["under"]:
+    print(f"  {response:17s} at most {100 * latency_found['under'][response]:6.2f} % under, "
+          f"{100 * latency_found['over'][response]:5.2f} % over")
+narrow = made("double", "bandpass", 1e-3, 1, 10.0)
+grid_only = latency_numbers(narrow["words"], "bandpass", points=GRID[:-1])[1]
+print(f"a band-pass of Q 10 at 1e-3: the 67 grid points alone {grid_only:.3f} frames; the C++'s deviation "
+      f"{narrow['latency_deviation']:.1f}")
+```
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-DESIGN-U02)
+design.bounded("the deviation under the dense search, largest fraction", max(latency_found["under"].values()), 0.02,
+               "{:.4f}")
+design.bounded("the deviation over the dense search, largest fraction", max(latency_found["over"].values()), 0.015,
+               "{:.4f}")
+design.bounded("points a design", latency_found["most_points"], 86, "{:d}")
+assert grid_only < 1.0 < 1000.0 < narrow["latency_deviation"]
+```
 
 ## 7. Tails
 
@@ -584,9 +1413,29 @@ determinant. For the row it is `2 k a2`. The poles are `a1 - q +- sqrt(h^2 - 4 a
 rounding that matters: `p = 1 - a1` and the part that subtraction rounded away,
 `e_p = (1 - p) - a1`, which is exact because `a1 <= 1`; `q` and the part its product rounded away,
 `e_q`, by Dekker's split (the factor 4097 in `float`, 134217729 in `double`), which is exact
-without a fused multiply; then `h = (p - q) + (e_p - e_q)`. In `float` this is the exact damping
-of the words to 9.7e-8 relative over the designs of 5.2's bounds (`words`). It is what `make()`
-and `from_table()` compare with `2 k a2`, and what the tails are made from.
+without a fused multiply; then `h = (p - q) + (e_p - e_q)`. It is what `make()` and `from_table()`
+compare with `2 k a2`, and what the tails are made from. In `float`, the kernel's
+`svf_half_damping` against the exact damping of the same words, over the designs of 2.2's bounds:
+
+```{code-cell} ipython3
+half_worst = 0.0
+for q in (1.0 / K_MAX, 0.7071, 10.0, 50.0, 1.0 / K_MIN):
+    ws = [made("float", "lowpass", f, 1, q)["words"][0] for f in bound_freqs]
+    g = np.array([w[0] for w in ws])
+    d = lib.svf_derive("float", g, np.array([w[1] for w in ws]))
+    for gi, a1, a2, half in zip(g, d["a1"], d["a2"], d["half"]):
+        exact = exact_damping(gi, a1, a2) / 2
+        half_worst = max(half_worst, abs(float((Fraction(half) - exact) / exact)))
+print(f"the float kernel's damping against the exact damping of its words, {5 * len(bound_freqs)} designs: "
+      f"{half_worst:.1e} relative")
+```
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-U02)
+design.bounded("the float damping, relative to the exact", half_worst, 2.4e-7, "{:.1e}")
+```
 
 **The decay**, in nepers a frame, of the slower pole:
 
@@ -603,13 +1452,199 @@ terms. Nothing here subtracts nearly equal numbers and nothing passes through a 
 radius within `1e-6` of 1, formed and then given to a logarithm, loses the digits the decay is
 made of, which is how the audited design's float tails came out half as long as the filter's.
 The argument of `log1p` is capped at `1 - 2^-20`, so the deadbeat row (`g = 1`, `k = 2`, both
-poles at 0, which is what `float` makes of 0.25 of the rate and Q 0.5) has a decay of 13.9 nepers
-a frame and not an infinite one.
+poles at 0, which is what `float` makes of 0.25 of the rate and Q 0.5) has a finite decay, not
+an infinite one, and a tail of a few frames.
 
 `rho = exp(-decay)`. `C` is a contraction in the 2-norm for the row; its eigenvectors' condition
 is `kappa = sqrt((2 + k) / |2 - k|)`, taken as 1e6 where `|2 - k|` is below 1e-6; and for every
 `m`, `||C^m|| <= min(kappa, (1 + sqrt(2) m) / rho) rho^m`, the second bound serving where the
 poles are close to coincident and `kappa` is large.
+
+The model of 7.1 to 7.3, in `double` over the words the C++ made, `h` exact by fractions:
+
+```{code-cell} ipython3
+# The model, in double: a section's transition, its decay, the tail's bound and the level, from
+# the words a stage holds. Not the library's: the library's is src/svf_design.cpp, in the design's type.
+MARGIN_CAP = 1.0 - 2.0 ** -20
+RANGE_NEPERS = {"float": math.log(3.4028234663852886e38) - math.log(1.1754943508222875e-38),
+                "double": math.log(1.7976931348623157e308) - math.log(2.2250738585072014e-308)}
+PRACTICAL_NEPERS = math.log(1e6)
+TINY = 1.1754943508222875e-38                    # float's smallest normal value
+
+
+def kernel_matrix(words):
+    """Zero input: the cascade's states a frame on, from its words, exactly as the kernel's algebra has it."""
+    count = len(words)
+    t = np.zeros((2 * count, 2 * count))
+    u = np.zeros(2 * count)                      # this section's input as a row over the old state
+    for i, (g, k, m0, m1, m2, a1, a2) in enumerate(words):
+        o = 2 * i
+        v3 = u.copy()
+        v3[o + 1] -= 1.0
+        v1 = a2 * v3
+        v1[o] += a1
+        v2 = g * v1
+        v2[o + 1] += 1.0
+        t[o] = 2.0 * v1
+        t[o, o] -= 1.0
+        t[o + 1] = 2.0 * v2
+        t[o + 1, o + 1] -= 1.0
+        u = m0 * u + m1 * v1 + m2 * v2
+    return t
+
+
+def true_tail(words, nepers):
+    """One past the last n at which ln ||T^n||_inf is not below -nepers, T the words' transition, walked
+    three periods of the lowest corner past the crossing so that a ringing norm is not caught on a dip."""
+    t = kernel_matrix(words)
+    goal = -nepers
+
+    def scaled(m, scale):
+        s = float(np.max(np.abs(m)))
+        return (m / s, scale + math.log(s)) if s > 0.0 else (m, -math.inf)
+
+    def power(n):
+        result, scale = np.eye(len(t)), 0.0
+        base, bscale = t.copy(), 0.0
+        while n:
+            if n & 1:
+                result, scale = scaled(result @ base, scale + bscale)
+            base, bscale = scaled(base @ base, 2.0 * bscale)
+            n >>= 1
+        return result, scale
+
+    def norm_log(m, scale):
+        s = float(np.max(np.sum(np.abs(m), axis=1)))
+        return scale + math.log(s) if s > 0.0 else -math.inf
+
+    hi = 1
+    while norm_log(*power(hi)) >= goal:
+        hi *= 2
+    lo = hi // 2
+    while hi - lo > 1:
+        mid = (lo + hi) // 2
+        if norm_log(*power(mid)) >= goal:
+            lo = mid
+        else:
+            hi = mid
+    last_fail = lo
+    period = max(math.pi / math.atan(w[0]) for w in words)
+    m, scale = power(hi)
+    for n in range(hi, hi + int(min(max(2048.0, 3.0 * period), 40000.0))):
+        if norm_log(m, scale) >= goal:
+            last_fail = n
+        m, scale = scaled(m @ t, scale)
+    return last_fail + 1
+
+
+def section_constants(w):
+    """What the tail and the residue take from a section's words: its decay, rho, 1 - rho, kappa, |b|, |c|, |d|."""
+    g, k, m0, m1, m2, a1, a2 = w
+    h = float(1 - Fraction(a1) - Fraction(g) * Fraction(a2))
+    if not h > 0.0:
+        return None
+    q = g * a2
+    disc = h * h - 4.0 * a1 * q
+    if disc < 0.0:
+        taken = min(2.0 * h, MARGIN_CAP)
+        dec, away = -math.log1p(-taken) / 2.0, taken / (1.0 + math.sqrt(1.0 - taken))
+    else:
+        r = math.sqrt(disc)
+        away = min(2.0 * min(q * (1.0 + 2.0 * a1 / (h + r)), a1 * (1.0 + 2.0 * q / (h + r))), MARGIN_CAP)
+        dec = -math.log1p(-away)
+    gap = abs(2.0 - k)
+    return {"dec": dec, "rho": math.exp(-dec), "away": away,
+            "kappa": math.sqrt((2.0 + k) / gap) if gap > 1e-6 else 1e6, "b": 2.0 * a2 * math.sqrt(1.0 + g * g),
+            "c": math.hypot(m1 * a1 + m2 * g * a1, -m1 * a2 + m2 * (1.0 - q)), "d": abs(m0 + m1 * a2 + m2 * q)}
+
+
+def tail_bound(words, nepers):
+    """Section 7.2's bound: frames for every state to fall by exp(-nepers)."""
+    consts = [section_constants(w) for w in words]
+    slowest = min(c["dec"] for c in consts)
+    need = nepers + 0.5 * math.log(2.0)
+
+    def growth(n):
+        drive, radius, worst = 0.0, 0.0, 0.0
+        for c in consts:
+            kap = min(c["kappa"], (1.0 + math.sqrt(2.0) * n) / c["rho"])
+            top = max(c["rho"], radius)
+            gap = abs(c["rho"] - radius)
+            conv = (n if gap * n <= top else top / gap) / top
+            mine = kap * (1.0 + c["b"] * drive * conv)
+            drive, radius, worst = c["c"] * mine + c["d"] * drive, top, max(worst, mine)
+        return math.log(worst)
+
+    n = need / slowest
+    for _ in range(64):
+        after = (need + growth(n)) / slowest
+        settled = after - n < 0.5
+        n = after
+        if settled:
+            break
+    n *= 1.0 + 2.0 ** -10
+    return (1 << 64) - 1 if not n < 2.0 ** 62 else int(math.ceil(n)) + 2 * len(words)
+
+
+def stall_numbers(words):
+    """Section 7.3: (the least section's own level, each section's states' bound, the output's bound), in units
+    of float's smallest normal value."""
+    own, states, feed = [], [], 0.0
+    for w in words:
+        c = section_constants(w)
+        g, k, m0, m1, m2, a1, a2 = w
+        total = min(c["kappa"] / c["away"], 1.0 / (c["rho"] * c["away"]) + math.sqrt(2.0) / c["away"] ** 2)
+        level = total * math.hypot(7.0, 6.0 * g + 5.0)
+        state = 2.0 * level + total * c["b"] * feed
+        v1 = (a1 + a2) * state + a2 * feed + 3.0
+        v2 = state + g * v1 + 2.0
+        feed = abs(m0) * feed + abs(m1) * v1 + abs(m2) * v2 + 5.0
+        own.append(level)
+        states.append(state)
+    return min(own), states, feed
+
+
+def exact_nepers(fmt, words):
+    """The span of the exact tail: from the type's largest value down to the least section's level."""
+    return RANGE_NEPERS[fmt] - math.log(stall_numbers(words)[0])
+
+
+def tail_grid(fmt):
+    """The designs the tails are measured over, made by the C++ in fmt: (key, design), refusals skipped."""
+    for f in (1e-4, 1e-3, 0.01, 0.1, 0.25, 0.4, 0.49, 0.4999):
+        cases = []
+        for response in ("lowpass", "highpass", "bandpass", "notch", "allpass", "peak"):
+            cases += [((1, f, response, q), dict(q=q)) for q in (1.0 / K_MAX, 0.3, 0.5, 0.52, 0.7071, 2.0, 20.0, 100.0)]
+        for response in ("bell", "low_shelf", "high_shelf"):
+            cases += [((1, f, response, q, gain), dict(q=q, gain_db=gain)) for q in (0.5, 0.7071, 20.0)
+                      for gain in (-24.0, 12.0, 24.0)]
+        cases += [((1, f, "morph", q, p), dict(q=q, position=p)) for p in (0.1, 0.3, 0.6, 0.9) for q in (0.5, 20.0)]
+        for sections in (2, 4):
+            for response in ("lowpass", "highpass", "bandpass", "notch", "allpass", "peak", "morph"):
+                cases += [((sections, f, response, r), dict(resonance=r, position=0.3)) for r in (0.0, 0.5, 0.95, 1.0)]
+        for key, members in cases:
+            m = made(fmt, key[2], f, key[0], **members)
+            if not isinstance(m, str):
+                yield key, m
+```
+
+The deadbeat row in `float`, and what the model makes of it:
+
+```{code-cell} ipython3
+deadbeat = made("float", "lowpass", 0.25, 1, 0.5)
+deadbeat_decay = section_constants(deadbeat["words"][0])["dec"]
+print(f"float, 0.25 of the rate and Q 0.5: g {deadbeat['words'][0][0]}, k {deadbeat['words'][0][1]}; its decay "
+      f"{deadbeat_decay:.2f} nepers a frame, the cap's -ln(2^-20) being {20 * math.log(2.0):.2f}; the C++'s tails "
+      f"{deadbeat['tail_frames']} and {deadbeat['practical_tail_frames']} frames")
+```
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-DESIGN-U03)
+design.agrees("the deadbeat row's decay, nepers", deadbeat_decay, 20 * math.log(2.0), 1e-9, "{:.2f}")
+assert deadbeat["tail_frames"] < 64
+```
 
 ### 7.2 The bound
 
@@ -635,28 +1670,144 @@ tail = ceil(n (1 + 2^-10)) + 2 Sections, and the largest size_t where that does 
 sections before it feed it; `drive` is what it feeds the next. `|b| = 2 a2 sqrt(1 + g^2)`. `conv`
 is written with no test of two floats for equality. The two frames a section are the deadbeat
 design's, whose states are zero after two frames. The tail saturates, as `decay_frames` does: a
-`double` cascade of four sections at 1e-5 of the rate and resonance 1 has 4,545,029,804 frames,
-past a 32-bit `size_t` (`tails`).
+`double` cascade of four sections at 1e-5 of the rate and resonance 1 is past a 32-bit `size_t`:
 
-**Against the words' own transition.** The model multiplies the transition of the stored words
-in, in `double`, and walks three periods of the lowest corner past the crossing so that a
-ringing norm is not caught on a dip. Over 1,112 designs in `float` and the same 1,112 in
-`double` (1, 2 and 4 sections; eight frequencies from 1e-4 to 0.4999; every response, the bell,
-the shelves and the morph among them; Qs from 1/16 to 100 at one section, gains to 24 dB,
-resonances of 0, 0.5, 0.95 and 1), with the bound evaluated in the design's own type, the bound
-is shorter in none, over the type's whole range and over 120 dB. It is longer by at most 1.055
-times over float's range and 1.593 times at 120 dB (four sections, notch, resonance 1, at 1e-3:
-750,621 frames against 471,197); in `double` by at most 2.714 times, at the design one rounding
-from deadbeat, 209 frames against 77, where the cap on the decay sets it (`tails`). A float
-low-pass of one section at 0.01: 3,997 frames against 3,985 over the whole range, 341 against
-332 for 120 dB.
+```{code-cell} ipython3
+long_one = made("double", "lowpass", 1e-5, 4, resonance=1.0)
+print(f"double, four sections at 1e-5, resonance 1: the exact tail {long_one['tail_frames']:,} frames, the model's "
+      f"bound over the type's whole range {tail_bound(long_one['words'], RANGE_NEPERS['double']):,}; 2^32 is {1 << 32:,}")
+```
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-DESIGN-U03)
+assert long_one["tail_frames"] > (1 << 32)
+```
+
+**Against the words' own transition.** The model multiplies the transition of the words in, in
+`double`, and walks three periods of the lowest corner past the crossing so that a ringing norm
+is not caught on a dip. The sweep holds the C++'s two tails, made in the design's own type,
+against that transition over the designs of `tail_grid` in `float` and the same in `double` (1, 2
+and 4 sections; eight frequencies from 1e-4 to 0.4999; every response, the bell, the shelves and
+the morph among them; Qs from 1/16 to 100 at one section, gains to 24 dB, resonances of 0, 0.5,
+0.95 and 1): the exact tail against the frames the transition takes from the type's largest value
+to the design's level, and the practical tail against 120 dB. It also holds the model's bound,
+evaluated in `double` over the same words, against the C++'s, which a design evaluates in its own
+type. The document's model evaluated its bound in the design's type, emulated; this one stays in
+`double`, so in `float` the two differ by the bound's own arithmetic: by a frame where a `ceil`
+falls between them, and at the slowest decays by what float's rounding of the decay moves. In
+`double` they are the same. The sweep prints both.
+
+```{code-cell} ipython3
+def tails_sweep():
+    rows = []
+    for fmt in ("float", "double"):
+        for key, m in tail_grid(fmt):
+            w = m["words"]
+            nep = exact_nepers(fmt, w)
+            rows.append([fmt, " ".join(str(v) for v in key), m["tail_frames"], m["practical_tail_frames"],
+                         true_tail(w, nep), true_tail(w, PRACTICAL_NEPERS), tail_bound(w, nep),
+                         tail_bound(w, PRACTICAL_NEPERS)])
+    # The float kernel itself, rounding as it does, from starts of norm 1, against the bound for 12 nepers.
+    rng = np.random.default_rng(5)
+    kernel = []
+    for f in (1e-4, 1.3e-4, 2e-4, 5e-4, 1e-3, 0.499, 0.4995, 0.4999):
+        for q in (0.7071, 10.0, 50.0, 100.0):
+            m = made("float", "lowpass", f, 1, q)
+            bound = tail_bound(m["words"], 12.0)
+            for angle in rng.uniform(0.0, 2.0 * math.pi, 6):
+                start = np.array([[math.cos(angle), math.sin(angle)]])
+                rec = lib.svf_trace("float", 1, [(0, spec("lowpass", f, q))], np.zeros(bound + 512), start=start,
+                                    every=256)["states"]
+                above = np.nonzero(np.hypot(rec[:, 0, 0], rec[:, 0, 1]) >= math.exp(-12.0))[0]
+                last = int(above[-1]) * 256 + 1 if len(above) else 0
+                kernel.append([f, q, last, bound])
+    return {"rows": rows, "kernel": kernel}
+
+
+tails_found = design.sweep("tails", tails_sweep)
+TAILS = tails_found["rows"]
+tails_summary = {}
+for fmt in ("float", "double"):
+    mine = [r for r in TAILS if r[0] == fmt]
+    exact_short = sum(r[2] < r[4] for r in mine)
+    practical_short = sum(r[3] < r[5] for r in mine)
+    exact_long = max((r for r in mine if r[4] > 64), key=lambda r: r[2] / r[4])
+    practical_long = max((r for r in mine if r[5] > 64), key=lambda r: r[3] / r[5])
+    apart = [max(abs(r[6] - r[2]), abs(r[7] - r[3])) for r in mine]
+    model_frames = max(apart)
+    model_off, model_row = max((max(0, d - 1) / max(r[2], r[3]), r[1]) for d, r in zip(apart, mine))
+    tails_summary[fmt] = (len(mine), exact_short, practical_short, exact_long[2] / exact_long[4],
+                          practical_long[3] / practical_long[5], model_frames, model_off)
+    print(f"{fmt}, {len(mine)} designs: the exact tail shorter than the transition's in {exact_short}, the practical "
+          f"in {practical_short}")
+    print(f"  the exact tail longer by at most {exact_long[2] / exact_long[4]:.3f} times ({exact_long[1]}: "
+          f"{exact_long[2]:,} frames against {exact_long[4]:,})")
+    print(f"  the practical tail longer by at most {practical_long[3] / practical_long[5]:.3f} times "
+          f"({practical_long[1]}: {practical_long[3]:,} frames against {practical_long[5]:,})")
+    print(f"  the model's bound in double against the C++'s: the same in {apart.count(0)}, a frame apart in "
+          f"{apart.count(1)}, at most {model_frames} frames; beyond one frame, at most {model_off:.1e} of the tail"
+          + (f" ({model_row})" if model_off else ""))
+kernel_worst = max((last + 256) / bound for _, _, last, bound in tails_found["kernel"])
+print(f"the float kernel from {len(tails_found['kernel'])} starts of norm 1 (8 corners from 1e-4 to 0.4999, Qs to "
+      f"100): it falls 12 nepers in at most {kernel_worst:.4f} of the bound's frames")
+```
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-DESIGN-U03)
+for fmt, (count, exact_short, practical_short, exact_long, practical_long, model_frames, model_off) in tails_summary.items():
+    assert exact_short == 0 and practical_short == 0, f"a {fmt} tail is shorter than its transition's"
+    design.bounded(f"{fmt}: the practical tail over the transition's", practical_long, 1.6, "{:.3f}")
+# In double the model is the C++'s arithmetic over the same words and agrees to the frame; in float the
+# C++ evaluates the bound in float, and the two are a frame apart where a ceil falls between them and
+# further apart, at the slowest decays, by what float's rounding of the decay moves.
+assert tails_summary["double"][5] == 0
+design.agrees("float: the model against the C++ beyond a frame, of the tail", tails_summary["float"][6], 5.4e-5, 0.5e-5,
+              "{:.1e}")
+design.agrees("float: the exact tail over the transition's", tails_summary["float"][3], 1.060, 0.005, "{:.3f}")
+design.agrees("double: the exact tail over the transition's", tails_summary["double"][3], 1.382, 0.005, "{:.3f}")
+design.bounded("the float kernel's 12 nepers, of the bound", kernel_worst, 1.0, "{:.4f}")
+```
+
+The tail is a bound and so is longer than the decay it bounds; the figure draws how much
+(CAT-SVF-DESIGN-022, a limit), the exact tail and the practical one, design by design, against the
+frames the words' own transition takes.
+
+```{code-cell} ipython3
+fig, axes = plt.subplots(1, 2, figsize=(7.2, 3.2), sharey=True)
+for ax, (which, truth, label) in zip(axes, ((2, 4, "the exact tail"), (3, 5, "the practical tail, 120 dB"))):
+    for fmt, marker in (("float", "o"), ("double", "x")):
+        mine = [r for r in TAILS if r[0] == fmt]
+        ax.semilogx([r[truth] for r in mine], [r[which] / r[truth] for r in mine], marker, ms=3, label=fmt,
+                    fillstyle="none")
+    figures.mark_y(ax, 1.0)
+    ax.set_xlabel("frames the words' transition takes")
+    ax.set_title(label)
+axes[0].set_ylabel("the tail over them")
+axes[0].legend()
+plt.show()
+```
 
 **Against the kernel itself.** The transition is exact arithmetic on the words; the stage rounds
-every operation. The `float` kernel, run from 192 starts of norm 1 at the eight corners nearest
-the frequency bounds and Qs up to 100, falls 12 nepers in at most 0.9725 of the bound's frames
-(`tails`): rounding does not slow the decay past the bound where the model looked. That is
-measured and not proven, and the battery's `Tails` test is this run again in C++, in `float` and
-in `double`, over the whole of each range for the designs short enough to run.
+every operation. The `float` kernel run from starts of norm 1 at the corners nearest the frequency
+bounds and Qs up to 100 falls 12 nepers within the bound's frames (the sweep's last line):
+rounding does not slow the decay past the bound where it was looked for. That is measured and not
+proven, and the battery's `Tails` test is this run again, in `float` and in `double`, over the
+whole of each range for the designs short enough to run.
+
+A float low-pass of one section at 0.01, both tails beside the transition's:
+
+```{code-cell} ipython3
+one = made("float", "lowpass", 0.01)
+one_nepers = exact_nepers("float", one["words"])
+print(f"float low-pass at 0.01: the exact tail spans {one_nepers:.2f} nepers, {one['tail_frames']:,} frames against "
+      f"{true_tail(one['words'], one_nepers):,}; over the type's whole range, {RANGE_NEPERS['float']:.2f} nepers, the "
+      f"bound would be {tail_bound(one['words'], RANGE_NEPERS['float']):,}; 120 dB, {one['practical_tail_frames']:,} "
+      f"against {true_tail(one['words'], PRACTICAL_NEPERS):,}")
+```
 
 ### 7.3 The level, the exact tail and the residue
 
@@ -682,35 +1833,191 @@ feed   = |m0| feed + |m1| v1 + |m2| v2 + 5                                      
 
 from `feed = 0` at the first section. `1 - rho` is not formed by a subtraction: it is the margin
 itself where the poles are real and `2 h / (1 + sqrt(1 - 2 h))` where they are complex. The
-`total` is 7.1's bound on a power's norm, summed; the model's sum of the true norms is at most
-0.998 of it over 38 designs (`stall`).
+`total` is 7.1's bound on a power's norm, summed; the stall sweep below sums the true norms
+against it.
 
 **The exact tail** is 7.2's bound for `nepers = ln(largest finite / (level t))`, `level` the
 least of the sections': the frames in which the states' own decay brings them from anything the
 type holds down to the level. By then each section's states are within `state` (their decay has
 reached `level`, and what flushing adds is at most `level` more, with what the sections before
-feed it), and the output is within the last `feed`. For a float low-pass at 0.01 that is 169.88
-nepers and 3,857 frames, where the type's whole range would be 176.06 and 3,997 (`stall`).
+feed it), and the output is within the last `feed`; the float low-pass at 0.01 above spans fewer
+nepers and fewer frames than the type's whole range would.
 
-**The residue** is the last `feed` times `t`, as a `float`: for a float low-pass of Q 0.7071,
-9.4e4 smallest normal values at 1e-4 of the rate, 1.0e3 at 0.01, 4.2e8 at 0.4999. A `double`
-stage's is below anything a `float` holds and is stated as float's smallest positive value, as
-the stage contract has it. It is a bound and is loose where the filter is sharp or stacked: over
-the 1,112 float designs of 7.2 the largest is 1.7e-13 (a cascade of four at 0.4999 of the rate),
--256 dB re 1.
+**The residue** is the last `feed` times `t`, as a `float`. A `double` stage's is below anything
+a `float` holds and is stated as float's smallest positive value, as the stage contract has it.
+It is a bound and is loose where the filter is sharp or stacked. The C++'s, which a `float`
+design evaluates in `float`, beside the model's in `double` over the same words: they differ by
+float's rounding of the forms, most where the two poles are nearly one and `total`'s two forms are
+ill-conditioned.
 
-**Measured**, with every result flushed below the smallest normal value and again with none
-flushed: 546 float designs (nine corners from 1e-4 to 0.4999, Qs from 1/16 to 100, every
-response, bells and shelves of 24 dB), each from a state 5,000 times its level. After the tail's
-frames the states are at most 0.175 of `state` and the output 0.172 of the residue, in both
-modes; the last frame above `state` is at most 0.82 of the tail; and where the states finally
-stop they are at most 0.106 of `state` flushed and 0.034 not. Four cascades of four sections,
-flushed: at most 0.015 of `state` and 0.0002 of the residue (`stall`). The battery's test is
-this, on the stage, with the thread's flush-to-zero on and off.
+```{code-cell} ipython3
+residue_rows = []
+for f in (1e-4, 1e-3, 0.01, 0.25, 0.4999):
+    one, four = made("float", "lowpass", f, 1, 0.7071), made("float", "lowpass", f, 4)
+    residue_rows.append((f, one["flush_residue"] / TINY, max(stall_numbers(one["words"])[1]), four["flush_residue"] / TINY))
+    print(f"float low-pass at {f}: the residue {one['flush_residue'] / TINY:.3g} smallest normal values, its states' "
+          f"bound {max(stall_numbers(one['words'])[1]):.3g}; four sections, the residue {four['flush_residue'] / TINY:.3g}")
+grid_float = list(tail_grid("float"))
+largest_residue = max(m["flush_residue"] for _, m in grid_float)
+residue_apart = sorted((abs(stall_numbers(m["words"])[2] * TINY - m["flush_residue"]) / m["flush_residue"], key)
+                       for key, m in grid_float)
+residue_median, residue_off = residue_apart[len(residue_apart) // 2][0], residue_apart[-1][0]
+print(f"the largest residue over the {len(grid_float):,} float designs of tail_grid: {largest_residue:.2g} "
+      f"({db(largest_residue):.0f} dB re 1); the model's against the C++'s, {residue_median:.1e} of it at the median and "
+      f"at most {residue_off:.1e} ({' '.join(str(v) for v in residue_apart[-1][1])})")
+print(f"a double stage's: {made('double', 'lowpass', 0.01)['flush_residue']:.3g}, float's smallest positive value")
+```
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-DESIGN-U03)
+design.bounded("the model's residue against the C++'s at the median, relative", residue_median, 2.0 ** -20, "{:.1e}")
+design.agrees("the model's residue against the C++'s at most, relative", residue_off, 2.2e-4, 0.1e-4, "{:.1e}")
+design.bounded("the largest float residue", largest_residue, 1e-12, "{:.2g}")
+assert made("double", "lowpass", 0.01)["flush_residue"] == float(np.nextafter(np.float32(0), np.float32(1)))
+```
+
+**Measured**, by the C++'s `float` stage with the thread's flush-to-zero on and again off: float
+designs across nine corners from 1e-4 to 0.4999, Qs from 1/16 to 100, every response, bells and
+shelves of 24 dB, each from a state 5,000 times its level, run until long after it stops. The
+sweep prints, for each mode, the largest state after the tail's frames as a fraction of `state`
+and the largest output as a fraction of the residue, the last frame above `state` as a fraction
+of the tail, and where the states finally stop; then the sum of the transition's norms against
+`total`, in the model.
+
+```{code-cell} ipython3
+def stall_sweep():
+    found = {}
+    # The model, in double: the sum of the norms of the transition's powers against `total`.
+    worst, count = 0.0, 0
+    for f in (1e-4, 0.01, 0.25, 0.45, 0.4999):
+        for q in (1.0 / K_MAX, 0.3, 0.49, 0.5, 0.51, 0.7071, 5.0, 100.0):
+            if q == 100.0 and f in (1e-4, 0.4999):
+                continue
+            w = made("double", "lowpass", f, 1, q)["words"][0]
+            c = section_constants(w)
+            stated = min(c["kappa"] / c["away"], 1.0 / (c["rho"] * c["away"]) + math.sqrt(2.0) / c["away"] ** 2)
+            m = kernel_matrix([w])
+            total, power = 0.0, np.eye(2)
+            while True:
+                norm = float(np.linalg.norm(power, 2))
+                total += norm
+                if norm < 1e-13 * total:
+                    break
+                power = power @ m
+            worst, count = max(worst, total / stated), count + 1
+    found["norms"] = [count, worst]
+    # The C++ float stage from 5,000 times its level, zero input, flush-to-zero on and off.
+    cases = []
+    for f in (1e-4, 1e-3, 0.01, 0.1, 0.25, 0.4, 0.49, 0.499, 0.4999):
+        for q in (1.0 / K_MAX, 0.3, 0.5, 0.7071, 2.0, 20.0, 100.0):
+            if (q == 100.0 and not 0.01 <= f <= 0.49) or (q == 20.0 and not 1e-3 <= f <= 0.499):
+                continue
+            cases += [(r, f, q, 0.0) for r in ("lowpass", "highpass", "bandpass", "notch", "allpass", "peak")]
+            if 0.5 <= q <= 20.0:
+                cases += [(r, f, q, gain) for r in ("bell", "low_shelf", "high_shelf") for gain in (-24.0, 24.0)]
+    cases = [(c, made("float", c[0], c[1], 1, c[2], gain_db=c[3])) for c in cases]
+    cases = [(c, m) for c, m in cases if not isinstance(m, str)]
+    rng = np.random.default_rng(9)
+    angles = rng.uniform(0.0, 2.0 * math.pi, len(cases))
+    numbers = [stall_numbers(m["words"]) for _, m in cases]
+    bounds = [tail_bound(m["words"], math.log(1e4)) for _, m in cases]
+    frames = max(bounds) + 40000
+    found["designs"] = len(cases)
+    for mode in ("on", "off"):
+        top_state = top_out = last_frac = rest = 0.0
+        for (c, m), angle, (own, states, feed), bound in zip(cases, angles, numbers, bounds):
+            start = 0.5 * 1e4 * own * TINY * np.array([[math.cos(angle), math.sin(angle)]])
+            run = lib.svf_trace("float", 1, [(0, spec(c[0], c[1], c[2], gain_db=c[3]))], np.zeros(frames),
+                                ftz=(mode == "on"), start=start)
+            big = np.max(np.abs(run["states"][:, 0, :]), axis=1)
+            level, residue = states[0] * TINY, feed * TINY
+            over = np.nonzero(big > level)[0]
+            last_frac = max(last_frac, (int(over[-1]) + 1 if len(over) else 0) / bound)
+            top_state = max(top_state, float(np.max(big[bound:])) / level)
+            top_out = max(top_out, float(np.max(np.abs(run["y"][bound:]))) / residue)
+            rest = max(rest, float(np.max(big[-2000:])) / level)
+        found[mode] = [top_state, top_out, last_frac, rest]
+    return found
+
+
+stall_found = design.sweep("stall", stall_sweep)
+print(f"the model: the sum of the transition's norms against the `total` stated for it, {stall_found['norms'][0]} "
+      f"designs: at most {stall_found['norms'][1]:.3f} of it")
+for mode in ("on", "off"):
+    top_state, top_out, last_frac, rest = stall_found[mode]
+    print(f"flush-to-zero {mode}, {stall_found['designs']} designs: after the tail's frames the states are at most "
+          f"{top_state:.3f} of `state` and the output {top_out:.3f} of the residue; the last frame above `state` is at "
+          f"most {last_frac:.2f} of the tail; where they stop, at most {rest:.3f} of `state`")
+```
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-DESIGN-U03, CAT-SVF-U01)
+design.bounded("the sum of the norms, of `total`", stall_found["norms"][1], 1.0, "{:.3f}")
+for mode in ("on", "off"):
+    for label, value in zip(("the states after the tail, of `state`", "the output after the tail, of the residue",
+                             "the last frame above `state`, of the tail", "where they stop, of `state`"), stall_found[mode]):
+        design.bounded(f"flush-to-zero {mode}: {label}", value, 1.0, "{:.3f}")
+```
+
+Four cascades of four sections, flushed, from states of 1e-30 in every section, after their
+exact tails' frames, as fractions of the states' bounds and of the residue:
+
+```{code-cell} ipython3
+cascades_flushed = []
+for response, f, r in (("lowpass", 1e-3, 0.0), ("highpass", 0.01, 0.9), ("bandpass", 0.3, 1.0), ("peak", 0.49, 0.5)):
+    m = made("float", response, f, 4, resonance=r)
+    own, states, feed = stall_numbers(m["words"])
+    frames = tail_bound(m["words"], math.log(1e-30 / (own * TINY)))
+    start = np.array([[1e-30, -1e-30]] * 4)
+    run = lib.svf_trace("float", 4, [(0, spec(response, f, resonance=r))], np.zeros(frames + 3000), ftz=True,
+                        start=start)
+    after = run["states"][frames:]
+    top_s = max(float(np.max(np.abs(after[:, s, :]))) / (states[s] * TINY) for s in range(4))
+    top_o = float(np.max(np.abs(run["y"][frames:]))) / (feed * TINY)
+    cascades_flushed.append((top_s, top_o))
+    print(f"{response} at {f}, resonance {r}: the states {top_s:.4f} of their bound and the output {top_o:.4f} of the "
+          f"residue, after {frames:,} frames")
+```
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-DESIGN-U03)
+design.bounded("the cascades' states, of their bound", max(c[0] for c in cascades_flushed), 1.0, "{:.4f}")
+design.bounded("the cascades' outputs, of the residue", max(c[1] for c in cascades_flushed), 1.0, "{:.4f}")
+```
 
 The audit's own estimate of the level, the smallest normal value times `1 / a1 + 1 / a2`, is not
-a bound: a low-pass of Q 1/16 at 0.01 stops at 10.3 times it, and one of Q 10 at 0.4999 is still
-above it at 1.46 times the frames its decay to that level takes (`stall`).
+a bound: the C++'s float stage, flushed, stops above it for a low-pass of Q 1/16 at 0.01, and one
+of Q 10 at 0.4999 is still above it long after its decay to that level should have taken it
+there:
+
+```{code-cell} ipython3
+audit_estimate = {}
+for f, q in ((0.01, 1.0 / K_MAX), (0.4999, 10.0)):
+    m = made("float", "lowpass", f, 1, q)
+    g, k, m0, m1, m2, a1, a2 = m["words"][0]
+    guess = TINY * (1.0 / a1 + 1.0 / a2)
+    frames = tail_bound(m["words"], math.log(1e-30 / guess))
+    run = lib.svf_trace("float", 1, [(0, spec("lowpass", f, q))], np.zeros(4 * frames + 4000), ftz=True,
+                        start=np.array([[1e-30, 1e-30]]))
+    big = np.max(np.abs(run["states"][:, 0, :]), axis=1)
+    over = np.nonzero(big > guess)[0]
+    audit_estimate[(f, q)] = (float(big[-1]) / guess, (int(over[-1]) + 1) / frames if len(over) else 0.0)
+    print(f"low-pass at {f}, Q {q:g}: the states stop at {audit_estimate[(f, q)][0]:.2f} of the estimate and were last "
+          f"above it at {audit_estimate[(f, q)][1]:.2f} of the frames the decay to it takes")
+```
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-DESIGN-U03)
+assert audit_estimate[(0.01, 1.0 / K_MAX)][0] > 1.0 and audit_estimate[(0.4999, 10.0)][1] > 1.0
+```
 
 **With flush-to-zero off** the states go on down through the subnormals to that mode's own
 level, and the frames between are subnormal arithmetic, which on some cores is slow. The card
@@ -722,8 +2029,39 @@ mid-ramp needs more than that, and by 2.2's identity not much more: with zero in
 grows while the ramp runs, so after the frames of ramp left the stage is at its design with
 states no larger than they were, and its tail then holds. The frames of ramp left are at most
 the design's `ramp_frames`, so `ramp_frames + tail_frames()` of zero input is enough from any
-point of a ramp. The card states that as a limit and a test pins it.
+point of a ramp. The card states that as a limit (CAT-SVF-017) and the battery pins it with the
+run the figure draws: a slow low-pass driven by a square wave, set to a fast one with a ramp, then
+zero input.
 
+```{code-cell} ipython3
+slow, fast_ramp = spec("lowpass", 0.001, 10.0), 6000
+fast = spec("lowpass", 0.25, 0.5, ramp_frames=fast_ramp)
+fast_made = made("float", "lowpass", 0.25, 1, 0.5, ramp_frames=fast_ramp)
+driven = np.where((np.arange(4096) // 256) % 2 == 0, 1.0, -1.0)
+flushed = lib.svf_run("float", 1, [(0, slow), (4096, fast)], np.concatenate((driven, np.zeros(fast_ramp + 2000))),
+                      ftz=True)[4096:]
+residue = fast_made["flush_residue"]
+above = np.nonzero(np.abs(flushed) > residue)[0]
+mid_ramp = (fast_made["tail_frames"], int(above[-1]) + 1, fast_ramp + fast_made["tail_frames"])
+print(f"the fast design's tail {mid_ramp[0]} frames; the output last above its residue {mid_ramp[1]:,} frames after "
+      f"the flush began; the ramp's frames and the tail {mid_ramp[2]:,}")
+fig, ax = plt.subplots(figsize=(6.4, 3.2))
+ax.semilogy(np.arange(len(flushed)), np.maximum(np.abs(flushed), 1e-45))
+figures.mark_x(ax, mid_ramp[0], "the tail it reports")
+figures.mark_x(ax, mid_ramp[2], "its ramp's frames and the tail")
+figures.mark_y(ax, residue, "the residue")
+ax.set_xlabel("frames of zero input, from the new design's setting")
+ax.set_ylabel("|output|")
+ax.set_title("A stage flushed mid-ramp needs its ramp's frames more")
+plt.show()
+```
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-U05, CAT-SVF-DESIGN-U03)
+assert mid_ramp[0] < mid_ramp[1] <= mid_ramp[2]
+```
 
 ## 8. The ramp
 

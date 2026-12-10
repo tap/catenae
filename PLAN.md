@@ -989,7 +989,9 @@ The principle is D45's; the form below is tried at CF and fixed at C6.
   at least its own; `catenae_c_manifest()` describing the rows to a binding, which the
   notebooks' bridge (`notebooks/catenae_py.py`) reads; and the shared target's exports pinned
   by `capi/exports.txt`, 343 functions for 60 entries at C6, with a C11 consumer beside the
-  battery (`tests/capi/`).
+  battery (`tests/capi/`). A seventh kind came with `svf`'s cutoff at signal rate (D61): a
+  chain whose stage takes a control, its `process` taking each control's values and count after
+  the output, a count that is not the call's frames the status `CATENAE_C_CONTROL_LENGTH` (10).
 
 ## 8. MISRA C++:2023 and ASIL B (D23)
 

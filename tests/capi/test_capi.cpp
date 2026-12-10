@@ -31,6 +31,7 @@
 #include "catenae/svf_design.h"
 #include "catenae_c.h"
 #include "leveling.h"
+#include "lfo_sweep.h"
 #include "strip.h"
 #include "test_signals.h"
 
@@ -95,8 +96,12 @@ namespace {
     EXPECT_LE(d.table_size, std::size_t{tcap}) << #name;                                                               \
     EXPECT_LE(d.table_align, std::size_t{talign}) << #name;                                                            \
     EXPECT_LE(d.scratch_size, std::size_t{wcap}) << #name;
+#define CATENAE_C_TEST_CONTROLLED(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign, wcap, walign,  \
+                                  share, controls, control_args)                                                       \
+    CATENAE_C_TEST_CHAIN(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign, wcap, walign, share)
         CATENAE_C_MANIFEST(CATENAE_C_TEST_CHAIN, CATENAE_C_TEST_JUNCTION, CATENAE_C_SKIP, CATENAE_C_TEST_DESIGN,
-                           CATENAE_C_SKIP, CATENAE_C_SKIP)
+                           CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_TEST_CONTROLLED)
+#undef CATENAE_C_TEST_CONTROLLED
 #undef CATENAE_C_TEST_CHAIN
 #undef CATENAE_C_TEST_JUNCTION
 #undef CATENAE_C_TEST_DESIGN
@@ -121,7 +126,8 @@ namespace {
 #define CATENAE_C_NAMES_SETTER(name, parameter, value_type) v.push_back("catenae_c_" #name "_set_" #parameter);
 #define CATENAE_C_NAMES_READER(name, reader, value_type, count) v.push_back("catenae_c_" #name "_" #reader);
         CATENAE_C_MANIFEST(CATENAE_C_NAMES_CHAIN, CATENAE_C_NAMES_JUNCTION, CATENAE_C_NAMES_MAKER,
-                           CATENAE_C_NAMES_DESIGN, CATENAE_C_NAMES_SETTER, CATENAE_C_NAMES_READER)
+                           CATENAE_C_NAMES_DESIGN, CATENAE_C_NAMES_SETTER, CATENAE_C_NAMES_READER,
+                           CATENAE_C_NAMES_CHAIN)
 #undef CATENAE_C_NAMES_CHAIN
 #undef CATENAE_C_NAMES_JUNCTION
 #undef CATENAE_C_NAMES_MAKER
@@ -143,7 +149,10 @@ namespace {
         std::size_t        rows    = 0;
         while (std::getline(lines, line)) {
             ++rows;
-            entries += line.rfind("chain ", 0) == 0 || line.rfind("junction ", 0) == 0 ? 1u : 0u;
+            entries +=
+                line.rfind("chain ", 0) == 0 || line.rfind("junction ", 0) == 0 || line.rfind("controlled ", 0) == 0
+                    ? 1u
+                    : 0u;
         }
         EXPECT_EQ(catenae_c_entries(), entries);
         EXPECT_GT(rows, entries);
@@ -244,6 +253,96 @@ namespace {
                                               64, &frames),
                   CATENAE_C_OK);
         EXPECT_EQ(frames, 64u);
+    }
+
+    /// The example's filter whose cutoff is a control, its storage the layout's.
+    struct lfo_sweep_memory {
+        catenae_c_layout         l{};
+        std::unique_ptr<storage> configuration;
+        std::unique_ptr<storage> state;
+        std::unique_ptr<storage> workspace;
+
+        lfo_sweep_memory() {
+            catenae_c_lfo_sweep_layout(&l);
+            configuration = std::make_unique<storage>(l.configuration_size, l.configuration_align);
+            state         = std::make_unique<storage>(l.state_size, l.state_align);
+            workspace     = std::make_unique<storage>(l.workspace_size, l.workspace_align);
+        }
+
+        catenae_c_status process(const float* in, std::size_t in_values, float* out, std::size_t out_values,
+                                 std::size_t* written, const float* cutoff, std::size_t cutoff_values) {
+            return catenae_c_lfo_sweep_process(configuration->get(), l.configuration_size, state->get(), l.state_size,
+                                               workspace->get(), l.workspace_size, in, in_values, out, out_values,
+                                               written, cutoff, cutoff_values);
+        }
+    };
+
+    // A control whose count is not the call's frames is CATENAE_C_CONTROL_LENGTH, and a null
+    // control with values CATENAE_C_NULL, before the chain is called: the C++ boundary's check of a
+    // control's length is never reached from C.
+    //
+    // @relation(CAT-CAPI-001, scope=function)
+    // @relation(CAT-CAPI-005, scope=function)
+    TEST(capi, AControlThatIsNotTheCallsFramesIsAStatus) {
+        EXPECT_EQ(CATENAE_C_CONTROL_LENGTH, 10);
+        lfo_sweep_memory m;
+        const auto&      l = m.l;
+        ASSERT_EQ(catenae_c_lfo_sweep_configuration_copy(m.configuration->get(), l.configuration_size), CATENAE_C_OK);
+        ASSERT_EQ(catenae_c_lfo_sweep_init(m.configuration->get(), l.configuration_size, m.state->get(), l.state_size),
+                  CATENAE_C_OK);
+        std::array<float, 2 * 64> in{};
+        std::array<float, 2 * 64> out{};
+        std::array<float, 65>     cutoff{};
+        cutoff.fill(0.1f);
+        std::size_t written = 99;
+        EXPECT_EQ(m.process(in.data(), in.size(), out.data(), out.size(), &written, cutoff.data(), 63),
+                  CATENAE_C_CONTROL_LENGTH);
+        EXPECT_EQ(m.process(in.data(), in.size(), out.data(), out.size(), &written, cutoff.data(), 65),
+                  CATENAE_C_CONTROL_LENGTH);
+        EXPECT_EQ(m.process(in.data(), in.size(), out.data(), out.size(), &written, nullptr, 64), CATENAE_C_NULL);
+        EXPECT_EQ(written, 99u);
+        EXPECT_EQ(m.process(in.data(), 0, out.data(), out.size(), &written, nullptr, 0), CATENAE_C_OK);
+        EXPECT_EQ(written, 0u);
+        EXPECT_EQ(m.process(in.data(), in.size(), out.data(), out.size(), &written, cutoff.data(), 64), CATENAE_C_OK);
+        EXPECT_EQ(written, out.size());
+    }
+
+    // A controlled entry is the example's chain given the same control, bit for bit.
+    //
+    // @relation(CAT-CAPI-006, scope=function)
+    TEST(capi, AControlledEntryIsItsChainBitForBit) {
+        lfo_sweep_memory m;
+        const auto&      l = m.l;
+        ASSERT_EQ(catenae_c_lfo_sweep_configuration_copy(m.configuration->get(), l.configuration_size), CATENAE_C_OK);
+        ASSERT_EQ(catenae_c_lfo_sweep_init(m.configuration->get(), l.configuration_size, m.state->get(), l.state_size),
+                  CATENAE_C_OK);
+        const auto lfo     = example::lfo;
+        const auto filter  = catenae::chain(example::lfo_filter);
+        auto       lfo_mem = std::make_unique<catenae::memory_of<decltype(lfo)>>();
+        auto       mem     = std::make_unique<catenae::memory_of<decltype(filter)>>();
+        lfo.reset(lfo_mem->state);
+        filter.reset(mem->state);
+        std::uint32_t seed = 9;
+        for (int call = 0; call < 32; ++call) {
+            std::vector<float> in(2 * 64);
+            for (float& v : in) {
+                seed = seed * 1664525u + 1013904223u;
+                v    = static_cast<float>(seed >> 8) / 33554432.0f - 0.25f;
+            }
+            std::array<float, 64> clock{};
+            std::array<float, 64> cutoff{};
+            lfo.process(*lfo_mem, clock, cutoff);
+            std::vector<float> want(in.size());
+            std::vector<float> got(in.size());
+            ASSERT_EQ(filter.process(*mem, in, want,
+                                     catenae::control<example::lfo_filter_t, catenae::unit::frequency>(cutoff)),
+                      64u);
+            std::size_t written = 0;
+            ASSERT_EQ(m.process(in.data(), in.size(), got.data(), got.size(), &written, cutoff.data(), cutoff.size()),
+                      CATENAE_C_OK);
+            ASSERT_EQ(written, got.size());
+            ASSERT_EQ(std::memcmp(got.data(), want.data(), got.size() * sizeof(float)), 0) << call;
+        }
     }
 
     // @relation(CAT-CAPI-006, scope=function)
@@ -726,6 +825,50 @@ namespace {
         }
     }
 
+    /// Each control of a controlled process, a pointer and its count, filled for `frames` frames,
+    /// then the process called with them after its own arguments.
+    template <typename... Rest>
+    struct control_values;
+
+    template <>
+    struct control_values<> {
+        template <typename Fn, typename... Args>
+        static catenae_c_status apply(std::size_t, std::uint32_t&, Fn&& fn, Args... args) {
+            return fn(args...);
+        }
+    };
+
+    template <typename V, typename... Rest>
+    struct control_values<const V*, std::size_t, Rest...> {
+        template <typename Fn, typename... Args>
+        static catenae_c_status apply(std::size_t frames, std::uint32_t& seed, Fn&& fn, Args... args) {
+            std::vector<V> values(frames);
+            fill(values, seed);
+            const V* const at = values.data();
+            return control_values<Rest...>::apply(frames, seed, fn, args..., at, values.size());
+        }
+    };
+
+    /// A controlled entry's process as a chain entry's: its controls filled from a sequence of their own.
+    template <std::size_t InValues, typename Sig, Sig F>
+    struct with_controls;
+
+    template <std::size_t InValues, typename In, typename Out, typename... Rest,
+              catenae_c_status (*F)(const void*, std::size_t, void*, std::size_t, void*, std::size_t, const In*,
+                                    std::size_t, Out*, std::size_t, std::size_t*, Rest...)>
+    struct with_controls<InValues,
+                         catenae_c_status (*)(const void*, std::size_t, void*, std::size_t, void*, std::size_t,
+                                              const In*, std::size_t, Out*, std::size_t, std::size_t*, Rest...),
+                         F> {
+        static catenae_c_status call(const void* c, std::size_t cs, void* s, std::size_t ss, void* w, std::size_t ws,
+                                     const In* in, std::size_t in_values, Out* out, std::size_t out_values,
+                                     std::size_t* written) {
+            std::uint32_t seed = 11;
+            return control_values<Rest...>::apply(in_values / InValues, seed, F, c, cs, s, ss, w, ws, in, in_values,
+                                                  out, out_values, written);
+        }
+    };
+
     template <typename V>
     struct junction_entry {
         void (*layout)(catenae_c_layout*);
@@ -808,16 +951,26 @@ namespace {
             EXPECT_TRUE(none_nan(values.data(), values.size())) << #name "_" #reader;                                  \
         }                                                                                                              \
     }
+#define CATENAE_C_TEST_RUN_CONTROLLED(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign, wcap,      \
+                                      walign, share, controls, control_args)                                           \
+    run_chain<in_type, in_vpf, out_type, out_vpf>(                                                                     \
+        #name,                                                                                                         \
+        chain_entry<in_type, out_type>{                                                                                \
+            catenae_c_##name##_layout, catenae_c_##name##_configuration_copy, catenae_c_##name##_init,                 \
+            catenae_c_##name##_outputs_for,                                                                            \
+            with_controls<in_vpf, decltype(&catenae_c_##name##_process), &catenae_c_##name##_process>::call},          \
+        held[#name]);
         CATENAE_C_MANIFEST(CATENAE_C_TEST_RUN_CHAIN, CATENAE_C_TEST_RUN_JUNCTION, CATENAE_C_SKIP, CATENAE_C_SKIP,
-                           CATENAE_C_SKIP, CATENAE_C_SKIP)
+                           CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_TEST_RUN_CONTROLLED)
         std::size_t rows = 0;
         CATENAE_C_MANIFEST(CATENAE_C_TEST_COUNT, CATENAE_C_TEST_COUNT, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP,
-                           CATENAE_C_SKIP)
+                           CATENAE_C_SKIP, CATENAE_C_TEST_COUNT)
         EXPECT_EQ(held.size(), rows); // each entry's name its own
         CATENAE_C_MANIFEST(CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP,
-                           CATENAE_C_TEST_READ)
+                           CATENAE_C_TEST_READ, CATENAE_C_SKIP)
 #undef CATENAE_C_TEST_RUN_CHAIN
 #undef CATENAE_C_TEST_RUN_JUNCTION
+#undef CATENAE_C_TEST_RUN_CONTROLLED
 #undef CATENAE_C_TEST_COUNT
 #undef CATENAE_C_TEST_READ
     }

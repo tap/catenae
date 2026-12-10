@@ -1200,6 +1200,27 @@ generator all the same, so there is one. The sketch's tables are made the same w
   keeps `tanf` to its cheaper branch; it is a call into the maths library on the audio path; and
   fixed point cannot use it. By S51 the ratchet measures the two again, on the library's stage,
   before step 3 goes further.
+
+  It did, in Bench run 48633116468 (`bench.yml` on demand with `control_sketch`, at `fd18c75`,
+  `control-sketch-<key>.json` among its artifacts): the sketch's filter of two sections over the
+  library's kernel and `g` alone, in `float`, instructions a frame (Hexagon's in packets), and
+  `tan` over the fit:
+
+  | | m4-softfp | m4f | m33 | m55 | hexagon | host |
+  |---|--:|--:|--:|--:|--:|--:|
+  | `g` by `tan` | 1444.25 | 74.22 | 73.23 | 74.23 | 140.92 | 83.30 |
+  | `g` by the fit | 885.11 | 28.28 | 28.28 | 29.28 | 16.03 | 30.38 |
+  | the filter by `tan`, 1 channel | 3221.07 | 110.42 | 109.47 | 122.41 | 186.31 | 156.30 |
+  | by the fit | 2660.92 | 63.16 | 62.19 | 69.33 | 69.31 | 91.19 |
+  | by `tan`, 2 channels | 4362.62 | 143.88 | 144.94 | 167.98 | 201.31 | 220.53 |
+  | by the fit | 3797.46 | 99.89 | 98.95 | 115.00 | 84.28 | 152.53 |
+  | by `tan`, 8 channels | 11156.05 | 405.28 | 405.16 | 412.16 | 303.31 | 555.50 |
+  | by the fit | 10576.90 | 362.33 | 362.33 | 366.31 | 186.28 | 520.34 |
+  | `tan` over the fit, `g` alone | 1.632 | 2.624 | 2.590 | 2.535 | 8.790 | 2.742 |
+  | at 1, 2 and 8 channels | 1.21, 1.15, 1.06 | 1.75, 1.44, 1.12 | 1.76, 1.47, 1.12 | 1.77, 1.46, 1.13 | 2.69, 2.39, 1.63 | 1.71, 1.45, 1.07 |
+
+  `tan` costs more than the fit on every key at every channel count, so section 11's stop is not
+  met and the fit stands (S31).
 - *A fit over octaves*, so that a control in octaves needs no `octaves_to_frequency`. log2 `g` -
   o is flat far below Nyquist and has no bound at it. One polynomial to c = 0.98 misses by 1.7
   cents at degree 64; four pieces reach a thousandth of a cent at degrees 10, 7, 7 and 38, and

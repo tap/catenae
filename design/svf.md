@@ -36,9 +36,10 @@ cites the units it checks (section 13). Each cell runs one of three things:
   its run or its commit.
 
 The long sweeps (`tails`, `stall`, `latency` and `fixed`) are the data path: `python3
-scripts/notebooks.py execute --full design/svf` runs them and writes `design/data/svf/`, which an
-ordinary execution reads. Each data file records numpy's version and the CPU features its loops
-dispatched to on the host that wrote it.
+scripts/notebooks.py execute design/svf --full` runs them and writes `design/data/svf/`, which an
+ordinary execution reads, and `check design/svf --full` runs them and compares what they write with
+those files. Each data file records numpy's version and the CPU features its loops dispatched to on
+the host that wrote it.
 
 Contents: 1 scope and sources; 2 the filter; 3 the responses; 4 the public surface; 5 the
 designer; 6 latency; 7 tails; 8 the ramp; 9 floating point; 10 fixed point; 11 where it sits; 12

@@ -3,7 +3,7 @@
 # The cancellers' sketches
 
 Throwaway evidence for `docs/design/cancellers.md`, as `docs/sketches/svf/` is for `svf.md`:
-nothing here is library code, nothing in the library builds on it, and it goes when milestone CC's
+nothing here is library code, nothing in the library builds on it, and it goes when milestone CX's
 last pull request lands.
 
 ## `oracle/`

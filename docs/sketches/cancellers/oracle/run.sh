@@ -6,7 +6,7 @@
 # harness against MuTap's headers with its real FFT re-presented over catenae's (mutap/fft.h
 # here), runs it, and compares the ten lines of MuTap's components that are not learned with the
 # x86-64 row MuTap committed (tests/fingerprints/linux-gcc.txt). The learned suppressor's two
-# lines are printed and not compared: it is outside milestone CC.
+# lines are printed and not compared: it is outside milestone CX.
 #
 #   docs/sketches/cancellers/oracle/run.sh MUTAP_DIR DSPTAP_DIR [BUILD_DIR]
 #

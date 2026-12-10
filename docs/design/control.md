@@ -680,15 +680,18 @@ each case's control (the case without its defect) compiles in the ordinary build
 | `agc`'s weighting | refused: a weighting runs over a copy of the audio, in blocks of the `agc`'s own | `catenae: agc<>'s weighting takes no control` |
 | `feeding` | refused, until S34's document | `catenae: feeding<> carries no control` |
 | `fed_by` | refused: a pull has no frames of the caller's for a control to line up with | `catenae: fed_by<> carries no control` |
+| `feedback_loop`, the cancellers' | refused: it runs its forward chain on whole blocks of its canceller's output, behind the call | `catenae: feedback_loop<> carries no control` |
 | a wrapper of the reader's own | does not compile until it is written for controls: there is no `run` of four arguments to call (S35) | a compile-fail case that makes a call, since the wrapper's type forms (3.2) |
 
 `chain_body::run` is public, and takes the controls as the entries pass them; the harness's own
 driver is taught with the harness (3.11).
 
-The cancellers' design (`docs/design/cancellers.md` 7.3, on branch `ccr-9a58574d-i0s8qp` and not
-yet on this one) has a holder of its own, `feedback_loop<Canceller, Forward, MaxDelay, Aux>`,
-which refuses a `Forward` that takes a control and is one leaf for 3.6's rule. Its rows in this
-table and in 4.1's are added by whichever of the two designs lands second (8.5).
+The row for `feedback_loop<Canceller, Forward, MaxDelay, Aux>` is the cancellers' design's
+(`docs/design/cancellers.md` 7.3), added here because that design landed second (8.5). From
+outside the loop is one leaf for 3.6's rule, frame-synchronous at a ratio of 1, as `steady` is.
+Its message and compile-fail case are written by whichever is built second, this work's step 1 or
+the cancellers' fourth pull request; until step 1, a call of the loop around a controlled `Forward`
+does not compile, since the loop calls a `run` of four arguments (3.2).
 
 ### 3.11 The generic harness
 
@@ -793,13 +796,16 @@ in turn (S36); 3.3's lookup is for a call's controls and is not used here.
 | inside `steady` | `.inner()`, then as above | the `steady` state's `inner` |
 | inside `parallel` | `.arm<0>()` or `.arm<1>()`, then as above | the `parallel` state's `a` or `b` |
 | inside `planar_section` | `.mono()`, then as above | `channels[i]`, one state a channel: the event is applied to each, a loop of the caller's |
+| inside `feedback_loop`, the cancellers' | `.canceller()` or `.forward()`, then as above | the loop's `canceller_state(state)` or `forward_state(state)` |
 
 The second audit compiled and ran each of those five rows. The table has no row for
 `oversample`, for `emit` and `inject`, or for `agc`'s weighting. Each gives what it holds by a
 member (`inner()`, `generator()`, `weighting()`), and `emit`'s and `inject`'s state is their
 generator's own; their rows, with the member of each one's state that holds the inner state,
 were not compiled for this document. They are written and run in step 1 with the five, and a
-voice triggered by an event (8.3) is the first to need `emit`'s.
+voice triggered by an event (8.3) is the first to need `emit`'s. The row for `feedback_loop` is the
+cancellers' design's (`docs/design/cancellers.md` 7.6), added as that design landed second, and is
+written and run with the loop, in the cancellers' fourth pull request.
 
 `catenae::stage<T>(chain)` is in the namespace for code where the chain's type depends on a
 template parameter (CAT-CHAIN-020); `stage_state` has no such form, and this design adds none.
@@ -2125,17 +2131,17 @@ Each is designed when its turn comes. What is here is what this design must leav
    - *Its state and workspace*, a block of control for each stage it drives; where it may sit
      (`parallel`, `planar_section`, `steady`); whether a junction carries one (S38); events to
      the control chain; its row in the C ABI; and what the generic harness checks of it.
-   - *A control inside a holder that works in blocks.* `steady` refuses a control at or after
-     its block stage (3.10), and so will `feedback_loop`, the cancellers' combinator
-     (`docs/design/cancellers.md` 7.3, on branch `ccr-9a58574d-i0s8qp`). Each runs the stages it
-     holds on whole blocks, behind the call, so a control given at the call has no frames there
-     to line up with. Carrying one would take a FIFO of control values in the holder's state,
-     and for the stages inside it a control aligned with the audio the holder delayed rather
-     than with the call's frames, which 3.8 now rules out. The document says whether this
-     combinator removes the need, since a control made inside the holder needs no FIFO. It also
-     says whether `feedback_loop` becomes a case of the combinator. Then a caller could place
-     the loop's bus gain, a level that the howl guard inside its canceller makes, at a stage of
-     its forward chain rather than after the chain (the cancellers' O4).
+   - *A control inside a holder that works in blocks.* `steady` refuses a control at or after its
+     block stage (3.10), and so does `feedback_loop`, the cancellers' combinator
+     (`docs/design/cancellers.md` 7.3). Each runs the stages it holds on whole blocks, behind the
+     call, so a control given at the call has no frames there to line up with. Carrying one would
+     take a FIFO of control values in the holder's state, and for the stages inside it a control
+     aligned with the audio the holder delayed rather than with the call's frames, which 3.8 now
+     rules out. The document says whether this combinator removes the need, since a control made
+     inside the holder needs no FIFO. It also says whether `feedback_loop` becomes a case of the
+     combinator. Then a caller could place the loop's bus gain, a level that the howl guard inside
+     its canceller makes, at a stage of its forward chain rather than after the chain (the
+     cancellers' O4).
    - *The pages it revises.* The example and the guide's page of `svf`'s cutoff are written in
      the call's form, and are written again in this one where it is the shorter.
 

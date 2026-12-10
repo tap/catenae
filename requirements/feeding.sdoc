@@ -39,3 +39,12 @@ RATIONALE: >>>
 A push is one block's output, so the largest is known when the types are formed; a chain with a
 smaller block (``with_block``) or a junction with a larger push meets it.
 <<<
+
+[REQUIREMENT]
+UID: CAT-FEEDING-003
+TITLE: No control
+KIND: Promise
+WHEN: ``feeding`` runs a chain that holds a stage with a control.
+THEN: >>>
+It does not compile: "catenae: feeding<> carries no control".
+<<<

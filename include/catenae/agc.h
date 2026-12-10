@@ -46,7 +46,7 @@
 /// |             | of Q4.27; the output saturates at the word; a weight is held in Q2.14; a Q4.27 input    |
 /// |             | above full scale has no headroom for its weighting                                      |
 ///
-/// Its requirements, @reqref{CAT-AGC-001} to @reqref{CAT-AGC-065}, are in `requirements/agc.sdoc`,
+/// Its requirements, @reqref{CAT-AGC-001} to @reqref{CAT-AGC-066}, are in `requirements/agc.sdoc`,
 /// its limits @reqref{CAT-AGC-033} to @reqref{CAT-AGC-041} and @reqref{CAT-AGC-058} to
 /// @reqref{CAT-AGC-064}.
 //
@@ -120,6 +120,7 @@ namespace detail {
                       "same call");
         static_assert(!format_traits<S>::is_fixed_point || std::is_same<S, q4_27>::value || traits::is_in_place,
                       "catenae: in q15 and q31 an agc's weighting runs in place over the detector's Q4.27 copy");
+        static_assert(!traits::has_controls, "catenae: agc<>'s weighting takes no control");
         using type = void;
     };
 

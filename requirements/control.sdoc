@@ -1,0 +1,185 @@
+[DOCUMENT]
+TITLE: control
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What the control contract (``docs/contracts/control.md``) promises across the headers it spans:
+a control a chain's call carries to the stage it drives, the holders that carry or refuse it, and
+an event applied between calls.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CONTROL-001
+TITLE: A control is the call's
+KIND: Promise
+WHEN: A chain holds a stage with a control, and its call is given that control's values.
+THEN: >>>
+The stage reads value n with frame n of the call's input, one value a frame for every channel of
+the stage, and the chain reads nothing of the values but their count. A stage with no
+``controls`` member takes none: the one place a missing member is read, and it is read as an
+empty list.
+<<<
+RATIONALE: >>>
+A control is a signal and not a parameter: a cutoff swept by an envelope changes every frame. A
+stage written before controls declares no list, and it should keep its meaning.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CONTROL-002
+TITLE: Lined up with the call, not delayed
+KIND: Promise
+WHEN: Stages with a latency are ahead of a stage with a control.
+THEN: >>>
+The chain does not delay the control: its value at frame n meets the audio the chain took in at
+frame n less the latency ahead, which ``latency_before<T>()`` gives (CAT-CHAIN-023).
+<<<
+RATIONALE: >>>
+A chain has no state for a control's delay, and the caller who makes the control knows what it
+should line up with.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CONTROL-003
+TITLE: Published through what carries it
+KIND: Promise
+WHEN: A stage with a control is held by a chain, a chain of its own block, ``named`` or ``steady``.
+THEN: >>>
+What holds it publishes the stage's entries as ``control_at<Stage, Port>``, ``Stage`` the type or
+the name the stage is found by, and a chain publishes its members' entries in order; the call
+names each control by that type or name and its unit, through every holder that carries.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CONTROL-004
+TITLE: One type or name in its chain
+KIND: Promise
+WHEN: A chain's type is formed whose published entries name one type or name twice.
+THEN: >>>
+It does not compile: "catenae: a stage with a control has one type or name in its chain". A
+second stage of one type is given a name of its own with ``named``.
+<<<
+RATIONALE: >>>
+A call names a control by its stage, so two stages under one name would be one name for two
+controls.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CONTROL-005
+TITLE: Where a control may enter
+KIND: Promise
+WHEN: >>>
+A chain's type is formed in which a stage with a control has ahead of it, anywhere in the
+chain's leaves through chains, chains of their own block and ``named``, a stage that is not
+frame-synchronous or not of ratio 1.
+<<<
+THEN: >>>
+It does not compile: "catenae: a stage that takes a control follows only frame-synchronous
+stages of ratio 1". Where every stage ahead is both, each step hands the stage the call's own
+frames, and the control's frame n is its frame n.
+<<<
+RATIONALE: >>>
+A stage behind a block stage runs the call's frames in other bursts, and one behind an ``up2``
+twice as many; a control of the call's length would not line up. The rule is sufficient and not
+exact: a block stage followed by its inverse would line up, and is refused. ``steady`` with the
+stage after its block stage, ``oversample`` and an STFT region are refused by it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CONTROL-006
+TITLE: A holder written before controls
+KIND: Promise
+WHEN: A wrapper of the reader's own that calls ``run`` with four arguments holds a stage with a control.
+THEN: >>>
+The wrapper's type forms, and its call of ``run`` does not compile: a stage with a control has
+no ``run`` of four arguments.
+<<<
+RATIONALE: >>>
+A holder that knows nothing of controls would otherwise drop one in silence.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CONTROL-007
+TITLE: A flush holds every control
+KIND: Promise
+WHEN: A chain that holds a stage with a control is flushed.
+THEN: >>>
+The flush takes no control and runs that stage by ``run_held``: every control at its last value,
+or at the stage's rest value before any frame. The tail it reports is a steady stage's.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CONTROL-008
+TITLE: The holders that refuse
+KIND: Promise
+WHEN: >>>
+A stage with a control is held by ``parallel``, ``planar_section``, ``oversample``, an ``agc``'s
+weighting, ``feeding`` or ``fed_by``.
+<<<
+THEN: >>>
+It does not compile, each with its own message (CAT-PARALLEL-005, CAT-PLANAR-004,
+CAT-AGC-066, CAT-FEEDING-003, CAT-FED-BY-006) or, for ``oversample``, by CAT-CONTROL-005.
+<<<
+RATIONALE: >>>
+Each runs what it holds over frames that are not the call's: another channel's, another rate's,
+a copy's in blocks of its own, or a pull's.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CONTROL-009
+TITLE: The harness drives a control
+KIND: Promise
+WHEN: The generic harness runs a stage with controls, given a function of a frame's index for each.
+THEN: >>>
+Every check it makes of a stage runs the stage with them, and five are a control's own: any
+chunking with controls that move every frame, a control that does not move against the stage the
+test makes for its value, the held form against ``run`` repeating the last value, a control out
+of range or not a number against the control clamped, and a reset over garbage; and one is an
+event's, the split (CAT-STAGE-023). Each fails on a fixture broken in the one way it exists to
+find.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CONTROL-010
+TITLE: An event, and its way to its stage
+KIND: Promise
+WHEN: >>>
+An event, a ``const noexcept`` member of a stage's configuration that acts on its state, is
+applied between calls, on the thread that runs the chain.
+<<<
+THEN: >>>
+It takes effect from the next frame the stage runs. The stage and its state are reached through
+each holder in turn: a chain's ``stage<T>()`` and ``stage_state<T>()``, ``steady``'s ``inner()``
+and its state's ``inner``, ``parallel``'s ``arm<0>()`` and its state's ``a``, ``planar_section``'s
+``mono()`` and each of its state's ``channels``, ``oversample``'s ``inner()`` and its state as a
+chain's, ``emit``'s and ``inject``'s ``generator()`` and their state, which is the generator's, and
+``agc``'s ``weighting()`` and its state's ``weighting``.
+<<<
+RATIONALE: >>>
+A design is a value: setting the same one again changes nothing. A trigger, a note that begins
+or a phase set back is what a value cannot say.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CONTROL-011
+TITLE: An event behind a stage that bursts
+KIND: Limit
+WHEN: >>>
+An event is applied to a stage that has ahead of it a stage that is not frame-synchronous or not
+of ratio 1, the call split at frame k: ``block_stage<2, 16> | envelope``, split at 20 or at 31.
+<<<
+THEN: >>>
+The event acts on the first frame its stage runs after the split, which is not frame k of the
+call's input: early by up to the shortfall ahead of its stage. Over the block stage it acts on
+input frame 16 at either split, and never more than 15 frames early at any split from 0 to 47.
+Ahead of a stage that changes rate the stage's frames are not the call's.
+<<<
+RATIONALE: >>>
+A block stage holds frames back, so the next frame the event's stage runs is the start of a
+burst still held. Where every stage ahead is frame-synchronous and of ratio 1 the event acts at
+frame k exactly.
+<<<

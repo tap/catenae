@@ -49,7 +49,8 @@ enum class check : std::uint8_t {
     fft_frame_size         = 7,  ///< an FFT frame that is not N/2 + 1 bins
     fft_scratch_size       = 8,  ///< an FFT's scratch that is not fft_scratch_size<S>(N) entries
     fft_backend_setup      = 9,  ///< an FFT back end that could not make its setup (vDSP's, at load)
-    path_out_of_range      = 10, ///< a canceller's path of a channel it lacks, or out not its taps
+    control_length         = 10, ///< a control that is not one value for each frame of the input
+    path_out_of_range      = 11, ///< a canceller's path of a channel it lacks, or out not its taps
     // Preconditions of the vocabulary, in every build.
     expected_empty     = 32, ///< value(), operator* or operator-> of an expected with none
     expected_not_error = 33, ///< error() of an expected that holds a value

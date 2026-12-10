@@ -39,3 +39,13 @@ TITLE: Mono stages
 KIND: Promise
 WHEN: A stage of more than one channel, or one whose port is not time-domain audio, is given.
 THEN: It does not compile as a mono stage.
+
+[REQUIREMENT]
+UID: CAT-PLANAR-004
+TITLE: No control in the mono chain
+KIND: Promise
+WHEN: The mono chain of ``planar_section`` holds a stage with a control.
+THEN: >>>
+It does not compile: "catenae: planar_section<> carries no control: give the stage the port's
+channels".
+<<<

@@ -22,7 +22,8 @@ type's defining header.
 <<<
 THEN: >>>
 The type it declares is the type its defining header defines: the first can name it, and the
-second sees one entity.
+second sees one entity. The control port, the four unit tags, ``control_list`` and
+``control_at`` are among the types it declares.
 <<<
 RATIONALE: >>>
 Every name of catenae is declared in an inline namespace that carries the build's check level, so

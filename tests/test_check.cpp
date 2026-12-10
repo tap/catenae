@@ -68,7 +68,8 @@ namespace {
         EXPECT_EQ(static_cast<int>(check::fft_frame_size), 7);
         EXPECT_EQ(static_cast<int>(check::fft_scratch_size), 8);
         EXPECT_EQ(static_cast<int>(check::fft_backend_setup), 9);
-        EXPECT_EQ(static_cast<int>(check::path_out_of_range), 10);
+        EXPECT_EQ(static_cast<int>(check::control_length), 10);
+        EXPECT_EQ(static_cast<int>(check::path_out_of_range), 11);
         EXPECT_EQ(static_cast<int>(check::expected_empty), 32);
         EXPECT_EQ(static_cast<int>(check::expected_not_error), 33);
         EXPECT_EQ(static_cast<int>(check::table_rejected), 34);

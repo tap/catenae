@@ -16,6 +16,7 @@
 
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <type_traits>
 #include <utility>
 
@@ -83,6 +84,13 @@ namespace detail {
         k_is_planar<OutPort> && channel_facts<std::remove_reference_t<OutArg>>::k_is_channels
         && !std::is_convertible<OutArg, typename OutPort::output_view>::value;
 
+    /// Whether `count` bytes from `a` and `bytes` bytes from `b` share none, by address.
+    inline bool bytes_apart(const void* a, std::size_t count, const void* b, std::size_t bytes) noexcept {
+        const auto x = reinterpret_cast<std::uintptr_t>(a);
+        const auto y = reinterpret_cast<std::uintptr_t>(b);
+        return count == 0 || bytes == 0 || x + count <= y || y + bytes <= x;
+    }
+
     /// A port viewed as one span of values.
     template <typename Port, bool = k_is_planar<Port>>
     struct views {
@@ -121,6 +129,11 @@ namespace detail {
 
         static constexpr in_view as_in(out_view v) noexcept {
             return in_view(v);
+        }
+
+        /// Whether an output shares no byte with `bytes` bytes from `values`.
+        static bool apart(out_view v, const void* values, std::size_t bytes) noexcept {
+            return bytes_apart(v.data(), v.size() * sizeof(value_type), values, bytes);
         }
     };
 
@@ -193,6 +206,16 @@ namespace detail {
                 part[c] = v[c];
             }
             return part;
+        }
+
+        /// Whether no channel of an output shares a byte with `bytes` bytes from `values`.
+        static bool apart(out_view v, const void* values, std::size_t bytes) noexcept {
+            for (const auto& channel : v) {
+                if (!bytes_apart(channel.data(), channel.size() * sizeof(value_type), values, bytes)) {
+                    return false;
+                }
+            }
+            return true;
         }
 
         /// A caller's channels as the input view: `Channels` is a `std::array` or derives

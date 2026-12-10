@@ -23,7 +23,7 @@
 /// | Tail       | the chain's: its parts' tails composed                                                      |
 /// | Formats    | the stage's                                                                                 |
 ///
-/// Its requirements, @reqref{CAT-OVERSAMPLE-001} to @reqref{CAT-OVERSAMPLE-003}, are in
+/// Its requirements, @reqref{CAT-OVERSAMPLE-001} to @reqref{CAT-OVERSAMPLE-004}, are in
 /// `requirements/oversample.sdoc`.
 //
 // Copyright 2026 Timothy Place

@@ -82,3 +82,15 @@ RATIONALE: >>>
 It runs the configuration over each call's input as it arrives and holds what it writes in the
 FIFO, so the work stays where the configuration does it.
 <<<
+
+[REQUIREMENT]
+UID: CAT-STEADY-006
+TITLE: A control ahead of its block stage
+KIND: Promise
+WHEN: ``steady`` wraps a configuration that holds a stage with a control.
+THEN: >>>
+It publishes the configuration's entries and hands each control the frames of each piece it
+hands the configuration; its held form runs the configuration's. A stage with a control at or
+after the configuration's block stage is refused when the configuration's type is formed
+(CAT-CONTROL-005).
+<<<

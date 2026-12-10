@@ -82,12 +82,13 @@ function(catenae_add_gtest_executable target)
             target_compile_definitions(${target} PRIVATE "CATENAE_BARE_METAL_FILTER=\"${arg_MAIN_FILTER}\"")
         endif()
         # CTest prepends CMAKE_CROSSCOMPILING_EMULATOR (the toolchain's qemu line) to a
-        # target-name COMMAND. A fault exits in seconds through the marker.
+        # target-name COMMAND. A fault exits in seconds through the marker. CI runs four images
+        # at once, and the soft-float M4's slowest, the svf image, then takes 500 s or more.
         add_test(NAME ${target}_emulated COMMAND ${target})
         set_tests_properties(${target}_emulated PROPERTIES
             PASS_REGULAR_EXPRESSION "CATENAE_TESTS_COMPLETE rc=0 "
             FAIL_REGULAR_EXPRESSION "\\[  FAILED  \\];CATENAE_TESTS_FAULT"
-            TIMEOUT 600)
+            TIMEOUT 1200)
         if(arg_LABELS)
             set_tests_properties(${target}_emulated PROPERTIES LABELS "${arg_LABELS}")
         endif()
@@ -300,6 +301,19 @@ catenae_add_gtest_executable(catenae_tests_svf
         test_svf_fixed.cpp)
 # test_svf_design.cpp reads the example's two designs (examples/filter_sweep.h).
 target_include_directories(catenae_tests_svf PRIVATE support fixtures ../examples)
+
+# The control input (CC): the control port, a stage's controls, the chain's entries that pass
+# them, the holders that carry or refuse them, events, and the harness's checks of each, each
+# failing on a fixture broken in its own way. An image of its own: the battery's is at the M55's
+# 2 MB of code at the audit level.
+catenae_add_gtest_executable(catenae_tests_control
+    SOURCES
+        support/catenae_test/check_trap.cpp
+        support/catenae_test/floating_point.cpp
+        test_control.cpp
+        test_control_harness.cpp
+        test_control_holders.cpp)
+target_include_directories(catenae_tests_control PRIVATE support fixtures)
 
 
 # The FFT at the lengths 2^k times 3, 5 or 15 (CM): their transforms, bits, tables and limit, the

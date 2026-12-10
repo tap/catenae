@@ -1,0 +1,106 @@
+/// @file rooms.h
+/// @brief The cancellers' synthetic rooms, a random path under a decaying envelope, and the seed
+/// sets a claim is measured over.
+//
+// Copyright 2026 Timothy Place
+//
+// Carried from MuTap's tests/support/rooms.h at c6ce7a7 (NOTICE.md), the same rooms from the same
+// seeds through portable_random.h, so a room here is MuTap's on every standard library. A claim
+// over closed loops asserts a median over seed sets, never one trajectory; the open-loop rows
+// that need one seed say so. The loudspeaker's band that MuTap's closed-loop paths pass through
+// comes with the closed loop.
+
+#ifndef CATENAE_TESTS_SUPPORT_CANCELLERS_ROOMS_H
+#define CATENAE_TESTS_SUPPORT_CANCELLERS_ROOMS_H
+
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <random>
+#include <vector>
+
+#include "cancellers/portable_random.h"
+
+namespace catenae_test {
+
+    namespace cancellers {
+
+        /// A random FIR of unit energy under an exponential envelope of time constant taps / 4:
+        /// the synthetic room, the path a canceller is to find.
+        template <typename Sample>
+        std::vector<Sample> random_decaying_rir(std::size_t taps, unsigned seed) {
+            std::mt19937        gen(seed);
+            normal<double>      dist(0.0, 1.0);
+            std::vector<Sample> f(taps);
+            double              energy = 0.0;
+            for (std::size_t i = 0; i < taps; ++i) {
+                const double v = dist(gen) * std::exp(-static_cast<double>(i) / (static_cast<double>(taps) / 4.0));
+                f[i]           = static_cast<Sample>(v);
+                energy += v * v;
+            }
+            for (Sample& v : f) {
+                v = static_cast<Sample>(static_cast<double>(v) / std::sqrt(energy));
+            }
+            return f;
+        }
+
+
+        /// Gaussian noise of unit variance from mt19937 at `seed`, MuTap's white_noise.
+        template <typename Sample>
+        std::vector<Sample> white_noise(std::size_t n, unsigned seed) {
+            std::mt19937        gen(seed);
+            normal<double>      dist(0.0, 1.0);
+            std::vector<Sample> x(n);
+            for (Sample& v : x) {
+                v = static_cast<Sample>(dist(gen));
+            }
+            return x;
+        }
+
+
+        /// Sample n of x through the FIR f, summed in double from the start of x.
+        template <typename Sample>
+        Sample convolved(const std::vector<Sample>& x, const std::vector<Sample>& f, std::size_t n) {
+            double            acc  = 0.0;
+            const std::size_t kmax = (n + 1 < f.size()) ? n + 1 : f.size();
+            for (std::size_t k = 0; k < kmax; ++k) {
+                acc += static_cast<double>(f[k]) * static_cast<double>(x[n - k]);
+            }
+            return static_cast<Sample>(acc);
+        }
+
+
+        /// x through the FIR f, summed in double from the start of x.
+        template <typename Sample>
+        std::vector<Sample> convolve(const std::vector<Sample>& x, const std::vector<Sample>& f) {
+            std::vector<Sample> y(x.size(), Sample(0));
+            for (std::size_t n = 0; n < x.size(); ++n) {
+                y[n] = convolved(x, f, n);
+            }
+            return y;
+        }
+
+        /// The seed sets of a claim: set k moves each near-end seed of a test by 20 k, set 0
+        /// being the test's own seed.
+        inline constexpr unsigned claim_seed_sets = 5;
+
+        /// The step between seed sets.
+        inline constexpr unsigned seed_stride = 20;
+
+        /// Seed `base` in set `set`.
+        constexpr unsigned seed_in_set(unsigned base, unsigned set) {
+            return base + seed_stride * set;
+        }
+
+
+        /// The median of a sample, the upper one of an even count.
+        inline double median(std::vector<double> v) {
+            std::sort(v.begin(), v.end());
+            return v.empty() ? 0.0 : v[v.size() / 2];
+        }
+
+    } // namespace cancellers
+
+} // namespace catenae_test
+
+#endif // CATENAE_TESTS_SUPPORT_CANCELLERS_ROOMS_H

@@ -342,7 +342,22 @@ It is based on D61: the guard's commands are D61's events, and the loop refuses 
 a control. Its work lands on the branch `AEC` (the maintainer's choice of 2026-12-10), cut that
 day with `main` at `c4051a0`, D61's pull request, 79, and the design: CX's pull requests are
 opened into `AEC`, `main` is merged into it as `main` moves, and it reaches `main` in a pull
-request of its own. Its row in `PLAN.md` lists its nine pull requests. Nothing of it is built.
+request of its own. Its row in `PLAN.md` lists its nine pull requests. Its first is written:
+`canceller<S, Refs, Mics, Block, Partitions>` with the Kalman core, open loop, in `float` and
+`double` (`catenae/canceller.h`, `catenae/canceller_design.h`, the kernel
+`catenae/detail/canceller_kernel.h`, `src/canceller.cpp`, the designer `src/canceller_design.cpp`,
+which works in the stage's type), MuTap's arithmetic expression for expression with its spectra in
+MuTap's convention, so that MuTap's `fd_kalman` line is matched bit for bit and two lines of its own
+(the narrowband guard tripped, the decay prior on) are pinned from MuTap's classes
+(`docs/sketches/cancellers/oracle/scenes.sh`); the latch and the rescues read the canceller's own
+explained ratio, and on G.168's path change without the suppressor fire once and hold its clauses,
+so the stop on C6 was not reached; `path()` is checked at the boundary under a code of its own,
+`check::path_out_of_range`. Its requirements are `requirements/canceller.sdoc` and
+`canceller_design.sdoc`, its battery an image of its own, `catenae_tests_canceller`, over the
+open-loop harness carried from MuTap (`tests/support/cancellers/`, MuTap's rooms in
+`tests/fixtures/rooms/` and their generator `tools/fixtures/make_rooms.py`), its long checks under
+QEMU on the M55's legs alone and G.168's rows on the hosted legs, and the link gate holds its
+`float` designer and stage (`bench/probe/canceller_probe.cpp`); its ratchet and ceilings are 12.9's.
 The three numbers of the design's 11.5 were measured on 2026-12-10 (MuTap's `pem_afc` `double`
 line on the M33 bisected to libgcc's soft-float subtraction, which misrounds at an exponent
 difference of 33; MuTap's battery on the hosted runner, 3,818 s serially; its bare-metal selection

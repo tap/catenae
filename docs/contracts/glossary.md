@@ -61,6 +61,13 @@ and @ref mailbox_contract.
 | **gate** | A level below which something is not counted, told apart by what. A leveler's gate is the power below which its gain does not move: its envelope and its mean both at or above it, the gain *moves* on that frame, and holds its bits on any other. The loudness meter's *gating* is BS.1770's, of blocks; an expander at a ratio of infinity *is* a gate, a stage that cuts below its threshold, and the transform domain's spectral gate is one bin by bin; and the link-stage gate and the ratchet's are the harness's, a check a build must pass. |
 | **gain asked for** | Where a leveler's gain is going: the target less its mean's level, held within the design's limits. The gain moves toward it by the attack's step when it falls and the release's when it rises, and never passes it. |
 | **carry** | What rounding took from the last step of a leveler's gain, added back into the next, so that a step smaller than the gain's last bit still arrives. In `float` and `double` it is Kahan's compensated sum, which holds only while the compiler does not reassociate floating-point arithmetic; in fixed point it is the 32 bits a step's floor took, a word of its own beside the mean or the gain whose step it is. |
+| **canceller** | A stage that learns the paths from its references to its microphones and takes each microphone's echo of them away: `canceller`, an adaptive filter in blocks. |
+| **reference** | What a canceller is told reaches its microphones, the far end or what its loudspeaker plays: its first channels in, passed through unchanged. |
+| **path** | How a reference reaches a microphone, as a filter: the room's, and the canceller's *estimate* of it, its taps `path<Mic, Ref>()` writes, `Partitions` blocks of them. Its *misalignment* is the power of the estimated path less the true one over the true one's, in dB. |
+| **estimate** | The part of a microphone's signal a canceller's filter explains: each reference through its path, summed. The *residual* is the microphone less it, what the canceller leaves. |
+| **explained ratio** | A canceller's block's estimate power over its microphone's: near 1 once it has learned the path, above it when the path it learned is gone. |
+| **latch** | The point at which a canceller certifies it has converged: its explained ratio above the design's for a hold of blocks in a row. A latched canceller stays latched until reset. |
+| **rescue** | A lift of a latched canceller's uncertainty to its prior, once, so that it learns again: when its estimate holds more than its microphone for a hold of blocks (the *drop* rescue), or when its *shadow*, a short filter beside it that learns faster, cancels better for a hold (the *shadow* rescue). |
 
 ## A chain, and what stands beside one
 

@@ -1,0 +1,143 @@
+/// @file canceller_kernel.h
+/// @brief The canceller's arithmetic between its transforms: the Kalman core's per-bin loops and
+/// the sums its latch and rescues read, compiled in the core (src/canceller.cpp) at contraction
+/// off, in float and in double.
+//
+// Copyright 2026 Timothy Place
+//
+// In the compiled core and not the header, so that no caller's flags can fuse a multiply-add:
+// with the transforms, which are compiled too, a canceller's output bits are then a function of
+// its input and its design alone, on every target whose arithmetic rounds correctly
+// (canceller.h's card). Each function is MuTap's expression as `fd_kalman.h` and `postfilter.h`
+// write it, at c6ce7a7 (NOTICE.md), associated as they are. A spectrum is B + 1 bins held as
+// MuTap's transform gives them, the conjugate of catenae's, its imaginary parts negated at each
+// transform: bin 0 is DC and bin B Nyquist, each through its real part alone; the sums across
+// bins run DC, Nyquist, then bins 1 to B - 1. `half` is B throughout.
+
+#ifndef CATENAE_DETAIL_CANCELLER_KERNEL_H
+#define CATENAE_DETAIL_CANCELLER_KERNEL_H
+
+#include <cstddef>
+
+#include "catenae/canceller_design.h"
+#include "catenae/namespace.h"
+#include "catenae/sample_format.h"
+
+CATENAE_BEGIN_NAMESPACE
+
+
+namespace detail {
+
+    /// The sum of the squares of n values, in order.
+    template <typename T>
+    T canceller_energy(const T* x, std::size_t n) noexcept;
+
+    /// The sum of the squares of n values `stride` apart, in order.
+    template <typename T>
+    T canceller_energy_strided(const T* x, std::size_t n, std::size_t stride) noexcept;
+
+    /// The sum of n values, in order.
+    template <typename T>
+    T canceller_sum(const T* x, std::size_t n) noexcept;
+
+    /// Each partition's variance at reset, `partitions` of `bins` for each of `refs` references:
+    /// `initial` in the first, times `decay` from one to the next.
+    template <typename T>
+    void canceller_reset_variance(T* variance, std::size_t refs, std::size_t partitions, std::size_t bins, T initial,
+                                  T decay) noexcept;
+
+    /// The uncertainty lift: each variance raised to at least its value at reset.
+    template <typename T>
+    void canceller_reinflate(T* variance, std::size_t refs, std::size_t partitions, std::size_t bins, T initial,
+                             T decay) noexcept;
+
+    /// The novelty discount of one block: the coherence of the newest spectrum with the one before,
+    /// smoothed, and each bin's discount 1 - |coherence|^2, between `floor` and 1.
+    template <typename T>
+    void canceller_novelty(const complex<T>* newest, const complex<T>* previous, complex<T>* numerator, T* denominator,
+                           T* discount, std::size_t half, const canceller_numbers<T>& n) noexcept;
+
+    /// The narrowband guard's test of one block: whether the reference's power is above the
+    /// regularization and its four largest bins hold more than `guard` of it.
+    template <typename T>
+    bool canceller_concentrated(const complex<T>* u, std::size_t half, T guard, T regularization) noexcept;
+
+    /// y += a b, bin by bin.
+    template <typename T>
+    void canceller_mac(complex<T>* y, const complex<T>* a, const complex<T>* b, std::size_t half) noexcept;
+
+    /// Each bin's innovation power before the partitions: the near-end power, or the error's own
+    /// where the transient floor takes it, plus the regularization.
+    template <typename T>
+    void canceller_floor(T* denominator, const T* noise, const complex<T>* error, std::size_t half,
+                         const canceller_numbers<T>& n) noexcept;
+
+    /// One partition's prediction: its variance by A^2 and (1 - A^2) |W|^2, and |U|^2 times it
+    /// into each bin's innovation power.
+    template <typename T>
+    void canceller_predict(T* variance, T* denominator, const complex<T>* u, const complex<T>* w, std::size_t half,
+                           T a2, T q) noexcept;
+
+    /// One partition's correction: W += (P / denominator) conj(U) E, and P times 1 less half the gain
+    /// times |U|^2 and the discount (1 where `discount` is null).
+    template <typename T>
+    void canceller_correct(complex<T>* w, T* variance, const T* denominator, const complex<T>* u,
+                           const complex<T>* error, const T* discount, std::size_t half) noexcept;
+
+    /// The near-end power, smoothed by `beta` toward the error's.
+    template <typename T>
+    void canceller_smooth_noise(T* noise, const complex<T>* error, std::size_t half, T beta) noexcept;
+
+    /// The receive tracker's floor, falling fast and rising slowly, moved by a block's power.
+    /// @return whether the block is receive-active: its power above the floor times `ratio`.
+    template <typename T>
+    bool canceller_receive(T& floor, T power, T ratio) noexcept;
+
+    /// A block's power smoothed by `beta`.
+    template <typename T>
+    void canceller_smooth_power(T& smoothed, T power, T beta) noexcept;
+
+    /// Whether the main residual's smoothed power is not within `ratio` of the shadow's.
+    template <typename T>
+    bool canceller_shadow_wins(T main, T shadow, T ratio, T regularization) noexcept;
+
+    /// The explained ratio: the estimate's power over the microphone's, plus 1e-20.
+    template <typename T>
+    T canceller_explained(T estimate, T microphone) noexcept;
+
+// The two formats compiled in src/canceller.cpp, declared so that no image instantiates one of
+// its own; nothing else is compiled.
+/// Each function above in T, declared (undefined after use).
+#define CATENAE_CANCELLER_EXTERN(T)                                                                                    \
+    extern template T    canceller_energy<T>(const T*, std::size_t) noexcept;                                          \
+    extern template T    canceller_energy_strided<T>(const T*, std::size_t, std::size_t) noexcept;                     \
+    extern template T    canceller_sum<T>(const T*, std::size_t) noexcept;                                             \
+    extern template void canceller_reset_variance<T>(T*, std::size_t, std::size_t, std::size_t, T, T) noexcept;        \
+    extern template void canceller_reinflate<T>(T*, std::size_t, std::size_t, std::size_t, T, T) noexcept;             \
+    extern template void canceller_novelty<T>(const complex<T>*, const complex<T>*, complex<T>*, T*, T*, std::size_t,  \
+                                              const canceller_numbers<T>&) noexcept;                                   \
+    extern template bool canceller_concentrated<T>(const complex<T>*, std::size_t, T, T) noexcept;                     \
+    extern template void canceller_mac<T>(complex<T>*, const complex<T>*, const complex<T>*, std::size_t) noexcept;    \
+    extern template void canceller_floor<T>(T*, const T*, const complex<T>*, std::size_t,                              \
+                                            const canceller_numbers<T>&) noexcept;                                     \
+    extern template void canceller_predict<T>(T*, T*, const complex<T>*, const complex<T>*, std::size_t, T,            \
+                                              T) noexcept;                                                             \
+    extern template void canceller_correct<T>(complex<T>*, T*, const T*, const complex<T>*, const complex<T>*,         \
+                                              const T*, std::size_t) noexcept;                                         \
+    extern template void canceller_smooth_noise<T>(T*, const complex<T>*, std::size_t, T) noexcept;                    \
+    extern template bool canceller_receive<T>(T&, T, T) noexcept;                                                      \
+    extern template void canceller_smooth_power<T>(T&, T, T) noexcept;                                                 \
+    extern template bool canceller_shadow_wins<T>(T, T, T, T) noexcept;                                                \
+    extern template T    canceller_explained<T>(T, T) noexcept;
+
+    CATENAE_CANCELLER_EXTERN(float)
+    CATENAE_CANCELLER_EXTERN(double)
+
+#undef CATENAE_CANCELLER_EXTERN
+
+} // namespace detail
+
+
+CATENAE_END_NAMESPACE
+
+#endif // CATENAE_DETAIL_CANCELLER_KERNEL_H

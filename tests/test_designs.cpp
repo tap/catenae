@@ -21,6 +21,7 @@
 #include "catenae/async_servo.h"
 #include "catenae/biquad.h"
 #include "catenae/biquad_design.h"
+#include "catenae/canceller_design.h"
 #include "catenae/compressor.h"
 #include "catenae/dynamics_design.h"
 #include "catenae/expander.h"
@@ -222,6 +223,61 @@ namespace {
                 && same(a.with_gate_db(-40.0).gate_db, -40.0) && same(a.gate_db, -50.0)
                 && std::is_aggregate<catenae::agc_spec>::value,
             "agc_spec");
+
+        using canceller_spec       = catenae::canceller_spec<float, 1, 1>;
+        constexpr canceller_spec k = canceller_spec{}
+                                         .with_sample_rate(16000.0f)
+                                         .with_calibration_hop(0.008f)
+                                         .with_adapt(true)
+                                         .with_constrained(true)
+                                         .with_transition(0.9995f)
+                                         .with_noise_smoothing(0.85f)
+                                         .with_initial_uncertainty(4.0f)
+                                         .with_uncertainty_decay(0.25f)
+                                         .with_regularization(1e-9f)
+                                         .with_transient_floor(2.0f)
+                                         .with_novelty_smoothing(0.7f)
+                                         .with_novelty_floor(0.2f)
+                                         .with_prior_band_low(0.004f)
+                                         .with_prior_band_high(0.016f)
+                                         .with_narrowband_guard(0.75f)
+                                         .with_narrowband_hold(100)
+                                         .with_converge_ratio(0.8f)
+                                         .with_converge_hold(30)
+                                         .with_activity_ratio(8.0f)
+                                         .with_rescue_drop_ratio(0.25f)
+                                         .with_rescue_hold(12)
+                                         .with_rescue_cooldown(200)
+                                         .with_shadow_transition(0.99f)
+                                         .with_shadow_ratio(3.0f)
+                                         .with_shadow_hold(40);
+        constexpr canceller_spec k_by_position{16000.0f, 0.008f, true, true,   0.9995f, 0.85f, 4.0f, 0.25f, 1e-9f,
+                                               2.0f,     0.7f,   0.2f, 0.004f, 0.016f,  0.75f, 100u, 0.8f,  30u,
+                                               8.0f,     0.25f,  12u,  200u,   0.99f,   3.0f,  40u};
+        static_assert(
+            same(k.sample_rate, k_by_position.sample_rate) && same(k.calibration_hop, k_by_position.calibration_hop)
+                && k.adapt == k_by_position.adapt && k.constrained == k_by_position.constrained
+                && same(k.transition, k_by_position.transition)
+                && same(k.noise_smoothing, k_by_position.noise_smoothing)
+                && same(k.initial_uncertainty, k_by_position.initial_uncertainty)
+                && same(k.uncertainty_decay, k_by_position.uncertainty_decay)
+                && same(k.regularization, k_by_position.regularization)
+                && same(k.transient_floor, k_by_position.transient_floor)
+                && same(k.novelty_smoothing, k_by_position.novelty_smoothing)
+                && same(k.novelty_floor, k_by_position.novelty_floor)
+                && same(k.prior_band_low, k_by_position.prior_band_low)
+                && same(k.prior_band_high, k_by_position.prior_band_high)
+                && same(k.narrowband_guard, k_by_position.narrowband_guard)
+                && k.narrowband_hold == k_by_position.narrowband_hold
+                && same(k.converge_ratio, k_by_position.converge_ratio)
+                && k.converge_hold == k_by_position.converge_hold
+                && same(k.activity_ratio, k_by_position.activity_ratio)
+                && same(k.rescue_drop_ratio, k_by_position.rescue_drop_ratio)
+                && k.rescue_hold == k_by_position.rescue_hold && k.rescue_cooldown == k_by_position.rescue_cooldown
+                && same(k.shadow_transition, k_by_position.shadow_transition)
+                && same(k.shadow_ratio, k_by_position.shadow_ratio) && k.shadow_hold == k_by_position.shadow_hold
+                && k.with_adapt(false).adapt == false && k.adapt && std::is_aggregate<canceller_spec>::value,
+            "canceller_spec");
 
         constexpr catenae::pink_noise_spec p = catenae::pink_noise_spec{}.with_rms(0.1).with_crest_db(6.0);
         static_assert(same(p.rms, 0.1) && same(p.crest_db, 6.0), "pink_noise_spec");

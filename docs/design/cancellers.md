@@ -292,7 +292,7 @@ loop adds it to the feed after the bus gain (7.2).
 ```cpp
 template <typename S, std::size_t Refs, std::size_t Mics, std::size_t Block, std::size_t Partitions,
           typename Core = kalman, typename Prewhitening = no_prewhitening, typename Guard = no_guard,
-          std::size_t ShadowPartitions = 2>
+          std::size_t ShadowPartitions = (Partitions < 2 ? Partitions : 2)>
 class canceller;
 ```
 
@@ -303,7 +303,7 @@ class canceller;
 | Formats | `float`, `double`; at q31 its contract compiles and its arithmetic is refused (9.1) |
 | `Block` | a power of two, 16 to 2048 (so `2 Block` is a length every back end transforms, CMSIS-DSP's 32 to 4096 in `float` included) |
 | `Partitions` | at least 1; the filter is `Partitions * Block` frames long per reference and microphone |
-| `ShadowPartitions` | 0 (none) to `Partitions`; a guard or a shadow rescue needs at least 1 (asserted) |
+| `ShadowPartitions` | 0 (none) to `Partitions`; a guard needs at least 1 (asserted); with none the shadow rescue is absent |
 
 The output port is the same whatever the policies, so a stage after it is written once: a guard
 scales the residuals in place (5.8), and the estimates and references are what the suppressor
@@ -587,9 +587,9 @@ strikes, trips, ducks, re-arms and hints; and a count of the blocks processed, s
 new reading from the last. A mailbox carries it off the audio thread, as a meter's reading leaves
 (`PLAN.md` 6.2).
 
-The path estimate is larger: `canceller<...>::path(const state&, mic, ref, span<S> scratch, span<S>
-out)` writes the `Partitions * Block` taps of one path by an inverse transform per partition, in
-the caller's scratch of `2 Block` samples and the transform's workspace. It runs between calls, as
+The path estimate is larger: `canceller<...>::path(const state&, workspace&, mic, ref, span<S> out)`
+writes the `Partitions * Block` taps of one path by an inverse transform per partition, in the
+stage's workspace, which holds the transform's. It runs between calls, as
 MuTap's `copy_impulse_response()` does, and is an entry where a caller's numbers and buffers enter,
 so its indices and spans are checked at the boundary level and CX's decision names it among D27's
 entries. The host takes what it needs from it (the direct path's tap, 7.2).
@@ -1258,6 +1258,25 @@ identification and abrupt path change, its configuration refusals), claim 120's 
 the stage contracts. The harness's open-loop scenario (`echo_scenario.h`, `rooms.h`, the fixtures).
 The link gate for the `float` designer and stage.
 
+*Written on 2026-12-10, in the image `catenae_tests_canceller` (`requirements/canceller.sdoc` and
+`canceller_design.sdoc` hold what it measured, each number the battery's own line). Where it
+differs from the above:*
+
+- *`ShadowPartitions` defaults to the lesser of 2 and `Partitions`, so that a filter of one
+  partition is a type. With none, the shadow rescue is absent and the drop rescue runs alone:
+  whether the rescues are on is the design's, a value, so nothing is asserted.*
+- *`path(state, workspace, mic, ref, out)` transforms in the stage's workspace, which the caller
+  holds for its calls, and not in a scratch of its own; its indices and its output's length are
+  checked at the boundary under a code of their own, `check::path_out_of_range`.*
+- *The shadow holds while the main filter holds, by the design's `adapt` or the narrowband guard:
+  MuTap's comparator went on learning, but a filter held by the host is not compared with one
+  that learns.*
+- *`make()` in `float` is within 9 units in the last place of MuTap's preset for the near-end
+  smoothing, at 8 kHz and block 1024, its counts within 1: the spec's 0.9 is a `float` raised to
+  the ratio of the hops (CAT-CANCELLER-DESIGN-007). The pins are taken over tables (choice I).*
+- *G.168's composite source signal is converted a period at a time, within 4.6e-6 of the stream
+  converted whole at 48 kHz, 13 times faster (`CssByPeriodIsTheStreamConvertedWhole`).*
+
 ### 12.2 The NLMS core
 
 Its update, IPC and control stack; MuTap's `fdaf` line matched; claims 3 to 5, the open-loop
@@ -1433,6 +1452,14 @@ Each is a place to stop and report, not to redesign in passing.
   change in 12.1, or in G.168's rows in 12.7, the rows fall outside their clauses, not merely off
   MuTap's figures. Then the rescue's statistic is designed again within the canceller, and C6's
   premise is reported as weaker than stated.
+  *Not reached in 12.1, on 2026-12-10: on MuTap's white-noise path change neither rescue fires,
+  the two rooms carrying like power (the explained ratio 1.076 at most against the drop rescue's
+  2, the shadow ahead by 2 in 67 of 300 blocks against its hold of 224), and the core re-converges
+  to -26.8 dB by itself as without them; on G.168's path change without the suppressor the
+  canceller's own ratio fires the rescue once at 48 and 16 kHz, and the loss in [1, 2] s is 41.3
+  and 35.9 dB against 23.0 and 20.4 without it, the residual in [8, 10.5] s -88.5 and -103.9 dBm0,
+  within G.168's clauses as adapted (CAT-CANCELLER-013, 014; `build/tests/catenae_tests_canceller
+  --gtest_filter='*PathChange*'`). G.168's rows with the suppressor wait for 12.7.*
 - **Several feeds do not hold** with a shift per feed in the diagonal form (7.7): the loop's stable
   gain falls below one feed's, or a change of the monitor mix howls. Then a joint update is
   designed (O7) before the loop's several-feed rows are fixed, and the types stay as they are.

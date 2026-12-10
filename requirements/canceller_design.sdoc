@@ -1,0 +1,107 @@
+[DOCUMENT]
+TITLE: canceller_design
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``canceller_design`` (``include/catenae/canceller_design.h``) promises: a canceller's numbers,
+made from a spec in physical units by a designer in the stage's own type (``src/canceller_design.cpp``),
+or checked from a table. The spec's values are MuTap's at c6ce7a7 (``NOTICE.md``). The numbers
+quoted are the ones the battery prints on the hosted Linux leg (GCC 13, glibc),
+``build/tests/catenae_tests_canceller``.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-DESIGN-001
+TITLE: The echo canceller's spec
+KIND: Promise
+WHEN: ``canceller_spec<S, Refs, Mics>::echo(rate)`` is read.
+THEN: >>>
+It is MuTap's ``aec_chain_preset`` at a calibration hop of 256 frames at 48 kHz: transition 0.9998,
+near-end smoothing 0.9, initial uncertainty 10 and its decay 0.5, regularization 1e-12, no transient
+floor, novelty smoothing 0.8 and floor 0.1 over a prior band of 6 to 12 ms, the narrowband guard 0.8
+with a hold of 187 in ``float`` and off in ``double``, the latch at 0.9 for 20 blocks, activity at
+16, the drop rescue at 0.5 for 24 blocks, a cooldown of 375, and the shadow at 0.999, 2 and 56; it
+adapts and its gradient is constrained, at ``rate``.
+<<<
+RATIONALE: >>>
+MuTap's chain is the canceller this one carries; its preset is where a reader starts.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-DESIGN-002
+TITLE: Rescaled to the block
+KIND: Promise
+WHEN: ``make()`` designs a spec at ``Block`` frames.
+THEN: >>>
+With r the block's hop, ``Block`` over the rate, over the calibration hop: the near-end smoothing
+is raised to r, and the drop rescue's hold, the cooldown, the shadow's hold and the narrowband
+hold are each ``floor(n / r)`` and at least 4, 16, 6 and 8 blocks; the transitions and the latch's
+hold are not rescaled, as MuTap's preset does not rescale them. Where the hop is within the prior band the decay and the novelty
+discount are the spec's, and elsewhere the decay is 1 and the discount off; where the guard is off
+its hold is 0. At the calibration hop nothing moves. In ``double`` this is MuTap's preset, field
+for field, at 8 to 96 kHz and blocks of 64 to 1024.
+<<<
+RATIONALE: >>>
+MuTap's preset rescales its numbers so that a time stays a time at any block. MuTap computes in
+``double``, as the designer does in ``double``.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-DESIGN-003
+TITLE: What no design is made from
+KIND: Promise
+WHEN: A spec's number is a NaN or an infinity, or its rate or its calibration hop is not above 0.
+THEN: ``make()`` returns ``invalid_argument``.
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-DESIGN-004
+TITLE: Outside MuTap's domains
+KIND: Promise
+WHEN: >>>
+A number is outside the domain MuTap's ``validated()`` holds it to (a transition or a shadow's
+transition not in (0, 1], a smoothing not in [0, 1), an initial uncertainty or a regularization
+not above 0, a decay not in (0, 1], a floor below 0, a novelty floor or a guard not in [0, 1], a
+hold of 0, a ratio below 0), or a rescaled count passes 2^32 - 1.
+<<<
+THEN: ``make()`` returns ``out_of_range``.
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-DESIGN-005
+TITLE: The discount and the guard at one reference
+KIND: Promise
+WHEN: The novelty discount or the narrowband guard is asked of a canceller of more than one reference.
+THEN: ``make()`` returns ``unsupported``.
+RATIONALE: >>>
+MuTap's discount and guard read one reference's spectrum, and nothing yet says how two would be
+read together.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-DESIGN-006
+TITLE: A table
+KIND: Promise
+WHEN: ``from_table()`` is given numbers.
+THEN: >>>
+They are checked as ``make()``'s result is: numbers that fail do not initialise a constant, and at
+run time reach ``check::table_rejected``; numbers that pass are the design, unchanged.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-DESIGN-007
+TITLE: In float
+KIND: Limit
+WHEN: ``make()`` designs in ``float`` at 8 to 96 kHz and blocks of 64 to 1024.
+THEN: >>>
+The near-end smoothing is within 9 units in the last place of MuTap's, made in ``double`` and
+rounded, and each count within 1. The spec's 0.9 is a ``float`` and is raised to the ratio of the
+hops, so its error grows with the ratio: 1 unit at a ratio of 2, 9 at 24 (8 kHz and block 1024).
+<<<
+RATIONALE: >>>
+A ``float`` design is made without one operation in ``double``, so that it links no software
+``double``. Pins are taken over designs given as tables, so no target's library moves one.
+<<<

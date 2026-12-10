@@ -32,6 +32,8 @@
 #include "catenae/bridge.h"
 #include "catenae/bridge_chain.h"
 #include "catenae/bridge_tables.h"
+#include "catenae/canceller.h"
+#include "catenae/canceller_design.h"
 #include "catenae/chain.h"
 #include "catenae/check.h"
 #include "catenae/compiler.h"

@@ -1,0 +1,4 @@
+# tools/fixtures/make_rooms.py's environment, pinned (pyroomacoustics was not, in MuTap).
+numpy==2.2.6
+scipy==1.18.1
+pyroomacoustics==0.10.1

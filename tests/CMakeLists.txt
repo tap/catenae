@@ -333,6 +333,17 @@ catenae_add_gtest_executable(catenae_tests_agc
         test_agc_fixed.cpp)
 target_include_directories(catenae_tests_agc PRIVATE support fixtures ../examples)
 
+# The canceller: its stage, MuTap's lines, its bare core, its latch and rescues, and its design,
+# over the cancellers' harness (support/cancellers) and rooms (fixtures/rooms). An image of its
+# own, as each stage's since the M55's 2 MB of code was passed.
+catenae_add_gtest_executable(catenae_tests_canceller
+    SOURCES
+        support/catenae_test/check_trap.cpp
+        support/catenae_test/floating_point.cpp
+        test_canceller.cpp
+        test_canceller_design.cpp)
+target_include_directories(catenae_tests_canceller PRIVATE support fixtures)
+
 # The recursive converters (C7's third part): the half-bands, their cascades and the guard band
 # filter, their contracts and their references. An image of their own, as the references are.
 catenae_add_gtest_executable(catenae_tests_iir

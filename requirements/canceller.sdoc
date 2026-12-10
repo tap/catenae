@@ -1,0 +1,297 @@
+[DOCUMENT]
+TITLE: canceller
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``canceller`` (``include/catenae/canceller.h``) promises: an adaptive canceller of the paths
+from its references to its microphones, a partitioned-block frequency-domain Kalman filter, with
+the latch and the rescues that act on its own state and the readings it reports. MuTap's
+arithmetic is carried at c6ce7a7 (``NOTICE.md``). The numbers quoted are the ones the battery
+prints on the hosted Linux leg (GCC 13, glibc), ``build/tests/catenae_tests_canceller``.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-001
+TITLE: A stage of blocks
+KIND: Promise
+WHEN: A canceller of any references, microphones, block and partitions runs a design.
+THEN: >>>
+It is a stage: ``Refs + Mics`` values a frame in, ``Refs + 2 Mics`` out; its frames gathered into
+blocks of ``Block``, up to ``Block - 1`` behind and never ahead, each block out whole when its last
+frame arrives; ``reset()`` makes the same state whatever its storage held; its output counts are
+what the traits say; and any division of the input into calls gives the same bits.
+<<<
+RATIONALE: >>>
+The generic harness holds every stage to these. A canceller that bursts a block at a time is a
+stage that publishes so, not one a chain must guess about.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-002
+TITLE: The references, the residuals and the estimates
+KIND: Promise
+WHEN: A canceller runs.
+THEN: >>>
+Each frame out holds the references as they came in, then each microphone's residual, then each
+microphone's estimate; a residual is its microphone less its estimate, the same bits as that
+subtraction in the stage's type. Each microphone's filter is its own: a canceller of two
+microphones writes for each what a canceller of that microphone alone writes. A reference that is
+silent adds nothing: a canceller of two references, one silent from reset, writes what a canceller
+of the other alone writes.
+<<<
+RATIONALE: >>>
+The estimate is out beside the residual so that a later stage, a suppressor, reads both without
+the canceller's state. The references go through so that a chain can carry them on.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-003
+TITLE: MuTap's lines
+KIND: Promise
+WHEN: >>>
+MuTap's fingerprint corpus, 400 blocks of 256 frames, runs through a canceller given MuTap's numbers
+as a table, on catenae's own transforms: its preset at block 256 and 48 kHz with 8 partitions, the
+same with the narrowband guard on a scene that trips it, and its preset at block 128 and 16 kHz,
+where the novelty discount and the decay prior apply.
+<<<
+THEN: >>>
+The residual and the estimate, block by block, have the fingerprints MuTap's classes give
+(``tests/support/canceller_fingerprints.h``; the first is MuTap's own committed line, the other two
+printed through MuTap's classes by ``docs/sketches/cancellers/oracle/scenes.sh``): in ``float`` on
+every target, in ``double`` where its arithmetic rounds correctly (x86-64, arm64, Apple's, Hexagon).
+<<<
+RATIONALE: >>>
+The arithmetic is MuTap's, so its bits are. A 32-bit Arm core's ``double`` is libgcc's software
+subtraction, which misrounds at an exponent difference of 33, so the lines in ``double`` are pinned
+where ``double`` rounds correctly alone, the maintainer's choice.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-004
+TITLE: Latency and tail
+KIND: Promise
+WHEN: The traits of a canceller of ``Partitions`` partitions of ``Block`` frames are read.
+THEN: >>>
+Its latency is nominally 0 with a deviation of ``Partitions Block - 1`` frames, and it has no exact
+latency; its tail is ``(Partitions + 1) Block - 1`` frames, exact and practical, and its residue 0:
+past that many frames after the last frame that is not zero, every residual and estimate is exactly
+0.
+<<<
+RATIONALE: >>>
+A path's taps reach ``Partitions Block - 1`` frames back, of any phase. The tail adds a block for
+the frames the stage waits for, and the ring then holds only zeros.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-005
+TITLE: A new design
+KIND: Promise
+WHEN: ``set_design()`` is called between calls.
+THEN: >>>
+The block that the next call completes runs the new design, and every block after it; the filter,
+its variance and the counters are kept.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-006
+TITLE: The readings
+KIND: Promise
+WHEN: ``reading(state)`` is read between calls.
+THEN: >>>
+It holds the blocks processed since reset and, for each microphone, the last block's explained
+ratio, its estimate's power over its microphone's (within 1e-5 of it, relative); the uncertainty,
+its variance's sum over that sum at reset; the residual's and the shadow's smoothed powers where
+the shadow runs; the rescues; the latch; and the non-finite flag. At reset the blocks are 0, the
+ratio 0, the uncertainty 1, no rescue, no latch, no flag, and every path's taps 0.
+<<<
+RATIONALE: >>>
+A host reads whether the canceller has learned its path and whether it had to start again, without
+its state's layout.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-007
+TITLE: The latch
+KIND: Promise
+WHEN: A microphone's explained ratio has been above the design's ``converge_ratio`` for ``converge_hold`` blocks in a row.
+THEN: >>>
+That microphone is latched, and stays latched until reset. On MuTap's corpus with
+``canceller_spec::echo(48000)`` at block 256 it latches at block 99.
+<<<
+RATIONALE: >>>
+MuTap's chain latched at block 104 reading its suppressor's ratio, on an eight-block Hann window;
+the canceller reads its own block, unsmoothed, so the block moves.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-008
+TITLE: The rescues
+KIND: Promise
+WHEN: A microphone is latched, not cooling down, and its references are active.
+THEN: >>>
+The drop rescue's count rises on each block whose explained ratio is above ``1 / rescue_drop_ratio``
+and halves on each that is not; the shadow rescue's, on each block whose main residual power is
+above ``shadow_ratio`` times the shadow's plus the regularization, and halves on each that is not.
+At its hold either lifts each of the microphone's variances to at least its prior once, counts a
+rescue and cools down for ``rescue_cooldown`` blocks. A ``rescue_drop_ratio`` of 0 turns both off.
+On G.168's path change, adapted, a rescue fires once at 48 kHz and at 16 kHz.
+<<<
+RATIONALE: >>>
+The canceller owns what acts on its own state: MuTap's chain read a later stage's statistic for
+this; here the canceller's own explained ratio carries it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-009
+TITLE: The non-finite flag
+KIND: Promise
+WHEN: A block's sums go non-finite, from a microphone's sample or a reference's.
+THEN: >>>
+The microphone's flag is set by that block and stays set until reset. A canceller that adapts takes
+the sample into its filter; one that holds does not, and its next block is finite again.
+<<<
+RATIONALE: >>>
+No stage resets itself: the host reads the flag and decides.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-010
+TITLE: Holding the filter
+KIND: Promise
+WHEN: The design does not adapt, or the narrowband guard has counted its hold.
+THEN: >>>
+A design that does not adapt never moves the filter or its variance: from reset its estimate is 0,
+its residual the microphone's bits and its uncertainty 1. Under the narrowband guard, once a
+reference's power has been concentrated past ``narrowband_guard`` for ``narrowband_hold`` blocks in
+a row the filter holds, and a block that is not lets it adapt again.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-011
+TITLE: A path
+KIND: Promise
+WHEN: ``path<Mic, Ref>(state, workspace, out)`` is called between calls.
+THEN: >>>
+It writes that path's ``Partitions Block`` taps, the filter's partitions in order back to time, and
+changes nothing the stage reads. A microphone or a reference the canceller does not have, or an
+output of any other length, fails ``check::path_out_of_range`` at the boundary level.
+<<<
+RATIONALE: >>>
+It is an entry where a caller's numbers and buffers enter, so they are checked where every build
+checks a caller's buffers.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-012
+TITLE: Identification
+KIND: Limit
+WHEN: >>>
+White noise runs through a decaying path of 256 taps into a canceller of 4 partitions of 64 frames
+at MuTap's defaults, with no near end.
+<<<
+THEN: >>>
+The path's misalignment is -46.0 dB at block 50 in either format, and at block 600 -126.5 dB in
+``float`` and -128.6 in ``double`` (MuTap measured -46, -126 and -129). The battery holds -35 and
+-90 dB.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-013
+TITLE: A path that changes
+KIND: Limit
+WHEN: >>>
+The same scene's path is swapped for another at block 600, with a near end 20 dB below, and the
+canceller runs on with MuTap's defaults; or with the latch and both rescues at this block's counts.
+<<<
+THEN: >>>
+The misalignment against the new path is 2.4 dB at the swap, -3.3 dB 50 blocks after, -9.1 at 100
+and -26.8 at 300, in either format, with the rescues or without (MuTap measured -27 dB at 300 in
+``double``). Neither rescue fires: the two rooms carry like power, so the explained ratio is 1.076
+at most, against the drop rescue's 2, and the shadow is ahead by 2 in 67 of the 300 blocks, short of
+its hold of 224. The battery holds -15 dB at 300.
+<<<
+RATIONALE: >>>
+The core re-converges by itself on a swap that does not raise the estimate above the microphone.
+The rescues are for the swap that does, below.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-014
+TITLE: G.168's path change without the suppressor
+KIND: Limit
+WHEN: >>>
+G.168's composite source signal at -16 dBm0 runs through the cabin's path at an ERL of 6 dB for 20
+periods, then the studio's at 16 dB for 30, into ``canceller_spec::echo()``'s canceller at block 256,
+of 8 partitions at 48 kHz and 4 at 16 kHz, and G.168's meter reads the residual.
+<<<
+THEN: >>>
+With the rescue, the loss in [1, 2] s after the change is 41.3 dB at 48 kHz and 35.9 at 16 kHz, and
+the residual in [8, 10.5] s -88.5 and -103.9 dBm0; without it 23.0 and 20.4 dB, -81.7 and -46.3
+dBm0; in either format. Both meet G.168's 20 dB of combined loss from 1 s (its Figure 12a, adapted)
+and Figure 11's -43.3 dBm0. The battery holds 38 and 33 dB, -85 and -100 dBm0, and 10 dB more loss
+with the rescue than without. It runs on the hosted legs alone.
+<<<
+RATIONALE: >>>
+This is where the canceller's own ratio must carry the rescue, and it does, within the clauses; MuTap's chain, with its suppressor, measured 46.1 and 49.2 dB in [1, 2] s.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-015
+TITLE: A flush adapts the filter
+KIND: Limit
+WHEN: A canceller that adapts is flushed.
+THEN: >>>
+The zeros of the flush are a silent microphone while the ring still holds the references, which a
+path with an echo tail does not give, and the filter adapts to them: after a canceller of 2
+partitions of 16 frames has learned a decaying path of 32 taps, a flush of its tail moves the path
+by -17.6 dB of its power, in either format. The battery holds -30 dB.
+<<<
+RATIONALE: >>>
+A host that flushes and then resumes cancels with a filter that is not the one it learned; one that
+means to resume does not flush, or holds the filter with a design that does not adapt first.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-016
+TITLE: A filter that went non-finite
+KIND: Limit
+WHEN: A canceller that adapts takes a non-finite sample.
+THEN: >>>
+Its residual is non-finite from that block on, in every block, until ``reset()``; after it the
+canceller writes what it wrote from reset before.
+<<<
+RATIONALE: >>>
+The filter takes the sample, and a non-finite tap spreads through every bin. No stage resets itself.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-017
+TITLE: Its geometry
+KIND: Promise
+WHEN: >>>
+``Block`` is not a power of two from 16 to 2048, ``Partitions`` is 0, ``ShadowPartitions`` is more
+than ``Partitions``, or ``Refs`` or ``Mics`` is 0.
+<<<
+THEN: The type does not compile, with a message for each.
+RATIONALE: >>>
+Every back end transforms ``2 Block``, which each takes at those lengths.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-018
+TITLE: At q31
+KIND: Promise
+WHEN: A canceller is formed at q31.
+THEN: >>>
+The type and its stage contract compile; its ``reset()`` and its design's ``make()`` do not, with
+the message that its arithmetic is float or double.
+<<<
+RATIONALE: >>>
+The contract is held for the fixed-point profile so that a chain's type can name one; its
+arithmetic is not designed.
+<<<

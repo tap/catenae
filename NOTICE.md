@@ -15,6 +15,7 @@ record is where its origin lives.
 | DspTap (`tap/DspTap`), SampleRateTap's submodule pin | `4b30a02a15c25568b9931ab6385012fa147dc835` (2026-11-23) | MIT, below |
 | DspTap's spike branch (`tap/DspTap`, `ccr-ef01ff18-nxz8n4`) | `ec9b248072b5381aec2d724533186de6b50e7d2f` (2026-11-21), `include/tap/dsp/fft_fir.h` alone (PLAN.md section 12) | MIT, below |
 | TapTools (`tap/TapTools`) | `a2b22609cc8e4787c00c34d06cf6423d6c12e0a0` (origin/main, 2026-11-25), for the trial (`trial/`, PLAN.md section 10, CG) and two ideas of the state-variable filter (CS) | MIT, below |
+| MuTap (`tap/MuTap`) | `c6ce7a7f6c10e269fde1d65cb0a9afcaf2461be7` (2026-10-14), for the cancellers (`docs/design/cancellers.md`) | MIT, below |
 
 Some of DspTap's files came to it from MuTap and SampleRateTap under the same license; their
 own records (DspTap's `platform/README.md` and file headers) give that chain.
@@ -136,6 +137,24 @@ The trial's files below are throwaway: nothing under `include/` or `src/` includ
 | `trial/taptools/delay_line.h` | `include/taptools/delay.h` (`delay_buffer`, `line`) | The line as a catenae stage, its longest delay a template argument and its buffer in the state; the arithmetic unchanged (bit for bit in `double`); `multitap` left out |
 | `trial/taptools/vco.h` | `include/taptools/vco.h` (`vco_osc`: `step`, the waveforms, drift, jitter and vibrato, `compute_tolerances`, `clamp_param`) | The oscillator as a generator and as a stage whose input carries FM and sync, over one kernel; the arithmetic unchanged, the frequency read before the ramps move as TapTools reads it (bit for bit in `double`); the presets and `process_at` left out |
 
+## Carried from MuTap at `c6ce7a7`
+
+The canceller's arithmetic is MuTap's, expression for expression, so that its bits are MuTap's
+where its numbers are; its structure as a stage, its design and its readings are catenae's
+(`docs/design/cancellers.md`). The oracle in `docs/sketches/cancellers/oracle/` is throwaway
+evidence that compiles against a MuTap checkout and copies nothing from it.
+
+| Here | There | What changed |
+|---|---|---|
+| `include/catenae/canceller.h`, `include/catenae/detail/canceller_kernel.h`, `src/canceller.cpp` | `include/mutap/fd_kalman.h` (`partitioned_fdkf`: the prediction, the gain, the update, the gradient constraint, the near-end spectrum, the transient floor, the novelty discount, the decay prior, the narrowband guard, `reinflate_uncertainty`), `include/mutap/postfilter.h` (the chain's receive tracker, latch, drop rescue and shadow comparator) | A stage over catenae's transforms, its spectra MuTap's convention (the conjugate of catenae's, the imaginary parts negated at each transform); `Refs` references and `Mics` microphones in one stage, the references' ring shared; the latch and the rescues read the canceller's own explained ratio on its block, where MuTap's chain read its suppressor's on an eight-block window; the shadow is held when the design does not adapt; nothing resets itself, and a non-finite block is flagged |
+| `include/catenae/canceller_design.h`, `src/canceller_design.cpp` | `include/mutap/postfilter.h` (`aec_chain_preset`), `include/mutap/fd_kalman.h` (`validated()`) | A spec in physical units at a calibration hop and a design in blocks, made in the stage's own type; each refusal a status |
+| `tests/test_canceller.cpp` (`ConvergesOnWhiteNoiseIdentification`, `TracksAbruptPathChange`, `G168PathChangeWithoutTheSuppressor`) | `tests/test_fd_kalman.cpp`, `tests/test_g168.cpp` | The scenes and their thresholds on catenae's canceller, in `float` as well as `double`; G.168's path change without the suppressor, its rescue the canceller's own, is new |
+| `tests/support/cancellers/fingerprint_corpus.h`, `tests/support/canceller_fingerprints.h` | `tests/fingerprint_harness.cpp`, `tests/fingerprints/linux-gcc.txt` | The corpus and its `fd_kalman` line; the narrowband and prior scenes are new, their lines printed through MuTap's classes |
+| `tests/support/cancellers/echo_scenario.h`, `rooms.h`, `portable_random.h` | `tests/support/echo_scenario.h`, `rooms.h`, `portable_random.h` | The open-loop scenario over catenae's canceller; the rooms the open loop uses, the loudspeaker's band left for the closed loop |
+| `tests/support/cancellers/itu_signals.h`, `itu_chain.h` | `tests/support/itu_signals.h`, `itu_levels.h`, `window.h`, `itu_chain.h`, `tests/test_g168.cpp` | The parts the open-loop rows use, in MuTap's order; the composite source signal converted a period at a time, within 4.6e-6 of the stream converted whole (the battery's `CssByPeriodIsTheStreamConvertedWhole`) |
+| `tests/fixtures/rooms/rir_cabin.h`, `rir_studio.h`, `rir_hall.h`, `rir_rehearsal.h` | `tests/fixtures/rir_cabin.h`, `rir_studio.h`, `rir_hall.h`, `rir_rehearsal.h` | MuTap's values, text for text, in catenae's namespace and form |
+| `tools/fixtures/make_rooms.py`, `tools/fixtures/requirements.txt` | `tools/fixtures/make_rir_fixtures.py`, `tools/fixtures/requirements.txt` | Its rooms and their conditioning unchanged, its output in catenae's form; it writes the committed floats for three rooms and all but one, 2 units in the last place apart, for the rehearsal room |
+
 ## Fetched at build time, never kept here
 
 - GoogleTest v1.14.0 (commit `f8d7d77c06936315286eb55f8de22cd23c188571`, BSD-3-Clause), the
@@ -180,3 +199,5 @@ contributors`.
 
 TapTools: the same text, with `Copyright (c) 2002-2026 Timothy Place and the TapTools
 contributors`.
+
+MuTap: the same text, with `Copyright (c) 2026 MuTap contributors`.

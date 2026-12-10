@@ -2096,11 +2096,36 @@ design set and replaced before any frame ran is never ramped from.
 
 The `floor` is what keeps a ramped `g` and `k` inside the two ends, and so inside the bounds of
 5.2 that both ends met: `step * remaining` is rounded, and for a ramp of more than 2^23 frames
-its rounding could carry a rising word a last bit below where it started. The model finds no
-word below its start in the first 4,096 frames of a ramp across the whole frequency range over
-2^16 and 2^24 frames (`ramp`); the floor is two comparisons a section a frame for the case the
-model did not find. `ramp_frames` is at most 2^24
-so that `remaining` is exact in a `float`.
+its rounding could carry a rising word a last bit below where it started. The C++'s `float` stage,
+ramped across the whole frequency range over 2^16 and over 2^24 frames, applies no `g` below its
+start in the first 4,096 frames of either, and its last frame applies the goal's bits; the floor
+is two comparisons a section a frame for the case this did not find. `ramp_frames` is at most
+2^24 so that `remaining` is exact in a `float`.
+
+```{code-cell} ipython3
+ramp_rows = {}
+for frames in (1 << 16, 1 << 24):
+    seen = 4096 if frames > 4096 else frames
+    rec = lib.svf_trace("float", 1, [(0, spec("lowpass", 1e-4)), (1, spec("lowpass", 0.4999, ramp_frames=frames))],
+                        np.zeros(seen + 1), words=True, states=False)["words"]
+    start_g = rec[0, 0, 0]
+    ramp_rows[frames] = (int(np.sum(rec[1:, 0, 0] < start_g)), float(rec[1, 0, 0]), start_g)
+    print(f"float, g ramped from 1e-4 to 0.4999 of the rate over {frames:,} frames: of the first {seen:,} words, "
+          f"{ramp_rows[frames][0]} below the start ({start_g:.9g}); the first frame's {ramp_rows[frames][1]:.9g}")
+landing = lib.svf_trace("float", 1, [(0, spec("lowpass", 1e-3)), (1, spec("bandpass", 0.2, 4.0, ramp_frames=777))],
+                        np.zeros(800), words=True, states=False)["words"]
+goal = made("float", "bandpass", 0.2, 1, 4.0)
+landed = np.array_equal(landing[777, 0, :5], goal["rows"][0]) and np.array_equal(landing[777, 0, 5:], goal["derived"][0])
+print(f"a ramp of 777 frames: its last frame applies the goal's row and its a1 and a2, bit for bit: {landed}")
+```
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-U05)
+assert all(r[0] == 0 for r in ramp_rows.values())
+assert landed
+```
 
 ### 8.2 Exactly the new design
 
@@ -2114,16 +2139,38 @@ header template's arithmetic is; the battery pins them with contraction off.
 
 - It is a smoother, not a sweep. A sweep is a series of designs its caller posts, each exact;
   between two of them the ramp is linear in `g`, in `k` and in the mixes.
-- Linear in `g` is linear in frequency well below the rate (`g` is `pi f` within 1 % up to 0.055
-  of the rate). Toward half the rate the frequency runs ahead of a straight line: half way in `g`
-  from 0.01 to 0.45 of the rate is 0.40, nine tenths of the way.
-- Linear in `k` is not linear in Q: half way from Q 1 to Q 10 is Q 1.8.
+- Linear in `g` is linear in frequency well below the rate, `g` being `pi f` to within 1 % up to
+  the corner the cell below prints. Toward half the rate the frequency runs ahead of a straight
+  line: the stage half way through a ramp from 0.01 to 0.45 of the rate is most of the way there.
+- Linear in `k` is not linear in Q: half way from Q 1 to Q 10 is a Q under 2.
 - A bell part way between two bells of one corner is a bell (its row is `m0 = 1`, `m2 = 0`, and
   any such row is one), though not the bell at a gain or a Q half way. A shelf part way between
   two shelves is not a shelf: a shelf's row ties its `g` and both mixes to one `A`, and a blend
   does not keep the tie. It is a filter within the bounds, with a response between the two.
 - A change of response is a blend of mixes over the same ramp.
 - `ramp_frames` is the new design's: each design says how it is arrived at.
+
+```{code-cell} ipython3
+one_percent = next(f for f in np.arange(0.001, 0.25, 0.0005) if math.tan(math.pi * f) > 1.01 * math.pi * f)
+half_way = lib.svf_trace("float", 1, [(0, spec("lowpass", 0.01)), (1, spec("lowpass", 0.45, ramp_frames=1000))],
+                         np.zeros(502), words=True, states=False)["words"][500, 0]
+half_corner = math.atan(half_way[0]) / math.pi
+q_way = lib.svf_trace("float", 1, [(0, spec("lowpass", 0.01, 1.0)), (1, spec("lowpass", 0.01, 10.0, ramp_frames=1000))],
+                      np.zeros(502), words=True, states=False)["words"][500, 0]
+print(f"g is pi f to within 1 % up to {one_percent:.4f} of the rate")
+print(f"half way through a ramp from 0.01 to 0.45: the corner the stage applies is {half_corner:.3f}, "
+      f"{(half_corner - 0.01) / 0.44:.2f} of the way")
+print(f"half way through a ramp from Q 1 to Q 10: the stage applies Q {1.0 / q_way[1]:.2f}")
+```
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-U05)
+design.agrees("g within 1 % of pi f, up to", one_percent, 0.055, 0.001, "{:.4f}")
+assert (half_corner - 0.01) / 0.44 > 0.85
+design.agrees("Q half way from 1 to 10", 1.0 / q_way[1], 2.0 / 1.1, 0.001, "{:.3f}")
+```
 
 ### 8.4 What moving the design does to the states
 
@@ -2132,19 +2179,127 @@ however fast they change (2.2's fourth property), to the rounding of `a1` and `a
 
 **Not proven:** any bound with an input. The steady filter's own worst case is the measure to
 hold a moving one against: for an input within 1, a state can reach the sum of the magnitudes of
-its impulse response, which for a sharp section is about `4 Q / pi` (127.5 at Q 100, where
-`4 Q / pi` is 127.3, `fixed`).
+its impulse response, which for a sharp section is about `4 Q / pi`; the C++'s `double` stage at Q
+100:
 
-**Measured** (`ramp`), among four extremes (low-passes of Q 20 at 0.0005 and at 0.49 of the rate,
-a band-pass of Q 50 at 0.2, a low-pass of Q 0.5 at 0.02), each change a jump: with noise within
-1 as input and a new design every 7 frames, the largest state is 16.9; with the input's sign and
-the design both chosen every frame to raise the states most, 643.8; and the largest that any of
-the four reaches alone on its own worst input is 810.9. So the hardest sequence the model can
-make does not pass the hardest steady design, and nothing shows that none can.
+```{code-cell} ipython3
+def steady_reach(response, f, q, frames=500000):
+    """The sum of the magnitudes of each state's impulse response, of the C++'s double stage."""
+    x = np.zeros(frames)
+    x[0] = 1.0
+    st = lib.svf_trace("double", 1, [(0, spec(response, f, q))], x)["states"][:, 0, :]
+    return float(np.max(np.sum(np.abs(st), axis=0)))
 
-The card states those three figures as a limit, with the test that prints them, and that in
-fixed point the states saturate where a sequence does drive them (10.3). The audited design's
-figure here measured a sequence of jumps on noise and called it a sweep's bound; it was neither.
+
+reach_100 = steady_reach("lowpass", 0.01, 100.0)
+print(f"a low-pass at 0.01 and Q 100: a state's reach {reach_100:.1f}; 4 Q / pi is {400.0 / math.pi:.1f}")
+```
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-U01)
+design.agrees("the reach at Q 100 against 4 Q / pi", reach_100, 400.0 / math.pi, 0.01 * reach_100, "{:.1f}")
+```
+
+**Measured** among four extremes (low-passes of Q 20 at 0.0005 and at 0.49 of the rate, a
+band-pass of Q 50 at 0.2, a low-pass of Q 0.5 at 0.02), each change a jump: with noise within 1
+as input and a new design every 7 frames, by the C++'s `double` stage; with the input's sign and
+the design both chosen every frame to raise the states most, by the model in `double` (it tries
+the eight choices a frame); and the largest that any of the four reaches alone on its own worst
+input, by the C++. The hardest sequence made does not pass the hardest steady design, and nothing
+shows that none can. The card states the three figures as a limit (CAT-SVF-015), with the test
+that prints them, and that in fixed point the states saturate where a sequence does drive them
+(10.3). The audited design's figure here measured a sequence of jumps on noise and called it a
+sweep's bound; it was neither.
+
+```{code-cell} ipython3
+FOUR = [("lowpass", 0.0005, 20.0), ("lowpass", 0.49, 20.0), ("bandpass", 0.2, 50.0), ("lowpass", 0.02, 0.5)]
+moving_frames = 20000
+noise_in = np.random.default_rng(1).uniform(-1.0, 1.0, moving_frames)
+turned = lib.svf_trace("double", 1, [(n, spec(*FOUR[(n // 7) % 4])) for n in range(0, moving_frames, 7)],
+                       noise_in)["states"][:, 0, :]
+turned_top = np.maximum.accumulate(np.max(np.abs(turned), axis=1))
+
+# The model, in double: the input's sign and the design chosen each frame to raise the states most.
+four_words = [made("double", r, f, 1, q)["words"][0] for r, f, q in FOUR]
+ic1 = ic2 = 0.0
+greedy_top = np.empty(moving_frames)
+top = 0.0
+for n in range(moving_frames):
+    best = None
+    for g, k, m0, m1, m2, a1, a2 in four_words:
+        for v0 in (-1.0, 1.0):
+            v1 = a1 * ic1 + a2 * (v0 - ic2)
+            v2 = ic2 + g * v1
+            cand = (2.0 * v1 - ic1, 2.0 * v2 - ic2)
+            if best is None or cand[0] ** 2 + cand[1] ** 2 > best[0] ** 2 + best[1] ** 2:
+                best = cand
+    ic1, ic2 = best
+    top = max(top, abs(ic1), abs(ic2))
+    greedy_top[n] = top
+steady_four = max(steady_reach(*c) for c in FOUR)
+print(f"four extreme designs, a jump at each change, {moving_frames:,} frames: on noise with a design in turn every 7 "
+      f"frames the largest state is {turned_top[-1]:.1f}; with the input and the design chosen each frame, "
+      f"{greedy_top[-1]:.1f}; the largest any of the four reaches alone on its own worst input, {steady_four:.1f}")
+fig, ax = plt.subplots(figsize=(6.4, 3.2))
+ax.semilogx(np.arange(1, moving_frames + 1), turned_top, label="noise, a design in turn every 7 frames")
+ax.semilogx(np.arange(1, moving_frames + 1), greedy_top, label="input and design chosen to raise the states")
+figures.mark_y(ax, steady_four, "the hardest steady design's reach")
+ax.set_xlabel("frames")
+ax.set_ylabel("largest state so far")
+ax.set_title("States under a moving design: measured, not bounded")
+ax.legend(loc="center right")
+plt.show()
+```
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-U05)
+assert turned_top[-1] < greedy_top[-1] < steady_four
+```
+
+**A redesign has a transient**, which the ramp spreads (CAT-SVF-014, a
+limit): a float low-pass of Q 4 under a DC and a tone, moved from 0.005 to 0.02 of the rate, as a
+jump, over a ramp of one period of the new corner and over ten, beside `biquad`, which steps. The
+largest step between two frames of output, before the change and after:
+
+```{code-cell} ipython3
+change, total = 4000, 12000
+tone_in = 0.4 + 0.4 * np.sin(2.0 * math.pi * 0.001 * np.arange(total))
+period = int(1.0 / 0.02)
+transients = {}
+for label, frames in (("a jump", 0), ("a ramp of one period", period), ("a ramp of ten", 10 * period)):
+    y = lib.svf_run("float", 1, [(0, spec("lowpass", 0.005, 4.0)), (change, spec("lowpass", 0.02, 4.0,
+                                                                                  ramp_frames=frames))], tone_in)
+    transients[label] = y
+steps_before = float(np.max(np.abs(np.diff(transients["a jump"][change // 2:change]))))
+biquad_y = lib.svf_biquad_redesign(0.005, 0.02, 4.0, change, tone_in)
+transients["biquad, which steps"] = biquad_y
+steps_after = {label: float(np.max(np.abs(np.diff(y[change - 1:])))) for label, y in transients.items()}
+print(f"before the change: {steps_before:.4f}")
+for label, step in steps_after.items():
+    print(f"after {label}: {step:.4f}")
+fig, ax = plt.subplots(figsize=(6.4, 3.2))
+for label, y in transients.items():
+    ax.plot(np.arange(change - 100, change + 900), np.abs(np.diff(y[change - 101:change + 900])), label=label, lw=1)
+figures.mark_x(ax, change, "the new design")
+ax.set_xlabel("frame")
+ax.set_ylabel("|step between two frames|")
+ax.set_title("A redesign's transient, and what a ramp does to it")
+ax.legend()
+plt.show()
+```
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-U05)
+jump, one, ten = (steps_after[k] for k in ("a jump", "a ramp of one period", "a ramp of ten"))
+assert jump > 2.0 * steps_before and ten < one < jump and ten <= 1.5 * steps_before
+assert steps_after["biquad, which steps"] > one
+```
 
 ### 8.5 Its cost
 
@@ -2176,13 +2331,45 @@ The two give the same bits for the same frame: a ramp frame and a steady frame c
 kernel with the row in the same words.
 
 What `float` does not hold is stated on the card with the test that prints it: the dead band
-(2.2), the level its states stop at (7.3), and a corner right to the last bits of `g`, 1.8e-7 of
-it (5.1).
+(2.2), the level its states stop at (7.3), and a corner right only to the last bits of `g` (5.1).
 
 Subnormals are the host's flush-to-zero (`CATENAE_FLUSH_TO_ZERO`), checked at audit on each
 call as `biquad` checks it; the stage flushes nothing a frame. A non-finite input stays in the
-states until `reset()`; the card says so and says `sanitize` before the filter is the remedy, and
-the battery pins the first.
+states until `reset()` (CAT-SVF-018, a limit); the card says so and says `sanitize` before the
+filter is the remedy, and the battery pins the first. The figure is the battery's run: a
+low-pass of two sections at 0.1 under a level of 0.25, one frame of it not finite, then the stage
+reset and run again.
+
+```{code-cell} ipython3
+level_in = np.full(200, 0.25)
+stays = {}
+fig, ax = plt.subplots(figsize=(6.4, 2.8))
+for offset, (fmt, bad) in enumerate((f, b) for f in ("float", "double") for b in (float("nan"), float("inf"))):
+    x = level_in.copy()
+    x[20] = bad
+    y = lib.svf_run(fmt, 2, [(0, spec("lowpass", 0.1))], x)
+    again = lib.svf_run(fmt, 2, [(0, spec("lowpass", 0.1))], level_in)
+    stays[(fmt, str(bad))] = (bool(np.isfinite(y[19])), bool(not np.any(np.isfinite(y[24:]))),
+                              bool(np.all(np.isfinite(again))))
+    ax.step(np.arange(400), np.concatenate((np.isfinite(y), np.isfinite(again))) + 0.03 * offset, where="post",
+            label=f"{fmt}, a {bad} at frame 20")
+figures.mark_x(ax, 200, "reset()")
+ax.set_yticks([0, 1], ["not finite", "finite"])
+ax.set_xlabel("frame")
+ax.set_title("A non-finite input stays in the states until reset()")
+ax.legend(loc="center left")
+plt.show()
+for (fmt, bad), (before, after, reset) in stays.items():
+    print(f"{fmt}, a {bad} at frame 20: finite before it {before}; not finite from frame 24 on {after}; "
+          f"finite after reset() {reset}")
+```
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-U06)
+assert all(all(v) for v in stays.values())
+```
 
 The audio path calls no function of the maths library, and `svf.h` does not include `<cmath>`.
 Two images hold that to the linker (choice B): pull request 1's, which links

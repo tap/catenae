@@ -148,6 +148,28 @@ frame-synchronous and of ratio 1, and here the filter is first.
   gives 1, Nyquist, for any input at or above 0 octaves, so an LFO that swings too far
   stops at the range's top.
 
+### What a frame costs
+
+The harness runs 200 callbacks of 64 frames through a Butterworth low-pass of two
+sections whose cutoff is a control: held still, swept slowly, and moved at every frame.
+The counts are instructions executed a frame on the Cortex-M4F, at one channel.
+
+| Format | at rest | slow | fast |
+|---|--:|--:|--:|
+| `float` | 78.9 | 78.9 | 78.9 |
+| `q31` | 645.7 | 786.8 | 840.9 |
+| `q15` | 409.4 | 550.0 | 604.5 |
+
+In `float` a frame costs the same wherever the control is, and less than a frame of
+the designed filter of the same two sections, `svf<float, Ch, 2>`, inside a ramp such
+as the last page's: 101.3 there, and at eight channels 444.3 against 466.7. So a filter swept at every frame is no dearer than one ramped between
+posted designs. In fixed point a moving cutoff costs more than a still one. A section
+keeps its reciprocal while its divisor holds, follows a small move with two Newton
+steps and takes the reciprocal again past that. The soft-float M4 computes `float` in
+software, 2,743.0 instructions a frame at rest. The numbers are from
+[bench run 48659255941](https://github.com/tap/catenae/actions/runs/48659255941),
+recorded in `bench/README.md`.
+
 ### What was given up
 
 **The range is fixed when the design is made.** The stage clamps to it and does not

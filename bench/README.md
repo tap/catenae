@@ -1315,6 +1315,7 @@ ctest --test-dir build-size -L link_gate
 | `baselines.json`: `tone_f32`, `noise_f32`, `pink_noise_f32` and `pilot_f32`, every key, and `callmax_design_pink_noise`, every key but `host`; `ceilings.json`: the probe set `generators`, and the `designers` probe's figures, every key but `host` | Bench run [47980779055](https://github.com/tap/catenae/actions/runs/47980779055) at `61494f1`, 2026-12-08 (`workflow_dispatch` on `ccr-ccd245b7-spjknc`): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The generators' first figures; the `designers` probe gained pink noise's `make()`, so its image, core and unit figures rose (on the M33 `core.text` from 28,212 to 28,876 B and `image.text` from 73,980 to 78,708 B) and are recorded as measured, its other calls' figures moving by at most 44 B. Every other count within the tolerance of its record, the records kept (the largest the host's `async_f32` at +2.29 %, as on `main`); every figure of another probe set within its ceiling, `svf_float_designer`'s moving by at most 160 B and its records kept; C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.GeneratorsImageHasNoSoftwareDouble` among its tests. The commits after it change the guide, the notebooks' style and font, CI's notebooks job and these records, nothing the bench builds |
 | `baselines.json`: `fft_f32_960` and `fft_f32_1024`, every key; `ceilings.json`: the probe set `fft_set`, and the `fft` probe's figures, every key but `host` | Bench run [47986160689](https://github.com/tap/catenae/actions/runs/47986160689) at `e7662e3`, 2026-12-08 (the run of pull request 62): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The first counts at 960 and 1024, each with one checksum on every key, 960 at 1.13 (`m4-softfp`) to 1.49 (`hexagon`) times 1024 per N log2 N; the `fft` probe's `make()` builds the mixed lengths' tables too, so its code, core, image and stack figures rose (on the M33 `code.make` from 2,388 to 3,968 B and its static stack from 540 to 828 B) and are recorded as measured. Every other count within the tolerance of its record, the records kept (the largest the host's `async_f32` at +2.29 %, as on `main`); every figure of another probe set within its ceiling, the `fft_fixed` probe's `make_q31` among them once `ba34f7f` took the division out of a power of two's trigonometry (Bench run 47961073548 had counted it at 2,762 B of code and 620 B of stack on the M4F, against ceilings of 2,048 and 608); C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key. The commits after it change these records, the pages that quote them and the coverage job's time limit, nothing the bench builds |
 | `baselines.json`: `stft_f32_960`, every key | Bench run [48054125781](https://github.com/tap/catenae/actions/runs/48054125781) at `da20a61`, 2026-12-08 (the run of pull request 64): its `measured-<key>.json` artifacts, the counts copied. The first counts of the STFT pair at 960 by 480, three checksums among the six keys as `denoise_f32` has. Every other count within the tolerance of its record, the records kept (the largest the host's `async_f32` at +2.29 %, as on `main`); every figure within its ceiling; C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key. The commits after it change these records and the pages that quote them, nothing the bench builds |
+| `baselines.json`: `control_bare_f32`, `control_chain_f32`, `control_split_1_f32`, `control_split_16_f32` and `control_split_48_f32`, every key | Bench run [48463408036](https://github.com/tap/catenae/actions/runs/48463408036) at `53ed87d`, 2026-12-10 (`workflow_dispatch` on `cc-contract`): its `measured-<key>.json` artifacts, the counts copied. The first counts of a chain with a control, one checksum on every key. Every other count and checksum equal on every key to Bench run [48462528821](https://github.com/tap/catenae/actions/runs/48462528821)'s at `main`'s `f62e3ce`, the same day, so the entries with controls cost a chain that takes none no instruction (an earlier run at `d47a39a`, [48449915529](https://github.com/tap/catenae/actions/runs/48449915529), counted the M55's `svf_4` 23.8 % and `svf_ramp_2` 15.9 % higher, a fixed block's call one inline layer deeper, which `53ed87d` undid); the records kept, each within the tolerance of its record (the largest the host's `async_f32` at +2.29 %, as on `main`). Every figure within its ceiling and equal to that run's, but the `c1` probe's `reset`, 22 B of code smaller and 16 B of stack on every Arm key, the ceilings kept; no state or workspace changed size. C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key. The commits after it change these records, nothing the bench builds |
 
 That run's toolchains, from its "Toolchain versions" steps: `arm-none-eabi-gcc` 13.2.1
 (Ubuntu's `gcc-arm-none-eabi` 15:13.2.rel1-2) and `qemu-system-arm` 8.2.2 for the Arm keys;
@@ -1846,6 +1847,47 @@ every key. From the same run:
 
 On the M33 one `make()` costs as many instructions as 5,511 frames of the pink noise, 0.11 s of
 audio at 48 kHz: the example makes its design before the audio starts.
+
+### Controls
+
+`control_bare_f32`, `control_chain_f32` and `control_split_1_f32`, `control_split_16_f32` and
+`control_split_48_f32` run 1000 blocks of 64 stereo frames in place through a level that a
+control sets, in `float`: each frame's factor is its control clamped to [0, 4], once for both
+channels (`bench/icount/control_main.cpp`). `control_bare_f32` calls the stage's `run` bare, with
+its state, workspace and spans; `control_chain_f32` makes it a chain of one and gives `process`
+the control by its stage and unit, `control<controlled_level, unit::level>(values)`; and each
+`control_split_<k>_f32` splits that call at frame k of every block, two calls whose controls are
+each the frames of its own, as a host that takes an event at frame k does. The audio and the
+control come from linear congruential sequences in the counted region, and each block folds the
+first and last value written into a checksum, `7397f80337908240` in all five on every key. From
+Bench run [48463408036](https://github.com/tap/catenae/actions/runs/48463408036); every key
+counted C++20 and C++23 equal to C++17.
+
+| Key | `control_bare_f32` | `control_chain_f32` | `control_split_1_f32` | `control_split_16_f32` | `control_split_48_f32` |
+|---|--:|--:|--:|--:|--:|
+| `m4-softfp` | 42,087,305 | 41,703,471 | 41,819,474 | 41,745,474 | 41,746,475 |
+| `m4f` | 3,388,809 | 3,388,980 | 3,319,981 | 3,276,980 | 3,324,981 |
+| `m33` | 3,396,814 | 3,388,986 | 3,319,987 | 3,276,986 | 3,324,987 |
+| `m55` | 3,078,816 | 3,080,991 | 3,004,989 | 2,967,991 | 3,008,988 |
+| `hexagon` | 934,699 packets | 1,180,971 packets | 1,223,974 packets | 1,214,974 packets | 1,214,974 packets |
+| `host` | 3,067,134 | 3,067,135 | 3,110,146 | 2,998,131 | 2,998,131 |
+
+A run writes 64,000 stereo frames in 1000 calls. On the M4F, the M33, the M55 and the host the
+chain counts what the stage's `run` called bare counts, within 8 instructions a call: finding a
+control by its stage and unit and handing the stage its frames leaves nothing the compiler keeps.
+On the soft-float M4 the chain is the cheaper by 383.8 instructions a call, the two images' code
+differing. On the three Cortex-M keys with an FPU a call split in two counts fewer than one
+call, by 64 to 113 instructions a block (112 on the M33 at frame 16), what the split's fixed work
+adds for one stage being less than what two shorter loops save; on the host a split at frame 1
+adds 43 and one at 16 or 48 saves 69, and on the soft-float M4 a split adds 42 to 116. On Hexagon
+the chain counts 246.3 packets a call more than the bare call, 3.8 a frame, 26 % above the
+stage's 14.6: Clang keeps the chain's entry for a call with a control out of line there, a
+`chain_body::process` of 596 bytes whose loop over a length it does not know is not unrolled as
+the bare call's over 64 frames is, and a split adds 34 to 43 packets a block to that. It is
+left as measured, the maintainer's choice of 2026-12-10: forcing the entry inline would change
+every caller's code on every target for one target's packets, and a call with no control counts
+what it did before. A controlled stage's own work, `svf`'s cutoff at signal rate, will show what
+share of a call it is.
 
 ### The FFT FIR
 

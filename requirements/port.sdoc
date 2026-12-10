@@ -38,10 +38,30 @@ TITLE: The joint
 KIND: Promise
 WHEN: One stage's output port meets the next stage's input port at a joint.
 THEN: >>>
-They join only when they are the same type; each way they can differ (kind, sample format,
-channel count, layout, bins) fails with its own fixed message.
+They join when they are the same type, or where one is a control port and the other a plain port
+of one interleaved channel in its format (CAT-PORT-004); each other way they can differ (kind,
+sample format, channel count, layout, bins, unit) fails with its own fixed message.
 <<<
 RATIONALE: >>>
 A joint is proven when a chain's type is formed, so it costs nothing when the chain runs; a
 message for each way two ports can differ names what to change.
+<<<
+
+[REQUIREMENT]
+UID: CAT-PORT-004
+TITLE: A control port, and its joints
+KIND: Promise
+WHEN: ``control_port<Format, Unit>`` is named, or meets another port at a joint.
+THEN: >>>
+It is one channel of the fourth kind, ``signal_kind::control``, read as a span of its format's
+storage; its format is ``float``, ``double`` or its unit's own (CAT-UNIT-002), and any other, or a
+``Unit`` that is not a unit, does not compile. It joins a control port of its own type, a plain
+port of one interleaved channel in its format into it, and it into such a plain port; a control
+port of another unit, or a plain port of more channels, does not join: "catenae: a control joins
+its own unit, or a plain port of one channel in its format".
+<<<
+RATIONALE: >>>
+A chain that makes a control is a chain of plain mono stages, a gain or an offset among them, so
+its output joins a control port; a control's unit in its type proves that a frequency goes only
+where one is taken.
 <<<

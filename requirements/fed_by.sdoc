@@ -84,3 +84,15 @@ RATIONALE: >>>
 Its holdover and its requests are frames of an interleaved port; a planar one arrives with a
 junction that has one.
 <<<
+
+[REQUIREMENT]
+UID: CAT-FED-BY-006
+TITLE: No control
+KIND: Promise
+WHEN: ``fed_by``'s chain holds a stage with a control.
+THEN: >>>
+It does not compile: "catenae: fed_by<> carries no control".
+<<<
+RATIONALE: >>>
+A pull has no frames of the caller's for a control to line up with.
+<<<

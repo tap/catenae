@@ -260,6 +260,28 @@ foreach(_kind IN ITEMS tone_f32:0 noise_f32:1 pink_noise_f32:2 pilot_f32:3 callm
     target_include_directories(catenae_icount_${_kname} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
 endforeach()
 
+# Controls (D61): a stage whose level is a control, stereo in float, its run called bare and as a
+# chain of one given the control by its stage and unit, and the chain's call split at frames 1, 16
+# and 48 of each block of 64, as a host that takes an event there does. All five print one checksum.
+set(_catenae_control_scenarios control_bare_f32 control_chain_f32)
+catenae_add_icount(control_bare_f32 icount/control_main.cpp DEFINITIONS CATENAE_CONTROL_KIND=0)
+catenae_add_icount(control_chain_f32 icount/control_main.cpp DEFINITIONS CATENAE_CONTROL_KIND=1)
+foreach(_split IN ITEMS 1 16 48)
+    catenae_add_icount(control_split_${_split}_f32 icount/control_main.cpp
+                       DEFINITIONS CATENAE_CONTROL_KIND=2 CATENAE_CONTROL_SPLIT=${_split})
+    list(APPEND _catenae_control_scenarios control_split_${_split}_f32)
+endforeach()
+foreach(_scenario IN LISTS _catenae_control_scenarios)
+    target_link_libraries(catenae_icount_${_scenario} PRIVATE catenae::trap_handler)
+    if(NOT _scenario STREQUAL "control_bare_f32" AND NOT _catenae_bare_metal)
+        add_test(NAME bench.${_scenario}_agrees_with_bare
+                 COMMAND ${CMAKE_COMMAND} -DFIRST=$<TARGET_FILE:catenae_icount_control_bare_f32>
+                         -DSECOND=$<TARGET_FILE:catenae_icount_${_scenario}> "-DEMULATOR=${CMAKE_CROSSCOMPILING_EMULATOR}"
+                         -P ${CMAKE_CURRENT_SOURCE_DIR}/icount/agree.cmake)
+        set_tests_properties(bench.${_scenario}_agrees_with_bare PROPERTIES LABELS bench)
+    endif()
+endforeach()
+
 # The leveler (D59): agc<float, 2> unweighted and K-weighted, at examples/leveling_tables.h's
 # programme, and agc<q31, 1> at its microphone's; and what its make() costs, the worst single
 # call, in float and in q31 (QEMU keys only).

@@ -22,7 +22,7 @@
 /// | End       | `flush`: the holdover, then the chain's tail, pulling nothing; then `flushed`                    |
 /// | Limits    | a planar output port                                                                             |
 ///
-/// Its requirements, @reqref{CAT-FED-BY-001} to @reqref{CAT-FED-BY-005}, are in
+/// Its requirements, @reqref{CAT-FED-BY-001} to @reqref{CAT-FED-BY-006}, are in
 /// `requirements/fed_by.sdoc`, its limit @reqref{CAT-FED-BY-005}.
 //
 // Copyright 2026 Timothy Place
@@ -111,6 +111,7 @@ namespace detail {
 template <typename Chain>
 struct fed_by_memory {
     using output_port = typename Chain::output_port; ///< the chain's output, the request's port
+    static_assert(!stage_traits<Chain>::has_controls, "catenae: fed_by<> carries no control");
     static_assert(!detail::k_is_planar<output_port>,
                   "catenae: fed_by writes an interleaved port; a planar one arrives with a junction that has one");
 

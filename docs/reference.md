@@ -10,6 +10,7 @@ The contracts a type of yours meets, their members documented once:
 
 - @ref stage_contract
 - @ref chain_contract
+- @ref control_contract, what a stage with a control declares, the call that carries it, and events
 - @ref junction_contract
 - @ref mailbox_contract
 - @ref analyzer_contract

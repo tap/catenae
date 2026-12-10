@@ -9,7 +9,11 @@
 /// which is `input_group == 1`, and `outputs_from_rest(n)`, n L/M for a stage whose input group is
 /// 1 and the stage's own for any other. `stage_traits<T>::reset` brings a state to rest in place,
 /// zeroed when the stage rests at zero and by its `reset` otherwise, whatever the storage held. A
-/// stage opts in by specialising `is_stage<T>`, which a chain asks of each member.
+/// stage opts in by specialising `is_stage<T>`, which a chain asks of each member. A stage's
+/// `controls` lists its control ports, or the entries of the stages it holds; a stage with none
+/// takes none, the one member whose absence is read, as an empty list. A stage with controls has
+/// a `run` that takes each control's view after `out` and a held form, `run_held`, and no `run`
+/// of four arguments.
 ///
 /// | Contract |                                                                                              |
 /// |----------|----------------------------------------------------------------------------------------------|
@@ -20,8 +24,10 @@
 /// | Size     | a configuration is trivially copyable, and at most 512 bytes unless it is a chain            |
 /// | Derived  | `is_frame_synchronous`, never declared; `outputs_from_rest(n)`, n L/M at an input group of 1 |
 /// | Opt-in   | `is_stage<T>`, specialised by the stage's author; the traits do not require it               |
+/// | Controls | `controls`, a `control_list`; `run` with each view after `out`, `run_held`, no `run` of four |
 ///
-/// The stage contract's requirements, from @reqref{CAT-STAGE-001}, are in `requirements/stage.sdoc`.
+/// The stage contract's requirements, from @reqref{CAT-STAGE-001}, are in `requirements/stage.sdoc`;
+/// what a stage with controls declares is @reqref{CAT-STAGE-020}.
 //
 // Copyright 2026 Timothy Place
 
@@ -75,6 +81,108 @@ namespace detail {
 
     template <typename T>
     using held_t = typename held<T>::type;
+
+} // namespace detail
+
+
+/// The controls a stage takes. A stage that runs declares its control ports, in the order its
+/// `run` takes them after `out`; a holder publishes its members' entries, each a `control_at`.
+template <typename... Entries>
+struct control_list {
+    static constexpr std::size_t size = sizeof...(Entries); ///< how many
+};
+
+
+/// An entry of a list: `Stage`'s control of `Port`'s unit, `Stage` the stage that runs, or the
+/// `named` stage it is.
+template <typename Stage, typename Port>
+struct control_at {
+    using stage_type = Stage; ///< the stage it drives
+    using port_type  = Port;  ///< its port: its unit and its format
+};
+
+
+namespace detail {
+
+    template <typename T>
+    using controls_op = typename T::controls;
+
+    template <typename T>
+    struct is_control_port : std::false_type {};
+
+    template <typename F, typename Unit>
+    struct is_control_port<control_port<F, Unit>> : std::true_type {};
+
+    template <typename T>
+    struct is_control_at : std::false_type {};
+
+    template <typename Stage, typename Port>
+    struct is_control_at<control_at<Stage, Port>> : std::bool_constant<is_control_port<Port>::value> {};
+
+    /// What a stage's `controls` is: a list of its ports (a stage that runs), of entries (a
+    /// holder), or neither; and the list of entries `stage_traits` publishes for it.
+    template <typename T, typename Declared>
+    struct published {
+        static constexpr bool k_list    = false;
+        static constexpr bool k_holder  = false;
+        static constexpr bool k_running = false;
+        using type                      = control_list<>;
+    };
+
+    template <typename T>
+    struct published<T, control_list<>> {
+        static constexpr bool k_list    = true;
+        static constexpr bool k_holder  = false;
+        static constexpr bool k_running = false;
+        using type                      = control_list<>;
+    };
+
+    template <typename T, typename E, typename... Es>
+    struct published<T, control_list<E, Es...>> {
+        static constexpr bool k_running = is_control_port<E>::value && (is_control_port<Es>::value && ...);
+        static constexpr bool k_holder  = is_control_at<E>::value && (is_control_at<Es>::value && ...);
+        static constexpr bool k_list    = k_running || k_holder;
+        using type = std::conditional_t<k_running, control_list<control_at<T, E>, control_at<T, Es>...>,
+                                        std::conditional_t<k_holder, control_list<E, Es...>, control_list<>>>;
+    };
+
+    /// A run that takes the controls after `out`.
+    template <typename T, typename S, typename W, typename I, typename O, typename... C>
+    using run_with_op = std::enable_if_t<
+        noexcept(std::declval<const T&>().run(std::declval<S&>(), std::declval<W&>(), std::declval<I>(),
+                                              std::declval<O>(), std::declval<C>()...)),
+        decltype(std::declval<const T&>().run(std::declval<S&>(), std::declval<W&>(), std::declval<I>(),
+                                              std::declval<O>(), std::declval<C>()...))>;
+
+    /// The held form.
+    template <typename T, typename S, typename W, typename I, typename O>
+    using run_held_op =
+        std::enable_if_t<noexcept(std::declval<const T&>().run_held(std::declval<S&>(), std::declval<W&>(),
+                                                                    std::declval<I>(), std::declval<O>())),
+                         decltype(std::declval<const T&>().run_held(std::declval<S&>(), std::declval<W&>(),
+                                                                    std::declval<I>(), std::declval<O>()))>;
+
+    /// Any run of four arguments, noexcept or not: what a stage with controls has none of.
+    template <typename T, typename S, typename W, typename I, typename O>
+    using run_of_four_op = decltype(std::declval<const T&>().run(std::declval<S&>(), std::declval<W&>(),
+                                                                 std::declval<I>(), std::declval<O>()));
+
+    /// Whether a stage's run takes its list's controls, each as its port's view.
+    template <typename T, typename S, typename W, typename I, typename O, typename List>
+    struct runs_with : std::false_type {};
+
+    template <typename T, typename S, typename W, typename I, typename O, typename... St, typename... P>
+    struct runs_with<T, S, W, I, O, control_list<control_at<St, P>...>>
+    : std::bool_constant<k_is_detected_exact<std::size_t, run_with_op, T, S, W, I, O, typename P::input_view...>> {};
+
+    /// Whether no two of a list's entries are of one unit.
+    template <typename List>
+    struct units_differ : std::true_type {};
+
+    template <typename S0, typename P0, typename... St, typename... P>
+    struct units_differ<control_list<control_at<S0, P0>, control_at<St, P>...>>
+    : std::bool_constant<(!std::is_same<typename P0::unit_type, typename P::unit_type>::value && ...)
+                         && units_differ<control_list<control_at<St, P>...>>::value> {};
 
 } // namespace detail
 
@@ -255,6 +363,22 @@ struct stage_traits {
     using workspace   = detail::detected_t<detail::workspace_op, T>;   ///< what a call needs
 
   private:
+    using declared_controls = typename detail::detector<control_list<>, void, detail::controls_op, T>::type;
+    using publishing        = detail::published<T, declared_controls>;
+
+  public:
+    /// The controls the stage takes, each an entry `control_at<Stage, Port>`: for a stage that
+    /// runs, its own ports, the stage itself in each; for a holder, its members' entries. A stage
+    /// with no `controls` member takes none, the one member whose absence says something.
+    using controls = typename publishing::type;
+
+    /// Whether it takes a control.
+    static constexpr bool has_controls = controls::size != 0;
+
+    /// Whether its list is its members' entries, which a holder publishes, and not its own ports.
+    static constexpr bool publishes_members = publishing::k_holder;
+
+  private:
     static constexpr bool k_ports = is_port<input_port>::value && is_port<output_port>::value;
     static constexpr bool k_storage =
         detail::k_is_detected<detail::state_op, T> && detail::k_is_detected<detail::workspace_op, T>;
@@ -316,12 +440,34 @@ struct stage_traits {
     static_assert(!detail::has_exact_latency_of<T>::value
                       || detail::k_is_detected_exact<const ratio, detail::exact_latency_op, T>,
                   "catenae: a stage with has_exact_latency declares static constexpr ratio exact_latency");
+    static_assert(publishing::k_list,
+                  "catenae: a stage's controls is a control_list: of its control ports, or of control_at entries "
+                  "where it holds stages");
     static_assert(
-        !(k_ports && k_storage)
+        !(k_ports && k_storage) || detail::k_is_detected<detail::controls_op, T>
             || detail::k_is_detected_exact<std::size_t, detail::run_op, T, state, workspace,
                                            typename input_port::input_view, typename output_port::output_view>,
         "catenae: a stage declares std::size_t run(state&, workspace&, input_view, output_view) "
         "const noexcept");
+    static_assert(!(k_ports && k_storage) || !has_controls
+                      || detail::runs_with<T, state, workspace, typename input_port::input_view,
+                                           typename output_port::output_view, controls>::value,
+                  "catenae: a stage with controls declares std::size_t run(state&, workspace&, input_view, "
+                  "output_view, each control's input_view) const noexcept");
+    static_assert(
+        !(k_ports && k_storage) || !has_controls
+            || detail::k_is_detected_exact<std::size_t, detail::run_held_op, T, state, workspace,
+                                           typename input_port::input_view, typename output_port::output_view>,
+        "catenae: a stage with controls declares std::size_t run_held(state&, workspace&, input_view, "
+        "output_view) const noexcept");
+    static_assert(!(k_ports && k_storage) || !has_controls
+                      || !detail::k_is_detected<detail::run_of_four_op, T, state, workspace,
+                                                typename input_port::input_view, typename output_port::output_view>,
+                  "catenae: a stage with controls has no run of four arguments: its held form is run_held");
+    static_assert(!publishing::k_running || detail::input_group_of<T>::value == 1,
+                  "catenae: a stage that takes a control is frame-synchronous, input_group 1");
+    static_assert(!publishing::k_running || detail::units_differ<controls>::value,
+                  "catenae: a stage's controls are each of a unit of its own");
     static_assert(!k_storage || detail::k_is_detected_exact<std::size_t, detail::outputs_for_op, T, state>,
                   "catenae: a stage declares std::size_t outputs_for(const state&, std::size_t)");
     static_assert(!k_storage || detail::k_is_detected_exact<std::size_t, detail::frames_needed_op, T, state>,

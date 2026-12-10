@@ -916,3 +916,16 @@ THEN: >>>
 A constant is not initialised; at run time it reaches ``check::table_rejected``. Every uint32 is a
 coefficient, a step in (0, 2^32].
 <<<
+
+[REQUIREMENT]
+UID: CAT-AGC-066
+TITLE: A weighting takes no control
+KIND: Promise
+WHEN: An ``agc``'s weighting takes a control.
+THEN: >>>
+It does not compile: "catenae: agc<>'s weighting takes no control".
+<<<
+RATIONALE: >>>
+A weighting runs over a copy of the audio, in blocks of the ``agc``'s own, which are not the
+call's frames.
+<<<

@@ -8,7 +8,9 @@
 /// with `ceil(max_shortfall)` frames of silence, so the configuration's output arrives that many
 /// frames later, and has room for `ceil(max_lead)` frames written ahead and one burst: it holds
 /// `ceil(max_shortfall) + ceil(max_lead) + max_outputs_for(64)` frames. The configuration still
-/// does a burst's work in the call that completes it.
+/// does a burst's work in the call that completes it. A stage with a control ahead of the
+/// configuration's block stage is carried: `steady` publishes the configuration's controls and
+/// hands each the frames of each piece it runs.
 ///
 /// | Contract   |                                                                                          |
 /// |------------|------------------------------------------------------------------------------------------|
@@ -20,9 +22,10 @@
 /// | Latency    | the configuration's plus the priming, `ceil(max_shortfall)` frames                       |
 /// | Tail       | the configuration's, the priming and the lead rounded up; its residue                    |
 /// | Formats    | the configuration's                                                                      |
+/// | Controls   | the configuration's, carried to a stage ahead of its block stage                         |
 /// | Limits     | it evens out the frames, not the work                                                    |
 ///
-/// Its requirements, @reqref{CAT-STEADY-001} to @reqref{CAT-STEADY-005}, are in
+/// Its requirements, @reqref{CAT-STEADY-001} to @reqref{CAT-STEADY-006}, are in
 /// `requirements/steady.sdoc`, its limit @reqref{CAT-STEADY-005}.
 //
 // Copyright 2026 Timothy Place
@@ -133,16 +136,22 @@ class steady {
         st.held = static_cast<std::uint32_t>(k_primed);
     }
 
+    /// The configuration's controls, each with the stage it drives: a stage ahead of the block
+    /// stage takes one, which the configuration's own type admits (CAT-STEADY-006).
+    using controls = typename inner_traits::controls;
+
     /// The configuration a piece at a time; what it writes joins the FIFO, and as many
-    /// frames as came in leave it.
-    std::size_t run(state& st, workspace& ws, typename input_port::input_view in,
-                    typename output_port::output_view out) const noexcept {
+    /// frames as came in leave it. Each control is handed the frames its piece is.
+    template <typename... Cs, std::enable_if_t<detail::k_spans_are<controls, Cs...>, int> = 0>
+    std::size_t run(state& st, workspace& ws, typename input_port::input_view in, typename output_port::output_view out,
+                    Cs... cs) const noexcept {
         const std::size_t frames = in_views::frames(in);
         std::size_t       done   = 0;
         while (done < frames) {
-            const std::size_t n    = std::min(k_piece, frames - done);
-            const std::size_t made = m_inner.run(st.inner, ws.inner, in_views::slice(in, done, n),
-                                                 out_views::out_of(ws.burst.data(), k_burst, k_burst));
+            const std::size_t n = std::min(k_piece, frames - done);
+            const std::size_t made =
+                m_inner.run(st.inner, ws.inner, in_views::slice(in, done, n),
+                            out_views::out_of(ws.burst.data(), k_burst, k_burst), cs.subspan(done, n)...);
             detail::check_audit(made <= k_burst, check::outputs_exceeded);
             // Never further ahead than the lead, so the burst fits; never further behind
             // than the shortfall the FIFO was primed with, so it holds the n frames owed.
@@ -153,6 +162,38 @@ class steady {
             done += n;
         }
         return frames;
+    }
+
+    /// The same with every control held: what a flush runs.
+    template <bool Has = inner_traits::has_controls, std::enable_if_t<Has, int> = 0>
+    std::size_t run_held(state& st, workspace& ws, typename input_port::input_view in,
+                         typename output_port::output_view out) const noexcept {
+        const std::size_t frames = in_views::frames(in);
+        std::size_t       done   = 0;
+        while (done < frames) {
+            const std::size_t n    = std::min(k_piece, frames - done);
+            const std::size_t made = m_inner.run_held(st.inner, ws.inner, in_views::slice(in, done, n),
+                                                      out_views::out_of(ws.burst.data(), k_burst, k_burst));
+            detail::check_audit(made <= k_burst, check::outputs_exceeded);
+            detail::check_audit(st.held + made <= k_capacity, check::fifo_over);
+            detail::check_audit(st.held + made >= n, check::fifo_short);
+            put(st, ws, made);
+            take(st, out, done, n);
+            done += n;
+        }
+        return frames;
+    }
+
+    /// The latency of what is ahead of the stage `T` inside the configuration, where `T` takes a
+    /// control: the FIFO comes after it, so it adds none.
+    template <typename T>
+    stage_latency latency_before() const noexcept {
+        if constexpr (inner_traits::publishes_members) {
+            return m_inner.template latency_before<T>();
+        }
+        else {
+            return stage_latency{0.0f, 0.0f}; // the configuration is the stage
+        }
     }
 
     /// n frames in, n out.

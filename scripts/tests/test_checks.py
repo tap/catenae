@@ -944,7 +944,7 @@ class ModelWithOpenSysML(Tree):
         path.write_text(path.read_text().replace("biquadKernel", "chain"))
         r = self.check()
         self.assertPasses(r)
-        self.assertIn("7 transitions, 4 messages, 7 variation points; 272 reported, 0 failures", r.stdout)
+        self.assertIn("7 transitions, 4 messages, 7 variation points; 277 reported, 0 failures", r.stdout)
 
     def test_the_views_are_drawn_by_plantuml_alone(self):
         self.assertTrue(PLANTUML, "CATENAE_PLANTUML names no jar")

@@ -119,7 +119,10 @@ def shared_target(target: str, variable: str, build: str, subdirectory: str, opt
             check=True,
             stdout=subprocess.DEVNULL,
         )
-        subprocess.run(["cmake", "--build", str(ROOT / build), "--target", target, "-j"], check=True)
+        # Quiet: a notebook that builds on first use would otherwise print the build into the output
+        # of the cell that loads it, which a check compares. A failure still prints on stderr.
+        subprocess.run(["cmake", "--build", str(ROOT / build), "--target", target, "-j"], check=True,
+                       stdout=subprocess.DEVNULL)
     return path
 
 

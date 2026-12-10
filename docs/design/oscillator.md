@@ -74,14 +74,16 @@ In:
   set amplitude, on every channel of its port. Free running; with its frequency a control; with
   a master's phase a control that restarts it; with both.
 - **`phasor`.** A generator whose output is a phase, so that a host has a master to give.
-- **A frequency control on `tone`**, if the maintainer wants it (question O5): a sine whose
-  frequency is a signal is the FM of Chowning's paper, and the amendment's simplest use.
+- **A sine** whose frequency is a signal, which is the FM of Chowning's paper: as a shape of
+  `oscillator`, or as a control on `tone` (4.8, question O5).
 
 Out, each for a later document if it is wanted:
 
 - A pulse's width at signal rate (question O8); a level control, which is a multiply after the
-  `emit` by a stage that takes one, and the library has none yet; a phase control on `tone`
-  (question O5).
+  `emit` by a stage that takes one, and the library has none yet; a phase control, which is
+  phase modulation (question O5).
+- A shape that is a number, blending between the named ones as the trial's `vco` does. 4.8
+  says why it is within this kernel's reach.
 - Soft sync, and sync from an audio signal's zero crossing, which is how the trial's `vco` took
   it: S16 makes sync a phase.
 - A wavetable, noise shapes, a sub-oscillator, unison, and the thirteen parameters and sixteen
@@ -134,8 +136,8 @@ the trial's `vco` goes when it lands, as the trial's `svf` went when CS's landed
   command 8.3 gives finds sixteen lines today; one is D58's row, which is another matter, and
   one is the traits' assertion, which stays.
 - **Headers.** `generator_traits.h`, `emit.h` and `inject.h` change. `catenae/oscillator.h` and
-  `catenae/phasor.h` are new, with the kernel in `catenae/detail/`. `tone.h` changes if O5 is
-  taken.
+  `catenae/phasor.h` are new, with the kernel in `catenae/detail/`. `tone.h` changes only if O5
+  gives `tone` a control.
 - **Section 13 of `PLAN.md`**, if O6 brings fixed-point generators forward.
 - **Nothing of the chain's.** The chain's entries, the rule of where a control may enter and
   every holder are the first step's, and an `emit` is a stage to them.
@@ -252,6 +254,20 @@ filter spec's are, and a control is a fraction of Nyquist, twice that, which the
 (S29). It is where a free oscillator runs and where a frequency control rests (S27). It is
 signed: a negative one runs the shape backwards, a saw that falls. Outside a half either way it
 is clamped, and one that is not finite is 0.
+
+**The ranges, in one place.** Several things here run to 1 or to a half, in three units, and
+they are the same for every shape and every `oscillator_control`:
+
+| | Range | Its unit |
+|---|---|---|
+| The output | from -amplitude to +amplitude; the amplitude is 1 unless given | the port's samples |
+| The frequency control | [-1, 1] | a fraction of Nyquist: 1 is half the rate, forwards |
+| The design's `frequency` | [-1/2, 1/2] | cycles per sample: 1/2 is half the rate |
+| The sync control | [-1, 1), wrapping | half-cycles: the whole range is one cycle |
+| The design's `phase`; a pulse's `width` | [0, 1); between 0 and 1 | cycles |
+
+The design's frequency and the control's differ by two. That is S29's for the filter, kept here
+so that `oscillator_design` reads as `tone_design` does; the card says it once.
 
 The shape is a member of the design and not of the type (question O3), because the three are one
 kernel: 4.3. A `set_design` between calls changes the shape, the width and the amplitude from
@@ -503,13 +519,57 @@ the chain that makes its control (S34).
 
 ### 4.8 A sine
 
-`tone` is the library's sine and stays one. Question O5 is whether it gains a frequency
-control by the same parameter, `tone<S, Ch, tone_control::frequency>`: its phase already is a
-32-bit accumulator, so the control's word is added where its step is today, and the free
-`tone` keeps its type and its bits. It would be the amendment's first generator with a
-control, and a carrier and a modulator as two `tone`s is Chowning's instrument. A sine has no
-edge, so it has no kernel and is not an `oscillator` shape: its purity under FM is the
-series's own.
+As first written this draft kept the sine out of `oscillator` and proposed a frequency control
+on `tone`. Asked why by the maintainer, the author looked again and would not keep that. This
+is the choice as it now stands, and it is question O5.
+
+**Why a sine is not one of the three.** The three shapes are straight segments, and what 4.4
+proves rests on that: the output is the shape through a triangle, so it is bounded by the
+amplitude, keeps the shape's mean and droops by sinc^2. A sine has no edge, so the kernel has
+nothing to do for it. It is computed as `tone` computes it, by its series, and has none of the
+three properties. And `tone`'s card is a measuring instrument's, a purity of 140 dB in `float`
+and a period that is exact, which the batteries, the notebooks and the pilot example rely on.
+
+**Why it should still be a shape of `oscillator`.** The first two reasons are from reading the
+trial's `vco` again, as a statement of what a host asks for:
+
+- TapTools' oscillator has it. Its shape is a number: 0 a sine, 1 a triangle, 2 a saw, 3 a
+  pulse, and a blend between two. A host that changes shape with `set_design` expects the sine
+  among them, and with two types it cannot reach it without a second chain.
+- A sine is synced there, as every shape is. A `tone` with a frequency control would have FM
+  and no sync, and to give it sync is to give it this kernel and this state a second time.
+- With a frequency control on both generators, the clamp, the value that is not a number, the
+  held form and the increment are written, required and tested twice.
+
+**What it would be.** `oscillator_shape::sine`: the value by `tone`'s series on the same 32-bit
+phase, so that the free oscillator of that shape is `tone` bit for bit, a requirement and a pin,
+as `ramped_biquad` at rest is `biquad`. It has no edge of its own, and no turn where the
+increment changes: its samples are the sine's at the phases the control gives. A restart is a
+step and a change of slope, corrected by the same kernel on the same two samples, and what is
+left is a jump in curvature. Measured (`sinesync`), lines that are not the master's harmonics:
+
+| Master | Slave | Restart on the frame | Where the master wrapped, uncorrected | The step | The step and the slope |
+|--:|--:|--:|--:|--:|--:|
+| 440 Hz | 660 Hz | -37.2 | -70.3 | -70.3 | -81.6 |
+| 440 Hz | 1043 Hz | -34.2 | -47.2 | -58.1 | -58.5 |
+| 440 Hz | 3139 Hz | -23.1 | -48.4 | -59.3 | -59.4 |
+| 1760 Hz | 4171 Hz | -20.3 | -34.5 | -42.0 | -45.4 |
+
+So a synced sine is cleaner than a synced saw, which has -39.2 dB in the second row's case
+(`sync`), having no edge but its restart. Its bound is not a theorem: over 40 masters, ratios
+and starting phases at random the largest sample is 1.033 (`sinesync`). The clamp of 4.4 does
+real work for this shape, and the card says the straight shapes are bounded by the kernel and
+the sine by the clamp.
+
+`tone` then gains nothing and loses nothing: no control, and the same type, bits, pins and
+card. It is the test signal, and `oscillator` the instrument.
+
+**The blends.** A blend of a triangle and a saw, or of a saw and a pulse, is itself two
+straight segments, so the kernel runs it as it runs either and 4.4's properties hold for it:
+`check` has half a triangle and half a saw, equal to its edges rendered to 5e-12. A blend with
+a sine is the sine's part and a straight shape's, added. So the trial's whole shape axis is
+within this kernel's reach as numbers of the configuration. This draft gives the named shapes;
+a shape that is a number would be one more maker over the same configuration, if it is wanted.
 
 
 ## 5. Floating point
@@ -637,11 +697,15 @@ The other way is a `phasor` that writes the phase its frame starts with, the pla
 definition, and a restart that is one frame late always, which a host that wants it exact
 answers with a `delay` of one frame on the master.
 
-**O5. `tone`'s controls.** Whether `tone` gains a frequency control in this work, and whether
-it gains a phase control too, which is phase modulation and what most instruments called FM
-compute. *This draft: the frequency control, yes; the phase control, not here.* A sine with a
-frequency control is small, is Chowning's FM, and proves the amendment before the oscillator
-uses it.
+**O5. The sine.** Whether a sine is a shape of `oscillator` and `tone` is left as it is (4.8);
+or `tone` gains a frequency control and `oscillator` has no sine, as this draft first had it.
+*This draft now: a shape of `oscillator`, and `tone` untouched.* FM and sync are then written
+once, a host reaches the sine by `set_design`, the trial's shape axis is whole, and `tone`
+keeps its pins. What it costs: `oscillator`'s card states the bound, the mean and the response
+for the straight shapes and apart for the sine, whose bound is the clamp's; and an image that
+wants only a saw carries the sine's series, which is not measured, unless O3 puts the shape in
+the type. A phase control, which is phase modulation and what most instruments called FM
+compute, is not here either way.
 
 **O6. Fixed point.** Whether this work brings fixed-point generators forward from section 13,
 for `oscillator`, `phasor` and `tone`. *This draft: not in this step; a part of its own after
@@ -684,15 +748,15 @@ row. *This draft: as written*, the first two being 8.3's and the literature's wo
 1. **The amendment.** `generator_traits.h`, `emit.h`, `inject.h`; the contract page; D55's row
    and 6.4 of `PLAN.md`; `generator.sdoc`, `emit.sdoc`, `inject.sdoc`; `noise.h`'s card; the
    glossary's row; the guide's two sentences, by a Fable agent (D53); a fixture generator with
-   a control; the compile-fail cases of 3.3. If O5: `tone`'s frequency control with its
-   requirements, its battery and a ratchet row beside `tone_f32`, so that the amendment lands
-   with a generator that uses it.
+   a control; the compile-fail cases of 3.3. If O5 gives `tone` a control: that control with
+   its requirements, its battery and a ratchet row beside `tone_f32`, so that the amendment
+   lands with a generator that uses it.
 2. **`oscillator` and `phasor`**, in `float` and `double`: the two headers and the kernel;
    their requirements, the bound, the droop and the lines as Limits pinned at what the battery
-   measures; the battery in an image of its own, `catenae_tests_oscillator`, with pins; the
-   ratchet's rows (free, under FM, under sync, each shape; and the saw at twice the rate with
-   `down2`); a probe set and its link gate; the umbrella's entries; the glossary's rows. The
-   trial's `vco` is removed.
+   measures, and the sine's shape pinned to `tone` if O5 makes it one; the battery in an image
+   of its own, `catenae_tests_oscillator`, with pins; the ratchet's rows (free, under FM, under
+   sync, each shape; and the saw at twice the rate with `down2`); a probe set and its link
+   gate; the umbrella's entries; the glossary's rows. The trial's `vco` is removed.
 3. **The pages.** An example of a voice with FM and a synced pair, its constants in a header;
    the C ABI's section, on the kind of row S41 brings; the executed notebook, which draws the
    spectra of section 7 from the shipping code; and the guide's page, by a Fable agent (D53).

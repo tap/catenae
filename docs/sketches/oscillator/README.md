@@ -23,7 +23,7 @@ python3 docs/sketches/oscillator/model.py alias      # one section, or several
 
 | Section | What it prints |
 |---|---|
-| `check` | The kernel a frame at a time against the same edges rendered at once, and each polynomial kernel's step and ramp against their definitions. |
+| `check` | The kernel a frame at a time against the same edges rendered at once, for each shape and for a blend of a triangle and a saw, and each polynomial kernel's step and ramp against their definitions. |
 | `alias` | A saw at 48 kHz by each way of band-limiting its step: none, the two-point polynomial, the four-point B-spline, three windowed sincs and two minimum-phase tables. The largest line that is not a harmonic below 20 kHz, the largest below the fundamental, the power of all such lines, each kernel's droop, and the minimum-phase tables' mean delay. |
 | `twice` | The two polynomial kernels at 96 kHz, as a decimator by 2 would then receive them. |
 | `shapes` | A pulse of three widths and a triangle, sampled, by the two-point kernel and by the four-point. |
@@ -31,6 +31,7 @@ python3 docs/sketches/oscillator/model.py alias      # one section, or several
 | `fraction` | A saw with each edge's fraction of a frame floored to 6 to 24 bits. |
 | `fm` | A shape whose frequency a sine moves every frame, through zero too, against the same edges through a kernel of 32 crossings; with the change of slope at each frame corrected, and without. |
 | `sync` | A slave restarted by a master: restarted on the frame, and by the kernel; the fraction's bits; and with the slave's own frequency moving. |
+| `sinesync` | A sine restarted by a master: on the frame; where the master wrapped, uncorrected; with the restart's step corrected by the kernel; with its step and its slope. And the largest sample, which for a sine can pass the amplitude. |
 | `fixed` | The kernel in integers (values in Q1.30, a fraction of 16 bits by one division of 32 bits by 16, or of 31 bits) against the `double` kernel, and its lines rounded to q31 and to q15. |
 | `float` | The kernel's arithmetic past the phase in `float`, against `double`. |
 | `sine` | A sine in integers, sin(pi/2 t) as t P(t^2) with P of 3 to 7 terms, against an exact sine rounded to q15 and to q31. |

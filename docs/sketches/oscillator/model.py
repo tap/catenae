@@ -7,7 +7,7 @@ Each section prints the numbers the design document quotes; the document names t
 
     python3 docs/sketches/oscillator/model.py            # every section, about 35 seconds
     python3 docs/sketches/oscillator/model.py alias      # one of: check alias twice shapes bound
-                                                         #   fraction fm sync fixed float sine
+                                                         #   fraction fm sync sinesync fixed float sine
 
 It needs numpy and nothing else.
 """
@@ -34,6 +34,9 @@ def rows(shape, width=0.5):
         return (round(width * ONE) / ONE, 1.0, 0.0, -1.0, 0.0)   # the width a 32-bit phase holds
     if shape == "triangle":
         return (0.5, -1.0, 4.0, 1.0, -4.0)
+    if shape == "blend":                              # (1 - width) of a triangle and width of a saw: two segments still
+        a = width
+        return (0.5, -1.0, 4.0 - 2.0 * a, 1.0 - a, -4.0 + 6.0 * a)
     raise ValueError(shape)
 
 
@@ -364,14 +367,16 @@ def against_reference(y, naive, times, steps, slopes, kernel_response=None, band
 def check():
     """The frame-at-a-time kernel against the renderer, and the residuals against their definitions."""
     print("check: the kernel a frame at a time against the same edges rendered, steady, the largest difference")
-    for shape, width in (("saw", 0.5), ("pulse", 0.5), ("pulse", 0.1), ("triangle", 0.5)):
+    for shape, width in (("saw", 0.5), ("pulse", 0.5), ("pulse", 0.1), ("triangle", 0.5), ("blend", 0.5)):
         r = rows(shape, width)
-        worst = 0.0
+        worst, peak = 0.0, 0.0
         for k in (151, 2403, 9613):
             incs = np.full(2 * N, k * (ONE // N), dtype=np.int64)
             y = kernel_run(r, incs)[N:]
             worst = max(worst, float(np.max(np.abs(y - render_steady(r, k, Poly2)))))
-        print("  %-9s width %.2f  %.2e" % (shape, width, worst))
+            peak = max(peak, float(np.max(np.abs(y))))
+        print("  %-9s width %.2f  %.2e  largest sample %.4f" % (shape, width, worst, peak))
+    print("  (blend: half a triangle and half a saw, which is two straight segments, a step and a turn at one edge)")
     tau = np.linspace(-2.0, 2.0, 400001)
     for kernel in (Poly2, Poly4):
         step = kernel.blep(tau) + (tau >= 0.0)
@@ -593,6 +598,79 @@ def sync():
           % (against_reference(*got), float(np.max(np.abs(got[0])))))
 
 
+def sine_run(incs, master, start=0, correct="both"):
+    """A sine restarted by a master. Its restart is a step and a change of slope, each put on the two samples
+    either side by the two-point kernel; what is left is a jump in curvature. correct: "frame" restarts on the
+    frame; "none" restarts where the master wrapped and corrects nothing; "step"; or "both"."""
+    two_pi = 2.0 * math.pi
+
+    def value(u):
+        return math.sin(two_pi * u / ONE)
+
+    def slope(u):                                                  # a cycle
+        return two_pi * math.cos(two_pi * u / ONE)
+
+    count = len(incs)
+    out = np.zeros(count)
+    u, carry, m_prev = int(start), 0.0, 0
+    for n in range(count):
+        inc = int(incs[n])
+        y = value(u) + carry
+        carry = 0.0
+        m = int(master[n])
+        if m_prev < 0 <= m and wrap32(m - m_prev) > 0:
+            if correct == "frame":
+                u = int(start)
+            else:
+                d = m / wrap32(m - m_prev)
+                second = int(math.floor(d * abs(inc)))
+                second = second if inc >= 0 else -second
+                before = (u + inc - second) % ONE
+                if correct != "none":
+                    h = value(start) - value(before)
+                    turn = (slope(start) - slope(before)) * (inc / ONE) if correct == "both" else 0.0
+                    rest = 1.0 - d
+                    y += h * d * d / 2.0 + turn * d ** 3 / 6.0
+                    carry += -h * rest * rest / 2.0 + turn * rest ** 3 / 6.0
+                u = (int(start) + second) % ONE
+        else:
+            u = (u + inc) % ONE
+        m_prev = m
+        out[n] = y
+    return out
+
+
+def sinesync():
+    """A sine as a shape: restarted by a master, its step and its slope corrected by the same kernel."""
+    print("sinesync: a sine restarted by a master on a bin; lines below 20 kHz that are not the master's harmonics,")
+    print("          the largest against the largest harmonic, and their power: restarted on the frame; where the")
+    print("          master wrapped, uncorrected; with the step corrected; with the step and the slope")
+    print("  %9s %9s %8s  %15s  %15s  %15s  %15s" % ("master", "slave", "start", "on the frame", "uncorrected", "step", "step and slope"))
+    worst = 0.0
+    for km, ratio, start in ((601, 1.5, 0.0), (601, 2.37, 0.0), (601, 7.13, 0.0), (2403, 2.37, 0.0),
+                             (601, 2.37, 0.25), (2403, 3.3, 0.25)):
+        inc = int(round(km * ratio * (ONE // N)))
+        incs = np.full(2 * N, inc, dtype=np.int64)
+        master = master_phase(km)
+        row = []
+        for correct in ("frame", "none", "step", "both"):
+            y = sine_run(incs, master, start=int(start * ONE), correct=correct)[N:]
+            got = lines(y, km)
+            row.append("%7.1f %7.1f" % (got[0], got[2]))
+            if correct == "both":
+                worst = max(worst, float(np.max(np.abs(y))))
+        print("  %9.1f %9.1f %8.2f  " % (hz(km), hz(km) * ratio, start) + "  ".join(row))
+    print("  the largest sample with the step and the slope corrected, these six: %.6f" % worst)
+    rng = np.random.default_rng(3)
+    worst = 0.0
+    for _ in range(40):
+        km = int(rng.integers(50, 3000))
+        inc = int(round(km * float(rng.uniform(1.01, 9.0)) * (ONE // N)))
+        y = sine_run(np.full(N, inc, dtype=np.int64), master_phase(km)[:N], start=int(float(rng.random()) * ONE))
+        worst = max(worst, float(np.max(np.abs(y))))
+    print("  and over 40 masters, ratios and starting phases at random: %.6f" % worst)
+
+
 def float_profile():
     """The kernel's arithmetic in float against double."""
     print("float: the kernel's arithmetic past the phase in float, against double: the largest difference,")
@@ -807,7 +885,7 @@ def sine():
 
 SECTIONS = {
     "check": check, "alias": alias, "twice": twice, "shapes": shapes, "bound": bound, "fraction": fraction,
-    "fm": fm, "sync": sync, "fixed": fixed, "float": float_profile, "sine": sine,
+    "fm": fm, "sync": sync, "sinesync": sinesync, "fixed": fixed, "float": float_profile, "sine": sine,
 }
 
 

@@ -10,10 +10,12 @@
 // or four sections and the morph's walk are TapTools' choices, carried as ideas (NOTICE.md).
 //
 // Everything is in the type R the stage's words are in, each constant written in R: the float
-// designer calls `tan`, `exp`, `sqrt`, `log` and `log1p` in single precision and nothing else of
-// the maths library, so an image that links it links no software double. It scans no grid of a
-// thousand points and searches nothing: the latency's points are under a hundred and fifty, each
-// evaluated as it is met and none kept, and the tails are a recurrence of at most 64 passes.
+// designer calls `tan`, `atan`, `exp`, `sqrt`, `log` and `log1p` in single precision and nothing
+// else of the maths library, so an image that links it links no software double. It scans no grid
+// of a thousand points and searches nothing: the latency's points are under a hundred and fifty,
+// each evaluated as it is met and none kept, and the tails are a recurrence of at most 64 passes. A
+// controlled design repeats a design's work at each of its range's points, fewer than three hundred,
+// each made as it is met and only the largest of each number kept.
 
 #include "catenae/svf_design.h"
 
@@ -27,6 +29,7 @@
 #include "catenae/detail/svf_kernel.h"
 #include "catenae/expected.h"
 #include "catenae/span.h"
+#include "catenae/svf_controlled_design.h"
 
 CATENAE_BEGIN_NAMESPACE
 
@@ -919,10 +922,10 @@ namespace detail {
             }
         }
 
-        /// The block's sums moved into the totals, and whether a state's total or a joint's, a part
-        /// in 1,024 more, passes its limit, in full scales.
-        inline bool passes_limits(std::size_t count, count_sums& sums, float state, float joint_limit) noexcept {
-            constexpr float scale = 1.0009765625f;
+        /// The block's sums moved into the totals, and whether a state's total or a joint's, times
+        /// `scale`, passes its limit, in full scales.
+        inline bool passes_limits(std::size_t count, count_sums& sums, float state, float joint_limit,
+                                  float scale) noexcept {
             for (std::size_t s = 0; s < count; ++s) {
                 for (std::size_t j = 0; j < 3; ++j) {
                     sums.total[s][j] += sums.block[s][j];
@@ -939,10 +942,10 @@ namespace detail {
         /// Whether a fixed design's states and joints stay within their limits for every input
         /// within full scale: the sums of the magnitudes of the impulse responses from the input
         /// to each section's two states and to each joint, run in float from the words over
-        /// `frames` frames, a part in 1,024 more, against 180/256 and 64/256 of the state's word,
-        /// 180 and 64 full scales at 8 bits of headroom and 45 and 16 at 6.
+        /// `frames` frames, a part in 1,024 more (`raised`), against 180/256 and 64/256 of the
+        /// state's word, 180 and 64 full scales at 8 bits of headroom and 45 and 16 at 6.
         CATENAE_NOINLINE bool within_limits(span<const fixed_section> words, std::size_t frames,
-                                            const svf_fixed_format& format) noexcept {
+                                            const svf_fixed_format& format, float raised = 1.0009765625f) noexcept {
             const float scale = static_cast<float>(std::uint64_t{1} << static_cast<unsigned>(format.headroom)) / 256.0f;
             const float state = 180.0f * scale;
             const float joint = 64.0f * scale;
@@ -950,7 +953,7 @@ namespace detail {
             for (std::size_t n = 0; n < frames; ++n) {
                 count_frame(words, n == 0 ? 1.0f : 0.0f, sums);
                 if (((n + 1) % k_count_block == 0 || n + 1 == frames)
-                    && passes_limits(words.size(), sums, state, joint)) {
+                    && passes_limits(words.size(), sums, state, joint, raised)) {
                     return false;
                 }
             }
@@ -1009,6 +1012,294 @@ namespace detail {
             return numbers;
         }
 
+
+        // --- A controlled design: the numbers over a range, and fixed point's count -----------
+
+        /// 2^-1/2, and 2^1/64 and 2^-1/64: the steps of a range's points.
+        template <typename R>
+        constexpr R     k_root_half = static_cast<R>(0.70710678118654752);
+        constexpr float k_up_64th   = 1.0108892860517005f;
+        constexpr float k_down_64th = 0.9892280131939755f;
+
+        /// A shelf's factor: the row's `g` over its corner's, as `row_of` makes it.
+        template <typename R>
+        R shelf_factor(const svf_request<R>& request) noexcept {
+            if (request.response != svf_response::low_shelf && request.response != svf_response::high_shelf) {
+                return R{1};
+            }
+            const R root_a = std::sqrt(std::exp(request.gain_db * k_ln10_over_40<R>));
+            return request.response == svf_response::high_shelf ? root_a : R{1} / root_a;
+        }
+
+        /// Whether x is exactly v, compared as no float compares unsafely.
+        template <typename R>
+        constexpr bool exactly(R x, R v) noexcept {
+            return !(x < v) && !(x > v);
+        }
+
+        /// The corner at which the row's `g`, the fit's times `factor`, is 1: a quarter of the rate
+        /// where the factor is 1.
+        template <typename R>
+        R unit_g_corner(R factor) noexcept {
+            return exactly(factor, R{1}) ? static_cast<R>(0.25) : std::atan(R{1} / factor) / k_svf_pi<R>;
+        }
+
+        /// The points two to the octave down from `highest` and above `lowest`, each given to
+        /// `visit` in turn: `highest` times 2^-j/2, whole octaves exactly and a half one by the root
+        /// of a half; false at the first that `visit` refuses.
+        template <typename R, typename Visit>
+        bool for_each_octave_point(R lowest, R highest, Visit&& visit) noexcept {
+            R octave = highest;
+            for (int j = 1;; ++j) {
+                if (j % 2 == 0) {
+                    octave = octave * static_cast<R>(0.5);
+                }
+                const R at = j % 2 == 0 ? octave : octave * k_root_half<R>;
+                if (!(at > lowest)) {
+                    return true;
+                }
+                if (!visit(at)) {
+                    return false;
+                }
+            }
+        }
+
+        /// A range's report points: its two ends, two to the octave down from the upper end, and
+        /// the corner at which the row's `g` is 1 where the range holds it, each given to `visit`
+        /// in turn; false at the first that `visit` refuses.
+        template <typename R, typename Visit>
+        bool for_each_report_point(R lowest, R highest, R factor, Visit&& visit) noexcept {
+            if (!visit(lowest) || !visit(highest) || !for_each_octave_point(lowest, highest, visit)) {
+                return false;
+            }
+            const R at = unit_g_corner(factor);
+            return !(lowest < at && at < highest) || visit(at);
+        }
+
+        /// A design's numbers widened by another's: the latency's deviation to cover `other`'s
+        /// band about the nominal `rest`, the tails and the residue the larger.
+        void widen(svf_numbers& over, const svf_numbers& other, float rest) noexcept {
+            const float apart =
+                other.nominal_latency > rest ? other.nominal_latency - rest : rest - other.nominal_latency;
+            const float need           = apart + other.latency_deviation;
+            over.latency_deviation     = need > over.latency_deviation ? need : over.latency_deviation;
+            over.tail_frames           = other.tail_frames > over.tail_frames ? other.tail_frames : over.tail_frames;
+            over.practical_tail_frames = other.practical_tail_frames > over.practical_tail_frames
+                                             ? other.practical_tail_frames
+                                             : over.practical_tail_frames;
+            over.flush_residue = other.flush_residue > over.flush_residue ? other.flush_residue : over.flush_residue;
+        }
+
+        /// The numbers of the design `request` asks for, of `sections` sections, its rows in a
+        /// frame of their own.
+        template <typename R>
+        CATENAE_NOINLINE expected<svf_numbers, status> numbers_at(const svf_request<R>& request,
+                                                                  std::size_t           sections) noexcept;
+
+        /// The numbers of a float or double controlled design over its range.
+        template <typename R>
+        expected<svf_numbers, status> controlled_numbers(const svf_request<R>&       request,
+                                                         const svf_range_request<R>& range,
+                                                         std::size_t                 sections) noexcept {
+            for (const R end : {range.lowest, range.highest}) {
+                const R g = svf_fit_g(end + end) * range.factor;
+                if (!(g >= request.g_low && g <= request.g_high)) {
+                    return unexpected(status::out_of_range);
+                }
+            }
+            const expected<svf_numbers, status> rest = numbers_at(request, sections);
+            if (!rest) {
+                return unexpected(rest.error());
+            }
+            svf_numbers    over  = *rest;
+            status         error = status::out_of_range;
+            svf_request<R> at    = request;
+            const bool all = for_each_report_point(range.lowest, range.highest, range.factor, [&](R corner) noexcept {
+                at.frequency                              = corner;
+                const expected<svf_numbers, status> there = numbers_at(at, sections);
+                if (!there) {
+                    error = there.error();
+                    return false;
+                }
+                widen(over, *there, rest->nominal_latency);
+                return true;
+            });
+            if (!all) {
+                return unexpected(error);
+            }
+            return over;
+        }
+
+        /// A q31 word of a corner in cycles per sample, twice it: the nearest, or rounded up or
+        /// down, as a float's exact multiple of 2^-32.
+        enum class rounding { nearest, up, down };
+
+        std::int32_t word_of_corner(float corner, rounding how) noexcept {
+            const float  x     = corner * 4294967296.0f; // exact: a power of two
+            const auto   whole = static_cast<std::int64_t>(x);
+            const float  rest  = x - static_cast<float>(whole);
+            std::int64_t w     = whole;
+            if (how == rounding::nearest) {
+                w = nearest(x);
+            }
+            else if (how == rounding::up && rest > 0.0f) {
+                w = whole + 1;
+            }
+            constexpr std::int64_t most = std::numeric_limits<std::int32_t>::max();
+            return static_cast<std::int32_t>(w > most ? most : (w < 0 ? 0 : w));
+        }
+
+        /// A corner in cycles per sample of a q31 word, the nearest float.
+        float corner_of_word(std::int32_t w) noexcept {
+            return static_cast<float>(w) * 2.3283064365386963e-10f; // 2^-32
+        }
+
+        /// A fixed section's words at a control's word: the design's row with the fit's `g` times
+        /// the factor, `a1` and `a2` its quotient's; false where the words are not damped as the row
+        /// asks or `g` leaves the makers' bounds.
+        bool words_at(span<const svf_row<std::int32_t>> rows, std::int32_t control, std::int32_t factor,
+                      const svf_request<float>& request, span<fixed_section> sections) noexcept {
+            const std::int32_t g = svf_times_factor(svf_fit_g_q26(control), factor);
+            if (g < svf_word_of(request.g_low) || g > svf_word_of(request.g_high)) {
+                return false;
+            }
+            for (std::size_t s = 0; s < rows.size(); ++s) {
+                svf_row<std::int32_t> row         = rows[s];
+                row[0]                            = g;
+                const svf_pair<std::int32_t> pair = svf_derived(row[0], row[1]);
+                if (!svf_damped(row[0], row[1], pair[0], pair[1])) {
+                    return false;
+                }
+                sections[s] = as_numbers(row, pair);
+            }
+            return true;
+        }
+
+        /// Whether the sums at a control's word, raised by `raised`, are within the format's limits.
+        CATENAE_NOINLINE bool counted_at(span<const svf_row<std::int32_t>> rows, std::int32_t control,
+                                         std::int32_t factor, const svf_request<float>& request,
+                                         const svf_fixed_format& format, float raised) noexcept {
+            std::array<fixed_section, 4> sections{};
+            const span<fixed_section>    section_span(sections.data(), rows.size());
+            if (!words_at(rows, control, factor, request, section_span)) {
+                return false;
+            }
+            const span<const fixed_section> words(sections.data(), rows.size());
+            svf_numbers                     numbers{};
+            fixed_tails_of(words, format, numbers);
+            return within_limits(words, numbers.practical_tail_frames, format, raised);
+        }
+
+        /// The count's points of a range of words, each given to `visit` as a word: the two ends,
+        /// two to the octave down from the upper end, and each corner at which the row's `g` is the
+        /// tangent of pi p/q, q up to 24, with a point a 64th of an octave either side of it, each
+        /// that is inside the range; false at the first that `visit` refuses.
+        template <typename Visit>
+        bool for_each_count_point(const svf_control_words& words, float factor, Visit&& visit) noexcept {
+            const float low    = corner_of_word(words.lowest);
+            const float high   = corner_of_word(words.highest);
+            const auto  inside = [&](float corner) noexcept {
+                const std::int32_t w = word_of_corner(corner, rounding::nearest);
+                return w < words.lowest || w > words.highest || visit(w);
+            };
+            if (!visit(words.lowest) || !visit(words.highest)) {
+                return false;
+            }
+            if (!for_each_octave_point(low, high, inside)) {
+                return false;
+            }
+            for (int q = 2; q <= 24; ++q) {
+                for (int p = 1; 2 * p < q; ++p) {
+                    int a = p;
+                    int b = q;
+                    while (b != 0) {
+                        const int t = a % b;
+                        a           = b;
+                        b           = t;
+                    }
+                    if (a != 1) {
+                        continue;
+                    }
+                    const float fraction = static_cast<float>(p) / static_cast<float>(q);
+                    const float corner =
+                        exactly(factor, 1.0f)
+                            ? fraction
+                            : std::atan(std::tan(k_svf_pi<float> * fraction) / factor) / k_svf_pi<float>;
+                    if (!inside(corner) || !inside(corner * k_down_64th) || !inside(corner * k_up_64th)) {
+                        return false;
+                    }
+                }
+            }
+            return true;
+        }
+
+        template <typename R>
+        expected<svf_numbers, status> numbers_at(const svf_request<R>& request, std::size_t sections) noexcept {
+            std::array<svf_row<R>, 4>  rows{};
+            std::array<svf_pair<R>, 4> derived{};
+            return svf_designed(request, span<svf_row<R>>(rows.data(), sections),
+                                span<svf_pair<R>>(derived.data(), sections));
+        }
+
+        /// A fixed-point design's numbers at a control's word: the float designer's latency at its
+        /// corner, and the tails and the residue of the words at the fit's `g`.
+        CATENAE_NOINLINE bool fixed_numbers_at(span<const svf_row<std::int32_t>> rows, std::int32_t control,
+                                               std::int32_t factor, const svf_request<float>& request,
+                                               const svf_fixed_format& format, svf_numbers& numbers) noexcept {
+            svf_request<float> at                     = request;
+            at.frequency                              = corner_of_word(control);
+            const expected<svf_numbers, status> there = numbers_at(at, rows.size());
+            std::array<fixed_section, 4>        sections{};
+            if (!there
+                || !words_at(rows, control, factor, request, span<fixed_section>(sections.data(), rows.size()))) {
+                return false;
+            }
+            const span<const fixed_section> words(sections.data(), rows.size());
+            numbers = *there;
+            fixed_tails_of(words, format, numbers);
+            numbers.flush_residue = fixed_residue_of(words, format, numbers.practical_tail_frames);
+            return true;
+        }
+
+        /// A fixed-point controlled design's numbers: the count over the range, then the numbers
+        /// over the report's points, the latency the float designer's and the tails and the
+        /// residue the words'.
+        expected<svf_numbers, status> controlled_fixed(const svf_request<float>&         request,
+                                                       const svf_fixed_format&           format,
+                                                       span<const svf_row<std::int32_t>> rows,
+                                                       const svf_control_words& words, std::int32_t factor) noexcept {
+            const float raised      = words.lowest == words.highest ? 1.0009765625f : 1.0009765625f * 1.0625f;
+            const float real_factor = static_cast<float>(factor) * k_pair_lsb;
+            const bool  counted     = for_each_count_point(words, real_factor, [&](std::int32_t w) noexcept {
+                return counted_at(rows, w, factor, request, format, raised);
+            });
+            const expected<svf_numbers, status> rest = numbers_at(request, rows.size());
+            if (!counted || !rest) {
+                return unexpected(rest ? status::out_of_range : rest.error());
+            }
+            svf_numbers over{rest->nominal_latency, rest->latency_deviation, 0, 0, 0.0f};
+            const auto  one = [&](std::int32_t w) noexcept {
+                svf_numbers numbers{};
+                if (!fixed_numbers_at(rows, w, factor, request, format, numbers)) {
+                    return false;
+                }
+                widen(over, numbers, rest->nominal_latency);
+                return true;
+            };
+            const bool all =
+                one(words.rest)
+                && for_each_report_point(
+                    corner_of_word(words.lowest), corner_of_word(words.highest), real_factor,
+                    [&](float corner) noexcept {
+                        const std::int32_t w = word_of_corner(corner, rounding::nearest);
+                        return one(w < words.lowest ? words.lowest : w > words.highest ? words.highest : w);
+                    });
+            if (!all) {
+                return unexpected(status::out_of_range);
+            }
+            return over;
+        }
+
     } // namespace
 
     // Out of line, so that the fixed-point designer that calls it does not take it in and give
@@ -1027,6 +1318,45 @@ namespace detail {
                                                      span<svf_row<std::int32_t>>  rows,
                                                      span<svf_pair<std::int32_t>> derived) noexcept {
         return designed_fixed(request, format, rows, derived);
+    }
+
+
+    float svf_shelf_factor(const svf_request<float>& request) noexcept {
+        return shelf_factor(request);
+    }
+
+    double svf_shelf_factor(const svf_request<double>& request) noexcept {
+        return shelf_factor(request);
+    }
+
+    expected<svf_numbers, status> svf_controlled_numbers(const svf_request<float>&       request,
+                                                         const svf_range_request<float>& range,
+                                                         std::size_t                     sections) noexcept {
+        return controlled_numbers(request, range, sections);
+    }
+
+    expected<svf_numbers, status> svf_controlled_numbers(const svf_request<double>&       request,
+                                                         const svf_range_request<double>& range,
+                                                         std::size_t                      sections) noexcept {
+        return controlled_numbers(request, range, sections);
+    }
+
+    svf_control_words svf_control_words_of(float lowest, float highest, float rest) noexcept {
+        if (exactly(lowest, highest)) {
+            const std::int32_t w = word_of_corner(lowest, rounding::nearest);
+            return {w, w, w};
+        }
+        const std::int32_t low  = word_of_corner(lowest, rounding::up);
+        const std::int32_t high = word_of_corner(highest, rounding::down);
+        const std::int32_t at   = word_of_corner(rest, rounding::nearest);
+        return {low, high, at < low ? low : (at > high ? high : at)};
+    }
+
+    expected<svf_numbers, status> svf_controlled_fixed(const svf_request<float>&         request,
+                                                       const svf_fixed_format&           format,
+                                                       span<const svf_row<std::int32_t>> rows,
+                                                       const svf_control_words& words, std::int32_t factor) noexcept {
+        return controlled_fixed(request, format, rows, words, factor);
     }
 
 } // namespace detail

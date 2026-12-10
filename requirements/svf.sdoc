@@ -401,3 +401,166 @@ A q15 state holds 10 bits below the sample's last, and at a low corner what a se
 leave, through gains that grow as the corner falls, reaches the sample. A design's residue bounds
 where it can rest (CAT-SVF-DESIGN-030).
 <<<
+
+[REQUIREMENT]
+UID: CAT-SVF-031
+TITLE: The stage contract under a control
+KIND: Promise
+WHEN: >>>
+The stage is ``svf<S, Ch, Sections, svf_control::frequency>``, in any format, its corner a control
+of ``unit::frequency``, a fraction of Nyquist, that moves every frame.
+<<<
+THEN: >>>
+It meets the stage contract: storage reset from garbage and from zero gives the same output, its
+counts are exact, its arrival numbers hold, and any chunking of the frames, with the control's
+values cut with them, gives the same bits; through a chain, by ``control<Stage,
+unit::frequency>(values)``, its output is the stage's own.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-032
+TITLE: The held form
+KIND: Promise
+WHEN: ``run_held`` is called.
+THEN: >>>
+It is ``run`` with the control repeating the last frame's value, and before any frame since a
+reset with the control at the design's rest corner.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-033
+TITLE: A control out of range, or not a number
+KIND: Promise
+WHEN: A control's value is below its clamp, above it, or not a number.
+THEN: >>>
+A value below the clamp's lowest is the lowest, one above its highest the highest, and one that
+is not a number, of any sign and payload, the lowest, told by its bits and so under any
+floating-point flags; the output is finite, and is the output of the control clamped so, bit for
+bit. In fixed point every q31 word outside the range is clamped the same way.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-034
+TITLE: The clamp during a ramp
+KIND: Promise
+WHEN: A design is set while the stage runs under a control.
+THEN: >>>
+While its ramp runs the clamp is the intersection of every range set since a ramp last landed;
+where the new range does not meet the clamp, the control is held at the new range's end nearest
+it; from the frame the ramp lands, the clamp is the new design's range; a design of no ramp takes
+its range at once. ``k``, the mixes and a shelf's factor ramp by the designed stage's law while the
+control sets ``g`` every frame. The output is the output of the control clamped by that rule frame
+by frame, bit for bit, in any calls.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-035
+TITLE: Every channel under one control
+KIND: Promise
+WHEN: A stage of more than one channel runs under a control.
+THEN: Each channel's output is the one-channel stage's, under that control, bit for bit.
+
+[REQUIREMENT]
+UID: CAT-SVF-036
+TITLE: The reciprocal under a control
+KIND: Promise
+WHEN: >>>
+A stage in fixed point runs under a control at rest, slow or fast, over designs at random over
+ranges from 1e-3 of the rate.
+<<<
+THEN: >>>
+A frame's ``a1`` is the frame before's where its divisor did not move, two Newton steps from it
+where the divisor moved by at most 1/256 of itself, and otherwise the quotient and a step: never
+above 2^82 / d and at most 1.25 of Q1.30's last bit below it, 1.219 at worst over 720,000 frames,
+240,069 of which kept the frame before's, 397,762 took the two steps and 82,169 the quotient.
+<<<
+RATIONALE: >>>
+Keeping the word where the divisor did not move is what makes a control at rest the same filter
+every frame.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-037
+TITLE: A control that does not move
+KIND: Limit
+WHEN: >>>
+A control is held at a design's own corner, and the stage is compared with ``svf<S, Ch,
+Sections>`` of the design ``svf_design::make()`` makes there, on a sine at the corner of peak 0.9
+over Q, or 0.9 under Q 1, for twelve time constants.
+<<<
+THEN: >>>
+The stage runs ``g`` by the fit (CAT-SVF-CONTROLLED-DESIGN-009) and the designed stage the
+designer's ``tan``: where the two give one word the outputs are the same bits, as in q31 at 1e-4,
+0.01 and 0.1 of the rate; where they do not, the two outputs differ by at most the input's peak
+times the design's slope at its corner (2 Q^2 for a low-pass or a band-pass, 4 Q for an all-pass,
+2 Q for a notch, the largest taken) times the corner's error, with a margin of a half, and twice
+the error the arithmetic leaves whatever the words (the last bit of ``a1`` as a part of it in fixed
+point, four ulps in ``float``), with three of the sample's last bit. The worst is at the lowest
+corner and the highest Q: in q31 at 1.00002973e-4 of the rate and Q 100, a low-pass's outputs are
+0.948 of the input's peak apart, a notch's 0.0095.
+<<<
+RATIONALE: >>>
+At a resonance a corner's error of delta moves the phase by 2Q times it; the two filters are
+each right for their own ``g``. Near Nyquist ``a1`` is small, and its own last bit is the
+larger error.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-038
+TITLE: The states under a moving control
+KIND: Limit
+WHEN: >>>
+A control moves every frame inside a range a fixed-point ``make()`` accepted, with an input within
+full scale.
+<<<
+THEN: >>>
+A state can pass the largest steady sum ``make()`` counted, and reach its limit, where the kernel
+saturates; no bound is known. The hardest control the design's search found over 0.0002 to 0.498
+of Nyquist repeats every 44 frames, a frame at the upper end, twenty at the lower and a frame at
+the upper end again, the input at full scale of one sign and then of the other: on a q31 low-pass
+of Q 93 over that range it takes a state to its limit of 180 full scales, where the largest steady
+sum is 167.90, and at Q 90 and 85 it passes the steady sum by 10.1 % and 10.0 %. No state passes
+its limit, and with the control then held and zero input the output returns to 0 and stays there.
+<<<
+RATIONALE: >>>
+The count is of a filter at rest at each ``g``. With no input a moving ``g`` raises nothing in the
+states (CAT-SVF-013); with an input no bound is proven, as none is for a moving design.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-039
+TITLE: A ramp's words under a control
+KIND: Limit
+WHEN: >>>
+A design is set whose range does not meet the clamp, with a long ramp: in q31 from a low-pass of Q
+60 over 0.01 to 0.1 of the rate to one of Q 2 over 0.45 to 0.49, over 1,048,576 frames, under a
+full-scale square at 0.45 of the rate and a control at the old range's middle.
+<<<
+THEN: >>>
+``g`` steps at the ramp's first frame to the new range's end nearest the old, 0.45, while ``k``
+climbs from 1/60, and the ramp's words, no design's, take the states to their limit, where they
+saturate for 13,594 frames and never pass it; the ramp lands with the new range's clamp, and with
+the control held and zero input the output then returns to 0 and stays there.
+<<<
+RATIONALE: >>>
+Each design was accepted over its own range with its own ``k``; the frames between have words no
+``make()`` counted.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-040
+TITLE: The damping of a frame's words under a control
+KIND: Limit
+WHEN: >>>
+A ``float`` stage runs ``g`` by the fit of every float control from 2e-4 to 0.9998 of Nyquist at
+a ``k`` of 0.01, and of every 64th at 0.02, 0.1, 1.4142 and 2.
+<<<
+THEN: >>>
+The damping of the words a frame holds, ``1 - a1 - g a2`` computed exactly, is above 0 and the
+kernel's own test refuses none, and it stands from -3.231 % to +3.743 % of ``k a2`` at a ``k`` of
+0.01, within 1.252 % at 0.02, 0.344 % at 0.1 and 0.023 % at 1.4142.
+<<<
+RATIONALE: >>>
+Under a control ``g`` takes values no design holds, up to 3,183 at the top of the range, where a
+float's rounding of ``a1`` is large beside a damping as small as ``k a2``.
+<<<

@@ -103,6 +103,7 @@
 #include "catenae/steady.h"
 #include "catenae/stft.h"
 #include "catenae/svf.h"
+#include "catenae/svf_controlled_design.h"
 #include "catenae/svf_design.h"
 #include "catenae/table_view.h"
 #include "catenae/tap.h"

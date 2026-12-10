@@ -6,8 +6,8 @@
  <title id="title">The FIR half-band and the recursive ones, up by 2 at economy</title>
  <desc id="desc">Above, the magnitude in dB of three half-bands up by 2 from 48 kHz at economy, against cycles per sample at 96 kHz: the FIR of 39 taps and the recursive half-band, nonlinear and near-linear. All three are flat to the passband edge, 3/16, and reject at least 70 dB from 5/16, the stopband shaded: 73.05, 77.55 and 77.48 dB. An inset magnifies the passband: the FIR ripples within 0.0019 dB, the recursive ones within a millionth of a dB. Below, their group delay over the passband in frames at 96 kHz: the FIR 19 at every frequency, the near-linear 14.00 within 0.02, the nonlinear 2.40 at DC rising to 4.96 at the edge.</desc>
  <defs>
-  <style type="text/css">svg { --surface: #faf5ec; --ink: #2b1d14; --ink2: #6b5646; --base: #dccfbd; --grid: #ede4d6; --turquoise: #1e9a98; --terracotta: #c4522c; --plum: #7d4a9a; --ochre: #a87a0c; --sky: #2f6aa8; --tier1: #6dbdba; --tier2: #2f9f9c; --tier3: #1a7a78; --tier4: #0d5150; }
-  @media (prefers-color-scheme: dark) { svg { --surface: #1f1915; --ink: #f3ebdf; --ink2: #c4b29e; --base: #4a3d33; --grid: #2d2520; --turquoise: #22a39f; --terracotta: #e2724a; --plum: #8f62b8; --ochre: #c08c24; --sky: #5f9be0; --tier1: #14605f; --tier2: #1e9a98; --tier3: #5cc2bf; --tier4: #a3e0dd; } }</style>
+  <style type="text/css">svg { --surface: #faf5ec; --ink: #2b1d14; --ink2: #6b5646; --base: #dccfbd; --grid: #ede4d6; --turquoise: #1e9a98; --terracotta: #c4522c; --plum: #7d4a9a; --ochre: #a87a0c; --sky: #2f6aa8; --tier1: #6dbdba; --tier2: #2f9f9c; --tier3: #1a7a78; --tier4: #0d5150; --turquoise-label: #037372; --terracotta-label: #b24219; --plum-label: #7d4a9a; --ochre-label: #866003; --sky-label: #2e69a7; --tier1-label: #1a7270; --tier2-label: #037371; --tier3-label: #0a7270; --tier4-label: #0d5150; }
+  @media (prefers-color-scheme: dark) { svg { --surface: #1f1915; --ink: #f3ebdf; --ink2: #c4b29e; --base: #4a3d33; --grid: #2d2520; --turquoise: #22a39f; --terracotta: #e2724a; --plum: #8f62b8; --ochre: #c08c24; --sky: #5f9be0; --tier1: #14605f; --tier2: #1e9a98; --tier3: #5cc2bf; --tier4: #a3e0dd; --turquoise-label: #22a39f; --terracotta-label: #e2724a; --plum-label: #a779d1; --ochre-label: #c08c24; --sky-label: #5f9be0; --tier1-label: #539896; --tier2-label: #229c9a; --tier3-label: #5cc2bf; --tier4-label: #a3e0dd; } }</style>
   <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
  </defs>
  <g id="figure_1">
@@ -1846,13 +1846,13 @@ L 571.94577 430.055243
 " style="fill: none; stroke: var(--base, #dccfbd); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
    </g>
    <g id="text_63">
-    <text style="font-size: 8.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: end; fill: var(--turquoise, #1e9a98)" x="567.94577" y="327.944999" transform="rotate(-0 567.94577 327.944999)">FIR: 19 at every frequency</text>
+    <text style="font-size: 8.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: end; fill: var(--turquoise-label, #037372)" x="567.94577" y="327.944999" transform="rotate(-0 567.94577 327.944999)">FIR: 19 at every frequency</text>
    </g>
    <g id="text_64">
-    <text style="font-size: 8.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: end; fill: var(--plum, #7d4a9a)" x="567.94577" y="352.873266" transform="rotate(-0 567.94577 352.873266)">near-linear: 14.00, within 0.02</text>
+    <text style="font-size: 8.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: end; fill: var(--plum-label, #7d4a9a)" x="567.94577" y="352.873266" transform="rotate(-0 567.94577 352.873266)">near-linear: 14.00, within 0.02</text>
    </g>
    <g id="text_65">
-    <text style="font-size: 8.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--terracotta, #c4522c)" x="57.796289" y="410.000923" transform="rotate(-0 57.796289 410.000923)">nonlinear: 2.40 at DC, 4.96 at the edge</text>
+    <text style="font-size: 8.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--terracotta-label, #b24219)" x="57.796289" y="410.000923" transform="rotate(-0 57.796289 410.000923)">nonlinear: 2.40 at DC, 4.96 at the edge</text>
    </g>
   </g>
  </g>

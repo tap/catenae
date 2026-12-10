@@ -9,7 +9,7 @@
   .small   { fill: #6b5646; font-size: 10.5px; font-variant-numeric: tabular-nums; }
   .name    { fill: #2b1d14; font-size: 12.5px; font-weight: 600; }
   .code    { fill: #2b1d14; font-size: 11.5px; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
-  .chosen-text { fill: #1e9a98; font-size: 11.5px; font-weight: 600; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
+  .chosen-text { fill: #037372; font-size: 11.5px; font-weight: 600; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
   .cell    { fill: #ede4d6; stroke: #dccfbd; stroke-width: 1; }
   .none    { fill: none; stroke: #dccfbd; stroke-width: 1; stroke-dasharray: 3 4; }
   .chosen  { fill: none; stroke: #1e9a98; stroke-width: 2.5; }

@@ -402,7 +402,7 @@ in `catenae_tests_fft_lengths` at 960 by 480, 320 and 240, 480 by 240, 320 by 16
 480, the pair within the powers of two's floors (5.36e-7 and 1.11e-15 at worst, CAT-STFT-003).
 The C ABI has the pairs at 960 by 480 and 320 (`pair_960_*`), the notebook a section at 960, and
 the ratchet `stft_f32_960`, its baseline Bench run 48054125781's.
-**CA**, the architecture model and the design notebooks (D62, *proposed* with its first pull
+**CA**, the architecture model and the design notebooks (D63, *proposed* with its first pull
 request), is under way on the branch `architecture`, where its work stays until every
 stakeholder is satisfied with it (the maintainer's choice of 2026-12-09): the branch is kept up
 to date by merging `main` into it before each of CA's pull requests, each opened into it, and a
@@ -702,20 +702,27 @@ builds and must see fail, its control (the case without its defect) in the ordin
 link tests (`tests/link/`) build the core and the handler again at both levels. Both are CMake's,
 and run on every CMake leg; waf compiles the controls.
 
-**What CI runs** (PLAN.md section 8: the combinations are written down). Every leg below runs
-`boundary` and then `audit` in the same job, the battery, the compile-fail cases, the link tests
-and the header checks each time; the measurements are of the shipping level, `boundary`.
+**What CI runs** (PLAN.md section 8: the combinations are written down). A leg runs `boundary`
+and, where the table says so, `audit` after it in the same job, the battery, the compile-fail
+cases, the link tests and the header checks each time, CTest four tests at a time (coverage's
+one at a time); the measurements are of the shipping level, `boundary`. What a run builds is its
+kind's (`scripts/ci_scope.py`, the maintainer's choices of 2026-12-10): a pull request runs every
+leg at C++17 and `boundary`, `audit` too on the legs whose row says so, and waf on Linux GCC 13
+alone; a push to main runs every leg at C++17 and both levels, waf on every hosted leg; the
+nightly (12:17 UTC, when main has a commit from the last day) runs GCC, Clang and MSVC at C++20
+and 23, both levels and waf, and nothing else.
 
 | Leg | Compiler | C++ | Build | Levels |
 |---|---|---|---|---|
-| Linux GCC 13, Linux Clang 18, Windows MSVC | each | 17, 20, 23 (a pull request: 17) | CMake and waf, Release | both |
-| macOS AppleClang | AppleClang | 17 | CMake and waf, Release | both |
-| ASan + UBSan; TSan | Clang 18 | 17 | CMake, RelWithDebInfo | both |
-| Linux arm64, native and under TSan, a job each | the runner's GCC | 17 | CMake | both |
-| Cortex-M4 (soft float), M4F, M33, M55, under qemu-system-arm | arm-none-eabi-gcc | 17 | CMake, MinSizeRel (-Os, --gc-sections) | both |
-| The FFT back ends: the M55 with CMSIS-DSP (float, q15, q31 on Helium) and the M33 (q15, q31), under qemu-system-arm; macOS with vDSP (float, double) | arm-none-eabi-gcc; AppleClang | 17 | CMake, MinSizeRel; CMake and waf, Release | both |
-| Hexagon, under qemu-hexagon | CodeLinaro clang 22 | 17 | CMake, Release | both |
-| The amalgamation | GCC 13 | 17 | CMake over `catenae.cpp`, and the compiler alone | both |
+| Linux GCC 13, Linux Clang 18 | each | 17; 20 and 23 nightly | CMake and waf (a pull request: waf on GCC alone), Release | both, a pull request too |
+| Windows MSVC | MSVC | 17; 20 and 23 nightly | CMake and waf (a pull request: CMake), Release | both (a pull request: boundary) |
+| macOS AppleClang | AppleClang | 17 | CMake and waf (a pull request: CMake), Release | both (a pull request: boundary) |
+| ASan + UBSan; TSan | Clang 18 | 17 | CMake, RelWithDebInfo | both (a pull request: ASan + UBSan both, TSan boundary) |
+| Linux arm64, native and under TSan, a job each | the runner's GCC | 17 | CMake | both (a pull request: boundary) |
+| Cortex-M4 (soft float), M4F, M33, M55, under qemu-system-arm | arm-none-eabi-gcc | 17 | CMake, MinSizeRel (-Os, --gc-sections) | both (a pull request: the M55 both, the others boundary) |
+| The FFT back ends: the M55 with CMSIS-DSP (float, q15, q31 on Helium) and the M33 (q15, q31), under qemu-system-arm; macOS with vDSP (float, double) | arm-none-eabi-gcc; AppleClang | 17 | CMake, MinSizeRel; CMake and waf (a pull request: CMake), Release | both (a pull request: boundary) |
+| Hexagon, under qemu-hexagon | CodeLinaro clang 22 | 17 | CMake, Release | both (a pull request: boundary) |
+| The amalgamation | GCC 13 | 17 | CMake over `catenae.cpp`, and the compiler alone | both (a pull request: boundary) |
 | The notebooks, re-executed in `notebooks/requirements.txt`'s environment, and the scipy reference written again | GCC 13, Python 3.12 | 17 | CMake, Release, the shared target | boundary |
 | Coverage | Clang 18 | 17 | CMake, Release | boundary |
 | The ratchet and the ceilings (`bench.yml`, six keys) | each key's | 17, 20, 23 (counts); 17 (sizes) | Release; MinSizeRel | boundary |
@@ -723,10 +730,17 @@ and the header checks each time; the measurements are of the shipping level, `bo
 macOS builds C++17 alone (the maintainer's choice of 2026-12-04): its three standards in one job
 had passed two hours, hosted macOS runners are scarce, and C++20 and 23 are built by GCC, Clang
 and MSVC.
-A pull request builds C++17 alone on the Linux and Windows legs too (the maintainer's choice of
-2026-12-05); a push to main and a run on demand build C++20 and 23 beside it. The account runs
-20 jobs at once, and those six legs were a third of a pull request's CI. D2 is then checked on
-main after each merge, and by `bench.yml`, whose workloads compile at all three on every run.
+A pull request built C++17 alone on the Linux and Windows legs from 2026-12-05, and a push to
+main all three. On 2026-12-10 the maintainer made the rest of a pull request's scope above, moved
+C++20 and 23 to the nightly, and made a run on demand a pull request's unless its `like` input
+names `push` or `schedule`, a second one on a branch cancelling the first (in all four
+workflows). The account runs 20 jobs at once, and from 2026-12-08 to 12-10 its jobs kept 16.9
+runners busy on average: a run on demand at all three standards was some 1,400 runner-minutes, a pull
+request's 930, of which 368 were CTest one test at a time and 125 waf (run 48487242358). D2 is
+checked by the nightly, and by `bench.yml`, whose workloads compile at all three on every run. A
+change that should see every leg at both levels before it merges (a milestone's last pull
+request, a change to the checks or to a leg) runs `ci.yml` on demand with `like: push`, and one
+that should see C++20 and 23 with `like: schedule`.
 A change to prose alone builds and measures nothing (the maintainer's choice of 2026-12-05): when
 every file a push or a pull request changes is `PLAN.md`, `CLAUDE.md`, `NOTICE.md`, `STYLE.md`,
 under `docs/` or a page of `guide/src/`, `ci.yml`'s first job, `changes`
@@ -738,7 +752,8 @@ the list: a build compiles the first and a CTest check reads the second. `bench/
 either, by choice: it is the harness's record.
 `ci.yml`, `style.yml` and `docs.yml` each end with a gate, `CI gate`, `Style gate` or `Docs
 gate`, which needs every other job of its workflow and passes when each passed, or was skipped by
-its own condition (in `ci.yml`, a change to prose alone; in `docs.yml`, the deployment off main):
+its own condition (in `ci.yml`, a change to prose alone, or a job the nightly does not build; in
+`docs.yml`, the deployment off main):
 the one check of each that a protected `main` would require. `main` is not protected for now (the
 maintainer's choice of 2026-12-08), so a change reaching it through a pull request whose three
 gates passed is a convention; the workflows' comments speak of the gates as `main` requiring them.
@@ -746,9 +761,9 @@ gates passed is a convention; the workflows' comments speak of the gates as `mai
 stays pending, which would hold a required check. `bench.yml` would not be required. The scripts' battery holds
 each gate's `needs` to every other job of its workflow and `bench.yml`'s list to
 `prose_only.py`'s; a new job is added to its gate's `needs` in the change that brings it.
-Each hosted leg uploads its ctest results as JUnit (`junit-<compiler>-<std>`, both check levels)
-and the Docs job its cited tests' (`junit-requirements`): the reports a baseline's release
-carries (PLAN.md section 8).
+Each hosted leg uploads its ctest results as JUnit (`junit-<compiler>-<std>`, each check level
+it ran) and the Docs job its cited tests' (`junit-requirements`): the reports a baseline's
+release carries (PLAN.md section 8).
 The back-end legs fetch CMSIS-DSP v1.18.0 and CMSIS_6 v6.4.0 at pinned commits
 (`scripts/fetch_cmsis.sh DIR`, then `-DCATENAE_FFT_Q15=cmsis ... -DCATENAE_CMSIS_DSP_SOURCE=`
 and `-DCATENAE_CMSIS_CORE=` as it prints them); the M55's image places CMSIS-DSP's tables in the
@@ -806,7 +821,7 @@ into `design/`),
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).
 `docs/sketches/config-state/` is still throwaway evidence for the plan: none of the above
 builds on it, and its own `verify.sh` and `measure.sh` still print what `PLAN.md` section 9
-quotes. A stage's design is kept (D62, proposed): a component that meets the depth rule gets a
+quotes. A stage's design is kept (D63, proposed): a component that meets the depth rule gets a
 design notebook in `design/`, changed with the code it describes, a new one in the change that
 brings its code. `docs/designs/` held a stage's working design while it was built, and the rule
 that removed it with the stage's last pull request is gone; there is none there now, the

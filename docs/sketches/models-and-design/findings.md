@@ -377,8 +377,12 @@ gates from then on.
   - `plantuml` 0.3.0 (of 2019) and `mermaid-py` 0.9.0 send each diagram to a web service.
   - `seqdiag` 3.0.0 was last released on 2021-12-06.
 - **Maven Central's limit.** It answered this host's burst of fetches with 429 for about a
-  minute, and the fetch's four retries, 1 to 8 s apart, failed twice. The fetch now tries five
-  times, 15 s apart.
+  minute, and the fetch's four retries, 1 to 8 s apart, failed twice. Five tries 15 s apart then
+  failed a runner at `7448bb3` (Style run 48457610086, job `model`), and the step's pipe hid the
+  failure. So the `model` job fetches OpenSysML alone (`--opensysml-only`: it draws no view), the
+  `checks` and Docs jobs keep the two tools in the cache under the fetch's text, each step runs with
+  `pipefail`, and the fetch tries eight times, each wait twice the last from 1 s or what
+  `Retry-After` asks, up to five minutes in all.
 
 ## Decided
 

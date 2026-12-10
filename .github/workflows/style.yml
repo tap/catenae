@@ -70,9 +70,19 @@ jobs:
       - name: Install tools
         run: scripts/apt_install.sh --no-install-recommends clang-tools-18
       # The battery runs check_model.py over seeded defects with OpenSysML, and draws the views
-      # with PlantUML on the runner's own Java.
+      # with PlantUML on the runner's own Java. Maven Central answers a burst of fetches from the
+      # runners with 429 (Style run 48457610086: six tries over 75 s), so the two tools are cached
+      # under the fetch's own text, which holds their digests; the fetch checks a cached file's
+      # digest too.
+      - name: Cache the SysML tools
+        uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5
+        with:
+          path: ${{ runner.temp }}/sysml
+          key: sysml-tools-${{ hashFiles('scripts/fetch_sysml_tools.sh') }}
       - name: Fetch the SysML tools (pinned)
-        run: scripts/fetch_sysml_tools.sh "$RUNNER_TEMP/sysml" | tail -2 >> "$GITHUB_ENV"
+        run: |
+          set -o pipefail
+          scripts/fetch_sysml_tools.sh "$RUNNER_TEMP/sysml" | tail -2 >> "$GITHUB_ENV"
       - name: The scripts' own battery
         env:
           CI: "true"
@@ -131,8 +141,12 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
-      - name: Fetch the SysML tools (pinned)
-        run: scripts/fetch_sysml_tools.sh "$RUNNER_TEMP/sysml" | tail -2 >> "$GITHUB_ENV"
+      # The job draws no view, so it fetches no PlantUML: Maven Central's 429s failed it once (Style
+      # run 48457610086), and the pipe hid the failure until pipefail.
+      - name: Fetch OpenSysML (pinned)
+        run: |
+          set -o pipefail
+          scripts/fetch_sysml_tools.sh --opensysml-only "$RUNNER_TEMP/sysml" | tail -1 >> "$GITHUB_ENV"
       - name: Versions
         run: '"$CATENAE_OPENSYSML" -version'
       - name: The model

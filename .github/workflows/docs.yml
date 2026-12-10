@@ -44,9 +44,18 @@ jobs:
         run: scripts/apt_install.sh --no-install-recommends doxygen
 
       # The architecture's views are drawn from the model through OpenSysML's export, by PlantUML
-      # on the runner's own Java.
+      # on the runner's own Java. Maven Central answers a burst of fetches from the runners with
+      # 429 (Style run 48457610086: six tries over 75 s), so the two tools are cached under the
+      # fetch's own text, which holds their digests; the fetch checks a cached file's digest too.
+      - name: Cache the SysML tools
+        uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5
+        with:
+          path: ${{ runner.temp }}/sysml
+          key: sysml-tools-${{ hashFiles('scripts/fetch_sysml_tools.sh') }}
       - name: Fetch the SysML tools (pinned)
-        run: scripts/fetch_sysml_tools.sh "$RUNNER_TEMP/sysml" | tail -2 >> "$GITHUB_ENV"
+        run: |
+          set -o pipefail
+          scripts/fetch_sysml_tools.sh "$RUNNER_TEMP/sysml" | tail -2 >> "$GITHUB_ENV"
 
       - name: Install mdBook (pinned)
         run: |

@@ -167,6 +167,24 @@ foreach(_count IN ITEMS short:0 sharp:1 lowest:2)
                        DEFINITIONS CATENAE_DESIGN_SVF=2 CATENAE_DESIGN_COUNT=${_cid} CATENAE_DESIGN_T=catenae::q31)
     target_link_libraries(catenae_icount_callmax_design_svf_count_${_cname} PRIVATE catenae::trap_handler)
 endforeach()
+# CC's: svf_controlled_design's make() over a range, in float, double and q31, and the q31 count
+# alone over the three ranges that reach up from the count's rows above.
+catenae_add_icount(callmax_design_svf_ranged icount/design_main.cpp DEFINITIONS CATENAE_DESIGN_SVF=3)
+catenae_add_icount(callmax_design_svf_ranged_double icount/design_main.cpp
+                   DEFINITIONS CATENAE_DESIGN_SVF=3 CATENAE_DESIGN_T=double)
+catenae_add_icount(callmax_design_svf_ranged_q31 icount/design_main.cpp
+                   DEFINITIONS CATENAE_DESIGN_SVF=3 CATENAE_DESIGN_T=catenae::q31)
+foreach(_scenario IN ITEMS callmax_design_svf_ranged callmax_design_svf_ranged_double callmax_design_svf_ranged_q31)
+    target_link_libraries(catenae_icount_${_scenario} PRIVATE catenae::trap_handler)
+endforeach()
+foreach(_count IN ITEMS short:0 sharp:1 lowest:2)
+    string(REPLACE ":" ";" _parts "${_count}")
+    list(GET _parts 0 _cname)
+    list(GET _parts 1 _cid)
+    catenae_add_icount(callmax_design_svf_ranged_count_${_cname} icount/design_main.cpp
+                       DEFINITIONS CATENAE_DESIGN_SVF=4 CATENAE_DESIGN_COUNT=${_cid} CATENAE_DESIGN_T=catenae::q31)
+    target_link_libraries(catenae_icount_callmax_design_svf_ranged_count_${_cname} PRIVATE catenae::trap_handler)
+endforeach()
 # CS's: the state-variable filter at 1, 2 and 4 sections in float, steady and ramping; its
 # design's value() and its run's checks as the design's above.
 foreach(_sections IN ITEMS 1 2 4)
@@ -191,6 +209,35 @@ foreach(_sections IN ITEMS 1 2 4)
                        DEFINITIONS CATENAE_SVF_SECTIONS=${_sections} CATENAE_SVF_RAMP=2 CATENAE_SVF_T=catenae::q31
                                    CATENAE_SVF_FIXED=1)
     target_link_libraries(catenae_icount_svf_jump_q31_${_sections} PRIVATE catenae::trap_handler)
+endforeach()
+# CC's: svf's cutoff at signal rate (svf_control_main.cpp): a slow control, a fast one and one at
+# rest, at 1, 2 and 8 channels in float, q31 and q15, and one long ramp of the designed filter in
+# float and q31 beside them.
+foreach(_format IN ITEMS f32,float,0 q31,catenae::q31,1 q15,catenae::q15,1)
+    string(REPLACE "," ";" _parts "${_format}")
+    list(GET _parts 0 _fname)
+    list(GET _parts 1 _ftype)
+    list(GET _parts 2 _ffixed)
+    foreach(_channels IN ITEMS 1 2 8)
+        set(_kinds slow:0 fast:1 rest:2)
+        if(NOT _fname STREQUAL "q15")
+            list(APPEND _kinds long_ramp:3)
+        endif()
+        foreach(_kind IN LISTS _kinds)
+            string(REPLACE ":" ";" _kparts "${_kind}")
+            list(GET _kparts 0 _kname)
+            list(GET _kparts 1 _kid)
+            if(_kid EQUAL 3)
+                set(_scenario svf_long_ramp_${_fname}_${_channels})
+            else()
+                set(_scenario svf_ctl_${_kname}_${_fname}_${_channels})
+            endif()
+            catenae_add_icount(${_scenario} icount/svf_control_main.cpp
+                               DEFINITIONS CATENAE_SVF_CONTROL_KIND=${_kid} CATENAE_SVF_CONTROL_T=${_ftype}
+                                           CATENAE_SVF_CONTROL_FIXED=${_ffixed} CATENAE_SVF_CONTROL_CH=${_channels})
+            target_link_libraries(catenae_icount_${_scenario} PRIVATE catenae::trap_handler)
+        endforeach()
+    endforeach()
 endforeach()
 # C6's: the same designs in q31, their L-infinity scaling and Q2.30 rounding included.
 catenae_add_icount(callmax_design_q31_cookbook icount/design_main.cpp
@@ -473,7 +520,9 @@ catenae_add_probe(svf_float_designer probe/svf_float_designer_probe.cpp)
 catenae_add_probe(svf probe/svf_probe.cpp)
 # CC's: a tone made a control of octaves by gain and offset and taken to a frequency, in float.
 catenae_add_probe(octaves probe/octaves_probe.cpp)
-foreach(_probe IN ITEMS rational iir bridge iir_thirdband svf_float_designer svf)
+# And the filter whose cutoff is that control, examples/lfo_sweep.h's from its table.
+catenae_add_probe(svf_control probe/svf_control_probe.cpp)
+foreach(_probe IN ITEMS rational iir bridge iir_thirdband svf_float_designer svf svf_control)
     target_include_directories(catenae_probe_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
     target_include_directories(catenae_stack_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
     target_link_libraries(catenae_probe_${_probe} PRIVATE catenae::trap_handler) # as the workloads above
@@ -589,6 +638,9 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
     add_test(NAME link_gate.OctavesImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_octaves>)
+    add_test(NAME link_gate.SvfControlImageHasNoSoftwareDouble
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
+                     $<TARGET_FILE:catenae_probe_svf_control>)
     # CAT-FFT-012: the images whose transforms are constant plans at powers of two (the spectral
     # gate's, the long filter's) hold no symbol of the transform at the lengths with a factor 3 or
     # 5; the fft probe, whose plan made at run time reaches either, holds it, which shows the

@@ -27,6 +27,7 @@
 #include "catenae/svf_design.h"
 #include "catenae_test/check_trap.h"
 #include "catenae_test/harness.h"
+#include "lfo_sweep.h"
 #include "svf_reference.h"
 
 namespace {
@@ -1593,6 +1594,47 @@ namespace {
             static_cast<void>(design_t<q31>::from_table(fi, f.rest() + 1, f.highest(), f.rest(), f.factor(), fn)));
         CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(design_t<q31>::from_table(
                                                                  fi, f.lowest(), f.highest(), f.rest(), 0, fn)));
+    }
+
+    // examples/lfo_sweep.h's design, a constant: from make() on the hosted Linux leg, bit for bit;
+    // within a float ulp of make() wherever another libm rounds tanf otherwise, and its numbers,
+    // which follow g, as near. The clamp's values are twice the range's ends and the rest, which
+    // no libm moves.
+    //
+    // @relation(CAT-SVF-CONTROLLED-DESIGN-008, scope=function)
+    TEST(svf_control, TheLfoTableIsWhatMakeGives) {
+        const auto ulp_apart = [](float a, float b) {
+            return b >= std::nextafter(a, -std::numeric_limits<float>::infinity())
+                   && b <= std::nextafter(a, std::numeric_limits<float>::infinity());
+        };
+        const auto near = [](float a, float b) {
+            return std::fabs(static_cast<double>(a) - static_cast<double>(b))
+                   <= 1e-3 * std::fabs(static_cast<double>(a));
+        };
+        // A tail is a count of frames: an ulp of g can move it by one.
+        const auto near_frames = [](std::size_t a, std::size_t b) {
+            const double apart = std::fabs(static_cast<double>(a) - static_cast<double>(b));
+            return apart <= 1.0 || apart <= 1e-3 * static_cast<double>(a);
+        };
+        const auto made = example::lfo_design_t::make(example::lfo_spec, example::lfo_range);
+        ASSERT_TRUE(made.has_value());
+        const auto& table = example::lfo_design;
+        for (std::size_t j = 0; j < 5; ++j) {
+            EXPECT_TRUE(ulp_apart(made->design().rows()[0][j], table.design().rows()[0][j]))
+                << j << ": " << made->design().rows()[0][j] << " and the table's " << table.design().rows()[0][j];
+        }
+        EXPECT_EQ(table.ramp_frames(), made->ramp_frames());
+        EXPECT_TRUE(
+            catenae_test::bit_equal(std::vector<float>{table.lowest(), table.highest(), table.rest(), table.factor()},
+                                    std::vector<float>{made->lowest(), made->highest(), made->rest(), made->factor()}));
+        for (const auto& [rom, now] : {std::make_pair(table.numbers(), made->numbers()),
+                                       std::make_pair(table.design().numbers(), made->design().numbers())}) {
+            EXPECT_TRUE(near(rom.nominal_latency, now.nominal_latency)) << now.nominal_latency;
+            EXPECT_TRUE(near(rom.latency_deviation, now.latency_deviation)) << now.latency_deviation;
+            EXPECT_TRUE(near_frames(rom.tail_frames, now.tail_frames)) << now.tail_frames;
+            EXPECT_TRUE(near_frames(rom.practical_tail_frames, now.practical_tail_frames)) << now.practical_tail_frames;
+            EXPECT_TRUE(near(rom.flush_residue, now.flush_residue)) << now.flush_residue;
+        }
     }
 
 } // namespace

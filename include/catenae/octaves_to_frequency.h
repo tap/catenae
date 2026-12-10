@@ -8,9 +8,9 @@
 /// pipe joins it to an audio input of one channel, as a plain signal. In Q7.24 it is the log
 /// domain's 2^o rounded once to q31 (`exp2_q31`), in integers. In `float` it is the log domain's
 /// quotient by Horner in the type, and in `double` a quotient of degree 10, each with o's whole
-/// part as the exponent and no call into the maths library. In `float` and `double` an o that is not
-/// a number, told by its bits, gives one that is not; 0 and above give 1, Nyquist; and an o whose
-/// 2^o is below the type's smallest normal number gives 0, so no result is subnormal.
+/// part as the exponent and no call into the maths library. In `float` and `double` an o that is
+/// not a number, told by its bits, gives one that is not; 0 and above give 1, Nyquist; and an o
+/// whose 2^o is below the type's smallest normal number gives 0, so no result is subnormal.
 ///
 /// | Contract    |                                                                                         |
 /// |-------------|-----------------------------------------------------------------------------------------|
@@ -48,7 +48,7 @@ CATENAE_BEGIN_NAMESPACE
 
 namespace detail {
 
-    /// The log domain's quotient r in float, c[0] first: each Q2.30 word as a float, scaled exactly.
+    /// The log domain's quotient r in float, c[0] first: each Q2.30 word, scaled exactly.
     inline constexpr std::array<float, 6> k_exp2_quotient_f32 = {{
         static_cast<float>(k_exp2_quotient[0]) * (1.0f / 1073741824.0f),
         static_cast<float>(k_exp2_quotient[1]) * (1.0f / 1073741824.0f),

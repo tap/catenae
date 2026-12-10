@@ -5,16 +5,17 @@
 /// in steps of 2^-24 bit (0.36 micro-dB). `log2_q7_24(v)`, of an unsigned 32-bit v >= 1, takes its
 /// whole part from v's leading zeros; the 31 bits below the leading one are f in Q0.32, and
 /// log2(1 + f) = f q(f), q of degree 8 by Horner in Q2.30, each product floored, with one rounding,
-/// half up, to Q7.24, so a power of two's log2 is exact. `exp2_q4_27(e)`, of e in Q7.24 below
-/// 4 bits, takes floor(e) as a shift and 2^f = 1 + f r(f) for its fraction, r of degree 5 by Horner
-/// in Q2.30, and rounds the mantissa once, half up, to Q4.27; below 2^-28 it is 0, and 2^0 is 1
-/// exactly. `exp2_q31(e)`, of any e in Q7.24, is the same 2^e rounded once, half up, to q31 for
-/// e below 0: a frequency of octaves below Nyquist, 1 at 31 and 32 octaves below, 0 below that, and
-/// q31's largest word at and above 0. `apply_q4_27(x, g)` multiplies a sample by a Q4.27 gain: a 64-bit product,
-/// rounded once, half up, by 27 bits and saturated, so at unity it is the sample, bit for bit. Each polynomial
-/// interpolates its function at the Chebyshev points on [0, 1] (Trefethen, "Approximation Theory and Approximation
-/// Practice", SIAM, 2013), and `tools/tablegen` writes them into `log_domain_tables.h`. It is integers only, 32 x 32 to
-/// 64-bit products and shifts, with no FPU and no libm, and it assumes of its caller v >= 1 and e below 4 bits.
+/// half up, to Q7.24, so a power of two's log2 is exact. `exp2_q4_27(e)`, of e in Q7.24 below 4 bits,
+/// takes floor(e) as a shift and 2^f = 1 + f r(f) for its fraction, r of degree 5 by Horner in
+/// Q2.30, and rounds the mantissa once, half up, to Q4.27; below 2^-28 it is 0, and 2^0 is 1
+/// exactly. `exp2_q31(e)`, of any e in Q7.24, is the same 2^e rounded once, half up, to q31 for e
+/// below 0: a frequency of octaves below Nyquist, 1 at 31 and 32 octaves below, 0 below that, and
+/// q31's largest word at and above 0. `apply_q4_27(x, g)` multiplies a sample by a Q4.27 gain: a
+/// 64-bit product, rounded once, half up, by 27 bits and saturated, so at unity it is the sample,
+/// bit for bit. Each polynomial interpolates its function at the Chebyshev points on [0, 1]
+/// (Trefethen, "Approximation Theory and Approximation Practice", SIAM, 2013), and `tools/tablegen`
+/// writes them into `log_domain_tables.h`. It is integers only, 32 x 32 to 64-bit products and
+/// shifts, with no FPU and no libm, and it assumes of its caller v >= 1 and e below 4 bits.
 ///
 /// | Contract    |                                                                                         |
 /// |-------------|-----------------------------------------------------------------------------------------|

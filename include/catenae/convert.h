@@ -2,11 +2,11 @@
 /// @brief `convert`: one sample format to another, with its numeric contract.
 ///
 /// A `convert<From, To, Ch>` writes every value of a `port<From, Ch>` in format `To`, among float,
-/// q15, q31, Q4.27 and Q7.24, by `std::transform` with one converter for each pair of formats. A value is
-/// rounded once: into a fixed format half up, by adding half an LSB and taking the floor, and into
-/// float by the target's integer conversion, to nearest with ties to even. Between fixed formats a
-/// wider fraction is an exact shift and a narrower one rounds half up. Every conversion into a
-/// fixed format saturates at its limits, and NaN converts to 0, so no input is undefined.
+/// q15, q31, Q4.27 and Q7.24, by `std::transform` with one converter for each pair of formats. A
+/// value is rounded once: into a fixed format half up, by adding half an LSB and taking the floor,
+/// and into float by the target's integer conversion, to nearest with ties to even. Between fixed
+/// formats a wider fraction is an exact shift and a narrower one rounds half up. Every conversion
+/// into a fixed format saturates at its limits, and NaN converts to 0, so no input is undefined.
 ///
 /// | Contract   |                                                                                        |
 /// |------------|----------------------------------------------------------------------------------------|

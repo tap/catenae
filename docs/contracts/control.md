@@ -44,6 +44,30 @@ it (@reqref{CAT-CONTROL-006}). A stage that runs takes a control only at input g
 controls are each of a unit of its own. What a control determines is computed once a frame, for
 every channel (@reqref{CAT-STAGE-022}).
 
+## Why the held form has its own name
+
+The two forms could have shared the name `run`, told apart by their arguments. They do not, for
+two reasons.
+
+A holder that knows nothing of controls calls `run` of four arguments on what it holds. Were
+that the held form, the call would compile around a stage with a control; and since a holder
+with no `controls` publishes none, the chain would never ask for the control, and the stage
+would run held for every frame, in silence. With the held form named apart that holder does not
+compile (@reqref{CAT-CONTROL-006}), and whoever wrote it chooses: carry the control, publishing
+it, passing it in a `run` of its own and holding it in a `run_held`; or refuse it with a
+message, as `parallel` does.
+
+And the held form is not the stage without its control. It holds each control at the value its
+last frame had, and at the design's rest value only before any frame, so after a sweep it
+carries on where the sweep stopped. On every other stage a `run` of four arguments is the stage
+as its design has it; here that would be so of some calls and not of others, by what came
+before them.
+
+What one name would have given is a call that reads the same on every stage, for a test or a
+wrapper that does not care which it holds. Such code asks `stage_traits<T>::has_controls` and
+calls the form it means. A parameter that is to stay fixed is not a held call either: where a
+stage has a type without the control, that type is the one, and its `run` takes four arguments.
+
 ## What a holder publishes, and the call
 
 A holder publishes the controls of what it holds as `control_at<Stage, Port>` entries, `Stage`

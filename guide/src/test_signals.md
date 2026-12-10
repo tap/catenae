@@ -3,9 +3,9 @@
 # Test signals
 
 A test signal is worth what is known about it: its frequency, its level, its peak, and
-whether the next run makes the same samples. catenae makes one with a *generator*, which
-writes a signal and reads nothing. Each generator's numbers are on its card, and a test
-pins them.
+whether the next run makes the same samples. catenae's *generator* makes one: it writes
+a signal and reads no audio. Each generator's numbers are on its card, and a test pins
+them.
 
 The library ships four: `tone`, a sine; `noise`, uniform white noise; `pink_noise`, at a
 set RMS level and a set crest factor; and `impulse_train`, a click. The example uses
@@ -42,8 +42,8 @@ The three functions cost in four ways.
 ### A generator, and a stage that holds it
 
 A generator is a configuration and a state, as a stage is: a small constant, and plain
-storage. It has an output port and no input, so it has no ratio, no latency and no tail.
-It is asked for frames and writes exactly that many.
+storage. It has an output port and no input port, so no ratio, latency or tail; it may
+take controls. It is asked for frames and writes exactly that many.
 
 A chain is made of stages, and a stage has an input. `emit` is the stage that holds a
 generator. It writes one generated frame for each frame that arrives. The arriving frames

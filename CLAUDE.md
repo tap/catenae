@@ -356,7 +356,18 @@ and his answers to the revision (its O18 to O27) decided it: the fixed-point mil
 every generator, and the later parts go fixed point, phase modulation, a pulse's width, a second
 kernel. Its pull requests are the design's section 9, the amendment first. A synced pair is the
 *sync source* and the *synced oscillator*; the literature's older words for them are used
-nowhere.
+nowhere. Its first part is written: the amendment. A generator may declare `controls`, a list of
+control ports, and then has `generate` with their views after `out` and `generate_held`, and no
+`generate` of two arguments, the traits refusing each of five mistakes with its own message
+(`generator_traits.h`); `emit` and `inject` take their `run` from a base chosen by that list
+(`detail::emit_forms`, `detail::inject_forms`), so with no control each is the type it was, and
+with controls each declares them as its own, `inject` giving each block its part. The stage traits
+now refuse a stage that declares an empty list and no `run` (the audit's note 29). Its battery is
+`tests/test_generator_controls.cpp` in `catenae_tests_control`, over the fixtures `leveled`,
+`counted` and `sloped` (`tests/fixtures/catenae_fixtures/controlled.h`), with eight compile-fail
+cases (`generator_control*`, `generator_controls_*`, `control_empty_list_without_run`, over
+`cf_generator_control.h`); its requirements are CAT-GENERATOR-004 to 006, CAT-EMIT-004 and
+CAT-INJECT-004, and the generator contract page has the held form's own section.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design

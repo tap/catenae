@@ -1,12 +1,12 @@
 /// @file noise.h
 /// @brief `noise`: white noise, uniform within an amplitude, each channel its own sequence; a generator.
 ///
-/// `noise<S, Ch>` is a generator: it reads nothing, and writes per sample one draw, uniform over
-/// the 2^24 odd multiples of 2^-24 inside (-1, 1), times the amplitude, white to the Nyquist
-/// frequency. Its source is xorshift32 with the triple 13, 17, 5 (Marsaglia, "Xorshift RNGs", J.
-/// Stat. Softw. 8(14), 2003), one sequence a channel, each started at a word of its own from the
-/// seed, which is noise's own unless one is given. A design set between calls changes the amplitude
-/// of the draws that follow, and the sequence carries on.
+/// `noise<S, Ch>` is a generator: it reads no audio and takes no control, and writes per sample
+/// one draw, uniform over the 2^24 odd multiples of 2^-24 inside (-1, 1), times the amplitude,
+/// white to the Nyquist frequency. Its source is xorshift32 with the triple 13, 17, 5 (Marsaglia,
+/// "Xorshift RNGs", J. Stat. Softw. 8(14), 2003), one sequence a channel, each started at a word of
+/// its own from the seed, which is noise's own unless one is given. A design set between calls
+/// changes the amplitude of the draws that follow, and the sequence carries on.
 ///
 /// | Contract   |                                                                                               |
 /// |------------|-----------------------------------------------------------------------------------------------|

@@ -41,3 +41,16 @@ An ``inject`` is written over a planar port, with a channel count that is not it
 port's, or over a type that is not a generator.
 <<<
 THEN: It does not compile.
+
+[REQUIREMENT]
+UID: CAT-INJECT-004
+TITLE: Its generator's controls
+KIND: Promise
+WHEN: An ``inject`` holds a generator with controls, and a call is taken a block at a time.
+THEN: >>>
+The inject declares its generator's list as its own ``controls``; its ``run`` takes each
+control's view after ``out`` and gives each block its part of every control, frame for frame,
+whether or not ``Block`` divides the call; its ``run_held`` calls ``generate_held`` for each
+block; it has no ``run`` of four arguments. Without controls it has no ``controls`` member and
+one ``run`` of four arguments.
+<<<

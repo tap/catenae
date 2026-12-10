@@ -35,7 +35,7 @@ two forms of its work (@reqref{CAT-STAGE-020}):
 
 | Member | Meaning |
 |---|---|
-| `controls` | `control_list<control_port<...>...>`, in the order `run` takes their views. A stage with no `controls` member takes none: the one member whose absence is read, as an empty list. |
+| `controls` | `control_list<control_port<...>...>`, in the order `run` takes their views. A stage with no `controls` member takes none: the one member whose absence is read, as an empty list. A stage that declares an empty list takes none too, and has the `run` of four arguments one with no member has. |
 | `run(state&, workspace&, in, out, c...) const noexcept` | The work, with each control's view after `out`, one value for each frame of `in`. |
 | `run_held(state&, workspace&, in, out) const noexcept` | The work with every control held at its last value, or its rest value before any frame: the bits `run` gives with each control repeating it (@reqref{CAT-STAGE-021}). What a flush runs. |
 
@@ -103,6 +103,8 @@ ahead has delayed: `latency_before<T>()` is the latency of the stages ahead of `
 | `steady` | carried to a stage ahead of its block stage (@reqref{CAT-STEADY-006}); at or after it, refused by the rule |
 | `oversample`, an STFT region | refused by the rule (@reqref{CAT-OVERSAMPLE-004}) |
 | `parallel`, `planar_section`, `agc`'s weighting, `feeding`, `fed_by` | refused, each with its own message (@reqref{CAT-CONTROL-008}) |
+| `emit` | holds a generator and not a stage: a generator's controls are its own, its `run` passing their views to `generate` and its `run_held` calling `generate_held` (@reqref{CAT-EMIT-004}) |
+| `inject` | the same, each block of its workspace given its part of every control (@reqref{CAT-INJECT-004}) |
 
 ## Events
 

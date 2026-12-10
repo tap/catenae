@@ -3,23 +3,24 @@
 """The architecture model's checks: models/ held to the tree (the plan's section 5.4).
 
     scripts/check_model.py --write-requirements
-    scripts/check_model.py [--opensysml BIN] [--pilot JAR LIBRARY] [--record FILE]
-    scripts/check_model.py --snippets [--opensysml BIN] [--pilot JAR LIBRARY]
+    scripts/check_model.py [--opensysml BIN] [--record FILE] [--views DIR [--plantuml JAR]]
+    scripts/check_model.py --snippets [--opensysml BIN]
 
 The model is models/*.sysml and models/families/*.sysml; models/requirements.sysml is written
 from requirements/library.sdoc by --write-requirements, one requirement usage for each library
 requirement, its UID the short name and its title the name.
 
-Check 1 runs each tool it is given over the model and fails on each error and each warning, with
-its file and line: OpenSysML (`-strict`, which makes non-conforming notation an error) and the
-OMG pilot's interactive interpreter, which exits 0 on an error and locates it by cell, through a
-wrapper that gives the model to it as one cell and maps each line back to its file. Each tool then
-exports the model in the SysML v2 API's JSON form, and checks 2 to 10 read that export through one
-reader of the API's standard properties, so they read the same facts from either tool; given both,
-the two must give the same facts.
+Check 1 runs OpenSysML over the model (`-strict`, which makes non-conforming notation an error)
+and fails on each error and each warning, with its file and line. OpenSysML then exports the model
+in the SysML v2 API's JSON form, and checks 2 to 10 read that export through one reader of the
+API's standard properties alone, so another conforming tool's export would give the same facts.
+(The pilot ran the OMG pilot implementation beside it, through the same reader, and the two gave
+the same facts; docs/sketches/models-and-design/findings.md has its record, and commit 2307dbe its
+runner.)
 
-2. Coverage: no file under include/catenae/, src/, tools/config/ and capi/ owned twice, and no
-   path named that does not exist.
+2. Coverage: no file under include/catenae/, src/, tools/config/ and capi/ owned twice, no path
+   named that does not exist, and no part that owns a file and is not reached from
+   Catenae::Library through the families' part usages.
 3. Dependencies: an include from one part's file to another's in another package, where the
    model declares no dependency between the two packages; a cycle between packages.
 4. Requirements: each component names its documents, or none with a reason; each satisfies a
@@ -35,7 +36,8 @@ the two must give the same facts.
    function found in the header it gives, and each names requirements a test cites; a message's
    header is one its component owns.
 10. Ranges: a part below the depth rule (design/README.md) whose card's Limits row does not name
-   each template parameter other than the sample type. Reported, not failed, in the pilot.
+   each template parameter other than the sample type. Reported, not failed, until the whole model
+   gives the seven cards their rows.
 
 Until the whole model (CA's fourth pull request) what the model does not yet hold is reported,
 not failed: a file no part owns, an include of one, a document no part names, a library
@@ -45,7 +47,10 @@ holds is checked.
 --snippets runs each seeded defect of models/tests/ through each tool given, and holds its
 diagnostics to the snippet's `// Expect <tool>: <regex>` lines; `// Expect <tool>: none` records a
 miss, and `// Expect check_model: <regex>` what check 8 reports instead, on that tool's export.
---record writes what each tool did (its time, its diagnostics, its export's size) as JSON.
+--record writes what the tool did (its time, its diagnostics, its export's size) as JSON.
+--views DIR draws the five views of the plan's section 5.6 as SVG, with a page, into DIR: PlantUML
+sources written from the facts, drawn by the jar --plantuml names (scripts/fetch_sysml_tools.sh
+fetches it, pinned).
 """
 import argparse
 import ast
@@ -69,9 +74,9 @@ LIBRARY = "requirements/library.sdoc"
 UNNAMED = {"requirements/library.sdoc", "requirements/measure.sdoc"}
 OWNED_ROOTS = ("include/catenae", "src", "tools/config", "capi")
 UMBRELLA = "include/catenae/catenae.h"
+LIBRARY_PART = "Catenae::Library"
 DEPTH = "design/README.md"
 REQUIREMENTS_PACKAGE = "CatenaeLibraryRequirements"
-PILOT_CLASS = "org.omg.sysml.interactive.SysMLInteractive"
 WHOLE = False  # CA's fourth pull request: what the model does not yet hold fails from then on
 
 
@@ -139,88 +144,6 @@ def run_opensysml(binary: str, root: pathlib.Path, files: list[str], export: boo
             return run
         run.export_bytes = out.stat().st_size
         run.elements = json.loads(out.read_text())
-    return run
-
-
-PILOT_ISSUE = re.compile(r"(ERROR|WARNING):(.*?) \((\d+)\.sysml line : (\d+) column : (\d+)\)")
-PROMPT = re.compile(r"(?m)^\d+> ")
-
-
-def pilot(jar: str, library: str, cells: list[str], commands: list[str]) -> tuple[list[str], float]:
-    """Runs the pilot's interpreter over cells and then commands; returns what it printed after
-    each prompt, its banner first, and the time it took."""
-    text = "".join(f"%\n{cell}\n%\n" for cell in cells) + "".join(f"{c}\n" for c in commands) + "%exit\n"
-    start = time.monotonic()
-    r = subprocess.run(["java", "-cp", jar, PILOT_CLASS, library], input=text, capture_output=True, text=True)
-    seconds = time.monotonic() - start
-    out = "\n".join(line for line in r.stdout.splitlines() if not line.startswith("Reading "))
-    return PROMPT.split(out), seconds
-
-
-def pilot_issues(output: str, tool: str, spans: list[tuple[int, int, str]], cell: int) -> list[Diagnostic]:
-    """The pilot's issues in one prompt's output, each mapped from its cell's line to a file's."""
-    found = []
-    for m in PILOT_ISSUE.finditer(output):
-        if int(m.group(3)) != cell:
-            continue
-        line = int(m.group(4))
-        path, local = "?", line
-        for first, last, name in spans:
-            if first <= line <= last:
-                path, local = name, line - first + 1
-                break
-        found.append(Diagnostic(tool, path, local, int(m.group(5)), m.group(1).lower(), m.group(2).strip()))
-    return found
-
-
-def pilot_json(output: str) -> list[dict]:
-    """The elements a `%show --style=JSON` printed, each its payload with its identity's id."""
-    if "[" not in output:
-        return []
-    body = output[output.index("["):]
-    body = body[:body.rfind("]") + 1]
-    try:
-        records = json.loads(body)
-    except json.JSONDecodeError:
-        return []
-    elements = []
-    for record in records:
-        payload = dict(record.get("payload", {}))
-        payload.setdefault("@id", record.get("identity", {}).get("@id"))
-        elements.append(payload)
-    return elements
-
-
-def run_pilot(jar: str, library: str, root: pathlib.Path, files: list[str], export: bool = True) -> Run:
-    run = Run("pilot")
-    lines: list[str] = []
-    spans: list[tuple[int, int, str]] = []
-    packages: list[str] = []
-    for name in files:
-        text = (root / name).read_text().splitlines()
-        spans.append((len(lines) + 1, len(lines) + len(text), name))
-        lines += text
-        packages += top_packages("\n".join(text))
-    commands = [f"%show --style=JSON {p}" for p in packages] if export else []
-    outputs, seconds = pilot(jar, library, ["\n".join(lines)], commands)
-    if len(outputs) < 2:
-        run.failure = "the pilot printed no prompt"
-        return run
-    run.diagnostics = pilot_issues(outputs[1], "pilot", spans, 1)
-    run.validate_seconds = seconds
-    if not export or any(d.severity == "error" for d in run.diagnostics):
-        return run
-    shows = outputs[2:2 + len(packages)]
-    by_id: dict[str, dict] = {}
-    for package, out in zip(packages, shows):
-        elements = pilot_json(out)
-        if not elements:
-            run.failure = f"the pilot showed nothing of {package}"
-        run.export_bytes += len(out)
-        for e in elements:
-            by_id[e["@id"]] = e
-    run.elements = list(by_id.values())
-    run.export_seconds = seconds  # one process: the validation and the export are not apart
     return run
 
 
@@ -351,7 +274,7 @@ class Model:
 
 
 class Facts:
-    """What the model says, as plain data, so two tools' exports can be compared."""
+    """What the model says, as plain data."""
 
     def __init__(self, model: Model):
         self.parts: dict[str, dict] = {}
@@ -463,14 +386,6 @@ class Facts:
             literals = [m.name(c) for rel, c in m.children(e["@id"]) if rel.get("@type") == "VariantMembership"]
             self.variants[m.q(e["@id"])] = {"literals": literals,
                                             "option": {k: (v or [None])[0] for k, v in option.items()} if option else None}
-
-    def as_data(self) -> dict:
-        return {"parts": self.parts, "families": self.families,
-                "satisfy": sorted(self.satisfy, key=lambda s: json.dumps(s, sort_keys=True)),
-                "requirements": self.requirements, "dependencies": sorted(self.dependencies),
-                "items": self.items, "transitions": sorted(self.transitions, key=lambda t: t["name"]),
-                "messages": sorted(self.messages, key=lambda t: t["name"]), "variants": self.variants,
-                "specializations": sorted(self.specializations), "concepts": self.concepts, "states": self.states}
 
 
 # --- The tree ---------------------------------------------------------------------------------
@@ -663,6 +578,17 @@ def check(root: pathlib.Path, facts: Facts, report: Report, files: list[str]) ->
     unowned = [p for p in tree_files(root) if p not in owners]
     for path in unowned:
         report.missing(2, f"{path} is owned by no part")
+    reached, todo = set(), [LIBRARY_PART]
+    while todo:
+        definition = todo.pop()
+        if definition not in reached:
+            reached.add(definition)
+            todo += facts.families.get(definition, {}).values()
+    if LIBRARY_PART not in facts.families:
+        report.fail(2, f"the model has no {LIBRARY_PART} that holds the families")
+    for name in sorted(parts):
+        if name not in reached:
+            report.fail(2, f"{locate(root, files, name)}: {name} owns files and is not reached from {LIBRARY_PART}")
 
     # 3. Dependencies.
     allowed = {(a.split("::")[0], b.split("::")[0]) for a, b in facts.dependencies}
@@ -848,134 +774,136 @@ VIEWS = (
 SITE_REQUIREMENTS = "../requirements/requirements/"
 
 
-def dot_text(text: str) -> str:
-    return html.escape(str(text), quote=True)
+def puml_name(name: str) -> str:
+    """A qualified name as a PlantUML alias."""
+    return name.replace("::", "_")
 
 
 def document_page(doc: str, uid: str = "") -> str:
     return SITE_REQUIREMENTS + pathlib.Path(doc).name + ".html" + (f"#{uid}" if uid else "")
 
 
-def view_dots(root: pathlib.Path, facts: Facts) -> dict[str, str]:
-    """The five views as graphviz sources, from the facts alone."""
+# Each view is laid out by PlantUML's own port of dot (smetana), so its drawing is a function of
+# the pinned jar alone, and not of a graphviz the host has.
+PUML_HEAD = ("@startuml\n!pragma layout smetana\n!theme plain\nskinparam defaultFontName Helvetica\n"
+             "skinparam shadowing false\nhide empty members\n")
+
+
+def view_sources(root: pathlib.Path, facts: Facts) -> dict[str, str]:
+    """The five views as PlantUML sources, from the facts alone."""
     documents, _ = check_requirements.documents(root)
     where = {uid: req.where.split(":")[0] for uid, req in documents.items()}
-    head = ('digraph {\n  graph [fontname="Helvetica", fontsize=11, rankdir=LR, nodesep=0.3];\n'
-            '  node [fontname="Helvetica", fontsize=10, shape=plain];\n'
-            '  edge [fontname="Helvetica", fontsize=9];\n')
     out: dict[str, str] = {}
 
-    def component_row(name: str) -> str:
-        part = facts.parts[name]
-        label = dot_text(name.split("::")[-1])
-        docs = part["documents"] or []
-        if docs:
-            return f'<TR><TD ALIGN="LEFT" HREF="{document_page(docs[0])}" TOOLTIP="{dot_text(docs[0])}">{label}</TD></TR>'
-        return f'<TR><TD ALIGN="LEFT">{label}</TD></TR>'
+    def part_link(name: str) -> str:
+        docs = facts.parts[name]["documents"] or []
+        return f" [[{document_page(docs[0])}]]" if docs else ""
+
+    def pin_link(pins: list | None, text: str) -> str:
+        pins = pins or []
+        if pins and pins[0] in where:
+            return f"[[{document_page(where[pins[0]], pins[0])} {text}]]"
+        return text
 
     # The families and the dependencies between them.
     packages: dict[str, list[str]] = {}
     for name, part in sorted(facts.parts.items()):
         packages.setdefault(part["package"], []).append(name)
-    lines = [head]
+    lines = [PUML_HEAD, "left to right direction\n"]
     for package, names in sorted(packages.items()):
-        rows = "".join(component_row(n) for n in names)
-        lines.append(f'  "{package}" [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="2">'
-                     f'<TR><TD BGCOLOR="#e8e8e8"><B>{dot_text(package)}</B></TD></TR>{rows}</TABLE>>];\n')
+        lines.append(f"package {package} {{\n")
+        lines += [f'  component "{n.split("::")[-1]}" as {puml_name(n)}{part_link(n)}\n' for n in names]
+        lines.append("}\n")
     for client, supplier in sorted(set((a.split("::")[0], b.split("::")[0]) for a, b in facts.dependencies)):
-        lines.append(f'  "{client}" -> "{supplier}" [label="may include"];\n')
-    out["families"] = "".join(lines) + "}\n"
+        lines.append(f"{client} ..> {supplier} : may include\n")
+    out["families"] = "".join(lines) + "@enduml\n"
 
     # The contract layer.
-    lines = [head]
+    lines = [PUML_HEAD, "left to right direction\n"]
     concepts = {n: c for n, c in facts.concepts.items() if n.startswith("CatenaeContracts::")}
     for name, concept in sorted(concepts.items()):
-        ports = "".join(f'<TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">port {dot_text(p)}</FONT></TD></TR>'
-                        for p in concept["ports"])
-        lines.append(f'  "{name}" [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="2">'
-                     f'<TR><TD BGCOLOR="#e8e8e8"><I>part def</I> <B>{dot_text(name.split("::")[-1])}</B></TD></TR>'
-                     f'{ports}</TABLE>>];\n')
+        ports = "".join(f"  port {p}\n" for p in concept["ports"])
+        lines.append(f'class "{name.split("::")[-1]}" as {puml_name(name)} <<part def>> {{\n{ports}}}\n')
     for name, part in sorted(facts.parts.items()):
         for kind in part["kinds"]:
             if kind in concepts and not kind.endswith("::Component"):
-                docs = part["documents"] or []
-                href = f', href="{document_page(docs[0])}"' if docs else ""
-                lines.append(f'  "{name}" [shape=box, style=rounded, label="{dot_text(name)}"{href}];\n')
-                lines.append(f'  "{name}" -> "{kind}" [arrowhead=onormal, label="is a"];\n')
-    out["contracts"] = "".join(lines) + "}\n"
+                lines.append(f'class "{name}" as {puml_name(name)}{part_link(name)}\n')
+                lines.append(f"{puml_name(name)} --|> {puml_name(kind)} : is a\n")
+    out["contracts"] = "".join(lines) + "@enduml\n"
 
     # The lifecycles.
-    lines = [head.replace("nodesep=0.3", "nodesep=0.3, ranksep=1.2")]
+    # The plain theme draws the initial state as an open circle; UML's is filled.
+    lines = [PUML_HEAD, "hide empty description\n<style>\nstateDiagram {\n  circle { BackGroundColor black }\n}\n</style>\n"]
     for machine, info in sorted(facts.states.items()):
-        key = machine.replace(":", "_")
-        lines.append(f'  subgraph "cluster_{key}" {{\n    label="{dot_text(machine)}";\n')
-        lines.append(f'    "{key}__start" [shape=point, width=0.12];\n')
-        for state in info["states"]:
-            lines.append(f'    "{key}_{state}" [shape=box, style=rounded, label="{dot_text(state)}"];\n')
-        lines.append("  }\n")
+        key = puml_name(machine)
+        lines.append(f'state "{machine}" as {key} {{\n')
+        lines += [f"  state \"{state}\" as {key}_{state}\n" for state in info["states"]]
         if info["initial"]:
-            lines.append(f'  "{key}__start" -> "{key}_{info["initial"]}";\n')
+            lines.append(f"  [*] --> {key}_{info['initial']}\n")
         for t in facts.transitions:
             if not t["name"].startswith(machine + "::"):
                 continue
             item = (t["item"] or "?").split("::")[-1]
             member = facts.items.get(t["item"] or "", {}).get("member") or "?"
-            pins = t["pinned"] or []
-            href = f', href="{document_page(where[pins[0]], pins[0])}"' if pins and pins[0] in where else ""
-            label = f"accept {item}\\n{member}()\\n" + "\\n".join(pins)
-            lines.append(f'  "{key}_{t["source"]}" -> "{key}_{t["target"]}" [label="{dot_text(label)}"{href}];\n')
-    out["lifecycles"] = "".join(lines) + "}\n"
+            label = "\\n".join([f"accept {item}", pin_link(t["pinned"], f"{member}()"), *(t["pinned"] or [])])
+            lines.append(f"  {key}_{t['source']} --> {key}_{t['target']} : {label}\n")
+        lines.append("}\n")
+    out["lifecycles"] = "".join(lines) + "@enduml\n"
 
-    # A junction's two threads.
-    lines = [head]
+    # A junction's two threads, as a sequence: each thread and the junction a lifeline, in the
+    # order the model's messages first name them, so the junction stands between its two threads.
+    lines = [PUML_HEAD]
     ends: dict[str, str] = {}
-    for n, msg in enumerate(sorted(facts.messages, key=lambda m: m["name"]), 1):
+    for msg in facts.messages:
         occurrence = msg["name"].rsplit("::", 1)[0]
         for end, part in zip((msg["from"], msg["to"]), msg["parts"]):
-            ends[f"{occurrence}::{end}"] = part or "?"
-    for end, part in sorted(ends.items()):
-        lines.append(f'  "{end}" [shape=box, label="{dot_text(end.split("::")[-1])} : {dot_text(part.split("::")[-1])}"];\n')
+            ends.setdefault(f"{occurrence}::{end}", part or "?")
+    for end, part in ends.items():
+        lines.append(f'participant "{end.split("::")[-1]} : {part.split("::")[-1]}" as {puml_name(end)}\n')
     for msg in facts.messages:
         occurrence = msg["name"].rsplit("::", 1)[0]
         member = facts.items.get(msg["item"] or "", {}).get("member") or "?"
-        pins = msg["pinned"] or []
-        href = f', href="{document_page(where[pins[0]], pins[0])}"' if pins and pins[0] in where else ""
-        label = f"{member}()\\n" + "\\n".join(pins)
-        lines.append(f'  "{occurrence}::{msg["from"]}" -> "{occurrence}::{msg["to"]}" [label="{dot_text(label)}"{href}];\n')
-    out["threads"] = "".join(lines) + "}\n"
+        label = "\\n".join([pin_link(msg["pinned"], f"{member}()"), *(msg["pinned"] or [])])
+        lines.append(f"{puml_name(occurrence + '::' + str(msg['from']))} -> "
+                     f"{puml_name(occurrence + '::' + str(msg['to']))} : {label}\n")
+    out["threads"] = "".join(lines) + "@enduml\n"
 
     # The variation points.
-    lines = [head.replace("rankdir=LR", "rankdir=TB")]
+    lines = [PUML_HEAD]
     for name, variant in sorted(facts.variants.items()):
         option = variant["option"]
         if option is None:
             continue
-        values = ", ".join(v.strip("'") for v in variant["literals"])
-        builds = "".join(f'<TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">{b}: {dot_text(option.get(b) or "none")}</FONT></TD></TR>'
-                         for b in ("cmake", "waf", "amalgamate"))
-        lines.append(f'  "{name}" [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="2">'
-                     f'<TR><TD BGCOLOR="#e8e8e8"><B>{dot_text(name.split("::")[-1])}</B></TD></TR>'
-                     f'<TR><TD ALIGN="LEFT">{dot_text(values)}</TD></TR>{builds}</TABLE>>];\n')
-    out["variants"] = "".join(lines) + "}\n"
+        values = "".join(f"  {v.strip(chr(39))}\n" for v in variant["literals"])
+        builds = "".join(f"  {b}: {option.get(b) or 'none'}\n" for b in ("cmake", "waf", "amalgamate"))
+        lines.append(f'enum "{name.split("::")[-1]}" as {puml_name(name)} {{\n{values}  --\n{builds}}}\n')
+    out["variants"] = "".join(lines) + "@enduml\n"
     return out
 
 
-def write_views(root: pathlib.Path, facts: Facts, out: pathlib.Path, tool: str) -> None:
-    """The views as SVG with graphviz, and a page that shows them."""
+def write_views(root: pathlib.Path, facts: Facts, out: pathlib.Path, plantuml: str) -> None:
+    """The views as SVG with PlantUML, and a page that shows them."""
     out.mkdir(parents=True, exist_ok=True)
-    dots = view_dots(root, facts)
+    sources = view_sources(root, facts)
     sections = []
     for key, title, words in VIEWS:
-        (out / f"{key}.dot").write_text(dots[key])
-        subprocess.run(["dot", "-Tsvg", "-o", str(out / f"{key}.svg"), str(out / f"{key}.dot")], check=True)
+        (out / f"{key}.puml").write_text(sources[key])
         sections.append(f'<h2 id="{key}">{html.escape(title)}</h2>\n<p>{html.escape(words)}</p>\n'
                         f'<p><a href="{key}.svg"><img src="{key}.svg" alt="{html.escape(title)}"></a></p>\n')
+    # One run of the JVM for the five; a diagram PlantUML cannot draw is an error, not an image of one.
+    r = subprocess.run(["java", "-Djava.awt.headless=true", "-jar", plantuml, "-tsvg", "-failfast2",
+                        *(str(out / f"{key}.puml") for key, _, _ in VIEWS)], capture_output=True, text=True)
+    missing = [key for key, _, _ in VIEWS if not (out / f"{key}.svg").is_file()]
+    if r.returncode != 0 or missing:
+        raise SystemExit(f"check_model: PlantUML drew no {', '.join(missing) or 'view'} (exit {r.returncode}): "
+                         f"{(r.stdout + r.stderr).strip()[-600:]}")
     (out / "index.html").write_text(
         '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><title>catenae: the architecture</title>\n'
         '<style>body{font-family:sans-serif;max-width:72em;margin:2em auto;padding:0 1em}img{max-width:100%}</style>'
         '</head><body>\n<h1>The architecture</h1>\n'
-        f'<p>Drawn from the model in <code>models/</code>, read through {html.escape(tool)}\'s export by '
-        '<code>scripts/check_model.py --views</code>. A component links to its requirements.</p>\n'
+        '<p>Drawn from the model in <code>models/</code>, read through OpenSysML\'s export by '
+        '<code>scripts/check_model.py --views</code>, and laid out by PlantUML. A component links to its '
+        'requirements, and an operation to the requirement that pins it.</p>\n'
         + "".join(sections) + "</body></html>\n")
 
 
@@ -987,15 +915,7 @@ EXPECT = re.compile(r"^//\s*Expect\s+([\w_]+):\s*(.*)$", re.M)
 def snippets(root: pathlib.Path, args) -> int:
     paths = sorted((root / SNIPPETS).glob("*.sysml"))
     failures, rows = [], []
-    pilot_out: list[str] = []
-    if args.pilot:
-        cells = [p.read_text() for p in paths]
-        commands = []
-        for p in paths:
-            commands += [f"%show --style=JSON {name}" for name in top_packages(p.read_text())]
-        pilot_out, _ = pilot(args.pilot[0], args.pilot[1], cells, commands)
-    show = len(paths) + 1
-    for n, path in enumerate(paths, 1):
+    for path in paths:
         rel = path.relative_to(root).as_posix()
         text = path.read_text()
         expected = {tool: pattern.strip() for tool, pattern in EXPECT.findall(text)}
@@ -1006,15 +926,6 @@ def snippets(root: pathlib.Path, args) -> int:
             found["opensysml"] = [f"{d.severity}: {d.message}" for d in run.diagnostics]
             if not run.diagnostics:
                 exports["opensysml"] = run_opensysml(args.opensysml, root, [rel]).elements
-        if args.pilot:
-            found["pilot"] = [f"{d.severity}: {d.message}" for d in pilot_issues(pilot_out[n], "pilot", [(1, 10**6, rel)], n)]
-            packages = top_packages(text)
-            elements: list[dict] = []
-            for _ in packages:
-                elements += pilot_json(pilot_out[show]) if show < len(pilot_out) else []
-                show += 1
-            if not any(f.startswith("error") for f in found["pilot"]):
-                exports["pilot"] = elements
         for tool, lines in found.items():
             pattern = expected.get(tool)
             if pattern is None:
@@ -1053,12 +964,10 @@ def main() -> int:
     ap.add_argument("--root", default=str(ROOT))
     ap.add_argument("--write-requirements", action="store_true")
     ap.add_argument("--opensysml", metavar="BIN", default=os.environ.get("CATENAE_OPENSYSML"))
-    ap.add_argument("--pilot", nargs=2, metavar=("JAR", "LIBRARY"),
-                    default=os.environ["CATENAE_SYSML_PILOT"].split(os.pathsep)
-                    if os.environ.get("CATENAE_SYSML_PILOT") else None)
     ap.add_argument("--snippets", action="store_true")
     ap.add_argument("--record", metavar="FILE")
     ap.add_argument("--views", metavar="DIR", help="write the views as SVG, with a page, into DIR")
+    ap.add_argument("--plantuml", metavar="JAR", default=os.environ.get("CATENAE_PLANTUML"))
     args = ap.parse_args()
     root = pathlib.Path(args.root).resolve()
 
@@ -1066,20 +975,20 @@ def main() -> int:
         (root / REQUIREMENTS_SYSML).write_text(requirements_sysml(root))
         print(f"wrote {REQUIREMENTS_SYSML}")
         return 0
-    if not args.opensysml and not args.pilot:
-        print("check_model: give a tool, --opensysml BIN or --pilot JAR LIBRARY "
-              "(scripts/fetch_sysml_tools.sh fetches both)", file=sys.stderr)
+    if not args.opensysml:
+        print("check_model: give OpenSysML's validator, --opensysml BIN "
+              "(scripts/fetch_sysml_tools.sh fetches it)", file=sys.stderr)
+        return 2
+    if args.views and not args.plantuml:
+        print("check_model: --views needs PlantUML's jar, --plantuml JAR "
+              "(scripts/fetch_sysml_tools.sh fetches it)", file=sys.stderr)
         return 2
     if args.snippets:
         return snippets(root, args)
 
     files = model_files(root)
     packages = [p for f in files for p in top_packages((root / f).read_text())]
-    runs = []
-    if args.opensysml:
-        runs.append(run_opensysml(args.opensysml, root, files))
-    if args.pilot:
-        runs.append(run_pilot(args.pilot[0], args.pilot[1], root, files))
+    runs = [run_opensysml(args.opensysml, root, files)]
     report = Report()
     data = {}
     for run in runs:
@@ -1089,16 +998,11 @@ def main() -> int:
             report.fail(1, f"{run.tool}: {run.failure}")
         if run.elements:
             data[run.tool] = Facts(Model(run.elements, packages))
-    if len(data) == 2:
-        a, b = (json.dumps(f.as_data(), sort_keys=True, indent=1).splitlines() for f in data.values())
-        if a != b:
-            diff = [line for line in a if line not in b][:5] + ["/"] + [line for line in b if line not in a][:5]
-            report.fail(1, "the two tools' exports give different facts: " + " ".join(d.strip() for d in diff))
     if data:
         facts = next(iter(data.values()))
         check(root, facts, report, files)
         if args.views:
-            write_views(root, facts, pathlib.Path(args.views), next(iter(data)))
+            write_views(root, facts, pathlib.Path(args.views), args.plantuml)
     if args.record:
         pathlib.Path(args.record).write_text(json.dumps({run.tool: {
             "validate_seconds": round(run.validate_seconds, 2), "export_seconds": round(run.export_seconds, 2),

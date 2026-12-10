@@ -7,11 +7,12 @@
 # checked. CI's docs job runs this and publishes build-docs/site from main.
 #
 #   scripts/build_site.sh        # needs mdbook (v0.4.40, as CI pins it), doxygen and strictdoc
-#                                # (tools/strictdoc/requirements.txt) on PATH, and graphviz's dot
+#                                # (tools/strictdoc/requirements.txt) on PATH
 #
-# The views are drawn when CATENAE_OPENSYSML names OpenSysML's validator, as
-# scripts/fetch_sysml_tools.sh prints it: scripts/check_model.py reads the model through its
-# export. On CI they are required; elsewhere the section is left out without it.
+# The views are drawn when CATENAE_OPENSYSML names OpenSysML's validator and CATENAE_PLANTUML
+# PlantUML's jar, as scripts/fetch_sysml_tools.sh prints them, with a Java runtime on PATH:
+# scripts/check_model.py reads the model through OpenSysML's export and PlantUML draws it. On CI
+# they are required; elsewhere the section is left out without them.
 #
 # With CATENAE_TESTS naming the battery's images, separated by spaces or lines (one, as
 # build/tests/catenae_tests, or all, as build/tests/catenae_test_images.txt lists them), the tests
@@ -67,15 +68,15 @@ cp -r build-docs/guide/. build-docs/site/
 cp -r build-docs/html/. build-docs/site/api/ 2>/dev/null || { mkdir -p build-docs/site/api && cp -r build-docs/html/. build-docs/site/api/; }
 mkdir -p build-docs/site/requirements
 cp -r build-docs/strictdoc/html/. build-docs/site/requirements/
-if [[ -n "${CATENAE_OPENSYSML:-}" ]]; then
-    CATENAE_SYSML_PILOT= python3 scripts/check_model.py --opensysml "$CATENAE_OPENSYSML" \
+if [[ -n "${CATENAE_OPENSYSML:-}" && -n "${CATENAE_PLANTUML:-}" ]]; then
+    python3 scripts/check_model.py --opensysml "$CATENAE_OPENSYSML" --plantuml "$CATENAE_PLANTUML" \
         --views build-docs/site/architecture
-    rm build-docs/site/architecture/*.dot
+    rm build-docs/site/architecture/*.puml
 elif [[ -n "${CI:-}" ]]; then
-    echo "::error::CATENAE_OPENSYSML names no validator, so the architecture's views cannot be drawn"
+    echo "::error::CATENAE_OPENSYSML or CATENAE_PLANTUML is not set, so the architecture's views cannot be drawn"
     exit 1
 else
-    echo "build_site: CATENAE_OPENSYSML is not set, so the site has no architecture/ section"
+    echo "build_site: CATENAE_OPENSYSML or CATENAE_PLANTUML is not set, so the site has no architecture/ section"
 fi
 python3 scripts/check_links.py build-docs/site
 echo "site: build-docs/site ($(find build-docs/site -name '*.html' | wc -l) pages)"

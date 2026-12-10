@@ -377,14 +377,19 @@ images), an inspection record for the build's three constraints until the model'
 (`docs/inspections/2026-12-09-build.md`), and each header's depth verdict with its evidence
 (`design/README.md`). The second is written: the model's pilot. `models/` holds the contract
 layer, the recursive filters' family, the lifecycles, `handoff`'s threads and the build's
-variation points in SysML v2, with nine seeded defects in `models/tests/`. `scripts/check_model.py`
-runs both candidate tools, the OMG pilot and OpenSysML, fetched pinned by
-`scripts/fetch_sysml_tools.sh`, reads their exports, gates the slice and reports the rest, in
-`style.yml`'s job `model`. It draws the views the site carries at `/architecture/`. The six
-criteria measured for each tool and the findings M1 to M19 are
+variation points in SysML v2, with nine seeded defects in `models/tests/`. Both candidate tools,
+the OMG pilot and OpenSysML, were measured on it, and the maintainer pinned OpenSysML 0.13.0 on
+2026-12-10, with PlantUML to draw the views; the pilot's runner stands at `2307dbe`.
+`scripts/check_model.py` runs OpenSysML, fetched pinned with PlantUML's jar by
+`scripts/fetch_sysml_tools.sh`, reads its export, gates the slice and reports the rest, in
+`style.yml`'s job `model`; its check 2 fails a part that owns a file and is not reached from
+`Catenae::Library`. It writes the views the site carries at `/architecture/` as PlantUML, which
+draws them with its own layout and no graphviz. The six criteria measured for each tool, the
+findings M1 to M20 and the maintainer's six choices are
 `docs/sketches/models-and-design/findings.md`. Then the notebooks'
 pilot (`design/svf.md` from `docs/design/svf.md`, and `design/threads.md`), the maintainer's
-review of both, the whole model, the Parents (`scripts/write_parents.py`) and `agc`'s notebook.
+review of both, the whole model (the reader on OpenSysML's Python client, the seven contract
+cards' `Limits` rows), the Parents (`scripts/write_parents.py`) and `agc`'s notebook.
 After the maintainer's review of ergonomics (2026-12-02) three things changed across the library:
 `catenae/stage.h` is what a stage's header includes (the chain, the ports, the ratio, the span, the
 traits, the formats and `sample_traits`, `table_view`, the namespace macros and the checks, and the
@@ -636,8 +641,8 @@ python3 scripts/check_fft_namespace.py                       # CAT-ABI-002: what
 python3 scripts/check_suppressions.py                        # D31, against docs/deviations.md
 python3 scripts/check_requirements.py                        # the trace: requirements/*.sdoc, the markers, each CAT-LIB's verification
 python3 scripts/check_budgets.py                             # the length budgets
-eval "$(scripts/fetch_sysml_tools.sh DIR | tail -2 | sed 's/^/export /')"   # the two SysML tools, pinned, then
-python3 scripts/check_model.py                               # the model: both tools, checks 1 to 10 (--views DIR draws them)
+eval "$(scripts/fetch_sysml_tools.sh DIR | tail -2 | sed 's/^/export /')"   # OpenSysML and PlantUML, pinned, then
+python3 scripts/check_model.py                               # the model: checks 1 to 10 (--views DIR draws them, with Java)
 python3 scripts/check_model.py --snippets                    # the nine seeded defects in models/tests/
 scripts/build_site.sh                                        # StrictDoc + Doxygen + mdBook, links checked
 CATENAE_TESTS="$(cat build/tests/catenae_test_images.txt)" scripts/build_site.sh   # with every image's results

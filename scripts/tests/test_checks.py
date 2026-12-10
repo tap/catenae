@@ -845,15 +845,6 @@ class Model(Tree):
         self.assertEqual(builds["amalgamate"]["--fft-f64"], ["own", "vdsp", "none"])
         self.assertNotIn("--std", builds["amalgamate"])
 
-    def test_the_pilot_s_issues_are_located_in_their_files(self):
-        out = ("ERROR:Couldn't resolve reference to Classifier 'Stagee'. (1.sysml line : 12 column : 19)\n"
-               "WARNING:Duplicate of other owned member name (1.sysml line : 3 column : 5)\n"
-               "ERROR:elsewhere (2.sysml line : 1 column : 1)\n")
-        found = self.cm.pilot_issues(out, "pilot", [(1, 10, "models/a.sysml"), (11, 20, "models/b.sysml")], 1)
-        self.assertEqual([str(d) for d in found], [
-            "models/b.sysml:2:19: error: Couldn't resolve reference to Classifier 'Stagee'. [pilot]",
-            "models/a.sysml:3:5: warning: Duplicate of other owned member name [pilot]"])
-
     def test_a_card_s_limits_row_is_read(self):
         write(self.root, {"a.h": "//\n// Copyright\n\n/// Words.\n///\n/// | Promise | x |\n/// | Limits | `N` at most 8 |\n"
                                  "int f();\n/// | Limits | not the card |\n",
@@ -863,9 +854,10 @@ class Model(Tree):
 
 
 OPENSYSML = os.environ.get("CATENAE_OPENSYSML")
+PLANTUML = os.environ.get("CATENAE_PLANTUML")
 
 
-@unittest.skipUnless(OPENSYSML or os.environ.get("CI"), "OpenSysML (scripts/fetch_sysml_tools.sh)")
+@unittest.skipUnless(OPENSYSML or os.environ.get("CI"), "OpenSysML and PlantUML (scripts/fetch_sysml_tools.sh)")
 class ModelWithOpenSysML(Tree):
     """The model as committed passes; each check fails on its seeded defect. The tree is the real
     one, linked, but for models/, which is copied and then broken."""
@@ -878,11 +870,9 @@ class ModelWithOpenSysML(Tree):
                 (self.root / entry.name).symlink_to(entry)
         shutil.copytree(SCRIPTS.parent / "models", self.root / "models")
 
-    def check(self) -> subprocess.CompletedProcess:
-        # OpenSysML alone: the pilot's 45 s a run, and its Java, belong to the job `model`.
+    def check(self, *extra: str) -> subprocess.CompletedProcess:
         return subprocess.run([sys.executable, str(SCRIPTS / "check_model.py"), "--root", str(self.root),
-                               "--opensysml", OPENSYSML], capture_output=True, text=True,
-                              env={**os.environ, "CATENAE_SYSML_PILOT": ""})
+                               "--opensysml", OPENSYSML, *extra], capture_output=True, text=True)
 
     def edit(self, rel: str, old: str, new: str) -> None:
         path = self.root / rel
@@ -892,6 +882,23 @@ class ModelWithOpenSysML(Tree):
 
     def test_the_model_as_committed_passes(self):
         self.assertPasses(self.check())
+
+    def test_the_views_are_drawn_by_plantuml_alone(self):
+        self.assertTrue(PLANTUML, "CATENAE_PLANTUML names no jar")
+        views = self.root / "views"
+        # No graphviz: each view is laid out by the jar's own engine.
+        r = subprocess.run([sys.executable, str(SCRIPTS / "check_model.py"), "--root", str(self.root),
+                            "--opensysml", OPENSYSML, "--plantuml", PLANTUML, "--views", str(views)],
+                           capture_output=True, text=True, env={**os.environ, "GRAPHVIZ_DOT": "/nonexistent"})
+        self.assertPasses(r)
+        for key in ("families", "contracts", "lifecycles", "threads", "variants"):
+            self.assertIn("!pragma layout smetana", (views / f"{key}.puml").read_text(), key)
+            self.assertIn("<svg", (views / f"{key}.svg").read_text(), key)
+            self.assertIn(f'href="{key}.svg"', (views / "index.html").read_text())
+        threads = (views / "threads.svg").read_text()
+        self.assertIn("../requirements/requirements/handoff.sdoc.html#CAT-HANDOFF-005", threads)
+        self.assertIn("producer : Thread", threads)
+        self.assertIn("../requirements/requirements/biquad.sdoc.html", (views / "families.svg").read_text())
 
     def test_each_check_fails_on_its_defect(self):
         rf = "models/families/recursive_filters.sysml"
@@ -908,8 +915,11 @@ class ModelWithOpenSysML(Tree):
         self.edit("models/lifecycle.sysml", 'member = "flush";', 'member = "dispose";')
         self.edit("models/threads.sysml", '"CAT-HANDOFF-005", "CAT-HANDOFF-016"', '"CAT-HANDOFF-005", "CAT-HANDOFF-999"')
         self.edit("models/requirements.sysml", "'Frame for frame'", "'Frame by frame'")
+        self.edit("models/catenae.sysml", "        part threadsAndClocks : ThreadsAndClocks::ThreadsAndClocksFamily;\n", "")
         self.assertRefuses(
             self.check(),
+            "check 2: models/families/threads_and_clocks.sysml:15: ThreadsAndClocks::Handoff owns files and is not "
+            "reached from Catenae::Library",
             "check 2: include/catenae/svf.h is owned by RecursiveFilters::Biquad, RecursiveFilters::Svf",
             "RecursiveFilters::Biquad owns include/catenae/nothing.h, which does not exist",
             "check 3: include/catenae/biquad.h (RecursiveFilters::Biquad) includes include/catenae/stage.h "

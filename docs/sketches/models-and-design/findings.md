@@ -1,6 +1,6 @@
 <!-- Copyright 2026 Timothy Place -->
 
-# Findings of the model's pilot (M1 to M19)
+# Findings of the model's pilot (M1 to M20)
 
 This is what CA's second pull request measured on 2026-12-10, on the branch
 `claude/catenae-ca-model-pilot`, cut from `architecture` at `0056ff8`. It is throwaway evidence,
@@ -8,6 +8,11 @@ like the plan. The model, `check_model.py` and the views are the pilot's work pr
 records what the pilot found while making them, for the maintainer's review of the two pilots
 (plan section 9), which pins the tool. Every number names the command that prints it. The
 commands are listed once, under "The commands".
+
+The maintainer decided the same day (under "Decided"): OpenSysML 0.13.0 is pinned, and PlantUML
+draws the views (M20). So the OMG pilot left the job and `check_model.py`. What this page
+measured of the pilot ran at commit `2307dbe`, where `check_model.py` ran both tools and
+compared their facts. The commands marked "at `2307dbe`" run there.
 
 ## The result
 
@@ -38,8 +43,9 @@ commands are listed once, under "The commands".
   The risks are its age and its pace (M17, criterion 5), and that its API export is marked
   experimental (M6). The pilot could stay in the job as a second reader for 43 s a run. The plan
   does not provide for that, so it would be the maintainer's choice.
-- **Four questions** come back under "To decide": the tool, check 3 within a package (M14),
-  check 10 on the contract cards (M15), and a family outside the library (M18).
+- **Four questions** went to the maintainer: the tool, check 3 within a package (M14), check 10
+  on the contract cards (M15), and a family outside the library (M18). Two more came with them,
+  how the reader reads the export and what draws the views (M20). All six are under "Decided".
 
 ## The criteria
 
@@ -49,28 +55,30 @@ commands are listed once, under "The commands".
 | 2. CI | **Pin:** conda-forge's `.conda`, sha256 `fd77326f…9c6e03`. **Needs:** Java 21, which the runner has as `JAVA_HOME_21_X64` (M19). **Times:** validating 7.8 to 8.2 s, with the export 42.9 s ([validate], [model]) | **Pin:** the release's `sysml-linux-amd64.tar.gz`, sha256 `d62166d9…d161740`, as its `sha256sums.txt` states. **Needs:** nothing else. **Times:** validating 0.07 to 0.08 s, the export 1.7 s ([validate], [model]) |
 | 3. Readable | One `%show --style=JSON` per package: 95,977,844 bytes, 3042 elements ([model]) | `-convert api-json`: 6,786,301 bytes, 3001 elements (M6) ([model]) |
 | 4. Views | **Its own:** `%viz` to PlantUML, then its bundled PlantUML to SVG headless. **What draws:** the stage's lifecycle draws; `handoff`'s threads come out empty; the REPL takes no view option (M8) ([viz]) | **Its own:** a state machine as DOT; a sequence only as text, mermaid, PlantUML or d2 (M9) ([render]) |
-| 4. Views, the site's | Drawn from `check_model.py`'s reader with graphviz, whichever tool exports: the same five views and links (M10) ([views]) | The same |
+| 4. Views, the site's | Drawn from `check_model.py`'s reader, whichever tool exports: the same five views and links (M10). With graphviz at `2307dbe`, with PlantUML since (M20) ([views]) | The same |
 | 5. Continuity | **Licence:** EPL-2.0, an OSI licence. **Latest:** 0.64.0, packaged on 2026-12-09. **History:** 66 files on conda-forge, from 2021.02b of 2021-06-26; a minor version every one to two months, 0.58.0 of 2026-04-08 to 0.64.0 ([history]). **Backing:** the OMG's reference implementation (plan 5.5); its package names `github.com/Systems-Modeling/SysML-v2-Pilot-Implementation` | **Licence:** Apache-2.0. **Latest:** 0.13.0, tagged on 2026-11-25. **History:** 36 tags from v0.0.1 of 2026-08-05, 27 of them in its first seven weeks, then a minor version every two or three weeks from v0.9.0 of 2026-09-25 ([history]). **Backing:** its README calls it the runtime of OpenSysML, the open-source SysML v2 suite of the OpenMBEE community. It first appeared after May 2026 (note 40) |
 | 6. Writable by an agent | Clean in round 1 (M18) | Clean in round 1 (M18) |
 
 ## The commands
 
 Run them from the repository's root. `S` is any scratch directory. The host had 4 cores, Python
-3.12, OpenJDK 21.0.13 and graphviz 2.43.0. The first command fetches both tools, pinned, and
-sets `CATENAE_OPENSYSML` and `CATENAE_SYSML_PILOT`. Each later command reads those two
-variables. Times are this host's. CI's are the job `model`'s, in its step summary and its
-artifact `model-record`.
+3.12, OpenJDK 21.0.13 and graphviz 2.43.0. The first command fetches the tools, pinned, and sets
+two variables that each later command reads. At `2307dbe` it fetched OpenSysML and the pilot and
+set `CATENAE_OPENSYSML` and `CATENAE_SYSML_PILOT`. Since, it fetches OpenSysML and PlantUML and
+sets `CATENAE_OPENSYSML` and `CATENAE_PLANTUML`. Times are this host's. CI's are the job
+`model`'s, in its step summary and its artifact `model-record`.
 
 | | Command | Time here |
 |---|---|---|
-| [tools] | `eval "$(scripts/fetch_sysml_tools.sh S \| tail -2 \| sed 's/^/export /')"` | 5.4 s cold, 1.7 s warm |
-| [model] | `python3 scripts/check_model.py --record S/record.json` | 47 s |
-| [snippets] | `python3 scripts/check_model.py --snippets` | 5.7 s |
-| [views] | `CATENAE_SYSML_PILOT= python3 scripts/check_model.py --views S/views`, then `grep -c` for `xlink:href` in each SVG | 2.1 s |
+| [tools] | `eval "$(scripts/fetch_sysml_tools.sh S \| tail -2 \| sed 's/^/export /')"` | at `2307dbe`, 5.4 s cold and 1.7 s warm; since, 1.7 s cold and 0.7 s warm |
+| [model] | `python3 scripts/check_model.py --record S/record.json` | at `2307dbe`, 47 s with both tools; since, 2.0 s |
+| [snippets] | `python3 scripts/check_model.py --snippets` | at `2307dbe`, 5.7 s with both tools; since, 0.5 s |
+| [views] | at `2307dbe`, `CATENAE_SYSML_PILOT= python3 scripts/check_model.py --views S/views`; since, `python3 scripts/check_model.py --views S/views`. Then `grep -o 'xlink:href="[^"]*"' S/views/<view>.svg \| sort -u \| wc -l` for each view's links | at `2307dbe`, 2.1 s; since, 2.9 s |
 | [render] | see below | under 1 s each |
-| [validate] | see below | 8 s |
-| [viz] | see below | 9.7 s |
+| [validate] | see below, at `2307dbe` | 8 s |
+| [viz] | see below, at `2307dbe` | 9.7 s |
 | [history] | `curl -sS https://proxy.golang.org/github.com/%21open-%21m%21b%21e%21e/%21open%21s%21y%21s%21m%21l/@v/list`, and `/@v/<tag>.info` for a tag's date; `curl -sS https://api.anaconda.org/package/conda-forge/jupyter-sysml-kernel`, its `files` with their `upload_time` | 1 s |
+| [pypi] | `curl -sS https://pypi.org/pypi/<name>/json`, its `info` and its `releases` with their `upload_time` | 1 s |
 
 [validate] times each tool's validation alone, with no export:
 
@@ -137,14 +145,15 @@ printf '%%\npackage P { part x : Nope; }\n%%\n%%exit\n' | java -cp "${CATENAE_SY
 ```
 
 This prints `ERROR:Couldn't resolve reference to Type 'Nope'. (1.sysml line : 1 column : 22)`
-and exits 0.
+and exits 0 (at `2307dbe`).
 
-The wrapper in `check_model.py` handles both:
+The wrapper in `check_model.py` at `2307dbe` handles both:
 - `pilot()` writes the model's files as one cell.
 - `pilot_issues()` maps the cell's line back to each file and its line.
 - `check_model.py` fails on what the wrapper finds, not on the pilot's exit status.
 
-The battery tests the mapping (`Model.test_the_pilot_s_issues_are_located_in_their_files`).
+The battery tested the mapping (`Model.test_the_pilot_s_issues_are_located_in_their_files`). The
+wrapper and its test left with the pilot.
 
 **M3. The pilot misses a cyclic specialization (snippet 8).** Two `part def`s that specialize each
 other pass with no diagnostic. Check 8 finds the cycle in the pilot's export: `missed; check 8:
@@ -165,8 +174,9 @@ Check 1 fails on a warning, so both count for criterion 1. OpenSysML reports bot
   95,977,844 bytes. With the validation, that is 42.9 s ([model]); validating alone takes 7.8
   to 8.2 s on the 806 lines ([validate]).
 - **OpenSysML's.** It validates in 0.07 to 0.08 s and exports in 1.7 s.
-- **What the job takes here.** The job's two runs, both tools and then the snippets, take 47 s
-  and 5.7 s on this host. CI's time is in the job's record.
+- **What the job takes here.** The job's two runs, both tools and then the snippets, took 47 s
+  and 5.7 s on this host at `2307dbe`. With OpenSysML alone they take 2.0 s and 0.5 s. CI's time
+  is in the job's record.
 
 **M6. OpenSysML marks its API export as experimental.** Its `-help` says "RDF and the API element
 form are experimental" under `-convert`.
@@ -174,7 +184,7 @@ form are experimental" under `-convert`.
   or `satisfyingFeature` there ([model]'s export: 55 satisfy elements, neither property).
 - **How the reader copes.** It reads a satisfy's requirement from its reference subsetting and
   its subject from its `SubjectMembership`'s value, which both exports carry. So the two tools'
-  facts are identical. `check_model.py` fails when they differ.
+  facts are identical. At `2307dbe`, `check_model.py` failed when they differed.
 - **What OpenSysML adds.** Its export also carries `sysx:` properties, the source line among
   them, which the reader does not use.
 
@@ -201,14 +211,16 @@ d2** ([render]):
 - **The state machine.** It draws as 1474 bytes of DOT, with its initial state and the six
   accepted items.
 - **The sequence.** `-render-form dot` exits 2. Its PlantUML has the three parts and the four
-  messages, but drawing it would need a PlantUML, which OpenSysML does not carry.
+  messages, but drawing it would need a PlantUML, which OpenSysML does not carry (M20).
 
 **M10. The site's views come from the reader, not from either tool.**
 - **What draws them.** `check_model.py --views` draws five views from the facts it reads: the
-  families, the contracts, the lifecycles, the threads and the variation points. It uses graphviz
-  alone, linking parts, transitions and messages to the pages of the requirements they name.
-- **The links.** 30, 6, 12, 8 and 0 ([views]); the variation points name no requirement.
-- **Why it matters.** The views are the same whichever tool is pinned, and need only `dot`.
+  families, the contracts, the lifecycles, the threads and the variation points. It links parts,
+  transitions and messages to the pages of the requirements they name. At `2307dbe` graphviz
+  drew them; PlantUML draws them since (M20).
+- **The links.** 29, 6, 3, 4 and 0 distinct targets, the same from either drawing ([views]); the
+  variation points name no requirement.
+- **Why it matters.** The views are the same whichever tool is pinned.
   `scripts/check_links.py` now reads SVG, so a broken link in a view fails the Docs job.
 - **Where each tool's own views stand.** They are a fallback, recorded under criterion 4.
 
@@ -247,7 +259,7 @@ and it adds nothing.
   needs no declared dependency.
 - **What happens otherwise.** Under the other reading, each pair of parts in one package where
   one includes the other would need a dependency of its own.
-- **The open question.** Which reading is meant is a question (To decide).
+- **Decided.** The reading as implemented: free within a family.
 
 **M15. Check 10 would fail seven contract headers.** Their cards have no `Limits` row:
 - `chain.h` (`Stages`);
@@ -258,8 +270,9 @@ and it adds nothing.
 - `span.h` (`Extent`, `T`);
 - `table_view.h` (`N`, `T`).
 
-During the pilot the check reports and does not gate. Whether those cards gain the row in the
-whole model's pull request, or the check gates only from then on, is a question (To decide).
+During the pilot the check reports and does not gate. **Decided:** the seven cards gain the row
+in the whole model's pull request, stating only what the code already enforces, and the check
+gates from then on.
 
 **M16. Check 2's rule for generated files is not exercised.**
 - **The rule.** A generated file is named by its generator's output list.
@@ -309,34 +322,84 @@ whole model's pull request, or the check gates only from then on, is a question 
   - `src/fir_design.cpp` includes `src/bessel_i0.h`, which no part owns. The STFT's window
     shares it, and both agents left it for that family.
   - The FFT FIR's four files are owned by no part.
-- **What no check sees.** Neither family is a part of `Catenae::Library`. The agents were told
-  to edit no other file. No check notices a family left outside the library. The reader finds a
-  family by its part usages alone, and the views would draw it beside the library. Whether
-  check 2 should fail such a family is a question (To decide).
+- **What no check saw.** Neither family is a part of `Catenae::Library`. The agents were told
+  to edit no other file. At `2307dbe` no check noticed a family left outside the library: the
+  reader finds a family by its part usages alone, and the views would draw it beside the
+  library.
+- **Decided, and done.** Check 2 now fails a part that owns a file and is not reached from
+  `Catenae::Library` through the families' part usages. Run over each agent's tree,
+  `python3 scripts/check_model.py --root <the tree>` fails three parts of the agent's file:
+  `FirFilters::Fir`, `FirFilters::FirDesign` and `FirFilters::FirKernel`, each "owns files and
+  is not reached from Catenae::Library". The battery seeds the defect
+  (`ModelWithOpenSysML.test_each_check_fails_on_its_defect`).
 
 ## The setup
 
 **M19. The pilot's package says `openjdk >=17`, and its classes need Java 21.**
 - **The evidence.** `unzip -p <jar> org/omg/sysml/interactive/SysMLInteractive.class | head -c
   8 | od -An -tu1` ends in 65, class version 65, Java 21.
-- **What the job does.** It puts `$JAVA_HOME_21_X64/bin` first on the path. ubuntu-24.04's
-  runner carries Java 21 but defaults to another.
-- **What the fetch does.** `fetch_sysml_tools.sh` takes the kernel from the `.conda` with
-  `unzip` and `tar --zstd`. It needs no conda.
+- **What the job did** at `2307dbe`. It put `$JAVA_HOME_21_X64/bin` first on the path.
+  ubuntu-24.04's runner carries Java 21 but defaults to another.
+- **What the fetch did.** `fetch_sysml_tools.sh` took the kernel from the `.conda` with `unzip`
+  and `tar --zstd`. It needed no conda.
+- **Since.** The job `model` runs no Java. PlantUML's classes are Java 11's (its `Run.class`
+  ends in 55, by the same command), so the Docs job and the scripts' battery draw the views on
+  the runner's default Java.
 
-## To decide
+**M20. PlantUML draws the views, with its own layout.**
+- **The comparison.** The maintainer was shown the five views drawn both ways from the same facts
+  and labels: graphviz, as at `2307dbe`, and PlantUML 1.2026.10. The differences:
+  - **The threads.** PlantUML draws a sequence: a lifeline for each thread and the junction, and
+    the calls in their order. Graphviz draws a graph, which has no order.
+  - **The rest.** Graphviz is more compact. PlantUML uses UML's shapes: a component, a class
+    with its stereotype, an enumeration.
+  - **The links.** The same targets from either ([views]).
+  - **The time.** Drawing the five takes 1.0 to 1.3 s in one PlantUML run,
+    `time java -Djava.awt.headless=true -jar "$CATENAE_PLANTUML" -tsvg S/views/*.puml`, and 0.10
+    to 0.12 s with `dot -Tsvg` over `2307dbe`'s five `.dot` files, three runs each.
+- **Decided.** PlantUML, with its own port of dot (`!pragma layout smetana`). So each view is a
+  function of the pinned jar alone, and graphviz leaves the Docs job (Doxygen runs with
+  `HAVE_DOT = NO`). The battery draws the views with `GRAPHVIZ_DOT` naming no file
+  (`ModelWithOpenSysML.test_the_views_are_drawn_by_plantuml_alone`).
+- **The pin.**
+  - **The jar.** `plantuml-mit` 1.2026.10, the MIT-licensed build, from Maven Central (published
+    2026-11-11), 18,292,748 bytes.
+  - **The digest.** sha256 `b0387a5d…b80662`. Its SHA-1 is `8ea705e7…cdbd7839`, the one Maven
+    Central publishes beside it.
+  - **Java.** It needs Java 11 or later (M19).
+- **The reader writes PlantUML.** `check_model.py` writes each view as PlantUML from its facts,
+  so the drawings keep the C++ calls and the requirements' links, which OpenSysML's own
+  PlantUML does not carry (M9). Two choices are the reader's: the initial state is filled, as in
+  UML, where the plain theme leaves it open; and the lifelines stand in the order the model's
+  messages first name them, so the junction stands between its two threads.
+- **A Python library.** None draws these offline by itself ([pypi]):
+  - `graphviz` 0.21 and `pydot` 4.0.1 drive `dot`.
+  - `plantuml` 0.3.0 (of 2019) and `mermaid-py` 0.9.0 send each diagram to a web service.
+  - `seqdiag` 3.0.0 was last released on 2021-12-06.
+- **Maven Central's limit.** It answered this host's burst of fetches with 429 for about a
+  minute, and the fetch's four retries, 1 to 8 s apart, failed twice. The fetch now tries five
+  times, 15 s apart.
 
-1. **The tool to pin** (plan 5.5), at the review of the two pilots. The lead's reading is above.
-2. **Check 3 within a package** (M14): may two parts of one package include each other with no
-   declared dependency, as implemented?
-3. **Check 10 on the contract cards** (M15): do the seven cards gain a `Limits` row in the whole
-   model's pull request, or does the check gate only parts added from then on?
-4. **A family outside the library** (M18): should check 2 fail a family that is not a part of
-   `Catenae::Library`? Today nothing does.
+## Decided
+
+The maintainer's choices of 2026-12-10:
+
+1. **The tool:** OpenSysML 0.13.0, pinned (plan 5.5). The OMG pilot left the job and
+   `check_model.py`. Its record above stands at `2307dbe`.
+2. **Check 3 within a package** (M14): free within a family, as implemented.
+3. **Check 10 on the contract cards** (M15): the seven cards gain their `Limits` rows in the
+   whole model's pull request, stating only what the code already enforces. The check reports
+   until then.
+4. **A family outside the library** (M18): check 2 fails it, from this pull request.
+5. **The reader.** In the whole model's pull request it moves to OpenSysML's Python client
+   (`opensysml` 0.13.0 on PyPI), once that pull request has checked that the client's API gives
+   all the reader reads. Until then it reads the command line's `api-json` export.
+6. **The views:** PlantUML, with its own layout (M20).
 
 ## Not done
 
 - **The conjugation defect.** The plan dropped it (5.5).
-- **The pilot as a second reader in the job.** It is not in the plan. Its cost is M5's 43 s.
+- **The pilot as a second reader in the job.** It is not in the plan, and the maintainer pinned
+  OpenSysML alone. Its cost would have been M5's 43 s.
 - **The whole model.** Checks 2 to 10 over the whole tree, the generated files' lists (M16) and
   the Parents are CA's fourth and fifth pull requests.

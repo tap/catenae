@@ -868,6 +868,7 @@ pushes ahead, steady; a pull late by 30 frames, left alone; and a stall of six p
 the target by the pull after it. `latency()` reports the target and a range of two pushes.
 
 ```{code-cell} ipython3
+:alt: Frames found from the target at each pull, for a pull 30 frames late and for a stall of six pulls, back on target after each
 clocks = rings[4]
 fig, ax = plt.subplots(figsize=(7.5, 3.2))
 for label, departure in (("a pull 30 frames late", dict(at=20, late=30)), ("a stall of six pulls", dict(at=20, skipped=6))):
@@ -893,6 +894,7 @@ after it. A request the holdover covers pulls nothing; the flush pays out the ho
 chain's tail, pulling nothing.
 
 ```{code-cell} ipython3
+:alt: The frames each call pulls and the frames held over between calls, before and after the flush
 rows, delivered, D = ends[3]
 calls = rows[rows["kind"] != "push"]
 calls = calls[:int(np.argmax(calls["flushed"])) + 1]
@@ -920,6 +922,7 @@ mailbox's; `fed_by`'s planar port is refused at compile time.
 
 ```{code-cell} ipython3
 :tags: [assert]
+:alt: Four panels of handoff's limits, a late start, a stall not trimmed, a small ring and the frames kept and dropped after an overrun
 # @design(CAT-HANDOFF-U02)
 fig, axes = plt.subplots(2, 2, figsize=(8, 5.4), sharex=False)
 

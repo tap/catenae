@@ -465,6 +465,7 @@ The dead band is a limit of the card (CAT-SVF-006), and the figure is its table 
 gain against how far it is under the DC, at the two corners.
 
 ```{code-cell} ipython3
+:alt: The tone's gain against its level under a DC of 0.5, one line per corner of a float low-pass, a point missing where the dead band removes the tone
 fig, ax = plt.subplots(figsize=(6.4, 3.2))
 for f, cells in dead_band.items():
     xs = [u for u in cells]
@@ -661,6 +662,7 @@ A cascade of the other responses is a limit of the card (CAT-SVF-DESIGN-006): wh
 at both resonances and both section counts.
 
 ```{code-cell} ipython3
+:alt: Gain against frequency for the low-pass, band-pass, all-pass and peak at two and four sections, without resonance and at full resonance
 f_axis = np.logspace(-3, math.log10(0.5), 800)
 fig, axes = plt.subplots(1, 4, figsize=(12.8, 3.2), sharey=True)
 for ax, response in zip(axes, ("lowpass", "bandpass", "allpass", "peak")):
@@ -741,6 +743,7 @@ assert -6.0 < morph_dips[1][0] < -3.0 and morph_dips[4][0] < morph_dips[2][0] < 
 ```
 
 ```{code-cell} ipython3
+:alt: The morph's largest gain along its walk at one, two and four sections
 positions = np.linspace(0.0, 1.0, 97)
 fig, ax = plt.subplots(figsize=(6.4, 3.2))
 for s, q in ((1, 0.7071), (2, 1.0), (4, 1.0)):
@@ -1273,6 +1276,7 @@ design.agrees("the two shelves' nominals agree", boosts["low_shelf"]["nominal_la
 ```
 
 ```{code-cell} ipython3
+:alt: Each boost's group delay against frequency, below 0 toward DC
 fig, ax = plt.subplots(figsize=(6.4, 3.2))
 f_axis = np.logspace(-4, math.log10(0.49), 600)
 for response, m in boosts.items():
@@ -1802,6 +1806,7 @@ The tail is a bound and so is longer than the decay it bounds; the figure draws 
 frames the words' own transition takes.
 
 ```{code-cell} ipython3
+:alt: The exact and the practical tail over the frames the words' transition takes, in float and double, never below 1
 fig, axes = plt.subplots(1, 2, figsize=(7.2, 3.2), sharey=True)
 for ax, (which, truth, label) in zip(axes, ((2, 4, "the exact tail"), (3, 5, "the practical tail, 120 dB"))):
     for fmt, marker in (("float", "o"), ("double", "x")):
@@ -2059,6 +2064,7 @@ run the figure draws: a slow low-pass driven by a square wave, set to a fast one
 zero input.
 
 ```{code-cell} ipython3
+:alt: The output's magnitude over frames of zero input after a stage is flushed part way through a ramp
 slow, fast_ramp = spec("lowpass", 0.001, 10.0), 6000
 fast = spec("lowpass", 0.25, 0.5, ramp_frames=fast_ramp)
 fast_made = made("float", "lowpass", 0.25, 1, 0.5, ramp_frames=fast_ramp)
@@ -2239,6 +2245,7 @@ that prints them, and that in fixed point the states saturate where a sequence d
 sweep's bound; it was neither.
 
 ```{code-cell} ipython3
+:alt: The largest state so far under a design changed every 7 frames, for noise and for an input and designs chosen to raise the states
 FOUR = [("lowpass", 0.0005, 20.0), ("lowpass", 0.49, 20.0), ("bandpass", 0.2, 50.0), ("lowpass", 0.02, 0.5)]
 moving_frames = 20000
 noise_in = np.random.default_rng(1).uniform(-1.0, 1.0, moving_frames)
@@ -2291,6 +2298,7 @@ jump, over a ramp of one period of the new corner and over ten, beside `biquad`,
 largest step between two frames of output, before the change and after:
 
 ```{code-cell} ipython3
+:alt: The step between two frames after a redesign, for a jump, a ramp of one period and a ramp of ten
 change, total = 4000, 12000
 tone_in = 0.4 + 0.4 * np.sin(2.0 * math.pi * 0.001 * np.arange(total))
 period = int(1.0 / 0.02)
@@ -2366,6 +2374,7 @@ low-pass of two sections at 0.1 under a level of 0.25, one frame of it not finit
 reset and run again.
 
 ```{code-cell} ipython3
+:alt: Whether each output is finite, before and after a NaN or an infinity enters a float or double stage, and after reset
 level_in = np.full(200, 0.25)
 stays = {}
 fig, ax = plt.subplots(figsize=(6.4, 2.8))
@@ -2925,6 +2934,7 @@ the corner whose ideal output is half of 1, from the lowest corner to 0.4 of the
 sharpest at Q 20 and 30 where the others' are at 50 and 100.
 
 ```{code-cell} ipython3
+:alt: Each fixed-point format's error against the ideal design, design by design, at the level of its words' rounding
 by_format = {fmt: [e for e in fixed_found["errors"] if e[0] == fmt] for fmt in FIXED}
 rounding = {fmt: db(1.0 / (UNIT[fmt] * math.sqrt(12.0))) for fmt in FIXED}
 for fmt, rows in by_format.items():
@@ -2962,6 +2972,7 @@ the output rests at after noise, in the sample's last bit, held to the card's ta
 battery holds them; the figure draws each corner's.
 
 ```{code-cell} ipython3
+:alt: A grid of q15's larger miss, a step's or the rest after noise, in last bits, by response and corner
 for fmt, runs, wrong in fixed_found["steps"]:
     print(f"{fmt}: {runs} steps held for the tail, not settled exactly on the input in {wrong}")
 lowest15, below15 = {}, {}
@@ -3151,6 +3162,7 @@ its set smaller. Each one-section design at the set's edge, driven in the stage 
 input, keeps its states within the limit (CAT-SVF-DESIGN-027).
 
 ```{code-cell} ipython3
+:alt: The largest Q accepted at one section against the corner, for q31 and Q4.27 and for q15
 acc = fixed_found["accepted"]
 print(f"the Qs: {', '.join(str(q) for q in TABLE_QS)}; the resonances: {', '.join(f'{r:g}' for r in TABLE_RESONANCES)}")
 for fmt in ("q31", "q15"):

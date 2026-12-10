@@ -10,6 +10,7 @@
 // domain's do (test_log_domain.cpp), a point costing a call into the maths library in double.
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -163,7 +164,8 @@ namespace {
         EXPECT_LE(worst, 16.0) << "within 16 of q31's last bit";
         EXPECT_EQ(falls, 0u) << "it never falls as o rises";
         // The stage is the function.
-        for (const std::int32_t o : {-1, -k_one, -3 * k_one - 5000000, -12 * k_one - 12345}) {
+        for (const std::int32_t o :
+             std::array<std::int32_t, 4>{{-1, -k_one, -3 * k_one - 5000000, -12 * k_one - 12345}}) {
             EXPECT_EQ(octaves_to_frequency<q7_24>::value(o), cd::exp2_q31(o));
         }
     }

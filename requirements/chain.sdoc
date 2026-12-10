@@ -195,7 +195,9 @@ Through a frame-synchronous chain it returns nothing: it writes exactly N L/M fr
 types, whatever came before. Through a chain that is not frame-synchronous a fixed block returns
 its count, ``[[nodiscard]]``, as the dynamic entry always does. A fixed block that is not a whole
 number of the chain's input groups, or a fixed output block of another size than the chain writes
-for its input block, does not compile.
+for its input block, does not compile. A control's length is in no type, so an entry that takes a
+fixed block and a control checks it at run time (CAT-CHAIN-021); a fixed control of another
+length than the block's frames does not compile.
 <<<
 
 [REQUIREMENT]
@@ -278,4 +280,62 @@ answers to, or that two do, does not compile, with the member's message.
 RATIONALE: >>>
 Where a chain's type depends on a template parameter the member is written
 ``m_chain.template stage<T>()``; the function is written without ``template``.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CHAIN-021
+TITLE: The entries with controls
+KIND: Promise
+WHEN: ``process`` is called on a chain that holds a stage with a control.
+THEN: >>>
+It takes each control after ``out`` as ``control<Stage, Unit>(values)``, ``values`` a contiguous
+container of the control port's sample type, in any order, and hands each stage its control's
+values for the frames it runs; it has no entry without them. In every build it checks, after the
+input's frames and before the output's room, that each control holds one value for each frame of
+the input (``check::control_length``). A chain without a control keeps its entries as they were.
+<<<
+RATIONALE: >>>
+A control is named by the stage it drives and its unit, so the order of a call's arguments
+carries nothing; its length is the call's, which no type holds.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CHAIN-022
+TITLE: A call's controls, refused in order
+KIND: Promise
+WHEN: A call's controls are not the chain's.
+THEN: >>>
+It does not compile, and only the first of these that fails prints: the chain takes no control; a
+control not given as ``control<Stage, Unit>(values)``; one that names no controlled stage of the
+chain; a unit its stage does not take; a control given twice; a control the call does not give;
+values that are not a contiguous container of the port's sample type; a fixed control whose
+length is not the block's frames.
+<<<
+RATIONALE: >>>
+One message, the first, names what to change; the rest would follow from it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CHAIN-023
+TITLE: The latency before a stage
+KIND: Promise
+WHEN: ``latency_before<T>()`` is called on a chain, ``T`` the type or the name of a stage in it.
+THEN: >>>
+It is the latency of the stages ahead of that stage, summed as ``latency()`` is: of the stages
+ahead of the holder that holds it and of those ahead of it inside, through chains, chains of
+their own block, ``named`` and ``steady``. A ``T`` no stage answers to does not compile.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CHAIN-024
+TITLE: A control over the output
+KIND: Promise
+WHEN: At the audit level, a call's control shares memory with its output.
+THEN: >>>
+The check ``check::buffers_overlap`` fails; at the boundary level nothing is checked.
+<<<
+RATIONALE: >>>
+The chain writes the output before a later stage reads its control, so a control in the output
+would be read after it was written over. That is a promise of the caller's, which an audit build
+checks.
 <<<

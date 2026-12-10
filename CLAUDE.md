@@ -326,7 +326,22 @@ cutoff at signal rate, which is CS's fourth; the generators' amendment; then the
 MIDI queue by decisions of their own, and last the chain that holds the chain that makes its
 control). By S24 D55 is accepted with it. The rows and sections D61 amends keep their words
 until the pull request that changes the header each describes. Where CC stands to C9's freeze
-he has not yet said. Nothing of it is built, and no contract header has changed for it.
+he has not yet said. Its first part is written: the contract. `catenae/unit.h` (the four units)
+and `control_port<Format, Unit>` in `port.h`, the fourth signal kind, joining a plain mono
+interleaved port of its format in either direction; a stage's `controls`
+(`control_list<...>`), its `run` that takes each control after `out` and its `run_held`, and no
+`run` of four arguments (`stage_traits.h`); the chain's entries, `process(..., out,
+control<Stage, Unit>(values)...)` in any order, eight refusals each printing alone,
+`check::control_length` (code 10) at the boundary and `buffers_overlap` at audit, the rule of
+where a control may enter, `latency_before<T>()`, a flush run held (`chain.h`); `named` and
+`steady` carrying a control, and `parallel`, `planar_section`, `oversample`, `agc`'s weighting,
+`feeding` and `fed_by` refusing one. Its battery is `catenae_tests_control`
+(`tests/test_control*.cpp`, the fixtures `tests/fixtures/catenae_fixtures/controlled.h`, the
+harness's five control checks and its event check, each failing its broken fixture), with 28
+compile-fail cases (`tests/compile_fail/control_*`, `joint_control_*`, over `cf_control.h`); its
+requirements are `requirements/unit.sdoc` and `control.sdoc` with rows in thirteen others; its
+page is `docs/contracts/control.md`, the event an assumption (AOU-017); the ratchet's rows are
+`bench/icount/control_main.cpp`'s five, their baselines Bench run 48463408036's.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design
@@ -815,7 +830,7 @@ junction, mailbox and analyzer contract pages, the glossary, the card and requir
 `CAT-LIB`), `docs/inspections/` the records an inspection verifies a library requirement by,
 `design/` the design notebooks (`README.md`, each header's depth verdict, until the notebooks
 come), `docs/design/` the design documents a stage is written from (`svf.md`,
-`fft_lengths.md`; `control.md`, D61's, not yet built; CA's third pull request moves `svf.md`
+`fft_lengths.md`; `control.md`, D61's, its first part built; CA's third pull request moves `svf.md`
 into `design/`),
 `docs/assumptions.md` (AOU-nnn) and `docs/deviations.md` (DEV-nnn); `.github/workflows/` CI
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).

@@ -32,6 +32,7 @@ public header.
 | `is_in_place` | `static constexpr bool`: whether `in.data() == out.data()` is allowed. Only with one port type, `input_group` 1 and `max_outputs_for(n) == n` (@reqref{CAT-STAGE-005}). |
 | `has_exact_latency`, `exact_latency` | Whether every frequency is delayed alike, and if so by how much: a reduced ratio of output frames (D39). |
 | `run(state&, workspace&, in, out) const noexcept` | The work, trusted: consumes all of `in`, returns the frames written to `out`. No allocation, no failure, no boundary check. |
+| `controls`, `run(state&, workspace&, in, out, c...)`, `run_held(state&, workspace&, in, out)` | A stage that takes controls lists its control ports as `controls`, has a `run` that takes each one's view after `out` and a held form that takes none, and has no `run` of four arguments; a stage with no `controls` takes none (@reqref{CAT-STAGE-020}). The held form is `run` with every control repeating its last value (@reqref{CAT-STAGE-021}). The @ref control_contract "control contract" says the rest. |
 | `outputs_for(const state&, n)` | Exactly what the next call of n frames writes. |
 | `frames_needed(const state&, k)` | The smallest n with `outputs_for(n) >= k`. |
 | `max_outputs_for(n)` | `static constexpr`: a bound on any call of n frames from any state, non-decreasing in n. |
@@ -85,6 +86,13 @@ has one `with_<member>()` for each member, which returns a copy with that member
 `compressor_spec{}.with_threshold_db(-18.0).with_ratio(4.0)`. Both are still aggregates, so a
 table of them is still written by position.
 
+**An event.** A stage may have members that act on its state between calls, `const noexcept`,
+called on the thread that runs the chain: a trigger, a phase set back. Applied after frame k, the
+call split there, an event gives the same bits however the frames either side are divided into
+calls (@reqref{CAT-STAGE-023}); a stage with a control computes what it determines once a frame
+for every channel (@reqref{CAT-STAGE-022}). The @ref control_contract "control contract" says
+where an event acts in a chain.
+
 **The law.** When frames reach a stage in whole multiples of q, it trails or leads by at most
 its `max_shortfall` or `max_lead` scaled by (group - gcd(q, group)) / (group - 1), and by
 nothing when q is a whole number of groups (PLAN.md section 3.2, @reqref{CAT-STAGE-010}).
@@ -98,4 +106,5 @@ generic tests (`tests/support/catenae_test/harness.h`), which every stage and ch
 counts (@reqref{CAT-STAGE-009}), the arrival numbers (@reqref{CAT-STAGE-010}), a reset over any
 bytes (@reqref{CAT-STAGE-011}) and any chunking (@reqref{CAT-STAGE-012}). Each test proves
 itself on the fixture stages and on a stage broken in the one way it exists to find
-(`tests/test_harness.cpp`).
+(`tests/test_harness.cpp`). A stage with controls is driven with them through each, and the
+control contract's checks are its own (@reqref{CAT-CONTROL-009}).

@@ -43,3 +43,13 @@ THEN: >>>
 ``name<Name>(stage)`` is ``named<Name, Stage>`` made from ``stage``, its type deduced;
 ``named<Name, T>`` of a ``T`` that is not a stage does not compile.
 <<<
+
+[REQUIREMENT]
+UID: CAT-NAMED-004
+TITLE: A named stage's control
+KIND: Promise
+WHEN: A stage with a control is named.
+THEN: >>>
+Its entries carry the name, ``control_at<named<Name, Stage>, Port>``, and a call names its
+control by ``Name``.
+<<<

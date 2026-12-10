@@ -50,3 +50,13 @@ The factor is other than 2 or 4, the stage changes the rate or is not frame-sync
 inner delay makes the latency whole.
 <<<
 THEN: The oversampler does not compile.
+
+[REQUIREMENT]
+UID: CAT-OVERSAMPLE-004
+TITLE: No control inside
+KIND: Promise
+WHEN: ``oversample`` wraps a stage with a control.
+THEN: >>>
+It does not compile, by CAT-CONTROL-005: inside it the stage follows an ``up2`` and runs at a
+rate that is not the call's.
+<<<

@@ -19,8 +19,9 @@
 /// | Reached  | `strip.stage<Name>()` and `stage_state<Name>(state)`, by the whole type, or by position             |
 /// | Made     | by the stage's constructors, from a stage (`trim{stage}`), or by `name<Name>(stage)`, deduced       |
 /// | Size     | the stage's: the name adds no byte to a configuration, a state or a workspace, and no instruction   |
+/// | Controls | its stage's, each entry carrying the name, so a call names a control by `Name`                      |
 ///
-/// Its requirements, @reqref{CAT-NAMED-001} to @reqref{CAT-NAMED-003}, are in
+/// Its requirements, @reqref{CAT-NAMED-001} to @reqref{CAT-NAMED-004}, are in
 /// `requirements/named.sdoc`.
 //
 // Copyright 2026 Timothy Place

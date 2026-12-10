@@ -40,15 +40,16 @@ CATENAE_BEGIN_NAMESPACE
 /// What failed. Boundary codes are below 64, audit codes from 64.
 enum class check : std::uint8_t {
     // Boundary: where a caller's buffers enter, in every build.
-    input_not_whole_frames = 1, ///< an input that is not a whole number of frames
-    output_too_small       = 2, ///< an output that cannot hold outputs_for(n) frames
-    flush_output_too_small = 3, ///< a flush output that cannot hold one burst
-    push_too_large         = 4, ///< a push above the junction's largest push
-    pull_too_large         = 5, ///< a pull above the junction's target
-    request_too_large      = 6, ///< a fed_by request above its MaxRequest
-    fft_frame_size         = 7, ///< an FFT frame that is not N/2 + 1 bins
-    fft_scratch_size       = 8, ///< an FFT's scratch that is not fft_scratch_size<S>(N) entries
-    fft_backend_setup      = 9, ///< an FFT back end that could not make its setup (vDSP's, at load)
+    input_not_whole_frames = 1,  ///< an input that is not a whole number of frames
+    output_too_small       = 2,  ///< an output that cannot hold outputs_for(n) frames
+    flush_output_too_small = 3,  ///< a flush output that cannot hold one burst
+    push_too_large         = 4,  ///< a push above the junction's largest push
+    pull_too_large         = 5,  ///< a pull above the junction's target
+    request_too_large      = 6,  ///< a fed_by request above its MaxRequest
+    fft_frame_size         = 7,  ///< an FFT frame that is not N/2 + 1 bins
+    fft_scratch_size       = 8,  ///< an FFT's scratch that is not fft_scratch_size<S>(N) entries
+    fft_backend_setup      = 9,  ///< an FFT back end that could not make its setup (vDSP's, at load)
+    control_length         = 10, ///< a control that is not one value for each frame of the input
     // Preconditions of the vocabulary, in every build.
     expected_empty     = 32, ///< value(), operator* or operator-> of an expected with none
     expected_not_error = 33, ///< error() of an expected that holds a value

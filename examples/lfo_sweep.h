@@ -38,7 +38,8 @@ namespace example {
                                                              .with_q(4.0f)
                                                              .with_ramp_frames(64);
 
-    /// The corners a control reaches: 100 Hz to 8 kHz. A control outside is the nearest.
+    /// The corners a control reaches: 100 Hz to 8 kHz, written as the spec is, in cycles per
+    /// sample. The control itself is a fraction of Nyquist, and a control outside is the nearest.
     inline constexpr catenae::svf_control_range<float> lfo_range = catenae::svf_control_range<float>{}
                                                                        .with_lowest_frequency(100.0f / 48000.0f)
                                                                        .with_highest_frequency(8000.0f / 48000.0f);
@@ -56,7 +57,7 @@ namespace example {
 
     // ANCHOR: lfo
     /// The LFO: a tone of half a hertz, two octaves each way about 1 kHz, as a fraction of
-    /// Nyquist. log2(1000 / 24000) is -4.585 octaves.
+    /// Nyquist. The gain is 2 with no ramp (its 0 frames); log2(1000 / 24000) is -4.585 octaves.
     inline constexpr auto lfo = catenae::emit{catenae::tone<float, 1>{0.5 / 48000.0, 1.0f}}
                                 | catenae::gain<float, 1>{2.0f, 0} | catenae::offset<float, 1>{-4.5849625f}
                                 | catenae::octaves_to_frequency<float>{};

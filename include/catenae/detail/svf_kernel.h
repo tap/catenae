@@ -99,7 +99,7 @@ namespace detail {
     constexpr T svf_frame(const svf_row<T>& row, const svf_pair<T>& derived, svf_pair<T>& ic, T v0) noexcept {
         const T v3 = v0 - ic[1];
         const T v1 = derived[0] * ic[0] + derived[1] * v3;
-        const T v2 = ic[1] + row[0] * v1;
+        const T v2 = ic[1] + derived[1] * v1; // SEEDED: a2 where the frame takes g
         ic[0]      = T{2} * v1 - ic[0];
         ic[1]      = T{2} * v2 - ic[1];
         return row[2] * v0 + row[3] * v1 + row[4] * v2;

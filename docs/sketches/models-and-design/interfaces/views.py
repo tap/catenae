@@ -9,10 +9,11 @@ sources and SVG drawn by the jar CATENAE_PLANTUML names, in check_model.py's sty
 - interfaces: the contract layer's operations, each with what it takes and gives, and biquad,
   its designer, handoff and mailbox with their template parameters and the operations each
   declares or redefines;
-- calls: which part's operation calls which other part's, from the `perform`s, and the include
-  dependencies declared between parts;
-- handoff_threads and redesign_across_threads: each interaction as a sequence, each message the
-  operation it calls, with what it takes and gives and the requirements that pin it.
+- calls: which part's operation calls which other part's, from the `perform`s, and the
+  dependencies declared between parts, drawn as "uses";
+- handoff_threads and redesign_across_threads: each interaction as a sequence in the order its
+  successions give (messages.py reads it; an interaction they leave unordered is refused), each
+  message the receiver's operation, with what it takes and gives and the requirements that pin it.
 It reads the export through check_model.py's reader and generate.py's, so what it draws is what
 the export carries. It is the amendment's evidence, not the views PR 4 would add.
 """
@@ -24,8 +25,9 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[4] / "scripts"))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from check_model import PUML_HEAD, Facts, ident, puml_name  # noqa: E402
+from check_model import PUML_HEAD, ident, puml_name  # noqa: E402
 from generate import Generator  # noqa: E402
+import messages  # noqa: E402
 
 CONTRACT = ["CatenaeContracts::Stage", "CatenaeContracts::RestsAtZero", "CatenaeContracts::Designed",
             "CatenaeContracts::MadeByDesigner", "CatenaeContracts::Designer", "CatenaeContracts::Junction",
@@ -38,13 +40,22 @@ def short(q: str) -> str:
     return q.split("::")[-1]
 
 
+def parameters(g: Generator, d: str | None) -> str:
+    """A definition's parameters as the view prints them: direction, name and type."""
+    m, out = g.m, []
+    for rel, c in m.children(d or ""):
+        if rel.get("@type") == "ReturnParameterMembership" or c.get("direction"):
+            direction = "return" if rel.get("@type") == "ReturnParameterMembership" else c["direction"]
+            out.append(f"{direction} {m.name(c)} : {short(g.type_q(c['@id']) or 'any')}")
+    return ", ".join(out)
+
+
 def signature(g: Generator, action: dict) -> str:
     m = g.m
-    name = m.name(action) or m.name(m.by_id.get(g.redefined(action["@id"]) or "", {}))
-    d = g.action_def(action["@id"])
-    params = ", ".join(f"{dr} {n} : {short(t)}" for n, dr, t in g.parameters(d))
-    mutating = " «mutating»" if "Mutating" in m.metadata(d) else ""
-    return f"{name}({params}){mutating}"
+    d = g.defining(action["@id"])
+    mutating = " «mutating»" if "Mutating" in g.meta(d) else ""
+    static = "{static} " if "Static" in g.meta(d) else ""
+    return f"{static}{g.name_of(action['@id'])}({parameters(g, d)}){mutating}"
 
 
 def interfaces(g: Generator) -> str:
@@ -54,16 +65,17 @@ def interfaces(g: Generator) -> str:
         i = g.by_q[q]
         attributes = g.owned(i, "AttributeUsage")
         if q in FAMILY:
-            params = ", ".join(f"{m.name(a)} : {short(g.type_name(a['@id']) or 'any')}" for a in attributes)
+            params = ", ".join(f"{m.name(a)} : {short(g.type_q(a['@id']) or 'any')}" for a in attributes
+                               if "TemplateParameter" in g.meta(a["@id"]))
             head = f'class "{short(q)}<{params}>" as {puml_name(q)} <<{q.split("::")[0]}>>'
             fields = []
         else:
             head = f'abstract class "{short(q)}" as {puml_name(q)} <<contract>>'
-            fields = [f"  {{static}} {m.name(a)} : {short(g.type_name(a['@id']) or 'any')}\n" for a in attributes]
+            fields = [f"  {{static}} {m.name(a)} : {short(g.type_q(a['@id']) or 'any')}\n" for a in attributes]
         methods = []
-        for a in g.owned(i, "ActionUsage"):
-            if q in FAMILY and not (g.redefined(a["@id"]) or m.name(a)):
-                continue
+        for a in g.owned(i, "ActionUsage", "CalculationUsage"):
+            if not g.defining(a["@id"]):
+                continue  # an operation of the part's own, named for its performs alone
             mark = " {redefines}" if q in FAMILY and g.redefined(a["@id"]) else ""
             methods.append(f"  {signature(g, a)}{mark}\n")
         lines.append(f"{head} {{\n{''.join(fields)}{''.join(methods)}}}\n")
@@ -80,24 +92,30 @@ def calls(g: Generator) -> str:
     for e in m.of("PartDefinition"):
         part = m.q(e["@id"])
         for _, a in m.children(e["@id"]):
-            if a.get("@type") != "ActionUsage":
+            if a.get("@type") not in ("ActionUsage", "CalculationUsage"):
                 continue
-            name = m.name(a) or m.name(m.by_id.get(g.redefined(a["@id"]) or "", {}))
+            name = g.name_of(a["@id"])
             for _, p in m.children(a["@id"]):
                 if p.get("@type") != "PerformActionUsage":
                     continue
-                chain = [ident(x) for x in (m.by_id.get(m.referenced(p["@id"]), {}).get("chainingFeature") or [])]
+                target = m.by_id.get(m.referenced(p["@id"]) or "", {})
+                chain = [ident(x) for x in target.get("chainingFeature") or []]
                 if len(chain) == 2:
-                    callee = m.q(m.typing(chain[0]))
-                    edges.setdefault((part, callee), []).append(f"{name} → {m.name(m.by_id.get(chain[1], {}))}")
-    depends = []
+                    callee, op = m.q(m.typing(chain[0])), m.name(m.by_id.get(chain[1], {}))
+                elif target:
+                    callee, op = m.q(target["@id"]).rsplit("::", 1)[0], m.name(target)
+                else:
+                    continue
+                if callee != part:
+                    edges.setdefault((part, callee), []).append(f"{name} → {op}")
+    uses = []
     for d in m.of("Dependency"):
         for a in d.get("client") or []:
             for b in d.get("supplier") or []:
                 qa, qb = m.q(ident(a)), m.q(ident(b))
                 if qa.count("::") == 1 and qa.split("::")[0] == qb.split("::")[0]:
-                    depends.append((qa, qb))
-    nodes = sorted({x for pair in list(edges) + depends for x in pair})
+                    uses.append((qa, qb))
+    nodes = sorted({x for pair in list(edges) + uses for x in pair})
     lines = [PUML_HEAD, "left to right direction\n"]
     for package in sorted({n.split("::")[0] for n in nodes}):
         lines.append(f'package "{package}" {{\n')
@@ -106,44 +124,38 @@ def calls(g: Generator) -> str:
     for (a, b), labels in edges.items():
         label = "\\n".join(labels)
         lines.append(f"{puml_name(a)} --> {puml_name(b)} : {label}\n")
-    for a, b in depends:
+    for a, b in uses:
         if (a, b) not in edges:
-            lines.append(f"{puml_name(a)} ..> {puml_name(b)} : includes\n")
+            lines.append(f"{puml_name(a)} ..> {puml_name(b)} : uses\n")
     return "".join(lines) + "@enduml\n"
 
 
-def sequences(g: Generator, facts: Facts) -> dict[str, str]:
-    m = g.m
-    out: dict[str, list[str]] = {}
-    ends: dict[str, dict[str, str]] = {}
-    for msg in facts.messages:
-        occurrence = msg["name"].rsplit("::", 1)[0]
-        for end, part in zip((msg["from"], msg["to"]), msg["parts"]):
-            ends.setdefault(occurrence, {}).setdefault(str(end), part or "?")
-    for occurrence, lifelines in ends.items():
-        out[occurrence] = [PUML_HEAD] + [f'participant "{e} : {short(p)}" as {e}\n' for e, p in lifelines.items()]
-    for msg in facts.messages:
-        occurrence = msg["name"].rsplit("::", 1)[0]
-        d = g.by_q.get(msg["item"] or "")
-        params = ", ".join(f"{dr} {n} : {short(t)}" for n, dr, t in g.parameters(d)) if d else "?"
-        # The receiver's operation of that action def, by its name in the receiver's contract.
-        member = short(msg["item"] or "?")
-        receiver = g.by_q.get(msg["parts"][1] or "") if len(msg["parts"]) > 1 else None
-        for x in g.lineage(receiver) if receiver else []:
-            named = [a for a in g.owned(x, "ActionUsage") if g.action_def(a["@id"]) == d and m.name(a)]
-            if named:
-                member = m.name(named[0])
-                break
-        label = "\\n".join([f"{member}({params})", *(msg["pinned"] or [])])
-        out[occurrence].append(f"{msg['from']} -> {msg['to']} : {label}\n")
+def sequences(g: Generator) -> dict[str, str]:
+    """Each interaction in the order its successions give; one they leave unordered is refused."""
+    interactions, _, _ = messages.read(g.m)
+    out = {}
+    for it in interactions:
+        if not it["ordered"]:
+            raise SystemExit(f"views: {it['name']}'s messages are not ordered by its successions")
+        lines = [PUML_HEAD]
+        seen = {}
+        for msg in it["messages"]:
+            for who, kind in ((msg["from"], "Thread"), (msg["to"], short(msg["to_type"]))):
+                if who not in seen:
+                    seen[who] = puml_name(who).replace(".", "_")
+                    lines.append(f'participant "{who} : {kind}" as {seen[who]}\n')
+        for msg in it["messages"]:
+            label = "\\n".join([f"{msg['operation']}({parameters(g, msg['definition'])})", *msg["pinned"]])
+            lines.append(f"{seen[msg['from']]} -> {seen[msg['to']]} : {label}\n")
+        out[it["name"]] = "".join(lines) + "@enduml\n"
     names = {"HandoffThreads": "handoff_threads", "RedesignAcrossThreads": "redesign_across_threads"}
-    return {names.get(short(o), short(o)): "".join(v) + "@enduml\n" for o, v in out.items()}
+    return {names.get(short(o), short(o)): v for o, v in out.items()}
 
 
 def main() -> int:
     export, library, out = sys.argv[1:]
     g = Generator(json.loads(pathlib.Path(export).read_text()), json.loads(pathlib.Path(library).read_text()))
-    sources = {"interfaces": interfaces(g), "calls": calls(g), **sequences(g, Facts(g.m))}
+    sources = {"interfaces": interfaces(g), "calls": calls(g), **sequences(g)}
     target = pathlib.Path(out)
     target.mkdir(parents=True, exist_ok=True)
     for key, text in sources.items():

@@ -8,98 +8,141 @@ package RecursiveFilters {
      */
     private import ScalarValues::*;
     private import CatenaeMetadata::*;
-    private import CatenaeContracts::Format;
+    private import CatenaeContracts::*;
     private import CatenaeLibraryRequirements::*;
 
     dependency from RecursiveFilters to Contracts;
 
     enum def BiquadOverflow {
         doc /* What a fixed-point section does with a joint past its word. */
+        @Underlying { type = "std::uint8_t"; }
         unchecked;
         saturates;
     }
 
-    item def Rows {
-        doc /* A cascade's sections, b0, b1, b2, a1 and a2 each, in the stage's coefficient type. */
+    item def BiquadSpec :> Spec {
+        doc /* What the biquad's designer is asked for. */
+        @Spelled { cpp = "catenae::biquad_spec"; declaration = "struct biquad_spec;"; }
     }
-    item def Numbers {
-        doc /* What a design says of itself: latency, tails and residue. */
+    item def BiquadRows {
+        doc /* A cascade's sections, in order. */
+        @Spelled { cpp = "typename {P}::table_type"; }
     }
-
-    action def CascadeBlock {
-        doc /* biquad_cascade_block: a block of frames through every section, channel by channel,
-             * the state's histories carried. */
-        in rows : Rows;
-        inout st : CatenaeContracts::State;
-        in input : CatenaeContracts::Frames;
-        out output : CatenaeContracts::Frames;
+    item def BiquadNumbers {
+        doc /* What a biquad design says of itself. */
+        @Spelled { cpp = "catenae::biquad_numbers"; declaration = "struct biquad_numbers;"; }
     }
-    action def FixedBlock {
-        doc /* biquad_fixed_block: the same in fixed point, Q2.30 rows and a gain shift, its joints
-             * wrapping or saturating. */
-        in rows : Rows;
-        in shift : Integer;
-        inout st : CatenaeContracts::State;
-        in input : CatenaeContracts::Frames;
-        out output : CatenaeContracts::Frames;
+    item def SvfSpec :> Spec {
+        doc /* What the state-variable filter's designer is asked for. */
+        @Spelled { cpp = "catenae::svf_spec<{S}>"; declaration = "template <typename S> struct svf_spec;"; }
     }
-    action def FromTable {
-        doc /* A design from its rows and numbers, checked: poles inside the unit circle,
-             * coefficients finite, a gain shift of 0 to 3 in fixed point. */
-        in rows : Rows;
-        in numbers : Numbers;
-        out design : CatenaeContracts::Design;
+    item def SvfRows {
+        doc /* A state-variable design's sections, in order. */
+        @Spelled { cpp = "typename {P}::table_type"; }
     }
-    action def SvfFrame {
-        doc /* svf_frame: one frame of one section over the design's words. */
-        in row : Rows;
-        inout st : CatenaeContracts::State;
-        in input : CatenaeContracts::Frames;
-        out output : CatenaeContracts::Frames;
+    item def SvfNumbers {
+        doc /* What a state-variable design says of itself. */
+        @Spelled { cpp = "catenae::svf_numbers"; declaration = "struct svf_numbers;"; }
     }
-    action def SvfRampRow {
-        doc /* svf_ramp_row: a ramp frame's words, the goal less a step times the frames left. */
-        in goal : Rows;
-        in left : Natural;
-        out row : Rows;
-    }
-    action def SvfDerived {
-        doc /* svf_derived: a1 and a2 from g and k. */
-        in row : Rows;
-        out derived : Rows;
-    }
-    action def SvfCheck {
-        doc /* svf_damped and svf_sum_fits: whether a section's words are damped, and whether its
-             * sums fit the fixed-point kernel's word. */
-        in row : Rows;
-        out holds : Boolean;
+    item def SvfDerived {
+        doc /* The words a state-variable design derives from its rows. */
+        @Spelled { cpp = "typename {P}::derived_type"; }
     }
 
-    part def Biquad :> CatenaeContracts::Stage, CatenaeContracts::RestsAtZero,
-                       CatenaeContracts::Designed, CatenaeContracts::MadeByDesigner {
+    calc def BiquadFromTable {
+        doc /* A biquad design from its rows and numbers, checked. */
+        @Static;
+        @Nothrow;
+        in rows : BiquadRows;
+        in numbers : BiquadNumbers;
+        in gain_shift : Int;
+        return design : Itself;
+    }
+    calc def SvfFromTable {
+        doc /* A state-variable design from its rows and numbers, checked. */
+        @Static;
+        @Nothrow;
+        in rows : SvfRows;
+        in numbers : SvfNumbers;
+        in ramp_frames : Word32;
+        return design : Itself;
+    }
+    calc def RampedMake {
+        doc /* The ramped biquad of a designer's design and a ramp length. */
+        @Static;
+        @Nothrow;
+        in spec : BiquadSpec;
+        in ramp_frames : Word32;
+        return made : Made;
+    }
+    calc def BiquadTable {
+        doc /* A biquad design's sections. */
+        @Nothrow;
+        return rows : BiquadRows { @ConstReference; }
+    }
+    calc def BiquadNumbersOf {
+        doc /* A biquad design's numbers. */
+        @Nothrow;
+        return numbers : BiquadNumbers { @ConstReference; }
+    }
+    calc def SvfRowsOf {
+        doc /* A state-variable design's sections. */
+        @Nothrow;
+        return rows : SvfRows { @ConstReference; }
+    }
+    calc def SvfDerivedOf {
+        doc /* A state-variable design's derived words. */
+        @Nothrow;
+        return derived : SvfDerived { @ConstReference; }
+    }
+    calc def SvfNumbersOf {
+        doc /* A state-variable design's numbers. */
+        @Nothrow;
+        return numbers : SvfNumbers { @ConstReference; }
+    }
+    calc def RampFrames {
+        doc /* A design's ramp length. */
+        @Nothrow;
+        return frames : Word32;
+    }
+    calc def GainShift {
+        doc /* A fixed-point design's gain shift. */
+        @Nothrow;
+        @CallForm { reason = "static in floating point and a member in fixed point, by the format"; }
+        return shift : Int;
+    }
+
+    part def Biquad :> Stage, Plain, RestsAtZero, Designed, MadeByDesigner {
         doc /* biquad<S, Ch, Sections, Overflow>: a cascade of second-order sections. */
         @Owns { paths = "include/catenae/biquad.h"; }
         @Public { header = "include/catenae/biquad.h"; }
         @Specified { documents = "requirements/biquad.sdoc"; }
-        attribute S : Format;
-        attribute Ch : Natural;
-        attribute Sections : Natural;
-        attribute Overflow : BiquadOverflow;
+        #TemplateParameter attribute S : Format;
+        #TemplateParameter attribute Ch : Size;
+        #TemplateParameter attribute Sections : Size;
+        #TemplateParameter attribute Overflow : BiquadOverflow;
+        port :>> input {
+            attribute :>> format = S;
+            attribute :>> channels = Ch;
+        }
+        port :>> output {
+            attribute :>> format = S;
+            attribute :>> channels = Ch;
+        }
 
         ref part designer : BiquadDesign {
-            doc /* make() asks it for a design; the latency, tails and residue are the design's. */
+            doc /* The design it runs, held by value. */
         }
-        ref part kernel : BiquadKernel {
-            doc /* The floating-point sections. */
-        }
-        ref part fixedKernel : IirFixed {
-            doc /* The fixed-point sections. */
-        }
+        ref part kernel : BiquadKernel;
+        ref part fixedKernel : IirFixed;
         action :>> run {
+            perform designer.table;
+            perform designer.gain_shift;
             perform kernel.biquad_cascade_block;
             perform fixedKernel.biquad_fixed_block;
         }
         action :>> make {
+            in :>> spec : BiquadSpec;
             perform designer.make;
         }
         action :>> latency {
@@ -111,8 +154,11 @@ package RecursiveFilters {
         action :>> practical_tail_frames {
             perform designer.practical_tail_frames;
         }
+        action :>> flush_residue {
+            perform designer.flush_residue;
+        }
     }
-    part def BiquadDesign :> CatenaeContracts::Designer {
+    part def BiquadDesign :> Designer {
         doc /* biquad_design<S, Sections>: the cookbook's designs and the Butterworth's, their
              * fixed-point scaling, tails and residue, made once outside the audio path. */
         @Owns {
@@ -124,107 +170,185 @@ package RecursiveFilters {
         }
         @Public { header = "include/catenae/biquad_design.h"; }
         @Specified { documents = "requirements/biquad_design.sdoc"; }
-        attribute S : Format;
-        attribute Sections : Natural;
-        action from_table : FromTable;
-        action latency : CatenaeContracts::LatencyOf;
-        action tail_frames : CatenaeContracts::Tail;
-        action practical_tail_frames : CatenaeContracts::Tail;
+        #TemplateParameter attribute S : Format;
+        #TemplateParameter attribute Sections : Size;
+        action :>> make {
+            in :>> spec : BiquadSpec;
+        }
+        action from_table : BiquadFromTable;
+        action table : BiquadTable;
+        action numbers : BiquadNumbersOf;
+        action gain_shift : GainShift;
+        action latency : LatencyOf {
+            @Nothrow;
+        }
+        action tail_frames : Tail {
+            @Nothrow;
+        }
+        action practical_tail_frames : PracticalTail {
+            @Nothrow;
+        }
+        action flush_residue : Residue {
+            @Nothrow;
+        }
     }
-    part def BiquadKernel :> CatenaeContracts::Component {
+    part def BiquadKernel :> Component {
         doc /* The floating section, transposed direct form II, a frame at a time or over a block. */
         @Owns { paths = "include/catenae/detail/biquad_kernel.h"; }
         @Specified { documents = "requirements/biquad_kernel.sdoc"; }
-        action biquad_cascade_block : CascadeBlock;
+        action biquad_cascade_block;
+        action biquad_cascade_frame;
     }
-    part def IirFixed :> CatenaeContracts::Component {
+    part def IirFixed :> Component {
         doc /* The fixed-point sections, wrapping or saturating. */
         @Owns { paths = "include/catenae/detail/iir_fixed.h"; }
         @Specified { documents = "requirements/iir_fixed.sdoc"; }
-        action biquad_fixed_block : FixedBlock;
+        action biquad_fixed_block;
+        action biquad_fixed_frame;
+        action shift_toward_zero;
+        action twos_complement;
     }
-    part def RampedBiquad :> CatenaeContracts::Stage, CatenaeContracts::RestsAtZero,
-                             CatenaeContracts::Designed {
+    part def RampedBiquad :> Stage, Plain, Resets, Designed {
         doc /* ramped_biquad<S, Ch, Sections, Overflow>: a biquad at rest that ramps every
              * coefficient to a new filter. */
         @Owns { paths = "include/catenae/ramped_biquad.h"; }
         @Public { header = "include/catenae/ramped_biquad.h"; }
         @Specified { documents = "requirements/ramped_biquad.sdoc"; }
-        attribute S : Format;
-        attribute Ch : Natural;
-        attribute Sections : Natural;
-        attribute Overflow : BiquadOverflow;
+        #TemplateParameter attribute S : Format;
+        #TemplateParameter attribute Ch : Size;
+        #TemplateParameter attribute Sections : Size;
+        #TemplateParameter attribute Overflow : BiquadOverflow;
+        port :>> input {
+            attribute :>> format = S;
+            attribute :>> channels = Ch;
+        }
+        port :>> output {
+            attribute :>> format = S;
+            attribute :>> channels = Ch;
+        }
 
+        ref part designer : BiquadDesign;
         ref part kernel : BiquadKernel;
         ref part fixedKernel : IirFixed;
+        action make : RampedMake {
+            perform designer.make;
+        }
         action :>> run {
             doc /* At rest, the biquad's block; while a ramp runs, a frame at a time. */
+            perform designer.table;
+            perform designer.gain_shift;
             perform kernel.biquad_cascade_block;
             perform fixedKernel.biquad_fixed_block;
+            perform kernel.biquad_cascade_frame;
+            perform fixedKernel.biquad_fixed_frame;
+            perform fixedKernel.shift_toward_zero;
+            perform fixedKernel.twos_complement;
+        }
+        action :>> latency {
+            perform designer.latency;
+        }
+        action :>> tail_frames {
+            perform designer.tail_frames;
+        }
+        action :>> practical_tail_frames {
+            perform designer.practical_tail_frames;
+        }
+        action :>> flush_residue {
+            perform designer.flush_residue;
         }
     }
-    part def Svf :> CatenaeContracts::Stage, CatenaeContracts::RestsAtZero,
-                    CatenaeContracts::Designed, CatenaeContracts::MadeByDesigner {
-        doc /* svf<S, Ch, Sections>: the state-variable filter whose design moves, ramped to. */
-        @Owns { paths = "include/catenae/svf.h"; }
+    part def Svf :> Stage, Plain, Resets, Designed, MadeByDesigner {
+        doc /* svf<S, Ch, Sections>: the state-variable filter whose design moves, ramped to. Its
+             * kernel's functions are the design notebook's units. */
+        @Owns { paths = ("include/catenae/svf.h", "include/catenae/detail/svf_kernel.h"); }
         @Public { header = "include/catenae/svf.h"; }
         @Specified { documents = "requirements/svf.sdoc"; }
         @Detailed { notebook = "design/svf.md"; }
-        attribute S : Format;
-        attribute Ch : Natural;
-        attribute Sections : Natural;
+        #TemplateParameter attribute S : Format;
+        #TemplateParameter attribute Ch : Size;
+        #TemplateParameter attribute Sections : Size;
+        port :>> input {
+            attribute :>> format = S;
+            attribute :>> channels = Ch;
+        }
+        port :>> output {
+            attribute :>> format = S;
+            attribute :>> channels = Ch;
+        }
 
         ref part designer : SvfDesign;
-        ref part kernel : SvfKernel;
         action :>> run {
-            perform kernel.svf_frame;
-            perform kernel.svf_ramp_row;
-            perform kernel.svf_derived;
+            perform designer.rows;
+            perform designer.'derived';
+            perform svf_frame;
+            perform svf_ramp_row;
+            perform svf_derived;
         }
         action :>> make {
+            in :>> spec : SvfSpec;
             perform designer.make;
         }
+        action :>> latency {
+            perform designer.latency;
+        }
+        action :>> tail_frames {
+            perform designer.tail_frames;
+        }
+        action :>> practical_tail_frames {
+            perform designer.practical_tail_frames;
+        }
+        action :>> flush_residue {
+            perform designer.flush_residue;
+        }
+        action svf_frame;
+        action svf_ramp_row;
+        action svf_derived;
+        action svf_damped;
+        action svf_sum_fits;
+        action svf_word_of;
+        action svf_finite_number;
+        action svf_finite;
     }
-    part def SvfKernel :> CatenaeContracts::Component {
-        doc /* The state-variable filter's frame, its ramp's words and the words derived from g
-             * and k, in floating point and over 32- and 64-bit states in fixed point. Shared by
-             * the stage and its designer, so a part of its own: owned by the stage, the designer's
-             * include of it made the two parts a cycle. */
-        @Owns { paths = "include/catenae/detail/svf_kernel.h"; }
-        @Specified { documents = "requirements/svf.sdoc"; }
-        @Detailed { notebook = "design/svf.md"; }
-        action svf_frame : SvfFrame;
-        action svf_ramp_row : SvfRampRow;
-        action svf_derived : SvfDerived;
-        action svf_damped : SvfCheck;
-        action svf_sum_fits : SvfCheck;
-    }
-    part def SvfDesign :> CatenaeContracts::Designer {
+    part def SvfDesign :> Designer {
         doc /* svf_design<S, Sections>: the designer that works in the stage's own type. */
         @Owns { paths = ("include/catenae/svf_design.h", "src/svf_design.cpp"); }
         @Public { header = "include/catenae/svf_design.h"; }
         @Specified { documents = "requirements/svf_design.sdoc"; }
         @Detailed { notebook = "design/svf.md"; }
-        attribute S : Format;
-        attribute Sections : Natural;
+        #TemplateParameter attribute S : Format;
+        #TemplateParameter attribute Sections : Size;
 
-        ref part kernel : SvfKernel;
+        ref part stage : Svf {
+            doc /* Its kernel's functions, which the designer calls to accept a row. */
+        }
         action :>> make {
-            doc /* The words a design holds, each section checked damped and its sums inside the
-                 * kernel's word. */
-            perform kernel.svf_derived;
-            perform kernel.svf_damped;
-            perform kernel.svf_sum_fits;
+            in :>> spec : SvfSpec;
+        }
+        action from_table : SvfFromTable {
+            perform stage.svf_derived;
+            perform stage.svf_damped;
+            perform stage.svf_sum_fits;
+            perform stage.svf_word_of;
+            perform stage.svf_finite_number;
+            perform stage.svf_finite;
+        }
+        action rows : SvfRowsOf;
+        action 'derived' : SvfDerivedOf;
+        action numbers : SvfNumbersOf;
+        action ramp_frames : RampFrames;
+        action latency : LatencyOf {
+            @Nothrow;
+        }
+        action tail_frames : Tail {
+            @Nothrow;
+        }
+        action practical_tail_frames : PracticalTail {
+            @Nothrow;
+        }
+        action flush_residue : Residue {
+            @Nothrow;
         }
     }
-
-    // What a part uses without calling it: a type, a constant, a word's width.
-    dependency from BiquadDesign to BiquadKernel;
-    dependency from BiquadDesign to IirFixed;
-    dependency from IirFixed to BiquadKernel;
-    dependency from RampedBiquad to Biquad;
-    dependency from RampedBiquad to BiquadDesign;
-    dependency from SvfKernel to IirFixed;
 
     part def RecursiveFiltersFamily {
         doc /* The family's components, and the library requirements each satisfies. */
@@ -234,7 +358,6 @@ package RecursiveFilters {
         part iirFixed : IirFixed;
         part rampedBiquad : RampedBiquad;
         part svf : Svf;
-        part svfKernel : SvfKernel;
         part svfDesign : SvfDesign;
 
         satisfy 'CAT-LIB-001' by biquad;
@@ -250,8 +373,7 @@ package RecursiveFilters {
         satisfy 'CAT-LIB-001' by svf;
         satisfy 'CAT-LIB-014' by svf;
         satisfy 'CAT-LIB-024' by svf;
+        satisfy 'CAT-LIB-025' by svf;
         satisfy 'CAT-LIB-013' by svfDesign;
-        satisfy 'CAT-LIB-024' by svfKernel;
-        satisfy 'CAT-LIB-025' by svfKernel;
     }
 }

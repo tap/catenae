@@ -64,33 +64,37 @@ package Contracts {
         @Owns { paths = "include/catenae/span.h"; }
         @Public { header = "include/catenae/span.h"; }
         @Specified { documents = "requirements/span.sdoc"; }
-        attribute T;
-        attribute Extent : Natural;
+        #TemplateParameter attribute T : CatenaeContracts::Type;
+        #TemplateParameter attribute Extent : CatenaeContracts::Size;
     }
     part def Expected :> CatenaeContracts::Component {
         doc /* expected<T, E> and status: what can fail returns one. */
         @Owns { paths = "include/catenae/expected.h"; }
         @Public { header = "include/catenae/expected.h"; }
         @Specified { documents = "requirements/expected.sdoc"; }
-        attribute T;
-        attribute E;
+        #TemplateParameter attribute T : CatenaeContracts::Type;
+        #TemplateParameter attribute E : CatenaeContracts::Type;
     }
     part def Ratio :> CatenaeContracts::Component {
         doc /* ratio and ratio_t<Up, Down>: an exact fraction, a type when compiling. */
         @Owns { paths = "include/catenae/ratio.h"; }
         @Public { header = "include/catenae/ratio.h"; }
         @Specified { documents = "requirements/ratio.sdoc"; }
-        attribute Up : Natural;
-        attribute Down : Natural;
+        @Spelled { cpp = "catenae::ratio_t"; }
+        @Struct;
+        #TemplateParameter attribute Up : CatenaeContracts::Word32;
+        #TemplateParameter attribute Down : CatenaeContracts::Word32;
     }
     part def Ports :> CatenaeContracts::Component {
         doc /* port<S, Ch, L>, spectrum and wire_port, and the joint between two ports. */
         @Owns { paths = "include/catenae/port.h"; }
         @Public { header = "include/catenae/port.h"; }
         @Specified { documents = "requirements/port.sdoc"; }
-        attribute S : Format;
-        attribute Ch : Natural;
-        attribute L : Layout;
+        @Spelled { cpp = "catenae::port"; }
+        @Struct;
+        #TemplateParameter attribute S : Format;
+        #TemplateParameter attribute Ch : CatenaeContracts::Size;
+        #TemplateParameter attribute L : Layout;
     }
     part def SampleFormat :> CatenaeContracts::Component {
         doc /* The sample formats: float, double, and fixed<Storage, F> tags over raw integers. */
@@ -120,16 +124,17 @@ package Contracts {
         @Owns { paths = "include/catenae/table_view.h"; }
         @Public { header = "include/catenae/table_view.h"; }
         @Specified { documents = "requirements/table_view.sdoc"; }
-        attribute T;
-        attribute N : Natural;
+        #TemplateParameter attribute T : CatenaeContracts::Type;
+        #TemplateParameter attribute N : CatenaeContracts::Size;
     }
     part def Named :> CatenaeContracts::Stage {
         doc /* named<Name, Stage>: a stage a chain finds by a name, at no byte. */
         @Owns { paths = "include/catenae/named.h"; }
         @Public { header = "include/catenae/named.h"; }
         @Specified { documents = "requirements/named.sdoc"; }
-        attribute Name;
-        attribute Stage;
+        @Holds { parameter = "Stage"; }
+        #TemplateParameter attribute Name : CatenaeContracts::Type;
+        #TemplateParameter attribute Stage : CatenaeContracts::Type;
     }
     part def OneToOne :> CatenaeContracts::Component {
         doc /* What a stage that writes a frame for each frame it reads declares. */
@@ -195,8 +200,11 @@ package Contracts {
         }
         @Public { header = "include/catenae/chain.h"; }
         @Specified { documents = "requirements/chain.sdoc"; }
-        attribute Stages[1..*];
-        action process : CatenaeContracts::Process;
+        @Holds { parameter = "Stages"; }
+        #TemplateParameter attribute Stages : CatenaeContracts::Type[1..*] ordered;
+        action process : CatenaeContracts::Process {
+            @CallForm { reason = "overloaded: the entries over spans, over containers and with controls"; }
+        }
         exhibit state :>> lifecycle : CatenaeLifecycle::ChainLifecycle;
     }
 

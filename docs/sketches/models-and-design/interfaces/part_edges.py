@@ -30,6 +30,11 @@ sys.path.insert(0, str(HERE.parents[3] / "scripts"))
 from check_model import Model, code_of, ident, includes  # noqa: E402
 
 LAYER = "Contracts"  # the contract layer's family: its edges are counted, and only its cycles held
+# A function's definition: a line whose return type stands before the name and its parenthesis
+# (the house layout writes both on one line); the line is not a statement that calls it.
+DEFINITION = re.compile(r"(?m)^(?!\s*(?:return|if|while|for|else|case|using|typedef)\b)"
+                        r"[^\n;=(){}]*?[\w>&*]\s+(\w+)\s*\(")
+DETAIL_CALL = re.compile(r"\bdetail::(\w+)\s*(?:<[^;(){}]*>)?\s*\(")
 
 
 def tarjan(graph: dict[str, set[str]]) -> list[list[str]]:
@@ -88,7 +93,7 @@ def slice_edges(m: Model, root: pathlib.Path) -> int:
                 if other and other != part and other.split("::")[0] == part.split("::")[0]:
                     code[part].add(other)
 
-    declared, calls = collections.defaultdict(set), []
+    declared, calls, unresolved, own_ops = collections.defaultdict(set), [], [], collections.defaultdict(set)
     for e in m.of("PartDefinition"):
         part = m.q(e["@id"])
         for _, c in m.children(e["@id"]):
@@ -96,13 +101,25 @@ def slice_edges(m: Model, root: pathlib.Path) -> int:
                 t = m.q(m.typing(c["@id"]))
                 if t.split("::")[0] == part.split("::")[0]:
                     declared[part].add(t)
-            if c.get("@type") == "ActionUsage":
-                for _, p in m.children(c["@id"]):
-                    if p.get("@type") == "PerformActionUsage":
-                        chain = [ident(x) for x in (m.by_id.get(m.referenced(p["@id"]), {}).get("chainingFeature") or [])]
-                        if len(chain) == 2:
-                            callee = m.q(m.typing(chain[0]))
-                            calls.append((part, m.name(c), callee, m.name(m.by_id.get(chain[1], {}))))
+            if c.get("@type") != "ActionUsage":
+                continue
+            own_ops[part].add(m.name(c))
+            for _, p in m.children(c["@id"]):
+                if p.get("@type") != "PerformActionUsage":
+                    continue
+                target = m.by_id.get(m.referenced(p["@id"]) or "")
+                chain = [ident(x) for x in (target or {}).get("chainingFeature") or []]
+                if target is None or len(chain) not in (0, 2):
+                    unresolved.append((part, m.name(c), "the performed feature resolves to no action"))
+                    continue
+                if len(chain) == 2:
+                    callee, name = m.q(m.typing(chain[0])), m.name(m.by_id.get(chain[1], {}))
+                else:
+                    callee, name = m.q(target["@id"]).rsplit("::", 1)[0], m.name(target)
+                if callee == "?" or not name:
+                    unresolved.append((part, m.name(c), "the callee's part or operation is not named"))
+                    continue
+                calls.append((part, m.name(c), callee, name))
     for d in m.of("Dependency"):
         for a in d.get("client") or []:
             for b in d.get("supplier") or []:
@@ -123,26 +140,49 @@ def slice_edges(m: Model, root: pathlib.Path) -> int:
     n_layer = sum(len(code[p]) for p in layer)
     n_code = sum(len(code[p]) for p in rest)
     n_decl = sum(len(declared[p]) for p in rest)
+    missing = sum(len(code[p] - declared[p]) for p in rest)
     print(f"slice: {len(files_of)} parts own files; part-level include edges within a package: "
           f"{n_layer} in the contract layer ({len(layer)} parts), {n_code} in the families "
-          f"({len(rest)} parts), {n_decl} declared there (ref part or dependency)")
+          f"({len(rest)} parts), {n_decl} declared there (ref part or dependency), {missing} not "
+          f"declared, which is free within a family")
     bad = 0
     for p in rest:
-        for q in sorted(code[p] - declared[p]):
-            print(f"  missing: {p} includes {q}'s file and declares neither a ref part nor a dependency")
-            bad += 1
         for q in sorted(declared[p] - code[p]):
             how = "reaches its file through another include" if q in reached[p] else "reaches none of its files"
             print(f"  declared, not included directly: {p} -> {q} ({how})")
-            bad += q not in reached[p]
-    cycles = tarjan({p: set(v) for p, v in code.items()})
-    print(f"  cycles among the slice's parts: {cycles or 'none'}")
+            if q not in reached[p]:
+                print(f"  FAIL: {p} declares {q} and reaches none of its files")
+                bad += 1
+    cycles = tarjan({p: set(v) for p, v in code.items()} | {p: set(v) for p, v in declared.items() if p not in code})
+    print(f"  cycles among the slice's parts, reported and not failed: {cycles or 'none'}")
 
-    print(f"slice: {len(calls)} performs")
+    for part, action, why in unresolved:
+        print(f"  FAIL: {part}.{action} has a perform the reader cannot resolve: {why}")
+        bad += 1
+    defines: dict[str, set[str]] = collections.defaultdict(set)
+    for f, part in owner.items():
+        for name in DEFINITION.findall(code_of(root / f)):
+            defines[name].add(part)
+    performed = {(p, callee, name) for p, _, callee, name in calls}
+    own = [c for c in calls if c[2] == c[0]]
+    across = [c for c in calls if c[2] != c[0]]
+    print(f"slice: {len(calls)} performs, {len(own)} of a part's own function and {len(across)} "
+          f"into another part")
+    blind = 0
     for part, action, callee, name in calls:
         mine = files_of.get(part, [])
         text = "".join(code_of(root / f) for f in mine)
-        named = re.search(rf"\b{re.escape(name or '?')}\b", text) is not None
+        named = re.search(rf"\b{re.escape(name)}\b", text) is not None
+        if callee == part:
+            ok = named and name in own_ops[part]
+            print(f"  {'ok' if ok else 'FAIL'}: {part}.{action} performs its own {name}: "
+                  f"{'named' if named else 'NOT NAMED'} in its code")
+            bad += not ok
+            continue
+        # The name search cannot fail where the caller's own code defines a function of the same
+        # name or the caller has an operation of that name: its text holds the name either way.
+        if part in defines.get(name, set()) or name in own_ops[part]:
+            blind += 1
         reach = closure(root, mine)
         direct = {t for f in mine for t in includes(root, f)[0]}
         theirs = set(files_of.get(callee, []))
@@ -155,6 +195,34 @@ def slice_edges(m: Model, root: pathlib.Path) -> int:
         bad += status != "ok"
         print(f"  {status}: {part}.{action} performs {callee}.{name}: "
               f"{'named' if named else 'NOT NAMED'} in its code, {how}")
+    print(f"  limit: {blind} of the {len(across)} performs into another part name an operation the "
+          f"caller's own code or model also names, so the name search cannot fail for them")
+
+    counts, outside = collections.Counter(), set()
+    for part, files in sorted(files_of.items()):
+        if part.split("::")[0] == LAYER:
+            continue
+        text = "".join(code_of(root / f) for f in files)
+        for name in sorted(set(DETAIL_CALL.findall(text))):
+            where = defines.get(name, set())
+            if not where:
+                counts["outside the slice"] += 1
+                outside.add(name)
+            elif part in where:
+                counts["its own"] += 1
+            elif any(w.split("::")[0] == LAYER for w in where):
+                # A name the contract layer defines is the layer's: a variable initialised with
+                # parentheses reads as a definition too (`span<...> made(...)` in svf_design.cpp).
+                counts["the contract layer's, exempt"] += 1
+            else:
+                counts["another part's"] += 1
+                if not any((part, w, name) in performed for w in where):
+                    print(f"  FAIL: {part} calls detail::{name}, which "
+                          f"{' and '.join(sorted(where))} defines, and performs it nowhere")
+                    bad += 1
+    print("slice: detail:: functions called, by where the name is defined: "
+          + ", ".join(f"{n} {k}" for k, n in sorted(counts.items()))
+          + (f" ({', '.join(sorted(outside))})" if outside else ""))
     return bad
 
 
@@ -178,6 +246,8 @@ def whole_library(root: pathlib.Path) -> None:
             continue
         for inc in fam.INCLUDE.findall((root / path).read_text()):
             target = "include/" + inc if inc.startswith("catenae/") else str(pathlib.Path(path).parent / inc)
+            if target == "include/catenae/config.h":
+                target = "include/catenae/compiler.h"  # generated from tools/config/config.h.in, owned with it
             other = part_of.get(target)
             if other and other != part and family_of[other] == family_of[part]:
                 edges[part].add(other)

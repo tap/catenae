@@ -19,28 +19,21 @@ package "RecursiveFilters" {
   rectangle "RampedBiquad" as RecursiveFilters_RampedBiquad
   rectangle "Svf" as RecursiveFilters_Svf
   rectangle "SvfDesign" as RecursiveFilters_SvfDesign
-  rectangle "SvfKernel" as RecursiveFilters_SvfKernel
 }
 package "ThreadsAndClocks" {
   rectangle "FedBy" as ThreadsAndClocks_FedBy
   rectangle "Feeding" as ThreadsAndClocks_Feeding
 }
+RecursiveFilters_Biquad --> RecursiveFilters_BiquadDesign : run → table\nrun → gain_shift\nmake → make\nlatency → latency\ntail_frames → tail_frames\npractical_tail_frames → practical_tail_frames\nflush_residue → flush_residue
 RecursiveFilters_Biquad --> RecursiveFilters_BiquadKernel : run → biquad_cascade_block
 RecursiveFilters_Biquad --> RecursiveFilters_IirFixed : run → biquad_fixed_block
-RecursiveFilters_Biquad --> RecursiveFilters_BiquadDesign : make → make\nlatency → latency\ntail_frames → tail_frames\npractical_tail_frames → practical_tail_frames
-RecursiveFilters_RampedBiquad --> RecursiveFilters_BiquadKernel : run → biquad_cascade_block
-RecursiveFilters_RampedBiquad --> RecursiveFilters_IirFixed : run → biquad_fixed_block
-RecursiveFilters_Svf --> RecursiveFilters_SvfKernel : run → svf_frame\nrun → svf_ramp_row\nrun → svf_derived
-RecursiveFilters_Svf --> RecursiveFilters_SvfDesign : make → make
-RecursiveFilters_SvfDesign --> RecursiveFilters_SvfKernel : make → svf_derived\nmake → svf_damped\nmake → svf_sum_fits
+RecursiveFilters_RampedBiquad --> RecursiveFilters_BiquadDesign : make → make\nrun → table\nrun → gain_shift\nlatency → latency\ntail_frames → tail_frames\npractical_tail_frames → practical_tail_frames\nflush_residue → flush_residue
+RecursiveFilters_RampedBiquad --> RecursiveFilters_BiquadKernel : run → biquad_cascade_block\nrun → biquad_cascade_frame
+RecursiveFilters_RampedBiquad --> RecursiveFilters_IirFixed : run → biquad_fixed_block\nrun → biquad_fixed_frame\nrun → shift_toward_zero\nrun → twos_complement
+RecursiveFilters_Svf --> RecursiveFilters_SvfDesign : run → rows\nrun → derived\nmake → make\nlatency → latency\ntail_frames → tail_frames\npractical_tail_frames → practical_tail_frames\nflush_residue → flush_residue
+RecursiveFilters_SvfDesign --> RecursiveFilters_Svf : from_table → svf_derived\nfrom_table → svf_damped\nfrom_table → svf_sum_fits\nfrom_table → svf_word_of\nfrom_table → svf_finite_number\nfrom_table → svf_finite
 ThreadsAndClocks_Feeding --> Contracts_Chain : feeding → process
 ThreadsAndClocks_Feeding --> CatenaeContracts_Junction : feeding → push
-ThreadsAndClocks_FedBy --> CatenaeContracts_Junction : fed_by → pull
+ThreadsAndClocks_FedBy --> CatenaeContracts_Junction : fed_by → serves\nfed_by → pull
 ThreadsAndClocks_FedBy --> Contracts_Chain : fed_by → process
-RecursiveFilters_BiquadDesign ..> RecursiveFilters_BiquadKernel : includes
-RecursiveFilters_BiquadDesign ..> RecursiveFilters_IirFixed : includes
-RecursiveFilters_IirFixed ..> RecursiveFilters_BiquadKernel : includes
-RecursiveFilters_RampedBiquad ..> RecursiveFilters_Biquad : includes
-RecursiveFilters_RampedBiquad ..> RecursiveFilters_BiquadDesign : includes
-RecursiveFilters_SvfKernel ..> RecursiveFilters_IirFixed : includes
 @enduml

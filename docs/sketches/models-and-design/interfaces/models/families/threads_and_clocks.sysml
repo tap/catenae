@@ -8,50 +8,58 @@ package ThreadsAndClocks {
      */
     private import ScalarValues::*;
     private import CatenaeMetadata::*;
-    private import CatenaeContracts::Format;
+    private import CatenaeContracts::*;
     private import CatenaeLibraryRequirements::*;
 
     dependency from ThreadsAndClocks to Contracts;
 
-    action def Serves {
-        doc /* static constexpr: whether pulls of up to largest_pull frames never run it dry, when
-             * quantum divides every push and every pull. */
-        in largest_pull : Natural;
-        in quantum : Natural;
-        out serves : Boolean;
+    item def JunctionState {
+        doc /* A junction's state, beside the chain's. */
     }
-    action def Feed {
-        doc /* feeding: the chain run a block at a time on the producer's thread, each block's
-             * output pushed; returns the frames the junction kept. */
-        inout junction_state : CatenaeContracts::State;
-        inout st : CatenaeContracts::State;
-        inout ws : CatenaeContracts::Workspace;
-        in input : CatenaeContracts::Frames;
-        out kept : Natural;
+    calc def Feed {
+        doc /* A chain run on a junction's producer side. */
+        @Nothrow;
+        inout junction_state : JunctionState;
+        inout st : State;
+        inout ws : Workspace;
+        in input : Frames;
+        return kept : Size;
     }
-    action def FedFrom {
-        doc /* fed_by: exactly the frames asked for on the consumer's thread, the chain run over
-             * one pull of the junction at most. */
-        inout junction_state : CatenaeContracts::State;
-        inout st : CatenaeContracts::State;
-        inout ws : CatenaeContracts::Workspace;
-        out output : CatenaeContracts::Frames;
-        out real : Natural;
+    calc def FedFrom {
+        doc /* A chain run on a junction's consumer side. */
+        @Nothrow;
+        inout junction_state : JunctionState;
+        inout st : State;
+        inout ws : Workspace;
+        out output : Frames;
+        return real : Size;
     }
 
-    part def Handoff :> CatenaeContracts::Junction {
+    part def Handoff :> Junction {
         doc /* handoff<S, Ch, Capacity, Target, Push>: a ring of frames between two threads of
              * one clock, paying out from a fill of Target frames. */
         @Owns { paths = "include/catenae/handoff.h"; }
         @Public { header = "include/catenae/handoff.h"; }
         @Specified { documents = "requirements/handoff.sdoc"; }
         @Detailed { notebook = "design/threads.md"; }
-        attribute S : Format;
-        attribute Ch : Natural;
-        attribute Capacity : Natural;
-        attribute Target : Natural;
-        attribute Push : Natural;
-        action serves : Serves;
+        #TemplateParameter attribute S : Format;
+        #TemplateParameter attribute Ch : Size;
+        #TemplateParameter attribute Capacity : Size;
+        #TemplateParameter attribute Target : Size;
+        #TemplateParameter attribute Push : Size;
+        port :>> sink {
+            attribute :>> format = S;
+            attribute :>> channels = Ch;
+        }
+        port :>> source {
+            attribute :>> format = S;
+            attribute :>> channels = Ch;
+        }
+        attribute :>> capacity_frames = Capacity;
+        attribute :>> largest_push = Push;
+        attribute target_frames : Size = Target {
+            doc /* The fill it pays out from. */
+        }
     }
 
     part def Mailbox :> CatenaeContracts::Mailbox {
@@ -61,16 +69,19 @@ package ThreadsAndClocks {
         @Public { header = "include/catenae/mailbox.h"; }
         @Specified { documents = "requirements/mailbox.sdoc"; }
         @Detailed { notebook = "design/threads.md"; }
-        attribute T;
+        #TemplateParameter attribute T : Type;
     }
 
-    part def Feeding :> CatenaeContracts::Component {
+    part def Feeding :> Component {
         doc /* feeding(junction, ..., chain, ...): a chain on a junction's producer side, run a
              * block at a time, each block's output pushed. */
         @Owns { paths = "include/catenae/feeding.h"; }
         @Public { header = "include/catenae/feeding.h"; }
         @Specified { documents = "requirements/feeding.sdoc"; }
         @Detailed { notebook = "design/threads.md"; }
+        @Unchecked { reason = "a function template: it has no class to specialize over"; }
+        #TemplateParameter attribute Junction : Type;
+        #TemplateParameter attribute Chain : Type;
 
         ref part junction : CatenaeContracts::Junction {
             doc /* Any junction: what it pushes into. */
@@ -84,14 +95,17 @@ package ThreadsAndClocks {
         }
     }
 
-    part def FedBy :> CatenaeContracts::Component {
+    part def FedBy :> Component {
         doc /* fed_by(junction, ..., chain, ...): a chain on a junction's consumer side, exactly
              * the frames asked for, at most one pull a request. */
         @Owns { paths = "include/catenae/fed_by.h"; }
         @Public { header = "include/catenae/fed_by.h"; }
         @Specified { documents = "requirements/fed_by.sdoc"; }
         @Detailed { notebook = "design/threads.md"; }
-        attribute MaxRequest : Natural;
+        @Unchecked { reason = "a function template: it has no class to specialize over"; }
+        #TemplateParameter attribute Junction : Type;
+        #TemplateParameter attribute Chain : Type;
+        #TemplateParameter attribute MaxRequest : Size;
 
         ref part junction : CatenaeContracts::Junction {
             doc /* Any junction: what it pulls from. */
@@ -100,6 +114,7 @@ package ThreadsAndClocks {
             doc /* Any chain, a stage: what it runs. */
         }
         action fed_by : FedFrom {
+            perform junction.serves;
             perform junction.pull;
             perform chain.process;
         }

@@ -21,7 +21,7 @@ INCLUDE = re.compile(r'^\s*#\s*include\s*"([^"]+)"', re.M)
 # Public headers by stem, detail headers as detail/<name>, sources as src/<name>.
 FAMILIES = {
     "contracts": """namespace compiler version check fwd span expected ratio port sample_format
-        sample_traits narrow table_view named one_to_one stage stage_traits junction_traits
+        sample_traits narrow table_view named one_to_one unit stage stage_traits junction_traits
         analyzer_traits generator_traits chain
         detail/shift detail/bits detail/with detail/made detail/residue detail/views
         detail/arrival detail/detect
@@ -37,7 +37,7 @@ FAMILIES = {
     "fir_transforms": """fir fir_design fft fft_fir fft_fir_design stft window
         detail/fir_kernel detail/fft_fir_kernel
         src/fft.cpp src/fft_backends.h src/fft_cmsis.cpp src/fft_fir.cpp src/fft_fixed.cpp
-        src/fft_fixed.h src/fft_plan.h src/fft_srdif.h src/fft_trig.h src/fft_vdsp.cpp
+        src/fft_fixed.h src/fft_mixed.cpp src/fft_mixed.h src/fft_plan.h src/fft_srdif.h src/fft_trig.h src/fft_vdsp.cpp
         src/fir_design.cpp src/window.cpp src/bessel_i0.h""",
     "analyzers": """peak_meter rms_meter ppm_meter ppm_design true_peak_meter loudness_meter
         loudness_design autocorrelation cross_correlation

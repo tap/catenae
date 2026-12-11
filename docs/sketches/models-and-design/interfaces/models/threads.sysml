@@ -2,10 +2,12 @@
 
 package CatenaeThreads {
     doc /*
-     * Who calls what, and from which thread. A message's payload is the operation it calls, an
-     * action of the receiving part's contract, and each message names the requirements whose
-     * tests pin it, which scripts/check_model.py finds in the tests; the operation it finds in
-     * the receiving part, and so in the header the part owns.
+     * Who calls what, and from which thread. A message goes from a thread to an operation of the
+     * part it calls, which resolves the operation by name; it is typed by that operation's action
+     * definition, and names the requirements whose tests pin it. A part a thread owns is called
+     * by that thread alone; a junction and a mailbox are owned by no thread, each of their sides
+     * called by one; a type-level lifeline receives the static calls. The order of the messages
+     * is stated by successions.
      */
     private import CatenaeMetadata::*;
     private import CatenaeContracts::*;
@@ -16,59 +18,65 @@ package CatenaeThreads {
 
     occurrence def HandoffThreads {
         doc /*
-         * A producer thread pushes up to Push frames at a time and a consumer thread pulls them,
-         * at one clock. The consumer restarts the ring while the producer runs, and any thread
-         * reads its report (drawn here from the consumer, as a message has one sender); a reset is
-         * made while neither runs.
+         * A producer thread pushes and a consumer thread pulls, at one clock. The consumer
+         * restarts the ring while the producer runs and reads its report; a reset is made while
+         * neither runs.
          */
         part producer : Thread;
         part consumer : Thread;
         part ring : ThreadsAndClocks::Handoff;
 
-        message push of Push from producer to ring {
+        message push of Push from producer to ring.push {
             @Pinned { requirements = ("CAT-HANDOFF-005", "CAT-HANDOFF-016"); }
         }
-        message pull of Pull from consumer to ring {
+        message pull of Pull from consumer to ring.pull {
             @Pinned { requirements = ("CAT-HANDOFF-001", "CAT-HANDOFF-011", "CAT-HANDOFF-002"); }
         }
-        message restart of Restart from consumer to ring {
+        message restart of Restart from consumer to ring.restart {
             @Pinned { requirements = "CAT-HANDOFF-004"; }
         }
-        message report of ReportOf from consumer to ring {
+        message report of ReportOf from consumer to ring.report {
             @Pinned { requirements = "CAT-HANDOFF-012"; }
         }
+        first push then pull;
+        first pull then restart;
+        first restart then report;
     }
 
     occurrence def RedesignAcrossThreads {
         doc /*
          * A design made on a control thread reaches a running stage on the audio thread: the
-         * control thread makes it outside the audio path, the stage asking its designer, and posts
-         * it; the audio thread takes it between calls and sets it, and the next run applies it.
-         * Nobody waits, and a design not yet taken is replaced by a newer one.
+         * control thread makes it outside the audio path and posts it; the audio thread takes it
+         * between calls and sets it, and the next run applies it. Nobody waits, and a design not
+         * yet taken is replaced by a newer one.
          */
         part control : Thread;
-        part audio : Thread;
-        part stage : RecursiveFilters::Biquad;
-        part designer : RecursiveFilters::BiquadDesign;
+        part audio : Thread {
+            part stage : RecursiveFilters::Biquad;
+        }
+        part biquadType : RecursiveFilters::Biquad {
+            @TypeLevel;
+        }
         part box : ThreadsAndClocks::Mailbox;
 
-        message make of Make from control to stage {
+        message make of Make from control to biquadType.make {
             @Pinned { requirements = "CAT-STAGE-017"; }
         }
-        message design of Make from stage to designer {
-            @Pinned { requirements = "CAT-BIQUAD-DESIGN-001"; }
-        }
-        message post of Post from control to box {
+        message post of Post from control to box.post {
             @Pinned { requirements = "CAT-MAILBOX-001"; }
         }
-        message take of Take from audio to box {
+        message take of Take from audio to box.take {
             @Pinned { requirements = ("CAT-MAILBOX-001", "CAT-MAILBOX-002"); }
         }
-        message set of SetDesign from audio to stage {
+        message set of SetDesign from audio to audio.stage.set_design {
             @Pinned { requirements = "CAT-STAGE-014"; }
         }
-        message run of Run from audio to stage {
+        message run of Run from audio to audio.stage.run {
             @Pinned { requirements = "CAT-BIQUAD-001"; }
         }
+        first make then post;
+        first post then take;
+        first take then set;
+        first set then run;
     }
 }

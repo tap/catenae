@@ -9,23 +9,35 @@
 #     docs/sketches/models-and-design/interfaces/measure.sh > docs/sketches/models-and-design/interfaces/measured.txt
 #
 # 1. The draft, laid over models/, validated by OpenSysML with -strict and exported with the
-#    standard library's names (-library-references).
-# 2. The compile check generate.py writes for biquad, handoff and mailbox, compiled by GCC and
-#    Clang over conforms.cpp's instances.
-# 3. Each seeded mismatch, a change to the draft, which must still validate and must fail the
-#    compile check (or the part-level count) with the diagnostic it names; a seed whose expectation
-#    is `miss: <why>` records what the check cannot see, and fails if it is caught.
-# 4. The part-level edges, the draft's declared against the includes, and the whole library's.
-# 5. The views views.py draws into views/, where CATENAE_PLANTUML names PlantUML's jar.
-# 6. The other direction: what the three classes document that the model does not name, from
-#    Doxygen's XML (surface.py), where doxygen is on PATH.
+#    standard library's names (-library-references), and the facts the generator reads.
+# 2. The compile check generate.py writes for the drafted parts, formatted, compiled by GCC and
+#    Clang over conforms.cpp's instances; and its cost on a battery unit, where GTEST_INCLUDE
+#    names GoogleTest's include directory.
+# 3. The contract layer held to its pages and traits (contract_layer.py), and the messages
+#    (messages.py).
+# 4. Each seed, the audit's reviewers' and the revision's: a change to the draft or to a copy of
+#    the headers, run through every check. Each must be caught by the check its expectation
+#    names, with a matching line; a seed whose expectation is `miss: <why>` records what no check
+#    sees, and fails if one catches it.
+# 5. The part-level edges and the performs (check 12's prototype), and the whole library's.
+# 6. The views views.py draws into views/, where CATENAE_PLANTUML names PlantUML's jar.
+# 7. The other direction (check 13's prototype): what the parts' headers document that the model
+#    does not name, from Doxygen's XML, where doxygen is on PATH.
 set -eu
 : "${CATENAE_OPENSYSML:?set CATENAE_OPENSYSML to the pinned OpenSysML (scripts/fetch_sysml_tools.sh)}"
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../../../.." && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-PARTS="RecursiveFilters::Biquad ThreadsAndClocks::Handoff ThreadsAndClocks::Mailbox"
+PARTS="RecursiveFilters::Biquad RecursiveFilters::BiquadDesign RecursiveFilters::RampedBiquad
+RecursiveFilters::Svf RecursiveFilters::SvfDesign RecursiveFilters::BiquadKernel
+ThreadsAndClocks::Handoff ThreadsAndClocks::Mailbox ThreadsAndClocks::Feeding ThreadsAndClocks::FedBy
+Contracts::Named Contracts::Chain Contracts::Span Contracts::Expected Contracts::Ratio Contracts::Ports
+Contracts::TableView Prototype::Toggled Prototype::ToggledPlain Prototype::ToggledLevel Prototype::Swept"
+# The parts whose public header Doxygen reads for step 7: each has a class of its own name.
+SURFACE="RecursiveFilters::Biquad RecursiveFilters::BiquadDesign RecursiveFilters::RampedBiquad
+RecursiveFilters::Svf RecursiveFilters::SvfDesign ThreadsAndClocks::Handoff ThreadsAndClocks::Mailbox
+Contracts::Named Contracts::Chain"
 
 overlay() {
     rm -rf "$work/m"
@@ -34,20 +46,25 @@ overlay() {
     cp -r "$here/models/." "$work/m/"
 }
 
+validate_model() {
+    (cd "$work/m" && "$CATENAE_OPENSYSML" -strict -validate ./*.sysml families/*.sysml > "$work/validate.txt" 2>&1)
+}
+
 export_model() {
     (cd "$work/m" &&
-        "$CATENAE_OPENSYSML" -strict -validate ./*.sysml families/*.sysml > "$work/validate.txt" 2>&1 &&
         "$CATENAE_OPENSYSML" -convert api-json -library-references "$work/lib.json" -o "$work/m.json" \
             ./*.sysml families/*.sysml > /dev/null 2>&1)
 }
 
 generate() {
-    python3 "$here/generate.py" "$work/m.json" "$work/lib.json" $PARTS > "$work/interfaces.h" 2> "$work/by_name.txt"
+    # shellcheck disable=SC2086
+    python3 "$here/generate.py" "$work/m.json" "$work/lib.json" --format clang-format $PARTS \
+        > "$work/interfaces.h" 2> "$work/listed.txt"
 }
 
 compile() {
     "$1" -std=c++17 -fno-exceptions -fno-rtti -Wall -Wextra -Werror -fsyntax-only \
-        -I"$work" -I"$root/include" -I"$work/gen" "${2:-$here/conforms.cpp}"
+        -I"$work" -I"${3:-$root/include}" -I"$work/gen" "${2:-$here/conforms.cpp}"
 }
 
 # The best of five runs of a command, in seconds.
@@ -64,156 +81,271 @@ best_of_five() {
 }
 
 # catenae/config.h as the build writes it at the boundary level, every FFT the library's own.
-mkdir -p "$work/gen/catenae"
+mkdir -p "$work/gen/catenae" "$work/trait_members"
 sed -e 's/@CATENAE_CONFIG_WRITER@/measure.sh/' -e 's/@CATENAE_CHECKS_VALUE@/CATENAE_CHECKS_BOUNDARY/' \
     -e 's/@CATENAE_FLUSH_TO_ZERO_VALUE@/1/' -e 's/@CATENAE_FFT_[FQ][0-9]*_VALUE@/CATENAE_FFT_OWN/' \
     "$root/tools/config/config.h.in" > "$work/gen/catenae/config.h"
 
 echo "== 1. The draft over models/"
 for f in contracts.sysml families/contracts.sysml families/recursive_filters.sysml \
-    families/threads_and_clocks.sysml threads.sysml; do
-    echo "  $f: $(wc -l < "$root/models/$f") lines in models/, $(wc -l < "$here/models/$f") in the draft"
+    families/threads_and_clocks.sysml threads.sysml prototype.sysml; do
+    if [ -f "$root/models/$f" ]; then was="$(wc -l < "$root/models/$f") lines in models/"; else was="new"; fi
+    echo "  $f: $was, $(wc -l < "$here/models/$f") in the draft"
 done
 rm -rf "$work/m" && cp -r "$root/models" "$work/m" && rm -rf "$work/m/tests"
 v0=$(cd "$work/m" && best_of_five "$CATENAE_OPENSYSML" -no-record-cache -strict -validate ./*.sysml families/*.sysml)
 x0=$(cd "$work/m" && best_of_five "$CATENAE_OPENSYSML" -convert api-json -o "$work/m0.json" ./*.sysml families/*.sysml)
 overlay
+validate_model
 export_model
 v1=$(cd "$work/m" && best_of_five "$CATENAE_OPENSYSML" -no-record-cache -strict -validate ./*.sysml families/*.sysml)
 x1=$(cd "$work/m" && best_of_five "$CATENAE_OPENSYSML" -convert api-json -o "$work/m1.json" ./*.sysml families/*.sysml)
 echo "  OpenSysML, best of five: validate ${v0} s, export ${x0} s ($(wc -c < "$work/m0.json") bytes) for models/;" \
     "validate ${v1} s, export ${x1} s ($(wc -c < "$work/m1.json") bytes) with the draft"
 tail -1 "$work/validate.txt"
+# shellcheck disable=SC2086
 python3 "$here/generate.py" --facts "$work/m.json" "$work/lib.json" $PARTS
+cp "$work/m.json" "$work/base.json"
+cp "$work/lib.json" "$work/base_lib.json"
 
 echo
 echo "== 2. The generated check"
 generate
-echo "interfaces.h: $(grep -c 'static_assert(' "$work/interfaces.h") static_asserts over $(grep -c '^struct conforms<' "$work/interfaces.h") parts; checked by name alone:"
-sed 's/^/  /' "$work/by_name.txt"
+echo "interfaces.h: $(wc -l < "$work/interfaces.h") lines, $(grep -c 'static_assert(' "$work/interfaces.h") static_asserts" \
+    "over $(grep -c '^ *struct conforms<' "$work/interfaces.h") parts; listed, not checked:"
+sed 's/^/  /' "$work/listed.txt"
+cp "$work/interfaces.h" "$work/base_interfaces.h"
 # The same instances' headers without the check, to price the check alone.
 sed -e '/interfaces.h/d' -e 's/^static_assert(catenae_model::conforms<\(.*\)>::value, "");$/static_assert(sizeof(\1) > 0, "");/' \
+    -e "s|\"\\.\\./\\.\\./\\.\\./\\.\\./|\"$root/|" -e "s|\"toggled.h\"|\"$here/toggled.h\"|" \
     "$here/conforms.cpp" > "$work/headers_only.cpp"
-sed -i '1a #include <catenae/biquad.h>\n#include <catenae/handoff.h>\n#include <catenae/mailbox.h>' "$work/headers_only.cpp"
 for cxx in g++ clang++; do
     if compile "$cxx" > "$work/out.txt" 2>&1; then verdict=passes; else verdict=FAILS; fi
-    compile "$cxx" "$work/headers_only.cpp" || { echo "the instances without the check do not compile"; exit 1; }
+    compile "$cxx" "$work/headers_only.cpp" > /dev/null 2>&1 || { echo "the instances without the check do not compile"; exit 1; }
     with=$(best_of_five compile "$cxx")
     without=$(best_of_five compile "$cxx" "$work/headers_only.cpp")
     echo "$cxx ($("$cxx" --version | head -1)): conforms.cpp $verdict; -fsyntax-only, best of five:" \
         "${with} s with the check, ${without} s for the same instances without it"
     [ "$verdict" = passes ] || head -5 "$work/out.txt"
 done
+for set in gcc clang; do
+    cxx=g++; [ "$set" = clang ] && cxx=clang++
+    flags=$(grep -v '^#' "$root/tools/warnings/$set.txt" | tr '\n' ' ')
+    # shellcheck disable=SC2086
+    if "$cxx" -std=c++17 -fno-exceptions -fno-rtti $flags -Werror -fsyntax-only -I"$work" -I"$root/include" \
+        -I"$work/gen" "$here/conforms.cpp" > "$work/strict.txt" 2>&1; then
+        echo "  the strict warning set tools/warnings/$set.txt with -Werror: clean"
+    else
+        echo "  the strict warning set tools/warnings/$set.txt: $(grep -c 'error' "$work/strict.txt") errors"
+    fi
+done
+mkdir -p "$work/lay/include/catenae"
+cp "$work/interfaces.h" "$work/lay/include/catenae/interfaces.h"
+if python3 "$root/scripts/check_layout.py" --root "$work/lay" > "$work/layout.txt" 2>&1; then
+    echo "  scripts/check_layout.py over it as include/catenae/interfaces.h: clean"
+else
+    echo "  scripts/check_layout.py: $(head -1 "$work/layout.txt")"
+fi
+if clang-format --style=file:"$root/.clang-format" --dry-run -Werror "$work/interfaces.h" > /dev/null 2>&1; then
+    echo "  clang-format ($(clang-format --version | sed 's/.*version //')) --dry-run -Werror: formatted"
+else
+    echo "  clang-format --dry-run -Werror: NOT formatted"
+fi
+if command -v clang-tidy > /dev/null; then
+    if clang-tidy --quiet --config-file="$root/.clang-tidy" --header-filter='interfaces\.h' "$here/conforms.cpp" -- \
+        -std=c++17 -fno-exceptions -fno-rtti -I"$work" -I"$root/include" -I"$work/gen" > "$work/tidy.txt" 2>&1; then
+        echo "  clang-tidy with .clang-tidy over interfaces.h: $(grep -c 'warning:' "$work/tidy.txt" || true) findings"
+    else
+        echo "  clang-tidy: $(grep -m1 -E 'warning:|error:' "$work/tidy.txt")"
+    fi
+fi
 
-# edit FILE START OLD NEW: in the overlay's FILE, OLD replaced by NEW at its first occurrence
-# after START, which must exist.
+# The cost of the check in a battery unit: tests/test_biquad.cpp as the build compiles it, then
+# with the generated header included and its own parts' instances asserted at its end.
+if [ -n "${GTEST_INCLUDE:-}" ]; then
+    unit="$root/tests/test_biquad.cpp"
+    {
+        cat "$unit"
+        echo '#include "interfaces.h"'
+        echo 'static_assert(catenae_model::conforms<catenae::biquad<float, 2>>::value, "");'
+        echo 'static_assert(catenae_model::conforms<catenae::biquad<catenae::q31, 2, 1>>::value, "");'
+        echo 'static_assert(catenae_model::conforms<catenae::biquad_design<float, 2>>::value, "");'
+    } > "$work/unit_hook.cpp"
+    battery() {
+        "$1" -std=c++17 -fno-exceptions -fno-rtti -fsyntax-only -I"$work" -I"$root/include" -I"$work/gen" \
+            -I"$root/tests" -I"$root/tests/support" -I"$root/tests/fixtures" -I"$root/examples" -I"$GTEST_INCLUDE" \
+            -DGTEST_HAS_EXCEPTIONS=0 -DGTEST_HAS_RTTI=0 "$2"
+    }
+    for cxx in g++ clang++; do
+        if battery "$cxx" "$work/unit_hook.cpp" > "$work/hook.txt" 2>&1; then
+            plain=$(best_of_five battery "$cxx" "$unit")
+            hooked=$(best_of_five battery "$cxx" "$work/unit_hook.cpp")
+            echo "  $cxx, tests/test_biquad.cpp, -fsyntax-only, best of five: ${plain} s as it is," \
+                "${hooked} s with interfaces.h and three of its parts asserted"
+        else
+            echo "  $cxx: the battery unit with the hook does not compile: $(grep -m1 error "$work/hook.txt")"
+        fi
+    done
+else
+    echo "  the battery unit's cost: not measured (set GTEST_INCLUDE to GoogleTest's include directory)"
+fi
+
+# Open question O24: the members a trait requires asserted by their exact type too, over the same
+# conforming instances. Each part and member it fails on is a form the contract page allows.
+# shellcheck disable=SC2086
+python3 "$here/generate.py" --trait-members "$work/m.json" "$work/lib.json" $PARTS \
+    > "$work/trait_members/interfaces.h" 2> /dev/null || true
+echo "  --trait-members: $(grep -c 'static_assert(' "$work/trait_members/interfaces.h") static_asserts;" \
+    "conforms.cpp fails at these parts and members (g++):"
+g++ -std=c++17 -fno-exceptions -fno-rtti -fsyntax-only -I"$work/trait_members" -I"$root/include" -I"$work/gen" \
+    "$here/conforms.cpp" > "$work/trait_members.txt" 2>&1 || true
+sed -n 's/.*static assertion failed: \([A-Za-z:]*\): \([a-z_]*\) is not.*/\1 \2/p' "$work/trait_members.txt" |
+    sort -u | awk '{ m[$1] = m[$1] " " $2 } END { for (p in m) print "    " p ":" m[p] }' | sort
+
+echo
+echo "== 3. The contract layer and the messages"
+python3 "$here/contract_layer.py" "$work/m.json" "$root" "$work/m" > "$work/base_layer.txt" 2>&1 || true
+sed 's/^/  /' "$work/base_layer.txt"
+python3 "$here/messages.py" "$work/m.json" > "$work/base_messages.txt" 2>&1 || true
+sed 's/^/  /' "$work/base_messages.txt"
+python3 "$here/part_edges.py" "$work/m.json" "$root" > "$work/base_edges.txt" 2>&1 || true
+# What the checks add to a run of check_model.py on a change, beside the export's growth (section
+# 1) and the battery's compile (section 2): each script's own time, best of five.
+# shellcheck disable=SC2086
+echo "  each check's own time, best of five: generate.py $(best_of_five python3 "$here/generate.py" "$work/m.json" \
+    "$work/lib.json" --format clang-format $PARTS) s, contract_layer.py $(best_of_five python3 "$here/contract_layer.py" \
+    "$work/m.json" "$root" "$work/m") s, messages.py $(best_of_five python3 "$here/messages.py" "$work/m.json") s," \
+    "part_edges.py $(best_of_five python3 "$here/part_edges.py" "$work/m.json" "$root") s"
+
+# edit FILE START OLD NEW: in FILE, OLD replaced by NEW at its first occurrence after START,
+# which must exist.
 edit() {
-    python3 - "$work/m/$1" "$2" "$3" "$4" <<'PY'
+    python3 - "$1" "$2" "$3" "$4" <<'PY'
 import pathlib, sys
 path, start, old, new = sys.argv[1:]
+u = lambda s: s.encode().decode("unicode_escape")
 text = pathlib.Path(path).read_text()
-at = text.find(start)
-hit = text.find(old.encode().decode("unicode_escape"), at) if at >= 0 else -1
+at = text.find(u(start))
+hit = text.find(u(old), at) if at >= 0 else -1
 if hit < 0:
     sys.exit(f"seed: {start!r} then {old!r} not found in {path}")
-old = old.encode().decode("unicode_escape")
-pathlib.Path(path).write_text(text[:hit] + new.encode().decode("unicode_escape") + text[hit + len(old):])
+pathlib.Path(path).write_text(text[:hit] + u(new) + text[hit + len(u(old)):])
 PY
 }
 
 seeded=0
 missed=0
-# seed NAME EXPECT FILE START OLD NEW: the compile check must fail on both compilers, each with a
-# first error that EXPECT (an extended regex) matches.
-seed() {
+
+# fresh CHECK: the first failure of CHECK's run on a seed that its run on the draft did not give,
+# so a failure the draft already has (section 3 prints it) is not read as the seed's.
+fresh() {
+    grep 'FAIL' "$work/base_$1.txt" > "$work/known.txt" || true
+    grep 'FAIL' "$work/$1.txt" | grep -v -x -F -f "$work/known.txt" | head -1
+}
+
+# judge NAME EXPECT: each check's first finding, in $work/found, against EXPECT.
+judge() {
     name=$1 expect=$2
-    shift 2
+    seeded=$((seeded + 1))
+    case $expect in
+        '?')
+            echo "  $name: found:"
+            sed 's/^/      /' "$work/found"
+            return ;;
+        miss:*)
+            if [ -s "$work/found" ]; then
+                echo "  $name: a recorded miss is CAUGHT now: $(head -1 "$work/found")"
+                missed=$((missed + 1))
+            else
+                echo "  $name: a recorded miss (${expect#miss: })"
+            fi
+            return ;;
+    esac
+    check=${expect%%:*}
+    pattern=${expect#*:}
+    if [ "$check" = compile ]; then
+        lines=$(grep -E '^compile ' "$work/found" || true)
+        if [ "$(echo "$lines" | grep -c -E "$pattern")" -eq 2 ]; then
+            echo "  $name: caught by the compile check on both compilers:" \
+                "$(echo "$lines" | head -1 | sed 's/^compile [^ ]* //')"
+            return
+        fi
+    elif line=$(grep -m1 -E "^$check .*$pattern" "$work/found"); then
+        echo "  $name: caught by $check: $(echo "$line" | sed "s/^$check //")"
+        return
+    fi
+    echo "  $name: MISSED (no $check finding /$pattern/; found: $(head -1 "$work/found" || echo nothing))"
+    missed=$((missed + 1))
+}
+
+# seed NAME EXPECT FILE START OLD NEW: a change to the draft's FILE, run through every check.
+seed() {
+    name=$1 expect=$2 file=$3
+    shift 3
     overlay
-    edit "$@"
-    if ! export_model; then
-        echo "  $name: MISSED (the seeded draft does not validate: $(tail -1 "$work/validate.txt"))"
+    : > "$work/found"
+    if ! edit "$work/m/$file" "$@"; then
+        echo "  $name: SEED TEXT NOT FOUND"
         missed=$((missed + 1))
         return
     fi
-    generate
+    if ! validate_model; then
+        echo "validate $(grep -v '^✓' "$work/validate.txt" | grep -m1 -E 'rror|:[0-9]+:' | sed "s|$work/m/||")" >> "$work/found"
+        judge "$name" "$expect"
+        return
+    fi
+    export_model
+    if ! generate; then
+        echo "generate $(grep -m1 -i -E 'refus|error|Traceback' "$work/listed.txt")" >> "$work/found"
+    fi
     for cxx in g++ clang++; do
-        seeded=$((seeded + 1))
-        if compile "$cxx" > "$work/out.txt" 2>&1; then
-            case $expect in
-                miss:*) echo "  $name, $cxx: a recorded miss, it compiles (${expect#miss: })" ;;
-                *) echo "  $name, $cxx: MISSED (compiles)"; missed=$((missed + 1)) ;;
-            esac
-            continue
-        fi
-        case $expect in
-            miss:*) echo "  $name, $cxx: a recorded miss is CAUGHT now: $(grep -m1 error "$work/out.txt")"
-                missed=$((missed + 1)); continue ;;
-        esac
-        first=$(grep -m1 -E 'error' "$work/out.txt" | sed "s|$work/||; s|$root/||")
-        count=$(grep -c -E ': error' "$work/out.txt" || true)
-        if echo "$first" | grep -q -E "$expect"; then
-            echo "  $name, $cxx: caught, $count errors, the first: $first"
-        else
-            echo "  $name, $cxx: MISSED (first error not /$expect/: $first)"
-            missed=$((missed + 1))
+        if ! compile "$cxx" > "$work/out.txt" 2>&1; then
+            echo "compile $cxx $(grep -m1 -E 'error' "$work/out.txt" | sed "s|$work/||; s|$root/||")" >> "$work/found"
         fi
     done
+    python3 "$here/contract_layer.py" "$work/m.json" "$root" "$work/m" > "$work/layer.txt" 2>&1 || true
+    fresh layer | sed 's/^FAIL /layer /' >> "$work/found" || true
+    python3 "$here/messages.py" "$work/m.json" > "$work/messages.txt" 2>&1 || true
+    fresh messages | sed 's/^FAIL /messages /' >> "$work/found" || true
+    python3 "$here/part_edges.py" "$work/m.json" "$root" > "$work/edges.txt" 2>&1 || true
+    fresh edges | sed 's/^ *FAIL: /edges /' >> "$work/found" || true
+    judge "$name" "$expect"
+}
+
+# cseed NAME EXPECT FILE OLD NEW: a change to a copy of include/catenae/FILE, which must hold OLD
+# once; the draft's check, unchanged, compiled over it.
+cseed() {
+    name=$1 expect=$2 file=$3 old=$4 new=$5
+    rm -rf "$work/inc" && cp -r "$root/include" "$work/inc"
+    : > "$work/found"
+    if ! edit "$work/inc/catenae/$file" "" "$old" "$new"; then
+        echo "  $name: SEED TEXT NOT FOUND"
+        missed=$((missed + 1))
+        return
+    fi
+    cp "$work/base_interfaces.h" "$work/interfaces.h"
+    for cxx in g++ clang++; do
+        if ! compile "$cxx" "$here/conforms.cpp" "$work/inc" > "$work/out.txt" 2>&1; then
+            echo "compile $cxx $(grep -m1 -E 'error' "$work/out.txt" | sed "s|$work/||; s|$root/||")" >> "$work/found"
+        fi
+    done
+    judge "$name" "$expect"
 }
 
 echo
-echo "== 3. Seeded mismatches, each a change to the draft"
-seed run-without-workspace 'run\(state&, input_port::input_view, output_port::output_view\) const does not compile' \
-    contracts.sysml 'action def Run {' '        inout ws : Workspace;\n' ''
-seed format-after-channels 'type/value mismatch|template argument for (non-type )?template (type )?parameter must be' \
-    families/recursive_filters.sysml 'part def Biquad ' \
-    '        attribute S : Format;\n        attribute Ch : Natural;\n' \
-    '        attribute Ch : Natural;\n        attribute S : Format;\n'
-seed handoff-without-push 'wrong number of template arguments|too few template arguments' \
-    families/threads_and_clocks.sysml 'part def Handoff ' '        attribute Push : Natural;\n' ''
-seed pull-without-real 'pull does not return void' \
-    contracts.sysml 'action def Pull {' '        out real : Natural;\n' ''
-seed junction-latency-without-state 'latency\(\) const does not compile' \
-    contracts.sysml 'part def Junction {' 'action latency : JunctionLatencyOf;' 'action latency : LatencyOf;'
-seed set-design-const 'set_design\(const design_type&\) const does not compile' \
-    contracts.sysml 'action def SetDesign {' '        @CatenaeMetadata::Mutating;\n' ''
-seed take-value-in 'miss: mailbox::take is a member template, which an unevaluated call accepts with any argument' \
-    contracts.sysml 'action def Take {' 'out value : Value;' 'in value : Value;'
-
-# pseed NAME EXPECT FILE START OLD NEW: the part-level count must report EXPECT.
-pseed() {
-    name=$1 expect=$2
-    shift 2
-    overlay
-    edit "$@"
-    seeded=$((seeded + 1))
-    if ! export_model; then
-        echo "  $name: MISSED (the seeded draft does not validate)"
-        missed=$((missed + 1))
-        return
-    fi
-    python3 "$here/part_edges.py" "$work/m.json" "$root" > "$work/edges.txt" 2>&1 || true
-    line=$(grep -m1 -E "$expect" "$work/edges.txt" || true)
-    if [ -n "$line" ]; then
-        echo "  $name: caught:$(echo "$line" | sed 's/^ *//; s/^/ /')"
-    else
-        echo "  $name: MISSED (no line /$expect/)"
-        missed=$((missed + 1))
-    fi
-}
-pseed ramped-biquad-undeclared 'missing: RecursiveFilters::RampedBiquad includes RecursiveFilters::Biquad' \
-    families/recursive_filters.sysml 'dependency from RampedBiquad to Biquad' 'dependency from RampedBiquad to Biquad;\n' ''
-pseed svf-performs-what-it-does-not-call 'FAIL: RecursiveFilters::Svf.run performs RecursiveFilters::SvfKernel.svf_damped' \
-    families/recursive_filters.sysml 'part def Svf ' 'perform kernel.svf_derived;' 'perform kernel.svf_damped;'
+echo "== 4. Seeds, each a change run through every check"
+. "$here/seeds.sh"
 echo "seeded runs: $seeded, missed: $missed (a recorded miss is not counted)"
 
 echo
-echo "== 4. Part-level edges"
+echo "== 5. Part-level edges and performs"
 overlay
+validate_model
 export_model
 python3 "$here/part_edges.py" "$work/m.json" "$root" || true
 
 echo
-echo "== 5. The views"
+echo "== 6. The views"
 if [ -n "${CATENAE_PLANTUML:-}" ]; then
     python3 "$here/views.py" "$work/m.json" "$work/lib.json" "$here/views" | sed "s|$here/||"
 else
@@ -221,20 +353,35 @@ else
 fi
 
 echo
-echo "== 6. The other direction: the documented public surface the model does not name"
+echo "== 7. The other direction: the documented public surface the model does not name"
 if command -v doxygen > /dev/null; then
-    # docs/Doxyfile's settings over the three headers, with its XML; a warning is not this step's.
+    headers=""
+    for p in $SURFACE; do
+        headers="$headers $(python3 - "$work/m.json" "$p" "$root" <<'PY'
+import json, pathlib, sys
+sys.path.insert(0, sys.argv[3] + "/scripts")
+from check_model import Model
+m = Model(json.loads(pathlib.Path(sys.argv[1]).read_text()))
+i = next(k for k, q in m.qname.items() if q == sys.argv[2])
+print((m.metadata(i).get("Public", {}).get("header") or [""])[0])
+PY
+)"
+    done
+    # docs/Doxyfile's settings with EXCLUDE_SYMBOLS limited to the detail namespaces.
     (cd "$root" && {
-        cat docs/Doxyfile
+        sed '/^EXCLUDE_SYMBOLS/,/[^\\]$/d' docs/Doxyfile
+        echo "EXCLUDE_SYMBOLS=detail detail::* *::detail *::detail::*"
         echo "GENERATE_XML=YES"
         echo "GENERATE_HTML=NO"
         echo "OUTPUT_DIRECTORY=$work/dox"
-        echo "INPUT=include/catenae/biquad.h include/catenae/handoff.h include/catenae/mailbox.h"
+        echo "INPUT=$headers"
         echo "WARN_AS_ERROR=NO"
         echo "GENERATE_TAGFILE="
+        echo "TAGFILES="
     } | doxygen - > "$work/doxygen.txt" 2>&1) || true
     echo "  $(doxygen --version | sed 's/^/Doxygen /')"
-    python3 "$here/surface.py" "$work/m.json" "$work/lib.json" "$work/dox/xml" $PARTS | sed 's/^/  /'
+    # shellcheck disable=SC2086
+    python3 "$here/surface.py" "$work/m.json" "$work/lib.json" "$work/dox/xml" $SURFACE | sed 's/^/  /'
 else
     echo "  not run: no doxygen on PATH"
 fi

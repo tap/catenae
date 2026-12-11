@@ -14,9 +14,11 @@ reproduces it (section 14).
 **Amended 2026-12-11.** The maintainer asked whether an architecture should not define the
 interfaces: what each component offers, how components call one another, and what they pass.
 The model as piloted does not. Section 5.7 proposes that it does, from a draft on the slice that
-OpenSysML validates and three checks prototyped over it. The sections it changes say "(5.7)"
-where they do; its open questions are O10 to O23 (section 13), each with a recommendation. None of
-the amendment is decided.
+OpenSysML validates and four checks prototyped over it. It was audited the same day
+(`docs/audits/2026-12-11-interfaces-amendment.md`) and revised by the eleven choices the maintainer
+accepted from it (`docs/audits/2026-12-11-interfaces-amendment-response.md`). The sections it
+changes say "(5.7)" where they do; its open questions are O10 to O24 (section 13), each answered,
+lapsed or with a recommendation. None of the amendment is decided.
 
 In one line: **SysML v2 for the architecture, executed notebooks for the detailed design of the
 units that need one**, each checked against the code, and requirements in StrictDoc at two levels,
@@ -72,7 +74,9 @@ So each part has to pay for itself in what it does for the library:
 - **The library's requirements** state what catenae as a whole promises, each with how it is
   verified. Today the whole is promised only in prose, and "no heap" has no test.
 - **The model** is the one place that says which component owns which file and what may include
-  what. A script holds it to the code, so a change that crosses a layer is caught.
+  what, and, by 5.7, what each component offers and which of another's operations each of its own
+  calls. A script holds it to the code, so a change that crosses a layer, or changes an interface
+  the model states, is caught.
 - **The design notebooks** keep the method behind a numeric contract: why a designer searches as
   it does, and why a fixed-point state has the width it has. Each is written down once, checked
   against the C++ it describes, and not deleted when the stage lands.
@@ -165,6 +169,8 @@ CAT-LIB-nnn  <--Parent (generated)--  CAT-<AREA>-nnn  <--@relation--  a test
   |    ^                                  ^      \--@reqref--  the header's card
   |    | satisfy                          | names its document
   |  models/ part  --owns-->  header, detail headers, sources
+  |    |  \--operations, template parameters--> interfaces.h (generated), compiled with the battery
+  |    |  \--performs--> another part's operation, its name found in the caller's files (5.7)
   |    ^
   |    | "where it sits"
   |  design/<name>.md  --declares-->  CAT-<AREA>-Unn  <--@design--  a test, a notebook assertion
@@ -258,13 +264,13 @@ exempts, and the exemption ends at a stated pull request.
 
 | It owns | It does not own |
 |---|---|
-| A `part def` for each component, its ports typed by the contract layer's `port def`s, its template parameters as attributes without values, typed and in their order (5.7) | A number: a latency, a Q format, a count, a tolerance (the cards and the tests) |
-| Each contract's operations, as `action def`s of the contract layer: what each takes, gives and changes, as parameters with a direction, typed by the contract's items (a state, a workspace, frames on a port, a design, a count), and whether it changes what it is called on. Each component's own operations the same way (5.7) | What an operation does: its requirements say that, and its battery shows it |
-| The calls between components: a `ref part` for each component that another's operation calls, and in that operation a `perform` of the operation it calls (5.7) | A call between the functions of one component: its notebook's, if it has one |
+| A `part def` for each component, its ports typed by the contract layer's `port def`s, its template parameters as attributes marked `#TemplateParameter`, without values, each of a kind with one C++ type, in their order, and each port or attribute that carries one bound to it (5.7) | A number: a latency, a Q format, a count, a tolerance (the cards and the tests) |
+| Each member of each contract page's table, named as in C++ with a one-line title and an `@Row` naming the page, which stays its home; each operation a `calc def` (with a `return`) or an `action def` of the contract layer, its parameters with a direction, typed by the contract's items (a state, a workspace, frames on a port, a design, a count), and metadata for what C++ adds (`@Static`, `@Nothrow` where the page says `noexcept`, `@Mutating`). Each component's own operations the same way, where another part calls one or its card names one (5.7) | What an operation does: its requirements say that, and its battery shows it. A member's prose or a number: the contract page's |
+| The calls between components: a `ref part` for each component that another's operation calls, and in that operation a `perform` of the operation it calls; and each call of a component's own function that another part calls too (5.7) | Any other call between the functions of one component: its notebook's, if it has one |
 | Which files each component owns (section 3) | A requirement's text (StrictDoc): the model holds identifiers only |
 | The families as packages, and the `dependency` relations allowed between parts and packages | An equation or an algorithm (the notebooks) |
 | The lifecycles, as `state def`s: a stage's (not yet reset, ready, flushing, and a design set between calls), and a junction's and a mailbox's, which rest at zero and keep no such word (D49) | A chain a caller writes: C++'s types already prove every joint |
-| The two threads of a junction and of a mailbox, as occurrences with their messages, each message the operation it calls (5.7) | The build's mechanics; only its variation points |
+| The two threads of a junction and of a mailbox, as occurrences with their messages, each message sent by a thread to an operation of its receiver, in the order successions give (5.7) | The build's mechanics; only its variation points |
 | The variation points: the check level, the FFT back end per format, flush-to-zero, the C++ standard | The dynamics inside one component (`steady`'s priming, the servo's modes, a ramp's law): a unit's design, in its notebook |
 | Which `CAT-LIB` requirements each part satisfies, and its default parents by kind | |
 
@@ -395,11 +401,11 @@ A model nobody checks drifts from the code, so `scripts/check_model.py`, with it
 3. **Dependencies.** An include of any form (`"catenae/..."`, or a local one as `src/` writes
    them) from a file of one part to a file of another, where the model declares no dependency
    between them or their packages. A dependency between packages in both directions, directly or
-   through others. The umbrella part is exempt, as the top. *Amended (5.7):* within a family the
-   rule is the parts'. An include from one part's file to another part's needs a `ref part` or a
-   `dependency` between the two, and a declared one must be reached, directly or through another
-   include; a cycle between parts fails. Between families the packages' rule stands, and the
-   contract layer is held for cycles alone (O17).
+   through others. The umbrella part is exempt, as the top. *Amended (5.7):* within a family an
+   include stays free (M14). The check reports the edges between a family's parts and the cycles
+   among them and fails neither; a dependency the model declares between two parts (a `ref part`
+   or a `dependency`) must be reached, directly or through another include, or it fails. Between
+   families the packages' rule stands.
 4. **Requirements.**
    - A component part names its document, a shared document, or none with a reason. Today
      `catenae`, `stage_traits`, `junction_traits`, `analyzer_traits`, `generator_traits`,
@@ -426,27 +432,44 @@ A model nobody checks drifts from the code, so `scripts/check_model.py`, with it
      function in the contract's header.
    - Each transition names the requirement that pins it, and a test cites that requirement.
    - Each message of a thread names a member function of its component and a requirement.
-     *Amended (5.7):* a message carries the operation it calls, an `action def`, and the part that
-     receives it has an operation of that definition, which check 11 compiles.
+     *Amended (5.7):* a message is sent by a thread to an operation of its receiver, and the
+     definition it is `of` is that operation's. A static operation is sent to a type-level
+     lifeline, and only a static one. A part a thread holds is called by that thread alone, so a
+     call between threads goes through a junction or a mailbox, each of whose sides is called from
+     one thread and its two sides from two. Successions order every message. A transition's
+     accepted item is an operation of the contract layer, as a message's is.
 
    This is what makes the views more than drawings: a renamed operation or an unpinned transition
    fails (finding 9).
 10. **Ranges.** A part below the depth rule whose card's `Limits` row does not name each template
     parameter of its class template other than the sample type, with a range, or say "none".
-11. **Interfaces** (5.7). A part's class does not offer an operation the model gives it, with the
-    parameters, the result and the `noexcept` the model states, or does not take the template
-    parameters the model lists, in their order and of their kinds. A contract's attribute is not a
-    static member of the type stated. The check is C++ that `check_model.py` generates from the
-    model and the battery compiles, so it runs on every leg and compiler, at every instance the
-    battery runs.
-12. **Calls** (5.7). An operation that `perform`s another part's whose name its part's code (its
-    comments aside) does not contain, or whose callee's files its part's files do not reach by
-    includes. A call into a contract is held to its name alone, since its callee is a template
-    parameter.
+11. **Interfaces** (5.7). What the traits do not hold: a part's class does not take the template
+    parameters the model lists, in their order and of their kinds; a port's format or channels or
+    an attribute bound to a parameter is not that parameter; or the class does not offer an
+    operation that is the part's own or a facet's by the exact type the model spells (the
+    parameters, the result, `const` and static), with `noexcept` where `@Nothrow` says so. An
+    overloaded or template member is held by its call instead, listed with its reason, and for it
+    a call that is read-only where the model writes must not compile. The contract's trait is
+    instantiated, and the members it requires are not restated (O24). The check is C++ that
+    `check_model.py` generates from the model and the battery compiles, so it runs on every leg and
+    compiler, at every instance the battery runs; a function template is listed as unchecked.
+12. **Calls** (5.7). A `perform` that resolves to no operation of its callee. A perform of another
+    part's operation whose name the caller's files (comments aside) do not contain, or whose
+    callee's files they do not reach by includes; a perform of the part's own function whose name
+    its code does not contain. A call `detail::f(` in a part's files to a function another part of
+    the model defines, which no operation of the part performs; calls into the contract layer are
+    exempt. A call into a contract is held to its name alone, since its callee is a template
+    parameter. The name search has a limit, which the check prints (5.7).
 13. **The other direction, reported** (5.7). A public member that a part's class documents and
-    that no operation or attribute of the part, its contract or its facets names. It reads the
-    XML of a Doxygen run with `docs/Doxyfile`'s settings and its XML on. It gates nothing until
-    the maintainer chooses (O22).
+    that no operation or attribute of the part, its contract or its facets names, from the XML of
+    a Doxygen run whose `EXCLUDE_SYMBOLS` keeps only `docs/Doxyfile`'s `detail` patterns, with the
+    count of classes whose base the XML does not hold. It gates nothing until the maintainer
+    chooses (O22).
+14. **The contract layer** (5.7). A member a contract page's table names that no `@Row` of the
+    model names, unless exempt with a reason; an `@Row` naming a page that does not exist or a
+    member its table does not name; an operation `@Nothrow` where its row does not say `noexcept`,
+    or not where it does; a member a trait's `static_assert` messages require that no member of
+    the contract or a facet names; and a number in the model's doc text.
 
 It runs in `style.yml`, which runs on pushes to `main` and on pull requests, and in the design
 workflow (section 6.6). During the pilot it gates only the slice and reports the rest.
@@ -505,14 +528,15 @@ The views are generated from the model, never drawn by hand, and published under
   its operations, each operation with what it takes, gives and changes, and the contract it meets;
 - the calls, a family at a time: which part's operation calls which other part's, and the
   includes declared between parts;
-- the interactions: each sequence, each message the operation it calls with what it passes and
-  the requirements that pin it.
+- the interactions: each sequence in the order its successions give, each message the operation
+  of its receiver it calls, with what it passes and the requirements that pin it; an interaction
+  its successions do not order is refused, not drawn.
 
 A family's view is generated on demand for a notebook's first section. This changes section
 11.1's rule that a figure of structure is drawn by hand as SVG, for these views alone.
 `check_links.py` reads links inside an SVG as well as an HTML page (finding 23).
 
-### 5.7 Interfaces and calls (the amendment of 2026-12-11)
+### 5.7 Interfaces and calls (the amendment of 2026-12-11, revised the same day)
 
 The model as piloted states each part's files, ports and template parameters, and which parts
 may include which. It does not state what a part offers, what it calls or what passes between
@@ -521,306 +545,380 @@ include. Yet that is what an architecture is read for, by a reviewer and by an a
 BP1 asks for the interfaces). This section proposes that the model states them, and that checks
 hold them to the code as checks 2 and 3 hold the files and the includes.
 
-The evidence is a draft over the slice and three checks prototyped over it, in
-`docs/sketches/models-and-design/interfaces/`. `measure.sh` prints every number this section
-quotes, its output kept in `measured.txt`, and the findings I1 to I10 are recorded in
+It was audited the day it was written (`docs/audits/2026-12-11-interfaces-amendment.md`, 43
+findings, 17 of them major), and the maintainer accepted that record's eleven choices, A to K,
+as recommended. This is the section revised by them;
+`docs/audits/2026-12-11-interfaces-amendment-response.md` says what was done for each finding. The evidence is a draft over the slice and the checks prototyped
+over it, in `docs/sketches/models-and-design/interfaces/`. `measure.sh` prints every number this
+section quotes, its output kept in `measured.txt`, and the findings I1 to I22 are recorded in
 `findings.md`. It is throwaway, like the plan; nothing in `models/` or `scripts/` changes until
-the maintainer has read it.
+the maintainer has read it again, with a short second audit (choice A).
 
 **What the model would state.**
-1. **Operations.** Each contract's operations are `action def`s of the contract layer, each
-   parameter with a direction (`in`, `out`, `inout`) and an item: a state, a workspace, frames on
-   a named port, a design, a spec, a report, a latency, a count. A contract's `part def` has an
-   operation of each, and a component has them by specializing it. A component's own operations
-   are stated the same way (`handoff`'s `serves`, `biquad_design`'s `from_table`), and a
-   component that does more than its contract redefines the operation (`action :>> run`). An
-   operation that changes what it is called on is marked `@Mutating` (a stage's `set_design`,
-   each of a mailbox's); the others are `const` in C++.
-2. **Template parameters**, as attributes in their order, each typed: a format, a count, or an
-   enumeration of the part's own. Their order and kinds are what C++ checks.
-3. **Calls.** An operation that calls another component's says so: a `ref part` names the
-   component, and the operation `perform`s the callee's. A call into a contract (`fed_by` pulls
-   from any junction) names the contract, not a component.
-4. **Interactions.** A message of a thread carries the operation it calls, so a sequence says
-   what passes: `push(inout st : State, in sink : Frames, out kept : Natural)` from the producer
-   to the ring.
+1. **The contract layer names each member, and the page stays its home** (choice B). Each member
+   a contract page's table lists is a feature of the contract's `part def` (or of one of its
+   facets), named as the C++ member is, with a one-line title and an `@Row` naming the page and
+   the member its first column gives. No prose is copied from the page and no number appears:
+   PLAN.md 11.2's rules 1 and 2 stand, and the check refuses a digit in the model's doc text. An
+   operation is a `calc def` when it returns something, its result a `return` parameter, and an
+   `action def` when it returns nothing; each other parameter has a direction (`in`, `out`,
+   `inout`) and an item of the layer (a state, a workspace, frames, a design, a spec, a count).
+   Metadata says what C++ adds: `@Static` (a static member), `@Nothrow` (where the page says
+   `noexcept`, and only there), `@Mutating` (not `const`), `@ConstReference` (a result by
+   `const&`). A contract's optional members are facets a component specializes: `Plain` or
+   `Controlled`, `RestsAtZero` or `Resets`, `ExactLatency`, `Grouped`, `Designed`,
+   `MadeByDesigner`, `Independent`.
+2. **Template parameters**, marked `#TemplateParameter` in their order, each typed one to one
+   (choice E): a format is `typename`, `Size` is `std::size_t`, `Word32` is `std::uint32_t`, `Int`
+   is `int`, `Flag` is `bool`, `Type` is `typename`, a multiplicity `[0..*]` a pack, and an
+   enumeration the part's own. A port's format and channels and a contract attribute are bound to
+   the parameter that carries them (`attribute :>> capacity_frames = Capacity;`), which is what
+   tells two parameters of one kind apart (choice D).
+3. **A component's own operations**, where another part calls one or its card names one
+   (`biquad_design`'s `from_table`, a kernel's functions), and a redefinition of a contract's
+   operation where the component narrows it (`action :>> make { in :>> spec : BiquadSpec; }`). An
+   operation's parameters are its definition's, each replaced by a redefinition of the same name,
+   in order; the generator refuses a parameter a redefinition adds without `:>>` (choice G).
+4. **Calls.** An operation that calls another component's says so: a `ref part` names the
+   component, and the operation `perform`s the callee's (`perform kernel.biquad_cascade_block;`).
+   A part's own function that another part also calls is an action of the part, and the caller
+   that calls it from its own operation performs it by name (`perform svf_ramp_row;`). A call
+   into a contract (`fed_by` pulls from any junction) names the contract, not a component.
+5. **Interactions** (choice F). A message's target is the receiver's operation (`to box.post`),
+   and the definition it is `of` is that operation's. Its order is stated by successions (`first
+   make then post;`). Each lifeline is a thread, a part held by a thread is inside it, a junction
+   or a mailbox is beside the threads, and a static call is sent to a type-level lifeline.
 
 **The sketch.** The draft is laid over `models/`, and OpenSysML validates it with `-strict` and
-no error. Of the contract layer, the operations below; the stage's others (`outputs_for`,
-`frames_needed`, `latency`, the two tails), the junction's and the mailbox's are written the same
-way (`interfaces/models/contracts.sysml`):
+no error. Of the contract layer, a few operations and the stage (`interfaces/models/contracts.sysml`,
+where the junction's, the mailbox's, the analyzer's and the generator's are written the same way,
+and the metadata in its `CatenaeMetadata`):
 
 ```sysml
-package CatenaeContracts {
-    item def State;   item def Workspace;   item def Frames;   item def Design;
-    item def StageLatency;   item def JunctionLatency;   item def Report;   item def Value;
-
-    action def Run {
-        doc /* The work, trusted: consumes all of input, returns the frames written to output. No
-             * allocation, no failure, no boundary check. */
-        inout st : State;
-        inout ws : Workspace;
-        in input : Frames;
-        out output : Frames;
-        out written : Natural;
-    }
-    action def SetDesign {
-        doc /* A new design, between calls and never during one; it cannot fail. */
-        @CatenaeMetadata::Mutating;
-        in design : Design;
-    }
-    action def Push {
-        doc /* Exactly one thread, the producer: the frames accepted. */
-        inout st : State;
-        in sink : Frames;
-        out kept : Natural;
-    }
-    action def Pull {
-        doc /* Exactly one other thread, the consumer: always fills its output, silence where it
-             * could not supply; returns the real frames. */
-        inout st : State;
-        out source : Frames;
-        out real : Natural;
-    }
-    action def JunctionLatencyOf {
-        doc /* A junction's latency in source frames, which breathes with its fill. */
-        in st : State;
-        out latency : JunctionLatency;
-    }
-
-    part def Stage {
-        port input : ~AudioPort;
-        port output : AudioPort;
-        attribute input_group : Natural;
-        attribute output_quantum : Natural;
-        attribute is_in_place : Boolean;
-        attribute has_exact_latency : Boolean;
-        action run : Run;
-        action outputs_for : OutputsFor;
-        action frames_needed : FramesNeeded;
-        action latency : LatencyOf;
-        action tail_frames : Tail;
-        action practical_tail_frames : Tail;
-        exhibit state lifecycle : CatenaeLifecycle::StageLifecycle;
-    }
-    part def Designed {
-        action design : DesignOf;
-        action set_design : SetDesign;
-    }
-    part def Junction {
-        port sink : ~AudioPort;
-        port source : AudioPort;
-        attribute capacity_frames : Natural;
-        attribute largest_push : Natural;
-        action push : Push;
-        action pull : Pull;
-        action restart : Restart;
-        action report : ReportOf;
-        action latency : JunctionLatencyOf;
-        action reset : Reset;
-    }
+calc def Run {
+    doc /* The work. */
+    @Row { page = "docs/contracts/stage.md"; member = "run"; }
+    @Nothrow;
+    inout st : State;
+    inout ws : Workspace;
+    in input : Frames;
+    out output : Frames;
+    return written : Size;
 }
+action def SetDesign {
+    doc /* A new design. */
+    @Row { page = "docs/contracts/stage.md"; member = "set_design"; }
+    @Mutating;
+    in design : Design;
+}
+calc def Make {
+    doc /* The stage of a designer's design. */
+    @Row { page = "docs/contracts/stage.md"; member = "make"; }
+    @Static;
+    in spec : Spec;
+    return made : Made;
+}
+calc def Push {
+    doc /* The producer's side. */
+    @Row { page = "docs/contracts/junction.md"; member = "push"; }
+    @Nothrow;
+    inout st : State;
+    in sink : Frames;
+    return kept : Size;
+}
+
+abstract part def Stage {
+    doc /* A stage: it specializes Plain or Controlled, unless it forwards the one it holds. */
+    @Traits { cpp = "catenae::stage_traits"; }
+    port input : ~AudioPort { @Row { page = "docs/contracts/stage.md"; member = "input_port"; } }
+    port output : AudioPort { @Row { page = "docs/contracts/stage.md"; member = "output_port"; } }
+    item 'state' : State { @Row { page = "docs/contracts/stage.md"; member = "state"; } }
+    attribute input_group : Size { @Row { page = "docs/contracts/stage.md"; member = "input_group"; } }
+    // ... each member of stage.md's table, ten more
+    action outputs_for : OutputsFor;
+    action latency : LatencyOf;
+    action tail_frames : Tail;
+    action flush_residue : Residue;
+    exhibit state lifecycle : CatenaeLifecycle::StageLifecycle;
+}
+abstract part def Plain { action run : Run; }
+abstract part def Controlled {
+    item controls : ControlList { @Row { page = "docs/contracts/control.md"; member = "controls"; } }
+    action run : RunControlled;
+    action run_held : RunHeld;
+}
+abstract part def Designed {
+    item design_type : Design { @Row { page = "docs/contracts/stage.md"; member = "design_type"; } }
+    action design : DesignOf;
+    action set_design : SetDesign;
+}
+abstract part def MadeByDesigner { action make : Make; }
 ```
 
-`biquad` in full, as drafted (`interfaces/models/families/recursive_filters.sysml`, which drafts
-its designer, the two kernels, `ramped_biquad`, `svf`, its kernel and its designer the same way):
+`biquad` as drafted (`interfaces/models/families/recursive_filters.sysml`, which drafts its
+designer, the two kernels, `ramped_biquad`, `svf` and its designer the same way):
 
 ```sysml
-part def Biquad :> CatenaeContracts::Stage, CatenaeContracts::RestsAtZero,
-                   CatenaeContracts::Designed, CatenaeContracts::MadeByDesigner {
+part def Biquad :> Stage, Plain, RestsAtZero, Designed, MadeByDesigner {
     doc /* biquad<S, Ch, Sections, Overflow>: a cascade of second-order sections. */
     @Owns { paths = "include/catenae/biquad.h"; }
     @Public { header = "include/catenae/biquad.h"; }
     @Specified { documents = "requirements/biquad.sdoc"; }
-    attribute S : Format;
-    attribute Ch : Natural;
-    attribute Sections : Natural;
-    attribute Overflow : BiquadOverflow;
+    #TemplateParameter attribute S : Format;
+    #TemplateParameter attribute Ch : Size;
+    #TemplateParameter attribute Sections : Size;
+    #TemplateParameter attribute Overflow : BiquadOverflow;
+    port :>> input { attribute :>> format = S; attribute :>> channels = Ch; }
+    port :>> output { attribute :>> format = S; attribute :>> channels = Ch; }
 
-    ref part designer : BiquadDesign {
-        doc /* make() asks it for a design; the latency, tails and residue are the design's. */
-    }
-    ref part kernel : BiquadKernel {
-        doc /* The floating-point sections. */
-    }
-    ref part fixedKernel : IirFixed {
-        doc /* The fixed-point sections. */
-    }
+    ref part designer : BiquadDesign { doc /* The design it runs, held by value. */ }
+    ref part kernel : BiquadKernel;
+    ref part fixedKernel : IirFixed;
     action :>> run {
+        perform designer.table;
+        perform designer.gain_shift;
         perform kernel.biquad_cascade_block;
         perform fixedKernel.biquad_fixed_block;
     }
     action :>> make {
+        in :>> spec : BiquadSpec;
         perform designer.make;
     }
-    action :>> latency {
-        perform designer.latency;
-    }
-    action :>> tail_frames {
-        perform designer.tail_frames;
-    }
-    action :>> practical_tail_frames {
-        perform designer.practical_tail_frames;
-    }
+    action :>> latency { perform designer.latency; }
+    action :>> tail_frames { perform designer.tail_frames; }
+    action :>> practical_tail_frames { perform designer.practical_tail_frames; }
+    action :>> flush_residue { perform designer.flush_residue; }
 }
 ```
 
-`handoff` in full (`interfaces/models/families/threads_and_clocks.sysml`). Its operations are the
-junction's, so it states only its parameters and the one operation of its own:
+`handoff` (`interfaces/models/families/threads_and_clocks.sysml`). Its operations are the
+junction's, `serves` and `clocking` among them, so it binds what its parameters carry and states
+nothing of its own but its fill:
 
 ```sysml
-action def Serves {
-    doc /* static constexpr: whether pulls of up to largest_pull frames never run it dry, when
-         * quantum divides every push and every pull. */
-    in largest_pull : Natural;
-    in quantum : Natural;
-    out serves : Boolean;
-}
-part def Handoff :> CatenaeContracts::Junction {
+part def Handoff :> Junction {
     doc /* handoff<S, Ch, Capacity, Target, Push>: a ring of frames between two threads of
          * one clock, paying out from a fill of Target frames. */
     @Owns { paths = "include/catenae/handoff.h"; }
     @Public { header = "include/catenae/handoff.h"; }
     @Specified { documents = "requirements/handoff.sdoc"; }
     @Detailed { notebook = "design/threads.md"; }
-    attribute S : Format;
-    attribute Ch : Natural;
-    attribute Capacity : Natural;
-    attribute Target : Natural;
-    attribute Push : Natural;
-    action serves : Serves;
+    #TemplateParameter attribute S : Format;
+    #TemplateParameter attribute Ch : Size;
+    #TemplateParameter attribute Capacity : Size;
+    #TemplateParameter attribute Target : Size;
+    #TemplateParameter attribute Push : Size;
+    port :>> sink { attribute :>> format = S; attribute :>> channels = Ch; }
+    port :>> source { attribute :>> format = S; attribute :>> channels = Ch; }
+    attribute :>> capacity_frames = Capacity;
+    attribute :>> largest_push = Push;
+    attribute target_frames : Size = Target { doc /* The fill it pays out from. */ }
 }
 ```
 
-And an interaction whose messages carry operations (`interfaces/models/threads.sysml`, beside
-`HandoffThreads`, whose messages are the junction's four):
+And an interaction (`interfaces/models/threads.sysml`, beside `HandoffThreads`, whose messages
+are the junction's four):
 
 ```sysml
 occurrence def RedesignAcrossThreads {
     doc /* A design made on a control thread reaches a running stage on the audio thread. */
     part control : Thread;
-    part audio : Thread;
-    part stage : RecursiveFilters::Biquad;
-    part designer : RecursiveFilters::BiquadDesign;
+    part audio : Thread { part stage : RecursiveFilters::Biquad; }
+    part biquadType : RecursiveFilters::Biquad { @TypeLevel; }
     part box : ThreadsAndClocks::Mailbox;
 
-    message make of Make from control to stage { @Pinned { requirements = "CAT-STAGE-017"; } }
-    message design of Make from stage to designer { @Pinned { requirements = "CAT-BIQUAD-DESIGN-001"; } }
-    message post of Post from control to box { @Pinned { requirements = "CAT-MAILBOX-001"; } }
-    message take of Take from audio to box { @Pinned { requirements = ("CAT-MAILBOX-001", "CAT-MAILBOX-002"); } }
-    message set of SetDesign from audio to stage { @Pinned { requirements = "CAT-STAGE-014"; } }
-    message run of Run from audio to stage { @Pinned { requirements = "CAT-BIQUAD-001"; } }
+    message make of Make from control to biquadType.make { @Pinned { requirements = "CAT-STAGE-017"; } }
+    message post of Post from control to box.post { @Pinned { requirements = "CAT-MAILBOX-001"; } }
+    message take of Take from audio to box.take {
+        @Pinned { requirements = ("CAT-MAILBOX-001", "CAT-MAILBOX-002"); }
+    }
+    message set of SetDesign from audio to audio.stage.set_design { @Pinned { requirements = "CAT-STAGE-014"; } }
+    message run of Run from audio to audio.stage.run { @Pinned { requirements = "CAT-BIQUAD-001"; } }
+    first make then post;
+    first post then take;
+    first take then set;
+    first set then run;
 }
 ```
 
+**Operations that depend on a template argument** (choice G). D61 makes a stage controlled by a
+template argument: `svf<S, Ch, Sections, svf_control::frequency>` takes a control and has no `run`
+of four arguments, and `svf_control::none`, the default, has only that `run`. The prototype
+(`interfaces/models/prototype.sysml`, over `toggled.h`, a sketch of D61's form beside the
+generator) writes the class template as an abstract part and each binding as a refinement, one
+specializing `Plain` and one `Controlled`:
+
+```sysml
+abstract part def Toggled :> Stage, RestsAtZero {
+    doc /* toggled<S, Ch, Control>: a copy without a control, a level applied with one. */
+    @Spelled { cpp = "catenae_sketch::toggled"; }
+    #TemplateParameter attribute S : Format;
+    #TemplateParameter attribute Ch : Size;
+    #TemplateParameter attribute Control : Toggle;
+}
+part def ToggledPlain :> Toggled, Plain { attribute :>> Control = Toggle::none; }
+part def ToggledLevel :> Toggled, Controlled { attribute :>> Control = Toggle::level; }
+```
+
+The generator reads the effective template parameters (the definition's, then each refinement's
+binding in order) and writes a specialization for each refinement with the bound argument in
+place, so `toggled<S, Ch, toggle::none>` is held to `Plain` and `toggled<S, Ch, toggle::level>` to
+`Controlled`; the battery's controlled fixture (`Swept`) and `named` over a controlled stage
+(`@Holds { parameter = "Stage"; }`, the held stage's check run in turn) compile the same way.
+That a controlled stage has no `run` of four arguments stays with the traits (`stage_traits`
+refuses one), which the check does not restate. O21 is answered by this form.
+
 **What a reader sees.** `views.py` draws these from the export, in `check_model.py`'s style, into
 `interfaces/views/`: the interfaces of the contracts and of `biquad`, its designer, `handoff` and
-`mailbox` (`interfaces.svg`); the calls between the slice's parts and the includes declared
-between them (`calls.svg`); and the two interactions (`handoff_threads.svg`,
-`redesign_across_threads.svg`).
+`mailbox`, each operation in C++'s order with its template parameters above (`interfaces.svg`);
+which part's operation calls which, and the dependencies declared between parts, labelled "uses"
+(`calls.svg`); and the two interactions, in the order their successions give
+(`handoff_threads.svg`, `redesign_across_threads.svg`). `views.py` refuses an interaction its
+successions do not order.
 
 ![The contracts' operations, and biquad, its designer, handoff and mailbox with theirs](interfaces/views/interfaces.svg)
 
-![Which part's operation calls which, and the includes declared between parts](interfaces/views/calls.svg)
+![Which part's operation calls which, and the dependencies declared between parts](interfaces/views/calls.svg)
 
 ![A design made on a control thread reaching a running biquad on the audio thread](interfaces/views/redesign_across_threads.svg)
 
-**How it is held to the code.** Three checks (section 5.4, checks 11 to 13), and checks 3 and 9
+**How it is held to the code.** Four checks (section 5.4, checks 11 to 14), and checks 3 and 9
 change.
-- **Check 11 compiles the interfaces.** `check_model.py` writes a C++17 header from the model,
-  and the battery compiles it. For each part with a public header it is a partial specialization
-  of `catenae_model::conforms` over the part's class template, whose template parameters are the
-  part's attributes, in order (a format is `typename`, a count `std::size_t`, an enumeration the
-  part's own `catenae::` enumeration). A contract's attribute is a static member of the type
-  stated. Each operation is three `static_assert`s: the call its parameters spell compiles, it
-  returns the one result that is not frames (or `void`), and it is `noexcept`. Of `biquad`'s
-  `run`, as generated:
+- **Check 14 holds the contract layer to its pages and its traits** (choice B;
+  `contract_layer.py`). Each member a contract page's table names is named by an `@Row` of the
+  model (three rows exempt, each with its reason: `mailbox`'s constructor and the generator page's
+  two stages); each `@Row` names a page that exists and a member its table names; an operation is
+  `@Nothrow` exactly where its row says `noexcept`; each member a trait requires, read from the
+  trait's `static_assert` messages, is a member of the contract or a facet with an `@Row`; and no
+  doc text of the model holds a number.
+- **Check 11 compiles the interfaces** (choices D, E and K). `check_model.py` writes a C++17
+  header from the model, `tests/support/catenae_model/interfaces.h`, committed and checked as its
+  generator's output, formatted, guarded, laid out and tidy-clean, and the battery compiles it.
+  For each part with a public class template it is a partial specialization of
+  `catenae_model::conforms`, over forward declarations and no include, whose parameters are the
+  part's template parameters in order. It asserts only what the traits do not (choice B): the
+  contract's trait instantiated; each port's format and channels and each attribute bound to a
+  parameter, which binds the parameter to its name; and each operation that is the part's own or
+  a facet's, by the exact pointer to member its parameters spell, which holds each parameter's
+  type and reference, `const`, the result and static at once, with `noexcept` asserted where
+  `@Nothrow` says so. The pointer is converted implicitly, by `exactly<T>(T)`, a function the
+  header declares and never defines: GCC 13 lets a `static_cast` add `noexcept` to a pointer whose
+  function has none, which Clang refuses, so a cast would hold `@Nothrow` on one compiler alone
+  (I21). Of `biquad`'s `run`, as generated:
 
   ```cpp
-  // run : CatenaeContracts::Run, from RecursiveFilters::Biquad
-  template <typename P> using run_call = decltype(std::declval<const P&>().run(
-      std::declval<typename P::state&>(), std::declval<typename P::workspace&>(),
-      std::declval<typename P::input_port::input_view>(),
-      std::declval<typename P::output_port::output_view>()));
-  static_assert(is_detected<run_call, Part>, "RecursiveFilters::Biquad: run(state&, workspace&, "
-                "input_port::input_view, output_port::output_view) const does not compile (CatenaeContracts::Run)");
-  static_assert(returns<run_call, Part, std::size_t>, "RecursiveFilters::Biquad: run does not return std::size_t (CatenaeContracts::Run)");
-  static_assert(nothrow<run_nothrow, Part>, "RecursiveFilters::Biquad: run is not noexcept (CatenaeContracts::Run)");
+  template <typename P>
+  using run_member =
+      decltype(exactly<std::size_t (P::*)(typename P::state&, typename P::workspace&,
+                                          typename P::input_port::input_view,
+                                          typename P::output_port::output_view) const>(&P::run));
+  static_assert(
+      is_detected<run_member, catenae::biquad<S, Ch, Sections, Overflow>>,
+      "RecursiveFilters::Biquad: run is not std::size_t run(state&, workspace&, input_port::input_view, output_port::output_view) const");
   ```
 
-  An item is spelled by a table: a state, a workspace, a design and a report are the part's
-  `state`, `workspace`, `design_type` and `report_type`; frames are the view of the port the
-  parameter names (`input` is `input_port::input_view`, `source` is `source_port::output_view`);
-  a stage's and a junction's latency are `stage_latency` and `junction_latency`; `Made` is
-  `expected<P, status>`; a count is `std::size_t`. An `inout` is a reference, an `in` item a
-  `const` reference; a `@Mutating` operation is called on `P&`, any other on `const P&`. A
-  mailbox's value is its first template parameter: `const T&` in, a callable taking it out. A
-  spec has no spelling, each designer having its own type, so `make` is checked by its name alone
-  (I8). In the library the header would be `tests/support/catenae_model/interfaces.h`, committed
-  and checked as its generator's output, as `models/requirements.sysml` is. The battery's
-  generic harness (`driver<Stage>` in `tests/support/catenae_test/harness.h`) would assert
+  `make` is detected the same way, as `&P::make` of the type `expected<P, status> (*)(const
+  biquad_spec&)`, the spec named by the redefinition. An operation whose member is overloaded or a
+  template is checked by its call instead, each listed with its reason (`@CallForm`: `mailbox`'s
+  `take`, the chain's `process`, `biquad_design`'s `gain_shift`), and for these a call that is
+  read-only where the model writes (a `@Mutating` operation on a `const` part, an `inout` or
+  `out` argument passed `const`) must not compile. A function template or an alias template has
+  no class to specialize over (`feeding`, `fed_by`) and is listed as unchecked with its reason. An
+  item is spelled by a table: a state, a workspace, a design are the part's `state`, `workspace`,
+  `design_type`; frames are the view of the port the parameter names; `Made` is `expected<P,
+  status>`; `Size` is `std::size_t`. The battery's generic harness (`driver<Stage>`) would assert
   `catenae_model::conforms<Stage>::value` for each stage it drives, and the junction and mailbox
-  batteries for theirs, so every leg and every compiler checks every instance the battery runs,
-  and no code is made (O14). A type the model has no part for, a fixture, would meet a primary
-  template that states nothing. The prototype instantiates six instances itself (`conforms.cpp`).
-- **Check 12 holds the calls.** Each `perform` names an operation of the callee; the name must
-  appear in the caller's files (comments aside), and the callee's files must be reached from the
-  caller's, directly or through another include. A call into a contract is held to its name
-  alone: whichever part meets the contract arrives as a template parameter.
-- **Check 3 at the level of parts.** Within a family, an include from one part's file to
-  another part's needs a `ref part` or a `dependency` between the two, and a declared one must
-  be reached. That a call implies an include is then checked from both ends.
-- **Check 9 by operation.** A message carries an `action def` instead of an item, and the
-  receiving part has an operation of it, which check 11 compiles.
-- **Check 13, the other direction, reported.** A public member a part's class documents and
-  the model does not name. Checks 11 and 12 hold what the model says; they do not see what it
-  leaves out. This one reads the XML of a Doxygen run with `docs/Doxyfile`'s settings, so it sees
-  the documented surface only (I10).
+  batteries for theirs, so every leg and every compiler checks every instance the battery runs.
+  The primary template stays undefined, so a type the model has no part for does not compile
+  unless it opts out: each fixture and each test's own stage derives its specialization from
+  `catenae_model::unmodeled` beside its definition (choice E).
+- **Check 12 holds the calls** (choice H; `part_edges.py`). Each `perform` resolves to an
+  operation of the callee, or the check fails. A perform of another part's operation needs the
+  name in the caller's files (comments aside) and the callee's files reached from the caller's,
+  directly or through another include; a perform of the part's own function needs its name in the
+  part's code. And each call of the form `detail::f(` in a part's files to a function another part
+  of the model defines needs a perform of it; calls into the contract layer are exempt. The name
+  search has a limit, counted below.
+- **Check 3 within a family** (choice C). M14 stands: free within a family. The part-level count
+  reports the edges within a family and the cycles between parts and fails neither; check 12
+  still requires a callee's files to be reached, and a declared dependency that reaches none of
+  its files fails.
+- **Check 9 by operation** (choice F; `messages.py`). A message is sent by a thread; its target
+  is an operation of the receiver and its definition that operation's; a static operation is sent
+  to a type-level lifeline, and only a static one; a part a thread holds is called by that thread
+  alone, so a call between threads goes through a junction or a mailbox; each side of a junction
+  or mailbox is called from one thread and its two sides from two; the successions order every
+  message; and each names the requirements that pin it.
+- **Check 13, the other direction, reported** (choice I; `surface.py`). A public member a part's
+  class documents and the model does not name, from the XML of a Doxygen run whose
+  `EXCLUDE_SYMBOLS` keeps only `docs/Doxyfile`'s `detail` patterns, so the contract's members are
+  seen. It finds a class's compound through Doxygen's `index.xml`, follows its public bases,
+  counts typedefs and the header's namespace members, and names a member the model does not. A
+  base in `detail` is not in the XML, and a class with one is counted.
 
-**What the prototype found** (`findings.md`, I1 to I10).
-- The checks found two errors in the draft and none in the code. The draft gave the junction the
-  stage's `latency`, and the generated check refused it on both compilers: a junction's latency
-  takes its state (I1). The draft had `feeding` and `fed_by` perform a stage's `run`, and the call
-  check failed both: they call the chain's `process` (I2).
-- Stating calls at the level of parts makes the grouping of files matter. Three cycles appear
-  between parts that no file forms: `Svf` and `SvfDesign` while the kernel is `Svf`'s (I3),
-  `Compiler` and `Namespace` while `config.h.in` is `Compiler`'s (I5), and in the whole library
-  `agc_design` and `dynamics_design`, whose designers share `src/dynamics_design.cpp`, and `fft`
-  and `src/fft_plan.h` (I6). Each goes by moving a file to a part of its own or joining two parts
-  (O18, O20).
-- `ramped_biquad` calls both kernels and includes neither: it reaches them through `biquad.h`
-  (I4). The rule accepts a declared dependency that is reached through another include (O19 asks
-  whether to).
-- **What it costs.** OpenSysML validates the draft in 0.11 s, as it does `models/`; the export
-  grows from 7.6 MB to 10.0 MB and from 1.73 s to 2.22 s. The generated check is 68
-  `static_assert`s over 3 parts, and over six instances it costs GCC 13.3.0 0.36 s against 0.31 s
-  without it, and Clang 18.1.3 0.43 s against 0.40 s (`-fsyntax-only`, best of five), with no code.
-  The slice's families grew by 12 to 18 lines a part: `threads_and_clocks.sysml` from 80 to 129
-  lines over its 4 parts, with 3 operations of their own, and `recursive_filters.sysml` from 113
-  to 257 over its 8, one of them new (`SvfKernel`, I3), with 7. The contract layer grew from 145
-  to 331 lines, once.
-- **What it catches.** Seven seeded mismatches between the draft and the code, each compiled by
-  both compilers: a `run` without its workspace, a format after the channel count, `handoff`
-  without its fifth parameter, a `pull` without its result, the junction's latency without its
-  state, `set_design` not `@Mutating`, and a mailbox's value turned into an input. Twelve of the
-  fourteen compiles fail, each with a first error that names the part and the operation or the
-  template parameter. Both compiles of the last pass, as recorded (I7). Two seeds of the other
-  checks, `ramped_biquad`'s dependency on `biquad` removed and `svf`'s `run` performing a function
-  it does not call, are each caught.
+**What the prototype found** (`findings.md`, I1 to I22).
+- Before the audit the checks found two errors in the draft (I1, I2); run over every drafted part
+  they found two more, `ramped_biquad` and `svf` drafted at rest at zero while each writes
+  `reset`. After it, check 12's new rule found five calls the draft left out: `ramped_biquad`'s
+  run calls `biquad_cascade_frame`, `biquad_fixed_frame`, `shift_toward_zero` and
+  `twos_complement`, and `svf_design`'s `from_table` calls `svf_finite` (I13). Check 14 found one
+  line of `models/lifecycle.sysml` whose doc text holds a number, which PR I corrects (I14), and
+  its own rule on `noexcept` blind to every `calc def` (I15); the seeds found GCC's leave to add
+  `noexcept` by a cast (I21) and a template parameter's literal value the generator did not
+  refuse. None was in the code.
+- `families.py` now owns every file (`unit.h` with the contracts, `src/fft_mixed.*` with the FFT,
+  145 files, none twice), and `part_edges.py` maps `config.h` to `Compiler` (I16). With M14 kept,
+  the cycles between parts are reported, not failed: in the slice `Compiler` and `Namespace` and
+  `Svf` and `SvfDesign`; in the whole library `agc_design` and `dynamics_design`, and `fft`,
+  `src/fft_mixed.h` and `src/fft_plan.h`. O18 to O20 lapse.
+- **What it costs.** OpenSysML validates the draft in 0.16 s, against 0.09 s for `models/`; its
+  export grows from 7,625,953 to 16,068,352 bytes and from 1.36 s to 2.94 s. The generated header is
+  855 lines, 132 `static_assert`s over 17 parts, and over `conforms.cpp`'s
+  22 instances it costs GCC 13.3.0 0.38 s against 0.28 s without it, and Clang 18.1.3
+  0.49 s against 0.37 s (`-fsyntax-only`, best of five), with no code. On a battery translation
+  unit (`tests/test_biquad.cpp`), the header with three of its parts asserted takes GCC from
+  0.88 s to 0.91 s and Clang from 1.00 s to 1.09 s, since it includes nothing (choice K); the two
+  runs before this one measured 0.00 to 0.04 s for the same, so a tenth of a second is the most a
+  battery unit pays. The checks' own time, best of five, is 0.29 s for the generator, 0.16 s for
+  check 14, 0.15 s for check 9's messages and 0.52 s for check 12. It is
+  clean under both strict warning sets, `check_layout.py`, clang-format and clang-tidy. The
+  contract layer grew from 145 lines to 617, once; the slice's families from 113 to 379 lines
+  (the recursive filters, five parts and a kernel) and from 80 to 144 (the threads, four parts),
+  with 71 for the prototype.
+- **What it catches.** 68 seeds: every seed the audit's four reviewers made, carried onto
+  the revised draft, the amendment's first seeds, and the revision's for its new checks, each run
+  through every check (`seeds.sh`). 54 are caught, each by the check `seeds.sh` names for it: 25
+  by the compile check on both compilers, 9 by OpenSysML, 4 by the generator's refusals, 5 by
+  check 14, 7 by check 9 and 4 by check 12. 14 are recorded misses, each with its reason;
+  `measure.sh` fails if a seed is not caught as recorded or a recorded miss is caught. Two are not
+  defects (a perform by its qualified name, a composite part declaring what it holds). The other
+  12 change a member a trait requires (`outputs_for`, `frames_needed`, the junction's `latency`,
+  `push`, `pull`, `restart` and `serves`) in a way its call still meets: a state passed `inout`,
+  a parameter by value, a defaulted argument, a `bool` for a count. That is the next limit.
 
 **What it cannot see.**
 - What an operation does. A signature is checked, not a behaviour: that stays the requirements
   and the batteries, and the notebooks for a unit's method.
-- A member template's parameters. `mailbox::take` is `template <class Apply> bool take(Apply&&)`,
-  and an unevaluated call accepts any argument (I7).
-- A designer's spec (I8), above.
-- Whether a call is made from the operation that `perform`s it. Check 12 finds the callee's name
-  in the caller's files and the callee's files among their includes; a name used by another
-  function of the same file passes.
-- Instances the battery does not run, and members a class neither documents nor is given by
-  the model (check 13's limit, I10).
-- A stage's controls. A controlled stage's `run` takes each control after `out`, beside
-  `run_held` (D61), and no part of the slice has a control; O21 proposes their form.
+- What the traits hold, past their call. Check 11 does not restate a member a trait requires
+  (choice B): the trait holds it by a call, and check 14 holds its name. So a model or a header
+  that changes such a member's parameters in a way the call still meets passes: 12 of the seeds
+  are such (I22). Asserting those members' exact types too is not a choice the check can make
+  alone: run over the same 22 conforming instances (`generate.py --trait-members`, 199
+  `static_assert`s), it fails 30 members of 7 parts, each a form the contract pages allow and the
+  traits accept: `one_to_one`'s `outputs_for` and `frames_needed`, which are static member
+  templates over any state, and the `latency`, tails and residue that a frame-by-frame stage
+  without latency declares `static`. The model would then have to say which form each part
+  takes, or the contracts allow one form; open question O24 asks which.
+- An operation checked by its call, 3 in the slice (`biquad_design`'s `gain_shift`, `mailbox`'s
+  `take`, the chain's `process`): a default argument or an implicit conversion passes.
+- Whether a call is made from the operation that performs it. Check 12 finds the callee's name in
+  the caller's files and the callee's files among their includes: of the 40 performs into
+  another part, 16 name an operation the caller's own code or model also names (a stage
+  delegating `latency` to its design), so the search cannot fail for them. A `detail::` call is
+  found by a search of the text, not of a compiled call.
+- Members the model does not name that the XML does not hold: a member of a base in `detail`
+  (5 classes of the slice have one), and instances the battery does not run.
+- The function parts, `feeding` and `fed_by`, which check 11 lists and does not check.
 
 **What it changes in the work.** A pull request of its own on the slice, after the review of the
 pilots and before PR 4, and PR 4 carries the interfaces to every part (section 9, O10). PR 4's
@@ -1119,7 +1217,7 @@ Proposed text for the maintainer, applied once he accepts it:
 | Glossary | Rows for *component*, *software unit*, *design notebook* (told apart from a stage's *design*, as *profile*'s two senses are), *part* (the model's), *library requirement* and *constraint*. The pages write "software unit" wherever "unit" alone could be read as a unit of processing or of measure (finding 33). | PR 1 |
 | `docs/contracts/conventions.md` | Generated Parents, `VERIFIED_BY`, the kind Constraint, unit anchors, `@design`. | PR 1 |
 | Workflows | `style.yml` runs `check_model.py` and `write_parents.py --check`. `design.yml` is new. `ci.yml` and `bench.yml` ignore `design/**` and `models/**`. `docs.yml` builds the two new sections. | PR 2, 3, 5 |
-| D63 and the CA row (5.7) | *Amended 2026-12-11, if the maintainer accepts 5.7.* D63's model holds, beside the structure it lists, each part's operations (what each takes, gives and changes) and the calls between parts, and check 11 compiles them against the code. The CA row gains the pull request I (section 9) and PR 4 its interfaces. 11.1's row for the architecture asks too what each part offers and what passes between them. | I |
+| D63 and the CA row (5.7) | *Amended 2026-12-11, if the maintainer accepts 5.7.* D63's model holds, beside the structure it lists, each contract's members by name with the contract page as their home, each part's operations (what each takes, gives and changes) and the calls between parts, and checks 11 to 14 hold them to the code and the pages. The CA row gains the pull request I (section 9) and PR 4 its interfaces. 11.1's row for the architecture asks too what each part offers and what passes between them. | I |
 | The references to `docs/design/svf.md` | Changed to `design/svf.md` in the pull request that moves it: `PLAN.md`, `CLAUDE.md`, `NOTICE.md`, `trial/README.md`, `bench/README.md` and the sketch scripts. The audits are records and keep their paths (finding 34). svf's section 11, which restates 58 of its 60 requirements, gives way to the generated cells, and its typed numbers of sections 10.9 to 10.11 to printed ones (finding 32). | PR 3 |
 
 
@@ -1183,8 +1281,8 @@ where git does not follow the move, and CS's pull requests before the branch lan
 | 2. The model's pilot | `models/` with the contract layer, the recursive filters' family (so it meets the svf notebook), the lifecycles with check 9, `handoff`'s threads and the variation points. Both candidate tools in one CI job, over the nine snippets. `check_model.py` gating the slice and reporting the rest. The slice's views on the site. The findings (`M1`, `M2`, …) in `docs/sketches/models-and-design/findings.md`. | Each criterion of 5.5 is measured for both tools. |
 | 3. The notebooks' pilot | `design/`. The pairing and execution checks of 6.1. `catenae_design` and its Python side, with the checks of 6.5. Unit anchors and `@design` in the trace. `design.yml`, and `/design/` on the site. `design/svf.md` from `docs/design/svf.md`, with `model.py`'s code moved into its cells and run in `double`, its long sweeps as data and its float figures from the C++, with the references of section 8. `design/threads.md`, a backfill written from the code, audited, its audit and response under `docs/audits/`. Each notebook's constraints labelled. Two seeded changes on a scratch branch, each run recorded: a defect in the svf kernel, which the notebook must catch, and a change of method in a unit that keeps its outputs, whose result (expected: nothing catches it) the milestone's decision states. | Both notebooks pass the design workflow in their budget. svf's fails on the seeded defect. The second seed's result is recorded. |
 | Review | The maintainer judges both pilots against their criteria: the tool pinned or the model stopped, and the notebooks' form kept or changed. Recorded as a decision. | |
-| I. Interfaces on the slice (5.7, amended 2026-12-11) | The contract layer's operations, and the slice's parts with theirs, their calls and their interactions, from `docs/sketches/models-and-design/interfaces/`'s draft with the answers to O10 to O23. `check_model.py --write-interfaces` and `tests/support/catenae_model/interfaces.h`, asserted by the generic harness and the junction and mailbox batteries (check 11); checks 12 and 13; check 3 at the level of parts within the slice's families, and check 9 by operation. The seeded mismatches as snippets beside the nine. The three views. An issue of its own. | Checks 11 and 12 gate the slice on every leg, check 13 reports, and each seeded mismatch fails as recorded. |
-| 4. The whole model | Every file owned, from `families.py`'s draft. The dependencies declared and gated, with no cycle between packages. *Amended (5.7):* every part's operations, calls and template parameters, the cycles between parts resolved (I3, I5, I6), check 3 at the level of parts in every family, and each family's interfaces and calls drawn. Every document named. The allocation complete, with each part's default parents. The depth verdicts moved from `design/README.md` into the parts. The junctions' and mailboxes' lifecycles. All views. | `check_model.py` gates everything. |
+| I. Interfaces on the slice (5.7, amended 2026-12-11) | The contract layer's members, each with its `@Row`, and the slice's parts with their template parameters, operations, calls and interactions, from `docs/sketches/models-and-design/interfaces/`'s draft with the answers to O10 to O24; `models/lifecycle.sysml`'s doc text without its number (I14). `check_model.py --write-interfaces` and `tests/support/catenae_model/interfaces.h`, asserted by the generic harness and the junction and mailbox batteries, each fixture opting out by `unmodeled` (check 11); checks 12, 13 and 14; check 3's report of the parts' edges and cycles within the slice's families; check 9 by operation. The seeds of `seeds.sh` as snippets beside the nine, each failing as recorded or listed as a recorded miss. The four views. An issue of its own. | Check 11 gates the slice on every leg, as the battery compiles; checks 12 and 14 and check 9 by operation gate it in `style.yml`; check 13 reports; each seed fails as recorded. |
+| 4. The whole model | Every file owned, from `families.py`'s draft. The dependencies declared and gated, with no cycle between packages. *Amended (5.7):* every part's template parameters, operations and calls, check 3's report of each family's edges and cycles between parts, and each family's interfaces and calls drawn. Every document named. The allocation complete, with each part's default parents. The depth verdicts moved from `design/README.md` into the parts. The junctions' and mailboxes' lifecycles. All views. | `check_model.py` gates everything. |
 | 5. Parents | `write_parents.py` and its check. The overrides, family by family, reviewed by the maintainer. The trace fails on a missing Parent and on an unresolved `children`. | The trace gates Parents and every `CAT-LIB`. |
 | 6. agc | `design/agc.md` from `e35c621`'s `docs/designs/agc.md` (audited three times), brought to the code as built by PR #58, its C++ models replaced by the bridge where the C++ now exists. It declares the units of `detail/dynamics_kernel.h`, which the dynamics family's notebook will cite. Its constraints labelled. | It passes the design workflow in its budget. |
 
@@ -1212,13 +1310,13 @@ review. Choice G moves most of that past this milestone.
 | PR 2 | A slice of a few hundred lines, two tools, nine snippets, `check_model.py` over the slice | 1 to 2 session-days; 1 to 2 hours |
 | PR 3 | The machinery; svf's 1,906 and 1,307 lines converted; `threads` written from the code and audited | 3 to 5 session-days; 3 to 6 hours |
 | Review | Two pilots judged | 1 to 2 hours |
-| I (5.7) | The contract layer's operations (186 lines drafted); the generator of the compile check and checks 12 and 13 in `check_model.py` with their self-tests; the harness's assertion; the seeded mismatches; three views | 1 to 2 session-days; 1 to 2 hours, most of them O10 to O23 |
-| PR 4 | The rest of the model, under a thousand lines (a guess the pilot corrects); 745 include edges to declare. *Amended (5.7):* every part's operations and calls, about a thousand lines more at the slice's 12 to 18 a part (a guess); 106 edges between the parts of a family, the contract layer's 96 held for cycles alone; three cycles between parts to resolve (I3, I5, I6) | 2 to 4 session-days; 3 to 5 hours |
+| I (5.7) | The contract layer's members (617 lines drafted, from 145) and the two families' parts (330 lines more); the generator of the compile check and checks 12, 13 and 14 in `check_model.py`, 1,565 lines prototyped (`generate.py`, `contract_layer.py`, `messages.py`, `part_edges.py`, `surface.py`, `views.py`), with their self-tests; the harness's assertion and the fixtures' opt-outs; 68 seeds as snippets; four views | 2 to 3 session-days; 2 to 3 hours, most of them O10 to O24 and the second audit |
+| PR 4 | The rest of the model, under a thousand lines (a guess the pilot corrects); 745 include edges to declare. *Amended (5.7):* every part's template parameters, operations and calls: 91 parts outside the contract layer and the slice, at the draft's 16 lines a part (the threads' family) to 38 (the recursive filters'), 1,460 to 3,460 lines more; 211 edges within the families reported, none declared one by one | 3 to 6 session-days; 4 to 7 hours |
 | PR 5 | A generator, defaults for 91 parts, about 100 overrides | 1 session-day; 3 to 6 hours |
 | PR 6 | agc's 1,361 lines brought to the code as built | 1 to 2 session-days; 1 to 2 hours |
-| The milestone, CP to PR 6 | | About 11 to 19 session-days; 16 to 30 hours (9 to 15 and 14 to 26 before 5.7) |
+| The milestone, CP to PR 6 | | About 13 to 22 session-days; 17 to 33 hours (9 to 15 and 14 to 26 before 5.7) |
 | Each later backfill | A notebook written from the code, the card, the requirements, the audits and `NOTICE.md`'s sources, and its audit | 1 to 3 session-days and 1 to 3 hours each, when its component changes or by C9 |
-| Each later change | A component's notebook and its part change with its code | Part of that change |
+| Each later change | A component's notebook and its part change with its code; by 5.7, a change to an operation changes its part, and check 11 fails until it does | Part of that change. On Linux amd64 (the measure of 5.7, its section 14 rows) the interfaces add to `check_model.py`'s run the export's growth, 1.58 s, and the checks' own time, 1.12 s, and to each battery unit that includes the header up to a tenth of a second |
 
 
 ## 11. What it does to an assessment
@@ -1228,8 +1326,9 @@ as first written, corrected for the choices:
 
 | Practice | Before | After CA | Why, and what F would take |
 |---|---|---|---|
-| SWE.2 BP1 | L | L, or F with 5.7 | One checked work product for the static architecture. F would need each part's interface stated in the model as the card states it. *Amended:* 5.7 states each part's operations, parameters and calls and compiles them against the code, which is what F needed; what it cannot see (5.7) is stated, not hidden. |
-| SWE.2 BP2 | L | L | The lifecycles and threads in one place, tied to the operations and requirements by check 9, and with 5.7 each message the operation it calls. F would need `steady`, the servo and the ramps, which are in notebooks only where those have been written. |
+| SWE.2 BP1 | L | L | One checked work product for the static architecture. F would need each part's interface stated in the model as the card states it. *Amended (5.7, choice J):* 5.7 states each part's template parameters, operations and calls and holds them to the code, which is most of what F needs, and states what it cannot see. F would take as well: the C ABI's interface, by reference to its manifest (`capi/`, `capi/exports.txt`), which is the library's outward interface; `check_failed` as an interface the integrator provides, which the model names as required; and the contract layer complete and held to its pages, as check 14 does on the slice. |
+| SWE.2 BP2 | L | L | The lifecycles and threads in one place, tied to the operations and requirements by check 9, and with 5.7 each message sent by a thread to an operation of its receiver, in order. F would need `steady`, the servo and the ramps, which are in notebooks only where those have been written. |
+| SWE.2 BP3 | P | P | *Amended (5.7, choice J):* the alternatives weighed and why one was chosen are in `PLAN.md` section 1 and `docs/audits/`, not tied to the parts they shaped. L would take a rationale row in the model: each part naming the decisions (`D-nn`) and audits its form rests on, which check 4 could hold to section 1. |
 | SWE.2 BP4 | P | L | Library requirements allocated to parts, generated Parents checked against `satisfy`, each `CAT-LIB` verified. |
 | SWE.2 BP5 | P | P | Agreement needs approvals that CP cannot require (section 9). |
 | SWE.3 BP1 | L | L | The unit defined, the depth set by a rule with evidence, and below it the card's ranges and units checked. F after the backfills, by C9. |
@@ -1251,9 +1350,9 @@ The capability levels do not move, as section 1 says.
 | Upkeep before the freeze | Choice G: notebooks for svf, `threads`, agc and new designs only, until a component changes or C9. Of the 212 commits since 2026-12-01, 71 touched the files of the first draft's fourteen groups (A5). |
 | A backfill invents its alternatives | Its audit, and the rule that it says where none were recorded. |
 | The labelling finds few constraints | Then the notebooks are where the methods are written down for the first time; that is the finding to record, not a failure. |
-| The compile check refuses a form the contract allows (5.7) | The prototype refused one, the junction's latency, and the model was wrong (I1). A form the check cannot spell, a member template (I7) or a designer's spec (I8), is checked by its name and listed in the check's output; a form it spells wrongly is fixed in the generator's table, never by a cast in the library. |
-| Interfaces make the model costly to keep (5.7) | A change to an operation changes its part in the same pull request, and check 11 fails until it does: that is the point, and the cost. The prototype's measure of it is 12 to 18 lines a part. If PR I finds the upkeep out of proportion, the contract layer's operations stay and the components' own (O12) go. |
-| Grouping by parts creates cycles that files do not (5.7) | Three appear (I3, I5, I6), each resolved by a part of its own or by joining two, which moves no file. |
+| The compile check refuses a form the contract allows (5.7) | The prototype refused one, the junction's latency, and the model was wrong (I1). An overloaded or template member is held by its call and listed (`@CallForm`), and a function template is listed as unchecked; a form the check spells wrongly is fixed in the generator's table, never by a cast in the library. The trait-held members are not asserted by their exact type for this reason: doing so refuses 30 members of 7 conforming parts (O24). A compiler that reads a conversion differently is a finding: GCC 13 let a cast add `noexcept` (I21), so the header converts implicitly. |
+| Interfaces make the model costly to keep (5.7) | A change to an operation changes its part in the same pull request, and check 11 fails until it does: that is the point, and the cost. The draft's measure of it is 16 to 38 lines a part, and the contract layer 617 lines once. If PR I finds the upkeep out of proportion, the contract layer's members stay and the components' own (O12) go. |
+| Grouping by parts creates cycles that files do not (5.7) | Four appear, two in the slice and two in the whole library (I3, I5, I6). By choice C, M14 stands: within a family an include is free, and check 3 reports the cycles and fails none, so no part is made or joined for the model's sake. |
 
 
 ## 13. What was open, and the answers
@@ -1273,25 +1372,28 @@ assumed or recommended.
 | O8 | The checks `main` requires, and the baseline's name | A gate job in each of `ci.yml`, `style.yml` and `docs.yml`, the prose-only skip moved into a job; dated tags, `baseline-YYYY-MM-DD`; the protection applied by the lead through the REST API with his word at the time (section 9) |
 | O9 | The depth rule's judgements | As section 6.2 states them: neither a greedy loop, nor headroom without feedback, nor a helper's method counts; a generator's search does; one side counts for a stage; a shared kernel is declared once |
 
-**Open: the amendment's questions (5.7), 2026-12-11.** Each has the lead's recommendation; none
-is answered.
+**Open: the amendment's questions (5.7), 2026-12-11.** Each had the lead's recommendation. The
+eleven choices the maintainer accepted from the amendment's audit the same day answered O15, O17,
+O21 and O23 and let O18 to O20 lapse, as their rows say; the revision raised O24. The rest wait
+on the maintainer's reading of the revised section.
 
 | # | Question | Recommended | Why, and the other way |
 |---|---|---|---|
 | O10 | How the interfaces land | A pull request of its own on the slice, I, after the review of the pilots and before PR 4, with an issue of its own | PR 4 then carries a form already checked on two families. Folded into PR 4, the form and the whole library are reviewed at once, and a change of form costs every family |
 | O11 | An operation's name in the model | The C++ member's name, exactly (`set_design`, `practical_tail_frames`) | Check 11 spells the call from it and check 12 searches for it. A SysML-style name (`setDesign`) would need a table of names beside the model, one more thing to drift |
-| O12 | Whose operations are stated | Every contract's, and a component's own where another part calls it or its card names it (`handoff`'s `serves`, the kernels' functions) | A kernel's function that another part calls must be stated for check 12 to hold the call. Stating every public function of every class instead is check 13's question, O22 |
-| O13 | How a part says which of a contract's optional members it has | Facets: `RestsAtZero` or `Resets`, `Designed`, `MadeByDesigner`, each a `part def` the part specializes | D49's "exactly one" is then a choice between two facets, which check 11 compiles either way. Optional actions with a multiplicity would leave the check to guess |
-| O14 | At which instances the check compiles | The battery's: the generic harness's `driver<Stage>` asserts `conforms<Stage>`, and the junction and mailbox batteries theirs | Every format and channel count the battery runs, on every leg, at no cost in code. A list of instances in the model (`@Instance`) would state numbers, which the model does not own (5.1) |
-| O15 | A designer's spec | Checked by `make`'s name alone (I8) | Each designer has its own spec type; an item per spec in each family would let check 11 spell `make` at the cost of a type per designer in the model. It can be added later without changing the form |
+| O12 | Whose operations are stated | Every contract's, and a component's own where another part calls it or its card names it (`biquad_design`'s `from_table`, the kernels' functions), and a part's own function that another part calls too, performed by name where the part calls it (choice H) | A kernel's function that another part calls must be stated for check 12 to hold the call. Stating every public function of every class instead is check 13's question, O22 |
+| O13 | How a part says which of a contract's optional members it has | Facets: `Plain` or `Controlled`, `RestsAtZero` or `Resets`, `ExactLatency`, `Grouped`, `Designed`, `MadeByDesigner`, `Independent`, each a `part def` the part specializes | D49's "exactly one" is then a choice between two facets, which check 11 compiles either way. Optional actions with a multiplicity would leave the check to guess |
+| O14 | At which instances the check compiles | The battery's: the generic harness's `driver<Stage>` asserts `conforms<Stage>`, and the junction and mailbox batteries theirs; the primary template undefined, and a fixture or a test's own stage opting out by `catenae_model::unmodeled` (choice E) | Every format and channel count the battery runs, on every leg, at no cost in code. A list of instances in the model (`@Instance`) would state numbers, which the model does not own (5.1) |
+| O15 | A designer's spec | *Answered by choice D:* `make` is detected as `&P::make` of its exact type, the spec named by the part's redefinition of its parameter (`in :>> spec : BiquadSpec;`), an item of its family | The seeds that make `make` non-static, return a count or leave it out are caught on both compilers (5.7) |
 | O16 | The junction's port names | `sink` and `source`, as `handoff` names its ports (`sink_port`, `source_port`); `models/` has `input` and `output` | Check 11 finds a parameter's port by its name. The other way is a table from the model's names to the C++'s |
-| O17 | The contract layer's includes | Held for cycles alone: its 96 edges between parts are not declared one by one | They are the plumbing every header rests on (`span`, `expected`, `check`), and declaring them says nothing a reader needs (I9). The packages' rule still holds the layer below every family |
-| O18 | The slice's two cycles between parts | `SvfKernel` a part of its own (I3), and `tools/config/config.h.in` a part of its own, `Config`, which `Compiler` and `Namespace` both include (I5) | Each moves no file. The other way for I5 is `config.h.in` as `Namespace`'s, which leaves `Compiler` the only part with a build-generated file |
-| O19 | A dependency declared and reached only through another include (I4) | Accepted, and the views draw it | `ramped_biquad` calls both kernels through `biquad.h`, which is the design: it is `biquad` at rest. Requiring a direct include would add two includes to the code for the model's sake |
-| O20 | The whole library's two cycles between parts (I6) | `dynamics_design` and `agc_design` one part with `src/dynamics_design.cpp`; `fft.h` and every `src/fft*` one part | The designers share a source file on purpose (D59's first pull request), and the transforms' sources are one engine. The other way for the designers is to split the source file, a change to the code for the model's sake |
-| O21 | A stage's controls (D61) | A facet `Controlled` whose `run` takes one `in` parameter per control port, after `output`, in the order of `controls`, beside `run_held`, which is `Run` | The slice has no stage with a control, so the form is not prototyped; `svf`'s cutoff at signal rate (CS's fourth) is the first to need it, and PR I would draft it on a fixture |
-| O22 | The other direction, check 13 | Reported in PR I; in PR 4, a gate where a documented public member must be named by an operation or attribute, or listed by its part with a reason | The prototype finds three static members of `handoff` unnamed (I10). Gating at once in PR I would gate a form not yet settled |
-| O23 | How a `const` operation is told from one that is not | `@Mutating` on the few that change their object (a stage's `set_design`, a mailbox's three); any other is `const` | Most of the library's operations are `const` on a configuration (D34). The seed that drops `@Mutating` from `SetDesign` fails as it should |
+| O17 | The contract layer's includes | *Answered by choice C:* free within the layer, as within any family (M14); its edges and cycles reported | They are the plumbing every header rests on (`span`, `expected`, `check`), and declaring them says nothing a reader needs (I9). The packages' rule still holds the layer below every family |
+| O18 | The slice's two cycles between parts *(lapsed by choice C: cycles reported, not failed)* | `SvfKernel` a part of its own (I3), and `tools/config/config.h.in` a part of its own, `Config`, which `Compiler` and `Namespace` both include (I5) | Each moves no file. The other way for I5 is `config.h.in` as `Namespace`'s, which leaves `Compiler` the only part with a build-generated file |
+| O19 | A dependency declared and reached only through another include (I4) *(lapsed by choice C: check 12 requires a callee's files reached, directly or not)* | Accepted, and the views draw it | `ramped_biquad` calls both kernels through `biquad.h`, which is the design: it is `biquad` at rest. Requiring a direct include would add two includes to the code for the model's sake |
+| O20 | The whole library's two cycles between parts (I6) *(lapsed by choice C)* | `dynamics_design` and `agc_design` one part with `src/dynamics_design.cpp`; `fft.h` and every `src/fft*` one part | The designers share a source file on purpose (D59's first pull request), and the transforms' sources are one engine. The other way for the designers is to split the source file, a change to the code for the model's sake |
+| O21 | A stage's controls (D61) | *Answered by choice G:* a facet `Controlled` whose `run` is `RunControlled`, with one `in` parameter per control port after `output`, beside `run_held`; a class template a value controls is an abstract part with a refinement per binding, each `Plain` or `Controlled` | Prototyped on `toggled.h`, a sketch of D61's form, on the battery's controlled fixture and on `named` over a controlled stage (5.7). That a controlled stage has no `run` of four arguments stays with `stage_traits` |
+| O22 | The other direction, check 13 | Reported in PR I; in PR 4, a gate where a documented public member must be named by an operation or attribute, or listed by its part with a reason; the gating stays the maintainer's (choice I) | Over the slice's nine classes, 37 documented public members are not named, 23 of them the chain's, and 5 classes have a base the XML does not hold (I18). Gating at once in PR I would gate a form not yet settled |
+| O23 | How a `const` operation is told from one that is not | *Answered by choice D:* `@Mutating` on the few that change their object (a stage's `set_design`, a mailbox's three), metadata beside `@Static` and `@Nothrow`; any other is `const` | Most of the library's operations are `const` on a configuration (D34). The seeds that drop `@Mutating` from `SetDesign` or add it to `DesignOf` fail as they should |
+| O24 | Whether a member a trait requires is held past its call (I22) | As choice B leaves it: the traits hold such a member by its call and check 14 its name, and 5.7 states the limit. Where a contract page gives one exact signature that its trait does not hold (the junction's `restart` on a `const` state, `push` with a defaulted argument), tightening the trait is a contract change, raised on its own | 12 of the 68 seeds change such a member in a way its call still meets. Asserting their exact types too fails 30 members of 7 conforming parts (`generate.py --trait-members`): forms the pages allow, `one_to_one`'s static member templates and a stage's static `latency`. The other way is metadata on every such part saying which form it takes, so the generator can spell it; that is a line or more per stage for what the traits mostly already hold |
 
 
 ## 14. The numbers
@@ -1323,17 +1425,22 @@ Each is from the tree at `77d0171`, run from the repository's root, unless it sa
 at `9896f9f`, with OpenSysML and PlantUML fetched as `CLAUDE.md` says
 (`eval "$(scripts/fetch_sysml_tools.sh DIR | tail -2 | sed 's/^/export /')"`), Doxygen 1.9.8, GCC
 13.3.0 and Clang 18.1.3. `measure.sh` is `docs/sketches/models-and-design/interfaces/measure.sh`,
-and its output on 2026-12-11 is `measured.txt` beside it; a timing moves by a few hundredths of a
-second between runs.
+and its output on 2026-12-11, after the revision, is `measured.txt` beside it, with `GTEST_INCLUDE`
+naming GoogleTest's include directory; a timing moves by a few hundredths of a second between
+runs, and a battery unit's by up to a tenth.
 
 | Number | Command |
 |---|---|
-| The draft validates with `-strict` and no error; validation 0.11 s for `models/` and for the draft; the export 7,625,953 bytes in 1.73 s, 9,951,375 bytes in 2.22 s with the draft | `measure.sh`, section 1 |
-| The contract layer 145 lines in `models/`, 331 in the draft; `recursive_filters.sysml` 113 and 257; `threads_and_clocks.sysml` 80 and 129; `threads.sysml` 55 and 74 | `measure.sh`, section 1 |
-| `recursive_filters.sysml` 7 parts in `models/` and 8 in the draft, with 7 operations of the family's own; `threads_and_clocks.sysml` 4 and 4, with 3 | `grep -c 'part def' F`, less one for the family's own definition, and `grep -c 'action def' F`, for F each of `models/families/<family>.sysml` and `docs/sketches/models-and-design/interfaces/models/families/<family>.sysml` |
-| The generated check: 68 `static_assert`s over 3 parts, `make` by its name alone; GCC 0.36 s against 0.31 s, Clang 0.43 s against 0.40 s over six instances | `measure.sh`, section 2 |
-| Seven seeded mismatches, fourteen compiles, twelve failing on the first error recorded and two compiling as recorded; two seeds of checks 3 and 12 caught | `measure.sh`, section 3 |
-| 77 part-level edges in the slice's contract layer (22 parts), 11 in its families (7 parts), 14 declared, 3 reached through another include; 19 calls held; one cycle, `Compiler` and `Namespace` | `measure.sh`, section 4 |
-| In the whole library, 130 parts and 202 edges within a family, 96 of them the contract layer's; two cycles, `agc_design` and `dynamics_design`, `fft` and `src/fft_plan.h` | `measure.sh`, section 4 (`part_edges.py` over `families.py`'s grouping) |
-| The four views | `measure.sh`, section 5, into `interfaces/views/` |
-| Of the three classes' documented public members, 3 the model does not name, all `handoff`'s | `measure.sh`, section 6 |
+| The draft validates with `-strict` and no error; validation 0.09 s for `models/` and 0.16 s with the draft; the export 7,625,953 bytes in 1.36 s, 16,068,352 bytes in 2.94 s with the draft | `measure.sh`, section 1 |
+| The contract layer 145 lines in `models/`, 617 in the draft; `recursive_filters.sysml` 113 and 379; `threads_and_clocks.sysml` 80 and 144; `threads.sysml` 55 and 82; `prototype.sysml` 71 | `measure.sh`, section 1 |
+| 7 parts in `recursive_filters.sysml` and 4 in `threads_and_clocks.sysml`, each family's own definition aside, in `models/` and in the draft; 16 to 38 lines more a part | `grep -c 'part def' F`, less one, for F each of `models/families/<family>.sysml` and `docs/sketches/models-and-design/interfaces/models/families/<family>.sysml`; the line counts above |
+| The generated check: 855 lines, 132 `static_assert`s over 17 parts, 7 listed; over `conforms.cpp`'s 22 instances GCC 0.38 s against 0.28 s, Clang 0.49 s against 0.37 s; clean under both strict warning sets, `check_layout.py`, clang-format and clang-tidy | `measure.sh`, section 2; `grep -c 'conforms<' docs/sketches/models-and-design/interfaces/conforms.cpp` |
+| On `tests/test_biquad.cpp`, GCC 0.88 s and 0.91 s with the header, Clang 1.00 s and 1.09 s | `measure.sh`, section 2, with `GTEST_INCLUDE` set |
+| With the trait-held members asserted too, 199 `static_assert`s, failing 30 members of 7 conforming parts | `measure.sh`, section 2 (`generate.py --trait-members`) |
+| The contract layer: 83 page rows, 61 named by an `@Row`, 54 members the traits require; one failure, `models/lifecycle.sysml` line 11; the messages: none | `measure.sh`, section 3 |
+| The checks' own time: the generator 0.29 s, check 14 0.16 s, check 9's messages 0.15 s, check 12 0.52 s | `measure.sh`, section 3 |
+| 68 seeds, 54 caught as recorded (25 by the compile check on both compilers, 9 by OpenSysML, 4 by the generator, 5 by check 14, 7 by check 9, 4 by check 12), 14 recorded misses, 0 missed | `measure.sh`, section 4, over `seeds.sh` |
+| 34 parts own files in the slice; 77 edges within the contract layer (22 parts) and 10 in the families (6 parts), 8 declared, 3 reached through another include; cycles `Compiler` and `Namespace`, `Svf` and `SvfDesign`; 43 performs, 40 into another part, 16 of them names the caller also names; `detail::` calls 13 another part's, 26 its own, 2 outside the slice, 27 the contract layer's | `measure.sh`, section 5 |
+| In the whole library, 133 parts and 211 edges within a family; cycles `compiler` and `namespace`, `agc_design` and `dynamics_design`, `fft` with `src/fft_mixed.h` and `src/fft_plan.h` | `measure.sh`, section 5 (`part_edges.py` over `families.py`'s grouping) |
+| The four views | `measure.sh`, section 6, into `interfaces/views/` |
+| Of the nine classes' documented public members, 37 the model does not name, 23 of them the chain's; 5 classes with a base the XML does not hold | `measure.sh`, section 7, with Doxygen 1.9.8 |

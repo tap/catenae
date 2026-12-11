@@ -443,6 +443,16 @@ kernel, and their counts on four cores). It was audited the same day
 the design and its sketch are revised by them (`docs/audits/2026-12-11-key-design-response.md`).
 He decided it the same day: it is D65, *A key*, numbered when it lands (D63 is CA's, on its own
 branch), its four pull requests in CC's row, the detector first.
+Its first part is written: the detector. `catenae/detect.h` holds `detect::input<>`, the input
+itself, and `detect::input<F>`, a copy of it that a stage F has filtered; `compressor` and
+`expander` take a `Detect` and a `Chunk` (`compressor<S, Ch, Detect, Chunk>`), the default the stage
+they were, a filter held by value and run a chunk at a time over the input in `float`, `double`
+and Q4.27 and in place over a Q4.27 copy in q15 and q31, the audio never passing through it, and
+`holds_view` and `is_chain` following it; `agc`'s third argument takes the same form, a second type
+with the same bits. Its battery is an image of its own, `catenae_tests_detect` (the de-esser among
+its limits), with eleven compile-fail cases (`detect_*`, `control_in_detect_filter`); its
+requirements `requirements/detect.sdoc` and rows in the three stages'; the ratchet's de-esser
+(`deesser_f32`, `deesser_q31`) runs `examples/dynamics_tables.h`'s tables.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design

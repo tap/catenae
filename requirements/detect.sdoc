@@ -1,0 +1,103 @@
+[DOCUMENT]
+TITLE: detect
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What a dynamics stage's ``Detect`` (``include/catenae/detect.h``) promises: what ``compressor``
+and ``expander`` take their level of, the input itself (``detect::input<>``) or a copy of it that
+a filter, a stage the dynamics stage holds, has filtered (``detect::input<F>``), ``Chunk`` frames
+at a time. ``agc`` takes the same forms as a second spelling of its weighting (CAT-AGC-067).
+<<<
+
+[REQUIREMENT]
+UID: CAT-DETECT-001
+TITLE: The default form
+KIND: Promise
+WHEN: A stage's ``Detect`` is ``detect::input<>``, written or by default.
+THEN: >>>
+The stage is the one it was before the forms: the same type, its state the detector's values alone,
+no workspace, its configuration its design alone, and the same bits.
+<<<
+RATIONALE: >>>
+The forms are template arguments with defaults, and the default takes the stage's own loops, so
+no stage written before them changes.
+<<<
+
+[REQUIREMENT]
+UID: CAT-DETECT-002
+TITLE: A filter's level
+KIND: Promise
+WHEN: A stage's ``Detect`` is ``detect::input<F>``.
+THEN: >>>
+Each frame's level is taken of F's output for that frame and not of the input, and the gain
+multiplies the input: the audio never passes through F. The stage's latency is 0 and its tail 0;
+F's latency delays the detection, frame for frame, and not the audio.
+<<<
+
+[REQUIREMENT]
+UID: CAT-DETECT-003
+TITLE: How the filter runs
+KIND: Promise
+WHEN: A filtered stage runs, in place or not, in calls of any sizes, at any ``Chunk``.
+THEN: >>>
+F runs over ``Chunk`` frames at a time, or what is left of the call, each chunk filtered whole
+before the gain writes any frame of it. Where the format floats, and in Q4.27, F reads the input
+and writes the stage's workspace; in q15 and q31 it runs in place over a Q4.27 copy of the input,
+``convert``'s bits. The output is the same bits for any division into calls and any ``Chunk``,
+and where F changes nothing in float, double, q15 or Q4.27 it is the unfiltered stage's.
+<<<
+RATIONALE: >>>
+A chunk filtered whole before any of its frames is written means that in place the filter never
+reads a frame the gain has touched. q15's copy is exact, a shift of 12; q31's loses four bits
+(CAT-COMPRESSOR-011, CAT-EXPANDER-011).
+<<<
+
+[REQUIREMENT]
+UID: CAT-DETECT-004
+TITLE: What a form and a filter must be
+KIND: Promise
+WHEN: >>>
+``Detect`` is not a detect form; or F is not a stage, reads or writes a port other than
+``port<S, Ch>`` (``port<q4_27, Ch>`` in fixed point), changes the rate, is not frame-synchronous,
+takes a control, or in q15 or q31 does not run in place; or ``Chunk`` is 0.
+<<<
+THEN: >>>
+It does not compile, each case with a message of its own: "catenae: a dynamics stage's Detect is a
+detect form", "a detector's filter is a stage over the detected signal", "reads the detected
+signal's port", "writes the detected signal's port", "is 1:1", "is frame-synchronous", "takes no
+control", "in q15 and q31 a detector's filter runs in place over the detector's Q4.27 copy", "a
+detector's chunk is at least one frame".
+<<<
+RATIONALE: >>>
+A filter runs over a copy of the detected signal in chunks of the stage's own, which are not the
+call's frames, so it must give a frame for every frame in the same call, and a control's values
+would not be its frames'.
+<<<
+
+[REQUIREMENT]
+UID: CAT-DETECT-005
+TITLE: The filter held and reached
+KIND: Promise
+WHEN: A filtered stage is made, reset or changed.
+THEN: >>>
+It is made from its design and its filter, ``compressor(design, filter)``, or by
+``from_spec(spec, filter)``, and ``from_spec`` with the other form's arguments does not compile:
+"catenae: a dynamics stage with a filter is made with it". ``filter()`` gives the filter, to read
+or to change between calls with its own ``set_design()``. Its state is the stage's own, then the
+filter's; ``reset`` resets both; its workspace is ``Chunk`` frames of F's output and F's own.
+<<<
+
+[REQUIREMENT]
+UID: CAT-DETECT-006
+TITLE: What it publishes of what it holds
+KIND: Promise
+WHEN: A filtered stage's ``holds_view`` or ``is_chain`` is read.
+THEN: >>>
+Each is its filter's: a stage over a filter that holds a view holds one, and a stage around a chain
+is held as a chain is, its configuration not bounded.
+<<<

@@ -39,6 +39,7 @@
 #include "catenae/convert.h"
 #include "catenae/cross_correlation.h"
 #include "catenae/delay.h"
+#include "catenae/detect.h"
 #include "catenae/dither.h"
 #include "catenae/dynamics_design.h"
 #include "catenae/emit.h"

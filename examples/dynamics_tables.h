@@ -16,6 +16,7 @@
 #define CATENAE_EXAMPLES_DYNAMICS_TABLES_H
 
 
+#include "catenae/biquad.h"
 #include "catenae/chain.h"
 #include "catenae/compressor.h"
 #include "catenae/dynamics_design.h"
@@ -70,6 +71,40 @@ namespace example {
                                                | catenae::limiter<catenae::q31, 2, 48>{ceiling_design_q31};
     using dynamics_strip_q31_t = decltype(dynamics_strip_q31);
     // ANCHOR_END: q31
+
+    // ANCHOR: deesser
+    /// A de-esser: a compressor that detects a copy of its input through a high-pass, so that a
+    /// sibilant is cut and a vowel is not. from_spec({-30 dB, ratio 4, a 6 dB knee, attack 48,
+    /// release 4800, make-up 3 dB}).
+    inline constexpr auto deesser_design = catenae::compressor_design<float>::from_table(
+        {-0x1.ba18aap+1f, 0x1.61ad54p-2f, 0x1.8p-1f, 0x1.15f2cep-1f, 0x1.61ad54p-2f, 0x1.f57194p-1f, 0x1.51cd66p-6f,
+         0x1.ffe4b2p-1f, 0x1.b4dc74p-13f});
+
+    /// biquad_design<float>::from_spec({highpass, 5000 / 48000, Q 0.7071}): what is detected.
+    inline constexpr auto deesser_highpass = catenae::biquad_design<float>::from_table(
+        {{{0x1.40f1ap-1f, -0x1.40f1ap+0f, 0x1.40f1ap-1f, -0x1.1bf636p+0f, 0x1.97b42ep-2f}}},
+        {0x1.eb9646p-3f, 0x1.09d5bap+1f, 386, 33, 0x1p-118f});
+
+    using deesser_t = catenae::compressor<float, 2, catenae::detect::input<catenae::biquad<float, 2>>>;
+
+    /// The de-esser, stereo: the audio passes no filter, and its latency is 0.
+    inline constexpr auto deesser =
+        catenae::chain(deesser_t{deesser_design, catenae::biquad<float, 2>{deesser_highpass}});
+    static_assert(decltype(deesser)::exact_latency == catenae::ratio{0, 1});
+
+    /// The same in q31: the compressor's design in fixed point and the high-pass in Q4.27, which runs
+    /// in place over the detector's Q4.27 copy of the input.
+    inline constexpr auto deesser_design_q31 = catenae::compressor_design<catenae::q31>::from_table(
+        {-83599058, 8359906, 805306368, 1077428293, 24, 8359906, 2103207220, 2147036302});
+    inline constexpr auto deesser_highpass_q4_27 = catenae::biquad_design<catenae::q4_27>::from_table(
+        {{{673068043, -1346136086, 673068043, -1191021910, 427508438}}},
+        {0x1.eb9646p-3f, 0x1.09d5bap+1f, 98, 33, 0.0f});
+
+    using deesser_q31_t =
+        catenae::compressor<catenae::q31, 2, catenae::detect::input<catenae::biquad<catenae::q4_27, 2>>>;
+    inline constexpr auto deesser_q31 =
+        catenae::chain(deesser_q31_t{deesser_design_q31, catenae::biquad<catenae::q4_27, 2>{deesser_highpass_q4_27}});
+    // ANCHOR_END: deesser
 
 } // namespace example
 

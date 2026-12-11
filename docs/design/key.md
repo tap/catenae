@@ -12,11 +12,11 @@ list of 3.3 and the rule of 3.6.
 
 Section 1 is what the maintainer settled on 2026-12-11: K1 to K12 before anything was written,
 K13 to K20 his answers the same day to the eight questions the outline put to him, K21 to K23
-his answers to the three that filling it in raised, and K24 to K30 the seven choices the draft
-had made that he kept. Sections 2 to 8 are the design, each choice he made marked with its row,
-as (K6). Section 9 says what is open, section 10 what the draft decides that no answer covers,
-and
-sections 11 to 13 the pull requests, what would stop the work, and what this design has not
+his answers to the three that filling it in raised, K24 to K30 the seven choices the draft
+had made that he kept, and K31 to K37 his answers to the seven the audit of the same day put to
+him (`docs/audits/2026-12-11-key-design.md`, its Q12 to Q18, each as recommended). Sections 2 to
+8 are the design, each choice he made marked with its row, as (K6). Section 9 says what is open,
+section 10 what the draft decides that no answer covers, and sections 11 to 13 the pull requests, what would stop the work, and what this design has not
 done. Filled in, it is audited, as `control.md` was, and then he decides it as one decision of
 `PLAN.md` section 1, numbered when it lands, a part of CC. Where this document and `PLAN.md`
 disagree, `PLAN.md` is right; where it and `control.md` disagree, that document is right, since
@@ -74,6 +74,13 @@ checksum, and a keyed stage in a chain the bare stage's (section 5.3).
 | K28 | A filtered detector's copy is Q4.27 in fixed point, as `agc`'s weighting's is, though q31 loses four bits by it, which the card states. |
 | K29 | The example is a voice-over ducking music, a mono key on a stereo bus, and a de-esser; the guide's page is *A key*, after *A filter an LFO sweeps*. |
 | K30 | A generator takes no key, refused with a message of its own; a generator driven by a signal takes it as a control. |
+| K31 | Each pull request brings the ratchet's rows and the probe's figures of what it builds, as CC's earlier parts did; K20's "then the harness" is the generic harness's checks of a key and the probe set `key`, which land in the last. |
+| K32 | `has_controls` means a control besides the key, read from the stage's own `controls`, and `has_key` the key; the published list, the key first, is what the chain and the harness walk, asked as a list. Each holder asks the one or the other and prints one message. The held form's promise, the control page's rows, the traits' shared refusals and the harness's driver are reworded by it: in the held comparison the key is silent (K23), and the driver gives each entry its values a frame. |
+| K33 | A keyed leveler's channels add, as an unkeyed leveler's do: a key's level is its channels' weighted sum, and the card states that a mono key of a stereo programme reads 3.01 dB below the programme and that a weight of 2 restores it. |
+| K34 | The expander's loops, keyed and unkeyed, write its rest in their source: open and at rest the frame is the input, the exponential left out. The counts carry the unkeyed expander beside the keyed. |
+| K35 | A filter held by a keyed stage decides what the stage publishes, as `agc`'s weighting does: `holds_view` and `is_chain` follow the filter, and D54's 512 bytes follow the filter's. |
+| K36 | The key's contract is a section of `docs/contracts/control.md`, saying how the key is declared apart from the controls. |
+| K37 | K22's two spellings are two types with the same bits: `agc<S, Ch, W>`, a weighting written alone, is the type it is today, and `agc<S, Ch, detect::input<W>>` a second; a chain finds the one it holds by the spelling it was written with. The library's example and the guide's Leveling page are written in the `detect` form in the fourth pull request. |
 | K20 | The key's pull requests land in this order: the detector stage (`detect::input<Filter>`), which changes no contract; the key's port and the chain's entries, over fixtures; the keyed `compressor`, `expander` and `agc` in every format; then the harness, the example, the C ABI's section, the notebook and the guide's page. |
 
 

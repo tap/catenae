@@ -1,0 +1,311 @@
+diff --git a/include/catenae/agc.h b/include/catenae/agc.h
+index 10d8c51..7b2b4ef 100644
+--- a/include/catenae/agc.h
++++ b/include/catenae/agc.h
+@@ -119,6 +119,7 @@ namespace detail {
+                       "same call");
+         static_assert(!format_traits<S>::is_fixed_point || std::is_same<S, q4_27>::value || traits::is_in_place,
+                       "catenae: in q15 and q31 an agc's weighting runs in place over the detector's Q4.27 copy");
++        static_assert(!traits::has_key, "catenae: agc<>'s weighting takes no key");
+         static_assert(!traits::has_controls, "catenae: agc<>'s weighting takes no control");
+         using type = void;
+     };
+diff --git a/include/catenae/chain.h b/include/catenae/chain.h
+index 22c7b45..076fcb8 100644
+--- a/include/catenae/chain.h
++++ b/include/catenae/chain.h
+@@ -420,6 +420,17 @@ namespace detail {
+     template <typename List>
+     using control_spans_t = typename control_spans<List>::type;
+ 
++    /// Each entry's values a frame: 1 for a control, its channels for a key (sketch).
++    template <typename List>
++    struct entry_widths {
++        static constexpr std::array<std::size_t, 1> k_value = {{1}};
++    };
++
++    template <typename... St, typename... P>
++    struct entry_widths<control_list<control_at<St, P>...>> {
++        static constexpr std::array<std::size_t, sizeof...(P) + 1> k_value = {{P::values_per_frame..., 1}};
++    };
++
+     /// What a holder's work is given in place of its controls when every control is held.
+     struct held_controls {};
+ 
+@@ -665,6 +676,15 @@ constexpr auto control(const C& values) noexcept {
+ }
+ 
+ 
++/// A key for the stage of type or name `Stage` (sketch): a view of `values`, its channels'
++/// values interleaved for each frame of the call's input.
++/// `strip.process(memory, in, out, key<duck>(voice))`.
++template <typename Stage, typename C>
++constexpr auto key(const C& values) noexcept {
++    return control<Stage, key_kind>(values);
++}
++
++
+ namespace detail {
+ 
+     template <typename T>
+@@ -710,10 +730,15 @@ namespace detail {
+             static constexpr bool k_value = true;
+         };
+ 
++        /// The values a frame of the entry a view meets (sketch: a key's are its channels).
++        template <typename V>
++        static constexpr std::size_t k_width =
++            (std::size_t{0} + ... + (view_meets<V, Es>::k_entry ? Es::port_type::values_per_frame : 0u));
++
+         template <typename V>
+         struct fits<V, true> {
+             static constexpr bool k_value =
+-                Frames == dynamic_extent || V::extent == dynamic_extent || V::extent == Frames;
++                Frames == dynamic_extent || V::extent == dynamic_extent || V::extent == Frames * k_width<V>;
+         };
+ 
+         static constexpr bool k_takes   = sizeof...(Es) != 0 || sizeof...(Views) == 0; // 1
+@@ -1025,7 +1050,7 @@ class chain_body {
+         else if constexpr (accepts<dynamic_extent, Cs...>()) {
+             detail::check_always(in_views::whole(in), check::input_not_whole_frames);
+             const std::size_t frames = in_views::frames(in);
+-            (detail::check_always(cs.values().size() == frames, check::control_length), ...);
++            (check_length<Cs>(cs, frames), ...);
+             detail::check_always(out_views::frames(out) >= outputs_for(st, frames), check::output_too_small);
+             return enter_with(st, ws, in, out, frames, cs...);
+         }
+@@ -1248,11 +1273,24 @@ class chain_body {
+         }
+     }
+ 
++    /// A control's or a key's length (sketch): a key holds its channels' values a frame, and
++    /// is refused by a code of its own.
++    template <typename C>
++    static void check_length(const C& c, std::size_t frames) noexcept {
++        using facts = detail::call_facts<dynamic_extent, controls, C>;
++        if constexpr (std::is_same<typename C::unit_type, key_kind>::value) {
++            detail::check_always(c.values().size() == frames * facts::template k_width<C>, check::key_length);
++        }
++        else {
++            detail::check_always(c.values().size() == frames, check::control_length);
++        }
++    }
++
+     /// A control in a fixed-block call: checked where its length is in no type.
+     template <typename C>
+     static void check_fixed_length(const C& c, std::size_t frames) noexcept {
+         if constexpr (C::extent == dynamic_extent) {
+-            detail::check_always(c.values().size() == frames, check::control_length);
++            check_length<C>(c, frames);
+         }
+         else {
+             static_cast<void>(c);
+@@ -1381,8 +1419,10 @@ class chain_body {
+         }
+         else {
+             const std::size_t n = in_views_t<I>::frames(in); // the call's own frames (CAT-CONTROL-005)
++            constexpr auto w = detail::entry_widths<controls>::k_value; // a key's channels (sketch)
+             return stage<I>().run(mine, work, in, out,
+-                                  detail::pack_at<k_control_at[I] + J>::get(cs).subspan(done, n)...);
++                                  detail::pack_at<k_control_at[I] + J>::get(cs).subspan(
++                                      done * w[k_control_at[I] + J], n * w[k_control_at[I] + J])...);
+         }
+     }
+ 
+diff --git a/include/catenae/check.h b/include/catenae/check.h
+index 98b6450..9fb65ce 100644
+--- a/include/catenae/check.h
++++ b/include/catenae/check.h
+@@ -50,6 +50,7 @@ enum class check : std::uint8_t {
+     fft_scratch_size       = 8,  ///< an FFT's scratch that is not fft_scratch_size<S>(N) entries
+     fft_backend_setup      = 9,  ///< an FFT back end that could not make its setup (vDSP's, at load)
+     control_length         = 10, ///< a control that is not one value for each frame of the input
++    key_length             = 11, ///< a key that is not its channels' values for each frame of the input
+     // Preconditions of the vocabulary, in every build.
+     expected_empty     = 32, ///< value(), operator* or operator-> of an expected with none
+     expected_not_error = 33, ///< error() of an expected that holds a value
+diff --git a/include/catenae/fed_by.h b/include/catenae/fed_by.h
+index 9bf5aef..b0e7acb 100644
+--- a/include/catenae/fed_by.h
++++ b/include/catenae/fed_by.h
+@@ -111,6 +111,7 @@ namespace detail {
+ template <typename Chain>
+ struct fed_by_memory {
+     using output_port = typename Chain::output_port; ///< the chain's output, the request's port
++    static_assert(!stage_traits<Chain>::has_key, "catenae: fed_by<> carries no key");
+     static_assert(!stage_traits<Chain>::has_controls, "catenae: fed_by<> carries no control");
+     static_assert(!detail::k_is_planar<output_port>,
+                   "catenae: fed_by writes an interleaved port; a planar one arrives with a junction that has one");
+diff --git a/include/catenae/feeding.h b/include/catenae/feeding.h
+index d3640d4..3e29028 100644
+--- a/include/catenae/feeding.h
++++ b/include/catenae/feeding.h
+@@ -76,6 +76,7 @@ template <typename Junction, typename Chain>
+     using in_views  = detail::views<typename Chain::input_port>;
+     using out_views = detail::views<out_port>;
+     static_assert(traits::opted_in, "catenae: feeding pushes into a junction, which opts in through is_junction");
++    static_assert(!stage_traits<std::remove_cv_t<Chain>>::has_key, "catenae: feeding<> carries no key");
+     static_assert(!stage_traits<std::remove_cv_t<Chain>>::has_controls, "catenae: feeding<> carries no control");
+     static_assert(joint<0, out_port, typename traits::sink_port>::value, "the chain's output is the sink port");
+     static_assert(feeding_scratch<std::remove_cv_t<Chain>>::largest_push <= traits::largest_push,
+diff --git a/include/catenae/parallel.h b/include/catenae/parallel.h
+index a6af334..96da517 100644
+--- a/include/catenae/parallel.h
++++ b/include/catenae/parallel.h
+@@ -67,6 +67,7 @@ class parallel {
+     static_assert(traits_a::is_frame_synchronous && traits_b::is_frame_synchronous,
+                   "catenae: parallel<>'s arms are frame-synchronous: wrap a bursting arm in steady<>");
+     static_assert(traits_a::rate_ratio == traits_b::rate_ratio, "catenae: parallel<>'s arms run at one ratio");
++    static_assert(!stage_traits<A>::has_key && !stage_traits<B>::has_key, "catenae: parallel<> carries no key");
+     static_assert(!stage_traits<A>::has_controls && !stage_traits<B>::has_controls,
+                   "catenae: parallel<> carries no control: give the stage the branches' channels");
+     static_assert(std::is_same<typename a_in::format, typename b_in::format>::value
+diff --git a/include/catenae/planar_section.h b/include/catenae/planar_section.h
+index a3b134b..c5fc5a6 100644
+--- a/include/catenae/planar_section.h
++++ b/include/catenae/planar_section.h
+@@ -60,6 +60,7 @@ class planar_section {
+     static_assert(Ch >= 1, "catenae: a planar_section has at least one channel");
+     static_assert(detail::mono_audio<mono_in>::value && detail::mono_audio<mono_out>::value,
+                   "catenae: a planar_section runs mono stages: one channel of time-domain audio in and out");
++    static_assert(!mono_traits::has_key, "catenae: planar_section<> carries no key");
+     static_assert(!mono_traits::has_controls,
+                   "catenae: planar_section<> carries no control: give the stage the port's channels");
+ 
+diff --git a/include/catenae/port.h b/include/catenae/port.h
+index e6e3a5c..265e50d 100644
+--- a/include/catenae/port.h
++++ b/include/catenae/port.h
+@@ -138,6 +138,25 @@ struct control_port {
+ template <typename S, typename Unit>
+ using control_port_for = control_port<control_format_t<S, Unit>, Unit>;
+ 
++/// What a key's entry is found by among a list's: not a unit, and the one entry of its kind.
++struct key_kind {};
++
++
++/// A key: a second audio signal of `Ch` interleaved channels of S that a stage reads beside its
++/// input and does not output, given at the chain's call as `key<Stage>(values)` (sketch).
++template <typename S, std::size_t Ch>
++struct key_port {
++    static_assert(Ch >= 1, "catenae: a key has at least one channel");
++    using format                                  = S;                      ///< the sample format
++    using value_type                              = storage_t<S>;           ///< what its spans hold
++    using unit_type                               = key_kind;               ///< no unit: audio
++    static constexpr signal_kind kind             = signal_kind::audio;     ///< what it carries
++    static constexpr std::size_t channels         = Ch;                     ///< its own count
++    static constexpr std::size_t values_per_frame = Ch;                     ///< one a channel
++    using input_view                              = span<const value_type>; ///< what a stage reads
++};
++
++
+ /// Whether a type is a port.
+ template <typename T>
+ struct is_port : std::false_type {};
+diff --git a/include/catenae/stage_traits.h b/include/catenae/stage_traits.h
+index 2796e96..4f56192 100644
+--- a/include/catenae/stage_traits.h
++++ b/include/catenae/stage_traits.h
+@@ -113,6 +113,40 @@ namespace detail {
+     template <typename F, typename Unit>
+     struct is_control_port<control_port<F, Unit>> : std::true_type {};
+ 
++    // Sketch: a key's port is an entry of the same list, the first of a stage's.
++    template <typename S, std::size_t Ch>
++    struct is_control_port<key_port<S, Ch>> : std::true_type {};
++
++    template <typename P>
++    struct is_key_port : std::is_same<typename P::unit_type, key_kind> {};
++
++    /// How many of a list's entries are keys.
++    template <typename List>
++    struct keys_in : std::integral_constant<std::size_t, 0> {};
++
++    template <typename... St, typename... P>
++    struct keys_in<control_list<control_at<St, P>...>>
++    : std::integral_constant<std::size_t, (std::size_t{0} + ... + (is_key_port<P>::value ? 1u : 0u))> {};
++
++    /// Whether a list's key, if it has one, is its first entry.
++    template <typename List>
++    struct key_first : std::true_type {};
++
++    template <typename S0, typename P0, typename... St, typename... P>
++    struct key_first<control_list<control_at<S0, P0>, control_at<St, P>...>>
++    : std::bool_constant<(!is_key_port<P>::value && ...)> {};
++
++    /// The format of a list's key, or void.
++    template <typename List>
++    struct key_format_of {
++        using type = void;
++    };
++
++    template <typename S0, typename P0, typename... St, typename... P>
++    struct key_format_of<control_list<control_at<S0, P0>, control_at<St, P>...>> {
++        using type = std::conditional_t<is_key_port<P0>::value, typename P0::format, void>;
++    };
++
+     template <typename T>
+     struct is_control_at : std::false_type {};
+ 
+@@ -375,6 +409,9 @@ struct stage_traits {
+     /// Whether it takes a control.
+     static constexpr bool has_controls = controls::size != 0;
+ 
++    /// Whether it takes a key (sketch): a key is an entry of its list, the first.
++    static constexpr bool has_key = detail::keys_in<controls>::value != 0;
++
+     /// Whether its list is its members' entries, which a holder publishes, and not its own ports.
+     static constexpr bool publishes_members = publishing::k_holder;
+ 
+@@ -443,6 +480,14 @@ struct stage_traits {
+     static_assert(publishing::k_list,
+                   "catenae: a stage's controls is a control_list: of its control ports, or of control_at entries "
+                   "where it holds stages");
++    static_assert(!publishing::k_running || detail::keys_in<controls>::value <= 1,
++                  "catenae: a stage takes at most one key");
++    static_assert(!publishing::k_running || detail::key_first<controls>::value,
++                  "catenae: a stage's key is the first of its list, so its run takes it after out");
++    static_assert(!publishing::k_running || !has_key
++                      || std::is_same<typename detail::key_format_of<controls>::type,
++                                      typename input_port::format>::value,
++                  "catenae: a key is in its stage's own sample type");
+     static_assert(
+         !(k_ports && k_storage) || has_controls || !publishing::k_list
+             || detail::k_is_detected_exact<std::size_t, detail::run_op, T, state, workspace,
+diff --git a/include/catenae/steady.h b/include/catenae/steady.h
+index 692ba53..5ef54d4 100644
+--- a/include/catenae/steady.h
++++ b/include/catenae/steady.h
+@@ -145,13 +145,23 @@ class steady {
+     template <typename... Cs, std::enable_if_t<detail::k_spans_are<controls, Cs...>, int> = 0>
+     std::size_t run(state& st, workspace& ws, typename input_port::input_view in, typename output_port::output_view out,
+                     Cs... cs) const noexcept {
++        return run_pieces(st, ws, in, out, std::index_sequence_for<Cs...>{}, cs...);
++    }
++
++  private:
++    template <std::size_t... K, typename... Cs>
++    std::size_t run_pieces(state& st, workspace& ws, typename input_port::input_view in,
++                           typename output_port::output_view out, std::index_sequence<K...>, Cs... cs) const noexcept {
++        constexpr auto    w      = detail::entry_widths<controls>::k_value; // a key's channels (sketch)
+         const std::size_t frames = in_views::frames(in);
++        static_cast<void>(w);
+         std::size_t       done   = 0;
+         while (done < frames) {
+             const std::size_t n = std::min(k_piece, frames - done);
+             const std::size_t made =
+                 m_inner.run(st.inner, ws.inner, in_views::slice(in, done, n),
+-                            out_views::out_of(ws.burst.data(), k_burst, k_burst), cs.subspan(done, n)...);
++                            out_views::out_of(ws.burst.data(), k_burst, k_burst),
++                            cs.subspan(done * w[K], n * w[K])...);
+             detail::check_audit(made <= k_burst, check::outputs_exceeded);
+             // Never further ahead than the lead, so the burst fits; never further behind
+             // than the shortfall the FIFO was primed with, so it holds the n frames owed.
+@@ -164,6 +174,7 @@ class steady {
+         return frames;
+     }
+ 
++  public:
+     /// The same with every control held: what a flush runs.
+     template <bool Has = inner_traits::has_controls, std::enable_if_t<Has, int> = 0>
+     std::size_t run_held(state& st, workspace& ws, typename input_port::input_view in,

@@ -1,0 +1,122 @@
+{
+ "agc": {
+  "checksum": "994d13517a1423b8",
+  "mean": 14901.96,
+  "text": 42752,
+  "worst": 15692
+ },
+ "agc_key1": {
+  "checksum": "110ae068f60524e1",
+  "mean": 14296.27,
+  "text": 42752,
+  "worst": 15372
+ },
+ "agc_q31": {
+  "checksum": "4e0693e8c7d5267e",
+  "mean": 21894.445,
+  "text": 43584,
+  "worst": 21928
+ },
+ "agc_q31_key1": {
+  "checksum": "a54e43bbe32042ce",
+  "mean": 21166.15,
+  "text": 43456,
+  "worst": 21211
+ },
+ "comp": {
+  "checksum": "f91f706e09191988",
+  "mean": 14357.455,
+  "text": 39808,
+  "worst": 14443
+ },
+ "comp_chain": {
+  "checksum": "f91f706e09191988",
+  "mean": 14364.455,
+  "text": 39872,
+  "worst": 14450
+ },
+ "comp_deess": {
+  "checksum": "7299f1e2f1c4bc97",
+  "mean": 16236.06,
+  "text": 62336,
+  "worst": 16326
+ },
+ "comp_key1": {
+  "checksum": "4ef66cba89a2cced",
+  "mean": 14032.69,
+  "text": 39296,
+  "worst": 14121
+ },
+ "comp_key1_chain": {
+  "checksum": "4ef66cba89a2cced",
+  "mean": 14043.69,
+  "text": 39360,
+  "worst": 14132
+ },
+ "comp_key1_held": {
+  "checksum": "250db4847bd060a5",
+  "mean": 6292.0,
+  "text": 39040,
+  "worst": 6292
+ },
+ "comp_key1_hp": {
+  "checksum": "75e7022ab7b40c44",
+  "mean": 14987.7,
+  "text": 61696,
+  "worst": 15076
+ },
+ "comp_key1_hp_held": {
+  "checksum": "250db4847bd060a5",
+  "mean": 11738.0,
+  "text": 61696,
+  "worst": 11738
+ },
+ "comp_key2": {
+  "checksum": "73bbbb450294f81d",
+  "mean": 14423.705,
+  "text": 39872,
+  "worst": 14511
+ },
+ "comp_q15": {
+  "checksum": "15739d5222e6d714",
+  "mean": 15413.055,
+  "text": 39424,
+  "worst": 15475
+ },
+ "comp_q15_key1": {
+  "checksum": "3c6aa0e889ce95ae",
+  "mean": 15126.03,
+  "text": 39424,
+  "worst": 15454
+ },
+ "comp_q31": {
+  "checksum": "c1069229b25cc4bb",
+  "mean": 15255.97,
+  "text": 39424,
+  "worst": 15316
+ },
+ "comp_q31_deess": {
+  "checksum": "19c804f402967294",
+  "mean": 36984.535,
+  "text": 68928,
+  "worst": 37220
+ },
+ "comp_q31_key1": {
+  "checksum": "15a185b51ba20b3f",
+  "mean": 15168.23,
+  "text": 39424,
+  "worst": 15294
+ },
+ "comp_sketch": {
+  "checksum": "f91f706e09191988",
+  "mean": 14357.455,
+  "text": 39808,
+  "worst": 14443
+ },
+ "exp_key1": {
+  "checksum": "e9af58439066325d",
+  "mean": 11857.125,
+  "text": 39296,
+  "worst": 13122
+ }
+}

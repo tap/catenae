@@ -2101,9 +2101,10 @@ Each is designed when its turn comes. What is here is what this design must leav
    generator's controls and pass them (3.3, 3.10). An oscillator's FM is a frequency, which may
    be negative (S7). Its sync is the sync source's phase in half-cycles (S16): from the phase
    at a frame and at the frame before, the synced oscillator finds that the sync source wrapped
-   and where between the two frames, and resets there. Brandt gives the band-limited step that
-   is placed at that fraction of a frame; how the fraction is taken from the two phases is this
-   part's to design and to measure.
+   and where between the two frames, and resets there. The step and the turn of the slope
+   there are band-limited by the two-point polynomial placed at that fraction of a frame (the
+   oscillator's design, O1, not Brandt's table); how the fraction is taken from the two phases
+   is `docs/design/oscillator.md` 4.6.
 4. **A delay's time** at signal rate, once section 13's delay whose length is set at run time is
    designed (S17). It has no step in section 10.
 5. **A chain that holds the chain that makes its control** (S34). The last part of this work,

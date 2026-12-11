@@ -34,11 +34,11 @@
 #include <cstdint>
 #include <type_traits>
 
-#include "catenae/detail/with.h"
 #include "catenae/generator_traits.h"
 #include "catenae/namespace.h"
 #include "catenae/port.h"
 #include "catenae/span.h"
+#include "catenae/with.h"
 
 CATENAE_BEGIN_NAMESPACE
 
@@ -108,17 +108,17 @@ struct tone_design {
 
     /// A copy with this `frequency`.
     constexpr tone_design with_frequency(double value) const noexcept {
-        return detail::with(*this, &tone_design::frequency, value);
+        return with(*this, &tone_design::frequency, value);
     }
 
     /// A copy with this `amplitude`.
     constexpr tone_design with_amplitude(S value) const noexcept {
-        return detail::with(*this, &tone_design::amplitude, value);
+        return with(*this, &tone_design::amplitude, value);
     }
 
     /// A copy with this `phase`.
     constexpr tone_design with_phase(double value) const noexcept {
-        return detail::with(*this, &tone_design::phase, value);
+        return with(*this, &tone_design::phase, value);
     }
 };
 

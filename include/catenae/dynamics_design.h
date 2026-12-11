@@ -58,10 +58,10 @@
 
 #include "catenae/check.h"
 #include "catenae/detail/log_domain.h"
-#include "catenae/detail/with.h"
 #include "catenae/expected.h"
 #include "catenae/namespace.h"
 #include "catenae/sample_format.h"
+#include "catenae/with.h"
 
 CATENAE_BEGIN_NAMESPACE
 
@@ -77,32 +77,32 @@ struct compressor_spec {
 
     /// A copy with this `threshold_db`.
     constexpr compressor_spec with_threshold_db(double value) const noexcept {
-        return detail::with(*this, &compressor_spec::threshold_db, value);
+        return with(*this, &compressor_spec::threshold_db, value);
     }
 
     /// A copy with this `ratio`.
     constexpr compressor_spec with_ratio(double value) const noexcept {
-        return detail::with(*this, &compressor_spec::ratio, value);
+        return with(*this, &compressor_spec::ratio, value);
     }
 
     /// A copy with this `knee_db`.
     constexpr compressor_spec with_knee_db(double value) const noexcept {
-        return detail::with(*this, &compressor_spec::knee_db, value);
+        return with(*this, &compressor_spec::knee_db, value);
     }
 
     /// A copy with this `attack_frames`.
     constexpr compressor_spec with_attack_frames(double value) const noexcept {
-        return detail::with(*this, &compressor_spec::attack_frames, value);
+        return with(*this, &compressor_spec::attack_frames, value);
     }
 
     /// A copy with this `release_frames`.
     constexpr compressor_spec with_release_frames(double value) const noexcept {
-        return detail::with(*this, &compressor_spec::release_frames, value);
+        return with(*this, &compressor_spec::release_frames, value);
     }
 
     /// A copy with this `makeup_db`.
     constexpr compressor_spec with_makeup_db(double value) const noexcept {
-        return detail::with(*this, &compressor_spec::makeup_db, value);
+        return with(*this, &compressor_spec::makeup_db, value);
     }
 };
 
@@ -114,12 +114,12 @@ struct limiter_spec {
 
     /// A copy with this `threshold_db`.
     constexpr limiter_spec with_threshold_db(double value) const noexcept {
-        return detail::with(*this, &limiter_spec::threshold_db, value);
+        return with(*this, &limiter_spec::threshold_db, value);
     }
 
     /// A copy with this `release_frames`.
     constexpr limiter_spec with_release_frames(double value) const noexcept {
-        return detail::with(*this, &limiter_spec::release_frames, value);
+        return with(*this, &limiter_spec::release_frames, value);
     }
 };
 
@@ -136,37 +136,37 @@ struct expander_spec {
 
     /// A copy with this `threshold_db`.
     constexpr expander_spec with_threshold_db(double value) const noexcept {
-        return detail::with(*this, &expander_spec::threshold_db, value);
+        return with(*this, &expander_spec::threshold_db, value);
     }
 
     /// A copy with this `ratio`.
     constexpr expander_spec with_ratio(double value) const noexcept {
-        return detail::with(*this, &expander_spec::ratio, value);
+        return with(*this, &expander_spec::ratio, value);
     }
 
     /// A copy with this `knee_db`.
     constexpr expander_spec with_knee_db(double value) const noexcept {
-        return detail::with(*this, &expander_spec::knee_db, value);
+        return with(*this, &expander_spec::knee_db, value);
     }
 
     /// A copy with this `range_db`.
     constexpr expander_spec with_range_db(double value) const noexcept {
-        return detail::with(*this, &expander_spec::range_db, value);
+        return with(*this, &expander_spec::range_db, value);
     }
 
     /// A copy with this `attack_frames`.
     constexpr expander_spec with_attack_frames(double value) const noexcept {
-        return detail::with(*this, &expander_spec::attack_frames, value);
+        return with(*this, &expander_spec::attack_frames, value);
     }
 
     /// A copy with this `hold_frames`.
     constexpr expander_spec with_hold_frames(std::uint32_t value) const noexcept {
-        return detail::with(*this, &expander_spec::hold_frames, value);
+        return with(*this, &expander_spec::hold_frames, value);
     }
 
     /// A copy with this `release_frames`.
     constexpr expander_spec with_release_frames(double value) const noexcept {
-        return detail::with(*this, &expander_spec::release_frames, value);
+        return with(*this, &expander_spec::release_frames, value);
     }
 };
 

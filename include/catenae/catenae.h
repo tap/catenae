@@ -68,6 +68,7 @@
 #include "catenae/limiter.h"
 #include "catenae/loudness_design.h"
 #include "catenae/loudness_meter.h"
+#include "catenae/made.h"
 #include "catenae/mailbox.h"
 #include "catenae/map.h"
 #include "catenae/mix.h"
@@ -79,10 +80,12 @@
 #include "catenae/octaves_to_frequency.h"
 #include "catenae/offset.h"
 #include "catenae/one_to_one.h"
+#include "catenae/oscillator.h"
 #include "catenae/oversample.h"
 #include "catenae/pack.h"
 #include "catenae/parallel.h"
 #include "catenae/peak_meter.h"
+#include "catenae/phasor.h"
 #include "catenae/pink_noise.h"
 #include "catenae/planar_section.h"
 #include "catenae/port.h"
@@ -113,5 +116,6 @@
 #include "catenae/version.h"
 #include "catenae/window.h"
 #include "catenae/wire.h"
+#include "catenae/with.h"
 
 #endif // CATENAE_CATENAE_H

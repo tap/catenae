@@ -52,12 +52,12 @@
 #include "catenae/detail/iir_fixed.h"
 #include "catenae/detail/recursive_tail.h"
 #include "catenae/detail/shift.h"
-#include "catenae/detail/with.h"
 #include "catenae/expected.h"
 #include "catenae/namespace.h"
 #include "catenae/sample_format.h"
 #include "catenae/span.h"
 #include "catenae/stage_traits.h"
+#include "catenae/with.h"
 
 CATENAE_BEGIN_NAMESPACE
 
@@ -85,22 +85,22 @@ struct biquad_spec {
 
     /// A copy with this `response`.
     constexpr biquad_spec with_response(biquad_response value) const noexcept {
-        return detail::with(*this, &biquad_spec::response, value);
+        return with(*this, &biquad_spec::response, value);
     }
 
     /// A copy with this `frequency`.
     constexpr biquad_spec with_frequency(double value) const noexcept {
-        return detail::with(*this, &biquad_spec::frequency, value);
+        return with(*this, &biquad_spec::frequency, value);
     }
 
     /// A copy with this `q`.
     constexpr biquad_spec with_q(double value) const noexcept {
-        return detail::with(*this, &biquad_spec::q, value);
+        return with(*this, &biquad_spec::q, value);
     }
 
     /// A copy with this `gain_db`.
     constexpr biquad_spec with_gain_db(double value) const noexcept {
-        return detail::with(*this, &biquad_spec::gain_db, value);
+        return with(*this, &biquad_spec::gain_db, value);
     }
 };
 

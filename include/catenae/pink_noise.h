@@ -42,14 +42,14 @@
 #include <cstdint>
 #include <type_traits>
 
-#include "catenae/detail/made.h"
-#include "catenae/detail/with.h"
 #include "catenae/detail/xorshift.h"
 #include "catenae/expected.h"
 #include "catenae/generator_traits.h"
+#include "catenae/made.h"
 #include "catenae/namespace.h"
 #include "catenae/port.h"
 #include "catenae/span.h"
+#include "catenae/with.h"
 
 CATENAE_BEGIN_NAMESPACE
 
@@ -61,12 +61,12 @@ struct pink_noise_spec {
 
     /// A copy with this `rms`.
     constexpr pink_noise_spec with_rms(double value) const noexcept {
-        return detail::with(*this, &pink_noise_spec::rms, value);
+        return with(*this, &pink_noise_spec::rms, value);
     }
 
     /// A copy with this `crest_db`.
     constexpr pink_noise_spec with_crest_db(double value) const noexcept {
-        return detail::with(*this, &pink_noise_spec::crest_db, value);
+        return with(*this, &pink_noise_spec::crest_db, value);
     }
 };
 
@@ -284,7 +284,7 @@ class pink_noise {
     /// from `seed`, or the designer's status. Off the audio path.
     static expected<pink_noise, status> make(const pink_noise_spec& spec,
                                              std::uint32_t          seed = k_default_seed) noexcept {
-        return detail::made<pink_noise>(design_type::make(spec), seed);
+        return made<pink_noise>(design_type::make(spec), seed);
     }
 
     /// The default design's pink noise: 0.1 RMS at a crest factor of 12 dB.

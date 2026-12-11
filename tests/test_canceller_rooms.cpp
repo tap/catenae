@@ -33,9 +33,6 @@ namespace {
     namespace cn = catenae_test::cancellers;
     namespace rm = catenae_test::rooms;
 
-    /// The canceller's length: the room's first 21 ms, its direct sound and early reflections.
-    constexpr std::size_t room_taps = 1024;
-
     struct room {
         const char*  name;
         const float* rir;
@@ -96,6 +93,9 @@ namespace {
     }
 
 #if CATENAE_TEST_CANCELLER_CLAIMS || CATENAE_TEST_CANCELLER_LONG // the claims, or the canary: a long check
+
+    /// The canceller's length: the room's first 21 ms, its direct sound and early reflections.
+    constexpr std::size_t room_taps = 1024;
 
     template <typename Core>
     using room_stage = catenae::canceller<double, 1, 1, cn::loop_block, room_taps / cn::loop_block, Core,

@@ -1472,7 +1472,9 @@ count. Where it differs from the above:*
   in software arithmetic (up to 208 s for one on the M33 in `double`, the image then past 900 s),
   are long checks; and a guarded canceller's stage contract runs in `float` alone there, as the
   guarded loop's does, since its `double` state is 32,592 bytes and the harness holds two on the
-  boards' 64 kB stack (the M33's limit register caught it; the M4 has none).*
+  boards' 64 kB stack (the M33's limit register caught it; the M4 has none). Each leg then runs 67
+  of the image's tests at `boundary`, in 283 s on the M4, 175 s on the M4F and 220 s on the M33
+  (`ctest --test-dir build-m4 -R catenae_tests_feedback_emulated`, and `build-m4f`, `build-m33`).*
 - *The claims are 77 tests, 572 s four at a time and 1,994 s of processors on a host of four
   (`ctest --test-dir build -L claims --parallel 4`), the longest 193 s
   (`claims.howl_guard_loop.SoundcheckCalibrationSeesAWalk`). The claims job's runner took 1.18 to

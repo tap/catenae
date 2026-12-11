@@ -74,6 +74,9 @@ and the guide prints the same rows. The contracts the words belong to are @ref s
 | **core** | A canceller's update rule, a type it is formed with: `kalman`, whose gain is each bin's own from its uncertainty, or `nlms`, a normalized step. |
 | **IPC** | NLMS's reading of how much of its error the references still explain: the error's smoothed coherence with them, corrected for the coherence independent signals show by chance, from 0 to 1. Near 1 while the filter is far from its path; near 0 once it has learned it, or while a near end talks over it. |
 | **transient gate** | NLMS's hold of a block whose error power is past a ratio of its smoothed power before it, a near end's burst that the IPC's smoothing has not yet seen. |
+| **near end** | What a microphone hears that no reference explains: the talker in the room, or what a feedback loop's forward path amplifies. A canceller's residual is its estimate of it. |
+| **prewhitening** | A canceller's model of its near end, fitted each block by linear prediction of its residual's last window, by which its references and its microphone are filtered before its core adapts on them, so that a coloured near end correlated with the references through a loop does not bias what the core learns. The canceller cancels with the raw pair. |
+| **stable gain** | How far a feedback loop's gain can rise, in dB over the bound its open loop's largest response sets, before the loop howls; a canceller's *added* stable gain is that with it in the loop. |
 
 ## A chain, and what stands beside one
 

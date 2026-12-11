@@ -4,12 +4,13 @@
 //
 // Copyright 2026 Timothy Place
 //
-// A long check runs on the hosts, on Hexagon and on the M55's two legs under QEMU; the M4, M4F and
-// M33 run the contracts and the short checks (the design's choice Q). A double pin holds where
-// double arithmetic rounds correctly, so not on the 32-bit Arm legs, whose libgcc misrounds a
-// subtraction MuTap's lines take (the design's choice P); every float pin and every limit holds on
-// every leg that runs it. A pin holds on the own engines. Named, not internal, so that a battery
-// that leaves one of these unused builds clean under every compiler's warnings.
+// A long check runs on the hosts and on the M55's two legs under QEMU, and MuTap's lines, the
+// pins, on Hexagon too; the M4, M4F and M33 run the contracts and the short checks (the design's
+// choice Q, and for Hexagon the maintainer's choice of 2026-12-11, the design's 12.3). A double pin
+// holds where double arithmetic rounds correctly, so not on the 32-bit Arm legs, whose libgcc
+// misrounds a subtraction MuTap's lines take (the design's choice P); every float pin and every
+// limit holds on every leg that runs it. A pin holds on the own engines. Named, not internal, so
+// that a battery that leaves one of these unused builds clean under every compiler's warnings.
 
 #ifndef CATENAE_TESTS_SUPPORT_CANCELLERS_BATTERY_H
 #define CATENAE_TESTS_SUPPORT_CANCELLERS_BATTERY_H
@@ -31,10 +32,16 @@
 #include "catenae_test/fft_engines.h"
 #include "catenae_test/harness.h"
 
-#if !defined(CATENAE_TEST_EMULATED) || !defined(__arm__) || defined(__ARM_FEATURE_MVE)
+#if !defined(CATENAE_TEST_EMULATED) || defined(__ARM_FEATURE_MVE)
 #define CATENAE_TEST_CANCELLER_LONG 1
 #else
 #define CATENAE_TEST_CANCELLER_LONG 0
+#endif
+
+#if CATENAE_TEST_CANCELLER_LONG || !defined(__arm__)
+#define CATENAE_TEST_CANCELLER_LINES 1
+#else
+#define CATENAE_TEST_CANCELLER_LINES 0
 #endif
 
 #if defined(__arm__)
@@ -150,6 +157,36 @@ namespace catenae_test {
                     }
                     fp.mix(e.data(), block);
                     fp.mix(est.data(), block);
+                }
+            }
+            return fp.value();
+        }
+
+
+        /// The corpus through a canceller of one reference and one microphone: its pin over the
+        /// residual alone, as MuTap's committed `pem_afc` line hashes it.
+        template <typename C>
+        std::uint64_t residual_line(const C& c) {
+            using sample                = value_of<C>;
+            constexpr std::size_t block = C::input_group;
+            memory<C>             m(c);
+            corpus_source<sample> src(scene::corpus);
+            fingerprint           fp;
+            std::vector<sample>   in(2 * block);
+            std::vector<sample>   out(3 * block);
+            std::vector<sample>   e(block);
+            for (std::size_t blk = 0; blk < corpus_blocks; ++blk) {
+                src.generate(blk);
+                for (std::size_t at = 0; at < corpus_block; at += block) {
+                    for (std::size_t i = 0; i < block; ++i) {
+                        in[2 * i]     = src.x()[at + i];
+                        in[2 * i + 1] = src.y()[at + i];
+                    }
+                    EXPECT_EQ(c.run(*m.state, *m.workspace, in, out), block);
+                    for (std::size_t i = 0; i < block; ++i) {
+                        e[i] = out[3 * i + 1];
+                    }
+                    fp.mix(e.data(), block);
                 }
             }
             return fp.value();

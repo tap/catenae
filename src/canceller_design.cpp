@@ -11,14 +11,18 @@
 // MuTap's preset's, field for field, at every geometry where the hop is not on the band's edge.
 // MuTap has no preset for its NLMS core, whose smoothings are per block: the designer rescales them
 // the same way, so that a time stays a time, and at the calibration hop moves nothing. Its domains
-// are MuTap's `partitioned_fdaf::validated()`'s (include/mutap/fdaf.h). Compiled at contraction
-// off, as the core is.
+// are MuTap's `partitioned_fdaf::validated()`'s (include/mutap/fdaf.h). The prewhitening's window
+// and pitch lags are MuTap's `pem_afc_preset`'s rules (include/mutap/afc_preset.h): the window's
+// seconds rounded up to whole blocks, two at least, and each lag the rate over a pitch in hertz,
+// rounded; MuTap's slack of 1e-9 blocks under the ceiling is 64 units in the last place of the
+// quotient here, which a float design needs. Compiled at contraction off, as the core is.
 
 #include "catenae/canceller_design.h"
 
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 
 CATENAE_BEGIN_NAMESPACE
 
@@ -141,6 +145,64 @@ namespace detail {
             return n;
         }
 
+        /// The analysis window's whole blocks: `seconds` at `rate` over the block, rounded up but for
+        /// what the two products' rounding adds, two at least; 0 where it passes 2^32 - 1 frames.
+        template <typename R>
+        std::uint32_t window_frames(R seconds, R rate, std::uint32_t block) noexcept {
+            const R blocks = seconds * rate / static_cast<R>(block);
+            const R slack  = blocks * (R(64) * std::numeric_limits<R>::epsilon());
+            const R whole  = std::ceil(blocks - slack);
+            const R frames = (whole < R(2) ? R(2) : whole) * static_cast<R>(block);
+            if (!(frames < R(4294967296.0))) {
+                return 0;
+            }
+            return static_cast<std::uint32_t>(frames);
+        }
+
+        /// A lag of `rate` over `hertz` frames, rounded half away from zero; 0 where it passes 2^31.
+        template <typename R>
+        std::uint32_t lag_frames(R rate, R hertz) noexcept {
+            const R frames = rate / hertz;
+            if (!(frames < R(2147483648.0))) {
+                return 0;
+            }
+            return static_cast<std::uint32_t>(std::lround(frames));
+        }
+
+        template <typename R>
+        expected<prewhitening_numbers<R>, status> designed(const prewhitening_request<R>& q) noexcept {
+            const bool finite = canceller_finite(q.sample_rate) && canceller_finite(q.ridge)
+                                && canceller_finite(q.window) && canceller_finite(q.lowest_pitch)
+                                && canceller_finite(q.highest_pitch) && canceller_finite(q.largest_gain)
+                                && canceller_finite(q.voicing) && canceller_finite(q.warping);
+            if (!finite) {
+                return unexpected(status::invalid_argument);
+            }
+            if (!(q.sample_rate > R(0)) || !(q.window > R(0))) {
+                return unexpected(status::invalid_argument);
+            }
+            prewhitening_numbers<R> n{};
+            n.order  = q.order;
+            n.ridge  = q.ridge;
+            n.window = window_frames(q.window, q.sample_rate, q.block);
+            if (q.kind == prewhitening_kind::speech) {
+                if (!(q.lowest_pitch > R(0)) || !(q.highest_pitch > R(0))) {
+                    return unexpected(status::invalid_argument);
+                }
+                n.shortest_lag = lag_frames(q.sample_rate, q.highest_pitch);
+                n.longest_lag  = lag_frames(q.sample_rate, q.lowest_pitch);
+                n.largest_gain = q.largest_gain;
+                n.voicing      = q.voicing;
+            }
+            if (q.kind == prewhitening_kind::warped) {
+                n.warping = q.warping;
+            }
+            if (!prewhitening_valid(n, q.kind, q.most_order, q.most_lag, q.most_window, q.block)) {
+                return unexpected(status::out_of_range);
+            }
+            return n;
+        }
+
     } // namespace
 
     expected<canceller_numbers<float>, status> canceller_designed(const canceller_request<float>& request) noexcept {
@@ -158,6 +220,16 @@ namespace detail {
 
     expected<canceller_numbers<double, nlms>, status>
     canceller_designed(const canceller_request<double, nlms>& request) noexcept {
+        return designed(request);
+    }
+
+    expected<prewhitening_numbers<float>, status>
+    prewhitening_designed(const prewhitening_request<float>& request) noexcept {
+        return designed(request);
+    }
+
+    expected<prewhitening_numbers<double>, status>
+    prewhitening_designed(const prewhitening_request<double>& request) noexcept {
         return designed(request);
     }
 

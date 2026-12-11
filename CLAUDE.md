@@ -385,6 +385,25 @@ CAT-CANCELLER-DESIGN-008 and 009), with the open-loop helpers the two cores shar
 `tests/support/cancellers/battery.h`; the probe runs both cores. The latch and the rescues are the
 Kalman core's alone, and the NLMS spec has none of their fields. The design's 12.2 says where it
 differs from the design.
+Its third is written too: prewhitening and the closed loop. `canceller<S, Refs, Mics, Block,
+Partitions, Core, Prewhitening>` runs either core behind `lpc_prewhitening`, `speech_prewhitening`
+(with a pitch tap) or `warped_prewhitening`, MuTap's `pem_afc`: it cancels on the raw pair, fits
+each microphone's model to its residual's window each block it adapts, and adapts on the pair
+whitened by it, each microphone's prewhitened ring its own; a rescue is refused with prewhitening.
+The prewhitening's spec is in hertz and seconds (`prewhitening_spec<Policy>`), and
+`canceller_spec<...>::feedback(rate, block)` is MuTap's `pem_afc_preset`, the core at its defaults
+per block. The kernel (`detail/prewhitening_kernel.h`, compiled in `src/prewhitening.cpp`) is
+MuTap's `lpc.h`; MuTap's `pem_afc` line is matched and three lines of its own pinned from MuTap's
+classes. The closed-loop harness is `tests/support/cancellers/closed_loop.h`, `loop_battery.h` and
+`loudspeaker_band.h`, around a bare canceller as MuTap's tests drive `pem_afc`. Each claim's
+source builds twice: its canary, one seed set, in `catenae_tests_canceller`, and its medians over
+five sets in the claims images `catenae_tests_feedback_claims` and `catenae_tests_echo_claims`,
+built only under `-DCATENAE_BUILD_CLAIMS=ON` (label `claims`, each test named `claims.` before the
+canary's name), which `ci.yml`'s claims job runs in the nightly and in a run on demand whose
+`claims` input is set. Its requirements are CAT-CANCELLER-028 to 045, CAT-CANCELLER-DESIGN-010 to
+014 and `requirements/prewhitening_kernel.sdoc`; MuTap's comments quote numbers from another host,
+its code at `c6ce7a7` giving here what the battery prints, and the tests quote both. The design's
+12.3 says which of MuTap's rows are not tests and where it differs from the design.
 The three numbers of the design's 11.5 were measured on 2026-12-10 (MuTap's `pem_afc` `double`
 line on the M33 bisected to libgcc's soft-float subtraction, which misrounds at an exponent
 difference of 33; MuTap's battery on the hosted runner, 3,818 s serially; its bare-metal selection
@@ -758,7 +777,8 @@ kind's (`scripts/ci_scope.py`, the maintainer's choices of 2026-12-10): a pull r
 leg at C++17 and `boundary`, `audit` too on the legs whose row says so, and waf on Linux GCC 13
 alone; a push to main runs every leg at C++17 and both levels, waf on every hosted leg; the
 nightly (12:17 UTC, when main has a commit from the last day) runs GCC, Clang and MSVC at C++20
-and 23, both levels and waf, and nothing else.
+and 23, both levels and waf, and the cancellers' claims (the job `claims`, which a run on demand
+also runs when its `claims` input is set), and nothing else.
 
 | Leg | Compiler | C++ | Build | Levels |
 |---|---|---|---|---|
@@ -773,6 +793,7 @@ and 23, both levels and waf, and nothing else.
 | The amalgamation | GCC 13 | 17 | CMake over `catenae.cpp`, and the compiler alone | both (a pull request: boundary) |
 | The notebooks, re-executed in `notebooks/requirements.txt`'s environment, and the scipy reference written again | GCC 13, Python 3.12 | 17 | CMake, Release, the shared target | boundary |
 | Coverage | Clang 18 | 17 | CMake, Release | boundary |
+| The cancellers' claims (`-DCATENAE_BUILD_CLAIMS=ON`, `ctest -L claims`), the nightly and on demand | GCC 13 | 17 | CMake, Release | boundary |
 | The ratchet and the ceilings (`bench.yml`, six keys) | each key's | 17, 20, 23 (counts); 17 (sizes) | Release; MinSizeRel | boundary |
 
 macOS builds C++17 alone (the maintainer's choice of 2026-12-04): its three standards in one job
@@ -858,7 +879,7 @@ asynchronous converter's banks, `src/async_bank_*.cpp`, `tablegen.AsyncBanksAreT
 junction, mailbox and analyzer contract pages, the glossary, the card and requirement conventions),
 `requirements/` the StrictDoc documents of the requirements, `docs/design/` the design documents
 a stage is written from (`svf.md`, `fft_lengths.md`; `control.md`, D61's, its first part built,
-and `cancellers.md`, D62's, its first two parts built),
+and `cancellers.md`, D62's, its first three parts built),
 `docs/assumptions.md` (AOU-nnn) and `docs/deviations.md` (DEV-nnn); `.github/workflows/` CI
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).
 `docs/sketches/config-state/` is still throwaway evidence for the plan: none of the above

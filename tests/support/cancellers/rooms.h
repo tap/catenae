@@ -7,8 +7,8 @@
 // Carried from MuTap's tests/support/rooms.h at c6ce7a7 (NOTICE.md), the same rooms from the same
 // seeds through portable_random.h, so a room here is MuTap's on every standard library. A claim
 // over closed loops asserts a median over seed sets, never one trajectory; the open-loop rows
-// that need one seed say so. The loudspeaker's band that MuTap's closed-loop paths pass through
-// comes with the closed loop.
+// that need one seed say so. A closed-loop claim's room passes through the loudspeaker's band
+// (loudspeaker_band.h), so that the loop's limit is decided where a loudspeaker plays.
 
 #ifndef CATENAE_TESTS_SUPPORT_CANCELLERS_ROOMS_H
 #define CATENAE_TESTS_SUPPORT_CANCELLERS_ROOMS_H
@@ -19,6 +19,7 @@
 #include <random>
 #include <vector>
 
+#include "cancellers/loudspeaker_band.h"
 #include "cancellers/portable_random.h"
 
 namespace catenae_test {
@@ -100,6 +101,19 @@ namespace catenae_test {
             }
             return y;
         }
+
+        /// A room through the loudspeaker's band at 48 kHz, in double and truncated to its own
+        /// length, so that a canceller of the room's length still spans it; not normalised again.
+        template <typename Sample>
+        std::vector<Sample> band_limited(const std::vector<Sample>& path) {
+            const std::vector<double> banded = loudspeaker_band(path.data(), path.size(), path.size());
+            std::vector<Sample>       out(banded.size());
+            for (std::size_t i = 0; i < banded.size(); ++i) {
+                out[i] = static_cast<Sample>(banded[i]);
+            }
+            return out;
+        }
+
 
         /// The seed sets of a claim: set k moves each near-end seed of a test by 20 k, set 0
         /// being the test's own seed.

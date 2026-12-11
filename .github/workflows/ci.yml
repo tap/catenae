@@ -18,11 +18,12 @@ name: CI
 #   a pull request  every leg at C++17 and boundary; audit on Linux GCC 13 and Clang 18, the
 #                   ASan and UBSan leg and the Cortex-M55, and waf on Linux GCC 13 alone;
 #   a push to main  every leg at C++17 and both levels, waf on every hosted leg;
-#   the nightly     GCC, Clang and MSVC at C++20 and 23 (D2), both levels and waf, nothing else,
-#                   when main has a commit from the last day.
+#   the nightly     GCC, Clang and MSVC at C++20 and 23 (D2), both levels and waf, and the
+#                   cancellers' claims, nothing else, when main has a commit from the last day.
 #
 # A run on demand is a pull request's unless its `like` input names another kind, and a second
-# one on the same branch cancels the first, as a pull request's next push does. The account runs
+# one on the same branch cancels the first, as a pull request's next push does; its `claims`
+# input runs the cancellers' claims beside it. The account runs
 # 20 jobs at once, and its jobs from 2026-12-08 00:32 to 12-10 11:38 UTC (the Actions API's jobs
 # of every run in that time) kept 16.9 runners busy on average, a job's wait for one 89 minutes
 # or more one time in ten: runs on demand, which built all three standards, some 1,400
@@ -53,6 +54,10 @@ on:
         type: choice
         options: [pull_request, push, schedule]
         default: pull_request
+      claims:
+        description: "Run the cancellers' claims images too"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -73,9 +78,9 @@ env:
 jobs:
   # Whether the change is to prose alone, and what the run builds (above). A pull request is
   # checked out as its merge commit with its first parent beside it; a push fetches the commit it
-  # follows. `hosted` says whether the hosted job builds and `legs` whether the others do, each
-  # false for a change to prose alone; `full` whether every leg runs the audit level; `matrix`
-  # the hosted job's legs.
+  # follows. `hosted` says whether the hosted job builds, `legs` whether the others do and `claims`
+  # whether the claims job does, each false for a change to prose alone; `full` whether every leg
+  # runs the audit level; `matrix` the hosted job's legs.
   changes:
     name: What the change touches
     runs-on: ubuntu-24.04
@@ -84,6 +89,7 @@ jobs:
       code: ${{ steps.list.outputs.code }}
       hosted: ${{ steps.scope.outputs.hosted }}
       legs: ${{ steps.scope.outputs.legs }}
+      claims: ${{ steps.scope.outputs.claims }}
       full: ${{ steps.scope.outputs.full }}
       matrix: ${{ steps.scope.outputs.matrix }}
     steps:
@@ -101,9 +107,10 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           LIKE: ${{ inputs.like }}
+          CLAIMS: ${{ inputs.claims && '--claims' || '' }}
           CODE: ${{ steps.list.outputs.code }}
         run: >
-          python3 scripts/ci_scope.py --event "$EVENT" --like "$LIKE" --code "$CODE"
+          python3 scripts/ci_scope.py --event "$EVENT" --like "$LIKE" $CLAIMS --code "$CODE"
           --committed "$(git log -1 --format=%ct)" >> "$GITHUB_OUTPUT"
 
   # Hosted GCC, Clang and MSVC at C++17, 20 and 23 (D2: the same files at each) and Apple at
@@ -753,14 +760,48 @@ jobs:
           path: coverage-html
           if-no-files-found: error
 
+  # The cancellers' claims (docs/design/cancellers.md 11.3): each gated claim's medians over the
+  # seed sets, in two images built from the canceller image's sources with CATENAE_TEST_CLAIMS
+  # (-DCATENAE_BUILD_CLAIMS=ON, which no other job sets), on Linux GCC 13 at boundary, in the
+  # nightly and in a run on demand that asks for them, each claim a CTest test (`claims.` before
+  # its name), four at a time; the job keeps their JUnit record, which holds the medians each
+  # claim prints, as an artifact. MuTap's claims took some 3,600 s serially on this runner (the
+  # design's 11.5), so the job has 100 minutes; the 40 of 12.3 take 163 s serially, 55 s four at
+  # a time on a host of four processors (`ctest --test-dir build -L claims --parallel 4`).
+  claims:
+    needs: changes
+    if: needs.changes.outputs.claims == 'true'
+    name: Canceller claims, Linux GCC 13
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+
+      - name: Configure, build and test the claims images
+        env:
+          CXX: g++-13
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCATENAE_CXX_STANDARD=17 -DCATENAE_CHECKS=boundary \
+            -DCATENAE_BUILD_CLAIMS=ON
+          cmake --build build -j 4 --target catenae_tests_feedback_claims catenae_tests_echo_claims
+          ctest --test-dir build -L claims ${{ env.CTEST_COMMON }} --output-junit "$GITHUB_WORKSPACE/claims.xml"
+
+      - name: Keep the claims' output
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: canceller-claims
+          path: claims.xml
+          if-no-files-found: ignore
+
   # The one check `main` requires of this workflow: every job the run builds passed, and every
-  # other was skipped (all of them for a change to prose alone, all but the hosted job for the
-  # nightly). The scripts' battery holds `needs` to every other job here.
+  # other was skipped (all of them for a change to prose alone, all but the hosted job and the
+  # claims for the nightly). The scripts' battery holds `needs` to every other job here.
   gate:
     name: CI gate
     if: always()
     needs: [changes, hosted, sanitizers, arm64, cortex-m, cortex-m-cmsis, macos-vdsp, hexagon,
-            amalgamation, notebooks, coverage]
+            amalgamation, notebooks, coverage, claims]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -769,12 +810,13 @@ jobs:
           NEEDS: ${{ toJSON(needs) }}
           HOSTED: ${{ needs.changes.outputs.hosted }}
           LEGS: ${{ needs.changes.outputs.legs }}
+          CLAIMS: ${{ needs.changes.outputs.claims }}
         run: |
           echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
           test "$(echo "$NEEDS" | jq -r '.changes.result')" = success
-          bad=$(echo "$NEEDS" | jq -r --arg hosted "$HOSTED" --arg legs "$LEGS" '
+          bad=$(echo "$NEEDS" | jq -r --arg hosted "$HOSTED" --arg legs "$LEGS" --arg claims "$CLAIMS" '
             to_entries[] | select(.key != "changes")
-            | (if .key == "hosted" then $hosted else $legs end) as $builds
+            | (if .key == "hosted" then $hosted elif .key == "claims" then $claims else $legs end) as $builds
             | select(.value.result != (if $builds == "true" then "success" else "skipped" end))
             | "\(.key): \(.value.result)"')
           if [ -n "$bad" ]; then echo "not as the run asks:" $bad; exit 1; fi

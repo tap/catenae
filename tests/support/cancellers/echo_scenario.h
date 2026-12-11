@@ -78,15 +78,38 @@ namespace catenae_test {
                 m_canceller.reset(*m_state);
             }
 
-            /// One block: far end x and microphone y in, the residual into e.
-            void process_block(const double* x, const double* y, double* e) noexcept {
+            /// A copy, its state with it, as the closed loop's probes copy a canceller.
+            canceller_dut(const canceller_dut& other)
+            : m_canceller(other.m_canceller)
+            , m_state(std::make_unique<typename Canceller::state>(*other.m_state))
+            , m_workspace(std::make_unique<typename Canceller::workspace>(*other.m_workspace))
+            , m_in(other.m_in)
+            , m_out(other.m_out) {}
+
+            canceller_dut(canceller_dut&&) noexcept = default;
+
+            canceller_dut& operator=(const canceller_dut& other) {
+                if (this != &other) {
+                    *this = canceller_dut(other);
+                }
+                return *this;
+            }
+
+            canceller_dut& operator=(canceller_dut&&) noexcept = default;
+
+            ~canceller_dut() = default;
+
+            /// One block: far end x and microphone y in, the residual into e, each in double or in
+            /// the loop's own format.
+            template <typename T>
+            void process_block(const T* x, const T* y, T* e) noexcept {
                 for (std::size_t i = 0; i < block; ++i) {
                     m_in[2 * i]     = static_cast<value_type>(x[i]);
                     m_in[2 * i + 1] = static_cast<value_type>(y[i]);
                 }
                 static_cast<void>(m_canceller.run(*m_state, *m_workspace, m_in, m_out));
                 for (std::size_t i = 0; i < block; ++i) {
-                    e[i] = static_cast<double>(m_out[3 * i + 1]);
+                    e[i] = static_cast<T>(m_out[3 * i + 1]);
                 }
             }
 
@@ -209,6 +232,43 @@ namespace catenae_test {
             std::vector<double> m_y;
             std::vector<double> m_e;
         };
+
+
+        /// What a run of the open-loop scenario measured over its window.
+        struct aec_run {
+            double erle_db        = 0.0;  ///< y^2 over e^2: what a canceller could measure itself
+            double suppression_db = 0.0;  ///< d^2 over (e - v)^2: the true echo's, under double talk too
+            bool   finite         = true; ///< no block's error was infinite or NaN
+        };
+
+        /// The far end x, and the near end v where one is given, through `sim` and `dut` block by
+        /// block, the energies summed from block `from` on (MuTap's `run_aec`).
+        template <typename Dut>
+        aec_run run_aec(echo_sim& sim, const std::vector<double>& x, const std::vector<double>* v, Dut* dut,
+                        std::size_t from = 0) {
+            const std::size_t b        = sim.block_size();
+            double            mic      = 0.0;
+            double            echo     = 0.0;
+            double            error    = 0.0;
+            double            residual = 0.0;
+            aec_run           out;
+            for (std::size_t blk = 0; blk < x.size() / b; ++blk) {
+                const echo_sim::block_energies en = sim.step(&x[blk * b], v != nullptr ? &(*v)[blk * b] : nullptr, dut);
+                if (!std::isfinite(en.error) || !std::isfinite(en.residual)) {
+                    out.finite = false;
+                    continue;
+                }
+                if (blk >= from) {
+                    mic += en.mic;
+                    echo += en.echo;
+                    error += en.error;
+                    residual += en.residual;
+                }
+            }
+            out.erle_db        = 10.0 * std::log10(mic / error);
+            out.suppression_db = 10.0 * std::log10(echo / residual);
+            return out;
+        }
 
     } // namespace cancellers
 

@@ -253,7 +253,7 @@ namespace {
                                          .with_shadow_hold(40);
         constexpr canceller_spec k_by_position{16000.0f, 0.008f, true, true,   0.9995f, 0.85f, 4.0f, 0.25f, 1e-9f,
                                                2.0f,     0.7f,   0.2f, 0.004f, 0.016f,  0.75f, 100u, 0.8f,  30u,
-                                               8.0f,     0.25f,  12u,  200u,   0.99f,   3.0f,  40u};
+                                               8.0f,     0.25f,  12u,  200u,   0.99f,   3.0f,  40u,  {}};
         static_assert(
             same(k.sample_rate, k_by_position.sample_rate) && same(k.calibration_hop, k_by_position.calibration_hop)
                 && k.adapt == k_by_position.adapt && k.constrained == k_by_position.constrained
@@ -293,8 +293,8 @@ namespace {
                                       .with_ipc_step_scaling(true)
                                       .with_ipc_freeze_threshold(0.1f)
                                       .with_transient_freeze_ratio(4.0f);
-        constexpr nlms_spec nlm_by_position{16000.0f, 0.008f, true, false, 0.3f, 1e-9f,
-                                            0.9f,     0.05f,  0.8f, true,  0.1f, 4.0f};
+        constexpr nlms_spec nlm_by_position{16000.0f, 0.008f, true, false, 0.3f, 1e-9f, 0.9f,
+                                            0.05f,    0.8f,   true, 0.1f,  4.0f, {}};
         static_assert(same(nlm.sample_rate, nlm_by_position.sample_rate)
                           && same(nlm.calibration_hop, nlm_by_position.calibration_hop)
                           && nlm.adapt == nlm_by_position.adapt && nlm.constrained == nlm_by_position.constrained
@@ -445,6 +445,48 @@ namespace {
         const auto none = Stage::make(bad);
         ASSERT_FALSE(none.has_value());
         EXPECT_EQ(none.error(), refused.error());
+    }
+
+    // A canceller's prewhitening spec is written by name as the others are, and a canceller's spec
+    // takes it whole.
+    // @relation(CAT-STAGE-015, scope=function)
+    TEST(designs, APrewhiteningSpecIsWrittenByName) {
+        using speech_policy      = catenae::speech_prewhitening<float, 16, 400, 1024>;
+        using speech_spec        = catenae::prewhitening_spec<speech_policy>;
+        constexpr speech_spec sp = speech_spec{}
+                                       .with_order(12)
+                                       .with_ridge(1e-3f)
+                                       .with_window(0.02f)
+                                       .with_lowest_pitch(100.0f)
+                                       .with_highest_pitch(1000.0f)
+                                       .with_largest_gain(0.8f)
+                                       .with_voicing(0.4f);
+        constexpr speech_spec sp_by_position{12u, 1e-3f, 0.02f, 100.0f, 1000.0f, 0.8f, 0.4f};
+        static_assert(sp.order == sp_by_position.order && same(sp.ridge, sp_by_position.ridge)
+                          && same(sp.window, sp_by_position.window)
+                          && same(sp.lowest_pitch, sp_by_position.lowest_pitch)
+                          && same(sp.highest_pitch, sp_by_position.highest_pitch)
+                          && same(sp.largest_gain, sp_by_position.largest_gain)
+                          && same(sp.voicing, sp_by_position.voicing) && std::is_aggregate<speech_spec>::value,
+                      "prewhitening_spec for the speech cascade");
+        using lpc_spec        = catenae::prewhitening_spec<catenae::lpc_prewhitening<float, 16, 1024>>;
+        constexpr lpc_spec lp = lpc_spec{}.with_order(8).with_ridge(1e-2f).with_window(0.01f);
+        constexpr lpc_spec lp_by_position{8u, 1e-2f, 0.01f};
+        static_assert(lp.order == lp_by_position.order && same(lp.ridge, lp_by_position.ridge)
+                          && same(lp.window, lp_by_position.window) && std::is_aggregate<lpc_spec>::value,
+                      "prewhitening_spec for the plain predictor");
+        using warped_spec        = catenae::prewhitening_spec<catenae::warped_prewhitening<float, 16, 1024>>;
+        constexpr warped_spec wp = warped_spec{}.with_order(10).with_ridge(1e-5f).with_window(0.03f).with_warping(0.7f);
+        constexpr warped_spec wp_by_position{10u, 1e-5f, 0.03f, 0.7f};
+        static_assert(wp.order == wp_by_position.order && same(wp.ridge, wp_by_position.ridge)
+                          && same(wp.window, wp_by_position.window) && same(wp.warping, wp_by_position.warping)
+                          && std::is_aggregate<warped_spec>::value,
+                      "prewhitening_spec for the warped predictor");
+        using pem_spec        = catenae::canceller_spec<float, 1, 1, catenae::nlms, speech_policy>;
+        using pem_kalman_spec = catenae::canceller_spec<float, 1, 1, catenae::kalman, speech_policy>;
+        static_assert(pem_spec{}.with_prewhitening(sp).prewhitening.order == 12u
+                          && same(pem_kalman_spec{}.with_prewhitening(sp).prewhitening.voicing, 0.4f),
+                      "canceller_spec's prewhitening");
     }
 
     // @relation(CAT-STAGE-017, scope=function)

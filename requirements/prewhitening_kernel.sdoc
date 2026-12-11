@@ -1,0 +1,108 @@
+[DOCUMENT]
+TITLE: prewhitening_kernel
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What the canceller's prewhitening kernel (``include/catenae/detail/prewhitening_kernel.h``,
+compiled in ``src/prewhitening.cpp``) promises: a model of a window of the residual by linear
+prediction, plain or warped, the pitch search behind the plain model, and the filters that whiten
+a stream by them. MuTap's ``lpc.h`` is carried at c6ce7a7 (``NOTICE.md``). The numbers quoted are
+the ones the battery prints on the hosted Linux leg (GCC 13, glibc),
+``build/tests/catenae_tests_canceller``.
+<<<
+
+[REQUIREMENT]
+UID: CAT-PREWHITENING-KERNEL-001
+TITLE: Levinson's recursion finds the model
+KIND: Limit
+WHEN: >>>
+The autocorrelation of 16,384 values of a stable second-order autoregression, (1, -1.5, 0.7), runs
+through the recursion at order 2, and that of as many values of white noise at order 8.
+<<<
+THEN: >>>
+It reaches order 2 and finds each coefficient within 0.02; on noise each coefficient past the first
+is within 0.05 of 0. The battery holds both.
+<<<
+RATIONALE: >>>
+The model is Levinson and Durbin's: the prediction-error filter of the autocorrelation's Toeplitz
+system, which on an autoregression of its order is the process's own.
+<<<
+
+[REQUIREMENT]
+UID: CAT-PREWHITENING-KERNEL-002
+TITLE: A window it cannot model
+KIND: Promise
+WHEN: >>>
+The recursion runs on a silent window, on an autocorrelation that is not one, on a window of DC, and
+on a pure tone at orders 8 and 32; the warped analysis on a silent and on a non-finite window.
+<<<
+THEN: >>>
+Silence and an autocorrelation that is not one give the identity, the order reached 0; DC gives
+finite coefficients whose gain at DC is under 0.1; the tone gives finite coefficients that whiten it
+by more than 25 dB at either order; and a ridge of 1e-6 whitens the tone 10 dB more than one of
+1e-2. The warped analysis of a degenerate window gives the identity, which passes its input
+through.
+<<<
+RATIONALE: >>>
+A canceller in a loop lives on near-periodic material, whose poles sit on the unit circle: the
+ridge is a floor of noise that keeps each reflection coefficient inside it, and a window with
+nothing to model leaves the pair as it is.
+<<<
+
+[REQUIREMENT]
+UID: CAT-PREWHITENING-KERNEL-003
+TITLE: A filter in blocks
+KIND: Promise
+WHEN: >>>
+A plain filter, the speech cascade's two stages and a warped filter each run over a stream in blocks
+of 7 or 13 frames, their history carried from block to block, and over it at once.
+<<<
+THEN: >>>
+The two give the same values, within the 4 units in the last place of GoogleTest's
+``DOUBLE_EQ``.
+<<<
+RATIONALE: >>>
+A filter's history is its stream's: the last inputs of the plain filter, a state per section of the
+warped one, and the long-term predictor's ring, which holds the longest lag.
+<<<
+
+[REQUIREMENT]
+UID: CAT-PREWHITENING-KERNEL-004
+TITLE: The pitch search
+KIND: Limit
+WHEN: >>>
+The speech cascade's search runs at order 16 over 1024 frames of voiced material of period 160, of a
+tone and of white noise, and the cascade and its short-term stage alone whiten the next 1024 frames
+of the voiced material.
+<<<
+THEN: >>>
+On the voiced material it finds the lag of 160 and holds its gain at the largest, 0.9; on the tone
+and on noise it finds no pitch. The cascade whitens by 49.07 dB and the short-term stage alone by
+29.13 (MuTap measured about 49 and 29). The battery holds the cascade over 40 dB and 10 dB ahead.
+<<<
+RATIONALE: >>>
+A short-term model leaves the pitch's harmonics in its residual; the long-term predictor takes them
+out, and stays off where the residual is not periodic.
+<<<
+
+[REQUIREMENT]
+UID: CAT-PREWHITENING-KERNEL-005
+TITLE: The warped analysis
+KIND: Limit
+WHEN: >>>
+The warped analysis runs at a warping of 0 beside the plain one on the same window, and in ``float``
+beside ``double`` on a spectrum of lines at order 16.
+<<<
+THEN: >>>
+At 0 its coefficients and its filter's output are the plain ones' within 1e-9, the two walking
+different arithmetic; ``float``'s coefficients are ``double``'s within 1e-2. The battery holds both.
+<<<
+RATIONALE: >>>
+Warping the frequency axis by allpass sections gives a low order the resolution a music near end's
+low partials need; at 0 the sections are delays and the model the plain one.
+<<<

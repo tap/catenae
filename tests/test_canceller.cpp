@@ -57,7 +57,7 @@ namespace {
     }
 
 
-#if CATENAE_TEST_CANCELLER_LONG // the long checks' alone
+#if CATENAE_TEST_CANCELLER_LINES // MuTap's lines' and the long checks'
     /// The same at block 128 and 16 kHz, a hop of 8 ms: the novelty discount and the decay prior on.
     template <typename S>
     canceller_numbers<S> preset_128() {
@@ -70,7 +70,7 @@ namespace {
 #endif
 
 
-#if CATENAE_TEST_CANCELLER_LONG // the long checks' alone
+#if CATENAE_TEST_CANCELLER_LINES // MuTap's lines' and the long checks'
     /// A scene of the corpus through a Kalman canceller in blocks of B, its numbers a table.
     template <typename S, std::size_t B, std::size_t P>
     std::uint64_t corpus_line(cn::scene which, const canceller_numbers<S>& numbers) {
@@ -242,7 +242,7 @@ namespace {
 
     // ------------------------------------------------------------------------------ MuTap's lines
 
-#if CATENAE_TEST_CANCELLER_LONG // a long check: the M55's legs run it under QEMU
+#if CATENAE_TEST_CANCELLER_LINES // MuTap's lines: Hexagon and the M55's legs run them under QEMU
     // @relation(CAT-CANCELLER-003, scope=function)
     TYPED_TEST(canceller_formats, ItWritesMutapsLines) {
         using sample = TypeParam;

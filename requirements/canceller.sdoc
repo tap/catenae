@@ -11,9 +11,14 @@ STATEMENT: >>>
 What ``canceller`` (``include/catenae/canceller.h``) promises: an adaptive canceller of the paths
 from its references to its microphones, a partitioned-block frequency-domain adaptive filter by
 one of two cores, the Kalman filter's, with the latch and the rescues that act on its own state,
-or NLMS's, with the IPC and the gates that control its step, and the readings it reports. MuTap's
-arithmetic is carried at c6ce7a7 (``NOTICE.md``). The numbers quoted are the ones the battery
-prints on the hosted Linux leg (GCC 13, glibc), ``build/tests/catenae_tests_canceller``.
+or NLMS's, with the IPC and the gates that control its step, behind a prewhitening of the
+residual or none, and the readings it reports. MuTap's arithmetic is carried at c6ce7a7
+(``NOTICE.md``). The numbers quoted are the ones the battery prints on the hosted Linux leg (GCC
+13, glibc), ``build/tests/catenae_tests_canceller``; a claim's medians, over the seed sets of
+``tests/support/cancellers/rooms.h``, are the ones its claims image prints there,
+``build/tests/catenae_tests_feedback_claims`` for the closed loop and
+``build/tests/catenae_tests_echo_claims`` for the open one (``-DCATENAE_BUILD_CLAIMS=ON``). Where
+MuTap's comment quotes another number, its code at c6ce7a7 gives on that leg what the claim prints.
 <<<
 
 [REQUIREMENT]
@@ -469,4 +474,369 @@ Without a threshold the taps' energy is 0.228; with one they are all 0. The batt
 RATIONALE: >>>
 NLMS steps on whatever the error correlates with by chance; the IPC's correction for chance is
 what lets a threshold tell that from a path.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-028
+TITLE: The prewhitened canceller
+KIND: Promise
+WHEN: >>>
+A canceller of either core runs behind a prewhitening policy: the plain predictor, the speech
+cascade or the warped predictor.
+<<<
+THEN: >>>
+It is a stage of blocks as one without is, and cancels on the raw pair: the references pass and each
+residual is its microphone less its estimate. Each microphone fits its own model, refitted each
+block it adapts, to the last window of its own residual, and its core adapts on its own prewhitened
+pair, so two microphones each write what one alone writes. Held, it cancels with the path it holds,
+and neither its path, its model's window nor its prewhitened ring moves. The path it learns is the
+raw pair's: three taps over two partitions of 16 frames are found to -29.12 dB in 400 blocks in
+either format; the battery holds -20 dB.
+<<<
+RATIONALE: >>>
+Prewhitening takes the near end's correlation out of the update, not out of the cancellation: the
+filter is the raw path's, and only its update sees the whitened pair.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-029
+TITLE: MuTap's prewhitened lines
+KIND: Promise
+WHEN: >>>
+MuTap's fingerprint corpus runs through prewhitened cancellers given MuTap's numbers as tables, on
+catenae's own transforms: ``pem_afc`` at its defaults, the NLMS core behind the speech cascade at
+block 256 with 8 partitions; the Kalman core behind the speech cascade there; the NLMS core with the
+IPC scaling its step behind a plain predictor of order 12, a ridge of 1e-3 and a window of 1024, at
+block 128 with 8 partitions; and the Kalman core behind the warped predictor at block 256.
+<<<
+THEN: >>>
+The first's residual, block by block, has the fingerprint of MuTap's own committed ``pem_afc``
+line, and the others' residual and estimate the fingerprints MuTap's classes give
+(``tests/support/canceller_fingerprints.h``, printed by ``docs/sketches/cancellers/oracle/scenes.sh``):
+in ``float`` on every target, in ``double`` where its arithmetic rounds correctly (x86-64, arm64,
+Apple's, Hexagon).
+<<<
+RATIONALE: >>>
+The arithmetic is MuTap's, the predictors' included, so its bits are. MuTap's committed line hashes
+its residual alone.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-030
+TITLE: The loop's limit
+KIND: Limit
+WHEN: >>>
+The closed loop of ``tests/support/cancellers/closed_loop.h`` runs with no canceller over synthetic
+room 5 through the loudspeaker's band, at block 64 and a forward delay of 128 frames, its gain
+bisected to 0.05 dB on 400 blocks of white noise, in each seed set.
+<<<
+THEN: >>>
+The phase-exact limit is +0.53 dB over the magnitude's bound, -20 log10 max|F|; the measured limit is
+a median of +0.79 dB over the bound (+0.79 to +0.84) and +0.26 over the exact limit, as MuTap
+measured. The loop is stable 3 dB under the exact limit and howls 3 dB over it in every set, in
+either format. The battery holds the first median within 3 dB, the second from 0 to 1, and the
+margins in every set; its canary, on the raw room, the margins about the bound at seed 1.
+<<<
+RATIONALE: >>>
+The magnitude's bound ignores the loop's phase; the exact limit reads it, and a probe of 400 blocks
+reads a loop that grows slowly as stable, which is the slack over it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-031
+TITLE: Without prewhitening on a white near end
+KIND: Limit
+WHEN: >>>
+The NLMS canceller of 4 partitions of 64 frames, no prewhitening and no relative regularization,
+converges 600 blocks in the loop 6 dB under its bound on a white near end and is probed 400 blocks,
+in each seed set.
+<<<
+THEN: >>>
+It adds a median of +7.95 dB of stable gain (+4.19 to +11.13), in either format, as MuTap measured.
+The battery holds 3 dB; its canary, on the raw room at set 0, +7.66.
+<<<
+RATIONALE: >>>
+A white near end is uncorrelated with the delayed loudspeaker, so the estimate the loop gives is
+unbiased.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-032
+TITLE: Without prewhitening on a tonal near end
+KIND: Limit
+WHEN: >>>
+The same canceller converges 600 blocks on a tonal near end and is probed 600, in each seed set, its
+relative regularization 0 and then MuTap's 1e-2.
+<<<
+THEN: >>>
+At 0 its stable gain is -15.00 dB, the probe's floor, in every set, and its path's misalignment a
+median of +14.15 dB in ``float`` and +16.18 in ``double``. At 1e-2 set 0 rises to -3.44 dB and set 4
+to -12.50, the others stay at the floor, the median does not move, and every set stays under the
+bound. The battery holds the misalignment over 0 and the gain under -1 dB; with the regularization,
+no set lower, one at least 1 dB higher and every one under 0. Its canary, at set 0: +12.15 and +17.57
+dB and the floor.
+<<<
+RATIONALE: >>>
+A tonal near end correlates with the loudspeaker through the loop, so the update learns the near
+end's model and not the path: the baseline the prewhitening is for. MuTap's comment quotes the
+regularization taking a scene it does not name from -12 dB to -3.5; on this scene it lifts two sets
+of five, and the median stays at the floor.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-033
+TITLE: Prewhitened on a tonal near end
+KIND: Limit
+WHEN: >>>
+MuTap's ``pem_afc`` at its defaults, the NLMS core behind the speech cascade, converges 1500 blocks
+in the same loop on the tonal near end and is probed 400, in each seed set; and at a fixed gain the
+same canceller and the one without prewhitening converge on seeds 2, 12, 22, 32 and 42.
+<<<
+THEN: >>>
+It is stable 3 dB under the bound and 1 dB over it in every set, in either format, and adds a median
+of +8.52 dB in ``float`` (+4.48 to +11.99) and +7.08 in ``double`` (+3.90 to +8.23). Its path's
+misalignment is a median of +6.08 dB against +12.28 without prewhitening. The battery holds four
+sets stable at each gain and 3 dB of gain; the misalignment under 11 dB and 3 under the other's. Its
+canary, at set 0: +8.52 and +7.08 dB, stable at both.
+<<<
+RATIONALE: >>>
+Prewhitening each side of the update by the near end's model removes the correlation the loop gives
+it, Gil-Cacho and others' prediction-error method.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-034
+TITLE: Prewhitened on speech and on white noise
+KIND: Limit
+WHEN: >>>
+The same canceller runs the same protocol on speech's envelope, on voiced speech of period 160 and
+on a white near end, in each seed set.
+<<<
+THEN: >>>
+It adds medians of +10.55 dB on speech's envelope (+4.19 to +15.75), +3.03 on voiced speech (+1.30
+to +3.61), stable 3 dB under the bound in every set, and +10.26 on white noise (+7.95 to +10.26). The
+battery holds 4, 0.5 with four sets stable, and 5.
+<<<
+RATIONALE: >>>
+The short-term model whitens speech's envelope and the long-term predictor its pitch; on a near end
+already white prewhitening costs nothing.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-035
+TITLE: The warped predictor on music
+KIND: Limit
+WHEN: >>>
+The NLMS core behind the warped predictor, its step scaled by the IPC, converges 1500 blocks on a low
+chord and is probed 600 from the bound less 15 dB, in each seed set of rooms 5 to 9; the same on
+speech's envelope in room 5; and the same without the IPC's scaling on the chord.
+<<<
+THEN: >>>
+Its medians on the chord are +8.13, +8.44, +7.19, +9.38 and +9.06 dB, the lowest set +4.38, and on
+speech's envelope +17.81 (+17.19 to +20.94), as MuTap measured. Without the IPC's scaling 2 of the 25
+sets howl at the probe's floor, 15 dB under the bound. The battery holds 4 dB in each room, 10 on
+speech's envelope, and one set at the floor at least.
+<<<
+RATIONALE: >>>
+A chord's low partials defeat both the pitch tap and a plain model of moderate order; a warped one
+resolves them. Without the IPC's step scaling the warped canceller runs away in some rooms, which
+MuTap's comment quotes as about one in five.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-036
+TITLE: Prewhitening and the IPC in the loop
+KIND: Limit
+WHEN: >>>
+The NLMS canceller without prewhitening and ``pem_afc`` run 600 blocks of the tonal loop 6 dB under
+its bound, in each seed set, the IPC averaged over blocks 100 to 599.
+<<<
+THEN: >>>
+The medians are 0.82 without prewhitening and 0.07 with it (MuTap measured 0.82 and 0.08). The
+battery holds 0.55, 0.25 and a gap of 0.3.
+<<<
+RATIONALE: >>>
+The IPC estimates the pseudo-correlation between the loop's signal and the near end that biases
+the update: high on the raw pair, low on the prewhitened one.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-037
+TITLE: A burst in the loop
+KIND: Limit
+WHEN: >>>
+``pem_afc`` runs 1700 blocks of the tonal loop 6 dB under its bound, the near end raised 20 dB over
+blocks 1500 to 1549, at its defaults and with its step scaled by the IPC and a transient gate of 4,
+in each seed set; the worst block over the burst and the 100 blocks after it read.
+<<<
+THEN: >>>
+Ungated the worst block's RMS is a median of 26,888 in ``float`` and 38,575 in ``double``; gated 65.17
+and 60.59, the path moved by 0.70 and 1.23 dB, the gated loop under 1000 in 5 of 5 sets. The battery
+holds the ungated over 3000, the gated under 1000 and a tenth of the ungated, the move under 4 dB
+and every set contained. Its canary, on the raw room at set 0: 64,636 and 59,979 ungated, 29.85 and
+25.02 gated.
+<<<
+RATIONALE: >>>
+A burst of the near end through the loop kicks an ungated update into howling; the IPC's scaling
+and the gate hold it while the burst lasts.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-038
+TITLE: The Kalman core in the loop
+KIND: Limit
+WHEN: >>>
+The Kalman core at MuTap's defaults behind the speech cascade, with no adaptation control, runs the
+prewhitened protocol from the bound less 15 dB on the tonal near end, in either format, and on
+speech's envelope, in each seed set.
+<<<
+THEN: >>>
+It adds medians of +6.25 dB in ``float`` (+4.06 to +8.44) and +7.19 in ``double`` (+5.00 to +11.56) on
+the tonal near end, and +21.56 on speech's envelope (+20.31 to +24.38), near the probe's ceiling of
++25. The battery holds 3 and 15 dB; its canary, at set 0, +6.25 and +11.56 against 2.
+<<<
+RATIONALE: >>>
+The Kalman gain is each bin's own, from its own uncertainty and the near end's spectrum, and needs
+no gate.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-039
+TITLE: The Kalman core on music
+KIND: Limit
+WHEN: >>>
+The Kalman core behind the warped predictor, with no adaptation control, runs the same on the chord
+in rooms 5 to 9, and behind the speech cascade in room 9, in each seed set.
+<<<
+THEN: >>>
+Its medians are +11.56, +13.44, +14.69, +12.50 and +10.63 dB, the lowest set +9.38, and +11.25 behind
+the speech cascade, as MuTap measured. The battery holds 6 dB in each room and 5 behind the cascade.
+<<<
+RATIONALE: >>>
+Where the NLMS core needs the IPC's scaling behind the warped predictor, the Kalman core needs
+nothing.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-040
+TITLE: A burst against the Kalman core
+KIND: Limit
+WHEN: >>>
+The Kalman core behind the speech cascade runs 2100 blocks of the tonal loop 6 dB under its bound,
+the near end raised 20 dB over blocks 1500 to 1549, with no transient floor and with a floor of 8, in
+each seed set; and the prewhitened protocol on the tonal near end with each.
+<<<
+THEN: >>>
+Ungated the loop is quiet again, the worst of its last 100 blocks a median RMS of 0.45 (0.41 to
+4.20), its path moved by a median of 2.37 dB (0.70 to 8.70) from the block before the burst to 150
+after; with the floor the worst block over the burst is 11.34 (9.32 to 20.24) and the last 100 blocks
+0.36. The floor costs 6.25 dB of stable gain on the tonal near end, +7.19 to +0.94. The battery holds
+100, 4 dB, 1000 and 100, and a cost over 2 dB.
+<<<
+RATIONALE: >>>
+The Kalman core survives a burst ungated; the floor contains it, and cannot tell a burst from the
+loop ringing up, so it holds the re-convergence that buys stable gain. MuTap's README quotes an
+excursion of about 2 dB and its header a cost of about 2 to 6, neither measured by a test.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-041
+TITLE: The loop's paths
+KIND: Limit
+WHEN: >>>
+The loudspeaker's band is read on the unit circle; the three modelled rooms of
+``tests/fixtures/rooms/`` are read; and each room's first 1024 taps at unit energy, through the band,
+close the loop around the Kalman core and the NLMS core behind the speech cascade, 16 partitions of
+64 frames, converged 3000 blocks on speech's envelope and probed 600, in each seed set.
+<<<
+THEN: >>>
+The band is at half power at 80 Hz and 16 kHz, flat at 1 kHz, under -23 dB at 20 Hz and under -9 at
+22 kHz. Each room is 4096 taps at unit energy, its direct sound in its first 64. The Kalman core adds
+medians of +18.12 dB on the studio and +19.38 on the rehearsal room and the hall, the NLMS core
++11.25 on the studio (+9.69 to +11.88), as MuTap measured. The battery holds 1e-6 dB at the corners,
+0.01 at 1 kHz, 1e-3 of energy, 14 dB and 6; its canary, the studio at set 0, +18.75 against 14.
+<<<
+RATIONALE: >>>
+A loudspeaker cannot drive a loop where a raw room puts its limit, at a few hertz, so every loop runs
+through the band; a modelled room has the early reflections a synthetic one lacks.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-042
+TITLE: Double talk, open loop
+KIND: Limit
+WHEN: >>>
+On the studio's first 1024 taps, open loop, block 64 and 16 partitions, a canceller converges 1500
+blocks of speech's envelope, runs 600 of double talk with a near end at the far end's level and 600
+more alone, at seeds 2, 12 and 22: without prewhitening and no relative regularization, ``pem_afc``,
+and the Kalman core behind the speech cascade; and the Kalman core at seed 2 on synthetic rooms 5
+and 9 and on the studio.
+<<<
+THEN: >>>
+After double talk the path's misalignment is a median of +3.43 dB without prewhitening, -8.55 with
+it and -13.31 on the Kalman core, whose suppression of the true echo is 13.37 dB against 6.06. On the
+three rooms the Kalman core suppresses 14.65, 16.05 and 14.10 dB, its misalignment -13.70, -14.46 and
+-14.00 after and -24.09, -21.12 and -19.20 recovered. These are MuTap's. The battery holds -1, -5 and
+-10 dB, 10 dB and 3 over the other's; on the rooms 10, -10 and -15.
+<<<
+RATIONALE: >>>
+Double talk kicks an unprotected update past useless; prewhitening keeps it, and the Kalman core
+barely moves, with no adaptation control.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-043
+TITLE: Single talk, open loop
+KIND: Limit
+WHEN: >>>
+On the studio, open loop, the canceller without prewhitening and ``pem_afc`` converge 1500 blocks of
+speech's envelope at seed 2; and ``pem_afc`` and the Kalman core behind the speech cascade 1500 blocks
+of white noise, in either format; the ERLE read over the last 400 blocks.
+<<<
+THEN: >>>
+On speech's envelope the canceller without prewhitening reaches an ERLE of 44.33 dB and a
+misalignment of -2.61, ``pem_afc`` 19.97 and -20.38, as MuTap measured. On white noise ``pem_afc``
+reaches 25.72 dB and -26.06 in ``float``, 25.74 and -24.83 in ``double``; the Kalman core 19.05 and
+-21.17, 19.26 and -21.70. The battery holds the first ERLE 10 dB ahead and ``pem_afc``'s misalignment
+12 dB under; on white noise 20 and -20 dB, 14 and -16.
+<<<
+RATIONALE: >>>
+An update on a coloured far end converges where the far end has energy, deep in ERLE and shallow in
+misalignment; a whitened update converges uniformly.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-044
+TITLE: The gated NLMS core through double talk
+KIND: Limit
+WHEN: >>>
+The NLMS core at MuTap's defaults, its step scaled by the IPC and a transient gate of 4, without
+prewhitening, runs the double-talk protocol on the studio at seed 2.
+<<<
+THEN: >>>
+Its ERLE converging is 39.83 dB, its misalignment moves by +0.10 dB through double talk and its
+suppression there is 16.17 dB, as MuTap measured. The battery holds 33 dB, a move within 1.5 and 12.
+<<<
+RATIONALE: >>>
+The IPC's scaling and the gate are the classical answer to double talk: the filter stays where it
+was.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-045
+TITLE: Music in double talk
+KIND: Limit
+WHEN: >>>
+The Kalman core behind the speech cascade and behind the warped predictor runs the double-talk
+protocol with a chord for the near end, on synthetic room 9 and on the studio, at seeds 2, 12 and 22.
+<<<
+THEN: >>>
+The warped predictor suppresses medians of 19.57 dB on room 9 and 17.33 on the studio against the
+speech cascade's 16.69 and 15.15, as MuTap measured, ahead in each of the six rooms and seeds, its
+misalignment after double talk -9.01 and -9.80. The battery holds each pair, 0.5 dB on the medians,
+15 dB and -5.
+<<<
+RATIONALE: >>>
+A chord's low partials need the warped model's resolution at the low end, in the open loop as in the
+closed one.
 <<<

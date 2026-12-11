@@ -10,10 +10,11 @@ IMPORT_FROM_FILE: catenae.sgra
 STATEMENT: >>>
 What ``canceller_design`` (``include/catenae/canceller_design.h``) promises: a canceller's numbers,
 made from a spec in physical units by a designer in the stage's own type (``src/canceller_design.cpp``),
-or checked from a table, for the Kalman core or for NLMS. The spec's values are MuTap's at c6ce7a7
-(``NOTICE.md``). The numbers
-quoted are the ones the battery prints on the hosted Linux leg (GCC 13, glibc),
-``build/tests/catenae_tests_canceller``.
+or checked from a table, for the Kalman core or for NLMS, and its prewhitening's numbers where it
+has one. The spec's values are MuTap's at c6ce7a7 (``NOTICE.md``). The numbers quoted are the ones
+the battery prints on the hosted Linux leg (GCC 13, glibc), ``build/tests/catenae_tests_canceller``,
+and a claim's the ones its claims image prints there, ``build/tests/catenae_tests_echo_claims``
+(``-DCATENAE_BUILD_CLAIMS=ON``).
 <<<
 
 [REQUIREMENT]
@@ -140,4 +141,101 @@ In ``double`` each is ``pow`` over r.
 RATIONALE: >>>
 MuTap's NLMS takes its factors per block, at whatever block it runs; a factor per calibration hop
 keeps a time a time at any block, as the Kalman core's preset does.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-DESIGN-010
+TITLE: The feedback preset
+KIND: Promise
+WHEN: >>>
+``make()`` designs ``canceller_spec<S, Refs, Mics, Core, Prewhitening>::feedback(rate, block)`` at
+48 kHz, the Kalman core behind the speech cascade and behind the warped predictor at block 256 with
+8 partitions and at block 64 with 16, and the NLMS core behind each.
+<<<
+THEN: >>>
+Its numbers are MuTap's ``pem_afc_preset`` field for field: the core at its defaults per block (the
+Kalman core's A 0.9995, its near-end spectrum smoothed by 0.9, an initial uncertainty of 1 in every
+partition, no novelty discount, narrowband guard or rescue; NLMS's defaults), the calibration hop
+the block, so that no factor is rescaled; and its prewhitening's are the policy's defaults at 48
+kHz. A stage made from it runs 128 blocks of a corpus bit for bit as one made from MuTap's numbers
+as a table.
+<<<
+RATIONALE: >>>
+MuTap's preset leaves the core's factors per block at every geometry, so the preset's calibration
+hop is the stage's block.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-DESIGN-011
+TITLE: The prewhitening at a rate
+KIND: Promise
+WHEN: ``make()`` designs a prewhitening at a rate and a block.
+THEN: >>>
+The pitch search's lags are the rate over the highest and the lowest pitch, rounded half away from
+zero; the window is its seconds at the rate in blocks, less 64 units in the last place of that
+count, rounded up, two blocks at least; and the core's numbers do not move with the rate. The
+speech cascade's lags are 32 to 400 frames at 48 kHz, 29 to 368 at 44.1 kHz and 64 to 800 at 96
+kHz, its window 1024, 1024 and 2048 at block 256, 2048 at block 64 and 96 kHz and at block 1024
+and 44.1 kHz.
+<<<
+RATIONALE: >>>
+The predictor's pitch is in hertz and its window in seconds, so the preset reaches any rate; the
+slack keeps a window given as frames over a rate, 1024 at 48 kHz, at its frames and not a block
+more.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-DESIGN-012
+TITLE: The prewhitening's defaults
+KIND: Promise
+WHEN: ``prewhitening_spec<Prewhitening>::defaults()`` is read.
+THEN: >>>
+It is MuTap's predictors' at 48 kHz: order 16, or the policy's largest where it is less, a ridge of
+1e-4 and a window of 1024 frames at 48 kHz; the speech cascade's pitch from 120 to 1,500 Hz, its
+gain within 0.9 and a voicing of 0.3; the warped predictor's warping 0.5, not rescaled with the
+rate.
+<<<
+RATIONALE: >>>
+MuTap's ``lpc_predictor``, ``speech_predictor`` and ``warped_lpc_predictor`` are what the preset
+carries.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-DESIGN-013
+TITLE: What a prewhitening's design refuses
+KIND: Promise
+WHEN: >>>
+``make()`` is given a prewhitened spec, or ``from_table()`` a prewhitened design's numbers.
+<<<
+THEN: >>>
+``make()`` refuses a non-finite member, a rate, a window or a pitch of no hertz as invalid; an order
+outside 1 to the policy's, a ridge not above 0, a window past the policy's or under twice the
+longest lag, a longest lag past the policy's, a shortest not under it, a gain outside (0, 1) and a
+warping outside (-1, 1) as out of range; and a Kalman core's rescue as unsupported. ``from_table()``
+holds the numbers to the same and to whole blocks of window, each field the policy does not read 0;
+a table that fails does not initialise a constant, and at run time reaches the handler as
+``check::table_rejected``.
+<<<
+RATIONALE: >>>
+The predictors' storage is the policy's, so what passes it is refused where it is designed. MuTap
+never ran a rescue on a prewhitened canceller, whose latch reads the prewhitened pair.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-DESIGN-014
+TITLE: The preset's identification across rates
+KIND: Limit
+WHEN: >>>
+The Kalman core behind a speech cascade with room for 96 kHz, at block 256 and 8 partitions, made
+from the feedback preset at 44.1, 48 and 96 kHz, identifies a path of three taps in the corpus, in
+frames, over 400 blocks open loop.
+<<<
+THEN: >>>
+Its misalignment is -27.21, -27.21 and -30.99 dB, as MuTap measured: the same at 44.1 and 48 kHz,
+where the window is 1024 frames and the pitch tap stays off, and lower at 96 kHz, where the window
+is 2048. The battery holds -24 dB at each and a spread under 6; its canary, at 48 kHz alone, -24.
+<<<
+RATIONALE: >>>
+The corpus is in frames and the path in blocks, so only the preset's numbers move with the rate;
+the preset holds the identification there.
 <<<

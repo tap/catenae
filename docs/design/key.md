@@ -135,9 +135,8 @@ it, once read.
 ## 3. The key's port
 
 The sketch's `key.patch` carries a key through the library as this section describes, over
-`include/` at `da12f07`: 126 lines added and 5 removed in ten headers. The library's own battery over
-it (`battery`) is still running as this draft is committed; this sentence gives its result when it
-has one.
+`include/` at `da12f07`: 126 lines added and 5 removed in ten headers. With it the library's own
+battery passes, all 2,020 tests (`battery`), so the patch moves no bit of what takes no key.
 
 ### 3.1 What a stage declares
 

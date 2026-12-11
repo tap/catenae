@@ -6,7 +6,7 @@
   families/threads_and_clocks.sysml: 80 lines in models/, 144 in the draft
   threads.sysml: 55 lines in models/, 82 in the draft
   prototype.sysml: new, 71 in the draft
-  OpenSysML, best of five: validate 0.09 s, export 1.40 s (7625953 bytes) for models/; validate 0.16 s, export 2.98 s (16895921 bytes) with the draft
+  OpenSysML, best of five: validate 0.09 s, export 1.45 s (7625953 bytes) for models/; validate 0.19 s, export 2.95 s (16870222 bytes) with the draft
 ✓ ./catenae.sysml, ./contracts.sysml, ./lifecycle.sysml, ./prototype.sysml, ./requirements.sysml, ./threads.sysml, families/contracts.sysml, families/recursive_filters.sysml, families/threads_and_clocks.sysml: no errors
 RecursiveFilters::Biquad<typename S, std::size_t Ch, std::size_t Sections, catenae::biquad_overflow Overflow> :> Stage, Plain, RestsAtZero, Designed, MadeByDesigner
   run : Run(inout st : State, inout ws : Workspace, in input : Frames, out output : Frames, return written : Size) @Nothrow, from Plain
@@ -104,16 +104,21 @@ interfaces.h: 1093 lines, 172 static_asserts over 17 parts; listed, not checked:
   listed: Contracts::Chain::controls unchecked: a type alias over the stages it holds
   listed: Contracts::Chain::latency_before unchecked: a member template
   listed: Contracts::Chain::process by its call: overloaded: the entries over spans, over containers and with controls
+  listed: Contracts::Span: a value type, checked for its template parameters alone
+  listed: Contracts::Expected: a value type, checked for its template parameters alone
+  listed: Contracts::Ratio: a value type, checked for its template parameters alone
+  listed: Contracts::Ports: a value type, checked for its template parameters alone
+  listed: Contracts::TableView: a value type, checked for its template parameters alone
   listed: Prototype::Toggled: abstract, its refinements are checked
-g++ (g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0): conforms.cpp passes; -fsyntax-only, best of five: 0.37 s with the check, 0.28 s for the same instances without it
-clang++ (Ubuntu clang version 18.1.3 (1ubuntu1)): conforms.cpp passes; -fsyntax-only, best of five: 0.43 s with the check, 0.36 s for the same instances without it
+g++ (g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0): conforms.cpp passes; -fsyntax-only, best of five: 0.36 s with the check, 0.33 s for the same instances without it
+clang++ (Ubuntu clang version 18.1.3 (1ubuntu1)): conforms.cpp passes; -fsyntax-only, best of five: 0.49 s with the check, 0.39 s for the same instances without it
   the strict warning set tools/warnings/gcc.txt with -Werror: clean
   the strict warning set tools/warnings/clang.txt with -Werror: clean
   scripts/check_layout.py over it as include/catenae/interfaces.h: clean
   clang-format (18.1.3 (1ubuntu1)) --dry-run -Werror: formatted
   clang-tidy with .clang-tidy over interfaces.h: 0 findings
-  g++, tests/test_biquad.cpp, -fsyntax-only, best of five: 0.85 s as it is, 0.86 s with interfaces.h and three instances of two of its parts asserted
-  clang++, tests/test_biquad.cpp, -fsyntax-only, best of five: 1.06 s as it is, 1.10 s with interfaces.h and three instances of two of its parts asserted
+  g++, tests/test_biquad.cpp, -fsyntax-only, best of five: 0.90 s as it is, 1.03 s with interfaces.h and three instances of two of its parts asserted
+  clang++, tests/test_biquad.cpp, -fsyntax-only, best of five: 1.12 s as it is, 1.19 s with interfaces.h and three instances of two of its parts asserted
   --trait-members: 302 static_asserts; conforms.cpp fails at these parts and members (g++):
     Contracts::Named: flush_residue frames_needed latency outputs_for practical_tail_frames tail_frames
     Prototype::Swept: flush_residue frames_needed latency outputs_for practical_tail_frames tail_frames
@@ -141,7 +146,7 @@ clang++ (Ubuntu clang version 18.1.3 (1ubuntu1)): conforms.cpp passes; -fsyntax-
     CatenaeThreads::HandoffThreads::pull: consumer -> ring.pull (consumer)
     CatenaeThreads::HandoffThreads::restart: consumer -> ring.restart (consumer)
     CatenaeThreads::HandoffThreads::report: consumer -> ring.report
-  CatenaeThreads::HandoffThreads: 4 messages, 3 successions
+  CatenaeThreads::HandoffThreads: 4 messages, 2 successions
     CatenaeThreads::RedesignAcrossThreads::make: control -> biquadType.make (static)
     CatenaeThreads::RedesignAcrossThreads::post: control -> box.post (poster)
     CatenaeThreads::RedesignAcrossThreads::take: audio -> box.take (taker)
@@ -149,7 +154,7 @@ clang++ (Ubuntu clang version 18.1.3 (1ubuntu1)): conforms.cpp passes; -fsyntax-
     CatenaeThreads::RedesignAcrossThreads::run: audio -> audio.stage.run
   CatenaeThreads::RedesignAcrossThreads: 5 messages, 4 successions
   messages: 0 failures
-  each check's own time, best of five: generate.py 0.34 s, contract_layer.py 0.17 s, messages.py 0.17 s, part_edges.py 0.69 s
+  each check's own time, best of five: generate.py 0.38 s, contract_layer.py 0.19 s, messages.py 0.18 s, part_edges.py 0.72 s
 
 == 4. Seeds, each a change run through every check
   orig-run-without-workspace: caught by the compile check on both compilers: interfaces.h:184:13: error: static assertion failed: RecursiveFilters::Biquad: run is not std::size_t run(state&, input_port::input_view, output_port::output_view) const
@@ -180,23 +185,23 @@ clang++ (Ubuntu clang version 18.1.3 (1ubuntu1)): conforms.cpp passes; -fsyntax-
   A-s15-param-in-redefinition: caught by generate: refused: RecursiveFilters::Svf: make adds the parameter extra, which its definition CatenaeContracts::Make has not; an operation's parameters are its definition's
   A-s19-param-direction-redefined: caught by validate: families/recursive_filters.sysml:292:21: error[redefinition-direction-conformance]: Redefining feature must have a compatible direction
   A-s14-specialized-run: caught by validate: families/recursive_filters.sysml:138:9: error[name-conflict]: Duplicate of inherited member name 'input' from Run, RunHeld
-  A-s01-outputs-for-st-inout: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), open question O24)
-  D-outputs-for-st-workspace: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), open question O24)
-  D-frames-needed-k-dropped: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), open question O24)
+  A-s01-outputs-for-st-inout: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), the answer to O24)
+  D-outputs-for-st-workspace: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), the answer to O24)
+  D-frames-needed-k-dropped: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), the answer to O24)
   A-s02-set-design-design-inout: caught by the compile check on both compilers: interfaces.h:227:23: error: static assertion failed: RecursiveFilters::Biquad: set_design is not void set_design(design_type&)
-  A-s03-B-junction-latency-st-inout: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), open question O24)
-  A-s04-B-push-sink-out: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), open question O24)
-  A-s05b-pull-source-in: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), open question O24)
-  orig-pull-without-real: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), open question O24)
-  B-serves-quantum-boolean: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), open question O24)
+  A-s03-B-junction-latency-st-inout: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), the answer to O24)
+  A-s04-B-push-sink-out: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), the answer to O24)
+  A-s05b-pull-source-in: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), the answer to O24)
+  orig-pull-without-real: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), the answer to O24)
+  B-serves-quantum-boolean: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), the answer to O24)
   rev-row-misnamed: caught by layer: 1: docs/contracts/stage.md names tail_frames, which no @Row of the model names
   rev-row-dropped: caught by layer: 1: docs/contracts/stage.md names flush_residue, which no @Row of the model names
   rev-nothrow-dropped: caught by layer: 3: CatenaeContracts::Reset is not @Nothrow, and docs/contracts/stage.md's reset says noexcept
   rev-number-in-doc: caught by layer: 5: contracts.sysml:380: doc text holds the number 2
   A-s11-message-wrong-def: caught by messages: 2: CatenaeThreads::HandoffThreads::push is of CatenaeContracts::Pull, and CatenaeContracts::Junction::push is CatenaeContracts::Push
   A-s12-message-wrong-receiver: caught by messages: 2: CatenaeThreads::HandoffThreads::push is of CatenaeContracts::Push, and CatenaeContracts::Junction::restart is CatenaeContracts::Restart
-  A-s20-set-before-take: caught by messages: 6: CatenaeThreads::RedesignAcrossThreads: make and run are not ordered
-  rev-messages-unordered: caught by messages: 6: CatenaeThreads::RedesignAcrossThreads: make and run are not ordered
+  A-s20-set-before-take: caught by messages: 6: CatenaeThreads::RedesignAcrossThreads: run and take of audio are not ordered
+  rev-messages-unordered: caught by messages: 6: CatenaeThreads::RedesignAcrossThreads: run and take of audio are not ordered
   rev-crossing-without-junction: caught by messages: 4: CatenaeThreads::RedesignAcrossThreads::set: stage is held by audio and called from control
   rev-static-to-instance: caught by messages: 3: CatenaeThreads::RedesignAcrossThreads::make: make is static, and stage is not a type-level lifeline
   rev-one-side-two-threads: caught by messages: 5: CatenaeThreads::HandoffThreads: the consumer side of ring is called from 2 threads
@@ -212,17 +217,17 @@ clang++ (Ubuntu clang version 18.1.3 (1ubuntu1)): conforms.cpp passes; -fsyntax-
   A-s16-attribute-value-in-part: caught by generate: refused: RecursiveFilters::Svf: the template parameter Sections has a value; a refinement binds one by redefining it, and a default is the header's
   A-s17-transition-accepts-action-def: caught by validate: ./lifecycle.sysml:40:20: error[unresolved]: unresolved reference: Run — did you mean CatenaeContracts::Run? To use the bare name, import its package: private import CatenaeContracts::*;
   D-biquad-has-no-make: caught by the compile check on both compilers: interfaces.h:193:13: error: static assertion failed: RecursiveFilters::Biquad: make is not one function of that name: absent, a template or an overload set, which the model writes @CallForm
-  D-serves-ushort-and-bool: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), open question O24)
-  D-push-extra-defaulted: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), open question O24)
-  D-restart-const-state: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), open question O24)
-  D-latency-state-by-value: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), open question O24)
+  D-serves-ushort-and-bool: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), the answer to O24)
+  D-push-extra-defaulted: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), the answer to O24)
+  D-restart-const-state: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), the answer to O24)
+  D-latency-state-by-value: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), the answer to O24)
   D-post-by-value: caught by the compile check on both compilers: interfaces.h:742:23: error: static assertion failed: ThreadsAndClocks::Mailbox: post is not void post(const T&)
   B-biquad-ch-is-uint32: caught by the compile check on both compilers: interfaces.h:21:35: error: template parameter 'long unsigned int Ch'
   rev-design-not-noexcept: caught by the compile check on both compilers: interfaces.h:330:23: error: static assertion failed: RecursiveFilters::BiquadDesign: tail_frames is not noexcept
   rev-set-design-by-value: caught by the compile check on both compilers: interfaces.h:227:23: error: static assertion failed: RecursiveFilters::Biquad: set_design is not void set_design(const design_type&)
   S2-B-run-catch-all: caught by the compile check on both compilers: interfaces.h:174:13: error: static assertion failed: RecursiveFilters::Biquad: run is not one function of that name: absent, a template or an overload set, which the model writes @CallForm
   S2-make-template: caught by the compile check on both compilers: interfaces.h:193:13: error: static assertion failed: RecursiveFilters::Biquad: make is not one function of that name: absent, a template or an overload set, which the model writes @CallForm
-  orig-junction-latency-without-state: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), open question O24)
+  orig-junction-latency-without-state: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), the answer to O24)
   S2-calc-run-performs-unnamed: caught by edges: RecursiveFilters::Svf.run performs its own svf_finite_number: NOT NAMED in its code
   S2-message-in-a-part: caught by messages: 8: CatenaeThreads::HandoffWiring::pull is a message held by CatenaeThreads::HandoffWiring, which is not an interaction
   R-fromtable-gainshift-word32: caught by the compile check on both compilers: interfaces.h:265:13: error: static assertion failed: RecursiveFilters::BiquadDesign: from_table is not static P from_table(const table_type&, const catenae::biquad_numbers&, std::uint32_t)
@@ -234,10 +239,14 @@ clang++ (Ubuntu clang version 18.1.3 (1ubuntu1)): conforms.cpp passes; -fsyntax-
   R-mailbox-T-format: a recorded miss (a format and a type are both typename in C++, and nothing binds this parameter, so its kind alone is checked)
   R-stage-held-by-no-thread: caught by messages: 4: CatenaeThreads::RedesignAcrossThreads::set: shared is held by no thread and is neither a junction, a mailbox nor a type: a call between threads goes through one
   R-third-thread-pulls: caught by messages: 5: CatenaeThreads::HandoffThreads: the consumer side of ring is called from 2 threads
-  R-reset-while-running: a recorded miss (reset carries no side; while neither side runs is the page rule, which check 9 does not read)
-  R-message-wrong-op-consistent: a recorded miss (a message whose definition and target agree states another call; whether its requirement pins that call is not read)
+  R-reset-while-running: a recorded miss (reset carries no side until PR I gives it the side neither (the answer to O32); while neither side runs is the page rule, which check 9 does not read)
+  R-message-wrong-op-consistent: a recorded miss (a message whose definition and target agree states another call; whether its requirement pins that call is not read, and the answer to O32 holds a requirement to its receiver part's documents, which this one is)
   R-pinned-nonexistent: caught by messages: 7: CatenaeThreads::HandoffThreads::restart is pinned by CAT-HANDOFF-999, which no requirements/*.sdoc holds
-  R-run-before-set: a recorded miss (check 9 holds that the order is total, not that it is the right one)
+  R-run-before-set: a recorded miss (check 9 holds that each thread's messages are ordered, not that the order is the right one)
+  O25-both-sides-one-thread: not a defect, and every check passes it
+  O26-consumer-unordered: caught by messages: 6: CatenaeThreads::HandoffThreads: pull and report of consumer are not ordered
+  O26-order-without-a-value: caught by messages: 6: CatenaeThreads::RedesignAcrossThreads: make and take are ordered between threads, and no value passes between them through a junction or a mailbox
+  O26-push-then-pull: not a defect, and every check passes it
   R-perform-in-wrong-op: caught by edges: RecursiveFilters::Biquad calls detail::biquad_cascade_block, which RecursiveFilters::BiquadKernel defines, and performs it nowhere
   R-svfdesign-finite-unperformed: caught by edges: RecursiveFilters::SvfDesign calls detail::svf_finite, which RecursiveFilters::Svf defines, and performs it nowhere
   R-number-in-comment: caught by layer: 5: families/recursive_filters.sysml:118: doc text holds the number 8
@@ -263,7 +272,7 @@ clang++ (Ubuntu clang version 18.1.3 (1ubuntu1)): conforms.cpp passes; -fsyntax-
   N-code-overload-added: caught by the compile check on both compilers: interfaces.h:272:13: error: static assertion failed: RecursiveFilters::BiquadDesign: table is not one function of that name: absent, a template or an overload set, which the model writes @CallForm
   N-code-angle-include: not a defect, and every check passes it
   N-code-reordered-includes: not a defect, and every check passes it
-seeded runs: 111, missed: 0 (a recorded miss is not counted)
+seeded runs: 115, missed: 0 (a recorded miss is not counted)
 
 == 5. Part-level edges and performs
 slice: 34 parts own files; part-level include edges within a package: 77 in the contract layer (22 parts), 10 in the families (6 parts), 9 declared there (ref part or dependency), 4 not declared, which is free within a family

@@ -6,8 +6,9 @@ package CatenaeThreads {
      * part it calls, which resolves the operation by name; it is typed by that operation's action
      * definition, and names the requirements whose tests pin it. A part a thread owns is called
      * by that thread alone; a junction and a mailbox are owned by no thread, each of their sides
-     * called by one; a type-level lifeline receives the static calls. The order of the messages
-     * is stated by successions.
+     * called by one; a type-level lifeline receives the static calls. Successions order each
+     * thread's messages, and two threads' only where a value passes through a junction or a
+     * mailbox; messages they leave unordered may run in either order.
      */
     private import CatenaeMetadata::*;
     private import CatenaeContracts::*;
@@ -18,9 +19,9 @@ package CatenaeThreads {
 
     occurrence def HandoffThreads {
         doc /*
-         * A producer thread pushes and a consumer thread pulls, at one clock. The consumer
-         * restarts the ring while the producer runs and reads its report; a reset is made while
-         * neither runs.
+         * A producer thread pushes and a consumer thread pulls, at one clock, neither waiting
+         * for the other, so a push and a pull run in either order. The consumer restarts the ring
+         * while the producer runs and reads its report; a reset is made while neither runs.
          */
         part producer : Thread;
         part consumer : Thread;
@@ -38,7 +39,6 @@ package CatenaeThreads {
         message report of ReportOf from consumer to ring.report {
             @Pinned { requirements = "CAT-HANDOFF-012"; }
         }
-        first push then pull;
         first pull then restart;
         first restart then report;
     }

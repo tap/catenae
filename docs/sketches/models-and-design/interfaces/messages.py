@@ -16,10 +16,15 @@ For each occurrence definition that holds messages, each message is held to thes
 4. A receiver that a thread holds is called by that thread alone; any other receiver is a
    junction, a mailbox or a type: a call from one thread to another goes through a junction or a
    mailbox.
-5. Each side (@Side) of a junction or a mailbox is called from one thread, and its two sides from
-   two.
-6. The messages are ordered by successions (`first a then b;`) into one sequence: every message
-   is in it, and none is left beside another unordered.
+5. Each side (@Side) of a junction or a mailbox is called from one thread. Whether its two sides
+   are one thread is the interaction's (the maintainer's answer to O25): the battery runs two
+   clocks on one thread.
+6. Successions (`first a then b;`) order the messages partially (O26): each thread's messages in
+   one sequence, none following itself, and an order between two threads only where a value
+   passes, a succession from a call of a junction or a mailbox to a call of the same one, or one
+   the other successions already imply. Two
+   threads' messages that no such succession orders are drawn side by side and stated as
+   unordered. Whether the later call receives that value is not read.
 7. It names the requirements whose tests pin it (@Pinned), each a requirement of ROOT's
    requirements/*.sdoc where ROOT is given. Whether a requirement pins this call and not another
    is not read: a name that exists passes.
@@ -111,6 +116,7 @@ def read(m: Model, known: set[str] | None = None) -> tuple[list[dict], list[str]
         name = m.q(o)
         sides: dict[tuple[str, str], set[str]] = {}
         read_messages: dict[str, dict] = {}
+        passes: set[str] = set()
         for msg in messages:
             label = f"{name}::{m.name(msg)}"
             source, target = end(msg["@id"], 0), end(msg["@id"], 1)
@@ -142,6 +148,8 @@ def read(m: Model, known: set[str] | None = None) -> tuple[list[dict], list[str]
             elif not (type_level or JUNCTION in kinds or MAILBOX in kinds):
                 failures.append(f"4: {label}: {m.name(m.by_id[receiver])} is held by no thread and is neither a "
                                 "junction, a mailbox nor a type: a call between threads goes through one")
+            if JUNCTION in kinds or MAILBOX in kinds:
+                passes.add(".".join(m.name(m.by_id.get(t, {})) or "?" for t in target[:-1]))
             side = (f.get("Side", {}).get("side") or [None])[0]
             if side and sender:
                 sides.setdefault((receiver, side), set()).add(sender)
@@ -164,14 +172,7 @@ def read(m: Model, known: set[str] | None = None) -> tuple[list[dict], list[str]
             if len(senders) > 1:
                 failures.append(f"5: {name}: the {side} side of {m.name(m.by_id[receiver])} is called from "
                                 f"{len(senders)} threads")
-        by_receiver: dict[str, dict[str, set[str]]] = {}
-        for (receiver, side), senders in sides.items():
-            by_receiver.setdefault(receiver, {})[side] = senders
-        for receiver, both in by_receiver.items():
-            threads = [next(iter(s)) for s in both.values() if len(s) == 1]
-            if len(both) == 2 and len(threads) == 2 and threads[0] == threads[1]:
-                failures.append(f"5: {name}: both sides of {m.name(m.by_id[receiver])} are called from one thread")
-        # The order: successions over the messages, one sequence through all of them.
+        # The order: successions over the messages, partial (O26): one sequence per thread.
         ids = {msg["@id"] for msg in messages}
         after: dict[str, set[str]] = {i: set() for i in ids}
         for _, c in m.children(o):
@@ -189,16 +190,39 @@ def read(m: Model, known: set[str] | None = None) -> tuple[list[dict], list[str]
                 if x not in reach[i]:
                     reach[i].add(x)
                     todo += list(after[x])
+        before = len(failures)
+        thread = {i: read_messages[i]["from"] for i in ids if i in read_messages}
+        through = {i: read_messages[i]["to"] for i in ids if i in read_messages}
         for a in sorted(ids):
             if a in reach[a]:
                 failures.append(f"6: {name}: {m.name(m.by_id[a])} follows itself")
+            for b in sorted(after[a]):
+                implied = any(b in reach[c] for c in after[a] if c != b)
+                if thread.get(a) != thread.get(b) and not implied and not (through.get(a) == through.get(b)
+                                                                           and through.get(a) in passes):
+                    failures.append(f"6: {name}: {m.name(m.by_id[a])} and {m.name(m.by_id[b])} are ordered between "
+                                    "threads, and no value passes between them through a junction or a mailbox")
             for b in sorted(ids):
-                if a < b and b not in reach[a] and a not in reach[b]:
-                    failures.append(f"6: {name}: {m.name(m.by_id[a])} and {m.name(m.by_id[b])} are not ordered")
+                if a < b and thread.get(a) == thread.get(b) and b not in reach[a] and a not in reach[b]:
+                    failures.append(f"6: {name}: {m.name(m.by_id[a])} and {m.name(m.by_id[b])} of "
+                                    f"{thread.get(a) or '?'} are not ordered")
         printed.append(f"{name}: {len(messages)} messages, {sum(len(v) for v in after.values())} successions")
-        order = sorted(ids, key=lambda i: -len(reach[i]))  # a total order: each reaches the rest after it
-        total = all(order[k + 1] in reach[order[k]] for k in range(len(order) - 1))
-        interactions.append({"name": name, "ordered": total,
+        # Drawn in an order the successions allow, the declaration's where they leave it open; each
+        # message carries the other threads' messages it follows, directly or not.
+        declared = [msg["@id"] for msg in messages]
+        order, placed = [], set()
+        while len(order) < len(declared):
+            ready = [i for i in declared if i not in placed and not any(i in after[j] for j in declared if j not in placed)]
+            if not ready:  # a cycle, refused above: the rest in the declaration's order
+                ready = [i for i in declared if i not in placed]
+            order.append(ready[0])
+            placed.add(ready[0])
+        for i in order:
+            if i in read_messages:
+                read_messages[i]["after"] = [read_messages[j]["name"] for j in order
+                                             if j in read_messages and i in reach[j] and thread.get(j) != thread.get(i)
+                                             and not any(k != j and i in reach[k] and k in reach[j] for k in ids)]
+        interactions.append({"name": name, "ordered": len(failures) == before,
                              "messages": [read_messages[i] for i in order if i in read_messages]})
     return interactions, printed, failures
 

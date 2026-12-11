@@ -721,10 +721,10 @@ Corrections to the findings above:
   102 (`measure.sh`, section 5).
 - **I13's last sentence.** That the exact type refused the draft's `from_table` returning a count
   was seen once, when it was found, and no seed keeps it.
-- **I20's last clause.** "The two runs before measured 0.00 to 0.04 s" has no recorded output and
-  is withdrawn. The run in `measured.txt` measures GCC 0.85 s and 0.86 s, Clang 1.06 s and 1.10 s,
-  and the second audit's reviewer saw Clang take 1.10 s without the header and 1.01 s with it:
-  the difference is within the noise between runs.
+- **I20's last clause.** "The two runs before measured 0.00 to 0.04 s" has no recorded output and is
+  withdrawn. The run recorded with the second audit (`measured.txt` at `e259081`) measured GCC 0.85
+  s and 0.86 s, Clang 1.06 s and 1.10 s, and the second audit's reviewer saw Clang take 1.10 s
+  without the header and 1.01 s with it: the difference is within the noise between runs.
 
 What it found:
 
@@ -774,3 +774,30 @@ What it found:
   no defect is a seed recorded clean, 7 of them. The chain page's rows, exempt as a block, are
   named by `@Row`s of the chain's part, each `@Unchecked` with its reason, so three rows are
   exempt where thirteen were.
+
+### The maintainer's answers (O24 to O32)
+
+The maintainer accepted the second audit's nine recommendations the same day (the plan's section
+13). Three of them changed the prototype, and `measured.txt` holds the run that followed:
+
+- **O25.** Check 9 no longer refuses a junction's two sides called from one thread
+  (`O25-both-sides-one-thread`, clean). Each side is still called from one thread
+  (`rev-one-side-two-threads`, `R-third-thread-pulls`).
+- **O26.** The order is partial. Each thread's messages must be ordered (`O26-consumer-unordered`),
+  and a succession between two threads must run from a call of a junction or a mailbox to a call of
+  the same one, or be implied by the others (`O26-order-without-a-value`; `N-redundant-succession`
+  stays clean); `push` before `pull` stays legal (`O26-push-then-pull`, clean).
+  `R-reset-while-running` orders its `reset` among the producer's calls, as the rule now asks, and
+  stays a recorded miss. `HandoffThreads` no longer states that order, which the code does not
+  promise. The sequence views name, under each message, the other threads' messages it follows.
+- **O27.** The generator lists `span`, `expected`, `ratio_t`, `port` and `table_view` as value
+  types, checked for their template parameters alone: a part with no operation, no contract's
+  trait, nothing it holds and no member of its own. `handoff` and `named` have no operation of
+  their own either, and are not listed: the junction's and the stage's traits hold them.
+
+The run has 115 seeds: 86 caught as recorded, 13 of them by check 9; 9 changes that are no defect,
+passing every check; 20 recorded misses; none missed. Its battery unit measured GCC 0.90 s and
+1.03 s, Clang 1.12 s and 1.19 s, the widest difference yet; the plan's section 5.7 states the
+cost as what these runs can see.
+
+The other six are PR I's work or keep what the revision built, and the plan says which.

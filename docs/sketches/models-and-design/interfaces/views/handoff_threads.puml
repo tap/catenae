@@ -11,4 +11,8 @@ producer -> ring : push(inout st : State, in sink : Frames, return kept : Size)\
 consumer -> ring : pull(inout st : State, out source : Frames, return real : Size)\nCAT-HANDOFF-001\nCAT-HANDOFF-011\nCAT-HANDOFF-002
 consumer -> ring : restart(inout st : State)\nCAT-HANDOFF-004
 consumer -> ring : report(in st : State, return report : Report)\nCAT-HANDOFF-012
+legend bottom
+Each thread's messages run top to bottom. Between threads a message
+follows only those it names after; any other may run before or after it.
+endlegend
 @enduml

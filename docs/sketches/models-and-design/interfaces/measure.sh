@@ -191,8 +191,9 @@ else
     echo "  the battery unit's cost: not measured (set GTEST_INCLUDE to GoogleTest's include directory)"
 fi
 
-# Open question O24: the members a trait requires asserted by their exact type too, over the same
-# conforming instances. Each part and member it fails on is a form the contract page allows.
+# The line O24's answer keeps: the members a trait requires asserted by their exact type too, over
+# the same conforming instances. Each part and member it fails on is a form the contract page
+# allows.
 # shellcheck disable=SC2086
 python3 "$here/generate.py" --trait-members "$work/m.json" "$work/lib.json" $PARTS \
     > "$work/trait_members/interfaces.h" 2> /dev/null || true

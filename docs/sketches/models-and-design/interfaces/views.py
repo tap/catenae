@@ -11,9 +11,11 @@ sources and SVG drawn by the jar CATENAE_PLANTUML names, in check_model.py's sty
   declares or redefines;
 - calls: which part's operation calls which other part's, from the `perform`s, and the
   dependencies declared between parts, drawn as "uses";
-- handoff_threads and redesign_across_threads: each interaction as a sequence in the order its
-  successions give (messages.py reads it; an interaction they leave unordered is refused), each
-  message the receiver's operation, with what it takes and gives and the requirements that pin it.
+- handoff_threads and redesign_across_threads: each interaction as a sequence in an order its
+  successions allow (messages.py reads it; one whose order check 9 refuses is refused here), each
+  message the receiver's operation, with what it takes and gives, the other threads' messages it
+  follows and the requirements that pin it; a message that follows none of another thread's may
+  run before or after any of them, which the legend says.
 It reads the export through check_model.py's reader and generate.py's, so what it draws is what
 the export carries. It is the amendment's evidence, not the views PR 4 would add.
 """
@@ -133,12 +135,12 @@ def calls(g: Generator) -> str:
 
 
 def sequences(g: Generator) -> dict[str, str]:
-    """Each interaction in the order its successions give; one they leave unordered is refused."""
+    """Each interaction in an order its successions allow; one check 9 refuses is refused."""
     interactions, _, _ = messages.read(g.m)
     out = {}
     for it in interactions:
         if not it["ordered"]:
-            raise SystemExit(f"views: {it['name']}'s messages are not ordered by its successions")
+            raise SystemExit(f"views: {it['name']}'s messages are not ordered as check 9 asks")
         lines = [PUML_HEAD]
         seen = {}
         for msg in it["messages"]:
@@ -147,8 +149,11 @@ def sequences(g: Generator) -> dict[str, str]:
                     seen[who] = puml_name(who).replace(".", "_")
                     lines.append(f'participant "{who} : {kind}" as {seen[who]}\n')
         for msg in it["messages"]:
-            label = "\\n".join([f"{msg['operation']}({parameters(g, msg['definition'])})", *msg["pinned"]])
+            follows = [f"after {', '.join(msg['after'])}"] if msg["after"] else []
+            label = "\\n".join([f"{msg['operation']}({parameters(g, msg['definition'])})", *follows, *msg["pinned"]])
             lines.append(f"{seen[msg['from']]} -> {seen[msg['to']]} : {label}\n")
+        lines.append("legend bottom\nEach thread's messages run top to bottom. Between threads a message\n"
+                     "follows only those it names after; any other may run before or after it.\nendlegend\n")
         out[it["name"]] = "".join(lines) + "@enduml\n"
     names = {"HandoffThreads": "handoff_threads", "RedesignAcrossThreads": "redesign_across_threads"}
     return {names.get(short(o), short(o)): v for o, v in out.items()}

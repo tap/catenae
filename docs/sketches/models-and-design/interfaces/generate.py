@@ -25,13 +25,15 @@ plan, choices B, D and E of the audit):
   (`@Mutating`) or with a constant argument where the parameter is `inout` or `out`;
 - for `@Holds`, the check of each part it holds.
 
-A part `@Unchecked` is listed with its reason, an abstract one is left to its refinements, and a
-part with no class template names none. An operation's parameters are its definition's, each
-replaced by a usage's redefinition of the same name; a usage that adds a parameter is refused, as
-is a template parameter of a kind with no one C++ type.
+A part `@Unchecked` is listed with its reason, an abstract one is left to its refinements, a
+part with no class template names none, and a value type, a part with no operation, is listed as
+checked for its template parameters alone (the maintainer's answer to O27). An operation's
+parameters are its definition's, each replaced by a usage's redefinition of the same name; a usage
+that adds a parameter is refused, as is a template parameter of a kind with no one C++ type.
 
 --trait-members asserts the members a trait requires by their exact type too: the alternative to
-choice B that open question O24 asks about, measured by measure.sh's section 2 and not the check.
+choice B that O24 asked about and its answer declined, measured by measure.sh's section 2 and not
+the check.
 
 --facts prints what the export carries for each part named: the amendment's evidence, read
 through scripts/check_model.py's reader.
@@ -390,6 +392,7 @@ class Generator:
                 assertion(f"dependent<{enum}, {free[0]['name']}{'...' if free[0]['pack'] else ''}>::type::{literal} == "
                           f"static_cast<{enum}>({index})",
                           f"{enum.rsplit('::', 1)[-1]}::{literal} is not its literal {index} in the model")
+        own_start = len(body)
         lineage = self.lineage(part)
         trait = next((self.first(x, "Traits", "cpp") for x in lineage if self.traits_contract(x)), None)
         if trait:
@@ -519,6 +522,10 @@ class Generator:
                 assertion(f"!is_detected<{name}_member_nothrow, {full}>",
                           f"{name} is noexcept, which the model does not say")
 
+        if not ops and len(body) == own_start:
+            # A value type (O27): no operation, no contract's trait, nothing held and no member
+            # of its own, so what a contract names of it is its template parameters.
+            listed.append(f"{part_q}: a value type, checked for its template parameters alone")
         out += ["    " + line if line else "" for chunk in body for line in chunk.split("\n")]
         out += ["    static constexpr bool value = true;", "};"]
         return out, listed

@@ -116,3 +116,29 @@ gives the other way too.
 | O30, where check 13's Doxygen run belongs | V37 | `docs.yml`, reporting, until O22 is decided |
 | O31, the rule against numbers | V20 | Kept strict, its cost stated: a name with a number in it is written on the page the model points to |
 | O32, a message's requirement and `reset` | V16, V19 | In PR I, a message's requirements must be its receiver's part's, and `reset` gets the side `neither` |
+
+## The maintainer's answers
+
+The maintainer accepted the nine recommendations the same day. What each changed:
+
+- **O24, O29 and O31** keep what the revision built. The plan now states the line O24 draws, the
+  header as the home of a component's own `noexcept` (O29), and the cost of the rule against
+  numbers (O31). The thirteen seeds that change a member a trait requires cite O24's answer as
+  their reason.
+- **O25** is in the prototype: `messages.py` no longer refuses a junction's two sides called from
+  one thread. Seed `O25-both-sides-one-thread` passes as no defect.
+- **O26** is in the prototype too. `messages.py` requires each thread's messages to be ordered, and
+  allows a succession between two threads only from a call of a junction or a mailbox to a call of
+  the same one, or where the other successions already imply it. `HandoffThreads` no longer orders
+  `push` before `pull`. The sequence views draw each message with the other threads' messages it
+  follows, and a legend says the rest may run in either order. Three seeds cover the rule:
+  `O26-consumer-unordered` and `O26-order-without-a-value` are caught, and `O26-push-then-pull`
+  passes as no defect.
+- **O27**: the generator lists the five value types as checked for their template parameters
+  alone.
+- **O28 and O32** are PR I's: its row in the plan's section 9 now names `@Default`, `@Spelled` on
+  an enumeration's literals, a message's requirements held to its receiver's part's documents, and
+  `reset` on the side `neither`. Two recorded misses cite O32's answer: one is a `reset` made
+  between a running side's calls, which the answer will close; the other is a message whose
+  requirement pins another call, which the answer will still pass.
+- **O30**: check 13 runs in `docs.yml`, as the plan's 5.4 and PR I's row now say.

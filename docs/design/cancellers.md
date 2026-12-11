@@ -1546,8 +1546,9 @@ Each is a place to stop and report, not to redesign in passing.
   guard's policy is a design of its own beside the canceller's, held as `agc` holds its weighting,
   or the microphone count is bounded: the maintainer's choice.
   *Reached on 2026-12-11 for the canceller's design in `double` with MuTap's detector, 536 to 648
-  bytes at one to eight microphones (the battery's `HowlGuardSizes`); the maintainer chose (a) of
-  section 14's S the same day, a guarded canceller exempt from the limit.*
+  bytes at one to eight microphones; the maintainer chose (a) of section 14's S the same day, a
+  guarded canceller exempt from the limit. As built, with a count of threshold sets for each
+  microphone, it is 544 to 680 bytes on x86-64 (the battery's `AGuardedDesignIsExemptFromTheLimit`).*
 - **The canceller's own explained ratio cannot carry the rescue**: on the bare canceller's path
   change in 12.1, or in G.168's rows in 12.7, the rows fall outside their clauses, not merely off
   MuTap's figures. Then the rescue's statistic is designed again within the canceller, and C6's

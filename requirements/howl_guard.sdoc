@@ -154,7 +154,18 @@ battery's rooms with MuTap's detector carried as it is.
 <<<
 THEN: >>>
 Its decisions are those its tests print, moved from MuTap's by the comparisons made in the linear
-domain and by the loop period of the design's delay: each row's figure in its test.
+domain and by the loop period of the design's delay: each row's figure in its test. A late howl
+after a walk is caught, the guarded loop holding no howl block where its unguarded twin howls; a
+louder coupling ducks every run and re-arms, its level not below -6 dB; a gap in a song restarts
+nothing; the cost on stable material is no duck and a loudest residual under +25 dB; and a soundcheck
+on stable material suggests a shadow ratio's threshold under -1.235 dB, with no howl.
+<<<
+RATIONALE: >>>
+The rows are MuTap's guard scenes at c6ce7a7, over its seed sets. The loop's period is B + d, 448
+frames where MuTap's detector read 480: catenae's loop is B - 1 frames late itself, so the room's
+delay is 417 to keep MuTap's path. The figures that moved, the cabin's louder coupling (6 strikes
+and 2 latched where MuTap's had 5 and 1), the two-microphone attribution and the late howl's strikes,
+are within a run's variation.
 <<<
 
 [REQUIREMENT]
@@ -173,4 +184,68 @@ lower with the bus gain at both times.
 <<<
 RATIONALE: >>>
 A howl ducked at the microphone keeps ringing in a charged reverb; the bus gain ducks what comes out.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HOWL-GUARD-013
+TITLE: A cold start
+KIND: Limit
+WHEN: >>>
+A guarded loop around ``canceller_spec::feedback(48000, 64)`` with MuTap's detector starts from
+reset at the canceller's limit less 6 dB, over MuTap's seed sets.
+<<<
+THEN: >>>
+With a backing track every run declares, its median time to open under 3 s (1.78, 1.77 and 2.07 s,
+MuTap's), and no block reaches the howl rule of 40 dB. Without the track and with a cap, every run
+opens capped no sooner than 1.5 blocks before 10 s and at a median under 11 s, and is unprotected from
+then on. Without a cap it stays arming or declares, never capped, unprotected from 10 s within
+0.01 s. At 3 and 6 dB over the dry limit every run declares and none howls.
+<<<
+RATIONALE: >>>
+Arming holds the gain low until the canceller has identified the room; the cap and its timeout are
+what let a host open a loop whose verdict never comes.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HOWL-GUARD-014
+TITLE: Above the canceller's limit
+KIND: Limit
+WHEN: The gain is 6 dB over the converged canceller's limit from reset, over MuTap's seed sets.
+THEN: >>>
+The guarded loop has no howl block, where its unguarded twin howls in at least one run: 3 of 6, 575
+blocks, MuTap's.
+<<<
+RATIONALE: >>>
+Above the limit only the guard keeps the loop from howling.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HOWL-GUARD-015
+TITLE: A release after a walk
+KIND: Limit
+WHEN: The room changes under an open guard, over MuTap's seed sets.
+THEN: >>>
+The guard releases at a median more than 0.5 s after the misalignment oracle has reconverged: 1.59 s
+at the factory thresholds (MuTap's 1.59) and 1.72 s after a soundcheck (MuTap's 1.74), and no howl
+block follows.
+<<<
+RATIONALE: >>>
+A guard that released before the canceller had learned the new room would open a loop it cannot
+hold.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HOWL-GUARD-016
+TITLE: Attribution between two microphones
+KIND: Limit
+WHEN: >>>
+One of two microphones' paths becomes four times louder, over MuTap's seed sets.
+<<<
+THEN: >>>
+Every run trips, and the first trip ducks the forced microphone alone in more than half the runs (6
+of 8, MuTap's 7); the other microphone is ducked alone in at most 2 of 8 (0 measured), there are at
+most 24 howl blocks (0 measured, MuTap's 1), and no howl lasts 0.1 s.
+<<<
+RATIONALE: >>>
+A guard that ducked the wrong microphone would leave the howl running.
 <<<

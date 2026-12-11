@@ -55,7 +55,7 @@ namespace catenae_test {
         /// MuTap's defaults.
         static constexpr mutap_detector_spec defaults() noexcept {
             return {S(150), S(16000), S(14), S(0.005), S(0.050), S(0.010), S(0.0213), S(18), S(0.3),
-                    S(3),   S(20),    true,  S(-6),    S(25),     S(18),     S(4),      S(0.2)};
+                    S(3),   S(20),    true,  S(-6),    S(25),    S(18),    S(4),      S(0.2)};
         }
     };
 
@@ -132,25 +132,24 @@ namespace catenae_test {
             const double tick = static_cast<double>(block) / fs;
             d.m_att           = static_cast<S>(std::exp(-1.0 / (static_cast<double>(c.attack) * fs)));
             d.m_rel           = static_cast<S>(std::exp(-1.0 / (static_cast<double>(c.release) * fs)));
-            d.m_slots =
-                std::max<std::size_t>(static_cast<std::size_t>(std::lround(static_cast<double>(c.growth_window) / tick)),
-                                      3);
+            d.m_slots         = std::max<std::size_t>(
+                static_cast<std::size_t>(std::lround(static_cast<double>(c.growth_window) / tick)), 3);
             if (d.m_slots > Slots) {
                 return catenae::unexpected(catenae::status::out_of_range);
             }
-            d.m_prominence   = c.prominence_db;
-            d.m_growth       = c.growth_db_per_pass;
-            d.m_growth_tick  = static_cast<S>(static_cast<double>(c.growth_db_per_pass) * tick
-                                              / static_cast<double>(c.loop_period));
-            d.m_linearity    = c.linearity_db;
-            d.m_rise         = c.rise_db;
-            d.m_level_catch  = c.level_catch;
-            d.m_ceiling_db   = c.ceiling_db;
-            d.m_ceiling_pow  = static_cast<S>(std::pow(10.0, static_cast<double>(c.ceiling_db) / 10.0));
-            d.m_level        = c.level_db;
-            d.m_level_prom   = c.level_prominence_db;
-            d.m_program_coef = static_cast<S>(1.0 - std::exp(-tick / static_cast<double>(c.program)));
-            d.m_hold_ticks   = static_cast<std::size_t>(std::lround(static_cast<double>(c.hold) / tick));
+            d.m_prominence = c.prominence_db;
+            d.m_growth     = c.growth_db_per_pass;
+            d.m_growth_tick =
+                static_cast<S>(static_cast<double>(c.growth_db_per_pass) * tick / static_cast<double>(c.loop_period));
+            d.m_linearity     = c.linearity_db;
+            d.m_rise          = c.rise_db;
+            d.m_level_catch   = c.level_catch;
+            d.m_ceiling_db    = c.ceiling_db;
+            d.m_ceiling_pow   = static_cast<S>(std::pow(10.0, static_cast<double>(c.ceiling_db) / 10.0));
+            d.m_level         = c.level_db;
+            d.m_level_prom    = c.level_prominence_db;
+            d.m_program_coef  = static_cast<S>(1.0 - std::exp(-tick / static_cast<double>(c.program)));
+            d.m_hold_ticks    = static_cast<std::size_t>(std::lround(static_cast<double>(c.hold) / tick));
             const double hold = static_cast<double>(c.hold);
             d.m_conf_att      = hold > 0.0 ? static_cast<S>(std::exp(-tick / hold)) : S(0);
             d.m_conf_rel      = hold > 0.0 ? static_cast<S>(std::exp(-tick / (4.0 * hold))) : S(0);
@@ -167,10 +166,10 @@ namespace catenae_test {
         /// The same detector reading a loop of `frames` frames, as MuTap's harness gives its
         /// loop period in seconds.
         mutap_detector with_loop_period(std::uint32_t frames) const noexcept {
-            mutap_detector d = *this;
-            const auto     lp = static_cast<S>(static_cast<double>(frames) / m_rate);
+            mutap_detector d    = *this;
+            const auto     lp   = static_cast<S>(static_cast<double>(frames) / m_rate);
             const double   tick = static_cast<double>(m_block) / m_rate;
-            d.m_growth_tick = static_cast<S>(static_cast<double>(m_growth) * tick / static_cast<double>(lp));
+            d.m_growth_tick     = static_cast<S>(static_cast<double>(m_growth) * tick / static_cast<double>(lp));
             return d;
         }
 
@@ -229,8 +228,8 @@ namespace catenae_test {
         /// The guard's level catch of MuTap's `update()`: the ceiling or the level path, or,
         /// beside a growth verdict, the level catch's own test on the same block.
         bool caught(const state& st) const noexcept {
-            const catenae::howl_trigger tr  = st.trigger;
-            bool                        now = tr == catenae::howl_trigger::ceiling || tr == catenae::howl_trigger::level;
+            const catenae::howl_trigger tr = st.trigger;
+            bool now                       = tr == catenae::howl_trigger::ceiling || tr == catenae::howl_trigger::level;
             if (tr == catenae::howl_trigger::growth && m_level_catch) {
                 now = st.power_db >= m_ceiling_db || (st.level >= m_level && st.prominence >= m_level_prom);
             }
@@ -309,12 +308,12 @@ namespace catenae_test {
                 const S xb = x + k_bias;
                 sq += x * x;
                 for (std::size_t b = 0; b < Bands; ++b) {
-                    const S w   = xb - st.a1[b] * st.w1[b] - st.a2[b] * st.w2[b];
-                    const S y   = std::abs(st.g[b] * (w - st.w2[b])) + k_env_floor;
-                    st.w2[b]    = st.w1[b];
-                    st.w1[b]    = w;
-                    const S c   = (y > st.env[b]) ? m_att : m_rel;
-                    st.env[b]   = y + c * (st.env[b] - y);
+                    const S w = xb - st.a1[b] * st.w1[b] - st.a2[b] * st.w2[b];
+                    const S y = std::abs(st.g[b] * (w - st.w2[b])) + k_env_floor;
+                    st.w2[b]  = st.w1[b];
+                    st.w1[b]  = w;
+                    const S c = (y > st.env[b]) ? m_att : m_rel;
+                    st.env[b] = y + c * (st.env[b] - y);
                 }
             }
             st.block_sq = sq;

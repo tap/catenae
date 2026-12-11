@@ -80,16 +80,16 @@ CATENAE_BEGIN_NAMESPACE
 /// One microphone's reading. A core's own members are 0 or false under the other.
 template <typename T>
 struct canceller_microphone_reading {
-    T             explained;    ///< the last block's estimate power over its microphone power
-    T             uncertainty;  ///< Kalman: the variance's sum over its sum at reset
-    T             ipc;          ///< NLMS: the IPC of the last block that adapted, in [0, 1]
-    T             main_power;   ///< Kalman: the residual's block power, smoothed, where the shadow runs
-    T             shadow_power; ///< Kalman: the shadow's, likewise
-    std::uint32_t rescues;      ///< Kalman: the lifts so far
-    bool          latched;      ///< Kalman: whether the latch has certified convergence
-    bool          transient;    ///< NLMS: whether the transient gate held the last block that adapted
-    bool          non_finite;   ///< whether a block's sum went non-finite since reset
-    howl_guard_reading<T> guard; ///< the howl guard's, where there is one
+    T                     explained;    ///< the last block's estimate power over its microphone power
+    T                     uncertainty;  ///< Kalman: the variance's sum over its sum at reset
+    T                     ipc;          ///< NLMS: the IPC of the last block that adapted, in [0, 1]
+    T                     main_power;   ///< Kalman: the residual's block power, smoothed, where the shadow runs
+    T                     shadow_power; ///< Kalman: the shadow's, likewise
+    std::uint32_t         rescues;      ///< Kalman: the lifts so far
+    bool                  latched;      ///< Kalman: whether the latch has certified convergence
+    bool                  transient;    ///< NLMS: whether the transient gate held the last block that adapted
+    bool                  non_finite;   ///< whether a block's sum went non-finite since reset
+    howl_guard_reading<T> guard;        ///< the howl guard's, where there is one
 };
 
 
@@ -223,9 +223,9 @@ class canceller {
     using real         = detail::canceller_real_t<S>;                                       ///< its arithmetic
     using reading_type = canceller_reading<real, Mics>;                                     ///< what it reports
     using guard_type   = Guard;                                                             ///< its howl guard
-    static constexpr std::size_t references  = Refs;  ///< its references
-    static constexpr std::size_t microphones = Mics;  ///< its microphones
-    static constexpr std::size_t block_frames = Block; ///< its block
+    static constexpr std::size_t references   = Refs;                                       ///< its references
+    static constexpr std::size_t microphones  = Mics;                                       ///< its microphones
+    static constexpr std::size_t block_frames = Block;                                      ///< its block
 
   private:
     using value_type   = storage_t<S>;
@@ -309,14 +309,14 @@ class canceller {
         std::array<real, k_pitch_ring>         pitch_ring;   ///< speech: each filter's short-term residuals
         std::array<std::uint32_t, k_pitch_at>  pitch_at;     ///< their next slots
         std::array<std::uint32_t, k_rings>     narrowband;   ///< the narrowband guard's count, by ring
-        std::array<detail::canceller_counters<real>, Mics> counters;   ///< each microphone's latch and rescues
-        real                                               floor;      ///< the receive tracker's floor
-        real                                               prior_sum;  ///< a microphone's variance summed at reset
-        std::uint64_t                                      blocks;     ///< processed since reset
-        std::uint32_t                                      count;      ///< frames in `held`, below Block
-        std::uint32_t                                      head;       ///< the ring's newest slot
-        std::uint32_t                                      white_head; ///< the prewhitened rings' newest slot
-        typename detail::canceller_guard_state<Guard, Block>::type guard;  ///< the howl guard's
+        std::array<detail::canceller_counters<real>, Mics> counters;      ///< each microphone's latch and rescues
+        real                                               floor;         ///< the receive tracker's floor
+        real                                               prior_sum;     ///< a microphone's variance summed at reset
+        std::uint64_t                                      blocks;        ///< processed since reset
+        std::uint32_t                                      count;         ///< frames in `held`, below Block
+        std::uint32_t                                      head;          ///< the ring's newest slot
+        std::uint32_t                                      white_head;    ///< the prewhitened rings' newest slot
+        typename detail::canceller_guard_state<Guard, Block>::type guard; ///< the howl guard's
     };
 
     /// What a call needs.
@@ -818,17 +818,16 @@ class canceller {
             // The default configuration of MuTap's core: smoothing 0.9, regularization 1e-12, no
             // transient floor, constrained; its transition the spec's.
             constexpr canceller_numbers<real> k_shadow{
-                real(0.9995), real(0.9), real(1), real(1), real(1e-12), real(0), real(0), real(0), real(0), 187u,
-                true,         true,      real(0), 1u,      real(0),     real(0), 1u,      0u,      real(0), real(0),
-                1u};
+                real(0.9995), real(0.9), real(1), real(1), real(1e-12), real(0), real(0), real(0), real(0), 187u, true,
+                true,         real(0),   1u,      real(0), real(0),     1u,      0u,      real(0), real(0), 1u};
             constexpr real                    k_mean = real(1) / real(Block);
             const real                        a      = m_design.guard().numbers().shadow_smoothing;
             detail::canceller_counters<real>& c      = st.counters[m];
-            const real main = detail::canceller_energy(ws.residual.data(), Block) * k_mean;
-            static_cast<void>(filter_block<ShadowPartitions>(
-                on, ws, st.shadow.filter.data() + m * k_shadows * k_bins,
-                st.shadow.variance.data() + m * k_shadows * k_bins, st.shadow_noise.data() + m * k_bins,
-                n.shadow_transition, true, nullptr, k_shadow));
+            const real                        main   = detail::canceller_energy(ws.residual.data(), Block) * k_mean;
+            static_cast<void>(filter_block<ShadowPartitions>(on, ws, st.shadow.filter.data() + m * k_shadows * k_bins,
+                                                             st.shadow.variance.data() + m * k_shadows * k_bins,
+                                                             st.shadow_noise.data() + m * k_bins, n.shadow_transition,
+                                                             true, nullptr, k_shadow));
             const real shadow = detail::canceller_energy(ws.residual.data(), Block) * k_mean;
             detail::canceller_smooth_power(c.main_power, main, a);
             detail::canceller_smooth_power(c.shadow_power, shadow, a);
@@ -848,8 +847,8 @@ class canceller {
             const Guard& g = m_design.guard();
             for (std::size_t m = 0; m < Mics; ++m) {
                 const detail::canceller_counters<real>& c = st.counters[m];
-                const real a = detail::canceller_sum(st.variance.data() + m * k_cells * k_bins, k_cells * k_bins)
-                               / st.prior_sum;
+                const real                              a =
+                    detail::canceller_sum(st.variance.data() + m * k_cells * k_bins, k_cells * k_bins) / st.prior_sum;
                 const real d = detail::canceller_shadow_ratio(c.main_power, c.shadow_power);
                 g.analyze(st.guard, m, to + Refs + m, k_out, a, d);
             }
@@ -1000,10 +999,9 @@ class canceller {
         if constexpr (k_kalman) {
             const canceller_numbers<real>& n      = m_design.numbers();
             const bool                     frozen = kalman_gates(st, on, m);
-            const real tested = filter_block<Partitions>(on, ws, st.filter.data() + m * k_cells * k_bins,
-                                                         st.variance.data() + m * k_cells * k_bins,
-                                                         st.noise.data() + m * k_bins, n.transition, !frozen,
-                                                         discount(st, m), n);
+            const real                     tested = filter_block<Partitions>(
+                on, ws, st.filter.data() + m * k_cells * k_bins, st.variance.data() + m * k_cells * k_bins,
+                st.noise.data() + m * k_bins, n.transition, !frozen, discount(st, m), n);
             if constexpr (k_guarded) {
                 guard_shadow(st, ws, m, on);
             }

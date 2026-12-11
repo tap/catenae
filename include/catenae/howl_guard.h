@@ -35,9 +35,9 @@
 /// |            | that is not above 0                                                                     |
 /// | Limits     | its decisions as measured in a loop, moved from MuTap's by the linear comparisons       |
 ///
-/// Its requirements, @reqref{CAT-HOWL-GUARD-001} to @reqref{CAT-HOWL-GUARD-012}, are in
-/// `requirements/howl_guard.sdoc`, its limits @reqref{CAT-HOWL-GUARD-011} and
-/// @reqref{CAT-HOWL-GUARD-012}.
+/// Its requirements, @reqref{CAT-HOWL-GUARD-001} to @reqref{CAT-HOWL-GUARD-016}, are in
+/// `requirements/howl_guard.sdoc`, its limits @reqref{CAT-HOWL-GUARD-011} to
+/// @reqref{CAT-HOWL-GUARD-016}.
 //
 // Copyright 2026 Timothy Place
 
@@ -106,9 +106,8 @@ struct howl_guard_policy {
     /// MuTap's defaults: the release experiment's thresholds, -1.235 and -23.842 dB, and the
     /// design note's times; no cap.
     static constexpr howl_guard_policy defaults() noexcept {
-        return {T(-1.235), T(-23.842), T(0.3),  T(1.5),  T(1),  T(30),  T(10),  T(20),
-                T(0.005),  T(0.2),     T(5),    T(10),   T(3),  3u,     T(60),  T(6),
-                T(-1),     T(30),      T(4),    T(3),    false, T(0),   true};
+        return {T(-1.235), T(-23.842), T(0.3), T(1.5), T(1),  T(30), T(10), T(20), T(0.005), T(0.2), T(5), T(10),
+                T(3),      3u,         T(60),  T(6),   T(-1), T(30), T(4),  T(3),  false,    T(0),   true};
     }
 
     /// A copy with this `d_db`.
@@ -371,10 +370,10 @@ namespace detail {
         T           x       = db * k_bits;
         x                   = x < k_limit ? x : k_limit;
         x                   = x > -k_limit ? x : -k_limit; // and not a number to the floor
-        const auto   e      = static_cast<std::int32_t>(x < T(0) ? x - T(0.5) : x + T(0.5));
-        const auto   whole  = shift_right(e, k_log_frac_bits);
-        const auto   frac   = e - shift_left(whole, k_log_frac_bits);
-        const auto   mant   = exp2_q4_27(frac); // [2^27, 2^28]
+        const auto e        = static_cast<std::int32_t>(x < T(0) ? x - T(0.5) : x + T(0.5));
+        const auto whole    = shift_right(e, k_log_frac_bits);
+        const auto frac     = e - shift_left(whole, k_log_frac_bits);
+        const auto mant     = exp2_q4_27(frac); // [2^27, 2^28]
         return static_cast<T>(mant) * guard_power_of_two<T>(-k_gain_frac_bits) * guard_power_of_two<T>(whole);
     }
 
@@ -403,9 +402,9 @@ namespace detail {
             exponent = static_cast<std::int64_t>((u >> 23u) & 0xFFu) - 127;
             top      = ((u & 0x7FFFFFu) | 0x800000u) << 8u;
         }
-        exponent             = exponent < -127 ? -127 : (exponent > 127 ? 127 : exponent);
-        const std::int64_t b = (log2_q7_24(top) - shift_left(std::int32_t{31}, k_log_frac_bits))
-                               + shift_left(exponent, k_log_frac_bits);
+        exponent = exponent < -127 ? -127 : (exponent > 127 ? 127 : exponent);
+        const std::int64_t b =
+            (log2_q7_24(top) - shift_left(std::int32_t{31}, k_log_frac_bits)) + shift_left(exponent, k_log_frac_bits);
         return shift_right(b * 2020178104, 50); // 100 log10(2) in Q6.26, then 24 + 26 bits
     }
 
@@ -454,12 +453,28 @@ namespace detail {
     template <typename T>
     expected<howl_guard_numbers<T>, status> guard_designed(const howl_guard_policy<T>& p, T shadow_time, T rate,
                                                            std::size_t block) noexcept {
-        const T values[] = {p.d_db,           p.a_db,           p.trip_hold,     p.release_hold,
-                            p.quiet,          p.arming_duck_db, p.arming_timeout, p.duck_db,
-                            p.attack,         p.release_ramp,   p.rearm_timeout, p.probation,
-                            p.strike_db,      p.strike_decay,   p.attribution_db, p.restart_a_db,
-                            p.soundcheck,     p.soundcheck_d_margin_db,          p.soundcheck_a_margin_db,
-                            p.cap_db,         shadow_time,      rate};
+        const T values[] = {p.d_db,
+                            p.a_db,
+                            p.trip_hold,
+                            p.release_hold,
+                            p.quiet,
+                            p.arming_duck_db,
+                            p.arming_timeout,
+                            p.duck_db,
+                            p.attack,
+                            p.release_ramp,
+                            p.rearm_timeout,
+                            p.probation,
+                            p.strike_db,
+                            p.strike_decay,
+                            p.attribution_db,
+                            p.restart_a_db,
+                            p.soundcheck,
+                            p.soundcheck_d_margin_db,
+                            p.soundcheck_a_margin_db,
+                            p.cap_db,
+                            shadow_time,
+                            rate};
         for (const T v : values) {
             if (!guard_finite(v)) {
                 return unexpected(status::invalid_argument);
@@ -468,22 +483,19 @@ namespace detail {
         if (!(rate > T(0)) || block == 0 || !(shadow_time > T(0))) {
             return unexpected(status::invalid_argument);
         }
-        const auto within = [](T v, T low, T high) {
-            return v >= low && v <= high;
-        };
+        const auto  within = [](T v, T low, T high) { return v >= low && v <= high; };
         constexpr T k_long = T(1e6); // seconds
         const bool  times  = within(p.trip_hold, T(0), k_long) && within(p.release_hold, T(0), k_long)
-                            && within(p.quiet, T(0), k_long) && within(p.arming_timeout, T(0), k_long)
-                            && within(p.attack, T(0), T(100)) && within(p.release_ramp, T(0), T(100))
-                            && within(p.rearm_timeout, T(0), k_long) && within(p.probation, T(0), k_long)
-                            && within(p.strike_decay, T(0), k_long) && within(p.soundcheck, T(0), k_long);
-        const bool levels = within(p.d_db, T(-120), T(120)) && within(p.a_db, T(-300), T(120))
-                            && within(p.arming_duck_db, T(0), T(120)) && within(p.duck_db, T(0), T(120))
-                            && within(p.strike_db, T(0), T(60)) && within(p.attribution_db, T(0), T(120))
-                            && within(p.restart_a_db, T(-300), T(120))
-                            && within(p.soundcheck_d_margin_db, T(-120), T(120))
-                            && within(p.soundcheck_a_margin_db, T(-120), T(120)) && within(p.cap_db, T(-120), T(0))
-                            && p.max_strikes >= 1u && p.max_strikes <= 16u;
+                           && within(p.quiet, T(0), k_long) && within(p.arming_timeout, T(0), k_long)
+                           && within(p.attack, T(0), T(100)) && within(p.release_ramp, T(0), T(100))
+                           && within(p.rearm_timeout, T(0), k_long) && within(p.probation, T(0), k_long)
+                           && within(p.strike_decay, T(0), k_long) && within(p.soundcheck, T(0), k_long);
+        const bool levels =
+            within(p.d_db, T(-120), T(120)) && within(p.a_db, T(-300), T(120)) && within(p.arming_duck_db, T(0), T(120))
+            && within(p.duck_db, T(0), T(120)) && within(p.strike_db, T(0), T(60))
+            && within(p.attribution_db, T(0), T(120)) && within(p.restart_a_db, T(-300), T(120))
+            && within(p.soundcheck_d_margin_db, T(-120), T(120)) && within(p.soundcheck_a_margin_db, T(-120), T(120))
+            && within(p.cap_db, T(-120), T(0)) && p.max_strikes >= 1u && p.max_strikes <= 16u;
         if (!times || !levels) {
             return unexpected(status::out_of_range);
         }
@@ -519,10 +531,17 @@ namespace detail {
     /// Whether a guard's numbers can be run: what `guard_designed` makes.
     template <typename T>
     constexpr bool guard_valid(const howl_guard_numbers<T>& n) noexcept {
-        const T values[] = {n.d_threshold,      n.a_threshold,            n.restart,
-                            n.arming_db,        n.duck_db,                n.strike_db,
-                            n.cap_db,           n.attribution,            n.shadow_smoothing,
-                            n.soundcheck_d_margin_db, n.soundcheck_a_margin_db};
+        const T values[] = {n.d_threshold,
+                            n.a_threshold,
+                            n.restart,
+                            n.arming_db,
+                            n.duck_db,
+                            n.strike_db,
+                            n.cap_db,
+                            n.attribution,
+                            n.shadow_smoothing,
+                            n.soundcheck_d_margin_db,
+                            n.soundcheck_a_margin_db};
         for (const T v : values) {
             if (!guard_finite(v)) {
                 return false;
@@ -530,10 +549,9 @@ namespace detail {
         }
         return n.d_threshold > T(0) && n.a_threshold > T(0) && n.restart > T(0) && n.arming_db <= T(0)
                && n.duck_db >= T(0) && n.strike_db >= T(0) && n.cap_db <= T(0) && n.attribution > T(0)
-               && n.attribution <= T(1) && n.shadow_smoothing >= T(0) && n.shadow_smoothing < T(1)
-               && n.trip_ticks >= 1u && n.release_ticks >= 1u && n.timeout_ticks >= 1u && n.rearm_ticks >= 1u
-               && n.decay_ticks >= 1u && n.window_ticks >= 1u && n.soundcheck_ticks >= 1u && n.max_strikes >= 1u
-               && n.max_strikes <= 16u;
+               && n.attribution <= T(1) && n.shadow_smoothing >= T(0) && n.shadow_smoothing < T(1) && n.trip_ticks >= 1u
+               && n.release_ticks >= 1u && n.timeout_ticks >= 1u && n.rearm_ticks >= 1u && n.decay_ticks >= 1u
+               && n.window_ticks >= 1u && n.soundcheck_ticks >= 1u && n.max_strikes >= 1u && n.max_strikes <= 16u;
     }
 
     /// One microphone's state in the guard.
@@ -586,35 +604,36 @@ class howl_guard {
     static_assert(Mics >= 1, "catenae: a howl guard has a microphone at least");
 
   public:
-    using real           = std::conditional_t<std::is_same<S, double>::value, double, float>; ///< its arithmetic
-    using detector_type  = Detector;                                            ///< what it reads
-    using spec_type      = howl_guard_spec<real, typename Detector::spec_type>; ///< what make() takes
-    using numbers_type   = howl_guard_numbers<real>;                            ///< what it runs
-    using reading_type   = howl_guard_reading<real>;                            ///< a microphone's
-    using thresholds     = std::array<real, Mics>;                              ///< a power ratio each
-    using counts         = std::array<std::uint32_t, Mics>;                     ///< a count each
-    static constexpr std::size_t microphones = Mics;                            ///< its microphones
+    using real          = std::conditional_t<std::is_same<S, double>::value, double, float>; ///< its arithmetic
+    using detector_type = Detector;                                                          ///< what it reads
+    using spec_type     = howl_guard_spec<real, typename Detector::spec_type>;               ///< what make() takes
+    using numbers_type  = howl_guard_numbers<real>;                                          ///< what it runs
+    using reading_type  = howl_guard_reading<real>;                                          ///< a microphone's
+    using thresholds    = std::array<real, Mics>;                                            ///< a power ratio each
+    using counts        = std::array<std::uint32_t, Mics>;                                   ///< a count each
+    static constexpr std::size_t microphones = Mics;                                         ///< its microphones
 
     /// What one instance remembers over blocks of `Block` frames.
     template <std::size_t Block>
     struct state {
-        std::array<detail::guard_microphone<real>, Mics>      microphones; ///< each microphone's
-        std::array<typename Detector::state, Mics>            detectors;   ///< each detector's
-        std::array<real, Mics * Block>                        gain;        ///< this block's gains, by microphone
-        std::array<real, Block>                               bus;         ///< this block's bus gain
-        std::array<std::uint32_t, Mics * detail::k_guard_bins> histograms; ///< D's bins, then A''s
-        std::array<howl_guard_soundcheck<real>, Mics>         soundcheck;  ///< the last soundcheck's
-        std::uint32_t                                         sampling;    ///< soundcheck blocks left; 0, none
-        std::uint32_t                                         episode_age; ///< blocks since a microphone was left out
-        std::uint32_t                                         episode_quiet; ///< blocks since a trip in it
-        std::uint32_t                                         fallbacks;   ///< every microphone ducked, since reset
-        bool                                                  episode;     ///< one was left out
-        bool                                                  capped;      ///< the cap it last ran on
+        std::array<detail::guard_microphone<real>, Mics>       microphones; ///< each microphone's
+        std::array<typename Detector::state, Mics>             detectors;   ///< each detector's
+        std::array<real, Mics * Block>                         gain;        ///< this block's gains, by microphone
+        std::array<real, Block>                                bus;         ///< this block's bus gain
+        std::array<std::uint32_t, Mics * detail::k_guard_bins> histograms;  ///< D's bins, then A''s
+        std::array<howl_guard_soundcheck<real>, Mics>          soundcheck;  ///< the last soundcheck's
+        std::uint32_t                                          sampling;    ///< soundcheck blocks left; 0, none
+        std::uint32_t                                          episode_age; ///< blocks since a microphone was left out
+        std::uint32_t                                          episode_quiet; ///< blocks since a trip in it
+        std::uint32_t                                          fallbacks;     ///< every microphone ducked, since reset
+        bool                                                   episode;       ///< one was left out
+        bool                                                   capped;        ///< the cap it last ran on
     };
 
     /// The guard of `spec` at `rate` and `block`, or its status. Outside the audio path.
     static expected<howl_guard, status> make(const spec_type& spec, real rate, std::size_t block) noexcept {
-        const expected<numbers_type, status> numbers = detail::guard_designed(spec.policy, spec.shadow_time, rate, block);
+        const expected<numbers_type, status> numbers =
+            detail::guard_designed(spec.policy, spec.shadow_time, rate, block);
         if (!numbers) {
             return unexpected(numbers.error());
         }
@@ -669,8 +688,8 @@ class howl_guard {
 
     /// A copy whose detector reads a loop of `frames` frames, round trip.
     constexpr howl_guard with_loop_period(std::uint32_t frames) const noexcept {
-        howl_guard g   = *this;
-        g.m_detector   = m_detector.with_loop_period(frames);
+        howl_guard g = *this;
+        g.m_detector = m_detector.with_loop_period(frames);
         return g;
     }
 
@@ -773,8 +792,7 @@ class howl_guard {
     /// out = microphone `mic`'s gains of this block times in, `Block` values `stride` apart; in
     /// may be out.
     template <std::size_t Block>
-    static void apply(const state<Block>& st, std::size_t mic, const real* in, real* out,
-                      std::size_t stride) noexcept {
+    static void apply(const state<Block>& st, std::size_t mic, const real* in, real* out, std::size_t stride) noexcept {
         const real* g = st.gain.data() + mic * Block;
         for (std::size_t i = 0; i < Block; ++i) {
             out[i * stride] = g[i] * in[i * stride];
@@ -843,14 +861,14 @@ class howl_guard {
                 continue;
             }
             const std::uint32_t* const a = h + detail::k_guard_d_bins;
-            c.d_median_db = quantile(h, detail::k_guard_d_bins, c.blocks, 1, 2, detail::k_guard_d_low);
-            c.d_p95_db    = quantile(h, detail::k_guard_d_bins, c.blocks, 19, 20, detail::k_guard_d_low);
-            c.d_max_db    = quantile(h, detail::k_guard_d_bins, c.blocks, 1, 1, detail::k_guard_d_low);
-            c.a_median_db = quantile(a, detail::k_guard_a_bins, c.blocks, 1, 2, detail::k_guard_a_low);
-            c.a_p95_db    = quantile(a, detail::k_guard_a_bins, c.blocks, 19, 20, detail::k_guard_a_low);
-            c.a_max_db    = quantile(a, detail::k_guard_a_bins, c.blocks, 1, 1, detail::k_guard_a_low);
-            c.d_db        = clamp_db(c.d_median_db + m_numbers.soundcheck_d_margin_db, real(-120), real(120));
-            c.a_db        = clamp_db(c.a_median_db + m_numbers.soundcheck_a_margin_db, real(-300), real(120));
+            c.d_median_db                = quantile(h, detail::k_guard_d_bins, c.blocks, 1, 2, detail::k_guard_d_low);
+            c.d_p95_db                   = quantile(h, detail::k_guard_d_bins, c.blocks, 19, 20, detail::k_guard_d_low);
+            c.d_max_db                   = quantile(h, detail::k_guard_d_bins, c.blocks, 1, 1, detail::k_guard_d_low);
+            c.a_median_db                = quantile(a, detail::k_guard_a_bins, c.blocks, 1, 2, detail::k_guard_a_low);
+            c.a_p95_db                   = quantile(a, detail::k_guard_a_bins, c.blocks, 19, 20, detail::k_guard_a_low);
+            c.a_max_db                   = quantile(a, detail::k_guard_a_bins, c.blocks, 1, 1, detail::k_guard_a_low);
+            c.d_db = clamp_db(c.d_median_db + m_numbers.soundcheck_d_margin_db, real(-120), real(120));
+            c.a_db = clamp_db(c.a_median_db + m_numbers.soundcheck_a_margin_db, real(-300), real(120));
         }
     }
 
@@ -939,7 +957,7 @@ class howl_guard {
     template <std::size_t Block>
     void sample(state<Block>& st) const noexcept {
         const auto bin = [](std::int64_t tenths, int low, std::size_t bins) {
-            const std::int64_t i = tenths - low;
+            const std::int64_t i    = tenths - low;
             const std::int64_t last = static_cast<std::int64_t>(bins) - 1;
             return static_cast<std::size_t>(i < 0 ? std::int64_t{0} : (i > last ? last : i));
         };
@@ -1023,7 +1041,7 @@ class howl_guard {
     /// A strike: the level lowered, the re-arm's timeout doubled; outside arming, the last one
     /// latches.
     void strike(detail::guard_microphone<real>& s) const noexcept {
-        s.strikes = std::min(s.strikes + 1u, 30u);
+        s.strikes = std::min(s.strikes + 1u, std::uint32_t{30});
         s.level   = -m_numbers.strike_db * static_cast<real>(std::min(s.strikes, m_numbers.max_strikes));
         s.decay   = 0;
         if (s.mode != howl_guard_mode::arming && s.strikes >= m_numbers.max_strikes && !s.latched) {
@@ -1038,7 +1056,7 @@ class howl_guard {
     void attribute(state<Block>& st, bool any) const noexcept {
         if (!any) {
             st.episode_quiet = count(st.episode_quiet);
-            if (st.episode && st.episode_quiet >= std::max(m_numbers.quiet_ticks, 1u)) {
+            if (st.episode && st.episode_quiet >= std::max(m_numbers.quiet_ticks, std::uint32_t{1})) {
                 st.episode = false;
             }
             return;
@@ -1218,9 +1236,9 @@ class howl_guard {
     }
 
     std::uint32_t rearm_ticks(const detail::guard_microphone<real>& s) const noexcept {
-        const std::uint32_t shift = std::min(s.strikes, 30u);
+        const std::uint32_t shift = std::min(s.strikes, std::uint32_t{30});
         return m_numbers.rearm_ticks > (detail::k_guard_big >> shift) ? detail::k_guard_big
-                                                                       : m_numbers.rearm_ticks << shift;
+                                                                      : m_numbers.rearm_ticks << shift;
     }
 
     /// This block's gains: each microphone's ramp toward its mode's target, linear in decibels and

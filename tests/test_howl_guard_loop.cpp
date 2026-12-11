@@ -17,8 +17,9 @@
 // so the detector's growth tick is 7 % shorter; no decision a row gates moved with it.
 //
 // Not here: ColdStartShiftedAndAtS3 and the shifted rows of AudibleCostOnStableMaterial wait for
-// the frequency shifter; BusStageCutsTheReverbRing is test_reverb_plate.cpp's; CostPerBlock is
-// timing, which the ratchet measures; MuTap's sweeps (HowlGuardSweep.*) are not built.
+// the frequency shifter; BusStageCutsTheReverbRing is test_reverb_plate.cpp's
+// BusGainCutsTheReverbRing; CostPerBlock is timing, which the ratchet measures; MuTap's sweeps
+// (HowlGuardSweep.*) are not built.
 
 #include <algorithm>
 #include <cmath>
@@ -1296,7 +1297,7 @@ namespace {
 
     // The claim in the claims image, its canary in the loop's image: each above, as
     // `cold_start_with_backing_track`.
-    // @relation(CAT-HOWL-GUARD-011, scope=function)
+    // @relation(CAT-HOWL-GUARD-013, scope=function)
     TEST(howl_guard_loop, ColdStartWithBackingTrack) {
         cold_start_with_backing_track();
     }
@@ -1304,35 +1305,35 @@ namespace {
 #if CATENAE_TEST_GUARD_LOOP_HOSTED
 
     // The claim, or its canary: each above, as `cold_start_without_backing_track`.
-    // @relation(CAT-HOWL-GUARD-011, scope=function)
+    // @relation(CAT-HOWL-GUARD-013, scope=function)
     TEST(howl_guard_loop, ColdStartWithoutBackingTrack) {
         cold_start_without_backing_track();
     }
 
 
     // The claim, or its canary: each above, as `cold_start_without_a_cap_stays_armed`.
-    // @relation(CAT-HOWL-GUARD-011, scope=function)
+    // @relation(CAT-HOWL-GUARD-013, scope=function)
     TEST(howl_guard_loop, ColdStartWithoutACapStaysArmed) {
         cold_start_without_a_cap_stays_armed();
     }
 
 
     // The claim, or its canary: each above, as `cold_start_above_the_dry_limit`.
-    // @relation(CAT-HOWL-GUARD-011, scope=function)
+    // @relation(CAT-HOWL-GUARD-013, scope=function)
     TEST(howl_guard_loop, ColdStartAboveTheDryLimit) {
         cold_start_above_the_dry_limit();
     }
 
 
     // The claim, or its canary: each above, as `cold_start_above_the_canceller_limit`.
-    // @relation(CAT-HOWL-GUARD-011, scope=function)
+    // @relation(CAT-HOWL-GUARD-014, scope=function)
     TEST(howl_guard_loop, ColdStartAboveTheCancellerLimit) {
         cold_start_above_the_canceller_limit();
     }
 
 
     // The claim, or its canary: each above, as `walk_releases_after_the_misalignment_oracle`.
-    // @relation(CAT-HOWL-GUARD-011, scope=function)
+    // @relation(CAT-HOWL-GUARD-015, scope=function)
     TEST(howl_guard_loop, WalkReleasesAfterTheMisalignmentOracle) {
         walk_releases_after_the_misalignment_oracle();
     }
@@ -1360,7 +1361,7 @@ namespace {
 
 
     // The claim, or its canary: each above, as `two_mics_attribute_a_single_mic_howl`.
-    // @relation(CAT-HOWL-GUARD-011, scope=function)
+    // @relation(CAT-HOWL-GUARD-016, scope=function)
     TEST(howl_guard_loop, TwoMicsAttributeASingleMicHowl) {
         two_mics_attribute_a_single_mic_howl();
     }
@@ -1381,7 +1382,7 @@ namespace {
 
 
     // The claim, or its canary: each above, as `soundcheck_calibration_sees_a_walk`.
-    // @relation(CAT-HOWL-GUARD-011, scope=function)
+    // @relation(CAT-HOWL-GUARD-015, scope=function)
     TEST(howl_guard_loop, SoundcheckCalibrationSeesAWalk) {
         soundcheck_calibration_sees_a_walk();
     }

@@ -19,6 +19,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cinttypes>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -1270,10 +1271,10 @@ namespace {
                 for (unsigned set = 0; set < cn::claim_seed_sets; ++set) {
                     const alignment_run r =
                         run_alignment(rooms[room], cn::seed_in_set(2, set), a == 0 ? k_aligned : 0, true);
-                    std::printf("[ feedback loop ] %s %s set %u: true tap %zu, direct tap %zu, misalignment "
+                    std::printf("[ feedback loop ] %s %s set %u: true tap %u, direct tap %u, misalignment "
                                 "%+.2f dB, loop %+.2f, open %+.2f, ASG %+.2f\n",
-                                names[room], a == 0 ? "aligned" : "unaligned", set, r.true_tap, r.tap, r.mis_db,
-                                r.loop_db, r.open_db, r.loop_db - r.open_db);
+                                names[room], a == 0 ? "aligned" : "unaligned", set, static_cast<unsigned>(r.true_tap),
+                                static_cast<unsigned>(r.tap), r.mis_db, r.loop_db, r.open_db, r.loop_db - r.open_db);
                     asg[a].push_back(r.loop_db - r.open_db);
                     if (room == 0) {
                         const std::size_t want = r.true_tap + (a == 0 ? k_margin : k_s1 - k_block);
@@ -1298,9 +1299,10 @@ namespace {
         for (std::size_t a = 0; a < 2; ++a) {
             const alignment_run r    = run_alignment(cabin, cn::seed_in_set(2, 0), a == 0 ? k_aligned : 0, false);
             const std::size_t   want = r.true_tap + (a == 0 ? k_margin : k_s1 - k_block);
-            std::printf("[ feedback loop ] cabin %s set 0: true tap %zu, direct tap %zu (MuTap %s), misalignment "
+            std::printf("[ feedback loop ] cabin %s set 0: true tap %u, direct tap %u (MuTap %s), misalignment "
                         "%+.2f dB, uncertainty %+.2f dB\n",
-                        a == 0 ? "aligned" : "unaligned", r.true_tap, r.tap, a == 0 ? "83" : "467", r.mis_db, r.unc_db);
+                        a == 0 ? "aligned" : "unaligned", static_cast<unsigned>(r.true_tap),
+                        static_cast<unsigned>(r.tap), a == 0 ? "83" : "467", r.mis_db, r.unc_db);
             EXPECT_NEAR(static_cast<double>(r.tap), static_cast<double>(want), static_cast<double>(k_tolerance));
         }
     }
@@ -1313,7 +1315,8 @@ namespace {
     // @relation(CAT-FEEDBACK-LOOP-009, scope=function)
     TEST(feedback_loop_closed, ReferenceDelayAlignsTheDirectPath) {
         const afc_loop<1> loop{{static_cast<std::uint32_t>(k_aligned), true}, afc<1>(), afc_forward<1>(1.0f)};
-        std::printf("[ feedback loop ] the loop period %u frames, MuTap's %zu\n", loop.loop_period(), k_s1);
+        std::printf("[ feedback loop ] the loop period %" PRIu32 " frames, MuTap's %u\n", loop.loop_period(),
+                    static_cast<unsigned>(k_s1));
         EXPECT_EQ(loop.loop_period(), k_block + k_aligned);
         reference_delay_aligns_the_direct_path();
     }
@@ -1330,9 +1333,10 @@ namespace {
         for (unsigned set = 0; set < sets; ++set) {
             const two_mic_run r = run_two_mics(cn::seed_in_set(2, set), 1500);
             std::printf("[ feedback loop ] two microphones, set %u: uncertainty %+.2f / %+.2f dB, misalignment "
-                        "%+.2f / %+.2f dB, taps %zu (true %zu) / %zu (true %zu), the bus's largest RMS %.3f\n",
-                        set, r.unc_db[0], r.unc_db[1], r.mis_db[0], r.mis_db[1], r.tap[0], r.true_tap[0], r.tap[1],
-                        r.true_tap[1], r.peak_rms);
+                        "%+.2f / %+.2f dB, taps %u (true %u) / %u (true %u), the bus's largest RMS %.3f\n",
+                        set, r.unc_db[0], r.unc_db[1], r.mis_db[0], r.mis_db[1], static_cast<unsigned>(r.tap[0]),
+                        static_cast<unsigned>(r.true_tap[0]), static_cast<unsigned>(r.tap[1]),
+                        static_cast<unsigned>(r.true_tap[1]), r.peak_rms);
             EXPECT_TRUE(r.finite) << "set " << set;
             EXPECT_LT(r.peak_rms, 100.0) << "set " << set << ": MuTap measured 3.232 at most";
             for (std::size_t m = 0; m < 2; ++m) {

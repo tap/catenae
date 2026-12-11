@@ -110,9 +110,9 @@ namespace detail {
     /// nothing.
     template <typename Guard>
     struct canceller_guard_traits {
-        using spec                     = typename Guard::spec_type; ///< its spec
-        static constexpr bool k_guarded = true;                      ///< it has one
-        static constexpr std::size_t k_microphones = Guard::microphones; ///< the microphones it guards
+        using spec                                 = typename Guard::spec_type; ///< its spec
+        static constexpr bool        k_guarded     = true;                      ///< it has one
+        static constexpr std::size_t k_microphones = Guard::microphones;        ///< the microphones it guards
 
         /// Its spec's defaults.
         static constexpr spec defaults() noexcept {
@@ -122,8 +122,8 @@ namespace detail {
 
     template <>
     struct canceller_guard_traits<no_guard> {
-        using spec                     = no_guard;
-        static constexpr bool k_guarded = false;
+        using spec                                 = no_guard;
+        static constexpr bool        k_guarded     = false;
         static constexpr std::size_t k_microphones = 0;
 
         static constexpr no_guard defaults() noexcept {
@@ -394,8 +394,8 @@ struct canceller_spec<S, Refs, Mics, kalman, Prewhitening, Guard> {
     real          shadow_transition;   ///< the shadow's A, in (0, 1]
     real          shadow_ratio;        ///< the main residual's power over the shadow's that counts
     std::uint32_t shadow_hold;         ///< calibration hops of it before a lift
-    prewhitening_spec<Prewhitening> prewhitening; ///< the prewhitening's, where it has one
-    typename detail::canceller_guard_traits<Guard>::spec guard; ///< the howl guard's, where it has one
+    prewhitening_spec<Prewhitening>                      prewhitening; ///< the prewhitening's, where it has one
+    typename detail::canceller_guard_traits<Guard>::spec guard;        ///< the howl guard's, where it has one
 
     /// MuTap's echo preset at `rate` (`aec_chain_preset`'s canceller and its rescues): A 0.9998,
     /// smoothing 0.9 and the narrowband guard 0.8 for 187 hops at 256 frames and 48 kHz, an initial
@@ -601,7 +601,8 @@ struct canceller_spec<S, Refs, Mics, kalman, Prewhitening, Guard> {
     }
 
     /// A copy with this `guard`.
-    constexpr canceller_spec with_guard(const typename detail::canceller_guard_traits<Guard>::spec& value) const noexcept {
+    constexpr canceller_spec
+    with_guard(const typename detail::canceller_guard_traits<Guard>::spec& value) const noexcept {
         return detail::with(*this, &canceller_spec::guard, value);
     }
 };

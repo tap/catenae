@@ -684,20 +684,22 @@ namespace {
     // MuTap's ReverbStage.CancellerHoldsBehindThePlates: the stable gain the canceller adds over the
     // dry open loop (its ASG) with the plate behind it, and what the plate costs it against the
     // canceller alone, the stable gain alone less that with the plate, the left return. The claim
-    // is a median over the five seed sets 2, 22, 42, 62 and 82; the canary is set 2 alone. MuTap's
-    // FAUST plates measured an ASG of +7.62 to +14.09 dB by seed and a median of +10.72 or more on
-    // every row, a median cost of +0.56 dB at most, and a single seed's cost from -6.47 to +5.62;
-    // its gates are the claim's, every median ASG over 7 dB and every median cost under 3.5. The
-    // canary's are an ASG over 4 dB and a cost under 3.5: set 2 measures +7.62 dB alone, MuTap's
-    // own figure for it, and +11.00 to +15.78 with the plate, at a cost of -3.37 to -8.16. The
-    // claim's sets run on up to four threads.
+    // is a median over the five seed sets 2, 22, 42, 62 and 82 and every row; the canary is set 2
+    // alone, the canceller alone and behind the plate at decay 0.5 and wet 0.30, two rows of five
+    // so that a sanitizer's leg runs it within CTest's limit. MuTap's FAUST plates measured an ASG
+    // of +7.62 to +14.09 dB by seed and a median of +10.72 or more on every row, a median cost of
+    // +0.56 dB at most, and a single seed's cost from -6.47 to +5.62; its gates are the claim's,
+    // every median ASG over 7 dB and every median cost under 3.5. The canary's are an ASG over 4 dB
+    // and a cost under 3.5: set 2 measures +7.62 dB alone, MuTap's own figure for it, and +13.81
+    // behind the plate, at a cost of -6.19 (the other rows +11.00 to +15.78, at -3.37 to -8.16).
+    // The claim's sets run on up to four threads.
     // @relation(CAT-FEEDBACK-LOOP-013, scope=function)
     TEST(reverb_plate, CancellerHoldsBehindThePlates) {
         const holds_row rows[] = {
-            {"canceller alone", 0.5, 0.0}, {"d0.5 w0.15", 0.5, 0.15},   {"d0.5 w0.30", 0.5, 0.30},
+            {"canceller alone", 0.5, 0.0}, {"d0.5 w0.30", 0.5, 0.30},   {"d0.5 w0.15", 0.5, 0.15},
             {"d0.7 w0.30", 0.7, 0.30},     {"d0.85 w0.30", 0.85, 0.30},
         };
-        constexpr std::size_t                  count     = sizeof(rows) / sizeof(rows[0]);
+        constexpr std::size_t                  count     = CATENAE_TEST_CANCELLER_CLAIMS ? 5 : 2;
         constexpr double                       asg_floor = CATENAE_TEST_CANCELLER_CLAIMS ? 7.0 : 4.0;
         const unsigned                         sets      = CATENAE_TEST_CANCELLER_CLAIMS ? cn::claim_seed_sets : 1u;
         const auto                             path      = cn::reverb_room("cabin");

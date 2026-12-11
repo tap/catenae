@@ -278,6 +278,92 @@ namespace {
     };
 
 
+    /// By hand, block j's input to the canceller: the feeds of B + d frames ago, silent before the
+    /// first, and the block's microphones.
+    template <std::size_t Aux, typename C>
+    void hand_gather(std::vector<value_of<C>>& into, const std::vector<value_of<C>>& feeds,
+                     const std::vector<value_of<C>>& in, std::size_t j, std::size_t delay) {
+        using value_t               = value_of<C>;
+        constexpr std::size_t refs  = C::references;
+        constexpr std::size_t mics  = C::microphones;
+        constexpr std::size_t block = C::block_frames;
+        constexpr std::size_t width = mics + Aux;
+        for (std::size_t k = 0; k < block; ++k) {
+            const std::size_t n = j * block + k;
+            for (std::size_t r = 0; r < refs; ++r) {
+                into[k * (refs + mics) + r] = n >= block + delay ? feeds[(n - block - delay) * refs + r] : value_t(0);
+            }
+            for (std::size_t m = 0; m < mics; ++m) {
+                into[k * (refs + mics) + refs + m] = in[n * width + m];
+            }
+        }
+    }
+
+
+    /// By hand, the open loop's bypass: silent references, each microphone as its residual and no
+    /// estimate.
+    template <typename C>
+    void hand_bypass(const std::vector<value_of<C>>& into, std::vector<value_of<C>>& between) {
+        using value_t               = value_of<C>;
+        constexpr std::size_t refs  = C::references;
+        constexpr std::size_t mics  = C::microphones;
+        constexpr std::size_t block = C::block_frames;
+        constexpr std::size_t mid   = refs + 2 * mics;
+        for (std::size_t k = 0; k < block; ++k) {
+            for (std::size_t r = 0; r < refs; ++r) {
+                between[k * mid + r] = value_t(0);
+            }
+            for (std::size_t m = 0; m < mics; ++m) {
+                between[k * mid + refs + m]        = into[k * (refs + mics) + refs + m];
+                between[k * mid + refs + mics + m] = value_t(0);
+            }
+        }
+    }
+
+
+    /// By hand, the guard's bus gain on the block's feeds; the least into `least_bus`.
+    template <typename C>
+    void hand_duck(const typename C::state& st, std::vector<value_of<C>>& fed, double* least_bus) {
+        constexpr std::size_t    refs  = C::references;
+        constexpr std::size_t    block = C::block_frames;
+        const value_of<C>* const bus   = C::bus_gain(st);
+        for (std::size_t k = 0; k < block; ++k) {
+            if (least_bus != nullptr) {
+                *least_bus = std::min(*least_bus, static_cast<double>(bus[k]));
+            }
+            for (std::size_t r = 0; r < refs; ++r) {
+                fed[k * refs + r] = bus[k] * fed[k * refs + r];
+            }
+        }
+    }
+
+
+    /// By hand, block j's aux channels through their mix onto the block's feeds.
+    template <std::size_t Aux, typename C, typename Mix>
+    void hand_aux(const Mix& aux, catenae::state_of<Mix>& ramp, const std::vector<value_of<C>>& in, std::size_t j,
+                  std::vector<value_of<C>>& fed) {
+        using value_t               = value_of<C>;
+        constexpr std::size_t refs  = C::references;
+        constexpr std::size_t mics  = C::microphones;
+        constexpr std::size_t block = C::block_frames;
+        constexpr std::size_t width = mics + Aux;
+        std::vector<value_t>  aux_in(block * Aux);
+        std::vector<value_t>  mixed(block * refs);
+        for (std::size_t k = 0; k < block; ++k) {
+            for (std::size_t a = 0; a < Aux; ++a) {
+                aux_in[k * Aux + a] = in[(j * block + k) * width + mics + a];
+            }
+        }
+        catenae::no_workspace none{};
+        EXPECT_EQ(aux.run(ramp, none, catenae::span<const value_t>(aux_in.data(), aux_in.size()),
+                          catenae::span<value_t>(mixed.data(), mixed.size())),
+                  block);
+        for (std::size_t i = 0; i < block * refs; ++i) {
+            fed[i] = fed[i] + mixed[i];
+        }
+    }
+
+
     /// A loop's parts run by hand over `in`, as its card orders them, block by block: the canceller
     /// on the feeds of B + d frames ago and the block's microphones, or open its bypass; Forward on
     /// its output; the guard's bus gain, closed; the aux channels' mix. @return what the loop
@@ -288,14 +374,14 @@ namespace {
     by_hand(const C& canceller, const F& forward,
             const std::vector<design_from<catenae::feedback_loop_design<value_of<C>, C::references, Aux>>>& designs,
             const std::vector<value_of<C>>& in, double* least_bus = nullptr) {
-        using V                       = value_of<C>;
+        using value_t                 = value_of<C>;
         constexpr std::size_t refs    = C::references;
         constexpr std::size_t mics    = C::microphones;
         constexpr std::size_t block   = C::block_frames;
         constexpr std::size_t width   = mics + Aux;
         constexpr std::size_t mid     = refs + 2 * mics;
         constexpr bool        guarded = !std::is_same<typename C::guard_type, catenae::no_guard>::value;
-        using aux_mix                 = catenae::mix<V, (Aux > 0 ? Aux : 1), refs>;
+        using aux_mix                 = catenae::mix<value_t, (Aux > 0 ? Aux : 1), refs>;
 
         memory<C> c(canceller);
         auto      f_state  = std::make_unique<catenae::state_of<F>>();
@@ -305,15 +391,13 @@ namespace {
         if constexpr (Aux > 0) {
             catenae::stage_traits<aux_mix>::reset(aux_mix{designs.front().design.aux}, *aux_ramp);
         }
-        const std::size_t frames = in.size() / width;
-        const std::size_t blocks = frames / block;
-        std::vector<V>    feeds(blocks * block * refs, V(0));
-        std::vector<V>    into(block * (refs + mics));
-        std::vector<V>    between(block * mid);
-        std::vector<V>    fed(block * refs);
-        std::vector<V>    aux_in(block * (Aux > 0 ? Aux : 1));
-        std::vector<V>    mixed(block * refs);
-        std::size_t       current = 0;
+        const std::size_t    frames = in.size() / width;
+        const std::size_t    blocks = frames / block;
+        std::vector<value_t> feeds(blocks * block * refs, value_t(0));
+        std::vector<value_t> into(block * (refs + mics));
+        std::vector<value_t> between(block * mid);
+        std::vector<value_t> fed(block * refs);
+        std::size_t          current = 0;
         if (least_bus != nullptr) {
             *least_bus = 1.0;
         }
@@ -322,64 +406,29 @@ namespace {
                 ++current;
             }
             const auto& d = designs[current].design;
-            for (std::size_t k = 0; k < block; ++k) {
-                const std::size_t n = j * block + k;
-                for (std::size_t r = 0; r < refs; ++r) {
-                    into[k * (refs + mics) + r] = n >= block + d.delay ? feeds[(n - block - d.delay) * refs + r] : V(0);
-                }
-                for (std::size_t m = 0; m < mics; ++m) {
-                    into[k * (refs + mics) + refs + m] = in[n * width + m];
-                }
-            }
+            hand_gather<Aux, C>(into, feeds, in, j, d.delay);
             if (d.closed) {
-                EXPECT_EQ(canceller.run(*c.state, *c.workspace, catenae::span<const V>(into.data(), into.size()),
-                                        catenae::span<V>(between.data(), between.size())),
+                EXPECT_EQ(canceller.run(*c.state, *c.workspace, catenae::span<const value_t>(into.data(), into.size()),
+                                        catenae::span<value_t>(between.data(), between.size())),
                           block);
             }
             else {
-                for (std::size_t k = 0; k < block; ++k) {
-                    for (std::size_t r = 0; r < refs; ++r) {
-                        between[k * mid + r] = V(0);
-                    }
-                    for (std::size_t m = 0; m < mics; ++m) {
-                        between[k * mid + refs + m]        = into[k * (refs + mics) + refs + m];
-                        between[k * mid + refs + mics + m] = V(0);
-                    }
-                }
+                hand_bypass<C>(into, between);
             }
-            EXPECT_EQ(forward.run(*f_state, *f_work, catenae::span<const V>(between.data(), between.size()),
-                                  catenae::span<V>(fed.data(), fed.size())),
+            EXPECT_EQ(forward.run(*f_state, *f_work, catenae::span<const value_t>(between.data(), between.size()),
+                                  catenae::span<value_t>(fed.data(), fed.size())),
                       block);
             if constexpr (guarded) {
                 if (d.closed) {
-                    const V* const bus = C::bus_gain(*c.state);
-                    for (std::size_t k = 0; k < block; ++k) {
-                        if (least_bus != nullptr) {
-                            *least_bus = std::min(*least_bus, static_cast<double>(bus[k]));
-                        }
-                        for (std::size_t r = 0; r < refs; ++r) {
-                            fed[k * refs + r] = bus[k] * fed[k * refs + r];
-                        }
-                    }
+                    hand_duck<C>(*c.state, fed, least_bus);
                 }
             }
             if constexpr (Aux > 0) {
-                for (std::size_t k = 0; k < block; ++k) {
-                    for (std::size_t a = 0; a < Aux; ++a) {
-                        aux_in[k * Aux + a] = in[(j * block + k) * width + mics + a];
-                    }
-                }
-                catenae::no_workspace none{};
-                EXPECT_EQ(aux_mix{d.aux}.run(*aux_ramp, none, catenae::span<const V>(aux_in.data(), aux_in.size()),
-                                             catenae::span<V>(mixed.data(), mixed.size())),
-                          block);
-                for (std::size_t i = 0; i < block * refs; ++i) {
-                    fed[i] = fed[i] + mixed[i];
-                }
+                hand_aux<Aux, C>(aux_mix{d.aux}, *aux_ramp, in, j, fed);
             }
             std::copy(fed.begin(), fed.end(), feeds.begin() + static_cast<std::ptrdiff_t>(j * block * refs));
         }
-        std::vector<V> out(frames * refs, V(0));
+        std::vector<value_t> out(frames * refs, value_t(0));
         for (std::size_t t = block - 1; t < frames; ++t) {
             for (std::size_t r = 0; r < refs; ++r) {
                 out[t * refs + r] = feeds[(t - (block - 1)) * refs + r];

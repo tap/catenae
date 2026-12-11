@@ -399,54 +399,56 @@ namespace {
     // shadow on and off, for its NLMS core too; a guard is the Kalman core's alone.
     // @relation(CAT-CANCELLER-046, CAT-CANCELLER-047, scope=function)
     TYPED_TEST(howl_guard_statistics_formats, ShadowNeverTouchesTheMainPath) {
-        using S                      = TypeParam;
-        constexpr std::size_t blocks = 2000;
-        const std::size_t     n      = blocks * k_block;
-        const std::vector<S>  v      = cn::voiced_near_end<S>(n, 1, 160);
-        const std::vector<S>  aux    = backing_track<S>(n, 1);
-        const room&           r      = studio();
+        using sample                     = TypeParam;
+        constexpr std::size_t     blocks = 2000;
+        const std::size_t         n      = blocks * k_block;
+        const std::vector<sample> v      = cn::voiced_near_end<sample>(n, 1, 160);
+        const std::vector<sample> aux    = backing_track<sample>(n, 1);
+        const room&               r      = studio();
 
-        cn::canceller_dut<bare_pem<S>> off(bare<S>());
-        std::vector<S>                 e_off(n);
-        std::vector<double>            est_off(n);
-        bool                           untracked = true;
-        run_loop<S>(off, r, r, k_no_swap, r.msg_db - 6.0, v, aux, blocks,
-                    [&](std::size_t blk, const cn::canceller_dut<bare_pem<S>>& c, const std::vector<S>& e) {
-                        std::copy(e.begin(), e.end(), e_off.begin() + static_cast<std::ptrdiff_t>(blk * k_block));
-                        for (std::size_t i = 0; i < k_block; ++i) {
-                            est_off[blk * k_block + i] = c.estimate(i);
-                        }
-                        const auto m = c.reading().microphones[0];
-                        untracked    = untracked && is_zero(m.main_power) && is_zero(m.shadow_power)
-                                    && cn::same_bits(
-                                        catenae::detail::canceller_shadow_ratio(m.main_power, m.shadow_power), S(1));
-                    });
+        cn::canceller_dut<bare_pem<sample>> off(bare<sample>());
+        std::vector<sample>                 e_off(n);
+        std::vector<double>                 est_off(n);
+        bool                                untracked = true;
+        run_loop<sample>(
+            off, r, r, k_no_swap, r.msg_db - 6.0, v, aux, blocks,
+            [&](std::size_t blk, const cn::canceller_dut<bare_pem<sample>>& c, const std::vector<sample>& e) {
+                std::copy(e.begin(), e.end(), e_off.begin() + static_cast<std::ptrdiff_t>(blk * k_block));
+                for (std::size_t i = 0; i < k_block; ++i) {
+                    est_off[blk * k_block + i] = c.estimate(i);
+                }
+                const auto m = c.reading().microphones[0];
+                untracked =
+                    untracked && is_zero(m.main_power) && is_zero(m.shadow_power)
+                    && cn::same_bits(catenae::detail::canceller_shadow_ratio(m.main_power, m.shadow_power), sample(1));
+            });
         EXPECT_TRUE(untracked) << "without a shadow the powers are not tracked and the ratio reads 1";
 
-        cn::canceller_dut<guarded_pem<S>> on(transparent_pem<S>());
-        std::size_t                       first_diff = blocks;
-        bool                              unit_gain  = true;
-        run_loop<S>(on, r, r, k_no_swap, r.msg_db - 6.0, v, aux, blocks,
-                    [&](std::size_t blk, const cn::canceller_dut<guarded_pem<S>>& c, const std::vector<S>& e) {
-                        bool same = std::memcmp(&e_off[blk * k_block], e.data(), k_block * sizeof(S)) == 0;
-                        for (std::size_t i = 0; i < k_block; ++i) {
-                            same = same && cn::same_bits(est_off[blk * k_block + i], c.estimate(i));
-                        }
-                        if (first_diff == blocks && !same) {
-                            first_diff = blk;
-                        }
-                        unit_gain = unit_gain && is_zero(c.reading().microphones[0].guard.gain_db);
-                    });
+        cn::canceller_dut<guarded_pem<sample>> on(transparent_pem<sample>());
+        std::size_t                            first_diff = blocks;
+        bool                                   unit_gain  = true;
+        run_loop<sample>(
+            on, r, r, k_no_swap, r.msg_db - 6.0, v, aux, blocks,
+            [&](std::size_t blk, const cn::canceller_dut<guarded_pem<sample>>& c, const std::vector<sample>& e) {
+                bool same = std::memcmp(&e_off[blk * k_block], e.data(), k_block * sizeof(sample)) == 0;
+                for (std::size_t i = 0; i < k_block; ++i) {
+                    same = same && cn::same_bits(est_off[blk * k_block + i], c.estimate(i));
+                }
+                if (first_diff == blocks && !same) {
+                    first_diff = blk;
+                }
+                unit_gain = unit_gain && is_zero(c.reading().microphones[0].guard.gain_db);
+            });
         const auto m = on.reading().microphones[0];
         std::printf("[ howl guard ] %s: the shadow beside the main path over %zu blocks: first difference at %zu; "
                     "main %.3e, shadow %.3e, D %+.3f dB, A' %+.3f dB, the guard %s\n",
-                    format_name(S()), blocks, first_diff, static_cast<double>(m.main_power),
+                    format_name(sample()), blocks, first_diff, static_cast<double>(m.main_power),
                     static_cast<double>(m.shadow_power), db10(static_cast<double>(m.guard.shadow)),
                     db10(static_cast<double>(m.guard.uncertainty)), mode_name(m.guard.mode));
         EXPECT_EQ(first_diff, blocks) << "e or its estimate differs from block " << first_diff;
         EXPECT_TRUE(unit_gain) << "the guard ducking by 0 dB scales by exactly 1";
-        EXPECT_GT(m.main_power, S(0));
-        EXPECT_GT(m.shadow_power, S(0));
+        EXPECT_GT(m.main_power, sample(0));
+        EXPECT_GT(m.shadow_power, sample(0));
         EXPECT_EQ(m.guard.uncertainty, m.uncertainty) << "the guard reads the canceller's A'";
         EXPECT_EQ(m.guard.shadow, catenae::detail::canceller_shadow_ratio(m.main_power, m.shadow_power)) << "and its D";
     }
@@ -459,14 +461,14 @@ namespace {
     /// 200 blocks of white x into a canceller, y = x / 2.
     template <typename C>
     void identify(const C& c, typename C::state& st, typename C::workspace& ws, unsigned seed, std::size_t blocks) {
-        using S                = typename catenae::stage_traits<C>::input_port::value_type;
-        const std::vector<S> x = cn::white_near_end<S>(blocks * k_block, seed);
-        std::vector<S>       in(2 * k_block);
-        std::vector<S>       out(3 * k_block);
+        using sample                = typename catenae::stage_traits<C>::input_port::value_type;
+        const std::vector<sample> x = cn::white_near_end<sample>(blocks * k_block, seed);
+        std::vector<sample>       in(2 * k_block);
+        std::vector<sample>       out(3 * k_block);
         for (std::size_t blk = 0; blk < blocks; ++blk) {
             for (std::size_t i = 0; i < k_block; ++i) {
                 in[2 * i]     = x[blk * k_block + i];
-                in[2 * i + 1] = S(0.5) * x[blk * k_block + i];
+                in[2 * i + 1] = sample(0.5) * x[blk * k_block + i];
             }
             static_cast<void>(c.run(st, ws, in, out));
         }
@@ -480,54 +482,54 @@ namespace {
     // first part; here it is the guarded canceller without prewhitening.
     // @relation(CAT-CANCELLER-047, scope=function)
     TYPED_TEST(howl_guard_statistics_formats, UncertaintyRatioIsExactlyOneAtReset) {
-        using S = TypeParam;
-        for (const S decay : {S(1), S(0.5)}) {
-            catenae::canceller_numbers<S> n = cn::kalman_defaults<S>();
-            n.initial_uncertainty           = S(3);
-            n.uncertainty_decay             = decay;
-            const guarded_core<S>       core{guarded_core<S>::design_type::from_table(n, made<S>())};
-            cn::memory<guarded_core<S>> mem(core);
-            EXPECT_EQ(guarded_core<S>::reading(*mem.state).microphones[0].uncertainty, S(1)) << decay;
+        using sample = TypeParam;
+        for (const sample decay : {sample(1), sample(0.5)}) {
+            catenae::canceller_numbers<sample> n = cn::kalman_defaults<sample>();
+            n.initial_uncertainty                = sample(3);
+            n.uncertainty_decay                  = decay;
+            const guarded_core<sample>       core{guarded_core<sample>::design_type::from_table(n, made<sample>())};
+            cn::memory<guarded_core<sample>> mem(core);
+            EXPECT_EQ(guarded_core<sample>::reading(*mem.state).microphones[0].uncertainty, sample(1)) << decay;
             identify(core, *mem.state, *mem.workspace, 4, 200);
-            const S a = guarded_core<S>::reading(*mem.state).microphones[0].uncertainty;
-            std::printf("[ howl guard ] %s, decay %.1f: A' after 200 blocks %+.3f dB\n", format_name(S()),
+            const sample a = guarded_core<sample>::reading(*mem.state).microphones[0].uncertainty;
+            std::printf("[ howl guard ] %s, decay %.1f: A' after 200 blocks %+.3f dB\n", format_name(sample()),
                         static_cast<double>(decay), db10(static_cast<double>(a)));
-            EXPECT_LT(a, S(1)) << "identification shrinks the variance";
+            EXPECT_LT(a, sample(1)) << "identification shrinks the variance";
             core.reset(*mem.state);
-            EXPECT_EQ(guarded_core<S>::reading(*mem.state).microphones[0].uncertainty, S(1)) << decay;
+            EXPECT_EQ(guarded_core<sample>::reading(*mem.state).microphones[0].uncertainty, sample(1)) << decay;
         }
 
-        guarded_pem<S>             afc = transparent_pem<S>();
-        cn::memory<guarded_pem<S>> mem(afc);
-        auto                       m = guarded_pem<S>::reading(*mem.state).microphones[0];
-        EXPECT_EQ(m.uncertainty, S(1));
-        EXPECT_EQ(m.main_power, S(0));
-        EXPECT_EQ(m.shadow_power, S(0));
-        EXPECT_EQ(catenae::detail::canceller_shadow_ratio(m.main_power, m.shadow_power), S(1)) << "both powers 0";
+        guarded_pem<sample>             afc = transparent_pem<sample>();
+        cn::memory<guarded_pem<sample>> mem(afc);
+        auto                            m = guarded_pem<sample>::reading(*mem.state).microphones[0];
+        EXPECT_EQ(m.uncertainty, sample(1));
+        EXPECT_EQ(m.main_power, sample(0));
+        EXPECT_EQ(m.shadow_power, sample(0));
+        EXPECT_EQ(catenae::detail::canceller_shadow_ratio(m.main_power, m.shadow_power), sample(1)) << "both powers 0";
         identify(afc, *mem.state, *mem.workspace, 5, 200);
-        m = guarded_pem<S>::reading(*mem.state).microphones[0];
-        EXPECT_LT(m.uncertainty, S(1));
-        EXPECT_GT(m.main_power, S(0));
+        m = guarded_pem<sample>::reading(*mem.state).microphones[0];
+        EXPECT_LT(m.uncertainty, sample(1));
+        EXPECT_GT(m.main_power, sample(0));
         EXPECT_EQ(m.guard.uncertainty, m.uncertainty);
 
         // Frozen: the core does not adapt, so the shadow does not run and the powers hold.
-        const S                       pm     = m.main_power;
-        const S                       ps     = m.shadow_power;
-        catenae::canceller_numbers<S> frozen = cn::kalman_defaults<S>();
-        frozen.adapt                         = false;
-        afc.set_design(
-            guarded_pem<S>::design_type::from_table(frozen, cn::speech_numbers<S>(), transparent_guard<S>()));
+        const sample                       pm     = m.main_power;
+        const sample                       ps     = m.shadow_power;
+        catenae::canceller_numbers<sample> frozen = cn::kalman_defaults<sample>();
+        frozen.adapt                              = false;
+        afc.set_design(guarded_pem<sample>::design_type::from_table(frozen, cn::speech_numbers<sample>(),
+                                                                    transparent_guard<sample>()));
         identify(afc, *mem.state, *mem.workspace, 5, 20);
-        m = guarded_pem<S>::reading(*mem.state).microphones[0];
+        m = guarded_pem<sample>::reading(*mem.state).microphones[0];
         EXPECT_EQ(m.main_power, pm);
         EXPECT_EQ(m.shadow_power, ps);
 
         afc.reset(*mem.state);
-        m = guarded_pem<S>::reading(*mem.state).microphones[0];
-        EXPECT_EQ(m.uncertainty, S(1));
-        EXPECT_EQ(m.main_power, S(0));
-        EXPECT_EQ(m.shadow_power, S(0));
-        EXPECT_EQ(catenae::detail::canceller_shadow_ratio(m.main_power, m.shadow_power), S(1));
+        m = guarded_pem<sample>::reading(*mem.state).microphones[0];
+        EXPECT_EQ(m.uncertainty, sample(1));
+        EXPECT_EQ(m.main_power, sample(0));
+        EXPECT_EQ(m.shadow_power, sample(0));
+        EXPECT_EQ(catenae::detail::canceller_shadow_ratio(m.main_power, m.shadow_power), sample(1));
     }
 
 #endif
@@ -546,24 +548,25 @@ namespace {
 
     // @relation(CAT-CANCELLER-050, scope=function)
     TYPED_TEST(howl_guard_statistics_formats, UncertaintyRatioFallsOnAColdStart) {
-        using S                  = TypeParam;
+        using sample             = TypeParam;
         const std::size_t blocks = static_cast<std::size_t>(k_a_deadline_s * k_fs) / k_block;
         const std::size_t n      = blocks * k_block;
         for (const room* r : {&studio(), &cabin()}) {
             std::vector<double> t_cross;
             for (const unsigned seed : k_seeds) {
-                cn::canceller_dut<guarded_pem<S>> afc(transparent_pem<S>());
-                std::vector<double>               a(blocks);
-                run_loop<S>(afc, *r, *r, k_no_swap, r->msg_db - 6.0, cn::voiced_near_end<S>(n, seed, 160),
-                            backing_track<S>(n, seed), blocks,
-                            [&](std::size_t blk, const cn::canceller_dut<guarded_pem<S>>& c, const std::vector<S>&) {
-                                a[blk] = db10(static_cast<double>(c.reading().microphones[0].guard.uncertainty));
-                            });
+                cn::canceller_dut<guarded_pem<sample>> afc(transparent_pem<sample>());
+                std::vector<double>                    a(blocks);
+                run_loop<sample>(
+                    afc, *r, *r, k_no_swap, r->msg_db - 6.0, cn::voiced_near_end<sample>(n, seed, 160),
+                    backing_track<sample>(n, seed), blocks,
+                    [&](std::size_t blk, const cn::canceller_dut<guarded_pem<sample>>& c, const std::vector<sample>&) {
+                        a[blk] = db10(static_cast<double>(c.reading().microphones[0].guard.uncertainty));
+                    });
                 const std::size_t b = first_crossing(a, 0, k_a_level_db, false);
                 t_cross.push_back(b < blocks ? static_cast<double>(b * k_block) / k_fs
                                              : std::numeric_limits<double>::infinity());
-                std::printf("[ howl guard ] %s, %s, seed %u: A' below %.0f dB at %.3f s\n", format_name(S()), r->name,
-                            seed, k_a_level_db, t_cross.back());
+                std::printf("[ howl guard ] %s, %s, seed %u: A' below %.0f dB at %.3f s\n", format_name(sample()),
+                            r->name, seed, k_a_level_db, t_cross.back());
             }
             EXPECT_LE(median_of(t_cross), k_a_deadline_s) << r->name;
         }
@@ -579,21 +582,22 @@ namespace {
     // and 8.0 dB above the level at least.
     // @relation(CAT-CANCELLER-050, scope=function)
     TYPED_TEST(howl_guard_statistics_formats, UncertaintyRatioRefusesAHeldNote) {
-        using S                  = TypeParam;
+        using sample             = TypeParam;
         const std::size_t blocks = static_cast<std::size_t>(k_held_length_s * k_fs) / k_block;
         const std::size_t n      = blocks * k_block;
         for (const room* r : {&studio(), &cabin()}) {
             for (const unsigned seed : k_seeds) {
-                cn::canceller_dut<guarded_pem<S>> afc(transparent_pem<S>());
-                double                            lowest = 0.0;
-                run_loop<S>(
-                    afc, *r, *r, k_no_swap, r->msg_db - 6.0, cn::voiced_near_end<S>(n, seed, 160), std::vector<S>(),
-                    blocks, [&](std::size_t, const cn::canceller_dut<guarded_pem<S>>& c, const std::vector<S>&) {
+                cn::canceller_dut<guarded_pem<sample>> afc(transparent_pem<sample>());
+                double                                 lowest = 0.0;
+                run_loop<sample>(
+                    afc, *r, *r, k_no_swap, r->msg_db - 6.0, cn::voiced_near_end<sample>(n, seed, 160),
+                    std::vector<sample>(), blocks,
+                    [&](std::size_t, const cn::canceller_dut<guarded_pem<sample>>& c, const std::vector<sample>&) {
                         lowest =
                             std::min(lowest, db10(static_cast<double>(c.reading().microphones[0].guard.uncertainty)));
                     });
-                std::printf("[ howl guard ] %s, %s, seed %u: A' on a held note at least %+.3f dB\n", format_name(S()),
-                            r->name, seed, lowest);
+                std::printf("[ howl guard ] %s, %s, seed %u: A' on a held note at least %+.3f dB\n",
+                            format_name(sample()), r->name, seed, lowest);
                 EXPECT_GT(lowest, k_a_level_db) << r->name << " seed " << seed;
             }
         }
@@ -615,7 +619,7 @@ namespace {
 
     // @relation(CAT-CANCELLER-050, scope=function)
     TYPED_TEST(howl_guard_statistics_formats, ShadowRatioRisesOnAWalk) {
-        using S                                        = TypeParam;
+        using sample                                   = TypeParam;
         const std::size_t                         swap = static_cast<std::size_t>(k_d_swap_s * k_fs) / k_block;
         const std::size_t                         from = static_cast<std::size_t>(k_d_converged_from * k_fs) / k_block;
         const std::size_t                         blocks  = swap + k_d_deadline + 1;
@@ -626,13 +630,14 @@ namespace {
             const room&                      b = *walk.second;
             std::vector<std::vector<double>> d;
             for (const unsigned seed : k_seeds) {
-                cn::canceller_dut<guarded_pem<S>> afc(transparent_pem<S>());
-                std::vector<double>               ratio(blocks);
-                run_loop<S>(afc, a, b, swap, a.msg_db - 6.0, cn::voiced_near_end<S>(n, seed, 160),
-                            backing_track<S>(n, seed), blocks,
-                            [&](std::size_t blk, const cn::canceller_dut<guarded_pem<S>>& c, const std::vector<S>&) {
-                                ratio[blk] = db10(static_cast<double>(c.reading().microphones[0].guard.shadow));
-                            });
+                cn::canceller_dut<guarded_pem<sample>> afc(transparent_pem<sample>());
+                std::vector<double>                    ratio(blocks);
+                run_loop<sample>(
+                    afc, a, b, swap, a.msg_db - 6.0, cn::voiced_near_end<sample>(n, seed, 160),
+                    backing_track<sample>(n, seed), blocks,
+                    [&](std::size_t blk, const cn::canceller_dut<guarded_pem<sample>>& c, const std::vector<sample>&) {
+                        ratio[blk] = db10(static_cast<double>(c.reading().microphones[0].guard.shadow));
+                    });
                 d.push_back(std::move(ratio));
             }
             std::vector<double> med(blocks);
@@ -648,7 +653,7 @@ namespace {
             const std::size_t detect  = first_crossing(med, swap, k_d_level_db, true);
             std::printf("[ howl guard ] %s, %s -> %s, %zu seed(s): D's largest from %.0f s to the swap %+.3f dB, "
                         "above %.1f dB %+lld blocks after it\n",
-                        format_name(S()), a.name, b.name, d.size(), k_d_converged_from, pre_max, k_d_level_db,
+                        format_name(sample()), a.name, b.name, d.size(), k_d_converged_from, pre_max, k_d_level_db,
                         static_cast<long long>(detect) - static_cast<long long>(swap));
             EXPECT_LT(pre_max, k_d_level_db) << a.name << " -> " << b.name << ": a false alarm while converged";
             EXPECT_LE(detect - swap, k_d_deadline) << a.name << " -> " << b.name << ": the walk not seen in time";
@@ -670,15 +675,15 @@ namespace {
     // guard's check (test_howl_guard.cpp).
     // @relation(CAT-CANCELLER-DESIGN-015, CAT-CANCELLER-047, scope=function)
     TYPED_TEST(howl_guard_statistics_formats, MakesAGuardedDesignAndRefusesARescue) {
-        using S             = TypeParam;
-        using D             = typename guarded_pem<S>::design_type;
-        using spec          = typename D::spec_type;
-        const spec feedback = spec::feedback(static_cast<S>(k_fs), k_block);
-        const auto d        = D::make(feedback);
+        using sample        = TypeParam;
+        using design_t      = typename guarded_pem<sample>::design_type;
+        using spec          = typename design_t::spec_type;
+        const spec feedback = spec::feedback(static_cast<sample>(k_fs), k_block);
+        const auto d        = design_t::make(feedback);
         ASSERT_TRUE(d.has_value());
-        const guard_of<S> own  = made<S>(feedback.guard);
-        const auto&       got  = d->guard().numbers();
-        const auto&       want = own.numbers();
+        const guard_of<sample> own  = made<sample>(feedback.guard);
+        const auto&            got  = d->guard().numbers();
+        const auto&            want = own.numbers();
         EXPECT_EQ(got.d_threshold, want.d_threshold);
         EXPECT_EQ(got.a_threshold, want.a_threshold);
         EXPECT_EQ(got.shadow_smoothing, want.shadow_smoothing);
@@ -686,39 +691,41 @@ namespace {
         EXPECT_EQ(got.release_ticks, 1125u);
         EXPECT_EQ(d->guard().detector().growth_tick(), own.detector().growth_tick());
         std::printf("[ howl guard ] %s: the guarded design's shadow smoothing %.6f (MuTap's preset 0.9742)\n",
-                    format_name(S()), static_cast<double>(got.shadow_smoothing));
+                    format_name(sample()), static_cast<double>(got.shadow_smoothing));
 
         // What the guard's make() refuses, make() refuses with its status.
-        const auto policy  = catenae::howl_guard_policy<S>::defaults().with_max_strikes(17u);
-        const auto refused = guard_of<S>::make(feedback.guard.with_policy(policy), static_cast<S>(k_fs), k_block);
+        const auto policy = catenae::howl_guard_policy<sample>::defaults().with_max_strikes(17u);
+        const auto refused =
+            guard_of<sample>::make(feedback.guard.with_policy(policy), static_cast<sample>(k_fs), k_block);
         ASSERT_FALSE(refused.has_value());
-        const auto through = D::make(feedback.with_guard(feedback.guard.with_policy(policy)));
+        const auto through = design_t::make(feedback.with_guard(feedback.guard.with_policy(policy)));
         ASSERT_FALSE(through.has_value());
         EXPECT_EQ(through.error(), refused.error());
-        for (const S t : {S(0), S(-0.1), std::numeric_limits<S>::quiet_NaN(), std::numeric_limits<S>::infinity()}) {
-            const auto bad = D::make(feedback.with_guard(feedback.guard.with_shadow_time(t)));
+        for (const sample t : {sample(0), sample(-0.1), std::numeric_limits<sample>::quiet_NaN(),
+                               std::numeric_limits<sample>::infinity()}) {
+            const auto bad = design_t::make(feedback.with_guard(feedback.guard.with_shadow_time(t)));
             ASSERT_FALSE(bad.has_value()) << "shadow time " << t;
-            std::printf("[ howl guard ] %s: a shadow time of %g refused, status %d\n", format_name(S()),
+            std::printf("[ howl guard ] %s: a shadow time of %g refused, status %d\n", format_name(sample()),
                         static_cast<double>(t), static_cast<int>(bad.error()));
         }
-        for (const S a : {S(0), S(1.5)}) {
-            const auto bad = D::make(feedback.with_shadow_transition(a));
+        for (const sample a : {sample(0), sample(1.5)}) {
+            const auto bad = design_t::make(feedback.with_shadow_transition(a));
             ASSERT_FALSE(bad.has_value()) << "shadow transition " << a;
-            std::printf("[ howl guard ] %s: a shadow transition of %g refused, status %d\n", format_name(S()),
+            std::printf("[ howl guard ] %s: a shadow transition of %g refused, status %d\n", format_name(sample()),
                         static_cast<double>(a), static_cast<int>(bad.error()));
         }
-        using as_long = catenae::canceller<S, 1, 1, k_block, k_parts, catenae::kalman, cn::speech_whitening<S>,
-                                           guard_of<S>, k_parts>;
+        using as_long = catenae::canceller<sample, 1, 1, k_block, k_parts, catenae::kalman,
+                                           cn::speech_whitening<sample>, guard_of<sample>, k_parts>;
         EXPECT_TRUE(as_long::design_type::make(feedback).has_value()) << "a shadow as long as the filter";
 
         // A rescue with a guard is unsupported; the same spec without one makes.
-        using core_d       = typename guarded_core<S>::design_type;
-        using unguarded_d  = catenae::canceller_design<S, 1, 1, k_block>;
-        const auto echo    = core_d::spec_type::echo(static_cast<S>(k_fs));
+        using core_d       = typename guarded_core<sample>::design_type;
+        using unguarded_d  = catenae::canceller_design<sample, 1, 1, k_block>;
+        const auto echo    = core_d::spec_type::echo(static_cast<sample>(k_fs));
         const auto rescued = core_d::make(echo);
         ASSERT_FALSE(rescued.has_value());
         EXPECT_EQ(rescued.error(), status::unsupported);
-        EXPECT_TRUE(unguarded_d::make(unguarded_d::spec_type::echo(static_cast<S>(k_fs))).has_value())
+        EXPECT_TRUE(unguarded_d::make(unguarded_d::spec_type::echo(static_cast<sample>(k_fs))).has_value())
             << "the echo preset's rescues make without a guard";
     }
 
@@ -728,22 +735,25 @@ namespace {
     // guard's detector the loop it reads, in frames, which a detector made at that period has.
     // @relation(CAT-CANCELLER-DESIGN-016, CAT-CANCELLER-049, scope=function)
     TYPED_TEST(howl_guard_statistics_formats, GuardedTablesAndTheLoopPeriod) {
-        using S = TypeParam;
-        using D = typename guarded_core<S>::design_type;
-        CATENAE_EXPECT_NO_CHECK(static_cast<void>(D::from_table(cn::kalman_defaults<S>(), made<S>())));
-        catenae::canceller_numbers<S> rescue = cn::kalman_defaults<S>();
-        rescue.rescue_drop_ratio             = S(0.5);
-        CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(D::from_table(rescue, made<S>())));
-        catenae::canceller_numbers<S> broken = cn::kalman_defaults<S>();
-        broken.shadow_transition             = S(0);
-        CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(D::from_table(broken, made<S>())));
-        CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(guarded_pem<S>::design_type::from_table(
-                                                                 broken, cn::speech_numbers<S>(), made<S>())));
+        using sample   = TypeParam;
+        using design_t = typename guarded_core<sample>::design_type;
+        CATENAE_EXPECT_NO_CHECK(static_cast<void>(design_t::from_table(cn::kalman_defaults<sample>(), made<sample>())));
+        catenae::canceller_numbers<sample> rescue = cn::kalman_defaults<sample>();
+        rescue.rescue_drop_ratio                  = sample(0.5);
+        CATENAE_EXPECT_CHECK(catenae::check::table_rejected,
+                             static_cast<void>(design_t::from_table(rescue, made<sample>())));
+        catenae::canceller_numbers<sample> broken = cn::kalman_defaults<sample>();
+        broken.shadow_transition                  = sample(0);
+        CATENAE_EXPECT_CHECK(catenae::check::table_rejected,
+                             static_cast<void>(design_t::from_table(broken, made<sample>())));
+        CATENAE_EXPECT_CHECK(catenae::check::table_rejected,
+                             static_cast<void>(guarded_pem<sample>::design_type::from_table(
+                                 broken, cn::speech_numbers<sample>(), made<sample>())));
 
-        const D    d       = D::from_table(cn::kalman_defaults<S>(), made<S>());
-        const auto policy  = catenae::howl_guard_policy<S>::defaults().with_d_db(S(-3)).with_a_db(S(-30));
-        const auto other   = made<S>(guard_of<S>::spec_type::defaults().with_policy(policy));
-        const D    swapped = d.with_guard(other);
+        const design_t d  = design_t::from_table(cn::kalman_defaults<sample>(), made<sample>());
+        const auto policy = catenae::howl_guard_policy<sample>::defaults().with_d_db(sample(-3)).with_a_db(sample(-30));
+        const auto other  = made<sample>(guard_of<sample>::spec_type::defaults().with_policy(policy));
+        const design_t swapped = d.with_guard(other);
         EXPECT_EQ(swapped.guard().numbers().d_threshold, other.numbers().d_threshold);
         EXPECT_EQ(swapped.guard().numbers().a_threshold, other.numbers().a_threshold);
         EXPECT_NE(swapped.guard().numbers().d_threshold, d.guard().numbers().d_threshold);
@@ -751,25 +761,25 @@ namespace {
         EXPECT_EQ(swapped.numbers().initial_uncertainty, d.numbers().initial_uncertainty);
 
         // The detector's default loop is 10 ms, 480 frames; at 960 its growth per tick halves.
-        auto spec_960                 = guard_of<S>::spec_type::defaults();
-        spec_960.detector.loop_period = S(0.02);
-        const D looped                = d.with_loop_period(960);
-        const S tick_480              = d.guard().detector().growth_tick();
-        const S tick_960              = looped.guard().detector().growth_tick();
+        auto spec_960                 = guard_of<sample>::spec_type::defaults();
+        spec_960.detector.loop_period = sample(0.02);
+        const design_t looped         = d.with_loop_period(960);
+        const sample   tick_480       = d.guard().detector().growth_tick();
+        const sample   tick_960       = looped.guard().detector().growth_tick();
         std::printf("[ howl guard ] %s: the detector's growth per tick %.6g dB at 480 frames, %.6g at 960\n",
-                    format_name(S()), static_cast<double>(tick_480), static_cast<double>(tick_960));
-        EXPECT_EQ(tick_960, made<S>(spec_960).detector().growth_tick());
+                    format_name(sample()), static_cast<double>(tick_480), static_cast<double>(tick_960));
+        EXPECT_EQ(tick_960, made<sample>(spec_960).detector().growth_tick());
         EXPECT_EQ(d.with_loop_period(480).guard().detector().growth_tick(), tick_480);
         EXPECT_NE(tick_960, tick_480);
         EXPECT_EQ(looped.guard().numbers().trip_ticks, d.guard().numbers().trip_ticks);
 
         // The guard's thresholds from a soundcheck are written back by set_design().
-        guarded_core<S>             c{d};
-        cn::memory<guarded_core<S>> mem(c);
-        c.set_design(c.design().with_guard(c.design().guard().with_thresholds(0, S(-2), S(-25))));
+        guarded_core<sample>             c{d};
+        cn::memory<guarded_core<sample>> mem(c);
+        c.set_design(c.design().with_guard(c.design().guard().with_thresholds(0, sample(-2), sample(-25))));
         EXPECT_NE(c.design().guard().d_threshold(0), d.guard().d_threshold(0));
         EXPECT_NE(c.design().guard().a_threshold(0), d.guard().a_threshold(0));
-        EXPECT_EQ(guarded_core<S>::reading(*mem.state).microphones[0].guard.mode, catenae::howl_guard_mode::arming)
+        EXPECT_EQ(guarded_core<sample>::reading(*mem.state).microphones[0].guard.mode, catenae::howl_guard_mode::arming)
             << "a design set between calls keeps the state";
     }
 
@@ -780,13 +790,14 @@ namespace {
     // the frames either side are divided: the guard's clear, and its soundcheck's start and end.
     // @relation(CAT-CANCELLER-048, scope=function)
     TYPED_TEST(howl_guard_statistics_formats, EventsAreExactAtASplit) {
-        using S = TypeParam;
-        using C = small_guarded<S>;
-        const C c{
-            C::design_type::from_table(cn::kalman_defaults<S>(), made<S>(guard_of<S>::spec_type::defaults(), 16))};
-        const auto events = std::make_tuple([](const C& s, typename C::state& st) { s.clear(st); },
-                                            [](const C& s, typename C::state& st) { s.begin_soundcheck(st); },
-                                            [](const C& s, typename C::state& st) { s.end_soundcheck(st); });
+        using sample      = TypeParam;
+        using canceller_t = small_guarded<sample>;
+        const canceller_t c{canceller_t::design_type::from_table(
+            cn::kalman_defaults<sample>(), made<sample>(guard_of<sample>::spec_type::defaults(), 16))};
+        const auto        events =
+            std::make_tuple([](const canceller_t& s, typename canceller_t::state& st) { s.clear(st); },
+                            [](const canceller_t& s, typename canceller_t::state& st) { s.begin_soundcheck(st); },
+                            [](const canceller_t& s, typename canceller_t::state& st) { s.end_soundcheck(st); });
         EXPECT_TRUE(catenae_test::events_are_exact_at_a_split(c, events));
         EXPECT_TRUE(catenae_test::events_are_exact_at_a_split(c, events, catenae_test::no_controls{}, 1600));
     }
@@ -798,14 +809,14 @@ namespace {
     // numbers hold exactly and any division into calls gives the same bits.
     // @relation(CAT-CANCELLER-046, scope=function)
     TYPED_TEST(howl_guard_statistics_formats, AGuardedCancellerIsAStage) {
-        using S = TypeParam;
-        using C = small_guarded<S>;
-        const C c{
-            C::design_type::from_table(cn::kalman_defaults<S>(), made<S>(guard_of<S>::spec_type::defaults(), 16))};
-        static_assert(catenae::is_stage<C>::value, "a stage");
+        using sample      = TypeParam;
+        using canceller_t = small_guarded<sample>;
+        const canceller_t c{canceller_t::design_type::from_table(
+            cn::kalman_defaults<sample>(), made<sample>(guard_of<sample>::spec_type::defaults(), 16))};
+        static_assert(catenae::is_stage<canceller_t>::value, "a stage");
         // A guarded double canceller's state is 32 kB, which a driver holds on the stack: two of
         // them pass the M4's and the M33's 64 kB, so there in float alone.
-        if (std::is_same<S, float>::value || CATENAE_TEST_CANCELLER_LONG) {
+        if (std::is_same<sample, float>::value || CATENAE_TEST_CANCELLER_LONG) {
             EXPECT_TRUE(catenae_test::reset_ignores_storage(c));
             EXPECT_TRUE(catenae_test::counts_are_exact(c));
             EXPECT_TRUE(catenae_test::arrival_numbers_hold(c, true));
@@ -843,21 +854,22 @@ namespace {
     // x86-64: in float 328 bytes at one and 408 at eight, in double 544 and 680.
     // @relation(CAT-CANCELLER-049, scope=function)
     TYPED_TEST(howl_guard_statistics_formats, AGuardedDesignIsExemptFromTheLimit) {
-        using S = TypeParam;
-        print_size<S, 1>();
-        print_size<S, 2>();
-        print_size<S, 4>();
-        print_size<S, 8>();
+        using sample = TypeParam;
+        print_size<sample, 1>();
+        print_size<sample, 2>();
+        print_size<sample, 4>();
+        print_size<sample, 8>();
 #if defined(__x86_64__) || defined(_M_X64)
         const std::size_t want[] = {
-            std::is_same<S, float>::value ? 328u : 544u, std::is_same<S, float>::value ? 336u : 560u,
-            std::is_same<S, float>::value ? 360u : 600u, std::is_same<S, float>::value ? 408u : 680u};
-        EXPECT_EQ(sizeof(sized<S, 1>), want[0]);
-        EXPECT_EQ(sizeof(sized<S, 2>), want[1]);
-        EXPECT_EQ(sizeof(sized<S, 4>), want[2]);
-        EXPECT_EQ(sizeof(sized<S, 8>), want[3]);
+            std::is_same<sample, float>::value ? 328u : 544u, std::is_same<sample, float>::value ? 336u : 560u,
+            std::is_same<sample, float>::value ? 360u : 600u, std::is_same<sample, float>::value ? 408u : 680u};
+        EXPECT_EQ(sizeof(sized<sample, 1>), want[0]);
+        EXPECT_EQ(sizeof(sized<sample, 2>), want[1]);
+        EXPECT_EQ(sizeof(sized<sample, 4>), want[2]);
+        EXPECT_EQ(sizeof(sized<sample, 8>), want[3]);
 #endif
-        EXPECT_EQ(sizeof(sized<S, 1>), sizeof(typename sized<S, 1>::design_type)) << "the canceller is its design";
+        EXPECT_EQ(sizeof(sized<sample, 1>), sizeof(typename sized<sample, 1>::design_type))
+            << "the canceller is its design";
     }
 
 
@@ -865,15 +877,19 @@ namespace {
     // events, as MuTap's new getters are.
     // @relation(CAT-CANCELLER-048, scope=function)
     TEST(howl_guard_statistics, NewGettersAreNoexcept) {
-        using C = guarded_pem<float>;
-        static_assert(noexcept(C::reading(std::declval<const C::state&>())), "the reading");
-        static_assert(noexcept(C::bus_gain(std::declval<const C::state&>())), "the bus gain");
-        static_assert(noexcept(std::declval<const C&>().clear(std::declval<C::state&>())), "clear");
-        static_assert(noexcept(std::declval<const C&>().begin_soundcheck(std::declval<C::state&>())), "begin");
-        static_assert(noexcept(std::declval<const C&>().end_soundcheck(std::declval<C::state&>())), "end");
+        using canceller_t = guarded_pem<float>;
+        static_assert(noexcept(canceller_t::reading(std::declval<const canceller_t::state&>())), "the reading");
+        static_assert(noexcept(canceller_t::bus_gain(std::declval<const canceller_t::state&>())), "the bus gain");
+        static_assert(noexcept(std::declval<const canceller_t&>().clear(std::declval<canceller_t::state&>())), "clear");
+        static_assert(
+            noexcept(std::declval<const canceller_t&>().begin_soundcheck(std::declval<canceller_t::state&>())),
+            "begin");
+        static_assert(noexcept(std::declval<const canceller_t&>().end_soundcheck(std::declval<canceller_t::state&>())),
+                      "end");
         static_assert(noexcept(catenae::detail::canceller_shadow_ratio(0.0f, 0.0f)), "the ratio");
-        static_assert(noexcept(std::declval<const C::design_type&>().with_loop_period(480u)), "the loop period");
-        static_assert(noexcept(std::declval<const C::design_type&>().guard()), "the guard");
+        static_assert(noexcept(std::declval<const canceller_t::design_type&>().with_loop_period(480u)),
+                      "the loop period");
+        static_assert(noexcept(std::declval<const canceller_t::design_type&>().guard()), "the guard");
         SUCCEED();
     }
 

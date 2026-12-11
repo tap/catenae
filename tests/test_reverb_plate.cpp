@@ -26,6 +26,7 @@
 #include <cstring>
 #include <memory>
 #include <type_traits>
+#include <utility>
 #include <vector>
 
 #if defined(CATENAE_TEST_CLAIMS)
@@ -120,17 +121,19 @@ namespace {
     // return.
     // @relation(CAT-STAGE-009, CAT-STAGE-010, CAT-STAGE-011, CAT-STAGE-012, scope=function)
     TYPED_TEST(reverb_plate_formats, PlateMeetsTheStageContract) {
-        using S = TypeParam;
-        const small_plate<S> plate(cn::plate_design<S>::paper(2000));
+        using sample = TypeParam;
+        const small_plate<sample> plate(cn::plate_design<sample>::paper(2000));
         EXPECT_TRUE(catenae_test::reset_ignores_storage(plate));
         EXPECT_TRUE(catenae_test::counts_are_exact(plate));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(plate, false));
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(plate));
-        const small_plate<S, 16> late(
-            cn::plate_design<S>::paper(2000).with_predelay(7).with_decay(S(0.85)).with_output(cn::plate_return::mid));
+        const small_plate<sample, 16> late(cn::plate_design<sample>::paper(2000)
+                                               .with_predelay(7)
+                                               .with_decay(sample(0.85))
+                                               .with_output(cn::plate_return::mid));
         EXPECT_TRUE(catenae_test::reset_ignores_storage(late));
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(late));
-        static_assert(sizeof(small_plate<S>) <= 512, "a stage's configuration is at most 512 bytes");
+        static_assert(sizeof(small_plate<sample>) <= 512, "a stage's configuration is at most 512 bytes");
     }
 
 
@@ -142,9 +145,9 @@ namespace {
     // paper's values and refuses a parameter outside its range.
     // @relation(CAT-FEEDBACK-LOOP-011, scope=function)
     TYPED_TEST(reverb_plate_formats, PlateIsThePapersFigure) {
-        using S           = TypeParam;
-        using paper_at    = cn::dattorro_plate<S, cn::plate_paper_rate, 32>;
-        const auto design = cn::plate_design<S>::paper(cn::plate_paper_rate);
+        using sample      = TypeParam;
+        using paper_at    = cn::dattorro_plate<sample, cn::plate_paper_rate, 32>;
+        const auto design = cn::plate_design<sample>::paper(cn::plate_paper_rate);
         const auto plate  = paper_at::make(design);
         ASSERT_TRUE(plate.has_value());
         for (std::size_t i = 0; i < 12; ++i) {
@@ -155,44 +158,45 @@ namespace {
         for (std::size_t k = 0; k < 14; ++k) {
             EXPECT_EQ(plate->tap(k), taps[k]) << "tap " << k;
         }
-        const cn::plate48<S> at48(cn::plate_design<S>::paper(48000));
+        const cn::plate48<sample> at48(cn::plate_design<sample>::paper(48000));
         EXPECT_EQ(at48.length(5), 7182u); // 4453 x 48000 / 29761 = 7182.1
         EXPECT_EQ(at48.tap(0), 429u);     // 266 x 48000 / 29761 = 429.02
 
-        const S first = S(0.6)
-                        * (-design.decay_diffusion_1
-                           * (design.input_diffusion_2
-                              * (design.input_diffusion_2
-                                 * (design.input_diffusion_1 * (design.input_diffusion_1 * design.bandwidth)))));
-        std::vector<S> x(400, S(0));
-        x[0]                 = S(1);
+        const sample first = sample(0.6)
+                             * (-design.decay_diffusion_1
+                                * (design.input_diffusion_2
+                                   * (design.input_diffusion_2
+                                      * (design.input_diffusion_1 * (design.input_diffusion_1 * design.bandwidth)))));
+        std::vector<sample> x(400, sample(0));
+        x[0]                 = sample(1);
         const auto at_return = [&](cn::plate_return r, std::uint32_t predelay) {
             return cn::plate_run(paper_at(design.with_output(r).with_predelay(predelay)), x, 64);
         };
         for (const std::uint32_t predelay : {0u, 9u}) {
-            const std::vector<S> left  = at_return(cn::plate_return::left, predelay);
-            const std::vector<S> right = at_return(cn::plate_return::right, predelay);
-            const std::vector<S> mid   = at_return(cn::plate_return::mid, predelay);
+            const std::vector<sample> left  = at_return(cn::plate_return::left, predelay);
+            const std::vector<sample> right = at_return(cn::plate_return::right, predelay);
+            const std::vector<sample> mid   = at_return(cn::plate_return::mid, predelay);
             for (std::size_t i = 0; i < x.size(); ++i) {
                 if (i <= 266 + predelay) {
-                    EXPECT_EQ(left[i], i == 266 + predelay ? first : S(0)) << "frame " << i;
+                    EXPECT_EQ(left[i], i == 266 + predelay ? first : sample(0)) << "frame " << i;
                 }
                 if (i <= 353 + predelay) {
-                    EXPECT_EQ(right[i], i == 353 + predelay ? first : S(0)) << "frame " << i;
+                    EXPECT_EQ(right[i], i == 353 + predelay ? first : sample(0)) << "frame " << i;
                 }
-                EXPECT_EQ(mid[i], S(0.5) * (left[i] + right[i])) << "frame " << i;
+                EXPECT_EQ(mid[i], sample(0.5) * (left[i] + right[i])) << "frame " << i;
             }
         }
 
         EXPECT_FALSE(paper_at::make(design.with_sample_rate(0)).has_value());
         EXPECT_FALSE(paper_at::make(design.with_sample_rate(cn::plate_paper_rate + 1)).has_value());
         EXPECT_FALSE(paper_at::make(design.with_predelay(33)).has_value());
-        EXPECT_FALSE(paper_at::make(design.with_bandwidth(S(0))).has_value());
-        EXPECT_FALSE(paper_at::make(design.with_decay(S(1))).has_value());
-        EXPECT_FALSE(paper_at::make(design.with_damping(S(1))).has_value());
-        EXPECT_FALSE(paper_at::make(design.with_input_diffusion_1(S(-0.1))).has_value());
-        EXPECT_FALSE(paper_at::make(design.with_decay_diffusion_2(S(1))).has_value());
-        EXPECT_TRUE(paper_at::make(design.with_bandwidth(S(1)).with_decay(S(0)).with_damping(S(0))).has_value());
+        EXPECT_FALSE(paper_at::make(design.with_bandwidth(sample(0))).has_value());
+        EXPECT_FALSE(paper_at::make(design.with_decay(sample(1))).has_value());
+        EXPECT_FALSE(paper_at::make(design.with_damping(sample(1))).has_value());
+        EXPECT_FALSE(paper_at::make(design.with_input_diffusion_1(sample(-0.1))).has_value());
+        EXPECT_FALSE(paper_at::make(design.with_decay_diffusion_2(sample(1))).has_value());
+        EXPECT_TRUE(
+            paper_at::make(design.with_bandwidth(sample(1)).with_decay(sample(0)).with_damping(sample(0))).has_value());
     }
 
 
@@ -201,17 +205,17 @@ namespace {
     // plate's own return, either return, over calls of any size.
     // @relation(CAT-PARALLEL-003, CAT-MIX-001, scope=function)
     TYPED_TEST(reverb_plate_formats, MixIsTheCrossfadeOfDryAndReturn) {
-        using S                              = TypeParam;
+        using sample                         = TypeParam;
         const std::size_t              n     = 64 * 100;
-        const std::vector<S>           x     = test_signal<S>(n);
+        const std::vector<sample>      x     = test_signal<sample>(n);
         const std::vector<std::size_t> calls = {64, 200, 7, 64, 1, 300, 364};
-        const auto                     paper = cn::plate_design<S>::paper(8000).with_decay(S(0.7));
+        const auto                     paper = cn::plate_design<sample>::paper(8000).with_decay(sample(0.7));
         for (const cn::plate_return which : {cn::plate_return::left, cn::plate_return::mid}) {
-            const mix_plate<S>   plate(paper.with_output(which));
-            const std::vector<S> r     = cn::plate_run(plate, x, n);
-            auto                 chain = cn::reverb_mix(plate, S(0.7), S(0.3));
-            const std::vector<S> y     = run_chain(chain, x, calls);
-            EXPECT_LT(worst_from_crossfade(y, x, r, S(0.7), S(0.3)), crossfade_allowance<S>())
+            const mix_plate<sample>   plate(paper.with_output(which));
+            const std::vector<sample> r     = cn::plate_run(plate, x, n);
+            auto                      chain = cn::reverb_mix(plate, sample(0.7), sample(0.3));
+            const std::vector<sample> y     = run_chain(chain, x, calls);
+            EXPECT_LT(worst_from_crossfade(y, x, r, sample(0.7), sample(0.3)), crossfade_allowance<sample>())
                 << (which == cn::plate_return::left ? "left" : "mid");
         }
     }
@@ -221,39 +225,40 @@ namespace {
     // calls applies from the next frame, the plate running on; and the mix has no latency.
     // @relation(CAT-MIX-002, CAT-PARALLEL-003, scope=function)
     TYPED_TEST(reverb_plate_formats, WetEndpointsAndLiveChanges) {
-        using S                = TypeParam;
-        const std::size_t    n = 64 * 100;
-        const std::vector<S> x = test_signal<S>(n);
-        const mix_plate<S>   plate(cn::plate_design<S>::paper(8000));
-        const std::vector<S> r   = cn::plate_run(plate, x, n);
-        auto                 dry = cn::reverb_mix(plate, S(1), S(0));
-        auto                 wet = cn::reverb_mix(plate, S(0), S(1));
+        using sample                = TypeParam;
+        const std::size_t         n = 64 * 100;
+        const std::vector<sample> x = test_signal<sample>(n);
+        const mix_plate<sample>   plate(cn::plate_design<sample>::paper(8000));
+        const std::vector<sample> r   = cn::plate_run(plate, x, n);
+        auto                      dry = cn::reverb_mix(plate, sample(1), sample(0));
+        auto                      wet = cn::reverb_mix(plate, sample(0), sample(1));
         EXPECT_TRUE(catenae_test::bit_equal(run_chain(dry, x, {64}), x));
         EXPECT_TRUE(catenae_test::bit_equal(run_chain(wet, x, {64}), r));
 
-        auto chain = cn::reverb_mix(plate, S(0.7), S(0.3));
+        auto chain = cn::reverb_mix(plate, sample(0.7), sample(0.3));
         EXPECT_EQ(chain.latency().nominal, 0.0f);
         EXPECT_EQ(chain.latency().deviation, 0.0f);
         using traits = catenae::stage_traits<decltype(chain)>;
         auto st      = std::make_unique<typename traits::state>();
         auto ws      = std::make_unique<typename traits::workspace>();
         traits::reset(chain, *st);
-        std::vector<S>    y(n, S(0));
-        const std::size_t half = n / 2;
-        EXPECT_EQ(chain.process(*st, *ws, catenae::span<const S>(x.data(), half), catenae::span<S>(y.data(), half)),
+        std::vector<sample> y(n, sample(0));
+        const std::size_t   half = n / 2;
+        EXPECT_EQ(
+            chain.process(*st, *ws, catenae::span<const sample>(x.data(), half), catenae::span<sample>(y.data(), half)),
+            half);
+        catenae::apply_design<2>(chain, catenae::mix_design<sample, 2, 1>{{sample(0.5), sample(0.5)}, 0u});
+        EXPECT_EQ(chain.process(*st, *ws, catenae::span<const sample>(x.data() + half, half),
+                                catenae::span<sample>(y.data() + half, half)),
                   half);
-        catenae::apply_design<2>(chain, catenae::mix_design<S, 2, 1>{{S(0.5), S(0.5)}, 0u});
-        EXPECT_EQ(chain.process(*st, *ws, catenae::span<const S>(x.data() + half, half),
-                                catenae::span<S>(y.data() + half, half)),
-                  half);
-        const std::vector<S> first(y.begin(), y.begin() + static_cast<std::ptrdiff_t>(half));
-        const std::vector<S> second(y.begin() + static_cast<std::ptrdiff_t>(half), y.end());
-        const std::vector<S> x1(x.begin(), x.begin() + static_cast<std::ptrdiff_t>(half));
-        const std::vector<S> x2(x.begin() + static_cast<std::ptrdiff_t>(half), x.end());
-        const std::vector<S> r1(r.begin(), r.begin() + static_cast<std::ptrdiff_t>(half));
-        const std::vector<S> r2(r.begin() + static_cast<std::ptrdiff_t>(half), r.end());
-        EXPECT_LT(worst_from_crossfade(first, x1, r1, S(0.7), S(0.3)), crossfade_allowance<S>());
-        EXPECT_LT(worst_from_crossfade(second, x2, r2, S(0.5), S(0.5)), crossfade_allowance<S>());
+        const std::vector<sample> first(y.begin(), y.begin() + static_cast<std::ptrdiff_t>(half));
+        const std::vector<sample> second(y.begin() + static_cast<std::ptrdiff_t>(half), y.end());
+        const std::vector<sample> x1(x.begin(), x.begin() + static_cast<std::ptrdiff_t>(half));
+        const std::vector<sample> x2(x.begin() + static_cast<std::ptrdiff_t>(half), x.end());
+        const std::vector<sample> r1(r.begin(), r.begin() + static_cast<std::ptrdiff_t>(half));
+        const std::vector<sample> r2(r.begin() + static_cast<std::ptrdiff_t>(half), r.end());
+        EXPECT_LT(worst_from_crossfade(first, x1, r1, sample(0.7), sample(0.3)), crossfade_allowance<sample>());
+        EXPECT_LT(worst_from_crossfade(second, x2, r2, sample(0.5), sample(0.5)), crossfade_allowance<sample>());
     }
 
 
@@ -261,65 +266,79 @@ namespace {
     // without.
     // @relation(CAT-FEEDBACK-LOOP-001, scope=function)
     TYPED_TEST(reverb_plate_formats, StagesFitTheChainSlot) {
-        using S = TypeParam;
-        static_assert(catenae::is_stage<cn::plate48<S>>::value, "the plate is a stage");
-        static_assert(catenae::stage_traits<cn::plate48<S>>::input_group == 1, "frame by frame");
-        static_assert(sizeof(cn::plate48<S>) <= 512, "a stage's configuration is at most 512 bytes");
-        using forward = cn::plate_forward_type<S>;
-        static_assert(std::is_same<typename catenae::stage_traits<forward>::input_port, catenae::port<S, 3>>::value,
-                      "the references, the residuals and the estimates");
-        static_assert(std::is_same<typename catenae::stage_traits<forward>::output_port, catenae::port<S, 1>>::value,
-                      "the feeds");
+        using sample = TypeParam;
+        static_assert(catenae::is_stage<cn::plate48<sample>>::value, "the plate is a stage");
+        static_assert(catenae::stage_traits<cn::plate48<sample>>::input_group == 1, "frame by frame");
+        static_assert(sizeof(cn::plate48<sample>) <= 512, "a stage's configuration is at most 512 bytes");
+        using forward = cn::plate_forward_type<sample>;
         static_assert(
-            std::is_same<typename catenae::stage_traits<cn::karaoke_loop<S>>::input_port, catenae::port<S, 1>>::value,
-            "the microphone");
+            std::is_same<typename catenae::stage_traits<forward>::input_port, catenae::port<sample, 3>>::value,
+            "the references, the residuals and the estimates");
         static_assert(
-            std::is_same<typename catenae::stage_traits<cn::bus_loop<S>>::input_port, catenae::port<S, 2>>::value,
-            "the microphone and the backing track");
-        const forward chain = cn::plate_forward<S>(0.0, cn::plate_design<S>::paper(48000), 0.7, 0.3);
+            std::is_same<typename catenae::stage_traits<forward>::output_port, catenae::port<sample, 1>>::value,
+            "the feeds");
+        static_assert(std::is_same<typename catenae::stage_traits<cn::karaoke_loop<sample>>::input_port,
+                                   catenae::port<sample, 1>>::value,
+                      "the microphone");
+        static_assert(std::is_same<typename catenae::stage_traits<cn::bus_loop<sample>>::input_port,
+                                   catenae::port<sample, 2>>::value,
+                      "the microphone and the backing track");
+        const forward chain = cn::plate_forward<sample>(0.0, cn::plate_design<sample>::paper(48000), 0.7, 0.3);
         EXPECT_EQ(chain.latency().nominal, 0.0f);
     }
 
 #if CATENAE_TEST_CANCELLER_LONG
 
+    /// The plate's largest output after 1000 frames of full scale alternating and the tail, and
+    /// after the practical tail, streamed a block at a time: at decay 0.85 the tail is longer than
+    /// the M55's heap holds as a signal.
+    template <typename Plate>
+    std::pair<double, double> after_tails(const Plate& plate, std::size_t tail, std::size_t practical) {
+        using sample = typename catenae::stage_traits<Plate>::input_port::value_type;
+        auto st      = std::make_unique<typename Plate::state>();
+        catenae::stage_traits<Plate>::reset(plate, *st);
+        catenae::no_workspace     ws{};
+        constexpr std::size_t     block = 512;
+        std::array<sample, block> x{};
+        std::array<sample, block> y{};
+        const std::size_t         total   = 1000 + tail + 1000;
+        double                    after_p = 0.0;
+        double                    after_t = 0.0;
+        for (std::size_t at = 0; at < total; at += block) {
+            const std::size_t b = std::min(block, total - at);
+            for (std::size_t i = 0; i < b; ++i) {
+                x[i] = at + i < 1000 ? ((at + i) % 2 == 0 ? sample(1) : sample(-1)) : sample(0);
+            }
+            static_cast<void>(
+                plate.run(*st, ws, catenae::span<const sample>(x.data(), b), catenae::span<sample>(y.data(), b)));
+            for (std::size_t i = 0; i < b; ++i) {
+                const double v = std::fabs(static_cast<double>(y[i]));
+                if (at + i >= 1000 + practical) {
+                    after_p = std::max(after_p, v);
+                }
+                if (at + i >= 1000 + tail) {
+                    after_t = std::max(after_t, v);
+                }
+            }
+        }
+        return {after_t, after_p};
+    }
+
+
     // After any input within full scale and its tail of zeros the plate is within its residue,
     // float's smallest normal value, and after its practical tail within 120 dB of full scale.
     // @relation(CAT-STAGE-019, scope=function)
     TYPED_TEST(reverb_plate_formats, PlateFallsSilentWithinItsTail) {
-        using S = TypeParam;
+        using sample = TypeParam;
         for (const double decay : {0.5, 0.85}) {
-            const small_plate<S> plate(cn::plate_design<S>::paper(2000).with_decay(static_cast<S>(decay)));
-            const std::size_t    tail      = plate.tail_frames();
-            const std::size_t    practical = plate.practical_tail_frames();
+            const small_plate<sample> plate(
+                cn::plate_design<sample>::paper(2000).with_decay(static_cast<sample>(decay)));
+            const std::size_t tail      = plate.tail_frames();
+            const std::size_t practical = plate.practical_tail_frames();
             ASSERT_LT(practical, tail);
-            // Streamed a block at a time: at decay 0.85 the tail is longer than the M55's heap holds
-            // as a signal.
-            auto st = std::make_unique<typename small_plate<S>::state>();
-            catenae::stage_traits<small_plate<S>>::reset(plate, *st);
-            catenae::no_workspace ws{};
-            constexpr std::size_t block = 512;
-            std::array<S, block>  x{};
-            std::array<S, block>  y{};
-            const std::size_t     total   = 1000 + tail + 1000;
-            double                after_p = 0.0;
-            double                after_t = 0.0;
-            for (std::size_t at = 0; at < total; at += block) {
-                const std::size_t b = std::min(block, total - at);
-                for (std::size_t i = 0; i < b; ++i) {
-                    x[i] = at + i < 1000 ? ((at + i) % 2 == 0 ? S(1) : S(-1)) : S(0);
-                }
-                static_cast<void>(
-                    plate.run(*st, ws, catenae::span<const S>(x.data(), b), catenae::span<S>(y.data(), b)));
-                for (std::size_t i = 0; i < b; ++i) {
-                    const double v = std::fabs(static_cast<double>(y[i]));
-                    if (at + i >= 1000 + practical) {
-                        after_p = std::max(after_p, v);
-                    }
-                    if (at + i >= 1000 + tail) {
-                        after_t = std::max(after_t, v);
-                    }
-                }
-            }
+            const auto   after   = after_tails(plate, tail, practical);
+            const double after_t = after.first;
+            const double after_p = after.second;
             std::printf("[ reverb plate ] 2 kHz, decay %.2f: tail %u frames, practical %u; largest after them %.3g, "
                         "%.3g\n",
                         decay, static_cast<unsigned>(tail), static_cast<unsigned>(practical), after_t, after_p);
@@ -467,6 +486,48 @@ namespace {
     };
 
 
+    /// One block of a loop run by hand into its trace: the feeds' RMS without the backing track,
+    /// the residual's, and the guard's trip and mode; the feeds into `feeds`.
+    template <typename Hand>
+    void trace_block(Hand& h, bus_trace& trace, const double* x, const double* aux, std::vector<double>& voice,
+                     std::vector<double>& feeds) {
+        const double r   = h.step(x, aux, voice.data(), feeds.data());
+        double       acc = 0.0;
+        for (const double v : voice) {
+            acc += v * v;
+        }
+        trace.voice.push_back(std::sqrt(acc / static_cast<double>(cn::reverb_block)));
+        trace.residual.push_back(r);
+        const auto reading = cn::bus_canceller<double>::reading(h.canceller()).microphones[0].guard;
+        trace.tripped.push_back(reading.tripped ? 1 : 0);
+        trace.mode.push_back(reading.mode);
+    }
+
+
+    /// A trace's first trip at or after the step, its block, or -1; printed with its first open and
+    /// the blocks that howled before the step.
+    long first_trip(const bus_trace& t, std::size_t blocks, std::size_t step, const char* name) {
+        long        open = -1;
+        long        trip = -1;
+        std::size_t howl = 0;
+        for (std::size_t i = 0; i < blocks; ++i) {
+            if (open < 0 && t.mode[i] == catenae::howl_guard_mode::open) {
+                open = static_cast<long>(i);
+            }
+            if (i < step && t.residual[i] >= 100.0) {
+                ++howl;
+            }
+            if (i >= step && trip < 0 && t.tripped[i] != 0) {
+                trip = static_cast<long>(i);
+            }
+        }
+        std::printf("[ reverb plate ] bus gain %s: first open %.3f s; howl blocks before the step %zu; first trip "
+                    "%.3f s after the +12 dB step\n",
+                    name, seconds_of(open), howl, trip >= 0 ? seconds_of(trip - static_cast<long>(step)) : -1.0);
+        return trip;
+    }
+
+
     // MuTap's HowlGuardHost.BusStageCutsTheReverbRing: a loop whose forward chain ends in the
     // plate, the input and half the plate's mid return at decay 0.5, around the cabin at S1, the
     // singer's held note and the backing track 12 dB under it, the gain K at MuTap's operating point
@@ -480,7 +541,7 @@ namespace {
     // gates are this test's: the trip within 0.5 s, and the bus gain 10 dB lower at 0.5 and at 1 s.
     // @relation(CAT-HOWL-GUARD-012, CAT-FEEDBACK-LOOP-002, CAT-FEEDBACK-LOOP-007, scope=function)
     TEST(reverb_plate, BusGainCutsTheReverbRing) {
-        using S                           = double;
+        using sample                      = double;
         const std::vector<double> path    = cn::reverb_room("cabin");
         const double              exact   = cn::exact_msg_db(path, cn::reverb_s1);
         const double              gain_db = exact + 11.89 - 6.0;
@@ -495,46 +556,37 @@ namespace {
         for (std::size_t i = 0; i < frames; ++i) {
             aux[i] = g * backing[i % backing.size()];
         }
-        const auto                       design = cn::paper_plate<S>(0.5, cn::plate_return::mid);
-        cn::bus_loop<S>                  loop = cn::make_bus_loop<S>(cn::reverb_s1, gain_db, cap_db, design, 1.0, 0.5);
-        cn::loop_driver<cn::bus_loop<S>> lone(loop, path, cn::reverb_s1, blocks);
-        using hand      = cn::hand_loop<cn::bus_canceller<S>, cn::plate_forward_type<S>>;
+        const auto           design = cn::paper_plate<sample>(0.5, cn::plate_return::mid);
+        cn::bus_loop<sample> loop   = cn::make_bus_loop<sample>(cn::reverb_s1, gain_db, cap_db, design, 1.0, 0.5);
+        cn::loop_driver<cn::bus_loop<sample>> lone(loop, path, cn::reverb_s1, blocks);
+        using hand      = cn::hand_loop<cn::bus_canceller<sample>, cn::plate_forward_type<sample>>;
         hand by_hand[2] = {
             hand(loop.canceller(), loop.forward(), loop.design().delay, true, path, cn::reverb_s1, blocks),
             hand(loop.canceller(), loop.forward(), loop.design().delay, false, path, cn::reverb_s1, blocks)};
-        bus_trace      trace[2];
-        std::vector<S> speaker(frames, S(0));
-        std::vector<S> voice(cn::reverb_block);
-        std::vector<S> feeds(cn::reverb_block);
-        std::size_t    differ = 0;
+        bus_trace           trace[2];
+        std::vector<sample> speaker(frames, sample(0));
+        std::vector<sample> voice(cn::reverb_block);
+        std::vector<sample> feeds(cn::reverb_block);
+        std::size_t         differ = 0;
         for (std::size_t b = 0; b < blocks; ++b) {
             if (b == step) {
-                cn::set_forward_gain<S>(lone.loop().forward(), gain_db + 12.0);
+                cn::set_forward_gain<sample>(lone.loop().forward(), gain_db + 12.0);
                 for (hand& h : by_hand) {
-                    cn::set_forward_gain<S>(h.forward(), gain_db + 12.0);
+                    cn::set_forward_gain<sample>(h.forward(), gain_db + 12.0);
                 }
             }
             const std::size_t t0 = b * cn::reverb_block;
             static_cast<void>(lone.step(x.data() + t0, aux.data() + t0));
             for (std::size_t k = 0; k < 2; ++k) {
-                const double r   = by_hand[k].step(x.data() + t0, aux.data() + t0, voice.data(), feeds.data());
-                double       acc = 0.0;
-                for (const S v : voice) {
-                    acc += v * v;
-                }
-                trace[k].voice.push_back(std::sqrt(acc / static_cast<double>(cn::reverb_block)));
-                trace[k].residual.push_back(r);
-                const auto reading = cn::bus_canceller<S>::reading(by_hand[k].canceller()).microphones[0].guard;
-                trace[k].tripped.push_back(reading.tripped ? 1 : 0);
-                trace[k].mode.push_back(reading.mode);
+                trace_block(by_hand[k], trace[k], x.data() + t0, aux.data() + t0, voice, feeds);
                 if (k == 0) {
                     std::copy(feeds.begin(), feeds.end(), speaker.begin() + static_cast<std::ptrdiff_t>(t0));
                 }
             }
             for (std::size_t i = 0; i < cn::reverb_block; ++i) {
                 const std::size_t t    = t0 + i;
-                const S           want = t >= cn::reverb_block - 1 ? speaker[t - (cn::reverb_block - 1)] : S(0);
-                differ += std::memcmp(&lone.output()[i], &want, sizeof(S)) != 0 ? 1u : 0u;
+                const sample      want = t >= cn::reverb_block - 1 ? speaker[t - (cn::reverb_block - 1)] : sample(0);
+                differ += std::memcmp(&lone.output()[i], &want, sizeof(sample)) != 0 ? 1u : 0u;
             }
         }
         EXPECT_EQ(differ, 0u) << "frames where the loop's feeds are not the block run by hand";
@@ -544,24 +596,7 @@ namespace {
         double       trip_after[2]  = {-1.0, -1.0};
         for (std::size_t k = 0; k < 2; ++k) {
             const bus_trace& t    = trace[k];
-            long             open = -1;
-            long             trip = -1;
-            std::size_t      howl = 0;
-            for (std::size_t i = 0; i < blocks; ++i) {
-                if (open < 0 && t.mode[i] == catenae::howl_guard_mode::open) {
-                    open = static_cast<long>(i);
-                }
-                if (i < step && t.residual[i] >= 100.0) {
-                    ++howl;
-                }
-                if (i >= step && trip < 0 && t.tripped[i] != 0) {
-                    trip = static_cast<long>(i);
-                }
-            }
-            std::printf("[ reverb plate ] bus gain %s: first open %.3f s; howl blocks before the step %zu; first trip "
-                        "%.3f s after the +12 dB step\n",
-                        k == 0 ? "on " : "off", seconds_of(open), howl,
-                        trip >= 0 ? seconds_of(trip - static_cast<long>(step)) : -1.0);
+            const long       trip = first_trip(t, blocks, step, k == 0 ? "on " : "off");
             ASSERT_GE(trip, 0);
             trip_after[k]   = seconds_of(trip - static_cast<long>(step));
             const double at = t.voice[static_cast<std::size_t>(trip)];

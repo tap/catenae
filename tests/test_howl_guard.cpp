@@ -271,12 +271,12 @@ namespace {
     // to 0 dB linearly in decibels over the release ramp and lands on exactly 1.
     // @relation(CAT-HOWL-GUARD-002, CAT-HOWL-GUARD-003, scope=function)
     TYPED_TEST(howl_guard_formats, ArmsThenDeclaresAfterTheReleaseHold) {
-        using S = TypeParam;
-        driver<S> d(made<S>());
+        using sample = TypeParam;
+        driver<sample> d(made<sample>());
         EXPECT_EQ(d.mode(), howl_guard_mode::arming);
-        EXPECT_EQ(d.gain_db(), S(-30));
-        EXPECT_EQ(d.gains()[0], catenae::detail::guard_amplitude(S(-30)));
-        EXPECT_NEAR(static_cast<double>(d.gains()[0]), static_cast<double>(db_to_lin<S>(-30.0)), 1e-5 * 0.0316);
+        EXPECT_EQ(d.gain_db(), sample(-30));
+        EXPECT_EQ(d.gains()[0], catenae::detail::guard_amplitude(sample(-30)));
+        EXPECT_NEAR(static_cast<double>(d.gains()[0]), static_cast<double>(db_to_lin<sample>(-30.0)), 1e-5 * 0.0316);
         // ok, but not yet held: arming
         EXPECT_EQ(d.run1(k_release - 1, sig::quiet, true, howl_guard_mode::open), -1);
         d.tick1(sig::quiet, true);
@@ -293,13 +293,13 @@ namespace {
         d.run1(k_ramp_up / 2 - 1, sig::quiet, true);
         EXPECT_NEAR(static_cast<double>(d.gain_db()), -15.0, 1e-3);
         d.run1(k_ramp_up / 2 - 1, sig::quiet, true);
-        EXPECT_LT(d.gain_db(), S(0));
+        EXPECT_LT(d.gain_db(), sample(0));
         d.tick1(sig::quiet, true);
-        EXPECT_EQ(d.gain_db(), S(0));
-        EXPECT_EQ(d.gains()[k_block - 1], S(1));
+        EXPECT_EQ(d.gain_db(), sample(0));
+        EXPECT_EQ(d.gains()[k_block - 1], sample(1));
         d.tick1(sig::quiet, true);
         for (std::size_t i = 0; i < k_block; ++i) {
-            EXPECT_EQ(d.gains()[i], S(1)) << i;
+            EXPECT_EQ(d.gains()[i], sample(1)) << i;
         }
     }
 
@@ -308,23 +308,23 @@ namespace {
     // probation it is not a strike.
     // @relation(CAT-HOWL-GUARD-003, scope=function)
     TYPED_TEST(howl_guard_formats, CeilingTripDucksAndTheAttackLandsExactly) {
-        using S = TypeParam;
-        driver<S> d(made<S>());
+        using sample = TypeParam;
+        driver<sample> d(made<sample>());
         open_it(d, true);
         d.tick1(sig::loud, true);
         EXPECT_TRUE(d.reading().tripped);
         EXPECT_EQ(d.mode(), howl_guard_mode::ducked);
         EXPECT_EQ(d.reading().strikes, 0u);
         d.run1(2, sig::quiet, true);
-        EXPECT_GT(d.gain_db(), S(-20));
+        EXPECT_GT(d.gain_db(), sample(-20));
         d.tick1(sig::quiet, true);
-        EXPECT_EQ(d.gain_db(), S(-20));
-        const S landed = catenae::detail::guard_amplitude(S(-20));
+        EXPECT_EQ(d.gain_db(), sample(-20));
+        const sample landed = catenae::detail::guard_amplitude(sample(-20));
         EXPECT_EQ(d.gains()[47], landed);
         EXPECT_EQ(d.gains()[k_block - 1], landed);
-        EXPECT_NEAR(static_cast<double>(landed), static_cast<double>(db_to_lin<S>(-20.0)), 1e-6);
+        EXPECT_NEAR(static_cast<double>(landed), static_cast<double>(db_to_lin<sample>(-20.0)), 1e-6);
         std::printf("[ howl guard ] -20 dB lands on %.9g, MuTap's pow on %.9g\n", static_cast<double>(landed),
-                    static_cast<double>(db_to_lin<S>(-20.0)));
+                    static_cast<double>(db_to_lin<sample>(-20.0)));
     }
 
     // The walk's release: ducked releases on the tick the verdict has been ok for the release hold
@@ -332,8 +332,8 @@ namespace {
     // releasing ramps back and opens.
     // @relation(CAT-HOWL-GUARD-004, scope=function)
     TYPED_TEST(howl_guard_formats, WalkReleaseNeedsTheHoldAndQuiet) {
-        using S = TypeParam;
-        driver<S> d(made<S>());
+        using sample = TypeParam;
+        driver<sample> d(made<sample>());
         open_it(d, true);
         d.tick1(sig::loud, true);
         ASSERT_EQ(d.mode(), howl_guard_mode::ducked);
@@ -344,7 +344,7 @@ namespace {
         EXPECT_EQ(d.run1(k_release + 10, sig::quiet, true, howl_guard_mode::releasing), k_release - 1);
         EXPECT_EQ(d.reading().rearms, 0u);
         EXPECT_EQ(d.run1(k_ramp_up + 2, sig::quiet, true, howl_guard_mode::open), k_ramp_up - 1);
-        EXPECT_EQ(d.gain_db(), S(0));
+        EXPECT_EQ(d.gain_db(), sample(0));
         EXPECT_EQ(d.reading().ducks, 1u);
     }
 
@@ -352,8 +352,8 @@ namespace {
     // for the quiet time, 1 s, after the detector's last verdict.
     // @relation(CAT-HOWL-GUARD-004, scope=function)
     TYPED_TEST(howl_guard_formats, ReleaseWaitsForQuiet) {
-        using S = TypeParam;
-        driver<S> d(made<S>(with<S>(policy_of<S>::defaults().with_release_hold(S(0.5)))));
+        using sample = TypeParam;
+        driver<sample> d(made<sample>(with<sample>(policy_of<sample>::defaults().with_release_hold(sample(0.5)))));
         ASSERT_EQ(d.run1(k_quiet, sig::quiet, true, howl_guard_mode::open), 374);
         d.run1(k_ramp_up + k_probate, sig::quiet, true);
         d.tick1(sig::loud, true);
@@ -370,8 +370,8 @@ namespace {
     // duck; ok held, then lost, does.
     // @relation(CAT-HOWL-GUARD-004, CAT-HOWL-GUARD-005, scope=function)
     TYPED_TEST(howl_guard_formats, VerdictLostDucksOnceAndTheRearmDoesNotPump) {
-        using S = TypeParam;
-        driver<S> d(made<S>());
+        using sample = TypeParam;
+        driver<sample> d(made<sample>());
         open_it(d, true);
         EXPECT_EQ(d.run1(k_trip + 5, sig::quiet, false, howl_guard_mode::ducked), k_trip - 1);
         EXPECT_EQ(d.reading().strikes, 0u);
@@ -403,21 +403,21 @@ namespace {
     // stays ok, and leaves on a fresh ok held for the release hold.
     // @relation(CAT-HOWL-GUARD-006, scope=function)
     TYPED_TEST(howl_guard_formats, StrikesBackOffAndTheThirdLatches) {
-        using S = TypeParam;
-        driver<S> d(made<S>());
+        using sample = TypeParam;
+        driver<sample> d(made<sample>());
         open_it(d, false);
         for (std::uint32_t k = 1; k <= 3; ++k) {
             d.tick1(sig::loud, true);
             ASSERT_EQ(d.mode(), howl_guard_mode::ducked) << k;
             EXPECT_EQ(d.reading().strikes, k);
-            EXPECT_EQ(d.reading().level_db, -S(3) * static_cast<S>(k));
+            EXPECT_EQ(d.reading().level_db, -sample(3) * static_cast<sample>(k));
             EXPECT_EQ(d.reading().latched, k == 3);
             d.run1(10, sig::quiet, true);
-            EXPECT_EQ(d.gain_db(), -S(3) * static_cast<S>(k) - S(20)) << k;
+            EXPECT_EQ(d.gain_db(), -sample(3) * static_cast<sample>(k) - sample(20)) << k;
             ASSERT_GE(d.run1(k_release + 10, sig::quiet, true, howl_guard_mode::releasing), 0) << k;
             const howl_guard_mode arrive = k == 3 ? howl_guard_mode::latched : howl_guard_mode::open;
             ASSERT_GE(d.run1(k_ramp_up + 2, sig::quiet, true, arrive), 0) << k;
-            EXPECT_EQ(d.gain_db(), -S(3) * static_cast<S>(k)) << k;
+            EXPECT_EQ(d.gain_db(), -sample(3) * static_cast<sample>(k)) << k;
         }
         EXPECT_TRUE(d.reading().unprotected);
         // ok all along: no fresh edge, still latched
@@ -426,7 +426,7 @@ namespace {
         EXPECT_EQ(d.run1(k_release + 5, sig::quiet, true, howl_guard_mode::releasing), k_release - 1);
         EXPECT_FALSE(d.reading().latched);
         EXPECT_GE(d.run1(k_ramp_up + 2, sig::quiet, true, howl_guard_mode::open), 0);
-        EXPECT_EQ(d.gain_db(), S(-9));
+        EXPECT_EQ(d.gain_db(), sample(-9));
         EXPECT_EQ(d.reading().strikes, 3u);
     }
 
@@ -434,8 +434,8 @@ namespace {
     // rearm_timeout after the duck.
     // @relation(CAT-HOWL-GUARD-004, CAT-HOWL-GUARD-006, scope=function)
     TYPED_TEST(howl_guard_formats, RearmTimeoutDoublesPerStrike) {
-        using S = TypeParam;
-        driver<S> d(made<S>());
+        using sample = TypeParam;
+        driver<sample> d(made<sample>());
         open_it(d, false);
         d.tick1(sig::loud, false);
         ASSERT_EQ(d.mode(), howl_guard_mode::ducked);
@@ -451,10 +451,11 @@ namespace {
     // nothing. Off, the same losses strike nothing.
     // @relation(CAT-HOWL-GUARD-005, CAT-HOWL-GUARD-006, scope=function)
     TYPED_TEST(howl_guard_formats, LostInProbationIsAStrikeWhenEnabled) {
-        using S = TypeParam;
-        EXPECT_TRUE(policy_of<S>::defaults().lost_in_probation_strikes);
+        using sample = TypeParam;
+        EXPECT_TRUE(policy_of<sample>::defaults().lost_in_probation_strikes);
         {
-            driver<S> d(made<S>(with<S>(policy_of<S>::defaults().with_lost_in_probation_strikes(false))));
+            driver<sample> d(
+                made<sample>(with<sample>(policy_of<sample>::defaults().with_lost_in_probation_strikes(false))));
             EXPECT_FALSE(d.configuration().numbers().lost_in_probation_strikes);
             open_it(d, false);
             for (int k = 1; k <= 3; ++k) {
@@ -463,27 +464,27 @@ namespace {
                 ASSERT_EQ(d.run1(k_ramp_up + 2, sig::quiet, true, howl_guard_mode::open), k_ramp_up - 1) << k;
             }
             EXPECT_EQ(d.reading().strikes, 0u);
-            EXPECT_EQ(d.gain_db(), S(0));
+            EXPECT_EQ(d.gain_db(), sample(0));
         }
         {
-            driver<S> d(made<S>());
+            driver<sample> d(made<sample>());
             EXPECT_TRUE(d.configuration().numbers().lost_in_probation_strikes);
             open_it(d, false);
             for (std::uint32_t k = 1; k <= 3; ++k) {
                 ASSERT_EQ(d.run1(k_trip + 5, sig::quiet, false, howl_guard_mode::ducked), k_trip - 1) << k;
                 EXPECT_FALSE(d.reading().tripped);
                 EXPECT_EQ(d.reading().strikes, k);
-                EXPECT_EQ(d.reading().level_db, -S(3) * static_cast<S>(k));
+                EXPECT_EQ(d.reading().level_db, -sample(3) * static_cast<sample>(k));
                 EXPECT_EQ(d.reading().latched, k == 3);
                 ASSERT_EQ(d.run1(k_release + 5, sig::quiet, true, howl_guard_mode::releasing), k_release - 1) << k;
                 const howl_guard_mode arrive = k == 3 ? howl_guard_mode::latched : howl_guard_mode::open;
                 ASSERT_EQ(d.run1(k_ramp_up + 2, sig::quiet, true, arrive), k_ramp_up - 1) << k;
-                EXPECT_EQ(d.gain_db(), -S(3) * static_cast<S>(k)) << k;
+                EXPECT_EQ(d.gain_db(), -sample(3) * static_cast<sample>(k)) << k;
             }
             EXPECT_TRUE(d.reading().unprotected);
         }
         {
-            driver<S> d(made<S>());
+            driver<sample> d(made<sample>());
             open_it(d, true);
             ASSERT_EQ(d.run1(k_trip + 5, sig::quiet, false, howl_guard_mode::ducked), k_trip - 1);
             EXPECT_EQ(d.reading().strikes, 0u);
@@ -495,8 +496,8 @@ namespace {
     // The event clear releases a latch and the back-off: the gain ramps up to 0 dB, and it opens.
     // @relation(CAT-HOWL-GUARD-006, scope=function)
     TYPED_TEST(howl_guard_formats, ClearReleasesTheLatch) {
-        using S = TypeParam;
-        driver<S> d(made<S>());
+        using sample = TypeParam;
+        driver<sample> d(made<sample>());
         open_it(d, false);
         for (int k = 1; k <= 3; ++k) {
             d.tick1(sig::loud, true);
@@ -508,7 +509,7 @@ namespace {
         EXPECT_EQ(d.mode(), howl_guard_mode::releasing);
         EXPECT_EQ(d.reading().strikes, 0u);
         EXPECT_GE(d.run1(k_ramp_up + 2, sig::quiet, true, howl_guard_mode::open), 0);
-        EXPECT_EQ(d.gain_db(), S(0));
+        EXPECT_EQ(d.gain_db(), sample(0));
         EXPECT_FALSE(d.reading().unprotected);
     }
 
@@ -522,33 +523,33 @@ namespace {
     // arming's gain.
     // @relation(CAT-HOWL-GUARD-007, scope=function)
     TYPED_TEST(howl_guard_formats, ArmingTimesOutUnprotectedOrToTheCap) {
-        using S = TypeParam;
+        using sample = TypeParam;
         {
-            driver<S> d(made<S>());
+            driver<sample> d(made<sample>());
             d.run1(k_timeout - 1, sig::quiet, false);
             EXPECT_FALSE(d.reading().unprotected);
             d.tick1(sig::quiet, false);
             EXPECT_TRUE(d.reading().unprotected);
             EXPECT_EQ(d.mode(), howl_guard_mode::arming);
-            EXPECT_EQ(d.gain_db(), S(-30));
+            EXPECT_EQ(d.gain_db(), sample(-30));
         }
         {
-            driver<S> d(made<S>(capped<S>(-12.0)));
-            EXPECT_EQ(d.gain_db(), S(-30));
+            driver<sample> d(made<sample>(capped<sample>(-12.0)));
+            EXPECT_EQ(d.gain_db(), sample(-30));
             EXPECT_EQ(d.run1(k_timeout + 5, sig::quiet, false, howl_guard_mode::open_capped), k_timeout - 1);
             EXPECT_TRUE(d.reading().unprotected);
             d.run1(k_ramp_up, sig::quiet, false);
-            EXPECT_EQ(d.gain_db(), S(-12));
+            EXPECT_EQ(d.gain_db(), sample(-12));
             // the lost verdict is disarmed before a declaration
             EXPECT_EQ(d.run1(750 * 20, sig::quiet, false, howl_guard_mode::ducked), -1);
             EXPECT_EQ(d.run1(k_release + 5, sig::quiet, true, howl_guard_mode::releasing), k_release - 1);
             EXPECT_GE(d.run1(k_ramp_up + 2, sig::quiet, true, howl_guard_mode::open), 0);
-            EXPECT_EQ(d.gain_db(), S(0));
+            EXPECT_EQ(d.gain_db(), sample(0));
             EXPECT_FALSE(d.reading().unprotected);
         }
         {
-            driver<S> d(made<S>(capped<S>(-40.0)));
-            EXPECT_EQ(d.gain_db(), S(-40));
+            driver<sample> d(made<sample>(capped<sample>(-40.0)));
+            EXPECT_EQ(d.gain_db(), sample(-40));
         }
     }
 
@@ -558,8 +559,8 @@ namespace {
     // arming; the declaration then waits for ok held and quiet.
     // @relation(CAT-HOWL-GUARD-002, CAT-HOWL-GUARD-006, scope=function)
     TYPED_TEST(howl_guard_formats, ArmingTripIsAStrikeAndRestartsTheHold) {
-        using S = TypeParam;
-        driver<S> d(made<S>());
+        using sample = TypeParam;
+        driver<sample> d(made<sample>());
         d.run1(500, sig::quiet, true);
         d.tick1(sig::loud, true);
         EXPECT_EQ(d.mode(), howl_guard_mode::arming);
@@ -567,7 +568,7 @@ namespace {
         EXPECT_FALSE(d.reading().latched);
         EXPECT_EQ(d.run1(k_release + 5, sig::quiet, true, howl_guard_mode::open), k_release - 1);
         d.run1(k_ramp_up + 1, sig::quiet, true);
-        EXPECT_EQ(d.gain_db(), S(-3));
+        EXPECT_EQ(d.gain_db(), sample(-3));
     }
 
 #if CATENAE_TEST_CANCELLER_LONG // a long check: the hosts and the M55
@@ -577,11 +578,11 @@ namespace {
     // declaration) it is a trip.
     // @relation(CAT-HOWL-GUARD-003, scope=function)
     TYPED_TEST(howl_guard_formats, GrowthDucksOnlyWhileTheVerdictIsNotOk) {
-        using S = TypeParam;
+        using sample = TypeParam;
         for (const bool ok : {true, false}) {
-            auto spec                 = capped<S>(-12.0);
+            auto spec                 = capped<sample>(-12.0);
             spec.detector.level_catch = false;
-            driver<S> d(made<S>(spec));
+            driver<sample> d(made<sample>(spec));
             if (ok) {
                 open_it(d, true);
             }
@@ -620,14 +621,14 @@ namespace {
     // down over the attack, and the declaration is forgotten.
     // @relation(CAT-HOWL-GUARD-008, scope=function)
     TYPED_TEST(howl_guard_formats, RestartSendsAnOpenMicToArming) {
-        using S = TypeParam;
-        driver<S> d(made<S>());
+        using sample = TypeParam;
+        driver<sample> d(made<sample>());
         open_it(d, true);
         d.tick({sig::quiet}, {false}, 1.0);
         EXPECT_EQ(d.mode(), howl_guard_mode::arming);
         EXPECT_FALSE(d.reading().declared);
         d.run1(4, sig::quiet, false);
-        EXPECT_EQ(d.gain_db(), S(-30));
+        EXPECT_EQ(d.gain_db(), sample(-30));
     }
 
     // MuTap's watchdog: a residual or a statistic that is not finite sends the microphone to arming
@@ -635,14 +636,14 @@ namespace {
     // gains stay finite, and the guard declares again from the next finite block.
     // @relation(CAT-HOWL-GUARD-008, scope=function)
     TYPED_TEST(howl_guard_formats, WatchdogArmsOnANonFiniteBlock) {
-        using S                    = TypeParam;
-        constexpr S            nan = std::numeric_limits<S>::quiet_NaN();
-        constexpr S            inf = std::numeric_limits<S>::infinity();
-        driver<S>              d(made<S>());
-        std::array<S, k_block> quiet{};
-        lcg_noise              noise(11);
-        for (S& x : quiet) {
-            x = static_cast<S>(1e-3 * noise.next());
+        using sample                    = TypeParam;
+        constexpr sample            nan = std::numeric_limits<sample>::quiet_NaN();
+        constexpr sample            inf = std::numeric_limits<sample>::infinity();
+        driver<sample>              d(made<sample>());
+        std::array<sample, k_block> quiet{};
+        lcg_noise                   noise(11);
+        for (sample& x : quiet) {
+            x = static_cast<sample>(1e-3 * noise.next());
         }
         open_it(d, false);
         d.tick1(sig::loud, true); // a strike, which the watchdog keeps
@@ -650,15 +651,15 @@ namespace {
         d.run1(k_release + 10, sig::quiet, true, howl_guard_mode::releasing);
         d.run1(k_ramp_up + 2, sig::quiet, true, howl_guard_mode::open);
         ASSERT_EQ(d.mode(), howl_guard_mode::open);
-        std::array<S, k_block> broken = quiet;
-        broken[10]                    = nan;
-        const std::array<std::pair<const std::array<S, k_block>*, std::array<S, 2>>, 4> blocks{{
-            {&broken, {S(1e-3), S(0.5)}}, // a residual not a number
-            {&quiet, {nan, S(0.5)}},      // A' not a number
-            {&quiet, {S(1e-3), inf}},     // D infinite
-            {&quiet, {-inf, S(0.5)}},     // A' minus infinity
+        std::array<sample, k_block> broken = quiet;
+        broken[10]                         = nan;
+        const std::array<std::pair<const std::array<sample, k_block>*, std::array<sample, 2>>, 4> blocks{{
+            {&broken, {sample(1e-3), sample(0.5)}}, // a residual not a number
+            {&quiet, {nan, sample(0.5)}},           // A' not a number
+            {&quiet, {sample(1e-3), inf}},          // D infinite
+            {&quiet, {-inf, sample(0.5)}},          // A' minus infinity
         }};
-        std::uint32_t                                                                   count = 0;
+        std::uint32_t                                                                             count = 0;
         for (const auto& [residual, ad] : blocks) {
             d.tick_with(*residual, ad[0], ad[1]);
             ++count;
@@ -667,8 +668,8 @@ namespace {
             EXPECT_EQ(r.mode, howl_guard_mode::arming);
             EXPECT_FALSE(r.declared);
             EXPECT_FALSE(r.ok);
-            EXPECT_EQ(r.uncertainty, S(1));
-            EXPECT_EQ(r.shadow, S(1));
+            EXPECT_EQ(r.uncertainty, sample(1));
+            EXPECT_EQ(r.shadow, sample(1));
             EXPECT_EQ(r.strikes, 1u);
             for (std::size_t i = 0; i < k_block; ++i) {
                 ASSERT_TRUE(std::isfinite(d.gains()[i])) << count << " " << i;
@@ -676,11 +677,11 @@ namespace {
             EXPECT_TRUE(std::isfinite(d.configuration().detector().power(d.current().detectors[0])));
         }
         d.run1(4, sig::quiet, true);
-        EXPECT_EQ(d.gain_db(), S(-30));
+        EXPECT_EQ(d.gain_db(), sample(-30));
         // finite again: ok held and quiet declares, to the level its strike left
         EXPECT_EQ(d.run1(k_release + 5, sig::quiet, true, howl_guard_mode::open), k_release - 5);
         d.run1(k_ramp_up + 1, sig::quiet, true);
-        EXPECT_EQ(d.gain_db(), S(-3));
+        EXPECT_EQ(d.gain_db(), sample(-3));
         EXPECT_EQ(d.reading().watchdog, 4u);
     }
 
@@ -694,18 +695,18 @@ namespace {
     // to its restore level.
     // @relation(CAT-HOWL-GUARD-009, scope=function)
     TYPED_TEST(howl_guard_formats, AttributionDucksTheLoudestThenFallsBack) {
-        using S          = TypeParam;
-        const auto open2 = [](driver<S, 2>& d) {
+        using sample     = TypeParam;
+        const auto open2 = [](driver<sample, 2>& d) {
             for (long i = 0; i < k_release + k_ramp_up + k_probate; ++i) {
                 d.tick({sig::quiet, sig::quiet}, {true, true});
             }
             ASSERT_EQ(d.mode(0), howl_guard_mode::open);
             ASSERT_EQ(d.mode(1), howl_guard_mode::open);
         };
-        using two = driver<S, 2>;
-        using g2  = guard_of<S, 2>;
+        using two = driver<sample, 2>;
+        using g2  = guard_of<sample, 2>;
         {
-            two d(made<S, 2>());
+            two d(made<sample, 2>());
             open2(d);
             d.tone_amp = 0.6;
             d.tick({sig::tone, sig::loud}, {true, true});
@@ -716,7 +717,7 @@ namespace {
                 d.tick({sig::quiet, sig::quiet}, {true, true});
             }
             // the bus gain: microphone 1's duck, landed; microphone 0 gives nothing
-            const S* bus = g2::bus(d.current());
+            const sample* bus = g2::bus(d.current());
             EXPECT_NEAR(static_cast<double>(bus[k_block - 1]), 0.1, 1e-5);
             // the howl goes on at microphone 1
             long fell = -1;
@@ -731,17 +732,17 @@ namespace {
             std::printf("[ howl guard ] the fallback ducked microphone 0 %ld ticks into the howl's return\n", fell);
         }
         {
-            two d(made<S, 2>());
+            two d(made<sample, 2>());
             open2(d);
             d.tick({sig::loud, sig::loud}, {true, true});
             EXPECT_EQ(d.mode(0), howl_guard_mode::ducked);
             EXPECT_EQ(d.mode(1), howl_guard_mode::ducked);
         }
         {
-            two d(made<S, 2>());
+            two d(made<sample, 2>());
             open2(d);
             for (std::size_t i = 0; i < k_block; ++i) {
-                EXPECT_EQ(g2::bus(d.current())[i], S(1));
+                EXPECT_EQ(g2::bus(d.current())[i], sample(1));
             }
         }
     }
@@ -751,14 +752,14 @@ namespace {
     // reset() returns every microphone to the state reset makes: arming.
     // @relation(CAT-HOWL-GUARD-002, scope=function)
     TYPED_TEST(howl_guard_formats, ResetRestoresTheConstructedState) {
-        using S = TypeParam;
-        driver<S> d(made<S>());
+        using sample = TypeParam;
+        driver<sample> d(made<sample>());
         open_it(d, false);
         d.tick1(sig::loud, true);
         ASSERT_EQ(d.reading().strikes, 1u);
         d.reset();
         EXPECT_EQ(d.mode(), howl_guard_mode::arming);
-        EXPECT_EQ(d.gain_db(), S(-30));
+        EXPECT_EQ(d.gain_db(), sample(-30));
         EXPECT_EQ(d.reading().strikes, 0u);
         EXPECT_EQ(d.reading().ducks, 0u);
         EXPECT_FALSE(d.reading().declared);
@@ -770,29 +771,29 @@ namespace {
     // sends a microphone open under it back to arming from the next block.
     // @relation(CAT-HOWL-GUARD-001, CAT-HOWL-GUARD-007, scope=function)
     TYPED_TEST(howl_guard_formats, PolicyIsRefusedOutOfRangeAndTheCapMoves) {
-        using S          = TypeParam;
-        const auto p     = policy_of<S>::defaults();
-        const auto made1 = [](const policy_of<S>& policy) {
-            return guard_of<S>::make(with<S>(policy), static_cast<S>(k_fs), k_block);
+        using sample     = TypeParam;
+        const auto p     = policy_of<sample>::defaults();
+        const auto made1 = [](const policy_of<sample>& policy) {
+            return guard_of<sample>::make(with<sample>(policy), static_cast<sample>(k_fs), k_block);
         };
-        EXPECT_EQ(made1(p.with_duck_db(std::numeric_limits<S>::quiet_NaN())).error(), status::invalid_argument);
-        EXPECT_EQ(made1(p.with_attack(S(-0.005))).error(), status::out_of_range);
+        EXPECT_EQ(made1(p.with_duck_db(std::numeric_limits<sample>::quiet_NaN())).error(), status::invalid_argument);
+        EXPECT_EQ(made1(p.with_attack(sample(-0.005))).error(), status::out_of_range);
         EXPECT_EQ(made1(p.with_max_strikes(0u)).error(), status::out_of_range);
         EXPECT_EQ(made1(p.with_max_strikes(17u)).error(), status::out_of_range);
-        EXPECT_EQ(made1(p.with_strike_db(S(1e9))).error(), status::out_of_range);
-        EXPECT_EQ(made1(p.with_capped(true).with_cap_db(S(5))).error(), status::out_of_range);
-        EXPECT_TRUE(made1(p.with_capped(true).with_cap_db(S(0))).has_value());
-        driver<S> d(made<S>());
-        EXPECT_EQ(guard_of<S>::microphones, 1u);
+        EXPECT_EQ(made1(p.with_strike_db(sample(1e9))).error(), status::out_of_range);
+        EXPECT_EQ(made1(p.with_capped(true).with_cap_db(sample(5))).error(), status::out_of_range);
+        EXPECT_TRUE(made1(p.with_capped(true).with_cap_db(sample(0))).has_value());
+        driver<sample> d(made<sample>());
+        EXPECT_EQ(guard_of<sample>::microphones, 1u);
         EXPECT_EQ(d.configuration().detector().block(), k_block);
-        d.set(made<S>(capped<S>(-45.0)));
+        d.set(made<sample>(capped<sample>(-45.0)));
         d.tick1(sig::quiet, false);
         d.run1(4, sig::quiet, false);
-        EXPECT_EQ(d.gain_db(), S(-45));
-        d.set(made<S>(capped<S>(-12.0)));
+        EXPECT_EQ(d.gain_db(), sample(-45));
+        d.set(made<sample>(capped<sample>(-12.0)));
         d.run1(k_timeout + 10, sig::quiet, false);
         ASSERT_EQ(d.mode(), howl_guard_mode::open_capped);
-        d.set(made<S>());
+        d.set(made<sample>());
         EXPECT_TRUE(d.current().capped) << "a design is set between calls and acts from the next block";
         EXPECT_EQ(d.mode(), howl_guard_mode::open_capped);
         d.tick1(sig::quiet, false);
@@ -807,16 +808,16 @@ namespace {
     // latched before any declaration (its floor the cap) arms again when the cap is removed.
     // @relation(CAT-HOWL-GUARD-006, CAT-HOWL-GUARD-007, scope=function)
     TYPED_TEST(howl_guard_formats, WithoutACapNothingOpensWithoutADeclaration) {
-        using S = TypeParam;
+        using sample = TypeParam;
         {
-            driver<S> d(made<S>());
+            driver<sample> d(made<sample>());
             EXPECT_EQ(d.run1(750 * 60, sig::quiet, false, howl_guard_mode::open_capped), -1);
             EXPECT_EQ(d.mode(), howl_guard_mode::arming);
             EXPECT_TRUE(d.reading().unprotected);
-            EXPECT_EQ(d.gain_db(), S(-30));
+            EXPECT_EQ(d.gain_db(), sample(-30));
             EXPECT_EQ(d.reading().in_mode, 750u * 60u); // MuTap's time in its state, 60 s
         }
-        driver<S> d(made<S>(capped<S>(-12.0)));
+        driver<sample> d(made<sample>(capped<sample>(-12.0)));
         ASSERT_EQ(d.run1(k_timeout + 5, sig::quiet, false, howl_guard_mode::open_capped), k_timeout - 1);
         // three trips, each in probation of (re-)entering open under the cap, released by the timer
         // (the verdict never ok): the third latches
@@ -831,13 +832,13 @@ namespace {
         EXPECT_TRUE(d.reading().latched);
         EXPECT_FALSE(d.reading().declared);
         d.run1(k_ramp_up + 2, sig::quiet, false);
-        EXPECT_EQ(d.gain_db(), S(-12));
-        d.set(made<S>());
+        EXPECT_EQ(d.gain_db(), sample(-12));
+        d.set(made<sample>());
         d.tick1(sig::quiet, false);
         EXPECT_EQ(d.mode(), howl_guard_mode::arming);
         EXPECT_FALSE(d.reading().latched);
         d.run1(10, sig::quiet, false);
-        EXPECT_EQ(d.gain_db(), S(-30));
+        EXPECT_EQ(d.gain_db(), sample(-30));
     }
 
 #endif
@@ -851,13 +852,13 @@ namespace {
     // verdict needs an ok under them first.
     // @relation(CAT-HOWL-GUARD-010, CAT-HOWL-GUARD-001, scope=function)
     TYPED_TEST(howl_guard_formats, SoundcheckSamplesSuggestsAndApplies) {
-        using S         = TypeParam;
-        using guard     = guard_of<S>;
-        const auto spec = with<S>(policy_of<S>::defaults()
-                                      .with_soundcheck(S(1)) // 750 ticks
-                                      .with_soundcheck_d_margin_db(S(2))
-                                      .with_soundcheck_a_margin_db(S(3)));
-        driver<S>  d(made<S>(spec));
+        using sample        = TypeParam;
+        using guard         = guard_of<sample>;
+        const auto     spec = with<sample>(policy_of<sample>::defaults()
+                                               .with_soundcheck(sample(1)) // 750 ticks
+                                               .with_soundcheck_d_margin_db(sample(2))
+                                               .with_soundcheck_a_margin_db(sample(3)));
+        driver<sample> d(made<sample>(spec));
         open_it(d, true);
         d.configuration().begin_soundcheck(d.current());
         EXPECT_TRUE(guard::soundchecking(d.current()));
@@ -876,7 +877,7 @@ namespace {
         }
         EXPECT_EQ(d.mode(), howl_guard_mode::open);
         d.configuration().end_soundcheck(d.current());
-        const catenae::howl_guard_soundcheck<S> sc = d.reading().soundcheck;
+        const catenae::howl_guard_soundcheck<sample> sc = d.reading().soundcheck;
         EXPECT_EQ(sc.blocks, 750u);
         EXPECT_NEAR(static_cast<double>(sc.d_median_db), -8.05, 1e-5);
         EXPECT_NEAR(static_cast<double>(sc.d_p95_db), -2.05, 1e-5);
@@ -886,7 +887,7 @@ namespace {
         EXPECT_NEAR(static_cast<double>(sc.a_max_db), -20.05, 1e-5);
         EXPECT_NEAR(static_cast<double>(sc.d_db), -6.05, 1e-5);
         EXPECT_NEAR(static_cast<double>(sc.a_db), -27.05, 1e-5);
-        EXPECT_EQ(d.configuration().d_threshold(0), catenae::detail::guard_power(S(-1.235)));
+        EXPECT_EQ(d.configuration().d_threshold(0), catenae::detail::guard_power(sample(-1.235)));
         // written back: D -5 dB is now not ok, but the lost verdict needs an ok first
         d.set(d.configuration().with_thresholds(0, sc.d_db, sc.a_db));
         EXPECT_EQ(d.configuration().d_threshold(0), catenae::detail::guard_power(sc.d_db));
@@ -904,17 +905,17 @@ namespace {
         }
         EXPECT_EQ(d.mode(), howl_guard_mode::ducked);
         // reset keeps them; the guard made again from a policy has the policy's
-        const S written = d.configuration().d_threshold(0);
+        const sample written = d.configuration().d_threshold(0);
         d.reset();
         EXPECT_EQ(d.configuration().d_threshold(0), written);
-        const guard again = made<S>(with<S>(policy_of<S>::defaults().with_d_db(S(-3))));
-        EXPECT_EQ(again.d_threshold(0), catenae::detail::guard_power(S(-3)));
-        EXPECT_EQ(again.a_threshold(0), catenae::detail::guard_power(S(-23.842)));
+        const guard again = made<sample>(with<sample>(policy_of<sample>::defaults().with_d_db(sample(-3))));
+        EXPECT_EQ(again.d_threshold(0), catenae::detail::guard_power(sample(-3)));
+        EXPECT_EQ(again.a_threshold(0), catenae::detail::guard_power(sample(-23.842)));
         d.set(again);
         // nothing sampled: nothing suggested, the thresholds written back unmoved
         d.configuration().begin_soundcheck(d.current());
         d.configuration().end_soundcheck(d.current());
-        const catenae::howl_guard_soundcheck<S> none = d.reading().soundcheck;
+        const catenae::howl_guard_soundcheck<sample> none = d.reading().soundcheck;
         EXPECT_EQ(none.blocks, 0u);
         const guard unmoved = d.configuration().with_thresholds(0, none.d_db, none.a_db);
         std::printf("[ howl guard ] nothing sampled suggests D %g and A' %g dB\n", static_cast<double>(none.d_db),
@@ -925,7 +926,7 @@ namespace {
         d.configuration().begin_soundcheck(d.current());
         d.tick_db(-200.0, 50.0);
         d.configuration().end_soundcheck(d.current());
-        const catenae::howl_guard_soundcheck<S> ends = d.reading().soundcheck;
+        const catenae::howl_guard_soundcheck<sample> ends = d.reading().soundcheck;
         EXPECT_NEAR(static_cast<double>(ends.d_median_db), -59.95, 1e-5);
         EXPECT_NEAR(static_cast<double>(ends.a_median_db), 19.95, 1e-5);
     }
@@ -949,28 +950,30 @@ namespace {
     // between calls, declares at once, and the canceller's reset arms the guard again.
     // @relation(CAT-CANCELLER-046, CAT-CANCELLER-048, CAT-HOWL-GUARD-002, scope=function)
     TYPED_TEST(howl_guard_formats, GuardedCancellerRunsTheGuardAndResets) {
-        using S         = TypeParam;
-        using guarded   = guarded_canceller<S>;
-        using unguarded = unguarded_canceller<S>;
-        guarded c{guarded::design_type::from_table(cn::kalman_defaults<S>(), cn::speech_numbers<S>(), made<S>())};
-        const unguarded       u{unguarded::design_type::from_table(cn::kalman_defaults<S>(), cn::speech_numbers<S>())};
+        using sample    = TypeParam;
+        using guarded   = guarded_canceller<sample>;
+        using unguarded = unguarded_canceller<sample>;
+        guarded         c{guarded::design_type::from_table(cn::kalman_defaults<sample>(), cn::speech_numbers<sample>(),
+                                                           made<sample>())};
+        const unguarded u{
+            unguarded::design_type::from_table(cn::kalman_defaults<sample>(), cn::speech_numbers<sample>())};
         cn::memory<guarded>   mc(c);
         cn::memory<unguarded> mu(u);
         lcg_noise             noise(3);
-        std::vector<S>        in(2 * k_block);
-        std::vector<S>        out_c(3 * k_block);
-        std::vector<S>        out_u(3 * k_block);
+        std::vector<sample>   in(2 * k_block);
+        std::vector<sample>   out_c(3 * k_block);
+        std::vector<sample>   out_u(3 * k_block);
         const auto            block = [&]() {
             for (std::size_t i = 0; i < k_block; ++i) {
-                in[2 * i]     = static_cast<S>(0.5 * noise.next());
-                in[2 * i + 1] = static_cast<S>(0.1 * noise.next()); // -25 dB re 1: under the ceiling
+                in[2 * i]     = static_cast<sample>(0.5 * noise.next());
+                in[2 * i + 1] = static_cast<sample>(0.1 * noise.next()); // -25 dB re 1: under the ceiling
             }
             EXPECT_EQ(c.run(*mc.state, *mc.workspace, in, out_c), k_block);
             EXPECT_EQ(u.run(*mu.state, *mu.workspace, in, out_u), k_block);
         };
         for (int blk = 0; blk < 50; ++blk) {
             block();
-            const S* g = guarded::guard_type::gains(mc.state->guard, 0);
+            const sample* g = guarded::guard_type::gains(mc.state->guard, 0);
             for (std::size_t i = 0; i < k_block; ++i) {
                 ASSERT_TRUE(cn::same_bits(out_c[3 * i], out_u[3 * i])) << blk << " " << i;
                 ASSERT_TRUE(cn::same_bits(out_c[3 * i + 2], out_u[3 * i + 2])) << blk << " " << i;
@@ -978,12 +981,12 @@ namespace {
             }
         }
         EXPECT_EQ(guarded::reading(*mc.state).microphones[0].guard.mode, howl_guard_mode::arming);
-        const auto permissive = made<S>(with<S>(policy_of<S>::defaults()
-                                                    .with_d_db(S(100))
-                                                    .with_a_db(S(100))
-                                                    .with_release_hold(S(0))
-                                                    .with_quiet(S(0))
-                                                    .with_restart_a_db(S(120))));
+        const auto permissive = made<sample>(with<sample>(policy_of<sample>::defaults()
+                                                              .with_d_db(sample(100))
+                                                              .with_a_db(sample(100))
+                                                              .with_release_hold(sample(0))
+                                                              .with_quiet(sample(0))
+                                                              .with_restart_a_db(sample(120))));
         c.set_design(c.design().with_guard(permissive));
         for (int blk = 0; blk < 3; ++blk) {
             block();
@@ -992,7 +995,7 @@ namespace {
         c.reset(*mc.state);
         const auto r = guarded::reading(*mc.state).microphones[0].guard;
         EXPECT_EQ(r.mode, howl_guard_mode::arming);
-        EXPECT_EQ(r.gain_db, S(-30));
+        EXPECT_EQ(r.gain_db, sample(-30));
     }
 
     // Without a guard the canceller is the canceller it was: no_guard written is the type without
@@ -1001,25 +1004,25 @@ namespace {
     // soundcheck.
     // @relation(CAT-CANCELLER-046, CAT-CANCELLER-048, CAT-CANCELLER-DESIGN-016, scope=function)
     TYPED_TEST(howl_guard_formats, CancellerWithoutAGuardIsUnchanged) {
-        using S   = TypeParam;
-        using two = unguarded_canceller<S, 2>;
-        using same =
-            catenae::canceller<S, 1, 2, k_block, 4, catenae::kalman, cn::speech_whitening<S>, catenae::no_guard>;
+        using sample = TypeParam;
+        using two    = unguarded_canceller<sample, 2>;
+        using same   = catenae::canceller<sample, 1, 2, k_block, 4, catenae::kalman, cn::speech_whitening<sample>,
+                                          catenae::no_guard>;
         static_assert(std::is_same<two, same>::value, "no guard is the default");
         static_assert(!catenae::is_chain<two>::value, "without a guard a canceller is held to the size of a stage");
-        const two       a{two::design_type::from_table(cn::kalman_defaults<S>(), cn::speech_numbers<S>())};
+        const two       a{two::design_type::from_table(cn::kalman_defaults<sample>(), cn::speech_numbers<sample>())};
         const two       b{a.design().with_loop_period(480)};
         cn::memory<two> ma(a);
         cn::memory<two> mb(b);
         lcg_noise       noise(5);
-        std::vector<S>  in(3 * k_block);
-        std::vector<S>  oa(5 * k_block);
-        std::vector<S>  ob(5 * k_block);
+        std::vector<sample> in(3 * k_block);
+        std::vector<sample> oa(5 * k_block);
+        std::vector<sample> ob(5 * k_block);
         for (int blk = 0; blk < 40; ++blk) {
             for (std::size_t i = 0; i < k_block; ++i) {
-                in[3 * i + 1] = static_cast<S>(noise.next());
-                in[3 * i + 2] = static_cast<S>(noise.next());
-                in[3 * i]     = static_cast<S>(0.25 * noise.next());
+                in[3 * i + 1] = static_cast<sample>(noise.next());
+                in[3 * i + 2] = static_cast<sample>(noise.next());
+                in[3 * i]     = static_cast<sample>(0.25 * noise.next());
             }
             ASSERT_EQ(a.run(*ma.state, *ma.workspace, in, oa), k_block);
             ASSERT_EQ(b.run(*mb.state, *mb.workspace, in, ob), k_block);
@@ -1042,29 +1045,31 @@ namespace {
     // does, keeping a value that is not finite.
     // @relation(CAT-HOWL-GUARD-001, scope=function)
     TYPED_TEST(howl_guard_formats, RejectsBadConfigs) {
-        using S          = TypeParam;
-        using guard      = guard_of<S>;
-        const auto  spec = spec_of<S>::defaults();
-        constexpr S nan  = std::numeric_limits<S>::quiet_NaN();
-        EXPECT_TRUE(guard::make(spec, S(48000), k_block).has_value());
-        EXPECT_EQ(guard::make(spec, S(0), k_block).error(), status::invalid_argument);
+        using sample          = TypeParam;
+        using guard           = guard_of<sample>;
+        const auto       spec = spec_of<sample>::defaults();
+        constexpr sample nan  = std::numeric_limits<sample>::quiet_NaN();
+        EXPECT_TRUE(guard::make(spec, sample(48000), k_block).has_value());
+        EXPECT_EQ(guard::make(spec, sample(0), k_block).error(), status::invalid_argument);
         EXPECT_EQ(guard::make(spec, nan, k_block).error(), status::invalid_argument);
-        EXPECT_EQ(guard::make(spec, S(48000), 0).error(), status::invalid_argument);
-        EXPECT_EQ(guard::make(spec.with_shadow_time(S(0)), S(48000), k_block).error(), status::invalid_argument);
-        EXPECT_EQ(guard::make(spec.with_shadow_time(S(-0.1)), S(48000), k_block).error(), status::invalid_argument);
-        EXPECT_EQ(guard::make(spec.with_policy(spec.policy.with_trip_hold(nan)), S(48000), k_block).error(),
+        EXPECT_EQ(guard::make(spec, sample(48000), 0).error(), status::invalid_argument);
+        EXPECT_EQ(guard::make(spec.with_shadow_time(sample(0)), sample(48000), k_block).error(),
+                  status::invalid_argument);
+        EXPECT_EQ(guard::make(spec.with_shadow_time(sample(-0.1)), sample(48000), k_block).error(),
+                  status::invalid_argument);
+        EXPECT_EQ(guard::make(spec.with_policy(spec.policy.with_trip_hold(nan)), sample(48000), k_block).error(),
                   status::invalid_argument);
         auto high             = spec;
-        high.detector.f_hi_hz = S(30000); // past the rate's half: the detector's refusal
-        EXPECT_EQ(guard::make(high, S(48000), k_block).error(), status::out_of_range);
+        high.detector.f_hi_hz = sample(30000); // past the rate's half: the detector's refusal
+        EXPECT_EQ(guard::make(high, sample(48000), k_block).error(), status::out_of_range);
         // the detector's block and rate are the guard's
-        EXPECT_EQ(guard::make(spec, S(48000), 64).value().detector().block(), 64u);
-        EXPECT_EQ(guard::make(spec, S(48000), 32).value().detector().block(), 32u);
-        EXPECT_EQ(guard::make(spec, S(48000), 64).value().numbers().release_ticks, 1125u);
-        EXPECT_EQ(guard::make(spec, S(48000), 32).value().numbers().release_ticks, 2250u);
+        EXPECT_EQ(guard::make(spec, sample(48000), 64).value().detector().block(), 64u);
+        EXPECT_EQ(guard::make(spec, sample(48000), 32).value().detector().block(), 32u);
+        EXPECT_EQ(guard::make(spec, sample(48000), 64).value().numbers().release_ticks, 1125u);
+        EXPECT_EQ(guard::make(spec, sample(48000), 32).value().numbers().release_ticks, 2250u);
         // the table
-        const guard                          g = made<S>();
-        const catenae::howl_guard_numbers<S> n = g.numbers();
+        const guard                               g = made<sample>();
+        const catenae::howl_guard_numbers<sample> n = g.numbers();
         EXPECT_EQ(n.trip_ticks, static_cast<std::uint32_t>(k_trip));
         EXPECT_EQ(n.release_ticks, static_cast<std::uint32_t>(k_release));
         EXPECT_EQ(n.quiet_ticks, static_cast<std::uint32_t>(k_quiet));
@@ -1074,13 +1079,15 @@ namespace {
         EXPECT_EQ(n.window_ticks, static_cast<std::uint32_t>(k_window));
         EXPECT_EQ(n.attack_frames, 240u);
         EXPECT_EQ(n.release_frames, 9600u);
-        constexpr catenae::howl_guard_numbers<S> table{
-            S(0.75), S(0.004), S(0.79), S(-30), S(20),  S(3), S(0),   S(0.5), S(0.97), S(4), S(3),  225u, 1125u,
-            750u,    7500u,    3750u,   7500u,  45000u, 42u,  22500u, 240u,   9600u,   3u,   false, true};
-        constexpr guard constant = guard::from_table(table, catenae_test::mutap_detector<S>{});
+        constexpr catenae::howl_guard_numbers<sample> table{
+            sample(0.75), sample(0.004), sample(0.79), sample(-30), sample(20), sample(3), sample(0), sample(0.5),
+            sample(0.97), sample(4),     sample(3),    225u,        1125u,      750u,      7500u,     3750u,
+            7500u,        45000u,        42u,          22500u,      240u,       9600u,     3u,        false,
+            true};
+        constexpr guard constant = guard::from_table(table, catenae_test::mutap_detector<sample>{});
         static_assert(constant.numbers().release_ticks == 1125u, "a table make() would make is a constant");
         CATENAE_EXPECT_NO_CHECK(static_cast<void>(guard::from_table(n, g.detector())));
-        const auto rejects = [&](const catenae::howl_guard_numbers<S>& bad) {
+        const auto rejects = [&](const catenae::howl_guard_numbers<sample>& bad) {
             CATENAE_EXPECT_CHECK(catenae::check::table_rejected,
                                  static_cast<void>(guard::from_table(bad, g.detector())));
         };
@@ -1088,13 +1095,13 @@ namespace {
         bad.d_threshold = nan;
         rejects(bad);
         bad             = n;
-        bad.a_threshold = S(0);
+        bad.a_threshold = sample(0);
         rejects(bad);
         bad             = n;
-        bad.attribution = S(1.5);
+        bad.attribution = sample(1.5);
         rejects(bad);
         bad                  = n;
-        bad.shadow_smoothing = S(1);
+        bad.shadow_smoothing = sample(1);
         rejects(bad);
         bad            = n;
         bad.trip_ticks = 0;
@@ -1103,13 +1110,14 @@ namespace {
         bad.max_strikes = 17;
         rejects(bad);
         bad        = n;
-        bad.cap_db = S(1);
+        bad.cap_db = sample(1);
         rejects(bad);
         // with_thresholds() clamps, and keeps a value that is not finite
-        const guard clamped = g.with_thresholds(0, S(500), nan);
-        EXPECT_EQ(clamped.d_threshold(0), catenae::detail::guard_power(S(120)));
+        const guard clamped = g.with_thresholds(0, sample(500), nan);
+        EXPECT_EQ(clamped.d_threshold(0), catenae::detail::guard_power(sample(120)));
         EXPECT_EQ(clamped.a_threshold(0), g.a_threshold(0));
-        EXPECT_EQ(g.with_thresholds(0, S(-500), S(-500)).a_threshold(0), catenae::detail::guard_power(S(-300)));
+        EXPECT_EQ(g.with_thresholds(0, sample(-500), sample(-500)).a_threshold(0),
+                  catenae::detail::guard_power(sample(-300)));
     }
 
     // MuTap's real-time contract: every entry after the design is noexcept.

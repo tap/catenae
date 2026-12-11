@@ -345,8 +345,28 @@ namespace catenae_test {
             residual    = std::sqrt(rss / static_cast<S>(m));
         }
 
-        /// MuTap's `decide`: one block from the band envelopes and the block's mean square.
+        /// MuTap's `decide`: one block from the band envelopes and the block's mean square, in
+        /// its four steps, each expression MuTap's.
         void decide(state& s, S power) const noexcept {
+            const std::size_t peak = levels(s);
+            push_slot(s);
+            const rising r = rise(s, peak, s.ring_count == m_slots);
+            s.max_rise     = r.max_rise;
+            s.line_band    = r.growing ? r.line : peak;
+            const S pw     = power + S(1e-30);
+            track_program(s, pw, r.growing);
+            set_trigger(s, r.max_rise, pw);
+        }
+
+        /// What the bands' growth found this block.
+        struct rising {
+            S           max_rise = S(0);
+            std::size_t line     = 0;
+            bool        growing  = false;
+        };
+
+        /// Each band's level and prominence over the others; @return the peak band.
+        std::size_t levels(state& s) const noexcept {
             constexpr S       eps        = S(1e-9);
             const std::size_t nb         = Bands;
             const auto        inv_others = static_cast<S>(1.0 / static_cast<double>(nb - 1));
@@ -366,8 +386,13 @@ namespace catenae_test {
             }
             s.peak_band  = peak;
             s.prominence = s.prom[peak];
+            return peak;
+        }
 
-            S* slot = &s.ring[s.ring_pos * nb];
+        /// Each band's level, the largest of it and its neighbours', into the history's next slot.
+        void push_slot(state& s) const noexcept {
+            const std::size_t nb   = Bands;
+            S*                slot = &s.ring[s.ring_pos * nb];
             for (std::size_t b = 0; b < nb; ++b) {
                 const std::size_t lo = (b == 0) ? 0 : b - 1;
                 const std::size_t hi = (b + 1 == nb) ? b : b + 1;
@@ -381,13 +406,15 @@ namespace catenae_test {
             if (s.ring_count < m_slots) {
                 ++s.ring_count;
             }
-            const bool full = s.ring_count == m_slots;
+        }
 
+        /// Each prominent band's growth over the full history, its rise carried from the block
+        /// before; the peak band's slope is the growth.
+        rising rise(state& s, std::size_t peak, bool full) const noexcept {
+            const std::size_t nb = Bands;
             std::swap(s.rise, s.rise_prev);
-            S           max_rise = S(0);
-            std::size_t line     = 0;
-            bool        growing  = false;
-            s.growth             = S(0);
+            rising r;
+            s.growth = S(0);
             for (std::size_t b = 0; b < nb; ++b) {
                 s.rise[b] = S(0);
                 if (!full) {
@@ -412,17 +439,19 @@ namespace catenae_test {
                 }
                 if (pm >= m_prominence && slope >= m_growth_tick && residual <= m_linearity) {
                     s.rise[b] = (rp > S(0)) ? rp + slope : slope;
-                    growing   = true;
-                    if (s.rise[b] > max_rise) {
-                        max_rise = s.rise[b];
-                        line     = b;
+                    r.growing = true;
+                    if (s.rise[b] > r.max_rise) {
+                        r.max_rise = s.rise[b];
+                        r.line     = b;
                     }
                 }
             }
-            s.max_rise  = max_rise;
-            s.line_band = growing ? line : peak;
+            return r;
+        }
 
-            const S pw = power + S(1e-30);
+        /// The block's power and its level over the programme's, which follows the power while
+        /// nothing grows.
+        void track_program(state& s, S pw, bool growing) const noexcept {
             s.power_db = S(10) * std::log10(pw);
             if (!s.program_ok) {
                 s.program    = pw;
@@ -432,7 +461,10 @@ namespace catenae_test {
             if (!growing) {
                 s.program += m_program_coef * (pw - s.program);
             }
+        }
 
+        /// The trigger, its hold and the confidence.
+        void set_trigger(state& s, S max_rise, S pw) const noexcept {
             s.trigger = catenae::howl_trigger::none;
             if (max_rise >= m_rise) {
                 s.trigger = catenae::howl_trigger::growth;

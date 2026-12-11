@@ -110,14 +110,9 @@ namespace catenae_test {
         };
 
 
-        /// A live run from reset (the file's comment).
-        inline guard_trace guard_live_run(const guard_run_spec& s) {
-            using loop1                   = guard_loop<double, 1, true>;
-            using twin1                   = guard_loop<double, 1, false>;
-            const std::size_t      n_blk  = guard_blocks_of(s.seconds);
-            howl_material_stream   singer = guard_singer(s.mat, n_blk * guard_block, s.seed);
-            cyclic_white_stream    track  = guard_backing_track(s.seed);
-            typename loop1::config cfg;
+        /// A live run's loop: its room, round trip, gains and policy, and the change it makes.
+        inline typename guard_loop<double, 1, true>::config guard_config_of(const guard_run_spec& s) {
+            typename guard_loop<double, 1, true>::config cfg;
             cfg.paths      = {guard_room(s.room)};
             cfg.round_trip = s.round_trip;
             cfg.gain_db    = s.gain_db;
@@ -132,46 +127,111 @@ namespace catenae_test {
                 }
             }
             cfg.policy = guard_policy<double>(s.capped, s.cap_db, s.lost_strike);
+            return cfg;
+        }
+
+
+        /// A live run's near ends a block at a time: the singer and the backing track, silent
+        /// over the song's gap.
+        class guard_feed {
+          public:
+            guard_feed(const guard_run_spec& s, std::size_t n_blk)
+            : m_singer(guard_singer(s.mat, n_blk * guard_block, s.seed))
+            , m_track(guard_backing_track(s.seed))
+            , m_g0(s.gap_from_s >= 0.0 ? guard_blocks_of(s.gap_from_s) : n_blk)
+            , m_g1(s.gap_from_s >= 0.0 ? guard_blocks_of(s.gap_from_s + s.gap_s) : n_blk) {}
+
+            /// Block `blk`'s near ends.
+            void read(std::size_t blk) {
+                m_singer.next(m_v.data(), guard_block);
+                for (double& value : m_a) {
+                    value = m_track.next();
+                }
+                if (blk >= m_g0 && blk < m_g1) {
+                    m_v.fill(0.0);
+                    m_a.fill(0.0);
+                }
+            }
+
+            const double* singer() const {
+                return m_v.data();
+            }
+
+            const double* track() const {
+                return m_a.data();
+            }
+
+          private:
+            howl_material_stream            m_singer;
+            cyclic_white_stream             m_track;
+            std::size_t                     m_g0;
+            std::size_t                     m_g1;
+            std::array<double, guard_block> m_v{};
+            std::array<double, guard_block> m_a{};
+        };
+
+
+        /// The unguarded twin's run: its residual's RMS a block.
+        inline guard_trace guard_twin_run(const guard_run_spec&                               s,
+                                          const typename guard_loop<double, 1, true>::config& cfg, long step_blk) {
+            using twin1                  = guard_loop<double, 1, false>;
+            const std::size_t      n_blk = guard_blocks_of(s.seconds);
+            guard_feed             feed(s, n_blk);
+            typename twin1::config tc;
+            tc.paths        = cfg.paths;
+            tc.paths2       = cfg.paths2;
+            tc.change_scale = cfg.change_scale;
+            tc.change_block = cfg.change_block;
+            tc.round_trip   = cfg.round_trip;
+            tc.gain_db      = cfg.gain_db;
+            tc.aux_db       = cfg.aux_db;
+            twin1       loop(tc);
             guard_trace t;
             t.change = cfg.change_block;
             t.e_rms.reserve(n_blk);
-            const long step_blk = s.t_step_s >= 0.0 ? static_cast<long>(guard_blocks_of(s.t_step_s)) : -1L;
-            const long sc_blk   = s.soundcheck_s >= 0.0 ? static_cast<long>(guard_blocks_of(s.soundcheck_s)) - 1 : -1L;
-            const std::size_t               g0 = s.gap_from_s >= 0.0 ? guard_blocks_of(s.gap_from_s) : n_blk;
-            const std::size_t               g1 = s.gap_from_s >= 0.0 ? guard_blocks_of(s.gap_from_s + s.gap_s) : n_blk;
-            std::array<double, guard_block> v{};
-            std::array<double, guard_block> a{};
-            const double*                   x[1] = {v.data()};
-            auto                            read = [&](std::size_t blk) {
-                singer.next(v.data(), guard_block);
-                for (double& value : a) {
-                    value = track.next();
+            for (std::size_t blk = 0; blk < n_blk; ++blk) {
+                feed.read(blk);
+                if (static_cast<long>(blk) == step_blk) {
+                    loop.set_gain_db(s.gain_db + s.step_db);
                 }
-                if (blk >= g0 && blk < g1) {
-                    v.fill(0.0);
-                    a.fill(0.0);
-                }
-            };
-            if (!s.guarded) {
-                typename twin1::config tc;
-                tc.paths        = cfg.paths;
-                tc.paths2       = cfg.paths2;
-                tc.change_scale = cfg.change_scale;
-                tc.change_block = cfg.change_block;
-                tc.round_trip   = cfg.round_trip;
-                tc.gain_db      = cfg.gain_db;
-                tc.aux_db       = cfg.aux_db;
-                twin1 loop(tc);
-                for (std::size_t blk = 0; blk < n_blk; ++blk) {
-                    read(blk);
-                    if (static_cast<long>(blk) == step_blk) {
-                        loop.set_gain_db(s.gain_db + s.step_db);
-                    }
-                    t.e_rms.push_back(static_cast<float>(loop.step(x, s.mat.aux ? a.data() : nullptr)));
-                }
-                return t;
+                const double* x[1] = {feed.singer()};
+                t.e_rms.push_back(static_cast<float>(loop.step(x, s.mat.aux ? feed.track() : nullptr)));
             }
-            loop1 loop(cfg);
+            return t;
+        }
+
+
+        /// Block `blk`'s guard reading into the trace.
+        template <typename Reading>
+        void guard_record(guard_trace& t, const Reading& g, std::size_t blk, std::uint32_t& rearms) {
+            if (t.unprotected < 0 && g.unprotected) {
+                t.unprotected = static_cast<long>(blk);
+            }
+            t.mode.push_back(g.mode);
+            t.ok.push_back(g.ok ? 1 : 0);
+            t.a_db.push_back(static_cast<float>(10.0 * std::log10(g.uncertainty)));
+            t.d_db.push_back(static_cast<float>(10.0 * std::log10(g.shadow)));
+            t.trip.push_back(g.tripped ? 1 : 0);
+            t.rearm.push_back(g.rearms > rearms ? 1 : 0);
+            rearms = g.rearms;
+        }
+
+
+        /// A live run from reset (the file's comment).
+        inline guard_trace guard_live_run(const guard_run_spec& s) {
+            using loop1                = guard_loop<double, 1, true>;
+            const std::size_t n_blk    = guard_blocks_of(s.seconds);
+            const auto        cfg      = guard_config_of(s);
+            const long        step_blk = s.t_step_s >= 0.0 ? static_cast<long>(guard_blocks_of(s.t_step_s)) : -1L;
+            const long sc_blk = s.soundcheck_s >= 0.0 ? static_cast<long>(guard_blocks_of(s.soundcheck_s)) - 1 : -1L;
+            if (!s.guarded) {
+                return guard_twin_run(s, cfg, step_blk);
+            }
+            guard_feed  feed(s, n_blk);
+            loop1       loop(cfg);
+            guard_trace t;
+            t.change = cfg.change_block;
+            t.e_rms.reserve(n_blk);
             t.mode.reserve(n_blk);
             t.ok.reserve(n_blk);
             t.a_db.reserve(n_blk);
@@ -183,27 +243,18 @@ namespace catenae_test {
             }
             std::uint32_t rearms = 0;
             for (std::size_t blk = 0; blk < n_blk; ++blk) {
-                read(blk);
+                feed.read(blk);
                 if (static_cast<long>(blk) == step_blk) {
                     loop.set_gain_db(s.gain_db + s.step_db);
                 }
-                t.e_rms.push_back(static_cast<float>(loop.step(x, s.mat.aux ? a.data() : nullptr)));
+                const double* x[1] = {feed.singer()};
+                t.e_rms.push_back(static_cast<float>(loop.step(x, s.mat.aux ? feed.track() : nullptr)));
                 if (static_cast<long>(blk) == sc_blk) {
                     loop.end_soundcheck(s.apply);
                     t.soundcheck       = loop.reading().microphones[0].guard.soundcheck;
                     t.soundcheck_block = sc_blk;
                 }
-                const auto g = loop.reading().microphones[0].guard;
-                if (t.unprotected < 0 && g.unprotected) {
-                    t.unprotected = static_cast<long>(blk);
-                }
-                t.mode.push_back(g.mode);
-                t.ok.push_back(g.ok ? 1 : 0);
-                t.a_db.push_back(static_cast<float>(10.0 * std::log10(g.uncertainty)));
-                t.d_db.push_back(static_cast<float>(10.0 * std::log10(g.shadow)));
-                t.trip.push_back(g.tripped ? 1 : 0);
-                t.rearm.push_back(g.rearms > rearms ? 1 : 0);
-                rearms = g.rearms;
+                guard_record(t, loop.reading().microphones[0].guard, blk, rearms);
                 if (s.oracle && blk % guard_oracle_every == 0) {
                     t.o_blk.push_back(static_cast<long>(blk));
                     t.o_mis.push_back(static_cast<float>(loop.misalignment_db(0)));

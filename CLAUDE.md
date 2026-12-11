@@ -434,6 +434,11 @@ seventh kind, each made from numbers too); the notebook (`notebooks/voice.ipynb`
 on the shipping stage, equal to the design's tables of 4.5 and 7.1 to 0.05 dB, draws the spectra of section 7
 and the cost of a frame by its edges from the ratchet's record; and the guide's page, A voice, after A filter an
 LFO sweeps, says what an edge costs and where each shape passes `tone`.
+The guide's page on writing a controlled stage, which the design promised once `svf`'s cutoff existed, is written
+too: `examples/amplifier.h`, a reader's own amplifier whose level is a control of `unit::level`, with its battery
+(`examples/amplifier_battery.cpp`, in the main image: the generic tests driven with a signal, the three control checks,
+a steady control against `gain` bit for bit, and the card's), `examples/tremolo.h` and
+`examples/writing_a_controlled_stage.cpp`, the C ABI's section, its notebook and the page, after Writing a stage.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design
@@ -892,7 +897,8 @@ export of the guide's figures into `guide/src/figures/<notebook>/` (PLAN.md sect
 notebook is its page's measurement record and the source of its figures, each chapter at least
 one); `tests/` the battery, with `tests/fixtures/` (the fixture stages, junction and
 analyzer) and `tests/support/` (the check trap and the generic harness every stage runs);
-`examples/` what the guide includes (its strip, a stage of the reader's own with its battery,
+`examples/` what the guide includes (its strip, two stages of the reader's own, the second with a
+control, each with its battery,
 the run-time graph the guide measures the chain against, a block stage bare and in
 `steady<>`, whose trace `scripts/figure_steady.py` draws `guide/src/figures/steady.svg` from, a
 CTest check failing when the committed figure is not what they draw, and a mailbox and a

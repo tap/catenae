@@ -158,8 +158,11 @@ namespace catenae_test {
         inline plate_response plate_ir(const plate_design<double>& design, double cap_s = 20.0) {
             const auto          n = static_cast<std::size_t>(cap_s * static_cast<double>(design.sample_rate));
             std::vector<double> x(n, 0.0);
-            x[0] = 1.0;
-            plate_response h;
+            plate_response      h;
+            if (x.empty()) { // GCC's null-dereference analysis wants the size in sight
+                return h;
+            }
+            x[0]        = 1.0;
             h.left      = plate_run(plate48<double>(design.with_output(plate_return::left)), x, reverb_block);
             h.right     = plate_run(plate48<double>(design.with_output(plate_return::right)), x, reverb_block);
             double peak = 0.0;
@@ -328,6 +331,9 @@ namespace catenae_test {
 
         /// The median of four, numpy's: the mean of the middle two.
         inline double median_of_four(std::vector<double> v) {
+            if (v.size() != 4) { // GCC's null-dereference analysis wants the size in sight
+                return std::numeric_limits<double>::quiet_NaN();
+            }
             std::sort(v.begin(), v.end());
             return 0.5 * (v[1] + v[2]);
         }

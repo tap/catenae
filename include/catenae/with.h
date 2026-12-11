@@ -12,10 +12,11 @@
 /// |-----------|-------------------------------------------------------------------------------------|
 /// | For       | the author of a spec or of a design that is an aggregate, inside the library or not |
 /// | Call      | `with(spec, &Spec::member, value)`: `spec` with `member` replaced by `value`        |
+/// | Value     | of the member's type, which alone names it: converted as a setter's argument is     |
 /// | Leaves    | every other member as it was, and the object it was called on                       |
 /// | Evaluated | in a constant expression or at run time; it cannot fail                             |
 ///
-/// Its requirement, @reqref{CAT-WITH-001}, is in `requirements/with.sdoc`.
+/// Its requirements, @reqref{CAT-WITH-001} and @reqref{CAT-WITH-002}, are in `requirements/with.sdoc`.
 //
 // Copyright 2026 Timothy Place
 
@@ -27,9 +28,21 @@
 CATENAE_BEGIN_NAMESPACE
 
 
-/// `spec` with `member` replaced by `value`, every other member as it was.
+namespace detail {
+
+    /// `T` where deduction does not reach it, so the member alone names the value's type.
+    template <typename T>
+    struct with_value {
+        using type = T;
+    };
+
+} // namespace detail
+
+
+/// `spec` with `member` replaced by `value`, every other member as it was; `value` converts to the
+/// member's type as the argument of the `with_<member>()` it backs does.
 template <typename Spec, typename T>
-constexpr Spec with(Spec spec, T Spec::*member, T value) noexcept {
+constexpr Spec with(Spec spec, T Spec::*member, typename detail::with_value<T>::type value) noexcept {
     spec.*member = value;
     return spec;
 }

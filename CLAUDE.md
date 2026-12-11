@@ -140,9 +140,10 @@ the stages `emit` and `inject` that put a generator in a chain, the contract pag
 (`docs/contracts/generator.md`), and the test signals `tone`, `noise`, `pink_noise` (at a set RMS
 and crest factor, its designer in `src/pink_noise_design.cpp`) and `impulse_train`, in `float` and
 `double`, with the guide's Test signals around `examples/test_signals.cpp`. Its second part is
-`trial/`: two of TapTools' kernels (`delay`, `vco`; its `svf` went when CS's landed) as throwaway
-stages on catenae's contracts, built with `-DCATENAE_BUILD_TRIAL=ON` (`-L trial`), compared with TapTools' own
-kernels where `-DCATENAE_TRIAL_TAPTOOLS=` names a checkout, their findings (T1 to T14) in
+`trial/`: one of TapTools' kernels (`delay`; its `svf` went when CS's landed, its `vco` when D62's
+oscillator did) as a throwaway stage on catenae's contracts, built with
+`-DCATENAE_BUILD_TRIAL=ON` (`-L trial`), compared with TapTools' own kernel where
+`-DCATENAE_TRIAL_TAPTOOLS=` names a checkout, the three kernels' findings (T1 to T14) in
 `trial/README.md` for the maintainer to decide. Its third part is done too: the example's chains are
 constants in `examples/test_signals.h`, the C ABI has a section for them (`capi/test_signals.cpp`:
 the example's four chains, a tone in `float` and `double` and white noise), the notebook
@@ -549,7 +550,9 @@ count (CAT-TAP-004). And a stage whose design a designer makes has a static `mak
 the stage or the designer's status (`catenae/made.h`, CAT-STAGE-017); a new such stage gets one.
 Both helpers are public since T14's change (D62, CAT-WITH-001 and CAT-MADE-001), and
 `catenae/stage.h` brings them, so an author outside the library writes a setter or a `make()`
-in one line as the library does.
+in one line as the library does. `with` takes its value's type from the member alone, so it
+takes what the setter it backs takes, `3u` for a `std::uint32_t` on every target (the
+maintainer's choice of 2026-12-11, CAT-WITH-002).
 And what else the review left, the maintainer's choices the same day. `named<Name, Stage>`
 (`catenae/named.h`) is a stage with a name a chain finds it by, `strip.stage<Name>()`, the name a
 type, at no byte and no instruction (CAT-NAMED-001 to 003); `name<Name>(stage)` deduces the

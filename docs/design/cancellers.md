@@ -1394,7 +1394,7 @@ and the shadow ratio, its events `clear`, `begin_soundcheck` and `end_soundcheck
 `bus_gain(state)`); MuTap's detector carried into the battery's support alone
 (`tests/support/cancellers/howl_detector.h`); and the battery's plate, written from Dattorro's paper
 (`tests/support/cancellers/dattorro_plate.h`, choice E). Their battery is an image of its own,
-`catenae_tests_feedback`, 122 tests on the host (`build/tests/catenae_tests_feedback`), with
+`catenae_tests_feedback`, 123 tests on the host (`build/tests/catenae_tests_feedback`), with
 four compile-fail cases: the loop's refusal of a `Forward` with a control, and a guard on the NLMS
 core, without a shadow, or of another count of microphones than its canceller's.
 `requirements/feedback_loop.sdoc` 001 to 013, `howl_guard.sdoc` 001 to 016, `canceller.sdoc` 046 to
@@ -1451,7 +1451,7 @@ count. Where it differs from the above:*
   19.92 dB more half a second after a trip, MuTap's 19.40 (CAT-HOWL-GUARD-012). The plate's canary
   runs two of its five rows, the canceller alone and decay 0.5 at wet 0.30, 18.6 s on the host; the
   claim runs all five.*
-- *Under QEMU the M55 runs 96 of the image's 122 tests, in 343 s at `boundary` (`ctest --test-dir
+- *Under QEMU the M55 runs 96 of the image's 123 tests, in 343 s at `boundary` (`ctest --test-dir
   build-m55 -R catenae_tests_feedback_emulated`, the image built MinSizeRel), within the leg's 1,200: the
   contracts, the guard's own rows, the loop's long checks and its two closed-loop canaries, the
   guard's cold start with a backing track and the plate's tail. Each runs whole: the loop's two
@@ -1460,7 +1460,11 @@ count. Where it differs from the above:*
   three ways and 357,556 frames at decay 0.85, held in `double`, passed the 2 MB heap. The exact
   limit that sets a canary's gain is taken there over 2^15 bins, where the hosts' 2^20 are 16 MB;
   over the rooms the rows run the two differ by at most 0.035 dB (rehearsal's), and by 0.017 over
-  the loop's (`ExactLimitOnTheM55sGridIsTheHosts` in each file, on the hosts). The other 24 run on
+  the loop's (`ExactLimitOnTheM55sGridIsTheHosts` in each file, on the hosts). Where a build's
+  `double` engine takes no transform of 2^20 frames, vDSP's (its longest 65,536), the spectrum is
+  a radix-2 transform of the battery's own (`radix2_spectrum`), within 6.9e-16 of the own engine's
+  largest bin at 2^15 (`RadixTwoSpectrumIsTheEngines`), and the image run with it in place of the
+  engine prints what it prints with the engine. The other 24 run on
   the hosts and as claims, by choice T (the maintainer's choice of 2026-12-11), where choice Q has
   the M55's legs run every long check: twelve rows of the guard in a loop, whose `double` canceller
   is software there, and eight scenes of the convergence statistics and four plate rows at 48 kHz,

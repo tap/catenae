@@ -172,22 +172,6 @@ namespace {
     }
 
 
-    /// MuTap's misalignment: the filter `ir` against the path f delayed by `lag` taps, over the
-    /// filter's length, dB.
-    template <typename S>
-    double misalignment_at(const std::vector<S>& f, std::size_t lag, const std::vector<S>& ir) {
-        double num = 0.0;
-        double den = 0.0;
-        for (std::size_t i = 0; i < ir.size(); ++i) {
-            const double t = (i >= lag && i - lag < f.size()) ? static_cast<double>(f[i - lag]) : 0.0;
-            const double d = static_cast<double>(ir[i]) - t;
-            num += d * d;
-            den += t * t;
-        }
-        return 10.0 * std::log10(num / den);
-    }
-
-
 #if !CATENAE_TEST_CANCELLER_CLAIMS // the contract and MuTap's plumbing: not in the claims image
 
     using cn::memory;
@@ -771,14 +755,14 @@ namespace {
     }
 
 
+#if CATENAE_TEST_CANCELLER_LONG // a long check: the hosts and the M55
+
     /// The aux channel straight into the one feed.
     template <typename S>
     catenae::mix_design<S, 1, 1> unity_aux() {
         return {{S(1)}, 0u};
     }
 
-
-#if CATENAE_TEST_CANCELLER_LONG // a long check: the hosts and the M55
 
     // One microphone, the bus the residual, MuTap's output delay of 100 frames a `delay` in Forward,
     // the aux channel at unity: each feed is `pem_afc` driven by the same microphone with the
@@ -1079,6 +1063,22 @@ namespace {
     // ------------------------------------------------------------------------------ the closed loop
 
 #if CATENAE_TEST_CANCELLER_CLAIMS || CATENAE_TEST_CANCELLER_LONG // the claims, or the canaries: long checks
+
+    /// MuTap's misalignment: the filter `ir` against the path f delayed by `lag` taps, over the
+    /// filter's length, dB.
+    template <typename S>
+    double misalignment_at(const std::vector<S>& f, std::size_t lag, const std::vector<S>& ir) {
+        double num = 0.0;
+        double den = 0.0;
+        for (std::size_t i = 0; i < ir.size(); ++i) {
+            const double t = (i >= lag && i - lag < f.size()) ? static_cast<double>(f[i - lag]) : 0.0;
+            const double d = static_cast<double>(ir[i]) - t;
+            num += d * d;
+            den += t * t;
+        }
+        return 10.0 * std::log10(num / den);
+    }
+
 
     constexpr std::size_t k_block     = 64;
     constexpr std::size_t k_parts     = 16;                        ///< 1024 taps, the karaoke geometry
@@ -1389,6 +1389,32 @@ namespace {
             worst = std::max(worst, d);
         }
         EXPECT_LE(worst, 0.02);
+    }
+
+
+    // Where this build's double engine takes no transform of the exact limit's 2^20 frames (vDSP's
+    // longest is 65,536), the path's spectrum is the battery's radix-2 transform: on the cabin over
+    // 2^15 frames, which every engine takes, its bins are the engine's within 1e-12 of the largest
+    // (the ends' imaginary parts, which are not bins, left out).
+    // @relation(CAT-FEEDBACK-LOOP-009, CAT-FEEDBACK-LOOP-010, scope=function)
+    TEST(feedback_loop_closed, RadixTwoSpectrumIsTheEngines) {
+        const std::vector<float>                    cabin = karaoke_room(catenae_test::rooms::cabin, 0);
+        constexpr std::size_t                       n     = std::size_t{1} << 15;
+        const std::vector<catenae::complex<double>> ours  = cn::radix2_spectrum(cabin, n);
+        const std::vector<catenae::complex<double>> its   = cn::path_spectrum(cabin, n);
+        ASSERT_EQ(ours.size(), its.size());
+        double largest = 0.0;
+        double worst   = 0.0;
+        for (std::size_t k = 0; k < its.size(); ++k) {
+            const bool   end = k == 0 || k + 1 == its.size();
+            const double im  = end ? 0.0 : its[k].im;
+            largest          = std::max(largest, std::hypot(its[k].re, im));
+            worst            = std::max(worst, std::hypot(ours[k].re - its[k].re, (end ? 0.0 : ours[k].im) - im));
+        }
+        std::printf("[ feedback loop ] cabin over 2^15 frames: the radix-2 spectrum is the engine's within %.3g of "
+                    "its largest bin\n",
+                    worst / largest);
+        EXPECT_LT(worst / largest, 1e-12);
     }
 
 #endif

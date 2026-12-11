@@ -415,7 +415,7 @@ maintainer's choices of 2026-12-11 (the design's R, S and T) the detector is a t
 carried into the battery alone (`tests/support/cancellers/howl_detector.h`) until 12.5's, a
 guarded canceller is exempt from a configuration's 512 bytes (`is_chain`), and the image's 24
 longest checks, past the M55's time or heap, run on the hosts and as claims alone, the M55 96
-of its 122 tests. A claim's CTest limit is 900 s, the other images' 300. Its battery is an image
+of its 123 tests. A claim's CTest limit is 900 s, the other images' 300. Its battery is an image
 of its own, `catenae_tests_feedback`, with the battery's plate written from Dattorro's paper
 (`tests/support/cancellers/dattorro_plate.h`) and MuTap's guard rows carried
 (`guard_loop.h`, `guard_runs.h`, `howl_materials.h`, `howl_runs.h`, `reverb_rig.h`), each claim's

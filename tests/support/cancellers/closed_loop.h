@@ -391,9 +391,58 @@ namespace catenae_test {
         }
 
 
-        /// The path's spectrum over `fft_size` frames, its N/2 + 1 bins of the exp(-i) sum.
+        /// The path's spectrum over `fft_size` frames, a power of two, its N/2 + 1 bins of the
+        /// exp(-i) sum, by a complex radix-2 transform in double in place, its twiddles from the
+        /// exact angle as tests/test_fft_backend.cpp's reference: the instrument's transform where
+        /// this build's double engine takes none of that length (vDSP's longest is 65,536 frames).
+        template <typename Sample>
+        std::vector<catenae::complex<double>> radix2_spectrum(const std::vector<Sample>& path, std::size_t fft_size) {
+            std::vector<double> re(fft_size, 0.0);
+            std::vector<double> im(fft_size, 0.0);
+            for (std::size_t i = 0; i < path.size() && i < fft_size; ++i) {
+                re[i] = static_cast<double>(path[i]);
+            }
+            for (std::size_t i = 1, j = 0; i < fft_size; ++i) {
+                std::size_t bit = fft_size >> 1u;
+                for (; (j & bit) != 0u; bit >>= 1u) {
+                    j ^= bit;
+                }
+                j ^= bit;
+                if (i < j) {
+                    std::swap(re[i], re[j]);
+                }
+            }
+            for (std::size_t len = 2; len <= fft_size; len *= 2u) {
+                for (std::size_t k = 0; k < len / 2u; ++k) {
+                    const double angle = 2.0 * loop_pi * static_cast<double>(k) / static_cast<double>(len);
+                    const double wr    = std::cos(angle);
+                    const double wi    = -std::sin(angle);
+                    for (std::size_t at = k; at < fft_size; at += len) {
+                        const std::size_t b  = at + len / 2u;
+                        const double      tr = re[b] * wr - im[b] * wi;
+                        const double      ti = re[b] * wi + im[b] * wr;
+                        re[b]                = re[at] - tr;
+                        im[b]                = im[at] - ti;
+                        re[at] += tr;
+                        im[at] += ti;
+                    }
+                }
+            }
+            std::vector<catenae::complex<double>> bins(fft_size / 2 + 1);
+            for (std::size_t k = 0; k < bins.size(); ++k) {
+                bins[k] = {re[k], im[k]};
+            }
+            return bins;
+        }
+
+
+        /// The path's spectrum over `fft_size` frames, its N/2 + 1 bins of the exp(-i) sum: by this
+        /// build's double engine where it takes that length, else by radix2_spectrum.
         template <typename Sample>
         std::vector<catenae::complex<double>> path_spectrum(const std::vector<Sample>& path, std::size_t fft_size) {
+            if (!catenae::fft_accepts<double>(fft_size)) {
+                return radix2_spectrum(path, fft_size);
+            }
             std::vector<double> storage(catenae::fft_workspace_size<double>(fft_size));
             const auto          plan =
                 catenae::fft_plan<double>::make(fft_size, catenae::span<double>(storage.data(), storage.size()));

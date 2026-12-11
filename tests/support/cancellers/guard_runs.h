@@ -337,8 +337,9 @@ namespace catenae_test {
             }
 
             void restart() {
-                m_own[0] = std::make_unique<howl_material_stream>(howl_material::voiced, m_n, m_seed, 160);
-                m_own[1] = std::make_unique<howl_material_stream>(howl_material::voiced, m_n, m_seed + 1000U, 240);
+                m_own[0] = std::make_unique<howl_material_stream>(howl_material::voiced, m_n, m_seed, std::size_t{160});
+                m_own[1] = std::make_unique<howl_material_stream>(howl_material::voiced, m_n, m_seed + 1000U,
+                                                                  std::size_t{240});
                 m_hist[0].fill(0.0);
                 m_hist[1].fill(0.0);
                 m_i = 0;

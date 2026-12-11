@@ -370,7 +370,7 @@ rest corner and a shelf's factor, by `make(spec, range)` or `from_table()`; in f
 counts the sums over the range (its ends, two points to the octave, the fractions to 24ths and a
 64th of an octave either side) and refuses a range wider than a word whose largest sum raised by
 1/16 passes a limit, and its numbers are the largest over stated points, what lies between them a
-Limit. Its battery is `tests/test_svf_control.cpp` in `catenae_tests_svf`; its requirements
+Limit. Its battery is an image of its own, `catenae_tests_svf_control`; its requirements
 `svf_controlled_design.sdoc` and rows in `svf.sdoc`, `control_tables.sdoc` and `c_abi.sdoc`. A
 header comment's budget is 72 lines. The C ABI has a seventh kind of row, a chain whose stage takes
 a control, each control's values and count after `written` (status 10, `CATENAE_C_CONTROL_LENGTH`),

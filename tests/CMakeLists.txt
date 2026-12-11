@@ -298,10 +298,20 @@ catenae_add_gtest_executable(catenae_tests_svf
         support/catenae_test/floating_point.cpp
         test_svf.cpp
         test_svf_design.cpp
-        test_svf_fixed.cpp
-        test_svf_control.cpp)
+        test_svf_fixed.cpp)
 # test_svf_design.cpp reads the example's two designs (examples/filter_sweep.h).
 target_include_directories(catenae_tests_svf PRIVATE support fixtures ../examples)
+
+# The state-variable filter whose cutoff is a control (D61): its design over a range, the stage
+# under a control at rest and moving, and the count's promise. An image of its own: with the
+# filter's battery the image passed 1,200 s under QEMU on the soft-float M4 on a slow runner.
+catenae_add_gtest_executable(catenae_tests_svf_control
+    SOURCES
+        support/catenae_test/check_trap.cpp
+        support/catenae_test/floating_point.cpp
+        test_svf_control.cpp)
+# test_svf_control.cpp reads the example's filter (examples/lfo_sweep.h).
+target_include_directories(catenae_tests_svf_control PRIVATE support fixtures ../examples)
 
 # The control input (CC): the control port, a stage's controls, the chain's entries that pass
 # them, the holders that carry or refuse them, events, and the harness's checks of each, each

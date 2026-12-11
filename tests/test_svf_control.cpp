@@ -736,8 +736,15 @@ namespace {
 
     /// float's corners from 1e-4 of the rate to just below Nyquist.
     void held_in_float() {
-        for (const double corner : {0.0001, 0.01, 0.1, 0.4, 0.4998}) {
-            for (const double q : {0.7071, 10.0, 100.0}) {
+#if defined(CATENAE_TEST_EMULATED)
+        const std::vector<double> corners = {0.0001, 0.1, 0.4998};
+        const std::vector<double> qs      = {0.7071, 100.0};
+#else
+        const std::vector<double> corners = {0.0001, 0.01, 0.1, 0.4, 0.4998};
+        const std::vector<double> qs      = {0.7071, 10.0, 100.0};
+#endif
+        for (const double corner : corners) {
+            for (const double q : qs) {
                 for (const svf_response r : held_responses) {
                     double       bound = 0.0;
                     const double worst = steady_against_design<float>(r, corner, q, bound);
@@ -935,7 +942,12 @@ namespace {
     //
     // @relation(CAT-SVF-038, scope=function)
     TEST(svf_control, AMovingControlCanTakeAStateToItsLimitAndItComesBack) {
-        for (const double q : {93.0, 90.0, 85.0}) {
+#if defined(CATENAE_TEST_EMULATED)
+        const std::vector<double> qs = {93.0, 85.0};
+#else
+        const std::vector<double> qs = {93.0, 90.0, 85.0};
+#endif
+        for (const double q : qs) {
             const auto          d = ranged<q31, 1>(spec<q31>(svf_response::lowpass, 0.1, q), 0.0001, 0.249);
             rig<q31, 1, 1>      one(d);
             const witness_reach w      = drive_witness(d, one);

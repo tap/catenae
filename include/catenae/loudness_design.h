@@ -83,7 +83,6 @@ namespace detail {
 } // namespace detail
 
 
-/// The K-weighting of BS.1770-4 at a rate, as two biquad sections in S.
 /// What the K-weighting and the loudness meter are asked for: the rate they run at.
 struct loudness_spec {
     double sample_rate_hz; ///< frames per second
@@ -95,6 +94,7 @@ struct loudness_spec {
 };
 
 
+/// The K-weighting of BS.1770-4 at a rate, as two biquad sections in S.
 template <typename S>
 class k_weighting_design {
     static_assert(std::is_same<S, float>::value || std::is_same<S, double>::value || std::is_same<S, q15>::value

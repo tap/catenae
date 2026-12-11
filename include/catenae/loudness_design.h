@@ -2,7 +2,7 @@
 /// @brief K-weighting: ITU-R BS.1770-4's two-stage pre-filter at any rate, carried from its 48 kHz coefficients.
 ///
 /// K-weighting is ITU-R BS.1770-4's two-stage pre-filter: the spherical head's shelf, then the RLB
-/// high-pass. `k_weighting_design<S>::make(rate)` returns it as a `biquad_design<S, 2>`, as
+/// high-pass. `k_weighting_design<S>::from_spec(loudness_spec{rate})` returns it as a `biquad_design<S, 2>`, as
 /// `loudness_meter` runs it and as a `biquad<S, Ch, 2>` stage can. At 48 kHz it is the standard's
 /// Tables 1 and 2, as published. At another rate each table's section is taken as the bilinear
 /// transform of an analog section (Vh s^2 + Vb s / Q + Vl) / (s^2 + s / Q + 1), s pre-warped at its
@@ -19,7 +19,7 @@
 /// design's numbers are the biquad design's: its latency is the group delay at 997 Hz, BS.1770's
 /// reference frequency (-1.31 frames at 48 kHz, where the shelf's phase leads), its largest
 /// departure is over the 1,025 points from 0 to 1/2 within 3 dB of the largest gain, the cookbook's
-/// rule, and its tails and residue are as `biquad_design` computes them. `make()` runs outside the
+/// rule, and its tails and residue are as `biquad_design` computes them. `from_spec()` runs outside the
 /// audio path, in double. At the worst of 44.1, 48 and 96 kHz (Bench run 46089381559) it takes
 /// 44.3 M instructions on the Cortex-M33, whose double is software, and 1.3 M on the M55, with
 /// 2,240 B of stack static on the M33 and 2,232 painted; in q31 (Bench run 46172876014) 49.5 M and
@@ -28,14 +28,15 @@
 ///
 /// | Contract    |                                                                                                   |
 /// |-------------|---------------------------------------------------------------------------------------------------|
-/// | A design    | `k_weighting_design<S>::make(rate)`: a `biquad_design<S, 2>`, the shelf, then the RLB high-pass   |
+/// | A design    | `k_weighting_design<S>::from_spec(loudness_spec{rate})`: a `biquad_design<S, 2>`,                 |
+/// |             | the shelf, then the RLB high-pass                                                                 |
 /// | 48 kHz      | BS.1770-4 Tables 1 and 2, as published                                                            |
 /// | Any rate    | each section's bilinear transform inverted from the 48 kHz coefficients, made again at the rate   |
 /// | Agreement   | with the 48 kHz response from 20 Hz to 20 kHz, within the numbers of @reqref{CAT-K-WEIGHTING-001} |
 /// | Fixed point | the L-infinity rule, a gain shift of 1; within the numbers of @reqref{CAT-K-WEIGHTING-002}        |
 /// | Rejects     | `status::invalid_argument` or `status::out_of_range`, as @reqref{CAT-K-WEIGHTING-002} lists       |
 /// | Numbers     | the biquad design's: latency the group delay at 997 Hz, -1.31 frames at 48 kHz                    |
-/// | Cost        | `make()` outside the audio path, in double; a table where a target cannot afford it               |
+/// | Cost        | `from_spec()` outside the audio path, in double; a table where a target cannot afford it          |
 /// | Formats     | float, double, q15, q31, Q4.27; q15 refuses 44.1 and 48 kHz                                       |
 ///
 /// Its requirements, @reqref{CAT-K-WEIGHTING-001} to @reqref{CAT-K-WEIGHTING-002}, are in
@@ -58,6 +59,7 @@
 #include "catenae/sample_format.h"
 #include "catenae/span.h"
 #include "catenae/stage_traits.h"
+#include "catenae/with.h"
 
 CATENAE_BEGIN_NAMESPACE
 
@@ -71,7 +73,7 @@ namespace detail {
 
     /// The K-weighting's two sections at `sample_rate_hz`, normalised, in double; the
     /// card's statuses, `low` the format's `min_frequency`. Checks the rate, not the
-    /// format: `make()` does that.
+    /// format: `from_spec()` does that.
     expected<std::array<biquad_row<double>, 2>, status> k_weighting_sections(double sample_rate_hz,
                                                                              double low) noexcept;
 
@@ -79,6 +81,17 @@ namespace detail {
     stage_latency k_weighting_latency(span<const biquad_row<double>> sections, double sample_rate_hz) noexcept;
 
 } // namespace detail
+
+
+/// What the K-weighting and the loudness meter are asked for: the rate they run at.
+struct loudness_spec {
+    double sample_rate_hz; ///< frames per second
+
+    /// A copy with this `sample_rate_hz`.
+    constexpr loudness_spec with_sample_rate_hz(double value) const noexcept {
+        return with(*this, &loudness_spec::sample_rate_hz, value);
+    }
+};
 
 
 /// The K-weighting of BS.1770-4 at a rate, as two biquad sections in S.
@@ -89,10 +102,11 @@ class k_weighting_design {
                   "catenae: a K-weighting design is float, double, q15, q31 or Q4.27");
 
   public:
-    using design_type = biquad_design<S, 2>; ///< what make() returns
+    using design_type = biquad_design<S, 2>; ///< what from_spec() returns
 
     /// The K-weighting at `sample_rate_hz` (the card's statuses). Outside the audio path.
-    static expected<design_type, status> make(double sample_rate_hz) noexcept {
+    static expected<design_type, status> from_spec(const loudness_spec& spec) noexcept {
+        const double                                                      sample_rate_hz = spec.sample_rate_hz;
         const expected<std::array<detail::biquad_row<double>, 2>, status> exact =
             detail::k_weighting_sections(sample_rate_hz, min_frequency<S>);
         if (!exact) {

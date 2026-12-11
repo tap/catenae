@@ -1,0 +1,506 @@
+diff -ruN base/include/catenae/emit.h proto_b/include/catenae/emit.h
+--- base/include/catenae/emit.h	2026-12-10 17:11:55.677395528 +0000
++++ proto_b/include/catenae/emit.h	2026-12-10 17:44:54.054740321 +0000
+@@ -33,63 +33,126 @@
+ CATENAE_BEGIN_NAMESPACE
+ 
+ 
++namespace detail {
++
++    /// What every emit has, whatever its generator's controls: today's emit without its run.
++    template <std::size_t Ch, typename Generator>
++    class emit_core : public one_to_one_immediate {
++      protected:
++        using traits = generator_traits<Generator>;
++        static_assert(traits::opted_in, "catenae: an emit holds a generator: one that specialises is_generator");
++        using port_type = typename traits::output_port;
++        static_assert(port_type::channels == Ch, "catenae: an emit's channel count is its generator's port's");
++        static_assert(std::is_same<typename port_type::output_view, span<typename port_type::value_type>>::value,
++                      "catenae: an emit writes one span: interleaved audio or a spectrum");
++        using value_type = typename port_type::value_type;
++
++      public:
++        using input_port     = port_type;              ///< the generator's, counted and not read
++        using output_port    = port_type;              ///< the generator's
++        using generator_type = Generator;              ///< what it holds
++        using state          = typename traits::state; ///< the generator's
++        using workspace      = no_workspace;           ///< nothing
++
++        static constexpr bool is_in_place = true;
++
++        /// An emit over `generator`.
++        explicit constexpr emit_core(const Generator& generator) noexcept
++        : m_generator(generator) {}
++
++        /// An emit over a default generator, for one with nothing to configure.
++        constexpr emit_core() noexcept
++        : m_generator(Generator{}) {}
++
++        /// The generator.
++        constexpr const Generator& generator() const noexcept {
++            return m_generator;
++        }
++
++        /// The generator, to change between calls.
++        constexpr Generator& generator() noexcept {
++            return m_generator;
++        }
++
++        /// At rest as the generator is: its own reset, or zero where it rests at zero.
++        void reset(state& st) const noexcept {
++            if constexpr (traits::rests_at_zero) {
++                st = state{};
++            }
++            else {
++                m_generator.reset(st);
++            }
++        }
++
++      private:
++        Generator m_generator;
++    };
++
++    /// An emit's run, by its generator's list of controls.
++    template <std::size_t Ch, typename Generator, typename List>
++    class emit_forms;
++
++    /// No control: today's run, and no `controls` member.
++    template <std::size_t Ch, typename Generator>
++    class emit_forms<Ch, Generator, control_list<>> : public emit_core<Ch, Generator> {
++        using core = emit_core<Ch, Generator>;
++
++      public:
++        using core::core;
++        constexpr emit_forms() noexcept = default;
++        using typename core::state;
++        using typename core::workspace;
++
++        /// As many generated frames as arrived; what arrived is not read.
++        std::size_t run(state& st, workspace&, span<const typename core::value_type> in,
++                        span<typename core::value_type> out) const noexcept {
++            const std::size_t frames = in.size() / core::port_type::values_per_frame;
++            this->generator().generate(st, out.first(frames * core::port_type::values_per_frame));
++            return frames;
++        }
++    };
++
++    /// Controls: the generator's list as its own, a run that takes exactly their views, and the held form.
++    template <std::size_t Ch, typename Generator, typename... Ports>
++    class emit_forms<Ch, Generator, control_list<Ports...>> : public emit_core<Ch, Generator> {
++        using core = emit_core<Ch, Generator>;
++
++      public:
++        using core::core;
++        constexpr emit_forms() noexcept = default;
++        using typename core::state;
++        using typename core::workspace;
++
++        using controls = control_list<Ports...>; ///< the generator's control ports
++
++        /// As many generated frames as arrived, each control's view after `out`.
++        std::size_t run(state& st, workspace&, span<const typename core::value_type> in, span<typename core::value_type> out,
++                        typename Ports::input_view... cs) const noexcept {
++            const std::size_t frames = in.size() / core::port_type::values_per_frame;
++            this->generator().generate(st, out.first(frames * core::port_type::values_per_frame), cs...);
++            return frames;
++        }
++
++        /// Every control held: what a flush runs.
++        std::size_t run_held(state& st, workspace&, span<const typename core::value_type> in,
++                             span<typename core::value_type> out) const noexcept {
++            const std::size_t frames = in.size() / core::port_type::values_per_frame;
++            this->generator().generate_held(st, out.first(frames * core::port_type::values_per_frame));
++            return frames;
++        }
++    };
++
++} // namespace detail
++
++
+ /// A generator over a `Ch`-channel port in a chain: the input is its clock.
+ template <std::size_t Ch, typename Generator>
+-class emit : public one_to_one_immediate {
+-    using traits = generator_traits<Generator>;
+-    static_assert(traits::opted_in, "catenae: an emit holds a generator: one that specialises is_generator");
+-    using port_type = typename traits::output_port;
+-    static_assert(port_type::channels == Ch, "catenae: an emit's channel count is its generator's port's");
+-    static_assert(std::is_same<typename port_type::output_view, span<typename port_type::value_type>>::value,
+-                  "catenae: an emit writes one span: interleaved audio or a spectrum");
+-    using value_type = typename port_type::value_type;
++class emit : public detail::emit_forms<Ch, Generator, typename generator_traits<Generator>::controls> {
++    using forms = detail::emit_forms<Ch, Generator, typename generator_traits<Generator>::controls>;
+ 
+   public:
+-    using input_port     = port_type;              ///< the generator's, counted and not read
+-    using output_port    = port_type;              ///< the generator's
+-    using generator_type = Generator;              ///< what it holds
+-    using state          = typename traits::state; ///< the generator's
+-    using workspace      = no_workspace;           ///< nothing
+-
+-    static constexpr bool is_in_place = true;
+-
+-    /// An emit over `generator`.
+-    explicit constexpr emit(const Generator& generator) noexcept
+-    : m_generator(generator) {}
+-
+-    /// An emit over a default generator, for one with nothing to configure.
+-    constexpr emit() noexcept
+-    : m_generator(Generator{}) {}
+-
+-    /// The generator.
+-    constexpr const Generator& generator() const noexcept {
+-        return m_generator;
+-    }
+-
+-    /// The generator, to change between calls.
+-    constexpr Generator& generator() noexcept {
+-        return m_generator;
+-    }
+-
+-    /// At rest as the generator is: its own reset, or zero where it rests at zero.
+-    void reset(state& st) const noexcept {
+-        if constexpr (traits::rests_at_zero) {
+-            st = state{};
+-        }
+-        else {
+-            m_generator.reset(st);
+-        }
+-    }
+-
+-    /// As many generated frames as arrived; what arrived is not read.
+-    std::size_t run(state& st, workspace&, span<const value_type> in, span<value_type> out) const noexcept {
+-        const std::size_t frames = in.size() / port_type::values_per_frame;
+-        m_generator.generate(st, out.first(frames * port_type::values_per_frame));
+-        return frames;
+-    }
+-
+-  private:
+-    Generator m_generator;
++    using forms::forms;
++    constexpr emit() noexcept = default;
+ };
+ 
+ 
+diff -ruN base/include/catenae/generator_traits.h proto_b/include/catenae/generator_traits.h
+--- base/include/catenae/generator_traits.h	2026-12-10 17:11:55.677413371 +0000
++++ proto_b/include/catenae/generator_traits.h	2026-12-10 17:44:54.037736863 +0000
+@@ -48,6 +48,54 @@
+         std::enable_if_t<noexcept(std::declval<const T&>().generate(std::declval<S&>(), std::declval<O>())),
+                          decltype(std::declval<const T&>().generate(std::declval<S&>(), std::declval<O>()))>;
+ 
++    // AMENDMENT (oscillator.md 3.1): a generator's two forms.
++
++    /// A generate that takes the controls after `out`.
++    template <typename T, typename S, typename O, typename... C>
++    using generate_with_op = std::enable_if_t<
++        noexcept(std::declval<const T&>().generate(std::declval<S&>(), std::declval<O>(), std::declval<C>()...)),
++        decltype(std::declval<const T&>().generate(std::declval<S&>(), std::declval<O>(), std::declval<C>()...))>;
++
++    /// The held form.
++    template <typename T, typename S, typename O>
++    using generate_held_op =
++        std::enable_if_t<noexcept(std::declval<const T&>().generate_held(std::declval<S&>(), std::declval<O>())),
++                         decltype(std::declval<const T&>().generate_held(std::declval<S&>(), std::declval<O>()))>;
++
++    /// Any generate of two arguments, noexcept or not: what a generator with controls has none of.
++    template <typename T, typename S, typename O>
++    using generate_of_two_op = decltype(std::declval<const T&>().generate(std::declval<S&>(), std::declval<O>()));
++
++    /// What a generator's `controls` is: a list of its control ports, or not one.
++    template <typename Declared>
++    struct generator_controls {
++        static constexpr bool k_list = false;
++        using type                   = control_list<>;
++    };
++
++    template <typename... P>
++    struct generator_controls<control_list<P...>> {
++        static constexpr bool k_list = (is_control_port<P>::value && ...);
++        using type                   = std::conditional_t<k_list, control_list<P...>, control_list<>>;
++    };
++
++    /// Whether a generator's generate takes its list's controls, each as its port's view.
++    template <typename T, typename S, typename O, typename List>
++    struct generates_with : std::false_type {};
++
++    template <typename T, typename S, typename O, typename... P>
++    struct generates_with<T, S, O, control_list<P...>>
++    : std::bool_constant<k_is_detected_exact<void, generate_with_op, T, S, O, typename P::input_view...>> {};
++
++    /// Whether no two of a generator's ports are of one unit.
++    template <typename List>
++    struct port_units_differ : std::true_type {};
++
++    template <typename P0, typename... P>
++    struct port_units_differ<control_list<P0, P...>>
++    : std::bool_constant<(!std::is_same<typename P0::unit_type, typename P::unit_type>::value && ...)
++                         && port_units_differ<control_list<P...>>::value> {};
++
+ } // namespace detail
+ 
+ 
+@@ -58,7 +106,20 @@
+     using state       = detail::detected_t<detail::state_op, T>;       ///< what one instance remembers
+ 
+   private:
++    using declared_controls = typename detail::detector<control_list<>, void, detail::controls_op, T>::type;
++    using listing           = detail::generator_controls<declared_controls>;
++
++  public:
++    /// AMENDMENT: the control ports it declares, in the order generate takes their views; none
++    /// where it has no `controls` member.
++    using controls = typename listing::type;
++
++    /// AMENDMENT: whether it takes a control.
++    static constexpr bool has_controls = controls::size != 0;
++
++  private:
+     static constexpr bool k_state = detail::k_is_detected<detail::state_op, T>;
++    static constexpr bool k_forms = k_state && is_port<output_port>::value; // the forms can be asked for
+     // Both ways to rest are looked for, so that exactly one is declared (DEV-014).
+     static constexpr bool k_has_reset     = detail::k_is_detected_exact<void, detail::reset_op, T, state>;
+     static constexpr bool k_declares_rest = detail::k_is_detected_exact<const bool, detail::rests_at_zero_op, T>;
+@@ -77,10 +138,28 @@
+                       || (k_has_reset != k_declares_rest && (!k_declares_rest || detail::rests_at_zero_of<T>::value)),
+                   "catenae: a generator writes reset(state&) const noexcept, or declares rests_at_zero = "
+                   "true: exactly one");
++    static_assert(listing::k_list,
++                  "catenae: a generator's controls is a control_list of its control ports");
+     static_assert(
+-        !(k_state && is_port<output_port>::value)
++        !k_forms || has_controls || !listing::k_list
+             || detail::k_is_detected_exact<void, detail::generate_op, T, state, typename output_port::output_view>,
+         "catenae: a generator declares void generate(state&, output_view) const noexcept");
++    static_assert(!k_forms || !has_controls
++                      || detail::generates_with<T, state, typename output_port::output_view, controls>::value,
++                  "catenae: a generator with controls declares void generate(state&, output_view, each control's "
++                  "input_view) const noexcept");
++    static_assert(!k_forms || !has_controls
++                      || detail::k_is_detected_exact<void, detail::generate_held_op, T, state,
++                                                     typename output_port::output_view>,
++                  "catenae: a generator with controls declares void generate_held(state&, output_view) const "
++                  "noexcept");
++    static_assert(!k_forms || !has_controls
++                      || !detail::k_is_detected<detail::generate_of_two_op, T, state,
++                                                typename output_port::output_view>,
++                  "catenae: a generator with controls has no generate of two arguments: its held form is "
++                  "generate_held");
++    static_assert(detail::port_units_differ<controls>::value,
++                  "catenae: a generator's controls are each of a unit of its own");
+     static_assert(std::is_trivially_copyable<T>::value, "catenae: a generator's configuration is trivially copyable");
+     static_assert(sizeof(T) <= max_configuration_bytes,
+                   "catenae: a generator's configuration is at most 512 bytes; a table is held by view (D54)");
+diff -ruN base/include/catenae/inject.h proto_b/include/catenae/inject.h
+--- base/include/catenae/inject.h	2026-12-10 17:11:55.677521798 +0000
++++ proto_b/include/catenae/inject.h	2026-12-10 17:44:54.054928966 +0000
+@@ -55,74 +55,149 @@
+ } // namespace detail
+ 
+ 
+-/// A generator's signal added to a `Ch`-channel port's audio, `Block` frames at a time.
+-template <std::size_t Ch, typename Generator, std::size_t Block = 64>
+-class inject : public one_to_one_immediate {
+-    using traits = generator_traits<Generator>;
+-    static_assert(traits::opted_in, "catenae: an inject holds a generator: one that specialises is_generator");
+-    using port_type = typename traits::output_port;
+-    static_assert(detail::is_interleaved_audio<port_type>::value,
+-                  "catenae: an inject adds into interleaved audio, port<S, Ch>");
+-    static_assert(port_type::channels == Ch, "catenae: an inject's channel count is its generator's port's");
+-    static_assert(Block >= 1, "catenae: an inject's block is at least one frame");
+-    using value_type = typename port_type::value_type;
++namespace detail {
+ 
+-  public:
+-    using input_port     = port_type;              ///< what the generator's signal is added to
+-    using output_port    = port_type;              ///< the same
+-    using generator_type = Generator;              ///< what it holds
+-    using state          = typename traits::state; ///< the generator's
+-
+-    /// One block of the generator's frames.
+-    struct workspace {
+-        std::array<value_type, Block * Ch> generated; ///< what the generator wrote for this block
++    /// What every inject has, whatever its generator's controls: today's inject without its run.
++    template <std::size_t Ch, typename Generator, std::size_t Block>
++    class inject_core : public one_to_one_immediate {
++      protected:
++        using traits = generator_traits<Generator>;
++        static_assert(traits::opted_in, "catenae: an inject holds a generator: one that specialises is_generator");
++        using port_type = typename traits::output_port;
++        static_assert(detail::is_interleaved_audio<port_type>::value,
++                      "catenae: an inject adds into interleaved audio, port<S, Ch>");
++        static_assert(port_type::channels == Ch, "catenae: an inject's channel count is its generator's port's");
++        static_assert(Block >= 1, "catenae: an inject's block is at least one frame");
++        using value_type = typename port_type::value_type;
++
++      public:
++        using input_port     = port_type;              ///< what the generator's signal is added to
++        using output_port    = port_type;              ///< the same
++        using generator_type = Generator;              ///< what it holds
++        using state          = typename traits::state; ///< the generator's
++
++        /// One block of the generator's frames.
++        struct workspace {
++            std::array<value_type, Block * Ch> generated; ///< what the generator wrote for this block
++        };
++
++        static constexpr bool is_in_place = true;
++
++        /// An inject over `generator`.
++        explicit constexpr inject_core(const Generator& generator) noexcept
++        : m_generator(generator) {}
++
++        /// An inject over a default generator, for one with nothing to configure.
++        constexpr inject_core() noexcept
++        : m_generator(Generator{}) {}
++
++        /// The generator.
++        constexpr const Generator& generator() const noexcept {
++            return m_generator;
++        }
++
++        /// The generator, to change between calls.
++        constexpr Generator& generator() noexcept {
++            return m_generator;
++        }
++
++        /// At rest as the generator is: its own reset, or zero where it rests at zero.
++        void reset(state& st) const noexcept {
++            if constexpr (traits::rests_at_zero) {
++                st = state{};
++            }
++            else {
++                m_generator.reset(st);
++            }
++        }
++
++      private:
++        Generator m_generator;
+     };
+ 
+-    static constexpr bool is_in_place = true;
++    /// An inject's run, by its generator's list of controls.
++    template <std::size_t Ch, typename Generator, std::size_t Block, typename List>
++    class inject_forms;
++
++    /// No control: today's run, and no `controls` member.
++    template <std::size_t Ch, typename Generator, std::size_t Block>
++    class inject_forms<Ch, Generator, Block, control_list<>> : public inject_core<Ch, Generator, Block> {
++        using core = inject_core<Ch, Generator, Block>;
++
++      public:
++        using core::core;
++        constexpr inject_forms() noexcept = default;
++        using typename core::state;
++        using typename core::workspace;
++
++        /// The input plus the generator's frames, a block at a time.
++        std::size_t run(state& st, workspace& ws, span<const typename core::value_type> in,
++                        span<typename core::value_type> out) const noexcept {
++            const std::size_t frames = in.size() / Ch;
++            for (std::size_t done = 0; done < frames; done += Block) {
++                const std::size_t n = std::min(Block, frames - done);
++                this->generator().generate(st, span<typename core::value_type>(ws.generated.data(), n * Ch));
++                for (std::size_t i = 0; i < n * Ch; ++i) {
++                    out[done * Ch + i] = detail::inject_sum(in[done * Ch + i], ws.generated[i]);
++                }
++            }
++            return frames;
++        }
++    };
++
++    /// Controls: the generator's list as its own, a run that gives each block its part of each, and the held form.
++    template <std::size_t Ch, typename Generator, std::size_t Block, typename... Ports>
++    class inject_forms<Ch, Generator, Block, control_list<Ports...>> : public inject_core<Ch, Generator, Block> {
++        using core = inject_core<Ch, Generator, Block>;
++
++      public:
++        using core::core;
++        constexpr inject_forms() noexcept = default;
++        using typename core::state;
++        using typename core::workspace;
++
++        using controls = control_list<Ports...>; ///< the generator's control ports
++
++        /// The input plus the generator's frames, a block at a time, each control's view after `out`.
++        std::size_t run(state& st, workspace& ws, span<const typename core::value_type> in, span<typename core::value_type> out,
++                        typename Ports::input_view... cs) const noexcept {
++            const std::size_t frames = in.size() / Ch;
++            for (std::size_t done = 0; done < frames; done += Block) {
++                const std::size_t n = std::min(Block, frames - done);
++                this->generator().generate(st, span<typename core::value_type>(ws.generated.data(), n * Ch), cs.subspan(done, n)...);
++                for (std::size_t i = 0; i < n * Ch; ++i) {
++                    out[done * Ch + i] = detail::inject_sum(in[done * Ch + i], ws.generated[i]);
++                }
++            }
++            return frames;
++        }
+ 
+-    /// An inject over `generator`.
+-    explicit constexpr inject(const Generator& generator) noexcept
+-    : m_generator(generator) {}
+-
+-    /// An inject over a default generator, for one with nothing to configure.
+-    constexpr inject() noexcept
+-    : m_generator(Generator{}) {}
+-
+-    /// The generator.
+-    constexpr const Generator& generator() const noexcept {
+-        return m_generator;
+-    }
+-
+-    /// The generator, to change between calls.
+-    constexpr Generator& generator() noexcept {
+-        return m_generator;
+-    }
+-
+-    /// At rest as the generator is: its own reset, or zero where it rests at zero.
+-    void reset(state& st) const noexcept {
+-        if constexpr (traits::rests_at_zero) {
+-            st = state{};
+-        }
+-        else {
+-            m_generator.reset(st);
+-        }
+-    }
+-
+-    /// The input plus the generator's frames, a block at a time.
+-    std::size_t run(state& st, workspace& ws, span<const value_type> in, span<value_type> out) const noexcept {
+-        const std::size_t frames = in.size() / Ch;
+-        for (std::size_t done = 0; done < frames; done += Block) {
+-            const std::size_t n = std::min(Block, frames - done);
+-            m_generator.generate(st, span<value_type>(ws.generated.data(), n * Ch));
+-            for (std::size_t i = 0; i < n * Ch; ++i) {
+-                out[done * Ch + i] = detail::inject_sum(in[done * Ch + i], ws.generated[i]);
++        /// Every control held.
++        std::size_t run_held(state& st, workspace& ws, span<const typename core::value_type> in,
++                             span<typename core::value_type> out) const noexcept {
++            const std::size_t frames = in.size() / Ch;
++            for (std::size_t done = 0; done < frames; done += Block) {
++                const std::size_t n = std::min(Block, frames - done);
++                this->generator().generate_held(st, span<typename core::value_type>(ws.generated.data(), n * Ch));
++                for (std::size_t i = 0; i < n * Ch; ++i) {
++                    out[done * Ch + i] = detail::inject_sum(in[done * Ch + i], ws.generated[i]);
++                }
+             }
++            return frames;
+         }
+-        return frames;
+-    }
++    };
++
++} // namespace detail
++
++
++/// A generator's signal added to a `Ch`-channel port's audio, `Block` frames at a time.
++template <std::size_t Ch, typename Generator, std::size_t Block = 64>
++class inject : public detail::inject_forms<Ch, Generator, Block, typename generator_traits<Generator>::controls> {
++    using forms = detail::inject_forms<Ch, Generator, Block, typename generator_traits<Generator>::controls>;
+ 
+-  private:
+-    Generator m_generator;
++  public:
++    using forms::forms;
++    constexpr inject() noexcept = default;
+ };
+ 
+ 

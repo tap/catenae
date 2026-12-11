@@ -79,8 +79,8 @@ need 512, and at 480 the ring underruns.
 <<<
 RATIONALE: >>>
 For the fill never to run out, the target covers the largest pull and a push, less a number that
-divides every push and every pull (1 when their sizes vary). A caller that pulls by hand in one
-fixed block can assert it at compile time.
+divides every push and every pull (1 when their sizes vary). A caller that pulls by hand into one
+fixed extent can assert it at compile time.
 <<<
 
 [REQUIREMENT]

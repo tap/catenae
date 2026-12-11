@@ -67,7 +67,7 @@ namespace {
     /// In q31, as divisors of full-scale noise: -72, -30, -12 and 0 dBFS.
     constexpr std::array<std::int32_t, 4> k_divisors = {4096, 32, 4, 1};
 
-    /// Block `block`'s level: an amplitude in float, a divisor in q31. Templates, so the branch
+    /// The level of buffer `block`: an amplitude in float, a divisor in q31. Templates, so the branch
     /// of the other format is discarded and never converts.
     template <typename T>
     auto level_at(int block) noexcept {

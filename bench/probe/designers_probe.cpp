@@ -1,17 +1,17 @@
 /// @file designers_probe.cpp
-/// @brief What the designers' make() costs in stack (PLAN.md 3.3: on each design's card): one
-/// cookbook section, the Butterworth at each section count, three FIR designs, the three dynamics
-/// designs, an FFT FIR's spectrum, the EBU's peak programme meter, the K-weighting, the
-/// state-variable filter's four sections in float and in double, a leveler's design and a pink
-/// noise's.
+/// @brief What the designers' from_spec() and from_taps() cost in stack (PLAN.md 3.3: on each
+/// design's card): one cookbook section, the Butterworth at each section count, three FIR designs,
+/// the three dynamics designs, an FFT FIR's spectrum, the EBU's peak programme meter, the
+/// K-weighting, the state-variable filter's four sections in float and in double, a leveler's
+/// design and a pink noise's.
 //
 // Copyright 2026 Timothy Place
 //
-// Each call is one make() through the compiled designers (src/biquad_design.cpp) and the
-// header tail search (catenae/detail/recursive_tail.h), whose matrices are on the stack: its
-// static worst path and its painted high-water are each a figure of this probe set
-// (scripts/ceilings.py). Painted over 32 KiB: the search takes about 20 KiB at eight sections.
-// An FIR's make() designs half its taps in double, on the stack by value (63 float taps, 255
+// Each call is one from_spec() or from_taps() through the compiled designers
+// (src/biquad_design.cpp) and the header tail search (catenae/detail/recursive_tail.h), whose
+// matrices are on the stack: its static worst path and its painted high-water are each a figure
+// of this probe set (scripts/ceilings.py). Painted over 32 KiB: the search takes about 20 KiB at eight sections.
+// An FIR's from_spec() designs half its taps in double, on the stack by value (63 float taps, 255
 // Q15 taps) or in the caller's workspace (1,023 float taps into a table). An FFT FIR's spectrum
 // runs the double transform of 512 over the 255 ROM taps of examples/fft_fir_tables.h, in the
 // caller's workspace. The peak programme meter's simulates its integration's burst in double;
@@ -80,73 +80,75 @@ namespace catenae_probe {
     } // namespace
 
     CATENAE_PROBE_NOINLINE bool probe_cookbook() noexcept {
-        return catenae::biquad_design<float>::make({catenae::biquad_response::peaking, 0.05, 2.0, 6.0}).has_value();
+        return catenae::biquad_design<float>::from_spec({catenae::biquad_response::peaking, 0.05, 2.0, 6.0})
+            .has_value();
     }
 
     CATENAE_PROBE_NOINLINE bool probe_butterworth_2() noexcept {
-        return catenae::butterworth_design<float, 2>::make(0.1).has_value();
+        return catenae::butterworth_design<float, 2>::from_spec(catenae::butterworth_spec{0.1}).has_value();
     }
 
     CATENAE_PROBE_NOINLINE bool probe_butterworth_4() noexcept {
-        return catenae::butterworth_design<float, 4>::make(0.1).has_value();
+        return catenae::butterworth_design<float, 4>::from_spec(catenae::butterworth_spec{0.1}).has_value();
     }
 
     CATENAE_PROBE_NOINLINE bool probe_butterworth_8() noexcept {
-        return catenae::butterworth_design<float, 8>::make(0.1).has_value();
+        return catenae::butterworth_design<float, 8>::from_spec(catenae::butterworth_spec{0.1}).has_value();
     }
 
     CATENAE_PROBE_NOINLINE bool probe_butterworth_16() noexcept {
-        return catenae::butterworth_design<float, 16>::make(0.1).has_value();
+        return catenae::butterworth_design<float, 16>::from_spec(catenae::butterworth_spec{0.1}).has_value();
     }
 
     CATENAE_PROBE_NOINLINE bool probe_fir_63() noexcept {
-        return catenae::fir_design<float, 63>::make(catenae::fir_lowpass{0.1, 60.0}).has_value();
+        return catenae::fir_design<float, 63>::from_spec(catenae::fir_lowpass{0.1, 60.0}).has_value();
     }
 
     CATENAE_PROBE_NOINLINE bool probe_fir_q15_255() noexcept {
-        return catenae::fir_design<catenae::q15, 255>::make(catenae::fir_lowpass{0.05, 80.0}).has_value();
+        return catenae::fir_design<catenae::q15, 255>::from_spec(catenae::fir_lowpass{0.05, 80.0}).has_value();
     }
 
     CATENAE_PROBE_NOINLINE bool probe_fir_1023() noexcept {
-        return long_fir::make(catenae::fir_lowpass{0.02, 100.0}, catenae::span<float, 1023>(s_fir_table),
-                              catenae::span<double, long_fir::workspace_size>(s_fir_workspace))
+        return long_fir::from_spec(catenae::fir_lowpass{0.02, 100.0}, catenae::span<float, 1023>(s_fir_table),
+                                   catenae::span<double, long_fir::workspace_size>(s_fir_workspace))
             .has_value();
     }
 
     CATENAE_PROBE_NOINLINE bool probe_compressor() noexcept {
-        return catenae::compressor_design<float>::make({-18.0, 4.0, 6.0, 240.0, 4800.0, 6.0}).has_value();
+        return catenae::compressor_design<float>::from_spec({-18.0, 4.0, 6.0, 240.0, 4800.0, 6.0}).has_value();
     }
 
     CATENAE_PROBE_NOINLINE bool probe_limiter() noexcept {
-        return catenae::limiter_design<float>::make({-1.0, 2400.0}).has_value();
+        return catenae::limiter_design<float>::from_spec({-1.0, 2400.0}).has_value();
     }
 
     CATENAE_PROBE_NOINLINE bool probe_expander() noexcept {
-        return catenae::expander_design<float>::make({-50.0, 4.0, 6.0, 40.0, 48.0, 2400, 4800.0}).has_value();
+        return catenae::expander_design<float>::from_spec({-50.0, 4.0, 6.0, 40.0, 48.0, 2400, 4800.0}).has_value();
     }
 
     CATENAE_PROBE_NOINLINE bool probe_fft_fir_255() noexcept {
-        return spectrum::make(example::long_lowpass, catenae::span<spectrum::bin_type, spectrum::bins>(s_spectrum),
-                              catenae::span<catenae::complex<double>, spectrum::workspace_size>(s_spectrum_workspace))
+        return spectrum::from_taps(
+                   example::long_lowpass, catenae::span<spectrum::bin_type, spectrum::bins>(s_spectrum),
+                   catenae::span<catenae::complex<double>, spectrum::workspace_size>(s_spectrum_workspace))
             .has_value();
     }
 
     CATENAE_PROBE_NOINLINE bool probe_ppm() noexcept {
-        return catenae::ppm_design<float>::make(catenae::ebu_ppm(48000.0)).has_value();
+        return catenae::ppm_design<float>::from_spec(catenae::ebu_ppm(48000.0)).has_value();
     }
 
     CATENAE_PROBE_NOINLINE bool probe_k_weighting() noexcept {
-        return catenae::k_weighting_design<float>::make(48000.0).has_value();
+        return catenae::k_weighting_design<float>::from_spec(catenae::loudness_spec{48000.0}).has_value();
     }
 
     /// Four sections, a low-pass at 0.05 with a resonance of 0.9.
     template <typename S>
     bool svf_four() noexcept {
         using real = typename catenae::svf_spec<S>::real;
-        return catenae::svf_design<S, 4>::make(catenae::svf_spec<S>{}
-                                                   .with_response(catenae::svf_response::lowpass)
-                                                   .with_frequency(static_cast<real>(0.05))
-                                                   .with_resonance(static_cast<real>(0.9)))
+        return catenae::svf_design<S, 4>::from_spec(catenae::svf_spec<S>{}
+                                                        .with_response(catenae::svf_response::lowpass)
+                                                        .with_frequency(static_cast<real>(0.05))
+                                                        .with_resonance(static_cast<real>(0.9)))
             .has_value();
     }
 
@@ -159,11 +161,11 @@ namespace catenae_probe {
     }
 
     CATENAE_PROBE_NOINLINE bool probe_agc() noexcept {
-        return catenae::agc_design<float, 2>::make(example::programme_spec).has_value();
+        return catenae::agc_design<float, 2>::from_spec(example::programme_spec).has_value();
     }
 
     CATENAE_PROBE_NOINLINE bool probe_pink_noise() noexcept {
-        return catenae::pink_noise_design<float>::make(catenae::pink_noise_spec{0.1, 6.0}).has_value();
+        return catenae::pink_noise_design<float>::from_spec(catenae::pink_noise_spec{0.1, 6.0}).has_value();
     }
 
 } // namespace catenae_probe

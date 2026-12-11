@@ -2,10 +2,10 @@
 /// @brief Direct-form FIR designs: a Kaiser-windowed low-pass, high-pass, band-pass or band-stop, and a checked table.
 ///
 /// A design is what a `fir` runs: the impulse response h[0] to h[Taps - 1] in `sample_traits`'
-/// coefficient type, made only by `make()` or `from_table()`, held by value while it fits 512
+/// coefficient type, made only by `from_spec()` or `from_table()`, held by value while it fits 512
 /// bytes and otherwise viewed (`table_view`). At `fir_phase::linear` h is symmetric or
 /// antisymmetric, a delay of exactly (Taps - 1) / 2 frames; at `fir_phase::any`
-/// (`fir_any_design`) it is any h, with the latency its generator states. `make()` takes the
+/// (`fir_any_design`) it is any h, with the latency its generator states. `from_spec()` takes the
 /// ideal response's impulse response times a Kaiser window, its beta from the attenuation (Kaiser
 /// 1974; Oppenheim and Schafer, 3rd ed., 7.5-7.6): `fir_lowpass{cutoff, attenuation_db}` at unity
 /// gain at DC, `fir_highpass` delta less the low-pass, `fir_bandpass{low, high, attenuation_db}`
@@ -16,10 +16,10 @@
 /// df), rounded up, at least 4 (DspTap). The taps are designed in double, half of them and
 /// mirrored, so h is symmetric bit for bit; float and double round each once, and q15, q31 and
 /// Q4.27 take Q1.14 or Q1.30 by DspTap's row-sum-preserving quantisation of the first half, the
-/// centre of an odd count taking what makes the row sum the design's, rounded. `make(spec)` makes
-/// a design held by value; a longer one is `make(spec, table, workspace)`, its taps written into
+/// centre of an odd count taking what makes the row sum the design's, rounded. `from_spec(spec)` makes
+/// a design held by value; a longer one is `from_spec(spec, table, workspace)`, its taps written into
 /// the caller's table, which it then views, through `workspace_size` doubles of the caller's.
-/// `make()` runs on the caller's stack, outside the audio path. On the Cortex-M33 its worst call
+/// `from_spec()` runs on the caller's stack, outside the audio path. On the Cortex-M33 its worst call
 /// (Bench run 45866666441) is 0.80 M instructions and 2,084 B of stack for 63 float taps, 3.29 M
 /// and 3,708 B for 255 Q15 taps, and 12.7 M and 1,076 B for 1,023 float taps into a table.
 ///
@@ -32,7 +32,7 @@
 /// | Estimate  | `fir_taps_estimate(attenuation_db, transition)`, constexpr: rounded up, at least 4                |
 /// | Rejects   | `invalid_argument`: a NaN, an infinity, a low edge not below the high; `out_of_range`: the bounds |
 /// | Taps      | symmetric bit for bit; q15, q31 and Q4.27 in Q1.14 or Q1.30, the row sum preserved                |
-/// | Storage   | `make(spec)` by value; `make(spec, table, workspace)` into the caller's table, which it views     |
+/// | Storage   | `from_spec(spec)` by value; `from_spec(spec, table, workspace)` into the caller's table, a view   |
 /// | Table     | `from_table`: taps finite and, at linear phase, symmetric or antisymmetric exactly                |
 /// | Formats   | float, double, q15, q31, Q4.27                                                                    |
 ///
@@ -51,7 +51,6 @@
 #include <type_traits>
 
 #include "catenae/check.h"
-#include "catenae/detail/with.h"
 #include "catenae/expected.h"
 #include "catenae/namespace.h"
 #include "catenae/narrow.h"
@@ -60,6 +59,7 @@
 #include "catenae/span.h"
 #include "catenae/stage_traits.h"
 #include "catenae/table_view.h"
+#include "catenae/with.h"
 
 CATENAE_BEGIN_NAMESPACE
 
@@ -78,12 +78,12 @@ struct fir_lowpass {
 
     /// A copy with this `cutoff`.
     constexpr fir_lowpass with_cutoff(double value) const noexcept {
-        return detail::with(*this, &fir_lowpass::cutoff, value);
+        return with(*this, &fir_lowpass::cutoff, value);
     }
 
     /// A copy with this `attenuation_db`.
     constexpr fir_lowpass with_attenuation_db(double value) const noexcept {
-        return detail::with(*this, &fir_lowpass::attenuation_db, value);
+        return with(*this, &fir_lowpass::attenuation_db, value);
     }
 };
 
@@ -95,12 +95,12 @@ struct fir_highpass {
 
     /// A copy with this `cutoff`.
     constexpr fir_highpass with_cutoff(double value) const noexcept {
-        return detail::with(*this, &fir_highpass::cutoff, value);
+        return with(*this, &fir_highpass::cutoff, value);
     }
 
     /// A copy with this `attenuation_db`.
     constexpr fir_highpass with_attenuation_db(double value) const noexcept {
-        return detail::with(*this, &fir_highpass::attenuation_db, value);
+        return with(*this, &fir_highpass::attenuation_db, value);
     }
 };
 
@@ -113,17 +113,17 @@ struct fir_bandpass {
 
     /// A copy with this `low`.
     constexpr fir_bandpass with_low(double value) const noexcept {
-        return detail::with(*this, &fir_bandpass::low, value);
+        return with(*this, &fir_bandpass::low, value);
     }
 
     /// A copy with this `high`.
     constexpr fir_bandpass with_high(double value) const noexcept {
-        return detail::with(*this, &fir_bandpass::high, value);
+        return with(*this, &fir_bandpass::high, value);
     }
 
     /// A copy with this `attenuation_db`.
     constexpr fir_bandpass with_attenuation_db(double value) const noexcept {
-        return detail::with(*this, &fir_bandpass::attenuation_db, value);
+        return with(*this, &fir_bandpass::attenuation_db, value);
     }
 };
 
@@ -136,17 +136,17 @@ struct fir_bandstop {
 
     /// A copy with this `low`.
     constexpr fir_bandstop with_low(double value) const noexcept {
-        return detail::with(*this, &fir_bandstop::low, value);
+        return with(*this, &fir_bandstop::low, value);
     }
 
     /// A copy with this `high`.
     constexpr fir_bandstop with_high(double value) const noexcept {
-        return detail::with(*this, &fir_bandstop::high, value);
+        return with(*this, &fir_bandstop::high, value);
     }
 
     /// A copy with this `attenuation_db`.
     constexpr fir_bandstop with_attenuation_db(double value) const noexcept {
-        return detail::with(*this, &fir_bandstop::attenuation_db, value);
+        return with(*this, &fir_bandstop::attenuation_db, value);
     }
 };
 
@@ -188,7 +188,7 @@ namespace detail {
         double       attenuation_db;
     };
 
-    /// What make() takes: the four specs, and whether each needs an odd count.
+    /// What from_spec() takes: the four specs, and whether each needs an odd count.
     template <typename Spec>
     struct fir_spec {
         static constexpr bool k_is_spec   = false;
@@ -387,7 +387,7 @@ inline constexpr std::size_t max_fir_taps = 65536;
 
 
 /// An FIR's impulse response in S's coefficient type, by value or viewed. A class,
-/// not an aggregate: only `make()` and `from_table()` produce one.
+/// not an aggregate: only `from_spec()` and `from_table()` produce one.
 template <typename S, std::size_t Taps, fir_phase Phase = fir_phase::linear>
 class fir_design : private detail::fir_stored_latency<Phase> {
     static_assert(Taps >= 1 && Taps <= max_fir_taps, "catenae: a direct-form FIR has 1 to 65,536 taps");
@@ -408,14 +408,14 @@ class fir_design : private detail::fir_stored_latency<Phase> {
     /// What the design holds: the taps, or a view of the caller's.
     using table_holder = std::conditional_t<holds_by_value, table_type, table_view<coefficient_type, Taps>>;
 
-    /// The doubles of the caller's a longer design's make() works in.
+    /// The doubles of the caller's a longer design's from_spec() works in.
     static constexpr std::size_t workspace_size = (Taps + 1) / 2;
 
     /// A design held by value, from one of the four specs (the card's statuses). Outside
     /// the audio path.
     template <typename Spec>
-    static expected<fir_design, status> make(const Spec& spec) noexcept {
-        static_assert(holds_by_value, "catenae: a design this long is a table: make(spec, table, workspace)");
+    static expected<fir_design, status> from_spec(const Spec& spec) noexcept {
+        static_assert(holds_by_value, "catenae: a design this long is a table: from_spec(spec, table, workspace)");
         const expected<detail::fir_request, status> request = checked(spec);
         if (!request) {
             return unexpected(request.error());
@@ -430,9 +430,9 @@ class fir_design : private detail::fir_stored_latency<Phase> {
     /// A longer design, its taps written into `table`, which it views, through
     /// `workspace`. Outside the audio path.
     template <typename Spec>
-    static expected<fir_design, status> make(const Spec& spec, span<coefficient_type, Taps> table,
-                                             span<double, workspace_size> workspace) noexcept {
-        static_assert(!holds_by_value, "catenae: a design this short is held by value: make(spec)");
+    static expected<fir_design, status> from_spec(const Spec& spec, span<coefficient_type, Taps> table,
+                                                  span<double, workspace_size> workspace) noexcept {
+        static_assert(!holds_by_value, "catenae: a design this short is held by value: from_spec(spec)");
         const expected<detail::fir_request, status> request = checked(spec);
         if (!request) {
             return unexpected(request.error());
@@ -498,7 +498,7 @@ class fir_design : private detail::fir_stored_latency<Phase> {
     template <typename Spec>
     static expected<detail::fir_request, status> checked(const Spec& spec) noexcept {
         static_assert(detail::fir_spec<Spec>::k_is_spec,
-                      "catenae: an FIR's make() takes fir_lowpass, fir_highpass, fir_bandpass or fir_bandstop");
+                      "catenae: an FIR's from_spec() takes fir_lowpass, fir_highpass, fir_bandpass or fir_bandstop");
         static_assert(!detail::fir_spec<Spec>::k_needs_odd || Taps % 2 == 1,
                       "catenae: a high-pass or band-stop passes Nyquist, where an even tap count has a zero: "
                       "an odd Taps");

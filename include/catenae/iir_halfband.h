@@ -85,7 +85,7 @@ namespace detail {
             std::array<typename arith::coeff1, k_size1> path1;
         };
 
-        static constexpr rows make() noexcept {
+        static constexpr rows build() noexcept {
             rows r{};
             for (std::size_t i = 0; i < k_size0; ++i) {
                 r.path0[i] = arith::make_coeff1(Design::coefficients[2 * i]);
@@ -96,7 +96,7 @@ namespace detail {
             return r;
         }
 
-        static constexpr rows k_value = make();
+        static constexpr rows k_value = build();
     };
 
     /// The near-linear half-band: A1's second-order sections, then its first-order one.
@@ -115,7 +115,7 @@ namespace detail {
             std::array<typename arith::coeff1, k_n1>     first;
         };
 
-        static constexpr rows make() noexcept {
+        static constexpr rows build() noexcept {
             rows r{};
             for (std::size_t i = 0; i < 2 * k_n2; ++i) {
                 r.second[i] = arith::make_coeff2(Design::sections[i]);
@@ -126,7 +126,7 @@ namespace detail {
             return r;
         }
 
-        static constexpr rows k_value = make();
+        static constexpr rows k_value = build();
     };
 
 } // namespace detail

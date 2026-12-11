@@ -1,6 +1,6 @@
 /// @file denoise.cpp
 /// @brief PLAN.md 9.5's region in a callback: a spectral gate between an STFT and its inverse,
-/// bare for a host whose block is the hop and inside `steady` for one whose block is not
+/// bare for a host whose buffer is the hop and inside `steady` for one whose buffer is not
 /// (guide: The transform domain).
 //
 // Copyright 2026 Timothy Place

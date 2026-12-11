@@ -88,7 +88,7 @@ namespace {
 
     // ---- Chunking ------------------------------------------------------------------------------
 
-    /// One input in a single call, and in chunks of 1, 5, 64 and 129 frames: the same bits.
+    /// One input in a single call, and in calls of 1, 5, 64 and 129 frames: the same bits.
     template <typename Chain>
     void chunking_is_bit_identical(std::size_t frames) {
         using v                  = typename Chain::input_port::value_type;

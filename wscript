@@ -273,6 +273,7 @@ def build(bld):
         "filter_sweep": ["examples/filter_sweep.cpp"],
         "fixed_point": ["examples/fixed_point.cpp"],
         "leveling": ["examples/leveling.cpp"],
+        "lfo_sweep": ["examples/lfo_sweep.cpp"],
         "long_filter": ["examples/long_filter.cpp"],
         "loudness": ["examples/loudness.cpp"],
         "meters": ["examples/meters.cpp"],
@@ -285,6 +286,7 @@ def build(bld):
         "test_signals": ["examples/test_signals.cpp"],
         "threads_and_clocks": ["examples/threads_and_clocks.cpp"],
         "two_clocks": ["examples/two_clocks.cpp"],
+        "voice": ["examples/voice.cpp"],
         "writing_a_stage": ["examples/writing_a_stage.cpp"],
         "run_time_graph": ["examples/run_time_graph_main.cpp", "examples/run_time_graph.cpp"],
     }

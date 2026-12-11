@@ -152,7 +152,8 @@ namespace stft_test {
         expect_reconstructs_by<T, N, Hop>(d(catenae::window::blackman), "blackman", floor);
         expect_reconstructs_by<T, N, Hop>(d(catenae::window::blackman_harris), "blackman-harris", floor);
         std::vector<T> table(N / 2 + 1);
-        const auto k = d::make(catenae::window::kaiser{8.6}, catenae::span<T, N / 2 + 1>(table.data(), table.size()));
+        const auto     k =
+            d::from_spec(catenae::window::kaiser{8.6}, catenae::span<T, N / 2 + 1>(table.data(), table.size()));
         ASSERT_TRUE(k.has_value());
         expect_reconstructs_by<T, N, Hop>(*k, "kaiser", floor);
     }

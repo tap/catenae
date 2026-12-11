@@ -1,0 +1,82 @@
+[DOCUMENT]
+TITLE: phasor
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``phasor`` (``include/catenae/phasor.h``) promises: the phase of a 32-bit accumulator as a
+signal of ``unit::phase``, the sync source of a synced oscillator.
+<<<
+
+[REQUIREMENT]
+UID: CAT-PHASOR-001
+TITLE: The phase after the increment
+KIND: Promise
+WHEN: At every frame from reset.
+THEN: >>>
+Frame n is the phase after frame n's increment, from the design's phase: its word as a signed
+32-bit value times 2^-31, in half-cycles on [-1, 1). In ``double`` the word is exact; in ``float``
+it is the word's top 24 bits, so that no value is 1.
+<<<
+RATIONALE: >>>
+A synced oscillator restarts where its source rises through 0, which is where the phasor wraps,
+in the frame the wrap falls in.
+<<<
+
+[REQUIREMENT]
+UID: CAT-PHASOR-002
+TITLE: The design
+KIND: Promise
+WHEN: A phasor is made from a design, ``design()`` is read, or a design is set between calls.
+THEN: >>>
+Its frequency and phase are realised as an oscillator's are, and its increment is an oscillator's
+of the same frequency. ``design()`` is the design as realised and makes the same phasor bit for
+bit. A design set between calls changes the frequency from the next frame and leaves the running
+phase where it is; a reset starts at the design's phase.
+<<<
+
+[REQUIREMENT]
+UID: CAT-PHASOR-003
+TITLE: A frequency control
+KIND: Promise
+WHEN: A phasor with ``phasor_control::frequency`` is given a control of ``unit::frequency``.
+THEN: >>>
+Each frame's increment is the control's, converted as an oscillator converts it: c times 2^31, its
+fraction dropped toward zero, held at the ends, and 0 for what is not a number. Held, it repeats the
+last frame's increment.
+<<<
+
+[REQUIREMENT]
+UID: CAT-PHASOR-004
+TITLE: Where a frequency control rests
+KIND: Promise
+WHEN: A controlled phasor runs held before any frame has run, or its ``rest_frequency()`` is read.
+THEN: >>>
+It runs at ``increment()``, which is a controlled oscillator's of the same frequency, and
+``rest_frequency()`` is the value whose conversion is that increment, exactly.
+<<<
+
+[REQUIREMENT]
+UID: CAT-PHASOR-005
+TITLE: Together with an oscillator
+KIND: Promise
+WHEN: A phasor and an oscillator of one phase are given one frequency control, in calls of any size.
+THEN: >>>
+They make the same increments in integers, so the phasor's frame n is the oscillator's phase at
+frame n + 1 at every frame, for ever.
+<<<
+
+[REQUIREMENT]
+UID: CAT-PHASOR-006
+TITLE: The control a type declares
+KIND: Promise
+WHEN: A phasor's type is written.
+THEN: >>>
+With ``phasor_control::frequency`` it declares a control of ``unit::frequency``, and with
+``phasor_control::none`` no controls. Any other value, or a format other than ``float`` or
+``double``, does not compile.
+<<<

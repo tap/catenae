@@ -35,7 +35,7 @@ template void fft_plan<q15>::run_forward(complex<std::int16_t>*, complex<std::in
 template void fft_plan<q15>::run_forward(complex<std::int16_t>*, complex<std::int16_t>*) const noexcept;
 #endif
 #if CATENAE_FFT_Q15 != CATENAE_FFT_NONE
-template expected<fft_plan<q15>, status> fft_plan<q15>::make(std::size_t, span<std::int16_t>) noexcept;
+template expected<fft_plan<q15>, status> fft_plan<q15>::from_spec(const fft_spec&, span<std::int16_t>) noexcept;
 #endif
 #if CATENAE_FFT_Q31 == CATENAE_FFT_OWN
 #define CATENAE_FFT_DEFINE_Q31(n) template struct fft_tables<q31, n>;
@@ -48,7 +48,7 @@ template void fft_plan<q31>::run_forward(complex<std::int32_t>*, complex<std::in
 template int  fft_plan<q31>::run_inverse(complex<std::int32_t>*, complex<std::int32_t>*) const noexcept;
 #endif
 #if CATENAE_FFT_Q31 != CATENAE_FFT_NONE
-template expected<fft_plan<q31>, status> fft_plan<q31>::make(std::size_t, span<std::int32_t>) noexcept;
+template expected<fft_plan<q31>, status> fft_plan<q31>::from_spec(const fft_spec&, span<std::int32_t>) noexcept;
 #endif
 
 CATENAE_END_FFT_NAMESPACE

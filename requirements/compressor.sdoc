@@ -51,7 +51,7 @@ A one-pole decays toward 0 without reaching it, through subnormals that one host
 another does not. A value below 2^-64 nepers is taken as 0, and in fixed point each step is
 floored toward less reduction, so the state comes to rest exactly, as reset leaves it, whatever
 the host does. Silence's level, 2^-32 (-192.66 dB), is below every knee a design holds, since
-``make()`` and ``from_table()`` refuse a knee whose foot is below -192 dB
+``from_spec()`` and ``from_table()`` refuse a knee whose foot is below -192 dB
 (CAT-DYNAMICS-DESIGN-002), so silence is no reduction.
 <<<
 

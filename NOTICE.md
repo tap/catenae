@@ -134,7 +134,6 @@ The trial's files below are throwaway: nothing under `include/` or `src/` includ
 |---|---|---|
 | `trial/taptools/ramp.h` | `include/taptools/svf.h` (`ramp`, `ramp_to`, `tick_ramps`), `delay.h` (`ramp`) | The ramp as a plain state and three functions over it; the target is the design's, so a stage's `run` starts a ramp where the two differ; `==` written as two comparisons for `-Wfloat-equal` |
 | `trial/taptools/delay_line.h` | `include/taptools/delay.h` (`delay_buffer`, `line`) | The line as a catenae stage, its longest delay a template argument and its buffer in the state; the arithmetic unchanged (bit for bit in `double`); `multitap` left out |
-| `trial/taptools/vco.h` | `include/taptools/vco.h` (`vco_osc`: `step`, the waveforms, drift, jitter and vibrato, `compute_tolerances`, `clamp_param`) | The oscillator as a generator and as a stage whose input carries FM and sync, over one kernel; the arithmetic unchanged, the frequency read before the ramps move as TapTools reads it (bit for bit in `double`); the presets and `process_at` left out |
 
 ## Fetched at build time, never kept here
 

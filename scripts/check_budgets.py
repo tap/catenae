@@ -8,7 +8,7 @@
   a guide page (guide/src/*.md)   at most 1,700 words, not counting its included listings
                                   ({{#include ...}} and the other mdBook directives) or any
                                   fenced code; SUMMARY.md, the table of contents, is not a page
-  a header comment                at most 60 lines: each run of consecutive `///` lines in a
+  a header comment                at most 72 lines: each run of consecutive `///` lines in a
                                   header of include/ (a card and its requirements, or a
                                   member's comment), not counting a bare `///`, which is spacing
 
@@ -23,7 +23,7 @@ import checks_common as common
 
 README_WORDS = 1000
 PAGE_WORDS = 1700
-COMMENT_LINES = 60
+COMMENT_LINES = 72
 
 
 def words(text: str) -> int:

@@ -21,7 +21,7 @@ namespace catenae_c_types {
     inline constexpr auto lowpass_strip =
         catenae::chain(catenae::butterworth<float, 2, 4>{example::lowpass_at_0_1}) | catenae::gain<float, 2>{1.0f, 96};
 
-    /// The strip; make(cutoff) is the example's retune(), a design made at run time.
+    /// The strip; from_spec(cutoff) is the example's retune(), a design made at run time.
     struct lowpass {
         using type = std::remove_const_t<decltype(lowpass_strip)>; // a copy it retunes
 
@@ -30,7 +30,7 @@ namespace catenae_c_types {
         }
 
         static catenae::expected<type, catenae::status> make(double cutoff) noexcept {
-            const auto designed = catenae::butterworth_design<float, 4>::make(cutoff);
+            const auto designed = catenae::butterworth_design<float, 4>::from_spec(catenae::butterworth_spec{cutoff});
             if (!designed) {
                 return catenae::unexpected(designed.error());
             }

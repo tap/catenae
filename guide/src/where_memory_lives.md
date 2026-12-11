@@ -13,14 +13,14 @@ fourth region, and how full it gets is decided as the program runs.
 This chapter's constraint is that map: flash, RAM, `.data` and `.bss`, and the stack. It
 explains why catenae has no heap.
 
-The example is one stereo strip: a level that ramps over 96 frames when it changes, a
-delay of 32 frames, and a step that halves what comes in.
+The example is one stereo channel strip: a level that ramps over 96 frames when it
+changes, a delay of 32 frames, and a step that halves what comes in.
 
 ## What you would naturally write
 
-You would write a class. It holds what the strip is set to and what the strip remembers,
+You would write a class. It holds what the channel strip is set to and what it remembers,
 together. The delay line is a `std::vector`, sized by the constructor. The program has one
-strip, so it has one global instance.
+channel strip, so it has one global instance.
 
 ```cpp
 {{#include ../../bench/probe/strip_object_probe.cpp:object}}
@@ -32,9 +32,9 @@ once, in the constructor, before `main`.
 ## What it costs on the target
 
 The harness builds this object into an image of its own (`strip_object`), and the same
-strip written catenae's way into another (`strip`). The arithmetic is the same. The
-target is the Cortex-M33, built for size (MinSizeRel) with arm-none-eabi-gcc 13.2.1. All
-figures are bytes, except the count of start-up functions.
+channel strip written catenae's way into another (`strip`). The arithmetic is the same.
+The target is the Cortex-M33, built for size (MinSizeRel) with arm-none-eabi-gcc 13.2.1.
+All figures are bytes, except the count of start-up functions.
 
 | Figure | `strip_object` | `strip` |
 |---|--:|--:|
@@ -59,10 +59,10 @@ cmake --build build-size
 scripts/ceilings.py measure --key m33 --build-dir build-size
 ```
 
-A start-up function is one the runtime calls before `main`. The strip's 12 bytes of
-start-up stack are the C library's own (newlib's `register_fini`), not catenae's. The 532
-bytes that the strip's `process` can reach include `memcmp`, and the 218 of its `reset`
-include `memset`.
+A start-up function is one the runtime calls before `main`. The channel strip's 12 bytes
+of start-up stack are the C library's own (newlib's `register_fini`), not catenae's. The
+532 bytes that the channel strip's `process` can reach include `memcmp`, and the 218 of
+its `reset` include `memset`.
 
 Read the first column against the map.
 
@@ -71,7 +71,7 @@ Read the first column against the map.
   the delay line: 32 frames of 2 channels of 4 bytes.
 - **Code runs before `main`.** The image has three start-up functions: newlib's
   `register_fini`, the object's constructor, and a static initialiser from libstdc++'s
-  exception allocator (`eh_alloc.o`). The strip's image has one, `register_fini`.
+  exception allocator (`eh_alloc.o`). The channel strip's image has one, `register_fini`.
 - **The exception machinery came too.** The build is `-fno-exceptions`, but `operator
   new` brings the machinery with it. `__cxa_throw` and the unwinder
   (`_Unwind_RaiseException`) are in the image.
@@ -104,17 +104,17 @@ catenae's code uses no allocator, adds no start-up function and adds no `.data`.
 
 catenae takes the object apart into three things, and gives each a place on the map.
 
-The first is the *configuration*: what the strip is set to. It is a constant.
+The first is the *configuration*: what the channel strip is set to. It is a constant.
 
 ```cpp
-{{#include ../../examples/strip.h:strip}}
+{{#include ../../examples/channel_strip.h:channel_strip}}
 ```
 
 Each operand of `|` is a *stage*, a small constant that says what one step is set to. `|`
-joins them into a *chain*, whose type names its stages in order.
-[Stages and chains](stages_and_chains.md), the next chapter, builds this strip and shows
-what that type proves. For this chapter one fact is enough: the constant holds settings
-and no memory. It costs no RAM. Its 12 bytes of `.rodata`, and the code, are in flash.
+joins them into a *chain*, whose type names its stages in order. [Stages and
+chains](stages_and_chains.md), the next chapter, builds this channel strip and shows what
+that type proves. For this chapter one fact is enough: the constant holds settings and no
+memory. It costs no RAM. Its 12 bytes of `.rodata`, and the code, are in flash.
 
 The other two are what the object kept in its members and on the heap.
 
@@ -126,22 +126,22 @@ The other two are what the object kept in its members and on the heap.
 constructor, so a static one is in `.bss`. `CATENAE_CONSTINIT` makes GCC and Clang refuse
 a static that would need start-up code. The memory has two parts.
 
-- The *state* is what the strip remembers between calls: the delay line and the ramp. It
-  is 288 bytes.
+- The *state* is what the channel strip remembers between calls: the delay line and the
+  ramp. It is 288 bytes.
 - The *workspace* is what one call needs and no instance keeps. It is 516 bytes. Every
   state of the same chain type can share one workspace, so a program needs one per
   thread. It is never reset.
 
 Together they are the 804 bytes of `.bss` in the table (`sizeof.state` and
-`sizeof.workspace`, from the same run). There is no `.data`, and no start-up function.
-The memory that the object's map hid is memory this map shows: what the strip needs in
+`sizeof.workspace`, from the same run). There is no `.data`, and no start-up function. The
+memory that the object's map hid is memory this map shows: what the channel strip needs in
 RAM is a number in the link map, known before the image runs.
 
-![Two link maps of one stereo strip on the Cortex-M33. The object: 18,100 bytes of code, 32 of .bss, and 1,360 bytes of heap no section shows, filled before main. catenae's strip: 7,924 bytes of code, its configuration's 12 bytes of .rodata, its state's 288 and its workspace's 516 bytes in .bss, and nothing allocated.](figures/memory_map.svg)
+![Two link maps of one stereo channel strip on the Cortex-M33. The object: 18,100 bytes of code, 32 of .bss, and 1,360 bytes of heap no section shows, filled before main. catenae's channel strip: 7,924 bytes of code, its configuration's 12 bytes of .rodata, its state's 288 and its workspace's 516 bytes in .bss, and nothing allocated.](figures/memory_map.svg)
 
-The figure draws the table's two columns as maps; its blocks are not to scale. On the
+The figure draws the table's two columns as maps; its boxes are not to scale. On the
 left, the object's RAM is 32 bytes of `.bss` and a heap that no section shows. On the
-right, each of the three things has its block: the configuration in flash, the state and
+right, each of the three things has its box: the configuration in flash, the state and
 the workspace in `.bss`, and nothing beside them.
 
 ### Reset
@@ -162,7 +162,7 @@ each stage's on that stage's part of the state.
 
 ### The rule in general
 
-The strip shows two of the four places catenae keeps memory without a heap.
+The channel strip shows two of the four places catenae keeps memory without a heap.
 
 | Pattern | For |
 |---|---|

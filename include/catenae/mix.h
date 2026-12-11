@@ -39,7 +39,6 @@
 
 #include <limits>
 
-#include "catenae/detail/with.h"
 #include "catenae/stage.h"
 
 CATENAE_BEGIN_NAMESPACE
@@ -90,12 +89,12 @@ struct mix_design {
 
     /// A copy with this `matrix`.
     constexpr mix_design with_matrix(matrix_holder value) const noexcept {
-        return detail::with(*this, &mix_design::matrix, value);
+        return with(*this, &mix_design::matrix, value);
     }
 
     /// A copy with this `ramp_frames`.
     constexpr mix_design with_ramp_frames(std::uint32_t value) const noexcept {
-        return detail::with(*this, &mix_design::ramp_frames, value);
+        return with(*this, &mix_design::ramp_frames, value);
     }
 };
 

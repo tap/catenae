@@ -66,7 +66,7 @@ namespace {
         return std::memcmp(&a, &b, sizeof(S)) == 0;
     }
 
-    /// What the comparison saw, block by block as the outputs arrived: channel 0 carries the
+    /// What the comparison saw, buffer by buffer as the outputs arrived: channel 0 carries the
     /// burst, and channel 1 must be its twin's throughout.
     struct tally {
         std::size_t outputs        = 0;    ///< the output frames seen

@@ -95,7 +95,7 @@ namespace {
     template <typename Bank, typename S>
     double constant_ripple(double level) {
         using value     = catenae::storage_t<S>;
-        using resampler = catenae::detail::async_resampler<value, 1, Bank::phases, Bank::taps, ar::chunk>;
+        using resampler = catenae::detail::async_resampler<value, 1, Bank::phases, Bank::taps, ar::staged>;
         static typename resampler::state st;
         resampler::reset(st);
         value x{};

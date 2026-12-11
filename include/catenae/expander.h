@@ -47,7 +47,6 @@
 #include <cmath>
 
 #include "catenae/detail/dynamics_kernel.h"
-#include "catenae/detail/made.h"
 #include "catenae/dynamics_design.h"
 #include "catenae/stage.h"
 
@@ -85,10 +84,10 @@ class expander : public one_to_one_immediate {
     explicit constexpr expander(const design_type& design) noexcept
     : m_design(design) {}
 
-    /// The stage of the design `design_type::make(spec)` makes, or the designer's status.
+    /// The stage of the design `design_type::from_spec(spec)` makes, or the designer's status.
     /// Outside the audio path.
-    static expected<expander, status> make(const expander_spec& spec) noexcept {
-        return detail::made<expander>(design_type::make(spec));
+    static expected<expander, status> from_spec(const expander_spec& spec) noexcept {
+        return made<expander>(design_type::from_spec(spec));
     }
 
     /// The design it runs.

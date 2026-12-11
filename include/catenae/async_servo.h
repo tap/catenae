@@ -12,7 +12,7 @@
 /// own error passes `unlock_threshold_frames` and half the largest push, and quiet to track when
 /// the cascade's does. The promotions are judged on the quiet cascade, which removes the ripple
 /// that whole pushes against pulls leave in the backlog a pull sees. The poles are made in double,
-/// a pole of f Hz being exp(-2 pi f / rate) a frame, with no libm, so `make` is a constant
+/// a pole of f Hz being exp(-2 pi f / rate) a frame, with no libm, so `from_spec` is a constant
 /// expression; they are held in float and raised to a pull's n by squaring.
 ///
 /// It is SampleRateTap's `pi_servo` at 4496888 (`NOTICE.md`): its loop, three stages, smoothers,
@@ -42,86 +42,92 @@
 #include <cstdint>
 #include <limits>
 
-#include "catenae/detail/with.h"
 #include "catenae/expected.h"
 #include "catenae/namespace.h"
+#include "catenae/with.h"
 
 CATENAE_BEGIN_NAMESPACE
 
 
-/// The servo's tuning in Hz and seconds: SampleRateTap's defaults, for any rate.
+/// The servo's tuning in Hz and seconds: SampleRateTap's defaults, at the rate it runs at.
 struct async_servo_spec {
-    double acquire_bandwidth_hz    = 10.0;   ///< the acquire stage's loop bandwidth
-    double track_bandwidth_hz      = 1.0;    ///< the track stage's
-    double quiet_bandwidth_hz      = 0.05;   ///< the quiet stage's
-    double damping                 = 1.0;    ///< zeta, 1 critically damped
-    double acquire_smoother_hz     = 50.0;   ///< the acquire stage's error pole
-    double track_smoother_hz       = 5.0;    ///< the track stage's error pole
-    double quiet_smoother_hz       = 0.5;    ///< the quiet cascade's three poles
-    double lock_threshold_frames   = 1.0;    ///< an error within this ...
-    double lock_hold_seconds       = 0.5;    ///< ... this long: acquire to track
-    double quiet_hold_seconds      = 2.0;    ///< ... and this long: track to quiet
-    double unlock_threshold_frames = 24.0;   ///< an error past this, and half a push: back
-    double max_deviation_ppm       = 1000.0; ///< the deviation it follows; clamped at 1.5 times
+    double rate_hz                 = 48000.0; ///< the rate the servo runs at, frames per second
+    double acquire_bandwidth_hz    = 10.0;    ///< the acquire stage's loop bandwidth
+    double track_bandwidth_hz      = 1.0;     ///< the track stage's
+    double quiet_bandwidth_hz      = 0.05;    ///< the quiet stage's
+    double damping                 = 1.0;     ///< zeta, 1 critically damped
+    double acquire_smoother_hz     = 50.0;    ///< the acquire stage's error pole
+    double track_smoother_hz       = 5.0;     ///< the track stage's error pole
+    double quiet_smoother_hz       = 0.5;     ///< the quiet cascade's three poles
+    double lock_threshold_frames   = 1.0;     ///< an error within this ...
+    double lock_hold_seconds       = 0.5;     ///< ... this long: acquire to track
+    double quiet_hold_seconds      = 2.0;     ///< ... and this long: track to quiet
+    double unlock_threshold_frames = 24.0;    ///< an error past this, and half a push: back
+    double max_deviation_ppm       = 1000.0;  ///< the deviation it follows; clamped at 1.5 times
+
+    /// A copy with this `rate_hz`.
+    constexpr async_servo_spec with_rate_hz(double value) const noexcept {
+        return with(*this, &async_servo_spec::rate_hz, value);
+    }
 
     /// A copy with this `acquire_bandwidth_hz`.
     constexpr async_servo_spec with_acquire_bandwidth_hz(double value) const noexcept {
-        return detail::with(*this, &async_servo_spec::acquire_bandwidth_hz, value);
+        return with(*this, &async_servo_spec::acquire_bandwidth_hz, value);
     }
 
     /// A copy with this `track_bandwidth_hz`.
     constexpr async_servo_spec with_track_bandwidth_hz(double value) const noexcept {
-        return detail::with(*this, &async_servo_spec::track_bandwidth_hz, value);
+        return with(*this, &async_servo_spec::track_bandwidth_hz, value);
     }
 
     /// A copy with this `quiet_bandwidth_hz`.
     constexpr async_servo_spec with_quiet_bandwidth_hz(double value) const noexcept {
-        return detail::with(*this, &async_servo_spec::quiet_bandwidth_hz, value);
+        return with(*this, &async_servo_spec::quiet_bandwidth_hz, value);
     }
 
     /// A copy with this `damping`.
     constexpr async_servo_spec with_damping(double value) const noexcept {
-        return detail::with(*this, &async_servo_spec::damping, value);
+        return with(*this, &async_servo_spec::damping, value);
     }
 
     /// A copy with this `acquire_smoother_hz`.
     constexpr async_servo_spec with_acquire_smoother_hz(double value) const noexcept {
-        return detail::with(*this, &async_servo_spec::acquire_smoother_hz, value);
+        return with(*this, &async_servo_spec::acquire_smoother_hz, value);
     }
 
     /// A copy with this `track_smoother_hz`.
     constexpr async_servo_spec with_track_smoother_hz(double value) const noexcept {
-        return detail::with(*this, &async_servo_spec::track_smoother_hz, value);
+        return with(*this, &async_servo_spec::track_smoother_hz, value);
     }
 
     /// A copy with this `quiet_smoother_hz`.
     constexpr async_servo_spec with_quiet_smoother_hz(double value) const noexcept {
-        return detail::with(*this, &async_servo_spec::quiet_smoother_hz, value);
+        return with(*this, &async_servo_spec::quiet_smoother_hz, value);
     }
 
     /// A copy with this `lock_threshold_frames`.
     constexpr async_servo_spec with_lock_threshold_frames(double value) const noexcept {
-        return detail::with(*this, &async_servo_spec::lock_threshold_frames, value);
+        return with(*this, &async_servo_spec::lock_threshold_frames, value);
     }
 
     /// A copy with this `lock_hold_seconds`.
     constexpr async_servo_spec with_lock_hold_seconds(double value) const noexcept {
-        return detail::with(*this, &async_servo_spec::lock_hold_seconds, value);
+        return with(*this, &async_servo_spec::lock_hold_seconds, value);
     }
 
     /// A copy with this `quiet_hold_seconds`.
     constexpr async_servo_spec with_quiet_hold_seconds(double value) const noexcept {
-        return detail::with(*this, &async_servo_spec::quiet_hold_seconds, value);
+        return with(*this, &async_servo_spec::quiet_hold_seconds, value);
     }
 
     /// A copy with this `unlock_threshold_frames`.
     constexpr async_servo_spec with_unlock_threshold_frames(double value) const noexcept {
-        return detail::with(*this, &async_servo_spec::unlock_threshold_frames, value);
+        return with(*this, &async_servo_spec::unlock_threshold_frames, value);
     }
 
     /// A copy with this `max_deviation_ppm`.
     constexpr async_servo_spec with_max_deviation_ppm(double value) const noexcept {
-        return detail::with(*this, &async_servo_spec::max_deviation_ppm, value);
+        return with(*this, &async_servo_spec::max_deviation_ppm, value);
     }
 };
 
@@ -178,26 +184,27 @@ namespace detail {
 
 
 /// The servo's gains for one rate and one largest push: per-frame numbers in
-/// float, made by `make`. A class, not an aggregate: only `make` produces one.
+/// float, made by `from_spec`. A class, not an aggregate: only `from_spec` produces one.
 class async_servo {
   public:
-    /// The gains of `spec` at `rate_hz` for pushes of up to `push` frames. Outside the
+    /// The gains of `spec` at its rate for pushes of up to `push` frames. Outside the
     /// audio path; a constant expression.
-    static constexpr expected<async_servo, status> make(const async_servo_spec& spec, double rate_hz,
-                                                        std::uint32_t push) noexcept {
-        const double all[] = {rate_hz,
-                              spec.acquire_bandwidth_hz,
-                              spec.track_bandwidth_hz,
-                              spec.quiet_bandwidth_hz,
-                              spec.damping,
-                              spec.acquire_smoother_hz,
-                              spec.track_smoother_hz,
-                              spec.quiet_smoother_hz,
-                              spec.lock_threshold_frames,
-                              spec.lock_hold_seconds,
-                              spec.quiet_hold_seconds,
-                              spec.unlock_threshold_frames,
-                              spec.max_deviation_ppm};
+    static constexpr expected<async_servo, status> from_spec(const async_servo_spec& spec,
+                                                             std::uint32_t           push) noexcept {
+        const double rate_hz = spec.rate_hz;
+        const double all[]   = {rate_hz,
+                                spec.acquire_bandwidth_hz,
+                                spec.track_bandwidth_hz,
+                                spec.quiet_bandwidth_hz,
+                                spec.damping,
+                                spec.acquire_smoother_hz,
+                                spec.track_smoother_hz,
+                                spec.quiet_smoother_hz,
+                                spec.lock_threshold_frames,
+                                spec.lock_hold_seconds,
+                                spec.quiet_hold_seconds,
+                                spec.unlock_threshold_frames,
+                                spec.max_deviation_ppm};
         for (const double v : all) {
             if (!detail::async_positive(v)) {
                 return unexpected(status::invalid_argument);

@@ -212,7 +212,10 @@ jobs:
   # that C++17 does not), and the thread sanitizer, which every junction and the mailbox run
   # under from C1; until then it runs the battery as it stands.
   # On a pull request the ASan and UBSan leg runs the audit level too, the checks' own code under
-  # the sanitizers.
+  # the sanitizers. The realtime sanitizer (Clang 20, from the runner's own archive) runs the
+  # battery's audio-path calls, each through catenae_test::on_audio_path, and stops at any
+  # allocation, lock or blocking system call they reach; a pull request runs its boundary level, as
+  # TSan's.
   sanitizers:
     needs: changes
     if: needs.changes.outputs.legs == 'true'
@@ -230,16 +233,31 @@ jobs:
       matrix:
         include:
           - name: ASan + UBSan, C++17
+            cc: cc
+            cxx: clang++-18
+            runtime: libclang-rt-18-dev
             flags: -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer
+            options: ''
             audit: true
           - name: TSan, C++17
+            cc: cc
+            cxx: clang++-18
+            runtime: libclang-rt-18-dev
             flags: -fsanitize=thread
+            options: ''
+            audit: false
+          - name: RTSan, C++17
+            cc: clang-20
+            cxx: clang++-20
+            runtime: clang-20 libclang-rt-20-dev
+            flags: ''
+            options: -DCATENAE_REALTIME_SANITIZER=ON
             audit: false
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
 
       - name: Install Clang's runtime libraries
-        run: scripts/apt_install.sh --no-install-recommends libclang-rt-18-dev
+        run: scripts/apt_install.sh --no-install-recommends ${{ matrix.runtime }}
 
       # The kernel's mmap randomization on the runner images is wider than TSan's shadow
       # mapping allows.
@@ -248,24 +266,30 @@ jobs:
 
       - name: Configure, build and test (boundary)
         env:
-          CXX: clang++-18
+          CC: ${{ matrix.cc }}
+          CXX: ${{ matrix.cxx }}
           TSAN_OPTIONS: halt_on_error=1
           UBSAN_OPTIONS: print_stacktrace=1
+          # Clang 20's runtime finds no symbolizer of its own version; the runner's Clang 18 has one.
+          RTSAN_OPTIONS: halt_on_error=1:external_symbolizer_path=/usr/lib/llvm-18/bin/llvm-symbolizer
         run: |
           cmake -S . -B build-boundary -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCATENAE_CXX_STANDARD=17 -DCATENAE_CHECKS=boundary \
-            -DCMAKE_CXX_FLAGS="${{ matrix.flags }}" -DCMAKE_EXE_LINKER_FLAGS="${{ matrix.flags }}"
+            -DCMAKE_CXX_FLAGS="${{ matrix.flags }}" -DCMAKE_EXE_LINKER_FLAGS="${{ matrix.flags }}" ${{ matrix.options }}
           cmake --build build-boundary -j 4
           ctest --test-dir build-boundary ${{ env.CTEST_COMMON }}
 
       - name: Configure, build and test (audit)
         if: needs.changes.outputs.full == 'true' || matrix.audit
         env:
-          CXX: clang++-18
+          CC: ${{ matrix.cc }}
+          CXX: ${{ matrix.cxx }}
           TSAN_OPTIONS: halt_on_error=1
           UBSAN_OPTIONS: print_stacktrace=1
+          # Clang 20's runtime finds no symbolizer of its own version; the runner's Clang 18 has one.
+          RTSAN_OPTIONS: halt_on_error=1:external_symbolizer_path=/usr/lib/llvm-18/bin/llvm-symbolizer
         run: |
           cmake -S . -B build-audit -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCATENAE_CXX_STANDARD=17 -DCATENAE_CHECKS=audit \
-            -DCMAKE_CXX_FLAGS="${{ matrix.flags }}" -DCMAKE_EXE_LINKER_FLAGS="${{ matrix.flags }}"
+            -DCMAKE_CXX_FLAGS="${{ matrix.flags }}" -DCMAKE_EXE_LINKER_FLAGS="${{ matrix.flags }}" ${{ matrix.options }}
           cmake --build build-audit -j 4
           ctest --test-dir build-audit ${{ env.CTEST_COMMON }}
 
@@ -724,6 +748,10 @@ jobs:
       # minutes of it, and compared with what tools/tablegen/iir_thirdband_rows.h holds.
       - name: The near-linear third-bands' rows are their generator's output
         run: '"$RUNNER_TEMP/notebooks/bin/python" tools/reference/make_iir_thirdband_rows.py --check'
+      # The controls' rows (D61): made again in mpmath in the same environment and compared with
+      # what tools/tablegen/control_rows.h holds.
+      - name: The controls' rows are their generator's output
+        run: '"$RUNNER_TEMP/notebooks/bin/python" tools/reference/make_control_tables.py --check'
 
   # Statement and branch coverage of the compiled core and of each instantiation the battery
   # makes (PLAN.md section 8), on the configuration that ships (optimised, boundary level):

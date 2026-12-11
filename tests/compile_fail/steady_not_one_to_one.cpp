@@ -8,7 +8,7 @@
 #include "catenae_fixtures/stages.h"
 
 #ifdef CATENAE_CF_CONTROL
-using wrapped = catenae::steady<catenae_fixtures::block_stage<1, 4>>;
+using wrapped = catenae::steady<catenae_fixtures::segmented_stage<1, 4>>;
 #else
 using wrapped = catenae::steady<catenae_fixtures::up2_toy<1>>;
 #endif

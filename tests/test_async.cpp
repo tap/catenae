@@ -1,6 +1,6 @@
 /// @file test_async.cpp
 /// @brief The asynchronous converter (catenae/async.h): its contract, its behaviours, and its lock
-/// with block pushes and behind `fed_by`, as two clocks on one thread (tests/test_async_sim.h).
+/// with pushes of whole buffers and behind `fed_by`, as two clocks on one thread (tests/test_async_sim.h).
 //
 // Copyright 2026 Timothy Place
 
@@ -161,8 +161,8 @@ namespace {
 
     // The card's limit, pinned: where pulls and pushes repeat only every few thousand frames (31
     // beside 32: 992 frames), it stays in acquisition; the backlog is served and the estimate is
-    // right on average. And at 1,000 ppm with block pushes, 32 beside 32, it locks within 5 s and
-    // stays locked, its estimate over whole beats within 5 ppm.
+    // right on average. And at 1,000 ppm with pushes of whole buffers, 32 beside 32, it locks within 5 s
+    // and stays locked, its estimate over whole beats within 5 ppm.
     // @relation(CAT-ASYNC-001, CAT-ASYNC-008, scope=function)
     TEST(async, ASlowBeatKeepsItAcquiringAndAFarClockLocks) {
         const sim::outcome slow = run<31, 32>({31}, 200.0);
@@ -180,8 +180,8 @@ namespace {
 
 #ifndef CATENAE_TEST_EMULATED
     // The card's last limit, pinned where a run is long enough to reach the quiet stage (hosted):
-    // where a push and a pull are whole blocks that beat slowly, the backlog a pull sees steps by
-    // the largest block that divides both, once a beat, and the estimate follows the step. 48 beside
+    // where a push and a pull are whole buffers that beat slowly, the backlog a pull sees steps by
+    // the largest count of frames that divides both, once a beat, and the estimate follows the step. 48 beside
     // 64 at 200 ppm (16 frames every 1.67 s) swings it by tens of ppm, and 32 beside 32 (32 frames
     // every 3.33 s) by over a hundred; locked, served, and right over whole beats all the same.
     // @relation(CAT-ASYNC-001, CAT-ASYNC-009, scope=function)
@@ -203,11 +203,11 @@ namespace {
     }
 #endif
 
-    constexpr auto block_128 = catenae::chain(catenae_fixtures::block_stage<2, 128>{});
-    constexpr auto up_by_4   = catenae_fixtures::up2_toy<2>{} | catenae_fixtures::up2_toy<2>{};
-    constexpr auto by_3_2    = async_test_fixture::up3_toy<2>{} | catenae_fixtures::down2_first<2>{};
-    constexpr auto steady_128 =
-        catenae::chain(catenae::steady<catenae_fixtures::block_stage<2, 128>>(catenae_fixtures::block_stage<2, 128>{}));
+    constexpr auto block_128  = catenae::chain(catenae_fixtures::segmented_stage<2, 128>{});
+    constexpr auto up_by_4    = catenae_fixtures::up2_toy<2>{} | catenae_fixtures::up2_toy<2>{};
+    constexpr auto by_3_2     = async_test_fixture::up3_toy<2>{} | catenae_fixtures::down2_first<2>{};
+    constexpr auto steady_128 = catenae::chain(
+        catenae::steady<catenae_fixtures::segmented_stage<2, 128>>(catenae_fixtures::segmented_stage<2, 128>{}));
 
     /// A stereo converter whose target serves `fed_by`'s largest pull behind `C` at `MaxRequest`.
     template <typename C, std::size_t MaxRequest>
@@ -223,22 +223,23 @@ namespace {
         return sim::through<MaxRequest>(j, chain, request, push, ppm, k_seconds, whole_beats(push, ppm));
     }
 
-    // CF's patterns, behind fed_by: a 128-frame block at 64-frame requests (pulls of 128 and
-    // none), chains by 4 and by 3/2 that leave a holdover (26 and 25, 43 and 42), and the block in
-    // steady<> at 160; and the card's limit, the block bare at 160. The backlog is sampled before
-    // every request, those that pull nothing among them, so it is not held to the latency's range
-    // here (across a junction latency composes as nominal only, PLAN.md 6.1).
+    // CF's patterns, behind fed_by: a segmented stage of 128 frames at 64-frame requests (pulls of
+    // 128 and none), chains by 4 and by 3/2 that leave a holdover (26 and 25, 43 and 42), and the
+    // segmented stage in steady<> at 160; and the card's limit, the segmented stage bare at 160.
+    // The backlog is sampled before every request, those that pull nothing among them, so it is not
+    // held to the latency's range here (across a junction latency composes as nominal only, PLAN.md
+    // 6.1).
     // @relation(CAT-ASYNC-002, CAT-ASYNC-008, scope=function)
     TEST(async, LocksBehindFedByAtTheFitPatterns) {
         for (const double ppm : {200.0, -200.0}) {
             EXPECT_TRUE(sim::locks(fed<64>(block_128, 64, 32, ppm), ppm, 5.0, k_within, k_any))
-                << "block at 64, " << ppm;
+                << "segmented stage at 64, " << ppm;
             EXPECT_TRUE(sim::locks(fed<102>(up_by_4, 102, 32, ppm), ppm, 5.0, k_within, k_any))
                 << "by 4 at 102, " << ppm;
             EXPECT_TRUE(sim::locks(fed<64>(by_3_2, 64, 32, ppm), ppm, 5.0, k_within, k_any)) << "by 3/2 at 64, " << ppm;
             EXPECT_TRUE(sim::locks(fed<160>(steady_128, 160, 32, ppm), ppm, 5.0, k_within, k_any))
                 << "steady at 160, " << ppm;
-            // Bare, the block at 160-frame requests pulls 256, 128, 128, 128: served, but at +200
+            // Bare, the segmented stage at 160-frame requests pulls 256, 128, 128, 128: served, but at +200
             // ppm it never leaves acquisition (F1; the card's answer is steady<>).
             const sim::outcome bare = fed<160>(block_128, 160, 32, ppm);
             EXPECT_EQ(bare.end.underruns + bare.end.overruns + bare.end.resyncs, 0u) << ppm;
@@ -338,42 +339,46 @@ namespace {
                              static_cast<void>(j.pull(*st, catenae::span<float>(odd))));
     }
 
-    // make() is the servo's: a constant expression, its statuses.
+    // from_spec() is the servo's: a constant expression, its statuses.
     // @relation(CAT-ASYNC-SERVO-001, scope=function)
     TEST(async, MakeIsTheServosAndAConstant) {
-        constexpr auto at_48k = stereo::make(48000.0);
+        constexpr auto at_48k = stereo::from_spec(catenae::async_servo_spec{});
         static_assert(at_48k.has_value(), "the defaults at 48 kHz");
         constexpr stereo by_default{};
         constexpr float  made  = at_48k->servo().kp(catenae::async_stage::acquire);
         constexpr float  fixed = by_default.servo().kp(catenae::async_stage::acquire);
-        static_assert(!(made < fixed) && !(made > fixed), "the default is make(48000)");
+        static_assert(!(made < fixed) && !(made > fixed), "the default is from_spec at 48 kHz");
         catenae::async_servo_spec spec{};
         spec.damping = 0.0;
-        EXPECT_EQ(stereo::make(48000.0, spec).error(), catenae::status::invalid_argument);
+        EXPECT_EQ(stereo::from_spec(spec).error(), catenae::status::invalid_argument);
         spec                         = {};
         spec.unlock_threshold_frames = spec.lock_threshold_frames;
-        EXPECT_EQ(stereo::make(48000.0, spec).error(), catenae::status::invalid_argument);
+        EXPECT_EQ(stereo::from_spec(spec).error(), catenae::status::invalid_argument);
         spec                   = {};
         spec.max_deviation_ppm = 100001.0;
-        EXPECT_EQ(stereo::make(48000.0, spec).error(), catenae::status::invalid_argument);
-        EXPECT_EQ(stereo::make(std::numeric_limits<double>::quiet_NaN()).error(), catenae::status::invalid_argument);
-        EXPECT_EQ(stereo::make(-48000.0).error(), catenae::status::invalid_argument);
-        EXPECT_EQ(stereo::make(90.0).error(), catenae::status::out_of_range); // 50 Hz is past half of 90
-        EXPECT_TRUE(stereo::make(101.0).has_value());
+        EXPECT_EQ(stereo::from_spec(spec).error(), catenae::status::invalid_argument);
+        EXPECT_EQ(stereo::from_spec(catenae::async_servo_spec{}.with_rate_hz(std::numeric_limits<double>::quiet_NaN()))
+                      .error(),
+                  catenae::status::invalid_argument);
+        EXPECT_EQ(stereo::from_spec(catenae::async_servo_spec{}.with_rate_hz(-48000.0)).error(),
+                  catenae::status::invalid_argument);
+        EXPECT_EQ(stereo::from_spec(catenae::async_servo_spec{}.with_rate_hz(90.0)).error(),
+                  catenae::status::out_of_range); // 50 Hz is past half of 90
+        EXPECT_TRUE(stereo::from_spec(catenae::async_servo_spec{}.with_rate_hz(101.0)).has_value());
         // A hold that rounds to no frame has no mean to hand the next stage (the audit of
         // 2026-12-01, finding 5): 1e-6 s at 48 kHz is 0.048 of a frame. Half a frame rounds to one.
         spec                   = {};
         spec.lock_hold_seconds = 1e-6;
-        EXPECT_EQ(stereo::make(48000.0, spec).error(), catenae::status::out_of_range);
+        EXPECT_EQ(stereo::from_spec(spec).error(), catenae::status::out_of_range);
         spec                    = {};
         spec.quiet_hold_seconds = 1e-6;
-        EXPECT_EQ(stereo::make(48000.0, spec).error(), catenae::status::out_of_range);
+        EXPECT_EQ(stereo::from_spec(spec).error(), catenae::status::out_of_range);
         spec                   = {};
         spec.lock_hold_seconds = 0.5 / 48000.0;
-        EXPECT_EQ(stereo::make(48000.0, spec)->servo().hold_frames(catenae::async_stage::acquire), 1u);
+        EXPECT_EQ(stereo::from_spec(spec)->servo().hold_frames(catenae::async_stage::acquire), 1u);
         spec                   = {};
         spec.max_deviation_ppm = 100000.0;
-        EXPECT_FLOAT_EQ(stereo::make(48000.0, spec)->tolerance_ppm(), 100000.0f);
+        EXPECT_FLOAT_EQ(stereo::from_spec(spec)->tolerance_ppm(), 100000.0f);
     }
 
     // The gains are the card's: Kp = 2 zeta w / rate, Ki = (w / rate)^2, a pole exp(-2 pi f /

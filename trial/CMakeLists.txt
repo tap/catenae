@@ -1,11 +1,11 @@
 # Copyright 2026 Timothy Place
 #
-# The trial (PLAN.md section 10, CG): two of TapTools' kernels as throwaway catenae stages,
-# built only with CATENAE_BUILD_TRIAL. They are not library code: nothing under include/ or
-# src/ includes them. trial/README.md says what each one shows.
+# The trial (PLAN.md section 10, CG): TapTools' delay as a throwaway catenae stage, built only
+# with CATENAE_BUILD_TRIAL. It is not library code: nothing under include/ or src/ includes it.
+# trial/README.md says what it shows, and what the kernels that went with D58 and D62 showed.
 #
 # The battery (trial/*/test_*.cpp) needs nothing but catenae. The comparison with TapTools' own
-# kernels is built where CATENAE_TRIAL_TAPTOOLS names a TapTools checkout (and, where its DspTap
+# kernel is built where CATENAE_TRIAL_TAPTOOLS names a TapTools checkout (and, where its DspTap
 # submodule is not initialised, CATENAE_TRIAL_DSPTAP a DspTap one): at C++20, which TapTools
 # needs.
 include(GoogleTest)

@@ -1,5 +1,5 @@
 /// @file recursive_tail.h
-/// @brief How many zero frames a biquad cascade takes to decay: the tails a recursive design's `make()` stores.
+/// @brief How many zero frames a biquad cascade takes to decay: the tails a recursive design's `from_spec()` stores.
 ///
 /// It is a header template on the section count, its matrices on the stack, run where the stack
 /// admits it and never in the audio callback. With zero input the cascade is s' = A s, A its

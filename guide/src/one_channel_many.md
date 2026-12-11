@@ -7,8 +7,8 @@ copies of every sample, out of the interleaved frames and back. For a light stag
 copies are most of the work; for a heavy one they do not show. This page is about when
 to pay them.
 
-The example is a small strip, a gain that ramps and a delay of 32 frames, in `float`,
-over a six-channel port.
+The example is a small channel strip, a gain that ramps and a delay of 32 frames, in
+`float`, over a six-channel port.
 
 ## A mono stage over six channels
 
@@ -23,7 +23,7 @@ simpler to write that way: one sample in, one out, no channel index anywhere.
 
 The port has six channels, and its frames are interleaved: the six samples of one
 instant sit side by side. So you would write a loop around the stage. It copies each
-channel's samples out of the block into a buffer of its own, runs the stage over each
+channel's samples out of the frames into a buffer of its own, runs the stage over each
 buffer with that channel's state, and copies the results back into frames. Each place
 that needs the stage gets the loop again, with its buffers and its six states.
 
@@ -41,7 +41,7 @@ with its copies is the dearer.
 | Stage | 2 channels | 6 | 12 |
 |---|--:|--:|--:|
 | The gain | 3.59 | 3.62 | 3.69 |
-| The strip: a ramping gain, a delay of 32, a halving map | 1.50 | 1.87 | 1.96 |
+| The channel strip: a ramping gain, a delay of 32, a halving map | 1.50 | 1.87 | 1.96 |
 | The Butterworth biquad | 1.44 | 1.40 | 1.40 |
 | The FIR of 63 taps | 1.03 | 1.02 | 1.02 |
 | The FFT FIR | 1.08 | 1.11 | 1.12 |
@@ -49,22 +49,22 @@ with its copies is the dearer.
 - **A light stage is mostly copies.** A gain is one multiplication a sample, and the
   two copies around it cost more than it does: 3.6 to 3.7 times the interleaved gain.
 - **The copies are the cost, not the layout.** The same benchmark runs the mono
-  configurations over buffers that are already split by channel, with no copies. There
-  the gain is 1.100, 1.185 and 1.208 times interleaved at 2, 6 and 12 channels, and the
-  strip 0.997, 1.281 and 1.344. At six channels the gain with its copies is about three
-  times the gain without them, by the ratio of 3.62 to 1.185.
+  configurations over buffers that are already split by channel, with no copies. There the
+  gain is 1.100, 1.185 and 1.208 times interleaved at 2, 6 and 12 channels, and the
+  channel strip 0.997, 1.281 and 1.344. At six channels the gain with its copies is about
+  three times the gain without them, by the ratio of 3.62 to 1.185.
 - **A heavy stage hides them.** The FIR does 63 multiplications a sample, and two
   copies beside them are within 3 %. The FFT FIR is within 12 %.
 - **The output is the same.** Every pair in the run printed one checksum: the mono
   stage's output over each channel was the interleaved stage's, bit for bit.
 
-![Five stages at six channels on the Cortex-M33, instructions over the stage written for six channels: with planar_section's copies and over buffers already split. The gain 3.62 against 1.185, the strip 1.87 against 1.281, the biquad 1.40 against 1.018, the FIR 1.02 against 0.986, the FFT FIR 1.11 against 1.071.](figures/one_channel_many/ratios.svg)
+![Five stages at six channels on the Cortex-M33, instructions over the stage written for six channels: with planar_section's copies and over buffers already split. The gain 3.62 against 1.185, the channel strip 1.87 against 1.281, the biquad 1.40 against 1.018, the FIR 1.02 against 0.986, the FFT FIR 1.11 against 1.071.](figures/one_channel_many/ratios.svg)
 
 The figure draws the table's six-channel column, and under each bar the same mono stage
 over buffers already split. The dotted line at 1 is the stage written for six channels.
 With the copies the gain reaches 3.62 and the biquad 1.40; without them the five stand
-between 0.986, the FIR, and 1.281, the strip, and the biquad is at 1.018. The layout
-tables of `bench/README.md` are the record of all five.
+between 0.986, the FIR, and 1.281, the channel strip, and the biquad is at 1.018. The
+layout tables of `bench/README.md` are the record of all five.
 
 The other targets agree in kind. Across the six the benchmark runs on, the copies cost 1.3
 to 8.5 times interleaved for a gain, a delay or a map, and a few per cent for the FIR
@@ -102,7 +102,7 @@ interleaved. What it adds to the loop is in its type:
   channel's state is reset by it.
 - **The mono chain's behaviour is the section's.** Its ratio, its input group, its
   latency and its tail are the mono chain's own. So a rate changer works in a section,
-  and so does a stage that works in blocks, such as the FFT FIR of
+  and so does a segmented stage, such as the FFT FIR of
   [Long filters](long_filters.md).
 - **The channel count is in the type.** The section joins a chain as any six-channel
   stage does, and a joint that does not hold does not compile
@@ -110,8 +110,8 @@ interleaved. What it adds to the loop is in its type:
   not compile as a mono stage either.
 
 **A stage written for C channels is the cheaper way, where one exists.** Interleaved is
-catenae's native layout, and its own stages take a channel count. The same strip, for
-six channels:
+catenae's native layout, and its own stages take a channel count. The same channel strip,
+for six channels:
 
 ```cpp
 {{#include ../../examples/planar.cpp:interleaved}}
@@ -126,7 +126,7 @@ latency 32 frames either way; a voice 944 bytes from the mono strip, 796 interle
 ```
 
 The outputs are the same and so is the latency. The memory is not: six states of the
-mono strip are 944 bytes, and the one six-channel state is 796. That is about 1.19
+mono channel strip are 944 bytes, and the one six-channel state is 796. That is about 1.19
 times, by the ratio of the two.
 
 ## What was given up

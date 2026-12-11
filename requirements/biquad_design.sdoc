@@ -18,7 +18,7 @@ UID: CAT-BIQUAD-DESIGN-001
 TITLE: The cookbook's nine
 KIND: Promise
 WHEN: >>>
-``biquad_design<S>::make()`` makes each of the cookbook's nine responses at the battery's f0, Q
+``biquad_design<S>::from_spec()`` makes each of the cookbook's nine responses at the battery's f0, Q
 and gains.
 <<<
 THEN: >>>
@@ -32,7 +32,10 @@ band-passes.
 UID: CAT-BIQUAD-DESIGN-002
 TITLE: A Butterworth
 KIND: Promise
-WHEN: ``butterworth_design<S, N>::make(cutoff)`` makes an even order N from 2 to 16.
+WHEN: >>>
+``butterworth_design<S, N>::from_spec(butterworth_spec{cutoff})`` makes an even order N
+from 2 to 16.
+<<<
 THEN: >>>
 It is -3.0103 dB at its cutoff, unity at DC and zero at Nyquist; its sections are the cookbook
 low-pass at the Butterworth Qs within rounding, in increasing pole radius.
@@ -40,9 +43,9 @@ low-pass at the Butterworth Qs within rounding, in increasing pole radius.
 
 [REQUIREMENT]
 UID: CAT-BIQUAD-DESIGN-003
-TITLE: What make() rejects
+TITLE: What from_spec() rejects
 KIND: Promise
-WHEN: ``make()`` is given what it does not design, or its bounds, at every order.
+WHEN: ``from_spec()`` is given what it does not design, or its bounds, at every order.
 THEN: >>>
 It returns ``status::invalid_argument`` for a NaN or infinite argument or a Q not above 0, and
 ``status::out_of_range`` for a frequency outside ``min_frequency<S>`` to 1/2 less it, for
@@ -84,7 +87,7 @@ in S's own arithmetic, a pole a rounding away from the unit circle is judged as 
 UID: CAT-BIQUAD-DESIGN-006
 TITLE: The fixed scaling
 KIND: Promise
-WHEN: The format is q15, q31 or Q4.27, and the design is one ``make()`` gives.
+WHEN: The format is q15, q31 or Q4.27, and the design is one ``from_spec()`` gives.
 THEN: >>>
 Every inner joint peaks at 1 and the last at the design's peak, within the rows' rounding; and
 the rounded design is the double one within the bound at the lowest frequency, 1e-4 of the rate
@@ -100,7 +103,7 @@ its word.
 UID: CAT-BIQUAD-DESIGN-007
 TITLE: What fixed point refuses
 KIND: Promise
-WHEN: ``make()`` designs in q15, q31 or Q4.27.
+WHEN: ``from_spec()`` designs in q15, q31 or Q4.27.
 THEN: >>>
 It refuses, with ``status::out_of_range``, a peak gain of 4 or more (+12.04 dB) and coefficients
 outside Q2.30 for every gain shift, and otherwise chooses the least shift, 0 to 3, that fits.
@@ -116,7 +119,7 @@ about +2 dB at 0.03 of the rate.
 UID: CAT-BIQUAD-DESIGN-008
 TITLE: The peak search
 KIND: Promise
-WHEN: ``make()`` scales a fixed-point design.
+WHEN: ``from_spec()`` scales a fixed-point design.
 THEN: >>>
 Its search finds each partial cascade's peak within 1e-8 of a dense search, a resonance narrower
 than its uniform scan included; scaled, each peaks at 1.
@@ -133,7 +136,7 @@ KIND: Promise
 WHEN: ``from_table`` is given a gain shift.
 THEN: >>>
 It takes 0 to 3 in fixed point and none in floating point, any other refused as
-``check::table_rejected``; the examples' tables are ``make()``'s.
+``check::table_rejected``; the examples' tables are ``from_spec()``'s.
 <<<
 
 [REQUIREMENT]

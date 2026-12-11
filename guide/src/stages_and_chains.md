@@ -3,12 +3,12 @@
 # Stages and chains
 
 An audio program is a row of small steps: a level, a delay, a filter. Each step reads one
-kind of block and writes another, and two neighbours must agree on what passes between
+kind of buffer and writes another, and two neighbours must agree on what passes between
 them. This chapter is about when a disagreement is found. Its constraint is a mistake that
 should not survive compilation.
 
-The example throughout is one stereo strip: a gain that ramps over 96 frames when its
-level changes, a fixed delay of 32 frames, and a step that halves what comes in.
+The example throughout is one stereo channel strip: a gain that ramps over 96 frames when
+its level changes, a fixed delay of 32 frames, and a step that halves what comes in.
 
 ## What you would naturally write
 
@@ -20,7 +20,7 @@ the two numbers when one node is connected to the next.
 {{#include ../../examples/run_time_graph.h:node}}
 ```
 
-The strip is then three nodes, joined when the program starts.
+The channel strip is then three nodes, joined when the program starts.
 
 ```cpp
 {{#include ../../examples/run_time_graph_main.cpp:built}}
@@ -34,18 +34,18 @@ Look at where the checking happens. `connect` compares the previous node's `outp
 with the next node's `inputs()` and returns `false` when they differ. The numbers it
 compares are the results of virtual calls, so they do not exist until the program runs.
 The answer is a `bool` that the caller must test. And `process` reaches each node through
-a pointer: an indirect call for each node, for each block.
+a pointer: an indirect call for each node, for each buffer.
 
 ## What it costs on the target
 
 The first guess is that the cost is speed, from those indirect calls. So that is what was
 measured.
 
-The harness runs the strip twice over 1000 blocks of 64 stereo frames: once as the graph
-above (`strip_graph`), and once as the chain the next section writes (`strip_chain`). Both
-are fed the same input. Both print the same checksum, `9edaac15a16f6c7f`, on every target:
-the two produce the same output, bit for bit. The counts are instructions executed, or
-packets on Hexagon.
+The harness runs the channel strip twice over 1000 buffers of 64 stereo frames: once as
+the graph above (`strip_graph`), and once as the chain the next section writes
+(`strip_chain`). Both are fed the same input. Both print the same checksum,
+`9edaac15a16f6c7f`, on every target: the two produce the same output, bit for bit. The
+counts are instructions executed, or packets on Hexagon.
 
 | Target | `strip_chain` | `strip_graph` | chain less graph |
 |---|--:|--:|--:|
@@ -71,7 +71,7 @@ scripts/icount.py --key m33 --build-dir build-17 --plugin /tmp/libinsncount.so
 
 A QEMU count is the whole run: start-up, making the input, the checksum and the `printf`.
 The `host` count is the loop alone. Those other parts are the same in both binaries, so
-the difference between the two columns is the strip's.
+the difference between the two columns is the channel strip's.
 
 Read the last column honestly. On the four Cortex-M cores the two cost about the same,
 within 6 % either way. On three of them the chain counts slightly more, and on one slightly
@@ -92,15 +92,15 @@ What the graph costs is not speed. It is where its mistakes are found.
   the buffer behind the pointer is as long as the count says.
 
 A desktop program can report such a failure and exit. But the mistake was already in the
-source: the strip's three steps and their channel counts are decided before the compiler
-runs. The graph finds out later only because it asks later.
+source: the channel strip's three steps and their channel counts are decided before the
+compiler runs. The graph finds out later only because it asks later.
 
 ## What catenae does instead
 
-In catenae the strip is a constant, and its type is its topology.
+In catenae the channel strip is a constant, and its type is its topology.
 
 ```cpp
-{{#include ../../examples/strip.h:strip}}
+{{#include ../../examples/channel_strip.h:channel_strip}}
 ```
 
 Each operand of `|` is a *stage*: a small constant that says what one step is configured
@@ -111,9 +111,9 @@ members a stage declares are listed on
 [the stage contract's page](api/stage_contract.html).
 
 `a | b | c` builds a *chain*, and the chain's type names every stage in order. The listing
-calls that type `strip_t`: it is `decltype(strip)`. When the compiler forms it, it forms
-each *joint*: one stage's output port set against the next stage's input port. Here every
-joint is a `port<float, 2>` meeting a `port<float, 2>`.
+calls that type `channel_strip_t`: it is `decltype(channel_strip)`. When the compiler
+forms it, it forms each *joint*: one stage's output port set against the next stage's
+input port. Here every joint is a `port<float, 2>` meeting a `port<float, 2>`.
 
 ### A joint that does not hold
 
@@ -145,21 +145,22 @@ The joints are not the only facts settled when the type is formed. A chain compo
 stages' numbers into its own, and they can be asserted before the program exists.
 
 ```cpp
-{{#include ../../examples/strip.h:proven}}
+{{#include ../../examples/channel_strip.h:proven}}
 ```
 
-The first says the strip is frame-synchronous: n frames in, n frames out, on every call.
-The second says it is in place: each stage may write over its input, so the chain may, and
-the output buffer can be the input buffer. The third says the strip delays every
-frequency by exactly 32 frames. That is the delay's 32 and nothing from the other two.
+The first says the channel strip is frame-synchronous: n frames in, n frames out, on every
+call. The second says it is in place: each stage may write over its input, so the chain
+may, and the output buffer can be the input buffer. The third says the channel strip
+delays every frequency by exactly 32 frames. That is the delay's 32 and nothing from the
+other two.
 
-![The example strip, measured. Left, a click of 1.0 at frame 0 comes out at frame 32 at 0.5, and nowhere else. Right, over a constant input, a level set from 1 to 0.5 between calls ramps the output from 0.5 to 0.25 over 96 frames, beginning 32 frames later: no step.](figures/stages_and_chains/strip.svg)
+![The example channel strip, measured. Left, a click of 1.0 at frame 0 comes out at frame 32 at 0.5, and nowhere else. Right, over a constant input, a level set from 1 to 0.5 between calls ramps the output from 0.5 to 0.25 over 96 frames, beginning 32 frames later: no step.](figures/stages_and_chains/strip.svg)
 
-The figure is the strip run, each panel the work of its stages. On the left the delay puts
-the click at frame 32, the asserted latency, and the halving step makes it 0.5; the gain,
-at a level of 1, leaves it alone. On the right the gain's ramp is the 96 frames between
-0.5 and 0.25, the delay moves its start 32 frames on, and the largest step from one frame
-to the next within it is 0.002604.
+The figure is the channel strip run, each panel the work of its stages. On the left the
+delay puts the click at frame 32, the asserted latency, and the halving step makes it 0.5;
+the gain, at a level of 1, leaves it alone. On the right the gain's ramp is the 96 frames
+between 0.5 and 0.25, the delay moves its start 32 frames on, and the largest step from
+one frame to the next within it is 0.002604.
 
 A chain is itself a stage, so a chain can be an operand of `|` like any other. A stage
 from a namespace of your own joins one of the library's the same way; two of your own
@@ -169,30 +170,30 @@ why.
 ### The caller's buffers
 
 The graph's `process` trusted a pointer and a count. The chain's `process` is where a
-caller's buffers enter, and it is the one place where they are checked. When the blocks
+caller's buffers enter, and it is the one place where they are checked. When the buffers
 have sizes the compiler can see, the compiler does the checking.
 
 ```cpp
 {{#include ../../examples/stages_and_chains.cpp:callback}}
 ```
 
-`memory_of<strip_t>` is the storage for one instance: what the strip remembers, and what
-one call needs. The program resets the state once before the first callback. The callback
-takes 64 stereo frames and returns 64. The call itself returns nothing: the strip is
-frame-synchronous, so its count is its type's. A chain that is not returns the frames it
-wrote, as a call on blocks sized at run time always does.
+`memory_of<channel_strip_t>` is the storage for one instance: what the channel strip
+remembers, and what one call needs. The program resets the state once before the first
+callback. The callback takes 64 stereo frames and returns 64. The call itself returns
+nothing: the channel strip is frame-synchronous, so its count is its type's. A chain that
+is not returns the frames it wrote, as a call on buffers sized at run time always does.
 
 Make the output one frame short, `std::array<float, 63 * 2>& out`, and GCC 13 prints:
 
 ```text
-error: static assertion failed: catenae: a fixed output block holds max_outputs_for of the input block
+error: static assertion failed: catenae: a fixed output extent holds max_outputs_for of the input extent
 ```
 
-`max_outputs_for` is the most frames a call can write for a given input. For this strip
-it is the input's own count, so 64 frames in need room for 64 out. This message is pinned
-as well, by the case `tests/compile_fail/fixed_block_output_short.cpp`.
+`max_outputs_for` is the most frames a call can write for a given input. For this channel
+strip it is the input's own count, so 64 frames in need room for 64 out. This message is
+pinned as well, by the case `tests/compile_fail/fixed_extent_output_short.cpp`.
 
-Blocks whose sizes are not known until run time are checked when they enter `process`, in
+Buffers whose sizes are not known until run time are checked when they enter `process`, in
 every build. The stages' own `run` functions check nothing.
 
 ### What was given up
@@ -200,7 +201,7 @@ every build. The stages' own `run` functions check nothing.
 The graph can be rebuilt while the program runs. A chain cannot: its topology is its type,
 and changing it means compiling again.
 
-In return, a strip that does not join is not a state the program can be in. The
+In return, a channel strip that does not join is not a state the program can be in. The
 composition rules, and the requirements that pin them, are on
 [the chain contract's page](api/chain_contract.html).
 

@@ -10,7 +10,7 @@ IMPORT_FROM_FILE: catenae.sgra
 STATEMENT: >>>
 What the fixed-point biquad kernel (``include/catenae/detail/iir_fixed.h``) promises: a cascade of
 sections in direct form I, in integer arithmetic every compiler defines alike, one frame at a time
-or over a block, the two the same bits; each section wrapping at its joint's word, or saturating
+or over a buffer, the two the same bits; each section wrapping at its joint's word, or saturating
 there where its cascade is asked to.
 <<<
 
@@ -35,11 +35,11 @@ the output leaves it once (Jackson 1969, 1970).
 
 [REQUIREMENT]
 UID: CAT-IIR-FIXED-002
-TITLE: A block is its frames
+TITLE: A buffer is its frames
 KIND: Promise
 WHEN: Per channel, for any split of the frames and any channel count.
 THEN: >>>
-The block kernel is the frame kernel frame after frame: output and state the same bits.
+The kernel over a buffer is the frame kernel frame after frame: output and state the same bits.
 <<<
 
 [REQUIREMENT]

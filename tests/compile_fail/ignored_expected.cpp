@@ -8,21 +8,21 @@
 
 namespace cf {
 
-    catenae::expected<int, catenae::status> make(int v) noexcept;
+    catenae::expected<int, catenae::status> from_spec(int v) noexcept;
     void                                    discard_expected(int v) noexcept;
 
 } // namespace cf
 
 
-catenae::expected<int, catenae::status> cf::make(int v) noexcept {
+catenae::expected<int, catenae::status> cf::from_spec(int v) noexcept {
     return v;
 }
 
 
 void cf::discard_expected(int v) noexcept {
 #ifdef CATENAE_CF_CONTROL
-    static_cast<void>(make(v));
+    static_cast<void>(from_spec(v));
 #else
-    make(v);
+    from_spec(v);
 #endif
 }

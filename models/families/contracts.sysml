@@ -138,18 +138,28 @@ package Contracts {
         @Specified { documents = "requirements/one_to_one.sdoc"; }
     }
     part def StageHeader :> CatenaeContracts::Component {
-        doc /* What a stage's header includes, and the helpers it writes a stage with: a parameter's bits,
-             * a spec's setters, a stage made by its designer. */
+        doc /* What a stage's header includes, and a helper it writes a stage with: a parameter's bits. */
         @Owns {
             paths = (
                 "include/catenae/stage.h",
-                "include/catenae/detail/bits.h",
-                "include/catenae/detail/with.h",
-                "include/catenae/detail/made.h"
+                "include/catenae/detail/bits.h"
             );
         }
         @Public { header = "include/catenae/stage.h"; }
         @Specified { documents = "requirements/stage.sdoc"; }
+    }
+    part def With :> CatenaeContracts::Component {
+        doc /* A spec's or a design's setters, one for each member, a line each. */
+        @Owns { paths = "include/catenae/with.h"; }
+        @Public { header = "include/catenae/with.h"; }
+        @Specified { documents = "requirements/with.sdoc"; }
+        @SatisfiesNone { reason = "Its setters write a spec or a design and add no property of the library's own."; }
+    }
+    part def Made :> CatenaeContracts::Component {
+        doc /* A stage made by its designer: the stage, or the designer's status. */
+        @Owns { paths = "include/catenae/made.h"; }
+        @Public { header = "include/catenae/made.h"; }
+        @Specified { documents = "requirements/made.sdoc"; }
     }
     part def StageTraits :> CatenaeContracts::Component {
         doc /* What a stage is, read and checked when compiling. */
@@ -218,6 +228,8 @@ package Contracts {
         part named : Named;
         part oneToOne : OneToOne;
         part stageHeader : StageHeader;
+        part with : With;
+        part made : Made;
         part stageTraits : StageTraits;
         part junctionTraits : JunctionTraits;
         part analyzerTraits : AnalyzerTraits;
@@ -250,7 +262,7 @@ package Contracts {
         satisfy 'CAT-LIB-014' by named;
         satisfy 'CAT-LIB-001' by oneToOne;
         satisfy 'CAT-LIB-017' by oneToOne;
-        satisfy 'CAT-LIB-013' by stageHeader;
+        satisfy 'CAT-LIB-013' by made;
         satisfy 'CAT-LIB-017' by stageHeader;
         satisfy 'CAT-LIB-020' by stageHeader;
         satisfy 'CAT-LIB-017' by stageTraits;

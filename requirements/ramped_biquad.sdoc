@@ -23,7 +23,7 @@ WHEN: From reset, with no ramp running, in place or not.
 THEN: The output is ``biquad``'s of the same filter, bit for bit, every channel alike.
 RATIONALE: >>>
 A filter that is not changing should cost and sound exactly as the plain stage does, so the
-frames outside a ramp go through the plain stage's block kernel.
+frames outside a ramp go through the plain stage's kernel over a buffer.
 <<<
 
 [REQUIREMENT]
@@ -111,7 +111,7 @@ WHEN: >>>
 A ramp runs between two filters of the battery: in float and double, cookbook sections of every
 response from the format's lowest frequency to its highest and of Q from 0.3 to 40, and
 Butterworths of order 8 and 16, at ramps of 1 to 48,000 frames; in q15, q31 and Q4.27, ten such
-sections that ``make()`` accepts and Butterworths of order 16, at ramps of 1 to 4,800 frames.
+sections that ``from_spec()`` accepts and Butterworths of order 16, at ramps of 1 to 4,800 frames.
 <<<
 THEN: >>>
 Every frame's rows pass the check a table's do: finite, and each section's poles inside the unit
@@ -133,7 +133,7 @@ WHEN: ``design()`` is read, or a stage or a design is made.
 THEN: >>>
 The design is the filter and the ramp's length as configured, an aggregate whose setters each
 replace one member, and a constant where its filter is one. A stage made from the two is the
-stage made from the design. ``make()`` gives the stage, or the design, of the filter the
+stage made from the design. ``from_spec()`` gives the stage, or the design, of the filter the
 designer makes from the spec, and the designer's status when it makes none.
 <<<
 

@@ -2,7 +2,7 @@
 /// @brief `named<Name, Stage>`: a stage with a name a chain finds it by, the name a type and the stage unchanged.
 ///
 /// `named<Name, Stage>` is `Stage`, with a name: a chain with two stages of one type reaches each
-/// by its name, `strip.stage<Name>()`, where a stage asked for by its type would be ambiguous.
+/// by its name, `channel_strip.stage<Name>()`, where a stage asked for by its type would be ambiguous.
 /// `using trim = named<struct trim_name, gain<float, 2>>;` names a gain, and `trim{0.5f, 0}` makes
 /// one, by the gain's own constructor; `name<struct pre>(tap{meter})` names a stage already made,
 /// its type deduced. The name is any type of the caller's, complete or not, since it is never
@@ -16,7 +16,7 @@
 /// | For      | a chain with two stages of one type, or a stage better asked for by its role                        |
 /// | Is       | the stage: its ports, numbers, state, workspace, constructors, `design()`, `set_design()` and bits  |
 /// | Name     | any type of the caller's, complete or not, never made: `struct trim_name` in the argument is enough |
-/// | Reached  | `strip.stage<Name>()` and `stage_state<Name>(state)`, by the whole type, or by position             |
+/// | Reached  | `channel_strip.stage<Name>()` and `stage_state<Name>(state)`, by the whole type, or by position     |
 /// | Made     | by the stage's constructors, from a stage (`trim{stage}`), or by `name<Name>(stage)`, deduced       |
 /// | Size     | the stage's: the name adds no byte to a configuration, a state or a workspace, and no instruction   |
 /// | Controls | its stage's, each entry carrying the name, so a call names a control by `Name`                      |
@@ -34,7 +34,7 @@
 CATENAE_BEGIN_NAMESPACE
 
 
-/// `Stage`, which a chain finds by the type `Name` (`strip.stage<Name>()`).
+/// `Stage`, which a chain finds by the type `Name` (`channel_strip.stage<Name>()`).
 template <typename Name, typename Stage>
 class named : public detail::held_t<Stage> {
     static_assert(is_stage<Stage>::value, "catenae: named<Name, Stage> names a stage");

@@ -20,7 +20,7 @@ which keeps a running peak and a running sum of squares. The display thread call
 flicker, you would put a mutex around the members.
 
 The other natural shape is a metering callback. The audio thread converts to decibels at
-the end of each block, and calls a function the display registered.
+the end of each buffer, and calls a function the display registered.
 
 ## What it costs on the target
 
@@ -28,8 +28,8 @@ the end of each block, and calls a function the display registered.
   and the scheduler can stop it there. The callback then waits past its deadline.
   [Threads and clocks](threads_and_clocks.md) has the case against it, and against the
   flag you would try next.
-- **A reading torn between two blocks.** Without the lock, the display reads while the
-  callback writes. The peak is from one block and the sum from the next. In a fixed-point
+- **A reading torn between two buffers.** Without the lock, the display reads while the
+  callback writes. The peak is from one buffer and the sum from the next. In a fixed-point
   format the sum is 64 bits, two words on a 32-bit core, and the reader can see
   one new and one old. It is a data race, as that chapter's flag is.
 - **A `log10` on the audio thread.** The metering callback moves the conversion into the
@@ -166,11 +166,12 @@ Half of full scale is -6.02 dBFS, and a sine's RMS level is 3.01 dB below its pe
 
 ### The ballistics are a table
 
-The PPM's two coefficients come from a design. `make()` finds the attack by simulating
-the standard's 5 kHz burst, about ten simulations of 25 bursts each, in `double`. Its
-worst call is 81.5 million instructions on the M33, whose `double` is software, and
-4.5 million on the M55 (`callmax_design_ppm`, the same run). That is work for a host, or
-a thread with no deadline. The chain holds the result as two numbers in flash.
+The PPM's two coefficients come from a design. `from_spec()` finds the attack by
+simulating the standard's 5 kHz burst, about ten simulations of 25 bursts each, in
+`double`. Its worst call is 81.5 million instructions on the M33, whose `double` is
+software, and 4.5 million on the M55 (`callmax_design_ppm`, the same run). That is work
+for a host, or a thread with no deadline. The chain holds the result as two numbers in
+flash.
 
 ```cpp
 {{#include ../../examples/meters.h:ppm}}
@@ -178,9 +179,10 @@ a thread with no deadline. The chain holds the result as two numbers in flash.
 
 `from_table` checks them as it compiles: an attack in (0, 1] and a release in (0, 1). A
 table that fails does not initialise a constant. The battery checks the two numbers
-against `make()` on every CI leg (`ExampleTableIsTheEbuDesign` in `tests/test_ppm.cpp`).
-With the design a table and the decibels the reader's, the bus's image links no software
-`double`: `link_gate.MetersImageHasNoSoftwareDouble` passes on every Arm core.
+against `from_spec()` on every CI leg (`ExampleTableIsTheEbuDesign` in
+`tests/test_ppm.cpp`). With the design a table and the decibels the reader's, the bus's
+image links no software `double`: `link_gate.MetersImageHasNoSoftwareDouble` passes on
+every Arm core.
 
 ## What was given up
 

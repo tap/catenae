@@ -30,6 +30,14 @@
  *                                                   ports' types: whole frames in, room for what
  *                                                   they write, `written` values out
  *
+ * For a chain with controls `name`, the same five, its process taking each control after
+ * `written`:
+ *
+ *   catenae_c_<name>_process(configuration, size, state, size, workspace, size,
+ *                            in, in_values, out, out_values, written, control, control_values...)
+ *                                                   each control one value a frame, as many as
+ *                                                   the call's frames
+ *
  * For a junction `name`, run by push on one thread and pull on another (D19):
  *
  *   catenae_c_<name>_layout, _configuration_copy, _init as above, and
@@ -41,7 +49,7 @@
  *
  *   catenae_c_<name>_<maker>(configuration, size, parameters...)
  *                                                   a configuration made from numbers (D37), in
- *                                                   the caller's storage, or the make() status
+ *                                                   the caller's storage, or the from_spec() status
  *   catenae_c_<name>_<maker>_layout(design_layout)  for a table design: its table's and its
  *                                                   designer's scratch's sizes and alignments
  *   catenae_c_<name>_<maker>(table, size, scratch, size, configuration, size, parameters...)
@@ -78,19 +86,20 @@ extern "C" {
 #define CATENAE_C_API
 #endif
 
-/* What a call returns. The first four are catenae::status's (catenae/expected.h): a make() that
+/* What a call returns. The first four are catenae::status's (catenae/expected.h): a from_spec() that
  * cannot meet its arguments returns its own reason. */
 typedef int catenae_c_status;
 #define CATENAE_C_OK 0               /* done */
-#define CATENAE_C_INVALID_ARGUMENT 1 /* make(): an argument no design can be made from */
-#define CATENAE_C_OUT_OF_RANGE 2     /* make(): an argument outside the range the design supports */
-#define CATENAE_C_UNSUPPORTED 3      /* make(): a combination the build or the format does not provide */
+#define CATENAE_C_INVALID_ARGUMENT 1 /* from_spec(): an argument no design can be made from */
+#define CATENAE_C_OUT_OF_RANGE 2     /* from_spec(): an argument outside the range the design supports */
+#define CATENAE_C_UNSUPPORTED 3      /* from_spec(): a combination the build or the format does not provide */
 #define CATENAE_C_WRONG_SIZE 4       /* a size is not the entry's on this target and build */
 #define CATENAE_C_MISALIGNED 5       /* storage is not aligned as the entry needs */
 #define CATENAE_C_NOT_WHOLE_FRAMES 6 /* values that are not a whole number of frames */
 #define CATENAE_C_OUTPUT_TOO_SMALL 7 /* the output cannot hold what the call writes */
 #define CATENAE_C_NULL 8             /* a pointer is null where values or storage are needed */
 #define CATENAE_C_TOO_LONG 9         /* a push or pull longer than the junction takes */
+#define CATENAE_C_CONTROL_LENGTH 10  /* a control whose count is not the call's frames */
 
 /* An entry's sizes and alignments on this target: a chain's workspace, a junction's report. */
 typedef struct catenae_c_layout {
@@ -158,8 +167,13 @@ typedef struct catenae_c_design_layout {
         catenae_c_##name##_##maker##_scratch_capacity  = wcap,                                                         \
         catenae_c_##name##_##maker##_scratch_alignment = walign                                                        \
     };
+#define CATENAE_C_CONTROLLED_CAPACITIES(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign, wcap,    \
+                                        walign, share, controls, control_args)                                         \
+    CATENAE_C_CHAIN_CAPACITIES(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign, wcap, walign,     \
+                               share)
 CATENAE_C_MANIFEST(CATENAE_C_CHAIN_CAPACITIES, CATENAE_C_JUNCTION_CAPACITIES, CATENAE_C_SKIP,
-                   CATENAE_C_DESIGN_CAPACITIES, CATENAE_C_SKIP, CATENAE_C_SKIP)
+                   CATENAE_C_DESIGN_CAPACITIES, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_CONTROLLED_CAPACITIES)
+#undef CATENAE_C_CONTROLLED_CAPACITIES
 #undef CATENAE_C_CHAIN_CAPACITIES
 #undef CATENAE_C_JUNCTION_CAPACITIES
 #undef CATENAE_C_DESIGN_CAPACITIES
@@ -195,6 +209,19 @@ CATENAE_C_MANIFEST(CATENAE_C_CHAIN_CAPACITIES, CATENAE_C_JUNCTION_CAPACITIES, CA
         const void* configuration, size_t configuration_size, void* state, size_t state_size, void* workspace,         \
         size_t workspace_size, const in_type* in, size_t in_values, out_type* out, size_t out_values,                  \
         size_t* written);
+#define CATENAE_C_DECLARE_CONTROLLED(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign, wcap,       \
+                                     walign, share, controls, control_args)                                            \
+    CATENAE_C_API void             catenae_c_##name##_layout(catenae_c_layout* layout);                                \
+    CATENAE_C_API catenae_c_status catenae_c_##name##_configuration_copy(void* dst, size_t dst_size);                  \
+    CATENAE_C_API catenae_c_status catenae_c_##name##_init(const void* configuration, size_t configuration_size,       \
+                                                           void* state, size_t state_size);                            \
+    CATENAE_C_API catenae_c_status catenae_c_##name##_outputs_for(const void* configuration,                           \
+                                                                  size_t configuration_size, const void* state,        \
+                                                                  size_t state_size, size_t frames, size_t* outputs);  \
+    CATENAE_C_API catenae_c_status catenae_c_##name##_process(                                                         \
+        const void* configuration, size_t configuration_size, void* state, size_t state_size, void* workspace,         \
+        size_t workspace_size, const in_type* in, size_t in_values, out_type* out, size_t out_values, size_t* written, \
+        CATENAE_C_UNWRAP controls);
 #define CATENAE_C_DECLARE_JUNCTION(name, value_type, vpf, ccap, calign, scap, salign, rcap, ralign)                    \
     CATENAE_C_API void             catenae_c_##name##_layout(catenae_c_layout* layout);                                \
     CATENAE_C_API catenae_c_status catenae_c_##name##_configuration_copy(void* dst, size_t dst_size);                  \
@@ -225,7 +252,9 @@ CATENAE_C_MANIFEST(CATENAE_C_CHAIN_CAPACITIES, CATENAE_C_JUNCTION_CAPACITIES, CA
                                                                const void* state, size_t state_size, value_type* out,  \
                                                                size_t out_count);
 CATENAE_C_MANIFEST(CATENAE_C_DECLARE_CHAIN, CATENAE_C_DECLARE_JUNCTION, CATENAE_C_DECLARE_MAKER,
-                   CATENAE_C_DECLARE_DESIGN, CATENAE_C_DECLARE_SETTER, CATENAE_C_DECLARE_READER)
+                   CATENAE_C_DECLARE_DESIGN, CATENAE_C_DECLARE_SETTER, CATENAE_C_DECLARE_READER,
+                   CATENAE_C_DECLARE_CONTROLLED)
+#undef CATENAE_C_DECLARE_CONTROLLED
 #undef CATENAE_C_DECLARE_CHAIN
 #undef CATENAE_C_DECLARE_JUNCTION
 #undef CATENAE_C_DECLARE_MAKER
@@ -241,7 +270,8 @@ CATENAE_C_MANIFEST(CATENAE_C_DECLARE_CHAIN, CATENAE_C_DECLARE_JUNCTION, CATENAE_
  *   maker <name> <maker> (<parameter declarations>)
  *   design <name> <maker> (<parameter declarations>)
  *   setter <name> <parameter> <value type>
- *   reader <name> <reader> <value type> <count> */
+ *   reader <name> <reader> <value type> <count>
+ *   controlled <name> <in type> <in values a frame> <out type> <out values a frame> (<control declarations>) */
 CATENAE_C_API const char* catenae_c_manifest(void);
 /* This build: its version and configuration (its check level and FFT back ends), and whether
  * it was built for hosts that flush subnormal results to zero, as "catenae 0.0.0 boundary_own_own_own_own ftz=1". */

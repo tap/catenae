@@ -39,10 +39,10 @@ namespace catenae_c_types {
         }
     };
 
-    /// The K-weighting's two sections in double, made at 48 kHz; make(rate) carries it to a rate.
+    /// The K-weighting's two sections in double, made at 48 kHz; from_spec(loudness_spec{rate}) carries it to a rate.
     struct k_weighting {
         static catenae::biquad_design<double, 2> at(double rate) noexcept {
-            return *catenae::k_weighting_design<double>::make(rate);
+            return *catenae::k_weighting_design<double>::from_spec(catenae::loudness_spec{rate});
         }
 
         using type = decltype(catenae::chain(catenae::biquad<double, 1, 2>{at(48000.0)}));
@@ -52,7 +52,7 @@ namespace catenae_c_types {
         }
 
         static catenae::expected<type, catenae::status> make(double rate) noexcept {
-            const auto designed = catenae::k_weighting_design<double>::make(rate);
+            const auto designed = catenae::k_weighting_design<double>::from_spec(catenae::loudness_spec{rate});
             if (!designed) {
                 return catenae::unexpected(designed.error());
             }

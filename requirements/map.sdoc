@@ -16,7 +16,7 @@ as a 1:1 stage.
 UID: CAT-MAP-001
 TITLE: Every value
 KIND: Promise
-WHEN: A ``map`` runs over a block, in place (input and output the same values) or not.
+WHEN: A ``map`` runs over a buffer, in place (input and output the same values) or not.
 THEN: >>>
 Every value of every frame is replaced by ``F`` of it, in order, and a map in place writes the
 same as one that is not.

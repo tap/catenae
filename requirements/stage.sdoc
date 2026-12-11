@@ -76,7 +76,7 @@ It is in place only with one port type, ``input_group`` 1 and ``max_outputs_for(
 at fourteen values of n from 0 to 4096; any other in-place stage fails to compile.
 <<<
 RATIONALE: >>>
-``max_outputs_for`` cannot be read at every n: it is read at the sizes a block is likely to be.
+``max_outputs_for`` cannot be read at every n: it is read at the sizes a buffer is likely to be.
 <<<
 
 [REQUIREMENT]
@@ -206,7 +206,7 @@ TITLE: Made by its designer
 KIND: Promise
 WHEN: A stage, a generator or an analyzer has a design a designer makes.
 THEN: >>>
-It has a static ``make()`` that takes the designer's arguments and returns
+It has a static ``from_spec()`` that takes the designer's arguments and returns
 ``expected<T, status>``: the one constructed from the designer's design, bit for bit in what it
 writes, or the designer's status when the designer refuses.
 <<<
@@ -232,11 +232,11 @@ leaves, subnormals that decay or a limit cycle that never does, and the residue 
 caller can tell what is left of a stream from a signal. A double stage's bound is below what a
 float holds, so ``flush_residue()`` gives float's smallest positive value and the stage's card
 states the bound. A stage whose output is not a response to its input, as ``dither``, ``emit``,
-``inject`` or a ``map`` whose function does not take 0 to 0, writes on whatever its input. Where
-a design that ``make()`` accepts leaves more than the residue, its stage's requirements state it
-as a limit (CAT-BIQUAD-015, CAT-BIQUAD-016). A chain reports the largest of its stages' residues
-(CAT-CHAIN-018), each at its own stage's output, so a later stage's gain carries one past it. The
-tests drive each stage at or near full scale, run its tail, and read the frames after it.
+``overlay`` or a ``map`` whose function does not take 0 to 0, writes on whatever its input. Where
+a design that ``from_spec()`` accepts leaves more than the residue, its stage's requirements state
+it as a limit (CAT-BIQUAD-015, CAT-BIQUAD-016). A chain reports the largest of its stages'
+residues (CAT-CHAIN-018), each at its own stage's output, so a later stage's gain carries one past
+it. The tests drive each stage at or near full scale, run its tail, and read the frames after it.
 <<<
 
 [REQUIREMENT]
@@ -251,7 +251,8 @@ with controls declares ``std::size_t run(state&, workspace&, in, out, ...)`` wit
 view after ``out``, in its list's order, and ``std::size_t run_held(state&, workspace&, in,
 out)``, each ``const noexcept``, and no ``run`` of four arguments. A stage that runs, and is not a
 holder, takes a control only at input group 1, and its controls are each of a unit of its own.
-Each refusal has its own message.
+A stage whose list is empty takes no control, and declares the ``run`` of four arguments as a stage
+with no ``controls`` member does. Each refusal has its own message.
 <<<
 RATIONALE: >>>
 A stage with a control and a ``run`` of four arguments would let a holder that knows nothing of
@@ -300,6 +301,6 @@ calls.
 <<<
 RATIONALE: >>>
 With CAT-STAGE-012 it makes an event exact: a host that wants one at frame k splits its call at
-k, and the result does not depend on the host's block size. The generic harness checks it with
+k, and the result does not depend on the host's buffer size. The generic harness checks it with
 the frames either side divided into one call and calls of 96, 1, 7 and 64.
 <<<

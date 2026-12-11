@@ -108,9 +108,9 @@ namespace {
     TEST(tap, ItsResultsAreItsAnalyzers) {
         // In a chain, after a gain: the meter's results are those of the gained signal, read
         // from the chain's state by stage_state<1>.
-        constexpr auto strip = catenae::gain<float, 2>{0.5f, 0} | rms_tap{};
-        using strip_t        = decltype(strip);
-        auto memory          = std::make_unique<catenae::memory_of<strip_t>>();
+        constexpr auto strip  = catenae::gain<float, 2>{0.5f, 0} | rms_tap{};
+        using channel_strip_t = decltype(strip);
+        auto memory           = std::make_unique<catenae::memory_of<channel_strip_t>>();
         strip.reset(memory->state);
         const std::vector<float> in = analyzer_test::noise<float>(2 * 1024, 13);
         std::vector<float>       halved(in.size());
@@ -124,7 +124,7 @@ namespace {
         for (std::size_t at = 0; at < 1024; at += 32) {
             static_cast<void>(strip.process(*memory, catenae::span<const float>(in.data() + at * 2, 64),
                                             catenae::span<float>(out.data() + at * 2, 64)));
-            const auto& meter_state = strip_t::stage_state<1>(memory->state);
+            const auto& meter_state = channel_strip_t::stage_state<1>(memory->state);
             const auto& meter       = strip.stage<1>();
             if (meter.results_ready(meter_state) != seen) {
                 seen = meter.results_ready(meter_state);

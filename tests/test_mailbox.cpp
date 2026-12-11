@@ -17,6 +17,7 @@
 
 #include "catenae/compiler.h"
 #include "catenae/mailbox.h"
+#include "catenae_test/audio_path.h"
 
 namespace {
 
@@ -139,7 +140,7 @@ namespace {
             for (std::uint32_t n = 1; n <= posts; ++n) {
                 reading r{};
                 r.words.fill(n);
-                box->post(r);
+                catenae_test::on_audio_path([&]() noexcept { box->post(r); });
             }
             done.store(true);
         });
@@ -156,7 +157,7 @@ namespace {
             ++taken;
         };
         while (!done.load()) {
-            static_cast<void>(box->take(check));
+            static_cast<void>(catenae_test::on_audio_path([&]() noexcept { return box->take(check); }));
         }
         static_cast<void>(box->take(check)); // the last post, if it arrived after the last look
         poster.join();

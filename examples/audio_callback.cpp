@@ -21,25 +21,25 @@
 
 namespace {
 
-    // ANCHOR: strip
+    // ANCHOR: channel_strip
     // A configuration whose parameters will change is a variable. It starts from a design that is
     // a table in ROM: no designer has run, and none need be linked.
     using lowpass_t                = catenae::butterworth<float, 2, 4>;
     CATENAE_CONSTINIT auto s_strip = lowpass_t{example::lowpass_at_0_1} | catenae::gain<float, 2>{1.0f, 96};
-    using strip_t                  = decltype(s_strip);
-    CATENAE_CONSTINIT catenae::memory_of<strip_t> s_memory{};
+    using channel_strip_t          = decltype(s_strip);
+    CATENAE_CONSTINIT catenae::memory_of<channel_strip_t> s_memory{};
 
     // The audio callback: 64 stereo frames in and out. Nothing here can fail, wait or allocate.
     void audio_callback(const std::array<float, 64 * 2>& in, std::array<float, 64 * 2>& out) noexcept {
         s_strip.process(s_memory, in, out);
     }
 
-    // ANCHOR_END: strip
+    // ANCHOR_END: channel_strip
 
     // ANCHOR: redesign
     // Off the audio path: design (this can fail), then hand the design over (this cannot).
     catenae::status retune(double cutoff) noexcept {
-        const auto designed = catenae::butterworth_design<float, 4>::make(cutoff);
+        const auto designed = catenae::butterworth_design<float, 4>::from_spec(catenae::butterworth_spec{cutoff});
         if (!designed) {
             return designed.error(); // the callback keeps the design it has
         }

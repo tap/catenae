@@ -204,13 +204,13 @@ namespace catenae_design {
         // --- The chains behind feeding and fed_by ---------------------------------------------------
 
         /// The chains by number: up by 2, down by 2, and by 3/2, at economy, mono float; and two of
-        /// the battery's fixtures (tests/fixtures/catenae_fixtures/stages.h), a 1:1 stage in blocks
+        /// the battery's fixtures (tests/fixtures/catenae_fixtures/stages.h), a 1:1 segmented stage
         /// of 128 frames and two decimators by 2 that write a pair's output on its first frame, whose
         /// largest pull the bound from any state overstates (docs/fit.md, F10).
-        constexpr auto chain_up2   = catenae::chain(catenae::up2<float, 1>{});
-        constexpr auto chain_down2 = catenae::chain(catenae::down2<float, 1>{});
-        constexpr auto chain_up3_2 = catenae::chain(catenae::rational<float, 1, catenae::ratio_t<3, 2>>{});
-        constexpr auto chain_block = catenae::chain(catenae_fixtures::block_stage<1, 128>{});
+        constexpr auto chain_up2       = catenae::chain(catenae::up2<float, 1>{});
+        constexpr auto chain_down2     = catenae::chain(catenae::down2<float, 1>{});
+        constexpr auto chain_up3_2     = catenae::chain(catenae::rational<float, 1, catenae::ratio_t<3, 2>>{});
+        constexpr auto chain_segmented = catenae::chain(catenae_fixtures::segmented_stage<1, 128>{});
         constexpr auto chain_down4 =
             catenae::chain(catenae_fixtures::down2_first<1>{}) | catenae_fixtures::down2_first<1>{};
         constexpr std::size_t largest_request = 256; ///< fed_by's MaxRequest in the notebook
@@ -228,7 +228,7 @@ namespace catenae_design {
                 f(chain_up3_2);
                 return true;
             case 3:
-                f(chain_block);
+                f(chain_segmented);
                 return true;
             case 4:
                 f(chain_down4);
@@ -422,9 +422,9 @@ int catenae_design_chain_numbers(int chain, std::uint64_t* out) {
         out[4]           = chain_type::max_shortfall.down;
         out[5]           = chain_type::max_lead.up;
         out[6]           = chain_type::max_lead.down;
-        out[7]           = chain_type::block;
+        out[7]           = chain_type::chunk;
         out[8]           = chain_type::max_outputs_for(1);
-        out[9]           = chain_type::max_outputs_for(chain_type::block);
+        out[9]           = chain_type::max_outputs_for(chain_type::chunk);
         out[10]          = catenae::fed_by_state<chain_type>::holdover_frames;
         out[11]          = fed::largest_pull;
         out[12]          = catenae_design::largest_request;

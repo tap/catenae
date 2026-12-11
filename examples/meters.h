@@ -4,8 +4,8 @@
 //
 // Copyright 2026 Timothy Place
 //
-// The PPM's numbers were printed in hexadecimal by make(ebu_ppm(48000.0)) on the hosted Linux
-// leg's build (GCC 13, glibc), and the battery checks them against make() on every leg, within a
+// The PPM's numbers were printed in hexadecimal by from_spec(ebu_ppm(48000.0)) on the hosted Linux
+// leg's build (GCC 13, glibc), and the battery checks them against from_spec() on every leg, within a
 // float ulp where another libm rounds the double design otherwise (test_ppm.cpp,
 // ExampleTableIsTheEbuDesign). Nothing here runs a designer: an image of this chain links no
 // software double.
@@ -26,11 +26,11 @@
 namespace example {
 
     // ANCHOR: ppm
-    /// make(ebu_ppm(48000.0)): the EBU's Type IIb meter at 48 kHz, its two numbers in ROM.
+    /// from_spec(ebu_ppm(48000.0)): the EBU's Type IIb meter at 48 kHz, its two numbers in ROM.
     inline constexpr auto ebu_ppm_48k = catenae::ppm_design<float>::from_table({0x1.ec524p-8f, 0x1.fffd4ep-1f});
     // ANCHOR_END: ppm
 
-    /// The same meter in q31: its numbers rounded to Q0.31 by make(ebu_ppm(48000.0)).
+    /// The same meter in q31: its numbers rounded to Q0.31 by from_spec(ebu_ppm(48000.0)).
     inline constexpr auto ebu_ppm_48k_q31 = catenae::ppm_design<catenae::q31>::from_table({16132384, 2147439499});
 
     // ANCHOR: meters

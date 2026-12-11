@@ -44,9 +44,9 @@ namespace feeding_fixture {
         }
     };
 
-    /// A block stage of 4 whose count from rest does not repeat in its group (its first hop is
+    /// A segmented stage of 4 whose count from rest does not repeat in its group (its first hop is
     /// said to write nothing): fed_by cannot enumerate it, and sizes its pull from any state.
-    struct unrepeating : catenae_fixtures::block_stage<1, 4> {
+    struct unrepeating : catenae_fixtures::segmented_stage<1, 4> {
         static constexpr std::size_t outputs_from_rest(std::size_t n) noexcept {
             return n < 8 ? 0 : n / 4 * 4;
         }
@@ -69,9 +69,9 @@ namespace catenae {
 namespace {
 
     using catenae::operator|;
-    using catenae_fixtures::block_stage;
     using catenae_fixtures::down2_first;
     using catenae_fixtures::ring_junction;
+    using catenae_fixtures::segmented_stage;
     using catenae_fixtures::up2_toy;
     using feeding_fixture::recording_ring;
 
@@ -107,14 +107,14 @@ namespace {
         auto                         ws         = std::make_unique<catenae::feeding_workspace<chain_t>>();
         chain.reset(*st);
         const auto in = ramp_input(2 * 200);
-        // 200 frames: three blocks of 64 and one of 8, each pushed as it is written.
+        // 200 frames: three chunks of 64 and one of 8, each pushed as it is written.
         EXPECT_EQ(catenae::feeding(ring, *ring_state, chain, *st, *ws, catenae::span<const float>(in)), 200u);
         std::vector<float> pulled(2 * 200);
         EXPECT_EQ(ring.pull(*ring_state, catenae::span<float>(pulled)), 200u);
         EXPECT_TRUE(catenae_test::bit_equal(pulled, alone(chain, in)));
 
-        // A chain that writes in blocks: what it holds back reaches the junction later, in order.
-        constexpr auto blocks = catenae::chain(block_stage<2, 48>{});
+        // A chain that writes in groups: what it holds back reaches the junction later, in order.
+        constexpr auto blocks = catenae::chain(segmented_stage<2, 48>{});
         using blocks_t        = decltype(blocks);
         auto ring_state2      = std::make_unique<ring_junction<2, 1024>::state>();
         auto st2              = std::make_unique<catenae::feeding_state<blocks_t>>();
@@ -169,7 +169,7 @@ namespace {
     TEST(fed_by, MakesAtMostOnePullARequest) {
         std::vector<std::vector<std::size_t>> pulls;
         static_cast<void>(
-            pull_in_requests<64>(catenae::chain(block_stage<1, 128>{}), ramp_input(1024), {64, 64, 64, 64}, pulls));
+            pull_in_requests<64>(catenae::chain(segmented_stage<1, 128>{}), ramp_input(1024), {64, 64, 64, 64}, pulls));
         const std::vector<std::vector<std::size_t>> behind_a_block = {{128}, {}, {128}, {}};
         EXPECT_EQ(pulls, behind_a_block);
 
@@ -183,13 +183,13 @@ namespace {
     // @design(CAT-FED-BY-U01, CAT-FED-BY-U02)
     // @relation(CAT-FED-BY-003, scope=function)
     TEST(fed_by, TheLargestPullStarvedAndTheBoundary) {
-        constexpr auto block = catenae::chain(block_stage<1, 128>{});
+        constexpr auto block = catenae::chain(segmented_stage<1, 128>{});
         constexpr auto up4   = up2_toy<1>{} | up2_toy<1>{};
         constexpr auto level = catenae::chain(catenae::gain<float, 1>{0.5f, 0});
-        // What fed_by reaches, not the bound from any state: behind a 128-frame block, 64-frame
+        // What fed_by reaches, not the bound from any state: behind a 128-frame group, 64-frame
         // requests pull 128 and nothing (64 + 127 = 191 from any state); behind two decimators by
         // 2 that write on a pair's first frame, 64 frames out take 256 in (259 from any state).
-        static_assert(catenae::fed_by_workspace<decltype(block), 64>::largest_pull == 128, "a whole block");
+        static_assert(catenae::fed_by_workspace<decltype(block), 64>::largest_pull == 128, "a whole input group");
         static_assert(catenae::detail::most_frames_in(decltype(block)::rate_ratio, decltype(block)::max_shortfall,
                                                       decltype(block)::max_lead, 64)
                           == 191,
@@ -227,10 +227,10 @@ namespace {
     // @design(CAT-FED-BY-U03)
     // @relation(CAT-FED-BY-004, scope=function)
     TEST(fed_by, AFlushEndsTheStreamWithoutPulling) {
-        constexpr auto c = catenae::chain(block_stage<1, 48>{}) | catenae::delay<float, 1, 5>{};
+        constexpr auto c = catenae::chain(segmented_stage<1, 48>{}) | catenae::delay<float, 1, 5>{};
         using chain_t    = decltype(c);
         using ring_t     = recording_ring<1, 4096>;
-        static_assert(chain_t::max_outputs_for(1) == 48, "a burst is a block");
+        static_assert(chain_t::max_outputs_for(1) == 48, "a burst is a group");
         const ring_t ring{};
         auto         ring_state = std::make_unique<ring_t::state>();
         const auto   in         = ramp_input(300);
@@ -249,7 +249,7 @@ namespace {
         for (const std::size_t n : ring_t::pulls()) {
             pulled += n;
         }
-        EXPECT_EQ(pulled, 192u); // four blocks reach 165 frames
+        EXPECT_EQ(pulled, 192u); // four groups reach 165 frames
         EXPECT_GT(st->held, 0u);
         EXPECT_FALSE(catenae::flushed(c, *st));
 

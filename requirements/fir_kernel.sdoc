@@ -9,7 +9,7 @@ IMPORT_FROM_FILE: catenae.sgra
 [TEXT]
 STATEMENT: >>>
 What the direct-form FIR kernel (``include/catenae/detail/fir_kernel.h``) promises: a dot product
-in a stated order, one frame at a time or over a block, the two the same bits.
+in a stated order, one frame at a time or over a buffer, the two the same bits.
 <<<
 
 [REQUIREMENT]
@@ -29,7 +29,7 @@ float at 773 taps.
 
 [REQUIREMENT]
 UID: CAT-FIR-KERNEL-002
-TITLE: A block is its frames
+TITLE: A buffer is its frames
 KIND: Promise
 WHEN: >>>
 Per channel, for any split of the frames into calls, in place or not, at every tap count from 1.

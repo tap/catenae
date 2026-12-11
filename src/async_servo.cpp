@@ -8,7 +8,7 @@
 // smoother's alpha 1 - pole^n from a per-frame pole raised by squaring where SampleRateTap calls
 // exp in double; the promotions judged on the quiet cascade's error; the estimate a stage hands
 // on the plain mean over its hold, where SampleRateTap's is an average with a fifth of the hold's
-// time constant; the demotions' threshold widened by half a push in make().
+// time constant; the demotions' threshold widened by half a push in from_spec().
 
 #include "catenae/async_servo.h"
 

@@ -1,0 +1,52 @@
+[DOCUMENT]
+TITLE: with
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``with`` (``include/catenae/with.h``) promises: a copy of an aggregate with one member
+replaced, what a spec's and a design's ``with_<member>()`` returns.
+<<<
+
+[REQUIREMENT]
+UID: CAT-WITH-001
+TITLE: One member replaced
+KIND: Promise
+WHEN: >>>
+``catenae::with(spec, &Spec::member, value)`` is called on a ``Spec`` that is copyable, with a
+``value`` that converts to the member's type, in a constant expression or at run time.
+<<<
+THEN: >>>
+It returns a copy of ``spec`` whose ``member`` is ``value`` and whose every other member is as it
+was in ``spec``, and leaves ``spec`` as it was. It cannot fail.
+<<<
+RATIONALE: >>>
+C++17 has no designated initialisers, so a spec is written by name through a setter for each
+member (@reqref{CAT-STAGE-015}), and each such setter is one line of this. It is public so that
+the author of a spec or a stage outside the library writes a setter as the library does.
+<<<
+
+[REQUIREMENT]
+UID: CAT-WITH-002
+TITLE: The member names the value's type
+KIND: Promise
+WHEN: >>>
+``catenae::with(spec, &Spec::member, value)`` is called with a ``value`` whose type is not the
+member's but converts to it implicitly, such as ``3u`` for a ``std::uint32_t`` member on a target
+where that type is ``unsigned long``, or ``1`` for a ``double`` member.
+<<<
+THEN: >>>
+It compiles on every target, the member's type alone naming the value's, and the member is
+``value`` converted to that type, as the argument of a ``with_<member>()`` setter is. A
+conversion that changes the value is the caller's to see, by the caller's own warnings.
+<<<
+RATIONALE: >>>
+A setter takes its member's type, and ``with`` is what a setter is a line of, so the two take
+the same values. Where the value's type took part in naming the member's, a literal that is
+the member's type on one target and not on another, ``3u`` for a ``std::uint32_t`` on x86-64 and
+on 32-bit Arm, compiled on one and not the other.
+<<<

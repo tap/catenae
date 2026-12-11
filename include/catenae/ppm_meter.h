@@ -8,7 +8,7 @@
 /// below S's smallest normal value is set to 0, so silence holds no subnormal. In fixed point y +=
 /// floor(attack (|x| - y) / 2^31), else y = floor(y release / 2^31), |x| saturated, so a level
 /// always drains: the numbers are Q0.31, y is Q0.31 for q15 (widened) and q31, and in Q4.27's own
-/// integers for Q4.27. `ppm_design<S>::make(ebu_ppm(rate))` gives the EBU's Type IIb meter, or a
+/// integers for Q4.27. `ppm_design<S>::from_spec(ebu_ppm(rate))` gives the EBU's Type IIb meter, or a
 /// caller gives its own times. Its reading, `dbfs(y)`, is 20 log10 y over full scale, off the audio
 /// path; silence reads minus infinity. It is an analyzer: `tap<Ch, ppm_meter<S, ...>>` puts it in a
 /// chain.
@@ -47,9 +47,9 @@
 #include <type_traits>
 
 #include "catenae/analyzer_traits.h"
-#include "catenae/detail/made.h"
 #include "catenae/detail/meter.h"
 #include "catenae/detail/shift.h"
+#include "catenae/made.h"
 #include "catenae/namespace.h"
 #include "catenae/port.h"
 #include "catenae/ppm_design.h"
@@ -87,10 +87,10 @@ class ppm_meter {
     explicit constexpr ppm_meter(const design_type& design) noexcept
     : m_design(design) {}
 
-    /// The meter of the design `design_type::make(spec)` makes, or the designer's status.
+    /// The meter of the design `design_type::from_spec(spec)` makes, or the designer's status.
     /// Outside the audio path.
-    static expected<ppm_meter, status> make(const ppm_spec& spec) noexcept {
-        return detail::made<ppm_meter>(design_type::make(spec));
+    static expected<ppm_meter, status> from_spec(const ppm_spec& spec) noexcept {
+        return made<ppm_meter>(design_type::from_spec(spec));
     }
 
     /// The design.

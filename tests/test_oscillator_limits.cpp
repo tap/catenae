@@ -71,12 +71,11 @@ namespace {
         }
     };
 
+#if !defined(CATENAE_TEST_EMULATED)
     double db(double x) {
         return 20.0 * std::log10(std::max(x, 1e-300));
     }
 
-
-#if !defined(CATENAE_TEST_EMULATED)
 
     /// The frames of a measured period, at the rate the spectrum is read at.
     constexpr std::size_t k_period = 65536;

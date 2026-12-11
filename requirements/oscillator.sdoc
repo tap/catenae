@@ -172,7 +172,10 @@ increment in words more.
 <<<
 RATIONALE: >>>
 The part of a restarted frame after the restart is rounded to a word, so an edge in that frame
-moves by up to a word of the increment; measured, 2.204 words in ``double``.
+moves by up to a word of the increment; measured, 2.204 words in ``double``. Where long double is
+no wider than double (32-bit Arm, Apple's arm64, MSVC), the reference cannot resolve double's
+rounding: there the ``double`` stage is held to the ``float`` bound, and its bits to the host's by
+the pins.
 <<<
 
 [REQUIREMENT]

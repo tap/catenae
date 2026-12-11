@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cfloat>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -53,6 +54,12 @@ namespace {
     /// The format's rounding against the reference, of the amplitude (CAT-OSCILLATOR-012).
     template <typename S>
     constexpr double rounding = sizeof(S) == sizeof(float) ? 4.0e-7 : 1.0e-15;
+
+    /// What the reference resolves of that: it is in long double, and where that is no wider than
+    /// double (32-bit Arm's, Apple's arm64, MSVC's) it cannot resolve double's rounding, so there
+    /// the double stage is held to float's bound here, and its bits to the host's by the pins.
+    template <typename S>
+    constexpr double reference_rounding = LDBL_MANT_DIG > DBL_MANT_DIG ? rounding<S> : rounding<float>;
 
     /// In a frame a restart touches, and the next, a word of phase over the increment in words
     /// moves a step by that fraction of a frame (CAT-OSCILLATOR-012).
@@ -166,7 +173,7 @@ namespace {
         double                      beyond  = 0.0;
         for (std::size_t n = 0; n < frames; ++n) {
             const double e         = std::fabs(static_cast<double>(out[n]) - static_cast<double>(y[n])) / a;
-            double       tolerance = rounding<S>;
+            double       tolerance = reference_rounding<S>;
             if (touched[n]) {
                 const double words = std::max(
                     1.0, std::min(words_at(d, rc.frequency, n), n > 0 ? words_at(d, rc.frequency, n - 1) : 1e300));
@@ -289,22 +296,24 @@ namespace {
                                         ? 0x80000000u
                                         : static_cast<std::uint32_t>((0.02 + 0.96 * u()) * 4294967296.0);
         const std::uint32_t edge  = shape == oscillator_shape::saw || (i / 3) % 2 == 0 ? 0u : width;
-        const std::size_t   ahead = 1u + static_cast<std::size_t>(u() * 3.0);
+        const std::uint32_t lead  = 1u + static_cast<std::uint32_t>(u() * 3.0); // the frames ahead
+        const std::size_t   ahead = lead;
         const double        dm    = i % 4 == 0 ? 0.25 * static_cast<double>(i % 5) : u();
         const double        reach = 0.05 + 0.9 * u();
         signals<S>          sig   = rising_after<S>(ahead, dm, reach);
         for (int direction = 0; direction < 2; ++direction) {
             const double        sign = direction == 0 ? -1.0 : 1.0;
             const std::uint32_t step = direction == 0 ? 0u - words : words;
-            design<S>           d{shape, sign * words / 4294967296.0, S(1),
-                        static_cast<std::uint32_t>(edge - step * ahead) / 4294967296.0, width / 4294967296.0};
+            const std::uint32_t back = edge - step * lead;
+            design<S>           d{shape, sign * words / 4294967296.0, S(1), back / 4294967296.0, width / 4294967296.0};
             EXPECT_LE((beyond_reference<S, k_sync>(d, sig, sig.sync.size(), {}, nullptr)), 0.0)
                 << "on an edge, " << words << " words, " << (direction == 0 ? "backwards" : "forwards");
             const double c = sign * words / 2147483648.0;
             for (std::size_t k = 0; k < sig.frequency.size(); ++k) {
                 sig.frequency[k] = static_cast<S>(k < ahead ? -c : c);
             }
-            d.phase = static_cast<std::uint32_t>(edge + step * ahead) / 4294967296.0;
+            const std::uint32_t on = edge + step * lead;
+            d.phase                = on / 4294967296.0;
             EXPECT_LE((beyond_reference<S, k_both>(d, sig, sig.sync.size(), {}, nullptr)), 0.0)
                 << "turning on an edge, " << words << " words";
         }

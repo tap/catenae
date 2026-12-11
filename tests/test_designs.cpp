@@ -500,7 +500,7 @@ namespace {
         const echo_spec longer = run.with_delay_ms(500.0);
         EXPECT_EQ(longer.delay_ms, 500.0);
         EXPECT_EQ(run.delay_ms, 250.0);
-        run = catenae::with(run, &echo_spec::taps, 3u);
+        run = catenae::with(run, &echo_spec::taps, std::uint32_t{3});
         EXPECT_EQ(run.taps, 3u);
         EXPECT_EQ(run.feedback, 0.5);
     }

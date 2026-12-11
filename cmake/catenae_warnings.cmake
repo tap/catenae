@@ -41,6 +41,14 @@ elseif(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
     catenae_read_flags("${_catenae_warning_dir}/clang.txt" _catenae_set)
     catenae_read_flags("${_catenae_warning_dir}/clang-tests.txt" _catenae_test_set)
     set(_catenae_werror -Werror)
+    # Under the realtime sanitizer the battery calls the audio path from a function marked
+    # nonblocking, and -Weverything (Clang 20) would ask the compiler to prove each call it makes
+    # cannot block: the compiled core's entry points carry no such attribute, so the proof is off in
+    # that build alone, the sanitizer checking at run time what it would check at compile time.
+    if(CATENAE_REALTIME_SANITIZER)
+        # DEV-020
+        list(APPEND _catenae_set -Wno-function-effects)
+    endif()
 else()
     message(FATAL_ERROR "catenae: no warning set for ${CMAKE_CXX_COMPILER_ID} (tools/warnings/)")
 endif()

@@ -923,7 +923,13 @@ Each set is `-Werror` (`/WX`) on every CI leg.
   ordered hardware (an arm64 runner): x86 cannot reorder as Arm does and QEMU does not help
   with ordering. One bare-metal QEMU test makes a timer interrupt the poster and the
   producer against the main loop, which is the single-core deployment the assumption of use
-  describes. The mailbox's lifetime rule (a post constructs with placement new; a take
+  describes. A third hosted leg runs the battery under Clang's realtime sanitizer (Clang 20,
+  `-DCATENAE_REALTIME_SANITIZER=ON`): the generic harness makes each stage's `run` and the
+  junctions' and the mailbox's tests their audio-side calls through a test function marked
+  nonblocking, and the sanitizer stops at any allocation, lock or blocking system call they
+  reach, inside the library or below it. It sees only the paths the battery runs, and only on a
+  hosted target. Its compile-time counterpart, `-Wfunction-effects`, is off in that build alone,
+  since the compiled core's entry points carry no attribute. The mailbox's lifetime rule (a post constructs with placement new; a take
   reads through `std::launder`) is seen by no sanitizer and cannot be evaluated in a
   constant expression at any standard D2 allows, so it is a stated requirement with an
   identifier, a deviation-log entry, and a script that rejects an assignment into a slot.

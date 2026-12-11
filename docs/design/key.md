@@ -4,7 +4,8 @@
 
 **Status: a draft, of 2026-12-11, filled in over a sketch the same day, audited the same day
 (`docs/audits/2026-12-11-key-design.md`) and revised by the maintainer's answers to it and by
-every finding (`docs/audits/2026-12-11-key-design-response.md`).** This is the design of
+every finding (`docs/audits/2026-12-11-key-design-response.md`). The maintainer decided it the
+same day: it is D65, *A key*, numbered when it lands. Nothing of it is in the library yet.** This is the design of
 a *key*, a second audio signal a stage reads beside the audio it processes and does not output.
 `PLAN.md` section 13 defers it ("short of [a stage with two audio inputs] a key, a side port of
 audio for a compressor or the leveler"), section 3.5 leaves "a gain keyed by a second signal
@@ -19,10 +20,10 @@ had made that he kept, and K31 to K37 his answers to the seven the audit of the 
 him (`docs/audits/2026-12-11-key-design.md`, its Q12 to Q18, each as recommended). Sections 2 to
 8 are the design, each choice he made marked with its row, as (K6). Section 9 says what is open,
 section 10 what the draft decides that no answer covers, and sections 11 to 13 the pull
-requests, what would stop the work, and what this design has not done. Revised, it is his to
-decide as one decision of `PLAN.md` section 1, numbered when it lands, a part of CC. Where this document and `PLAN.md`
+requests, what would stop the work, and what this design has not done. Its pull requests are
+section 11's, a part of CC, the first of them the detector. Where this document and `PLAN.md`
 disagree, `PLAN.md` is right; where it and `control.md` disagree, that document is right, since
-it is decided and this is not. Nothing here is built, and no contract header has changed.
+its contract is built and this is not. No contract header has changed yet.
 
 D64, accepted the same day after K37, renamed four things and changed no behaviour, and sections
 2 to 13 are in its words: what one call passes is a *buffer*, a stage that takes its input a
@@ -674,42 +675,42 @@ controls), the third those of the keyed stages (3.5, its table, D59), and the fo
   takes one". "Stages with two audio inputs" stays out, and its sentence "Two signals meet only
   as channels of one wider port (`mix`, cross-correlation) or as groups of channels (`parallel`)"
   gains: "or as a stage's key, a second signal it reads and does not output, its output its
-  input's (D63)."
+  input's (D65)."
 - **D43.** Its last sentence, "A stage with two audio inputs stays out of the charter", gains: "A
-  stage with a key is not one: it reads a second signal and outputs only its input (D63)."
+  stage with a key is not one: it reads a second signal and outputs only its input (D65)."
 - **D10.** "One exception is stated as one: a stage with no `controls` member takes no control
   (D61)" becomes "Two exceptions are stated as such: a stage with no `controls` member takes no
-  control (D61), and one with no `key_port` member takes no key (D63)."
+  control (D61), and one with no `key_port` member takes no key (D65)."
 - **D27.** "except that an entry that takes a control checks that control's length once at run
   time (D61)" becomes "except that an entry that takes a control or a key checks its length once
-  at run time (D61, D63)"; and "that a control given to a chain's entry does not overlap the
+  at run time (D61, D65)"; and "that a control given to a chain's entry does not overlap the
   output" becomes "that a control or a key ...".
 - **D50.** "a chain that holds a control has entries that take each control after `out` and none
   without them (D61)" becomes "a chain that holds a control or a key has entries that take each
-  after `out` and none without them (D61, D63)".
+  after `out` and none without them (D61, D65)".
 - **Section 3.2's table.** "A stage with no `controls` member takes none." gains "A stage that
   reads a key declares `key_port`, and its `run` takes the key after `out` and before the
-  controls; one with no `key_port` takes none (D63)."
+  controls; one with no `key_port` takes none (D65)."
 - **Section 3.4.** "an entry that takes a control, whose length is in no type, checks it there
   too (`check::control_length`, D61)" becomes "an entry that takes a control or a key, whose
   length is in no type, checks it there too (`check::control_length`, `check::key_length`, D61,
-  D63)".
+  D65)".
 - **Section 4, the controls' bullet.** It gains a sentence: "A key enters by the same rule, is
-  given as `key<Stage>(values)` among the controls, and is silent in a flush (D63)."
+  given as `key<Stage>(values)` among the controls, and is silent in a flush (D65)."
 - **Section 4, `parallel`.** "Both forms are what a side chain is later built from." becomes
-  "Both forms place a delay beside an arm; a key is given at the call (D63)."
+  "Both forms place a delay beside an arm; a key is given at the call (D65)."
 - **Section 3.5.** "A gain keyed by a second signal (ducking, a de-esser's split) is not
   decided. Section 2 lets two signals meet as channels of one wider port, and such a stage could
   be written so." becomes "A gain keyed by a second signal is the keyed `compressor`,
-  `expander` and `agc` (D63)."; and its table's "Configured | an `agc_design<S, Ch>` from a
+  `expander` and `agc` (D65)."; and its table's "Configured | an `agc_design<S, Ch>` from a
   spec, and the `Weighting` stage by value" becomes "an `agc_design<S, Ch>`, or `<S, K>` keyed by
   K channels, from a spec, and the `Weighting` stage or `detect` form by value".
 - **D59.** "The level is the mean square of a copy of the input that `Weighting` has filtered"
-  gains "or of its key (D63)"; and "It has one audio input, so it is dynamics without a side
+  gains "or of its key (D65)"; and "It has one audio input, so it is dynamics without a side
   chain as section 2 means it; a gain keyed by a second signal is not decided here (section
-  3.5)" becomes "It has one audio input and may take a key (D63)."
+  3.5)" becomes "It has one audio input and may take a key (D65)."
 - **Section 7.5.** After "A seventh kind came with `svf`'s cutoff at signal rate (D61) ...", "An
-  eighth came with the key (D63): a chain whose stage takes a key, its values and their count
+  eighth came with the key (D65): a chain whose stage takes a key, its values and their count
   after the output, a count that is not the call's frames times the key's channels the status
   `CATENAE_C_KEY_LENGTH` (11)."
 - **Section 13.** In the list of what is later, "a stage with two audio inputs (section 2), and
@@ -719,9 +720,9 @@ controls), the third those of the keyed stages (3.5, its table, D59), and the fo
   of its own;"; and "a gain keyed by a second signal (D59, section 3.5)" is struck with the comma
   before it. In the next paragraph "A key is not one of its uses, being audio (the design's S4),
   and stays above." becomes "A key is not one of its uses, being audio (the design's S4); it is
-  D63."
+  D65."
 - **D61.** "Later, each by a design document and a decision of its own: the key, which is audio
-  and a side port and no control, and the UART's MIDI queue" becomes "Later: the key (D63), and,
+  and a side port and no control, and the UART's MIDI queue" becomes "Later: the key (D65), and,
   by a design document and a decision of its own, the UART's MIDI queue"; and its sentence "It
   amends neither the charter nor D19, D43 and D44, which the key's and the queue's decisions
   reword" keeps its words, which stay true.
@@ -730,7 +731,8 @@ controls), the third those of the keyed stages (3.5, its table, D59), and the fo
   control, and the key's where the stage takes the signal itself. The key's section (K36) says
   so; S1 keeps its words.
 
-D63 stands for the number the decision takes when it lands.
+D65 stands for the number the decision takes when it lands: D63 is CA's, on its own branch, and
+D64 the names'.
 
 
 ## 9. Questions for the maintainer

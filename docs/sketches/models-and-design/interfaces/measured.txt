@@ -112,8 +112,8 @@ clang++ (Ubuntu clang version 18.1.3 (1ubuntu1)): conforms.cpp passes; -fsyntax-
   scripts/check_layout.py over it as include/catenae/interfaces.h: clean
   clang-format (18.1.3 (1ubuntu1)) --dry-run -Werror: formatted
   clang-tidy with .clang-tidy over interfaces.h: 0 findings
-  g++, tests/test_biquad.cpp, -fsyntax-only, best of five: 0.85 s as it is, 0.86 s with interfaces.h and three of its parts asserted
-  clang++, tests/test_biquad.cpp, -fsyntax-only, best of five: 1.06 s as it is, 1.10 s with interfaces.h and three of its parts asserted
+  g++, tests/test_biquad.cpp, -fsyntax-only, best of five: 0.85 s as it is, 0.86 s with interfaces.h and three instances of two of its parts asserted
+  clang++, tests/test_biquad.cpp, -fsyntax-only, best of five: 1.06 s as it is, 1.10 s with interfaces.h and three instances of two of its parts asserted
   --trait-members: 302 static_asserts; conforms.cpp fails at these parts and members (g++):
     Contracts::Named: flush_residue frames_needed latency outputs_for practical_tail_frames tail_frames
     Prototype::Swept: flush_residue frames_needed latency outputs_for practical_tail_frames tail_frames

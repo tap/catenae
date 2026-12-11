@@ -161,3 +161,23 @@ or a recorded miss is caught; on the recorded run, 0 were.
 | `rev-design-not-noexcept` | the headers | the compile check, both compilers |
 | `rev-set-design-by-value` | the headers | the compile check, both compilers |
 
+
+## Corrected by the second audit
+
+The second audit (`2026-12-11-interfaces-amendment-second.md`) found these statements above
+wrong or short. They stand as they were written, and this is what holds:
+
+| Statement | What holds |
+|---|---|
+| A: "every drafted part (17 with a specialization, 4 listed)" | `IirFixed`, drafted, was not among the parts the generator ran over; it is now, listed as a part with no class template. The 4 counted parts listed, against section 14's 7 entries; the run now lists 27 entries over 9 parts |
+| A: "`measure.sh` runs every seed the four reviewers made" | B's catch-all `run` was not among them, nor the first draft's `junction-latency-without-state`; both are now (`S2-B-run-catch-all`, `orig-junction-latency-without-state`). The first draft's `ramped-biquad-undeclared` is dropped: it seeded an include left undeclared within a family, which audit choice C made free. The run now has 111 seeds |
+| B: "`chain` for the members a chain's part uses" | The chain page's rows were exempt as a block. Each is now named by an `@Row` on the chain's part, `@Unchecked` with its reason where it is no member check 11 can assert, and three rows are exempt |
+| B: "Of the page's 83 rows, 61 are named by an `@Row` and the rest deferred or exempt" | 61 counted the model's distinct `@Row`s, some of which also repeat another page's row. Check 14 now classifies each row once: 71 named, 9 repeating another page's row, 3 exempt |
+| B, I11: "Check 11 asserts only what the traits do not" | A facet's members are asserted by their exact type, though `stage_traits` requires `run`, `run_held` and `reset` too; a member of the contract's own definition is left to the trait. Section 5.7 states this line, and O24 is reframed on it |
+| K: "0.00 to 0.04 s in the two before" | Not recorded, and withdrawn. The difference on a battery unit is within the noise between runs |
+| K: the per-change cost, "the export's growth, 1.58 s, and the checks' own time, 1.12 s" | The validation's growth, 0.07 s, was left out, and check 13's Doxygen run and the views are not measured (O30). The checks now take 1.37 s |
+| A1, B4: "`agc::make`'s catch-all ... PR 4 meets it, where `&P::make` of the exact type refuses a template" | It did not: the conversion deduces a member template's arguments from the target type, so a template `make` or a catch-all `run` passed (I23). The header now asserts that `&P::name` names one function first, and PR 4 writes `agc`'s `make` `@CallForm` with its reason |
+| A1, B4: "B's and D's code seeds on `handoff`'s ..." | The four are D's. B's `serves` seed changes the model |
+| A14, D6: "5.7's limits list ... what a message passes" | They did not. They do now: what check 9 does not read of a message's requirement and order, and `reset` with no side. The interfaces view marks an operation checked by its call «by its call» |
+| A8, C15, B1, D5, E: "PR I does each" | PR I's row in the plan's section 9 did not carry them. It does now, and PR 4's row carries `agc`'s `make` and the call check for `feeding` and `fed_by` |
+| C11: Linux amd64 | Section 10 now says that the header is written again only where OpenSysML is pinned, Linux amd64 |

@@ -55,7 +55,9 @@ def signature(g: Generator, action: dict) -> str:
     d = g.defining(action["@id"])
     mutating = " «mutating»" if "Mutating" in g.meta(d) else ""
     static = "{static} " if "Static" in g.meta(d) else ""
-    return f"{static}{g.name_of(action['@id'])}({parameters(g, d)}){mutating}"
+    # Check 11 holds a @CallForm operation by its call, not by its exact type: the view says so.
+    by_call = " «by its call»" if "CallForm" in g.meta(d) or "CallForm" in g.meta(action["@id"]) else ""
+    return f"{static}{g.name_of(action['@id'])}({parameters(g, d)}){mutating}{by_call}"
 
 
 def interfaces(g: Generator) -> str:

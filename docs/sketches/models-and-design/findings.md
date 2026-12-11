@@ -557,8 +557,9 @@ other direction (`surface.py`). `measure.sh` printed every number below, at `531
     eval "$(scripts/fetch_sysml_tools.sh DIR | tail -2 | sed 's/^/export /')"
     docs/sketches/models-and-design/interfaces/measure.sh
 
-The plan's section 5.7 proposes the change; this is what the prototype found. The checks found two
-errors in the draft (I1, I2) and none in the code.
+The plan's section 5.7 proposes the change; this is what the prototype found, I1 to I10 at first,
+I11 to I22 after the audit and I23 to I30 after the second. The checks found two errors in the draft
+(I1, I2) and none in the code.
 
 - **I1. A junction's latency takes its state, and a stage's does not.** The first draft gave
   `Junction` the stage's `LatencyOf`, and the generated check refused it on both compilers:
@@ -695,3 +696,81 @@ What the revision found:
   `one_to_one`'s `outputs_for` and `frames_needed` are static member templates over any state, and
   a frame-by-frame stage without latency declares `latency`, its tails and its residue `static`.
   Both forms are ones the pages allow. Open question O24 asks the maintainer which way to go.
+
+### The second audit (I23 to I30)
+
+The same day a short second audit read the revision through three lenses: whether each of the
+eleven choices was carried out, whether each number and claim holds, and whether the prototype
+refuses what it says it refuses (`docs/audits/2026-12-11-interfaces-amendment-second.md`, which
+records what was done for each finding). `measured.txt` holds the run after its fixes, with 111
+seeds, each run as recorded.
+
+Corrections to the findings above:
+
+- **I1's seed.** `orig-junction-latency-without-state` keeps the first draft's form of the
+  junction's `latency`. Since audit choice B it is a recorded miss, not a catch: the trait holds
+  `latency` by its call, which that form meets (I22).
+- **I7.** `take-value-in` is no longer a miss. `take` is checked by its call, and since audit
+  choice D a read-only call where the model writes must not compile, so `orig-take-value-in` is
+  caught on both compilers.
+- **I8.** Since audit choice D a `make` is checked by its exact type, `&P::make` of the type
+  `expected<P, status> (*)(const Spec&)`, the spec named by the part's redefinition (I12).
+- **I9.** Its counts were the first grouping's, and the families' was miscounted: in the slice,
+  77 part-level edges among 22 of the contract layer's parts and 10 among 6 of the families'; in
+  the whole library, 100 among the contract layer's 31 parts and 111 among the other families'
+  102 (`measure.sh`, section 5).
+- **I13's last sentence.** That the exact type refused the draft's `from_table` returning a count
+  was seen once, when it was found, and no seed keeps it.
+- **I20's last clause.** "The two runs before measured 0.00 to 0.04 s" has no recorded output and
+  is withdrawn. The run in `measured.txt` measures GCC 0.85 s and 0.86 s, Clang 1.06 s and 1.10 s,
+  and the second audit's reviewer saw Clang take 1.10 s without the header and 1.01 s with it:
+  the difference is within the noise between runs.
+
+What it found:
+
+- **I23. The exact type accepts a member template.** Converting `&P::run` to the pointer type
+  the model spells deduces a member template's arguments from that type, so a catch-all
+  `template <class... A> run(A...)`, or a `make` that is a template over its spec, compiles as
+  any signature the model writes (`agc::make` is such a member). The header now asserts first
+  that `decltype(&P::name)` is well formed, which refuses a template and an overload set and
+  accepts an inherited member; the seeds `S2-B-run-catch-all` and `S2-make-template` are caught
+  on both compilers, and so is a new overload of `biquad_design::table`, which the model must then
+  write `@CallForm` (`N-code-overload-added`).
+- **I24. A calculation's performs were unread.** Check 12 read performs only under an action
+  usage, and the generator counted a calculation usage as an operation. With `svf`'s `run` written
+  `calc :>> run` and a perform of a name its code does not hold, check 12 printed fewer performs
+  and passed. It reads both now (`S2-calc-run-performs-unnamed`).
+- **I25. An unqualified call into another part's `detail` namespace was unseen.** Check 12
+  searched `detail::f(` alone. It now searches each name another part defines in its `detail`
+  namespace, unqualified, in a caller's `detail` namespace and in a file with a `using` of
+  `detail`; a name the caller also defines is not searched. `R-shift-unqualified-unperformed`,
+  missed before, is caught.
+- **I26. Three things dropped without a word.** A port or attribute bound to a literal, an action
+  with no definition, and a drafted part, `IirFixed`, left out of the parts the generator ran
+  over. The generator refuses the first two (`R-port-channels-literal`,
+  `R-handoff-target-literal`, `R-numbers-untyped`), unless an action is `@Unchecked` with its
+  reason, as the kernels' function templates are, and lists a part with no class template.
+- **I27. Check 9 read less than it said.** A message held by a part, not an interaction, was
+  skipped, and `@Pinned` was read for its presence. A message outside an interaction is refused
+  now (rule 8, `S2-message-in-a-part`), and each requirement it names must be one a document of
+  `requirements/` holds (`R-pinned-nonexistent`). That the requirement pins this call, and that
+  the order is the right one, are not read (`R-message-wrong-op-consistent`, `R-run-before-set`,
+  recorded misses; O32).
+- **I28. `@Nothrow` on a component's own operation was held one way.** A model that left it off a
+  `noexcept` member passed. Check 11 now refuses `noexcept` where the model does not say
+  `@Nothrow`, for the part's own operations alone, since a contract page that does not say
+  `noexcept` leaves it to the component (`R-table-nothrow-dropped`).
+- **I29. Three more calls the draft left out.** I25's search found `svf_design`'s `make` calling
+  `svf_half_damping`, and `svf`'s `run` calling `low_word` and `twos_complement`, which
+  `IirFixed` defines. The draft performs them now; check 12 holds a perform to the part, not the
+  operation, so `make`'s is the closest operation's.
+- **I30. The harness held less than it said.** A code seed was compiled and nothing else, so no
+  code seed reached checks 12 or 14, and `check_model.py` never ran, so check 3 was never seeded;
+  a base that failed a check went unnoticed; and the copies of `models/` and `include/` followed a
+  link into the tree they were taken from, so a reviewer's linked tree was written through for
+  about a quarter of an hour (restored, and `git status` clean). A code seed now changes a copied
+  tree and runs every check and `check_model.py` (`R-code-cross-family-include`, caught by check
+  3); the run fails if the draft fails its own checks; copies resolve links; and a change that is
+  no defect is a seed recorded clean, 7 of them. The chain page's rows, exempt as a block, are
+  named by `@Row`s of the chain's part, each `@Unchecked` with its reason, so three rows are
+  exempt where thirteen were.

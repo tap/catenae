@@ -182,7 +182,7 @@ if [ -n "${GTEST_INCLUDE:-}" ]; then
             plain=$(best_of_five battery "$cxx" "$unit")
             hooked=$(best_of_five battery "$cxx" "$work/unit_hook.cpp")
             echo "  $cxx, tests/test_biquad.cpp, -fsyntax-only, best of five: ${plain} s as it is," \
-                "${hooked} s with interfaces.h and three of its parts asserted"
+                "${hooked} s with interfaces.h and three instances of two of its parts asserted"
         else
             echo "  $cxx: the battery unit with the hook does not compile: $(grep -m1 error "$work/hook.txt")"
         fi

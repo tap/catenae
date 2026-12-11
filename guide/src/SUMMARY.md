@@ -14,6 +14,7 @@
 - [Dynamics](dynamics.md)
 - [Leveling](leveling.md)
 - [A filter that moves](filter_sweep.md)
+- [A filter an LFO sweeps](lfo_sweep.md)
 - [Long filters](long_filters.md)
 - [One channel, many](one_channel_many.md)
 - [Meters](meters.md)

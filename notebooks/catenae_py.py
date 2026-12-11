@@ -11,6 +11,8 @@ was misused raises CatenaeError, and a design's refusal comes back by name.
     lowpass = lib.chain("lowpass")       # its shipped configuration, reset
     y = lowpass.process(x, block=64)     # x: frames x channels, in calls of 64 frames
     lowpass.make(0.02)                   # "ok", or the design's reason ("out_of_range")
+    swept = lib.chain("lfo_sweep")       # a chain with controls: each a value a frame
+    y = swept.process(x, block=64, cutoff=c)
 
 CATENAE_C_LIBRARY names another build of the shared target.
 """
@@ -39,6 +41,7 @@ TYPES = {
     "uint64_t": (ctypes.c_uint64, np.uint64),
     "int": (ctypes.c_int, np.intc),
     "unsigned": (ctypes.c_uint, np.uintc),
+    "size_t": (ctypes.c_size_t, np.uintp),
 }
 
 # catenae_c_status, by name (capi/catenae_c.h).
@@ -53,6 +56,7 @@ STATUS = {
     7: "output_too_small",
     8: "null",
     9: "too_long",
+    10: "control_length",
 }
 DESIGN_REASONS = {"invalid_argument", "out_of_range", "unsupported"}
 
@@ -104,6 +108,18 @@ def _parameters(declarations: str) -> list[tuple[str, str]]:
     return [tuple(p.strip().rsplit(" ", 1)) for p in inner.split(",")]
 
 
+def _controls(declarations: str) -> list[tuple[str, str]]:
+    """'(const float* cutoff, size_t cutoff_values)' as [('cutoff', 'float')]: each control a
+    pointer and its count, in order."""
+    declared = _parameters(declarations)
+    controls = []
+    for (pointer, name), (count, _) in zip(declared[0::2], declared[1::2], strict=True):
+        if not (pointer.startswith("const ") and pointer.endswith("*") and count == "size_t"):
+            raise CatenaeError(f"catenae_c_manifest: a control declared as {pointer} {name}, {count}", -1)
+        controls.append((name, pointer[len("const ") : -1].strip()))
+    return controls
+
+
 def library_path() -> pathlib.Path:
     """The shared target: CATENAE_C_LIBRARY, or this tree's build/capi, built here if missing."""
     named = os.environ.get("CATENAE_C_LIBRARY")
@@ -137,6 +153,7 @@ class Library:
         self.build = self.c.catenae_c_build().decode()
         self.rows = [line.split(" ", 2) for line in self.c.catenae_c_manifest().decode().splitlines() if line]
         self.chains = {}
+        self.controls = {}  # a chain with controls: its controls' names and value types, in order
         self.junctions = {}
         self.makers = {}
         self.designs = {}
@@ -160,6 +177,12 @@ class Library:
             elif kind == "reader":
                 reader, vt, count = rest.split()
                 self.readers.setdefault(name, {})[reader] = (vt, int(count))
+            elif kind == "controlled":
+                it, iv, ot, ov, declarations = rest.split(" ", 4)
+                self.chains[name] = (it, int(iv), ot, int(ov))
+                self.controls[name] = _controls(declarations)
+            else:
+                raise CatenaeError(f"catenae_c_manifest: a line of kind {kind!r}", -1)
         # The battery's host setting: subnormal results flushed where the build says so.
         self.c.catenae_c_set_flush_to_zero(1 if self.build.endswith("ftz=1") else 0)
 
@@ -270,12 +293,18 @@ class Chain(_Entry):
         self._check("outputs_for", self.call("outputs_for", *self._cs(), ctypes.c_size_t(frames), ctypes.byref(n)))
         return n.value
 
-    def call_once(self, frames: np.ndarray) -> np.ndarray:
-        """One call of process: `frames` (frames x in values) in, what it writes out."""
+    def call_once(self, frames: np.ndarray, **controls) -> np.ndarray:
+        """One call of process: `frames` (frames x in values) in, each control's values for those
+        frames by its name, what it writes out."""
         x = np.ascontiguousarray(frames, dtype=TYPES[self.in_type][1]).reshape(-1)
         n = x.size // self.in_values
         out = np.zeros(self.outputs_for(n) * self.out_values, dtype=TYPES[self.out_type][1])
         written = ctypes.c_size_t()
+        declared = self.lib.controls.get(self.name, [])
+        if sorted(controls) != sorted(name for name, _ in declared):
+            raise TypeError(f"{self.name} takes the controls {[name for name, _ in declared]}, given {sorted(controls)}")
+        held = [np.ascontiguousarray(controls[name], dtype=TYPES[vt][1]).reshape(-1) for name, vt in declared]
+        extra = [a for c in held for a in (_pointer(c), ctypes.c_size_t(c.size))]
         self._check(
             "process",
             self.call(
@@ -287,17 +316,22 @@ class Chain(_Entry):
                 _pointer(out),
                 ctypes.c_size_t(out.size),
                 ctypes.byref(written),
+                *extra,
             ),
         )
         return out[: written.value].reshape(-1, self.out_values)
 
-    def process(self, frames, block: int | None = None) -> np.ndarray:
+    def process(self, frames, block: int | None = None, **controls) -> np.ndarray:
         """The chain over `frames` (frames x in values, or one value a frame), in calls of
-        `block` frames (one call when None), its output as frames x out values."""
+        `block` frames (one call when None), its output as frames x out values. A chain with
+        controls is given each by its name, one value a frame."""
         x = np.asarray(frames, dtype=TYPES[self.in_type][1]).reshape(-1, self.in_values)
         if block is None:
-            return self.call_once(x)
-        parts = [self.call_once(x[i : i + block]) for i in range(0, len(x), block)]
+            return self.call_once(x, **controls)
+        parts = [
+            self.call_once(x[i : i + block], **{k: np.asarray(v)[i : i + block] for k, v in controls.items()})
+            for i in range(0, len(x), block)
+        ]
         return np.concatenate(parts) if parts else np.zeros((0, self.out_values), dtype=TYPES[self.out_type][1])
 
 

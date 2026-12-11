@@ -31,6 +31,20 @@
 //                                                 example, a low-pass at 0.01 of Q 0.7071
 //                                                 (short), at 0.01 of Q 20 (sharp) and at 1e-4 of
 //                                                 Q 100 (lowest)
+//   catenae_icount_callmax_design_svf_ranged     CATENAE_DESIGN_SVF=3: svf_controlled_design's
+//                                                 make() over a range, in float: a low-pass at
+//                                                 one section and at four over 0.001 to 0.2, a
+//                                                 peak at two, a bell, a morph and a high shelf
+//                                                 of +12 dB at one, each resting at 0.05
+//   catenae_icount_callmax_design_svf_ranged_double, _q31
+//                                                 the same in double and in q31, the q31 count of
+//                                                 its sums over the range among it
+//   catenae_icount_callmax_design_svf_ranged_count_<D>
+//                                                 CATENAE_DESIGN_SVF=4: one q31 make() over a
+//                                                 range that reaches up from the point of the
+//                                                 count's rows above: 0.01 to 0.4 at Q 0.7071
+//                                                 (short) and at Q 20 (sharp), and 1e-4 to 0.01 at
+//                                                 Q 100 (lowest)
 //
 // A float design's last bits are its target's maths library's, so these judge a design by a
 // tolerance (ok=1 when each low-pass's g is tan(pi f) within 1e-5 of it) and their checksum is
@@ -45,6 +59,7 @@
 
 #include "call_marker.h"
 #include "catenae/biquad_design.h"
+#include "catenae/svf_controlled_design.h"
 #include "catenae/svf_design.h"
 
 #ifndef CATENAE_DESIGN_SVF
@@ -103,12 +118,29 @@ namespace {
         return (hash ^ d.practical_tail_frames()) * k_fnv_prime;
     }
 
+#if CATENAE_DESIGN_SVF >= 3
+    /// A controlled design's rows, tails and clamp, folded.
+    template <std::size_t K>
+    std::uint64_t fold(std::uint64_t hash, const catenae::svf_controlled_design<design_format, K>& d) noexcept {
+        hash = fold(hash, d.design());
+        for (const auto c : {d.lowest(), d.highest(), d.rest()}) {
+            std::array<unsigned char, sizeof c> bytes{};
+            std::memcpy(bytes.data(), &c, sizeof c);
+            for (const unsigned char b : bytes) {
+                hash = (hash ^ b) * k_fnv_prime;
+            }
+        }
+        return hash;
+    }
+#endif
+
     /// `x` in the type a designer works in: a template, so double's is no useless cast.
     template <typename R>
     constexpr R real_of(double x) noexcept {
         return static_cast<R>(x);
     }
 
+#if CATENAE_DESIGN_SVF <= 2
     /// Whether a low-pass design's g is tan(pi f), within 1e-5 of it, or in fixed point within
     /// the last bit of its word where that is more.
     template <std::size_t K>
@@ -119,6 +151,7 @@ namespace {
         const double near  = fixed && unit > g * 1e-5 ? unit : g * 1e-5; // a word's last bit at least
         return made > g - near && made < g + near;
     }
+#endif
 #endif
 
 } // namespace
@@ -156,6 +189,72 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
     catenae_call_end();
     s_ok = made && near(*made, g);
     hash = made ? fold(hash, *made) : hash;
+#elif CATENAE_DESIGN_SVF == 4
+    using spec  = catenae::svf_spec<design_format>;
+    using range = catenae::svf_control_range<design_format>;
+    using real  = typename spec::real;
+#if CATENAE_DESIGN_COUNT == 0
+    constexpr double lowest  = 0.01;
+    constexpr double highest = 0.4;
+    constexpr double q       = 0.7071;
+#elif CATENAE_DESIGN_COUNT == 1
+    constexpr double lowest  = 0.01;
+    constexpr double highest = 0.4;
+    constexpr double q       = 20.0;
+#else
+    constexpr double lowest  = 1e-4;
+    constexpr double highest = 0.01;
+    constexpr double q       = 100.0;
+#endif
+    catenae_call_begin();
+    const auto made = catenae::svf_controlled_design<design_format, 1>::make(
+        spec{}
+            .with_response(catenae::svf_response::lowpass)
+            .with_frequency(real_of<real>(lowest))
+            .with_q(real_of<real>(q)),
+        range{}.with_lowest_frequency(real_of<real>(lowest)).with_highest_frequency(real_of<real>(highest)));
+    catenae_call_end();
+    s_ok = static_cast<bool>(made);
+    hash = made ? fold(hash, *made) : hash;
+#elif CATENAE_DESIGN_SVF == 3
+    using spec        = catenae::svf_spec<design_format>;
+    using range       = catenae::svf_control_range<design_format>;
+    using real        = typename spec::real;
+    const spec  low   = spec{}.with_response(catenae::svf_response::lowpass).with_frequency(real_of<real>(0.05));
+    const range wide  = range{}.with_lowest_frequency(real_of<real>(0.001)).with_highest_frequency(real_of<real>(0.2));
+    const range shelf = range{}.with_lowest_frequency(real_of<real>(0.01)).with_highest_frequency(real_of<real>(0.2));
+    catenae_call_begin();
+    const auto one = catenae::svf_controlled_design<design_format, 1>::make(low.with_q(real_of<real>(0.7071)), wide);
+    catenae_call_end();
+    catenae_call_begin();
+    const auto two = catenae::svf_controlled_design<design_format, 2>::make(
+        low.with_response(catenae::svf_response::peak).with_resonance(real_of<real>(0.5)), wide);
+    catenae_call_end();
+    catenae_call_begin();
+    const auto four =
+        catenae::svf_controlled_design<design_format, 4>::make(low.with_resonance(real_of<real>(0.9)), wide);
+    catenae_call_end();
+    catenae_call_begin();
+    const auto bell = catenae::svf_controlled_design<design_format, 1>::make(
+        low.with_response(catenae::svf_response::bell).with_q(real_of<real>(2.0)).with_gain_db(real_of<real>(6.0)),
+        wide);
+    catenae_call_end();
+    catenae_call_begin();
+    const auto morph = catenae::svf_controlled_design<design_format, 1>::make(
+        low.with_response(catenae::svf_response::morph).with_q(real_of<real>(2.0)).with_position(real_of<real>(0.3)),
+        wide);
+    catenae_call_end();
+    catenae_call_begin();
+    const auto high =
+        catenae::svf_controlled_design<design_format, 1>::make(low.with_response(catenae::svf_response::high_shelf)
+                                                                   .with_q(real_of<real>(2.0))
+                                                                   .with_gain_db(real_of<real>(12.0)),
+                                                               shelf);
+    catenae_call_end();
+    s_ok = one && two && four && bell && morph && high;
+    if (s_ok) {
+        hash = fold(fold(fold(fold(fold(fold(hash, *one), *two), *four), *bell), *morph), *high);
+    }
 #elif CATENAE_DESIGN_SVF
     using spec                         = catenae::svf_spec<design_format>;
     using real                         = typename spec::real;

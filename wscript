@@ -273,6 +273,7 @@ def build(bld):
         "filter_sweep": ["examples/filter_sweep.cpp"],
         "fixed_point": ["examples/fixed_point.cpp"],
         "leveling": ["examples/leveling.cpp"],
+        "lfo_sweep": ["examples/lfo_sweep.cpp"],
         "long_filter": ["examples/long_filter.cpp"],
         "loudness": ["examples/loudness.cpp"],
         "meters": ["examples/meters.cpp"],

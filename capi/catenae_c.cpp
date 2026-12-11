@@ -34,11 +34,14 @@ namespace {
 #define CATENAE_C_DESCRIBE_SETTER(name, parameter, value_type) "setter " #name " " #parameter " " #value_type "\n"
 #define CATENAE_C_DESCRIBE_READER(name, reader, value_type, count)                                                     \
     "reader " #name " " #reader " " #value_type " " #count "\n"
+#define CATENAE_C_DESCRIBE_CONTROLLED(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign, wcap,      \
+                                      walign, share, controls, control_args)                                           \
+    "controlled " #name " " #in_type " " #in_vpf " " #out_type " " #out_vpf " " #controls "\n"
 
     /// One line for each row of the manifest.
-    constexpr const char* k_manifest =
-        "" CATENAE_C_MANIFEST(CATENAE_C_DESCRIBE_CHAIN, CATENAE_C_DESCRIBE_JUNCTION, CATENAE_C_DESCRIBE_MAKER,
-                              CATENAE_C_DESCRIBE_DESIGN, CATENAE_C_DESCRIBE_SETTER, CATENAE_C_DESCRIBE_READER);
+    constexpr const char* k_manifest = "" CATENAE_C_MANIFEST(
+        CATENAE_C_DESCRIBE_CHAIN, CATENAE_C_DESCRIBE_JUNCTION, CATENAE_C_DESCRIBE_MAKER, CATENAE_C_DESCRIBE_DESIGN,
+        CATENAE_C_DESCRIBE_SETTER, CATENAE_C_DESCRIBE_READER, CATENAE_C_DESCRIBE_CONTROLLED);
 
     constexpr const char* k_build = "catenae " CATENAE_C_STRINGIFY(CATENAE_VERSION_MAJOR) "." CATENAE_C_STRINGIFY(
         CATENAE_VERSION_MINOR) "." CATENAE_C_STRINGIFY(CATENAE_VERSION_PATCH) " " CATENAE_C_STRINGIFY(CATENAE_CONFIGURATION)
@@ -54,14 +57,15 @@ namespace {
 #define CATENAE_C_COUNT_ONE(...) +1
 #define CATENAE_C_COUNT_DESIGN(...) +2
 
-    /// The chains and junctions.
-    constexpr std::size_t k_entries = 0 CATENAE_C_MANIFEST(CATENAE_C_COUNT_ENTRY, CATENAE_C_COUNT_ENTRY, CATENAE_C_SKIP,
-                                                           CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP);
+    /// The chains, with controls or none, and junctions.
+    constexpr std::size_t k_entries =
+        0 CATENAE_C_MANIFEST(CATENAE_C_COUNT_ENTRY, CATENAE_C_COUNT_ENTRY, CATENAE_C_SKIP, CATENAE_C_SKIP,
+                             CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_COUNT_ENTRY);
 
     /// Every exported function: each row's, and this file's five.
     constexpr std::size_t k_functions =
         5 CATENAE_C_MANIFEST(CATENAE_C_COUNT_CHAIN, CATENAE_C_COUNT_JUNCTION, CATENAE_C_COUNT_ONE,
-                             CATENAE_C_COUNT_DESIGN, CATENAE_C_COUNT_ONE, CATENAE_C_COUNT_ONE);
+                             CATENAE_C_COUNT_DESIGN, CATENAE_C_COUNT_ONE, CATENAE_C_COUNT_ONE, CATENAE_C_COUNT_CHAIN);
 
 } // namespace
 

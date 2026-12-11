@@ -11,10 +11,11 @@ audio for a compressor or the leveler"), section 3.5 leaves "a gain keyed by a s
 list of 3.3 and the rule of 3.6.
 
 Section 1 is what the maintainer settled on 2026-12-11: K1 to K12 before anything was written,
-K13 to K20 his answers the same day to the eight questions the outline put to him, and K21 to
-K23 his answers the same day to the three that filling it in raised. Sections 2 to 8 are the
-design, each choice he made marked with its row, as (K6). Section 9 says what is open, section
-10 what the draft decided that no answer covers, and
+K13 to K20 his answers the same day to the eight questions the outline put to him, K21 to K23
+his answers to the three that filling it in raised, and K24 to K30 the seven choices the draft
+had made that he kept. Sections 2 to 8 are the design, each choice he made marked with its row,
+as (K6). Section 9 says what is open, section 10 what the draft decides that no answer covers,
+and
 sections 11 to 13 the pull requests, what would stop the work, and what this design has not
 done. Filled in, it is audited, as `control.md` was, and then he decides it as one decision of
 `PLAN.md` section 1, numbered when it lands, a part of CC. Where this document and `PLAN.md`
@@ -66,6 +67,13 @@ checksum, and a keyed stage in a chain the bare stage's (section 5.3).
 | K21 | A detector's filter may have a latency. The detection is then late by it, and the stage's card states it as a limit; a short FIR high-pass is a common de-esser's filter. |
 | K22 | `agc`'s weighting written alone, as every `agc` is written today, stays a spelling of `detect::input<W>`, so no `agc` changes its type; the library's own pages write the `detect` form. |
 | K23 | K16's "no held form" means that the key is not held at its last level: a keyed stage's `run_held` reads its key as silence, the chain keeps no zeros of its own for a key, and a flush calls the form it calls today. |
+| K24 | A stage declares its key as `key_port`, beside `input_port` and `output_port`, and the traits publish it as the first entry of its list; `controls` lists controls alone, the meaning D61 gave it. |
+| K25 | A key is a plain `port<S, K>`, interleaved; a planar one is refused with a message of its own. |
+| K26 | The chain's six refusals that a key's mistake can meet have a key's words, asked of the key's entries apart from the controls', and the rule of where a key may enter names both. |
+| K27 | `Block` is the fourth template argument of `compressor` and `expander`, 64 frames by default, as `agc`'s is: the copy's length where there is a filter. |
+| K28 | A filtered detector's copy is Q4.27 in fixed point, as `agc`'s weighting's is, though q31 loses four bits by it, which the card states. |
+| K29 | The example is a voice-over ducking music, a mono key on a stereo bus, and a de-esser; the guide's page is *A key*, after *A filter an LFO sweeps*. |
+| K30 | A generator takes no key, refused with a message of its own; a generator driven by a signal takes it as a control. |
 | K20 | The key's pull requests land in this order: the detector stage (`detect::input<Filter>`), which changes no contract; the key's port and the chain's entries, over fixtures; the keyed `compressor`, `expander` and `agc` in every format; then the harness, the example, the C ABI's section, the notebook and the guide's page. |
 
 
@@ -88,7 +96,7 @@ it covers a control.
 **Out.** A keyed `limiter` (K5). A key at a rate other than its stage's input, of another format
 than its stage's (K7), or planar. A stage that outputs its key or mixes it into its output: that
 is a stage with two audio inputs, which the charter keeps out (section 8). A key for a
-generator, which reads no audio.
+generator, which reads no audio (K30).
 
 ### 2.2 Sources
 
@@ -166,13 +174,13 @@ publishes (3.3 of `control.md`) and the chain's call finds it as it finds a cont
 `run_held`, the work in a flush (section 3.5), and no `run` of four arguments, as a stage with a
 control has none. The sketch's patch writes the key's port into `controls` itself, as its first
 entry; declared apart, as here, `controls` keeps the meaning D61 gave it, and the traits do the
-folding (section 10, D1).
+folding (K24).
 
 Three refusals are the traits', each printing alone (`refusals`, cases 10 to 12): a stage takes
 at most one key (K13); a key in another format than the stage's input (K7); and, in the
 sketch's form, a key that is not its list's first. Declared as `key_port`, the third cannot be
 written, and a planar key takes its place: `port<S, K, layout::planar>` is refused, a key being
-one buffer of interleaved frames as a control is one of values.
+one buffer of interleaved frames as a control is one of values (K25).
 
 `stage_traits<T>::has_key` says whether a stage takes one, and `key_port` is read through it.
 `has_controls` is true of a keyed stage, since its list is not empty: what holds stages asks the
@@ -203,7 +211,7 @@ and so six of the cases print a control's words for a key's mistake (`refusals`,
 
 Each is the same test of the call's facts, asked of the key's entries apart from the controls'
 and printing first where a key is the call's first mistake, so that the one message the call
-prints names what is wrong. The eight refusals of a control are unchanged.
+prints names what is wrong (K26). The eight refusals of a control are unchanged.
 
 ### 3.3 Its length
 
@@ -301,7 +309,7 @@ the level is taken of and through which stage:
 | `detect::key<K>` | a key of K channels |
 | `detect::key<K, F>` | a copy of the key that `F` has filtered |
 
-`Block`, 64 frames by default, is the copy's length where there is a filter, as `agc`'s is, and
+`Block`, 64 frames by default, is the copy's length where there is a filter, as `agc`'s is (K27), and
 reads nothing where there is none. A keyed stage is a type of its own (K8); the sketch's
 `sketch::compressor<S, Ch>` is the library's compressor bit for bit in every format, and its
 `detect::key<Ch>` given its own input as its key is too (`host_check`, `same`). A stage with a
@@ -445,7 +453,7 @@ input's today, and the leveler's power is `agc_power_fixed` over the key's K cha
 bit (`host_check`). Keyed by one channel, the q15 compressor costs 236.3 instructions a stereo
 frame on the M4F against 240.8, and q31's 237.0 against 238.4 (`table` 3).
 
-A filter runs over a copy in Q4.27, `convert`'s bits, as `agc`'s weighting does, so a boost in
+A filter runs over a copy in Q4.27 (K28), `convert`'s bits, as `agc`'s weighting does, so a boost in
 the filter has four bits of headroom above full scale. The copy is q15's exactly (a shift of 12),
 and a filter that changes nothing gives q15's and Q4.27's stage bit for bit; q31's loses four
 bits, rounded half up, and its level moves by at most 0.0001 dB at -60 dBFS, 0.0065 dB at -100,
@@ -494,7 +502,7 @@ length returns a status of its own, 11, `CATENAE_C_KEY_LENGTH`. The rows are the
 ducking music, the key mono on a stereo bus, with `latency_before<T>()` matching a high-pass in the
 voice's path; and a de-esser, `detect::input<>` of a high-pass. The notebook draws the duck's gain
 against the voice and the de-esser's reduction on a vowel and a sibilant, with the filter and
-without, `measure`'s cases. The page is *A key*, after *A filter an LFO sweeps*.
+without, `measure`'s cases. The page is *A key*, after *A filter an LFO sweeps* (K29).
 
 
 ## 8. What this decision rewords
@@ -531,23 +539,10 @@ None is open. The eight the outline put are answered as K13 to K20, and the thre
 it in raised as K21 to K23.
 
 
-## 10. What the draft decided that no answer covers
+## 10. What the draft decides that no answer covers
 
-Each is the draft's, for the maintainer to keep or change.
-
-- **D1.** A stage declares its key as `key_port`, beside its two ports, and the traits publish it
-  as its list's first entry; `controls` lists controls alone (section 3.1). The sketch's patch
-  wrote it into `controls` as its first entry, which needs no folding but gives `controls` a
-  second meaning.
-- **D2.** A key is a plain `port<S, K>`, interleaved; a planar one is refused (section 3.1).
-- **D3.** The chain's six refusals that a key can meet have a key's words, asked apart from a
-  control's (section 3.2), and the rule's message names both.
-- **D4.** `Block` is the fourth template argument of `compressor` and `expander`, 64 by default,
-  as `agc`'s is (section 4.1).
-- **D5.** A filtered detector's copy is Q4.27 in fixed point, as `agc`'s, though q31 loses four
-  bits by it (section 6).
-- **D6.** The example's two cases, the page's name and its place (section 7.4).
-- **D7.** A generator takes no key (section 2.1).
+Nothing now. The seven choices the draft had made, D1 to D7, the maintainer kept on 2026-12-11
+as K24 to K30.
 
 
 ## 11. Pull requests
@@ -571,7 +566,7 @@ By K20, four, each in CC's row after the oscillator's parts:
 ## 12. What would stop the work
 
 - The library's battery failing over the port's change where the patch's did not: the patch is a
-  prototype, and the library's form (D1, D3) is larger.
+  prototype, and the library's form (K24, K26) is larger.
 - A keyed stage's cost on any key above its unkeyed one by more than the channels it reads: none
   is, on the four keys counted (`table` 1 to 3); a key of as many channels as the audio costs at
   most 1.1 instructions a stereo frame more than the input, its second pointer.
@@ -584,7 +579,7 @@ By K20, four, each in CC's row after the oscillator's parts:
   the sketch.
 - **The sources** of 2.2 that could not be reached were not read, and nothing is cited to them.
 - **The patch** does not give the chain's refusals a key's words, does not fold a `key_port`
-  member into the list (D1), and lets a generator declare a key; its sketch of the stages is
+  member into the list (K24), and lets a generator declare a key; its sketch of the stages is
   written over the library's kernel and not as the library's own headers, so the cards, the
   requirements and the names are this document's and not yet code's.
 - **A filtered leveler's key**, `detect::key<K, F>` in `agc`, is not in the sketch; the compressor's

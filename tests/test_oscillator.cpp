@@ -135,13 +135,11 @@ namespace {
         return touched;
     }
 
-    /// The largest increment's magnitude over a run, in words, the frame's own: the design's, or
+    /// The largest increment's magnitude over a run, in words, the frame's own: the stage's, or
     /// a frequency control's at that frame.
     template <typename S>
-    double words_at(const design<S>& d, const S* frequency, std::size_t n) {
-        const std::int32_t inc =
-            frequency != nullptr ? oscillator_test::increment_of(frequency[n])
-                                 : static_cast<std::int32_t>(static_cast<std::uint32_t>(d.frequency * 4294967296.0));
+    double words_at(std::int32_t increment, const S* frequency, std::size_t n) {
+        const std::int32_t inc = frequency != nullptr ? oscillator_test::increment_of(frequency[n]) : increment;
         return std::fabs(static_cast<double>(inc));
     }
 
@@ -175,8 +173,9 @@ namespace {
             const double e         = std::fabs(static_cast<double>(out[n]) - static_cast<double>(y[n])) / a;
             double       tolerance = reference_rounding<S>;
             if (touched[n]) {
-                const double words = std::max(
-                    1.0, std::min(words_at(d, rc.frequency, n), n > 0 ? words_at(d, rc.frequency, n - 1) : 1e300));
+                const double words =
+                    std::max(1.0, std::min(words_at(osc.increment(), rc.frequency, n),
+                                           n > 0 ? words_at(osc.increment(), rc.frequency, n - 1) : 1e300));
                 tolerance += k_restart_words / words;
             }
             else if (worst_seen != nullptr) {
@@ -214,7 +213,7 @@ namespace {
             const auto    r         = oscillator_test::rows_of(oscillator_test::realised_of(osc.design()));
             std::uint32_t u         = static_cast<std::uint32_t>(osc.design().phase * 4294967296.0);
             const auto    inc       = static_cast<std::uint32_t>(osc.design().frequency * 4294967296.0);
-            const auto    w         = static_cast<std::uint32_t>(r.w * 4294967296.0L);
+            const auto    w         = static_cast<std::uint64_t>(r.w * 4294967296.0L); // 2^32 for a saw
             int           untouched = 0;
             for (std::size_t n = 1; n + 1 < 4000; ++n) {
                 const std::uint32_t at = u + static_cast<std::uint32_t>(n) * inc;

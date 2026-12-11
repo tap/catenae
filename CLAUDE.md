@@ -426,6 +426,14 @@ double (`link_gate.OscillatorImageHasNoSoftwareDouble`), and a fixture shows a d
 time links it where double is software (`link_gate.AnOscillatorRetunedAtRunTimeLinksSoftwareDouble`);
 the ratchet's 25 rows are `bench/icount/oscillator_main.cpp`'s, their baselines and the probe's
 ceilings Bench run 48702973388's.
+Its third part is written: the pages. `examples/voice.h` holds the example's chains as constants (a carrier
+under a frequency control and the modulator's chain that makes it, a sync source and its synced oscillator,
+and the saw at twice the rate into `down2` and `iir_down2`), `examples/voice.cpp` runs them in callbacks of 64
+frames; the C ABI has their section (`capi/voice.cpp`, seven rows, the voice and the synced oscillator of the
+seventh kind, each made from numbers too); the notebook (`notebooks/voice.ipynb`) measures each shape's lines
+on the shipping stage, equal to the design's tables of 4.5 and 7.1 to 0.05 dB, draws the spectra of section 7
+and the cost of a frame by its edges from the ratchet's record; and the guide's page, A voice, after A filter an
+LFO sweeps, says what an edge costs and where each shape passes `tone`.
 The key, a second audio signal a stage reads and does not output (a ducker's voice, a gate's
 kick), is designed in `docs/design/key.md`: the maintainer's K1 to K30 of 2026-12-11, over a
 throwaway sketch (`docs/sketches/key/`: a patch over the library, the keyed dynamics over its
@@ -554,13 +562,24 @@ reading a const type as the type (CAT-CHAIN-017), so no test or example writes
 `std::remove_cv_t<decltype(...)>` except to compare types; what holds a stage (a chain, `parallel`,
 `steady`) names its own type, deduced or `std::remove_const_t`, and a const one there does not
 compile; a mutable copy names its own type too. `tap{analyzer}` deduces its channel
-count (CAT-TAP-004). And a stage whose design a designer makes has a static `make()` that returns
-the stage or the designer's status (`catenae/made.h`, CAT-STAGE-017); a new such stage gets one.
+count (CAT-TAP-004). And a stage whose design a designer makes has a static `from_spec()` (`make()`
+before D64) that returns the stage or the designer's status (`catenae/made.h`, CAT-STAGE-017); a
+new such stage gets one, and it takes a spec.
 Both helpers are public since T14's change (D62, CAT-WITH-001 and CAT-MADE-001), and
-`catenae/stage.h` brings them, so an author outside the library writes a setter or a `make()`
+`catenae/stage.h` brings them, so an author outside the library writes a setter or a `from_spec()`
 in one line as the library does. `with` takes its value's type from the member alone, so it
 takes what the setter it backs takes, `3u` for a `std::uint32_t` on every target (the
 maintainer's choice of 2026-12-11, CAT-WITH-002).
+And four names, the maintainer's choices of 2026-12-11 (D64), which rename and change no behaviour:
+`inject` is `overlay`; a stage's and a designer's factory is `from_spec()`, every one taking a spec
+(`butterworth_spec`, `loudness_spec`, `fft_spec`, and `async_servo_spec` holding the rate), the FFT
+FIR's `from_taps()` and the constant tables' private builders `build()`; the guide's `strip` is
+`channel_strip`; and *block* is gone in every sense: what one call passes is a *buffer*, a stage
+that takes a group of frames at a time a *segmented stage* (the FFT FIR's `Block` its `Hop`), a
+buffer whose count of frames is in its type a *fixed extent*, and the most frames a chain hands its
+stages at a time its *chunk* (`with_chunk<N>`, `chunked_chain`, `chain::chunk`). Earlier text in this
+file, `PLAN.md` and `docs/` keeps the old words; new text uses these. The C ABI's names and the
+bench's record keys did not change.
 And what else the review left, the maintainer's choices the same day. `named<Name, Stage>`
 (`catenae/named.h`) is a stage with a name a chain finds it by, `strip.stage<Name>()`, the name a
 type, at no byte and no instruction (CAT-NAMED-001 to 003); `name<Name>(stage)` deduces the
@@ -587,7 +606,7 @@ a stage is configured by, a *spec* what a *designer* is asked for; and *profile*
 senses its row tells apart, a format's and a converter's quality tier. A new word gets its row
 in the change that brings it. The examples and the trial are written in the
 shortest forms the library has: `catenae/stage.h` alone in a stage's header, a stage found by
-its name or its type, the stage's own `make()`, a container passed where a span is taken, and no
+its name or its type, the stage's own `from_spec()`, a container passed where a span is taken, and no
 wrapper or cast the library does not ask for; an example that changes keeps to them. The
 analyzers' tests are an image of their own, `catenae_tests_analyzers`.
 And one from the review of the converters' proof, the maintainer's choice of 2026-12-04. What
@@ -810,7 +829,7 @@ and 23, both levels and waf, and nothing else.
 | Linux GCC 13, Linux Clang 18 | each | 17; 20 and 23 nightly | CMake and waf (a pull request: waf on GCC alone), Release | both, a pull request too |
 | Windows MSVC | MSVC | 17; 20 and 23 nightly | CMake and waf (a pull request: CMake), Release | both (a pull request: boundary) |
 | macOS AppleClang | AppleClang | 17 | CMake and waf (a pull request: CMake), Release | both (a pull request: boundary) |
-| ASan + UBSan; TSan | Clang 18 | 17 | CMake, RelWithDebInfo | both (a pull request: ASan + UBSan both, TSan boundary) |
+| ASan + UBSan; TSan; RTSan | Clang 18; RTSan Clang 20 (`-DCATENAE_REALTIME_SANITIZER=ON`) | 17 | CMake, RelWithDebInfo | both (a pull request: ASan + UBSan both, TSan and RTSan boundary) |
 | Linux arm64, native and under TSan, a job each | the runner's GCC | 17 | CMake | both (a pull request: boundary) |
 | Cortex-M4 (soft float), M4F, M33, M55, under qemu-system-arm | arm-none-eabi-gcc | 17 | CMake, MinSizeRel (-Os, --gc-sections) | both (a pull request: the M55 both, the others boundary) |
 | The FFT back ends: the M55 with CMSIS-DSP (float, q15, q31 on Helium) and the M33 (q15, q31), under qemu-system-arm; macOS with vDSP (float, double) | arm-none-eabi-gcc; AppleClang | 17 | CMake, MinSizeRel; CMake and waf (a pull request: CMake), Release | both (a pull request: boundary) |

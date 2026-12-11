@@ -1,14 +1,14 @@
 // Copyright 2026 Timothy Place
 //
-// An inject over a generator whose port is planar: an inject adds into interleaved audio.
-// @relation(CAT-INJECT-003, scope=line)
-// Expect: catenae: an inject adds into interleaved audio
+// An overlay over a generator whose port is planar: an overlay adds into interleaved audio.
+// @relation(CAT-OVERLAY-003, scope=line)
+// Expect: catenae: an overlay adds into interleaved audio
 
 #include <array>
 #include <cstddef>
 #include <type_traits>
 
-#include "catenae/inject.h"
+#include "catenae/overlay.h"
 
 namespace cf {
 
@@ -57,9 +57,9 @@ namespace catenae {
 
 namespace cf {
 
-    using inject_t = catenae::inject<2, silence>;
+    using overlay_t = catenae::overlay<2, silence>;
 
 } // namespace cf
 
 
-static_assert(catenae::stage_traits<cf::inject_t>::opted_in, "a stage");
+static_assert(catenae::stage_traits<cf::overlay_t>::opted_in, "a stage");

@@ -76,7 +76,7 @@ namespace catenae_c_types {
 
             static catenae::expected<type, catenae::status> kaiser(void*  table, std::size_t, void*, std::size_t,
                                                                    double beta) noexcept {
-                const auto w = design::make(
+                const auto w = design::from_spec(
                     catenae::window::kaiser{beta},
                     catenae::span<value, design::half_size>(static_cast<value*>(table), design::half_size));
                 if (!w) {

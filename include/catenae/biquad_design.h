@@ -2,11 +2,11 @@
 /// @brief Recursive designs: a cookbook biquad, an even-order Butterworth, and a checked table.
 ///
 /// A design is what a `biquad` runs: each section's b0, b1, b2, a1 and a2 in the kernel's type,
-/// and the numbers its stage reports, its latency, tails and residue. `biquad_design<S>::make()`
+/// and the numbers its stage reports, its latency, tails and residue. `biquad_design<S>::from_spec()`
 /// makes a section from the Audio EQ Cookbook (Bristow-Johnson, "Cookbook formulae for audio EQ
 /// biquad filter coefficients"; the shelves in its Q form): a low-pass, a high-pass, a band-pass
 /// of skirt gain Q or of 0 dB peak, a notch, an all-pass, a peaking section, and a low or a high
-/// shelf, at f0 and Q, the last three with a gain in dB. `butterworth_design<S, Order>::make()`
+/// shelf, at f0 and Q, the last three with a gain in dB. `butterworth_design<S, Order>::from_spec()`
 /// makes an even-order Butterworth low-pass, 2 to 16, -3 dB at its cutoff, by the bilinear
 /// transform with pre-warping, as a cascade of sections in increasing pole radius (Oppenheim and
 /// Schafer, "Discrete-Time Signal Processing", 3rd ed., 7.2; DspTap, NOTICE.md). `from_table()`
@@ -17,14 +17,15 @@
 /// frames: the group delay at DC (Nyquist for the high-pass, f0 for the band-passes), and its
 /// largest departure over the points of 1,025 from 0 to 1/2 within 3 dB of the largest gain (all
 /// of them for peaking, shelving and all-pass); a Butterworth's over 1,025 points from 0 to its
-/// cutoff, DspTap's definition. Fixed point, the tails, the residue and what `make()` costs are
+/// cutoff, DspTap's definition. Fixed point, the tails, the residue and what `from_spec()` costs are
 /// the class's card's.
 ///
 /// | Contract    |                                                                                                 |
 /// |-------------|-------------------------------------------------------------------------------------------------|
 /// | Design      | `biquad_design<S, Sections>`: rows b0, b1, b2, a1, a2 and its numbers, made only as below       |
-/// | Cookbook    | `biquad_design<S>::make(biquad_spec)`: the nine responses at f0 and Q, three with a gain in dB  |
-/// | Butterworth | `butterworth_design<S, Order>::make(cutoff)`: even orders 2 to 16, -3 dB at the cutoff          |
+/// | Cookbook    | `biquad_design<S>::from_spec(biquad_spec)`: nine responses at f0 and Q, three with a gain in dB |
+/// | Butterworth | `butterworth_design<S, Order>::from_spec(butterworth_spec{cutoff})`:                            |
+/// |             | even orders 2 to 16, -3 dB at the cutoff                                                        |
 /// | Frequencies | `min_frequency<S>` to 1/2 less it: 1e-5 in double, 1e-4 in float, q31 and Q4.27, 1e-3 in q15    |
 /// | Rejects     | `status::invalid_argument`: a bad argument; `status::out_of_range`: a bad frequency or design   |
 /// | Latency     | the double design's `{nominal, deviation}`: the group delay at its reference, and its departure |
@@ -199,7 +200,7 @@ namespace detail {
     // The compiled designers (src/biquad_design.cpp): design-time arithmetic in double.
 
     /// The cookbook's section for `spec`, normalised by a0, in double; the statuses of
-    /// the card. Checks the arguments, not the format: `make()` does that.
+    /// the card. Checks the arguments, not the format: `from_spec()` does that.
     expected<biquad_row<double>, status> cookbook_section(const biquad_spec& spec, double low) noexcept;
 
     /// The sections of an order-N Butterworth low-pass at `cutoff`, in increasing pole
@@ -314,19 +315,19 @@ class k_weighting_design; // catenae/loudness_design.h
 
 
 /// `Sections` biquad sections in S's kernel type, with the numbers its stage
-/// reports. A class, not an aggregate: only `make()` and `from_table()` produce one.
+/// reports. A class, not an aggregate: only `from_spec()` and `from_table()` produce one.
 ///
 /// In fixed point its rows are Q2.30 in int32, the same for q15, q31 and Q4.27, rounded half
 /// away from zero, and the stability check holds in them. A numerator's zero at z = 1 or z = -1
 /// is kept exact, b2 taking what b0 leaves of the rounded b1, within an LSB of its own rounding:
-/// a high-pass passes no DC, a low-pass nothing at Nyquist. `make()` scales the sections by the
+/// a high-pass passes no DC, a low-pass nothing at Nyquist. `from_spec()` scales the sections by the
 /// L-infinity rule (Jackson 1970), each inner joint's peak gain 1 and the last carrying the
 /// design's own, G: the cascade is the double design's (DspTap's `apply_section_gains`). The
 /// peaks are found over 257 uniform points over [0, 1/2] and 65 over 8 bandwidths, 1 - r, either
 /// side of each complex pole pair's angle, a scan within 0.98 of the peak refined by golden
 /// section. The gain shift k, 0 to 3, multiplies the last numerator by 2^-k for the least k that
 /// puts it in Q2.30, and the stage's output by 2^k: K-weighting's is 1, and a high shelf's b1
-/// passes -2 from about +2 dB at 0.03 of the rate. `make()` refuses G of 4 or more, the joints'
+/// passes -2 from about +2 dB at 0.03 of the rate. `from_spec()` refuses G of 4 or more, the joints'
 /// guard bits (a +12.04 dB peak), and a coefficient outside Q2.30 for every k. The lowest
 /// frequency is 1e-4 in q31 and Q4.27, where Q2.30's numerator keeps the response within
 /// 0.0060 dB (order 2) to 0.0448 (16) of the double design, 1.7 dB at 3e-5; and 1e-3 in q15,
@@ -341,7 +342,7 @@ class k_weighting_design; // catenae/loudness_design.h
 /// order 8, 0.01, float. The residue is DspTap's bound floating; fixed point has none, its output
 /// zero after the exact tail (`biquad.h` pins its one q31 cycle, whose output is silent).
 ///
-/// `make()` runs on the caller's stack, outside the audio path. On the Cortex-M33 its worst call
+/// `from_spec()` runs on the caller's stack, outside the audio path. On the Cortex-M33 its worst call
 /// (Bench run 45837885047; order 4's stack 46089381559) is, for a cookbook section, 28.2 M
 /// instructions and 1,380 B of stack; for orders 2, 4, 8 and 16, 9.8, 16.8, 33.0 and 74.8 M and
 /// 1,300, 2,168, 6,120 and 22,008 B; in q31 (Bench run 46172876014), 30.8 M and 1,908 B, and
@@ -375,8 +376,8 @@ class biquad_design : public detail::biquad_gain_shift<format_traits<S>::is_fixe
     static constexpr std::size_t sections = Sections;                             ///< how many
 
     /// One section from the cookbook (the card's statuses). Outside the audio path.
-    static expected<biquad_design, status> make(const biquad_spec& spec) noexcept {
-        static_assert(Sections == 1, "catenae: make(biquad_spec) designs one section; a cascade is a chain "
+    static expected<biquad_design, status> from_spec(const biquad_spec& spec) noexcept {
+        static_assert(Sections == 1, "catenae: from_spec(biquad_spec) designs one section; a cascade is a chain "
                                      "of them, a Butterworth or a table");
         const expected<detail::biquad_row<double>, status> designed = detail::cookbook_section(spec, min_frequency<S>);
         if (!designed) {
@@ -488,18 +489,30 @@ class biquad_design : public detail::biquad_gain_shift<format_traits<S>::is_fixe
 };
 
 
+/// What a Butterworth low-pass is asked for: its cutoff.
+struct butterworth_spec {
+    double cutoff; ///< the -3 dB point, in cycles per sample
+
+    /// A copy with this `cutoff`.
+    constexpr butterworth_spec with_cutoff(double value) const noexcept {
+        return with(*this, &butterworth_spec::cutoff, value);
+    }
+};
+
+
 /// The even-order Butterworth low-pass in S, as `Order / 2` biquad sections.
 template <typename S, std::size_t Order>
 class butterworth_design {
     static_assert(Order >= 2 && Order <= 16 && Order % 2 == 0, "catenae: a Butterworth is of even order 2 to 16");
 
   public:
-    using design_type                  = biquad_design<S, Order / 2>; ///< what make() returns
+    using design_type                  = biquad_design<S, Order / 2>; ///< what from_spec() returns
     static constexpr std::size_t order = Order;                       ///< its order
 
-    /// The design at `cutoff` cycles per sample, its -3 dB point (the card's statuses).
+    /// The design at the spec's cutoff, its -3 dB point (the card's statuses).
     /// Outside the audio path: its stack and instruction count are on the card.
-    static expected<design_type, status> make(double cutoff) noexcept {
+    static expected<design_type, status> from_spec(const butterworth_spec& spec) noexcept {
+        const double cutoff = spec.cutoff;
         if (!(cutoff <= std::numeric_limits<double>::max() && cutoff >= -std::numeric_limits<double>::max())) {
             return unexpected(status::invalid_argument);
         }

@@ -35,7 +35,7 @@ namespace {
     // Control thread: make the design for a cutoff in Hz and post it. The designer runs here, in
     // float; the audio thread never calls it.
     bool move_to(float hz, const catenae::svf_spec<float>& spec = example::sweep_spec) noexcept {
-        const auto made = sweep_design_t::make(spec.with_frequency(hz / 48000.0f));
+        const auto made = sweep_design_t::from_spec(spec.with_frequency(hz / 48000.0f));
         if (made) {
             s_next_design.post(*made);
         }
@@ -145,7 +145,7 @@ int main() {
     }
     control.join();
     audio_callback(in, out); // collects the last post, if it came after the last look
-    const auto last  = sweep_design_t::make(example::sweep_spec.with_frequency(cutoff(k_calls - 1) / 48000.0f));
+    const auto last  = sweep_design_t::from_spec(example::sweep_spec.with_frequency(cutoff(k_calls - 1) / 48000.0f));
     const bool ended = made.load() && last && s_strip.stage<sweep_filter_t>().design().rows() == last->rows();
     ok               = ok && ended;
 

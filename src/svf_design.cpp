@@ -892,7 +892,7 @@ namespace detail {
         }
 
         /// The count's running state: each section's two states, and the sums of the magnitudes
-        /// of its two states and of what it hands on, this block's and those before it.
+        /// of its two states and of what it hands on, the partial sums and the totals.
         struct count_sums {
             std::array<svf_pair<float>, 4>      ic;
             std::array<std::array<float, 3>, 4> block;
@@ -900,7 +900,7 @@ namespace detail {
         };
 
         /// One frame of the impulse response through each section, from `v0`, its magnitudes added
-        /// to the block's sums.
+        /// to the partial sums.
         inline void count_frame(span<const fixed_section> words, float v0, count_sums& sums) noexcept {
             for (std::size_t s = 0; s < words.size(); ++s) {
                 const fixed_section& w  = words[s];
@@ -922,7 +922,7 @@ namespace detail {
             }
         }
 
-        /// The block's sums moved into the totals, and whether a state's total or a joint's, times
+        /// The partial sums moved into the totals, and whether a state's total or a joint's, times
         /// `scale`, passes its limit, in full scales.
         inline bool passes_limits(std::size_t count, count_sums& sums, float state, float joint_limit,
                                   float scale) noexcept {

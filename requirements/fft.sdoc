@@ -74,20 +74,20 @@ UID: CAT-FFT-004
 TITLE: The lengths
 KIND: Promise
 WHEN: >>>
-A plan is asked for at a length: n at run time by ``make()``, or N as a constant by
-``of<N>()``.
+A plan is asked for at a length: n at run time by ``from_spec(fft_spec{n}, workspace)``, or N as a
+constant by ``of<N>()``.
 <<<
 THEN: >>>
-``make()`` accepts a length exactly when ``fft_accepts<S>(n)`` and returns ``status::out_of_range``
-otherwise and ``status::size_mismatch`` for a workspace below ``fft_workspace_size<S>(n)``;
-``of<N>()`` compiles exactly when ``fft_accepts_constant<S>(N)``. ``fft_accepts<S>(n)`` is, on the
-own engines, a power of two from 4 to 2^20, and in float and double also 2^k times 3, 5 or 15, a
-multiple of 8, from 24 to 2^20: 960 and 983,040 are taken, 20, 968 and 1,966,080 are not; so q31
-at 960 is ``status::out_of_range`` and does not compile as a constant. It is a power of two from 4
-to 65536 on vDSP, and on CMSIS-DSP from 32 to 4096 in float and to 8192 in q15 and q31.
-``fft_accepts_constant<S>(N)`` is the same, to 65536 at a power of two and to 16384 at a length of
-the set on the own engines: 15360 compiles, 20480 does not. ``fft_supports`` and
-``fft_has_tables`` are the powers of two every format takes.
+``from_spec()`` accepts a length exactly when ``fft_accepts<S>(n)`` and returns
+``status::out_of_range`` otherwise and ``status::size_mismatch`` for a workspace below
+``fft_workspace_size<S>(n)``; ``of<N>()`` compiles exactly when ``fft_accepts_constant<S>(N)``.
+``fft_accepts<S>(n)`` is, on the own engines, a power of two from 4 to 2^20, and in float and
+double also 2^k times 3, 5 or 15, a multiple of 8, from 24 to 2^20: 960 and 983,040 are taken, 20,
+968 and 1,966,080 are not; so q31 at 960 is ``status::out_of_range`` and does not compile as a
+constant. It is a power of two from 4 to 65536 on vDSP, and on CMSIS-DSP from 32 to 4096 in float
+and to 8192 in q15 and q31. ``fft_accepts_constant<S>(N)`` is the same, to 65536 at a power of two
+and to 16384 at a length of the set on the own engines: 15360 compiles, 20480 does not.
+``fft_supports`` and ``fft_has_tables`` are the powers of two every format takes.
 <<<
 RATIONALE: >>>
 There is no silent fallback: a length outside the engine's range is refused where it is chosen,
@@ -102,7 +102,7 @@ so that a spectrum's format is a function of its length. The own engines' consta
 UID: CAT-FFT-005
 TITLE: A plan made at run time
 KIND: Promise
-WHEN: An own engine's plan is made at run time, by ``make()``, at a length N.
+WHEN: An own engine's plan is made at run time, by ``from_spec()``, at a length N.
 THEN: >>>
 It holds the same tables, bit for bit, as ``fft_tables<S, N>``, and transforms to the same bits.
 <<<
@@ -226,7 +226,7 @@ only when it runs, so it can reach either.
 UID: CAT-FFT-013
 TITLE: A table at a length of the set
 KIND: Promise
-WHEN: A float or double table at a length of the set is built, as a constant or by ``make()``.
+WHEN: A float or double table at a length of the set is built, as a constant or by ``from_spec()``.
 THEN: >>>
 Each cosine and sine it holds is correctly rounded in float and within 0.5036 of an ulp in double,
 from the same integer trigonometry as a power of two's; the radix-3 and radix-5 modules' constants

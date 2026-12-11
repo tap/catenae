@@ -4,17 +4,17 @@
 ///
 /// An `agc_spec` names a target level, the most the gain raises and lowers, a gate, four time
 /// constants and a reference added to every level (0, or -0.691 dB for levels in LUFS);
-/// `agc_design<S, Ch>::make()` turns it, with a weight for each channel, into the numbers the
+/// `agc_design<S, Ch>::from_spec()` turns it, with a weight for each channel, into the numbers the
 /// stage runs. Levels are in nepers, as the other dynamics designs' are; the gate is a mean square;
 /// each time constant tau, in frames, is held as the one-pole's step -expm1(-1 / tau), made in
 /// double, 1 for a time of 0. The designer's arithmetic is compiled, in double, beside the
-/// family's; `make()` rounds its numbers and the weights to S once and then checks, in S, what
+/// family's; `from_spec()` rounds its numbers and the weights to S once and then checks, in S, what
 /// rounding can break. `from_table()` takes numbers already made and checks them: a table that
 /// fails does not initialise a constant, and at run time reaches `check::table_rejected`. In q15,
 /// q31 and Q4.27 the numbers are integers, each rounded half away from 0 from the double design:
 /// levels in bits of amplitude as Q7.24, the gate in the power's units of 2^-P of full scale
 /// squared (P = 52 - ceil(log2 Ch)), each time held as exp(-1 / tau) in Q0.32, 2^32 less its
-/// step, and each weight in Q2.14. `make()` refuses there too what the integers cannot hold.
+/// step, and each weight in Q2.14. `from_spec()` refuses there too what the integers cannot hold.
 ///
 /// | Contract   |                                                                                          |
 /// |------------|------------------------------------------------------------------------------------------|
@@ -29,7 +29,7 @@
 /// | Table      | `from_table()`: finite, the gate above 0, the limits on their sides of 0, each step in   |
 /// |            | (0, 1] and normal, the weights not negative and not all 0; in fixed point the target and |
 /// |            | the least gain within 200 dB, the most gain below 4 bits, the gate in [1, 2^62] units    |
-/// | Cost       | `make()` runs on the caller's stack, outside the audio path: a few `exp` and `expm1`     |
+/// | Cost       | `from_spec()`, on the caller's stack, outside the audio path: a few `exp` and `expm1`    |
 /// | Formats    | float, double, q15, q31 and Q4.27                                                        |
 ///
 /// Its requirements, @reqref{CAT-AGC-DESIGN-001} to @reqref{CAT-AGC-DESIGN-008}, are in
@@ -242,7 +242,7 @@ namespace detail {
 } // namespace detail
 
 
-/// An agc's design over `Ch` channels in S: made only by `make()` or `from_table()`.
+/// An agc's design over `Ch` channels in S: made only by `from_spec()` or `from_table()`.
 template <typename S, std::size_t Ch>
 class agc_design {
     static_assert(std::is_same<S, float>::value || std::is_same<S, double>::value || std::is_same<S, q15>::value
@@ -256,21 +256,21 @@ class agc_design {
   public:
     using value_type   = detail::dynamics_value_t<S>; ///< what its numbers are held in
     using numbers_type = agc_numbers<value_type, Ch>; ///< the numbers
-    using spec_type    = agc_spec;                    ///< what make() takes
-    using weights_type = std::array<double, Ch>;      ///< each channel's weight, as make() takes them
+    using spec_type    = agc_spec;                    ///< what from_spec() takes
+    using weights_type = std::array<double, Ch>;      ///< each channel's weight, as from_spec() takes them
 
     /// The design for `spec`, every channel weighed 1. Outside the audio path.
-    static expected<agc_design, status> make(const agc_spec& spec) noexcept {
+    static expected<agc_design, status> from_spec(const agc_spec& spec) noexcept {
         weights_type ones{};
         for (double& w : ones) {
             w = 1.0;
         }
-        return make(spec, ones);
+        return from_spec(spec, ones);
     }
 
     /// The design for `spec` and a weight for each channel (the card's statuses). Outside the
     /// audio path.
-    static expected<agc_design, status> make(const agc_spec& spec, const weights_type& weights) noexcept {
+    static expected<agc_design, status> from_spec(const agc_spec& spec, const weights_type& weights) noexcept {
         bool weights_finite = true;
         bool any            = false;
         for (const double w : weights) {

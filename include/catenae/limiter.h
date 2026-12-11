@@ -125,10 +125,10 @@ class limiter : public one_to_one {
     explicit constexpr limiter(const design_type& design) noexcept
     : m_design(design) {}
 
-    /// The stage of the design `design_type::make(spec)` makes, or the designer's status.
+    /// The stage of the design `design_type::from_spec(spec)` makes, or the designer's status.
     /// Outside the audio path.
-    static expected<limiter, status> make(const limiter_spec& spec) noexcept {
-        return made<limiter>(design_type::make(spec));
+    static expected<limiter, status> from_spec(const limiter_spec& spec) noexcept {
+        return made<limiter>(design_type::from_spec(spec));
     }
 
     /// The design it runs.

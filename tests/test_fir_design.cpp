@@ -32,19 +32,19 @@ namespace {
 
     constexpr double k_pi = 3.141592653589793;
 
-    /// A design by whichever make() its size takes: a longer one into a table of its own, which
+    /// A design by whichever from_spec() its size takes: a longer one into a table of its own, which
     /// the next design of the same type and spec reuses.
     template <typename S, std::size_t Taps, typename Spec>
     catenae::expected<catenae::fir_design<S, Taps>, status> design(const Spec& spec) {
         using d = catenae::fir_design<S, Taps>;
         if constexpr (d::holds_by_value) {
-            return d::make(spec);
+            return d::from_spec(spec);
         }
         else {
             static std::array<typename d::coefficient_type, Taps> table{};
             static std::array<double, d::workspace_size>          workspace{};
-            return d::make(spec, catenae::span<typename d::coefficient_type, Taps>(table),
-                           catenae::span<double, d::workspace_size>(workspace));
+            return d::from_spec(spec, catenae::span<typename d::coefficient_type, Taps>(table),
+                                catenae::span<double, d::workspace_size>(workspace));
         }
     }
 
@@ -319,7 +319,7 @@ namespace {
 
     template <typename Spec>
     status rejected(const Spec& spec) {
-        const auto d = catenae::fir_design<float, 63>::make(spec);
+        const auto d = catenae::fir_design<float, 63>::from_spec(spec);
         return d.has_value() ? status{} : d.error();
     }
 
@@ -342,9 +342,9 @@ namespace {
         EXPECT_EQ(rejected(fir_lowpass{0.1, 200.5}), status::out_of_range);
         // The bounds' insides, and a window of beta 0 (a rectangle) at 0 dB.
         using d63 = catenae::fir_design<float, 63>;
-        EXPECT_TRUE(d63::make(fir_lowpass{1e-9, 0.0}).has_value());
-        EXPECT_TRUE(d63::make(fir_lowpass{0.5 - 1e-9, 200.0}).has_value());
-        EXPECT_TRUE(d63::make(fir_bandstop{1e-9, 0.5 - 1e-9, 21.0}).has_value());
+        EXPECT_TRUE(d63::from_spec(fir_lowpass{1e-9, 0.0}).has_value());
+        EXPECT_TRUE(d63::from_spec(fir_lowpass{0.5 - 1e-9, 200.0}).has_value());
+        EXPECT_TRUE(d63::from_spec(fir_bandstop{1e-9, 0.5 - 1e-9, 21.0}).has_value());
     }
 
     template <typename D, typename = void>
@@ -377,8 +377,8 @@ namespace {
         using d301 = catenae::fir_design<catenae::q15, 301>;
         static std::array<std::int16_t, 301> table{};
         static std::array<double, 151>       workspace{};
-        const auto d = d301::make(fir_lowpass{0.05, 80.0}, catenae::span<std::int16_t, 301>(table),
-                                  catenae::span<double, 151>(workspace));
+        const auto d = d301::from_spec(fir_lowpass{0.05, 80.0}, catenae::span<std::int16_t, 301>(table),
+                                       catenae::span<double, 151>(workspace));
         ASSERT_TRUE(d.has_value());
         EXPECT_EQ(d->data(), table.data());
         EXPECT_EQ(d->table().data(), table.data());
@@ -387,8 +387,8 @@ namespace {
             sum += c;
         }
         EXPECT_EQ(sum, 16384);
-        EXPECT_FALSE(d301::make(fir_lowpass{0.6, 80.0}, catenae::span<std::int16_t, 301>(table),
-                                catenae::span<double, 151>(workspace))
+        EXPECT_FALSE(d301::from_spec(fir_lowpass{0.6, 80.0}, catenae::span<std::int16_t, 301>(table),
+                                     catenae::span<double, 151>(workspace))
                          .has_value());
     }
 

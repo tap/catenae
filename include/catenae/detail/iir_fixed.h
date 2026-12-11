@@ -1,5 +1,5 @@
 /// @file iir_fixed.h
-/// @brief The fixed-point biquad cascade, one frame at a time and over a block: an integer kernel.
+/// @brief The fixed-point biquad cascade, one frame at a time and over a buffer: an integer kernel.
 ///
 /// It runs under `biquad`, `butterworth` and the loudness meter's K-weighting. Each of
 /// K sections of (b0 + b1 z^-1 + b2 z^-2) / (1 + a1 z^-1 + a2 z^-2), in order, runs in direct
@@ -35,7 +35,7 @@
 /// | Saturating   | the same section clamped to the joint's word, where a cascade is asked to saturate              |
 /// | Output       | the last joint times 2^k, k of 0 to 3, rounded once half up and saturated                       |
 /// | State        | per channel joints 0 to K, then their previous values: 2 (K + 1) values; all zero is at rest    |
-/// | Block        | per channel the per-frame arithmetic in the same order on the same state: the same bits         |
+/// | Buffer       | per channel the per-frame arithmetic in the same order on the same state: the same bits         |
 /// | Defined      | sums unsigned, words read by `twos_complement`, every signed shift `shift_right` (DEV-007)      |
 ///
 /// Its requirements, @reqref{CAT-IIR-FIXED-001} to @reqref{CAT-IIR-FIXED-004}, are in
@@ -338,7 +338,7 @@ namespace detail {
     }
 
     /// n frames of Ch interleaved channels through the cascade, channel by channel, its
-    /// joints and coefficients in locals for the block. `state` holds Ch channels'
+    /// joints and coefficients in locals over the buffer. `state` holds Ch channels'
     /// 2 (K + 1) joints each, one after another.
     template <typename Storage, std::size_t K, std::size_t Ch, bool Saturate = false>
     inline void biquad_fixed_block(const std::array<biquad_row<std::int32_t>, K>& sections, int k,

@@ -1,21 +1,21 @@
-/// @file block_region.h
-/// @brief A stage that works in blocks (guide: Bursts and buffering): a stand-in for a
+/// @file segmented_region.h
+/// @brief A segmented stage (guide: Bursts and buffering): a stand-in for a
 /// transform-domain region, which gathers a hop of frames and writes them all at once.
 //
 // Copyright 2026 Timothy Place
 //
 // A transform-domain region (stft, a spectral gain and istft, as `spectral_gate.h` builds one)
-// has the arrival numbers this chapter is about, and a block stage of 128 frames has the same
+// has the arrival numbers this chapter is about, and a segmented stage of 128 frames has the same
 // ones: 1:1 in the long run, nothing for 127 frames, then 128 at once.
 
-#ifndef CATENAE_EXAMPLES_BLOCK_REGION_H
-#define CATENAE_EXAMPLES_BLOCK_REGION_H
+#ifndef CATENAE_EXAMPLES_SEGMENTED_REGION_H
+#define CATENAE_EXAMPLES_SEGMENTED_REGION_H
 
 #include "catenae/stage.h"
 
 namespace example {
 
-    /// Gathers `Hop` mono frames and writes them, halved, when the hop is full: a block gathered
+    /// Gathers `Hop` mono frames and writes them, halved, when the hop is full: a hop gathered
     /// and written whole, as a transform hop is.
     ///
     /// | Contract   |                                                                      |
@@ -30,7 +30,7 @@ namespace example {
     /// | Formats    | `float`                                                              |
     // ANCHOR: region
     template <std::size_t Hop>
-    class block_region {
+    class segmented_region {
       public:
         using input_port  = catenae::port<float, 1>;
         using output_port = catenae::port<float, 1>;
@@ -110,8 +110,8 @@ namespace example {
 namespace catenae {
 
     template <std::size_t Hop>
-    struct is_stage<example::block_region<Hop>> : std::true_type {};
+    struct is_stage<example::segmented_region<Hop>> : std::true_type {};
 
 } // namespace catenae
 
-#endif // CATENAE_EXAMPLES_BLOCK_REGION_H
+#endif // CATENAE_EXAMPLES_SEGMENTED_REGION_H

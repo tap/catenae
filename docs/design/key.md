@@ -24,6 +24,14 @@ decide as one decision of `PLAN.md` section 1, numbered when it lands, a part of
 disagree, `PLAN.md` is right; where it and `control.md` disagree, that document is right, since
 it is decided and this is not. Nothing here is built, and no contract header has changed.
 
+D64, accepted the same day after K37, renamed four things and changed no behaviour, and sections
+2 to 13 are in its words: what one call passes is a *buffer*, a stage that takes its input a
+group of frames at a time a *segmented stage*, a buffer whose count of frames is in its type a
+*fixed extent*, the most frames a chain hands its stages at a time its *chunk* (`with_chunk<N>`,
+and `agc`'s fourth argument `Chunk`), a factory `from_spec()`, `inject` `overlay`, and the guide's
+`strip` `channel_strip`. Section 1's rows, the audit and its response, and the sketch, all
+written before it, keep their words, read through D64's list.
+
 It is written over `main` at `9fbf50b`, the oscillator's first two parts landed. Each number comes
 from a throwaway sketch, `docs/sketches/key/`, whose `README.md` gives every command in full. In
 this document a name in parentheses is the program that prints the number beside it:
@@ -195,7 +203,7 @@ library already has, and not a control's port. A stage that takes one declares i
 `key_port`, beside `input_port` and `output_port`:
 
 ```cpp
-template <typename S, std::size_t Ch, typename Detect = detect::input<>, std::size_t Block = 64>
+template <typename S, std::size_t Ch, typename Detect = detect::input<>, std::size_t Chunk = 64>
 class compressor {
   public:
     using input_port  = port<S, Ch>;
@@ -244,14 +252,14 @@ its last value.
 ### 3.2 The chain's call
 
 ```cpp
-strip.process(memory, in, out, key<duck>(voice));
-strip.process(memory, in, out, control<cutoff, unit::frequency>(sweep), key<duck>(voice));
+channel_strip.process(memory, in, out, key<duck>(voice));
+channel_strip.process(memory, in, out, control<cutoff, unit::frequency>(sweep), key<duck>(voice));
 ```
 
 `key<Stage>(values)` names the stage by its type or its name, as `control<Stage, Unit>` does,
 and takes any contiguous container of the stage's sample type; with controls it may stand
 anywhere among them (`chain_check`, case 5, in either order). A call whose key is missing, extra,
-twice, of another type, naming no keyed stage, given bare, of a fixed block's wrong length, or
+twice, of another type, naming no keyed stage, given bare, of a fixed extent's wrong length, or
 naming a type two keyed stages share does not compile. Each refusal is the same test of the
 call's facts asked of the key's entries apart from the controls', printed in a key's words where
 the controls pass it (K26), so the one message a call prints names what is wrong (`refusals`,
@@ -264,7 +272,7 @@ cases 1 to 6, 23 and 24):
 | a key given twice | a key is given twice |
 | a key's values of another type | a key's values are a contiguous container of its stage's sample type |
 | a key naming no keyed stage | a key names no one keyed stage of this chain |
-| a fixed block's key of the wrong length | a key's length is the block's frames times its channels |
+| a fixed extent's key of the wrong length | a key's length is the buffer's frames times its channels |
 | a key given bare, not as `key<Stage>(values)` | a control is given as control<Stage, Unit>(values), a key as key<Stage>(values) |
 | two keyed stages of one type, a key naming it | a stage with a control or a key has one type or name in its chain |
 
@@ -279,11 +287,11 @@ A key holds the call's frames times its channels. Its length is in no type, so t
 it at the boundary, after the input's frames and before the output's room, with a code of its
 own (K15): `check::key_length`, 11, the next after `control_length` (`length_check`: a mono key
 one value short and a stereo key given one value a frame each print code 11, and a right key
-with too little room for the output code 2). A fixed block whose key's
-length is its type's checks it at compile time; one whose length is not is checked as it enters.
-The chain hands each stage its key a block at a time, `n` frames from `done`, `K` values a frame,
+with too little room for the output code 2). A fixed extent, whose key's
+length is its type's, checks it at compile time; one whose length is not is checked as it enters.
+The chain hands each stage its key a chunk at a time, `n` frames from `done`, `K` values a frame,
 and `steady` hands it its pieces the same way (`chain_check`, cases 1 to 3: in uneven calls
-from one frame to 513, in a chain of its own block of 16, and through `steady` ahead of a block
+from one frame to 513, in a chain of its own chunk of 16, and through `steady` ahead of a segmented
 stage of 32, a keyed stage given its own input as its key gives the unkeyed chain's bits). At the
 audit level a key that overlaps the output is caught, as a control is (`buffers_overlap`): a
 stage ahead may write `out` before the key is read.
@@ -291,7 +299,7 @@ stage ahead may write `out` before the key is read.
 ### 3.4 Where it may enter
 
 A key enters by a control's rule (K9, `control.md` 3.6): every stage ahead of its stage is
-frame-synchronous and of ratio 1, checked when the chain's type is formed; behind a block stage
+frame-synchronous and of ratio 1, checked when the chain's type is formed; behind a segmented stage
 it is refused (`refusals`, case 8), and so inside `oversample` (case 16) and between an STFT and
 its inverse (case 17). The rule's message names both: "a stage that takes a control or a key
 follows only frame-synchronous stages of ratio 1". The chain does not delay a key: a latency
@@ -345,12 +353,12 @@ A key passes through holders as a control does (K11):
 
 | Holder | A keyed stage inside it |
 |---|---|
-| a chain, `with_block<N>(...)`, `named` | carried (`chain_check`, cases 1 and 2) |
-| `steady` | carried to a stage ahead of its block stage (`chain_check`, case 3); at or after it, refused by the rule |
+| a chain, `with_chunk<N>(...)`, `named` | carried (`chain_check`, cases 1 and 2) |
+| `steady` | carried to a stage ahead of its segmented stage (`chain_check`, case 3); at or after it, refused by the rule |
 | `oversample`, an STFT region | refused by the rule of 3.4, as a control is there (`refusals`, cases 16 and 17) |
 | `parallel`, `planar_section`, `agc`'s weighting, `feeding`, `fed_by` | refused, each with a message of its own: `catenae: parallel<> carries no key`, and so on (`refusals`, cases 7, 9 and 13 to 15) |
 | a detector's filter | refused: "a detector's filter takes no key" (`refusals`, case 19) |
-| `emit`, `inject` | hold a generator, which takes no key: `generator_traits` refuses a generator that declares `key_port`, "a generator takes no key: what drives it from a signal is a control" (K30; in the patch, a key in its list, case 18) |
+| `emit`, `overlay` | hold a generator, which takes no key: `generator_traits` refuses a generator that declares `key_port`, "a generator takes no key: what drives it from a signal is a control" (K30; in the patch, a key in its list, case 18) |
 
 K11's "each with a message of its own" holds of the five that refuse by a message; `oversample`
 and an STFT region refuse by the rule, whose message names a key, as `control.md` 3.10 has them
@@ -370,9 +378,9 @@ document could not reach (section 2.2), and the shape here is this document's. A
 modulator as its key, `key_port` the modulator's channels, and writes the carrier's: what K2
 defines. A vocoder of filters is frame-synchronous and of ratio 1, so it fits the port and the
 rule as the dynamics do, its bank its own and its key copied as the detector's is. A vocoder of
-transforms is a block stage, input group N, and the traits refuse a key at input group above 1,
-as they refuse a control; `steady` carries a key only to a stage ahead of its block stage. That
-vocoder would need a key handed to a block stage a group at a time, the vocoder's design to
+transforms is a segmented stage, input group N, and the traits refuse a key at input group above 1,
+as they refuse a control; `steady` carries a key only to a stage ahead of its segmented stage. That
+vocoder would need a key handed to a segmented stage a group at a time, the vocoder's design to
 decide. Nothing here closes that door: it is the rule of 3.4 and a sentence of the traits.
 
 
@@ -380,7 +388,7 @@ decide. Nothing here closes that door: it is the rule of 3.4 and a sentence of t
 
 ### 4.1 Its type
 
-`compressor<S, Ch, Detect, Block>` and `expander<S, Ch, Detect, Block>` (K17). `Detect` says what
+`compressor<S, Ch, Detect, Chunk>` and `expander<S, Ch, Detect, Chunk>` (K17). `Detect` says what
 the level is taken of and through which stage:
 
 | `Detect` | The level of |
@@ -390,12 +398,12 @@ the level is taken of and through which stage:
 | `detect::key<K>` | a key of K channels |
 | `detect::key<K, F>` | a copy of the key that `F` has filtered |
 
-`Block`, 64 frames by default, is the length of what the filter writes at a time where there is
-a filter, as `agc`'s is (K27), at least 1, and reads nothing where there is none. A keyed stage
+`Chunk`, 64 frames by default, is the length of what the filter writes at a time where there is
+a filter, as `agc`'s is (K27, which wrote it `Block`, as `agc` did before D64), at least 1, and reads nothing where there is none. A keyed stage
 is a type of its own (K8); the sketch's `sketch::compressor<S, Ch>` is the library's compressor bit for bit in every format, and its
 `detect::key<Ch>` given its own input as its key is too (`host_check`, `same`). A stage with a
 filter is made from its design and the filter, `compressor<float, 2, detect::input<hp>>(design,
-hp{...})`, as `agc` is (CAT-STAGE-014), and has `filter()` beside `design()`; its `make(spec,
+hp{...})`, as `agc` is (CAT-STAGE-014), and has `filter()` beside `design()`; its `from_spec(spec,
 filter)` is the designer's.
 
 ### 4.2 What a filter may be
@@ -406,7 +414,7 @@ channels or the key's. It takes no control and no key. As `agc`'s weighting does
 `double` and Q4.27 it reads the detected signal itself and writes the workspace, in place or
 not; in q15 and q31 it runs in place over a Q4.27 copy, or the stage does not compile. The sketch
 refuses each of the rest with a message of its own (`refusals`, cases 19 to 22: a filter with a
-key, a `Block` of 0, a q15 filter not in place, a filter whose output is another port), and a
+key, a `Chunk` of 0, a q15 filter not in place, a filter whose output is another port), and a
 filter not in place gives the library's bits where it changes no level (`host_check`, a filter
 that exchanges two channels, in `float`, `double` and Q4.27).
 
@@ -421,8 +429,8 @@ can, a key made through the filter and the audio delayed by its latency.
 ### 4.3 Its state, workspace and latency
 
 The filter's state is in the stage's state, after the detector's values; what the filter writes,
-`Block` frames of `Dc` channels, and the filter's workspace are the stage's workspace, none where
-there is no filter, and a filter not in place has `Block` frames of zeros beside them for a
+`Chunk` frames of `Dc` channels, and the filter's workspace are the stage's workspace, none where
+there is no filter, and a filter not in place has `Chunk` frames of zeros beside them for a
 flush. The audio never passes through the filter. The stage's latency is 0 and its tail 0,
 whatever the filter's: what the filter delays is the detection. What the stage publishes of what
 it holds follows the filter (K35): `holds_view` and `is_chain` are the filter's, so a stage over
@@ -448,7 +456,7 @@ high-pass's two channels reading the input and writing the workspace (250.1 agai
 
 ### 4.5 The leveler's weighting
 
-`agc<S, Ch, Weighting, Block>`'s third argument takes the same forms: `detect::input<W>`,
+`agc<S, Ch, Weighting, Chunk>`'s third argument takes the same forms: `detect::input<W>`,
 `detect::key<K, W>` and `detect::key<K>`. A weighting written alone, as every `agc` is written
 today, stays the type it is, and `agc<S, Ch, detect::input<W>>` is a second type with the same
 bits (K37): a chain finds the one it holds by the spelling it was written with, `stage<T>()`,
@@ -626,6 +634,9 @@ them. The card states it, and the guide's page gives a de-esser in `float`.
   chain's entry, which the harness does not drive, and `has_key` is computed from the list, so no
   fixture can make it disagree.
 - The limits of 5.4 measured and pinned.
+- On the realtime sanitizer's leg (`PLAN.md` 7.3) the generic harness runs each stage's `run`
+  through a function marked nonblocking, so a keyed stage, its filter and its held form are held
+  there to no allocation, lock or blocking call on the paths the battery runs, as every stage is.
 
 ### 7.2 The ratchet and the probes
 
@@ -740,7 +751,7 @@ decides (section 4.3), and the key's contract page, which K36 decides.
 
 By K20 and K31, four, each in CC's row after the oscillator's parts:
 
-1. **The detector.** `compressor` and `expander` take `Detect` and `Block`, with
+1. **The detector.** `compressor` and `expander` take `Detect` and `Chunk`, with
    `detect::input<>` and `detect::input<F>`, the filter reading the input in `float`, `double` and
    Q4.27 and over a Q4.27 copy in q15 and q31, its refusals, and `holds_view` and `is_chain`
    following it (K35); `agc`'s third argument takes the `detect` forms as a second spelling
@@ -785,8 +796,12 @@ By K20 and K31, four, each in CC's row after the oscillator's parts:
   of its own, `key_port<S, Ch>` with `unit_type` `key_kind`, where the design's is a plain
   `port<S, K>` declared as a member of that name. It rewords no requirement and no page; its
   sketch of the stages is written over the library's kernel and not as the library's own
-  headers, with no `set_design()`, `make()` or `filter()`, its state laid out apart from the
+  headers, with no `set_design()`, `from_spec()` or `filter()`, its state laid out apart from the
   library's, so the cards, the requirements and the names are this document's and not yet code's.
+  It is over `da12f07`, before D64 and the realtime sanitizer's leg, and does not apply to `main`
+  as it stands (`git apply --check docs/sketches/key/key.patch` at `4435b95`): `chain.h` has moved
+  under it and three of the compile-fail cases it rewords are renamed by D64. The second pull
+  request writes its changes again over `main`, in D64's words.
 - **Not counted.** `double`, Q4.27, the expander in q15, a q15 de-esser, the unkeyed sketch
   expander in q31.
 - **A filtered leveler's key**, `detect::key<K, F>` in `agc`, is not in the sketch; the compressor's

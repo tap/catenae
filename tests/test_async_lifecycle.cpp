@@ -37,7 +37,7 @@ namespace {
     constexpr double k_rate = 48000.0;
 
 #ifndef CATENAE_TEST_EMULATED
-    // The two runs below are 20 s and 10 s of 32-frame blocks in float: the hosted legs' tests.
+    // The two runs below are 20 s and 10 s of 32-frame buffers in float: the hosted legs' tests.
 
     double silence(std::uint64_t, std::size_t) noexcept {
         return 0.0;

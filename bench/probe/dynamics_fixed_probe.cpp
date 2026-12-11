@@ -8,7 +8,7 @@
 // Every design is a table, so no designer is reachable: the audio path is the integer log
 // domain (catenae/detail/log_domain.h) and the stages' headers, and the gate
 // (scripts/link_gate.py) finds no software-double or double-libm routine in it. What the
-// dynamics' make() costs is the designers_fixed probe's.
+// dynamics' from_spec() costs is the designers_fixed probe's.
 
 #include <array>
 #include <cstddef>
@@ -35,7 +35,7 @@ namespace catenae_probe {
     constexpr gain_t gain{100663296, 64}; // 0.75 in Q4.27
     constexpr mix_t  mid_side{{536870912, 536870912, 536870912, -536870912}, 64};
 
-    /// A callback's block: 64 stereo frames.
+    /// A callback's buffer, a fixed extent: 64 stereo frames.
     using block = std::array<std::int32_t, 64 * 2>;
 
     CATENAE_PROBE_NOINLINE void probe_reset() noexcept;

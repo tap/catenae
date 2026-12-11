@@ -4,7 +4,7 @@
 //
 // Copyright 2026 Timothy Place
 //
-//   catenae_icount_edges  1000 blocks of 64 stereo frames through unpack, convert, sanitize,
+//   catenae_icount_edges  1000 buffers of 64 stereo frames through unpack, convert, sanitize,
 //                         mix, dither, convert and pack; it prints a checksum of the bytes
 //                         written.
 

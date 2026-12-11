@@ -10,8 +10,8 @@
 /// fraction, as a + floor(f (b - a) / 2^15); in q31 and Q4.27 by a Q20 one, likewise. The dot is
 /// the row against the newest `Taps` frames, oldest first, per channel: four partial sums over
 /// t mod 4, then (s0 + s1) + (s2 + s3), in a floating format, and `sample_traits`' mac chain with
-/// its one rounding in a fixed one. The history is one frame-major line of `Taps` + `Chunk` frames;
-/// when it is full, the newest `Taps` - 1 move to its front, and input arrives `Chunk` frames a
+/// its one rounding in a fixed one. The history is one frame-major line of `Taps` + `Staged` frames;
+/// when it is full, the newest `Taps` - 1 move to its front, and input arrives `Staged` frames a
 /// pop, staged.
 ///
 /// It is SampleRateTap's `fractional_resampler`, `blend_row_phase` and blend stratum at 4496888
@@ -26,7 +26,7 @@
 /// | Row      | the phase's top log2 L bits pick row p; the bits below blend rows p and p + 1 once a frame      |
 /// | Blend    | float: 24 bits; double: 53 bits; q15: Q15; q31 and Q4.27: Q20                                   |
 /// | Dot      | per channel, oldest first: four partial sums in a floating format, the mac chain in a fixed one |
-/// | History  | one frame-major line of `Taps` + `Chunk` frames; input staged `Chunk` frames a pop              |
+/// | History  | one frame-major line of `Taps` + `Staged` frames; input staged `Staged` frames a pop            |
 /// | Ripple   | a constant comes out within the rows' sums' ripple, measured per bank and format                |
 /// | State    | plain storage, all zero at rest: unprimed, at phase 0, nothing staged                           |
 /// | Dry      | a pop that returns nothing ends the call early, the phase not advanced for that frame           |
@@ -114,25 +114,25 @@ namespace detail {
     };
 
     /// What the resampler remembers: plain storage, all zero at rest.
-    template <typename T, std::size_t Ch, std::size_t Taps, std::size_t Chunk>
+    template <typename T, std::size_t Ch, std::size_t Taps, std::size_t Staged>
     struct async_resampler_state {
-        T                                history[(Taps + Chunk) * Ch]; ///< frame-major, oldest first
-        T                                staged[Chunk * Ch];           ///< popped, not yet in the history
-        typename sample_traits<T>::coeff row[Taps];                    ///< this frame's blended row
-        std::uint64_t                    phase;                        ///< the position, Q0.64
-        std::uint32_t                    end;                          ///< frames in the history
-        std::uint32_t                    staged_frames;                ///< frames in `staged`
-        std::uint32_t                    staged_read;                  ///< of which read
-        std::uint32_t                    primed;                       ///< 1 once primed
+        T                                history[(Taps + Staged) * Ch]; ///< frame-major, oldest first
+        T                                staged[Staged * Ch];           ///< popped, not yet in the history
+        typename sample_traits<T>::coeff row[Taps];                     ///< this frame's blended row
+        std::uint64_t                    phase;                         ///< the position, Q0.64
+        std::uint32_t                    end;                           ///< frames in the history
+        std::uint32_t                    staged_frames;                 ///< frames in `staged`
+        std::uint32_t                    staged_read;                   ///< of which read
+        std::uint32_t                    primed;                        ///< 1 once primed
     };
 
     /// The resampler's kernels over `Phases` x `Taps` rows, for `Ch` channels of T
-    /// (a storage type), popping `Chunk` frames at a time.
-    template <typename T, std::size_t Ch, std::size_t Phases, std::size_t Taps, std::size_t Chunk>
+    /// (a storage type), popping `Staged` frames at a time.
+    template <typename T, std::size_t Ch, std::size_t Phases, std::size_t Taps, std::size_t Staged>
     struct async_resampler {
-        static_assert(Ch >= 1 && Chunk >= 1, "catenae: a resampler has a channel and a chunk");
+        static_assert(Ch >= 1 && Staged >= 1, "catenae: a resampler has a channel and a chunk");
         using coeff                            = typename sample_traits<T>::coeff;
-        using state                            = async_resampler_state<T, Ch, Taps, Chunk>;
+        using state                            = async_resampler_state<T, Ch, Taps, Staged>;
         static constexpr unsigned k_phase_bits = [] {
             unsigned b = 0;
             for (std::size_t x = Phases; x > 1; x >>= 1u) {
@@ -253,15 +253,15 @@ namespace detail {
         template <typename Pop>
         static bool append_one(state& st, Pop& pop) noexcept {
             if (st.staged_read == st.staged_frames) {
-                st.staged_frames = static_cast<std::uint32_t>(pop(static_cast<T*>(st.staged), Chunk));
+                st.staged_frames = static_cast<std::uint32_t>(pop(static_cast<T*>(st.staged), Staged));
                 st.staged_read   = 0;
                 if (st.staged_frames == 0) {
                     return false;
                 }
             }
-            if (st.end == Taps + Chunk) { // the newest Taps - 1 frames to the front
+            if (st.end == Taps + Staged) { // the newest Taps - 1 frames to the front
                 constexpr std::size_t keep = Taps - 1;
-                std::memmove(st.history, st.history + (Taps + Chunk - keep) * Ch, keep * Ch * sizeof(T));
+                std::memmove(st.history, st.history + (Taps + Staged - keep) * Ch, keep * Ch * sizeof(T));
                 st.end = static_cast<std::uint32_t>(keep);
             }
             std::memcpy(st.history + std::size_t{st.end} * Ch, st.staged + std::size_t{st.staged_read} * Ch,

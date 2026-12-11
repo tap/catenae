@@ -86,7 +86,7 @@ namespace catenae_test {
         return h;
     }
 
-    /// The fingerprint of every window `make()` writes at length N in S: the five named windows in
+    /// The fingerprint of every window `from_spec()` writes at length N in S: the five named windows in
     /// their order, then Kaiser's at beta 0, 2.5, 8.6 and 50.
     template <typename S, std::size_t N>
     std::uint64_t window_fingerprint() {
@@ -96,12 +96,12 @@ namespace catenae_test {
         std::uint64_t         h    = 0xcbf29ce484222325u;
         std::vector<value>    table(half);
         for (const catenae::window_shape shape : window_shapes) {
-            static_cast<void>(design::make(shape, catenae::span<value, half>(table.data(), table.size())));
+            static_cast<void>(design::from_spec(shape, catenae::span<value, half>(table.data(), table.size())));
             h = window_fold(h, table);
         }
         for (const double beta : {0.0, 2.5, 8.6, 50.0}) {
-            static_cast<void>(
-                design::make(catenae::window::kaiser{beta}, catenae::span<value, half>(table.data(), table.size())));
+            static_cast<void>(design::from_spec(catenae::window::kaiser{beta},
+                                                catenae::span<value, half>(table.data(), table.size())));
             h = window_fold(h, table);
         }
         return h;

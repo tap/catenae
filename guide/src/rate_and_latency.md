@@ -96,7 +96,7 @@ scripts/ceilings.py measure --key m33 --build-dir build-size
   the run) and 242 coming down (`down2_f32`, 15,498,006).
 - **A voice is 3,888 bytes.** The overdrive remembers the recent input of each of its four
   filters, and of its one short delay, for each channel. That history is its state, and it is RAM.
-- **A call needs 4,616 bytes of scratch.** The blocks at twice and four times the rate
+- **A call needs 4,616 bytes of scratch.** The buffers at twice and four times the rate
   have to be somewhere between the filters. That is the workspace. `process` itself
   reaches 352 bytes of stack and `reset` 56.
 - **It is about ten times dearer without a floating-point unit.** The first row is
@@ -169,12 +169,12 @@ to 1/2 of the rate. The level stays within 0.0045 dB to 3/8, and is -6.03 dB at 
 {{#include ../../examples/overdrive.cpp:dry_wet}}
 ```
 
-`parallel<A, B>` runs two *arms* side by side on one block: here four channels in, the
+`parallel<A, B>` runs two *arms* side by side on one buffer: here four channels in, the
 first two through the overdrive and the last two through a gain of 1. It reads each arm's
 `exact_latency`, and delays the arm that is ahead by the difference. The dry arm gets a
-delay line of 24 frames. Nobody typed the 24. Change the oversampling to two times and
-the delay becomes 19 in the same build. `mix<float, 4, 2>` then adds the arms, half of each. The
-battery pins it: the dry arm's click lands on frame 24, on the wet arm's peak
+delay line of 24 frames. Nobody typed the 24. Change the oversampling to two times and the
+delay becomes 19 in the same build. `mix<float, 4, 2>` then adds the arms, half of each.
+The battery pins it: the dry arm's click lands on frame 24, on the wet arm's peak
 (`ADryArmLinesUpByType`).
 
 Put the bare chain of the first listing in the overdrive's place and GCC 13 prints:

@@ -31,7 +31,7 @@
 /// | Set      | own float and double also 2^k times 3, 5 or 15, a multiple of 8, from 24 to 2^20               |
 /// | Tables   | the own engines': `fft_tables<S, N>` to 65536, and at the set's lengths to 16384               |
 /// | Fixed    | `fft_plan<S>::of<N>()`: an `fft_fixed_plan<S, N>`, whose frames have static extent             |
-/// | Run time | `fft_plan<S>::make(n, workspace)`: the own tables built into a caller's storage                |
+/// | Run time | `fft_plan<S>::from_spec(fft_spec{n}, workspace)`: the own tables built into a caller's storage |
 /// | Checked  | a frame or scratch of dynamic extent at every transform, in every build                        |
 /// | Back end | `CATENAE_FFT_F32`, `_F64`, `_Q15`, `_Q31`: own, cmsis, vdsp or none                            |
 /// | Scratch  | `fft_scratch_size<S>(n)` of `scratch_type`: the own q15 forward's and a back end's; else none  |
@@ -55,6 +55,7 @@
 #include "catenae/namespace.h"
 #include "catenae/sample_format.h"
 #include "catenae/span.h"
+#include "catenae/with.h"
 
 CATENAE_BEGIN_NAMESPACE
 
@@ -230,7 +231,7 @@ namespace detail {
         /// The shortest length: 4 for the own engines and vDSP, 32 for CMSIS-DSP.
         static constexpr std::size_t k_min = k_engine == fft_engine::cmsis ? 32u : 4u;
 
-        /// The longest length make() takes: 2^20 for the own engines, 65536 for vDSP, and
+        /// The longest length from_spec() takes: 2^20 for the own engines, 65536 for vDSP, and
         /// for CMSIS-DSP 4096 in float and 8192 in q15 and q31.
         static constexpr std::size_t k_max =
             k_own ? 1048576u
@@ -252,7 +253,7 @@ namespace detail {
         /// The scratch entries a length-n transform is given.
         static constexpr std::size_t scratch_size(std::size_t n) noexcept {
             if constexpr (k_own) {
-                return k_q15 ? n / 2u : 0u; // q15's block widened to Q2.29
+                return k_q15 ? n / 2u : 0u; // q15's input widened to Q2.29
             }
             else if constexpr (k_engine == fft_engine::vdsp) {
                 return n / 2u + k_fft_vdsp_pad<S>; // the two halves, each placed
@@ -314,6 +315,17 @@ namespace detail {
 } // namespace detail
 
 
+/// What a plan made at run time is asked for: its length.
+struct fft_spec {
+    std::size_t length; ///< N, a length `fft_accepts`
+
+    /// A copy with this `length`.
+    constexpr fft_spec with_length(std::size_t value) const noexcept {
+        return with(*this, &fft_spec::length, value);
+    }
+};
+
+
 CATENAE_BEGIN_FFT_NAMESPACE
 
 
@@ -335,7 +347,7 @@ constexpr int fft_forward_exponent(std::size_t n) noexcept {
 }
 
 
-/// Whether `fft_plan<S>::make(n, workspace)` takes n: a power of two in the range of this
+/// Whether `fft_plan<S>::from_spec(fft_spec{n}, workspace)` takes n: a power of two in the range of this
 /// build's engine for S, 4 to 2^20 on the own engines, 4 to 65536 on vDSP, and on
 /// CMSIS-DSP 32 to 4096 in float and 32 to 8192 in q15 and q31; and on the own float and
 /// double engines also 2^k times 3, 5 or 15, a multiple of 8, from 24 to 2^20.
@@ -379,7 +391,7 @@ constexpr std::size_t fft_table_size(std::size_t n) noexcept {
 
 
 /// The entries of `fft_plan<S>::scratch_type` a length-n transform is given, this build's
-/// engine's: on the own engines N/2 for q15's forward, its block widened to Q2.29, and
+/// engine's: on the own engines N/2 for q15's forward, its input widened to Q2.29, and
 /// none for float, double and q31; on CMSIS-DSP N/2 in float and N in q15 and q31, its
 /// output; on vDSP N/2 and 256 bytes, its two halves, each placed.
 template <typename S>
@@ -389,7 +401,7 @@ constexpr std::size_t fft_scratch_size(std::size_t n) noexcept {
 }
 
 
-/// The values of `storage_t<S>` `fft_plan<S>::make(n, workspace)` needs: its tables.
+/// The values of `storage_t<S>` `fft_plan<S>::from_spec(fft_spec{n}, workspace)` needs: its tables.
 template <typename S>
 constexpr std::size_t fft_workspace_size(std::size_t n) noexcept {
     return fft_table_size<S>(n);
@@ -465,7 +477,7 @@ class fft_plan {
     /// `fft_workspace_size<S>(n)` values (none on a back end) and outlive the plan:
     /// `status::out_of_range` for a length `fft_accepts` refuses. Not for the audio
     /// thread: it computes N/8 angles in integer arithmetic.
-    static expected<fft_plan, status> make(std::size_t n, span<value_type> workspace) noexcept;
+    static expected<fft_plan, status> from_spec(const fft_spec& spec, span<value_type> workspace) noexcept;
 
     /// The length N.
     constexpr std::size_t size() const noexcept {
@@ -800,7 +812,7 @@ extern template int  fft_plan<float>::run_inverse_mixed(complex<float>*) const n
 extern template void fft_plan<float>::run_forward(complex<float>*, complex<float>*) const noexcept;
 extern template int  fft_plan<float>::run_inverse(complex<float>*, complex<float>*) const noexcept;
 #endif
-extern template expected<fft_plan<float>, status> fft_plan<float>::make(std::size_t, span<float>) noexcept;
+extern template expected<fft_plan<float>, status> fft_plan<float>::from_spec(const fft_spec&, span<float>) noexcept;
 #endif
 #if CATENAE_FFT_F64 != CATENAE_FFT_NONE
 #if CATENAE_FFT_F64 == CATENAE_FFT_OWN
@@ -816,7 +828,7 @@ extern template int  fft_plan<double>::run_inverse_mixed(complex<double>*) const
 extern template void fft_plan<double>::run_forward(complex<double>*, complex<double>*) const noexcept;
 extern template int  fft_plan<double>::run_inverse(complex<double>*, complex<double>*) const noexcept;
 #endif
-extern template expected<fft_plan<double>, status> fft_plan<double>::make(std::size_t, span<double>) noexcept;
+extern template expected<fft_plan<double>, status> fft_plan<double>::from_spec(const fft_spec&, span<double>) noexcept;
 #endif
 #if CATENAE_FFT_Q15 != CATENAE_FFT_NONE
 #if CATENAE_FFT_Q15 == CATENAE_FFT_OWN
@@ -827,7 +839,7 @@ extern template void fft_plan<q15>::run_forward(complex<std::int16_t>*, complex<
 #else
 extern template void fft_plan<q15>::run_forward(complex<std::int16_t>*, complex<std::int16_t>*) const noexcept;
 #endif
-extern template expected<fft_plan<q15>, status> fft_plan<q15>::make(std::size_t, span<std::int16_t>) noexcept;
+extern template expected<fft_plan<q15>, status> fft_plan<q15>::from_spec(const fft_spec&, span<std::int16_t>) noexcept;
 #endif
 #if CATENAE_FFT_Q31 != CATENAE_FFT_NONE
 #if CATENAE_FFT_Q31 == CATENAE_FFT_OWN
@@ -840,7 +852,7 @@ extern template int  fft_plan<q31>::run_inverse(complex<std::int32_t>*) const no
 extern template void fft_plan<q31>::run_forward(complex<std::int32_t>*, complex<std::int32_t>*) const noexcept;
 extern template int  fft_plan<q31>::run_inverse(complex<std::int32_t>*, complex<std::int32_t>*) const noexcept;
 #endif
-extern template expected<fft_plan<q31>, status> fft_plan<q31>::make(std::size_t, span<std::int32_t>) noexcept;
+extern template expected<fft_plan<q31>, status> fft_plan<q31>::from_spec(const fft_spec&, span<std::int32_t>) noexcept;
 #endif
 
 CATENAE_END_FFT_NAMESPACE

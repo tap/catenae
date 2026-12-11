@@ -10,7 +10,7 @@ IMPORT_FROM_FILE: catenae.sgra
 STATEMENT: >>>
 What ``svf_controlled_design`` (``include/catenae/svf_controlled_design.h``) promises: the design
 of a state-variable filter whose corner a control sets, made over a range of corners, and what
-``make()`` refuses and reports over that range. The numbers quoted are the ones the battery
+``from_spec()`` refuses and reports over that range. The numbers quoted are the ones the battery
 prints on the hosted Linux leg (GCC 13, glibc), ``build/tests/catenae_tests_svf``.
 <<<
 
@@ -18,13 +18,13 @@ prints on the hosted Linux leg (GCC 13, glibc), ``build/tests/catenae_tests_svf`
 UID: CAT-SVF-CONTROLLED-DESIGN-001
 TITLE: A design over a range
 KIND: Promise
-WHEN: ``make(spec, range)`` is called with a spec ``svf_design::make()`` accepts.
+WHEN: ``from_spec(spec, range)`` is called with a spec ``svf_design::from_spec()`` accepts.
 THEN: >>>
 The design holds the spec's design at its own corner, whose ``k``, mixes and ramp the stage runs,
-and the range: a member of the range left at 0 is the spec's own frequency, so a range left as
-an aggregate is one point, whose latency, tails and residue are ``svf_design::make(spec)``'s. The
-rest is the spec's corner. In ``float`` and ``double`` the clamp's values are twice the range's
-ends, of Nyquist.
+and the range: a member of the range left at 0 is the spec's own frequency, so a range left as an
+aggregate is one point, whose latency, tails and residue are ``svf_design::from_spec(spec)``'s.
+The rest is the spec's corner. In ``float`` and ``double`` the clamp's values are twice the
+range's ends, of Nyquist.
 <<<
 RATIONALE: >>>
 A stage made from a design of one point does not move, and is the designed filter but for the
@@ -33,9 +33,9 @@ fit (CAT-SVF-037).
 
 [REQUIREMENT]
 UID: CAT-SVF-CONTROLLED-DESIGN-002
-TITLE: What make() refuses over a range
+TITLE: What from_spec() refuses over a range
 KIND: Promise
-WHEN: ``make(spec, range)`` is called.
+WHEN: ``from_spec(spec, range)`` is called.
 THEN: >>>
 It returns the spec's own refusal; ``invalid_argument`` where a member of the range is not
 finite; ``out_of_range`` where the range is outside the format's frequency bounds or does not hold
@@ -48,7 +48,7 @@ CAT-SVF-CONTROLLED-DESIGN-004 passes a limit.
 UID: CAT-SVF-CONTROLLED-DESIGN-003
 TITLE: A fixed-point range's words
 KIND: Promise
-WHEN: ``make(spec, range)`` makes a design in q15, q31 or Q4.27.
+WHEN: ``from_spec(spec, range)`` makes a design in q15, q31 or Q4.27.
 THEN: >>>
 A control is a q31 word of a fraction of Nyquist: the range's lowest end is rounded up to a word,
 its highest down and the rest corner to the nearest, then into the two; a range of one point is
@@ -61,8 +61,8 @@ UID: CAT-SVF-CONTROLLED-DESIGN-004
 TITLE: No saturation at a steady corner
 KIND: Promise
 WHEN: >>>
-A fixed-point ``make()`` accepts a range: it counts the sums of magnitudes of the states and
-joints, as ``svf_design``'s ``make()`` counts them at one corner, at the range's two ends, two
+A fixed-point ``from_spec()`` accepts a range: it counts the sums of magnitudes of the states and
+joints, as ``svf_design``'s ``from_spec()`` counts them at one corner, at the range's two ends, two
 points to the octave down from the upper end, and each corner at which the row's ``g`` is the
 tangent of pi p/q, p/q a fraction of the rate with q up to 24, with a point a 64th of an octave
 either side; a range wider than one word is refused where the largest sum raised by a 16th is
@@ -70,11 +70,11 @@ past a limit.
 <<<
 THEN: >>>
 At no steady corner inside the range, for any input within full scale, does a state or a joint
-saturate: a search through ``make()`` at corners 1,920 to the octave from 0.05 to 0.49 of the
+saturate: a search through ``from_spec()`` at corners 1,920 to the octave from 0.05 to 0.49 of the
 rate, over a q15 morph of two sections at a resonance of 0.977515 and a position of 0.08, q15 and
 q31 low-passes of Q 22 and 91, a q31 high shelf of +24 dB at Q 91, a q31 morph of two sections at a
 resonance of 1 and a q15 band-pass of two sections at 0.97, finds no accepted range of the 1,798
-it tries (648 accepted) with a corner inside that ``make()`` refuses alone. The first of those
+it tries (648 accepted) with a corner inside that ``from_spec()`` refuses alone. The first of those
 designs over 0.053785 to 0.254925 of the rate, which a margin of 1/32 accepted with a steady
 corner past its limit, is refused.
 <<<
@@ -88,21 +88,21 @@ of 252 designs. A moving control is not a steady corner (CAT-SVF-038).
 UID: CAT-SVF-CONTROLLED-DESIGN-005
 TITLE: A shelf's range
 KIND: Limit
-WHEN: ``make()`` is asked for a shelf over a range.
+WHEN: ``from_spec()`` is asked for a shelf over a range.
 THEN: >>>
-The row holds ``g`` times the root of the gain's A, ``10^(gain / 80)``, for a high shelf and over it
-for a low one, so the range is narrower by that factor: with +24 dB, about 1.995, a high shelf's
-range reaches up to 0.4998005 of the rate in ``float``, 0.49998 in ``double`` and 0.4801164 in
-fixed point, and a low shelf's down to 1.995e-4 of the rate in ``float`` and fixed point and
-1.995e-5 in ``double``; ``make()`` accepts a range to just inside that corner and refuses one past
-it.
+The row holds ``g`` times the root of the gain's A, ``10^(gain / 80)``, for a high shelf and over
+it for a low one, so the range is narrower by that factor: with +24 dB, about 1.995, a high
+shelf's range reaches up to 0.4998005 of the rate in ``float``, 0.49998 in ``double`` and
+0.4801164 in fixed point, and a low shelf's down to 1.995e-4 of the rate in ``float`` and fixed
+point and 1.995e-5 in ``double``; ``from_spec()`` accepts a range to just inside that corner and
+refuses one past it.
 <<<
 
 [REQUIREMENT]
 UID: CAT-SVF-CONTROLLED-DESIGN-006
 TITLE: What a controlled design reports
 KIND: Promise
-WHEN: ``make()`` makes a design over a range.
+WHEN: ``from_spec()`` makes a design over a range.
 THEN: >>>
 Its latency is nominal at the rest corner, and its deviation the least that covers the latency
 band of the design at each of the range's report points: its two ends, two points to the octave

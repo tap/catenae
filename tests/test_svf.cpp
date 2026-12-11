@@ -62,7 +62,7 @@ namespace {
         return v;
     }
 
-    /// A stage with its state: what a test drives a frame or a block at a time.
+    /// A stage with its state: what a test drives a frame or a buffer at a time.
     template <typename S, std::size_t Ch, std::size_t Sections>
     struct rig {
         using stage_t  = catenae::svf<S, Ch, Sections>;
@@ -246,7 +246,7 @@ namespace {
         for (const double f : corners) {
             const catenae::svf<float, 1, 1> one(made<float>(spec<float>(svf_response::lowpass, f)));
             const catenae::svf<float, 1, 4> four(made<float, 4>(spec<float>(svf_response::lowpass, f)));
-            const auto                      direct = catenae::butterworth_design<float, 2>::make(f);
+            const auto direct = catenae::butterworth_design<float, 2>::from_spec(catenae::butterworth_spec{f});
             ASSERT_TRUE(direct.has_value());
             const catenae::butterworth<float, 1, 2> other(*direct);
             for (const double db : {0.0, -40.0, -80.0}) {
@@ -767,8 +767,8 @@ namespace {
             std::printf("  svf, a ramp of %4u frames: %.6f before, %.6f after\n", static_cast<unsigned>(ramp), before,
                         after[i]);
         }
-        const auto a = catenae::biquad_design<float>::make({catenae::biquad_response::lowpass, from_f, 4.0, 0.0});
-        const auto b = catenae::biquad_design<float>::make({catenae::biquad_response::lowpass, to_f, 4.0, 0.0});
+        const auto a = catenae::biquad_design<float>::from_spec({catenae::biquad_response::lowpass, from_f, 4.0, 0.0});
+        const auto b = catenae::biquad_design<float>::from_spec({catenae::biquad_response::lowpass, to_f, 4.0, 0.0});
         ASSERT_TRUE(a.has_value() && b.has_value());
         catenae::biquad<float, 1, 1>        other(*a);
         catenae::biquad<float, 1, 1>::state st{};
@@ -896,7 +896,7 @@ namespace {
             in[n] = (n / 32) % 2 == 0 ? S{1} : S{-1};
         }
         static_cast<void>(mine.run(in));
-        // The tail in blocks: a double's is up to 236,094 frames here, more than a bare-metal
+        // The tail in buffers: a double's is up to 236,094 frames here, more than a bare-metal
         // image's heap holds at once, and the stage is the same in any chunking.
         const std::vector<S> zeros(4096, S{0});
         std::size_t          left = d.tail_frames();
@@ -1030,7 +1030,7 @@ namespace {
     }
 
     // It is configured by a design: `design_type`, `design()`, `set_design()`, and a static
-    // make() that is the designer's.
+    // from_spec() that is the designer's.
     //
     // @relation(CAT-SVF-020, scope=function)
     TYPED_TEST(svf_formats, ItIsConfiguredByItsDesign) {
@@ -1041,20 +1041,20 @@ namespace {
             std::is_same<typename catenae::svf<sample, 1>::design_type, catenae::svf_design<sample, 1>>::value,
             "one section unless told");
         const catenae::svf_spec<sample> good       = spec<sample>(svf_response::notch, 0.07, 1.0, 0.0, 0.0, 0.4, 240);
-        const auto                      made_stage = stage_t::make(good);
-        const auto                      design     = catenae::svf_design<sample, 2>::make(good);
+        const auto                      made_stage = stage_t::from_spec(good);
+        const auto                      design     = catenae::svf_design<sample, 2>::from_spec(good);
         ASSERT_TRUE(made_stage.has_value() && design.has_value());
         EXPECT_TRUE(same_bytes(made_stage->design().rows(), design->rows()));
         EXPECT_EQ(made_stage->design().ramp_frames(), 240U);
-        const auto refused = stage_t::make(good.with_resonance(sample(2)));
+        const auto refused = stage_t::from_spec(good.with_resonance(sample(2)));
         ASSERT_FALSE(refused.has_value());
         EXPECT_EQ(refused.error(), status::out_of_range);
-        const auto unsupported = stage_t::make(good.with_response(svf_response::bell));
+        const auto unsupported = stage_t::from_spec(good.with_response(svf_response::bell));
         ASSERT_FALSE(unsupported.has_value());
         EXPECT_EQ(unsupported.error(), status::unsupported);
         // A parameter changes as a design set: in a chain too, found by its type.
         auto       strip = catenae::chain(*made_stage) | catenae::gain<sample, 2>{sample(0.5), 0};
-        const auto other = catenae::svf_design<sample, 2>::make(good.with_frequency(sample(0.2)));
+        const auto other = catenae::svf_design<sample, 2>::from_spec(good.with_frequency(sample(0.2)));
         ASSERT_TRUE(other.has_value());
         catenae::apply_design<stage_t>(strip, *other);
         EXPECT_TRUE(same_bytes(catenae::stage<stage_t>(strip).design().rows(), other->rows()));
@@ -1064,7 +1064,7 @@ namespace {
     }
 
     // In fixed point the stage has the contract's shape: two 64-bit states a section a channel
-    // and a row of int32, and make() makes it.
+    // and a row of int32, and from_spec() makes it.
     //
     // @relation(CAT-SVF-021, scope=function)
     TEST(svf, InFixedPointItHasItsShape) {
@@ -1079,8 +1079,9 @@ namespace {
         static_assert(std::is_same<decltype(fixed::state::goal), std::array<std::array<std::int32_t, 5>, 4>>::value,
                       "a row of int32");
         static_assert(std::is_trivially_copyable<fixed::state>::value, "plain storage");
-        EXPECT_TRUE(fixed::make(spec<catenae::q31>(svf_response::lowpass, 0.1)).has_value());
-        EXPECT_TRUE((catenae::svf<catenae::q15, 1>::make(spec<catenae::q15>(svf_response::highpass, 0.1)).has_value()));
+        EXPECT_TRUE(fixed::from_spec(spec<catenae::q31>(svf_response::lowpass, 0.1)).has_value());
+        EXPECT_TRUE(
+            (catenae::svf<catenae::q15, 1>::from_spec(spec<catenae::q15>(svf_response::highpass, 0.1)).has_value()));
     }
 
 } // namespace

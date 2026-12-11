@@ -2,7 +2,7 @@
 /// @brief The design of a state-variable filter whose corner a control sets: an `svf_design`, the
 /// range the control is clamped to, the corner a held control rests at and a shelf's factor.
 ///
-/// A controlled design is made by `make(spec, range)` from an `svf_spec`, which gains nothing, and an
+/// A controlled design is made by `from_spec(spec, range)` from an `svf_spec`, which gains nothing, and an
 /// `svf_control_range`, both in the designer's type. The spec's design is made as `svf_design` makes
 /// it, at the spec's own `frequency`, which is where a control that has not moved rests; its `k`, its
 /// mixes and its ramp are what the stage runs, and its `g` is replaced every frame by the fit of the
@@ -12,9 +12,9 @@
 /// `float` and `double` the clamp's words are twice the range's ends; in fixed point a control is a
 /// q31 word, the lowest end rounded up, the highest down and the rest corner to the nearest and then
 /// into the range, and a range of one point is one word. A shelf's row holds `g` times or over the
-/// root of its gain, a factor the design holds, so its range is narrower: `make()` refuses one
+/// root of its gain, a factor the design holds, so its range is narrower: `from_spec()` refuses one
 /// either of whose ends, times the factor, takes `g` out of the makers' bounds. In fixed point
-/// `make()` counts the sums of magnitudes of the states and joints, as `svf_design` counts them at
+/// `from_spec()` counts the sums of magnitudes of the states and joints, as `svf_design` counts them at
 /// one corner, over the range: at its two ends, two points to the octave down from the upper end,
 /// and each corner at which the row's `g` is the tangent of pi p/q, p/q a fraction of the rate with
 /// q up to 24, with a point a 64th of an octave either side of each; a range wider than one word
@@ -22,9 +22,9 @@
 /// the latency nominal at the rest corner and its deviation widened to cover the design at each of
 /// the range's two ends, two points to the octave and the corner at which the row's `g` is 1, and
 /// the tails and the residue the largest there. Those points miss what lies between them, by the
-/// limits below. `from_table()` checks a design's words as `make()` would hold them.
+/// limits below. `from_table()` checks a design's words as `from_spec()` would hold them.
 ///
-/// `make()` over a range runs on the caller's stack and outside the audio path, and the count is
+/// `from_spec()` over a range runs on the caller's stack and outside the audio path, and the count is
 /// most of it. On the Cortex-M33 (Bench run 48650692988) its worst call among a low-pass at one and
 /// four sections over 0.001 to 0.2, a peak, a bell, a morph and a high shelf is 947,620
 /// instructions in float, 30.8 M in double, which that core computes in software, and 1.32 G in
@@ -33,7 +33,7 @@
 ///
 /// | Contract   |                                                                                     |
 /// |------------|-------------------------------------------------------------------------------------|
-/// | A design   | `svf_controlled_design<S, Sections>`, made by `make()` or `from_table()` only       |
+/// | A design   | `svf_controlled_design<S, Sections>`, made by `from_spec()` or `from_table()` only  |
 /// | Range      | `svf_control_range<S>`, cycles per sample, within the designer's bounds; 0: the spec's |
 /// | Control    | a fraction of Nyquist: `S` in `float` and `double`, a q31 word in fixed point       |
 /// | Rest       | the spec's `frequency`, where a held control rests before any frame                 |
@@ -43,7 +43,7 @@
 /// | Numbers    | the latency at rest, widened over the points; the largest tails and residue there   |
 /// | Rejects    | the spec's own; `out_of_range` for a range outside the bounds or not holding it     |
 /// | Table      | `from_table(design, lowest, highest, rest, factor, numbers)`; `check::table_rejected` |
-/// | Limits     | a shelf's range; what the points miss; what a ranged `make()` costs                 |
+/// | Limits     | a shelf's range; what the points miss; what a ranged `from_spec()` costs            |
 ///
 /// Its requirements, @reqref{CAT-SVF-CONTROLLED-DESIGN-001} to
 /// @reqref{CAT-SVF-CONTROLLED-DESIGN-009}, are in `requirements/svf_controlled_design.sdoc`.
@@ -218,7 +218,7 @@ namespace detail {
 
 /// The design of an `svf<S, Ch, Sections, svf_control::frequency>`: an `svf_design` at the rest
 /// corner, the range a control is clamped to, the rest corner's control and a shelf's factor, with
-/// the numbers its stage reports over the range. A class, not an aggregate: only `make()` and
+/// the numbers its stage reports over the range. A class, not an aggregate: only `from_spec()` and
 /// `from_table()` produce one.
 template <typename S, std::size_t Sections = 1>
 class svf_controlled_design {
@@ -230,9 +230,9 @@ class svf_controlled_design {
     static constexpr std::size_t sections = Sections;                 ///< how many
 
     /// The design `spec` asks for, over `range`, or the card's status. Outside the audio path.
-    static expected<svf_controlled_design, status> make(const svf_spec<S>&          spec,
-                                                        const svf_control_range<S>& range) noexcept {
-        const expected<inner_type, status> inner = inner_type::make(spec);
+    static expected<svf_controlled_design, status> from_spec(const svf_spec<S>&          spec,
+                                                             const svf_control_range<S>& range) noexcept {
+        const expected<inner_type, status> inner = inner_type::from_spec(spec);
         if (!inner) {
             return unexpected(inner.error());
         }
@@ -274,7 +274,7 @@ class svf_controlled_design {
     /// A design from an `svf_design`, the clamp's two control values, the rest's, a shelf's factor
     /// and the numbers over the range, checked: the values numbers with the lowest above 0, the rest
     /// between the two ends and the highest below Nyquist (in fixed point, at least the fit's least
-    /// word and at most the highest a `make()` gives), the factor positive and finite, the numbers
+    /// word and at most the highest a `from_spec()` gives), the factor positive and finite, the numbers
     /// finite. A table that fails does not initialise a constant; at run time it reaches the handler.
     /// The numbers are its author's, and a fixed-point table's sums are not counted.
     static constexpr svf_controlled_design from_table(const inner_type& inner, control_type lowest,
@@ -365,7 +365,7 @@ class svf_controlled_design {
     }
     static constexpr bool k_fixed = format_traits<S>::is_fixed_point;
 
-    /// The highest word a fixed-point `make()` gives: twice the format's highest corner, rounded
+    /// The highest word a fixed-point `from_spec()` gives: twice the format's highest corner, rounded
     /// down, a q31 word.
     static constexpr std::int32_t k_fixed_highest = 2104534016;
 

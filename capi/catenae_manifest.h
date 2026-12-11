@@ -20,7 +20,7 @@
  *     alignment, report capacity, alignment)
  *         a junction, pushed on one thread and pulled on another.
  *   M(name, maker, (parameter declarations), (parameter names))
- *         a configuration of entry `name` made from numbers (D37's make()).
+ *         a configuration of entry `name` made from numbers (D37's from_spec()).
  *   D(name, maker, table capacity, alignment, scratch capacity, alignment,
  *     (parameter declarations), (parameter names))
  *         a table design made into the caller's storage (PLAN.md 3.3), the configuration over it.
@@ -58,7 +58,7 @@
     X(fir_q31, float, 1, float, 1, 320, 16, 576, 16, 576, 16, fir_q31)                        \
     X(fir_q4_27, float, 1, float, 1, 320, 16, 576, 16, 576, 16, fir_q4_27)
 
-/* notebooks/stages_and_chains.ipynb: the strip of examples/strip.h. */
+/* notebooks/stages_and_chains.ipynb: the strip of examples/channel_strip.h. */
 #define CATENAE_C_STAGES_AND_CHAINS(X, J, M, D, P, R, K)                                            \
     X(strip, float, 2, float, 2, 64, 16, 320, 16, 576, 16, strip)                            \
     P(strip, level, float)
@@ -326,6 +326,33 @@
     M(lfo_sweep_q31, make, (int response, double frequency, double q, double lowest, double highest, \
       unsigned ramp_frames), (response, frequency, q, lowest, highest, ramp_frames))
 
+/* notebooks/voice.ipynb: the chains of examples/voice.h, each made from numbers too (any shape, frequency,
+   amplitude, phase and width, the shape numbered as oscillator_shape lists them): the modulator and the carrier
+   under its frequency control, the sync source and the synced oscillator under its phase, the saw at twice the
+   rate into down2 and into iir_down2; and a free oscillator at the base rate. */
+#define CATENAE_C_VOICE(X, J, M, D, P, R, K) \
+    X(modulator, float, 1, float, 1, 64, 16, 64, 16, 320, 16, modulator) \
+    K(fm_voice, float, 2, float, 2, 64, 16, 64, 16, 576, 16, fm_voice, \
+      (const float* frequency, size_t frequency_values), (frequency, frequency_values)) \
+    X(sync_source, float, 1, float, 1, 64, 16, 64, 16, 320, 16, sync_source) \
+    K(synced_voice, float, 2, float, 2, 64, 16, 64, 16, 576, 16, synced_voice, \
+      (const float* sync, size_t sync_values), (sync, sync_values)) \
+    X(twice, float, 2, float, 2, 128, 16, 1408, 16, 1088, 16, twice) \
+    X(twice_iir, float, 2, float, 2, 128, 16, 128, 16, 1088, 16, twice_iir) \
+    X(free_voice, float, 2, float, 2, 64, 16, 64, 16, 576, 16, free_voice) \
+    M(modulator, make, (double rate, double deviation, double centre), (rate, deviation, centre)) \
+    M(fm_voice, make, (int shape, double frequency, double amplitude, double phase, double width), \
+      (shape, frequency, amplitude, phase, width)) \
+    M(sync_source, make, (double frequency, double phase), (frequency, phase)) \
+    M(synced_voice, make, (int shape, double frequency, double amplitude, double phase, double width), \
+      (shape, frequency, amplitude, phase, width)) \
+    M(twice, make, (int shape, double frequency, double amplitude, double phase, double width), \
+      (shape, frequency, amplitude, phase, width)) \
+    M(twice_iir, make, (int shape, double frequency, double amplitude, double phase, double width), \
+      (shape, frequency, amplitude, phase, width)) \
+    M(free_voice, make, (int shape, double frequency, double amplitude, double phase, double width), \
+      (shape, frequency, amplitude, phase, width))
+
 /* clang-format on */
 
 /* Every section. */
@@ -350,6 +377,7 @@
     CATENAE_C_RATE_WITHIN_A_FAMILY(X, J, M, D, P, R, K)                                                                \
     CATENAE_C_BETWEEN_44K1_AND_48K(X, J, M, D, P, R, K)                                                                \
     CATENAE_C_TWO_CLOCKS(X, J, M, D, P, R, K)                                                                          \
-    CATENAE_C_LFO_SWEEP(X, J, M, D, P, R, K)
+    CATENAE_C_LFO_SWEEP(X, J, M, D, P, R, K)                                                                           \
+    CATENAE_C_VOICE(X, J, M, D, P, R, K)
 
 #endif /* CATENAE_CAPI_CATENAE_MANIFEST_H */

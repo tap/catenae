@@ -15,7 +15,7 @@ the producer's largest push, and the margin is 8 frames.
 
 [REQUIREMENT]
 UID: CAT-ASYNC-001
-TITLE: It locks with block pushes
+TITLE: It locks with pushes of one size
 KIND: Promise
 WHEN: Pushes of 32 frames, two clocks a fixed deviation apart, pulls in a fixed pattern.
 THEN: >>>
@@ -36,12 +36,12 @@ UID: CAT-ASYNC-002
 TITLE: Behind fed_by
 KIND: Promise
 WHEN: >>>
-Behind ``fed_by``: a 128-frame block at 64-frame requests, a chain by 4 at 102, by 3/2 at 64,
-and the block in ``steady<>`` at 160; and the block bare at 160.
+Behind ``fed_by``: a segmented stage of 128 frames at 64-frame requests, a chain by 4 at 102, by
+3/2 at 64, and the segmented stage in ``steady<>`` at 160; and the segmented stage bare at 160.
 <<<
 THEN: >>>
-It locks with no underrun at the first four; bare behind the block at 160 it is served, and
-at +200 ppm stays in acquisition.
+It locks with no underrun at the first four; bare behind the segmented stage at 160 it is served,
+and at +200 ppm stays in acquisition.
 <<<
 
 [REQUIREMENT]
@@ -128,24 +128,24 @@ UID: CAT-ASYNC-008
 TITLE: It may stay in acquisition
 KIND: Limit
 WHEN: >>>
-Pulls and pushes repeat only every few thousand frames (31 beside 32), or it is behind a block
-larger than its request.
+Pulls and pushes repeat only every few thousand frames (31 beside 32), or it is behind a segmented
+stage whose input group is larger than its request.
 <<<
 THEN: It may stay in acquisition, served.
 RATIONALE: >>>
-Behind a block, ``steady<>`` is the answer: it evens the block's pulls out, and behind it the
-converter locks.
+Behind a segmented stage, ``steady<>`` is the answer: it evens the stage's pulls out, and behind
+it the converter locks.
 <<<
 
 [REQUIREMENT]
 UID: CAT-ASYNC-009
 TITLE: A slow beat moves the estimate
 KIND: Limit
-WHEN: Pushes and pulls are whole blocks that beat slowly.
+WHEN: Pushes and pulls are buffers of fixed sizes that beat slowly.
 THEN: >>>
 Its estimate follows the beat: at 200 ppm, 48 beside 64 within 25 ppm, 32 beside 32 within 150.
 <<<
 RATIONALE: >>>
-Once a beat, the backlog a pull sees steps by the largest block that divides both, and the
+Once a beat, the backlog a pull sees steps by the largest count of frames that divides both, and the
 estimate follows the step; over whole beats it is right all the same.
 <<<

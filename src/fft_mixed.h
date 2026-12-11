@@ -178,7 +178,7 @@ namespace detail {
             count[0] = static_cast<T>(leaders);
         }
 
-        /// The table at a mixed length n, its angles computed as they are read: for make().
+        /// The table at a mixed length n, its angles computed as they are read: for from_spec().
         static constexpr void fill_tables(T* t, std::size_t n) noexcept {
             const std::size_t f = fft_odd_part(n);
             fill_from(t, n, fft_trig::octant_source{fft_log2(n / f), static_cast<std::uint32_t>(f)});

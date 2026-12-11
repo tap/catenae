@@ -1,12 +1,12 @@
 /// @file made.h
-/// @brief `made`: what a stage's `make()` returns, the stage of the design its designer made or the
+/// @brief `made`: what a stage's `from_spec()` returns, the stage of the design its designer made or the
 /// designer's status.
 ///
-/// A design that a designer makes can fail, so `design_type::make()` returns an `expected`, and a
+/// A design that a designer makes can fail, so `design_type::from_spec()` returns an `expected`, and a
 /// caller who wants the stage would name the design's type, test the result and construct the
-/// stage from it. A stage's own `make()` is those three steps, the designer's arguments in and the
+/// stage from it. A stage's own `from_spec()` is those three steps, the designer's arguments in and the
 /// stage or the status out, and `made<Stage>(design, more...)` is the last two: the library's
-/// stages write their `make()` as one line of it, and the author of a stage outside the library
+/// stages write their `from_spec()` as one line of it, and the author of a stage outside the library
 /// writes its own the same way. What follows the design is passed to the stage's constructor with
 /// it, a stage that a design and another stage make together among them.
 ///

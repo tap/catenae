@@ -30,7 +30,7 @@ namespace catenae_c_types {
         /// A design the library makes from the specification, which it meets.
         template <typename Q>
         catenae::fir_design<Q, 63> made() noexcept {
-            return *catenae::fir_design<Q, 63>::make(k_lowpass);
+            return *catenae::fir_design<Q, 63>::from_spec(k_lowpass);
         }
 
     } // namespace arithmetic

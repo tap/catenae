@@ -79,19 +79,19 @@ class fir : public one_to_one {
     explicit constexpr fir(const design_type& design) noexcept
     : m_design(design) {}
 
-    /// The stage of the design `design_type::make(spec)` makes, held by value, or the
+    /// The stage of the design `design_type::from_spec(spec)` makes, held by value, or the
     /// designer's status. Outside the audio path.
     template <typename Spec>
-    static expected<fir, status> make(const Spec& spec) noexcept {
-        return made<fir>(design_type::make(spec));
+    static expected<fir, status> from_spec(const Spec& spec) noexcept {
+        return made<fir>(design_type::from_spec(spec));
     }
 
     /// The stage of a longer design, its taps written into `table`, which the stage views,
     /// through `workspace`; or the designer's status. Outside the audio path.
     template <typename Spec>
-    static expected<fir, status> make(const Spec& spec, span<typename design_type::coefficient_type, Taps> table,
-                                      span<double, design_type::workspace_size> workspace) noexcept {
-        return made<fir>(design_type::make(spec, table, workspace));
+    static expected<fir, status> from_spec(const Spec& spec, span<typename design_type::coefficient_type, Taps> table,
+                                           span<double, design_type::workspace_size> workspace) noexcept {
+        return made<fir>(design_type::from_spec(spec, table, workspace));
     }
 
     /// The design it runs.

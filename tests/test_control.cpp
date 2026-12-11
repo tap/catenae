@@ -326,10 +326,10 @@ namespace {
         constexpr auto strip = catenae::delay<float, 2, 3>{} | swept<2>{} | catenae::delay<float, 2, 5>{};
         EXPECT_EQ(strip.latency_before<swept<2>>().nominal, 3.0f);
         EXPECT_EQ(strip.latency_before<swept<2>>().deviation, 0.0f);
-        // Through a chain inside the chain, of its own block and named, and a named stage.
+        // Through a chain inside the chain, of its own chunk and named, and a named stage.
         constexpr auto inner = catenae::delay<float, 2, 2>{} | catenae::named<cutoff, swept<2>>{};
         constexpr auto outer =
-            catenae::delay<float, 2, 7>{} | catenae::name<inner_name>(catenae::with_block<16>(inner));
+            catenae::delay<float, 2, 7>{} | catenae::name<inner_name>(catenae::with_chunk<16>(inner));
         EXPECT_EQ(outer.latency_before<cutoff>().nominal, 9.0f);
         // Ahead of the stage the latency is nothing.
         constexpr auto first = swept<2>{} | catenae::delay<float, 2, 4>{};

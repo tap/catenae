@@ -1,6 +1,6 @@
 /// @file svf_float_designer_probe.cpp
 /// @brief The link-stage gate's probe image for a designer that works in float (D36, D58,
-/// PLAN.md 7.3): `svf_design<float, 4>::make()` and a float `svf` ramping to what it made.
+/// PLAN.md 7.3): `svf_design<float, 4>::from_spec()` and a float `svf` ramping to what it made.
 //
 // Copyright 2026 Timothy Place
 //
@@ -29,7 +29,7 @@ namespace catenae_probe {
 
     using filter = catenae::svf<float, 2, 4>;
 
-    /// A callback's block: 64 stereo frames.
+    /// A callback's buffer, a fixed extent: 64 stereo frames.
     using block = std::array<float, 64 * 2>;
 
     CATENAE_PROBE_NOINLINE bool probe_make(float frequency) noexcept;
@@ -57,9 +57,9 @@ namespace catenae_probe {
 
     } // namespace
 
-    /// A design made at run time, in float, and set: the next block ramps to it.
+    /// A design made at run time, in float, and set: the next buffer ramps to it.
     CATENAE_PROBE_NOINLINE bool probe_make(float frequency) noexcept {
-        const auto design = filter::design_type::make(k_spec.with_frequency(frequency));
+        const auto design = filter::design_type::from_spec(k_spec.with_frequency(frequency));
         if (!design) {
             return false;
         }

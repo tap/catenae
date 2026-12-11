@@ -28,7 +28,7 @@
 // tone sits on a bin of the low-rate transform, so the change removes all of it and what is left
 // is the round trip's ripple.
 //
-// Everything streams in blocks: the input from a sum of two-term recursions and the delayed
+// Everything streams in buffers: the input from a sum of two-term recursions and the delayed
 // input from a second, identical one (the same sequence, so bit for bit the first, delayed),
 // every level measured by one bin of a DFT (Goertzel's recursion) over a span that holds a whole
 // number of every tone's cycles. Under an emulator the battery is float at economy, one or two

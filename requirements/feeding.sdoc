@@ -18,7 +18,7 @@ TITLE: What the chain writes
 KIND: Promise
 WHEN: ``feeding`` runs a chain over input of any size, on the junction's producer thread.
 THEN: >>>
-It runs the chain over its input a block at a time and pushes what each block wrote, so the
+It runs the chain over its input a chunk at a time and pushes what each chunk wrote, so the
 junction holds what the chain alone would write, in order; it returns the frames the junction
 kept. A chain whose output port is not the junction's sink port does not compile.
 <<<
@@ -28,7 +28,7 @@ UID: CAT-FEEDING-002
 TITLE: The largest push
 KIND: Promise
 WHEN: >>>
-A chain's largest push, ``max_outputs_for(block)`` frames, is above the junction's
+A chain's largest push, ``max_outputs_for(chunk)`` frames, is above the junction's
 ``largest_push``.
 <<<
 THEN: >>>
@@ -36,8 +36,8 @@ THEN: >>>
 takes.
 <<<
 RATIONALE: >>>
-A push is one block's output, so the largest is known when the types are formed; a chain with a
-smaller block (``with_block``) or a junction with a larger push meets it.
+A push is one chunk's output, so the largest is known when the types are formed; a chain with a
+smaller chunk (``with_chunk``) or a junction with a larger push meets it.
 <<<
 
 [REQUIREMENT]

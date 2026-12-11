@@ -26,7 +26,7 @@ namespace {
         echo.time_ms      = 10.0;
         echo.feedback     = 0.5;
         echo.mix          = 50.0;
-        const delay_line<float, 2, 4800> line{*delay_design<float>::make(echo, 48000.0)};
+        const delay_line<float, 2, 4800> line{*delay_design<float>::from_spec(echo, 48000.0)};
         EXPECT_TRUE(catenae_test::reset_ignores_storage(line));
         EXPECT_TRUE(catenae_test::counts_are_exact(line));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(line, true));
@@ -41,7 +41,7 @@ namespace {
             p.mix          = 100.0;
             p.interp       = interp;
             using line_t   = delay_line<double, 1, 4800>;
-            const line_t line{*delay_design<double>::make(p, 48000.0)};
+            const line_t line{*delay_design<double>::from_spec(p, 48000.0)};
             auto         st = std::make_unique<line_t::state>();
             line.reset(*st);
             catenae::no_workspace ws{};
@@ -54,7 +54,7 @@ namespace {
             }
             // A time beyond the type's longest is held to it: 4800 frames, whatever is asked.
             p.time_ms = 5000.0;
-            const line_t long_line{*delay_design<double>::make(p, 48000.0)};
+            const line_t long_line{*delay_design<double>::from_spec(p, 48000.0)};
             line.reset(*st);
             std::vector<double> far_in(6000, 0.0);
             far_in[0] = 1.0;

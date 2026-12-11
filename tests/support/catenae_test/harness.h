@@ -50,6 +50,7 @@
 
 #include <gtest/gtest.h>
 
+#include "audio_path.h"
 #include "catenae/chain.h"
 #include "catenae/ratio.h"
 #include "catenae/sample_format.h"
@@ -185,12 +186,15 @@ namespace catenae_test {
             std::size_t                           written = 0;
             if constexpr (k_controls == 0) {
                 static_cast<void>(held);
-                written = m_configuration.run(m_state, m_workspace, view, into);
+                written =
+                    on_audio_path([&]() noexcept { return m_configuration.run(m_state, m_workspace, view, into); });
             }
             else {
                 fill_controls(from, n, std::make_index_sequence<k_controls>{});
-                written = held ? m_configuration.run_held(m_state, m_workspace, view, into)
-                               : call(view, into, std::make_index_sequence<k_controls>{});
+                written = on_audio_path([&]() noexcept {
+                    return held ? m_configuration.run_held(m_state, m_workspace, view, into)
+                                : call(view, into, std::make_index_sequence<k_controls>{});
+                });
             }
             out.insert(out.end(), m_scratch.begin(),
                        m_scratch.begin() + static_cast<std::ptrdiff_t>(written * out_channels));
@@ -212,7 +216,8 @@ namespace catenae_test {
         }
 
         template <std::size_t... K>
-        std::size_t call(catenae::span<const value_type> in, catenae::span<out_value> out, std::index_sequence<K...>) {
+        std::size_t call(catenae::span<const value_type> in, catenae::span<out_value> out,
+                         std::index_sequence<K...>) noexcept {
             return m_configuration.run(m_state, m_workspace, in, out,
                                        catenae::span<const std::tuple_element_t<K, controls>>(
                                            std::get<K>(m_values).data(), std::get<K>(m_values).size())...);

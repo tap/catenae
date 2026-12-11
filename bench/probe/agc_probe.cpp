@@ -26,7 +26,7 @@
 
 namespace catenae_probe {
 
-    /// A callback's blocks: 64 mono frames, and 64 stereo.
+    /// A callback's buffers, fixed extents: 64 mono frames, and 64 stereo.
     using mono   = std::array<float, 64>;
     using stereo = std::array<float, 64 * 2>;
 

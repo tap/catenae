@@ -427,7 +427,7 @@ namespace {
         std::vector<v> y(stage::outputs_for(*st, 400) * 2);
         static_cast<void>(
             s.run(*st, ws, catenae::span<const v>(x.data(), x.size()), catenae::span<v>(y.data(), y.size())));
-        // The tail a block at a time: a double recursion's runs to tens of thousands of frames,
+        // The tail a buffer at a time: a double recursion's runs to tens of thousands of frames,
         // more than a target's heap.
         constexpr std::size_t block = 768;
         const std::vector<v>  silence(block * 2, v{0});

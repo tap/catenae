@@ -1,6 +1,6 @@
 // Copyright 2026 Timothy Place
 //
-// A weighting that takes a control: an agc's weighting runs over a copy of the audio, in blocks
+// A weighting that takes a control: an agc's weighting runs over a copy of the audio, in chunks
 // of its own.
 // @relation(CAT-AGC-066, CAT-CONTROL-008, scope=line)
 // Expect: catenae: agc<>'s weighting takes no control

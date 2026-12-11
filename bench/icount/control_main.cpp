@@ -10,13 +10,13 @@
 //                                         with its state and workspace, on spans
 //   catenae_icount_control_chain_f32      1: the same stage as a chain of one, its process
 //                                         given the control by its stage and unit
-//   catenae_icount_control_split_<k>_f32  2: the chain's call split at frame k of each block,
+//   catenae_icount_control_split_<k>_f32  2: the chain's call split at frame k of each buffer,
 //                                         CATENAE_CONTROL_SPLIT=k, at 1, 16 and 48
 //
 // The stage is a level set by a control, stereo in float: each frame's factor is its control
 // clamped to [0, 4], once for both channels, which is what a stage that takes a control does
-// with it. Each scenario runs 1000 blocks of 64 stereo frames in place, the audio and the control
-// from linear congruential sequences, and folds the first and last value written each block
+// with it. Each scenario runs 1000 buffers of 64 stereo frames in place, the audio and the control
+// from linear congruential sequences, and folds the first and last value written each buffer
 // into a checksum, which is the same in all five.
 
 #include <array>
@@ -125,7 +125,7 @@ namespace {
     CATENAE_CONSTINIT controlled_level::state s_state{};
 #elif CATENAE_CONTROL_KIND == 1 || CATENAE_CONTROL_KIND == 2
 #if CATENAE_CONTROL_KIND == 2 && !defined(CATENAE_CONTROL_SPLIT)
-#error "CATENAE_CONTROL_SPLIT: the frame of each block at which the call is split"
+#error "CATENAE_CONTROL_SPLIT: the frame of each buffer at which the call is split"
 #endif
     constexpr auto k_path = catenae::chain(controlled_level{});
     using path_t          = decltype(k_path);

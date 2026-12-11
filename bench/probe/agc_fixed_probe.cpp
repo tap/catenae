@@ -6,7 +6,7 @@
 //
 // Every design is a table, so no designer is reachable: the audio path is the integer log domain
 // (catenae/detail/log_domain.h) and the stages' headers, and the gate (scripts/link_gate.py)
-// finds no software-double or double-libm routine in it. What the leveler's make() costs in q31
+// finds no software-double or double-libm routine in it. What the leveler's from_spec() costs in q31
 // is the designers_fixed probe's.
 
 #include <array>
@@ -26,7 +26,7 @@
 
 namespace catenae_probe {
 
-    /// A callback's block: 64 mono frames of Q31's words.
+    /// A callback's buffer, a fixed extent: 64 mono frames of Q31's words.
     using block = std::array<std::int32_t, 64>;
 
     CATENAE_PROBE_NOINLINE void probe_reset() noexcept;

@@ -2,7 +2,7 @@
 /// @brief `parallel<A, B, Align>`: two chains on two groups of one port's channels.
 ///
 /// A `parallel` runs arm A on the first of an audio port's channels and arm B on the rest, each on
-/// its own channels as it would run alone, a block at a time, and writes their outputs side by
+/// its own channels as it would run alone, a chunk at a time, and writes their outputs side by
 /// side. Each arm is frame-synchronous, and the two run at one ratio. Aligned by type
 /// (`align::by_type`, the default), each arm's exact latency is a whole number of frames, and a
 /// fixed delay the types size holds back the arm that is ahead by the difference. Aligned by the
@@ -15,7 +15,7 @@
 /// | Ratio      | the arms' L/1, input group 1; in place when its two ports are one type and L is 1                 |
 /// | Configured | by its two arms; `arm<0>()` and `arm<1>()` reach them                                             |
 /// | State      | the arms' states and the aligning delay's line (`reset`)                                          |
-/// | Workspace  | the arms' workspaces and a block of each arm's input and output                                   |
+/// | Workspace  | the arms' workspaces and a chunk of each arm's input and output                                   |
 /// | Latency    | `by_type`: the larger arm's, exactly; `by_caller`: not exact, the later arm's nominal             |
 /// | Tail       | each arm's with the frames the delay on its output holds, the larger; the larger residue          |
 /// | Formats    | the arms', one on each side                                                                       |
@@ -87,7 +87,7 @@ class parallel {
     static constexpr std::size_t k_a_out     = a_out::k_channels;
     static constexpr std::size_t k_b_out     = b_out::k_channels;
     static constexpr std::size_t k_up        = reduce(traits_a::rate_ratio).up; // frame-synchronous: L/1
-    static constexpr std::size_t k_piece     = default_block;
+    static constexpr std::size_t k_piece     = default_chunk;
     static constexpr std::size_t k_latency_a = Align == align::by_type ? reduce(traits_a::exact_latency).up : 0;
     static constexpr std::size_t k_latency_b = Align == align::by_type ? reduce(traits_b::exact_latency).up : 0;
     static constexpr bool        k_delays_a  = k_latency_a < k_latency_b; // the arm that is ahead waits
@@ -120,7 +120,7 @@ class parallel {
     static constexpr ratio       max_lead{0, 1};                             ///< never ahead
     static constexpr std::size_t output_quantum = k_up;                      ///< L frames a frame
 
-    /// In place when the two ports are one type and the ratio is 1:1: a block is read before
+    /// In place when the two ports are one type and the ratio is 1:1: a chunk is read before
     /// it is written.
     static constexpr bool is_in_place = std::is_same<input_port, output_port>::value && k_up == 1;
 
@@ -139,12 +139,12 @@ class parallel {
         std::uint32_t                                               write; ///< the frame the next replaces
     };
 
-    /// The arms' workspaces, and a block of each arm's input and output.
+    /// The arms' workspaces, and a chunk of each arm's input and output.
     struct workspace {
         workspace_of<A>                                 a;     ///< A's own
         workspace_of<B>                                 b;     ///< B's own
-        std::array<in_value, k_piece * k_a_in>          a_in;  ///< A's channels of a block
-        std::array<in_value, k_piece * k_b_in>          b_in;  ///< B's channels of a block
+        std::array<in_value, k_piece * k_a_in>          a_in;  ///< A's channels of a chunk
+        std::array<in_value, k_piece * k_b_in>          b_in;  ///< B's channels of a chunk
         std::array<out_value, k_piece * k_up * k_a_out> a_out; ///< what A wrote
         std::array<out_value, k_piece * k_up * k_b_out> b_out; ///< what B wrote
     };
@@ -188,7 +188,7 @@ class parallel {
         st.write = 0;
     }
 
-    /// A block at a time: each arm on its channels, the one ahead delayed, both written out.
+    /// A chunk at a time: each arm on its channels, the one ahead delayed, both written out.
     std::size_t run(state& st, workspace& ws, typename input_port::input_view in,
                     typename output_port::output_view out) const noexcept {
         const std::size_t frames = in_views::frames(in);
@@ -259,13 +259,13 @@ class parallel {
     }
 
   private:
-    /// Where frame f, channel c of an arm's block of `cap` frames lies.
+    /// Where frame f, channel c of an arm's chunk of `cap` frames lies.
     template <bool Planar, std::size_t Channels>
     static constexpr std::size_t slot(std::size_t cap, std::size_t f, std::size_t c) noexcept {
         return Planar ? c * cap + f : f * Channels + c;
     }
 
-    /// Channels [First, First + Count) of input frames [from, from + n) into an arm's block.
+    /// Channels [First, First + Count) of input frames [from, from + n) into an arm's chunk.
     template <std::size_t Count, std::size_t First>
     static void gather(typename input_port::input_view in, std::size_t from, std::size_t n, in_value* block) noexcept {
         for (std::size_t f = 0; f < n; ++f) {
@@ -280,7 +280,7 @@ class parallel {
         }
     }
 
-    /// An arm's block of n frames into output channels [First, First + Count) from frame `at`.
+    /// An arm's chunk of n frames into output channels [First, First + Count) from frame `at`.
     template <std::size_t Count, std::size_t First>
     static void scatter(const out_value* block, typename output_port::output_view out, std::size_t at,
                         std::size_t n) noexcept {
@@ -297,7 +297,7 @@ class parallel {
         }
     }
 
-    /// The arm that is ahead, n frames of its block through the delay's line.
+    /// The arm that is ahead, n frames of its chunk through the delay's line.
     static void delay_ahead(state& st, out_value* block, std::size_t n) noexcept {
         constexpr std::size_t cap = k_piece * k_up;
         std::size_t           at  = st.write;

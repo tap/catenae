@@ -44,7 +44,7 @@ exact. Each row is quantized as a unit with its sum preserved, so every phase pa
 UID: CAT-ASYNC-BANK-003
 TITLE: A made bank
 KIND: Promise
-WHEN: ``async_bank_design::make`` is given a spec and a geometry.
+WHEN: ``async_bank_design::from_spec`` is given a spec and a geometry.
 THEN: >>>
 It writes what the ROM bank of the same spec and geometry holds, bit for bit. It rejects with
 ``status::invalid_argument`` a ratio over 0, an attenuation not finite and image zeros under 8
@@ -59,7 +59,7 @@ TITLE: A bank from a table
 KIND: Promise
 WHEN: ``from_table`` is given a table, in a constant or at run time.
 THEN: >>>
-It accepts a table that ``make`` wrote and refuses one whose last row is not row 0 one frame
+It accepts a table that ``from_spec`` wrote and refuses one whose last row is not row 0 one frame
 on, or with a tap not finite: in a constant it does not compile, at run time
 ``check::table_rejected``.
 <<<

@@ -60,14 +60,14 @@ control had, so it is the generator as its design has it only before any frame.
 
 Two stages put a generator in a chain. Both are 1:1, in place, with no latency and no tail,
 and the generator's state is their state. A generator's controls are theirs, as a stage's that
-runs (@reqref{CAT-EMIT-004}, @reqref{CAT-INJECT-004}): `run` takes each control's view after
+runs (@reqref{CAT-EMIT-004}, @reqref{CAT-OVERLAY-004}): `run` takes each control's view after
 `out` and passes it on, `run_held` calls `generate_held`, and with a generator that has none,
 neither has a `controls` member or a second form.
 
 | Stage | Its output |
 |---|---|
 | `emit<Ch, Generator>` | The generator's frames, one for each frame that arrives. The input is counted and never read: it is the generator's clock. |
-| `inject<Ch, Generator, Block>` | The input plus the generator's frames: a pilot tone, a noise floor, a test signal under a programme. Saturating in a fixed format. Each block of its workspace is given its part of every control. |
+| `overlay<Ch, Generator, Chunk>` | The input plus the generator's frames: a pilot tone, a noise floor, a test signal under a programme. Saturating in a fixed format. Each chunk of its workspace is given its part of every control. |
 
 At the call a control is named by the stage that holds the generator, by its type or by a name
 on it, `named` and `emit` being stages:

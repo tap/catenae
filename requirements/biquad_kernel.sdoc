@@ -9,13 +9,13 @@ IMPORT_FROM_FILE: catenae.sgra
 [TEXT]
 STATEMENT: >>>
 What the floating biquad kernel (``include/catenae/detail/biquad_kernel.h``) promises: a cascade
-of sections in transposed direct form II, one frame at a time or over a block, the two the same
+of sections in transposed direct form II, one frame at a time or over a buffer, the two the same
 bits.
 <<<
 
 [REQUIREMENT]
 UID: CAT-BIQUAD-KERNEL-001
-TITLE: A block is its frames
+TITLE: A buffer is its frames
 KIND: Promise
 WHEN: >>>
 Per channel, at contraction off, for any split of the frames into calls, any channel count and
@@ -26,8 +26,8 @@ THEN: >>>
 it leaves are bit for bit the same.
 <<<
 RATIONALE: >>>
-The block kernel evaluates the per-frame expressions in the same order on the same state, with
-the coefficients and states in locals, so the two may be mixed on one state.
+The kernel over a buffer evaluates the per-frame expressions in the same order on the same state,
+with the coefficients and states in locals, so the two may be mixed on one state.
 <<<
 
 [REQUIREMENT]

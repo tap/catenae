@@ -10,9 +10,9 @@
 //   catenae_icount_octaves_q7_24  1: octaves_to_frequency<q7_24>, a frequency in q31
 //   catenae_icount_offset_q7_24   2: offset<q7_24, 1>, 5 octaves down, saturating
 //
-// Each scenario runs 1000 blocks of 64 frames of a mono control through its stage as a chain of
+// Each scenario runs 1000 buffers of 64 frames of a mono control through its stage as a chain of
 // one, the octaves from a linear congruential sequence on [-20, 2), past the ends at 0 octaves
-// and above, and folds the first and last value written each block into a checksum.
+// and above, and folds the first and last value written each buffer into a checksum.
 
 #include <array>
 #include <cinttypes>

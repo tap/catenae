@@ -296,7 +296,7 @@ namespace {
 
     template <typename T>
     catenae::biquad<T, 2, 2> k_weighting_stereo() {
-        return catenae::biquad<T, 2, 2>{*catenae::k_weighting_design<T>::make(48000.0)};
+        return catenae::biquad<T, 2, 2>{*catenae::k_weighting_design<T>::from_spec(catenae::loudness_spec{48000.0})};
     }
 
     // ---- The equations ----
@@ -305,7 +305,7 @@ namespace {
     TYPED_TEST(agc_formats, TheStageIsItsEquations) {
         using sample     = TypeParam;
         using stage_t    = catenae::agc<sample, 2>;
-        const auto stage = stage_t::make(short_times(), {1.0, 0.5});
+        const auto stage = stage_t::from_spec(short_times(), {1.0, 0.5});
         ASSERT_TRUE(stage.has_value());
         const std::vector<sample> x =
             bursts<sample>(2, {-70.0, -55.0, -47.0, -30.0, -10.0, 0.0, -35.0, -80.0, -20.0, 6.0, -44.0}, 700, 300, 1);
@@ -344,13 +344,13 @@ namespace {
     // @relation(CAT-AGC-011, CAT-AGC-013, scope=function)
     TYPED_TEST(agc_formats, TheHarnessHolds) {
         using sample     = TypeParam;
-        const auto plain = catenae::agc<sample, 2>::make(short_times(), {1.0, 0.5});
+        const auto plain = catenae::agc<sample, 2>::from_spec(short_times(), {1.0, 0.5});
         ASSERT_TRUE(plain.has_value());
         harness_holds(*plain);
         using bq              = catenae::biquad<sample, 2, 2>;
-        const auto one        = catenae::agc<sample, 2, bq, 1>::make(short_times(), k_weighting_stereo<sample>());
-        const auto seven      = catenae::agc<sample, 2, bq, 7>::make(short_times(), k_weighting_stereo<sample>());
-        const auto sixty_four = catenae::agc<sample, 2, bq>::make(short_times(), k_weighting_stereo<sample>());
+        const auto one        = catenae::agc<sample, 2, bq, 1>::from_spec(short_times(), k_weighting_stereo<sample>());
+        const auto seven      = catenae::agc<sample, 2, bq, 7>::from_spec(short_times(), k_weighting_stereo<sample>());
+        const auto sixty_four = catenae::agc<sample, 2, bq>::from_spec(short_times(), k_weighting_stereo<sample>());
         ASSERT_TRUE(one.has_value() && seven.has_value() && sixty_four.has_value());
         harness_holds(*one);
         harness_holds(*seven);
@@ -373,28 +373,28 @@ namespace {
 
     // @relation(CAT-AGC-011, scope=function)
     TYPED_TEST(agc_formats, AnyDivisionIntoCallsAtAnyBlockInPlaceOrNot) {
-        using sample                = TypeParam;
-        using bq                    = catenae::biquad<sample, 2, 2>;
-        const std::vector<sample> x = bursts<sample>(2, {-30.0, -60.0, -15.0, -45.0, -5.0}, 900, 200, 3);
-        const auto                whole =
-            output_of(*catenae::agc<sample, 2, bq>::make(short_times(), k_weighting_stereo<sample>()), x, 1, false);
+        using sample                    = TypeParam;
+        using bq                        = catenae::biquad<sample, 2, 2>;
+        const std::vector<sample> x     = bursts<sample>(2, {-30.0, -60.0, -15.0, -45.0, -5.0}, 900, 200, 3);
+        const auto                whole = output_of(
+            *catenae::agc<sample, 2, bq>::from_spec(short_times(), k_weighting_stereo<sample>()), x, 1, false);
         for (const bool in_place : {false, true}) {
             for (std::uint32_t seed = 2; seed < 6; ++seed) {
                 EXPECT_TRUE(catenae_test::bit_equal(
-                    output_of(*catenae::agc<sample, 2, bq, 1>::make(short_times(), k_weighting_stereo<sample>()), x,
-                              seed, in_place),
+                    output_of(*catenae::agc<sample, 2, bq, 1>::from_spec(short_times(), k_weighting_stereo<sample>()),
+                              x, seed, in_place),
                     whole));
                 EXPECT_TRUE(catenae_test::bit_equal(
-                    output_of(*catenae::agc<sample, 2, bq, 7>::make(short_times(), k_weighting_stereo<sample>()), x,
-                              seed, in_place),
+                    output_of(*catenae::agc<sample, 2, bq, 7>::from_spec(short_times(), k_weighting_stereo<sample>()),
+                              x, seed, in_place),
                     whole));
                 EXPECT_TRUE(catenae_test::bit_equal(
-                    output_of(*catenae::agc<sample, 2, bq>::make(short_times(), k_weighting_stereo<sample>()), x, seed,
-                              in_place),
+                    output_of(*catenae::agc<sample, 2, bq>::from_spec(short_times(), k_weighting_stereo<sample>()), x,
+                              seed, in_place),
                     whole));
             }
         }
-        const auto plain = *catenae::agc<sample, 2>::make(short_times());
+        const auto plain = *catenae::agc<sample, 2>::from_spec(short_times());
         const auto alone = output_of(plain, x, 1, false);
         for (std::uint32_t seed = 2; seed < 6; ++seed) {
             EXPECT_TRUE(catenae_test::bit_equal(output_of(plain, x, seed, true), alone));
@@ -408,7 +408,7 @@ namespace {
         using sample     = TypeParam;
         using bq         = catenae::biquad<sample, 2, 2>;
         using stage_t    = catenae::agc<sample, 2, bq>;
-        const auto stage = stage_t::make(short_times(), k_weighting_stereo<sample>());
+        const auto stage = stage_t::from_spec(short_times(), k_weighting_stereo<sample>());
         ASSERT_TRUE(stage.has_value());
         for (const int fill : {0x00, 0xA5, 0xFF}) {
             typename stage_t::state st;
@@ -547,7 +547,7 @@ namespace {
         const agc_spec spec =
             short_times().with_max_gain_db(0.0).with_min_gain_db(0.0).with_attack_frames(64.0).with_release_frames(
                 128.0);
-        const auto stage = catenae::agc<sample, 1>::make(spec);
+        const auto stage = catenae::agc<sample, 1>::from_spec(spec);
         ASSERT_TRUE(stage.has_value());
         for (const double start : {1.0, -1.0}) {
             running<catenae::agc<sample, 1>> r(*stage);
@@ -579,7 +579,7 @@ namespace {
     TYPED_TEST(agc_formats, UnderTheGateTheGainKeepsItsBitsAcrossCalls) {
         using sample     = TypeParam;
         using stage_t    = catenae::agc<sample, 2>;
-        const auto stage = stage_t::make(short_times());
+        const auto stage = stage_t::from_spec(short_times());
         ASSERT_TRUE(stage.has_value());
         const sample gate = stage->design().numbers().gate;
         for (const std::size_t call : {std::size_t{1}, std::size_t{17}, std::size_t{4096}}) {
@@ -609,9 +609,10 @@ namespace {
 
     // @relation(CAT-AGC-010, scope=function)
     TYPED_TEST(agc_formats, AtUnityTheOutputIsTheInputBitForBit) {
-        using sample     = TypeParam;
-        const auto stage = catenae::agc<sample, 2>::make(short_times().with_max_gain_db(0.0).with_min_gain_db(0.0));
-        const auto x     = bursts<sample>(2, {-80.0, -40.0, -10.0, 0.0, 12.0}, 1000, 100, 7);
+        using sample = TypeParam;
+        const auto stage =
+            catenae::agc<sample, 2>::from_spec(short_times().with_max_gain_db(0.0).with_min_gain_db(0.0));
+        const auto x = bursts<sample>(2, {-80.0, -40.0, -10.0, 0.0, 12.0}, 1000, 100, 7);
         ASSERT_TRUE(stage.has_value());
         for (const bool in_place : {false, true}) {
             EXPECT_TRUE(catenae_test::bit_equal(output_of(*stage, x, 3, in_place), x));
@@ -622,7 +623,7 @@ namespace {
     TYPED_TEST(agc_formats, WhenASignalStops) {
         using sample     = TypeParam;
         using stage_t    = catenae::agc<sample, 1>;
-        const auto stage = stage_t::make(short_times());
+        const auto stage = stage_t::from_spec(short_times());
         ASSERT_TRUE(stage.has_value());
         const auto& n = stage->design().numbers();
         for (const double level : {-10.0, -30.0, -45.0}) {
@@ -676,7 +677,7 @@ namespace {
     template <typename T>
     double settled_off(const agc_spec& spec, double level, std::size_t frames) {
         using stage_t    = catenae::agc<T, 1>;
-        const auto stage = stage_t::make(spec);
+        const auto stage = stage_t::from_spec(spec);
         EXPECT_TRUE(stage.has_value());
         const auto&      n = stage->design().numbers();
         running<stage_t> r(*stage);
@@ -772,7 +773,7 @@ namespace {
                                           .with_gate_frames(0.0)
                                           .with_attack_frames(attack)
                                           .with_release_frames(release);
-                const auto stage = catenae::agc<sample, 1>::make(spec);
+                const auto stage = catenae::agc<sample, 1>::from_spec(spec);
                 ASSERT_TRUE(stage.has_value());
                 worst = std::max(worst, times_missed(*stage, attack, release));
             }
@@ -781,11 +782,11 @@ namespace {
         std::printf("[ measured ] agc %s, the gain's times: %.3g of the distance at worst\n",
                     sizeof(sample) == 4 ? "float" : "double", worst);
         // Times of 0: the gain asked for, within an ulp, after one frame.
-        const auto now = catenae::agc<sample, 1>::make(short_times()
-                                                           .with_integration_frames(0.0)
-                                                           .with_gate_frames(0.0)
-                                                           .with_attack_frames(0.0)
-                                                           .with_release_frames(0.0));
+        const auto now = catenae::agc<sample, 1>::from_spec(short_times()
+                                                                .with_integration_frames(0.0)
+                                                                .with_gate_frames(0.0)
+                                                                .with_attack_frames(0.0)
+                                                                .with_release_frames(0.0));
         ASSERT_TRUE(now.has_value());
         for (const double level : {-26.0, -14.0}) {
             running<catenae::agc<sample, 1>> r(*now);
@@ -802,7 +803,7 @@ namespace {
         double worst = 0.0;
         for (const double integration : {96.0, 95.5}) {
             for (const double gate_frames : {16.0, 15.75}) {
-                const auto stage = catenae::agc<sample, 1>::make(
+                const auto stage = catenae::agc<sample, 1>::from_spec(
                     short_times().with_integration_frames(integration).with_gate_frames(gate_frames));
                 ASSERT_TRUE(stage.has_value());
                 running<catenae::agc<sample, 1>> r(*stage);
@@ -833,7 +834,7 @@ namespace {
     template <typename T>
     double largest_rise(const agc_spec& spec, double from, double to, std::size_t settle, std::size_t frames,
                         std::size_t window) {
-        const auto                  stage = catenae::agc<T, 1>::make(spec);
+        const auto                  stage = catenae::agc<T, 1>::from_spec(spec);
         running<catenae::agc<T, 1>> r(*stage);
         std::vector<T>              x = square<T>(1, settle, from);
         r.run_all(x, 4096);
@@ -871,14 +872,15 @@ namespace {
         using sample = TypeParam;
         // A tone at 50 Hz under a high-pass at 1 kHz: under the gate with the weighting, over it
         // without. With it the gain holds at unity and the output is the input.
-        using hp         = catenae::biquad<sample, 1>;
-        const auto hpass = catenae::biquad_design<sample>::make(catenae::biquad_spec{}
-                                                                    .with_response(catenae::biquad_response::highpass)
-                                                                    .with_frequency(1000.0 / 48000.0)
-                                                                    .with_q(0.7071));
+        using hp = catenae::biquad<sample, 1>;
+        const auto hpass =
+            catenae::biquad_design<sample>::from_spec(catenae::biquad_spec{}
+                                                          .with_response(catenae::biquad_response::highpass)
+                                                          .with_frequency(1000.0 / 48000.0)
+                                                          .with_q(0.7071));
         ASSERT_TRUE(hpass.has_value());
-        const auto weighted = catenae::agc<sample, 1, hp>::make(short_times(), hp{*hpass});
-        const auto plain    = catenae::agc<sample, 1>::make(short_times());
+        const auto weighted = catenae::agc<sample, 1, hp>::from_spec(short_times(), hp{*hpass});
+        const auto plain    = catenae::agc<sample, 1>::from_spec(short_times());
         ASSERT_TRUE(weighted.has_value() && plain.has_value());
         std::vector<sample> tone(9600);
         for (std::size_t i = 0; i < tone.size(); ++i) {
@@ -907,20 +909,20 @@ namespace {
             }
             EXPECT_GT(md.moved, std::size_t{100});
         };
-        check_against(*catenae::agc<sample, 2, catenae::biquad<sample, 2, 2>, 7>::make(short_times(),
-                                                                                       k_weighting_stereo<sample>()),
+        check_against(*catenae::agc<sample, 2, catenae::biquad<sample, 2, 2>, 7>::from_spec(
+                          short_times(), k_weighting_stereo<sample>()),
                       k_weighting_stereo<sample>());
         using sides = catenae::mix<sample, 2, 2>;
         const sides ms{{sample(0.5), sample(0.5), sample(0.5), sample(-0.5)}, 0};
-        check_against(*catenae::agc<sample, 2, sides, 5>::make(short_times(), ms), ms);
+        check_against(*catenae::agc<sample, 2, sides, 5>::from_spec(short_times(), ms), ms);
     }
 
     // @relation(CAT-AGC-019, CAT-AGC-020, scope=function)
     TYPED_TEST(agc_formats, ADesignSetBetweenCalls) {
         using sample      = TypeParam;
         using stage_t     = catenae::agc<sample, 2>;
-        auto       stage  = *stage_t::make(short_times());
-        const auto narrow = catenae::agc_design<sample, 2>::make(
+        auto       stage  = *stage_t::from_spec(short_times());
+        const auto narrow = catenae::agc_design<sample, 2>::from_spec(
             short_times().with_max_gain_db(3.0).with_min_gain_db(-3.0).with_attack_frames(96.0), {1.0, 0.25});
         ASSERT_TRUE(narrow.has_value());
         running<stage_t> r(stage);
@@ -967,8 +969,8 @@ namespace {
         std::vector<float> xf(xd.size());
         std::transform(xd.begin(), xd.end(), xf.begin(), [](double v) { return static_cast<float>(v); });
         std::vector<double>              xdd(xf.begin(), xf.end()); // the same input, exactly, in double
-        running<catenae::agc<float, 2>>  f(*catenae::agc<float, 2>::make(short_times(), {1.0, 0.5}));
-        running<catenae::agc<double, 2>> d(*catenae::agc<double, 2>::make(short_times(), {1.0, 0.5}));
+        running<catenae::agc<float, 2>>  f(*catenae::agc<float, 2>::from_spec(short_times(), {1.0, 0.5}));
+        running<catenae::agc<double, 2>> d(*catenae::agc<double, 2>::from_spec(short_times(), {1.0, 0.5}));
         double                           worst = 0.0;
         for (std::size_t at = 0; at < xf.size() / 2; ++at) {
             f.run(xf.data() + at * 2, xf.data() + at * 2, 1);
@@ -983,10 +985,10 @@ namespace {
     TYPED_TEST(agc_formats, FiveChannelsWeighedAsBs1770Weighs) {
         using sample = TypeParam;
         using kw     = catenae::biquad<sample, 5, 2>;
-        const kw       k{*catenae::k_weighting_design<sample>::make(48000.0)};
+        const kw       k{*catenae::k_weighting_design<sample>::from_spec(catenae::loudness_spec{48000.0})};
         const agc_spec spec  = short_times().with_release_frames(480.0);
-        const auto     bs    = catenae::agc<sample, 5, kw>::make(spec, {1.0, 1.0, 1.0, 1.41, 1.41}, k);
-        const auto     equal = catenae::agc<sample, 5, kw>::make(spec, k);
+        const auto     bs    = catenae::agc<sample, 5, kw>::from_spec(spec, {1.0, 1.0, 1.0, 1.41, 1.41}, k);
+        const auto     equal = catenae::agc<sample, 5, kw>::from_spec(spec, k);
         ASSERT_TRUE(bs.has_value() && equal.has_value());
         // A 997 Hz tone in the surrounds alone, for 20 times the release: two copies of it, which the
         // M55's heap holds in double.
@@ -1005,7 +1007,7 @@ namespace {
         EXPECT_NEAR(b.gain_db() - a.gain_db(), 10.0 * std::log10(1.41), 0.01);
     }
 
-    // The stage make() makes is the stage of the designer's design, bit for bit in what it writes,
+    // The stage from_spec() makes is the stage of the designer's design, bit for bit in what it writes,
     // and a spec the designer refuses is refused with its status; with a weighting as without.
     // @relation(CAT-STAGE-017, scope=function)
     TEST(agc, AStageIsMadeAsItsDesignIs) {
@@ -1013,24 +1015,25 @@ namespace {
         const agc_spec bad  = good.with_min_gain_db(1.0);
         const auto     x    = bursts<float>(2, {-30.0, -60.0, -10.0}, 600, 100, 17);
         using plain         = catenae::agc<float, 2>;
-        const auto made     = plain::make(good, {1.0, 0.5});
-        const auto design   = plain::design_type::make(good, {1.0, 0.5});
+        const auto made     = plain::from_spec(good, {1.0, 0.5});
+        const auto design   = plain::design_type::from_spec(good, {1.0, 0.5});
         ASSERT_TRUE(made.has_value() && design.has_value());
         EXPECT_TRUE(catenae_test::bit_equal(output_of(*made, x, 3, false), output_of(plain{*design}, x, 3, false)));
-        EXPECT_EQ(plain::make(bad).error(), plain::design_type::make(bad).error());
+        EXPECT_EQ(plain::from_spec(bad).error(), plain::design_type::from_spec(bad).error());
         using weighted  = catenae::agc<float, 2, catenae::biquad<float, 2, 2>>;
-        const auto with = weighted::make(good, k_weighting_stereo<float>());
+        const auto with = weighted::from_spec(good, k_weighting_stereo<float>());
         ASSERT_TRUE(with.has_value());
         EXPECT_TRUE(catenae_test::bit_equal(
             output_of(*with, x, 3, false),
-            output_of(weighted{*weighted::design_type::make(good), k_weighting_stereo<float>()}, x, 3, false)));
-        EXPECT_EQ(weighted::make(bad, k_weighting_stereo<float>()).error(), plain::design_type::make(bad).error());
+            output_of(weighted{*weighted::design_type::from_spec(good), k_weighting_stereo<float>()}, x, 3, false)));
+        EXPECT_EQ(weighted::from_spec(bad, k_weighting_stereo<float>()).error(),
+                  plain::design_type::from_spec(bad).error());
     }
 
     // @relation(CAT-AGC-023, scope=function)
     TEST(agc, ItsBuffersAndItsWeightingAreCheckedAtTheAuditLevel) {
         using stage_t    = catenae::agc<float, 2>;
-        const auto stage = stage_t::make(short_times());
+        const auto stage = stage_t::from_spec(short_times());
         ASSERT_TRUE(stage.has_value());
         typename stage_t::state     st;
         typename stage_t::workspace ws{};
@@ -1094,17 +1097,18 @@ namespace {
         using viewing = catenae_fixtures::table_gain<2>;
         EXPECT_TRUE((catenae::holds_view<catenae::agc<float, 2, viewing>>::value));
         EXPECT_FALSE((catenae::is_chain<catenae::agc<float, 2, viewing>>::value));
-        const auto strip = catenae::chain(k_weighting_stereo<float>()) | catenae::gain<float, 2>{1.0f, 0};
-        using strip_t    = std::remove_const_t<decltype(strip)>;
-        EXPECT_TRUE((catenae::is_chain<catenae::agc<float, 2, strip_t>>::value));
-        EXPECT_FALSE((catenae::holds_view<catenae::agc<float, 2, strip_t>>::value));
+        const auto strip      = catenae::chain(k_weighting_stereo<float>()) | catenae::gain<float, 2>{1.0f, 0};
+        using channel_strip_t = std::remove_const_t<decltype(strip)>;
+        EXPECT_TRUE((catenae::is_chain<catenae::agc<float, 2, channel_strip_t>>::value));
+        EXPECT_FALSE((catenae::holds_view<catenae::agc<float, 2, channel_strip_t>>::value));
         // A chain as the weighting runs as any weighting does.
-        const auto around = catenae::agc<float, 2, strip_t>::make(short_times(), strip);
+        const auto around = catenae::agc<float, 2, channel_strip_t>::from_spec(short_times(), strip);
         ASSERT_TRUE(around.has_value());
         const auto x = bursts<float>(2, {-30.0, -60.0, -10.0}, 600, 100, 11);
         EXPECT_TRUE(catenae_test::bit_equal(
             output_of(*around, x, 3, true),
-            output_of(*catenae::agc<float, 2, bq>::make(short_times(), k_weighting_stereo<float>()), x, 5, false)));
+            output_of(*catenae::agc<float, 2, bq>::from_spec(short_times(), k_weighting_stereo<float>()), x, 5,
+                      false)));
     }
 
     // @relation(CAT-AGC-038, scope=function)
@@ -1115,8 +1119,8 @@ namespace {
                                   .with_gate_frames(16.0)
                                   .with_attack_frames(64.0)
                                   .with_release_frames(128.0);
-        running<catenae::agc<sample, 1>> mono(*catenae::agc<sample, 1>::make(spec));
-        running<catenae::agc<sample, 2>> stereo(*catenae::agc<sample, 2>::make(spec));
+        running<catenae::agc<sample, 1>> mono(*catenae::agc<sample, 1>::from_spec(spec));
+        running<catenae::agc<sample, 2>> stereo(*catenae::agc<sample, 2>::from_spec(spec));
         std::vector<word_of<sample>>     one = square<sample>(1, 60 * 128, -30.0);
         std::vector<word_of<sample>>     two = square<sample>(2, 60 * 128, -30.0);
         mono.run_all(one, 1000);
@@ -1128,7 +1132,7 @@ namespace {
     TYPED_TEST(agc_formats, AFrameThatIsNotFiniteMovesNothing) {
         using sample  = TypeParam;
         using stage_t = catenae::agc<sample, 2>;
-        running<stage_t>    r(*stage_t::make(short_times()));
+        running<stage_t>    r(*stage_t::from_spec(short_times()));
         std::vector<sample> x = bursts<sample>(2, {-30.0}, 2000, 0, 12);
         r.run_all(x, 500);
         std::vector<std::array<sample, 2>> frames = {{std::numeric_limits<sample>::quiet_NaN(), sample(0.1)},
@@ -1153,7 +1157,7 @@ namespace {
         // A weighting the NaN poisons: the gain keeps its bits on every later frame, until reset.
         using bq = catenae::biquad<sample, 2, 2>;
         running<catenae::agc<sample, 2, bq>> w(
-            *catenae::agc<sample, 2, bq>::make(short_times(), k_weighting_stereo<sample>()));
+            *catenae::agc<sample, 2, bq>::from_spec(short_times(), k_weighting_stereo<sample>()));
         std::vector<sample> y = bursts<sample>(2, {-30.0}, 2000, 0, 13);
         w.run_all(y, 500);
         std::array<sample, 2> nan{std::numeric_limits<sample>::quiet_NaN(), sample{0}};
@@ -1268,7 +1272,7 @@ namespace {
     // @relation(CAT-AGC-033, scope=function)
     TYPED_TEST(agc_limits, NoiseAboveTheGateIsBroughtToTheTarget) {
         using sample = TypeParam;
-        running<catenae::agc<sample, 1>> r(*catenae::agc<sample, 1>::make(microphone()));
+        running<catenae::agc<sample, 1>> r(*catenae::agc<sample, 1>::from_spec(microphone()));
         noise                            s(21);
         std::vector<word_of<sample>>     x(60 * 48000);
         for (word_of<sample>& v : x) {
@@ -1291,7 +1295,7 @@ namespace {
         int            k = 0;
         for (const double level : {-20.0, -40.0, -48.0}) {
             const speech                     s = speech_at(240.0, level, 5.0, -76.0, 7);
-            running<catenae::agc<sample, 1>> r(*catenae::agc<sample, 1>::make(wide));
+            running<catenae::agc<sample, 1>> r(*catenae::agc<sample, 1>::from_spec(wide));
             std::vector<word_of<sample>>     y = as<sample>(s.x);
             r.run_all(y, 4800);
             out[k++] = level_of<sample>(y, s.kind, 0, 120 * 48000);
@@ -1311,7 +1315,7 @@ namespace {
         double under[2];
         int    k = 0;
         for (const double fm : {1.0, 8.0}) {
-            running<catenae::agc<sample, 1>> r(*catenae::agc<sample, 1>::make(microphone()));
+            running<catenae::agc<sample, 1>> r(*catenae::agc<sample, 1>::from_spec(microphone()));
             noise                            s(11);
             std::vector<word_of<sample>>     x(120 * 48000);
             for (std::size_t i = 0; i < x.size(); ++i) {
@@ -1328,7 +1332,7 @@ namespace {
                     name_of<sample>(), under[0], under[1]);
         // Tones: the ripple of a sine's square biases the settled gain down, the more the lower.
         for (const double hz : {50.0, 100.0, 1000.0}) {
-            running<catenae::agc<sample, 1>> r(*catenae::agc<sample, 1>::make(microphone()));
+            running<catenae::agc<sample, 1>> r(*catenae::agc<sample, 1>::from_spec(microphone()));
             std::vector<word_of<sample>>     x(60 * 48000);
             for (std::size_t i = 0; i < x.size(); ++i) {
                 x[i] = to<sample>(amp(-37.0) * std::sin(2.0 * k_pi * hz * static_cast<double>(i) / 48000.0));
@@ -1345,7 +1349,7 @@ namespace {
     // @relation(CAT-AGC-036, scope=function)
     TYPED_TEST(agc_limits, AnOnsetIsOverTheTargetUntilTheGainFalls) {
         using sample = TypeParam;
-        running<catenae::agc<sample, 1>> r(*catenae::agc<sample, 1>::make(microphone()));
+        running<catenae::agc<sample, 1>> r(*catenae::agc<sample, 1>::from_spec(microphone()));
         noise                            s(13);
         std::vector<word_of<sample>>     x(60 * 48000);
         for (word_of<sample>& v : x) {
@@ -1390,7 +1394,7 @@ namespace {
             else {
                 x = speech_at(120.0, -36.0, 5.0, -76.0, 17).x;
             }
-            const auto                       stage = catenae::agc<sample, 1>::make(microphone());
+            const auto                       stage = catenae::agc<sample, 1>::from_spec(microphone());
             const auto                       gate  = stage->design().numbers().gate;
             running<catenae::agc<sample, 1>> r(*stage);
             long                             t3    = -1;
@@ -1431,10 +1435,11 @@ namespace {
                                   .with_attack_frames(48000.0)
                                   .with_release_frames(144000.0);
         using meter_t    = catenae::loudness_meter<sample, 2, 960, 5>;
-        const auto meter = meter_t::make(48000.0);
+        const auto meter = meter_t::from_spec(catenae::loudness_spec{48000.0});
         ASSERT_TRUE(meter.has_value());
         const auto loudness_after = [&meter](const agc_spec& s, double tone_db, double seconds) {
-            running<catenae::agc<sample, 2, kw>> r(*catenae::agc<sample, 2, kw>::make(s, k_weighting_stereo<sample>()));
+            running<catenae::agc<sample, 2, kw>> r(
+                *catenae::agc<sample, 2, kw>::from_spec(s, k_weighting_stereo<sample>()));
             auto                st = std::make_unique<typename meter_t::state>(typename meter_t::state{});
             std::vector<sample> x(2 * 4800);
             const auto          frames = static_cast<std::size_t>(seconds * 48000.0);
@@ -1508,8 +1513,9 @@ namespace {
     /// The programme's strip in q31: the example's spec, its leveler K-weighted in Q4.27 over the
     /// detector's copy, then the example's ceiling in q31.
     auto programme_strip_q31() {
-        const programme_weighting_q31_t weighting{*catenae::k_weighting_design<catenae::q4_27>::make(48000.0)};
-        return *programme_agc_q31_t::make(example::programme_spec, weighting)
+        const programme_weighting_q31_t weighting{
+            *catenae::k_weighting_design<catenae::q4_27>::from_spec(catenae::loudness_spec{48000.0})};
+        return *programme_agc_q31_t::from_spec(example::programme_spec, weighting)
                | catenae::limiter<catenae::q31, 2, 48>{example::ceiling_design_q31};
     }
 
@@ -1523,13 +1529,13 @@ namespace {
             EXPECT_EQ(example::programme_strip.process(*memory, in, out), in.size() / 2);
             return out;
         }
-        const auto strip = programme_strip_q31();
-        using strip_t    = decltype(strip);
+        const auto strip      = programme_strip_q31();
+        using channel_strip_t = decltype(strip);
         std::vector<word_of<catenae::q31>> x(in.size());
         std::vector<word_of<catenae::q31>> y(in.size());
         std::transform(in.begin(), in.end(), x.begin(),
                        [](float v) { return to<catenae::q31>(static_cast<double>(v)); });
-        auto memory = std::make_unique<catenae::memory_of<strip_t>>();
+        auto memory = std::make_unique<catenae::memory_of<channel_strip_t>>();
         strip.reset(memory->state);
         EXPECT_EQ(strip.process(*memory, x, y), in.size() / 2);
         std::transform(y.begin(), y.end(), out.begin(),

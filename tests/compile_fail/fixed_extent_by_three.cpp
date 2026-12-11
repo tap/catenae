@@ -1,8 +1,8 @@
 // Copyright 2026 Timothy Place
 //
-// A decimator by 3 (input group 3) given a fixed block of 64 frames.
+// A decimator by 3 (input group 3) given a fixed extent of 64 frames.
 // @relation(CAT-CHAIN-015, scope=line)
-// Expect: a fixed block must be a whole number of the chain's input groups; wrap the chain in steady
+// Expect: a fixed extent must be a whole number of the chain's input groups; wrap the chain in steady
 
 #include <array>
 

@@ -49,7 +49,7 @@
  *
  *   catenae_c_<name>_<maker>(configuration, size, parameters...)
  *                                                   a configuration made from numbers (D37), in
- *                                                   the caller's storage, or the make() status
+ *                                                   the caller's storage, or the from_spec() status
  *   catenae_c_<name>_<maker>_layout(design_layout)  for a table design: its table's and its
  *                                                   designer's scratch's sizes and alignments
  *   catenae_c_<name>_<maker>(table, size, scratch, size, configuration, size, parameters...)
@@ -86,13 +86,13 @@ extern "C" {
 #define CATENAE_C_API
 #endif
 
-/* What a call returns. The first four are catenae::status's (catenae/expected.h): a make() that
+/* What a call returns. The first four are catenae::status's (catenae/expected.h): a from_spec() that
  * cannot meet its arguments returns its own reason. */
 typedef int catenae_c_status;
 #define CATENAE_C_OK 0               /* done */
-#define CATENAE_C_INVALID_ARGUMENT 1 /* make(): an argument no design can be made from */
-#define CATENAE_C_OUT_OF_RANGE 2     /* make(): an argument outside the range the design supports */
-#define CATENAE_C_UNSUPPORTED 3      /* make(): a combination the build or the format does not provide */
+#define CATENAE_C_INVALID_ARGUMENT 1 /* from_spec(): an argument no design can be made from */
+#define CATENAE_C_OUT_OF_RANGE 2     /* from_spec(): an argument outside the range the design supports */
+#define CATENAE_C_UNSUPPORTED 3      /* from_spec(): a combination the build or the format does not provide */
 #define CATENAE_C_WRONG_SIZE 4       /* a size is not the entry's on this target and build */
 #define CATENAE_C_MISALIGNED 5       /* storage is not aligned as the entry needs */
 #define CATENAE_C_NOT_WHOLE_FRAMES 6 /* values that are not a whole number of frames */

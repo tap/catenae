@@ -44,7 +44,7 @@
 /// Every channel takes the one control; `run_held` holds its last value, the rest corner before
 /// any. A control that does not move is the filter of the fit's `g`, not the designer's `tan`, so
 /// it is the designed stage within the corner's error; under a moving control, and on a ramp's
-/// words, a fixed-point state can pass what `make()` counted and saturate. A control at audio
+/// words, a fixed-point state can pass what `from_spec()` counted and saturate. A control at audio
 /// rate makes components at sums and differences that nothing band-limits.
 ///
 /// | Contract    |                                                                                                    |
@@ -125,10 +125,10 @@ class svf : public one_to_one {
     explicit constexpr svf(const design_type& design) noexcept
     : m_design(design) {}
 
-    /// The stage of the design `design_type::make(spec)` makes, or the designer's status.
+    /// The stage of the design `design_type::from_spec(spec)` makes, or the designer's status.
     /// Outside the audio path.
-    static expected<svf, status> make(const svf_spec<S>& spec) noexcept {
-        return made<svf>(design_type::make(spec));
+    static expected<svf, status> from_spec(const svf_spec<S>& spec) noexcept {
+        return made<svf>(design_type::from_spec(spec));
     }
 
     /// The design it runs, or is going to.
@@ -317,7 +317,7 @@ class svf : public one_to_one {
     }
 
     /// `frames` frames at the state's own words, a channel at a time: the words and a channel's
-    /// two values a section are locals for the block, which a store through `to` cannot reach.
+    /// two values a section are locals over those frames, which a store through `to` cannot reach.
     static void steady(state& st, const value_type* from, value_type* to, std::size_t frames) noexcept {
         const std::array<row_type, Sections>  rows    = st.goal;
         const std::array<pair_type, Sections> derived = st.derived;
@@ -385,10 +385,10 @@ class svf<S, Ch, Sections, svf_control::frequency> : public one_to_one {
     explicit constexpr svf(const design_type& design) noexcept
     : m_design(design) {}
 
-    /// The stage of the design `design_type::make(spec, range)` makes, or the designer's status.
+    /// The stage of the design `design_type::from_spec(spec, range)` makes, or the designer's status.
     /// Outside the audio path.
-    static expected<svf, status> make(const svf_spec<S>& spec, const svf_control_range<S>& range) noexcept {
-        return made<svf>(design_type::make(spec, range));
+    static expected<svf, status> from_spec(const svf_spec<S>& spec, const svf_control_range<S>& range) noexcept {
+        return made<svf>(design_type::from_spec(spec, range));
     }
 
     /// The design it runs, or is going to.

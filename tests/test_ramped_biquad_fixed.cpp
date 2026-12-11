@@ -46,14 +46,14 @@ namespace {
 
     template <typename S, std::size_t Order>
     catenae::biquad_design<S, Order / 2> butterworth_at(double fc) {
-        const auto d = catenae::butterworth_design<S, Order>::make(fc);
+        const auto d = catenae::butterworth_design<S, Order>::from_spec(catenae::butterworth_spec{fc});
         EXPECT_TRUE(d.has_value()) << Order << " at " << fc;
         return *d;
     }
 
     template <typename S>
     catenae::biquad_design<S> cookbook(biquad_response r, double f0, double q, double g = 0.0) {
-        const auto d = catenae::biquad_design<S>::make({r, f0, q, g});
+        const auto d = catenae::biquad_design<S>::from_spec({r, f0, q, g});
         EXPECT_TRUE(d.has_value()) << static_cast<int>(r) << " at " << f0 << ", Q " << q << ", " << g << " dB";
         return *d;
     }
@@ -348,7 +348,7 @@ namespace {
         }
     }
 
-    // A ramp that ends inside a call hands over to the block kernel in the same call, and from the
+    // A ramp that ends inside a call hands over to the buffer's kernel in the same call, and from the
     // frame after the ramp's last the stage is biquad of the new filter on the histories as they
     // stand, in place or apart.
     // @relation(CAT-RAMPED-BIQUAD-003, scope=function)

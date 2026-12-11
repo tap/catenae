@@ -63,7 +63,7 @@ namespace {
         return std::memcmp(&a, &b, sizeof(S)) == 0;
     }
 
-    /// The comparison, made block by block as the outputs arrive: channel 0 carries the burst,
+    /// The comparison, made buffer by buffer as the outputs arrive: channel 0 carries the burst,
     /// and the other channel is its twin's throughout.
     template <typename S>
     struct burst_tally {

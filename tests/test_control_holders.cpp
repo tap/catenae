@@ -17,8 +17,8 @@
 #include "catenae/chain.h"
 #include "catenae/emit.h"
 #include "catenae/gain.h"
-#include "catenae/inject.h"
 #include "catenae/named.h"
+#include "catenae/overlay.h"
 #include "catenae/oversample.h"
 #include "catenae/parallel.h"
 #include "catenae/planar_section.h"
@@ -29,9 +29,9 @@
 
 namespace {
 
-    using catenae_fixtures::block_stage;
     using catenae_fixtures::counter;
     using catenae_fixtures::envelope;
+    using catenae_fixtures::segmented_stage;
     using catenae_fixtures::swept;
     namespace unit = catenae::unit;
 
@@ -42,7 +42,7 @@ namespace {
 
     // @relation(CAT-STEADY-006, CAT-CONTROL-003, scope=function)
     TEST(control_holders, SteadyCarriesAControlToAStageAheadOfItsBlockStage) {
-        constexpr auto config = swept<2>{} | block_stage<2, 16>{};
+        constexpr auto config = swept<2>{} | segmented_stage<2, 16>{};
         using config_t        = std::remove_const_t<decltype(config)>;
         using steady_t        = catenae::steady<config_t>;
         static_assert(
@@ -102,8 +102,8 @@ namespace {
             EXPECT_EQ(strip.stage_state<env>(m->state).level, 1.0f) << "a member of the chain";
         }
         {
-            // A chain joined by | is flattened; one of its own block stays a chain inside.
-            constexpr auto inner = catenae::with_block<32>(catenae::gain<float, 2>{1.0f, 0} | env{});
+            // A chain joined by | is flattened; one of its own chunk stays a chain inside.
+            constexpr auto inner = catenae::with_chunk<32>(catenae::gain<float, 2>{1.0f, 0} | env{});
             using inner_t        = std::remove_const_t<decltype(inner)>;
             const auto strip     = catenae::gain<float, 2>{1.0f, 0} | inner;
             auto       m         = std::make_unique<catenae::memory_of<decltype(strip)>>();
@@ -113,7 +113,7 @@ namespace {
             EXPECT_EQ(inner_t::stage_state<env>(inner_state).level, 1.0f) << "inside a chain inside it";
         }
         {
-            constexpr auto config = env{} | block_stage<2, 16>{};
+            constexpr auto config = env{} | segmented_stage<2, 16>{};
             using config_t        = std::remove_const_t<decltype(config)>;
             using steady_t        = catenae::steady<config_t>;
             const auto strip      = catenae::gain<float, 2>{1.0f, 0} | steady_t{config};
@@ -157,18 +157,18 @@ namespace {
         }
         {
             using emit_t     = catenae::emit<2, counter<2>>;
-            using inject_t   = catenae::inject<2, counter<2>>;
-            const auto strip = catenae::gain<float, 2>{1.0f, 0} | emit_t{counter<2>{}} | inject_t{counter<2>{}};
+            using overlay_t  = catenae::overlay<2, counter<2>>;
+            const auto strip = catenae::gain<float, 2>{1.0f, 0} | emit_t{counter<2>{}} | overlay_t{counter<2>{}};
             auto       m     = std::make_unique<catenae::memory_of<decltype(strip)>>();
             strip.reset(m->state);
             strip.stage<emit_t>().generator().jump(strip.stage_state<emit_t>(m->state));
-            strip.stage<inject_t>().generator().jump(strip.stage_state<inject_t>(m->state));
+            strip.stage<overlay_t>().generator().jump(strip.stage_state<overlay_t>(m->state));
             EXPECT_EQ(strip.stage_state<emit_t>(m->state).next, 100.0f) << "inside emit: its state is the generator's";
-            EXPECT_EQ(strip.stage_state<inject_t>(m->state).next, 100.0f) << "inside inject";
+            EXPECT_EQ(strip.stage_state<overlay_t>(m->state).next, 100.0f) << "inside overlay";
         }
         {
             using agc_t     = catenae::agc<float, 2, env>;
-            const auto made = agc_t::make(catenae::agc_spec{}, env{});
+            const auto made = agc_t::from_spec(catenae::agc_spec{}, env{});
             ASSERT_TRUE(made.has_value());
             const auto strip = catenae::chain(*made);
             auto       m     = std::make_unique<catenae::memory_of<decltype(strip)>>();
@@ -209,8 +209,8 @@ namespace {
         constexpr auto synchronous = catenae::gain<float, 2>{1.0f, 0} | envelope<2>{};
         EXPECT_EQ(first_frame_acted_on(synchronous, 20), 20u);
         EXPECT_EQ(first_frame_acted_on(synchronous, 31), 31u);
-        // Behind a block stage of 16 frames it acts on the start of the burst still held.
-        constexpr auto behind = block_stage<2, 16>{} | envelope<2>{};
+        // Behind a segmented stage of 16 frames it acts on the start of the burst still held.
+        constexpr auto behind = segmented_stage<2, 16>{} | envelope<2>{};
         EXPECT_EQ(first_frame_acted_on(behind, 20), 16u);
         EXPECT_EQ(first_frame_acted_on(behind, 31), 16u);
         EXPECT_EQ(first_frame_acted_on(behind, 32), 32u);

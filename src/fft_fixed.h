@@ -19,7 +19,7 @@
 //    below), and negates bin N/4, which the pass does not touch. The inverse negates the
 //    imaginary parts it is given before DspTap's statements read them, because the block's
 //    headroom and each product's rounding (half up) are not symmetric under negation.
-//  - Q15's widened block is the caller's scratch, N/2 values of complex<int32_t>, not a buffer
+//  - Q15's widened input is the caller's scratch, N/2 values of complex<int32_t>, not a buffer
 //    of the engine's own: the plans are constants shared by any number of threads (CAT-FFT-006),
 //    and no transform has a buffer of its own. The narrowing pass unpacks into the frame and
 //    conjugates there, after the narrow, so Q15's bits are DspTap's conjugated too.

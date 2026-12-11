@@ -71,11 +71,11 @@ What the stage runs is a *design*, a small constant, as a filter's is.
 {{#include ../../examples/dynamics_tables.h:designs}}
 ```
 
-Three designs make a strip: the expander, the compressor, and the limiter of the next
-section.
+Three designs make a channel strip: the expander, the compressor, and the limiter of the
+next section.
 
 ```cpp
-{{#include ../../examples/dynamics_tables.h:strip}}
+{{#include ../../examples/dynamics_tables.h:channel_strip}}
 ```
 
 The figure has each design's settled gain; a stage that changes nothing is the line at
@@ -97,7 +97,7 @@ amplitude: 1 Np is 8.686 dB. A frame then costs one `log` and one `exp`. In `flo
 are `logf` and `expf`, and the stage's own arithmetic is `float`. On a single-precision
 unit, as the M33's is, newlib's `logf` and `expf` stay in `float` too; on the M55, whose
 unit has `double`, they take the `double` path in hardware, part of why it is the cheaper
-core below. The strip's probe image links no software `double`:
+core below. The channel strip's probe image links no software `double`:
 `link_gate.DynamicsImageHasNoSoftwareDouble` passes on every Arm core.
 
 ### Designs are made off the audio path
@@ -105,12 +105,12 @@ core below. The strip's probe image links no software `double`:
 The tables above are designs in flash, with each one's spec in its comment.
 `from_table` checks them: a table out of range does not initialise a constant.
 
-`make()` is the other way, for a spec known only at run time. It works in `double`, a few
-`exp` and `expm1`, and it can refuse. On the M33 the worst call is 11,225 instructions
+`from_spec()` is the other way, for a spec known only at run time. It works in `double`, a
+few `exp` and `expm1`, and it can refuse. On the M33 the worst call is 11,225 instructions
 and 452 bytes of stack for a compressor, 6,617 and 300 for a limiter, and 11,262 and 476
 for an expander. That belongs outside the callback, and `set_design()` applies the result
-between calls. Where there is no stage yet, `compressor<float, 2>::make(spec)` makes the
-stage itself; the next section's listing has that call.
+between calls. Where there is no stage yet, `compressor<float, 2>::from_spec(spec)` makes
+the stage itself; the next section's listing has that call.
 
 Times are in frames, not milliseconds. The caller knows its rate, and converts: 48 frames
 is 1 ms at 48 kHz.
@@ -160,10 +160,10 @@ The lower panel is each stage's gain. The compressor's moves only once a sample 
 ceiling has arrived; the limiter's is at -7.0 dB, what 2.0 needs to reach 0.891, by the
 burst's first peak.
 
-The look-ahead is in the type, from 1 frame to 4,096, and it is the stage's exact
-latency. The strip's second assertion is that number: 48 frames, the limiter's alone,
+The look-ahead is in the type, from 1 frame to 4,096, and it is the stage's exact latency.
+The channel strip's second assertion is that number: 48 frames, the limiter's alone,
 because the compressor and the expander have a latency of exactly 0. A dry path beside the
-strip is lined up by `parallel`, as in [Rate and latency](rate_and_latency.md).
+channel strip is lined up by `parallel`, as in [Rate and latency](rate_and_latency.md).
 
 ### Why the ceiling holds
 
@@ -185,7 +185,7 @@ limiter is a delay of L frames, bit for bit (`BelowTheThresholdItIsADelay`).
 
 ### What a frame costs
 
-The harness runs each stage alone, and the strip, over 1000 callbacks of 64 stereo
+The harness runs each stage alone, and the channel strip, over 1000 callbacks of 64 stereo
 frames: 128,000 samples, whose level steps between -70, -30, -12 and +6 dBFS. Every
 design is a table. The counts are instructions executed, or packets on Hexagon.
 
@@ -220,8 +220,8 @@ scripts/ceilings.py measure --key m33 --build-dir build-size
 
 [Measuring](measuring.md) explains the plugin and both scripts.
 
-- **The strip is 327 instructions a sample on the M33.** The compressor is 120, the
-  expander 75 and the limiter 162. The one `log` and one `exp` of a stereo frame are
+- **The channel strip is 327 instructions a sample on the M33.** The compressor is 120,
+  the expander 75 and the limiter 162. The one `log` and one `exp` of a stereo frame are
   shared by its two samples. The M55 runs them 27 to 39 % cheaper.
 - **A voice is 1,028 bytes and the workspace 516.** `process` reaches 96 bytes of stack by
   the static measure, 84 painted.

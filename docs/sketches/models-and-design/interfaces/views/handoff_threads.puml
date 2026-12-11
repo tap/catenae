@@ -1,0 +1,14 @@
+@startuml
+!pragma layout smetana
+!theme plain
+skinparam defaultFontName Helvetica
+skinparam shadowing false
+hide empty members
+participant "producer : Thread" as producer
+participant "ring : Handoff" as ring
+participant "consumer : Thread" as consumer
+producer -> ring : push(inout st : State, in sink : Frames, out kept : Natural)\nCAT-HANDOFF-005\nCAT-HANDOFF-016
+consumer -> ring : pull(inout st : State, out source : Frames, out real : Natural)\nCAT-HANDOFF-001\nCAT-HANDOFF-011\nCAT-HANDOFF-002
+consumer -> ring : restart(inout st : State)\nCAT-HANDOFF-004
+consumer -> ring : report(in st : State, out report : Report)\nCAT-HANDOFF-012
+@enduml

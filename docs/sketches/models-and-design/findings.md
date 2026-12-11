@@ -1,6 +1,6 @@
 <!-- Copyright 2026 Timothy Place -->
 
-# Findings of the model's pilot (M1 to M22)
+# Findings of the model's pilot (M1 to M22), and of the interfaces prototype (I1 to I10)
 
 This is what CA's second pull request measured on 2026-12-10, on the branch
 `claude/catenae-ca-model-pilot`, cut from `architecture` at `0056ff8`. It is throwaway evidence,
@@ -540,3 +540,72 @@ the baselines; and the two outputs that numpy's dispatched loops moved (the kern
 from its transfer function, printed to one digit, and the cascades' figure, its gains rounded to a
 nanodecibel), so that `scripts/notebooks.py check design/svf` passes with dispatch on, without
 AVX-512 and on the baseline alone (commit `01f79a2`).
+
+## The interfaces prototype (I1 to I10)
+
+On 2026-12-11 the maintainer asked whether an architecture should not define the interfaces: what
+each component offers, how components call one another and what they pass. The model as piloted
+states a part's files, ports and template parameters and which parts may include which, and not
+its operations or its calls. A draft over the slice states them, and two checks were prototyped
+over it, on the branch `claude/catenae-ca-interfaces`, cut from `architecture` at `9896f9f`:
+`docs/sketches/models-and-design/interfaces/` holds the draft (`models/`, laid over the
+repository's), the generator of the compile check (`generate.py`, over `conforms.cpp`'s
+instances), the part-level count (`part_edges.py`), the views (`views.py`, into `views/`) and the
+other direction (`surface.py`). `measure.sh` prints every number below, its output recorded in
+`measured.txt`:
+
+    eval "$(scripts/fetch_sysml_tools.sh DIR | tail -2 | sed 's/^/export /')"
+    docs/sketches/models-and-design/interfaces/measure.sh
+
+The plan's section 5.7 proposes the change; this is what the prototype found. The checks found two
+errors in the draft (I1, I2) and none in the code.
+
+- **I1. A junction's latency takes its state, and a stage's does not.** The first draft gave
+  `Junction` the stage's `LatencyOf`, and the generated check refused it on both compilers:
+  `ThreadsAndClocks::Handoff: latency() const does not compile`. `handoff::latency(const state&)`
+  returns `junction_latency`, which moves with the fill. The draft has two operations,
+  `LatencyOf` and `JunctionLatencyOf`, and two items; the seed `junction-latency-without-state`
+  keeps the first draft's form caught.
+- **I2. `feeding` and `fed_by` call a chain's `process`, not a stage's `run`.** The first draft
+  said `perform chain.run`, and the call check failed it: `feeding.h` never names `run`, and
+  `fed_by.h` names it only in a comment. The draft gives the contract layer's chain the operation
+  `process`, and the two functions' `ref part chain` is typed by `Contracts::Chain`.
+- **I3. The state-variable filter's kernel is a part of its own.** In `models/`, `Svf` owns
+  `svf.h` and `detail/svf_kernel.h`. `svf_design.h` includes the kernel and `svf.h` includes
+  `svf_design.h`, so at the level of parts `Svf` and `SvfDesign` include each other, which no file
+  does. The draft makes the kernel `SvfKernel`, which includes `detail/iir_fixed.h`.
+- **I4. `ramped_biquad.h` reaches both kernels through `biquad.h` alone.** Its `run` calls
+  `biquad_cascade_block` and `biquad_fixed_block`, whose headers it does not include. The draft
+  declares the three dependencies, and the count reports each as declared and reached through
+  another include.
+- **I5. `Compiler` and `Namespace` include each other as parts.** `compiler.h` includes
+  `namespace.h`, and `namespace.h` includes `config.h`, which `Compiler` owns as
+  `tools/config/config.h.in`'s output. No file includes itself; the cycle is the grouping's.
+- **I6. Two more in the whole library, by `families.py`'s grouping** (a header and the source of
+  its stem one part). `src/dynamics_design.cpp` holds both designers and includes `agc_design.h`,
+  which includes `dynamics_design.h`. `src/fft_plan.h` includes `fft.h`, and `src/fft.cpp`
+  includes `src/fft_plan.h`; with `fft.h` and every `src/fft*` one part, that one goes.
+- **I7. A member template is not checked by its call.** `mailbox::take` is `template <class
+  Apply> bool take(Apply&&)`, and an unevaluated call accepts any argument: the seed
+  `take-value-in`, which makes its value an input, compiles on both compilers. It is a recorded
+  miss.
+- **I8. A spec is each designer's own type.** The contract layer has one item, `Spec`, and the
+  check has no spelling for it, so a `make` is checked by its name alone
+  (`RecursiveFilters::Biquad::make`).
+- **I9. The contract layer's includes are plumbing.** Within the slice they are 77 part-level
+  edges among its 22 parts, against 11 among the 7 parts of its two families; in the whole
+  library, 96 among the layer's 30 parts and 106 among the other families' 100.
+- **I10. The other direction.** Of the three classes' documented public members (Doxygen 1.9.8's
+  XML, with `docs/Doxyfile`'s settings), the model names every function. It does not name three
+  static members of `handoff`: `clocking`, `target_frames` and `high_water_frames`. Members a
+  class inherits or does not document (`biquad`'s `tail_frames`, from `one_to_one`) are not in its
+  XML, so this direction sees the documented surface only.
+
+What it costs, from the same run. OpenSysML validates the draft with `-strict` and no error in
+0.11 s, best of five without its record cache, as it does `models/`; its export grows from
+7,625,953 to 9,951,375 bytes and from 1.73 s to 2.22 s. The generated check is 68
+`static_assert`s over 3 parts; over `conforms.cpp`'s six instances, `-fsyntax-only`, best of five,
+it costs GCC 13.3.0 0.36 s against 0.31 s for the same instances without it, and Clang 18.1.3 0.43
+s against 0.40 s, and it makes no code. Seven seeded mismatches of the draft, each compiled by both:
+twelve compiles fail with a first error that names the operation or the template parameter, and
+two (I7) compile as recorded. Two seeds of the calls and the includes are each caught.

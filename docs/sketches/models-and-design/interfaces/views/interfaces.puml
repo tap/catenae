@@ -1,0 +1,74 @@
+@startuml
+!pragma layout smetana
+!theme plain
+skinparam defaultFontName Helvetica
+skinparam shadowing false
+hide empty members
+skinparam classAttributeIconSize 0
+hide circle
+abstract class "Stage" as CatenaeContracts_Stage <<contract>> {
+  {static} input_group : Natural
+  {static} output_quantum : Natural
+  {static} is_in_place : Boolean
+  {static} has_exact_latency : Boolean
+  run(inout st : State, inout ws : Workspace, in input : Frames, out output : Frames, out written : Natural)
+  outputs_for(in st : State, in n : Natural, out frames : Natural)
+  frames_needed(in st : State, in k : Natural, out n : Natural)
+  latency(out latency : StageLatency)
+  tail_frames(out frames : Natural)
+  practical_tail_frames(out frames : Natural)
+}
+abstract class "RestsAtZero" as CatenaeContracts_RestsAtZero <<contract>> {
+  {static} rests_at_zero : Boolean
+}
+abstract class "Designed" as CatenaeContracts_Designed <<contract>> {
+  design(out design : Design)
+  set_design(in design : Design) «mutating»
+}
+abstract class "MadeByDesigner" as CatenaeContracts_MadeByDesigner <<contract>> {
+  make(in spec : Spec, out made : Made)
+}
+abstract class "Designer" as CatenaeContracts_Designer <<contract>> {
+  make(in spec : Spec, out made : Made)
+}
+abstract class "Junction" as CatenaeContracts_Junction <<contract>> {
+  {static} capacity_frames : Natural
+  {static} largest_push : Natural
+  push(inout st : State, in sink : Frames, out kept : Natural)
+  pull(inout st : State, out source : Frames, out real : Natural)
+  restart(inout st : State)
+  report(in st : State, out report : Report)
+  latency(in st : State, out latency : JunctionLatency)
+  reset(inout st : State)
+}
+abstract class "Mailbox" as CatenaeContracts_Mailbox <<contract>> {
+  post(in value : Value) «mutating»
+  take(out value : Value, out taken : Boolean) «mutating»
+  reset() «mutating»
+}
+class "Biquad<S : Format, Ch : Natural, Sections : Natural, Overflow : BiquadOverflow>" as RecursiveFilters_Biquad <<RecursiveFilters>> {
+  run(inout st : State, inout ws : Workspace, in input : Frames, out output : Frames, out written : Natural) {redefines}
+  make(in spec : Spec, out made : Made) {redefines}
+  latency(out latency : StageLatency) {redefines}
+  tail_frames(out frames : Natural) {redefines}
+  practical_tail_frames(out frames : Natural) {redefines}
+}
+class "BiquadDesign<S : Format, Sections : Natural>" as RecursiveFilters_BiquadDesign <<RecursiveFilters>> {
+  from_table(in rows : Rows, in numbers : Numbers, out design : Design)
+  latency(out latency : StageLatency)
+  tail_frames(out frames : Natural)
+  practical_tail_frames(out frames : Natural)
+}
+class "Handoff<S : Format, Ch : Natural, Capacity : Natural, Target : Natural, Push : Natural>" as ThreadsAndClocks_Handoff <<ThreadsAndClocks>> {
+  serves(in largest_pull : Natural, in quantum : Natural, out serves : Boolean)
+}
+class "Mailbox<T : any>" as ThreadsAndClocks_Mailbox <<ThreadsAndClocks>> {
+}
+CatenaeContracts_Stage <|-- RecursiveFilters_Biquad
+CatenaeContracts_RestsAtZero <|-- RecursiveFilters_Biquad
+CatenaeContracts_Designed <|-- RecursiveFilters_Biquad
+CatenaeContracts_MadeByDesigner <|-- RecursiveFilters_Biquad
+CatenaeContracts_Designer <|-- RecursiveFilters_BiquadDesign
+CatenaeContracts_Junction <|-- ThreadsAndClocks_Handoff
+CatenaeContracts_Mailbox <|-- ThreadsAndClocks_Mailbox
+@enduml

@@ -1,0 +1,18 @@
+@startuml
+!pragma layout smetana
+!theme plain
+skinparam defaultFontName Helvetica
+skinparam shadowing false
+hide empty members
+participant "control : Thread" as control
+participant "stage : Biquad" as stage
+participant "designer : BiquadDesign" as designer
+participant "box : Mailbox" as box
+participant "audio : Thread" as audio
+control -> stage : make(in spec : Spec, out made : Made)\nCAT-STAGE-017
+stage -> designer : make(in spec : Spec, out made : Made)\nCAT-BIQUAD-DESIGN-001
+control -> box : post(in value : Value)\nCAT-MAILBOX-001
+audio -> box : take(out value : Value, out taken : Boolean)\nCAT-MAILBOX-001\nCAT-MAILBOX-002
+audio -> stage : set_design(in design : Design)\nCAT-STAGE-014
+audio -> stage : run(inout st : State, inout ws : Workspace, in input : Frames, out output : Frames, out written : Natural)\nCAT-BIQUAD-001
+@enduml

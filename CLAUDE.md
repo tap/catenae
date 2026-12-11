@@ -821,7 +821,7 @@ and 23, both levels and waf, and nothing else.
 | Linux GCC 13, Linux Clang 18 | each | 17; 20 and 23 nightly | CMake and waf (a pull request: waf on GCC alone), Release | both, a pull request too |
 | Windows MSVC | MSVC | 17; 20 and 23 nightly | CMake and waf (a pull request: CMake), Release | both (a pull request: boundary) |
 | macOS AppleClang | AppleClang | 17 | CMake and waf (a pull request: CMake), Release | both (a pull request: boundary) |
-| ASan + UBSan; TSan | Clang 18 | 17 | CMake, RelWithDebInfo | both (a pull request: ASan + UBSan both, TSan boundary) |
+| ASan + UBSan; TSan; RTSan | Clang 18; RTSan Clang 20 (`-DCATENAE_REALTIME_SANITIZER=ON`) | 17 | CMake, RelWithDebInfo | both (a pull request: ASan + UBSan both, TSan and RTSan boundary) |
 | Linux arm64, native and under TSan, a job each | the runner's GCC | 17 | CMake | both (a pull request: boundary) |
 | Cortex-M4 (soft float), M4F, M33, M55, under qemu-system-arm | arm-none-eabi-gcc | 17 | CMake, MinSizeRel (-Os, --gc-sections) | both (a pull request: the M55 both, the others boundary) |
 | The FFT back ends: the M55 with CMSIS-DSP (float, q15, q31 on Helium) and the M33 (q15, q31), under qemu-system-arm; macOS with vDSP (float, double) | arm-none-eabi-gcc; AppleClang | 17 | CMake, MinSizeRel; CMake and waf (a pull request: CMake), Release | both (a pull request: boundary) |

@@ -18,6 +18,7 @@
 #include <gtest/gtest.h>
 
 #include "catenae/async.h"
+#include "catenae_test/audio_path.h"
 
 namespace {
 
@@ -93,7 +94,8 @@ namespace {
                     block[2 * i]     = static_cast<double>(next + i);
                     block[2 * i + 1] = -block[2 * i];
                 }
-                next += j.push(*st, catenae::span<const double>(block)); // what was refused is sent again
+                next += catenae_test::on_audio_path(
+                    [&]() noexcept { return j.push(*st, catenae::span<const double>(block)); });
                 std::this_thread::yield();
             }
             produced.store(true);
@@ -110,9 +112,10 @@ namespace {
         ramp_check                  check;
         std::size_t                 real = 0;
         while (real < frames / 2) {
-            const bool                  last_round = produced.load();
-            const std::size_t           got        = j.pull(*st, catenae::span<double>(out));
-            const catenae::async_report r          = j.report(*st);
+            const bool        last_round = produced.load();
+            const std::size_t got =
+                catenae_test::on_audio_path([&]() noexcept { return j.pull(*st, catenae::span<double>(out)); });
+            const catenae::async_report r = catenae_test::on_audio_path([&]() noexcept { return j.report(*st); });
             check.take(out.data(), got, 128, r.underruns + r.resyncs);
             real += got;
             if (last_round && got == 0) {

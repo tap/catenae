@@ -801,3 +801,69 @@ passing every check; 20 recorded misses; none missed. Its battery unit measured 
 cost as what these runs can see.
 
 The other six are PR I's work or keep what the revision built, and the plan says which.
+
+### Main merged at `4435b95` (I31 to I36)
+
+Main was merged into the branch on 2026-12-11, bringing D61's controlled `svf`, D64's names and
+ten new files. The prototype was run again over the merged headers; `measured.txt` holds that run.
+
+- **I31. D64's names.** The draft and its seeds name what main renamed: `from_spec` for `make`
+  (`FromSpec`, `RampedFromSpec`, the message `from_spec` of `RedesignAcrossThreads`), `with_chunk`
+  for `with_block`, `overlay` for `inject`, a chunk or a buffer for a block. A seed keeps its name,
+  since the records cite it (`B-make-unchecked` now seeds `from_spec`).
+- **I32. The compile check found `svf`'s fourth template parameter.** Before the draft was
+  changed, `conforms.cpp` failed on both compilers: `svf.h` declares `svf<S, Ch, Sections, Control>`
+  and the generated header had declared three (GCC: "redeclared with 4 template parameters";
+  Clang: "too many template parameters in template redeclaration"). The draft now writes `svf` as
+  the prototype wrote `toggled` for choice G: an abstract `Svf` with `Control : SvfControl`, a
+  refinement `SvfPlain` (`svf_control::none`, `Plain`, its design `svf_design`) and a refinement
+  `SvfFrequency` (`svf_control::frequency`, `Controlled`, its design `svf_controlled_design`, its
+  `from_spec` of a spec and a range). `SvfControlledDesign` is drafted, and `conforms.cpp` holds a
+  controlled `svf` in `float` and in q31 and the controlled design. The kernel's five new
+  functions (`svf_divisor`, `svf_newton`, `svf_reciprocal`, `svf_ramp_step`, `svf_a2`) are named.
+  What choice G prototyped on a sketch now has the library's own case.
+- **I33. Check 12 reads a header as one code.** A refinement owns no file: its specialization is
+  in its general's header. `part_edges.py` now counts what a refinement declares and performs as
+  its general's, so `svf.h`'s two specializations are one code to it. A call one specialization
+  makes is then held by a perform in the other: dropping the controlled form's perform of
+  `twos_complement`, which it calls, passes (`M-perform-dropped-from-one-refinement`, a recorded
+  miss). Telling them apart needs each specialization's text, which a file-level reader does not
+  have. And `surface.py` (check 13) reads the refinements' features for their general's class, but
+  not the partial specialization, a compound of its own in Doxygen's index.
+- **I34. One source defines two parts' functions.** `src/svf_design.cpp`, `SvfDesign`'s, defines
+  four functions that `svf_controlled_design.h` declares (`svf_controlled_numbers`,
+  `svf_controlled_fixed`, `svf_shelf_factor`, `svf_control_words_of`). Check 12 found the calls
+  their bodies make into the controlled design's header, unperformed. The draft gives the four to
+  `SvfDesign`, the part whose source they are in, and has `SvfControlledDesign.from_spec` perform
+  them; the three parts form a cycle, reported and not failed. The same search showed that
+  `svf_finite_number` is `svf_design.h`'s, not the kernel's: the draft had `SvfDesign` perform
+  `Svf`'s, a name its own code also holds, which the name search cannot see (the limit check 12
+  states). A ref part named as a calculation's parameter (`inner`, both the controlled design's
+  design at rest and `from_table`'s first argument) resolved to the parameter, and OpenSysML refused
+  the perform through it; the ref part is `atRest`.
+- **I35. The generator contract's controlled form.** The contract layer check (14) failed on
+  `generate_held`, a row of `generator.md` and a member `generator_traits.h` requires, which no
+  `@Row` named. The draft gives the generators facets as the stages have: `PlainGenerator`
+  (`generate`) and `ControlledGenerator` (`controls`, `generate` with each control's view,
+  `generate_held`).
+- **I36. Ten files no family owned.** `families.py` found them; they are placed for the maintainer
+  to confirm: `with` and `made` (public since D64's merge) with the contracts, `overlay` with
+  composition, `svf_controlled_design` with the recursive filters, `offset`,
+  `octaves_to_frequency` and `detail/control_tables.h` with the simple stages, `oscillator`,
+  `phasor` and `detail/oscillator_kernel.h` with the generators. Main brought two edges between
+  families with them, both into the simple stages: the recursive filters (`svf.h` includes
+  `sanitize.h`, `svf_controlled_design.h` `detail/log_domain.h`) and the generators
+  (`detail/oscillator_kernel.h` includes `sanitize.h`). There is still no cycle between families.
+  Check 12's reader took a variable named `made`, initialised in `svf_design.cpp`'s `detail`
+  code, for a definition, and with `made` now public and called unqualified, a seed's tree that
+  brought a `using` of `detail` into `ramped_biquad.h` reported it as a call into `SvfDesign`'s
+  `detail` namespace; a name the contract layer defines is the layer's there too, as it already was
+  for qualified calls.
+
+The run has 116 seeds: 86 caught as recorded, 9 by check 12; 9 changes that are no defect, passing
+every check; 21 recorded misses, `M-perform-dropped-from-one-refinement` the new one; none missed.
+The generated header is 1,449 lines, 236 `static_assert`s over 19 parts, and `conforms.cpp`'s 27
+instances cost GCC 0.47 s against 0.34 s and Clang 0.61 s against 0.42 s; with the trait-held
+members asserted too it fails 32 members of 8 parts, the two `svf` refinements the new ones. The
+contract layer has 85 page rows, 73 named by an `@Row`, and no failure. Plan 5.7 and its table of
+measured numbers carry the run's other numbers, each with its section of `measure.sh`.

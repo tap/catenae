@@ -14,6 +14,7 @@
 #include <catenae/named.h>
 #include <catenae/ramped_biquad.h>
 #include <catenae/svf.h>
+#include <catenae/svf_controlled_design.h>
 #include <catenae/svf_design.h>
 #include <catenae/table_view.h>
 
@@ -36,6 +37,9 @@ static_assert(catenae_model::conforms<catenae::ramped_biquad<catenae::q31, 1, 2>
 static_assert(catenae_model::conforms<catenae::svf<float, 2, 2>>::value, "");
 static_assert(catenae_model::conforms<catenae::svf<catenae::q15, 1>>::value, "");
 static_assert(catenae_model::conforms<catenae::svf_design<double, 1>>::value, "");
+static_assert(catenae_model::conforms<catenae::svf<float, 2, 1, catenae::svf_control::frequency>>::value, "");
+static_assert(catenae_model::conforms<catenae::svf<catenae::q31, 1, 2, catenae::svf_control::frequency>>::value, "");
+static_assert(catenae_model::conforms<catenae::svf_controlled_design<float, 1>>::value, "");
 static_assert(catenae_model::conforms<catenae::handoff<float, 2, 1024, 256, 256>>::value, "");
 static_assert(catenae_model::conforms<catenae::handoff<catenae::q15, 1, 64, 16, 8>>::value, "");
 static_assert(catenae_model::conforms<catenae::mailbox<catenae::biquad_design<float, 1>>>::value, "");

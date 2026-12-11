@@ -9,7 +9,7 @@ participant "biquadType : Biquad" as biquadType
 participant "box : Mailbox" as box
 participant "audio : Thread" as audio
 participant "audio.stage : Biquad" as audio_stage
-control -> biquadType : make(in spec : Spec, return made : Made)\nCAT-STAGE-017
+control -> biquadType : from_spec(in spec : Spec, return made : Made)\nCAT-STAGE-017
 control -> box : post(in value : Value)\nCAT-MAILBOX-001
 audio -> box : take(in apply : Apply, return taken : Flag)\nafter post\nCAT-MAILBOX-001\nCAT-MAILBOX-002
 audio -> audio_stage : set_design(in design : Design)\nCAT-STAGE-014

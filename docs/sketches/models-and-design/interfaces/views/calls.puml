@@ -18,21 +18,31 @@ package "RecursiveFilters" {
   rectangle "IirFixed" as RecursiveFilters_IirFixed
   rectangle "RampedBiquad" as RecursiveFilters_RampedBiquad
   rectangle "Svf" as RecursiveFilters_Svf
+  rectangle "SvfControlledDesign" as RecursiveFilters_SvfControlledDesign
   rectangle "SvfDesign" as RecursiveFilters_SvfDesign
+  rectangle "SvfFrequency" as RecursiveFilters_SvfFrequency
+  rectangle "SvfPlain" as RecursiveFilters_SvfPlain
 }
 package "ThreadsAndClocks" {
   rectangle "FedBy" as ThreadsAndClocks_FedBy
   rectangle "Feeding" as ThreadsAndClocks_Feeding
 }
-RecursiveFilters_Biquad --> RecursiveFilters_BiquadDesign : run → table\nrun → gain_shift\nmake → make\nlatency → latency\ntail_frames → tail_frames\npractical_tail_frames → practical_tail_frames\nflush_residue → flush_residue
+RecursiveFilters_Biquad --> RecursiveFilters_BiquadDesign : run → table\nrun → gain_shift\nfrom_spec → from_spec\nlatency → latency\ntail_frames → tail_frames\npractical_tail_frames → practical_tail_frames\nflush_residue → flush_residue
 RecursiveFilters_Biquad --> RecursiveFilters_BiquadKernel : run → biquad_cascade_block
 RecursiveFilters_Biquad --> RecursiveFilters_IirFixed : run → biquad_fixed_block
-RecursiveFilters_RampedBiquad --> RecursiveFilters_BiquadDesign : make → make\nrun → table\nrun → gain_shift\nlatency → latency\ntail_frames → tail_frames\npractical_tail_frames → practical_tail_frames\nflush_residue → flush_residue
+RecursiveFilters_RampedBiquad --> RecursiveFilters_BiquadDesign : from_spec → from_spec\nrun → table\nrun → gain_shift\nlatency → latency\ntail_frames → tail_frames\npractical_tail_frames → practical_tail_frames\nflush_residue → flush_residue
 RecursiveFilters_RampedBiquad --> RecursiveFilters_BiquadKernel : run → biquad_cascade_block\nrun → biquad_cascade_frame
 RecursiveFilters_RampedBiquad --> RecursiveFilters_IirFixed : run → biquad_fixed_block\nrun → biquad_fixed_frame\nrun → shift_toward_zero\nrun → twos_complement
-RecursiveFilters_Svf --> RecursiveFilters_SvfDesign : run → rows\nrun → derived\nmake → make\nlatency → latency\ntail_frames → tail_frames\npractical_tail_frames → practical_tail_frames\nflush_residue → flush_residue
-RecursiveFilters_Svf --> RecursiveFilters_IirFixed : run → twos_complement\nrun → low_word
-RecursiveFilters_SvfDesign --> RecursiveFilters_Svf : make → svf_half_damping\nfrom_table → svf_derived\nfrom_table → svf_damped\nfrom_table → svf_sum_fits\nfrom_table → svf_word_of\nfrom_table → svf_finite_number\nfrom_table → svf_finite
+RecursiveFilters_SvfPlain --> RecursiveFilters_SvfDesign : run → rows\nrun → derived\nfrom_spec → from_spec\nlatency → latency\ntail_frames → tail_frames\npractical_tail_frames → practical_tail_frames\nflush_residue → flush_residue
+RecursiveFilters_SvfPlain --> RecursiveFilters_IirFixed : run → twos_complement\nrun → low_word
+RecursiveFilters_SvfPlain --> RecursiveFilters_Svf : run → svf_frame\nrun → svf_ramp_row\nrun → svf_derived\nrun → svf_divisor\nrun → svf_newton\nrun → svf_reciprocal\nrun → svf_ramp_step
+RecursiveFilters_SvfFrequency --> RecursiveFilters_SvfControlledDesign : run → design\nrun → lowest\nrun → highest\nrun → factor\nrun → ramp_frames\nrun → svf_fit_g\nrun → svf_fit_g_q26\nrun → svf_times_factor\nrun_held → rest\nfrom_spec → from_spec\nlatency → latency\ntail_frames → tail_frames\npractical_tail_frames → practical_tail_frames\nflush_residue → flush_residue
+RecursiveFilters_SvfFrequency --> RecursiveFilters_IirFixed : run → twos_complement\nrun → low_word
+RecursiveFilters_SvfFrequency --> RecursiveFilters_Svf : run → svf_frame\nrun → svf_ramp_row\nrun → svf_derived\nrun → svf_divisor\nrun → svf_newton\nrun → svf_reciprocal\nrun → svf_ramp_step
+RecursiveFilters_SvfDesign --> RecursiveFilters_Svf : from_spec → svf_half_damping\nfrom_table → svf_derived\nfrom_table → svf_damped\nfrom_table → svf_sum_fits\nfrom_table → svf_word_of\nfrom_table → svf_finite
+RecursiveFilters_SvfDesign --> RecursiveFilters_SvfControlledDesign : svf_controlled_fixed → svf_fit_g_q26\nsvf_controlled_fixed → svf_times_factor\nsvf_controlled_numbers → svf_fit_g
+RecursiveFilters_SvfControlledDesign --> RecursiveFilters_SvfDesign : from_spec → from_spec\nfrom_spec → svf_shelf_factor\nfrom_spec → svf_control_words_of\nfrom_spec → svf_controlled_fixed\nfrom_spec → svf_controlled_numbers\nfrom_table → svf_finite_number
+RecursiveFilters_SvfControlledDesign --> RecursiveFilters_Svf : from_spec → svf_finite\nfrom_table → svf_finite
 ThreadsAndClocks_Feeding --> Contracts_Chain : feeding → process
 ThreadsAndClocks_Feeding --> CatenaeContracts_Junction : feeding → push
 ThreadsAndClocks_FedBy --> CatenaeContracts_Junction : fed_by → serves\nfed_by → pull

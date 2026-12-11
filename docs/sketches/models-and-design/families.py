@@ -22,14 +22,15 @@ INCLUDE = re.compile(r'^\s*#\s*include\s*"([^"]+)"', re.M)
 FAMILIES = {
     "contracts": """namespace compiler version check fwd span expected ratio port sample_format
         sample_traits narrow table_view named one_to_one unit stage stage_traits junction_traits
-        analyzer_traits generator_traits chain
-        detail/shift detail/bits detail/with detail/made detail/residue detail/views
+        analyzer_traits generator_traits chain with made
+        detail/shift detail/bits detail/residue detail/views
         detail/arrival detail/detect
         src/version.cpp src/handler/trap.cpp""",
-    "composition": "parallel steady planar_section emit inject tap",
+    "composition": "parallel steady planar_section emit overlay tap",
     "simple": """map gain delay interleave convert mix dither sanitize wire pack unpack
-        detail/log_domain detail/log_domain_tables src/wire.cpp""",
-    "recursive": """biquad biquad_design ramped_biquad svf svf_design
+        offset octaves_to_frequency
+        detail/log_domain detail/log_domain_tables detail/control_tables src/wire.cpp""",
+    "recursive": """biquad biquad_design ramped_biquad svf svf_design svf_controlled_design
         detail/biquad_kernel detail/iir_fixed detail/recursive_tail detail/svf_kernel
         src/biquad_design.cpp src/svf_design.cpp""",
     "dynamics": """compressor limiter expander dynamics_design agc agc_design
@@ -42,7 +43,8 @@ FAMILIES = {
     "analyzers": """peak_meter rms_meter ppm_meter ppm_design true_peak_meter loudness_meter
         loudness_design autocorrelation cross_correlation
         detail/meter src/meter.cpp src/loudness_design.cpp src/ppm_design.cpp""",
-    "generators": "tone noise pink_noise impulse_train detail/xorshift src/pink_noise_design.cpp",
+    "generators": """tone noise pink_noise impulse_train oscillator phasor
+        detail/xorshift detail/oscillator_kernel src/pink_noise_design.cpp""",
     "rate": """resample oversample profile nyquist_tables rational_chain iir_halfband iir_thirdband
         iir_cascade iir_phase iir_tables guard_band bridge bridge_chain bridge_tables
         detail/rational_pins detail/bridge_pins detail/iir_allpass""",

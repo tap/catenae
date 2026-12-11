@@ -35,7 +35,7 @@ TRAITS = {"stage": "stage_traits.h", "junction": "junction_traits.h", "analyzer"
 EXEMPT = {
     ("mailbox", "mailbox"): "a constructor: the class's, which no operation models",
     ("generator", "emit"): "a stage of its own, a part and not a member",
-    ("generator", "inject"): "a stage of its own, a part and not a member",
+    ("generator", "overlay"): "a stage of its own, a part and not a member",
 }
 # control.md's member table is three rows; its other tables are the units and the holders.
 CONTROL_MEMBERS = {"controls", "run", "run_held"}

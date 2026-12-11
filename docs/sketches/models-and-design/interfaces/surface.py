@@ -10,11 +10,13 @@ members the reference documents once on their page are listed here too. The comp
 through index.xml, by the part's C++ name (its @Spelled, or its name in snake case in `catenae`).
 For each part named, it prints each public member function, static data member and typedef of
 the part's class, and each function, variable and typedef of namespace `catenae` that the part's
-public header declares, that no feature of the part, its contract or its facets names, and that
-no @Spelled member type of the model (`typename {P}::state`) names. A constructor and a
-destructor are not operations and are not listed.
+public header declares, that no feature of the part, of a refinement binding one of its template
+arguments, of their contracts or of their facets names, and that no @Spelled member type of the
+model (`typename {P}::state`) names. A constructor and a destructor are not operations and are
+not listed.
 
-Its limit, stated: a member the class takes from a base that Doxygen excludes (a base in a
+Its limits, stated: a partial specialization is a compound of its own (`svf`'s controlled form),
+which is not read; and a member the class takes from a base that Doxygen excludes (a base in a
 detail namespace) is in no compound it reads, so such a member is not listed. The count of
 classes whose index names a base it does not resolve is printed.
 """
@@ -50,7 +52,10 @@ def main() -> int:
         cls = cpp.split("::")[-1]
         header = (g.meta(i).get("Public", {}).get("header") or [None])[0]
         named = set(spelled_members)
-        for x in g.lineage(i):
+        # The part, and each refinement that binds one of its template arguments (`svf`'s
+        # `Control`): the class template's primary offers what a refinement names.
+        refinements = [d["@id"] for d in m.of("PartDefinition") if d["@id"] != i and i in g.lineage(d["@id"])]
+        for x in {y for r in [i, *refinements] for y in g.lineage(r)}:
             for a in g.owned(x, *KINDS):
                 for n in (m.name(a), g.name_of(a["@id"])):
                     if n:

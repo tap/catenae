@@ -31,7 +31,8 @@ root=$(cd "$here/../../../.." && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 PARTS="RecursiveFilters::Biquad RecursiveFilters::BiquadDesign RecursiveFilters::RampedBiquad
-RecursiveFilters::Svf RecursiveFilters::SvfDesign RecursiveFilters::BiquadKernel RecursiveFilters::IirFixed
+RecursiveFilters::Svf RecursiveFilters::SvfPlain RecursiveFilters::SvfFrequency RecursiveFilters::SvfDesign
+RecursiveFilters::SvfControlledDesign RecursiveFilters::BiquadKernel RecursiveFilters::IirFixed
 ThreadsAndClocks::Handoff ThreadsAndClocks::Mailbox ThreadsAndClocks::Feeding ThreadsAndClocks::FedBy
 Contracts::Named Contracts::Chain Contracts::Span Contracts::Expected Contracts::Ratio Contracts::Ports
 Contracts::TableView Prototype::Toggled Prototype::ToggledPlain Prototype::ToggledLevel Prototype::Swept"

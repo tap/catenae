@@ -30,8 +30,8 @@ seed rev-kind-uint32 'compile:template (non-type )?parameter' families/recursive
 seed orig-set-design-const 'compile:set_design is not' contracts.sysml 'action def SetDesign {' '        @Mutating;\n' ''
 seed B-design-of-mutating 'compile:design is not' contracts.sysml 'calc def DesignOf {' '@Row { page = "docs/contracts/stage.md"; member = "design"; }' \
     '@Row { page = "docs/contracts/stage.md"; member = "design"; }\n        @Mutating;'
-seed B-make-unchecked 'compile:make is not' contracts.sysml 'calc def Make {' 'return made : Made;' 'return made : Size;'
-seed rev-make-not-static 'compile:make is not' contracts.sysml 'calc def Make {' '        @Static;\n' ''
+seed B-make-unchecked 'compile:from_spec is not' contracts.sysml 'calc def FromSpec {' 'return made : Made;' 'return made : Size;'
+seed rev-make-not-static 'compile:from_spec is not' contracts.sysml 'calc def FromSpec {' '        @Static;\n' ''
 seed D-handoff-made-by-designer 'generate:has no C\+\+ spelling' families/threads_and_clocks.sysml 'part def Handoff :> Junction' \
     'part def Handoff :> Junction' 'part def Handoff :> Junction, MadeByDesigner'
 seed D-resets 'compile:reset is not' families/recursive_filters.sysml 'part def Biquad :> Stage, Plain, RestsAtZero' \
@@ -51,9 +51,9 @@ seed rev-holds-wrong 'compile:cutoff_name' families/contracts.sysml 'part def Na
     '@Holds { parameter = "Name"; }'
 
 # --- Redefinitions and the effective parameters (audit choice G) ------------------------------------
-seed A-s06-redefine-misspelled 'validate:unresolved reference: mkae' families/recursive_filters.sysml 'part def Svf ' 'action :>> make {' 'action :>> mkae {'
-seed A-s07-redefine-without-redefines 'validate:Duplicate of inherited member name' families/recursive_filters.sysml 'part def Svf ' 'action :>> make {' 'action make {'
-seed A-s07b-redefine-retyped 'generate:adds the parameter spec' families/recursive_filters.sysml 'part def Svf ' 'action :>> make {' 'action :>> make : Tail {'
+seed A-s06-redefine-misspelled 'validate:unresolved reference: from_sepc' families/recursive_filters.sysml 'part def Svf ' 'action :>> from_spec {' 'action :>> from_sepc {'
+seed A-s07-redefine-without-redefines 'validate:Duplicate of inherited member name' families/recursive_filters.sysml 'part def Svf ' 'action :>> from_spec {' 'action from_spec {'
+seed A-s07b-redefine-retyped 'generate:adds the parameter spec' families/recursive_filters.sysml 'part def Svf ' 'action :>> from_spec {' 'action :>> from_spec : Tail {'
 seed A-s15-param-in-redefinition 'generate:adds the parameter extra' families/recursive_filters.sysml 'part def Svf ' \
     'in :>> spec : SvfSpec;' 'in :>> spec : SvfSpec;\n            in extra : Size;'
 seed A-s19-param-direction-redefined 'validate:redefinition-direction-conformance' families/recursive_filters.sysml 'part def Svf ' \
@@ -86,7 +86,7 @@ seed A-s20-set-before-take 'messages:not ordered' threads.sysml 'occurrence def 
 seed rev-messages-unordered 'messages:not ordered' threads.sysml 'occurrence def RedesignAcrossThreads' '        first take then set;\n' ''
 seed rev-crossing-without-junction 'messages:held by audio and called from control' threads.sysml 'occurrence def RedesignAcrossThreads' \
     'message set of SetDesign from audio' 'message set of SetDesign from control'
-seed rev-static-to-instance 'messages:make is static' threads.sysml 'occurrence def RedesignAcrossThreads' 'to biquadType.make' 'to audio.stage.make'
+seed rev-static-to-instance 'messages:from_spec is static' threads.sysml 'occurrence def RedesignAcrossThreads' 'to biquadType.from_spec' 'to audio.stage.from_spec'
 seed rev-one-side-two-threads 'messages:called from 2 threads' threads.sysml 'occurrence def HandoffThreads' \
     'message restart of Restart from consumer' 'message restart of Restart from producer'
 seed A-s13-message-tail-ambiguous 'validate:unresolved reference: stage' threads.sysml 'occurrence def RedesignAcrossThreads' 'to audio.stage.run' 'to stage.run'
@@ -115,7 +115,7 @@ seed A-s16-attribute-value-in-part 'generate:has a value' families/recursive_fil
 seed A-s17-transition-accepts-action-def 'validate:unresolved reference: Run' lifecycle.sysml 'state def StageLifecycle' 'accept Reset' 'accept Run'
 
 # --- Code seeds: a copy of the headers changed, the draft's check unchanged --------------------
-cseed D-biquad-has-no-make 'compile:make is not' biquad.h 'make(const biquad_spec& spec)' 'make_renamed(const biquad_spec& spec)'
+cseed D-biquad-has-no-make 'compile:from_spec is not' biquad.h 'from_spec(const biquad_spec& spec)' 'from_spec_renamed(const biquad_spec& spec)'
 cseed D-serves-ushort-and-bool 'miss: the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), the answer to O24' handoff.h \
     'static constexpr bool serves(std::size_t largest_pull, std::size_t quantum) noexcept' \
     'static constexpr bool serves(unsigned short largest_pull, bool quantum) noexcept'
@@ -142,8 +142,8 @@ cseed rev-set-design-by-value 'compile:set_design is not' biquad.h 'constexpr vo
 cseed S2-B-run-catch-all 'compile:run is not one function' biquad.h \
     'std::size_t run(state& st, workspace&, span<const value_type> in, span<value_type> out) const noexcept {' \
     'template <typename... A>\n    std::size_t run(A&&...) const noexcept {\n        return 0;\n    }\n    std::size_t run_was(state& st, workspace&, span<const value_type> in, span<value_type> out) const noexcept {'
-cseed S2-make-template 'compile:make is not one function' biquad.h 'static expected<biquad, status> make(const biquad_spec& spec) noexcept {' \
-    'template <typename Spec>\n    static expected<biquad, status> make(const Spec& spec) noexcept {'
+cseed S2-make-template 'compile:from_spec is not one function' biquad.h 'static expected<biquad, status> from_spec(const biquad_spec& spec) noexcept {' \
+    'template <typename Spec>\n    static expected<biquad, status> from_spec(const Spec& spec) noexcept {'
 seed orig-junction-latency-without-state 'miss: the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), the answer to O24' contracts.sysml 'part def Junction {' 'action latency : JunctionLatencyOf;' 'action latency : LatencyOf;'
 seed S2-calc-run-performs-unnamed 'edges:svf_finite_number: NOT NAMED' families/recursive_filters.sysml \
     'part def Svf ' 'action :>> run {' 'calc :>> run {' \
@@ -175,10 +175,11 @@ seed O25-both-sides-one-thread 'clean' threads.sysml \
     'occurrence def HandoffThreads' 'first pull then restart;' 'first push then pull;\n        first pull then restart;'
 seed O26-consumer-unordered 'messages:of consumer are not ordered' threads.sysml 'occurrence def HandoffThreads' '        first pull then restart;\n' ''
 seed O26-order-without-a-value 'messages:no value passes between them' threads.sysml \
-    'occurrence def RedesignAcrossThreads' 'first post then take;' 'first make then take;'
+    'occurrence def RedesignAcrossThreads' 'first post then take;' 'first from_spec then take;'
 seed O26-push-then-pull 'clean' threads.sysml 'occurrence def HandoffThreads' 'first pull then restart;' 'first push then pull;\n        first pull then restart;'
 seed R-perform-in-wrong-op 'edges:detail::biquad_cascade_block' families/recursive_filters.sysml 'part def Biquad ' '            perform kernel.biquad_cascade_block;\n' ''
 seed R-svfdesign-finite-unperformed 'edges:detail::svf_finite,' families/recursive_filters.sysml 'part def SvfDesign ' '            perform stage.svf_finite;\n' ''
+seed M-perform-dropped-from-one-refinement 'miss: check 12 reads svf.h as one code for its two specializations, so a call the controlled one makes is held by the perform in the plain one (finding I33)' families/recursive_filters.sysml 'part def SvfFrequency ' '            perform fixedKernel.twos_complement;\n' ''
 seed R-number-in-comment 'layer:the number 8' families/recursive_filters.sysml 'part def Biquad ' '@Owns { paths = "include/catenae/biquad.h"; }' '@Owns { paths = "include/catenae/biquad.h"; }\n        comment /* At most 8 sections. */'
 seed R-number-in-reason 'layer:the number 2' families/recursive_filters.sysml 'calc def GainShift {' 'reason = "static in floating point' 'reason = "2 forms: static in floating point'
 seed R-control-shift-unperformed 'edges:detail::shift_toward_zero' families/recursive_filters.sysml 'part def RampedBiquad ' '            perform fixedKernel.shift_toward_zero;\n' ''
@@ -204,7 +205,7 @@ seed N-rename-lifeline clean threads.sysml \
     'occurrence def RedesignAcrossThreads' 'part box : ThreadsAndClocks::Mailbox;' 'part inbox : ThreadsAndClocks::Mailbox;' \
     'occurrence def RedesignAcrossThreads' 'to box.post' 'to inbox.post' \
     'occurrence def RedesignAcrossThreads' 'to box.take' 'to inbox.take'
-seed N-redundant-succession clean threads.sysml 'occurrence def RedesignAcrossThreads' 'first make then post;' 'first make then post;\n        first make then take;'
+seed N-redundant-succession clean threads.sysml 'occurrence def RedesignAcrossThreads' 'first from_spec then post;' 'first from_spec then post;\n        first from_spec then take;'
 seed N-doc-x86-64 'layer:the number 64' contracts.sysml 'calc def Tail {' 'doc /* A tail. */' 'doc /* A tail, the same on x86-64 and Hexagon. */'
 cseed N-code-nodiscard clean biquad_design.h 'constexpr const table_type& table() const noexcept {' '[[nodiscard]] constexpr const table_type& table() const noexcept {'
 cseed N-code-overload-added 'compile:table is not one function' biquad_design.h '    constexpr const table_type& table() const noexcept {' '    constexpr const table_type& table(std::size_t /*unused*/) const noexcept {\n        return table();\n    }\n    constexpr const table_type& table() const noexcept {'

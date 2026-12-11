@@ -364,9 +364,9 @@ package CatenaeContracts {
         @Mutating;
         in design : Design;
     }
-    calc def Make {
+    calc def FromSpec {
         doc /* The stage of a designer's design. */
-        @Row { page = "docs/contracts/stage.md"; member = "make"; }
+        @Row { page = "docs/contracts/stage.md"; member = "from_spec"; }
         @Static;
         in spec : Spec;
         return made : Made;
@@ -498,6 +498,21 @@ package CatenaeContracts {
         inout st : State;
         out output : Frames;
     }
+    action def GenerateControlled {
+        doc /* Writes frames, each control's view after the output. */
+        @Row { page = "docs/contracts/generator.md"; member = "generate"; }
+        @Nothrow;
+        inout st : State;
+        out output : Frames;
+        in control : Frames[1..*] ordered;
+    }
+    action def GenerateHeld {
+        doc /* Writes frames, every control held. */
+        @Row { page = "docs/contracts/generator.md"; member = "generate_held"; }
+        @Nothrow;
+        inout st : State;
+        out output : Frames;
+    }
 
     abstract part def Stage {
         doc /* A stage: it specializes Plain or Controlled, unless it forwards the one it holds. */
@@ -556,7 +571,7 @@ package CatenaeContracts {
     }
     abstract part def MadeByDesigner {
         doc /* A stage whose design a designer makes from a spec. */
-        action make : Make;
+        action from_spec : FromSpec;
     }
     abstract part def Junction {
         doc /* A junction. */
@@ -593,11 +608,20 @@ package CatenaeContracts {
         action results_ready : ResultsReady;
     }
     abstract part def Generator {
-        doc /* A generator. */
+        doc /* A generator: it specializes PlainGenerator or ControlledGenerator. */
         @Traits { cpp = "catenae::generator_traits"; }
         port output : AudioPort { @Row { page = "docs/contracts/generator.md"; member = "output_port"; } }
         item 'state' : State { @Row { page = "docs/contracts/generator.md"; member = "state"; } }
+    }
+    abstract part def PlainGenerator {
+        doc /* A generator that takes no control. */
         action generate : Generate;
+    }
+    abstract part def ControlledGenerator {
+        doc /* A generator that takes controls. */
+        item controls : ControlList { @Row { page = "docs/contracts/generator.md"; member = "controls"; } }
+        action generate : GenerateControlled;
+        action generate_held : GenerateHeld;
     }
     abstract part def Mailbox {
         doc /* A mailbox. */
@@ -608,7 +632,7 @@ package CatenaeContracts {
     }
     abstract part def Designer {
         doc /* A designer: makes a design outside the audio path. */
-        action make : Make;
+        action from_spec : FromSpec;
     }
     abstract part def Component {
         doc /* A component of the library that is none of the above: a header of the contract

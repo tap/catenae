@@ -88,6 +88,20 @@ def slice_edges(m: Model, root: pathlib.Path) -> int:
         for p in paths:
             owner[p] = m.q(e["@id"])
             files_of[m.q(e["@id"])].append(p)
+    # A refinement that owns nothing (a binding of its class template's argument, as `svf`'s
+    # `Control` is bound) is its general's code, the specialization being in that header: what it
+    # declares and performs is counted as the general's, since a file cannot tell the two apart.
+    home = {}
+    for e in m.of("PartDefinition"):
+        part, todo, seen = m.q(e["@id"]), list(m.generals(e["@id"])), set()
+        while part not in files_of and part not in home and todo:
+            g = todo.pop(0)
+            if g in seen:
+                continue
+            seen.add(g)
+            if m.q(g) in files_of and m.q(g).split("::")[0] == part.split("::")[0]:
+                home[part] = m.q(g)
+            todo += m.generals(g)
 
     code = collections.defaultdict(set)
     for part, files in files_of.items():
@@ -100,11 +114,12 @@ def slice_edges(m: Model, root: pathlib.Path) -> int:
     declared, calls, unresolved, own_ops = collections.defaultdict(set), [], [], collections.defaultdict(set)
     for e in m.of("PartDefinition"):
         part = m.q(e["@id"])
+        part = home.get(part, part)
         for _, c in m.children(e["@id"]):
             if c.get("@type") in ("PartUsage", "ReferenceUsage") and c.get("isReference"):
                 t = m.q(m.typing(c["@id"]))
                 if t.split("::")[0] == part.split("::")[0]:
-                    declared[part].add(t)
+                    declared[part].add(home.get(t, t))
             if c.get("@type") not in OPERATION_KINDS:
                 continue
             own_ops[part].add(m.name(c))
@@ -118,8 +133,10 @@ def slice_edges(m: Model, root: pathlib.Path) -> int:
                     continue
                 if len(chain) == 2:
                     callee, name = m.q(m.typing(chain[0])), m.name(m.by_id.get(chain[1], {}))
+                    callee = home.get(callee, callee)
                 else:
                     callee, name = m.q(target["@id"]).rsplit("::", 1)[0], m.name(target)
+                callee = home.get(callee, callee)
                 if callee == "?" or not name:
                     unresolved.append((part, m.name(c), "the callee's part or operation is not named"))
                     continue
@@ -241,6 +258,10 @@ def slice_edges(m: Model, root: pathlib.Path) -> int:
         for name, where in sorted(detail_defines.items()):
             others = {w for w in where if w != part and w.split("::")[0] != LAYER}
             if not others or part in where:
+                continue
+            # A name the contract layer defines is the layer's, as above: `made`, public since D64's
+            # merge, against a variable of that name initialised in svf_design.cpp's detail code.
+            if any(w.split("::")[0] == LAYER for w in defines.get(name, ())):
                 continue
             if re.search(rf"(?<![\w.:>]){re.escape(name)}\s*(?:<[^;(){{}}]*>)?\s*\(", bodies):
                 unqualified += 1

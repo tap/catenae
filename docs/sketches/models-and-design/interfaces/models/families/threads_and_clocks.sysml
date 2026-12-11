@@ -74,7 +74,7 @@ package ThreadsAndClocks {
 
     part def Feeding :> Component {
         doc /* feeding(junction, ..., chain, ...): a chain on a junction's producer side, run a
-             * block at a time, each block's output pushed. */
+             * chunk at a time, each chunk's output pushed. */
         @Owns { paths = "include/catenae/feeding.h"; }
         @Public { header = "include/catenae/feeding.h"; }
         @Specified { documents = "requirements/feeding.sdoc"; }

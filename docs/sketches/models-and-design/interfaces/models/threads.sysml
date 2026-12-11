@@ -59,7 +59,7 @@ package CatenaeThreads {
         }
         part box : ThreadsAndClocks::Mailbox;
 
-        message make of Make from control to biquadType.make {
+        message from_spec of FromSpec from control to biquadType.from_spec {
             @Pinned { requirements = "CAT-STAGE-017"; }
         }
         message post of Post from control to box.post {
@@ -74,7 +74,7 @@ package CatenaeThreads {
         message run of Run from audio to audio.stage.run {
             @Pinned { requirements = "CAT-BIQUAD-001"; }
         }
-        first make then post;
+        first from_spec then post;
         first post then take;
         first take then set;
         first set then run;

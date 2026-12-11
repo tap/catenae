@@ -30,10 +30,10 @@ abstract class "Designed" as CatenaeContracts_Designed <<contract>> {
   set_design(in design : Design) «mutating»
 }
 abstract class "MadeByDesigner" as CatenaeContracts_MadeByDesigner <<contract>> {
-  {static} make(in spec : Spec, return made : Made)
+  {static} from_spec(in spec : Spec, return made : Made)
 }
 abstract class "Designer" as CatenaeContracts_Designer <<contract>> {
-  {static} make(in spec : Spec, return made : Made)
+  {static} from_spec(in spec : Spec, return made : Made)
 }
 abstract class "Junction" as CatenaeContracts_Junction <<contract>> {
   {static} clocking : Clocks
@@ -55,14 +55,14 @@ abstract class "Mailbox" as CatenaeContracts_Mailbox <<contract>> {
 }
 class "Biquad<S : Format, Ch : Size, Sections : Size, Overflow : BiquadOverflow>" as RecursiveFilters_Biquad <<RecursiveFilters>> {
   run(inout st : State, inout ws : Workspace, in input : Frames, out output : Frames, return written : Size) {redefines}
-  {static} make(in spec : Spec, return made : Made) {redefines}
+  {static} from_spec(in spec : Spec, return made : Made) {redefines}
   latency(return frames : StageLatency) {redefines}
   tail_frames(return frames : Size) {redefines}
   practical_tail_frames(return frames : Size) {redefines}
   flush_residue(return bound : Real32) {redefines}
 }
 class "BiquadDesign<S : Format, Sections : Size>" as RecursiveFilters_BiquadDesign <<RecursiveFilters>> {
-  {static} make(in spec : Spec, return made : Made) {redefines}
+  {static} from_spec(in spec : Spec, return made : Made) {redefines}
   {static} from_table(in rows : BiquadRows, in numbers : BiquadNumbers, in gain_shift : Int, return design : Itself)
   table(return rows : BiquadRows)
   numbers(return numbers : BiquadNumbers)

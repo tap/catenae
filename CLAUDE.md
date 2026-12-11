@@ -285,8 +285,8 @@ cutoff by posting designs through a mailbox while the audio thread ramps to each
 against `make()` by `tests/test_svf_design.cpp`; the C ABI's section (`capi/filter_sweep.cpp`); the
 executed notebook (`notebooks/filter_sweep.ipynb`: the ten responses against scipy's `freqz`, the
 sweep with a ramp and without against a filter designed every frame, the low-frequency gain and
-dead-band tables in `float`); and the guide's page, A filter that moves, after Leveling. Then a
-signal-rate cutoff, which waits on the control input of section 13. That input, and events, are
+dead-band tables in `float`); and the guide's page, A filter that moves, after Leveling. The
+fourth, a cutoff at signal rate, is CC's third part, below. The control input, and events, are
 designed in `docs/design/control.md`: what the maintainer settled on 2026-12-08 (its S1 to S24),
 the design written out over a throwaway sketch (`docs/sketches/control/`, a model, a skeleton over
 the library's kernel and its counts on the four Cortex-M keys and Hexagon), and his answers of
@@ -359,6 +359,31 @@ own, `catenae_tests_units`; its requirements are `octaves_to_frequency.sdoc`, `o
 the ratchet's rows `octaves_f32`, `octaves_q7_24` and `offset_q7_24`
 (`bench/icount/octaves_main.cpp`), their baselines and the probe's ceilings Bench run
 48581606621's.
+Its third part is written too: `svf`'s cutoff at signal rate, CS's fourth.
+`svf<S, Ch, Sections, svf_control::frequency>` (`svf.h`) takes a control of `unit::frequency`, a
+fraction of Nyquist, in every format `svf` has; `g` is the fit of the control every frame,
+`c R(c^2) / ((1 - c)(1 + c))` over the tangent's quotients in `detail/control_tables.h` (its rows
+in `control_rows.h`; the fit kept over `tan`, which costs more on every key, Bench run
+48633116468), `k`, the mixes and a shelf's factor ramping as the designed filter's do; a control is
+clamped to the range and one not a number taken as its lowest end. Its design,
+`svf_controlled_design<S, Sections>` (`catenae/svf_controlled_design.h`, the designer in
+`src/svf_design.cpp`), holds an `svf_design`, the range (`svf_control_range`, cycles per sample), the
+rest corner and a shelf's factor, by `make(spec, range)` or `from_table()`; in fixed point `make()`
+counts the sums over the range (its ends, two points to the octave, the fractions to 24ths and a
+64th of an octave either side) and refuses a range wider than a word whose largest sum raised by
+1/16 passes a limit, and its numbers are the largest over stated points, what lies between them a
+Limit. Its battery is an image of its own, `catenae_tests_svf_control`; its requirements
+`svf_controlled_design.sdoc` and rows in `svf.sdoc`, `control_tables.sdoc` and `c_abi.sdoc`. A
+header comment's budget is 72 lines. The C ABI has a seventh kind of row, a chain whose stage takes
+a control, each control's values and count after `written` (status 10, `CATENAE_C_CONTROL_LENGTH`),
+and its section `capi/lfo_sweep.cpp`; `examples/lfo_sweep.h` and `.cpp` are an LFO's chain making a
+frequency and the filter swept by it, with its notebook (`notebooks/lfo_sweep.ipynb`) and the
+guide's page, A filter an LFO sweeps, after A filter that moves. The probe set `svf_control`, with
+`link_gate.SvfControlImageHasNoSoftwareDouble`, and the ratchet's six ranged `make()` rows
+(`callmax_design_svf_ranged*`, `design_main.cpp`) are Bench run 48650692988's, and its 33 rows of
+the controlled filter (`svf_ctl_*` and `svf_long_ramp_*`, `bench/icount/svf_control_main.cpp`)
+Bench run 48659255941's: in `float` a frame costs the same wherever the control is, 78.9
+instructions on the M4F at one channel against the designed filter's 101.3 inside a ramp.
 Its fourth step, the generators' amendment and an oscillator with frequency modulation and sync,
 is D62, decided on 2026-12-10 and numbered when it lands: `docs/design/oscillator.md`, written by
 the maintainer's answers that day (its O1 to O17, among them a part for fixed point and one for

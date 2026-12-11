@@ -1044,6 +1044,33 @@ Probe `octaves`: each cell is the recorded figure / its ceiling, in bytes (start
 | `code.process` | 2,022 / 2,112 | 636 / 704 | 636 / 704 | 672 / 704 |  |
 | `code.reset` | 40 / 64 | 40 / 64 | 40 / 64 | 40 / 64 |  |
 
+Probe `svf_control`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
+
+| figure | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` |
+|---|--:|--:|--:|--:|--:|
+| `image.bss` | 2,204 / 2,304 | 2,204 / 2,304 | 2,204 / 2,304 | 2,204 / 2,304 | 1,476 / 1,536 |
+| `image.data` | 1,484 / 1,536 | 1,484 / 1,536 | 1,484 / 1,536 | 1,484 / 1,536 | 120 / 128 |
+| `image.rodata` | 164 / 192 | 164 / 192 | 164 / 192 | 164 / 192 | 87 / 128 |
+| `image.text` | 11,096 / 11,456 | 9,496 / 9,792 | 9,368 / 9,664 | 9,412 / 9,728 | 10,508 / 10,880 |
+| `core.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.rodata` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.text` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `unit.bss` | 1,188 / 1,280 | 1,188 / 1,280 | 1,188 / 1,280 | 1,188 / 1,280 | 1,188 / 1,280 |
+| `unit.data` | 116 / 128 | 116 / 128 | 116 / 128 | 116 / 128 | 116 / 128 |
+| `unit.rodata` | 76 / 128 | 76 / 128 | 76 / 128 | 76 / 128 | 76 / 128 |
+| `unit.text` | 2,100 / 2,176 | 2,020 / 2,112 | 2,012 / 2,112 | 2,050 / 2,112 | 3,068 / 3,200 |
+| `sizeof.design` | 88 / 128 | 88 / 128 | 88 / 128 | 88 / 128 |  |
+| `sizeof.state` | 120 / 128 | 120 / 128 | 120 / 128 | 120 / 128 |  |
+| `startup.functions` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `startup.stack` | 12 / 16 | 12 / 16 | 12 / 16 | 12 / 16 |  |
+| `stack.process.measured` | 408 / 424 | 400 / 416 | 400 / 416 | 392 / 408 |  |
+| `stack.process.static` | 552 / 576 | 516 / 536 | 520 / 536 | 520 / 536 |  |
+| `stack.reset.measured` | 56 / 64 | 52 / 56 | 56 / 64 | 56 / 64 |  |
+| `stack.reset.static` | 56 / 64 | 52 / 56 | 56 / 64 | 56 / 64 |  |
+| `code.process` | 3,806 / 3,968 | 2,000 / 2,112 | 1,992 / 2,112 | 2,030 / 2,112 |  |
+| `code.reset` | 1,852 / 1,920 | 442 / 512 | 442 / 512 | 450 / 512 |  |
+
 Probe `oscillator`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
 
 | figure | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` |
@@ -1363,6 +1390,8 @@ ctest --test-dir build-size -L link_gate
 | `baselines.json`: `stft_f32_960`, every key | Bench run [48054125781](https://github.com/tap/catenae/actions/runs/48054125781) at `da20a61`, 2026-12-08 (the run of pull request 64): its `measured-<key>.json` artifacts, the counts copied. The first counts of the STFT pair at 960 by 480, three checksums among the six keys as `denoise_f32` has. Every other count within the tolerance of its record, the records kept (the largest the host's `async_f32` at +2.29 %, as on `main`); every figure within its ceiling; C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key. The commits after it change these records and the pages that quote them, nothing the bench builds |
 | `baselines.json`: `control_bare_f32`, `control_chain_f32`, `control_split_1_f32`, `control_split_16_f32` and `control_split_48_f32`, every key | Bench run [48463408036](https://github.com/tap/catenae/actions/runs/48463408036) at `53ed87d`, 2026-12-10 (`workflow_dispatch` on `cc-contract`): its `measured-<key>.json` artifacts, the counts copied. The first counts of a chain with a control, one checksum on every key. Every other count and checksum equal on every key to Bench run [48462528821](https://github.com/tap/catenae/actions/runs/48462528821)'s at `main`'s `f62e3ce`, the same day, so the entries with controls cost a chain that takes none no instruction (an earlier run at `d47a39a`, [48449915529](https://github.com/tap/catenae/actions/runs/48449915529), counted the M55's `svf_4` 23.8 % and `svf_ramp_2` 15.9 % higher, a fixed block's call one inline layer deeper, which `53ed87d` undid); the records kept, each within the tolerance of its record (the largest the host's `async_f32` at +2.29 %, as on `main`). Every figure within its ceiling and equal to that run's, but the `c1` probe's `reset`, 22 B of code smaller and 16 B of stack on every Arm key, the ceilings kept; no state or workspace changed size. C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key. The commits after it change these records, nothing the bench builds |
 | `baselines.json`: `octaves_f32`, `octaves_q7_24` and `offset_q7_24`, every key; `ceilings.json`: the probe set `octaves`, every key but `host` | Bench run [48581606621](https://github.com/tap/catenae/actions/runs/48581606621) at `bc2bd09`, 2026-12-10 (`workflow_dispatch` on `cc-units`): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The units' stages' first figures. Every other count, checksum and figure equal on every key to Bench run [48571712375](https://github.com/tap/catenae/actions/runs/48571712375)'s at `main`'s `cf8b624`, the same day, so `q7_24` and the stages cost nothing they do not build; C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.OctavesImageHasNoSoftwareDouble` among its tests |
+| `baselines.json`: `callmax_design_svf_ranged`, `_ranged_double`, `_ranged_q31` and the three `callmax_design_svf_ranged_count_` workloads, every key but `host`; `ceilings.json`: the probe set `svf_control`, every key but `host` | Bench run [48650692988](https://github.com/tap/catenae/actions/runs/48650692988) at `bac143f`, 2026-12-10 (`workflow_dispatch` on `cc-svf-control`): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The controlled design's `make()` and the controlled filter's probe, their first figures, each `make()` with one checksum on every key. Its counts of the controlled filter's workloads were not recorded: they made their designs and their controls in the region QEMU counts, which `eb34bb0` took out. Every other count within the tolerance of its record, the records kept (the largest the host's `async_f32` at +2.29 %, as on `main`); every other figure within its ceiling; C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.SvfControlImageHasNoSoftwareDouble` among its tests |
+| `baselines.json`: the controlled filter's 27 workloads, `svf_ctl_rest_`, `svf_ctl_slow_` and `svf_ctl_fast_` in `f32`, `q31` and `q15` at one, two and eight channels, and `svf_long_ramp_f32_` and `svf_long_ramp_q31_` at the same, every key | Bench run [48659255941](https://github.com/tap/catenae/actions/runs/48659255941) at `eb34bb0`, 2026-12-10 (`workflow_dispatch` on `cc-svf-control`): its `measured-<key>.json` artifacts, the counts copied. Their first counts, with the stage alone in the counted region; in fixed point each with one checksum on every key, and in `float` two, one where the compiler fuses a multiply-add (the M4F, the M33, the M55 and Hexagon) and one where it does not. Every other count within the tolerance of its record, the records kept (the largest the host's `async_f32` at +2.29 %, as on `main`); every figure within its ceiling, the probe set `svf_control` equal to the run before's; C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key. The commits after it change these records, the pages that quote them and the example's and the C ABI tests' flush-to-zero, nothing the bench builds |
 | `baselines.json`: the 25 `oscillator_*_f32` scenarios, every key; `ceilings.json`: the probe set `oscillator`, every key but `host` | Bench run [48702973388](https://github.com/tap/catenae/actions/runs/48702973388) at `20420b4`, 2026-12-11 (the run of pull request 91): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The oscillator's first figures. Every other count, checksum and figure in that run equal to main's Bench run [48688874180](https://github.com/tap/catenae/actions/runs/48688874180) at `1404ed1`, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.OscillatorImageHasNoSoftwareDouble` among its tests |
 
 That run's toolchains, from its "Toolchain versions" steps: `arm-none-eabi-gcc` 13.2.1
@@ -1964,6 +1993,84 @@ A run writes 64,000 frames, so on the M4F `octaves_f32` counts 49.3 instructions
 stage is an add and a clamp, counts 18.9, most of it the input. On the soft-float M4 a `float`
 frame is 846.2 instructions, each operation a routine, where `q7_24` is the M4F's 64.8 to within
 11 instructions a run: it is integers alone.
+
+### A cutoff at signal rate
+
+The controlled filter's workloads run 200 calls of 64 frames, 12,800 frames, through a chain of one
+`svf<S, Ch, 2, svf_control::frequency>`, a Butterworth low-pass of two sections from its table
+whose range is 2^-7 to 2^-2 of Nyquist, resting at 2^-4 (`bench/icount/svf_control_main.cpp`).
+`rest` holds the control at that corner every frame, `slow` sweeps it as a triangle from 2^-7 to
+2^-2 and back in 19,200 frames, and `fast` is a sine of eight frames, an octave either side of
+2^-3. Each frame's control is a constant of the image, so nothing but the stage is counted.
+`svf_long_ramp_` is the designed filter, `svf<S, Ch, 2>`, every frame counted inside one ramp of
+16,384 frames, the dearest a designed filter's frame can be. From Bench run
+[48659255941](https://github.com/tap/catenae/actions/runs/48659255941), Hexagon's in packets;
+every key counted C++20 and C++23 equal to C++17.
+
+| Workload | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` | `host` |
+|---|--:|--:|--:|--:|--:|--:|
+| `svf_ctl_rest_f32_1` | 35,110,192 | 1,010,104 | 1,010,142 | 1,165,558 | 1,219,174 | 1,369,715 |
+| `svf_ctl_rest_f32_2` | 51,022,371 | 1,481,399 | 1,480,834 | 1,728,250 | 1,421,935 | 2,280,396 |
+| `svf_ctl_rest_f32_8` | 146,933,999 | 5,687,598 | 5,674,402 | 5,596,812 | 2,941,195 | 7,678,766 |
+| `svf_ctl_slow_f32_1` | 35,874,939 | 1,010,025 | 1,010,031 | 1,165,447 | 1,218,958 | 1,369,715 |
+| `svf_ctl_slow_f32_2` | 51,792,265 | 1,481,320 | 1,480,723 | 1,728,139 | 1,421,719 | 2,280,396 |
+| `svf_ctl_slow_f32_8` | 147,737,462 | 5,687,598 | 5,674,402 | 5,596,812 | 2,941,195 | 7,678,766 |
+| `svf_ctl_fast_f32_1` | 35,579,714 | 1,010,025 | 1,010,031 | 1,165,447 | 1,218,958 | 1,369,715 |
+| `svf_ctl_fast_f32_2` | 51,536,428 | 1,481,320 | 1,480,723 | 1,728,139 | 1,421,719 | 2,280,396 |
+| `svf_ctl_fast_f32_8` | 147,720,662 | 5,687,598 | 5,674,402 | 5,596,812 | 2,941,195 | 7,678,766 |
+| `svf_ctl_rest_q31_1` | 8,264,674 | 8,264,686 | 8,315,895 | 8,699,123 | 4,230,539 | 5,878,921 |
+| `svf_ctl_rest_q31_2` | 14,350,093 | 14,324,705 | 14,657,916 | 15,297,941 | 6,085,339 | 11,227,147 |
+| `svf_ctl_rest_q31_8` | 48,847,933 | 49,564,747 | 50,115,758 | 51,908,183 | 17,196,474 | 39,246,572 |
+| `svf_ctl_slow_q31_1` | 10,019,295 | 10,070,503 | 10,089,716 | 10,562,538 | 5,054,141 | 7,933,559 |
+| `svf_ctl_slow_q31_2` | 16,005,684 | 15,980,296 | 16,310,310 | 17,142,322 | 6,908,941 | 13,281,869 |
+| `svf_ctl_slow_q31_8` | 50,518,334 | 51,235,148 | 51,808,560 | 53,792,969 | 18,020,076 | 41,327,897 |
+| `svf_ctl_fast_q31_1` | 10,763,112 | 10,763,124 | 10,785,533 | 11,181,561 | 8,096,139 | 7,068,940 |
+| `svf_ctl_fast_q31_2` | 16,777,861 | 16,752,473 | 17,076,084 | 17,741,709 | 9,950,939 | 12,417,031 |
+| `svf_ctl_fast_q31_8` | 51,288,333 | 52,005,147 | 52,546,558 | 54,326,183 | 21,062,074 | 40,436,372 |
+| `svf_ctl_rest_q15_1` | 5,253,295 | 5,240,507 | 5,285,613 | 5,659,827 | 3,061,738 | 3,152,673 |
+| `svf_ctl_rest_q15_2` | 8,852,440 | 9,005,663 | 8,878,357 | 9,329,451 | 3,876,738 | 5,485,629 |
+| `svf_ctl_rest_q15_8` | 27,028,268 | 27,296,586 | 27,169,549 | 28,580,925 | 7,574,173 | 17,926,968 |
+| `svf_ctl_slow_q15_1` | 7,014,172 | 7,039,781 | 7,097,734 | 7,546,611 | 3,885,340 | 5,233,247 |
+| `svf_ctl_slow_q15_2` | 10,613,590 | 10,792,219 | 10,610,774 | 11,228,999 | 4,700,340 | 7,515,222 |
+| `svf_ctl_slow_q15_8` | 28,781,035 | 29,074,362 | 28,932,442 | 30,507,662 | 8,397,775 | 19,936,163 |
+| `svf_ctl_fast_q15_1` | 7,750,511 | 7,737,723 | 7,779,647 | 8,159,181 | 6,927,338 | 4,341,455 |
+| `svf_ctl_fast_q15_2` | 11,349,658 | 11,503,054 | 11,352,819 | 11,840,905 | 7,742,338 | 6,648,386 |
+| `svf_ctl_fast_q15_8` | 29,525,900 | 29,794,666 | 29,670,660 | 31,093,881 | 11,439,773 | 19,090,758 |
+| `svf_long_ramp_f32_1` | 33,817,236 | 1,296,964 | 1,258,178 | 1,436,200 | 974,374 | 1,978,422 |
+| `svf_long_ramp_f32_2` | 49,520,907 | 1,812,629 | 1,838,440 | 1,929,653 | 1,227,528 | 2,647,681 |
+| `svf_long_ramp_f32_8` | 146,031,824 | 5,974,130 | 5,871,741 | 5,834,152 | 2,863,003 | 7,968,667 |
+| `svf_long_ramp_q31_1` | 10,913,205 | 10,939,013 | 11,272,415 | 11,349,210 | 3,638,789 | 8,841,167 |
+| `svf_long_ramp_q31_2` | 17,493,164 | 17,403,585 | 17,813,189 | 18,057,189 | 5,480,391 | 14,332,238 |
+| `svf_long_ramp_q31_8` | 54,078,936 | 53,874,145 | 55,884,151 | 56,114,936 | 16,566,319 | 42,864,905 |
+
+In `float` a frame costs the same wherever the control is, the fit and a frame's division being
+the same work at any corner: on the M4F 78.9 instructions a frame at one channel and 444.3 at
+eight, where the designed filter inside a ramp is 101.3 and 466.7. In fixed point the control
+moving costs more than at rest: a section's reciprocal is kept while its divisor holds, followed
+by two Newton steps while it moves by at most a 256th, and taken again past that. In q31 on the
+M4F a frame is 645.7 at rest, 786.8 slow and 840.9 fast, and in q15 409.4 at rest and 604.5 fast. The soft-float M4 computes `float` in software, 2,743.0 a frame at rest, and its
+fixed point is the M4F's within 1.8 %.
+
+`callmax_design_svf_ranged` brackets `svf_controlled_design`'s `make()` over a range and counts
+the worst call (`bench/icount/design_main.cpp`, QEMU keys only): a low-pass at one section and at
+four over 0.001 to 0.2 of the rate, a peak at two, a bell, a morph and a high shelf of +12 dB at
+one, each resting at 0.05; `_double` and `_q31` the same in those types, the q31 count of the
+sums over the range among it. `_count_short`, `_count_sharp` and `_count_lowest` are each one q31
+`make()` of a low-pass, over 0.01 to 0.4 at Q 0.7071 and at Q 20 and over 1e-4 to 0.01 at Q 100.
+From Bench run [48650692988](https://github.com/tap/catenae/actions/runs/48650692988), each
+with one checksum on every key:
+
+| `make()` | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` |
+|---|--:|--:|--:|--:|--:|
+| `callmax_design_svf_ranged` | 16,229,679 | 950,750 | 947,620 | 968,828 | 699,528 |
+| `callmax_design_svf_ranged_double` | 30,860,841 | 30,855,930 | 30,841,921 | 906,090 | 2,365,220 |
+| `callmax_design_svf_ranged_q31` | 16,459,268,834 | 1,311,288,210 | 1,315,245,968 | 1,319,091,789 | 587,562,580 |
+| `callmax_design_svf_ranged_count_short` | 20,488,147 | 1,684,738 | 1,690,809 | 1,673,782 | 1,262,485 |
+| `callmax_design_svf_ranged_count_sharp` | 321,329,692 | 25,710,937 | 25,940,651 | 26,829,306 | 11,514,613 |
+| `callmax_design_svf_ranged_count_lowest` | 67,505,735,075 | 5,258,673,676 | 5,281,539,561 | 5,372,984,799 | 2,201,493,048 |
+
+On the M33 the worst in float is 19 times `callmax_design_svf`'s 50,008, the table above's, and
+in q31 4.3 times `callmax_design_svf_q31`'s: the count runs at each of the range's points.
 
 ### The oscillator
 

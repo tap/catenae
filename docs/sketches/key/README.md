@@ -19,6 +19,7 @@ number the design document quotes is printed by one of the commands below.
 | `counts_<key>.json` | What `count.py` wrote on each key. |
 | `table.py` | Prints those records as the document's tables. |
 | `CMakeLists.txt` | Builds the three host programs and the workloads against a checkout with `key.patch` applied. |
+| `audit/` | The lead's checks for the audit of 2026-12-11 (`docs/audits/2026-12-11-key-design.md`): `lead_stage.cpp`, `refusal_counts.sh`, and `expander_main.cpp` with its `CMakeLists.txt`, each keyed stage against its unkeyed self over the same signal. The record gives each command. |
 
 
 ## The commands

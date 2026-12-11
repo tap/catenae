@@ -398,7 +398,8 @@ phasor); its requirements are `requirements/oscillator.sdoc` and `phasor.sdoc`, 
 compile-fail cases. The probe set `oscillator` holds a voice of constant designs to no software
 double (`link_gate.OscillatorImageHasNoSoftwareDouble`), and a fixture shows a design made at run
 time links it where double is software (`link_gate.AnOscillatorRetunedAtRunTimeLinksSoftwareDouble`);
-the ratchet's 25 rows are `bench/icount/oscillator_main.cpp`'s.
+the ratchet's 25 rows are `bench/icount/oscillator_main.cpp`'s, their baselines and the probe's
+ceilings Bench run 48702973388's.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design

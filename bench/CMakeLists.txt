@@ -291,6 +291,31 @@ foreach(_kind IN ITEMS octaves_f32:0 octaves_q7_24:1 offset_q7_24:2)
     catenae_add_icount(${_kname} icount/octaves_main.cpp DEFINITIONS CATENAE_OCTAVES_KIND=${_kid})
 endforeach()
 
+# The oscillator (D62): each shape free, under a frequency control and synced to a phasor, at 440
+# and 7040 Hz of 48 kHz, stereo in float; and the saw at twice the rate into down2.
+set(_catenae_oscillator_kinds)
+set(_catenae_oscillator_id 0)
+foreach(_hz IN ITEMS 440 7040)
+    foreach(_mode IN ITEMS free fm sync)
+        foreach(_shape IN ITEMS saw pulse triangle sine)
+            if(_mode STREQUAL "free")
+                list(APPEND _catenae_oscillator_kinds oscillator_${_shape}_${_hz}_f32:${_catenae_oscillator_id})
+            else()
+                list(APPEND _catenae_oscillator_kinds oscillator_${_shape}_${_mode}_${_hz}_f32:${_catenae_oscillator_id})
+            endif()
+            math(EXPR _catenae_oscillator_id "${_catenae_oscillator_id} + 1")
+        endforeach()
+    endforeach()
+endforeach()
+list(APPEND _catenae_oscillator_kinds oscillator_twice_f32:24)
+foreach(_kind IN LISTS _catenae_oscillator_kinds)
+    string(REPLACE ":" ";" _parts "${_kind}")
+    list(GET _parts 0 _kname)
+    list(GET _parts 1 _kid)
+    catenae_add_icount(${_kname} icount/oscillator_main.cpp DEFINITIONS CATENAE_OSCILLATOR_KIND=${_kid})
+    target_link_libraries(catenae_icount_${_kname} PRIVATE catenae::trap_handler)
+endforeach()
+
 # The leveler (D59): agc<float, 2> unweighted and K-weighted, at examples/leveling_tables.h's
 # programme, and agc<q31, 1> at its microphone's; and what its make() costs, the worst single
 # call, in float and in q31 (QEMU keys only).
@@ -473,6 +498,9 @@ catenae_add_probe(svf_float_designer probe/svf_float_designer_probe.cpp)
 catenae_add_probe(svf probe/svf_probe.cpp)
 # CC's: a tone made a control of octaves by gain and offset and taken to a frequency, in float.
 catenae_add_probe(octaves probe/octaves_probe.cpp)
+# D62's: a voice, a synced saw under a frequency control from a phasor, and a free pulse, in
+# float, their designs constants.
+catenae_add_probe(oscillator probe/oscillator_probe.cpp)
 foreach(_probe IN ITEMS rational iir bridge iir_thirdband svf_float_designer svf)
     target_include_directories(catenae_probe_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
     target_include_directories(catenae_stack_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
@@ -589,6 +617,14 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
     add_test(NAME link_gate.OctavesImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_octaves>)
+    # CAT-OSCILLATOR-017: a float voice whose designs are constants links no software double; an
+    # oscillator whose design is made at run time links what realises its frequency, where double
+    # is software.
+    add_test(NAME link_gate.OscillatorImageHasNoSoftwareDouble
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
+                     $<TARGET_FILE:catenae_probe_oscillator>)
+    add_executable(catenae_gate_oscillator_retuned link_gate/oscillator_retuned.cpp)
+    target_link_libraries(catenae_gate_oscillator_retuned PRIVATE catenae_bench_support catenae::trap_handler)
     # CAT-FFT-012: the images whose transforms are constant plans at powers of two (the spectral
     # gate's, the long filter's) hold no symbol of the transform at the lengths with a factor 3 or
     # 5; the fft probe, whose plan made at run time reaches either, holds it, which shows the
@@ -613,6 +649,9 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
         add_test(NAME link_gate.SoftwareDoubleIsRefused
                  COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py --expect-refusal
                          $<TARGET_FILE:catenae_gate_with_double>)
+        add_test(NAME link_gate.AnOscillatorRetunedAtRunTimeLinksSoftwareDouble
+                 COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py --expect-refusal
+                         $<TARGET_FILE:catenae_gate_oscillator_retuned>)
     endif()
     get_property(_gate_tests DIRECTORY PROPERTY TESTS)
     list(FILTER _gate_tests INCLUDE REGEX "^link_gate[.]")

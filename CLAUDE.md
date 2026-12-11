@@ -383,6 +383,22 @@ now refuse a stage that declares an empty list and no `run` (the audit's note 29
 cases (`generator_control*`, `generator_controls_*`, `control_empty_list_without_run`, over
 `cf_generator_control.h`); its requirements are CAT-GENERATOR-004 to 006, CAT-EMIT-004 and
 CAT-INJECT-004, and the generator contract page has the held form's own section.
+Its second part is written: `oscillator` and `phasor` in `float` and `double`
+(`catenae/oscillator.h`, `catenae/phasor.h`, the kernel `catenae/detail/oscillator_kernel.h`): the
+shapes over a 32-bit phase, each edge the two-point polynomial at its fraction of a frame, a turn
+of the increment a sixth on its sample, the free sine `tone` bit for bit, a frequency control
+c times 2^31 toward zero, sync where the source's word rises through 0 the short way, and a
+controlled type's rest made in a constant expression. Its battery is an image of its own,
+`catenae_tests_oscillator`: every sample against the shape's path through the triangle in long
+double (`tests/oscillator_support.h`), its pins (`tests/support/oscillator_fingerprints.h`, the
+"[ pin oscillator ]" lines, the same under GCC 13 and Clang 18), the phasor's battery, and the
+limits measured on the output (`tests/test_oscillator_limits.cpp`: the droop, a saw's lines,
+a synced sine's closed form, the chain at twice the rate into `down2` and `iir_down2`, following a
+phasor); its requirements are `requirements/oscillator.sdoc` and `phasor.sdoc`, with three
+compile-fail cases. The probe set `oscillator` holds a voice of constant designs to no software
+double (`link_gate.OscillatorImageHasNoSoftwareDouble`), and a fixture shows a design made at run
+time links it where double is software (`link_gate.AnOscillatorRetunedAtRunTimeLinksSoftwareDouble`);
+the ratchet's 25 rows are `bench/icount/oscillator_main.cpp`'s.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design

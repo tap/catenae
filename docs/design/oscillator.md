@@ -767,8 +767,8 @@ rings at an edge, as any low-pass does. Its largest sample, 2,000 designs a row 
 | `down2<float, 2>` | 1.1298 | 1.2303 | 1.3401 | 0.9996 |
 | `iir_down2<float, 2>` | 1.3514 | 1.5437 | 1.7884 | 0.9995 |
 
-These are the card's Limits for the chain (Q5): 1.13 for a saw and 1.34 for a pulse through
-`down2`, 1.35 and 1.79 through `iir_down2`. The cheaper chain passes the amplitude as far as
+These are the card's Limits for the chain (Q5), the table's figures rounded up: 1.13 for a saw
+and 1.35 for a pulse through `down2`, 1.36 and 1.79 through `iir_down2`. The cheaper chain passes the amplitude as far as
 the minimum-phase table does, so a largest sample past the amplitude counts against neither of
 the two ways to fewer aliases, and this design no longer counts it against the table.
 

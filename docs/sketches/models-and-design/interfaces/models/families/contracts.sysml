@@ -206,6 +206,58 @@ package Contracts {
             @CallForm { reason = "overloaded: the entries over spans, over containers and with controls"; }
         }
         exhibit state :>> lifecycle : CatenaeLifecycle::ChainLifecycle;
+        // chain.md's other rows, each named by its member: a template, a construction or a type
+        // is listed by the compile check, not stated (choice E of the audit).
+        action 'C' {
+            doc /* A chain with no argument, where every stage has a default. */
+            @Row { page = "docs/contracts/chain.md"; member = "C"; }
+            @Unchecked { reason = "a construction, not a member function"; }
+        }
+        action make_chain {
+            doc /* A chain of one stage. */
+            @Row { page = "docs/contracts/chain.md"; member = "chain"; }
+            @Unchecked { reason = "a function template of the namespace"; }
+        }
+        action with_block {
+            doc /* A chain run in blocks of a set length. */
+            @Row { page = "docs/contracts/chain.md"; member = "with_block"; }
+            @Unchecked { reason = "a function template of the namespace"; }
+        }
+        action run {
+            doc /* The work with no check, what an enclosing chain calls. */
+            @Row { page = "docs/contracts/chain.md"; member = "run"; }
+            @Unchecked { reason = "held by stage_traits, which a chain meets as a stage"; }
+        }
+        action reset {
+            doc /* Each stage resets its own part of the state. */
+            @Row { page = "docs/contracts/chain.md"; member = "reset"; }
+            @Unchecked { reason = "held by stage_traits, which a chain meets as a stage"; }
+        }
+        action stage {
+            doc /* One stage's configuration, by position or by type. */
+            @Row { page = "docs/contracts/chain.md"; member = "stage"; }
+            @Unchecked { reason = "a member template and a function template of the namespace"; }
+        }
+        action stage_state {
+            doc /* One stage's part of a state, by position or by type. */
+            @Row { page = "docs/contracts/chain.md"; member = "stage_state"; }
+            @Unchecked { reason = "a member template"; }
+        }
+        action apply_design {
+            doc /* One stage's set_design, from a function of the namespace. */
+            @Row { page = "docs/contracts/chain.md"; member = "apply_design"; }
+            @Unchecked { reason = "a function template of the namespace"; }
+        }
+        action controls {
+            doc /* The entries of the stages with a control, in order. */
+            @Row { page = "docs/contracts/chain.md"; member = "controls"; }
+            @Unchecked { reason = "a type alias over the stages it holds"; }
+        }
+        action latency_before {
+            doc /* The latency of the stages ahead of one. */
+            @Row { page = "docs/contracts/chain.md"; member = "latency_before"; }
+            @Unchecked { reason = "a member template"; }
+        }
     }
 
     part def ContractsFamily {

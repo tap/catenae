@@ -15,10 +15,11 @@
 #    names GoogleTest's include directory.
 # 3. The contract layer held to its pages and traits (contract_layer.py), and the messages
 #    (messages.py).
-# 4. Each seed, the audit's reviewers' and the revision's: a change to the draft or to a copy of
-#    the headers, run through every check. Each must be caught by the check its expectation
-#    names, with a matching line; a seed whose expectation is `miss: <why>` records what no check
-#    sees, and fails if one catches it.
+# 4. Each seed (seeds.sh): a change to the draft, to a copy of the tree, or to both, run through
+#    every check, check_model.py's too for a change to the tree. Each must be caught by the check
+#    its expectation names, with a matching line; a seed whose expectation is `miss: <why>`
+#    records what no check sees, and fails if one catches it; a `clean` one is not a defect, and
+#    fails if any check finds it. The draft must pass its own checks first.
 # 5. The part-level edges and the performs (check 12's prototype), and the whole library's.
 # 6. The views views.py draws into views/, where CATENAE_PLANTUML names PlantUML's jar.
 # 7. The other direction (check 13's prototype): what the parts' headers document that the model
@@ -30,7 +31,7 @@ root=$(cd "$here/../../../.." && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 PARTS="RecursiveFilters::Biquad RecursiveFilters::BiquadDesign RecursiveFilters::RampedBiquad
-RecursiveFilters::Svf RecursiveFilters::SvfDesign RecursiveFilters::BiquadKernel
+RecursiveFilters::Svf RecursiveFilters::SvfDesign RecursiveFilters::BiquadKernel RecursiveFilters::IirFixed
 ThreadsAndClocks::Handoff ThreadsAndClocks::Mailbox ThreadsAndClocks::Feeding ThreadsAndClocks::FedBy
 Contracts::Named Contracts::Chain Contracts::Span Contracts::Expected Contracts::Ratio Contracts::Ports
 Contracts::TableView Prototype::Toggled Prototype::ToggledPlain Prototype::ToggledLevel Prototype::Swept"
@@ -41,7 +42,7 @@ Contracts::Named Contracts::Chain"
 
 overlay() {
     rm -rf "$work/m"
-    cp -r "$root/models" "$work/m"
+    cp -rL "$root/models" "$work/m"
     rm -rf "$work/m/tests"
     cp -r "$here/models/." "$work/m/"
 }
@@ -87,12 +88,12 @@ sed -e 's/@CATENAE_CONFIG_WRITER@/measure.sh/' -e 's/@CATENAE_CHECKS_VALUE@/CATE
     "$root/tools/config/config.h.in" > "$work/gen/catenae/config.h"
 
 echo "== 1. The draft over models/"
-for f in contracts.sysml families/contracts.sysml families/recursive_filters.sysml \
+for f in contracts.sysml lifecycle.sysml families/contracts.sysml families/recursive_filters.sysml \
     families/threads_and_clocks.sysml threads.sysml prototype.sysml; do
     if [ -f "$root/models/$f" ]; then was="$(wc -l < "$root/models/$f") lines in models/"; else was="new"; fi
     echo "  $f: $was, $(wc -l < "$here/models/$f") in the draft"
 done
-rm -rf "$work/m" && cp -r "$root/models" "$work/m" && rm -rf "$work/m/tests"
+rm -rf "$work/m" && cp -rL "$root/models" "$work/m" && rm -rf "$work/m/tests"
 v0=$(cd "$work/m" && best_of_five "$CATENAE_OPENSYSML" -no-record-cache -strict -validate ./*.sysml families/*.sysml)
 x0=$(cd "$work/m" && best_of_five "$CATENAE_OPENSYSML" -convert api-json -o "$work/m0.json" ./*.sysml families/*.sysml)
 overlay
@@ -206,15 +207,20 @@ echo
 echo "== 3. The contract layer and the messages"
 python3 "$here/contract_layer.py" "$work/m.json" "$root" "$work/m" > "$work/base_layer.txt" 2>&1 || true
 sed 's/^/  /' "$work/base_layer.txt"
-python3 "$here/messages.py" "$work/m.json" > "$work/base_messages.txt" 2>&1 || true
+python3 "$here/messages.py" "$work/m.json" "$root" > "$work/base_messages.txt" 2>&1 || true
 sed 's/^/  /' "$work/base_messages.txt"
 python3 "$here/part_edges.py" "$work/m.json" "$root" > "$work/base_edges.txt" 2>&1 || true
+if grep -q 'FAIL' "$work/base_layer.txt" "$work/base_messages.txt" "$work/base_edges.txt"; then
+    echo "the draft fails its own checks:"
+    grep -h 'FAIL' "$work/base_layer.txt" "$work/base_messages.txt" "$work/base_edges.txt" | sed 's/^/  /'
+    exit 1
+fi
 # What the checks add to a run of check_model.py on a change, beside the export's growth (section
 # 1) and the battery's compile (section 2): each script's own time, best of five.
 # shellcheck disable=SC2086
 echo "  each check's own time, best of five: generate.py $(best_of_five python3 "$here/generate.py" "$work/m.json" \
     "$work/lib.json" --format clang-format $PARTS) s, contract_layer.py $(best_of_five python3 "$here/contract_layer.py" \
-    "$work/m.json" "$root" "$work/m") s, messages.py $(best_of_five python3 "$here/messages.py" "$work/m.json") s," \
+    "$work/m.json" "$root" "$work/m") s, messages.py $(best_of_five python3 "$here/messages.py" "$work/m.json" "$root") s," \
     "part_edges.py $(best_of_five python3 "$here/part_edges.py" "$work/m.json" "$root") s"
 
 # edit FILE START OLD NEW: in FILE, OLD replaced by NEW at its first occurrence after START,
@@ -236,6 +242,11 @@ PY
 seeded=0
 missed=0
 
+# wanted NAME: whether a seed runs; ONLY, a regular expression, narrows a run to the seeds it names.
+wanted() {
+    echo "$1" | grep -q -E "${ONLY:-.}"
+}
+
 # fresh CHECK: the first failure of CHECK's run on a seed that its run on the draft did not give,
 # so a failure the draft already has (section 3 prints it) is not read as the seed's.
 fresh() {
@@ -251,6 +262,14 @@ judge() {
         '?')
             echo "  $name: found:"
             sed 's/^/      /' "$work/found"
+            return ;;
+        clean)
+            if [ -s "$work/found" ]; then
+                echo "  $name: a change that is not a defect is FAILED: $(head -1 "$work/found")"
+                missed=$((missed + 1))
+            else
+                echo "  $name: not a defect, and every check passes it"
+            fi
             return ;;
         miss:*)
             if [ -s "$work/found" ]; then
@@ -278,20 +297,31 @@ judge() {
     missed=$((missed + 1))
 }
 
-# seed NAME EXPECT FILE START OLD NEW: a change to the draft's FILE, run through every check.
+# seed NAME EXPECT FILE START OLD NEW [START OLD NEW]...: a change to the draft's FILE, one edit
+# or several, run through every check.
 seed() {
     name=$1 expect=$2 file=$3
+    wanted "$name" || return 0
     shift 3
     overlay
     : > "$work/found"
-    if ! edit "$work/m/$file" "$@"; then
-        echo "  $name: SEED TEXT NOT FOUND"
-        missed=$((missed + 1))
-        return
-    fi
+    while [ $# -ge 3 ]; do
+        if ! edit "$work/m/$file" "$1" "$2" "$3"; then
+            echo "  $name: SEED TEXT NOT FOUND"
+            missed=$((missed + 1))
+            return
+        fi
+        shift 3
+    done
+    draft_checks "$root"
+    judge "$name" "$expect"
+}
+
+# draft_checks ROOT: the draft in $work/m validated, exported, generated, compiled over ROOT's
+# headers, and checks 9, 12 and 14 run over ROOT; each one's first new finding into $work/found.
+draft_checks() {
     if ! validate_model; then
         echo "validate $(grep -v '^✓' "$work/validate.txt" | grep -m1 -E 'rror|:[0-9]+:' | sed "s|$work/m/||")" >> "$work/found"
-        judge "$name" "$expect"
         return
     fi
     export_model
@@ -299,37 +329,82 @@ seed() {
         echo "generate $(grep -m1 -i -E 'refus|error|Traceback' "$work/listed.txt")" >> "$work/found"
     fi
     for cxx in g++ clang++; do
-        if ! compile "$cxx" > "$work/out.txt" 2>&1; then
+        if ! compile "$cxx" "$here/conforms.cpp" "$1/include" > "$work/out.txt" 2>&1; then
             echo "compile $cxx $(grep -m1 -E 'error' "$work/out.txt" | sed "s|$work/||; s|$root/||")" >> "$work/found"
         fi
     done
-    python3 "$here/contract_layer.py" "$work/m.json" "$root" "$work/m" > "$work/layer.txt" 2>&1 || true
+    python3 "$here/contract_layer.py" "$work/m.json" "$1" "$work/m" > "$work/layer.txt" 2>&1 || true
     fresh layer | sed 's/^FAIL /layer /' >> "$work/found" || true
-    python3 "$here/messages.py" "$work/m.json" > "$work/messages.txt" 2>&1 || true
+    python3 "$here/messages.py" "$work/m.json" "$1" > "$work/messages.txt" 2>&1 || true
     fresh messages | sed 's/^FAIL /messages /' >> "$work/found" || true
-    python3 "$here/part_edges.py" "$work/m.json" "$root" > "$work/edges.txt" 2>&1 || true
+    python3 "$here/part_edges.py" "$work/m.json" "$1" > "$work/edges.txt" 2>&1 || true
     fresh edges | sed 's/^ *FAIL: /edges /' >> "$work/found" || true
-    judge "$name" "$expect"
 }
 
-# cseed NAME EXPECT FILE OLD NEW: a change to a copy of include/catenae/FILE, which must hold OLD
-# once; the draft's check, unchanged, compiled over it.
-cseed() {
-    name=$1 expect=$2 file=$3 old=$4 new=$5
-    rm -rf "$work/inc" && cp -r "$root/include" "$work/inc"
+# A copy of the tree's tracked files, made once, which a code seed changes and restores: no link
+# back to the tree, so no seed can write into it.
+shadow="$work/root"
+mkdir -p "$shadow"
+(cd "$root" && git ls-files -z | xargs -0 cp --parents -t "$shadow")
+python3 "$root/scripts/check_model.py" --root "$shadow" > "$work/base_model.txt" 2>&1 ||
+    { echo "check_model.py fails on the tree:"; grep 'FAIL' "$work/base_model.txt" | head -3; exit 1; }
+
+# rseed NAME EXPECT PATH OLD NEW: a change to the copy's PATH, which must hold OLD; the draft's
+# checks, unchanged, run over it: the compile check, checks 9, 12 and 14, and check_model.py.
+rseed() {
+    name=$1 expect=$2 path=$3 old=$4 new=$5
+    wanted "$name" || return 0
+    overlay
     : > "$work/found"
-    if ! edit "$work/inc/catenae/$file" "" "$old" "$new"; then
+    cp "$shadow/$path" "$work/restore"
+    if ! edit "$shadow/$path" "" "$old" "$new"; then
         echo "  $name: SEED TEXT NOT FOUND"
         missed=$((missed + 1))
         return
     fi
     cp "$work/base_interfaces.h" "$work/interfaces.h"
     for cxx in g++ clang++; do
-        if ! compile "$cxx" "$here/conforms.cpp" "$work/inc" > "$work/out.txt" 2>&1; then
+        if ! compile "$cxx" "$here/conforms.cpp" "$shadow/include" > "$work/out.txt" 2>&1; then
             echo "compile $cxx $(grep -m1 -E 'error' "$work/out.txt" | sed "s|$work/||; s|$root/||")" >> "$work/found"
         fi
     done
+    python3 "$here/contract_layer.py" "$work/base.json" "$shadow" "$work/m" > "$work/layer.txt" 2>&1 || true
+    fresh layer | sed 's/^FAIL /layer /' >> "$work/found" || true
+    python3 "$here/messages.py" "$work/base.json" "$shadow" > "$work/messages.txt" 2>&1 || true
+    fresh messages | sed 's/^FAIL /messages /' >> "$work/found" || true
+    python3 "$here/part_edges.py" "$work/base.json" "$shadow" > "$work/edges.txt" 2>&1 || true
+    fresh edges | sed 's/^ *FAIL: /edges /' >> "$work/found" || true
+    python3 "$root/scripts/check_model.py" --root "$shadow" > "$work/model.txt" 2>&1 || true
+    fresh model | sed 's/^FAIL /model /' >> "$work/found" || true
+    cp "$work/restore" "$shadow/$path"
     judge "$name" "$expect"
+}
+
+# rmseed NAME EXPECT PATH OLD NEW FILE START MOLD MNEW: a change to the copy's PATH and one to the
+# draft's FILE together, run through every check over the copy.
+rmseed() {
+    name=$1 expect=$2 path=$3 old=$4 new=$5 file=$6
+    wanted "$name" || return 0
+    shift 6
+    overlay
+    : > "$work/found"
+    cp "$shadow/$path" "$work/restore"
+    if ! edit "$shadow/$path" "" "$old" "$new" || ! edit "$work/m/$file" "$1" "$2" "$3"; then
+        cp "$work/restore" "$shadow/$path"
+        echo "  $name: SEED TEXT NOT FOUND"
+        missed=$((missed + 1))
+        return
+    fi
+    draft_checks "$shadow"
+    cp "$work/restore" "$shadow/$path"
+    judge "$name" "$expect"
+}
+
+# cseed NAME EXPECT FILE OLD NEW: rseed on include/catenae/FILE.
+cseed() {
+    name=$1 expect=$2 file=$3
+    shift 3
+    rseed "$name" "$expect" "include/catenae/$file" "$@"
 }
 
 echo

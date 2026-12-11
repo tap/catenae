@@ -8,12 +8,14 @@
 #include <catenae/biquad.h>
 #include <catenae/biquad_design.h>
 #include <catenae/chain.h>
+#include <catenae/expected.h>
 #include <catenae/handoff.h>
 #include <catenae/mailbox.h>
 #include <catenae/named.h>
 #include <catenae/ramped_biquad.h>
 #include <catenae/svf.h>
 #include <catenae/svf_design.h>
+#include <catenae/table_view.h>
 
 #include "../../../../tests/fixtures/catenae_fixtures/controlled.h"
 #include "toggled.h"
@@ -40,8 +42,10 @@ static_assert(catenae_model::conforms<catenae::mailbox<catenae::biquad_design<fl
 static_assert(catenae_model::conforms<catenae::named<cutoff_name, catenae::svf<float, 2>>>::value, "");
 static_assert(catenae_model::conforms<catenae::chain<catenae::biquad<float, 2>, catenae::svf<float, 2>>>::value, "");
 static_assert(catenae_model::conforms<catenae::span<const float, catenae::dynamic_extent>>::value, "");
+static_assert(catenae_model::conforms<catenae::expected<float, catenae::status>>::value, "");
 static_assert(catenae_model::conforms<catenae::ratio_t<1, 2>>::value, "");
 static_assert(catenae_model::conforms<catenae::port<float, 2, catenae::layout::planar>>::value, "");
+static_assert(catenae_model::conforms<catenae::table_view<float, 4>>::value, "");
 static_assert(catenae_model::conforms<catenae_sketch::toggled<float, 2>>::value, "");
 static_assert(catenae_model::conforms<catenae_sketch::toggled<double, 1, catenae_sketch::toggle::level>>::value, "");
 static_assert(catenae_model::conforms<catenae_fixtures::swept<2>>::value, "");

@@ -31,7 +31,8 @@ RecursiveFilters_RampedBiquad --> RecursiveFilters_BiquadDesign : make → make\
 RecursiveFilters_RampedBiquad --> RecursiveFilters_BiquadKernel : run → biquad_cascade_block\nrun → biquad_cascade_frame
 RecursiveFilters_RampedBiquad --> RecursiveFilters_IirFixed : run → biquad_fixed_block\nrun → biquad_fixed_frame\nrun → shift_toward_zero\nrun → twos_complement
 RecursiveFilters_Svf --> RecursiveFilters_SvfDesign : run → rows\nrun → derived\nmake → make\nlatency → latency\ntail_frames → tail_frames\npractical_tail_frames → practical_tail_frames\nflush_residue → flush_residue
-RecursiveFilters_SvfDesign --> RecursiveFilters_Svf : from_table → svf_derived\nfrom_table → svf_damped\nfrom_table → svf_sum_fits\nfrom_table → svf_word_of\nfrom_table → svf_finite_number\nfrom_table → svf_finite
+RecursiveFilters_Svf --> RecursiveFilters_IirFixed : run → twos_complement\nrun → low_word
+RecursiveFilters_SvfDesign --> RecursiveFilters_Svf : make → svf_half_damping\nfrom_table → svf_derived\nfrom_table → svf_damped\nfrom_table → svf_sum_fits\nfrom_table → svf_word_of\nfrom_table → svf_finite_number\nfrom_table → svf_finite
 ThreadsAndClocks_Feeding --> Contracts_Chain : feeding → process
 ThreadsAndClocks_Feeding --> CatenaeContracts_Junction : feeding → push
 ThreadsAndClocks_FedBy --> CatenaeContracts_Junction : fed_by → serves\nfed_by → pull

@@ -1,11 +1,12 @@
 == 1. The draft over models/
   contracts.sysml: 145 lines in models/, 617 in the draft
-  families/contracts.sysml: 268 lines in models/, 277 in the draft
-  families/recursive_filters.sysml: 113 lines in models/, 379 in the draft
+  lifecycle.sysml: 91 lines in models/, 91 in the draft
+  families/contracts.sysml: 268 lines in models/, 329 in the draft
+  families/recursive_filters.sysml: 113 lines in models/, 385 in the draft
   families/threads_and_clocks.sysml: 80 lines in models/, 144 in the draft
   threads.sysml: 55 lines in models/, 82 in the draft
   prototype.sysml: new, 71 in the draft
-  OpenSysML, best of five: validate 0.09 s, export 1.36 s (7625953 bytes) for models/; validate 0.16 s, export 2.94 s (16068352 bytes) with the draft
+  OpenSysML, best of five: validate 0.09 s, export 1.40 s (7625953 bytes) for models/; validate 0.16 s, export 2.98 s (16895921 bytes) with the draft
 ✓ ./catenae.sysml, ./contracts.sysml, ./lifecycle.sysml, ./prototype.sysml, ./requirements.sysml, ./threads.sysml, families/contracts.sysml, families/recursive_filters.sysml, families/threads_and_clocks.sysml: no errors
 RecursiveFilters::Biquad<typename S, std::size_t Ch, std::size_t Sections, catenae::biquad_overflow Overflow> :> Stage, Plain, RestsAtZero, Designed, MadeByDesigner
   run : Run(inout st : State, inout ws : Workspace, in input : Frames, out output : Frames, return written : Size) @Nothrow, from Plain
@@ -45,7 +46,8 @@ RecursiveFilters::SvfDesign<typename S, std::size_t Sections> :> Designer
   tail_frames : Tail(return frames : Size) @Nothrow, from SvfDesign
   practical_tail_frames : PracticalTail(return frames : Size) @Nothrow, from SvfDesign
   flush_residue : Residue(return bound : Real32) @Nothrow, from SvfDesign
-RecursiveFilters::BiquadKernel<> :> Component
+RecursiveFilters::BiquadKernel: refused: RecursiveFilters::BiquadKernel: biquad_cascade_block is an action with no definition; an operation is typed by its definition, or is @Unchecked with its reason
+RecursiveFilters::IirFixed: refused: RecursiveFilters::IirFixed: biquad_fixed_block is an action with no definition; an operation is typed by its definition, or is @Unchecked with its reason
 ThreadsAndClocks::Handoff<typename S, std::size_t Ch, std::size_t Capacity, std::size_t Target, std::size_t Push> :> Junction
 ThreadsAndClocks::Mailbox<typename T> :> Mailbox
   post : Post(in value : Value) @Nothrow @Mutating, from Mailbox
@@ -75,24 +77,44 @@ Prototype::Swept<std::size_t Ch, catenae_fixtures::flaw Flaw> :> Stage, Controll
   reset : Reset(inout st : State) @Nothrow, from Resets
 
 == 2. The generated check
-interfaces.h: 855 lines, 132 static_asserts over 17 parts; listed, not checked:
+interfaces.h: 1093 lines, 172 static_asserts over 17 parts; listed, not checked:
   listed: RecursiveFilters::BiquadDesign::gain_shift by its call: static in floating point and a member in fixed point, by the format
-  listed: RecursiveFilters::BiquadKernel: no class template
+  listed: RecursiveFilters::Svf::svf_frame unchecked: a function template of its kernel
+  listed: RecursiveFilters::Svf::svf_ramp_row unchecked: a function template of its kernel
+  listed: RecursiveFilters::Svf::svf_derived unchecked: a function template of its kernel
+  listed: RecursiveFilters::Svf::svf_damped unchecked: a function template of its kernel
+  listed: RecursiveFilters::Svf::svf_sum_fits unchecked: a function template of its kernel
+  listed: RecursiveFilters::Svf::svf_word_of unchecked: a function template of its kernel
+  listed: RecursiveFilters::Svf::svf_finite_number unchecked: a function template of its kernel
+  listed: RecursiveFilters::Svf::svf_finite unchecked: a function template of its kernel
+  listed: RecursiveFilters::Svf::svf_half_damping unchecked: a function template of its kernel
+  listed: RecursiveFilters::BiquadKernel: no class template; its functions are unchecked: biquad_cascade_block, biquad_cascade_frame
+  listed: RecursiveFilters::IirFixed: no class template; its functions are unchecked: biquad_fixed_block, biquad_fixed_frame, low_word, shift_toward_zero, twos_complement
   listed: ThreadsAndClocks::Mailbox::take by its call: a member template over the callable
   listed: ThreadsAndClocks::Feeding: unchecked, a function template: it has no class to specialize over
   listed: ThreadsAndClocks::FedBy: unchecked, a function template: it has no class to specialize over
+  listed: Contracts::Chain::C unchecked: a construction, not a member function
+  listed: Contracts::Chain::make_chain unchecked: a function template of the namespace
+  listed: Contracts::Chain::with_block unchecked: a function template of the namespace
+  listed: Contracts::Chain::run unchecked: held by stage_traits, which a chain meets as a stage
+  listed: Contracts::Chain::reset unchecked: held by stage_traits, which a chain meets as a stage
+  listed: Contracts::Chain::stage unchecked: a member template and a function template of the namespace
+  listed: Contracts::Chain::stage_state unchecked: a member template
+  listed: Contracts::Chain::apply_design unchecked: a function template of the namespace
+  listed: Contracts::Chain::controls unchecked: a type alias over the stages it holds
+  listed: Contracts::Chain::latency_before unchecked: a member template
   listed: Contracts::Chain::process by its call: overloaded: the entries over spans, over containers and with controls
   listed: Prototype::Toggled: abstract, its refinements are checked
-g++ (g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0): conforms.cpp passes; -fsyntax-only, best of five: 0.38 s with the check, 0.28 s for the same instances without it
-clang++ (Ubuntu clang version 18.1.3 (1ubuntu1)): conforms.cpp passes; -fsyntax-only, best of five: 0.49 s with the check, 0.37 s for the same instances without it
+g++ (g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0): conforms.cpp passes; -fsyntax-only, best of five: 0.37 s with the check, 0.28 s for the same instances without it
+clang++ (Ubuntu clang version 18.1.3 (1ubuntu1)): conforms.cpp passes; -fsyntax-only, best of five: 0.43 s with the check, 0.36 s for the same instances without it
   the strict warning set tools/warnings/gcc.txt with -Werror: clean
   the strict warning set tools/warnings/clang.txt with -Werror: clean
   scripts/check_layout.py over it as include/catenae/interfaces.h: clean
   clang-format (18.1.3 (1ubuntu1)) --dry-run -Werror: formatted
   clang-tidy with .clang-tidy over interfaces.h: 0 findings
-  g++, tests/test_biquad.cpp, -fsyntax-only, best of five: 0.88 s as it is, 0.91 s with interfaces.h and three of its parts asserted
-  clang++, tests/test_biquad.cpp, -fsyntax-only, best of five: 1.00 s as it is, 1.09 s with interfaces.h and three of its parts asserted
-  --trait-members: 199 static_asserts; conforms.cpp fails at these parts and members (g++):
+  g++, tests/test_biquad.cpp, -fsyntax-only, best of five: 0.85 s as it is, 0.86 s with interfaces.h and three of its parts asserted
+  clang++, tests/test_biquad.cpp, -fsyntax-only, best of five: 1.06 s as it is, 1.10 s with interfaces.h and three of its parts asserted
+  --trait-members: 302 static_asserts; conforms.cpp fails at these parts and members (g++):
     Contracts::Named: flush_residue frames_needed latency outputs_for practical_tail_frames tail_frames
     Prototype::Swept: flush_residue frames_needed latency outputs_for practical_tail_frames tail_frames
     Prototype::ToggledLevel: flush_residue frames_needed latency outputs_for practical_tail_frames tail_frames
@@ -104,17 +126,6 @@ clang++ (Ubuntu clang version 18.1.3 (1ubuntu1)): conforms.cpp passes; -fsyntax-
 == 3. The contract layer and the messages
   deferred: docs/contracts/analyzer.md's reset is docs/contracts/stage.md's
   deferred: docs/contracts/analyzer.md's rests_at_zero is docs/contracts/stage.md's
-  deferred: docs/contracts/analyzer.md's state is docs/contracts/stage.md's
-  exempt: docs/contracts/chain.md's C: the Chain part's own members, not the contract layer's
-  exempt: docs/contracts/chain.md's apply_design: the Chain part's own members, not the contract layer's
-  exempt: docs/contracts/chain.md's chain: the Chain part's own members, not the contract layer's
-  exempt: docs/contracts/chain.md's controls: the Chain part's own members, not the contract layer's
-  exempt: docs/contracts/chain.md's latency_before: the Chain part's own members, not the contract layer's
-  exempt: docs/contracts/chain.md's reset: the Chain part's own members, not the contract layer's
-  exempt: docs/contracts/chain.md's run: the Chain part's own members, not the contract layer's
-  exempt: docs/contracts/chain.md's stage: the Chain part's own members, not the contract layer's
-  exempt: docs/contracts/chain.md's stage_state: the Chain part's own members, not the contract layer's
-  exempt: docs/contracts/chain.md's with_block: the Chain part's own members, not the contract layer's
   deferred: docs/contracts/generator.md's design is docs/contracts/stage.md's
   deferred: docs/contracts/generator.md's design_type is docs/contracts/stage.md's
   exempt: docs/contracts/generator.md's emit: a stage of its own, a part and not a member
@@ -122,13 +133,10 @@ clang++ (Ubuntu clang version 18.1.3 (1ubuntu1)): conforms.cpp passes; -fsyntax-
   deferred: docs/contracts/generator.md's reset is docs/contracts/stage.md's
   deferred: docs/contracts/generator.md's rests_at_zero is docs/contracts/stage.md's
   deferred: docs/contracts/generator.md's set_design is docs/contracts/stage.md's
-  deferred: docs/contracts/generator.md's state is docs/contracts/stage.md's
   exempt: docs/contracts/mailbox.md's mailbox: a constructor: the class's, which no operation models
   deferred: docs/contracts/stage.md's controls is docs/contracts/control.md's
-  deferred: docs/contracts/stage.md's run is docs/contracts/control.md's
   deferred: docs/contracts/stage.md's run_held is docs/contracts/control.md's
-  FAIL 5: lifecycle.sysml:11: doc text holds the number 4
-  contract layer: 83 page rows, 61 named by an @Row, 54 members the traits require, 1 failures
+  contract layer: 83 page rows: 71 named by an @Row, 9 deferred, 3 exempt; 71 members the model's @Rows name, 54 members the traits require, 0 failures
     CatenaeThreads::HandoffThreads::push: producer -> ring.push (producer)
     CatenaeThreads::HandoffThreads::pull: consumer -> ring.pull (consumer)
     CatenaeThreads::HandoffThreads::restart: consumer -> ring.restart (consumer)
@@ -141,46 +149,46 @@ clang++ (Ubuntu clang version 18.1.3 (1ubuntu1)): conforms.cpp passes; -fsyntax-
     CatenaeThreads::RedesignAcrossThreads::run: audio -> audio.stage.run
   CatenaeThreads::RedesignAcrossThreads: 5 messages, 4 successions
   messages: 0 failures
-  each check's own time, best of five: generate.py 0.29 s, contract_layer.py 0.16 s, messages.py 0.15 s, part_edges.py 0.52 s
+  each check's own time, best of five: generate.py 0.34 s, contract_layer.py 0.17 s, messages.py 0.17 s, part_edges.py 0.69 s
 
 == 4. Seeds, each a change run through every check
-  orig-run-without-workspace: caught by the compile check on both compilers: interfaces.h:179:13: error: static assertion failed: RecursiveFilters::Biquad: run is not std::size_t run(state&, input_port::input_view, output_port::output_view) const
-  A-s05-run-input-inout: caught by the compile check on both compilers: interfaces.h:181:13: error: static assertion failed: RecursiveFilters::Biquad: run is not std::size_t run(state&, workspace&, input_port::output_view, output_port::output_view) const
+  orig-run-without-workspace: caught by the compile check on both compilers: interfaces.h:184:13: error: static assertion failed: RecursiveFilters::Biquad: run is not std::size_t run(state&, input_port::input_view, output_port::output_view) const
+  A-s05-run-input-inout: caught by the compile check on both compilers: interfaces.h:186:13: error: static assertion failed: RecursiveFilters::Biquad: run is not std::size_t run(state&, workspace&, input_port::output_view, output_port::output_view) const
   orig-format-after-channels: caught by the compile check on both compilers: interfaces.h:21:23: error: template parameter 'long unsigned int Ch'
   B-biquad-ch-sections-swapped: caught by the compile check on both compilers: interfaces.h:156:88: error: static assertion failed: RecursiveFilters::Biquad: input_port::channels is not Ch
   B-D-biquad-without-overflow: caught by the compile check on both compilers: include/catenae/biquad.h:72:7: error: redeclared with 4 template parameters
-  B-handoff-capacity-target-swapped: caught by the compile check on both compilers: interfaces.h:521:88: error: static assertion failed: ThreadsAndClocks::Handoff: capacity_frames is not Capacity
+  B-handoff-capacity-target-swapped: caught by the compile check on both compilers: interfaces.h:715:88: error: static assertion failed: ThreadsAndClocks::Handoff: capacity_frames is not Capacity
   orig-handoff-without-push: caught by validate: families/threads_and_clocks.sysml:58:38: error[feature-reference-referent]: Must be a valid feature
   rev-template-parameter-unmarked: caught by the compile check on both compilers: include/catenae/biquad.h:72:7: error: redeclared with 4 template parameters
   rev-kind-uint32: caught by the compile check on both compilers: interfaces.h:21:37: error: template parameter 'unsigned int Ch'
-  orig-set-design-const: caught by the compile check on both compilers: interfaces.h:197:23: error: static assertion failed: RecursiveFilters::Biquad: set_design is not void set_design(const design_type&) const
-  B-design-of-mutating: caught by the compile check on both compilers: interfaces.h:193:23: error: static assertion failed: RecursiveFilters::Biquad: design is not const design_type& design()
-  B-make-unchecked: caught by the compile check on both compilers: interfaces.h:187:23: error: static assertion failed: RecursiveFilters::Biquad: make is not static std::size_t make(const catenae::biquad_spec&)
-  rev-make-not-static: caught by the compile check on both compilers: interfaces.h:190:13: error: static assertion failed: RecursiveFilters::Biquad: make is not catenae::expected<P, catenae::status> make(const catenae::biquad_spec&) const
+  orig-set-design-const: caught by the compile check on both compilers: interfaces.h:227:23: error: static assertion failed: RecursiveFilters::Biquad: set_design is not void set_design(const design_type&) const
+  B-design-of-mutating: caught by the compile check on both compilers: interfaces.h:214:23: error: static assertion failed: RecursiveFilters::Biquad: design is not const design_type& design()
+  B-make-unchecked: caught by the compile check on both compilers: interfaces.h:199:23: error: static assertion failed: RecursiveFilters::Biquad: make is not static std::size_t make(const catenae::biquad_spec&)
+  rev-make-not-static: caught by the compile check on both compilers: interfaces.h:204:13: error: static assertion failed: RecursiveFilters::Biquad: make is not catenae::expected<P, catenae::status> make(const catenae::biquad_spec&) const
   D-handoff-made-by-designer: caught by generate: refused: ThreadsAndClocks::Handoff: CatenaeContracts::Spec has no C++ spelling
-  D-resets: caught by the compile check on both compilers: interfaces.h:190:23: error: static assertion failed: RecursiveFilters::Biquad: reset is not void reset(state&) const
-  orig-take-value-in: caught by the compile check on both compilers: interfaces.h:565:24: error: static assertion failed: ThreadsAndClocks::Mailbox: take compiles with its out argument 1 constant
+  D-resets: caught by the compile check on both compilers: interfaces.h:203:13: error: static assertion failed: RecursiveFilters::Biquad: reset is not one function of that name: absent, a template or an overload set, which the model writes @CallForm
+  orig-take-value-in: caught by the compile check on both compilers: interfaces.h:764:24: error: static assertion failed: ThreadsAndClocks::Mailbox: take compiles with its out argument 1 constant
   rev-design-noexcept: caught by layer: 3: CatenaeContracts::Tail is @Nothrow, and docs/contracts/stage.md's tail_frames does not say noexcept
-  rev-design-latency-retyped: caught by the compile check on both compilers: interfaces.h:256:23: error: static assertion failed: RecursiveFilters::BiquadDesign: latency is not std::size_t latency() const
-  rev-port-format-wrong: caught by the compile check on both compilers: interfaces.h:360:104: error: static assertion failed: RecursiveFilters::Svf: input_port's format is not float
-  rev-controlled-plain: caught by the compile check on both compilers: interfaces.h:738:13: error: static assertion failed: Prototype::ToggledLevel: run is not std::size_t run(state&, workspace&, input_port::input_view, output_port::output_view) const
-  rev-toggled-literal: caught by the compile check on both compilers: interfaces.h:700:12: error: redefinition of 'struct catenae_model::conforms<catenae_sketch::toggled<S, Ch, (catenae_sketch::toggle)0> >'
-  rev-holds-wrong: caught by the compile check on both compilers: interfaces.h:580:39: error: incomplete type 'catenae_model::conforms<{anonymous}::cutoff_name>' used in nested name specifier
-  A-s06-redefine-misspelled: caught by validate: families/recursive_filters.sysml:287:20: error[unresolved]: unresolved reference: mkae — did you mean Make?
-  A-s07-redefine-without-redefines: caught by validate: families/recursive_filters.sysml:287:16: error[name-conflict]: Duplicate of inherited member name 'make' from MadeByDesigner
+  rev-design-latency-retyped: caught by the compile check on both compilers: interfaces.h:315:23: error: static assertion failed: RecursiveFilters::BiquadDesign: latency is not std::size_t latency() const
+  rev-port-format-wrong: caught by the compile check on both compilers: interfaces.h:465:104: error: static assertion failed: RecursiveFilters::Svf: input_port's format is not float
+  rev-controlled-plain: caught by the compile check on both compilers: interfaces.h:956:13: error: static assertion failed: Prototype::ToggledLevel: run is not std::size_t run(state&, workspace&, input_port::input_view, output_port::output_view) const
+  rev-toggled-literal: caught by the compile check on both compilers: interfaces.h:913:12: error: redefinition of 'struct catenae_model::conforms<catenae_sketch::toggled<S, Ch, (catenae_sketch::toggle)0> >'
+  rev-holds-wrong: caught by the compile check on both compilers: interfaces.h:784:39: error: incomplete type 'catenae_model::conforms<{anonymous}::cutoff_name>' used in nested name specifier
+  A-s06-redefine-misspelled: caught by validate: families/recursive_filters.sysml:291:20: error[unresolved]: unresolved reference: mkae — did you mean Make?
+  A-s07-redefine-without-redefines: caught by validate: families/recursive_filters.sysml:291:16: error[name-conflict]: Duplicate of inherited member name 'make' from MadeByDesigner
   A-s07b-redefine-retyped: caught by generate: refused: RecursiveFilters::Svf: make adds the parameter spec, which its definition CatenaeContracts::Tail has not; an operation's parameters are its definition's
   A-s15-param-in-redefinition: caught by generate: refused: RecursiveFilters::Svf: make adds the parameter extra, which its definition CatenaeContracts::Make has not; an operation's parameters are its definition's
-  A-s19-param-direction-redefined: caught by validate: families/recursive_filters.sysml:288:21: error[redefinition-direction-conformance]: Redefining feature must have a compatible direction
+  A-s19-param-direction-redefined: caught by validate: families/recursive_filters.sysml:292:21: error[redefinition-direction-conformance]: Redefining feature must have a compatible direction
   A-s14-specialized-run: caught by validate: families/recursive_filters.sysml:138:9: error[name-conflict]: Duplicate of inherited member name 'input' from Run, RunHeld
-  A-s01-outputs-for-st-inout: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (choice B), open question O24)
-  D-outputs-for-st-workspace: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (choice B), open question O24)
-  D-frames-needed-k-dropped: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (choice B), open question O24)
-  A-s02-set-design-design-inout: caught by the compile check on both compilers: interfaces.h:197:23: error: static assertion failed: RecursiveFilters::Biquad: set_design is not void set_design(design_type&)
-  A-s03-B-junction-latency-st-inout: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (choice B), open question O24)
-  A-s04-B-push-sink-out: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (choice B), open question O24)
-  A-s05b-pull-source-in: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (choice B), open question O24)
-  orig-pull-without-real: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (choice B), open question O24)
-  B-serves-quantum-boolean: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (choice B), open question O24)
+  A-s01-outputs-for-st-inout: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), open question O24)
+  D-outputs-for-st-workspace: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), open question O24)
+  D-frames-needed-k-dropped: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), open question O24)
+  A-s02-set-design-design-inout: caught by the compile check on both compilers: interfaces.h:227:23: error: static assertion failed: RecursiveFilters::Biquad: set_design is not void set_design(design_type&)
+  A-s03-B-junction-latency-st-inout: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), open question O24)
+  A-s04-B-push-sink-out: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), open question O24)
+  A-s05b-pull-source-in: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), open question O24)
+  orig-pull-without-real: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), open question O24)
+  B-serves-quantum-boolean: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), open question O24)
   rev-row-misnamed: caught by layer: 1: docs/contracts/stage.md names tail_frames, which no @Row of the model names
   rev-row-dropped: caught by layer: 1: docs/contracts/stage.md names flush_residue, which no @Row of the model names
   rev-nothrow-dropped: caught by layer: 3: CatenaeContracts::Reset is not @Nothrow, and docs/contracts/stage.md's reset says noexcept
@@ -192,7 +200,7 @@ clang++ (Ubuntu clang version 18.1.3 (1ubuntu1)): conforms.cpp passes; -fsyntax-
   rev-crossing-without-junction: caught by messages: 4: CatenaeThreads::RedesignAcrossThreads::set: stage is held by audio and called from control
   rev-static-to-instance: caught by messages: 3: CatenaeThreads::RedesignAcrossThreads::make: make is static, and stage is not a type-level lifeline
   rev-one-side-two-threads: caught by messages: 5: CatenaeThreads::HandoffThreads: the consumer side of ring is called from 2 threads
-  A-s13-message-tail-ambiguous: caught by validate: ./threads.sysml:74:42: error[unresolved]: unresolved reference: stage — did you mean RecursiveFilters::SvfDesign::stage, CatenaeThreads::RedesignAcrossThreads::audio::stage or Stage?
+  A-s13-message-tail-ambiguous: caught by validate: ./threads.sysml:74:42: error[unresolved]: unresolved reference: stage — did you mean Contracts::Chain::stage, RecursiveFilters::SvfDesign::stage or CatenaeThreads::RedesignAcrossThreads::audio::stage?
   orig-svf-performs-what-it-does-not-call: caught by edges: RecursiveFilters::Svf.run performs RecursiveFilters::SvfDesign.from_table: NOT NAMED in its code, directly
   A-s08-perform-missing-action: caught by validate: families/recursive_filters.sysml:139:30: error[unresolved]: unresolved member: tabel
   A-s09-perform-by-qualified-name: a recorded miss (not a defect; a perform by its qualified name is the same call (finding A10, fixed))
@@ -203,24 +211,67 @@ clang++ (Ubuntu clang version 18.1.3 (1ubuntu1)): conforms.cpp passes; -fsyntax-
   rev-declared-not-reached: caught by edges: RecursiveFilters::BiquadKernel declares RecursiveFilters::Svf and reaches none of its files
   A-s16-attribute-value-in-part: caught by generate: refused: RecursiveFilters::Svf: the template parameter Sections has a value; a refinement binds one by redefining it, and a default is the header's
   A-s17-transition-accepts-action-def: caught by validate: ./lifecycle.sysml:40:20: error[unresolved]: unresolved reference: Run — did you mean CatenaeContracts::Run? To use the bare name, import its package: private import CatenaeContracts::*;
-  D-biquad-has-no-make: caught by the compile check on both compilers: interfaces.h:189:13: error: static assertion failed: RecursiveFilters::Biquad: make is not static catenae::expected<P, catenae::status> make(const catenae::biquad_spec&)
-  D-serves-ushort-and-bool: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (choice B), open question O24)
-  D-push-extra-defaulted: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (choice B), open question O24)
-  D-restart-const-state: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (choice B), open question O24)
-  D-latency-state-by-value: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (choice B), open question O24)
-  D-post-by-value: caught by the compile check on both compilers: interfaces.h:543:23: error: static assertion failed: ThreadsAndClocks::Mailbox: post is not void post(const T&)
+  D-biquad-has-no-make: caught by the compile check on both compilers: interfaces.h:193:13: error: static assertion failed: RecursiveFilters::Biquad: make is not one function of that name: absent, a template or an overload set, which the model writes @CallForm
+  D-serves-ushort-and-bool: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), open question O24)
+  D-push-extra-defaulted: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), open question O24)
+  D-restart-const-state: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), open question O24)
+  D-latency-state-by-value: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), open question O24)
+  D-post-by-value: caught by the compile check on both compilers: interfaces.h:742:23: error: static assertion failed: ThreadsAndClocks::Mailbox: post is not void post(const T&)
   B-biquad-ch-is-uint32: caught by the compile check on both compilers: interfaces.h:21:35: error: template parameter 'long unsigned int Ch'
-  rev-design-not-noexcept: caught by the compile check on both compilers: interfaces.h:266:23: error: static assertion failed: RecursiveFilters::BiquadDesign: tail_frames is not noexcept
-  rev-set-design-by-value: caught by the compile check on both compilers: interfaces.h:197:23: error: static assertion failed: RecursiveFilters::Biquad: set_design is not void set_design(const design_type&)
-seeded runs: 68, missed: 0 (a recorded miss is not counted)
+  rev-design-not-noexcept: caught by the compile check on both compilers: interfaces.h:330:23: error: static assertion failed: RecursiveFilters::BiquadDesign: tail_frames is not noexcept
+  rev-set-design-by-value: caught by the compile check on both compilers: interfaces.h:227:23: error: static assertion failed: RecursiveFilters::Biquad: set_design is not void set_design(const design_type&)
+  S2-B-run-catch-all: caught by the compile check on both compilers: interfaces.h:174:13: error: static assertion failed: RecursiveFilters::Biquad: run is not one function of that name: absent, a template or an overload set, which the model writes @CallForm
+  S2-make-template: caught by the compile check on both compilers: interfaces.h:193:13: error: static assertion failed: RecursiveFilters::Biquad: make is not one function of that name: absent, a template or an overload set, which the model writes @CallForm
+  orig-junction-latency-without-state: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), open question O24)
+  S2-calc-run-performs-unnamed: caught by edges: RecursiveFilters::Svf.run performs its own svf_finite_number: NOT NAMED in its code
+  S2-message-in-a-part: caught by messages: 8: CatenaeThreads::HandoffWiring::pull is a message held by CatenaeThreads::HandoffWiring, which is not an interaction
+  R-fromtable-gainshift-word32: caught by the compile check on both compilers: interfaces.h:265:13: error: static assertion failed: RecursiveFilters::BiquadDesign: from_table is not static P from_table(const table_type&, const catenae::biquad_numbers&, std::uint32_t)
+  R-table-nothrow-dropped: caught by the compile check on both compilers: interfaces.h:281:24: error: static assertion failed: RecursiveFilters::BiquadDesign: table is noexcept, which the model does not say
+  R-port-channels-literal: caught by generate: refused: RecursiveFilters::Biquad: input's channels is bound to a literal; a binding names a template parameter or a definition's literal
+  R-handoff-target-literal: caught by generate: refused: ThreadsAndClocks::Handoff: target_frames is bound to a literal; a binding names a template parameter or a definition's literal
+  R-numbers-untyped: caught by generate: refused: RecursiveFilters::BiquadDesign: numbers is an action with no definition; an operation is typed by its definition, or is @Unchecked with its reason
+  R-design-sections-named-ch: a recorded miss (a template parameter name is no part of the C++ type, and nothing binds this one, so its kind alone is checked)
+  R-mailbox-T-format: a recorded miss (a format and a type are both typename in C++, and nothing binds this parameter, so its kind alone is checked)
+  R-stage-held-by-no-thread: caught by messages: 4: CatenaeThreads::RedesignAcrossThreads::set: shared is held by no thread and is neither a junction, a mailbox nor a type: a call between threads goes through one
+  R-third-thread-pulls: caught by messages: 5: CatenaeThreads::HandoffThreads: the consumer side of ring is called from 2 threads
+  R-reset-while-running: a recorded miss (reset carries no side; while neither side runs is the page rule, which check 9 does not read)
+  R-message-wrong-op-consistent: a recorded miss (a message whose definition and target agree states another call; whether its requirement pins that call is not read)
+  R-pinned-nonexistent: caught by messages: 7: CatenaeThreads::HandoffThreads::restart is pinned by CAT-HANDOFF-999, which no requirements/*.sdoc holds
+  R-run-before-set: a recorded miss (check 9 holds that the order is total, not that it is the right one)
+  R-perform-in-wrong-op: caught by edges: RecursiveFilters::Biquad calls detail::biquad_cascade_block, which RecursiveFilters::BiquadKernel defines, and performs it nowhere
+  R-svfdesign-finite-unperformed: caught by edges: RecursiveFilters::SvfDesign calls detail::svf_finite, which RecursiveFilters::Svf defines, and performs it nowhere
+  R-number-in-comment: caught by layer: 5: families/recursive_filters.sysml:118: doc text holds the number 8
+  R-number-in-reason: caught by layer: 5: families/recursive_filters.sysml:111: doc text holds the number 2
+  R-control-shift-unperformed: caught by edges: RecursiveFilters::RampedBiquad calls detail::shift_toward_zero, which RecursiveFilters::IirFixed defines, and performs it nowhere
+  R-code-table-not-noexcept: caught by the compile check on both compilers: interfaces.h:281:23: error: static assertion failed: RecursiveFilters::BiquadDesign: table is not noexcept
+  R-code-numbers-removed: caught by the compile check on both compilers: interfaces.h:286:13: error: static assertion failed: RecursiveFilters::BiquadDesign: numbers is not one function of that name: absent, a template or an overload set, which the model writes @CallForm
+  R-code-svf-from-table-not-noexcept: caught by the compile check on both compilers: interfaces.h:586:23: error: static assertion failed: RecursiveFilters::SvfDesign: from_table is not noexcept
+  R-code-svf-from-table-uint16: caught by the compile check on both compilers: interfaces.h:584:13: error: static assertion failed: RecursiveFilters::SvfDesign: from_table is not static P from_table(const table_type&, const catenae::svf_numbers&, std::uint32_t)
+  R-code-ramp-frames-size: caught by the compile check on both compilers: interfaces.h:638:23: error: static assertion failed: RecursiveFilters::SvfDesign: ramp_frames is not std::uint32_t ramp_frames() const
+  R-code-post-not-noexcept: caught by the compile check on both compilers: interfaces.h:744:23: error: static assertion failed: ThreadsAndClocks::Mailbox: post is not noexcept
+  R-page-member-renamed: caught by layer: 1: docs/contracts/stage.md names tail_length, which no @Row of the model names
+  R-page-run-noexcept-dropped: caught by layer: 3: CatenaeContracts::Run is @Nothrow, and docs/contracts/stage.md's run does not say noexcept
+  R-page-member-added: caught by layer: 1: docs/contracts/stage.md names warmup_frames, which no @Row of the model names
+  R-code-cross-family-include: caught by model: check 3: include/catenae/svf.h (RecursiveFilters::Svf) includes include/catenae/handoff.h (ThreadsAndClocks::Handoff), but RecursiveFilters declares no dependency on ThreadsAndClocks
+  R-shift-unqualified-unperformed: caught by edges: RecursiveFilters::RampedBiquad calls shift_toward_zero, which RecursiveFilters::IirFixed defines in its detail namespace, unqualified, and performs it nowhere
+  N-reorder-ops: not a defect, and every check passes it
+  N-rename-ref-part: not a defect, and every check passes it
+  N-rename-lifeline: not a defect, and every check passes it
+  N-redundant-succession: not a defect, and every check passes it
+  N-doc-x86-64: caught by layer: 5: contracts.sysml:380: doc text holds the number 64
+  N-code-nodiscard: not a defect, and every check passes it
+  N-code-overload-added: caught by the compile check on both compilers: interfaces.h:272:13: error: static assertion failed: RecursiveFilters::BiquadDesign: table is not one function of that name: absent, a template or an overload set, which the model writes @CallForm
+  N-code-angle-include: not a defect, and every check passes it
+  N-code-reordered-includes: not a defect, and every check passes it
+seeded runs: 111, missed: 0 (a recorded miss is not counted)
 
 == 5. Part-level edges and performs
-slice: 34 parts own files; part-level include edges within a package: 77 in the contract layer (22 parts), 10 in the families (6 parts), 8 declared there (ref part or dependency), 5 not declared, which is free within a family
+slice: 34 parts own files; part-level include edges within a package: 77 in the contract layer (22 parts), 10 in the families (6 parts), 9 declared there (ref part or dependency), 4 not declared, which is free within a family
   declared, not included directly: RecursiveFilters::RampedBiquad -> RecursiveFilters::BiquadDesign (reaches its file through another include)
   declared, not included directly: RecursiveFilters::RampedBiquad -> RecursiveFilters::BiquadKernel (reaches its file through another include)
   declared, not included directly: RecursiveFilters::RampedBiquad -> RecursiveFilters::IirFixed (reaches its file through another include)
   cycles among the slice's parts, reported and not failed: [['Contracts::Compiler', 'Contracts::Namespace'], ['RecursiveFilters::Svf', 'RecursiveFilters::SvfDesign']]
-slice: 43 performs, 3 of a part's own function and 40 into another part
+slice: 46 performs, 3 of a part's own function and 43 into another part
   ok: RecursiveFilters::Biquad.run performs RecursiveFilters::BiquadDesign.table: named in its code, directly
   ok: RecursiveFilters::Biquad.run performs RecursiveFilters::BiquadDesign.gain_shift: named in its code, directly
   ok: RecursiveFilters::Biquad.run performs RecursiveFilters::BiquadKernel.biquad_cascade_block: named in its code, directly
@@ -245,6 +296,8 @@ slice: 43 performs, 3 of a part's own function and 40 into another part
   ok: RecursiveFilters::RampedBiquad.flush_residue performs RecursiveFilters::BiquadDesign.flush_residue: named in its code, through another include
   ok: RecursiveFilters::Svf.run performs RecursiveFilters::SvfDesign.rows: named in its code, directly
   ok: RecursiveFilters::Svf.run performs RecursiveFilters::SvfDesign.derived: named in its code, directly
+  ok: RecursiveFilters::Svf.run performs RecursiveFilters::IirFixed.twos_complement: named in its code, directly
+  ok: RecursiveFilters::Svf.run performs RecursiveFilters::IirFixed.low_word: named in its code, directly
   ok: RecursiveFilters::Svf.run performs its own svf_frame: named in its code
   ok: RecursiveFilters::Svf.run performs its own svf_ramp_row: named in its code
   ok: RecursiveFilters::Svf.run performs its own svf_derived: named in its code
@@ -253,6 +306,7 @@ slice: 43 performs, 3 of a part's own function and 40 into another part
   ok: RecursiveFilters::Svf.tail_frames performs RecursiveFilters::SvfDesign.tail_frames: named in its code, directly
   ok: RecursiveFilters::Svf.practical_tail_frames performs RecursiveFilters::SvfDesign.practical_tail_frames: named in its code, directly
   ok: RecursiveFilters::Svf.flush_residue performs RecursiveFilters::SvfDesign.flush_residue: named in its code, directly
+  ok: RecursiveFilters::SvfDesign.make performs RecursiveFilters::Svf.svf_half_damping: named in its code, directly
   ok: RecursiveFilters::SvfDesign.from_table performs RecursiveFilters::Svf.svf_derived: named in its code, directly
   ok: RecursiveFilters::SvfDesign.from_table performs RecursiveFilters::Svf.svf_damped: named in its code, directly
   ok: RecursiveFilters::SvfDesign.from_table performs RecursiveFilters::Svf.svf_sum_fits: named in its code, directly
@@ -264,7 +318,8 @@ slice: 43 performs, 3 of a part's own function and 40 into another part
   ok: ThreadsAndClocks::FedBy.fed_by performs CatenaeContracts::Junction.serves: named in its code, any part of the contract, through a template parameter
   ok: ThreadsAndClocks::FedBy.fed_by performs CatenaeContracts::Junction.pull: named in its code, any part of the contract, through a template parameter
   ok: ThreadsAndClocks::FedBy.fed_by performs Contracts::Chain.process: named in its code, directly
-  limit: 16 of the 40 performs into another part name an operation the caller's own code or model also names, so the name search cannot fail for them
+  limit: 16 of the 43 performs into another part name an operation the caller's own code or model also names, so the name search cannot fail for them
+slice: 7 calls into another part's detail namespace, unqualified, by name, from a detail namespace or after a using of detail (a name the caller also defines is not searched)
 slice: detail:: functions called, by where the name is defined: 13 another part's, 26 its own, 2 outside the slice, 27 the contract layer's, exempt (biquad_row, svf_real_t)
 whole library, families.py's families (a public header with its source of one stem is a part):
   contracts: 31 parts, 100 edges within it, cycles: [['compiler', 'namespace']]
@@ -292,5 +347,5 @@ views: calls, handoff_threads, interfaces, redesign_across_threads drawn into vi
   ThreadsAndClocks::Handoff (catenae::handoff): 16 documented public names, 1 the model does not name: class static variable high_water_frames
   ThreadsAndClocks::Mailbox (catenae::mailbox): 3 documented public names, 0 the model does not name
   Contracts::Named (catenae::named): 2 documented public names, 2 the model does not name: class typedef name_type, class typedef stage_type
-  Contracts::Chain (catenae::chain): 51 documented public names, 23 the model does not name: class typedef controls, class static variable is_frame_synchronous, class static variable exact_latency, class static variable block, class function stage, class function stage, class function stage, class function stage, class function reset, class function latency_before, class function run, class function run_held, class function flush, class function flush, class function flush, class function flush, class function flush, class function flush_remaining, class static function stage_state, class static function stage_state, class static function stage_state, class static function stage_state, class static function outputs_from_rest
-  not named by the model: 37; classes whose index names a base it does not resolve (an excluded base hides its members): 5
+  Contracts::Chain (catenae::chain): 51 documented public names, 11 the model does not name: class static variable is_frame_synchronous, class static variable exact_latency, class static variable block, class function run_held, class function flush, class function flush, class function flush, class function flush, class function flush, class function flush_remaining, class static function outputs_from_rest
+  not named by the model: 25; classes whose index names a base it does not resolve (an excluded base hides its members): 5

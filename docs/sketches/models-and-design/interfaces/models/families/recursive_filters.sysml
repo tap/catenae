@@ -207,6 +207,7 @@ package RecursiveFilters {
         action biquad_fixed_frame;
         action shift_toward_zero;
         action twos_complement;
+        action low_word;
     }
     part def RampedBiquad :> Stage, Plain, Resets, Designed {
         doc /* ramped_biquad<S, Ch, Sections, Overflow>: a biquad at rest that ramps every
@@ -277,9 +278,12 @@ package RecursiveFilters {
         }
 
         ref part designer : SvfDesign;
+        ref part fixedKernel : IirFixed;
         action :>> run {
             perform designer.rows;
             perform designer.'derived';
+            perform fixedKernel.twos_complement;
+            perform fixedKernel.low_word;
             perform svf_frame;
             perform svf_ramp_row;
             perform svf_derived;
@@ -300,14 +304,15 @@ package RecursiveFilters {
         action :>> flush_residue {
             perform designer.flush_residue;
         }
-        action svf_frame;
-        action svf_ramp_row;
-        action svf_derived;
-        action svf_damped;
-        action svf_sum_fits;
-        action svf_word_of;
-        action svf_finite_number;
-        action svf_finite;
+        action svf_frame { @Unchecked { reason = "a function template of its kernel"; } }
+        action svf_ramp_row { @Unchecked { reason = "a function template of its kernel"; } }
+        action svf_derived { @Unchecked { reason = "a function template of its kernel"; } }
+        action svf_damped { @Unchecked { reason = "a function template of its kernel"; } }
+        action svf_sum_fits { @Unchecked { reason = "a function template of its kernel"; } }
+        action svf_word_of { @Unchecked { reason = "a function template of its kernel"; } }
+        action svf_finite_number { @Unchecked { reason = "a function template of its kernel"; } }
+        action svf_finite { @Unchecked { reason = "a function template of its kernel"; } }
+        action svf_half_damping { @Unchecked { reason = "a function template of its kernel"; } }
     }
     part def SvfDesign :> Designer {
         doc /* svf_design<S, Sections>: the designer that works in the stage's own type. */
@@ -323,6 +328,7 @@ package RecursiveFilters {
         }
         action :>> make {
             in :>> spec : SvfSpec;
+            perform stage.svf_half_damping;
         }
         action from_table : SvfFromTable {
             perform stage.svf_derived;

@@ -35,6 +35,10 @@ LAYER = "Contracts"  # the contract layer's family: its edges are counted, and o
 DEFINITION = re.compile(r"(?m)^(?!\s*(?:return|if|while|for|else|case|using|typedef)\b)"
                         r"[^\n;=(){}]*?[\w>&*]\s+(\w+)\s*\(")
 DETAIL_CALL = re.compile(r"\bdetail::(\w+)\s*(?:<[^;(){}]*>)?\s*\(")
+# A detail namespace's body, as the house layout writes it: opened at the margin, its contents
+# indented, and closed by the first brace at the margin (comments are already stripped).
+DETAIL_BODY = re.compile(r"(?ms)^namespace detail \{\n(.*?)^\}[ \t]*$")
+OPERATION_KINDS = ("ActionUsage", "CalculationUsage")
 
 
 def tarjan(graph: dict[str, set[str]]) -> list[list[str]]:
@@ -101,7 +105,7 @@ def slice_edges(m: Model, root: pathlib.Path) -> int:
                 t = m.q(m.typing(c["@id"]))
                 if t.split("::")[0] == part.split("::")[0]:
                     declared[part].add(t)
-            if c.get("@type") != "ActionUsage":
+            if c.get("@type") not in OPERATION_KINDS:
                 continue
             own_ops[part].add(m.name(c))
             for _, p in m.children(c["@id"]):
@@ -220,6 +224,32 @@ def slice_edges(m: Model, root: pathlib.Path) -> int:
                     print(f"  FAIL: {part} calls detail::{name}, which "
                           f"{' and '.join(sorted(where))} defines, and performs it nowhere")
                     bad += 1
+    detail_defines: dict[str, set[str]] = collections.defaultdict(set)
+    for f, part in owner.items():
+        for body in DETAIL_BODY.findall(code_of(root / f)):
+            for name in DEFINITION.findall(body):
+                detail_defines[name].add(part)
+    unqualified = 0
+    for part, files in sorted(files_of.items()):
+        if part.split("::")[0] == LAYER:
+            continue
+        texts = [code_of(root / f) for f in files]
+        # Code inside a detail namespace, and code after a using-declaration or -directive that
+        # brings a detail name into scope.
+        bodies = "".join(b for t in texts for b in DETAIL_BODY.findall(t))
+        bodies += "".join(t for t in texts if re.search(r"\busing\s+(?:namespace\s+)?detail\b", t))
+        for name, where in sorted(detail_defines.items()):
+            others = {w for w in where if w != part and w.split("::")[0] != LAYER}
+            if not others or part in where:
+                continue
+            if re.search(rf"(?<![\w.:>]){re.escape(name)}\s*(?:<[^;(){{}}]*>)?\s*\(", bodies):
+                unqualified += 1
+                if not any((part, w, name) in performed for w in others):
+                    print(f"  FAIL: {part} calls {name}, which {' and '.join(sorted(others))} defines in "
+                          f"its detail namespace, unqualified, and performs it nowhere")
+                    bad += 1
+    print(f"slice: {unqualified} calls into another part's detail namespace, unqualified, by name, from a "
+          f"detail namespace or after a using of detail (a name the caller also defines is not searched)")
     print("slice: detail:: functions called, by where the name is defined: "
           + ", ".join(f"{n} {k}" for k, n in sorted(counts.items()))
           + (f" ({', '.join(sorted(outside))})" if outside else ""))

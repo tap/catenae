@@ -1,10 +1,11 @@
 # Copyright 2026 Timothy Place
 #
-# The seeds measure.sh runs (its step 4), sourced by it: every seed the audit's four reviewers
-# made (named A-, B-, D- for the reviewer, as docs/audits/2026-12-11-interfaces-amendment.md
-# cites them), the amendment's own first seeds (orig-), and the revision's for its new checks
-# (rev-), each carried onto the revised draft. `seed` changes the draft, `cseed` a copy of the
-# headers. See measure.sh for the expectation's form.
+# The seeds measure.sh runs (its step 4), sourced by it: the seeds the audit's four reviewers
+# made that apply to the revised draft (named A-, B-, D- for the reviewer, as
+# docs/audits/2026-12-11-interfaces-amendment.md cites them), the amendment's own first seeds
+# (orig-), the revision's for its new checks (rev-), and the second audit's. `seed` changes the
+# draft, `cseed` and `rseed` a copy of the tree (a header, or any path), `rmseed` both. See
+# measure.sh for the expectation's form.
 
 # --- The compile check: a part's own operations, its template parameters, its bindings --------
 seed orig-run-without-workspace 'compile:run is not' contracts.sysml 'calc def Run {' '        inout ws : Workspace;\n' ''
@@ -49,7 +50,7 @@ seed rev-toggled-literal 'compile:redefinition of' prototype.sysml 'part def Tog
 seed rev-holds-wrong 'compile:cutoff_name' families/contracts.sysml 'part def Named ' '@Holds { parameter = "Stage"; }' \
     '@Holds { parameter = "Name"; }'
 
-# --- Redefinitions and the effective parameters (choice G) ------------------------------------
+# --- Redefinitions and the effective parameters (audit choice G) ------------------------------------
 seed A-s06-redefine-misspelled 'validate:unresolved reference: mkae' families/recursive_filters.sysml 'part def Svf ' 'action :>> make {' 'action :>> mkae {'
 seed A-s07-redefine-without-redefines 'validate:Duplicate of inherited member name' families/recursive_filters.sysml 'part def Svf ' 'action :>> make {' 'action make {'
 seed A-s07b-redefine-retyped 'generate:adds the parameter spec' families/recursive_filters.sysml 'part def Svf ' 'action :>> make {' 'action :>> make : Tail {'
@@ -60,25 +61,25 @@ seed A-s19-param-direction-redefined 'validate:redefinition-direction-conformanc
 seed A-s14-specialized-run 'validate:Duplicate of inherited member name' families/recursive_filters.sysml 'part def Biquad ' \
     'action :>> run {' 'action :>> run : RunHeld {'
 
-# --- What the traits hold, which check 11 does not restate (choice B) -------------------------
-seed A-s01-outputs-for-st-inout 'miss: the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (choice B), open question O24' contracts.sysml 'calc def OutputsFor {' 'in st : State;' 'inout st : State;'
-seed D-outputs-for-st-workspace 'miss: the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (choice B), open question O24' contracts.sysml 'calc def OutputsFor {' 'in st : State;' 'in st : Workspace;'
-seed D-frames-needed-k-dropped 'miss: the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (choice B), open question O24' contracts.sysml 'calc def FramesNeeded {' '        in k : Size;\n' ''
+# --- What the traits hold, which check 11 does not restate (audit choice B) -------------------------
+seed A-s01-outputs-for-st-inout 'miss: the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), open question O24' contracts.sysml 'calc def OutputsFor {' 'in st : State;' 'inout st : State;'
+seed D-outputs-for-st-workspace 'miss: the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), open question O24' contracts.sysml 'calc def OutputsFor {' 'in st : State;' 'in st : Workspace;'
+seed D-frames-needed-k-dropped 'miss: the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), open question O24' contracts.sysml 'calc def FramesNeeded {' '        in k : Size;\n' ''
 seed A-s02-set-design-design-inout 'compile:set_design is not' contracts.sysml 'action def SetDesign {' 'in design : Design;' 'inout design : Design;'
-seed A-s03-B-junction-latency-st-inout 'miss: the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (choice B), open question O24' contracts.sysml 'calc def JunctionLatencyOf {' 'in st : State;' 'inout st : State;'
-seed A-s04-B-push-sink-out 'miss: the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (choice B), open question O24' contracts.sysml 'calc def Push {' 'in sink : Frames;' 'out sink : Frames;'
-seed A-s05b-pull-source-in 'miss: the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (choice B), open question O24' contracts.sysml 'calc def Pull {' 'out source : Frames;' 'in source : Frames;'
-seed orig-pull-without-real 'miss: the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (choice B), open question O24' contracts.sysml 'calc def Pull {' '        return real : Size;\n' ''
-seed B-serves-quantum-boolean 'miss: the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (choice B), open question O24' contracts.sysml 'calc def Serves {' 'in quantum : Size;' 'in quantum : Flag;'
+seed A-s03-B-junction-latency-st-inout 'miss: the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), open question O24' contracts.sysml 'calc def JunctionLatencyOf {' 'in st : State;' 'inout st : State;'
+seed A-s04-B-push-sink-out 'miss: the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), open question O24' contracts.sysml 'calc def Push {' 'in sink : Frames;' 'out sink : Frames;'
+seed A-s05b-pull-source-in 'miss: the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), open question O24' contracts.sysml 'calc def Pull {' 'out source : Frames;' 'in source : Frames;'
+seed orig-pull-without-real 'miss: the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), open question O24' contracts.sysml 'calc def Pull {' '        return real : Size;\n' ''
+seed B-serves-quantum-boolean 'miss: the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), open question O24' contracts.sysml 'calc def Serves {' 'in quantum : Size;' 'in quantum : Flag;'
 
-# --- The contract layer held to its pages and traits (choice B) -------------------------------
+# --- The contract layer held to its pages and traits (audit choice B) -------------------------------
 seed rev-row-misnamed 'layer:names tail_frames' contracts.sysml 'calc def Tail {' 'member = "tail_frames"' 'member = "tail_frame"'
 seed rev-row-dropped 'layer:names flush_residue' contracts.sysml 'calc def Residue {' \
     '        @Row { page = "docs/contracts/stage.md"; member = "flush_residue"; }\n' ''
 seed rev-nothrow-dropped 'layer:Reset is not @Nothrow' contracts.sysml 'action def Reset {' '        @Nothrow;\n' ''
 seed rev-number-in-doc 'layer:holds the number' contracts.sysml 'calc def Tail {' 'doc /* A tail. */' 'doc /* A tail, in 2 parts. */'
 
-# --- Messages (choice F) ----------------------------------------------------------------------
+# --- Messages (audit choice F) ----------------------------------------------------------------------
 seed A-s11-message-wrong-def 'messages:is of CatenaeContracts::Pull' threads.sysml 'occurrence def HandoffThreads' 'message push of Push' 'message push of Pull'
 seed A-s12-message-wrong-receiver 'messages:Junction::restart is' threads.sysml 'occurrence def HandoffThreads' 'to ring.push {' 'to ring.restart {'
 seed A-s20-set-before-take 'messages:not ordered' threads.sysml 'occurrence def RedesignAcrossThreads' 'first take then set;' 'first set then take;'
@@ -115,13 +116,13 @@ seed A-s17-transition-accepts-action-def 'validate:unresolved reference: Run' li
 
 # --- Code seeds: a copy of the headers changed, the draft's check unchanged --------------------
 cseed D-biquad-has-no-make 'compile:make is not' biquad.h 'make(const biquad_spec& spec)' 'make_renamed(const biquad_spec& spec)'
-cseed D-serves-ushort-and-bool 'miss: the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (choice B), open question O24' handoff.h \
+cseed D-serves-ushort-and-bool 'miss: the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), open question O24' handoff.h \
     'static constexpr bool serves(std::size_t largest_pull, std::size_t quantum) noexcept' \
     'static constexpr bool serves(unsigned short largest_pull, bool quantum) noexcept'
-cseed D-push-extra-defaulted 'miss: the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (choice B), open question O24' handoff.h 'std::size_t push(state& st, span<const value_type> in) const noexcept' \
+cseed D-push-extra-defaulted 'miss: the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), open question O24' handoff.h 'std::size_t push(state& st, span<const value_type> in) const noexcept' \
     'std::size_t push(state& st, span<const value_type> in, [[maybe_unused]] bool partial = false) const noexcept'
-cseed D-restart-const-state 'miss: the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (choice B), open question O24' handoff.h 'void restart(state& st) const noexcept' 'void restart(const state& st) const noexcept'
-cseed D-latency-state-by-value 'miss: the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (choice B), open question O24' handoff.h 'junction_latency latency(const state&) const noexcept' \
+cseed D-restart-const-state 'miss: the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), open question O24' handoff.h 'void restart(state& st) const noexcept' 'void restart(const state& st) const noexcept'
+cseed D-latency-state-by-value 'miss: the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), open question O24' handoff.h 'junction_latency latency(const state&) const noexcept' \
     'junction_latency latency(state) const noexcept'
 cseed D-post-by-value 'compile:post is not' mailbox.h 'void post(const T& value) noexcept' 'void post(T value) noexcept'
 cseed B-biquad-ch-is-uint32 'compile:template (non-type )?parameter' biquad.h 'template <typename S, std::size_t Ch, std::size_t Sections = 1,' \
@@ -130,3 +131,74 @@ cseed rev-design-not-noexcept 'compile:tail_frames is not noexcept' biquad_desig
     'constexpr std::size_t tail_frames() const'
 cseed rev-set-design-by-value 'compile:set_design is not' biquad.h 'constexpr void set_design(const design_type& design) noexcept' \
     'constexpr void set_design(design_type design) noexcept'
+
+# --- The second audit's: its own seeds (S2-), each on a path a reviewer found open, the first
+# draft's seed the revision had dropped (orig-junction-latency-without-state; its other,
+# ramped-biquad-undeclared, needs a declaration within a family, which audit choice C removed),
+# the prototype reviewer's (R-), and changes that are not defects (N-). A `clean` change must pass
+# every check. Two N- changes are refused, each by a rule as chosen: the number rule refuses
+# x86-64 as it refuses any digit in prose (audit choice B), and an overload added to an operation
+# the model states as one function is a change the model must follow (audit choice D).
+cseed S2-B-run-catch-all 'compile:run is not one function' biquad.h \
+    'std::size_t run(state& st, workspace&, span<const value_type> in, span<value_type> out) const noexcept {' \
+    'template <typename... A>\n    std::size_t run(A&&...) const noexcept {\n        return 0;\n    }\n    std::size_t run_was(state& st, workspace&, span<const value_type> in, span<value_type> out) const noexcept {'
+cseed S2-make-template 'compile:make is not one function' biquad.h 'static expected<biquad, status> make(const biquad_spec& spec) noexcept {' \
+    'template <typename Spec>\n    static expected<biquad, status> make(const Spec& spec) noexcept {'
+seed orig-junction-latency-without-state 'miss: the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), open question O24' contracts.sysml 'part def Junction {' 'action latency : JunctionLatencyOf;' 'action latency : LatencyOf;'
+seed S2-calc-run-performs-unnamed 'edges:svf_finite_number: NOT NAMED' families/recursive_filters.sysml \
+    'part def Svf ' 'action :>> run {' 'calc :>> run {' \
+    'part def Svf ' 'perform svf_ramp_row;' 'perform svf_finite_number;'
+seed S2-message-in-a-part 'messages:not an interaction' threads.sysml 'occurrence def HandoffThreads' 'occurrence def HandoffThreads' \
+    'part def HandoffWiring {\n        part producer : Thread;\n        part ring : ThreadsAndClocks::Handoff;\n        message pull of Push from producer to ring.pull;\n    }\n    occurrence def HandoffThreads'
+seed R-fromtable-gainshift-word32 'compile:from_table is not' families/recursive_filters.sysml 'calc def BiquadFromTable {' 'in gain_shift : Int;' 'in gain_shift : Word32;'
+seed R-table-nothrow-dropped 'compile:table is noexcept, which the model does not say' families/recursive_filters.sysml 'calc def BiquadTable {' '        @Nothrow;\n' ''
+seed R-port-channels-literal 'generate:bound to a literal' families/recursive_filters.sysml 'part def Biquad ' 'attribute :>> channels = Ch;' 'attribute :>> channels = 3;'
+seed R-handoff-target-literal 'generate:bound to a literal' families/threads_and_clocks.sysml 'part def Handoff ' 'attribute target_frames : Size = Target' 'attribute target_frames : Size = 64'
+seed R-numbers-untyped 'generate:numbers is an action with no definition' families/recursive_filters.sysml 'part def BiquadDesign ' 'action numbers : BiquadNumbersOf;' 'action numbers;'
+seed R-design-sections-named-ch 'miss: a template parameter name is no part of the C++ type, and nothing binds this one, so its kind alone is checked' families/recursive_filters.sysml 'part def BiquadDesign ' '#TemplateParameter attribute Sections : Size;' '#TemplateParameter attribute Ch : Size;'
+seed R-mailbox-T-format 'miss: a format and a type are both typename in C++, and nothing binds this parameter, so its kind alone is checked' families/threads_and_clocks.sysml 'part def Mailbox ' 'attribute T : Type;' 'attribute T : Format;'
+seed R-stage-held-by-no-thread 'messages:held by no thread' threads.sysml \
+    'occurrence def RedesignAcrossThreads' 'part box : ThreadsAndClocks::Mailbox;' 'part box : ThreadsAndClocks::Mailbox;\n        part shared : RecursiveFilters::Biquad;' \
+    'occurrence def RedesignAcrossThreads' 'to audio.stage.set_design' 'to shared.set_design'
+seed R-third-thread-pulls 'messages:called from 2 threads' threads.sysml \
+    'occurrence def HandoffThreads' 'part consumer : Thread;' 'part consumer : Thread;\n        part monitor : Thread;' \
+    'occurrence def HandoffThreads' 'message pull of Pull from consumer' 'message pull of Pull from monitor'
+seed R-reset-while-running 'miss: reset carries no side; while neither side runs is the page rule, which check 9 does not read' threads.sysml \
+    'occurrence def HandoffThreads' 'first restart then report;' 'first restart then report;\n        first report then clear;' \
+    'occurrence def HandoffThreads' 'message report of' 'message clear of Empty from producer to ring.reset {\n            @Pinned { requirements = "CAT-HANDOFF-004"; }\n        }\n        message report of'
+seed R-message-wrong-op-consistent 'miss: a message whose definition and target agree states another call; whether its requirement pins that call is not read' threads.sysml 'occurrence def HandoffThreads' 'message report of ReportOf from consumer to ring.report' 'message report of JunctionLatencyOf from consumer to ring.latency'
+seed R-pinned-nonexistent 'messages:CAT-HANDOFF-999, which no requirements' threads.sysml 'occurrence def HandoffThreads' 'requirements = "CAT-HANDOFF-004"' 'requirements = "CAT-HANDOFF-999"'
+seed R-run-before-set 'miss: check 9 holds that the order is total, not that it is the right one' threads.sysml 'occurrence def RedesignAcrossThreads' 'first take then set;\n        first set then run;' 'first take then run;\n        first run then set;'
+seed R-perform-in-wrong-op 'edges:detail::biquad_cascade_block' families/recursive_filters.sysml 'part def Biquad ' '            perform kernel.biquad_cascade_block;\n' ''
+seed R-svfdesign-finite-unperformed 'edges:detail::svf_finite,' families/recursive_filters.sysml 'part def SvfDesign ' '            perform stage.svf_finite;\n' ''
+seed R-number-in-comment 'layer:the number 8' families/recursive_filters.sysml 'part def Biquad ' '@Owns { paths = "include/catenae/biquad.h"; }' '@Owns { paths = "include/catenae/biquad.h"; }\n        comment /* At most 8 sections. */'
+seed R-number-in-reason 'layer:the number 2' families/recursive_filters.sysml 'calc def GainShift {' 'reason = "static in floating point' 'reason = "2 forms: static in floating point'
+seed R-control-shift-unperformed 'edges:detail::shift_toward_zero' families/recursive_filters.sysml 'part def RampedBiquad ' '            perform fixedKernel.shift_toward_zero;\n' ''
+cseed R-code-table-not-noexcept 'compile:table is not noexcept' biquad_design.h 'constexpr const table_type& table() const noexcept {' 'constexpr const table_type& table() const {'
+cseed R-code-numbers-removed 'compile:numbers is not one function' biquad_design.h 'constexpr const biquad_numbers& numbers() const noexcept {' 'constexpr const biquad_numbers& numbers_of() const noexcept {'
+cseed R-code-svf-from-table-not-noexcept 'compile:from_table is not noexcept' svf_design.h 'std::uint32_t ramp_frames = 0) noexcept {' 'std::uint32_t ramp_frames = 0) {'
+cseed R-code-svf-from-table-uint16 'compile:from_table is not static' svf_design.h 'std::uint32_t ramp_frames = 0) noexcept {' 'std::uint16_t ramp_frames = 0) noexcept {'
+cseed R-code-ramp-frames-size 'compile:ramp_frames is not' svf_design.h 'constexpr std::uint32_t ramp_frames() const noexcept {' 'constexpr std::size_t ramp_frames() const noexcept {'
+cseed R-code-post-not-noexcept 'compile:post is not noexcept' mailbox.h 'void post(const T& value) noexcept' 'void post(const T& value)'
+rseed R-page-member-renamed 'layer:names tail_length' docs/contracts/stage.md '| `tail_frames()`' '| `tail_length()`'
+rseed R-page-run-noexcept-dropped 'layer:does not say noexcept' docs/contracts/stage.md '| `run(state&, workspace&, in, out) const noexcept`' '| `run(state&, workspace&, in, out) const`'
+rseed R-page-member-added 'layer:names warmup_frames' docs/contracts/stage.md '| `latency()` |' '| `warmup_frames() const noexcept` | Frames before the output is valid. |\n| `latency()` |'
+rseed R-code-cross-family-include 'model:check 3' include/catenae/svf.h '#include "catenae/svf_design.h"' '#include "catenae/svf_design.h"\n#include "catenae/handoff.h"'
+rmseed R-shift-unqualified-unperformed 'edges:calls shift_toward_zero' include/catenae/ramped_biquad.h \
+    'return narrow<joint>(detail::shift_toward_zero(std::int64_t{v}, by));' \
+    'using detail::shift_toward_zero;\n        return narrow<joint>(shift_toward_zero(std::int64_t{v}, by));' \
+    families/recursive_filters.sysml 'part def RampedBiquad ' '            perform fixedKernel.shift_toward_zero;\n' ''
+seed N-reorder-ops clean families/recursive_filters.sysml 'part def BiquadDesign ' 'action table : BiquadTable;\n        action numbers : BiquadNumbersOf;' 'action numbers : BiquadNumbersOf;\n        action table : BiquadTable;'
+seed N-rename-ref-part clean families/recursive_filters.sysml \
+    'part def Biquad ' 'ref part kernel : BiquadKernel;' 'ref part floatKernel : BiquadKernel;' \
+    'part def Biquad ' 'perform kernel.biquad_cascade_block;' 'perform floatKernel.biquad_cascade_block;'
+seed N-rename-lifeline clean threads.sysml \
+    'occurrence def RedesignAcrossThreads' 'part box : ThreadsAndClocks::Mailbox;' 'part inbox : ThreadsAndClocks::Mailbox;' \
+    'occurrence def RedesignAcrossThreads' 'to box.post' 'to inbox.post' \
+    'occurrence def RedesignAcrossThreads' 'to box.take' 'to inbox.take'
+seed N-redundant-succession clean threads.sysml 'occurrence def RedesignAcrossThreads' 'first make then post;' 'first make then post;\n        first make then take;'
+seed N-doc-x86-64 'layer:the number 64' contracts.sysml 'calc def Tail {' 'doc /* A tail. */' 'doc /* A tail, the same on x86-64 and Hexagon. */'
+cseed N-code-nodiscard clean biquad_design.h 'constexpr const table_type& table() const noexcept {' '[[nodiscard]] constexpr const table_type& table() const noexcept {'
+cseed N-code-overload-added 'compile:table is not one function' biquad_design.h '    constexpr const table_type& table() const noexcept {' '    constexpr const table_type& table(std::size_t /*unused*/) const noexcept {\n        return table();\n    }\n    constexpr const table_type& table() const noexcept {'
+rseed N-code-angle-include clean include/catenae/svf_design.h '#include "catenae/detail/svf_kernel.h"' '#include <catenae/detail/svf_kernel.h>'
+rseed N-code-reordered-includes clean include/catenae/biquad.h '#include "catenae/biquad_design.h"\n#include "catenae/compiler.h"' '#include "catenae/compiler.h"\n#include "catenae/biquad_design.h"'

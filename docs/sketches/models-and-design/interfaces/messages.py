@@ -2,7 +2,7 @@
 # Copyright 2026 Timothy Place
 """Check 9 as amended by choice F of the audit: who calls what, from which thread (throwaway).
 
-    python3 messages.py EXPORT
+    python3 messages.py EXPORT [ROOT]
 
 For each occurrence definition that holds messages, each message is held to these rules:
 
@@ -20,12 +20,17 @@ For each occurrence definition that holds messages, each message is held to thes
    two.
 6. The messages are ordered by successions (`first a then b;`) into one sequence: every message
    is in it, and none is left beside another unordered.
-7. It names the requirements whose tests pin it (@Pinned).
+7. It names the requirements whose tests pin it (@Pinned), each a requirement of ROOT's
+   requirements/*.sdoc where ROOT is given. Whether a requirement pins this call and not another
+   is not read: a name that exists passes.
+8. A message is held by an interaction, an occurrence definition: one held anywhere else is
+   refused, not skipped.
 
 It prints each message as read and each finding, and exits 1 on any finding.
 """
 import json
 import pathlib
+import re
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[4] / "scripts"))
@@ -36,7 +41,7 @@ JUNCTION = "CatenaeContracts::Junction"
 MAILBOX = "CatenaeContracts::Mailbox"
 
 
-def read(m: Model) -> tuple[list[dict], list[str], list[str]]:
+def read(m: Model, known: set[str] | None = None) -> tuple[list[dict], list[str], list[str]]:
     """Each interaction as read, in the order its successions give where they give one; the
     lines it prints; and the findings."""
     failures: list[str] = []
@@ -91,6 +96,12 @@ def read(m: Model) -> tuple[list[dict], list[str], list[str]]:
                 return chain or [f]
         return []
 
+    for kind in ("FlowUsage", "SuccessionFlowUsage"):
+        for msg in m.of(kind):
+            owner = m.by_id.get(m.parent.get(msg["@id"], ""), {})
+            if owner.get("@type") != "OccurrenceDefinition":
+                failures.append(f"8: {m.q(msg['@id'])} is a message held by {m.q(owner.get('@id', '')) or '?'}, "
+                                "which is not an interaction")
     for occ in m.of("OccurrenceDefinition"):
         o = occ["@id"]
         lifelines = {c["@id"]: c for _, c in m.children(o) if c.get("@type") == "PartUsage"}
@@ -136,6 +147,10 @@ def read(m: Model) -> tuple[list[dict], list[str], list[str]]:
                 sides.setdefault((receiver, side), set()).add(sender)
             if "Pinned" not in m.metadata(msg["@id"]):
                 failures.append(f"7: {label} names no requirement that pins it")
+            elif known is not None:
+                for r in m.metadata(msg["@id"]).get("Pinned", {}).get("requirements") or []:
+                    if str(r) not in known:
+                        failures.append(f"7: {label} is pinned by {r}, which no requirements/*.sdoc holds")
             printed.append(f"  {label}: {m.name(m.by_id.get(sender, {}))} -> "
                            f"{'.'.join(m.name(m.by_id.get(t, {})) or '?' for t in target)}"
                            + (f" ({side})" if side else "") + (" (static)" if "Static" in f else ""))
@@ -190,7 +205,11 @@ def read(m: Model) -> tuple[list[dict], list[str], list[str]]:
 
 def main() -> int:
     m = Model(json.loads(pathlib.Path(sys.argv[1]).read_text()))
-    _, printed, failures = read(m)
+    known = None
+    if len(sys.argv) > 2:
+        known = {u for f in pathlib.Path(sys.argv[2], "requirements").glob("*.sdoc")
+                 for u in re.findall(r"(?m)^UID: (\S+)", f.read_text())}
+    _, printed, failures = read(m, known)
     for line in printed:
         print(line)
     for line in failures:

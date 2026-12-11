@@ -14,8 +14,9 @@ and an @Row that points at its row, and copies nothing else. This check holds th
    noexcept.
 4. Each member a trait requires, read from its static_assert messages ("a stage declares ...",
    "a junction writes ..."), is a member of the contract or of one of its facets, with an @Row.
-5. No doc text of the model holds a number: a digit that is not part of a name (q31, float32,
-   C++17). The pages hold the numbers.
+5. No prose of the model holds a number: a doc or comment block, or a metadata reason, with a
+   digit that is not part of a name (q31, float32, C++17). The pages hold the numbers. The rule
+   is a pattern: it also refuses x86-64 and a year.
 
 It prints each finding and exits 1 if there is any; an exempt row is listed, not failed.
 """
@@ -36,9 +37,6 @@ EXEMPT = {
     ("generator", "emit"): "a stage of its own, a part and not a member",
     ("generator", "inject"): "a stage of its own, a part and not a member",
 }
-# The chain page's members are the Chain part's own, which it models as it needs them; an @Row
-# may name one, and none is required.
-OWN_PAGES = {"chain": "the Chain part's own members, not the contract layer's"}
 # control.md's member table is three rows; its other tables are the units and the holders.
 CONTROL_MEMBERS = {"controls", "run", "run_held"}
 
@@ -111,9 +109,8 @@ def main() -> int:
     for key in sorted(rows):
         if key in EXEMPT:
             listed.append(f"exempt: docs/contracts/{key[0]}.md's {key[1]}: {EXEMPT[key]}")
-        elif key[0] in OWN_PAGES:
-            if key not in rows_in_model:
-                listed.append(f"exempt: docs/contracts/{key[0]}.md's {key[1]}: {OWN_PAGES[key[0]]}")
+        elif key in rows_in_model:
+            continue
         elif key in defers and (defers[key], key[1]) in rows_in_model:
             listed.append(f"deferred: docs/contracts/{key[0]}.md's {key[1]} is docs/contracts/{defers[key]}.md's")
         elif key not in rows_in_model:
@@ -148,16 +145,21 @@ def main() -> int:
 
     for path in sorted(pathlib.Path(models).rglob("*.sysml")):
         text = path.read_text()
-        for doc in re.finditer(r"doc\s*/\*(.*?)\*/", text, re.S):
-            for n in re.finditer(r"(?<![\w+.])\d[\d.,]*", doc.group(1)):
-                line = text[:doc.start(1) + n.start()].count("\n") + 1
+        # A doc or comment block's text, and a metadata reason's: the model's prose.
+        for doc in re.finditer(r"(?:doc|comment)\s*/\*(.*?)\*/|reason\s*=\s*\"([^\"]*)\"", text, re.S):
+            group = 1 if doc.group(1) is not None else 2
+            for n in re.finditer(r"(?<![\w+.])\d[\d.,]*", doc.group(group)):
+                line = text[:doc.start(group) + n.start()].count("\n") + 1
                 failures.append(f"5: {path.relative_to(models)}:{line}: doc text holds the number {n.group().rstrip('.,')}")
 
     for line in listed:
         print(line)
     for line in failures:
         print("FAIL " + line)
-    print(f"contract layer: {len(rows)} page rows, {len(rows_in_model)} named by an @Row, "
+    deferred = sum(line.startswith("deferred") for line in listed)
+    exempt = sum(line.startswith("exempt") for line in listed)
+    print(f"contract layer: {len(rows)} page rows: {sum(k in rows_in_model for k in rows)} named by an @Row, "
+          f"{deferred} deferred, {exempt} exempt; {len(rows_in_model)} members the model's @Rows name, "
           f"{sum(len(v) for v in trait_members(root_path).values())} members the traits require, "
           f"{len(failures)} failures")
     return 1 if failures else 0

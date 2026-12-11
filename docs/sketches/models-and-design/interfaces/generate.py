@@ -287,10 +287,15 @@ class Generator:
                 if name:
                     usages.setdefault(name, []).append((x, a))
         ops = []
+        self.unchecked: list[tuple[str, str]] = []
         for name, found in usages.items():
+            if "Unchecked" in self.meta(found[0][1]["@id"]):
+                self.unchecked.append((name, self.first(found[0][1]["@id"], "Unchecked", "reason")))
+                continue
             d = self.defining(found[0][1]["@id"])
             if d is None:
-                continue  # an untyped action: a function check 12 reads, not an operation
+                raise Refused(f"{where}: {name} is an action with no definition; an operation is typed by "
+                              f"its definition, or is @Unchecked with its reason")
             declared = [owner for owner, u in found if not self.redefined(u["@id"])]
             if not declared or (self.traits_contract(declared[-1]) and not self.trait_members):
                 continue
@@ -355,7 +360,8 @@ class Generator:
             return [], [f"{part_q}: abstract, its refinements are checked"]
         tparams = self.template_parameters(part, where)
         if not tparams:
-            return [], [f"{part_q}: no class template"]
+            functions = sorted({self.name_of(a["@id"]) for a in self.owned(part, "ActionUsage", "CalculationUsage")} - {None})
+            return [], [f"{part_q}: no class template; its functions are unchecked: {', '.join(functions) or 'none'}"]
         cls, key = self.class_cpp(part)
         free = [p for p in tparams if p["bound"] is None]
         names = {p["name"]: (p["bound"] or p["name"]) for p in tparams}
@@ -410,6 +416,9 @@ class Generator:
                 pname = self.name_of(c["@id"])
                 for b in self.owned(c["@id"], "AttributeUsage"):
                     bname, v = self.name_of(b["@id"]), self.value_of(b["@id"])
+                    if v is None and self.has_value(b["@id"]):
+                        raise Refused(f"{where}: {pname}'s {bname} is bound to a literal; a binding names a "
+                                      f"template parameter or a definition's literal")
                     if v is None or (pname, bname) in seen:
                         continue
                     seen.add((pname, bname))
@@ -433,6 +442,9 @@ class Generator:
                     assertion(f"std::is_same<detected_t<{aname}_member, {full}>, const {s}>::value",
                               f"{aname} is not a static constant {s}")
                 v = self.value_of(c["@id"])
+                if v is None and self.has_value(c["@id"]):
+                    raise Refused(f"{where}: {aname} is bound to a literal; a binding names a template "
+                                  f"parameter or a definition's literal")
                 if v is not None:
                     value = self.spell_value(v, tparams)
                     assertion(f"{full}::{aname} == {value}", f"{aname} is not {value}")
@@ -444,7 +456,9 @@ class Generator:
                 alias(f"{iname}_member", f"typename P::{iname}")
                 assertion(f"is_detected<{iname}_member, {full}>", f"no member type {iname}")
 
-        for op in self.operations(part, where):
+        ops = self.operations(part, where)
+        listed += [f"{part_q}::{n} unchecked: {r}" for n, r in self.unchecked]
+        for op in ops:
             name, flags = op["name"], op["flags"]
             sig = self.signature(op, "P", names, where)
             result = self.signature(op, full, names, where)["result"]
@@ -455,6 +469,9 @@ class Generator:
             shown = (f"{'static ' if static else ''}{sig['result']} {name}("
                      f"{', '.join(a.replace('typename P::', '') for a in shown_args)}){const}").replace("typename P::", "")
             nothrow = "Nothrow" in flags
+            # A contract's row that does not say noexcept leaves it to the component; a
+            # component's own operation is noexcept exactly where the model says so.
+            own = "Row" not in self.meta(op["def"])
             if "CallForm" in flags:
                 listed.append(f"{part_q}::{name} by its call: {(flags['CallForm'].get('reason') or ['?'])[0]}")
                 obj = "P" if static else ("std::declval<P&>()" if "Mutating" in flags else "std::declval<const P&>()")
@@ -466,9 +483,11 @@ class Generator:
                 alias(f"{name}_call", f"decltype({call(obj, plain)})")
                 assertion(f"std::is_same<detected_t<{name}_call, {full}>, {result}>::value",
                           f"{shown} does not compile or returns another type")
+                alias(f"{name}_nothrow", f"std::enable_if_t<noexcept({call(obj, plain)})>")
                 if nothrow:
-                    alias(f"{name}_nothrow", f"std::enable_if_t<noexcept({call(obj, plain)})>")
                     assertion(f"is_detected<{name}_nothrow, {full}>", f"{name} is not noexcept")
+                elif own:
+                    assertion(f"!is_detected<{name}_nothrow, {full}>", f"{name} is noexcept, which the model does not say")
                 if "Mutating" in flags and not static:
                     alias(f"{name}_on_constant", f"decltype({call('std::declval<const P&>()', plain)})")
                     assertion(f"!is_detected<{name}_on_constant, {full}>", f"{name} compiles on a constant part")
@@ -481,7 +500,11 @@ class Generator:
                 continue
             arguments = ", ".join(plain + (["typename C::input_view..."] if sig["controls"] else []))
             pointer = f"{sig['result']} (*)({arguments})" if static else f"{sig['result']} (P::*)({arguments}){const}"
-            for suffix, tail in [("", "")] + ([("_nothrow", " noexcept")] if nothrow else []):
+            alias(f"{name}_address", f"decltype(&P::{name})")
+            assertion(f"is_detected<{name}_address, {full}>",
+                      f"{name} is not one function of that name: absent, a template or an overload set, "
+                      f"which the model writes @CallForm")
+            for suffix, tail in [("", ""), ("_nothrow", " noexcept")]:
                 if sig["controls"]:
                     body.append(f"template <typename P, typename L = typename P::controls>\nstruct {name}_type{suffix};")
                     body.append(f"template <typename P, typename... C>\nstruct {name}_type{suffix}<P, catenae::control_list<C...>> {{\n"
@@ -492,6 +515,9 @@ class Generator:
             assertion(f"is_detected<{name}_member, {full}>", f"{name} is not {shown}")
             if nothrow:
                 assertion(f"is_detected<{name}_member_nothrow, {full}>", f"{name} is not noexcept")
+            elif own:
+                assertion(f"!is_detected<{name}_member_nothrow, {full}>",
+                          f"{name} is noexcept, which the model does not say")
 
         out += ["    " + line if line else "" for chunk in body for line in chunk.split("\n")]
         out += ["    static constexpr bool value = true;", "};"]

@@ -468,7 +468,7 @@ namespace {
 
     // ------------------------------------------------------------------------------ MuTap's lines
 
-#if CATENAE_TEST_CANCELLER_LONG // a long check: the M55's legs run it under QEMU
+#if CATENAE_TEST_CANCELLER_LINES // MuTap's lines: Hexagon and the M55's legs run them under QEMU
     // @relation(CAT-CANCELLER-019, scope=function)
     TYPED_TEST(canceller_nlms_formats, ItWritesMutapsLines) {
         using sample = TypeParam;

@@ -266,7 +266,7 @@ namespace {
 
     // ------------------------------------------------------------------------- MuTap's lines
 
-#if CATENAE_TEST_CANCELLER_LONG // a long check: the M55's legs run it under QEMU
+#if CATENAE_TEST_CANCELLER_LINES // MuTap's lines: Hexagon and the M55's legs run them under QEMU
     // MuTap's committed `pem_afc` line, its residual alone, and the corpus through `pem_afc` on the
     // Kalman core behind the speech cascade, on the NLMS core behind the plain predictor, and on the
     // Kalman core behind the warped predictor.

@@ -1367,6 +1367,15 @@ and the tests' comments quote both. Where it differs from the above:*
   MinSizeRel), within the leg's 1,200. The board's heap is 2 MB, so an open-loop scene holds one
   phase's signals at a time and a near end in `double` is normalized in place: the rooms' 3,000
   blocks are 1.5 MB, and held twice they did not fit.*
+- *Hexagon runs MuTap's lines, whose `double` pins choice P holds there, and the short checks; the
+  other long checks run on the hosts and under QEMU on the M55's legs alone, as choice Q words it
+  (the maintainer's choice of 2026-12-11). 12.1 had put Hexagon with the legs that run every long
+  check, and under qemu-hexagon a check takes about 300 times the host's time
+  (`canceller_prewhitening_formats.MutapsPemAfcLines`, 0.37 s by `ctest --test-dir build -R
+  '^(canceller|prewhitening)'` and 110 s in Hexagon's job of CI run 48667154189), so 12.3's
+  closed-loop and echo canaries needed 330 to 780 s each there, past CTest's 300, where `main`'s
+  Hexagon job already took 93 to 108 of its 120 minutes. Built in Hexagon's configuration on the
+  host (`-DCMAKE_CXX_FLAGS=-DCATENAE_TEST_EMULATED=1`), the image runs 122 tests in 1.5 s.*
 
 ### 12.4 `feedback_loop` and the guard
 

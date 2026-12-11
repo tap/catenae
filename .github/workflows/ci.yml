@@ -710,6 +710,10 @@ jobs:
       # minutes of it, and compared with what tools/tablegen/iir_thirdband_rows.h holds.
       - name: The near-linear third-bands' rows are their generator's output
         run: '"$RUNNER_TEMP/notebooks/bin/python" tools/reference/make_iir_thirdband_rows.py --check'
+      # The controls' rows (D61): made again in mpmath in the same environment and compared with
+      # what tools/tablegen/control_rows.h holds.
+      - name: The controls' rows are their generator's output
+        run: '"$RUNNER_TEMP/notebooks/bin/python" tools/reference/make_control_tables.py --check'
 
   # Statement and branch coverage of the compiled core and of each instantiation the battery
   # makes (PLAN.md section 8), on the configuration that ships (optimised, boundary level):

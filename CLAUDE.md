@@ -343,6 +343,21 @@ compile-fail cases (`tests/compile_fail/control_*`, `joint_control_*`, over `cf_
 requirements are `requirements/unit.sdoc` and `control.sdoc` with rows in thirteen others; its
 page is `docs/contracts/control.md`, the event an assumption (AOU-017); the ratchet's rows are
 `bench/icount/control_main.cpp`'s five, their baselines Bench run 48463408036's.
+Its second part is written too: the units' stages. `q7_24` is a named format (`sample_format.h`),
+a control of octaves; `octaves_to_frequency<S>` (`catenae/octaves_to_frequency.h`) takes octaves
+below Nyquist to a frequency in `float`, `double` and `q7_24`, the last in q31 by the log
+domain's `exp2_q31` (`detail/log_domain.h`), `float` by the log domain's quotient and no `exp2f`,
+`double` by a quotient of degree 10 in `catenae/detail/control_tables.h`; `offset<S, Ch>`
+(`catenae/offset.h`) adds its design's value, saturating in fixed point; and `gain` and `convert`
+take `q7_24`. The tables are committed rows, `tools/tablegen/control_rows.h`, written by
+`tools/reference/make_control_tables.py` in the notebooks' pinned environment (CI's `--check`)
+and carried by `tools/tablegen/control_tables.cpp` into the header. Its battery is an image of its
+own, `catenae_tests_units`; its requirements are `octaves_to_frequency.sdoc`, `offset.sdoc` and
+`control_tables.sdoc`, with rows in `sample_format.sdoc`, `log_domain.sdoc`, `gain.sdoc` and
+`convert.sdoc`; the probe set `octaves` with `link_gate.OctavesImageHasNoSoftwareDouble`, and
+the ratchet's rows `octaves_f32`, `octaves_q7_24` and `offset_q7_24`
+(`bench/icount/octaves_main.cpp`), their baselines and the probe's ceilings Bench run
+48581606621's.
 Its fourth step, the generators' amendment and an oscillator with frequency modulation and sync,
 is D62, decided on 2026-12-10 and numbered when it lands: `docs/design/oscillator.md`, written by
 the maintainer's answers that day (its O1 to O17, among them a part for fixed point and one for
@@ -352,7 +367,7 @@ phase modulation), over a numpy model and a C++ skeleton counted on the five key
 `docs/sketches/oscillator/audit_checks.py` and `audit/`, over the sketch as audited, kept as
 `as_audited/`); the maintainer took that record's eleven choices as recommended (its Q1 to Q11),
 the design and its sketch are revised by them (`docs/audits/2026-12-10-oscillator-design-response.md`),
-and his answers to the revision (its O18 to O27) decided it: the fixed-point milestone covers
+and the maintainer's answers to the revision (its O18 to O27) decided it: the fixed-point milestone covers
 every generator, and the later parts go fixed point, phase modulation, a pulse's width, a second
 kernel. Its pull requests are the design's section 9, the amendment first. A synced pair is the
 *sync source* and the *synced oscillator*; the literature's older words for them are used
@@ -702,6 +717,7 @@ python3 tools/reference/make_rational_vectors.py --check     # the scipy referen
 python3 tools/reference/make_iir_vectors.py --check         # the recursive stages' scipy reference
 python3 tools/reference/make_bridge_vectors.py --check      # bridge's scipy reference
 python3 tools/reference/make_iir_thirdband_rows.py --check  # the near-linear third-bands' rows (six minutes)
+python3 tools/reference/make_control_tables.py --check      # the controls' rows (mpmath)
 ```
 
 The four bare-metal legs: `-DCMAKE_TOOLCHAIN_FILE=cmake/arm-cortex-m4-mps2.cmake` (with
@@ -821,10 +837,11 @@ junction's producer); `docs/fit.md` CF's findings (its skeletons, `fit/`, were r
 and records; `cmake/` and `platform/` the targets; `tools/warnings/` the warning sets, read by
 both builds; `tools/tablegen/` the table generators, whose outputs
 `include/catenae/nyquist_tables.h`, `examples/fft_fir_tables.h` and
-`include/catenae/detail/log_domain_tables.h`, `include/catenae/iir_tables.h` and
-`include/catenae/bridge_tables.h` are and CTest checks (`tablegen.TablesAreTheGeneratorsOutput`,
-`tablegen.FftFirTablesAreTheGeneratorsOutput`, `tablegen.LogDomainTablesAreTheGeneratorsOutput`,
-`tablegen.IirTablesAreTheGeneratorsOutput`, `tablegen.BridgeTablesAreTheGeneratorsOutput`; the
+`include/catenae/detail/log_domain_tables.h`, `include/catenae/iir_tables.h`,
+`include/catenae/bridge_tables.h` and `include/catenae/detail/control_tables.h` are and CTest checks
+(`tablegen.TablesAreTheGeneratorsOutput`, `tablegen.FftFirTablesAreTheGeneratorsOutput`,
+`tablegen.LogDomainTablesAreTheGeneratorsOutput`, `tablegen.IirTablesAreTheGeneratorsOutput`,
+`tablegen.BridgeTablesAreTheGeneratorsOutput`, `tablegen.ControlTablesAreTheGeneratorsOutput`; the
 asynchronous converter's banks, `src/async_bank_*.cpp`, `tablegen.AsyncBanksAreTheGeneratorsOutput`);
 `tools/reference/` the generators of the converters' scipy references; `scripts/` the checks and the harness; `guide/` the mdBook source and
 `docs/Doxyfile` the reference's, over the headers and `docs/contracts/` (the stage, chain,

@@ -127,7 +127,7 @@ namespace {
     }
 
     // @relation(CAT-CONVERT-006, scope=function)
-    TEST(convert, IsAStageAmongFourFormats) {
+    TEST(convert, IsAStageAmongFiveFormats) {
         constexpr convert<float, q31, 2> c{};
         EXPECT_TRUE(catenae_test::reset_ignores_storage(c));
         EXPECT_TRUE(catenae_test::counts_are_exact(c));

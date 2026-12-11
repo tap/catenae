@@ -1,0 +1,30 @@
+[DOCUMENT]
+TITLE: control_tables
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``control_tables.h`` (``include/catenae/detail/control_tables.h``) promises: the tables of
+the stages that take or make a control, as constants that ``tools/tablegen`` writes from committed
+rows and nobody edits by hand.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CONTROL-TABLES-001
+TITLE: The double quotient
+KIND: Promise
+WHEN: The quotient r the generator wrote for ``octaves_to_frequency<double>`` is read.
+THEN: >>>
+1 + f r(f), summed exactly from the coefficients as written, is within 0.28 of 2^-53 of 2^f at
+the 4001 points i / 4000 of [0, 1].
+<<<
+RATIONALE: >>>
+The interpolant at the Chebyshev points is within 0.08 of 2^-53 before its coefficients are
+rounded, and each rounding to a double adds its part; the generator measures both at 60 digits
+and the battery measures the second again in double-double from the header itself. What the
+stage's own roundings add is its requirement's, not the table's.
+<<<

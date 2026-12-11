@@ -24,7 +24,7 @@
 /// | Workspace   | none                                                                                               |
 /// | Latency     | exactly 0                                                                                          |
 /// | Tail        | 0 frames                                                                                           |
-/// | Formats     | float, double, q15, q31, Q4.27                                                                     |
+/// | Formats     | float, double, q15, q31, Q4.27, and Q7.24 (a control of octaves: a depth in octaves per octave)    |
 /// | Contraction | pinned with it off; under a caller's flags a fused multiply-add can move a ramp's levels by an ULP |
 /// | Limits      | a level that is not finite                                                                         |
 ///

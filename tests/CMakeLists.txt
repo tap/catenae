@@ -317,6 +317,18 @@ catenae_add_gtest_executable(catenae_tests_control
         test_generator_controls.cpp)
 target_include_directories(catenae_tests_control PRIVATE support fixtures)
 
+# The units' stages (D61): octaves_to_frequency and the log domain's exp2 to q31 against their
+# exact values, offset, and gain and convert in Q7.24, with the chains that make a control of
+# octaves. An image of its own, as the control contract's is.
+catenae_add_gtest_executable(catenae_tests_units
+    SOURCES
+        support/catenae_test/check_trap.cpp
+        support/catenae_test/floating_point.cpp
+        test_octaves_to_frequency.cpp
+        test_offset.cpp
+        test_units_q7_24.cpp)
+target_include_directories(catenae_tests_units PRIVATE support fixtures)
+
 
 # The FFT at the lengths 2^k times 3, 5 or 15 (CM): their transforms, bits, tables and limit, the
 # windows at those lengths with every window's pins, and the STFT at the segments 960, 480, 320
@@ -563,6 +575,15 @@ if(NOT CMAKE_CROSSCOMPILING AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
              COMMAND "${CMAKE_COMMAND}" -DGENERATOR=$<TARGET_FILE:catenae_tablegen_async_banks>
                      "-DCOMMITTED=${PROJECT_SOURCE_DIR}/src"
                      "-DWORK=${CMAKE_CURRENT_BINARY_DIR}" -P "${PROJECT_SOURCE_DIR}/tools/tablegen/check_async_banks.cmake")
+    # The controls' tables: committed rows a Python generator writes in mpmath
+    # (tools/reference/make_control_tables.py), carried into the header and printed exactly, so the
+    # generator computes nothing and the header is compared on every hosted Linux leg.
+    add_executable(catenae_tablegen_control "${PROJECT_SOURCE_DIR}/tools/tablegen/control_tables.cpp")
+    target_link_libraries(catenae_tablegen_control PRIVATE catenae_test_warnings catenae_contraction)
+    add_test(NAME tablegen.ControlTablesAreTheGeneratorsOutput
+             COMMAND "${CMAKE_COMMAND}" -DGENERATOR=$<TARGET_FILE:catenae_tablegen_control>
+                     "-DCOMMITTED=${PROJECT_SOURCE_DIR}/include/catenae/detail/control_tables.h"
+                     "-DWORK=${CMAKE_CURRENT_BINARY_DIR}" -P "${PROJECT_SOURCE_DIR}/tools/tablegen/check_control.cmake")
 endif()
 
 # What must not compile (tests/compile_fail) and what must and must not link (tests/link).

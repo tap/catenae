@@ -76,6 +76,8 @@
 #include "catenae/narrow.h"
 #include "catenae/noise.h"
 #include "catenae/nyquist_tables.h"
+#include "catenae/octaves_to_frequency.h"
+#include "catenae/offset.h"
 #include "catenae/one_to_one.h"
 #include "catenae/oversample.h"
 #include "catenae/pack.h"

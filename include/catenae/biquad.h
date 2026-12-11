@@ -54,7 +54,6 @@
 #include "catenae/compiler.h"
 #include "catenae/detail/biquad_kernel.h"
 #include "catenae/detail/iir_fixed.h"
-#include "catenae/detail/made.h"
 #include "catenae/stage.h"
 
 CATENAE_BEGIN_NAMESPACE
@@ -106,7 +105,7 @@ class biquad : public one_to_one {
     /// The stage of the design `design_type::make(spec)` makes, one section from the cookbook,
     /// or the designer's status. Outside the audio path.
     static expected<biquad, status> make(const biquad_spec& spec) noexcept {
-        return detail::made<biquad>(design_type::make(spec));
+        return made<biquad>(design_type::make(spec));
     }
 
     /// The design it runs.

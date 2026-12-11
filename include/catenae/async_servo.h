@@ -42,9 +42,9 @@
 #include <cstdint>
 #include <limits>
 
-#include "catenae/detail/with.h"
 #include "catenae/expected.h"
 #include "catenae/namespace.h"
+#include "catenae/with.h"
 
 CATENAE_BEGIN_NAMESPACE
 
@@ -66,62 +66,62 @@ struct async_servo_spec {
 
     /// A copy with this `acquire_bandwidth_hz`.
     constexpr async_servo_spec with_acquire_bandwidth_hz(double value) const noexcept {
-        return detail::with(*this, &async_servo_spec::acquire_bandwidth_hz, value);
+        return with(*this, &async_servo_spec::acquire_bandwidth_hz, value);
     }
 
     /// A copy with this `track_bandwidth_hz`.
     constexpr async_servo_spec with_track_bandwidth_hz(double value) const noexcept {
-        return detail::with(*this, &async_servo_spec::track_bandwidth_hz, value);
+        return with(*this, &async_servo_spec::track_bandwidth_hz, value);
     }
 
     /// A copy with this `quiet_bandwidth_hz`.
     constexpr async_servo_spec with_quiet_bandwidth_hz(double value) const noexcept {
-        return detail::with(*this, &async_servo_spec::quiet_bandwidth_hz, value);
+        return with(*this, &async_servo_spec::quiet_bandwidth_hz, value);
     }
 
     /// A copy with this `damping`.
     constexpr async_servo_spec with_damping(double value) const noexcept {
-        return detail::with(*this, &async_servo_spec::damping, value);
+        return with(*this, &async_servo_spec::damping, value);
     }
 
     /// A copy with this `acquire_smoother_hz`.
     constexpr async_servo_spec with_acquire_smoother_hz(double value) const noexcept {
-        return detail::with(*this, &async_servo_spec::acquire_smoother_hz, value);
+        return with(*this, &async_servo_spec::acquire_smoother_hz, value);
     }
 
     /// A copy with this `track_smoother_hz`.
     constexpr async_servo_spec with_track_smoother_hz(double value) const noexcept {
-        return detail::with(*this, &async_servo_spec::track_smoother_hz, value);
+        return with(*this, &async_servo_spec::track_smoother_hz, value);
     }
 
     /// A copy with this `quiet_smoother_hz`.
     constexpr async_servo_spec with_quiet_smoother_hz(double value) const noexcept {
-        return detail::with(*this, &async_servo_spec::quiet_smoother_hz, value);
+        return with(*this, &async_servo_spec::quiet_smoother_hz, value);
     }
 
     /// A copy with this `lock_threshold_frames`.
     constexpr async_servo_spec with_lock_threshold_frames(double value) const noexcept {
-        return detail::with(*this, &async_servo_spec::lock_threshold_frames, value);
+        return with(*this, &async_servo_spec::lock_threshold_frames, value);
     }
 
     /// A copy with this `lock_hold_seconds`.
     constexpr async_servo_spec with_lock_hold_seconds(double value) const noexcept {
-        return detail::with(*this, &async_servo_spec::lock_hold_seconds, value);
+        return with(*this, &async_servo_spec::lock_hold_seconds, value);
     }
 
     /// A copy with this `quiet_hold_seconds`.
     constexpr async_servo_spec with_quiet_hold_seconds(double value) const noexcept {
-        return detail::with(*this, &async_servo_spec::quiet_hold_seconds, value);
+        return with(*this, &async_servo_spec::quiet_hold_seconds, value);
     }
 
     /// A copy with this `unlock_threshold_frames`.
     constexpr async_servo_spec with_unlock_threshold_frames(double value) const noexcept {
-        return detail::with(*this, &async_servo_spec::unlock_threshold_frames, value);
+        return with(*this, &async_servo_spec::unlock_threshold_frames, value);
     }
 
     /// A copy with this `max_deviation_ppm`.
     constexpr async_servo_spec with_max_deviation_ppm(double value) const noexcept {
-        return detail::with(*this, &async_servo_spec::max_deviation_ppm, value);
+        return with(*this, &async_servo_spec::max_deviation_ppm, value);
     }
 };
 

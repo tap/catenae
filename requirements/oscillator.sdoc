@@ -1,0 +1,294 @@
+[DOCUMENT]
+TITLE: oscillator
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``oscillator`` (``include/catenae/oscillator.h``) promises: a saw, a pulse, a triangle or a
+sine on every channel, its edges band-limited by the two-point kernel, with a frequency control and
+sync; and what it leaves, measured.
+<<<
+
+[REQUIREMENT]
+UID: CAT-OSCILLATOR-001
+TITLE: The shapes
+KIND: Promise
+WHEN: A frame that no edge touches: neither the move into it nor the move out of it passes one.
+THEN: >>>
+The sample is the shape at the frame's phase times the amplitude, to the last rounding, on every
+channel alike. A saw rises from -1 at phase 0 to 1, a pulse is 1 below its width and -1 from it,
+and a triangle rises from -1 at phase 0 to 1 at a half and falls back.
+<<<
+
+[REQUIREMENT]
+UID: CAT-OSCILLATOR-002
+TITLE: The kernel
+KIND: Promise
+WHEN: >>>
+The phase passes an edge, a step of h or a turn of the slope by s a frame, a fraction d of a frame
+before sample n + 1; or the increment changes between two frames.
+<<<
+THEN: >>>
+Sample n gains h d^2 / 2 + s d^3 / 6 and sample n + 1 gains -h (1 - d)^2 / 2 + s (1 - d)^3 / 6,
+and no other sample changes. A change of increment turns the slope at a sample, which gains a sixth
+of the turn; the first frame after a reset turns nothing.
+<<<
+RATIONALE: >>>
+Each sample is the shape along the phase's path weighted by a triangle two frames wide and of unit
+area, the shape convolved with it and sampled. For a step that is the two-point polynomial
+residual of Välimäki and Huovilainen (IEEE Signal Processing Magazine, 2007), and for a turn the
+two-point band-limited ramp's of Esqueda, Välimäki and Bilbao (EUSIPCO 2015, Table 1).
+<<<
+
+[REQUIREMENT]
+UID: CAT-OSCILLATOR-003
+TITLE: No delay
+KIND: Promise
+WHEN: An edge falls between frames n and n + 1.
+THEN: >>>
+It is written on samples n and n + 1: an edge in a call's last move is carried to the next call's
+first frame. The oscillator has no latency.
+<<<
+
+[REQUIREMENT]
+UID: CAT-OSCILLATOR-004
+TITLE: The bound
+KIND: Promise
+WHEN: Any design, any controls and any sync source.
+THEN: No sample exceeds the amplitude in magnitude.
+RATIONALE: >>>
+A straight shape is within it by the kernel, which averages the shape, to the last rounding. A
+frame that something touched (an edge, a turn, a restart, or what a design set between calls
+left) is clamped to it, which also holds a synced sine (CAT-OSCILLATOR-015).
+<<<
+
+[REQUIREMENT]
+UID: CAT-OSCILLATOR-005
+TITLE: The design
+KIND: Promise
+WHEN: An oscillator is made from a design, or ``design()`` is read.
+THEN: >>>
+The frequency is realised as ``tone`` realises one, a word of 2^-32 of a cycle, and the increment
+is that word as a signed 32-bit value: 0.75 runs as -0.25, falling, and a frequency that is not
+finite or of magnitude 1e9 or more is 0. The width is held a word inside 0 and 1, and is the
+lowest where it is not a number. A negative amplitude negates every sample. ``design()`` is the
+design as realised, and makes the same oscillator bit for bit.
+<<<
+
+[REQUIREMENT]
+UID: CAT-OSCILLATOR-006
+TITLE: A frequency control
+KIND: Promise
+WHEN: A frequency control's value c, of ``unit::frequency``, in a frame.
+THEN: >>>
+The frame's increment is c times 2^31, its fraction dropped toward zero: 2^31 - 1 at and above 1,
+-2^31 at and below -1, and 0 for what is not a number. A control that holds one value is the free
+oscillator of that increment, bit for bit.
+<<<
+
+[REQUIREMENT]
+UID: CAT-OSCILLATOR-007
+TITLE: Where a frequency control rests
+KIND: Promise
+WHEN: >>>
+A controlled oscillator runs held before any frame has run, or its ``rest_frequency()`` is read.
+<<<
+THEN: >>>
+It runs at ``increment()``, the conversion of the value that is its design's frequency as a
+control, and ``rest_frequency()`` is that value, exactly. In ``double`` that is the free
+oscillator's increment; in ``float`` it is within 64 words of it, the value's rounding to 24 bits.
+<<<
+RATIONALE: >>>
+A control's value converts by c times 2^31, so the design rests where its control would put it.
+Measured over whole hertz from 20 to 20,000 in steps of 7 at 44.1, 48 and 96 kHz: no design unlike
+in ``double``, and 8,154 in ``float``, at most 64 words from the free increment.
+<<<
+
+[REQUIREMENT]
+UID: CAT-OSCILLATOR-008
+TITLE: Sync
+KIND: Promise
+WHEN: A sync source's value, of ``unit::phase``, in a frame.
+THEN: >>>
+It is a word of phase, the value wrapped into [-1, 1) as half-cycles times 2^31, -1 where it is not
+finite. Where the source's word rises through zero, m' < 0 <= m, by a step taken the short way
+upward, the synced oscillator restarts at its design's phase. The restart is d = m / (m - m') of
+the frame before the later sample, in the format, and the part of the frame after it is d times
+the increment's magnitude, its fraction dropped, at most that magnitude; the phase moves that part
+from the design's, and the step and the turn of the slope there are corrected at d. Before any
+frame the source is taken at 0.
+<<<
+
+[REQUIREMENT]
+UID: CAT-OSCILLATOR-009
+TITLE: What does not restart it
+KIND: Promise
+WHEN: >>>
+A source that falls through 0, one that moves half a cycle or more in a frame, one that is not
+finite, or a held one.
+<<<
+THEN: >>>
+None restarts the synced oscillator, which runs as the free oscillator of its design: a phasor at
+exactly half the rate is not seen.
+<<<
+
+[REQUIREMENT]
+UID: CAT-OSCILLATOR-010
+TITLE: The sine is tone
+KIND: Promise
+WHEN: The shape is a sine, with no control.
+THEN: >>>
+Every sample is ``tone``'s of the same frequency, amplitude and phase, bit for bit, at any design.
+<<<
+
+[REQUIREMENT]
+UID: CAT-OSCILLATOR-011
+TITLE: A design between calls
+KIND: Promise
+WHEN: A design is set between calls.
+THEN: >>>
+The shape, the width, the amplitude and a free oscillator's frequency change from the next frame,
+and the running phase carries on. What the old design's last edge left is added to the new
+design's first frame, which is clamped to the new amplitude: a bare change. A reset starts at the
+design's phase and drops it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-OSCILLATOR-012
+TITLE: The kernel's arithmetic
+KIND: Limit
+WHEN: >>>
+Designs at random of every straight shape, free and under each kind of control, against the shape's
+path through the triangle integrated in long double.
+<<<
+THEN: >>>
+Every sample is within 4e-7 of the amplitude in ``float`` and 1e-15 in ``double``, measured 3.153e-7
+and 4.923e-16 at worst; in a frame a restart touches, and the next, within that and 2.5 over the
+increment in words more.
+<<<
+RATIONALE: >>>
+The part of a restarted frame after the restart is rounded to a word, so an edge in that frame
+moves by up to a word of the increment; measured, 2.204 words in ``double``. Where long double is
+no wider than double (32-bit Arm, Apple's arm64, MSVC), the reference cannot resolve double's
+rounding: there the ``double`` stage is held to the ``float`` bound, and its bits to the host's by
+the pins.
+<<<
+
+[REQUIREMENT]
+UID: CAT-OSCILLATOR-013
+TITLE: The droop
+KIND: Limit
+WHEN: A saw of 601 cycles in 65,536 frames, 440.2 Hz of 48 kHz, is read at its harmonics below 20 kHz.
+THEN: >>>
+Harmonic m is the ideal saw's, 2 / (pi m), times sinc^2(m f), within 4.2e-9 dB in ``float`` and
+1.3e-11 dB in ``double``: -0.29, -1.18, -3.23 and -5.17 dB at the harmonics nearest 5, 10, 16 and
+20 kHz, where the formula is -0.31, -1.26, -3.30 and -5.28.
+<<<
+RATIONALE: The triangle's transform is sinc^2: the kernel's price for its bound.
+
+[REQUIREMENT]
+UID: CAT-OSCILLATOR-014
+TITLE: The lines
+KIND: Limit
+WHEN: >>>
+A saw at 110.6, 440.2, 1760.0, 3520.8 or 7040.8 Hz of 48 kHz, a period of 65,536 frames read
+unwindowed.
+<<<
+THEN: >>>
+The largest line below 20 kHz that is not a harmonic is -59.3, -47.4, -35.3, -29.2 and -22.7 dB
+against the largest harmonic, in either format.
+<<<
+RATIONALE: >>>
+What is heard of them is Välimäki, Pekonen and Nam's measure (2012): by their Table VIII, at 44.1
+kHz a saw is free of audible aliasing to 2135 Hz with the two-point polynomial and to 7845 Hz with
+the four-point B-spline. For fewer, the oscillator runs at twice the rate (CAT-OSCILLATOR-016).
+<<<
+
+[REQUIREMENT]
+UID: CAT-OSCILLATOR-015
+TITLE: A synced sine
+KIND: Limit
+WHEN: A sine restarts, every frequency within c of Nyquist.
+THEN: >>>
+Before the clamp a sample can pass the amplitude by sqrt(1 + (pi c)^2 / 9) - 1 of it: 0.0085,
+0.0337, 0.1288 and 0.4480 at c of 0.125, 0.25, 0.5 and 1, reached by a restart on a sample from x
+past a peak to x short of it, tan x = pi c / 3, and passed by no restart of a grid of them. A design
+of phase 0 passes nothing within half of Nyquist, and 0.2928 at it. The stage writes the clamp.
+<<<
+RATIONALE: >>>
+A sine has no step to correct at a restart on a peak's two sides, but its slope turns by
+2 w sin x a frame, a sixth of which falls on the sample, cos x + (w / 3) sin x, at most
+sqrt(1 + w^2 / 9). It is not proven a bound.
+<<<
+
+[REQUIREMENT]
+UID: CAT-OSCILLATOR-016
+TITLE: The chain at twice the rate
+KIND: Limit
+WHEN: >>>
+``emit{oscillator}`` at 96 kHz into ``down2`` or ``iir_down2`` at their defaults, a saw at 110.6,
+440.2, 1760.0, 3520.8, 7040.8 or 9516.1 Hz of 48 kHz; or designs of 20 Hz to 20 kHz of unit
+amplitude after 1,024 output frames.
+<<<
+THEN: >>>
+The largest line is -81.5, -69.5, -58.8, -52.7, -46.6 and -42.5 dB through ``down2`` and -81.3,
+-69.4, -58.8, -52.7, -46.6 and -42.4 through ``iir_down2``. The largest sample is at most 1.13 for a
+saw and 1.35 for a pulse through ``down2``, and 1.36 and 1.79 through ``iir_down2``; a triangle's
+is within the amplitude.
+<<<
+RATIONALE: >>>
+A decimator rings at an edge, as a low-pass does. At 9516.1 Hz the rate of 96 kHz itself folds a
+harmonic under 20 kHz, which no decimator removes. The design's measure over 512 saws from 1 to 10
+kHz has this chain above the four-point kernel at the base rate at 25 fundamentals, from 6912 to
+9305 Hz, by up to 5.2 dB through ``down2`` and 5.3 through ``iir_down2``
+(``docs/design/oscillator.md``, 4.5).
+<<<
+
+[REQUIREMENT]
+UID: CAT-OSCILLATOR-017
+TITLE: What a design made at run time links
+KIND: Limit
+WHEN: A ``float`` image on a core with no double-precision hardware (the M4, the M4F, the M33).
+THEN: >>>
+An image whose designs are constants links no software double and no double function of the maths
+library. One that makes a design at run time links the software double that realises its
+frequency, as ``tone``'s does; ``generate`` links none.
+<<<
+RATIONALE: >>>
+A design's members are ``double``, realised by a ``constexpr`` constructor. A voice that retunes
+through its frequency control keeps its design a constant.
+<<<
+
+[REQUIREMENT]
+UID: CAT-OSCILLATOR-018
+TITLE: A synced oscillator following a phasor
+KIND: Limit
+WHEN: >>>
+A synced oscillator's source is a ``phasor`` of its frequency, or both take one frequency control.
+<<<
+THEN: >>>
+It is the free oscillator of its design within the last rounding and 2 (w + 1) over the smallest
+increment in words of the amplitude, w 1 in ``double`` and 256 in ``float``: measured 1.155 and
+0.982 of 2 w over the increment.
+<<<
+RATIONALE: >>>
+A restart lands where the oscillator's own cycle ends, its fraction read from the phasor's word,
+which in ``float`` is the word's top 24 bits. Each restart reads the source again, so the
+difference does not grow.
+<<<
+
+[REQUIREMENT]
+UID: CAT-OSCILLATOR-019
+TITLE: The controls a type declares
+KIND: Promise
+WHEN: An oscillator's type is written.
+THEN: >>>
+With ``oscillator_control::frequency`` it declares a control of ``unit::frequency``, with
+``oscillator_control::sync`` one of ``unit::phase``, with both the two in that order, and with
+neither no controls. A set naming any other bit, or a format other than ``float`` or ``double``,
+does not compile.
+<<<

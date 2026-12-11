@@ -1070,6 +1070,36 @@ Probe `svf_control`: each cell is the recorded figure / its ceiling, in bytes (s
 | `stack.reset.static` | 56 / 64 | 52 / 56 | 56 / 64 | 56 / 64 |  |
 | `code.process` | 3,806 / 3,968 | 2,000 / 2,112 | 1,992 / 2,112 | 2,030 / 2,112 |  |
 | `code.reset` | 1,852 / 1,920 | 442 / 512 | 442 / 512 | 450 / 512 |  |
+
+Probe `oscillator`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
+
+| figure | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` |
+|---|--:|--:|--:|--:|--:|
+| `image.bss` | 2,384 / 2,496 | 2,384 / 2,496 | 2,384 / 2,496 | 2,384 / 2,496 | 1,652 / 1,728 |
+| `image.data` | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 4 / 64 |
+| `image.rodata` | 216 / 256 | 216 / 256 | 216 / 256 | 216 / 256 | 179 / 192 |
+| `image.text` | 11,992 / 12,352 | 10,200 / 10,560 | 10,036 / 10,368 | 10,032 / 10,368 | 14,496 / 14,976 |
+| `core.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.rodata` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.text` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `unit.bss` | 1,368 / 1,472 | 1,368 / 1,472 | 1,368 / 1,472 | 1,368 / 1,472 | 1,368 / 1,472 |
+| `unit.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `unit.rodata` | 128 / 192 | 128 / 192 | 128 / 192 | 128 / 192 | 168 / 192 |
+| `unit.text` | 3,026 / 3,136 | 2,782 / 2,880 | 2,770 / 2,880 | 2,762 / 2,880 | 7,228 / 7,488 |
+| `sizeof.free_state` | 28 / 64 | 28 / 64 | 28 / 64 | 28 / 64 |  |
+| `sizeof.voice_state` | 28 / 64 | 28 / 64 | 28 / 64 | 28 / 64 |  |
+| `startup.functions` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `startup.stack` | 12 / 16 | 12 / 16 | 12 / 16 | 12 / 16 |  |
+| `stack.free.measured` | 168 / 176 | 124 / 128 | 124 / 128 | 116 / 120 |  |
+| `stack.free.static` | 248 / 256 | 224 / 232 | 224 / 232 | 216 / 224 |  |
+| `stack.reset.measured` | 12 / 16 | 12 / 16 | 12 / 16 | 12 / 16 |  |
+| `stack.reset.static` | 12 / 16 | 12 / 16 | 12 / 16 | 12 / 16 |  |
+| `stack.voice.measured` | 312 / 328 | 216 / 224 | 216 / 224 | 216 / 224 |  |
+| `stack.voice.static` | 312 / 328 | 248 / 256 | 248 / 256 | 248 / 256 |  |
+| `code.free` | 3,040 / 3,136 | 1,310 / 1,408 | 1,298 / 1,344 | 1,298 / 1,344 |  |
+| `code.reset` | 92 / 128 | 92 / 128 | 92 / 128 | 92 / 128 |  |
+| `code.voice` | 3,986 / 4,160 | 1,988 / 2,048 | 1,976 / 2,048 | 1,968 / 2,048 |  |
 <!-- ceilings:end -->
 
 ## The layout benchmark (informational, never a gate)
@@ -1362,6 +1392,7 @@ ctest --test-dir build-size -L link_gate
 | `baselines.json`: `octaves_f32`, `octaves_q7_24` and `offset_q7_24`, every key; `ceilings.json`: the probe set `octaves`, every key but `host` | Bench run [48581606621](https://github.com/tap/catenae/actions/runs/48581606621) at `bc2bd09`, 2026-12-10 (`workflow_dispatch` on `cc-units`): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The units' stages' first figures. Every other count, checksum and figure equal on every key to Bench run [48571712375](https://github.com/tap/catenae/actions/runs/48571712375)'s at `main`'s `cf8b624`, the same day, so `q7_24` and the stages cost nothing they do not build; C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.OctavesImageHasNoSoftwareDouble` among its tests |
 | `baselines.json`: `callmax_design_svf_ranged`, `_ranged_double`, `_ranged_q31` and the three `callmax_design_svf_ranged_count_` workloads, every key but `host`; `ceilings.json`: the probe set `svf_control`, every key but `host` | Bench run [48650692988](https://github.com/tap/catenae/actions/runs/48650692988) at `bac143f`, 2026-12-10 (`workflow_dispatch` on `cc-svf-control`): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The controlled design's `make()` and the controlled filter's probe, their first figures, each `make()` with one checksum on every key. Its counts of the controlled filter's workloads were not recorded: they made their designs and their controls in the region QEMU counts, which `eb34bb0` took out. Every other count within the tolerance of its record, the records kept (the largest the host's `async_f32` at +2.29 %, as on `main`); every other figure within its ceiling; C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.SvfControlImageHasNoSoftwareDouble` among its tests |
 | `baselines.json`: the controlled filter's 27 workloads, `svf_ctl_rest_`, `svf_ctl_slow_` and `svf_ctl_fast_` in `f32`, `q31` and `q15` at one, two and eight channels, and `svf_long_ramp_f32_` and `svf_long_ramp_q31_` at the same, every key | Bench run [48659255941](https://github.com/tap/catenae/actions/runs/48659255941) at `eb34bb0`, 2026-12-10 (`workflow_dispatch` on `cc-svf-control`): its `measured-<key>.json` artifacts, the counts copied. Their first counts, with the stage alone in the counted region; in fixed point each with one checksum on every key, and in `float` two, one where the compiler fuses a multiply-add (the M4F, the M33, the M55 and Hexagon) and one where it does not. Every other count within the tolerance of its record, the records kept (the largest the host's `async_f32` at +2.29 %, as on `main`); every figure within its ceiling, the probe set `svf_control` equal to the run before's; C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key. The commits after it change these records, the pages that quote them and the example's and the C ABI tests' flush-to-zero, nothing the bench builds |
+| `baselines.json`: the 25 `oscillator_*_f32` scenarios, every key; `ceilings.json`: the probe set `oscillator`, every key but `host` | Bench run [48702973388](https://github.com/tap/catenae/actions/runs/48702973388) at `20420b4`, 2026-12-11 (the run of pull request 91): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The oscillator's first figures. Every other count, checksum and figure in that run equal to main's Bench run [48688874180](https://github.com/tap/catenae/actions/runs/48688874180) at `1404ed1`, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.OscillatorImageHasNoSoftwareDouble` among its tests |
 
 That run's toolchains, from its "Toolchain versions" steps: `arm-none-eabi-gcc` 13.2.1
 (Ubuntu's `gcc-arm-none-eabi` 15:13.2.rel1-2) and `qemu-system-arm` 8.2.2 for the Arm keys;
@@ -2040,6 +2071,74 @@ with one checksum on every key:
 
 On the M33 the worst in float is 19 times `callmax_design_svf`'s 50,008, the table above's, and
 in q31 4.3 times `callmax_design_svf_q31`'s: the count runs at each of the range's points.
+
+### The oscillator
+
+The 25 scenarios of `bench/icount/oscillator_main.cpp` run 1000 callbacks of 64 stereo frames
+through a chain of one `emit` of an `oscillator<float, 2>` at an amplitude of 0.5, its design a
+constant: each shape (a saw, a pulse of width 0.3, a triangle and a sine) at 440 and 7040 Hz of
+48 kHz, free (`oscillator_<shape>_<hz>_f32`), under a frequency control (`_fm_`), a triangle of a
+semitone either way over 1024 frames read from a constant table, and synced (`_sync_`) to a
+`phasor<float>` at the pitch over 2.37, whose own chain is counted with it.
+`oscillator_twice_f32` runs the saw at 440 Hz of 96 kHz into `down2<float, 2>`, 64 frames out a
+callback. Each folds the first and last values written each call into a checksum, and
+`oscillator_twice_f32` each call's count of frames too, a `size_t` of 8 bytes on the host and 4
+on the others. Fifteen print one checksum on every key: the free saw, pulse and triangle, the
+synced ones, the pulse under a frequency control and the triangle under one at 7040 Hz. Eight
+print one where the compiler fuses a `float` multiply-add (the M4F, the M33, the M55 and
+Hexagon) and another where it does not (the soft-float M4 and the host): the saw under a
+frequency control, the triangle under one at 440 Hz, the sine free and under a frequency control,
+and the synced sine at 440 Hz. The synced sine at 7040 Hz prints a third on Hexagon, and
+`oscillator_twice_f32` follows `down2_f32`, the M55's its own, the host's apart by its count. The
+battery's pins, built without contraction, are one value on every key. From Bench run
+[48702973388](https://github.com/tap/catenae/actions/runs/48702973388); every key counted C++20
+and C++23 equal to C++17. Hexagon's column counts packets.
+
+| Scenario | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` | `host` |
+|---|--:|--:|--:|--:|--:|--:|
+| `oscillator_saw_440_f32` | 8,324,800 | 879,145 | 879,149 | 824,124 | 353,927 | 658,155 |
+| `oscillator_saw_7040_f32` | 19,179,642 | 2,086,081 | 2,086,085 | 2,090,590 | 1,200,758 | 2,070,579 |
+| `oscillator_pulse_440_f32` | 7,983,822 | 1,026,567 | 1,027,571 | 979,527 | 453,417 | 841,787 |
+| `oscillator_pulse_7040_f32` | 30,005,369 | 3,953,807 | 3,954,811 | 3,983,827 | 2,363,548 | 3,815,386 |
+| `oscillator_triangle_440_f32` | 10,766,796 | 1,036,117 | 1,037,122 | 986,071 | 453,712 | 838,384 |
+| `oscillator_triangle_7040_f32` | 33,705,415 | 4,019,124 | 4,020,129 | 4,088,143 | 2,454,547 | 3,873,309 |
+| `oscillator_sine_440_f32` | 45,998,449 | 2,430,954 | 2,366,992 | 2,430,996 | 761,075 | 1,544,110 |
+| `oscillator_sine_7040_f32` | 45,863,859 | 2,430,875 | 2,366,881 | 2,430,885 | 760,859 | 1,544,110 |
+| `oscillator_saw_fm_440_f32` | 32,193,126 | 3,202,920 | 3,266,338 | 3,268,338 | 2,202,071 | 3,260,078 |
+| `oscillator_saw_fm_7040_f32` | 41,247,995 | 3,924,520 | 3,979,138 | 3,981,138 | 2,633,271 | 4,025,678 |
+| `oscillator_pulse_fm_440_f32` | 31,404,266 | 4,293,759 | 4,294,764 | 4,294,767 | 2,578,420 | 3,932,173 |
+| `oscillator_pulse_fm_7040_f32` | 49,463,885 | 5,771,866 | 5,772,871 | 5,772,874 | 3,440,814 | 5,436,970 |
+| `oscillator_triangle_fm_440_f32` | 37,377,510 | 4,541,330 | 4,481,334 | 4,483,339 | 2,552,804 | 4,207,380 |
+| `oscillator_triangle_fm_7040_f32` | 56,288,745 | 6,019,510 | 5,959,514 | 5,961,519 | 3,415,242 | 5,712,180 |
+| `oscillator_sine_fm_440_f32` | 48,701,591 | 2,878,874 | 2,815,882 | 2,879,886 | 1,448,360 | 2,953,093 |
+| `oscillator_sine_fm_7040_f32` | 48,700,014 | 2,878,874 | 2,815,882 | 2,879,886 | 1,448,360 | 2,953,112 |
+| `oscillator_saw_sync_440_f32` | 16,025,056 | 2,415,376 | 2,415,133 | 2,355,110 | 1,725,630 | 2,419,782 |
+| `oscillator_saw_sync_7040_f32` | 30,264,589 | 3,726,065 | 3,722,109 | 3,691,790 | 2,417,259 | 3,737,919 |
+| `oscillator_pulse_sync_440_f32` | 17,231,273 | 4,341,885 | 4,341,889 | 4,278,889 | 1,978,533 | 4,962,947 |
+| `oscillator_pulse_sync_7040_f32` | 44,270,058 | 6,663,132 | 6,663,136 | 6,600,136 | 3,259,880 | 7,212,742 |
+| `oscillator_triangle_sync_440_f32` | 19,752,741 | 4,292,311 | 4,292,315 | 4,229,315 | 1,939,327 | 4,901,174 |
+| `oscillator_triangle_sync_7040_f32` | 44,457,707 | 6,397,350 | 6,397,354 | 6,334,354 | 3,076,520 | 6,913,626 |
+| `oscillator_sine_sync_440_f32` | 53,948,902 | 4,204,442 | 4,139,956 | 4,075,220 | 2,101,937 | 3,917,869 |
+| `oscillator_sine_sync_7040_f32` | 64,288,496 | 4,690,845 | 4,618,933 | 4,543,058 | 2,348,006 | 4,382,018 |
+| `oscillator_twice_f32` | 281,131,474 | 29,852,636 | 29,856,547 | 34,883,343 | 5,295,727 | 24,064,868 |
+
+A run writes 64,000 stereo frames. On the M33 a free saw costs 13.7 instructions a frame at
+440 Hz and 32.6 at 7040 Hz, and a pulse and a triangle, two edges a cycle where the saw has one,
+16.1 and 16.2 at 440 Hz and 61.8 and 62.8 at 7040 Hz: with no control the loop runs from edge to
+edge, and each edge costs its two samples' polynomials. The free sine costs 37.0 at either pitch.
+Under a frequency control, read and its turn taken each frame, a straight shape costs 51.0 to
+93.1 and the sine 44.0; synced, the phasor's chain included, 37.7 to 104.1. On the soft-float M4
+a free frame costs 124.7 to 718.7 instructions, the sine the most, and on Hexagon 5.5 to 38.4
+packets.
+
+On the M33 the probe set `oscillator` (`bench/probe/oscillator_probe.cpp`) holds a voice, a
+synced saw under a frequency control whose sync source is a phasor, and a free pulse, each
+stereo, in states of 28 bytes; a callback of the voice, the phasor's chain included, reaches 248
+bytes of stack static and 216 painted, the free pulse's 224 and 124, and their code is 1,976 and
+1,298 bytes. The link-stage gate finds no software `double` in the image on any Arm key
+(`link_gate.OscillatorImageHasNoSoftwareDouble`), and finds it in the fixture whose design is
+made at run time from a `double` where `double` is software (the soft-float M4, the M4F and the
+M33, `link_gate.AnOscillatorRetunedAtRunTimeLinksSoftwareDouble`).
 
 ### The FFT FIR
 

@@ -78,7 +78,6 @@
 
 #include "catenae/compiler.h"
 #include "catenae/detail/bits.h"
-#include "catenae/detail/made.h"
 #include "catenae/detail/svf_kernel.h"
 #include "catenae/sanitize.h"
 #include "catenae/stage.h"
@@ -129,7 +128,7 @@ class svf : public one_to_one {
     /// The stage of the design `design_type::make(spec)` makes, or the designer's status.
     /// Outside the audio path.
     static expected<svf, status> make(const svf_spec<S>& spec) noexcept {
-        return detail::made<svf>(design_type::make(spec));
+        return made<svf>(design_type::make(spec));
     }
 
     /// The design it runs, or is going to.
@@ -389,7 +388,7 @@ class svf<S, Ch, Sections, svf_control::frequency> : public one_to_one {
     /// The stage of the design `design_type::make(spec, range)` makes, or the designer's status.
     /// Outside the audio path.
     static expected<svf, status> make(const svf_spec<S>& spec, const svf_control_range<S>& range) noexcept {
-        return detail::made<svf>(design_type::make(spec, range));
+        return made<svf>(design_type::make(spec, range));
     }
 
     /// The design it runs, or is going to.

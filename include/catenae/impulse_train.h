@@ -29,11 +29,11 @@
 #include <cstdint>
 #include <type_traits>
 
-#include "catenae/detail/with.h"
 #include "catenae/generator_traits.h"
 #include "catenae/namespace.h"
 #include "catenae/port.h"
 #include "catenae/span.h"
+#include "catenae/with.h"
 
 CATENAE_BEGIN_NAMESPACE
 
@@ -48,12 +48,12 @@ struct impulse_train_design {
 
     /// A copy with this `period`.
     constexpr impulse_train_design with_period(std::uint32_t value) const noexcept {
-        return detail::with(*this, &impulse_train_design::period, value);
+        return with(*this, &impulse_train_design::period, value);
     }
 
     /// A copy with this `amplitude`.
     constexpr impulse_train_design with_amplitude(S value) const noexcept {
-        return detail::with(*this, &impulse_train_design::amplitude, value);
+        return with(*this, &impulse_train_design::amplitude, value);
     }
 };
 

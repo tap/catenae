@@ -376,7 +376,7 @@ class svf : public one_to_one {
     using workspace = no_workspace;
 
     constexpr explicit svf(const design_type& design) noexcept;
-    static expected<svf, status> make(const svf_spec<S>& spec) noexcept;     // detail/made.h
+    static expected<svf, status> make(const svf_spec<S>& spec) noexcept;     // made.h
 
     constexpr const design_type& design() const noexcept;
     constexpr void set_design(const design_type& design) noexcept;

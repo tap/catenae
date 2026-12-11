@@ -51,7 +51,6 @@
 #include <type_traits>
 
 #include "catenae/check.h"
-#include "catenae/detail/with.h"
 #include "catenae/expected.h"
 #include "catenae/namespace.h"
 #include "catenae/narrow.h"
@@ -60,6 +59,7 @@
 #include "catenae/span.h"
 #include "catenae/stage_traits.h"
 #include "catenae/table_view.h"
+#include "catenae/with.h"
 
 CATENAE_BEGIN_NAMESPACE
 
@@ -78,12 +78,12 @@ struct fir_lowpass {
 
     /// A copy with this `cutoff`.
     constexpr fir_lowpass with_cutoff(double value) const noexcept {
-        return detail::with(*this, &fir_lowpass::cutoff, value);
+        return with(*this, &fir_lowpass::cutoff, value);
     }
 
     /// A copy with this `attenuation_db`.
     constexpr fir_lowpass with_attenuation_db(double value) const noexcept {
-        return detail::with(*this, &fir_lowpass::attenuation_db, value);
+        return with(*this, &fir_lowpass::attenuation_db, value);
     }
 };
 
@@ -95,12 +95,12 @@ struct fir_highpass {
 
     /// A copy with this `cutoff`.
     constexpr fir_highpass with_cutoff(double value) const noexcept {
-        return detail::with(*this, &fir_highpass::cutoff, value);
+        return with(*this, &fir_highpass::cutoff, value);
     }
 
     /// A copy with this `attenuation_db`.
     constexpr fir_highpass with_attenuation_db(double value) const noexcept {
-        return detail::with(*this, &fir_highpass::attenuation_db, value);
+        return with(*this, &fir_highpass::attenuation_db, value);
     }
 };
 
@@ -113,17 +113,17 @@ struct fir_bandpass {
 
     /// A copy with this `low`.
     constexpr fir_bandpass with_low(double value) const noexcept {
-        return detail::with(*this, &fir_bandpass::low, value);
+        return with(*this, &fir_bandpass::low, value);
     }
 
     /// A copy with this `high`.
     constexpr fir_bandpass with_high(double value) const noexcept {
-        return detail::with(*this, &fir_bandpass::high, value);
+        return with(*this, &fir_bandpass::high, value);
     }
 
     /// A copy with this `attenuation_db`.
     constexpr fir_bandpass with_attenuation_db(double value) const noexcept {
-        return detail::with(*this, &fir_bandpass::attenuation_db, value);
+        return with(*this, &fir_bandpass::attenuation_db, value);
     }
 };
 
@@ -136,17 +136,17 @@ struct fir_bandstop {
 
     /// A copy with this `low`.
     constexpr fir_bandstop with_low(double value) const noexcept {
-        return detail::with(*this, &fir_bandstop::low, value);
+        return with(*this, &fir_bandstop::low, value);
     }
 
     /// A copy with this `high`.
     constexpr fir_bandstop with_high(double value) const noexcept {
-        return detail::with(*this, &fir_bandstop::high, value);
+        return with(*this, &fir_bandstop::high, value);
     }
 
     /// A copy with this `attenuation_db`.
     constexpr fir_bandstop with_attenuation_db(double value) const noexcept {
-        return detail::with(*this, &fir_bandstop::attenuation_db, value);
+        return with(*this, &fir_bandstop::attenuation_db, value);
     }
 };
 

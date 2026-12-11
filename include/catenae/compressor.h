@@ -48,7 +48,6 @@
 #include <cmath>
 
 #include "catenae/detail/dynamics_kernel.h"
-#include "catenae/detail/made.h"
 #include "catenae/dynamics_design.h"
 #include "catenae/stage.h"
 
@@ -89,7 +88,7 @@ class compressor : public one_to_one_immediate {
     /// The stage of the design `design_type::make(spec)` makes, or the designer's status.
     /// Outside the audio path.
     static expected<compressor, status> make(const compressor_spec& spec) noexcept {
-        return detail::made<compressor>(design_type::make(spec));
+        return made<compressor>(design_type::make(spec));
     }
 
     /// The design it runs.

@@ -1,0 +1,31 @@
+[DOCUMENT]
+TITLE: with
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``with`` (``include/catenae/with.h``) promises: a copy of an aggregate with one member
+replaced, what a spec's and a design's ``with_<member>()`` returns.
+<<<
+
+[REQUIREMENT]
+UID: CAT-WITH-001
+TITLE: One member replaced
+KIND: Promise
+WHEN: >>>
+``catenae::with(spec, &Spec::member, value)`` is called on a ``Spec`` that is copyable, with a
+``value`` of the member's type, in a constant expression or at run time.
+<<<
+THEN: >>>
+It returns a copy of ``spec`` whose ``member`` is ``value`` and whose every other member is as it
+was in ``spec``, and leaves ``spec`` as it was. It cannot fail.
+<<<
+RATIONALE: >>>
+C++17 has no designated initialisers, so a spec is written by name through a setter for each
+member (@reqref{CAT-STAGE-015}), and each such setter is one line of this. It is public so that
+the author of a spec or a stage outside the library writes a setter as the library does.
+<<<

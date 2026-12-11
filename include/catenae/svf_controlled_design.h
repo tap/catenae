@@ -62,7 +62,6 @@
 #include "catenae/detail/control_tables.h"
 #include "catenae/detail/log_domain.h"
 #include "catenae/detail/svf_kernel.h"
-#include "catenae/detail/with.h"
 #include "catenae/expected.h"
 #include "catenae/namespace.h"
 #include "catenae/port.h"
@@ -70,6 +69,7 @@
 #include "catenae/span.h"
 #include "catenae/svf_design.h"
 #include "catenae/unit.h"
+#include "catenae/with.h"
 
 CATENAE_BEGIN_NAMESPACE
 
@@ -92,12 +92,12 @@ struct svf_control_range {
 
     /// A copy with this `lowest_frequency`.
     constexpr svf_control_range with_lowest_frequency(real value) const noexcept {
-        return detail::with(*this, &svf_control_range::lowest_frequency, value);
+        return with(*this, &svf_control_range::lowest_frequency, value);
     }
 
     /// A copy with this `highest_frequency`.
     constexpr svf_control_range with_highest_frequency(real value) const noexcept {
-        return detail::with(*this, &svf_control_range::highest_frequency, value);
+        return with(*this, &svf_control_range::highest_frequency, value);
     }
 };
 

@@ -30,12 +30,12 @@
 #include <cstdint>
 #include <type_traits>
 
-#include "catenae/detail/with.h"
 #include "catenae/detail/xorshift.h"
 #include "catenae/generator_traits.h"
 #include "catenae/namespace.h"
 #include "catenae/port.h"
 #include "catenae/span.h"
+#include "catenae/with.h"
 
 CATENAE_BEGIN_NAMESPACE
 
@@ -50,7 +50,7 @@ struct noise_design {
 
     /// A copy with this `amplitude`.
     constexpr noise_design with_amplitude(S value) const noexcept {
-        return detail::with(*this, &noise_design::amplitude, value);
+        return with(*this, &noise_design::amplitude, value);
     }
 };
 

@@ -66,7 +66,6 @@
 #define CATENAE_RAMPED_BIQUAD_H
 
 #include "catenae/biquad.h"
-#include "catenae/detail/with.h"
 #include "catenae/stage.h"
 
 CATENAE_BEGIN_NAMESPACE
@@ -94,12 +93,12 @@ struct ramped_biquad_design {
 
     /// A copy with this `filter`.
     constexpr ramped_biquad_design with_filter(const filter_type& value) const noexcept {
-        return detail::with(*this, &ramped_biquad_design::filter, value);
+        return with(*this, &ramped_biquad_design::filter, value);
     }
 
     /// A copy with this `ramp_frames`.
     constexpr ramped_biquad_design with_ramp_frames(std::uint32_t value) const noexcept {
-        return detail::with(*this, &ramped_biquad_design::ramp_frames, value);
+        return with(*this, &ramped_biquad_design::ramp_frames, value);
     }
 };
 
@@ -182,7 +181,7 @@ class ramped_biquad : public one_to_one {
     /// The stage of the design `design_type::make(spec, ramp_frames)` makes, one section from the
     /// cookbook, or the designer's status. Outside the audio path.
     static expected<ramped_biquad, status> make(const biquad_spec& spec, std::uint32_t ramp_frames) noexcept {
-        return detail::made<ramped_biquad>(design_type::make(spec, ramp_frames));
+        return made<ramped_biquad>(design_type::make(spec, ramp_frames));
     }
 
     /// The filter and the ramp's length, as configured.

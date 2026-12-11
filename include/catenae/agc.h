@@ -60,7 +60,6 @@
 #include "catenae/agc_design.h"
 #include "catenae/convert.h"
 #include "catenae/detail/dynamics_kernel.h"
-#include "catenae/detail/made.h"
 #include "catenae/sanitize.h"
 #include "catenae/stage.h"
 
@@ -416,7 +415,7 @@ class agc : public one_to_one_immediate {
     /// Outside the audio path.
     template <typename W = Weighting, std::enable_if_t<!k_is_weighted && std::is_same<W, Weighting>::value, int> = 0>
     static expected<agc, status> make(const agc_spec& spec) noexcept {
-        return detail::made<agc>(design_type::make(spec));
+        return made<agc>(design_type::make(spec));
     }
 
     /// The stage of the design `design_type::make(spec, weights)` makes, or the designer's status.
@@ -424,14 +423,14 @@ class agc : public one_to_one_immediate {
     template <typename W = Weighting, std::enable_if_t<!k_is_weighted && std::is_same<W, Weighting>::value, int> = 0>
     static expected<agc, status> make(const agc_spec&                           spec,
                                       const typename design_type::weights_type& weights) noexcept {
-        return detail::made<agc>(design_type::make(spec, weights));
+        return made<agc>(design_type::make(spec, weights));
     }
 
     /// The stage of the design `design_type::make(spec)` makes, over `weighting`, or the
     /// designer's status. Outside the audio path.
     template <typename W = Weighting, std::enable_if_t<k_is_weighted && std::is_same<W, Weighting>::value, int> = 0>
     static expected<agc, status> make(const agc_spec& spec, const Weighting& weighting) noexcept {
-        return detail::made<agc>(design_type::make(spec), weighting);
+        return made<agc>(design_type::make(spec), weighting);
     }
 
     /// The stage of the design `design_type::make(spec, weights)` makes, over `weighting`, or
@@ -439,7 +438,7 @@ class agc : public one_to_one_immediate {
     template <typename W = Weighting, std::enable_if_t<k_is_weighted && std::is_same<W, Weighting>::value, int> = 0>
     static expected<agc, status> make(const agc_spec& spec, const typename design_type::weights_type& weights,
                                       const Weighting& weighting) noexcept {
-        return detail::made<agc>(design_type::make(spec, weights), weighting);
+        return made<agc>(design_type::make(spec, weights), weighting);
     }
 
     /// Any other call: chosen only when none of the four fits, and refused.

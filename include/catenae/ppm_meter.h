@@ -47,9 +47,9 @@
 #include <type_traits>
 
 #include "catenae/analyzer_traits.h"
-#include "catenae/detail/made.h"
 #include "catenae/detail/meter.h"
 #include "catenae/detail/shift.h"
+#include "catenae/made.h"
 #include "catenae/namespace.h"
 #include "catenae/port.h"
 #include "catenae/ppm_design.h"
@@ -90,7 +90,7 @@ class ppm_meter {
     /// The meter of the design `design_type::make(spec)` makes, or the designer's status.
     /// Outside the audio path.
     static expected<ppm_meter, status> make(const ppm_spec& spec) noexcept {
-        return detail::made<ppm_meter>(design_type::make(spec));
+        return made<ppm_meter>(design_type::make(spec));
     }
 
     /// The design.

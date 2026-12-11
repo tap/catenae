@@ -340,6 +340,18 @@ catenae_add_gtest_executable(catenae_tests_units
         test_units_q7_24.cpp)
 target_include_directories(catenae_tests_units PRIVATE support fixtures)
 
+# The oscillator and the phasor (D62): the shapes, the kernel against the shape's path through a
+# triangle, the controls, the pins and the limits measured on their output. An image of its own,
+# as the units' stages are.
+catenae_add_gtest_executable(catenae_tests_oscillator
+    SOURCES
+        support/catenae_test/check_trap.cpp
+        support/catenae_test/floating_point.cpp
+        test_oscillator.cpp
+        test_oscillator_limits.cpp
+        test_phasor.cpp)
+target_include_directories(catenae_tests_oscillator PRIVATE support fixtures)
+
 
 # The FFT at the lengths 2^k times 3, 5 or 15 (CM): their transforms, bits, tables and limit, the
 # windows at those lengths with every window's pins, and the STFT at the segments 960, 480, 320

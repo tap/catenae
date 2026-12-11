@@ -109,7 +109,7 @@ Every decision in section 1 is the maintainer's, settled on or before 2026-11-25
 |---|---|
 | D32 | Four kinds of document with one job each (README, guide, reference, record), executed notebooks and generated tables, under rules that keep them short (section 11). The requirements are documents of their own: one StrictDoc document per header in `requirements/`, and one per contract page, each requirement a WHEN and a THEN with its reason in words, cited by the tests that pin it and linked from its header or page (section 11.2, rules 2 and 3; the maintainer's choice of 2026-12-04, piloted on `handoff` and `gain`, then carried to every header and page). |
 | D41 | The guide is a tutorial for one reader: an experienced software engineer who has not worked on embedded hardware. |
-| D46 | mdBook for the guide, Doxygen for the reference, StrictDoc for the requirements (D32), one site. No print edition. Notebooks arrive with the C ABI. |
+| D46 | mdBook for the guide, Doxygen for the reference, StrictDoc for the requirements (D32), one site. A print edition of the guide, a PDF on US Letter, is built by each run of the site's workflow and kept as its artifact, not published (the maintainer's choice of 2026-12-11; until then there was none). Notebooks arrive with the C ABI. |
 | D53 | The guide's chapters are written by a spawned Fable-model agent, whatever model is doing the implementation work. The reference comments and the cards stay with the code's author. |
 
 ## 2. Charter

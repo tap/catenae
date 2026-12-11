@@ -160,9 +160,18 @@ namespace catenae_test {
         }
 
 
+        /// The exact limit's transform: 2^20 points on a host, as MuTap's; 2^15 under QEMU, whose heap
+        /// holds that and not 2^20's 16 MB. The two differ by at most 0.035 dB over the rows' rooms.
+#if defined(CATENAE_TEST_EMULATED)
+        inline constexpr std::size_t guard_exact_bins = std::size_t{1} << 15;
+#else
+        inline constexpr std::size_t guard_exact_bins = std::size_t{1} << 20;
+#endif
+
+
         /// The loop's open limit at round trip D: the phase-exact stable gain of the room alone.
         inline double guard_exact_db(const std::string& room, std::size_t round_trip) {
-            return exact_msg_db(guard_room(room), round_trip);
+            return exact_msg_db(guard_room(room), round_trip, guard_exact_bins);
         }
 
 
@@ -271,7 +280,7 @@ namespace catenae_test {
 
             /// The forward gain K, in dB, from the next block.
             void set_gain_db(double k_db) {
-                m_cfg.gain_db                    = k_db;
+                m_cfg.gain_db = k_db;
                 catenae::mix_design<S, 1 + 2 * Mics, 1> d{};
                 for (std::size_t m = 0; m < Mics; ++m) {
                     d.matrix[1 + m] = static_cast<S>(std::pow(10.0, k_db / 20.0));
@@ -307,8 +316,8 @@ namespace catenae_test {
                 if (!apply) {
                     return;
                 }
-                const reading_type r     = reading();
-                auto               howl  = m_loop.canceller().design().guard();
+                const reading_type r    = reading();
+                auto               howl = m_loop.canceller().design().guard();
                 for (std::size_t m = 0; m < Mics; ++m) {
                     const auto& sc = r.microphones[m].guard.soundcheck;
                     if (sc.blocks > 0) {
@@ -335,7 +344,7 @@ namespace catenae_test {
                         }
                     }
                     for (std::size_t i = 0; i < guard_block; ++i) {
-                        m_y[m * guard_block + i]   = static_cast<S>(x[m][i] + m_acc[i]);
+                        m_y[m * guard_block + i] = static_cast<S>(x[m][i] + m_acc[i]);
                         m_in[i * (Mics + 1) + m] = m_y[m * guard_block + i];
                     }
                 }
@@ -408,10 +417,10 @@ namespace catenae_test {
                 canceller_spec spec  = canceller_spec::feedback(static_cast<S>(guard_rate), guard_block);
                 if constexpr (Guarded) {
                     using guard_spec = typename guard_type<S, Mics>::spec_type;
-                    spec = spec.with_guard(guard_spec::defaults().with_policy(c.policy).with_detector(
-                        harness_detector<S>()));
+                    spec             = spec.with_guard(
+                        guard_spec::defaults().with_policy(c.policy).with_detector(harness_detector<S>()));
                 }
-                const canceller_type canceller = canceller_type::make(spec).value();
+                const canceller_type         canceller = canceller_type::make(spec).value();
                 catenae::mix_design<S, 1, 1> aux{};
                 aux.matrix[0]   = S(1);
                 aux.ramp_frames = 0;
@@ -426,18 +435,18 @@ namespace catenae_test {
                 return (changed && !m_cfg.paths2.empty()) ? m_cfg.paths2[m] : m_cfg.paths[m];
             }
 
-            config                                      m_cfg;
-            loop_type                                   m_loop;
+            config                                         m_cfg;
+            loop_type                                      m_loop;
             std::unique_ptr<typename loop_type::state>     m_st;
             std::unique_ptr<typename loop_type::workspace> m_ws;
-            std::vector<double>                         m_hist; ///< the clipped feeds, a ring
-            std::vector<S>                              m_y;    ///< the block's microphones, by microphone
-            std::vector<S>                              m_in;   ///< the loop's input, interleaved
-            std::vector<S>                              m_out;  ///< its feeds
-            std::vector<double>                         m_acc;
-            std::vector<S>                              m_fhat;
-            std::size_t                                 m_t   = 0;
-            long                                        m_blk = 0;
+            std::vector<double>                            m_hist; ///< the clipped feeds, a ring
+            std::vector<S>                                 m_y;    ///< the block's microphones, by microphone
+            std::vector<S>                                 m_in;   ///< the loop's input, interleaved
+            std::vector<S>                                 m_out;  ///< its feeds
+            std::vector<double>                            m_acc;
+            std::vector<S>                                 m_fhat;
+            std::size_t                                    m_t   = 0;
+            long                                           m_blk = 0;
         };
 
     } // namespace cancellers

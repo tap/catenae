@@ -152,3 +152,59 @@ RATIONALE: >>>
 Two microphones on one feed share the references' ring and each its own filter; neither's
 convergence takes the other's.
 <<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-LOOP-011
+TITLE: The battery's plate
+KIND: Limit
+WHEN: >>>
+The battery's plate, Dattorro's figure 1 at table 1's parameters with its modulation left out, runs
+at 29,761 Hz and at 48 kHz.
+<<<
+THEN: >>>
+At 29,761 Hz its lengths are table 1's and its taps table 2's, and an impulse is silent before frame
+266 on the left and 353 on the right. At 48 kHz its T60 from Schroeder's T30 is 1.2005, 1.9810,
+3.8713 and 8.4821 s on the left at decay 0.3, 0.5, 0.7 and 0.85, the mid within 0.004 s of it, and
+the mix at wet 0.30 has a level of -2.207, -1.980, -1.457 and -0.358 dB for a white input.
+<<<
+RATIONALE: >>>
+The rows behind the canceller read against this plate, which is not MuTap's: its FAUST plates are
+not carried, and the battery's is written from the paper.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-LOOP-012
+TITLE: What the plate costs a bare loop
+KIND: Limit
+WHEN: >>>
+The mix at wet 0.30, its left return, closes a loop with no canceller at a delay of 480 frames around
+the four 4096-tap rooms.
+<<<
+THEN: >>>
+The median stable gain it costs, by the bound and exactly, is +1.5314 and +1.9698 dB at decay 0.5,
++4.4001 and +4.9445 at 0.7 and +8.7987 and +8.8537 at 0.85 (MuTap's FAUST plate: +0.2990 and +0.0625,
++1.6114 and +1.1364).
+<<<
+RATIONALE: >>>
+The cost is the plate's own, which the canceller has to win back.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-LOOP-013
+TITLE: The canceller behind the plate
+KIND: Limit
+WHEN: >>>
+``canceller<double, 1, 1, 64, 16, kalman, speech_prewhitening<double, 16, 400, 1024>>`` at MuTap's
+karaoke defaults runs in a ``feedback_loop`` whose forward is its residual under a gain into the
+plate's mix, converges for 1,500 blocks at the exact limit less 6 dB around the cabin at 480 frames,
+and is probed for 10 s a step of a bisection to 0.5 dB, over five seed sets.
+<<<
+THEN: >>>
+The median stable gain over the dry open loop is +11.56 dB alone, MuTap's to the digit, and +11.28,
++14.66, +14.66 and +16.06 dB behind decay 0.5 at wet 0.15 and 0.30 and decay 0.7 and 0.85 at 0.30,
+each over 7 dB; the median cost against the canceller alone is -0.28, -3.38, -2.53 and -5.62 dB,
+each under 3.5, where MuTap's largest was +0.56.
+<<<
+RATIONALE: >>>
+A reverb in the forward path must not take the gain the canceller holds.
+<<<

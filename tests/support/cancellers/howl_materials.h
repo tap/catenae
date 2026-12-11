@@ -8,7 +8,7 @@
 // guard's loop rows play: `voiced`, a held 300 Hz note (`voiced_near_end` at 160 frames); `music`,
 // an A major chord (`music_near_end`); and `speech` (`ar_near_end`), each closed_loop.h's, so that a
 // material here is MuTap's of the same name and seed. MuTap's nine others are its detector's
-// false-trip battery's, which the library's own detector brings. A long scene reads its material as a
+// false-trip battery's, carried with the library's own detector. A long scene reads its material as a
 // stream, a block at a time, the same values frame for frame, so that it holds a block and not its
 // whole near end: the M55's heap is 2 MB, and 20 s in `double` are 7.7 MB.
 
@@ -127,12 +127,12 @@ namespace catenae_test {
                 else {
                     w = m_dist(m_gen);
                 }
-                w        = w - a1[0] * m_s1[0] - a1[1] * m_s1[1];
-                m_s1[1]  = m_s1[0];
-                m_s1[0]  = w;
-                w        = w - a2[0] * m_s2[0] - a2[1] * m_s2[1];
-                m_s2[1]  = m_s2[0];
-                m_s2[0]  = w;
+                w       = w - a1[0] * m_s1[0] - a1[1] * m_s1[1];
+                m_s1[1] = m_s1[0];
+                m_s1[0] = w;
+                w       = w - a2[0] * m_s2[0] - a2[1] * m_s2[1];
+                m_s2[1] = m_s2[0];
+                m_s2[0] = w;
                 return w;
             }
 

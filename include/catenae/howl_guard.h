@@ -50,6 +50,7 @@
 #include "catenae/detail/log_domain.h"
 #include "catenae/detail/shift.h"
 #include "catenae/detail/with.h"
+#include "catenae/expected.h"
 #include "catenae/stage.h"
 
 CATENAE_BEGIN_NAMESPACE

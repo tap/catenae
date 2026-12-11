@@ -850,7 +850,8 @@ THEN: >>>
 Each block, after every microphone's cancellation, each microphone's residual goes through its
 detector with its A' and D, the guard updates, and each residual is scaled by its microphone's gains;
 the references and estimates are the unguarded canceller's, bit for bit, and each residual is the
-unguarded one's times its gain. A guard with the NLMS core or without a shadow does not compile.
+unguarded one's times its gain. A guard with the NLMS core, without a shadow, or of another count of
+microphones than the canceller's does not compile.
 <<<
 
 [REQUIREMENT]
@@ -889,8 +890,9 @@ soundcheck's thresholds are written back by ``set_design()``, and the canceller 
 limit of 512 bytes on a configuration as a holder is. Without a guard it is held to it.
 <<<
 RATIONALE: >>>
-In ``double`` the speech-prewhitened design is 536 bytes at one microphone with MuTap's detector and
-648 at eight; the maintainer chose to exempt it, keeping the thresholds in the design.
+On x86-64 the speech-prewhitened design with MuTap's detector is 544 bytes at one microphone and 680
+at eight in ``double``, 328 and 408 in ``float``; the maintainer chose to exempt it, keeping the
+thresholds in the design.
 <<<
 
 [REQUIREMENT]
@@ -898,10 +900,20 @@ UID: CAT-CANCELLER-050
 TITLE: Its A' on a held note
 KIND: Limit
 WHEN: >>>
-A guarded canceller runs MuTap's convergence scenes: a cold start on speech in a room, a held note,
-and a walk that changes the path.
+A guarded canceller, its guard ducking by 0 dB, runs MuTap's convergence scenes in its first phase's
+loop at the bound less 6 dB, in the studio and the cabin, over MuTap's seeds 1 to 3: a cold start on
+the voiced near end with the backing track, a held note, and a walk that swaps the path at 4 s.
 <<<
 THEN: >>>
-A' falls on the cold start and stays high on the held note, and D rises on the walk, by the figures
-its tests print.
+The median time A' first falls below -20 dB is within 1 s, each seed's at 0.557 to 0.580 s in the
+studio and 0.433 to 0.461 s in the cabin, MuTap's to the millisecond in both formats. On the held note A' stays above
+-20 dB on every seed for 3 s, its lowest -11.25 to -11.93 dB, within 0.72 dB of MuTap's. The block
+median of D stays below -0.5 dB from 2 s to the swap, at most -0.927 and -1.555 dB in ``float``
+(MuTap's -1.021 and -1.693) and -1.105 and -1.742 dB in ``double``, MuTap's, and rises past it within
+32 blocks of the swap: 17 and 8 blocks in ``float``, 12 and 9 in ``double``.
+<<<
+RATIONALE: >>>
+A' and D are what the guard reads: a held note must not pass for convergence, and a moved path must
+show in D before the guard trusts the old one. With a duck of 0 dB the guard's gains are exactly 1,
+so the loop is MuTap's and the figures are the statistics' alone.
 <<<

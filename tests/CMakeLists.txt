@@ -406,10 +406,15 @@ if(CATENAE_BUILD_CLAIMS)
             test_canceller_rooms.cpp
             test_feedback_loop.cpp
             test_howl_guard_loop.cpp
+            test_howl_guard_statistics.cpp
             test_reverb_plate.cpp
         LABELS claims)
     target_include_directories(catenae_tests_feedback_claims PRIVATE support fixtures)
     target_compile_definitions(catenae_tests_feedback_claims PRIVATE CATENAE_TEST_CLAIMS=1)
+    # The plate's claim runs its seed sets on up to four threads.
+    if(Threads_FOUND)
+        target_link_libraries(catenae_tests_feedback_claims PRIVATE Threads::Threads)
+    endif()
     catenae_add_gtest_executable(catenae_tests_echo_claims
         SOURCES
             support/catenae_test/check_trap.cpp

@@ -166,8 +166,10 @@ A loop whose ``Forward`` ends in the battery's plate, written from Dattorro's pa
 on a howl.
 <<<
 THEN: >>>
-Half a second after the trip the feeds are lower with the bus gain than without it, by the figure
-its test prints.
+Half a second after the trip the feeds are lower with the bus gain than without it: 19.92 dB in the
+cabin, the plate's mid return at decay 0.5 and wet 0.5 (MuTap's 19.40), and 18.84 dB a second after
+it (MuTap's 15.14). The trip comes 0.084 s after a step of +12 dB, and the feeds are more than 10 dB
+lower with the bus gain at both times.
 <<<
 RATIONALE: >>>
 A howl ducked at the microphone keeps ringing in a charged reverb; the bus gain ducks what comes out.

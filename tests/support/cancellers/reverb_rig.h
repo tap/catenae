@@ -96,8 +96,9 @@ namespace catenae_test {
         template <typename S, typename Plate>
         auto reverb_mix(const Plate& plate, S dry, S wet) {
             return catenae::mix<S, 1, 2>{{S(1), S(1)}, 0}
-                   | catenae::parallel<catenae::gain<S, 1>, Plate, catenae::align::by_caller>{
-                       catenae::gain<S, 1>(S(1), 0), plate}
+                   | catenae::parallel<catenae::gain<S, 1>, Plate, catenae::align::by_caller>{catenae::gain<S, 1>(S(1),
+                                                                                                                  0),
+                                                                                              plate}
                    | catenae::mix<S, 2, 1>{{dry, wet}, 0};
         }
 
@@ -106,10 +107,10 @@ namespace catenae_test {
         template <typename S>
         auto plate_forward(double gain_db, const plate_design<S>& design, double dry, double wet) {
             const S k = static_cast<S>(std::pow(10.0, gain_db / 20.0));
-            return catenae::mix<S, 3, 1>{{S(0), k, S(0)}, 0}
-                   | catenae::mix<S, 1, 2>{{S(1), S(1)}, 0}
-                   | catenae::parallel<catenae::gain<S, 1>, plate48<S>, catenae::align::by_caller>{
-                       catenae::gain<S, 1>(S(1), 0), plate48<S>(design)}
+            return catenae::mix<S, 3, 1>{{S(0), k, S(0)}, 0} | catenae::mix<S, 1, 2>{{S(1), S(1)}, 0}
+                   | catenae::parallel<catenae::gain<S, 1>, plate48<S>, catenae::align::by_caller>{catenae::gain<S, 1>(
+                                                                                                       S(1), 0),
+                                                                                                   plate48<S>(design)}
                    | catenae::mix<S, 2, 1>{{static_cast<S>(dry), static_cast<S>(wet)}, 0};
         }
 
@@ -159,8 +160,8 @@ namespace catenae_test {
             std::vector<double> x(n, 0.0);
             x[0] = 1.0;
             plate_response h;
-            h.left  = plate_run(plate48<double>(design.with_output(plate_return::left)), x, reverb_block);
-            h.right = plate_run(plate48<double>(design.with_output(plate_return::right)), x, reverb_block);
+            h.left      = plate_run(plate48<double>(design.with_output(plate_return::left)), x, reverb_block);
+            h.right     = plate_run(plate48<double>(design.with_output(plate_return::right)), x, reverb_block);
             double peak = 0.0;
             for (std::size_t i = 0; i < n; ++i) {
                 peak = std::max(peak, std::max(std::fabs(h.left[i]), std::fabs(h.right[i])));
@@ -205,9 +206,7 @@ namespace catenae_test {
                 acc += h[i] * h[i];
                 edc[i] = acc;
             }
-            const auto db = [&](std::size_t i) {
-                return 10.0 * std::log10(edc[i] / edc[0]);
-            };
+            const auto  db = [&](std::size_t i) { return 10.0 * std::log10(edc[i] / edc[0]); };
             std::size_t lo = 0;
             while (lo < h.size() && db(lo) > -5.0) {
                 ++lo;
@@ -286,9 +285,9 @@ namespace catenae_test {
                 if (R != nullptr) {
                     h *= (1.0 - wet) + wet * (*R)[k];
                 }
-                const auto   m  = static_cast<std::size_t>((static_cast<std::uint64_t>(k) * d) % n);
-                const double ph = -2.0 * loop_pi * static_cast<double>(m) / static_cast<double>(n);
-                magnitude       = std::abs(h);
+                const std::uint64_t m  = (std::uint64_t{k} * d) % n;
+                const double        ph = -2.0 * loop_pi * static_cast<double>(m) / static_cast<double>(n);
+                magnitude              = std::abs(h);
                 return h * std::complex<double>(std::cos(ph), std::sin(ph));
             };
             double               a0   = 0.0;
@@ -412,8 +411,8 @@ namespace catenae_test {
         /// The karaoke rows' canceller: MuTap's `pem_afc` with the Kalman core behind the speech
         /// prewhitening at its defaults, 1024 taps at block 64.
         template <typename S>
-        using karaoke_canceller = catenae::canceller<S, 1, 1, reverb_block, reverb_taps / reverb_block,
-                                                     catenae::kalman, speech_whitening<S>>;
+        using karaoke_canceller =
+            catenae::canceller<S, 1, 1, reverb_block, reverb_taps / reverb_block, catenae::kalman, speech_whitening<S>>;
 
         /// The karaoke loop: its canceller and the plate's forward chain, no aux channel.
         template <typename S>
@@ -496,14 +495,14 @@ namespace catenae_test {
             }
 
           private:
-            Loop                                       m_loop;
-            std::unique_ptr<typename Loop::state>      m_st;
-            std::unique_ptr<typename Loop::workspace>  m_ws;
-            plate_room                                 m_room;
-            std::vector<value_type>                    m_in;
-            std::vector<value_type>                    m_out;
-            std::vector<value_type>                    m_mic;
-            std::size_t                                m_block = 0;
+            Loop                                      m_loop;
+            std::unique_ptr<typename Loop::state>     m_st;
+            std::unique_ptr<typename Loop::workspace> m_ws;
+            plate_room                                m_room;
+            std::vector<value_type>                   m_in;
+            std::vector<value_type>                   m_out;
+            std::vector<value_type>                   m_mic;
+            std::size_t                               m_block = 0;
         };
 
 
@@ -613,7 +612,8 @@ namespace catenae_test {
                     m_into[2 * k]       = t >= m_back ? m_feeds[t - m_back] : value_type(0);
                     m_into[2 * k + 1]   = m_mic[k];
                 }
-                static_cast<void>(m_canceller.run(*m_cs, *m_cw, catenae::span<const value_type>(m_into.data(), m_into.size()),
+                static_cast<void>(m_canceller.run(*m_cs, *m_cw,
+                                                  catenae::span<const value_type>(m_into.data(), m_into.size()),
                                                   catenae::span<value_type>(m_between.data(), m_between.size())));
                 static_cast<void>(m_forward.run(*m_fs, *m_fw,
                                                 catenae::span<const value_type>(m_between.data(), m_between.size()),
@@ -625,10 +625,10 @@ namespace catenae_test {
                     if (m_bus) {
                         f = gain[k] * f;
                     }
-                    voice[k]           = f;
-                    speaker[k]         = f + static_cast<value_type>(aux[k]);
-                    m_feeds[t0 + k]    = speaker[k];
-                    const double e     = static_cast<double>(m_mic[k]) - static_cast<double>(m_between[3 * k + 2]);
+                    voice[k]        = f;
+                    speaker[k]      = f + static_cast<value_type>(aux[k]);
+                    m_feeds[t0 + k] = speaker[k];
+                    const double e  = static_cast<double>(m_mic[k]) - static_cast<double>(m_between[3 * k + 2]);
                     acc += e * e;
                 }
                 m_room.play(t0, speaker, reverb_block);

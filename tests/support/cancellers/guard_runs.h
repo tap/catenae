@@ -64,45 +64,45 @@ namespace catenae_test {
             double         scale2     = 1.0;  ///< a louder coupling, F to scale2 F, where room2 is empty
             double         t_change_s = -1.0; ///< below 0, no change
             guard_material mat;
-            unsigned       seed        = 1;
-            std::size_t    round_trip  = guard_s1;
-            double         gain_db     = 0.0; ///< K
-            double         seconds     = 20.0;
-            bool           guarded     = true;
-            bool           capped      = false;
-            double         cap_db      = 0.0;  ///< relative to K, where capped
-            bool           lost_strike = true; ///< a verdict lost in probation strikes
-            bool           oracle      = false; ///< the misalignment every 8 blocks
-            double         t_step_s    = -1.0;  ///< at or above 0, K steps by step_db here
-            double         step_db     = 0.0;
-            double         gap_from_s  = -1.0; ///< at or above 0, the singer and the track silent ...
-            double         gap_s       = 0.0;  ///< ... this long: a gap between songs
-            double         soundcheck_s = -1.0; ///< at or above 0, a soundcheck over this long from reset
+            unsigned       seed         = 1;
+            std::size_t    round_trip   = guard_s1;
+            double         gain_db      = 0.0; ///< K
+            double         seconds      = 20.0;
+            bool           guarded      = true;
+            bool           capped       = false;
+            double         cap_db       = 0.0;   ///< relative to K, where capped
+            bool           lost_strike  = true;  ///< a verdict lost in probation strikes
+            bool           oracle       = false; ///< the misalignment every 8 blocks
+            double         t_step_s     = -1.0;  ///< at or above 0, K steps by step_db here
+            double         step_db      = 0.0;
+            double         gap_from_s   = -1.0;  ///< at or above 0, the singer and the track silent ...
+            double         gap_s        = 0.0;   ///< ... this long: a gap between songs
+            double         soundcheck_s = -1.0;  ///< at or above 0, a soundcheck over this long from reset
             bool           apply        = false; ///< its thresholds applied
         };
 
 
         /// A run's trace, microphone 0's for the guard.
         struct guard_trace {
-            std::vector<float>         e_rms; ///< the largest residual RMS
-            std::vector<guard_mode>    mode;
-            std::vector<std::uint8_t>  ok;
-            std::vector<float>         a_db; ///< A', dB
-            std::vector<float>         d_db; ///< D, dB
-            std::vector<std::uint8_t>  trip;  ///< a trip applied this block
-            std::vector<std::uint8_t>  rearm; ///< a re-arm on the timer this block
-            std::vector<long>          o_blk; ///< the oracle's blocks
-            std::vector<float>         o_mis; ///< its misalignment there, dB
-            long                       change      = -1;
-            std::uint32_t              strikes     = 0;
-            bool                       latched     = false;
-            double                     level_db    = 0.0; ///< the restore level at the end
-            double                     end_gain_db = 0.0; ///< the gain at the end
-            std::uint32_t              rearms      = 0;
-            std::uint32_t              hints       = 0;
-            long                       unprotected = -1; ///< the first block unprotected
+            std::vector<float>                     e_rms; ///< the largest residual RMS
+            std::vector<guard_mode>                mode;
+            std::vector<std::uint8_t>              ok;
+            std::vector<float>                     a_db;  ///< A', dB
+            std::vector<float>                     d_db;  ///< D, dB
+            std::vector<std::uint8_t>              trip;  ///< a trip applied this block
+            std::vector<std::uint8_t>              rearm; ///< a re-arm on the timer this block
+            std::vector<long>                      o_blk; ///< the oracle's blocks
+            std::vector<float>                     o_mis; ///< its misalignment there, dB
+            long                                   change      = -1;
+            std::uint32_t                          strikes     = 0;
+            bool                                   latched     = false;
+            double                                 level_db    = 0.0; ///< the restore level at the end
+            double                                 end_gain_db = 0.0; ///< the gain at the end
+            std::uint32_t                          rearms      = 0;
+            std::uint32_t                          hints       = 0;
+            long                                   unprotected = -1; ///< the first block unprotected
             catenae::howl_guard_soundcheck<double> soundcheck{};
-            long                       soundcheck_block = -1; ///< the block its end followed
+            long                                   soundcheck_block = -1; ///< the block its end followed
 
             std::size_t size() const {
                 return e_rms.size();
@@ -112,11 +112,11 @@ namespace catenae_test {
 
         /// A live run from reset (the file's comment).
         inline guard_trace guard_live_run(const guard_run_spec& s) {
-            using loop1      = guard_loop<double, 1, true>;
-            using twin1      = guard_loop<double, 1, false>;
-            const std::size_t n_blk = guard_blocks_of(s.seconds);
-            howl_material_stream singer = guard_singer(s.mat, n_blk * guard_block, s.seed);
-            cyclic_white_stream  track  = guard_backing_track(s.seed);
+            using loop1                   = guard_loop<double, 1, true>;
+            using twin1                   = guard_loop<double, 1, false>;
+            const std::size_t      n_blk  = guard_blocks_of(s.seconds);
+            howl_material_stream   singer = guard_singer(s.mat, n_blk * guard_block, s.seed);
+            cyclic_white_stream    track  = guard_backing_track(s.seed);
             typename loop1::config cfg;
             cfg.paths      = {guard_room(s.room)};
             cfg.round_trip = s.round_trip;
@@ -136,9 +136,9 @@ namespace catenae_test {
             t.change = cfg.change_block;
             t.e_rms.reserve(n_blk);
             const long step_blk = s.t_step_s >= 0.0 ? static_cast<long>(guard_blocks_of(s.t_step_s)) : -1L;
-            const long sc_blk = s.soundcheck_s >= 0.0 ? static_cast<long>(guard_blocks_of(s.soundcheck_s)) - 1 : -1L;
-            const std::size_t g0 = s.gap_from_s >= 0.0 ? guard_blocks_of(s.gap_from_s) : n_blk;
-            const std::size_t g1 = s.gap_from_s >= 0.0 ? guard_blocks_of(s.gap_from_s + s.gap_s) : n_blk;
+            const long sc_blk   = s.soundcheck_s >= 0.0 ? static_cast<long>(guard_blocks_of(s.soundcheck_s)) - 1 : -1L;
+            const std::size_t               g0 = s.gap_from_s >= 0.0 ? guard_blocks_of(s.gap_from_s) : n_blk;
+            const std::size_t               g1 = s.gap_from_s >= 0.0 ? guard_blocks_of(s.gap_from_s + s.gap_s) : n_blk;
             std::array<double, guard_block> v{};
             std::array<double, guard_block> a{};
             const double*                   x[1] = {v.data()};
@@ -267,8 +267,8 @@ namespace catenae_test {
             /// The leakage path from the other singer to microphone m: a direct arrival at 96 or
             /// 144 frames and a 256-tap decaying tail 6 dB below it, unit energy.
             static std::vector<double> leakage_path(std::size_t mic) {
-                const std::size_t   delay = (mic == 0) ? 96 : 144;
-                const auto          tail  = random_decaying_rir<double>(256, 500U + static_cast<unsigned>(mic));
+                const std::size_t   delay      = (mic == 0) ? 96 : 144;
+                const auto          tail       = random_decaying_rir<double>(256, 500U + static_cast<unsigned>(mic));
                 const double        tail_scale = std::pow(10.0, -6.0 / 20.0);
                 std::vector<double> h(delay, 0.0);
                 h.push_back(1.0);
@@ -379,10 +379,10 @@ namespace catenae_test {
 
         /// A two-microphone live run from reset.
         inline guard_two_mic_trace guard_two_mic_run(const guard_two_mic_spec& s) {
-            using loop2                = guard_loop<double, 2, true>;
-            const std::size_t   n_blk  = guard_blocks_of(s.seconds);
-            two_mic_near_ends   ends(n_blk * guard_block, s.seed);
-            cyclic_white_stream track = guard_backing_track(s.seed);
+            using loop2                  = guard_loop<double, 2, true>;
+            const std::size_t      n_blk = guard_blocks_of(s.seconds);
+            two_mic_near_ends      ends(n_blk * guard_block, s.seed);
+            cyclic_white_stream    track = guard_backing_track(s.seed);
             typename loop2::config cfg;
             cfg.paths        = guard_room_pair(s.pair);
             cfg.paths2       = cfg.paths;

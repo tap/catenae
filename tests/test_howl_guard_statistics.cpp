@@ -89,30 +89,6 @@ namespace {
     }
 
 
-    /// The guard at its defaults, its policy ducking by 0 dB everywhere: its gains are exactly 1.
-    template <typename S>
-    guard_of<S> transparent_guard() {
-        const auto policy =
-            catenae::howl_guard_policy<S>::defaults().with_arming_duck_db(S(0)).with_duck_db(S(0)).with_strike_db(S(0));
-        return made<S>(guard_of<S>::spec_type::defaults().with_policy(policy));
-    }
-
-
-    /// MuTap's `pem_afc` on the Kalman core at its defaults, its guard transparent.
-    template <typename S>
-    guarded_pem<S> transparent_pem() {
-        return guarded_pem<S>{guarded_pem<S>::design_type::from_table(cn::kalman_defaults<S>(), cn::speech_numbers<S>(),
-                                                                      transparent_guard<S>())};
-    }
-
-
-    /// The same without a guard or a shadow.
-    template <typename S>
-    bare_pem<S> bare() {
-        return bare_pem<S>{bare_pem<S>::design_type::from_table(cn::kalman_defaults<S>(), cn::speech_numbers<S>())};
-    }
-
-
     const char* format_name(float) {
         return "float";
     }
@@ -123,6 +99,20 @@ namespace {
 
 
 #if CATENAE_TEST_CANCELLER_LONG && !defined(CATENAE_TEST_EMULATED)
+
+    /// The same without a guard or a shadow.
+    template <typename S>
+    bare_pem<S> bare() {
+        return bare_pem<S>{bare_pem<S>::design_type::from_table(cn::kalman_defaults<S>(), cn::speech_numbers<S>())};
+    }
+
+
+    /// Whether x is a zero of either sign.
+    template <typename S>
+    bool is_zero(S x) {
+        return std::fpclassify(x) == FP_ZERO;
+    }
+
 
     const char* mode_name(catenae::howl_guard_mode m) {
         switch (m) {
@@ -146,6 +136,23 @@ namespace {
 
 
 #if CATENAE_TEST_CANCELLER_LONG
+
+    /// The guard at its defaults, its policy ducking by 0 dB everywhere: its gains are exactly 1.
+    template <typename S>
+    guard_of<S> transparent_guard() {
+        const auto policy =
+            catenae::howl_guard_policy<S>::defaults().with_arming_duck_db(S(0)).with_duck_db(S(0)).with_strike_db(S(0));
+        return made<S>(guard_of<S>::spec_type::defaults().with_policy(policy));
+    }
+
+
+    /// MuTap's `pem_afc` on the Kalman core at its defaults, its guard transparent.
+    template <typename S>
+    guarded_pem<S> transparent_pem() {
+        return guarded_pem<S>{guarded_pem<S>::design_type::from_table(cn::kalman_defaults<S>(), cn::speech_numbers<S>(),
+                                                                      transparent_guard<S>())};
+    }
+
 
     /// 10 log10 x.
     double db10(double x) {
@@ -410,8 +417,9 @@ namespace {
                             est_off[blk * k_block + i] = c.estimate(i);
                         }
                         const auto m = c.reading().microphones[0];
-                        untracked    = untracked && m.main_power == S(0) && m.shadow_power == S(0)
-                                    && catenae::detail::canceller_shadow_ratio(m.main_power, m.shadow_power) == S(1);
+                        untracked    = untracked && is_zero(m.main_power) && is_zero(m.shadow_power)
+                                    && cn::same_bits(
+                                        catenae::detail::canceller_shadow_ratio(m.main_power, m.shadow_power), S(1));
                     });
         EXPECT_TRUE(untracked) << "without a shadow the powers are not tracked and the ratio reads 1";
 
@@ -427,7 +435,7 @@ namespace {
                         if (first_diff == blocks && !same) {
                             first_diff = blk;
                         }
-                        unit_gain = unit_gain && c.reading().microphones[0].guard.gain_db == S(0);
+                        unit_gain = unit_gain && is_zero(c.reading().microphones[0].guard.gain_db);
                     });
         const auto m = on.reading().microphones[0];
         std::printf("[ howl guard ] %s: the shadow beside the main path over %zu blocks: first difference at %zu; "
@@ -530,7 +538,8 @@ namespace {
     // A' on a cold start: the voiced near end with the backing track in the speaker's feed, at the
     // bound less 6 dB in two rooms; per seed the time A' first falls below -20 dB, whose median must
     // beat 1 s in each room. MuTap measured, seeds 1 to 3, float / double: studio 0.572 0.559 0.557 /
-    // 0.580 0.560 0.557 s, cabin 0.461 0.444 0.435 / 0.461 0.444 0.433 s.
+    // 0.580 0.560 0.557 s, cabin 0.461 0.444 0.435 / 0.461 0.444 0.433 s; this test gives the same
+    // twelve times.
     constexpr double k_a_level_db    = -20.0;
     constexpr double k_a_deadline_s  = 1.0;
     constexpr double k_held_length_s = 3.0;
@@ -564,7 +573,10 @@ namespace {
     // And on a held note with no backing track it does not get there, on every seed in both rooms
     // over three times the cold start's deadline: a held note never identifies the path, and A' says
     // so. MuTap measured the minima, float: studio -11.078 -11.591 -11.548, cabin -11.690 -11.441
-    // -11.617 dB; double: studio -11.033 -11.493 -11.077, cabin -11.679 -11.580 -11.306 dB.
+    // -11.617 dB; double: studio -11.033 -11.493 -11.077, cabin -11.679 -11.580 -11.306 dB. This
+    // test gives, float: studio -11.254 -11.385 -11.316, cabin -11.759 -11.882 -11.313 dB; double:
+    // studio -11.752 -11.934 -11.318, cabin -11.553 -11.809 -11.735 dB, within 0.72 dB of MuTap's
+    // and 8.0 dB above the level at least.
     // @relation(CAT-CANCELLER-050, scope=function)
     TYPED_TEST(howl_guard_statistics_formats, UncertaintyRatioRefusesAHeldNote) {
         using S                  = TypeParam;
@@ -593,6 +605,9 @@ namespace {
     // from 2 s to the swap and rises above it within 32 blocks after it. MuTap measured, the median
     // over seeds 1 to 3, float / double: converged maxima studio -> rehearsal -1.021 / -1.105 dB,
     // cabin -> studio -1.693 / -1.742 dB; crossings +14 / +12 and +10 / +9 blocks after the swap.
+    // This test's median gives -0.927 / -1.105 dB and -1.555 / -1.742 dB, crossing +17 / +12 and
+    // +8 / +9 blocks after it, the double's MuTap's own; its canary, seed 1, -0.781 / -0.997 dB and
+    // -1.531 / -1.617 dB, crossing +10 / +3 and +8 / +9.
     constexpr double      k_d_level_db       = -0.5;
     constexpr std::size_t k_d_deadline       = 32; ///< blocks, 43 ms
     constexpr double      k_d_swap_s         = 4.0;
@@ -651,8 +666,8 @@ namespace {
     // allowed; a longer one does not compile (tests/compile_fail/canceller_shadow_longer.cpp). The
     // shadow's transition outside (0, 1] is refused, as MuTap's constructor throws; its smoothing is
     // the guard's shadow time, refused at 0, below and not a number, and where it would make the
-    // smoothing 1. MuTap's refusals of a shadow smoothing of 1 and of -0.1 are the guard's table's
-    // (test_howl_guard.cpp).
+    // smoothing 1, as MuTap's refuses a smoothing of 1; a table's smoothing outside [0, 1) is the
+    // guard's check (test_howl_guard.cpp).
     // @relation(CAT-CANCELLER-DESIGN-015, CAT-CANCELLER-047, scope=function)
     TYPED_TEST(howl_guard_statistics_formats, MakesAGuardedDesignAndRefusesARescue) {
         using S             = TypeParam;
@@ -661,14 +676,15 @@ namespace {
         const spec feedback = spec::feedback(static_cast<S>(k_fs), k_block);
         const auto d        = D::make(feedback);
         ASSERT_TRUE(d.has_value());
-        const auto& got  = d->guard().numbers();
-        const auto& want = made<S>(feedback.guard).numbers();
+        const guard_of<S> own  = made<S>(feedback.guard);
+        const auto&       got  = d->guard().numbers();
+        const auto&       want = own.numbers();
         EXPECT_EQ(got.d_threshold, want.d_threshold);
         EXPECT_EQ(got.a_threshold, want.a_threshold);
         EXPECT_EQ(got.shadow_smoothing, want.shadow_smoothing);
         EXPECT_EQ(got.trip_ticks, 225u);
         EXPECT_EQ(got.release_ticks, 1125u);
-        EXPECT_EQ(d->guard().detector().growth_tick(), made<S>(feedback.guard).detector().growth_tick());
+        EXPECT_EQ(d->guard().detector().growth_tick(), own.detector().growth_tick());
         std::printf("[ howl guard ] %s: the guarded design's shadow smoothing %.6f (MuTap's preset 0.9742)\n",
                     format_name(S()), static_cast<double>(got.shadow_smoothing));
 
@@ -751,7 +767,8 @@ namespace {
         guarded_core<S>             c{d};
         cn::memory<guarded_core<S>> mem(c);
         c.set_design(c.design().with_guard(c.design().guard().with_thresholds(0, S(-2), S(-25))));
-        EXPECT_NE(c.design().guard().numbers().d_threshold, d.guard().numbers().d_threshold);
+        EXPECT_NE(c.design().guard().d_threshold(0), d.guard().d_threshold(0));
+        EXPECT_NE(c.design().guard().a_threshold(0), d.guard().a_threshold(0));
         EXPECT_EQ(guarded_core<S>::reading(*mem.state).microphones[0].guard.mode, catenae::howl_guard_mode::arming)
             << "a design set between calls keeps the state";
     }
@@ -812,7 +829,7 @@ namespace {
     // A guarded design holds its guard's policy, thresholds and detector: in double past 512 bytes,
     // and the canceller holding it is exempt from the limit as a holder is; without a guard it is held
     // to it. The sizes MuTap's detector gives at one to eight microphones are printed, and pinned on
-    // x86-64, where the requirement's rationale measured them.
+    // x86-64: in float 328 bytes at one and 408 at eight, in double 544 and 680.
     // @relation(CAT-CANCELLER-049, scope=function)
     TYPED_TEST(howl_guard_statistics_formats, AGuardedDesignIsExemptFromTheLimit) {
         using S = TypeParam;
@@ -822,8 +839,8 @@ namespace {
         print_size<S, 8>();
 #if defined(__x86_64__) || defined(_M_X64)
         const std::size_t want[] = {
-            std::is_same<S, float>::value ? 320u : 536u, std::is_same<S, float>::value ? 328u : 552u,
-            std::is_same<S, float>::value ? 344u : 584u, std::is_same<S, float>::value ? 376u : 648u};
+            std::is_same<S, float>::value ? 328u : 544u, std::is_same<S, float>::value ? 336u : 560u,
+            std::is_same<S, float>::value ? 360u : 600u, std::is_same<S, float>::value ? 408u : 680u};
         EXPECT_EQ(sizeof(sized<S, 1>), want[0]);
         EXPECT_EQ(sizeof(sized<S, 2>), want[1]);
         EXPECT_EQ(sizeof(sized<S, 4>), want[2]);

@@ -9,7 +9,7 @@
 // detector's absolute ceiling is placed 10 dB under the 40 dB rule; a deployment sets it from its
 // own gain structure. The detector's loop period is not set here: the loop writes it into the
 // canceller's design (feedback_loop.h). MuTap's runs of its detector alone, dry and in a loop, are
-// its detector battery's, which the library's own detector brings, and its rows against a second
+// its detector battery's, carried with the library's own detector, and its rows against a second
 // detector are not carried.
 
 #ifndef CATENAE_TESTS_SUPPORT_CANCELLERS_HOWL_RUNS_H

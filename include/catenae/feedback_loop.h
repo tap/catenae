@@ -36,11 +36,11 @@
 /// | Refuses    | `invalid_argument`: a rate not above 0, a delay not finite or below 0; `out_of_range`:  |
 /// |            | a delay past `MaxDelay`; a table's delay past it, `check::table_rejected`               |
 /// | Formats    | the canceller's, float and double                                                       |
-/// | Limits     | the stable gain it adds and the guard's decisions in a loop, as measured                |
+/// | Limits     | the direct path's alignment, two microphones, and the gain held behind a plate          |
 ///
-/// Its requirements, @reqref{CAT-FEEDBACK-LOOP-001} to @reqref{CAT-FEEDBACK-LOOP-010}, are in
-/// `requirements/feedback_loop.sdoc`, its limits @reqref{CAT-FEEDBACK-LOOP-009} and
-/// @reqref{CAT-FEEDBACK-LOOP-010}.
+/// Its requirements, @reqref{CAT-FEEDBACK-LOOP-001} to @reqref{CAT-FEEDBACK-LOOP-013}, are in
+/// `requirements/feedback_loop.sdoc`, its limits @reqref{CAT-FEEDBACK-LOOP-009} to
+/// @reqref{CAT-FEEDBACK-LOOP-013}.
 //
 // Copyright 2026 Timothy Place
 
@@ -538,7 +538,6 @@ struct is_stage<feedback_loop<Canceller, Forward, MaxDelay, Aux>> : std::true_ty
 template <typename Canceller, typename Forward, std::size_t MaxDelay, std::size_t Aux>
 struct is_chain<feedback_loop<Canceller, Forward, MaxDelay, Aux>>
 : std::integral_constant<bool, is_chain<Canceller>::value || is_chain<Forward>::value> {};
-
 
 /// A loop holds a view when a part does.
 template <typename Canceller, typename Forward, std::size_t MaxDelay, std::size_t Aux>

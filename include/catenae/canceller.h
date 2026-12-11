@@ -1197,7 +1197,6 @@ template <typename S, std::size_t Refs, std::size_t Mics, std::size_t Block, std
 struct is_stage<canceller<S, Refs, Mics, Block, Partitions, Core, Prewhitening, Guard, ShadowPartitions>>
 : std::true_type {};
 
-
 /// A canceller with a howl guard holds the guard's policy, thresholds and detector in its design, and
 /// is exempt from the limit of 512 bytes as a holder is.
 template <typename S, std::size_t Refs, std::size_t Mics, std::size_t Block, std::size_t Partitions, typename Core,

@@ -52,7 +52,7 @@ namespace catenae_test {
 
         /// The paper's lengths, frames at 29761 Hz: the four diffusers, the left half's lattice,
         /// delay, lattice and delay, and the right half's.
-        inline constexpr std::array<std::uint32_t, 12> plate_paper_lengths = {142,  107, 379,  277,  672,  4453,
+        inline constexpr std::array<std::uint32_t, 12> plate_paper_lengths = {142,  107,  379, 277,  672,  4453,
                                                                               1800, 3720, 908, 4217, 2656, 3163};
 
 
@@ -215,9 +215,7 @@ namespace catenae_test {
             /// The plate of `design`, or out of range where a parameter is outside its range or
             /// the rate or the predelay outside what the plate holds.
             static catenae::expected<dattorro_plate, catenae::status> make(const design_type& design) noexcept {
-                const auto unit = [](S v) {
-                    return v >= S(0) && v < S(1);
-                };
+                const auto unit = [](S v) { return v >= S(0) && v < S(1); };
                 if (design.sample_rate == 0 || design.sample_rate > MaxRate || design.predelay > MaxPredelay
                     || !(design.bandwidth > S(0) && design.bandwidth <= S(1)) || !unit(design.input_diffusion_1)
                     || !unit(design.input_diffusion_2) || !unit(design.decay) || !unit(design.decay_diffusion_1)
@@ -337,7 +335,7 @@ namespace catenae_test {
             /// Table 2: each tap's line and sign, the left seven and then the right.
             static constexpr std::array<std::uint8_t, 14> tap_line = {9, 9, 10, 11, 5, 6, 7, 5, 5, 6, 7, 9, 10, 11};
             static constexpr std::array<std::int8_t, 14>  tap_sign = {1, 1, -1, 1, -1, -1, -1, 1, 1, -1, 1, -1, -1, -1};
-            static constexpr std::array<std::uint32_t, 14> paper_taps = {266,  2974, 1913, 1996, 1990, 187, 1066,
+            static constexpr std::array<std::uint32_t, 14> paper_taps = {266, 2974, 1913, 1996, 1990, 187, 1066,
                                                                          353, 3627, 1228, 2673, 2111, 335, 121};
 
             /// `paper` frames at the paper's rate, at the design's, rounded, between 1 and `most`.
@@ -407,8 +405,9 @@ namespace catenae_test {
                 const double dd2 = static_cast<double>(m_design.decay_diffusion_2);
                 const double dm  = static_cast<double>(m_design.damping);
                 const double dec = static_cast<double>(m_design.decay);
-                double       pre = static_cast<double>(m_length[12]) + pole(1.0 - static_cast<double>(m_design.bandwidth));
-                pre += ring(m_length[0], id1) + ring(m_length[1], id1) + ring(m_length[2], id2) + ring(m_length[3], id2);
+                double pre = static_cast<double>(m_length[12]) + pole(1.0 - static_cast<double>(m_design.bandwidth));
+                pre +=
+                    ring(m_length[0], id1) + ring(m_length[1], id1) + ring(m_length[2], id2) + ring(m_length[3], id2);
                 const auto spread = [](double n, double g) {
                     const double a = std::fabs(g);
                     return n * (1.0 + a) / (1.0 - a);
@@ -425,9 +424,9 @@ namespace catenae_test {
                 return static_cast<std::size_t>(std::ceil(pre + std::max(tank, own)));
             }
 
-            design_type                        m_design;
-            std::array<std::uint32_t, lines>   m_length{};
-            std::array<std::uint32_t, 14>      m_tap{};
+            design_type                      m_design;
+            std::array<std::uint32_t, lines> m_length{};
+            std::array<std::uint32_t, 14>    m_tap{};
         };
 
     } // namespace cancellers

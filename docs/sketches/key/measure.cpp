@@ -48,7 +48,7 @@ std::vector<double> gains(const Stage& s, std::size_t ch, const std::vector<floa
     const std::size_t   kch = key == nullptr ? 0 : key->size() / frames;
     for (std::size_t f = 0; f < frames; f += 64) {
         const std::size_t n = std::min<std::size_t>(64, frames - f);
-        if constexpr (tr::has_controls) {
+        if constexpr (tr::has_key) {
             s.run(st, ws, span<const float>(in.data() + f * ch, n * ch), span<float>(out.data() + f * ch, n * ch),
                   span<const float>(key->data() + f * kch, n * kch));
         }

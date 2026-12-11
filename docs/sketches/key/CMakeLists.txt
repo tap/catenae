@@ -24,6 +24,21 @@ if(NOT CMAKE_CROSSCOMPILING)
     endforeach()
 endif()
 
+# The generic harness over the keyed stages, where a GoogleTest is given: KEY_GTEST_INCLUDE its
+# include directory, KEY_GTEST_LIBRARIES its gtest and gtest_main (the patched checkout's own
+# build has both, README.md says where).
+set(KEY_GTEST_INCLUDE "" CACHE PATH "GoogleTest's include directory")
+set(KEY_GTEST_LIBRARIES "" CACHE STRING "GoogleTest's gtest and gtest_main libraries")
+if(NOT CMAKE_CROSSCOMPILING AND KEY_GTEST_INCLUDE)
+    find_package(Threads REQUIRED)
+    add_executable(harness_check harness_check.cpp)
+    target_include_directories(harness_check PRIVATE "${CMAKE_CURRENT_LIST_DIR}" "${KEY_CATENAE_ROOT}/tests/support"
+                                                     "${KEY_GTEST_INCLUDE}")
+    target_link_libraries(harness_check PRIVATE catenae::catenae catenae::trap_handler ${KEY_GTEST_LIBRARIES}
+                                                Threads::Threads)
+    target_compile_options(harness_check PRIVATE -ffp-contract=off -fno-exceptions -fno-rtti)
+endif()
+
 # The counted workloads, one image a kind (key_main.cpp lists them).
 set(KEY_SCENARIOS
     comp:1 comp_sketch:2 comp_key1:3 comp_key2:4 comp_deess:5 comp_key1_hp:6 exp_key1:7 agc:8 agc_key1:9

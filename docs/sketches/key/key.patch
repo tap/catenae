@@ -11,7 +11,7 @@ index 10d8c51..7b2b4ef 100644
          using type = void;
      };
 diff --git a/include/catenae/chain.h b/include/catenae/chain.h
-index 22c7b45..076fcb8 100644
+index 22c7b45..a80fe72 100644
 --- a/include/catenae/chain.h
 +++ b/include/catenae/chain.h
 @@ -420,6 +420,17 @@ namespace detail {
@@ -32,6 +32,15 @@ index 22c7b45..076fcb8 100644
      /// What a holder's work is given in place of its controls when every control is held.
      struct held_controls {};
  
+@@ -521,7 +532,7 @@ namespace detail {
+ 
+         static constexpr std::array<rule_leaf, 1> get() noexcept {
+             using tr = stage_traits<S>;
+-            return {{rule_leaf{tr::rate_ratio, tr::input_group, tr::has_controls}}};
++            return {{rule_leaf{tr::rate_ratio, tr::input_group, tr::has_entries}}};
+         }
+     };
+ 
 @@ -665,6 +676,15 @@ constexpr auto control(const C& values) noexcept {
  }
  
@@ -48,7 +57,21 @@ index 22c7b45..076fcb8 100644
  namespace detail {
  
      template <typename T>
-@@ -710,10 +730,15 @@ namespace detail {
+@@ -673,6 +693,13 @@ namespace detail {
+     template <typename Stage, typename Unit, typename V, std::size_t E>
+     struct is_control_view<control_view<Stage, Unit, V, E>> : std::true_type {};
+ 
++    /// Whether a call's view is a key's (sketch): its refusals are then printed in a key's words.
++    template <typename T>
++    struct is_key_view : std::false_type {};
++
++    template <typename Stage, typename V, std::size_t E>
++    struct is_key_view<control_view<Stage, key_kind, V, E>> : std::true_type {};
++
+     /// How a call's argument meets an entry: whether it names the entry's stage, whether its
+     /// unit is the entry's too, and whether its values are of the entry's port.
+     template <typename View, typename Entry, bool = is_control_view<View>::value>
+@@ -710,20 +737,43 @@ namespace detail {
              static constexpr bool k_value = true;
          };
  
@@ -62,10 +85,64 @@ index 22c7b45..076fcb8 100644
              static constexpr bool k_value =
 -                Frames == dynamic_extent || V::extent == dynamic_extent || V::extent == Frames;
 +                Frames == dynamic_extent || V::extent == dynamic_extent || V::extent == Frames * k_width<V>;
++        };
++
++        /// Each refusal asked of the controls (`Key` false) or of the keys (`Key` true) alone, so
++        /// that one about a key is printed in a key's words (sketch).
++        template <bool Key>
++        struct asked {
++            template <typename V>
++            static constexpr bool k_mine = is_key_view<V>::value == Key;
++            template <typename E>
++            static constexpr bool k_mine_entry = std::is_same<typename E::port_type::unit_type, key_kind>::value == Key;
++
++            static constexpr bool k_takes = sizeof...(Es) != 0 || ((!k_mine<Views>) && ...);           // 1
++            static constexpr bool k_stage = ((!k_mine<Views> || k_stages<Views> != 0) && ...);         // 3
++            static constexpr bool k_unit  = ((!k_mine<Views> || k_entries<Views> != 0) && ...);        // 4
++            static constexpr bool k_once  = ((!k_mine_entry<Es> || k_given<Es> <= 1) && ...);          // 5
++            static constexpr bool k_all   = ((!k_mine_entry<Es> || k_given<Es> != 0) && ...);          // 6
++            static constexpr bool k_values  = ((!k_mine<Views> || k_values_of<Views>) && ...);         // 7
++            static constexpr bool k_lengths = ((!k_mine<Views> || fits<Views>::k_value) && ...);       // 8
          };
  
-         static constexpr bool k_takes   = sizeof...(Es) != 0 || sizeof...(Views) == 0; // 1
-@@ -1025,7 +1050,7 @@ class chain_body {
+-        static constexpr bool k_takes   = sizeof...(Es) != 0 || sizeof...(Views) == 0; // 1
+-        static constexpr bool k_views   = (is_control_view<Views>::value && ...);      // 2
+-        static constexpr bool k_stage   = ((k_stages<Views> != 0) && ...);             // 3
+-        static constexpr bool k_unit    = ((k_entries<Views> != 0) && ...);            // 4
+-        static constexpr bool k_once    = ((k_given<Es> <= 1) && ...);                 // 5
+-        static constexpr bool k_all     = ((k_given<Es> != 0) && ...);                 // 6
+-        static constexpr bool k_values  = (k_values_of<Views> && ...);                 // 7
+-        static constexpr bool k_lengths = (fits<Views>::k_value && ...);               // 8
++        static constexpr bool k_takes   = asked<false>::k_takes && asked<true>::k_takes;     // 1
++        static constexpr bool k_views   = (is_control_view<Views>::value && ...);           // 2
++        static constexpr bool k_stage   = asked<false>::k_stage && asked<true>::k_stage;     // 3
++        static constexpr bool k_unit    = asked<false>::k_unit && asked<true>::k_unit;       // 4
++        static constexpr bool k_once    = asked<false>::k_once && asked<true>::k_once;       // 5
++        static constexpr bool k_all     = asked<false>::k_all && asked<true>::k_all;         // 6
++        static constexpr bool k_values  = asked<false>::k_values && asked<true>::k_values;   // 7
++        static constexpr bool k_lengths = asked<false>::k_lengths && asked<true>::k_lengths; // 8
+ 
+         /// Where entry E's control is among the call's.
+         template <typename E>
+@@ -767,7 +817,7 @@ class chain_body {
+     static_assert((detail::admit<Stages>::k_value && ...), "catenae: a chain's members are stages");
+     static_assert(detail::joints<0, Stages...>::value, "catenae: a chain's joints hold");
+     static_assert(detail::controls_enter_where_they_may<Stages...>(),
+-                  "catenae: a stage that takes a control follows only frame-synchronous stages of ratio 1");
++                  "catenae: a stage that takes a control or a key follows only frame-synchronous stages of ratio 1");
+ 
+     using plan                           = detail::chain_plan<Block, Stages...>;
+     static constexpr std::size_t k_count = sizeof...(Stages);
+@@ -790,7 +840,7 @@ class chain_body {
+     /// end, through every holder that carries one (CAT-CONTROL-003).
+     using controls = typename detail::concat_controls<typename stage_traits<Stages>::controls...>::type;
+     static_assert(detail::entries_distinct<controls>::value,
+-                  "catenae: a stage with a control has one type or name in its chain");
++                  "catenae: a stage with a control or a key has one type or name in its chain");
+ 
+   private:
+     static constexpr bool k_has_controls                               = controls::size != 0;
+@@ -1025,7 +1075,7 @@ class chain_body {
          else if constexpr (accepts<dynamic_extent, Cs...>()) {
              detail::check_always(in_views::whole(in), check::input_not_whole_frames);
              const std::size_t frames = in_views::frames(in);
@@ -74,7 +151,43 @@ index 22c7b45..076fcb8 100644
              detail::check_always(out_views::frames(out) >= outputs_for(st, frames), check::output_too_small);
              return enter_with(st, ws, in, out, frames, cs...);
          }
-@@ -1248,11 +1273,24 @@ class chain_body {
+@@ -1213,14 +1263,27 @@ class chain_body {
+         constexpr bool f = e && facts::k_all;
+         constexpr bool g = f && facts::k_values;
+         constexpr bool h = g && facts::k_lengths;
+-        static_assert(a, "catenae: this chain takes no control");
+-        static_assert(!a || b, "catenae: a control is given as control<Stage, Unit>(values)");
+-        static_assert(!b || c, "catenae: a control names no one controlled stage of this chain");
+-        static_assert(!c || d, "catenae: a control's unit is not one its stage takes");
+-        static_assert(!d || e, "catenae: a control is given twice");
+-        static_assert(!e || f, "catenae: a stage of this chain takes a control the call does not give");
+-        static_assert(!f || g, "catenae: a control's values are a contiguous container of its port's sample type");
+-        static_assert(!g || h, "catenae: a control's length is the block's frames");
++        using ctl        = typename facts::template asked<false>;
++        using key        = typename facts::template asked<true>;
++        // Each refusal printed in a control's words, or, where the controls pass it, a key's.
++        static_assert(ctl::k_takes, "catenae: this chain takes no control");
++        static_assert(!ctl::k_takes || key::k_takes, "catenae: this chain takes no key");
++        static_assert(!a || b, "catenae: a control is given as control<Stage, Unit>(values), a key as key<Stage>(values)");
++        static_assert(!b || ctl::k_stage, "catenae: a control names no one controlled stage of this chain");
++        static_assert(!b || !ctl::k_stage || key::k_stage, "catenae: a key names no one keyed stage of this chain");
++        static_assert(!c || ctl::k_unit, "catenae: a control's unit is not one its stage takes");
++        static_assert(!c || !ctl::k_unit || key::k_unit, "catenae: a key is given to a stage that takes none");
++        static_assert(!d || ctl::k_once, "catenae: a control is given twice");
++        static_assert(!d || !ctl::k_once || key::k_once, "catenae: a key is given twice");
++        static_assert(!e || ctl::k_all, "catenae: a stage of this chain takes a control the call does not give");
++        static_assert(!e || !ctl::k_all || key::k_all, "catenae: a stage of this chain takes a key the call does not give");
++        static_assert(!f || ctl::k_values,
++                      "catenae: a control's values are a contiguous container of its port's sample type");
++        static_assert(!f || !ctl::k_values || key::k_values,
++                      "catenae: a key's values are a contiguous container of its stage's sample type");
++        static_assert(!g || ctl::k_lengths, "catenae: a control's length is the block's frames");
++        static_assert(!g || !ctl::k_lengths || key::k_lengths,
++                      "catenae: a key's length is the block's frames times its channels");
+         return h;
+     }
+ 
+@@ -1248,11 +1311,24 @@ class chain_body {
          }
      }
  
@@ -100,7 +213,7 @@ index 22c7b45..076fcb8 100644
          }
          else {
              static_cast<void>(c);
-@@ -1381,8 +1419,10 @@ class chain_body {
+@@ -1381,8 +1457,10 @@ class chain_body {
          }
          else {
              const std::size_t n = in_views_t<I>::frames(in); // the call's own frames (CAT-CONTROL-005)
@@ -148,6 +261,33 @@ index d3640d4..3e29028 100644
      static_assert(!stage_traits<std::remove_cv_t<Chain>>::has_controls, "catenae: feeding<> carries no control");
      static_assert(joint<0, out_port, typename traits::sink_port>::value, "the chain's output is the sink port");
      static_assert(feeding_scratch<std::remove_cv_t<Chain>>::largest_push <= traits::largest_push,
+diff --git a/include/catenae/generator_traits.h b/include/catenae/generator_traits.h
+index 676abf8..afb21a9 100644
+--- a/include/catenae/generator_traits.h
++++ b/include/catenae/generator_traits.h
+@@ -107,6 +107,13 @@ namespace detail {
+     : std::bool_constant<(!std::is_same<typename P0::unit_type, typename P::unit_type>::value && ...)
+                          && port_units_differ<control_list<P...>>::value> {};
+ 
++    /// Whether a generator's list of ports holds a key (sketch).
++    template <typename List>
++    struct ports_have_key : std::false_type {};
++
++    template <typename... P>
++    struct ports_have_key<control_list<P...>> : std::bool_constant<(is_key_port<P>::value || ...)> {};
++
+ } // namespace detail
+ 
+ 
+@@ -150,6 +157,8 @@ struct generator_traits {
+                   "catenae: a generator writes reset(state&) const noexcept, or declares rests_at_zero = "
+                   "true: exactly one");
+     static_assert(listing::k_list, "catenae: a generator's controls is a control_list of its control ports");
++    static_assert(!detail::ports_have_key<controls>::value,
++                  "catenae: a generator takes no key: what drives it from a signal is a control");
+     static_assert(
+         !k_forms || has_controls || !listing::k_list
+             || detail::k_is_detected_exact<void, detail::generate_op, T, state, typename output_port::output_view>,
 diff --git a/include/catenae/parallel.h b/include/catenae/parallel.h
 index a6af334..96da517 100644
 --- a/include/catenae/parallel.h
@@ -203,10 +343,10 @@ index e6e3a5c..265e50d 100644
  template <typename T>
  struct is_port : std::false_type {};
 diff --git a/include/catenae/stage_traits.h b/include/catenae/stage_traits.h
-index 2796e96..4f56192 100644
+index 2796e96..ffe4597 100644
 --- a/include/catenae/stage_traits.h
 +++ b/include/catenae/stage_traits.h
-@@ -113,6 +113,40 @@ namespace detail {
+@@ -113,6 +113,41 @@ namespace detail {
      template <typename F, typename Unit>
      struct is_control_port<control_port<F, Unit>> : std::true_type {};
  
@@ -233,7 +373,7 @@ index 2796e96..4f56192 100644
 +    struct key_first<control_list<control_at<S0, P0>, control_at<St, P>...>>
 +    : std::bool_constant<(!is_key_port<P>::value && ...)> {};
 +
-+    /// The format of a list's key, or void.
++    /// The format of a list's first key, wherever it stands, or void.
 +    template <typename List>
 +    struct key_format_of {
 +        using type = void;
@@ -241,39 +381,89 @@ index 2796e96..4f56192 100644
 +
 +    template <typename S0, typename P0, typename... St, typename... P>
 +    struct key_format_of<control_list<control_at<S0, P0>, control_at<St, P>...>> {
-+        using type = std::conditional_t<is_key_port<P0>::value, typename P0::format, void>;
++        using type = std::conditional_t<is_key_port<P0>::value, typename P0::format,
++                                        typename key_format_of<control_list<control_at<St, P>...>>::type>;
 +    };
 +
      template <typename T>
      struct is_control_at : std::false_type {};
  
-@@ -375,6 +409,9 @@ struct stage_traits {
-     /// Whether it takes a control.
-     static constexpr bool has_controls = controls::size != 0;
+@@ -181,7 +216,8 @@ namespace detail {
  
+     template <typename S0, typename P0, typename... St, typename... P>
+     struct units_differ<control_list<control_at<S0, P0>, control_at<St, P>...>>
+-    : std::bool_constant<(!std::is_same<typename P0::unit_type, typename P::unit_type>::value && ...)
++    : std::bool_constant<(is_key_port<P0>::value
++                          || (!std::is_same<typename P0::unit_type, typename P::unit_type>::value && ...))
+                          && units_differ<control_list<control_at<St, P>...>>::value> {};
+ 
+ } // namespace detail
+@@ -372,8 +408,14 @@ struct stage_traits {
+     /// with no `controls` member takes none, the one member whose absence says something.
+     using controls = typename publishing::type;
+ 
+-    /// Whether it takes a control.
+-    static constexpr bool has_controls = controls::size != 0;
++    /// Whether its list has an entry, a control or a key: what the chain and the harness walk.
++    static constexpr bool has_entries = controls::size != 0;
++
++    /// Whether it takes a control besides a key (sketch, K32).
++    static constexpr bool has_controls = controls::size != detail::keys_in<controls>::value;
++
 +    /// Whether it takes a key (sketch): a key is an entry of its list, the first.
 +    static constexpr bool has_key = detail::keys_in<controls>::value != 0;
-+
+ 
      /// Whether its list is its members' entries, which a holder publishes, and not its own ports.
      static constexpr bool publishes_members = publishing::k_holder;
- 
-@@ -443,6 +480,14 @@ struct stage_traits {
+@@ -443,29 +485,37 @@ struct stage_traits {
      static_assert(publishing::k_list,
                    "catenae: a stage's controls is a control_list: of its control ports, or of control_at entries "
                    "where it holds stages");
 +    static_assert(!publishing::k_running || detail::keys_in<controls>::value <= 1,
 +                  "catenae: a stage takes at most one key");
-+    static_assert(!publishing::k_running || detail::key_first<controls>::value,
++    static_assert(!publishing::k_running || detail::keys_in<controls>::value > 1 || detail::key_first<controls>::value,
 +                  "catenae: a stage's key is the first of its list, so its run takes it after out");
 +    static_assert(!publishing::k_running || !has_key
 +                      || std::is_same<typename detail::key_format_of<controls>::type,
 +                                      typename input_port::format>::value,
 +                  "catenae: a key is in its stage's own sample type");
      static_assert(
-         !(k_ports && k_storage) || has_controls || !publishing::k_list
+-        !(k_ports && k_storage) || has_controls || !publishing::k_list
++        !(k_ports && k_storage) || has_entries || !publishing::k_list
              || detail::k_is_detected_exact<std::size_t, detail::run_op, T, state, workspace,
+                                            typename input_port::input_view, typename output_port::output_view>,
+         "catenae: a stage declares std::size_t run(state&, workspace&, input_view, output_view) "
+         "const noexcept");
+-    static_assert(!(k_ports && k_storage) || !has_controls
++    static_assert(!(k_ports && k_storage) || !has_entries
+                       || detail::runs_with<T, state, workspace, typename input_port::input_view,
+                                            typename output_port::output_view, controls>::value,
+-                  "catenae: a stage with controls declares std::size_t run(state&, workspace&, input_view, "
+-                  "output_view, each control's input_view) const noexcept");
++                  "catenae: a stage with a key or controls declares std::size_t run(state&, workspace&, input_view, "
++                  "output_view, its key's input_view, then each control's) const noexcept");
+     static_assert(
+-        !(k_ports && k_storage) || !has_controls
++        !(k_ports && k_storage) || !has_entries
+             || detail::k_is_detected_exact<std::size_t, detail::run_held_op, T, state, workspace,
+                                            typename input_port::input_view, typename output_port::output_view>,
+-        "catenae: a stage with controls declares std::size_t run_held(state&, workspace&, input_view, "
++        "catenae: a stage with a key or controls declares std::size_t run_held(state&, workspace&, input_view, "
+         "output_view) const noexcept");
+-    static_assert(!(k_ports && k_storage) || !has_controls
++    static_assert(!(k_ports && k_storage) || !has_entries
+                       || !detail::k_is_detected<detail::run_of_four_op, T, state, workspace,
+                                                 typename input_port::input_view, typename output_port::output_view>,
+-                  "catenae: a stage with controls has no run of four arguments: its held form is run_held");
++                  "catenae: a stage with a key or controls has no run of four arguments: its held form is run_held");
+     static_assert(!publishing::k_running || detail::input_group_of<T>::value == 1,
+-                  "catenae: a stage that takes a control is frame-synchronous, input_group 1");
++                  "catenae: a stage that takes a key or a control is frame-synchronous, input_group 1");
+     static_assert(!publishing::k_running || detail::units_differ<controls>::value,
+                   "catenae: a stage's controls are each of a unit of its own");
+     static_assert(!k_storage || detail::k_is_detected_exact<std::size_t, detail::outputs_for_op, T, state>,
 diff --git a/include/catenae/steady.h b/include/catenae/steady.h
-index 692ba53..5ef54d4 100644
+index 692ba53..6e88c4d 100644
 --- a/include/catenae/steady.h
 +++ b/include/catenae/steady.h
 @@ -145,13 +145,23 @@ class steady {
@@ -301,11 +491,263 @@ index 692ba53..5ef54d4 100644
              detail::check_audit(made <= k_burst, check::outputs_exceeded);
              // Never further ahead than the lead, so the burst fits; never further behind
              // than the shortfall the FIFO was primed with, so it holds the n frames owed.
-@@ -164,6 +174,7 @@ class steady {
+@@ -164,8 +174,9 @@ class steady {
          return frames;
      }
  
 +  public:
      /// The same with every control held: what a flush runs.
-     template <bool Has = inner_traits::has_controls, std::enable_if_t<Has, int> = 0>
+-    template <bool Has = inner_traits::has_controls, std::enable_if_t<Has, int> = 0>
++    template <bool Has = inner_traits::has_entries, std::enable_if_t<Has, int> = 0>
      std::size_t run_held(state& st, workspace& ws, typename input_port::input_view in,
+                          typename output_port::output_view out) const noexcept {
+         const std::size_t frames = in_views::frames(in);
+diff --git a/tests/compile_fail/control_behind_block_stage.cpp b/tests/compile_fail/control_behind_block_stage.cpp
+index bf1c531..1801e81 100644
+--- a/tests/compile_fail/control_behind_block_stage.cpp
++++ b/tests/compile_fail/control_behind_block_stage.cpp
+@@ -2,7 +2,7 @@
+ //
+ // A stage with a control behind a stage that bursts: its frames would not be the call's.
+ // @relation(CAT-CONTROL-005, scope=line)
+-// Expect: catenae: a stage that takes a control follows only frame-synchronous stages of ratio 1
++// Expect: catenae: a stage that takes a control or a key follows only frame-synchronous stages of ratio 1
+ 
+ #include "catenae/chain.h"
+ #include "catenae_fixtures/controlled.h"
+diff --git a/tests/compile_fail/control_behind_block_stage_named_chain.cpp b/tests/compile_fail/control_behind_block_stage_named_chain.cpp
+index 3a9254f..5585605 100644
+--- a/tests/compile_fail/control_behind_block_stage_named_chain.cpp
++++ b/tests/compile_fail/control_behind_block_stage_named_chain.cpp
+@@ -3,7 +3,7 @@
+ // A stage with a control inside a named chain of its own block, behind a stage that bursts:
+ // the rule walks into what the chain holds.
+ // @relation(CAT-CONTROL-005, scope=line)
+-// Expect: catenae: a stage that takes a control follows only frame-synchronous stages of ratio 1
++// Expect: catenae: a stage that takes a control or a key follows only frame-synchronous stages of ratio 1
+ 
+ #include "catenae/named.h"
+ #include "catenae_fixtures/controlled.h"
+diff --git a/tests/compile_fail/control_in_groups.cpp b/tests/compile_fail/control_in_groups.cpp
+index 929e3e4..be6c1f4 100644
+--- a/tests/compile_fail/control_in_groups.cpp
++++ b/tests/compile_fail/control_in_groups.cpp
+@@ -2,7 +2,7 @@
+ //
+ // A stage that runs, takes a control, and reads its input in groups of two frames.
+ // @relation(CAT-STAGE-020, scope=line)
+-// Expect: catenae: a stage that takes a control is frame-synchronous, input_group 1
++// Expect: catenae: a stage that takes a key or a control is frame-synchronous, input_group 1
+ 
+ #ifndef CATENAE_CF_CONTROL
+ #define CF_INPUT_GROUP 2
+diff --git a/tests/compile_fail/control_in_oversample.cpp b/tests/compile_fail/control_in_oversample.cpp
+index bc2cd75..d14dfe7 100644
+--- a/tests/compile_fail/control_in_oversample.cpp
++++ b/tests/compile_fail/control_in_oversample.cpp
+@@ -3,7 +3,7 @@
+ // A stage with a control inside oversample: it runs behind an up2, at a rate that is not the
+ // call's.
+ // @relation(CAT-OVERSAMPLE-004, CAT-CONTROL-008, scope=line)
+-// Expect: catenae: a stage that takes a control follows only frame-synchronous stages of ratio 1
++// Expect: catenae: a stage that takes a control or a key follows only frame-synchronous stages of ratio 1
+ 
+ #include "catenae/gain.h"
+ #include "catenae/oversample.h"
+diff --git a/tests/compile_fail/control_in_stft_region.cpp b/tests/compile_fail/control_in_stft_region.cpp
+index a9e146f..f8b917b 100644
+--- a/tests/compile_fail/control_in_stft_region.cpp
++++ b/tests/compile_fail/control_in_stft_region.cpp
+@@ -3,7 +3,7 @@
+ // A stage with a control between an STFT and its inverse: the STFT is not frame-synchronous.
+ // Ahead of the STFT it compiles.
+ // @relation(CAT-CONTROL-005, scope=line)
+-// Expect: catenae: a stage that takes a control follows only frame-synchronous stages of ratio 1
++// Expect: catenae: a stage that takes a control or a key follows only frame-synchronous stages of ratio 1
+ 
+ #include "catenae/stft.h"
+ #include "cf_control.h"
+diff --git a/tests/compile_fail/control_stage_twice.cpp b/tests/compile_fail/control_stage_twice.cpp
+index 1ffda29..d794404 100644
+--- a/tests/compile_fail/control_stage_twice.cpp
++++ b/tests/compile_fail/control_stage_twice.cpp
+@@ -3,7 +3,7 @@
+ // A chain that holds one stage with a control twice, under one type: a control names its stage
+ // by its type or its name, so two would be one name for two stages. Naming one compiles.
+ // @relation(CAT-CONTROL-004, scope=line)
+-// Expect: catenae: a stage with a control has one type or name in its chain
++// Expect: catenae: a stage with a control or a key has one type or name in its chain
+ 
+ #include "catenae/named.h"
+ #include "catenae_fixtures/controlled.h"
+diff --git a/tests/compile_fail/control_steady_after_block_stage.cpp b/tests/compile_fail/control_steady_after_block_stage.cpp
+index 2f2b270..96b507b 100644
+--- a/tests/compile_fail/control_steady_after_block_stage.cpp
++++ b/tests/compile_fail/control_steady_after_block_stage.cpp
+@@ -3,7 +3,7 @@
+ // A steady region whose stage with a control is after its block stage: the inner chain is
+ // formed first, and refused by the rule.
+ // @relation(CAT-STEADY-006, scope=line)
+-// Expect: catenae: a stage that takes a control follows only frame-synchronous stages of ratio 1
++// Expect: catenae: a stage that takes a control or a key follows only frame-synchronous stages of ratio 1
+ 
+ #include "catenae/steady.h"
+ #include "catenae_fixtures/controlled.h"
+diff --git a/tests/compile_fail/control_with_run_of_four.cpp b/tests/compile_fail/control_with_run_of_four.cpp
+index 486958b..d60cca9 100644
+--- a/tests/compile_fail/control_with_run_of_four.cpp
++++ b/tests/compile_fail/control_with_run_of_four.cpp
+@@ -3,7 +3,7 @@
+ // A stage with a control and a run of four arguments beside it: its held form is run_held, so
+ // that a holder written before controls does not compile around it.
+ // @relation(CAT-STAGE-020, scope=line)
+-// Expect: catenae: a stage with controls has no run of four arguments
++// Expect: catenae: a stage with a key or controls has no run of four arguments
+ 
+ #ifndef CATENAE_CF_CONTROL
+ #define CF_RUN_OF_FOUR
+diff --git a/tests/compile_fail/control_without_run.cpp b/tests/compile_fail/control_without_run.cpp
+index 8b0dfd3..103794f 100644
+--- a/tests/compile_fail/control_without_run.cpp
++++ b/tests/compile_fail/control_without_run.cpp
+@@ -2,7 +2,7 @@
+ //
+ // A stage with a control and no run that takes its view: only its held form.
+ // @relation(CAT-STAGE-020, scope=line)
+-// Expect: catenae: a stage with controls declares std::size_t run\(
++// Expect: catenae: a stage with a key or controls declares std::size_t run\(
+ 
+ #ifndef CATENAE_CF_CONTROL
+ #define CF_OMIT_RUN
+diff --git a/tests/compile_fail/control_without_run_held.cpp b/tests/compile_fail/control_without_run_held.cpp
+index 7f24b84..a58f6e5 100644
+--- a/tests/compile_fail/control_without_run_held.cpp
++++ b/tests/compile_fail/control_without_run_held.cpp
+@@ -2,7 +2,7 @@
+ //
+ // A stage with a control and no held form, which a flush runs.
+ // @relation(CAT-STAGE-020, scope=line)
+-// Expect: catenae: a stage with controls declares std::size_t run_held\(
++// Expect: catenae: a stage with a key or controls declares std::size_t run_held\(
+ 
+ #ifndef CATENAE_CF_CONTROL
+ #define CF_OMIT_RUN_HELD
+diff --git a/tests/support/catenae_test/harness.h b/tests/support/catenae_test/harness.h
+index e307343..482a495 100644
+--- a/tests/support/catenae_test/harness.h
++++ b/tests/support/catenae_test/harness.h
+@@ -18,15 +18,15 @@
+ //                            counting, and the law of section 3.2 for every divisor of the group
+ //   chunking_is_bit_exact    any chunking of one input gives bit-identical output
+ //
+-// A stage with controls is driven with them: each check takes the signals the test gives, one
+-// function from a frame's index to each control's value (`signals(...)`), so every check above
+-// runs such a stage as a chain will. Five more are its own (docs/design/control.md 3.11), and
++// A stage with a key or controls is driven with them: each check takes the signals the test
++// gives, one function from a frame's index to each entry's value (`signals(...)`, a key's every
++// channel given its function's value), so every check above runs such a stage as a chain will. Five more are its own (docs/design/control.md 3.11), and
+ // one is an event's (4.2):
+ //
+ //   steady_control_is_its_design   a control that does not move against a stage the test makes
+ //                                  for that value, within a bound the test gives
+ //   held_is_run_repeating          run_held is run with every control repeating its last value,
+-//                                  or its rest value before any frame
++//                                  or its rest value before any frame, and every key silent
+ //   wild_control_is_clamped        a control outside its range, or not a number: the output is
+ //                                  finite, and is the output for the control clamped
+ //   events_are_exact_at_a_split    an event applied after frame k, the call split there, gives
+@@ -121,6 +121,21 @@ namespace catenae_test {
+         using type = std::tuple<typename P::value_type...>;
+     };
+ 
++    /// Each entry's values a frame and whether it is a key, in a stage's list's order (sketch:
++    /// a key reads its channels' values a frame, and is silent in a held run).
++    template <typename List>
++    struct entry_shape {
++        static constexpr std::array<std::size_t, 1> widths = {{1}};
++        static constexpr std::array<bool, 1>        keys   = {{false}};
++    };
++
++    template <typename... St, typename... P>
++    struct entry_shape<catenae::control_list<catenae::control_at<St, P>...>> {
++        static constexpr std::array<std::size_t, sizeof...(P) + 1> widths = {{P::values_per_frame..., 1}};
++        static constexpr std::array<bool, sizeof...(P) + 1>        keys   = {
++            {std::is_same<typename P::unit_type, catenae::key_kind>::value..., false}};
++    };
++
+     /// One stage, its memory, and the counts it has written: what each test drives. A stage with
+     /// controls is driven with `Signals`, each control's value at a frame of the input its
+     /// function's at that frame's index.
+@@ -142,7 +157,7 @@ namespace catenae_test {
+         : m_configuration(configuration)
+         , m_signals(sig) {
+             static_assert(std::tuple_size<decltype(sig.functions)>::value == k_controls,
+-                          "a stage with controls is driven with one signal for each, signals(...)");
++                          "a stage with a key or controls is driven with one signal for each, signals(...)");
+             std::memset(&m_state, fill, sizeof(state));
+             std::memset(&m_workspace, fill, sizeof(workspace));
+             traits::reset(m_configuration, m_state);
+@@ -204,10 +219,13 @@ namespace catenae_test {
+ 
+         template <std::size_t K>
+         void fill_one(std::size_t from, std::size_t n) {
+-            auto& values = std::get<K>(m_values);
+-            values.resize(n);
++            constexpr std::size_t w      = entry_shape<typename traits::controls>::widths[K];
++            auto&                 values = std::get<K>(m_values);
++            values.resize(n * w);
+             for (std::size_t f = 0; f < n; ++f) {
+-                values[f] = std::get<K>(m_signals.functions)(from + f);
++                for (std::size_t c = 0; c < w; ++c) {
++                    values[f * w + c] = std::get<K>(m_signals.functions)(from + f);
++                }
+             }
+         }
+ 
+@@ -594,9 +612,24 @@ namespace catenae_test {
+         return ::testing::AssertionSuccess();
+     }
+ 
++    /// The signals `sig` held after k frames, as a held run takes them: a control repeating its
++    /// value at frame k - 1, a key silent (sketch, K23).
++    template <typename Stage, typename... F, std::size_t... J>
++    auto held_after(const control_signals<F...>& sig, std::size_t k, std::index_sequence<J...>) {
++        using shape = entry_shape<typename catenae::stage_traits<Stage>::controls>;
++        return signals([f = std::get<J>(sig.functions), k](std::size_t i) {
++            if constexpr (shape::keys[J]) {
++                return i < k ? f(i) : decltype(f(i)){};
++            }
++            else {
++                return f(i < k ? i : k - 1);
++            }
++        }...);
++    }
++
+     /// The held form: from reset, run_held is run with each control at its rest value (the
+-    /// constant signals `rest`); after k frames of `moving`, it is run with each control at its
+-    /// value at frame k - 1.
++    /// constant signals `rest`, a key's 0); after k frames of `moving`, it is run with each
++    /// control at its value at frame k - 1 and each key silent.
+     template <typename Stage, typename Signals, typename Rest>
+     ::testing::AssertionResult held_is_run_repeating(const Stage& configuration, const Signals& moving,
+                                                      const Rest& rest, std::size_t frames = 600) {
+@@ -612,7 +645,8 @@ namespace catenae_test {
+             }
+         }
+         for (const std::size_t k : {std::size_t{1}, frames / 3, frames - 1}) {
+-            const auto last = reindexed(moving, [k](std::size_t i) { return i < k ? i : k - 1; });
++            const auto last = held_after<Stage>(moving, k, std::make_index_sequence<std::tuple_size<
++                                                                 decltype(moving.functions)>::value>{});
+             std::vector<typename driver<Stage>::out_value> held, repeated;
+             driver<Stage, Signals>                         h(configuration, 0, moving);
+             driver<Stage, decltype(last)>                  r(configuration, 0, last);
+@@ -622,7 +656,8 @@ namespace catenae_test {
+             r.run(in, k, frames - k, repeated);
+             if (!bit_equal(held, repeated)) {
+                 return ::testing::AssertionFailure()
+-                       << "after " << k << " frames, run_held is not run with every control repeating its last value";
++                       << "after " << k << " frames, run_held is not run with every control repeating its last value "
++                          "and every key silent";
+             }
+         }
+         return ::testing::AssertionSuccess();

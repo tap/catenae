@@ -50,8 +50,33 @@ struct pass : one_to_one_immediate {
     }
 };
 
+/// A filter that is not in place: it writes its input with the channels exchanged, which a linked
+/// detector's level does not see, so its stage must be the library's bit for bit.
+template <typename S, std::size_t Ch>
+struct exchange : one_to_one_immediate {
+    using input_port                    = port<S, Ch>;
+    using output_port                   = port<S, Ch>;
+    static constexpr bool is_in_place   = false;
+    static constexpr bool rests_at_zero = true;
+    struct state {
+        int unused;
+    };
+    using workspace = no_workspace;
+    std::size_t run(state&, workspace&, span<const storage_t<S>> in, span<storage_t<S>> out) const noexcept {
+        const std::size_t frames = in.size() / Ch;
+        for (std::size_t f = 0; f < frames; ++f) {
+            for (std::size_t c = 0; c < Ch; ++c) {
+                out[f * Ch + c] = in[f * Ch + (Ch - 1 - c)];
+            }
+        }
+        return frames;
+    }
+};
+
 /// Programme material in double: bursts of tones at levels from -60 to 0 dB with silences, and
-/// noise under them, `frames` frames of `ch` channels, every channel its own.
+/// noise under them, `frames` frames of `ch` channels, every channel its own. Every 4,800th frame
+/// holds -1 on its first channel and +1 on its second, so a fixed-point programme reaches its most
+/// negative word and its largest.
 std::vector<double> programme(std::size_t frames, std::size_t ch, unsigned seed) {
     std::mt19937                           gen(seed);
     std::uniform_real_distribution<double> u(-1.0, 1.0);
@@ -64,6 +89,12 @@ std::vector<double> programme(std::size_t frames, std::size_t ch, unsigned seed)
         for (std::size_t c = 0; c < ch; ++c) {
             const double t = static_cast<double>(f);
             x[f * ch + c] = level * (0.7 * std::sin(0.031 * t * (c + 1)) + 0.25 * u(gen)) + 1e-4 * u(gen);
+        }
+        if (f % 4800 == 4799) {
+            x[f * ch] = -1.0;
+            if (ch > 1) {
+                x[f * ch + 1] = 1.0;
+            }
         }
     }
     return x;
@@ -105,7 +136,7 @@ std::vector<T> run_stage(const Stage& s, const std::vector<T>& x, std::size_t ch
         const std::size_t n = std::min(block, frames - f);
         span<const T>     in(x.data() + f * ch, n * ch);
         span<T>           out(y.data() + f * ch, n * ch);
-        if constexpr (tr::has_controls) {
+        if constexpr (tr::has_key) {
             s.run(st, ws, in, out, span<const T>(key->data() + f * kch, n * kch));
         }
         else {
@@ -141,33 +172,51 @@ void same_as_library(const char* name) {
     std::snprintf(line, sizeof line, "%s: agc keyed by its own input is the library's", name);
     report(line, same_bits(run_stage(sketch::agc<S, Ch, sketch::detect::key<2>>(ad), x, Ch, &x, 2), lib_a));
 
-    // A mono key of each frame's larger magnitude gives a compressor the gain a stereo key does.
+    // A mono key of each frame's sample of larger magnitude, its sign kept, gives a compressor the
+    // gain a stereo key does: the detector takes the magnitude as it takes a channel's.
     std::vector<T> mono(x.size() / 2);
     for (std::size_t f = 0; f < mono.size(); ++f) {
-        const auto a = x[2 * f] < 0 ? -static_cast<std::int64_t>(x[2 * f]) : static_cast<std::int64_t>(x[2 * f]);
-        const auto b =
-            x[2 * f + 1] < 0 ? -static_cast<std::int64_t>(x[2 * f + 1]) : static_cast<std::int64_t>(x[2 * f + 1]);
-        if constexpr (format_traits<S>::is_fixed_point) {
-            mono[f] = static_cast<T>(std::min<std::int64_t>(std::max(a, b), std::numeric_limits<T>::max()));
-        }
-        else {
-            mono[f] = std::max(std::fabs(x[2 * f]), std::fabs(x[2 * f + 1]));
+        const T    l     = x[2 * f];
+        const T    r     = x[2 * f + 1];
+        const auto mag_l = l < T{0} ? -static_cast<double>(l) : static_cast<double>(l);
+        const auto mag_r = r < T{0} ? -static_cast<double>(r) : static_cast<double>(r);
+        mono[f]          = mag_l >= mag_r ? l : r;
+    }
+    std::size_t lowest = 0;
+    if constexpr (format_traits<S>::is_fixed_point) {
+        for (const T v : x) {
+            lowest += v == std::numeric_limits<T>::min() ? 1u : 0u;
         }
     }
-    std::snprintf(line, sizeof line, "%s: a mono key of max |L|, |R| is the stereo key's gain", name);
+    char detail[96];
+    std::snprintf(line, sizeof line, "%s: a mono key, the sample of larger magnitude, is the stereo key", name);
     const auto by_mono = run_stage(sketch::compressor<S, Ch, sketch::detect::key<1>>(cd), x, Ch, &mono, 1);
     std::size_t differ = 0;
     for (std::size_t i = 0; i < x.size(); ++i) {
         differ += by_mono[i] != lib_c[i] ? 1u : 0u;
     }
-    char detail[64];
-    std::snprintf(detail, sizeof detail, "(%zu of %zu samples differ)", differ, x.size());
-    report(line, differ == 0 || format_traits<S>::is_fixed_point, detail);
+    std::snprintf(detail, sizeof detail, "(%zu of %zu samples differ; %zu at the most negative word)", differ,
+                  x.size(), lowest);
+    report(line, differ == 0, detail);
 
-    // A filter that changes nothing, over the detector's copy.
-    using pass_t = pass<sketch::detector_sample_t<S>, Ch>;
+    // An expander open and at rest gives its input, bit for bit: a key at -6 dB holds it open. It
+    // starts closed, at its range, so its first 4,800 frames are its opening and are not compared.
+    std::vector<T> loud(x.size() / 2, in_format<S>(std::vector<double>{0.5})[0]);
+    const auto     opened = run_stage(sketch::expander<S, Ch, sketch::detect::key<1>>(ed), x, Ch, &loud, 1);
+    std::size_t    apart  = 0;
+    for (std::size_t i = 4800 * Ch; i < x.size(); ++i) {
+        apart += std::memcmp(&opened[i], &x[i], sizeof(T)) != 0 ? 1u : 0u;
+    }
+    std::snprintf(line, sizeof line, "%s: an expander open and at rest gives its input", name);
+    std::snprintf(detail, sizeof detail, "(%zu of %zu samples differ after its opening)", apart,
+                  x.size() - 4800 * Ch);
+    report(line, apart == 0, detail);
+
+    // A filter that changes nothing, over the detector's copy: in place where the format's stage
+    // copies to Q4.27 first (q15, q31), and not in place where it reads the detected signal itself.
+    using pass_t        = pass<sketch::detector_sample_t<S>, Ch>;
     const auto filtered = run_stage(sketch::compressor<S, Ch, sketch::detect::input<pass_t>>(cd, pass_t{}), x, Ch);
-    std::size_t moved   = 0;
+    std::size_t  moved  = 0;
     std::int64_t worst  = 0;
     for (std::size_t i = 0; i < x.size(); ++i) {
         const std::int64_t d = static_cast<std::int64_t>(filtered[i]) - static_cast<std::int64_t>(lib_c[i]);
@@ -177,8 +226,16 @@ void same_as_library(const char* name) {
     std::snprintf(detail, sizeof detail, "(%zu samples differ, by at most %" PRId64 " units)", moved,
                   format_traits<S>::is_fixed_point ? worst : std::int64_t{0});
     std::snprintf(line, sizeof line, "%s: detect::input<pass> is the library's%s", name,
-                  std::is_same<S, q31>::value ? " (not in q31)" : "");
+                  std::is_same<S, q31>::value ? " (q31: measured)" : "");
     report(line, std::is_same<S, q31>::value ? true : moved == 0, detail);
+    if constexpr (!format_traits<S>::is_fixed_point || std::is_same<S, q4_27>::value) {
+        using exchange_t = exchange<S, Ch>;
+        std::snprintf(line, sizeof line, "%s: detect::input<exchange>, not in place, is the library's", name);
+        report(line,
+               same_bits(run_stage(sketch::compressor<S, Ch, sketch::detect::input<exchange_t>>(cd, exchange_t{}), x,
+                                   Ch),
+                         lib_c));
+    }
 }
 
 } // namespace

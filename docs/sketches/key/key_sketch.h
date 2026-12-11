@@ -7,8 +7,11 @@
 // bit for bit), detect::input<F> (a copy of the input through F, a de-esser), detect::key<K>
 // (a key of K channels) and detect::key<K, F> (a key's copy through F). sketch::agc<S, Ch,
 // Detect, Block> is the leveler the same way, its design agc_design<S, K> where it is keyed.
-// A filter runs over a copy, Block frames at a time: in S where S floats, in Q4.27 in fixed
-// point, as agc's weighting does. In a flush (run_held) a key is silence; a filter is fed it.
+// A filter runs Block frames at a time, as agc's weighting does: where S floats, and in Q4.27,
+// from the detected signal into the workspace, in place or not; in q15 and q31 in place over a
+// Q4.27 copy. In a flush (run_held) a key is silence, and a filter is fed it. Open and at rest an
+// expander's frame is its input, the exponential left out (K34). A stage over a filter publishes
+// holds_view and is_chain as the filter does (K35).
 //
 // Copyright 2026 Timothy Place
 
@@ -30,6 +33,16 @@ using namespace catenae;
 
 /// No filter: the level is taken of the detected signal itself.
 struct unfiltered {};
+
+/// What a filter makes its stage publish: as the filter, or nothing where there is none.
+template <typename F>
+struct filter_holds_view : holds_view<F> {};
+template <>
+struct filter_holds_view<unfiltered> : std::false_type {};
+template <typename F>
+struct filter_is_chain : is_chain<F> {};
+template <>
+struct filter_is_chain<unfiltered> : std::false_type {};
 
 namespace detect {
 
@@ -66,15 +79,27 @@ struct filter_parts {
 
 template <typename S, std::size_t Dc, typename F, std::size_t Block>
 struct filter_parts<S, Dc, F, Block, true> {
+    using traits    = stage_traits<F>;
     using port_type = port<detector_sample_t<S>, Dc>;
-    static_assert(std::is_same<typename stage_traits<F>::input_port, port_type>::value,
-                  "sketch: a detector's filter reads the detected signal's port, in Q4.27 in fixed point");
-    static_assert(stage_traits<F>::is_frame_synchronous && stage_traits<F>::rate_ratio == ratio{1, 1},
+    static_assert(Block >= 1, "sketch: a detector's block is at least one frame");
+    static_assert(std::is_same<typename traits::input_port, port_type>::value
+                      && std::is_same<typename traits::output_port, port_type>::value,
+                  "sketch: a detector's filter reads and writes the detected signal's port, in Q4.27 in fixed point");
+    static_assert(traits::is_frame_synchronous && traits::rate_ratio == ratio{1, 1},
                   "sketch: a detector's filter is frame-synchronous and 1:1");
-    using state = typename stage_traits<F>::state;
+    static_assert(!traits::has_key, "sketch: a detector's filter takes no key");
+    static_assert(!traits::has_controls, "sketch: a detector's filter takes no control");
+    /// Where the filter reads the detected signal itself: floating, and Q4.27.
+    static constexpr bool k_direct = !format_traits<S>::is_fixed_point || std::is_same<S, q4_27>::value;
+    static_assert(k_direct || traits::is_in_place,
+                  "sketch: in q15 and q31 a detector's filter runs in place over its Q4.27 copy");
+    /// Zeros a filter that is not in place reads in a flush.
+    static constexpr std::size_t k_silence = traits::is_in_place ? 0 : Block * Dc;
+    using state = typename traits::state;
     struct workspace {
         std::array<storage_t<detector_sample_t<S>>, Block * Dc> copy;
-        typename stage_traits<F>::workspace                     inner;
+        std::array<storage_t<detector_sample_t<S>>, k_silence>  silence;
+        typename traits::workspace                               inner;
     };
 };
 
@@ -252,6 +277,15 @@ class dynamics : public one_to_one_immediate {
     }
 
     void apply(const value_type* from, value_type* to, level_type y) const noexcept {
+        if constexpr (Kind == kind::expand) {
+            // Open and at rest the frame is the input (K34): exp(-0) is 1, so the bits are the same.
+            if (y == level_type{0}) {
+                for (std::size_t c = 0; c < Ch; ++c) {
+                    to[c] = from[c];
+                }
+                return;
+            }
+        }
         const auto g = gain_of(y);
         for (std::size_t c = 0; c < Ch; ++c) {
             if constexpr (k_fixed) {
@@ -277,11 +311,27 @@ class dynamics : public one_to_one_immediate {
             for (std::size_t done = 0; done < frames; done += Block) {
                 const std::size_t piece = std::min(Block, frames - done);
                 copy_type* const  copy  = ws.copy.data();
-                for (std::size_t i = 0; i < piece * W; ++i) {
-                    copy[i] = detected == nullptr ? copy_type{} : detector_copy<S>(detected[done * W + i]);
+                if constexpr (parts::k_direct) {
+                    // The filter reads the detected signal, or zeros, and writes the workspace.
+                    const copy_type* source = detected + done * W;
+                    if (detected == nullptr) {
+                        copy_type* const zeros = parts::k_silence == 0 ? copy : ws.silence.data();
+                        for (std::size_t i = 0; i < piece * W; ++i) {
+                            zeros[i] = copy_type{};
+                        }
+                        source = zeros;
+                    }
+                    m_held.filter.run(st.filter, ws.inner, span<const copy_type>(source, piece * W),
+                                      span<copy_type>(copy, piece * W));
                 }
-                m_held.filter.run(st.filter, ws.inner, span<const copy_type>(copy, piece * W),
-                                  span<copy_type>(copy, piece * W));
+                else {
+                    // q15 and q31: a Q4.27 copy, the filter in place over it.
+                    for (std::size_t i = 0; i < piece * W; ++i) {
+                        copy[i] = detected == nullptr ? copy_type{} : detector_copy<S>(detected[done * W + i]);
+                    }
+                    m_held.filter.run(st.filter, ws.inner, span<const copy_type>(copy, piece * W),
+                                      span<copy_type>(copy, piece * W));
+                }
                 for (std::size_t f = 0; f < piece; ++f) {
                     step(level_of<copy_type, 27>(copy + f * W), held, y, hold);
                     apply(from + (done + f) * Ch, to + (done + f) * Ch, y);
@@ -428,6 +478,12 @@ template <sketch::kind K, typename S, std::size_t Ch, typename D, std::size_t B>
 struct is_stage<sketch::dynamics<K, S, Ch, D, B>> : std::true_type {};
 template <typename S, std::size_t Ch, typename D>
 struct is_stage<sketch::agc<S, Ch, D>> : std::true_type {};
+
+/// A stage over a filter is held as the filter is (K35): a view, or a chain's unbounded size.
+template <sketch::kind K, typename S, std::size_t Ch, typename D, std::size_t B>
+struct holds_view<sketch::dynamics<K, S, Ch, D, B>> : sketch::filter_holds_view<typename D::filter> {};
+template <sketch::kind K, typename S, std::size_t Ch, typename D, std::size_t B>
+struct is_chain<sketch::dynamics<K, S, Ch, D, B>> : sketch::filter_is_chain<typename D::filter> {};
 } // namespace catenae
 
 #endif

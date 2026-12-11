@@ -1,6 +1,6 @@
 // Throwaway (docs/sketches/key): what the prototype prints for each mistake with a key. Each
-// CASE is a program no compiler accepts; refusals.sh compiles each and prints the first
-// assertion's message, or the first error where no assertion fails.
+// CASE is a program no compiler accepts; refusals.sh compiles each and prints every assertion's
+// message, or the first error where no assertion fails.
 //
 // Copyright 2026 Timothy Place
 
@@ -8,10 +8,15 @@
 
 #include "catenae/agc.h"
 #include "catenae/delay.h"
+#include "catenae/fed_by.h"
+#include "catenae/feeding.h"
 #include "catenae/gain.h"
+#include "catenae/generator_traits.h"
+#include "catenae/handoff.h"
 #include "catenae/oversample.h"
 #include "catenae/parallel.h"
 #include "catenae/planar_section.h"
+#include "catenae/stft.h"
 #include "catenae_fixtures/stages.h"
 #include "key_sketch.h"
 
@@ -43,6 +48,66 @@ struct listed : one_to_one_immediate {
     }
 };
 
+/// A frame-synchronous stage of any ports, for a filter's refusals and a spectral key.
+template <typename In, typename Out, bool InPlace>
+struct ported : one_to_one_immediate {
+    using input_port                    = In;
+    using output_port                   = Out;
+    static constexpr bool is_in_place   = InPlace;
+    static constexpr bool rests_at_zero = true;
+    struct state {
+        int unused;
+    };
+    using workspace = no_workspace;
+    template <typename I, typename O>
+    std::size_t run(state&, workspace&, I in, O) const noexcept {
+        return in.size();
+    }
+};
+
+/// A keyed stage over a spectrum, its run taking the key after out.
+struct spectral_keyed : one_to_one_immediate {
+    using input_port                    = spectrum<float, 1, 257>;
+    using output_port                   = spectrum<float, 1, 257>;
+    using controls                      = control_list<key_port<float, 1>>;
+    static constexpr bool is_in_place   = true;
+    static constexpr bool rests_at_zero = true;
+    struct state {
+        int unused;
+    };
+    using workspace = no_workspace;
+    template <typename I, typename O, typename K>
+    std::size_t run(state&, workspace&, I in, O, K) const noexcept {
+        return in.size();
+    }
+    template <typename I, typename O>
+    std::size_t run_held(state&, workspace&, I in, O) const noexcept {
+        return in.size();
+    }
+};
+
+/// A generator that declares a key among its ports.
+struct keyed_generator {
+    using output_port = port<float, 1>;
+    using controls    = control_list<key_port<float, 1>>;
+    struct state {
+        float level;
+    };
+    void reset(state& st) const noexcept {
+        st.level = 0.0f;
+    }
+    void generate(state&, span<float> out, span<const float> key) const noexcept {
+        for (std::size_t i = 0; i < out.size(); ++i) {
+            out[i] = key[i];
+        }
+    }
+    void generate_held(state&, span<float> out) const noexcept {
+        for (float& v : out) {
+            v = 0.0f;
+        }
+    }
+};
+
 struct other;
 
 } // namespace
@@ -50,6 +115,12 @@ struct other;
 namespace catenae {
 template <typename L>
 struct is_stage<listed<L>> : std::true_type {};
+template <typename In, typename Out, bool P>
+struct is_stage<ported<In, Out, P>> : std::true_type {};
+template <>
+struct is_stage<spectral_keyed> : std::true_type {};
+template <>
+struct is_generator<keyed_generator> : std::true_type {};
 } // namespace catenae
 
 int main() {
@@ -104,6 +175,49 @@ int main() {
     using W = sketch::compressor<float, 2, sketch::detect::key<1>>;
     const auto a = agc<float, 2, W>(agc_design<float, 2>::make(agc_spec{}).value(), W(cd));
     static_cast<void>(a);
+#elif CASE == 14 // a keyed chain feeding a junction
+    using link_t  = handoff<float, 2, 1024, 256, 64>;
+    const auto c  = chain(K1(cd));
+    static_cast<void>(sizeof(feeding_state<decltype(c)>));
+    link_t::state                      ls{};
+    feeding_state<decltype(c)>         fs{};
+    feeding_workspace<decltype(c)>     fw{};
+    static_cast<void>(feeding(link_t{}, ls, c, fs, fw, span<const float>(in)));
+#elif CASE == 15 // a keyed chain on a pull side
+    const auto c = chain(K1(cd));
+    static_cast<void>(sizeof(fed_by_state<decltype(c)>));
+#elif CASE == 16 // a keyed stage inside oversample
+    const auto o = oversample<2, M1>{M1(cd)};
+    static_cast<void>(o);
+#elif CASE == 17 // a keyed stage between an STFT and its inverse
+    const auto c =
+        stft<float, 512, 128, 1>{window::hann} | spectral_keyed{} | istft<float, 512, 128, 1>{window::hann};
+    static_cast<void>(c);
+#elif CASE == 18 // a generator that declares a key
+    static_cast<void>(generator_traits<keyed_generator>::opted_in);
+#elif CASE == 19 // a detector's filter that takes a key itself
+    using C = sketch::compressor<float, 2, sketch::detect::input<K1>>;
+    static_cast<void>(sizeof(stage_traits<C>::workspace));
+#elif CASE == 20 // a detector's block of no frames
+    using P = ported<port<float, 2>, port<float, 2>, true>;
+    using C = sketch::compressor<float, 2, sketch::detect::input<P>, 0>;
+    static_cast<void>(sizeof(stage_traits<C>::workspace));
+#elif CASE == 21 // a q15 detector's filter that is not in place
+    using P = ported<port<q4_27, 2>, port<q4_27, 2>, false>;
+    using C = sketch::compressor<q15, 2, sketch::detect::input<P>>;
+    static_cast<void>(sizeof(stage_traits<C>::workspace));
+#elif CASE == 22 // a detector's filter whose output is another port
+    using P = ported<port<float, 2>, port<double, 2>, false>;
+    using C = sketch::compressor<float, 2, sketch::detect::input<P>>;
+    static_cast<void>(sizeof(stage_traits<C>::workspace));
+#elif CASE == 23 // a key by a type two stages of the chain share
+    const auto c = chain(K1(cd)) | K1(cd);
+    memory_of<decltype(c)> m{};
+    static_cast<void>(c.process(m, in, out, key<K1>(mono), key<K1>(mono)));
+#elif CASE == 24 // a key's values given bare, not through key<Stage>(values)
+    const auto c = chain(K1(cd));
+    memory_of<decltype(c)> m{};
+    static_cast<void>(c.process(m, in, out, span<const float>(mono)));
 #endif
     static_cast<void>(cd);
     static_cast<void>(in);

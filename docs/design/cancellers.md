@@ -1451,8 +1451,8 @@ count. Where it differs from the above:*
   19.92 dB more half a second after a trip, MuTap's 19.40 (CAT-HOWL-GUARD-012). The plate's canary
   runs two of its five rows, the canceller alone and decay 0.5 at wet 0.30, 18.6 s on the host; the
   claim runs all five.*
-- *Under QEMU the M55 runs 96 of the image's 122 tests at `boundary` (`ctest --test-dir build-m55
-  -R catenae_tests_feedback_emulated`, the image built MinSizeRel), within the leg's 1,200 s: the
+- *Under QEMU the M55 runs 96 of the image's 122 tests, in 343 s at `boundary` (`ctest --test-dir
+  build-m55 -R catenae_tests_feedback_emulated`, the image built MinSizeRel), within the leg's 1,200: the
   contracts, the guard's own rows, the loop's long checks and its two closed-loop canaries, the
   guard's cold start with a backing track and the plate's tail. Each runs whole: the loop's two
   bit-for-bit checks draw their near ends a block at a time (`white_stream`, `ar_stream`, the

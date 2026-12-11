@@ -118,15 +118,16 @@ TITLE: The holders that refuse
 KIND: Promise
 WHEN: >>>
 A stage with a control is held by ``parallel``, ``planar_section``, ``oversample``, an ``agc``'s
-weighting, ``feeding`` or ``fed_by``.
+weighting, ``feeding``, ``fed_by`` or ``feedback_loop``.
 <<<
 THEN: >>>
 It does not compile, each with its own message (CAT-PARALLEL-005, CAT-PLANAR-004,
-CAT-AGC-066, CAT-FEEDING-003, CAT-FED-BY-006) or, for ``oversample``, by CAT-CONTROL-005.
+CAT-AGC-066, CAT-FEEDING-003, CAT-FED-BY-006, CAT-FEEDBACK-LOOP-001) or, for ``oversample``, by
+CAT-CONTROL-005.
 <<<
 RATIONALE: >>>
 Each runs what it holds over frames that are not the call's: another channel's, another rate's,
-a copy's in blocks of its own, or a pull's.
+a copy's in blocks of its own, a pull's, or a canceller's whole blocks behind the call.
 <<<
 
 [REQUIREMENT]
@@ -157,7 +158,8 @@ each holder in turn: a chain's ``stage<T>()`` and ``stage_state<T>()``, ``steady
 and its state's ``inner``, ``parallel``'s ``arm<0>()`` and its state's ``a``, ``planar_section``'s
 ``mono()`` and each of its state's ``channels``, ``oversample``'s ``inner()`` and its state as a
 chain's, ``emit``'s and ``inject``'s ``generator()`` and their state, which is the generator's, and
-``agc``'s ``weighting()`` and its state's ``weighting``.
+``agc``'s ``weighting()`` and its state's ``weighting``, and ``feedback_loop``'s ``canceller()`` and
+``forward()`` and its ``canceller_state()`` and ``forward_state()``.
 <<<
 RATIONALE: >>>
 A design is a value: setting the same one again changes nothing. A trigger, a note that begins

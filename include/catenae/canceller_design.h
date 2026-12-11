@@ -17,17 +17,20 @@
 /// discount and decay prior apply where the hop is within the spec's prior band. A prewhitened
 /// spec holds its policy's `prewhitening_spec`: an order, a ridge and a window in seconds, and the
 /// speech cascade's pitch range in hertz or the warped predictor's warping, which `make()` takes to
-/// frames at the rate and the block. `echo(rate)` is MuTap's `aec_chain_preset`; `feedback(rate,
-/// block)` its `pem_afc_preset`, the core at its defaults per block at every geometry; the NLMS
-/// core's `defaults(rate)` its configuration's. The designer works in the stage's type, so a
-/// `float` design is made without one operation in `double`, and the maths library's `pow` in that
-/// type can move a factor's last bits between targets: pins are taken over designs given as
-/// tables. `from_table()` checks numbers already made, a table that fails initialising no constant
-/// and at run time reaching `check::table_rejected`.
+/// frames at the rate and the block. A guarded spec (the Kalman core's) holds its guard's
+/// `howl_guard_spec`, which `make()` takes to the guard at the rate and the block; the loop period
+/// its detector reads is the loop's to write, by `with_loop_period()`. `echo(rate)` is MuTap's
+/// `aec_chain_preset`; `feedback(rate, block)` its `pem_afc_preset`, the core at its defaults per
+/// block at every geometry; the NLMS core's `defaults(rate)` its configuration's. The designer
+/// works in the stage's type, so a `float` design is made without one operation in `double`, and
+/// the maths library's `pow` in that type can move a factor's last bits between targets: pins are
+/// taken over designs given as tables. `from_table()` checks numbers already made, a table that
+/// fails initialising no constant and at run time reaching `check::table_rejected`.
 ///
 /// | Contract    |                                                                                                    |
 /// |-------------|----------------------------------------------------------------------------------------------------|
-/// | A design    | `canceller_design<S, Refs, Mics, Block, Core, Prewhitening>`, either core, either prewhitened      |
+/// | A design    | `canceller_design<S, Refs, Mics, Block, Core, Prewhitening, Guard>`, either core, either           |
+/// |             | prewhitened, the Kalman core's with a howl guard or none                                           |
 /// | Spec        | a rate, a calibration hop and a prior band in seconds; factors and counts at the calibration hop   |
 /// | Rescaled    | the near-end, regressor and coherence smoothings f to f^r, a count n to max(least, floor(n / r))   |
 /// | Least       | 8 blocks of narrowband hold, 4 of rescue hold, 16 of cooldown, 6 of shadow hold                    |
@@ -35,14 +38,16 @@
 /// | Refuses     | `invalid_argument`: a NaN, an infinity, a rate, a hop, a window or a pitch not above 0;            |
 /// |             | `out_of_range`: a number outside MuTap's domain, a count past 2^32 - 1, a prewhitening past its    |
 /// |             | policy's storage or a window under two lags; `unsupported`: the novelty discount or the            |
-/// |             | narrowband guard at more than one reference, a rescue with prewhitening                            |
-/// | Table       | `from_table()`, checked as `make()`'s result is; `check::table_rejected`                           |
+/// |             | narrowband guard at more than one reference, a rescue with prewhitening or with a howl guard;      |
+/// |             | and what the guard's `make()` refuses                                                              |
+/// | Table       | `from_table()`, checked as `make()`'s result is, a guarded design's with its guard;                |
+/// |             | `check::table_rejected`                                                                            |
 /// | Formats     | float and double; at q31 the type compiles and `make()` does not                                   |
 /// | Cost        | `make()` runs on the caller's stack, outside the audio path: a `pow` per smoothing, in its type    |
 /// | Limits      | in `float`, within 10 ulps of MuTap's preset, made in `double` and rounded, and counts within 1;   |
 /// |             | the feedback preset's identification the same at 44.1 and 48 kHz and lower at 96, as measured      |
 ///
-/// Its requirements, @reqref{CAT-CANCELLER-DESIGN-001} to @reqref{CAT-CANCELLER-DESIGN-014}, are in
+/// Its requirements, @reqref{CAT-CANCELLER-DESIGN-001} to @reqref{CAT-CANCELLER-DESIGN-016}, are in
 /// `requirements/canceller_design.sdoc`, its limits @reqref{CAT-CANCELLER-DESIGN-007} and
 /// @reqref{CAT-CANCELLER-DESIGN-014}.
 //
@@ -100,6 +105,38 @@ namespace detail {
     /// stage, float for every other.
     template <typename S>
     using canceller_real_t = std::conditional_t<std::is_same<S, double>::value, double, float>;
+
+    /// A howl guard's spec in a canceller's spec, and whether there is one: a `howl_guard`'s, or
+    /// nothing.
+    template <typename Guard>
+    struct canceller_guard_traits {
+        using spec                     = typename Guard::spec_type; ///< its spec
+        static constexpr bool k_guarded = true;                      ///< it has one
+
+        /// Its spec's defaults.
+        static constexpr spec defaults() noexcept {
+            return spec::defaults();
+        }
+    };
+
+    template <>
+    struct canceller_guard_traits<no_guard> {
+        using spec                     = no_guard;
+        static constexpr bool k_guarded = false;
+
+        static constexpr no_guard defaults() noexcept {
+            return {};
+        }
+    };
+
+    /// What a design holds of its guard: the guard, or nothing, as an empty base.
+    template <typename Guard>
+    struct canceller_guard_part {
+        Guard guard; ///< the howl guard's configuration
+    };
+
+    template <>
+    struct canceller_guard_part<no_guard> {};
 
     /// Which predictor a prewhitening policy runs.
     enum class prewhitening_kind : std::uint8_t {
@@ -356,6 +393,7 @@ struct canceller_spec<S, Refs, Mics, kalman, Prewhitening, Guard> {
     real          shadow_ratio;        ///< the main residual's power over the shadow's that counts
     std::uint32_t shadow_hold;         ///< calibration hops of it before a lift
     prewhitening_spec<Prewhitening> prewhitening; ///< the prewhitening's, where it has one
+    typename detail::canceller_guard_traits<Guard>::spec guard; ///< the howl guard's, where it has one
 
     /// MuTap's echo preset at `rate` (`aec_chain_preset`'s canceller and its rescues): A 0.9998,
     /// smoothing 0.9 and the narrowband guard 0.8 for 187 hops at 256 frames and 48 kHz, an initial
@@ -389,6 +427,7 @@ struct canceller_spec<S, Refs, Mics, kalman, Prewhitening, Guard> {
         spec.shadow_ratio        = real(2);
         spec.shadow_hold         = 56;
         spec.prewhitening        = prewhitening_spec<Prewhitening>::defaults();
+        spec.guard               = detail::canceller_guard_traits<Guard>::defaults();
         return spec;
     }
 
@@ -425,6 +464,7 @@ struct canceller_spec<S, Refs, Mics, kalman, Prewhitening, Guard> {
         spec.shadow_ratio        = real(2);
         spec.shadow_hold         = 56;
         spec.prewhitening        = prewhitening_spec<Prewhitening>::defaults();
+        spec.guard               = detail::canceller_guard_traits<Guard>::defaults();
         return spec;
     }
 
@@ -556,6 +596,11 @@ struct canceller_spec<S, Refs, Mics, kalman, Prewhitening, Guard> {
     /// A copy with this `prewhitening`.
     constexpr canceller_spec with_prewhitening(const prewhitening_spec<Prewhitening>& value) const noexcept {
         return detail::with(*this, &canceller_spec::prewhitening, value);
+    }
+
+    /// A copy with this `guard`.
+    constexpr canceller_spec with_guard(const typename detail::canceller_guard_traits<Guard>::spec& value) const noexcept {
+        return detail::with(*this, &canceller_spec::guard, value);
     }
 };
 
@@ -914,12 +959,14 @@ namespace detail {
 
 /// A canceller's design over `Refs` references and `Mics` microphones in blocks of `Block`
 /// frames: made only by `make()` or `from_table()`. The Kalman core or the NLMS core, with or
-/// without prewhitening, and no howl guard.
+/// without prewhitening; the Kalman core with or without a howl guard.
 template <typename S, std::size_t Refs, std::size_t Mics, std::size_t Block, typename Core = kalman,
           typename Prewhitening = no_prewhitening, typename Guard = no_guard>
-class canceller_design {
+class canceller_design : private detail::canceller_guard_part<Guard> {
     using prewhitening_traits           = detail::prewhitening_traits<Prewhitening>;
+    using guard_part                    = detail::canceller_guard_part<Guard>;
     static constexpr bool k_prewhitened = prewhitening_traits::k_kind != detail::prewhitening_kind::none;
+    static constexpr bool k_guarded     = detail::canceller_guard_traits<Guard>::k_guarded;
 
     static_assert(std::is_same<S, float>::value || std::is_same<S, double>::value || std::is_same<S, q31>::value,
                   "catenae: a canceller is float or double; at q31 its contract compiles and its arithmetic does not");
@@ -934,7 +981,8 @@ class canceller_design {
     static_assert(prewhitening_traits::k_kind != detail::prewhitening_kind::speech
                       || prewhitening_traits::k_max_lag >= 2,
                   "catenae: a canceller's pitch search has two lags at least");
-    static_assert(std::is_same<Guard, no_guard>::value, "catenae: a canceller has no howl guard yet");
+    static_assert(!k_guarded || std::is_same<Core, kalman>::value,
+                  "catenae: a howl guard reads the Kalman core's uncertainty: a canceller with one is kalman");
     static_assert(Refs >= 1 && Mics >= 1, "catenae: a canceller has a reference and a microphone at least");
 
   public:
@@ -964,10 +1012,10 @@ class canceller_design {
             if (!whitening) {
                 return unexpected(whitening.error());
             }
-            return canceller_design(*numbers, *whitening);
+            return guarded(spec, *numbers, *whitening);
         }
         else {
-            return canceller_design(*numbers, prewhitening_type{});
+            return guarded(spec, *numbers, prewhitening_type{});
         }
     }
 
@@ -975,8 +1023,20 @@ class canceller_design {
     /// run time it reaches the handler. Without prewhitening.
     static constexpr canceller_design from_table(const numbers_type& numbers) noexcept {
         static_assert(!k_prewhitened, "catenae: a prewhitened canceller's table gives its prewhitening's numbers too");
+        static_assert(!k_guarded, "catenae: a guarded canceller's table gives its guard too");
         detail::check_always(detail::canceller_valid(numbers, Refs), check::table_rejected);
-        return canceller_design(numbers, prewhitening_type{});
+        return canceller_design(numbers, prewhitening_type{}, guard_part{});
+    }
+
+    /// A guarded design from its numbers and its guard, checked the same way; a rescue with a
+    /// guard fails too. Without prewhitening.
+    template <typename G = Guard>
+    static constexpr canceller_design from_table(const numbers_type& numbers, const G& howl) noexcept {
+        static_assert(!k_prewhitened, "catenae: a prewhitened canceller's table gives its prewhitening's numbers too");
+        static_assert(k_guarded && std::is_same<G, Guard>::value, "catenae: a table's guard is the canceller's");
+        detail::check_always(detail::canceller_valid(numbers, Refs) && !(numbers.rescue_drop_ratio > real(0)),
+                             check::table_rejected);
+        return canceller_design(numbers, prewhitening_type{}, guard_part{howl});
     }
 
     /// A prewhitened design from its numbers and its prewhitening's, checked the same way; a
@@ -984,12 +1044,19 @@ class canceller_design {
     static constexpr canceller_design from_table(const numbers_type&      numbers,
                                                  const prewhitening_type& prewhitening) noexcept {
         static_assert(k_prewhitened, "catenae: a canceller without prewhitening has no prewhitening numbers");
-        detail::check_always(
-            detail::canceller_valid(numbers, Refs) && composes(numbers)
-                && detail::prewhitening_valid(prewhitening, prewhitening_traits::k_kind, prewhitening_traits::k_order,
-                                              prewhitening_traits::k_max_lag, prewhitening_traits::k_window, Block),
-            check::table_rejected);
-        return canceller_design(numbers, prewhitening);
+        static_assert(!k_guarded, "catenae: a guarded canceller's table gives its guard too");
+        detail::check_always(whitened_valid(numbers, prewhitening), check::table_rejected);
+        return canceller_design(numbers, prewhitening, guard_part{});
+    }
+
+    /// A prewhitened, guarded design from its numbers, its prewhitening's and its guard, checked.
+    template <typename G = Guard>
+    static constexpr canceller_design from_table(const numbers_type& numbers, const prewhitening_type& prewhitening,
+                                                 const G& howl) noexcept {
+        static_assert(k_prewhitened, "catenae: a canceller without prewhitening has no prewhitening numbers");
+        static_assert(k_guarded && std::is_same<G, Guard>::value, "catenae: a table's guard is the canceller's");
+        detail::check_always(whitened_valid(numbers, prewhitening), check::table_rejected);
+        return canceller_design(numbers, prewhitening, guard_part{howl});
     }
 
     /// The numbers its stage runs.
@@ -1002,10 +1069,66 @@ class canceller_design {
         return m_prewhitening;
     }
 
+    /// Its howl guard.
+    template <typename G = Guard, std::enable_if_t<!std::is_same<G, no_guard>::value, int> = 0>
+    constexpr const G& guard() const noexcept {
+        return guard_part::guard;
+    }
+
+    /// A copy with this howl guard: its thresholds from a soundcheck, say.
+    template <typename G = Guard, std::enable_if_t<!std::is_same<G, no_guard>::value, int> = 0>
+    constexpr canceller_design with_guard(const G& howl) const noexcept {
+        canceller_design d  = *this;
+        d.guard_part::guard = howl;
+        return d;
+    }
+
+    /// A copy whose guard's detector reads a loop of `frames` frames, round trip; without a guard,
+    /// the same design.
+    constexpr canceller_design with_loop_period(std::uint32_t frames) const noexcept {
+        canceller_design d = *this;
+        if constexpr (k_guarded) {
+            d.guard_part::guard = guard_part::guard.with_loop_period(frames);
+        }
+        else {
+            static_cast<void>(frames);
+        }
+        return d;
+    }
+
   private:
-    constexpr canceller_design(const numbers_type& numbers, const prewhitening_type& prewhitening) noexcept
-    : m_numbers(numbers)
+    constexpr canceller_design(const numbers_type& numbers, const prewhitening_type& prewhitening,
+                               const guard_part& part) noexcept
+    : guard_part(part)
+    , m_numbers(numbers)
     , m_prewhitening(prewhitening) {}
+
+    /// The design with its guard made from `spec`'s, or the guard's status; a guard with a
+    /// rescue is refused.
+    static expected<canceller_design, status> guarded(const spec_type& spec, const numbers_type& numbers,
+                                                      const prewhitening_type& whitening) noexcept {
+        if constexpr (k_guarded) {
+            if (numbers.rescue_drop_ratio > real(0)) { // a lift returns A' to 0 dB, and the guard re-arms
+                return unexpected(status::unsupported);
+            }
+            const expected<Guard, status> guard = Guard::make(spec.guard, spec.sample_rate, Block);
+            if (!guard) {
+                return unexpected(guard.error());
+            }
+            return canceller_design(numbers, whitening, guard_part{*guard});
+        }
+        else {
+            static_cast<void>(spec);
+            return canceller_design(numbers, whitening, guard_part{});
+        }
+    }
+
+    /// Whether a prewhitened table's numbers and its prewhitening's can be run together.
+    static constexpr bool whitened_valid(const numbers_type& numbers, const prewhitening_type& prewhitening) noexcept {
+        return detail::canceller_valid(numbers, Refs) && composes(numbers)
+               && detail::prewhitening_valid(prewhitening, prewhitening_traits::k_kind, prewhitening_traits::k_order,
+                                             prewhitening_traits::k_max_lag, prewhitening_traits::k_window, Block);
+    }
 
     /// Whether the core's numbers compose with prewhitening: no rescue, which MuTap never ran on a
     /// prewhitened canceller.

@@ -78,7 +78,7 @@ ahead has delayed: `latency_before<T>()` is the latency of the stages ahead of `
 | a chain, `with_block<N>(...)`, `named` | carried |
 | `steady` | carried to a stage ahead of its block stage (@reqref{CAT-STEADY-006}); at or after it, refused by the rule |
 | `oversample`, an STFT region | refused by the rule (@reqref{CAT-OVERSAMPLE-004}) |
-| `parallel`, `planar_section`, `agc`'s weighting, `feeding`, `fed_by` | refused, each with its own message (@reqref{CAT-CONTROL-008}) |
+| `parallel`, `planar_section`, `agc`'s weighting, `feeding`, `fed_by`, `feedback_loop` | refused, each with its own message (@reqref{CAT-CONTROL-008}) |
 
 ## Events
 
@@ -92,7 +92,8 @@ strip.stage<envelope>().trigger(strip.stage_state<envelope>(memory.state));
 ```
 
 A stage inside a holder is reached through each holder in turn, by `inner()`, `arm<0>()`,
-`mono()`, `generator()` or `weighting()` and the holder's part of the state
+`mono()`, `generator()`, `weighting()`, or `feedback_loop`'s `canceller()` and `forward()`, and the
+holder's part of the state
 (@reqref{CAT-CONTROL-010}). Applied after frame k, the call split there, an event gives the same
 bits however the frames either side are divided into calls (@reqref{CAT-STAGE-023}), so a host
 that wants one at frame k splits its call at k. It acts at frame k of the chain's input where

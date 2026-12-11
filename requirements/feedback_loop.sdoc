@@ -1,0 +1,133 @@
+[DOCUMENT]
+TITLE: feedback_loop
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``feedback_loop`` (``include/catenae/feedback_loop.h``) promises: a canceller and a forward
+chain closed around a loudspeaker path, the feeds written back as the canceller's references, as
+MuTap's ``afc_chain`` at c6ce7a7.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-LOOP-001
+TITLE: Its type
+KIND: Promise
+WHEN: ``feedback_loop<Canceller, Forward, MaxDelay, Aux>`` is formed.
+THEN: >>>
+Its input is ``port<S, Mics + Aux>`` and its output ``port<S, R>``, R the canceller's references.
+``Forward`` reads ``port<S, R + 2 Mics>`` and writes ``port<S, R>``, at 1:1, frame-synchronous or a
+block stage whose input group and quantum divide the canceller's block; any other does not compile,
+and a ``Forward`` with a control does not, with ``catenae: feedback_loop<> carries no control``.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-LOOP-002
+TITLE: One block
+KIND: Promise
+WHEN: A block of B frames has been gathered, the loop closed.
+THEN: >>>
+In order: the references are the feeds of B + d frames ago, silence before the first; the canceller
+runs on them and the block's microphones; ``Forward`` runs on its output; the guard's bus gain, where
+the canceller has a guard, scales the feeds; the aux channels are mixed in by the design's
+``mix_design``; and the feeds are written out and into the ring. The output is the same bits as those
+parts run by hand.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-LOOP-003
+TITLE: Frame by frame
+KIND: Promise
+WHEN: It runs from reset, in any pattern of calls.
+THEN: >>>
+Every call of n frames writes n, input group 1, no shortfall, no lead; the feeds of a block leave
+B - 1 frames after its last frame, behind B - 1 frames of silence at reset. Its latency is nominal
+B - 1 and ``Forward``'s, ``Forward``'s deviation, with no exact latency. Any split of the input into
+calls gives the same bits.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-LOOP-004
+TITLE: Its design
+KIND: Promise
+WHEN: ``make(canceller, forward, spec)`` is given a spec, or the constructor and ``set_design()`` a design.
+THEN: >>>
+``make()`` takes the delay to frames, rounded half up, and refuses a rate not above 0 or a delay
+not finite or below 0 as invalid, and a delay past ``MaxDelay`` as out of range. The constructor and
+``set_design()`` refuse a delay past ``MaxDelay`` as ``check::table_rejected``. A design set between
+calls applies from the next block, the ring and the canceller kept.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-LOOP-005
+TITLE: The loop period
+KIND: Promise
+WHEN: ``make()`` makes a loop, or ``set_design()`` sets a design.
+THEN: >>>
+It writes the loop period, B + d frames and ``Forward``'s nominal latency rounded, into the
+canceller's design, which a guard's detector reads; without a guard the design is unchanged.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-LOOP-006
+TITLE: Open
+KIND: Promise
+WHEN: The design's ``closed`` is false.
+THEN: >>>
+The canceller does not run and its state is untouched: ``Forward`` reads silence as the references,
+each microphone as its residual and no estimate, and no bus gain is applied. The loop is then
+``Forward`` behind B - 1 frames: its tails are B - 1 and ``Forward``'s, its residue ``Forward``'s,
+and after any input within full scale and its tail of zeros its output is within that residue. A
+closed loop runs on its own model of the room with its microphones silent, so its tail is not a
+property of its parts, and a caller opens it before a flush.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-LOOP-007
+TITLE: The bus gain and the aux channels
+KIND: Promise
+WHEN: The loop is closed around a guarded canceller, or has aux channels.
+THEN: >>>
+Each feed is ``Forward``'s output times that block's bus gain, the canceller's guard's, and then
+the aux channels' mix, which ramps over its design's frames when the design changes, as ``mix``
+does; at a unity matrix the feed is ``Forward``'s output plus the aux channel, bit for bit.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-LOOP-008
+TITLE: Reaching inside
+KIND: Promise
+WHEN: A host reads or sets a part between calls.
+THEN: >>>
+``canceller()`` and ``forward()`` give the parts, ``canceller_state()`` and ``forward_state()``
+their states, so the canceller's reading, its path and its events, and a stage of ``Forward`` by
+``apply_design``, are reached as a chain's stages are. Its 512 bytes follow its parts': it is
+exempt where the canceller or ``Forward`` is.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-LOOP-009
+TITLE: The direct path's alignment
+KIND: Limit
+WHEN: >>>
+A loop around the speech-prewhitened Kalman canceller runs closed around a room whose electrical and
+acoustic delay is 480 frames less the loop's B - 1, at block 64 and a design delay of 384.
+<<<
+THEN: >>>
+The direct path stands at the tap its test prints, near tap 32, as MuTap's alignment puts it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-LOOP-010
+TITLE: Two microphones in a loop
+KIND: Limit
+WHEN: >>>
+A loop with two microphones runs closed around two rooms on one feed, MuTap's two-microphone scene.
+<<<
+THEN: >>>
+Both microphones' filters converge, each to the misalignment its test prints.
+<<<

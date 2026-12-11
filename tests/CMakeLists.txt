@@ -377,6 +377,20 @@ catenae_add_gtest_executable(catenae_tests_canceller
         test_prewhitening.cpp)
 target_include_directories(catenae_tests_canceller PRIVATE support fixtures)
 
+# The loop and its guard: feedback_loop, the howl guard over MuTap's detector carried into the
+# battery (support/cancellers/howl_detector.h), the guarded canceller's statistics, and the plate the
+# battery writes from Dattorro's paper. An image of its own.
+catenae_add_gtest_executable(catenae_tests_feedback
+    SOURCES
+        support/catenae_test/check_trap.cpp
+        support/catenae_test/floating_point.cpp
+        test_feedback_loop.cpp
+        test_howl_guard.cpp
+        test_howl_guard_loop.cpp
+        test_howl_guard_statistics.cpp
+        test_reverb_plate.cpp)
+target_include_directories(catenae_tests_feedback PRIVATE support fixtures)
+
 # The cancellers' claims (CATENAE_BUILD_CLAIMS, the claims job alone): each a median over seed sets,
 # built from the same sources as the canceller image's canaries with CATENAE_TEST_CLAIMS defined.
 # The feedback claims are the closed loop's, the echo claims the open loop's.
@@ -390,6 +404,8 @@ if(CATENAE_BUILD_CLAIMS)
             test_canceller_kalman_loop.cpp
             test_canceller_pem.cpp
             test_canceller_rooms.cpp
+            test_howl_guard_loop.cpp
+            test_reverb_plate.cpp
         LABELS claims)
     target_include_directories(catenae_tests_feedback_claims PRIVATE support fixtures)
     target_compile_definitions(catenae_tests_feedback_claims PRIVATE CATENAE_TEST_CLAIMS=1)

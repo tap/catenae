@@ -239,3 +239,29 @@ RATIONALE: >>>
 The corpus is in frames and the path in blocks, so only the preset's numbers move with the rate;
 the preset holds the identification there.
 <<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-DESIGN-015
+TITLE: A guarded design
+KIND: Promise
+WHEN: ``make()`` is given a Kalman spec with a guard's spec.
+THEN: >>>
+It makes the guard at the spec's rate and the block by the guard's ``make()``, refusing what that
+refuses, and refuses a rescue with a guard as unsupported, the guard reading the shadow the rescue
+would.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-DESIGN-016
+TITLE: A guarded table, and the loop period
+KIND: Promise
+WHEN: >>>
+``from_table()`` is given a guarded design's numbers with its guard, or a design is given a guard or
+a loop period.
+<<<
+THEN: >>>
+The table is checked as an unguarded one is, a rescue in it failing too; a guarded design's table
+without its guard, or an unguarded one's with one, does not compile. ``with_guard()`` gives the
+design another guard and ``with_loop_period()`` the loop its guard's detector reads, in frames; an
+unguarded design's ``with_loop_period()`` is the same design.
+<<<

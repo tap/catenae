@@ -118,7 +118,7 @@ namespace catenae_c_types {
         using type = filter_sweep::chained_t<catenae::svf<double, 1>>;
 
         static type shipped() noexcept {
-            const auto made = from_spec(0, 1e-3, 0.7071, 0.0, 0.0, 0);
+            const auto made = make(0, 1e-3, 0.7071, 0.0, 0.0, 0);
             return *made;
         }
 
@@ -139,7 +139,7 @@ namespace catenae_c_types {
         using type = filter_sweep::chained_t<catenae::svf<float, 1, 4>>;
 
         static type shipped() noexcept {
-            const auto made = from_spec(0, 1e-3, 0.0);
+            const auto made = make(0, 1e-3, 0.0);
             return *made;
         }
 
@@ -165,7 +165,7 @@ namespace catenae_c_types {
         using type = filter_sweep::chained_t<catenae::butterworth<float, 1, 2>>;
 
         static type shipped() noexcept {
-            const auto made = from_spec(1e-3);
+            const auto made = make(1e-3);
             return *made;
         }
 

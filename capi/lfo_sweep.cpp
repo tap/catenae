@@ -127,7 +127,7 @@ namespace catenae_c_types {
         using type = swept::chained_t<swept::filter_t<catenae::q31>>;
 
         static type shipped() noexcept {
-            return *from_spec(0, 1000.0 / 48000.0, 4.0, 100.0 / 48000.0, 8000.0 / 48000.0, 64);
+            return *make(0, 1000.0 / 48000.0, 4.0, 100.0 / 48000.0, 8000.0 / 48000.0, 64);
         }
 
         static catenae::expected<type, catenae::status> make(int response, double frequency, double q, double lowest,

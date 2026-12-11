@@ -729,6 +729,8 @@ namespace {
     }
 
 
+#if CATENAE_TEST_CANCELLER_LONG // a long check: the hosts and the M55
+
     // One microphone, the bus the residual, MuTap's output delay of 100 frames a `delay` in Forward,
     // the aux channel at unity: each feed is `pem_afc` driven by the same microphone with the
     // previous block of feeds as its reference, the residual 100 frames old plus the aux, bit for
@@ -737,7 +739,6 @@ namespace {
     // and the residuals held in a ring, so that the M55's heap runs the 2000 blocks too.
     // @relation(CAT-FEEDBACK-LOOP-002, scope=function)
     TYPED_TEST(feedback_loop_formats, OneMicMatchesPemAfcBitExactly) {
-#if CATENAE_TEST_CANCELLER_LONG
         using sample                  = TypeParam;
         constexpr std::size_t block   = 64;
         constexpr std::size_t delayed = 100;
@@ -791,10 +792,11 @@ namespace {
             u = expect;
         }
         EXPECT_EQ(mismatches, 0u);
-#else
-        GTEST_SKIP() << "a long check: the hosts and the M55";
-#endif
     }
+
+#endif
+
+#if CATENAE_TEST_CANCELLER_LONG // a long check: the hosts and the M55
 
     // Forward runs its stages in order on the bus: twice the residual, plus 1, times 3, then the
     // aux, MuTap's speaker = 3 (1 (2 e + 0) + 1) + 0 + aux, bit for bit against the canceller run by
@@ -802,7 +804,6 @@ namespace {
     // a type, so that half is not carried.
     // @relation(CAT-FEEDBACK-LOOP-002, CAT-FEEDBACK-LOOP-007, scope=function)
     TYPED_TEST(feedback_loop_formats, StagesRunInOrderOnTheBus) {
-#if CATENAE_TEST_CANCELLER_LONG
         using sample                       = TypeParam;
         constexpr std::size_t block        = 64;
         const auto            make_forward = [] {
@@ -836,10 +837,11 @@ namespace {
             }
         }
         EXPECT_EQ(mismatches, 0u);
-#else
-        GTEST_SKIP() << "a long check: the hosts and the M55";
-#endif
     }
+
+#endif
+
+#if CATENAE_TEST_CANCELLER_LONG // a long check: the hosts and the M55
 
     // Calls of four blocks are four calls of one, and calls of 23 frames the same, with both
     // delays off the block's grid (the reference's 37 frames, the output's 91 in Forward) and two
@@ -848,7 +850,6 @@ namespace {
     // the 100 calls too.
     // @relation(CAT-FEEDBACK-LOOP-003, scope=function)
     TYPED_TEST(feedback_loop_formats, MultiBlockCallsMatchSingleBlocks) {
-#if CATENAE_TEST_CANCELLER_LONG
         using sample                       = TypeParam;
         constexpr std::size_t block        = 64;
         constexpr std::size_t n            = 4 * block;
@@ -894,10 +895,11 @@ namespace {
         compare(block);
         compare(23);
         EXPECT_EQ(std::count(differs.begin(), differs.end(), true), 0);
-#else
-        GTEST_SKIP() << "a long check: the hosts and the M55";
-#endif
     }
+
+#endif
+
+#if CATENAE_TEST_CANCELLER_LONG // a long check: the hosts and the M55
 
     // The canceller's reference is the feed B + d frames ago: with the microphone silent the
     // Kalman core does not move, so the residual is 0 and the first feed is the aux; a second feed,
@@ -906,7 +908,6 @@ namespace {
     // for, the loop's 63 the frames it waits.
     // @relation(CAT-FEEDBACK-LOOP-002, CAT-FEEDBACK-LOOP-003, scope=function)
     TYPED_TEST(feedback_loop_formats, ReferenceLagsTheSpeakerByBlockPlusDelay) {
-#if CATENAE_TEST_CANCELLER_LONG
         using sample                = TypeParam;
         constexpr std::size_t block = 64;
         constexpr std::size_t ref   = 150;
@@ -935,10 +936,9 @@ namespace {
             mismatches += same_bits(out[2 * t], feed) && same_bits(out[2 * t + 1], lag) ? 0u : 1u;
         }
         EXPECT_EQ(mismatches, 0u);
-#else
-        GTEST_SKIP() << "a long check: the hosts and the M55";
-#endif
     }
+
+#endif
 
     // make() refuses what MuTap's constructor refuses that is not the type's: a rate of 0, not a
     // number or infinite (and below 0), a delay not finite or below 0; and past MaxDelay, out of

@@ -1466,6 +1466,13 @@ count. Where it differs from the above:*
   is software there, and eight scenes of the convergence statistics and four plate rows at 48 kHz,
   past the heap. Each is gated `CATENAE_TEST_CANCELLER_LONG` and not `CATENAE_TEST_EMULATED`, its
   reason written beside it.*
+- *The M4, the M4F and the M33 run the contracts and the short checks, by choice Q (a): the loop's
+  eight long checks are compiled out there, as 12.3's are, a skip failing a bare-metal image; the
+  guard's seven rows that take 20 s or more in either format on the soft-float M4, MuTap's ticks
+  in software arithmetic (up to 208 s for one on the M33 in `double`, the image then past 900 s),
+  are long checks; and a guarded canceller's stage contract runs in `float` alone there, as the
+  guarded loop's does, since its `double` state is 32,592 bytes and the harness holds two on the
+  boards' 64 kB stack (the M33's limit register caught it; the M4 has none).*
 - *The claims are 77 tests, 572 s four at a time and 1,994 s of processors on a host of four
   (`ctest --test-dir build -L claims --parallel 4`), the longest 193 s
   (`claims.howl_guard_loop.SoundcheckCalibrationSeesAWalk`). The claims job's runner took 1.18 to

@@ -361,6 +361,8 @@ namespace {
         EXPECT_EQ(d.run1(k_quiet + 5, sig::quiet, true, howl_guard_mode::releasing), k_quiet - 1);
     }
 
+#if CATENAE_TEST_CANCELLER_LONG // a long check: the hosts and the M55
+
     // F to 2F: the verdict goes not ok and stays there. The lost verdict ducks once, the trip hold
     // after the ok's edge; the timer's re-arm releases rearm_timeout after the duck; then, the
     // verdict still not ok, nothing pumps for a minute. After the re-arm the lost verdict arms only
@@ -391,6 +393,8 @@ namespace {
         EXPECT_EQ(d.run1(k_trip + 5, sig::quiet, false, howl_guard_mode::ducked), k_trip - 1);
         EXPECT_EQ(d.reading().ducks, 3u);
     }
+
+#endif
 
     // ------------------------------------------------------------------- strikes and the latch
 
@@ -439,6 +443,8 @@ namespace {
         EXPECT_EQ(d.run1(2 * k_rearm + 5, sig::quiet, false, howl_guard_mode::releasing), 2 * k_rearm - 1);
     }
 
+#if CATENAE_TEST_CANCELLER_LONG // a long check: the hosts and the M55
+
     // lost_in_probation_strikes, the default: a lost verdict while open in probation is a strike, as
     // a trip there is, so each walk's release that loses the verdict again backs the level off
     // strike_db, and the third latches (no cap: at -9 dB); a lost verdict after probation strikes
@@ -484,6 +490,8 @@ namespace {
         }
     }
 
+#endif
+
     // The event clear releases a latch and the back-off: the gain ramps up to 0 dB, and it opens.
     // @relation(CAT-HOWL-GUARD-006, scope=function)
     TYPED_TEST(howl_guard_formats, ClearReleasesTheLatch) {
@@ -505,6 +513,8 @@ namespace {
     }
 
     // -------------------------------------------------------------------- arming and the cap
+
+#if CATENAE_TEST_CANCELLER_LONG // a long check: the hosts and the M55
 
     // Arming's liveness: without a cap a run that never declares stays arming at the arming gain and
     // is unprotected from arming_timeout; with the host's cap it ramps to the cap (open under it),
@@ -542,6 +552,8 @@ namespace {
         }
     }
 
+#endif
+
     // A trip while arming is a strike, starts the hold again, and neither latches nor leaves
     // arming; the declaration then waits for ok held and quiet.
     // @relation(CAT-HOWL-GUARD-002, CAT-HOWL-GUARD-006, scope=function)
@@ -557,6 +569,8 @@ namespace {
         d.run1(k_ramp_up + 1, sig::quiet, true);
         EXPECT_EQ(d.gain_db(), S(-3));
     }
+
+#if CATENAE_TEST_CANCELLER_LONG // a long check: the hosts and the M55
 
     // The growth path ducks only while the verdict is not ok: a growing tone (the level catch off,
     // so that only growth can fire) open with the verdict ok is a hint; open under the cap (no
@@ -597,6 +611,8 @@ namespace {
             }
         }
     }
+
+#endif
 
     // ---------------------------------------------------------------- a restart, the watchdog
 
@@ -670,6 +686,8 @@ namespace {
 
     // ----------------------------------------------------------------- several microphones
 
+#if CATENAE_TEST_CANCELLER_LONG // a long check: the hosts and the M55
+
     // Attribution: a howl tripping microphone 1 with microphone 0 carrying the line 10.5 dB lower
     // ducks microphone 1 alone; trips continuing the attack and 50 ms later duck every microphone
     // (the fallback). Equal lines duck both at once. The bus gain carries the deepest duck, relative
@@ -728,6 +746,8 @@ namespace {
         }
     }
 
+#endif
+
     // reset() returns every microphone to the state reset makes: arming.
     // @relation(CAT-HOWL-GUARD-002, scope=function)
     TYPED_TEST(howl_guard_formats, ResetRestoresTheConstructedState) {
@@ -780,6 +800,8 @@ namespace {
         EXPECT_EQ(d.mode(), howl_guard_mode::arming);
     }
 
+#if CATENAE_TEST_CANCELLER_LONG // a long check: the hosts and the M55
+
     // The cap is what opens without a declaration: without one, arming's timeout makes the
     // microphone unprotected and it stays arming at the arming gain for good (a minute here); one
     // latched before any declaration (its floor the cap) arms again when the cap is removed.
@@ -817,6 +839,8 @@ namespace {
         d.run1(10, sig::quiet, false);
         EXPECT_EQ(d.gain_db(), S(-30));
     }
+
+#endif
 
     // ------------------------------------------------------------------------- the soundcheck
 

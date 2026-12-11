@@ -774,6 +774,8 @@ namespace {
     }
 
 
+#if CATENAE_TEST_CANCELLER_LONG // a long check: the hosts and the M55
+
     // The three events, applied after a frame and the call split there, give the same bits however
     // the frames either side are divided: the guard's clear, and its soundcheck's start and end.
     // @relation(CAT-CANCELLER-048, scope=function)
@@ -789,6 +791,8 @@ namespace {
         EXPECT_TRUE(catenae_test::events_are_exact_at_a_split(c, events, catenae_test::no_controls{}, 1600));
     }
 
+#endif
+
 
     // A guarded canceller is a stage: its reset ignores storage, its counts are exact, its arrival
     // numbers hold exactly and any division into calls gives the same bits.
@@ -799,10 +803,14 @@ namespace {
         const C c{
             C::design_type::from_table(cn::kalman_defaults<S>(), made<S>(guard_of<S>::spec_type::defaults(), 16))};
         static_assert(catenae::is_stage<C>::value, "a stage");
-        EXPECT_TRUE(catenae_test::reset_ignores_storage(c));
-        EXPECT_TRUE(catenae_test::counts_are_exact(c));
-        EXPECT_TRUE(catenae_test::arrival_numbers_hold(c, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(c));
+        // A guarded double canceller's state is 32 kB, which a driver holds on the stack: two of
+        // them pass the M4's and the M33's 64 kB, so there in float alone.
+        if (std::is_same<S, float>::value || CATENAE_TEST_CANCELLER_LONG) {
+            EXPECT_TRUE(catenae_test::reset_ignores_storage(c));
+            EXPECT_TRUE(catenae_test::counts_are_exact(c));
+            EXPECT_TRUE(catenae_test::arrival_numbers_hold(c, true));
+            EXPECT_TRUE(catenae_test::chunking_is_bit_exact(c));
+        }
     }
 
 

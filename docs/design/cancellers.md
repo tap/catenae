@@ -1394,7 +1394,7 @@ and the shadow ratio, its events `clear`, `begin_soundcheck` and `end_soundcheck
 `bus_gain(state)`); MuTap's detector carried into the battery's support alone
 (`tests/support/cancellers/howl_detector.h`); and the battery's plate, written from Dattorro's paper
 (`tests/support/cancellers/dattorro_plate.h`, choice E). Their battery is an image of its own,
-`catenae_tests_feedback`, 120 tests in 137 s on the host (`build/tests/catenae_tests_feedback`), with
+`catenae_tests_feedback`, 122 tests on the host (`build/tests/catenae_tests_feedback`), with
 four compile-fail cases: the loop's refusal of a `Forward` with a control, and a guard on the NLMS
 core, without a shadow, or of another count of microphones than its canceller's.
 `requirements/feedback_loop.sdoc` 001 to 013, `howl_guard.sdoc` 001 to 016, `canceller.sdoc` 046 to
@@ -1451,6 +1451,26 @@ count. Where it differs from the above:*
   19.92 dB more half a second after a trip, MuTap's 19.40 (CAT-HOWL-GUARD-012). The plate's canary
   runs two of its five rows, the canceller alone and decay 0.5 at wet 0.30, 18.6 s on the host; the
   claim runs all five.*
+- *Under QEMU the M55 runs 96 of the image's 122 tests at `boundary` (`ctest --test-dir build-m55
+  -R catenae_tests_feedback_emulated`, the image built MinSizeRel), within the leg's 1,200 s: the
+  contracts, the guard's own rows, the loop's long checks and its two closed-loop canaries, the
+  guard's cold start with a backing track and the plate's tail. Each runs whole: the loop's two
+  bit-for-bit checks draw their near ends a block at a time (`white_stream`, `ar_stream`, the
+  vectors' bits) and the plate's tail streams its blocks, since 2,000 blocks of signal, 100 calls
+  three ways and 357,556 frames at decay 0.85, held in `double`, passed the 2 MB heap. The exact
+  limit that sets a canary's gain is taken there over 2^15 bins, where the hosts' 2^20 are 16 MB;
+  over the rooms the rows run the two differ by at most 0.035 dB (rehearsal's), and by 0.017 over
+  the loop's (`ExactLimitOnTheM55sGridIsTheHosts` in each file, on the hosts). The other 24 run on
+  the hosts and as claims, by choice T (the maintainer's choice of 2026-12-11), where choice Q has
+  the M55's legs run every long check: twelve rows of the guard in a loop, whose `double` canceller
+  is software there, and eight scenes of the convergence statistics and four plate rows at 48 kHz,
+  past the heap. Each is gated `CATENAE_TEST_CANCELLER_LONG` and not `CATENAE_TEST_EMULATED`, its
+  reason written beside it.*
+- *The claims are 77 tests, 572 s four at a time and 1,994 s of processors on a host of four
+  (`ctest --test-dir build -L claims --parallel 4`), the longest 193 s
+  (`claims.howl_guard_loop.SoundcheckCalibrationSeesAWalk`). The claims job's runner took 1.18 to
+  1.43 times as long as that host on 12.3's claims (CI run 48697856786), so a claim's CTest limit
+  is 900 s where the other images' is 300.*
 
 ### 12.5 The detector and the shifter
 
@@ -1561,14 +1581,16 @@ does not meet the case, is not part of the choice and stays his to take up.
 | P | One row of `double` bits where libgcc does the `double` arithmetic (9.3): (a) the soft-double legs pin the `double` lines too, and catenae's images there link an add and subtract of catenae's own, correctly rounded, in place of libgcc's, a consumer's image with libgcc's stated as a Limit; (b) those legs pin a second row of their own for each `double` line; (c) those legs check every `double` limit and no `double` pin, the pins held on the legs whose `double` arithmetic rounds correctly (x86-64, arm64, Apple's, and Hexagon, where MuTap's line is x86-64's), and every `float` pin on every leg. With any of them, the case reported to GCC with `run.sh` and the model | (c): it is what the evidence supports without carrying a soft-float routine into catenae, whose proof would be work of its own, and the `double` profile is the golden model on a host, where an embedded image runs `float`. The same routine serves every `double` pin catenae checks on those legs today; they pass because their data does not meet the case, which no requirement states, so (c) is also a question for those pins, the maintainer's to take up or not |
 | Q | What the canceller's images run under QEMU (11.5): (a) the M55's two legs run the long checks whole, where MuTap's whole selection took 295 s, and the M4, M4F and M33 legs the contracts and the short checks, 158 s a level on the soft-float M4, chosen by the core an image is built for; (b) every leg runs the long checks, thinned by `CATENAE_TEST_EMULATED` to fit, on the soft-float M4 to about a quarter of their length; (c) every leg runs them whole, the images split further and the limits raised: the soft-float leg would take about 160 minutes, its long checks over five images or more, and the M33 with CMSIS-DSP about 100 at its slowest | (a): every check runs whole where it runs, the claims whole in their job, at about ten minutes more on each M55 leg and at most five on the others. Whether a quarter of a run still shows what a check is for (a howl that builds over most of it) is known only as each check is written, so (b) may not hold; and (c) spends about 90 more minutes of a runner on the soft-float leg alone, on each push, for checks the M55 already runs |
 
-**12.4's question and stop.** Writing 12.4 raised a question 12.4's row left open, how a library
-policy reads a detector that is in the battery alone, and reached a stop of section 15, a design
-past 512 bytes. The maintainer made both choices, R and S, on 2026-12-11, as recommended.
+**12.4's questions and stops.** Writing 12.4 raised a question 12.4's row left open, how a library
+policy reads a detector that is in the battery alone, and reached two stops of section 15, a design
+past 512 bytes and a bare-metal image that does not fit. The maintainer made the three choices, R,
+S and T, on 2026-12-11, as recommended.
 
 | | The choice | Chosen on 2026-12-11, as recommended |
 |---|---|---|
 | R | How the guard holds its detector in 12.4 (5.8, 12.4): (a) as a template parameter, `howl_guard<S, Mics, Detector>`, a detector's design and state per microphone through a stated interface, MuTap's carried unchanged into the battery's support the only one until 12.5's meets the interface and becomes the default; (b) `howl_guard<S, Mics, Bands>` as 5.8 writes it, MuTap's detector and its `log10`, `tan` and `pow` in a library header until 12.5 replaces it; (c) 12.5's detector brought into 12.4 | (a): no maths library enters the library, which (b) breaks until 12.5 against choice I, and the two pull requests stay apart as choice L has them, which (c) merges, so the guard's rows and the detector's are re-measured one at a time. Until 12.5 the guard can be built only by the battery |
 | S | A guarded design past 512 bytes (section 15): in `double` a speech-prewhitened Kalman canceller of one reference, block 64 and 16 partitions, with the guard and MuTap's detector in its design, is 536 bytes at one microphone, 552 at two, 584 at four and 648 at eight, 176 of them the detector's; in `float` 320 to 376. (a) A canceller with a guard exempt from the limit by `is_chain`, as `agc` with a chained weighting and `oversample` are, its guard inside its design; (b) the guard a configuration beside the design, held as `agc` holds its weighting, and exempt the same way; (c) the microphones bounded by a `static_assert` | (a): a soundcheck's thresholds are still written back by `set_design()`, which (b) would lose, and the configuration stays trivially copyable; (c) leaves `double` one microphone, and that only with the detector trimmed to the 152 bytes the guard reads, which 12.5's would have to meet too |
+| T | What the feedback image runs on the M55 (choice Q, 12.4): of `catenae_tests_feedback`'s 120 tests the M55 runs 96 in 330 s, its limit 1,200; the other 24 are long checks, twelve rows of the guard in a loop over MuTap's `double` canceller, in software `double` there at about ten seconds of QEMU a second of audio and some 2,300 s together, and eight scenes of the convergence statistics and four plate rows at 48 kHz, whose transforms of 2^20 points and seconds of `double` signal pass the board's 2 MB heap. (a) Those 24 run on the hosts, as canaries, and as claims, the M55 the other 96; (b) the M55 runs every check whole over three or four images, about 45 minutes more on each of its legs at each level, the rows past the heap rewritten to stream through transforms of 2^15 points, whose limits differ from the hosts' by up to 0.035 dB; (c) the 24 run on the M55 shortened under `CATENAE_TEST_EMULATED`, as Q (b) proposed for the soft-float leg | (a): it costs no runner time, and each of the 24 runs whole where it runs. It departs from Q (a) for these 24, which the M55 does not run; (b) spends some 90 minutes of a runner a push for checks the hosts run whole, with limits of their own, and (c) would show less than the canary, which has to be judged row by row |
 
 **CX's decision, accepted 2026-12-10, D62.** Adaptive cancellation is in the charter. `canceller<S,
 Refs, Mics, Block, Partitions, Core, Prewhitening, Guard, ShadowPartitions>` cancels the paths from
@@ -1638,8 +1660,9 @@ Each is a place to stop and report, not to redesign in passing.
   Then the images are split further, as the converters' were, or the soft-float leg runs fewer
   checks, which the maintainer chooses. *Reached on 2026-12-10 for the soft-float leg's time, the
   M33's legs at their limits (11.5); the maintainer chose (a) of section 14's Q the same day. The
-  M55's code and ITCM are
-  measured when its first image holds the canceller.*
+  M55's code and ITCM held the canceller's image (12.3). Reached again on 2026-12-11 for the M55's
+  time and heap with the feedback image's 24 longest checks (12.4); the maintainer chose (a) of
+  section 14's T the same day.*
 - **The feedback default cannot run in real time on the embedded keys**: the speech cascade at
   block 256 is about 843 million instructions a second of audio on the M55 by MuTap's ratchet, and
   if 10.1 does not meet its criterion of five times cheaper, the speech predictor cannot be the

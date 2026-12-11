@@ -98,7 +98,14 @@ function(catenae_add_gtest_executable target)
         if(NOT "claims" IN_LIST arg_LABELS)
             set_property(GLOBAL APPEND PROPERTY CATENAE_TEST_IMAGES ${target})
         endif()
-        set(_props TIMEOUT 300)
+        # A claim's limit is 900 s: the longest ran 193 s four at a time on a host of four
+        # processors, and the claims job's runner took up to 1.43 times as long on 12.3's
+        # (docs/design/cancellers.md 12.4).
+        if("claims" IN_LIST arg_LABELS)
+            set(_props TIMEOUT 900)
+        else()
+            set(_props TIMEOUT 300)
+        endif()
         if(arg_LABELS)
             list(APPEND _props LABELS "${arg_LABELS}")
         endif()

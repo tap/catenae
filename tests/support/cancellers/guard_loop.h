@@ -161,7 +161,8 @@ namespace catenae_test {
 
 
         /// The exact limit's transform: 2^20 points on a host, as MuTap's; 2^15 under QEMU, whose heap
-        /// holds that and not 2^20's 16 MB. The two differ by at most 0.035 dB over the rows' rooms.
+        /// holds that and not 2^20's 16 MB. The two differ by at most 0.035 dB over the rows' rooms
+        /// (`howl_guard_loop.ExactLimitOnTheM55sGridIsTheHosts`).
 #if defined(CATENAE_TEST_EMULATED)
         inline constexpr std::size_t guard_exact_bins = std::size_t{1} << 15;
 #else

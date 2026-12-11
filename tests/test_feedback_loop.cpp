@@ -733,18 +733,17 @@ namespace {
     // the aux channel at unity: each feed is `pem_afc` driven by the same microphone with the
     // previous block of feeds as its reference, the residual 100 frames old plus the aux, bit for
     // bit, over 2000 blocks in the room MuTap's test plays it in (its electrical delay 128, here
-    // 128 - 63). As MuTap's, which counted 0 mismatches. On the M55, 400 blocks: its heap.
+    // 128 - 63). As MuTap's, which counted 0 mismatches. The near ends are drawn a block at a time
+    // and the residuals held in a ring, so that the M55's heap runs the 2000 blocks too.
     // @relation(CAT-FEEDBACK-LOOP-002, scope=function)
     TYPED_TEST(feedback_loop_formats, OneMicMatchesPemAfcBitExactly) {
 #if CATENAE_TEST_CANCELLER_LONG
         using sample                  = TypeParam;
         constexpr std::size_t block   = 64;
         constexpr std::size_t delayed = 100;
-#if defined(CATENAE_TEST_EMULATED)
-        constexpr std::size_t blocks = 400;
-#else
-        constexpr std::size_t blocks = 2000;
-#endif
+        constexpr std::size_t blocks  = 2000;
+        constexpr std::size_t ring    = 128; // the residuals of the last `delayed` frames and more
+        static_assert(ring > delayed, "a residual is read before the ring wraps onto it");
         using forward_t = decltype(residual_bus<sample>() | catenae::delay<sample, 1, delayed>{});
         using loop_t    = catenae::feedback_loop<pem_canceller<sample, 1, 1>, forward_t, 0, 1>;
         const loop_t        loop{{0u, unity_aux<sample>(), true},
@@ -755,26 +754,32 @@ namespace {
         for (sample& x : room_path) {
             x = static_cast<sample>(static_cast<double>(x) * 0.25);
         }
-        room_sim<sample>          room({room_path}, 2 * block - (block - 1), block, 1);
-        const std::vector<sample> v   = cn::ar_near_end<sample>(blocks * block, 3);
-        const std::vector<sample> aux = cn::white_near_end<sample>(blocks * block, 4);
+        room_sim<sample>         room({room_path}, 2 * block - (block - 1), block, 1);
+        cn::ar_stream<sample>    v_stream(blocks * block, 3);
+        cn::white_stream<sample> aux_stream(4);
+        std::vector<sample>      v(block);
+        std::vector<sample>      aux(block);
 
         cn::canceller_dut<pem_canceller<sample, 1, 1>> afc(loop.canceller());
         std::vector<sample>                            u(block, sample(0)); // the previous block of feeds
         std::vector<sample>                            e(block);
-        std::vector<sample>                            e_hist(blocks * block + delayed, sample(0));
+        std::vector<sample>                            e_hist(ring, sample(0));
         std::vector<sample>                            expect(block, sample(0));
         std::vector<sample>                            before(block, sample(0));
         std::size_t                                    mismatches = 0;
         for (std::size_t blk = 0; blk < blocks; ++blk) {
-            const sample* vp[] = {&v[blk * block]};
-            room.step(loop, *m.state, *m.workspace, vp, &aux[blk * block]);
+            for (std::size_t i = 0; i < block; ++i) {
+                v[i]   = v_stream.next();
+                aux[i] = aux_stream.next();
+            }
+            const sample* vp[] = {v.data()};
+            room.step(loop, *m.state, *m.workspace, vp, aux.data());
             afc.process_block(u.data(), room.mic_block(0), e.data());
             before = expect;
             for (std::size_t i = 0; i < block; ++i) {
-                const std::size_t n = blk * block + i;
-                e_hist[n + delayed] = e[i];
-                expect[i]           = e_hist[n] + aux[n];
+                const std::size_t n          = blk * block + i;
+                e_hist[(n + delayed) % ring] = e[i];
+                expect[i]                    = e_hist[n % ring] + aux[i];
             }
             // The loop writes a feed B - 1 frames late: this block's output is the last 63 of the
             // block before's feeds and the first of this one's.
@@ -838,47 +843,57 @@ namespace {
 
     // Calls of four blocks are four calls of one, and calls of 23 frames the same, with both
     // delays off the block's grid (the reference's 37 frames, the output's 91 in Forward) and two
-    // microphones summed into the bus, over 100 calls. As MuTap's, which counted 0 mismatches; on
-    // the M55, 20 calls.
+    // microphones summed into the bus, over 100 calls. As MuTap's, which counted 0 mismatches. The
+    // calls of one block and of 23 frames are compared as they run, so that the M55's heap holds
+    // the 100 calls too.
     // @relation(CAT-FEEDBACK-LOOP-003, scope=function)
     TYPED_TEST(feedback_loop_formats, MultiBlockCallsMatchSingleBlocks) {
 #if CATENAE_TEST_CANCELLER_LONG
-        using sample                = TypeParam;
-        constexpr std::size_t block = 64;
-        constexpr std::size_t n     = 4 * block;
-#if defined(CATENAE_TEST_EMULATED)
-        constexpr std::size_t calls = 20;
-#else
-        constexpr std::size_t calls = 100;
-#endif
-        const auto make_forward = [] {
+        using sample                       = TypeParam;
+        constexpr std::size_t block        = 64;
+        constexpr std::size_t n            = 4 * block;
+        constexpr std::size_t calls        = 100;
+        const auto            make_forward = [] {
             return catenae::mix<sample, 5, 1>{{sample(0), sample(1), sample(1), sample(0), sample(0)}, 0}
                    | catenae::delay<sample, 1, 91>{};
         };
         using loop_t = catenae::feedback_loop<pem_canceller<sample, 1, 2>, decltype(make_forward()), 64, 1>;
-        const loop_t              loop{{37u, unity_aux<sample>(), true}, pem<sample, 1, 2>(), make_forward()};
-        const std::vector<sample> y0  = cn::white_near_end<sample>(calls * n, 11);
-        const std::vector<sample> y1  = cn::white_near_end<sample>(calls * n, 12);
-        const std::vector<sample> aux = cn::white_near_end<sample>(calls * n, 13);
-        std::vector<sample>       in(calls * n * 3);
+        const loop_t             loop{{37u, unity_aux<sample>(), true}, pem<sample, 1, 2>(), make_forward()};
+        cn::white_stream<sample> y0(11);
+        cn::white_stream<sample> y1(12);
+        cn::white_stream<sample> aux(13);
+        std::vector<sample>      in(calls * n * 3);
         for (std::size_t f = 0; f < calls * n; ++f) {
-            in[3 * f]     = y0[f];
-            in[3 * f + 1] = y1[f];
-            in[3 * f + 2] = aux[f];
+            in[3 * f]     = y0.next();
+            in[3 * f + 1] = y1.next();
+            in[3 * f + 2] = aux.next();
         }
-        memory<loop_t>            four(loop);
-        memory<loop_t>            one(loop);
-        memory<loop_t>            odd(loop);
-        const std::vector<sample> a          = run_in(loop, four, in, n);
-        const std::vector<sample> b          = run_in(loop, one, in, block);
-        const std::vector<sample> c          = run_in(loop, odd, in, 23);
-        std::size_t               mismatches = 0;
-        for (std::size_t call = 0; call < calls; ++call) {
-            const bool same = std::memcmp(a.data() + call * n, b.data() + call * n, n * sizeof(sample)) == 0
-                              && std::memcmp(a.data() + call * n, c.data() + call * n, n * sizeof(sample)) == 0;
-            mismatches += same ? 0u : 1u;
+        constexpr std::size_t k_out = catenae::stage_traits<loop_t>::output_port::values_per_frame;
+        std::vector<sample>   a;
+        {
+            memory<loop_t> four(loop);
+            a = run_in(loop, four, in, n);
         }
-        EXPECT_EQ(mismatches, 0u);
+        std::vector<bool> differs(calls, false);
+        const auto        compare = [&](std::size_t step) {
+            memory<loop_t>      m(loop);
+            std::vector<sample> o(loop_t::max_outputs_for(step) * k_out);
+            for (std::size_t at = 0; at < calls * n; at += step) {
+                const std::size_t k = std::min(step, calls * n - at);
+                const std::size_t w =
+                    loop.run(*m.state, *m.workspace, catenae::span<const sample>(in.data() + at * 3, k * 3),
+                                    catenae::span<sample>(o.data(), o.size()));
+                for (std::size_t j = 0; j < w * k_out; ++j) {
+                    const std::size_t value = at * k_out + j;
+                    if (value >= a.size() || !same_bits(o[j], a[value])) {
+                        differs[std::min(value / (n * k_out), calls - 1)] = true;
+                    }
+                }
+            }
+        };
+        compare(block);
+        compare(23);
+        EXPECT_EQ(std::count(differs.begin(), differs.end(), true), 0);
 #else
         GTEST_SKIP() << "a long check: the hosts and the M55";
 #endif
@@ -1025,7 +1040,7 @@ namespace {
     constexpr std::size_t k_electric  = k_s1 - (k_block - 1);      ///< 417: the room behind the loop
 
     /// The exact limit's transform: 2^20 points on a host, as MuTap's; 2^15 on the M55, whose heap
-    /// holds a canary's and not that.
+    /// holds a canary's and not that (`ExactLimitOnTheM55sGridIsTheHosts`).
 #if defined(CATENAE_TEST_EMULATED)
     constexpr std::size_t k_exact_bins = std::size_t{1} << 15;
 #else
@@ -1298,6 +1313,33 @@ namespace {
                         static_cast<unsigned>(r.tap), a == 0 ? "83" : "467", r.mis_db, r.unc_db);
             EXPECT_NEAR(static_cast<double>(r.tap), static_cast<double>(want), static_cast<double>(k_tolerance));
         }
+    }
+
+#endif
+
+#if !CATENAE_TEST_CANCELLER_CLAIMS && !defined(CATENAE_TEST_EMULATED)
+
+    // The M55 takes the exact limit, which sets the canaries' gains, over 2^15 bins where the hosts
+    // take 2^20, whose transform in double is 16 MB: over the rooms the closed rows run (cabin, mt5,
+    // mt9 and the two microphones' sum), at the round trip, the two differ by 0.0057 to 0.0167 dB,
+    // so the M55's canaries run at the hosts' gains within 0.02 dB.
+    // @relation(CAT-FEEDBACK-LOOP-009, CAT-FEEDBACK-LOOP-010, scope=function)
+    TEST(feedback_loop_closed, ExactLimitOnTheM55sGridIsTheHosts) {
+        const std::vector<float> cabin = karaoke_room(catenae_test::rooms::cabin, 0);
+        const std::vector<float> mt5   = karaoke_room(nullptr, 5);
+        std::vector<float>       sum(cabin.size());
+        for (std::size_t i = 0; i < sum.size(); ++i) {
+            sum[i] = cabin[i] + mt5[i];
+        }
+        const char* const        names[] = {"cabin", "mt5", "mt9", "cabin + mt5"};
+        const std::vector<float> rooms[] = {cabin, mt5, karaoke_room(nullptr, 9), sum};
+        double                   worst   = 0.0;
+        for (std::size_t r = 0; r < 4; ++r) {
+            const double d = cn::exact_grid_difference_db(rooms[r], k_s1);
+            std::printf("[ feedback loop ] %s: the exact limit on 2^15 bins is %.4f dB from 2^20's\n", names[r], d);
+            worst = std::max(worst, d);
+        }
+        EXPECT_LE(worst, 0.02);
     }
 
 #endif

@@ -238,6 +238,77 @@ namespace catenae_test {
         }
 
 
+        /// `white_near_end(n, seed)`'s values one at a time, the same bits, for a near end longer
+        /// than the M55's heap holds.
+        template <typename Sample>
+        class white_stream {
+          public:
+            explicit white_stream(unsigned seed)
+            : m_gen(seed) {}
+
+            Sample next() {
+                return static_cast<Sample>(m_dist(m_gen));
+            }
+
+          private:
+            std::mt19937   m_gen;
+            normal<double> m_dist{0.0, 1.0};
+        };
+
+
+        /// `ar_near_end(n, seed)`'s values one at a time, the same bits: a first pass over the
+        /// draws finds the scale to unit RMS, and the second gives the values.
+        template <typename Sample>
+        class ar_stream {
+          public:
+            ar_stream(std::size_t n, unsigned seed)
+            : m_seed(seed) {
+                restart();
+                double energy = 0.0;
+                for (std::size_t i = 0; i < n; ++i) {
+                    const double w = step();
+                    energy += w * w;
+                }
+                m_scale = std::sqrt(static_cast<double>(n) / energy);
+                restart();
+            }
+
+            Sample next() {
+                return static_cast<Sample>(step() * m_scale);
+            }
+
+          private:
+            void restart() {
+                m_gen.seed(m_seed);
+                m_dist  = normal<double>(0.0, 1.0);
+                m_s1[0] = 0.0;
+                m_s1[1] = 0.0;
+                m_s2[0] = 0.0;
+                m_s2[1] = 0.0;
+            }
+
+            double step() {
+                double w = m_dist(m_gen);
+                w        = w - m_a1[0] * m_s1[0] - m_a1[1] * m_s1[1];
+                m_s1[1]  = m_s1[0];
+                m_s1[0]  = w;
+                w        = w - m_a2[0] * m_s2[0] - m_a2[1] * m_s2[1];
+                m_s2[1]  = m_s2[0];
+                m_s2[0]  = w;
+                return w;
+            }
+
+            unsigned       m_seed;
+            std::mt19937   m_gen;
+            normal<double> m_dist{0.0, 1.0};
+            double         m_a1[2] = {-2.0 * 0.97 * std::cos(0.03 * 2.0 * loop_pi), 0.97 * 0.97};
+            double         m_a2[2] = {-2.0 * 0.95 * std::cos(0.11 * 2.0 * loop_pi), 0.95 * 0.95};
+            double         m_s1[2] = {0.0, 0.0};
+            double         m_s2[2] = {0.0, 0.0};
+            double         m_scale = 1.0;
+        };
+
+
         /// An impulse train of period `pitch_period` through the same envelope, over a small
         /// noise, of unit RMS: voiced speech, which only both stages of the speech prewhitening
         /// whiten.
@@ -389,6 +460,16 @@ namespace catenae_test {
             }
             best = std::max(best, re0);
             return -20.0 * std::log10(best);
+        }
+
+
+        /// How far the exact limit moves on the M55's grid, 2^15 bins, from the hosts', 2^20: the
+        /// QEMU legs take it on the coarser grid, whose transform the board's heap holds, and drive
+        /// their canaries from it. dB, its magnitude.
+        template <typename Sample>
+        double exact_grid_difference_db(const std::vector<Sample>& feedback_path, std::size_t forward_delay) {
+            return std::abs(exact_msg_db(feedback_path, forward_delay, std::size_t{1} << 15)
+                            - exact_msg_db(feedback_path, forward_delay, std::size_t{1} << 20));
         }
 
 

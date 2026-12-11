@@ -411,9 +411,11 @@ canceller's design, refusing a `Forward` with a control; and the howl guard,
 `howl_guard<S, Mics, Detector>` (`catenae/howl_guard.h`), MuTap's guard held in the canceller's
 design and run in its block, its gains through catenae's log2 and exp2, the canceller's shadow
 ratio, readings, bus gain and events (`clear`, `begin_soundcheck`, `end_soundcheck`) with it. By the
-maintainer's choices of 2026-12-11 (the design's R and S) the detector is a template parameter, MuTap's
-carried into the battery alone (`tests/support/cancellers/howl_detector.h`) until 12.5's, and a
-guarded canceller is exempt from a configuration's 512 bytes (`is_chain`). Its battery is an image
+maintainer's choices of 2026-12-11 (the design's R, S and T) the detector is a template parameter, MuTap's
+carried into the battery alone (`tests/support/cancellers/howl_detector.h`) until 12.5's, a
+guarded canceller is exempt from a configuration's 512 bytes (`is_chain`), and the image's 24
+longest checks, past the M55's time or heap, run on the hosts and as claims alone, the M55 96
+of its 122 tests. A claim's CTest limit is 900 s, the other images' 300. Its battery is an image
 of its own, `catenae_tests_feedback`, with the battery's plate written from Dattorro's paper
 (`tests/support/cancellers/dattorro_plate.h`) and MuTap's guard rows carried
 (`guard_loop.h`, `guard_runs.h`, `howl_materials.h`, `howl_runs.h`, `reverb_rig.h`), each claim's

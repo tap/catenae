@@ -1302,6 +1302,25 @@ namespace {
         cold_start_with_backing_track();
     }
 
+#if !CATENAE_TEST_CANCELLER_CLAIMS && !defined(CATENAE_TEST_EMULATED)
+
+    // The M55 takes the exact limit, which sets the canary's gain, over 2^15 bins where the hosts
+    // take 2^20, whose transform in double is 16 MB: over every room the rows run, at the round
+    // trip, the two differ by at most 0.035 dB, so the M55's canary runs at the hosts' gain within
+    // that.
+    // @relation(CAT-HOWL-GUARD-013, scope=function)
+    TEST(howl_guard_loop, ExactLimitOnTheM55sGridIsTheHosts) {
+        double worst = 0.0;
+        for (const char* room : {"cabin", "mt5", "studio", "rehearsal", "hall", "mt9"}) {
+            const double d = cn::exact_grid_difference_db(cn::guard_room(room), cn::guard_s1);
+            std::printf("[ guard loop ] %s: the exact limit on 2^15 bins is %.4f dB from 2^20's\n", room, d);
+            worst = std::max(worst, d);
+        }
+        EXPECT_LE(worst, 0.035);
+    }
+
+#endif
+
 #if CATENAE_TEST_GUARD_LOOP_HOSTED
 
     // The claim, or its canary: each above, as `cold_start_without_backing_track`.

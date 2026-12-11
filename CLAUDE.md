@@ -525,7 +525,9 @@ count (CAT-TAP-004). And a stage whose design a designer makes has a static `mak
 the stage or the designer's status (`catenae/made.h`, CAT-STAGE-017); a new such stage gets one.
 Both helpers are public since T14's change (D62, CAT-WITH-001 and CAT-MADE-001), and
 `catenae/stage.h` brings them, so an author outside the library writes a setter or a `make()`
-in one line as the library does.
+in one line as the library does. `with` takes its value's type from the member alone, so it
+takes what the setter it backs takes, `3u` for a `std::uint32_t` on every target (the
+maintainer's choice of 2026-12-11, CAT-WITH-002).
 And what else the review left, the maintainer's choices the same day. `named<Name, Stage>`
 (`catenae/named.h`) is a stage with a name a chain finds it by, `strip.stage<Name>()`, the name a
 type, at no byte and no instruction (CAT-NAMED-001 to 003); `name<Name>(stage)` deduces the

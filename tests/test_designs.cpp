@@ -505,6 +505,26 @@ namespace {
         EXPECT_EQ(run.feedback, 0.5);
     }
 
+    // The member alone names the value's type, so `with` takes what the setter it backs takes: an
+    // unsigned literal for a std::uint32_t, whatever that type is on the target, and an int for a
+    // double, each converted as a setter's argument is.
+    // @relation(CAT-WITH-002, scope=function)
+    TEST(designs, WithTakesWhatItsSetterTakes) {
+        using designs_test::echo_spec;
+        constexpr echo_spec counted = catenae::with(echo_spec{}, &echo_spec::taps, 3u);
+        static_assert(counted.taps == 3u && counted.taps == echo_spec{}.with_taps(3u).taps, "3u on every target");
+        constexpr echo_spec whole = catenae::with(echo_spec{}, &echo_spec::delay_ms, 1);
+        static_assert(same(whole.delay_ms, 1.0) && same(whole.delay_ms, echo_spec{}.with_delay_ms(1).delay_ms),
+                      "an int for a double");
+
+        echo_spec run = echo_spec{};
+        run           = catenae::with(run, &echo_spec::taps, 5u);
+        run           = catenae::with(run, &echo_spec::delay_ms, 2);
+        EXPECT_EQ(run.taps, 5u);
+        EXPECT_EQ(run.delay_ms, 2.0);
+        EXPECT_EQ(run.feedback, 0.5);
+    }
+
     // An author outside the library writes a stage's make() through the public `made`: the stage
     // of the design its designer made, with what follows the design, or the designer's status.
     // @relation(CAT-MADE-001, scope=function)

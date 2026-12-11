@@ -253,7 +253,7 @@ namespace {
                                          .with_shadow_hold(40);
         constexpr canceller_spec k_by_position{16000.0f, 0.008f, true, true,   0.9995f, 0.85f, 4.0f, 0.25f, 1e-9f,
                                                2.0f,     0.7f,   0.2f, 0.004f, 0.016f,  0.75f, 100u, 0.8f,  30u,
-                                               8.0f,     0.25f,  12u,  200u,   0.99f,   3.0f,  40u,  {}};
+                                               8.0f,     0.25f,  12u,  200u,   0.99f,   3.0f,  40u,  {},    {}};
         static_assert(
             same(k.sample_rate, k_by_position.sample_rate) && same(k.calibration_hop, k_by_position.calibration_hop)
                 && k.adapt == k_by_position.adapt && k.constrained == k_by_position.constrained

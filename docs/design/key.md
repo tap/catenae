@@ -11,9 +11,10 @@ audio for a compressor or the leveler"), section 3.5 leaves "a gain keyed by a s
 list of 3.3 and the rule of 3.6.
 
 Section 1 is what the maintainer settled on 2026-12-11: K1 to K12 before anything was written,
-and K13 to K20 his answers the same day to the eight questions the outline put to him. Sections 2
-to 8 are the design, each choice he made marked with its row, as (K6). Section 9 is the
-questions filling it in raised, section 10 what the draft decided that no answer covers, and
+K13 to K20 his answers the same day to the eight questions the outline put to him, and K21 to
+K23 his answers the same day to the three that filling it in raised. Sections 2 to 8 are the
+design, each choice he made marked with its row, as (K6). Section 9 says what is open, section
+10 what the draft decided that no answer covers, and
 sections 11 to 13 the pull requests, what would stop the work, and what this design has not
 done. Filled in, it is audited, as `control.md` was, and then he decides it as one decision of
 `PLAN.md` section 1, numbered when it lands, a part of CC. Where this document and `PLAN.md`
@@ -62,6 +63,9 @@ checksum, and a keyed stage in a chain the bare stage's (section 5.3).
 | K17 | A compressor's or an expander's detection is one parameter of its type, `compressor<S, Ch, Detect>`, which says what is detected and through which stage: `detect::input<>` (the default, today's type and bits), `detect::input<Filter>`, `detect::key<K>` and `detect::key<K, Filter>`. |
 | K18 | A keyed `agc`'s design weighs the key's K channels: it is `agc_design<S, K>`, its power's scale following the count it sums, so a key's channel can be left out as an input's can today. |
 | K19 | The C ABI has an eighth kind of row, a chain whose stage takes a key: the key's values and its count after `written`, then any controls as the seventh kind has them. The seventh kind is left as it is. |
+| K21 | A detector's filter may have a latency. The detection is then late by it, and the stage's card states it as a limit; a short FIR high-pass is a common de-esser's filter. |
+| K22 | `agc`'s weighting written alone, as every `agc` is written today, stays a spelling of `detect::input<W>`, so no `agc` changes its type; the library's own pages write the `detect` form. |
+| K23 | K16's "no held form" means that the key is not held at its last level: a keyed stage's `run_held` reads its key as silence, the chain keeps no zeros of its own for a key, and a flush calls the form it calls today. |
 | K20 | The key's pull requests land in this order: the detector stage (`detect::input<Filter>`), which changes no contract; the key's port and the chain's entries, over fixtures; the keyed `compressor`, `expander` and `agc` in every format; then the harness, the example, the C ABI's section, the notebook and the guide's page. |
 
 
@@ -243,11 +247,9 @@ the audio and then `run_held` over the delay's tail, bit for bit (`chain_check`,
 stage with controls holds them in `run_held` as a controlled stage does, its key silent, as
 `control.md` 3.7 has a flush hold a control.
 
-K16 says that a keyed stage has no held form, and this reads it as the answer it was to the
-outline's Q4: the key is not held at its last level. The stage's `run_held` holds no key; it is
-the form the chain already calls in a flush, and reads its key as silence. If K16 means that a
-keyed stage has no `run_held` at all, the chain feeds each keyed stage a key of zeros, a block
-of K values a frame in its workspace beside the zeros it feeds its input, and calls `run` (Q11).
+K16 says that a keyed stage has no held form, and K23 says what that means: the key is not
+held at its last level. The stage's `run_held` holds no key; it is the form the chain already
+calls in a flush, and reads its key as silence.
 
 What silence does is each stage's own (`measure silent`): a compressor's reduction releases to 0,
 its gain its make-up; an expander's closes to its range, so a keyed gate shuts; a leveler's gain
@@ -312,7 +314,7 @@ filter)` is the designer's.
 A frame-synchronous stage of ratio 1 over the detected signal's port: `port<S, Dc>` where `S`
 floats, `port<q4_27, Dc>` in fixed point (section 6), `Dc` the input's channels or the key's. In
 q15 and q31 it runs in place over the copy, or the stage does not compile, as `agc`'s weighting
-must. It takes no control and no key. It may have a latency (section 9, Q9): the detection is
+must. It takes no control and no key. It may have a latency (K21): the detection is
 then late by it, which the card states, and `measure late`'s numbers say what a late detection
 lets through.
 
@@ -339,7 +341,7 @@ the high-pass's two channels and the copy (253.7 against 224.3, `table` 2).
 `agc<S, Ch, Weighting, Block>`'s third argument takes the same forms: `detect::input<W>` and
 `detect::key<K, W>`, and `detect::key<K>`. A weighting written alone, as every `agc` is written
 today, is `detect::input<W>`, and `unweighted` is `detect::input<>`, so no `agc` changes its type
-(section 9, Q10).
+(K22).
 
 
 ## 5. Each keyed stage
@@ -525,22 +527,8 @@ D63 stands for the number the decision takes when it lands.
 
 ## 9. Questions for the maintainer
 
-The eight the outline put are answered as K13 to K20. Filling it in raised three.
-
-- **Q9.** May a detector's filter have a latency? Recommended: yes, the detection late by it and
-  the card's limit saying so (section 4.2), since a short FIR high-pass is a common de-esser's
-  filter and section 3.4 measures what lateness lets through. The other choice refuses a filter
-  whose exact latency is not 0, which keeps every recursive filter and loses the FIR.
-- **Q10.** `agc`'s weighting written alone, as every `agc` is today, stays a spelling of
-  `detect::input<W>`? Recommended: yes, so no `agc` changes its type (section 4.5); the library's
-  own pages write the `detect` form. The other choice is one spelling, `detect::input<W>`
-  everywhere, and every `agc` with a weighting written again.
-- **Q11.** K16's "no held form": is it, as section 3.5 reads it, that the key is not held, a
-  keyed stage's `run_held` reading its key as silence? Recommended: yes, since the chain then
-  needs no zeros of its own and a flush calls the form it calls today. The other reading has
-  the chain keep a block of zeros for each key in its workspace (64 frames of K values at the
-  chain's default block) and call `run` with them, and a keyed stage has no `run_held` unless it
-  also takes a control.
+None is open. The eight the outline put are answered as K13 to K20, and the three that filling
+it in raised as K21 to K23.
 
 
 ## 10. What the draft decided that no answer covers
@@ -568,7 +556,7 @@ By K20, four, each in CC's row after the oscillator's parts:
 
 1. **The detector.** `compressor` and `expander` take `Detect` and `Block`, with
    `detect::input<>` and `detect::input<F>`; `agc`'s third argument takes the `detect` forms
-   (Q10). No contract header changes: a stage with a filter is a stage as `agc` is. Its battery,
+   (K22). No contract header changes: a stage with a filter is a stage as `agc` is. Its battery,
    requirements, ratchet rows for a de-esser in `float` and q31, and the probe set's de-esser.
 2. **The key's port.** The traits, `port.h`'s entry, `check.h`, the chain's entries, refusals and
    slicing, `steady`, the holders' refusals and `generator_traits`', over fixtures; the contract

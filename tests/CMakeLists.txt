@@ -314,8 +314,9 @@ catenae_add_gtest_executable(catenae_tests_svf_control
 target_include_directories(catenae_tests_svf_control PRIVATE support fixtures ../examples)
 
 # The control input (CC): the control port, a stage's controls, the chain's entries that pass
-# them, the holders that carry or refuse them, events, and the harness's checks of each, each
-# failing on a fixture broken in its own way. An image of its own: the battery's is at the M55's
+# them, the holders that carry or refuse them, a generator's controls and the emit and inject that
+# carry them, events, and the harness's checks of each, each failing on a fixture broken in its own
+# way. An image of its own: the battery's is at the M55's
 # 2 MB of code at the audit level.
 catenae_add_gtest_executable(catenae_tests_control
     SOURCES
@@ -323,7 +324,8 @@ catenae_add_gtest_executable(catenae_tests_control
         support/catenae_test/floating_point.cpp
         test_control.cpp
         test_control_harness.cpp
-        test_control_holders.cpp)
+        test_control_holders.cpp
+        test_generator_controls.cpp)
 target_include_directories(catenae_tests_control PRIVATE support fixtures)
 
 # The units' stages (D61): octaves_to_frequency and the log domain's exp2 to q31 against their

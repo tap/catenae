@@ -26,6 +26,12 @@
 //                         broken in the way the event check exists to find.
 //   counter<Ch>           a generator: frame n is n on every channel; its event, jump, sets
 //                         the next frame's value to 100.
+//   leveled<Ch>           a generator with a control: frame n is g[n] n on every channel, g the
+//                         level control clamped as swept's, and at rest the level it is made
+//                         with, 1 unless given. Its state counts each frame's derivation of g.
+//   counted<Ch>           leveled's design for a control that does not move: frame n is g n.
+//   sloped<Ch>            a generator with two controls of two units: frame n is a[n] n + b[n],
+//                         a a level and b a phase, at rest 1 and 0.
 
 #ifndef CATENAE_TESTS_FIXTURES_CATENAE_FIXTURES_CONTROLLED_H
 #define CATENAE_TESTS_FIXTURES_CATENAE_FIXTURES_CONTROLLED_H
@@ -315,6 +321,129 @@ namespace catenae_fixtures {
         }
     };
 
+
+    /// A generator with a level control: frame n is g[n] n, once a frame for every channel.
+    template <std::size_t Ch>
+    class leveled {
+      public:
+        using output_port = catenae::port<float, Ch>;
+        using controls    = catenae::control_list<catenae::control_port<float, catenae::unit::level>>;
+
+        struct state {
+            float         frame;       // the next frame's index
+            float         g;           // the last frame's g
+            std::uint32_t derivations; // frames whose g was derived
+        };
+
+        /// At rest at level 1.
+        constexpr leveled() noexcept = default;
+
+        /// At rest at `level`: what the held form takes before any frame.
+        explicit constexpr leveled(float level) noexcept
+        : m_level(level) {}
+
+        void reset(state& st) const noexcept {
+            st.frame       = 0.0f;
+            st.g           = m_level;
+            st.derivations = 0;
+        }
+
+        void generate(state& st, catenae::span<float> out, catenae::span<const float> level) const noexcept {
+            for (std::size_t frame = 0; frame < out.size() / Ch; ++frame) {
+                st.g = swept_clamp(level[frame]);
+                ++st.derivations;
+                step(st, out, frame);
+            }
+        }
+
+        void generate_held(state& st, catenae::span<float> out) const noexcept {
+            if (st.derivations == 0) {
+                st.g = m_level; // the design set after a reset and before any frame
+            }
+            for (std::size_t frame = 0; frame < out.size() / Ch; ++frame) {
+                step(st, out, frame);
+            }
+        }
+
+      private:
+        static void step(state& st, catenae::span<float> out, std::size_t frame) noexcept {
+            for (std::size_t c = 0; c < Ch; ++c) {
+                out[frame * Ch + c] = st.g * st.frame;
+            }
+            st.frame += 1.0f;
+        }
+
+        float m_level = 1.0f;
+    };
+
+
+    /// leveled's design for a control that does not move: frame n is g n.
+    template <std::size_t Ch>
+    class counted {
+      public:
+        using output_port                   = catenae::port<float, Ch>;
+        static constexpr bool rests_at_zero = true;
+
+        struct state {
+            float frame; // the next frame's index
+        };
+
+        explicit constexpr counted(float g) noexcept
+        : m_g(g) {}
+
+        void generate(state& st, catenae::span<float> out) const noexcept {
+            for (std::size_t frame = 0; frame < out.size() / Ch; ++frame) {
+                for (std::size_t c = 0; c < Ch; ++c) {
+                    out[frame * Ch + c] = m_g * st.frame;
+                }
+                st.frame += 1.0f;
+            }
+        }
+
+      private:
+        float m_g;
+    };
+
+
+    /// A generator with a level and a phase control: frame n is a[n] n + b[n].
+    template <std::size_t Ch>
+    class sloped {
+      public:
+        using output_port = catenae::port<float, Ch>;
+        using controls    = catenae::control_list<catenae::control_port<float, catenae::unit::level>,
+                                                  catenae::control_port<float, catenae::unit::phase>>;
+
+        struct state {
+            float frame; // the next frame's index
+            float a;     // the last frame's level, or 1
+            float b;     // the last frame's phase, or 0
+        };
+
+        void reset(state& st) const noexcept {
+            st.frame = 0.0f;
+            st.a     = 1.0f;
+            st.b     = 0.0f;
+        }
+
+        void generate(state& st, catenae::span<float> out, catenae::span<const float> level,
+                      catenae::span<const float> phase) const noexcept {
+            for (std::size_t frame = 0; frame < out.size() / Ch; ++frame) {
+                st.a = level[frame];
+                st.b = phase[frame];
+                generate_held(st, out.subspan(frame * Ch, Ch));
+            }
+        }
+
+        void generate_held(state& st, catenae::span<float> out) const noexcept {
+            for (std::size_t frame = 0; frame < out.size() / Ch; ++frame) {
+                for (std::size_t c = 0; c < Ch; ++c) {
+                    out[frame * Ch + c] = st.a * st.frame + st.b;
+                }
+                st.frame += 1.0f;
+            }
+        }
+    };
+
 } // namespace catenae_fixtures
 
 
@@ -334,6 +463,15 @@ namespace catenae {
 
     template <std::size_t Ch>
     struct is_generator<catenae_fixtures::counter<Ch>> : std::true_type {};
+
+    template <std::size_t Ch>
+    struct is_generator<catenae_fixtures::leveled<Ch>> : std::true_type {};
+
+    template <std::size_t Ch>
+    struct is_generator<catenae_fixtures::counted<Ch>> : std::true_type {};
+
+    template <std::size_t Ch>
+    struct is_generator<catenae_fixtures::sloped<Ch>> : std::true_type {};
 
 } // namespace catenae
 

@@ -194,5 +194,9 @@ For the maintainer to decide. None was worked around by changing a contract.
    2026-12-09 as D61, *Controls and events* (`docs/design/control.md`).
 3. Storage the caller supplies for a state (T5), which is section 13's run-time delay.
 4. Whether `convert` learns `double`, so that the golden model can join a chain (T8).
+   Closed on 2026-12-10 with D62: `convert` stays among `float` and the fixed formats, and
+   `double` stays the golden model, compared with the other formats by a battery and kept out
+   of chains.
 5. Whether the two helpers become public, so that a stage of the reader's own has the
-   library's setters and `make()` (T14).
+   library's setters and `make()` (T14). Decided on 2026-12-10 with D62: `detail/with.h` and
+   `detail/made.h` become public, in a change of their own, before the `vco` is removed.

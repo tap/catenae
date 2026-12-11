@@ -199,13 +199,14 @@ are named, since two are not the editions the outline named.
   third section. He names no technique of running smaller blocks, and this document claims
   none from him; the second audit's reading found a block size of 1 in the chapter once, as
   what another conversion is equivalent to, and not as a technique (its note 51).
-- E. Brandt, "Hard sync without aliasing", ICMC 2001 (the author's PDF, four pages). Section 1:
-  in hard sync "whenever the master cycles around, it resets the phase of the slave
-  oscillator". Section 4.2 places an impulse where the slave's phase resets, at a fraction of a
-  frame given as an offset into an oversampled table; section 6.1 integrates it to a
-  band-limited step, and 6.3 is the minimum-phase one. It is cited for those. It does not say
-  how the fraction is found from the master's phase; that is section 8's to design, and S16's
-  reason for carrying the phase.
+- E. Brandt, "Hard sync without aliasing", ICMC 2001 (the author's PDF, four pages). Section 1
+  defines hard sync: each time one oscillator completes a cycle, it resets the phase of a
+  second. Here the first is the sync source and the second the synced oscillator. Section 4.2
+  places an impulse where the synced oscillator's phase resets, at a fraction of a frame given
+  as an offset into an oversampled table; section 6.1 integrates it to a band-limited step,
+  and 6.3 is the minimum-phase one. It is cited for those. It does not say how the fraction is
+  found from the sync source's phase; that is section 8's to design, and S16's reason for
+  carrying the phase.
 - MIDI Association and AMEI, M2-104-UM, *Universal MIDI Packet (UMP) Format and MIDI 2.0
   Protocol*, version 1.1.1 (2023-07-19), the version read; the outline named 1.1.2, which was
   not. Section 2.1 and its Table 4 (in 2.1.4): a packet is one to four 32-bit words, its size
@@ -2119,11 +2120,11 @@ Each is designed when its turn comes. What is here is what this design must leav
    controls...)` and `generate_held(state&, out)`. It needs the held form because an `emit`
    after a stage with a tail runs during a flush (3.7). `emit` and `inject` publish their
    generator's controls and pass them (3.3, 3.10). An oscillator's FM is a frequency, which may
-   be negative (S7). Its sync is the master's phase in half-cycles (S16): from the phase at a
-   frame and at the frame before, the slave finds that the master wrapped and where between the
-   two frames, and resets there. Brandt gives the band-limited step that is placed at that
-   fraction of a frame; how the fraction is taken from the two phases is this part's to design
-   and to measure.
+   be negative (S7). Its sync is the sync source's phase in half-cycles (S16): from the phase
+   at a frame and at the frame before, the synced oscillator finds that the sync source wrapped
+   and where between the two frames, and resets there. Brandt gives the band-limited step that
+   is placed at that fraction of a frame; how the fraction is taken from the two phases is this
+   part's to design and to measure.
 4. **A delay's time** at signal rate, once section 13's delay whose length is set at run time is
    designed (S17). It has no step in section 10.
 5. **A chain that holds the chain that makes its control** (S34). The last part of this work,

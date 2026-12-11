@@ -37,7 +37,7 @@ last, so rounding does not carry from frame to frame and the ramp ends on the go
 
 [REQUIREMENT]
 UID: CAT-GAIN-003
-TITLE: Any chunking
+TITLE: Any split into calls
 KIND: Promise
 WHEN: The input is cut into calls of any sizes, a ramp that spans calls included.
 THEN: The output is the same.

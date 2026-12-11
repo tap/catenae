@@ -53,9 +53,9 @@ namespace {
     using stft_test::expect_reconstructs;
     using stft_test::expected_frames;
     using stft_test::expected_samples;
-    using stft_test::run_chunked;
+    using stft_test::run_split;
 
-    /// One geometry's analysis: its numbers, and its frames bit for bit in any chunking.
+    /// One geometry's analysis: its numbers, and its frames bit for bit in any split into calls.
     template <typename S, std::size_t N, std::size_t Hop>
     void expect_frames(int& ran) {
         if constexpr (runs<S, N>()) {
@@ -72,7 +72,7 @@ namespace {
             const auto    in       = analyzer_test::noise<S>(ch * (Hop * (N / Hop + 5) + 7), 3);
             const auto    expected = expected_frames<S, N, Hop, ch>(in, stage.window());
             for (const std::size_t largest : {std::size_t{0}, std::size_t{1}, std::size_t{7}, Hop, 3 * Hop}) {
-                const auto got = run_chunked(stage, in, largest, 9);
+                const auto got = run_split(stage, in, largest, 9);
                 ASSERT_EQ(got.size(), expected.size()) << N << "/" << Hop << " " << largest;
                 EXPECT_EQ(std::memcmp(got.data(), expected.data(), got.size() * sizeof(got[0])), 0)
                     << N << "/" << Hop << " " << largest;
@@ -80,13 +80,13 @@ namespace {
             EXPECT_TRUE(catenae_test::reset_ignores_storage(stage, 4 * N));
             EXPECT_TRUE(catenae_test::counts_are_exact(stage, 4 * N));
             EXPECT_TRUE(catenae_test::arrival_numbers_hold(stage, true, 16));
-            EXPECT_TRUE(catenae_test::chunking_is_bit_exact(stage, 4 * N));
+            EXPECT_TRUE(catenae_test::splitting_is_bit_exact(stage, 4 * N));
             ++ran;
         }
     }
 
     // Each frame at a segment of the set is the forward of its last N samples times the window,
-    // bit for bit in any chunking, with the numbers a power of two's has.
+    // bit for bit in any split into calls, with the numbers a power of two's has.
     // @relation(CAT-STFT-001, scope=function)
     TYPED_TEST(stft_set, FramesAreTheWindowsForward) {
         using sample = TypeParam;
@@ -102,7 +102,7 @@ namespace {
 #endif
     }
 
-    /// One geometry's synthesis: its numbers, and its samples bit for bit in any chunking.
+    /// One geometry's synthesis: its numbers, and its samples bit for bit in any split into calls.
     template <typename S, std::size_t N, std::size_t Hop>
     void expect_samples(int& ran) {
         if constexpr (runs<S, N>()) {
@@ -121,14 +121,14 @@ namespace {
             std::memcpy(in.data(), spectra.data(), spectra.size() * sizeof(S));
             const auto expected = expected_samples<S, N, Hop, ch>(in, stage.window());
             for (const std::size_t largest : {std::size_t{0}, std::size_t{1}, std::size_t{4}}) {
-                const auto got = run_chunked(stage, in, largest, 11);
+                const auto got = run_split(stage, in, largest, 11);
                 ASSERT_EQ(got.size(), expected.size()) << N << "/" << Hop << " " << largest;
                 EXPECT_EQ(std::memcmp(got.data(), expected.data(), got.size() * sizeof(got[0])), 0)
                     << N << "/" << Hop << " " << largest;
             }
             EXPECT_TRUE(catenae_test::reset_ignores_storage(stage, frames));
             EXPECT_TRUE(catenae_test::counts_are_exact(stage, frames));
-            EXPECT_TRUE(catenae_test::chunking_is_bit_exact(stage, frames));
+            EXPECT_TRUE(catenae_test::splitting_is_bit_exact(stage, frames));
             ++ran;
         }
     }
@@ -151,7 +151,7 @@ namespace {
     }
 
     /// One geometry's pair: within its floor under every window, its latency N - Hop, its
-    /// chunking bit exact bare and in steady<>, and silence exactly after its tail.
+    /// any split into calls bit exact bare and in steady<>, and silence exactly after its tail.
     template <typename S, std::size_t N, std::size_t Hop>
     void expect_pair(double floor, int& ran) {
         if constexpr (runs<S, N>()) {
@@ -167,15 +167,15 @@ namespace {
             using steady_t         = decltype(steady_pair);
             static_assert(steady_t::is_frame_synchronous && steady_t::exact_latency == (catenae::ratio{N - 1, 1}),
                           "Hop - 1 frames later, and it says so");
-            EXPECT_TRUE(catenae_test::chunking_is_bit_exact(pair, 4 * N));
-            EXPECT_TRUE(catenae_test::chunking_is_bit_exact(steady_pair, 4 * N));
+            EXPECT_TRUE(catenae_test::splitting_is_bit_exact(pair, 4 * N));
+            EXPECT_TRUE(catenae_test::splitting_is_bit_exact(steady_pair, 4 * N));
             // The stft's N - 1, then the frames that bring the istft's N/Hop - 1 zero frames, at
             // most a hop's Hop - 1 more than their (N/Hop - 1) Hop.
             const std::size_t tail = pair.tail_frames();
             EXPECT_EQ(tail, (N - 1) + (N / Hop - 1) * Hop + (Hop - 1)) << N << "/" << Hop;
             std::vector<S> in = analyzer_test::noise<S>(Hop * 6, 23);
             in.resize(in.size() + (tail + Hop - 1) / Hop * Hop + Hop * 2, S{0});
-            const auto        out   = run_chunked(pair, in, 0, 0);
+            const auto        out   = run_split(pair, in, 0, 0);
             const std::size_t quiet = Hop * 6 + tail;
             for (std::size_t m = quiet; m < out.size(); ++m) {
                 ASSERT_EQ(out[m], S{0}) << N << "/" << Hop << " " << m;

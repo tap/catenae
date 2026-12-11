@@ -405,7 +405,7 @@ namespace {
         for (std::uint32_t seed = 1; seed <= 4; ++seed) {
             std::vector<joint>             zb(ch * histories);
             std::vector<raw>               got(in.size());
-            const std::vector<std::size_t> parts = catenae_test::chunks(frames, 97, seed);
+            const std::vector<std::size_t> parts = catenae_test::splits(frames, 97, seed);
             std::size_t                    at    = 0;
             for (const std::size_t n : parts) {
                 cd::biquad_fixed_block<raw, 4, ch, Saturate>(rows, k, zb.data(), in.data() + at * ch, n,
@@ -471,7 +471,7 @@ namespace {
     // ---- The stage ----
 
     // @relation(CAT-BIQUAD-006, scope=function)
-    TYPED_TEST(fixed_formats, TheStageRunsTheKernelInAnyChunkingAndInPlace) {
+    TYPED_TEST(fixed_formats, TheStageRunsTheKernelInAnySplitAndInPlace) {
         using raw                                      = catenae::storage_t<TypeParam>;
         constexpr std::size_t                   ch     = 2;
         const auto                              design = butterworth_at<TypeParam, 4>(0.1);
@@ -499,9 +499,9 @@ namespace {
         EXPECT_TRUE(catenae_test::reset_ignores_storage(one));
         EXPECT_TRUE(catenae_test::counts_are_exact(one));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(one, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(one));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(one));
         EXPECT_TRUE(catenae_test::reset_ignores_storage(eighth));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(eighth));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(eighth));
     }
 
     // @relation(CAT-BIQUAD-006, scope=function)

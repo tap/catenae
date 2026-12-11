@@ -226,18 +226,18 @@ namespace {
         EXPECT_TRUE(catenae_test::reset_ignores_storage(lead_only));
         EXPECT_TRUE(catenae_test::counts_are_exact(lead_only));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(lead_only, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(lead_only));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(lead_only));
         EXPECT_TRUE(catenae_test::reset_ignores_storage(blocks));
         EXPECT_TRUE(catenae_test::counts_are_exact(blocks));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(blocks, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(blocks));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(blocks));
         EXPECT_TRUE(catenae_test::counts_are_exact(mixed));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(mixed, false));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(mixed));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(mixed));
         EXPECT_TRUE(catenae_test::reset_ignores_storage(stages));
         EXPECT_TRUE(catenae_test::counts_are_exact(stages));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(stages, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(stages));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(stages));
     }
 
     // @relation(CAT-CHAIN-004, scope=function)
@@ -299,7 +299,7 @@ namespace {
         // The run between shares, and writes what four separate buffers would.
         constexpr run_between r{segmented_stage<2, 4>{}, catenae::gain<float, 2>{0.25f, 0},
                                 catenae::gain<float, 2>{4.0f, 0}, segmented_stage<2, 4>{}};
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(r));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(r));
         const std::vector<float> through = run_in_calls(r, in, 64);
         ASSERT_EQ(through.size(), in.size());
         EXPECT_EQ(std::memcmp(through.data(), in.data(), in.size() * sizeof(float)), 0);
@@ -671,7 +671,7 @@ namespace {
         static_assert(sizeof(chunked_t::workspace) < sizeof(decltype(c)::workspace), "buffers sized from the block");
         const std::vector<float> in = ramp_input(2 * 301);
         EXPECT_EQ(run_in_calls(blocked, in, 300), run_in_calls(c, in, 300));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(blocked));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(blocked));
         constexpr auto rebased = catenae::with_chunk<64>(blocked);
         static_assert(decltype(rebased)::chunk == 64, "and back");
     }

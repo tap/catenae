@@ -20,7 +20,7 @@ rejection.
 **The design is paid for at start-up.** The M33 has no double-precision unit. A 63-tap
 low-pass designed at run time costs it 795,684 instructions (`callmax_design_fir_f32_63`,
 [Bench run 45866666441](https://github.com/tap/catenae/actions/runs/45866666441),
-`bench/README.md`, "What an FIR design's make() costs"). The M55, which has one, takes
+`bench/README.md`, "What an FIR design's from_spec() costs"). The M55, which has one, takes
 19,018: a ratio of 42. The M33's image also links the software double routines the
 link-stage gate exists to catch.
 

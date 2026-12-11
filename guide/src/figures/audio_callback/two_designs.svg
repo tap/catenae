@@ -3,8 +3,8 @@
   "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
 <!-- Drawn by notebooks/audio_callback.ipynb: scripts/notebooks.py execute audio_callback draws it again. -->
 <svg role="img" aria-labelledby="title desc" xmlns:xlink="http://www.w3.org/1999/xlink" width="587.27952pt" height="299.27952pt" viewBox="0 0 587.27952 299.27952" xmlns="http://www.w3.org/2000/svg" version="1.1">
- <title id="title">The strip&#x27;s low-pass: its table design and make(0.02)</title>
- <desc id="desc">Magnitude responses of the order-4 Butterworth low-pass in the example strip: the table design, cutoff 0.1 cycles per sample, and the design make(0.02) returns; each is 3.01 dB down at its cutoff. The example&#x27;s tone at 0.05 passes the first at 1.00 and the second at 0.02, -32.1 dB. Past one half there is no filter, and make(0.7) returns out_of_range.</desc>
+ <title id="title">The channel strip&#x27;s low-pass: its table design and one made at 0.02</title>
+ <desc id="desc">Magnitude responses of the order-4 Butterworth low-pass in the example channel strip: the table design, cutoff 0.1 cycles per sample, and the design from_spec() returns at 0.02; each is 3.01 dB down at its cutoff. The example&#x27;s tone at 0.05 passes the first at 1.00 and the second at 0.02, -32.1 dB. Past one half there is no filter, and from_spec() at 0.7 returns out_of_range.</desc>
  <defs>
   <style type="text/css">svg { --surface: #faf5ec; --ink: #2b1d14; --ink2: #6b5646; --base: #dccfbd; --grid: #ede4d6; --turquoise: #1e9a98; --terracotta: #c4522c; --plum: #7d4a9a; --ochre: #a87a0c; --sky: #2f6aa8; --tier1: #6dbdba; --tier2: #2f9f9c; --tier3: #1a7a78; --tier4: #0d5150; --turquoise-label: #037372; --terracotta-label: #b24219; --plum-label: #7d4a9a; --ochre-label: #866003; --sky-label: #2e69a7; --tier1-label: #1a7270; --tier2-label: #037371; --tier3-label: #0a7270; --tier4-label: #0d5150; }
   @media (prefers-color-scheme: dark) { svg { --surface: #1f1915; --ink: #f3ebdf; --ink2: #c4b29e; --base: #4a3d33; --grid: #2d2520; --turquoise: #22a39f; --terracotta: #e2724a; --plum: #8f62b8; --ochre: #c08c24; --sky: #5f9be0; --tier1: #14605f; --tier2: #1e9a98; --tier3: #5cc2bf; --tier4: #a3e0dd; --turquoise-label: #22a39f; --terracotta-label: #e2724a; --plum-label: #a779d1; --ochre-label: #c08c24; --sky-label: #5f9be0; --tier1-label: #539896; --tier2-label: #229c9a; --tier3-label: #5cc2bf; --tier4-label: #a3e0dd; } }</style>
@@ -457,16 +457,16 @@ L 578.63952 257.255243
     <text style="font-size: 8.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--terracotta-label, #b24219)" x="322.296708" y="107.843277" transform="rotate(-0 322.296708 107.843277)">0.02</text>
    </g>
    <g id="patch_6">
-    <path d="M 548.050906 141.165015 
-Q 556.052044 141.165015 563.158756 141.165015 
+    <path d="M 548.04706 141.165015 
+Q 556.049908 141.165015 563.158329 141.165015 
 " style="fill: none; stroke: var(--ink2, #6b5646); stroke-width: 0.8; stroke-linecap: round"/>
-    <path d="M 559.758756 139.465015 
-L 563.158756 141.165015 
-L 559.758756 142.865015 
+    <path d="M 559.758329 139.465015 
+L 563.158329 141.165015 
+L 559.758329 142.865015 
 " style="fill: none; stroke: var(--ink2, #6b5646); stroke-width: 0.8; stroke-linecap: round"/>
    </g>
    <g id="text_21">
-    <text style="font-size: 8.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; fill: var(--ink2, #6b5646)" transform="translate(501.469247 133.972388)">make(0.7):</text>
+    <text style="font-size: 8.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; fill: var(--ink2, #6b5646)" transform="translate(468.942137 133.972388)">from_spec() at 0.7:</text>
     <text style="font-size: 8.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; fill: var(--ink2, #6b5646)" transform="translate(489.374012 144.257056)">out_of_range,</text>
     <text style="font-size: 8.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; fill: var(--ink2, #6b5646)" transform="translate(491.864247 154.541724)">past one half</text>
    </g>
@@ -476,10 +476,10 @@ L 559.758756 142.865015
    <g id="legend_1">
     <g id="patch_7">
      <path d="M 58.056035 253.005243 
-L 216.417676 253.005243 
-Q 218.117676 253.005243 218.117676 251.305243 
-L 218.117676 223.085907 
-Q 218.117676 221.385907 216.417676 221.385907 
+L 251.680723 253.005243 
+Q 253.380723 253.005243 253.380723 251.305243 
+L 253.380723 223.085907 
+Q 253.380723 221.385907 251.680723 221.385907 
 L 58.056035 221.385907 
 Q 56.356035 221.385907 56.356035 223.085907 
 L 56.356035 251.305243 
@@ -494,7 +494,7 @@ L 76.756035 230.045282
 " style="fill: none; stroke: var(--turquoise, #1e9a98); stroke-width: 1.4; stroke-linecap: square"/>
     </g>
     <g id="text_23">
-     <text style="font-size: 8.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--ink2, #6b5646)" x="83.556035" y="233.020282" transform="rotate(-0 83.556035 233.020282)">the table, make(0.1) printed once</text>
+     <text style="font-size: 8.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--ink2, #6b5646)" x="83.556035" y="233.020282" transform="rotate(-0 83.556035 233.020282)">the table, from_spec() at 0.1, printed once</text>
     </g>
     <g id="line2d_36">
      <path d="M 59.756035 244.57995 
@@ -503,7 +503,7 @@ L 76.756035 244.57995
 " style="fill: none; stroke: var(--terracotta, #c4522c); stroke-width: 1.4; stroke-linecap: square"/>
     </g>
     <g id="text_24">
-     <text style="font-size: 8.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--ink2, #6b5646)" x="83.556035" y="247.55495" transform="rotate(-0 83.556035 247.55495)">make(0.02), at run time</text>
+     <text style="font-size: 8.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--ink2, #6b5646)" x="83.556035" y="247.55495" transform="rotate(-0 83.556035 247.55495)">from_spec() at 0.02, at run time</text>
     </g>
    </g>
   </g>

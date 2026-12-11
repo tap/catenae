@@ -569,7 +569,8 @@ FIR's `from_taps()` and the constant tables' private builders `build()`; the gui
 `channel_strip`; and *block* is gone in every sense: what one call passes is a *buffer*, a stage
 that takes a group of frames at a time a *segmented stage* (the FFT FIR's `Block` its `Hop`), a
 buffer whose count of frames is in its type a *fixed extent*, and the most frames a chain hands its
-stages at a time its *chunk* (`with_chunk<N>`, `chunked_chain`, `chain::chunk`). Earlier text in this
+stages at a time its *chunk* (`with_chunk<N>`, `chunked_chain`, `chain::chunk`), and how a caller
+cuts its input into calls a *split* (`splitting_is_bit_exact`). Earlier text in this
 file, `PLAN.md` and `docs/` keeps the old words; new text uses these. The C ABI's names and the
 bench's record keys did not change.
 And what else the review left, the maintainer's choices the same day. `named<Name, Stage>`
@@ -775,6 +776,7 @@ python3 scripts/check_suppressions.py                        # D31, against docs
 python3 scripts/check_requirements.py                        # the trace: requirements/*.sdoc and the markers
 python3 scripts/check_budgets.py                             # the length budgets
 scripts/build_site.sh                                        # StrictDoc + Doxygen + mdBook, links checked
+guide/print/build.sh                                         # the guide's PDF, US Letter (pandoc 3.6.4, typst 0.13.1)
 CATENAE_TESTS="$(cat build/tests/catenae_test_images.txt)" scripts/build_site.sh   # with every image's results
 pip install -r notebooks/requirements.txt                    # the notebooks' pinned environment,
 sudo apt-get install fonts-inter                             # the figures' font (Inter), then
@@ -910,7 +912,7 @@ both builds; `tools/tablegen/` the table generators, whose outputs
 `tablegen.LogDomainTablesAreTheGeneratorsOutput`, `tablegen.IirTablesAreTheGeneratorsOutput`,
 `tablegen.BridgeTablesAreTheGeneratorsOutput`, `tablegen.ControlTablesAreTheGeneratorsOutput`; the
 asynchronous converter's banks, `src/async_bank_*.cpp`, `tablegen.AsyncBanksAreTheGeneratorsOutput`);
-`tools/reference/` the generators of the converters' scipy references; `scripts/` the checks and the harness; `guide/` the mdBook source and
+`tools/reference/` the generators of the converters' scipy references; `scripts/` the checks and the harness; `guide/` the mdBook source (`guide/print/` its print edition) and
 `docs/Doxyfile` the reference's, over the headers and `docs/contracts/` (the stage, chain,
 junction, mailbox and analyzer contract pages, the glossary, the card and requirement conventions),
 `requirements/` the StrictDoc documents of the requirements, `docs/design/` the design documents

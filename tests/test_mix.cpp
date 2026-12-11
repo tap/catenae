@@ -63,7 +63,7 @@ namespace {
         EXPECT_TRUE(catenae_test::reset_ignores_storage(three));
         EXPECT_TRUE(catenae_test::counts_are_exact(three));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(three, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(three));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(three));
     }
 
     // @relation(CAT-MIX-002, scope=function)
@@ -93,7 +93,7 @@ namespace {
         catenae::stage_traits<m_t>::reset(jump, st);
         jump.set_design(jump.design().with_matrix({0.0f, 1.0f, 1.0f, 0.0f}));
         EXPECT_EQ(run_mix(jump, st, {1.0f, 0.0f}), (std::vector<float>{0.0f, 1.0f}));
-        // A ramp across calls is the same in any chunking: one call of 100 against calls of 1 to 9.
+        // A ramp across calls is the same in any split into calls: one call of 100 against calls of 1 to 9.
         m_t            r{{0.25f, 0.5f, 0.75f, 1.0f}, 37};
         m_t::state     a{};
         m_t::state     b{};
@@ -109,7 +109,7 @@ namespace {
         std::vector<float> pieces(ramp_in.size());
         static_cast<void>(r.run(a, ws, catenae::span<const float>(ramp_in), catenae::span<float>(whole)));
         std::size_t at = 0;
-        for (const std::size_t n : catenae_test::chunks(100, 9, 3)) {
+        for (const std::size_t n : catenae_test::splits(100, 9, 3)) {
             static_cast<void>(r.run(b, ws, catenae::span<const float>(ramp_in.data() + 2 * at, 2 * n),
                                     catenae::span<float>(pieces.data() + 2 * at, 2 * n)));
             at += n;

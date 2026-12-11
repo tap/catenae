@@ -299,7 +299,7 @@ namespace {
         EXPECT_TRUE(catenae_test::reset_ignores_storage(stage));
         EXPECT_TRUE(catenae_test::counts_are_exact(stage));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(stage, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(stage));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(stage));
     }
 
     // @relation(CAT-COMPRESSOR-002, scope=function)
@@ -496,7 +496,7 @@ namespace {
             EXPECT_TRUE(catenae_test::reset_ignores_storage(stage));
             EXPECT_TRUE(catenae_test::counts_are_exact(stage));
             EXPECT_TRUE(catenae_test::arrival_numbers_hold(stage, true));
-            EXPECT_TRUE(catenae_test::chunking_is_bit_exact(stage));
+            EXPECT_TRUE(catenae_test::splitting_is_bit_exact(stage));
         }
     }
 
@@ -659,7 +659,7 @@ namespace {
         EXPECT_TRUE(catenae_test::reset_ignores_storage(stage));
         EXPECT_TRUE(catenae_test::counts_are_exact(stage));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(stage, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(stage));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(stage));
         // In place.
         std::vector<TypeParam> io = in;
         {

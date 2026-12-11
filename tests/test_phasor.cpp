@@ -220,7 +220,7 @@ namespace {
             EXPECT_TRUE(catenae_test::reset_ignores_storage(e, 1000));
             EXPECT_TRUE(catenae_test::counts_are_exact(e, 2000));
             EXPECT_TRUE(catenae_test::arrival_numbers_hold(e, true, 64));
-            EXPECT_TRUE(catenae_test::chunking_is_bit_exact(e, 1500));
+            EXPECT_TRUE(catenae_test::splitting_is_bit_exact(e, 1500));
         }
         {
             using controlled  = catenae::phasor<sample, phasor_control::frequency>;
@@ -230,7 +230,7 @@ namespace {
             };
             const auto sig = catenae_test::signals(moving);
             EXPECT_TRUE(catenae_test::reset_ignores_storage(e, 1000, sig));
-            EXPECT_TRUE(catenae_test::chunking_is_bit_exact(e, 1500, sig));
+            EXPECT_TRUE(catenae_test::splitting_is_bit_exact(e, 1500, sig));
             const sample steady = sample(0.0377);
             EXPECT_TRUE(catenae_test::steady_control_is_its_design(
                 e, catenae_test::signals([steady](std::size_t) { return steady; }),

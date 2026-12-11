@@ -54,7 +54,7 @@ KIND: Promise
 WHEN: A chain is run by the generic tests a stage runs.
 THEN: >>>
 It passes them: reset over any bytes, the counts, the arrival numbers by counting, and
-bit-identity under any chunking.
+bit-identity under any split into calls.
 <<<
 
 [REQUIREMENT]

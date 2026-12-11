@@ -185,7 +185,7 @@ namespace {
     // 64 at 200 ppm (16 frames every 1.67 s) swings it by tens of ppm, and 32 beside 32 (32 frames
     // every 3.33 s) by over a hundred; locked, served, and right over whole beats all the same.
     // @relation(CAT-ASYNC-001, CAT-ASYNC-009, scope=function)
-    TEST(async, WholeBlocksThatBeatSlowlyMoveTheEstimate) {
+    TEST(async, WholePushesThatBeatSlowlyMoveTheEstimate) {
         for (const double ppm : {200.0, -200.0}) {
             const sim::outcome usb = run<64, 48>({64}, ppm);
             EXPECT_TRUE(sim::locks(usb, ppm, 5.0, k_within, 48.0 + 8.0)) << "48 beside 64, " << ppm;

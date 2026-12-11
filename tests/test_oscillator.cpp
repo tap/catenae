@@ -734,14 +734,14 @@ namespace {
             EXPECT_TRUE(catenae_test::reset_ignores_storage(e, 1000));
             EXPECT_TRUE(catenae_test::counts_are_exact(e, 2000));
             EXPECT_TRUE(catenae_test::arrival_numbers_hold(e, true, 64));
-            EXPECT_TRUE(catenae_test::chunking_is_bit_exact(e, 1500));
+            EXPECT_TRUE(catenae_test::splitting_is_bit_exact(e, 1500));
         }
         {
             using osc_t = catenae::oscillator<sample, 2, k_frequency>;
             const catenae::emit<2, osc_t> e{osc_t(d)};
             const auto                    sig = catenae_test::signals(moving_f);
             EXPECT_TRUE(catenae_test::reset_ignores_storage(e, 1000, sig));
-            EXPECT_TRUE(catenae_test::chunking_is_bit_exact(e, 1500, sig));
+            EXPECT_TRUE(catenae_test::splitting_is_bit_exact(e, 1500, sig));
             const sample   steady = sample(0.0377);
             design<sample> free   = d;
             free.frequency        = oscillator_test::increment_of(steady) / 4294967296.0;
@@ -760,7 +760,7 @@ namespace {
             const catenae::emit<2, osc_t> e{osc_t(d)};
             const auto                    sig = catenae_test::signals(moving_s);
             EXPECT_TRUE(catenae_test::reset_ignores_storage(e, 1000, sig));
-            EXPECT_TRUE(catenae_test::chunking_is_bit_exact(e, 1500, sig));
+            EXPECT_TRUE(catenae_test::splitting_is_bit_exact(e, 1500, sig));
             EXPECT_TRUE(catenae_test::steady_control_is_its_design(
                 e, catenae_test::signals([](std::size_t) { return sample(0.4); }),
                 catenae::emit<2, catenae::oscillator<sample, 2>>{catenae::oscillator<sample, 2>(d)}, 0.0));
@@ -775,7 +775,7 @@ namespace {
             const catenae::emit<2, osc_t> e{osc_t(d)};
             const auto                    sig = catenae_test::signals(moving_f, moving_s);
             EXPECT_TRUE(catenae_test::reset_ignores_storage(e, 1000, sig));
-            EXPECT_TRUE(catenae_test::chunking_is_bit_exact(e, 1500, sig));
+            EXPECT_TRUE(catenae_test::splitting_is_bit_exact(e, 1500, sig));
             const sample rest = osc_t(d).rest_frequency();
             EXPECT_TRUE(catenae_test::held_is_run_repeating(
                 e, sig,

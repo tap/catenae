@@ -161,14 +161,14 @@ namespace {
         EXPECT_TRUE(catenae_test::reset_ignores_storage(blocks));
         EXPECT_TRUE(catenae_test::counts_are_exact(blocks));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(blocks, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(blocks));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(blocks));
         const steady<trails> trailing{k_trails};
         EXPECT_TRUE(catenae_test::reset_ignores_storage(trailing));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(trailing));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(trailing));
         const auto in_a_chain = steady<nest_7_5>{k_7_5} | catenae::gain<float, 1>{0.5f, 0};
         EXPECT_TRUE(catenae_test::reset_ignores_storage(in_a_chain));
         EXPECT_TRUE(catenae_test::counts_are_exact(in_a_chain));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(in_a_chain));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(in_a_chain));
     }
 
     // @relation(CAT-STEADY-003, scope=function)

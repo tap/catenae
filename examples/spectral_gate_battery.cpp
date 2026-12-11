@@ -34,7 +34,7 @@ namespace {
         EXPECT_TRUE(catenae_test::reset_ignores_storage(stage, 400));
         EXPECT_TRUE(catenae_test::counts_are_exact(stage, 400));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(stage, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(stage, 400));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(stage, 400));
     }
 
     // The design's numbers: a full-scale sine's bin is n/4, and the dB are tenths of decades.

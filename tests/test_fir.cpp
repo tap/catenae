@@ -109,15 +109,15 @@ namespace {
         each_channel_by_the_kernel<TypeParam, 63, 3>(design<TypeParam, 63>(fir_lowpass{0.1, 60.0}));
         each_channel_by_the_kernel<TypeParam, 1, 2>(design<TypeParam, 1>(fir_lowpass{0.1, 60.0}));
         each_channel_by_the_kernel<TypeParam, 300, 2>(design<TypeParam, 300>(fir_bandpass{0.05, 0.2, 80.0}));
-        // The generic tests: reset over any storage, the counts, the arrival numbers, any chunking.
+        // The generic tests: reset over any storage, the counts, the arrival numbers, any split into calls.
         const catenae::fir<TypeParam, 2, 15>  short_one(design<TypeParam, 15>(fir_highpass{0.3, 40.0}));
         const catenae::fir<TypeParam, 1, 300> long_one(design<TypeParam, 300>(fir_lowpass{0.05, 80.0}));
         EXPECT_TRUE(catenae_test::reset_ignores_storage(short_one));
         EXPECT_TRUE(catenae_test::counts_are_exact(short_one));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(short_one, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(short_one));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(short_one));
         EXPECT_TRUE(catenae_test::reset_ignores_storage(long_one));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(long_one));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(long_one));
     }
 
     /// Whether two floats are one value, without ==.

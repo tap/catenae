@@ -151,7 +151,7 @@ namespace {
         const auto h    = taps<S, Taps>(5u + Taps);
         const auto once = by_frames<S, Taps, Ch>(h, in);
         for (const std::uint32_t seed : {1u, 2u}) {
-            const std::vector<std::size_t> sizes = catenae_test::chunks(frames, 2 * Taps + 3, seed);
+            const std::vector<std::size_t> sizes = catenae_test::splits(frames, 2 * Taps + 3, seed);
             for (const bool in_place : {false, true}) {
                 const auto blocks = by_blocks<S, Taps, Ch>(h, in, sizes, in_place);
                 ASSERT_EQ(std::memcmp(blocks.data(), once.data(), once.size() * sizeof(S)), 0)

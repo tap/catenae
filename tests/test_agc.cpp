@@ -315,7 +315,7 @@ namespace {
             model<sample, 2>    md{stage->design().numbers()};
             std::vector<sample> y  = in_place ? x : std::vector<sample>(x.size(), sample{0});
             std::size_t         at = 0;
-            for (const std::size_t n : catenae_test::chunks(frames, 300, 9)) {
+            for (const std::size_t n : catenae_test::splits(frames, 300, 9)) {
                 ASSERT_EQ(r.run((in_place ? y.data() : x.data()) + at * 2, y.data() + at * 2, n), n);
                 for (std::size_t f = at; f < at + n; ++f) {
                     md.detect(x.data() + f * 2);
@@ -338,7 +338,7 @@ namespace {
         EXPECT_TRUE(catenae_test::reset_ignores_storage(stage));
         EXPECT_TRUE(catenae_test::counts_are_exact(stage));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(stage, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(stage));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(stage));
     }
 
     // @relation(CAT-AGC-011, CAT-AGC-013, scope=function)
@@ -364,7 +364,7 @@ namespace {
         running<Stage>        r(stage);
         std::vector<T>        y  = in_place ? x : std::vector<T>(x.size(), T{0});
         std::size_t           at = 0;
-        for (const std::size_t n : catenae_test::chunks(x.size() / ch, 211, seed)) {
+        for (const std::size_t n : catenae_test::splits(x.size() / ch, 211, seed)) {
             r.run((in_place ? y.data() : x.data()) + at * ch, y.data() + at * ch, n);
             at += n;
         }

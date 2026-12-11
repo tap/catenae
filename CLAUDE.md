@@ -569,7 +569,8 @@ FIR's `from_taps()` and the constant tables' private builders `build()`; the gui
 `channel_strip`; and *block* is gone in every sense: what one call passes is a *buffer*, a stage
 that takes a group of frames at a time a *segmented stage* (the FFT FIR's `Block` its `Hop`), a
 buffer whose count of frames is in its type a *fixed extent*, and the most frames a chain hands its
-stages at a time its *chunk* (`with_chunk<N>`, `chunked_chain`, `chain::chunk`). Earlier text in this
+stages at a time its *chunk* (`with_chunk<N>`, `chunked_chain`, `chain::chunk`), and how a caller
+cuts its input into calls a *split* (`splitting_is_bit_exact`). Earlier text in this
 file, `PLAN.md` and `docs/` keeps the old words; new text uses these. The C ABI's names and the
 bench's record keys did not change.
 And what else the review left, the maintainer's choices the same day. `named<Name, Stage>`

@@ -91,7 +91,7 @@ namespace {
         }
     };
 
-    /// 1:1, adding the number of calls so far to each frame: its output depends on the chunking.
+    /// 1:1, adding the number of calls so far to each frame: its output depends on the split into calls.
     class call_counter : public running_sum<false> {
       public:
         static constexpr bool rests_at_zero = true;
@@ -186,7 +186,7 @@ namespace {
         EXPECT_TRUE(catenae_test::reset_ignores_storage(stage));
         EXPECT_TRUE(catenae_test::counts_are_exact(stage));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(stage, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(stage));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(stage));
     }
 
     // @relation(CAT-STAGE-009, CAT-STAGE-010, CAT-STAGE-011, CAT-STAGE-012, scope=function)
@@ -228,8 +228,8 @@ namespace {
     }
 
     // @relation(CAT-STAGE-012, scope=function)
-    TEST(harness, ChunkingTestCatchesCallDependentOutput) {
-        EXPECT_FALSE(catenae_test::chunking_is_bit_exact(call_counter{}));
+    TEST(harness, SplittingTestCatchesCallDependentOutput) {
+        EXPECT_FALSE(catenae_test::splitting_is_bit_exact(call_counter{}));
         EXPECT_TRUE(catenae_test::reset_ignores_storage(call_counter{}));
         EXPECT_TRUE(catenae_test::counts_are_exact(call_counter{}));
     }

@@ -248,14 +248,14 @@ namespace {
         EXPECT_TRUE(catenae_test::reset_ignores_storage(aligned));
         EXPECT_TRUE(catenae_test::counts_are_exact(aligned));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(aligned, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(aligned));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(aligned));
         const parallel<up2_toy<1>, up2_toy<1>, align::by_caller> doubled{up2_toy<1>{}, up2_toy<1>{}};
         EXPECT_TRUE(catenae_test::counts_are_exact(doubled));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(doubled, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(doubled));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(doubled));
         const auto inside = catenae::gain<float, 3>{0.5f, 0} | aligned | catenae::gain<float, 3>{2.0f, 0};
         EXPECT_TRUE(catenae_test::reset_ignores_storage(inside));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(inside));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(inside));
     }
 
     // Planar ports, in and out.

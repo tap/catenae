@@ -22,8 +22,8 @@ WHEN: The stage runs from reset, its input cut into calls of any sizes.
 THEN: >>>
 Each channel's output is the circular convolution of each segment of 2 Hop samples (the hop
 before, then this one) with the design, by its spectrum, keeping the last Hop samples, written
-when the hop's last frame arrives: a hop whole, every channel alike, the same bits for any
-chunking. On the own engines the bits are the same on every target, float included.
+when the hop's last frame arrives: a hop whole, every channel alike, the same bits for any split
+into calls. On the own engines the bits are the same on every target, float included.
 <<<
 RATIONALE: >>>
 The last Hop samples of the circular convolution of a segment of 2 Hop are the linear

@@ -68,7 +68,7 @@ namespace {
         const trim_t named_stage{0.5f, 8};
         EXPECT_TRUE(catenae_test::counts_are_exact(named_stage));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(named_stage, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(named_stage));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(named_stage));
 
         // A chain of named stages is the chain of its stages: the same memory, the same bits.
         constexpr auto with_names = catenae::chain(trim_t{0.5f, 8}) | fader_t{0.25f, 0};

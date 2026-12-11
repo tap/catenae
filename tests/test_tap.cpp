@@ -86,7 +86,7 @@ namespace {
         EXPECT_TRUE(catenae_test::reset_ignores_storage(t));
         EXPECT_TRUE(catenae_test::counts_are_exact(t));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(t, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(t));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(t));
         // Out of place and in place, the input's bits.
         const std::vector<float> in = analyzer_test::noise<float>(2 * 300, 9);
         std::vector<float>       out(in.size());
@@ -160,10 +160,10 @@ namespace {
     TEST(tap, ItPassesAFixedPointPortThrough) {
         using t = catenae::tap<2, catenae::peak_meter<catenae::q31, 2, 16>>;
         const t q{};
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(q));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(q));
         EXPECT_TRUE(catenae_test::reset_ignores_storage(q));
         using fixture = catenae::tap<3, catenae_fixtures::peak_meter<3, 8>>;
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(fixture{}));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(fixture{}));
     }
 
     // @relation(CAT-TAP-004, scope=function)
@@ -177,7 +177,7 @@ namespace {
         // In a chain, with nothing written twice.
         constexpr auto metered = catenae::gain<float, 2>{0.5f, 0} | catenae::tap{catenae::rms_meter<float, 2, 16>{}};
         static_assert(decltype(metered)::is_frame_synchronous, "a tap is 1:1");
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(stereo));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(stereo));
     }
 
 } // namespace

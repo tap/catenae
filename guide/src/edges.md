@@ -51,8 +51,8 @@ The stages in the middle are from [Stages and chains](stages_and_chains.md).
 
 The chain's outer ports are *wire ports*, whose frames are counted in bytes. A stereo
 frame of `s24le_in32_msb` is 8 bytes, and one of `s24le_packed` is 6. The callback's two
-arrays are checked by the compiler against those ports, as the strip's `float` blocks
-were.
+arrays are checked by the compiler against those ports, as the channel strip's `float`
+buffers were.
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release

@@ -74,8 +74,8 @@ may ask for.
 The designer checks the design over the whole range. It reports the latency and the tails
 over the range and not at one cutoff, and in fixed point it refuses a range whose states
 it cannot hold. So the table in flash is the design for any value the control takes, and
-no designer runs while the filter does. The battery checks the table against `make()` on
-every CI leg.
+no designer runs while the filter does. The battery checks the table against `from_spec()`
+on every CI leg.
 
 Each frame the stage takes the filter's `g` from a fit of the control's value, one
 division, once for both channels. It calls no `tan` and nothing else of the maths
@@ -119,7 +119,7 @@ Both chains are constants, and the memory of each is static.
 {{#include ../../examples/lfo_sweep.cpp:callback}}
 ```
 
-The LFO's chain runs first and fills a block of 64 cutoffs. Its input is a block that
+The LFO's chain runs first and fills a buffer of 64 cutoffs. Its input is a buffer that
 `emit` counts and never reads. The filter's chain then takes the audio and, after `out`,
 the control, named by the stage it is for and its unit. A chain with several controls
 takes them in any order, and a call whose controls are not the chain's does not compile.

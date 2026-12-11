@@ -51,7 +51,7 @@ namespace example {
         0x1.111112p-8f, 0x1.555556p-2f, 0x1.555556p-5f, 0x1p+0f,
         {0x1.e839c4p+0f, 0x1.30a1f2p+9f, 102681, 8743, 0x1.7892ap-113f});
 
-    /// The filter, a constant: a static strip of it is built by constant initialisation.
+    /// The filter, a constant: a static chain of it is built by constant initialisation.
     inline constexpr lfo_filter_t lfo_filter{lfo_design};
     // ANCHOR_END: filter
 

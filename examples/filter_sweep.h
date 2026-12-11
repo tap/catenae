@@ -41,7 +41,7 @@ namespace example {
         sweep_design_t::from_table({{{0x1.279a76p-1f, 0x1p-2f, 0x0p+0f, 0x0p+0f, 0x1p+0f}}},
                                    {0x1.bb67acp-3f, 0x1.20acd6p+3f, 1584, 134, 0x1.8fac2ep-118f}, 64);
 
-    /// The filter as it starts, a constant: a static strip of it is built by constant
+    /// The filter as it starts, a constant: a static chain of it is built by constant
     /// initialisation.
     inline constexpr sweep_filter_t sweep_filter{sweep_low};
     // ANCHOR_END: filter

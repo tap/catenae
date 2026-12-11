@@ -164,7 +164,7 @@ of such a length does not compile:
 catenae: CMSIS-DSP's float FFT takes a power of two from 32 to 4096 (PLAN.md 7.2)
 ```
 
-At run time, `make()` returns `out_of_range`. The own engines take every power of two
+At run time, `from_spec()` returns `out_of_range`. The own engines take every power of two
 from 4 to 2^20. In `float` and `double` they also take 2^k times 3, 5 or 15 where that is
 a multiple of 8, from 24 to 2^20: 480 and 960 frames are 10 and 20 ms at 48 kHz. As
 constants, the powers of two end at 65536 and those other lengths at 16384. A back end
@@ -175,10 +175,10 @@ length outside its range. `fft_accepts<S>(n)` answers for the engine a format ha
 
 The own engines are the reference, and their output bits are pinned for each length. A
 back end's bits are its own. What it owes is the rest of the contract, and the parity
-battery (`tests/test_fft_backend.cpp`) runs it for every format a build gives a back
-end: the packing, the exp(-i) forward and its growth, the inverse's exponent, the
-boundary checks, the range `make()` states, plans that are constants and scratch that is
-only scratch, and the distance from the `double` engine.
+battery (`tests/test_fft_backend.cpp`) runs it for every format a build gives a back end:
+the packing, the exp(-i) forward and its growth, the inverse's exponent, the boundary
+checks, the range `from_spec()` states, plans that are constants and scratch that is only
+scratch, and the distance from the `double` engine.
 
 That distance is a number for each back end. The M55's Helium `float` measures at most
 1.59e-7 of the peak forward, 1.65e-7 inverse and 3.58e-7 on the round trip, from 32 to

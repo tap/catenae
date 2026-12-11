@@ -64,8 +64,8 @@ defines a stage includes `catenae/stage.h`.
 
 ### A level and a crest factor make a design
 
-`pink_noise`'s RMS level and crest factor are a *spec*. Its *design* is what `make()`
-makes of one, off the audio path, and `make()` can fail. The header's source is a
+`pink_noise`'s RMS level and crest factor are a *spec*. Its *design* is what `from_spec()`
+makes of one, off the audio path, and `from_spec()` can fail. The header's source is a
 constant, so `examples/test_signals.cpp` sets the design on a copy of it, `s_source`.
 
 ```cpp
@@ -127,7 +127,7 @@ The figure is the notebook's measurement, within those limits: its top octave ri
 
 ### A pilot under a programme
 
-`inject` is the other stage that holds a generator. It adds the generator's frames to
+`overlay` is the other stage that holds a generator. It adds the generator's frames to
 the audio passing through.
 
 ```cpp
@@ -142,8 +142,8 @@ stays within the tone's amplitude of that 0.125:
 pilot under a programme: the output is half the programme within 0.001000
 ```
 
-`inject` is 1:1 and in place, with a latency of exactly 0, as `emit` is. Its workspace
-is 64 generated frames: a call is taken a block at a time.
+`overlay` is 1:1 and in place, with a latency of exactly 0, as `emit` is. Its workspace
+is 64 generated frames: a call is taken a chunk at a time.
 
 ### A click reads a latency
 
@@ -171,7 +171,7 @@ after the `emit`.
 ```
 
 This chain reads `float` and writes `q15`, so it cannot run over one buffer. It is given
-a constant block of 64 floats, purely as its clock. Their values are never read.
+a constant buffer of 64 floats, purely as its clock. Their values are never read.
 
 ```cpp
 {{#include ../../examples/test_signals.cpp:sixteen_callback}}
@@ -219,11 +219,11 @@ scripts/ceilings.py measure --key m33 --build-dir build-size
   pilot's chain 28 and 1,032. Each callback reaches 176 bytes of stack, static and
   painted; their code is 874 and 826 bytes. The link-stage gate finds no software
   `double`.
-- **`pink_noise`'s `make()` is 803,888 instructions on the M33 at worst**, and 304 bytes
-  of stack by the static measure, 280 painted. It works in `double`, software on that
-  core; on the M55, whose unit has `double`, it is 17,009. One `make()` on the M33 costs
-  5,511 frames of the pink noise, 0.11 s at 48 kHz: hence `design_the_source` before the
-  audio starts.
+- **`pink_noise`'s `from_spec()` is 803,888 instructions on the M33 at worst**, and 304
+  bytes of stack by the static measure, 280 painted. It works in `double`, software on
+  that core; on the M55, whose unit has `double`, it is 17,009. One `from_spec()` on the
+  M33 costs 5,511 frames of the pink noise, 0.11 s at 48 kHz: hence `design_the_source`
+  before the audio starts.
 
 ## What a generator is not
 
@@ -233,7 +233,7 @@ scripts/ceilings.py measure --key m33 --build-dir build-size
   48 kHz, and xorshift32 is not a cryptographic source.
 
 The cards are on the pages of [`emit.h`](api/emit_8h.html),
-[`inject.h`](api/inject_8h.html), [`tone.h`](api/tone_8h.html),
+[`overlay.h`](api/overlay_8h.html), [`tone.h`](api/tone_8h.html),
 [`noise.h`](api/noise_8h.html), [`pink_noise.h`](api/pink__noise_8h.html) and
 [`impulse_train.h`](api/impulse__train_8h.html). The generator contract is
 [its own page](api/generator_contract.html).

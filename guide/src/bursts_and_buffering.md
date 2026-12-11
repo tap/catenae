@@ -2,16 +2,16 @@
 
 # Bursts and buffering
 
-An audio host calls your code with a block of frames and expects the same number back. It
-chooses the block's size, and it does not wait. Some processing cannot answer on those
-terms. A transform works on a whole block of its own size, and has nothing to give until
-it is full. This chapter's constraint is a callback that must return n frames for n,
-around a stage that works in blocks.
+An audio host calls your code with a buffer of frames and expects the same number back. It
+chooses the buffer's size, and it does not wait. Some processing cannot answer on those
+terms. A transform works on a group of frames of its own size, and has nothing to give
+until the group is whole. This chapter's constraint is a callback that must return n
+frames for n, around a *segmented stage*, one that takes its input a group at a time.
 
-The example is a block stage of 128 frames, standing in for a transform-domain region (an
-`stft`, a spectral gain and an `istft`, which [The transform domain](transform_domain.md)
-builds). It gathers 128 frames, then writes all 128 at once, halved. The host calls with
-64 frames.
+The example is a segmented stage of 128 frames, standing in for a transform-domain region
+(an `stft`, a spectral gain and an `istft`, which [The transform
+domain](transform_domain.md) builds). It gathers 128 frames, then writes all 128 at once,
+halved. The host calls with 64 frames.
 
 ## What you would naturally write
 
@@ -27,7 +27,7 @@ Both versions rest on the stage's ratio, which is not the whole fact. Here is wh
 stage says about itself.
 
 ```cpp
-{{#include ../../examples/block_region.h:region}}
+{{#include ../../examples/segmented_region.h:region}}
 ```
 
 `rate_ratio` is 1:1. The four members after it say how that output *arrives*, and that is
@@ -70,8 +70,8 @@ in, 512 out. The cost is in when the frames arrive, and a ratio cannot show that
 
 The queue is the right repair, and its two numbers are not a matter of taste. Start it too
 empty and it runs dry on some call. Make it too small and a burst does not fit. Which call
-fails depends on how the host's blocks fall against the stage's. A guess can pass every
-test you ran and fail on the first host that opens with one odd-sized call.
+fails depends on how the host's buffers fall against the stage's groups. A guess can pass
+every test you ran and fail on the first host that opens with one odd-sized call.
 
 The trace's last two columns are the queue with both numbers right. The rest of the
 chapter derives them.
@@ -80,8 +80,8 @@ chapter derives them.
 
 A stage publishes how its output arrives, as four numbers counted from its reset state.
 
-- `input_group` is the smallest block the stage always turns into exactly the frames it
-  owes. Here it is 128, the hop.
+- `input_group` is the smallest group of frames the stage always turns into exactly the
+  frames it owes. Here it is 128, the hop.
 - `max_shortfall` is how far the output can trail what is owed. Here, 127 frames: after
   127 frames in, nothing has come out.
 - `max_lead` is how far the output can run ahead. Here, 0.
@@ -97,18 +97,19 @@ A chain composes these numbers when its type is formed.
 {{#include ../../examples/bursts_and_buffering.cpp:bare}}
 ```
 
-### A block the chain cannot keep pace with
+### A buffer the chain cannot keep pace with
 
-Give that chain the host's blocks, a `std::array<float, 64>` in and another out, and
+Give that chain the host's buffers, a `std::array<float, 64>` in and another out, and
 GCC 13's first error is:
 
 ```text
-error: static assertion failed: catenae: a fixed block must be a whole number of the chain's input groups; wrap the chain in steady<>
+error: static assertion failed: catenae: a fixed extent must be a whole number of the chain's input groups; wrap the chain in steady<>
 ```
 
-Whole input groups are the only blocks the chain is certain to answer in full. The trace's
-silent call is refused before there is an image to run it. The case
-`tests/compile_fail/fixed_block_half_hop.cpp` pins the message on every CI leg.
+A `std::array`'s count of frames is in its type: it is a *fixed extent*. Whole input
+groups are the only buffers the chain is certain to answer in full. The trace's silent
+call is refused before there is an image to run it. The case
+`tests/compile_fail/fixed_extent_half_hop.cpp` pins the message on every CI leg.
 
 ### `steady`
 
@@ -158,10 +159,10 @@ checked by the compiler.
 ### What `steady` does not do
 
 It evens out the frame counts, not the work: every second call still carries a whole
-block's arithmetic.
+hop's arithmetic.
 
 It also costs its latency. A host whose callback is a whole number of hops, aligned to
-them, needs no `steady`. Two blocks of 128 frames pass the compile-time entry, and the
+them, needs no `steady`. Two buffers of 128 frames pass the compile-time entry, and the
 bare region answers each in full with nothing added.
 
 And it wraps only a 1:1 configuration. It evens out frames, not rates, and nothing else
@@ -169,9 +170,9 @@ compiles.
 
 ### The exact pull
 
-A callback also meets a block stage across a junction, the ring between two threads. It
-asks for n frames, and the region writes 128 at a time. `fed_by`, the pull side, fills the
-request exactly.
+A callback also meets a segmented stage across a junction, the ring between two threads.
+It asks for n frames, and the region writes 128 at a time. `fed_by`, the pull side, fills
+the request exactly.
 
 ```cpp
 {{#include ../../examples/bursts_and_buffering.cpp:pull}}
@@ -188,28 +189,28 @@ any state is 191, 64 plus the 127 the region can trail by, but each pull takes w
 so `fed_by` never finds frames the region holds unwritten. The producer pushes 64 at a
 time, so the junction's target is at least 128 + 64 - 1 = 191. Both are asserted.
 
-### Numbers that do not follow from the largest block
+### Numbers that do not follow from the largest group
 
-For a chain of block stages you would guess the largest block less one. The composed
-numbers say otherwise; these are pinned in `tests/test_steady.cpp`.
+For a chain of segmented stages you would guess the largest input group less one. The
+composed numbers say otherwise; these are pinned in `tests/test_steady.cpp`.
 
 | The configuration inside `steady` | Frames of priming |
 |---|--:|
-| A block of 128 | 127 |
-| A block of 96 before a block of 128 | 191 |
-| A block of 480 before a block of 512 | 959 |
-| A block of 7 before a block of 5 | 10 |
+| A group of 128 | 127 |
+| A group of 96 before a group of 128 | 191 |
+| A group of 480 before a group of 512 | 959 |
+| A group of 7 before a group of 5 | 10 |
 | Down by 2, writing on a pair's last frame, then up by 2 | 1 |
 | Down by 2, writing on a pair's first frame, then up by 2 | 0 |
 
-Block sizes that do not nest need more than the largest burst: 191 frames for 96 before
+Groups that do not nest need more than the largest burst: 191 frames for 96 before
 128, not 127. The last two rows have the same ratio and the same input group, and differ
 only in when the decimator writes. Writing late trails by a frame, and costs a frame of
 latency. Writing early never trails. It can only run ahead, so it costs no latency, only
 room in the FIFO for the frame it leads by.
 
 In each row the steady form reproduces the straight run exactly, at its stated delay, in
-every pattern of calls the tests try. One is a single odd call followed by full blocks,
+every pattern of calls the tests try. One is a single odd call followed by full buffers,
 the host that defeats a guess.
 
 ### What is checked, and when

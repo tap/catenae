@@ -14,8 +14,8 @@ You would compute new coefficients when the parameter changes and put them in th
 filter. Three versions of that are common. The audio thread reads the cutoff under a lock
 and computes the coefficients itself, a `tan` at each change, or at each frame for a
 smooth sweep. Or a control thread computes them and the audio thread swaps them in at
-its next callback. Or the swap is the whole of it, and the filter runs each block at
-that block's coefficients.
+its next callback. Or the swap is the whole of it, and the filter runs each buffer at
+that buffer's coefficients.
 
 The first has the audio thread wait on a lock, which
 [Threads and clocks](threads_and_clocks.md) rules out, and call the maths library on the
@@ -89,7 +89,7 @@ which the stage is to reach them, `ramp_frames`.
 ```
 
 The two ends of the sweep are tables in flash, and the battery checks each against
-`make()` on every CI leg. The filter starts from one as a constant, so a static strip
+`from_spec()` on every CI leg. The filter starts from one as a constant, so a static chain
 of it is built by constant initialisation and no designer runs at start-up.
 
 The designs between the ends are made while the filter runs, on another thread.
@@ -98,11 +98,11 @@ The designs between the ends are made while the filter runs, on another thread.
 {{#include ../../examples/filter_sweep.cpp:mailbox}}
 ```
 
-`make()` works in the stage's own type, so a `float` filter's designer links no software
-`double`, and it runs on the control thread, where its `tan` belongs. The design crosses
-in a mailbox, which [Threads and clocks](threads_and_clocks.md) introduces: neither side
-waits, and the newest design wins. The audio thread takes it at the top of its callback
-and calls `set_design()`, which is allowed between calls and nowhere else.
+`from_spec()` works in the stage's own type, so a `float` filter's designer links no
+software `double`, and it runs on the control thread, where its `tan` belongs. The design
+crosses in a mailbox, which [Threads and clocks](threads_and_clocks.md) introduces:
+neither side waits, and the newest design wins. The audio thread takes it at the top of
+its callback and calls `set_design()`, which is allowed between calls and nowhere else.
 
 **The stage ramps to the design it is given.** From the next frame each of a section's
 five numbers moves linearly to the new design's over `ramp_frames`. Each frame's number

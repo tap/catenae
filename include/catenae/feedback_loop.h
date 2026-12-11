@@ -435,6 +435,20 @@ class feedback_loop {
     /// One block: the references from the ring, the canceller or its bypass, Forward, the bus
     /// gain, the aux channels, and the feeds into the FIFO and the ring.
     void block(state& st, workspace& ws) const noexcept {
+        gather(st, ws);
+        cancel(st, ws);
+        const std::size_t made =
+            m_forward.run(st.forward, ws.forward, span<const value_type>(ws.between), span<value_type>(ws.feeds));
+        detail::check_audit(made == k_block, check::invariant);
+        duck(st, ws);
+        add_aux(st, ws);
+        put(st, ws);
+    }
+
+
+    /// The canceller's input: each frame's references B + d frames behind it in the ring, and the
+    /// gathered microphones.
+    void gather(const state& st, workspace& ws) const noexcept {
         constexpr std::size_t wide = k_refs + k_mics;
         const std::size_t     back = MaxDelay - m_design.delay; // B + d behind the next frame, in the ring
         for (std::size_t k = 0; k < k_block; ++k) {
@@ -446,26 +460,34 @@ class feedback_loop {
                 ws.into[k * wide + k_refs + m] = st.gathered[k * k_in + m];
             }
         }
+    }
+
+
+    /// The canceller's block, or open its bypass: silent references, each microphone as its
+    /// residual and no estimate.
+    void cancel(state& st, workspace& ws) const noexcept {
         if (m_design.closed) {
             const std::size_t made = m_canceller.run(st.canceller, ws.canceller, span<const value_type>(ws.into),
                                                      span<value_type>(ws.between));
             detail::check_audit(made == k_block, check::invariant);
+            return;
         }
-        else {
-            for (std::size_t k = 0; k < k_block; ++k) {
-                value_type* const to = ws.between.data() + k * k_mid;
-                for (std::size_t r = 0; r < k_refs; ++r) {
-                    to[r] = value_type{};
-                }
-                for (std::size_t m = 0; m < k_mics; ++m) {
-                    to[k_refs + m]          = ws.into[k * wide + k_refs + m];
-                    to[k_refs + k_mics + m] = value_type{};
-                }
+        constexpr std::size_t wide = k_refs + k_mics;
+        for (std::size_t k = 0; k < k_block; ++k) {
+            value_type* const to = ws.between.data() + k * k_mid;
+            for (std::size_t r = 0; r < k_refs; ++r) {
+                to[r] = value_type{};
+            }
+            for (std::size_t m = 0; m < k_mics; ++m) {
+                to[k_refs + m]          = ws.into[k * wide + k_refs + m];
+                to[k_refs + k_mics + m] = value_type{};
             }
         }
-        const std::size_t made =
-            m_forward.run(st.forward, ws.forward, span<const value_type>(ws.between), span<value_type>(ws.feeds));
-        detail::check_audit(made == k_block, check::invariant);
+    }
+
+
+    /// The guard's bus gain on the feeds, closed.
+    void duck(const state& st, workspace& ws) const noexcept {
         if constexpr (k_guarded) {
             if (m_design.closed) {
                 const value_type* const bus = Canceller::bus_gain(st.canceller);
@@ -476,6 +498,15 @@ class feedback_loop {
                 }
             }
         }
+        else {
+            static_cast<void>(st);
+            static_cast<void>(ws);
+        }
+    }
+
+
+    /// The aux channels through their mix, onto the feeds.
+    void add_aux(state& st, workspace& ws) const noexcept {
         if constexpr (Aux > 0) {
             for (std::size_t k = 0; k < k_block; ++k) {
                 for (std::size_t a = 0; a < Aux; ++a) {
@@ -489,8 +520,12 @@ class feedback_loop {
                 ws.feeds[i] = ws.feeds[i] + ws.aux.mixed[i];
             }
         }
-        put(st, ws);
+        else {
+            static_cast<void>(st);
+            static_cast<void>(ws);
+        }
     }
+
 
     /// The block's feeds into the FIFO after the frames it holds, and into the ring.
     static void put(state& st, const workspace& ws) noexcept {

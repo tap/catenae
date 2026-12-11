@@ -1125,115 +1125,156 @@ class howl_guard {
         }
         switch (s.mode) {
         case howl_guard_mode::arming:
-            if (s.trip) {
-                strike(s);
-                s.ok_run = 0;
-            }
-            else if (held) {
-                s.declared  = true;
-                s.timed_out = false;
-                enter(s, howl_guard_mode::open);
-            }
-            else if (s.in_mode >= n.timeout_ticks) {
-                s.timed_out = true;
-                if (n.capped && quiet) {
-                    enter(s, howl_guard_mode::open_capped);
-                }
-            }
+            step_arming(s, held, quiet);
             break;
         case howl_guard_mode::open:
-            if (s.trip) {
-                if (s.probation > 0) {
-                    strike(s);
-                }
-                enter(s, howl_guard_mode::ducked);
-            }
-            else if (lost) {
-                if (n.lost_in_probation_strikes && s.probation > 0) {
-                    strike(s);
-                }
-                enter(s, howl_guard_mode::ducked);
-            }
-            else {
-                if (s.probation > 0) {
-                    --s.probation;
-                }
-                if (s.strikes > 0 && ++s.decay >= n.decay_ticks) {
-                    --s.strikes;
-                    s.level = -n.strike_db * static_cast<real>(std::min(s.strikes, n.max_strikes));
-                    s.decay = 0;
-                }
-            }
+            step_open(s, lost);
             break;
         case howl_guard_mode::open_capped:
-            if (s.trip) {
-                if (s.probation > 0) {
-                    strike(s);
-                }
-                enter(s, howl_guard_mode::ducked);
-            }
-            else if (held) {
-                s.declared  = true;
-                s.timed_out = false;
-                enter(s, howl_guard_mode::releasing);
-            }
-            else if (s.probation > 0) {
-                --s.probation;
-            }
+            step_open_capped(s, held);
             break;
         case howl_guard_mode::ducked:
-            if (s.trip) {
-                s.hold   = 0;
-                s.ok_run = 0;
-            }
-            else {
-                s.hold = count(s.hold);
-                if (held) {
-                    s.declared  = true;
-                    s.timed_out = false;
-                    enter(s, howl_guard_mode::releasing);
-                }
-                else if (quiet && s.hold >= rearm_ticks(s)) {
-                    s.ok_seen    = false;
-                    s.rearm_hold = true;
-                    s.notok_run  = 0;
-                    s.rearms     = count(s.rearms);
-                    enter(s, howl_guard_mode::releasing);
-                }
-            }
+            step_ducked(s, held, quiet);
             break;
         case howl_guard_mode::releasing:
-            if (s.trip) {
-                strike(s);
-                enter(s, howl_guard_mode::ducked);
-            }
-            else if (lost) {
-                enter(s, howl_guard_mode::ducked);
-            }
-            else if (s.left == 0 && detail::guard_same(s.cur, restore_db(s))) {
-                if (s.latched) {
-                    enter(s, howl_guard_mode::latched);
-                }
-                else {
-                    enter(s, s.declared ? howl_guard_mode::open : howl_guard_mode::open_capped);
-                }
-            }
+            step_releasing(s, lost);
             break;
         case howl_guard_mode::latched:
-            if (!s.ok) {
-                s.latch_notok = true;
-            }
-            if (s.trip) {
-                enter(s, howl_guard_mode::ducked);
-            }
-            else if (s.latch_notok && held) {
-                s.latched  = false;
-                s.declared = true;
-                enter(s, howl_guard_mode::releasing);
-            }
+            step_latched(s, held);
             break;
         }
     }
+
+
+    /// Arming: a trip is a strike and starts the hold again; ok held and quiet declares; the
+    /// timeout leaves it unprotected, open under the cap where there is one.
+    void step_arming(detail::guard_microphone<real>& s, bool held, bool quiet) const noexcept {
+        if (s.trip) {
+            strike(s);
+            s.ok_run = 0;
+        }
+        else if (held) {
+            s.declared  = true;
+            s.timed_out = false;
+            enter(s, howl_guard_mode::open);
+        }
+        else if (s.in_mode >= m_numbers.timeout_ticks) {
+            s.timed_out = true;
+            if (m_numbers.capped && quiet) {
+                enter(s, howl_guard_mode::open_capped);
+            }
+        }
+    }
+
+
+    /// Open: a trip or a lost verdict ducks, a strike in probation; otherwise probation runs down
+    /// and the strikes decay.
+    void step_open(detail::guard_microphone<real>& s, bool lost) const noexcept {
+        const numbers_type& n = m_numbers;
+        if (s.trip) {
+            if (s.probation > 0) {
+                strike(s);
+            }
+            enter(s, howl_guard_mode::ducked);
+        }
+        else if (lost) {
+            if (n.lost_in_probation_strikes && s.probation > 0) {
+                strike(s);
+            }
+            enter(s, howl_guard_mode::ducked);
+        }
+        else {
+            if (s.probation > 0) {
+                --s.probation;
+            }
+            if (s.strikes > 0 && ++s.decay >= n.decay_ticks) {
+                --s.strikes;
+                s.level = -n.strike_db * static_cast<real>(std::min(s.strikes, n.max_strikes));
+                s.decay = 0;
+            }
+        }
+    }
+
+
+    /// Open under the cap: a trip ducks, a strike in probation; ok held and quiet declares.
+    void step_open_capped(detail::guard_microphone<real>& s, bool held) const noexcept {
+        if (s.trip) {
+            if (s.probation > 0) {
+                strike(s);
+            }
+            enter(s, howl_guard_mode::ducked);
+        }
+        else if (held) {
+            s.declared  = true;
+            s.timed_out = false;
+            enter(s, howl_guard_mode::releasing);
+        }
+        else if (s.probation > 0) {
+            --s.probation;
+        }
+    }
+
+
+    /// Ducked: a trip holds it; ok held and quiet releases; the re-arm timeout releases too, the
+    /// lost verdict then waiting for ok held.
+    void step_ducked(detail::guard_microphone<real>& s, bool held, bool quiet) const noexcept {
+        if (s.trip) {
+            s.hold   = 0;
+            s.ok_run = 0;
+            return;
+        }
+        s.hold = count(s.hold);
+        if (held) {
+            s.declared  = true;
+            s.timed_out = false;
+            enter(s, howl_guard_mode::releasing);
+        }
+        else if (quiet && s.hold >= rearm_ticks(s)) {
+            s.ok_seen    = false;
+            s.rearm_hold = true;
+            s.notok_run  = 0;
+            s.rearms     = count(s.rearms);
+            enter(s, howl_guard_mode::releasing);
+        }
+    }
+
+
+    /// Releasing: a trip is a strike and ducks, a lost verdict ducks; at the restore level it
+    /// opens, or latches.
+    void step_releasing(detail::guard_microphone<real>& s, bool lost) const noexcept {
+        if (s.trip) {
+            strike(s);
+            enter(s, howl_guard_mode::ducked);
+        }
+        else if (lost) {
+            enter(s, howl_guard_mode::ducked);
+        }
+        else if (s.left == 0 && detail::guard_same(s.cur, restore_db(s))) {
+            if (s.latched) {
+                enter(s, howl_guard_mode::latched);
+            }
+            else {
+                enter(s, s.declared ? howl_guard_mode::open : howl_guard_mode::open_capped);
+            }
+        }
+    }
+
+
+    /// Latched: a trip ducks; a verdict that went not ok and then held ok releases the latch.
+    void step_latched(detail::guard_microphone<real>& s, bool held) const noexcept {
+        if (!s.ok) {
+            s.latch_notok = true;
+        }
+        if (s.trip) {
+            enter(s, howl_guard_mode::ducked);
+        }
+        else if (s.latch_notok && held) {
+            s.latched  = false;
+            s.declared = true;
+            enter(s, howl_guard_mode::releasing);
+        }
+    }
+
 
     std::uint32_t rearm_ticks(const detail::guard_microphone<real>& s) const noexcept {
         const std::uint32_t shift = std::min(s.strikes, std::uint32_t{30});
@@ -1250,45 +1291,10 @@ class howl_guard {
         }
         std::fill(st.bus.begin(), st.bus.end(), real(1));
         for (std::size_t m = 0; m < Mics; ++m) {
-            detail::guard_microphone<real>& s   = st.microphones[m];
-            const real                      tgt = target_db(s);
-            if (!detail::guard_same(tgt, s.target)) {
-                s.target              = tgt;
-                s.target_gain         = detail::guard_amplitude(tgt);
-                const std::uint32_t n = tgt < s.cur ? m_numbers.attack_frames : m_numbers.release_frames;
-                if (n == 0) {
-                    s.cur  = tgt;
-                    s.left = 0;
-                }
-                else {
-                    s.step  = (tgt - s.cur) / static_cast<real>(n);
-                    s.ratio = detail::guard_amplitude(s.step);
-                    s.left  = n;
-                }
-            }
+            detail::guard_microphone<real>& s = st.microphones[m];
+            aim(s);
             real* const g = st.gain.data() + m * Block;
-            std::size_t i = 0;
-            if (s.left > 0) {
-                const std::size_t len = std::min<std::size_t>(Block, s.left);
-                // Frame i carries the ramp's (i + 1)th step; each block starts again from cur, so a
-                // rounding stays within a block, and the last step lands on the target.
-                real x = detail::guard_amplitude(s.cur + s.step);
-                for (; i < len; ++i) {
-                    g[i] = x;
-                    x *= s.ratio;
-                }
-                s.left = static_cast<std::uint32_t>(s.left - len);
-                if (s.left == 0) {
-                    s.cur      = s.target;
-                    g[len - 1] = s.target_gain;
-                }
-                else {
-                    s.cur += s.step * static_cast<real>(len);
-                }
-            }
-            for (; i < Block; ++i) {
-                g[i] = s.target_gain;
-            }
+            ramp<Block>(s, g);
             if (s.mode == howl_guard_mode::ducked || s.mode == howl_guard_mode::releasing) {
                 const real inverse = real(1) / detail::guard_amplitude(restore_db(s));
                 for (std::size_t k = 0; k < Block; ++k) {
@@ -1297,6 +1303,57 @@ class howl_guard {
             }
         }
     }
+
+
+    /// A microphone's ramp aimed again where its mode's target moved: over the attack's frames
+    /// down and the release's up, at once where that is 0.
+    void aim(detail::guard_microphone<real>& s) const noexcept {
+        const real tgt = target_db(s);
+        if (detail::guard_same(tgt, s.target)) {
+            return;
+        }
+        s.target              = tgt;
+        s.target_gain         = detail::guard_amplitude(tgt);
+        const std::uint32_t n = tgt < s.cur ? m_numbers.attack_frames : m_numbers.release_frames;
+        if (n == 0) {
+            s.cur  = tgt;
+            s.left = 0;
+        }
+        else {
+            s.step  = (tgt - s.cur) / static_cast<real>(n);
+            s.ratio = detail::guard_amplitude(s.step);
+            s.left  = n;
+        }
+    }
+
+
+    /// A microphone's gains for the block, g's `Block` values, its ramp moved on.
+    template <std::size_t Block>
+    static void ramp(detail::guard_microphone<real>& s, real* const g) noexcept {
+        std::size_t i = 0;
+        if (s.left > 0) {
+            const std::size_t len = std::min<std::size_t>(Block, s.left);
+            // Frame i carries the ramp's (i + 1)th step; each block starts again from cur, so a
+            // rounding stays within a block, and the last step lands on the target.
+            real x = detail::guard_amplitude(s.cur + s.step);
+            for (; i < len; ++i) {
+                g[i] = x;
+                x *= s.ratio;
+            }
+            s.left = static_cast<std::uint32_t>(s.left - len);
+            if (s.left == 0) {
+                s.cur      = s.target;
+                g[len - 1] = s.target_gain;
+            }
+            else {
+                s.cur += s.step * static_cast<real>(len);
+            }
+        }
+        for (; i < Block; ++i) {
+            g[i] = s.target_gain;
+        }
+    }
+
 
     numbers_type m_numbers;  // the policy's
     thresholds   m_d;        // each microphone's D threshold

@@ -251,7 +251,8 @@ with controls declares ``std::size_t run(state&, workspace&, in, out, ...)`` wit
 view after ``out``, in its list's order, and ``std::size_t run_held(state&, workspace&, in,
 out)``, each ``const noexcept``, and no ``run`` of four arguments. A stage that runs, and is not a
 holder, takes a control only at input group 1, and its controls are each of a unit of its own.
-Each refusal has its own message.
+A stage whose list is empty takes no control, and declares the ``run`` of four arguments as a stage
+with no ``controls`` member does. Each refusal has its own message.
 <<<
 RATIONALE: >>>
 A stage with a control and a ``run`` of four arguments would let a holder that knows nothing of

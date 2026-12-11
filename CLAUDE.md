@@ -150,7 +150,8 @@ the example's four chains, a tone in `float` and `double` and white noise), the 
 and the ratchet has five rows (`tone_f32`, `noise_f32`, `pink_noise_f32`, `pilot_f32` and
 `callmax_design_pink_noise`, `bench/icount/generators_main.cpp`), the probe set `generators` and
 `link_gate.GeneratorsImageHasNoSoftwareDouble`, Bench run 47980779055's. What CG leaves open is
-the maintainer's: the trial's three decisions that D61 did not make (T5, T8 and T14).
+the maintainer's: T5, the one decision of the trial's that neither D61 nor D62 made (D62 closed
+T8 and decided T14, the two helpers public in a change of their own).
 
 **CT**, recursive stages by 3 (D57, the maintainer's choices of 2026-12-04, numbered after the
 ramped biquad's D56 reached main first), follows CG: a
@@ -357,6 +358,31 @@ own, `catenae_tests_units`; its requirements are `octaves_to_frequency.sdoc`, `o
 the ratchet's rows `octaves_f32`, `octaves_q7_24` and `offset_q7_24`
 (`bench/icount/octaves_main.cpp`), their baselines and the probe's ceilings Bench run
 48581606621's.
+Its fourth step, the generators' amendment and an oscillator with frequency modulation and sync,
+is D62, decided on 2026-12-10 and numbered when it lands: `docs/design/oscillator.md`, written by
+the maintainer's answers that day (its O1 to O17, among them a part for fixed point and one for
+phase modulation), over a numpy model and a C++ skeleton counted on the five keys
+(`docs/sketches/oscillator/`, throwaway evidence). It was audited the same day
+(`docs/audits/2026-12-10-oscillator-design.md`, 49 findings, 5 major; the lead's checks are
+`docs/sketches/oscillator/audit_checks.py` and `audit/`, over the sketch as audited, kept as
+`as_audited/`); the maintainer took that record's eleven choices as recommended (its Q1 to Q11),
+the design and its sketch are revised by them (`docs/audits/2026-12-10-oscillator-design-response.md`),
+and the maintainer's answers to the revision (its O18 to O27) decided it: the fixed-point milestone covers
+every generator, and the later parts go fixed point, phase modulation, a pulse's width, a second
+kernel. Its pull requests are the design's section 9, the amendment first. A synced pair is the
+*sync source* and the *synced oscillator*; the literature's older words for them are used
+nowhere. Its first part is written: the amendment. A generator may declare `controls`, a list of
+control ports, and then has `generate` with their views after `out` and `generate_held`, and no
+`generate` of two arguments, the traits refusing each of five mistakes with its own message
+(`generator_traits.h`); `emit` and `inject` take their `run` from a base chosen by that list
+(`detail::emit_forms`, `detail::inject_forms`), so with no control each is the type it was, and
+with controls each declares them as its own, `inject` giving each block its part. The stage traits
+now refuse a stage that declares an empty list and no `run` (the audit's note 29). Its battery is
+`tests/test_generator_controls.cpp` in `catenae_tests_control`, over the fixtures `leveled`,
+`counted` and `sloped` (`tests/fixtures/catenae_fixtures/controlled.h`), with eight compile-fail
+cases (`generator_control*`, `generator_controls_*`, `control_empty_list_without_run`, over
+`cf_generator_control.h`); its requirements are CAT-GENERATOR-004 to 006, CAT-EMIT-004 and
+CAT-INJECT-004, and the generator contract page has the held form's own section.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design
@@ -821,7 +847,8 @@ asynchronous converter's banks, `src/async_bank_*.cpp`, `tablegen.AsyncBanksAreT
 `docs/Doxyfile` the reference's, over the headers and `docs/contracts/` (the stage, chain,
 junction, mailbox and analyzer contract pages, the glossary, the card and requirement conventions),
 `requirements/` the StrictDoc documents of the requirements, `docs/design/` the design documents
-a stage is written from (`svf.md`, `fft_lengths.md`; `control.md`, D61's, its first part built),
+a stage is written from (`svf.md`, `fft_lengths.md`; `control.md`, D61's, its first part built;
+`oscillator.md`, its fourth step's, D62's),
 `docs/assumptions.md` (AOU-nnn) and `docs/deviations.md` (DEV-nnn); `.github/workflows/` CI
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).
 `docs/sketches/config-state/` is still throwaway evidence for the plan: none of the above

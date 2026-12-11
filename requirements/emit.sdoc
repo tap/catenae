@@ -44,3 +44,21 @@ THEN: >>>
 Its state is its generator's and its reset brings it to the generator's rest: reset again, it
 writes the same frames again.
 <<<
+
+[REQUIREMENT]
+UID: CAT-EMIT-004
+TITLE: Its generator's controls
+KIND: Promise
+WHEN: An ``emit`` holds a generator, with controls or without.
+THEN: >>>
+With controls, the emit declares its generator's list as its own ``controls``, its ``run`` takes
+each control's view after ``out`` and passes it to ``generate``, and its ``run_held`` calls
+``generate_held``; it has no ``run`` of four arguments. Without, it has no ``controls`` member,
+one ``run`` of four arguments, and holds only its generator.
+<<<
+RATIONALE: >>>
+A generator is not a stage that ``named`` could take, so the stage that holds it carries its
+controls, and a chain names each by that stage's type or a name on it. Each form is chosen by
+the list's type, not by ``enable_if``, so an emit of a generator with no control is the type it
+was before controls.
+<<<

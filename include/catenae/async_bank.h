@@ -45,7 +45,6 @@
 #include <type_traits>
 
 #include "catenae/check.h"
-#include "catenae/detail/with.h"
 #include "catenae/expected.h"
 #include "catenae/namespace.h"
 #include "catenae/narrow.h"
@@ -54,6 +53,7 @@
 #include "catenae/sample_traits.h"
 #include "catenae/span.h"
 #include "catenae/table_view.h"
+#include "catenae/with.h"
 
 CATENAE_BEGIN_NAMESPACE
 
@@ -67,22 +67,22 @@ struct async_bank_spec {
 
     /// A copy with this `passband`.
     constexpr async_bank_spec with_passband(ratio value) const noexcept {
-        return detail::with(*this, &async_bank_spec::passband, value);
+        return with(*this, &async_bank_spec::passband, value);
     }
 
     /// A copy with this `stopband`.
     constexpr async_bank_spec with_stopband(ratio value) const noexcept {
-        return detail::with(*this, &async_bank_spec::stopband, value);
+        return with(*this, &async_bank_spec::stopband, value);
     }
 
     /// A copy with this `attenuation_db`.
     constexpr async_bank_spec with_attenuation_db(double value) const noexcept {
-        return detail::with(*this, &async_bank_spec::attenuation_db, value);
+        return with(*this, &async_bank_spec::attenuation_db, value);
     }
 
     /// A copy with this `image_zeros`.
     constexpr async_bank_spec with_image_zeros(bool value) const noexcept {
-        return detail::with(*this, &async_bank_spec::image_zeros, value);
+        return with(*this, &async_bank_spec::image_zeros, value);
     }
 };
 

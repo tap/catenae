@@ -41,7 +41,6 @@
 #include "catenae/compiler.h"
 #include "catenae/detail/bits.h"
 #include "catenae/detail/log_domain.h"
-#include "catenae/detail/with.h"
 #include "catenae/stage.h"
 
 CATENAE_BEGIN_NAMESPACE
@@ -74,12 +73,12 @@ struct gain_design {
 
     /// A copy with this `level`.
     constexpr gain_design with_level(level_type value) const noexcept {
-        return detail::with(*this, &gain_design::level, value);
+        return with(*this, &gain_design::level, value);
     }
 
     /// A copy with this `ramp_frames`.
     constexpr gain_design with_ramp_frames(std::uint32_t value) const noexcept {
-        return detail::with(*this, &gain_design::ramp_frames, value);
+        return with(*this, &gain_design::ramp_frames, value);
     }
 };
 

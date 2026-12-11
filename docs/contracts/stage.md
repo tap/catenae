@@ -84,7 +84,11 @@ that takes its design (`gain<float, 2>{1.0f, 96}`). A spec, and a design that is
 has one `with_<member>()` for each member, which returns a copy with that member replaced
 (@reqref{CAT-STAGE-015}), so a spec is written by name and stays a constant:
 `compressor_spec{}.with_threshold_db(-18.0).with_ratio(4.0)`. Both are still aggregates, so a
-table of them is still written by position.
+table of them is still written by position. Each setter is a line of `with(*this, &Spec::member,
+value)` (`catenae/with.h`, @reqref{CAT-WITH-001}), and each `make()` a line of
+`made<Stage>(Design::make(...), more...)` (`catenae/made.h`, @reqref{CAT-MADE-001}); both are
+public, and `catenae/stage.h` brings them, so a stage written outside the library has its setters
+and its `make()` as the library's do.
 
 **An event.** A stage may have members that act on its state between calls, `const noexcept`,
 called on the thread that runs the chain: a trigger, a phase set back. Applied after frame k, the

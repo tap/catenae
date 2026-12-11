@@ -29,7 +29,6 @@
 #ifndef CATENAE_OFFSET_H
 #define CATENAE_OFFSET_H
 
-#include "catenae/detail/with.h"
 #include "catenae/stage.h"
 
 CATENAE_BEGIN_NAMESPACE
@@ -45,7 +44,7 @@ struct offset_design {
 
     /// A copy with this `value`.
     constexpr offset_design with_value(value_type v) const noexcept {
-        return detail::with(*this, &offset_design::value, v);
+        return with(*this, &offset_design::value, v);
     }
 };
 

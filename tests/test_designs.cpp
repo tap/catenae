@@ -30,6 +30,7 @@
 #include "catenae/gain.h"
 #include "catenae/impulse_train.h"
 #include "catenae/limiter.h"
+#include "catenae/made.h"
 #include "catenae/mix.h"
 #include "catenae/noise.h"
 #include "catenae/pink_noise.h"
@@ -40,6 +41,7 @@
 #include "catenae/svf.h"
 #include "catenae/tap.h"
 #include "catenae/tone.h"
+#include "catenae/with.h"
 
 /// Controls for the trait below: no surface at all, and a `design()` with nothing to set it.
 /// Named, not anonymous: their members are read by type and never called.
@@ -55,6 +57,67 @@ namespace designs_test {
         constexpr int design() const noexcept {
             return 0;
         }
+    };
+
+    /// An author's own spec, outside the library: its setters written as the library's are.
+    struct echo_spec {
+        double        delay_ms = 250.0;
+        double        feedback = 0.5;
+        std::uint32_t taps     = 1;
+
+        constexpr echo_spec with_delay_ms(double value) const noexcept {
+            return catenae::with(*this, &echo_spec::delay_ms, value);
+        }
+
+        constexpr echo_spec with_feedback(double value) const noexcept {
+            return catenae::with(*this, &echo_spec::feedback, value);
+        }
+
+        constexpr echo_spec with_taps(std::uint32_t value) const noexcept {
+            return catenae::with(*this, &echo_spec::taps, value);
+        }
+    };
+
+    /// What its designer makes of it, at a rate, or refuses.
+    struct echo_design {
+        std::uint32_t delay_frames = 0;
+        double        feedback     = 0.0;
+
+        static constexpr catenae::expected<echo_design, catenae::status> make(const echo_spec& spec,
+                                                                              double           rate) noexcept {
+            if (!(spec.feedback >= 0.0 && spec.feedback < 1.0)) {
+                return catenae::unexpected(catenae::status::out_of_range);
+            }
+            return echo_design{static_cast<std::uint32_t>(spec.delay_ms * rate / 1000.0), spec.feedback};
+        }
+    };
+
+    /// A stage of the author's made from a design and a second argument, as an agc is from its
+    /// design and its weighting; its `make()` is a line of `made`.
+    class echo {
+      public:
+        using design_type = echo_design;
+
+        constexpr echo(const echo_design& design, std::uint32_t channels) noexcept
+        : m_design(design)
+        , m_channels(channels) {}
+
+        static constexpr catenae::expected<echo, catenae::status> make(const echo_spec& spec, double rate,
+                                                                       std::uint32_t channels) noexcept {
+            return catenae::made<echo>(echo_design::make(spec, rate), channels);
+        }
+
+        constexpr echo_design design() const noexcept {
+            return m_design;
+        }
+
+        constexpr std::uint32_t channels() const noexcept {
+            return m_channels;
+        }
+
+      private:
+        echo_design   m_design;
+        std::uint32_t m_channels;
     };
 
 } // namespace designs_test
@@ -419,6 +482,49 @@ namespace {
         EXPECT_TRUE(same_output(catenae::tap{*meter}, catenae::tap{ppm{*ppm::design_type::make(ebu)}}));
         EXPECT_EQ(ppm::make(ebu.with_sample_rate_hz(nan)).error(),
                   ppm::design_type::make(ebu.with_sample_rate_hz(nan)).error());
+    }
+
+    // An author outside the library writes a spec's setters through the public `with`: each is the
+    // spec with that member replaced, as a constant, and leaves the spec it is called on alone.
+    // @relation(CAT-WITH-001, scope=function)
+    TEST(designs, AnAuthorsSpecIsWrittenByNameThroughWith) {
+        using designs_test::echo_spec;
+        constexpr echo_spec slap = echo_spec{}.with_delay_ms(80.0).with_taps(2u);
+        static_assert(same(slap.delay_ms, 80.0) && same(slap.feedback, 0.5) && slap.taps == 2u, "two replaced");
+        constexpr echo_spec held = slap.with_feedback(0.9);
+        static_assert(same(held.feedback, 0.9) && same(slap.feedback, 0.5) && same(held.delay_ms, 80.0),
+                      "one member replaced, the rest and the original as they were");
+        static_assert(same(catenae::with(slap, &echo_spec::delay_ms, 1.0).delay_ms, 1.0), "with alone");
+
+        echo_spec       run    = echo_spec{};
+        const echo_spec longer = run.with_delay_ms(500.0);
+        EXPECT_EQ(longer.delay_ms, 500.0);
+        EXPECT_EQ(run.delay_ms, 250.0);
+        run = catenae::with(run, &echo_spec::taps, 3u);
+        EXPECT_EQ(run.taps, 3u);
+        EXPECT_EQ(run.feedback, 0.5);
+    }
+
+    // An author outside the library writes a stage's make() through the public `made`: the stage
+    // of the design its designer made, with what follows the design, or the designer's status.
+    // @relation(CAT-MADE-001, scope=function)
+    TEST(designs, AnAuthorsStageIsMadeThroughMade) {
+        using designs_test::echo;
+        using designs_test::echo_design;
+        using designs_test::echo_spec;
+        constexpr auto made = echo::make(echo_spec{}.with_delay_ms(10.0), 48000.0, 2u);
+        static_assert(made.has_value() && made->design().delay_frames == 480u && made->channels() == 2u,
+                      "the stage of the design, with the argument after it");
+        constexpr auto refused = echo::make(echo_spec{}.with_feedback(1.0), 48000.0, 2u);
+        static_assert(!refused.has_value() && refused.error() == catenae::status::out_of_range, "the status");
+
+        const auto direct = catenae::made<echo>(echo_design::make(echo_spec{}, 44100.0), 1u);
+        ASSERT_TRUE(direct.has_value());
+        EXPECT_EQ(direct->design().delay_frames, 11025u);
+        EXPECT_EQ(direct->channels(), 1u);
+        const auto none = catenae::made<echo>(echo_design::make(echo_spec{}.with_feedback(-0.5), 44100.0), 1u);
+        ASSERT_FALSE(none.has_value());
+        EXPECT_EQ(none.error(), catenae::status::out_of_range);
     }
 
 } // namespace

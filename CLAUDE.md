@@ -485,7 +485,7 @@ made from one and has `design()` and `set_design()`, the only setter the library
 aggregates `gain_design<S>`, `mix_design<S, In, Out>`, `tone_design<S>`, `noise_design<S>` and
 `impulse_train_design<S>`, beside their short constructors, so a parameter changes as
 `stage.set_design(stage.design().with_level(0.5f))`. And each spec and each such design has a
-`constexpr` `with_<member>()` for each member (`detail/with.h`, CAT-STAGE-015), so one is written
+`constexpr` `with_<member>()` for each member (`catenae/with.h`, CAT-STAGE-015), so one is written
 by name, `compressor_spec{}.with_threshold_db(-18.0).with_ratio(4.0)`, and is still an aggregate;
 `tests/test_designs.cpp` pins both. A new spec or aggregate design gets its setters with it.
 Then one more, the same day (D24 as it now reads). A stage is one template, its sample type the
@@ -504,7 +504,10 @@ reading a const type as the type (CAT-CHAIN-017), so no test or example writes
 `steady`) names its own type, deduced or `std::remove_const_t`, and a const one there does not
 compile; a mutable copy names its own type too. `tap{analyzer}` deduces its channel
 count (CAT-TAP-004). And a stage whose design a designer makes has a static `make()` that returns
-the stage or the designer's status (`detail/made.h`, CAT-STAGE-017); a new such stage gets one.
+the stage or the designer's status (`catenae/made.h`, CAT-STAGE-017); a new such stage gets one.
+Both helpers are public since T14's change (D62, CAT-WITH-001 and CAT-MADE-001), and
+`catenae/stage.h` brings them, so an author outside the library writes a setter or a `make()`
+in one line as the library does.
 And what else the review left, the maintainer's choices the same day. `named<Name, Stage>`
 (`catenae/named.h`) is a stage with a name a chain finds it by, `strip.stage<Name>()`, the name a
 type, at no byte and no instruction (CAT-NAMED-001 to 003); `name<Name>(stage)` deduces the

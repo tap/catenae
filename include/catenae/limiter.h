@@ -52,7 +52,6 @@
 #include <cmath>
 
 #include "catenae/detail/dynamics_kernel.h"
-#include "catenae/detail/made.h"
 #include "catenae/dynamics_design.h"
 #include "catenae/stage.h"
 
@@ -129,7 +128,7 @@ class limiter : public one_to_one {
     /// The stage of the design `design_type::make(spec)` makes, or the designer's status.
     /// Outside the audio path.
     static expected<limiter, status> make(const limiter_spec& spec) noexcept {
-        return detail::made<limiter>(design_type::make(spec));
+        return made<limiter>(design_type::make(spec));
     }
 
     /// The design it runs.

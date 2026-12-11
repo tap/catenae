@@ -68,6 +68,7 @@
 #include "catenae/limiter.h"
 #include "catenae/loudness_design.h"
 #include "catenae/loudness_meter.h"
+#include "catenae/made.h"
 #include "catenae/mailbox.h"
 #include "catenae/map.h"
 #include "catenae/mix.h"
@@ -113,5 +114,6 @@
 #include "catenae/version.h"
 #include "catenae/window.h"
 #include "catenae/wire.h"
+#include "catenae/with.h"
 
 #endif // CATENAE_CATENAE_H

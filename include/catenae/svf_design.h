@@ -72,12 +72,12 @@
 
 #include "catenae/check.h"
 #include "catenae/detail/svf_kernel.h"
-#include "catenae/detail/with.h"
 #include "catenae/expected.h"
 #include "catenae/namespace.h"
 #include "catenae/sample_format.h"
 #include "catenae/span.h"
 #include "catenae/stage_traits.h"
+#include "catenae/with.h"
 
 CATENAE_BEGIN_NAMESPACE
 
@@ -113,37 +113,37 @@ struct svf_spec {
 
     /// A copy with this `response`.
     constexpr svf_spec with_response(svf_response value) const noexcept {
-        return detail::with(*this, &svf_spec::response, value);
+        return with(*this, &svf_spec::response, value);
     }
 
     /// A copy with this `frequency`.
     constexpr svf_spec with_frequency(real value) const noexcept {
-        return detail::with(*this, &svf_spec::frequency, value);
+        return with(*this, &svf_spec::frequency, value);
     }
 
     /// A copy with this `q`.
     constexpr svf_spec with_q(real value) const noexcept {
-        return detail::with(*this, &svf_spec::q, value);
+        return with(*this, &svf_spec::q, value);
     }
 
     /// A copy with this `resonance`.
     constexpr svf_spec with_resonance(real value) const noexcept {
-        return detail::with(*this, &svf_spec::resonance, value);
+        return with(*this, &svf_spec::resonance, value);
     }
 
     /// A copy with this `position`.
     constexpr svf_spec with_position(real value) const noexcept {
-        return detail::with(*this, &svf_spec::position, value);
+        return with(*this, &svf_spec::position, value);
     }
 
     /// A copy with this `gain_db`.
     constexpr svf_spec with_gain_db(real value) const noexcept {
-        return detail::with(*this, &svf_spec::gain_db, value);
+        return with(*this, &svf_spec::gain_db, value);
     }
 
     /// A copy with this `ramp_frames`.
     constexpr svf_spec with_ramp_frames(std::uint32_t value) const noexcept {
-        return detail::with(*this, &svf_spec::ramp_frames, value);
+        return with(*this, &svf_spec::ramp_frames, value);
     }
 };
 

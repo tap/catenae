@@ -199,4 +199,6 @@ For the maintainer to decide. None was worked around by changing a contract.
    of chains.
 5. Whether the two helpers become public, so that a stage of the reader's own has the
    library's setters and `make()` (T14). Decided on 2026-12-10 with D62: `detail/with.h` and
-   `detail/made.h` become public, in a change of their own, before the `vco` is removed.
+   `detail/made.h` become public, in a change of their own, before the `vco` is removed. Done:
+   they are `catenae/with.h` and `catenae/made.h`, which `catenae/stage.h` brings, and the
+   example's `gate_spec` writes its setters through `with`.

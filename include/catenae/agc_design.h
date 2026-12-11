@@ -47,11 +47,11 @@
 #include <type_traits>
 
 #include "catenae/check.h"
-#include "catenae/detail/with.h"
 #include "catenae/dynamics_design.h"
 #include "catenae/expected.h"
 #include "catenae/namespace.h"
 #include "catenae/sample_format.h"
+#include "catenae/with.h"
 
 CATENAE_BEGIN_NAMESPACE
 
@@ -71,47 +71,47 @@ struct agc_spec {
 
     /// A copy with this `target_db`.
     constexpr agc_spec with_target_db(double value) const noexcept {
-        return detail::with(*this, &agc_spec::target_db, value);
+        return with(*this, &agc_spec::target_db, value);
     }
 
     /// A copy with this `max_gain_db`.
     constexpr agc_spec with_max_gain_db(double value) const noexcept {
-        return detail::with(*this, &agc_spec::max_gain_db, value);
+        return with(*this, &agc_spec::max_gain_db, value);
     }
 
     /// A copy with this `min_gain_db`.
     constexpr agc_spec with_min_gain_db(double value) const noexcept {
-        return detail::with(*this, &agc_spec::min_gain_db, value);
+        return with(*this, &agc_spec::min_gain_db, value);
     }
 
     /// A copy with this `gate_db`.
     constexpr agc_spec with_gate_db(double value) const noexcept {
-        return detail::with(*this, &agc_spec::gate_db, value);
+        return with(*this, &agc_spec::gate_db, value);
     }
 
     /// A copy with this `integration_frames`.
     constexpr agc_spec with_integration_frames(double value) const noexcept {
-        return detail::with(*this, &agc_spec::integration_frames, value);
+        return with(*this, &agc_spec::integration_frames, value);
     }
 
     /// A copy with this `gate_frames`.
     constexpr agc_spec with_gate_frames(double value) const noexcept {
-        return detail::with(*this, &agc_spec::gate_frames, value);
+        return with(*this, &agc_spec::gate_frames, value);
     }
 
     /// A copy with this `attack_frames`.
     constexpr agc_spec with_attack_frames(double value) const noexcept {
-        return detail::with(*this, &agc_spec::attack_frames, value);
+        return with(*this, &agc_spec::attack_frames, value);
     }
 
     /// A copy with this `release_frames`.
     constexpr agc_spec with_release_frames(double value) const noexcept {
-        return detail::with(*this, &agc_spec::release_frames, value);
+        return with(*this, &agc_spec::release_frames, value);
     }
 
     /// A copy with this `reference_db`.
     constexpr agc_spec with_reference_db(double value) const noexcept {
-        return detail::with(*this, &agc_spec::reference_db, value);
+        return with(*this, &agc_spec::reference_db, value);
     }
 };
 

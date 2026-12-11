@@ -426,6 +426,14 @@ double (`link_gate.OscillatorImageHasNoSoftwareDouble`), and a fixture shows a d
 time links it where double is software (`link_gate.AnOscillatorRetunedAtRunTimeLinksSoftwareDouble`);
 the ratchet's 25 rows are `bench/icount/oscillator_main.cpp`'s, their baselines and the probe's
 ceilings Bench run 48702973388's.
+Its third part is written: the pages. `examples/voice.h` holds the example's chains as constants (a carrier
+under a frequency control and the modulator's chain that makes it, a sync source and its synced oscillator,
+and the saw at twice the rate into `down2` and `iir_down2`), `examples/voice.cpp` runs them in callbacks of 64
+frames; the C ABI has their section (`capi/voice.cpp`, seven rows, the voice and the synced oscillator of the
+seventh kind, each made from numbers too); the notebook (`notebooks/voice.ipynb`) measures each shape's lines
+on the shipping stage, equal to the design's tables of 4.5 and 7.1 to 0.05 dB, draws the spectra of section 7
+and the cost of a frame by its edges from the ratchet's record; and the guide's page, A voice, after A filter an
+LFO sweeps, says what an edge costs and where each shape passes `tone`.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design

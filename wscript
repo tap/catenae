@@ -286,6 +286,7 @@ def build(bld):
         "test_signals": ["examples/test_signals.cpp"],
         "threads_and_clocks": ["examples/threads_and_clocks.cpp"],
         "two_clocks": ["examples/two_clocks.cpp"],
+        "voice": ["examples/voice.cpp"],
         "writing_a_stage": ["examples/writing_a_stage.cpp"],
         "run_time_graph": ["examples/run_time_graph_main.cpp", "examples/run_time_graph.cpp"],
     }

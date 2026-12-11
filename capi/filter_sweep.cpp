@@ -49,13 +49,13 @@ namespace catenae_c_types {
             if (!response_of(response, which)) {
                 return catenae::unexpected(catenae::status::invalid_argument);
             }
-            const auto made = catenae::svf<S, 1>::make(catenae::svf_spec<S>{}
-                                                           .with_response(which)
-                                                           .with_frequency(static_cast<real>(frequency))
-                                                           .with_q(static_cast<real>(q))
-                                                           .with_gain_db(static_cast<real>(gain_db))
-                                                           .with_position(static_cast<real>(position))
-                                                           .with_ramp_frames(ramp_frames));
+            const auto made = catenae::svf<S, 1>::from_spec(catenae::svf_spec<S>{}
+                                                                .with_response(which)
+                                                                .with_frequency(static_cast<real>(frequency))
+                                                                .with_q(static_cast<real>(q))
+                                                                .with_gain_db(static_cast<real>(gain_db))
+                                                                .with_position(static_cast<real>(position))
+                                                                .with_ramp_frames(ramp_frames));
             if (!made) {
                 return catenae::unexpected(made.error());
             }
@@ -84,7 +84,7 @@ namespace catenae_c_types {
         /// The example's spec at another frequency, in cycles per sample, reached over `ramp_frames`:
         /// a state that runs on is ramped to it.
         static catenae::expected<type, catenae::status> make(double frequency, unsigned ramp_frames) noexcept {
-            const auto made = example::sweep_filter_t::make(
+            const auto made = example::sweep_filter_t::from_spec(
                 example::sweep_spec.with_frequency(static_cast<float>(frequency)).with_ramp_frames(ramp_frames));
             if (!made) {
                 return catenae::unexpected(made.error());
@@ -149,10 +149,10 @@ namespace catenae_c_types {
             if (!filter_sweep::response_of(response, which)) {
                 return catenae::unexpected(catenae::status::invalid_argument);
             }
-            const auto made = catenae::svf<float, 1, 4>::make(catenae::svf_spec<float>{}
-                                                                  .with_response(which)
-                                                                  .with_frequency(static_cast<float>(frequency))
-                                                                  .with_resonance(static_cast<float>(resonance)));
+            const auto made = catenae::svf<float, 1, 4>::from_spec(catenae::svf_spec<float>{}
+                                                                       .with_response(which)
+                                                                       .with_frequency(static_cast<float>(frequency))
+                                                                       .with_resonance(static_cast<float>(resonance)));
             if (!made) {
                 return catenae::unexpected(made.error());
             }
@@ -170,7 +170,7 @@ namespace catenae_c_types {
         }
 
         static catenae::expected<type, catenae::status> make(double frequency) noexcept {
-            const auto made = catenae::butterworth_design<float, 2>::make(frequency);
+            const auto made = catenae::butterworth_design<float, 2>::from_spec(catenae::butterworth_spec{frequency});
             if (!made) {
                 return catenae::unexpected(made.error());
             }

@@ -47,7 +47,7 @@ should line up with.
 UID: CAT-CONTROL-003
 TITLE: Published through what carries it
 KIND: Promise
-WHEN: A stage with a control is held by a chain, a chain of its own block, ``named`` or ``steady``.
+WHEN: A stage with a control is held by a chain, a chain of its own chunk, ``named`` or ``steady``.
 THEN: >>>
 What holds it publishes the stage's entries as ``control_at<Stage, Port>``, ``Stage`` the type or
 the name the stage is found by, and a chain publishes its members' entries in order; the call
@@ -74,7 +74,7 @@ TITLE: Where a control may enter
 KIND: Promise
 WHEN: >>>
 A chain's type is formed in which a stage with a control has ahead of it, anywhere in the
-chain's leaves through chains, chains of their own block and ``named``, a stage that is not
+chain's leaves through chains, chains of their own chunk and ``named``, a stage that is not
 frame-synchronous or not of ratio 1.
 <<<
 THEN: >>>
@@ -83,10 +83,10 @@ stages of ratio 1". Where every stage ahead is both, each step hands the stage t
 frames, and the control's frame n is its frame n.
 <<<
 RATIONALE: >>>
-A stage behind a block stage runs the call's frames in other bursts, and one behind an ``up2``
+A stage behind a segmented stage runs the call's frames in other bursts, and one behind an ``up2``
 twice as many; a control of the call's length would not line up. The rule is sufficient and not
-exact: a block stage followed by its inverse would line up, and is refused. ``steady`` with the
-stage after its block stage, ``oversample`` and an STFT region are refused by it.
+exact: a segmented stage followed by its inverse would line up, and is refused. ``steady`` with the
+stage after its segmented stage, ``oversample`` and an STFT region are refused by it.
 <<<
 
 [REQUIREMENT]
@@ -126,7 +126,7 @@ CAT-AGC-066, CAT-FEEDING-003, CAT-FED-BY-006) or, for ``oversample``, by CAT-CON
 <<<
 RATIONALE: >>>
 Each runs what it holds over frames that are not the call's: another channel's, another rate's,
-a copy's in blocks of its own, or a pull's.
+a copy's a chunk of its own at a time, or a pull's.
 <<<
 
 [REQUIREMENT]
@@ -156,7 +156,7 @@ It takes effect from the next frame the stage runs. The stage and its state are 
 each holder in turn: a chain's ``stage<T>()`` and ``stage_state<T>()``, ``steady``'s ``inner()``
 and its state's ``inner``, ``parallel``'s ``arm<0>()`` and its state's ``a``, ``planar_section``'s
 ``mono()`` and each of its state's ``channels``, ``oversample``'s ``inner()`` and its state as a
-chain's, ``emit``'s and ``inject``'s ``generator()`` and their state, which is the generator's, and
+chain's, ``emit``'s and ``overlay``'s ``generator()`` and their state, which is the generator's, and
 ``agc``'s ``weighting()`` and its state's ``weighting``.
 <<<
 RATIONALE: >>>
@@ -170,16 +170,16 @@ TITLE: An event behind a stage that bursts
 KIND: Limit
 WHEN: >>>
 An event is applied to a stage that has ahead of it a stage that is not frame-synchronous or not
-of ratio 1, the call split at frame k: ``block_stage<2, 16> | envelope``, split at 20 or at 31.
+of ratio 1, the call split at frame k: ``segmented_stage<2, 16> | envelope``, split at 20 or at 31.
 <<<
 THEN: >>>
 The event acts on the first frame its stage runs after the split, which is not frame k of the
-call's input: early by up to the shortfall ahead of its stage. Over the block stage it acts on
+call's input: early by up to the shortfall ahead of its stage. Over the segmented stage it acts on
 input frame 16 at either split, and never more than 15 frames early at any split from 0 to 47.
 Ahead of a stage that changes rate the stage's frames are not the call's.
 <<<
 RATIONALE: >>>
-A block stage holds frames back, so the next frame the event's stage runs is the start of a
+A segmented stage holds frames back, so the next frame the event's stage runs is the start of a
 burst still held. Where every stage ahead is frame-synchronous and of ratio 1 the event acts at
 frame k exactly.
 <<<

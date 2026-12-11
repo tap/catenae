@@ -2,43 +2,98 @@
 
 <!-- Copyright 2026 Timothy Place -->
 
-A generator writes a signal and reads nothing: a tone, a noise, a click (D55). Like a stage
+A generator writes a signal and reads no audio: a tone, a noise, a click (D55). Like a stage
 it is a configuration, a small constant, and a state, plain storage. Unlike a stage it has
-no input, so it has no ratio, no latency and no tail: it is asked for frames and writes
-exactly that many, any number, every call (@reqref{CAT-GENERATOR-003}). `generator_traits<T>`
-(`catenae/generator_traits.h`) reads the members below and fails with one `static_assert`
-for each that is missing or ill-typed (@reqref{CAT-GENERATOR-001}); a generator opts in
-through `is_generator<T>`. The members are documented here, once.
+no input port, so it has no ratio, no latency and no tail: it is asked for frames and writes
+exactly that many, any number, every call (@reqref{CAT-GENERATOR-003}). It may take controls,
+as a stage may (the @ref control_contract "control contract"): one value a frame in a stated
+unit, beside the frames it writes. `generator_traits<T>` (`catenae/generator_traits.h`) reads
+the members below and fails with one `static_assert` for each that is missing or ill-typed
+(@reqref{CAT-GENERATOR-001}); a generator opts in through `is_generator<T>`. The members are
+documented here, once.
 
 | Member | Meaning |
 |---|---|
-| `output_port` | What it writes. It has no input port. |
+| `output_port` | What it writes. It has no input port, and a control port is not one. |
 | `state` | As a stage's: plain storage. |
 | `reset(state&) const noexcept` or `rests_at_zero = true` | As a stage's: exactly one (@reqref{CAT-GENERATOR-002}). |
-| `generate(state&, out) const noexcept` | Fills all of `out`, the port's output view, with the next frames. Trusted, as a stage's `run`: no allocation, no failure, no check. |
+| `generate(state&, out) const noexcept` | Fills all of `out`, the port's output view, with the next frames. Trusted, as a stage's `run`: no allocation, no failure, no check. A generator with controls has none of this form. |
 | `design_type`, `design()`, `set_design(const design_type&)` | As a stage's: a generator whose parameters can change is configured with one design, set between calls, never during one (@reqref{CAT-STAGE-014}). |
 
+## A generator with controls
+
+A generator that takes controls declares what a stage with controls does, under its own names
+(@reqref{CAT-GENERATOR-004}):
+
+| Member | Meaning |
+|---|---|
+| `controls` | `control_list<control_port<...>...>`, in the order `generate` takes their views, each of a unit of its own and in the format `control_port_for<S, Unit>` names. A generator with no `controls` member takes none. |
+| `generate(state&, out, c...) const noexcept` | Fills all of `out`, with each control's view after it: one value for each frame of `out`. |
+| `generate_held(state&, out) const noexcept` | The same with every control held at its last value, or its rest value before any frame: the bits `generate` gives with each control repeating it. What a flush runs (@reqref{CAT-GENERATOR-005}). |
+
+It has no `generate` of two arguments, so a holder written before controls does not compile
+around it, and each of the traits' five refusals prints a message of its own: a `controls` that
+is not a list of control ports, a `generate` that does not take the list's views, a missing
+`generate_held`, a `generate` of two arguments beside a list, and two controls of one unit. What
+a control determines is computed once a frame, for every channel.
+
+A control's rest is the generator's to say, from its design, and it is a value the control can
+hold: the held form from a reset is then `generate` with that value repeating. A generator whose
+design holds a parameter more finely than its control can puts the rest where the control's own
+conversion of that parameter puts it, and its card says how far that is from the free generator
+of its design. A design set after a reset and before any frame is the one whose rest the held
+frames take (@reqref{CAT-GENERATOR-006}). When a control takes effect is the generator's card's
+to say; a generator has no latency, and a control gives it none.
+
+## Why the held form has its own name
+
+The two forms could have shared the name `generate`, told apart by their arguments. They do not,
+for the reasons a stage's `run_held` has its own (the control contract's "Why the held form has
+its own name"). A holder that knows nothing of controls calls `generate` of two arguments on
+what it holds: were that the held form, such a holder would compile around a generator with a
+control and run it held for every frame, its control never asked for. Named apart, that holder
+does not compile, and whoever wrote it carries the controls or refuses them. And the held form
+is not the free generator: after a call with controls it carries on at the last value each
+control had, so it is the generator as its design has it only before any frame.
+
+## In a chain
+
 Two stages put a generator in a chain. Both are 1:1, in place, with no latency and no tail,
-and the generator's state is their state.
+and the generator's state is their state. A generator's controls are theirs, as a stage's that
+runs (@reqref{CAT-EMIT-004}, @reqref{CAT-OVERLAY-004}): `run` takes each control's view after
+`out` and passes it on, `run_held` calls `generate_held`, and with a generator that has none,
+neither has a `controls` member or a second form.
 
 | Stage | Its output |
 |---|---|
 | `emit<Ch, Generator>` | The generator's frames, one for each frame that arrives. The input is counted and never read: it is the generator's clock. |
-| `inject<Ch, Generator, Block>` | The input plus the generator's frames: a pilot tone, a noise floor, a test signal under a programme. Saturating in a fixed format. |
+| `overlay<Ch, Generator, Chunk>` | The input plus the generator's frames: a pilot tone, a noise floor, a test signal under a programme. Saturating in a fixed format. Each chunk of its workspace is given its part of every control. |
+
+At the call a control is named by the stage that holds the generator, by its type or by a name
+on it, `named` and `emit` being stages:
+
+```cpp
+constexpr auto voice = chain(name<lead>(emit{generator}));
+
+voice.process(memory, buffer, buffer, control<lead, unit::level>(levels));
+```
+
+A chain that an `emit` heads has nothing ahead of it, so the rule of where a control may enter
+holds there by having nothing to check.
 
 A chain headed by an `emit` whose stages are all in place is run over the buffer it fills,
 `chain.process(memory, buffer, buffer)`: what the buffer held is not read. A chain that
 changes the rate after an `emit` is given `frames_needed(state, k)` frames of any content
 for k frames out; a pull entry that hides that is deferred (PLAN.md section 13).
 
-The generators the library ships are test signals, each with its card: `tone`, `noise`,
-`pink_noise` (at a set crest factor) and `impulse_train`. They are in `float` and `double`;
-a fixed format is reached through `convert` after the `emit`.
+The library's test signals are generators, each with its card: `tone`, `noise`, `pink_noise`
+(at a set crest factor) and `impulse_train`. They take no control, and are in `float` and
+`double`; a fixed format is reached through `convert` after the `emit`.
 
-A voice that is triggered, or an oscillator whose pitch is a signal, is not a generator: it
-has an input, so it is a stage whose input port carries its control.
+An oscillator whose pitch is a signal is a generator with a control port, and a voice is
+triggered by an event (the control contract's "Events").
 
 ## Requirements
 
 The generator contract's requirements, @reqref{CAT-GENERATOR-001} to
-@reqref{CAT-GENERATOR-003}, are in `requirements/generator.sdoc`.
+@reqref{CAT-GENERATOR-006}, are in `requirements/generator.sdoc`.

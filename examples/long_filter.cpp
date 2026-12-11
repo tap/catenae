@@ -1,6 +1,6 @@
 /// @file long_filter.cpp
 /// @brief A 255-tap low-pass in a callback, frame by frame and by fast convolution, and what the
-/// blocks change: when the output arrives, and how late (guide: Long filters).
+/// hops change: when the output arrives, and how late (guide: Long filters).
 //
 // Copyright 2026 Timothy Place
 
@@ -43,7 +43,7 @@ namespace {
     CATENAE_CONSTINIT blocks_t::state s_blocks{};
     CATENAE_CONSTINIT blocks_t::workspace s_blocks_work{};
 
-    constexpr std::size_t k_calls = 64; // 16 blocks of 256
+    constexpr std::size_t k_calls = 64; // 16 hops of 256
 
     /// Stereo noise in [-0.5, 0.5): the same on every target.
     float next_input(std::uint32_t& s) noexcept {
@@ -69,7 +69,7 @@ int main() {
         }
     }
 
-    // The block stage alone, in calls of 64: three write nothing, the fourth a block of 256.
+    // The segmented stage alone, in calls of 64: three write nothing, the fourth a hop of 256.
     std::array<std::size_t, 4> written{};
     std::size_t                bare = 0;
     for (std::size_t call = 0; call < k_calls; ++call) {
@@ -78,13 +78,13 @@ int main() {
         written[call % 4]   = call < 4 ? w : written[call % 4];
         bare += w;
     }
-    std::printf("blocks of 256 in calls of 64: %zu, %zu, %zu and %zu frames\n", written[0], written[1], written[2],
+    std::printf("hops of 256 in calls of 64: %zu, %zu, %zu and %zu frames\n", written[0], written[1], written[2],
                 written[3]);
 
     // In steady<>, 64 a call; and the direct form beside it.
     reset_voice();
     example::long_direct.reset(s_direct.state);
-    // Both are frame-synchronous, so each fixed block is filled, 64 for 64, by the types.
+    // Both are frame-synchronous, so each fixed extent is filled, 64 for 64, by the types.
     for (std::size_t call = 0; call < k_calls; ++call) {
         audio_callback(s_in[call], s_steady[call]);
         example::long_direct.process(s_direct, s_in[call], s_straight[call]);
@@ -93,7 +93,7 @@ int main() {
                 static_cast<unsigned>(blocks_t::exact_latency.up),
                 static_cast<unsigned>(long_filter_t::exact_latency.up));
 
-    // The two forms are one filter: the block stage's output beside the direct form's, frame for
+    // The two forms are one filter: the segmented stage's output beside the direct form's, frame for
     // frame, and steady<>'s the same 255 frames later, bit for bit.
     float       largest = 0.0f;
     bool        delayed = true;

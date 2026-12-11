@@ -16,6 +16,7 @@ option(CATENAE_BUILD_TESTS "Build catenae's battery" ${PROJECT_IS_TOP_LEVEL})
 option(CATENAE_BUILD_EXAMPLES "Build the examples the guide includes" ${PROJECT_IS_TOP_LEVEL})
 option(CATENAE_BUILD_BENCH "Build the ratchet's workloads, the size probes and the link-gate fixtures" OFF)
 option(CATENAE_COVERAGE "Instrument every target for Clang's source-based coverage" OFF)
+option(CATENAE_REALTIME_SANITIZER "Build with Clang's realtime sanitizer, the battery's audio-path calls checked" OFF)
 option(CATENAE_AMALGAMATION "Build the compiled core from the amalgamated catenae.cpp (scripts/amalgamate.py)" OFF)
 option(CATENAE_BUILD_TRIAL "Build the TapTools trial's throwaway stages and their tests (trial/, PLAN.md CG)" OFF)
 option(CATENAE_BUILD_DESIGN "Build catenae_design, the bridge the design notebooks (design/) reach their units through"
@@ -138,6 +139,19 @@ if(CATENAE_COVERAGE)
     # C++ only: the C ABI's C11 consumer may be compiled by another C compiler (CC).
     add_compile_options("$<$<COMPILE_LANGUAGE:CXX>:-fprofile-instr-generate;-fcoverage-mapping>")
     add_link_options("$<$<LINK_LANGUAGE:CXX>:-fprofile-instr-generate>")
+endif()
+
+# Clang's realtime sanitizer (Clang 20 and later): the battery makes its audio-path calls through
+# catenae_test::on_audio_path, which the sanitizer stops at any allocation, lock or blocking
+# system call it reaches. The warning sets turn its compile-time counterpart off in this build
+# alone (cmake/catenae_warnings.cmake). The C ABI's C11 consumer links the sanitized shared
+# target, so CC is a Clang 20 too.
+if(CATENAE_REALTIME_SANITIZER)
+    if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "Clang" OR CMAKE_CXX_COMPILER_VERSION VERSION_LESS 20)
+        message(FATAL_ERROR "CATENAE_REALTIME_SANITIZER needs Clang 20 or later (-fsanitize=realtime)")
+    endif()
+    add_compile_options("$<$<COMPILE_LANGUAGE:CXX>:-fsanitize=realtime>")
+    add_link_options("$<$<LINK_LANGUAGE:C,CXX>:-fsanitize=realtime>")
 endif()
 
 # The compiled core (D4). From the amalgamation it is the one generated file; otherwise every

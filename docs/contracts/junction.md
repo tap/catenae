@@ -21,7 +21,7 @@ each that is missing or ill-typed (@reqref{CAT-JUNCTION-001}); a junction opts i
 | `report(const state&) const` | Any thread: the junction's own report type, each field one atomic 32-bit word, with no snapshot across fields. |
 | `latency(const state&) const` | `junction_latency{nominal, range}` in source frames: a junction's delay breathes with its fill. |
 | `capacity_frames` | `static constexpr std::size_t`, a power of two (@reqref{CAT-JUNCTION-004}). |
-| `largest_push` | `static constexpr std::size_t`, not zero: the most frames one push may hold. `feeding` asserts that one block of its chain writes no more (@reqref{CAT-JUNCTION-006}). |
+| `largest_push` | `static constexpr std::size_t`, not zero: the most frames one push may hold. `feeding` asserts that one chunk of its chain writes no more (@reqref{CAT-JUNCTION-006}). |
 | `reset(state&) const noexcept` | Empties it, while neither side runs. A static state needs none before first use. |
 | `restart(state&) const noexcept` | The consumer's thread, while the producer runs: discards what is buffered and fills again. |
 
@@ -40,7 +40,7 @@ Three things a junction decides for itself, which the asynchronous converter's f
   `quantum`; `fed_by` asks with 1.
 - **A configuration made at run time.** A junction whose configuration is computed from
   numbers known only at run time (a sample rate, a target) makes it as a design is made
-  (D37): a `make()` that returns an `expected`, outside the audio path, with the codes its
+  (D37): a `from_spec()` that returns an `expected`, outside the audio path, with the codes its
   card names. Its default configuration is a constant, what a static one holds until then.
 
 ## Requirements

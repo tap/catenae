@@ -327,7 +327,7 @@ namespace {
     // SampleRateTap measured worst |Q31 - double| 2.5e-9 (3/4 at transparent) and Q15's RMS
     // departure -90.0 to -100.5 dBFS by stage, its worst sample 1.38e-4; its float, summed in
     // double, 5.7e-8. catenae's float sums in float (D36), so that bound is not carried: its float
-    // floor is its own, a stage at a time against the block's peak (tests/test_rational_reference.h).
+    // floor is its own, a stage at a time against the output's peak (tests/test_rational_reference.h).
     //
     // @relation(CAT-RESAMPLE-001, scope=function)
     TEST(rational_fixed_point_floors, Q31TracksDoubleAndQ15IsTheFormatsFloor) {

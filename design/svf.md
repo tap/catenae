@@ -897,7 +897,7 @@ class svf : public one_to_one {
     using workspace = no_workspace;
 
     constexpr explicit svf(const design_type& design) noexcept;
-    static expected<svf, status> make(const svf_spec<S>& spec) noexcept;     // detail/made.h
+    static expected<svf, status> make(const svf_spec<S>& spec) noexcept;     // made.h
 
     constexpr const design_type& design() const noexcept;
     constexpr void set_design(const design_type& design) noexcept;
@@ -3912,7 +3912,7 @@ Where: `include/catenae/svf.h` `svf::start` `svf::ramp_row` `svf::derived_of`
 <a id="CAT-SVF-U06"></a>
 ### 13.6 The stage (CAT-SVF-U06)
 
-Where: `include/catenae/svf.h` `svf::state` `svf::reset` `svf::run` `svf::steady` `svf::set_design` `svf::make`
+Where: `include/catenae/svf.h` `svf::state` `svf::reset` `svf::run` `svf::steady` `svf::set_design` `svf::from_spec`
 
 - **Interface.** `reset(state&)` sets the state at the design, with no ramp running and nothing in
   the filter. `run(state&, workspace&, in, out)` takes interleaved frames of `Ch` channels, in
@@ -4016,7 +4016,7 @@ Where: `src/svf_design.cpp` `as_numbers` `response_sum` `fixed_tails_of` `fixed_
 
 Where: `src/svf_design.cpp` `any_not_finite` `any_out_of_range` `designed`
 
-Where: `include/catenae/svf_design.h` `svf_design::make` `svf_design::from_table` `svf_design::accepted` `svf_finite_number`
+Where: `include/catenae/svf_design.h` `svf_design::from_spec` `svf_design::from_table` `svf_design::accepted` `svf_finite_number`
 
 - **Interface.** `make(spec)` returns the design, or `invalid_argument`, `out_of_range` or
   `unsupported` as the card lists (5.2). `from_table(rows, numbers, ramp_frames)` derives `a1` and
@@ -4086,7 +4086,7 @@ In this order, each step compiling and tested before the next:
     row, the comparison's two rows, the sizes and the text of T2, T12 and T13 where they speak of
     `svf_design` and `svf_params`, with T4, T8, T11 and T14 kept and a line on where each went;
     and "three kernels" made two wherever it is written (`trial/README.md`, `CLAUDE.md`,
-    `PLAN.md`). `ramp.h` stays: the trial's `delay` and `vco` use it.
+    `PLAN.md`). `ramp.h` stays: the trial's `delay` uses it.
 13. `PLAN.md`: section 13's question on low-frequency gain answered with the measured tables;
     the CS row's first part marked done; `CLAUDE.md`'s CS paragraph and "Where things are".
 

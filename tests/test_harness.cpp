@@ -20,9 +20,9 @@
 namespace {
 
     using catenae::ratio;
-    using catenae_fixtures::block_stage;
     using catenae_fixtures::down2_first;
     using catenae_fixtures::down2_last;
+    using catenae_fixtures::segmented_stage;
     using catenae_fixtures::up2_toy;
 
     /// A 1:1 running sum, its sum the state: `Forgets` leaves the sum out of reset.
@@ -117,46 +117,46 @@ namespace {
         }
     };
 
-    // Broken numbers on a correct block stage of 4: each derived type changes one.
-    struct claims_group_2 : block_stage<1, 4> {
+    // Broken numbers on a correct segmented stage of 4: each derived type changes one.
+    struct claims_group_2 : segmented_stage<1, 4> {
         static constexpr std::size_t input_group = 2;
     };
 
-    struct understates_shortfall : block_stage<1, 4> {
+    struct understates_shortfall : segmented_stage<1, 4> {
         static constexpr ratio max_shortfall{2, 1};
     };
 
-    struct overstates_shortfall : block_stage<1, 4> {
+    struct overstates_shortfall : segmented_stage<1, 4> {
         static constexpr ratio max_shortfall{4, 1};
     };
 
-    struct claims_quantum_3 : block_stage<1, 4> {
+    struct claims_quantum_3 : segmented_stage<1, 4> {
         static constexpr std::size_t output_quantum = 3;
     };
 
-    struct claims_quantum_2 : block_stage<1, 4> {
+    struct claims_quantum_2 : segmented_stage<1, 4> {
         static constexpr std::size_t output_quantum = 2;
     };
 
-    struct miscounts : block_stage<1, 4> {
+    struct miscounts : segmented_stage<1, 4> {
         static constexpr std::size_t outputs_for(const state& st, std::size_t n) noexcept {
             return (st.count + n + 1) / 4 * 4;
         }
     };
 
-    struct needs_too_much : block_stage<1, 4> {
+    struct needs_too_much : segmented_stage<1, 4> {
         static constexpr std::size_t frames_needed(const state& st, std::size_t k) noexcept {
             return k == 0 ? 0 : (k + 3) / 4 * 4 - st.count + 4;
         }
     };
 
-    struct bounds_too_low : block_stage<1, 4> {
+    struct bounds_too_low : segmented_stage<1, 4> {
         static constexpr std::size_t max_outputs_for(std::size_t n) noexcept {
             return n / 4 * 4;
         }
     };
 
-    struct miscounts_from_rest : block_stage<1, 4> {
+    struct miscounts_from_rest : segmented_stage<1, 4> {
         static constexpr std::size_t outputs_from_rest(std::size_t n) noexcept {
             return (n + 3) / 4 * 4;
         }
@@ -191,9 +191,9 @@ namespace {
 
     // @relation(CAT-STAGE-009, CAT-STAGE-010, CAT-STAGE-011, CAT-STAGE-012, scope=function)
     TEST(harness, FixturesPassWithExactNumbers) {
-        expect_all_pass(block_stage<1, 4>{});
-        expect_all_pass(block_stage<2, 3>{});
-        expect_all_pass(block_stage<1, 12>{});
+        expect_all_pass(segmented_stage<1, 4>{});
+        expect_all_pass(segmented_stage<2, 3>{});
+        expect_all_pass(segmented_stage<1, 12>{});
         expect_all_pass(up2_toy<2>{});
         expect_all_pass(down2_first<1>{});
         expect_all_pass(down2_last<2>{});

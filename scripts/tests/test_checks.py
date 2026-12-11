@@ -504,12 +504,12 @@ class Budgets(Tree):
         write(self.root, {"README.md": "word " * 1000,
                           "guide/src/SUMMARY.md": "word " * 5000,
                           "guide/src/page.md": "word " * 1700 + "\n{{#include ../../examples/x.cpp}}\n```cpp\n" + "code " * 900 + "\n```\n",
-                          "include/catenae/h.h": "/// line\n" * 30 + "///\n" * 5 + "/// line\n" * 30})
+                          "include/catenae/h.h": "/// line\n" * 36 + "///\n" * 5 + "/// line\n" * 36})
         self.assertPasses(run("check_budgets.py", "--root", str(self.root)))
         write(self.root, {"README.md": "word " * 1001, "guide/src/page.md": "word " * 1701,
-                          "include/catenae/h.h": "/// line\n" * 61})
+                          "include/catenae/h.h": "/// line\n" * 73})
         self.assertRefuses(run("check_budgets.py", "--root", str(self.root)),
-                           "README.md: 1001 words", "guide/src/page.md: 1701 words", "include/catenae/h.h:1: a header comment of 61 lines")
+                           "README.md: 1001 words", "guide/src/page.md: 1701 words", "include/catenae/h.h:1: a header comment of 73 lines")
 
 
 class Layout(Tree):

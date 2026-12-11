@@ -59,14 +59,14 @@ Nothing accumulates, so nothing drifts.
 
 ### How many frames a call writes
 
-147 frames in are 160 out from any state. A block of that length is an array, and the
+147 frames in are 160 out from any state. A buffer of that length is an array, and the
 compiler checks both sizes.
 
 ```cpp
 {{#include ../../examples/between_44k1_and_48k.cpp:superblock}}
 ```
 
-The stage's input group is 147, so a block of another length cannot be an array. It goes
+The stage's input group is 147, so a buffer of another length cannot be an array. It goes
 through spans, and the sizes are checked at run time.
 
 ```cpp

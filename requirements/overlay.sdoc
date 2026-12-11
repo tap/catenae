@@ -1,0 +1,58 @@
+[DOCUMENT]
+TITLE: overlay
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``overlay`` (``include/catenae/overlay.h``) promises: a generator's signal added to the audio
+passing through, a chunk at a time.
+<<<
+
+[REQUIREMENT]
+UID: CAT-OVERLAY-001
+TITLE: The sum
+KIND: Promise
+WHEN: >>>
+Audio passes through an ``overlay``, in place or not, in calls of any size, with any ``Chunk``.
+<<<
+THEN: >>>
+Its output is its input plus what its generator writes over the same frames, sample for sample;
+it is 1:1 with no latency and no tail.
+<<<
+
+[REQUIREMENT]
+UID: CAT-OVERLAY-002
+TITLE: Saturation
+KIND: Promise
+WHEN: The format is a fixed one.
+THEN: >>>
+The sum saturates: full scale plus a positive sample is full scale, and the most negative value
+plus a negative one is the most negative value.
+<<<
+
+[REQUIREMENT]
+UID: CAT-OVERLAY-003
+TITLE: What it runs over
+KIND: Promise
+WHEN: >>>
+An ``overlay`` is written over a planar port, with a channel count that is not its generator's
+port's, or over a type that is not a generator.
+<<<
+THEN: It does not compile.
+
+[REQUIREMENT]
+UID: CAT-OVERLAY-004
+TITLE: Its generator's controls
+KIND: Promise
+WHEN: An ``overlay`` holds a generator with controls, and a call is taken a chunk at a time.
+THEN: >>>
+The overlay declares its generator's list as its own ``controls``; its ``run`` takes each
+control's view after ``out`` and gives each chunk its part of every control, frame for frame,
+whether or not ``Chunk`` divides the call; its ``run_held`` calls ``generate_held`` for each
+chunk; it has no ``run`` of four arguments. Without controls it has no ``controls`` member and
+one ``run`` of four arguments.
+<<<

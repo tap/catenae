@@ -40,7 +40,7 @@ namespace {
 
     // The gate every leg runs: a 997 Hz sine at half scale in q15 through 8-frame pushes and pulls
     // at +200 ppm, the last half second of 4 s. The converter is tracking, not yet quiet, and whole
-    // blocks beat against each other, so the estimate moves and the residual is its modulation:
+    // buffers beat against each other, so the estimate moves and the residual is its modulation:
     // far under q15's own floor (tests/test_async_quality.h), far above what a wrong row, a wrap or
     // a channel out of place would leave (under 10 dB). SampleRateTap's floor: 35 dB.
     // @relation(CAT-ASYNC-006, scope=function)
@@ -174,9 +174,9 @@ namespace {
     // where it was 9.6, passes the quiet cascade 28.6 dB less attenuated: printed, not held.
     // @relation(CAT-ASYNC-SERVO-004, scope=function)
     TEST(async_tones, At16kHzAScaledServoHoldsTheSameFloors) {
-        constexpr double rate   = 16000.0;
-        const auto       made_f = converter<float, catenae::async_balanced>::make(rate, scaled_to(rate));
-        const auto       made_d = converter<double, catenae::async_balanced>::make(rate, scaled_to(rate));
+        constexpr double rate = 16000.0;
+        const auto made_f = converter<float, catenae::async_balanced>::from_spec(scaled_to(rate).with_rate_hz(rate));
+        const auto made_d = converter<double, catenae::async_balanced>::from_spec(scaled_to(rate).with_rate_hz(rate));
         ASSERT_TRUE(made_f.has_value());
         ASSERT_TRUE(made_d.has_value());
         struct point {
@@ -191,7 +191,8 @@ namespace {
             EXPECT_GT(f, p.floor_db) << p.hz;
             EXPECT_GT(d, p.floor_db) << p.hz;
         }
-        const auto unscaled = converter<float, catenae::async_balanced>::make(rate);
+        const auto unscaled =
+            converter<float, catenae::async_balanced>::from_spec(catenae::async_servo_spec{}.with_rate_hz(rate));
         ASSERT_TRUE(unscaled.has_value());
         const sig::tone_result at_48k_tuning = sig::tone(*unscaled, rate, 2000.0, k_ppm, 0.5, 120.0);
         std::printf("[ measured ]  2000 Hz at 16 kHz, +200 ppm, the servo at its 48 kHz tuning: float %.2f dB\n",

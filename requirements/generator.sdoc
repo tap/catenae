@@ -10,8 +10,8 @@ IMPORT_FROM_FILE: catenae.sgra
 STATEMENT: >>>
 What the generator contract (``docs/contracts/generator.md``, read by ``generator_traits`` in
 ``include/catenae/generator_traits.h``) promises: the members a generator declares, which writes
-a signal and reads nothing, are read and checked when its type is, and it writes exactly the
-frames it is asked for.
+a signal and reads no audio, are read and checked when its type is, and it writes exactly the
+frames it is asked for. It may take controls, as a stage may, and then has a held form.
 <<<
 
 [REQUIREMENT]
@@ -45,6 +45,60 @@ It fills its output with exactly the frames it is given room for, and the frames
 whatever the sizes of the calls that ask for them.
 <<<
 RATIONALE: >>>
-A generator has no input, so nothing arrives for it to trail: it has no ratio, no latency and no
-tail, and writes any number of frames, every call.
+A generator has no input port, so nothing arrives for it to trail: it has no ratio, no latency
+and no tail, and writes any number of frames, every call.
+<<<
+
+[REQUIREMENT]
+UID: CAT-GENERATOR-004
+TITLE: What a generator with controls declares
+KIND: Promise
+WHEN: A generator declares ``controls``.
+THEN: >>>
+It is a ``control_list`` of the generator's control ports, each of a unit of its own, and the
+traits publish it as ``controls`` with ``has_controls``; a generator with no ``controls`` member
+takes none. A generator with controls declares ``void generate(state&, out, ...)`` with each
+control's view after ``out``, in its list's order, and ``void generate_held(state&, out)``, each
+``const noexcept``, and no ``generate`` of two arguments, ``noexcept`` or not. Each of the five
+refusals, a list that is not of control ports, a ``generate`` that does not take its views, no
+``generate_held``, a ``generate`` of two arguments beside a list, and two controls of one unit,
+has its own message.
+<<<
+RATIONALE: >>>
+A generator with a control and a ``generate`` of two arguments would let a holder that knows
+nothing of controls call it and drop the control; a call names a control by its stage and its
+unit, so two of one unit in a generator would be one name. The order of the list and of
+``generate``'s views is the author's to keep, the traits seeing only their types.
+<<<
+
+[REQUIREMENT]
+UID: CAT-GENERATOR-005
+TITLE: The held form
+KIND: Promise
+WHEN: ``generate_held`` is called on a generator with controls.
+THEN: >>>
+It writes the frames ``generate`` writes with each control repeating the value its last frame
+had, or, before any frame since a reset, its rest value; it is what a flush runs.
+<<<
+RATIONALE: >>>
+The held form is not the free generator: after a call with controls it carries on where the
+controls left it, which a ``generate`` of two arguments would not say.
+<<<
+
+[REQUIREMENT]
+UID: CAT-GENERATOR-006
+TITLE: A control's rest
+KIND: Promise
+WHEN: >>>
+A generator with controls is reset, and its design may be set after the reset and before any
+frame.
+<<<
+THEN: >>>
+Each control's rest is the generator's to say, from its design, and is a value the control can
+hold; the held frames take the rest of the design set last before the first frame.
+<<<
+RATIONALE: >>>
+A rest the control can hold makes the held form from a reset ``generate`` with that value
+repeating, by construction. A generator whose design holds a parameter more finely than its
+control can states on its card how far the rest is from the free generator of its design.
 <<<

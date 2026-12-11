@@ -1,5 +1,5 @@
 /// @file svf.cpp
-/// @brief The design bridge's state-variable filter: designs made by `svf_design::make()` in any
+/// @brief The design bridge's state-variable filter: designs made by `svf_design::from_spec()` in any
 /// format and section count, a stage run over a signal with its design changed at given frames,
 /// from given states and with what it holds recorded, and the kernel's own pieces (the derived
 /// pair and the damping check, the fixed reciprocal and its Newton step), for design/svf.md.
@@ -110,7 +110,7 @@ namespace catenae_design {
             if (!valid(in)) {
                 return status_invalid_argument;
             }
-            const auto made = catenae::svf_design<S, Sections>::make(spec_of<S>(in));
+            const auto made = catenae::svf_design<S, Sections>::from_spec(spec_of<S>(in));
             if (!made) {
                 return static_cast<int>(made.error());
             }
@@ -148,7 +148,7 @@ namespace catenae_design {
                 if (!valid(specs[i]) || (i > 0 && at[i] < at[i - 1])) {
                     return status_invalid_argument;
                 }
-                const auto made = catenae::svf_design<S, Sections>::make(spec_of<S>(specs[i]));
+                const auto made = catenae::svf_design<S, Sections>::from_spec(spec_of<S>(specs[i]));
                 if (!made) {
                     return static_cast<int>(made.error());
                 }
@@ -585,8 +585,8 @@ CATENAE_DESIGN_EXPORT int catenae_design_svf_biquad_redesign(double from_f, doub
     if (frames > 0 && (x == nullptr || y == nullptr)) {
         return catenae_design::status_invalid_argument;
     }
-    const auto a = catenae::biquad_design<float>::make({catenae::biquad_response::lowpass, from_f, q, 0.0});
-    const auto b = catenae::biquad_design<float>::make({catenae::biquad_response::lowpass, to_f, q, 0.0});
+    const auto a = catenae::biquad_design<float>::from_spec({catenae::biquad_response::lowpass, from_f, q, 0.0});
+    const auto b = catenae::biquad_design<float>::from_spec({catenae::biquad_response::lowpass, to_f, q, 0.0});
     if (!a.has_value()) {
         return static_cast<int>(a.error());
     }

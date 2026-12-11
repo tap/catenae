@@ -163,16 +163,16 @@ Where: `include/catenae/mailbox.h` `mailbox::post` `mailbox::take` `mailbox::res
   slot into the middle and reads the newest value from the slot it receives.
 
 <a id="CAT-FEEDING-U01"></a>
-### The block loop (CAT-FEEDING-U01)
+### The chunk loop (CAT-FEEDING-U01)
 
 Where: `include/catenae/feeding.h` `feeding` `feeding_scratch`
 
 - **Interface.** `feeding(junction, junction_state, chain, st, ws, in)` on the junction's
-  producer thread: runs the chain over `in` a block at a time and pushes each block's output, one
-  push a block. Returns the frames the junction kept.
-- **Ranges.** The most frames one block writes, `max_outputs_for(block)`, at most the junction's
+  producer thread: runs the chain over `in` a chunk at a time and pushes each chunk's output, one
+  push a chunk. Returns the frames the junction kept.
+- **Ranges.** The most frames one chunk writes, `max_outputs_for(chunk)`, at most the junction's
   largest push (a `static_assert`).
-- **What it keeps.** The chain's state; one block's output in transit, in its workspace.
+- **What it keeps.** The chain's state; one chunk's output in transit, in its workspace.
 
 <a id="CAT-FED-BY-U01"></a>
 ### The largest pull (CAT-FED-BY-U01)
@@ -195,12 +195,12 @@ Where: `include/catenae/fed_by.h` `fed_by` `detail::from_holdover` `fed_by_memor
   consumer thread: fills `out` with exactly the frames asked for, and returns that count.
 - **Ranges.** A request of whole frames, at most `MaxRequest` (checked at the boundary); the
   junction serves `largest_pull` at a quantum of 1 (a `static_assert`).
-- **What it keeps.** The chain's state; the holdover, what a request's last block wrote beyond
+- **What it keeps.** The chain's state; the holdover, what a request's last chunk wrote beyond
   it, at most `max_outputs_for(1) - 1` frames; `starved`, the input frames the junction
   supplied as silence.
 - **Its arithmetic.** The holdover first; then, if the request is not yet met, one pull of the
   fewest input frames that reach the rest, `frames_needed`, run through the chain, all but the
-  last block straight to `out` and the last into the workspace, from which the overshoot waits
+  last chunk straight to `out` and the last into the workspace, from which the overshoot waits
   in the holdover.
 
 <a id="CAT-FED-BY-U03"></a>
@@ -700,15 +700,15 @@ assert made["written"] == made["size"] and made["nonzero"] == 0
 
 ### 3.5 A chain on either side
 
-`feeding` runs a chain on the producer's side a block at a time and pushes each block's output,
-so each push is one block's and at most the junction's largest push. `fed_by` runs a chain on the
+`feeding` runs a chain on the producer's side a chunk at a time and pushes each chunk's output,
+so each push is one chunk's and at most the junction's largest push. `fed_by` runs a chain on the
 consumer's side and delivers exactly the frames asked for with at most one pull a request, since
 a junction may clock a servo or a fill policy from its pulls. Each was written new, and CF's
 findings (`docs/fit.md`) led to three contract changes in them: the exact largest pull, its
 alternative measured (F10, below); `outputs_from_rest`, which it rests on; and `fed_by`'s flush
 (F9), where the skeleton had ended a stream by reaching into its state.
 
-The chains the bridge runs: up by 2, down by 2 and by 3/2, each one stage; a block of 128 frames,
+The chains the bridge runs: up by 2, down by 2 and by 3/2, each one stage; a segmented stage of 128 frames,
 whose input group is 128; and two decimators by 2 in series that write each pair's output on its
 first frame, whose lead a first-frame writer never realises. The last two are the battery's
 (`fed_by.TheLargestPullStarvedAndTheBoundary`) and F10's kind.
@@ -717,7 +717,7 @@ first frame, whose lead a first-frame writer never realises. The last two are th
 for chain, name in design.CHAINS.items():
     n = lib.chain_numbers(chain)
     print(f"chain {chain}, {name}: ratio {n['up']}/{n['down']}, input group {n['input_group']}, shortfall "
-          f"{n['max_shortfall']}, lead {n['max_lead']}, block {n['block']}, holdover {n['holdover_frames']} frames")
+          f"{n['max_shortfall']}, lead {n['max_lead']}, chunk {n['chunk']}, holdover {n['holdover_frames']} frames")
 ```
 
 **The largest pull.** Let `T(d)` be the fewest input frames whose output from rest reaches `d`
@@ -731,7 +731,7 @@ ratio, shortfall and lead, `detail::most_frames_in`.
 
 That bound was the design first written, and F10 measured what it cost: 389 frames sized where 384
 are reached, behind a decimator by 6 at 64-frame requests, and 191 where 128 are, behind a
-128-frame block. The check below takes `T` from the C++'s own `outputs_from_rest` in a model of
+segmented stage of 128 frames. The check below takes `T` from the C++'s own `outputs_from_rest` in a model of
 the search, **a model, not the code**, and the maximum over every `D` to several periods, and
 compares it with the C++'s `reachable_pull` at every request to 300; it prints the bound beside
 it, the alternative set aside.
@@ -806,16 +806,16 @@ for chain, name in design.CHAINS.items():
     alone = lib.chain_alone(chain, x[:model_inputs_reaching(chain, D)])
     assert np.array_equal(delivered, alone[:D]), name
     assert max(pulls) == n["largest_pull"]
-    # feeding: one push a block, each call keeping what the chain writes over it from rest
+    # feeding: one push a chunk, each call keeping what the chain writes over it from rest
     fed = lib.feeding_run(chain, x[:4096], calls)
-    blocks = sum(math.ceil(c / n["block"]) for c in calls)
+    chunks = sum(math.ceil(c / n["chunk"]) for c in calls)
     made = np.diff([lib.chain_outputs_from_rest(chain, int(c)) for c in np.cumsum([0] + calls)])
     assert np.array_equal(fed["pushed"], lib.chain_alone(chain, x[:4096]))
-    assert len(fed["pushes"]) == blocks and np.array_equal(fed["kept"], made)
-    assert fed["pushes"].max() <= n["block_burst"]
+    assert len(fed["pushes"]) == chunks and np.array_equal(fed["kept"], made)
+    assert fed["pushes"].max() <= n["chunk_burst"]
     print(f"{name}: {len(requests)} requests, each its frames with its designed pull, {pulls.count(0)} "
           f"pulling nothing and the largest {max(pulls)}; the output the chain's alone. feeding: "
-          f"{len(fed['pushes'])} pushes for {blocks} blocks, at most {fed['pushes'].max()} frames")
+          f"{len(fed['pushes'])} pushes for {chunks} chunks, at most {fed['pushes'].max()} frames")
 ```
 
 **The end of the stream.** A stream that ends has frames in the holdover and in the chain's
@@ -897,7 +897,7 @@ plt.show()
 print(f"latency(): nominal {clocks['nominal']} frames, a range of {clocks['range']}")
 ```
 
-`fed_by` behind the 128-frame block, across its requests and its flush (section 3.5's run, to
+`fed_by` behind the segmented stage of 128 frames, across its requests and its flush (section 3.5's run, to
 the call after which it is flushed): the frames each request pulled, and what the holdover held
 after it. A request the holdover covers pulls nothing; the flush pays out the holdover and the
 chain's tail, pulling nothing.

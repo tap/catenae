@@ -4,7 +4,7 @@
 /// A configuration is small and trivially copyable, so a table larger than it may be is held by
 /// view: a `table_view<T, N>` is a pointer to `N` values of `const T` in storage that outlives it,
 /// a constant, a static or ROM. It is made from an lvalue `std::array<T, N>` or `T[N]`, or
-/// explicitly from storage the caller wrote, as a design's `make()` writes it, and never from a
+/// explicitly from storage the caller wrote, as a design's `from_spec()` writes it, and never from a
 /// temporary, whose overloads are deleted. A `span<const T>` would not serve: a span of const
 /// values binds a temporary array, as `std::span` does, so a constructor that took one could not
 /// refuse a table that ends before it does. A copy of a type that holds a view refers to storage
@@ -75,7 +75,7 @@ class table_view {
     /// A temporary built-in array: refused.
     table_view(const T (&&)[N]) = delete;
 
-    /// Storage the caller wrote, a design's make() among them: writable, so not a temporary.
+    /// Storage the caller wrote, a design's from_spec() among them: writable, so not a temporary.
     explicit constexpr table_view(span<T, N> written) noexcept
     : m_values(written.data()) {}
 

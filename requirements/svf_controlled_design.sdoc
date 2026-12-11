@@ -1,0 +1,171 @@
+[DOCUMENT]
+TITLE: svf_controlled_design
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``svf_controlled_design`` (``include/catenae/svf_controlled_design.h``) promises: the design
+of a state-variable filter whose corner a control sets, made over a range of corners, and what
+``from_spec()`` refuses and reports over that range. The numbers quoted are the ones the battery
+prints on the hosted Linux leg (GCC 13, glibc), ``build/tests/catenae_tests_svf``.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-CONTROLLED-DESIGN-001
+TITLE: A design over a range
+KIND: Promise
+WHEN: ``from_spec(spec, range)`` is called with a spec ``svf_design::from_spec()`` accepts.
+THEN: >>>
+The design holds the spec's design at its own corner, whose ``k``, mixes and ramp the stage runs,
+and the range: a member of the range left at 0 is the spec's own frequency, so a range left as an
+aggregate is one point, whose latency, tails and residue are ``svf_design::from_spec(spec)``'s.
+The rest is the spec's corner. In ``float`` and ``double`` the clamp's values are twice the
+range's ends, of Nyquist.
+<<<
+RATIONALE: >>>
+A stage made from a design of one point does not move, and is the designed filter but for the
+fit (CAT-SVF-037).
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-CONTROLLED-DESIGN-002
+TITLE: What from_spec() refuses over a range
+KIND: Promise
+WHEN: ``from_spec(spec, range)`` is called.
+THEN: >>>
+It returns the spec's own refusal; ``invalid_argument`` where a member of the range is not
+finite; ``out_of_range`` where the range is outside the format's frequency bounds or does not hold
+the spec's corner, or where either end's ``g`` by the fit, times a shelf's factor, is outside the
+bounds the designer holds a row's ``g`` to; and in fixed point ``out_of_range`` where the count of
+CAT-SVF-CONTROLLED-DESIGN-004 passes a limit.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-CONTROLLED-DESIGN-003
+TITLE: A fixed-point range's words
+KIND: Promise
+WHEN: ``from_spec(spec, range)`` makes a design in q15, q31 or Q4.27.
+THEN: >>>
+A control is a q31 word of a fraction of Nyquist: the range's lowest end is rounded up to a word,
+its highest down and the rest corner to the nearest, then into the two; a range of one point is
+the nearest word to twice its corner. The highest word any range has is 2,104,534,016, twice 0.49
+of the rate rounded down.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-CONTROLLED-DESIGN-004
+TITLE: No saturation at a steady corner
+KIND: Promise
+WHEN: >>>
+A fixed-point ``from_spec()`` accepts a range: it counts the sums of magnitudes of the states and
+joints, as ``svf_design``'s ``from_spec()`` counts them at one corner, at the range's two ends, two
+points to the octave down from the upper end, and each corner at which the row's ``g`` is the
+tangent of pi p/q, p/q a fraction of the rate with q up to 24, with a point a 64th of an octave
+either side; a range wider than one word is refused where the largest sum raised by a 16th is
+past a limit.
+<<<
+THEN: >>>
+At no steady corner inside the range, for any input within full scale, does a state or a joint
+saturate: a search through ``from_spec()`` at corners 1,920 to the octave from 0.05 to 0.49 of the
+rate, over a q15 morph of two sections at a resonance of 0.977515 and a position of 0.08, q15 and
+q31 low-passes of Q 22 and 91, a q31 high shelf of +24 dB at Q 91, a q31 morph of two sections at a
+resonance of 1 and a q15 band-pass of two sections at 0.97, finds no accepted range of the 1,798
+it tries (648 accepted) with a corner inside that ``from_spec()`` refuses alone. The first of those
+designs over 0.053785 to 0.254925 of the rate, which a margin of 1/32 accepted with a steady
+corner past its limit, is refused.
+<<<
+RATIONALE: >>>
+The sums peak at the rate's fractions, by the denominator, and the count's points step over
+none to 24ths; the margin covers what lies between them, 5.43 % at most in the design's search
+of 252 designs. A moving control is not a steady corner (CAT-SVF-038).
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-CONTROLLED-DESIGN-005
+TITLE: A shelf's range
+KIND: Limit
+WHEN: ``from_spec()`` is asked for a shelf over a range.
+THEN: >>>
+The row holds ``g`` times the root of the gain's A, ``10^(gain / 80)``, for a high shelf and over
+it for a low one, so the range is narrower by that factor: with +24 dB, about 1.995, a high
+shelf's range reaches up to 0.4998005 of the rate in ``float``, 0.49998 in ``double`` and
+0.4801164 in fixed point, and a low shelf's down to 1.995e-4 of the rate in ``float`` and fixed
+point and 1.995e-5 in ``double``; ``from_spec()`` accepts a range to just inside that corner and
+refuses one past it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-CONTROLLED-DESIGN-006
+TITLE: What a controlled design reports
+KIND: Promise
+WHEN: ``from_spec()`` makes a design over a range.
+THEN: >>>
+Its latency is nominal at the rest corner, and its deviation the least that covers the latency
+band of the design at each of the range's report points: its two ends, two points to the octave
+down from the upper end, and the corner at which the row's ``g`` is 1 where the range holds it, a
+quarter of the rate but for a shelf. Its tails and its residue are the largest at those points;
+in fixed point those of the words at each point's control. A band-pass of Q 10 over 0.05 to 0.45
+of the rate reports 54.852 frames of deviation, at rest at either end; a low-pass of Q 10 over
+0.001 to 0.1, at rest at 0.001, 3,167.204.
+<<<
+RATIONALE: >>>
+A flush holds the control, so the stage is steady through its tail somewhere in the range. A
+band-pass's delay is least near a quarter of the rate, so the two ends alone do not cover it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-CONTROLLED-DESIGN-007
+TITLE: What the report points miss
+KIND: Limit
+WHEN: A ``float`` design's numbers are compared with those of 4,001 corners of its range.
+THEN: >>>
+Each number is the largest over the report points and not over the range: a band-pass of Q 0.5
+over 0.2119 to 0.42379 of the rate, at rest at its upper end, reports 1.3727 frames of deviation
+where the corners need 1.4688, 7.00 % more; an all-pass of four sections over 0.2 to 0.3 reports a
+residue of 2.89e-33 where the corners have 1.039 times it; and a shelf's tails are short by at
+most a frame.
+<<<
+RATIONALE: >>>
+More points to the octave cost a design each and do not close the gap: sixteen still leave a
+cascade's residue short.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-CONTROLLED-DESIGN-008
+TITLE: A design from a table
+KIND: Promise
+WHEN: ``from_table(design, lowest, highest, rest, factor, numbers)`` is called.
+THEN: >>>
+It returns the design where the values are numbers with the lowest above 0, the rest between the
+two ends and the highest below Nyquist (in fixed point the lowest at least 32,768, the fit's
+least word, and the highest at most 2,104,534,016), the factor positive and finite and the
+numbers finite; otherwise it reaches the handler with ``check::table_rejected``, and a constant
+does not initialise. A fixed-point table's sums are not counted.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-CONTROLLED-DESIGN-009
+TITLE: The fit against the tangent
+KIND: Limit
+WHEN: >>>
+``g`` is taken of a control c, a fraction of Nyquist, by the fit ``c R(c^2) / ((1 - c)(1 + c))``:
+in ``float`` and ``double`` in the format, in fixed point from c in q31 to ``g`` in Q5.26, u =
+c^2 floored to Q0.32, R by Horner in Q2.30 with each product floored, c R floored by three bits
+and one division by 2^32 - u, its quotient rounded to the nearest.
+<<<
+THEN: >>>
+Against tan(pi c / 2): in ``float`` over every float c from 2e-4 to 0.9998, within 4.608 of 2^-24
+of itself; in fixed point over a word in every 1,021 of the widest range, within 0.577 of
+Q5.26's last bit up to a quarter of the rate and 18.03 above it, 8.53e-9 of ``g``, and it never
+falls from one word to the next; in ``double``, where ``long double`` holds the tangent to 2^-63,
+within 4.20 of 2^-53 over 2,000,000 doubles from 2e-5 to 0.99998. The designer's ``g`` is
+``tan`` in the designer's type, so the two are different words at some corners.
+<<<
+RATIONALE: >>>
+From degree 5 in ``float`` the rounding of the products and the division is nearly all the
+error; a word of Q5.26 above a quarter is a small part of ``g``.
+<<<

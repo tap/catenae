@@ -29,7 +29,7 @@ A header of the vocabulary (a span, a ratio, the traits) has a card of the same 
 the fields its contract needs. A card states the present, in words: what the code used to do
 is the changelog's, and why it is so is its requirements' RATIONALE. It names no decision, no
 section of the plan and no assumption by number; a deviation's number stays beside the
-construct it excuses (below). A run of `///` lines is at most 60 lines of text, a bare `///`
+construct it excuses (below). A run of `///` lines is at most 72 lines of text, a bare `///`
 not counted (`scripts/check_budgets.py`). `include/catenae/gain.h` is the pattern.
 
 Where a component has a design notebook (below, "Software units"), its card has one more line

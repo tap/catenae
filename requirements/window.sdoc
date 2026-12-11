@@ -9,10 +9,10 @@ IMPORT_FROM_FILE: catenae.sgra
 [TEXT]
 STATEMENT: >>>
 What the windows (``include/catenae/window.h``) promise: five named periodic windows as constants
-of the compiled core, Kaiser's and any named one made by ``make()``, and ``window_design<S, N>``,
-the view of N/2 + 1 values that ``stft`` and ``istft`` hold, the same bits on every target. In
-every format a window's length is a power of two; in float and double it is also one of the FFT's
-lengths 2^k times 3, 5 or 15, so that an STFT's segment can be 480 or 960 frames.
+of the compiled core, Kaiser's and any named one made by ``from_spec()``, and ``window_design<S,
+N>``, the view of N/2 + 1 values that ``stft`` and ``istft`` hold, the same bits on every target.
+In every format a window's length is a power of two; in float and double it is also one of the
+FFT's lengths 2^k times 3, 5 or 15, so that an STFT's segment can be 480 or 960 frames.
 <<<
 
 [REQUIREMENT]
@@ -20,38 +20,39 @@ UID: CAT-WINDOW-001
 TITLE: Each window's values
 KIND: Promise
 WHEN: >>>
-A window is read at every n from 0 to N/2: a named one from its table or from ``make()``, or
-Kaiser's from ``make()``.
+A window is read at every n from 0 to N/2: a named one from its table or from ``from_spec()``, or
+Kaiser's from ``from_spec()``.
 <<<
 THEN: >>>
 Each named window is its formula, within the rounding to S of a double computed from exact
-cosines, and the table's bits are ``make()``'s; Kaiser's is its formula within float's or double's
-rounding, and in q15 and q31 within half an LSB, 1.0 held at the largest value and a value past
-w[0] below one LSB held at one. Kaiser's argument 1 - (2n / N - 1)^2 is computed as 4 n (N - n) /
-N^2 from two integers: exact at a power of two, and rounded once at a length 2^k times 3, 5 or 15,
-where the window holds the same bound. Every window's bits are pinned per length and format: the
-powers of two's from 16 to 65536 in the four formats, the set's from 24 to 15360 in float and
-double, each fingerprint over the five named windows and Kaiser's at beta 0, 2.5, 8.6 and 50.
+cosines, and the table's bits are ``from_spec()``'s; Kaiser's is its formula within float's or
+double's rounding, and in q15 and q31 within half an LSB, 1.0 held at the largest value and a
+value past w[0] below one LSB held at one. Kaiser's argument 1 - (2n / N - 1)^2 is computed as 4 n
+(N - n) / N^2 from two integers: exact at a power of two, and rounded once at a length 2^k times
+3, 5 or 15, where the window holds the same bound. Every window's bits are pinned per length and
+format: the powers of two's from 16 to 65536 in the four formats, the set's from 24 to 15360 in
+float and double, each fingerprint over the five named windows and Kaiser's at beta 0, 2.5, 8.6
+and 50.
 <<<
 RATIONALE: >>>
 The cosines are the FFT's own, from integer arithmetic, and each sum is written in 1 - cos so that
-no term cancels; it is computed in double and rounded to S once, so a table and ``make()`` give the
-same bits on every target. A fixed-point value is the double rounded half away from zero, and a
-value past w[0] below one LSB is held at one LSB (Hann's first 10 at 8192 in q15, a large beta's
-tails), so a made window is one ``from_table`` takes. Kaiser's argument from integers is the value
-the formula's own arithmetic gives at a power of two, so the windows' bits did not move when the
-lengths 2^k times 3, 5 or 15 came; at those lengths 2n / N - 1 is itself rounded, and a reference
-that reads the same rounded t would not see its error.
+no term cancels; it is computed in double and rounded to S once, so a table and ``from_spec()``
+give the same bits on every target. A fixed-point value is the double rounded half away from zero,
+and a value past w[0] below one LSB is held at one LSB (Hann's first 10 at 8192 in q15, a large
+beta's tails), so a made window is one ``from_table`` takes. Kaiser's argument from integers is
+the value the formula's own arithmetic gives at a power of two, so the windows' bits did not move
+when the lengths 2^k times 3, 5 or 15 came; at those lengths 2n / N - 1 is itself rounded, and a
+reference that reads the same rounded t would not see its error.
 <<<
 
 [REQUIREMENT]
 UID: CAT-WINDOW-002
 TITLE: What is rejected
 KIND: Promise
-WHEN: ``make()`` is given Kaiser's beta, or ``from_table`` a table of w[0] to w[N/2].
+WHEN: ``from_spec()`` is given Kaiser's beta, or ``from_table`` a table of w[0] to w[N/2].
 THEN: >>>
-``make()`` returns ``status::invalid_argument`` for a beta that is NaN, infinite or negative and
-``status::out_of_range`` for one above 50 (50 is made, 50.5 is not). ``from_table`` accepts a
+``from_spec()`` returns ``status::invalid_argument`` for a beta that is NaN, infinite or negative
+and ``status::out_of_range`` for one above 50 (50 is made, 50.5 is not). ``from_table`` accepts a
 window of finite values positive past n = 0, w[0] not negative, and refuses any other: in a
 constant it does not compile, at run time ``check::table_rejected``.
 <<<
@@ -73,16 +74,17 @@ do not, nor q15 at 960. ``window_has_table(n)`` answers for the powers of two.
 RATIONALE: >>>
 Each table is a section of its own, so an image linked with section garbage collection keeps only
 those it names; without it, all 440 are 1,870,020 bytes, the 200 at powers of two 737,460 of them
-(``size -A`` over ``src/window.cpp``'s object in a Release build, GCC 13 on x86-64). ``make()`` builds a
-named window at any length a window takes, with the constants' bits. The set's 24 constants to 8192
-are each a whole or half millisecond at 16 kHz, and 16 of them at 48 kHz.
+(``size -A`` over ``src/window.cpp``'s object in a Release build, GCC 13 on x86-64).
+``from_spec()`` builds a named window at any length a window takes, with the constants' bits. The
+set's 24 constants to 8192 are each a whole or half millisecond at 16 kHz, and 16 of them at 48
+kHz.
 <<<
 
 [REQUIREMENT]
 UID: CAT-WINDOW-004
 TITLE: A window's lengths
 KIND: Promise
-WHEN: A ``window_design<S, N>`` is formed, from a constant, by ``make()`` or from a table.
+WHEN: A ``window_design<S, N>`` is formed, from a constant, by ``from_spec()`` or from a table.
 THEN: >>>
 It exists where ``window_accepts<S>(N)``: in every format a power of two from 16 to 65536, and in
 float and double also 2^k times 3, 5 or 15, a multiple of 8, from 24 to 16384. Another length does

@@ -5,7 +5,7 @@
 //
 // Compiled at contraction off, as the whole core is: each of the four products is rounded, then
 // each sum, so the bits are the same on every target. The fixed-point product is integer
-// arithmetic: each bin's exact product in int64, then the whole block shifted once so that every
+// arithmetic: each bin's exact product in int64, then the whole frame shifted once so that every
 // part fits (block floating point, as the inverse after it is).
 
 #include <cstddef>
@@ -91,7 +91,7 @@ namespace detail {
 
     int fft_fir_product(complex<std::int32_t>* frame, const complex<std::int32_t>* h, std::size_t bins) noexcept {
         // The least shift that puts every part below 2^30: the products computed twice,
-        // so that the block needs no storage of its own.
+        // so that the products need no storage of their own.
         std::uint64_t most = 0u;
         for (std::size_t k = 0; k < bins; ++k) {
             const wide_bin p = fft_fir_wide(frame[k], h[k]);

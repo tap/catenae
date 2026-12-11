@@ -1,5 +1,5 @@
 /// @file fir_kernel.h
-/// @brief The direct-form FIR, a frame and a block at a time: the kernel under `fir`.
+/// @brief The direct-form FIR, a frame and a buffer at a time: the kernel under `fir`.
 ///
 /// The kernel is a header template, sized by its tap and channel counts. Each channel keeps a
 /// line of 2 Taps values: each input is written at w and at w + Taps, so the Taps most recent are
@@ -8,18 +8,18 @@
 /// combines them as (s0 + s1) + (s2 + s3), 11 dB quieter than one ascending sum in float at 773
 /// taps. In Q15 and Q31 it is `sample_traits`' mac over k ascending, exact in Q15 and each product
 /// pre-shifted to Q45 in Q31, with its one rounding and saturation in `finalize`. `fir_block`
-/// runs channel after channel, each over the block, with the frame's expressions. The fixed-point
+/// runs channel after channel, each over the buffer, with the frame's expressions. The fixed-point
 /// dot is DspTap's `dot_row` (`fir_kernels.h`) at b26a7db (NOTICE.md), without its SMLALD and
 /// Helium paths; the four sums are new. It assumes that `in` and `out` are one buffer or do not
 /// overlap, and that neither overlaps the lines.
 ///
-/// | Contract |                                                                                                  |
-/// |----------|--------------------------------------------------------------------------------------------------|
-/// | Response | y[n] = the sum over k from 0 to Taps - 1 of h[k] x[n - k]                                        |
-/// | History  | per channel a line of 2 Taps values, each input written at w and w + Taps; all zero is at rest   |
-/// | Floating | four partial sums in S, s_m over the k = m mod 4 ascending, then (s0 + s1) + (s2 + s3)           |
-/// | Fixed    | `sample_traits`' mac over k ascending, its one rounding and saturation in `finalize`             |
-/// | Block    | channel after channel, each over the block, the frame's expressions: the same bits for any split |
+/// | Contract |                                                                                                   |
+/// |----------|---------------------------------------------------------------------------------------------------|
+/// | Response | y[n] = the sum over k from 0 to Taps - 1 of h[k] x[n - k]                                         |
+/// | History  | per channel a line of 2 Taps values, each input written at w and w + Taps; all zero is at rest    |
+/// | Floating | four partial sums in S, s_m over the k = m mod 4 ascending, then (s0 + s1) + (s2 + s3)            |
+/// | Fixed    | `sample_traits`' mac over k ascending, its one rounding and saturation in `finalize`              |
+/// | Buffer   | channel after channel, each over the buffer, the frame's expressions: the same bits for any split |
 ///
 /// Its requirements, @reqref{CAT-FIR-KERNEL-001} and @reqref{CAT-FIR-KERNEL-002}, are in
 /// `requirements/fir_kernel.sdoc`.

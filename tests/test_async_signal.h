@@ -1,6 +1,6 @@
 /// @file test_async_signal.h
 /// @brief Two clocks on one thread carrying a signal through the asynchronous converter, for the
-/// batteries that measure its own output: the producer pushes blocks of a signal at the input
+/// batteries that measure its own output: the producer pushes buffers of a signal at the input
 /// clock, which may drift, and each pull is handed to the test as it is made.
 //
 // Copyright 2026 Timothy Place
@@ -69,7 +69,7 @@ namespace catenae_test {
             return r.phase == catenae::async_phase::track || r.phase == catenae::async_phase::quiet;
         }
 
-        /// The two clocks of a link, and the blocks each side moves.
+        /// The two clocks of a link, and the buffers each side moves.
         struct pacing {
             double      in_rate;  ///< the producer's clock, in Hz
             double      out_rate; ///< the consumer's
@@ -100,7 +100,7 @@ namespace catenae_test {
 
             /// Runs for `seconds` more of the consumer's clock. `signal(i, c)` is input frame i of
             /// channel c, in units of the format's one; `drift(t)` scales the producer's rate at
-            /// its time t; `seen(out, frames, made, t)` takes each pull: its interleaved block,
+            /// its time t; `seen(out, frames, made, t)` takes each pull: its interleaved buffer,
             /// the frames the converter made of it, and the consumer's time at its start.
             template <typename Signal, typename Drift, typename Seen>
             void run(double seconds, Signal&& signal, Drift&& drift, Seen&& seen) {

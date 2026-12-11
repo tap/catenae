@@ -5,7 +5,7 @@
 // Copyright 2026 Timothy Place
 //
 // A design made at run time by its designer, a chain of three stages, a mailbox carrying the
-// design and a block processed: the scan (scripts/link_gate.py --allocators) reads what this
+// design and a buffer processed: the scan (scripts/link_gate.py --allocators) reads what this
 // object, the core's archive and the handler's object leave undefined, and refuses malloc,
 // calloc, realloc, free, aligned_alloc and every operator new and delete but the placement forms.
 // @relation(CAT-LIB-011, scope=line)
@@ -35,7 +35,7 @@ int main(int argc, char**) {
                           .with_response(catenae::svf_response::lowpass)
                           .with_frequency(0.01f * static_cast<float>(argc))
                           .with_resonance(0.7f);
-    const auto made = design_t::make(spec);
+    const auto made = design_t::from_spec(spec);
     if (!made) {
         return 1;
     }

@@ -14,8 +14,8 @@
 // divisor 1 in floating point (its card), first in the cascades going up.
 //
 // A double flush runs to double's smallest normal: up by 16 at transparent writes 228,058 frames.
-// So every run here is a stream, a block at a time, hashed and compared as it goes, which keeps a
-// bare-metal leg's heap to a few blocks.
+// So every run here is a stream, a buffer at a time, hashed and compared as it goes, which keeps a
+// bare-metal leg's heap to a few buffers.
 //
 // A cascade with a stage by 3 prints its row as the pins' file writes one (the "[ pin by3 ]"
 // lines), with the double fingerprint this build computes: the flushed one where the build
@@ -99,12 +99,12 @@ namespace catenae_test {
             return y;
         }
 
-        /// The pins' flush over catenae's stages, a block at a time: the input through every stage, then
+        /// The pins' flush over catenae's stages, a buffer at a time: the input through every stage, then
         /// each stage's tail of zeros in turn through the stages after it.
         template <typename V, typename... St>
         class stagewise {
           public:
-            /// Appends the next block's frames to out; false once the flush is done.
+            /// Appends the next buffer's frames to out; false once the flush is done.
             bool next(std::vector<V>& out) {
                 if (m_phase > sizeof...(St)) {
                     return false;

@@ -30,7 +30,7 @@ namespace {
     using golden_t        = catenae::fir<double, 1, 63>;
 
     catenae::expected<golden_t, catenae::status> golden_filter() noexcept {
-        return golden_t::make(k_spec);
+        return golden_t::from_spec(k_spec);
     }
 
     // ANCHOR_END: golden
@@ -110,8 +110,8 @@ namespace {
 
 int main() {
     const auto exact = golden_filter();
-    const auto q31   = catenae::fir<catenae::q31, 1, 63>::make(k_spec);
-    const auto q4_27 = catenae::fir<catenae::q4_27, 1, 63>::make(k_spec);
+    const auto q31   = catenae::fir<catenae::q31, 1, 63>::from_spec(k_spec);
+    const auto q4_27 = catenae::fir<catenae::q4_27, 1, 63>::from_spec(k_spec);
     if (!exact || !q31 || !q4_27) {
         return 1;
     }

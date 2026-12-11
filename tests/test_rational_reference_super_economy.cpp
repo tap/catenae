@@ -10,7 +10,7 @@
 
 namespace {
 
-    // float's floors against double, a fraction of the block's peak, measured on x86-64 (GCC 13, the battery's
+    // float's floors against double, a fraction of the output's peak, measured on x86-64 (GCC 13, the battery's
     // contraction off) and pinned at twice, in the fingerprints' order: up 2, down 2, ... up 8, down 8, then 3/2, 2/3,
     // 4/3, 3/4, 8/3, 3/8.
     // @relation(CAT-RESAMPLE-005, scope=function)

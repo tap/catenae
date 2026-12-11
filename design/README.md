@@ -5,7 +5,7 @@
 `design/` holds the library's design notebooks. A design notebook is the detailed design of a
 component, or of a group of components that share one design: a MyST Markdown notebook, executed
 against the C++, written by the code's author. `svf.md` and `threads.md` are written. This page
-records, for each of the 91 public headers in `include/catenae/`, the verdict of the depth rule: whether the header
+records, for each of the 99 public headers in `include/catenae/`, the verdict of the depth rule: whether the header
 belongs to a group that gets a notebook, and which of the rule's criteria it meets, each with a line
 of its card (the header's opening comment) or of the code as evidence. The verdicts move into the
 architecture model's parts in PR 4 of the milestone CA.
@@ -13,7 +13,9 @@ architecture model's parts in PR 4 of the milestone CA.
 The plan is `docs/sketches/models-and-design/plan.md`: the levels in section 3, a notebook's form
 in section 6.1 and the rule in section 6.2. This page was written from an agent's draft,
 `docs/sketches/models-and-design/depth_verdicts.md`, made at `77d0171`. Every `path:line` below was
-read again at `e3ad4c3`, and each quote is the text at that line.
+read again at `e3ad4c3`, and each quote is the text at that line; the rows of the nine headers
+main brought since (`made.h`, `octaves_to_frequency.h`, `offset.h`, `oscillator.h`, `overlay.h`,
+`phasor.h`, `svf_controlled_design.h`, `unit.h` and `with.h`) were read at `4435b95`.
 
 ## The rule
 
@@ -56,12 +58,12 @@ letters are the union of its headers' letters.
 
 ## The notebooks
 
-The 15 notebooks cover 43 headers. "When" is the plan's: the two pilots in PR 3, `agc` in PR 6,
+The 15 notebooks cover 44 headers. "When" is the plan's: the two pilots in PR 3, `agc` in PR 6,
 and each of the rest when its component next changes in design, or by C9.
 
 | Notebook | Headers | What they own | Met | When |
 |---|---|---|---|---|
-| `svf` | `svf.h`, `svf_design.h` | `detail/svf_kernel.h`, `src/svf_design.cpp` | a (the tail counted to a level; the fixed-point headroom counted), b | Pilot, PR 3: written |
+| `svf` | `svf.h`, `svf_design.h`, `svf_controlled_design.h` | `detail/svf_kernel.h`, `src/svf_design.cpp` | a (the tail counted to a level; the fixed-point headroom counted), b | Pilot, PR 3: written; the controlled design (D61), which reached main after it, still to write |
 | `threads` | `handoff.h`, `mailbox.h`, `feeding.h`, `fed_by.h` | nothing else | d; e (`handoff`, SampleRateTap's ring, no literature cited) | Pilot, PR 3 |
 | `agc` | `agc.h`, `agc_design.h` | it declares the units of `detail/dynamics_kernel.h`, which it shares | b (a mean's floor carried inside its recursion) | PR 6 |
 | `dynamics` | `compressor.h`, `limiter.h`, `expander.h`, `dynamics_design.h` | `src/dynamics_design.cpp`; it cites the kernel's units | b | Later |
@@ -77,29 +79,31 @@ and each of the rest when its component next changes in design, or by C9.
 | `fft` | `fft.h` | `src/fft.cpp`, `fft_fixed.cpp`, `fft_mixed.cpp`, `fft_cmsis.cpp`, `fft_vdsp.cpp`, and the private `fft_plan.h`, `fft_backends.h`, `fft_fixed.h`, `fft_mixed.h`, `fft_srdif.h`, `fft_trig.h` (not `fft_fir.cpp`, which is `fft_fir`'s) | e | Later |
 | `pink_noise` | `pink_noise.h` | `src/pink_noise_design.cpp` | a | Later |
 
-The other 48 headers are one unit each, by the families of
+The other 55 headers are one unit each, by the families of
 `docs/sketches/models-and-design/families.py`:
 
 - the umbrella, `catenae.h`;
-- the contract layer but `sample_traits` (20): `analyzer_traits`, `chain`, `check`, `compiler`,
-  `expected`, `fwd`, `generator_traits`, `junction_traits`, `named`, `namespace`, `narrow`,
+- the contract layer but `sample_traits` (23): `analyzer_traits`, `chain`, `check`, `compiler`,
+  `expected`, `fwd`, `generator_traits`, `junction_traits`, `made`, `named`, `namespace`, `narrow`,
   `one_to_one`, `port`, `ratio`, `sample_format`, `span`, `stage`, `stage_traits`, `table_view`,
-  `version`, with the shared detail headers whose contract no component defines,
-  `detail/shift.h`, `bits.h`, `with.h` and `made.h` (the plan's section 3): `shift`'s requirement,
+  `unit`, `version`, `with`, with the shared detail headers whose contract no component defines,
+  `detail/shift.h` and `bits.h` (the plan's section 3; `with.h` and `made.h` were among them until
+  main made them public): `shift`'s requirement,
   CAT-SHIFT-001, and its 20 includers have their home there, and the contract layer has no
   notebook (section 7);
-- composition (6): `emit`, `inject`, `parallel`, `planar_section`, `steady`, `tap`;
+- composition (6): `emit`, `overlay`, `parallel`, `planar_section`, `steady`, `tap`;
 - the simple stages (11): `convert`, `delay`, `dither`, `gain`, `interleave`, `map`, `mix`, `pack`,
   `sanitize`, `unpack`, `wire`;
+- the controls' stages and generators (4): `offset`, `octaves_to_frequency`, `oscillator`, `phasor`;
 - and 10 more: `oversample`, `peak_meter`, `true_peak_meter`, `fft_fir`, `fft_fir_design`, `stft`,
   `window`, `tone`, `noise` and `impulse_train`.
 
-The counts, from the repository's root: `ls include/catenae/*.h | wc -l` prints 91;
+The counts, from the repository's root: `ls include/catenae/*.h | wc -l` prints 99;
 ``grep -cE '^\| `[a-z0-9_]+\.h` \| `' design/README.md`` prints 43, the rows of the table below
 whose notebook is named; and ``grep -cE '^\| `[a-z0-9_]+\.h` \| one unit' design/README.md``
-prints 48.
+prints 55.
 
-## The 91 headers
+## The 99 headers
 
 Each quote is the text at its line. "Not met" names the settlement or the reading that rules a
 criterion out where the draft weighed it.
@@ -149,12 +153,12 @@ criterion out where the draft weighed it.
 | `iir_tables.h` | `iir_rate` | a, e | (a) `tools/tablegen/iir_thirdband_design.h:13` "coefficients are found numerically: Lawson's reweighted least squares". (e) `include/catenae/iir_tables.h:28` "the near-linear half-bands and the FIRs: DspTap's committed rows", whose method is DspTap's script, `tools/tablegen/iir_carried.h:8` "an LP and SLSQP minimax". |
 | `iir_thirdband.h` | `iir_rate` | a, b | (a) through its designs, `include/catenae/iir_tables.h:13` "reweighted toward equal ripple in fixed counts (Lawson)". (b) `include/catenae/iir_thirdband.h:13` "on Q3.28 states in Q15 and Q3.59 in Q31 and Q4.27". (e) not met: `NOTICE.md:96` "SampleRateTap has none"; its sections are `detail/iir_allpass.h`'s, whose owner explains them. |
 | `impulse_train.h` | one unit | none | no designer; float and double. |
-| `inject.h` | one unit | none | a generator's signal added to the audio passing through. |
 | `interleave.h` | one unit | none | a copy between layouts. |
 | `junction_traits.h` | one unit | none | (d) not met: traits, not a stage, `include/catenae/junction_traits.h:4` "one thread pushes, one other thread pulls". |
 | `limiter.h` | `dynamics` | b | (b) `include/catenae/limiter.h:22` "the release floored", by `include/catenae/detail/dynamics_kernel.h:168` "One step of a one-pole of coefficient `alpha` (Q0.31) from y toward x, floored". |
 | `loudness_design.h` | `loudness` | a | (a) its `make()` runs `biquad_design`'s searches: `include/catenae/loudness_design.h:16` "In fixed point `biquad_design`'s L-infinity rule scales the sections"; `include/catenae/loudness_design.h:22` "its tails and residue are as `biquad_design` computes them". (e) not met: the tail search it runs is `biquad_design`'s, whose owner explains it. |
 | `loudness_meter.h` | `loudness` | a, b | (a) through its design, `loudness_design`. (b) `include/catenae/loudness_meter.h:8` "rounds the square by floor(log2 Hop) bits and sums in 64 bits"; its K-weighting, `include/catenae/loudness_meter.h:6` "fixed point it runs the Q31 ladder", is `detail/iir_fixed.h`'s recursion. |
+| `made.h` | one unit | none | a stage from its designer's result, or the designer's status: `include/catenae/made.h:2` "the stage of the design its designer made or the"; no design of its own. |
 | `mailbox.h` | `threads` | d | (d) `include/catenae/mailbox.h:4` "carries a value from a poster thread to a taker thread". (e) not met: not in `NOTICE.md`. |
 | `map.h` | one unit | none | a function applied to each sample, no state. |
 | `mix.h` | one unit | none | (b) not met: `include/catenae/mix.h:9` "frame k of R applies goal - step x", each coefficient recomputed from the goal, headroom without feedback. |
@@ -163,11 +167,16 @@ criterion out where the draft weighed it.
 | `narrow.h` | one unit | none | the three deliberate conversions to an integer type. |
 | `noise.h` | one unit | none | `include/catenae/noise.h:6` "xorshift32 with the triple 13, 17, 5"; float and double, no designer. |
 | `nyquist_tables.h` | `rational` | a, e | (a) a search the generator runs at carried pins: `tools/tablegen/nyquist_tables.cpp:332` "the smallest m whose design with Kaiser's beta for A + 4 dB has its worst". (e) `include/catenae/nyquist_tables.h:7` "beta for the attenuation plus 4 dB (DspTap's design_nyquist)", a rule Kaiser's window does not state. |
+| `octaves_to_frequency.h` | one unit | none | (a) not met: no designer; its quotients are Chebyshev interpolants solved once (`tools/reference/make_control_tables.py`), not a search. (b) not met: `include/catenae/octaves_to_frequency.h:20` "| State       | none (`rests_at_zero`)". |
+| `offset.h` | one unit | none | (b) not met: `include/catenae/offset.h:17` "| State      | none (`rests_at_zero`)"; its saturating sum, `include/catenae/offset.h:8` "the sum saturates at the format's limits", feeds nothing back. |
 | `one_to_one.h` | one unit | none | a base for frame-by-frame stages. |
+| `oscillator.h` | one unit | none | (a) not met: its design is an aggregate, with no designer. (b) not met: `include/catenae/oscillator.h:34` "| Formats   | float and double; a fixed format is reached through `convert`". (e) not met: it is not in `NOTICE.md`, and its edges are the literature's, `include/catenae/oscillator.h:12` "a harmonic at f drooping by sinc^2(f / fs): Välimäki and Huovilainen's". |
+| `overlay.h` | one unit | none | a generator's signal added to the audio passing through (`inject.h` until D64). |
 | `oversample.h` | one unit | none | a composition: `include/catenae/oversample.h:7` "a `delay` of the fewest frames", around `resample`'s `up2` and `down2`, whose designs and their search are `rational`'s. |
 | `pack.h` | one unit | none | samples to a wire format, through `wire`. |
 | `parallel.h` | one unit | none | composition: arms run side by side. |
 | `peak_meter.h` | one unit | none | `include/catenae/peak_meter.h:5` "It keeps each hop's largest per": a maximum, no rounding. |
+| `phasor.h` | one unit | none | (b) not met: `include/catenae/phasor.h:24` "| Formats    | float and double"; its 32-bit word wraps and is bounded by its width. |
 | `pink_noise.h` | `pink_noise` | a | (a) `src/pink_noise_design.cpp:13` "is found by bisection". (b) not met: float and double only. |
 | `planar_section.h` | one unit | none | composition: mono stages over each channel. |
 | `port.h` | one unit | none | a vocabulary type. |
@@ -188,15 +197,18 @@ criterion out where the draft weighed it.
 | `steady.h` | one unit | none | composition: a FIFO around a bursting stage. |
 | `stft.h` | one unit | none | (b): see "For the maintainer", `include/catenae/stft.h:133` "each channel's overlap-add, in Q(g).(31 - g)". (e) not met: it is not in `NOTICE.md`, Griffin and Lim state its method, `include/catenae/stft.h:9` "the input itself of an unmodified one (Griffin", and the FFT it runs is `fft`'s. |
 | `svf.h` | `svf` | a, b | (a) through its design, `svf_design`. (b) `include/catenae/svf.h:26` "runs on 64-bit states, 24 bits below the sample's last, saturating at 180 full scales"; `include/catenae/detail/svf_kernel.h:192` "and rounds half up". (e) not met: `NOTICE.md:122` "carried as ideas, not as code". |
+| `svf_controlled_design.h` | `svf` | a | (a) through `svf_design`, `include/catenae/svf_controlled_design.h:6` "The spec's design is made as `svf_design` makes", and its own count over the range, `include/catenae/svf_controlled_design.h:17` "`from_spec()` counts the sums of magnitudes of the states and joints, as `svf_design` counts them at". (b) not met: a design holds no state. |
 | `svf_design.h` | `svf` | a | (a) `src/svf_design.cpp:107` "The passes the tail's recurrence may take."; `src/svf_design.cpp:104` "The bisections that find an edge of the band."; `include/catenae/svf_design.h:54` "their sums counted". (b) not met: a design holds no state. |
 | `table_view.h` | one unit | none | a view of a caller's table. |
 | `tap.h` | one unit | none | composition: an analyzer in a chain. |
 | `tone.h` | one unit | none | (a) not met: `include/catenae/tone.h:8` "the sine is its Taylor series", a numeric function; float and double. |
 | `true_peak_meter.h` | one unit | none | (b) not met: headroom without feedback, `include/catenae/true_peak_meter.h:12` "with no rounding point and no"; the kept peak is a maximum. |
+| `unit.h` | one unit | none | `include/catenae/unit.h:16` "tags, never made": no code of its own. |
 | `unpack.h` | one unit | none | samples from a wire format, through `wire`. |
 | `version.h` | one unit | none | the version's numbers. |
 | `window.h` | one unit | none | (a) not met: closed forms, `include/catenae/window.h:12` "FFT's own, from integer arithmetic". (e) not met: its cosines and its I0 come through helpers (`src/fft_trig.h`, `src/bessel_i0.h`) whose owners explain them, and Harris 1978 and Kaiser 1974 state the windows. |
 | `wire.h` | one unit | none | the wire formats and the compiled loops that move them. |
+| `with.h` | one unit | none | a copy of an aggregate with one member replaced: `include/catenae/with.h:2` "a copy of an aggregate with one member replaced". |
 
 ## Open
 

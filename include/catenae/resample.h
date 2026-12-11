@@ -324,7 +324,7 @@ namespace detail {
     /// The superblock of L outputs: phase(n) = n M mod L, the advances summing to M.
     template <std::size_t L, std::size_t M>
     struct resample_schedule {
-        static constexpr std::array<resample_step, L> make() noexcept {
+        static constexpr std::array<resample_step, L> build() noexcept {
             std::array<resample_step, L> s{};
             for (std::size_t n = 0; n < L; ++n) {
                 s[n].phase   = static_cast<std::uint32_t>((n * M) % L);
@@ -333,7 +333,7 @@ namespace detail {
             return s;
         }
 
-        static constexpr std::array<resample_step, L> k_steps = make();
+        static constexpr std::array<resample_step, L> k_steps = build();
     };
 
     /// acc and the tap-order mac chain of a row against a window (SampleRateTap's

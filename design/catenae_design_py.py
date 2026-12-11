@@ -69,7 +69,7 @@ HANDOFF_CONFIGS = {0: "64-frame pushes and pulls at a target of 128", 1: "480-fr
 HANDOFF_ROW = np.dtype([("event", np.int64), ("returned", np.int64), ("running", np.int64), ("fill", np.int64),
                         ("underruns", np.int64), ("overruns", np.int64), ("resyncs", np.int64), ("first", np.int64),
                         ("last", np.int64), ("contiguous", np.int64)])
-CHAINS = {0: "up by 2", 1: "down by 2", 2: "by 3/2", 3: "a 128-frame block", 4: "down by 4, two decimators by 2"}
+CHAINS = {0: "up by 2", 1: "down by 2", 2: "by 3/2", 3: "a segmented stage of 128 frames", 4: "down by 4, two decimators by 2"}
 FED_BY_ROW = np.dtype([("kind", "U7"), ("n", np.int64), ("returned", np.int64), ("pull", np.int64),
                        ("pulls", np.int64), ("starved", np.int64), ("held", np.int64), ("flushed", bool)])
 
@@ -369,12 +369,12 @@ class Design:
 
     def chain_numbers(self, chain: int) -> dict:
         """A chain's numbers by its number (CHAINS): its ratio, input group, shortfall and lead,
-        block, largest bursts, fed_by's holdover and largest pull at requests of up to 256."""
+        chunk, largest bursts, fed_by's holdover and largest pull at requests of up to 256."""
         out = (ctypes.c_uint64 * 13)()
         self._check(self._lib.catenae_design_chain_numbers(chain, out), f"chain_numbers({chain})")
         v = list(map(int, out))
         return {"up": v[0], "down": v[1], "input_group": v[2], "max_shortfall": Fraction(v[3], v[4]),
-                "max_lead": Fraction(v[5], v[6]), "block": v[7], "burst": v[8], "block_burst": v[9],
+                "max_lead": Fraction(v[5], v[6]), "chunk": v[7], "burst": v[8], "chunk_burst": v[9],
                 "holdover_frames": v[10], "largest_pull": v[11], "largest_request": v[12]}
 
     def chain_outputs_from_rest(self, chain: int, frames: int) -> int:

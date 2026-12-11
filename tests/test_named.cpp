@@ -94,8 +94,8 @@ namespace {
     // Two stages of one type, each reached by its name.
     // @relation(CAT-NAMED-002, scope=function)
     TEST(named, AChainFindsAStageByItsName) {
-        auto strip    = catenae::chain(trim_t{0.5f, 0}) | catenae::delay<float, 2, 4>{} | fader_t{0.25f, 0};
-        using strip_t = decltype(strip);
+        auto strip            = catenae::chain(trim_t{0.5f, 0}) | catenae::delay<float, 2, 4>{} | fader_t{0.25f, 0};
+        using channel_strip_t = decltype(strip);
         static_assert(std::is_same<decltype(strip.stage<trim_name>()), trim_t&>::value
                           && std::is_same<decltype(strip.stage<fader_name>()), fader_t&>::value,
                       "the named stage, by its name");
@@ -119,13 +119,14 @@ namespace {
         catenae::apply_design<trim_name>(strip, catenae::stage<trim_name>(strip).design().with_level(0.5f));
 
         // Its part of a state, by the same name; and through a constant chain.
-        catenae::memory_of<strip_t> memory{};
+        catenae::memory_of<channel_strip_t> memory{};
         strip.reset(memory.state);
-        EXPECT_EQ(&strip_t::stage_state<fader_name>(memory.state), &strip_t::stage_state<2>(memory.state));
-        const strip_t&                    fixed = strip;
-        const catenae::state_of<strip_t>& rest  = memory.state;
+        EXPECT_EQ(&channel_strip_t::stage_state<fader_name>(memory.state),
+                  &channel_strip_t::stage_state<2>(memory.state));
+        const channel_strip_t&                    fixed = strip;
+        const catenae::state_of<channel_strip_t>& rest  = memory.state;
         static_assert(std::is_same<decltype(fixed.stage<trim_name>()), const trim_t&>::value, "const through const");
-        EXPECT_EQ(&strip_t::stage_state<trim_name>(rest), &strip_t::stage_state<0>(rest));
+        EXPECT_EQ(&channel_strip_t::stage_state<trim_name>(rest), &channel_strip_t::stage_state<0>(rest));
 
         const std::array<float, 16> in{1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f,
                                        1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f};

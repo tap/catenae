@@ -40,7 +40,7 @@ CATENAE_BEGIN_NAMESPACE
 
 
 /// Why a design could not be made, or a call outside the audio path failed. A design's
-/// card names the codes its make() returns; a new code is added by documenting it there.
+/// card names the codes its from_spec() returns; a new code is added by documenting it there.
 enum class status : std::uint8_t { // [[nodiscard]], on its first declaration (catenae/fwd.h)
     invalid_argument = 1,          ///< an argument no design can be made from
     out_of_range     = 2,          ///< an argument outside the range the design supports

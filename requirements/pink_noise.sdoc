@@ -54,12 +54,13 @@ RATIONALE: >>>
 
 [REQUIREMENT]
 UID: CAT-PINK-004
-TITLE: What make() refuses
+TITLE: What from_spec() refuses
 KIND: Promise
-WHEN: ``make()`` is given an RMS and a crest factor.
+WHEN: ``from_spec()`` is given an RMS and a crest factor.
 THEN: >>>
-It refuses an RMS that is not finite or not above 0 (``invalid_argument``) and a crest factor below
-3 dB, above 12 dB or not finite (``out_of_range``); the default design is ``make({0.1, 12.0})``'s.
+It refuses an RMS that is not finite or not above 0 (``invalid_argument``) and a crest factor
+below 3 dB, above 12 dB or not finite (``out_of_range``); the default design is ``from_spec({0.1,
+12.0})``'s.
 <<<
 
 [REQUIREMENT]

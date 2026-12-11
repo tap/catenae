@@ -9,15 +9,15 @@ IMPORT_FROM_FILE: catenae.sgra
 [TEXT]
 STATEMENT: >>>
 What ``convert`` (``include/catenae/convert.h``) promises: one sample format to another, among
-float, q15, q31 and Q4.27, rounded once and saturated. F is the target's or the source's fraction
-bits: 15 for q15, 31 for q31, 27 for Q4.27.
+float, q15, q31, Q4.27 and Q7.24, rounded once and saturated. F is the target's or the source's
+fraction bits: 15 for q15, 31 for q31, 27 for Q4.27, 24 for Q7.24.
 <<<
 
 [REQUIREMENT]
 UID: CAT-CONVERT-002
 TITLE: Float to a fixed format
 KIND: Promise
-WHEN: A float x converts to q15, q31 or Q4.27.
+WHEN: A float x converts to q15, q31, Q4.27 or Q7.24.
 THEN: >>>
 It is round half up of x x 2^F, saturated at the format's limits, every value of the range
 exactly: k + 1/2 LSB gives k + 1, k - 1/2 gives k, and q15's or q31's maximum at x of 1.0 and
@@ -38,11 +38,11 @@ undefined.
 UID: CAT-CONVERT-004
 TITLE: A fixed format to float
 KIND: Promise
-WHEN: A q15, q31 or Q4.27 value converts to float.
+WHEN: A q15, q31, Q4.27 or Q7.24 value converts to float.
 THEN: >>>
 It is its value times 2^-F, rounded once by the integer conversion: exact for q15 (and so a q15
-round trip through float is the identity), to nearest even for q31 and Q4.27 (q31's maximum gives
-1.0).
+round trip through float is the identity), to nearest even for q31, Q4.27 and Q7.24 (q31's maximum
+gives 1.0).
 <<<
 
 [REQUIREMENT]
@@ -52,12 +52,14 @@ KIND: Promise
 WHEN: A value converts from one fixed format to another.
 THEN: >>>
 A wider fraction is an exact shift (q15 to q31 is x x 2^16), a narrower one rounds half up, and
-both saturate: Q4.27 to q31 at +1.0.
+both saturate: Q4.27 to q31 at +1.0, Q7.24 to Q4.27 at +16.
 <<<
 
 [REQUIREMENT]
 UID: CAT-CONVERT-006
-TITLE: Four formats
+TITLE: Five formats
 KIND: Promise
 WHEN: A ``convert<From, To, Ch>`` is written.
-THEN: It compiles only among float, q15, q31 and Q4.27, and never from a format to itself.
+THEN: >>>
+It compiles only among float, q15, q31, Q4.27 and Q7.24, and never from a format to itself.
+<<<

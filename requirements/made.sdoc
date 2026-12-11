@@ -1,0 +1,33 @@
+[DOCUMENT]
+TITLE: made
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``made`` (``include/catenae/made.h``) promises: the stage of the design a designer made, or
+the designer's status, what a stage's ``from_spec()`` returns.
+<<<
+
+[REQUIREMENT]
+UID: CAT-MADE-001
+TITLE: The stage of a design, or its status
+KIND: Promise
+WHEN: >>>
+``catenae::made<Stage>(design, more...)`` is called with an ``expected<Design, status>`` and
+arguments that ``Stage`` is constructible from after a ``Design``, in a constant expression or at
+run time.
+<<<
+THEN: >>>
+Where ``design`` has a value it returns ``expected<Stage, status>`` holding ``Stage(*design,
+more...)``; where it has a status it returns that status, and constructs no ``Stage``.
+<<<
+RATIONALE: >>>
+A stage whose design a designer makes has a static ``from_spec()`` (@reqref{CAT-STAGE-017}), the
+designer's arguments in and the stage or the status out, and each is one line of this. It is
+public so that the author of a stage outside the library writes its ``from_spec()`` as the library
+does.
+<<<

@@ -126,7 +126,7 @@ namespace detail {
         using coeff                            = typename sample_traits<V>::coeff;
         static constexpr std::size_t k_row_len = Design::taps_per_phase;
 
-        static constexpr std::array<coeff, k_row_len> make() noexcept {
+        static constexpr std::array<coeff, k_row_len> build() noexcept {
             std::array<double, k_row_len> row{};
             std::array<coeff, k_row_len>  q{};
             for (std::size_t k = 0; k < k_row_len; ++k) {
@@ -136,7 +136,7 @@ namespace detail {
             return q;
         }
 
-        static constexpr std::array<coeff, k_row_len> k_value = make(); ///< the row
+        static constexpr std::array<coeff, k_row_len> k_value = build(); ///< the row
     };
 
     /// Copies one quantized row into its place in the table.

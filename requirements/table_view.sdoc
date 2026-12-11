@@ -26,7 +26,7 @@ that would end before the view does.
 RATIONALE: >>>
 A span of const values binds a temporary array, as ``std::span`` does, so a constructor that took
 a ``span<const T>`` could not refuse a table that ends before it does. Storage the caller wrote,
-a design's ``make()`` among them, is writable, so it is not a temporary.
+a design's ``from_spec()`` among them, is writable, so it is not a temporary.
 <<<
 
 [REQUIREMENT]

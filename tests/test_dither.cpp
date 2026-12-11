@@ -167,8 +167,8 @@ namespace {
         d_t::state     st{};
         d_t::workspace ws{};
         catenae::stage_traits<d_t>::reset(d, st);
-        // 2^20 samples on every build, in blocks of 4096 and integer work only: each end is
-        // reached about 16 times. The first block's squares give the variance.
+        // 2^20 samples on every build, in buffers of 4096 and integer work only: each end is
+        // reached about 16 times. The first buffer's squares give the variance.
         std::vector<std::int32_t> block(4096);
         std::int32_t              lo = 0;
         std::int32_t              hi = 0;

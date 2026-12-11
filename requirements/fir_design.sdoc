@@ -17,7 +17,7 @@ q15, q31 and Q4.27.
 UID: CAT-FIR-DESIGN-001
 TITLE: The windowed responses
 KIND: Promise
-WHEN: ``make()`` designs each response at the battery's designs.
+WHEN: ``from_spec()`` designs each response at the battery's designs.
 THEN: >>>
 Each response is its windowed ideal: the low-pass is unity at DC and one half at its cutoff, the
 high-pass and band-stop their complements, the band-pass zero at DC and unity between its edges,
@@ -30,9 +30,9 @@ A high-pass or band-stop passes Nyquist, where an even count of taps has a zero.
 
 [REQUIREMENT]
 UID: CAT-FIR-DESIGN-002
-TITLE: What make() rejects, and the taps
+TITLE: What from_spec() rejects, and the taps
 KIND: Promise
-WHEN: ``make()`` is given a spec, in every format.
+WHEN: ``from_spec()`` is given a spec, in every format.
 THEN: >>>
 It returns ``status::invalid_argument`` for a NaN or infinite argument or a band whose low edge
 is not below its high, and ``status::out_of_range`` for an edge outside (0, 1/2) cycles per
@@ -53,7 +53,7 @@ KIND: Promise
 WHEN: A design is made.
 THEN: >>>
 A design fitting 512 bytes is held by value; a longer one views the caller's table, which
-``make(spec, table, workspace)`` writes and a temporary cannot supply.
+``from_spec(spec, table, workspace)`` writes and a temporary cannot supply.
 <<<
 RATIONALE: >>>
 A configuration is a small constant, so a long design's taps stay in the caller's table, which

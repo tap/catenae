@@ -1,0 +1,149 @@
+diff -ruN base/include/catenae/emit.h patched/include/catenae/emit.h
+--- base/include/catenae/emit.h	2026-12-10 17:11:55.677395528 +0000
++++ patched/include/catenae/emit.h	2026-12-10 17:51:55.517209546 +0000
+@@ -53,6 +53,9 @@
+ 
+     static constexpr bool is_in_place = true;
+ 
++    /// PROTOTYPE 8.3: the generator's control ports, as a stage that runs declares its own.
++    using controls = typename traits::controls;
++
+     /// An emit over `generator`.
+     explicit constexpr emit(const Generator& generator) noexcept
+     : m_generator(generator) {}
+@@ -82,9 +85,19 @@
+     }
+ 
+     /// As many generated frames as arrived; what arrived is not read.
+-    std::size_t run(state& st, workspace&, span<const value_type> in, span<value_type> out) const noexcept {
++    template <typename... Cs, bool Has = traits::has_controls,
++              std::enable_if_t<(sizeof...(Cs) != 0) == Has, int> = 0>
++    std::size_t run(state& st, workspace&, span<const value_type> in, span<value_type> out, Cs... cs) const noexcept {
++        const std::size_t frames = in.size() / port_type::values_per_frame;
++        m_generator.generate(st, out.first(frames * port_type::values_per_frame), cs...);
++        return frames;
++    }
++
++    /// PROTOTYPE 8.3: every control held.
++    template <bool Has = traits::has_controls, std::enable_if_t<Has, int> = 0>
++    std::size_t run_held(state& st, workspace&, span<const value_type> in, span<value_type> out) const noexcept {
+         const std::size_t frames = in.size() / port_type::values_per_frame;
+-        m_generator.generate(st, out.first(frames * port_type::values_per_frame));
++        m_generator.generate_held(st, out.first(frames * port_type::values_per_frame));
+         return frames;
+     }
+ 
+diff -ruN base/include/catenae/generator_traits.h patched/include/catenae/generator_traits.h
+--- base/include/catenae/generator_traits.h	2026-12-10 17:11:55.677413371 +0000
++++ patched/include/catenae/generator_traits.h	2026-12-10 17:51:55.517329862 +0000
+@@ -48,6 +48,32 @@
+         std::enable_if_t<noexcept(std::declval<const T&>().generate(std::declval<S&>(), std::declval<O>())),
+                          decltype(std::declval<const T&>().generate(std::declval<S&>(), std::declval<O>()))>;
+ 
++    // PROTOTYPE 8.3: a generator's two forms.
++    template <typename T, typename S, typename O, typename... C>
++    using generate_c_op = std::enable_if_t<
++        noexcept(std::declval<const T&>().generate(std::declval<S&>(), std::declval<O>(), std::declval<C>()...)),
++        decltype(std::declval<const T&>().generate(std::declval<S&>(), std::declval<O>(), std::declval<C>()...))>;
++
++    template <typename T, typename S, typename O>
++    using generate_held_op =
++        std::enable_if_t<noexcept(std::declval<const T&>().generate_held(std::declval<S&>(), std::declval<O>())),
++                         decltype(std::declval<const T&>().generate_held(std::declval<S&>(), std::declval<O>()))>;
++
++    template <typename T, typename S, typename O, typename List>
++    struct generates_with : std::false_type {};
++
++    template <typename T, typename S, typename O, typename... P>
++    struct generates_with<T, S, O, control_list<P...>>
++    : std::bool_constant<k_is_detected_exact<void, generate_c_op, T, S, O, typename P::input_view...>> {};
++
++    template <typename List>
++    struct ports_units_differ : std::true_type {};
++
++    template <typename P0, typename... P>
++    struct ports_units_differ<control_list<P0, P...>>
++    : std::bool_constant<(!std::is_same<typename P0::unit_type, typename P::unit_type>::value && ...)
++                         && ports_units_differ<control_list<P...>>::value> {};
++
+ } // namespace detail
+ 
+ 
+@@ -56,6 +82,9 @@
+ struct generator_traits {
+     using output_port = detail::detected_t<detail::output_port_op, T>; ///< what it writes
+     using state       = detail::detected_t<detail::state_op, T>;       ///< what one instance remembers
++    /// PROTOTYPE 8.3: the control ports it declares, none where it has no member.
++    using controls = typename detail::detector<control_list<>, void, detail::controls_op, T>::type;
++    static constexpr bool has_controls = controls::size != 0;
+ 
+   private:
+     static constexpr bool k_state = detail::k_is_detected<detail::state_op, T>;
+@@ -78,9 +107,23 @@
+                   "catenae: a generator writes reset(state&) const noexcept, or declares rests_at_zero = "
+                   "true: exactly one");
+     static_assert(
+-        !(k_state && is_port<output_port>::value)
++        !(k_state && is_port<output_port>::value) || has_controls
+             || detail::k_is_detected_exact<void, detail::generate_op, T, state, typename output_port::output_view>,
+         "catenae: a generator declares void generate(state&, output_view) const noexcept");
++    static_assert(!(k_state && is_port<output_port>::value) || !has_controls
++                      || detail::generates_with<T, state, typename output_port::output_view, controls>::value,
++                  "catenae: a generator with controls declares void generate(state&, output_view, each control's "
++                  "view) const noexcept");
++    static_assert(!(k_state && is_port<output_port>::value) || !has_controls
++                      || detail::k_is_detected_exact<void, detail::generate_held_op, T, state,
++                                                     typename output_port::output_view>,
++                  "catenae: a generator with controls declares void generate_held(state&, output_view) const noexcept");
++    static_assert(!(k_state && is_port<output_port>::value) || !has_controls
++                      || !detail::k_is_detected<detail::generate_op, T, state, typename output_port::output_view>,
++                  "catenae: a generator with controls has no generate of two arguments: its held form is "
++                  "generate_held");
++    static_assert(detail::ports_units_differ<controls>::value,
++                  "catenae: a generator's controls are each of a unit of their own");
+     static_assert(std::is_trivially_copyable<T>::value, "catenae: a generator's configuration is trivially copyable");
+     static_assert(sizeof(T) <= max_configuration_bytes,
+                   "catenae: a generator's configuration is at most 512 bytes; a table is held by view (D54)");
+diff -ruN base/include/catenae/inject.h patched/include/catenae/inject.h
+--- base/include/catenae/inject.h	2026-12-10 17:11:55.677521798 +0000
++++ patched/include/catenae/inject.h	2026-12-10 17:51:55.517395670 +0000
+@@ -80,6 +80,9 @@
+ 
+     static constexpr bool is_in_place = true;
+ 
++    /// PROTOTYPE 8.3: the generator's control ports.
++    using controls = typename traits::controls;
++
+     /// An inject over `generator`.
+     explicit constexpr inject(const Generator& generator) noexcept
+     : m_generator(generator) {}
+@@ -109,11 +112,27 @@
+     }
+ 
+     /// The input plus the generator's frames, a block at a time.
+-    std::size_t run(state& st, workspace& ws, span<const value_type> in, span<value_type> out) const noexcept {
++    template <typename... Cs, bool Has = traits::has_controls,
++              std::enable_if_t<(sizeof...(Cs) != 0) == Has, int> = 0>
++    std::size_t run(state& st, workspace& ws, span<const value_type> in, span<value_type> out, Cs... cs) const noexcept {
++        const std::size_t frames = in.size() / Ch;
++        for (std::size_t done = 0; done < frames; done += Block) {
++            const std::size_t n = std::min(Block, frames - done);
++            m_generator.generate(st, span<value_type>(ws.generated.data(), n * Ch), cs.subspan(done, n)...);
++            for (std::size_t i = 0; i < n * Ch; ++i) {
++                out[done * Ch + i] = detail::inject_sum(in[done * Ch + i], ws.generated[i]);
++            }
++        }
++        return frames;
++    }
++
++    /// PROTOTYPE 8.3: every control held.
++    template <bool Has = traits::has_controls, std::enable_if_t<Has, int> = 0>
++    std::size_t run_held(state& st, workspace& ws, span<const value_type> in, span<value_type> out) const noexcept {
+         const std::size_t frames = in.size() / Ch;
+         for (std::size_t done = 0; done < frames; done += Block) {
+             const std::size_t n = std::min(Block, frames - done);
+-            m_generator.generate(st, span<value_type>(ws.generated.data(), n * Ch));
++            m_generator.generate_held(st, span<value_type>(ws.generated.data(), n * Ch));
+             for (std::size_t i = 0; i < n * Ch; ++i) {
+                 out[done * Ch + i] = detail::inject_sum(in[done * Ch + i], ws.generated[i]);
+             }

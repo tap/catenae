@@ -1,6 +1,6 @@
 /// @file generator_support.h
 /// @brief What the generators' batteries share: a toy generator in any format, a run of a
-/// generator in chunks, and a level meter over a run.
+/// generator in buffers, and a level meter over a run.
 //
 // Copyright 2026 Timothy Place
 
@@ -83,7 +83,7 @@ namespace generator_test {
         return out;
     }
 
-    /// The level of one channel of a run, taken a block at a time so that a long run needs no
+    /// The level of one channel of a run, taken a part at a time so that a long run needs no
     /// long buffer.
     struct level {
         double mean;     ///< the mean sample

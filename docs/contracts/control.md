@@ -35,7 +35,7 @@ two forms of its work (@reqref{CAT-STAGE-020}):
 
 | Member | Meaning |
 |---|---|
-| `controls` | `control_list<control_port<...>...>`, in the order `run` takes their views. A stage with no `controls` member takes none: the one member whose absence is read, as an empty list. |
+| `controls` | `control_list<control_port<...>...>`, in the order `run` takes their views. A stage with no `controls` member takes none: the one member whose absence is read, as an empty list. A stage that declares an empty list takes none too, and has the `run` of four arguments one with no member has. |
 | `run(state&, workspace&, in, out, c...) const noexcept` | The work, with each control's view after `out`, one value for each frame of `in`. |
 | `run_held(state&, workspace&, in, out) const noexcept` | The work with every control held at its last value, or its rest value before any frame: the bits `run` gives with each control repeating it (@reqref{CAT-STAGE-021}). What a flush runs. |
 
@@ -43,6 +43,30 @@ It has no `run` of four arguments, so a holder written before controls does not 
 it (@reqref{CAT-CONTROL-006}). A stage that runs takes a control only at input group 1, and its
 controls are each of a unit of its own. What a control determines is computed once a frame, for
 every channel (@reqref{CAT-STAGE-022}).
+
+## Why the held form has its own name
+
+The two forms could have shared the name `run`, told apart by their arguments. They do not, for
+two reasons.
+
+A holder that knows nothing of controls calls `run` of four arguments on what it holds. Were
+that the held form, the call would compile around a stage with a control; and since a holder
+with no `controls` publishes none, the chain would never ask for the control, and the stage
+would run held for every frame, in silence. With the held form named apart that holder does not
+compile (@reqref{CAT-CONTROL-006}), and whoever wrote it chooses: carry the control, publishing
+it, passing it in a `run` of its own and holding it in a `run_held`; or refuse it with a
+message, as `parallel` does.
+
+And the held form is not the stage without its control. It holds each control at the value its
+last frame had, and at the design's rest value only before any frame, so after a sweep it
+carries on where the sweep stopped. On every other stage a `run` of four arguments is the stage
+as its design has it; here that would be so of some calls and not of others, by what came
+before them.
+
+What one name would have given is a call that reads the same on every stage, for a test or a
+wrapper that does not care which it holds. Such code asks `stage_traits<T>::has_controls` and
+calls the form it means. A parameter that is to stay fixed is not a held call either: where a
+stage has a type without the control, that type is the one, and its `run` takes four arguments.
 
 ## What a holder publishes, and the call
 
@@ -54,7 +78,7 @@ the type or the name the stage is found by, and a chain its members' entries in 
 and its unit, in any order:
 
 ```cpp
-strip.process(memory, in, out, control<cutoff, unit::frequency>(sweep));
+channel_strip.process(memory, in, out, control<cutoff, unit::frequency>(sweep));
 ```
 
 `values` is a contiguous container of the port's sample type, one value for each frame of `in`,
@@ -67,7 +91,7 @@ and runs a stage with one held (@reqref{CAT-CONTROL-007}).
 ## Where a control may enter
 
 A control enters only where every stage ahead of its stage, through chains, chains of their own
-block and `named`, is frame-synchronous and of ratio 1: then each step hands the stage the
+chunk and `named`, is frame-synchronous and of ratio 1: then each step hands the stage the
 call's own frames, and the control's frame n is its frame n (@reqref{CAT-CONTROL-005}). The rule
 is sufficient and not exact. The chain does not delay a control to meet the audio a latency
 ahead has delayed: `latency_before<T>()` is the latency of the stages ahead of `T`
@@ -75,10 +99,12 @@ ahead has delayed: `latency_before<T>()` is the latency of the stages ahead of `
 
 | Holder | A stage with a control inside it |
 |---|---|
-| a chain, `with_block<N>(...)`, `named` | carried |
-| `steady` | carried to a stage ahead of its block stage (@reqref{CAT-STEADY-006}); at or after it, refused by the rule |
+| a chain, `with_chunk<N>(...)`, `named` | carried |
+| `steady` | carried to a stage ahead of its segmented stage (@reqref{CAT-STEADY-006}); at or after it, refused by the rule |
 | `oversample`, an STFT region | refused by the rule (@reqref{CAT-OVERSAMPLE-004}) |
 | `parallel`, `planar_section`, `agc`'s weighting, `feeding`, `fed_by` | refused, each with its own message (@reqref{CAT-CONTROL-008}) |
+| `emit` | holds a generator and not a stage: a generator's controls are its own, its `run` passing their views to `generate` and its `run_held` calling `generate_held` (@reqref{CAT-EMIT-004}) |
+| `overlay` | the same, each chunk of its workspace given its part of every control (@reqref{CAT-OVERLAY-004}) |
 
 ## Events
 
@@ -88,7 +114,7 @@ of `process` and not during a flush (AOU-017). It takes effect from the next fra
 runs. Nothing in a stage's type declares one: it is a convention, a requirement and a check.
 
 ```cpp
-strip.stage<envelope>().trigger(strip.stage_state<envelope>(memory.state));
+channel_strip.stage<envelope>().trigger(channel_strip.stage_state<envelope>(memory.state));
 ```
 
 A stage inside a holder is reached through each holder in turn, by `inner()`, `arm<0>()`,

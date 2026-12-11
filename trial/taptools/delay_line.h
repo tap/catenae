@@ -4,23 +4,22 @@
 ///
 /// | Contract   |                                                                                |
 /// |------------|--------------------------------------------------------------------------------|
-/// | Ports      | `port<S, Ch>` in and out; `Modulated`: `port<S, Ch + 1>` in, its last channel |
+/// | Ports      | `port<S, Ch>` in and out; `Modulated`: `port<S, Ch + 1>` in, its last channel  |
 /// |            | the delay in ms for that frame, in place of the design's                       |
 /// | Ratio      | 1:1, input group 1; in place where it is not modulated                         |
-/// | Configured | a `delay_design<S>` made by `from_spec(params, rate)`: time, feedback, mix,   |
-/// |            | the                                                                           |
-/// |            | interpolation, the ramp time; `set_design()` between calls                    |
-/// | State      | per channel `MaxFrames` + 4 samples, a write index and the loop's DC blocker; |
-/// |            | the three ramps; at rest empty, the ramps at their targets (`reset`)          |
-/// | Longest    | `MaxFrames`, a template argument: what TapTools buys at `prepare(sr, max_ms)` |
+/// | Configured | a `delay_design<S>` made by `from_spec(params, rate)`: time, feedback, mix,    |
+/// |            | the interpolation, the ramp time; `set_design()` between calls                 |
+/// | State      | per channel `MaxFrames` + 4 samples, a write index and the loop's DC blocker;  |
+/// |            | the three ramps; at rest empty, the ramps at their targets (`reset`)           |
+/// | Longest    | `MaxFrames`, a template argument: what TapTools buys at `prepare(sr, max_ms)`  |
 /// |            | is the type's here (trial/README.md, T5)                                       |
-/// | Latency    | nominal 0: the dry path is not delayed, and the echo is the effect            |
-/// | Tail       | the frames an echo takes to fall 120 dB, from the design's time and feedback  |
-/// | Formats    | double, where it is TapTools' output bit for bit; float, to a tolerance       |
+/// | Latency    | nominal 0: the dry path is not delayed, and the echo is the effect             |
+/// | Tail       | the frames an echo takes to fall 120 dB, from the design's time and feedback   |
+/// | Formats    | double, where it is TapTools' output bit for bit; float, to a tolerance        |
 /// | Left out   | `multitap`                                                                     |
-/// | Method     | TapTools' `delay.h` at a2b2260: a 4-point, 3rd-order Hermite read (Laakso,    |
-/// |            | Valimaki, Karjalainen and Laine, "Splitting the Unit Delay", IEEE SP Mag.     |
-/// |            | 13(1), 1996), or a truncated one; a DC blocker in the loop; equal-power mix   |
+/// | Method     | TapTools' `delay.h` at a2b2260: a 4-point, 3rd-order Hermite read (Laakso,     |
+/// |            | Valimaki, Karjalainen and Laine, "Splitting the Unit Delay", IEEE SP Mag.      |
+/// |            | 13(1), 1996), or a truncated one; a DC blocker in the loop; equal-power mix    |
 //
 // Copyright 2026 Timothy Place
 

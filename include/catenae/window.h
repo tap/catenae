@@ -24,11 +24,9 @@
 /// | Lengths     | `window_accepts<S>`: a power of two from 16 to 65536, in every format                              |
 /// | Set         | float and double also the FFT's set from 24 to 16384: 2^k times 3, 5 or 15, a multiple of 8        |
 /// | Constants   | `window_tables<S, Shape, N>` where `window_accepts_constant<S>(N)`: those lengths to 8192          |
-/// | Make        | `from_spec(shape, table)`, `from_spec(window::kaiser{beta}, table)`: into the caller's N/2 + 1     |
-/// |             | values                                                                                             |
+/// | Made        | `from_spec(shape, table)`, `from_spec(window::kaiser{beta}, table)`: N/2 + 1 values, the caller's  |
 /// | Table       | `from_table(half)`, checked in S: finite, w[0] not negative, every other value above 0             |
-/// | Rejects     | `from_spec()`: `status::invalid_argument` for a beta NaN, infinite or negative; `out_of_range`     |
-/// |             | above 50                                                                                           |
+/// | Rejects     | `from_spec()`: `invalid_argument` for a beta NaN, infinite or negative; `out_of_range` above 50    |
 /// | Fixed point | the double rounded half away from zero; 1.0 at the largest value, past w[0] at least one LSB       |
 /// | Formats     | float, double, q15 and q31                                                                         |
 /// | Limits      | none                                                                                               |

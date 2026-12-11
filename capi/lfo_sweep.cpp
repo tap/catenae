@@ -90,7 +90,7 @@ namespace catenae_c_types {
 
         /// A tone of `rate` cycles per sample, `depth` octaves each way about `centre` octaves from
         /// Nyquist.
-        static catenae::expected<type, catenae::status> from_spec(double rate, double depth, double centre) noexcept {
+        static catenae::expected<type, catenae::status> make(double rate, double depth, double centre) noexcept {
             if (!(rate > 0.0 && rate < 0.5) || !std::isfinite(depth) || !std::isfinite(centre)) {
                 return catenae::unexpected(catenae::status::out_of_range);
             }
@@ -109,9 +109,8 @@ namespace catenae_c_types {
             return swept::chained(example::lfo_filter);
         }
 
-        static catenae::expected<type, catenae::status> from_spec(int response, double frequency, double q,
-                                                                  double lowest, double highest,
-                                                                  unsigned ramp_frames) noexcept {
+        static catenae::expected<type, catenae::status> make(int response, double frequency, double q, double lowest,
+                                                             double highest, unsigned ramp_frames) noexcept {
             return swept::made<float>(response, frequency, q, lowest, highest, ramp_frames);
         }
 
@@ -131,9 +130,8 @@ namespace catenae_c_types {
             return *from_spec(0, 1000.0 / 48000.0, 4.0, 100.0 / 48000.0, 8000.0 / 48000.0, 64);
         }
 
-        static catenae::expected<type, catenae::status> from_spec(int response, double frequency, double q,
-                                                                  double lowest, double highest,
-                                                                  unsigned ramp_frames) noexcept {
+        static catenae::expected<type, catenae::status> make(int response, double frequency, double q, double lowest,
+                                                             double highest, unsigned ramp_frames) noexcept {
             return swept::made<catenae::q31>(response, frequency, q, lowest, highest, ramp_frames);
         }
 

@@ -21,8 +21,8 @@
 /// | A design | `fft_fir_design<S, Taps, Hop, Phase>`: Hop + 1 bins of `complex<S>`, a view of a table                |
 /// | Spectrum | the taps' over N = 2 Hop: times 2/N in float and double, in Q2.29 in q31 and Q4.27, below 4           |
 /// | Hop      | a power of two from 2 to 32,768, at least Taps - 1; `fft_fir_hop_for(taps)` the default               |
-/// | Make     | `from_taps(taps, table, workspace)`: in double, into `table`; `status::out_of_range` if a bin does    |
-/// |          | not fit                                                                                               |
+/// | Made     | `from_taps(taps, table, workspace)`: in double, into `table`;                                         |
+/// |          | `status::out_of_range` if a bin does not fit                                                          |
 /// | Table    | `from_table`: every part finite, DC and Nyquist real; a constant does not compile, else the handler   |
 /// | Latency  | the taps design's: (Taps - 1)/2 frames at linear phase, else as it states                             |
 /// | Cost     | `from_taps()`: one double transform of N, on the caller's stack, outside the audio path               |

@@ -51,7 +51,7 @@ namespace catenae_c_types {
             return catenae::chain(catenae::biquad<double, 1, 2>{at(48000.0)});
         }
 
-        static catenae::expected<type, catenae::status> from_spec(double rate) noexcept {
+        static catenae::expected<type, catenae::status> make(double rate) noexcept {
             const auto designed = catenae::k_weighting_design<double>::from_spec(catenae::loudness_spec{rate});
             if (!designed) {
                 return catenae::unexpected(designed.error());

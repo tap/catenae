@@ -32,8 +32,7 @@
 /// | Estimate  | `fir_taps_estimate(attenuation_db, transition)`, constexpr: rounded up, at least 4                |
 /// | Rejects   | `invalid_argument`: a NaN, an infinity, a low edge not below the high; `out_of_range`: the bounds |
 /// | Taps      | symmetric bit for bit; q15, q31 and Q4.27 in Q1.14 or Q1.30, the row sum preserved                |
-/// | Storage   | `from_spec(spec)` by value; `from_spec(spec, table, workspace)` into the caller's table, which it |
-/// |           | views                                                                                             |
+/// | Storage   | `from_spec(spec)` by value; `from_spec(spec, table, workspace)` into the caller's table, a view   |
 /// | Table     | `from_table`: taps finite and, at linear phase, symmetric or antisymmetric exactly                |
 /// | Formats   | float, double, q15, q31, Q4.27                                                                    |
 ///

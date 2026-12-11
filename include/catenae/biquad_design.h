@@ -23,10 +23,9 @@
 /// | Contract    |                                                                                                 |
 /// |-------------|-------------------------------------------------------------------------------------------------|
 /// | Design      | `biquad_design<S, Sections>`: rows b0, b1, b2, a1, a2 and its numbers, made only as below       |
-/// | Cookbook    | `biquad_design<S>::from_spec(biquad_spec)`: the nine responses at f0 and Q, three with a gain   |
-/// |             | in dB                                                                                           |
-/// | Butterworth | `butterworth_design<S, Order>::from_spec(butterworth_spec{cutoff})`: even orders 2 to 16, -3 dB |
-/// |             | at the cutoff                                                                                   |
+/// | Cookbook    | `biquad_design<S>::from_spec(biquad_spec)`: nine responses at f0 and Q, three with a gain in dB |
+/// | Butterworth | `butterworth_design<S, Order>::from_spec(butterworth_spec{cutoff})`:                            |
+/// |             | even orders 2 to 16, -3 dB at the cutoff                                                        |
 /// | Frequencies | `min_frequency<S>` to 1/2 less it: 1e-5 in double, 1e-4 in float, q31 and Q4.27, 1e-3 in q15    |
 /// | Rejects     | `status::invalid_argument`: a bad argument; `status::out_of_range`: a bad frequency or design   |
 /// | Latency     | the double design's `{nominal, deviation}`: the group delay at its reference, and its departure |

@@ -29,8 +29,7 @@
 /// | Table      | `from_table()`: finite, the gate above 0, the limits on their sides of 0, each step in   |
 /// |            | (0, 1] and normal, the weights not negative and not all 0; in fixed point the target and |
 /// |            | the least gain within 200 dB, the most gain below 4 bits, the gate in [1, 2^62] units    |
-/// | Cost       | `from_spec()` runs on the caller's stack, outside the audio path: a few `exp` and        |
-/// |            | `expm1`                                                                                  |
+/// | Cost       | `from_spec()`, on the caller's stack, outside the audio path: a few `exp` and `expm1`    |
 /// | Formats    | float, double, q15, q31 and Q4.27                                                        |
 ///
 /// Its requirements, @reqref{CAT-AGC-DESIGN-001} to @reqref{CAT-AGC-DESIGN-008}, are in

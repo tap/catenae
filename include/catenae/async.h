@@ -24,15 +24,13 @@
 /// |------------|--------------------------------------------------------------------------------------------------|
 /// | Ports      | `port<S, Ch>` pushed at the input clock, the same pulled at the output clock                     |
 /// | Clocks     | independent, nominally 1:1; it follows `max_deviation_ppm` (1,000 by default)                    |
-/// | Configured | `Capacity`, the `Target` backlog, the largest `Push`, the `Bank`; the servo's gains by           |
-/// |            | `from_spec`                                                                                      |
+/// | Configured | `Capacity`, the `Target` backlog, the largest `Push`, the `Bank`; the servo's gains from a spec  |
 /// | State      | the ring, its words, the servo's and the resampler's memory; at rest all zero                    |
 /// | Latency    | nominal `Target` + the bank's group delay in source frames, within `Push` + 8 once locked        |
 /// | Report     | phase, estimate (ppm), smoothed backlog, underruns, overruns, resyncs                            |
 /// | Formats    | float, double, q15, q31, Q4.27: the ring and the resampler in S, the servo in float              |
 /// | Quality    | a 997 Hz sine at half scale through +200 ppm: an SNR measured per bank and format                |
-/// | Limits     | it may stay in acquisition, served; where whole buffers beat slowly its estimate follows the     |
-/// |            | beat                                                                                             |
+/// | Limits     | it may stay in acquisition, served; where whole pushes beat slowly its estimate follows the beat |
 ///
 /// Its requirements, @reqref{CAT-ASYNC-001} to @reqref{CAT-ASYNC-009}, are in
 /// `requirements/async.sdoc`, its two limits @reqref{CAT-ASYNC-008} and @reqref{CAT-ASYNC-009}.

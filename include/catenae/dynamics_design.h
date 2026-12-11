@@ -32,8 +32,7 @@
 ///
 /// | Contract    |                                                                                                  |
 /// |-------------|--------------------------------------------------------------------------------------------------|
-/// | Designs     | `compressor_design<S>`, `limiter_design<S>`, `expander_design<S>`, by `from_spec()` or           |
-/// |             | `from_table()`                                                                                   |
+/// | Designs     | `compressor_design<S>`, `limiter_design<S>`, `expander_design<S>`: `from_spec()`, `from_table()` |
 /// | Levels      | nepers: dB x ln 10 / 20                                                                          |
 /// | Compressor  | T, R from 1 to infinity, knee W >= 0, attack, release, make-up M                                 |
 /// | Limiter     | T, the ceiling, a release; the look-ahead is the stage's type                                    |

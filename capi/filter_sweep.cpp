@@ -83,7 +83,7 @@ namespace catenae_c_types {
 
         /// The example's spec at another frequency, in cycles per sample, reached over `ramp_frames`:
         /// a state that runs on is ramped to it.
-        static catenae::expected<type, catenae::status> from_spec(double frequency, unsigned ramp_frames) noexcept {
+        static catenae::expected<type, catenae::status> make(double frequency, unsigned ramp_frames) noexcept {
             const auto made = example::sweep_filter_t::from_spec(
                 example::sweep_spec.with_frequency(static_cast<float>(frequency)).with_ramp_frames(ramp_frames));
             if (!made) {
@@ -102,9 +102,8 @@ namespace catenae_c_types {
         }
 
         /// A design of any response, reached over `ramp_frames`: a state that runs on is ramped to it.
-        static catenae::expected<type, catenae::status> from_spec(int response, double frequency, double q,
-                                                                  double gain_db, double position,
-                                                                  unsigned ramp_frames) noexcept {
+        static catenae::expected<type, catenae::status> make(int response, double frequency, double q, double gain_db,
+                                                             double position, unsigned ramp_frames) noexcept {
             return filter_sweep::one_section<float>(response, frequency, q, gain_db, position, ramp_frames);
         }
 
@@ -124,9 +123,8 @@ namespace catenae_c_types {
         }
 
         /// A design of any response, reached over `ramp_frames`: a state that runs on is ramped to it.
-        static catenae::expected<type, catenae::status> from_spec(int response, double frequency, double q,
-                                                                  double gain_db, double position,
-                                                                  unsigned ramp_frames) noexcept {
+        static catenae::expected<type, catenae::status> make(int response, double frequency, double q, double gain_db,
+                                                             double position, unsigned ramp_frames) noexcept {
             return filter_sweep::one_section<double>(response, frequency, q, gain_db, position, ramp_frames);
         }
 
@@ -145,8 +143,8 @@ namespace catenae_c_types {
             return *made;
         }
 
-        static catenae::expected<type, catenae::status> from_spec(int response, double frequency,
-                                                                  double resonance) noexcept {
+        static catenae::expected<type, catenae::status> make(int response, double frequency,
+                                                             double resonance) noexcept {
             catenae::svf_response which{};
             if (!filter_sweep::response_of(response, which)) {
                 return catenae::unexpected(catenae::status::invalid_argument);
@@ -171,7 +169,7 @@ namespace catenae_c_types {
             return *made;
         }
 
-        static catenae::expected<type, catenae::status> from_spec(double frequency) noexcept {
+        static catenae::expected<type, catenae::status> make(double frequency) noexcept {
             const auto made = catenae::butterworth_design<float, 2>::from_spec(catenae::butterworth_spec{frequency});
             if (!made) {
                 return catenae::unexpected(made.error());

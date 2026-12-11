@@ -28,8 +28,8 @@
 ///
 /// | Contract    |                                                                                                   |
 /// |-------------|---------------------------------------------------------------------------------------------------|
-/// | A design    | `k_weighting_design<S>::from_spec(loudness_spec{rate})`: a `biquad_design<S, 2>`, the shelf, then |
-/// |             | the RLB high-pass                                                                                 |
+/// | A design    | `k_weighting_design<S>::from_spec(loudness_spec{rate})`: a `biquad_design<S, 2>`,                 |
+/// |             | the shelf, then the RLB high-pass                                                                 |
 /// | 48 kHz      | BS.1770-4 Tables 1 and 2, as published                                                            |
 /// | Any rate    | each section's bilinear transform inverted from the 48 kHz coefficients, made again at the rate   |
 /// | Agreement   | with the 48 kHz response from 20 Hz to 20 kHz, within the numbers of @reqref{CAT-K-WEIGHTING-001} |

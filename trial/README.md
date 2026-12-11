@@ -69,8 +69,8 @@ Sizes on x86-64 (`sizeof`): a 4,800-frame mono `delay_line`'s state is 19,276; t
 
 - **Each kernel was a stage, or a generator, with no change to a contract.** The generic
   harness passed on all of them unchanged (reset from garbage storage, exact counts, the
-  arrival numbers, bit-identity under any chunking), and in `double` each was TapTools' output
-  bit for bit, as the delay still is.
+  arrival numbers, bit-identity under any split into calls), and in `double` each was TapTools'
+  output bit for bit, as the delay still is.
 - **Targets are the configuration and ramps are the state.** TapTools keeps a parameter's
   target and its ramp in one object. Here a design holds the targets (D34) and the state the
   ramps; `run` compares the two before its first frame and starts a ramp where they differ, so

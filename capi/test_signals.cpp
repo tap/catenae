@@ -38,7 +38,7 @@ namespace catenae_c_types {
             return example::noise_source;
         }
 
-        static catenae::expected<type, catenae::status> from_spec(double rms, double crest_db) noexcept {
+        static catenae::expected<type, catenae::status> make(double rms, double crest_db) noexcept {
             const auto made = catenae::pink_noise_design<float>::from_spec(
                 catenae::pink_noise_spec{}.with_rms(rms).with_crest_db(crest_db));
             if (!made) {
@@ -90,7 +90,7 @@ namespace catenae_c_types {
             return test_signals::tone_of<float>(1000.0 / 48000.0, 1.0);
         }
 
-        static catenae::expected<type, catenae::status> from_spec(double frequency, double amplitude) noexcept {
+        static catenae::expected<type, catenae::status> make(double frequency, double amplitude) noexcept {
             return test_signals::tone_of<float>(frequency, amplitude);
         }
     };
@@ -103,7 +103,7 @@ namespace catenae_c_types {
             return test_signals::tone_of<double>(1000.0 / 48000.0, 1.0);
         }
 
-        static catenae::expected<type, catenae::status> from_spec(double frequency, double amplitude) noexcept {
+        static catenae::expected<type, catenae::status> make(double frequency, double amplitude) noexcept {
             return test_signals::tone_of<double>(frequency, amplitude);
         }
     };
@@ -116,7 +116,7 @@ namespace catenae_c_types {
             return catenae::chain(catenae::emit{catenae::noise<float, 1>{}});
         }
 
-        static catenae::expected<type, catenae::status> from_spec(double amplitude, std::uint32_t seed) noexcept {
+        static catenae::expected<type, catenae::status> make(double amplitude, std::uint32_t seed) noexcept {
             return catenae::chain(catenae::emit{catenae::noise<float, 1>{static_cast<float>(amplitude), seed}});
         }
     };

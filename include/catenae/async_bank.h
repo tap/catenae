@@ -27,8 +27,7 @@
 /// | Transparent | `async_transparent`: 512 x 80, 5/12 to 13/24, 140 dB, image zeros                            |
 /// | Formats     | float and double round each tap once; q15 (Q1.14), q31 and Q4.27 (Q1.30) keep each row's sum |
 /// | Latency     | `group_delay`: (Phases Taps - 1) / (2 Phases) input frames, exactly                          |
-/// | Made        | `from_spec(spec, table, workspace)` into the caller's table, through `workspace_size`        |
-/// |             | doubles                                                                                      |
+/// | Made        | `from_spec(spec, table, workspace)` into the caller's table, in `workspace_size` doubles     |
 /// | Rejects     | a spec out of range or not finite, image zeros under 8 taps: a `status`                      |
 /// | Table       | `from_table` checks every tap finite and the last row row 0 one frame on                     |
 ///

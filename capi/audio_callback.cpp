@@ -29,7 +29,7 @@ namespace catenae_c_types {
             return lowpass_strip;
         }
 
-        static catenae::expected<type, catenae::status> from_spec(double cutoff) noexcept {
+        static catenae::expected<type, catenae::status> make(double cutoff) noexcept {
             const auto designed = catenae::butterworth_design<float, 4>::from_spec(catenae::butterworth_spec{cutoff});
             if (!designed) {
                 return catenae::unexpected(designed.error());

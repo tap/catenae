@@ -41,7 +41,7 @@ namespace catenae_c_types {
                     highpass_at(std::is_same<S, catenae::q15>::value ? 0.01 : 20.0 / 48000.0))});
             }
 
-            static catenae::expected<type, catenae::status> from_spec(double frequency) noexcept {
+            static catenae::expected<type, catenae::status> make(double frequency) noexcept {
                 const auto d = catenae::biquad_design<S, 1>::from_spec(highpass_at(frequency));
                 if (!d) {
                     return catenae::unexpected(d.error());

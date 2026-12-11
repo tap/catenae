@@ -357,9 +357,11 @@ namespace {
         spec                   = {};
         spec.max_deviation_ppm = 100001.0;
         EXPECT_EQ(stereo::from_spec(spec).error(), catenae::status::invalid_argument);
-        EXPECT_EQ(stereo::from_spec(std::numeric_limits<double>::quiet_NaN()).error(),
+        EXPECT_EQ(stereo::from_spec(catenae::async_servo_spec{}.with_rate_hz(std::numeric_limits<double>::quiet_NaN()))
+                      .error(),
                   catenae::status::invalid_argument);
-        EXPECT_EQ(stereo::from_spec(-48000.0).error(), catenae::status::invalid_argument);
+        EXPECT_EQ(stereo::from_spec(catenae::async_servo_spec{}.with_rate_hz(-48000.0)).error(),
+                  catenae::status::invalid_argument);
         EXPECT_EQ(stereo::from_spec(catenae::async_servo_spec{}.with_rate_hz(90.0)).error(),
                   catenae::status::out_of_range); // 50 Hz is past half of 90
         EXPECT_TRUE(stereo::from_spec(catenae::async_servo_spec{}.with_rate_hz(101.0)).has_value());

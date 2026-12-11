@@ -22,8 +22,7 @@
 ///
 /// | Contract |                                                                                                   |
 /// |----------|---------------------------------------------------------------------------------------------------|
-/// | A design | `ppm_design<S>`: the attack and release `ppm_meter` runs; made only by `from_spec()` or           |
-/// |          | `from_table()`                                                                                    |
+/// | A design | `ppm_design<S>`, the attack and release `ppm_meter` runs, by `from_spec()` or `from_table()` only |
 /// | EBU      | `ebu_ppm(rate)`: Type IIb, integration 10 ms, return 24 dB in 2.8 s                               |
 /// | Rejects  | `status::invalid_argument` or `status::out_of_range`, as @reqref{CAT-PPM-DESIGN-002} lists        |
 /// | Table    | `from_table()` checks attack in (0, 1] and release in (0, 1), in Q0.31 each at least an LSB       |

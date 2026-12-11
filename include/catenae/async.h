@@ -7,7 +7,8 @@
 /// consumer pulls advances a read position by 1 + the servo's estimate input frames, through a
 /// fractional resampler over the polyphase `Bank` (`catenae/detail/async_resampler.h`), and the
 /// servo holds the backlog at `Target` (`catenae/async_servo.h`). The servo's gains are made by
-/// `make(rate, spec)`, a constant expression; over a made bank the configuration views its table.
+/// `from_spec(spec)`, the spec holding the rate, a constant expression; over a made bank the
+/// configuration views its table.
 ///
 /// It pays out silence until the backlog holds `Target` and a history of the bank's taps; then the
 /// oldest frames above them are discarded, as a handoff's are, the history primed, the servo
@@ -23,13 +24,15 @@
 /// |------------|--------------------------------------------------------------------------------------------------|
 /// | Ports      | `port<S, Ch>` pushed at the input clock, the same pulled at the output clock                     |
 /// | Clocks     | independent, nominally 1:1; it follows `max_deviation_ppm` (1,000 by default)                    |
-/// | Configured | `Capacity`, the `Target` backlog, the largest `Push`, the `Bank`; the servo's gains by `make`    |
+/// | Configured | `Capacity`, the `Target` backlog, the largest `Push`, the `Bank`; the servo's gains by           |
+/// |            | `from_spec`                                                                                      |
 /// | State      | the ring, its words, the servo's and the resampler's memory; at rest all zero                    |
 /// | Latency    | nominal `Target` + the bank's group delay in source frames, within `Push` + 8 once locked        |
 /// | Report     | phase, estimate (ppm), smoothed backlog, underruns, overruns, resyncs                            |
 /// | Formats    | float, double, q15, q31, Q4.27: the ring and the resampler in S, the servo in float              |
 /// | Quality    | a 997 Hz sine at half scale through +200 ppm: an SNR measured per bank and format                |
-/// | Limits     | it may stay in acquisition, served; where whole blocks beat slowly its estimate follows the beat |
+/// | Limits     | it may stay in acquisition, served; where whole buffers beat slowly its estimate follows the     |
+/// |            | beat                                                                                             |
 ///
 /// Its requirements, @reqref{CAT-ASYNC-001} to @reqref{CAT-ASYNC-009}, are in
 /// `requirements/async.sdoc`, its two limits @reqref{CAT-ASYNC-008} and @reqref{CAT-ASYNC-009}.
@@ -207,25 +210,24 @@ class async {
     /// The default configuration: the servo's defaults at 48 kHz, a ROM bank.
     template <typename B = Bank, std::enable_if_t<std::is_empty<B>::value, int> = 0>
     constexpr async() noexcept
-    : m_servo(*async_servo::make(async_servo_spec{}, 48000.0, static_cast<std::uint32_t>(Push)))
+    : m_servo(*async_servo::from_spec(async_servo_spec{}, static_cast<std::uint32_t>(Push)))
     , m_bank() {}
 
-    /// A configuration at `rate_hz`, the servo's tuning `spec`: the servo's statuses.
+    /// A configuration of the servo's `spec`, its rate among it: the servo's statuses.
     /// Outside the audio path; a constant expression.
     template <typename B = Bank, std::enable_if_t<std::is_empty<B>::value, int> = 0>
-    static constexpr expected<async, status> make(double rate_hz, const async_servo_spec& spec = {}) noexcept {
-        const expected<async_servo, status> servo = async_servo::make(spec, rate_hz, static_cast<std::uint32_t>(Push));
+    static constexpr expected<async, status> from_spec(const async_servo_spec& spec) noexcept {
+        const expected<async_servo, status> servo = async_servo::from_spec(spec, static_cast<std::uint32_t>(Push));
         if (!servo) {
             return unexpected(servo.error());
         }
         return async(*servo, Bank{});
     }
 
-    /// A configuration over a made bank, which it views.
+    /// A configuration of the servo's `spec` over a made bank, which it views.
     template <typename B = Bank, std::enable_if_t<!std::is_empty<B>::value, int> = 0>
-    static constexpr expected<async, status> make(double rate_hz, const Bank& bank,
-                                                  const async_servo_spec& spec = {}) noexcept {
-        const expected<async_servo, status> servo = async_servo::make(spec, rate_hz, static_cast<std::uint32_t>(Push));
+    static constexpr expected<async, status> from_spec(const async_servo_spec& spec, const Bank& bank) noexcept {
+        const expected<async_servo, status> servo = async_servo::from_spec(spec, static_cast<std::uint32_t>(Push));
         if (!servo) {
             return unexpected(servo.error());
         }

@@ -87,7 +87,7 @@ namespace {
         }
     }
 
-    /// The scratch the build's engine takes for the format: q15's own forward widens its block
+    /// The scratch the build's engine takes for the format: q15's own forward widens its segment
     /// into it, and a back end works in it (catenae::fft_scratch_size); none otherwise.
     template <typename F>
     constexpr std::size_t k_scratch = catenae::fft_scratch_size<F>(k_n);

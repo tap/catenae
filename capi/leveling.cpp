@@ -70,7 +70,7 @@ namespace catenae_c_types {
         }
     };
 
-    /// The microphone's leveler alone; make() takes a spec's eight numbers, so a gate, a limit or a
+    /// The microphone's leveler alone; from_spec() takes a spec's eight numbers, so a gate, a limit or a
     /// time can be moved.
     struct microphone_leveler {
         using type = leveling::chained_t<example::microphone_agc_t>;
@@ -79,11 +79,10 @@ namespace catenae_c_types {
             return leveling::chained(example::microphone_agc_t{example::microphone_design});
         }
 
-        static catenae::expected<type, catenae::status> make(double target_db, double max_gain_db, double min_gain_db,
-                                                             double gate_db, double integration_frames,
-                                                             double gate_frames, double attack_frames,
-                                                             double release_frames) noexcept {
-            const auto made = example::microphone_agc_t::make(
+        static catenae::expected<type, catenae::status>
+        from_spec(double target_db, double max_gain_db, double min_gain_db, double gate_db, double integration_frames,
+                  double gate_frames, double attack_frames, double release_frames) noexcept {
+            const auto made = example::microphone_agc_t::from_spec(
                 leveling::spec_of(target_db, max_gain_db, min_gain_db, gate_db, integration_frames, gate_frames,
                                   attack_frames, release_frames));
             if (!made) {
@@ -112,7 +111,7 @@ namespace catenae_c_types {
         }
     };
 
-    /// The microphone's leveler alone in q31, from the microphone's numbers in fixed point; make()
+    /// The microphone's leveler alone in q31, from the microphone's numbers in fixed point; from_spec()
     /// takes a spec's eight numbers, as the float one's does.
     struct microphone_leveler_q31 {
         using type = leveling::chained_t<leveling::leveler_q31_t>;
@@ -122,13 +121,12 @@ namespace catenae_c_types {
                 catenae::agc_design<catenae::q31, 1>::from_table(example::microphone_numbers_q4_27)});
         }
 
-        static catenae::expected<type, catenae::status> make(double target_db, double max_gain_db, double min_gain_db,
-                                                             double gate_db, double integration_frames,
-                                                             double gate_frames, double attack_frames,
-                                                             double release_frames) noexcept {
-            const auto made = leveling::leveler_q31_t::make(leveling::spec_of(target_db, max_gain_db, min_gain_db,
-                                                                              gate_db, integration_frames, gate_frames,
-                                                                              attack_frames, release_frames));
+        static catenae::expected<type, catenae::status>
+        from_spec(double target_db, double max_gain_db, double min_gain_db, double gate_db, double integration_frames,
+                  double gate_frames, double attack_frames, double release_frames) noexcept {
+            const auto made = leveling::leveler_q31_t::from_spec(
+                leveling::spec_of(target_db, max_gain_db, min_gain_db, gate_db, integration_frames, gate_frames,
+                                  attack_frames, release_frames));
             if (!made) {
                 return catenae::unexpected(made.error());
             }

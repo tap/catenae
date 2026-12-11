@@ -1,6 +1,6 @@
 /// @file lfo_sweep.cpp
 /// @brief The filter of lfo_sweep.h swept by its LFO: each callback runs the LFO's chain into a
-/// block of cutoffs and the filter's chain with them, and a 1 kHz tone through it rises to the
+/// buffer of cutoffs and the filter's chain with them, and a 1 kHz tone through it rises to the
 /// resonance as the cutoff passes it and falls as the cutoff goes two octaves below it (guide: A
 /// filter an LFO sweeps).
 //

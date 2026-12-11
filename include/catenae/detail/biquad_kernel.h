@@ -1,10 +1,10 @@
 /// @file biquad_kernel.h
-/// @brief The floating biquad cascade, one frame at a time and over a block: the kernel under `biquad`.
+/// @brief The floating biquad cascade, one frame at a time and over a buffer: the kernel under `biquad`.
 ///
 /// Each section runs in transposed direct form II, y = b0 v + z1, z1 = b1 v - a1 y + z2,
 /// z2 = b2 v - a2 y, its output the next section's input v. The kernel is a header template,
 /// sized by its section and channel counts: `biquad_cascade_frame` runs one frame of one channel,
-/// and `biquad_cascade_block` a block, channel by channel, with the per-frame expressions in the
+/// and `biquad_cascade_block` a buffer, channel by channel, with the per-frame expressions in the
 /// same order on the same state and the coefficients and states in locals, so the two may be mixed
 /// on one state. Its expressions are DspTap's `iir_kernels.h` (`biquad_cascade`,
 /// `biquad_cascade_block`) at b26a7db (NOTICE.md), with the denominator's sign written in the
@@ -16,7 +16,7 @@
 /// | Structure | K sections of (b0 + b1 z^-1 + b2 z^-2) / (1 + a1 z^-1 + a2 z^-2) in order, transposed direct form II |
 /// | State     | per channel z1[K] then z2[K], 2 K values; all zero is at rest                                        |
 /// | Formats   | float and double: states, coefficients and products in the sample's type                             |
-/// | Block     | the per-frame expressions in the same order on the same state; at contraction off the same bits      |
+/// | Buffer    | the per-frame expressions in the same order on the same state; at contraction off the same bits      |
 /// | Grouping  | float through one or two sections runs two channels at a time, every other case one at a time        |
 ///
 /// Its requirements, @reqref{CAT-BIQUAD-KERNEL-001} and @reqref{CAT-BIQUAD-KERNEL-002}, are in
@@ -44,7 +44,7 @@ namespace detail {
     template <typename C>
     using biquad_row = std::array<C, 5>;
 
-    /// The channels the block kernel runs together: two for float through one or two
+    /// The channels the buffer's kernel runs together: two for float through one or two
     /// sections, whose states and coefficients a core's floating registers hold; one
     /// otherwise (DspTap's measurement, its bench/README.md "The block kernel"). The
     /// grouping changes no arithmetic.
@@ -66,7 +66,7 @@ namespace detail {
     }
 
     /// G channels from channel c0, n frames of Ch, their states and the coefficients in
-    /// locals for the block. Out of line on purpose: inlined into a caller's loop it took
+    /// locals over the buffer. Out of line on purpose: inlined into a caller's loop it took
     /// its shape from the caller (DspTap measured GCC vectorising across sections on the
     /// Cortex-M55 there, at 1.5 times the instructions); out of line it costs a call and
     /// a copy of the coefficients per group.
@@ -108,7 +108,7 @@ namespace detail {
 
     /// n frames of Ch interleaved channels through the cascade. `state` holds Ch
     /// channels' 2 K values each, one after another. A single frame through four or more
-    /// sections takes the per-frame kernel, which the block's copies would cost more than
+    /// sections takes the per-frame kernel, which the buffer kernel's copies would cost more than
     /// (DspTap measured 1.5 times on Hexagon at K = 4 before this rule).
     template <typename S, std::size_t K, std::size_t Ch>
     inline void biquad_cascade_block(const std::array<biquad_row<S>, K>& sections, S* state, const S* in, std::size_t n,

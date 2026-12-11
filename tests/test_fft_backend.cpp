@@ -9,7 +9,7 @@
 // only the formats a build leaves to them (catenae_test/fft_engines.h); a back end's bits are its
 // own and are not pinned. What a back end owes is the rest of the contract: the packing, the
 // exp(-i) forward and its growth, the inverse's exponent and its exp(+i) sum, the boundary checks,
-// a range make() states, plans that are constants and scratch that is scratch, and a distance
+// a range from_spec() states, plans that are constants and scratch that is scratch, and a distance
 // from the double engine stated as a number per back end and measured on the leg that runs it.
 // The golden spectrum is the own double engine's where this build has one (the CMSIS-DSP legs),
 // and otherwise (the vDSP leg, whose double is vDSP's) a radix-2 transform in long double here.
@@ -74,7 +74,7 @@ namespace {
     template <typename S>
     catenae::fft_plan<S> plan_of(std::size_t n) {
         static_assert(catenae::fft_workspace_size<S>(1024) == 0u, "a back end's plan holds no tables");
-        const auto made = catenae::fft_plan<S>::make(n, catenae::span<catenae::storage_t<S>>());
+        const auto made = catenae::fft_plan<S>::from_spec(catenae::fft_spec{n}, catenae::span<catenae::storage_t<S>>());
         EXPECT_TRUE(made.has_value()) << n;
         return made.has_value() ? *made : catenae::fft_plan<S>(catenae::fft_plan<S>::template of<1024>());
     }
@@ -139,7 +139,8 @@ namespace {
         const std::size_t n = x.size();
 #if CATENAE_TEST_OWN_FFT_F64
         std::vector<double> storage(catenae::fft_workspace_size<double>(n));
-        const auto plan = catenae::fft_plan<double>::make(n, catenae::span<double>(storage.data(), storage.size()));
+        const auto          plan = catenae::fft_plan<double>::from_spec(catenae::fft_spec{n},
+                                                                        catenae::span<double>(storage.data(), storage.size()));
         EXPECT_TRUE(plan.has_value()) << n;
         auto a = frame_of(x);
         plan->forward(catenae::span<cxd>(a.data(), a.size()));
@@ -164,7 +165,8 @@ namespace {
         const std::size_t n = 2u * (bins.size() - 1u);
 #if CATENAE_TEST_OWN_FFT_F64
         std::vector<double> storage(catenae::fft_workspace_size<double>(n));
-        const auto plan = catenae::fft_plan<double>::make(n, catenae::span<double>(storage.data(), storage.size()));
+        const auto          plan = catenae::fft_plan<double>::from_spec(catenae::fft_spec{n},
+                                                                        catenae::span<double>(storage.data(), storage.size()));
         EXPECT_TRUE(plan.has_value()) << n;
         std::vector<cxd> a = bins;
         const int        e = plan->inverse(catenae::span<cxd>(a.data(), a.size()));
@@ -280,7 +282,7 @@ namespace {
 #endif
     TYPED_TEST_SUITE(fft_backend, floating, );
 
-    // On a back end: every length make() takes transforms to
+    // On a back end: every length from_spec() takes transforms to
     // the double engine's spectrum within the back end's tolerance, its DC and Nyquist bins real.
     // @relation(CAT-FFT-001, CAT-FFT-004, scope=function)
     TYPED_TEST(fft_backend, ForwardIsTheDoubleEnginesWithinItsTolerance) {
@@ -477,7 +479,7 @@ namespace {
         }
     }
 
-    // On a back end: make() takes its range and no other, and needs no
+    // On a back end: from_spec() takes its range and no other, and needs no
     // workspace; fft_scratch_size is the back end's (PLAN.md 7.2).
     // @relation(CAT-FFT-004, scope=function)
     TYPED_TEST(fft_backend, MakeTakesTheBackEndsRange) {
@@ -498,12 +500,12 @@ namespace {
         static_assert(catenae::fft_scratch_size<sample>(512) == scratch, "");
         for (const std::size_t n :
              {std::size_t{0}, std::size_t{1}, lo / 2u, std::size_t{3}, std::size_t{12}, 3u * lo, 2u * hi}) {
-            const auto made = catenae::fft_plan<sample>::make(n, catenae::span<sample>());
+            const auto made = catenae::fft_plan<sample>::from_spec(catenae::fft_spec{n}, catenae::span<sample>());
             ASSERT_FALSE(made.has_value()) << n;
             EXPECT_EQ(made.error(), catenae::status::out_of_range) << n;
         }
         for (const std::size_t n : {lo, hi}) {
-            const auto made = catenae::fft_plan<sample>::make(n, catenae::span<sample>());
+            const auto made = catenae::fft_plan<sample>::from_spec(catenae::fft_spec{n}, catenae::span<sample>());
             ASSERT_TRUE(made.has_value()) << n;
             EXPECT_EQ(made->size(), n);
         }
@@ -624,7 +626,7 @@ namespace {
         return {std::sqrt(sum / static_cast<double>(2u * count)), big};
     }
 
-    /// A fixed format's forward against the double engine, at every length make() takes.
+    /// A fixed format's forward against the double engine, at every length from_spec() takes.
     template <typename S>
     void expect_fixed_forward(double rms_bound, double max_bound) {
         using raw           = catenae::storage_t<S>;
@@ -705,7 +707,7 @@ namespace {
             plan.forward(catenae::span<cx>(frame.data(), 129), catenae::span<sx>(scratch.data(), size)));
     }
 
-    /// make() takes 32 to 8192 and no other length, with no workspace; the scratch is N entries.
+    /// from_spec() takes 32 to 8192 and no other length, with no workspace; the scratch is N entries.
     template <typename S>
     void expect_cmsis_range() {
         static_assert(catenae::fft_accepts<S>(32) && catenae::fft_accepts<S>(8192), "");
@@ -714,12 +716,14 @@ namespace {
         static_assert(std::is_same<scratch_t<S>, catenae::complex<catenae::storage_t<S>>>::value, "");
         for (const std::size_t n :
              {std::size_t{0}, std::size_t{4}, std::size_t{16}, std::size_t{48}, std::size_t{16384}}) {
-            const auto made = catenae::fft_plan<S>::make(n, catenae::span<catenae::storage_t<S>>());
+            const auto made =
+                catenae::fft_plan<S>::from_spec(catenae::fft_spec{n}, catenae::span<catenae::storage_t<S>>());
             ASSERT_FALSE(made.has_value()) << n;
             EXPECT_EQ(made.error(), catenae::status::out_of_range) << n;
         }
         for (const std::size_t n : {std::size_t{32}, std::size_t{8192}}) {
-            const auto made = catenae::fft_plan<S>::make(n, catenae::span<catenae::storage_t<S>>());
+            const auto made =
+                catenae::fft_plan<S>::from_spec(catenae::fft_spec{n}, catenae::span<catenae::storage_t<S>>());
             ASSERT_TRUE(made.has_value()) << n;
             EXPECT_EQ(made->size(), n);
         }

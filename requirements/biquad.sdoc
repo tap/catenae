@@ -9,7 +9,7 @@ IMPORT_FROM_FILE: catenae.sgra
 [TEXT]
 STATEMENT: >>>
 What ``biquad`` (``include/catenae/biquad.h``) promises: every channel through a cascade of
-biquad sections, a block at a time, from a design that cannot fail to apply; ``butterworth`` is
+biquad sections, a buffer at a time, from a design that cannot fail to apply; ``butterworth`` is
 the cascade of an even order. In fixed point a joint past its word wraps
 (``biquad_overflow::unchecked``, the default) or is clamped there (``biquad_overflow::saturates``).
 <<<
@@ -133,8 +133,8 @@ A full-scale sine at the peak of a section of +12 dB, in q15 or q31, in the stea
 <<<
 THEN: Every joint stays below 4 full scales.
 RATIONALE: >>>
-``make()`` scales the sections so that each inner joint peaks at 1 and refuses a design whose peak
-gain reaches 4, the joints' two guard bits, so no full-scale sine in the steady state takes a
+``from_spec()`` scales the sections so that each inner joint peaks at 1 and refuses a design whose
+peak gain reaches 4, the joints' two guard bits, so no full-scale sine in the steady state takes a
 joint past 4. Switched on from rest, a sine can overshoot that state (CAT-BIQUAD-017).
 <<<
 
@@ -180,8 +180,8 @@ A float stage runs past its exact tail of zero frames from a driven state, under
 THEN: >>>
 Some designs do not fall silent: they hold a zero-input cycle of some tens of times float's
 smallest normal (51.5 for a Butterworth of order 16 at 0.45), within their residue at the designs
-the battery tries. Butterworths that ``make()`` accepts at cutoffs further out hold one above it
-(CAT-BIQUAD-015).
+the battery tries. Butterworths that ``from_spec()`` accepts at cutoffs further out hold one above
+it (CAT-BIQUAD-015).
 <<<
 
 [REQUIREMENT]
@@ -214,7 +214,7 @@ frames of half-scale noise drawn from ``std::mt19937`` of seed 5.
 <<<
 THEN: >>>
 Its joints can hold a zero-input cycle after the tail while its output is silent: in the
-battery's case, of up to 201 LSB of a Q2.60 joint. Other such sections that ``make()`` accepts
+battery's case, of up to 201 LSB of a Q2.60 joint. Other such sections that ``from_spec()`` accepts
 hold one from some starts and not from others.
 <<<
 RATIONALE: >>>
@@ -228,7 +228,7 @@ UID: CAT-BIQUAD-015
 TITLE: A cycle above the residue
 KIND: Limit
 WHEN: >>>
-A float Butterworth that ``make()`` accepts, of order 16 at 0.001 of the rate, of order 4 at
+A float Butterworth that ``from_spec()`` accepts, of order 16 at 0.001 of the rate, of order 4 at
 0.0003 or of order 8 at 0.4999, runs past its exact tail of zero frames under flush-to-zero, from
 4,096 frames of a full-scale square of period 64.
 <<<
@@ -249,9 +249,9 @@ UID: CAT-BIQUAD-016
 TITLE: A cycle at q15's output
 KIND: Limit
 WHEN: >>>
-A q15 peaking section that ``make()`` accepts, of +6 dB and Q 500 at 0.005 of the rate, runs its
-exact tail of 1,113,089 zero frames from 3,000 frames of a square of period 252 at plus and minus
-32,767.
+A q15 peaking section that ``from_spec()`` accepts, of +6 dB and Q 500 at 0.005 of the rate, runs
+its exact tail of 1,113,089 zero frames from 3,000 frames of a square of period 252 at plus and
+minus 32,767.
 <<<
 THEN: >>>
 Its output holds a zero-input cycle of 1 and 2 LSB after the tail, 16,566 of the next 20,000
@@ -269,7 +269,7 @@ UID: CAT-BIQUAD-017
 TITLE: A sine switched on
 KIND: Limit
 WHEN: >>>
-A q15 or q31 peaking section of +12 dB and Q 0.2 at 0.05 of the rate, which ``make()`` accepts
+A q15 or q31 peaking section of +12 dB and Q 0.2 at 0.05 of the rate, which ``from_spec()`` accepts
 with a gain shift of 0, takes a full-scale sine at its peak, switched on from rest at a phase of
 16 degrees.
 <<<

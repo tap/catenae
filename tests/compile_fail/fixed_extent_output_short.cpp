@@ -1,9 +1,9 @@
 // Copyright 2026 Timothy Place
 //
-// A fixed output block one frame short of what a 1:1 chain writes for its input block (the
+// A fixed output extent one frame short of what a 1:1 chain writes for its input extent (the
 // guide's Stages and chains quotes this message).
 // @relation(CAT-CHAIN-015, scope=line)
-// Expect: catenae: a fixed output block holds max_outputs_for of the input block
+// Expect: catenae: a fixed output extent holds max_outputs_for of the input extent
 
 #include <array>
 #include <cstddef>

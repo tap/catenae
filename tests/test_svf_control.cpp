@@ -76,12 +76,12 @@ namespace {
     template <typename S, std::size_t Sections = 1>
     design_t<S, Sections> ranged(const catenae::svf_spec<S>& s, double lowest, double highest) {
         using real   = typename catenae::svf_control_range<S>::real;
-        const auto d = design_t<S, Sections>::make(
+        const auto d = design_t<S, Sections>::from_spec(
             s, catenae::svf_control_range<S>{static_cast<real>(lowest), static_cast<real>(highest)});
         EXPECT_TRUE(d.has_value()) << svf_reference::name_of(s.response) << " at " << static_cast<double>(s.frequency)
                                    << " over " << lowest << " to " << highest;
         if (!d.has_value()) {
-            return *design_t<S, Sections>::make(
+            return *design_t<S, Sections>::from_spec(
                 spec<S>(svf_response::lowpass, 0.05),
                 catenae::svf_control_range<S>{static_cast<real>(0.01), static_cast<real>(0.2)});
         }
@@ -98,7 +98,7 @@ namespace {
         };
     }
 
-    /// A stage with its state, driven a block at a time with its control.
+    /// A stage with its state, driven a buffer at a time with its control.
     template <typename S, std::size_t Ch, std::size_t Sections>
     struct rig {
         using stage_t   = controlled<S, Ch, Sections>;
@@ -524,9 +524,9 @@ namespace {
             const double high = std::min(low * std::pow(2.0, 1.0 + 4.0 * u), 0.45);
             const double q    = std::pow(10.0, 0.5 * noise_of.next<double>());
             const auto   r    = svf_reference::every_response[static_cast<std::size_t>(i) % 7];
-            const auto   made =
-                design_t<S>::make(spec<S>(r, std::sqrt(low * high), q, 6.0),
-                                  catenae::svf_control_range<S>{static_cast<float>(low), static_cast<float>(high)});
+            const auto   made = design_t<S>::from_spec(
+                spec<S>(r, std::sqrt(low * high), q, 6.0),
+                catenae::svf_control_range<S>{static_cast<float>(low), static_cast<float>(high)});
             if (!made) {
                 continue;
             }
@@ -649,9 +649,9 @@ namespace {
     /// time constants, against the bound the requirement states; or -1 where the two words are one.
     template <typename S>
     double steady_against_design(svf_response r, double corner, double q, double& bound_used) {
-        const auto inner = catenae::svf_design<S, 1>::make(spec<S>(r, corner, q));
+        const auto inner = catenae::svf_design<S, 1>::from_spec(spec<S>(r, corner, q));
         if (!inner) {
-            return -2.0; // make() refuses it, as the requirement's table says
+            return -2.0; // from_spec() refuses it, as the requirement's table says
         }
         const auto            d      = ranged<S, 1>(spec<S>(r, corner, q), 0.0, 0.0);
         const double          g_c    = controlled_g<S>(d.rest(), d.factor());
@@ -946,12 +946,12 @@ namespace {
         return w;
     }
 
-    // Under a moving control a state can pass the largest sum make() counted over its range, and
+    // Under a moving control a state can pass the largest sum from_spec() counted over its range, and
     // reach its limit, where the kernel saturates. The witness is the hardest control the design's
     // search found over 0.0002 to 0.498 of Nyquist at Q 100, which repeats every 44 frames: a frame
     // at the upper end, twenty at the lower, and a frame at the upper end again, the input at full
     // scale of one sign, then the same of the other. In q31 a low-pass of Q 93 over that range,
-    // which make() accepts, is driven by it: its states stop at 180 full scales and never wrap, and
+    // which from_spec() accepts, is driven by it: its states stop at 180 full scales and never wrap, and
     // with the control then held and zero input the output returns to 0 and stays there. At Q 90
     // and Q 85 the same control passes the largest steady sum by a tenth, under the limit. It
     // prints each.
@@ -1052,9 +1052,9 @@ namespace {
 
     // --- The controlled design ---------------------------------------------------------------
 
-    // make(spec, range) makes the spec's design at its own corner and holds the range: a member
+    // from_spec(spec, range) makes the spec's design at its own corner and holds the range: a member
     // left at 0 is the spec's frequency, so a range of one point is the design's own numbers, its
-    // latency, tails and residue those of svf_design::make(spec); the rest is the spec's corner;
+    // latency, tails and residue those of svf_design::from_spec(spec); the rest is the spec's corner;
     // in float and double the clamp's values are twice the ends, of Nyquist.
     //
     // @relation(CAT-SVF-CONTROLLED-DESIGN-001, scope=function)
@@ -1062,9 +1062,9 @@ namespace {
         using sample = TypeParam;
         for (const svf_response r : svf_reference::every_response) {
             const auto s     = spec<sample>(r, 0.03, 2.0, 6.0, 0.4);
-            const auto inner = catenae::svf_design<sample, 1>::make(s);
+            const auto inner = catenae::svf_design<sample, 1>::from_spec(s);
             ASSERT_TRUE(inner.has_value()) << svf_reference::name_of(r);
-            const auto d = design_t<sample>::make(s, catenae::svf_control_range<sample>{});
+            const auto d = design_t<sample>::from_spec(s, catenae::svf_control_range<sample>{});
             ASSERT_TRUE(d.has_value()) << svf_reference::name_of(r);
             EXPECT_EQ(d->lowest(), d->rest());
             EXPECT_EQ(d->highest(), d->rest());
@@ -1077,16 +1077,16 @@ namespace {
                 EXPECT_EQ(d->latency().deviation, inner->latency().deviation) << svf_reference::name_of(r);
             }
         }
-        using real = typename catenae::svf_control_range<sample>::real;
-        const auto d =
-            design_t<sample>::make(spec<sample>(svf_response::lowpass, 0.05),
-                                   catenae::svf_control_range<sample>{}.with_lowest_frequency(static_cast<real>(0.01)));
+        using real   = typename catenae::svf_control_range<sample>::real;
+        const auto d = design_t<sample>::from_spec(
+            spec<sample>(svf_response::lowpass, 0.05),
+            catenae::svf_control_range<sample>{}.with_lowest_frequency(static_cast<real>(0.01)));
         ASSERT_TRUE(d.has_value());
         EXPECT_EQ(d->highest(), d->rest()) << "a highest left at 0 is the spec's own";
         EXPECT_LT(d->lowest(), d->rest());
     }
 
-    // make() refuses the spec's own refusals, a range member that is not a number, and a range
+    // from_spec() refuses the spec's own refusals, a range member that is not a number, and a range
     // outside the designer's bounds or not holding the spec's corner; and a shelf's range either of
     // whose ends, its row's `g` times or over the root of its gain, leaves the designer's bounds.
     //
@@ -1097,32 +1097,32 @@ namespace {
         using range        = catenae::svf_control_range<sample>;
         const auto at      = [](double x) { return static_cast<real>(x); };
         const auto lp      = spec<sample>(svf_response::lowpass, 0.05);
-        const auto refused = catenae::svf_design<sample, 1>::make(spec<sample>(svf_response::lowpass, 0.05, -1.0));
+        const auto refused = catenae::svf_design<sample, 1>::from_spec(spec<sample>(svf_response::lowpass, 0.05, -1.0));
         ASSERT_FALSE(refused.has_value());
-        EXPECT_EQ(design_t<sample>::make(spec<sample>(svf_response::lowpass, 0.05, -1.0), range{}).error(),
+        EXPECT_EQ(design_t<sample>::from_spec(spec<sample>(svf_response::lowpass, 0.05, -1.0), range{}).error(),
                   refused.error());
         const real nan = std::numeric_limits<real>::quiet_NaN();
-        EXPECT_EQ(design_t<sample>::make(lp, range{nan, at(0.1)}).error(), catenae::status::invalid_argument);
-        EXPECT_EQ(design_t<sample>::make(lp, range{at(0.01), std::numeric_limits<real>::infinity()}).error(),
+        EXPECT_EQ(design_t<sample>::from_spec(lp, range{nan, at(0.1)}).error(), catenae::status::invalid_argument);
+        EXPECT_EQ(design_t<sample>::from_spec(lp, range{at(0.01), std::numeric_limits<real>::infinity()}).error(),
                   catenae::status::invalid_argument);
-        EXPECT_EQ(design_t<sample>::make(lp, range{at(0.06), at(0.1)}).error(), catenae::status::out_of_range);
-        EXPECT_EQ(design_t<sample>::make(lp, range{at(0.01), at(0.04)}).error(), catenae::status::out_of_range);
-        EXPECT_EQ(design_t<sample>::make(lp, range{at(-0.01), at(0.1)}).error(), catenae::status::out_of_range);
-        EXPECT_EQ(design_t<sample>::make(lp, range{at(0.01), at(0.5)}).error(), catenae::status::out_of_range);
-        EXPECT_EQ(design_t<sample>::make(lp, range{catenae::svf_min_frequency<sample> / real{2}, at(0.1)}).error(),
+        EXPECT_EQ(design_t<sample>::from_spec(lp, range{at(0.06), at(0.1)}).error(), catenae::status::out_of_range);
+        EXPECT_EQ(design_t<sample>::from_spec(lp, range{at(0.01), at(0.04)}).error(), catenae::status::out_of_range);
+        EXPECT_EQ(design_t<sample>::from_spec(lp, range{at(-0.01), at(0.1)}).error(), catenae::status::out_of_range);
+        EXPECT_EQ(design_t<sample>::from_spec(lp, range{at(0.01), at(0.5)}).error(), catenae::status::out_of_range);
+        EXPECT_EQ(design_t<sample>::from_spec(lp, range{catenae::svf_min_frequency<sample> / real{2}, at(0.1)}).error(),
                   catenae::status::out_of_range);
-        EXPECT_TRUE(
-            design_t<sample>::make(lp, range{catenae::svf_min_frequency<sample>, catenae::svf_max_frequency<sample>})
-                .has_value()
-            || is_fixed<sample>);
+        EXPECT_TRUE(design_t<sample>::from_spec(
+                        lp, range{catenae::svf_min_frequency<sample>, catenae::svf_max_frequency<sample>})
+                        .has_value()
+                    || is_fixed<sample>);
         // A high shelf of +24 dB: its row's g is the corner's times 4, so its range stops below the
         // upper bound's corner by that factor.
         const auto shelf = spec<sample>(svf_response::high_shelf, 0.05, 0.7071, 24.0);
-        EXPECT_TRUE(design_t<sample>::make(shelf, range{at(0.01), at(0.2)}).has_value());
-        EXPECT_EQ(design_t<sample>::make(shelf, range{at(0.01), catenae::svf_max_frequency<sample>}).error(),
+        EXPECT_TRUE(design_t<sample>::from_spec(shelf, range{at(0.01), at(0.2)}).has_value());
+        EXPECT_EQ(design_t<sample>::from_spec(shelf, range{at(0.01), catenae::svf_max_frequency<sample>}).error(),
                   catenae::status::out_of_range);
         const auto low_shelf = spec<sample>(svf_response::low_shelf, 0.05, 0.7071, 24.0);
-        EXPECT_EQ(design_t<sample>::make(low_shelf, range{catenae::svf_min_frequency<sample>, at(0.1)}).error(),
+        EXPECT_EQ(design_t<sample>::from_spec(low_shelf, range{catenae::svf_min_frequency<sample>, at(0.1)}).error(),
                   catenae::status::out_of_range);
     }
 
@@ -1153,7 +1153,7 @@ namespace {
         EXPECT_EQ(widest.highest(), 2104534016);
     }
 
-    /// What the search of the Promise found over one design: the corners make() refuses alone, the
+    /// What the search of the Promise found over one design: the corners from_spec() refuses alone, the
     /// ranges it tried and accepted, and those accepted with a refused corner inside.
     struct promise_found {
         std::size_t corners  = 0;
@@ -1175,7 +1175,7 @@ namespace {
         }
     }
 
-    /// The ranges beside corner `i`, which make() refuses alone: of five widths ending beside it on
+    /// The ranges beside corner `i`, which from_spec() refuses alone: of five widths ending beside it on
     /// either side, and, from the corner below it, over its run of refused corners three ways
     /// wider.
     inline void promise_ranges_beside(const std::vector<int>& ok, int i, int per_octave,
@@ -1206,7 +1206,7 @@ namespace {
     }
 
     /// The ranges the search tries: `randoms` at random, of a 16th of an octave to all of the
-    /// corners, then those beside each corner make() refuses alone.
+    /// corners, then those beside each corner from_spec() refuses alone.
     inline std::vector<std::pair<int, int>> promise_ranges(const std::vector<int>& ok, int per_octave, int randoms) {
         const int                        n = static_cast<int>(ok.size());
         std::vector<std::pair<int, int>> ranges;
@@ -1225,7 +1225,7 @@ namespace {
         return ranges;
     }
 
-    /// Whether a corner from `a` to `b` is one make() refuses alone.
+    /// Whether a corner from `a` to `b` is one from_spec() refuses alone.
     inline bool holds_refused(const std::vector<int>& ok, int a, int b) {
         for (int i = a; i <= b; ++i) {
             if (ok[static_cast<std::size_t>(i)] == 0) {
@@ -1235,9 +1235,9 @@ namespace {
         return false;
     }
 
-    /// The Promise's search over one design: make() alone at every corner `per_octave` to the
+    /// The Promise's search over one design: from_spec() alone at every corner `per_octave` to the
     /// octave from `lowest` to `highest`, then over ranges of those corners: `randoms` at random, of
-    /// a 16th of an octave to all of them; each ending beside a corner make() refuses, of five
+    /// a 16th of an octave to all of them; each ending beside a corner from_spec() refuses, of five
     /// widths either side; and each over a run of refused corners from the corner beside it on
     /// either side, three ways wider. A range accepted with a corner inside that is refused alone
     /// breaks the Promise.
@@ -1249,11 +1249,11 @@ namespace {
         found.corners = corners.size();
         for (std::size_t i = 0; i < corners.size(); ++i) {
             sp.frequency = static_cast<float>(corners[i]);
-            ok[i]        = design_t<S, Sections>::make(sp, catenae::svf_control_range<S>{}).has_value() ? 1 : 0;
+            ok[i]        = design_t<S, Sections>::from_spec(sp, catenae::svf_control_range<S>{}).has_value() ? 1 : 0;
             found.refused += ok[i] != 0 ? 0U : 1U;
         }
         for (const auto& [a, b] : promise_ranges(ok, per_octave, randoms)) {
-            // The rest at an end make() accepts alone.
+            // The rest at an end from_spec() accepts alone.
             const std::size_t rest =
                 ok[static_cast<std::size_t>(a)] != 0 ? static_cast<std::size_t>(a) : static_cast<std::size_t>(b);
             if (ok[rest] == 0) {
@@ -1261,7 +1261,7 @@ namespace {
             }
             ++found.ranges;
             sp.frequency = static_cast<float>(corners[rest]);
-            const auto d = design_t<S, Sections>::make(
+            const auto d = design_t<S, Sections>::from_spec(
                 sp, catenae::svf_control_range<S>{static_cast<float>(corners[static_cast<std::size_t>(a)]),
                                                   static_cast<float>(corners[static_cast<std::size_t>(b)])});
             if (d.has_value()) {
@@ -1288,9 +1288,9 @@ namespace {
         EXPECT_GT(f.accepted, 0U) << name;
     }
 
-    // At no steady corner inside a range a fixed-point make() accepts is the sum make() itself
-    // counts past its limit: a search through the library's own make() over designs near their
-    // limits finds no accepted range with a corner inside that make() refuses alone, at corners
+    // At no steady corner inside a range a fixed-point from_spec() accepts is the sum from_spec() itself
+    // counts past its limit: a search through the library's own from_spec() over designs near their
+    // limits finds no accepted range with a corner inside that from_spec() refuses alone, at corners
     // 1,920 to the octave from 0.05 to 0.49 of the rate. Here q15: the witness of the design's
     // search, a morph of two sections at a resonance of 0.977515 and a position of 0.08, which a
     // margin of 1/32 accepted over 0.053785 to 0.254925 of the rate and which is refused there,
@@ -1298,8 +1298,9 @@ namespace {
     //
     // @relation(CAT-SVF-CONTROLLED-DESIGN-004, scope=function)
     TEST(svf_control, NoAcceptedRangeHoldsACornerMakeRefusesInQ15) {
-        const auto witness = design_t<q15, 2>::make(spec<q15>(svf_response::morph, 0.1, 0.7071, 0.0, 0.08, 0.977515),
-                                                    catenae::svf_control_range<q15>{0.053785f, 0.254925f});
+        const auto witness =
+            design_t<q15, 2>::from_spec(spec<q15>(svf_response::morph, 0.1, 0.7071, 0.0, 0.08, 0.977515),
+                                        catenae::svf_control_range<q15>{0.053785f, 0.254925f});
         EXPECT_FALSE(witness.has_value()) << "the witness of the margin is accepted";
         promise_holds("q15 morph, 2 sections, 0.977515 at 0.08",
                       promise_search<q15, 2>(spec<q15>(svf_response::morph, 0.1, 0.7071, 0.0, 0.08, 0.977515), 0.05,
@@ -1455,7 +1456,7 @@ namespace {
 
     // A controlled design reports over its range: its latency nominal at the rest corner and its
     // deviation the least that covers the design's latency band at each report point, its tails
-    // and its residue the largest there, each point's design the one svf_design::make() makes at
+    // and its residue the largest there, each point's design the one svf_design::from_spec() makes at
     // that corner. A band-pass of Q 10 over 0.05 to 0.45 of the rate reports 54.852 frames of
     // deviation, resting at either end. It prints the examples.
     //
@@ -1486,7 +1487,7 @@ namespace {
                     factor < real{1} || factor > real{1}
                         ? static_cast<real>(std::atan(1.0 / static_cast<double>(factor)) / svf_reference::pi)
                         : real{0.25};
-                const auto rest = catenae::svf_design<sample, 1>::make(s);
+                const auto rest = catenae::svf_design<sample, 1>::from_spec(s);
                 ASSERT_TRUE(rest.has_value());
                 double      deviation = static_cast<double>(rest->latency().deviation);
                 std::size_t tail = 0, practical = 0;
@@ -1494,7 +1495,7 @@ namespace {
                 for (const real at : report_points<real>(lo, hi, unit)) {
                     auto there_spec      = s;
                     there_spec.frequency = at;
-                    const auto there     = catenae::svf_design<sample, 1>::make(there_spec);
+                    const auto there     = catenae::svf_design<sample, 1>::from_spec(there_spec);
                     ASSERT_TRUE(there.has_value()) << static_cast<double>(at);
                     const float apart = std::fabs(there->latency().nominal - rest->latency().nominal);
                     deviation         = std::max(deviation, static_cast<double>(apart + there->latency().deviation));
@@ -1536,15 +1537,15 @@ namespace {
     // A shelf's row holds `g` times or over the root of its gain, so a shelf's range is narrower
     // by that factor: a high shelf of +24 dB, whose factor is 10^(24/80), about 1.995, reaches up
     // only to the corner whose fit `g` times it is the format's greatest, and a low shelf of
-    // +24 dB down only to the corner whose `g` over it is its least. make() accepts a range to just inside that corner
-    // and refuses one past it. It prints the two corners.
+    // +24 dB down only to the corner whose `g` over it is its least. from_spec() accepts a range to just inside that
+    // corner and refuses one past it. It prints the two corners.
     //
     // @relation(CAT-SVF-CONTROLLED-DESIGN-005, scope=function)
     TYPED_TEST(svf_control_formats, AShelfsRangeIsNarrowerByItsFactor) {
         using sample    = TypeParam;
         using real      = typename catenae::svf_control_range<sample>::real;
         const auto edge = [](svf_response r, bool upper) {
-            // The corner make() accepts to, by bisection on the range's free end.
+            // The corner from_spec() accepts to, by bisection on the range's free end.
             double     in     = 0.1;
             double     out    = upper ? static_cast<double>(catenae::svf_max_frequency<sample>)
                                       : static_cast<double>(catenae::svf_min_frequency<sample>);
@@ -1553,7 +1554,7 @@ namespace {
                 const auto range =
                     upper ? catenae::svf_control_range<sample>{static_cast<real>(0.1), static_cast<real>(at)}
                           : catenae::svf_control_range<sample>{static_cast<real>(at), static_cast<real>(0.1)};
-                return design_t<sample>::make(s, range).has_value();
+                return design_t<sample>::from_spec(s, range).has_value();
             };
             if (try_at(out)) {
                 return out;
@@ -1601,7 +1602,7 @@ namespace {
             for (int i = 0; i < corners; ++i) {
                 auto at          = s;
                 at.frequency     = static_cast<float>(0.2119 * std::pow(0.42379 / 0.2119, i / (corners - 1.0)));
-                const auto there = catenae::svf_design<float, 1>::make(at);
+                const auto there = catenae::svf_design<float, 1>::from_spec(at);
                 ASSERT_TRUE(there.has_value());
                 need = std::max(need, static_cast<double>(std::fabs(there->latency().nominal - d.latency().nominal)
                                                           + there->latency().deviation));
@@ -1620,7 +1621,7 @@ namespace {
             for (int i = 0; i < corners; ++i) {
                 auto at          = s;
                 at.frequency     = static_cast<float>(0.2 * std::pow(1.5, i / (corners - 1.0)));
-                const auto there = catenae::svf_design<float, 4>::make(at);
+                const auto there = catenae::svf_design<float, 4>::from_spec(at);
                 ASSERT_TRUE(there.has_value());
                 most = std::max(most, there->flush_residue());
             }
@@ -1639,7 +1640,7 @@ namespace {
                 for (int i = 0; i < corners; i += 4) {
                     auto at          = s;
                     at.frequency     = static_cast<float>(0.05 * std::pow(4.0, i / (corners - 1.0)));
-                    const auto there = catenae::svf_design<float, 1>::make(at);
+                    const auto there = catenae::svf_design<float, 1>::from_spec(at);
                     ASSERT_TRUE(there.has_value());
                     tail      = std::max(tail, there->tail_frames());
                     practical = std::max(practical, there->practical_tail_frames());
@@ -1651,9 +1652,9 @@ namespace {
     }
 
 
-    // from_table() takes a design's values as make() would hold them and refuses one that is not:
+    // from_table() takes a design's values as from_spec() would hold them and refuses one that is not:
     // a value not a number, the lowest at or below 0 (in fixed point below the fit's least word),
-    // the rest outside the ends, the highest at or above Nyquist (in fixed point above make()'s
+    // the rest outside the ends, the highest at or above Nyquist (in fixed point above from_spec()'s
     // highest word), a factor not positive, or numbers not finite.
     //
     // @relation(CAT-SVF-CONTROLLED-DESIGN-008, scope=function)
@@ -1697,8 +1698,8 @@ namespace {
                                                                  fi, f.lowest(), f.highest(), f.rest(), 0, fn)));
     }
 
-    // examples/lfo_sweep.h's design, a constant: from make() on the hosted Linux leg, bit for bit;
-    // within a float ulp of make() wherever another libm rounds tanf otherwise, and its numbers,
+    // examples/lfo_sweep.h's design, a constant: from from_spec() on the hosted Linux leg, bit for bit;
+    // within a float ulp of from_spec() wherever another libm rounds tanf otherwise, and its numbers,
     // which follow g, as near. The clamp's values are twice the range's ends and the rest, which
     // no libm moves.
     //
@@ -1717,7 +1718,7 @@ namespace {
             const double apart = std::fabs(static_cast<double>(a) - static_cast<double>(b));
             return apart <= 1.0 || apart <= 1e-3 * static_cast<double>(a);
         };
-        const auto made = example::lfo_design_t::make(example::lfo_spec, example::lfo_range);
+        const auto made = example::lfo_design_t::from_spec(example::lfo_spec, example::lfo_range);
         ASSERT_TRUE(made.has_value());
         const auto& table = example::lfo_design;
         for (std::size_t j = 0; j < 5; ++j) {

@@ -14,7 +14,7 @@ namespace cf {
     using design = catenae::fir_design<float, 64>;
 #endif
     inline bool designs() noexcept {
-        return design::make(catenae::fir_highpass{0.2, 60.0}).has_value();
+        return design::from_spec(catenae::fir_highpass{0.2, 60.0}).has_value();
     }
 
 } // namespace cf

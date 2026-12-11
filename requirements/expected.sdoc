@@ -79,8 +79,8 @@ WHEN: >>>
 on one that lives on (an lvalue).
 <<<
 THEN: >>>
-Of one about to end it returns a copy, so ``const auto& d = *make(...)`` outlives the expected it
-came from; of one that lives on, a reference.
+Of one about to end it returns a copy, so ``const auto& d = *from_spec(...)`` outlives the
+expected it came from; of one that lives on, a reference.
 <<<
 RATIONALE: >>>
 A ``T&&`` into an expected about to end, bound to a reference, would refer into it after it has

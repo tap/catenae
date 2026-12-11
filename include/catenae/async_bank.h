@@ -10,7 +10,7 @@
 /// branch's taps. A fixed format quantizes each row preserving its sum, and the last row is copied
 /// from row 0 as quantized, so the wrap from phase `Phases` to 0 is exact. The four ROM banks are
 /// generated tables in the compiled core, one source a bank, linked only where named. Any other is
-/// made by `async_bank_design<S, Phases, Taps>::make(spec, table, workspace)` into the caller's
+/// made by `async_bank_design<S, Phases, Taps>::from_spec(spec, table, workspace)` into the caller's
 /// table, through `workspace_size` doubles, outside the audio path; `from_table` checks a table. It
 /// is DspTap's `design_prototype`, `design_prototype_compensated` (`kaiser.h`) and
 /// `quantize_row_preserving_sum` at 4b30a02, in SampleRateTap's bank layout and profiles
@@ -27,7 +27,8 @@
 /// | Transparent | `async_transparent`: 512 x 80, 5/12 to 13/24, 140 dB, image zeros                            |
 /// | Formats     | float and double round each tap once; q15 (Q1.14), q31 and Q4.27 (Q1.30) keep each row's sum |
 /// | Latency     | `group_delay`: (Phases Taps - 1) / (2 Phases) input frames, exactly                          |
-/// | Made        | `make(spec, table, workspace)` into the caller's table, through `workspace_size` doubles     |
+/// | Made        | `from_spec(spec, table, workspace)` into the caller's table, through `workspace_size`        |
+/// |             | doubles                                                                                      |
 /// | Rejects     | a spec out of range or not finite, image zeros under 8 taps: a `status`                      |
 /// | Table       | `from_table` checks every tap finite and the last row row 0 one frame on                     |
 ///
@@ -384,7 +385,7 @@ using async_transparent = async_bank<async_bank_id::transparent>; ///< 512 x 80,
 
 
 /// A bank of any geometry in S, made into the caller's table, which it views. A
-/// class, not an aggregate: only `make()` and `from_table()` produce one.
+/// class, not an aggregate: only `from_spec()` and `from_table()` produce one.
 template <typename S, std::size_t Phases, std::size_t Taps>
 class async_bank_design : public async_bank_geometry<Phases, Taps> {
     static_assert(std::is_same<S, float>::value || std::is_same<S, double>::value || std::is_same<S, q15>::value
@@ -395,14 +396,14 @@ class async_bank_design : public async_bank_geometry<Phases, Taps> {
   public:
     using coefficient_type = detail::async_coefficient_t<S>; ///< one coefficient
 
-    /// The doubles of the caller's that make() works in: the prototype and the design's.
+    /// The doubles of the caller's that from_spec() works in: the prototype and the design's.
     static constexpr std::size_t workspace_size = Phases * Taps + detail::async_bank_work_size(Phases, Taps);
 
     /// A bank from `spec`, written into `table`, which it then views, through `workspace`.
     /// Outside the audio path.
-    static expected<async_bank_design, status> make(const async_bank_spec&                       spec,
-                                                    span<coefficient_type, geometry::table_size> table,
-                                                    span<double, workspace_size>                 workspace) noexcept {
+    static expected<async_bank_design, status> from_spec(const async_bank_spec&                       spec,
+                                                         span<coefficient_type, geometry::table_size> table,
+                                                         span<double, workspace_size> workspace) noexcept {
         const expected<detail::async_bank_request, status> request = detail::async_bank_checked(spec, Taps);
         if (!request) {
             return unexpected(request.error());

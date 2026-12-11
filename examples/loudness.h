@@ -4,9 +4,9 @@
 //
 // Copyright 2026 Timothy Place
 //
-// The K-weighting is BS.1770-4's Tables 1 and 2 in float, with the numbers make(48000.0) stores
+// The K-weighting is BS.1770-4's Tables 1 and 2 in float, with the numbers from_spec(loudness_spec{48000.0}) stores
 // beside them (printed by it on the hosted Linux leg's build, GCC 13, glibc); the battery checks
-// the table against make() on every leg (test_loudness.cpp, ExampleTableIsTheStandards). Nothing
+// the table against from_spec() on every leg (test_loudness.cpp, ExampleTableIsTheStandards). Nothing
 // here runs a designer: an image of this chain links no software double.
 
 #ifndef CATENAE_EXAMPLES_LOUDNESS_H
@@ -23,15 +23,15 @@
 namespace example {
 
     // ANCHOR: k_weighting
-    /// k_weighting_design<float>::make(48000.0): the standard's own two sections, in ROM.
+    /// k_weighting_design<float>::from_spec(loudness_spec{48000.0}): the standard's own two sections, in ROM.
     inline constexpr auto k_weighting_48k = catenae::biquad_design<float, 2>::from_table(
         {{{1.53512485958697f, -2.69169618940638f, 1.19839281085285f, -1.69065929318241f, 0.73248077421585f},
           {1.0f, -2.0f, 1.0f, -1.99004745483398f, 0.99007225036621f}}},
         {-0x1.4e85b2p+0f, 0x1.259ddcp+1f, 36967, 4578, 0x1p-118f});
     // ANCHOR_END: k_weighting
 
-    /// k_weighting_design<q31>::make(48000.0): the two sections scaled by the L-infinity rule and
-    /// rounded to Q2.30, the high-pass's numerator halved by a gain shift of 1 (printed by make() as
+    /// k_weighting_design<q31>::from_spec(loudness_spec{48000.0}): the two sections scaled by the L-infinity rule and
+    /// rounded to Q2.30, the high-pass's numerator halved by a gain shift of 1 (printed by from_spec() as
     /// the float table was; test_loudness.cpp checks them).
     inline constexpr auto k_weighting_48k_q31 = catenae::biquad_design<catenae::q31, 2>::from_table(
         {{{1040043207, -1823617356, 811908096, -1815331593, 786495243},

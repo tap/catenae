@@ -117,8 +117,8 @@ namespace {
             return held;
         }
         held.storage.resize(catenae::fft_workspace_size<S>(n));
-        const auto made = catenae::fft_plan<S>::make(
-            n, catenae::span<catenae::storage_t<S>>(held.storage.data(), held.storage.size()));
+        const auto made = catenae::fft_plan<S>::from_spec(
+            catenae::fft_spec{n}, catenae::span<catenae::storage_t<S>>(held.storage.data(), held.storage.size()));
         if (!made.has_value()) {
             ADD_FAILURE() << "no plan of length " << n;
             return held;
@@ -418,10 +418,10 @@ namespace {
         for (std::size_t n = 4; n <= max_sweep; n *= 2u) {
             std::vector<std::int16_t> t15(catenae::fft_workspace_size<catenae::q15>(n));
             std::vector<std::int32_t> t31(catenae::fft_workspace_size<catenae::q31>(n));
-            const auto                m15 =
-                catenae::fft_plan<catenae::q15>::make(n, catenae::span<std::int16_t>(t15.data(), t15.size()));
-            const auto m31 =
-                catenae::fft_plan<catenae::q31>::make(n, catenae::span<std::int32_t>(t31.data(), t31.size()));
+            const auto                m15 = catenae::fft_plan<catenae::q15>::from_spec(
+                catenae::fft_spec{n}, catenae::span<std::int16_t>(t15.data(), t15.size()));
+            const auto m31 = catenae::fft_plan<catenae::q31>::from_spec(
+                catenae::fft_spec{n}, catenae::span<std::int32_t>(t31.data(), t31.size()));
             ASSERT_TRUE(m15.has_value() && m31.has_value()) << n;
             auto a = frame_of(noise<std::int16_t>(n, 5u));
             auto b = a;
@@ -559,24 +559,24 @@ namespace {
         }
     }
 
-    // For the fixed formats: make() refuses a length and a workspace alike.
+    // For the fixed formats: from_spec() refuses a length and a workspace alike.
     // @relation(CAT-FFT-004, scope=function)
     TEST(fft_fixed, MakeRefusesALengthOrAShortWorkspace) {
         std::vector<std::int16_t> t15(catenae::fft_workspace_size<catenae::q15>(1024));
         std::vector<std::int32_t> t31(catenae::fft_workspace_size<catenae::q31>(1024));
         for (const std::size_t n : {0u, 2u, 3u, 12u, 2097152u}) {
-            const auto a =
-                catenae::fft_plan<catenae::q15>::make(n, catenae::span<std::int16_t>(t15.data(), t15.size()));
-            const auto b =
-                catenae::fft_plan<catenae::q31>::make(n, catenae::span<std::int32_t>(t31.data(), t31.size()));
+            const auto a = catenae::fft_plan<catenae::q15>::from_spec(
+                catenae::fft_spec{n}, catenae::span<std::int16_t>(t15.data(), t15.size()));
+            const auto b = catenae::fft_plan<catenae::q31>::from_spec(
+                catenae::fft_spec{n}, catenae::span<std::int32_t>(t31.data(), t31.size()));
             ASSERT_FALSE(a.has_value() || b.has_value()) << n;
             EXPECT_EQ(a.error(), catenae::status::out_of_range);
             EXPECT_EQ(b.error(), catenae::status::out_of_range);
         }
-        const auto short15 =
-            catenae::fft_plan<catenae::q15>::make(1024, catenae::span<std::int16_t>(t15.data(), t15.size() - 1u));
-        const auto short31 =
-            catenae::fft_plan<catenae::q31>::make(1024, catenae::span<std::int32_t>(t31.data(), t31.size() - 1u));
+        const auto short15 = catenae::fft_plan<catenae::q15>::from_spec(
+            catenae::fft_spec{1024}, catenae::span<std::int16_t>(t15.data(), t15.size() - 1u));
+        const auto short31 = catenae::fft_plan<catenae::q31>::from_spec(
+            catenae::fft_spec{1024}, catenae::span<std::int32_t>(t31.data(), t31.size() - 1u));
         ASSERT_FALSE(short15.has_value() || short31.has_value());
         EXPECT_EQ(short15.error(), catenae::status::size_mismatch);
         EXPECT_EQ(short31.error(), catenae::status::size_mismatch);

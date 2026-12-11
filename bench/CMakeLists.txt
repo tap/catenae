@@ -53,7 +53,7 @@ endfunction()
 catenae_add_icount(version icount/version_main.cpp DEFINITIONS CATENAE_ICOUNT_BRACKET=0)
 catenae_add_icount(callmax_version icount/version_main.cpp DEFINITIONS CATENAE_ICOUNT_BRACKET=1)
 
-# The guide's "Stages and chains": the strip of examples/strip.h as a chain, and as virtual
+# The guide's "Stages and chains": the strip of examples/channel_strip.h as a chain, and as virtual
 # nodes joined at run time (examples/run_time_graph.h), the strawman built here from its source.
 catenae_add_icount(strip_chain icount/strip_main.cpp DEFINITIONS CATENAE_STRIP_GRAPH=0)
 catenae_add_icount(strip_graph icount/strip_main.cpp DEFINITIONS CATENAE_STRIP_GRAPH=1)
@@ -140,14 +140,14 @@ if(NOT _catenae_bare_metal)
         set_tests_properties(bench.${_tname} PROPERTIES LABELS bench)
     endforeach()
 endif()
-# What one recursive make() costs, the worst single call (QEMU keys only): its card's numbers.
+# What one recursive from_spec() costs, the worst single call (QEMU keys only): its card's numbers.
 catenae_add_icount(callmax_design_cookbook icount/design_main.cpp DEFINITIONS CATENAE_DESIGN_SECTIONS=0)
 foreach(_order IN ITEMS 2 4 8 16)
     math(EXPR _sections "${_order} / 2")
     catenae_add_icount(callmax_design_butterworth_${_order} icount/design_main.cpp
                        DEFINITIONS CATENAE_DESIGN_SECTIONS=${_sections})
 endforeach()
-# CS's: svf_design's make() in float and in double, checked by a tolerance (design_main.cpp).
+# CS's: svf_design's from_spec() in float and in double, checked by a tolerance (design_main.cpp).
 # Where a design's value() is not inlined (MinSizeRel) its check stays; the library's handler
 # traps.
 catenae_add_icount(callmax_design_svf icount/design_main.cpp DEFINITIONS CATENAE_DESIGN_SVF=1)
@@ -167,7 +167,7 @@ foreach(_count IN ITEMS short:0 sharp:1 lowest:2)
                        DEFINITIONS CATENAE_DESIGN_SVF=2 CATENAE_DESIGN_COUNT=${_cid} CATENAE_DESIGN_T=catenae::q31)
     target_link_libraries(catenae_icount_callmax_design_svf_count_${_cname} PRIVATE catenae::trap_handler)
 endforeach()
-# CC's: svf_controlled_design's make() over a range, in float, double and q31, and the q31 count
+# CC's: svf_controlled_design's from_spec() over a range, in float, double and q31, and the q31 count
 # alone over the three ranges that reach up from the count's rows above.
 catenae_add_icount(callmax_design_svf_ranged icount/design_main.cpp DEFINITIONS CATENAE_DESIGN_SVF=3)
 catenae_add_icount(callmax_design_svf_ranged_double icount/design_main.cpp
@@ -249,7 +249,7 @@ foreach(_order IN ITEMS 2 4 8 16)
 endforeach()
 
 # The FIR family (C3): the 63-tap low-pass of examples/fir_tables.h in float, double, Q15 and
-# Q31 (the guide's "What arithmetic costs"); and what one FIR make() costs, the worst single
+# Q31 (the guide's "What arithmetic costs"); and what one FIR from_spec() costs, the worst single
 # call (QEMU keys only): its card's numbers.
 foreach(_format IN ITEMS f32:0 f64:1 q15:2 q31:3)
     string(REPLACE ":" ";" _parts "${_format}")
@@ -276,7 +276,7 @@ foreach(_kind IN ITEMS overdrive:0 up2_f32:1 down2_f32:2 up2_q15:3 down2_q15:4 u
 endforeach()
 
 # The dynamics family (C3): each stage of examples/dynamics_tables.h alone and the strip, in
-# float; and what one dynamics make() costs, the worst single call (QEMU keys only).
+# float; and what one dynamics from_spec() costs, the worst single call (QEMU keys only).
 foreach(_kind IN ITEMS compressor_f32:0 expander_f32:1 limiter_f32:2 dynamics:3 dynamics_q31:4)
     string(REPLACE ":" ";" _parts "${_kind}")
     list(GET _parts 0 _kname)
@@ -297,7 +297,7 @@ endforeach()
 # C6's: gain and mix in q31, each ramping when it changes.
 catenae_add_icount(gain_mix_q31 icount/gain_mix_main.cpp)
 # The generators (D55): a tone, white noise and pink noise at the head of a chain, and
-# examples/test_signals.h's pilot under a programme, in float; and what the pink noise's make()
+# examples/test_signals.h's pilot under a programme, in float; and what the pink noise's from_spec()
 # costs, the worst single call (guide: Test signals).
 foreach(_kind IN ITEMS tone_f32:0 noise_f32:1 pink_noise_f32:2 pilot_f32:3 callmax_design_pink_noise:4)
     string(REPLACE ":" ";" _parts "${_kind}")
@@ -364,7 +364,7 @@ foreach(_kind IN LISTS _catenae_oscillator_kinds)
 endforeach()
 
 # The leveler (D59): agc<float, 2> unweighted and K-weighted, at examples/leveling_tables.h's
-# programme, and agc<q31, 1> at its microphone's; and what its make() costs, the worst single
+# programme, and agc<q31, 1> at its microphone's; and what its from_spec() costs, the worst single
 # call, in float and in q31 (QEMU keys only).
 foreach(_kind IN ITEMS agc_f32:0 agc_k_f32:1 agc_q31:2)
     string(REPLACE ":" ";" _parts "${_kind}")
@@ -379,7 +379,7 @@ catenae_add_icount(callmax_design_q31_agc icount/dynamics_design_main.cpp
 
 # The FFT FIR (C4): the 255-tap low-pass of examples/long_filter.h by fast convolution in a
 # callback, the same taps frame by frame, the worst single callback, and what the spectrum's
-# make() costs (QEMU keys only for the last two).
+# from_spec() costs (QEMU keys only for the last two).
 foreach(_kind IN ITEMS fft_fir_f32:0:0 fir_f32_255:1:0 callmax_fft_fir_f32:0:1 callmax_design_fft_fir_f32_255:2:0
                       fft_fir_q31:3:0 callmax_fft_fir_q31:3:1)
     string(REPLACE ":" ";" _parts "${_kind}")
@@ -392,7 +392,7 @@ foreach(_kind IN ITEMS fft_fir_f32:0:0 fir_f32_255:1:0 callmax_fft_fir_f32:0:1 c
 endforeach()
 
 # The analyzers (C5): the stereo bus's meters of examples/meters.h in float, and peak, RMS and
-# correlation in Q15 and Q31; and what the peak programme meter's make() costs (QEMU keys only).
+# correlation in Q15 and Q31; and what the peak programme meter's from_spec() costs (QEMU keys only).
 foreach(_kind IN ITEMS meters_f32:0 meters_q15:1 meters_q31:2 ppm_q31:3)
     string(REPLACE ":" ";" _parts "${_kind}")
     list(GET _parts 0 _kname)
@@ -402,7 +402,7 @@ foreach(_kind IN ITEMS meters_f32:0 meters_q15:1 meters_q31:2 ppm_q31:3)
 endforeach()
 catenae_add_icount(callmax_design_ppm icount/ppm_design_main.cpp)
 # Loudness and true peak (C5): the programme meters of examples/loudness.h in float, and true peak
-# in Q15 and Q31; and what the K-weighting's make() costs (QEMU keys only).
+# in Q15 and Q31; and what the K-weighting's from_spec() costs (QEMU keys only).
 foreach(_kind IN ITEMS loudness_f32:0 true_peak_q15:1 true_peak_q31:2 loudness_q31:3)
     string(REPLACE ":" ";" _parts "${_kind}")
     list(GET _parts 0 _kname)
@@ -483,7 +483,7 @@ function(catenae_add_probe set source)
 endfunction()
 
 catenae_add_probe(version probe/version_probe.cpp)
-# C1's: the example chain (examples/strip.h), whose memory, start-up and stack are pinned; the
+# C1's: the example chain (examples/channel_strip.h), whose memory, start-up and stack are pinned; the
 # same strip as a desktop program writes it, one object on the heap, which the guide's "Where
 # memory lives" measures against it; and every C1 stage in one float path, the link-stage
 # gate's first probe image.

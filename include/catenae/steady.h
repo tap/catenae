@@ -1,15 +1,15 @@
 /// @file steady.h
 /// @brief `steady<Config>`: a bursting 1:1 configuration made frame-synchronous by a FIFO.
 ///
-/// A `steady<Config>` wraps a configuration of ratio 1:1 that writes in bursts (a block stage, a
-/// chain that trails or leads) and presents it frame by frame: every call of n frames writes n.
-/// It runs the configuration 64 frames (`default_block`) at a time, and what the configuration
+/// A `steady<Config>` wraps a configuration of ratio 1:1 that writes in bursts (a segmented stage,
+/// a chain that trails or leads) and presents it frame by frame: every call of n frames writes n.
+/// It runs the configuration 64 frames (`default_chunk`) at a time, and what the configuration
 /// writes joins a FIFO, from which as many frames as came in leave. The FIFO is primed at reset
 /// with `ceil(max_shortfall)` frames of silence, so the configuration's output arrives that many
 /// frames later, and has room for `ceil(max_lead)` frames written ahead and one burst: it holds
 /// `ceil(max_shortfall) + ceil(max_lead) + max_outputs_for(64)` frames. The configuration still
 /// does a burst's work in the call that completes it. A stage with a control ahead of the
-/// configuration's block stage is carried: `steady` publishes the configuration's controls and
+/// configuration's segmented stage is carried: `steady` publishes the configuration's controls and
 /// hands each the frames of each piece it runs.
 ///
 /// | Contract   |                                                                                          |
@@ -22,7 +22,7 @@
 /// | Latency    | the configuration's plus the priming, `ceil(max_shortfall)` frames                       |
 /// | Tail       | the configuration's, the priming and the lead rounded up; its residue                    |
 /// | Formats    | the configuration's                                                                      |
-/// | Controls   | the configuration's, carried to a stage ahead of its block stage                         |
+/// | Controls   | the configuration's, carried to a stage ahead of its segmented stage                     |
 /// | Limits     | it evens out the frames, not the work                                                    |
 ///
 /// Its requirements, @reqref{CAT-STEADY-001} to @reqref{CAT-STEADY-006}, are in
@@ -67,7 +67,7 @@ class steady {
     using out_views                         = detail::views<output_port>;
     using out_value                         = typename output_port::value_type;
     static constexpr std::size_t k_width    = output_port::values_per_frame;
-    static constexpr std::size_t k_piece    = default_block;
+    static constexpr std::size_t k_piece    = default_chunk;
     static constexpr std::size_t k_primed   = detail::whole_frames(inner_traits::max_shortfall);
     static constexpr std::size_t k_ahead    = detail::whole_frames(inner_traits::max_lead);
     static constexpr std::size_t k_burst    = Config::max_outputs_for(k_piece);
@@ -136,8 +136,8 @@ class steady {
         st.held = static_cast<std::uint32_t>(k_primed);
     }
 
-    /// The configuration's controls, each with the stage it drives: a stage ahead of the block
-    /// stage takes one, which the configuration's own type admits (CAT-STEADY-006).
+    /// The configuration's controls, each with the stage it drives: a stage ahead of the
+    /// segmented stage takes one, which the configuration's own type admits (CAT-STEADY-006).
     using controls = typename inner_traits::controls;
 
     /// The configuration a piece at a time; what it writes joins the FIFO, and as many

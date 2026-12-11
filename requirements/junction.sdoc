@@ -77,4 +77,4 @@ THEN: >>>
 It is the most frames one push may hold, a constant that is not zero, and
 ``junction_traits<T>::largest_push`` is the junction's own.
 <<<
-RATIONALE: ``feeding`` asserts that one block of its chain writes no more.
+RATIONALE: ``feeding`` asserts that one chunk of its chain writes no more.

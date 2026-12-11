@@ -1,5 +1,5 @@
 /// @file stages_and_chains.cpp
-/// @brief A chain written as a type, run from a fixed-block callback (guide: Stages and chains).
+/// @brief A chain written as a type, run from a fixed-extent callback (guide: Stages and chains).
 //
 // Copyright 2026 Timothy Place
 
@@ -8,17 +8,17 @@
 #include <cstdio>
 
 #include "catenae/compiler.h"
-#include "strip.h"
+#include "channel_strip.h"
 
 namespace {
 
     // ANCHOR: callback
     // One instance: its state and the thread's workspace, plain storage in .bss.
-    CATENAE_CONSTINIT catenae::memory_of<example::strip_t> s_strip_memory{};
+    CATENAE_CONSTINIT catenae::memory_of<example::channel_strip_t> s_strip_memory{};
 
-    // Both blocks are arrays, so every size is checked by the compiler and none at run time.
+    // Both buffers are arrays, so every size is checked by the compiler and none at run time.
     void audio_callback(const std::array<float, 64 * 2>& in, std::array<float, 64 * 2>& out) noexcept {
-        example::strip.process(s_strip_memory, in, out);
+        example::channel_strip.process(s_strip_memory, in, out);
     }
 
     // ANCHOR_END: callback
@@ -27,7 +27,7 @@ namespace {
 
 
 int main() {
-    example::strip.reset(s_strip_memory.state); // once, before the first callback
+    example::channel_strip.reset(s_strip_memory.state); // once, before the first callback
     std::array<float, 64 * 2> in{};
     std::array<float, 64 * 2> out{};
     in.fill(1.0f);

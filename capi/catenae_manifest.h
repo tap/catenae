@@ -20,7 +20,7 @@
  *     alignment, report capacity, alignment)
  *         a junction, pushed on one thread and pulled on another.
  *   M(name, maker, (parameter declarations), (parameter names))
- *         a configuration of entry `name` made from numbers (D37's make()).
+ *         a configuration of entry `name` made from numbers (D37's from_spec()).
  *   D(name, maker, table capacity, alignment, scratch capacity, alignment,
  *     (parameter declarations), (parameter names))
  *         a table design made into the caller's storage (PLAN.md 3.3), the configuration over it.
@@ -58,7 +58,7 @@
     X(fir_q31, float, 1, float, 1, 320, 16, 576, 16, 576, 16, fir_q31)                        \
     X(fir_q4_27, float, 1, float, 1, 320, 16, 576, 16, 576, 16, fir_q4_27)
 
-/* notebooks/stages_and_chains.ipynb: the strip of examples/strip.h. */
+/* notebooks/stages_and_chains.ipynb: the strip of examples/channel_strip.h. */
 #define CATENAE_C_STAGES_AND_CHAINS(X, J, M, D, P, R, K)                                            \
     X(strip, float, 2, float, 2, 64, 16, 320, 16, 576, 16, strip)                            \
     P(strip, level, float)

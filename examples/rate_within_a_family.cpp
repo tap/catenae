@@ -22,7 +22,7 @@ namespace {
 
     // ANCHOR: callback
     // A 48 kHz device's callback of 64 stereo frames, written out at 96 kHz: 128 frames, every
-    // time, so both blocks are arrays and the compiler checks their sizes.
+    // time, so both buffers are arrays and the compiler checks their sizes.
     CATENAE_CONSTINIT catenae::memory_of<to_96k_t> s_up{};
 
     void audio_callback(const std::array<float, 64 * 2>& in, std::array<float, 128 * 2>& out) noexcept {
@@ -66,7 +66,7 @@ namespace {
         std::array<float, 64 * 2>  in192{};
         std::array<float, 256 * 2> out192{};
         const std::size_t          to32 = example::to_32k.process(down, in32, out32);
-        // Up by 4 is frame-synchronous: its fixed block is filled, by its type, and returns nothing.
+        // Up by 4 is frame-synchronous: its fixed extent is filled, by its type, and returns nothing.
         example::to_192k.process(up, in192, out192);
         const std::size_t to192 = out192.size() / 2;
         std::printf("48 -> 32 kHz: 96 frames in, %zu out; 48 -> 192 kHz: 64 in, %zu out\n", to32, to192);

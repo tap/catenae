@@ -1,12 +1,12 @@
 /// @file fir_tables.h
 /// @brief Designs that are tables in ROM: the 63-tap low-pass at 0.1 of the sample rate, 60 dB
-/// down, in float and in Q15, as `fir_design<S, 63>::make()` gives them for that `fir_lowpass`.
+/// down, in float and in Q15, as `fir_design<S, 63>::from_spec()` gives them for that `fir_lowpass`.
 //
 // Copyright 2026 Timothy Place
 //
-// The taps were printed, the float ones in hexadecimal so that every bit is written, by make()
+// The taps were printed, the float ones in hexadecimal so that every bit is written, by from_spec()
 // on the hosted Linux leg's build (GCC 13, glibc's sin, sqrt and pow); the battery checks them
-// against make() on every leg, the float taps within a float ulp and the Q15 taps within an LSB
+// against from_spec() on every leg, the float taps within a float ulp and the Q15 taps within an LSB
 // where another libm rounds the double design differently (test_fir.cpp,
 // ATableDesignIsWhatMakeGives). Nothing here runs a designer: an image whose designs are all
 // tables links no software double and no libm. The near-zero float taps are the design's zeros

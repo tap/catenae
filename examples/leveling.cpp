@@ -55,7 +55,7 @@ namespace {
     // A leveler whose gain moves on every frame: the same spec with its gate at -100 dB, under any
     // room. Made at run time, outside the audio path.
     catenae::expected<catenae::agc<float, 1>, catenae::status> make_ungated() noexcept {
-        return catenae::agc<float, 1>::make(example::microphone_spec.with_gate_db(-100.0));
+        return catenae::agc<float, 1>::from_spec(example::microphone_spec.with_gate_db(-100.0));
     }
 
     // ANCHOR_END: ungated
@@ -87,7 +87,7 @@ namespace {
         typename catenae::noise<float, Ch>::state m_state{};
     };
 
-    /// The level of a block's samples, accumulated: a sum of squares and a count.
+    /// The level of a buffer's samples, accumulated: a sum of squares and a count.
     struct level {
         double      squares = 0.0;
         std::size_t samples = 0;
@@ -134,7 +134,7 @@ namespace {
     };
 
     /// A quiet talker at -44 dB for 12 s, then a step of 40 dB for half a second, through a
-    /// microphone's strip: `callback` runs it over a block of float, `gain` reads its leveler's
+    /// microphone's strip: `callback` runs it over a buffer of float, `gain` reads its leveler's
     /// gain in dB.
     template <typename Callback, typename Gain>
     at_an_onset onset(Callback callback, Gain gain) {

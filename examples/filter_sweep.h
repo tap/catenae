@@ -4,9 +4,9 @@
 //
 // Copyright 2026 Timothy Place
 //
-// The two designs were printed in hexadecimal, so that every bit is written, by make() on the
+// The two designs were printed in hexadecimal, so that every bit is written, by from_spec() on the
 // hosted Linux leg's build (GCC 13, glibc's tanf), from the spec beside them; the battery checks
-// each against make() on every leg (test_svf_design.cpp, TheSweepTablesAreWhatMakeGives). Nothing
+// each against from_spec() on every leg (test_svf_design.cpp, TheSweepTablesAreWhatMakeGives). Nothing
 // here runs a designer: an image of these tables links no software double.
 
 #ifndef CATENAE_EXAMPLES_FILTER_SWEEP_H
@@ -31,12 +31,12 @@ namespace example {
                                                                .with_q(4.0f)
                                                                .with_ramp_frames(64);
 
-    /// make(sweep_spec), at 200 Hz: where the sweep starts.
+    /// from_spec(sweep_spec), at 200 Hz: where the sweep starts.
     inline constexpr auto sweep_low =
         sweep_design_t::from_table({{{0x1.acf4e8p-7f, 0x1p-2f, 0x0p+0f, 0x0p+0f, 0x1p+0f}}},
                                    {0x1.318f5cp+3f, 0x1.28104cp+8f, 51555, 4373, 0x1.7c9d96p-114f}, 64);
 
-    /// make(sweep_spec.with_frequency(8000.0f / 48000.0f)): where it ends.
+    /// from_spec(sweep_spec.with_frequency(8000.0f / 48000.0f)): where it ends.
     inline constexpr auto sweep_high =
         sweep_design_t::from_table({{{0x1.279a76p-1f, 0x1p-2f, 0x0p+0f, 0x0p+0f, 0x1p+0f}}},
                                    {0x1.bb67acp-3f, 0x1.20acd6p+3f, 1584, 134, 0x1.8fac2ep-118f}, 64);

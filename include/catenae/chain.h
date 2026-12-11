@@ -6,7 +6,7 @@
 /// A chain holds its stages' configurations and nothing else, so it is a configuration too,
 /// trivially copyable when they are; it is itself a stage, so chains nest. Its memory is a `state`
 /// for one instance and a `workspace` for one thread, and `memory_of<Chain>` holds one of each.
-/// `process` makes the one check, where the caller's buffers enter, then runs the stages a block at
+/// `process` makes the one check, where the caller's buffers enter, then runs the stages a chunk at
 /// a time, a run of in-place stages sharing one buffer; `run` is the same work unchecked, what an
 /// enclosing chain calls. Its arrival numbers, its latency and its tail are composed from its
 /// stages', and the residue it reports is the largest of its stages' own, each at its own output:
@@ -23,8 +23,8 @@
 /// | Type     | `chain<Stages...>`, written by the caller; `\|` always flattens                                 |
 /// | Joints   | proven when the type is formed: one message per way two ports differ                            |
 /// | Memory   | configuration (the object), `state` (one instance), `workspace` (one thread)                    |
-/// | Entry    | `process`: the one boundary check, then a block at a time (64 frames, or `with_block<N>`)       |
-/// | Fixed    | a fixed block is checked by the compiler, and through a frame-synchronous chain returns nothing |
+/// | Entry    | `process`: the one boundary check, then a chunk at a time (64 frames, or `with_chunk<N>`)       |
+/// | Fixed    | a fixed extent is checked by the compiler and through a frame-synchronous chain returns nothing |
 /// | Arrival  | `input_group`, `max_shortfall`, `max_lead`, `output_quantum` composed from the stages'          |
 /// | Latency  | each stage's carried to the output rate and summed; exact when every one is                     |
 /// | Tail     | composed backward, each stage's own plus what the stages after it need                          |
@@ -75,8 +75,8 @@ enum class tail : std::uint8_t {
 };
 
 
-/// The frames of its input a chain works on at a time, unless with_block says otherwise.
-inline constexpr std::size_t default_block = 64;
+/// The frames of its input a chain works on at a time, unless with_chunk says otherwise.
+inline constexpr std::size_t default_chunk = 64;
 
 /// What one instance of a configuration remembers.
 template <typename Config>
@@ -258,8 +258,8 @@ namespace detail {
         }
     };
 
-    template <std::size_t Block, typename... Ss>
-    struct leaves_of<blocked_chain<Block, Ss...>> {
+    template <std::size_t Chunk, typename... Ss>
+    struct leaves_of<chunked_chain<Chunk, Ss...>> {
         static constexpr std::size_t k_count = (leaves_of<Ss>::k_count + ...);
 
         static constexpr std::array<arrival_leaf, k_count> get() noexcept {
@@ -267,7 +267,7 @@ namespace detail {
         }
     };
 
-    /// Where each stage's output goes inside one block: into a buffer of the workspace up
+    /// Where each stage's output goes inside one chunk: into a buffer of the workspace up
     /// to the writer, the writer into the caller's output, and the in-place stages after
     /// it over that output. A run of in-place stages shares the buffer its input is in.
     template <std::size_t N>
@@ -302,11 +302,11 @@ namespace detail {
         return plan;
     }
 
-    /// The most frames each stage writes while the chain works on one block.
-    template <std::size_t Block, typename... Ss>
+    /// The most frames each stage writes while the chain works on one chunk.
+    template <std::size_t Chunk, typename... Ss>
     constexpr std::array<std::size_t, sizeof...(Ss)> bounds_of() noexcept {
         std::array<std::size_t, sizeof...(Ss)> bound{};
-        std::size_t                            n = Block;
+        std::size_t                            n = Chunk;
         std::size_t                            i = 0;
         ((n = Ss::max_outputs_for(n), bound[i] = n, ++i), ...);
         return bound;
@@ -338,14 +338,14 @@ namespace detail {
         return total;
     }
 
-    /// What a chain of these stages, in blocks of Block, needs and holds.
-    template <std::size_t Block, typename... Stages>
+    /// What a chain of these stages, in chunks of Chunk frames, needs and holds.
+    template <std::size_t Chunk, typename... Stages>
     struct chain_plan {
         static constexpr std::size_t                      k_count    = sizeof...(Stages);
         static constexpr std::array<bool, k_count>        k_in_place = {{stage_traits<Stages>::is_in_place...}};
         static constexpr std::size_t                      k_writer   = writer_of(k_in_place);
         static constexpr buffer_plan<k_count>             k_buffers  = plan_buffers(k_in_place, k_writer);
-        static constexpr std::array<std::size_t, k_count> k_bounds   = bounds_of<Block, Stages...>();
+        static constexpr std::array<std::size_t, k_count> k_bounds   = bounds_of<Chunk, Stages...>();
         static constexpr std::array<ratio, k_count>       k_after    = ratios_after<Stages...>();
         static constexpr auto                             k_leaves   = concat_leaves<Stages...>();
 
@@ -551,8 +551,8 @@ namespace detail {
         }
     };
 
-    template <std::size_t Block, typename... Ss>
-    struct rule_leaves<blocked_chain<Block, Ss...>> {
+    template <std::size_t Chunk, typename... Ss>
+    struct rule_leaves<chunked_chain<Chunk, Ss...>> {
         static constexpr std::size_t k_count = (rule_leaves<Ss>::k_count + ...);
 
         static constexpr std::array<rule_leaf, k_count> get() noexcept {
@@ -649,7 +649,7 @@ class control_view<Stage, Unit, void, Extent> {
 
 /// A control for the stage of type or name `Stage`, in `Unit`: a view of `values`, any container
 /// a span views, one value for each frame of the call's input.
-/// `strip.process(memory, in, out, control<cutoff, unit::frequency>(sweep))`.
+/// `channel_strip.process(memory, in, out, control<cutoff, unit::frequency>(sweep))`.
 template <typename Stage, typename Unit, typename C>
 constexpr auto control(const C& values) noexcept {
     using facts = detail::control_values<C>;
@@ -690,7 +690,7 @@ namespace detail {
     };
 
     /// A call's controls against a chain's list, in the order the call's refusals are asked.
-    /// `Frames` is a fixed block's frames, or dynamic_extent.
+    /// `Frames` is a fixed extent's frames, or dynamic_extent.
     template <std::size_t Frames, typename List, typename... Views>
     struct call_facts;
 
@@ -759,17 +759,17 @@ namespace detail {
 } // namespace detail
 
 
-/// What a chain and a chain with its own block share: everything but the block.
-template <std::size_t Block, typename... Stages>
+/// What a chain and a chain with its own chunk share: everything but the chunk.
+template <std::size_t Chunk, typename... Stages>
 class chain_body {
     static_assert(sizeof...(Stages) >= 1, "catenae: a chain has at least one stage");
-    static_assert(Block >= 1, "catenae: a chain's block is at least one frame");
+    static_assert(Chunk >= 1, "catenae: a chain's chunk is at least one frame");
     static_assert((detail::admit<Stages>::k_value && ...), "catenae: a chain's members are stages");
     static_assert(detail::joints<0, Stages...>::value, "catenae: a chain's joints hold");
     static_assert(detail::controls_enter_where_they_may<Stages...>(),
                   "catenae: a stage that takes a control follows only frame-synchronous stages of ratio 1");
 
-    using plan                           = detail::chain_plan<Block, Stages...>;
+    using plan                           = detail::chain_plan<Chunk, Stages...>;
     static constexpr std::size_t k_count = sizeof...(Stages);
     template <std::size_t I>
     using stage_t = typename plan::template stage_t<I>;
@@ -829,7 +829,7 @@ class chain_body {
         has_exact_latency ? detail::composed_exact_latency<Stages...>() : ratio{0, 1};
 
     /// The frames of its input the chain works on at a time.
-    static constexpr std::size_t block = Block;
+    static constexpr std::size_t chunk = Chunk;
 
     /// What one instance remembers: its stages' states, whether it was reset, and how far
     /// a flush has gone. Plain storage, so a static one is in .bss.
@@ -840,11 +840,11 @@ class chain_body {
     };
 
     /// What a call needs and nothing keeps: the stages' workspaces, the buffers between
-    /// them, and a block of the zeros a flush feeds. One per thread; never initialised.
+    /// them, and a chunk of the zeros a flush feeds. One per thread; never initialised.
     struct workspace {
         detail::pack<workspace_of<Stages>...>                      stages;  ///< each stage's own
         typename plan::buffers                                     buffers; ///< between the stages
-        std::array<in_value, Block * input_port::values_per_frame> zeros;   ///< what a flush feeds
+        std::array<in_value, Chunk * input_port::values_per_frame> zeros;   ///< what a flush feeds
     };
 
     /// The chain of these configurations.
@@ -882,7 +882,7 @@ class chain_body {
     }
 
     /// The configuration of the one stage of type `T`, or of the one named `T`
-    /// (`catenae/named.h`): `strip.stage<gain<float, 2>>()`. A chain with two stages of one type
+    /// (`catenae/named.h`): `channel_strip.stage<gain<float, 2>>()`. A chain with two stages of one type
     /// reaches them by position, or by a name each.
     template <typename T>
     constexpr const detail::answering_t<T, Stages...>& stage() const noexcept {
@@ -982,7 +982,7 @@ class chain_body {
         return residue_from<0>(k_largest_typed_residue);
     }
 
-    /// The trusted form: the work a block at a time, no check. What an enclosing chain calls.
+    /// The trusted form: the work a chunk at a time, no check. What an enclosing chain calls.
     /// A chain with controls takes one view for each entry of its list, in its order, and has
     /// no form without them.
     template <typename... Cs, std::enable_if_t<detail::k_spans_are<controls, Cs...>, int> = 0>
@@ -992,7 +992,7 @@ class chain_body {
             std::size_t       done   = 0;
             std::size_t       made   = 0;
             while (done < frames) {
-                const std::size_t n = std::min(Block, frames - done);
+                const std::size_t n = std::min(Chunk, frames - done);
                 made += step<0>(st, ws, in_views::slice(in, done, n), out, made);
                 done += n;
             }
@@ -1063,7 +1063,7 @@ class chain_body {
         return process(m.state, m.workspace, in, std::forward<Out>(out), cs...);
     }
 
-    /// The caller's entry for fixed blocks: every size checked by the compiler. Through a
+    /// The caller's entry for fixed extents: every size checked by the compiler. Through a
     /// chain that is not frame-synchronous it returns the frames written, which depend on
     /// where the calls before it left the state.
     template <std::size_t N, std::size_t M, typename... Cs, typename P = input_port,
@@ -1074,7 +1074,7 @@ class chain_body {
         return fixed<N, M>(st, ws, in_view_t(in), out_view_t(out), cs...);
     }
 
-    /// A fixed block in built-in arrays.
+    /// A fixed extent in built-in arrays.
     template <std::size_t N, std::size_t M, typename... Cs, typename P = input_port,
               bool Synchronous = is_frame_synchronous,
               std::enable_if_t<!Synchronous && !detail::k_is_planar<P> && !detail::k_is_planar<output_port>, int> = 0>
@@ -1083,7 +1083,7 @@ class chain_body {
         return fixed<N, M>(st, ws, in_view_t(in), out_view_t(out), cs...);
     }
 
-    /// A fixed block in spans of static extent.
+    /// A fixed extent in spans.
     template <std::size_t N, std::size_t M, typename... Cs, typename P = input_port,
               bool Synchronous      = is_frame_synchronous,
               std::enable_if_t<!Synchronous && N != dynamic_extent && M != dynamic_extent
@@ -1094,7 +1094,7 @@ class chain_body {
         return fixed<N, M>(st, ws, in_view_t(in), out_view_t(out), cs...);
     }
 
-    /// A fixed block, over one instance's memory.
+    /// A fixed extent, over one instance's memory.
     template <std::size_t N, std::size_t M, typename... Cs, typename P = input_port,
               bool Synchronous = is_frame_synchronous,
               std::enable_if_t<!Synchronous && !detail::k_is_planar<P> && !detail::k_is_planar<output_port>, int> = 0>
@@ -1103,7 +1103,7 @@ class chain_body {
         return process(m.state, m.workspace, in, out, cs...);
     }
 
-    /// A fixed block through a frame-synchronous chain: nothing is returned, because the
+    /// A fixed extent through a frame-synchronous chain: nothing is returned, because the
     /// frames written are N L/M by the types, whatever came before (CAT-CHAIN-015).
     template <std::size_t N, std::size_t M, typename... Cs, typename P = input_port,
               bool Synchronous = is_frame_synchronous,
@@ -1144,7 +1144,7 @@ class chain_body {
 
     /// The end of the stream, resumable: feeds zeros until the output cannot take another
     /// burst or the tail is fed, and returns the frames written (which may be 0 while a
-    /// block stage fills). It is finished when flush_remaining is 0.
+    /// segmented stage fills). It is finished when flush_remaining is 0.
     [[nodiscard]] std::size_t flush(state& st, workspace& ws, out_view_t out,
                                     tail which = tail::practical) const noexcept {
         detail::check_always(out_views::frames(out) >= max_outputs_for(1), check::flush_output_too_small);
@@ -1157,7 +1157,7 @@ class chain_body {
         return flush(m.state, m.workspace, out, which);
     }
 
-    /// The end of the stream into a fixed block, which the compiler checks holds a burst.
+    /// The end of the stream into a fixed extent, which the compiler checks holds a burst.
     template <std::size_t M, typename P = output_port, std::enable_if_t<!detail::k_is_planar<P>, int> = 0>
     [[nodiscard]] std::size_t flush(state& st, workspace& ws, std::array<out_value, M>& out,
                                     tail which = tail::practical) const noexcept {
@@ -1192,12 +1192,12 @@ class chain_body {
     template <std::size_t N, std::size_t M>
     static constexpr void fixed_block() noexcept {
         static_assert(N % input_port::values_per_frame == 0,
-                      "catenae: a fixed input block is a whole number of frames");
+                      "catenae: a fixed input extent is a whole number of frames");
         static_assert((N / input_port::values_per_frame) % input_group == 0,
-                      "catenae: a fixed block must be a whole number of the chain's input groups; "
+                      "catenae: a fixed extent must be a whole number of the chain's input groups; "
                       "wrap the chain in steady<>");
         static_assert(M >= max_outputs_for(N / input_port::values_per_frame) * output_port::values_per_frame,
-                      "catenae: a fixed output block holds max_outputs_for of the input block");
+                      "catenae: a fixed output extent holds max_outputs_for of the input extent");
     }
 
     /// Whether a call's controls are what the chain takes: each refusal asked in turn, the first
@@ -1220,11 +1220,11 @@ class chain_body {
         static_assert(!d || e, "catenae: a control is given twice");
         static_assert(!e || f, "catenae: a stage of this chain takes a control the call does not give");
         static_assert(!f || g, "catenae: a control's values are a contiguous container of its port's sample type");
-        static_assert(!g || h, "catenae: a control's length is the block's frames");
+        static_assert(!g || h, "catenae: a control's length is the buffer's frames");
         return h;
     }
 
-    /// A fixed block: every size checked by the compiler, and a control's where its type has
+    /// A fixed extent: every size checked by the compiler, and a control's where its type has
     /// one; a control whose length its type does not have is checked as it enters.
     template <std::size_t N, std::size_t M, typename... Cs>
     std::size_t fixed(state& st, workspace& ws, in_view_t in, out_view_t out, const Cs&... cs) const noexcept {
@@ -1248,7 +1248,7 @@ class chain_body {
         }
     }
 
-    /// A control in a fixed-block call: checked where its length is in no type.
+    /// A control in a fixed-extent call: checked where its length is in no type.
     template <typename C>
     static void check_fixed_length(const C& c, std::size_t frames) noexcept {
         if constexpr (C::extent == dynamic_extent) {
@@ -1279,7 +1279,7 @@ class chain_body {
         return run_over(st, ws, in, out, detail::ordering<controls, Cs...>::get(cs...));
     }
 
-    /// The work a block at a time with controls, each stage handed the same frames of each of
+    /// The work a chunk at a time with controls, each stage handed the same frames of each of
     /// its entries' controls; or with every control held.
     template <typename Controls>
     std::size_t run_over(state& st, workspace& ws, in_view_t in, out_view_t out, const Controls& cs) const noexcept {
@@ -1287,7 +1287,7 @@ class chain_body {
         std::size_t       done   = 0;
         std::size_t       made   = 0;
         while (done < frames) {
-            const std::size_t n = std::min(Block, frames - done);
+            const std::size_t n = std::min(Chunk, frames - done);
             made += step_with<0>(st, ws, in_views::slice(in, done, n), out, made, cs, done);
             done += n;
         }
@@ -1312,7 +1312,7 @@ class chain_body {
             // The most zeros whose output fits: outputs_for is exact and non-decreasing.
             std::size_t       lo  = 0;
             const std::size_t fed = st.flushed;
-            std::size_t       hi  = std::min(Block, total - fed);
+            std::size_t       hi  = std::min(Chunk, total - fed);
             while (lo < hi) {
                 const std::size_t mid = lo + (hi - lo + 1) / 2;
                 if (outputs_for(st, mid) <= room - made) {
@@ -1326,18 +1326,18 @@ class chain_body {
                 break;
             }
             if constexpr (k_has_controls) {
-                made += step_with<0>(st, ws, in_views::in_of(ws.zeros.data(), Block, lo), out, made,
+                made += step_with<0>(st, ws, in_views::in_of(ws.zeros.data(), Chunk, lo), out, made,
                                      detail::held_controls{}, 0);
             }
             else {
-                made += step<0>(st, ws, in_views::in_of(ws.zeros.data(), Block, lo), out, made);
+                made += step<0>(st, ws, in_views::in_of(ws.zeros.data(), Chunk, lo), out, made);
             }
             st.flushed += narrow<std::uint32_t>(lo);
         }
         return made;
     }
 
-    /// One block through stage I and those after it; `at` is where the block's output
+    /// One chunk through stage I and those after it; `at` is where the chunk's output
     /// starts in the caller's output.
     template <std::size_t I>
     std::size_t step(state& st, workspace& ws, typename in_views_t<I>::in_view in, out_view_t out,
@@ -1368,7 +1368,7 @@ class chain_body {
         }
     }
 
-    /// Stage I's run, with the frames of its entries' controls this block's input is, or held.
+    /// Stage I's run, with the frames of its entries' controls this chunk's input is, or held.
     template <std::size_t I, typename In, typename Out, std::size_t... J>
     std::size_t call(state& st, workspace& ws, In in, Out out, const control_spans_t& cs, std::size_t done,
                      std::index_sequence<J...>) const noexcept {
@@ -1399,7 +1399,7 @@ class chain_body {
         }
     }
 
-    /// One block through stage I and those after it, with controls: `step`'s plan, each stage
+    /// One chunk through stage I and those after it, with controls: `step`'s plan, each stage
     /// run by `call`.
     template <std::size_t I, typename Controls>
     std::size_t step_with(state& st, workspace& ws, typename in_views_t<I>::in_view in, out_view_t out, std::size_t at,
@@ -1559,11 +1559,11 @@ class chain_body {
 };
 
 
-/// A chain of stages, in blocks of default_block frames. `a | b | c` builds one.
+/// A chain of stages, in chunks of default_chunk frames. `a | b | c` builds one.
 template <typename... Stages>
-class chain : public chain_body<default_block, Stages...> {
+class chain : public chain_body<default_chunk, Stages...> {
   public:
-    using chain_body<default_block, Stages...>::chain_body;
+    using chain_body<default_chunk, Stages...>::chain_body;
 };
 
 
@@ -1572,12 +1572,12 @@ template <typename... Stages>
 chain(Stages...) -> chain<Stages...>;
 
 
-/// A chain that works in blocks of its own length; with_block makes one. As an
-/// operand of `|` it is one stage, not flattened, and keeps its block.
-template <std::size_t Block, typename... Stages>
-class blocked_chain : public chain_body<Block, Stages...> {
+/// A chain that works in chunks of its own length; with_chunk makes one. As an
+/// operand of `|` it is one stage, not flattened, and keeps its chunk.
+template <std::size_t Chunk, typename... Stages>
+class chunked_chain : public chain_body<Chunk, Stages...> {
   public:
-    using chain_body<Block, Stages...>::chain_body;
+    using chain_body<Chunk, Stages...>::chain_body;
 };
 
 
@@ -1587,19 +1587,19 @@ struct is_stage<chain<Stages...>> : std::true_type {};
 template <typename... Stages>
 struct is_chain<chain<Stages...>> : std::true_type {};
 
-template <std::size_t Block, typename... Stages>
-struct is_stage<blocked_chain<Block, Stages...>> : std::true_type {};
+template <std::size_t Chunk, typename... Stages>
+struct is_stage<chunked_chain<Chunk, Stages...>> : std::true_type {};
 
-template <std::size_t Block, typename... Stages>
-struct is_chain<blocked_chain<Block, Stages...>> : std::true_type {};
+template <std::size_t Chunk, typename... Stages>
+struct is_chain<chunked_chain<Chunk, Stages...>> : std::true_type {};
 
 /// A chain holds a view when any of its stages does.
 template <typename... Stages>
 struct holds_view<chain<Stages...>> : std::integral_constant<bool, (holds_view<Stages>::value || ...)> {};
 
 
-template <std::size_t Block, typename... Stages>
-struct holds_view<blocked_chain<Block, Stages...>> : std::integral_constant<bool, (holds_view<Stages>::value || ...)> {
+template <std::size_t Chunk, typename... Stages>
+struct holds_view<chunked_chain<Chunk, Stages...>> : std::integral_constant<bool, (holds_view<Stages>::value || ...)> {
 };
 
 
@@ -1697,33 +1697,33 @@ constexpr void operator|(const A&, const B&) noexcept {
 
 namespace detail {
 
-    template <std::size_t Block, std::size_t Old, typename... Ss, std::size_t... I>
-    constexpr blocked_chain<Block, Ss...> reblock_from(const chain_body<Old, Ss...>& c,
+    template <std::size_t Chunk, std::size_t Old, typename... Ss, std::size_t... I>
+    constexpr chunked_chain<Chunk, Ss...> rechunk_from(const chain_body<Old, Ss...>& c,
                                                        std::index_sequence<I...>) noexcept {
-        return blocked_chain<Block, Ss...>(stage<I>(c)...);
+        return chunked_chain<Chunk, Ss...>(stage<I>(c)...);
     }
 
 } // namespace detail
 
 
-/// A chain that works in blocks of Block frames of its input.
-template <std::size_t Block, typename... Ss>
-constexpr blocked_chain<Block, Ss...> with_block(const chain<Ss...>& c) noexcept {
-    return detail::reblock_from<Block>(c, std::index_sequence_for<Ss...>{});
+/// A chain that works in chunks of Chunk frames of its input.
+template <std::size_t Chunk, typename... Ss>
+constexpr chunked_chain<Chunk, Ss...> with_chunk(const chain<Ss...>& c) noexcept {
+    return detail::rechunk_from<Chunk>(c, std::index_sequence_for<Ss...>{});
 }
 
 
-/// The same chain in another block.
-template <std::size_t Block, std::size_t Old, typename... Ss>
-constexpr blocked_chain<Block, Ss...> with_block(const blocked_chain<Old, Ss...>& c) noexcept {
-    return detail::reblock_from<Block>(c, std::index_sequence_for<Ss...>{});
+/// The same chain in another chunk.
+template <std::size_t Chunk, std::size_t Old, typename... Ss>
+constexpr chunked_chain<Chunk, Ss...> with_chunk(const chunked_chain<Old, Ss...>& c) noexcept {
+    return detail::rechunk_from<Chunk>(c, std::index_sequence_for<Ss...>{});
 }
 
 
-/// One stage, as a chain of one in blocks of Block frames.
-template <std::size_t Block, typename S, std::enable_if_t<detail::k_is_whole<S>, int> = 0>
-constexpr blocked_chain<Block, S> with_block(const S& s) noexcept {
-    return blocked_chain<Block, S>(s);
+/// One stage, as a chain of one in chunks of Chunk frames.
+template <std::size_t Chunk, typename S, std::enable_if_t<detail::k_is_whole<S>, int> = 0>
+constexpr chunked_chain<Chunk, S> with_chunk(const S& s) noexcept {
+    return chunked_chain<Chunk, S>(s);
 }
 
 

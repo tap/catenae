@@ -243,7 +243,7 @@ namespace detail {
         /// n + 1 points from f0 to f1: each partial's largest, refined about its point, raises
         /// its peak. A largest below 0.98 of the peak found so far is not refined: a pole's scan
         /// samples its resonance within 0.8 % of its top (a step of a quarter of its bandwidth),
-        /// so such a scan cannot hold the peak, and the refinements are most of make()'s cost.
+        /// so such a scan cannot hold the peak, and the refinements are most of from_spec()'s cost.
         void scan(span<const biquad_row<double>> s, double f0, double f1, std::size_t n, span<double> peaks) noexcept {
             std::array<double, 8>        m{};
             std::array<double, 8>        top{};

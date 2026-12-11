@@ -141,7 +141,8 @@ namespace {
             return held;
         }
         held.storage.resize(catenae::fft_workspace_size<T>(n));
-        const auto made = catenae::fft_plan<T>::make(n, catenae::span<T>(held.storage.data(), held.storage.size()));
+        const auto made = catenae::fft_plan<T>::from_spec(catenae::fft_spec{n},
+                                                          catenae::span<T>(held.storage.data(), held.storage.size()));
         if (!made.has_value()) {
             ADD_FAILURE() << "no plan of length " << n;
             return held;
@@ -208,20 +209,24 @@ namespace {
         expect_the_set_is_accepted<sample>();
         std::vector<sample> storage(catenae::fft_workspace_size<sample>(960));
         for (const std::size_t n : {12u, 20u, 36u, 72u, 968u, 1572864u, 1966080u}) {
-            const auto made = catenae::fft_plan<sample>::make(n, catenae::span<sample>(storage.data(), storage.size()));
+            const auto made = catenae::fft_plan<sample>::from_spec(
+                catenae::fft_spec{n}, catenae::span<sample>(storage.data(), storage.size()));
             ASSERT_FALSE(made.has_value()) << n;
             EXPECT_EQ(made.error(), catenae::status::out_of_range) << n;
         }
-        const auto small = catenae::fft_plan<sample>::make(
-            960, catenae::span<sample>(storage.data(), catenae::fft_workspace_size<sample>(960) - 1u));
+        const auto small = catenae::fft_plan<sample>::from_spec(
+            catenae::fft_spec{960},
+            catenae::span<sample>(storage.data(), catenae::fft_workspace_size<sample>(960) - 1u));
         ASSERT_FALSE(small.has_value());
         EXPECT_EQ(small.error(), catenae::status::size_mismatch);
-        const auto made = catenae::fft_plan<sample>::make(960, catenae::span<sample>(storage.data(), storage.size()));
+        const auto made = catenae::fft_plan<sample>::from_spec(catenae::fft_spec{960},
+                                                               catenae::span<sample>(storage.data(), storage.size()));
         ASSERT_TRUE(made.has_value());
         EXPECT_EQ(made->size(), 960u);
 #if CATENAE_TEST_MAX_FFT_N >= 1048576
         std::vector<sample> room(catenae::fft_workspace_size<sample>(983040));
-        const auto top = catenae::fft_plan<sample>::make(983040, catenae::span<sample>(room.data(), room.size()));
+        const auto          top = catenae::fft_plan<sample>::from_spec(catenae::fft_spec{983040},
+                                                                       catenae::span<sample>(room.data(), room.size()));
         ASSERT_TRUE(top.has_value());
         EXPECT_EQ(top->size(), 983040u);
 #endif
@@ -234,8 +239,8 @@ namespace {
         static_assert(!catenae::fft_accepts_constant<catenae::q31>(960), "");
         static_assert(!catenae::fft_accepts<catenae::q31>(983040) && !catenae::fft_accepts<catenae::q15>(24), "");
         std::vector<std::int32_t> storage(catenae::fft_workspace_size<catenae::q31>(1024));
-        const auto                made =
-            catenae::fft_plan<catenae::q31>::make(960, catenae::span<std::int32_t>(storage.data(), storage.size()));
+        const auto                made = catenae::fft_plan<catenae::q31>::from_spec(
+            catenae::fft_spec{960}, catenae::span<std::int32_t>(storage.data(), storage.size()));
         ASSERT_FALSE(made.has_value());
         EXPECT_EQ(made.error(), catenae::status::out_of_range);
     }
@@ -424,7 +429,8 @@ namespace {
         using cx     = catenae::complex<sample>;
         for (const std::size_t n : {512u, 960u}) {
             std::vector<sample> storage(catenae::fft_workspace_size<sample>(n));
-            const auto made = catenae::fft_plan<sample>::make(n, catenae::span<sample>(storage.data(), storage.size()));
+            const auto          made = catenae::fft_plan<sample>::from_spec(
+                catenae::fft_spec{n}, catenae::span<sample>(storage.data(), storage.size()));
             ASSERT_TRUE(made.has_value()) << n;
             const auto x = fft_noise<sample>(n, 17u);
             auto       a = fft_frame_of(x);
@@ -478,7 +484,8 @@ namespace {
         each_constant<sample>([&](auto length) {
             constexpr std::size_t n = decltype(length)::value;
             std::vector<sample>   storage(catenae::fft_workspace_size<sample>(n));
-            const auto made = catenae::fft_plan<sample>::make(n, catenae::span<sample>(storage.data(), storage.size()));
+            const auto            made = catenae::fft_plan<sample>::from_spec(
+                catenae::fft_spec{n}, catenae::span<sample>(storage.data(), storage.size()));
             ASSERT_TRUE(made.has_value()) << n;
             const auto& constant = catenae::fft_tables<sample, n>::values;
             ASSERT_EQ(constant.size(), storage.size()) << n;
@@ -576,8 +583,9 @@ namespace {
         std::size_t       wrong      = 0;
         for (const std::size_t n : lengths_run<sample>()) {
             std::vector<sample> table(catenae::fft_workspace_size<sample>(n));
-            ASSERT_TRUE(
-                catenae::fft_plan<sample>::make(n, catenae::span<sample>(table.data(), table.size())).has_value());
+            ASSERT_TRUE(catenae::fft_plan<sample>::from_spec(catenae::fft_spec{n},
+                                                             catenae::span<sample>(table.data(), table.size()))
+                            .has_value());
             for (std::size_t k = 0; k < n / 4u; ++k) {
                 const bool        low = k <= n / 8u;
                 const std::size_t b   = low ? k : n / 4u - k;
@@ -655,7 +663,8 @@ namespace {
 
         explicit made_plan(std::size_t n)
         : storage(catenae::fft_workspace_size<T>(n))
-        , plan(*catenae::fft_plan<T>::make(n, catenae::span<T>(storage.data(), storage.size()))) {}
+        , plan(*catenae::fft_plan<T>::from_spec(catenae::fft_spec{n},
+                                                catenae::span<T>(storage.data(), storage.size()))) {}
     };
 
     // @relation(CAT-FFT-011, scope=function)

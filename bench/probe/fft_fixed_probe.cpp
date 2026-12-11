@@ -10,7 +10,7 @@
 //   forward_q31  fft_plan<q31>::of<512>().forward over a static frame: fixed scaling
 //   inverse_q31  the same plan's block-floating inverse
 //   forward_q15  fft_plan<q15>::of<512>().forward over a static frame and a static scratch
-//   make_q31     fft_plan<q31>::make(512, workspace): the tables built at run time
+//   make_q31     fft_plan<q31>::from_spec(fft_spec{512}, workspace): the tables built at run time
 //
 // The image is the fixed-point FFT's for the link-stage gate (D36): integer arithmetic and
 // tables only, so no software-double or libm routine may link
@@ -66,7 +66,8 @@ namespace catenae_probe {
     }
 
     CATENAE_PROBE_NOINLINE void probe_make_q31() noexcept {
-        const auto made = catenae::fft_plan<catenae::q31>::make(fft_n, catenae::span<std::int32_t>(s_workspace));
+        const auto made = catenae::fft_plan<catenae::q31>::from_spec(catenae::fft_spec{fft_n},
+                                                                     catenae::span<std::int32_t>(s_workspace));
         g_sink          = made.has_value() ? static_cast<int>(made->size()) : 0;
     }
 

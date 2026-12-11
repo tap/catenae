@@ -18,7 +18,7 @@ Linux leg (GCC 13, glibc), ``build/tests/catenae_tests_svf``.
 UID: CAT-SVF-DESIGN-001
 TITLE: Each response at one section
 KIND: Promise
-WHEN: ``make()`` designs one section of any of the ten responses.
+WHEN: ``from_spec()`` designs one section of any of the ten responses.
 THEN: >>>
 Its row is the card's table for the response, at the spec's frequency, Q, gain and position, and
 the stage that runs it has the impulse response of that row's transfer function: within 8.5e-8 of
@@ -33,7 +33,7 @@ run as a biquad in double, so that a response's name means one filter.
 UID: CAT-SVF-DESIGN-002
 TITLE: The cookbook's eight
 KIND: Promise
-WHEN: ``make()`` designs one of the eight responses the cookbook has.
+WHEN: ``from_spec()`` designs one of the eight responses the cookbook has.
 THEN: >>>
 The row, as a biquad, is ``biquad_design``'s five coefficients at the same frequency, Q and gain,
 within 5.3e-16 of each (the band-pass is ``bandpass_skirt``, the bell ``peaking``).
@@ -60,7 +60,7 @@ THEN: It is -3.0103 dB at its cutoff.
 UID: CAT-SVF-DESIGN-005
 TITLE: A cascade's sections
 KIND: Promise
-WHEN: ``make()`` designs two or four sections.
+WHEN: ``from_spec()`` designs two or four sections.
 THEN: >>>
 The sections take the Butterworth Qs of order 4 or 8 in order, sharpest last, and share ``g``;
 the last section's ``k`` is its Q's times ``1 - resonance`` and at least 1/100; each takes the
@@ -88,7 +88,7 @@ at that product. The others are stated so that a reader knows what they get.
 UID: CAT-SVF-DESIGN-007
 TITLE: The morph
 KIND: Promise
-WHEN: ``make()`` designs a ``morph`` at a position from 0 to 1.
+WHEN: ``from_spec()`` designs a ``morph`` at a position from 0 to 1.
 THEN: >>>
 At each of the five stops a quarter apart (low-pass, band-pass, high-pass, notch, low-pass) its
 row is the named response's, bit for bit; between two its mixes are their linear blend, for each
@@ -108,9 +108,9 @@ level falls between the stops.
 
 [REQUIREMENT]
 UID: CAT-SVF-DESIGN-009
-TITLE: What make() refuses
+TITLE: What from_spec() refuses
 KIND: Promise
-WHEN: ``make()`` is given a spec the card refuses.
+WHEN: ``from_spec()`` is given a spec the card refuses.
 THEN: >>>
 It returns the card's status: ``invalid_argument`` for an unknown response, a member the response
 reads that is not finite, or a Q not above 0; ``out_of_range`` for a frequency, Q, resonance,
@@ -121,7 +121,7 @@ for a bell or a shelf at two or four sections.
 
 [REQUIREMENT]
 UID: CAT-SVF-DESIGN-010
-TITLE: What make() does not read
+TITLE: What from_spec() does not read
 KIND: Promise
 WHEN: A member the response does not read holds anything, a NaN included.
 THEN: The design is the same, bit for bit.
@@ -135,13 +135,13 @@ UID: CAT-SVF-DESIGN-011
 TITLE: The bounds themselves
 KIND: Promise
 WHEN: A spec is at its bounds: the format's lowest and highest frequency, Q 1/16 and 100, resonance and position 0 and 1, a gain of -24 and +24 dB, a ramp of 2^24 frames.
-THEN: ``make()`` accepts it, at one, two and four sections.
+THEN: ``from_spec()`` accepts it, at one, two and four sections.
 
 [REQUIREMENT]
 UID: CAT-SVF-DESIGN-012
 TITLE: The damping of the words
 KIND: Promise
-WHEN: ``make()`` accepts a design.
+WHEN: ``from_spec()`` accepts a design.
 THEN: >>>
 The damping of the words a stage holds, ``1 - a1 - g a2`` computed exactly, is above 0 and within
 an eighth of the row's own, ``k a2``: within 1.73 % of it over the battery's 8,982 float designs
@@ -166,14 +166,14 @@ The float row is the double row's within 1.7e-7 of ``g`` and 6.9e-8 of ``k`` and
 UID: CAT-SVF-DESIGN-014
 TITLE: A float design in float
 KIND: Promise
-WHEN: An image links ``svf_design<float, 4>::make()`` and a ramping float stage.
+WHEN: An image links ``svf_design<float, 4>::from_spec()`` and a ramping float stage.
 THEN: >>>
 It links no software double and no double-precision function of the maths library: the spec,
 the request and the words are float's, and ``link_gate.SvfFloatDesignerHasNoSoftwareDouble``
 holds the image to it on the Cortex-M legs.
 <<<
 RATIONALE: >>>
-A sweep is a series of ``make()`` calls, and on a core with a single-precision unit alone a
+A sweep is a series of ``from_spec()`` calls, and on a core with a single-precision unit alone a
 design in double would cost software arithmetic on every one.
 <<<
 
@@ -239,7 +239,7 @@ holds, with flush-to-zero on and off; and its practical tail is not shorter than
 UID: CAT-SVF-DESIGN-020
 TITLE: A table of a made design
 KIND: Promise
-WHEN: ``from_table(d.rows(), d.numbers(), d.ramp_frames())`` is given a design ``make()`` gave.
+WHEN: ``from_table(d.rows(), d.numbers(), d.ramp_frames())`` is given a design ``from_spec()`` gave.
 THEN: It is that design, bit for bit.
 
 [REQUIREMENT]
@@ -291,7 +291,7 @@ corner, the tone's SNR 122.1 dB at 1e-4 of the rate and 75.4 dB at 0.4999; in do
 UID: CAT-SVF-DESIGN-026
 TITLE: The exact mixes, in fixed point
 KIND: Promise
-WHEN: ``make()`` makes a design in q15, q31 or Q4.27.
+WHEN: ``from_spec()`` makes a design in q15, q31 or Q4.27.
 THEN: >>>
 The mixes its formulas make 0, 1, -1 or -2 are those words exactly, ``-k`` is the ``k`` word's
 negation and a high shelf's ``m2`` is 1 less its ``m0``. So a high-pass's output from a constant
@@ -306,9 +306,9 @@ promise hold in the words.
 
 [REQUIREMENT]
 UID: CAT-SVF-DESIGN-027
-TITLE: What a fixed-point make() counts
+TITLE: What a fixed-point from_spec() counts
 KIND: Promise
-WHEN: ``make()`` is asked for a design in q15, q31 or Q4.27.
+WHEN: ``from_spec()`` is asked for a design in q15, q31 or Q4.27.
 THEN: >>>
 It runs the cascade's impulse response in ``float`` from the words over the practical tail and
 refuses, with ``out_of_range``, a design in which a state's summed magnitudes times ``1 + 2^-10``
@@ -348,7 +348,7 @@ UID: CAT-SVF-DESIGN-029
 TITLE: The reciprocal a design is made with
 KIND: Promise
 WHEN: >>>
-A fixed-point design's ``a1`` is derived from its ``g`` and ``k`` words, by ``make()`` or
+A fixed-point design's ``a1`` is derived from its ``g`` and ``k`` words, by ``from_spec()`` or
 ``from_table()``, over words from a ``g`` at 1e-4 of the rate to 32 and a ``k`` from 1/100 to 32.
 <<<
 THEN: >>>
@@ -365,7 +365,7 @@ above it, and each shift floors, so ``a1`` errs only low.
 UID: CAT-SVF-DESIGN-030
 TITLE: The tail and the residue, in fixed point
 KIND: Promise
-WHEN: ``make()`` makes a design in q15, q31 or Q4.27.
+WHEN: ``from_spec()`` makes a design in q15, q31 or Q4.27.
 THEN: >>>
 Its exact tail is the frames in which every state falls from its limit to a 1,024th of the
 sample's last bit, and its residue is the most the output's integer can then be,

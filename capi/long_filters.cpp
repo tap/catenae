@@ -32,8 +32,8 @@ namespace catenae_c_types {
             using coeff  = typename taps_t::coefficient_type;
             static std::array<coeff, 255>                     table{};
             static std::array<double, taps_t::workspace_size> work{};
-            return *taps_t::make(catenae::fir_lowpass{0.1, 80.0}, catenae::span<coeff, 255>(table),
-                                 catenae::span<double, taps_t::workspace_size>(work));
+            return *taps_t::from_spec(catenae::fir_lowpass{0.1, 80.0}, catenae::span<coeff, 255>(table),
+                                      catenae::span<double, taps_t::workspace_size>(work));
         }
 
         template <typename S>
@@ -42,8 +42,8 @@ namespace catenae_c_types {
             using bin      = typename design_t::bin_type;
             static std::array<bin, design_t::bins>                                table{};
             static std::array<catenae::complex<double>, design_t::workspace_size> work{};
-            return *design_t::make(taps<S>(), catenae::span<bin, design_t::bins>(table),
-                                   catenae::span<catenae::complex<double>, design_t::workspace_size>(work));
+            return *design_t::from_taps(taps<S>(), catenae::span<bin, design_t::bins>(table),
+                                        catenae::span<catenae::complex<double>, design_t::workspace_size>(work));
         }
 
         /// The design's 255 taps, as its format holds them.

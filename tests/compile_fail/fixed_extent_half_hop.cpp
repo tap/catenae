@@ -1,15 +1,15 @@
 // Copyright 2026 Timothy Place
 //
-// A block stage of 128 frames given a fixed block of 64, half its hop.
+// A segmented stage of 128 frames given a fixed extent of 64, half its hop.
 // @relation(CAT-CHAIN-015, scope=line)
-// Expect: a fixed block must be a whole number of the chain's input groups; wrap the chain in steady
+// Expect: a fixed extent must be a whole number of the chain's input groups; wrap the chain in steady
 
 #include <array>
 
 #include "catenae/chain.h"
 #include "catenae_fixtures/stages.h"
 
-constexpr auto k_chain = catenae::chain(catenae_fixtures::block_stage<1, 128>{});
+constexpr auto k_chain = catenae::chain(catenae_fixtures::segmented_stage<1, 128>{});
 
 #ifdef CATENAE_CF_CONTROL
 constexpr std::size_t k_frames = 128;

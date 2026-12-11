@@ -122,7 +122,7 @@ namespace {
         return out;
     }
 
-    /// The block kernel over calls of the given sizes, in place when asked.
+    /// `fir_block` over calls of the given sizes, in place when asked.
     template <typename S, std::size_t Taps, std::size_t Ch>
     std::vector<S> by_blocks(const std::array<coeff<S>, Taps>& h, const std::vector<S>& in,
                              const std::vector<std::size_t>& sizes, bool in_place) {

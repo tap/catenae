@@ -51,18 +51,19 @@ bins above the absolute-gated mean's loudness less 10 LU. It is 0 until a block 
 
 [REQUIREMENT]
 UID: CAT-LOUDNESS-004
-TITLE: What make() rejects
+TITLE: What from_spec() rejects
 KIND: Promise
 WHEN: >>>
-``make()`` is given a rate whose 100 ms, rounded to a frame, is not ``Hop x HopsPerStep``
-frames, or a weight that is negative or not finite; or ``from_table`` such a weight.
+``from_spec()`` is given a spec whose rate's 100 ms, rounded to a frame, is not ``Hop x
+HopsPerStep`` frames, or a weight that is negative or not finite; or ``from_table`` such a weight.
 <<<
 THEN: >>>
-``make()`` returns ``status::out_of_range`` for the rate and ``status::invalid_argument`` for the
-weight, and the K-weighting's own statuses for a rate it cannot make (``status::invalid_argument``
-for 0); ``from_table`` refuses the weight: in a constant it does not compile, and at run time it
-reaches ``check::table_rejected``. With a hop of 960 frames and 5 to a step, 48,000 and 47,995 Hz
-are taken (4,799.5 rounds to 4,800), and 44,100 and 48,010 are not; weights of 0 are taken.
+``from_spec()`` returns ``status::out_of_range`` for the rate and ``status::invalid_argument`` for
+the weight, and the K-weighting's own statuses for a rate it cannot make
+(``status::invalid_argument`` for 0); ``from_table`` refuses the weight: in a constant it does not
+compile, and at run time it reaches ``check::table_rejected``. With a hop of 960 frames and 5 to a
+step, 48,000 and 47,995 Hz are taken (4,799.5 rounds to 4,800), and 44,100 and 48,010 are not;
+weights of 0 are taken.
 <<<
 
 [REQUIREMENT]

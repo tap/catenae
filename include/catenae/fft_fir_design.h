@@ -1,30 +1,31 @@
 /// @file fft_fir_design.h
 /// @brief The FFT FIR's design: its taps' spectrum, made in double into the caller's table, or a checked table.
 ///
-/// An `fft_fir_design<S, Taps, Block, Phase>` is the Block + 1 bins an FFT FIR multiplies by: the
-/// spectrum of a `fir_design<S, Taps, Phase>`'s taps zero-padded to N = 2 Block samples, times 2/N
+/// An `fft_fir_design<S, Taps, Hop, Phase>` is the Hop + 1 bins an FFT FIR multiplies by: the
+/// spectrum of a `fir_design<S, Taps, Phase>`'s taps zero-padded to N = 2 Hop samples, times 2/N
 /// in float and double and unscaled in Q2.29 in q31 and Q4.27, each part below 4 (+12 dB). Only
-/// `make()` and `from_table()` produce one, and it is always a view of the caller's table: its bins
-/// pass a configuration's 512 bytes from Block = 64 in float, and a shorter FIR runs cheaper direct.
-/// `make()` widens the taps to double (from Q1.30 in q31 and Q4.27), runs the double engine's
+/// `from_taps()` and `from_table()` produce one, and it is always a view of the caller's table: its bins
+/// pass a configuration's 512 bytes from Hop = 64 in float, and a shorter FIR runs cheaper direct.
+/// `from_taps()` widens the taps to double (from Q1.30 in q31 and Q4.27), runs the double engine's
 /// forward over N, so it needs the double FFT (`CATENAE_FFT_F64`), scales by 2/N, exact since N is
 /// a power of two, or to Q2.29, and rounds each part once into the table, half away from zero in
 /// Q2.29, through `workspace_size` complex doubles of the caller's: the frame, and the double FFT's
 /// scratch on a back end. It runs on the caller's stack, software double on a single-precision FPU:
-/// on a Cortex-M33 (Bench run 46028066821), 255 float taps in blocks of 256 take 0.59 M
+/// on a Cortex-M33 (Bench run 46028066821), 255 float taps in hops of 256 take 0.59 M
 /// instructions and 872 B of stack at worst. It assumes that the table outlives the design, and
 /// that a table given to a linear-phase design is of linear-phase taps, which no check without the
 /// maths library can see; `tools/tablegen`'s tables are, as CTest checks.
 ///
 /// | Contract |                                                                                                       |
 /// |----------|-------------------------------------------------------------------------------------------------------|
-/// | A design | `fft_fir_design<S, Taps, Block, Phase>`: Block + 1 bins of `complex<S>`, a view of a table            |
-/// | Spectrum | the taps' over N = 2 Block: times 2/N in float and double, in Q2.29 in q31 and Q4.27, below 4         |
-/// | Block    | a power of two from 2 to 32,768, at least Taps - 1; `fft_fir_block_for(taps)` the default             |
-/// | Make     | `make(taps, table, workspace)`: in double, into `table`; `status::out_of_range` if a bin does not fit |
+/// | A design | `fft_fir_design<S, Taps, Hop, Phase>`: Hop + 1 bins of `complex<S>`, a view of a table                |
+/// | Spectrum | the taps' over N = 2 Hop: times 2/N in float and double, in Q2.29 in q31 and Q4.27, below 4           |
+/// | Hop      | a power of two from 2 to 32,768, at least Taps - 1; `fft_fir_hop_for(taps)` the default               |
+/// | Make     | `from_taps(taps, table, workspace)`: in double, into `table`; `status::out_of_range` if a bin does    |
+/// |          | not fit                                                                                               |
 /// | Table    | `from_table`: every part finite, DC and Nyquist real; a constant does not compile, else the handler   |
 /// | Latency  | the taps design's: (Taps - 1)/2 frames at linear phase, else as it states                             |
-/// | Cost     | `make()`: one double transform of N, on the caller's stack, outside the audio path                    |
+/// | Cost     | `from_taps()`: one double transform of N, on the caller's stack, outside the audio path               |
 /// | Formats  | float, double, q31 and Q4.27: one integer design, Q4.27 being q31's integers read 24 dB higher        |
 /// | Limits   | none                                                                                                  |
 ///
@@ -59,14 +60,14 @@ CATENAE_BEGIN_NAMESPACE
 CATENAE_BEGIN_FFT_NAMESPACE
 
 
-/// The longest block an FFT FIR runs: its transform of twice that is the longest with
+/// The longest hop an FFT FIR runs: its transform of twice that is the longest with
 /// constant tables (`fft_max_table_size`).
-inline constexpr std::size_t max_fft_fir_block = fft_max_table_size / 2;
+inline constexpr std::size_t max_fft_fir_hop = fft_max_table_size / 2;
 
 
-/// The default block for `taps` taps: the smallest power of two at least
+/// The default hop for `taps` taps: the smallest power of two at least
 /// max(taps - 1, 16) (DspTap's).
-constexpr std::size_t fft_fir_block_for(std::size_t taps) noexcept {
+constexpr std::size_t fft_fir_hop_for(std::size_t taps) noexcept {
     const std::size_t least = taps > 17 ? taps - 1 : 16;
     std::size_t       block = 16;
     while (block < least) {
@@ -88,9 +89,9 @@ namespace detail {
         return scaled > -2147483648.5 && scaled < 2147483647.5;
     }
 
-    /// Whether a block is one an FFT FIR of `taps` taps runs.
-    constexpr bool fft_fir_block_ok(std::size_t taps, std::size_t block) noexcept {
-        return block >= 2 && block <= max_fft_fir_block && (block & (block - 1u)) == 0u && block + 1 >= taps;
+    /// Whether a hop is one an FFT FIR of `taps` taps runs.
+    constexpr bool fft_fir_hop_ok(std::size_t taps, std::size_t block) noexcept {
+        return block >= 2 && block <= max_fft_fir_hop && (block & (block - 1u)) == 0u && block + 1 >= taps;
     }
 
     /// Whether every part of `h` is finite and its DC and Nyquist bins are real, in their
@@ -113,37 +114,37 @@ CATENAE_BEGIN_FFT_NAMESPACE
 
 
 /// The spectrum an FFT FIR multiplies by: of a `fir_design<S, Taps, Phase>`'s taps
-/// over a transform of 2 Block, times 2 / (2 Block), viewed. A class, not an aggregate:
-/// only `make()` and `from_table()` produce one.
-template <typename S, std::size_t Taps, std::size_t Block, fir_phase Phase = fir_phase::linear>
+/// over a transform of 2 Hop, times 2 / (2 Hop), viewed. A class, not an aggregate:
+/// only `from_taps()` and `from_table()` produce one.
+template <typename S, std::size_t Taps, std::size_t Hop, fir_phase Phase = fir_phase::linear>
 class fft_fir_design : private detail::fir_stored_latency<Phase> {
     static_assert(std::is_same<S, float>::value || std::is_same<S, double>::value || std::is_same<S, q31>::value
                       || std::is_same<S, q4_27>::value,
                   "catenae: an FFT FIR design is float, double, q31 or q4_27");
     static_assert(Taps >= 1, "catenae: an FFT FIR has at least one tap");
-    static_assert(detail::fft_fir_block_ok(Taps, Block),
-                  "catenae: an FFT FIR's block is a power of two from 2 to 32,768, at least Taps - 1");
+    static_assert(detail::fft_fir_hop_ok(Taps, Hop),
+                  "catenae: an FFT FIR's hop is a power of two from 2 to 32,768, at least Taps - 1");
     using stored_latency = detail::fir_stored_latency<Phase>;
 
   public:
     using value_type                       = storage_t<S>;               ///< one part of a bin
     using bin_type                         = complex<value_type>;        ///< one bin
-    using taps_type                        = fir_design<S, Taps, Phase>; ///< what make() takes
+    using taps_type                        = fir_design<S, Taps, Phase>; ///< what from_taps() takes
     static constexpr std::size_t tap_count = Taps;                       ///< the FIR's taps
-    static constexpr std::size_t block     = Block;                      ///< frames a block
-    static constexpr std::size_t length    = 2 * Block;                  ///< the transform's N
-    static constexpr std::size_t bins      = Block + 1;                  ///< N/2 + 1, DC to Nyquist
+    static constexpr std::size_t hop       = Hop;                        ///< frames a hop
+    static constexpr std::size_t length    = 2 * Hop;                    ///< the transform's N
+    static constexpr std::size_t bins      = Hop + 1;                    ///< N/2 + 1, DC to Nyquist
     static constexpr fir_phase   phase     = Phase;                      ///< linear or any
     using table_type                       = std::array<bin_type, bins>; ///< the spectrum
 
-    /// The complex doubles of the caller's make() works in: the frame, and the double
+    /// The complex doubles of the caller's from_taps() works in: the frame, and the double
     /// transform's scratch where its engine takes some (`fft_scratch_size<double>`).
     static constexpr std::size_t workspace_size = bins + fft_scratch_size<double>(length);
 
     /// The spectrum of `taps`, written into `table`, which the design views, through
     /// `workspace`: `status::out_of_range` if a bin does not fit S. Outside the audio path.
-    static expected<fft_fir_design, status> make(const taps_type& taps, span<bin_type, bins> table,
-                                                 span<complex<double>, workspace_size> workspace) noexcept {
+    static expected<fft_fir_design, status> from_taps(const taps_type& taps, span<bin_type, bins> table,
+                                                      span<complex<double>, workspace_size> workspace) noexcept {
         using traits = sample_traits<value_type>;
         for (complex<double>& v : workspace) {
             v = complex<double>{0.0, 0.0};
@@ -177,7 +178,7 @@ class fft_fir_design : private detail::fir_stored_latency<Phase> {
             }
         }
         else {
-            const double scale = 1.0 / static_cast<double>(Block); // 2/N, a power of two: exact
+            const double scale = 1.0 / static_cast<double>(Hop); // 2/N, a power of two: exact
             for (std::size_t k = 0; k < bins; ++k) {
                 const value_type re = traits::make_coeff(workspace[k].re * scale);
                 const value_type im = traits::make_coeff(workspace[k].im * scale);
@@ -213,7 +214,7 @@ class fft_fir_design : private detail::fir_stored_latency<Phase> {
         return fft_fir_design(spectrum, latency);
     }
 
-    /// Bins 0 to Block.
+    /// Bins 0 to Hop.
     constexpr span<const bin_type, bins> table() const noexcept {
         return m_spectrum.values();
     }
@@ -248,16 +249,16 @@ class fft_fir_design : private detail::fir_stored_latency<Phase> {
 
 
 /// Any FIR's spectrum: its latency the design's, not its type's.
-template <typename S, std::size_t Taps, std::size_t Block>
-using fft_fir_any_design = fft_fir_design<S, Taps, Block, fir_phase::any>;
+template <typename S, std::size_t Taps, std::size_t Hop>
+using fft_fir_any_design = fft_fir_design<S, Taps, Hop, fir_phase::any>;
 
 
 CATENAE_END_FFT_NAMESPACE
 
 
 /// A design always views its spectrum.
-template <typename S, std::size_t Taps, std::size_t Block, fir_phase Phase>
-struct holds_view<fft_fir_design<S, Taps, Block, Phase>> : std::true_type {};
+template <typename S, std::size_t Taps, std::size_t Hop, fir_phase Phase>
+struct holds_view<fft_fir_design<S, Taps, Hop, Phase>> : std::true_type {};
 
 
 CATENAE_END_NAMESPACE

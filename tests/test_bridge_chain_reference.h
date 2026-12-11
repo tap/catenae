@@ -113,7 +113,7 @@ namespace catenae_test {
 
         /// One row's checks at a profile: double, Q15 and Q31 the pinned process and flush bit
         /// for bit, Q4.27 Q31's words, its own flush the zero-padded stream's prefix; float's error
-        /// from double, as a fraction of the block's peak, returned.
+        /// from double, as a fraction of the output's peak, returned.
         template <std::size_t Row, bool Tier120, typename Profile>
         double check(std::size_t profile) {
             const m::row&  r   = m::rows[Row];

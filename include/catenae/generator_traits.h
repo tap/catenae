@@ -11,12 +11,12 @@
 /// once, and checks each when it is instantiated, with one `static_assert` for each that is
 /// missing or ill-typed; one that declares an input port fails too, a control port not being one.
 /// A generator opts in by specialising `is_generator<T>`. `emit<Ch, Generator>` and
-/// `inject<Ch, Generator>` put one in a chain, and carry its controls.
+/// `overlay<Ch, Generator>` put one in a chain, and carry its controls.
 ///
 /// | Contract |                                                                                        |
 /// |----------|----------------------------------------------------------------------------------------|
 /// | Members  | the generator contract's table, on its page (`docs/contracts/generator.md`)            |
-/// | Writes   | an output port, and reads no audio; `emit` and `inject` put one in a chain             |
+/// | Writes   | an output port, and reads no audio; `emit` and `overlay` put one in a chain            |
 /// | Controls | `controls`, a list of control ports; `generate` with their views, and `generate_held`  |
 /// | Frames   | exactly the frames asked for, any number, every call: no ratio, no latency and no tail |
 /// | Rest     | as a stage's: `reset(state&) const noexcept` or `rests_at_zero = true`, exactly one    |

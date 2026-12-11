@@ -18,9 +18,9 @@ namespace {
 
     using catenae::ratio;
     using catenae::stage_traits;
-    using catenae_fixtures::block_stage;
     using catenae_fixtures::down2_first;
     using catenae_fixtures::down2_last;
+    using catenae_fixtures::segmented_stage;
     using catenae_fixtures::up2_toy;
 
     constexpr bool same_terms(ratio a, ratio b) noexcept {
@@ -97,7 +97,7 @@ namespace {
     // The traits read every declared number.
     // @relation(CAT-STAGE-001, scope=function)
     TEST(stage_traits, ReadsTheDeclaredNumbers) {
-        using block = stage_traits<block_stage<2, 4>>;
+        using block = stage_traits<segmented_stage<2, 4>>;
         static_assert(same_terms(block::rate_ratio, ratio{1, 1}) && block::input_group == 4, "a block stage");
         static_assert(same_terms(block::max_shortfall, ratio{3, 1}) && same_terms(block::max_lead, ratio{0, 1}),
                       "it trails by hop - 1");
@@ -126,13 +126,13 @@ namespace {
         static_assert(stage_traits<up2_toy<2>>::is_frame_synchronous, "input_group 1");
         static_assert(stage_traits<gain>::is_frame_synchronous, "input_group 1");
         static_assert(!stage_traits<down2_first<2>>::is_frame_synchronous, "input_group 2");
-        static_assert(!stage_traits<block_stage<1, 8>>::is_frame_synchronous, "input_group 8");
+        static_assert(!stage_traits<segmented_stage<1, 8>>::is_frame_synchronous, "input_group 8");
         SUCCEED();
     }
 
     // @relation(CAT-STAGE-002, scope=function)
     TEST(stage_traits, StateAndWorkspaceArePlainStorage) {
-        static_assert(catenae::detail::k_is_plain_storage<block_stage<2, 4>::state>, "a block's state");
+        static_assert(catenae::detail::k_is_plain_storage<segmented_stage<2, 4>::state>, "a block's state");
         static_assert(catenae::detail::k_is_plain_storage<gain::state>, "a gain's state");
         static_assert(catenae::detail::k_is_plain_storage<catenae::no_workspace>, "no workspace");
         static_assert(std::is_empty<catenae::no_workspace>::value, "no_workspace is empty");
@@ -143,7 +143,7 @@ namespace {
     // over whatever the storage held.
     // @relation(CAT-STAGE-003, scope=function)
     TEST(stage_traits, ResetReachesTheRestState) {
-        using block = block_stage<2, 4>;
+        using block = segmented_stage<2, 4>;
         static_assert(stage_traits<block>::rests_at_zero && !stage_traits<gain>::rests_at_zero, "one way each");
         block::state st;
         std::memset(&st, 0xA5, sizeof st);
@@ -177,8 +177,8 @@ namespace {
         EXPECT_FLOAT_EQ(g.flush_residue(), 0.0f);
     }
 
-    /// A block stage whose configuration is a table of exactly 512 bytes: the largest allowed.
-    struct block_with_table : block_stage<1, 4> {
+    /// A segmented stage whose configuration is a table of exactly 512 bytes: the largest allowed.
+    struct block_with_table : segmented_stage<1, 4> {
         float table[128];
     };
 
@@ -189,7 +189,7 @@ namespace {
                       "a configuration of exactly 512 bytes is a stage (one of 516 is not: tests/compile_fail)");
         static_assert(std::is_trivially_copyable<gain>::value && sizeof(gain) <= catenae::max_configuration_bytes,
                       "a gain's configuration");
-        static_assert(stage_traits<block_stage<1, 4>>::opted_in && stage_traits<down2_last<1>>::opted_in,
+        static_assert(stage_traits<segmented_stage<1, 4>>::opted_in && stage_traits<down2_last<1>>::opted_in,
                       "the fixtures opt in");
         static_assert(!stage_traits<gain>::opted_in, "a stage whose author did not specialise is_stage");
         static_assert(!catenae::is_chain<gain>::value, "nothing is a chain until C1 says so");

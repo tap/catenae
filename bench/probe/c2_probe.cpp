@@ -44,7 +44,7 @@ namespace catenae_probe {
                              | catenae::pack<wire::s24le_packed, 2>{};
     using c2_path_t = decltype(c2_path);
 
-    /// A callback's block: 64 stereo frames of three-byte samples.
+    /// A callback's buffer, a fixed extent: 64 stereo frames of three-byte samples.
     using block = std::array<std::byte, 64 * 2 * 3>;
 
     CATENAE_PROBE_NOINLINE void probe_reset() noexcept;

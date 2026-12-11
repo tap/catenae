@@ -16,7 +16,7 @@
 //   catenae_icount_oscillator_<shape>_sync_<hz>_f32   synced to a phasor at the pitch over 2.37,
 //                                                     the phasor counted with it
 //   catenae_icount_oscillator_twice_f32               24: the saw at 440 Hz of 96 kHz into
-//                                                     down2<float, 2>, 64 frames out a block
+//                                                     down2<float, 2>, 64 frames out a buffer
 //
 // Each runs 1000 callbacks of 64 stereo frames, its designs constants, and folds the first and
 // last value written each call into a checksum.

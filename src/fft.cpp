@@ -32,7 +32,7 @@ template void fft_plan<float>::run_forward(complex<float>*, complex<float>*) con
 template int  fft_plan<float>::run_inverse(complex<float>*, complex<float>*) const noexcept;
 #endif
 #if CATENAE_FFT_F32 != CATENAE_FFT_NONE
-template expected<fft_plan<float>, status> fft_plan<float>::make(std::size_t, span<float>) noexcept;
+template expected<fft_plan<float>, status> fft_plan<float>::from_spec(const fft_spec&, span<float>) noexcept;
 #endif
 #if CATENAE_FFT_F64 == CATENAE_FFT_OWN
 #define CATENAE_FFT_DEFINE_F64(n) template struct fft_tables<double, n>;
@@ -45,7 +45,7 @@ template void fft_plan<double>::run_forward(complex<double>*, complex<double>*) 
 template int  fft_plan<double>::run_inverse(complex<double>*, complex<double>*) const noexcept;
 #endif
 #if CATENAE_FFT_F64 != CATENAE_FFT_NONE
-template expected<fft_plan<double>, status> fft_plan<double>::make(std::size_t, span<double>) noexcept;
+template expected<fft_plan<double>, status> fft_plan<double>::from_spec(const fft_spec&, span<double>) noexcept;
 #endif
 
 CATENAE_END_FFT_NAMESPACE

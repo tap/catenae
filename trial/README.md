@@ -43,7 +43,7 @@ oscillator was here, its sixteen presets (T7) and `process_at` were left out too
 ## What was measured
 
 The comparison, GCC 13.3, `-O2 -ffp-contract=off`, against TapTools at `a2b2260` and DspTap at
-`b26a7db`. Each scenario is 7,680 frames in 64-frame blocks with three changes of parameters
+`b26a7db`. Each scenario is 7,680 frames in 64-frame buffers with three changes of parameters
 on the way, at 44.1, 48 and 96 kHz. Its 96 scenarios of the filter (ten modes by three orders by
 three rates, two channels, and a signal-rate cutoff at two orders) went with it; in `double`
 each was bit for bit, and in `float` its largest distance from TapTools' `double` was 3.9e-7 to
@@ -79,7 +79,7 @@ Sizes on x86-64 (`sizeof`): a 4,800-frame mono `delay_line`'s state is 19,276; t
   oscillator's was 152 bytes, so a mailbox of its design carried all thirteen of its parameters
   in one post, and the audio thread applied them with one `set_design`. The filter's host showed
   it through a `mailbox` and went with the filter, and the oscillator went with the `vco`.
-- **A run-time rate is `make(params, rate)`.** Nothing about the rate is in a type.
+- **A run-time rate is `from_spec(params, rate)`.** Nothing about the rate is in a type.
 - **A run-time channel count is one mono configuration over as many states** (D42), with one
   workspace for the thread (D50). The filter's host did it for three channels, its output the
   three-channel filter's bit for bit, and went with the filter. A host that has each channel as
@@ -98,7 +98,7 @@ For the maintainer to decide. None was worked around by changing a contract.
 - **T1. A setter is an event in TapTools and a value here.** TapTools' `set_param`, called
   again with the same target while a ramp runs, starts the ramp again from where it is. A
   design that equals the one before it changes nothing. The comparison's first run called the
-  setters before every block and 13,952 of 15,360 samples differed; sending each change once,
+  setters before every buffer and 13,952 of 15,360 samples differed; sending each change once,
   as a wrapper does, none did. The same seam showed in the oscillator: a new frequency re-armed
   the vibrato's onset, which is "a note began", an event. A configuration has no way to say
   that the same value was set again. If catenae is to carry events, they are a control input
@@ -177,17 +177,17 @@ For the maintainer to decide. None was worked around by changing a contract.
   each call, each channel its own vector, a design through a mailbox. It was built on the
   filter and went with it. What a real external adds is attributes that fill the design, and it
   should be built before any of this is called settled.
-- **T14. An author outside the library writes a spec's setters and a stage's `make()` by hand.**
+- **T14. An author outside the library writes a spec's setters and a stage's `from_spec()` by hand.**
   Each of the library's specs has a `with_<member>()` for each member, and each stage whose
-  design a designer makes has a static `make()` (CAT-STAGE-015, CAT-STAGE-017), through
+  design a designer makes has a static `from_spec()` (CAT-STAGE-015, CAT-STAGE-017), through
   `catenae/detail/with.h` and `catenae/detail/made.h`. Both are `detail`, which the trial is
   held out of (`scripts/check_detail.py`), as any outside author is. So `delay_params` has no
   setters, nor had the `vco`'s `vco_params`, and their defaults are positional lists (the
   filter's were seven unnamed numbers), and a caller writes
-  `delay_line<float, 2, 4800>{*delay_design<float>::make(p, rate)}` where the library's stages
-  are `fir<float, 1, 63>::make(spec)`, its `svf` among them. By hand a setter is five lines where
+  `delay_line<float, 2, 4800>{*delay_design<float>::from_spec(p, rate)}` where the library's stages
+  are `fir<float, 1, 63>::from_spec(spec)`, its `svf` among them. By hand a setter is five lines where
   the library writes three, as `examples/spectral_gate.h`'s `gate_spec` has them, and a
-  `make()` about seven where it writes three. `vco_params` held its thirteen values in an array indexed by an
+  `from_spec()` about seven where it writes three. `vco_params` held its thirteen values in an array indexed by an
   enumeration, which a setter for a member does not reach. Found by the check of 2026-12-03,
   not by the trial as first written.
 
@@ -204,7 +204,7 @@ For the maintainer to decide. None was worked around by changing a contract.
    `double` stays the golden model, compared with the other formats by a battery and kept out
    of chains.
 5. Whether the two helpers become public, so that a stage of the reader's own has the
-   library's setters and `make()` (T14). Decided on 2026-12-10 with D62: `detail/with.h` and
+   library's setters and `from_spec()` (T14). Decided on 2026-12-10 with D62: `detail/with.h` and
    `detail/made.h` become public, in a change of their own, before the `vco` is removed. Done:
    they are `catenae/with.h` and `catenae/made.h`, which `catenae/stage.h` brings, and the
    example's `gate_spec` writes its setters through `with`; the `vco` went after them.

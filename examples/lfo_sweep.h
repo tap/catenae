@@ -5,9 +5,9 @@
 //
 // Copyright 2026 Timothy Place
 //
-// The design was printed in hexadecimal, so that every bit is written, by make() on the hosted
+// The design was printed in hexadecimal, so that every bit is written, by from_spec() on the hosted
 // Linux leg's build (GCC 13, glibc's tanf), from the spec and the range beside it; the battery
-// checks it against make() on every leg (test_svf_control.cpp, TheLfoTableIsWhatMakeGives).
+// checks it against from_spec() on every leg (test_svf_control.cpp, TheLfoTableIsWhatMakeGives).
 // Nothing here runs a designer: an image of this table links no software double.
 
 #ifndef CATENAE_EXAMPLES_LFO_SWEEP_H
@@ -44,7 +44,7 @@ namespace example {
                                                                        .with_lowest_frequency(100.0f / 48000.0f)
                                                                        .with_highest_frequency(8000.0f / 48000.0f);
 
-    /// make(lfo_spec, lfo_range): its tail is the longest over the range, at 100 Hz.
+    /// from_spec(lfo_spec, lfo_range): its tail is the longest over the range, at 100 Hz.
     inline constexpr auto lfo_design = lfo_design_t::from_table(
         lfo_design_t::inner_type::from_table({{{0x1.0c774ep-4f, 0x1p-2f, 0x0p+0f, 0x0p+0f, 0x1p+0f}}},
                                              {0x1.e839c4p+0f, 0x1.db10e4p+5f, 10437, 879, 0x1.4c863cp-116f}, 64),

@@ -3,10 +3,10 @@
 ///
 /// A `ppm_design<S>` holds the two coefficients of Zolzer's peak meter ("Digital Audio Signal
 /// Processing", 2nd ed., Wiley 2008, ch. 7), y += attack (|x| - y) where |x| > y, else y x release,
-/// which `ppm_meter` runs. `make()` finds them from a `ppm_spec`: an integration time and a return
+/// which `ppm_meter` runs. `from_spec()` finds them from a `ppm_spec`: an integration time and a return
 /// rate as IEC 60268-10 defines them (quoted in EBU Tech 3205-E, 1979, p. 5). The integration is
 /// the length of a 5 kHz sine burst at a steady level that reads 2 dB below that level's steady
-/// reading: `make()` finds the attack that does so by simulating the burst at the spec's rate, from
+/// reading: `from_spec()` finds the attack that does so by simulating the burst at the spec's rate, from
 /// phase 0, its reading the largest y during the burst and the steady reading the largest over 25
 /// times the burst. The return is `return_db` in `return_ms` at a constant rate in dB: release =
 /// 10^(-return_db / (20 return_ms x rate / 1000)). `ebu_ppm(rate)` is the EBU's Type IIb meter (EBU
@@ -14,7 +14,7 @@
 /// `from_table(numbers)` takes numbers made elsewhere, checked.
 ///
 /// In fixed point the numbers are Q0.31 in an int32, the double ones rounded half away from zero, 1
-/// held at the largest value; `make()` runs the same simulation whatever the format. It runs
+/// held at the largest value; `from_spec()` runs the same simulation whatever the format. It runs
 /// outside the audio path, in double: about ten simulations of 25 bursts, at worst of 44.1, 48 and
 /// 96 kHz (Bench run 46060474080) 81.5 M instructions on the Cortex-M33, whose double is software,
 /// and 4.5 M on the M55, with 1,108 B of stack static on the M33 and 424 painted. A target that
@@ -22,11 +22,12 @@
 ///
 /// | Contract |                                                                                                   |
 /// |----------|---------------------------------------------------------------------------------------------------|
-/// | A design | `ppm_design<S>`: the attack and release `ppm_meter` runs; made only by `make()` or `from_table()` |
+/// | A design | `ppm_design<S>`: the attack and release `ppm_meter` runs; made only by `from_spec()` or           |
+/// |          | `from_table()`                                                                                    |
 /// | EBU      | `ebu_ppm(rate)`: Type IIb, integration 10 ms, return 24 dB in 2.8 s                               |
 /// | Rejects  | `status::invalid_argument` or `status::out_of_range`, as @reqref{CAT-PPM-DESIGN-002} lists        |
 /// | Table    | `from_table()` checks attack in (0, 1] and release in (0, 1), in Q0.31 each at least an LSB       |
-/// | Cost     | `make()` outside the audio path, in double: about ten simulations of 25 bursts                    |
+/// | Cost     | `from_spec()` outside the audio path, in double: about ten simulations of 25 bursts               |
 /// | Formats  | float, double, q15, q31 and Q4.27: in fixed point the numbers are Q0.31 in an int32               |
 ///
 /// Its requirements, @reqref{CAT-PPM-DESIGN-001} to @reqref{CAT-PPM-DESIGN-004}, are in
@@ -142,7 +143,7 @@ class ppm_design {
     using numbers_type = ppm_numbers<value_type>; ///< the numbers
 
     /// The design for `spec` (the card's statuses). Outside the audio path.
-    static expected<ppm_design, status> make(const ppm_spec& spec) noexcept {
+    static expected<ppm_design, status> from_spec(const ppm_spec& spec) noexcept {
         const expected<ppm_numbers<double>, status> exact = detail::ppm_numbers_of(spec);
         if (!exact) {
             return unexpected(exact.error());

@@ -7,7 +7,8 @@
 /// | Ports      | `port<S, Ch>` in and out; `Modulated`: `port<S, Ch + 1>` in, its last channel |
 /// |            | the delay in ms for that frame, in place of the design's                       |
 /// | Ratio      | 1:1, input group 1; in place where it is not modulated                         |
-/// | Configured | a `delay_design<S>` made by `make(params, rate)`: time, feedback, mix, the    |
+/// | Configured | a `delay_design<S>` made by `from_spec(params, rate)`: time, feedback, mix,   |
+/// |            | the                                                                           |
 /// |            | interpolation, the ramp time; `set_design()` between calls                    |
 /// | State      | per channel `MaxFrames` + 4 samples, a write index and the loop's DC blocker; |
 /// |            | the three ramps; at rest empty, the ramps at their targets (`reset`)          |
@@ -58,7 +59,8 @@ namespace catenae_trial {
       public:
         /// The design of `params` at `rate` Hz, each value held to TapTools' range; none for a
         /// rate or a value that is not finite, or a rate not above 0.
-        static catenae::expected<delay_design, catenae::status> make(const delay_params& params, double rate) noexcept {
+        static catenae::expected<delay_design, catenae::status> from_spec(const delay_params& params,
+                                                                          double              rate) noexcept {
             const double values[] = {params.time_ms, params.feedback, params.mix, params.smooth_ms, rate};
             for (const double v : values) {
                 if (!(v > -1.0e300 && v < 1.0e300)) {

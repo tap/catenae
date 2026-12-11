@@ -72,7 +72,7 @@ namespace {
 
     using design = catenae::svf_design<sample, 2>;
 
-    // The designs, as make() gave them on the hosted Linux leg (a Butterworth low-pass of two
+    // The designs, as from_spec() gave them on the hosted Linux leg (a Butterworth low-pass of two
     // sections at 2^-5 and 2^-3 cycles per sample, Q 0.7071 asked), from their tables: under QEMU
     // a count is the whole run's, and a designer at start-up would be counted. In fixed point the
     // rows are q31's words, which are any fixed format's; the numbers are each format's own.

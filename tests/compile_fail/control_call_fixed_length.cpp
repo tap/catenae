@@ -1,8 +1,8 @@
 // Copyright 2026 Timothy Place
 //
-// A fixed block of 64 frames with a fixed control of 32 values.
+// A fixed extent of 64 frames with a fixed control of 32 values.
 // @relation(CAT-CHAIN-022, scope=line)
-// Expect: catenae: a control's length is the block's frames
+// Expect: catenae: a control's length is the buffer's frames
 
 #include <array>
 #include <cstddef>

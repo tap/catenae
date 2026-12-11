@@ -24,7 +24,7 @@
 
 namespace catenae_probe {
 
-    /// A callback's block: 64 stereo frames.
+    /// A callback's buffer, a fixed extent: 64 stereo frames.
     using block = std::array<float, 64 * 2>;
 
     CATENAE_PROBE_NOINLINE void probe_reset() noexcept;

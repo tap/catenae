@@ -40,7 +40,7 @@ namespace {
     class plant {
       public:
         plant()
-        : m_servo(*catenae::async_servo::make(catenae::async_servo_spec{}, k_rate, 1)) {
+        : m_servo(*catenae::async_servo::from_spec(catenae::async_servo_spec{}, k_rate, 1)) {
             catenae::detail::async_servo_restart(m_servo, m_state, false, k_target);
         }
 

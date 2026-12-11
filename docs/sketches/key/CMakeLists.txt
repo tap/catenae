@@ -22,6 +22,10 @@ if(NOT CMAKE_CROSSCOMPILING)
         target_link_libraries(${_program} PRIVATE catenae::catenae catenae::trap_handler)
         target_compile_options(${_program} PRIVATE -ffp-contract=off)
     endforeach()
+    # Its own handler: it does not link the trap.
+    add_executable(length_check length_check.cpp)
+    target_include_directories(length_check PRIVATE "${CMAKE_CURRENT_LIST_DIR}")
+    target_link_libraries(length_check PRIVATE catenae::catenae)
 endif()
 
 # The generic harness over the keyed stages, where a GoogleTest is given: KEY_GTEST_INCLUDE its
@@ -43,7 +47,8 @@ endif()
 set(KEY_SCENARIOS
     comp:1 comp_sketch:2 comp_key1:3 comp_key2:4 comp_deess:5 comp_key1_hp:6 exp_key1:7 agc:8 agc_key1:9
     comp_q31:10 comp_q31_key1:11 comp_q31_deess:12 agc_q31:13 agc_q31_key1:14 comp_chain:15
-    comp_key1_chain:16 comp_key1_held:17 comp_q15:18 comp_q15_key1:19 comp_key1_hp_held:20)
+    comp_key1_chain:16 comp_key1_held:17 comp_q15:18 comp_q15_key1:19 comp_key1_hp_held:20 exp:21 exp_sketch:22
+    agc_key2:23 agc_q31_key2:24 exp_q31:25 exp_q31_key1:26 agc_q15:27 agc_q15_key1:28)
 foreach(_entry IN LISTS KEY_SCENARIOS)
     string(REGEX MATCH "^([^:]+):([0-9]+)$" _ "${_entry}")
     set(_target catenae_icount_callmax_${CMAKE_MATCH_1})

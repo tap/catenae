@@ -210,6 +210,11 @@ int main() {
             }
         }
         report("a key and a control on one stage, the control given first at the call", ok);
+        const auto b = through(c, x, Ch, [&](auto& m, auto in, auto out, std::size_t f, std::size_t n) {
+            return c.process(m, in, out, key<S>(span<const float>(k.data() + f, n)),
+                             control<S, unit::level>(span<const float>(level.data() + f, n)));
+        });
+        report("the same, the key given first", same(a, b));
     }
     std::printf("%s\n", failures == 0 ? "every case holds" : "a case fails");
     return failures == 0 ? 0 : 1;

@@ -140,9 +140,10 @@ the stages `emit` and `inject` that put a generator in a chain, the contract pag
 (`docs/contracts/generator.md`), and the test signals `tone`, `noise`, `pink_noise` (at a set RMS
 and crest factor, its designer in `src/pink_noise_design.cpp`) and `impulse_train`, in `float` and
 `double`, with the guide's Test signals around `examples/test_signals.cpp`. Its second part is
-`trial/`: two of TapTools' kernels (`delay`, `vco`; its `svf` went when CS's landed) as throwaway
-stages on catenae's contracts, built with `-DCATENAE_BUILD_TRIAL=ON` (`-L trial`), compared with TapTools' own
-kernels where `-DCATENAE_TRIAL_TAPTOOLS=` names a checkout, their findings (T1 to T14) in
+`trial/`: one of TapTools' kernels (`delay`; its `svf` went when CS's landed, its `vco` when D62's
+oscillator did) as a throwaway stage on catenae's contracts, built with
+`-DCATENAE_BUILD_TRIAL=ON` (`-L trial`), compared with TapTools' own kernel where
+`-DCATENAE_TRIAL_TAPTOOLS=` names a checkout, the three kernels' findings (T1 to T14) in
 `trial/README.md` for the maintainer to decide. Its third part is done too: the example's chains are
 constants in `examples/test_signals.h`, the C ABI has a section for them (`capi/test_signals.cpp`:
 the example's four chains, a tone in `float` and `double` and white noise), the notebook

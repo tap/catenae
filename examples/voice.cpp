@@ -13,6 +13,7 @@
 #include <cstdio>
 
 #include "catenae/chain.h"
+#include "flush_to_zero.h"
 
 namespace {
 
@@ -118,7 +119,7 @@ namespace {
                 before = phase[63];
             }
         }
-        std::printf("sync: %zu restarts in a second, the largest sample %.4f\n", restarts, most);
+        std::printf("sync: %u restarts in a second, the largest sample %.4f\n", static_cast<unsigned>(restarts), most);
         return restarts == 440 && most <= 0.5;
     }
 
@@ -154,6 +155,9 @@ namespace {
 
 
 int main() {
+#if CATENAE_FLUSH_TO_ZERO
+    example::flush_subnormals_on_this_thread(); // the audio thread's, before its first callback (AOU-008)
+#endif
     const bool fm    = run_fm();
     const bool sync  = run_sync();
     const bool twice = run_twice();

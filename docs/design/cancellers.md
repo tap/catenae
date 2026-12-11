@@ -1388,6 +1388,70 @@ the bus gain and the aux routing (7.5, choice H); the battery's plate (choice E)
 `test_convergence_stats.cpp`), the reverb mixes' (`test_reverb_*`), each classed (11.1). The guard
 reads a detector here that is MuTap's carried as it is, in the battery only, until 12.5.
 
+*Written on 2026-12-11: `feedback_loop.h`; `howl_guard.h`, held in the canceller's design over a
+detector given as a template parameter (choice R); the guard's parts of the canceller (its shadow
+and the shadow ratio, its events `clear`, `begin_soundcheck` and `end_soundcheck`, its readings and
+`bus_gain(state)`); MuTap's detector carried into the battery's support alone
+(`tests/support/cancellers/howl_detector.h`); and the battery's plate, written from Dattorro's paper
+(`tests/support/cancellers/dattorro_plate.h`, choice E). Their battery is an image of its own,
+`catenae_tests_feedback`, 120 tests in 137 s on the host (`build/tests/catenae_tests_feedback`), with
+four compile-fail cases: the loop's refusal of a `Forward` with a control, and a guard on the NLMS
+core, without a shadow, or of another count of microphones than its canceller's.
+`requirements/feedback_loop.sdoc` 001 to 013, `howl_guard.sdoc` 001 to 016, `canceller.sdoc` 046 to
+050 and `canceller_design.sdoc` 015 and 016 hold what it measured. With one microphone the loop is
+MuTap's `afc_chain` around `pem_afc` bit for bit over 2,000 blocks. The rows, classed (11.1):
+of `test_afc_chain.cpp`'s eight tests six are carried, four of them long, and its two closed-loop
+rows are each a canary and a claim, its sweep not built; `test_howl_guard.cpp`'s 22 are carried, with a
+watchdog's row of their own; `test_convergence_stats.cpp`'s seven are carried, three a canary and a
+claim; `test_howl_guard_host.cpp`'s thirteen rows from `ColdStartWithBackingTrack` on are each a
+canary and a claim over MuTap's seed sets, `ColdStartShiftedAndAtS3` and the shifted rows of
+`AudibleCostOnStableMaterial` wait for the shifter (12.5), `CostPerBlock` is the ratchet's (12.9),
+and its seven sweeps are not built; and of the reverb files the mix's rows are carried (its configuration's refusals and its
+`noexcept` check dropped, there being no configuration and the stage contract holding the rest),
+the plate's re-pinned for the battery's plate, `BusStageCutsTheReverbRing` carried as the guard's bus gain behind
+it, `CancellerHoldsBehindThePlates` a canary and a claim, four rows that need the shifter wait for
+it, and their four sweeps are not built. MuTap's sweeps ran only under its `MUTAP_SLOW`, for 245 to
+24,684 s each (its `docs/howl-guard.md`, `docs/reverb-afc.md`). Every claim's figures stand beside
+MuTap's in its requirement: the cold start, the walk's release and the soundcheck's thresholds are
+MuTap's, and the loop above the canceller's limit holds where its twin howls 575 blocks, MuTap's
+count. Where it differs from the above:*
+
+- *The guard is `howl_guard<S, Mics, Detector>` (choice R), and MuTap's detector computes its
+  coefficients at `reset()` with the maths library, in the battery alone; choice B is 12.5's
+  detector's. A guarded canceller is exempt from the 512 bytes of a configuration by `is_chain`
+  (choice S), and the loop's `is_chain` follows its canceller's as well as `Forward`'s (7.1), so a
+  loop around a guarded canceller is exempt too.*
+- *The loop period is 448 frames where MuTap's detector read 480. The loop is `B - 1` frames late
+  itself (7.4), so the battery drives its room `D - (B - 1)`, 417 frames, behind the feeds to keep
+  MuTap's round trip, and the design's delay `d` is 384: `B + d` is the 448. The detector's growth
+  is then read over a period 7 % shorter; no decision a row gates moved with it, and the figures
+  that moved (the cabin's louder coupling, 6 strikes and 2 latched where MuTap's had 5 and 1; the
+  two microphones' attribution, 6 of 8 where MuTap's had 7; the late howl's strikes, 4 where it had
+  5) are within a run's variation, which the battery does not separate from the period
+  (CAT-HOWL-GUARD-011).*
+- *Open, the loop gives `Forward` silence as its references, each microphone as its residual and no
+  estimate (7.4 named the residual alone): the canceller is bypassed, and the references it would
+  have passed through are the ring's, which an open loop does not keep.*
+- *A microphone's thresholds set by `with_thresholds()` are counted in the design, a count for each
+  microphone, and the guard's state keeps the count it last saw: a change of count makes the verdict
+  wait for a fresh ok, as MuTap's `set_thresholds()` does. It is a value of the design, so setting the
+  same design again changes nothing, and a soundcheck that sampled nothing suggests NaN, which
+  `with_thresholds()` keeps as it is.*
+- *MuTap's watchdog (`watchdog.h`) is the guard's: a microphone whose detector's power, uncertainty
+  or shadow ratio is not finite resets its detector and arms again, counted in its reading.*
+- *The guard's amplitudes are made as two powers of two, so that a threshold far below full scale
+  (under about -596 dB in `float`) is not flushed to 0 on a thread that flushes to zero, and a time
+  is taken to blocks with a tolerance of four `float` roundings, so that a trip hold of 0.3 s is
+  MuTap's 225 blocks in `float` too.*
+- *The battery's plate leaves out the paper's modulation, so that its impulse response, its T30 and
+  its spectrum are those of a filter that does not move, as MuTap's FAUST plate had none either.
+  It costs a bare loop more than MuTap's plate (+1.53 dB at decay 0.5 by the bound, MuTap's +0.30),
+  and the canceller holds more gain behind it than alone, a median cost of -0.28 to -5.62 dB where
+  MuTap's was +0.56 at most (CAT-FEEDBACK-LOOP-011 to 013). Behind it the bus gain cuts the feeds
+  19.92 dB more half a second after a trip, MuTap's 19.40 (CAT-HOWL-GUARD-012). The plate's canary
+  runs two of its five rows, the canceller alone and decay 0.5 at wet 0.30, 18.6 s on the host; the
+  claim runs all five.*
+
 ### 12.5 The detector and the shifter
 
 `howl_detector.h` and `src/howl_detector.cpp` (choices B and D), `frequency_shifter.h` (its

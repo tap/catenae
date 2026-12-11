@@ -425,8 +425,7 @@ namespace {
 
     // Open and closed, with aux channels and without, unguarded and guarded: a stage of one frame
     // at a time, its counts exact, any chunking the same bits.
-    // @relation(CAT-FEEDBACK-LOOP-001, scope=function)
-    // @relation(CAT-FEEDBACK-LOOP-003, scope=function)
+    // @relation(CAT-FEEDBACK-LOOP-001, CAT-FEEDBACK-LOOP-003, scope=function)
     TYPED_TEST(feedback_loop_formats, ItIsAFrameSynchronousStage) {
         using sample    = TypeParam;
         using plain_t   = catenae::feedback_loop<small_canceller<sample>, catenae::mix<sample, 3, 1>, 40>;
@@ -471,8 +470,7 @@ namespace {
     // Each block is its parts run by hand, bit for bit, in calls of 7 frames: one microphone with
     // two aux channels, two references and two microphones, and the guard opened under its cap and
     // then over its ceiling, whose bus gain falls below 1.
-    // @relation(CAT-FEEDBACK-LOOP-002, scope=function)
-    // @relation(CAT-FEEDBACK-LOOP-007, scope=function)
+    // @relation(CAT-FEEDBACK-LOOP-002, CAT-FEEDBACK-LOOP-007, scope=function)
     TYPED_TEST(feedback_loop_formats, OneBlockIsItsPartsRunByHand) {
         using sample = TypeParam;
         {
@@ -527,8 +525,7 @@ namespace {
     // A design set between calls applies from the block that ends next, the ring and the canceller
     // kept: the delay moved, the aux mix ramped, the loop opened (the canceller frozen) and closed
     // again (resumed where it was), against the parts by hand.
-    // @relation(CAT-FEEDBACK-LOOP-004, scope=function)
-    // @relation(CAT-FEEDBACK-LOOP-006, scope=function)
+    // @relation(CAT-FEEDBACK-LOOP-004, CAT-FEEDBACK-LOOP-006, scope=function)
     TYPED_TEST(feedback_loop_formats, ItsDesignAppliesFromTheNextBlock) {
         using sample   = TypeParam;
         using loop_t   = catenae::feedback_loop<small_canceller<sample>, catenae::mix<sample, 3, 1>, 40, 2>;
@@ -557,8 +554,7 @@ namespace {
     // Open, the loop is Forward behind B - 1 frames: its latency and its tails are B - 1 and
     // Forward's, its residue Forward's, and noise through the first frame of block 4 and then zeros
     // leaves exactly zero from that frame plus the tail on; the canceller's state is as reset left it.
-    // @relation(CAT-FEEDBACK-LOOP-003, scope=function)
-    // @relation(CAT-FEEDBACK-LOOP-006, scope=function)
+    // @relation(CAT-FEEDBACK-LOOP-003, CAT-FEEDBACK-LOOP-006, scope=function)
     TYPED_TEST(feedback_loop_formats, OpenItIsForwardBehindABlock) {
         using sample    = TypeParam;
         using forward_t = decltype(weighted<sample>() | catenae::delay<sample, 1, 5>{});
@@ -631,8 +627,7 @@ namespace {
 
     // Forward a chain, a mix and a gain, or a mix and a block stage of 8 frames in the canceller's
     // 16: the loop is the same stage and each block its parts.
-    // @relation(CAT-FEEDBACK-LOOP-001, scope=function)
-    // @relation(CAT-FEEDBACK-LOOP-002, scope=function)
+    // @relation(CAT-FEEDBACK-LOOP-001, CAT-FEEDBACK-LOOP-002, scope=function)
     TEST(feedback_loop, AForwardIsAChainOrABlockStage) {
         {
             using forward_t = decltype(weighted<float>() | catenae::gain<float, 1>{0.5f, 0});
@@ -800,8 +795,7 @@ namespace {
     // aux, MuTap's speaker = 3 (1 (2 e + 0) + 1) + 0 + aux, bit for bit against the canceller run by
     // hand over 50 blocks. MuTap's stages are detached again at the end of its test; a Forward is
     // a type, so that half is not carried.
-    // @relation(CAT-FEEDBACK-LOOP-002, scope=function)
-    // @relation(CAT-FEEDBACK-LOOP-007, scope=function)
+    // @relation(CAT-FEEDBACK-LOOP-002, CAT-FEEDBACK-LOOP-007, scope=function)
     TYPED_TEST(feedback_loop_formats, StagesRunInOrderOnTheBus) {
 #if CATENAE_TEST_CANCELLER_LONG
         using sample                       = TypeParam;
@@ -895,8 +889,7 @@ namespace {
     // Forward's copy of the first reference, is then the aux 64 + 150 frames ago, 63 more at the
     // loop's output. MuTap's lag is the same, 214; its latency, 64, counts the block a frame waits
     // for, the loop's 63 the frames it waits.
-    // @relation(CAT-FEEDBACK-LOOP-002, scope=function)
-    // @relation(CAT-FEEDBACK-LOOP-003, scope=function)
+    // @relation(CAT-FEEDBACK-LOOP-002, CAT-FEEDBACK-LOOP-003, scope=function)
     TYPED_TEST(feedback_loop_formats, ReferenceLagsTheSpeakerByBlockPlusDelay) {
 #if CATENAE_TEST_CANCELLER_LONG
         using sample                = TypeParam;

@@ -292,22 +292,37 @@ namespace {
             const std::size_t    tail      = plate.tail_frames();
             const std::size_t    practical = plate.practical_tail_frames();
             ASSERT_LT(practical, tail);
-            std::vector<S> x(1000 + tail + 1000, S(0));
-            for (std::size_t i = 0; i < 1000; ++i) {
-                x[i] = (i % 2 == 0) ? S(1) : S(-1);
+            // Streamed a block at a time: at decay 0.85 the tail is longer than the M55's heap holds
+            // as a signal.
+            auto st = std::make_unique<typename small_plate<S>::state>();
+            catenae::stage_traits<small_plate<S>>::reset(plate, *st);
+            catenae::no_workspace ws{};
+            constexpr std::size_t block = 512;
+            std::array<S, block>  x{};
+            std::array<S, block>  y{};
+            const std::size_t     total   = 1000 + tail + 1000;
+            double                after_p = 0.0;
+            double                after_t = 0.0;
+            for (std::size_t at = 0; at < total; at += block) {
+                const std::size_t b = std::min(block, total - at);
+                for (std::size_t i = 0; i < b; ++i) {
+                    x[i] = at + i < 1000 ? ((at + i) % 2 == 0 ? S(1) : S(-1)) : S(0);
+                }
+                static_cast<void>(
+                    plate.run(*st, ws, catenae::span<const S>(x.data(), b), catenae::span<S>(y.data(), b)));
+                for (std::size_t i = 0; i < b; ++i) {
+                    const double v = std::fabs(static_cast<double>(y[i]));
+                    if (at + i >= 1000 + practical) {
+                        after_p = std::max(after_p, v);
+                    }
+                    if (at + i >= 1000 + tail) {
+                        after_t = std::max(after_t, v);
+                    }
+                }
             }
-            const std::vector<S> y       = cn::plate_run(plate, x, 512);
-            double               after_p = 0.0;
-            double               after_t = 0.0;
-            for (std::size_t i = 1000 + practical; i < y.size(); ++i) {
-                after_p = std::max(after_p, std::fabs(static_cast<double>(y[i])));
-            }
-            for (std::size_t i = 1000 + tail; i < y.size(); ++i) {
-                after_t = std::max(after_t, std::fabs(static_cast<double>(y[i])));
-            }
-            std::printf("[ reverb plate ] 2 kHz, decay %.2f: tail %zu frames, practical %zu; largest after them %.3g, "
+            std::printf("[ reverb plate ] 2 kHz, decay %.2f: tail %u frames, practical %u; largest after them %.3g, "
                         "%.3g\n",
-                        decay, tail, practical, after_t, after_p);
+                        decay, static_cast<unsigned>(tail), static_cast<unsigned>(practical), after_t, after_p);
             EXPECT_LE(after_t, static_cast<double>(plate.flush_residue())) << "decay " << decay;
             EXPECT_LE(after_p, 1e-6) << "decay " << decay;
         }

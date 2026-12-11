@@ -821,9 +821,12 @@ namespace {
         static_assert(catenae::is_chain<sized<S, Mics>>::value, "a guarded canceller is exempt, as a holder is");
         static_assert(!catenae::is_chain<sized_bare<S, Mics>>::value, "without a guard it is held to a stage's size");
         static_assert(sizeof(sized_bare<S, Mics>) <= 512, "without a guard, within 512 bytes");
-        std::printf("[ howl guard ] %s, %zu microphone(s): %zu bytes guarded, %zu without the guard\n",
-                    std::is_same<S, float>::value ? "float" : "double", Mics, sizeof(sized<S, Mics>),
-                    sizeof(sized_bare<S, Mics>));
+        const std::size_t mics    = Mics; // lvalues: a cast of a constant to its own type is refused on 32-bit targets
+        const std::size_t guarded = sizeof(sized<S, Mics>);
+        const std::size_t bare    = sizeof(sized_bare<S, Mics>);
+        std::printf("[ howl guard ] %s, %u microphone(s): %u bytes guarded, %u without the guard\n",
+                    std::is_same<S, float>::value ? "float" : "double", static_cast<unsigned>(mics),
+                    static_cast<unsigned>(guarded), static_cast<unsigned>(bare));
     }
 
     // A guarded design holds its guard's policy, thresholds and detector: in double past 512 bytes,

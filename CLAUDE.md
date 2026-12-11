@@ -404,6 +404,22 @@ canary's name), which `ci.yml`'s claims job runs in the nightly and in a run on 
 014 and `requirements/prewhitening_kernel.sdoc`; MuTap's comments quote numbers from another host,
 its code at `c6ce7a7` giving here what the battery prints, and the tests quote both. The design's
 12.3 says which of MuTap's rows are not tests and where it differs from the design.
+Its fourth is written too: `feedback_loop<Canceller, Forward, MaxDelay, Aux>` (`catenae/feedback_loop.h`),
+a canceller and a forward chain closed around a loudspeaker path, frame-synchronous through a FIFO
+of B - 1 frames, its references the feeds of B + d frames ago, the loop period written into the
+canceller's design, refusing a `Forward` with a control; and the howl guard,
+`howl_guard<S, Mics, Detector>` (`catenae/howl_guard.h`), MuTap's guard held in the canceller's
+design and run in its block, its gains through catenae's log2 and exp2, the canceller's shadow
+ratio, readings, bus gain and events (`clear`, `begin_soundcheck`, `end_soundcheck`) with it. By the
+maintainer's choices of 2026-12-11 (the design's R and S) the detector is a template parameter, MuTap's
+carried into the battery alone (`tests/support/cancellers/howl_detector.h`) until 12.5's, and a
+guarded canceller is exempt from a configuration's 512 bytes (`is_chain`). Its battery is an image
+of its own, `catenae_tests_feedback`, with the battery's plate written from Dattorro's paper
+(`tests/support/cancellers/dattorro_plate.h`) and MuTap's guard rows carried
+(`guard_loop.h`, `guard_runs.h`, `howl_materials.h`, `howl_runs.h`, `reverb_rig.h`), each claim's
+canary there and its medians in `catenae_tests_feedback_claims`; its requirements are
+`requirements/feedback_loop.sdoc` and `howl_guard.sdoc`, CAT-CANCELLER-046 to 050 and
+CAT-CANCELLER-DESIGN-015 and 016. The design's 12.4 classes MuTap's rows and says where it differs.
 The three numbers of the design's 11.5 were measured on 2026-12-10 (MuTap's `pem_afc` `double`
 line on the M33 bisected to libgcc's soft-float subtraction, which misrounds at an exponent
 difference of 33; MuTap's battery on the hosted runner, 3,818 s serially; its bare-metal selection
@@ -879,7 +895,7 @@ asynchronous converter's banks, `src/async_bank_*.cpp`, `tablegen.AsyncBanksAreT
 junction, mailbox and analyzer contract pages, the glossary, the card and requirement conventions),
 `requirements/` the StrictDoc documents of the requirements, `docs/design/` the design documents
 a stage is written from (`svf.md`, `fft_lengths.md`; `control.md`, D61's, its first part built,
-and `cancellers.md`, D62's, its first three parts built),
+and `cancellers.md`, D62's, its first four parts built),
 `docs/assumptions.md` (AOU-nnn) and `docs/deviations.md` (DEV-nnn); `.github/workflows/` CI
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).
 `docs/sketches/config-state/` is still throwaway evidence for the plan: none of the above

@@ -21,7 +21,7 @@ number the design document quotes is printed by one of the commands below.
 | `counts_<key>.json` | What `count.py` wrote on each key. |
 | `table.py` | Prints those records as the document's tables, and the workloads that wrote the same bits. |
 | `CMakeLists.txt` | Builds the host programs and the workloads against a checkout with `key.patch` applied. |
-| `audit/` | The lead's checks for the audit of 2026-12-11 (`docs/audits/2026-12-11-key-design.md`), over the sketch as it was audited: `lead_stage.cpp`, `refusal_counts.sh`, and `expander_main.cpp` with its `CMakeLists.txt`, each keyed stage against its unkeyed self over the same signal. The record gives each command. The sketch is revised since (`docs/audits/2026-12-11-key-design-response.md`); `git show 691553f:docs/sketches/key/` holds it as audited. |
+| `audit/` | The lead's checks for the audit of 2026-12-11 (`docs/audits/2026-12-11-key-design.md`), over the sketch as it was audited: `lead_stage.cpp`, `refusal_counts.sh`, and `expander_main.cpp` with its `CMakeLists.txt`, each keyed stage against its unkeyed self over the same signal. The record gives each command. The sketch is revised since (`docs/audits/2026-12-11-key-design-response.md`); commit `00ada24` holds it as audited. |
 
 
 ## The commands

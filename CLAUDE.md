@@ -426,6 +426,14 @@ double (`link_gate.OscillatorImageHasNoSoftwareDouble`), and a fixture shows a d
 time links it where double is software (`link_gate.AnOscillatorRetunedAtRunTimeLinksSoftwareDouble`);
 the ratchet's 25 rows are `bench/icount/oscillator_main.cpp`'s, their baselines and the probe's
 ceilings Bench run 48702973388's.
+The key, a second audio signal a stage reads and does not output (a ducker's voice, a gate's
+kick), is designed in `docs/design/key.md`: the maintainer's K1 to K30 of 2026-12-11, over a
+throwaway sketch (`docs/sketches/key/`: a patch over the library, the keyed dynamics over its
+kernel, and their counts on four cores). It was audited the same day
+(`docs/audits/2026-12-11-key-design.md`, 6 major findings among 60; the lead's checks are
+`docs/sketches/key/audit/`), he took the record's seven choices as recommended (K31 to K37), and
+the design and its sketch are revised by them (`docs/audits/2026-12-11-key-design-response.md`).
+It is his to decide, as a decision numbered when it lands, its four pull requests in CC's row.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design
@@ -896,7 +904,7 @@ asynchronous converter's banks, `src/async_bank_*.cpp`, `tablegen.AsyncBanksAreT
 junction, mailbox and analyzer contract pages, the glossary, the card and requirement conventions),
 `requirements/` the StrictDoc documents of the requirements, `docs/design/` the design documents
 a stage is written from (`svf.md`, `fft_lengths.md`; `control.md`, D61's, its first part built;
-`oscillator.md`, its fourth step's, D62's),
+`oscillator.md`, its fourth step's, D62's; `key.md`, the key's, not yet decided),
 `docs/assumptions.md` (AOU-nnn) and `docs/deviations.md` (DEV-nnn); `.github/workflows/` CI
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).
 `docs/sketches/config-state/` is still throwaway evidence for the plan: none of the above

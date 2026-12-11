@@ -261,6 +261,15 @@ namespace detail {
     }
 
     template <typename T>
+    T canceller_shadow_ratio(T main, T shadow) noexcept {
+        constexpr T k_floor = T(1e-30); // a normal number in float too: below it, a power is 0
+        if (!(main > k_floor) && !(shadow > k_floor)) {
+            return T(1);
+        }
+        return main / (shadow + k_floor);
+    }
+
+    template <typename T>
     CATENAE_CANCELLER_SCALAR void canceller_nlms_norm(T* norm, const complex<T>* u, std::size_t half) noexcept {
         norm[0] += u[0].re * u[0].re;
         norm[half] += u[half].re * u[half].re;
@@ -418,6 +427,7 @@ namespace detail {
     template void canceller_smooth_power<T>(T&, T, T) noexcept;                                                        \
     template bool canceller_shadow_wins<T>(T, T, T, T) noexcept;                                                       \
     template T    canceller_explained<T>(T, T) noexcept;                                                               \
+    template T    canceller_shadow_ratio<T>(T, T) noexcept;                                                            \
     template void canceller_nlms_norm<T>(T*, const complex<T>*, std::size_t) noexcept;                                 \
     template T    canceller_nlms_power<T>(T*, const T*, std::size_t, T) noexcept;                                      \
     template void canceller_nlms_auto<T>(T*, const complex<T>*, std::size_t, T) noexcept;                              \

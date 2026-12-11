@@ -840,3 +840,80 @@ RATIONALE: >>>
 A chord's low partials need the warped model's resolution at the low end, in the open loop as in the
 closed one.
 <<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-046
+TITLE: A howl guard
+KIND: Promise
+WHEN: A Kalman canceller with a shadow holds a ``howl_guard`` as its ``Guard``.
+THEN: >>>
+Each block, after every microphone's cancellation, each microphone's residual goes through its
+detector with its A' and D, the guard updates, and each residual is scaled by its microphone's gains;
+the references and estimates are the unguarded canceller's, bit for bit, and each residual is the
+unguarded one's times its gain. A guard with the NLMS core, without a shadow, or of another count of
+microphones than the canceller's does not compile.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-047
+TITLE: The guard's shadow and its ratio
+KIND: Promise
+WHEN: A guarded canceller adapts.
+THEN: >>>
+Each block its core adapts, each microphone's shadow, MuTap's core at its defaults over the shadow's
+partitions with the spec's shadow transition, adapts on the pair the core adapts on, and never
+touches the main filter. D is the main residual's mean square smoothed over the guard's shadow time,
+over the shadow's: 1 where both are below 1e-30. A' is the variance's sum over its sum at reset,
+exactly 1 at reset.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-048
+TITLE: The guard's events and readings
+KIND: Promise
+WHEN: A guarded canceller's events are applied between calls, or its reading taken.
+THEN: >>>
+``clear``, ``begin_soundcheck`` and ``end_soundcheck`` are the guard's, acting from the next block,
+each the same bits however the calls are split around it. Each microphone's reading carries its
+guard's, the canceller's reading the attribution's fallbacks and whether a soundcheck samples, and
+``bus_gain()`` the last block's bus gain; without a guard, none.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-049
+TITLE: A guarded canceller's size
+KIND: Promise
+WHEN: A canceller holds a guard.
+THEN: >>>
+Its design holds the guard's policy, each microphone's thresholds and the detector's numbers, so a
+soundcheck's thresholds are written back by ``set_design()``, and the canceller is exempt from the
+limit of 512 bytes on a configuration as a holder is. Without a guard it is held to it.
+<<<
+RATIONALE: >>>
+On x86-64 the speech-prewhitened design with MuTap's detector is 544 bytes at one microphone and 680
+at eight in ``double``, 328 and 408 in ``float``; the maintainer chose to exempt it, keeping the
+thresholds in the design.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-050
+TITLE: Its A' on a held note
+KIND: Limit
+WHEN: >>>
+A guarded canceller, its guard ducking by 0 dB, runs MuTap's convergence scenes in its first phase's
+loop at the bound less 6 dB, in the studio and the cabin, over MuTap's seeds 1 to 3: a cold start on
+the voiced near end with the backing track, a held note, and a walk that swaps the path at 4 s.
+<<<
+THEN: >>>
+The median time A' first falls below -20 dB is within 1 s, each seed's at 0.557 to 0.580 s in the
+studio and 0.433 to 0.461 s in the cabin, MuTap's to the millisecond in both formats. On the held note A' stays above
+-20 dB on every seed for 3 s, its lowest -11.25 to -11.93 dB, within 0.72 dB of MuTap's. The block
+median of D stays below -0.5 dB from 2 s to the swap, at most -0.927 and -1.555 dB in ``float``
+(MuTap's -1.021 and -1.693) and -1.105 and -1.742 dB in ``double``, MuTap's, and rises past it within
+32 blocks of the swap: 17 and 8 blocks in ``float``, 12 and 9 in ``double``.
+<<<
+RATIONALE: >>>
+A' and D are what the guard reads: a held note must not pass for convergence, and a moved path must
+show in D before the guard trusts the old one. With a duck of 0 dB the guard's gains are exactly 1,
+so the loop is MuTap's and the figures are the statistics' alone.
+<<<

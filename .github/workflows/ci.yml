@@ -766,8 +766,10 @@ jobs:
   # nightly and in a run on demand that asks for them, each claim a CTest test (`claims.` before
   # its name), four at a time; the job keeps their JUnit record, which holds the medians each
   # claim prints, as an artifact. MuTap's claims took some 3,600 s serially on this runner (the
-  # design's 11.5), so the job has 100 minutes; the 40 of 12.3 take 163 s serially, 55 s four at
-  # a time on a host of four processors (`ctest --test-dir build -L claims --parallel 4`).
+  # design's 11.5), so the job has 100 minutes; the 77 of 12.4 take 572 s four at a time on a host
+  # of four processors (`ctest --test-dir build -L claims --parallel 4`), the longest 193 s, and
+  # this runner took up to 1.43 times as long on 12.3's (run 48697856786), so a claim's CTest
+  # limit is 900 s (tests/CMakeLists.txt).
   claims:
     needs: changes
     if: needs.changes.outputs.claims == 'true'

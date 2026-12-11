@@ -106,6 +106,11 @@ namespace detail {
     template <typename T>
     T canceller_explained(T estimate, T microphone) noexcept;
 
+    /// The shadow ratio D: the main residual's smoothed power over the shadow's plus 1e-30, or 1
+    /// where neither is above 1e-30.
+    template <typename T>
+    T canceller_shadow_ratio(T main, T shadow) noexcept;
+
     /// One spectrum's power into each bin's regressor power, `norm`.
     template <typename T>
     void canceller_nlms_norm(T* norm, const complex<T>* u, std::size_t half) noexcept;
@@ -173,6 +178,7 @@ namespace detail {
     extern template void canceller_smooth_power<T>(T&, T, T) noexcept;                                                 \
     extern template bool canceller_shadow_wins<T>(T, T, T, T) noexcept;                                                \
     extern template T    canceller_explained<T>(T, T) noexcept;                                                        \
+    extern template T    canceller_shadow_ratio<T>(T, T) noexcept;                                                     \
     extern template void canceller_nlms_norm<T>(T*, const complex<T>*, std::size_t) noexcept;                          \
     extern template T    canceller_nlms_power<T>(T*, const T*, std::size_t, T) noexcept;                               \
     extern template void canceller_nlms_auto<T>(T*, const complex<T>*, std::size_t, T) noexcept;                       \

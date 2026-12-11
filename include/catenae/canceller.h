@@ -1,7 +1,7 @@
 /// @file canceller.h
 /// @brief `canceller`: an adaptive canceller of the paths from its references to its
 /// microphones, a partitioned-block frequency-domain filter adapted by a Kalman filter or by
-/// NLMS, behind a prewhitening or none, in blocks.
+/// NLMS, behind a prewhitening or none, with a howl guard or none, in blocks.
 ///
 /// Each block of `Block` frames, each reference's last two blocks go through the forward
 /// transform into a ring of `Partitions` spectra; each microphone's estimate is the sum over the
@@ -22,7 +22,10 @@
 /// microphone a model of its residual's last window by linear prediction, each block it adapts:
 /// `lpc_prewhitening`; `speech_prewhitening`, with a pitch tap; or `warped_prewhitening`, over
 /// allpass sections (Harma and others, J. AES 48(11), 2000). The core adapts on the pair whitened
-/// by it; the cancellation is the raw pair's. MuTap's arithmetic, carried at c6ce7a7 (NOTICE.md).
+/// by it; the cancellation is the raw pair's. A howl guard (`howl_guard.h`, the Kalman core's alone)
+/// reads each microphone's residual, A' and the ratio D of its residual's smoothed power to a
+/// default shadow's adapted on the same pair, and scales the residual by its gain; its three events
+/// are the canceller's. MuTap's arithmetic, carried at c6ce7a7 (NOTICE.md).
 /// Every per-bin loop and sum is in the compiled core at contraction off, so on the own engines
 /// the output's bits are a function of the input and the design, in `float` on every target and
 /// in `double` where its arithmetic rounds correctly, MuTap's where it is MuTap's.
@@ -31,27 +34,32 @@
 /// |------------|-----------------------------------------------------------------------------------------------------|
 /// | Ports      | `port<S, Refs + Mics>` in; `port<S, Refs + 2 Mics>` out: the references, residuals, estimates       |
 /// | Ratio      | 1:1, input group `Block`, up to `Block - 1` frames behind, never ahead, quantum `Block`             |
-/// | Configured | a `canceller_design<S, Refs, Mics, Block, Core, Prewhitening>`; `set_design()` between calls        |
+/// | Configured | a `canceller_design<S, Refs, Mics, Block, Core, Prewhitening, Guard>`; `set_design()` between calls |
+/// | Size       | at most 512 bytes; with a guard, whose policy, thresholds and detector its design holds, exempt     |
 /// | State      | the block so far, each reference's ring, each microphone's filter and its core's state; with        |
-/// |            | a prewhitening each microphone's ring of whitened spectra, its residual's window, its histories     |
+/// |            | a prewhitening each microphone's ring of whitened spectra, its residual's window, its histories;    |
+/// |            | with a guard its shadow, its detectors, its modes, its gains and its soundcheck                     |
 /// | Workspace  | three frames of `Block + 1` bins, two blocks, the transforms' scratch, the model's fit              |
 /// | Latency    | nominal 0, no exact latency: a reference reaches its residual through taps 0 to P Block - 1         |
 /// | Tail       | (Partitions + 1) Block - 1 frames, exact and practical, for a finite filter; no residue             |
 /// | Readings   | `reading(state)`: per microphone the explained ratio, the uncertainty ratio or the IPC, the two     |
-/// |            | powers, the latch, the rescues, the transient gate and whether a block went non-finite; the blocks  |
+/// |            | powers, the latch, the rescues, the transient gate, whether a block went non-finite and the         |
+/// |            | guard's; the blocks; `bus_gain(state)`, the guard's last block's                                    |
+/// | Events     | with a guard: `clear`, `begin_soundcheck`, `end_soundcheck`, between calls, from the next block     |
 /// | Path       | `path(state, workspace, mic, ref, out)`: one path's `Partitions Block` taps, between calls;         |
 /// |            | checked at the boundary, `check::path_out_of_range`                                                 |
 /// | Refuses    | a block not a power of two from 16 to 2048, no partition, a shadow longer than the filter,          |
-/// |            | a prewhitening of another format or whose window holds less than two blocks                         |
+/// |            | a prewhitening of another format or whose window holds less than two blocks, a guard without        |
+/// |            | the Kalman core or a shadow                                                                         |
 /// | Formats    | float and double; at q31 its contract compiles and its arithmetic does not                          |
 /// | Limits     | identification, a path's change, the IPC and the regularization's scale as measured; G.168's        |
 /// |            | path change met without a suppressor; a flush adapts; a non-finite filter stays so; in a loop,      |
 /// |            | the stable gain each core adds behind each prewhitening, a burst and double talk as measured        |
 ///
-/// Its requirements, @reqref{CAT-CANCELLER-001} to @reqref{CAT-CANCELLER-045}, are in
+/// Its requirements, @reqref{CAT-CANCELLER-001} to @reqref{CAT-CANCELLER-050}, are in
 /// `requirements/canceller.sdoc`, its limits @reqref{CAT-CANCELLER-012} to @reqref{CAT-CANCELLER-016},
-/// @reqref{CAT-CANCELLER-022} to @reqref{CAT-CANCELLER-027} and @reqref{CAT-CANCELLER-030} to
-/// @reqref{CAT-CANCELLER-045}.
+/// @reqref{CAT-CANCELLER-022} to @reqref{CAT-CANCELLER-027}, @reqref{CAT-CANCELLER-030} to
+/// @reqref{CAT-CANCELLER-045} and @reqref{CAT-CANCELLER-050}.
 //
 // Copyright 2026 Timothy Place
 
@@ -63,6 +71,7 @@
 #include "catenae/detail/made.h"
 #include "catenae/detail/prewhitening_kernel.h"
 #include "catenae/fft.h"
+#include "catenae/howl_guard.h"
 #include "catenae/stage.h"
 
 CATENAE_BEGIN_NAMESPACE
@@ -71,23 +80,26 @@ CATENAE_BEGIN_NAMESPACE
 /// One microphone's reading. A core's own members are 0 or false under the other.
 template <typename T>
 struct canceller_microphone_reading {
-    T             explained;    ///< the last block's estimate power over its microphone power
-    T             uncertainty;  ///< Kalman: the variance's sum over its sum at reset
-    T             ipc;          ///< NLMS: the IPC of the last block that adapted, in [0, 1]
-    T             main_power;   ///< Kalman: the residual's block power, smoothed, where the shadow runs
-    T             shadow_power; ///< Kalman: the shadow's, likewise
-    std::uint32_t rescues;      ///< Kalman: the lifts so far
-    bool          latched;      ///< Kalman: whether the latch has certified convergence
-    bool          transient;    ///< NLMS: whether the transient gate held the last block that adapted
-    bool          non_finite;   ///< whether a block's sum went non-finite since reset
+    T                     explained;    ///< the last block's estimate power over its microphone power
+    T                     uncertainty;  ///< Kalman: the variance's sum over its sum at reset
+    T                     ipc;          ///< NLMS: the IPC of the last block that adapted, in [0, 1]
+    T                     main_power;   ///< Kalman: the residual's block power, smoothed, where the shadow runs
+    T                     shadow_power; ///< Kalman: the shadow's, likewise
+    std::uint32_t         rescues;      ///< Kalman: the lifts so far
+    bool                  latched;      ///< Kalman: whether the latch has certified convergence
+    bool                  transient;    ///< NLMS: whether the transient gate held the last block that adapted
+    bool                  non_finite;   ///< whether a block's sum went non-finite since reset
+    howl_guard_reading<T> guard;        ///< the howl guard's, where there is one
 };
 
 
 /// What a canceller reports: each microphone's reading and the blocks processed.
 template <typename T, std::size_t Mics>
 struct canceller_reading {
-    std::array<canceller_microphone_reading<T>, Mics> microphones; ///< in channel order
-    std::uint64_t                                     blocks;      ///< processed since reset
+    std::array<canceller_microphone_reading<T>, Mics> microphones;   ///< in channel order
+    std::uint64_t                                     blocks;        ///< processed since reset
+    std::uint32_t                                     fallbacks;     ///< the howl guard's attribution's
+    bool                                              soundchecking; ///< whether its soundcheck samples
 };
 
 
@@ -139,6 +151,20 @@ namespace detail {
     /// Nothing, without prewhitening.
     struct canceller_no_whitening {};
 
+    /// Nothing, without a howl guard.
+    struct canceller_no_guard_state {};
+
+    /// A canceller's guard's state over blocks of `Block` frames, or nothing.
+    template <typename Guard, std::size_t Block>
+    struct canceller_guard_state {
+        using type = typename Guard::template state<Block>;
+    };
+
+    template <std::size_t Block>
+    struct canceller_guard_state<no_guard, Block> {
+        using type = canceller_no_guard_state;
+    };
+
     CATENAE_BEGIN_FFT_NAMESPACE
 
     /// A canceller's workspace: three frames, two blocks, the transforms' scratch where the engine
@@ -185,6 +211,9 @@ class canceller {
                   "transforms 2 Block");
     static_assert(Partitions >= 1, "catenae: a canceller's filter has a partition at least");
     static_assert(ShadowPartitions <= Partitions, "catenae: a canceller's shadow has at most its partitions");
+    static constexpr bool k_guarded = !std::is_same<Guard, no_guard>::value;
+    static_assert(!k_guarded || ShadowPartitions >= 1,
+                  "catenae: a howl guard reads the shadow ratio: a canceller with one has a shadow");
 
   public:
     using input_port   = port<S, Refs + Mics>;     ///< refs, then mics
@@ -193,6 +222,10 @@ class canceller {
     using spec_type    = typename design_type::spec_type;                                   ///< what make() takes
     using real         = detail::canceller_real_t<S>;                                       ///< its arithmetic
     using reading_type = canceller_reading<real, Mics>;                                     ///< what it reports
+    using guard_type   = Guard;                                                             ///< its howl guard
+    static constexpr std::size_t references   = Refs;                                       ///< its references
+    static constexpr std::size_t microphones  = Mics;                                       ///< its microphones
+    static constexpr std::size_t block_frames = Block;                                      ///< its block
 
   private:
     using value_type   = storage_t<S>;
@@ -276,13 +309,14 @@ class canceller {
         std::array<real, k_pitch_ring>         pitch_ring;   ///< speech: each filter's short-term residuals
         std::array<std::uint32_t, k_pitch_at>  pitch_at;     ///< their next slots
         std::array<std::uint32_t, k_rings>     narrowband;   ///< the narrowband guard's count, by ring
-        std::array<detail::canceller_counters<real>, Mics> counters;   ///< each microphone's latch and rescues
-        real                                               floor;      ///< the receive tracker's floor
-        real                                               prior_sum;  ///< a microphone's variance summed at reset
-        std::uint64_t                                      blocks;     ///< processed since reset
-        std::uint32_t                                      count;      ///< frames in `held`, below Block
-        std::uint32_t                                      head;       ///< the ring's newest slot
-        std::uint32_t                                      white_head; ///< the prewhitened rings' newest slot
+        std::array<detail::canceller_counters<real>, Mics> counters;      ///< each microphone's latch and rescues
+        real                                               floor;         ///< the receive tracker's floor
+        real                                               prior_sum;     ///< a microphone's variance summed at reset
+        std::uint64_t                                      blocks;        ///< processed since reset
+        std::uint32_t                                      count;         ///< frames in `held`, below Block
+        std::uint32_t                                      head;          ///< the ring's newest slot
+        std::uint32_t                                      white_head;    ///< the prewhitened rings' newest slot
+        typename detail::canceller_guard_state<Guard, Block>::type guard; ///< the howl guard's
     };
 
     /// What a call needs.
@@ -347,13 +381,18 @@ class canceller {
             }
             st.prior_sum = detail::canceller_sum(st.variance.data(), k_cells * k_bins);
             if constexpr (ShadowPartitions > 0) {
+                // The guard's shadow is MuTap's at its defaults, the comparator the core's clone.
+                const real initial = k_guarded ? real(1) : n.initial_uncertainty;
+                const real decay   = k_guarded ? real(1) : n.uncertainty_decay;
                 std::fill(st.shadow.filter.begin(), st.shadow.filter.end(), complex_type{real(0), real(0)});
                 for (std::size_t m = 0; m < Mics; ++m) {
                     detail::canceller_reset_variance(st.shadow.variance.data() + m * k_shadows * k_bins, Refs,
-                                                     ShadowPartitions, k_bins, n.initial_uncertainty,
-                                                     n.uncertainty_decay);
+                                                     ShadowPartitions, k_bins, initial, decay);
                 }
             }
+        }
+        if constexpr (k_guarded) {
+            m_design.guard().reset(st.guard);
         }
     }
 
@@ -446,9 +485,49 @@ class canceller {
             o.rescues      = c.rescues;
             o.latched      = c.latched;
             o.non_finite   = c.non_finite;
+            if constexpr (k_guarded) {
+                o.guard = Guard::reading(st.guard, m);
+            }
         }
         r.blocks = st.blocks;
+        if constexpr (k_guarded) {
+            r.fallbacks     = Guard::fallbacks(st.guard);
+            r.soundchecking = Guard::soundchecking(st.guard);
+        }
         return r;
+    }
+
+    /// The last block's bus gain, `Block` values, the deepest duck among the microphones; none
+    /// without a guard.
+    static const real* bus_gain(const state& st) noexcept {
+        if constexpr (k_guarded) {
+            return Guard::bus(st.guard);
+        }
+        else {
+            static_cast<void>(st);
+            return nullptr;
+        }
+    }
+
+    /// The howl guard's back-off cleared: no strike, a level of 0 dB, the latch released. An
+    /// event: between calls, acting from the next block.
+    void clear(state& st) const noexcept {
+        static_assert(k_guarded, "catenae: a canceller without a howl guard has no events");
+        m_design.guard().clear(st.guard);
+    }
+
+    /// The howl guard's soundcheck starts sampling each microphone's D and A' from the next block.
+    /// An event.
+    void begin_soundcheck(state& st) const noexcept {
+        static_assert(k_guarded, "catenae: a canceller without a howl guard has no events");
+        m_design.guard().begin_soundcheck(st.guard);
+    }
+
+    /// The soundcheck ends: its statistics and suggested thresholds into each microphone's reading.
+    /// An event.
+    void end_soundcheck(state& st) const noexcept {
+        static_assert(k_guarded, "catenae: a canceller without a howl guard has no events");
+        m_design.guard().end_soundcheck(st.guard);
     }
 
     /// The taps of the path from reference `ref` to microphone `mic`, `Partitions Block` of them
@@ -591,9 +670,9 @@ class canceller {
     /// @return the error spectrum's DC, or the residual's power where it does not adapt, for the
     /// non-finite test.
     template <std::size_t Parts>
-    real filter_block(const pair& on, workspace& ws, complex_type* w, real* variance, real* noise, real transition,
-                      bool adapting, const real* discount) const noexcept {
-        const canceller_numbers<real>& n = m_design.numbers();
+    static real filter_block(const pair& on, workspace& ws, complex_type* w, real* variance, real* noise,
+                             real transition, bool adapting, const real* discount,
+                             const canceller_numbers<real>& n) noexcept {
         estimate<Parts>(on, ws, w);
         if (!adapting) {
             return detail::canceller_energy(ws.residual.data(), Block);
@@ -724,7 +803,64 @@ class canceller {
                 microphone(st, ws, m, !n.adapt, false, mean, to);
             }
         }
+        if constexpr (k_guarded) {
+            guard_block(st, to);
+        }
         ++st.blocks;
+    }
+
+    /// The howl guard's shadow of microphone m over the pair its core adapts on: MuTap's at its
+    /// defaults, adapting each block the core adapts, and both residuals' mean squares smoothed.
+    /// The core's residual is in the workspace, and the shadow's is left there.
+    void guard_shadow(state& st, workspace& ws, std::size_t m, const pair& on) const noexcept {
+        if constexpr (k_guarded && ShadowPartitions > 0) {
+            const canceller_numbers<real>& n = m_design.numbers();
+            // The default configuration of MuTap's core: smoothing 0.9, regularization 1e-12, no
+            // transient floor, constrained; its transition the spec's.
+            constexpr canceller_numbers<real> k_shadow{
+                real(0.9995), real(0.9), real(1), real(1), real(1e-12), real(0), real(0), real(0), real(0), 187u, true,
+                true,         real(0),   1u,      real(0), real(0),     1u,      0u,      real(0), real(0), 1u};
+            constexpr real                    k_mean = real(1) / real(Block);
+            const real                        a      = m_design.guard().numbers().shadow_smoothing;
+            detail::canceller_counters<real>& c      = st.counters[m];
+            const real                        main   = detail::canceller_energy(ws.residual.data(), Block) * k_mean;
+            static_cast<void>(filter_block<ShadowPartitions>(on, ws, st.shadow.filter.data() + m * k_shadows * k_bins,
+                                                             st.shadow.variance.data() + m * k_shadows * k_bins,
+                                                             st.shadow_noise.data() + m * k_bins, n.shadow_transition,
+                                                             true, nullptr, k_shadow));
+            const real shadow = detail::canceller_energy(ws.residual.data(), Block) * k_mean;
+            detail::canceller_smooth_power(c.main_power, main, a);
+            detail::canceller_smooth_power(c.shadow_power, shadow, a);
+        }
+        else {
+            static_cast<void>(st);
+            static_cast<void>(ws);
+            static_cast<void>(m);
+            static_cast<void>(on);
+        }
+    }
+
+    /// The howl guard's block: each microphone's residual through its detector with its A' and D,
+    /// the guard's update, and each residual scaled by its gains.
+    void guard_block(state& st, value_type* to) const noexcept {
+        if constexpr (k_guarded) {
+            const Guard& g = m_design.guard();
+            for (std::size_t m = 0; m < Mics; ++m) {
+                const detail::canceller_counters<real>& c = st.counters[m];
+                const real                              a =
+                    detail::canceller_sum(st.variance.data() + m * k_cells * k_bins, k_cells * k_bins) / st.prior_sum;
+                const real d = detail::canceller_shadow_ratio(c.main_power, c.shadow_power);
+                g.analyze(st.guard, m, to + Refs + m, k_out, a, d);
+            }
+            g.update(st.guard);
+            for (std::size_t m = 0; m < Mics; ++m) {
+                Guard::apply(st.guard, m, to + Refs + m, to + Refs + m, k_out);
+            }
+        }
+        else {
+            static_cast<void>(st);
+            static_cast<void>(to);
+        }
     }
 
     /// The Kalman core's gates on ring q, before the microphones that read it: the novelty
@@ -782,7 +918,7 @@ class canceller {
             static_cast<void>(mean);
             tested = filter_block<Partitions>(raw(st, m), ws, st.filter.data() + m * k_cells * k_bins,
                                               st.variance.data() + m * k_cells * k_bins, st.noise.data() + m * k_bins,
-                                              n.transition, !frozen, discount(st, 0));
+                                              n.transition, !frozen, discount(st, 0), n);
         }
         else {
             tested = nlms_block(st, ws, raw(st, m), 0, m, !frozen, mean);
@@ -790,6 +926,11 @@ class canceller {
         c.non_finite = c.non_finite || !detail::canceller_finite(tested);
         write_frames(st, ws, m, to);
         explain(st, ws, m);
+        if constexpr (k_guarded) {
+            if (m_design.numbers().adapt) {
+                guard_shadow(st, ws, m, raw(st, m));
+            }
+        }
         if constexpr (k_kalman) {
             rescue(st, ws, m, frozen, active);
         }
@@ -858,9 +999,13 @@ class canceller {
         if constexpr (k_kalman) {
             const canceller_numbers<real>& n      = m_design.numbers();
             const bool                     frozen = kalman_gates(st, on, m);
-            return filter_block<Partitions>(on, ws, st.filter.data() + m * k_cells * k_bins,
-                                            st.variance.data() + m * k_cells * k_bins, st.noise.data() + m * k_bins,
-                                            n.transition, !frozen, discount(st, m));
+            const real                     tested = filter_block<Partitions>(
+                on, ws, st.filter.data() + m * k_cells * k_bins, st.variance.data() + m * k_cells * k_bins,
+                st.noise.data() + m * k_bins, n.transition, !frozen, discount(st, m), n);
+            if constexpr (k_guarded) {
+                guard_shadow(st, ws, m, on);
+            }
+            return tested;
         }
         else {
             const real mean = regressors(st, ws, on, m);
@@ -1020,7 +1165,7 @@ class canceller {
             static_cast<void>(filter_block<ShadowPartitions>(
                 raw(st, m), ws, st.shadow.filter.data() + m * k_shadows * k_bins,
                 st.shadow.variance.data() + m * k_shadows * k_bins, st.shadow_noise.data() + m * k_bins,
-                n.shadow_transition, !frozen, shadowed));
+                n.shadow_transition, !frozen, shadowed, n));
         }
         else {
             static_cast<void>(st);
@@ -1049,6 +1194,13 @@ template <typename S, std::size_t Refs, std::size_t Mics, std::size_t Block, std
           typename Prewhitening, typename Guard, std::size_t ShadowPartitions>
 struct is_stage<canceller<S, Refs, Mics, Block, Partitions, Core, Prewhitening, Guard, ShadowPartitions>>
 : std::true_type {};
+
+/// A canceller with a howl guard holds the guard's policy, thresholds and detector in its design, and
+/// is exempt from the limit of 512 bytes as a holder is.
+template <typename S, std::size_t Refs, std::size_t Mics, std::size_t Block, std::size_t Partitions, typename Core,
+          typename Prewhitening, typename Guard, std::size_t ShadowPartitions>
+struct is_chain<canceller<S, Refs, Mics, Block, Partitions, Core, Prewhitening, Guard, ShadowPartitions>>
+: std::integral_constant<bool, !std::is_same<Guard, no_guard>::value> {};
 
 
 CATENAE_END_NAMESPACE

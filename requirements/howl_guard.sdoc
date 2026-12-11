@@ -1,0 +1,251 @@
+[DOCUMENT]
+TITLE: howl_guard
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``howl_guard`` (``include/catenae/howl_guard.h``) promises: a canceller's per-microphone gain
+over its convergence and a howl detector on each residual, MuTap's guard carried at c6ce7a7, its
+comparisons in the linear domain and its ramps through catenae's own log2 and exp2.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HOWL-GUARD-001
+TITLE: The guard's design
+KIND: Promise
+WHEN: >>>
+``make(spec, rate, block)`` is given a policy, a shadow's time and a detector's spec, or
+``from_table(numbers, detector)`` numbers already made.
+<<<
+THEN: >>>
+``make()`` gives each threshold in decibels as a power ratio, each time as blocks (MuTap's
+``ceil(seconds / tick - 1e-6)``, at least 1) and each ramp as frames, rounded; it refuses a member
+that is not finite, a rate, a block or a shadow's time not above 0 as invalid, a member outside
+MuTap's range or a count of strikes outside 1 to 16 as out of range, and what the detector's
+``make()`` refuses. ``from_table()`` holds the numbers to what ``make()`` makes: a table that fails
+does not initialise a constant, and at run time reaches the handler as ``check::table_rejected``.
+Each microphone starts at the policy's thresholds; ``with_thresholds()`` gives one its own, clamped
+as MuTap clamps them.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HOWL-GUARD-002
+TITLE: Arming, and the declaration
+KIND: Promise
+WHEN: The guard runs from reset.
+THEN: >>>
+Every microphone is arming, at the arming gain (minus ``arming_duck_db``, or the cap where that is
+lower) at once. It declares, and opens at its restore level, once its verdict (D and A' each below
+its microphone's threshold) has held for the release hold and its detector has given no verdict for
+the quiet time; a trip while arming is a strike that does not latch, and starts the hold again.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HOWL-GUARD-003
+TITLE: A trip ducks
+KIND: Promise
+WHEN: >>>
+The detector's level catch fires, or its growth while the verdict is not ok, on an open, releasing
+or latched microphone.
+<<<
+THEN: >>>
+The microphone ducks to ``duck_db`` under its restore target, its gain ramped over the attack frames
+linearly in decibels and landing on the target exactly; growth while the verdict is ok ducks nothing
+and is counted as a hint. Each rise ramps over the release frames the same way.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HOWL-GUARD-004
+TITLE: The release and the re-arm
+KIND: Promise
+WHEN: A microphone is ducked.
+THEN: >>>
+It releases once its verdict has held for the release hold and its detector is quiet, and not
+before; a trip holds it ducked and starts its timer again. Without that, it re-arms on a timer,
+``rearm_timeout`` times 2 to its strikes, once quiet, and after a re-arm the lost verdict waits for
+the verdict held before it can duck again, so that a re-arm does not pump.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HOWL-GUARD-005
+TITLE: The lost verdict
+KIND: Promise
+WHEN: A declared microphone has seen its verdict ok since it last ducked, and then not ok.
+THEN: >>>
+After the trip hold of blocks not ok it ducks, once; in probation, the blocks after it opened, that
+is a strike where the policy says so.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HOWL-GUARD-006
+TITLE: Strikes, the latch, and clear
+KIND: Promise
+WHEN: A microphone trips in probation, or while releasing.
+THEN: >>>
+That is a strike: its restore level falls by ``strike_db`` a strike, and its re-arm's time doubles.
+Outside arming, the last of ``max_strikes`` latches it at its level (or the cap); latched, it leaves
+only after its verdict was lost and held again. Open for ``strike_decay`` without a trip, a strike
+decays. The event ``clear`` takes every strike and the level back to 0, releases the latch and
+starts arming's timeout again.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HOWL-GUARD-007
+TITLE: Arming's timeout and the cap
+KIND: Promise
+WHEN: A microphone arms for ``arming_timeout`` without a declaration.
+THEN: >>>
+It is unprotected: without a cap it stays at the arming gain, and nothing opens without a
+declaration; with a cap, once quiet, it opens under the cap, and declares and releases to its level
+once its verdict holds. A cap removed sends every microphone that has not declared back to arming.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HOWL-GUARD-008
+TITLE: A restart, and the watchdog
+KIND: Promise
+WHEN: >>>
+A microphone's A' falls below its threshold and then reaches the restart's, or a block's residual or
+statistics are not finite.
+<<<
+THEN: >>>
+The canceller restarted: the microphone arms again, its declaration, latch and timeout forgotten and
+its strikes kept. A block that is not finite does the same, its detector reset, its verdict a finite
+not ok, and is counted in its reading.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HOWL-GUARD-009
+TITLE: Several microphones
+KIND: Promise
+WHEN: A block trips with several microphones.
+THEN: >>>
+The trip goes to each microphone whose band at the peak of the loudest tripping one is within
+``attribution_db`` of the loudest there; if one left out still trips a window later, to every one,
+counted as a fallback. The bus gain is each frame's deepest duck among the microphones ducked or
+releasing, each relative to its restore target, and 1 where none is.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HOWL-GUARD-010
+TITLE: The soundcheck
+KIND: Promise
+WHEN: The events ``begin_soundcheck`` and then ``end_soundcheck`` are applied between calls.
+THEN: >>>
+From the next block each microphone's D and A' are sampled once a block into histograms of 0.1 dB
+bins, for the policy's window or until the end; the end gives each microphone's medians, 95th
+percentiles and maxima, bin centres, and the thresholds they suggest, each median and its margin
+clamped, and the guard runs on its thresholds until the host writes them back by
+``with_thresholds()``, from the next block, the lost verdict then needing an ok under them first.
+Each event's output is the same bits however the calls are split around it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HOWL-GUARD-011
+TITLE: The guard in a loop
+KIND: Limit
+WHEN: >>>
+A guarded canceller behind the speech cascade runs in MuTap's guard scenes, closed around the
+battery's rooms with MuTap's detector carried as it is.
+<<<
+THEN: >>>
+Its decisions are those its tests print, moved from MuTap's by the comparisons made in the linear
+domain and by the loop period of the design's delay: each row's figure in its test. A late howl
+after a walk is caught, the guarded loop holding no howl block where its unguarded twin howls; a
+louder coupling ducks every run and re-arms, its level not below -6 dB; a gap in a song restarts
+nothing; the cost on stable material is no duck and a loudest residual under +25 dB; and a soundcheck
+on stable material suggests a shadow ratio's threshold under -1.235 dB, with no howl.
+<<<
+RATIONALE: >>>
+The rows are MuTap's guard scenes at c6ce7a7, over its seed sets. The loop's period is B + d, 448
+frames where MuTap's detector read 480: catenae's loop is B - 1 frames late itself, so the room's
+delay is 417 to keep MuTap's path. The figures that moved, the cabin's louder coupling (6 strikes
+and 2 latched where MuTap's had 5 and 1), the two-microphone attribution and the late howl's strikes,
+are within a run's variation.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HOWL-GUARD-012
+TITLE: The bus gain behind a plate
+KIND: Limit
+WHEN: >>>
+A loop whose ``Forward`` ends in the battery's plate, written from Dattorro's paper, trips its guard
+on a howl.
+<<<
+THEN: >>>
+Half a second after the trip the feeds are lower with the bus gain than without it: 19.92 dB in the
+cabin, the plate's mid return at decay 0.5 and wet 0.5 (MuTap's 19.40), and 18.84 dB a second after
+it (MuTap's 15.14). The trip comes 0.084 s after a step of +12 dB, and the feeds are more than 10 dB
+lower with the bus gain at both times.
+<<<
+RATIONALE: >>>
+A howl ducked at the microphone keeps ringing in a charged reverb; the bus gain ducks what comes out.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HOWL-GUARD-013
+TITLE: A cold start
+KIND: Limit
+WHEN: >>>
+A guarded loop around ``canceller_spec::feedback(48000, 64)`` with MuTap's detector starts from
+reset at the canceller's limit less 6 dB, over MuTap's seed sets.
+<<<
+THEN: >>>
+With a backing track every run declares, its median time to open under 3 s (1.78, 1.77 and 2.07 s,
+MuTap's), and no block reaches the howl rule of 40 dB. Without the track and with a cap, every run
+opens capped no sooner than 1.5 blocks before 10 s and at a median under 11 s, and is unprotected from
+then on. Without a cap it stays arming or declares, never capped, unprotected from 10 s within
+0.01 s. At 3 and 6 dB over the dry limit every run declares and none howls.
+<<<
+RATIONALE: >>>
+Arming holds the gain low until the canceller has identified the room; the cap and its timeout are
+what let a host open a loop whose verdict never comes.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HOWL-GUARD-014
+TITLE: Above the canceller's limit
+KIND: Limit
+WHEN: The gain is 6 dB over the converged canceller's limit from reset, over MuTap's seed sets.
+THEN: >>>
+The guarded loop has no howl block, where its unguarded twin howls in at least one run: 3 of 6, 575
+blocks, MuTap's.
+<<<
+RATIONALE: >>>
+Above the limit only the guard keeps the loop from howling.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HOWL-GUARD-015
+TITLE: A release after a walk
+KIND: Limit
+WHEN: The room changes under an open guard, over MuTap's seed sets.
+THEN: >>>
+The guard releases at a median more than 0.5 s after the misalignment oracle has reconverged: 1.59 s
+at the factory thresholds (MuTap's 1.59) and 1.72 s after a soundcheck (MuTap's 1.74), and no howl
+block follows.
+<<<
+RATIONALE: >>>
+A guard that released before the canceller had learned the new room would open a loop it cannot
+hold.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HOWL-GUARD-016
+TITLE: Attribution between two microphones
+KIND: Limit
+WHEN: >>>
+One of two microphones' paths becomes four times louder, over MuTap's seed sets.
+<<<
+THEN: >>>
+Every run trips, and the first trip ducks the forced microphone alone in more than half the runs (6
+of 8, MuTap's 7); the other microphone is ducked alone in at most 2 of 8 (0 measured), there are at
+most 24 howl blocks (0 measured, MuTap's 1), and no howl lasts 0.1 s.
+<<<
+RATIONALE: >>>
+A guard that ducked the wrong microphone would leave the howl running.
+<<<

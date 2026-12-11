@@ -98,7 +98,14 @@ function(catenae_add_gtest_executable target)
         if(NOT "claims" IN_LIST arg_LABELS)
             set_property(GLOBAL APPEND PROPERTY CATENAE_TEST_IMAGES ${target})
         endif()
-        set(_props TIMEOUT 300)
+        # A claim's limit is 900 s: the longest ran 193 s four at a time on a host of four
+        # processors, and the claims job's runner took up to 1.43 times as long on 12.3's
+        # (docs/design/cancellers.md 12.4).
+        if("claims" IN_LIST arg_LABELS)
+            set(_props TIMEOUT 900)
+        else()
+            set(_props TIMEOUT 300)
+        endif()
         if(arg_LABELS)
             list(APPEND _props LABELS "${arg_LABELS}")
         endif()
@@ -377,6 +384,20 @@ catenae_add_gtest_executable(catenae_tests_canceller
         test_prewhitening.cpp)
 target_include_directories(catenae_tests_canceller PRIVATE support fixtures)
 
+# The loop and its guard: feedback_loop, the howl guard over MuTap's detector carried into the
+# battery (support/cancellers/howl_detector.h), the guarded canceller's statistics, and the plate the
+# battery writes from Dattorro's paper. An image of its own.
+catenae_add_gtest_executable(catenae_tests_feedback
+    SOURCES
+        support/catenae_test/check_trap.cpp
+        support/catenae_test/floating_point.cpp
+        test_feedback_loop.cpp
+        test_howl_guard.cpp
+        test_howl_guard_loop.cpp
+        test_howl_guard_statistics.cpp
+        test_reverb_plate.cpp)
+target_include_directories(catenae_tests_feedback PRIVATE support fixtures)
+
 # The cancellers' claims (CATENAE_BUILD_CLAIMS, the claims job alone): each a median over seed sets,
 # built from the same sources as the canceller image's canaries with CATENAE_TEST_CLAIMS defined.
 # The feedback claims are the closed loop's, the echo claims the open loop's.
@@ -390,9 +411,17 @@ if(CATENAE_BUILD_CLAIMS)
             test_canceller_kalman_loop.cpp
             test_canceller_pem.cpp
             test_canceller_rooms.cpp
+            test_feedback_loop.cpp
+            test_howl_guard_loop.cpp
+            test_howl_guard_statistics.cpp
+            test_reverb_plate.cpp
         LABELS claims)
     target_include_directories(catenae_tests_feedback_claims PRIVATE support fixtures)
     target_compile_definitions(catenae_tests_feedback_claims PRIVATE CATENAE_TEST_CLAIMS=1)
+    # The plate's claim runs its seed sets on up to four threads.
+    if(Threads_FOUND)
+        target_link_libraries(catenae_tests_feedback_claims PRIVATE Threads::Threads)
+    endif()
     catenae_add_gtest_executable(catenae_tests_echo_claims
         SOURCES
             support/catenae_test/check_trap.cpp

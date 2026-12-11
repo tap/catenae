@@ -689,9 +689,9 @@ driver is taught with the harness (3.11).
 The row for `feedback_loop<Canceller, Forward, MaxDelay, Aux>` is the cancellers' design's
 (`docs/design/cancellers.md` 7.3), added here because that design landed second (8.5). From
 outside the loop is one leaf for 3.6's rule, frame-synchronous at a ratio of 1, as `steady` is.
-Its message and compile-fail case are written by whichever is built second, this work's step 1 or
-the cancellers' fourth pull request; until step 1, a call of the loop around a controlled `Forward`
-does not compile, since the loop calls a `run` of four arguments (3.2).
+Its message and compile-fail case were written by whichever was built second, which was the
+cancellers' fourth pull request: the loop's `static_assert` and
+`tests/compile_fail/control_in_feedback_loop.cpp` (CAT-FEEDBACK-LOOP-001).
 
 ### 3.11 The generic harness
 
@@ -804,8 +804,8 @@ member (`inner()`, `generator()`, `weighting()`), and `emit`'s and `inject`'s st
 generator's own; their rows, with the member of each one's state that holds the inner state,
 were not compiled for this document. They are written and run in step 1 with the five, and a
 voice triggered by an event (8.3) is the first to need `emit`'s. The row for `feedback_loop` is the
-cancellers' design's (`docs/design/cancellers.md` 7.6), added as that design landed second, and is
-written and run with the loop, in the cancellers' fourth pull request.
+cancellers' design's (`docs/design/cancellers.md` 7.6), added as that design landed second, and was
+written and run with the loop, in the cancellers' fourth pull request (`tests/test_feedback_loop.cpp`).
 
 `catenae::stage<T>(chain)` is in the namespace for code where the chain's type depends on a
 template parameter (CAT-CHAIN-020); `stage_state` has no such form, and this design adds none.

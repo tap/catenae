@@ -1,0 +1,210 @@
+[DOCUMENT]
+TITLE: feedback_loop
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``feedback_loop`` (``include/catenae/feedback_loop.h``) promises: a canceller and a forward
+chain closed around a loudspeaker path, the feeds written back as the canceller's references, as
+MuTap's ``afc_chain`` at c6ce7a7.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-LOOP-001
+TITLE: Its type
+KIND: Promise
+WHEN: ``feedback_loop<Canceller, Forward, MaxDelay, Aux>`` is formed.
+THEN: >>>
+Its input is ``port<S, Mics + Aux>`` and its output ``port<S, R>``, R the canceller's references.
+``Forward`` reads ``port<S, R + 2 Mics>`` and writes ``port<S, R>``, at 1:1, frame-synchronous or a
+block stage whose input group and quantum divide the canceller's block; any other does not compile,
+and a ``Forward`` with a control does not, with ``catenae: feedback_loop<> carries no control``.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-LOOP-002
+TITLE: One block
+KIND: Promise
+WHEN: A block of B frames has been gathered, the loop closed.
+THEN: >>>
+In order: the references are the feeds of B + d frames ago, silence before the first; the canceller
+runs on them and the block's microphones; ``Forward`` runs on its output; the guard's bus gain, where
+the canceller has a guard, scales the feeds; the aux channels are mixed in by the design's
+``mix_design``; and the feeds are written out and into the ring. The output is the same bits as those
+parts run by hand.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-LOOP-003
+TITLE: Frame by frame
+KIND: Promise
+WHEN: It runs from reset, in any pattern of calls.
+THEN: >>>
+Every call of n frames writes n, input group 1, no shortfall, no lead; the feeds of a block leave
+B - 1 frames after its last frame, behind B - 1 frames of silence at reset. Its latency is nominal
+B - 1 and ``Forward``'s, ``Forward``'s deviation, with no exact latency. Any split of the input into
+calls gives the same bits.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-LOOP-004
+TITLE: Its design
+KIND: Promise
+WHEN: ``make(canceller, forward, spec)`` is given a spec, or the constructor and ``set_design()`` a design.
+THEN: >>>
+``make()`` takes the delay to frames, rounded half up, and refuses a rate not above 0 or a delay
+not finite or below 0 as invalid, and a delay past ``MaxDelay`` as out of range. The constructor and
+``set_design()`` refuse a delay past ``MaxDelay`` as ``check::table_rejected``. A design set between
+calls applies from the next block, the ring and the canceller kept.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-LOOP-005
+TITLE: The loop period
+KIND: Promise
+WHEN: ``make()`` makes a loop, or ``set_design()`` sets a design.
+THEN: >>>
+It writes the loop period, B + d frames and ``Forward``'s nominal latency rounded, into the
+canceller's design, which a guard's detector reads; without a guard the design is unchanged.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-LOOP-006
+TITLE: Open
+KIND: Promise
+WHEN: The design's ``closed`` is false.
+THEN: >>>
+The canceller does not run and its state is untouched: ``Forward`` reads silence as the references,
+each microphone as its residual and no estimate, and no bus gain is applied. The loop is then
+``Forward`` behind B - 1 frames: its tails are B - 1 and ``Forward``'s, its residue ``Forward``'s,
+and after any input within full scale and its tail of zeros its output is within that residue. A
+closed loop runs on its own model of the room with its microphones silent, so its tail is not a
+property of its parts, and a caller opens it before a flush.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-LOOP-007
+TITLE: The bus gain and the aux channels
+KIND: Promise
+WHEN: The loop is closed around a guarded canceller, or has aux channels.
+THEN: >>>
+Each feed is ``Forward``'s output times that block's bus gain, the canceller's guard's, and then
+the aux channels' mix, which ramps over its design's frames when the design changes, as ``mix``
+does; at a unity matrix the feed is ``Forward``'s output plus the aux channel, bit for bit.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-LOOP-008
+TITLE: Reaching inside
+KIND: Promise
+WHEN: A host reads or sets a part between calls.
+THEN: >>>
+``canceller()`` and ``forward()`` give the parts, ``canceller_state()`` and ``forward_state()``
+their states, so the canceller's reading, its path and its events, and a stage of ``Forward`` by
+``apply_design``, are reached as a chain's stages are. Its 512 bytes follow its parts': it is
+exempt where the canceller or ``Forward`` is.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-LOOP-009
+TITLE: The direct path's alignment
+KIND: Limit
+WHEN: >>>
+A loop around ``canceller<float, 1, 1, 64, 16, kalman, speech_prewhitening<float>>`` with ``MaxDelay``
+480 runs closed for 1,500 blocks of speech at the exact limit less 6 dB, around a room whose
+electrical delay is 417 frames (480 less B - 1), its forward the residual under a gain, at a design
+delay of 384 frames and at 0.
+<<<
+THEN: >>>
+Its loop period is 448 frames. The filter's largest tap stands at the room's largest tap plus 32 at a
+delay of 384 and plus 416 at a delay of 0, within 4 taps: 83 and 467 in the cabin, as MuTap's. Over
+five seed sets the median stable gain added aligned is at least the unaligned one: +19.45 against
++15.94 dB in the cabin (MuTap's +19.80 and +16.29) and +21.91 against +16.99 dB in mt9 (MuTap's
++21.91 and +16.29).
+<<<
+RATIONALE: >>>
+The reference's delay puts the direct path at the filter's margin of 32 taps; without it the path
+lands 416 taps in, and the loop holds about 3.5 dB less gain. The loop period is 448 where MuTap's
+was 480: catenae's loop is B - 1 frames late itself, so the room's delay is 417 to keep MuTap's path.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-LOOP-010
+TITLE: Two microphones in a loop
+KIND: Limit
+WHEN: >>>
+A loop around ``canceller<float, 1, 2, 64, 16, kalman, speech_prewhitening<float>>``, its forward the
+two residuals summed under a gain, runs closed for 1,500 blocks: microphone 0 hears the cabin and
+microphone 1 mt5, each with its own speech, at the exact limit of the two rooms' sum less 6 dB and a
+design delay of 384.
+<<<
+THEN: >>>
+The feed stays finite, its largest block's RMS below 100. Each microphone's filter converges, its
+uncertainty below -16 dB and its misalignment below -4 dB: over five seed sets -19.04 to -19.31 and
+-18.76 to -18.95 dB, -6.19 to -7.01 and -5.87 to -6.54 dB, MuTap's to the printed digit, the feed's
+largest RMS 2.896 to 3.238 against MuTap's 2.898 to 3.232.
+<<<
+RATIONALE: >>>
+Two microphones on one feed share the references' ring and each its own filter; neither's
+convergence takes the other's.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-LOOP-011
+TITLE: The battery's plate
+KIND: Limit
+WHEN: >>>
+The battery's plate, Dattorro's figure 1 at table 1's parameters with its modulation left out, runs
+at 29,761 Hz and at 48 kHz.
+<<<
+THEN: >>>
+At 29,761 Hz its lengths are table 1's and its taps table 2's, and an impulse is silent before frame
+266 on the left and 353 on the right. At 48 kHz its T60 from Schroeder's T30 is 1.2005, 1.9810,
+3.8713 and 8.4821 s on the left at decay 0.3, 0.5, 0.7 and 0.85, the mid within 0.004 s of it, and
+the mix at wet 0.30 has a level of -2.207, -1.980, -1.457 and -0.358 dB for a white input.
+<<<
+RATIONALE: >>>
+The rows behind the canceller read against this plate, which is not MuTap's: its FAUST plates are
+not carried, and the battery's is written from the paper.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-LOOP-012
+TITLE: What the plate costs a bare loop
+KIND: Limit
+WHEN: >>>
+The mix at wet 0.30, its left return, closes a loop with no canceller at a delay of 480 frames around
+the four 4096-tap rooms.
+<<<
+THEN: >>>
+The median stable gain it costs, by the bound and exactly, is +1.5314 and +1.9698 dB at decay 0.5,
++4.4001 and +4.9445 at 0.7 and +8.7987 and +8.8537 at 0.85 (MuTap's FAUST plate: +0.2990 and +0.0625,
++1.6114 and +1.1364).
+<<<
+RATIONALE: >>>
+The cost is the plate's own, which the canceller has to win back.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-LOOP-013
+TITLE: The canceller behind the plate
+KIND: Limit
+WHEN: >>>
+``canceller<double, 1, 1, 64, 16, kalman, speech_prewhitening<double, 16, 400, 1024>>`` at MuTap's
+karaoke defaults runs in a ``feedback_loop`` whose forward is its residual under a gain into the
+plate's mix, converges for 1,500 blocks at the exact limit less 6 dB around the cabin at 480 frames,
+and is probed for 10 s a step of a bisection to 0.5 dB, over five seed sets.
+<<<
+THEN: >>>
+The median stable gain over the dry open loop is +11.56 dB alone, MuTap's to the digit, and +11.28,
++14.66, +14.66 and +16.06 dB behind decay 0.5 at wet 0.15 and 0.30 and decay 0.7 and 0.85 at 0.30,
+each over 7 dB; the median cost against the canceller alone is -0.28, -3.38, -2.53 and -5.62 dB,
+each under 3.5, where MuTap's largest was +0.56.
+<<<
+RATIONALE: >>>
+A reverb in the forward path must not take the gain the canceller holds.
+<<<

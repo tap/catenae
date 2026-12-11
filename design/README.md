@@ -13,20 +13,21 @@ architecture model's parts in PR 4 of the milestone CA.
 The plan is `docs/sketches/models-and-design/plan.md`: the levels in section 3, a notebook's form
 in section 6.1 and the rule in section 6.2. This page was written from an agent's draft,
 `docs/sketches/models-and-design/depth_verdicts.md`, made at `77d0171`. Every `path:line` below was
-read again at `e3ad4c3`, and each quote is the text at that line; the rows of the nine headers
-main brought since (`made.h`, `octaves_to_frequency.h`, `offset.h`, `oscillator.h`, `overlay.h`,
-`phasor.h`, `svf_controlled_design.h`, `unit.h` and `with.h`) were read at `4435b95`.
+read again at `e3ad4c3`, and read once more at `4435b95`, when main was merged into `architecture`:
+each quote is the text at that line there. The nine headers main had brought by then (`made.h`,
+`octaves_to_frequency.h`, `offset.h`, `oscillator.h`, `overlay.h`, `phasor.h`,
+`svf_controlled_design.h`, `unit.h` and `with.h`) were given their verdicts at that merge.
 
 ## The rule
 
 A component, or a group of components that share one design (a stage and its designer, or a family
 that shares a kernel), gets a notebook when at least one of these holds:
 
-- **(a)** Its designer searches or iterates. The designer is a `make()`, a function in `src/` that
-  computes a design, or a generator in `tools/tablegen/` that writes its tables. A search, a
-  bisection, a reweighted least squares, or a count run until a value falls to a stated level
-  counts. Evaluating closed forms once does not, nor does calling a numeric function that loops
-  inside, such as a Bessel I0 series, a Taylor sine or an FFT.
+- **(a)** Its designer searches or iterates. The designer is a `from_spec()` (`make()` before
+  D64), a function in `src/` that computes a design, or a generator in `tools/tablegen/` that
+  writes its tables. A search, a bisection, a reweighted least squares, or a count run until a
+  value falls to a stated level counts. Evaluating closed forms once does not, nor does calling a
+  numeric function that loops inside, such as a Bessel I0 series, a Taylor sine or an FFT.
 - **(b)** In fixed point it rounds inside a recursion (a value rounded and fed back into a state the
   next frame reads), or it keeps a state across calls that is wider than the sample, with a stated
   bound on its growth.
@@ -113,9 +114,9 @@ criterion out where the draft weighed it.
 | `agc.h` | `agc` | b | (b) `include/catenae/agc.h:15` "each mean and the gain carry what a step's floor took"; `include/catenae/agc.h:325` "A one-pole of x with its carry r: y + floor((a (x - y) + r) / 2^32)". (a) not met: its design is closed forms (`agc_design.h`). |
 | `agc_design.h` | `agc` | none | (a) not met: `include/catenae/agc_design.h:9` "each time constant tau, in frames, is held as the one-pole's step -expm1(-1 / tau), made in"; its arithmetic, `src/dynamics_design.cpp:266` "expected<agc_scalars, status> agc_scalars_of(const agc_spec& spec) noexcept {", is in a file with no loop; `include/catenae/agc_design.h:170` "constexpr int agc_ceil_log2(std::size_t n) noexcept {" computes ceil(log2 Ch), not a design. |
 | `analyzer_traits.h` | one unit | none | traits and detection only. |
-| `async.h` | `async` | d, e | (d) `include/catenae/async.h:4` "joins a producer thread at the input clock to a"; (e) `include/catenae/async.h:18` "It is SampleRateTap's `basic_converter` at 4496888", and its card cites no literature for the fill, the prime, the resync or the fade-in. (b) not met: the step is the same in every format, `include/catenae/detail/async_resampler.h:5` "Q0.64 phase and eps a signed Q0.64 step, set once a call", so its rounding is no fixed-point profile's. |
+| `async.h` | `async` | d, e | (d) `include/catenae/async.h:4` "joins a producer thread at the input clock to a"; (e) `include/catenae/async.h:19` "It is SampleRateTap's `basic_converter` at 4496888", and its card cites no literature for the fill, the prime, the resync or the fade-in. (b) not met: the step is the same in every format, `include/catenae/detail/async_resampler.h:5` "Q0.64 phase and eps a signed Q0.64 step, set once a call", so its rounding is no fixed-point profile's. |
 | `async_bank.h` | `async` | e; a open | (e) `include/catenae/async_bank.h:15` "is DspTap's `design_prototype`, `design_prototype_compensated` (`kaiser.h`) and"; the card cites only Kaiser 1974, `include/catenae/async_bank.h:7` "(Kaiser 1974) cut off at (passband + stopband) of the rate", which states neither the compensation nor the quantization. (a) open: `src/async_bank_design.cpp:233` "DspTap's design_prototype_compensated: fit, build, probe the passband, correct the", two fixed passes of a direct solve. Its `async_spread`, `include/catenae/async_bank.h:126` "while (residual != 0) {", is a greedy correction loop, not (a). |
-| `async_servo.h` | `async` | d, e | (d) one side of the two-clock contract, a stage's: `include/catenae/async_servo.h:2` "The asynchronous converter's clock servo"; `include/catenae/async_servo.h:311` "float alone, on the consumer's thread". (e) `include/catenae/async_servo.h:18` "It is SampleRateTap's `pi_servo` at 4496888"; no literature cited for the loop or its stages. (a) not met: the poles' exp is a series, `include/catenae/async_servo.h:152` "exp(x) for x at most 0, in a constant expression: halved until small, summed as". |
+| `async_servo.h` | `async` | d, e | (d) one side of the two-clock contract, a stage's: `include/catenae/async_servo.h:2` "The asynchronous converter's clock servo"; `include/catenae/async_servo.h:318` "float alone, on the consumer's thread". (e) `include/catenae/async_servo.h:18` "It is SampleRateTap's `pi_servo` at 4496888"; no literature cited for the loop or its stages. (a) not met: the poles' exp is a series, `include/catenae/async_servo.h:158` "exp(x) for x at most 0, in a constant expression: halved until small, summed as". |
 | `autocorrelation.h` | `windowed_sums` | b | (b) `include/catenae/autocorrelation.h:9` "a 32-bit format's each rounded half up by s = floor(log2", into sums the state keeps across calls. |
 | `biquad.h` | `biquad` | a, b, e | (a) through its design, `include/catenae/biquad.h:5` "from a `biquad_design`". (b) `include/catenae/detail/iir_fixed.h:7` "y = trunc((b0 v + b1 v1 + b2 v2 - a1 y1 - a2 y2) / 2^30), toward zero", y the next frame's y1. (e) `detail/iir_fixed.h` is DspTap's, `NOTICE.md:56` "its arithmetic bit for bit"; the card's Jackson 1969, 1970, `include/catenae/biquad.h:11` "rounded once (Jackson 1969, 1970)", does not state the Q2.29 and Q2.60 joints or the gain shift. |
 | `biquad_design.h` | `biquad` | a, e | (a) `src/biquad_design.cpp:183` "the golden-section steps that refine a scan's largest point"; `include/catenae/detail/recursive_tail.h:8` "found by binary lifting". (e) `NOTICE.md:43` "so one search gives the exact and the practical tail of any cascade", a tail search the cookbook and Oppenheim and Schafer do not state. (b) not met: a design holds no state. |
@@ -139,11 +140,11 @@ criterion out where the draft weighed it.
 | `feeding.h` | `threads` | d | (d) one side of a junction's contract: `include/catenae/feeding.h:5` "on the junction's producer thread". |
 | `fft.h` | `fft` | e | (e) the fixed-point engine is DspTap's, `NOTICE.md:53` "`include/tap/dsp/fft/fixed_point.h` (`detail::fixed_point_rdft`)"; Welch 1969 does not state the fixed policy's schedule and bound, `src/fft_fixed.h:57` "exceeds sqrt(2) of full scale plus half an LSB a rounding". (b) not met: the stages' scaling is headroom without feedback, inside one call. |
 | `fft_fir.h` | one unit | none | (e) not met: `include/catenae/fft_fir.h:4` "by overlap-save (Oppenheim and Schafer, 3rd ed., 8.7.3;", which the literature states; its transforms are `fft`'s, whose owner explains them. (a) not met: its taps are `fir_design`'s. |
-| `fft_fir_design.h` | one unit | none | (a) not met: `include/catenae/fft_fir_design.h:27` "one double transform of N", an FFT. |
+| `fft_fir_design.h` | one unit | none | (a) not met: `include/catenae/fft_fir_design.h:28` "one double transform of N", an FFT. |
 | `fir.h` | `fir` | e | (e) its fixed-point dot is DspTap's, `NOTICE.md:48` "The scalar mac chain alone", and the card cites no literature. (b) not met: `include/catenae/fir.h:10` "The sum is the kernel's", within one output; the history holds samples. |
 | `fir_design.h` | `fir` | e | (e) `NOTICE.md:47` "its correction loop as `fir_spread`"; `include/catenae/fir_design.h:10` "1974; Oppenheim and Schafer, 3rd ed., 7.5-7.6)" states neither the row-sum-preserving quantization nor its odd centre. (a) not met: `include/catenae/fir_design.h:255` "while (residual != 0) {", a greedy correction loop. |
 | `fwd.h` | one unit | none | forward declarations. |
-| `gain.h` | one unit | none | (b) not met: `include/catenae/gain.h:220` "the goal less that many steps", the level recomputed from the goal each frame, headroom without feedback. |
+| `gain.h` | one unit | none | (b) not met: `include/catenae/gain.h:219` "the goal less that many steps", the level recomputed from the goal each frame, headroom without feedback. |
 | `generator_traits.h` | one unit | none | traits and detection only. |
 | `guard_band.h` | `iir_rate` | a, b, e | (a) `tools/tablegen/iir_numbers.h:359` "recursive_tail.h's search over its sections". (b) `include/catenae/guard_band.h:12` "Q2.29 or Q2.60 joints with Q2.30 rows in fixed point". (e) `include/catenae/guard_band.h:18` "SampleRateTap's rational/guard_band.h at 4496888, over DspTap's designs and rows at 4b30a02"; the card cites no literature for the orders, the windows or the Q15 rows. |
 | `handoff.h` | `threads` | d, e | (d) `include/catenae/handoff.h:4` "A producer thread pushes up to `Push` frames at a time"; (e) `NOTICE.md:83` "`async/include/tap/sr/async/spsc_ring.h`", and no literature is cited for its protocol. |
@@ -156,7 +157,7 @@ criterion out where the draft weighed it.
 | `interleave.h` | one unit | none | a copy between layouts. |
 | `junction_traits.h` | one unit | none | (d) not met: traits, not a stage, `include/catenae/junction_traits.h:4` "one thread pushes, one other thread pulls". |
 | `limiter.h` | `dynamics` | b | (b) `include/catenae/limiter.h:22` "the release floored", by `include/catenae/detail/dynamics_kernel.h:168` "One step of a one-pole of coefficient `alpha` (Q0.31) from y toward x, floored". |
-| `loudness_design.h` | `loudness` | a | (a) its `make()` runs `biquad_design`'s searches: `include/catenae/loudness_design.h:16` "In fixed point `biquad_design`'s L-infinity rule scales the sections"; `include/catenae/loudness_design.h:22` "its tails and residue are as `biquad_design` computes them". (e) not met: the tail search it runs is `biquad_design`'s, whose owner explains it. |
+| `loudness_design.h` | `loudness` | a | (a) its `from_spec()` runs `biquad_design`'s searches: `include/catenae/loudness_design.h:16` "In fixed point `biquad_design`'s L-infinity rule scales the sections"; `include/catenae/loudness_design.h:22` "its tails and residue are as `biquad_design` computes them". (e) not met: the tail search it runs is `biquad_design`'s, whose owner explains it. |
 | `loudness_meter.h` | `loudness` | a, b | (a) through its design, `loudness_design`. (b) `include/catenae/loudness_meter.h:8` "rounds the square by floor(log2 Hop) bits and sums in 64 bits"; its K-weighting, `include/catenae/loudness_meter.h:6` "fixed point it runs the Q31 ladder", is `detail/iir_fixed.h`'s recursion. |
 | `made.h` | one unit | none | a stage from its designer's result, or the designer's status: `include/catenae/made.h:2` "the stage of the design its designer made or the"; no design of its own. |
 | `mailbox.h` | `threads` | d | (d) `include/catenae/mailbox.h:4` "carries a value from a poster thread to a taker thread". (e) not met: not in `NOTICE.md`. |
@@ -198,7 +199,7 @@ criterion out where the draft weighed it.
 | `stft.h` | one unit | none | (b): see "For the maintainer", `include/catenae/stft.h:133` "each channel's overlap-add, in Q(g).(31 - g)". (e) not met: it is not in `NOTICE.md`, Griffin and Lim state its method, `include/catenae/stft.h:9` "the input itself of an unmodified one (Griffin", and the FFT it runs is `fft`'s. |
 | `svf.h` | `svf` | a, b | (a) through its design, `svf_design`. (b) `include/catenae/svf.h:26` "runs on 64-bit states, 24 bits below the sample's last, saturating at 180 full scales"; `include/catenae/detail/svf_kernel.h:192` "and rounds half up". (e) not met: `NOTICE.md:122` "carried as ideas, not as code". |
 | `svf_controlled_design.h` | `svf` | a | (a) through `svf_design`, `include/catenae/svf_controlled_design.h:6` "The spec's design is made as `svf_design` makes", and its own count over the range, `include/catenae/svf_controlled_design.h:17` "`from_spec()` counts the sums of magnitudes of the states and joints, as `svf_design` counts them at". (b) not met: a design holds no state. |
-| `svf_design.h` | `svf` | a | (a) `src/svf_design.cpp:107` "The passes the tail's recurrence may take."; `src/svf_design.cpp:104` "The bisections that find an edge of the band."; `include/catenae/svf_design.h:54` "their sums counted". (b) not met: a design holds no state. |
+| `svf_design.h` | `svf` | a | (a) `src/svf_design.cpp:110` "The passes the tail's recurrence may take."; `src/svf_design.cpp:107` "The bisections that find an edge of the band."; `include/catenae/svf_design.h:54` "their sums counted". (b) not met: a design holds no state. |
 | `table_view.h` | one unit | none | a view of a caller's table. |
 | `tap.h` | one unit | none | composition: an analyzer in a chain. |
 | `tone.h` | one unit | none | (a) not met: `include/catenae/tone.h:8` "the sine is its Taylor series", a numeric function; float and double. |

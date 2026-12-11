@@ -198,7 +198,7 @@ KIND: Promise
 WHEN: A stage, a chain, a junction or a mailbox is called on the audio path.
 THEN: The call neither allocates, waits nor fails: it is ``noexcept``, takes no lock and has no error to return.
 RATIONALE: >>>
-The audio path has a deadline every block, and a call that could wait or fail has no bound on its
+The audio path has a deadline every buffer, and a call that could wait or fail has no bound on its
 time.
 <<<
 VERIFIED_BY: children
@@ -307,7 +307,7 @@ A caller's buffers enter the library: ``process``, ``flush``, ``push``, ``pull``
 <<<
 THEN: >>>
 They are checked in every build, at run time where their sizes are values at run time and when
-compiling where a block is fixed. A joint inside a chain is proven when compiling and costs
+compiling where a buffer's extent is fixed. A joint inside a chain is proven when compiling and costs
 nothing at run time.
 <<<
 VERIFIED_BY: test

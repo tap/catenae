@@ -99,8 +99,8 @@ and on a Parent that is no library requirement. Until the Parents are written, i
 
 A component that meets the depth rule (`design/README.md`) has a design notebook,
 `design/<name>.md`, which declares its software units: the parts inside it with a design of their
-own (a designer's `make()`, a kernel, a run loop and the state it keeps, a table and the generator
-that writes it). A unit's identifier is `CAT-<AREA>-U<nn>`, two digits and a `U`, so the
+own (a designer's `from_spec()`, a kernel, a run loop and the state it keeps, a table and the
+generator that writes it). A unit's identifier is `CAT-<AREA>-U<nn>`, two digits and a `U`, so the
 requirements' pattern never matches it, declared once by an anchor on the line before its heading,
 `<a id="CAT-SVF-U03"></a>`, and says where it is on a line of its section, `Where:` and its file
 and functions, each in backquotes (``Where: `include/catenae/detail/svf_kernel.h`, `svf_frame` ``).

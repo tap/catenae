@@ -59,10 +59,10 @@ CATENAE_BEGIN_NAMESPACE
 /// the aux channels' mix into the feeds, and whether it is closed.
 template <typename S, std::size_t Feeds, std::size_t Aux>
 struct feedback_loop_spec {
-    S                          sample_rate; ///< hertz, above 0
-    S                          delay;       ///< seconds, 0 or above: the round trip, less a block and a margin
-    mix_design<S, Aux, Feeds> aux;          ///< `Feeds` rows of `Aux`
-    bool                       closed;      ///< false: the canceller frozen and bypassed
+    S                         sample_rate; ///< hertz, above 0
+    S                         delay;       ///< seconds, 0 or above: the round trip, less a block and a margin
+    mix_design<S, Aux, Feeds> aux;         ///< `Feeds` rows of `Aux`
+    bool                      closed;      ///< false: the canceller frozen and bypassed
 
     /// A copy with this `sample_rate`.
     constexpr feedback_loop_spec with_sample_rate(S value) const noexcept {
@@ -114,9 +114,9 @@ struct feedback_loop_spec<S, Feeds, 0> {
 /// aggregate, what `feedback_loop<...>::design()` returns and `set_design()` takes.
 template <typename S, std::size_t Feeds, std::size_t Aux>
 struct feedback_loop_design {
-    std::uint32_t              delay;  ///< frames beyond a block, at most the loop's `MaxDelay`
+    std::uint32_t             delay;  ///< frames beyond a block, at most the loop's `MaxDelay`
     mix_design<S, Aux, Feeds> aux;    ///< `Feeds` rows of `Aux`
-    bool                       closed; ///< false: the canceller frozen and bypassed
+    bool                      closed; ///< false: the canceller frozen and bypassed
 
     /// A copy with this `delay`.
     constexpr feedback_loop_design with_delay(std::uint32_t value) const noexcept {
@@ -189,14 +189,14 @@ class feedback_loop {
     using forward_traits   = stage_traits<Forward>;
     using format           = typename canceller_traits::input_port::format;
 
-    static constexpr std::size_t k_refs  = Canceller::references;
-    static constexpr std::size_t k_mics  = Canceller::microphones;
-    static constexpr std::size_t k_block = Canceller::block_frames;
-    static constexpr std::size_t k_mid   = k_refs + 2 * k_mics; // the canceller's output, Forward's input
-    static constexpr std::size_t k_in    = k_mics + Aux;        // the loop's input
-    static constexpr std::size_t k_ring  = MaxDelay + k_block;  // the ring's frames
-    static constexpr std::size_t k_fifo  = 2 * k_block - 1;     // the FIFO's frames
-    static constexpr bool k_guarded = !std::is_same<typename Canceller::guard_type, no_guard>::value;
+    static constexpr std::size_t k_refs    = Canceller::references;
+    static constexpr std::size_t k_mics    = Canceller::microphones;
+    static constexpr std::size_t k_block   = Canceller::block_frames;
+    static constexpr std::size_t k_mid     = k_refs + 2 * k_mics; // the canceller's output, Forward's input
+    static constexpr std::size_t k_in      = k_mics + Aux;        // the loop's input
+    static constexpr std::size_t k_ring    = MaxDelay + k_block;  // the ring's frames
+    static constexpr std::size_t k_fifo    = 2 * k_block - 1;     // the FIFO's frames
+    static constexpr bool        k_guarded = !std::is_same<typename Canceller::guard_type, no_guard>::value;
 
     static_assert(canceller_traits::input_group == k_block, "catenae: a feedback_loop's canceller works in blocks");
     static_assert(std::is_same<typename forward_traits::input_port, port<format, k_mid>>::value,
@@ -207,53 +207,54 @@ class feedback_loop {
     static_assert(forward_traits::rate_ratio == (ratio{1, 1}), "catenae: feedback_loop<>'s Forward is 1:1");
     static_assert(k_block % forward_traits::input_group == 0 && k_block % forward_traits::output_quantum == 0
                       && forward_traits::max_lead == (ratio{0, 1})
-                      && forward_traits::max_shortfall < (ratio{static_cast<std::uint32_t>(forward_traits::input_group), 1}),
+                      && forward_traits::max_shortfall
+                             < (ratio{static_cast<std::uint32_t>(forward_traits::input_group), 1}),
                   "catenae: feedback_loop<>'s Forward is frame-synchronous or a block stage whose group divides the "
                   "canceller's, so that fed a block it writes one");
     static_assert(k_ring <= 0xFFFFFFFFu, "catenae: feedback_loop<>'s ring holds fewer than 2^32 frames");
 
   public:
-    using input_port  = port<format, k_in>;                          ///< the microphones, then the aux channels
-    using output_port = port<format, k_refs>;                        ///< the feeds
-    using design_type = feedback_loop_design<format, k_refs, Aux>;   ///< what it runs
-    using spec_type   = feedback_loop_spec<format, k_refs, Aux>;     ///< what make() takes
+    using input_port  = port<format, k_in>;                        ///< the microphones, then the aux channels
+    using output_port = port<format, k_refs>;                      ///< the feeds
+    using design_type = feedback_loop_design<format, k_refs, Aux>; ///< what it runs
+    using spec_type   = feedback_loop_spec<format, k_refs, Aux>;   ///< what make() takes
 
   private:
     using value_type = typename output_port::value_type;
     using aux_mix    = std::conditional_t<(Aux > 0), mix<format, (Aux > 0 ? Aux : 1), k_refs>, void>;
 
   public:
-    static constexpr ratio       rate_ratio{1, 1};          ///< 1:1
-    static constexpr std::size_t input_group = 1;           ///< frame by frame
-    static constexpr ratio       max_shortfall{0, 1};       ///< never behind
-    static constexpr ratio       max_lead{0, 1};            ///< never ahead
-    static constexpr std::size_t output_quantum    = 1;     ///< a frame at a time
+    static constexpr ratio       rate_ratio{1, 1};                   ///< 1:1
+    static constexpr std::size_t input_group = 1;                    ///< frame by frame
+    static constexpr ratio       max_shortfall{0, 1};                ///< never behind
+    static constexpr ratio       max_lead{0, 1};                     ///< never ahead
+    static constexpr std::size_t output_quantum    = 1;              ///< a frame at a time
     static constexpr bool        is_in_place       = k_in == k_refs; ///< a frame is gathered before one is written
-    static constexpr bool        has_exact_latency = false; ///< a recursion around an adapting estimate
-    static constexpr std::size_t max_delay         = MaxDelay; ///< the most frames d may be
+    static constexpr bool        has_exact_latency = false;          ///< a recursion around an adapting estimate
+    static constexpr std::size_t max_delay         = MaxDelay;       ///< the most frames d may be
 
     /// What one instance remembers.
     struct state {
-        state_of<Canceller>                                    canceller; ///< the canceller's
-        state_of<Forward>                                      forward;   ///< Forward's
-        detail::loop_aux_state<format, k_refs, Aux>            aux;       ///< the aux mix's ramp
-        std::array<value_type, k_ring * k_refs>                ring;      ///< the feeds, a frame per row
-        std::array<value_type, k_block * k_in>                 gathered;  ///< the block so far
-        std::array<value_type, k_fifo * k_refs>                fifo;      ///< the feeds owed
-        std::uint32_t                                          head;      ///< the ring's next frame
-        std::uint32_t                                          count;     ///< frames gathered
-        std::uint32_t                                          read;      ///< the FIFO's next frame out
-        std::uint32_t                                          held;      ///< frames in the FIFO: B - 1 - count
+        state_of<Canceller>                         canceller; ///< the canceller's
+        state_of<Forward>                           forward;   ///< Forward's
+        detail::loop_aux_state<format, k_refs, Aux> aux;       ///< the aux mix's ramp
+        std::array<value_type, k_ring * k_refs>     ring;      ///< the feeds, a frame per row
+        std::array<value_type, k_block * k_in>      gathered;  ///< the block so far
+        std::array<value_type, k_fifo * k_refs>     fifo;      ///< the feeds owed
+        std::uint32_t                               head;      ///< the ring's next frame
+        std::uint32_t                               count;     ///< frames gathered
+        std::uint32_t                               read;      ///< the FIFO's next frame out
+        std::uint32_t                               held;      ///< frames in the FIFO: B - 1 - count
     };
 
     /// What one call needs.
     struct workspace {
-        workspace_of<Canceller>                                     canceller; ///< the canceller's
-        workspace_of<Forward>                                       forward;   ///< Forward's
-        std::array<value_type, k_block*(k_refs + k_mics)>           into;      ///< the canceller's input
-        std::array<value_type, k_block * k_mid>                     between;   ///< its output, Forward's input
-        std::array<value_type, k_block * k_refs>                    feeds;     ///< Forward's output
-        detail::loop_aux_workspace<value_type, k_block, k_refs, Aux> aux;      ///< the aux block and its mix
+        workspace_of<Canceller>                                      canceller; ///< the canceller's
+        workspace_of<Forward>                                        forward;   ///< Forward's
+        std::array<value_type, k_block*(k_refs + k_mics)>            into;      ///< the canceller's input
+        std::array<value_type, k_block * k_mid>                      between;   ///< its output, Forward's input
+        std::array<value_type, k_block * k_refs>                     feeds;     ///< Forward's output
+        detail::loop_aux_workspace<value_type, k_block, k_refs, Aux> aux;       ///< the aux block and its mix
     };
 
     /// The loop of `design` around `canceller` and `forward`, the canceller's design as it is; a
@@ -462,8 +463,8 @@ class feedback_loop {
                 }
             }
         }
-        const std::size_t made = m_forward.run(st.forward, ws.forward, span<const value_type>(ws.between),
-                                               span<value_type>(ws.feeds));
+        const std::size_t made =
+            m_forward.run(st.forward, ws.forward, span<const value_type>(ws.between), span<value_type>(ws.feeds));
         detail::check_audit(made == k_block, check::invariant);
         if constexpr (k_guarded) {
             if (m_design.closed) {
@@ -521,7 +522,7 @@ class feedback_loop {
         st.held = static_cast<std::uint32_t>(st.held - n);
     }
 
-    design_type              m_design;    // the delay, the aux's mix, closed
+    design_type               m_design;    // the delay, the aux's mix, closed
     detail::held_t<Canceller> m_canceller; // the canceller
     detail::held_t<Forward>   m_forward;   // the forward chain
 };
@@ -538,13 +539,14 @@ template <typename Canceller, typename Forward, std::size_t MaxDelay, std::size_
 struct is_chain<feedback_loop<Canceller, Forward, MaxDelay, Aux>>
 : std::integral_constant<bool, is_chain<Canceller>::value || is_chain<Forward>::value> {};
 
+
 /// A loop holds a view when a part does.
 template <typename Canceller, typename Forward, std::size_t MaxDelay, std::size_t Aux>
 struct holds_view<feedback_loop<Canceller, Forward, MaxDelay, Aux>>
 : std::integral_constant<bool, holds_view<Canceller>::value || holds_view<Forward>::value
-                                   || (Aux > 0 && !mix_design<typename stage_traits<Canceller>::input_port::format,
-                                                              (Aux > 0 ? Aux : 1), Canceller::references>::holds_by_value)> {
-};
+                                   || (Aux > 0
+                                       && !mix_design<typename stage_traits<Canceller>::input_port::format,
+                                                      (Aux > 0 ? Aux : 1), Canceller::references>::holds_by_value)> {};
 
 
 CATENAE_END_NAMESPACE

@@ -404,6 +404,7 @@ if(CATENAE_BUILD_CLAIMS)
             test_canceller_kalman_loop.cpp
             test_canceller_pem.cpp
             test_canceller_rooms.cpp
+            test_feedback_loop.cpp
             test_howl_guard_loop.cpp
             test_reverb_plate.cpp
         LABELS claims)

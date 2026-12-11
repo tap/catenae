@@ -302,8 +302,8 @@ struct howl_guard_soundcheck {
     T             a_median_db; ///< A''s median
     T             a_p95_db;    ///< its 95th percentile
     T             a_max_db;    ///< its highest occupied bin
-    T             d_db;        ///< suggested: D's median and the margin
-    T             a_db;        ///< suggested: A''s median and the margin
+    T             d_db;        ///< suggested: D's median and the margin; not a number if none sampled
+    T             a_db;        ///< suggested: A''s median and the margin; likewise
 };
 
 
@@ -361,7 +361,8 @@ namespace detail {
 
     /// 10^(db / 20) without a maths library: db times log2(10) / 20 in Q7.24, its floor a power of
     /// two and its fraction `exp2_q4_27`'s, one rounding to T. Below -764 dB, or not a number, it
-    /// is 2^-127's.
+    /// is 2^-127's. The fraction is scaled to [1, 2] before the power of two, so no step is
+    /// subnormal where the result is not, and a thread that flushes to zero gives the same bits.
     template <typename T>
     constexpr T guard_amplitude(T db) noexcept {
         constexpr T k_bits  = T(2786635.2592196884); // log2(10) / 20 in Q7.24 units
@@ -373,7 +374,7 @@ namespace detail {
         const auto   whole  = shift_right(e, k_log_frac_bits);
         const auto   frac   = e - shift_left(whole, k_log_frac_bits);
         const auto   mant   = exp2_q4_27(frac); // [2^27, 2^28]
-        return static_cast<T>(mant) * guard_power_of_two<T>(whole - k_gain_frac_bits);
+        return static_cast<T>(mant) * guard_power_of_two<T>(-k_gain_frac_bits) * guard_power_of_two<T>(whole);
     }
 
     /// 10^(db / 10), as `guard_amplitude` of 2 db.
@@ -419,10 +420,14 @@ namespace detail {
         return x <= std::numeric_limits<T>::max() && x >= -std::numeric_limits<T>::max();
     }
 
-    /// seconds of blocks: MuTap's ceil(seconds / tick - 1e-6), at least 1, at most `k_guard_big`.
+    /// seconds of blocks: MuTap's ceil(seconds / tick - 1e-6), at least 1, at most `k_guard_big`;
+    /// the tolerance four of T's rounding units of the count where that is more than 1e-6, so that
+    /// a float design counts what MuTap's double one does (0.3 s is 225 blocks of 64 at 48 kHz).
     template <typename T>
     constexpr std::uint32_t guard_ticks(T seconds, T rate, std::size_t block) noexcept {
-        const T t = seconds * rate / static_cast<T>(block) - T(1e-6);
+        const T exact = seconds * rate / static_cast<T>(block);
+        const T slack = exact * T(4) * std::numeric_limits<T>::epsilon();
+        const T t     = exact - (slack > T(1e-6) ? slack : T(1e-6));
         if (!(t > T(1))) {
             return 1u;
         }
@@ -831,9 +836,9 @@ class howl_guard {
             for (std::size_t i = 0; i < detail::k_guard_d_bins; ++i) {
                 c.blocks += h[i];
             }
-            if (c.blocks == 0) {
-                c.d_db = decibels_of(m_d[m]);
-                c.a_db = decibels_of(m_a[m]);
+            if (c.blocks == 0) { // nothing suggested: written back, with_thresholds() keeps each
+                c.d_db = std::numeric_limits<real>::quiet_NaN();
+                c.a_db = std::numeric_limits<real>::quiet_NaN();
                 continue;
             }
             const std::uint32_t* const a = h + detail::k_guard_d_bins;
@@ -908,11 +913,6 @@ class howl_guard {
 
     static constexpr std::uint32_t count(std::uint32_t n) noexcept {
         return n < detail::k_guard_big ? n + 1u : n;
-    }
-
-    /// A ratio in decibels, to a tenth: the bin's floor.
-    static real decibels_of(real ratio) noexcept {
-        return static_cast<real>(detail::guard_tenths(ratio)) / real(10);
     }
 
     /// The q-quantile, `num` over `den`, of a histogram of `bins` holding n counts: the centre of

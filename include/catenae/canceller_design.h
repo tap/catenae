@@ -112,6 +112,7 @@ namespace detail {
     struct canceller_guard_traits {
         using spec                     = typename Guard::spec_type; ///< its spec
         static constexpr bool k_guarded = true;                      ///< it has one
+        static constexpr std::size_t k_microphones = Guard::microphones; ///< the microphones it guards
 
         /// Its spec's defaults.
         static constexpr spec defaults() noexcept {
@@ -123,6 +124,7 @@ namespace detail {
     struct canceller_guard_traits<no_guard> {
         using spec                     = no_guard;
         static constexpr bool k_guarded = false;
+        static constexpr std::size_t k_microphones = 0;
 
         static constexpr no_guard defaults() noexcept {
             return {};
@@ -983,6 +985,8 @@ class canceller_design : private detail::canceller_guard_part<Guard> {
                   "catenae: a canceller's pitch search has two lags at least");
     static_assert(!k_guarded || std::is_same<Core, kalman>::value,
                   "catenae: a howl guard reads the Kalman core's uncertainty: a canceller with one is kalman");
+    static_assert(!k_guarded || detail::canceller_guard_traits<Guard>::k_microphones == Mics,
+                  "catenae: a canceller's howl guard guards each of its microphones");
     static_assert(Refs >= 1 && Mics >= 1, "catenae: a canceller has a reference and a microphone at least");
 
   public:

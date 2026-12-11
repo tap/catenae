@@ -114,11 +114,22 @@ UID: CAT-FEEDBACK-LOOP-009
 TITLE: The direct path's alignment
 KIND: Limit
 WHEN: >>>
-A loop around the speech-prewhitened Kalman canceller runs closed around a room whose electrical and
-acoustic delay is 480 frames less the loop's B - 1, at block 64 and a design delay of 384.
+A loop around ``canceller<float, 1, 1, 64, 16, kalman, speech_prewhitening<float>>`` with ``MaxDelay``
+480 runs closed for 1,500 blocks of speech at the exact limit less 6 dB, around a room whose
+electrical delay is 417 frames (480 less B - 1), its forward the residual under a gain, at a design
+delay of 384 frames and at 0.
 <<<
 THEN: >>>
-The direct path stands at the tap its test prints, near tap 32, as MuTap's alignment puts it.
+Its loop period is 448 frames. The filter's largest tap stands at the room's largest tap plus 32 at a
+delay of 384 and plus 416 at a delay of 0, within 4 taps: 83 and 467 in the cabin, as MuTap's. Over
+five seed sets the median stable gain added aligned is at least the unaligned one: +19.45 against
++15.94 dB in the cabin (MuTap's +19.80 and +16.29) and +21.91 against +16.99 dB in mt9 (MuTap's
++21.91 and +16.29).
+<<<
+RATIONALE: >>>
+The reference's delay puts the direct path at the filter's margin of 32 taps; without it the path
+lands 416 taps in, and the loop holds about 3.5 dB less gain. The loop period is 448 where MuTap's
+was 480: catenae's loop is B - 1 frames late itself, so the room's delay is 417 to keep MuTap's path.
 <<<
 
 [REQUIREMENT]
@@ -126,8 +137,18 @@ UID: CAT-FEEDBACK-LOOP-010
 TITLE: Two microphones in a loop
 KIND: Limit
 WHEN: >>>
-A loop with two microphones runs closed around two rooms on one feed, MuTap's two-microphone scene.
+A loop around ``canceller<float, 1, 2, 64, 16, kalman, speech_prewhitening<float>>``, its forward the
+two residuals summed under a gain, runs closed for 1,500 blocks: microphone 0 hears the cabin and
+microphone 1 mt5, each with its own speech, at the exact limit of the two rooms' sum less 6 dB and a
+design delay of 384.
 <<<
 THEN: >>>
-Both microphones' filters converge, each to the misalignment its test prints.
+The feed stays finite, its largest block's RMS below 100. Each microphone's filter converges, its
+uncertainty below -16 dB and its misalignment below -4 dB: over five seed sets -19.04 to -19.31 and
+-18.76 to -18.95 dB, -6.19 to -7.01 and -5.87 to -6.54 dB, MuTap's to the printed digit, the feed's
+largest RMS 2.896 to 3.238 against MuTap's 2.898 to 3.232.
+<<<
+RATIONALE: >>>
+Two microphones on one feed share the references' ring and each its own filter; neither's
+convergence takes the other's.
 <<<

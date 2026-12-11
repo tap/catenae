@@ -736,9 +736,11 @@ namespace {
 
     /// float's corners from 1e-4 of the rate to just below Nyquist.
     void held_in_float() {
+        // A row runs twelve time constants, 3.8 million frames at 1e-4 of the rate and Q 100: under an
+        // emulator the lowest corner is 1e-3, a tenth of them.
 #if defined(CATENAE_TEST_EMULATED)
-        const std::vector<double> corners = {0.0001, 0.1, 0.4998};
-        const std::vector<double> qs      = {0.7071, 100.0};
+        const std::vector<double> corners = {0.001, 0.1, 0.4998};
+        const std::vector<double> qs      = {0.7071, 10.0, 100.0};
 #else
         const std::vector<double> corners = {0.0001, 0.01, 0.1, 0.4, 0.4998};
         const std::vector<double> qs      = {0.7071, 10.0, 100.0};
@@ -773,21 +775,35 @@ namespace {
     // notch at Q 0.7071 to 100 and the table's corners from 1e-4 of the rate. It prints each.
     //
     // @relation(CAT-SVF-037, scope=function)
-    TEST(svf_control, AControlThatDoesNotMoveIsTheDesignWithinTheCornersError) {
+    TEST(svf_control, AControlThatDoesNotMoveIsTheDesignWithinTheCornersErrorInQ31) {
 #if defined(CATENAE_TEST_EMULATED)
-        const std::vector<held_corner> fixed_rows = {{0.01, true}, {0.0100000072, false}, {0.100000024, false}};
-        const std::vector<double>      qs         = {0.7071, 10.0};
+        const std::vector<held_corner> rows = {{0.01, true}, {0.0100000072, false}, {0.100000024, false}};
+        const std::vector<double>      qs   = {0.7071, 10.0};
 #else
-        const std::vector<held_corner> fixed_rows = {
-            {0.0001, true},          {0.01, true},           {0.1, true},
-            {0.000100002973, false}, {0.00100000517, false}, {0.0100000072, false},
-            {0.100000024, false},    {0.400000006, false},   {0.488999993, false}};
-        const std::vector<double> qs = {0.7071, 10.0, 100.0};
+        const std::vector<held_corner> rows = {{0.0001, true},          {0.01, true},           {0.1, true},
+                                               {0.000100002973, false}, {0.00100000517, false}, {0.0100000072, false},
+                                               {0.100000024, false},    {0.400000006, false},   {0.488999993, false}};
+        const std::vector<double>      qs   = {0.7071, 10.0, 100.0};
 #endif
-        held_in_q31(fixed_rows, qs);
+        held_in_q31(rows, qs);
+    }
+
+
+    // The same in q15, its low-pass at two corners whose words differ.
+    //
+    // @relation(CAT-SVF-037, scope=function)
+    TEST(svf_control, AControlThatDoesNotMoveIsTheDesignWithinTheCornersErrorInQ15) {
         held_in_q15();
+    }
+
+
+    // The same in float, from 1e-4 of the rate to just below Nyquist.
+    //
+    // @relation(CAT-SVF-037, scope=function)
+    TEST(svf_control, AControlThatDoesNotMoveIsTheDesignWithinTheCornersErrorInFloat) {
         held_in_float();
     }
+
 
     // --- The damping under a control -------------------------------------------------------
 

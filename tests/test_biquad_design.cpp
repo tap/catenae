@@ -174,11 +174,11 @@ namespace {
         return band ? spec.frequency : 0.0;
     }
 
-    /// One spec through make() in S, against the formula as printed.
+    /// One spec through from_spec() in S, against the formula as printed.
     template <typename S>
     void is_its_formula(const biquad_spec& spec) {
         const double tolerance = std::is_same<S, float>::value ? 1e-6 : 1e-12;
-        const auto   made      = catenae::biquad_design<S>::make(spec);
+        const auto   made      = catenae::biquad_design<S>::from_spec(spec);
         ASSERT_TRUE(made.has_value()) << static_cast<int>(spec.response) << " at " << spec.frequency;
         const row_d want = cookbook(spec);
         const auto& got  = made->table()[0];
@@ -208,7 +208,7 @@ namespace {
     // @relation(CAT-BIQUAD-DESIGN-001, scope=function)
     TYPED_TEST(biquad_design_formats, EachCookbookResponseIsItsFormula) {
 #if defined(CATENAE_TEST_EMULATED)
-        // Each make() scans 1,025 points in software double there: one point of the grid below.
+        // Each from_spec() scans 1,025 points in software double there: one point of the grid below.
         const std::vector<double> frequencies = {0.1};
         const std::vector<double> qs          = {4.0};
         const std::vector<double> gains       = {9.0};
@@ -252,23 +252,24 @@ namespace {
     TEST(biquad_design, TheDeviationIsReadOverThePassband) {
         // A low-pass's is over the band within 3 dB of its largest gain: at Q = 1/sqrt(2) the
         // band ends at f0, and its group delay peaks inside it, near 0.07.
-        const auto lp = catenae::biquad_design<double>::make({biquad_response::lowpass, 0.1, 0.70710678118654752, 0.0});
+        const auto lp =
+            catenae::biquad_design<double>::from_spec({biquad_response::lowpass, 0.1, 0.70710678118654752, 0.0});
         ASSERT_TRUE(lp.has_value());
         const double lp_dev = deviation_by_scan(lp->table(), group_delay(lp->table(), 0.0), false);
         EXPECT_NEAR(static_cast<double>(lp->latency().deviation), lp_dev, 0.01 * lp_dev);
         EXPECT_GT(group_delay(lp->table(), 0.07), group_delay(lp->table(), 0.1)); // the peak is inside the band
         // A band-pass's is around f0, where its nominal is read.
-        const auto bp = catenae::biquad_design<double>::make({biquad_response::bandpass_peak, 0.2, 3.0, 0.0});
+        const auto bp = catenae::biquad_design<double>::from_spec({biquad_response::bandpass_peak, 0.2, 3.0, 0.0});
         ASSERT_TRUE(bp.has_value());
         const double bp_dev = deviation_by_scan(bp->table(), group_delay(bp->table(), 0.2), false);
         EXPECT_NEAR(static_cast<double>(bp->latency().deviation), bp_dev, 0.01 * bp_dev);
         // An all-pass's is over every frequency: its group delay peaks near f0.
-        const auto ap = catenae::biquad_design<double>::make({biquad_response::allpass, 0.2, 2.0, 0.0});
+        const auto ap = catenae::biquad_design<double>::from_spec({biquad_response::allpass, 0.2, 2.0, 0.0});
         ASSERT_TRUE(ap.has_value());
         const double ap_dev = deviation_by_scan(ap->table(), group_delay(ap->table(), 0.0), true);
         EXPECT_NEAR(static_cast<double>(ap->latency().deviation), ap_dev, 0.01 * ap_dev);
         // A peaking EQ of 0 dB delays nothing.
-        const auto flat = catenae::biquad_design<double>::make({biquad_response::peaking, 0.2, 2.0, 0.0});
+        const auto flat = catenae::biquad_design<double>::from_spec({biquad_response::peaking, 0.2, 2.0, 0.0});
         ASSERT_TRUE(flat.has_value());
         EXPECT_NEAR(static_cast<double>(flat->latency().nominal), 0.0, 1e-12);
         EXPECT_NEAR(static_cast<double>(flat->latency().deviation), 0.0, 1e-12);
@@ -276,7 +277,7 @@ namespace {
 
     template <typename S, std::size_t Order>
     void butterworth_is_its_definition(double fc) {
-        const auto made = catenae::butterworth_design<S, Order>::make(fc);
+        const auto made = catenae::butterworth_design<S, Order>::from_spec(catenae::butterworth_spec{fc});
         ASSERT_TRUE(made.has_value()) << Order << " at " << fc;
         const auto& rows = made->table();
         // The coefficients rounded to float move the response most at a low cutoff: measured at
@@ -315,8 +316,8 @@ namespace {
         }
         // DspTap's latency numbers at order 4: 2.51 frames of deviation on a nominal of 4.02 at
         // 0.1, 2.39 on 1.31 at 0.25.
-        const auto at_tenth = catenae::butterworth_design<TypeParam, 4>::make(0.1);
-        const auto at_fifth = catenae::butterworth_design<TypeParam, 4>::make(0.25);
+        const auto at_tenth = catenae::butterworth_design<TypeParam, 4>::from_spec(catenae::butterworth_spec{0.1});
+        const auto at_fifth = catenae::butterworth_design<TypeParam, 4>::from_spec(catenae::butterworth_spec{0.25});
         ASSERT_TRUE(at_tenth.has_value() && at_fifth.has_value());
         EXPECT_NEAR(at_tenth->latency().nominal, 4.02f, 0.005f);
         EXPECT_NEAR(at_tenth->latency().deviation, 2.51f, 0.005f);
@@ -333,13 +334,17 @@ namespace {
     void butterworth_bounds() {
         using b             = catenae::butterworth_design<S, Order>;
         const double lowest = catenae::min_frequency<S>;
-        EXPECT_TRUE(b::make(lowest).has_value()) << Order;
-        EXPECT_TRUE(b::make(0.5 - lowest).has_value()) << Order;
-        EXPECT_EQ(error_of(b::make(lowest * 0.99)), catenae::status::out_of_range) << Order;
-        EXPECT_EQ(error_of(b::make(0.5 - lowest * 0.99)), catenae::status::out_of_range) << Order;
-        EXPECT_EQ(error_of(b::make(0.0)), catenae::status::out_of_range) << Order;
-        EXPECT_EQ(error_of(b::make(std::numeric_limits<double>::quiet_NaN())), catenae::status::invalid_argument);
-        EXPECT_EQ(error_of(b::make(std::numeric_limits<double>::infinity())), catenae::status::invalid_argument);
+        EXPECT_TRUE(b::from_spec(catenae::butterworth_spec{lowest}).has_value()) << Order;
+        EXPECT_TRUE(b::from_spec(catenae::butterworth_spec{0.5 - lowest}).has_value()) << Order;
+        EXPECT_EQ(error_of(b::from_spec(catenae::butterworth_spec{lowest * 0.99})), catenae::status::out_of_range)
+            << Order;
+        EXPECT_EQ(error_of(b::from_spec(catenae::butterworth_spec{0.5 - lowest * 0.99})), catenae::status::out_of_range)
+            << Order;
+        EXPECT_EQ(error_of(b::from_spec(catenae::butterworth_spec{0.0})), catenae::status::out_of_range) << Order;
+        EXPECT_EQ(error_of(b::from_spec(catenae::butterworth_spec{std::numeric_limits<double>::quiet_NaN()})),
+                  catenae::status::invalid_argument);
+        EXPECT_EQ(error_of(b::from_spec(catenae::butterworth_spec{std::numeric_limits<double>::infinity()})),
+                  catenae::status::invalid_argument);
     }
 
     // @relation(CAT-BIQUAD-DESIGN-003, scope=function)
@@ -348,24 +353,25 @@ namespace {
         constexpr double nan    = std::numeric_limits<double>::quiet_NaN();
         constexpr double inf    = std::numeric_limits<double>::infinity();
         const double     lowest = catenae::min_frequency<TypeParam>;
-        EXPECT_EQ(error_of(d::make({biquad_response::lowpass, nan, 0.7, 0.0})), catenae::status::invalid_argument);
-        EXPECT_EQ(error_of(d::make({biquad_response::lowpass, inf, 0.7, 0.0})), catenae::status::invalid_argument);
-        EXPECT_EQ(error_of(d::make({biquad_response::lowpass, 0.1, 0.0, 0.0})), catenae::status::invalid_argument);
-        EXPECT_EQ(error_of(d::make({biquad_response::lowpass, 0.1, -1.0, 0.0})), catenae::status::invalid_argument);
-        EXPECT_EQ(error_of(d::make({biquad_response::lowpass, 0.1, nan, 0.0})), catenae::status::invalid_argument);
-        EXPECT_EQ(error_of(d::make({biquad_response::peaking, 0.1, 0.7, nan})), catenae::status::invalid_argument);
-        EXPECT_EQ(error_of(d::make({static_cast<biquad_response>(99), 0.1, 0.7, 0.0})),
+        EXPECT_EQ(error_of(d::from_spec({biquad_response::lowpass, nan, 0.7, 0.0})), catenae::status::invalid_argument);
+        EXPECT_EQ(error_of(d::from_spec({biquad_response::lowpass, inf, 0.7, 0.0})), catenae::status::invalid_argument);
+        EXPECT_EQ(error_of(d::from_spec({biquad_response::lowpass, 0.1, 0.0, 0.0})), catenae::status::invalid_argument);
+        EXPECT_EQ(error_of(d::from_spec({biquad_response::lowpass, 0.1, -1.0, 0.0})),
                   catenae::status::invalid_argument);
-        EXPECT_TRUE(d::make({biquad_response::lowpass, 0.1, 0.7, nan}).has_value()); // a low-pass reads no gain
-        EXPECT_EQ(error_of(d::make({biquad_response::lowpass, lowest * 0.99, 0.7, 0.0})),
+        EXPECT_EQ(error_of(d::from_spec({biquad_response::lowpass, 0.1, nan, 0.0})), catenae::status::invalid_argument);
+        EXPECT_EQ(error_of(d::from_spec({biquad_response::peaking, 0.1, 0.7, nan})), catenae::status::invalid_argument);
+        EXPECT_EQ(error_of(d::from_spec({static_cast<biquad_response>(99), 0.1, 0.7, 0.0})),
+                  catenae::status::invalid_argument);
+        EXPECT_TRUE(d::from_spec({biquad_response::lowpass, 0.1, 0.7, nan}).has_value()); // a low-pass reads no gain
+        EXPECT_EQ(error_of(d::from_spec({biquad_response::lowpass, lowest * 0.99, 0.7, 0.0})),
                   catenae::status::out_of_range);
-        EXPECT_EQ(error_of(d::make({biquad_response::lowpass, 0.5, 0.7, 0.0})), catenae::status::out_of_range);
-        EXPECT_EQ(error_of(d::make({biquad_response::lowpass, -0.1, 0.7, 0.0})), catenae::status::out_of_range);
+        EXPECT_EQ(error_of(d::from_spec({biquad_response::lowpass, 0.5, 0.7, 0.0})), catenae::status::out_of_range);
+        EXPECT_EQ(error_of(d::from_spec({biquad_response::lowpass, -0.1, 0.7, 0.0})), catenae::status::out_of_range);
         // Coefficients that overflow TypeParam.
-        EXPECT_EQ(error_of(d::make({biquad_response::peaking, 0.1, 0.7, 4000.0})), catenae::status::out_of_range);
+        EXPECT_EQ(error_of(d::from_spec({biquad_response::peaking, 0.1, 0.7, 4000.0})), catenae::status::out_of_range);
         for (const biquad_response r : k_responses) {
-            EXPECT_TRUE(d::make({r, lowest, 0.7, 6.0}).has_value()) << static_cast<int>(r);
-            EXPECT_TRUE(d::make({r, 0.5 - lowest, 0.7, 6.0}).has_value()) << static_cast<int>(r);
+            EXPECT_TRUE(d::from_spec({r, lowest, 0.7, 6.0}).has_value()) << static_cast<int>(r);
+            EXPECT_TRUE(d::from_spec({r, 0.5 - lowest, 0.7, 6.0}).has_value()) << static_cast<int>(r);
         }
         butterworth_bounds<TypeParam, 2>();
         butterworth_bounds<TypeParam, 4>();
@@ -484,16 +490,19 @@ namespace {
 
     // @relation(CAT-BIQUAD-DESIGN-004, scope=function)
     TYPED_TEST(biquad_design_formats, TheTailsAreTheDecayTheyState) {
-        tails_are_their_decay(*catenae::butterworth_design<TypeParam, 2>::make(0.1), "order 2 at 0.1");
-        tails_are_their_decay(*catenae::biquad_design<TypeParam>::make({biquad_response::allpass, 0.3, 0.7, 0.0}),
+        tails_are_their_decay(*catenae::butterworth_design<TypeParam, 2>::from_spec(catenae::butterworth_spec{0.1}),
+                              "order 2 at 0.1");
+        tails_are_their_decay(*catenae::biquad_design<TypeParam>::from_spec({biquad_response::allpass, 0.3, 0.7, 0.0}),
                               "all-pass");
 #if !defined(CATENAE_TEST_EMULATED)
         // Under an emulator these take minutes of software double: the hosted legs run them.
-        tails_are_their_decay(*catenae::butterworth_design<TypeParam, 4>::make(0.05), "order 4 at 0.05");
-        tails_are_their_decay(*catenae::butterworth_design<TypeParam, 8>::make(0.2), "order 8 at 0.2");
-        tails_are_their_decay(*catenae::biquad_design<TypeParam>::make({biquad_response::peaking, 0.05, 3.0, 9.0}),
+        tails_are_their_decay(*catenae::butterworth_design<TypeParam, 4>::from_spec(catenae::butterworth_spec{0.05}),
+                              "order 4 at 0.05");
+        tails_are_their_decay(*catenae::butterworth_design<TypeParam, 8>::from_spec(catenae::butterworth_spec{0.2}),
+                              "order 8 at 0.2");
+        tails_are_their_decay(*catenae::biquad_design<TypeParam>::from_spec({biquad_response::peaking, 0.05, 3.0, 9.0}),
                               "peaking");
-        tails_are_their_decay(*catenae::biquad_design<TypeParam>::make({biquad_response::notch, 0.15, 8.0, 0.0}),
+        tails_are_their_decay(*catenae::biquad_design<TypeParam>::from_spec({biquad_response::notch, 0.15, 8.0, 0.0}),
                               "notch");
 #endif
     }
@@ -502,8 +511,10 @@ namespace {
     TEST(biquad_design, TheTailsArePlansFigures) {
         // PLAN.md 4: an order-8 Butterworth's exact tail is 14,736 frames at 0.01 of the rate and
         // 149,085 at 0.001 (DspTap's float window, carried bit for bit).
-        EXPECT_EQ((catenae::butterworth_design<float, 8>::make(0.01)->tail_frames()), 14736u);
-        EXPECT_EQ((catenae::butterworth_design<float, 8>::make(0.001)->tail_frames()), 149085u);
+        EXPECT_EQ((catenae::butterworth_design<float, 8>::from_spec(catenae::butterworth_spec{0.01})->tail_frames()),
+                  14736u);
+        EXPECT_EQ((catenae::butterworth_design<float, 8>::from_spec(catenae::butterworth_spec{0.001})->tail_frames()),
+                  149085u);
     }
 
 #if !defined(CATENAE_TEST_EMULATED)
@@ -513,7 +524,7 @@ namespace {
     // tail, misses it again later, and holds it for good only 18 frames on.
     // @relation(CAT-BIQUAD-DESIGN-012, scope=function)
     TEST(biquad_design, ATailCanFallShortOfTheLastFrameItsBoundFails) {
-        const auto d = catenae::butterworth_design<float, 8>::make(0.01);
+        const auto d = catenae::butterworth_design<float, 8>::from_spec(catenae::butterworth_spec{0.01});
         ASSERT_TRUE(d.has_value());
         const std::vector<double> a      = kernel_transition<float, 4>(d->table());
         const double              top    = std::log(static_cast<double>(std::numeric_limits<float>::max()));
@@ -595,9 +606,9 @@ namespace {
     /// +6 dB low shelf at `f` is from the design's, over steps of 0, -40 and -80 dBFS, in dB.
     template <typename S>
     double worst_settled_error_db(double f) {
-        const auto low2  = catenae::butterworth_design<S, 2>::make(f);
-        const auto low8  = catenae::butterworth_design<S, 8>::make(f);
-        const auto shelf = catenae::biquad_design<S>::make({biquad_response::low_shelf, f, 0.7071, 6.0});
+        const auto low2  = catenae::butterworth_design<S, 2>::from_spec(catenae::butterworth_spec{f});
+        const auto low8  = catenae::butterworth_design<S, 8>::from_spec(catenae::butterworth_spec{f});
+        const auto shelf = catenae::biquad_design<S>::from_spec({biquad_response::low_shelf, f, 0.7071, 6.0});
         EXPECT_TRUE(low2.has_value() && low8.has_value() && shelf.has_value()) << f;
         if (!(low2.has_value() && low8.has_value() && shelf.has_value())) {
             // A design another libm's rounding refused is the one failed expectation above, and no
@@ -613,7 +624,7 @@ namespace {
         return worst;
     }
 
-    // The audit of 2026-12-01, finding 3: single precision in a direct form. make() gives a float
+    // The audit of 2026-12-01, finding 3: single precision in a direct form. from_spec() gives a float
     // design down to 1e-4 of the rate, stable, whose gain at and below its frequency is the double
     // design's only from about 1e-3 up, and below that is off by decibels that depend on the
     // signal's level. `min_frequency`'s comment states each band's worst and this pins it; it prints what it

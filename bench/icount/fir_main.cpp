@@ -11,7 +11,7 @@
 //   catenae_icount_fir_q15   CATENAE_FIR_FORMAT=2: Q15, from the Q15 table (Q1.14 taps)
 //   catenae_icount_fir_q31   CATENAE_FIR_FORMAT=3: Q31, the Q15 table's taps widened to Q1.30
 //
-// Each runs 1000 blocks of 64 stereo frames of the same pseudo-random input, scaled to the
+// Each runs 1000 buffers of 64 stereo frames of the same pseudo-random input, scaled to the
 // format, and prints a checksum of the samples written. Every design is a constant, so no
 // designer runs in the counted image and the four differ in their arithmetic alone.
 

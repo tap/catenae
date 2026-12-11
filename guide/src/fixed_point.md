@@ -2,17 +2,16 @@
 
 # Fixed point
 
-When does fixed point pay, and what does it give up? On a core without a
-floating-point unit it is the only fast arithmetic: about eleven times cheaper than
-emulated `float` for the same strip. On a core with one it costs a little more than
-`float`, and buys precision in recursions near the unit circle and the same bits on
-every target. Its formats have limits `make()` states: q15 cannot
-make a 20 Hz high-pass at 48 kHz.
+When does fixed point pay, and what does it give up? On a core without a floating-point
+unit it is the only fast arithmetic: about eleven times cheaper than emulated `float` for
+the same channel strip. On a core with one it costs a little more than `float`, and buys
+precision in recursions near the unit circle and the same bits on every target. Its
+formats have limits `from_spec()` states: q15 cannot make a 20 Hz high-pass at 48 kHz.
 
 The example is a codec's path: stereo words of 24 bits in, a 20 Hz high-pass against
-rumble, the strip of [Dynamics](dynamics.md) (an expander, a compressor and a look-ahead
-limiter), and words of 24 bits out. [What arithmetic costs](what_arithmetic_costs.md)
-has the Q formats, which this page takes as read.
+rumble, the channel strip of [Dynamics](dynamics.md) (an expander, a compressor and a
+look-ahead limiter), and words of 24 bits out. [What arithmetic
+costs](what_arithmetic_costs.md) has the Q formats, which this page takes as read.
 
 ## What you would naturally write
 
@@ -27,9 +26,9 @@ decibels is a logarithm, and an integer's is not obvious.
 
 ## What it costs on the target
 
-**Emulated float is slow.** The harness runs the dynamics strip in `float` and in q31:
-stereo, 1000 blocks of 64 frames, 128,000 samples. The counts are instructions executed,
-on Hexagon packets.
+**Emulated float is slow.** The harness runs the dynamics channel strip in `float` and in
+q31: stereo, 1000 buffers of 64 frames, 128,000 samples. The counts are instructions
+executed, on Hexagon packets.
 
 | Key | `dynamics` (float) | `dynamics_q31` |
 |---|--:|--:|
@@ -70,12 +69,12 @@ Float's floor rises as the frequency falls; the other two are level. At 20 Hz th
 filter's floor is -82.6 dBFS, which the example prints too: the codec's words are 24 bits,
 and the first filter has thrown some away.
 
-**The hand conversion has no check.** The library's designer refuses this filter in
-q15: `make()` returns `out_of_range`, 20 Hz being below q15's lowest frequency. By hand,
+**The hand conversion has no check.** The library's designer refuses this filter in q15:
+`from_spec()` returns `out_of_range`, 20 Hz being below q15's lowest frequency. By hand,
 the filter's distance from the design is its author's to measure.
 
 **The bits are the target's.** `logf` and `expf` belong to the runtime, so the `float`
-strip's output differs between C libraries, and no constant pins it.
+channel strip's output differs between C libraries, and no constant pins it.
 
 ## What catenae does instead
 
@@ -96,9 +95,9 @@ path's stages, each in another format:
 The codec speaks integers, so the `float` path needs two `convert` stages. The q31 path,
 q31 from unpack to pack, needs none.
 
-### make() scales, checks and refuses
+### from_spec() scales, checks and refuses
 
-A fixed-point design is not a `float` design with its coefficients rounded. `make()`
+A fixed-point design is not a `float` design with its coefficients rounded. `from_spec()`
 scales each section's numerator by the L-infinity rule, so a full-scale sine, at
 any frequency, peaks at one full scale at every joint between sections
 (`tests/test_biquad_fixed.cpp`, `EveryInnerJointPeaksAtOneAndTheLastAtTheDesigns`). It
@@ -112,8 +111,8 @@ are what it gave:
 ```
 
 Each format has a lowest frequency: 1e-4 of the rate in `float`, q31 and Q4.27, and
-1e-3 in q15, 48 Hz at 48 kHz. Below it `make()` returns `out_of_range`, outside the
-audio path, a status the caller reads: the figure's "make() refuses".
+1e-3 in q15, 48 Hz at 48 kHz. Below it `from_spec()` returns `out_of_range`, outside the
+audio path, a status the caller reads: where the figure's q15 line ends.
 
 Float's 1e-4 is where its design is still stable, not where its gain holds: below about
 1e-3 of the rate that gain, at and below the design's frequency, departs from the
@@ -183,7 +182,7 @@ Between unlike filters one can, and the output can stay wrong
 In fixed point the compressor, the limiter and the expander work in an integer log
 domain. A level is in bits, not decibels, held as Q7.24, and `log2` and `exp2` are
 polynomials over integers. Nothing calls `logf` or uses the FPU. The designs
-are tables of integers that `make()` wrote:
+are tables of integers that `from_spec()` wrote:
 
 ```cpp
 {{#include ../../examples/dynamics_tables.h:q31}}
@@ -235,5 +234,5 @@ The cards: [`biquad.h`](api/biquad_8h.html),
 [`narrow.h`](api/narrow_8h.html) and [`sample_format.h`](api/sample__format_8h.html).
 
 [Its notebook](https://github.com/tap/catenae/blob/main/notebooks/fixed_point.ipynb)
-measures again, on the shipping code, what `make()` refuses, each format's floor at 20 Hz
+measures again, on the shipping code, what `from_spec()` refuses, each format's floor at 20 Hz
 and by frequency, and the codec path's bits.

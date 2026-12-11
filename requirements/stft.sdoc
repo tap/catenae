@@ -95,9 +95,9 @@ THEN: >>>
 ``stft`` writes each frame's forward of its segment's samples times the window, each product
 rounded once, half up; ``istft`` in q31 writes the overlap-add of each block-floating inverse,
 shifted by its exponent before the sum and divided by the sum of squared windows, bit for bit for
-any chunking and within the floor its battery states. The exponent is applied as a shift of the
-product with the window, rounded once, into an overlap-add in Q(g).(31 - g), g = log2(N / Hop),
-and each sample times its divisor is rounded once and saturated.
+any chunking and within the floor its battery states. The exponent is applied as a shift
+of the product with the window, rounded once, into an overlap-add in Q(g).(31 - g), g = log2(N /
+Hop), and each sample times its divisor is rounded once and saturated.
 <<<
 RATIONALE: >>>
 ``istft`` consumes the inverse's exponent itself, so none leaves the pair and no stage between

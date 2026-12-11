@@ -1,6 +1,6 @@
 /// @file test_generator_controls.cpp
-/// @brief A generator's controls, and `emit` and `inject` carrying them (include/catenae/
-/// generator_traits.h, emit.h, inject.h; docs/contracts/generator.md).
+/// @brief A generator's controls, and `emit` and `overlay` carrying them (include/catenae/
+/// generator_traits.h, emit.h, overlay.h; docs/contracts/generator.md).
 //
 // Copyright 2026 Timothy Place
 
@@ -20,9 +20,9 @@
 #include "catenae/emit.h"
 #include "catenae/gain.h"
 #include "catenae/impulse_train.h"
-#include "catenae/inject.h"
 #include "catenae/named.h"
 #include "catenae/noise.h"
+#include "catenae/overlay.h"
 #include "catenae/pink_noise.h"
 #include "catenae/tone.h"
 #include "catenae/unit.h"
@@ -147,25 +147,25 @@ namespace {
     }
 
 
-    // @relation(CAT-INJECT-004, CAT-GENERATOR-005, scope=function)
-    TEST(inject, GivesEachBlockItsPartOfEveryControl) {
-        using inject7 = catenae::inject<2, leveled<2>, 7>;
-        static_assert(std::is_same<inject7::controls, catenae::control_list<level_port>>::value,
+    // @relation(CAT-OVERLAY-004, CAT-GENERATOR-005, scope=function)
+    TEST(overlay, GivesEachBlockItsPartOfEveryControl) {
+        using overlay7 = catenae::overlay<2, leveled<2>, 7>;
+        static_assert(std::is_same<overlay7::controls, catenae::control_list<level_port>>::value,
                       "its generator's ports, as its own");
-        static_assert(!k_declares_controls<catenae::inject<2, counter<2>>>, "no controls member without one");
-        const inject7 j{};
+        static_assert(!k_declares_controls<catenae::overlay<2, counter<2>>>, "no controls member without one");
+        const overlay7 j{};
         EXPECT_TRUE(catenae_test::reset_ignores_storage(j, 1000, k_moving));
         EXPECT_TRUE(catenae_test::counts_are_exact(j, 2000, k_moving));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(j, true, 64, k_moving));
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(j, 1500, k_moving));
         EXPECT_TRUE(catenae_test::held_is_run_repeating(j, k_moving, k_rest));
         EXPECT_TRUE(catenae_test::wild_control_is_clamped(j, catenae_test::signals(wild), k_clamp));
-        // A block of 7 does not divide 300 frames: each frame's level is still its own.
+        // A chunk of 7 does not divide 300 frames: each frame's level is still its own.
         const std::vector<float> in    = ramp_input(300, 2);
         const std::vector<float> level = values(300, moving);
         std::vector<float>       out(in.size());
-        inject7::state           st{};
-        inject7::workspace       ws{};
+        overlay7::state          st{};
+        overlay7::workspace      ws{};
         j.reset(st);
         EXPECT_EQ(
             j.run(st, ws, catenae::span<const float>(in), catenae::span<float>(out), catenae::span<const float>(level)),
@@ -179,7 +179,7 @@ namespace {
 
     // The order of a generator's controls and of generate's views is what the traits cannot tell
     // apart: each control is given by name, in the other order, and moves its own parameter.
-    // @relation(CAT-EMIT-004, CAT-INJECT-004, CAT-GENERATOR-004, scope=function)
+    // @relation(CAT-EMIT-004, CAT-OVERLAY-004, CAT-GENERATOR-004, scope=function)
     TEST(emit, AChainGivesEachControlToItsOwnParameter) {
         struct voice;
         constexpr auto           lead   = catenae::chain(catenae::name<voice>(catenae::emit{sloped<2>{}}));
@@ -195,8 +195,8 @@ namespace {
         for (std::size_t n = 0; n < frames; ++n) {
             ASSERT_EQ(buffer[2 * n], a[n] * static_cast<float>(n) + b[n]) << n;
         }
-        // The same through an inject behind a gain.
-        constexpr auto under = catenae::gain<float, 2>{1.0f, 0} | catenae::name<voice>(catenae::inject{sloped<2>{}});
+        // The same through an overlay behind a gain.
+        constexpr auto under = catenae::gain<float, 2>{1.0f, 0} | catenae::name<voice>(catenae::overlay{sloped<2>{}});
         const std::vector<float> in = ramp_input(frames, 2);
         std::vector<float>       out(in.size());
         auto                     u = std::make_unique<catenae::memory_of<decltype(under)>>();

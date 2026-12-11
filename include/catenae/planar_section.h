@@ -3,11 +3,11 @@
 ///
 /// A `planar_section` runs one chain of mono stages, `chain<Stages...>`, over each of the `Ch`
 /// channels of an interleaved port, every channel from its own state and with one configuration.
-/// It works in pieces of `block` (64) frames: each channel's samples are copied out, the mono
+/// It works in pieces of `chunk` (64) frames: each channel's samples are copied out, the mono
 /// chain runs over them on that channel's state, and its output is copied back interleaved, so
 /// the channels are de-interleaved once a piece and re-interleaved after. Every channel writes the
 /// same count, as one configuration from the same reset does. A mono stage is one channel of
-/// time-domain audio in and one out, at any ratio and input group: a rate changer, a block stage.
+/// time-domain audio in and one out, at any ratio and input group: a rate changer, a segmented stage.
 ///
 /// | Contract   |                                                                                                  |
 /// |------------|--------------------------------------------------------------------------------------------------|
@@ -65,7 +65,7 @@ class planar_section {
 
     using in_value                       = typename mono_in::value_type;
     using out_value                      = typename mono_out::value_type;
-    static constexpr std::size_t k_piece = mono_type::block;
+    static constexpr std::size_t k_piece = mono_type::chunk;
     static constexpr std::size_t k_most  = mono_type::max_outputs_for(k_piece);
 
   public:
@@ -82,7 +82,7 @@ class planar_section {
     static constexpr ratio       exact_latency     = mono_traits::exact_latency;     ///< the mono chain's
 
     /// The frames of each channel copied out at a time.
-    static constexpr std::size_t block = k_piece;
+    static constexpr std::size_t chunk = k_piece;
 
     /// What one instance remembers: each channel's state of the mono chain.
     struct state {
@@ -121,7 +121,7 @@ class planar_section {
         }
     }
 
-    /// In pieces of `block` frames: each channel out, through the mono chain, back in.
+    /// In pieces of `chunk` frames: each channel out, through the mono chain, back in.
     std::size_t run(state& st, workspace& ws, span<const in_value> in, span<out_value> out) const noexcept {
         const std::size_t frames = in.size() / Ch;
         std::size_t       done   = 0;

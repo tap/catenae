@@ -78,7 +78,7 @@ The gain falls by the attack's time and rises by the release's, the long one: 15
 frames. A step that small can be under the gain's last bit in `float`, so the stage keeps
 a *carry*: what rounding took from one step, added to the next.
 
-A limiter follows, and the three are one strip.
+A limiter follows: the three are one channel strip.
 
 ```cpp
 {{#include ../../examples/leveling.h:microphone_strip}}
@@ -89,7 +89,7 @@ answers the onset: after the 40 dB step the largest sample is 0.891181, under th
 of 0.891251.
 
 In a callback its state and workspace are plain storage in `.bss`, reset once, and the
-block is processed in place.
+buffer is processed in place.
 
 ```cpp
 {{#include ../../examples/leveling.cpp:callback}}
@@ -97,7 +97,7 @@ block is processed in place.
 
 ### Where the gate goes
 
-The gate belongs 10 to 20 dB below the quietest talker the strip serves, and above the
+The gate belongs 10 to 20 dB below the quietest talker the chain serves, and above the
 room. It is a level: it does not tell noise from signal. White noise 10 dB above the gate,
 at the microphone's times, leaves at -20.02 dB, at the target. Near the gate the level
 reads low, since only the louder syllables open it: speech-like bursts 10 dB and 2 dB
@@ -132,7 +132,7 @@ runs over a copy of its input, the level then taken of what the copy writes.
 ```
 
 The audio never passes through it: the programme leaves as itself times one gain,
-undelayed, and the listing asserts the strip's exact latency, 48 frames, the limiter's
+undelayed, and the listing asserts the chain's exact latency, 48 frames, the limiter's
 alone. With the reference at -0.691 dB the target is in LUFS: the example's stereo noise
 at -15.8 LUFS leaves at -23.0 LUFS.
 
@@ -177,9 +177,9 @@ scripts/ceilings.py measure --key m33 --build-dir build-size
   and 1,036, and the microphone's in `q31` 904 and 520, the example's last line. On the
   M33 the microphone's callback reaches 112 bytes of stack by the static measure, 108
   painted, the programme's 176 and the `q31` one's 244.
-- **`make()` is 20,042 instructions on the M33 at worst**, and 604 bytes of stack by the
-  static measure; in `q31`, 23,504 and 628. On the M55, whose unit has `double`, the float
-  one is 635.
+- **`from_spec()` is 20,042 instructions on the M33 at worst**, and 604 bytes of stack by
+  the static measure; in `q31`, 23,504 and 628. On the M55, whose unit has `double`, the
+  float one is 635.
 
 ### What was given up
 
@@ -189,13 +189,13 @@ scripts/ceilings.py measure --key m33 --build-dir build-size
 against 0.891251. Beside the same speech without the cough, it is 11.6 dB quieter 1 s
 after the talker resumes, 10.2 dB at 2 s, 6.5 dB at 4 s and 0.6 dB at 8 s.
 
-![The microphone strip's gain over speech with a cough at 38.3 s and without it.](figures/leveling/cough.svg)
+![The microphone chain's gain over speech with a cough at 38.3 s and without it.](figures/leveling/cough.svg)
 
 After the cough the gain rises only on frames where the talker speaks: the times count
 the frames on which it moves.
 
 **A leveler is not a loudness normaliser.** A signal that fluctuates settles off the
-target, each material by its own amount. The notebook feeds the programme's strip four
+target, each material by its own amount. The notebook feeds the programme's chain four
 materials for 120 s each, and takes the integrated loudness of the last 60 s, less the
 target, in LU:
 
@@ -217,7 +217,7 @@ channels' mean gives each a weight of 1 / Ch.
 
 ## Without a floating-point unit
 
-On a core with no FPU you would keep the float strip, and its arithmetic would be library
+On a core with no FPU you would keep the float chain, and its arithmetic would be library
 calls: the table's first row, the M4 without an FPU, at 3,952 instructions a frame.
 
 In `q15`, `q31` and Q4.27 the leveler is integers end to end: the detector's copy in
@@ -226,8 +226,8 @@ the gate in units of the power, the level in bits as Q7.24 by the `log2` of the
 compressor's [log domain](fixed_point.md#the-dynamics-need-no-libm), and the gain applied
 by its `exp2`.
 
-The designs are tables of integers, checked against `make()`, and the strip runs in Q4.27
-between two converts.
+The designs are tables of integers, checked against `from_spec()`, and the chain runs in
+Q4.27 between two converts.
 
 ```cpp
 {{#include ../../examples/leveling_tables.h:microphone_q4_27}}
@@ -244,7 +244,7 @@ has headroom, to 16 full scales, until the limiter returns the signal under one.
 {{#include ../../examples/leveling.cpp:callback_q31}}
 ```
 
-The example's third line has the float strip's level and gain, and a largest sample of
+The example's third line has the float chain's level and gain, and a largest sample of
 0.891225. The notebook finds the gain within 1.6e-05 dB of float's over the level's steps,
 and the battery within 1e-5 dB of double's on every frame, over bursts none within 0.1 dB
 of the gate (CAT-AGC-055).
@@ -253,11 +253,11 @@ The harness runs this leveler alone, mono, over 64,000 frames of integer noise s
 between -72, -30, -12 and 0 dBFS: 288 instructions a frame on that M4, and 293 on the M33,
 where float's stereo frame is 244.
 
-Fixed point's `make()` refuses more: a most gain from 24.0823996 dB, since Q4.27 holds
-less than 16; a time above 2^33 frames, whose step rounds to 0 in Q0.32; and a gate whose
-units round to 0 (CAT-AGC-DESIGN-007). A `q31` input clips where it enters: the programme's
-dialogue fed at -16 LUFS reaches 1.23 of full scale, and `q31` clips 610 of its samples
-and reads it at +3.03 LU where float reads +3.06 (CAT-AGC-041).
+Fixed point's `from_spec()` refuses more: a most gain from 24.0823996 dB, since Q4.27
+holds less than 16; a time above 2^33 frames, whose step rounds to 0 in Q0.32; and a gate
+whose units round to 0 (CAT-AGC-DESIGN-007). A `q31` input clips where it enters: the
+programme's dialogue fed at -16 LUFS reaches 1.23 of full scale, and `q31` clips 610 of
+its samples and reads it at +3.03 LU where float reads +3.06 (CAT-AGC-041).
 
 The cards are on the pages of [`agc.h`](api/agc_8h.html) and
 [`agc_design.h`](api/agc__design_8h.html), the words in the [glossary](glossary.md), and

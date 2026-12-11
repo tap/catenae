@@ -1,7 +1,7 @@
 /// @file oversample.h
 /// @brief `oversample<Factor, Stage>`: a stage run at 2 or 4 times its port's rate, its latency whole.
 ///
-/// An `oversample<Factor, Stage>` is a chain, in blocks of 64: by 2, `up2<S, Ch>`, the stage and
+/// An `oversample<Factor, Stage>` is a chain, in chunks of 64: by 2, `up2<S, Ch>`, the stage and
 /// `down2<S, Ch>`; by 4, `up2<S, Ch>`, `up2<S, Ch, economy, 2>`, the stage,
 /// `down2<S, Ch, economy, 2>` and `down2<S, Ch>`, the inner pair at divisor 2. To its parts it adds
 /// a `delay` of the fewest frames at an inner rate that make the latency a whole number of frames,
@@ -113,23 +113,23 @@ namespace detail {
 
         template <bool AtInner, bool AtTwo>
         struct chain_of<AtInner, AtTwo, 2> {
-            using type = std::conditional_t<AtInner, chain_body<default_block, up_outer, Stage, delay_t, down_outer>,
-                                            chain_body<default_block, up_outer, Stage, down_outer>>;
+            using type = std::conditional_t<AtInner, chain_body<default_chunk, up_outer, Stage, delay_t, down_outer>,
+                                            chain_body<default_chunk, up_outer, Stage, down_outer>>;
         };
 
         template <bool AtInner, bool AtTwo>
         struct chain_of<AtInner, AtTwo, 4> {
             using type = std::conditional_t<
-                AtInner, chain_body<default_block, up_outer, up_inner, Stage, delay_t, down_inner, down_outer>,
+                AtInner, chain_body<default_chunk, up_outer, up_inner, Stage, delay_t, down_inner, down_outer>,
                 std::conditional_t<
-                    AtTwo, chain_body<default_block, up_outer, up_inner, Stage, down_inner, delay_t, down_outer>,
-                    chain_body<default_block, up_outer, up_inner, Stage, down_inner, down_outer>>>;
+                    AtTwo, chain_body<default_chunk, up_outer, up_inner, Stage, down_inner, delay_t, down_outer>,
+                    chain_body<default_chunk, up_outer, up_inner, Stage, down_inner, down_outer>>>;
         };
 
         using body = typename chain_of<k_at_inner, k_at_two>::type;
 
         /// The chain of the parts around `stage`.
-        static constexpr body make(const Stage& stage) noexcept {
+        static constexpr body build(const Stage& stage) noexcept {
             if constexpr (Factor == 2) {
                 if constexpr (k_at_inner) {
                     return body(up_outer{}, stage, delay_t{}, down_outer{});
@@ -176,7 +176,7 @@ class oversample : public detail::oversample_plan<Factor, Stage>::body {
 
     /// The oversampler around `stage`.
     explicit constexpr oversample(const Stage& stage) noexcept
-    : body(plan::make(stage)) {}
+    : body(plan::build(stage)) {}
 
     /// The stage it runs.
     constexpr const Stage& inner() const noexcept {

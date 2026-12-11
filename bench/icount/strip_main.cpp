@@ -1,10 +1,10 @@
 /// @file strip_main.cpp
-/// @brief The strip of examples/strip.h, as a chain and as a graph joined at run time: what
+/// @brief The channel strip of examples/channel_strip.h, as a chain and as a graph joined at run time: what
 /// the guide's "Stages and chains" chapter measures.
 //
 // Copyright 2026 Timothy Place
 //
-//   catenae_icount_strip_chain  CATENAE_STRIP_GRAPH=0: the chain, 1000 blocks of 64 stereo frames
+//   catenae_icount_strip_chain  CATENAE_STRIP_GRAPH=0: the chain, 1000 buffers of 64 stereo frames
 //   catenae_icount_strip_graph  CATENAE_STRIP_GRAPH=1: the same arithmetic as virtual nodes
 //                               joined at run time (examples/run_time_graph.h)
 //
@@ -18,8 +18,8 @@
 
 #include "call_marker.h"
 #include "catenae/compiler.h"
+#include "channel_strip.h"
 #include "run_time_graph.h"
-#include "strip.h"
 
 #ifndef CATENAE_STRIP_GRAPH
 #define CATENAE_STRIP_GRAPH 0
@@ -50,7 +50,7 @@ namespace {
     example::run_time::halve_node s_half;
     example::run_time::graph      s_graph;
 #else
-    CATENAE_CONSTINIT catenae::memory_of<example::strip_t> s_memory{};
+    CATENAE_CONSTINIT catenae::memory_of<example::channel_strip_t> s_memory{};
 #endif
 
 } // namespace
@@ -71,7 +71,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
 #if CATENAE_STRIP_GRAPH
         s_graph.process(in.data(), out.data(), 64);
 #else
-        example::strip.process(s_memory, in, out);
+        example::channel_strip.process(s_memory, in, out);
 #endif
         hash = fold(hash, out[0]);
         hash = fold(hash, out[127]);
@@ -86,7 +86,7 @@ int main() {
 #if CATENAE_STRIP_GRAPH
     const bool ready = s_graph.connect(s_level) && s_graph.connect(s_line) && s_graph.connect(s_half);
 #else
-    example::strip.reset(s_memory.state);
+    example::channel_strip.reset(s_memory.state);
     const bool ready = true;
 #endif
     const std::uint64_t hash = catenae_host_counted();

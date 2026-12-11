@@ -29,7 +29,7 @@ namespace catenae_probe {
     using example::to_32k_t;
     using example::to_96k_t;
 
-    /// A 48 kHz callback's block: 64 stereo frames; and 96, a whole number of 2/3's groups.
+    /// A 48 kHz callback's buffer, a fixed extent: 64 stereo frames; and 96, a whole number of 2/3's groups.
     using block    = std::array<float, 64 * 2>;
     using block_96 = std::array<float, 96 * 2>;
 

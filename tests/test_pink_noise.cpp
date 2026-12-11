@@ -114,7 +114,7 @@ namespace {
         using design           = catenae::pink_noise_design<sample, 7>;
         const double tolerance = sizeof(sample) == sizeof(float) ? 2.0e-4 : 1.0e-12;
         for (const double crest : {12.0, 6.0}) {
-            const auto made = design::make({0.1, crest});
+            const auto made = design::from_spec({0.1, crest});
             ASSERT_TRUE(made.has_value());
             const generator           g{*made, 77u};
             constexpr std::size_t     frames = 20000;
@@ -155,7 +155,7 @@ namespace {
     TYPED_TEST(pink_noise, ItsLevelAndCrestFactorAreItsDesigns) {
         using sample = TypeParam;
         for (const double crest : {12.0, 9.0, 6.0, 3.0}) {
-            const auto made = catenae::pink_noise_design<sample>::make({0.1, crest});
+            const auto made = catenae::pink_noise_design<sample>::from_spec({0.1, crest});
             ASSERT_TRUE(made.has_value());
             const catenae::pink_noise<sample, 1> g{*made};
             const generator_test::level          long_run = generator_test::level_of(g, std::size_t{1} << 22);
@@ -167,7 +167,7 @@ namespace {
             EXPECT_NEAR(short_run.crest_db, crest, 0.3) << crest;
         }
         // The level is the design's at any level, and a new design changes it between calls.
-        const auto                     loud = catenae::pink_noise_design<sample>::make({0.25, 6.0});
+        const auto                     loud = catenae::pink_noise_design<sample>::from_spec({0.25, 6.0});
         catenae::pink_noise<sample, 1> g{};
         g.set_design(*loud);
         EXPECT_NEAR(20.0 * std::log10(generator_test::level_of(g, std::size_t{1} << 22).rms / 0.25), 0.0, 0.1);
@@ -181,24 +181,24 @@ namespace {
         using design     = catenae::pink_noise_design<sample>;
         const double nan = std::numeric_limits<double>::quiet_NaN();
         const double inf = std::numeric_limits<double>::infinity();
-        EXPECT_EQ(design::make({0.0, 6.0}).error(), catenae::status::invalid_argument);
-        EXPECT_EQ(design::make({-0.1, 6.0}).error(), catenae::status::invalid_argument);
-        EXPECT_EQ(design::make({nan, 6.0}).error(), catenae::status::invalid_argument);
-        EXPECT_EQ(design::make({inf, 6.0}).error(), catenae::status::invalid_argument);
-        EXPECT_EQ(design::make({0.1, 2.99}).error(), catenae::status::out_of_range);
-        EXPECT_EQ(design::make({0.1, 12.01}).error(), catenae::status::out_of_range);
-        EXPECT_EQ(design::make({0.1, nan}).error(), catenae::status::out_of_range);
-        EXPECT_EQ(design::make({0.1, inf}).error(), catenae::status::out_of_range);
-        EXPECT_TRUE(design::make({0.1, 3.0}).has_value());
-        EXPECT_TRUE(design::make({0.1, 12.0}).has_value());
+        EXPECT_EQ(design::from_spec({0.0, 6.0}).error(), catenae::status::invalid_argument);
+        EXPECT_EQ(design::from_spec({-0.1, 6.0}).error(), catenae::status::invalid_argument);
+        EXPECT_EQ(design::from_spec({nan, 6.0}).error(), catenae::status::invalid_argument);
+        EXPECT_EQ(design::from_spec({inf, 6.0}).error(), catenae::status::invalid_argument);
+        EXPECT_EQ(design::from_spec({0.1, 2.99}).error(), catenae::status::out_of_range);
+        EXPECT_EQ(design::from_spec({0.1, 12.01}).error(), catenae::status::out_of_range);
+        EXPECT_EQ(design::from_spec({0.1, nan}).error(), catenae::status::out_of_range);
+        EXPECT_EQ(design::from_spec({0.1, inf}).error(), catenae::status::out_of_range);
+        EXPECT_TRUE(design::from_spec({0.1, 3.0}).has_value());
+        EXPECT_TRUE(design::from_spec({0.1, 12.0}).has_value());
         // The peak is the RMS times the crest factor.
-        const auto six = design::make({0.1, 6.0});
+        const auto six = design::from_spec({0.1, 6.0});
         EXPECT_NEAR(static_cast<double>(six->peak()), 0.1 * std::pow(10.0, 6.0 / 20.0), 1e-7);
         EXPECT_EQ(six->rms(), 0.1f);
         EXPECT_EQ(six->crest_db(), 6.0f);
-        // The default is make({0.1, 12})'s, a constant.
+        // The default is from_spec({0.1, 12})'s, a constant.
         constexpr design by_default{};
-        const auto       made = design::make({0.1, 12.0});
+        const auto       made = design::from_spec({0.1, 12.0});
         EXPECT_NEAR(static_cast<double>(by_default.gain()), static_cast<double>(made->gain()), 1e-7);
         EXPECT_NEAR(static_cast<double>(by_default.peak()), static_cast<double>(made->peak()), 1e-7);
         EXPECT_EQ(by_default.rms(), 0.1f);
@@ -211,7 +211,7 @@ namespace {
     /// decimators (`down2`, in double).
     std::vector<double> octave_powers(double crest, std::size_t levels) {
         using generator = catenae::pink_noise<double, 1>;
-        const generator  g{*catenae::pink_noise_design<double>::make({0.1, crest})};
+        const generator  g{*catenae::pink_noise_design<double>::from_spec({0.1, crest})};
         generator::state st{};
         g.reset(st);
         constexpr auto half = catenae::chain(catenae::down2<double, 1>{});
@@ -299,7 +299,7 @@ namespace {
     TEST(pink_noise_crest, AFilterAfterTheClipRaisesItAgain) {
         constexpr std::size_t frames = std::size_t{1} << 14;
         for (const double crest : {3.0, 6.0}) {
-            const auto made = catenae::pink_noise_design<double>::make({0.1, crest});
+            const auto made = catenae::pink_noise_design<double>::from_spec({0.1, crest});
             ASSERT_TRUE(made.has_value());
             const std::vector<double> x = generator_test::run(catenae::pink_noise<double, 1>{*made}, frames);
             std::vector<double>       low(frames);

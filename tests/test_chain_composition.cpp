@@ -161,7 +161,7 @@ namespace {
         EXPECT_EQ(checked, 12u + 144u + 1728u);
     }
 
-    // Exact for two block stages whose sizes do not nest.
+    // Exact for two segmented stages whose input groups do not nest.
     // @relation(CAT-CHAIN-013, scope=function)
     TEST(chain_composition, ExactForTwoBlockStages) {
         for (const auto& pair :

@@ -164,14 +164,14 @@ namespace {
     }
 
     /// Every named window of length N in T against its formula, within T's rounding; its
-    /// constant's bits make()'s where it has one; Hann's quarter and half points exact.
+    /// constant's bits from_spec()'s where it has one; Hann's quarter and half points exact.
     template <typename T, std::size_t N>
     void expect_named_at() {
         const double   tolerance = std::is_same<T, float>::value ? 6e-8 : 2e-15;
         std::vector<T> made(N / 2 + 1);
         for (const catenae::window_shape shape : window_shapes) {
             const auto w =
-                catenae::window_design<T, N>::make(shape, catenae::span<T, N / 2 + 1>(made.data(), made.size()));
+                catenae::window_design<T, N>::from_spec(shape, catenae::span<T, N / 2 + 1>(made.data(), made.size()));
             for (std::size_t n = 0; n < N; ++n) {
                 const double want = window_formula(shape, n, N);
                 ASSERT_NEAR(static_cast<double>(w[n]), want, tolerance * (1.0 + std::fabs(want)))
@@ -186,8 +186,8 @@ namespace {
                     << "shape " << int(shape) << " of " << N;
             }
         }
-        const auto h = catenae::window_design<T, N>::make(catenae::window_shape::hann,
-                                                          catenae::span<T, N / 2 + 1>(made.data(), made.size()));
+        const auto h = catenae::window_design<T, N>::from_spec(catenae::window_shape::hann,
+                                                               catenae::span<T, N / 2 + 1>(made.data(), made.size()));
         EXPECT_EQ(h[0], T{0});
         EXPECT_EQ(h[N / 4], T{0.5});
         EXPECT_EQ(h[N / 2], T{1});
@@ -195,7 +195,7 @@ namespace {
     }
 
     // At each length of the set the leg reads, every named window is its formula within T's
-    // rounding, as at the powers of two, and its constant is make()'s bits.
+    // rounding, as at the powers of two, and its constant is from_spec()'s bits.
     // @relation(CAT-WINDOW-001, CAT-WINDOW-003, scope=function)
     TYPED_TEST(window_set_formats, NamedWindowsAreTheirFormulas) {
         using sample        = TypeParam;
@@ -208,14 +208,14 @@ namespace {
     }
 
     /// The largest error of Kaiser's window of length N in T against its formula, relative to
-    /// 1 + the value, over four betas, with make()'s statuses.
+    /// 1 + the value, over four betas, with from_spec()'s statuses.
     template <typename T, std::size_t N>
     double kaiser_error() {
         std::vector<T> table(N / 2 + 1);
         double         worst = 0.0;
         for (const double beta : {0.0, 2.5, 8.6, 50.0}) {
-            const auto k = catenae::window_design<T, N>::make(catenae::window::kaiser{beta},
-                                                              catenae::span<T, N / 2 + 1>(table.data(), table.size()));
+            const auto k = catenae::window_design<T, N>::from_spec(
+                catenae::window::kaiser{beta}, catenae::span<T, N / 2 + 1>(table.data(), table.size()));
             EXPECT_TRUE(k.has_value()) << beta;
             if (!k.has_value()) {
                 return 1.0;

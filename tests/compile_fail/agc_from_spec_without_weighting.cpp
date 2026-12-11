@@ -1,6 +1,6 @@
 // Copyright 2026 Timothy Place
 //
-// make(spec) on an agc that has a weighting: each form is made with its own arguments.
+// from_spec(spec) on an agc that has a weighting: each form is made with its own arguments.
 // @relation(CAT-AGC-030, scope=line)
 // Expect: an agc with a weighting is made with it
 
@@ -13,10 +13,10 @@ namespace cf {
 
     inline bool made(const catenae::biquad<float, 1>& weighting) {
 #ifdef CATENAE_CF_CONTROL
-        return weighted::make(catenae::agc_spec{}, weighting).has_value();
+        return weighted::from_spec(catenae::agc_spec{}, weighting).has_value();
 #else
         static_cast<void>(weighting);
-        return weighted::make(catenae::agc_spec{}).has_value();
+        return weighted::from_spec(catenae::agc_spec{}).has_value();
 #endif
     }
 

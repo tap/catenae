@@ -35,7 +35,7 @@ namespace detail {
 
     /// q31 and Q4.27: frame[k] = frame[k] h[k] 2^-s for k below `bins`, the frame's bins in
     /// Q0.31 and the spectrum's in Q2.29, each exact product in int64, s the least shift
-    /// that puts every part of the block below 2^30, each part rounded once, half up.
+    /// that puts every part of the frame below 2^30, each part rounded once, half up.
     /// @return s, from 0 to 33.
     int fft_fir_product(complex<std::int32_t>* frame, const complex<std::int32_t>* h, std::size_t bins) noexcept;
 

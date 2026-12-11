@@ -334,7 +334,7 @@ namespace detail {
         }
     }
 
-    /// Whether max_outputs_for(n) is n, over the sizes a block is likely to be.
+    /// Whether max_outputs_for(n) is n, over the sizes a buffer is likely to be.
     template <typename T>
     constexpr bool max_outputs_is_identity() noexcept {
         if constexpr (k_is_detected<max_outputs_for_op, T>) {
@@ -530,8 +530,8 @@ struct stage_traits {
 };
 
 
-/// A const stage's contract is the stage's: `stage_traits<decltype(strip)>` for a `constexpr`
-/// chain `strip`, with no `std::remove_cv_t` (CAT-CHAIN-017).
+/// A const stage's contract is the stage's: `stage_traits<decltype(channel_strip)>` for a `constexpr`
+/// chain `channel_strip`, with no `std::remove_cv_t` (CAT-CHAIN-017).
 template <typename T>
 struct stage_traits<const T> : stage_traits<T> {};
 

@@ -17,7 +17,7 @@ defines them, or checked from a table.
 UID: CAT-PPM-DESIGN-001
 TITLE: The integration and the return
 KIND: Promise
-WHEN: ``make()`` makes a design at 44.1, 48 or 96 kHz.
+WHEN: ``from_spec()`` makes a design at 44.1, 48 or 96 kHz.
 THEN: >>>
 Its attack makes the integration's 5 kHz burst read 2 dB below the steady reading, within
 0.01 dB, and its release falls ``return_db`` in ``return_ms``, within rounding to S. ``ebu_ppm``
@@ -25,16 +25,16 @@ is an integration of 10 ms and a return of 24 dB in 2.8 s.
 <<<
 RATIONALE: >>>
 The integration is the length of a 5 kHz sine burst at a steady level that reads 2 dB below that
-level's steady reading, so ``make()`` finds the attack by simulating the burst at the spec's
+level's steady reading, so ``from_spec()`` finds the attack by simulating the burst at the spec's
 rate. The return is at a constant rate in dB, so the release is the one factor a frame that
 falls ``return_db`` in ``return_ms``.
 <<<
 
 [REQUIREMENT]
 UID: CAT-PPM-DESIGN-002
-TITLE: What make() rejects
+TITLE: What from_spec() rejects
 KIND: Promise
-WHEN: ``make()`` is given a spec no meter can be made from.
+WHEN: ``from_spec()`` is given a spec no meter can be made from.
 THEN: >>>
 It returns ``status::invalid_argument`` for a number that is a NaN or infinite, or a rate, time
 or return not above 0; and ``status::out_of_range`` for a rate not above 10 kHz, an integration
@@ -65,7 +65,7 @@ TITLE: Fixed point
 KIND: Promise
 WHEN: S is q15, q31 or Q4.27.
 THEN: >>>
-``make()`` rounds the double attack and release to Q0.31 in an int32, half away from zero, 1
+``from_spec()`` rounds the double attack and release to Q0.31 in an int32, half away from zero, 1
 held at the largest value; ``from_table`` refuses a number of 0; and the examples' q31 table is
-``make()``'s.
+``from_spec()``'s.
 <<<

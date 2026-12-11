@@ -6,7 +6,7 @@
 // Copyright 2026 Timothy Place
 //
 // Each scenario runs TapTools' kernel in double and the trial's stage in double over the same
-// input, a setter called between 64-frame blocks on both, and counts the samples that are not
+// input, a setter called between 64-frame buffers on both, and counts the samples that are not
 // bit for bit the same. The float stage is run beside them and its largest distance from
 // TapTools' double printed, a number and not a gate. The exit status is 0 when every double
 // scenario has no differing sample.
@@ -107,14 +107,14 @@ namespace {
     std::vector<S> run_delay(double rate, delay_interp interp, const std::vector<double>& in) {
         constexpr std::size_t width = Modulated ? 2 : 1;
         using stage_t               = delay_line<S, 1, MaxFrames, Modulated>;
-        stage_t stage{*delay_design<S>::make(delay_at(0, interp), rate)};
+        stage_t stage{*delay_design<S>::from_spec(delay_at(0, interp), rate)};
         auto    st = std::make_unique<typename stage_t::state>();
         stage.reset(*st);
         catenae::no_workspace ws{};
         std::vector<S>        x(in.begin(), in.end());
         std::vector<S>        out(k_frames);
         for (std::size_t b = 0; b < k_blocks; ++b) {
-            stage.set_design(*delay_design<S>::make(delay_at(static_cast<int>(b), interp), rate));
+            stage.set_design(*delay_design<S>::from_spec(delay_at(static_cast<int>(b), interp), rate));
             static_cast<void>(stage.run(*st, ws,
                                         catenae::span<const S>(x.data() + b * k_block * width, k_block * width),
                                         catenae::span<S>(out.data() + b * k_block, k_block)));

@@ -43,7 +43,7 @@ namespace catenae_probe {
     constexpr ppm_q31_t      ppm_q31{example::ebu_ppm_48k_q31};
     constexpr loudness_q31_t loudness_q31 = loudness_q31_t::from_table(example::k_weighting_48k_q31, {1.0f, 1.0f});
 
-    /// A callback's block: 64 stereo frames.
+    /// A callback's buffer, a fixed extent: 64 stereo frames.
     using block_q31 = std::array<std::int32_t, 64 * 2>;
     using block_q15 = std::array<std::int16_t, 64 * 2>;
 

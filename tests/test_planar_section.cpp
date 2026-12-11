@@ -13,7 +13,6 @@
 
 #include <gtest/gtest.h>
 
-#include "block_region.h"
 #include "catenae/chain.h"
 #include "catenae/delay.h"
 #include "catenae/fft_fir.h"
@@ -25,6 +24,7 @@
 #include "catenae_test/harness.h"
 #include "fft_fir_tables.h"
 #include "fir_tables.h"
+#include "segmented_region.h"
 
 namespace {
 
@@ -90,8 +90,8 @@ namespace {
     TEST(planar_section, EachChannelIsTheMonoChainAlone) {
         const catenae::planar_section<3, catenae::gain<float, 1>, catenae::delay<float, 1, 5>> strip(
             catenae::gain<float, 1>{0.5f, 32}, catenae::delay<float, 1, 5>{});
-        const catenae::planar_section<2, catenae::up2<float, 1>>    up{catenae::up2<float, 1>{}};
-        const catenae::planar_section<2, example::block_region<16>> blocks{example::block_region<16>{}};
+        const catenae::planar_section<2, catenae::up2<float, 1>>        up{catenae::up2<float, 1>{}};
+        const catenae::planar_section<2, example::segmented_region<16>> blocks{example::segmented_region<16>{}};
         for (const std::size_t call : {std::size_t{1}, std::size_t{7}, std::size_t{64}, std::size_t{100}}) {
             EXPECT_TRUE(each_channel_alone(strip, 500, call));
             EXPECT_TRUE(each_channel_alone(up, 500, call));

@@ -20,7 +20,7 @@ TITLE: Flattening and joints
 KIND: Promise
 WHEN: Configurations are composed with ``|``, and ``chain(s)`` is written.
 THEN: >>>
-``|`` flattens: chains on either side contribute their stages, a ``blocked_chain`` is one stage,
+``|`` flattens: chains on either side contribute their stages, a ``chunked_chain`` is one stage,
 and ``chain(s)`` of a chain is that chain. Each member is a stage (opted in by ``is_stage``) and
 never a junction, and each joint is formed when the chain's type is, failing with the message
 for the way its two ports differ.
@@ -37,9 +37,9 @@ A chain's ``rate_ratio``, ``input_group``, ``max_shortfall``, ``max_lead`` and
 THEN: >>>
 ``rate_ratio`` is the reduced product of the stages'; ``input_group`` is the smallest n for which
 the frames reaching every stage are whole groups of it (down by 2 then up by 2 is 2, up then down
-is 1); ``max_shortfall``, ``max_lead`` and ``output_quantum`` compose by the quantum carried
-along the chain (191 for a 96-frame block before a 128-frame one, 959 for 480 before 512, 10 for
-7 before 5), with a nested chain composed through.
+is 1); ``max_shortfall``, ``max_lead`` and ``output_quantum`` compose by the quantum carried along
+the chain (191 for a segmented stage of 96 frames before one of 128, 959 for 480 before 512, 10
+for 7 before 5), with a nested chain composed through.
 <<<
 RATIONALE: >>>
 The quantum reaching each stage is 1 at the input, q L/M after a stage fed whole groups, and its
@@ -130,12 +130,12 @@ with no residue is silence.
 
 [REQUIREMENT]
 UID: CAT-CHAIN-010
-TITLE: A chain in blocks
+TITLE: A chain in chunks
 KIND: Promise
-WHEN: A ``blocked_chain`` runs.
+WHEN: A ``chunked_chain`` runs.
 THEN: >>>
-It works in blocks of its own length, sizes its buffers from it, and writes what the same chain
-in its default block writes.
+It works in chunks of its own length, sizes its workspaces from it, and writes what the same
+chain in its default chunk writes.
 <<<
 
 [REQUIREMENT]
@@ -164,11 +164,11 @@ TITLE: The composition against counting
 KIND: Promise
 WHEN: >>>
 Every chain of up to three of the count model's stages is formed: decimators writing on a
-group's first frame and on its last, interpolators, L/M stages, block stages.
+group's first frame and on its last, interpolators, L/M stages, segmented stages.
 <<<
 THEN: >>>
 The composed ``max_shortfall`` and ``max_lead`` are never below the worst trail and lead counted
-frame by frame, ``input_group`` is a group by its definition, and the two block-stage pairs are
+frame by frame, ``input_group`` is a group by its definition, and the two segmented-stage pairs are
 exact.
 <<<
 
@@ -184,20 +184,20 @@ A chain whose every stage has a default configuration has one, the chain of thos
 
 [REQUIREMENT]
 UID: CAT-CHAIN-015
-TITLE: A fixed block
+TITLE: A fixed extent
 KIND: Promise
 WHEN: >>>
-A fixed block (a ``std::array``, a built-in array or a span of static extent, checked by the
-compiler) is processed through a chain.
+A buffer of fixed extent (a ``std::array``, a built-in array or a span of static extent, checked
+by the compiler) is processed through a chain.
 <<<
 THEN: >>>
 Through a frame-synchronous chain it returns nothing: it writes exactly N L/M frames by the
-types, whatever came before. Through a chain that is not frame-synchronous a fixed block returns
-its count, ``[[nodiscard]]``, as the dynamic entry always does. A fixed block that is not a whole
-number of the chain's input groups, or a fixed output block of another size than the chain writes
-for its input block, does not compile. A control's length is in no type, so an entry that takes a
-fixed block and a control checks it at run time (CAT-CHAIN-021); a fixed control of another
-length than the block's frames does not compile.
+types, whatever came before. Through a chain that is not frame-synchronous a fixed extent returns
+its count, ``[[nodiscard]]``, as the dynamic entry always does. A fixed extent that is not a whole
+number of the chain's input groups, or a fixed output extent of another size than the chain writes
+for its input extent, does not compile. A control's length is in no type, so an entry that takes a
+fixed extent and a control checks it at run time (CAT-CHAIN-021); a fixed control of another
+length than the buffer's frames does not compile.
 <<<
 
 [REQUIREMENT]
@@ -221,8 +221,8 @@ is held by what holds one.
 <<<
 THEN: >>>
 ``is_stage``, ``is_chain``, ``holds_view``, ``stage_traits``, ``state_of``, ``workspace_of`` and
-``memory_of`` give for ``decltype(strip)`` what they give for the chain's type, so none needs
-``std::remove_cv_t``. What holds a stage holds its own type: a chain, a ``parallel`` or a
+``memory_of`` give for ``decltype(channel_strip)`` what they give for the chain's type, so none
+needs ``std::remove_cv_t``. What holds a stage holds its own type: a chain, a ``parallel`` or a
 ``steady`` written with a const stage's type does not compile, with one message.
 <<<
 
@@ -309,7 +309,7 @@ It does not compile, and only the first of these that fails prints: the chain ta
 control not given as ``control<Stage, Unit>(values)``; one that names no controlled stage of the
 chain; a unit its stage does not take; a control given twice; a control the call does not give;
 values that are not a contiguous container of the port's sample type; a fixed control whose
-length is not the block's frames.
+length is not the buffer's frames.
 <<<
 RATIONALE: >>>
 One message, the first, names what to change; the rest would follow from it.
@@ -323,7 +323,7 @@ WHEN: ``latency_before<T>()`` is called on a chain, ``T`` the type or the name o
 THEN: >>>
 It is the latency of the stages ahead of that stage, summed as ``latency()`` is: of the stages
 ahead of the holder that holds it and of those ahead of it inside, through chains, chains of
-their own block, ``named`` and ``steady``. A ``T`` no stage answers to does not compile.
+their own chunk, ``named`` and ``steady``. A ``T`` no stage answers to does not compile.
 <<<
 
 [REQUIREMENT]

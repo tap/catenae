@@ -30,7 +30,7 @@ namespace {
     using link_t  = catenae::handoff<float, 1, 1024, 128, 64>;
     using state_t = link_t::state;
 
-    /// One producer and one consumer of 64-frame blocks, run by hand on one thread: frames are
+    /// One producer and one consumer of 64-frame buffers, run by hand on one thread: frames are
     /// numbered from 1, so a frame's value says when it was pushed.
     class bench {
       public:

@@ -1,13 +1,13 @@
 /// @file lowpass_table.h
 /// @brief A design that is a table in ROM: the order-4 Butterworth low-pass at 0.1 of the
-/// sample rate in float, as `butterworth_design<float, 4>::make(0.1)` gives it (PLAN.md 9.2).
+/// sample rate in float, as `butterworth_design<float, 4>::from_spec(butterworth_spec{0.1})` gives it (PLAN.md 9.2).
 //
 // Copyright 2026 Timothy Place
 //
-// The rows and numbers were printed, in hexadecimal so that every bit is written, by make() on
+// The rows and numbers were printed, in hexadecimal so that every bit is written, by from_spec() on
 // the hosted Linux leg's build (GCC 13, glibc's tan and sin), the fixed-point rows as integers;
 // the battery checks them against
-// make() on every leg, bit for bit there and within a float ulp where another libm rounds the
+// from_spec() on every leg, bit for bit there and within a float ulp where another libm rounds the
 // double design differently (test_biquad.cpp, ATableDesignIsWhatMakeGives). Nothing here runs a
 // designer: an image whose designs are all tables links no software double and no libm.
 
@@ -27,7 +27,7 @@ namespace example {
         {0x1.015b22p+2f, 0x1.40e36cp+1f, 780, 69, 0x1p-118f});
     // ANCHOR_END: table
 
-    /// The same design in q31, as `butterworth_design<q31, 4>::make(0.1)` gives it: its sections
+    /// The same design in q31, as `butterworth_design<q31, 4>::from_spec(butterworth_spec{0.1})` gives it: its sections
     /// scaled by the L-infinity rule and rounded to Q2.30 (no gain shift), its exact tail to one
     /// LSB of a Q2.60 joint, 197 frames. Q4.27's are the same integers.
     inline constexpr auto lowpass_at_0_1_q31 =

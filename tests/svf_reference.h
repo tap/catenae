@@ -80,13 +80,13 @@ namespace svf_reference {
     /// The design a spec makes, which the test expects to be made.
     template <typename S, std::size_t Sections = 1>
     catenae::svf_design<S, Sections> made(const catenae::svf_spec<S>& s) {
-        const auto d = catenae::svf_design<S, Sections>::make(s);
+        const auto d = catenae::svf_design<S, Sections>::from_spec(s);
         EXPECT_TRUE(d.has_value()) << name_of(s.response) << " at " << static_cast<double>(s.frequency) << ", Q "
                                    << static_cast<double>(s.q) << ", " << Sections << " sections";
         if (!d.has_value()) {
             // A design refused is the one failed expectation above; the test goes on with a
             // design that is made anywhere.
-            return *catenae::svf_design<S, Sections>::make(spec<S>(svf_response::lowpass, 0.1));
+            return *catenae::svf_design<S, Sections>::from_spec(spec<S>(svf_response::lowpass, 0.1));
         }
         return *d;
     }

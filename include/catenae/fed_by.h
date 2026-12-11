@@ -3,7 +3,7 @@
 ///
 /// `fed_by(junction, junction_state, chain, st, ws, out)` fills `out` with exactly the frames asked
 /// for, on the junction's consumer thread: first from the holdover, what the last request's final
-/// block wrote beyond it, then from at most one pull of exactly the input the rest needs, run
+/// chunk wrote beyond it, then from at most one pull of exactly the input the rest needs, run
 /// through the chain, since a junction may clock a servo or a fill policy from its pulls. The
 /// largest request, `MaxRequest`, sizes the pull's staging and fixes `largest_pull`, the most
 /// input a request needs from the states the pull side reaches, which the junction must serve.
@@ -106,7 +106,7 @@ namespace detail {
 } // namespace detail
 
 
-/// What the pull side remembers: the chain's state, what a request's last block wrote
+/// What the pull side remembers: the chain's state, what a request's last chunk wrote
 /// beyond it, and how many input frames the junction has supplied as silence.
 template <typename Chain>
 struct fed_by_memory {
@@ -121,7 +121,7 @@ struct fed_by_memory {
 
     state_of<Chain> chain; ///< the chain's own
 
-    /// What the last block wrote beyond its request (at least one frame of room).
+    /// What the last chunk wrote beyond its request (at least one frame of room).
     std::array<typename output_port::value_type,
                (holdover_frames == 0 ? 1 : holdover_frames) * output_port::values_per_frame>
                 holdover;
@@ -131,7 +131,7 @@ struct fed_by_memory {
 
 
 /// What the pull side needs while a call runs: the chain's workspace, the staging for one
-/// pull, and one block of the chain's output.
+/// pull, and one chunk of the chain's output.
 template <typename Chain, std::size_t MaxRequest>
 struct fed_by_scratch {
     static_assert(MaxRequest != 0, "catenae: fed_by's largest request is at least one frame");
@@ -149,8 +149,8 @@ struct fed_by_scratch {
     std::array<typename input_port::value_type, largest_pull * input_port::values_per_frame>
         staging; ///< one pull's frames
     std::array<typename output_port::value_type,
-               Chain::max_outputs_for(Chain::block) * output_port::values_per_frame>
-        made; ///< the last block's output
+               Chain::max_outputs_for(Chain::chunk) * output_port::values_per_frame>
+        made; ///< the last chunk's output
 };
 
 
@@ -208,7 +208,7 @@ template <typename Junction, typename Chain, std::size_t MaxRequest>
     using out_value             = typename Chain::output_port::value_type;
     using in_views              = detail::views<in_port>;
     constexpr std::size_t width = Chain::output_port::values_per_frame;
-    constexpr std::size_t cap   = Chain::max_outputs_for(Chain::block);
+    constexpr std::size_t cap   = Chain::max_outputs_for(Chain::chunk);
     static_assert(traits::opted_in, "catenae: fed_by pulls from a junction, which opts in through is_junction");
     static_assert(joint<0, typename traits::source_port, in_port>::value, "the source port is the chain's input");
     static_assert(traits::serves(scratch::largest_pull, 1),
@@ -233,9 +233,9 @@ template <typename Junction, typename Chain, std::size_t MaxRequest>
         junction.pull(junction_state, in_views::out_of(ws.staging.data(), scratch::largest_pull, n));
     st.starved += n - real;
 
-    // All but the last block's worth goes straight to `out`: n is the fewest that reach the
-    // request, so fewer cannot overshoot it. The last block may, into the holdover.
-    const std::size_t last  = std::min(n, Chain::block);
+    // All but the last chunk's worth goes straight to `out`: n is the fewest that reach the
+    // request, so fewer cannot overshoot it. The last chunk may, into the holdover.
+    const std::size_t last  = std::min(n, Chain::chunk);
     const std::size_t first = n - last;
     done += chain.process(st.chain, ws.chain, in_views::in_of(ws.staging.data(), scratch::largest_pull, first),
                           out.subspan(done * width, (want - done) * width));

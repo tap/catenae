@@ -83,7 +83,7 @@ namespace catenae_c_types {
                                                              double gate_db, double integration_frames,
                                                              double gate_frames, double attack_frames,
                                                              double release_frames) noexcept {
-            const auto made = example::microphone_agc_t::make(
+            const auto made = example::microphone_agc_t::from_spec(
                 leveling::spec_of(target_db, max_gain_db, min_gain_db, gate_db, integration_frames, gate_frames,
                                   attack_frames, release_frames));
             if (!made) {
@@ -126,9 +126,9 @@ namespace catenae_c_types {
                                                              double gate_db, double integration_frames,
                                                              double gate_frames, double attack_frames,
                                                              double release_frames) noexcept {
-            const auto made = leveling::leveler_q31_t::make(leveling::spec_of(target_db, max_gain_db, min_gain_db,
-                                                                              gate_db, integration_frames, gate_frames,
-                                                                              attack_frames, release_frames));
+            const auto made = leveling::leveler_q31_t::from_spec(
+                leveling::spec_of(target_db, max_gain_db, min_gain_db, gate_db, integration_frames, gate_frames,
+                                  attack_frames, release_frames));
             if (!made) {
                 return catenae::unexpected(made.error());
             }

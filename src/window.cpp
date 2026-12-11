@@ -10,8 +10,8 @@
 // sin(t / 2), an angle of the grid 2N. The cosines are the FFT's own (fft_trig.h), on the grid
 // N = f 2^l, f odd, 1 at a power of two: integer arithmetic, so a table is a function of its
 // shape and length alone, and this file's constant evaluation and a run-time
-// make() write the same bits. The constants take each first-octant angle once per length from a
-// table, and make() computes each where it needs it: the same values, so the same bits, at a
+// from_spec() write the same bits. The constants take each first-octant angle once per length from a
+// table, and from_spec() computes each where it needs it: the same values, so the same bits, at a
 // sixth of the compile time a value-by-value evaluation took; and each shape and length's double
 // values are evaluated once, every format's constant rounding them. Kaiser's window is Kaiser's
 // (1974), its I0 the FIR designer's.
@@ -68,7 +68,7 @@ namespace detail {
             return {l, narrow<std::uint32_t>(n >> static_cast<unsigned>(l))};
         }
 
-        /// The first octant's values computed where they are asked for: make()'s source, at
+        /// The first octant's values computed where they are asked for: from_spec()'s source, at
         /// any length.
         struct direct_octants {
             static constexpr fft_trig::octant_values at(std::uint64_t k, window_grid g) noexcept {

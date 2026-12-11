@@ -24,12 +24,14 @@
 #include "catenae/compressor.h"
 #include "catenae/dynamics_design.h"
 #include "catenae/expander.h"
+#include "catenae/fft.h"
 #include "catenae/fft_fir.h"
 #include "catenae/fir.h"
 #include "catenae/fir_design.h"
 #include "catenae/gain.h"
 #include "catenae/impulse_train.h"
 #include "catenae/limiter.h"
+#include "catenae/loudness_design.h"
 #include "catenae/made.h"
 #include "catenae/mix.h"
 #include "catenae/noise.h"
@@ -83,8 +85,8 @@ namespace designs_test {
         std::uint32_t delay_frames = 0;
         double        feedback     = 0.0;
 
-        static constexpr catenae::expected<echo_design, catenae::status> make(const echo_spec& spec,
-                                                                              double           rate) noexcept {
+        static constexpr catenae::expected<echo_design, catenae::status> from_spec(const echo_spec& spec,
+                                                                                   double           rate) noexcept {
             if (!(spec.feedback >= 0.0 && spec.feedback < 1.0)) {
                 return catenae::unexpected(catenae::status::out_of_range);
             }
@@ -93,7 +95,7 @@ namespace designs_test {
     };
 
     /// A stage of the author's made from a design and a second argument, as an agc is from its
-    /// design and its weighting; its `make()` is a line of `made`.
+    /// design and its weighting; its `from_spec()` is a line of `made`.
     class echo {
       public:
         using design_type = echo_design;
@@ -102,9 +104,9 @@ namespace designs_test {
         : m_design(design)
         , m_channels(channels) {}
 
-        static constexpr catenae::expected<echo, catenae::status> make(const echo_spec& spec, double rate,
-                                                                       std::uint32_t channels) noexcept {
-            return catenae::made<echo>(echo_design::make(spec, rate), channels);
+        static constexpr catenae::expected<echo, catenae::status> from_spec(const echo_spec& spec, double rate,
+                                                                            std::uint32_t channels) noexcept {
+            return catenae::made<echo>(echo_design::from_spec(spec, rate), channels);
         }
 
         constexpr echo_design design() const noexcept {
@@ -320,6 +322,7 @@ namespace {
 
         // The servo's spec has defaults: a setter moves its member and keeps the others'.
         constexpr catenae::async_servo_spec s = catenae::async_servo_spec{}
+                                                    .with_rate_hz(44100.0)
                                                     .with_acquire_bandwidth_hz(20.0)
                                                     .with_track_bandwidth_hz(2.0)
                                                     .with_quiet_bandwidth_hz(0.1)
@@ -332,7 +335,7 @@ namespace {
                                                     .with_quiet_hold_seconds(4.0)
                                                     .with_unlock_threshold_frames(48.0)
                                                     .with_max_deviation_ppm(500.0);
-        static_assert(same(s.acquire_bandwidth_hz, 20.0) && same(s.track_bandwidth_hz, 2.0)
+        static_assert(same(s.rate_hz, 44100.0) && same(s.acquire_bandwidth_hz, 20.0) && same(s.track_bandwidth_hz, 2.0)
                           && same(s.quiet_bandwidth_hz, 0.1) && same(s.damping, 0.9)
                           && same(s.acquire_smoother_hz, 100.0) && same(s.track_smoother_hz, 10.0)
                           && same(s.quiet_smoother_hz, 1.0) && same(s.lock_threshold_frames, 2.0)
@@ -343,6 +346,13 @@ namespace {
         static_assert(same(damped.damping, 0.7) && same(damped.track_bandwidth_hz, 1.0)
                           && same(damped.max_deviation_ppm, 1000.0),
                       "the defaults it did not name");
+
+        // A spec of one member: the Butterworth's cutoff, the K-weighting's rate, the transform's length.
+        constexpr catenae::butterworth_spec bw = catenae::butterworth_spec{}.with_cutoff(0.1);
+        constexpr catenae::loudness_spec    lu = catenae::loudness_spec{}.with_sample_rate_hz(44100.0);
+        constexpr catenae::fft_spec         ft = catenae::fft_spec{}.with_length(960);
+        static_assert(same(bw.cutoff, 0.1) && same(lu.sample_rate_hz, 44100.0) && ft.length == 960,
+                      "butterworth_spec, loudness_spec, fft_spec");
 
         // The designs that are aggregates of numbers, by name too.
         constexpr auto fader = catenae::gain_design<float>{}.with_level(0.5f).with_ramp_frames(96);
@@ -406,20 +416,20 @@ namespace {
         return std::memcmp(out_a.data(), out_b.data(), out_a.size() * sizeof(out_value)) == 0;
     }
 
-    /// A stage's make() against its designer's: the stage of the designer's design for a spec it
+    /// A stage's from_spec() against its designer's: the stage of the designer's design for a spec it
     /// accepts, and the designer's status for one it refuses.
     template <typename Stage, typename Spec>
     void make_is_the_designers(const Spec& good, const Spec& bad) {
-        const auto design = Stage::design_type::make(good);
-        const auto stage  = Stage::make(good);
-        static_assert(std::is_same<decltype(Stage::make(good)), catenae::expected<Stage, catenae::status>>::value,
+        const auto design = Stage::design_type::from_spec(good);
+        const auto stage  = Stage::from_spec(good);
+        static_assert(std::is_same<decltype(Stage::from_spec(good)), catenae::expected<Stage, catenae::status>>::value,
                       "the stage, or a status");
         ASSERT_TRUE(design.has_value());
         ASSERT_TRUE(stage.has_value());
         EXPECT_TRUE(same_output(*stage, Stage{*design}));
-        const auto refused = Stage::design_type::make(bad);
+        const auto refused = Stage::design_type::from_spec(bad);
         ASSERT_FALSE(refused.has_value());
-        const auto none = Stage::make(bad);
+        const auto none = Stage::from_spec(bad);
         ASSERT_FALSE(none.has_value());
         EXPECT_EQ(none.error(), refused.error());
     }
@@ -450,19 +460,19 @@ namespace {
         static std::array<long_fir::design_type::coefficient_type, 255> s_taps_b{};
         std::array<double, long_fir::design_type::workspace_size>       half{};
         const catenae::fir_lowpass steep       = catenae::fir_lowpass{}.with_cutoff(0.1).with_attenuation_db(80.0);
-        const auto                 long_stage  = long_fir::make(steep, s_taps_a, half);
-        const auto                 long_design = long_fir::design_type::make(steep, s_taps_b, half);
+        const auto                 long_stage  = long_fir::from_spec(steep, s_taps_a, half);
+        const auto                 long_design = long_fir::design_type::from_spec(steep, s_taps_b, half);
         ASSERT_TRUE(long_stage.has_value() && long_design.has_value());
         EXPECT_TRUE(same_output(*long_stage, long_fir{*long_design}));
-        EXPECT_EQ(long_fir::make(steep.with_cutoff(nan), s_taps_a, half).error(),
-                  long_fir::design_type::make(steep.with_cutoff(nan), s_taps_b, half).error());
+        EXPECT_EQ(long_fir::from_spec(steep.with_cutoff(nan), s_taps_a, half).error(),
+                  long_fir::design_type::from_spec(steep.with_cutoff(nan), s_taps_b, half).error());
 
         // A generator and an analyzer are made the same way; the generator's seed is its own.
         using pink                           = catenae::pink_noise<float, 2>;
         const catenae::pink_noise_spec quiet = catenae::pink_noise_spec{}.with_rms(0.05).with_crest_db(9.0);
-        const auto                     made  = pink::make(quiet, 7u);
+        const auto                     made  = pink::from_spec(quiet, 7u);
         ASSERT_TRUE(made.has_value());
-        const pink             direct{*pink::design_type::make(quiet), 7u};
+        const pink             direct{*pink::design_type::from_spec(quiet), 7u};
         pink::state            st_a{};
         pink::state            st_b{};
         std::array<float, 128> out_a{};
@@ -473,15 +483,16 @@ namespace {
         direct.generate(st_b, catenae::span<float>(out_b));
         EXPECT_EQ(std::memcmp(out_a.data(), out_b.data(), sizeof out_a), 0);
         EXPECT_EQ(made->seed(), 7u);
-        EXPECT_EQ(pink::make(quiet.with_rms(nan)).error(), pink::design_type::make(quiet.with_rms(nan)).error());
+        EXPECT_EQ(pink::from_spec(quiet.with_rms(nan)).error(),
+                  pink::design_type::from_spec(quiet.with_rms(nan)).error());
 
         using ppm                     = catenae::ppm_meter<float, 2, 48>;
         const catenae::ppm_spec ebu   = catenae::ebu_ppm(48000.0);
-        const auto              meter = ppm::make(ebu);
+        const auto              meter = ppm::from_spec(ebu);
         ASSERT_TRUE(meter.has_value());
-        EXPECT_TRUE(same_output(catenae::tap{*meter}, catenae::tap{ppm{*ppm::design_type::make(ebu)}}));
-        EXPECT_EQ(ppm::make(ebu.with_sample_rate_hz(nan)).error(),
-                  ppm::design_type::make(ebu.with_sample_rate_hz(nan)).error());
+        EXPECT_TRUE(same_output(catenae::tap{*meter}, catenae::tap{ppm{*ppm::design_type::from_spec(ebu)}}));
+        EXPECT_EQ(ppm::from_spec(ebu.with_sample_rate_hz(nan)).error(),
+                  ppm::design_type::from_spec(ebu.with_sample_rate_hz(nan)).error());
     }
 
     // An author outside the library writes a spec's setters through the public `with`: each is the
@@ -525,24 +536,24 @@ namespace {
         EXPECT_EQ(run.feedback, 0.5);
     }
 
-    // An author outside the library writes a stage's make() through the public `made`: the stage
+    // An author outside the library writes a stage's from_spec() through the public `made`: the stage
     // of the design its designer made, with what follows the design, or the designer's status.
     // @relation(CAT-MADE-001, scope=function)
     TEST(designs, AnAuthorsStageIsMadeThroughMade) {
         using designs_test::echo;
         using designs_test::echo_design;
         using designs_test::echo_spec;
-        constexpr auto made = echo::make(echo_spec{}.with_delay_ms(10.0), 48000.0, 2u);
+        constexpr auto made = echo::from_spec(echo_spec{}.with_delay_ms(10.0), 48000.0, 2u);
         static_assert(made.has_value() && made->design().delay_frames == 480u && made->channels() == 2u,
                       "the stage of the design, with the argument after it");
-        constexpr auto refused = echo::make(echo_spec{}.with_feedback(1.0), 48000.0, 2u);
+        constexpr auto refused = echo::from_spec(echo_spec{}.with_feedback(1.0), 48000.0, 2u);
         static_assert(!refused.has_value() && refused.error() == catenae::status::out_of_range, "the status");
 
-        const auto direct = catenae::made<echo>(echo_design::make(echo_spec{}, 44100.0), 1u);
+        const auto direct = catenae::made<echo>(echo_design::from_spec(echo_spec{}, 44100.0), 1u);
         ASSERT_TRUE(direct.has_value());
         EXPECT_EQ(direct->design().delay_frames, 11025u);
         EXPECT_EQ(direct->channels(), 1u);
-        const auto none = catenae::made<echo>(echo_design::make(echo_spec{}.with_feedback(-0.5), 44100.0), 1u);
+        const auto none = catenae::made<echo>(echo_design::from_spec(echo_spec{}.with_feedback(-0.5), 44100.0), 1u);
         ASSERT_FALSE(none.has_value());
         EXPECT_EQ(none.error(), catenae::status::out_of_range);
     }

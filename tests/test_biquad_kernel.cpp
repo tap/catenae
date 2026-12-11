@@ -44,7 +44,7 @@ namespace {
         return s;
     }
 
-    /// Per channel, the per-frame kernel over the whole block.
+    /// Per channel, the per-frame kernel over the whole buffer.
     template <typename S, std::size_t K, std::size_t Ch>
     std::vector<S> by_frames(const std::array<row<S>, K>& sec, const std::vector<S>& in) {
         std::vector<S>    out(in.size());
@@ -59,7 +59,7 @@ namespace {
         return out;
     }
 
-    /// The block kernel over calls of the given sizes, in place when asked.
+    /// `biquad_cascade_block` over calls of the given sizes, in place when asked.
     template <typename S, std::size_t K, std::size_t Ch>
     std::vector<S> by_blocks(const std::array<row<S>, K>& sec, const std::vector<S>& in,
                              const std::vector<std::size_t>& sizes, bool in_place) {

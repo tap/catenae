@@ -37,12 +37,12 @@ namespace catenae_c_types {
             using type = section_t<S>;
 
             static type shipped() noexcept {
-                return catenae::chain(catenae::biquad<S, 1, 1>{*catenae::biquad_design<S, 1>::make(
+                return catenae::chain(catenae::biquad<S, 1, 1>{*catenae::biquad_design<S, 1>::from_spec(
                     highpass_at(std::is_same<S, catenae::q15>::value ? 0.01 : 20.0 / 48000.0))});
             }
 
             static catenae::expected<type, catenae::status> make(double frequency) noexcept {
-                const auto d = catenae::biquad_design<S, 1>::make(highpass_at(frequency));
+                const auto d = catenae::biquad_design<S, 1>::from_spec(highpass_at(frequency));
                 if (!d) {
                     return catenae::unexpected(d.error());
                 }
@@ -86,7 +86,7 @@ namespace catenae_c_types {
     struct highpass_f64 : fixed::section<double> {
         static catenae::expected<type, catenae::status> rows_of(double b0, double b1, double b2, double a1,
                                                                 double a2) noexcept {
-            const auto exact = catenae::biquad_design<double, 1>::make(fixed::highpass_at(0.01));
+            const auto exact = catenae::biquad_design<double, 1>::from_spec(fixed::highpass_at(0.01));
             if (!exact) {
                 return catenae::unexpected(exact.error());
             }

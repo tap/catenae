@@ -8,7 +8,6 @@
 #include <cstdint>
 #include <type_traits>
 
-#include "block_region.h"
 #include "catenae/chain.h"
 #include "catenae/fed_by.h"
 #include "catenae/handoff.h"
@@ -16,14 +15,15 @@
 #include "catenae/span.h"
 #include "catenae/steady.h"
 #include "catenae_c_definitions.h"
+#include "segmented_region.h"
 
 namespace catenae_c_types {
 
     namespace bursts {
 
-        inline constexpr auto region = catenae::chain(example::block_region<128>{});
+        inline constexpr auto region = catenae::chain(example::segmented_region<128>{});
         using region_t               = decltype(region);
-        inline constexpr auto smooth = catenae::chain(catenae::steady{example::block_region<128>{}});
+        inline constexpr auto smooth = catenae::chain(catenae::steady{example::segmented_region<128>{}});
         using smooth_t               = decltype(smooth);
 
         /// The example's pull side as one junction: pushes of 64 frames into the handoff, and

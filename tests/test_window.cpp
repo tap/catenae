@@ -31,12 +31,12 @@ namespace {
     /// the M55's image does not have room for beside the rest of the battery.
     constexpr std::size_t k_longest = CATENAE_TEST_MAX_FFT_N < 8192 ? CATENAE_TEST_MAX_FFT_N : 8192;
 
-    /// make()'s length past the constants checked.
+    /// from_spec()'s length past the constants checked.
     constexpr std::size_t k_made = 2 * k_longest;
 
     /// The longest q15 and q31 constants checked: 8192 hosted and on Hexagon, and 512 on the
     /// bare-metal legs, the M55's code region having no room for every fixed-point shape at 4096
-    /// (61,470 bytes) beside the rest of the battery; make() is checked against the formula there.
+    /// (61,470 bytes) beside the rest of the battery; from_spec() is checked against the formula there.
     constexpr std::size_t k_fixed_longest = CATENAE_TEST_MAX_FFT_N < 8192 ? 512 : 8192;
 
     template <typename T>
@@ -109,9 +109,9 @@ namespace {
         for (const catenae::window_shape shape : k_shapes) {
             const auto constant = named<T, N>(shape);
             expect_formula(constant, shape);
-            // make() writes the constant's bits.
+            // from_spec() writes the constant's bits.
             std::array<T, N / 2 + 1> made{};
-            const auto               m = catenae::window_design<T, N>::make(shape, catenae::span<T, N / 2 + 1>(made));
+            const auto m = catenae::window_design<T, N>::from_spec(shape, catenae::span<T, N / 2 + 1>(made));
             for (std::size_t n = 0; n <= N / 2; ++n) {
                 ASSERT_TRUE(analyzer_test::same_bits(made[n], constant.half()[n]))
                     << "shape " << int(shape) << ", n " << n << " of " << N;
@@ -137,9 +137,9 @@ namespace {
         for (std::size_t n = 0; n < 512; ++n) {
             EXPECT_NEAR(double(r[n]) * double(r[n]), double(h[n]), square);
         }
-        // Past the constants checked, make() is the formula too (at 16384 hosted, past them all).
+        // Past the constants checked, from_spec() is the formula too (at 16384 hosted, past them all).
         std::vector<sample> big(k_made / 2 + 1);
-        const auto          b = catenae::window_design<sample, k_made>::make(
+        const auto          b = catenae::window_design<sample, k_made>::from_spec(
             catenae::window_shape::blackman_harris, catenae::span<sample, k_made / 2 + 1>(big.data(), big.size()));
         expect_formula(b, catenae::window_shape::blackman_harris);
     }
@@ -161,7 +161,7 @@ namespace {
         using d      = catenae::window_design<sample, 512>;
         std::array<sample, 257> table{};
         for (const double beta : {0.0, 2.5, 8.6, 50.0}) {
-            const auto k = d::make(catenae::window::kaiser{beta}, catenae::span<sample, 257>(table));
+            const auto k = d::from_spec(catenae::window::kaiser{beta}, catenae::span<sample, 257>(table));
             ASSERT_TRUE(k.has_value()) << beta;
             for (std::size_t n = 0; n < 512; ++n) {
                 const double t    = 2.0 * double(n) / 512.0 - 1.0;
@@ -172,11 +172,11 @@ namespace {
         }
         for (const double beta :
              {-1.0, std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::infinity()}) {
-            EXPECT_EQ(d::make(catenae::window::kaiser{beta}, catenae::span<sample, 257>(table)).error(),
+            EXPECT_EQ(d::from_spec(catenae::window::kaiser{beta}, catenae::span<sample, 257>(table)).error(),
                       catenae::status::invalid_argument)
                 << beta;
         }
-        EXPECT_EQ(d::make(catenae::window::kaiser{50.5}, catenae::span<sample, 257>(table)).error(),
+        EXPECT_EQ(d::from_spec(catenae::window::kaiser{50.5}, catenae::span<sample, 257>(table)).error(),
                   catenae::status::out_of_range);
     }
 
@@ -213,7 +213,7 @@ namespace {
     }
 
     /// Every named constant of length N in S, against the double constant rounded by the card's
-    /// rule, and make()'s bits against the constant's; returns how many values were held.
+    /// rule, and from_spec()'s bits against the constant's; returns how many values were held.
     template <typename S, std::size_t N>
     std::size_t expect_fixed_tables() {
         using raw        = catenae::storage_t<S>;
@@ -229,7 +229,7 @@ namespace {
             }
             EXPECT_EQ(constant.half()[N / 2], std::numeric_limits<raw>::max()) << "1.0 held at the largest";
             std::array<raw, N / 2 + 1> made{};
-            static_cast<void>(catenae::window_design<S, N>::make(shape, catenae::span<raw, N / 2 + 1>(made)));
+            static_cast<void>(catenae::window_design<S, N>::from_spec(shape, catenae::span<raw, N / 2 + 1>(made)));
             EXPECT_EQ(std::memcmp(made.data(), constant.half().data(), sizeof made), 0) << int(shape) << " of " << N;
         }
         return held;
@@ -237,7 +237,7 @@ namespace {
 
     // In q15 and q31 each named window is its double
     // value rounded half away from zero, 1.0 at the largest value, a value past w[0] below one
-    // LSB held at one; make() writes the constants' bits.
+    // LSB held at one; from_spec() writes the constants' bits.
     // @relation(CAT-WINDOW-001, CAT-WINDOW-003, scope=function)
     TEST(window_fixed, NamedWindowsAreTheirRoundedValues) {
         EXPECT_EQ((expect_fixed_tables<catenae::q15, 16>()), 0u);
@@ -254,9 +254,9 @@ namespace {
         // one; made at 8192 on every leg, from the constant where there is one.
         std::vector<std::int16_t> made15(4097);
         std::vector<double>       made64(4097);
-        const auto                h = catenae::window_design<catenae::q15, 8192>::make(
+        const auto                h = catenae::window_design<catenae::q15, 8192>::from_spec(
             catenae::window_shape::hann, catenae::span<std::int16_t, 4097>(made15.data(), made15.size()));
-        const auto g = catenae::window_design<double, 8192>::make(
+        const auto g = catenae::window_design<double, 8192>::from_spec(
             catenae::window_shape::hann, catenae::span<double, 4097>(made64.data(), made64.size()));
         const std::size_t first = 11u;
         for (std::size_t n = 1; n < first; ++n) {
@@ -273,19 +273,19 @@ namespace {
     }
 
     // Kaiser's window in q15 and q31 is its double rounded
-    // by the same rule, a large beta's tails held at one LSB; make() rejects the same betas.
+    // by the same rule, a large beta's tails held at one LSB; from_spec() rejects the same betas.
     // @relation(CAT-WINDOW-001, CAT-WINDOW-002, scope=function)
     TEST(window_fixed, KaiserIsItsRoundedValueAndMakeRejects) {
         std::array<double, 257>       golden{};
         std::array<std::int16_t, 257> t15{};
         std::array<std::int32_t, 257> t31{};
         for (const double beta : {0.0, 2.5, 8.6, 50.0}) {
-            const auto d = catenae::window_design<double, 512>::make(catenae::window::kaiser{beta},
-                                                                     catenae::span<double, 257>(golden));
-            const auto a = catenae::window_design<catenae::q15, 512>::make(catenae::window::kaiser{beta},
-                                                                           catenae::span<std::int16_t, 257>(t15));
-            const auto b = catenae::window_design<catenae::q31, 512>::make(catenae::window::kaiser{beta},
-                                                                           catenae::span<std::int32_t, 257>(t31));
+            const auto d = catenae::window_design<double, 512>::from_spec(catenae::window::kaiser{beta},
+                                                                          catenae::span<double, 257>(golden));
+            const auto a = catenae::window_design<catenae::q15, 512>::from_spec(catenae::window::kaiser{beta},
+                                                                                catenae::span<std::int16_t, 257>(t15));
+            const auto b = catenae::window_design<catenae::q31, 512>::from_spec(catenae::window::kaiser{beta},
+                                                                                catenae::span<std::int32_t, 257>(t31));
             ASSERT_TRUE(d.has_value() && a.has_value() && b.has_value()) << beta;
             for (std::size_t n = 0; n <= 256; ++n) {
                 ASSERT_EQ(t15[n], fixed_of<std::int16_t>(golden[n], n)) << beta << ", " << n;
@@ -296,8 +296,8 @@ namespace {
         EXPECT_EQ(t31[1], 1);
         using d31           = catenae::window_design<catenae::q31, 512>;
         using d15           = catenae::window_design<catenae::q15, 512>;
-        const auto negative = d31::make(catenae::window::kaiser{-1.0}, catenae::span<std::int32_t, 257>(t31));
-        const auto above    = d15::make(catenae::window::kaiser{50.5}, catenae::span<std::int16_t, 257>(t15));
+        const auto negative = d31::from_spec(catenae::window::kaiser{-1.0}, catenae::span<std::int32_t, 257>(t31));
+        const auto above    = d15::from_spec(catenae::window::kaiser{50.5}, catenae::span<std::int16_t, 257>(t15));
         EXPECT_EQ(negative.error(), catenae::status::invalid_argument);
         EXPECT_EQ(above.error(), catenae::status::out_of_range);
     }

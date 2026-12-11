@@ -9,9 +9,9 @@
 #include "catenae_fixtures/stages.h"
 
 #ifdef CATENAE_CF_CONTROL
-constexpr auto k_chain = catenae::chain(catenae_fixtures::swept<1>{}) | catenae_fixtures::block_stage<1, 16>{};
+constexpr auto k_chain = catenae::chain(catenae_fixtures::swept<1>{}) | catenae_fixtures::segmented_stage<1, 16>{};
 #else
-constexpr auto k_chain = catenae::chain(catenae_fixtures::block_stage<1, 16>{}) | catenae_fixtures::swept<1>{};
+constexpr auto k_chain = catenae::chain(catenae_fixtures::segmented_stage<1, 16>{}) | catenae_fixtures::swept<1>{};
 #endif
 
 static_assert(sizeof(k_chain) != 0, "the chain is formed");

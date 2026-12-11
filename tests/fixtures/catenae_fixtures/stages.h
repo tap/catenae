@@ -1,5 +1,5 @@
 /// @file stages.h
-/// @brief The battery's fixture stages: a block stage, a toy 1:2 and a toy 2:1 in both conventions.
+/// @brief The battery's fixture stages: a segmented stage, a toy 1:2 and a toy 2:1 in both conventions.
 //
 // Copyright 2026 Timothy Place
 //
@@ -8,7 +8,7 @@
 // They are test code, not library code: float, interleaved, the simplest arithmetic that shows
 // each arrival pattern exactly.
 //
-//   block_stage<Ch, Hop>  1:1 in whole blocks: holds frames until Hop have arrived, then writes
+//   segmented_stage<Ch, Hop>  1:1 in whole groups: holds frames until Hop have arrived, then writes
 //                         them. input_group Hop, max_shortfall Hop - 1, output_quantum Hop.
 //   up2_toy<Ch>           1:2: each frame written twice. Frame-synchronous, output_quantum 2.
 //   down2_first<Ch>       2:1, writing a pair's output when its first frame arrives (the carried
@@ -36,9 +36,9 @@
 
 namespace catenae_fixtures {
 
-    /// 1:1 in blocks of Hop frames: a stand-in for a transform region (PLAN.md section 9.5).
+    /// 1:1 in groups of Hop frames: a stand-in for a transform region (PLAN.md section 9.5).
     template <std::size_t Ch, std::size_t Hop>
-    class block_stage {
+    class segmented_stage {
       public:
         using input_port  = catenae::port<float, Ch>;
         using output_port = catenae::port<float, Ch>;
@@ -374,7 +374,7 @@ namespace catenae_fixtures {
 namespace catenae {
 
     template <std::size_t Ch, std::size_t Hop>
-    struct is_stage<catenae_fixtures::block_stage<Ch, Hop>> : std::true_type {};
+    struct is_stage<catenae_fixtures::segmented_stage<Ch, Hop>> : std::true_type {};
 
     template <std::size_t Ch>
     struct is_stage<catenae_fixtures::up2_toy<Ch>> : std::true_type {};

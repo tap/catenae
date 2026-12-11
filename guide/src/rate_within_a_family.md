@@ -72,7 +72,7 @@ numbers of the types. The signal agrees: of 300 frames in, the 2/3 stage writes 
 click's largest at frame 10, beside its 29/3; the chain by 4 writes 1,024 for 256, the
 largest at frame 47.
 
-A fixed ratio into fixed blocks needs no queue:
+A fixed ratio into fixed extents needs no queue:
 
 ```cpp
 {{#include ../../examples/rate_within_a_family.cpp:callback}}

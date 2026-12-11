@@ -1,8 +1,8 @@
 // Copyright 2026 Timothy Place
 //
-// An agc whose block is no frame.
+// An agc whose chunk is no frame.
 // @relation(CAT-AGC-029, scope=line)
-// Expect: block is at least one frame
+// Expect: chunk is at least one frame
 
 #include "catenae/agc.h"
 

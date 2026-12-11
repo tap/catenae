@@ -1,11 +1,11 @@
 /// @file design_main.cpp
-/// @brief What one recursive make() costs, in instructions (PLAN.md 3.3: on each design's
+/// @brief What one recursive from_spec() costs, in instructions (PLAN.md 3.3: on each design's
 /// card): the worst single call over a few frequencies.
 //
 // Copyright 2026 Timothy Place
 //
 // One scenario per binary, chosen at compile time (bare-metal targets have no argv), each a
-// callmax_ scenario: every make() is bracketed by tools/probe/call_marker.h's markers and the
+// callmax_ scenario: every from_spec() is bracketed by tools/probe/call_marker.h's markers and the
 // count is the worst single call (QEMU keys only, scripts/icount.py):
 //
 //   catenae_icount_callmax_design_cookbook        CATENAE_DESIGN_SECTIONS=0: each of the
@@ -17,22 +17,22 @@
 // and catenae_icount_callmax_design_q31_butterworth_<N> make the same designs in q31, their
 // L-infinity scaling, Q2.30 rounding and gain shift included. Each design's rows go through an
 // FNV-1a-64 fold (a fixed-point design's shift too), so the checksum is a bit-exact fingerprint
-// of what make() returned on the target.
+// of what from_spec() returned on the target.
 //
 //   catenae_icount_callmax_design_svf             CATENAE_DESIGN_SVF=1: svf_design<float>'s
-//                                                 make() of a low-pass at one section, a peak at
+//                                                 from_spec() of a low-pass at one section, a peak at
 //                                                 two and a low-pass at four, at 0.001, 0.05 and
 //                                                 0.2, and a bell and a morph at one
 //   catenae_icount_callmax_design_svf_double      the same in double
 //   catenae_icount_callmax_design_svf_q31         the same in q31: the float design rounded to the
 //                                                 words, its sums counted (svf_design.h)
 //   catenae_icount_callmax_design_svf_count_<D>   CATENAE_DESIGN_SVF=2, CATENAE_DESIGN_COUNT=0, 1
-//                                                 or 2: one q31 make() whose count is the card's
+//                                                 or 2: one q31 from_spec() whose count is the card's
 //                                                 example, a low-pass at 0.01 of Q 0.7071
 //                                                 (short), at 0.01 of Q 20 (sharp) and at 1e-4 of
 //                                                 Q 100 (lowest)
 //   catenae_icount_callmax_design_svf_ranged     CATENAE_DESIGN_SVF=3: svf_controlled_design's
-//                                                 make() over a range, in float: a low-pass at
+//                                                 from_spec() over a range, in float: a low-pass at
 //                                                 one section and at four over 0.001 to 0.2, a
 //                                                 peak at two, a bell, a morph and a high shelf
 //                                                 of +12 dB at one, each resting at 0.05
@@ -40,7 +40,7 @@
 //                                                 the same in double and in q31, the q31 count of
 //                                                 its sums over the range among it
 //   catenae_icount_callmax_design_svf_ranged_count_<D>
-//                                                 CATENAE_DESIGN_SVF=4: one q31 make() over a
+//                                                 CATENAE_DESIGN_SVF=4: one q31 from_spec() over a
 //                                                 range that reaches up from the point of the
 //                                                 count's rows above: 0.01 to 0.4 at Q 0.7071
 //                                                 (short) and at Q 20 (sharp), and 1e-4 to 0.01 at
@@ -184,7 +184,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
     constexpr double g = 3.1415927569440232e-4;
 #endif
     catenae_call_begin();
-    const auto made = catenae::svf_design<design_format, 1>::make(
+    const auto made = catenae::svf_design<design_format, 1>::from_spec(
         spec{}.with_response(catenae::svf_response::lowpass).with_frequency(real_of<real>(f)).with_q(real_of<real>(q)));
     catenae_call_end();
     s_ok = made && near(*made, g);
@@ -207,7 +207,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
     constexpr double q       = 100.0;
 #endif
     catenae_call_begin();
-    const auto made = catenae::svf_controlled_design<design_format, 1>::make(
+    const auto made = catenae::svf_controlled_design<design_format, 1>::from_spec(
         spec{}
             .with_response(catenae::svf_response::lowpass)
             .with_frequency(real_of<real>(lowest))
@@ -224,32 +224,33 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
     const range wide  = range{}.with_lowest_frequency(real_of<real>(0.001)).with_highest_frequency(real_of<real>(0.2));
     const range shelf = range{}.with_lowest_frequency(real_of<real>(0.01)).with_highest_frequency(real_of<real>(0.2));
     catenae_call_begin();
-    const auto one = catenae::svf_controlled_design<design_format, 1>::make(low.with_q(real_of<real>(0.7071)), wide);
+    const auto one =
+        catenae::svf_controlled_design<design_format, 1>::from_spec(low.with_q(real_of<real>(0.7071)), wide);
     catenae_call_end();
     catenae_call_begin();
-    const auto two = catenae::svf_controlled_design<design_format, 2>::make(
+    const auto two = catenae::svf_controlled_design<design_format, 2>::from_spec(
         low.with_response(catenae::svf_response::peak).with_resonance(real_of<real>(0.5)), wide);
     catenae_call_end();
     catenae_call_begin();
     const auto four =
-        catenae::svf_controlled_design<design_format, 4>::make(low.with_resonance(real_of<real>(0.9)), wide);
+        catenae::svf_controlled_design<design_format, 4>::from_spec(low.with_resonance(real_of<real>(0.9)), wide);
     catenae_call_end();
     catenae_call_begin();
-    const auto bell = catenae::svf_controlled_design<design_format, 1>::make(
+    const auto bell = catenae::svf_controlled_design<design_format, 1>::from_spec(
         low.with_response(catenae::svf_response::bell).with_q(real_of<real>(2.0)).with_gain_db(real_of<real>(6.0)),
         wide);
     catenae_call_end();
     catenae_call_begin();
-    const auto morph = catenae::svf_controlled_design<design_format, 1>::make(
+    const auto morph = catenae::svf_controlled_design<design_format, 1>::from_spec(
         low.with_response(catenae::svf_response::morph).with_q(real_of<real>(2.0)).with_position(real_of<real>(0.3)),
         wide);
     catenae_call_end();
     catenae_call_begin();
     const auto high =
-        catenae::svf_controlled_design<design_format, 1>::make(low.with_response(catenae::svf_response::high_shelf)
-                                                                   .with_q(real_of<real>(2.0))
-                                                                   .with_gain_db(real_of<real>(12.0)),
-                                                               shelf);
+        catenae::svf_controlled_design<design_format, 1>::from_spec(low.with_response(catenae::svf_response::high_shelf)
+                                                                        .with_q(real_of<real>(2.0))
+                                                                        .with_gain_db(real_of<real>(12.0)),
+                                                                    shelf);
     catenae_call_end();
     s_ok = one && two && four && bell && morph && high;
     if (s_ok) {
@@ -263,23 +264,24 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
     for (std::size_t i = 0; i < fs.size(); ++i) {
         const spec low = spec{}.with_response(catenae::svf_response::lowpass).with_frequency(real_of<real>(fs[i]));
         catenae_call_begin();
-        const auto one = catenae::svf_design<design_format, 1>::make(low.with_q(real_of<real>(0.7071)));
+        const auto one = catenae::svf_design<design_format, 1>::from_spec(low.with_q(real_of<real>(0.7071)));
         catenae_call_end();
         catenae_call_begin();
-        const auto two = catenae::svf_design<design_format, 2>::make(
+        const auto two = catenae::svf_design<design_format, 2>::from_spec(
             low.with_response(catenae::svf_response::peak).with_resonance(real_of<real>(0.5)));
         catenae_call_end();
         catenae_call_begin();
-        const auto four = catenae::svf_design<design_format, 4>::make(low.with_resonance(real_of<real>(0.9)));
+        const auto four = catenae::svf_design<design_format, 4>::from_spec(low.with_resonance(real_of<real>(0.9)));
         catenae_call_end();
         catenae_call_begin();
-        const auto bell = catenae::svf_design<design_format, 1>::make(
+        const auto bell = catenae::svf_design<design_format, 1>::from_spec(
             low.with_response(catenae::svf_response::bell).with_q(real_of<real>(2.0)).with_gain_db(real_of<real>(6.0)));
         catenae_call_end();
         catenae_call_begin();
-        const auto morph = catenae::svf_design<design_format, 1>::make(low.with_response(catenae::svf_response::morph)
-                                                                           .with_q(real_of<real>(2.0))
-                                                                           .with_position(real_of<real>(0.3)));
+        const auto morph =
+            catenae::svf_design<design_format, 1>::from_spec(low.with_response(catenae::svf_response::morph)
+                                                                 .with_q(real_of<real>(2.0))
+                                                                 .with_position(real_of<real>(0.3)));
         catenae_call_end();
         s_ok = s_ok && one && two && four && bell && morph;
         if (one && two && four && bell && morph) {
@@ -297,7 +299,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
     for (const catenae::biquad_response r : responses) {
         for (const double f0 : {0.05, 0.2}) {
             catenae_call_begin();
-            const auto d = catenae::biquad_design<design_format>::make({r, f0, 2.0, 6.0});
+            const auto d = catenae::biquad_design<design_format>::from_spec({r, f0, 2.0, 6.0});
             catenae_call_end();
             hash = d ? fold(hash, *d) : hash;
         }
@@ -305,7 +307,8 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
 #else
     for (const double divisor : {2.0, 4.0, 8.0, 16.0}) {
         catenae_call_begin();
-        const auto d = catenae::butterworth_design<design_format, 2 * CATENAE_DESIGN_SECTIONS>::make(0.45 / divisor);
+        const auto d = catenae::butterworth_design<design_format, 2 * CATENAE_DESIGN_SECTIONS>::from_spec(
+            catenae::butterworth_spec{0.45 / divisor});
         catenae_call_end();
         hash = d ? fold(hash, *d) : hash;
     }

@@ -1,5 +1,5 @@
 /// @file strip_object_probe.cpp
-/// @brief The strip as a desktop program would write it: one object holding its settings and
+/// @brief The channel strip as a desktop program would write it: one object holding its settings and
 /// its memory, the delay line on the heap, built when the program starts (guide: Where memory
 /// lives). Measured against strip_probe.cpp, never shipped.
 //
@@ -16,7 +16,7 @@
 // Its start-up has no static stack bound: operator new calls the new-handler through a pointer.
 // scripts/ceilings.py says so for this probe set alone and records no start-up stack for it.
 //
-// The arithmetic is the strip's (a level that ramps over 96 frames, 32 frames of delay, a
+// The arithmetic is the channel strip's (a level that ramps over 96 frames, 32 frames of delay, a
 // halving), written the way the guide's reader would write it first. It is not the chain's,
 // bit for bit, and is not meant to be: what is measured is where its memory lives.
 
@@ -38,7 +38,7 @@
 namespace catenae_probe {
 
     // ANCHOR: object
-    /// The strip as one object: what it is set to and what it remembers, together.
+    /// The channel strip as one object: what it is set to and what it remembers, together.
     class strip_object {
       public:
         explicit strip_object(float level)
@@ -85,7 +85,7 @@ namespace catenae_probe {
 
     // ANCHOR_END: object
 
-    /// A callback's block: 64 stereo frames.
+    /// A callback's buffer, a fixed extent: 64 stereo frames.
     using block = std::array<float, 64 * 2>;
 
     CATENAE_PROBE_NOINLINE void probe_process(const block& in, block& out) noexcept;

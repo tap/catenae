@@ -314,7 +314,7 @@ catenae_add_gtest_executable(catenae_tests_svf_control
 target_include_directories(catenae_tests_svf_control PRIVATE support fixtures ../examples)
 
 # The control input (CC): the control port, a stage's controls, the chain's entries that pass
-# them, the holders that carry or refuse them, a generator's controls and the emit and inject that
+# them, the holders that carry or refuse them, a generator's controls and the emit and overlay that
 # carry them, events, and the harness's checks of each, each failing on a fixture broken in its own
 # way. An image of its own: the battery's is at the M55's
 # 2 MB of code at the audit level.
@@ -544,7 +544,7 @@ if(NOT CMAKE_CROSSCOMPILING AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
                      "-DLIBRARY=${PROJECT_SOURCE_DIR}/include/catenae/nyquist_tables.h"
                      "-DTESTS=${CMAKE_CURRENT_SOURCE_DIR}/support/catenae_test/nyquist_test_tables.h"
                      "-DWORK=${CMAKE_CURRENT_BINARY_DIR}" -P "${PROJECT_SOURCE_DIR}/tools/tablegen/check.cmake")
-    # The FFT FIR's example tables: the library's own make(), so the generator links the core.
+    # The FFT FIR's example tables: the library's own from_spec(), so the generator links the core.
     add_executable(catenae_tablegen_fft_fir "${PROJECT_SOURCE_DIR}/tools/tablegen/fft_fir_tables.cpp")
     target_link_libraries(catenae_tablegen_fft_fir PRIVATE catenae::catenae catenae::trap_handler
                                                            catenae_test_warnings catenae_contraction)
@@ -590,7 +590,7 @@ if(NOT CMAKE_CROSSCOMPILING AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
              COMMAND "${CMAKE_COMMAND}" -DGENERATOR=$<TARGET_FILE:catenae_tablegen_bridge>
                      "-DCOMMITTED=${PROJECT_SOURCE_DIR}/include/catenae/bridge_tables.h"
                      "-DWORK=${CMAKE_CURRENT_BINARY_DIR}" -P "${PROJECT_SOURCE_DIR}/tools/tablegen/check_bridge.cmake")
-    # The asynchronous converter's banks (C8): the library's own make(), so the generator links the core.
+    # The asynchronous converter's banks (C8): the library's own from_spec(), so the generator links the core.
     add_executable(catenae_tablegen_async_banks "${PROJECT_SOURCE_DIR}/tools/tablegen/async_bank_tables.cpp")
     target_link_libraries(catenae_tablegen_async_banks PRIVATE catenae::catenae catenae::trap_handler
                                                                catenae_test_warnings catenae_contraction)

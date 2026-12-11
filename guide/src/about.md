@@ -37,7 +37,7 @@ is in the guide today. Each one shows a constraint:
 
 - **Where memory lives.** Flash, RAM and the stack, and why there is no heap. It leads to
   configuration, state and workspace.
-- **The audio callback.** A deadline every block, in which nothing may fail, wait or
+- **The audio callback.** A deadline every buffer, in which nothing may fail, wait or
   allocate.
 - **What arithmetic costs.** A floating-point unit that has no `double`, and fixed point
   and where its binary point is.
@@ -45,7 +45,7 @@ is in the guide today. Each one shows a constraint:
 - **Rate and latency.** A stream that changes rate, and a dry path that must line up with
   a wet one.
 - **Bursts and buffering.** A callback that must return as many frames as it was given,
-  around a stage that works in blocks.
+  around a segmented stage.
 - **Threads and clocks.** Two call sites that cannot share a lock. It leads to junctions
   and mailboxes.
 - **Measuring.** A cost that is not measured is not known.

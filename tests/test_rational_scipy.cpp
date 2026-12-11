@@ -101,7 +101,7 @@ namespace {
         check_chain<S, catenae::up2_up4, 96>("up2_up4", vectors::chain_up2_up4, b[7]);
     }
 
-    // The floors as a fraction of the block's peak, measured on x86-64 (GCC 13, the battery's
+    // The floors as a fraction of the output's peak, measured on x86-64 (GCC 13, the battery's
     // contraction off) and pinned at twice, in the vectors' order.
     // @relation(CAT-RESAMPLE-006, scope=function)
     TEST(rational_scipy, FloatIsScipysWithinItsFloor) {

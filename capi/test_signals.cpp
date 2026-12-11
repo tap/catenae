@@ -29,7 +29,7 @@ namespace catenae_c_types {
 
     } // namespace test_signals
 
-    /// The example's source: pink noise, then a level that ramps; make() sets the noise's design
+    /// The example's source: pink noise, then a level that ramps; from_spec() sets the noise's design
     /// from its RMS and crest factor, as the example's design_the_source() does.
     struct pink_source {
         using type = std::remove_const_t<example::noise_source_t>; // a copy whose design it sets
@@ -39,7 +39,7 @@ namespace catenae_c_types {
         }
 
         static catenae::expected<type, catenae::status> make(double rms, double crest_db) noexcept {
-            const auto made = catenae::pink_noise_design<float>::make(
+            const auto made = catenae::pink_noise_design<float>::from_spec(
                 catenae::pink_noise_spec{}.with_rms(rms).with_crest_db(crest_db));
             if (!made) {
                 return catenae::unexpected(made.error());
@@ -82,7 +82,7 @@ namespace catenae_c_types {
         }
     };
 
-    /// A tone alone in float, 1 kHz at 48 kHz and full scale unless make() is given others.
+    /// A tone alone in float, 1 kHz at 48 kHz and full scale unless from_spec() is given others.
     struct tone {
         using type = test_signals::tone_t<float>;
 
@@ -108,7 +108,7 @@ namespace catenae_c_types {
         }
     };
 
-    /// White noise alone, mono, at full scale from noise's own seed unless make() is given others.
+    /// White noise alone, mono, at full scale from noise's own seed unless from_spec() is given others.
     struct white {
         using type = decltype(catenae::chain(catenae::emit{catenae::noise<float, 1>{}}));
 

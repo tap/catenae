@@ -78,7 +78,7 @@ the type or the name the stage is found by, and a chain its members' entries in 
 and its unit, in any order:
 
 ```cpp
-strip.process(memory, in, out, control<cutoff, unit::frequency>(sweep));
+channel_strip.process(memory, in, out, control<cutoff, unit::frequency>(sweep));
 ```
 
 `values` is a contiguous container of the port's sample type, one value for each frame of `in`,
@@ -91,7 +91,7 @@ and runs a stage with one held (@reqref{CAT-CONTROL-007}).
 ## Where a control may enter
 
 A control enters only where every stage ahead of its stage, through chains, chains of their own
-block and `named`, is frame-synchronous and of ratio 1: then each step hands the stage the
+chunk and `named`, is frame-synchronous and of ratio 1: then each step hands the stage the
 call's own frames, and the control's frame n is its frame n (@reqref{CAT-CONTROL-005}). The rule
 is sufficient and not exact. The chain does not delay a control to meet the audio a latency
 ahead has delayed: `latency_before<T>()` is the latency of the stages ahead of `T`
@@ -99,12 +99,12 @@ ahead has delayed: `latency_before<T>()` is the latency of the stages ahead of `
 
 | Holder | A stage with a control inside it |
 |---|---|
-| a chain, `with_block<N>(...)`, `named` | carried |
-| `steady` | carried to a stage ahead of its block stage (@reqref{CAT-STEADY-006}); at or after it, refused by the rule |
+| a chain, `with_chunk<N>(...)`, `named` | carried |
+| `steady` | carried to a stage ahead of its segmented stage (@reqref{CAT-STEADY-006}); at or after it, refused by the rule |
 | `oversample`, an STFT region | refused by the rule (@reqref{CAT-OVERSAMPLE-004}) |
 | `parallel`, `planar_section`, `agc`'s weighting, `feeding`, `fed_by` | refused, each with its own message (@reqref{CAT-CONTROL-008}) |
 | `emit` | holds a generator and not a stage: a generator's controls are its own, its `run` passing their views to `generate` and its `run_held` calling `generate_held` (@reqref{CAT-EMIT-004}) |
-| `inject` | the same, each block of its workspace given its part of every control (@reqref{CAT-INJECT-004}) |
+| `overlay` | the same, each chunk of its workspace given its part of every control (@reqref{CAT-OVERLAY-004}) |
 
 ## Events
 
@@ -114,7 +114,7 @@ of `process` and not during a flush (AOU-017). It takes effect from the next fra
 runs. Nothing in a stage's type declares one: it is a convention, a requirement and a check.
 
 ```cpp
-strip.stage<envelope>().trigger(strip.stage_state<envelope>(memory.state));
+channel_strip.stage<envelope>().trigger(channel_strip.stage_state<envelope>(memory.state));
 ```
 
 A stage inside a holder is reached through each holder in turn, by `inner()`, `arm<0>()`,

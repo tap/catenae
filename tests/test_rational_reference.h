@@ -106,7 +106,7 @@ namespace catenae_test {
             return nullptr;
         }
 
-        /// The largest |got - want| over the block, as a fraction of the block's peak |want|.
+        /// The largest |got - want| over the output, as a fraction of the output's peak |want|.
         template <typename G, typename W>
         double error_of_peak(const std::vector<G>& got, const W* want, std::size_t count) {
             double e    = 0.0;
@@ -119,7 +119,7 @@ namespace catenae_test {
         }
 
         /// One stage's checks: double, Q15 and Q31 are the pinned bits, Q4.27 is Q31's
-        /// arithmetic on the same words, and float is within `float_bound` of the block's peak from
+        /// arithmetic on the same words, and float is within `float_bound` of the output's peak from
         /// double.
         template <typename Ratio, typename Profile>
         void check(std::size_t profile, double float_bound) {

@@ -294,14 +294,15 @@ namespace {
         using d             = catenae::window_design<catenae::q31, N>;
         const char* names[] = {"hann", "sqrt-hann", "hamming", "blackman", "blackman-harris", "kaiser 8.6"};
         std::array<std::int32_t, N / 2 + 1> table{};
-        const d                             windows[] = {d(catenae::window::hann),
-                                                         d(catenae::window::sqrt_hann),
-                                                         d(catenae::window::hamming),
-                                                         d(catenae::window::blackman),
-                                                         d(catenae::window::blackman_harris),
-                                                         *d::make(catenae::window::kaiser{8.6}, catenae::span<std::int32_t, N / 2 + 1>(table))};
-        const std::size_t                   length = N;   // a variable: a cast of the parameter itself is useless where
-        const std::size_t                   hop    = Hop; // size_t is unsigned int
+        const d                             windows[] = {
+            d(catenae::window::hann),
+            d(catenae::window::sqrt_hann),
+            d(catenae::window::hamming),
+            d(catenae::window::blackman),
+            d(catenae::window::blackman_harris),
+            *d::from_spec(catenae::window::kaiser{8.6}, catenae::span<std::int32_t, N / 2 + 1>(table))};
+        const std::size_t length = N;   // a variable: a cast of the parameter itself is useless where
+        const std::size_t hop    = Hop; // size_t is unsigned int
         for (std::size_t i = 0; i < 6; ++i) {
             const fixed_floor f = q31_pair_floor<N, Hop>(windows[i]);
             std::printf("[ floor ] q31 stft | istft N=%u Hop=%u %s %.1f dBFS rms, %.0f LSB at most\n",

@@ -136,10 +136,11 @@ Every design is a constant, and the memory of each chain is static.
 {{#include ../../examples/voice.cpp:callbacks}}
 ```
 
-Each chain is headed by an `emit`, whose input is counted and never read. The chain that makes a control runs first and fills a block of 64 values.
-The voice then writes over its own buffer and takes the control after `out`, named by
-its stage and its unit. A control has one value for each frame, and a count that is
-wrong is `check::control_length`, or through the C ABI the status `control_length`.
+Each chain is headed by an `emit`, whose input is counted and never read. The chain that
+makes a control runs first and fills a buffer of 64 values. The voice then writes over its
+own buffer and takes the control after `out`, named by its stage and its unit. A control
+has one value for each frame, and a count that is wrong is `check::control_length`, or
+through the C ABI the status `control_length`.
 
 ### What it measures
 

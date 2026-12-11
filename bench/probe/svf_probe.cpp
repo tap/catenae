@@ -27,7 +27,7 @@
 
 namespace catenae_probe {
 
-    /// A callback's block: 64 stereo frames.
+    /// A callback's buffer, a fixed extent: 64 stereo frames.
     using block = std::array<float, 64 * 2>;
 
     CATENAE_PROBE_NOINLINE void probe_reset() noexcept;
@@ -51,7 +51,7 @@ namespace catenae_probe {
         s_next_design.post(example::sweep_high);
     }
 
-    /// The audio thread's callback: the newest design taken and set, then a block, which ramps to it.
+    /// The audio thread's callback: the newest design taken and set, then a buffer, which ramps to it.
     CATENAE_PROBE_NOINLINE void probe_process(const block& in, block& out) noexcept {
         s_next_design.take([](const example::sweep_design_t& posted) noexcept {
             s_strip.stage<example::sweep_filter_t>().set_design(posted);

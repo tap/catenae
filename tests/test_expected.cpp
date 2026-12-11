@@ -23,7 +23,7 @@ namespace {
         float gain;
     };
 
-    constexpr expected<design, status> make(int taps) noexcept {
+    constexpr expected<design, status> from_spec(int taps) noexcept {
         if (taps <= 0) {
             return unexpected(status::invalid_argument);
         }
@@ -35,7 +35,7 @@ namespace {
 
     // @relation(CAT-EXPECTED-001, scope=function)
     TEST(expected, ValueIsReachedEveryWay) {
-        auto made = make(8);
+        auto made = from_spec(8);
         EXPECT_TRUE(made.has_value());
         EXPECT_TRUE(static_cast<bool>(made));
         EXPECT_EQ(made.value().taps, 8);
@@ -50,11 +50,11 @@ namespace {
 
     // @relation(CAT-EXPECTED-002, scope=function)
     TEST(expected, ErrorIsWhyThereIsNone) {
-        const auto none = make(0);
+        const auto none = from_spec(0);
         EXPECT_FALSE(none.has_value());
         EXPECT_FALSE(static_cast<bool>(none));
         EXPECT_EQ(none.error(), status::invalid_argument);
-        EXPECT_EQ(make(65).error(), status::out_of_range);
+        EXPECT_EQ(from_spec(65).error(), status::out_of_range);
         EXPECT_EQ(none.value_or(design{3, 1.0f}).taps, 3);
         const expected<int, status> unsupported = unexpected(status::unsupported);
         EXPECT_EQ(unsupported.error(), status::unsupported);
@@ -63,9 +63,9 @@ namespace {
 
     // @relation(CAT-EXPECTED-003, scope=function)
     TEST(expected, EmptyAccessIsACheckInEveryBuild) {
-        auto       none   = make(0);
-        const auto viewed = make(0);
-        const auto made   = make(4);
+        auto       none   = from_spec(0);
+        const auto viewed = from_spec(0);
+        const auto made   = from_spec(4);
         CATENAE_EXPECT_CHECK(catenae::check::expected_empty, static_cast<void>(none.value()));
         CATENAE_EXPECT_CHECK(catenae::check::expected_empty, static_cast<void>(viewed.value()));
         CATENAE_EXPECT_CHECK(catenae::check::expected_empty, static_cast<void>(*none));
@@ -79,18 +79,18 @@ namespace {
     // tests/compile_fail/ignored_expected.cpp and ignored_status.cpp).
     // @relation(CAT-EXPECTED-004, scope=function)
     TEST(expected, IsAConstantExpression) {
-        static_assert(make(8).has_value() && make(8).value().taps == 8, "a value, at compile time");
-        static_assert(!make(0).has_value() && make(0).error() == status::invalid_argument, "an error, too");
-        static_assert(make(0).value_or(design{2, 1.0f}).taps == 2, "value_or, too");
+        static_assert(from_spec(8).has_value() && from_spec(8).value().taps == 8, "a value, at compile time");
+        static_assert(!from_spec(0).has_value() && from_spec(0).error() == status::invalid_argument, "an error, too");
+        static_assert(from_spec(0).value_or(design{2, 1.0f}).taps == 2, "value_or, too");
         static_assert(std::is_trivially_copyable<expected<design, status>>::value, "a plain value to copy");
         static_assert(std::is_trivially_destructible<expected<design, status>>::value, "nothing to destroy");
-        EXPECT_TRUE(make(1).has_value());
+        EXPECT_TRUE(from_spec(1).has_value());
     }
 
     // @relation(CAT-EXPECTED-006, scope=function)
     TEST(expected, AnExpectedAboutToEndGivesACopy) {
         using e_t = expected<design, status>;
-        static_assert(std::is_same<decltype(*std::declval<e_t>()), design>::value, "*make() is a copy");
+        static_assert(std::is_same<decltype(*std::declval<e_t>()), design>::value, "*from_spec() is a copy");
         static_assert(std::is_same<decltype(std::declval<e_t>().value()), design>::value, "so is value()");
         static_assert(std::is_same<decltype(std::declval<e_t>().error()), status>::value, "and error()");
         static_assert(std::is_same<decltype(*std::declval<e_t&>()), design&>::value, "one that lives on: a reference");
@@ -98,13 +98,13 @@ namespace {
         static_assert(std::is_same<decltype(std::declval<const e_t&>().error()), const status&>::value, "const");
         // Bound to a reference, the copy lives as long as the reference (the sanitizer legs
         // would see a read of the ended expected otherwise).
-        const design& kept = *make(12);
-        const status& why  = make(0).error();
+        const design& kept = *from_spec(12);
+        const status& why  = from_spec(0).error();
         EXPECT_EQ(kept.taps, 12);
         EXPECT_EQ(why, status::invalid_argument);
-        CATENAE_EXPECT_CHECK(catenae::check::expected_empty, static_cast<void>(*make(0)));
-        CATENAE_EXPECT_CHECK(catenae::check::expected_empty, static_cast<void>(make(0).value()));
-        CATENAE_EXPECT_CHECK(catenae::check::expected_not_error, static_cast<void>(make(3).error()));
+        CATENAE_EXPECT_CHECK(catenae::check::expected_empty, static_cast<void>(*from_spec(0)));
+        CATENAE_EXPECT_CHECK(catenae::check::expected_empty, static_cast<void>(from_spec(0).value()));
+        CATENAE_EXPECT_CHECK(catenae::check::expected_not_error, static_cast<void>(from_spec(3).error()));
     }
 
     // @relation(CAT-EXPECTED-005, scope=function)

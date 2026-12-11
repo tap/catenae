@@ -29,29 +29,30 @@ desktop gives the same number on every run. The remaining cost is larger: the de
 answer is not the target's. Three of catenae's own measurements show it.
 
 **The ranking of two forms.** [Stages and chains](stages_and_chains.md) counted its
-strip twice, as a chain and as a graph of virtual nodes joined at run time. On the x86-64
-host the chain is 11.1 % cheaper. On the Cortex-M33 it is 5.9 % dearer, on the Cortex-M4F
-4.0 %, and on the Cortex-M4 without a floating-point unit 1.9 %. On the Cortex-M55 it is
-4.1 % cheaper. A team that timed the two on a desktop would pick the chain. On three of
-the four Cortex-M cores that is the dearer one, by 2 to 6 %. The table is in that chapter,
-from [bench run 45706225434](https://github.com/tap/catenae/actions/runs/45706225434).
+channel strip twice, as a chain and as a graph of virtual nodes joined at run time. On the
+x86-64 host the chain is 11.1 % cheaper. On the Cortex-M33 it is 5.9 % dearer, on the
+Cortex-M4F 4.0 %, and on the Cortex-M4 without a floating-point unit 1.9 %. On the
+Cortex-M55 it is 4.1 % cheaper. A team that timed the two on a desktop would pick the
+chain. On three of the four Cortex-M cores that is the dearer one, by 2 to 6 %. The table
+is in that chapter, from [bench run
+45706225434](https://github.com/tap/catenae/actions/runs/45706225434).
 
 **The layout of the channels.** A stage of several channels can run once over interleaved
 frames, or once per channel over mono buffers. The layout benchmark counts both and
 divides the mono count by the interleaved one, so a figure above 1 favours interleaved.
 
-| Target | 12-channel delay | stereo strip |
+| Target | 12-channel delay | stereo channel strip |
 |---|--:|--:|
 | host (x86-64) | 5.792 | 1.614 |
 | `m33` | 1.653 | 0.997 |
 
 For the 12-channel delay the host and the M33 agree on the direction and disagree on the
-size: 5.8 times on one, 1.65 on the other. The second column is the strip's three stages
-as one stereo chain. There they disagree on whether there is a difference at all. The mono
-form costs 1.6 times as much on the host, and on the M33 the two are within 0.3 %. These
-are from [bench run 45715344934](https://github.com/tap/catenae/actions/runs/45715344934),
-at commit `0de8a2b`. The commands that reproduce all three findings are at the end of the
-chapter.
+size: 5.8 times on one, 1.65 on the other. The second column is the channel strip's three
+stages as one stereo chain. There they disagree on whether there is a difference at all.
+The mono form costs 1.6 times as much on the host, and on the M33 the two are within 0.3
+%. These are from [bench run
+45715344934](https://github.com/tap/catenae/actions/runs/45715344934), at commit
+`0de8a2b`. The commands that reproduce all three findings are at the end of the chapter.
 
 **A cost with no desktop form at all.** `convert` rounds a scaled `float` to an integer.
 Its first version truncated the value to `int64_t`. On the Cortex-M that conversion is
@@ -73,7 +74,7 @@ each answer a gate. There are four instruments.
 
 ### The ratchet
 
-A *workload* is one small program. Here is the counted part of the strip's.
+A *workload* is one small program. Here is the counted part of the channel strip's.
 
 ```cpp
 {{#include ../../bench/icount/strip_main.cpp:counted}}
@@ -109,10 +110,10 @@ Every figure has a *ceiling*: the recorded figure plus 3 %, rounded up. A figure
 is its own ceiling. The gate is one-sided, so a change that moves a figure past its
 ceiling fails.
 
-The example strip is one of the probes. On the M33 its unit has 804 bytes of `.bss` and 0
-of `.data`, catenae adds no start-up function, and `process` uses 40 bytes of stack,
-measured and static alike. [Where memory lives](where_memory_lives.md) explains what
-those four numbers mean. This chapter's point is that each is a ceiling in
+The example channel strip is one of the probes. On the M33 its unit has 804 bytes of
+`.bss` and 0 of `.data`, catenae adds no start-up function, and `process` uses 40 bytes of
+stack, measured and static alike. [Where memory lives](where_memory_lives.md) explains
+what those four numbers mean. This chapter's point is that each is a ceiling in
 `bench/ceilings.json`, and a change that adds a start-up function or a byte of `.data`
 fails.
 

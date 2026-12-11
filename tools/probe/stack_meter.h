@@ -29,7 +29,7 @@ namespace catenae_probe {
 #endif
 
     /// The bytes painted: 8 KiB unless a probe whose calls go deeper says otherwise (the
-    /// designers' probe: make()'s tail search takes 20 KiB at eight sections).
+    /// designers' probe: from_spec()'s tail search takes 20 KiB at eight sections).
     inline constexpr std::size_t   paint_bytes = CATENAE_PROBE_PAINT_BYTES;
     inline constexpr std::uint32_t paint_word  = 0x5AA5C33Cu;
 

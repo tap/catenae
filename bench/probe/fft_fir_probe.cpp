@@ -8,7 +8,7 @@
 // The gate (scripts/link_gate.py) refuses an image of the float profile that links a
 // software-double or double-libm routine. This image's design is a table, so no designer is
 // reachable: the audio path is the float transforms and the product of the compiled core, and
-// the stage's and steady<>'s copies. The spectrum's make() is the designers probe's
+// the stage's and steady<>'s copies. The spectrum's from_taps() is the designers probe's
 // (designers_probe.cpp).
 
 #include <array>
@@ -27,7 +27,7 @@
 
 namespace catenae_probe {
 
-    /// A callback's block: 64 stereo frames.
+    /// A callback's buffer, a fixed extent: 64 stereo frames.
     using block = std::array<float, 64 * 2>;
 
     CATENAE_PROBE_NOINLINE void probe_reset() noexcept;
@@ -56,7 +56,7 @@ int main() {
     in.fill(0.25f);
 #if CATENAE_PROBE_STACK
     const std::size_t reset = catenae_probe::high_water([] { catenae_probe::probe_reset(); });
-    // Four callbacks: the fourth completes a block, the deepest path.
+    // Four callbacks: the fourth completes a hop, the deepest path.
     std::size_t process = 0;
     for (int call = 0; call < 4; ++call) {
         const std::size_t one = catenae_probe::high_water([&in, &out] { catenae_probe::probe_process(in, out); });

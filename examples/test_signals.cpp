@@ -24,7 +24,7 @@ namespace {
     // Off the audio path, once: the level and the crest factor are a spec, whose design can fail.
     bool design_the_source(double rms, double crest_db) noexcept {
         const auto spec = catenae::pink_noise_spec{}.with_rms(rms).with_crest_db(crest_db);
-        const auto made = catenae::pink_noise_design<float>::make(spec);
+        const auto made = catenae::pink_noise_design<float>::from_spec(spec);
         if (!made) {
             return false;
         }

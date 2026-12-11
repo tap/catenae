@@ -5,7 +5,7 @@
 // Copyright 2026 Timothy Place
 //
 // Each chain is a constant made with no designer: the source's pink noise is at its default
-// design, 0.1 RMS at a crest factor of 12 dB, until test_signals.cpp asks make() for another.
+// design, 0.1 RMS at a crest factor of 12 dB, until test_signals.cpp asks from_spec() for another.
 
 #ifndef CATENAE_EXAMPLES_TEST_SIGNALS_H
 #define CATENAE_EXAMPLES_TEST_SIGNALS_H
@@ -30,7 +30,7 @@ namespace example {
     /// A pilot tone under a programme: 1 kHz at 48 kHz, 60 dB below full scale, added to whatever
     /// passes through.
     inline constexpr auto with_pilot =
-        catenae::gain<float, 2>{0.5f, 0} | catenae::inject{catenae::tone<float, 2>{1000.0 / 48000.0, 0.001f}};
+        catenae::gain<float, 2>{0.5f, 0} | catenae::overlay{catenae::tone<float, 2>{1000.0 / 48000.0, 0.001f}};
     using with_pilot_t = decltype(with_pilot);
     // ANCHOR_END: pilot
 
@@ -43,7 +43,7 @@ namespace example {
 
     // ANCHOR: sixteen
     /// A full-scale tone onto a 16-bit path. The chain is not in place (float in, q15 out), so it
-    /// is given a block of floats as its clock; what they hold is never read.
+    /// is given a buffer of floats as its clock; what they hold is never read.
     inline constexpr auto to_sixteen =
         catenae::emit{catenae::tone<float, 1>{1.0 / 64.0, 1.0f}} | catenae::convert<float, catenae::q15, 1>{};
     using to_sixteen_t = decltype(to_sixteen);

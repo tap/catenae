@@ -30,9 +30,9 @@
 #include "catenae/svf.h"
 #include "catenae/svf_design.h"
 #include "catenae_c.h"
+#include "channel_strip.h"
 #include "leveling.h"
 #include "lfo_sweep.h"
-#include "strip.h"
 #include "test_signals.h"
 
 namespace {
@@ -369,9 +369,9 @@ namespace {
         ASSERT_EQ(catenae_c_strip_set_level(m.configuration.get(), l.configuration_size, 0.25f), CATENAE_C_OK);
         ASSERT_EQ(catenae_c_strip_init(m.configuration.get(), l.configuration_size, m.state.get(), l.state_size),
                   CATENAE_C_OK);
-        auto chain = example::strip;
+        auto chain = example::channel_strip;
         chain.stage<0>().set_design(chain.stage<0>().design().with_level(0.25f));
-        static catenae::memory_of<example::strip_t> s_memory{};
+        static catenae::memory_of<example::channel_strip_t> s_memory{};
         chain.reset(s_memory.state);
         std::uint32_t seed = 7;
         for (int call = 0; call < 40; ++call) {
@@ -493,7 +493,7 @@ namespace {
                   CATENAE_C_OK);
         ASSERT_EQ(catenae_c_microphone_leveler_init(c.get(), l.configuration_size, s.get(), l.state_size),
                   CATENAE_C_OK);
-        const auto made = example::microphone_agc_t::make(spec);
+        const auto made = example::microphone_agc_t::from_spec(spec);
         ASSERT_TRUE(made);
         auto chain    = catenae::chain(*made);
         using chain_t = decltype(chain);
@@ -558,8 +558,8 @@ namespace {
         ASSERT_EQ(catenae_c_svf_float_make(c.get(), l.configuration_size, 0, 0.01, 0.7071, 0.0, 0.0, 256),
                   CATENAE_C_OK);
         ASSERT_EQ(catenae_c_svf_float_init(c.get(), l.configuration_size, s.get(), l.state_size), CATENAE_C_OK);
-        const auto made_first  = catenae::svf<float, 1>::make(first);
-        const auto made_second = catenae::svf<float, 1>::make(second);
+        const auto made_first  = catenae::svf<float, 1>::from_spec(first);
+        const auto made_second = catenae::svf<float, 1>::from_spec(second);
         ASSERT_TRUE(made_first && made_second);
         auto chain    = catenae::chain(*made_first);
         using chain_t = decltype(chain);
@@ -618,7 +618,7 @@ namespace {
                   CATENAE_C_OK);
         ASSERT_EQ(catenae_c_microphone_leveler_q31_init(c.get(), l.configuration_size, s.get(), l.state_size),
                   CATENAE_C_OK);
-        const auto made = catenae::agc<catenae::q31, 1>::make(spec);
+        const auto made = catenae::agc<catenae::q31, 1>::from_spec(spec);
         ASSERT_TRUE(made);
         auto chain    = catenae::chain(*made);
         using chain_t = decltype(chain);
@@ -671,7 +671,7 @@ namespace {
         // The example's source at 0.1 RMS and 6 dB, against the same chain made here.
         ASSERT_EQ(catenae_c_pink_source_make(c.get(), l.configuration_size, 0.1, 6.0), CATENAE_C_OK);
         ASSERT_EQ(catenae_c_pink_source_init(c.get(), l.configuration_size, s.get(), l.state_size), CATENAE_C_OK);
-        const auto made = catenae::pink_noise_design<float>::make(catenae::pink_noise_spec{0.1, 6.0});
+        const auto made = catenae::pink_noise_design<float>::from_spec(catenae::pink_noise_spec{0.1, 6.0});
         ASSERT_TRUE(made);
         std::remove_const_t<example::noise_source_t> source = example::noise_source;
         source.stage<example::noise>().generator().set_design(*made);

@@ -26,10 +26,10 @@
 
 namespace catenae_probe {
 
-    /// A callback's block: 64 stereo frames.
+    /// A callback's buffer, a fixed extent: 64 stereo frames.
     using block = std::array<float, 64 * 2>;
 
-    /// The control for a block: a frequency a frame.
+    /// The control for a buffer: a frequency a frame.
     using control = std::array<float, 64>;
 
     CATENAE_PROBE_NOINLINE void probe_reset() noexcept;
@@ -49,7 +49,7 @@ namespace catenae_probe {
         s_filter.reset(s_filter_memory.state);
     }
 
-    /// The audio thread's callback: the block's control made by the LFO, then the block filtered
+    /// The audio thread's callback: the buffer's control made by the LFO, then the buffer filtered
     /// under it.
     CATENAE_PROBE_NOINLINE void probe_process(const block& in, block& out) noexcept {
         control clock{};

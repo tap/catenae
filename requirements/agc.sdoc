@@ -149,7 +149,7 @@ UID: CAT-AGC-011
 TITLE: Any division into calls
 KIND: Promise
 WHEN: >>>
-One input is cut into calls of any sizes, 0 included, at any ``Block``, in place or not, with a
+One input is cut into calls of any sizes, 0 included, at any ``Chunk``, in place or not, with a
 weighting or without.
 <<<
 THEN: The output is the same bits.
@@ -319,7 +319,7 @@ WHEN: The stage's types are measured.
 THEN: >>>
 Unweighted in float with two channels: 40 bytes of configuration, 20 of state, and no workspace.
 With a weighting, the design's bytes and the weighting's configuration, the five values and the
-weighting's state, and a workspace of ``Block`` x ``Ch`` samples and the weighting's own: with a
+weighting's state, and a workspace of ``Chunk`` x ``Ch`` samples and the weighting's own: with a
 ``biquad<float, 2, 2>``, 112, 52 and 516 bytes.
 <<<
 
@@ -353,18 +353,18 @@ THEN: The type does not compile, with a message for each.
 
 [REQUIREMENT]
 UID: CAT-AGC-029
-TITLE: The block
+TITLE: The chunk
 KIND: Promise
-WHEN: ``Block`` is 0.
+WHEN: ``Chunk`` is 0.
 THEN: The type does not compile, with the stage's message. A ``Ch`` of 0 is refused by the port's own.
 
 [REQUIREMENT]
 UID: CAT-AGC-030
-TITLE: Each form's own make()
+TITLE: Each form's own from_spec()
 KIND: Promise
 WHEN: >>>
-``make()`` is called without a weighting on a stage that has one, or with one on a stage that has
-none.
+``from_spec()`` is called without a weighting on a stage that has one, or with one on a stage that
+has none.
 <<<
 THEN: The call does not compile, with one message that names both forms.
 
@@ -676,9 +676,10 @@ KIND: Promise
 WHEN: S is q15 or q31 and ``Weighting`` does not run in place.
 THEN: The type does not compile, with the one message that says so.
 RATIONALE: >>>
-The input is in S's word and the weighting reads Q4.27, so the copy is made first, and in one block
-the weighting can only run over it in place. K-weighting does; a weighting that does not would ask
-for a second block, which no weighting this stage names needs. In Q4.27 the input is the copy.
+The input is in S's word and the weighting reads Q4.27, so the copy is made first, and with room
+for one copy the weighting can only run over it in place. K-weighting does; a weighting that does
+not would ask for room for a second, which no weighting this stage names needs. In Q4.27 the input
+is the copy.
 <<<
 
 [REQUIREMENT]
@@ -711,7 +712,7 @@ KIND: Promise
 WHEN: The q31 stage's types are measured on x86-64.
 THEN: >>>
 Unweighted with two channels: 48 bytes of configuration, 40 of state, and no workspace. With a
-``biquad<q4_27, 2, 2>``, 128, 136 and 516 bytes, the workspace a block of ``Block`` x ``Ch`` Q4.27
+``biquad<q4_27, 2, 2>``, 128, 136 and 516 bytes, the workspace a chunk of ``Chunk`` x ``Ch`` Q4.27
 words and the weighting's own.
 <<<
 
@@ -727,7 +728,7 @@ x / (1 - x) of it, x = tau / 2^33: 0.0012% at 10^5 frames, 1.2% at 10^8 (35 minu
 <<<
 RATIONALE: >>>
 A step is rounded by at most half a unit of Q0.32, about 1 / tau of 2^32: the longer the time, the
-coarser its step. Past 2^33 frames it rounds to 0, and ``make()`` refuses it.
+coarser its step. Past 2^33 frames it rounds to 0, and ``from_spec()`` refuses it.
 <<<
 
 [REQUIREMENT]
@@ -816,7 +817,7 @@ is below 4 bits.
 UID: CAT-AGC-DESIGN-001
 TITLE: The numbers of a spec
 KIND: Promise
-WHEN: In float and double, ``make()`` is given a spec and weights it accepts.
+WHEN: In float and double, ``from_spec()`` is given a spec and weights it accepts.
 THEN: >>>
 The numbers are: the target less the reference and the two limits in nepers; the gate less the
 reference as a mean square; each step -expm1(-1 / frames), 1 for a time of 0; and the weights,
@@ -828,9 +829,9 @@ UID: CAT-AGC-DESIGN-002
 TITLE: What is not a design
 KIND: Promise
 WHEN: >>>
-``make()`` is given a NaN; an infinite target, gate, reference or limit; a ``max_gain_db`` below 0
-or a ``min_gain_db`` above 0; a negative or infinite time; a negative or non-finite weight; or
-weights all 0.
+``from_spec()`` is given a NaN; an infinite target, gate, reference or limit; a ``max_gain_db``
+below 0 or a ``min_gain_db`` above 0; a negative or infinite time; a negative or non-finite
+weight; or weights all 0.
 <<<
 THEN: It returns ``invalid_argument``, before any ``out_of_range``.
 RATIONALE: >>>
@@ -843,9 +844,9 @@ UID: CAT-AGC-DESIGN-003
 TITLE: What is out of range
 KIND: Promise
 WHEN: >>>
-In float and double, ``make()`` is given a target less the reference or a limit beyond 200 dB in magnitude; a gate less
-the reference above 200 dB or below -190 dB; a weight that is infinite, or weights all 0, once
-rounded to S; or a time whose step is 0 or subnormal in S.
+In float and double, ``from_spec()`` is given a target less the reference or a limit beyond 200 dB
+in magnitude; a gate less the reference above 200 dB or below -190 dB; a weight that is infinite,
+or weights all 0, once rounded to S; or a time whose step is 0 or subnormal in S.
 <<<
 THEN: It returns ``out_of_range``, and accepts each bound itself.
 RATIONALE: >>>
@@ -873,7 +874,7 @@ THEN: A constant is not initialised; at run time it reaches ``check::table_rejec
 UID: CAT-AGC-DESIGN-006
 TITLE: The numbers of a spec, in fixed point
 KIND: Promise
-WHEN: In fixed point, ``make()`` is given a spec and weights it accepts.
+WHEN: In fixed point, ``from_spec()`` is given a spec and weights it accepts.
 THEN: >>>
 The numbers are, each made in double and rounded once, half away from 0: the target less the
 reference and the two limits in bits of amplitude, Q7.24; the gate less the reference in units of
@@ -889,7 +890,7 @@ A coefficient is held, not its step, so that a time of 0 is a word of 0 and ever
 UID: CAT-AGC-DESIGN-007
 TITLE: What is out of range, in fixed point
 KIND: Promise
-WHEN: In fixed point, ``make()`` is given a spec and weights it does not refuse as invalid.
+WHEN: In fixed point, ``from_spec()`` is given a spec and weights it does not refuse as invalid.
 THEN: >>>
 It returns ``out_of_range`` for what CAT-AGC-DESIGN-003 names in double, and for a most gain whose
 word is 4 bits or more, from 24.0823996 dB; a gate whose units round to 0, below half a unit:
@@ -926,6 +927,6 @@ THEN: >>>
 It does not compile: "catenae: agc<>'s weighting takes no control".
 <<<
 RATIONALE: >>>
-A weighting runs over a copy of the audio, in blocks of the ``agc``'s own, which are not the
+A weighting runs over a copy of the audio, a chunk of the ``agc``'s own at a time, which are not the
 call's frames.
 <<<

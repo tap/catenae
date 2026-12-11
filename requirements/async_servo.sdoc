@@ -17,7 +17,7 @@ run in float.
 UID: CAT-ASYNC-SERVO-001
 TITLE: Its gains are made
 KIND: Promise
-WHEN: ``make`` is given a spec, a rate and a largest push.
+WHEN: ``from_spec`` is given a spec, which holds the rate, and a largest push.
 THEN: >>>
 It rejects a rate or a number that is not finite and positive, a damping that is not positive,
 an unlock threshold not above the lock threshold, and a deviation outside (0, 100000] ppm with

@@ -14,7 +14,7 @@
 /// 20 ms (`HopsPerStep` 5) reads its tests 13 and 14 exactly.
 ///
 /// BS.1770-4's 400 ms blocks overlap by 75 %: a step is 100 ms, `HopsPerStep` hops of `Hop` frames,
-/// and `make(rate)` takes only a rate whose 100 ms, rounded to a frame, is `Hop x HopsPerStep`. At
+/// and `from_spec(spec)` takes only a rate whose 100 ms, rounded to a frame, is `Hop x HopsPerStep`. At
 /// each step's end from the fourth the last 4 steps are a block, of loudness l = -0.691 + 10 log10
 /// of its power: above -70 LUFS it counts in a histogram of 1,000 bins of 0.1 LU, bin b the blocks
 /// nearest -70 + b / 10 LUFS, the top bin all above. The integrated power is the mean, each block
@@ -31,7 +31,7 @@
 /// | Contract    |                                                                                                    |
 /// |-------------|----------------------------------------------------------------------------------------------------|
 /// | Ports       | `port<S, Ch>` in, none out                                                                         |
-/// | Configured  | `Hop` and `HopsPerStep` as template arguments; `make(rate)`, with weights, or `from_table`         |
+/// | Configured  | `Hop` and `HopsPerStep` as template arguments; `from_spec(spec)`, with weights, or `from_table`    |
 /// | Steps       | a step of 100 ms, `HopsPerStep` hops of `Hop` frames; a block the last 4 steps, at a step's end    |
 /// | Results     | every hop, the `momentary` (400 ms), `short_term` (3 s) and `integrated` (gated) powers            |
 /// | Reading     | `lufs(power)`: -0.691 + 10 log10 power, off the audio path; silence reads minus infinity           |
@@ -142,20 +142,21 @@ class loudness_meter {
         std::uint32_t                                         ready;  ///< results since reset, wrapping
     };
 
-    /// The meter at `sample_rate_hz`, every channel weighed 1 (the card's statuses).
+    /// The meter at the spec's rate, every channel weighed 1 (the card's statuses).
     /// Outside the audio path.
-    static expected<loudness_meter, status> make(double sample_rate_hz) noexcept {
+    static expected<loudness_meter, status> from_spec(const loudness_spec& spec) noexcept {
         weights_type ones{};
         for (reading_type& g : ones) {
             g = reading_type{1};
         }
-        return make(sample_rate_hz, ones);
+        return from_spec(spec, ones);
     }
 
-    /// The meter at `sample_rate_hz` with each channel's weight (the card's statuses).
+    /// The meter at the spec's rate with each channel's weight (the card's statuses).
     /// Outside the audio path.
-    static expected<loudness_meter, status> make(double sample_rate_hz, const weights_type& weights) noexcept {
-        const expected<design_type, status> design = k_weighting_design<filter_format>::make(sample_rate_hz);
+    static expected<loudness_meter, status> from_spec(const loudness_spec& spec, const weights_type& weights) noexcept {
+        const double                        sample_rate_hz = spec.sample_rate_hz;
+        const expected<design_type, status> design         = k_weighting_design<filter_format>::from_spec(spec);
         if (!design) {
             return unexpected(design.error());
         }

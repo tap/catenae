@@ -340,10 +340,11 @@ namespace {
 
     // @relation(CAT-COMPRESSOR-014, CAT-EXPANDER-014, CAT-AGC-069, scope=function)
     TYPED_TEST(keyed_formats, ASilentKeyRestsEachStage) {
-        // A key of zeros for a second, by run and by run_held: the compressor's gain is its make-up,
-        // the expander's its range, and the leveler's holds where a key's tone left it.
+        // A key of zeros for a quarter of a second, by run and by run_held: the compressor's gain is
+        // its make-up and the expander's its range. Each output is read as it is made, so the
+        // bare-metal legs' heaps hold the double case.
         using sample                          = TypeParam;
-        constexpr std::size_t          frames = 48000;
+        constexpr std::size_t          frames = 12000;
         const double                   a      = 0.5;
         const std::vector<raw<sample>> x(frames * 2, in_format<sample>(a));
         const std::vector<raw<sample>> zero(frames, raw<sample>{0});
@@ -352,40 +353,55 @@ namespace {
         const auto   ed = *expander_design<sample>::from_spec(expander_spec{-40.0, 3.0, 4.0, 40.0, 24.0, 480u, 2400.0});
         const double tolerance = catenae::format_traits<sample>::is_fixed_point ? 0.02 : 1e-4;
         for (const auto* k : {&zero, &none}) {
-            const auto c = run_keyed(compressor<sample, 2, detect::key<1>>(cd), x, 2, *k, 1, 1);
-            const auto e = run_keyed(expander<sample, 2, detect::key<1>>(ed), x, 2, *k, 1, 1);
-            EXPECT_NEAR(gain_db(in_full_scales<sample>(c.back()), a), 3.0, tolerance);
-            EXPECT_NEAR(gain_db(in_full_scales<sample>(e.back()), a), -40.0, tolerance);
-        }
-        // The leveler: a key of a tone at -29 dBFS RMS brings it up; a silent key then holds the
-        // gain, below its gate, bit for bit.
-        const auto ad =
-            *agc_design<sample, 1>::from_spec(agc_spec{-20.0, 12.0, -12.0, -50.0, 9600.0, 480.0, 4800.0, 24000.0, 0.0});
-        std::vector<raw<sample>> tone(2 * frames, raw<sample>{0});
-        for (std::size_t f = 0; f < frames; ++f) {
-            tone[f] = in_format<sample>(0.05 * std::sin(2.0 * k_pi * 1000.0 * static_cast<double>(f) / k_rate));
-        }
-        // Below its gate within half a second, the gain then holds, by run and by run_held.
-        const double                   b = 0.01;
-        const std::vector<raw<sample>> y2(4 * frames, in_format<sample>(b));
-        const auto                     g = run_keyed(agc<sample, 2, detect::key<1>>(ad), y2, 2, tone, 1, 1);
-        const auto                     h = run_then_held(agc<sample, 2, detect::key<1>>(ad), y2, 2, tone, 1, frames, 1);
-        const std::size_t              held = 2 * (frames + frames / 2);
-        std::printf("[ measured ] a keyed leveler: %.2f dB at its key's end, %.2f dB half a second into silence\n",
-                    gain_db(in_full_scales<sample>(g[2 * frames - 1]), b), gain_db(in_full_scales<sample>(g[held]), b));
-        EXPECT_GT(gain_db(in_full_scales<sample>(g[2 * frames - 1]), b), 1.0);
-        for (std::size_t i = held; i < g.size(); ++i) {
-            ASSERT_EQ(g[i], g[held]) << i;
-            ASSERT_EQ(h[i], g[held]) << i;
+            const raw<sample> c = run_keyed(compressor<sample, 2, detect::key<1>>(cd), x, 2, *k, 1, 1).back();
+            EXPECT_NEAR(gain_db(in_full_scales<sample>(c), a), 3.0, tolerance);
+            const raw<sample> e = run_keyed(expander<sample, 2, detect::key<1>>(ed), x, 2, *k, 1, 1).back();
+            EXPECT_NEAR(gain_db(in_full_scales<sample>(e), a), -40.0, tolerance);
         }
     }
+
+
+    // @relation(CAT-AGC-069, scope=function)
+    TYPED_TEST(keyed_formats, ASilentKeyHoldsALevelersGain) {
+        // A mono leveler keyed by a tone at -29 dBFS RMS for a quarter of a second is brought up; its
+        // key's silence then holds the gain, below its gate within an eighth of a second, bit for bit,
+        // by run and by run_held.
+        using sample               = TypeParam;
+        constexpr std::size_t half = 12000;
+        const auto            ad =
+            *agc_design<sample, 1>::from_spec(agc_spec{-20.0, 12.0, -12.0, -50.0, 2400.0, 120.0, 1200.0, 6000.0, 0.0});
+        std::vector<raw<sample>> tone(2 * half, raw<sample>{0});
+        for (std::size_t f = 0; f < half; ++f) {
+            tone[f] = in_format<sample>(0.05 * std::sin(2.0 * k_pi * 1000.0 * static_cast<double>(f) / k_rate));
+        }
+        const double                   b = 0.01;
+        const std::vector<raw<sample>> y(2 * half, in_format<sample>(b));
+        const std::size_t              held = half + half / 2;
+        raw<sample>                    at_held{};
+        {
+            const auto g = run_keyed(agc<sample, 1, detect::key<1>>(ad), y, 1, tone, 1, 1);
+            at_held      = g[held];
+            std::printf("[ measured ] a keyed leveler: %.2f dB at its key's end, %.2f dB an eighth of a second "
+                        "into silence\n",
+                        gain_db(in_full_scales<sample>(g[half - 1]), b), gain_db(in_full_scales<sample>(at_held), b));
+            EXPECT_GT(gain_db(in_full_scales<sample>(g[half - 1]), b), 1.0);
+            for (std::size_t i = held; i < g.size(); ++i) {
+                ASSERT_EQ(g[i], at_held) << i;
+            }
+        }
+        const auto h = run_then_held(agc<sample, 1, detect::key<1>>(ad), y, 1, tone, 1, half, 1);
+        for (std::size_t i = held; i < h.size(); ++i) {
+            ASSERT_EQ(h[i], at_held) << i;
+        }
+    }
+
 
     // @relation(CAT-COMPRESSOR-015, scope=function)
     TEST(keyed, AKeyOutOfTimeLetsATransientThrough) {
         // A kick ducking a bass, the kick also in the audio; the key `lag` frames after the audio, made
         // by a path with a latency of its own. A hard compressor: the peak over the audio's kick's first
         // 20 ms against the key in time.
-        constexpr std::size_t frames = 48000;
+        constexpr std::size_t frames = 24000;
         constexpr std::size_t at     = 12000;
         auto                  kick   = [](double t) {
             return t < 0.0 ? 0.0
@@ -424,7 +440,7 @@ namespace {
         // (latency_before); a hit of 200 frames at -6 dBFS begins 250 frames before the input ends
         // and comes out in the flush, detected against a silent key. Against it, the same chain given
         // 300 frames more of input, silent, and the hit's key with them.
-        constexpr std::size_t frames = 48000;
+        constexpr std::size_t frames = 12000;
         constexpr std::size_t lag    = 300;
         constexpr std::size_t hit    = frames - 250;
         std::vector<float>    x((frames + lag) * 2, 0.0f);
@@ -509,24 +525,29 @@ namespace {
         // the keyed leveler settles 3.01 dB higher; a weight of 2 on the key restores it, bit for
         // bit, and a key's channel weighed 0 is left out.
         using sample                 = TypeParam;
-        constexpr std::size_t frames = 4 * 48000;
+        constexpr std::size_t frames = 12000;
         std::vector<sample>   x(frames * 2);
         std::vector<sample>   k(frames);
         for (std::size_t f = 0; f < frames; ++f) {
             k[f]     = static_cast<sample>(0.02 * std::sin(2.0 * k_pi * 440.0 * static_cast<double>(f) / k_rate));
             x[2 * f] = x[2 * f + 1] = k[f];
         }
-        const auto spec  = agc_spec{-20.0, 20.0, -20.0, -60.0, 9600.0, 480.0, 4800.0, 24000.0, 0.0};
-        const auto plain = run_over(agc<sample, 2>(*agc_design<sample, 2>::from_spec(spec)), x, 2, 1);
+        const auto spec = agc_spec{-20.0, 20.0, -20.0, -60.0, 600.0, 30.0, 300.0, 1500.0, 0.0};
+        sample     unkeyed{};
+        {
+            const auto plain = run_over(agc<sample, 2>(*agc_design<sample, 2>::from_spec(spec)), x, 2, 1);
+            EXPECT_TRUE(catenae_test::bit_equal(
+                run_keyed(agc<sample, 2, detect::key<1>>(*agc_design<sample, 1>::from_spec(spec, {2.0})), x, 2, k, 1,
+                          1),
+                plain));
+            unkeyed = plain.back();
+        }
         const auto low =
             run_keyed(agc<sample, 2, detect::key<1>>(*agc_design<sample, 1>::from_spec(spec)), x, 2, k, 1, 1);
-        const auto two =
-            run_keyed(agc<sample, 2, detect::key<1>>(*agc_design<sample, 1>::from_spec(spec, {2.0})), x, 2, k, 1, 1);
-        const double reads = 20.0 * std::log10(static_cast<double>(low.back()) / static_cast<double>(plain.back()));
+        const double reads = 20.0 * std::log10(static_cast<double>(low.back()) / static_cast<double>(unkeyed));
         std::printf("[ measured ] a mono key of a stereo programme: the keyed leveler %.4f dB above the unkeyed\n",
                     reads);
         EXPECT_NEAR(reads, 3.0103, 0.01);
-        EXPECT_TRUE(catenae_test::bit_equal(two, plain));
         // A stereo key whose second channel is weighed 0 is its first channel alone.
         std::vector<sample> k2(frames * 2);
         for (std::size_t f = 0; f < frames; ++f) {

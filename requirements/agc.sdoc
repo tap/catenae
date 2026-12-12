@@ -945,3 +945,51 @@ RATIONALE: >>>
 Neither spelling is an alias of the other, since no name stands for another stage; the leveler is
 written as the compressor and the expander are, and every ``agc`` written before stays its type.
 <<<
+
+[REQUIREMENT]
+UID: CAT-AGC-068
+TITLE: A keyed leveler
+KIND: Promise
+WHEN: An ``agc``'s third argument is ``detect::key<K>`` or ``detect::key<K, W>``.
+THEN: >>>
+It declares ``key_port``, ``port<S, K>``, and takes its level of the key, weighted by W where
+written: its design is ``agc_design<S, K>``, the key's channels weighed, its ``detector_port``
+``port<S, K>`` (Q4.27 in fixed point), and its gain multiplies the input. Given its input as its
+key it is ``agc<S, Ch>``, or ``agc<S, Ch, W>``, bit for bit; its state is the same size.
+``detect::key<0>`` does not compile: "catenae: a detector's key has at least one channel".
+<<<
+RATIONALE: >>>
+The power the leveler measures is the key's, a sum over the key's channels, so its weights are
+the key's and not the audio's.
+<<<
+
+[REQUIREMENT]
+UID: CAT-AGC-069
+TITLE: A silent key
+KIND: Promise
+WHEN: A keyed leveler's key is silent, given as zeros, by ``run_held`` or in a flush.
+THEN: >>>
+Its gate is unmet and its gain holds where it was, bit for bit, frame after frame; a weighting is
+fed zeros.
+<<<
+RATIONALE: >>>
+Silence is a power of 0, which is below any gate.
+<<<
+
+[REQUIREMENT]
+UID: CAT-AGC-070
+TITLE: A mono key of a stereo programme
+KIND: Limit
+WHEN: >>>
+A leveler keyed by one channel of a programme the same on both, in float or double, against the
+unkeyed leveler of the programme.
+<<<
+THEN: >>>
+It reads the programme 3.01 dB low, within 0.01 dB, and so settles that much higher. A weight of
+2 on the key gives the unkeyed leveler's output bit for bit, and a key's channel weighed 0 is left
+out.
+<<<
+RATIONALE: >>>
+The power is a sum over the channels, so one channel of two equal ones has half the power; a
+weight restores it where the caller knows the programme.
+<<<

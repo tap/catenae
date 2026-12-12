@@ -7,8 +7,11 @@
 /// magnitude of its channels, at least 2^-32 (-192.7 dB), so every channel takes the same gain.
 /// `Detect` says what the level is taken of (`detect.h`): the input, by default, or with
 /// `detect::input<F>` a copy of it that `F` has filtered, `Chunk` frames at a time, so that a
-/// high-pass makes it a de-esser; the audio never passes through the filter. The gain computer takes x to a
-/// reduction r: 0 below the knee, which begins at -192 dB or above, so that silence is no
+/// high-pass makes it a de-esser; with `detect::key<K>` a key, K channels of a second signal it
+/// reads and does not output, after `out` in `run`, so that a kick ducks a bass; with
+/// `detect::key<K, F>` a filter's copy of the key. The audio never passes through the filter. A key
+/// is silence where it runs held, in a flush: the reduction releases. The gain computer takes x to
+/// a reduction r: 0 below the knee, which begins at -192 dB or above, so that silence is no
 /// reduction, (1 - 1/R) (x - T) above it and the paper's quadratic across it. The detector smooths
 /// r, y1 = max(r, aR y1 + (1 - aR) r), then y = aA y + (1 - aA) y1, each value below 2^-64 nepers
 /// taken as 0, and the frame is multiplied by exp(M - y), M the make-up gain.
@@ -26,22 +29,24 @@
 ///
 /// | Contract    |                                                                                                |
 /// |-------------|------------------------------------------------------------------------------------------------|
-/// | Ports       | `port<S, Ch>` in and out                                                                       |
+/// | Ports       | `port<S, Ch>` in and out; a key `port<S, K>` with `detect::key<K>`                             |
 /// | Ratio       | 1:1, in place, input group 1 (frame-synchronous)                                               |
 /// | Configured  | a `compressor_design<S>` by value (36 bytes in float), and a filter; `set_design()`, `filter()` |
-/// | Level       | the log of a frame's largest magnitude, at least 2^-32, of the input or its filtered copy       |
+/// | Level       | the log of a frame's largest magnitude, at least 2^-32, of the input, a key or a filter's copy |
 /// | State       | the detector's y1 and y, nepers of reduction, then a filter's; at zero no reduction             |
-/// | Workspace   | none; with a filter `Chunk` frames of its output and its own                                   |
+/// | Workspace   | none; with a filter `Chunk` frames of its output and its own, and of zeros over a key          |
+/// | Held        | a key of zeros, a filter fed them: its reduction releases, its gain its make-up                |
 /// | Latency     | exactly 0: the gain acts on the frame its level is taken from; a filter's delays the detection |
 /// | Tail        | 0 frames: silence in is silence out; residue 0                                                 |
 /// | Formats     | float, double, q15, q31 and Q4.27                                                              |
 /// | Contraction | pinned with it off; under a caller's flags a fused multiply-add moves the detector's last bits |
 /// | Limits      | a NaN sample, an infinite sample; a filter's latency; q31's copy below -100 dBFS; Q4.27's copy |
-/// |             | held at its rail                                                                               |
+/// |             | held at its rail; a silent key; a key out of time; a flush behind a matched latency            |
 ///
-/// Its requirements, @reqref{CAT-COMPRESSOR-001} to @reqref{CAT-COMPRESSOR-012}, are in
+/// Its requirements, @reqref{CAT-COMPRESSOR-001} to @reqref{CAT-COMPRESSOR-016}, are in
 /// `requirements/compressor.sdoc`, its limits @reqref{CAT-COMPRESSOR-006},
-/// @reqref{CAT-COMPRESSOR-007} and @reqref{CAT-COMPRESSOR-010} to @reqref{CAT-COMPRESSOR-012}.
+/// @reqref{CAT-COMPRESSOR-007}, @reqref{CAT-COMPRESSOR-010} to @reqref{CAT-COMPRESSOR-012} and
+/// @reqref{CAT-COMPRESSOR-014} to @reqref{CAT-COMPRESSOR-016}.
 //
 // Copyright 2026 Timothy Place
 

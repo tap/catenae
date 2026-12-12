@@ -2,17 +2,19 @@
 /// @brief `agc`: a leveler, which brings a signal's level toward a target slowly, and holds its
 /// gain while there is no signal.
 ///
-/// Each frame's power is the sum over the channels, each weighed, of its square, taken of the
-/// input or of a weighting's copy of it (a stage the `agc` holds and runs over the input, such
-/// as K-weighting; what it writes is the level's alone, never the audio's). Two one-pole means
-/// follow the power: an envelope over `gate_frames` and a mean over `integration_frames`. While
-/// both are at or above the gate the gain moves toward the target less the mean's level, held
-/// within the design's limits, by the attack's step when it falls and the release's when it
-/// rises, its rounding carried so that a slow gain arrives; on every other frame it keeps its
-/// bits. One gain, `exp` of it, multiplies every channel. A frame whose power is a NaN or
-/// infinite moves nothing. In q15, q31 and Q4.27 the level is taken of a Q4.27 copy of the input,
-/// `convert`'s bits, which the weighting runs over in place; the power is exact in units of 2^-P
-/// of full scale squared, floored once; each mean and the gain carry what a step's floor took;
+/// Each frame's power is the sum over the channels, each weighed, of its square, taken of the input
+/// or of a weighting's copy of it (a stage the `agc` holds and runs over the input, such as
+/// K-weighting; what it writes is the level's alone, never the audio's), or with `detect::key<K>`
+/// of a key, K channels of a second signal it reads and does not output, and with
+/// `detect::key<K, W>` of a weighting's copy of the key; a key is silence where it runs held, in a
+/// flush, and the gain holds. Two one-pole means follow the power: an envelope over `gate_frames` and a mean over
+/// `integration_frames`. While both are at or above the gate the gain moves toward the target less
+/// the mean's level, held within the design's limits, by the attack's step when it falls and the
+/// release's when it rises, its rounding carried so that a slow gain arrives; on every other frame
+/// it keeps its bits. One gain, `exp` of it, multiplies every channel. A frame whose power is a NaN
+/// or infinite moves nothing. In q15, q31 and Q4.27 the level is taken of a Q4.27 copy of the
+/// input, `convert`'s bits, which the weighting runs over in place; the power is exact in units of
+/// 2^-P of full scale squared, floored once; each mean and the gain carry what a step's floor took;
 /// the level and the gain are bits of amplitude in Q7.24, through the log domain's `log2` and
 /// `exp2`; and the output is the input times the gain in Q4.27, rounded once and saturated. It
 /// assumes that `in` and `out` are one buffer or do not overlap, that the host's flush-to-zero
@@ -21,11 +23,12 @@
 ///
 /// | Contract    |                                                                                         |
 /// |-------------|-----------------------------------------------------------------------------------------|
-/// | Ports       | `port<S, Ch>` in and out; the weighting's are `detector_port`                           |
+/// | Ports       | `port<S, Ch>` in and out; the weighting's are `detector_port`; a key `port<S, K>`       |
 /// | Ratio       | 1:1, in place, input group 1                                                            |
 /// | Configured  | an `agc_design<S, Ch>` and the weighting, by value; `set_design()` and `weighting()`    |
 /// |             | between calls. The weighting may be written `detect::input<W>`, `detect::input<>` for   |
-/// |             | none: a second type with the same bits                                                  |
+/// |             | none: a second type with the same bits. Over a key, an `agc_design<S, K>`, its weights  |
+/// |             | the key's                                                                               |
 /// | State       | the envelope, the mean, the gain, its carry and the gain as applied, and the            |
 /// |             | weighting's; at rest the first four 0 and the last 1, by `reset`; in fixed point the    |
 /// |             | means' carries too, 40 bytes, and the gain applied 2^27                                  |
@@ -34,6 +37,7 @@
 /// | Arithmetic  | in S, with the runtime's `log` and `exp` for S, one of each on a frame on which the     |
 /// |             | gain moves and neither on any other; in fixed point integers alone, 32 by 32-bit        |
 /// |             | products, the log domain's `log2_q7_24` and `exp2_q4_27`, no FPU and no libm            |
+/// | Held        | a key of zeros, a weighting fed them: the gate is unmet and the gain holds              |
 /// | Latency     | exactly 0: a frame's gain includes that frame's power                                   |
 /// | Tail        | 0 frames: silence in is silence out                                                     |
 /// | Formats     | float, double, q15, q31 and Q4.27                                                       |
@@ -45,11 +49,12 @@
 /// |             | constant power. In fixed point a time runs at its step in Q0.32; the gate is rounded to |
 /// |             | the power's units and the level read near them; the gain applied is within half a unit  |
 /// |             | of Q4.27; the output saturates at the word; a weight is held in Q2.14; a Q4.27 input    |
-/// |             | above full scale has no headroom for its weighting                                      |
+/// |             | above full scale has no headroom for its weighting. A mono key of a stereo programme    |
+/// |             | reads 3.01 dB low                                                                       |
 ///
-/// Its requirements, @reqref{CAT-AGC-001} to @reqref{CAT-AGC-067}, are in `requirements/agc.sdoc`,
-/// its limits @reqref{CAT-AGC-033} to @reqref{CAT-AGC-041} and @reqref{CAT-AGC-058} to
-/// @reqref{CAT-AGC-064}.
+/// Its requirements, @reqref{CAT-AGC-001} to @reqref{CAT-AGC-070}, are in `requirements/agc.sdoc`,
+/// its limits @reqref{CAT-AGC-033} to @reqref{CAT-AGC-041}, @reqref{CAT-AGC-058} to
+/// @reqref{CAT-AGC-064} and @reqref{CAT-AGC-070}.
 //
 // Copyright 2026 Timothy Place
 

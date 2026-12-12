@@ -6,17 +6,20 @@
 /// Each frame's level x is the log of the largest magnitude of its channels, at least 2^-32
 /// (-192.7 dB), so every channel takes the same gain. `Detect` says what the level is taken of
 /// (`detect.h`): the input, by default, or with `detect::input<F>` a copy of it that `F` has
-/// filtered, `Chunk` frames at a time; the audio never passes through the filter. The gain
-/// computer takes x to a reduction r,
-/// at most the range: 0 above the knee, (R - 1) (T - x) below it and the quadratic across it; at a
-/// ratio of infinity, the range wherever x is below the knee's top. The detector is the mirror of
-/// the compressor's smooth decoupled peak detector: a fall in r sets y1 = r and restarts the hold;
-/// a rise waits out the hold, then y1 = aR y1 + (1 - aR) r; y = aA y + (1 - aA) y1; each value
-/// below 2^-64 nepers is taken as 0; and the frame is multiplied by exp(-y). From reset it is
-/// closed, y1 and y at the range. Floating, it works in S with the runtime's `log` and `exp` for S:
-/// the stage's own float sums stay in float, and so do newlib's `logf` and `expf` where the FPU has
-/// single precision only (the M4F, the M33); where it has double (the M55) they take the double
-/// path in hardware, and no image links a software double.
+/// filtered, `Chunk` frames at a time; with `detect::key<K>` a key, K channels of a second signal it
+/// reads and does not output, after `out` in `run`, so that a kick opens a gate on its own
+/// microphone; with `detect::key<K, F>` a filter's copy of the key. The audio never passes through
+/// the filter. A key is silence where it runs held, in a flush: a keyed gate shuts. The gain
+/// computer takes x to a reduction r, at most the range: 0 above the knee, (R - 1) (T - x) below it
+/// and the quadratic across it; at a ratio of infinity, the range wherever x is below the knee's
+/// top. The detector is the mirror of the compressor's smooth decoupled peak detector: a fall in r
+/// sets y1 = r and restarts the hold; a rise waits out the hold, then y1 = aR y1 + (1 - aR) r;
+/// y = aA y + (1 - aA) y1; each value below 2^-64 nepers is taken as 0; and the frame is multiplied
+/// by exp(-y), or at y = 0 copied. From reset it is closed, y1 and y at the range. Floating, it
+/// works in S with the runtime's `log` and `exp` for S: the stage's own float sums stay in float,
+/// and so do newlib's `logf` and `expf` where the FPU has single precision only (the M4F, the M33);
+/// where it has double (the M55) they take the double path in hardware, and no image links a
+/// software double.
 ///
 /// In q15, q31 and Q4.27 the same equations run in integers, as in `compressor`: levels in bits as
 /// Q7.24, one-poles floored toward less reduction, and the gain 2^-y the integer log domain's
@@ -25,23 +28,26 @@
 ///
 /// | Contract    |                                                                                                |
 /// |-------------|------------------------------------------------------------------------------------------------|
-/// | Ports       | `port<S, Ch>` in and out                                                                       |
+/// | Ports       | `port<S, Ch>` in and out; a key `port<S, K>` with `detect::key<K>`                             |
 /// | Ratio       | 1:1, in place, input group 1 (frame-synchronous)                                               |
 /// | Configured  | an `expander_design<S>` by value (40 bytes in float), and a filter; `set_design()`, `filter()`  |
-/// | Level       | the log of a frame's largest magnitude, at least 2^-32, of the input or its filtered copy       |
+/// | Level       | the log of a frame's largest magnitude, at least 2^-32, of the input, a key or a filter's copy |
 /// | State       | the detector's y1 and y, nepers of reduction, the frames of hold left, then a filter's          |
 /// | Rest        | closed: y1 and y at the design's range, no hold, a filter at its rest (`reset`, not zero)       |
-/// | Workspace   | none; with a filter `Chunk` frames of its output and its own                                   |
+/// | Workspace   | none; with a filter `Chunk` frames of its output and its own, and of zeros over a key          |
+/// | Held        | a key of zeros, a filter fed them: it attenuates by its range                                  |
 /// | Latency     | exactly 0: the gain acts on the frame its level is taken from; a filter's delays the detection |
 /// | Tail        | 0 frames: silence in is silence out; residue 0                                                 |
 /// | Formats     | float, double, q15, q31 and Q4.27                                                              |
 /// | Contraction | pinned with it off; under a caller's flags a fused multiply-add moves the detector's last bits |
 /// | Limits      | a NaN sample; open, the input bit for bit only once at rest; a gate's step, within rounding;   |
-/// |             | a filter's latency; q31's copy below -100 dBFS; Q4.27's copy held at its rail                  |
+/// |             | a filter's latency; q31's copy below -100 dBFS; Q4.27's copy held at its rail; a silent key;   |
+/// |             | a flush behind a matched latency                                                               |
 ///
-/// Its requirements, @reqref{CAT-EXPANDER-001} to @reqref{CAT-EXPANDER-012}, are in
-/// `requirements/expander.sdoc`, its limits @reqref{CAT-EXPANDER-006} to @reqref{CAT-EXPANDER-008}
-/// and @reqref{CAT-EXPANDER-010} to @reqref{CAT-EXPANDER-012}.
+/// Its requirements, @reqref{CAT-EXPANDER-001} to @reqref{CAT-EXPANDER-016}, are in
+/// `requirements/expander.sdoc`, its limits @reqref{CAT-EXPANDER-006} to @reqref{CAT-EXPANDER-008},
+/// @reqref{CAT-EXPANDER-010} to @reqref{CAT-EXPANDER-012}, @reqref{CAT-EXPANDER-014} and
+/// @reqref{CAT-EXPANDER-015}.
 //
 // Copyright 2026 Timothy Place
 

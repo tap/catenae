@@ -262,7 +262,7 @@ namespace {
         }
     }
 
-    // @relation(CAT-DETECT-008, scope=function)
+    // @relation(CAT-DETECT-008, CAT-AGC-069, scope=function)
     TYPED_TEST(keyed_formats, AFlushIsSilenceToTheKey) {
         // After a key, the held run is the run given a key of zeros, a filter's included.
         using sample             = TypeParam;

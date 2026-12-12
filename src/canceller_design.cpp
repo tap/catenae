@@ -4,17 +4,17 @@
 // Copyright 2026 Timothy Place
 //
 // MuTap's `aec_chain_preset` rescales its factors and counts from the hop at which they were
-// measured, 256 frames at 48 kHz, to the block it is given: r is the hop over that one, a factor f
+// measured, 256 frames at 48 kHz, to the hop it is given: r is the hop over that one, a factor f
 // becomes f^r and a count n the larger of its least and floor(n / r) (MuTap's
 // include/mutap/postfilter.h, at c6ce7a7, NOTICE.md). The designer does the same in the stage's
 // type, so that a float design calls `powf` and nothing in double; in double its numbers are
 // MuTap's preset's, field for field, at every geometry where the hop is not on the band's edge.
-// MuTap has no preset for its NLMS core, whose smoothings are per block: the designer rescales them
+// MuTap has no preset for its NLMS core, whose smoothings are per hop: the designer rescales them
 // the same way, so that a time stays a time, and at the calibration hop moves nothing. Its domains
 // are MuTap's `partitioned_fdaf::validated()`'s (include/mutap/fdaf.h). The prewhitening's window
 // and pitch lags are MuTap's `pem_afc_preset`'s rules (include/mutap/afc_preset.h): the window's
-// seconds rounded up to whole blocks, two at least, and each lag the rate over a pitch in hertz,
-// rounded; MuTap's slack of 1e-9 blocks under the ceiling is 64 units in the last place of the
+// seconds rounded up to whole hops, two at least, and each lag the rate over a pitch in hertz,
+// rounded; MuTap's slack of 1e-9 hops under the ceiling is 64 units in the last place of the
 // quotient here, which a float design needs. Compiled at contraction off, as the core is.
 
 #include "catenae/canceller_design.h"
@@ -31,7 +31,7 @@ namespace detail {
 
     namespace {
 
-        /// The least blocks each rescaled count is given (MuTap's preset).
+        /// The least hops each rescaled count is given (MuTap's preset).
         constexpr std::uint32_t k_least_narrowband_hold = 8;
         constexpr std::uint32_t k_least_rescue_hold     = 4;
         constexpr std::uint32_t k_least_rescue_cooldown = 16;
@@ -40,11 +40,11 @@ namespace detail {
         /// n / r truncated, at least `least`; false where it passes 2^32 - 1.
         template <typename R>
         bool rescaled(std::uint32_t n, R ratio, std::uint32_t least, std::uint32_t& out) noexcept {
-            const R blocks = static_cast<R>(n) / ratio;
-            if (!(blocks < R(4294967296.0))) {
+            const R hops = static_cast<R>(n) / ratio;
+            if (!(hops < R(4294967296.0))) {
                 return false;
             }
-            const auto whole = static_cast<std::uint32_t>(blocks);
+            const auto whole = static_cast<std::uint32_t>(hops);
             out              = whole < least ? least : whole;
             return true;
         }
@@ -70,9 +70,9 @@ namespace detail {
                 return unexpected(status::unsupported);
             }
             // MuTap's: (B / fs) / (256 / 48000), and the hop in the band or not.
-            const R              hop     = static_cast<R>(q.block) / q.sample_rate;
-            const R              ratio   = hop / q.calibration_hop;
-            const bool           in_band = hop >= q.prior_band_low && hop <= q.prior_band_high;
+            const R              seconds = static_cast<R>(q.hop) / q.sample_rate;
+            const R              ratio   = seconds / q.calibration_hop;
+            const bool           in_band = seconds >= q.prior_band_low && seconds <= q.prior_band_high;
             canceller_numbers<R> n{};
             n.transition          = q.transition;
             n.noise_smoothing     = std::pow(q.noise_smoothing, ratio);
@@ -126,8 +126,8 @@ namespace detail {
                 || !(q.ipc_smoothing < R(1))) {
                 return unexpected(status::out_of_range);
             }
-            const R                    hop   = static_cast<R>(q.block) / q.sample_rate;
-            const R                    ratio = hop / q.calibration_hop;
+            const R                    seconds = static_cast<R>(q.hop) / q.sample_rate;
+            const R                    ratio   = seconds / q.calibration_hop;
             canceller_numbers<R, nlms> n{};
             n.adapt                   = q.adapt;
             n.constrained             = q.constrained;
@@ -145,14 +145,14 @@ namespace detail {
             return n;
         }
 
-        /// The analysis window's whole blocks: `seconds` at `rate` over the block, rounded up but for
+        /// The analysis window's whole hops: `seconds` at `rate` over the hop, rounded up but for
         /// what the two products' rounding adds, two at least; 0 where it passes 2^32 - 1 frames.
         template <typename R>
-        std::uint32_t window_frames(R seconds, R rate, std::uint32_t block) noexcept {
-            const R blocks = seconds * rate / static_cast<R>(block);
-            const R slack  = blocks * (R(64) * std::numeric_limits<R>::epsilon());
-            const R whole  = std::ceil(blocks - slack);
-            const R frames = (whole < R(2) ? R(2) : whole) * static_cast<R>(block);
+        std::uint32_t window_frames(R seconds, R rate, std::uint32_t hop) noexcept {
+            const R hops   = seconds * rate / static_cast<R>(hop);
+            const R slack  = hops * (R(64) * std::numeric_limits<R>::epsilon());
+            const R whole  = std::ceil(hops - slack);
+            const R frames = (whole < R(2) ? R(2) : whole) * static_cast<R>(hop);
             if (!(frames < R(4294967296.0))) {
                 return 0;
             }
@@ -184,7 +184,7 @@ namespace detail {
             prewhitening_numbers<R> n{};
             n.order  = q.order;
             n.ridge  = q.ridge;
-            n.window = window_frames(q.window, q.sample_rate, q.block);
+            n.window = window_frames(q.window, q.sample_rate, q.hop);
             if (q.kind == prewhitening_kind::speech) {
                 if (!(q.lowest_pitch > R(0)) || !(q.highest_pitch > R(0))) {
                     return unexpected(status::invalid_argument);
@@ -197,7 +197,7 @@ namespace detail {
             if (q.kind == prewhitening_kind::warped) {
                 n.warping = q.warping;
             }
-            if (!prewhitening_valid(n, q.kind, q.most_order, q.most_lag, q.most_window, q.block)) {
+            if (!prewhitening_valid(n, q.kind, q.most_order, q.most_lag, q.most_window, q.hop)) {
                 return unexpected(status::out_of_range);
             }
             return n;

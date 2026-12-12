@@ -21,18 +21,18 @@ WHEN: ``feedback_loop<Canceller, Forward, MaxDelay, Aux>`` is formed.
 THEN: >>>
 Its input is ``port<S, Mics + Aux>`` and its output ``port<S, R>``, R the canceller's references.
 ``Forward`` reads ``port<S, R + 2 Mics>`` and writes ``port<S, R>``, at 1:1, frame-synchronous or a
-block stage whose input group and quantum divide the canceller's block; any other does not compile,
+hop stage whose input group and quantum divide the canceller's hop; any other does not compile,
 and a ``Forward`` with a control does not, with ``catenae: feedback_loop<> carries no control``.
 <<<
 
 [REQUIREMENT]
 UID: CAT-FEEDBACK-LOOP-002
-TITLE: One block
+TITLE: One hop
 KIND: Promise
-WHEN: A block of B frames has been gathered, the loop closed.
+WHEN: A hop of B frames has been gathered, the loop closed.
 THEN: >>>
 In order: the references are the feeds of B + d frames ago, silence before the first; the canceller
-runs on them and the block's microphones; ``Forward`` runs on its output; the guard's bus gain, where
+runs on them and the hop's microphones; ``Forward`` runs on its output; the guard's bus gain, where
 the canceller has a guard, scales the feeds; the aux channels are mixed in by the design's
 ``mix_design``; and the feeds are written out and into the ring. The output is the same bits as those
 parts run by hand.
@@ -44,7 +44,7 @@ TITLE: Frame by frame
 KIND: Promise
 WHEN: It runs from reset, in any pattern of calls.
 THEN: >>>
-Every call of n frames writes n, input group 1, no shortfall, no lead; the feeds of a block leave
+Every call of n frames writes n, input group 1, no shortfall, no lead; the feeds of a hop leave
 B - 1 frames after its last frame, behind B - 1 frames of silence at reset. Its latency is nominal
 B - 1 and ``Forward``'s, ``Forward``'s deviation, with no exact latency. Any split of the input into
 calls gives the same bits.
@@ -54,19 +54,19 @@ calls gives the same bits.
 UID: CAT-FEEDBACK-LOOP-004
 TITLE: Its design
 KIND: Promise
-WHEN: ``make(canceller, forward, spec)`` is given a spec, or the constructor and ``set_design()`` a design.
+WHEN: ``from_spec(spec, canceller, forward)`` is given a spec, or the constructor and ``set_design()`` a design.
 THEN: >>>
-``make()`` takes the delay to frames, rounded half up, and refuses a rate not above 0 or a delay
+``from_spec()`` takes the delay to frames, rounded half up, and refuses a rate not above 0 or a delay
 not finite or below 0 as invalid, and a delay past ``MaxDelay`` as out of range. The constructor and
 ``set_design()`` refuse a delay past ``MaxDelay`` as ``check::table_rejected``. A design set between
-calls applies from the next block, the ring and the canceller kept.
+calls applies from the next hop, the ring and the canceller kept.
 <<<
 
 [REQUIREMENT]
 UID: CAT-FEEDBACK-LOOP-005
 TITLE: The loop period
 KIND: Promise
-WHEN: ``make()`` makes a loop, or ``set_design()`` sets a design.
+WHEN: ``from_spec()`` makes a loop, or ``set_design()`` sets a design.
 THEN: >>>
 It writes the loop period, B + d frames and ``Forward``'s nominal latency rounded, into the
 canceller's design, which a guard's detector reads; without a guard the design is unchanged.
@@ -92,7 +92,7 @@ TITLE: The bus gain and the aux channels
 KIND: Promise
 WHEN: The loop is closed around a guarded canceller, or has aux channels.
 THEN: >>>
-Each feed is ``Forward``'s output times that block's bus gain, the canceller's guard's, and then
+Each feed is ``Forward``'s output times that hop's bus gain, the canceller's guard's, and then
 the aux channels' mix, which ramps over its design's frames when the design changes, as ``mix``
 does; at a unity matrix the feed is ``Forward``'s output plus the aux channel, bit for bit.
 <<<
@@ -115,7 +115,7 @@ TITLE: The direct path's alignment
 KIND: Limit
 WHEN: >>>
 A loop around ``canceller<float, 1, 1, 64, 16, kalman, speech_prewhitening<float>>`` with ``MaxDelay``
-480 runs closed for 1,500 blocks of speech at the exact limit less 6 dB, around a room whose
+480 runs closed for 1,500 hops of speech at the exact limit less 6 dB, around a room whose
 electrical delay is 417 frames (480 less B - 1), its forward the residual under a gain, at a design
 delay of 384 frames and at 0.
 <<<
@@ -138,12 +138,12 @@ TITLE: Two microphones in a loop
 KIND: Limit
 WHEN: >>>
 A loop around ``canceller<float, 1, 2, 64, 16, kalman, speech_prewhitening<float>>``, its forward the
-two residuals summed under a gain, runs closed for 1,500 blocks: microphone 0 hears the cabin and
+two residuals summed under a gain, runs closed for 1,500 hops: microphone 0 hears the cabin and
 microphone 1 mt5, each with its own speech, at the exact limit of the two rooms' sum less 6 dB and a
 design delay of 384.
 <<<
 THEN: >>>
-The feed stays finite, its largest block's RMS below 100. Each microphone's filter converges, its
+The feed stays finite, its largest hop's RMS below 100. Each microphone's filter converges, its
 uncertainty below -16 dB and its misalignment below -4 dB: over five seed sets -19.04 to -19.31 and
 -18.76 to -18.95 dB, -6.19 to -7.01 and -5.87 to -6.54 dB, MuTap's to the printed digit, the feed's
 largest RMS 2.896 to 3.238 against MuTap's 2.898 to 3.232.
@@ -196,7 +196,7 @@ KIND: Limit
 WHEN: >>>
 ``canceller<double, 1, 1, 64, 16, kalman, speech_prewhitening<double, 16, 400, 1024>>`` at MuTap's
 karaoke defaults runs in a ``feedback_loop`` whose forward is its residual under a gain into the
-plate's mix, converges for 1,500 blocks at the exact limit less 6 dB around the cabin at 480 frames,
+plate's mix, converges for 1,500 hops at the exact limit less 6 dB around the cabin at 480 frames,
 and is probed for 10 s a step of a bisection to 0.5 dB, over five seed sets.
 <<<
 THEN: >>>

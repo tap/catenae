@@ -56,18 +56,18 @@ namespace {
     }
 
 
-    /// MuTap's test geometry: blocks of 64.
-    constexpr std::size_t k_block = 64;
+    /// MuTap's test geometry: hops of 64.
+    constexpr std::size_t k_hop = 64;
 
     /// A canceller of one reference and one microphone by the NLMS core, `P` partitions of 64.
     template <typename S, std::size_t P>
-    using nlms_stage = catenae::canceller<S, 1, 1, k_block, P, nlms>;
+    using nlms_stage = catenae::canceller<S, 1, 1, k_hop, P, nlms>;
 
     /// The same by the Kalman core.
     template <typename S, std::size_t P>
-    using kalman_stage = catenae::canceller<S, 1, 1, k_block, P>;
+    using kalman_stage = catenae::canceller<S, 1, 1, k_hop, P>;
 
-    /// An NLMS canceller of `P` partitions of 64 behind blocks of double, its numbers a table.
+    /// An NLMS canceller of `P` partitions of 64 behind hops of double, its numbers a table.
     template <typename S, std::size_t P>
     cn::canceller_dut<nlms_stage<S, P>> dut_of(const canceller_numbers<S, nlms>& numbers) {
         return cn::canceller_dut<nlms_stage<S, P>>(
@@ -75,12 +75,12 @@ namespace {
     }
 
 
-    /// One block of `x` and `d` from frame `at` through a canceller behind blocks of double.
+    /// One hop of `x` and `d` from frame `at` through a canceller behind hops of double.
     template <typename Dut, typename S>
     void step(Dut& dut, const std::vector<S>& x, const std::vector<S>& d, std::size_t at, std::vector<double>& e) {
-        std::vector<double> xd(k_block);
-        std::vector<double> yd(k_block);
-        for (std::size_t i = 0; i < k_block; ++i) {
+        std::vector<double> xd(k_hop);
+        std::vector<double> yd(k_hop);
+        for (std::size_t i = 0; i < k_hop; ++i) {
             xd[i] = static_cast<double>(x[at + i]);
             yd[i] = static_cast<double>(d[at + i]);
         }
@@ -130,8 +130,8 @@ namespace {
         EXPECT_TRUE(catenae_test::splitting_is_bit_exact(a));
         EXPECT_TRUE(catenae_test::reset_ignores_storage(b));
         EXPECT_TRUE(catenae_test::splitting_is_bit_exact(b));
-        const auto made = one::make(catenae::canceller_spec<sample, 1, 1, nlms>::defaults(sample(48000)));
-        EXPECT_TRUE(made.has_value()) << "the stage's own make()";
+        const auto made = one::from_spec(catenae::canceller_spec<sample, 1, 1, nlms>::defaults(sample(48000)));
+        EXPECT_TRUE(made.has_value()) << "the stage's own from_spec()";
     }
 
     // The core does not move the latency or the tail: the ring's are.
@@ -173,7 +173,7 @@ namespace {
         }
     }
 
-    // A design set between calls runs from the block the next call completes, the filter, its
+    // A design set between calls runs from the hop the next call completes, the filter, its
     // powers and its IPC's spectra kept.
     // @relation(CAT-CANCELLER-005, scope=function)
     TYPED_TEST(canceller_nlms_formats, ANewDesignAppliesFromTheBlockItCompletes) {
@@ -262,7 +262,7 @@ namespace {
             sum_one += static_cast<double>(one::reading(*ma.state).microphones[0].ipc);
             sum_two += static_cast<double>(two::reading(*mb.state).microphones[0].ipc);
         }
-        std::printf("[ canceller nlms ] the mean IPC over 60 blocks, %s: %.4f with one reference, %.4f with a silent "
+        std::printf("[ canceller nlms ] the mean IPC over 60 hops, %s: %.4f with one reference, %.4f with a silent "
                     "second\n",
                     name_of(std::is_same<sample, float>::value), sum_one / 60.0, sum_two / 60.0);
         EXPECT_LT(sum_two, sum_one);
@@ -275,11 +275,11 @@ namespace {
         using sample                    = TypeParam;
         auto                      dut   = dut_of<sample, 2>(controlled<sample>());
         const std::vector<sample> truth = cn::random_decaying_fir<sample>(128, 13);
-        const std::vector<sample> input = cn::white_noise<sample>(40 * k_block, 14);
+        const std::vector<sample> input = cn::white_noise<sample>(40 * k_hop, 14);
         const std::vector<sample> d     = cn::convolve(input, truth);
-        std::vector<double>       e(k_block);
+        std::vector<double>       e(k_hop);
         for (std::size_t blk = 0; blk < 40; ++blk) {
-            step(dut, input, d, blk * k_block, e);
+            step(dut, input, d, blk * k_hop, e);
         }
         EXPECT_GT(dut.reading().microphones[0].ipc, sample(0));
         EXPECT_TRUE(same_bits(dut.reading().microphones[0].uncertainty, sample(0))
@@ -288,7 +288,7 @@ namespace {
         EXPECT_GT(energy(dut.path()), 0.1);
         memory<nlms_stage<sample, 2>> fresh(dut.configuration());
         const auto                    r = nlms_stage<sample, 2>::reading(*fresh.state);
-        EXPECT_EQ(r.blocks, 0u);
+        EXPECT_EQ(r.hops, 0u);
         const auto& mic = r.microphones[0];
         EXPECT_TRUE(same_bits(mic.explained, sample(0)) && same_bits(mic.ipc, sample(0))
                     && same_bits(mic.uncertainty, sample(0)));
@@ -307,21 +307,21 @@ namespace {
         using sample                    = TypeParam;
         auto                      dut   = dut_of<sample, 2>(cn::nlms_defaults<sample>());
         const std::vector<sample> truth = cn::random_decaying_fir<sample>(128, 88);
-        const std::vector<sample> input = cn::white_noise<sample>(60 * k_block, 99);
+        const std::vector<sample> input = cn::white_noise<sample>(60 * k_hop, 99);
         const std::vector<sample> d     = cn::convolve(input, truth);
-        std::vector<double>       e(k_block);
+        std::vector<double>       e(k_hop);
         for (std::size_t blk = 0; blk < 60; ++blk) {
-            step(dut, input, d, blk * k_block, e);
+            step(dut, input, d, blk * k_hop, e);
         }
         const std::vector<sample> before = dut.path();
         const sample              ipc    = dut.reading().microphones[0].ipc;
         auto                      held   = cn::nlms_defaults<sample>();
         held.adapt                       = false;
         dut.configuration().set_design(nlms_stage<sample, 2>::design_type::from_table(held));
-        const std::vector<sample> more  = cn::white_noise<sample>(20 * k_block, 111);
+        const std::vector<sample> more  = cn::white_noise<sample>(20 * k_hop, 111);
         const std::vector<sample> again = cn::convolve(more, truth);
         for (std::size_t blk = 0; blk < 20; ++blk) {
-            step(dut, more, again, blk * k_block, e);
+            step(dut, more, again, blk * k_hop, e);
         }
         const std::vector<sample> after = dut.path();
         for (std::size_t i = 0; i < before.size(); ++i) {
@@ -330,7 +330,7 @@ namespace {
         EXPECT_TRUE(same_bits(ipc, dut.reading().microphones[0].ipc));
     }
 
-    // MuTap's TransientGateHoldsSpikedBlocks: the gate holds the filter for exactly the block whose
+    // MuTap's TransientGateHoldsSpikedBlocks: the gate holds the filter for exactly the hop whose
     // error power is past four times its smoothed power, and releases after it.
     // @relation(CAT-CANCELLER-020, scope=function)
     TEST(canceller_nlms, TransientGateHoldsSpikedBlocks) {
@@ -338,30 +338,30 @@ namespace {
         auto                      n    = cn::nlms_defaults<double>();
         n.transient_freeze_ratio       = 4.0;
         auto                      dut  = dut_of<double, 4>(n);
-        const std::vector<double> u    = cn::white_noise<double>(102 * k_block, 1);
+        const std::vector<double> u    = cn::white_noise<double>(102 * k_hop, 1);
         const std::vector<double> d    = cn::convolve(u, path);
-        std::vector<double>       e(k_block);
+        std::vector<double>       e(k_hop);
         for (std::size_t blk = 0; blk < 100; ++blk) {
-            step(dut, u, d, blk * k_block, e);
+            step(dut, u, d, blk * k_hop, e);
             ASSERT_FALSE(dut.reading().microphones[0].transient) << blk;
         }
         const std::vector<double> before = dut.path();
-        std::vector<double>       noisy(d.begin() + 100 * k_block, d.begin() + 101 * k_block);
+        std::vector<double>       noisy(d.begin() + 100 * k_hop, d.begin() + 101 * k_hop);
         std::mt19937              gen(77);
         cn::normal<double>        dist(0.0, 1.0);
         for (double& x : noisy) {
             x += 30.0 * dist(gen);
         }
-        std::vector<double> x(u.begin() + 100 * k_block, u.begin() + 101 * k_block);
+        std::vector<double> x(u.begin() + 100 * k_hop, u.begin() + 101 * k_hop);
         dut.process_block(x.data(), noisy.data(), e.data());
         EXPECT_TRUE(dut.reading().microphones[0].transient);
         const std::vector<double> after = dut.path();
         for (std::size_t i = 0; i < before.size(); ++i) {
-            ASSERT_TRUE(same_bits(before[i], after[i])) << "tap " << i << " moved on a held block";
+            ASSERT_TRUE(same_bits(before[i], after[i])) << "tap " << i << " moved on a held hop";
         }
-        step(dut, u, d, 101 * k_block, e);
+        step(dut, u, d, 101 * k_hop, e);
         EXPECT_FALSE(dut.reading().microphones[0].transient);
-        EXPECT_FALSE(same_bits(after[0], dut.path()[0])) << "a clean block adapts again";
+        EXPECT_FALSE(same_bits(after[0], dut.path()[0])) << "a clean hop adapts again";
     }
 
     // MuTap's FreezeThresholdHoldsFilter: with a microphone of noise independent of the reference,
@@ -369,31 +369,31 @@ namespace {
     // MuTap held 1e-4 and 1e-8 and measured nothing; catenae's are 0.228 and 0.
     // @relation(CAT-CANCELLER-020, CAT-CANCELLER-027, scope=function)
     TEST(canceller_nlms, FreezeThresholdHoldsFilter) {
-        const std::vector<double> u     = cn::white_noise<double>(100 * k_block, 1);
-        const std::vector<double> d     = cn::white_noise<double>(100 * k_block, 2);
+        const std::vector<double> u     = cn::white_noise<double>(100 * k_hop, 1);
+        const std::vector<double> d     = cn::white_noise<double>(100 * k_hop, 2);
         const auto                drift = [&](double threshold) {
             auto n                  = cn::nlms_defaults<double>();
             n.ipc_freeze_threshold  = threshold;
             auto                dut = dut_of<double, 4>(n);
-            std::vector<double> e(k_block);
+            std::vector<double> e(k_hop);
             for (std::size_t blk = 0; blk < 100; ++blk) {
-                step(dut, u, d, blk * k_block, e);
+                step(dut, u, d, blk * k_hop, e);
             }
             return energy(dut.path());
         };
         const double open = drift(0.0);
         const double held = drift(0.5);
-        std::printf("[ canceller nlms ] taps' energy after 100 blocks of independent noise: %.3g open, %.3g held "
+        std::printf("[ canceller nlms ] taps' energy after 100 hops of independent noise: %.3g open, %.3g held "
                     "at 0.5\n",
                     open, held);
         EXPECT_GT(open, 1e-4) << "ungated filter should drift on uninformative data";
         EXPECT_LT(held, 1e-8) << "IPC-gated filter should hold near zero";
     }
 
-    /// Whether every residual of a block is finite.
+    /// Whether every residual of a hop is finite.
     template <typename S>
-    bool finite_block(const std::vector<S>& out, std::size_t block, std::size_t b) {
-        for (std::size_t f = block * b; f < (block + 1) * b; ++f) {
+    bool finite_hop(const std::vector<S>& out, std::size_t hop, std::size_t b) {
+        for (std::size_t f = hop * b; f < (hop + 1) * b; ++f) {
             if (!std::isfinite(out[f * 3 + 1])) {
                 return false;
             }
@@ -402,8 +402,8 @@ namespace {
     }
 
 
-    /// Twelve blocks of 16 frames of noise through an NLMS canceller of two partitions, a NaN in
-    /// the fifth block's microphone, the residuals and the flag; then again from reset without it.
+    /// Twelve hops of 16 frames of noise through an NLMS canceller of two partitions, a NaN in
+    /// the fifth hop's microphone, the residuals and the flag; then again from reset without it.
     template <typename S>
     struct spoiled {
         std::vector<S> out;
@@ -436,31 +436,31 @@ namespace {
 
 
     // A non-finite microphone sample, where the IPC controls nothing, reaches the filter: the flag
-    // is set and the residual is non-finite from its block until reset.
+    // is set and the residual is non-finite from its hop until reset.
     // @relation(CAT-CANCELLER-009, CAT-CANCELLER-016, scope=function)
     TYPED_TEST(canceller_nlms_formats, ANonFiniteSampleSpoilsTheFilterUntilReset) {
         using sample            = TypeParam;
         const spoiled<sample> r = spoil(cn::nlms_defaults<sample>());
         EXPECT_TRUE(r.flagged);
-        EXPECT_TRUE(finite_block(r.out, 3, 16));
+        EXPECT_TRUE(finite_hop(r.out, 3, 16));
         for (std::size_t blk = 4; blk < 12; ++blk) {
-            EXPECT_FALSE(finite_block(r.out, blk, 16)) << "block " << blk;
+            EXPECT_FALSE(finite_hop(r.out, blk, 16)) << "hop " << blk;
         }
         EXPECT_TRUE(r.recovers);
     }
 
     // Where a freeze threshold above 0 holds the filter, the sample spoils the IPC's spectra
     // instead: the IPC reads 0 until reset, which holds the filter, and the residual is finite
-    // again from the next block. Scaling the step by the IPC alone does not: a step of 0 times a
+    // again from the next hop. Scaling the step by the IPC alone does not: a step of 0 times a
     // non-finite error is not finite.
     // @relation(CAT-CANCELLER-009, CAT-CANCELLER-016, scope=function)
     TYPED_TEST(canceller_nlms_formats, ANonFiniteSampleHoldsAControlledFilterUntilReset) {
         using sample            = TypeParam;
         const spoiled<sample> r = spoil(controlled<sample>());
         EXPECT_TRUE(r.flagged);
-        EXPECT_FALSE(finite_block(r.out, 4, 16));
+        EXPECT_FALSE(finite_hop(r.out, 4, 16));
         for (std::size_t blk = 5; blk < 12; ++blk) {
-            EXPECT_TRUE(finite_block(r.out, blk, 16)) << "block " << blk;
+            EXPECT_TRUE(finite_hop(r.out, blk, 16)) << "hop " << blk;
         }
         EXPECT_TRUE(same_bits(r.ipc, sample(0)));
         EXPECT_TRUE(r.recovers);
@@ -488,8 +488,8 @@ namespace {
     // ------------------------------------------------------------------------------ identification
 
 #if CATENAE_TEST_CANCELLER_LONG // the long checks' alone
-    /// What MuTap's run_identification measures: the path's misalignment after block 4 and at the
-    /// end, and the ERLE over the last quarter of the blocks.
+    /// What MuTap's run_identification measures: the path's misalignment after hop 4 and at the
+    /// end, and the ERLE over the last quarter of the hops.
     struct identified {
         double early = 0.0;
         double last  = 0.0;
@@ -497,25 +497,25 @@ namespace {
     };
 
 
-    /// MuTap's run_identification: the microphone the truth times the input, block by block.
+    /// MuTap's run_identification: the microphone the truth times the input, hop by hop.
     template <typename S, std::size_t P>
     identified identify(const canceller_numbers<S, nlms>& numbers, const std::vector<S>& input,
                         const std::vector<S>& truth) {
         auto                 dut     = dut_of<S, P>(numbers);
-        const std::size_t    blocks  = input.size() / k_block;
+        const std::size_t    hops    = input.size() / k_hop;
         const std::vector<S> desired = cn::convolve(input, truth);
-        std::vector<double>  e(k_block);
+        std::vector<double>  e(k_hop);
         identified           result;
         double               err_energy = 0.0;
         double               des_energy = 0.0;
-        for (std::size_t blk = 0; blk < blocks; ++blk) {
-            step(dut, input, desired, blk * k_block, e);
+        for (std::size_t blk = 0; blk < hops; ++blk) {
+            step(dut, input, desired, blk * k_hop, e);
             if (blk == 4) {
                 result.early = cn::misalignment_db(truth, dut.path());
             }
-            if (blk >= (3 * blocks) / 4) {
-                for (std::size_t i = 0; i < k_block; ++i) {
-                    const double des = static_cast<double>(desired[blk * k_block + i]);
+            if (blk >= (3 * hops) / 4) {
+                for (std::size_t i = 0; i < k_hop; ++i) {
+                    const double des = static_cast<double>(desired[blk * k_hop + i]);
                     err_energy += e[i] * e[i];
                     des_energy += des * des;
                 }
@@ -535,9 +535,9 @@ namespace {
         using sample     = TypeParam;
         const bool is_f  = std::is_same<sample, float>::value;
         const auto truth = cn::random_decaying_fir<sample>(256, 11);
-        const auto input = cn::white_noise<sample>(400 * k_block, 22);
+        const auto input = cn::white_noise<sample>(400 * k_hop, 22);
         const auto r     = identify<sample, 4>(cn::nlms_defaults<sample>(), input, truth);
-        std::printf("[ canceller nlms ] white noise, %s: %.1f dB after block 4, %.1f at 400, ERLE %.1f dB\n",
+        std::printf("[ canceller nlms ] white noise, %s: %.1f dB after hop 4, %.1f at 400, ERLE %.1f dB\n",
                     name_of(is_f), r.early, r.last, r.erle);
         EXPECT_LT(r.last, is_f ? -55.0 : -100.0);
         EXPECT_LT(r.last, r.early - 20.0) << "no convergence trend";
@@ -552,7 +552,7 @@ namespace {
     TYPED_TEST(canceller_nlms_formats, ColoredNoiseIdentificationConverges) {
         using sample     = TypeParam;
         const bool is_f  = std::is_same<sample, float>::value;
-        auto       input = cn::white_noise<sample>(1200 * k_block, 33);
+        auto       input = cn::white_noise<sample>(1200 * k_hop, 33);
         for (std::size_t i = 1; i < input.size(); ++i) {
             input[i] = static_cast<sample>(0.9 * static_cast<double>(input[i - 1]) + static_cast<double>(input[i]));
         }
@@ -571,13 +571,13 @@ namespace {
         using sample = TypeParam;
         std::vector<sample> truth(256, sample(0));
         truth[100]       = sample(0.8);
-        const auto input = cn::white_noise<sample>(300 * k_block, 55);
+        const auto input = cn::white_noise<sample>(300 * k_hop, 55);
         const auto dut   = [&] {
             auto                      d = dut_of<sample, 4>(cn::nlms_defaults<sample>());
             const std::vector<sample> y = cn::convolve(input, truth);
-            std::vector<double>       e(k_block);
+            std::vector<double>       e(k_hop);
             for (std::size_t blk = 0; blk < 300; ++blk) {
-                step(d, input, y, blk * k_block, e);
+                step(d, input, y, blk * k_hop, e);
             }
             return d.path();
         }();
@@ -594,7 +594,7 @@ namespace {
 #endif
 
 #if CATENAE_TEST_CANCELLER_LONG // a long check: the M55's legs run it under QEMU
-    // MuTap's UnconstrainedVariantConverges: about -22 dB after 400 blocks, where the constrained
+    // MuTap's UnconstrainedVariantConverges: about -22 dB after 400 hops, where the constrained
     // filter is below -100; catenae measures -22.5 dB in either format.
     // @relation(CAT-CANCELLER-022, scope=function)
     TYPED_TEST(canceller_nlms_formats, UnconstrainedVariantConverges) {
@@ -602,9 +602,9 @@ namespace {
         auto n           = cn::nlms_defaults<sample>();
         n.constrained    = false;
         const auto truth = cn::random_decaying_fir<sample>(256, 66);
-        const auto input = cn::white_noise<sample>(400 * k_block, 77);
+        const auto input = cn::white_noise<sample>(400 * k_hop, 77);
         const auto r     = identify<sample, 4>(n, input, truth);
-        std::printf("[ canceller nlms ] unconstrained, %s: %.1f dB after block 4, %.1f at 400\n",
+        std::printf("[ canceller nlms ] unconstrained, %s: %.1f dB after hop 4, %.1f at 400\n",
                     name_of(std::is_same<sample, float>::value), r.early, r.last);
         EXPECT_LT(r.last, -15.0);
         EXPECT_LT(r.last, r.early - 10.0) << "no convergence trend";
@@ -625,7 +625,7 @@ namespace {
             return out;
         };
         const auto          truth64 = cn::random_decaying_fir<double>(256, 17);
-        const auto          input64 = cn::white_noise<double>(300 * k_block, 18);
+        const auto          input64 = cn::white_noise<double>(300 * k_hop, 18);
         const auto          truth32 = narrowed(truth64);
         const auto          input32 = narrowed(input64);
         const auto          r64     = identify<double, 4>(cn::nlms_defaults<double>(), input64, truth64);
@@ -634,10 +634,10 @@ namespace {
         auto                d32     = dut_of<float, 4>(cn::nlms_defaults<float>());
         const auto          y64     = cn::convolve(input64, truth64);
         const auto          y32     = cn::convolve(input32, truth32);
-        std::vector<double> e(k_block);
+        std::vector<double> e(k_hop);
         for (std::size_t blk = 0; blk < 300; ++blk) {
-            step(d64, input64, y64, blk * k_block, e);
-            step(d32, input32, y32, blk * k_block, e);
+            step(d64, input64, y64, blk * k_hop, e);
+            step(d32, input32, y32, blk * k_hop, e);
         }
         const double apart = cn::misalignment_db(d64.path(), d32.path());
         std::printf("[ canceller nlms ] float against double: %.1f and %.1f dB at 300, the paths %.1f dB apart\n",
@@ -657,20 +657,20 @@ namespace {
     TEST(canceller_nlms, IpcTracksEchoVsDoubleTalk) {
         const auto path = cn::random_decaying_rir<double>(256, 5);
         auto       dut  = dut_of<double, 4>(cn::nlms_defaults<double>());
-        const auto u    = cn::white_noise<double>(480 * k_block, 1);
+        const auto u    = cn::white_noise<double>(480 * k_hop, 1);
         auto       d    = cn::convolve(u, path);
         const auto v    = cn::white_noise<double>(u.size(), 9);
-        for (std::size_t i = 400 * k_block; i < d.size(); ++i) { // double talk: a strong independent near end
+        for (std::size_t i = 400 * k_hop; i < d.size(); ++i) { // double talk: a strong independent near end
             d[i] += 3.0 * v[i];
         }
-        std::vector<double> e(k_block);
+        std::vector<double> e(k_hop);
         double              early = 0.0;
         double              conv  = 0.0;
         double              dt    = 0.0;
         for (std::size_t blk = 0; blk < 480; ++blk) {
-            step(dut, u, d, blk * k_block, e);
+            step(dut, u, d, blk * k_hop, e);
             const double ipc = dut.reading().microphones[0].ipc;
-            early += blk >= 15 && blk < 40 ? ipc : 0.0; // past the coherence's warm-up, about 14 blocks
+            early += blk >= 15 && blk < 40 ? ipc : 0.0; // past the coherence's warm-up, about 14 hops
             conv += blk >= 300 && blk < 400 ? ipc : 0.0;
             dt += blk >= 420 ? ipc : 0.0;
         }
@@ -693,15 +693,15 @@ namespace {
             auto n                    = cn::nlms_defaults<double>();
             n.relative_regularization = relative;
             n.regularization          = absolute;
-            auto u                    = cn::white_noise<double>(300 * k_block, 1);
+            auto u                    = cn::white_noise<double>(300 * k_hop, 1);
             for (double& x : u) {
                 x *= scale;
             }
             auto                dut = dut_of<double, 4>(n);
             const auto          d   = cn::convolve(u, path);
-            std::vector<double> e(k_block);
+            std::vector<double> e(k_hop);
             for (std::size_t blk = 0; blk < 300; ++blk) {
-                step(dut, u, d, blk * k_block, e);
+                step(dut, u, d, blk * k_hop, e);
             }
             return cn::misalignment_db(path, dut.path());
         };
@@ -724,16 +724,16 @@ namespace {
     // ------------------------------------------------------------------------------ the Kalman core against NLMS
 
 #if CATENAE_TEST_CANCELLER_LONG // a long check: the M55's legs run it under QEMU
-    // MuTap's claims 44 to 46, BeatsNlmsSpeedDepthTradeoffInNoise: at 0 dB SNR, -15.5 dB by block
+    // MuTap's claims 44 to 46, BeatsNlmsSpeedDepthTradeoffInNoise: at 0 dB SNR, -15.5 dB by hop
     // 300 where NLMS at a step of 0.5 is -5.6 dB, as catenae's are; its header's -13.7 for a step
-    // of 0.1, slow to start, which no test of MuTap's measured and catenae's does: -3.5 dB at block
+    // of 0.1, slow to start, which no test of MuTap's measured and catenae's does: -3.5 dB at hop
     // 30 where the Kalman core is -6.3, and -13.6 at 300.
     // @relation(CAT-CANCELLER-026, scope=function)
     TEST(canceller_nlms, BeatsNlmsSpeedDepthTradeoffInNoise) {
         const auto truth = cn::random_decaying_rir<double>(256, 5);
-        const auto input = cn::white_noise<double>(300 * k_block, 2);
+        const auto input = cn::white_noise<double>(300 * k_hop, 2);
         auto       d     = cn::convolve(input, truth);
-        const auto noise = cn::white_noise<double>(300 * k_block, 77);
+        const auto noise = cn::white_noise<double>(300 * k_hop, 77);
         for (std::size_t i = 0; i < d.size(); ++i) {
             d[i] += noise[i]; // 0 dB SNR against the unit-energy path
         }
@@ -743,14 +743,14 @@ namespace {
         auto                                       slow_d = dut_of<double, 4>(slow);
         cn::canceller_dut<kalman_stage<double, 4>> kal_d(
             kalman_stage<double, 4>{kalman_stage<double, 4>::design_type::from_table(cn::kalman_defaults<double>())});
-        std::vector<double> e(k_block);
+        std::vector<double> e(k_hop);
         double              fast_30 = 0.0;
         double              slow_30 = 0.0;
         double              kal_30  = 0.0;
         for (std::size_t blk = 0; blk < 300; ++blk) {
-            step(fast_d, input, d, blk * k_block, e);
-            step(slow_d, input, d, blk * k_block, e);
-            step(kal_d, input, d, blk * k_block, e);
+            step(fast_d, input, d, blk * k_hop, e);
+            step(slow_d, input, d, blk * k_hop, e);
+            step(kal_d, input, d, blk * k_hop, e);
             if (blk == 29) {
                 fast_30 = cn::misalignment_db(truth, fast_d.path());
                 slow_30 = cn::misalignment_db(truth, slow_d.path());
@@ -760,12 +760,12 @@ namespace {
         const double fast    = cn::misalignment_db(truth, fast_d.path());
         const double slow_at = cn::misalignment_db(truth, slow_d.path());
         const double kal     = cn::misalignment_db(truth, kal_d.path());
-        std::printf("[ canceller nlms ] at 0 dB SNR, blocks 30 and 300: Kalman %.1f and %.1f dB, NLMS at 0.5 %.1f "
+        std::printf("[ canceller nlms ] at 0 dB SNR, hops 30 and 300: Kalman %.1f and %.1f dB, NLMS at 0.5 %.1f "
                     "and %.1f, at 0.1 %.1f and %.1f\n",
                     kal_30, kal, fast_30, fast, slow_30, slow_at);
         EXPECT_LT(kal, -12.0) << "MuTap measured -15.5 dB";
         EXPECT_LT(kal, fast - 5.0) << "MuTap measured a gap of 9.9 dB";
-        EXPECT_LT(kal_30, slow_30 - 2.0) << "the small step is slow to start: 2.8 dB behind at block 30";
+        EXPECT_LT(kal_30, slow_30 - 2.0) << "the small step is slow to start: 2.8 dB behind at hop 30";
         EXPECT_LT(slow_at, -12.0) << "and deep by 300: -13.6 dB, MuTap's header -13.7";
         EXPECT_LT(kal, slow_at);
     }

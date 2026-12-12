@@ -12,7 +12,7 @@
 // 5600 samples). The voiced segments are the literal tables 7-1 and 7-2; the PN segment is
 // compliant by construction (flat magnitude, random 0 or pi phases from a fixed mt19937 seed, the
 // 8192-point variant of 7.2.1.3), not ITU's reference file. MuTap's transform is catenae's here:
-// each spectrum the signals invert is real, so the convention does not enter, and each block is
+// each spectrum the signals invert is real, so the convention does not enter, and each hop is
 // normalised to unit RMS after it, so the scale does not either; the CSS is MuTap's to the last
 // bits of the transform.
 //
@@ -249,26 +249,26 @@ namespace catenae_test {
             }
 
 
-            /// Single talk's measurement segment: the PN block of 8192 points, shaped or not,
-            /// cycled to `noise_n` samples (200 ms, 7.2.1.2) at the block's unit RMS.
+            /// Single talk's measurement segment: the PN hop of 8192 points, shaped or not,
+            /// cycled to `noise_n` samples (200 ms, 7.2.1.2) at the hop's unit RMS.
             inline std::vector<double> css_pn(std::mt19937& gen, bool shaped, std::size_t noise_n) {
                 constexpr std::size_t n_fft = 8192;
                 std::vector<double>   bins(n_fft / 2 + 1, 0.0); // DC and Nyquist zero
                 for (std::size_t k = 1; k < n_fft / 2; ++k) {
                     bins[k] = bernoulli(gen, 0.5) ? 1.0 : -1.0; // exp(j pi i_k), i_k 0 or 1
                 }
-                std::vector<double> block = real_inverse<n_fft>(bins);
+                std::vector<double> hop = real_inverse<n_fft>(bins);
                 if (shaped) {
-                    block = fir_apply(block, design_from_corners(css_rate, speech_shaping_corners()));
+                    hop = fir_apply(hop, design_from_corners(css_rate, speech_shaping_corners()));
                 }
                 double msq = 0.0;
-                for (const double v : block) {
+                for (const double v : hop) {
                     msq += v * v;
                 }
                 const double        mrms = std::sqrt(msq / static_cast<double>(n_fft));
                 std::vector<double> meas(noise_n);
                 for (std::size_t i = 0; i < noise_n; ++i) {
-                    meas[i] = block[i % n_fft] / mrms;
+                    meas[i] = hop[i % n_fft] / mrms;
                 }
                 return meas;
             }
@@ -294,7 +294,7 @@ namespace catenae_test {
 
 
             /// One CSS stream at 44.1 kHz by P.501 7.2.1.2 to 7.2.1.4. Single talk: voiced 2144
-            /// samples (134 times 16), PN 8820 (the 8192-point block cycled), pause 4471, 350 ms.
+            /// samples (134 times 16), PN 8820 (the 8192-point hop cycled), pause 4471, 350 ms.
             /// Double talk: voiced 3206 (229 times 14), Gaussian noise 8820, pause 5614, 400 ms.
             /// Its level is set afterwards.
             inline std::vector<double> make_css(const css_config& cfg) {

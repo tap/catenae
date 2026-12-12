@@ -17,11 +17,11 @@
 // (417 at S1) and the loop's delay is d = D - B - 32 (384): the round trip is MuTap's, and the
 // reference too. The loop period the loop writes into the guard's detector is B + d, 448 frames at
 // S1 where MuTap's detector read D, 480, so its growth per pass is read over a pass 7 % shorter (at
-// S3, 928 against 960). F_m changes at `change_block`: to `paths2` (a walk to another room) or to
+// S3, 928 against 960). F_m changes at `change_hop`: to `paths2` (a walk to another room) or to
 // `change_scale` times F_m (a louder coupling).
 //
 // The canceller is MuTap's `pem_afc`: the Kalman core behind the speech prewhitening at the feedback
-// preset, 1024 taps at block 64, the 2-partition shadow, and MuTap's howl detector under the guard
+// preset, 1024 taps at hop 64, the 2-partition shadow, and MuTap's howl detector under the guard
 // (howl_detector.h) at the harness's ceiling (howl_runs.h). The forward chain is a `mix` of the
 // residuals at the gain K; the aux channel, a backing track, reaches the feed without the
 // canceller. An unguarded twin is the same canceller without the guard and without the shadow,
@@ -29,12 +29,12 @@
 // algorithm's.
 //
 // THE ORACLES (they read the true room, never the guard's statistics):
-//  * the 40 dB rule: a block of a residual, before the guard's gain, at RMS 100 over the unit near
+//  * the 40 dB rule: a hop of a residual, before the guard's gain, at RMS 100 over the unit near
 //    end; the residual is the microphone less the canceller's estimate, which the loop's workspace
-//    holds between calls for the block just run;
+//    holds between calls for the hop just run;
 //  * misalignment: 10 log10(|F_m - F_hat_m|^2 / |F_m|^2) over the taps the filter covers;
 //  * the burst oracle (howl_runs.h).
-// MuTap's frozen-estimate margin, a transform of 2^15 points every 8 blocks that its rows print and
+// MuTap's frozen-estimate margin, a transform of 2^15 points every 8 hops that its rows print and
 // none gates, is not carried. Neither is its frequency shift, which the library's shifter brings,
 // nor its reverb slot, which the plate's battery has.
 
@@ -71,14 +71,14 @@ namespace catenae_test {
 
     namespace cancellers {
 
-        /// The loop's block.
-        inline constexpr std::size_t guard_block = 64;
+        /// The loop's hop.
+        inline constexpr std::size_t guard_hop = 64;
 
         /// A room's taps and the canceller's: the first 21 ms of a room.
         inline constexpr std::size_t guard_taps = 1024;
 
         /// The canceller's partitions.
-        inline constexpr std::size_t guard_partitions = guard_taps / guard_block;
+        inline constexpr std::size_t guard_partitions = guard_taps / guard_hop;
 
         /// Where the room's direct path lands in the canceller's filter.
         inline constexpr std::size_t guard_margin = 32;
@@ -90,7 +90,7 @@ namespace catenae_test {
         inline constexpr std::size_t guard_s1 = 480;
         inline constexpr std::size_t guard_s3 = 960;
 
-        /// Blocks between two readings of the misalignment.
+        /// Hops between two readings of the misalignment.
         inline constexpr std::size_t guard_oracle_every = 8;
 
         /// The loop's largest delay, beyond S3's 864.
@@ -99,25 +99,25 @@ namespace catenae_test {
 
         /// The loop's delay for a round trip of D frames: D - B - 32.
         constexpr std::size_t guard_loop_delay(std::size_t round_trip) {
-            return round_trip - guard_block - guard_margin;
+            return round_trip - guard_hop - guard_margin;
         }
 
 
         /// The room's delay behind the feeds for a round trip of D frames: D - (B - 1).
         constexpr std::size_t guard_room_delay(std::size_t round_trip) {
-            return round_trip - (guard_block - 1);
+            return round_trip - (guard_hop - 1);
         }
 
 
-        /// Blocks in `seconds`.
-        constexpr std::size_t guard_blocks_of(double seconds) {
-            return static_cast<std::size_t>(seconds * guard_rate / static_cast<double>(guard_block));
+        /// Hops in `seconds`.
+        constexpr std::size_t guard_hops_of(double seconds) {
+            return static_cast<std::size_t>(seconds * guard_rate / static_cast<double>(guard_hop));
         }
 
 
-        /// A block's seconds.
-        constexpr double guard_block_s() {
-            return static_cast<double>(guard_block) / guard_rate;
+        /// A hop's seconds.
+        constexpr double guard_hop_s() {
+            return static_cast<double>(guard_hop) / guard_rate;
         }
 
 
@@ -209,12 +209,12 @@ namespace catenae_test {
 
         /// MuTap's `pem_afc` with the Kalman core, 1024 taps, its shadow and the guard.
         template <typename S, std::size_t Mics>
-        using guarded_canceller = catenae::canceller<S, 1, Mics, guard_block, guard_partitions, catenae::kalman,
+        using guarded_canceller = catenae::canceller<S, 1, Mics, guard_hop, guard_partitions, catenae::kalman,
                                                      speech_whitening<S>, guard_type<S, Mics>>;
 
         /// The same without the guard and its shadow: an unguarded twin.
         template <typename S, std::size_t Mics>
-        using unguarded_canceller = catenae::canceller<S, 1, Mics, guard_block, guard_partitions, catenae::kalman,
+        using unguarded_canceller = catenae::canceller<S, 1, Mics, guard_hop, guard_partitions, catenae::kalman,
                                                        speech_whitening<S>, catenae::no_guard, 0>;
 
         /// The forward chain: the residuals summed at the gain K.
@@ -248,7 +248,7 @@ namespace catenae_test {
                 std::vector<std::vector<double>> paths;  ///< F_m before the change, 1024 taps each
                 std::vector<std::vector<double>> paths2; ///< F_m after it; empty, `change_scale` F_m
                 double                           change_scale  = 1.0;
-                long                             change_block  = -1; ///< below 0, no change
+                long                             change_hop    = -1; ///< below 0, no change
                 std::size_t                      round_trip    = guard_s1;
                 double                           gain_db       = 0.0;   ///< K
                 double                           aux_db        = -12.0; ///< the backing track's level
@@ -262,10 +262,10 @@ namespace catenae_test {
             , m_st(std::make_unique<typename loop_type::state>())
             , m_ws(std::make_unique<typename loop_type::workspace>())
             , m_hist(history, 0.0)
-            , m_y(Mics * guard_block, S(0))
-            , m_in(guard_block * (Mics + 1), S(0))
-            , m_out(guard_block, S(0))
-            , m_acc(guard_block, 0.0)
+            , m_y(Mics * guard_hop, S(0))
+            , m_in(guard_hop * (Mics + 1), S(0))
+            , m_out(guard_hop, S(0))
+            , m_acc(guard_hop, 0.0)
             , m_fhat(guard_taps, S(0))
             , m_t(history) {
                 if (m_cfg.paths.size() != Mics) {
@@ -279,7 +279,7 @@ namespace catenae_test {
                 m_loop.reset(*m_st);
             }
 
-            /// The forward gain K, in dB, from the next block.
+            /// The forward gain K, in dB, from the next hop.
             void set_gain_db(double k_db) {
                 m_cfg.gain_db = k_db;
                 catenae::mix_design<S, 1 + 2 * Mics, 1> d{};
@@ -295,23 +295,23 @@ namespace catenae_test {
                 return m_loop;
             }
 
-            /// The blocks run.
-            long block() const {
+            /// The hops run.
+            long hop() const {
                 return m_blk;
             }
 
-            /// The canceller's reading after the last block.
+            /// The canceller's reading after the last hop.
             reading_type reading() const {
                 return canceller_type::reading(loop_type::canceller_state(*m_st));
             }
 
-            /// The guard's soundcheck from the next block.
+            /// The guard's soundcheck from the next hop.
             void begin_soundcheck() {
                 m_loop.canceller().begin_soundcheck(loop_type::canceller_state(*m_st));
             }
 
             /// The soundcheck's end, and its suggested thresholds applied where `apply` is set and
-            /// a microphone sampled a block.
+            /// a microphone sampled a hop.
             void end_soundcheck(bool apply) {
                 m_loop.canceller().end_soundcheck(loop_type::canceller_state(*m_st));
                 if (!apply) {
@@ -321,18 +321,18 @@ namespace catenae_test {
                 auto               howl = m_loop.canceller().design().guard();
                 for (std::size_t m = 0; m < Mics; ++m) {
                     const auto& sc = r.microphones[m].guard.soundcheck;
-                    if (sc.blocks > 0) {
+                    if (sc.hops > 0) {
                         howl = howl.with_thresholds(m, sc.d_db, sc.a_db);
                     }
                 }
                 m_loop.canceller().set_design(m_loop.canceller().design().with_guard(howl));
             }
 
-            /// One block: x holds `Mics` pointers to a block of near end each, `aux` a block of the
+            /// One hop: x holds `Mics` pointers to a hop of near end each, `aux` a hop of the
             /// backing track at unit RMS or null. @return the largest RMS over the microphones'
             /// residuals before the guard's gain, infinite once one is not finite.
             double step(const double* const* x, const double* aux) {
-                const bool        changed = m_cfg.change_block >= 0 && m_blk >= m_cfg.change_block;
+                const bool        changed = m_cfg.change_hop >= 0 && m_blk >= m_cfg.change_hop;
                 const std::size_t base    = m_t - guard_room_delay(m_cfg.round_trip);
                 for (std::size_t m = 0; m < Mics; ++m) {
                     const std::vector<double>& f     = path(m, changed);
@@ -340,23 +340,23 @@ namespace catenae_test {
                     std::fill(m_acc.begin(), m_acc.end(), 0.0);
                     for (std::size_t k = 0; k < guard_taps; ++k) {
                         const double fk = scale * f[k];
-                        for (std::size_t i = 0; i < guard_block; ++i) {
+                        for (std::size_t i = 0; i < guard_hop; ++i) {
                             m_acc[i] += fk * m_hist[(base + i - k) & mask];
                         }
                     }
-                    for (std::size_t i = 0; i < guard_block; ++i) {
-                        m_y[m * guard_block + i] = static_cast<S>(x[m][i] + m_acc[i]);
-                        m_in[i * (Mics + 1) + m] = m_y[m * guard_block + i];
+                    for (std::size_t i = 0; i < guard_hop; ++i) {
+                        m_y[m * guard_hop + i]   = static_cast<S>(x[m][i] + m_acc[i]);
+                        m_in[i * (Mics + 1) + m] = m_y[m * guard_hop + i];
                     }
                 }
                 const double g = std::pow(10.0, m_cfg.aux_db / 20.0);
-                for (std::size_t i = 0; i < guard_block; ++i) {
+                for (std::size_t i = 0; i < guard_hop; ++i) {
                     m_in[i * (Mics + 1) + Mics] = aux != nullptr ? static_cast<S>(g * aux[i]) : S(0);
                 }
                 static_cast<void>(m_loop.run(*m_st, *m_ws, catenae::span<const S>(m_in.data(), m_in.size()),
                                              catenae::span<S>(m_out.data(), m_out.size())));
                 const double lim = m_cfg.speaker_limit;
-                for (std::size_t i = 0; i < guard_block; ++i) {
+                for (std::size_t i = 0; i < guard_hop; ++i) {
                     double s = static_cast<double>(m_out[i]);
                     if (!(s >= -lim)) { // NaN too
                         s = -lim;
@@ -366,7 +366,7 @@ namespace catenae_test {
                     }
                     m_hist[(m_t + i) & mask] = s;
                 }
-                m_t += guard_block;
+                m_t += guard_hop;
                 ++m_blk;
                 double worst = 0.0;
                 for (std::size_t m = 0; m < Mics; ++m) {
@@ -376,23 +376,23 @@ namespace catenae_test {
                 return worst;
             }
 
-            /// Microphone m's residual RMS over the last block, before the guard's gain: the
+            /// Microphone m's residual RMS over the last hop, before the guard's gain: the
             /// microphone less the estimate in the loop's workspace.
             double residual_rms(std::size_t m) const {
                 constexpr std::size_t mid = 1 + 2 * Mics;
                 double                acc = 0.0;
-                for (std::size_t i = 0; i < guard_block; ++i) {
+                for (std::size_t i = 0; i < guard_hop; ++i) {
                     const S      estimate = m_ws->between[i * mid + 1 + Mics + m];
-                    const S      e        = m_y[m * guard_block + i] - estimate;
+                    const S      e        = m_y[m * guard_hop + i] - estimate;
                     const double v        = static_cast<double>(e);
                     acc += v * v;
                 }
-                return std::sqrt(acc / static_cast<double>(guard_block));
+                return std::sqrt(acc / static_cast<double>(guard_hop));
             }
 
             /// Microphone m's misalignment over the taps its filter covers, dB.
             double misalignment_db(std::size_t m) {
-                const bool changed = m_cfg.change_block >= 0 && m_blk >= m_cfg.change_block;
+                const bool changed = m_cfg.change_hop >= 0 && m_blk >= m_cfg.change_hop;
                 canceller_type::path(loop_type::canceller_state(*m_st), m_ws->canceller, m, 0,
                                      catenae::span<S>(m_fhat.data(), m_fhat.size()));
                 const std::vector<double>& f     = path(m, changed);
@@ -415,20 +415,20 @@ namespace catenae_test {
             /// The canceller of the feedback preset with its guard, and the loop around it.
             static loop_type make_loop(const config& c) {
                 using canceller_spec = typename canceller_type::spec_type;
-                canceller_spec spec  = canceller_spec::feedback(static_cast<S>(guard_rate), guard_block);
+                canceller_spec spec  = canceller_spec::feedback(static_cast<S>(guard_rate), guard_hop);
                 if constexpr (Guarded) {
                     using guard_spec = typename guard_type<S, Mics>::spec_type;
                     spec             = spec.with_guard(
                         guard_spec::defaults().with_policy(c.policy).with_detector(harness_detector<S>()));
                 }
-                const canceller_type         canceller = canceller_type::make(spec).value();
+                const canceller_type         canceller = canceller_type::from_spec(spec).value();
                 catenae::mix_design<S, 1, 1> aux{};
                 aux.matrix[0]   = S(1);
                 aux.ramp_frames = 0;
                 const typename loop_type::spec_type loop_spec{
                     static_cast<S>(guard_rate),
                     static_cast<S>(static_cast<double>(guard_loop_delay(c.round_trip)) / guard_rate), aux, true};
-                return loop_type::make(canceller, forward_type(typename forward_type::design_type{}), loop_spec)
+                return loop_type::from_spec(loop_spec, canceller, forward_type(typename forward_type::design_type{}))
                     .value();
             }
 
@@ -441,7 +441,7 @@ namespace catenae_test {
             std::unique_ptr<typename loop_type::state>     m_st;
             std::unique_ptr<typename loop_type::workspace> m_ws;
             std::vector<double>                            m_hist; ///< the clipped feeds, a ring
-            std::vector<S>                                 m_y;    ///< the block's microphones, by microphone
+            std::vector<S>                                 m_y;    ///< the hop's microphones, by microphone
             std::vector<S>                                 m_in;   ///< the loop's input, interleaved
             std::vector<S>                                 m_out;  ///< its feeds
             std::vector<double>                            m_acc;

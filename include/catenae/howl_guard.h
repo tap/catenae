@@ -5,7 +5,7 @@
 /// A feedback canceller protects its loop only once it has identified the room, and it says so
 /// through two statistics: the uncertainty ratio A' (its variance's sum over its sum at reset) and
 /// the shadow ratio D (its residual's smoothed power over a short shadow's). The guard reads both
-/// each block with a howl detector over each microphone's residual, and holds each microphone's
+/// each hop with a howl detector over each microphone's residual, and holds each microphone's
 /// gain in one of six modes: arming from reset until the verdict (D and A' below their thresholds)
 /// is held, open, open under the host's cap, ducked on a trip, releasing, and latched after its
 /// strikes. A trip is the detector's level catch, or its growth while the verdict is not ok; a
@@ -18,22 +18,22 @@
 /// events: `clear`, and a soundcheck's `begin_soundcheck` and `end_soundcheck`, whose medians,
 /// 95th percentiles and maxima of D and A' suggest each microphone's thresholds.
 ///
-/// | Contract   |                                                                                         |
-/// |------------|-----------------------------------------------------------------------------------------|
-/// | Type       | `howl_guard<S, Mics, Detector>`, held in a canceller's design; S float or double        |
-/// | Configured | `make(spec, rate, block)`: the policy in seconds and decibels, the shadow's time, the   |
-/// |            | detector's spec; or `from_table(numbers, detector)`; each microphone's thresholds by    |
-/// |            | `with_thresholds()`; the loop period by `with_loop_period()`                            |
-/// | Detector   | a configuration with a `state`, `reset`, `run` over a block, `trigger`, `caught`,       |
-/// |            | `verdict`, `power`, `peak_band`, `band_level` and `with_loop_period`                    |
-/// | State      | each microphone's mode, ramp, timers and counts, its detector's state, the block's      |
-/// |            | gains, the bus gain, and the soundcheck's histograms, 0.1 dB bins (8,000 bytes each)    |
-/// | Events     | `clear`, `begin_soundcheck`, `end_soundcheck`: between calls, from the next block       |
-/// | Readings   | per microphone its mode, gain, level, strikes, trips, ducks, re-arms, hints, A', D,     |
-/// |            | and the last soundcheck's statistics and suggested thresholds                           |
-/// | Refuses    | a policy field not finite or outside MuTap's range, a rate, a block or a shadow's time  |
-/// |            | that is not above 0                                                                     |
-/// | Limits     | its decisions as measured in a loop, moved from MuTap's by the linear comparisons       |
+/// | Contract   |                                                                                          |
+/// |------------|------------------------------------------------------------------------------------------|
+/// | Type       | `howl_guard<S, Mics, Detector>`, held in a canceller's design; S float or double         |
+/// | Configured | `from_spec(spec, rate, hop)`: the policy in seconds and decibels, the shadow's time, the |
+/// |            | detector's spec; or `from_table(numbers, detector)`; each microphone's thresholds by     |
+/// |            | `with_thresholds()`; the loop period by `with_loop_period()`                             |
+/// | Detector   | a configuration with a `state`, `reset`, `run` over a hop, `trigger`, `caught`,          |
+/// |            | `verdict`, `power`, `peak_band`, `band_level` and `with_loop_period`                     |
+/// | State      | each microphone's mode, ramp, timers and counts, its detector's state, the hop's         |
+/// |            | gains, the bus gain, and the soundcheck's histograms, 0.1 dB bins (8,000 bytes each)     |
+/// | Events     | `clear`, `begin_soundcheck`, `end_soundcheck`: between calls, from the next hop          |
+/// | Readings   | per microphone its mode, gain, level, strikes, trips, ducks, re-arms, hints, A', D,      |
+/// |            | and the last soundcheck's statistics and suggested thresholds                            |
+/// | Refuses    | a policy field not finite or outside MuTap's range, a rate, a hop or a shadow's time     |
+/// |            | that is not above 0                                                                      |
+/// | Limits     | its decisions as measured in a loop, moved from MuTap's by the linear comparisons        |
 ///
 /// Its requirements, @reqref{CAT-HOWL-GUARD-001} to @reqref{CAT-HOWL-GUARD-016}, are in
 /// `requirements/howl_guard.sdoc`, its limits @reqref{CAT-HOWL-GUARD-011} to
@@ -55,12 +55,12 @@
 CATENAE_BEGIN_NAMESPACE
 
 
-/// Which path fired a howl detector's verdict on its last block.
+/// Which path fired a howl detector's verdict on its last hop.
 enum class howl_trigger : std::uint8_t {
     none,    ///< no verdict
     growth,  ///< a prominent line's integrated growth
-    ceiling, ///< the block's power at the ceiling
-    level,   ///< the block's power over the programme level, gated on prominence
+    ceiling, ///< the hop's power at the ceiling
+    level,   ///< the hop's power over the programme level, gated on prominence
 };
 
 
@@ -257,8 +257,8 @@ struct howl_guard_spec {
 };
 
 
-/// A howl guard's numbers, at its rate and block: its thresholds as ratios, its gains in
-/// decibels, its times in blocks and its ramps in frames.
+/// A howl guard's numbers, at its rate and hop: its thresholds as ratios, its gains in
+/// decibels, its times in hops and its ramps in frames.
 template <typename T>
 struct howl_guard_numbers {
     T             d_threshold;               ///< the policy's D threshold, a power ratio
@@ -269,18 +269,18 @@ struct howl_guard_numbers {
     T             strike_db;                 ///< 0 or above
     T             cap_db;                    ///< at most 0, where capped
     T             attribution;               ///< a band's level over the loudest's that takes a trip, in (0, 1]
-    T             shadow_smoothing;          ///< the shadow ratio's powers' factor per block, in [0, 1)
+    T             shadow_smoothing;          ///< the shadow ratio's powers' factor per hop, in [0, 1)
     T             soundcheck_d_margin_db;    ///< over D's median
     T             soundcheck_a_margin_db;    ///< over A''s median
-    std::uint32_t trip_ticks;                ///< blocks, at least 1
-    std::uint32_t release_ticks;             ///< blocks, at least 1
-    std::uint32_t quiet_ticks;               ///< blocks
-    std::uint32_t timeout_ticks;             ///< blocks, at least 1
-    std::uint32_t rearm_ticks;               ///< blocks, at least 1
-    std::uint32_t probation_ticks;           ///< blocks
-    std::uint32_t decay_ticks;               ///< blocks, at least 1
-    std::uint32_t window_ticks;              ///< the attribution's fallback window, blocks, at least 1
-    std::uint32_t soundcheck_ticks;          ///< blocks, at least 1
+    std::uint32_t trip_ticks;                ///< hops, at least 1
+    std::uint32_t release_ticks;             ///< hops, at least 1
+    std::uint32_t quiet_ticks;               ///< hops
+    std::uint32_t timeout_ticks;             ///< hops, at least 1
+    std::uint32_t rearm_ticks;               ///< hops, at least 1
+    std::uint32_t probation_ticks;           ///< hops
+    std::uint32_t decay_ticks;               ///< hops, at least 1
+    std::uint32_t window_ticks;              ///< the attribution's fallback window, hops, at least 1
+    std::uint32_t soundcheck_ticks;          ///< hops, at least 1
     std::uint32_t attack_frames;             ///< a fall's ramp
     std::uint32_t release_frames;            ///< a rise's ramp
     std::uint32_t max_strikes;               ///< 1 to 16
@@ -294,7 +294,7 @@ struct howl_guard_numbers {
 /// the thresholds they suggest.
 template <typename T>
 struct howl_guard_soundcheck {
-    std::uint32_t blocks;      ///< blocks sampled; 0, nothing suggested
+    std::uint32_t hops;        ///< hops sampled; 0, nothing suggested
     T             d_median_db; ///< D's median, a bin's centre
     T             d_p95_db;    ///< its 95th percentile
     T             d_max_db;    ///< its highest occupied bin
@@ -310,22 +310,22 @@ struct howl_guard_soundcheck {
 template <typename T>
 struct howl_guard_reading {
     howl_guard_mode          mode;        ///< its mode
-    T                        gain_db;     ///< its gain at the end of the last block
+    T                        gain_db;     ///< its gain at the end of the last hop
     T                        level_db;    ///< the restore level after strikes, 0 or below
-    T                        uncertainty; ///< the last block's A'
-    T                        shadow;      ///< the last block's D
+    T                        uncertainty; ///< the last hop's A'
+    T                        shadow;      ///< the last hop's D
     std::uint32_t            strikes;     ///< strikes standing
     std::uint32_t            trips;       ///< trips applied since reset
     std::uint32_t            ducks;       ///< entries into ducked
     std::uint32_t            rearms;      ///< re-arms on the timer
     std::uint32_t            hints;       ///< growth while the verdict was ok, which ducks nothing
-    std::uint32_t            watchdog;    ///< blocks whose residual or statistics were not finite
-    std::uint32_t            in_mode;     ///< blocks in its mode
-    bool                     ok;          ///< the last block's verdict
+    std::uint32_t            watchdog;    ///< hops whose residual or statistics were not finite
+    std::uint32_t            in_mode;     ///< hops in its mode
+    bool                     ok;          ///< the last hop's verdict
     bool                     declared;    ///< whether the verdict has declared since reset or a restart
     bool                     latched;     ///< whether it is latched
     bool                     unprotected; ///< arming timed out, open under the cap, or latched
-    bool                     tripped;     ///< whether the last block tripped it, after attribution
+    bool                     tripped;     ///< whether the last hop tripped it, after attribution
     howl_guard_soundcheck<T> soundcheck;  ///< the last soundcheck's
 };
 
@@ -419,12 +419,12 @@ namespace detail {
         return x <= std::numeric_limits<T>::max() && x >= -std::numeric_limits<T>::max();
     }
 
-    /// seconds of blocks: MuTap's ceil(seconds / tick - 1e-6), at least 1, at most `k_guard_big`;
+    /// seconds of hops: MuTap's ceil(seconds / tick - 1e-6), at least 1, at most `k_guard_big`;
     /// the tolerance four of T's rounding units of the count where that is more than 1e-6, so that
-    /// a float design counts what MuTap's double one does (0.3 s is 225 blocks of 64 at 48 kHz).
+    /// a float design counts what MuTap's double one does (0.3 s is 225 hops of 64 at 48 kHz).
     template <typename T>
-    constexpr std::uint32_t guard_ticks(T seconds, T rate, std::size_t block) noexcept {
-        const T exact = seconds * rate / static_cast<T>(block);
+    constexpr std::uint32_t guard_ticks(T seconds, T rate, std::size_t hop) noexcept {
+        const T exact = seconds * rate / static_cast<T>(hop);
         const T slack = exact * T(4) * std::numeric_limits<T>::epsilon();
         const T t     = exact - (slack > T(1e-6) ? slack : T(1e-6));
         if (!(t > T(1))) {
@@ -451,7 +451,7 @@ namespace detail {
     /// type, its one call of the maths library the shadow's smoothing, `exp`.
     template <typename T>
     expected<howl_guard_numbers<T>, status> guard_designed(const howl_guard_policy<T>& p, T shadow_time, T rate,
-                                                           std::size_t block) noexcept {
+                                                           std::size_t hop) noexcept {
         const T values[] = {p.d_db,
                             p.a_db,
                             p.trip_hold,
@@ -479,7 +479,7 @@ namespace detail {
                 return unexpected(status::invalid_argument);
             }
         }
-        if (!(rate > T(0)) || block == 0 || !(shadow_time > T(0))) {
+        if (!(rate > T(0)) || hop == 0 || !(shadow_time > T(0))) {
             return unexpected(status::invalid_argument);
         }
         const auto  within = [](T v, T low, T high) { return v >= low && v <= high; };
@@ -507,18 +507,18 @@ namespace detail {
         n.strike_db                 = p.strike_db;
         n.cap_db                    = p.capped ? p.cap_db : T(0);
         n.attribution               = guard_amplitude(-p.attribution_db);
-        n.shadow_smoothing          = std::exp(-static_cast<T>(block) / (rate * shadow_time));
+        n.shadow_smoothing          = std::exp(-static_cast<T>(hop) / (rate * shadow_time));
         n.soundcheck_d_margin_db    = p.soundcheck_d_margin_db;
         n.soundcheck_a_margin_db    = p.soundcheck_a_margin_db;
-        n.trip_ticks                = guard_ticks(p.trip_hold, rate, block);
-        n.release_ticks             = guard_ticks(p.release_hold, rate, block);
-        n.quiet_ticks               = p.quiet > T(0) ? guard_ticks(p.quiet, rate, block) : 0u;
-        n.timeout_ticks             = guard_ticks(p.arming_timeout, rate, block);
-        n.rearm_ticks               = guard_ticks(p.rearm_timeout, rate, block);
-        n.probation_ticks           = p.probation > T(0) ? guard_ticks(p.probation, rate, block) : 0u;
-        n.decay_ticks               = guard_ticks(p.strike_decay, rate, block);
-        n.window_ticks              = guard_ticks(p.attack + T(0.05), rate, block);
-        n.soundcheck_ticks          = guard_ticks(p.soundcheck, rate, block);
+        n.trip_ticks                = guard_ticks(p.trip_hold, rate, hop);
+        n.release_ticks             = guard_ticks(p.release_hold, rate, hop);
+        n.quiet_ticks               = p.quiet > T(0) ? guard_ticks(p.quiet, rate, hop) : 0u;
+        n.timeout_ticks             = guard_ticks(p.arming_timeout, rate, hop);
+        n.rearm_ticks               = guard_ticks(p.rearm_timeout, rate, hop);
+        n.probation_ticks           = p.probation > T(0) ? guard_ticks(p.probation, rate, hop) : 0u;
+        n.decay_ticks               = guard_ticks(p.strike_decay, rate, hop);
+        n.window_ticks              = guard_ticks(p.attack + T(0.05), rate, hop);
+        n.soundcheck_ticks          = guard_ticks(p.soundcheck, rate, hop);
         n.attack_frames             = guard_frames(p.attack, rate);
         n.release_frames            = guard_frames(p.release_ramp, rate);
         n.max_strikes               = p.max_strikes;
@@ -557,31 +557,31 @@ namespace detail {
     template <typename T>
     struct guard_microphone {
         howl_guard_mode mode;        ///< its mode
-        T               cur;         ///< the gain at the end of the last block, dB
+        T               cur;         ///< the gain at the end of the last hop, dB
         T               target;      ///< the ramp's target, dB
         T               target_gain; ///< its amplitude
         T               step;        ///< dB a frame while ramping
         T               ratio;       ///< its amplitude
-        T               a;           ///< the last block's A'
+        T               a;           ///< the last hop's A'
         T               d;           ///< and D
         T               level;       ///< the restore level, dB
         T               floor;       ///< the latched gain, dB
         std::uint32_t   set_seen;    ///< the count of its thresholds' settings it last ran on
         std::uint32_t   left;        ///< frames of the ramp left
-        std::uint32_t   in_mode;     ///< blocks in its mode
-        std::uint32_t   ok_run;      ///< blocks ok
-        std::uint32_t   notok_run;   ///< blocks not ok
-        std::uint32_t   since;       ///< blocks since the detector's last verdict
-        std::uint32_t   hold;        ///< ducked: blocks since entry or the last trip
-        std::uint32_t   probation;   ///< blocks of probation left
-        std::uint32_t   decay;       ///< open blocks without a trip, toward a strike's decay
+        std::uint32_t   in_mode;     ///< hops in its mode
+        std::uint32_t   ok_run;      ///< hops ok
+        std::uint32_t   notok_run;   ///< hops not ok
+        std::uint32_t   since;       ///< hops since the detector's last verdict
+        std::uint32_t   hold;        ///< ducked: hops since entry or the last trip
+        std::uint32_t   probation;   ///< hops of probation left
+        std::uint32_t   decay;       ///< open hops without a trip, toward a strike's decay
         std::uint32_t   strikes;     ///< strikes standing
         std::uint32_t   trips;       ///< counts since reset
         std::uint32_t   ducks;
         std::uint32_t   rearms;
         std::uint32_t   hints;
-        std::uint32_t   watchdog;    ///< blocks not finite, since reset
-        bool            ok;          ///< the last block's verdict
+        std::uint32_t   watchdog;    ///< hops not finite, since reset
+        bool            ok;          ///< the last hop's verdict
         bool            ok_seen;     ///< lost is armed: an ok since the last duck, or held after a re-arm
         bool            rearm_hold;  ///< a re-arm on the timer: ok_seen waits for ok held
         bool            fell;        ///< A' below the policy's threshold since arming
@@ -589,7 +589,7 @@ namespace detail {
         bool            latched;     ///< latched
         bool            latch_notok; ///< latched, and not ok seen since
         bool            timed_out;   ///< arming timed out
-        bool            raw_trip;    ///< this block's trip, before attribution
+        bool            raw_trip;    ///< this hop's trip, before attribution
         bool            trip;        ///< after
     };
 
@@ -605,38 +605,37 @@ class howl_guard {
   public:
     using real          = std::conditional_t<std::is_same<S, double>::value, double, float>; ///< its arithmetic
     using detector_type = Detector;                                                          ///< what it reads
-    using spec_type     = howl_guard_spec<real, typename Detector::spec_type>;               ///< what make() takes
+    using spec_type     = howl_guard_spec<real, typename Detector::spec_type>;               ///< what from_spec() takes
     using numbers_type  = howl_guard_numbers<real>;                                          ///< what it runs
     using reading_type  = howl_guard_reading<real>;                                          ///< a microphone's
     using thresholds    = std::array<real, Mics>;                                            ///< a power ratio each
     using counts        = std::array<std::uint32_t, Mics>;                                   ///< a count each
     static constexpr std::size_t microphones = Mics;                                         ///< its microphones
 
-    /// What one instance remembers over blocks of `Block` frames.
-    template <std::size_t Block>
+    /// What one instance remembers over hops of `Hop` frames.
+    template <std::size_t Hop>
     struct state {
-        std::array<detail::guard_microphone<real>, Mics>       microphones; ///< each microphone's
-        std::array<typename Detector::state, Mics>             detectors;   ///< each detector's
-        std::array<real, Mics * Block>                         gain;        ///< this block's gains, by microphone
-        std::array<real, Block>                                bus;         ///< this block's bus gain
-        std::array<std::uint32_t, Mics * detail::k_guard_bins> histograms;  ///< D's bins, then A''s
-        std::array<howl_guard_soundcheck<real>, Mics>          soundcheck;  ///< the last soundcheck's
-        std::uint32_t                                          sampling;    ///< soundcheck blocks left; 0, none
-        std::uint32_t                                          episode_age; ///< blocks since a microphone was left out
-        std::uint32_t                                          episode_quiet; ///< blocks since a trip in it
+        std::array<detail::guard_microphone<real>, Mics>       microphones;   ///< each microphone's
+        std::array<typename Detector::state, Mics>             detectors;     ///< each detector's
+        std::array<real, Mics * Hop>                           gain;          ///< this hop's gains, by microphone
+        std::array<real, Hop>                                  bus;           ///< this hop's bus gain
+        std::array<std::uint32_t, Mics * detail::k_guard_bins> histograms;    ///< D's bins, then A''s
+        std::array<howl_guard_soundcheck<real>, Mics>          soundcheck;    ///< the last soundcheck's
+        std::uint32_t                                          sampling;      ///< soundcheck hops left; 0, none
+        std::uint32_t                                          episode_age;   ///< hops since a microphone was left out
+        std::uint32_t                                          episode_quiet; ///< hops since a trip in it
         std::uint32_t                                          fallbacks;     ///< every microphone ducked, since reset
         bool                                                   episode;       ///< one was left out
         bool                                                   capped;        ///< the cap it last ran on
     };
 
-    /// The guard of `spec` at `rate` and `block`, or its status. Outside the audio path.
-    static expected<howl_guard, status> make(const spec_type& spec, real rate, std::size_t block) noexcept {
-        const expected<numbers_type, status> numbers =
-            detail::guard_designed(spec.policy, spec.shadow_time, rate, block);
+    /// The guard of `spec` at `rate` and `hop`, or its status. Outside the audio path.
+    static expected<howl_guard, status> from_spec(const spec_type& spec, real rate, std::size_t hop) noexcept {
+        const expected<numbers_type, status> numbers = detail::guard_designed(spec.policy, spec.shadow_time, rate, hop);
         if (!numbers) {
             return unexpected(numbers.error());
         }
-        const expected<Detector, status> detector = Detector::make(spec.detector, rate, block);
+        const expected<Detector, status> detector = Detector::from_spec(spec.detector, rate, hop);
         if (!detector) {
             return unexpected(detector.error());
         }
@@ -672,7 +671,7 @@ class howl_guard {
 
     /// A copy whose microphone `mic` runs on its own thresholds, in decibels, clamped as MuTap's are:
     /// a stored soundcheck, or the one just read; one that is not finite is kept. Thresholds set
-    /// re-arm the lost verdict from the next block, which then needs an ok under them first.
+    /// re-arm the lost verdict from the next hop, which then needs an ok under them first.
     constexpr howl_guard with_thresholds(std::size_t mic, real d_db, real a_db) const noexcept {
         howl_guard g = *this;
         if (detail::guard_finite(d_db)) {
@@ -694,8 +693,8 @@ class howl_guard {
 
     /// Every microphone to arming, at its gain at once; its detector, its counts and the
     /// soundcheck's histograms cleared.
-    template <std::size_t Block>
-    void reset(state<Block>& st) const noexcept {
+    template <std::size_t Hop>
+    void reset(state<Hop>& st) const noexcept {
         const real g  = arming_db();
         const real gl = detail::guard_amplitude(g);
         for (std::size_t m = 0; m < Mics; ++m) {
@@ -722,12 +721,12 @@ class howl_guard {
         st.capped        = m_numbers.capped;
     }
 
-    /// Microphone `mic`'s residual block, `Block` values `stride` apart, through its detector,
+    /// Microphone `mic`'s residual hop, `Hop` values `stride` apart, through its detector,
     /// with its canceller's A' and D. Each microphone's, then `update`.
-    template <std::size_t Block>
-    void analyze(state<Block>& st, std::size_t mic, const real* residual, std::size_t stride, real uncertainty,
+    template <std::size_t Hop>
+    void analyze(state<Hop>& st, std::size_t mic, const real* residual, std::size_t stride, real uncertainty,
                  real shadow) const noexcept {
-        m_detector.run(st.detectors[mic], residual, Block, stride);
+        m_detector.run(st.detectors[mic], residual, Hop, stride);
         detail::guard_microphone<real>& s = st.microphones[mic];
         // MuTap's watchdog: a residual that is not finite shows in the detector's power, a
         // statistic in itself; either sends the microphone to arming, as a restart does, with its
@@ -746,10 +745,10 @@ class howl_guard {
         s.d                 = std::max(shadow, tiny);
     }
 
-    /// One block of every microphone's policy from its analysis: the triggers, the attribution,
-    /// each microphone's step, and this block's gains.
-    template <std::size_t Block>
-    void update(state<Block>& st) const noexcept {
+    /// One hop of every microphone's policy from its analysis: the triggers, the attribution,
+    /// each microphone's step, and this hop's gains.
+    template <std::size_t Hop>
+    void update(state<Hop>& st) const noexcept {
         if (st.capped && !m_numbers.capped) { // the cap removed: an undeclared microphone re-arms
             for (auto& s : st.microphones) {
                 if (!s.declared && s.mode != howl_guard_mode::arming) {
@@ -788,33 +787,33 @@ class howl_guard {
         render(st);
     }
 
-    /// out = microphone `mic`'s gains of this block times in, `Block` values `stride` apart; in
+    /// out = microphone `mic`'s gains of this hop times in, `Hop` values `stride` apart; in
     /// may be out.
-    template <std::size_t Block>
-    static void apply(const state<Block>& st, std::size_t mic, const real* in, real* out, std::size_t stride) noexcept {
-        const real* g = st.gain.data() + mic * Block;
-        for (std::size_t i = 0; i < Block; ++i) {
+    template <std::size_t Hop>
+    static void apply(const state<Hop>& st, std::size_t mic, const real* in, real* out, std::size_t stride) noexcept {
+        const real* g = st.gain.data() + mic * Hop;
+        for (std::size_t i = 0; i < Hop; ++i) {
             out[i * stride] = g[i] * in[i * stride];
         }
     }
 
-    /// Microphone `mic`'s gains of this block, `Block` of them.
-    template <std::size_t Block>
-    static const real* gains(const state<Block>& st, std::size_t mic) noexcept {
-        return st.gain.data() + mic * Block;
+    /// Microphone `mic`'s gains of this hop, `Hop` of them.
+    template <std::size_t Hop>
+    static const real* gains(const state<Hop>& st, std::size_t mic) noexcept {
+        return st.gain.data() + mic * Hop;
     }
 
-    /// This block's bus gain, `Block` values: the deepest duck among the microphones ducked or
+    /// This hop's bus gain, `Hop` values: the deepest duck among the microphones ducked or
     /// releasing, each relative to its restore target; 1 elsewhere.
-    template <std::size_t Block>
-    static const real* bus(const state<Block>& st) noexcept {
+    template <std::size_t Hop>
+    static const real* bus(const state<Hop>& st) noexcept {
         return st.bus.data();
     }
 
     /// The host clears the back-off: no strike, a level of 0 dB, the latch released (a latched
     /// microphone releases), and arming's timeout started again. An event: between calls.
-    template <std::size_t Block>
-    void clear(state<Block>& st) const noexcept {
+    template <std::size_t Hop>
+    void clear(state<Hop>& st) const noexcept {
         for (auto& s : st.microphones) {
             s.strikes   = 0;
             s.level     = real(0);
@@ -832,10 +831,10 @@ class howl_guard {
         }
     }
 
-    /// The soundcheck starts: every histogram cleared, and from the next block each microphone's
-    /// D and A' sampled once a block for the policy's window or until it ends. An event.
-    template <std::size_t Block>
-    void begin_soundcheck(state<Block>& st) const noexcept {
+    /// The soundcheck starts: every histogram cleared, and from the next hop each microphone's
+    /// D and A' sampled once a hop for the policy's window or until it ends. An event.
+    template <std::size_t Hop>
+    void begin_soundcheck(state<Hop>& st) const noexcept {
         std::fill(st.histograms.begin(), st.histograms.end(), 0u);
         std::fill(st.soundcheck.begin(), st.soundcheck.end(), howl_guard_soundcheck<real>{});
         st.sampling = m_numbers.soundcheck_ticks;
@@ -844,36 +843,36 @@ class howl_guard {
     /// The soundcheck ends: each microphone's medians, 95th percentiles and maxima, and the
     /// thresholds they suggest, into its reading; the host writes those it keeps back by
     /// `with_thresholds()` and `set_design()`. An event.
-    template <std::size_t Block>
-    void end_soundcheck(state<Block>& st) const noexcept {
+    template <std::size_t Hop>
+    void end_soundcheck(state<Hop>& st) const noexcept {
         st.sampling = 0;
         for (std::size_t m = 0; m < Mics; ++m) {
             howl_guard_soundcheck<real>& c = st.soundcheck[m];
             const std::uint32_t* const   h = st.histograms.data() + m * detail::k_guard_bins;
-            c.blocks                       = 0;
+            c.hops                         = 0;
             for (std::size_t i = 0; i < detail::k_guard_d_bins; ++i) {
-                c.blocks += h[i];
+                c.hops += h[i];
             }
-            if (c.blocks == 0) { // nothing suggested: written back, with_thresholds() keeps each
+            if (c.hops == 0) { // nothing suggested: written back, with_thresholds() keeps each
                 c.d_db = std::numeric_limits<real>::quiet_NaN();
                 c.a_db = std::numeric_limits<real>::quiet_NaN();
                 continue;
             }
             const std::uint32_t* const a = h + detail::k_guard_d_bins;
-            c.d_median_db                = quantile(h, detail::k_guard_d_bins, c.blocks, 1, 2, detail::k_guard_d_low);
-            c.d_p95_db                   = quantile(h, detail::k_guard_d_bins, c.blocks, 19, 20, detail::k_guard_d_low);
-            c.d_max_db                   = quantile(h, detail::k_guard_d_bins, c.blocks, 1, 1, detail::k_guard_d_low);
-            c.a_median_db                = quantile(a, detail::k_guard_a_bins, c.blocks, 1, 2, detail::k_guard_a_low);
-            c.a_p95_db                   = quantile(a, detail::k_guard_a_bins, c.blocks, 19, 20, detail::k_guard_a_low);
-            c.a_max_db                   = quantile(a, detail::k_guard_a_bins, c.blocks, 1, 1, detail::k_guard_a_low);
+            c.d_median_db                = quantile(h, detail::k_guard_d_bins, c.hops, 1, 2, detail::k_guard_d_low);
+            c.d_p95_db                   = quantile(h, detail::k_guard_d_bins, c.hops, 19, 20, detail::k_guard_d_low);
+            c.d_max_db                   = quantile(h, detail::k_guard_d_bins, c.hops, 1, 1, detail::k_guard_d_low);
+            c.a_median_db                = quantile(a, detail::k_guard_a_bins, c.hops, 1, 2, detail::k_guard_a_low);
+            c.a_p95_db                   = quantile(a, detail::k_guard_a_bins, c.hops, 19, 20, detail::k_guard_a_low);
+            c.a_max_db                   = quantile(a, detail::k_guard_a_bins, c.hops, 1, 1, detail::k_guard_a_low);
             c.d_db = clamp_db(c.d_median_db + m_numbers.soundcheck_d_margin_db, real(-120), real(120));
             c.a_db = clamp_db(c.a_median_db + m_numbers.soundcheck_a_margin_db, real(-300), real(120));
         }
     }
 
     /// Microphone `mic`'s reading.
-    template <std::size_t Block>
-    static reading_type reading(const state<Block>& st, std::size_t mic) noexcept {
+    template <std::size_t Hop>
+    static reading_type reading(const state<Hop>& st, std::size_t mic) noexcept {
         const detail::guard_microphone<real>& s = st.microphones[mic];
         reading_type                          r{};
         r.mode        = s.mode;
@@ -898,14 +897,14 @@ class howl_guard {
     }
 
     /// The attribution's fallbacks since reset: every microphone given the trip.
-    template <std::size_t Block>
-    static std::uint32_t fallbacks(const state<Block>& st) noexcept {
+    template <std::size_t Hop>
+    static std::uint32_t fallbacks(const state<Hop>& st) noexcept {
         return st.fallbacks;
     }
 
     /// Whether the soundcheck is sampling.
-    template <std::size_t Block>
-    static bool soundchecking(const state<Block>& st) noexcept {
+    template <std::size_t Hop>
+    static bool soundchecking(const state<Hop>& st) noexcept {
         return st.sampling > 0;
     }
 
@@ -951,10 +950,10 @@ class howl_guard {
         return static_cast<real>(static_cast<std::int64_t>(2 * i + 1) + 2 * std::int64_t{low}) / real(20);
     }
 
-    /// One block of the soundcheck: each microphone's D and A' into its histograms, a block that
+    /// One hop of the soundcheck: each microphone's D and A' into its histograms, a hop that
     /// is not finite skipped.
-    template <std::size_t Block>
-    void sample(state<Block>& st) const noexcept {
+    template <std::size_t Hop>
+    void sample(state<Hop>& st) const noexcept {
         const auto bin = [](std::int64_t tenths, int low, std::size_t bins) {
             const std::int64_t i    = tenths - low;
             const std::int64_t last = static_cast<std::int64_t>(bins) - 1;
@@ -1049,10 +1048,10 @@ class howl_guard {
         }
     }
 
-    /// This block's trips, attributed: to the microphones whose band at the shared peak is within
+    /// This hop's trips, attributed: to the microphones whose band at the shared peak is within
     /// the margin of the loudest, and to every one if one left out still trips a window later.
-    template <std::size_t Block>
-    void attribute(state<Block>& st, bool any) const noexcept {
+    template <std::size_t Hop>
+    void attribute(state<Hop>& st, bool any) const noexcept {
         if (!any) {
             st.episode_quiet = count(st.episode_quiet);
             if (st.episode && st.episode_quiet >= std::max(m_numbers.quiet_ticks, std::uint32_t{1})) {
@@ -1073,7 +1072,7 @@ class howl_guard {
             st.episode   = false;
             return;
         }
-        // The shared peak: the tripping microphone's with the largest block power.
+        // The shared peak: the tripping microphone's with the largest hop power.
         std::size_t first = Mics;
         for (std::size_t m = 0; m < Mics; ++m) {
             if (st.microphones[m].raw_trip
@@ -1098,12 +1097,12 @@ class howl_guard {
         }
     }
 
-    /// One block of one microphone's state machine.
+    /// One hop of one microphone's state machine.
     void step(detail::guard_microphone<real>& s) const noexcept {
         const numbers_type& n = m_numbers;
         s.ok_run              = s.ok ? count(s.ok_run) : 0u;
         s.notok_run           = s.ok ? 0u : count(s.notok_run);
-        // Lost arms on an ok block; after a re-arm on the timer, only once ok is held.
+        // Lost arms on an ok hop; after a re-arm on the timer, only once ok is held.
         if (s.ok && (!s.rearm_hold || s.ok_run >= n.release_ticks)) {
             s.ok_seen    = true;
             s.rearm_hold = false;
@@ -1281,10 +1280,10 @@ class howl_guard {
                                                                       : m_numbers.rearm_ticks << shift;
     }
 
-    /// This block's gains: each microphone's ramp toward its mode's target, linear in decibels and
-    /// anchored again each block, and the bus gain.
-    template <std::size_t Block>
-    void render(state<Block>& st) const noexcept {
+    /// This hop's gains: each microphone's ramp toward its mode's target, linear in decibels and
+    /// anchored again each hop, and the bus gain.
+    template <std::size_t Hop>
+    void render(state<Hop>& st) const noexcept {
         if (st.episode) {
             st.episode_age = count(st.episode_age);
         }
@@ -1292,11 +1291,11 @@ class howl_guard {
         for (std::size_t m = 0; m < Mics; ++m) {
             detail::guard_microphone<real>& s = st.microphones[m];
             aim(s);
-            real* const g = st.gain.data() + m * Block;
-            ramp<Block>(s, g);
+            real* const g = st.gain.data() + m * Hop;
+            ramp<Hop>(s, g);
             if (s.mode == howl_guard_mode::ducked || s.mode == howl_guard_mode::releasing) {
                 const real inverse = real(1) / detail::guard_amplitude(restore_db(s));
-                for (std::size_t k = 0; k < Block; ++k) {
+                for (std::size_t k = 0; k < Hop; ++k) {
                     st.bus[k] = std::min(st.bus[k], std::min(g[k] * inverse, real(1)));
                 }
             }
@@ -1326,14 +1325,14 @@ class howl_guard {
     }
 
 
-    /// A microphone's gains for the block, g's `Block` values, its ramp moved on.
-    template <std::size_t Block>
+    /// A microphone's gains for the hop, g's `Hop` values, its ramp moved on.
+    template <std::size_t Hop>
     static void ramp(detail::guard_microphone<real>& s, real* const g) noexcept {
         std::size_t i = 0;
         if (s.left > 0) {
-            const std::size_t len = std::min<std::size_t>(Block, s.left);
-            // Frame i carries the ramp's (i + 1)th step; each block starts again from cur, so a
-            // rounding stays within a block, and the last step lands on the target.
+            const std::size_t len = std::min<std::size_t>(Hop, s.left);
+            // Frame i carries the ramp's (i + 1)th step; each hop starts again from cur, so a
+            // rounding stays within a hop, and the last step lands on the target.
             real x = detail::guard_amplitude(s.cur + s.step);
             for (; i < len; ++i) {
                 g[i] = x;
@@ -1348,7 +1347,7 @@ class howl_guard {
                 s.cur += s.step * static_cast<real>(len);
             }
         }
-        for (; i < Block; ++i) {
+        for (; i < Hop; ++i) {
             g[i] = s.target_gain;
         }
     }

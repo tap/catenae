@@ -1,14 +1,14 @@
 /// @file guard_runs.h
-/// @brief The howl guard's runs on guard_loop.h: a live run from reset with a block-by-block trace
+/// @brief The howl guard's runs on guard_loop.h: a live run from reset with a hop-by-hop trace
 /// of the guard and the oracles, one microphone or two, and the measures taken of a trace.
 //
 // Copyright 2026 Timothy Place
 //
 // Carried from MuTap's tests/support/guard_runs.h at c6ce7a7 (NOTICE.md), so that a row means the
 // same measurement as MuTap's. A live run starts from reset, the canceller cold and the guard
-// arming, at the operating gain, and records each block: the largest residual RMS (the 40 dB rule),
+// arming, at the operating gain, and records each hop: the largest residual RMS (the 40 dB rule),
 // microphone 0's mode, verdict, A', D and whether it tripped or re-armed on the timer, and where
-// asked the misalignment every 8 blocks. The scene is MuTap's: a walk to another room or a louder
+// asked the misalignment every 8 hops. The scene is MuTap's: a walk to another room or a louder
 // coupling at a time, the gain stepped, a gap of digital silence in the singer and the track, a
 // soundcheck over its first seconds, its thresholds applied or not. Each signal is read as a stream
 // (howl_materials.h). MuTap's bisection of the canceller's limit, which only its sweep runs, is not
@@ -72,7 +72,7 @@ namespace catenae_test {
             bool           capped       = false;
             double         cap_db       = 0.0;   ///< relative to K, where capped
             bool           lost_strike  = true;  ///< a verdict lost in probation strikes
-            bool           oracle       = false; ///< the misalignment every 8 blocks
+            bool           oracle       = false; ///< the misalignment every 8 hops
             double         t_step_s     = -1.0;  ///< at or above 0, K steps by step_db here
             double         step_db      = 0.0;
             double         gap_from_s   = -1.0;  ///< at or above 0, the singer and the track silent ...
@@ -89,9 +89,9 @@ namespace catenae_test {
             std::vector<std::uint8_t>              ok;
             std::vector<float>                     a_db;  ///< A', dB
             std::vector<float>                     d_db;  ///< D, dB
-            std::vector<std::uint8_t>              trip;  ///< a trip applied this block
-            std::vector<std::uint8_t>              rearm; ///< a re-arm on the timer this block
-            std::vector<long>                      o_blk; ///< the oracle's blocks
+            std::vector<std::uint8_t>              trip;  ///< a trip applied this hop
+            std::vector<std::uint8_t>              rearm; ///< a re-arm on the timer this hop
+            std::vector<long>                      o_blk; ///< the oracle's hops
             std::vector<float>                     o_mis; ///< its misalignment there, dB
             long                                   change      = -1;
             std::uint32_t                          strikes     = 0;
@@ -100,9 +100,9 @@ namespace catenae_test {
             double                                 end_gain_db = 0.0; ///< the gain at the end
             std::uint32_t                          rearms      = 0;
             std::uint32_t                          hints       = 0;
-            long                                   unprotected = -1; ///< the first block unprotected
+            long                                   unprotected = -1; ///< the first hop unprotected
             catenae::howl_guard_soundcheck<double> soundcheck{};
-            long                                   soundcheck_block = -1; ///< the block its end followed
+            long                                   soundcheck_hop = -1; ///< the hop its end followed
 
             std::size_t size() const {
                 return e_rms.size();
@@ -118,7 +118,7 @@ namespace catenae_test {
             cfg.gain_db    = s.gain_db;
             cfg.aux_db     = s.mat.aux_db;
             if (s.t_change_s >= 0.0) {
-                cfg.change_block = static_cast<long>(guard_blocks_of(s.t_change_s));
+                cfg.change_hop = static_cast<long>(guard_hops_of(s.t_change_s));
                 if (!s.room2.empty()) {
                     cfg.paths2 = {guard_room(s.room2)};
                 }
@@ -131,19 +131,19 @@ namespace catenae_test {
         }
 
 
-        /// A live run's near ends a block at a time: the singer and the backing track, silent
+        /// A live run's near ends a hop at a time: the singer and the backing track, silent
         /// over the song's gap.
         class guard_feed {
           public:
             guard_feed(const guard_run_spec& s, std::size_t n_blk)
-            : m_singer(guard_singer(s.mat, n_blk * guard_block, s.seed))
+            : m_singer(guard_singer(s.mat, n_blk * guard_hop, s.seed))
             , m_track(guard_backing_track(s.seed))
-            , m_g0(s.gap_from_s >= 0.0 ? guard_blocks_of(s.gap_from_s) : n_blk)
-            , m_g1(s.gap_from_s >= 0.0 ? guard_blocks_of(s.gap_from_s + s.gap_s) : n_blk) {}
+            , m_g0(s.gap_from_s >= 0.0 ? guard_hops_of(s.gap_from_s) : n_blk)
+            , m_g1(s.gap_from_s >= 0.0 ? guard_hops_of(s.gap_from_s + s.gap_s) : n_blk) {}
 
-            /// Block `blk`'s near ends.
+            /// Hop `blk`'s near ends.
             void read(std::size_t blk) {
-                m_singer.next(m_v.data(), guard_block);
+                m_singer.next(m_v.data(), guard_hop);
                 for (double& value : m_a) {
                     value = m_track.next();
                 }
@@ -162,32 +162,32 @@ namespace catenae_test {
             }
 
           private:
-            howl_material_stream            m_singer;
-            cyclic_white_stream             m_track;
-            std::size_t                     m_g0;
-            std::size_t                     m_g1;
-            std::array<double, guard_block> m_v{};
-            std::array<double, guard_block> m_a{};
+            howl_material_stream          m_singer;
+            cyclic_white_stream           m_track;
+            std::size_t                   m_g0;
+            std::size_t                   m_g1;
+            std::array<double, guard_hop> m_v{};
+            std::array<double, guard_hop> m_a{};
         };
 
 
-        /// The unguarded twin's run: its residual's RMS a block.
+        /// The unguarded twin's run: its residual's RMS a hop.
         inline guard_trace guard_twin_run(const guard_run_spec&                               s,
                                           const typename guard_loop<double, 1, true>::config& cfg, long step_blk) {
             using twin1                  = guard_loop<double, 1, false>;
-            const std::size_t      n_blk = guard_blocks_of(s.seconds);
+            const std::size_t      n_blk = guard_hops_of(s.seconds);
             guard_feed             feed(s, n_blk);
             typename twin1::config tc;
             tc.paths        = cfg.paths;
             tc.paths2       = cfg.paths2;
             tc.change_scale = cfg.change_scale;
-            tc.change_block = cfg.change_block;
+            tc.change_hop   = cfg.change_hop;
             tc.round_trip   = cfg.round_trip;
             tc.gain_db      = cfg.gain_db;
             tc.aux_db       = cfg.aux_db;
             twin1       loop(tc);
             guard_trace t;
-            t.change = cfg.change_block;
+            t.change = cfg.change_hop;
             t.e_rms.reserve(n_blk);
             for (std::size_t blk = 0; blk < n_blk; ++blk) {
                 feed.read(blk);
@@ -201,7 +201,7 @@ namespace catenae_test {
         }
 
 
-        /// Block `blk`'s guard reading into the trace.
+        /// Hop `blk`'s guard reading into the trace.
         template <typename Reading>
         void guard_record(guard_trace& t, const Reading& g, std::size_t blk, std::uint32_t& rearms) {
             if (t.unprotected < 0 && g.unprotected) {
@@ -220,17 +220,17 @@ namespace catenae_test {
         /// A live run from reset (the file's comment).
         inline guard_trace guard_live_run(const guard_run_spec& s) {
             using loop1                = guard_loop<double, 1, true>;
-            const std::size_t n_blk    = guard_blocks_of(s.seconds);
+            const std::size_t n_blk    = guard_hops_of(s.seconds);
             const auto        cfg      = guard_config_of(s);
-            const long        step_blk = s.t_step_s >= 0.0 ? static_cast<long>(guard_blocks_of(s.t_step_s)) : -1L;
-            const long sc_blk = s.soundcheck_s >= 0.0 ? static_cast<long>(guard_blocks_of(s.soundcheck_s)) - 1 : -1L;
+            const long        step_blk = s.t_step_s >= 0.0 ? static_cast<long>(guard_hops_of(s.t_step_s)) : -1L;
+            const long sc_blk = s.soundcheck_s >= 0.0 ? static_cast<long>(guard_hops_of(s.soundcheck_s)) - 1 : -1L;
             if (!s.guarded) {
                 return guard_twin_run(s, cfg, step_blk);
             }
             guard_feed  feed(s, n_blk);
             loop1       loop(cfg);
             guard_trace t;
-            t.change = cfg.change_block;
+            t.change = cfg.change_hop;
             t.e_rms.reserve(n_blk);
             t.mode.reserve(n_blk);
             t.ok.reserve(n_blk);
@@ -251,8 +251,8 @@ namespace catenae_test {
                 t.e_rms.push_back(static_cast<float>(loop.step(x, s.mat.aux ? feed.track() : nullptr)));
                 if (static_cast<long>(blk) == sc_blk) {
                     loop.end_soundcheck(s.apply);
-                    t.soundcheck       = loop.reading().microphones[0].guard.soundcheck;
-                    t.soundcheck_block = sc_blk;
+                    t.soundcheck     = loop.reading().microphones[0].guard.soundcheck;
+                    t.soundcheck_hop = sc_blk;
                 }
                 guard_record(t, loop.reading().microphones[0].guard, blk, rearms);
                 if (s.oracle && blk % guard_oracle_every == 0) {
@@ -432,13 +432,13 @@ namespace catenae_test {
         /// A two-microphone live run from reset.
         inline guard_two_mic_trace guard_two_mic_run(const guard_two_mic_spec& s) {
             using loop2                  = guard_loop<double, 2, true>;
-            const std::size_t      n_blk = guard_blocks_of(s.seconds);
-            two_mic_near_ends      ends(n_blk * guard_block, s.seed);
+            const std::size_t      n_blk = guard_hops_of(s.seconds);
+            two_mic_near_ends      ends(n_blk * guard_hop, s.seed);
             cyclic_white_stream    track = guard_backing_track(s.seed);
             typename loop2::config cfg;
-            cfg.paths        = guard_room_pair(s.pair);
-            cfg.paths2       = cfg.paths;
-            cfg.change_block = static_cast<long>(guard_blocks_of(s.t_force_s));
+            cfg.paths      = guard_room_pair(s.pair);
+            cfg.paths2     = cfg.paths;
+            cfg.change_hop = static_cast<long>(guard_hops_of(s.t_force_s));
             for (double& f : cfg.paths2[1]) {
                 f *= s.force_scale;
             }
@@ -446,13 +446,13 @@ namespace catenae_test {
             cfg.policy  = guard_policy<double>(s.capped, s.cap_db);
             loop2               loop(cfg);
             guard_two_mic_trace t;
-            t.force = cfg.change_block;
-            std::array<double, guard_block> v0{};
-            std::array<double, guard_block> v1{};
-            std::array<double, guard_block> a{};
-            const double*                   x[2] = {v0.data(), v1.data()};
+            t.force = cfg.change_hop;
+            std::array<double, guard_hop> v0{};
+            std::array<double, guard_hop> v1{};
+            std::array<double, guard_hop> a{};
+            const double*                 x[2] = {v0.data(), v1.data()};
             for (std::size_t blk = 0; blk < n_blk; ++blk) {
-                ends.next(v0.data(), v1.data(), guard_block);
+                ends.next(v0.data(), v1.data(), guard_hop);
                 for (double& value : a) {
                     value = track.next();
                 }
@@ -470,13 +470,13 @@ namespace catenae_test {
 
         // ------------------------------------------------------------------------------ measures
 
-        /// Blocks to seconds.
-        inline double guard_secs(long blocks) {
-            return static_cast<double>(blocks) * guard_block_s();
+        /// Hops to seconds.
+        inline double guard_secs(long hops) {
+            return static_cast<double>(hops) * guard_hop_s();
         }
 
 
-        /// The first block at or after `from` in mode m; -1, none.
+        /// The first hop at or after `from` in mode m; -1, none.
         inline long first_mode(const guard_trace& t, guard_mode m, long from = 0) {
             for (std::size_t i = static_cast<std::size_t>(std::max(from, 0L)); i < t.mode.size(); ++i) {
                 if (t.mode[i] == m) {
@@ -487,9 +487,9 @@ namespace catenae_test {
         }
 
 
-        /// Blocks in mode m over [from, to).
-        inline std::size_t blocks_in(const guard_trace& t, guard_mode m, std::size_t from = 0,
-                                     std::size_t to = static_cast<std::size_t>(-1)) {
+        /// Hops in mode m over [from, to).
+        inline std::size_t hops_in(const guard_trace& t, guard_mode m, std::size_t from = 0,
+                                   std::size_t to = static_cast<std::size_t>(-1)) {
             const std::size_t end = std::min(to, t.mode.size());
             std::size_t       n   = 0;
             for (std::size_t i = std::min(from, end); i < end; ++i) {
@@ -499,7 +499,7 @@ namespace catenae_test {
         }
 
 
-        /// Entries into mode m over [from, to): blocks in m whose predecessor is not.
+        /// Entries into mode m over [from, to): hops in m whose predecessor is not.
         inline std::size_t entries(const guard_trace& t, guard_mode m, std::size_t from = 0,
                                    std::size_t to = static_cast<std::size_t>(-1)) {
             const std::size_t end = std::min(to, t.mode.size());
@@ -511,9 +511,9 @@ namespace catenae_test {
         }
 
 
-        /// Blocks at the 40 dB rule over [from, to).
-        inline std::size_t howl_blocks(const std::vector<float>& e_rms, std::size_t from = 0,
-                                       std::size_t to = static_cast<std::size_t>(-1)) {
+        /// Hops at the 40 dB rule over [from, to).
+        inline std::size_t howl_hops(const std::vector<float>& e_rms, std::size_t from = 0,
+                                     std::size_t to = static_cast<std::size_t>(-1)) {
             const std::size_t end = std::min(to, e_rms.size());
             std::size_t       n   = 0;
             for (std::size_t i = std::min(from, end); i < end; ++i) {
@@ -523,7 +523,7 @@ namespace catenae_test {
         }
 
 
-        /// The longest run of blocks at the 40 dB rule from `from`, seconds.
+        /// The longest run of hops at the 40 dB rule from `from`, seconds.
         inline double longest_howl_s(const std::vector<float>& e_rms, std::size_t from = 0) {
             std::size_t best = 0;
             std::size_t cur  = 0;
@@ -535,13 +535,13 @@ namespace catenae_test {
         }
 
 
-        /// The misalignment oracle after a change at block c: a mismatch where the misalignment is
-        /// over its median across the 2 s before c by 3 dB; the first block after c that starts 0.3
+        /// The misalignment oracle after a change at hop c: a mismatch where the misalignment is
+        /// over its median across the 2 s before c by 3 dB; the first hop after c that starts 0.3
         /// s back under it; -1, never; -2, the change never seen.
         inline long reconverged(const guard_trace& t, long c) {
             std::vector<double> base;
             for (std::size_t k = 0; k < t.o_blk.size(); ++k) {
-                if (t.o_blk[k] >= c - static_cast<long>(guard_blocks_of(2.0)) && t.o_blk[k] < c) {
+                if (t.o_blk[k] >= c - static_cast<long>(guard_hops_of(2.0)) && t.o_blk[k] < c) {
                     base.push_back(static_cast<double>(t.o_mis[k]));
                 }
             }
@@ -550,7 +550,7 @@ namespace catenae_test {
             }
             std::sort(base.begin(), base.end()); // the upper median, rooms.h's, in place
             const double thr      = base[base.size() / 2] + 3.0;
-            const auto   debounce = static_cast<long>(guard_blocks_of(0.3));
+            const auto   debounce = static_cast<long>(guard_hops_of(0.3));
             bool         seen     = false;
             long         start    = -1;
             for (std::size_t k = 0; k < t.o_blk.size(); ++k) {

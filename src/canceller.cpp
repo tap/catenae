@@ -316,7 +316,7 @@ namespace detail {
         for (std::size_t k = 0; k <= half; ++k) {
             before += smoothed[k];
         }
-        // The one-pole average starts at zero; after n blocks its mass is 1 - a^n, `weight`.
+        // The one-pole average starts at zero; after n hops its mass is 1 - a^n, `weight`.
         const T    mean      = (weight > T(0)) ? before / weight : T(0);
         const bool transient = ratio > T(0) && mean > T(0) && inst > ratio * mean;
         weight               = a * weight + one_a;
@@ -361,7 +361,7 @@ namespace detail {
             return T(0);
         }
         const T coherent = explained / total;
-        // Independent signals show about cells / M of apparent coherence over M blocks of the
+        // Independent signals show about cells / M of apparent coherence over M hops of the
         // smoother, which holds (1 + a) / (1 - a) of them once its mass is whole.
         const T effective = ((T(1) + a) / (T(1) - a)) * weight;
         const T chance    = (effective > T(0)) ? static_cast<T>(cells) / effective : T(1);

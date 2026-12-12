@@ -527,7 +527,13 @@ its section 14, the maintainer made the same day: `double` pins only on the legs
 arithmetic rounds correctly (x86-64, arm64, Apple's, Hexagon), every limit and every `float` pin on
 every leg, the case reported to GCC; and the canceller's long checks under QEMU on the M55's two
 legs alone. When it is done the maintainer's decision retires MuTap, as D15 retired DspTap and
-SampleRateTap.
+SampleRateTap. Its names follow D64 from 2026-12-12, when D64 reached `AEC`: the stage is
+`canceller<S, Refs, Mics, Hop, Partitions, ...>`, a segmented stage whose hop the sentences above
+call its block, every factory is a `from_spec()` (the loop's `from_spec(spec, canceller,
+forward)`, the guard's and the detector's `from_spec(spec, rate, hop)`, the battery's plate's
+`from_design()`), the preset is `feedback(rate, hop)`, and the two compile-fail cases are
+`canceller_hop_not_power_of_two` and `canceller_fixed_point_from_spec`; the design document keeps
+its words, as D64's rule keeps a design's.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design

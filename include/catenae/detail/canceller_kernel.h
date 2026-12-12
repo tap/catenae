@@ -52,13 +52,13 @@ namespace detail {
     void canceller_reinflate(T* variance, std::size_t refs, std::size_t partitions, std::size_t bins, T initial,
                              T decay) noexcept;
 
-    /// The novelty discount of one block: the coherence of the newest spectrum with the one before,
+    /// The novelty discount of one hop: the coherence of the newest spectrum with the one before,
     /// smoothed, and each bin's discount 1 - |coherence|^2, between `floor` and 1.
     template <typename T>
     void canceller_novelty(const complex<T>* newest, const complex<T>* previous, complex<T>* numerator, T* denominator,
                            T* discount, std::size_t half, const canceller_numbers<T>& n) noexcept;
 
-    /// The narrowband guard's test of one block: whether the reference's power is above the
+    /// The narrowband guard's test of one hop: whether the reference's power is above the
     /// regularization and its four largest bins hold more than `guard` of it.
     template <typename T>
     bool canceller_concentrated(const complex<T>* u, std::size_t half, T guard, T regularization) noexcept;
@@ -89,12 +89,12 @@ namespace detail {
     template <typename T>
     void canceller_smooth_noise(T* noise, const complex<T>* error, std::size_t half, T beta) noexcept;
 
-    /// The receive tracker's floor, falling fast and rising slowly, moved by a block's power.
-    /// @return whether the block is receive-active: its power above the floor times `ratio`.
+    /// The receive tracker's floor, falling fast and rising slowly, moved by a hop's power.
+    /// @return whether the hop is receive-active: its power above the floor times `ratio`.
     template <typename T>
     bool canceller_receive(T& floor, T power, T ratio) noexcept;
 
-    /// A block's power smoothed by `beta`.
+    /// A hop's power smoothed by `beta`.
     template <typename T>
     void canceller_smooth_power(T& smoothed, T power, T beta) noexcept;
 
@@ -124,7 +124,7 @@ namespace detail {
     template <typename T>
     void canceller_nlms_auto(T* spectrum, const complex<T>* u, std::size_t half, T a) noexcept;
 
-    /// The transient gate, and the error's spectrum smoothed: whether the error block's power is
+    /// The transient gate, and the error's spectrum smoothed: whether the error hop's power is
     /// past `ratio` times the smoothed power before it, debiased by `weight`; then `weight` and
     /// the spectrum moved by `a`.
     template <typename T>

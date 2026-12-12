@@ -27,8 +27,8 @@ namespace {
 
     namespace cn = catenae_test::cancellers;
     using cn::closed_loop_sim;
-    using cn::loop_block;
     using cn::loop_config;
+    using cn::loop_hop;
     using cn::seed_in_set;
     using cn::test_room;
 
@@ -51,9 +51,9 @@ namespace {
     template <typename Sample>
     double naive_white_asg(const std::vector<Sample>& path, unsigned set) {
         const double              open_msg   = cn::theoretical_msg_db(path);
-        const std::vector<Sample> v_converge = cn::white_near_end<Sample>(600 * loop_block, seed_in_set(2, set));
+        const std::vector<Sample> v_converge = cn::white_near_end<Sample>(600 * loop_hop, seed_in_set(2, set));
         const auto                dut        = converge_naive<Sample>(path, open_msg - 6.0, v_converge, nullptr);
-        const std::vector<Sample> v_probe    = cn::white_near_end<Sample>(400 * loop_block, seed_in_set(3, set));
+        const std::vector<Sample> v_probe    = cn::white_near_end<Sample>(400 * loop_hop, seed_in_set(3, set));
         return cn::measured_msg_db<Sample>(loop_config(path), &dut, v_probe, open_msg - 12.0, open_msg + 25.0, 0.5)
                - open_msg;
     }
@@ -64,10 +64,10 @@ namespace {
     template <typename Sample>
     std::pair<double, double> naive_tonal(const std::vector<Sample>& path, unsigned set, Sample relative = Sample(0)) {
         const double              open_msg     = cn::theoretical_msg_db(path);
-        const std::vector<Sample> v_converge   = cn::tonal_near_end<Sample>(600 * loop_block, seed_in_set(2, set));
+        const std::vector<Sample> v_converge   = cn::tonal_near_end<Sample>(600 * loop_hop, seed_in_set(2, set));
         double                    misalignment = 0.0;
         const auto dut = converge_naive<Sample>(path, open_msg - 6.0, v_converge, &misalignment, relative);
-        const std::vector<Sample> v_probe = cn::tonal_near_end<Sample>(600 * loop_block, seed_in_set(3, set));
+        const std::vector<Sample> v_probe = cn::tonal_near_end<Sample>(600 * loop_hop, seed_in_set(3, set));
         const double              asg =
             cn::measured_msg_db<Sample>(loop_config(path), &dut, v_probe, open_msg - 15.0, open_msg + 25.0, 0.5)
             - open_msg;
@@ -91,11 +91,11 @@ namespace {
     TEST(canceller_loop, MeasuredOpenLoopMsgMatchesTheory) {
         const auto          path   = test_room<double>(true);
         const double        theory = cn::theoretical_msg_db(path);
-        const double        exact  = cn::exact_msg_db(path, 2 * loop_block);
+        const double        exact  = cn::exact_msg_db(path, 2 * loop_hop);
         std::vector<double> over_theory;
         std::vector<double> over_exact;
         for (unsigned set = 0; set < cn::claim_seed_sets; ++set) {
-            const std::vector<double> v = cn::white_near_end<double>(400 * loop_block, seed_in_set(1, set));
+            const std::vector<double> v = cn::white_near_end<double>(400 * loop_hop, seed_in_set(1, set));
             const double              msg =
                 cn::measured_msg_db<double>(loop_config(path), nullptr, v, theory - 10.0, theory + 15.0, 0.05);
             over_theory.push_back(msg - theory);
@@ -115,11 +115,11 @@ namespace {
     void open_loop_stable_below_msg_howls_above() {
         using sample        = Sample;
         const auto   path   = test_room<sample>(true);
-        const double exact  = cn::exact_msg_db(path, 2 * loop_block);
+        const double exact  = cn::exact_msg_db(path, 2 * loop_hop);
         unsigned     stable = 0;
         unsigned     howls  = 0;
         for (unsigned set = 0; set < cn::claim_seed_sets; ++set) {
-            const std::vector<sample> v = cn::white_near_end<sample>(400 * loop_block, seed_in_set(1, set));
+            const std::vector<sample> v = cn::white_near_end<sample>(400 * loop_hop, seed_in_set(1, set));
             closed_loop_sim<sample>   below(loop_config(path, exact - 3.0));
             stable += cn::loop_howls<sample>(below, nullptr, v) ? 0u : 1u;
             closed_loop_sim<sample> above(loop_config(path, exact + 3.0));
@@ -202,7 +202,7 @@ namespace {
     void open_loop_stable_below_msg_howls_above() {
         using sample                     = Sample;
         const auto                path   = test_room<sample>(false);
-        const std::vector<sample> v      = cn::white_near_end<sample>(400 * loop_block, 1);
+        const std::vector<sample> v      = cn::white_near_end<sample>(400 * loop_hop, 1);
         const double              theory = cn::theoretical_msg_db(path);
         closed_loop_sim<sample>   below(loop_config(path, theory - 3.0));
         EXPECT_FALSE(cn::loop_howls<sample>(below, nullptr, v));

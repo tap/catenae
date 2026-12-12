@@ -1,5 +1,5 @@
 /// @file loop_battery.h
-/// @brief What the closed-loop batteries share: MuTap's loop of room 5 at block 64, the canceller
+/// @brief What the closed-loop batteries share: MuTap's loop of room 5 at hop 64, the canceller
 /// without prewhitening its baseline is, the prewhitened cancellers MuTap's `pem_afc` runs at its
 /// defaults, and the protocol a claim converges and probes them by.
 //
@@ -10,7 +10,7 @@
 // the same source built without CATENAE_TEST_CLAIMS is its canary, one seed, in the canceller's
 // image, which checks that a leg's arithmetic tracks the host's rather than the claim. A canary is
 // a long check (battery.h). The loop's canceller is `canceller_dut` in the loop's own format, its
-// numbers MuTap's: `pem_afc`'s defaults are the NLMS core's at block 64 with 4 partitions behind
+// numbers MuTap's: `pem_afc`'s defaults are the NLMS core's at hop 64 with 4 partitions behind
 // the speech prewhitening's.
 
 #ifndef CATENAE_TESTS_SUPPORT_CANCELLERS_LOOP_BATTERY_H
@@ -36,8 +36,8 @@ namespace catenae_test {
 
     namespace cancellers {
 
-        /// The loop's block.
-        inline constexpr std::size_t loop_block = 64;
+        /// The loop's hop.
+        inline constexpr std::size_t loop_hop = 64;
 
         /// The room's length, 4 partitions of 64.
         inline constexpr std::size_t loop_taps = 256;
@@ -50,21 +50,21 @@ namespace catenae_test {
         }
 
 
-        /// The loop over `path` at block 64, its forward delay two blocks.
+        /// The loop over `path` at hop 64, its forward delay two hops.
         template <typename Sample>
         typename closed_loop_sim<Sample>::config loop_config(const std::vector<Sample>& path, double gain_db = 0.0) {
             typename closed_loop_sim<Sample>::config cfg;
             cfg.feedback_path   = path;
-            cfg.block_size      = loop_block;
-            cfg.forward_delay   = 2 * loop_block;
+            cfg.hop_size        = loop_hop;
+            cfg.forward_delay   = 2 * loop_hop;
             cfg.forward_gain_db = gain_db;
             return cfg;
         }
 
 
-        /// The canceller without prewhitening, MuTap's `partitioned_fdaf` at block 64.
+        /// The canceller without prewhitening, MuTap's `partitioned_fdaf` at hop 64.
         template <typename S>
-        using naive_stage = catenae::canceller<S, 1, 1, loop_block, loop_taps / loop_block, catenae::nlms>;
+        using naive_stage = catenae::canceller<S, 1, 1, loop_hop, loop_taps / loop_hop, catenae::nlms>;
 
         /// Its numbers: MuTap's defaults with no relative regularization, the regularization fixed
         /// as its baseline pins it, so that the baseline is the bias unmitigated.
@@ -100,16 +100,16 @@ namespace catenae_test {
         }
 
 
-        /// MuTap's `pem_afc` at its defaults at block 64: the NLMS core behind the speech
+        /// MuTap's `pem_afc` at its defaults at hop 64: the NLMS core behind the speech
         /// prewhitening.
         template <typename S>
         using pem_stage =
-            catenae::canceller<S, 1, 1, loop_block, loop_taps / loop_block, catenae::nlms, speech_whitening<S>>;
+            catenae::canceller<S, 1, 1, loop_hop, loop_taps / loop_hop, catenae::nlms, speech_whitening<S>>;
 
         /// The same behind the warped prewhitening, its step scaled by the IPC, as MuTap pairs them.
         template <typename S>
         using warped_stage =
-            catenae::canceller<S, 1, 1, loop_block, loop_taps / loop_block, catenae::nlms, warped_whitening<S>>;
+            catenae::canceller<S, 1, 1, loop_hop, loop_taps / loop_hop, catenae::nlms, warped_whitening<S>>;
 
         /// The loop's naive canceller, its relative regularization `relative` (0, the baseline's).
         template <typename S>
@@ -142,12 +142,12 @@ namespace catenae_test {
         /// `pem_afc<Sample, speech_predictor, partitioned_fdkf>`.
         template <typename S>
         using kalman_pem_stage =
-            catenae::canceller<S, 1, 1, loop_block, loop_taps / loop_block, catenae::kalman, speech_whitening<S>>;
+            catenae::canceller<S, 1, 1, loop_hop, loop_taps / loop_hop, catenae::kalman, speech_whitening<S>>;
 
         /// The same behind the warped prewhitening.
         template <typename S>
         using kalman_warped_stage =
-            catenae::canceller<S, 1, 1, loop_block, loop_taps / loop_block, catenae::kalman, warped_whitening<S>>;
+            catenae::canceller<S, 1, 1, loop_hop, loop_taps / loop_hop, catenae::kalman, warped_whitening<S>>;
 
         /// The loop's Kalman canceller, its transient floor `floor` (0, MuTap's default: off).
         template <typename S>
@@ -167,12 +167,12 @@ namespace catenae_test {
         }
 
 
-        /// `dut` through the loop over `path` at `gain_db` on the near end v, block by block.
+        /// `dut` through the loop over `path` at `gain_db` on the near end v, hop by hop.
         template <typename Dut, typename Sample>
         void converge(Dut& dut, const std::vector<Sample>& path, double gain_db, const std::vector<Sample>& v) {
             closed_loop_sim<Sample> sim(loop_config(path, gain_db));
-            for (std::size_t blk = 0; blk < v.size() / loop_block; ++blk) {
-                sim.step(&v[blk * loop_block], &dut);
+            for (std::size_t blk = 0; blk < v.size() / loop_hop; ++blk) {
+                sim.step(&v[blk * loop_hop], &dut);
             }
         }
 
@@ -195,15 +195,15 @@ namespace catenae_test {
             double asg             = 0.0;
         };
 
-        /// Set `set` of `material` through `dut`: converged 1500 blocks at the bound less 6 dB on
-        /// seed 2 of the set, probed 400 blocks on seed 12, the gain searched from the bound plus
+        /// Set `set` of `material` through `dut`: converged 1500 hops at the bound less 6 dB on
+        /// seed 2 of the set, probed 400 hops on seed 12, the gain searched from the bound plus
         /// `lo_off` to it plus 25 dB.
         template <typename Sample, typename Dut, typename Material>
         pem_run run_pem(const std::vector<Sample>& path, unsigned set, Dut dut, Material material,
                         double lo_off = -12.0) {
             const double open_msg = theoretical_msg_db(path);
-            converge(dut, path, open_msg - 6.0, material(1500 * loop_block, seed_in_set(2, set)));
-            const std::vector<Sample> v_probe = material(400 * loop_block, seed_in_set(12, set));
+            converge(dut, path, open_msg - 6.0, material(1500 * loop_hop, seed_in_set(2, set)));
+            const std::vector<Sample> v_probe = material(400 * loop_hop, seed_in_set(12, set));
             pem_run                   r;
             r.howls_at_minus3 = howls_with(path, dut, open_msg - 3.0, v_probe);
             r.howls_at_plus1  = howls_with(path, dut, open_msg + 1.0, v_probe);
@@ -213,14 +213,14 @@ namespace catenae_test {
         }
 
 
-        /// `dut`'s added stable gain on `material`, set `set` of room `path`: converged 1500 blocks
-        /// at the bound less 6 dB on seed 2 of the set, probed 600 blocks on seed 12 from the bound
+        /// `dut`'s added stable gain on `material`, set `set` of room `path`: converged 1500 hops
+        /// at the bound less 6 dB on seed 2 of the set, probed 600 hops on seed 12 from the bound
         /// less 15 dB to it plus 25 (MuTap's `converge_and_measure`).
         template <typename Sample, typename Dut, typename Material>
         double asg_of(Dut dut, const std::vector<Sample>& path, unsigned set, Material material) {
             const double open_msg = theoretical_msg_db(path);
-            converge(dut, path, open_msg - 6.0, material(1500 * loop_block, seed_in_set(2, set)));
-            const std::vector<Sample> v_probe = material(600 * loop_block, seed_in_set(12, set));
+            converge(dut, path, open_msg - 6.0, material(1500 * loop_hop, seed_in_set(2, set)));
+            const std::vector<Sample> v_probe = material(600 * loop_hop, seed_in_set(12, set));
             return measured_msg_db<Sample>(loop_config(path), &dut, v_probe, open_msg - 15.0, open_msg + 25.0, 0.5)
                    - open_msg;
         }

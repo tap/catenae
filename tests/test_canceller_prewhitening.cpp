@@ -76,10 +76,10 @@ namespace {
     }
 
 
-    /// Whether block `blk` of an output of `values` a frame is finite.
+    /// Whether hop `blk` of an output of `values` a frame is finite.
     template <typename S>
-    bool finite_block(const std::vector<S>& out, std::size_t blk, std::size_t block, std::size_t values) {
-        for (std::size_t i = blk * block * values; i < (blk + 1) * block * values; ++i) {
+    bool finite_hop(const std::vector<S>& out, std::size_t blk, std::size_t hop, std::size_t values) {
+        for (std::size_t i = blk * hop * values; i < (blk + 1) * hop * values; ++i) {
             if (!std::isfinite(out[i])) {
                 return false;
             }
@@ -113,7 +113,7 @@ namespace {
 
     // ------------------------------------------------------------------------------ the stage
 
-    // Each policy over either core is a stage of blocks, its counts exact, any split of a call the
+    // Each policy over either core is a segmented stage, its counts exact, any split of a call the
     // same bits, at one and at two references and microphones.
     // @relation(CAT-CANCELLER-001, CAT-CANCELLER-028, scope=function)
     TYPED_TEST(canceller_prewhitening_formats, ItIsAStageOfBlocks) {
@@ -209,7 +209,7 @@ namespace {
         truth[3]           = -0.3;
         truth[9]           = 0.1;
         const double error = cn::misalignment_db(truth, taps);
-        std::printf("[ canceller prewhitening ] %s: the path's misalignment after 400 blocks, %.2f dB\n",
+        std::printf("[ canceller prewhitening ] %s: the path's misalignment after 400 hops, %.2f dB\n",
                     std::is_same<sample, float>::value ? "float" : "double", error);
         EXPECT_LT(error, -20.0);
     }
@@ -243,7 +243,7 @@ namespace {
     }
 
     // A non-finite microphone sample reaches the prewhitened core through the residual's window:
-    // the flag is set by its block and stays until reset.
+    // the flag is set by its hop and stays until reset.
     // @relation(CAT-CANCELLER-009, CAT-CANCELLER-016, scope=function)
     TYPED_TEST(canceller_prewhitening_formats, ANonFiniteSampleIsFlagged) {
         using sample  = TypeParam;
@@ -257,7 +257,7 @@ namespace {
         EXPECT_FALSE(stage_t::reading(*m.state).microphones[0].non_finite);
         const std::vector<sample> rest = run_in(c, m, slice(in, 16 * 4 * 2, 16 * 8 * 2), 16);
         EXPECT_TRUE(stage_t::reading(*m.state).microphones[0].non_finite);
-        EXPECT_FALSE(finite_block(rest, 0, 16, 3));
+        EXPECT_FALSE(finite_hop(rest, 0, 16, 3));
         c.reset(*m.state);
         EXPECT_FALSE(stage_t::reading(*m.state).microphones[0].non_finite);
         const std::vector<sample> again = run_in(c, m, slice(in, 0, 16 * 4 * 2), 16);

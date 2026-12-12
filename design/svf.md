@@ -65,7 +65,7 @@ for host, sweeps in DISPATCH_RECORD.items():
 Contents: 1 scope and sources; 2 the filter; 3 the responses; 4 the public surface; 5 the
 designer; 6 latency; 7 tails; 8 the ramp; 9 floating point; 10 fixed point; 11 where it sits; 12
 the battery; 13 the units; 14 the four pull requests, file by file; 15 what was decided and what
-is open; 16 what would stop the work.
+is open; 16 what would stop the work; 17 a cutoff at signal rate.
 
 ```{code-cell} ipython3
 import json
@@ -115,8 +115,10 @@ print(f"the bridge: {lib.path.name}; numpy {np.__version__}")
 it runs, the stage moving to the new design over a ramp; ten responses; `float`, `double`, q15,
 q31 and Q4.27; its designer; its harness rows, example, C ABI section, notebook and guide chapter.
 
-**Out.** A cutoff that follows a signal (pull request 4, which waits on the control input of
-`PLAN.md` section 13; section 15.1 says where it stands). Nonlinear or self-oscillating variants,
+A cutoff that follows a signal, pull request 4, which waited on the control input of D61 and
+is section 17.
+
+**Out.** Nonlinear or self-oscillating variants,
 a one-pole section, odd orders. Oversampling (the caller's, with `oversample`). A ramp whose law is
 anything but linear in the design's own numbers. A Q above 100 or below 1/16.
 
@@ -3720,7 +3722,8 @@ The filter is two parts of the recursive filters' family, `Svf` and `SvfDesign`,
 architecture model holds them. The cell reads the model's source text,
 `models/families/recursive_filters.sysml`, through `design/where_it_sits.py`, and not through
 OpenSysML: a notebook runs without the SysML tools and Java. The drawn view is the site's, at
-`/architecture/families.svg`.
+`/architecture/families.svg`. The controlled design, `svf_controlled_design.h`, is not in the pilot's
+slice of the model; the whole model is CA's later work.
 
 ```{code-cell} ipython3
 :tags: [where-it-sits]
@@ -3729,29 +3732,34 @@ import where_it_sits as where
 where.family("models/families/recursive_filters.sysml", "RecursiveFiltersFamily")
 ```
 
-Their requirements are two StrictDoc documents, `requirements/svf_design.sdoc` and
-`requirements/svf.sdoc`: each requirement one promise, one limit or one constraint, a WHEN and a
-THEN with its reason, cited from the tests by `// @relation(CAT-..., scope=function)`. A
-constraint is a requirement that fixes bits through a method this notebook explains: the frame's
-order of operations, the fixed formats' states and limits, the ramp's words, the reciprocal, the
-exact mixes, the count and the residue. The cell lists each with its kind and the tests whose
-markers cite it, read by the trace's own readers (`scripts/check_requirements.py`).
+Their requirements are three StrictDoc documents, `requirements/svf_design.sdoc`,
+`requirements/svf.sdoc` and, for the design whose corner a control sets (section 17),
+`requirements/svf_controlled_design.sdoc`: each requirement one promise, one limit or one
+constraint, a WHEN and a THEN with its reason, cited from the tests by `// @relation(CAT-...,
+scope=function)`. A constraint is a requirement that fixes bits through a method this notebook
+explains: the frame's order of operations, the fixed formats' states and limits, the ramp's words,
+the reciprocal, the exact mixes, the count and the residue. The cell lists each with its kind and
+the tests whose markers cite it, read by the trace's own readers (`scripts/check_requirements.py`).
 
 ```{code-cell} ipython3
 :tags: [where-it-sits]
 where.requirements("svf_design")
 print()
 where.requirements("svf")
+print()
+where.requirements("svf_controlled_design")
 ```
 
-A limit's table is the requirement's own: a card is at most 60 lines, so it names each limit in a
-line and links the requirement that holds the table and the test that prints it. The two cards:
+A limit's table is the requirement's own: a card is at most 72 lines, so it names each limit in a
+line and links the requirement that holds the table and the test that prints it. The three cards:
 
 ```{code-cell} ipython3
 :tags: [where-it-sits]
 where.card("include/catenae/svf_design.h")
 print()
 where.card("include/catenae/svf.h")
+print()
+where.card("include/catenae/svf_controlled_design.h")
 ```
 
 
@@ -3759,7 +3767,9 @@ where.card("include/catenae/svf.h")
 
 `tests/test_svf_design.cpp`, `tests/test_svf.cpp` and `tests/test_svf_fixed.cpp`, in an image of
 their own, `catenae_tests_svf`, as the converters' and the analyzers' are (the M55's code and ITCM
-bound each image), listed in `tests/CMakeLists.txt` and found by waf's glob.
+bound each image), listed in `tests/CMakeLists.txt` and found by waf's glob; the filter whose
+corner a control sets has its own, `tests/test_svf_control.cpp` in `catenae_tests_svf_control`
+(section 17).
 `CATENAE_TEST_EMULATED` thins the grids under QEMU as it does elsewhere. Also:
 
 - `tests/test_designs.cpp`: `svf<float, 2>`, `svf<double, 1, 4>` and `svf<q31, 1>` in
@@ -3789,13 +3799,17 @@ one of these prints, with the command that runs it:
 
 ```sh
 build/tests/catenae_tests_svf
+build/tests/catenae_tests_svf_control
 ```
 
 
 ## 13. The units
 
-Twelve units: six of the stage, `CAT-SVF-Unn` (`svf.h` and `detail/svf_kernel.h`), and six of the
-designer, `CAT-SVF-DESIGN-Unn` (`svf_design.h` and `src/svf_design.cpp`). A frequency is in
+Seventeen units: eight of the stage, `CAT-SVF-Unn` (`svf.h`, `detail/svf_kernel.h` and, for the
+fit of a controlled stage's `g`, `svf_controlled_design.h`), six of the designer,
+`CAT-SVF-DESIGN-Unn` (`svf_design.h` and `src/svf_design.cpp`), and three of the controlled design,
+`CAT-SVF-CONTROLLED-DESIGN-Unn` (`svf_controlled_design.h` and `src/svf_design.cpp`), which section
+17 describes. A frequency is in
 cycles per sample and a length in frames; a fixed-point word is read in its Q format, and a
 state's value in full scales of the sample. Each unit is cited by the battery's tests whose
 design marker names it, beside their requirements' markers, and by the cells tagged `assert`
@@ -4026,6 +4040,98 @@ Where: `include/catenae/svf_design.h` `svf_design::from_spec` `svf_design::from_
   `ramp_frames` at most 2^24 frames.
 - **What it keeps.** The design: each section's row and `a1` and `a2`, its numbers and its ramp.
 - **Its arithmetic.** None of its own.
+
+<a id="CAT-SVF-U07"></a>
+### 13.13 The fit (CAT-SVF-U07)
+
+Where: `include/catenae/svf_controlled_design.h` `svf_fit_g` `svf_fit_g_q26` `svf_times_factor` `svf_fit_table` `k_svf_least_control`
+
+Where: `include/catenae/detail/control_tables.h` `k_tan_quotient_f32` `k_tan_quotient_q30` `k_tan_quotient_f64`
+
+- **Interface.** `svf_fit_g(c)` is `g` = tan(πc/2) of a control c, a fraction of Nyquist, as
+  `c R(c^2) / ((1 - c)(1 + c))` in `float` or `double`; `svf_fit_g_q26(c)` the same of a q31 word,
+  `g` a Q5.26 word; `svf_times_factor(g, factor)` a Q5.26 `g` times a Q2.30 shelf's factor, rounded
+  half up.
+- **Ranges.** c inside a clamp: from 2e-4 to 0.9998 in `float`, 2e-5 to 0.99998 in `double`, and
+  from the word `k_svf_least_control`, 2^15, to 2,104,534,016 in fixed point, the largest a
+  `from_spec()` gives.
+- **What it keeps.** Nothing.
+- **Its arithmetic.** R by Horner over the generator's quotients, degree 5 in `float` and Q2.30
+  and 10 in `double`, and one division. In integers u = c^2 floored to Q0.32, each product of
+  Horner's floored in Q2.30, c R floored by three bits and divided by 2^32 - u, the quotient
+  rounded to the nearest; it never falls from one word to the next (17.2).
+
+<a id="CAT-SVF-U08"></a>
+### 13.14 The controlled stage (CAT-SVF-U08)
+
+Where: `include/catenae/svf.h` `svf::clamped` `svf::g_of` `svf::narrow` `svf::ramp_factor` `svf::changed` `svf::frames_of` `svf::run_held`
+
+- **Interface.** `svf<S, Ch, Sections, svf_control::frequency>`: `run(state&, workspace&, in, out,
+  frequency)` with a control's value a frame, `run_held` with the last frame's repeated, the rest
+  corner's before any; `reset`, `set_design` and `from_spec(spec, range)` as 13.6's over an
+  `svf_controlled_design`.
+- **Ranges.** Any control value, a NaN included: `clamped` takes it into the clamp, by its bits
+  where the format floats. `Ch` at least 1 and `Sections` 1, 2 or 4.
+- **What it keeps.** 13.6's state, and beside it the factor and its step, the clamp now and the
+  design's (`low`, `high`, `goal_low`, `goal_high`), the held control, and in fixed point each
+  section's divisor of the frame before.
+- **Its arithmetic.** A frame is 17.7's: the ramp's words and factor (13.5), the control clamped,
+  `g` by 13.13, `a1` and `a2` by `svf_derived` or by 13.4's three cases, and the sections as 13.1
+  or 13.3 run them. `narrow` makes the clamp the intersection of the ranges set since a ramp
+  landed, or the new range's end nearest the old where they do not meet (17.3).
+
+<a id="CAT-SVF-CONTROLLED-DESIGN-U01"></a>
+### 13.15 The range and its words (CAT-SVF-CONTROLLED-DESIGN-U01)
+
+Where: `include/catenae/svf_controlled_design.h` `svf_control_range` `svf_controlled_design::from_spec` `svf_controlled_design::from_table`
+
+Where: `src/svf_design.cpp` `shelf_factor` `svf_control_words_of` `word_of_corner` `corner_of_word`
+
+- **Interface.** `from_spec(spec, range)` returns the design `svf_design::from_spec(spec)` makes,
+  with the clamp's two values, the rest's, a shelf's factor and the numbers over the range (13.16,
+  13.17), or `invalid_argument` or `out_of_range` (17.3); `from_table()` checks the values as
+  `from_spec()` would hold them, and a table that fails reaches the handler,
+  `check::table_rejected`.
+- **Ranges.** The range's corners within the designer's bounds of 13.7, holding the spec's
+  `frequency`; a shelf's narrower by its factor (17.4).
+- **What it keeps.** The design at rest, the clamp's lowest and highest control values, the
+  rest's, the factor and the numbers.
+- **Its arithmetic.** In `float` and `double` the values twice the corners, exactly. In fixed
+  point a corner's q31 word is the `float` corner times 2^32, exact, rounded up for the lowest,
+  down for the highest and to the nearest for a range of one point and for the rest, which is then
+  clamped into them; the factor the root of the gain's A, or its reciprocal, as the designer
+  makes it, in Q2.30 rounded half up.
+
+<a id="CAT-SVF-CONTROLLED-DESIGN-U02"></a>
+### 13.16 The count over a range (CAT-SVF-CONTROLLED-DESIGN-U02)
+
+Where: `src/svf_design.cpp` `for_each_count_point` `words_at` `counted_at` `controlled_fixed`
+
+- **Interface.** In fixed point, `controlled_fixed` counts the sums of magnitudes of the states
+  and joints at each of `for_each_count_point`'s words, 17.5's points, and refuses with
+  `out_of_range` a range at one of whose words they pass a limit, raised by a part in 1,024 and,
+  for a range wider than one word, by 1/16 more.
+- **Ranges.** The words of 13.15; the design's rows at rest.
+- **What it keeps.** Nothing.
+- **Its arithmetic.** At each word the rows with the fit's `g` times the factor and their `a1`
+  and `a2` (`words_at`), refused where they are not damped as the row asks or `g` leaves the
+  makers' bounds; the sums as 13.10 counts them, in `float`.
+
+<a id="CAT-SVF-CONTROLLED-DESIGN-U03"></a>
+### 13.17 The numbers over a range (CAT-SVF-CONTROLLED-DESIGN-U03)
+
+Where: `src/svf_design.cpp` `unit_g_corner` `for_each_octave_point` `for_each_report_point` `widen` `controlled_numbers` `fixed_numbers_at`
+
+- **Interface.** `controlled_numbers` in `float` and `double`, and `controlled_fixed` after its
+  count, give the numbers over the range: the latency nominal at the rest corner, its deviation
+  widened to cover each report point's band about it, and the tails and the residue the largest
+  at the report points (17.6); `out_of_range` where an end's `g` times the factor leaves the
+  makers' bounds.
+- **Ranges.** The range of 13.15.
+- **What it keeps.** Nothing.
+- **Its arithmetic.** Each point's numbers are a design's, 13.8's and 13.9's at that corner; in
+  fixed point the latency is the `float` designer's at the corner of the point's word and the
+  tails and the residue the words' at the fit's `g`, 13.11's.
 
 
 ## 14. The four pull requests
@@ -4262,19 +4368,19 @@ requirements until P1 is decided.
 |---|---|---|
 | P7 | Whether `make()` in q31 and Q4.27 runs the residue's responses, at 6.2 to 7.3 times the q31 set's largest call, where the residue they bound is 0 at every design measured, or states that residue as 0. | Kept, as built: the bound is computed in every fixed format. A design needed cheaply is made ahead and given to `from_table()`, which runs neither the count nor the responses. |
 
-Open now: what the later pull requests are to measure (section 16), and a cutoff at signal rate
-(15.1). 10.11 is what pull request 2 builds of P1 and P5: q15's kernel, its count, and a residue
+Open now: nothing of this design. A cutoff at signal rate, which was open, is built (15.1). 10.11 is what pull request 2 builds of P1 and P5: q15's kernel, its count, and a residue
 bound from the kernel's roundings that reports a few of the sample's last bits where 10.6's gave
 up to four full scales at 1e-4 with 10 bits below the sample, used in all three fixed formats.
 
 ### 15.1 A cutoff at signal rate
 
-Not designed here. It waits on the control input of `PLAN.md` section 13, and its first act is
-the measurement the CS row names: what the control channel carries (`g` itself, a frequency
-through `tan` in the sample's type, or through a fit `tools/tablegen` writes), by the ratchet. The
-kernel of 2.1 is already the form it needs: `g` a frame, `a1` and `a2` derived a frame, which is a
-ramp frame's work, so this design leaves room for it and promises nothing of it. The bounds of
-5.2 and the dead band of 2.2 are what a `g` from a signal has to stay inside.
+When this document was written it was not designed here, and waited on a control input. That
+input is D61's, designed in `docs/design/control.md`, whose S1 to S82 are the maintainer's
+answers to it; its first act was the measurement the CS row named, by the ratchet, of what the
+control carries: a frequency through a fit that a generator writes, kept over `tan` in the
+sample's type and over `g` itself (`control.md` 6.3, Bench run 48633116468). The kernel of 2.1
+was the form it needed, `g` a frame and `a1` and `a2` derived a frame. It is built, and section 17
+is its design.
 
 
 ## 16. What would stop the work
@@ -4305,3 +4411,424 @@ Each is a place to stop and report, not to redesign in passing.
 - **The seeded reciprocal is taken on too few frames to be worth its code.** Then a ramp frame
   divides, D58's "without a divide a frame" holds only where 10.8 says, and its sentence says so.
   *Taken on 97 % of ramp frames, and kept (10.9, P3).*
+
+
+## 17. A cutoff at signal rate
+
+`svf<S, Ch, Sections, svf_control::frequency>` is the filter whose corner a control sets every
+frame, and `svf_controlled_design<S, Sections>` its design: CS's fourth pull request, which is
+CC's third (D61). Its design was written in `docs/design/control.md`, section 6, over a sketch
+whose measurements chose it, and the maintainer's answers to it are that document's S1 to S82;
+this section is what was built of it, as sections 2 to 10 are of the designed filter, and its
+numbers are the C++'s, through the bridge. It was added after this document became a notebook,
+and is numbered after section 16 so that the numbers other documents cite do not move. Its
+requirements are `requirements/svf_controlled_design.sdoc` and CAT-SVF-031 to 040 in
+`requirements/svf.sdoc`; its battery is `tests/test_svf_control.cpp`, in an image of its own,
+`catenae_tests_svf_control`; its units are 13.13 to 13.17.
+
+### 17.1 What the control replaces
+
+A control is a fraction of Nyquist, `unit::frequency`: a value of `S` in `float` and `double`
+and a q31 word in fixed point, whatever the audio's format. Every channel takes the one control,
+a value a frame, and `run_held` holds the last one. The control replaces `g`, and with it `a1`
+and `a2`, every frame; `k`, the mixes and a shelf's factor are the design's, and a new design is
+ramped to as section 8 says. The design at rest's own `g` is not read: `reset` computes `g` from
+the rest corner by the fit, as it would from a control resting there, so `run_held` is `run`
+with a repeated value in every bit (CAT-SVF-032).
+
+A controlled design is a type of its own, so that the designed filter's design, its tables in
+ROM and its mailboxes' slots did not grow by what the control needs (`control.md` 6.1). It
+holds:
+
+| Member | What it is |
+|---|---|
+| `design()` | an `svf_design<S, Sections>` at the rest corner: `k`, the mixes and the ramp the stage runs |
+| `lowest()`, `highest()` | the clamp's two control values (17.3) |
+| `rest()` | where a held control rests before any frame |
+| `factor()` | a shelf's: what the fit's `g` is multiplied by, 1 for every other response (17.4) |
+| `numbers()` | the latency, the tails and the residue over the range (17.6) |
+
+It is made by `from_spec(spec, range)` from an `svf_spec<S>`, which gains nothing, and an
+`svf_control_range<S>`, or by `from_table(design, lowest, highest, rest, factor, numbers)`, which
+checks the values as `from_spec()` would hold them and counts nothing (CAT-SVF-CONTROLLED-DESIGN-008).
+
+### 17.2 How `g` follows the control: the fit
+
+`g` = tan(πc/2) for a control c. The stage takes it by a fit, with no call into the maths
+library:
+
+```
+g = c R(c^2) / ((1 - c)(1 + c)),    R(u) = tan(π sqrt(u) / 2)(1 - u) / sqrt(u)
+```
+
+R has no pole on [0, 1], so a polynomial in u of low degree holds it: degree 5 in `float` and in
+Q2.30, degree 10 in `double`, written by `tools/reference/make_control_tables.py` over mpmath
+into `detail/control_tables.h` (CAT-CONTROL-TABLES-002). A frame's `g` is Horner's rule, one
+division, and for a shelf one multiply, once a frame and not once a section or a channel. In
+fixed point c in q31 gives `g` in Q5.26 in integers: u = c^2 floored to Q0.32, R by Horner in
+Q2.30 with each product floored, c R floored by three bits, and one division of 64 bits by
+2^32 - u, its quotient rounded to the nearest. The function is defined inside the clamp: below
+the word 2^15 the divisor's 32-bit word is 0, and the clamp's lowest word is far above it.
+
+`tan` in the stage's type was measured beside it and set aside: it costs more on every key, 2.6
+times the fit's `g` on the M4F and 8.8 on Hexagon (Bench run 48633116468, `control.md` 6.3), it
+is a call into the maths library on the audio path, and fixed point cannot use it. The cell runs
+the fit through the bridge, in `float` over 200,001 controls from 2e-4 to 0.9998 and in fixed
+point over every 1,021st word of the widest clamp, against the tangent in `double`:
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-U07)
+c_float = np.linspace(2e-4, 0.9998, 200001).astype(np.float32).astype(np.float64)
+fit_float = lib.svf_fit("float", c_float)
+float_error = float(np.max(np.abs(fit_float / np.tan(np.pi * c_float / 2.0) - 1.0))) * 2.0 ** 24
+words = np.arange(32768, 2104534016 + 1, 1021, dtype=np.int64)
+fit_words = lib.svf_fit("q31", words)
+tangent_words = np.tan(np.pi * words / 2.0 ** 32) * 2.0 ** 26
+off = np.abs(fit_words - tangent_words)
+low = words <= 2 ** 30
+print(f"float: the fit within {float_error:.3f} of 2^-24 of the tangent")
+print(f"q31: within {off[low].max():.3f} of Q5.26's last bit to a quarter of the rate, {off[~low].max():.2f} above "
+      f"it, {np.max(off[~low] / tangent_words[~low]):.3g} of g; it falls from one word to the next "
+      f"{int(np.sum(np.diff(fit_words) < 0))} times")
+design.bounded("float, the fit against the tangent, of 2^-24", float_error, 4.62, "{:.3f}")
+design.bounded("q31 to a quarter of the rate, of Q5.26's last bit", float(off[low].max()), 0.59, "{:.3f}")
+design.bounded("q31 above a quarter, of g", float(np.max(off[~low] / tangent_words[~low])), 9.2e-9, "{:.3g}")
+assert np.all(np.diff(fit_words) >= 0), "the fit fell from one word to the next"
+```
+
+The battery's test measures every `float` from 2e-4 to 0.9998, and `double` against `long double`
+where it holds 64 bits (CAT-SVF-CONTROLLED-DESIGN-009). The designer takes `g` as `tan` in its
+own type, so the fit's word and the designer's are the same at some corners and not at others;
+`control.md` 6.3 tables how often, and 17.7 what that does to the output.
+
+### 17.3 The range, and the clamp
+
+A range is two corners in cycles per sample, the spec's unit, in the designer's type
+(`svf_control_range<S>`); a member left at 0 is the spec's own `frequency`, so a range left as
+an aggregate leaves it is one point, and a stage made so does not move. `from_spec()` refuses
+with `out_of_range` a range outside the designer's bounds, one whose lowest is above its highest
+or that does not hold the spec's `frequency`, a shelf's past its factor (17.4) and, in fixed
+point, one its count refuses (17.5); a corner that is not a number is `invalid_argument`.
+
+**The clamp's words.** In `float` and `double` the two words are twice the range's ends, which
+is exact. In fixed point a range of one point is one word, the nearest q31 word to twice its
+corner, and so is its rest; a wider range has its lowest end rounded up to a word and its highest
+down, so the clamp never leaves the range asked for, and its rest is rounded to the nearest and
+then clamped into them (CAT-SVF-CONTROLLED-DESIGN-003). The cell makes three q31 ranges and holds
+each word to that rule:
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-CONTROLLED-DESIGN-U01)
+def q31_word(corner):
+    """Twice a float corner, of 2^31: exact, since a float times a power of two is."""
+    return 2.0 * float(np.float32(corner)) * 2.0 ** 31
+
+
+for lowest, highest, rest in ((0.0001, 0.49, 0.01), (0.001234567, 0.2345678, 0.0123456789), (0.1, 0.1000001, 0.10000005)):
+    d = lib.svf_controlled_make("q31", 1, spec("lowpass", rest), lowest, highest)
+    want = (math.ceil(q31_word(lowest)), math.floor(q31_word(highest)))
+    want_rest = min(max(round(q31_word(rest)), want[0]), want[1])
+    print(f"{lowest} to {highest}, at rest at {rest}: the words {int(d['lowest']):,} to {int(d['highest']):,}, "
+          f"at rest {int(d['rest']):,}")
+    assert (d["lowest"], d["highest"], d["rest"]) == (*want, want_rest), (lowest, highest, rest)
+one = lib.svf_controlled_make("q31", 1, spec("lowpass", 0.0123456789))
+assert one["lowest"] == one["highest"] == one["rest"] == round(q31_word(0.0123456789))
+print(f"a range of one point at 0.0123456789: the one word {int(one['rest']):,}")
+```
+
+**The clamp.** A frame's control is clamped before anything is computed from it: one below the
+range takes its lowest, one above its highest, and one that is not a number its lowest. The test
+for a NaN reads the control's bits, an exponent of all ones and a fraction that is not zero, so
+that it holds under a consumer's `-ffinite-math-only`, under which a comparison alone lets a NaN
+through. A negative frequency is below the range, so a filter has no through-zero, and the 1
+`octaves_to_frequency` gives at or above Nyquist is the highest (CAT-SVF-033). The cell runs a
+`float` band-pass over 0.02 to 0.15 of the rate under a control that is not a number, below and
+above the range at one frame in seven each, and again under those values clamped by hand: the two
+outputs are the same bits.
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-U08)
+clamp_spec = spec("bandpass", 0.05, 4.0)
+clamp_design = lib.svf_controlled_make("float", 1, clamp_spec, 0.02, 0.15)
+rng = np.random.default_rng(20261212)
+x = rng.uniform(-0.5, 0.5, 7000)
+wild = 0.1 + 0.15 * np.sin(0.0137 * np.arange(7000))
+wild[0::7], wild[3::7], wild[5::7] = np.nan, 5.0, -1.0
+tame = np.where(np.isnan(wild), clamp_design["lowest"],
+                np.clip(wild, clamp_design["lowest"], clamp_design["highest"]))
+y_wild, _ = lib.svf_controlled_run("float", 1, [(0, clamp_spec, 0.02, 0.15)], x, wild)
+y_tame, _ = lib.svf_controlled_run("float", 1, [(0, clamp_spec, 0.02, 0.15)], x, tame)
+print(f"the clamp's words {clamp_design['lowest']:.8g} and {clamp_design['highest']:.8g}; "
+      f"the two outputs the same bits: {np.array_equal(y_wild, y_tame)}")
+assert np.array_equal(y_wild, y_tame)
+```
+
+**During a ramp.** Each design was accepted over its own range with its own `k`, and a ramp's
+frames have a `k` between. So while a ramp runs the clamp is the intersection of every range set
+since a ramp last landed, which the stage holds as two words of its state, and from the ramp's
+last frame it is the new design's (CAT-SVF-034). Where the ranges do not meet there is no
+intersection, and the stage holds the control at the new range's end nearest the old one from the
+ramp's first frame until it lands, so nothing steps when it does; `g` steps where it starts, to a
+corner the old `k` was never counted at (17.8).
+
+### 17.4 A shelf
+
+A shelf's row holds `g` times the root of its gain's A for a high shelf and over it for a low
+one (3.1), so the stage multiplies each frame's `g` by a factor the design holds: one multiply a
+frame, a shelf having one section. The factor ramps with the mixes, since a factor that stepped
+while they ramped would step the corner under a change of gain. It takes `g` out of the makers'
+bounds near the ends of the range, so `from_spec()` refuses a range either of whose ends, times
+the factor, leaves them, and a shelf's widest range is narrower than another response's by it
+(CAT-SVF-CONTROLLED-DESIGN-005). At +24 dB, against the requirement's ends:
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-CONTROLLED-DESIGN-U01)
+shelf_edges = [("float", "high_shelf", 0.01, 0.4998, 0.01, 0.4999), ("q31", "high_shelf", 0.1, 0.4801, 0.1, 0.4802),
+               ("float", "low_shelf", 0.0001996, 0.2, 0.0001995, 0.2)]
+for fmt, response, lo_in, hi_in, lo_out, hi_out in shelf_edges:
+    inside = lib.svf_controlled_make(fmt, 1, spec(response, 0.2, gain_db=24.0), lo_in, hi_in)
+    outside = lib.svf_controlled_make(fmt, 1, spec(response, 0.2, gain_db=24.0), lo_out, hi_out)
+    factor = inside["factor"] / (2.0 ** 30 if fmt in FIXED else 1.0)
+    print(f"{fmt} {response}, factor {factor:.7f}: {lo_in} to {hi_in} made, {lo_out} to {hi_out} {outside}")
+    assert isinstance(inside, dict) and outside == "out_of_range"
+```
+
+Where a shelf's poles stand is where its row's `g` is, not at the control's corner: with +24 dB
+a high shelf's are at a quarter of the rate when its corner is 0.147886 of it. What fixed point
+counts and where a design's numbers are taken (17.5, 17.6) are placed by the row's `g` for that
+reason.
+
+### 17.5 What fixed point counts over a range
+
+A fixed-point `svf_design` counts the sums of magnitudes of its states and joints at its one
+corner and refuses a design that could pass their limits (10.5). A control moves the corner, and
+the sums rise with it, with narrow peaks where the row's `g` is the tangent of π p/q for a small
+fraction p/q of the rate: at a quarter of the rate one section's larger sum is 2Q exactly, 10 %
+above its sides a 64th of an octave away at Q 100 (`control.md` 6.6). So `from_spec()` counts a
+range at:
+
+- its two ends;
+- two points to the octave, counted down from the upper end;
+- each corner inside the range at which the row's `g` is the tangent of π p/q, q up to 24, of
+  which there are 89 below a half, and a point a 64th of an octave either side of each, a side
+  point inside the range counted whether or not its fraction is.
+
+Each point is a control's word, and its sums are of the fit's `g` at that word times the factor,
+which is what the stage will run. For a range of one point that is `svf_design`'s count at the
+fit's word, compared with the limits as it is there. For a wider range the largest sum is raised
+by 1/16 first, the margin for what lies between the points: the design's search found the count
+short by at most 5.43 % over 252 designs, past the 1/32 it had first and under 1/16 (S75). So a
+range of two words is refused where the one point beside it is accepted, which is the margin's
+own step. The battery's search through `from_spec()` at 1,920 corners to the octave finds no
+accepted range holding a corner that `from_spec()` refuses alone (CAT-SVF-CONTROLLED-DESIGN-004).
+The witness that moved the margin is a q15 morph of two sections at a resonance of 0.977515 and a
+position of 0.08, which 1/32 accepted over 0.053785 to 0.254925 of the rate with a steady corner
+past its limit:
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-CONTROLLED-DESIGN-U02)
+witness_spec = spec("morph", 0.1, 0.7071, resonance=0.977515, position=0.08)
+witness_over = lib.svf_controlled_make("q15", 2, witness_spec, 0.053785, 0.254925)
+witness_at = lib.svf_controlled_make("q15", 2, witness_spec)
+print(f"the q15 morph over 0.053785 to 0.254925 of the rate: {witness_over}; at its rest corner 0.1 alone: "
+      f"{'made' if isinstance(witness_at, dict) else witness_at}")
+assert witness_over == "out_of_range" and isinstance(witness_at, dict)
+```
+
+The count is most of what a ranged `from_spec()` costs, and it is the design's, not a constant:
+each point runs the cascade's responses over its practical tail (10.5). The ratchet brackets the
+worst call of a set of designs and three q31 low-passes alone (`bench/icount/design_main.cpp`):
+
+```{code-cell} ipython3
+# A record: the ratchet's baselines, Bench run 48650692988 (bench/README.md), on the Cortex-M33.
+RANGED_ROWS = {
+    "callmax_design_svf_ranged": "float: the worst of six designs over a range",
+    "callmax_design_svf_ranged_double": "double: the same, in software on this core",
+    "callmax_design_svf_ranged_q31": "q31: the same, the count among it",
+    "callmax_design_svf_ranged_count_short": "q31 low-pass over 0.01 to 0.4, Q 0.7071",
+    "callmax_design_svf_ranged_count_sharp": "q31 low-pass over 0.01 to 0.4, Q 20",
+    "callmax_design_svf_ranged_count_lowest": "q31 low-pass over 1e-4 to 0.01, Q 100",
+}
+for row, what in RANGED_ROWS.items():
+    print(f"{BASELINES['m33'][row]:>15,}  {what}")
+```
+
+A design needed cheaply is made ahead, at build time or on another thread, and given to
+`from_table()`, as the designed filter's are (P7).
+
+### 17.6 What a controlled design reports
+
+A design reports a latency, its deviation, two tails and a residue. A controlled design reports
+each over its range, at its report points: the range's two ends, two points to the octave counted
+down from the upper end, and the corner at which the row's `g` is 1 where the range holds it, a
+quarter of the rate for every response but a shelf. Its latency is nominal at the rest corner and
+its deviation the least that covers the latency band of the design at each point; its tails and
+its residue are the largest there, in fixed point those of the words at each point's control
+(CAT-SVF-CONTROLLED-DESIGN-006). A flush holds the control, so the stage is steady through its
+tail somewhere in the range. The point where `g` is 1 is there because a band-pass's delay is
+least near a quarter of the rate, so the two ends alone do not cover it, and because the residue
+at a deadbeat row is the largest. The cell makes the requirement's two examples:
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-CONTROLLED-DESIGN-U03)
+for rest in (0.05, 0.45):
+    bp = lib.svf_controlled_make("float", 1, spec("bandpass", rest, 10.0), 0.05, 0.45)
+    print(f"band-pass, Q 10, over 0.05 to 0.45, at rest at {rest}: {bp['latency_deviation']:.3f} frames of deviation")
+    assert abs(bp["latency_deviation"] - 54.852) < 5e-3
+lp = lib.svf_controlled_make("float", 1, spec("lowpass", 0.001, 10.0), 0.001, 0.1)
+print(f"low-pass, Q 10, over 0.001 to 0.1, at rest at 0.001: {lp['latency_deviation']:.3f}")
+assert abs(lp["latency_deviation"] - 3167.204) < 5e-3
+```
+
+Each number is the largest over the points, not over the range (CAT-SVF-CONTROLLED-DESIGN-007).
+The worst the battery found is a band-pass of Q 0.5 over 0.2119 to 0.42379 of the rate at rest at
+its upper end, whose corner 0.37623 needs 7 % more deviation than the points report; four points
+to the octave would leave 1.93 %, sixteen 0.14 %, each a design's worth of work, and sixteen would
+still leave a cascade's residue short (S60, S65). The cell measures it:
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-CONTROLLED-DESIGN-U03)
+miss = lib.svf_controlled_make("float", 1, spec("bandpass", 0.42379, 0.5), 0.2119, 0.42379)
+there = lib.svf_make("float", 1, spec("bandpass", 0.37623, 0.5))
+needs = abs(there["nominal_latency"] - miss["nominal_latency"]) + there["latency_deviation"]
+print(f"reported {miss['latency_deviation']:.4f} frames of deviation; the corner 0.37623 needs {needs:.4f}, "
+      f"{100.0 * (needs / miss['latency_deviation'] - 1.0):.2f} % more")
+assert abs(miss["latency_deviation"] - 1.3727) < 1e-4 and abs(needs - 1.4688) < 1e-4
+```
+
+### 17.7 A frame
+
+A frame of the controlled stage, in `frames_of`, in this order:
+
+1. Where a ramp runs, its frames left step down and each section's row and the factor are 8.1's
+   words at that count; on the ramp's last frame the clamp becomes the new design's range.
+2. The frame's control is read and kept as the held value, then clamped (17.3).
+3. `g` is the fit of the clamped control times the factor (17.2), and replaces each section's
+   row's `g`.
+4. Each section's `a1` and `a2` are derived from `g` and the row's `k`. In `float` and `double`
+   by 13.1's `svf_derived`. In fixed point by 10.4's reciprocal, by three cases: where the
+   divisor is the frame before's, the frame before's `a1` is kept; where it moved by at most
+   1/256 of itself, two Newton steps from it; else the quotient and one step. The first case is
+   what makes a control at rest the same filter every frame (CAT-SVF-036).
+5. Each channel goes through the sections as the designed stage's frame does, 13.1's or 13.3's.
+
+So a control that has not moved since the reset is the designed stage of the fit's `g`, and
+where the fit and the designer's `tan` give one word, as in q31 at 1e-4, 0.01 and 0.1 of the
+rate, it is the designed stage bit for bit; where they do not, the two outputs differ by the
+corner's error times the design's slope there (CAT-SVF-037). The cell holds a q31 low-pass of
+Q 10 at each of those corners against the designed stage, on a sine at its corner:
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-U07, CAT-SVF-U08)
+for corner in (1e-4, 0.01, 0.1):
+    s = spec("lowpass", corner, 10.0)
+    held = lib.svf_controlled_make("q31", 1, s)
+    x = np.round(0.09 * np.sin(2.0 * np.pi * corner * np.arange(20000)) * 2.0 ** 31)
+    y_held, _ = lib.svf_controlled_run("q31", 1, [(0, s, 0.0, 0.0)], x, np.full(len(x), held["rest"]))
+    y_designed = lib.svf_run("q31", 1, [(0, s)], x)
+    same_word = lib.svf_fit("q31", [held["rest"]])[0] == made("q31", "lowpass", corner, q=10.0)["rows"][0][0]
+    print(f"{corner}: the fit's word and the designer's the same: {same_word}; the outputs the same bits: "
+          f"{np.array_equal(y_held, y_designed)}")
+    assert same_word and np.array_equal(y_held, y_designed)
+```
+
+**Its cost.** The ratchet runs 12,800 frames of a Butterworth low-pass of two sections under a
+control at rest, a slow sweep and a fast one, and the designed filter inside one ramp
+(`bench/icount/svf_control_main.cpp`, `bench/README.md`, "A cutoff at signal rate"):
+
+```{code-cell} ipython3
+# A record: the ratchet's baselines, Bench run 48659255941 (bench/README.md), instructions a frame
+# (Hexagon's in packets) at one channel, over 12,800 frames.
+CONTROL_ROWS = ("svf_ctl_rest_f32_1", "svf_ctl_fast_f32_1", "svf_long_ramp_f32_1", "svf_ctl_rest_q31_1",
+                "svf_ctl_slow_q31_1", "svf_ctl_fast_q31_1", "svf_long_ramp_q31_1", "svf_ctl_rest_q15_1",
+                "svf_ctl_fast_q15_1")
+print(f"{'':22}" + "".join(f"{key:>11}" for key in KEYS))
+for row in CONTROL_ROWS:
+    print(f"{row:22}" + "".join(f"{BASELINES[key][row] / 12800:>11.1f}" for key in KEYS))
+```
+
+In `float` a frame costs the same wherever the control is, the fit and a frame's division being
+the same work at any corner, and less than the designed filter's inside a ramp, which steps five
+words a section. In fixed point a moving control costs more than one at rest: a section's
+reciprocal is kept while its divisor holds, two Newton steps follow it while it moves by at most a
+256th, and the quotient is taken again past that, so a control at audio rate costs a division a
+section a frame, and near Nyquist any moving control does.
+
+### 17.8 A moving control
+
+The count of 17.5 is of a filter at rest at each `g`. Under a moving control with an input no
+bound is known, as none is for a moving design (8.4): a state can pass the largest steady sum the
+count saw and reach its limit, where the kernel saturates, and with the control then held and no
+input it comes back (CAT-SVF-038). The hardest control the design's search found over 0.0002 to
+0.498 of Nyquist repeats every 44 frames: a frame at the upper end, twenty at the lower and a
+frame at the upper end again, the input at full scale of one sign and then of the other. The cell
+drives q31 low-passes over that range with it for 60,000 frames, then holds the control at the
+upper end with zero input; beside each, the largest steady sum of either state at the corners of
+the top two octaves, where the sums rise toward the upper end, from the model:
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-U08)
+def largest_steady_sum(q, corners=120, frames=40000):
+    """The model: the largest sum of magnitudes of either state of a low-pass of Q `q` at rest,
+    over an impulse's response, at corners of the two octaves below 0.249 of the rate."""
+    g = np.tan(np.pi * 0.249 * 0.25 ** (np.arange(corners + 1) / corners))
+    a1 = 1.0 / (1.0 + g * (g + 1.0 / q))
+    a2 = g * a1
+    ic1, ic2, s1, s2 = (np.zeros_like(g) for _ in range(4))
+    for n in range(frames):
+        v1 = a1 * ic1 + a2 * ((1.0 if n == 0 else 0.0) - ic2)
+        v2 = ic2 + g * v1
+        ic1, ic2 = 2.0 * v1 - ic1, 2.0 * v2 - ic2
+        s1 += np.abs(ic1)
+        s2 += np.abs(ic2)
+    return float(max(s1.max(), s2.max()))
+
+
+phase = np.arange(60000) % 44
+upper = np.isin(phase, (0, 21, 22, 43))
+drive = np.where(phase < 22, -2.0 ** 31, 2.0 ** 31 - 1.0)
+for q in (93.0, 90.0, 85.0):
+    s = spec("lowpass", 0.1, q)
+    d = lib.svf_controlled_make("q31", 1, s, 0.0001, 0.249)
+    control = np.concatenate([np.where(upper, d["highest"], d["lowest"]), np.full(400000, d["highest"])])
+    y, top = lib.svf_controlled_run("q31", 1, [(0, s, 0.0001, 0.249)], np.concatenate([drive, np.zeros(400000)]),
+                                    control)
+    steady = largest_steady_sum(q)
+    still = np.nonzero(y[60000:])[0]
+    print(f"Q {q:g}: the states reach {top:.2f} full scales where the largest steady sum is {steady:.2f} "
+          f"({100.0 * (top / steady - 1.0):+.1f} %); held with no input, the output is 0 from frame "
+          f"{int(still[-1]) + 1 if len(still) else 0:,}")
+    assert top <= LAYOUT["q31"]["state_limit"] and (top == LAYOUT["q31"]["state_limit"] if q > 92.0
+                                                    else top > 1.05 * steady)
+    assert len(still) == 0 or still[-1] < 300000
+```
+
+A ramp's words are no design's either: a design set whose range does not meet the clamp steps `g`
+at the ramp's first frame to the new range's nearest end while `k` is still the old design's, and
+the battery's ramp of 1,048,576 frames in q31, from a low-pass of Q 60 over 0.01 to 0.1 of the
+rate to one of Q 2 over 0.45 to 0.49, takes the states to their limit for 13,594 frames, which they
+never pass (CAT-SVF-039). In `float` a `g` no design holds, up to 3,183 at the top of the range,
+leaves the damping of a frame's words within 3.743 % of `k a2` at a `k` of 0.01, and the kernel's
+own test refuses none (CAT-SVF-040).
+
+A control at audio rate makes the filter a filter of no one response: its output has components
+at sums and differences of the input's frequencies and the control's, which nothing band-limits.
+That has no value a test could pin, so it is said here and on the card, and not required.

@@ -2,7 +2,9 @@
 /// @brief The design bridge's state-variable filter: designs made by `svf_design::from_spec()` in any
 /// format and section count, a stage run over a signal with its design changed at given frames,
 /// from given states and with what it holds recorded, and the kernel's own pieces (the derived
-/// pair and the damping check, the fixed reciprocal and its Newton step), for design/svf.md.
+/// pair and the damping check, the fixed reciprocal and its Newton step), for design/svf.md; and
+/// the stage whose corner a control sets: its design over a range, the stage run under a control
+/// with its design changed at given frames, and the fit of `g`.
 /// Two alternatives the design set aside are here too, each saying so: `tan(pi f)` in one form in
 /// float, and a float direct form; and `biquad`, the stage a redesign's transient is measured
 /// beside.
@@ -24,6 +26,7 @@
 #include "catenae/biquad.h"
 #include "catenae/detail/svf_kernel.h"
 #include "catenae/sample_format.h"
+#include "catenae/svf_controlled_design.h"
 #include "catenae/svf_design.h"
 
 /// A spec as the notebook writes it: svf_spec's members, the response by its number.
@@ -47,6 +50,23 @@ struct catenae_design_svf_made {
     double tail_frames;
     double practical_tail_frames;
     double flush_residue;
+};
+
+
+/// What a controlled design holds beside its design at rest: the clamp's two control values, the
+/// rest's and a shelf's factor (a control's value, or a q31 word and a Q2.30 factor in fixed
+/// point), and the numbers over its range.
+struct catenae_design_svf_controlled {
+    catenae_design_svf_made inner;
+    double                  lowest;
+    double                  highest;
+    double                  rest;
+    double                  factor;
+    double                  nominal_latency;
+    double                  latency_deviation;
+    double                  tail_frames;
+    double                  practical_tail_frames;
+    double                  flush_residue;
 };
 
 
@@ -76,6 +96,15 @@ CATENAE_DESIGN_EXPORT void catenae_design_svf_direct_form(const double* b, const
                                                           double* y);
 CATENAE_DESIGN_EXPORT int  catenae_design_svf_biquad_redesign(double from_f, double to_f, double q, std::size_t change,
                                                               const double* x, std::size_t frames, double* y);
+CATENAE_DESIGN_EXPORT int  catenae_design_svf_controlled_make(int format, int sections,
+                                                              const catenae_design_svf_spec* spec, double lowest,
+                                                              double highest, catenae_design_svf_controlled* out);
+CATENAE_DESIGN_EXPORT int  catenae_design_svf_controlled_run(int format, int sections,
+                                                             const catenae_design_svf_spec* specs, const double* lowest,
+                                                             const double* highest, const std::size_t* at,
+                                                             std::size_t count, const double* x, const double* control,
+                                                             std::size_t frames, double* y, double* largest_state);
+CATENAE_DESIGN_EXPORT int  catenae_design_svf_fit(int format, std::size_t n, const double* control, double* g);
 
 
 namespace catenae_design {
@@ -450,6 +479,155 @@ namespace catenae_design {
             }
         };
 
+        /// What a design holds, into `out`: each section's row and derived pair, and its numbers.
+        template <typename S, std::size_t Sections>
+        void held_of(const catenae::svf_design<S, Sections>& d, catenae_design_svf_made& out) noexcept {
+            out = catenae_design_svf_made{};
+            for (std::size_t s = 0; s < Sections; ++s) {
+                for (std::size_t j = 0; j < 5; ++j) {
+                    out.rows[s][j] = static_cast<double>(d.rows()[s][j]);
+                }
+                for (std::size_t j = 0; j < 2; ++j) {
+                    out.derived[s][j] = static_cast<double>(d.derived()[s][j]);
+                }
+            }
+            const catenae::svf_numbers& n = d.numbers();
+            out.nominal_latency           = static_cast<double>(n.nominal_latency);
+            out.latency_deviation         = static_cast<double>(n.latency_deviation);
+            out.tail_frames               = static_cast<double>(n.tail_frames);
+            out.practical_tail_frames     = static_cast<double>(n.practical_tail_frames);
+            out.flush_residue             = static_cast<double>(n.flush_residue);
+        }
+
+        /// A range in the designer's type, its corners in cycles per sample (0: the spec's own).
+        template <typename S>
+        catenae::svf_control_range<S> range_of(double lowest, double highest) noexcept {
+            using real = typename catenae::svf_control_range<S>::real;
+            return catenae::svf_control_range<S>{}
+                .with_lowest_frequency(static_cast<real>(lowest))
+                .with_highest_frequency(static_cast<real>(highest));
+        }
+
+        template <typename S, std::size_t Sections>
+        int controlled_make(const catenae_design_svf_spec& in, double lowest, double highest,
+                            catenae_design_svf_controlled& out) noexcept {
+            if (!valid(in)) {
+                return status_invalid_argument;
+            }
+            const auto made =
+                catenae::svf_controlled_design<S, Sections>::from_spec(spec_of<S>(in), range_of<S>(lowest, highest));
+            if (!made) {
+                return static_cast<int>(made.error());
+            }
+            out = catenae_design_svf_controlled{};
+            held_of<S, Sections>(made->design(), out.inner);
+            out.lowest                    = static_cast<double>(made->lowest());
+            out.highest                   = static_cast<double>(made->highest());
+            out.rest                      = static_cast<double>(made->rest());
+            out.factor                    = static_cast<double>(made->factor());
+            const catenae::svf_numbers& n = made->numbers();
+            out.nominal_latency           = static_cast<double>(n.nominal_latency);
+            out.latency_deviation         = static_cast<double>(n.latency_deviation);
+            out.tail_frames               = static_cast<double>(n.tail_frames);
+            out.practical_tail_frames     = static_cast<double>(n.practical_tail_frames);
+            out.flush_residue             = static_cast<double>(n.flush_residue);
+            return status_ok;
+        }
+
+        /// The largest magnitude of a mono stage's states: in full scales of the sample in fixed
+        /// point, the value itself where it floats.
+        template <typename State>
+        double largest_of(const State& ic) noexcept {
+            double largest = 0.0;
+            for (const auto& section : ic) {
+                for (const auto v : section) {
+                    const double a = std::fabs(static_cast<double>(v));
+                    largest        = a > largest ? a : largest;
+                }
+            }
+            return largest;
+        }
+
+        /// A mono controlled stage over `x`, a frame at a time, `control[f]` its control's value at
+        /// frame f, its design `specs[0]` over [`lowest[0]`, `highest[0]`] from frame 0 and
+        /// `specs[i]` over its range from frame `at[i]`; the largest magnitude its states reach into
+        /// `largest_state` where it is not null.
+        template <typename S, std::size_t Sections>
+        int controlled_run(const catenae_design_svf_spec* specs, const double* lowest, const double* highest,
+                           const std::size_t* at, std::size_t count, const double* x, const double* control,
+                           std::size_t frames, double* y, double* largest_state) noexcept {
+            using stage_t      = catenae::svf<S, 1, Sections, catenae::svf_control::frequency>;
+            using design_t     = catenae::svf_controlled_design<S, Sections>;
+            using value_type   = catenae::storage_t<S>;
+            using control_type = catenae::detail::svf_control_t<S>;
+            if (count == 0 || at[0] != 0) {
+                return status_invalid_argument;
+            }
+            std::vector<design_t> designs;
+            designs.reserve(count);
+            for (std::size_t i = 0; i < count; ++i) {
+                if (!valid(specs[i]) || (i > 0 && at[i] < at[i - 1])) {
+                    return status_invalid_argument;
+                }
+                const auto made = design_t::from_spec(spec_of<S>(specs[i]), range_of<S>(lowest[i], highest[i]));
+                if (!made) {
+                    return static_cast<int>(made.error());
+                }
+                designs.push_back(*made);
+            }
+            double scale = 1.0;
+            if constexpr (catenae::format_traits<S>::is_fixed_point) {
+                using state = catenae::detail::svf_state_t<S>;
+                scale =
+                    std::ldexp(1.0, 8 * static_cast<int>(sizeof(state)) - 1 - catenae::detail::k_svf_headroom<state>);
+            }
+            stage_t                     stage(designs[0]);
+            typename stage_t::state     st{};
+            typename stage_t::workspace ws{};
+            stage.reset(st);
+            double      largest = 0.0;
+            std::size_t next    = 1;
+            for (std::size_t frame = 0; frame < frames; ++frame) {
+                while (next < count && at[next] <= frame) {
+                    stage.set_design(designs[next]);
+                    ++next;
+                }
+                const value_type   in  = sample_of<S>(x[frame]);
+                const control_type c   = static_cast<control_type>(control[frame]);
+                value_type         out = in;
+                if (stage.run(st, ws, catenae::span<const value_type>(&in, 1), catenae::span<value_type>(&out, 1),
+                              catenae::span<const control_type>(&c, 1))
+                    != 1) {
+                    return status_size_mismatch;
+                }
+                y[frame]         = static_cast<double>(out);
+                const double now = largest_of(st.ic[0]) / scale;
+                largest          = now > largest ? now : largest;
+            }
+            if (largest_state != nullptr) {
+                *largest_state = largest;
+            }
+            return status_ok;
+        }
+
+        template <typename S, std::size_t Sections>
+        struct controlled_make_call {
+            static int call(const catenae_design_svf_spec& in, double lowest, double highest,
+                            catenae_design_svf_controlled& out) noexcept {
+                return controlled_make<S, Sections>(in, lowest, highest, out);
+            }
+        };
+
+        template <typename S, std::size_t Sections>
+        struct controlled_run_call {
+            static int call(const catenae_design_svf_spec* specs, const double* lowest, const double* highest,
+                            const std::size_t* at, std::size_t count, const double* x, const double* control,
+                            std::size_t frames, double* y, double* largest_state) noexcept {
+                return controlled_run<S, Sections>(specs, lowest, highest, at, count, x, control, frames, y,
+                                                   largest_state);
+            }
+        };
+
     } // namespace
 
 } // namespace catenae_design
@@ -611,4 +789,52 @@ CATENAE_DESIGN_EXPORT int catenae_design_svf_biquad_redesign(double from_f, doub
         y[i] = static_cast<double>(out[i]);
     }
     return catenae_design::status_ok;
+}
+
+
+/// Makes the design `spec` asks for over the range [`lowest`, `highest`] in cycles per sample, in
+/// `format` with `sections` sections.
+CATENAE_DESIGN_EXPORT int catenae_design_svf_controlled_make(int format, int sections,
+                                                             const catenae_design_svf_spec* spec, double lowest,
+                                                             double highest, catenae_design_svf_controlled* out) {
+    return catenae_design::dispatch<catenae_design::controlled_make_call>(format, sections, *spec, lowest, highest,
+                                                                          *out);
+}
+
+
+/// Runs a mono controlled stage over `x` under `control`, its designs from the frames `at`.
+CATENAE_DESIGN_EXPORT int catenae_design_svf_controlled_run(int format, int sections,
+                                                            const catenae_design_svf_spec* specs, const double* lowest,
+                                                            const double* highest, const std::size_t* at,
+                                                            std::size_t count, const double* x, const double* control,
+                                                            std::size_t frames, double* y, double* largest_state) {
+    return catenae_design::dispatch<catenae_design::controlled_run_call>(format, sections, specs, lowest, highest, at,
+                                                                         count, x, control, frames, y, largest_state);
+}
+
+
+/// The fit's `g` of `n` controls, fractions of Nyquist: in `float` or `double` of the value in
+/// that type, and in fixed point of a q31 word, its `g` a Q5.26 word.
+CATENAE_DESIGN_EXPORT int catenae_design_svf_fit(int format, std::size_t n, const double* control, double* g) {
+    using kind = catenae_design::format;
+    switch (static_cast<kind>(format)) {
+    case kind::f32:
+        for (std::size_t i = 0; i < n; ++i) {
+            g[i] = static_cast<double>(catenae::detail::svf_fit_g(static_cast<float>(control[i])));
+        }
+        return catenae_design::status_ok;
+    case kind::f64:
+        for (std::size_t i = 0; i < n; ++i) {
+            g[i] = catenae::detail::svf_fit_g(control[i]);
+        }
+        return catenae_design::status_ok;
+    case kind::q15:
+    case kind::q31:
+    case kind::q4_27:
+        for (std::size_t i = 0; i < n; ++i) {
+            g[i] = static_cast<double>(catenae::detail::svf_fit_g_q26(static_cast<std::int32_t>(control[i])));
+        }
+        return catenae_design::status_ok;
+    }
+    return catenae_design::status_invalid_argument;
 }

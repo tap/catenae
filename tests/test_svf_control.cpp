@@ -156,6 +156,7 @@ namespace {
     // gives the same output, its counts are exact, its arrival numbers hold, and any split into calls of
     // the frames and of the control with them gives the same bits.
     //
+    // @design(CAT-SVF-U08)
     // @relation(CAT-SVF-031, scope=function)
     TYPED_TEST(svf_control_formats, TheStageMeetsTheStageContractUnderAMovingControl) {
         using sample = TypeParam;
@@ -219,6 +220,7 @@ namespace {
     // run_held is run with the control repeating its last frame's value, and with the design's
     // rest corner before any frame.
     //
+    // @design(CAT-SVF-U08)
     // @relation(CAT-SVF-032, scope=function)
     TYPED_TEST(svf_control_formats, HeldIsRunRepeating) {
         using sample = TypeParam;
@@ -266,6 +268,7 @@ namespace {
     // control clamped so, bit for bit. In fixed point a control is a q31 word, and every word
     // outside the range, the most negative and 0 among them, is clamped the same way.
     //
+    // @design(CAT-SVF-U08)
     // @relation(CAT-SVF-033, scope=function)
     TYPED_TEST(svf_control_formats, AControlOutOfRangeOrNotANumberIsClamped) {
         using sample    = TypeParam;
@@ -391,6 +394,7 @@ namespace {
     // output under a control sweeping past every range is the output under the control clamped by
     // that rule frame by frame, bit for bit, in any calls.
     //
+    // @design(CAT-SVF-U08)
     // @relation(CAT-SVF-034, scope=function)
     TYPED_TEST(svf_control_formats, TheClampDuringARampIsTheIntersection) {
         using sample    = TypeParam;
@@ -774,6 +778,8 @@ namespace {
     // three of the sample's last bit in fixed point: a low-pass, a band-pass, an all-pass and a
     // notch at Q 0.7071 to 100 and the table's corners from 1e-4 of the rate. It prints each.
     //
+    // @design(CAT-SVF-U07)
+    // @design(CAT-SVF-U08)
     // @relation(CAT-SVF-037, scope=function)
     TEST(svf_control, AControlThatDoesNotMoveIsTheDesignWithinTheCornersErrorInQ31) {
 #if defined(CATENAE_TEST_EMULATED)
@@ -1090,6 +1096,7 @@ namespace {
     // outside the designer's bounds or not holding the spec's corner; and a shelf's range either of
     // whose ends, its row's `g` times or over the root of its gain, leaves the designer's bounds.
     //
+    // @design(CAT-SVF-CONTROLLED-DESIGN-U01)
     // @relation(CAT-SVF-CONTROLLED-DESIGN-002, scope=function)
     TYPED_TEST(svf_control_formats, WhatMakeRefusesOverARange) {
         using sample       = TypeParam;
@@ -1130,6 +1137,7 @@ namespace {
     // rest corner to the nearest and then into them; a range of one point is the nearest word to
     // twice it. The words of a range are those of each of its ends alone.
     //
+    // @design(CAT-SVF-CONTROLLED-DESIGN-U01)
     // @relation(CAT-SVF-CONTROLLED-DESIGN-003, scope=function)
     TEST(svf_control, AFixedRangesWordsAreItsEndsRounded) {
         const auto check = [](double lowest, double highest, double rest) {
@@ -1296,6 +1304,7 @@ namespace {
     // margin of 1/32 accepted over 0.053785 to 0.254925 of the rate and which is refused there,
     // and a low-pass of Q 22. It prints what each search tried.
     //
+    // @design(CAT-SVF-CONTROLLED-DESIGN-U02)
     // @relation(CAT-SVF-CONTROLLED-DESIGN-004, scope=function)
     TEST(svf_control, NoAcceptedRangeHoldsACornerMakeRefusesInQ15) {
         const auto witness =
@@ -1314,6 +1323,7 @@ namespace {
     // The same search in q31: a low-pass of Q 91, and a high shelf of +24 dB at Q 91, whose
     // fractions are counted where its row's `g` is at them. It prints what each tried.
     //
+    // @design(CAT-SVF-CONTROLLED-DESIGN-U02)
     // @relation(CAT-SVF-CONTROLLED-DESIGN-004, scope=function)
     TEST(svf_control, NoAcceptedRangeHoldsACornerMakeRefusesInQ31) {
         promise_holds("q31 low-pass, Q 91", promise_search<q31, 1>(spec<q31>(svf_response::lowpass, 0.1, 91.0), 0.05,
@@ -1328,6 +1338,7 @@ namespace {
     // The same search over cascades of two sections: a q31 morph at a resonance of 1 and a
     // position of 0.34, and a q15 band-pass at a resonance of 0.97. It prints what each tried.
     //
+    // @design(CAT-SVF-CONTROLLED-DESIGN-U02)
     // @relation(CAT-SVF-CONTROLLED-DESIGN-004, scope=function)
     TEST(svf_control, NoAcceptedRangeOfACascadeHoldsACornerMakeRefuses) {
 #if defined(CATENAE_TEST_EMULATED)
@@ -1358,6 +1369,7 @@ namespace {
     // `g`, never falling from a word to the next. In double, where long double holds the tangent
     // to 2^-63, over 2,000,000 doubles from 2e-5 to 0.99998: within 4.4 of 2^-53. It prints each.
     //
+    // @design(CAT-SVF-U07)
     // @relation(CAT-SVF-CONTROLLED-DESIGN-009, scope=function)
     TEST(svf_control, TheFitIsTheTangentWithinItsError) {
 #if defined(CATENAE_TEST_EMULATED)
@@ -1460,6 +1472,7 @@ namespace {
     // that corner. A band-pass of Q 10 over 0.05 to 0.45 of the rate reports 54.852 frames of
     // deviation, resting at either end. It prints the examples.
     //
+    // @design(CAT-SVF-CONTROLLED-DESIGN-U03)
     // @relation(CAT-SVF-CONTROLLED-DESIGN-006, scope=function)
     TYPED_TEST(svf_control_formats, WhatAControlledDesignReportsIsTheLargestOverItsPoints) {
         using sample = TypeParam;
@@ -1540,6 +1553,7 @@ namespace {
     // +24 dB down only to the corner whose `g` over it is its least. from_spec() accepts a range to just inside that
     // corner and refuses one past it. It prints the two corners.
     //
+    // @design(CAT-SVF-CONTROLLED-DESIGN-U01)
     // @relation(CAT-SVF-CONTROLLED-DESIGN-005, scope=function)
     TYPED_TEST(svf_control_formats, AShelfsRangeIsNarrowerByItsFactor) {
         using sample    = TypeParam;
@@ -1587,6 +1601,7 @@ namespace {
     // all-pass of four sections over 0.2 to 0.3 has a residue 1.040 times what it reports; and the
     // shelves' tails are short by at most a frame. In float; it prints each.
     //
+    // @design(CAT-SVF-CONTROLLED-DESIGN-U03)
     // @relation(CAT-SVF-CONTROLLED-DESIGN-007, scope=function)
     TEST(svf_control, WhatTheReportPointsMiss) {
 #if defined(CATENAE_TEST_EMULATED)
@@ -1657,6 +1672,7 @@ namespace {
     // the rest outside the ends, the highest at or above Nyquist (in fixed point above from_spec()'s
     // highest word), a factor not positive, or numbers not finite.
     //
+    // @design(CAT-SVF-CONTROLLED-DESIGN-U01)
     // @relation(CAT-SVF-CONTROLLED-DESIGN-008, scope=function)
     TEST(svf_control, FromTableRefusesWhatMakeWouldNotHold) {
         const auto d = ranged<float, 1>(spec<float>(svf_response::lowpass, 0.05), 0.01, 0.2);

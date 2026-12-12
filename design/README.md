@@ -64,7 +64,7 @@ and each of the rest when its component next changes in design, or by C9.
 
 | Notebook | Headers | What they own | Met | When |
 |---|---|---|---|---|
-| `svf` | `svf.h`, `svf_design.h`, `svf_controlled_design.h` | `detail/svf_kernel.h`, `src/svf_design.cpp` | a (the tail counted to a level; the fixed-point headroom counted), b | Pilot, PR 3: written; the controlled design (D61), which reached main after it, still to write |
+| `svf` | `svf.h`, `svf_design.h`, `svf_controlled_design.h` | `detail/svf_kernel.h`, `src/svf_design.cpp` | a (the tail counted to a level; the fixed-point headroom counted), b | Pilot, PR 3: written; the controlled design (D61), which reached main after it, written as its section 17 |
 | `threads` | `handoff.h`, `mailbox.h`, `feeding.h`, `fed_by.h` | nothing else | d; e (`handoff`, SampleRateTap's ring, no literature cited) | Pilot, PR 3 |
 | `agc` | `agc.h`, `agc_design.h` | it declares the units of `detail/dynamics_kernel.h`, which it shares | b (a mean's floor carried inside its recursion) | PR 6 |
 | `dynamics` | `compressor.h`, `limiter.h`, `expander.h`, `dynamics_design.h` | `src/dynamics_design.cpp`; it cites the kernel's units | b | Later |

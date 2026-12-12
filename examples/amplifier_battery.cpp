@@ -50,7 +50,7 @@ namespace {
         EXPECT_TRUE(catenae_test::reset_ignores_storage(stage, 1000, sig));
         EXPECT_TRUE(catenae_test::counts_are_exact(stage, 2000, sig));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(stage, true, 64, sig));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(stage, 1500, sig));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(stage, 1500, sig));
     }
 
 

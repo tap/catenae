@@ -10,6 +10,11 @@ a const-qualified variable with static storage outside any function: at namespac
 static data member, in catenae's own headers and sources (include/, src/), as every
 translation unit of the compile database sees them, template instantiations included. Locals
 stay bare (clang-tidy's LocalConstantCase); the case of every name is clang-tidy's.
+
+A public member named as a contract's traits read it (`rests_at_zero`, `rate_ratio` and the
+rest of stage_traits.h's, analyzer_traits.h's and junction_traits.h's) is the type's public
+trait wherever it is declared, so a `detail` base that declares one for a stage declares it
+under the contract's name: the stage inherits it publicly.
 """
 import argparse
 import pathlib
@@ -22,6 +27,11 @@ CONSTANT = ('varDecl(hasGlobalStorage(), hasType(isConstQualified()), unless(has
 PUBLIC = 'unless(hasAncestor(namespaceDecl(hasName("detail")))), unless(isPrivate()), unless(isProtected())'
 PRIVATE = 'anyOf(isPrivate(), isProtected(), hasAncestor(namespaceDecl(hasName("detail"))))'
 PREFIXED = 'matchesName("::k_[^:]*$")'
+TRAITS = ("rate_ratio", "input_group", "max_shortfall", "max_lead", "output_quantum", "is_in_place",
+          "is_frame_synchronous", "has_exact_latency", "exact_latency", "rests_at_zero", "hop_frames",
+          "window_frames", "clocking", "capacity_frames", "largest_push")
+CONTRACT_TRAIT = ('unless(allOf(unless(isPrivate()), unless(isProtected()), '
+                  'matchesName("::(' + "|".join(TRAITS) + ')$")))')
 
 
 def main() -> int:
@@ -32,7 +42,7 @@ def main() -> int:
     files = common.path_regex(args.root, common.LIBRARY_DIRS)
     matchers = [
         CONSTANT.format(access=PUBLIC, name=PREFIXED, files=files, bind="public_constant_with_k_prefix"),
-        CONSTANT.format(access=PRIVATE, name=f"unless({PREFIXED})", files=files,
+        CONSTANT.format(access=PRIVATE, name=f"unless({PREFIXED}), {CONTRACT_TRAIT}", files=files,
                         bind="private_or_detail_constant_without_k_prefix"),
     ]
     found = common.clang_query(args.build, common.compile_db(args.build), matchers)

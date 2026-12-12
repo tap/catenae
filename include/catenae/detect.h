@@ -62,14 +62,14 @@ namespace detail {
     /// What a `Detect` is: a form, read by its parts, or not one, which the stage refuses.
     template <typename D>
     struct detect_form {
-        static constexpr bool is_form = false; ///< not a form
-        using filter_type             = detect::unfiltered;
+        static constexpr bool k_is_form = false; ///< not a form
+        using filter_type               = detect::unfiltered;
     };
 
     template <typename F>
     struct detect_form<detect::input<F>> {
-        static constexpr bool is_form = true; ///< a form
-        using filter_type             = F;    ///< its filter, or `detect::unfiltered`
+        static constexpr bool k_is_form = true; ///< a form
+        using filter_type               = F;    ///< its filter, or `detect::unfiltered`
     };
 
     /// Whether a form has a filter.
@@ -95,7 +95,7 @@ namespace detail {
     template <typename S, std::size_t Dc, typename D, std::size_t Chunk,
               detect_filter_kind = k_detect_filter_kind<typename detect_form<D>::filter_type>>
     struct detect_check {
-        static_assert(detect_form<D>::is_form,
+        static_assert(detect_form<D>::k_is_form,
                       "catenae: a dynamics stage's Detect is a detect form, detect::input<> or detect::input<F>");
         static_assert(Chunk >= 1, "catenae: a detector's chunk is at least one frame");
         using type = void;

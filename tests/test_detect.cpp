@@ -219,60 +219,70 @@ namespace {
 
     // @relation(CAT-DETECT-001, CAT-DETECT-002, CAT-DETECT-005, scope=function)
     TYPED_TEST(detect_formats, TheDefaultFormIsTheStageItWas) {
-        using S = TypeParam;
-        static_assert(std::is_same<compressor<S, 2>, compressor<S, 2, detect::input<>, 64>>::value, "the default");
-        static_assert(std::is_same<expander<S, 2>, expander<S, 2, detect::input<>, 64>>::value, "the default");
-        using level = typename compressor_design<S>::value_type;
-        static_assert(sizeof(typename catenae::stage_traits<compressor<S, 2>>::state) == 2 * sizeof(level),
+        using sample = TypeParam;
+        static_assert(std::is_same<compressor<sample, 2>, compressor<sample, 2, detect::input<>, 64>>::value,
+                      "the default");
+        static_assert(std::is_same<expander<sample, 2>, expander<sample, 2, detect::input<>, 64>>::value,
+                      "the default");
+        using level = typename compressor_design<sample>::value_type;
+        static_assert(sizeof(typename catenae::stage_traits<compressor<sample, 2>>::state) == 2 * sizeof(level),
                       "the detector's two values, nothing more");
+        static_assert(std::is_same<typename catenae::stage_traits<compressor<sample, 2>>::workspace,
+                                   catenae::no_workspace>::value,
+                      "no workspace");
+        static_assert(catenae::stage_traits<compressor<sample, 2>>::rests_at_zero, "at rest at zero");
         static_assert(
-            std::is_same<typename catenae::stage_traits<compressor<S, 2>>::workspace, catenae::no_workspace>::value,
+            std::is_same<typename catenae::stage_traits<expander<sample, 2>>::workspace, catenae::no_workspace>::value,
             "no workspace");
-        static_assert(catenae::stage_traits<compressor<S, 2>>::rests_at_zero, "at rest at zero");
-        static_assert(
-            std::is_same<typename catenae::stage_traits<expander<S, 2>>::workspace, catenae::no_workspace>::value,
-            "no workspace");
-        static_assert(sizeof(compressor<S, 2>) == sizeof(compressor_design<S>), "the design alone");
-        static_assert(sizeof(expander<S, 2>) == sizeof(expander_design<S>), "the design alone");
-        using F = pass<detected_t<S>, 2>;
-        static_assert(!catenae::stage_traits<compressor<S, 2, detect::input<F>>>::rests_at_zero,
+        static_assert(sizeof(compressor<sample, 2>) == sizeof(compressor_design<sample>), "the design alone");
+        static_assert(sizeof(expander<sample, 2>) == sizeof(expander_design<sample>), "the design alone");
+        using passing = pass<detected_t<sample>, 2>;
+        static_assert(!catenae::stage_traits<compressor<sample, 2, detect::input<passing>>>::rests_at_zero,
                       "a filtered stage resets its filter");
-        static_assert(catenae::stage_traits<compressor<S, 2, detect::input<F>>>::has_exact_latency
-                          && catenae::stage_traits<compressor<S, 2, detect::input<F>>>::exact_latency
+        static_assert(catenae::stage_traits<compressor<sample, 2, detect::input<passing>>>::has_exact_latency
+                          && catenae::stage_traits<compressor<sample, 2, detect::input<passing>>>::exact_latency
                                  == catenae::ratio{0, 1},
                       "a filtered stage's latency is 0");
-        static_assert(catenae::stage_traits<expander<S, 2, detect::input<F>>>::exact_latency == catenae::ratio{0, 1},
+        static_assert(catenae::stage_traits<expander<sample, 2, detect::input<passing>>>::exact_latency
+                          == catenae::ratio{0, 1},
                       "a filtered stage's latency is 0");
     }
 
     // @relation(CAT-DETECT-002, CAT-DETECT-003, CAT-COMPRESSOR-008, CAT-EXPANDER-009, scope=function)
     TYPED_TEST(detect_exact_formats, AFilterThatChangesNothingIsNoFilter) {
-        using S       = TypeParam;
-        const auto cd = *compressor_design<S>::from_spec(deesser_spec().with_makeup_db(2.0));
-        const auto ed = *expander_design<S>::from_spec(gate_spec());
-        const auto x  = programme<S>(6000, 5);
-        const auto cu = run_over(compressor<S, 2>(cd), x, 2, 1);
-        const auto eu = run_over(expander<S, 2>(ed), x, 2, 1);
-        using P       = pass<detected_t<S>, 2>;
+        using sample  = TypeParam;
+        const auto cd = *compressor_design<sample>::from_spec(deesser_spec().with_makeup_db(2.0));
+        const auto ed = *expander_design<sample>::from_spec(gate_spec());
+        const auto x  = programme<sample>(6000, 5);
+        const auto cu = run_over(compressor<sample, 2>(cd), x, 2, 1);
+        const auto eu = run_over(expander<sample, 2>(ed), x, 2, 1);
+        using passing = pass<detected_t<sample>, 2>;
         for (const bool in_place : {false, true}) {
             for (std::uint32_t seed = 2; seed < 5; ++seed) {
                 EXPECT_TRUE(catenae_test::bit_equal(
-                    run_over(compressor<S, 2, detect::input<P>>(cd, P{}), x, 2, seed, in_place), cu));
+                    run_over(compressor<sample, 2, detect::input<passing>>(cd, passing{}), x, 2, seed, in_place), cu));
                 EXPECT_TRUE(catenae_test::bit_equal(
-                    run_over(compressor<S, 2, detect::input<P>, 1>(cd, P{}), x, 2, seed, in_place), cu));
+                    run_over(compressor<sample, 2, detect::input<passing>, 1>(cd, passing{}), x, 2, seed, in_place),
+                    cu));
                 EXPECT_TRUE(catenae_test::bit_equal(
-                    run_over(compressor<S, 2, detect::input<P>, 7>(cd, P{}), x, 2, seed, in_place), cu));
+                    run_over(compressor<sample, 2, detect::input<passing>, 7>(cd, passing{}), x, 2, seed, in_place),
+                    cu));
                 EXPECT_TRUE(catenae_test::bit_equal(
-                    run_over(expander<S, 2, detect::input<P>>(ed, P{}), x, 2, seed, in_place), eu));
+                    run_over(expander<sample, 2, detect::input<passing>>(ed, passing{}), x, 2, seed, in_place), eu));
                 EXPECT_TRUE(catenae_test::bit_equal(
-                    run_over(expander<S, 2, detect::input<P>, 7>(ed, P{}), x, 2, seed, in_place), eu));
-                if constexpr (!catenae::format_traits<S>::is_fixed_point || std::is_same<S, catenae::q4_27>::value) {
+                    run_over(expander<sample, 2, detect::input<passing>, 7>(ed, passing{}), x, 2, seed, in_place), eu));
+                if constexpr (!catenae::format_traits<sample>::is_fixed_point
+                              || std::is_same<sample, catenae::q4_27>::value) {
                     // Not in place: the filter reads the input and writes the workspace.
-                    using E = exchange<S, 2>;
+                    using exchanging = exchange<sample, 2>;
                     EXPECT_TRUE(catenae_test::bit_equal(
-                        run_over(compressor<S, 2, detect::input<E>, 5>(cd, E{}), x, 2, seed, in_place), cu));
+                        run_over(compressor<sample, 2, detect::input<exchanging>, 5>(cd, exchanging{}), x, 2, seed,
+                                 in_place),
+                        cu));
                     EXPECT_TRUE(catenae_test::bit_equal(
-                        run_over(expander<S, 2, detect::input<E>>(ed, E{}), x, 2, seed, in_place), eu));
+                        run_over(expander<sample, 2, detect::input<exchanging>>(ed, exchanging{}), x, 2, seed,
+                                 in_place),
+                        eu));
                 }
             }
         }
@@ -280,13 +290,13 @@ namespace {
 
     // @relation(CAT-DETECT-002, CAT-DETECT-003, CAT-COMPRESSOR-008, CAT-EXPANDER-009, scope=function)
     TYPED_TEST(detect_formats, TheHarnessHolds) {
-        using S  = TypeParam;
-        using D  = detected_t<S>;
-        using bq = catenae::biquad<D, 2>;
-        const bq   hp(*catenae::biquad_design<D>::from_spec(
+        using sample   = TypeParam;
+        using detected = detected_t<sample>;
+        using bq       = catenae::biquad<detected, 2>;
+        const bq   hp(*catenae::biquad_design<detected>::from_spec(
             catenae::biquad_spec{catenae::biquad_response::highpass, 5000.0 / k_rate, 0.7071, 0.0}));
-        const auto c = compressor<S, 2, detect::input<bq>>::from_spec(deesser_spec(), hp);
-        const auto e = expander<S, 2, detect::input<bq>, 9>::from_spec(gate_spec(), hp);
+        const auto c = compressor<sample, 2, detect::input<bq>>::from_spec(deesser_spec(), hp);
+        const auto e = expander<sample, 2, detect::input<bq>, 9>::from_spec(gate_spec(), hp);
         ASSERT_TRUE(c.has_value() && e.has_value());
         EXPECT_TRUE(catenae_test::reset_ignores_storage(*c));
         EXPECT_TRUE(catenae_test::counts_are_exact(*c));
@@ -297,41 +307,43 @@ namespace {
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(*e, true));
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(*e));
         // Silence in is silence out, whatever the filter holds.
-        const auto x = programme<S>(1000, 3);
+        const auto x = programme<sample>(1000, 3);
         auto       y = x;
-        y.resize(x.size() + 4000, raw<S>{0});
+        y.resize(x.size() + 4000, raw<sample>{0});
         const auto out = run_over(*c, y, 2, 4);
         for (std::size_t i = x.size(); i < out.size(); ++i) {
-            ASSERT_EQ(out[i], raw<S>{0}) << i;
+            ASSERT_EQ(out[i], raw<sample>{0}) << i;
         }
     }
 
     // @relation(CAT-DETECT-005, scope=function)
     TYPED_TEST(detect_formats, TheFilterIsHeldAndReached) {
-        using S           = TypeParam;
-        using D           = detected_t<S>;
-        using bq          = catenae::biquad<D, 2>;
-        const auto design = *catenae::biquad_design<D>::from_spec(
+        using sample      = TypeParam;
+        using detected    = detected_t<sample>;
+        using bq          = catenae::biquad<detected, 2>;
+        const auto design = *catenae::biquad_design<detected>::from_spec(
             catenae::biquad_spec{catenae::biquad_response::highpass, 5000.0 / k_rate, 0.7071, 0.0});
-        const auto other = *catenae::biquad_design<D>::from_spec(
+        const auto other = *catenae::biquad_design<detected>::from_spec(
             catenae::biquad_spec{catenae::biquad_response::highpass, 2000.0 / k_rate, 0.7071, 0.0});
-        const auto cd = *compressor_design<S>::from_spec(deesser_spec());
-        using C       = compressor<S, 2, detect::input<bq>>;
-        C          made_by_hand(cd, bq(design));
-        const auto made = C::from_spec(deesser_spec(), bq(design));
+        const auto cd             = *compressor_design<sample>::from_spec(deesser_spec());
+        using filtered_compressor = compressor<sample, 2, detect::input<bq>>;
+        filtered_compressor made_by_hand(cd, bq(design));
+        const auto          made = filtered_compressor::from_spec(deesser_spec(), bq(design));
         ASSERT_TRUE(made.has_value());
-        const auto x = programme<S>(3000, 8);
+        const auto x = programme<sample>(3000, 8);
         EXPECT_TRUE(catenae_test::bit_equal(run_over(*made, x, 2, 1), run_over(made_by_hand, x, 2, 1)));
         // The filter is the one given, and is changed in place.
         made_by_hand.filter().set_design(other);
-        EXPECT_TRUE(catenae_test::bit_equal(run_over(made_by_hand, x, 2, 1), run_over(C(cd, bq(other)), x, 2, 1)));
+        EXPECT_TRUE(catenae_test::bit_equal(run_over(made_by_hand, x, 2, 1),
+                                            run_over(filtered_compressor(cd, bq(other)), x, 2, 1)));
         EXPECT_FALSE(catenae_test::bit_equal(run_over(made_by_hand, x, 2, 1), run_over(*made, x, 2, 1)));
-        const C& held = made_by_hand;
+        const filtered_compressor& held = made_by_hand;
         static_assert(std::is_same<decltype(held.filter()), const bq&>::value, "const access");
-        using E = expander<S, 2, detect::input<bq>>;
-        E ex(*expander_design<S>::from_spec(gate_spec()), bq(design));
+        using filtered_expander = expander<sample, 2, detect::input<bq>>;
+        filtered_expander ex(*expander_design<sample>::from_spec(gate_spec()), bq(design));
         ex.filter().set_design(other);
-        EXPECT_TRUE(catenae_test::bit_equal(run_over(ex, x, 2, 1), run_over(E(ex.design(), bq(other)), x, 2, 1)));
+        EXPECT_TRUE(catenae_test::bit_equal(run_over(ex, x, 2, 1),
+                                            run_over(filtered_expander(ex.design(), bq(other)), x, 2, 1)));
     }
 
     // @relation(CAT-DETECT-006, scope=function)
@@ -404,31 +416,31 @@ namespace {
 
     // @relation(CAT-COMPRESSOR-009, scope=function)
     TYPED_TEST(deesser_formats, AHighPassInTheDetectorMakesADeEsser) {
-        using S                      = TypeParam;
-        using D                      = detected_t<S>;
+        using sample                 = TypeParam;
+        using detected               = detected_t<sample>;
         constexpr std::size_t frames = 4 * 48000;
         constexpr std::size_t a      = 3 * 48000;
-        const auto            cd     = *compressor_design<S>::from_spec(deesser_spec());
-        using bq                     = catenae::biquad<D, 2>;
-        const bq hp(*catenae::biquad_design<D>::from_spec(
+        const auto            cd     = *compressor_design<sample>::from_spec(deesser_spec());
+        using bq                     = catenae::biquad<detected, 2>;
+        const bq hp(*catenae::biquad_design<detected>::from_spec(
             catenae::biquad_spec{catenae::biquad_response::highpass, 5000.0 / k_rate, 0.7071, 0.0}));
         for (const unsigned seed : {7u, 11u}) {
-            const auto          speech_double = speech(frames, seed);
-            std::vector<raw<S>> x(speech_double.size());
+            const auto               speech_double = speech(frames, seed);
+            std::vector<raw<sample>> x(speech_double.size());
             for (std::size_t i = 0; i < x.size(); ++i) {
-                x[i] = in_format<S>(speech_double[i]);
+                x[i] = in_format<sample>(speech_double[i]);
             }
             std::vector<double> xs(x.size());
             for (std::size_t i = 0; i < x.size(); ++i) {
-                xs[i] = in_full_scales<S>(x[i]);
+                xs[i] = in_full_scales<sample>(x[i]);
             }
-            const auto          plain    = run_over(compressor<S, 2>(cd), x, 2, seed);
-            const auto          filtered = run_over(compressor<S, 2, detect::input<bq>>(cd, hp), x, 2, seed);
+            const auto          plain    = run_over(compressor<sample, 2>(cd), x, 2, seed);
+            const auto          filtered = run_over(compressor<sample, 2, detect::input<bq>>(cd, hp), x, 2, seed);
             std::vector<double> yp(x.size());
             std::vector<double> yf(x.size());
             for (std::size_t i = 0; i < x.size(); ++i) {
-                yp[i] = in_full_scales<S>(plain[i]);
-                yf[i] = in_full_scales<S>(filtered[i]);
+                yp[i] = in_full_scales<sample>(plain[i]);
+                yf[i] = in_full_scales<sample>(filtered[i]);
             }
             const double vowel_plain    = reduction_db(yp, xs, a, a + 12000);
             const double sibilant_plain = reduction_db(yp, xs, a + 12000, a + 24000);
@@ -506,7 +518,7 @@ namespace {
         // Through the stage: a filter that changes nothing moves q31's output, and the detector
         // stays within the bound's reduction wherever the level is at or above -100 dBFS.
         const auto cd = *compressor_design<catenae::q31>::from_spec(deesser_spec());
-        using P       = pass<catenae::q4_27, 2>;
+        using passing = pass<catenae::q4_27, 2>;
         std::vector<std::int32_t> x(2 * 4800);
         for (std::size_t f = 0; f < 4800; ++f) {
             const double level = -20.0 - 80.0 * static_cast<double>(f) / 4800.0;
@@ -514,7 +526,7 @@ namespace {
                 in_format<catenae::q31>(std::pow(10.0, level / 20.0) * std::sin(0.05 * static_cast<double>(f)));
         }
         const auto plain    = reductions(compressor<catenae::q31, 2>(cd), x, 2);
-        const auto filtered = reductions(compressor<catenae::q31, 2, detect::input<P>>(cd, P{}), x, 2);
+        const auto filtered = reductions(compressor<catenae::q31, 2, detect::input<passing>>(cd, passing{}), x, 2);
         double     worst    = 0.0;
         for (std::size_t f = 0; f < plain.size(); ++f) {
             worst = std::max(worst, std::fabs(plain[f] - filtered[f]) * k_db_per_q7_24);
@@ -530,17 +542,18 @@ namespace {
         const auto            spec   = compressor_spec{-30.0, 4.0, 6.0, 48.0, 4800.0, 0.0};
         const double          boost  = std::pow(10.0, 12.0 / 20.0);
         constexpr std::size_t frames = 48000;
-        using GF                     = catenae::gain<float, 2>;
-        using GQ                     = catenae::gain<catenae::q4_27, 2>;
+        using gain_float             = catenae::gain<float, 2>;
+        using gain_fixed             = catenae::gain<catenae::q4_27, 2>;
         const std::vector<float>        xf(2 * frames, 8.0f);
         const std::vector<std::int32_t> xq(2 * frames, std::int32_t{8} << 27);
-        const auto yf = run_over(compressor<float, 2, detect::input<GF>>(*compressor_design<float>::from_spec(spec),
-                                                                         GF(static_cast<float>(boost), 0u)),
-                                 xf, 2, 1);
-        const auto yq = run_over(
-            compressor<catenae::q4_27, 2, detect::input<GQ>>(*compressor_design<catenae::q4_27>::from_spec(spec),
-                                                             GQ(static_cast<std::int32_t>(boost * 134217728.0), 0u)),
-            xq, 2, 1);
+        const auto                      yf =
+            run_over(compressor<float, 2, detect::input<gain_float>>(*compressor_design<float>::from_spec(spec),
+                                                                     gain_float(static_cast<float>(boost), 0u)),
+                     xf, 2, 1);
+        const auto   yq        = run_over(compressor<catenae::q4_27, 2, detect::input<gain_fixed>>(
+                                     *compressor_design<catenae::q4_27>::from_spec(spec),
+                                     gain_fixed(static_cast<std::int32_t>(boost * 134217728.0), 0u)),
+                                          xq, 2, 1);
         const double cut_float = -20.0 * std::log10(static_cast<double>(yf.back()) / 8.0);
         const double cut_fixed = -20.0 * std::log10(static_cast<double>(yq.back()) / static_cast<double>(xq.back()));
         std::printf("[ measured ] +18 dBFS through +12 dB: float reduces by %.2f dB, Q4.27 by %.2f dB\n", cut_float,
@@ -548,14 +561,14 @@ namespace {
         const double low = 20.0 * std::log10(8.0 * boost / 16.0);
         EXPECT_NEAR(cut_float - cut_fixed, (1.0 - 1.0 / 4.0) * low, 0.05);
         // The expander reads its level low the same way, and so expands where float would not.
-        const auto es = expander_spec{40.0, 2.0, 0.0, 40.0, 0.0, 0u, 0.0};
-        const auto zf = run_over(expander<float, 2, detect::input<GF>>(*expander_design<float>::from_spec(es),
-                                                                       GF(static_cast<float>(boost), 0u)),
-                                 xf, 2, 1);
-        const auto zq = run_over(
-            expander<catenae::q4_27, 2, detect::input<GQ>>(*expander_design<catenae::q4_27>::from_spec(es),
-                                                           GQ(static_cast<std::int32_t>(boost * 134217728.0), 0u)),
-            xq, 2, 1);
+        const auto   es         = expander_spec{40.0, 2.0, 0.0, 40.0, 0.0, 0u, 0.0};
+        const auto   zf         = run_over(expander<float, 2, detect::input<gain_float>>(
+                                     *expander_design<float>::from_spec(es), gain_float(static_cast<float>(boost), 0u)),
+                                           xf, 2, 1);
+        const auto   zq         = run_over(expander<catenae::q4_27, 2, detect::input<gain_fixed>>(
+                                     *expander_design<catenae::q4_27>::from_spec(es),
+                                     gain_fixed(static_cast<std::int32_t>(boost * 134217728.0), 0u)),
+                                           xq, 2, 1);
         const double ecut_float = -20.0 * std::log10(static_cast<double>(zf.back()) / 8.0);
         const double ecut_fixed = -20.0 * std::log10(static_cast<double>(zq.back()) / static_cast<double>(xq.back()));
         std::printf("[ measured ] the expander at +40 dB: float cuts %.2f dB, Q4.27 %.2f dB\n", ecut_float, ecut_fixed);
@@ -638,34 +651,35 @@ namespace {
 
     // @relation(CAT-AGC-067, scope=function)
     TYPED_TEST(detect_agc_formats, TheDetectFormIsASecondSpellingOfTheWeighting) {
-        using S  = TypeParam;
-        using D  = detected_t<S>;
-        using bq = catenae::biquad<D, 2>;
-        static_assert(!std::is_same<catenae::agc<S, 2, bq>, catenae::agc<S, 2, detect::input<bq>>>::value,
+        using sample   = TypeParam;
+        using detected = detected_t<sample>;
+        using bq       = catenae::biquad<detected, 2>;
+        static_assert(!std::is_same<catenae::agc<sample, 2, bq>, catenae::agc<sample, 2, detect::input<bq>>>::value,
                       "a type of its own");
-        static_assert(!std::is_same<catenae::agc<S, 2>, catenae::agc<S, 2, detect::input<>>>::value,
+        static_assert(!std::is_same<catenae::agc<sample, 2>, catenae::agc<sample, 2, detect::input<>>>::value,
                       "a type of its own");
-        static_assert(std::is_same<typename catenae::agc<S, 2, detect::input<bq>>::weighting_type, bq>::value,
+        static_assert(std::is_same<typename catenae::agc<sample, 2, detect::input<bq>>::weighting_type, bq>::value,
                       "its weighting");
-        static_assert(sizeof(catenae::agc<S, 2, bq>) == sizeof(catenae::agc<S, 2, detect::input<bq>>), "the same");
-        static_assert(sizeof(typename catenae::stage_traits<catenae::agc<S, 2, bq>>::state)
-                          == sizeof(typename catenae::stage_traits<catenae::agc<S, 2, detect::input<bq>>>::state),
+        static_assert(sizeof(catenae::agc<sample, 2, bq>) == sizeof(catenae::agc<sample, 2, detect::input<bq>>),
+                      "the same");
+        static_assert(sizeof(typename catenae::stage_traits<catenae::agc<sample, 2, bq>>::state)
+                          == sizeof(typename catenae::stage_traits<catenae::agc<sample, 2, detect::input<bq>>>::state),
                       "the same state");
-        const bq   hp(*catenae::biquad_design<D>::from_spec(
+        const bq   hp(*catenae::biquad_design<detected>::from_spec(
             catenae::biquad_spec{catenae::biquad_response::highpass, 200.0 / k_rate, 0.7071, 0.0}));
         const auto spec = catenae::agc_spec{}.with_gate_frames(480.0).with_integration_frames(2400.0);
-        const auto a    = catenae::agc<S, 2, bq>::from_spec(spec, hp);
-        const auto b    = catenae::agc<S, 2, detect::input<bq>>::from_spec(spec, hp);
-        const auto c    = catenae::agc<S, 2>::from_spec(spec);
-        const auto d    = catenae::agc<S, 2, detect::input<>>::from_spec(spec);
+        const auto a    = catenae::agc<sample, 2, bq>::from_spec(spec, hp);
+        const auto b    = catenae::agc<sample, 2, detect::input<bq>>::from_spec(spec, hp);
+        const auto c    = catenae::agc<sample, 2>::from_spec(spec);
+        const auto d    = catenae::agc<sample, 2, detect::input<>>::from_spec(spec);
         ASSERT_TRUE(a.has_value() && b.has_value() && c.has_value() && d.has_value());
-        const auto x = programme<S>(20000, 9);
+        const auto x = programme<sample>(20000, 9);
         EXPECT_TRUE(catenae_test::bit_equal(run_over(*a, x, 2, 1), run_over(*b, x, 2, 1)));
         EXPECT_TRUE(catenae_test::bit_equal(run_over(*c, x, 2, 1), run_over(*d, x, 2, 1)));
         // A chain finds each by the spelling it was written with.
         const auto both = catenae::chain(*a) | *b;
-        using first     = catenae::agc<S, 2, bq>;
-        using second    = catenae::agc<S, 2, detect::input<bq>>;
+        using first     = catenae::agc<sample, 2, bq>;
+        using second    = catenae::agc<sample, 2, detect::input<bq>>;
         EXPECT_EQ(&catenae::stage<first>(both), &catenae::stage<0>(both));
         EXPECT_EQ(&catenae::stage<second>(both), &catenae::stage<1>(both));
     }

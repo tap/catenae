@@ -1393,6 +1393,7 @@ ctest --test-dir build-size -L link_gate
 | `baselines.json`: `callmax_design_svf_ranged`, `_ranged_double`, `_ranged_q31` and the three `callmax_design_svf_ranged_count_` workloads, every key but `host`; `ceilings.json`: the probe set `svf_control`, every key but `host` | Bench run [48650692988](https://github.com/tap/catenae/actions/runs/48650692988) at `bac143f`, 2026-12-10 (`workflow_dispatch` on `cc-svf-control`): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The controlled design's `make()` and the controlled filter's probe, their first figures, each `make()` with one checksum on every key. Its counts of the controlled filter's workloads were not recorded: they made their designs and their controls in the region QEMU counts, which `eb34bb0` took out. Every other count within the tolerance of its record, the records kept (the largest the host's `async_f32` at +2.29 %, as on `main`); every other figure within its ceiling; C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.SvfControlImageHasNoSoftwareDouble` among its tests |
 | `baselines.json`: the controlled filter's 27 workloads, `svf_ctl_rest_`, `svf_ctl_slow_` and `svf_ctl_fast_` in `f32`, `q31` and `q15` at one, two and eight channels, and `svf_long_ramp_f32_` and `svf_long_ramp_q31_` at the same, every key | Bench run [48659255941](https://github.com/tap/catenae/actions/runs/48659255941) at `eb34bb0`, 2026-12-10 (`workflow_dispatch` on `cc-svf-control`): its `measured-<key>.json` artifacts, the counts copied. Their first counts, with the stage alone in the counted region; in fixed point each with one checksum on every key, and in `float` two, one where the compiler fuses a multiply-add (the M4F, the M33, the M55 and Hexagon) and one where it does not. Every other count within the tolerance of its record, the records kept (the largest the host's `async_f32` at +2.29 %, as on `main`); every figure within its ceiling, the probe set `svf_control` equal to the run before's; C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key. The commits after it change these records, the pages that quote them and the example's and the C ABI tests' flush-to-zero, nothing the bench builds |
 | `baselines.json`: the 25 `oscillator_*_f32` scenarios, every key; `ceilings.json`: the probe set `oscillator`, every key but `host` | Bench run [48702973388](https://github.com/tap/catenae/actions/runs/48702973388) at `20420b4`, 2026-12-11 (the run of pull request 91): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The oscillator's first figures. Every other count, checksum and figure in that run equal to main's Bench run [48688874180](https://github.com/tap/catenae/actions/runs/48688874180) at `1404ed1`, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.OscillatorImageHasNoSoftwareDouble` among its tests |
+| `baselines.json`: `deesser_f32` and `deesser_q31`, every key | Bench run [48897040871](https://github.com/tap/catenae/actions/runs/48897040871) at `3d5e153`, 2026-12-11 (`workflow_dispatch` on `cc-key-detector`): its `measured-<key>.json` artifacts, the counts copied. The de-esser's first counts, its q31 checksum one on every key. Every other count within the tolerance of its record, the records kept, every figure within its ceiling, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key |
 
 That run's toolchains, from its "Toolchain versions" steps: `arm-none-eabi-gcc` 13.2.1
 (Ubuntu's `gcc-arm-none-eabi` 15:13.2.rel1-2) and `qemu-system-arm` 8.2.2 for the Arm keys;
@@ -1794,6 +1795,29 @@ checksums of what `make()` returned are the same on every key. From the same run
 | `compressor_design` | 11,962 | 11,222 | 11,225 | 602 | 1,149 packets | 452 / 432 |
 | `limiter_design` | 6,942 | 6,615 | 6,617 | 278 | 743 packets | 300 / 280 |
 | `expander_design` | 11,925 | 11,257 | 11,262 | 613 | 1,120 packets | 476 / 456 |
+
+### The de-esser
+
+`deesser_f32` and `deesser_q31` run the de-esser of `examples/dynamics_tables.h`, a compressor
+whose detector reads the input through a high-pass at 5 kHz, stereo, over the same signal as
+`compressor_f32` (`bench/icount/dynamics_main.cpp`): in `float` the filter reads the input and
+writes the detector's chunk of 64 frames, and in q31 it runs in place over the detector's Q4.27
+copy. The q31 checksum is `8a8914ee8e8747ad` on every key; the float checksums differ as the
+family's do. From Bench run [48897040871](https://github.com/tap/catenae/actions/runs/48897040871);
+every key counted C++20 and C++23 equal to C++17.
+
+| Key | `deesser_f32` | `deesser_q31` |
+|---|--:|--:|
+| `m4-softfp` | 285,001,511 | 32,419,625 |
+| `m4f` | 17,254,421 | 33,059,637 |
+| `m33` | 17,441,155 | 33,767,558 |
+| `m55` | 11,216,274 | 34,938,437 |
+| `hexagon` | 20,347,605 packets | 15,940,380 packets |
+| `host` | 12,455,160 | 23,202,017 |
+
+On the M33 the de-esser costs 136 instructions a sample against the compressor's 120: the
+high-pass, a section a channel, costs 16. In q31 it costs 264, the copy, the section in Q4.27 and
+the integer log domain.
 
 ### The leveler
 

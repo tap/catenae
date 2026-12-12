@@ -178,44 +178,14 @@ class expander : public one_to_one_immediate {
         if constexpr (k_is_filtered) {
             detail::detect_filtered<S, Ch, filter_type, Chunk>(
                 m_held.filter, st.filter, ws, from, frames, [&](std::size_t f, const auto* detected) noexcept {
-                    if constexpr (k_is_fixed) {
-                        const std::int32_t x = detail::frame_level_fixed<std::int32_t, Ch, 27>(detected);
-                        detail::detect_fall(detail::expander_reduction(x, n), held, y, hold, n);
-                        const std::int32_t g = detail::exp2_q4_27(-y);
-                        for (std::size_t c = 0; c < Ch; ++c) {
-                            to[f * Ch + c] = detail::apply_q4_27(from[f * Ch + c], g);
-                        }
-                    }
-                    else {
-                        const level_type x = detail::frame_level<value_type, Ch>(detected);
-                        detail::detect_fall(detail::expander_reduction(x, n), held, y, hold, n);
-                        const level_type g = std::exp(-y);
-                        for (std::size_t c = 0; c < Ch; ++c) {
-                            to[f * Ch + c] = from[f * Ch + c] * g;
-                        }
-                    }
+                    gain_frame<27>(detected, from + f * Ch, to + f * Ch, held, y, hold, n);
                 });
         }
         else {
             static_cast<void>(ws);
             for (std::size_t f = 0; f < frames; ++f) {
-                if constexpr (k_is_fixed) {
-                    const std::int32_t x =
-                        detail::frame_level_fixed<value_type, Ch, format_traits<S>::fraction_bits>(from + f * Ch);
-                    detail::detect_fall(detail::expander_reduction(x, n), held, y, hold, n);
-                    const std::int32_t g = detail::exp2_q4_27(-y);
-                    for (std::size_t c = 0; c < Ch; ++c) {
-                        to[f * Ch + c] = detail::apply_q4_27(from[f * Ch + c], g);
-                    }
-                }
-                else {
-                    const level_type x = detail::frame_level<value_type, Ch>(from + f * Ch);
-                    detail::detect_fall(detail::expander_reduction(x, n), held, y, hold, n);
-                    const level_type g = std::exp(-y);
-                    for (std::size_t c = 0; c < Ch; ++c) {
-                        to[f * Ch + c] = from[f * Ch + c] * g;
-                    }
-                }
+                gain_frame<format_traits<S>::fraction_bits>(from + f * Ch, from + f * Ch, to + f * Ch, held, y, hold,
+                                                            n);
             }
         }
         st.held    = held;
@@ -225,6 +195,29 @@ class expander : public one_to_one_immediate {
     }
 
   private:
+    /// One frame: its level read from `detected` (words of `Bits` fraction bits in fixed point), then
+    /// its gain on `from`, written to `to`, which may be `from`.
+    template <int Bits, typename D>
+    static void gain_frame(const D* detected, const value_type* from, value_type* to, level_type& held, level_type& y,
+                           std::uint32_t& hold, const typename design_type::numbers_type& n) noexcept {
+        if constexpr (k_is_fixed) {
+            const std::int32_t x = detail::frame_level_fixed<D, Ch, Bits>(detected);
+            detail::detect_fall(detail::expander_reduction(x, n), held, y, hold, n);
+            const std::int32_t g = detail::exp2_q4_27(-y);
+            for (std::size_t c = 0; c < Ch; ++c) {
+                to[c] = detail::apply_q4_27(from[c], g);
+            }
+        }
+        else {
+            const level_type x = detail::frame_level<value_type, Ch>(detected);
+            detail::detect_fall(detail::expander_reduction(x, n), held, y, hold, n);
+            const level_type g = std::exp(-y);
+            for (std::size_t c = 0; c < Ch; ++c) {
+                to[c] = from[c] * g;
+            }
+        }
+    }
+
     detail::detect_held<design_type, filter_type> m_held; // the design, then the filter: all this holds
 };
 

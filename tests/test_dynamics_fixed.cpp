@@ -519,12 +519,12 @@ namespace {
         EXPECT_TRUE(catenae_test::reset_ignores_storage(c));
         EXPECT_TRUE(catenae_test::counts_are_exact(c));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(c, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(c));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(c));
         EXPECT_TRUE(catenae_test::reset_ignores_storage(e));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(e));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(e));
         EXPECT_TRUE(catenae_test::reset_ignores_storage(l));
         EXPECT_TRUE(catenae_test::counts_are_exact(l));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(l));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(l));
     }
 
 } // namespace

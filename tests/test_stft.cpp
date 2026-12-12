@@ -44,7 +44,7 @@ namespace {
     using stft_test::expected_frames;
     using stft_test::expected_samples;
     using stft_test::reconstruction_error;
-    using stft_test::run_chunked;
+    using stft_test::run_split;
 
     // @relation(CAT-STFT-001, scope=function)
     TYPED_TEST(stft, FramesAreTheWindowsForward) {
@@ -62,14 +62,14 @@ namespace {
         const auto    in       = analyzer_test::noise<sample>(ch * (hp * 23 + 5), 3);
         const auto    expected = expected_frames<sample, n, hp, ch>(in, stage.window());
         for (const std::size_t largest : {std::size_t{0}, std::size_t{1}, std::size_t{7}, hp, 3 * hp}) {
-            const auto got = run_chunked(stage, in, largest, 9);
+            const auto got = run_split(stage, in, largest, 9);
             ASSERT_EQ(got.size(), expected.size()) << largest;
             EXPECT_EQ(std::memcmp(got.data(), expected.data(), got.size() * sizeof(got[0])), 0) << largest;
         }
         EXPECT_TRUE(catenae_test::reset_ignores_storage(stage));
         EXPECT_TRUE(catenae_test::counts_are_exact(stage));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(stage, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(stage));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(stage));
     }
 
     // @relation(CAT-STFT-002, scope=function)
@@ -89,7 +89,7 @@ namespace {
         std::memcpy(in.data(), spectra.data(), spectra.size() * sizeof(sample));
         const auto expected = expected_samples<sample, n, hp, ch>(in, stage.window());
         for (const std::size_t largest : {std::size_t{0}, std::size_t{1}, std::size_t{4}}) {
-            const auto got = run_chunked(stage, in, largest, 11);
+            const auto got = run_split(stage, in, largest, 11);
             ASSERT_EQ(got.size(), expected.size()) << largest;
             EXPECT_EQ(std::memcmp(got.data(), expected.data(), got.size() * sizeof(got[0])), 0) << largest;
         }
@@ -97,7 +97,7 @@ namespace {
         // input, past the M55 image's heap beside the output they write.
         EXPECT_TRUE(catenae_test::reset_ignores_storage(stage, 200));
         EXPECT_TRUE(catenae_test::counts_are_exact(stage, 200));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(stage, 200));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(stage, 200));
     }
 
     // @relation(CAT-STFT-003, scope=function)
@@ -131,8 +131,8 @@ namespace {
         using steady_t         = decltype(steady_pair);
         static_assert(steady_t::is_frame_synchronous && steady_t::exact_latency == (catenae::ratio{511, 1}),
                       "127 frames later, and it says so");
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(pair));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(steady_pair));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(pair));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(steady_pair));
         // The tails: after the chain's exact tail of zeros, silence exactly. It composes the
         // stft's N - 1 with the frames that bring the istft's N/Hop - 1 zero frames, at most a
         // hop's 127 more than their 3 x 128.
@@ -140,7 +140,7 @@ namespace {
         EXPECT_EQ(tail, 511u + 3u * 128u + 127u);
         std::vector<sample> in = analyzer_test::noise<sample>(128 * 6, 23);
         in.resize(in.size() + (tail + 127) / 128 * 128 + 128 * 2, sample{0});
-        const auto        out   = run_chunked(pair, in, 0, 0);
+        const auto        out   = run_split(pair, in, 0, 0);
         const std::size_t quiet = 128 * 6 + tail;
         for (std::size_t m = quiet; m < out.size(); ++m) {
             ASSERT_EQ(out[m], sample{0}) << m;
@@ -208,18 +208,18 @@ namespace {
         const auto    in       = fixed_noise<catenae::storage_t<S>>(ch * (hp * 23 + 5), 3);
         const auto    expected = expected_fixed_frames<S, n, hp, ch>(in, stage.window());
         for (const std::size_t largest : {std::size_t{0}, std::size_t{1}, std::size_t{7}, hp, 3 * hp}) {
-            const auto got = run_chunked(stage, in, largest, 9);
+            const auto got = run_split(stage, in, largest, 9);
             ASSERT_EQ(got.size(), expected.size()) << largest;
             EXPECT_EQ(std::memcmp(got.data(), expected.data(), got.size() * sizeof(got[0])), 0) << largest;
         }
         EXPECT_TRUE(catenae_test::reset_ignores_storage(stage, 400));
         EXPECT_TRUE(catenae_test::counts_are_exact(stage, 400));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(stage, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(stage, 400));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(stage, 400));
     }
 
     // In q15 and q31 each frame is the forward of its segment's
-    // samples times w, each product rounded once, bit for bit in any chunking.
+    // samples times w, each product rounded once, bit for bit in any split into calls.
     // @relation(CAT-STFT-001, CAT-STFT-005, scope=function)
     TEST(stft_fixed, FramesAreTheWindowsForward) {
         expect_fixed_frames<catenae::q15>();
@@ -238,24 +238,24 @@ namespace {
 #endif
     }
 
-    // In q31 istft is bit for bit in any chunking.
+    // In q31 istft is bit for bit in any split into calls.
     // @relation(CAT-STFT-002, CAT-STFT-005, scope=function)
-    TEST(stft_fixed, Q31SamplesAreBitExactInAnyChunking) {
+    TEST(stft_fixed, Q31SamplesAreBitExactInAnySplit) {
         constexpr std::size_t                        n  = 64;
         constexpr std::size_t                        hp = 16;
         const catenae::istft<catenae::q31, n, hp, 2> stage{catenae::window::hann};
         std::vector<catenae::complex<std::int32_t>>  in(2 * (n / 2 + 1) * 19);
         const auto                                   raw = fixed_noise<std::int32_t>(2 * in.size(), 5);
         std::memcpy(in.data(), raw.data(), raw.size() * sizeof(raw[0]));
-        const auto whole = run_chunked(stage, in, 0, 0);
+        const auto whole = run_split(stage, in, 0, 0);
         for (const std::size_t largest : {std::size_t{1}, std::size_t{4}}) {
-            const auto got = run_chunked(stage, in, largest, 11);
+            const auto got = run_split(stage, in, largest, 11);
             ASSERT_EQ(got.size(), whole.size()) << largest;
             EXPECT_EQ(std::memcmp(got.data(), whole.data(), got.size() * sizeof(got[0])), 0) << largest;
         }
         EXPECT_TRUE(catenae_test::reset_ignores_storage(stage, 200));
         EXPECT_TRUE(catenae_test::counts_are_exact(stage, 200));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(stage, 200));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(stage, 200));
         static_assert(catenae::istft<catenae::q31, 512, 128, 1>::guard_bits == 2
                           && catenae::istft<catenae::q31, 512, 256, 1>::guard_bits == 1,
                       "log2(N / Hop) guard bits");
@@ -277,7 +277,7 @@ namespace {
         const auto        pair = catenae::stft<catenae::q31, N, Hop, 1>{w} | catenae::istft<catenae::q31, N, Hop, 1>{w};
         const std::size_t delay = N - Hop;
         const auto        in    = fixed_noise<std::int32_t>(N * 8 + delay, 29);
-        const auto        out   = run_chunked(pair, in, 0, 0);
+        const auto        out   = run_split(pair, in, 0, 0);
         double            sum   = 0.0;
         double            worst = 0.0;
         for (std::size_t m = N + delay; m < out.size(); ++m) {
@@ -358,7 +358,7 @@ namespace {
         // 2^(1 - 31).
         const auto pair = catenae::stft<catenae::q31, 16, 8, 1>{w} | catenae::istft<catenae::q31, 16, 8, 1>{w};
         const auto in   = fixed_noise<std::int32_t>(16 * 20, 31);
-        const auto out  = run_chunked(pair, in, 0, 0);
+        const auto out  = run_split(pair, in, 0, 0);
         for (std::size_t m = 8 + 8 + 4; m < out.size(); m += 8) { // phase 4, past the first frame
             const std::int32_t y = out[m];
             EXPECT_TRUE(y == 0 || y == 2147483647 || y == -2147483647) << m << ": " << y;

@@ -635,13 +635,13 @@ namespace {
         EXPECT_TRUE(catenae_test::reset_ignores_storage(*plain));
         EXPECT_TRUE(catenae_test::counts_are_exact(*plain));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(*plain, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(*plain));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(*plain));
         using kw         = catenae::biquad<q4_27, 2, 2>;
         const auto seven = catenae::agc<sample, 2, kw, 7>::from_spec(short_times(), k_weighting<2>());
         ASSERT_TRUE(seven.has_value());
         EXPECT_TRUE(catenae_test::reset_ignores_storage(*seven));
         EXPECT_TRUE(catenae_test::counts_are_exact(*seven));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(*seven));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(*seven));
     }
 
     /// The output of `stage` over `x` in calls of the sizes `seed` draws, in place or not.

@@ -180,6 +180,13 @@
 #define CATENAE_C_WRITING_A_STAGE(X, J, M, D, P, R, K) \
     X(difference_chain, float, 2, float, 2, 64, 16, 64, 16, 576, 16, difference_chain)
 
+/* notebooks/writing_a_controlled_stage.ipynb: the amplifier of examples/amplifier.h, whose level is a
+   control, in examples/tremolo.h's chain behind a gain of 1/2, and the chain that makes its level. */
+#define CATENAE_C_WRITING_A_CONTROLLED_STAGE(X, J, M, D, P, R, K) \
+    X(depth, float, 1, float, 1, 64, 16, 64, 16, 320, 16, depth) \
+    K(tremolo, float, 2, float, 2, 64, 16, 64, 16, 576, 16, tremolo, \
+      (const float* level, size_t level_values), (level, level_values))
+
 /* notebooks/meters.ipynb: the bus meters of examples/meters.h, and the EBU PPM read every frame. */
 #define CATENAE_C_METERS(X, J, M, D, P, R, K) \
     X(bus_meters, float, 2, float, 2, 64, 16, 2240, 16, 576, 16, bus_meters) \
@@ -370,6 +377,7 @@
     CATENAE_C_LONG_FILTERS(X, J, M, D, P, R, K)                                                                        \
     CATENAE_C_ONE_CHANNEL_MANY(X, J, M, D, P, R, K)                                                                    \
     CATENAE_C_WRITING_A_STAGE(X, J, M, D, P, R, K)                                                                     \
+    CATENAE_C_WRITING_A_CONTROLLED_STAGE(X, J, M, D, P, R, K)                                                          \
     CATENAE_C_METERS(X, J, M, D, P, R, K)                                                                              \
     CATENAE_C_LOUDNESS(X, J, M, D, P, R, K)                                                                            \
     CATENAE_C_TRANSFORM_DOMAIN(X, J, M, D, P, R, K)                                                                    \

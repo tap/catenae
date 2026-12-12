@@ -20,8 +20,8 @@ KIND: Promise
 WHEN: ``stft`` runs from reset, its input cut into calls of any sizes.
 THEN: >>>
 Each Hop frames it writes every channel's forward of its last N samples times the window (samples
-before reset 0), bit for bit for any chunking: input group Hop, shortfall (Hop - 1)/Hop, no lead,
-exact latency (N - Hop)/Hop frames.
+before reset 0), bit for bit for any split into calls: input group Hop, shortfall (Hop - 1)/Hop,
+no lead, exact latency (N - Hop)/Hop frames.
 <<<
 RATIONALE: >>>
 A frame of the spectrum is stamped by its segment's first frame, so its latency is the segment
@@ -35,8 +35,8 @@ KIND: Promise
 WHEN: ``istft`` is given frames of spectra, in calls of any sizes.
 THEN: >>>
 For each frame it writes Hop samples per channel: the overlap-add of each inverse times the
-window, each sample divided by its sum of squared windows, bit for bit for any chunking, exact
-latency 0.
+window, each sample divided by its sum of squared windows, bit for bit for any split into calls,
+exact latency 0.
 <<<
 RATIONALE: >>>
 Dividing by the sum of squared windows makes the output the least-squares signal of a modified
@@ -95,7 +95,7 @@ THEN: >>>
 ``stft`` writes each frame's forward of its segment's samples times the window, each product
 rounded once, half up; ``istft`` in q31 writes the overlap-add of each block-floating inverse,
 shifted by its exponent before the sum and divided by the sum of squared windows, bit for bit for
-any chunking and within the floor its battery states. The exponent is applied as a shift
+any split into calls and within the floor its battery states. The exponent is applied as a shift
 of the product with the window, rounded once, into an overlap-add in Q(g).(31 - g), g = log2(N /
 Hop), and each sample times its divisor is rounded once and saturated.
 <<<

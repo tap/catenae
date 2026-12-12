@@ -1713,9 +1713,9 @@ Q15 kernel is dearer than float there (354 an output): one 16 by 16 multiply-acc
 bits per tap; the library has no paired SMLALD or Helium kernel for it. Q31 pre-shifts each 64-bit
 product, 672 an output.
 
-### What an FIR design's make() costs
+### What an FIR design's from_spec() costs
 
-Each `callmax_design_fir_` workload brackets every `make()` and counts the worst single call
+Each `callmax_design_fir_` workload brackets every `from_spec()` and counts the worst single call
 (`bench/icount/fir_design_main.cpp`, QEMU keys only): a low-pass at 0.05, 0.1, 0.2 and 0.4, 80 dB
 down, of 63 float taps and 255 Q15 taps by value, and of 1,023 float taps into a table through a
 workspace. The stack is the `designers` probe's: the static worst path, then the painted

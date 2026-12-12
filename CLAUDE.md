@@ -434,6 +434,11 @@ seventh kind, each made from numbers too); the notebook (`notebooks/voice.ipynb`
 on the shipping stage, equal to the design's tables of 4.5 and 7.1 to 0.05 dB, draws the spectra of section 7
 and the cost of a frame by its edges from the ratchet's record; and the guide's page, A voice, after A filter an
 LFO sweeps, says what an edge costs and where each shape passes `tone`.
+The guide's page on writing a controlled stage, which the design promised once `svf`'s cutoff existed, is written
+too: `examples/amplifier.h`, a reader's own amplifier whose level is a control of `unit::level`, with its battery
+(`examples/amplifier_battery.cpp`, in the main image: the generic tests driven with a signal, the three control checks,
+a steady control against `gain` bit for bit, and the card's), `examples/tremolo.h` and
+`examples/writing_a_controlled_stage.cpp`, the C ABI's section, its notebook and the page, after Writing a stage.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design
@@ -607,7 +612,8 @@ FIR's `from_taps()` and the constant tables' private builders `build()`; the gui
 `channel_strip`; and *block* is gone in every sense: what one call passes is a *buffer*, a stage
 that takes a group of frames at a time a *segmented stage* (the FFT FIR's `Block` its `Hop`), a
 buffer whose count of frames is in its type a *fixed extent*, and the most frames a chain hands its
-stages at a time its *chunk* (`with_chunk<N>`, `chunked_chain`, `chain::chunk`). Earlier text in this
+stages at a time its *chunk* (`with_chunk<N>`, `chunked_chain`, `chain::chunk`), and how a caller
+cuts its input into calls a *split* (`splitting_is_bit_exact`). Earlier text in this
 file, `PLAN.md` and `docs/` keeps the old words; new text uses these. The C ABI's names and the
 bench's record keys did not change.
 And what else the review left, the maintainer's choices the same day. `named<Name, Stage>`
@@ -818,6 +824,7 @@ eval "$(scripts/fetch_sysml_tools.sh DIR | tail -2 | sed 's/^/export /')"   # Op
 python3 scripts/check_model.py                               # the model: checks 1 to 10 (--views DIR draws them, with Java)
 python3 scripts/check_model.py --snippets                    # the nine seeded defects in models/tests/
 scripts/build_site.sh                                        # StrictDoc + Doxygen + mdBook, links checked
+guide/print/build.sh                                         # the guide's PDF, US Letter (pandoc 3.6.4, typst 0.13.1)
 CATENAE_TESTS="$(cat build/tests/catenae_test_images.txt)" scripts/build_site.sh   # with every image's results
 pip install -r notebooks/requirements.txt                    # the notebooks' pinned environment,
 sudo apt-get install fonts-inter                             # the figures' font (Inter), then
@@ -940,7 +947,8 @@ export of the guide's figures into `guide/src/figures/<notebook>/` (PLAN.md sect
 notebook is its page's measurement record and the source of its figures, each chapter at least
 one); `tests/` the battery, with `tests/fixtures/` (the fixture stages, junction and
 analyzer) and `tests/support/` (the check trap and the generic harness every stage runs);
-`examples/` what the guide includes (its strip, a stage of the reader's own with its battery,
+`examples/` what the guide includes (its strip, two stages of the reader's own, the second with a
+control, each with its battery,
 the run-time graph the guide measures the chain against, a block stage bare and in
 `steady<>`, whose trace `scripts/figure_steady.py` draws `guide/src/figures/steady.svg` from, a
 CTest check failing when the committed figure is not what they draw, and a mailbox and a
@@ -958,7 +966,7 @@ both builds; `tools/tablegen/` the table generators, whose outputs
 `tablegen.LogDomainTablesAreTheGeneratorsOutput`, `tablegen.IirTablesAreTheGeneratorsOutput`,
 `tablegen.BridgeTablesAreTheGeneratorsOutput`, `tablegen.ControlTablesAreTheGeneratorsOutput`; the
 asynchronous converter's banks, `src/async_bank_*.cpp`, `tablegen.AsyncBanksAreTheGeneratorsOutput`);
-`tools/reference/` the generators of the converters' scipy references; `scripts/` the checks and the harness; `guide/` the mdBook source and
+`tools/reference/` the generators of the converters' scipy references; `scripts/` the checks and the harness; `guide/` the mdBook source (`guide/print/` its print edition) and
 `docs/Doxyfile` the reference's, over the headers and `docs/contracts/` (the stage, chain,
 junction, mailbox and analyzer contract pages, the glossary, the card and requirement conventions),
 `requirements/` the StrictDoc documents of the requirements (`library.sdoc` the library's own,

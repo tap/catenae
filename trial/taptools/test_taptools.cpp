@@ -30,7 +30,7 @@ namespace {
         EXPECT_TRUE(catenae_test::reset_ignores_storage(line));
         EXPECT_TRUE(catenae_test::counts_are_exact(line));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(line, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(line));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(line));
     }
 
     // T5: the delay is the design's, to the frame, and its longest is the type's.

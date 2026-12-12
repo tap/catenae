@@ -33,7 +33,7 @@ namespace {
         typename d_t::workspace ws{};
         catenae::stage_traits<d_t>::reset(d, st);
         std::size_t at = 0;
-        for (const std::size_t n : catenae_test::chunks(200, 13, 4)) {
+        for (const std::size_t n : catenae_test::splits(200, 13, 4)) {
             EXPECT_EQ(d.run(st, ws, catenae::span<const value_type>(in.data() + at * 3, n * 3),
                             catenae::span<value_type>(out.data() + at * 3, n * 3)),
                       n);
@@ -52,7 +52,7 @@ namespace {
         EXPECT_TRUE(catenae_test::reset_ignores_storage(d));
         EXPECT_TRUE(catenae_test::counts_are_exact(d));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(d, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(d));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(d));
     }
 
     // @relation(CAT-DELAY-002, scope=function)

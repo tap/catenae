@@ -24,8 +24,8 @@ Either form runs in any format, on any number of channels, in place or not, its 
 calls of any sizes, the linear form with any slack.
 <<<
 THEN: >>>
-Each form is its card's, every channel alike, in place or not, and the same bits for any chunking
-and, in the linear form, any slack.
+Each form is its card's, every channel alike, in place or not, and the same bits for any split
+into calls and, in the linear form, any slack.
 <<<
 
 [REQUIREMENT]

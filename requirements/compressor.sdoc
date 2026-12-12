@@ -24,7 +24,7 @@ THEN: >>>
 Each frame is multiplied by exp(M - y), y the detector's value after the frame's reduction, by
 these equations in order: r is the gain computer's reduction at the frame's level, then
 y1 = max(r, aR y1 + (1 - aR) r) and y = aA y + (1 - aA) y1, each value below 2^-64 nepers taken
-as 0. Every channel takes the same gain, and the output is the same bits for any chunking.
+as 0. Every channel takes the same gain, and the output is the same bits for any split into calls.
 <<<
 
 [REQUIREMENT]

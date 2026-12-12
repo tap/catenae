@@ -196,13 +196,14 @@ namespace detail {
         }
     }
 
-    /// A dynamics stage's rest: at zero where it has no filter and its reset writes zeros, its own
-    /// `reset` otherwise.
+    /// A dynamics stage's base: frame by frame and immediate, and at rest at zero where it has
+    /// no filter and its reset writes zeros, its own `reset` otherwise. One base and not two,
+    /// since MSVC gives a second empty base a byte of its own.
     template <bool AtZero>
-    struct detect_rest {};
+    struct detect_rest : one_to_one_immediate {};
 
     template <>
-    struct detect_rest<true> {
+    struct detect_rest<true> : one_to_one_immediate {
         static constexpr bool rests_at_zero = true; ///< its rest is zero
     };
 

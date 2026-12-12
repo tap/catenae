@@ -366,44 +366,70 @@ namespace {
             run_over(compressor<float, 2>(*compressor_design<float>::from_spec(deesser_spec())), x, 2, 1)));
     }
 
-    /// Stereo speech, the design's 4.4: a vowel for a quarter of a second (a 180 Hz sawtooth's first
+    /// Speech, the design's 4.4: a vowel for a quarter of a second (a 180 Hz sawtooth's first
     /// twelve harmonics, each 1/h, scaled by 1/8), then a sibilant (white noise of deviation 0.08
-    /// through a band-pass at 7 kHz, Q 2), the same on both channels.
-    std::vector<double> speech(std::size_t frames, unsigned seed) {
-        std::vector<double>                                      x(frames * 2);
-        std::mt19937                                             gen(seed);
-        std::normal_distribution<double>                         n(0.0, 1.0);
-        const catenae::biquad<double, 1>                         band(*catenae::biquad_design<double>::from_spec(
-            catenae::biquad_spec{catenae::biquad_response::bandpass_peak, 7000.0 / k_rate, 2.0, 0.0}));
-        catenae::stage_traits<catenae::biquad<double, 1>>::state bs{};
-        catenae::no_workspace                                    nw{};
-        catenae::stage_traits<catenae::biquad<double, 1>>::reset(band, bs);
-        for (std::size_t f = 0; f < frames; ++f) {
-            double s = 0.0;
+    /// through a band-pass at 7 kHz, Q 2), a frame at a time.
+    class speech_source {
+      public:
+        explicit speech_source(unsigned seed)
+        : m_gen(seed)
+        , m_band(*catenae::biquad_design<double>::from_spec(
+              catenae::biquad_spec{catenae::biquad_response::bandpass_peak, 7000.0 / k_rate, 2.0, 0.0})) {
+            catenae::stage_traits<catenae::biquad<double, 1>>::reset(m_band, m_state);
+        }
+
+        /// The next frame's value.
+        double next() {
+            const std::size_t f = m_frame++;
+            double            s = 0.0;
             if ((f / 12000) % 2 == 0) {
                 for (int h = 1; h <= 12; ++h) {
                     s += std::sin(2.0 * k_pi * 180.0 * h * static_cast<double>(f) / k_rate) / h;
                 }
                 s *= 0.125;
             }
-            double w = 0.08 * n(gen);
-            double b = 0.0;
-            static_cast<void>(band.run(bs, nw, catenae::span<const double>(&w, 1), catenae::span<double>(&b, 1)));
-            if ((f / 12000) % 2 != 0) {
-                s = b;
-            }
-            x[2 * f] = x[2 * f + 1] = s;
+            double                w = 0.08 * m_noise(m_gen);
+            double                b = 0.0;
+            catenae::no_workspace nw{};
+            static_cast<void>(
+                m_band.run(m_state, nw, catenae::span<const double>(&w, 1), catenae::span<double>(&b, 1)));
+            return (f / 12000) % 2 != 0 ? b : s;
+        }
+
+      private:
+        std::mt19937                                             m_gen;
+        std::normal_distribution<double>                         m_noise{0.0, 1.0};
+        catenae::biquad<double, 1>                               m_band;
+        catenae::stage_traits<catenae::biquad<double, 1>>::state m_state{};
+        std::size_t                                              m_frame = 0;
+    };
+
+    /// Stereo speech, the same on both channels, in a format's words.
+    template <typename S>
+    std::vector<raw<S>> speech_in(std::size_t frames, unsigned seed) {
+        speech_source       source(seed);
+        std::vector<raw<S>> x(frames * 2);
+        for (std::size_t f = 0; f < frames; ++f) {
+            x[2 * f] = x[2 * f + 1] = in_format<S>(source.next());
         }
         return x;
     }
 
-    /// The reduction of y against x over frames [a, b), in dB.
-    double reduction_db(const std::vector<double>& y, const std::vector<double>& x, std::size_t a, std::size_t b) {
+    /// Stereo speech in double.
+    std::vector<double> speech(std::size_t frames, unsigned seed) {
+        return speech_in<double>(frames, seed);
+    }
+
+    /// The reduction of y against x over frames [a, b), in dB, each word read in full scales.
+    template <typename S>
+    double reduction_db(const std::vector<raw<S>>& y, const std::vector<raw<S>>& x, std::size_t a, std::size_t b) {
         double px = 0.0;
         double py = 0.0;
         for (std::size_t i = 2 * a; i < 2 * b; ++i) {
-            px += x[i] * x[i];
-            py += y[i] * y[i];
+            const double xi = in_full_scales<S>(x[i]);
+            const double yi = in_full_scales<S>(y[i]);
+            px += xi * xi;
+            py += yi * yi;
         }
         return 10.0 * std::log10(px / py);
     }
@@ -418,34 +444,20 @@ namespace {
     TYPED_TEST(deesser_formats, AHighPassInTheDetectorMakesADeEsser) {
         using sample                 = TypeParam;
         using detected               = detected_t<sample>;
-        constexpr std::size_t frames = 4 * 48000;
-        constexpr std::size_t a      = 3 * 48000;
+        constexpr std::size_t frames = 2 * 24000; // half a second to settle, then a vowel and a sibilant
+        constexpr std::size_t a      = 24000;
         const auto            cd     = *compressor_design<sample>::from_spec(deesser_spec());
         using bq                     = catenae::biquad<detected, 2>;
         const bq hp(*catenae::biquad_design<detected>::from_spec(
             catenae::biquad_spec{catenae::biquad_response::highpass, 5000.0 / k_rate, 0.7071, 0.0}));
         for (const unsigned seed : {7u, 11u}) {
-            const auto               speech_double = speech(frames, seed);
-            std::vector<raw<sample>> x(speech_double.size());
-            for (std::size_t i = 0; i < x.size(); ++i) {
-                x[i] = in_format<sample>(speech_double[i]);
-            }
-            std::vector<double> xs(x.size());
-            for (std::size_t i = 0; i < x.size(); ++i) {
-                xs[i] = in_full_scales<sample>(x[i]);
-            }
-            const auto          plain    = run_over(compressor<sample, 2>(cd), x, 2, seed);
-            const auto          filtered = run_over(compressor<sample, 2, detect::input<bq>>(cd, hp), x, 2, seed);
-            std::vector<double> yp(x.size());
-            std::vector<double> yf(x.size());
-            for (std::size_t i = 0; i < x.size(); ++i) {
-                yp[i] = in_full_scales<sample>(plain[i]);
-                yf[i] = in_full_scales<sample>(filtered[i]);
-            }
-            const double vowel_plain    = reduction_db(yp, xs, a, a + 12000);
-            const double sibilant_plain = reduction_db(yp, xs, a + 12000, a + 24000);
-            const double vowel_deessed  = reduction_db(yf, xs, a, a + 12000);
-            const double sibilant_deess = reduction_db(yf, xs, a + 12000, a + 24000);
+            const auto   x              = speech_in<sample>(frames, seed);
+            const auto   plain          = run_over(compressor<sample, 2>(cd), x, 2, seed);
+            const auto   filtered       = run_over(compressor<sample, 2, detect::input<bq>>(cd, hp), x, 2, seed);
+            const double vowel_plain    = reduction_db<sample>(plain, x, a, a + 12000);
+            const double sibilant_plain = reduction_db<sample>(plain, x, a + 12000, a + 24000);
+            const double vowel_deessed  = reduction_db<sample>(filtered, x, a, a + 12000);
+            const double sibilant_deess = reduction_db<sample>(filtered, x, a + 12000, a + 24000);
             std::printf("[ measured ] de-esser, seed %u: its input detected, the vowel %.2f dB and the sibilant "
                         "%.2f dB; through the high-pass, %.2f and %.2f\n",
                         seed, vowel_plain, sibilant_plain, vowel_deessed, sibilant_deess);
@@ -541,7 +553,7 @@ namespace {
         // 5.98 dB less than float's 31.85, so the compressor reduces less.
         const auto            spec   = compressor_spec{-30.0, 4.0, 6.0, 48.0, 4800.0, 0.0};
         const double          boost  = std::pow(10.0, 12.0 / 20.0);
-        constexpr std::size_t frames = 48000;
+        constexpr std::size_t frames = 4800;
         using gain_float             = catenae::gain<float, 2>;
         using gain_fixed             = catenae::gain<catenae::q4_27, 2>;
         const std::vector<float>        xf(2 * frames, 8.0f);

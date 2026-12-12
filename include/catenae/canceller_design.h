@@ -118,6 +118,12 @@ namespace detail {
         static constexpr spec defaults() noexcept {
             return spec::defaults();
         }
+
+        /// Its spec's feedback preset at `rate` and hops of `hop` frames.
+        template <typename T>
+        static constexpr spec feedback(T rate, std::size_t hop) noexcept {
+            return spec::feedback(rate, hop);
+        }
     };
 
     template <>
@@ -127,6 +133,11 @@ namespace detail {
         static constexpr std::size_t k_microphones = 0;
 
         static constexpr no_guard defaults() noexcept {
+            return {};
+        }
+
+        template <typename T>
+        static constexpr no_guard feedback(T /*rate*/, std::size_t /*hop*/) noexcept {
             return {};
         }
     };
@@ -437,7 +448,8 @@ struct canceller_spec<S, Refs, Mics, kalman, Prewhitening, Guard> {
     /// Kalman core): the core at its defaults per hop, as MuTap's preset leaves them at every
     /// geometry, so the calibration hop is the stage's hop: A 0.9995, the near-end spectrum smoothed by
     /// 0.9, an initial uncertainty of 1 in every partition, no novelty discount, narrowband guard
-    /// or rescue; the prewhitening at its defaults.
+    /// or rescue; the prewhitening at its defaults; a howl guard at MuTap's guard preset, its
+    /// detector's geometry fitted to the rate and the hop (`howl_guard_spec::feedback`).
     static constexpr canceller_spec feedback(real rate, std::size_t hop) noexcept {
         canceller_spec spec{};
         spec.sample_rate         = rate;
@@ -466,7 +478,7 @@ struct canceller_spec<S, Refs, Mics, kalman, Prewhitening, Guard> {
         spec.shadow_ratio        = real(2);
         spec.shadow_hold         = 56;
         spec.prewhitening        = prewhitening_spec<Prewhitening>::defaults();
-        spec.guard               = detail::canceller_guard_traits<Guard>::defaults();
+        spec.guard               = detail::canceller_guard_traits<Guard>::feedback(rate, hop);
         return spec;
     }
 

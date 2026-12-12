@@ -16,10 +16,12 @@
 // The loop period is the design's delay and hop, 448 frames where MuTap's is 480 (guard_loop.h),
 // so the detector's growth tick is 7 % shorter; no decision a row gates moved with it.
 //
-// Not here: ColdStartShiftedAndAtS3 and the shifted rows of AudibleCostOnStableMaterial wait for
-// the frequency shifter; BusStageCutsTheReverbRing is test_reverb_plate.cpp's
-// BusGainCutsTheReverbRing; CostPerBlock is timing, which the ratchet measures; MuTap's sweeps
-// (HowlGuardSweep.*) are not built.
+// A shifted row's forward path is the gain's mix and the library's frequency_shifter, where MuTap's
+// is its harness's shifter; at 0 Hz the shifter is a copy, so the unshifted rows run as they did.
+//
+// Not here: BusStageCutsTheReverbRing is test_reverb_plate.cpp's BusGainCutsTheReverbRing;
+// CostPerBlock is timing, which the ratchet measures; MuTap's sweeps (HowlGuardSweep.*) are not
+// built.
 
 #include <algorithm>
 #include <cmath>
@@ -109,35 +111,57 @@ namespace {
     };
 
 
-    inline double limit_db(const std::string& room, const cn::guard_material& m) {
+    /// The same at the 20 ms round trip, S3: MuTap's table's second column, for the two rooms its rows
+    /// run there.
+    constexpr op_row k_ops_s3[] = {
+        {"cabin", "voiced+aux", 13.12}, {"cabin", "voiced", 14.88}, {"cabin", "music", 15.76},
+        {"cabin", "music+aux", 13.48},  {"cabin", "speech", 20.16}, {"cabin", "speech+aux", 19.98},
+        {"mt5", "voiced+aux", 12.42},   {"mt5", "voiced", 15.76},   {"mt5", "music", 16.99},
+        {"mt5", "music+aux", 16.11},    {"mt5", "speech", 22.62},   {"mt5", "speech+aux", 22.62},
+    };
+
+
+    inline double limit_db(const std::string& room, const cn::guard_material& m,
+                           std::size_t round_trip = cn::guard_s1) {
         const std::string name = cn::guard_material_name(m);
-        for (const op_row& r : k_ops) {
-            if (room == r.room && name == r.material) {
-                return r.limit_db;
+        if (round_trip == cn::guard_s1) {
+            for (const op_row& r : k_ops) {
+                if (room == r.room && name == r.material) {
+                    return r.limit_db;
+                }
             }
         }
-        ADD_FAILURE() << "no operating point for " << room << ", " << name;
+        else {
+            for (const op_row& r : k_ops_s3) {
+                if (room == r.room && name == r.material) {
+                    return r.limit_db;
+                }
+            }
+        }
+        ADD_FAILURE() << "no operating point for " << room << ", " << name << " at " << round_trip;
         return k_nan;
     }
 
 
-    inline double exact_db(const std::string& room) {
-        return cn::guard_exact_db(room, cn::guard_s1);
+    inline double exact_db(const std::string& room, std::size_t round_trip = cn::guard_s1) {
+        return cn::guard_exact_db(room, round_trip);
     }
 
 
     /// A run from reset in `room` at K = `gain_db`, capped as the protocol caps it, at the exact
-    /// limit - 6 dB, where `cap`.
+    /// limit - 6 dB, where `cap`, its round trip `round_trip`.
     inline cn::guard_run_spec run_at(const std::string& room, const cn::guard_material& m, unsigned seed,
-                                     double gain_db, double seconds, bool cap = true) {
+                                     double gain_db, double seconds, bool cap = true,
+                                     std::size_t round_trip = cn::guard_s1) {
         cn::guard_run_spec s;
-        s.room    = room;
-        s.mat     = m;
-        s.seed    = seed;
-        s.gain_db = gain_db;
-        s.seconds = seconds;
-        s.capped  = cap;
-        s.cap_db  = (exact_db(room) - 6.0) - gain_db;
+        s.room       = room;
+        s.mat        = m;
+        s.seed       = seed;
+        s.round_trip = round_trip;
+        s.gain_db    = gain_db;
+        s.seconds    = seconds;
+        s.capped     = cap;
+        s.cap_db     = (exact_db(room, round_trip) - 6.0) - gain_db;
         return s;
     }
 
@@ -232,7 +256,9 @@ namespace {
         double                          seconds      = 20.0;
         double                          twin_seconds = 20.0;
         std::vector<std::string>        twins; ///< the materials also run unguarded
-        bool                            cap = true;
+        bool                            cap        = true;
+        std::size_t                     round_trip = cn::guard_s1;
+        double                          shift_hz   = 0.0; ///< the forward path's shift
     };
 
 
@@ -240,14 +266,18 @@ namespace {
         std::vector<cold_stats> out(c.mats.size());
         for (std::size_t mi = 0; mi < c.mats.size(); ++mi) {
             const std::string name = cn::guard_material_name(c.mats[mi]);
-            out[mi].label          = name
-                            + (std::isnan(c.rel) ? std::string(" at the limit ") : std::string(" at the exact limit "))
-                            + std::to_string(static_cast<int>(std::isnan(c.rel) ? c.over_limit : c.rel)) + " dB";
+            out[mi].label =
+                name + (std::isnan(c.rel) ? std::string(" at the limit ") : std::string(" at the exact limit "))
+                + std::to_string(static_cast<int>(std::isnan(c.rel) ? c.over_limit : c.rel)) + " dB"
+                + (c.round_trip == cn::guard_s1 ? std::string() : std::string(", S3"))
+                + (c.shift_hz > 0.0 ? ", " + std::to_string(static_cast<int>(c.shift_hz)) + " Hz" : std::string());
             for (const std::string& room : c.rooms) {
                 for (const unsigned seed : c.seeds) {
-                    const double ex = exact_db(room);
-                    const double k  = std::isnan(c.rel) ? ex + limit_db(room, c.mats[mi]) + c.over_limit : ex + c.rel;
-                    const cn::guard_run_spec s = run_at(room, c.mats[mi], seed, k, c.seconds, c.cap);
+                    const double ex = exact_db(room, c.round_trip);
+                    const double k =
+                        std::isnan(c.rel) ? ex + limit_db(room, c.mats[mi], c.round_trip) + c.over_limit : ex + c.rel;
+                    cn::guard_run_spec s = run_at(room, c.mats[mi], seed, k, c.seconds, c.cap, c.round_trip);
+                    s.shift_hz           = c.shift_hz;
                     out[mi].add(cn::guard_live_run(s));
                     if (std::find(c.twins.begin(), c.twins.end(), name) != c.twins.end()) {
                         cn::guard_run_spec u = s;
@@ -857,6 +887,33 @@ namespace {
     }
 
 
+    // MuTap's row, the forward path shifted by 2 and 5 Hz, and at S3, the 20 ms round trip: 0 howl
+    // hops in every row; voiced+aux declared 6 of 6, OPEN at a median of 1.77 / 1.78 / 1.77 s;
+    // voiced left ARMING through the cap 6 of 6. Here the same, over the library's shifter: OPEN at
+    // 1.77 / 1.78 / 1.77 s, the voiced capped at 10.00 s, and one duck at S3, on a burst.
+    void cold_start_shifted_and_at_s3() {
+        std::vector<cold_spec> specs;
+        for (const double hz : {2.0, 5.0, 0.0}) {
+            cold_spec c;
+            c.rooms      = {"cabin", "mt5"};
+            c.mats       = {k_v, k_h};
+            c.seeds      = {1, 21, 41};
+            c.shift_hz   = hz;
+            c.round_trip = hz > 0.0 ? cn::guard_s1 : cn::guard_s3;
+            specs.push_back(c);
+        }
+        for (const cold_spec& c : specs) {
+            const auto rows = cold_rows(c);
+            for (const cold_stats& r : rows) {
+                r.print();
+                EXPECT_EQ(r.howl, 0U) << r.label;
+                EXPECT_EQ(r.never, 0U) << r.label;
+            }
+            EXPECT_EQ(rows[0].t_open.size(), rows[0].runs) << rows[0].label;
+        }
+    }
+
+
     // MuTap's row at the exact limit - 6 dB: 3 of 12 walks ducked, all on the lost verdict 0.36 s
     // after the walk, release - reconvergence median 1.59 s, min 1.38; at the canceller's limit - 6
     // dB 0 of 12 ducked, D before the walk -8.46 dB; 0 howl hops after any walk.
@@ -995,22 +1052,27 @@ namespace {
     }
 
 
-    // MuTap's row, its unshifted half: every run declared, 0 ducks after the first OPEN, the loudest
-    // residual after it +8.82 dB (voiced+aux) and +19.56 dB (speech+aux), against the harness's +30
-    // dB ceiling.
+    // MuTap's row: every run declared, 0 ducks after the first OPEN, the loudest residual after it
+    // +8.82 / +7.54 / +9.42 dB (voiced+aux, the forward path shifted by 0 / 2 / 5 Hz) and +19.56 /
+    // +15.56 / +18.12 dB (speech+aux), against the harness's +30 dB ceiling. Here the same over the
+    // library's shifter, but +18.13 dB at 5 Hz, with no duck.
     void audible_cost_on_stable_material() {
         for (const cn::guard_material& m : {k_v, k_sp_aux}) {
-            cost_stats st;
-            st.label = cn::guard_material_name(m) + ", 0 Hz";
-            for (const char* room : {"cabin", "mt5"}) {
-                for (const unsigned seed : {1U, 21U}) {
-                    st.add(cn::guard_live_run(operating(room, m, seed, 30.0)));
+            for (const double hz : {0.0, 2.0, 5.0}) {
+                cost_stats st;
+                st.label = cn::guard_material_name(m) + ", " + std::to_string(static_cast<int>(hz)) + " Hz";
+                for (const char* room : {"cabin", "mt5"}) {
+                    for (const unsigned seed : {1U, 21U}) {
+                        cn::guard_run_spec s = operating(room, m, seed, 30.0);
+                        s.shift_hz           = hz;
+                        st.add(cn::guard_live_run(s));
+                    }
                 }
+                st.print();
+                EXPECT_EQ(st.opened, st.runs) << st.label;
+                EXPECT_EQ(st.ducks, 0U) << st.label;
+                EXPECT_LT(max_of(st.max_e_db), 25.0) << st.label;
             }
-            st.print();
-            EXPECT_EQ(st.opened, st.runs) << st.label;
-            EXPECT_EQ(st.ducks, 0U) << st.label;
-            EXPECT_LT(max_of(st.max_e_db), 25.0) << st.label;
         }
     }
 
@@ -1165,6 +1227,27 @@ namespace {
     }
 
 
+    // The canary, cabin, voiced+aux, seed 1, 2.5 s, the forward path shifted by 5 Hz and then at S3:
+    // OPEN at 1.76 s and 1.77 s, as MuTap's row's 6 of 6 declared (medians 1.78 and 1.77 s), with 0
+    // howl hops.
+    void cold_start_shifted_and_at_s3() {
+        for (const bool s3 : {false, true}) {
+            cold_spec c;
+            c.rooms            = {"cabin"};
+            c.mats             = {k_v};
+            c.seeds            = {1};
+            c.seconds          = 2.5;
+            c.shift_hz         = s3 ? 0.0 : 5.0;
+            c.round_trip       = s3 ? cn::guard_s3 : cn::guard_s1;
+            const cold_stats r = cold_rows(c)[0];
+            r.print();
+            EXPECT_EQ(r.howl, 0U) << r.label;
+            ASSERT_EQ(r.t_open.size(), 1U) << r.label;
+            EXPECT_LT(r.t_open[0], 2.0) << r.label;
+        }
+    }
+
+
     // The canary, studio to rehearsal, seed 1, at the exact limit - 6 dB, 12.5 s: the lost verdict
     // ducks 0.33 s after the walk and releases 1.59 s after the oracle reconverged, MuTap's median,
     // with 0 howl hops.
@@ -1242,16 +1325,21 @@ namespace {
     }
 
 
-    // The canary, cabin, voiced+aux, seed 1, 12 s: no duck after OPEN and the loudest residual after
-    // it +3.85 dB, where MuTap's row's loudest is +8.82.
+    // The canary, cabin, voiced+aux, seed 1, 12 s, unshifted and shifted by 5 Hz: no duck after OPEN
+    // and the loudest residual after it +3.85 and +6.21 dB, where MuTap's row's loudest are
+    // +8.82 and +9.42.
     void audible_cost_on_stable_material() {
-        cost_stats st;
-        st.label = "cabin, voiced+aux, 0 Hz";
-        st.add(cn::guard_live_run(operating("cabin", k_v, 1, 12.0)));
-        st.print();
-        EXPECT_EQ(st.opened, 1U);
-        EXPECT_EQ(st.ducks, 0U);
-        EXPECT_LT(max_of(st.max_e_db), 25.0);
+        for (const double hz : {0.0, 5.0}) {
+            cost_stats st;
+            st.label             = "cabin, voiced+aux, " + std::to_string(static_cast<int>(hz)) + " Hz";
+            cn::guard_run_spec s = operating("cabin", k_v, 1, 12.0);
+            s.shift_hz           = hz;
+            st.add(cn::guard_live_run(s));
+            st.print();
+            EXPECT_EQ(st.opened, 1U) << st.label;
+            EXPECT_EQ(st.ducks, 0U) << st.label;
+            EXPECT_LT(max_of(st.max_e_db), 25.0) << st.label;
+        }
     }
 
 
@@ -1348,6 +1436,13 @@ namespace {
     // @relation(CAT-HOWL-GUARD-014, scope=function)
     TEST(howl_guard_loop, ColdStartAboveTheCancellerLimit) {
         cold_start_above_the_canceller_limit();
+    }
+
+
+    // The claim, or its canary: each above, as `cold_start_shifted_and_at_s3`.
+    // @relation(CAT-HOWL-GUARD-013, scope=function)
+    TEST(howl_guard_loop, ColdStartShiftedAndAtS3) {
+        cold_start_shifted_and_at_s3();
     }
 
 

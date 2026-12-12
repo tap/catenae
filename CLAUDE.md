@@ -538,6 +538,19 @@ of its own, `catenae_tests_feedback`, with the battery's plate written from Datt
 canary there and its medians in `catenae_tests_feedback_claims`; its requirements are
 `requirements/feedback_loop.sdoc` and `howl_guard.sdoc`, CAT-CANCELLER-046 to 050 and
 CAT-CANCELLER-DESIGN-015 and 016. The design's 12.4 classes MuTap's rows and says where it differs.
+Its fifth is written too: `howl_detector<S, Ch, Bands, Hop, Slots>` (`catenae/howl_detector.h`,
+`src/howl_detector.cpp`), MuTap's detector as an analyzer, its resonators computed at reset with no
+maths library and its thresholds compared as ratios, the guard's default detector, the guard's preset
+`howl_guard_spec::feedback(rate, hop)`; and `frequency_shifter<S, Ch>` (`catenae/frequency_shifter.h`),
+MuTap's structure over a Hilbert pair the table generator designs (`hilbert_pair_design` in
+`iir_tables.h`, a half-band rotated by a quarter of the rate after Regalia, Mitra and Vaidyanathan).
+Their batteries are in `catenae_tests_feedback`, the detector's beside MuTap's, which stays in the
+battery as its oracle, every figure of the guard's the same on either; the rows that waited for the
+shifter, the held note's (`tests/test_canceller_decorrelation.cpp`) and the two microphones' run
+there, each claim's canary there and its medians in `catenae_tests_feedback_claims`. Its requirements
+are `requirements/howl_detector.sdoc` and `frequency_shifter.sdoc`, CAT-IIR-TABLES-004,
+CAT-HOWL-GUARD-017 and CAT-FEEDBACK-LOOP-014 to 017. The design's 12.5 classes MuTap's rows and says
+where it differs.
 The three numbers of the design's 11.5 were measured on 2026-12-10 (MuTap's `pem_afc` `double`
 line on the M33 bisected to libgcc's soft-float subtraction, which misrounds at an exponent
 difference of 33; MuTap's battery on the hosted runner, 3,818 s serially; its bare-metal selection
@@ -549,7 +562,7 @@ legs alone. When it is done the maintainer's decision retires MuTap, as D15 reti
 SampleRateTap. Its names follow D64 from 2026-12-12, when D64 reached `AEC`: the stage is
 `canceller<S, Refs, Mics, Hop, Partitions, ...>`, a segmented stage whose hop the sentences above
 call its block, every factory is a `from_spec()` (the loop's `from_spec(spec, canceller,
-forward)`, the guard's and the detector's `from_spec(spec, rate, hop)`, the battery's plate's
+forward)`, the guard's `from_spec(spec, rate, hop)` and the detector's `from_spec(spec, rate)`, its hop in its type, the battery's plate's
 `from_design()`), the preset is `feedback(rate, hop)`, and the two compile-fail cases are
 `canceller_hop_not_power_of_two` and `canceller_fixed_point_from_spec`; the design document keeps
 its words, as D64's rule keeps a design's.
@@ -1041,7 +1054,7 @@ junction, mailbox and analyzer contract pages, the glossary, the card and requir
 `requirements/` the StrictDoc documents of the requirements, `docs/design/` the design documents
 a stage is written from (`svf.md`, `fft_lengths.md`; `control.md`, D61's, its first part built;
 `oscillator.md`, its fourth step's, D62's; `key.md`, the key's, D65's; and `cancellers.md`, D66's, its
-first four parts built),
+first five parts built),
 `docs/assumptions.md` (AOU-nnn) and `docs/deviations.md` (DEV-nnn); `.github/workflows/` CI
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).
 `docs/sketches/config-state/` is still throwaway evidence for the plan: none of the above

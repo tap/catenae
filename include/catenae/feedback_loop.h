@@ -36,11 +36,11 @@
 /// | Refuses    | `invalid_argument`: a rate not above 0, a delay not finite or below 0; `out_of_range`:  |
 /// |            | a delay past `MaxDelay`; a table's delay past it, `check::table_rejected`               |
 /// | Formats    | the canceller's, float and double                                                       |
-/// | Limits     | the direct path's alignment, two microphones, and the gain held behind a plate          |
+/// | Limits     | the direct path's alignment, two microphones, the gain behind a plate, a shift's place  |
 ///
-/// Its requirements, @reqref{CAT-FEEDBACK-LOOP-001} to @reqref{CAT-FEEDBACK-LOOP-013}, are in
+/// Its requirements, @reqref{CAT-FEEDBACK-LOOP-001} to @reqref{CAT-FEEDBACK-LOOP-017}, are in
 /// `requirements/feedback_loop.sdoc`, its limits @reqref{CAT-FEEDBACK-LOOP-009} to
-/// @reqref{CAT-FEEDBACK-LOOP-013}.
+/// @reqref{CAT-FEEDBACK-LOOP-017}.
 //
 // Copyright 2026 Timothy Place
 

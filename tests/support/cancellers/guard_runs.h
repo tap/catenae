@@ -66,6 +66,7 @@ namespace catenae_test {
             guard_material mat;
             unsigned       seed         = 1;
             std::size_t    round_trip   = guard_s1;
+            double         shift_hz     = 0.0; ///< the forward path's frequency shift; 0 none
             double         gain_db      = 0.0; ///< K
             double         seconds      = 20.0;
             bool           guarded      = true;
@@ -115,6 +116,7 @@ namespace catenae_test {
             typename guard_loop<double, 1, true>::config cfg;
             cfg.paths      = {guard_room(s.room)};
             cfg.round_trip = s.round_trip;
+            cfg.shift_hz   = s.shift_hz;
             cfg.gain_db    = s.gain_db;
             cfg.aux_db     = s.mat.aux_db;
             if (s.t_change_s >= 0.0) {
@@ -183,6 +185,7 @@ namespace catenae_test {
             tc.change_scale = cfg.change_scale;
             tc.change_hop   = cfg.change_hop;
             tc.round_trip   = cfg.round_trip;
+            tc.shift_hz     = cfg.shift_hz;
             tc.gain_db      = cfg.gain_db;
             tc.aux_db       = cfg.aux_db;
             twin1       loop(tc);
@@ -275,7 +278,8 @@ namespace catenae_test {
 
         /// The two-microphone near ends: two singers a fifth apart (300 and 200 Hz), each heard by
         /// the other's microphone through a leakage path 10 dB down, as a stream. MuTap's
-        /// two_mic_loop.h's separated singers, its leakage path and `near_end_at`, the same values.
+        /// two_mic_loop.h's separated singers, its leakage path (rooms.h) and `near_end_at`, the same
+        /// values.
         class two_mic_near_ends {
           public:
             two_mic_near_ends(std::size_t n, unsigned seed, double leak_db = -10.0)
@@ -314,27 +318,6 @@ namespace catenae_test {
 
           private:
             static constexpr std::size_t ring = 512;
-
-            /// The leakage path from the other singer to microphone m: a direct arrival at 96 or
-            /// 144 frames and a 256-tap decaying tail 6 dB below it, unit energy.
-            static std::vector<double> leakage_path(std::size_t mic) {
-                const std::size_t   delay      = (mic == 0) ? 96 : 144;
-                const auto          tail       = random_decaying_rir<double>(256, 500U + static_cast<unsigned>(mic));
-                const double        tail_scale = std::pow(10.0, -6.0 / 20.0);
-                std::vector<double> h(delay, 0.0);
-                h.push_back(1.0);
-                for (const double v : tail) {
-                    h.push_back(tail_scale * v);
-                }
-                double energy = 0.0;
-                for (const double v : h) {
-                    energy += v * v;
-                }
-                for (double& v : h) {
-                    v /= std::sqrt(energy);
-                }
-                return h;
-            }
 
             void restart() {
                 m_own[0] = std::make_unique<howl_material_stream>(howl_material::voiced, m_n, m_seed, std::size_t{160});

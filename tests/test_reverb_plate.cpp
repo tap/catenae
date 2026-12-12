@@ -263,6 +263,43 @@ namespace {
     }
 
 
+    // MuTap's dry-only shift (its shifted_dry_mix), over the library's shifter where MuTap's row ran a
+    // stand-in: the dry path shifted and the plate beside it fed the input unshifted, so the chain
+    // is the crossfade of the shifted input and the plate's own return of the input, over calls of
+    // any size; its latency is the shifter's, the later arm's, where MuTap's stage reported 0.
+    // @relation(CAT-FEEDBACK-LOOP-014, CAT-PARALLEL-003, scope=function)
+    TYPED_TEST(reverb_plate_formats, DryOnlyShiftFeedsThePlateTheUnshiftedInput) {
+        using sample                         = TypeParam;
+        const std::size_t              n     = 64 * 100;
+        const std::vector<sample>      x     = test_signal<sample>(n);
+        const std::vector<std::size_t> calls = {64, 200, 7, 64, 1, 300, 364};
+        const mix_plate<sample>        plate(cn::plate_design<sample>::paper(8000).with_output(cn::plate_return::mid));
+        const auto                     shifter = cn::shifter_at<sample>(8000.0, 5.0);
+        auto                           alone   = catenae::chain(shifter);
+        const std::vector<sample>      shifted = run_chain(alone, x, {n});
+        const std::vector<sample>      r       = cn::plate_run(plate, x, n);
+        auto                           chain   = cn::shifted_dry_mix(plate, shifter, sample(0.75), sample(0.25));
+        const std::vector<sample>      y       = run_chain(chain, x, calls);
+        EXPECT_LT(worst_from_crossfade(y, shifted, r, sample(0.75), sample(0.25)), crossfade_allowance<sample>());
+        EXPECT_EQ(chain.latency().nominal, shifter.latency().nominal);
+        EXPECT_GT(chain.latency().nominal, 0.0f);
+    }
+
+
+    // With the shifter at 0 Hz, its bypass, and wet 0, the dry-only shift is the identity, bit for bit,
+    // as MuTap's row has it.
+    // @relation(CAT-FEEDBACK-LOOP-014, CAT-FREQUENCY-SHIFTER-002, scope=function)
+    TYPED_TEST(reverb_plate_formats, DryOnlyShiftAtZeroHertzAndZeroWetIsTheIdentity) {
+        using sample                = TypeParam;
+        const std::size_t         n = 300;
+        const std::vector<sample> x = test_signal<sample>(n);
+        const mix_plate<sample>   plate(cn::plate_design<sample>::paper(8000));
+        auto chain = cn::shifted_dry_mix(plate, cn::shifter_at<sample>(8000.0, 0.0), sample(1), sample(0));
+        EXPECT_TRUE(catenae_test::bit_equal(run_chain(chain, x, {n}), x));
+        EXPECT_EQ(chain.latency().nominal, 0.0f);
+    }
+
+
     // The plate and its mix fit the loop's forward chain behind the gain K, with an aux channel or
     // without.
     // @relation(CAT-FEEDBACK-LOOP-001, scope=function)
@@ -399,6 +436,24 @@ namespace {
             EXPECT_NEAR(tm, e.t60_mid, 0.01) << "decay " << e.decay;
             EXPECT_NEAR(cn::mix_energy_db(h.left, 0.30), e.level_030, 0.005) << "decay " << e.decay;
         }
+    }
+
+
+    // The dry-only shift at 48 kHz, MuTap's row: the paper's plate at decay 0.5, the shifter at 5 Hz,
+    // wet 0.3, in calls of 64 frames, is 0.7 times the shifted input and 0.3 times the plate's left
+    // return of the input unshifted, within 1e-12: the tail is kept out of the shifter.
+    // @relation(CAT-FEEDBACK-LOOP-014, scope=function)
+    TEST(reverb_plate, DryOnlyShiftKeepsTheTailOutOfTheShifter) {
+        const std::size_t         n = 64 * 200;
+        const std::vector<double> x = test_signal<double>(n);
+        const cn::plate48<double> plate(cn::paper_plate<double>(0.5));
+        const auto                shifter = cn::shifter_at<double>(cn::reverb_rate, 5.0);
+        auto                      alone   = catenae::chain(shifter);
+        const std::vector<double> shifted = run_chain(alone, x, {n});
+        const std::vector<double> r       = cn::plate_run(plate, x, cn::reverb_hop);
+        auto                      chain   = cn::shifted_dry_mix(plate, shifter, 0.7, 0.3);
+        const std::vector<double> y       = run_chain(chain, x, {cn::reverb_hop});
+        EXPECT_LT(worst_from_crossfade(y, shifted, r, 0.7, 0.3), 1e-12);
     }
 
 
@@ -630,26 +685,6 @@ namespace {
     };
 
 
-    /// The loop's stable gain, bisected to 0.5 dB between lo and hi: each probe from reset, the
-    /// canceller's converged state where one is given. @return the largest gain that did not howl.
-    template <typename Probe>
-    double bisected_db(Probe howls_at, double lo, double hi) {
-        if (howls_at(lo)) {
-            return lo;
-        }
-        while (hi - lo > 0.5) {
-            const double mid = 0.5 * (lo + hi);
-            if (howls_at(mid)) {
-                hi = mid;
-            }
-            else {
-                lo = mid;
-            }
-        }
-        return lo;
-    }
-
-
     /// A probe's hops: 10 s, at which every held-note row of MuTap's sweep had converged.
     constexpr std::size_t probe_hops = 7500;
 
@@ -668,7 +703,7 @@ namespace {
         const std::vector<double> v_conv  = cn::voiced_near_end<double>(1500 * b, seed, 160);
         const std::vector<double> v_probe = cn::voiced_near_end<double>(probe_hops * b, seed + 10, 160);
         const auto                plain   = cn::paper_plate<double>(0.5);
-        open                              = bisected_db(
+        open                              = cn::bisected_db(
             [&](double k) {
                 return cn::plate_loop_howls(cn::make_karaoke_loop<double>(cn::reverb_s1, false, k, plain, 1.0, 0.0),
                                                                          path, cn::reverb_s1, v_probe, nullptr);
@@ -683,7 +718,7 @@ namespace {
                 static_cast<void>(conv.step(v_conv.data() + blk * b));
             }
             const auto start = std::make_unique<karaoke_driver::canceller_state>(conv.canceller());
-            chain[r]         = bisected_db(
+            chain[r]         = cn::bisected_db(
                 [&](double k) {
                     return cn::plate_loop_howls(
                         cn::make_karaoke_loop<double>(cn::reverb_s1, true, k, design, 1.0 - wet, wet), path,
@@ -781,6 +816,99 @@ namespace {
                 EXPECT_LT(cn::median(cost), 3.5) << rows[r].name;
             }
         }
+    }
+
+
+    /// One seed set's stable gains, dB: the dry open loop, the canceller alone, and the two shift
+    /// topologies.
+    struct shift_gains {
+        double open  = 0.0;
+        double alone = 0.0;
+        double bus   = 0.0;
+        double dry   = 0.0;
+    };
+
+
+    /// MuTap's two shift topologies on the cabin at S1 with the held note, the plate at decay 0.5 and
+    /// wet 0.30, a shift of 2 Hz: their stable gains bisected between 8 and 26 dB over the exact
+    /// limit, and where `all`, the open loop's between 10 dB under it and 10 over and the canceller's
+    /// alone between 2 and 20, as `holds_set` bisects them.
+    shift_gains shift_set(const std::vector<double>& path, double exact, unsigned seed, bool all) {
+        const std::size_t         b       = cn::reverb_hop;
+        const std::vector<double> v_conv  = cn::voiced_near_end<double>(1500 * b, seed, 160);
+        const std::vector<double> v_probe = cn::voiced_near_end<double>(probe_hops * b, seed + 10, 160);
+        const auto                design  = cn::paper_plate<double>(0.5);
+        shift_gains               g;
+        g.bus = cn::converged_gain_db(
+            [&](bool closed, double k) {
+                return cn::make_karaoke_loop_around<double>(cn::reverb_s1, closed,
+                                                            cn::bus_shift_forward<double>(k, design, 0.7, 0.3, 2.0));
+            },
+            path, cn::reverb_s1, exact, v_conv, v_probe, 8.0, 26.0);
+        g.dry = cn::converged_gain_db(
+            [&](bool closed, double k) {
+                return cn::make_karaoke_loop_around<double>(cn::reverb_s1, closed,
+                                                            cn::dry_shift_forward<double>(k, design, 0.7, 0.3, 2.0));
+            },
+            path, cn::reverb_s1, exact, v_conv, v_probe, 8.0, 26.0);
+        if (all) {
+            g.open = cn::bisected_db(
+                [&](double k) {
+                    return cn::plate_loop_howls(
+                        cn::make_karaoke_loop<double>(cn::reverb_s1, false, k, design, 1.0, 0.0), path, cn::reverb_s1,
+                        v_probe, nullptr);
+                },
+                exact - 10.0, exact + 10.0);
+            g.alone = cn::converged_gain_db(
+                [&](bool closed, double k) {
+                    return cn::make_karaoke_loop<double>(cn::reverb_s1, closed, k, design, 1.0, 0.0);
+                },
+                path, cn::reverb_s1, exact, v_conv, v_probe, 2.0, 20.0);
+        }
+        return g;
+    }
+
+
+    // MuTap's ReverbStage.WholeBusShiftHoldsMoreRunawayThanDryOnly, over the library's shifter: the
+    // whole-bus shift, the shifter ahead of the plate's mix, holds more stable gain than the dry-only
+    // shift, the plate fed the input unshifted, by runaway alone, the held note on the cabin at S1,
+    // the plate at decay 0.5 and wet 0.30 and a shift of 2 Hz, probes of 10 s bisected to 0.5 dB.
+    // MuTap's FAUST plate measured a whole-bus ASG of +20.38, +18.12, +19.81, +17.00 and +15.88 dB
+    // over the seed sets 2 to 82 (median +18.12), the dry-only +16.44, +15.03, +12.22, +16.16 and
+    // +13.34 (median +15.03), whole-bus less dry-only +3.94, +3.09, +7.59, +0.84 and +2.53 (median
+    // +3.09). The claim gates that median over 0, as MuTap's does; the canary is set 2's two
+    // topologies alone, the whole-bus above the dry-only. The claim's sets run on up to four threads.
+    // Over the library's shifter and the battery's plate the claim measured a whole-bus ASG of
+    // +18.97, +19.25, +19.25, +20.66 and +19.25 dB (median +19.25), the dry-only +16.44, +17.00,
+    // +17.28, +14.47 and +15.88 (median +16.44), whole-bus less dry-only +2.53, +2.25, +1.97, +6.19
+    // and +3.38 (median +2.53); the canary, set 2, +18.97 and +16.44 over the exact limit.
+    // @relation(CAT-FEEDBACK-LOOP-014, scope=function)
+    TEST(reverb_plate, WholeBusShiftHoldsMoreRunawayThanDryOnly) {
+        constexpr bool           all   = CATENAE_TEST_CANCELLER_CLAIMS != 0;
+        const unsigned           sets  = all ? cn::claim_seed_sets : 1u;
+        const auto               path  = cn::reverb_room("cabin");
+        const double             exact = cn::exact_msg_db(path, cn::reverb_s1);
+        std::vector<shift_gains> g(sets);
+        for_each_set(sets, [&](unsigned set) { g[set] = shift_set(path, exact, cn::seed_in_set(2, set), all); });
+        std::vector<double> bus(sets);
+        std::vector<double> dry(sets);
+        std::vector<double> alone(sets);
+        std::vector<double> diff(sets);
+        for (unsigned set = 0; set < sets; ++set) {
+            const double over = all ? g[set].open : exact;
+            alone[set]        = g[set].alone - over;
+            bus[set]          = g[set].bus - over;
+            dry[set]          = g[set].dry - over;
+            diff[set]         = g[set].bus - g[set].dry;
+        }
+        const char* what = all ? "ASG" : "over the exact limit";
+        if (all) {
+            print_row("canceller alone", what, alone);
+        }
+        print_row("whole-bus shift 2 Hz d0.5 w0.30", what, bus);
+        print_row("dry-only shift 2 Hz d0.5 w0.30", what, dry);
+        print_row("whole-bus less dry-only", "per set", diff);
+        EXPECT_GT(cn::median(diff), 0.0);
     }
 
 #endif

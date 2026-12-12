@@ -1494,6 +1494,76 @@ coefficients by O2); the guard moved onto the library's detector and its rows re
 MuTap-Max; `test_frequency_shifter.cpp`, the decorrelation rows (`test_afc_decorrelation*.cpp`), the
 two-microphone rows (`docs/two-mic-afc.md`).
 
+*Written on 2026-12-12: `howl_detector.h` and `src/howl_detector.cpp`, MuTap's detector as an
+analyzer, its resonators computed at `reset()` from the bands' edges and Q with no maths library
+(choice B), its growth, ceiling and level decisions the stage's own (choice D), its levels in decibels
+by catenae's `log2` and every threshold compared as its ratio (choice I), now the guard's default
+detector, with MuTap's preset as `howl_guard_spec::feedback(rate, hop)`, its detector's geometry
+forced by `howl_detector_spec::feedback(rate, hop)`; and `frequency_shifter.h` and
+`src/frequency_shifter.cpp`, MuTap's structure and oscillator over a Hilbert pair the table generator
+designs (O2): `hilbert_pair_design` in `iir_tables.h`, the nonlinear half-band of order 17 whose
+passband ends 20/44100 below a quarter of the rate, its paths rotated by a quarter of the rate as
+Regalia, Mitra and Vaidyanathan's section VI turns a half-band into a Hilbert pair. Their batteries
+are in `catenae_tests_feedback`, 182 tests on the host (`build/tests/catenae_tests_feedback`),
+with a compile-fail case more, a guard whose detector's hop is not its canceller's
+(`canceller_guard_hop`). `requirements/howl_detector.sdoc` 001 to 012, `frequency_shifter.sdoc` 001
+to 009, `iir_tables.sdoc` 004, `howl_guard.sdoc` 017 and `feedback_loop.sdoc` 014 to 017 hold what
+it measured. The rows, classed (11.1): `test_howl_detector.cpp`'s scenes run on the analyzer beside
+MuTap's detector, which stays in the battery as the oracle, each verdict at MuTap's hop, and its
+harmonic readouts are not carried, since they gated nothing; `test_frequency_shifter.cpp`'s scenes are
+carried, MuTap's figures quoted beside the generator's pair's; `test_afc_preset.cpp`'s
+`GuardPresetForcesTheDetectorsGeometry` is carried without its comparison with MuTap-Max; the rows
+that waited for the shifter, `ColdStartShiftedAndAtS3`, the shifted rows of
+`AudibleCostOnStableMaterial` and the plate's four, are each a canary and a claim or a check of the
+composed mix; `test_afc_decorrelation.cpp`'s two karaoke rows are each a canary and a claim, its two
+rows of its harness's shifter alone measured by the library shifter's battery and its sweep not
+built; and of `test_two_mic.cpp` the one microphone's open loop against the closed-loop simulation
+(a difference of 0) and the dry limit of two (MuTap's +0.08 and +0.16 dB to the digit) run on the
+hosts, the smoke through leakage is a canary and a claim, and its sweep, whose ratios
+`docs/two-mic-afc.md` records, is not built. Where it differs from the above:*
+
+- *The detector is `howl_detector<S, Ch, Bands, Hop, Slots>` where 8.2 has `<S, Ch, Bands>`: an
+  analyzer's hop is its type's, and the ring a line is fitted over holds `Slots` hops, its state a
+  fixed aggregate. Its factory is `from_spec(spec, rate)` and the guard's `from_spec(spec, rate,
+  hop)` (the maintainer's choice of 2026-12-12); a guard over a detector whose hop is not its
+  canceller's is refused where the canceller's state is formed.*
+- *Its resonators are the cookbook's band-pass of unit peak gain at Q, each centre by
+  `octaves_to_frequency`'s quotient and its tangent by the state-variable filter's fit. MuTap's
+  comparisons in decibels are ratios, the hop's power linear, and a linearity below 0, which MuTap's
+  checks let through, is refused, since it is compared as a sum of squares. On MuTap's scenes no
+  decision moves, and every figure the guard's battery prints is the same on the library's detector
+  as on MuTap's carried one, but the guarded design's size in `float`, 308 to 392 bytes where it was
+  328 to 408.*
+- *The shifter's pair is the generator's and not MuTap's, Niemitalo's: near it (their squares differ
+  by 1.5e-7 to 1.2e-4 of each), its stopband, 44.2544 dB, the image's floor across the band. Paired
+  with MuTap's at the same tones, the image's rejection agrees to 0.12 dB at worst and the delay
+  table to its fourth decimal; `float` tracks `double` to 4.4e-5.*
+- *The rows that shift run behind the library's shifter, where MuTap's ran its harness's, and are
+  measured again (CAT-HOWL-GUARD-011 and 013, CAT-FEEDBACK-LOOP-014 and 015): the cold start shifted
+  by 2 or 5 Hz or at S3 declares in every run with the track, open at a median of 1.77 to 1.78 s,
+  and howls in none; the shift's audible cost on stable material stays under its gates, its maxima
+  +7.54 to +9.42 dB with the track and +15.56 to +19.56 with speech; the whole-bus shift holds
+  +2.53 dB more than the dry-only, MuTap's +3.09; on the held note at 2.7 ms a shift of 5 Hz holds
+  +12.50 dB where MuTap's held +13.50, and at 10 ms the loop behind it is stable at the limit alone
+  + 3 dB in 4 of 5 sets, MuTap's 5. MuTap's comment on the 2.7 ms row quotes another host's figures:
+  its code at `c6ce7a7` gives here the canceller alone's -2.00, -2.50, -1.50, +0.00 and -2.00 dB,
+  which the battery matches to the digit.*
+- *The two microphones through leakage match MuTap's speech rows to the digit in every set; the
+  unison pair, two held notes locked in phase, moves with the forward gain's last bit, which the
+  loop's `gain` applies in `float` where MuTap's harness applies it in `double`: its medians are
+  -10.83 and -13.11 dB where MuTap's are -11.18 and -13.60, and MuTap's harness with its gain in
+  `float` gives the loop's values (CAT-FEEDBACK-LOOP-017).*
+- *The rows this part adds that drive a loop, the guard's shifted rows, the whole-bus shift's, the
+  held note's and the two microphones', run on the hosts and as claims alone, as choice T has the
+  24 of 12.4; the detector's battery runs on every leg, and the shifter's but its ten minutes of
+  the oscillator, 28.8 million frames, on the hosts. On the host the image's 182 tests take 139.9 s
+  serially (`build/tests/catenae_tests_feedback`). Under QEMU the M55 runs 146 of them in 311 s at
+  `boundary` (`ctest --test-dir build-m55 -R catenae_tests_feedback_emulated`, the image built
+  MinSizeRel), and the soft-float M4 117 in 392 s (`build-m4`), each within its leg's 1,200. The
+  claims are 82 tests, 553 s four at a time and 2,110 s of processors on a host of four
+  (`ctest --test-dir build -L claims --parallel 4`), the longest 198 s
+  (`claims.howl_guard_loop.AudibleCostOnStableMaterial`), within a claim's 900.*
+
 ### 12.6 Several feeds
 
 7.7's measurement, and the rules for 5.5's three statistics. What it finds decides whether a joint

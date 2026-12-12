@@ -22,20 +22,22 @@
 /// |------------|------------------------------------------------------------------------------------------|
 /// | Type       | `howl_guard<S, Mics, Detector>`, held in a canceller's design; S float or double         |
 /// | Configured | `from_spec(spec, rate, hop)`: the policy in seconds and decibels, the shadow's time, the |
-/// |            | detector's spec; or `from_table(numbers, detector)`; each microphone's thresholds by     |
-/// |            | `with_thresholds()`; the loop period by `with_loop_period()`                             |
-/// | Detector   | a configuration with a `state`, `reset`, `run` over a hop, `trigger`, `caught`,          |
-/// |            | `verdict`, `power`, `peak_band`, `band_level` and `with_loop_period`                     |
+/// |            | detector's spec, MuTap's preset at a geometry `howl_guard_spec::feedback(rate, hop)`; or |
+/// |            | `from_table(numbers, detector)`; each microphone's thresholds by `with_thresholds()`;    |
+/// |            | the loop period by `with_loop_period()`                                                  |
+/// | Detector   | `howl_detector<S, 1>` by default, or a configuration with a `state`, `reset`, `run`      |
+/// |            | over a hop, `trigger`, `caught`, `verdict`, `power`, `peak_band`, `band_level` and       |
+/// |            | `with_loop_period`; one whose type holds its hop takes only the guard's                  |
 /// | State      | each microphone's mode, ramp, timers and counts, its detector's state, the hop's         |
 /// |            | gains, the bus gain, and the soundcheck's histograms, 0.1 dB bins (8,000 bytes each)     |
 /// | Events     | `clear`, `begin_soundcheck`, `end_soundcheck`: between calls, from the next hop          |
 /// | Readings   | per microphone its mode, gain, level, strikes, trips, ducks, re-arms, hints, A', D,      |
 /// |            | and the last soundcheck's statistics and suggested thresholds                            |
 /// | Refuses    | a policy field not finite or outside MuTap's range, a rate, a hop or a shadow's time     |
-/// |            | that is not above 0                                                                      |
+/// |            | that is not above 0, a hop not its detector's where its type holds one                   |
 /// | Limits     | its decisions as measured in a loop, moved from MuTap's by the linear comparisons        |
 ///
-/// Its requirements, @reqref{CAT-HOWL-GUARD-001} to @reqref{CAT-HOWL-GUARD-016}, are in
+/// Its requirements, @reqref{CAT-HOWL-GUARD-001} to @reqref{CAT-HOWL-GUARD-017}, are in
 /// `requirements/howl_guard.sdoc`, its limits @reqref{CAT-HOWL-GUARD-011} to
 /// @reqref{CAT-HOWL-GUARD-016}.
 //
@@ -50,18 +52,10 @@
 #include "catenae/detail/log_domain.h"
 #include "catenae/detail/shift.h"
 #include "catenae/expected.h"
+#include "catenae/howl_detector.h"
 #include "catenae/stage.h"
 
 CATENAE_BEGIN_NAMESPACE
-
-
-/// Which path fired a howl detector's verdict on its last hop.
-enum class howl_trigger : std::uint8_t {
-    none,    ///< no verdict
-    growth,  ///< a prominent line's integrated growth
-    ceiling, ///< the hop's power at the ceiling
-    level,   ///< the hop's power over the programme level, gated on prominence
-};
 
 
 /// A microphone's mode in the howl guard.
@@ -226,6 +220,29 @@ struct howl_guard_policy {
 };
 
 
+namespace detail {
+
+    /// A detector's spec's preset at a geometry, `feedback(rate, hop)`.
+    template <typename D, typename T>
+    using detector_feedback_op = decltype(D::feedback(std::declval<T>(), std::declval<std::size_t>()));
+
+    /// A detector's spec at `rate` and `hop`: its own `feedback(rate, hop)` where it has one, its
+    /// defaults where it has not.
+    template <typename D, typename T>
+    constexpr D guard_detector_feedback(T rate, std::size_t hop) noexcept {
+        if constexpr (k_is_detected<detector_feedback_op, D, T>) {
+            return D::feedback(rate, hop);
+        }
+        else {
+            static_cast<void>(rate);
+            static_cast<void>(hop);
+            return D::defaults();
+        }
+    }
+
+} // namespace detail
+
+
 /// What a howl guard is made from: its policy, the time constant of the shadow's powers, and its
 /// detector's spec.
 template <typename T, typename DetectorSpec>
@@ -238,6 +255,14 @@ struct howl_guard_spec {
     /// and the detector's defaults.
     static constexpr howl_guard_spec defaults() noexcept {
         return {howl_guard_policy<T>::defaults(), T(0.051), DetectorSpec::defaults()};
+    }
+
+    /// MuTap's guard preset at `rate` and hops of `hop` frames: the defaults, the detector's spec at
+    /// that geometry by its own `feedback(rate, hop)` where it has one (the library's detector's
+    /// forces its top band and its fit), so the guard's `from_spec()` takes it at any rate and hop.
+    /// The loop period is the loop's to write and the ceiling the caller's, as calibrations.
+    static constexpr howl_guard_spec feedback(T rate, std::size_t hop) noexcept {
+        return {howl_guard_policy<T>::defaults(), T(0.051), detail::guard_detector_feedback<DetectorSpec>(rate, hop)};
     }
 
     /// A copy with this `policy`.
@@ -593,12 +618,38 @@ namespace detail {
         bool            trip;        ///< after
     };
 
+    /// Whether a detector declares its hop in its type, as the library's does.
+    template <typename D>
+    constexpr bool k_detector_has_hop = k_is_detected<hop_frames_op, D>;
+
+    /// Whether a detector decides at a hop of `Hop` frames: its own where it declares one.
+    template <typename D, std::size_t Hop, bool = k_detector_has_hop<D>>
+    struct detector_hop_fits : std::true_type {};
+
+    template <typename D, std::size_t Hop>
+    struct detector_hop_fits<D, Hop, true> : std::integral_constant<bool, D::hop_frames == Hop> {};
+
+    /// The guard's detector of `spec` at `rate` and `hop`: a detector whose hop is in its type is
+    /// made at the rate alone, and refuses another hop as out of range.
+    template <typename D, typename Spec, typename R>
+    expected<D, status> guard_detector(const Spec& spec, R rate, std::size_t hop) noexcept {
+        if constexpr (k_detector_has_hop<D>) {
+            if (hop != D::hop_frames) {
+                return unexpected(status::out_of_range);
+            }
+            return D::from_spec(spec, rate);
+        }
+        else {
+            return D::from_spec(spec, rate, hop);
+        }
+    }
+
 } // namespace detail
 
 
 /// A canceller's howl guard over `Mics` microphones, reading `Detector` on each residual: a
 /// configuration, held in the canceller's design.
-template <typename S, std::size_t Mics, typename Detector>
+template <typename S, std::size_t Mics, typename Detector = howl_detector<S, 1>>
 class howl_guard {
     static_assert(Mics >= 1, "catenae: a howl guard has a microphone at least");
 
@@ -615,6 +666,10 @@ class howl_guard {
     /// What one instance remembers over hops of `Hop` frames.
     template <std::size_t Hop>
     struct state {
+        static_assert(detail::detector_hop_fits<Detector, Hop>::value,
+                      "catenae: a guard's detector decides at its canceller's hop: name howl_detector<S, 1, Bands, "
+                      "Hop> at that hop");
+
         std::array<detail::guard_microphone<real>, Mics>       microphones;   ///< each microphone's
         std::array<typename Detector::state, Mics>             detectors;     ///< each detector's
         std::array<real, Mics * Hop>                           gain;          ///< this hop's gains, by microphone
@@ -635,7 +690,7 @@ class howl_guard {
         if (!numbers) {
             return unexpected(numbers.error());
         }
-        const expected<Detector, status> detector = Detector::from_spec(spec.detector, rate, hop);
+        const expected<Detector, status> detector = detail::guard_detector<Detector>(spec.detector, rate, hop);
         if (!detector) {
             return unexpected(detector.error());
         }

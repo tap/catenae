@@ -415,11 +415,6 @@ namespace {
         return x;
     }
 
-    /// Stereo speech in double.
-    std::vector<double> speech(std::size_t frames, unsigned seed) {
-        return speech_in<double>(frames, seed);
-    }
-
     /// The reduction of y against x over frames [a, b), in dB, each word read in full scales.
     template <typename S>
     double reduction_db(const std::vector<raw<S>>& y, const std::vector<raw<S>>& x, std::size_t a, std::size_t b) {
@@ -442,22 +437,29 @@ namespace {
 
     // @relation(CAT-COMPRESSOR-009, scope=function)
     TYPED_TEST(deesser_formats, AHighPassInTheDetectorMakesADeEsser) {
-        using sample                 = TypeParam;
-        using detected               = detected_t<sample>;
-        constexpr std::size_t frames = 2 * 24000; // half a second to settle, then a vowel and a sibilant
-        constexpr std::size_t a      = 24000;
-        const auto            cd     = *compressor_design<sample>::from_spec(deesser_spec());
-        using bq                     = catenae::biquad<detected, 2>;
+        using sample   = TypeParam;
+        using detected = detected_t<sample>;
+        // A quarter of a second of vowel to settle, then a sibilant and a vowel, each measured; an
+        // output is measured before the next is made, so that a board's heap holds two at most.
+        constexpr std::size_t frames   = 3 * 12000;
+        constexpr std::size_t sibilant = 12000;
+        constexpr std::size_t vowel    = 24000;
+        const auto            cd       = *compressor_design<sample>::from_spec(deesser_spec());
+        using bq                       = catenae::biquad<detected, 2>;
         const bq hp(*catenae::biquad_design<detected>::from_spec(
             catenae::biquad_spec{catenae::biquad_response::highpass, 5000.0 / k_rate, 0.7071, 0.0}));
         for (const unsigned seed : {7u, 11u}) {
-            const auto   x              = speech_in<sample>(frames, seed);
-            const auto   plain          = run_over(compressor<sample, 2>(cd), x, 2, seed);
+            const auto x              = speech_in<sample>(frames, seed);
+            double     vowel_plain    = 0.0;
+            double     sibilant_plain = 0.0;
+            {
+                const auto plain = run_over(compressor<sample, 2>(cd), x, 2, seed);
+                vowel_plain      = reduction_db<sample>(plain, x, vowel, vowel + 12000);
+                sibilant_plain   = reduction_db<sample>(plain, x, sibilant, sibilant + 12000);
+            }
             const auto   filtered       = run_over(compressor<sample, 2, detect::input<bq>>(cd, hp), x, 2, seed);
-            const double vowel_plain    = reduction_db<sample>(plain, x, a, a + 12000);
-            const double sibilant_plain = reduction_db<sample>(plain, x, a + 12000, a + 24000);
-            const double vowel_deessed  = reduction_db<sample>(filtered, x, a, a + 12000);
-            const double sibilant_deess = reduction_db<sample>(filtered, x, a + 12000, a + 24000);
+            const double vowel_deessed  = reduction_db<sample>(filtered, x, vowel, vowel + 12000);
+            const double sibilant_deess = reduction_db<sample>(filtered, x, sibilant, sibilant + 12000);
             std::printf("[ measured ] de-esser, seed %u: its input detected, the vowel %.2f dB and the sibilant "
                         "%.2f dB; through the high-pass, %.2f and %.2f\n",
                         seed, vowel_plain, sibilant_plain, vowel_deessed, sibilant_deess);
@@ -647,9 +649,8 @@ namespace {
             EXPECT_EQ(made.flush_residue, table.flush_residue);
         }
         // The example's chains are the stages from_spec() makes, bit for bit over the speech.
-        const auto         x = speech(48000, 7);
-        std::vector<float> xf(x.begin(), x.end());
-        const auto         plain = example::deesser.stage<0>();
+        const auto xf    = speech_in<float>(24000, 7);
+        const auto plain = example::deesser.stage<0>();
         EXPECT_TRUE(catenae_test::bit_equal(
             run_over(plain, xf, 2, 3),
             run_over(example::deesser_t::from_spec(spec, catenae::biquad<float, 2>(example::deesser_highpass)).value(),

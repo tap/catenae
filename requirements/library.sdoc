@@ -201,7 +201,10 @@ RATIONALE: >>>
 The audio path has a deadline every buffer, and a call that could wait or fail has no bound on its
 time.
 <<<
-VERIFIED_BY: children
+VERIFIED_BY: >>>
+children
+job ci.yml/sanitizers
+<<<
 
 [REQUIREMENT]
 UID: CAT-LIB-015

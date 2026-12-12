@@ -20,6 +20,7 @@
 /// | Spectrum | `spectrum<S, Ch, Bins>`: `Ch * Bins` values of `complex<storage>`, channels end to end   |
 /// | Wire     | `wire_port<Format, Ch>`: bytes; the formats are in namespace `wire` (`catenae/wire.h`)   |
 /// | Control  | `control_port<Format, Unit>`: one channel; `control_port_for<S, Unit>` from a stage's S  |
+/// | Key      | `keyed<port<S, K>>`: a stage's `key_port` as an entry of its list, K values a frame      |
 /// | Views    | `input_view`, `output_view`: what a stage's `run` takes for the port                     |
 /// | Joint    | one type; or a plain mono port and a control of its format, either way round             |
 /// | Refused  | `joint<Index, Out, In>`: one fixed message per way two ports can differ                  |
@@ -137,6 +138,26 @@ struct control_port {
 /// the unit's own fixed-point format otherwise.
 template <typename S, typename Unit>
 using control_port_for = control_port<control_format_t<S, Unit>, Unit>;
+
+/// What a key is found by among a list's entries: no unit, a tag never made, only named.
+struct key_kind;
+
+
+/// A stage's key as an entry of its list, `control_at<Stage, keyed<Port>>`: `Port`, the
+/// `port<S, K>` a stage declares as its `key_port`, is audio it reads beside its input and does
+/// not output, K values a frame, interleaved.
+template <typename Port>
+struct keyed {
+    using key_port                                = Port;                      ///< the stage's key_port
+    using format                                  = typename Port::format;     ///< its sample format
+    using value_type                              = typename Port::value_type; ///< what its spans hold
+    using unit_type                               = key_kind;                  ///< no unit: audio
+    static constexpr signal_kind kind             = signal_kind::audio;        ///< what it carries
+    static constexpr std::size_t channels         = Port::channels;            ///< its own count
+    static constexpr std::size_t values_per_frame = Port::channels;            ///< one a channel
+    using input_view                              = span<const value_type>;    ///< what a stage reads
+};
+
 
 /// Whether a type is a port.
 template <typename T>

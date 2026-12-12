@@ -141,17 +141,26 @@ class steady {
     using controls = typename inner_traits::controls;
 
     /// The configuration a piece at a time; what it writes joins the FIFO, and as many
-    /// frames as came in leave it. Each control is handed the frames its piece is.
+    /// frames as came in leave it. Each control and a key are handed the frames its piece is.
     template <typename... Cs, std::enable_if_t<detail::k_spans_are<controls, Cs...>, int> = 0>
     std::size_t run(state& st, workspace& ws, typename input_port::input_view in, typename output_port::output_view out,
                     Cs... cs) const noexcept {
+        return run_pieces(st, ws, in, out, std::index_sequence_for<Cs...>{}, cs...);
+    }
+
+  private:
+    template <std::size_t... K, typename... Cs>
+    std::size_t run_pieces(state& st, workspace& ws, typename input_port::input_view in,
+                           typename output_port::output_view out, std::index_sequence<K...>, Cs... cs) const noexcept {
+        constexpr auto    w      = detail::entry_widths<controls>::k_value; // a key's channels a frame
         const std::size_t frames = in_views::frames(in);
-        std::size_t       done   = 0;
+        static_cast<void>(w);
+        std::size_t done = 0;
         while (done < frames) {
             const std::size_t n = std::min(k_piece, frames - done);
             const std::size_t made =
                 m_inner.run(st.inner, ws.inner, in_views::slice(in, done, n),
-                            out_views::out_of(ws.burst.data(), k_burst, k_burst), cs.subspan(done, n)...);
+                            out_views::out_of(ws.burst.data(), k_burst, k_burst), cs.subspan(done * w[K], n * w[K])...);
             detail::check_audit(made <= k_burst, check::outputs_exceeded);
             // Never further ahead than the lead, so the burst fits; never further behind
             // than the shortfall the FIFO was primed with, so it holds the n frames owed.
@@ -164,8 +173,9 @@ class steady {
         return frames;
     }
 
-    /// The same with every control held: what a flush runs.
-    template <bool Has = inner_traits::has_controls, std::enable_if_t<Has, int> = 0>
+  public:
+    /// The same with every control held and a key silent: what a flush runs.
+    template <bool Has = inner_traits::has_key || inner_traits::has_controls, std::enable_if_t<Has, int> = 0>
     std::size_t run_held(state& st, workspace& ws, typename input_port::input_view in,
                          typename output_port::output_view out) const noexcept {
         const std::size_t frames = in_views::frames(in);

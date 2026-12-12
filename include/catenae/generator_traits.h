@@ -150,6 +150,8 @@ struct generator_traits {
                   "catenae: a generator writes reset(state&) const noexcept, or declares rests_at_zero = "
                   "true: exactly one");
     static_assert(listing::k_list, "catenae: a generator's controls is a control_list of its control ports");
+    static_assert(!detail::k_is_detected<detail::key_port_op, T>,
+                  "catenae: a generator takes no key: what drives it from a signal is a control");
     static_assert(
         !k_forms || has_controls || !listing::k_list
             || detail::k_is_detected_exact<void, detail::generate_op, T, state, typename output_port::output_view>,

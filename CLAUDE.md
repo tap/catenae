@@ -458,6 +458,18 @@ with the same bits. Its battery is an image of its own, `catenae_tests_detect` (
 its limits), with eleven compile-fail cases (`detect_*`, `control_in_detect_filter`); its
 requirements `requirements/detect.sdoc` and rows in the three stages'; the ratchet's de-esser
 (`deesser_f32`, `deesser_q31`) runs `examples/dynamics_tables.h`'s tables.
+Its second part is written too: the key's port. A stage declares `key_port`, a `port<S, K>`
+interleaved in its input's storage, and the traits fold it first into the list they publish as
+`control_at<Stage, keyed<port<S, K>>>` (`port.h`); `has_key` says whether a stage takes one and
+`has_controls` whether it takes a control besides, and its `run` takes the key after `out` and
+before the controls. The chain takes `key<Stage>(values)` among the controls, its refusals asked
+after the controls' and printed in a key's words, its length checked at the boundary
+(`check::key_length`, code 11), handed on a chunk at a time and through `steady`; a flush runs a
+keyed stage held, its key silent. `parallel`, `planar_section`, `agc`'s weighting, `feeding`,
+`fed_by`, a detector's filter and a generator refuse one. Its battery is `tests/test_key.cpp` in
+`catenae_tests_control`, over `tests/fixtures/catenae_fixtures/keyed.h`, with 26 compile-fail cases
+(`key_*`, over `cf_key.h`); its requirements are CAT-CONTROL-012 to 016 and CAT-PORT-005, and
+`docs/contracts/control.md` has its section.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design

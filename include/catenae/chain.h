@@ -420,6 +420,17 @@ namespace detail {
     template <typename List>
     using control_spans_t = typename control_spans<List>::type;
 
+    /// Each entry's values a frame, in the list's order: 1 for a control, its channels for a key.
+    template <typename List>
+    struct entry_widths {
+        static constexpr std::array<std::size_t, 1> k_value = {{1}};
+    };
+
+    template <typename... St, typename... P>
+    struct entry_widths<control_list<control_at<St, P>...>> {
+        static constexpr std::array<std::size_t, sizeof...(P) + 1> k_value = {{P::values_per_frame..., 1}};
+    };
+
     /// What a holder's work is given in place of its controls when every control is held.
     struct held_controls {};
 
@@ -521,7 +532,7 @@ namespace detail {
 
         static constexpr std::array<rule_leaf, 1> get() noexcept {
             using tr = stage_traits<S>;
-            return {{rule_leaf{tr::rate_ratio, tr::input_group, tr::has_controls}}};
+            return {{rule_leaf{tr::rate_ratio, tr::input_group, tr::has_key || tr::has_controls}}};
         }
     };
 
@@ -665,6 +676,15 @@ constexpr auto control(const C& values) noexcept {
 }
 
 
+/// A key for the stage of type or name `Stage`: a view of `values`, any container a span views,
+/// its channels' values interleaved for each frame of the call's input.
+/// `channel_strip.process(memory, in, out, key<duck>(voice))`.
+template <typename Stage, typename C>
+constexpr auto key(const C& values) noexcept {
+    return control<Stage, key_kind>(values);
+}
+
+
 namespace detail {
 
     template <typename T>
@@ -672,6 +692,13 @@ namespace detail {
 
     template <typename Stage, typename Unit, typename V, std::size_t E>
     struct is_control_view<control_view<Stage, Unit, V, E>> : std::true_type {};
+
+    /// Whether a call's argument is a key's: its refusals are then printed in a key's words.
+    template <typename T>
+    struct is_key_view : std::false_type {};
+
+    template <typename Stage, typename V, std::size_t E>
+    struct is_key_view<control_view<Stage, key_kind, V, E>> : std::true_type {};
 
     /// How a call's argument meets an entry: whether it names the entry's stage, whether its
     /// unit is the entry's too, and whether its values are of the entry's port.
@@ -705,6 +732,11 @@ namespace detail {
         template <typename V>
         static constexpr bool k_values_of = ((!view_meets<V, Es>::k_entry || view_meets<V, Es>::k_value) && ...);
 
+        /// The values a frame of the entry a view meets: 1 for a control, its channels for a key.
+        template <typename V>
+        static constexpr std::size_t k_width =
+            (std::size_t{0} + ... + (view_meets<V, Es>::k_entry ? Es::port_type::values_per_frame : 0u));
+
         template <typename V, bool = is_control_view<V>::value>
         struct fits {
             static constexpr bool k_value = true;
@@ -713,17 +745,42 @@ namespace detail {
         template <typename V>
         struct fits<V, true> {
             static constexpr bool k_value =
-                Frames == dynamic_extent || V::extent == dynamic_extent || V::extent == Frames;
+                Frames == dynamic_extent || V::extent == dynamic_extent || V::extent == Frames * k_width<V>;
         };
 
-        static constexpr bool k_takes   = sizeof...(Es) != 0 || sizeof...(Views) == 0; // 1
-        static constexpr bool k_views   = (is_control_view<Views>::value && ...);      // 2
-        static constexpr bool k_stage   = ((k_stages<Views> != 0) && ...);             // 3
-        static constexpr bool k_unit    = ((k_entries<Views> != 0) && ...);            // 4
-        static constexpr bool k_once    = ((k_given<Es> <= 1) && ...);                 // 5
-        static constexpr bool k_all     = ((k_given<Es> != 0) && ...);                 // 6
-        static constexpr bool k_values  = (k_values_of<Views> && ...);                 // 7
-        static constexpr bool k_lengths = (fits<Views>::k_value && ...);               // 8
+        /// Each refusal asked of the controls (`Key` false) or of the key (`Key` true) alone, so
+        /// that one about a key is printed in a key's words. A key's stage and unit are one
+        /// question: a key names a stage that takes one or names none.
+        template <bool Key>
+        struct asked {
+            template <typename V>
+            static constexpr bool k_mine = is_key_view<V>::value == Key;
+            template <typename E>
+            static constexpr bool k_mine_entry = std::is_same<typename E::port_type::unit_type, key_kind>::value == Key;
+            template <typename V>
+            static constexpr std::size_t k_named = Key ? k_entries<V> : k_stages<V>;
+
+            // A bare argument is neither's: refused as given bare where the chain takes either.
+            static constexpr bool k_none_given = ((!is_control_view<Views>::value || !k_mine<Views>) && ...);
+            static constexpr bool k_takes =
+                (k_mine_entry<Es> || ...)
+                || (Key || sizeof...(Es) != 0 ? k_none_given : ((!k_mine<Views>) && ...));        // 1
+            static constexpr bool k_stage   = ((!k_mine<Views> || k_named<Views> != 0) && ...);   // 3
+            static constexpr bool k_unit    = ((!k_mine<Views> || k_entries<Views> != 0) && ...); // 4
+            static constexpr bool k_once    = ((!k_mine_entry<Es> || k_given<Es> <= 1) && ...);   // 5
+            static constexpr bool k_all     = ((!k_mine_entry<Es> || k_given<Es> != 0) && ...);   // 6
+            static constexpr bool k_values  = ((!k_mine<Views> || k_values_of<Views>) && ...);    // 7
+            static constexpr bool k_lengths = ((!k_mine<Views> || fits<Views>::k_value) && ...);  // 8
+        };
+
+        static constexpr bool k_takes   = asked<false>::k_takes && asked<true>::k_takes;     // 1
+        static constexpr bool k_views   = (is_control_view<Views>::value && ...);            // 2
+        static constexpr bool k_stage   = asked<false>::k_stage && asked<true>::k_stage;     // 3
+        static constexpr bool k_unit    = asked<false>::k_unit && asked<true>::k_unit;       // 4
+        static constexpr bool k_once    = asked<false>::k_once && asked<true>::k_once;       // 5
+        static constexpr bool k_all     = asked<false>::k_all && asked<true>::k_all;         // 6
+        static constexpr bool k_values  = asked<false>::k_values && asked<true>::k_values;   // 7
+        static constexpr bool k_lengths = asked<false>::k_lengths && asked<true>::k_lengths; // 8
 
         /// Where entry E's control is among the call's.
         template <typename E>
@@ -767,7 +824,7 @@ class chain_body {
     static_assert((detail::admit<Stages>::k_value && ...), "catenae: a chain's members are stages");
     static_assert(detail::joints<0, Stages...>::value, "catenae: a chain's joints hold");
     static_assert(detail::controls_enter_where_they_may<Stages...>(),
-                  "catenae: a stage that takes a control follows only frame-synchronous stages of ratio 1");
+                  "catenae: a stage that takes a control or a key follows only frame-synchronous stages of ratio 1");
 
     using plan                           = detail::chain_plan<Chunk, Stages...>;
     static constexpr std::size_t k_count = sizeof...(Stages);
@@ -790,7 +847,7 @@ class chain_body {
     /// end, through every holder that carries one (CAT-CONTROL-003).
     using controls = typename detail::concat_controls<typename stage_traits<Stages>::controls...>::type;
     static_assert(detail::entries_distinct<controls>::value,
-                  "catenae: a stage with a control has one type or name in its chain");
+                  "catenae: a stage with a control or a key has one type or name in its chain");
 
   private:
     static constexpr bool k_has_controls                               = controls::size != 0;
@@ -1025,7 +1082,7 @@ class chain_body {
         else if constexpr (accepts<dynamic_extent, Cs...>()) {
             detail::check_always(in_views::whole(in), check::input_not_whole_frames);
             const std::size_t frames = in_views::frames(in);
-            (detail::check_always(cs.values().size() == frames, check::control_length), ...);
+            (check_length<Cs>(cs, frames), ...);
             detail::check_always(out_views::frames(out) >= outputs_for(st, frames), check::output_too_small);
             return enter_with(st, ws, in, out, frames, cs...);
         }
@@ -1213,14 +1270,29 @@ class chain_body {
         constexpr bool f = e && facts::k_all;
         constexpr bool g = f && facts::k_values;
         constexpr bool h = g && facts::k_lengths;
-        static_assert(a, "catenae: this chain takes no control");
-        static_assert(!a || b, "catenae: a control is given as control<Stage, Unit>(values)");
-        static_assert(!b || c, "catenae: a control names no one controlled stage of this chain");
+        using ctl        = typename facts::template asked<false>;
+        using key        = typename facts::template asked<true>;
+        // Each refusal is asked of the controls and printed in a control's words, then, where
+        // the controls pass it, asked of the key and printed in a key's.
+        static_assert(ctl::k_takes, "catenae: this chain takes no control");
+        static_assert(!ctl::k_takes || key::k_takes, "catenae: this chain takes no key");
+        static_assert(!a || b,
+                      "catenae: a control is given as control<Stage, Unit>(values), a key as key<Stage>(values)");
+        static_assert(!b || ctl::k_stage, "catenae: a control names no one controlled stage of this chain");
+        static_assert(!b || !ctl::k_stage || key::k_stage, "catenae: a key names no one keyed stage of this chain");
         static_assert(!c || d, "catenae: a control's unit is not one its stage takes");
-        static_assert(!d || e, "catenae: a control is given twice");
-        static_assert(!e || f, "catenae: a stage of this chain takes a control the call does not give");
-        static_assert(!f || g, "catenae: a control's values are a contiguous container of its port's sample type");
-        static_assert(!g || h, "catenae: a control's length is the buffer's frames");
+        static_assert(!d || ctl::k_once, "catenae: a control is given twice");
+        static_assert(!d || !ctl::k_once || key::k_once, "catenae: a key is given twice");
+        static_assert(!e || ctl::k_all, "catenae: a stage of this chain takes a control the call does not give");
+        static_assert(!e || !ctl::k_all || key::k_all,
+                      "catenae: a stage of this chain takes a key the call does not give");
+        static_assert(!f || ctl::k_values,
+                      "catenae: a control's values are a contiguous container of its port's sample type");
+        static_assert(!f || !ctl::k_values || key::k_values,
+                      "catenae: a key's values are a contiguous container of its stage's sample type");
+        static_assert(!g || ctl::k_lengths, "catenae: a control's length is the buffer's frames");
+        static_assert(!g || !ctl::k_lengths || key::k_lengths,
+                      "catenae: a key's length is the buffer's frames times its channels");
         return h;
     }
 
@@ -1248,11 +1320,24 @@ class chain_body {
         }
     }
 
-    /// A control in a fixed-extent call: checked where its length is in no type.
+    /// A control's length, one value a frame, or a key's, its channels' values a frame, each
+    /// refused by a code of its own.
+    template <typename C>
+    static void check_length(const C& c, std::size_t frames) noexcept {
+        if constexpr (detail::is_key_view<C>::value) {
+            using facts = detail::call_facts<dynamic_extent, controls, C>;
+            detail::check_always(c.values().size() == frames * facts::template k_width<C>, check::key_length);
+        }
+        else {
+            detail::check_always(c.values().size() == frames, check::control_length);
+        }
+    }
+
+    /// A control or a key in a fixed-extent call: checked where its length is in no type.
     template <typename C>
     static void check_fixed_length(const C& c, std::size_t frames) noexcept {
         if constexpr (C::extent == dynamic_extent) {
-            detail::check_always(c.values().size() == frames, check::control_length);
+            check_length<C>(c, frames);
         }
         else {
             static_cast<void>(c);
@@ -1380,9 +1465,11 @@ class chain_body {
             return stage<I>().run(mine, work, in, out);
         }
         else {
-            const std::size_t n = in_views_t<I>::frames(in); // the call's own frames (CAT-CONTROL-005)
+            const std::size_t n = in_views_t<I>::frames(in);               // the call's own frames (CAT-CONTROL-005)
+            constexpr auto    w = detail::entry_widths<controls>::k_value; // a key's channels a frame
             return stage<I>().run(mine, work, in, out,
-                                  detail::pack_at<k_control_at[I] + J>::get(cs).subspan(done, n)...);
+                                  detail::pack_at<k_control_at[I] + J>::get(cs).subspan(done * w[k_control_at[I] + J],
+                                                                                        n * w[k_control_at[I] + J])...);
         }
     }
 

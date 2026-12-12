@@ -100,6 +100,7 @@ namespace {
         }
     }
 
+#if CATENAE_AGC_KIND >= 3
     /// The magnitude of `v`, widened, so that the most negative word has one.
     template <typename T>
     auto magnitude(T v) noexcept {
@@ -111,6 +112,7 @@ namespace {
             return v < 0.0f ? -v : v;
         }
     }
+#endif
 
 } // namespace
 

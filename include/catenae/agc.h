@@ -443,12 +443,12 @@ namespace detail {
 template <typename S, std::size_t Ch, typename Form = unweighted, std::size_t Chunk = 64>
 class agc : public detail::detect_key<typename detail::detect_key_of<S, Ch, Form>::type> {
     using weighting_stage                   = detail::agc_weighting_t<Form>;         // what the form names
-    static constexpr std::size_t Dc         = detail::k_detected_channels<Form, Ch>; // the detected channels
+    static constexpr std::size_t k_detected = detail::k_detected_channels<Form, Ch>; // the detected channels
     static constexpr bool        k_is_keyed = detail::k_detect_is_keyed<Form>;
     static_assert(!detail::k_detect_key_is_empty<Form>, "catenae: a detector's key has at least one channel");
     static_assert(Chunk >= 1, "catenae: an agc's chunk is at least one frame");
-    using checked    = typename detail::agc_weighting_check<S, Dc, weighting_stage>::type;
-    using detector   = detail::agc_detector<S, Dc, weighting_stage, Chunk, k_is_keyed>;
+    using checked    = typename detail::agc_weighting_check<S, k_detected, weighting_stage>::type;
+    using detector   = detail::agc_detector<S, k_detected, weighting_stage, Chunk, k_is_keyed>;
     using value_type = storage_t<S>;
     using copy_type  = storage_t<detail::agc_detector_sample_t<S>>;
 
@@ -456,13 +456,13 @@ class agc : public detail::detect_key<typename detail::detect_key_of<S, Ch, Form
     static constexpr bool k_is_weighted = !std::is_same<weighting_stage, unweighted>::value;
 
   public:
-    using input_port     = port<S, Ch>;                                ///< what it reads
-    using output_port    = port<S, Ch>;                                ///< what it writes
-    using detector_port  = port<detail::agc_detector_sample_t<S>, Dc>; ///< what a weighting reads and writes
-    using design_type    = agc_design<S, Dc>;                          ///< what it is configured by
-    using weighting_type = weighting_stage;                            ///< what it takes the level of
-    using state          = typename detector::state;                   ///< what an instance remembers
-    using workspace      = typename detector::workspace;               ///< what a call needs
+    using input_port     = port<S, Ch>;                                        ///< what it reads
+    using output_port    = port<S, Ch>;                                        ///< what it writes
+    using detector_port  = port<detail::agc_detector_sample_t<S>, k_detected>; ///< what a weighting reads and writes
+    using design_type    = agc_design<S, k_detected>;                          ///< what it is configured by
+    using weighting_type = weighting_stage;                                    ///< what it takes the level of
+    using state          = typename detector::state;                           ///< what an instance remembers
+    using workspace      = typename detector::workspace;                       ///< what a call needs
 
     static constexpr bool is_in_place = true;
 
@@ -581,13 +581,13 @@ class agc : public detail::detect_key<typename detail::detect_key_of<S, Ch, Form
         return work(st, ws, in, out, in.data());
     }
 
-    /// Every frame times its gain, the gain moved by the level of the key's frame, `Dc` values.
+    /// Every frame times its gain, the gain moved by the level of the key's frame, `k_detected` values.
     template <bool B = k_is_keyed, std::enable_if_t<B, int> = 0>
     std::size_t run(state& st, workspace& ws, span<const value_type> in, span<value_type> out,
                     span<const value_type> key) const noexcept {
         detail::check_audit(out.size() >= in.size(), check::index_out_of_range);
         detail::check_audit(one_or_apart(in.data(), out.data(), in.size()), check::buffers_overlap);
-        detail::check_audit(key.size() >= in.size() / Ch * Dc, check::index_out_of_range);
+        detail::check_audit(key.size() >= in.size() / Ch * k_detected, check::index_out_of_range);
         return work(st, ws, in, out, key.data());
     }
 
@@ -600,7 +600,7 @@ class agc : public detail::detect_key<typename detail::detect_key_of<S, Ch, Form
     }
 
   private:
-    /// The frames of a call, their level taken of `detected`, `Dc` values a frame, or of silence
+    /// The frames of a call, their level taken of `detected`, `k_detected` values a frame, or of silence
     /// where it is null.
     std::size_t work(state& st, workspace& ws, span<const value_type> in, span<value_type> out,
                      const value_type* detected) const noexcept {
@@ -617,7 +617,7 @@ class agc : public detail::detect_key<typename detail::detect_key_of<S, Ch, Form
     static const copy_type* weighting_source(workspace& ws, const copy_type* detected, std::size_t done,
                                              std::size_t samples) noexcept {
         if (detected != nullptr) {
-            return detected + done * Dc;
+            return detected + done * k_detected;
         }
         copy_type* zeros = ws.weighted.data();
         if constexpr (detail::k_detect_needs_silence<S, weighting_stage, k_is_keyed>) {
@@ -641,15 +641,15 @@ class agc : public detail::detect_key<typename detail::detect_key_of<S, Ch, Form
         if constexpr (k_is_weighted) {
             for (std::size_t done = 0; done < frames; done += Chunk) {
                 const std::size_t piece  = std::min(Chunk, frames - done);
-                const value_type* source = weighting_source(ws, detected, done, piece * Dc);
+                const value_type* source = weighting_source(ws, detected, done, piece * k_detected);
                 const std::size_t written =
-                    m_held.weighting.run(st.weighting, ws.inner, span<const value_type>(source, piece * Dc),
-                                         span<value_type>(ws.weighted.data(), piece * Dc));
+                    m_held.weighting.run(st.weighting, ws.inner, span<const value_type>(source, piece * k_detected),
+                                         span<value_type>(ws.weighted.data(), piece * k_detected));
                 detail::check_audit(written == piece, check::invariant);
                 // The piece's copy is whole before any of its frames is written, so in place the
                 // weighting never reads a frame the gain has touched.
                 for (std::size_t f = 0; f < piece; ++f) {
-                    detail::agc_step_frame(detail::agc_power(ws.weighted.data() + f * Dc, n.weights), n, v);
+                    detail::agc_step_frame(detail::agc_power(ws.weighted.data() + f * k_detected, n.weights), n, v);
                     for (std::size_t c = 0; c < Ch; ++c) {
                         to[(done + f) * Ch + c] = from[(done + f) * Ch + c] * v.applied;
                     }
@@ -668,7 +668,7 @@ class agc : public detail::detect_key<typename detail::detect_key_of<S, Ch, Form
         else {
             static_cast<void>(ws);
             for (std::size_t f = 0; f < frames; ++f) {
-                detail::agc_step_frame(detail::agc_power(detected + f * Dc, n.weights), n, v);
+                detail::agc_step_frame(detail::agc_power(detected + f * k_detected, n.weights), n, v);
                 for (std::size_t c = 0; c < Ch; ++c) {
                     to[f * Ch + c] = from[f * Ch + c] * v.applied;
                 }
@@ -680,6 +680,36 @@ class agc : public detail::detect_key<typename detail::detect_key_of<S, Ch, Form
         st.carry    = v.carry;
         st.applied  = v.applied;
         return frames;
+    }
+
+    /// The weighting over the `piece` frames of the detected signal from frame `done`, or over
+    /// silence in a flush, its output in the workspace's copy; what it wrote.
+    std::size_t weigh_fixed(state& st, workspace& ws, const value_type* detected, std::size_t done,
+                            std::size_t piece) const noexcept {
+        std::int32_t* const copy    = ws.weighted.data();
+        const std::size_t   samples = piece * k_detected;
+        if constexpr (std::is_same<S, q4_27>::value) {
+            // The detected signal is the copy: the weighting reads it, or silence, and writes the workspace.
+            return m_held.weighting.run(
+                st.weighting, ws.inner,
+                span<const std::int32_t>(weighting_source(ws, detected, done, samples), samples),
+                span<std::int32_t>(copy, samples));
+        }
+        else {
+            // The copy is made first, silence in a flush, and the weighting runs over it in place.
+            for (std::size_t i = 0; i < samples; ++i) {
+                copy[i] = detected == nullptr ? std::int32_t{0} : detail::agc_copy<S>(detected[done * k_detected + i]);
+            }
+            return m_held.weighting.run(st.weighting, ws.inner, span<const std::int32_t>(copy, samples),
+                                        span<std::int32_t>(copy, samples));
+        }
+    }
+
+    /// Frame `f` of `from` times the gain `applied`, into `to`.
+    static void apply_fixed(const value_type* from, value_type* to, std::size_t f, std::int32_t applied) noexcept {
+        for (std::size_t c = 0; c < Ch; ++c) {
+            to[f * Ch + c] = detail::apply_q4_27(from[f * Ch + c], applied);
+        }
     }
 
     /// `run` in fixed point: the level of the Q4.27 copy, the output `apply_q4_27` of the gain.
@@ -695,31 +725,12 @@ class agc : public detail::detect_key<typename detail::detect_key_of<S, Ch, Form
         if constexpr (k_is_weighted) {
             std::int32_t* const copy = ws.weighted.data();
             for (std::size_t done = 0; done < frames; done += Chunk) {
-                const std::size_t piece   = std::min(Chunk, frames - done);
-                const std::size_t samples = piece * Dc;
-                std::size_t       written = 0;
-                if constexpr (std::is_same<S, q4_27>::value) {
-                    // The detected signal is the copy: the weighting reads it, or silence in a flush,
-                    // and writes the workspace.
-                    written = m_held.weighting.run(
-                        st.weighting, ws.inner,
-                        span<const std::int32_t>(weighting_source(ws, detected, done, samples), samples),
-                        span<std::int32_t>(copy, samples));
-                }
-                else {
-                    // The copy is made first, silence in a flush, and the weighting runs over it in place.
-                    for (std::size_t i = 0; i < samples; ++i) {
-                        copy[i] = detected == nullptr ? std::int32_t{0} : detail::agc_copy<S>(detected[done * Dc + i]);
-                    }
-                    written = m_held.weighting.run(st.weighting, ws.inner, span<const std::int32_t>(copy, samples),
-                                                   span<std::int32_t>(copy, samples));
-                }
-                detail::check_audit(written == piece, check::invariant);
+                const std::size_t piece = std::min(Chunk, frames - done);
+                detail::check_audit(weigh_fixed(st, ws, detected, done, piece) == piece, check::invariant);
                 for (std::size_t f = 0; f < piece; ++f) {
-                    detail::agc_step_fixed(detail::agc_power_fixed<q4_27, Dc>(copy + f * Dc, n.weights), n, v);
-                    for (std::size_t c = 0; c < Ch; ++c) {
-                        to[(done + f) * Ch + c] = detail::apply_q4_27(from[(done + f) * Ch + c], v.applied);
-                    }
+                    detail::agc_step_fixed(detail::agc_power_fixed<q4_27, k_detected>(copy + f * k_detected, n.weights),
+                                           n, v);
+                    apply_fixed(from, to, done + f, v.applied);
                 }
             }
         }
@@ -727,18 +738,15 @@ class agc : public detail::detect_key<typename detail::detect_key_of<S, Ch, Form
             static_cast<void>(ws);
             for (std::size_t f = 0; f < frames; ++f) {
                 detail::agc_step_fixed(std::uint64_t{0}, n, v);
-                for (std::size_t c = 0; c < Ch; ++c) {
-                    to[f * Ch + c] = detail::apply_q4_27(from[f * Ch + c], v.applied);
-                }
+                apply_fixed(from, to, f, v.applied);
             }
         }
         else {
             static_cast<void>(ws);
             for (std::size_t f = 0; f < frames; ++f) {
-                detail::agc_step_fixed(detail::agc_power_fixed<S, Dc>(detected + f * Dc, n.weights), n, v);
-                for (std::size_t c = 0; c < Ch; ++c) {
-                    to[f * Ch + c] = detail::apply_q4_27(from[f * Ch + c], v.applied);
-                }
+                detail::agc_step_fixed(detail::agc_power_fixed<S, k_detected>(detected + f * k_detected, n.weights), n,
+                                       v);
+                apply_fixed(from, to, f, v.applied);
             }
         }
         st.envelope       = v.envelope;
@@ -760,7 +768,7 @@ class agc : public detail::detect_key<typename detail::detect_key_of<S, Ch, Form
         return x == y || x + bytes <= y || y + bytes <= x;
     }
 
-    detail::agc_held<S, Dc, weighting_stage> m_held; // the design, then the weighting: all this holds
+    detail::agc_held<S, k_detected, weighting_stage> m_held; // the design, then the weighting: all this holds
 };
 
 

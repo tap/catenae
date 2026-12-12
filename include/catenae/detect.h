@@ -249,9 +249,9 @@ namespace detail {
     /// `frame(f, detected)` called for each of its frames in order, `f` counted from the call's
     /// first frame and `detected` the frame's `Dc` filtered values.
     template <typename S, std::size_t Dc, typename F, std::size_t Chunk, bool Keyed, typename Frame>
-    void detect_filtered(const F& filter, typename stage_traits<F>::state& filter_state,
-                         typename detect_parts<S, Dc, F, Chunk, Keyed>::workspace& ws, const storage_t<S>* from,
-                         std::size_t frames, Frame&& frame) noexcept {
+    CATENAE_ALWAYS_INLINE void detect_filtered(const F& filter, typename stage_traits<F>::state& filter_state,
+                                               typename detect_parts<S, Dc, F, Chunk, Keyed>::workspace& ws,
+                                               const storage_t<S>* from, std::size_t frames, Frame&& frame) noexcept {
         using copy_type           = storage_t<detector_sample_t<S>>;
         copy_type* const detected = ws.detected.data();
         for (std::size_t done = 0; done < frames; done += Chunk) {
@@ -261,27 +261,37 @@ namespace detail {
             if constexpr (k_detect_is_direct<S>) {
                 // The filter reads the detected signal and writes the workspace; in a flush it reads
                 // silence, in place where it runs in place.
-                const copy_type* source = from;
-                if (from != nullptr) {
-                    source = from + done * Dc;
-                }
-                else {
-                    copy_type* zeros = detected;
-                    if constexpr (k_detect_needs_silence<S, F, Keyed>) {
-                        zeros = ws.silence.data();
+                const copy_type* source = from + done * Dc;
+                if constexpr (Keyed) {
+                    if (from == nullptr) {
+                        copy_type* zeros = detected;
+                        if constexpr (k_detect_needs_silence<S, F, Keyed>) {
+                            zeros = ws.silence.data();
+                        }
+                        for (std::size_t i = 0; i < samples; ++i) {
+                            zeros[i] = copy_type{};
+                        }
+                        source = zeros;
                     }
-                    for (std::size_t i = 0; i < samples; ++i) {
-                        zeros[i] = copy_type{};
-                    }
-                    source = zeros;
                 }
                 written = filter.run(filter_state, ws.inner, span<const copy_type>(source, samples),
                                      span<copy_type>(detected, samples));
             }
             else {
                 // The copy is made first, silence in a flush, and the filter runs over it in place.
-                for (std::size_t i = 0; i < samples; ++i) {
-                    detected[i] = from == nullptr ? copy_type{} : detect_copy<S>(from[done * Dc + i]);
+                bool silent = false;
+                if constexpr (Keyed) {
+                    silent = from == nullptr;
+                }
+                if (silent) {
+                    for (std::size_t i = 0; i < samples; ++i) {
+                        detected[i] = copy_type{};
+                    }
+                }
+                else {
+                    for (std::size_t i = 0; i < samples; ++i) {
+                        detected[i] = detect_copy<S>(from[done * Dc + i]);
+                    }
                 }
                 written = filter.run(filter_state, ws.inner, span<const copy_type>(detected, samples),
                                      span<copy_type>(detected, samples));

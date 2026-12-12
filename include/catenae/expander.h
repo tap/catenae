@@ -69,8 +69,8 @@ CATENAE_BEGIN_NAMESPACE
 template <typename S, std::size_t Ch, typename Detect = detect::input<>, std::size_t Chunk = 64>
 class expander : public detail::detect_rest<false, typename detail::detect_key_of<S, Ch, Detect>::type> {
     static_assert(Ch >= 1, "catenae: an expander has at least one channel");
-    static constexpr std::size_t Dc = detail::k_detected_channels<Detect, Ch>; // the detected channels
-    using checked                   = typename detail::detect_check<S, Dc, Detect, Chunk>::type;
+    static constexpr std::size_t k_detected = detail::k_detected_channels<Detect, Ch>; // the detected channels
+    using checked                           = typename detail::detect_check<S, k_detected, Detect, Chunk>::type;
 
   public:
     using input_port  = port<S, Ch>;                                       ///< what it reads
@@ -85,7 +85,7 @@ class expander : public detail::detect_rest<false, typename detail::detect_key_o
     static constexpr bool k_is_fixed    = format_traits<S>::is_fixed_point;
     static constexpr bool k_is_filtered = detail::k_detect_is_filtered<Detect>;
     static constexpr bool k_is_keyed    = detail::k_detect_is_keyed<Detect>;
-    using parts                         = detail::detect_parts<S, Dc, filter_type, Chunk, k_is_keyed>;
+    using parts                         = detail::detect_parts<S, k_detected, filter_type, Chunk, k_is_keyed>;
 
     /// The detector and its hold.
     struct plain_state {
@@ -181,12 +181,12 @@ class expander : public detail::detect_rest<false, typename detail::detect_key_o
         return work(st, ws, in, out, in.data());
     }
 
-    /// Every frame times its gain, its level the key's, `Dc` values a frame.
+    /// Every frame times its gain, its level the key's, `k_detected` values a frame.
     template <bool B = k_is_keyed, std::enable_if_t<B, int> = 0>
     std::size_t run(state& st, workspace& ws, span<const value_type> in, span<value_type> out,
                     span<const value_type> key) const noexcept {
         detail::check_audit(out.size() >= in.size(), check::index_out_of_range);
-        detail::check_audit(key.size() >= in.size() / Ch * Dc, check::index_out_of_range);
+        detail::check_audit(key.size() >= in.size() / Ch * k_detected, check::index_out_of_range);
         return work(st, ws, in, out, key.data());
     }
 
@@ -198,14 +198,14 @@ class expander : public detail::detect_rest<false, typename detail::detect_key_o
     }
 
   private:
-    /// The level of a frame of `Dc` detected values, of `Bits` fraction bits in fixed point.
+    /// The level of a frame of `k_detected` detected values, of `Bits` fraction bits in fixed point.
     template <int Bits, typename V>
     static level_type level(const V* detected) noexcept {
         if constexpr (k_is_fixed) {
-            return detail::frame_level_fixed<V, Dc, Bits>(detected);
+            return detail::frame_level_fixed<V, k_detected, Bits>(detected);
         }
         else {
-            return detail::frame_level<V, Dc>(detected);
+            return detail::frame_level<V, k_detected>(detected);
         }
     }
 
@@ -245,7 +245,7 @@ class expander : public detail::detect_rest<false, typename detail::detect_key_o
         }
     }
 
-    /// The frames of a call, their level taken of `detected`, `Dc` values a frame, or of silence
+    /// The frames of a call, their level taken of `detected`, `k_detected` values a frame, or of silence
     /// where it is null.
     std::size_t work(state& st, workspace& ws, span<const value_type> in, span<value_type> out,
                      const value_type* detected) const noexcept {
@@ -257,7 +257,7 @@ class expander : public detail::detect_rest<false, typename detail::detect_key_o
         const value_type* const from   = in.data();
         value_type* const       to     = out.data();
         if constexpr (k_is_filtered) {
-            detail::detect_filtered<S, Dc, filter_type, Chunk, k_is_keyed>(
+            detail::detect_filtered<S, k_detected, filter_type, Chunk, k_is_keyed>(
                 m_held.filter, st.filter, ws, detected, frames, [&](std::size_t f, const auto* copy) noexcept {
                     frame(detail::expander_reduction(level<27>(copy), n), n, held, y, hold, from + f * Ch, to + f * Ch);
                 });
@@ -272,7 +272,7 @@ class expander : public detail::detect_rest<false, typename detail::detect_key_o
             }
             else {
                 for (std::size_t f = 0; f < frames; ++f) {
-                    const level_type x = level<format_traits<S>::fraction_bits>(detected + f * Dc);
+                    const level_type x = level<format_traits<S>::fraction_bits>(detected + f * k_detected);
                     frame(detail::expander_reduction(x, n), n, held, y, hold, from + f * Ch, to + f * Ch);
                 }
             }

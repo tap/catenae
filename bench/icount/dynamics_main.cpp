@@ -143,6 +143,8 @@ namespace {
         }
     }
 
+#if CATENAE_DYNAMICS_KIND >= 7 && CATENAE_DYNAMICS_KIND != 8 && CATENAE_DYNAMICS_KIND != 11                            \
+    && CATENAE_DYNAMICS_KIND != 12
     /// The magnitude of `v`, widened, so that the most negative word has one.
     template <typename T>
     auto magnitude(T v) noexcept {
@@ -154,6 +156,7 @@ namespace {
             return v < 0.0f ? -v : v;
         }
     }
+#endif
 
 } // namespace
 

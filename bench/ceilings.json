@@ -516,8 +516,8 @@
         "recorded": 720
       },
       "image.text": {
-        "ceiling": 11968,
-        "recorded": 11604
+        "ceiling": 12160,
+        "recorded": 11796
       },
       "startup.functions": {
         "ceiling": 0,
@@ -536,8 +536,8 @@
         "recorded": 92
       },
       "unit.text": {
-        "ceiling": 2176,
-        "recorded": 2096
+        "ceiling": 2368,
+        "recorded": 2284
       }
     },
     "dynamics_fixed": {

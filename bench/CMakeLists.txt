@@ -276,10 +276,13 @@ foreach(_kind IN ITEMS overdrive:0 up2_f32:1 down2_f32:2 up2_q15:3 down2_q15:4 u
 endforeach()
 
 # The dynamics family (C3): each stage of examples/dynamics_tables.h alone and the strip, in
-# float; the de-esser in float and q31 (D65's detector); and what one dynamics from_spec() costs,
-# the worst single call (QEMU keys only).
+# float; the de-esser in float and q31 (D65's detector); the keyed stages, a compressor keyed by one
+# channel and by two, an expander keyed and not, in float, q31 and q15, and the strip with its
+# compressor keyed; and what one dynamics from_spec() costs, the worst single call (QEMU keys only).
 foreach(_kind IN ITEMS compressor_f32:0 expander_f32:1 limiter_f32:2 dynamics:3 dynamics_q31:4 deesser_f32:5
-                       deesser_q31:6)
+                       deesser_q31:6 compressor_key1_f32:7 compressor_key2_f32:8 expander_key1_f32:9
+                       compressor_key1_q31:10 compressor_key2_q31:11 expander_q31:12 expander_key1_q31:13
+                       compressor_key1_q15:14 dynamics_keyed:15)
     string(REPLACE ":" ";" _parts "${_kind}")
     list(GET _parts 0 _kname)
     list(GET _parts 1 _kid)
@@ -366,9 +369,9 @@ foreach(_kind IN LISTS _catenae_oscillator_kinds)
 endforeach()
 
 # The leveler (D59): agc<float, 2> unweighted and K-weighted, at examples/leveling_tables.h's
-# programme, and agc<q31, 1> at its microphone's; and what its from_spec() costs, the worst single
-# call, in float and in q31 (QEMU keys only).
-foreach(_kind IN ITEMS agc_f32:0 agc_k_f32:1 agc_q31:2)
+# programme, agc<q31, 1> at its microphone's, a stereo leveler keyed by a mono key in float and
+# q31; and what its from_spec() costs, the worst single call, in float and in q31 (QEMU keys only).
+foreach(_kind IN ITEMS agc_f32:0 agc_k_f32:1 agc_q31:2 agc_key1_f32:3 agc_key1_q31:4)
     string(REPLACE ":" ";" _parts "${_kind}")
     list(GET _parts 0 _kname)
     list(GET _parts 1 _kid)

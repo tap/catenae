@@ -600,7 +600,7 @@ Probe `dynamics`: each cell is the recorded figure / its ceiling, in bytes (star
 | `image.bss` | 2,560 / 2,688 | 2,560 / 2,688 | 2,560 / 2,688 | 2,560 / 2,688 | 1,828 / 1,920 |
 | `image.data` | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 4 / 64 |
 | `image.rodata` | 116 / 128 | 116 / 128 | 116 / 128 | 708 / 768 | 720 / 768 |
-| `image.text` | 11,992 / 12,352 | 10,264 / 10,624 | 9,960 / 10,304 | 9,184 / 9,472 | 11,604 / 11,968 |
+| `image.text` | 11,992 / 12,352 | 10,264 / 10,624 | 9,960 / 10,304 | 9,184 / 9,472 | 11,796 / 12,160 |
 | `core.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `core.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `core.rodata` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
@@ -608,7 +608,7 @@ Probe `dynamics`: each cell is the recorded figure / its ceiling, in bytes (star
 | `unit.bss` | 1,544 / 1,600 | 1,544 / 1,600 | 1,544 / 1,600 | 1,544 / 1,600 | 1,544 / 1,600 |
 | `unit.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `unit.rodata` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 92 / 128 |
-| `unit.text` | 1,320 / 1,408 | 1,334 / 1,408 | 1,334 / 1,408 | 1,324 / 1,408 | 2,096 / 2,176 |
+| `unit.text` | 1,320 / 1,408 | 1,334 / 1,408 | 1,334 / 1,408 | 1,324 / 1,408 | 2,284 / 2,368 |
 | `sizeof.state` | 1,028 / 1,088 | 1,028 / 1,088 | 1,028 / 1,088 | 1,028 / 1,088 |  |
 | `sizeof.workspace` | 516 / 576 | 516 / 576 | 516 / 576 | 516 / 576 |  |
 | `startup.functions` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
@@ -1394,6 +1394,7 @@ ctest --test-dir build-size -L link_gate
 | `baselines.json`: the controlled filter's 27 workloads, `svf_ctl_rest_`, `svf_ctl_slow_` and `svf_ctl_fast_` in `f32`, `q31` and `q15` at one, two and eight channels, and `svf_long_ramp_f32_` and `svf_long_ramp_q31_` at the same, every key | Bench run [48659255941](https://github.com/tap/catenae/actions/runs/48659255941) at `eb34bb0`, 2026-12-10 (`workflow_dispatch` on `cc-svf-control`): its `measured-<key>.json` artifacts, the counts copied. Their first counts, with the stage alone in the counted region; in fixed point each with one checksum on every key, and in `float` two, one where the compiler fuses a multiply-add (the M4F, the M33, the M55 and Hexagon) and one where it does not. Every other count within the tolerance of its record, the records kept (the largest the host's `async_f32` at +2.29 %, as on `main`); every figure within its ceiling, the probe set `svf_control` equal to the run before's; C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key. The commits after it change these records, the pages that quote them and the example's and the C ABI tests' flush-to-zero, nothing the bench builds |
 | `baselines.json`: the 25 `oscillator_*_f32` scenarios, every key; `ceilings.json`: the probe set `oscillator`, every key but `host` | Bench run [48702973388](https://github.com/tap/catenae/actions/runs/48702973388) at `20420b4`, 2026-12-11 (the run of pull request 91): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The oscillator's first figures. Every other count, checksum and figure in that run equal to main's Bench run [48688874180](https://github.com/tap/catenae/actions/runs/48688874180) at `1404ed1`, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.OscillatorImageHasNoSoftwareDouble` among its tests |
 | `baselines.json`: `deesser_f32` and `deesser_q31`, every key | Bench run [48897040871](https://github.com/tap/catenae/actions/runs/48897040871) at `3d5e153`, 2026-12-11 (`workflow_dispatch` on `cc-key-detector`): its `measured-<key>.json` artifacts, the counts copied. The de-esser's first counts, its q31 checksum one on every key. Every other count within the tolerance of its record, the records kept, every figure within its ceiling, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key. Bench run [48916820706](https://github.com/tap/catenae/actions/runs/48916820706) at `6245cd6`, the dynamics stages' run split by the detector, counted the de-esser the same on every key but the M55's `deesser_q31` (2,000 fewer), and every other count within the tolerance of its record (Hexagon's `dynamics_q31` 2.05 % fewer), the records kept. The commits after it change tests and these records, nothing the bench builds |
+| `baselines.json`: `compressor_key1_f32`, `compressor_key2_f32`, `expander_key1_f32`, `compressor_key1_q31`, `compressor_key2_q31`, `expander_q31`, `expander_key1_q31`, `compressor_key1_q15`, `dynamics_keyed`, `agc_key1_f32` and `agc_key1_q31`, every key, and the counts of `compressor_f32`, `expander_f32`, `dynamics`, `dynamics_q31` and `deesser_q31` named here; `ceilings.json`: `hexagon`'s `dynamics` figures `image.text` and `unit.text` | Bench run [49009343411](https://github.com/tap/catenae/actions/runs/49009343411) at `31c7745`, 2026-12-12 (`workflow_dispatch` on `cc-keyed-stages`): its `measured-<key>.json` and `ceilings-measured-hexagon.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The keyed stages' first counts, each fixed-point checksum one on every key, and `compressor_key2_q31`'s and `expander_key1_q31`'s the same as `compressor_key1_q31`'s and `expander_q31`'s. Counts that moved past the tolerance all fell, their checksums the ones they printed before: `dynamics_q31` by 9.9 % (`host`) to 13.8 % (`m55`) on every key, `hexagon`'s `expander_f32` by 44.4 %, `dynamics` by 13.4 %, `deesser_q31` by 5.7 % and `dynamics_q31` by 4.1 %, and `host`'s `compressor_f32` by 5.4 % and `expander_f32` by 5.3 %: the expander now copies its input open and at rest, and a chunk's filtered detection is held inline. On `hexagon` the `dynamics` probe's `unit.text` rose from 2,096 to 2,284 B, past its ceiling of 2,176, and `image.text` from 11,604 to 11,796 B, and both are recorded as measured; on the Arm keys its figures rose by 4 to 32 B, inside their ceilings, and keep their records. Every other count within the tolerance of its record, the records kept (the largest the host's `async_f32` at +2.29 %, as on `main`), every other figure within its ceiling, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key |
 
 That run's toolchains, from its "Toolchain versions" steps: `arm-none-eabi-gcc` 13.2.1
 (Ubuntu's `gcc-arm-none-eabi` 15:13.2.rel1-2) and `qemu-system-arm` 8.2.2 for the Arm keys;
@@ -1818,6 +1819,50 @@ every key counted C++20 and C++23 equal to C++17.
 On the M33 the de-esser costs 136 instructions a sample against the compressor's 120: the
 high-pass, a section a channel, costs 16. In q31 it costs 264, the copy, the section in Q4.27 and
 the integer log domain.
+
+### The keyed stages
+
+The keyed compressor, expander and leveler (`bench/icount/dynamics_main.cpp`, `agc_main.cpp`) run
+the scenarios of their unkeyed rows, stereo, with a key: of two channels the input itself, of one
+each frame's sample of the greater magnitude, made in the counted region. The compressor and
+the expander run the strip's designs; the keyed leveler runs the microphone's, so it is not
+`agc_f32`'s programme leveler with a key. `compressor_key1_q15` runs the q31 design's numbers.
+`dynamics_keyed` is the strip with its compressor keyed by a mono key. Each fixed-point checksum is
+one on every key, and the q31 compressor prints one with either key and the keyed q31 expander its
+unkeyed one: a linked detector reads each frame's greater magnitude, which the mono key holds.
+From Bench run [49009343411](https://github.com/tap/catenae/actions/runs/49009343411); every key
+counted C++20 and C++23 equal to C++17.
+
+| Key | `compressor_f32` | `compressor_key1_f32` | `compressor_key2_f32` | `expander_f32` | `expander_key1_f32` |
+|---|--:|--:|--:|--:|--:|
+| `m4-softfp` | 228,107,705 | 232,512,581 | 228,241,662 | 131,446,575 | 134,524,719 |
+| `m4f` | 15,314,779 | 16,356,140 | 15,326,259 | 9,510,705 | 10,372,468 |
+| `m33` | 15,374,501 | 16,419,793 | 15,391,937 | 9,635,643 | 10,497,407 |
+| `m55` | 9,426,046 | 10,428,306 | 9,444,482 | 6,823,259 | 7,688,022 |
+| `hexagon` | 19,428,563 packets | 20,052,563 packets | 19,528,563 packets | 10,596,271 packets | 11,121,270 packets |
+| `host` | 10,637,923 | 10,028,334 | 10,637,923 | 7,619,609 | 7,408,585 |
+
+| Key | `compressor_key1_q31` | `compressor_key2_q31` | `compressor_key1_q15` | `expander_q31` | `expander_key1_q31` |
+|---|--:|--:|--:|--:|--:|
+| `m4-softfp` | 17,226,625 | 16,762,515 | 17,623,997 | 9,613,024 | 10,178,246 |
+| `m4f` | 17,226,636 | 16,762,526 | 17,624,008 | 9,614,035 | 10,178,257 |
+| `m33` | 17,608,268 | 17,019,531 | 18,137,018 | 9,611,557 | 10,175,779 |
+| `m55` | 18,076,263 | 18,156,703 | 18,197,367 | 9,628,400 | 9,587,334 |
+| `hexagon` | 11,344,262 packets | 10,938,261 packets | 9,138,297 packets | 8,823,745 packets | 9,231,745 packets |
+| `host` | 12,455,640 | 12,094,747 | 12,293,435 | 8,181,822 | 8,329,595 |
+
+| Key | `agc_key1_f32` | `agc_key1_q31` | `dynamics` | `dynamics_keyed` |
+|---|--:|--:|--:|--:|
+| `m4-softfp` | 267,610,781 | 19,722,909 | 510,653,113 | 515,165,055 |
+| `m4f` | 19,325,987 | 19,723,920 | 41,814,042 | 42,769,340 |
+| `m33` | 19,324,992 | 19,785,484 | 41,866,374 | 42,825,604 |
+| `m55` | 13,453,610 | 19,967,842 | 28,863,894 | 29,975,338 |
+| `hexagon` | 20,605,226 packets | 12,886,654 packets | 53,939,527 packets | 54,467,527 packets |
+| `host` | 12,896,940 | 16,827,069 | 31,630,736 | 30,400,218 |
+
+On the M33 the compressor keyed by its own input costs what it did, 120 instructions a sample;
+a mono key adds 8, of which the key's making in the scenario is part. In q31 the expander keyed by
+a mono key costs 79.5 against its unkeyed 75.1.
 
 ### The leveler
 

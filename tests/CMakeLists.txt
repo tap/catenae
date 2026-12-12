@@ -392,7 +392,8 @@ catenae_add_gtest_executable(catenae_tests_detect
     SOURCES
         support/catenae_test/check_trap.cpp
         support/catenae_test/floating_point.cpp
-        test_detect.cpp)
+        test_detect.cpp
+        test_keyed_dynamics.cpp)
 target_include_directories(catenae_tests_detect PRIVATE support fixtures ../examples)
 
 # The recursive converters (C7's third part): the half-bands, their cascades and the guard band

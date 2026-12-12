@@ -174,3 +174,59 @@ THEN: >>>
 The filter's output, and so the level, is held at the rail: +18 dBFS through a boost of 12 dB reads
 5.98 dB low, and the stage reduces by three quarters of that less than float does at ratio 4.
 <<<
+
+[REQUIREMENT]
+UID: CAT-COMPRESSOR-013
+TITLE: A keyed compressor
+KIND: Promise
+WHEN: The stage is ``compressor<S, Ch, detect::key<K>, Chunk>`` or ``detect::key<K, F>``.
+THEN: >>>
+Its reduction is taken of the key, and multiplies the input. Given its input as its key it is
+``compressor<S, Ch>``, or ``detect::input<F>``'s stage, bit for bit; given a mono key of the
+sample of each frame of greater magnitude it is the stage given a stereo key of the frame.
+<<<
+
+[REQUIREMENT]
+UID: CAT-COMPRESSOR-014
+TITLE: A silent key
+KIND: Limit
+WHEN: A keyed compressor's key is silent, given as zeros or by ``run_held``.
+THEN: >>>
+Its reduction releases to 0 and its gain to its make-up: a ducker fed no key does not duck.
+<<<
+
+[REQUIREMENT]
+UID: CAT-COMPRESSOR-015
+TITLE: A key out of time
+KIND: Limit
+WHEN: >>>
+A key comes late against its audio: a kick ducking a bass, the kick in the audio too, through a
+compressor of threshold -30 dB and ratio 20 with no knee, attack 48 frames and release 4,800.
+<<<
+THEN: >>>
+The kick's peak over its first 20 ms passes more than 3 dB above its peak with the key in time
+when the key is 16 frames late (4.26 dB measured), and more than 10 dB at 64 frames (11.33 dB).
+<<<
+RATIONALE: >>>
+The chain does not delay a key: a latency ahead of the stage is the caller's to match, read from
+``latency_before<T>()``. A key early by a latency the audio passes and it does not ducks before
+the onset, as a look-ahead would.
+<<<
+
+[REQUIREMENT]
+UID: CAT-COMPRESSOR-016
+TITLE: A flush behind a matched latency
+KIND: Limit
+WHEN: >>>
+A keyed compressor behind a latency its key was matched to, by ``latency_before<T>()``, is
+flushed: a hit of 200 frames at -6 dBFS 250 frames before the input's end, behind a delay of 300,
+ducked by a compressor of threshold -40 dB and ratio 8.
+<<<
+THEN: >>>
+The hit comes out in the flush detected against silence: within 0.5 dB of its level, where given
+its key's last frames by ``process`` it is ducked more than 3 dB (4.31 dB measured).
+<<<
+RATIONALE: >>>
+The key's last frames are in the caller's delay when the input ends, and a flush has no key: a
+caller who wants the tail detected gives it by ``process`` and not ``flush``.
+<<<

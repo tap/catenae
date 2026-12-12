@@ -5,7 +5,7 @@
 **Status: a draft, of 2026-12-11, filled in over a sketch the same day, audited the same day
 (`docs/audits/2026-12-11-key-design.md`) and revised by the maintainer's answers to it and by
 every finding (`docs/audits/2026-12-11-key-design-response.md`). The maintainer decided it the
-same day: it is D65, *A key*, numbered when it lands. Its first two pull requests, the detector and the key's port, are written; the keyed stages and
+same day: it is D65, *A key*, numbered when it lands. Its first three pull requests, the detector, the key's port and the keyed stages, are written;
 the pages are not yet in the library.** This is the design of
 a *key*, a second audio signal a stage reads beside the audio it processes and does not output.
 `PLAN.md` section 13 defers it ("short of [a stage with two audio inputs] a key, a side port of

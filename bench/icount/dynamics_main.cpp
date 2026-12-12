@@ -143,21 +143,6 @@ namespace {
         }
     }
 
-#if CATENAE_DYNAMICS_KIND >= 7 && CATENAE_DYNAMICS_KIND != 8 && CATENAE_DYNAMICS_KIND != 11                            \
-    && CATENAE_DYNAMICS_KIND != 12
-    /// The magnitude of `v`, widened, so that the most negative word has one.
-    template <typename T>
-    auto magnitude(T v) noexcept {
-        if constexpr (std::is_integral_v<T>) {
-            const auto w = static_cast<std::int64_t>(v);
-            return w < 0 ? -w : w;
-        }
-        else {
-            return v < 0.0f ? -v : v;
-        }
-    }
-#endif
-
 } // namespace
 
 
@@ -177,6 +162,16 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
 #if CATENAE_DYNAMICS_KIND == 8 || CATENAE_DYNAMICS_KIND == 11
         k_path.process(s_memory, in, out, catenae::key<keyed_t>(in));
 #elif CATENAE_DYNAMICS_KIND >= 7 && CATENAE_DYNAMICS_KIND != 12
+        // The magnitude, widened, so that the most negative word has one.
+        auto magnitude = [](auto v) noexcept {
+            if constexpr (std::is_integral_v<decltype(v)>) {
+                const auto w = static_cast<std::int64_t>(v);
+                return w < 0 ? -w : w;
+            }
+            else {
+                return v < 0.0f ? -v : v;
+            }
+        };
         std::array<value_type, 64> key{};
         for (std::size_t f = 0; f < key.size(); ++f) {
             const value_type l = in[2 * f];

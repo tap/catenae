@@ -105,3 +105,46 @@ RATIONALE: >>>
 A gate has no slope across its step: a level is at or above the knee's top or below it, and the
 rounding of the level and of the design's numbers decides which.
 <<<
+
+[REQUIREMENT]
+UID: CAT-EXPANDER-009
+TITLE: A filtered level
+KIND: Promise
+WHEN: The stage is ``expander<S, Ch, detect::input<F>, Chunk>``.
+THEN: >>>
+Each frame's level is the log of the largest magnitude of F's output for the frame, at least 2^-32
+(in fixed point that output's Q4.27 bits), and the gain computer, the detector and the gain are
+CAT-EXPANDER-001's. Where F changes nothing the output is the unfiltered stage's, bit for bit, in
+float, double, q15 and Q4.27.
+<<<
+
+[REQUIREMENT]
+UID: CAT-EXPANDER-010
+TITLE: A filter's latency
+KIND: Limit
+WHEN: The detector's filter has a latency of L frames.
+THEN: >>>
+The detection is late by L frames: the reduction at each frame is the unfiltered stage's over the
+input delayed by L, and the audio is not delayed.
+<<<
+
+[REQUIREMENT]
+UID: CAT-EXPANDER-011
+TITLE: q31's copy
+KIND: Limit
+WHEN: A q31 stage has a filter.
+THEN: >>>
+Its level is taken of the Q4.27 copy, four bits shorter: within 0.0001 dB of the level of the
+sample's own bits at -60 dBFS and 0.0066 dB at -100 dBFS. Below -100 dBFS its level is not its own
+bits'.
+<<<
+
+[REQUIREMENT]
+UID: CAT-EXPANDER-012
+TITLE: Q4.27 above full scale through a filter
+KIND: Limit
+WHEN: A Q4.27 stage's filter takes its output past the word's rail of 16.
+THEN: >>>
+The filter's output, and so the level, is held at the rail: +18 dBFS through a boost of 12 dB reads
+5.98 dB low, and below its threshold the stage cuts (R - 1) times that more than float does.
+<<<

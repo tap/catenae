@@ -1,0 +1,453 @@
+== 1. The draft over models/
+  contracts.sysml: 145 lines in models/, 641 in the draft
+  lifecycle.sysml: 91 lines in models/, 91 in the draft
+  families/contracts.sysml: 280 lines in models/, 341 in the draft
+  families/recursive_filters.sysml: 113 lines in models/, 570 in the draft
+  families/threads_and_clocks.sysml: 80 lines in models/, 144 in the draft
+  threads.sysml: 55 lines in models/, 82 in the draft
+  prototype.sysml: new, 71 in the draft
+  OpenSysML, best of five: validate 0.12 s, export 1.77 s (7768196 bytes) for models/; validate 0.20 s, export 3.86 s (19025414 bytes) with the draft
+✓ ./catenae.sysml, ./contracts.sysml, ./lifecycle.sysml, ./prototype.sysml, ./requirements.sysml, ./threads.sysml, families/contracts.sysml, families/recursive_filters.sysml, families/threads_and_clocks.sysml: no errors
+RecursiveFilters::Biquad<typename S, std::size_t Ch, std::size_t Sections, catenae::biquad_overflow Overflow> :> Stage, Plain, RestsAtZero, Designed, MadeByDesigner
+  run : Run(inout st : State, inout ws : Workspace, in input : Frames, out output : Frames, return written : Size) @Nothrow, from Plain
+  from_spec : FromSpec(in spec : BiquadSpec, return made : Made) @Static, from MadeByDesigner
+  design : DesignOf(return design : Design), from Designed
+  set_design : SetDesign(in design : Design) @Mutating, from Designed
+RecursiveFilters::BiquadDesign<typename S, std::size_t Sections> :> Designer
+  from_spec : FromSpec(in spec : BiquadSpec, return made : Made) @Static, from Designer
+  from_table : BiquadFromTable(in rows : BiquadRows, in numbers : BiquadNumbers, in gain_shift : Int, return design : Itself) @Static @Nothrow, from BiquadDesign
+  table : BiquadTable(return rows : BiquadRows) @Nothrow, from BiquadDesign
+  numbers : BiquadNumbersOf(return numbers : BiquadNumbers) @Nothrow, from BiquadDesign
+  gain_shift : GainShift(return shift : Int) @Nothrow @CallForm, from BiquadDesign
+  latency : LatencyOf(return frames : StageLatency) @Nothrow, from BiquadDesign
+  tail_frames : Tail(return frames : Size) @Nothrow, from BiquadDesign
+  practical_tail_frames : PracticalTail(return frames : Size) @Nothrow, from BiquadDesign
+  flush_residue : Residue(return bound : Real32) @Nothrow, from BiquadDesign
+RecursiveFilters::RampedBiquad<typename S, std::size_t Ch, std::size_t Sections, catenae::biquad_overflow Overflow> :> Stage, Plain, Resets, Designed
+  from_spec : RampedFromSpec(in spec : BiquadSpec, in ramp_frames : Word32, return made : Made) @Static @Nothrow, from RampedBiquad
+  run : Run(inout st : State, inout ws : Workspace, in input : Frames, out output : Frames, return written : Size) @Nothrow, from Plain
+  reset : Reset(inout st : State) @Nothrow, from Resets
+  design : DesignOf(return design : Design), from Designed
+  set_design : SetDesign(in design : Design) @Mutating, from Designed
+RecursiveFilters::Svf<typename S, std::size_t Ch, std::size_t Sections, catenae::svf_control Control> :> Stage, Resets, Designed
+  reset : Reset(inout st : State) @Nothrow, from Resets
+  design : DesignOf(return design : Design), from Designed
+  set_design : SetDesign(in design : Design) @Mutating, from Designed
+RecursiveFilters::SvfPlain<typename S, std::size_t Ch, std::size_t Sections, catenae::svf_control Control = static_cast<catenae::svf_control>(0)> :> Svf, Plain, MadeByDesigner
+  run : Run(inout st : State, inout ws : Workspace, in input : Frames, out output : Frames, return written : Size) @Nothrow, from Plain
+  from_spec : FromSpec(in spec : SvfSpec, return made : Made) @Static, from MadeByDesigner
+  reset : Reset(inout st : State) @Nothrow, from Resets
+  design : DesignOf(return design : Design), from Designed
+  set_design : SetDesign(in design : Design) @Mutating, from Designed
+RecursiveFilters::SvfFrequency<typename S, std::size_t Ch, std::size_t Sections, catenae::svf_control Control = static_cast<catenae::svf_control>(1)> :> Svf, Controlled
+  run : RunControlled(inout st : State, inout ws : Workspace, in input : Frames, out output : Frames, in control : Frames[*], return written : Size) @Nothrow, from Controlled
+  run_held : RunHeld(inout st : State, inout ws : Workspace, in input : Frames, out output : Frames, return written : Size) @Nothrow, from Controlled
+  from_spec : SvfControlledFromSpec(in spec : SvfSpec, in range : SvfControlRange, return made : Made) @Static @Nothrow, from SvfFrequency
+  reset : Reset(inout st : State) @Nothrow, from Resets
+  design : DesignOf(return design : Design), from Designed
+  set_design : SetDesign(in design : Design) @Mutating, from Designed
+RecursiveFilters::SvfDesign<typename S, std::size_t Sections> :> Designer
+  from_spec : FromSpec(in spec : SvfSpec, return made : Made) @Static, from Designer
+  from_table : SvfFromTable(in rows : SvfRows, in numbers : SvfNumbers, in ramp_frames : Word32, return design : Itself) @Static @Nothrow, from SvfDesign
+  rows : SvfRowsOf(return rows : SvfRows) @Nothrow, from SvfDesign
+  derived : SvfDerivedOf(return result : SvfDerived) @Nothrow, from SvfDesign
+  numbers : SvfNumbersOf(return numbers : SvfNumbers) @Nothrow, from SvfDesign
+  ramp_frames : RampFrames(return frames : Word32) @Nothrow, from SvfDesign
+  latency : LatencyOf(return frames : StageLatency) @Nothrow, from SvfDesign
+  tail_frames : Tail(return frames : Size) @Nothrow, from SvfDesign
+  practical_tail_frames : PracticalTail(return frames : Size) @Nothrow, from SvfDesign
+  flush_residue : Residue(return bound : Real32) @Nothrow, from SvfDesign
+RecursiveFilters::SvfControlledDesign<typename S, std::size_t Sections> :> Component
+  from_spec : SvfControlledFromSpec(in spec : SvfSpec, in range : SvfControlRange, return made : Made) @Static @Nothrow, from SvfControlledDesign
+  from_table : SvfControlledFromTable(in inner : SvfInner, in lowest : SvfControlValue, in highest : SvfControlValue, in rest : SvfControlValue, in factor : SvfFactor, in numbers : SvfNumbers, return design : Itself) @Static @Nothrow, from SvfControlledDesign
+  design : SvfInnerOf(return inner : SvfInner) @Nothrow, from SvfControlledDesign
+  lowest : SvfCorner(return corner : SvfControlValue) @Nothrow, from SvfControlledDesign
+  highest : SvfCorner(return corner : SvfControlValue) @Nothrow, from SvfControlledDesign
+  rest : SvfCorner(return corner : SvfControlValue) @Nothrow, from SvfControlledDesign
+  factor : SvfFactorOf(return factor : SvfFactor) @Nothrow, from SvfControlledDesign
+  numbers : SvfNumbersOf(return numbers : SvfNumbers) @Nothrow, from SvfControlledDesign
+  ramp_frames : RampFrames(return frames : Word32) @Nothrow, from SvfControlledDesign
+  latency : LatencyOf(return frames : StageLatency) @Nothrow, from SvfControlledDesign
+  tail_frames : Tail(return frames : Size) @Nothrow, from SvfControlledDesign
+  practical_tail_frames : PracticalTail(return frames : Size) @Nothrow, from SvfControlledDesign
+  flush_residue : Residue(return bound : Real32) @Nothrow, from SvfControlledDesign
+RecursiveFilters::BiquadKernel: refused: RecursiveFilters::BiquadKernel: biquad_cascade_block is an action with no definition; an operation is typed by its definition, or is @Unchecked with its reason
+RecursiveFilters::IirFixed: refused: RecursiveFilters::IirFixed: biquad_fixed_block is an action with no definition; an operation is typed by its definition, or is @Unchecked with its reason
+ThreadsAndClocks::Handoff<typename S, std::size_t Ch, std::size_t Capacity, std::size_t Target, std::size_t Push> :> Junction
+ThreadsAndClocks::Mailbox<typename T> :> Mailbox
+  post : Post(in value : Value) @Nothrow @Mutating, from Mailbox
+  take : Take(in apply : Apply, return taken : Flag) @Nothrow @Mutating @CallForm, from Mailbox
+  reset : Clear() @Nothrow @Mutating, from Mailbox
+ThreadsAndClocks::Feeding<typename Junction, typename Chain> :> Component
+  feeding : Feed(inout junction_state : JunctionState, inout st : State, inout ws : Workspace, in input : Frames, return kept : Size) @Nothrow, from Feeding
+ThreadsAndClocks::FedBy<typename Junction, typename Chain, std::size_t MaxRequest> :> Component
+  fed_by : FedFrom(inout junction_state : JunctionState, inout st : State, inout ws : Workspace, out output : Frames, return real : Size) @Nothrow, from FedBy
+Contracts::Named<typename Name, typename Stage> :> Stage
+Contracts::Chain<typename... Stages> :> Stage
+  process : Process(inout st : State, inout ws : Workspace, in input : Frames, out output : Frames, return written : Size) @CallForm, from Chain
+Contracts::Span<typename T, std::size_t Extent> :> Component
+Contracts::Expected<typename T, typename E> :> Component
+Contracts::Ratio<std::uint32_t Up, std::uint32_t Down> :> Component
+Contracts::Ports<typename S, std::size_t Ch, catenae::layout L> :> Component
+Contracts::TableView<typename T, std::size_t N> :> Component
+Prototype::Toggled<typename S, std::size_t Ch, catenae_sketch::toggle Control> :> Stage, RestsAtZero
+Prototype::ToggledPlain<typename S, std::size_t Ch, catenae_sketch::toggle Control = static_cast<catenae_sketch::toggle>(0)> :> Toggled, Plain
+  run : Run(inout st : State, inout ws : Workspace, in input : Frames, out output : Frames, return written : Size) @Nothrow, from Plain
+Prototype::ToggledLevel<typename S, std::size_t Ch, catenae_sketch::toggle Control = static_cast<catenae_sketch::toggle>(1)> :> Toggled, Controlled
+  run : RunControlled(inout st : State, inout ws : Workspace, in input : Frames, out output : Frames, in control : Frames[*], return written : Size) @Nothrow, from Controlled
+  run_held : RunHeld(inout st : State, inout ws : Workspace, in input : Frames, out output : Frames, return written : Size) @Nothrow, from Controlled
+Prototype::Swept<std::size_t Ch, catenae_fixtures::flaw Flaw> :> Stage, Controlled, Resets, ExactLatency
+  run : RunControlled(inout st : State, inout ws : Workspace, in input : Frames, out output : Frames, in control : Frames[*], return written : Size) @Nothrow, from Controlled
+  run_held : RunHeld(inout st : State, inout ws : Workspace, in input : Frames, out output : Frames, return written : Size) @Nothrow, from Controlled
+  reset : Reset(inout st : State) @Nothrow, from Resets
+
+== 2. The generated check
+interfaces.h: 1449 lines, 236 static_asserts over 19 parts; listed, not checked:
+  listed: RecursiveFilters::BiquadDesign::gain_shift by its call: static in floating point and a member in fixed point, by the format
+  listed: RecursiveFilters::Svf: abstract, its refinements are checked
+  listed: RecursiveFilters::SvfPlain::svf_frame unchecked: a function template of its kernel
+  listed: RecursiveFilters::SvfPlain::svf_ramp_row unchecked: a function template of its kernel
+  listed: RecursiveFilters::SvfPlain::svf_derived unchecked: a function template of its kernel
+  listed: RecursiveFilters::SvfPlain::svf_damped unchecked: a function template of its kernel
+  listed: RecursiveFilters::SvfPlain::svf_sum_fits unchecked: a function template of its kernel
+  listed: RecursiveFilters::SvfPlain::svf_word_of unchecked: a function template of its kernel
+  listed: RecursiveFilters::SvfPlain::svf_finite_number unchecked: a function template of its kernel
+  listed: RecursiveFilters::SvfPlain::svf_finite unchecked: a function template of its kernel
+  listed: RecursiveFilters::SvfPlain::svf_half_damping unchecked: a function template of its kernel
+  listed: RecursiveFilters::SvfPlain::svf_divisor unchecked: a function of its kernel
+  listed: RecursiveFilters::SvfPlain::svf_newton unchecked: a function of its kernel
+  listed: RecursiveFilters::SvfPlain::svf_reciprocal unchecked: a function of its kernel
+  listed: RecursiveFilters::SvfPlain::svf_ramp_step unchecked: a function of its kernel
+  listed: RecursiveFilters::SvfPlain::svf_a2 unchecked: a function of its kernel
+  listed: RecursiveFilters::SvfFrequency::svf_frame unchecked: a function template of its kernel
+  listed: RecursiveFilters::SvfFrequency::svf_ramp_row unchecked: a function template of its kernel
+  listed: RecursiveFilters::SvfFrequency::svf_derived unchecked: a function template of its kernel
+  listed: RecursiveFilters::SvfFrequency::svf_damped unchecked: a function template of its kernel
+  listed: RecursiveFilters::SvfFrequency::svf_sum_fits unchecked: a function template of its kernel
+  listed: RecursiveFilters::SvfFrequency::svf_word_of unchecked: a function template of its kernel
+  listed: RecursiveFilters::SvfFrequency::svf_finite_number unchecked: a function template of its kernel
+  listed: RecursiveFilters::SvfFrequency::svf_finite unchecked: a function template of its kernel
+  listed: RecursiveFilters::SvfFrequency::svf_half_damping unchecked: a function template of its kernel
+  listed: RecursiveFilters::SvfFrequency::svf_divisor unchecked: a function of its kernel
+  listed: RecursiveFilters::SvfFrequency::svf_newton unchecked: a function of its kernel
+  listed: RecursiveFilters::SvfFrequency::svf_reciprocal unchecked: a function of its kernel
+  listed: RecursiveFilters::SvfFrequency::svf_ramp_step unchecked: a function of its kernel
+  listed: RecursiveFilters::SvfFrequency::svf_a2 unchecked: a function of its kernel
+  listed: RecursiveFilters::SvfDesign::svf_finite_number unchecked: a function of its detail namespace
+  listed: RecursiveFilters::SvfDesign::svf_shelf_factor unchecked: overloaded, declared in the controlled design's header
+  listed: RecursiveFilters::SvfDesign::svf_control_words_of unchecked: declared in the controlled design's header
+  listed: RecursiveFilters::SvfDesign::svf_controlled_fixed unchecked: declared in the controlled design's header
+  listed: RecursiveFilters::SvfDesign::svf_controlled_numbers unchecked: overloaded, declared in the controlled design's header
+  listed: RecursiveFilters::SvfControlledDesign::svf_fit_g unchecked: a function template of its detail namespace
+  listed: RecursiveFilters::SvfControlledDesign::svf_fit_g_q26 unchecked: a function of its detail namespace
+  listed: RecursiveFilters::SvfControlledDesign::svf_times_factor unchecked: a function of its detail namespace
+  listed: RecursiveFilters::BiquadKernel: no class template; its functions are unchecked: biquad_cascade_block, biquad_cascade_frame
+  listed: RecursiveFilters::IirFixed: no class template; its functions are unchecked: biquad_fixed_block, biquad_fixed_frame, low_word, shift_toward_zero, twos_complement
+  listed: ThreadsAndClocks::Mailbox::take by its call: a member template over the callable
+  listed: ThreadsAndClocks::Feeding: unchecked, a function template: it has no class to specialize over
+  listed: ThreadsAndClocks::FedBy: unchecked, a function template: it has no class to specialize over
+  listed: Contracts::Chain::C unchecked: a construction, not a member function
+  listed: Contracts::Chain::make_chain unchecked: a function template of the namespace
+  listed: Contracts::Chain::with_chunk unchecked: a function template of the namespace
+  listed: Contracts::Chain::run unchecked: held by stage_traits, which a chain meets as a stage
+  listed: Contracts::Chain::reset unchecked: held by stage_traits, which a chain meets as a stage
+  listed: Contracts::Chain::stage unchecked: a member template and a function template of the namespace
+  listed: Contracts::Chain::stage_state unchecked: a member template
+  listed: Contracts::Chain::apply_design unchecked: a function template of the namespace
+  listed: Contracts::Chain::controls unchecked: a type alias over the stages it holds
+  listed: Contracts::Chain::latency_before unchecked: a member template
+  listed: Contracts::Chain::process by its call: overloaded: the entries over spans, over containers and with controls
+  listed: Contracts::Span: a value type, checked for its template parameters alone
+  listed: Contracts::Expected: a value type, checked for its template parameters alone
+  listed: Contracts::Ratio: a value type, checked for its template parameters alone
+  listed: Contracts::Ports: a value type, checked for its template parameters alone
+  listed: Contracts::TableView: a value type, checked for its template parameters alone
+  listed: Prototype::Toggled: abstract, its refinements are checked
+g++ (g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0): conforms.cpp passes; -fsyntax-only, best of five: 0.47 s with the check, 0.34 s for the same instances without it
+clang++ (Ubuntu clang version 18.1.3 (1ubuntu1)): conforms.cpp passes; -fsyntax-only, best of five: 0.61 s with the check, 0.42 s for the same instances without it
+  the strict warning set tools/warnings/gcc.txt with -Werror: clean
+  the strict warning set tools/warnings/clang.txt with -Werror: clean
+  scripts/check_layout.py over it as include/catenae/interfaces.h: clean
+  clang-format (18.1.3 (1ubuntu1)) --dry-run -Werror: formatted
+  clang-tidy with .clang-tidy over interfaces.h: 0 findings
+  g++, tests/test_biquad.cpp, -fsyntax-only, best of five: 1.01 s as it is, 1.06 s with interfaces.h and three instances of two of its parts asserted
+  clang++, tests/test_biquad.cpp, -fsyntax-only, best of five: 1.29 s as it is, 1.27 s with interfaces.h and three instances of two of its parts asserted
+  --trait-members: 380 static_asserts; conforms.cpp fails at these parts and members (g++):
+    Contracts::Named: flush_residue frames_needed latency outputs_for practical_tail_frames tail_frames
+    Prototype::Swept: flush_residue frames_needed latency outputs_for practical_tail_frames tail_frames
+    Prototype::ToggledLevel: flush_residue frames_needed latency outputs_for practical_tail_frames tail_frames
+    Prototype::ToggledPlain: flush_residue frames_needed latency outputs_for practical_tail_frames tail_frames
+    RecursiveFilters::Biquad: frames_needed outputs_for
+    RecursiveFilters::RampedBiquad: frames_needed outputs_for
+    RecursiveFilters::SvfFrequency: frames_needed outputs_for
+    RecursiveFilters::SvfPlain: frames_needed outputs_for
+
+== 3. The contract layer and the messages
+  deferred: docs/contracts/analyzer.md's reset is docs/contracts/stage.md's
+  deferred: docs/contracts/analyzer.md's rests_at_zero is docs/contracts/stage.md's
+  deferred: docs/contracts/generator.md's design is docs/contracts/stage.md's
+  deferred: docs/contracts/generator.md's design_type is docs/contracts/stage.md's
+  exempt: docs/contracts/generator.md's emit: a stage of its own, a part and not a member
+  exempt: docs/contracts/generator.md's overlay: a stage of its own, a part and not a member
+  deferred: docs/contracts/generator.md's reset is docs/contracts/stage.md's
+  deferred: docs/contracts/generator.md's rests_at_zero is docs/contracts/stage.md's
+  deferred: docs/contracts/generator.md's set_design is docs/contracts/stage.md's
+  exempt: docs/contracts/mailbox.md's mailbox: a constructor: the class's, which no operation models
+  deferred: docs/contracts/stage.md's controls is docs/contracts/control.md's
+  deferred: docs/contracts/stage.md's run_held is docs/contracts/control.md's
+  contract layer: 85 page rows: 73 named by an @Row, 9 deferred, 3 exempt; 73 members the model's @Rows name, 55 members the traits require, 0 failures
+    CatenaeThreads::HandoffThreads::push: producer -> ring.push (producer)
+    CatenaeThreads::HandoffThreads::pull: consumer -> ring.pull (consumer)
+    CatenaeThreads::HandoffThreads::restart: consumer -> ring.restart (consumer)
+    CatenaeThreads::HandoffThreads::report: consumer -> ring.report
+  CatenaeThreads::HandoffThreads: 4 messages, 2 successions
+    CatenaeThreads::RedesignAcrossThreads::from_spec: control -> biquadType.from_spec (static)
+    CatenaeThreads::RedesignAcrossThreads::post: control -> box.post (poster)
+    CatenaeThreads::RedesignAcrossThreads::take: audio -> box.take (taker)
+    CatenaeThreads::RedesignAcrossThreads::set: audio -> audio.stage.set_design
+    CatenaeThreads::RedesignAcrossThreads::run: audio -> audio.stage.run
+  CatenaeThreads::RedesignAcrossThreads: 5 messages, 4 successions
+  messages: 0 failures
+  each check's own time, best of five: generate.py 0.54 s, contract_layer.py 0.22 s, messages.py 0.21 s, part_edges.py 1.09 s
+
+== 4. Seeds, each a change run through every check
+  orig-run-without-workspace: caught by the compile check on both compilers: interfaces.h:192:13: error: static assertion failed: RecursiveFilters::Biquad: run is not std::size_t run(state&, input_port::input_view, output_port::output_view) const
+  A-s05-run-input-inout: caught by the compile check on both compilers: interfaces.h:194:13: error: static assertion failed: RecursiveFilters::Biquad: run is not std::size_t run(state&, workspace&, input_port::output_view, output_port::output_view) const
+  orig-format-after-channels: caught by the compile check on both compilers: interfaces.h:21:23: error: template parameter 'long unsigned int Ch'
+  B-biquad-ch-sections-swapped: caught by the compile check on both compilers: interfaces.h:164:88: error: static assertion failed: RecursiveFilters::Biquad: input_port::channels is not Ch
+  B-D-biquad-without-overflow: caught by the compile check on both compilers: include/catenae/biquad.h:71:7: error: redeclared with 4 template parameters
+  B-handoff-capacity-target-swapped: caught by the compile check on both compilers: interfaces.h:1071:88: error: static assertion failed: ThreadsAndClocks::Handoff: capacity_frames is not Capacity
+  orig-handoff-without-push: caught by validate: families/threads_and_clocks.sysml:58:38: error[feature-reference-referent]: Must be a valid feature
+  rev-template-parameter-unmarked: caught by the compile check on both compilers: include/catenae/biquad.h:71:7: error: redeclared with 4 template parameters
+  rev-kind-uint32: caught by the compile check on both compilers: interfaces.h:21:37: error: template parameter 'unsigned int Ch'
+  orig-set-design-const: caught by the compile check on both compilers: interfaces.h:235:23: error: static assertion failed: RecursiveFilters::Biquad: set_design is not void set_design(const design_type&) const
+  B-design-of-mutating: caught by the compile check on both compilers: interfaces.h:222:23: error: static assertion failed: RecursiveFilters::Biquad: design is not const design_type& design()
+  B-make-unchecked: caught by the compile check on both compilers: interfaces.h:209:13: error: static assertion failed: RecursiveFilters::Biquad: from_spec is not static std::size_t from_spec(const catenae::biquad_spec&)
+  rev-make-not-static: caught by the compile check on both compilers: interfaces.h:212:13: error: static assertion failed: RecursiveFilters::Biquad: from_spec is not catenae::expected<P, catenae::status> from_spec(const catenae::biquad_spec&) const
+  D-handoff-made-by-designer: caught by generate: refused: ThreadsAndClocks::Handoff: CatenaeContracts::Spec has no C++ spelling
+  D-resets: caught by the compile check on both compilers: interfaces.h:211:13: error: static assertion failed: RecursiveFilters::Biquad: reset is not one function of that name: absent, a template or an overload set, which the model writes @CallForm
+  orig-take-value-in: caught by the compile check on both compilers: interfaces.h:1120:24: error: static assertion failed: ThreadsAndClocks::Mailbox: take compiles with its out argument 1 constant
+  rev-design-noexcept: caught by layer: 3: CatenaeContracts::Tail is @Nothrow, and docs/contracts/stage.md's tail_frames does not say noexcept
+  rev-design-latency-retyped: caught by the compile check on both compilers: interfaces.h:323:23: error: static assertion failed: RecursiveFilters::BiquadDesign: latency is not std::size_t latency() const
+  rev-port-format-wrong: caught by the compile check on both compilers: interfaces.h:479:44: error: static assertion failed: RecursiveFilters::SvfPlain: input_port's format is not float
+  rev-controlled-plain: caught by the compile check on both compilers: interfaces.h:1312:13: error: static assertion failed: Prototype::ToggledLevel: run is not std::size_t run(state&, workspace&, input_port::input_view, output_port::output_view) const
+  rev-toggled-literal: caught by the compile check on both compilers: interfaces.h:1269:12: error: redefinition of 'struct catenae_model::conforms<catenae_sketch::toggled<S, Ch, (catenae_sketch::toggle)0> >'
+  rev-holds-wrong: caught by the compile check on both compilers: interfaces.h:1140:39: error: incomplete type 'catenae_model::conforms<{anonymous}::cutoff_name>' used in nested name specifier
+  A-s06-redefine-misspelled: caught by validate: families/recursive_filters.sysml:372:20: error[unresolved]: unresolved reference: from_sepc — did you mean FromSpec?
+  A-s07-redefine-without-redefines: caught by validate: families/recursive_filters.sysml:372:16: error[name-conflict]: Duplicate of inherited member name 'from_spec' from MadeByDesigner
+  A-s07b-redefine-retyped: caught by generate: refused: RecursiveFilters::SvfPlain: from_spec adds the parameter spec, which its definition CatenaeContracts::Tail has not; an operation's parameters are its definition's
+  A-s15-param-in-redefinition: caught by generate: refused: RecursiveFilters::SvfPlain: from_spec adds the parameter extra, which its definition CatenaeContracts::FromSpec has not; an operation's parameters are its definition's
+  A-s19-param-direction-redefined: caught by validate: families/recursive_filters.sysml:373:21: error[redefinition-direction-conformance]: Redefining feature must have a compatible direction
+  A-s14-specialized-run: caught by validate: families/recursive_filters.sysml:195:9: error[name-conflict]: Duplicate of inherited member name 'input' from Run, RunHeld
+  A-s01-outputs-for-st-inout: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), the answer to O24)
+  D-outputs-for-st-workspace: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), the answer to O24)
+  D-frames-needed-k-dropped: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), the answer to O24)
+  A-s02-set-design-design-inout: caught by the compile check on both compilers: interfaces.h:235:23: error: static assertion failed: RecursiveFilters::Biquad: set_design is not void set_design(design_type&)
+  A-s03-B-junction-latency-st-inout: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), the answer to O24)
+  A-s04-B-push-sink-out: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), the answer to O24)
+  A-s05b-pull-source-in: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), the answer to O24)
+  orig-pull-without-real: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), the answer to O24)
+  B-serves-quantum-boolean: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), the answer to O24)
+  rev-row-misnamed: caught by layer: 1: docs/contracts/stage.md names tail_frames, which no @Row of the model names
+  rev-row-dropped: caught by layer: 1: docs/contracts/stage.md names flush_residue, which no @Row of the model names
+  rev-nothrow-dropped: caught by layer: 3: CatenaeContracts::Reset is not @Nothrow, and docs/contracts/stage.md's reset says noexcept
+  rev-number-in-doc: caught by layer: 5: contracts.sysml:380: doc text holds the number 2
+  A-s11-message-wrong-def: caught by messages: 2: CatenaeThreads::HandoffThreads::push is of CatenaeContracts::Pull, and CatenaeContracts::Junction::push is CatenaeContracts::Push
+  A-s12-message-wrong-receiver: caught by messages: 2: CatenaeThreads::HandoffThreads::push is of CatenaeContracts::Push, and CatenaeContracts::Junction::restart is CatenaeContracts::Restart
+  A-s20-set-before-take: caught by messages: 6: CatenaeThreads::RedesignAcrossThreads: run and take of audio are not ordered
+  rev-messages-unordered: caught by messages: 6: CatenaeThreads::RedesignAcrossThreads: run and take of audio are not ordered
+  rev-crossing-without-junction: caught by messages: 4: CatenaeThreads::RedesignAcrossThreads::set: stage is held by audio and called from control
+  rev-static-to-instance: caught by messages: 3: CatenaeThreads::RedesignAcrossThreads::from_spec: from_spec is static, and stage is not a type-level lifeline
+  rev-one-side-two-threads: caught by messages: 5: CatenaeThreads::HandoffThreads: the consumer side of ring is called from 2 threads
+  A-s13-message-tail-ambiguous: caught by validate: ./threads.sysml:74:42: error[unresolved]: unresolved reference: stage — did you mean Contracts::Chain::stage, RecursiveFilters::SvfDesign::stage or RecursiveFilters::SvfControlledDesign::stage?
+  orig-svf-performs-what-it-does-not-call: caught by edges: RecursiveFilters::Svf.run performs RecursiveFilters::SvfDesign.from_table: NOT NAMED in its code, directly
+  A-s08-perform-missing-action: caught by validate: families/recursive_filters.sysml:196:30: error[unresolved]: unresolved member: tabel
+  A-s09-perform-by-qualified-name: a recorded miss (not a defect; a perform by its qualified name is the same call (finding A10, fixed))
+  A-s10-perform-wrong-ref-part: caught by validate: families/recursive_filters.sysml:198:13: error[name-conflict]: Duplicate of other owned member name
+  rev-detail-call-unperformed: caught by edges: RecursiveFilters::RampedBiquad calls detail::biquad_cascade_frame, which RecursiveFilters::BiquadKernel defines, and performs it nowhere
+  rev-own-perform-unnamed: caught by edges: RecursiveFilters::Svf.run performs its own svf_finite_number: NOT NAMED in its code
+  A-s18-designer-composite: a recorded miss (not a defect; a composite part declares what it holds as a ref part does (finding A12))
+  rev-declared-not-reached: caught by edges: RecursiveFilters::BiquadKernel declares RecursiveFilters::Svf and reaches none of its files
+  A-s16-attribute-value-in-part: caught by generate: refused: RecursiveFilters::SvfPlain: the template parameter Sections has a value; a refinement binds one by redefining it, and a default is the header's
+  A-s17-transition-accepts-action-def: caught by validate: ./lifecycle.sysml:40:20: error[unresolved]: unresolved reference: Run — did you mean CatenaeContracts::Run? To use the bare name, import its package: private import CatenaeContracts::*;
+  D-biquad-has-no-make: caught by the compile check on both compilers: interfaces.h:201:13: error: static assertion failed: RecursiveFilters::Biquad: from_spec is not one function of that name: absent, a template or an overload set, which the model writes @CallForm
+  D-serves-ushort-and-bool: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), the answer to O24)
+  D-push-extra-defaulted: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), the answer to O24)
+  D-restart-const-state: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), the answer to O24)
+  D-latency-state-by-value: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), the answer to O24)
+  D-post-by-value: caught by the compile check on both compilers: interfaces.h:1098:23: error: static assertion failed: ThreadsAndClocks::Mailbox: post is not void post(const T&)
+  B-biquad-ch-is-uint32: caught by the compile check on both compilers: interfaces.h:21:35: error: template parameter 'long unsigned int Ch'
+  rev-design-not-noexcept: caught by the compile check on both compilers: interfaces.h:338:23: error: static assertion failed: RecursiveFilters::BiquadDesign: tail_frames is not noexcept
+  rev-set-design-by-value: caught by the compile check on both compilers: interfaces.h:235:23: error: static assertion failed: RecursiveFilters::Biquad: set_design is not void set_design(const design_type&)
+  S2-B-run-catch-all: caught by the compile check on both compilers: interfaces.h:182:13: error: static assertion failed: RecursiveFilters::Biquad: run is not one function of that name: absent, a template or an overload set, which the model writes @CallForm
+  S2-make-template: caught by the compile check on both compilers: interfaces.h:201:13: error: static assertion failed: RecursiveFilters::Biquad: from_spec is not one function of that name: absent, a template or an overload set, which the model writes @CallForm
+  orig-junction-latency-without-state: a recorded miss (the traits hold this member by its call, which this form also meets; check 11 does not restate a member a trait requires (audit choice B), the answer to O24)
+  S2-calc-run-performs-unnamed: caught by edges: RecursiveFilters::Svf.run performs its own svf_finite_number: NOT NAMED in its code
+  S2-message-in-a-part: caught by messages: 8: CatenaeThreads::HandoffWiring::pull is a message held by CatenaeThreads::HandoffWiring, which is not an interaction
+  R-fromtable-gainshift-word32: caught by the compile check on both compilers: interfaces.h:273:13: error: static assertion failed: RecursiveFilters::BiquadDesign: from_table is not static P from_table(const table_type&, const catenae::biquad_numbers&, std::uint32_t)
+  R-table-nothrow-dropped: caught by the compile check on both compilers: interfaces.h:289:24: error: static assertion failed: RecursiveFilters::BiquadDesign: table is noexcept, which the model does not say
+  R-port-channels-literal: caught by generate: refused: RecursiveFilters::Biquad: input's channels is bound to a literal; a binding names a template parameter or a definition's literal
+  R-handoff-target-literal: caught by generate: refused: ThreadsAndClocks::Handoff: target_frames is bound to a literal; a binding names a template parameter or a definition's literal
+  R-numbers-untyped: caught by generate: refused: RecursiveFilters::BiquadDesign: numbers is an action with no definition; an operation is typed by its definition, or is @Unchecked with its reason
+  R-design-sections-named-ch: a recorded miss (a template parameter name is no part of the C++ type, and nothing binds this one, so its kind alone is checked)
+  R-mailbox-T-format: a recorded miss (a format and a type are both typename in C++, and nothing binds this parameter, so its kind alone is checked)
+  R-stage-held-by-no-thread: caught by messages: 4: CatenaeThreads::RedesignAcrossThreads::set: shared is held by no thread and is neither a junction, a mailbox nor a type: a call between threads goes through one
+  R-third-thread-pulls: caught by messages: 5: CatenaeThreads::HandoffThreads: the consumer side of ring is called from 2 threads
+  R-reset-while-running: a recorded miss (reset carries no side until PR I gives it the side neither (the answer to O32); while neither side runs is the page rule, which check 9 does not read)
+  R-message-wrong-op-consistent: a recorded miss (a message whose definition and target agree states another call; whether its requirement pins that call is not read, and the answer to O32 holds a requirement to its receiver part's documents, which this one is)
+  R-pinned-nonexistent: caught by messages: 7: CatenaeThreads::HandoffThreads::restart is pinned by CAT-HANDOFF-999, which no requirements/*.sdoc holds
+  R-run-before-set: a recorded miss (check 9 holds that each thread's messages are ordered, not that the order is the right one)
+  O25-both-sides-one-thread: not a defect, and every check passes it
+  O26-consumer-unordered: caught by messages: 6: CatenaeThreads::HandoffThreads: pull and report of consumer are not ordered
+  O26-order-without-a-value: caught by messages: 6: CatenaeThreads::RedesignAcrossThreads: from_spec and take are ordered between threads, and no value passes between them through a junction or a mailbox
+  O26-push-then-pull: not a defect, and every check passes it
+  R-perform-in-wrong-op: caught by edges: RecursiveFilters::Biquad calls detail::biquad_cascade_block, which RecursiveFilters::BiquadKernel defines, and performs it nowhere
+  R-svfdesign-finite-unperformed: caught by edges: RecursiveFilters::SvfDesign calls detail::svf_finite, which RecursiveFilters::Svf defines, and performs it nowhere
+  M-perform-dropped-from-one-refinement: a recorded miss (check 12 reads svf.h as one code for its two specializations, so a call the controlled one makes is held by the perform in the plain one (finding I33))
+  R-number-in-comment: caught by layer: 5: families/recursive_filters.sysml:175: doc text holds the number 8
+  R-number-in-reason: caught by layer: 5: families/recursive_filters.sysml:168: doc text holds the number 2
+  R-control-shift-unperformed: caught by edges: RecursiveFilters::RampedBiquad calls detail::shift_toward_zero, which RecursiveFilters::IirFixed defines, and performs it nowhere
+  R-code-table-not-noexcept: caught by the compile check on both compilers: interfaces.h:289:23: error: static assertion failed: RecursiveFilters::BiquadDesign: table is not noexcept
+  R-code-numbers-removed: caught by the compile check on both compilers: interfaces.h:294:13: error: static assertion failed: RecursiveFilters::BiquadDesign: numbers is not one function of that name: absent, a template or an overload set, which the model writes @CallForm
+  R-code-svf-from-table-not-noexcept: caught by the compile check on both compilers: interfaces.h:749:23: error: static assertion failed: RecursiveFilters::SvfDesign: from_table is not noexcept
+  R-code-svf-from-table-uint16: caught by the compile check on both compilers: interfaces.h:747:13: error: static assertion failed: RecursiveFilters::SvfDesign: from_table is not static P from_table(const table_type&, const catenae::svf_numbers&, std::uint32_t)
+  R-code-ramp-frames-size: caught by the compile check on both compilers: interfaces.h:801:23: error: static assertion failed: RecursiveFilters::SvfDesign: ramp_frames is not std::uint32_t ramp_frames() const
+  R-code-post-not-noexcept: caught by the compile check on both compilers: interfaces.h:1100:23: error: static assertion failed: ThreadsAndClocks::Mailbox: post is not noexcept
+  R-page-member-renamed: caught by layer: 1: docs/contracts/stage.md names tail_length, which no @Row of the model names
+  R-page-run-noexcept-dropped: caught by layer: 3: CatenaeContracts::Run is @Nothrow, and docs/contracts/stage.md's run does not say noexcept
+  R-page-member-added: caught by layer: 1: docs/contracts/stage.md names warmup_frames, which no @Row of the model names
+  R-code-cross-family-include: caught by model: check 3: include/catenae/svf.h (RecursiveFilters::Svf) includes include/catenae/handoff.h (ThreadsAndClocks::Handoff), but RecursiveFilters declares no dependency on ThreadsAndClocks
+  R-shift-unqualified-unperformed: caught by edges: RecursiveFilters::RampedBiquad calls shift_toward_zero, which RecursiveFilters::IirFixed defines in its detail namespace, unqualified, and performs it nowhere
+  N-reorder-ops: not a defect, and every check passes it
+  N-rename-ref-part: not a defect, and every check passes it
+  N-rename-lifeline: not a defect, and every check passes it
+  N-redundant-succession: not a defect, and every check passes it
+  N-doc-x86-64: caught by layer: 5: contracts.sysml:380: doc text holds the number 64
+  N-code-nodiscard: not a defect, and every check passes it
+  N-code-overload-added: caught by the compile check on both compilers: interfaces.h:280:13: error: static assertion failed: RecursiveFilters::BiquadDesign: table is not one function of that name: absent, a template or an overload set, which the model writes @CallForm
+  N-code-angle-include: not a defect, and every check passes it
+  N-code-reordered-includes: not a defect, and every check passes it
+seeded runs: 116, missed: 0 (a recorded miss is not counted)
+
+== 5. Part-level edges and performs
+slice: 37 parts own files; part-level include edges within a package: 81 in the contract layer (24 parts), 14 in the families (7 parts), 13 declared there (ref part or dependency), 4 not declared, which is free within a family
+  declared, not included directly: RecursiveFilters::RampedBiquad -> RecursiveFilters::BiquadDesign (reaches its file through another include)
+  declared, not included directly: RecursiveFilters::RampedBiquad -> RecursiveFilters::BiquadKernel (reaches its file through another include)
+  declared, not included directly: RecursiveFilters::RampedBiquad -> RecursiveFilters::IirFixed (reaches its file through another include)
+  cycles among the slice's parts, reported and not failed: [['Contracts::Compiler', 'Contracts::Namespace'], ['RecursiveFilters::Svf', 'RecursiveFilters::SvfControlledDesign', 'RecursiveFilters::SvfDesign']]
+slice: 84 performs, 15 of a part's own function and 69 into another part
+  ok: RecursiveFilters::Biquad.run performs RecursiveFilters::BiquadDesign.table: named in its code, directly
+  ok: RecursiveFilters::Biquad.run performs RecursiveFilters::BiquadDesign.gain_shift: named in its code, directly
+  ok: RecursiveFilters::Biquad.run performs RecursiveFilters::BiquadKernel.biquad_cascade_block: named in its code, directly
+  ok: RecursiveFilters::Biquad.run performs RecursiveFilters::IirFixed.biquad_fixed_block: named in its code, directly
+  ok: RecursiveFilters::Biquad.from_spec performs RecursiveFilters::BiquadDesign.from_spec: named in its code, directly
+  ok: RecursiveFilters::Biquad.latency performs RecursiveFilters::BiquadDesign.latency: named in its code, directly
+  ok: RecursiveFilters::Biquad.tail_frames performs RecursiveFilters::BiquadDesign.tail_frames: named in its code, directly
+  ok: RecursiveFilters::Biquad.practical_tail_frames performs RecursiveFilters::BiquadDesign.practical_tail_frames: named in its code, directly
+  ok: RecursiveFilters::Biquad.flush_residue performs RecursiveFilters::BiquadDesign.flush_residue: named in its code, directly
+  ok: RecursiveFilters::RampedBiquad.from_spec performs RecursiveFilters::BiquadDesign.from_spec: named in its code, through another include
+  ok: RecursiveFilters::RampedBiquad.run performs RecursiveFilters::BiquadDesign.table: named in its code, through another include
+  ok: RecursiveFilters::RampedBiquad.run performs RecursiveFilters::BiquadDesign.gain_shift: named in its code, through another include
+  ok: RecursiveFilters::RampedBiquad.run performs RecursiveFilters::BiquadKernel.biquad_cascade_block: named in its code, through another include
+  ok: RecursiveFilters::RampedBiquad.run performs RecursiveFilters::IirFixed.biquad_fixed_block: named in its code, through another include
+  ok: RecursiveFilters::RampedBiquad.run performs RecursiveFilters::BiquadKernel.biquad_cascade_frame: named in its code, through another include
+  ok: RecursiveFilters::RampedBiquad.run performs RecursiveFilters::IirFixed.biquad_fixed_frame: named in its code, through another include
+  ok: RecursiveFilters::RampedBiquad.run performs RecursiveFilters::IirFixed.shift_toward_zero: named in its code, through another include
+  ok: RecursiveFilters::RampedBiquad.run performs RecursiveFilters::IirFixed.twos_complement: named in its code, through another include
+  ok: RecursiveFilters::RampedBiquad.latency performs RecursiveFilters::BiquadDesign.latency: named in its code, through another include
+  ok: RecursiveFilters::RampedBiquad.tail_frames performs RecursiveFilters::BiquadDesign.tail_frames: named in its code, through another include
+  ok: RecursiveFilters::RampedBiquad.practical_tail_frames performs RecursiveFilters::BiquadDesign.practical_tail_frames: named in its code, through another include
+  ok: RecursiveFilters::RampedBiquad.flush_residue performs RecursiveFilters::BiquadDesign.flush_residue: named in its code, through another include
+  ok: RecursiveFilters::Svf.run performs RecursiveFilters::SvfDesign.rows: named in its code, directly
+  ok: RecursiveFilters::Svf.run performs RecursiveFilters::SvfDesign.derived: named in its code, directly
+  ok: RecursiveFilters::Svf.run performs RecursiveFilters::IirFixed.twos_complement: named in its code, directly
+  ok: RecursiveFilters::Svf.run performs RecursiveFilters::IirFixed.low_word: named in its code, directly
+  ok: RecursiveFilters::Svf.run performs its own svf_frame: named in its code
+  ok: RecursiveFilters::Svf.run performs its own svf_ramp_row: named in its code
+  ok: RecursiveFilters::Svf.run performs its own svf_derived: named in its code
+  ok: RecursiveFilters::Svf.run performs its own svf_divisor: named in its code
+  ok: RecursiveFilters::Svf.run performs its own svf_newton: named in its code
+  ok: RecursiveFilters::Svf.run performs its own svf_reciprocal: named in its code
+  ok: RecursiveFilters::Svf.run performs its own svf_ramp_step: named in its code
+  ok: RecursiveFilters::Svf.from_spec performs RecursiveFilters::SvfDesign.from_spec: named in its code, directly
+  ok: RecursiveFilters::Svf.latency performs RecursiveFilters::SvfDesign.latency: named in its code, directly
+  ok: RecursiveFilters::Svf.tail_frames performs RecursiveFilters::SvfDesign.tail_frames: named in its code, directly
+  ok: RecursiveFilters::Svf.practical_tail_frames performs RecursiveFilters::SvfDesign.practical_tail_frames: named in its code, directly
+  ok: RecursiveFilters::Svf.flush_residue performs RecursiveFilters::SvfDesign.flush_residue: named in its code, directly
+  ok: RecursiveFilters::Svf.run performs RecursiveFilters::SvfControlledDesign.design: named in its code, directly
+  ok: RecursiveFilters::Svf.run performs RecursiveFilters::SvfControlledDesign.lowest: named in its code, directly
+  ok: RecursiveFilters::Svf.run performs RecursiveFilters::SvfControlledDesign.highest: named in its code, directly
+  ok: RecursiveFilters::Svf.run performs RecursiveFilters::SvfControlledDesign.factor: named in its code, directly
+  ok: RecursiveFilters::Svf.run performs RecursiveFilters::SvfControlledDesign.ramp_frames: named in its code, directly
+  ok: RecursiveFilters::Svf.run performs RecursiveFilters::SvfControlledDesign.svf_fit_g: named in its code, directly
+  ok: RecursiveFilters::Svf.run performs RecursiveFilters::SvfControlledDesign.svf_fit_g_q26: named in its code, directly
+  ok: RecursiveFilters::Svf.run performs RecursiveFilters::SvfControlledDesign.svf_times_factor: named in its code, directly
+  ok: RecursiveFilters::Svf.run performs RecursiveFilters::IirFixed.twos_complement: named in its code, directly
+  ok: RecursiveFilters::Svf.run performs RecursiveFilters::IirFixed.low_word: named in its code, directly
+  ok: RecursiveFilters::Svf.run performs its own svf_frame: named in its code
+  ok: RecursiveFilters::Svf.run performs its own svf_ramp_row: named in its code
+  ok: RecursiveFilters::Svf.run performs its own svf_derived: named in its code
+  ok: RecursiveFilters::Svf.run performs its own svf_divisor: named in its code
+  ok: RecursiveFilters::Svf.run performs its own svf_newton: named in its code
+  ok: RecursiveFilters::Svf.run performs its own svf_reciprocal: named in its code
+  ok: RecursiveFilters::Svf.run performs its own svf_ramp_step: named in its code
+  ok: RecursiveFilters::Svf.run_held performs RecursiveFilters::SvfControlledDesign.rest: named in its code, directly
+  ok: RecursiveFilters::Svf.from_spec performs RecursiveFilters::SvfControlledDesign.from_spec: named in its code, directly
+  ok: RecursiveFilters::Svf.latency performs RecursiveFilters::SvfControlledDesign.latency: named in its code, directly
+  ok: RecursiveFilters::Svf.tail_frames performs RecursiveFilters::SvfControlledDesign.tail_frames: named in its code, directly
+  ok: RecursiveFilters::Svf.practical_tail_frames performs RecursiveFilters::SvfControlledDesign.practical_tail_frames: named in its code, directly
+  ok: RecursiveFilters::Svf.flush_residue performs RecursiveFilters::SvfControlledDesign.flush_residue: named in its code, directly
+  ok: RecursiveFilters::SvfDesign.from_spec performs RecursiveFilters::Svf.svf_half_damping: named in its code, directly
+  ok: RecursiveFilters::SvfDesign.from_table performs RecursiveFilters::Svf.svf_derived: named in its code, directly
+  ok: RecursiveFilters::SvfDesign.from_table performs RecursiveFilters::Svf.svf_damped: named in its code, directly
+  ok: RecursiveFilters::SvfDesign.from_table performs RecursiveFilters::Svf.svf_sum_fits: named in its code, directly
+  ok: RecursiveFilters::SvfDesign.from_table performs RecursiveFilters::Svf.svf_word_of: named in its code, directly
+  ok: RecursiveFilters::SvfDesign.from_table performs its own svf_finite_number: named in its code
+  ok: RecursiveFilters::SvfDesign.from_table performs RecursiveFilters::Svf.svf_finite: named in its code, directly
+  ok: RecursiveFilters::SvfDesign.svf_controlled_fixed performs RecursiveFilters::SvfControlledDesign.svf_fit_g_q26: named in its code, directly
+  ok: RecursiveFilters::SvfDesign.svf_controlled_fixed performs RecursiveFilters::SvfControlledDesign.svf_times_factor: named in its code, directly
+  ok: RecursiveFilters::SvfDesign.svf_controlled_numbers performs RecursiveFilters::SvfControlledDesign.svf_fit_g: named in its code, directly
+  ok: RecursiveFilters::SvfControlledDesign.from_spec performs RecursiveFilters::SvfDesign.from_spec: named in its code, directly
+  ok: RecursiveFilters::SvfControlledDesign.from_spec performs RecursiveFilters::SvfDesign.svf_shelf_factor: named in its code, directly
+  ok: RecursiveFilters::SvfControlledDesign.from_spec performs RecursiveFilters::SvfDesign.svf_control_words_of: named in its code, directly
+  ok: RecursiveFilters::SvfControlledDesign.from_spec performs RecursiveFilters::SvfDesign.svf_controlled_fixed: named in its code, directly
+  ok: RecursiveFilters::SvfControlledDesign.from_spec performs RecursiveFilters::SvfDesign.svf_controlled_numbers: named in its code, directly
+  ok: RecursiveFilters::SvfControlledDesign.from_spec performs RecursiveFilters::Svf.svf_finite: named in its code, directly
+  ok: RecursiveFilters::SvfControlledDesign.from_table performs RecursiveFilters::SvfDesign.svf_finite_number: named in its code, directly
+  ok: RecursiveFilters::SvfControlledDesign.from_table performs RecursiveFilters::Svf.svf_finite: named in its code, directly
+  ok: ThreadsAndClocks::Feeding.feeding performs Contracts::Chain.process: named in its code, directly
+  ok: ThreadsAndClocks::Feeding.feeding performs CatenaeContracts::Junction.push: named in its code, any part of the contract, through a template parameter
+  ok: ThreadsAndClocks::FedBy.fed_by performs CatenaeContracts::Junction.serves: named in its code, any part of the contract, through a template parameter
+  ok: ThreadsAndClocks::FedBy.fed_by performs CatenaeContracts::Junction.pull: named in its code, any part of the contract, through a template parameter
+  ok: ThreadsAndClocks::FedBy.fed_by performs Contracts::Chain.process: named in its code, directly
+  limit: 26 of the 69 performs into another part name an operation the caller's own code or model also names, so the name search cannot fail for them
+slice: 11 calls into another part's detail namespace, unqualified, by name, from a detail namespace or after a using of detail (a name the caller also defines is not searched)
+slice: detail:: functions called, by where the name is defined: 18 another part's, 30 its own, 3 outside the slice, 23 the contract layer's, exempt (biquad_row, k_svf_format, svf_real_t)
+whole library, families.py's families (a public header with its source of one stem is a part):
+  contracts: 31 parts, 102 edges within it, cycles: [['compiler', 'namespace']]
+  composition: 6 parts, 0 edges within it, cycles: none
+  simple: 16 parts, 7 edges within it, cycles: none
+  recursive: 10 parts, 17 edges within it, cycles: [['svf_controlled_design', 'svf_design']]
+  dynamics: 7 parts, 11 edges within it, cycles: [['agc_design', 'dynamics_design']]
+  fir_transforms: 20 parts, 33 edges within it, cycles: [['fft', 'src/fft_mixed.h', 'src/fft_plan.h']]
+  analyzers: 11 parts, 10 edges within it, cycles: none
+  generators: 9 parts, 8 edges within it, cycles: none
+  rate: 17 parts, 29 edges within it, cycles: none
+  threads: 13 parts, 8 edges within it, cycles: none
+  total: 140 parts, 225 edges within a family
+
+== 6. The views
+views: calls, handoff_threads, interfaces, redesign_across_threads drawn into views
+
+== 7. The other direction: the documented public surface the model does not name
+  Doxygen 1.9.8
+  RecursiveFilters::Biquad (catenae::biquad): 15 documented public names, 0 the model does not name
+  RecursiveFilters::BiquadDesign (catenae::biquad_design): 12 documented public names, 3 the model does not name: class typedef coefficient_type, class typedef row_type, class static variable sections
+  RecursiveFilters::RampedBiquad (catenae::ramped_biquad): 20 documented public names, 3 the model does not name: class typedef filter_type, class function filter, class function ramp_frames
+  RecursiveFilters::Svf (catenae::svf): 15 documented public names, 0 the model does not name
+  RecursiveFilters::SvfDesign (catenae::svf_design): 17 documented public names, 5 the model does not name: class typedef real, class typedef word_type, class typedef row_type, class static variable sections, class function with_ramp_frames
+  ThreadsAndClocks::Handoff (catenae::handoff): 16 documented public names, 1 the model does not name: class static variable high_water_frames
+  ThreadsAndClocks::Mailbox (catenae::mailbox): 3 documented public names, 0 the model does not name
+  Contracts::Named (catenae::named): 2 documented public names, 2 the model does not name: class typedef name_type, class typedef stage_type
+  Contracts::Chain (catenae::chain): 51 documented public names, 11 the model does not name: class static variable is_frame_synchronous, class static variable exact_latency, class static variable chunk, class function run_held, class function flush, class function flush, class function flush, class function flush, class function flush, class function flush_remaining, class static function outputs_from_rest
+  not named by the model: 25; classes whose index names a base it does not resolve (an excluded base hides its members): 5

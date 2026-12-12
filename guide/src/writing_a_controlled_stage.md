@@ -183,7 +183,7 @@ frames.
 ```
 
 The first test is the last chapter's four, each given `signals(moving)`.
-`chunking_is_bit_exact` now divides the control with the audio.
+`splitting_is_bit_exact` now divides the control with the audio.
 
 The second test runs three checks a control has of its own.
 

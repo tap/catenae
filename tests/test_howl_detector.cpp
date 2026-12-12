@@ -160,15 +160,17 @@ namespace {
         std::unique_ptr<typename det::state> st;
 
         explicit carried(bool level_catch = true)
-        : d(*det::from_spec(
-              [&] {
-                  auto s        = catenae_test::mutap_detector_spec<S>::defaults();
-                  s.level_catch = level_catch;
-                  return s;
-              }(),
-              static_cast<S>(k_fs), k_hop))
+        : d(*det::from_spec(spec(level_catch), static_cast<S>(k_fs), k_hop))
         , st(std::make_unique<typename det::state>()) {
             d.reset(*st);
+        }
+
+        /// MuTap's defaults, the level catch as asked: a function of its own, since Clang 21
+        /// elides no copy of a lambda's named return in a template.
+        static catenae_test::mutap_detector_spec<S> spec(bool level_catch) noexcept {
+            catenae_test::mutap_detector_spec<S> s = catenae_test::mutap_detector_spec<S>::defaults();
+            s.level_catch                          = level_catch;
+            return s;
         }
     };
 

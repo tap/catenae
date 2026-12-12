@@ -517,10 +517,12 @@ namespace {
         EXPECT_LT(inside, 0.132);
         EXPECT_GT(across, inside);
 
+        // The switch back written over the first half, whose frames are read: GCC 13's TSan
+        // build reads a new vector's first element as a null dereference.
+        const double last = static_cast<double>(y[9599]);
         r.stage.set_design(made<sample>(48000.0, 5.0).design());
-        std::vector<sample> z(x.size());
-        r.run(x.data(), z.data(), 4800);
-        const double back = std::fabs(static_cast<double>(z[0]) - static_cast<double>(y[9599]));
+        r.run(x.data(), y.data(), 4800);
+        const double back = std::fabs(static_cast<double>(y[0]) - last);
         std::printf("[ shifter ] across the switch back %.4f\n", back);
         EXPECT_GT(back, inside);
     }

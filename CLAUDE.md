@@ -470,6 +470,18 @@ keyed stage held, its key silent. `parallel`, `planar_section`, `agc`'s weightin
 `catenae_tests_control`, over `tests/fixtures/catenae_fixtures/keyed.h`, with 26 compile-fail cases
 (`key_*`, over `cf_key.h`); its requirements are CAT-CONTROL-012 to 016 and CAT-PORT-005, and
 `docs/contracts/control.md` has its section.
+Its third part is written too: the keyed stages. `compressor`, `expander` and `agc` take
+`detect::key<K>` and `detect::key<K, F>` in every format each has: the stage declares `key_port`,
+`port<S, K>`, its level the key's or a filter's copy of it, and given its input as its key it is
+the stage it was, bit for bit; held, in a flush, its key is silence, a filter fed zeros (from a
+chunk of the stage's own in the workspace where the filter does not run in place); a keyed
+leveler's design is `agc_design<S, K>`; and the expander copies its input open and at rest (K34).
+Its battery is `tests/test_keyed_dynamics.cpp` in `catenae_tests_detect`, over
+`tests/detect_support.h`, which `test_detect.cpp` shares, with four compile-fail cases
+(`detect_key_*`, `agc_key_*`); its requirements CAT-DETECT-007 and 008, CAT-COMPRESSOR-013 to 016,
+CAT-EXPANDER-013 to 016 and CAT-AGC-068 to 070; the ratchet's rows the keyed compressor, expander
+and leveler in `float` and q31, the compressor in q15, the unkeyed `expander_q31` and the strip
+with its compressor keyed (`dynamics_main.cpp`, `agc_main.cpp`).
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design

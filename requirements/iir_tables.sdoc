@@ -59,3 +59,22 @@ The designs are committed rows, which ``tools/reference/make_iir_thirdband_rows.
 exact sums so that they are the same text on any host, and the generator carries them into the
 header; the battery measures them again from what the header holds.
 <<<
+
+[REQUIREMENT]
+UID: CAT-IIR-TABLES-004
+TITLE: The frequency shifter's pair
+KIND: Promise
+WHEN: The pair the generator wrote for the frequency shifter, ``hilbert_pair_design``, is read.
+THEN: >>>
+Its eight coefficients are the nonlinear half-band of order 17 whose passband ends 20/44100 below a
+quarter of the rate, path 0 the even and path 1 the odd; the battery measures the rotated pair's
+response from the coefficients as written and finds the stopband the table states, 44.2544 dB, held
+from 20/44100 of the rate to 1/2 less it, and a tone's delay the mean of the paths' that the table's
+delay at a quarter of the rate and its deviation describe.
+<<<
+RATIONALE: >>>
+Rotating a half-band's paths by a quarter of the rate puts them in quadrature over its passband and
+stopband alike, to within its stopband ripple (Regalia, Mitra and Vaidyanathan 1988), so the closed
+form the half-bands are written by designs the pair too, over the same libm-free math, the same bits
+on every host.
+<<<

@@ -423,13 +423,14 @@ catenae_add_gtest_executable(catenae_tests_canceller
 target_include_directories(catenae_tests_canceller PRIVATE support fixtures)
 
 # The loop and its guard: feedback_loop, the howl guard over MuTap's detector carried into the
-# battery (support/cancellers/howl_detector.h), the guarded canceller's statistics, and the plate the
-# battery writes from Dattorro's paper. An image of its own.
+# battery (support/cancellers/howl_detector.h), the guarded canceller's statistics, the plate the
+# battery writes from Dattorro's paper, and the frequency shifter. An image of its own.
 catenae_add_gtest_executable(catenae_tests_feedback
     SOURCES
         support/catenae_test/check_trap.cpp
         support/catenae_test/floating_point.cpp
         test_feedback_loop.cpp
+        test_frequency_shifter.cpp
         test_howl_guard.cpp
         test_howl_guard_loop.cpp
         test_howl_guard_statistics.cpp

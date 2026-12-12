@@ -328,14 +328,15 @@ namespace catenae_tablegen {
         return h;
     }
 
-    /// Path frames after which what any input within full scale leaves is within 10^-6 of full
-    /// scale, 120 dB below, less `delay`: the smallest m at which the sum of |h(n)| over n >= m is
-    /// at most 10^-6 for every path, h the path's impulse response with its pad, so that what a
-    /// path writes m frames after its last input is no larger, a decimator's mean of the paths no
-    /// larger than the largest. The responses run eight times 120 dB through the largest pole
-    /// radius r past the delays, and the sums are taken from the end, so what is cut is far below
-    /// their rounding.
-    inline std::size_t practical_path_frames(const std::vector<allpass_path>& paths, double r, std::size_t delay) {
+    /// Path frames after which what any input within full scale leaves is within `limit` of full
+    /// scale, 10^-6 or 120 dB below by default, less `delay`: the smallest m at which the sum of
+    /// |h(n)| over n >= m is at most `limit` for every path, h the path's impulse response with
+    /// its pad, so that what a path writes m frames after its last input is no larger, a
+    /// decimator's mean of the paths no larger than the largest. The responses run eight times
+    /// 120 dB through the largest pole radius r past the delays, and the sums are taken from the
+    /// end, so what is cut is far below their rounding.
+    inline std::size_t practical_path_frames(const std::vector<allpass_path>& paths, double r, std::size_t delay,
+                                             double limit = 1e-6) {
         std::size_t padded = delay;
         for (const allpass_path& p : paths) {
             padded = p.pad > padded ? p.pad : padded;
@@ -347,13 +348,48 @@ namespace catenae_tablegen {
             double                    sum = 0.0;
             for (std::size_t n = frames; n-- > 0;) {
                 sum += std::fabs(h[n]);
-                if (sum > 1e-6) {
+                if (sum > limit) {
                     most = n + 1 > most ? n + 1 : most;
                     break;
                 }
             }
         }
         return most - delay;
+    }
+
+    /// The most a joint of a path of first-order sections, y = x1 + a (x - y1), holds when its
+    /// products round to a grid and its sums are exact, as in a floating format's subnormals: half a
+    /// step from each section's rounding, through 1 / (1 + a w^-1) and every section after it, the
+    /// largest over the joints of half the sum of those responses' L1 norms, in steps. Once a
+    /// signal's exact response is far below a step, which a floating format's flush window leaves
+    /// with any input within full scale, no joint is larger. The responses run eight times 120 dB
+    /// through the largest pole radius r.
+    inline double allpass1_rounding_bound(const double* a, std::size_t n, double r) {
+        const auto          frames = 8 * static_cast<std::size_t>(std::ceil(std::log(1e6) / -std::log(r))) + 64;
+        std::vector<double> bound(n, 0.0);
+        for (std::size_t i = 0; i < n; ++i) {
+            std::vector<double> x1(n, 0.0);
+            std::vector<double> y1(n, 0.0);
+            std::vector<double> l1(n, 0.0);
+            for (std::size_t t = 0; t < frames; ++t) {
+                double x = 0.0;
+                for (std::size_t k = i; k < n; ++k) {
+                    const double y = x1[k] + a[k] * (x - y1[k]) + (k == i && t == 0 ? 1.0 : 0.0);
+                    x1[k]          = x;
+                    y1[k]          = y;
+                    x              = y;
+                    l1[k] += std::fabs(y);
+                }
+            }
+            for (std::size_t k = i; k < n; ++k) {
+                bound[k] += 0.5 * l1[k];
+            }
+        }
+        double most = 0.0;
+        for (const double b : bound) {
+            most = b > most ? b : most;
+        }
+        return most;
     }
 
     /// The Chebyshev II's practical tail in a format: recursive_tail.h's search over its sections

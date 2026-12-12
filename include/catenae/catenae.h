@@ -55,6 +55,7 @@
 #include "catenae/fft_fir_design.h"
 #include "catenae/fir.h"
 #include "catenae/fir_design.h"
+#include "catenae/frequency_shifter.h"
 #include "catenae/fwd.h"
 #include "catenae/gain.h"
 #include "catenae/generator_traits.h"

@@ -289,91 +289,6 @@ namespace {
                 && std::is_aggregate<catenae::agc_spec>::value,
             "agc_spec");
 
-        using canceller_spec       = catenae::canceller_spec<float, 1, 1>;
-        constexpr canceller_spec k = canceller_spec{}
-                                         .with_sample_rate(16000.0f)
-                                         .with_calibration_hop(0.008f)
-                                         .with_adapt(true)
-                                         .with_constrained(true)
-                                         .with_transition(0.9995f)
-                                         .with_noise_smoothing(0.85f)
-                                         .with_initial_uncertainty(4.0f)
-                                         .with_uncertainty_decay(0.25f)
-                                         .with_regularization(1e-9f)
-                                         .with_transient_floor(2.0f)
-                                         .with_novelty_smoothing(0.7f)
-                                         .with_novelty_floor(0.2f)
-                                         .with_prior_band_low(0.004f)
-                                         .with_prior_band_high(0.016f)
-                                         .with_narrowband_guard(0.75f)
-                                         .with_narrowband_hold(100)
-                                         .with_converge_ratio(0.8f)
-                                         .with_converge_hold(30)
-                                         .with_activity_ratio(8.0f)
-                                         .with_rescue_drop_ratio(0.25f)
-                                         .with_rescue_hold(12)
-                                         .with_rescue_cooldown(200)
-                                         .with_shadow_transition(0.99f)
-                                         .with_shadow_ratio(3.0f)
-                                         .with_shadow_hold(40);
-        constexpr canceller_spec k_by_position{16000.0f, 0.008f, true, true,   0.9995f, 0.85f, 4.0f, 0.25f, 1e-9f,
-                                               2.0f,     0.7f,   0.2f, 0.004f, 0.016f,  0.75f, 100u, 0.8f,  30u,
-                                               8.0f,     0.25f,  12u,  200u,   0.99f,   3.0f,  40u,  {},    {}};
-        static_assert(
-            same(k.sample_rate, k_by_position.sample_rate) && same(k.calibration_hop, k_by_position.calibration_hop)
-                && k.adapt == k_by_position.adapt && k.constrained == k_by_position.constrained
-                && same(k.transition, k_by_position.transition)
-                && same(k.noise_smoothing, k_by_position.noise_smoothing)
-                && same(k.initial_uncertainty, k_by_position.initial_uncertainty)
-                && same(k.uncertainty_decay, k_by_position.uncertainty_decay)
-                && same(k.regularization, k_by_position.regularization)
-                && same(k.transient_floor, k_by_position.transient_floor)
-                && same(k.novelty_smoothing, k_by_position.novelty_smoothing)
-                && same(k.novelty_floor, k_by_position.novelty_floor)
-                && same(k.prior_band_low, k_by_position.prior_band_low)
-                && same(k.prior_band_high, k_by_position.prior_band_high)
-                && same(k.narrowband_guard, k_by_position.narrowband_guard)
-                && k.narrowband_hold == k_by_position.narrowband_hold
-                && same(k.converge_ratio, k_by_position.converge_ratio)
-                && k.converge_hold == k_by_position.converge_hold
-                && same(k.activity_ratio, k_by_position.activity_ratio)
-                && same(k.rescue_drop_ratio, k_by_position.rescue_drop_ratio)
-                && k.rescue_hold == k_by_position.rescue_hold && k.rescue_cooldown == k_by_position.rescue_cooldown
-                && same(k.shadow_transition, k_by_position.shadow_transition)
-                && same(k.shadow_ratio, k_by_position.shadow_ratio) && k.shadow_hold == k_by_position.shadow_hold
-                && k.with_adapt(false).adapt == false && k.adapt && std::is_aggregate<canceller_spec>::value,
-            "canceller_spec");
-
-        using nlms_spec         = catenae::canceller_spec<float, 1, 1, catenae::nlms>;
-        constexpr nlms_spec nlm = nlms_spec{}
-                                      .with_sample_rate(16000.0f)
-                                      .with_calibration_hop(0.008f)
-                                      .with_adapt(true)
-                                      .with_constrained(false)
-                                      .with_step_size(0.3f)
-                                      .with_regularization(1e-9f)
-                                      .with_power_smoothing(0.9f)
-                                      .with_relative_regularization(0.05f)
-                                      .with_ipc_smoothing(0.8f)
-                                      .with_ipc_step_scaling(true)
-                                      .with_ipc_freeze_threshold(0.1f)
-                                      .with_transient_freeze_ratio(4.0f);
-        constexpr nlms_spec nlm_by_position{16000.0f, 0.008f, true, false, 0.3f, 1e-9f, 0.9f,
-                                            0.05f,    0.8f,   true, 0.1f,  4.0f, {}};
-        static_assert(same(nlm.sample_rate, nlm_by_position.sample_rate)
-                          && same(nlm.calibration_hop, nlm_by_position.calibration_hop)
-                          && nlm.adapt == nlm_by_position.adapt && nlm.constrained == nlm_by_position.constrained
-                          && same(nlm.step_size, nlm_by_position.step_size)
-                          && same(nlm.regularization, nlm_by_position.regularization)
-                          && same(nlm.power_smoothing, nlm_by_position.power_smoothing)
-                          && same(nlm.relative_regularization, nlm_by_position.relative_regularization)
-                          && same(nlm.ipc_smoothing, nlm_by_position.ipc_smoothing)
-                          && nlm.ipc_step_scaling == nlm_by_position.ipc_step_scaling
-                          && same(nlm.ipc_freeze_threshold, nlm_by_position.ipc_freeze_threshold)
-                          && same(nlm.transient_freeze_ratio, nlm_by_position.transient_freeze_ratio)
-                          && std::is_aggregate<nlms_spec>::value,
-                      "canceller_spec for NLMS");
-
         constexpr catenae::pink_noise_spec p = catenae::pink_noise_spec{}.with_rms(0.1).with_crest_db(6.0);
         static_assert(same(p.rms, 0.1) && same(p.crest_db, 6.0), "pink_noise_spec");
 
@@ -470,6 +385,95 @@ namespace {
         // What is not named is the type's default: a tone of amplitude 1 at phase 0.
         static_assert(same(static_cast<double>(catenae::tone_design<float>{}.amplitude), 1.0), "tone_design's rest");
         EXPECT_TRUE(same(c.ratio, 4.0)); // the constants above are checked when this compiles
+    }
+
+    // A canceller's spec, of either core, is written by name as the others are.
+    // @relation(CAT-STAGE-015, scope=function)
+    TEST(designs, ACancellerSpecIsWrittenByName) {
+        using canceller_spec       = catenae::canceller_spec<float, 1, 1>;
+        constexpr canceller_spec k = canceller_spec{}
+                                         .with_sample_rate(16000.0f)
+                                         .with_calibration_hop(0.008f)
+                                         .with_adapt(true)
+                                         .with_constrained(true)
+                                         .with_transition(0.9995f)
+                                         .with_noise_smoothing(0.85f)
+                                         .with_initial_uncertainty(4.0f)
+                                         .with_uncertainty_decay(0.25f)
+                                         .with_regularization(1e-9f)
+                                         .with_transient_floor(2.0f)
+                                         .with_novelty_smoothing(0.7f)
+                                         .with_novelty_floor(0.2f)
+                                         .with_prior_band_low(0.004f)
+                                         .with_prior_band_high(0.016f)
+                                         .with_narrowband_guard(0.75f)
+                                         .with_narrowband_hold(100)
+                                         .with_converge_ratio(0.8f)
+                                         .with_converge_hold(30)
+                                         .with_activity_ratio(8.0f)
+                                         .with_rescue_drop_ratio(0.25f)
+                                         .with_rescue_hold(12)
+                                         .with_rescue_cooldown(200)
+                                         .with_shadow_transition(0.99f)
+                                         .with_shadow_ratio(3.0f)
+                                         .with_shadow_hold(40);
+        constexpr canceller_spec k_by_position{16000.0f, 0.008f, true, true,   0.9995f, 0.85f, 4.0f, 0.25f, 1e-9f,
+                                               2.0f,     0.7f,   0.2f, 0.004f, 0.016f,  0.75f, 100u, 0.8f,  30u,
+                                               8.0f,     0.25f,  12u,  200u,   0.99f,   3.0f,  40u,  {},    {}};
+        static_assert(
+            same(k.sample_rate, k_by_position.sample_rate) && same(k.calibration_hop, k_by_position.calibration_hop)
+                && k.adapt == k_by_position.adapt && k.constrained == k_by_position.constrained
+                && same(k.transition, k_by_position.transition)
+                && same(k.noise_smoothing, k_by_position.noise_smoothing)
+                && same(k.initial_uncertainty, k_by_position.initial_uncertainty)
+                && same(k.uncertainty_decay, k_by_position.uncertainty_decay)
+                && same(k.regularization, k_by_position.regularization)
+                && same(k.transient_floor, k_by_position.transient_floor)
+                && same(k.novelty_smoothing, k_by_position.novelty_smoothing)
+                && same(k.novelty_floor, k_by_position.novelty_floor)
+                && same(k.prior_band_low, k_by_position.prior_band_low)
+                && same(k.prior_band_high, k_by_position.prior_band_high)
+                && same(k.narrowband_guard, k_by_position.narrowband_guard)
+                && k.narrowband_hold == k_by_position.narrowband_hold
+                && same(k.converge_ratio, k_by_position.converge_ratio)
+                && k.converge_hold == k_by_position.converge_hold
+                && same(k.activity_ratio, k_by_position.activity_ratio)
+                && same(k.rescue_drop_ratio, k_by_position.rescue_drop_ratio)
+                && k.rescue_hold == k_by_position.rescue_hold && k.rescue_cooldown == k_by_position.rescue_cooldown
+                && same(k.shadow_transition, k_by_position.shadow_transition)
+                && same(k.shadow_ratio, k_by_position.shadow_ratio) && k.shadow_hold == k_by_position.shadow_hold
+                && k.with_adapt(false).adapt == false && k.adapt && std::is_aggregate<canceller_spec>::value,
+            "canceller_spec");
+
+        using nlms_spec         = catenae::canceller_spec<float, 1, 1, catenae::nlms>;
+        constexpr nlms_spec nlm = nlms_spec{}
+                                      .with_sample_rate(16000.0f)
+                                      .with_calibration_hop(0.008f)
+                                      .with_adapt(true)
+                                      .with_constrained(false)
+                                      .with_step_size(0.3f)
+                                      .with_regularization(1e-9f)
+                                      .with_power_smoothing(0.9f)
+                                      .with_relative_regularization(0.05f)
+                                      .with_ipc_smoothing(0.8f)
+                                      .with_ipc_step_scaling(true)
+                                      .with_ipc_freeze_threshold(0.1f)
+                                      .with_transient_freeze_ratio(4.0f);
+        constexpr nlms_spec nlm_by_position{16000.0f, 0.008f, true, false, 0.3f, 1e-9f, 0.9f,
+                                            0.05f,    0.8f,   true, 0.1f,  4.0f, {}};
+        static_assert(same(nlm.sample_rate, nlm_by_position.sample_rate)
+                          && same(nlm.calibration_hop, nlm_by_position.calibration_hop)
+                          && nlm.adapt == nlm_by_position.adapt && nlm.constrained == nlm_by_position.constrained
+                          && same(nlm.step_size, nlm_by_position.step_size)
+                          && same(nlm.regularization, nlm_by_position.regularization)
+                          && same(nlm.power_smoothing, nlm_by_position.power_smoothing)
+                          && same(nlm.relative_regularization, nlm_by_position.relative_regularization)
+                          && same(nlm.ipc_smoothing, nlm_by_position.ipc_smoothing)
+                          && nlm.ipc_step_scaling == nlm_by_position.ipc_step_scaling
+                          && same(nlm.ipc_freeze_threshold, nlm_by_position.ipc_freeze_threshold)
+                          && same(nlm.transient_freeze_ratio, nlm_by_position.transient_freeze_ratio)
+                          && std::is_aggregate<nlms_spec>::value,
+                      "canceller_spec for NLMS");
     }
 
     /// Whether two stages of one type write the same bits for the same 96 frames from rest.

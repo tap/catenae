@@ -11,7 +11,7 @@
 // CATENAE_TEST_CLAIMS, in `catenae_tests_feedback_claims`, a claim is a median over the five seed
 // sets through the loudspeaker's band; built without it, in `catenae_tests_canceller`, the tonal
 // claim is its canary, one seed, a long check (tests/support/cancellers/loop_battery.h). Each scene
-// converges 1500 blocks at the bound less 6 dB and probes 400 (MuTap's protocol).
+// converges 1500 hops at the bound less 6 dB and probes 400 (MuTap's protocol).
 
 #include <cstddef>
 #include <cstdio>
@@ -88,10 +88,10 @@ namespace {
         std::vector<double> naive_mis;
         for (const unsigned seed : {2U, 12U, 22U, 32U, 42U}) {
             auto pem = cn::pem_dut<double>();
-            cn::converge(pem, path, open_msg - 6.0, cn::tonal_near_end<double>(1500 * cn::loop_block, seed));
+            cn::converge(pem, path, open_msg - 6.0, cn::tonal_near_end<double>(1500 * cn::loop_hop, seed));
             pem_mis.push_back(cn::misalignment_db(path, pem.path()));
             auto naive = cn::naive_dut<double>();
-            cn::converge(naive, path, open_msg - 6.0, cn::tonal_near_end<double>(600 * cn::loop_block, seed));
+            cn::converge(naive, path, open_msg - 6.0, cn::tonal_near_end<double>(600 * cn::loop_hop, seed));
             naive_mis.push_back(cn::misalignment_db(path, naive.path()));
         }
         cn::print_values("tonal, pem, misalignment dB", pem_mis);

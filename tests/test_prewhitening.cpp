@@ -1,7 +1,7 @@
 /// @file test_prewhitening.cpp
 /// @brief The canceller's prewhitening kernel (include/catenae/detail/prewhitening_kernel.h): the
 /// recursion on a known model and on every frame its guards are for, a filter over a stream in
-/// blocks against the same filter at once, the pitch search, and the warped analysis.
+/// hops against the same filter at once, the pitch search, and the warped analysis.
 //
 // Copyright 2026 Timothy Place
 //
@@ -242,8 +242,8 @@ namespace {
 
     // ------------------------------------------------------------------------- the plain filter
 
-    // A filter over a stream in blocks, its history carried, is the filter over it at once, in
-    // blocks of 7 that cross its history's length.
+    // A filter over a stream split into calls, its history carried, is the filter over it at once,
+    // in calls of 7 that cross its history's length.
     // @relation(CAT-PREWHITENING-KERNEL-003, scope=function)
     TEST(prewhitening_filter, BlockwiseApplyMatchesOneShot) {
         std::vector<double> x = white_noise<double>(1024, 5);
@@ -306,7 +306,7 @@ namespace {
         EXPECT_GT(cascade_db, short_db + 10.0);
     }
 
-    // The two stages over a stream in blocks of 13 are the two at once.
+    // The two stages over a stream split into calls of 13 are the two at once.
     // @relation(CAT-PREWHITENING-KERNEL-003, scope=function)
     TEST(prewhitening_search, BlockwiseApplyMatchesOneShot) {
         const std::vector<double> v = cn::voiced_near_end<double>(2048, 9, 160);

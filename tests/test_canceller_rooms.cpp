@@ -7,9 +7,9 @@
 //
 // MuTap's tests/test_rir_fixtures.cpp at c6ce7a7 (NOTICE.md), over its rooms as
 // tools/fixtures/make_rooms.py writes them (tests/fixtures/rooms/). Each test's name and scene are
-// MuTap's: the canceller at block 64 over the room's first 1024 taps, 16 partitions, the taps
-// brought to unit energy and then through the loudspeaker's band, converged 3000 blocks at the
-// bound less 6 dB on speech's envelope and probed 600 blocks. Built with CATENAE_TEST_CLAIMS, in
+// MuTap's: the canceller at hop 64 over the room's first 1024 taps, 16 partitions, the taps
+// brought to unit energy and then through the loudspeaker's band, converged 3000 hops at the
+// bound less 6 dB on speech's envelope and probed 600 hops. Built with CATENAE_TEST_CLAIMS, in
 // `catenae_tests_feedback_claims`, a claim is a median over the five seed sets; built without it,
 // in `catenae_tests_canceller`, the studio on the Kalman core is its canary, one seed, a long check
 // (tests/support/cancellers/loop_battery.h). The rooms' conditioning is checked in both.
@@ -98,8 +98,8 @@ namespace {
     constexpr std::size_t room_taps = 1024;
 
     template <typename Core>
-    using room_stage = catenae::canceller<double, 1, 1, cn::loop_block, room_taps / cn::loop_block, Core,
-                                          cn::speech_whitening<double>>;
+    using room_stage =
+        catenae::canceller<double, 1, 1, cn::loop_hop, room_taps / cn::loop_hop, Core, cn::speech_whitening<double>>;
 
     /// The Kalman canceller over a room at MuTap's defaults.
     cn::canceller_dut<room_stage<catenae::kalman>> kalman_room_dut() {
@@ -127,9 +127,8 @@ namespace {
     template <typename Dut>
     double room_asg(Dut dut, const std::vector<double>& path, unsigned set) {
         const double open_msg = cn::theoretical_msg_db(path);
-        cn::converge(dut, path, open_msg - 6.0,
-                     cn::ar_near_end<double>(3000 * cn::loop_block, cn::seed_in_set(2, set)));
-        const std::vector<double> v_probe = cn::ar_near_end<double>(600 * cn::loop_block, cn::seed_in_set(12, set));
+        cn::converge(dut, path, open_msg - 6.0, cn::ar_near_end<double>(3000 * cn::loop_hop, cn::seed_in_set(2, set)));
+        const std::vector<double> v_probe = cn::ar_near_end<double>(600 * cn::loop_hop, cn::seed_in_set(12, set));
         return cn::measured_msg_db<double>(cn::loop_config(path), &dut, v_probe, open_msg - 15.0, open_msg + 25.0, 0.5)
                - open_msg;
     }

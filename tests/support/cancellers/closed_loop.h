@@ -1,5 +1,5 @@
 /// @file closed_loop.h
-/// @brief The closed acoustic loop, block by block: a microphone hearing the loudspeaker through a
+/// @brief The closed acoustic loop, hop by hop: a microphone hearing the loudspeaker through a
 /// true path, a canceller, and a forward path of a gain and a delay back to the loudspeaker; the
 /// near ends the claims are measured on; and the loop's stable gain, measured and bounded.
 //
@@ -12,9 +12,9 @@
 //   e(n) = y(n) - F_hat(q) u(n)   the canceller's residual (e = y with the loop open)
 //   u(n) = clip(K e(n - d))       the forward path: a gain K, a delay d, the loudspeaker's limit
 //
-// The forward delay is a block at least, so that a block's u comes from residuals already
+// The forward delay is a hop at least, so that a hop's u comes from residuals already
 // computed; the path's convolution runs a frame at a time. A canceller is any type whose
-// `process_block(u, y, e)` takes a block in the loop's format, `canceller_dut` among them; a probe
+// `process_block(u, y, e)` takes a hop in the loop's format, `canceller_dut` among them; a probe
 // of the stable gain copies the canceller it is given, its state with it, as MuTap copies one. A
 // run is reproducible. The two bounds of the stable gain take the path's spectrum from catenae's
 // own transform in double, where MuTap took Ooura's, so their last bits are catenae's.
@@ -47,26 +47,26 @@ namespace catenae_test {
         };
 
 
-        /// The closed loop over a true path, in blocks of the canceller's block.
+        /// The closed loop over a true path, in hops of the canceller's hop.
         template <typename Sample>
         class closed_loop_sim {
           public:
-            /// The loop: its path, its block, its forward delay and gain, the loudspeaker's limit.
+            /// The loop: its path, its hop, its forward delay and gain, the loudspeaker's limit.
             struct config {
                 std::vector<Sample> feedback_path;          ///< F, the true path
-                std::size_t         block_size      = 64;   ///< the canceller's block
-                std::size_t         forward_delay   = 128;  ///< d, frames, a block at least
+                std::size_t         hop_size        = 64;   ///< the canceller's hop
+                std::size_t         forward_delay   = 128;  ///< d, frames, a hop at least
                 double              forward_gain_db = 0.0;  ///< K
                 double              speaker_limit   = 1000; ///< the clip on |u|
             };
 
             explicit closed_loop_sim(config cfg)
             : m_cfg(std::move(cfg))
-            , m_u_work(m_cfg.feedback_path.size() - 1 + m_cfg.block_size)
+            , m_u_work(m_cfg.feedback_path.size() - 1 + m_cfg.hop_size)
             , m_e_hist(m_cfg.forward_delay)
-            , m_u(m_cfg.block_size)
-            , m_y(m_cfg.block_size)
-            , m_e(m_cfg.block_size) {
+            , m_u(m_cfg.hop_size)
+            , m_y(m_cfg.hop_size)
+            , m_e(m_cfg.hop_size) {
                 set_forward_gain_db(m_cfg.forward_gain_db);
             }
 
@@ -76,16 +76,16 @@ namespace catenae_test {
                 m_gain                = std::pow(10.0, k_db / 20.0);
             }
 
-            /// The block.
-            std::size_t block_size() const {
-                return m_cfg.block_size;
+            /// The hop.
+            std::size_t hop_size() const {
+                return m_cfg.hop_size;
             }
 
-            /// One block of the near end v through the loop and `canceller`, null for the loop
-            /// open. @return the residual's RMS over the block, infinite once it is not finite.
+            /// One hop of the near end v through the loop and `canceller`, null for the loop
+            /// open. @return the residual's RMS over the hop, infinite once it is not finite.
             template <typename Canceller>
             double step(const Sample* v, Canceller* canceller) {
-                const std::size_t b   = m_cfg.block_size;
+                const std::size_t b   = m_cfg.hop_size;
                 const std::size_t lf  = m_cfg.feedback_path.size();
                 const double      lim = m_cfg.speaker_limit;
                 for (std::size_t i = 0; i < b; ++i) {
@@ -134,20 +134,20 @@ namespace catenae_test {
                 return std::isfinite(rms) ? rms : std::numeric_limits<double>::infinity();
             }
 
-            /// The last block's residual.
-            const std::vector<Sample>& error_block() const {
+            /// The last hop's residual.
+            const std::vector<Sample>& error_hop() const {
                 return m_e;
             }
 
-            /// The last block's loudspeaker.
-            const std::vector<Sample>& speaker_block() const {
+            /// The last hop's loudspeaker.
+            const std::vector<Sample>& speaker_hop() const {
                 return m_u;
             }
 
           private:
             config              m_cfg;
             double              m_gain = 1.0;
-            std::vector<Sample> m_u_work; ///< u's history and the block, for F's convolution
+            std::vector<Sample> m_u_work; ///< u's history and the hop, for F's convolution
             std::vector<Sample> m_e_hist; ///< the last d residuals
             std::vector<Sample> m_u;
             std::vector<Sample> m_y;
@@ -158,7 +158,7 @@ namespace catenae_test {
         // ------------------------------------------------------------------------- the near ends
 
         /// x times `scale`, in `Sample`: in place where that is `double`, so that a long near end
-        /// is held once and not twice (the M55's heap is 2 MB, and 3000 blocks are 1.5 MB).
+        /// is held once and not twice (the M55's heap is 2 MB, and 3000 hops are 1.5 MB).
         template <typename Sample>
         std::vector<Sample> scaled_near_end(std::vector<double> x, double scale) {
             if constexpr (std::is_same<Sample, double>::value) {
@@ -368,12 +368,12 @@ namespace catenae_test {
 
         // --------------------------------------------------------------------------- the metrics
 
-        /// Whether the loop howls over the near end v: a block's residual RMS reaching
+        /// Whether the loop howls over the near end v: a hop's residual RMS reaching
         /// `howl_rms`, 40 dB over the near end, the loudspeaker's clip bounding it above.
         template <typename Sample, typename Canceller>
         bool loop_howls(closed_loop_sim<Sample>& sim, Canceller* canceller, const std::vector<Sample>& v,
                         double howl_rms = 100.0) {
-            const std::size_t b = sim.block_size();
+            const std::size_t b = sim.hop_size();
             for (std::size_t blk = 0; blk + 1 <= v.size() / b; ++blk) {
                 if (sim.step(&v[blk * b], canceller) >= howl_rms) {
                     return true;

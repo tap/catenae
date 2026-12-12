@@ -56,11 +56,11 @@ nothing to model leaves the pair as it is.
 
 [REQUIREMENT]
 UID: CAT-PREWHITENING-KERNEL-003
-TITLE: A filter in blocks
+TITLE: A filter over a split stream
 KIND: Promise
 WHEN: >>>
-A plain filter, the speech cascade's two stages and a warped filter each run over a stream in blocks
-of 7 or 13 frames, their history carried from block to block, and over it at once.
+A plain filter, the speech cascade's two stages and a warped filter each run over a stream split
+into calls of 7 or 13 frames, their history carried from call to call, and over it at once.
 <<<
 THEN: >>>
 The two give the same values, within the 4 units in the last place of GoogleTest's

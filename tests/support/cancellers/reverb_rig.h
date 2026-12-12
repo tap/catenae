@@ -23,7 +23,7 @@
 // D - B, 416 at S1); the guard's rows the feed of D - 32 frames ago, the direct path at tap 32 (a
 // loop delay of D - B - 32, 384). MuTap's loop clips the reference with the loudspeaker; here the
 // loop's references are its feeds unclipped, which differ only once a probe has howled. The bus
-// gain's row runs the loop's block by hand too (`hand_loop`), CAT-FEEDBACK-LOOP-002's order, with
+// gain's row runs the loop's hop by hand too (`hand_loop`), CAT-FEEDBACK-LOOP-002's order, with
 // the bus gain or without it. Double precision, as MuTap's rows are.
 
 #ifndef CATENAE_TESTS_SUPPORT_CANCELLERS_REVERB_RIG_H
@@ -64,8 +64,8 @@ namespace catenae_test {
         /// The rows' rate.
         inline constexpr std::uint32_t reverb_rate = 48000;
 
-        /// The loops' block.
-        inline constexpr std::size_t reverb_block = 64;
+        /// The loops' hop.
+        inline constexpr std::size_t reverb_hop = 64;
 
         /// The room's taps and the canceller's.
         inline constexpr std::size_t reverb_taps = 1024;
@@ -119,7 +119,7 @@ namespace catenae_test {
         using plate_forward_type = decltype(plate_forward<S>(0.0, plate_design<S>::paper(reverb_rate), 1.0, 0.0));
 
 
-        /// The gain K of a forward chain, from the next block.
+        /// The gain K of a forward chain, from the next hop.
         template <typename S, typename Forward>
         void set_forward_gain(Forward& forward, double gain_db) {
             const S k = static_cast<S>(std::pow(10.0, gain_db / 20.0));
@@ -137,15 +137,15 @@ namespace catenae_test {
         };
 
 
-        /// x through a plate from rest, in blocks of `block` frames.
+        /// x through a plate from rest, in calls of `frames` frames.
         template <typename S, typename Plate>
-        std::vector<S> plate_run(const Plate& plate, const std::vector<S>& x, std::size_t block) {
+        std::vector<S> plate_run(const Plate& plate, const std::vector<S>& x, std::size_t frames) {
             auto st = std::make_unique<typename Plate::state>();
             catenae::stage_traits<Plate>::reset(plate, *st);
             catenae::no_workspace ws{};
             std::vector<S>        y(x.size(), S(0));
-            for (std::size_t i = 0; i < x.size(); i += block) {
-                const std::size_t b = std::min(block, x.size() - i);
+            for (std::size_t i = 0; i < x.size(); i += frames) {
+                const std::size_t b = std::min(frames, x.size() - i);
                 static_cast<void>(
                     plate.run(*st, ws, catenae::span<const S>(x.data() + i, b), catenae::span<S>(y.data() + i, b)));
             }
@@ -153,7 +153,7 @@ namespace catenae_test {
         }
 
 
-        /// The plate of `design`'s impulse response, run for `cap_s` seconds in blocks of 64 and
+        /// The plate of `design`'s impulse response, run for `cap_s` seconds in calls of 64 and
         /// cut one past the last frame where the larger return reaches its peak less 90 dB.
         inline plate_response plate_ir(const plate_design<double>& design, double cap_s = 20.0) {
             const auto          n = static_cast<std::size_t>(cap_s * static_cast<double>(design.sample_rate));
@@ -163,8 +163,8 @@ namespace catenae_test {
                 return h;
             }
             x[0]        = 1.0;
-            h.left      = plate_run(plate48<double>(design.with_output(plate_return::left)), x, reverb_block);
-            h.right     = plate_run(plate48<double>(design.with_output(plate_return::right)), x, reverb_block);
+            h.left      = plate_run(plate48<double>(design.with_output(plate_return::left)), x, reverb_hop);
+            h.right     = plate_run(plate48<double>(design.with_output(plate_return::right)), x, reverb_hop);
             double peak = 0.0;
             for (std::size_t i = 0; i < n; ++i) {
                 peak = std::max(peak, std::max(std::fabs(h.left[i]), std::fabs(h.right[i])));
@@ -415,10 +415,10 @@ namespace catenae_test {
 
 
         /// The karaoke rows' canceller: MuTap's `pem_afc` with the Kalman core behind the speech
-        /// prewhitening at its defaults, 1024 taps at block 64.
+        /// prewhitening at its defaults, 1024 taps at hop 64.
         template <typename S>
         using karaoke_canceller =
-            catenae::canceller<S, 1, 1, reverb_block, reverb_taps / reverb_block, catenae::kalman, speech_whitening<S>>;
+            catenae::canceller<S, 1, 1, reverb_hop, reverb_taps / reverb_hop, catenae::kalman, speech_whitening<S>>;
 
         /// The karaoke loop: its canceller and the plate's forward chain, no aux channel.
         template <typename S>
@@ -432,13 +432,13 @@ namespace catenae_test {
                                           const plate_design<S>& design, double dry, double wet) {
             const karaoke_canceller<S> canceller{
                 karaoke_canceller<S>::design_type::from_table(kalman_defaults<S>(), speech_numbers<S>())};
-            const S delay_s = static_cast<S>(static_cast<double>(round_trip - reverb_block) / reverb_rate);
+            const S delay_s = static_cast<S>(static_cast<double>(round_trip - reverb_hop) / reverb_rate);
             const typename karaoke_loop<S>::spec_type spec{static_cast<S>(reverb_rate), delay_s, closed};
-            return karaoke_loop<S>::make(canceller, plate_forward<S>(gain_db, design, dry, wet), spec).value();
+            return karaoke_loop<S>::from_spec(spec, canceller, plate_forward<S>(gain_db, design, dry, wet)).value();
         }
 
 
-        /// A loop driven around a room from reset, block by block.
+        /// A loop driven around a room from reset, hop by hop.
         template <typename Loop>
         class loop_driver {
           public:
@@ -449,19 +449,19 @@ namespace catenae_test {
             static constexpr std::size_t in_channels =
                 catenae::stage_traits<Loop>::input_port::values_per_frame; // the microphone, then any aux
 
-            /// The loop over the room `path` at round trip `round_trip`, for `blocks` blocks.
-            loop_driver(const Loop& loop, std::vector<double> path, std::size_t round_trip, std::size_t blocks)
+            /// The loop over the room `path` at round trip `round_trip`, for `hops` hops.
+            loop_driver(const Loop& loop, std::vector<double> path, std::size_t round_trip, std::size_t hops)
             : m_loop(loop)
             , m_st(std::make_unique<typename Loop::state>())
             , m_ws(std::make_unique<typename Loop::workspace>())
-            , m_room(std::move(path), round_trip - (reverb_block - 1), blocks * reverb_block)
-            , m_in(reverb_block * in_channels, value_type(0))
-            , m_out(reverb_block, value_type(0))
-            , m_mic(reverb_block, value_type(0)) {
+            , m_room(std::move(path), round_trip - (reverb_hop - 1), hops * reverb_hop)
+            , m_in(reverb_hop * in_channels, value_type(0))
+            , m_out(reverb_hop, value_type(0))
+            , m_mic(reverb_hop, value_type(0)) {
                 m_loop.reset(*m_st);
             }
 
-            /// The loop, to set a part's design between blocks.
+            /// The loop, to set a part's design between hops.
             Loop& loop() {
                 return m_loop;
             }
@@ -471,12 +471,12 @@ namespace catenae_test {
                 return Loop::canceller_state(*m_st);
             }
 
-            /// One block of the near end x, and of the aux channel where there is one. @return the
+            /// One hop of the near end x, and of the aux channel where there is one. @return the
             /// residual's RMS, the microphone less the estimate, infinite once not finite.
             double step(const double* x, const double* aux = nullptr) {
-                const std::size_t t0 = m_block * reverb_block;
-                m_room.hear(t0, x, reverb_block, m_mic.data());
-                for (std::size_t i = 0; i < reverb_block; ++i) {
+                const std::size_t t0 = m_hop * reverb_hop;
+                m_room.hear(t0, x, reverb_hop, m_mic.data());
+                for (std::size_t i = 0; i < reverb_hop; ++i) {
                     m_in[i * in_channels] = m_mic[i];
                     for (std::size_t a = 1; a < in_channels; ++a) {
                         m_in[i * in_channels + a] = aux != nullptr ? static_cast<value_type>(aux[i]) : value_type(0);
@@ -484,18 +484,18 @@ namespace catenae_test {
                 }
                 static_cast<void>(m_loop.run(*m_st, *m_ws, catenae::span<const value_type>(m_in.data(), m_in.size()),
                                              catenae::span<value_type>(m_out.data(), m_out.size())));
-                m_room.play(t0, m_out.data(), reverb_block);
-                ++m_block;
+                m_room.play(t0, m_out.data(), reverb_hop);
+                ++m_hop;
                 double acc = 0.0;
-                for (std::size_t i = 0; i < reverb_block; ++i) {
+                for (std::size_t i = 0; i < reverb_hop; ++i) {
                     const double e = static_cast<double>(m_mic[i]) - static_cast<double>(m_ws->between[i * 3 + 2]);
                     acc += e * e;
                 }
-                const double rms = std::sqrt(acc / static_cast<double>(reverb_block));
+                const double rms = std::sqrt(acc / static_cast<double>(reverb_hop));
                 return std::isfinite(rms) ? rms : std::numeric_limits<double>::infinity();
             }
 
-            /// The last block's output, the feeds B - 1 frames before it.
+            /// The last hop's output, the feeds B - 1 frames before it.
             const std::vector<value_type>& output() const {
                 return m_out;
             }
@@ -508,22 +508,22 @@ namespace catenae_test {
             std::vector<value_type>                   m_in;
             std::vector<value_type>                   m_out;
             std::vector<value_type>                   m_mic;
-            std::size_t                               m_block = 0;
+            std::size_t                               m_hop = 0;
         };
 
 
         /// Whether the loop howls over the near end v from reset, its canceller's state `start`
-        /// where one is given: a block's residual at RMS 100, 40 dB over the unit near end.
+        /// where one is given: a hop's residual at RMS 100, 40 dB over the unit near end.
         template <typename Loop>
         bool plate_loop_howls(const Loop& loop, const std::vector<double>& path, std::size_t round_trip,
                               const std::vector<double>& v, const typename loop_driver<Loop>::canceller_state* start) {
-            const std::size_t blocks = v.size() / reverb_block;
-            loop_driver<Loop> run(loop, path, round_trip, blocks);
+            const std::size_t hops = v.size() / reverb_hop;
+            loop_driver<Loop> run(loop, path, round_trip, hops);
             if (start != nullptr) {
                 run.canceller() = *start;
             }
-            for (std::size_t b = 0; b < blocks; ++b) {
-                if (run.step(v.data() + b * reverb_block) >= 100.0) {
+            for (std::size_t b = 0; b < hops; ++b) {
+                if (run.step(v.data() + b * reverb_hop) >= 100.0) {
                     return true;
                 }
             }
@@ -535,7 +535,7 @@ namespace catenae_test {
 
         /// The guard's rows' canceller: the feedback preset with the guard over MuTap's detector.
         template <typename S>
-        using bus_canceller = catenae::canceller<S, 1, 1, reverb_block, reverb_taps / reverb_block, catenae::kalman,
+        using bus_canceller = catenae::canceller<S, 1, 1, reverb_hop, reverb_taps / reverb_hop, catenae::kalman,
                                                  speech_whitening<S>, catenae::howl_guard<S, 1, mutap_detector<S>>>;
 
         /// Its loop: the plate's forward chain and an aux channel, the backing track.
@@ -552,19 +552,19 @@ namespace catenae_test {
             const auto policy =
                 catenae::howl_guard_policy<S>::defaults().with_capped(true).with_cap_db(static_cast<S>(cap_db));
             const auto spec =
-                bus_canceller<S>::spec_type::feedback(static_cast<S>(reverb_rate), reverb_block)
+                bus_canceller<S>::spec_type::feedback(static_cast<S>(reverb_rate), reverb_hop)
                     .with_guard(guard_spec::defaults().with_policy(policy).with_detector(harness_detector<S>()));
-            const bus_canceller<S>       canceller = bus_canceller<S>::make(spec).value();
+            const bus_canceller<S>       canceller = bus_canceller<S>::from_spec(spec).value();
             catenae::mix_design<S, 1, 1> aux{};
             aux.matrix[0]   = S(1);
             aux.ramp_frames = 0;
-            const S delay_s = static_cast<S>(static_cast<double>(round_trip - reverb_block - 32) / reverb_rate);
+            const S delay_s = static_cast<S>(static_cast<double>(round_trip - reverb_hop - 32) / reverb_rate);
             const typename bus_loop<S>::spec_type loop_spec{static_cast<S>(reverb_rate), delay_s, aux, true};
-            return bus_loop<S>::make(canceller, plate_forward<S>(gain_db, design, dry, wet), loop_spec).value();
+            return bus_loop<S>::from_spec(loop_spec, canceller, plate_forward<S>(gain_db, design, dry, wet)).value();
         }
 
 
-        /// A loop's block by hand, CAT-FEEDBACK-LOOP-002's order: the feeds of B + d frames ago as
+        /// A loop's hop by hand, CAT-FEEDBACK-LOOP-002's order: the feeds of B + d frames ago as
         /// the references, the canceller, Forward, the bus gain where `bus` is set, and the aux
         /// channel added at unity; the room hears the feeds a round trip after the canceller's
         /// output, the loop's FIFO and the room's delay together.
@@ -578,26 +578,26 @@ namespace catenae_test {
             using f_work     = typename catenae::stage_traits<Forward>::workspace;
 
             hand_loop(const Canceller& canceller, const Forward& forward, std::size_t loop_delay, bool bus,
-                      std::vector<double> path, std::size_t round_trip, std::size_t blocks)
+                      std::vector<double> path, std::size_t round_trip, std::size_t hops)
             : m_canceller(canceller)
             , m_forward(forward)
-            , m_back(reverb_block + loop_delay)
+            , m_back(reverb_hop + loop_delay)
             , m_bus(bus)
             , m_cs(std::make_unique<c_state>())
             , m_cw(std::make_unique<c_work>())
             , m_fs(std::make_unique<f_state>())
             , m_fw(std::make_unique<f_work>())
-            , m_room(std::move(path), round_trip, blocks * reverb_block)
-            , m_feeds(blocks * reverb_block, value_type(0))
-            , m_into(2 * reverb_block, value_type(0))
-            , m_between(3 * reverb_block, value_type(0))
-            , m_forwarded(reverb_block, value_type(0))
-            , m_mic(reverb_block, value_type(0)) {
+            , m_room(std::move(path), round_trip, hops * reverb_hop)
+            , m_feeds(hops * reverb_hop, value_type(0))
+            , m_into(2 * reverb_hop, value_type(0))
+            , m_between(3 * reverb_hop, value_type(0))
+            , m_forwarded(reverb_hop, value_type(0))
+            , m_mic(reverb_hop, value_type(0)) {
                 catenae::stage_traits<Canceller>::reset(m_canceller, *m_cs);
                 catenae::stage_traits<Forward>::reset(m_forward, *m_fs);
             }
 
-            /// Its forward chain, to set a stage's design between blocks.
+            /// Its forward chain, to set a stage's design between hops.
             Forward& forward() {
                 return m_forward;
             }
@@ -607,13 +607,13 @@ namespace catenae_test {
                 return *m_cs;
             }
 
-            /// One block of the near end x and the aux channel; the feeds before the aux into
+            /// One hop of the near end x and the aux channel; the feeds before the aux into
             /// `voice` and after it into `speaker`. @return the residual's RMS, the microphone less
             /// the estimate.
             double step(const double* x, const double* aux, value_type* voice, value_type* speaker) {
-                const std::size_t t0 = m_block * reverb_block;
-                m_room.hear(t0, x, reverb_block, m_mic.data());
-                for (std::size_t k = 0; k < reverb_block; ++k) {
+                const std::size_t t0 = m_hop * reverb_hop;
+                m_room.hear(t0, x, reverb_hop, m_mic.data());
+                for (std::size_t k = 0; k < reverb_hop; ++k) {
                     const std::size_t t = t0 + k;
                     m_into[2 * k]       = t >= m_back ? m_feeds[t - m_back] : value_type(0);
                     m_into[2 * k + 1]   = m_mic[k];
@@ -626,7 +626,7 @@ namespace catenae_test {
                                                 catenae::span<value_type>(m_forwarded.data(), m_forwarded.size())));
                 const value_type* const gain = Canceller::bus_gain(*m_cs);
                 double                  acc  = 0.0;
-                for (std::size_t k = 0; k < reverb_block; ++k) {
+                for (std::size_t k = 0; k < reverb_hop; ++k) {
                     value_type f = m_forwarded[k];
                     if (m_bus) {
                         f = gain[k] * f;
@@ -637,9 +637,9 @@ namespace catenae_test {
                     const double e  = static_cast<double>(m_mic[k]) - static_cast<double>(m_between[3 * k + 2]);
                     acc += e * e;
                 }
-                m_room.play(t0, speaker, reverb_block);
-                ++m_block;
-                const double rms = std::sqrt(acc / static_cast<double>(reverb_block));
+                m_room.play(t0, speaker, reverb_hop);
+                ++m_hop;
+                const double rms = std::sqrt(acc / static_cast<double>(reverb_hop));
                 return std::isfinite(rms) ? rms : std::numeric_limits<double>::infinity();
             }
 
@@ -658,7 +658,7 @@ namespace catenae_test {
             std::vector<value_type>  m_between;
             std::vector<value_type>  m_forwarded;
             std::vector<value_type>  m_mic;
-            std::size_t              m_block = 0;
+            std::size_t              m_hop = 0;
         };
 
     } // namespace cancellers

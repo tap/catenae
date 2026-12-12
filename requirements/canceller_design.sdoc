@@ -26,8 +26,8 @@ THEN: >>>
 It is MuTap's ``aec_chain_preset`` at a calibration hop of 256 frames at 48 kHz: transition 0.9998,
 near-end smoothing 0.9, initial uncertainty 10 and its decay 0.5, regularization 1e-12, no transient
 floor, novelty smoothing 0.8 and floor 0.1 over a prior band of 6 to 12 ms, the narrowband guard 0.8
-with a hold of 187 in ``float`` and off in ``double``, the latch at 0.9 for 20 blocks, activity at
-16, the drop rescue at 0.5 for 24 blocks, a cooldown of 375, and the shadow at 0.999, 2 and 56; it
+with a hold of 187 in ``float`` and off in ``double``, the latch at 0.9 for 20 hops, activity at
+16, the drop rescue at 0.5 for 24 hops, a cooldown of 375, and the shadow at 0.999, 2 and 56; it
 adapts and its gradient is constrained, at ``rate``.
 <<<
 RATIONALE: >>>
@@ -36,20 +36,20 @@ MuTap's chain is the canceller this one carries; its preset is where a reader st
 
 [REQUIREMENT]
 UID: CAT-CANCELLER-DESIGN-002
-TITLE: Rescaled to the block
+TITLE: Rescaled to the hop
 KIND: Promise
-WHEN: ``make()`` designs a Kalman core's spec at ``Block`` frames.
+WHEN: ``from_spec()`` designs a Kalman core's spec at ``Hop`` frames.
 THEN: >>>
-With r the block's hop, ``Block`` over the rate, over the calibration hop: the near-end smoothing
+With r the hop in seconds, ``Hop`` over the rate, over the calibration hop: the near-end smoothing
 is raised to r, and the drop rescue's hold, the cooldown, the shadow's hold and the narrowband
-hold are each ``floor(n / r)`` and at least 4, 16, 6 and 8 blocks; the transitions and the latch's
+hold are each ``floor(n / r)`` and at least 4, 16, 6 and 8 hops; the transitions and the latch's
 hold are not rescaled, as MuTap's preset does not rescale them. Where the hop is within the prior band the decay and the novelty
 discount are the spec's, and elsewhere the decay is 1 and the discount off; where the guard is off
 its hold is 0. At the calibration hop nothing moves. In ``double`` this is MuTap's preset, field
-for field, at 8 to 96 kHz and blocks of 64 to 1024.
+for field, at 8 to 96 kHz and hops of 64 to 1024.
 <<<
 RATIONALE: >>>
-MuTap's preset rescales its numbers so that a time stays a time at any block. MuTap computes in
+MuTap's preset rescales its numbers so that a time stays a time at any hop. MuTap computes in
 ``double``, as the designer does in ``double``.
 <<<
 
@@ -58,7 +58,7 @@ UID: CAT-CANCELLER-DESIGN-003
 TITLE: What no design is made from
 KIND: Promise
 WHEN: A spec's number is a NaN or an infinity, or its rate or its calibration hop is not above 0.
-THEN: ``make()`` returns ``invalid_argument``.
+THEN: ``from_spec()`` returns ``invalid_argument``.
 
 [REQUIREMENT]
 UID: CAT-CANCELLER-DESIGN-004
@@ -71,14 +71,14 @@ not above 0, a decay not in (0, 1], a floor below 0, a novelty floor or a guard 
 hold of 0, a ratio below 0; by NLMS a step not in (0, 2), a relative regularization below 0, a
 freeze threshold not in [0, 1]), or a rescaled count passes 2^32 - 1.
 <<<
-THEN: ``make()`` returns ``out_of_range``.
+THEN: ``from_spec()`` returns ``out_of_range``.
 
 [REQUIREMENT]
 UID: CAT-CANCELLER-DESIGN-005
 TITLE: The discount and the guard at one reference
 KIND: Promise
 WHEN: The novelty discount or the narrowband guard is asked of a canceller of more than one reference.
-THEN: ``make()`` returns ``unsupported``.
+THEN: ``from_spec()`` returns ``unsupported``.
 RATIONALE: >>>
 MuTap's discount and guard read one reference's spectrum, and nothing yet says how two would be
 read together.
@@ -90,7 +90,7 @@ TITLE: A table
 KIND: Promise
 WHEN: ``from_table()`` is given numbers.
 THEN: >>>
-They are checked as ``make()``'s result is: numbers that fail do not initialise a constant, and at
+They are checked as ``from_spec()``'s result is: numbers that fail do not initialise a constant, and at
 run time reach ``check::table_rejected``; numbers that pass are the design, unchanged.
 <<<
 
@@ -98,13 +98,13 @@ run time reach ``check::table_rejected``; numbers that pass are the design, unch
 UID: CAT-CANCELLER-DESIGN-007
 TITLE: In float
 KIND: Limit
-WHEN: ``make()`` designs in ``float`` at 8 to 96 kHz and blocks of 64 to 1024.
+WHEN: ``from_spec()`` designs in ``float`` at 8 to 96 kHz and hops of 64 to 1024.
 THEN: >>>
 The near-end smoothing is within 10 units in the last place of MuTap's, made in ``double`` and
 rounded, and within 1 of ``pow`` over its own inputs, rounded; each count is within 1. NLMS's two
 smoothings are within 1 of ``pow`` over their own inputs, rounded: 0 with glibc's ``powf``. The spec's
 0.9 is a ``float`` raised to the ratio of the hops, itself a ``float`` (24.0000019 at 8 kHz and
-block 1024), so the error grows with the ratio: a correctly rounded ``powf`` is 9 units from
+hop 1024), so the error grows with the ratio: a correctly rounded ``powf`` is 9 units from
 MuTap's there. glibc's ``powf`` and newlib's on the M55 round correctly; newlib's on the M4, the
 M4F and the M33 is 1 unit from ``pow`` at some geometries, which takes the M4's to 10.
 <<<
@@ -132,15 +132,15 @@ MuTap's NLMS has no preset at a rate, so its defaults are given at the hop its h
 UID: CAT-CANCELLER-DESIGN-009
 TITLE: NLMS's smoothings rescaled
 KIND: Promise
-WHEN: ``make()`` designs an NLMS spec at ``Block`` frames.
+WHEN: ``from_spec()`` designs an NLMS spec at ``Hop`` frames.
 THEN: >>>
-With r the block's hop over the calibration hop, the regressor power's smoothing and the
+With r the hop in seconds over the calibration hop, the regressor power's smoothing and the
 coherence's are each raised to r, and no other number moves; at the calibration hop nothing does.
 In ``double`` each is ``pow`` over r.
 <<<
 RATIONALE: >>>
-MuTap's NLMS takes its factors per block, at whatever block it runs; a factor per calibration hop
-keeps a time a time at any block, as the Kalman core's preset does.
+MuTap's NLMS takes its factors per hop, at whatever hop it runs; a factor per calibration hop
+keeps a time a time at any hop, as the Kalman core's preset does.
 <<<
 
 [REQUIREMENT]
@@ -148,39 +148,39 @@ UID: CAT-CANCELLER-DESIGN-010
 TITLE: The feedback preset
 KIND: Promise
 WHEN: >>>
-``make()`` designs ``canceller_spec<S, Refs, Mics, Core, Prewhitening>::feedback(rate, block)`` at
-48 kHz, the Kalman core behind the speech cascade and behind the warped predictor at block 256 with
-8 partitions and at block 64 with 16, and the NLMS core behind each.
+``from_spec()`` designs ``canceller_spec<S, Refs, Mics, Core, Prewhitening>::feedback(rate, hop)`` at
+48 kHz, the Kalman core behind the speech cascade and behind the warped predictor at hop 256 with
+8 partitions and at hop 64 with 16, and the NLMS core behind each.
 <<<
 THEN: >>>
-Its numbers are MuTap's ``pem_afc_preset`` field for field: the core at its defaults per block (the
+Its numbers are MuTap's ``pem_afc_preset`` field for field: the core at its defaults per hop (the
 Kalman core's A 0.9995, its near-end spectrum smoothed by 0.9, an initial uncertainty of 1 in every
 partition, no novelty discount, narrowband guard or rescue; NLMS's defaults), the calibration hop
-the block, so that no factor is rescaled; and its prewhitening's are the policy's defaults at 48
-kHz. A stage made from it runs 128 blocks of a corpus bit for bit as one made from MuTap's numbers
+the hop, so that no factor is rescaled; and its prewhitening's are the policy's defaults at 48
+kHz. A stage made from it runs 128 hops of a corpus bit for bit as one made from MuTap's numbers
 as a table.
 <<<
 RATIONALE: >>>
-MuTap's preset leaves the core's factors per block at every geometry, so the preset's calibration
-hop is the stage's block.
+MuTap's preset leaves the core's factors per hop at every geometry, so the preset's calibration
+hop is the stage's hop.
 <<<
 
 [REQUIREMENT]
 UID: CAT-CANCELLER-DESIGN-011
 TITLE: The prewhitening at a rate
 KIND: Promise
-WHEN: ``make()`` designs a prewhitening at a rate and a block.
+WHEN: ``from_spec()`` designs a prewhitening at a rate and a hop.
 THEN: >>>
 The pitch search's lags are the rate over the highest and the lowest pitch, rounded half away from
-zero; the window is its seconds at the rate in blocks, less 64 units in the last place of that
-count, rounded up, two blocks at least; and the core's numbers do not move with the rate. The
+zero; the window is its seconds at the rate in hops, less 64 units in the last place of that
+count, rounded up, two hops at least; and the core's numbers do not move with the rate. The
 speech cascade's lags are 32 to 400 frames at 48 kHz, 29 to 368 at 44.1 kHz and 64 to 800 at 96
-kHz, its window 1024, 1024 and 2048 at block 256, 2048 at block 64 and 96 kHz and at block 1024
+kHz, its window 1024, 1024 and 2048 at hop 256, 2048 at hop 64 and 96 kHz and at hop 1024
 and 44.1 kHz.
 <<<
 RATIONALE: >>>
 The predictor's pitch is in hertz and its window in seconds, so the preset reaches any rate; the
-slack keeps a window given as frames over a rate, 1024 at 48 kHz, at its frames and not a block
+slack keeps a window given as frames over a rate, 1024 at 48 kHz, at its frames and not a hop
 more.
 <<<
 
@@ -205,14 +205,14 @@ UID: CAT-CANCELLER-DESIGN-013
 TITLE: What a prewhitening's design refuses
 KIND: Promise
 WHEN: >>>
-``make()`` is given a prewhitened spec, or ``from_table()`` a prewhitened design's numbers.
+``from_spec()`` is given a prewhitened spec, or ``from_table()`` a prewhitened design's numbers.
 <<<
 THEN: >>>
-``make()`` refuses a non-finite member, a rate, a window or a pitch of no hertz as invalid; an order
+``from_spec()`` refuses a non-finite member, a rate, a window or a pitch of no hertz as invalid; an order
 outside 1 to the policy's, a ridge not above 0, a window past the policy's or under twice the
 longest lag, a longest lag past the policy's, a shortest not under it, a gain outside (0, 1) and a
 warping outside (-1, 1) as out of range; and a Kalman core's rescue as unsupported. ``from_table()``
-holds the numbers to the same and to whole blocks of window, each field the policy does not read 0;
+holds the numbers to the same and to whole hops of window, each field the policy does not read 0;
 a table that fails does not initialise a constant, and at run time reaches the handler as
 ``check::table_rejected``.
 <<<
@@ -226,9 +226,9 @@ UID: CAT-CANCELLER-DESIGN-014
 TITLE: The preset's identification across rates
 KIND: Limit
 WHEN: >>>
-The Kalman core behind a speech cascade with room for 96 kHz, at block 256 and 8 partitions, made
+The Kalman core behind a speech cascade with room for 96 kHz, at hop 256 and 8 partitions, made
 from the feedback preset at 44.1, 48 and 96 kHz, identifies a path of three taps in the corpus, in
-frames, over 400 blocks open loop.
+frames, over 400 hops open loop.
 <<<
 THEN: >>>
 Its misalignment is -27.21, -27.21 and -30.99 dB, as MuTap measured: the same at 44.1 and 48 kHz,
@@ -236,7 +236,7 @@ where the window is 1024 frames and the pitch tap stays off, and lower at 96 kHz
 is 2048. The battery holds -24 dB at each and a spread under 6; its canary, at 48 kHz alone, -24.
 <<<
 RATIONALE: >>>
-The corpus is in frames and the path in blocks, so only the preset's numbers move with the rate;
+The corpus is in frames and the path in hops, so only the preset's numbers move with the rate;
 the preset holds the identification there.
 <<<
 
@@ -244,9 +244,9 @@ the preset holds the identification there.
 UID: CAT-CANCELLER-DESIGN-015
 TITLE: A guarded design
 KIND: Promise
-WHEN: ``make()`` is given a Kalman spec with a guard's spec.
+WHEN: ``from_spec()`` is given a Kalman spec with a guard's spec.
 THEN: >>>
-It makes the guard at the spec's rate and the block by the guard's ``make()``, refusing what that
+It makes the guard at the spec's rate and the hop by the guard's ``from_spec()``, refusing what that
 refuses, and refuses a rescue with a guard as unsupported, the guard reading the shadow the rescue
 would.
 <<<

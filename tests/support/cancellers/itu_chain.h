@@ -9,7 +9,7 @@
 // G.168 disclaims acoustic scope, so its tests' structure and pass criteria are transplanted onto
 // acoustic paths and reported as "G.168-adapted", never as compliance: the primary path is the
 // cabin scaled to an ERL of 6 dB, levels are LRin,act (the whole CSS's level 1.49 dB below it), and
-// the meter is G.168's 35 ms one, unweighted, in dBm0. The two required rates run blocks of 256
+// the meter is G.168's 35 ms one, unweighted, in dBm0. The two required rates run hops of 256
 // with 2048 taps at 48 kHz and 1024 at 16 kHz, 43 and 64 ms of path; the 16 kHz rooms are the
 // 48 kHz ones through P.501's converter, unit energy again.
 
@@ -35,7 +35,7 @@ namespace catenae_test {
             /// One required rate and the geometry the rows run at it.
             struct rate_setup {
                 double      fs;
-                std::size_t block;
+                std::size_t hop;
                 std::size_t taps;
                 bool        native; ///< whether the rooms are at this rate as written
             };
@@ -110,15 +110,15 @@ namespace catenae_test {
             }
 
 
-            /// A processor over the far end x on the scenario `sim`: the residual, block by block.
+            /// A processor over the far end x on the scenario `sim`: the residual, hop by hop.
             template <typename Dut>
             std::vector<double> run_on(echo_sim& sim, Dut& dut, const std::vector<double>& x) {
-                const std::size_t   b = sim.block_size();
+                const std::size_t   b = sim.hop_size();
                 std::vector<double> out;
                 out.reserve(x.size());
                 for (std::size_t blk = 0; blk + 1 <= x.size() / b; ++blk) {
                     static_cast<void>(sim.step(&x[blk * b], nullptr, &dut));
-                    out.insert(out.end(), sim.error_block().begin(), sim.error_block().end());
+                    out.insert(out.end(), sim.error_hop().begin(), sim.error_hop().end());
                 }
                 return out;
             }

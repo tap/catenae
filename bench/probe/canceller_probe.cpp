@@ -8,7 +8,7 @@
 // software-double or double-libm routine. The canceller's designer works in the stage's own type,
 // so a float design is made, set and run without one operation in double, the conversion of its
 // arguments and the maths library's `pow` included, and the gate holds that to the linker, for the
-// Kalman core and for NLMS. Its block and partitions are small, since what is measured is what
+// Kalman core and for NLMS. Its hop and partitions are small, since what is measured is what
 // links. It names nothing else of the library.
 
 #include <array>
@@ -31,14 +31,14 @@ namespace catenae_probe {
     /// The same by NLMS.
     using nlms_canceller = catenae::canceller<float, 1, 1, 64, 4, catenae::nlms>;
 
-    /// A callback's block: 64 frames of a reference and a microphone in, of them and the residual
+    /// A callback's buffer: 64 frames of a reference and a microphone in, of them and the residual
     /// and the estimate out.
-    using block_in  = std::array<float, 64 * 2>;
-    using block_out = std::array<float, 64 * 3>;
+    using buffer_in  = std::array<float, 64 * 2>;
+    using buffer_out = std::array<float, 64 * 3>;
 
     CATENAE_PROBE_NOINLINE bool probe_make(float rate) noexcept;
     CATENAE_PROBE_NOINLINE void probe_reset() noexcept;
-    CATENAE_PROBE_NOINLINE void probe_process(const block_in& in, block_out& out) noexcept;
+    CATENAE_PROBE_NOINLINE void probe_process(const buffer_in& in, buffer_out& out) noexcept;
 
     namespace {
 
@@ -63,10 +63,10 @@ namespace catenae_probe {
     } // namespace
 
     /// Designs made at run time, in float, from the echo canceller's spec and NLMS's defaults with
-    /// its powers smoothed at `rate`, and set: the next block runs them.
+    /// its powers smoothed at `rate`, and set: the next hop runs them.
     CATENAE_PROBE_NOINLINE bool probe_make(float rate) noexcept {
-        const auto design = canceller::design_type::make(catenae::canceller_spec<float, 1, 1>::echo(rate));
-        const auto nlms   = nlms_canceller::design_type::make(
+        const auto design = canceller::design_type::from_spec(catenae::canceller_spec<float, 1, 1>::echo(rate));
+        const auto nlms   = nlms_canceller::design_type::from_spec(
             catenae::canceller_spec<float, 1, 1, catenae::nlms>::defaults(rate).with_power_smoothing(0.9f));
         if (!design || !nlms) {
             return false;
@@ -81,7 +81,7 @@ namespace catenae_probe {
         s_nlms.reset(s_nlms_state);
     }
 
-    CATENAE_PROBE_NOINLINE void probe_process(const block_in& in, block_out& out) noexcept {
+    CATENAE_PROBE_NOINLINE void probe_process(const buffer_in& in, buffer_out& out) noexcept {
         static_cast<void>(s_canceller.run(s_state, s_workspace, in, out));
         static_cast<void>(s_nlms.run(s_nlms_state, s_nlms_workspace, in, out));
     }
@@ -90,8 +90,8 @@ namespace catenae_probe {
 
 
 int main() {
-    catenae_probe::block_in  in{};
-    catenae_probe::block_out out{};
+    catenae_probe::buffer_in  in{};
+    catenae_probe::buffer_out out{};
     for (std::size_t i = 0; i < 64; ++i) {
         in[2 * i]     = (i % 7 < 3) ? 0.25f : -0.25f;
         in[2 * i + 1] = 0.5f * in[2 * i];

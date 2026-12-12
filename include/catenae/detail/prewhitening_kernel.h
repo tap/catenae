@@ -11,17 +11,17 @@
 /// analysis is Harma and others' (J. AES 48(11), 2000), the pitch search's long-term predictor
 /// Spriet, Proudler, Moonen and Wouters' (IEEE Trans. Signal Process. 53(10), 2005).
 ///
-/// | Contract   |                                                                                                |
-/// |------------|------------------------------------------------------------------------------------------------|
-/// | Model      | the biased autocorrelation, r[0] raised by the ridge, then Levinson and Durbin's recursion     |
-/// | Stop       | at a reflection coefficient not finite or of magnitude 1, or no power left: later ones 0       |
-/// | Degenerate | a silent or non-finite window gives the identity, which passes the stream through              |
-/// | Pitch      | the short-term residual's lag of largest normalized correlation past the voicing, gain held    |
-/// | Warped     | the autocorrelation through allpass sections of one coefficient; at 0 the plain model's        |
-/// | History    | the last m inputs, oldest first; a state per section; the long-term ring, the longest lag      |
-/// | Block      | each filter carries its history: a stream in blocks is the stream at once                      |
-/// | Formats    | float and double                                                                               |
-/// | Limits     | an autoregression's model, the pitch search's whitening and the warped analysis as measured    |
+/// | Contract   |                                                                                             |
+/// |------------|---------------------------------------------------------------------------------------------|
+/// | Model      | the biased autocorrelation, r[0] raised by the ridge, then Levinson and Durbin's recursion  |
+/// | Stop       | at a reflection coefficient not finite or of magnitude 1, or no power left: later ones 0    |
+/// | Degenerate | a silent or non-finite window gives the identity, which passes the stream through           |
+/// | Pitch      | the short-term residual's lag of largest normalized correlation past the voicing, gain held |
+/// | Warped     | the autocorrelation through allpass sections of one coefficient; at 0 the plain model's     |
+/// | History    | the last m inputs, oldest first; a state per section; the long-term ring, the longest lag   |
+/// | Split      | each filter carries its history: a stream split into calls is the stream at once            |
+/// | Formats    | float and double                                                                            |
+/// | Limits     | an autoregression's model, the pitch search's whitening and the warped analysis as measured |
 ///
 /// Its requirements, @reqref{CAT-PREWHITENING-KERNEL-001} to @reqref{CAT-PREWHITENING-KERNEL-005},
 /// are in `requirements/prewhitening_kernel.sdoc`, its limits @reqref{CAT-PREWHITENING-KERNEL-001},
@@ -90,7 +90,7 @@ namespace detail {
                                               std::size_t shortest, std::size_t longest, T voicing, T largest) noexcept;
 
     /// The plain whitening filter over n inputs `stride` apart: out[i] = in[i] + the sum of a[j]
-    /// in[i - j], the inputs before the block from `history`, which then holds the block's last
+    /// in[i - j], the inputs before the call from `history`, which then holds the call's last
     /// `order`.
     template <typename T>
     void prewhitening_filter(const T* a, std::size_t order, T* history, const T* in, std::size_t stride, T* out,

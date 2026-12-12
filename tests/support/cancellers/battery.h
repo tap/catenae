@@ -131,32 +131,32 @@ namespace catenae_test {
 
 
         /// A scene of the corpus through a canceller of one reference and one microphone: its
-        /// pin over the residual and the estimate, block by block.
+        /// pin over the residual and the estimate, hop by hop.
         template <typename C>
         std::uint64_t corpus_line(scene which, const C& c) {
-            using sample                = value_of<C>;
-            constexpr std::size_t block = C::input_group;
+            using sample              = value_of<C>;
+            constexpr std::size_t hop = C::input_group;
             memory<C>             m(c);
             corpus_source<sample> src(which);
             fingerprint           fp;
-            std::vector<sample>   in(2 * block);
-            std::vector<sample>   out(3 * block);
-            std::vector<sample>   e(block);
-            std::vector<sample>   est(block);
-            for (std::size_t blk = 0; blk < corpus_blocks; ++blk) {
+            std::vector<sample>   in(2 * hop);
+            std::vector<sample>   out(3 * hop);
+            std::vector<sample>   e(hop);
+            std::vector<sample>   est(hop);
+            for (std::size_t blk = 0; blk < corpus_hops; ++blk) {
                 src.generate(blk);
-                for (std::size_t at = 0; at < corpus_block; at += block) {
-                    for (std::size_t i = 0; i < block; ++i) {
+                for (std::size_t at = 0; at < corpus_hop; at += hop) {
+                    for (std::size_t i = 0; i < hop; ++i) {
                         in[2 * i]     = src.x()[at + i];
                         in[2 * i + 1] = src.y()[at + i];
                     }
-                    EXPECT_EQ(c.run(*m.state, *m.workspace, in, out), block);
-                    for (std::size_t i = 0; i < block; ++i) {
+                    EXPECT_EQ(c.run(*m.state, *m.workspace, in, out), hop);
+                    for (std::size_t i = 0; i < hop; ++i) {
                         e[i]   = out[3 * i + 1];
                         est[i] = out[3 * i + 2];
                     }
-                    fp.mix(e.data(), block);
-                    fp.mix(est.data(), block);
+                    fp.mix(e.data(), hop);
+                    fp.mix(est.data(), hop);
                 }
             }
             return fp.value();
@@ -167,26 +167,26 @@ namespace catenae_test {
         /// residual alone, as MuTap's committed `pem_afc` line hashes it.
         template <typename C>
         std::uint64_t residual_line(const C& c) {
-            using sample                = value_of<C>;
-            constexpr std::size_t block = C::input_group;
+            using sample              = value_of<C>;
+            constexpr std::size_t hop = C::input_group;
             memory<C>             m(c);
             corpus_source<sample> src(scene::corpus);
             fingerprint           fp;
-            std::vector<sample>   in(2 * block);
-            std::vector<sample>   out(3 * block);
-            std::vector<sample>   e(block);
-            for (std::size_t blk = 0; blk < corpus_blocks; ++blk) {
+            std::vector<sample>   in(2 * hop);
+            std::vector<sample>   out(3 * hop);
+            std::vector<sample>   e(hop);
+            for (std::size_t blk = 0; blk < corpus_hops; ++blk) {
                 src.generate(blk);
-                for (std::size_t at = 0; at < corpus_block; at += block) {
-                    for (std::size_t i = 0; i < block; ++i) {
+                for (std::size_t at = 0; at < corpus_hop; at += hop) {
+                    for (std::size_t i = 0; i < hop; ++i) {
                         in[2 * i]     = src.x()[at + i];
                         in[2 * i + 1] = src.y()[at + i];
                     }
-                    EXPECT_EQ(c.run(*m.state, *m.workspace, in, out), block);
-                    for (std::size_t i = 0; i < block; ++i) {
+                    EXPECT_EQ(c.run(*m.state, *m.workspace, in, out), hop);
+                    for (std::size_t i = 0; i < hop; ++i) {
                         e[i] = out[3 * i + 1];
                     }
-                    fp.mix(e.data(), block);
+                    fp.mix(e.data(), hop);
                 }
             }
             return fp.value();

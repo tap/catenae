@@ -1,5 +1,5 @@
 /// @file test_howl_guard.cpp
-/// @brief The howl guard (include/catenae/howl_guard.h) driven a block at a time through its state:
+/// @brief The howl guard (include/catenae/howl_guard.h) driven a hop at a time through its state:
 /// arming and the declaration, a trip's duck and its ramps, the release and the re-arm, the lost
 /// verdict, strikes and the latch, the cap, a restart and the watchdog, several microphones, the
 /// soundcheck, the guard inside a canceller, and its design's refusals.
@@ -8,12 +8,12 @@
 //
 // MuTap's tests/test_howl_guard.cpp at c6ce7a7 (NOTICE.md): its driver (its LCG's noise at -60 dB,
 // a 1 kHz tone at amplitude 2 over the ceiling or at a level the test sets, and a verdict ok giving
-// A' 1e-3 and D 0.5, not ok 0.1 and 1) and its times in ticks at the defaults, a tick a block of 64
+// A' 1e-3 and D 0.5, not ok 0.1 and 1) and its times in ticks at the defaults, a tick a hop of 64
 // frames at 48 kHz, 750 a second. Each expectation is a time in ticks or a gain the policy defines,
 // not a measured number, and each test's is MuTap's, through catenae's interface: the guard's state
 // is the caller's, a policy is a guard made again over the same state, the soundcheck's thresholds
 // are written back by `with_thresholds()`, MuTap's chain hook is a guarded canceller, a refusal is
-// `make()`'s status or `from_table()`'s check, and MuTap's detector is the battery's
+// `from_spec()`'s status or `from_table()`'s check, and MuTap's detector is the battery's
 // (tests/support/cancellers/howl_detector.h). The guard compares D and A' with its thresholds as
 // power ratios where MuTap compared their decibels, and steps its ramps through catenae's own
 // exp2, so a tick or a gain could move; none did here, and the gains it lands on exactly are its
@@ -45,9 +45,9 @@ namespace {
     using catenae::howl_guard_mode;
     using catenae::status;
 
-    constexpr std::size_t k_block = 64;
-    constexpr double      k_fs    = 48000.0;
-    constexpr double      k_pi    = 3.14159265358979323846;
+    constexpr std::size_t k_hop = 64;
+    constexpr double      k_fs  = 48000.0;
+    constexpr double      k_pi  = 3.14159265358979323846;
 
     // The policy's times in ticks at the defaults, 750 ticks a second.
     constexpr long k_release = 1125; ///< release_hold 1.5 s
@@ -95,11 +95,11 @@ namespace {
     using policy_of = catenae::howl_guard_policy<S>;
 
 
-    /// The guard of `spec` at 48 kHz and blocks of 64.
+    /// The guard of `spec` at 48 kHz and hops of 64.
     template <typename S, std::size_t Mics = 1>
     guard_of<S, Mics> made(const spec_of<S>& spec = spec_of<S>::defaults()) {
-        const auto g = guard_of<S, Mics>::make(spec, static_cast<S>(k_fs), k_block);
-        EXPECT_TRUE(g.has_value()) << "the guard's make() refused a spec the test means to run";
+        const auto g = guard_of<S, Mics>::from_spec(spec, static_cast<S>(k_fs), k_hop);
+        EXPECT_TRUE(g.has_value()) << "the guard's from_spec() refused a spec the test means to run";
         return g.value();
     }
 
@@ -125,12 +125,12 @@ namespace {
     }
 
 
-    /// Drives a guard block by block: per microphone a residual and a verdict, through its state.
+    /// Drives a guard hop by hop: per microphone a residual and a verdict, through its state.
     template <typename S, std::size_t Mics = 1>
     class driver {
       public:
         using guard = guard_of<S, Mics>;
-        using state = typename guard::template state<k_block>;
+        using state = typename guard::template state<k_hop>;
 
         explicit driver(const guard& g)
         : m_guard(g)
@@ -159,7 +159,7 @@ namespace {
         }
 
         /// One tick of the guard's first microphone with this residual and these statistics.
-        void tick_with(const std::array<S, k_block>& residual, S a, S d) {
+        void tick_with(const std::array<S, k_hop>& residual, S a, S d) {
             m_guard.analyze(*m_state, 0, residual.data(), 1, a, d);
             m_guard.update(*m_state);
             ++ticks;
@@ -198,7 +198,7 @@ namespace {
             return reading(m).gain_db;
         }
 
-        /// Microphone m's gains of the last block.
+        /// Microphone m's gains of the last hop.
         const S* gains(std::size_t m = 0) const {
             return guard::gains(*m_state, m);
         }
@@ -226,7 +226,7 @@ namespace {
       private:
         void fill(std::size_t m, sig kind) {
             const double w = 2.0 * k_pi * 1000.0 / k_fs;
-            for (std::size_t i = 0; i < k_block; ++i) {
+            for (std::size_t i = 0; i < k_hop; ++i) {
                 double x = 1e-3 * m_noise[m].next();
                 if (kind != sig::quiet) {
                     x = (kind == sig::loud ? 2.0 : tone_amp) * std::sin(m_phase[m]);
@@ -240,7 +240,7 @@ namespace {
         std::unique_ptr<state>      m_state;
         std::array<lcg_noise, Mics> m_noise{};
         std::array<double, Mics>    m_phase{};
-        std::array<S, k_block>      m_x{};
+        std::array<S, k_hop>        m_x{};
     };
 
 
@@ -282,29 +282,29 @@ namespace {
         d.tick1(sig::quiet, true);
         ASSERT_EQ(d.mode(), howl_guard_mode::open);
         EXPECT_TRUE(d.reading().declared);
-        // the block it opens on carries the first 64 of the ramp's 9600 steps
+        // the hop it opens on carries the first 64 of the ramp's 9600 steps
         double worst = 0.0;
-        for (std::size_t i = 0; i < k_block; ++i) {
+        for (std::size_t i = 0; i < k_hop; ++i) {
             const double want = std::pow(10.0, (-30.0 + 30.0 * static_cast<double>(i + 1) / 9600.0) / 20.0);
             EXPECT_NEAR(static_cast<double>(d.gains()[i]), want, want * 1e-5) << i;
             worst = std::max(worst, std::fabs(static_cast<double>(d.gains()[i]) / want - 1.0));
         }
-        std::printf("[ howl guard ] the ramp's first block against MuTap's pow: %.2e at worst, relative\n", worst);
+        std::printf("[ howl guard ] the ramp's first hop against MuTap's pow: %.2e at worst, relative\n", worst);
         d.run1(k_ramp_up / 2 - 1, sig::quiet, true);
         EXPECT_NEAR(static_cast<double>(d.gain_db()), -15.0, 1e-3);
         d.run1(k_ramp_up / 2 - 1, sig::quiet, true);
         EXPECT_LT(d.gain_db(), sample(0));
         d.tick1(sig::quiet, true);
         EXPECT_EQ(d.gain_db(), sample(0));
-        EXPECT_EQ(d.gains()[k_block - 1], sample(1));
+        EXPECT_EQ(d.gains()[k_hop - 1], sample(1));
         d.tick1(sig::quiet, true);
-        for (std::size_t i = 0; i < k_block; ++i) {
+        for (std::size_t i = 0; i < k_hop; ++i) {
             EXPECT_EQ(d.gains()[i], sample(1)) << i;
         }
     }
 
-    // A level catch's trip (one block over the ceiling) ducks on the same tick; the gain ramps down
-    // duck_db over the attack (240 frames, 3.75 blocks) and lands on exactly -20 dB. Outside
+    // A level catch's trip (one hop over the ceiling) ducks on the same tick; the gain ramps down
+    // duck_db over the attack (240 frames, 3.75 hops) and lands on exactly -20 dB. Outside
     // probation it is not a strike.
     // @relation(CAT-HOWL-GUARD-003, scope=function)
     TYPED_TEST(howl_guard_formats, CeilingTripDucksAndTheAttackLandsExactly) {
@@ -321,7 +321,7 @@ namespace {
         EXPECT_EQ(d.gain_db(), sample(-20));
         const sample landed = catenae::detail::guard_amplitude(sample(-20));
         EXPECT_EQ(d.gains()[47], landed);
-        EXPECT_EQ(d.gains()[k_block - 1], landed);
+        EXPECT_EQ(d.gains()[k_hop - 1], landed);
         EXPECT_NEAR(static_cast<double>(landed), static_cast<double>(db_to_lin<sample>(-20.0)), 1e-6);
         std::printf("[ howl guard ] -20 dB lands on %.9g, MuTap's pow on %.9g\n", static_cast<double>(landed),
                     static_cast<double>(db_to_lin<sample>(-20.0)));
@@ -633,15 +633,15 @@ namespace {
 
     // MuTap's watchdog: a residual or a statistic that is not finite sends the microphone to arming
     // as a restart does, its detector reset and its verdict a finite not ok, and is counted; its
-    // gains stay finite, and the guard declares again from the next finite block.
+    // gains stay finite, and the guard declares again from the next finite hop.
     // @relation(CAT-HOWL-GUARD-008, scope=function)
     TYPED_TEST(howl_guard_formats, WatchdogArmsOnANonFiniteBlock) {
-        using sample                    = TypeParam;
-        constexpr sample            nan = std::numeric_limits<sample>::quiet_NaN();
-        constexpr sample            inf = std::numeric_limits<sample>::infinity();
-        driver<sample>              d(made<sample>());
-        std::array<sample, k_block> quiet{};
-        lcg_noise                   noise(11);
+        using sample                  = TypeParam;
+        constexpr sample          nan = std::numeric_limits<sample>::quiet_NaN();
+        constexpr sample          inf = std::numeric_limits<sample>::infinity();
+        driver<sample>            d(made<sample>());
+        std::array<sample, k_hop> quiet{};
+        lcg_noise                 noise(11);
         for (sample& x : quiet) {
             x = static_cast<sample>(1e-3 * noise.next());
         }
@@ -651,16 +651,16 @@ namespace {
         d.run1(k_release + 10, sig::quiet, true, howl_guard_mode::releasing);
         d.run1(k_ramp_up + 2, sig::quiet, true, howl_guard_mode::open);
         ASSERT_EQ(d.mode(), howl_guard_mode::open);
-        std::array<sample, k_block> broken = quiet;
-        broken[10]                         = nan;
-        const std::array<std::pair<const std::array<sample, k_block>*, std::array<sample, 2>>, 4> blocks{{
+        std::array<sample, k_hop> broken = quiet;
+        broken[10]                       = nan;
+        const std::array<std::pair<const std::array<sample, k_hop>*, std::array<sample, 2>>, 4> hops{{
             {&broken, {sample(1e-3), sample(0.5)}}, // a residual not a number
             {&quiet, {nan, sample(0.5)}},           // A' not a number
             {&quiet, {sample(1e-3), inf}},          // D infinite
             {&quiet, {-inf, sample(0.5)}},          // A' minus infinity
         }};
-        std::uint32_t                                                                             count = 0;
-        for (const auto& [residual, ad] : blocks) {
+        std::uint32_t                                                                           count = 0;
+        for (const auto& [residual, ad] : hops) {
             d.tick_with(*residual, ad[0], ad[1]);
             ++count;
             const auto r = d.reading();
@@ -671,7 +671,7 @@ namespace {
             EXPECT_EQ(r.uncertainty, sample(1));
             EXPECT_EQ(r.shadow, sample(1));
             EXPECT_EQ(r.strikes, 1u);
-            for (std::size_t i = 0; i < k_block; ++i) {
+            for (std::size_t i = 0; i < k_hop; ++i) {
                 ASSERT_TRUE(std::isfinite(d.gains()[i])) << count << " " << i;
             }
             EXPECT_TRUE(std::isfinite(d.configuration().detector().power(d.current().detectors[0])));
@@ -718,7 +718,7 @@ namespace {
             }
             // the bus gain: microphone 1's duck, landed; microphone 0 gives nothing
             const sample* bus = g2::bus(d.current());
-            EXPECT_NEAR(static_cast<double>(bus[k_block - 1]), 0.1, 1e-5);
+            EXPECT_NEAR(static_cast<double>(bus[k_hop - 1]), 0.1, 1e-5);
             // the howl goes on at microphone 1
             long fell = -1;
             for (long k = 0; k < 2 * k_window && fell < 0; ++k) {
@@ -741,7 +741,7 @@ namespace {
         {
             two d(made<sample, 2>());
             open2(d);
-            for (std::size_t i = 0; i < k_block; ++i) {
+            for (std::size_t i = 0; i < k_hop; ++i) {
                 EXPECT_EQ(g2::bus(d.current())[i], sample(1));
             }
         }
@@ -766,15 +766,15 @@ namespace {
         EXPECT_EQ(d.run1(k_release + 5, sig::quiet, true, howl_guard_mode::open), k_release - 1);
     }
 
-    // MuTap's set_policy() clamped a policy out of range; catenae's make() refuses one, so a policy
+    // MuTap's set_policy() clamped a policy out of range; catenae's from_spec() refuses one, so a policy
     // is a guard made again, set over the same state. The cap moves arming's gain, and removed it
-    // sends a microphone open under it back to arming from the next block.
+    // sends a microphone open under it back to arming from the next hop.
     // @relation(CAT-HOWL-GUARD-001, CAT-HOWL-GUARD-007, scope=function)
     TYPED_TEST(howl_guard_formats, PolicyIsRefusedOutOfRangeAndTheCapMoves) {
         using sample     = TypeParam;
         const auto p     = policy_of<sample>::defaults();
         const auto made1 = [](const policy_of<sample>& policy) {
-            return guard_of<sample>::make(with<sample>(policy), static_cast<sample>(k_fs), k_block);
+            return guard_of<sample>::from_spec(with<sample>(policy), static_cast<sample>(k_fs), k_hop);
         };
         EXPECT_EQ(made1(p.with_duck_db(std::numeric_limits<sample>::quiet_NaN())).error(), status::invalid_argument);
         EXPECT_EQ(made1(p.with_attack(sample(-0.005))).error(), status::out_of_range);
@@ -785,7 +785,7 @@ namespace {
         EXPECT_TRUE(made1(p.with_capped(true).with_cap_db(sample(0))).has_value());
         driver<sample> d(made<sample>());
         EXPECT_EQ(guard_of<sample>::microphones, 1u);
-        EXPECT_EQ(d.configuration().detector().block(), k_block);
+        EXPECT_EQ(d.configuration().detector().hop(), k_hop);
         d.set(made<sample>(capped<sample>(-45.0)));
         d.tick1(sig::quiet, false);
         d.run1(4, sig::quiet, false);
@@ -794,7 +794,7 @@ namespace {
         d.run1(k_timeout + 10, sig::quiet, false);
         ASSERT_EQ(d.mode(), howl_guard_mode::open_capped);
         d.set(made<sample>());
-        EXPECT_TRUE(d.current().capped) << "a design is set between calls and acts from the next block";
+        EXPECT_TRUE(d.current().capped) << "a design is set between calls and acts from the next hop";
         EXPECT_EQ(d.mode(), howl_guard_mode::open_capped);
         d.tick1(sig::quiet, false);
         EXPECT_FALSE(d.current().capped);
@@ -845,7 +845,7 @@ namespace {
 
     // ------------------------------------------------------------------------- the soundcheck
 
-    // The soundcheck: its window of blocks into histograms of 0.1 dB bins (later blocks are not
+    // The soundcheck: its window of hops into histograms of 0.1 dB bins (later hops are not
     // sampled), the median, the 95th percentile and the maximum as bins' centres, and the suggested
     // thresholds each median and the policy's margin. Written back by with_thresholds(), the
     // microphone runs on them (reset keeps them; a guard made again has the policy's), and the lost
@@ -878,7 +878,7 @@ namespace {
         EXPECT_EQ(d.mode(), howl_guard_mode::open);
         d.configuration().end_soundcheck(d.current());
         const catenae::howl_guard_soundcheck<sample> sc = d.reading().soundcheck;
-        EXPECT_EQ(sc.blocks, 750u);
+        EXPECT_EQ(sc.hops, 750u);
         EXPECT_NEAR(static_cast<double>(sc.d_median_db), -8.05, 1e-5);
         EXPECT_NEAR(static_cast<double>(sc.d_p95_db), -2.05, 1e-5);
         EXPECT_NEAR(static_cast<double>(sc.d_max_db), -2.05, 1e-5);
@@ -916,7 +916,7 @@ namespace {
         d.configuration().begin_soundcheck(d.current());
         d.configuration().end_soundcheck(d.current());
         const catenae::howl_guard_soundcheck<sample> none = d.reading().soundcheck;
-        EXPECT_EQ(none.blocks, 0u);
+        EXPECT_EQ(none.hops, 0u);
         const guard unmoved = d.configuration().with_thresholds(0, none.d_db, none.a_db);
         std::printf("[ howl guard ] nothing sampled suggests D %g and A' %g dB\n", static_cast<double>(none.d_db),
                     static_cast<double>(none.a_db));
@@ -935,16 +935,16 @@ namespace {
 
     namespace cn = catenae_test::cancellers;
 
-    /// MuTap's chain's canceller: the Kalman core behind the speech prewhitening at block 64 over 4
+    /// MuTap's chain's canceller: the Kalman core behind the speech prewhitening at hop 64 over 4
     /// partitions, its shadow 2, and its guard.
     template <typename S, std::size_t Mics = 1>
     using guarded_canceller =
-        catenae::canceller<S, 1, Mics, k_block, 4, catenae::kalman, cn::speech_whitening<S>, guard_of<S, Mics>>;
+        catenae::canceller<S, 1, Mics, k_hop, 4, catenae::kalman, cn::speech_whitening<S>, guard_of<S, Mics>>;
 
     template <typename S, std::size_t Mics = 1>
-    using unguarded_canceller = catenae::canceller<S, 1, Mics, k_block, 4, catenae::kalman, cn::speech_whitening<S>>;
+    using unguarded_canceller = catenae::canceller<S, 1, Mics, k_hop, 4, catenae::kalman, cn::speech_whitening<S>>;
 
-    // MuTap's chain hook, a guarded canceller: the guard runs on every block, the references and
+    // MuTap's chain hook, a guarded canceller: the guard runs on every hop, the references and
     // estimates are the unguarded canceller's bit for bit and each residual is exactly the guard's
     // gain times the unguarded one (arming's -30 dB here); a permissive policy, set as a design
     // between calls, declares at once, and the canceller's reset arms the guard again.
@@ -960,21 +960,21 @@ namespace {
         cn::memory<guarded>   mc(c);
         cn::memory<unguarded> mu(u);
         lcg_noise             noise(3);
-        std::vector<sample>   in(2 * k_block);
-        std::vector<sample>   out_c(3 * k_block);
-        std::vector<sample>   out_u(3 * k_block);
-        const auto            block = [&]() {
-            for (std::size_t i = 0; i < k_block; ++i) {
+        std::vector<sample>   in(2 * k_hop);
+        std::vector<sample>   out_c(3 * k_hop);
+        std::vector<sample>   out_u(3 * k_hop);
+        const auto            hop = [&]() {
+            for (std::size_t i = 0; i < k_hop; ++i) {
                 in[2 * i]     = static_cast<sample>(0.5 * noise.next());
                 in[2 * i + 1] = static_cast<sample>(0.1 * noise.next()); // -25 dB re 1: under the ceiling
             }
-            EXPECT_EQ(c.run(*mc.state, *mc.workspace, in, out_c), k_block);
-            EXPECT_EQ(u.run(*mu.state, *mu.workspace, in, out_u), k_block);
+            EXPECT_EQ(c.run(*mc.state, *mc.workspace, in, out_c), k_hop);
+            EXPECT_EQ(u.run(*mu.state, *mu.workspace, in, out_u), k_hop);
         };
         for (int blk = 0; blk < 50; ++blk) {
-            block();
+            hop();
             const sample* g = guarded::guard_type::gains(mc.state->guard, 0);
-            for (std::size_t i = 0; i < k_block; ++i) {
+            for (std::size_t i = 0; i < k_hop; ++i) {
                 ASSERT_TRUE(cn::same_bits(out_c[3 * i], out_u[3 * i])) << blk << " " << i;
                 ASSERT_TRUE(cn::same_bits(out_c[3 * i + 2], out_u[3 * i + 2])) << blk << " " << i;
                 ASSERT_TRUE(cn::same_bits(out_c[3 * i + 1], g[i] * out_u[3 * i + 1])) << blk << " " << i;
@@ -989,7 +989,7 @@ namespace {
                                                               .with_restart_a_db(sample(120))));
         c.set_design(c.design().with_guard(permissive));
         for (int blk = 0; blk < 3; ++blk) {
-            block();
+            hop();
         }
         EXPECT_EQ(guarded::reading(*mc.state).microphones[0].guard.mode, howl_guard_mode::open);
         c.reset(*mc.state);
@@ -1006,7 +1006,7 @@ namespace {
     TYPED_TEST(howl_guard_formats, CancellerWithoutAGuardIsUnchanged) {
         using sample = TypeParam;
         using two    = unguarded_canceller<sample, 2>;
-        using same   = catenae::canceller<sample, 1, 2, k_block, 4, catenae::kalman, cn::speech_whitening<sample>,
+        using same   = catenae::canceller<sample, 1, 2, k_hop, 4, catenae::kalman, cn::speech_whitening<sample>,
                                           catenae::no_guard>;
         static_assert(std::is_same<two, same>::value, "no guard is the default");
         static_assert(!catenae::is_chain<two>::value, "without a guard a canceller is held to the size of a stage");
@@ -1015,17 +1015,17 @@ namespace {
         cn::memory<two> ma(a);
         cn::memory<two> mb(b);
         lcg_noise       noise(5);
-        std::vector<sample> in(3 * k_block);
-        std::vector<sample> oa(5 * k_block);
-        std::vector<sample> ob(5 * k_block);
+        std::vector<sample> in(3 * k_hop);
+        std::vector<sample> oa(5 * k_hop);
+        std::vector<sample> ob(5 * k_hop);
         for (int blk = 0; blk < 40; ++blk) {
-            for (std::size_t i = 0; i < k_block; ++i) {
+            for (std::size_t i = 0; i < k_hop; ++i) {
                 in[3 * i + 1] = static_cast<sample>(noise.next());
                 in[3 * i + 2] = static_cast<sample>(noise.next());
                 in[3 * i]     = static_cast<sample>(0.25 * noise.next());
             }
-            ASSERT_EQ(a.run(*ma.state, *ma.workspace, in, oa), k_block);
-            ASSERT_EQ(b.run(*mb.state, *mb.workspace, in, ob), k_block);
+            ASSERT_EQ(a.run(*ma.state, *ma.workspace, in, oa), k_hop);
+            ASSERT_EQ(b.run(*mb.state, *mb.workspace, in, ob), k_hop);
             for (std::size_t i = 0; i < oa.size(); ++i) {
                 ASSERT_TRUE(cn::same_bits(oa[i], ob[i])) << blk << " " << i;
             }
@@ -1034,13 +1034,13 @@ namespace {
         const auto r = two::reading(*ma.state);
         EXPECT_EQ(r.fallbacks, 0u);
         EXPECT_FALSE(r.soundchecking);
-        EXPECT_EQ(r.blocks, 40u);
+        EXPECT_EQ(r.hops, 40u);
     }
 
     // --------------------------------------------------------------------------- the design
 
-    // make() refuses what MuTap's constructor threw on, by its status; the detector is made at the
-    // guard's rate and block; from_table() makes a constant of a table make() would make, and a
+    // from_spec() refuses what MuTap's constructor threw on, by its status; the detector is made at the
+    // guard's rate and hop; from_table() makes a constant of a table from_spec() would make, and a
     // table that fails reaches the handler; with_thresholds() clamps as MuTap's set_thresholds()
     // does, keeping a value that is not finite.
     // @relation(CAT-HOWL-GUARD-001, scope=function)
@@ -1049,24 +1049,24 @@ namespace {
         using guard           = guard_of<sample>;
         const auto       spec = spec_of<sample>::defaults();
         constexpr sample nan  = std::numeric_limits<sample>::quiet_NaN();
-        EXPECT_TRUE(guard::make(spec, sample(48000), k_block).has_value());
-        EXPECT_EQ(guard::make(spec, sample(0), k_block).error(), status::invalid_argument);
-        EXPECT_EQ(guard::make(spec, nan, k_block).error(), status::invalid_argument);
-        EXPECT_EQ(guard::make(spec, sample(48000), 0).error(), status::invalid_argument);
-        EXPECT_EQ(guard::make(spec.with_shadow_time(sample(0)), sample(48000), k_block).error(),
+        EXPECT_TRUE(guard::from_spec(spec, sample(48000), k_hop).has_value());
+        EXPECT_EQ(guard::from_spec(spec, sample(0), k_hop).error(), status::invalid_argument);
+        EXPECT_EQ(guard::from_spec(spec, nan, k_hop).error(), status::invalid_argument);
+        EXPECT_EQ(guard::from_spec(spec, sample(48000), 0).error(), status::invalid_argument);
+        EXPECT_EQ(guard::from_spec(spec.with_shadow_time(sample(0)), sample(48000), k_hop).error(),
                   status::invalid_argument);
-        EXPECT_EQ(guard::make(spec.with_shadow_time(sample(-0.1)), sample(48000), k_block).error(),
+        EXPECT_EQ(guard::from_spec(spec.with_shadow_time(sample(-0.1)), sample(48000), k_hop).error(),
                   status::invalid_argument);
-        EXPECT_EQ(guard::make(spec.with_policy(spec.policy.with_trip_hold(nan)), sample(48000), k_block).error(),
+        EXPECT_EQ(guard::from_spec(spec.with_policy(spec.policy.with_trip_hold(nan)), sample(48000), k_hop).error(),
                   status::invalid_argument);
         auto high             = spec;
         high.detector.f_hi_hz = sample(30000); // past the rate's half: the detector's refusal
-        EXPECT_EQ(guard::make(high, sample(48000), k_block).error(), status::out_of_range);
-        // the detector's block and rate are the guard's
-        EXPECT_EQ(guard::make(spec, sample(48000), 64).value().detector().block(), 64u);
-        EXPECT_EQ(guard::make(spec, sample(48000), 32).value().detector().block(), 32u);
-        EXPECT_EQ(guard::make(spec, sample(48000), 64).value().numbers().release_ticks, 1125u);
-        EXPECT_EQ(guard::make(spec, sample(48000), 32).value().numbers().release_ticks, 2250u);
+        EXPECT_EQ(guard::from_spec(high, sample(48000), k_hop).error(), status::out_of_range);
+        // the detector's hop and rate are the guard's
+        EXPECT_EQ(guard::from_spec(spec, sample(48000), 64).value().detector().hop(), 64u);
+        EXPECT_EQ(guard::from_spec(spec, sample(48000), 32).value().detector().hop(), 32u);
+        EXPECT_EQ(guard::from_spec(spec, sample(48000), 64).value().numbers().release_ticks, 1125u);
+        EXPECT_EQ(guard::from_spec(spec, sample(48000), 32).value().numbers().release_ticks, 2250u);
         // the table
         const guard                               g = made<sample>();
         const catenae::howl_guard_numbers<sample> n = g.numbers();
@@ -1085,7 +1085,7 @@ namespace {
             7500u,        45000u,        42u,          22500u,      240u,       9600u,     3u,        false,
             true};
         constexpr guard constant = guard::from_table(table, catenae_test::mutap_detector<sample>{});
-        static_assert(constant.numbers().release_ticks == 1125u, "a table make() would make is a constant");
+        static_assert(constant.numbers().release_ticks == 1125u, "a table from_spec() would make is a constant");
         CATENAE_EXPECT_NO_CHECK(static_cast<void>(guard::from_table(n, g.detector())));
         const auto rejects = [&](const catenae::howl_guard_numbers<sample>& bad) {
             CATENAE_EXPECT_CHECK(catenae::check::table_rejected,
@@ -1125,9 +1125,9 @@ namespace {
     TEST(howl_guard_design, EntryPointsAreNoexcept) {
         using gf = guard_of<float, 2>;
         using gd = guard_of<double>;
-        using sf = gf::state<k_block>;
-        using sd = gd::state<k_block>;
-        static_assert(noexcept(gf::make(gf::spec_type::defaults(), 48000.0f, k_block)), "");
+        using sf = gf::state<k_hop>;
+        using sd = gd::state<k_hop>;
+        static_assert(noexcept(gf::from_spec(gf::spec_type::defaults(), 48000.0f, k_hop)), "");
         static_assert(noexcept(std::declval<const gf&>().analyze(std::declval<sf&>(), 0, nullptr, 1, 1.0f, 1.0f)), "");
         static_assert(noexcept(std::declval<const gf&>().update(std::declval<sf&>())), "");
         static_assert(noexcept(gf::apply(std::declval<const sf&>(), 0, nullptr, nullptr, 1)), "");

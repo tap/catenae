@@ -35,8 +35,10 @@
 //  * misalignment: 10 log10(|F_m - F_hat_m|^2 / |F_m|^2) over the taps the filter covers;
 //  * the burst oracle (howl_runs.h).
 // MuTap's frozen-estimate margin, a transform of 2^15 points every 8 hops that its rows print and
-// none gates, is not carried. Neither is its frequency shift, which the library's shifter brings,
-// nor its reverb slot, which the plate's battery has.
+// none gates, is not carried, nor its reverb slot, which the plate's battery has. Its frequency
+// shift is the library's `frequency_shifter` behind the mix, which at a shift of 0 copies its input:
+// MuTap's shifter turns an exact phase ramp, this one a rotation, and its pair is Gazsi's design where
+// MuTap's is Niemitalo's, so a shifted row's figures are the library shifter's.
 
 #ifndef CATENAE_TESTS_SUPPORT_CANCELLERS_GUARD_LOOP_H
 #define CATENAE_TESTS_SUPPORT_CANCELLERS_GUARD_LOOP_H
@@ -59,6 +61,7 @@
 #include "cancellers/loop_battery.h"
 #include "cancellers/rooms.h"
 #include "catenae/feedback_loop.h"
+#include "catenae/frequency_shifter.h"
 #include "catenae/howl_guard.h"
 #include "catenae/mix.h"
 #include "rooms/rir_cabin.h"
@@ -216,9 +219,28 @@ namespace catenae_test {
         using unguarded_canceller = catenae::canceller<S, 1, Mics, guard_hop, guard_partitions, catenae::kalman,
                                                        speech_whitening<S>, catenae::no_guard, 0>;
 
-        /// The forward chain: the residuals summed at the gain K.
+        /// The forward chain: the residuals summed at the gain K, then the library's frequency
+        /// shifter, MuTap's decorrelator slot; at a shift of 0 it copies its input, latency 0.
         template <typename S, std::size_t Mics>
-        using guard_forward = catenae::mix<S, 1 + 2 * Mics, 1>;
+        auto guard_forward_of(double gain_db, double shift_hz) {
+            catenae::mix_design<S, 1 + 2 * Mics, 1> d{};
+            for (std::size_t m = 0; m < Mics; ++m) {
+                d.matrix[1 + m] = static_cast<S>(std::pow(10.0, gain_db / 20.0));
+            }
+            d.ramp_frames = 0;
+            const auto shifter =
+                catenae::frequency_shifter<S, 1>::from_spec(catenae::frequency_shifter_spec<S>{}
+                                                                .with_sample_rate(static_cast<S>(guard_rate))
+                                                                .with_shift_hz(static_cast<S>(shift_hz)));
+            if (!shifter) {
+                ADD_FAILURE() << "no shifter of " << shift_hz << " Hz";
+            }
+            return catenae::mix<S, 1 + 2 * Mics, 1>(d) | shifter.value();
+        }
+
+        /// Its type.
+        template <typename S, std::size_t Mics>
+        using guard_forward = decltype(guard_forward_of<S, Mics>(0.0, 0.0));
 
 
         /// The guard's policy as the rows set it: MuTap's defaults, the host's cap where one is
@@ -252,6 +274,7 @@ namespace catenae_test {
                 double                           gain_db       = 0.0;   ///< K
                 double                           aux_db        = -12.0; ///< the backing track's level
                 double                           speaker_limit = 1000.0;
+                double                           shift_hz      = 0.0; ///< the forward path's shift; 0 none
                 catenae::howl_guard_policy<S>    policy        = catenae::howl_guard_policy<S>::defaults();
             };
 
@@ -286,7 +309,7 @@ namespace catenae_test {
                     d.matrix[1 + m] = static_cast<S>(std::pow(10.0, k_db / 20.0));
                 }
                 d.ramp_frames = 0;
-                m_loop.forward().set_design(d);
+                catenae::apply_design<0>(m_loop.forward(), d);
             }
 
             /// The loop.
@@ -427,8 +450,7 @@ namespace catenae_test {
                 const typename loop_type::spec_type loop_spec{
                     static_cast<S>(guard_rate),
                     static_cast<S>(static_cast<double>(guard_loop_delay(c.round_trip)) / guard_rate), aux, true};
-                return loop_type::from_spec(loop_spec, canceller, forward_type(typename forward_type::design_type{}))
-                    .value();
+                return loop_type::from_spec(loop_spec, canceller, guard_forward_of<S, Mics>(0.0, c.shift_hz)).value();
             }
 
             const std::vector<double>& path(std::size_t m, bool changed) const {

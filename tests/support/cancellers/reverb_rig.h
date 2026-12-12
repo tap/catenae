@@ -47,6 +47,7 @@
 #include "cancellers/rooms.h"
 #include "catenae/canceller.h"
 #include "catenae/feedback_loop.h"
+#include "catenae/frequency_shifter.h"
 #include "catenae/gain.h"
 #include "catenae/howl_guard.h"
 #include "catenae/mix.h"
@@ -116,6 +117,54 @@ namespace catenae_test {
         /// Its type.
         template <typename S>
         using plate_forward_type = decltype(plate_forward<S>(0.0, plate_design<S>::paper(reverb_rate), 1.0, 0.0));
+
+
+        /// The library's frequency shifter of `shift_hz` at `rate`.
+        template <typename S>
+        catenae::frequency_shifter<S, 1> shifter_at(double rate, double shift_hz) {
+            const auto made = catenae::frequency_shifter<S, 1>::from_spec(catenae::frequency_shifter_spec<S>{}
+                                                                              .with_sample_rate(static_cast<S>(rate))
+                                                                              .with_shift_hz(static_cast<S>(shift_hz)));
+            if (!made) {
+                ADD_FAILURE() << "no shifter of " << shift_hz << " Hz at " << rate;
+                return catenae::frequency_shifter<S, 1>::from_spec(catenae::frequency_shifter_spec<S>{}).value();
+            }
+            return made.value();
+        }
+
+
+        /// MuTap's dry-only shift, its `shifted_dry_mix`: the crossfade with the dry path shifted, the
+        /// plate fed the input unshifted, (1 - wet) s(x) + wet r(x) as `dry` s(x) + `wet` r(x).
+        template <typename S, typename Plate>
+        auto shifted_dry_mix(const Plate& plate, const catenae::frequency_shifter<S, 1>& shifter, S dry, S wet) {
+            return catenae::mix<S, 1, 2>{{S(1), S(1)}, 0}
+                   | catenae::parallel<catenae::frequency_shifter<S, 1>, Plate, catenae::align::by_caller>{shifter,
+                                                                                                           plate}
+                   | catenae::mix<S, 2, 1>{{dry, wet}, 0};
+        }
+
+
+        /// The plate's forward chains with a shift of `shift_hz`, MuTap's two topologies: the dry-only
+        /// shift, the gain K and then the shifted dry mix; and the whole-bus shift, the gain K, the
+        /// shifter in the decorrelator's slot, and then the plate's mix behind it.
+        template <typename S>
+        auto dry_shift_forward(double gain_db, const plate_design<S>& design, double dry, double wet, double shift_hz) {
+            const S k = static_cast<S>(std::pow(10.0, gain_db / 20.0));
+            return catenae::mix<S, 3, 1>{{S(0), k, S(0)}, 0}
+                   | shifted_dry_mix(plate48<S>(design), shifter_at<S>(reverb_rate, shift_hz), static_cast<S>(dry),
+                                     static_cast<S>(wet));
+        }
+
+        template <typename S>
+        auto bus_shift_forward(double gain_db, const plate_design<S>& design, double dry, double wet, double shift_hz) {
+            const S k = static_cast<S>(std::pow(10.0, gain_db / 20.0));
+            return catenae::mix<S, 3, 1>{{S(0), k, S(0)}, 0} | shifter_at<S>(reverb_rate, shift_hz)
+                   | catenae::mix<S, 1, 2>{{S(1), S(1)}, 0}
+                   | catenae::parallel<catenae::gain<S, 1>, plate48<S>, catenae::align::by_caller>{catenae::gain<S, 1>(
+                                                                                                       S(1), 0),
+                                                                                                   plate48<S>(design)}
+                   | catenae::mix<S, 2, 1>{{static_cast<S>(dry), static_cast<S>(wet)}, 0};
+        }
 
 
         /// The gain K of a forward chain, from the next hop.
@@ -419,21 +468,51 @@ namespace catenae_test {
         using karaoke_canceller =
             catenae::canceller<S, 1, 1, reverb_hop, reverb_taps / reverb_hop, catenae::kalman, speech_whitening<S>>;
 
-        /// The karaoke loop: its canceller and the plate's forward chain, no aux channel.
+        /// The karaoke rows' naive canceller: MuTap's `partitioned_fdaf` at its defaults, 1024 taps at hop
+        /// 64, no prewhitening.
         template <typename S>
-        using karaoke_loop = catenae::feedback_loop<karaoke_canceller<S>, plate_forward_type<S>, reverb_max_delay, 0>;
+        using naive_karaoke_canceller =
+            catenae::canceller<S, 1, 1, reverb_hop, reverb_taps / reverb_hop, catenae::nlms>;
 
 
-        /// The karaoke loop at round trip `round_trip`, the canceller given the feed of that many
-        /// frames ago, closed or open, at the gain K, the plate of `design` behind `dry` and `wet`.
+        /// The two cancellers at their defaults.
+        template <typename S>
+        karaoke_canceller<S> kalman_karaoke() {
+            return karaoke_canceller<S>{
+                karaoke_canceller<S>::design_type::from_table(kalman_defaults<S>(), speech_numbers<S>())};
+        }
+
+        template <typename S>
+        naive_karaoke_canceller<S> naive_karaoke() {
+            return naive_karaoke_canceller<S>{naive_karaoke_canceller<S>::design_type::from_table(nlms_defaults<S>())};
+        }
+
+
+        /// The karaoke loop: its canceller and a forward chain, the plate's and the Kalman core by
+        /// default, no aux channel.
+        template <typename S, typename Forward = plate_forward_type<S>, typename Canceller = karaoke_canceller<S>>
+        using karaoke_loop = catenae::feedback_loop<Canceller, Forward, reverb_max_delay, 0>;
+
+
+        /// The karaoke loop of `canceller` around `forward` at round trip `round_trip`, the canceller
+        /// given the feed of that many frames ago, closed or open.
+        template <typename S, typename Forward, typename Canceller = karaoke_canceller<S>>
+        karaoke_loop<S, Forward, Canceller> make_karaoke_loop_around(std::size_t round_trip, bool closed,
+                                                                     const Forward&   forward,
+                                                                     const Canceller& canceller = kalman_karaoke<S>()) {
+            using loop      = karaoke_loop<S, Forward, Canceller>;
+            const S delay_s = static_cast<S>(static_cast<double>(round_trip - reverb_hop) / reverb_rate);
+            const typename loop::spec_type spec{static_cast<S>(reverb_rate), delay_s, closed};
+            return loop::from_spec(spec, canceller, forward).value();
+        }
+
+
+        /// The karaoke loop at round trip `round_trip`, closed or open, at the gain K, the plate of
+        /// `design` behind `dry` and `wet`.
         template <typename S>
         karaoke_loop<S> make_karaoke_loop(std::size_t round_trip, bool closed, double gain_db,
                                           const plate_design<S>& design, double dry, double wet) {
-            const karaoke_canceller<S> canceller{
-                karaoke_canceller<S>::design_type::from_table(kalman_defaults<S>(), speech_numbers<S>())};
-            const S delay_s = static_cast<S>(static_cast<double>(round_trip - reverb_hop) / reverb_rate);
-            const typename karaoke_loop<S>::spec_type spec{static_cast<S>(reverb_rate), delay_s, closed};
-            return karaoke_loop<S>::from_spec(spec, canceller, plate_forward<S>(gain_db, design, dry, wet)).value();
+            return make_karaoke_loop_around<S>(round_trip, closed, plate_forward<S>(gain_db, design, dry, wet));
         }
 
 
@@ -527,6 +606,53 @@ namespace catenae_test {
                 }
             }
             return false;
+        }
+
+
+        // ------------------------------------------------------------------ the karaoke protocol
+        //
+        // MuTap's (its karaoke_asg.h): the canceller converges in the loop for 1500 hops at the exact
+        // limit less 6 dB, then the gain is bisected to 0.5 dB, each probe from the converged state
+        // over a second seed of the material, a hop at 40 dB over the unit near end a howl; the dry
+        // open loop is bisected on the same probe.
+
+        /// A stable gain bisected to 0.5 dB between lo and hi, dB: lo where it howls at lo, else the
+        /// largest gain probed that did not howl.
+        template <typename Probe>
+        double bisected_db(Probe howls_at, double lo, double hi) {
+            if (howls_at(lo)) {
+                return lo;
+            }
+            while (hi - lo > 0.5) {
+                const double mid = 0.5 * (lo + hi);
+                if (howls_at(mid)) {
+                    hi = mid;
+                }
+                else {
+                    lo = mid;
+                }
+            }
+            return lo;
+        }
+
+
+        /// The stable gain, dB, of the loops `make(closed, k)` makes around `path` at round trip
+        /// `round_trip`: converged for 1500 hops at the exact limit less 6 dB over v_conv, then
+        /// bisected between lo and hi dB over the exact limit, each probe over v_probe from the
+        /// converged state.
+        template <typename Make>
+        double converged_gain_db(Make make, const std::vector<double>& path, std::size_t round_trip, double exact,
+                                 const std::vector<double>& v_conv, const std::vector<double>& v_probe, double lo,
+                                 double hi) {
+            using driver = loop_driver<decltype(make(true, 0.0))>;
+            driver conv(make(true, exact - 6.0), path, round_trip, 1500);
+            for (std::size_t blk = 0; blk < 1500; ++blk) {
+                static_cast<void>(conv.step(v_conv.data() + blk * reverb_hop));
+            }
+            const auto start = std::make_unique<typename driver::canceller_state>(conv.canceller());
+            return bisected_db(
+                [&](double k) { return plate_loop_howls(make(true, k), path, round_trip, v_probe, start.get()); },
+                exact + lo, exact + hi);
         }
 
 

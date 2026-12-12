@@ -208,3 +208,90 @@ each under 3.5, where MuTap's largest was +0.56.
 RATIONALE: >>>
 A reverb in the forward path must not take the gain the canceller holds.
 <<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-LOOP-014
+TITLE: Two places for a shift behind the plate
+KIND: Limit
+WHEN: >>>
+The library's ``frequency_shifter`` stands in a forward chain with the plate's mix, either ahead of
+the mix, the whole bus shifted, or beside the plate on the dry path, the plate fed the input
+unshifted; and the loop of CAT-FEEDBACK-LOOP-013 runs each, the held note on the cabin at 480 frames,
+the plate at decay 0.5 and wet 0.30 and a shift of 2 Hz, over five seed sets.
+<<<
+THEN: >>>
+The dry-only shift is the crossfade of the shifted input and the plate's own return of the input,
+within 1e-12 in ``double`` at 48 kHz, its latency the shifter's; at 0 Hz and wet 0 it is its input,
+bit for bit. In the loop the whole-bus shift holds more stable gain than the dry-only shift, the
+median of the one less the other over 0: +2.53 dB, where MuTap's with its own shifter was +3.09.
+<<<
+RATIONALE: >>>
+A shift ahead of the plate decorrelates its tail too; one on the dry path alone leaves the tail
+correlated with the input, which the canceller has to follow. This is runaway alone: MuTap's ramps
+with its criterion heard the dry-only shift later.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-LOOP-015
+TITLE: A shift on a held note
+KIND: Limit
+WHEN: >>>
+The loop of CAT-FEEDBACK-LOOP-013 runs without the plate, its forward path the residual under a gain
+and the library's ``frequency_shifter``, the held note on the cabin, the Kalman core behind the
+speech cascade or MuTap's ``partitioned_fdaf`` at its defaults with no prewhitening, over five seed
+sets.
+<<<
+THEN: >>>
+At a round trip of 128 frames the canceller alone holds a median ASG under 4 dB (-2.00), a shift of
+5 Hz one over 9 dB (+12.50), the shift's median gain over the canceller alone is over 8 dB (+15.00)
+and the Kalman core's over the naive core behind the shift over 15 dB (+27.50). At 480 frames the
+canceller alone holds a median ASG over 8 dB (+11.50, MuTap's to the digit), and behind a shift of
+5 Hz at each set's limit alone + 3 dB at least 3 of 5 sets do not run away (4 of 5; MuTap's own
+shifter, 5).
+<<<
+RATIONALE: >>>
+A shift decorrelates the loudspeaker from the near end, as prewhitening does, and the two are
+complements: the shift rescues the held note where the loop is short, and it does not stand in for
+prewhitening. These are runaway limits on a periodic note, a worst case for the shift.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-LOOP-016
+TITLE: The dry limit of two microphones
+KIND: Limit
+WHEN: >>>
+A loop around ``canceller<double, 1, 2, 64, 16, kalman, speech_prewhitening<double>>``, open, its
+forward the two microphones summed under a gain, runs on 10 s of two singers holding one note, with
+no leakage between them, microphone 0 hearing one path and microphone 1 another: the cabin's taps
+from 0 and from 256, or mt5 and mt9, at a round trip of 480 or 960 frames; its gain is bisected to
+0.1 dB, a howl a hop of the bus at an RMS of 100.
+<<<
+THEN: >>>
+The gain at which it howls is the exact limit of the two paths' sum within 1 dB: +0.08 dB over it at
+480 frames and +0.16 at 960 on both pairs, MuTap's to the digit.
+<<<
+RATIONALE: >>>
+The loop from the bus to the bus is the gain, the round trip and the sum of the paths, so two
+microphones' limit is the limit of their sum.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-LOOP-017
+TITLE: Two microphones through leakage
+KIND: Limit
+WHEN: >>>
+The loop of CAT-FEEDBACK-LOOP-010 runs with microphone 0 in mt5 and microphone 1 in mt9, each
+hearing the other's singer through a leakage path 10 dB down, the singers speaking independently or
+holding one note in phase, over five seed sets.
+<<<
+THEN: >>>
+The bus stays finite, its largest hop's RMS under 20 (3.79 at most). With speech each microphone's
+median uncertainty is under -14 dB and its misalignment under -3 dB: -17.80 and -17.89, -4.58 and
+-5.69, MuTap's to the digit in every set. With the held note its uncertainty is under -7 dB (medians
+-10.83 and -13.11, where MuTap's harness, its gain applied in ``double``, has -11.18 and -13.60, and
+the same harness with the gain in ``float`` has this loop's values), its misalignment not bounded.
+<<<
+RATIONALE: >>>
+A microphone that hears the other's singer still converges on the shared reference. After a held
+note in phase at both microphones the estimate carries the closed loop's bias rather than the room.
+<<<

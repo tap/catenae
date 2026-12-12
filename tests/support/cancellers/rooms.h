@@ -115,6 +115,61 @@ namespace catenae_test {
         }
 
 
+        /// The leakage path from the other singer to microphone `mic` of two, MuTap's
+        /// two_mic_loop.h's: a direct arrival at 96 frames (microphone 0) or 144 (microphone 1)
+        /// and a 256-tap decaying tail 6 dB below it, of its own seed, at unit energy.
+        inline std::vector<double> leakage_path(std::size_t mic) {
+            const std::size_t   delay      = (mic == 0) ? 96 : 144;
+            const auto          tail       = random_decaying_rir<double>(256, 500U + static_cast<unsigned>(mic));
+            const double        tail_scale = std::pow(10.0, -6.0 / 20.0);
+            std::vector<double> h(delay, 0.0);
+            h.push_back(1.0);
+            for (const double v : tail) {
+                h.push_back(tail_scale * v);
+            }
+            double energy = 0.0;
+            for (const double v : h) {
+                energy += v * v;
+            }
+            for (double& v : h) {
+                v /= std::sqrt(energy);
+            }
+            return h;
+        }
+
+
+        /// Microphone `mic`'s near end, MuTap's `near_end_at`: its own singer and the other through
+        /// `leakage_path(mic)`, the leak's RMS `leak_db` under the singer's own over the signal;
+        /// at or below -200 dB, the singer alone.
+        inline std::vector<double> near_end_at(std::size_t mic, const std::vector<double>& own,
+                                               const std::vector<double>& other, double leak_db) {
+            std::vector<double> x = own;
+            if (leak_db <= -200.0) {
+                return x;
+            }
+            const std::vector<double> h = leakage_path(mic);
+            std::vector<double>       l(own.size(), 0.0);
+            for (std::size_t n = 0; n < own.size(); ++n) {
+                double acc = 0.0;
+                for (std::size_t k = 0; k < h.size() && k <= n; ++k) {
+                    acc += h[k] * other[n - k];
+                }
+                l[n] = acc;
+            }
+            double e_own  = 0.0;
+            double e_leak = 0.0;
+            for (std::size_t n = 0; n < own.size(); ++n) {
+                e_own += own[n] * own[n];
+                e_leak += l[n] * l[n];
+            }
+            const double g = std::pow(10.0, leak_db / 20.0) * std::sqrt(e_own / e_leak);
+            for (std::size_t n = 0; n < own.size(); ++n) {
+                x[n] += g * l[n];
+            }
+            return x;
+        }
+
+
         /// The seed sets of a claim: set k moves each near-end seed of a test by 20 k, set 0
         /// being the test's own seed.
         inline constexpr unsigned claim_seed_sets = 5;

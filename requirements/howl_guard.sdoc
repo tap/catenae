@@ -159,8 +159,9 @@ Its decisions are those its tests print, moved from MuTap's by the comparisons m
 domain and by the loop period of the design's delay: each row's figure in its test. A late howl
 after a walk is caught, the guarded loop holding no howl hop where its unguarded twin howls; a
 louder coupling ducks every run and re-arms, its level not below -6 dB; a gap in a song restarts
-nothing; the cost on stable material is no duck and a loudest residual under +25 dB; and a soundcheck
-on stable material suggests a shadow ratio's threshold under -1.235 dB, with no howl.
+nothing; the cost on stable material, the forward path shifted by 0, 2 or 5 Hz, is no duck and a
+loudest residual under +25 dB; and a soundcheck on stable material suggests a shadow ratio's
+threshold under -1.235 dB, with no howl.
 <<<
 RATIONALE: >>>
 The rows are MuTap's guard scenes at c6ce7a7, over its seed sets. The library's detector gives every
@@ -202,7 +203,9 @@ With a backing track every run declares, its median time to open under 3 s (1.78
 MuTap's), and no hop reaches the howl rule of 40 dB. Without the track and with a cap, every run
 opens capped no sooner than 1.5 hops before 10 s and at a median under 11 s, and is unprotected from
 then on. Without a cap it stays arming or declares, never capped, unprotected from 10 s within
-0.01 s. At 3 and 6 dB over the dry limit every run declares and none howls.
+0.01 s. At 3 and 6 dB over the dry limit every run declares and none howls. With the forward path
+shifted by 2 or 5 Hz by the library's ``frequency_shifter``, or at the round trip of 20 ms, none
+howls, none stays arming, and every run with the track declares.
 <<<
 RATIONALE: >>>
 Arming holds the gain low until the canceller has identified the room; the cap and its timeout are

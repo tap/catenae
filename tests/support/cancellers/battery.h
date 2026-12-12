@@ -29,6 +29,7 @@
 #include "canceller_fingerprints.h"
 #include "cancellers/fingerprint_corpus.h"
 #include "catenae/canceller.h"
+#include "catenae/residual_suppressor_design.h"
 #include "catenae_test/fft_engines.h"
 #include "catenae_test/harness.h"
 
@@ -70,6 +71,40 @@ namespace catenae_test {
             return {S(0.9998), S(0.9), S(10), S(1),   S(1e-12), S(0),  S(0),   S(0), f ? S(0.8) : S(0),
                     187u,      true,   true,  S(0.9), 20u,      S(16), S(0.5), 24u,  375u,
                     S(0.999),  S(2),   56u};
+        }
+
+
+        /// One of two values by the format.
+        template <typename S>
+        S pick(float f, double d) {
+            return std::is_same<S, float>::value ? static_cast<S>(f) : static_cast<S>(d);
+        }
+
+
+        /// MuTap's suppressor at its echo preset, hop 256 and 48 kHz: the numbers the designer makes
+        /// on x86-64 Linux, and those MuTap's lines ran. The guard's loss is 14 dB's, or none.
+        template <typename S>
+        catenae::residual_suppressor_numbers<S> suppressor_echo_256(bool guarded) {
+            return {pick<S>(0x1.47ae14p-7f, 0x1.47ae147ae147bp-7),
+                    S(1.2),
+                    S(0.95),
+                    S(0.9),
+                    S(0.98),
+                    S(0.85),
+                    S(4),
+                    13u,
+                    pick<S>(0x1.aecb58p-1f, 0x1.aecb5810c240dp-1),
+                    56u,
+                    S(0.9),
+                    128u,
+                    S(4),
+                    true,
+                    0x2545F491u,
+                    guarded ? pick<S>(0x1.98a136p-3f, 0x1.98a13577c93cp-3) : S(1),
+                    S(16),
+                    S(0.9),
+                    20u,
+                    431u};
         }
 
 

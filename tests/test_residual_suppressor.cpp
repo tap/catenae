@@ -40,7 +40,6 @@ namespace {
     TYPED_TEST_SUITE(suppressor_formats, formats, ); // the empty name generator: Clang asks for the third argument
 
     namespace cn = catenae_test::cancellers;
-    using catenae::residual_suppressor_numbers;
     using cn::memory;
     using cn::noise;
     using cn::run_in;
@@ -48,40 +47,6 @@ namespace {
 
     template <typename S>
     using spec = catenae::residual_suppressor_spec<S>;
-
-    /// One of two values by the format.
-    template <typename S>
-    S pick(float f, double d) {
-        return std::is_same<S, float>::value ? static_cast<S>(f) : static_cast<S>(d);
-    }
-
-
-    /// MuTap's suppressor at its echo preset, hop 256 and 48 kHz: the numbers the designer makes on
-    /// x86-64 Linux, and those MuTap's lines ran. The guard's loss is 14 dB's, or none.
-    template <typename S>
-    residual_suppressor_numbers<S> echo_256(bool guarded) {
-        return {pick<S>(0x1.47ae14p-7f, 0x1.47ae147ae147bp-7),
-                S(1.2),
-                S(0.95),
-                S(0.9),
-                S(0.98),
-                S(0.85),
-                S(4),
-                13u,
-                pick<S>(0x1.aecb58p-1f, 0x1.aecb5810c240dp-1),
-                56u,
-                S(0.9),
-                128u,
-                S(4),
-                true,
-                0x2545F491u,
-                guarded ? pick<S>(0x1.98a136p-3f, 0x1.98a13577c93cp-3) : S(1),
-                S(16),
-                S(0.9),
-                20u,
-                431u};
-    }
-
 
     /// The design `spec` asks for, at a stage's hop and segment.
     template <typename Stage>
@@ -256,7 +221,7 @@ namespace {
     TYPED_TEST(suppressor_formats, ItWritesMutapsPostfilterLine) {
         using sample  = TypeParam;
         using stage_t = catenae::residual_suppressor<sample, 1, 1, 256, 8>;
-        const stage_t s{stage_t::design_type::from_table(echo_256<sample>(false))};
+        const stage_t s{stage_t::design_type::from_table(cn::suppressor_echo_256<sample>(false))};
         cn::expect_pin<sample>(cn::pin_postfilter, send_line(s, true));
     }
 
@@ -267,7 +232,7 @@ namespace {
         using canceller_t = catenae::canceller<sample, 1, 1, 256, 8>;
         using stage_t     = catenae::residual_suppressor<sample, 1, 1, 256, 8>;
         const canceller_t c{canceller_t::design_type::from_table(cn::kalman_echo_256<sample>())};
-        const stage_t     s{stage_t::design_type::from_table(echo_256<sample>(true))};
+        const stage_t     s{stage_t::design_type::from_table(cn::suppressor_echo_256<sample>(true))};
         const auto        chain = c | s;
         cn::expect_pin<sample>(cn::pin_aec_chain, send_line(chain, false));
     }
@@ -281,7 +246,7 @@ namespace {
         using stage_t = catenae::residual_suppressor<sample, 1, 1, 256, 8>;
         const auto  d = designed<stage_t>(spec<sample>::echo(sample(48000), 256));
         const auto& n = d.numbers();
-        const auto  t = echo_256<sample>(true);
+        const auto  t = cn::suppressor_echo_256<sample>(true);
         EXPECT_NEAR(static_cast<double>(n.suppression_floor), static_cast<double>(t.suppression_floor),
                     std::ldexp(1.0, -30));
         EXPECT_NEAR(static_cast<double>(n.low_band_floor), static_cast<double>(t.low_band_floor), std::ldexp(1.0, -23));

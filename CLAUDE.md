@@ -564,6 +564,26 @@ the design's stop on several feeds, the feeds apart below one feed's stable gain
 note; the maintainer chose the design's U the same day, as recommended: the diagonal form stands, 12.7
 goes on, and a joint update across the references is designed within CX before 12.8, the echo side's
 stereo far end following its measurement. The design's 12.6 gives the figures.
+Its seventh is written too: `residual_suppressor<S, Refs, Mics, Hop, AnalysisBlocks>`
+(`catenae/residual_suppressor.h`, `catenae/residual_suppressor_design.h`, the kernel
+`catenae/detail/suppressor_kernel.h`, `src/residual_suppressor.cpp`, the designer
+`src/residual_suppressor_design.cpp`), MuTap's postfilter as a segmented stage behind the canceller,
+its receive guard latched on its own explained ratio, its windows MuTap's symmetric Hann, which the
+table generator writes into `src/suppressor_windows.cpp` (`tablegen.SuppressorWindowsAreTheGeneratorsOutput`);
+MuTap's `postfilter` and `aec_chain` lines are matched bit for bit. Its battery is an image of its own,
+`catenae_tests_suppressor`, with MuTap's chain rows (`tests/test_suppressor_chain.cpp`) and its ITU and
+G.168-adapted suites carried over `tests/support/cancellers/itu_signals.h`, `itu_levels.h` and
+`itu_chain.h`, each row a canary there at 16 kHz and a claim in `catenae_tests_echo_claims` at 48 and
+16, on the hosted legs, as MuTap's were; its float rows (`tests/test_itu_float.cpp`) run on the hosts
+too, their signals past the M55's heap. Its requirements are `requirements/residual_suppressor.sdoc`
+and `residual_suppressor_design.sdoc`, with CAT-CANCELLER-056 to 059. The rescue reads the canceller's
+own ratio over its last hop, so after G.168's path change and in its acoustic scene it lifts 0.3 to
+0.4 s later than MuTap's chain, and four gates MuTap set on two of G.168's rows moved within its
+clauses; elsewhere it lifts as often as MuTap's chain fires, and where the path does not change neither
+lifts (CAT-CANCELLER-059; `docs/sketches/cancellers/oracle/rescue_fires.sh`). The design's 12.7 gives the
+figures beside what MuTap's code prints on the same host (`docs/sketches/cancellers/oracle/itu_rows.sh`).
+In `float` at 16 kHz the designers' ratio of the hops is 3.0000002, and two counts fall a hop short of
+MuTap's preset (`preset_numbers.sh`); whether to correct them is the design's question V, open.
 The three numbers of the design's 11.5 were measured on 2026-12-10 (MuTap's `pem_afc` `double`
 line on the M33 bisected to libgcc's soft-float subtraction, which misrounds at an exponent
 difference of 33; MuTap's battery on the hosted runner, 3,818 s serially; its bare-metal selection
@@ -1067,7 +1087,7 @@ junction, mailbox and analyzer contract pages, the glossary, the card and requir
 `requirements/` the StrictDoc documents of the requirements, `docs/design/` the design documents
 a stage is written from (`svf.md`, `fft_lengths.md`; `control.md`, D61's, its first part built;
 `oscillator.md`, its fourth step's, D62's; `key.md`, the key's, D65's; and `cancellers.md`, D66's, its
-first six parts built),
+first seven parts built),
 `docs/assumptions.md` (AOU-nnn) and `docs/deviations.md` (DEV-nnn); `.github/workflows/` CI
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).
 `docs/sketches/config-state/` is still throwaway evidence for the plan: none of the above

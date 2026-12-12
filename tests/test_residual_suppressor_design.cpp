@@ -243,8 +243,9 @@ namespace {
                 level *= static_cast<double>(n.floor_smoothing);
                 ++fell;
             }
-            std::printf("[ suppressor design ] %s at %.0f Hz: %u hops of tail, %u to fall\n",
-                        std::is_same<sample, float>::value ? "float" : "double", rate, n.tail_hops, fell);
+            std::printf("[ suppressor design ] %s at %.0f Hz: %lu hops of tail, %lu to fall\n",
+                        std::is_same<sample, float>::value ? "float" : "double", rate,
+                        static_cast<unsigned long>(n.tail_hops), static_cast<unsigned long>(fell));
             EXPECT_GE(n.tail_hops, 8u + fell) << rate;
             EXPECT_LE(n.tail_hops, 8u + fell + 2u) << rate;
             const auto quiet = design<sample, 256>::from_spec(s.with_comfort_noise(false));

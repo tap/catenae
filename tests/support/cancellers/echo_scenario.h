@@ -20,6 +20,7 @@
 #ifndef CATENAE_TESTS_SUPPORT_CANCELLERS_ECHO_SCENARIO_H
 #define CATENAE_TESTS_SUPPORT_CANCELLERS_ECHO_SCENARIO_H
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <memory>
@@ -179,13 +180,18 @@ namespace catenae_test {
                 for (std::size_t i = 0; i < b; ++i) {
                     m_x[lf - 1 + i] = x[i];
                 }
-                for (std::size_t i = 0; i < b; ++i) {
-                    double acc = 0.0;
-                    for (std::size_t k = 0; k < lf; ++k) {
-                        acc += m_path[k] * m_x[lf - 1 + i - k];
+                // Each frame's sum runs over the taps in their order, the frames side by side, so
+                // the sums are the direct form's to the bit and the inner loop vectorises.
+                std::fill(m_d.begin(), m_d.end(), 0.0);
+                for (std::size_t k = 0; k < lf; ++k) {
+                    const double  f = m_path[k];
+                    const double* h = &m_x[lf - 1 - k];
+                    for (std::size_t i = 0; i < b; ++i) {
+                        m_d[i] += f * h[i];
                     }
-                    m_d[i] = acc;
-                    m_y[i] = (v != nullptr ? v[i] : 0.0) + acc;
+                }
+                for (std::size_t i = 0; i < b; ++i) {
+                    m_y[i] = (v != nullptr ? v[i] : 0.0) + m_d[i];
                 }
                 for (std::size_t i = 0; i + 1 < lf; ++i) {
                     m_x[i] = m_x[b + i];

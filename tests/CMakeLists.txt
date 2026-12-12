@@ -448,13 +448,21 @@ catenae_add_gtest_executable(catenae_tests_suppressor
     SOURCES
         support/catenae_test/check_trap.cpp
         support/catenae_test/floating_point.cpp
+        test_g168.cpp
+        test_itu_doubletalk.cpp
+        test_itu_dynamics.cpp
+        test_itu_echo.cpp
+        test_itu_float.cpp
+        test_itu_signals.cpp
         test_residual_suppressor.cpp
-        test_residual_suppressor_design.cpp)
+        test_residual_suppressor_design.cpp
+        test_suppressor_chain.cpp)
 target_include_directories(catenae_tests_suppressor PRIVATE support fixtures)
 
 # The cancellers' claims (CATENAE_BUILD_CLAIMS, the claims job alone): each a median over seed sets,
-# built from the same sources as the canceller image's canaries with CATENAE_TEST_CLAIMS defined.
-# The feedback claims are the closed loop's, the echo claims the open loop's.
+# or an ITU or G.168 row at 48 and 16 kHz, built from the same sources as the canaries with
+# CATENAE_TEST_CLAIMS defined. The feedback claims are the closed loop's, the echo claims the open
+# loop's and the suppressor's chain's.
 if(CATENAE_BUILD_CLAIMS)
     catenae_add_gtest_executable(catenae_tests_feedback_claims
         SOURCES
@@ -484,6 +492,10 @@ if(CATENAE_BUILD_CLAIMS)
             support/catenae_test/floating_point.cpp
             test_canceller_echo.cpp
             test_canceller_preset.cpp
+            test_g168.cpp
+            test_itu_doubletalk.cpp
+            test_itu_dynamics.cpp
+            test_itu_echo.cpp
         LABELS claims)
     target_include_directories(catenae_tests_echo_claims PRIVATE support fixtures)
     target_compile_definitions(catenae_tests_echo_claims PRIVATE CATENAE_TEST_CLAIMS=1)

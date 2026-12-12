@@ -112,7 +112,7 @@ class basic_real_fft {
 
   private:
     catenae::fft_plan<Sample> make_plan() {
-        return *catenae::fft_plan<Sample>::make(m_n, catenae::span<Sample>(m_ws.data(), m_ws.size()));
+        return *catenae::fft_plan<Sample>::from_spec(catenae::fft_spec{m_n}, catenae::span<Sample>(m_ws.data(), m_ws.size()));
     }
 
     std::size_t                           m_n;

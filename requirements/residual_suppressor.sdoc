@@ -189,3 +189,692 @@ THEN: >>>
 The type does not compile, with a message for each; at q31 the type and its stage contract compile,
 and its ``reset()`` and its design's ``from_spec()`` do not.
 <<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-013
+TITLE: The ITU rows' signals and meters
+KIND: Limit
+WHEN: >>>
+The rows' signals and meters (``tests/support/cancellers/itu_signals.h`` and ``itu_levels.h``,
+MuTap's at c6ce7a7) are measured as MuTap's tests measure them.
+<<<
+THEN: >>>
+P.501's CSS holds its structure: its voiced segment stands 0.0025 dB below its noise, its noise's
+crest is 10.97 dB with its bins' spread 0.0000 dB, the double talk's crest 12.09, and its level is
+exact. The A-weighting is -19.18, 0.000 and -1.76 dB at 100 Hz, 1 and 10 kHz; P.56's meter reads
+bursts' activity 0.312 and their level 5.056 dB over the total's, and the CSS's activity 0.985 at
+-15.93 dBm0. The band limiter passes 3.4 kHz at 0.00 dB and holds 4 and 5 kHz at -85.2 and -106.5;
+the two AM-FM plans stand 94.3 dB apart; Hoth's noise falls 18.0 dB from 100-200 Hz to 4-8 kHz and
+the driving noise 27.6; the cabin's T60 is 66.6 ms. The converter's ripple is 0.007 dB and its
+aliases -101.6 and -102.1 dB; at 48 and 16 kHz the CSS's period is exact, its noise's crest 11.86 and
+11.44 dB, and the AM-FM plans stand 94.0 and 92.6 dB apart.
+<<<
+RATIONALE: >>>
+Every figure is MuTap's: the rows that stand on these signals measure what MuTap's measured.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-014
+TITLE: The residual in single talk
+KIND: Limit
+WHEN: >>>
+MuTap's chain at its defaults (the Kalman canceller with the echo preset's transition and prior,
+the suppressor with no low band and the receive guard's 14 dB), in double, at hop 256 over 2048
+taps at 48 kHz, runs 60 periods of the CSS at -16 dBm0 with no near end.
+<<<
+THEN: >>>
+The largest A-weighted 35 ms level over the last third is -79.68 dBm0(A) on the cabin and -88.98 on
+the studio, below -72 and -80; behind the NLMS core it is -64.42 on the cabin, below -64; at 16 kHz,
+hop 128 over 1024 taps, -69.09, below -64.
+<<<
+RATIONALE: >>>
+P.1110's echo level asks -64 dBm0(A) at most; MuTap's chain meets it with a margin behind the
+Kalman core.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-015
+TITLE: Double talk
+KIND: Limit
+WHEN: >>>
+The same chain, converged on 30 periods of the CSS, runs 8 s of P.501's AM-FM pair: the far end on
+the receive plan at -16 dBm0, the near end on the send plan, at -1.7 dBPa or at -25.7.
+<<<
+THEN: >>>
+Over the second half the near end's plan loses 1.08 dB on the cabin and 0.91 on the studio, at most
+1.5, its near end at -1.7 dBPa; with it at -25.7 the echo's worst band from 200 to 6950 Hz loses
+37.48 dB on the cabin and 33.47 on the studio, both at 6660 Hz, at least 35 and 33.
+<<<
+RATIONALE: >>>
+P.1110's double-talk rows ask the near end through and the echo held down at once; the suppressor's
+gain is read where each plan's lines lie.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-016
+TITLE: Convergence from a cold start
+KIND: Limit
+WHEN: The same chain runs 15 periods of the CSS at -16 dBm0 on the cabin from reset.
+THEN: >>>
+Its echo return loss, the best of the unweighted 35 ms meters' difference in the CSS period before,
+is 43.24 dB by 0.6 s and 47.76 by 1.2 s, at least 40 and 46.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-017
+TITLE: Comfort noise
+KIND: Limit
+WHEN: >>>
+The same chain runs 10 s of the CSS's bursts on the cabin and 10 s of silence, with Hoth's noise at
+-46 dBm0 at the near end throughout.
+<<<
+THEN: >>>
+The send's A-weighted level while the far end talks stands 1.22 dB below its level in silence,
+within +1 and -2.5; each octave band from 200 Hz to 8 kHz within half P.1110's mask, 1.52 dB at
+worst; and its 35 ms meter swings 3.39 dB, at most 5.
+<<<
+RATIONALE: >>>
+The fill tracks the floor the suppressor cuts below, so the send sounds the same whether or not
+the far end talks.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-018
+TITLE: A near end's build-up
+KIND: Limit
+WHEN: >>>
+The same chain runs 30 periods of the CSS on the cabin and the double-talk CSS starts at the near end
+at -1.7 dBPa two thirds of the way in.
+<<<
+THEN: >>>
+The send's A-weighted 5 ms meter reaches 3 dB of its settled level 15.77 ms after the onset, at most
+25.
+<<<
+RATIONALE: >>>
+The gain's release, 0.85 a hop, sets it: MuTap measured 26.0 ms at 0.9, past the switching rows'
+25 ms.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-019
+TITLE: The terminal coupling loss
+KIND: Limit
+WHEN: >>>
+The ITU chain (the Kalman canceller and the suppressor at their echo presets, hop 256, over 2048
+taps at 48 kHz and 1024 at 16, the cabin at unit energy) runs 77 periods of the shaped CSS at -10
+dBm0 from reset, and its first 17 s are discarded.
+<<<
+THEN: >>>
+The ratio of the far end's power to the send's from 100 Hz to 8 kHz is 68.35 dB in float and 68.30
+in double at 48 kHz, 79.84 and 79.85 at 16, at least 62 and 72.
+<<<
+RATIONALE: >>>
+P.1110 and P.1120 11.11.1 ask 46 dB, the target 52; the CSS stands in for compressed speech.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-020
+TITLE: The echo's level
+KIND: Limit
+WHEN: The ITU chain runs 40 periods of the shaped CSS at -16 dBm0 from reset, on the cabin or the studio.
+THEN: >>>
+The largest A-weighted 35 ms level over the last third is -76.63 dBm0(A) in float and -76.32 in
+double on the cabin at 48 kHz and -85.98 and -86.05 on the studio, below -70 and -80; at 16 kHz
+-80.88 and -80.93 on the cabin and -101.10 and -101.03 on the studio, below -78 and -90.
+<<<
+RATIONALE: >>>
+P.1120 11.11.2 asks -58 dBm0(A), the target -64.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-021
+TITLE: The echo's stability
+KIND: Limit
+WHEN: >>>
+The ITU chain, converged on 30 periods of the CSS at -16 dBm0 on the cabin, runs 16 periods at -5
+dBm0, then at -16 and at -25.
+<<<
+THEN: >>>
+The return loss read each period from 1.75 s moves at most 2.97 dB in float and 2.90 in double at 48
+kHz, 4.24 and 3.94 at 16; within 3.0 and 4.5 in double, 4.0 and 5.0 in float.
+<<<
+RATIONALE: >>>
+P.1110 11.11.2 asks 6 dB, the target 3. In float at 48 kHz the reading is the transform's rounding
+near the target: MuTap measured 2.72 to 3.57 over twelve seeds of a perturbation of one ulp.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-022
+TITLE: The echo's spectrum
+KIND: Limit
+WHEN: The ITU chain runs 30 periods of the CSS at -16 dBm0 on the cabin from reset.
+THEN: >>>
+Over the last four periods the attenuation in each third-octave band from 100 Hz to 8 kHz stands at
+least 12.92 dB in float and 12.78 in double above the wideband mask at 48 kHz, 21.86 and 21.89 at 16;
+every band at least 6 above it.
+<<<
+RATIONALE: >>>
+P.1110 and P.1120 11.11.3 ask the attenuation above the mask in every band.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-023
+TITLE: Convergence in quiet
+KIND: Limit
+WHEN: The ITU chain runs 12 periods of the CSS at -16 dBm0 on the cabin from reset.
+THEN: >>>
+Its return loss is 33.61 dB by 0.6 s and 47.77 by 1.2 s at 48 kHz, 34.06 and 45.45 at 16, in either
+format; at least 32 by 0.6 s, and 46 and 44.5 by 1.2.
+<<<
+RATIONALE: >>>
+P.1110 and P.1120 11.11.4 ask 40 dB by 1.2 s, the targets 40 by 0.6 s and 46 by 1.2. The
+suppressor's low band, certified over 0.3 s, misses the first target at both rates, and at 16 kHz
+the second by 0.55 dB.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-024
+TITLE: Convergence in noise
+KIND: Limit
+WHEN: >>>
+The ITU chain runs 2 s of driving noise at -30 dBm0(A) at the near end, then the CSS at -16 dBm0
+over it on the cabin.
+<<<
+THEN: >>>
+The send's A-weighted 35 ms level against its largest in the second before the far end starts is
+6.02 dB under it at 100 ms at 48 kHz and 5.67 at 16; by 750 ms 3.35 dB under in float and 4.08 in
+double at 48 kHz and 6.62 at 16; by 1500 ms 3.08 and 3.56 at 48 kHz and 3.41 at 16. It is at most 10
+dB over it from 100 ms and at most it by 750 ms and by 1500 ms.
+<<<
+RATIONALE: >>>
+P.1110 and P.1120 11.11.5 ask the level by 1500 ms, the target 750 ms.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-025
+TITLE: A path that varies
+KIND: Limit
+WHEN: >>>
+The ITU chain, converged on 30 periods of the CSS on the cabin, runs 20 periods more while the path
+grows a reflection 30 dB down whose delay sweeps 27 cm at 15 rpm.
+<<<
+THEN: >>>
+The largest A-weighted level over the last two thirds is -58.33 dBm0(A) in float and -58.34 in
+double at 48 kHz, -55.62 and -55.61 at 16; below -58 and -54.
+<<<
+RATIONALE: >>>
+P.1110 11.11.6 and 7 and P.1120 11.11.6 ask -52 dBm0(A), the target -58, which 16 kHz misses.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-026
+TITLE: The send's attenuation in double talk
+KIND: Limit
+WHEN: >>>
+The ITU chain, converged on 30 periods of the CSS on the cabin, runs 8 s of P.501's AM-FM pair, the
+far end on the receive plan at -16 dBm0 and the near end on the send plan at -1.7 dBPa.
+<<<
+THEN: >>>
+Over the second half the send plan's lines lose 0.92 dB integrated in float and 0.89 in double at
+48 kHz, -0.13 and -0.18 at 16, at most 1.5; in the worst band from 200 to 6900 Hz 1.66 and 1.63 at 48
+kHz, 2.04 and 2.05 at 16, at most 2.0 and 2.5.
+<<<
+RATIONALE: >>>
+P.1110 11.12 and P.1120 11.13 ask 3 dB, the target 1.5, which the worst band misses at both rates.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-027
+TITLE: The echo's loss in double talk, band by band
+KIND: Limit
+WHEN: The same, the near end at -25.7 dBPa, the clause's quiet talker.
+THEN: >>>
+Over the second half the echo's worst receive band from 200 to 6950 Hz loses 37.79 dB in float and
+37.35 in double at 48 kHz, 37.76 and 38.01 at 16, at least 33.
+<<<
+RATIONALE: >>>
+P.1110 11.12 and P.1120 11.13 ask 27 dB, the target 33.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-028
+TITLE: The send's transfer function in double talk
+KIND: Limit
+WHEN: >>>
+The ITU chain, converged on 30 periods of one seed's CSS on the cabin, runs 4 s of that CSS at -16
+dBm0 under the double-talk CSS at -1.7 dBPa at the near end, then 4 s of the near end alone.
+<<<
+THEN: >>>
+The send's transfer function in third-octave bands from 200 Hz to 6.3 kHz differs between the two
+by at most 2.95 dB in float and 2.93 in double at 48 kHz, 1.51 and 1.48 at 16, within 3.
+<<<
+RATIONALE: >>>
+P.340's first behaviour asks 3 dB, the target 1.5, which 48 kHz misses. The far end is another
+seed's CSS than the near end's: with one seed the two correlate and the canceller takes away near end
+the far end predicts.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-029
+TITLE: The send's activation
+KIND: Limit
+WHEN: >>>
+The ITU chain, after a second of silence on the cabin, takes the double-talk CSS at -26 dBPa at the
+near end with no far end.
+<<<
+THEN: >>>
+The send's A-weighted 5 ms level comes within 3 dB of its settled median 15.73 ms after the onset at
+48 kHz and 21.12 ms at 16, in either format, at most 25.
+<<<
+RATIONALE: >>>
+P.1110 11.11.8 and P.1120 11.12 ask 50 ms, the target 25.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-030
+TITLE: Recovery after double talk
+KIND: Limit
+WHEN: >>>
+The ITU chain, converged on 30 periods of the CSS on the cabin, runs 4 s of the AM-FM pair, the near
+end at -1.7 dBPa, and 2 s of the far end alone.
+<<<
+THEN: >>>
+The return loss after the double talk ends is 30.43 dB by 0.5 s in float and 30.37 in double at 48
+kHz, 17.55 and 17.73 at 16, at least 26 and 15; by 1 s 44.74 and 45.82 at 48 kHz, 23.14 and 22.84 at
+16, at least 20.
+<<<
+RATIONALE: >>>
+P.340's provisional requirement is 20 dB within 1 s, the target 26 within 0.5 s, which 16 kHz misses.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-031
+TITLE: The transmitted noise's fluctuation
+KIND: Limit
+WHEN: The ITU chain runs 10 s of Hoth's noise at -46 dBm0 at the near end with no far end.
+THEN: >>>
+The send's A-weighted 35 ms level spans 3.09 dB after the first second at 48 kHz and 3.13 at 16, in
+either format, at most 3.5.
+<<<
+RATIONALE: >>>
+P.340 asks 6 dB; the noise's own span is about 3.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-032
+TITLE: The comfort noise's level and spectrum
+KIND: Limit
+WHEN: >>>
+The ITU chain runs 20 s on the cabin with Hoth's noise at -46 dBm0 at the near end throughout and
+the far end's CSS over the first 10.
+<<<
+THEN: >>>
+The send's A-weighted level while the far end talks stands 1.27 dB below its level in quiet in
+float and 1.28 in double at 48 kHz, 2.14 and 2.15 at 16, within +1 and -2.5; each octave band within
+half P.1110's mask, its worst 2.15 dB inside it in float and 2.16 in double at 48 kHz, 1.57 and 1.53
+at 16.
+<<<
+RATIONALE: >>>
+P.1110 11.13 and P.1120 11.14 ask +2 and -5 dB, the target +1 and -2.5, and the half mask's 6 dB
+to 800 Hz, 5 to 1.6 kHz and 3 above.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-033
+TITLE: Pumping across the far end's bursts
+KIND: Limit
+WHEN: >>>
+The ITU chain runs driving noise at -30 dBm0(A) at the near end, 15 s of the CSS on the cabin to
+condition, then four bursts of 2 s each followed by 2 s of quiet.
+<<<
+THEN: >>>
+The send's levels over the bursts and the gaps span 7.98 dB in float and 8.01 in double at 48 kHz,
+9.74 and 9.61 at 16, at most 10.
+<<<
+RATIONALE: >>>
+P.1110 11.13 and P.1120 11.14 ask 10 dB; the target, 5, is not met in driving noise, about 3 dB of
+the reading the noise's own slow drift.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-034
+TITLE: The closed loop's stability
+KIND: Limit
+WHEN: >>>
+The ITU chain closes a loop through a far-end reflection a hop late whose return loss steps from 50
+dB to 0 by 5, the chain new at each step and the near end the CSS at -1.7 dBPa.
+<<<
+THEN: >>>
+At every step, in either format and at either rate, the residual is finite and below 1 in each hop.
+<<<
+RATIONALE: >>>
+P.1110 Annex E asks the loop stable at 0 dB of return loss at the far end.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-035
+TITLE: The chain's delay
+KIND: Limit
+WHEN: >>>
+The canceller and the suppressor at hop 256 publish their latencies and their largest shortfall,
+at 8 partitions and 48 kHz or 4 and 16 kHz.
+<<<
+THEN: >>>
+A frame at the microphone waits at most 10.65 ms to leave the chain at 48 kHz and 31.94 at 16, at
+most 35.
+<<<
+RATIONALE: >>>
+P.1110's informative budget for the algorithmic delay is 70 ms for the implementation, the target
+half.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-036
+TITLE: G.168's convergence with the NLP
+KIND: Limit
+WHEN: >>>
+The ITU chain, its comfort noise off, runs 20 periods of the CSS from reset on the cabin at a
+return loss of 6 dB, at LRin,act -30, -16 and -6 dBm0.
+<<<
+THEN: >>>
+The combined loss is at least 20 dB to 50 ms and from 50 ms to 1 s, and from 1.4 s to 6.9 s the
+residual stands at least 7.80 dB under Figure 9 at 48 kHz and 8.49 in float and 8.47 in double at 16,
+at least 6.
+<<<
+RATIONALE: >>>
+G.168's test 2A asks 20 dB of loss from 50 ms with the NLP and the residual under Figure 9.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-037
+TITLE: G.168's convergence after a path changes
+KIND: Limit
+WHEN: >>>
+The ITU chain, its comfort noise off, converged on 20 periods of the CSS at LRin,act -16 dBm0 on
+the cabin at a return loss of 6 dB, runs 30 more on the studio at 16 dB.
+<<<
+THEN: >>>
+The combined loss is at least 6 dB in the first second, 41.32 dB from 1 to 2 s at 48 kHz and 36.05
+at 16, at least 38 and 33; from 8 to 10.5 s the residual is -95.84 dBm0 at 48 kHz and -112.38 in
+float and -112.39 in double at 16, under -90 and -105.
+<<<
+RATIONALE: >>>
+G.168's test 2A asks 20 dB from 1 s and the residual under Figure 9; the change fires the canceller's
+rescue once, and these figures are its. MuTap's chain read its suppressor's ratio over its window of
+eight hops and fired 0.13 s after the change at 48 kHz and 0.14 at 16, and its comment measured 46.1
+and 49.2 dB and -95.9 and -123.3 dBm0; the canceller reads its own ratio over the last hop and fires
+0.44 and 0.54 s after it, within the clauses.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-038
+TITLE: G.168's convergence in noise
+KIND: Limit
+WHEN: >>>
+The ITU chain runs the CSS at LRin,act -16 dBm0 from reset on the cabin at a return loss of 6 dB
+over Hoth's noise 15 dB below it at the near end.
+<<<
+THEN: >>>
+From 0.5 s to 1 s the returned echo stands 5.32 dB below the noise's generator at 48 kHz and 3.91
+at 16, in either format, at most at it.
+<<<
+RATIONALE: >>>
+G.168's test 2C asks the echo no louder than LSgen within 1 s, the target 0.5.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-039
+TITLE: A quiet near end does not hold adaptation off
+KIND: Limit
+WHEN: >>>
+The ITU chain runs 17 periods of the CSS at LRin,act -16 dBm0 from reset on the cabin at a return
+loss of 6 dB, with the double-talk CSS 15 dB below it at the near end throughout.
+<<<
+THEN: >>>
+From 1.25 s to 2.5 s and from 2.5 to 5 s the send is at most 1.5 dB above the near end's own
+largest level: its worst 1.05 dB below it at 48 kHz and 5.89 at 16, in either format.
+<<<
+RATIONALE: >>>
+G.168's test 3A asks it by 5 s, the target 2.5.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-040
+TITLE: Conversation without bursts
+KIND: Limit
+WHEN: >>>
+The ITU chain, its comfort noise off, converged on 20 periods of the CSS on the cabin at a return
+loss of 6 dB, runs three cycles of six periods of double talk, the near end at the far end's level,
+each followed by six periods of single talk.
+<<<
+THEN: >>>
+The send's peak in the second after each is -24.93 dBm0 at worst at 48 kHz and -22.14 in float and
+-22.08 in double at 16, at most -20; the near end's generator is at -17.7.
+<<<
+RATIONALE: >>>
+G.168's test 3C asks no burst of echo when double talk ends.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-041
+TITLE: The leak over silence
+KIND: Limit
+WHEN: >>>
+The ITU chain, its comfort noise off, converged on 20 periods of the CSS on the cabin at a return
+loss of 6 dB, runs six periods of the CSS, 45 s of silence and six periods again.
+<<<
+THEN: >>>
+The residual's peak from 0.5 to 2 s after the silence stands 2.34 dB below its peak before at 48
+kHz and 0.94 at 16, in either format, at most 5 above.
+<<<
+RATIONALE: >>>
+G.168's test 4 bounds how much a canceller forgets while nothing is received.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-042
+TITLE: An opened path, no phantom echo
+KIND: Limit
+WHEN: >>>
+The ITU chain, its comfort noise off, converged on 20 periods of the CSS on the cabin at a return
+loss of 6 dB, runs 12 periods with the path opened, its return loss infinite.
+<<<
+THEN: >>>
+The combined loss from 1 to 4 s is 46.12 dB at 48 kHz and 48.41 in float and 48.03 in double at 16,
+at least 40.
+<<<
+RATIONALE: >>>
+G.168's test 5A asks no phantom echo from the filter left behind; an opened path is wholly
+over-explained, and the rescue fires.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-043
+TITLE: A swinging coupling loss
+KIND: Limit
+WHEN: >>>
+The ITU chain, its comfort noise off, converged on 20 periods of the CSS on the cabin at a return
+loss of 6 dB, has it swung to 46 dB and back twice, nine periods each.
+<<<
+THEN: >>>
+After each return the send's peak from 1 to 3.1 s is -36.87 dBm0 at worst at 48 kHz and -57.54 in
+float and -57.71 in double at 16, under -34 and -52.
+<<<
+RATIONALE: >>>
+G.168's test 5B; the quieter swing fires the rescue and the louder its shadow comparator.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-044
+TITLE: Narrowband signals do not corrupt the filter
+KIND: Limit
+WHEN: >>>
+The ITU chain, its comfort noise off, converged on 20 periods of the CSS on the cabin at a return
+loss of 6 dB, adapts over 5 s of a DTMF pair at 770 and 1336 Hz, then runs 12 periods of the CSS.
+<<<
+THEN: >>>
+In the second after the pair the residual is -77.19 dBm0 in float and -76.79 in double at 48 kHz,
+-93.08 and -91.54 at 16, at least 6 dB under Figure 11.
+<<<
+RATIONALE: >>>
+G.168's test 6 asks that a tone the canceller adapts on leaves it able to cancel speech.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-045
+TITLE: A tone's stability
+KIND: Limit
+WHEN: >>>
+The ITU chain, its comfort noise off, runs 30 s of a 1 kHz tone at -16 dBm0 from reset on the cabin
+at a return loss of 6 dB.
+<<<
+THEN: >>>
+From 10 s the residual is -169.22 dBm0 in float and -245.54 in double at 48 kHz, -113.61 and -107.59
+at 16, at most -49.28, 0.83 LRin - 30 dB less 6.
+<<<
+RATIONALE: >>>
+G.168's test 7 asks the canceller stable on a sustained tone and the residual under its line.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-046
+TITLE: The comfort noise tracks the background
+KIND: Limit
+WHEN: >>>
+The ITU chain runs 34 s of the CSS at LRin,act -16 dBm0 from reset on the cabin at a return loss of
+6 dB over Hoth's noise at -56 dBm0, stepped up 10 dB at 8 s and ramped down 20 dB from 14 s to 34.
+<<<
+THEN: >>>
+The send stands 1.14 dB below the noise in float and 1.35 in double from 11 to 14 s at 48 kHz, 1.61
+and 1.72 at 16, within 2; from 31 to 34 s 0.21 and 0.19 at 48 kHz, 0.07 and 0.02 at 16, within 6.
+<<<
+RATIONALE: >>>
+G.168's tests 9A and 9B ask the comfort noise to follow a step and a ramp of the background.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-047
+TITLE: G.168's acoustic scene
+KIND: Limit
+WHEN: >>>
+The ITU chain, its comfort noise off, runs 12 periods of the CSS at LRin,act -16 dBm0 on the cabin
+at a return loss of 6 dB (A), then 12 on the studio at 16 (B), then 12 on A again, with no reset.
+<<<
+THEN: >>>
+In each phase the loss is at least 6 dB in its first second, and from 1.4 to 4.1 s the residual is
+-78.80, -63.81 and -65.43 dBm0 at 48 kHz, under -72, -62 and -60; at 16 kHz -79.49, -72.25 and
+-45.85 in float and -79.47, -72.25 and -45.86 in double, under -73, -67 and -42.
+<<<
+RATIONALE: >>>
+G.168's test 12. The switch to B fires the rescue, reading the canceller's own ratio, 0.44 s into B
+at 48 kHz and 0.54 at 16, where MuTap's chain, reading its suppressor's, fired at 0.13 and 0.14
+(MuTap's comment -83.1 dBm0 at 16); the return to A fires the shadow comparator, 0.85 and 1.89 s into
+it, at 16 kHz past the reading's start, as MuTap's did.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-048
+TITLE: G.167, run and reported
+KIND: Limit
+WHEN: >>>
+The ITU chain at 48 kHz runs 30 periods of the CSS at -16 dBm0 on the cabin from reset, then 6 s of
+the AM-FM pair with the near end at -1.7 dBPa.
+<<<
+THEN: >>>
+Its loss is 39.45 dB by 1 s and 61.78 in float and 61.46 in double by 10 s, at least 20 and 45; in
+double talk the echo loses 24.02 and 23.51 dB, at least 22, and the send 0.91, at most 6; and the
+delay each way is at most 16 ms.
+<<<
+RATIONALE: >>>
+G.167 is withdrawn and its values provisional and bracketed: the row is run and reported, not
+claimed. Its double-talk loss of 30 dB is gated at 22, as MuTap measured it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-049
+TITLE: Single talk in float
+KIND: Limit
+WHEN: >>>
+The ITU chain in float runs 30 periods of the CSS at -16 dBm0 from reset, on the cabin or the
+studio.
+<<<
+THEN: >>>
+The largest A-weighted level over the last third is -75.45 and -85.28 dBm0(A) at 48 kHz, below -70
+and -79, and -80.82 and -97.13 at 16, below -75 and -90.
+<<<
+RATIONALE: >>>
+The float profile meets P.1120's -64 dBm0(A) by the margin the double chain does.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-050
+TITLE: Convergence in float
+KIND: Limit
+WHEN: The ITU chain in float runs 16 periods of the CSS at -16 dBm0 on the cabin from reset.
+THEN: >>>
+Its return loss is 33.61 dB by 0.6 s and 47.77 by 1.2 s at 48 kHz, 34.06 and 45.45 at 16, at least
+30 and 40.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-051
+TITLE: Transparency in double talk in float
+KIND: Limit
+WHEN: >>>
+The ITU chain in float, converged on 12 periods of the CSS on the cabin, runs 8 s of the AM-FM pair,
+each at -16 dBm0.
+<<<
+THEN: >>>
+The near end's settled A-weighted level through the chain stands 0.42 dB above its own at 48 kHz and
+2.08 at 16, within 3.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-052
+TITLE: A tone in float, with the narrowband guard
+KIND: Limit
+WHEN: >>>
+The ITU chain in float, the canceller's narrowband guard on as its float preset has it, runs 30 s of
+a 1 kHz tone at -16 dBm0, on a bin, from reset on the cabin.
+<<<
+THEN: >>>
+The largest A-weighted level from 10 s is -148.13 dBm0(A) at 48 kHz and -65.33 at 16, under -100 and
+-55; G.168's line is -49.3.
+<<<
+RATIONALE: >>>
+At 16 kHz the tone falls on a bin, and without the guard the float filter drifts on it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-053
+TITLE: No leak over silence in float
+KIND: Limit
+WHEN: >>>
+The ITU chain in float at 16 kHz runs 12 periods of the CSS, 45 s of silence and the same 12 again.
+<<<
+THEN: >>>
+The residual's largest level over the last third is -71.54 dBm0(A) before the silence and -89.22
+after it, at most 5 dB above.
+<<<
+RATIONALE: >>>
+G.168's leak rule in the float profile.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-054
+TITLE: The two latches
+KIND: Limit
+WHEN: >>>
+The ITU chain at its preset, in float or double, converges from reset on 12 periods of the CSS at
+-16 dBm0 on the cabin.
+<<<
+THEN: >>>
+The suppressor latches at 165.33 ms at 48 kHz and 400.00 at 16, and the canceller at 448.00 and
+656.00, each within the first second.
+<<<
+RATIONALE: >>>
+The suppressor's latch is its receive guard's, on its own explained ratio over its window of eight
+hops, as MuTap's chain's was; the canceller's is its rescues', on its own ratio over its last hop.
+They are two statistics on two framings, and the suppressor's comes first, by 283 ms at 48 kHz and
+256 at 16.
+<<<

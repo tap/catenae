@@ -1,0 +1,134 @@
+--- a/tests/test_postfilter.cpp
++++ b/tests/test_postfilter.cpp
+@@ -48,6 +48,7 @@
+ // build-up <= 25 ms (switching rows).
+ 
+ #include <algorithm>
++#include <cstdio>
+ #include <cmath>
+ #include <cstddef>
+ #include <vector>
+@@ -195,18 +196,18 @@
+     TEST(ItuChain, SingleTalkResidualKalman) {
+         {
+             chain_kalman c(aec_config<chain_kalman>());
+-            EXPECT_LT(single_talk_residual(c, cabin_path(), k_fs, k_block), -72.0);
++            {const double v = single_talk_residual(c, cabin_path(), k_fs, k_block); std::printf("[ oracle ] st kalman cabin %.2f\n", v); EXPECT_LT(v, -72.0);}
+         }
+         {
+             chain_kalman c(aec_config<chain_kalman>());
+-            EXPECT_LT(single_talk_residual(c, studio_path(), k_fs, k_block), -80.0);
++            {const double v = single_talk_residual(c, studio_path(), k_fs, k_block); std::printf("[ oracle ] st kalman studio %.2f\n", v); EXPECT_LT(v, -80.0);}
+         }
+     }
+ 
+     // The NLMS-core chain also meets the margin target (measured -65.0).
+     TEST(ItuChain, SingleTalkResidualNlmsCore) {
+         chain_nlms c(aec_config<chain_nlms>());
+-        EXPECT_LT(single_talk_residual(c, cabin_path(), k_fs, k_block), -64.0);
++        {const double v = single_talk_residual(c, cabin_path(), k_fs, k_block); std::printf("[ oracle ] st nlms cabin %.2f\n", v); EXPECT_LT(v, -64.0);}
+     }
+ 
+     // 16 kHz is a REQUIRED operating rate (matrix sample-rate policy).
+@@ -217,7 +218,7 @@
+         auto                cab16 = itu::resample(cab48, static_cast<double>(fixtures::k_rir_cabin_fs), fs16, 0);
+         cab16.resize(1024); // 64 ms covers the cabin RT60
+         chain_kalman c(aec_config<chain_kalman>(128, 1024));
+-        EXPECT_LT(single_talk_residual(c, unit_energy(cab16), fs16, 128), -64.0);
++        {const double v = single_talk_residual(c, unit_energy(cab16), fs16, 128); std::printf("[ oracle ] st 16k %.2f\n", v); EXPECT_LT(v, -64.0);}
+     }
+ 
+     // ITU_DtSendAtten / ITU_DtSentSpeech margin target: <= 1.5 dB near-end
+@@ -233,7 +234,7 @@
+             const auto   oh = settled_half(r.out, r.n);
+             const double atten =
+                 itu::comb_band_level_db(vh, sp, 0.0, k_fs) - itu::comb_band_level_db(oh, sp, 0.0, k_fs);
+-            EXPECT_LE(atten, 1.5);
++            std::printf("[ oracle ] dt send atten %.3f\n", atten); EXPECT_LE(atten, 1.5);
+         }
+     }
+ 
+@@ -260,9 +261,10 @@
+                 one.df.push_back(rp.df[b]);
+                 const double loss =
+                     itu::comb_band_level_db(xh, one, 0.0, k_fs) - itu::comb_band_level_db(oh, one, 0.0, k_fs);
++                if (loss < worst) std::printf("[ oracle ]   band %.0f loss %.2f\n", rp.f0[b], loss);
+                 worst = std::min(worst, loss);
+             }
+-            EXPECT_GE(worst, worst_expected[room++]);
++            std::printf("[ oracle ] dt echo loss worst %.2f\n", worst); EXPECT_GE(worst, worst_expected[room++]);
+         }
+     }
+ 
+@@ -306,7 +308,7 @@
+             }
+             return best;
+         };
+-        EXPECT_GE(erl_by(0.6), 40.0);
++        std::printf("[ oracle ] cold start %.2f %.2f\n", erl_by(0.6), erl_by(1.2)); EXPECT_GE(erl_by(0.6), 40.0);
+         EXPECT_GE(erl_by(1.2), 46.0);
+     }
+ 
+@@ -351,7 +353,7 @@
+         auto             qa = aw.apply(quiet);
+         const double     lt = itu::level_dbov(ta.data(), ta.size()) - itu::k_dbov_per_dbm0;
+         const double     lq = itu::level_dbov(qa.data(), qa.size()) - itu::k_dbov_per_dbm0;
+-        EXPECT_LE(lt - lq, 1.0);
++        std::printf("[ oracle ] cn level %.3f\n", lt - lq); EXPECT_LE(lt - lq, 1.0);
+         EXPECT_GE(lt - lq, -2.5);
+ 
+         // Spectral match: Welch band levels, half-mask bounds.
+@@ -393,7 +395,7 @@
+         const auto   bq     = band_levels(quiet);
+         const double mask[] = {6.0, 6.0, 5.0, 3.0, 3.0, 3.0};
+         for (size_t b = 0; b < 6; ++b) {
+-            EXPECT_LE(std::abs(bt[b] - bq[b]), mask[b]) << "band " << b;
++            std::printf("[ oracle ] cn band %zu %.3f\n", b, std::abs(bt[b] - bq[b])); EXPECT_LE(std::abs(bt[b] - bq[b]), mask[b]) << "band " << b;
+         }
+ 
+         // Noise pumping over the far-end-active segment.
+@@ -401,7 +403,7 @@
+         const auto           tr   = m.trace_dbm0(ta);
+         const double         vmax = *std::max_element(tr.begin() + 1680, tr.end());
+         const double         vmin = *std::min_element(tr.begin() + 1680, tr.end());
+-        EXPECT_LE(vmax - vmin, 5.0);
++        std::printf("[ oracle ] cn pumping %.3f\n", vmax - vmin); EXPECT_LE(vmax - vmin, 5.0);
+     }
+ 
+     // Switching build-up target <= 25 ms: near-end onset mid-double-talk
+@@ -457,7 +459,7 @@
+                 break;
+             }
+         }
+-        EXPECT_LE(1000.0 * static_cast<double>(t_hit) / k_fs, 25.0);
++        std::printf("[ oracle ] buildup %.2f\n", 1000.0 * static_cast<double>(t_hit) / k_fs); EXPECT_LE(1000.0 * static_cast<double>(t_hit) / k_fs, 25.0);
+     }
+ 
+     // The pem_afc 3-argument surface still composes (the closed-loop AFC
+@@ -493,7 +495,7 @@
+         const size_t from = out.size() * 2 / 3;
+         const double le   = itu::level_dbov(out.data() + from, out.size() - from);
+         const double ly   = itu::level_dbov(mic.data() + from, mic.size() - from);
+-        EXPECT_LT(le, ly - 12.0);
++        std::printf("[ oracle ] pem %.2f\n", ly - le); EXPECT_LT(le, ly - 12.0);
+     }
+ 
+     // reset() restores the initial state exactly, comfort-noise PRNG
+@@ -600,7 +602,7 @@
+             raw_kalman      b(tap::mu::aec_chain_preset<double>(128, 8, fs).canceller);
+             auto            rr = itu::run_chain(b, path, 128, x);
+             itu::erl_reader erl(rr.echo, rr.out, fs);
+-            EXPECT_GE(erl.by(0.6), 12.0); // measured 15.5
++            std::printf("[ oracle ] notch on %.2f %.2f\n", erl.by(0.6), erl.by(3.0)); EXPECT_GE(erl.by(0.6), 12.0);
+             EXPECT_GE(erl.by(3.0), 40.0); // measured 46.3
+         }
+         // Knobs off: the structural collapse is still there (this gate
+@@ -614,7 +616,7 @@
+             raw_kalman      b(c);
+             auto            rr = itu::run_chain(b, path, 128, x);
+             itu::erl_reader erl(rr.echo, rr.out, fs);
+-            EXPECT_LE(erl.by(0.6), 15.0); // measured 8.9
++            std::printf("[ oracle ] notch off %.2f\n", erl.by(0.6)); EXPECT_LE(erl.by(0.6), 15.0);
+         }
+     }
+ 

@@ -59,11 +59,11 @@
 /// |            | the stable gain each core adds behind each prewhitening, a burst and double talk as measured;     |
 /// |            | over two references, the guard and the discount on two far ends, a stereo far end unidentified   |
 ///
-/// Its requirements, @reqref{CAT-CANCELLER-001} to @reqref{CAT-CANCELLER-055}, are in
+/// Its requirements, @reqref{CAT-CANCELLER-001} to @reqref{CAT-CANCELLER-059}, are in
 /// `requirements/canceller.sdoc`, its limits @reqref{CAT-CANCELLER-012} to @reqref{CAT-CANCELLER-016},
 /// @reqref{CAT-CANCELLER-022} to @reqref{CAT-CANCELLER-027}, @reqref{CAT-CANCELLER-030} to
 /// @reqref{CAT-CANCELLER-045}, @reqref{CAT-CANCELLER-050} and @reqref{CAT-CANCELLER-053} to
-/// @reqref{CAT-CANCELLER-055}.
+/// @reqref{CAT-CANCELLER-059}.
 //
 // Copyright 2026 Timothy Place
 

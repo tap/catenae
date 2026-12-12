@@ -44,8 +44,9 @@
 /// | Formats    | float and double; at q31 its contract compiles and its arithmetic does not                      |
 /// | Limits     | MuTap's lines matched; the ITU rows and the claims carried as measured                          |
 ///
-/// Its requirements, @reqref{CAT-RESIDUAL-SUPPRESSOR-001} to @reqref{CAT-RESIDUAL-SUPPRESSOR-012},
-/// are in `requirements/residual_suppressor.sdoc`.
+/// Its requirements, @reqref{CAT-RESIDUAL-SUPPRESSOR-001} to @reqref{CAT-RESIDUAL-SUPPRESSOR-054},
+/// are in `requirements/residual_suppressor.sdoc`, its limits @reqref{CAT-RESIDUAL-SUPPRESSOR-013} to
+/// @reqref{CAT-RESIDUAL-SUPPRESSOR-054}.
 //
 // Copyright 2026 Timothy Place
 

@@ -331,8 +331,15 @@ namespace catenae_test {
             /// stream whole. That differs from the whole only where an output's phase falls on an
             /// input sample: the rounding of the phase then decides whether the kernel's edge tap,
             /// weighted by the window's 1 / I0(beta), is taken, by at most 4.52e-6 at 48 kHz and
-            /// 3.94e-12 at 16 kHz on a CSS of peak 3.1 (CssByPeriodIsTheStreamConvertedWhole).
+            /// 3.94e-12 at 16 kHz on a CSS of peak 3.1 (CssByPeriodIsTheStreamConvertedWhole). Built
+            /// with CATENAE_TEST_ITU_WHOLE_CSS it converts the stream whole, as MuTap does, so that a
+            /// row prints what MuTap's code prints (docs/sketches/cancellers/oracle/itu_rows.sh).
+            inline std::vector<double> make_css_at_whole(const css_config& cfg, double fs_out);
+
             inline std::vector<double> make_css_at(const css_config& cfg, double fs_out) {
+#if defined(CATENAE_TEST_ITU_WHOLE_CSS)
+                return make_css_at_whole(cfg, fs_out);
+#else
                 css_config one                     = cfg;
                 one.periods                        = 2;
                 const std::vector<double> native   = make_css(one);
@@ -355,6 +362,7 @@ namespace catenae_test {
                     }
                 }
                 return out;
+#endif
             }
 
 
@@ -413,6 +421,226 @@ namespace catenae_test {
 
               private:
                 double m_alpha;
+            };
+
+
+            /// A linear-phase low-pass of `taps` taps, odd, by a Kaiser-windowed sinc of about 80 dB.
+            inline std::vector<double> design_lowpass(double fs, double cutoff_hz, std::size_t taps) {
+                std::vector<double> h(taps);
+                const double        fc   = cutoff_hz / fs;
+                const long          mid  = static_cast<long>(taps / 2);
+                const double        beta = 7.857;
+                const double        i0b  = bessel_i0(beta);
+                for (long i = 0; i < static_cast<long>(taps); ++i) {
+                    const long   m = i - mid;
+                    const double s =
+                        (m == 0) ? 2.0 * fc
+                                 : std::sin(2.0 * pi * fc * static_cast<double>(m)) / (pi * static_cast<double>(m));
+                    const double r                 = static_cast<double>(m) / static_cast<double>(mid);
+                    h[static_cast<std::size_t>(i)] = s * bessel_i0(beta * std::sqrt(std::max(0.0, 1.0 - r * r))) / i0b;
+                }
+                return h;
+            }
+
+
+            /// P.501 Figure 7-11: the narrow-band CSS's band limit and shaping, 200 Hz to 3.6 kHz.
+            inline std::vector<std::pair<double, double>> narrowband_shaping_corners() {
+                return {{50.0, -25.8}, {100.0, -12.8}, {200.0, 17.4},  {215.0, 17.8},   {500.0, 12.2},
+                        {1000.0, 7.2}, {2850.0, 0.0},  {3600.0, -2.0}, {3660.0, -20.0}, {3680.0, -30.0}};
+            }
+
+
+            /// P.501 Table 7-7's bandwidths.
+            enum class bandwidth { narrowband, wideband, super_wideband, fullband };
+
+
+            /// x limited to a bandwidth by a low-pass of 1023 taps: 3.6, 7.2 and 14.4 kHz at -3 dB
+            /// and deep by 4, 8 and 16 kHz; fullband, or an edge at or past Nyquist, is x.
+            inline std::vector<double> band_limit(const std::vector<double>& x, bandwidth bw, double fs = css_rate) {
+                double cutoff = 0.0;
+                switch (bw) {
+                case bandwidth::narrowband:
+                    cutoff = 3800.0;
+                    break;
+                case bandwidth::wideband:
+                    cutoff = 7600.0;
+                    break;
+                case bandwidth::super_wideband:
+                    cutoff = 15200.0;
+                    break;
+                case bandwidth::fullband:
+                    return x;
+                }
+                if (cutoff >= fs / 2.0) {
+                    return x;
+                }
+                return fir_apply(x, design_lowpass(fs, cutoff, 1023));
+            }
+
+
+            /// One channel of P.501 7.2.4's AM-FM multi-sine: each component f0 swept by df at 1 Hz.
+            /// The two channels' plans (Table 7-6, wideband) interleave and never overlap within
+            /// f0 +- df, which is what the double-talk rows' comb analysis stands on.
+            struct amfm_plan {
+                std::vector<double> f0;
+                std::vector<double> df;
+            };
+
+
+            /// The send channel's plan.
+            inline amfm_plan amfm_send_plan() {
+                amfm_plan    p;
+                const double base[] = {125, 250, 500, 750, 1000, 1250, 1500, 1750};
+                const double dev[]  = {2.5, 5, 10, 15, 20, 25, 30, 35};
+                for (std::size_t i = 0; i < 8; ++i) {
+                    p.f0.push_back(base[i]);
+                    p.df.push_back(dev[i]);
+                }
+                for (double f = 2000.0; f <= 7000.0; f += 250.0) {
+                    p.f0.push_back(f);
+                    p.df.push_back(40.0);
+                }
+                return p;
+            }
+
+
+            /// The receive channel's plan.
+            inline amfm_plan amfm_receive_plan() {
+                amfm_plan    p;
+                const double base[] = {180, 270, 540, 810, 1080, 1350, 1620, 1890};
+                const double dev[]  = {2.5, 5, 10, 15, 20, 25, 30, 35};
+                for (std::size_t i = 0; i < 8; ++i) {
+                    p.f0.push_back(base[i]);
+                    p.df.push_back(dev[i]);
+                }
+                for (double f = 2160.0; f <= 6900.0; f += 250.0) {
+                    p.f0.push_back(f);
+                    p.df.push_back(35.0);
+                }
+                return p;
+            }
+
+
+            /// `samples` of a plan's signal: [1 + (2/3) cos(2 pi 3 t)] times the sum of its components
+            /// A(n) cos(2 pi f0(n) t + df(n) sin(2 pi t)), A falling 5 dB an octave above 250 Hz.
+            inline std::vector<double> make_amfm(const amfm_plan& plan, std::size_t samples, double fs = css_rate) {
+                std::vector<double> out(samples, 0.0);
+                for (std::size_t c = 0; c < plan.f0.size(); ++c) {
+                    const double a =
+                        (plan.f0[c] <= 250.0) ? 1.0 : std::pow(10.0, -5.0 * std::log2(plan.f0[c] / 250.0) / 20.0);
+                    for (std::size_t n = 0; n < samples; ++n) {
+                        const double t = static_cast<double>(n) / fs;
+                        out[n] += a * std::cos(2.0 * pi * plan.f0[c] * t + plan.df[c] * std::sin(2.0 * pi * t));
+                    }
+                }
+                const double am_f  = 3.0;
+                const double am_mu = 2.0 / 3.0;
+                for (std::size_t n = 0; n < samples; ++n) {
+                    const double t = static_cast<double>(n) / fs;
+                    out[n] *= 1.0 + am_mu * std::cos(2.0 * pi * am_f * t);
+                }
+                return out;
+            }
+
+
+            /// P.501 7.3.4's activation sequence on the CSS's voiced sound: `steps` tokens of 500 ms,
+            /// each followed by as long a pause, rising 1 dB a token from `start_gain_db`. Each
+            /// token's first sample is pushed onto `token_starts` where one is given.
+            inline std::vector<double> make_activation_sequence(std::size_t steps, double start_gain_db,
+                                                                std::vector<std::size_t>* token_starts = nullptr,
+                                                                double                    fs           = css_rate) {
+                const auto          token_n = static_cast<std::size_t>(0.5 * css_rate);
+                std::vector<double> token(token_n);
+                double              sq = 0.0;
+                for (std::size_t i = 0; i < token_n; ++i) {
+                    token[i] = static_cast<double>(css_voiced_st[i % 134]) / 32768.0;
+                    sq += token[i] * token[i];
+                }
+                const double rms = std::sqrt(sq / static_cast<double>(token_n));
+                for (double& v : token) {
+                    v /= rms;
+                }
+                if (fs < css_rate || fs > css_rate) {
+                    token = resample(token, css_rate, fs, static_cast<std::size_t>(0.5 * fs));
+                }
+                const std::size_t   tok_n = token.size();
+                const std::size_t   pau_n = tok_n;
+                std::vector<double> out;
+                out.reserve((tok_n + pau_n) * steps);
+                for (std::size_t s = 0; s < steps; ++s) {
+                    const double g = std::pow(10.0, (start_gain_db + static_cast<double>(s)) / 20.0);
+                    if (token_starts != nullptr) {
+                        token_starts->push_back(out.size());
+                    }
+                    for (const double v : token) {
+                        out.push_back(g * v);
+                    }
+                    out.insert(out.end(), pau_n, 0.0);
+                }
+                return out;
+            }
+
+
+            /// Hoth's room noise: white noise shaped by Hoth's density at its corners.
+            inline std::vector<double> make_hoth_noise(std::size_t samples, unsigned seed, double fs = css_rate) {
+                const std::vector<std::pair<double, double>> corners = {
+                    {100.0, 0.0},    {200.0, -1.7},   {400.0, -5.7},   {800.0, -12.4},
+                    {1000.0, -14.7}, {2000.0, -22.6}, {4000.0, -30.5}, {8000.0, -39.0}};
+                std::mt19937        gen(seed);
+                normal<double>      dist(0.0, 1.0);
+                std::vector<double> x(samples);
+                for (double& v : x) {
+                    v = dist(gen);
+                }
+                return fir_apply(x, design_from_corners(fs, corners));
+            }
+
+
+            /// A stand-in for driving noise, stated as one where it is read (the automotive
+            /// recommendations use a vehicle's recordings): flat to 120 Hz, falling 12 dB an octave
+            /// past it with a mild shelf, its level wandering +- 2 dB at 0.13 Hz.
+            inline std::vector<double> make_driving_noise(std::size_t samples, unsigned seed, double fs = css_rate) {
+                const std::vector<std::pair<double, double>> corners = {
+                    {50.0, 0.0},     {120.0, 0.0},    {240.0, -12.0},  {480.0, -22.0},
+                    {1000.0, -30.0}, {4000.0, -42.0}, {12000.0, -54.0}};
+                std::mt19937        gen(seed);
+                normal<double>      dist(0.0, 1.0);
+                std::vector<double> x(samples);
+                for (double& v : x) {
+                    v = dist(gen);
+                }
+                std::vector<double> y = fir_apply(x, design_from_corners(fs, corners));
+                for (std::size_t n = 0; n < y.size(); ++n) {
+                    const double t = static_cast<double>(n) / fs;
+                    y[n] *= std::pow(10.0, 2.0 * std::sin(2.0 * pi * 0.13 * t) / 20.0);
+                }
+                return y;
+            }
+
+
+            /// P.1110 and P.1120 11.11.6's rotating reflector: a room's path and one early reflection
+            /// whose delay sweeps sinusoidally and whose gain follows the rotation, its fractional
+            /// delay two taps linearly weighted. The caller fills the path at each hop's time.
+            struct moving_reflector {
+                std::vector<double> base;               ///< the room's path
+                double              tap_gain = 0.1;     ///< the reflection against a unit-energy path
+                double              delay0_s = 0.004;   ///< its mean delay
+                double              sweep_s  = 0.0008;  ///< the sweep's amplitude, about 27 cm
+                double              rate_hz  = 0.25;    ///< the rotation, 15 rpm
+                double              fs       = 48000.0; ///< the path's rate
+
+                void fill(double t_seconds, std::vector<double>& path) const {
+                    path.assign(base.begin(), base.end());
+                    const double d  = delay0_s + sweep_s * std::sin(2.0 * pi * rate_hz * t_seconds);
+                    const double g  = tap_gain * std::abs(std::cos(2.0 * pi * rate_hz * t_seconds));
+                    const double ds = d * fs;
+                    const auto   i0 = static_cast<std::size_t>(ds);
+                    const double fr = ds - static_cast<double>(i0);
+                    if (i0 + 1 < path.size()) {
+                        path[i0] += g * (1.0 - fr);
+                        path[i0 + 1] += g * fr;
+                    }
+                }
             };
 
         } // namespace itu

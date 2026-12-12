@@ -1,0 +1,45 @@
+--- a/tests/support/itu_chain.h
++++ b/tests/support/itu_chain.h
+@@ -29,8 +29,18 @@
+ #include "echo_scenario.h"
+ #include "itu_levels.h"
+ #include "itu_signals.h"
++#include <array>
++#include <complex>
++#include <memory>
++#include <optional>
++#include <span>
++#include <numeric>
++#include <limits>
++#include <gtest/gtest.h>
++#define private public
+ #include "mutap/fd_kalman.h"
+ #include "mutap/postfilter.h"
++#undef private
+ #include "tap/dsp/math.h"
+ #include "window.h"
+ 
+@@ -77,7 +87,23 @@
+             , xb(std::is_same_v<Sample, double> ? size_t{0} : block)
+             , yb(std::is_same_v<Sample, double> ? size_t{0} : block)
+             , eb(std::is_same_v<Sample, double> ? size_t{0} : block) {}
++        std::size_t fires = 0;
++        ~compliance_dut() {
++            if (fires > 0) {
++                const auto* t = ::testing::UnitTest::GetInstance()->current_test_info();
++                std::printf("[ fires ] %s.%s %s, cooldown %zu: %zu\n", t->test_suite_name(), t->name(),
++                            std::is_same_v<Sample, double> ? "double" : "float", chain.m_cfg.rescue_cooldown_blocks, fires);
++            }
++        }
+         void process_block(const double* x, const double* y, double* e) noexcept {
++            struct counter {
++                compliance_dut& d;
++                ~counter() {
++                    if (d.chain.m_rescue_cooldown == d.chain.m_cfg.rescue_cooldown_blocks) {
++                        ++d.fires;
++                    }
++                }
++            } c{*this};
+             if constexpr (std::is_same_v<Sample, double>) {
+                 chain.process_block(x, y, e);
+             }

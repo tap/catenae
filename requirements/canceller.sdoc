@@ -1013,3 +1013,85 @@ Signal Processing Letters 2(8), 1995): the canceller cancels the echo of the tal
 stands and learns again when the talker moves. It is what decorrelating a stereo far end would
 address.
 <<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-056
+TITLE: The notch at a hop of 8 ms
+KIND: Limit
+WHEN: >>>
+The Kalman canceller alone at its echo preset, in double at 16 kHz, hop 128 over the cabin's 1024
+taps, runs 12 periods of the CSS at -16 dBm0 from reset; or the same with the novelty discount off
+and no decay of the prior.
+<<<
+THEN: >>>
+Its echo return loss is 15.67 dB by 0.6 s and 48.33 by 3 s, at least 12 and 40; without the
+discount and the decay it is 8.76 by 0.6 s, at most 15.
+<<<
+RATIONALE: >>>
+The CSS's voiced segment is a comb of 329 Hz that a segment of 8 ms resolves; the diagonal core
+spreads its rank-deficient solution across the partitions and its noise tracker absorbs the echo.
+The preset's discount and decay, on only for a hop of 6 to 12 ms, close the notch.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-057
+TITLE: G.168's convergence without the NLP
+KIND: Limit
+WHEN: >>>
+The Kalman canceller alone at the ITU chain's preset, in float or double, converges from reset on 33
+periods of the CSS at -16 dBm0 on the cabin at an ERL of 6 dB.
+<<<
+THEN: >>>
+Its combined loss is at least 12 dB to 50 ms and 20 dB from 1 to 10 s, and its residual from 10 to
+11.2 s is -75.21 dBm0 at 48 kHz and -86.79 in float and -86.81 in double at 16, at most -49.3, 6 dB
+under Figure 11's line.
+<<<
+RATIONALE: >>>
+G.168's test 2B, the canceller without the suppressor. MuTap's canceller, built here, measures -75.21
+and -86.80 in float and -75.21 and -86.81 in double. The float figure at 16 kHz is the float design's
+own, whose rescaled numbers there are not all MuTap's: given MuTap's, with the CSS converted whole, it
+is -86.80 (the cancellers' design, 12.7).
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-058
+TITLE: G.168's divergence in double talk
+KIND: Limit
+WHEN: >>>
+The Kalman canceller alone at the ITU chain's preset, in float or double, converged on 20 periods of
+the CSS at -16 dBm0 on the cabin, runs 12 periods with the near end's CSS at the far end's level and
+then 9 of single talk.
+<<<
+THEN: >>>
+Its residual from 1 to 2 s after the double talk is -62.60 dBm0 at 48 kHz and -60.45 in float and
+-60.29 in double at 16, at most -38.3, 5 dB over Figure 11's line.
+<<<
+RATIONALE: >>>
+G.168's test 3B, the harsh case, at its target. MuTap's canceller, built here, has no rescue and
+measures -62.60 and -67.00. This one's rescue reads its own ratio and at 16 kHz lifts once in the
+double talk and once after it, as MuTap's chain does on the same scene, and the residual stands 6.6
+dB higher.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-059
+TITLE: No rescue where nothing changes
+KIND: Limit
+WHEN: >>>
+The ITU chain, or its canceller alone, at 48 or 16 kHz in float or double, runs P.1110's AM-FM double
+talk at -1.7 and -25.7 dBPa, its send activation, hangover, noise fluctuation, comfort noise, noise
+pumping and convergence in noise, or G.168's convergence in noise, low near end and comfort noise's
+tracking.
+<<<
+THEN: >>>
+The canceller's rescues lift nothing.
+<<<
+RATIONALE: >>>
+MuTap's claim that its shadow comparator fires on none of the loud and quiet AM-FM and
+noise-pumping batteries at either rate, carried to every row whose path does not change. In the
+CSS's double talk at 16 kHz (G.168's 3B and 3C and the transfer function's row) a rescue does lift,
+once or twice a period, where MuTap's chain lifts on the same scenes
+(``docs/sketches/cancellers/oracle/rescue_fires.sh``); those rows print their counts, as do G.168's
+rows whose path changes and its tone's, where MuTap's chain fires as often
+(``docs/sketches/cancellers/oracle/itu_rows.sh``).
+<<<

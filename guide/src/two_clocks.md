@@ -141,7 +141,7 @@ in float, 158.2 in double, 76.1 in q15 and 158.1 in q31 (`ctest -R ConverterQual
   997.01 Hz, float and q15 alike, where the card's frame-by-frame scenario gives 142.3 dB.
   A larger step at a slower beat swings it further: 32 beside 32 steps by 32 frames every
   3.33 s. The card pins 48 beside 64 within 25 ppm and 32 beside 32 within 150
-  (`async.WholeBlocksThatBeatSlowlyMoveTheEstimate`). Frame-sized or fast-beating pushes
+  (`async.WholePushesThatBeatSlowlyMoveTheEstimate`). Frame-sized or fast-beating pushes
   and pulls do not have it.
 
 ![The estimate at +200 ppm. Acquiring, it swings between the clamp's limits of ±1,500 ppm; tracking, it follows the backlog's steps; quiet, it swings from +180.07 to +216.30 ppm once a beat.](figures/two_clocks/estimate.svg)

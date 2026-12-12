@@ -21,10 +21,10 @@ KIND: Promise
 WHEN: From reset, in place or not, the input cut into calls of any sizes.
 THEN: >>>
 Each output frame is the input frame L frames earlier times exp(-y), held within the ceiling, y
-the gain after the current frame: the required reduction r = max(0, x - T), at most 128 nepers
-and rounded up to a multiple of 2^-12 neper; the maximum of r over the last L + 1 frames; a, the
-mean of the last L + 1 maxima, rounded up; and y = max(a, aR y + (1 - aR) a), below 2^-64 nepers
-taken as 0. Every channel takes the same gain, and the output is the same bits for any chunking.
+the gain after the current frame: the required reduction r = max(0, x - T), at most 128 nepers and
+rounded up to a multiple of 2^-12 neper; the maximum of r over the last L + 1 frames; a, the mean
+of the last L + 1 maxima, rounded up; and y = max(a, aR y + (1 - aR) a), below 2^-64 nepers taken
+as 0. Every channel takes the same gain, and the output is the same bits for any split into calls.
 <<<
 RATIONALE: >>>
 On its grid the reduction is a whole number of steps, so the window's maximum, by Lemire's wedge

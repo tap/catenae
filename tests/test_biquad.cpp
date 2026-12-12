@@ -115,15 +115,15 @@ namespace {
         static_cast<void>(
             stage.run(again, ws, catenae::span<const TypeParam>(buffer), catenae::span<TypeParam>(buffer)));
         EXPECT_EQ(std::memcmp(buffer.data(), out.data(), out.size() * sizeof(TypeParam)), 0);
-        // The generic tests: reset over any storage, the counts, the arrival numbers, any chunking.
+        // The generic tests: reset over any storage, the counts, the arrival numbers, any split into calls.
         const catenae::biquad<TypeParam, 2, 1>      one(cookbook<TypeParam>(biquad_response::peaking, 0.05, 2.0, 6.0));
         const catenae::butterworth<TypeParam, 3, 8> eighth(butterworth_at<TypeParam, 8>(0.2));
         EXPECT_TRUE(catenae_test::reset_ignores_storage(one));
         EXPECT_TRUE(catenae_test::counts_are_exact(one));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(one, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(one));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(one));
         EXPECT_TRUE(catenae_test::reset_ignores_storage(eighth));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(eighth));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(eighth));
     }
 
     // @relation(CAT-BIQUAD-002, scope=function)

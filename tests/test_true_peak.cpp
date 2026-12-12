@@ -130,8 +130,8 @@ namespace {
                 }
             }
         }
-        // As a tap's analyzer: the audio passes through, bit for bit, in any chunking.
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(catenae::tap<k_ch, meter_t>{}));
+        // As a tap's analyzer: the audio passes through, bit for bit, in any split into calls.
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(catenae::tap<k_ch, meter_t>{}));
     }
 
     /// The largest reading of a one-channel signal, in dB TP, in S, `samples` of it.

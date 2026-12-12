@@ -185,7 +185,7 @@ namespace {
         for (const std::size_t call : {std::size_t{1}, std::size_t{7}, std::size_t{32}, std::size_t{100}, in.size()}) {
             EXPECT_TRUE(same_bits(run_in(stage, in, call), want)) << "calls of " << call;
         }
-        // The generic tests: reset over any storage, the counts, the arrival numbers, any chunking.
+        // The generic tests: reset over any storage, the counts, the arrival numbers, any split into calls.
         const made<v, 15, 16>                short_m(fir_lowpass{0.2, 40.0});
         const catenae::fft_fir<v, 2, 15, 16> short_one(short_m.design);
         const made<v, 33, 32>                odd_m(fir_lowpass{0.05, 60.0});
@@ -193,9 +193,9 @@ namespace {
         EXPECT_TRUE(catenae_test::reset_ignores_storage(short_one));
         EXPECT_TRUE(catenae_test::counts_are_exact(short_one));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(short_one, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(short_one));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(short_one));
         EXPECT_TRUE(catenae_test::reset_ignores_storage(longest));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(longest));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(longest));
     }
 
 #if CATENAE_TEST_OWN_FFT_F32 // the own engine's bits; a back end's are its own
@@ -499,7 +499,7 @@ namespace {
         EXPECT_TRUE(same_bits(run_in(a, in, 64), run_in(b, in, 37)));
     }
 
-    // The generic tests in q31, any chunking.
+    // The generic tests in q31, any split into calls.
     // @relation(CAT-FFT-FIR-001, CAT-FFT-FIR-003, scope=function)
     TEST(fft_fir_fixed, ItPassesTheGenericTests) {
         const made_fixed<catenae::q31, 15, 16>          m(taps_of<catenae::q31, 15>(fir_lowpass{0.2, 40.0}));
@@ -507,7 +507,7 @@ namespace {
         EXPECT_TRUE(catenae_test::reset_ignores_storage(stage));
         EXPECT_TRUE(catenae_test::counts_are_exact(stage));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(stage, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(stage));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(stage));
     }
 
     // In q31 an impulse comes out (Taps - 1) / 2

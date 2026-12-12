@@ -5,9 +5,10 @@
 # that cite it, the architecture model's views (PlantUML, from scripts/check_model.py) at
 # /architecture/ and the design notebooks (nbconvert, scripts/render_design.py) at /design/,
 # built on every pull request with every warning an error and every internal
-# link checked (scripts/build_site.sh), and published to GitHub Pages from main. Carried from
-# SampleRateTap's book-pages.yml and its ci.yml book job (NOTICE.md); catenae has no print
-# edition (D46).
+# link checked (scripts/build_site.sh), and published to GitHub Pages from main. The guide's
+# print edition, a PDF on US Letter (guide/print/build.sh), is built beside it and kept as the
+# run's artifact, not published (D46). Carried from SampleRateTap's book-pages.yml and its ci.yml
+# book job (NOTICE.md).
 name: Docs
 
 on:
@@ -28,6 +29,11 @@ concurrency:
 env:
   MDBOOK_URL: https://github.com/rust-lang/mdBook/releases/download/v0.4.40/mdbook-v0.4.40-x86_64-unknown-linux-gnu.tar.gz
   MDBOOK_SHA256: "9ef07fd288ba58ff3b99d1c94e6d414d431c9a61fdb20348e5beb74b823d546b"
+  # The print edition's tools, pinned as SampleRateTap pinned them.
+  PANDOC_URL: https://github.com/jgm/pandoc/releases/download/3.6.4/pandoc-3.6.4-linux-amd64.tar.gz
+  PANDOC_SHA256: "5def6e1ff535e397becce292ee97767a947306150b9fb1488003b67ac3417c5e"
+  TYPST_URL: https://github.com/typst/typst/releases/download/v0.13.1/typst-x86_64-unknown-linux-musl.tar.xz
+  TYPST_SHA256: "7d214bfeffc2e585dc422d1a09d2b144969421281e8c7f5d784b65fc69b5673f"
 
 jobs:
   build:
@@ -112,6 +118,29 @@ jobs:
         with:
           name: architecture-views
           path: build-docs/site/architecture
+          if-no-files-found: error
+
+      - name: Install pandoc, Typst and Inter (pinned; the print edition)
+        run: |
+          curl -sfLo /tmp/pandoc.tar.gz "$PANDOC_URL"
+          curl -sfLo /tmp/typst.tar.xz "$TYPST_URL"
+          echo "$PANDOC_SHA256  /tmp/pandoc.tar.gz" | sha256sum -c -
+          echo "$TYPST_SHA256  /tmp/typst.tar.xz" | sha256sum -c -
+          tar -xzf /tmp/pandoc.tar.gz -C /tmp
+          tar -xJf /tmp/typst.tar.xz -C /tmp
+          scripts/apt_install.sh --no-install-recommends fonts-inter
+          dpkg-query -W fonts-inter
+
+      - name: Build the print edition (warnings are errors)
+        run: |
+          PANDOC=/tmp/pandoc-3.6.4/bin/pandoc TYPST=/tmp/typst-x86_64-unknown-linux-musl/typst \
+            guide/print/build.sh
+
+      - name: Keep the print edition as the run's artifact
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: catenae-guide-pdf
+          path: build-docs/print/catenae.pdf
           if-no-files-found: error
 
       - name: Upload the site for Pages

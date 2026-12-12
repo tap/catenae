@@ -94,10 +94,10 @@ namespace {
         EXPECT_TRUE(catenae_test::reset_ignores_storage(packed));
         EXPECT_TRUE(catenae_test::counts_are_exact(packed));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(packed, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(packed));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(packed));
         EXPECT_TRUE(catenae_test::counts_are_exact(mono));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(mono));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(words));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(mono));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(words));
     }
 
     // Wire to wire, little-endian packed in, big-endian packed out, and the caller's bytes checked to

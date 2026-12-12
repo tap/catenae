@@ -153,7 +153,7 @@ namespace {
 
     // The controlled stage meets the stage contract in every format, at one, two and four sections,
     // its control moving every frame over its whole range: storage reset from garbage and from zero
-    // gives the same output, its counts are exact, its arrival numbers hold, and any chunking of
+    // gives the same output, its counts are exact, its arrival numbers hold, and any split into calls of
     // the frames and of the control with them gives the same bits.
     //
     // @design(CAT-SVF-U08)
@@ -183,9 +183,9 @@ namespace {
         EXPECT_TRUE(catenae_test::counts_are_exact(c, 2000, by_c));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(a, true, 64, by_a));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(b, true, 64, by_b));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(a, 1500, by_a));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(b, 1500, by_b));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(c, 1500, by_c));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(a, 1500, by_a));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(b, 1500, by_b));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(c, 1500, by_c));
     }
 
     // A chain gives the stage its control by `control<Stage, unit::frequency>(values)`, and its

@@ -153,7 +153,7 @@ THEN: The two give bit-identical output.
 
 [REQUIREMENT]
 UID: CAT-STAGE-012
-TITLE: Any chunking
+TITLE: Any split into calls
 KIND: Promise
 WHEN: One input is divided into calls of any sizes, 0 included.
 THEN: The output is bit-identical.

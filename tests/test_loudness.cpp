@@ -319,7 +319,7 @@ namespace {
                 EXPECT_TRUE(analyzer_test::same_bits(got[h].short_term, window(h, 30 * step))) << h << ", " << largest;
             }
         }
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(catenae::tap<ch, meter_t>{meter}));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(catenae::tap<ch, meter_t>{meter}));
     }
 
     /// The largest momentary, short-term and the last integrated readings of a stream, in LUFS.

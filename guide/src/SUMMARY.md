@@ -28,5 +28,6 @@
 - [FFT back ends](fft_back_ends.md)
 - [Measuring](measuring.md)
 - [Writing a stage](writing_a_stage.md)
+- [Writing a controlled stage](writing_a_controlled_stage.md)
 
 [Glossary](glossary.md)

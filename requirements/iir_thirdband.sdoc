@@ -22,8 +22,8 @@ THEN: >>>
 Each machine is the formula its card writes. Down, y[k] = (A0(x[3k]) + A1(x[3k - 1]) +
 A2(x[3k - 2])) / 3 with x[< 0] = 0, output k written as input 3k arrives, the two inputs before
 it held in latches. Up, y[3n + k] = A_k(x[n]) for k = 0, 1 and 2, the gain of 3 included.
-Near-linear, A0 is a delay of K path frames. Every channel alike, and the same bits for any
-chunking. In Q15 and Q31 the stage's error against the formula in double is the output's
+Near-linear, A0 is a delay of K path frames. Every channel alike, and the same bits for any split
+into calls. In Q15 and Q31 the stage's error against the formula in double is the output's
 rounding, and the coefficients' as the format holds them.
 <<<
 

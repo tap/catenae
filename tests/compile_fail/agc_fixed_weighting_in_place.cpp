@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A q31 agc whose weighting does not run in place: the copy is made first and the weighting runs
-// over it, in one block. The control is the same weighting in Q4.27, whose input is the copy.
+// over it, in one chunk. The control is the same weighting in Q4.27, whose input is the copy.
 // @relation(CAT-AGC-054, scope=line)
 // Expect: in q15 and q31 an agc's weighting runs in place
 

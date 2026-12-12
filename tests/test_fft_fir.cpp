@@ -43,21 +43,21 @@ namespace {
     using catenae::fir_lowpass;
     using catenae::fir_phase;
 
-    /// An FIR design by whichever make() its size takes. A longer one is written into a table
+    /// An FIR design by whichever from_spec() its size takes. A longer one is written into a table
     /// of its type's, which the next of that type reuses: the spectrum is made from it at once.
     template <typename S, std::size_t Taps, fir_phase Phase = fir_phase::linear>
     catenae::fir_design<S, Taps, Phase> taps_of(const fir_lowpass& spec) {
         using d = catenae::fir_design<S, Taps, Phase>;
         if constexpr (d::holds_by_value) {
-            const auto made = d::make(spec);
+            const auto made = d::from_spec(spec);
             EXPECT_TRUE(made.has_value());
             return *made;
         }
         else {
             static std::array<typename d::coefficient_type, Taps> table{};
             static std::array<double, d::workspace_size>          workspace{};
-            const auto made = d::make(spec, catenae::span<typename d::coefficient_type, Taps>(table),
-                                      catenae::span<double, d::workspace_size>(workspace));
+            const auto made = d::from_spec(spec, catenae::span<typename d::coefficient_type, Taps>(table),
+                                           catenae::span<double, d::workspace_size>(workspace));
             EXPECT_TRUE(made.has_value());
             return *made;
         }
@@ -80,9 +80,9 @@ namespace {
 
         explicit made(const taps_type& h)
         : taps(h.table().begin(), h.table().end())
-        , design(*design_type::make(h, catenae::span<bin, design_type::bins>(table.data(), design_type::bins),
-                                    catenae::span<catenae::complex<double>, design_type::workspace_size>(
-                                        work.data(), design_type::workspace_size))) {}
+        , design(*design_type::from_taps(h, catenae::span<bin, design_type::bins>(table.data(), design_type::bins),
+                                         catenae::span<catenae::complex<double>, design_type::workspace_size>(
+                                             work.data(), design_type::workspace_size))) {}
     };
 
     template <typename V>
@@ -108,18 +108,18 @@ namespace {
             std::vector<V>    part(Stage::max_outputs_for(n) * ch);
             const std::size_t w =
                 stage.run(*st, *ws, catenae::span<const V>(in.data() + at * ch, n * ch), catenae::span<V>(part));
-            EXPECT_EQ(w % catenae::stage_traits<Stage>::output_quantum, 0u); // whole blocks
+            EXPECT_EQ(w % catenae::stage_traits<Stage>::output_quantum, 0u); // whole hops
             out.insert(out.end(), part.begin(), part.begin() + static_cast<std::ptrdiff_t>(w * ch));
         }
         return out;
     }
 
-    /// The card's method in the test: each channel's windows of 2 Block, through the forward,
+    /// The card's method in the test: each channel's windows of 2 Hop, through the forward,
     /// times the spectrum ((a + ib)(c + id) in the card's order), through the inverse, keeping
-    /// the last Block samples.
+    /// the last Hop samples.
     template <typename D, typename V>
     std::vector<V> by_windows(const D& d, const std::vector<V>& in, std::size_t ch) {
-        constexpr std::size_t b      = D::block;
+        constexpr std::size_t b      = D::hop;
         const std::size_t     blocks = in.size() / ch / b;
         std::vector<V>        out(blocks * b * ch);
         for (std::size_t c = 0; c < ch; ++c) {
@@ -185,23 +185,23 @@ namespace {
         for (const std::size_t call : {std::size_t{1}, std::size_t{7}, std::size_t{32}, std::size_t{100}, in.size()}) {
             EXPECT_TRUE(same_bits(run_in(stage, in, call), want)) << "calls of " << call;
         }
-        // The generic tests: reset over any storage, the counts, the arrival numbers, any chunking.
+        // The generic tests: reset over any storage, the counts, the arrival numbers, any split into calls.
         const made<v, 15, 16>                short_m(fir_lowpass{0.2, 40.0});
         const catenae::fft_fir<v, 2, 15, 16> short_one(short_m.design);
         const made<v, 33, 32>                odd_m(fir_lowpass{0.05, 60.0});
-        const catenae::fft_fir<v, 1, 33, 32> longest(odd_m.design); // Taps - 1 = Block
+        const catenae::fft_fir<v, 1, 33, 32> longest(odd_m.design); // Taps - 1 = Hop
         EXPECT_TRUE(catenae_test::reset_ignores_storage(short_one));
         EXPECT_TRUE(catenae_test::counts_are_exact(short_one));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(short_one, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(short_one));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(short_one));
         EXPECT_TRUE(catenae_test::reset_ignores_storage(longest));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(longest));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(longest));
     }
 
 #if CATENAE_TEST_OWN_FFT_F32 // the own engine's bits; a back end's are its own
     // @relation(CAT-FFT-FIR-001, scope=function)
     TEST(fft_fir, ItsBitsAreTheSameOnEveryTarget) {
-        // The ROM low-pass of examples/fft_fir_tables.h over 16 blocks of stereo noise: every
+        // The ROM low-pass of examples/fft_fir_tables.h over 16 hops of stereo noise: every
         // operation is a copy or is in the compiled core at contraction off, so one checksum.
         const catenae::fft_fir<float, 2, 255> stage(example::long_lowpass_fft);
         const std::vector<float>              out = run_in(stage, noise<float>(256 * 16 * 2, 7), 64);
@@ -277,11 +277,11 @@ namespace {
     TEST(fft_fir, ItArrivesInBlocksAndSteadyEvensThem) {
         using bare = catenae::fft_fir<float, 2, 255>;
         using t    = catenae::stage_traits<bare>;
-        static_assert(t::input_group == 256 && t::output_quantum == 256, "a block of 256, whole");
+        static_assert(t::input_group == 256 && t::output_quantum == 256, "a hop of 256, whole");
         static_assert(t::max_shortfall.up == 255 && t::max_shortfall.down == 1 && t::max_lead.up == 0, "behind only");
-        static_assert(std::is_same<bare, catenae::fft_fir<float, 2, 255, 256>>::value, "the default block");
+        static_assert(std::is_same<bare, catenae::fft_fir<float, 2, 255, 256>>::value, "the default hop");
         const bare stage(example::long_lowpass_fft);
-        // Calls of 64: three write nothing, the fourth a block.
+        // Calls of 64: three write nothing, the fourth a hop.
         auto                     st = std::make_unique<bare::state>();
         auto                     ws = std::make_unique<bare::workspace>();
         const std::vector<float> in = noise<float>(256 * 8 * 2, 3);
@@ -320,8 +320,8 @@ namespace {
         EXPECT_EQ(stage.tail_frames(), 31u);
         EXPECT_EQ(stage.practical_tail_frames(), 31u);
         EXPECT_FLOAT_EQ(stage.flush_residue(), 0.0f);
-        // Noise to the first frame of block 3, then zeros: the 31st zero completes block 4, which
-        // still holds the convolution's last sample; every block after it is exactly silence.
+        // Noise to the first frame of hop 3, then zeros: the 31st zero completes hop 4, which
+        // still holds the convolution's last sample; every hop after it is exactly silence.
         std::vector<v> in = noise<v>(16 * 12 * 2, 13);
         std::fill(in.begin() + (16 * 3 + 1) * 2, in.end(), v{0});
         const std::vector<v> out = run_in(stage, in, 5);
@@ -342,7 +342,7 @@ namespace {
         const made<v, 17, 16>                m(fir_lowpass{0.2, 40.0});
         const catenae::fft_fir<v, 2, 17, 16> stage(m.design);
         std::vector<v>                       in = noise<v>(16 * 6 * 2, 17);
-        in[(16 * 2 + 5) * 2]                    = std::numeric_limits<v>::quiet_NaN(); // channel 0, block 2
+        in[(16 * 2 + 5) * 2]                    = std::numeric_limits<v>::quiet_NaN(); // channel 0, hop 2
         const std::vector<v> out                = run_in(stage, in, 16);
         for (std::size_t f = 0; f < 16 * 6; ++f) {
             const bool held = f >= 16 * 2 && f < 16 * 4;
@@ -373,7 +373,7 @@ namespace {
         const std::size_t wb =
             fresh.run(*again, *ws, catenae::span<const v>(in.data() + 100, 100 * 2), catenae::span<v>(b));
         ASSERT_EQ(wa, wb);
-        EXPECT_EQ(wa, 96u); // 18 frames held, 100 more: three blocks
+        EXPECT_EQ(wa, 96u); // 18 frames held, 100 more: three hops
         EXPECT_TRUE(same_bits(a, b));
         EXPECT_EQ(stage.design().data(), second.design.data());
     }
@@ -408,9 +408,9 @@ namespace {
         explicit made_fixed(const catenae::fir_design<S, Taps>& h)
         : taps(fractions(h))
         , raw(h.table().begin(), h.table().end())
-        , design(*design_type::make(h, catenae::span<bin, design_type::bins>(table.data(), design_type::bins),
-                                    catenae::span<catenae::complex<double>, design_type::workspace_size>(
-                                        work.data(), design_type::workspace_size))) {}
+        , design(*design_type::from_taps(h, catenae::span<bin, design_type::bins>(table.data(), design_type::bins),
+                                         catenae::span<catenae::complex<double>, design_type::workspace_size>(
+                                             work.data(), design_type::workspace_size))) {}
 
         static std::vector<double> fractions(const catenae::fir_design<S, Taps>& h) {
             std::vector<double> f;
@@ -453,25 +453,25 @@ namespace {
     void expect_q31_floor(double bound) {
         const fixed_floor f     = q31_floor<Taps, Block>();
         const std::size_t block = Block; // a variable: a cast of the parameter is useless on 32-bit targets
-        std::printf("[ floor ] q31 fft_fir Block=%u %.1f dBFS rms, %.1f LSB at most\n", static_cast<unsigned>(block),
+        std::printf("[ floor ] q31 fft_fir Hop=%u %.1f dBFS rms, %.1f LSB at most\n", static_cast<unsigned>(block),
                     f.dbfs, f.max_lsb);
         EXPECT_LT(f.dbfs, bound) << block;
     }
 
     // In q31 the FFT FIR is the direct convolution by
-    // its Q1.30 taps within its floor per block, over full-scale noise, against long double.
+    // its Q1.30 taps within its floor at each hop, over full-scale noise, against long double.
     // @relation(CAT-FFT-FIR-002, CAT-FFT-FIR-006, scope=function)
     TEST(fft_fir_fixed, ItIsTheDirectConvolutionWithinItsFloorPerBlock) {
 #if CATENAE_FFT_Q31 == CATENAE_FFT_CMSIS
         // The floor is the back end's (PLAN.md section 5.2): CMSIS-DSP's inverse halves at every
         // stage, with no block floating, and its kernels are the core's. The M55's Helium build
-        // measures -157.9, -146.5 and -142.2 dBFS at blocks of 16, 64 and 256, the M33's scalar
+        // measures -157.9, -146.5 and -142.2 dBFS at hops of 16, 64 and 256, the M33's scalar
         // build -152.7, -147.7 and -145.0; each bound is the worse less 6 dB.
         expect_q31_floor<15, 16>(-146.5);
         expect_q31_floor<63, 64>(-140.5);
         expect_q31_floor<255, 256>(-136.0);
 #else
-        // x86-64 measures -173.3, -165.9, -161.6, -156.2 and -150.0 dBFS at blocks of 16, 64, 256,
+        // x86-64 measures -173.3, -165.9, -161.6, -156.2 and -150.0 dBFS at hops of 16, 64, 256,
         // 1024 and 4096: the FFT's floor, its noise rising 3 dB a doubling. Each bound is its
         // measure less 6 dB, twice the noise amplitude; integer arithmetic, so every target alike.
         expect_q31_floor<15, 16>(-167.0);
@@ -499,7 +499,7 @@ namespace {
         EXPECT_TRUE(same_bits(run_in(a, in, 64), run_in(b, in, 37)));
     }
 
-    // The generic tests in q31, any chunking.
+    // The generic tests in q31, any split into calls.
     // @relation(CAT-FFT-FIR-001, CAT-FFT-FIR-003, scope=function)
     TEST(fft_fir_fixed, ItPassesTheGenericTests) {
         const made_fixed<catenae::q31, 15, 16>          m(taps_of<catenae::q31, 15>(fir_lowpass{0.2, 40.0}));
@@ -507,11 +507,11 @@ namespace {
         EXPECT_TRUE(catenae_test::reset_ignores_storage(stage));
         EXPECT_TRUE(catenae_test::counts_are_exact(stage));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(stage, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(stage));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(stage));
     }
 
     // In q31 an impulse comes out (Taps - 1) / 2
-    // frames late as the taps, and after 2 Block - 1 zero frames the output is silence, exactly.
+    // frames late as the taps, and after 2 Hop - 1 zero frames the output is silence, exactly.
     // @relation(CAT-FFT-FIR-002, CAT-FFT-FIR-004, scope=function)
     TEST(fft_fir_fixed, AnImpulseIsItsTapsLateAndThenSilence) {
         const made_fixed<catenae::q31, 31, 32>          m(taps_of<catenae::q31, 31>(fir_lowpass{0.15, 60.0}));

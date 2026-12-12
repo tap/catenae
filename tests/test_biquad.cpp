@@ -39,14 +39,14 @@ namespace {
 
     template <typename S, std::size_t Order>
     catenae::biquad_design<S, Order / 2> butterworth_at(double fc) {
-        const auto d = catenae::butterworth_design<S, Order>::make(fc);
+        const auto d = catenae::butterworth_design<S, Order>::from_spec(catenae::butterworth_spec{fc});
         EXPECT_TRUE(d.has_value()) << Order << " at " << fc;
         return *d;
     }
 
     template <typename S>
     catenae::biquad_design<S> cookbook(biquad_response r, double f0, double q, double g = 0.0) {
-        const auto d = catenae::biquad_design<S>::make({r, f0, q, g});
+        const auto d = catenae::biquad_design<S>::from_spec({r, f0, q, g});
         EXPECT_TRUE(d.has_value()) << static_cast<int>(r) << " at " << f0;
         return *d;
     }
@@ -70,8 +70,8 @@ namespace {
 
     // @relation(CAT-BIQUAD-003, scope=function)
     TEST(biquad, ATableDesignIsWhatMakeGives) {
-        // examples/lowpass_table.h, a constant: from make() on the hosted Linux leg, bit for bit;
-        // within a float ulp of make() wherever another libm rounds the double design otherwise.
+        // examples/lowpass_table.h, a constant: from from_spec() on the hosted Linux leg, bit for bit;
+        // within a float ulp of from_spec() wherever another libm rounds the double design otherwise.
         const auto made  = butterworth_at<float, 4>(0.1);
         const auto table = example::lowpass_at_0_1;
         for (std::size_t s = 0; s < 2; ++s) {
@@ -115,15 +115,15 @@ namespace {
         static_cast<void>(
             stage.run(again, ws, catenae::span<const TypeParam>(buffer), catenae::span<TypeParam>(buffer)));
         EXPECT_EQ(std::memcmp(buffer.data(), out.data(), out.size() * sizeof(TypeParam)), 0);
-        // The generic tests: reset over any storage, the counts, the arrival numbers, any chunking.
+        // The generic tests: reset over any storage, the counts, the arrival numbers, any split into calls.
         const catenae::biquad<TypeParam, 2, 1>      one(cookbook<TypeParam>(biquad_response::peaking, 0.05, 2.0, 6.0));
         const catenae::butterworth<TypeParam, 3, 8> eighth(butterworth_at<TypeParam, 8>(0.2));
         EXPECT_TRUE(catenae_test::reset_ignores_storage(one));
         EXPECT_TRUE(catenae_test::counts_are_exact(one));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(one, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(one));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(one));
         EXPECT_TRUE(catenae_test::reset_ignores_storage(eighth));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(eighth));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(eighth));
     }
 
     // @relation(CAT-BIQUAD-002, scope=function)
@@ -315,7 +315,7 @@ namespace {
         }
         std::vector<float> out(in.size());
         static_cast<void>(stage.run(st, ws, catenae::span<const float>(in), catenae::span<float>(out)));
-        // The tail runs through one block of zeros at a time: a tail of 300,000 frames would not fit
+        // The tail runs through one buffer of zeros at a time: a tail of 300,000 frames would not fit
         // the emulated boards' heap whole.
         const std::size_t        total = stage.tail_frames() + 4096;
         const std::vector<float> zeros(4096, 0.0f);
@@ -366,7 +366,7 @@ namespace {
         }
     }
 
-    // Three Butterworths that make() accepts, at cutoffs further out than the battery's other
+    // Three Butterworths that from_spec() accepts, at cutoffs further out than the battery's other
     // designs, hold a cycle above their residue after their tail under flush-to-zero, from a
     // full-scale square of period 64; under gradual underflow they decay within it. The emulated
     // legs try the two whose tails are shortest, about 300,000 frames each.

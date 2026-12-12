@@ -1,6 +1,6 @@
 /// @file test_async_resampler.cpp
-/// @brief The asynchronous converter's fractional resampler: chunking, the phase at rest, and a
-/// constant input (catenae/detail/async_resampler.h).
+/// @brief The asynchronous converter's fractional resampler: any split into calls and the chunk,
+/// the phase at rest, and a constant input (catenae/detail/async_resampler.h).
 //
 // Copyright 2026 Timothy Place
 
@@ -95,7 +95,7 @@ namespace {
     template <typename Bank, typename S>
     double constant_ripple(double level) {
         using value     = catenae::storage_t<S>;
-        using resampler = catenae::detail::async_resampler<value, 1, Bank::phases, Bank::taps, ar::chunk>;
+        using resampler = catenae::detail::async_resampler<value, 1, Bank::phases, Bank::taps, ar::staged>;
         static typename resampler::state st;
         resampler::reset(st);
         value x{};

@@ -199,13 +199,14 @@ are named, since two are not the editions the outline named.
   third section. He names no technique of running smaller blocks, and this document claims
   none from him; the second audit's reading found a block size of 1 in the chapter once, as
   what another conversion is equivalent to, and not as a technique (its note 51).
-- E. Brandt, "Hard sync without aliasing", ICMC 2001 (the author's PDF, four pages). Section 1:
-  in hard sync "whenever the master cycles around, it resets the phase of the slave
-  oscillator". Section 4.2 places an impulse where the slave's phase resets, at a fraction of a
-  frame given as an offset into an oversampled table; section 6.1 integrates it to a
-  band-limited step, and 6.3 is the minimum-phase one. It is cited for those. It does not say
-  how the fraction is found from the master's phase; that is section 8's to design, and S16's
-  reason for carrying the phase.
+- E. Brandt, "Hard sync without aliasing", ICMC 2001 (the author's PDF, four pages). Section 1
+  defines hard sync: each time one oscillator completes a cycle, it resets the phase of a
+  second. Here the first is the sync source and the second the synced oscillator. Section 4.2
+  places an impulse where the synced oscillator's phase resets, at a fraction of a frame given
+  as an offset into an oversampled table; section 6.1 integrates it to a band-limited step,
+  and 6.3 is the minimum-phase one. It is cited for those. It does not say how the fraction is
+  found from the sync source's phase; that is section 8's to design, and S16's reason for
+  carrying the phase.
 - MIDI Association and AMEI, M2-104-UM, *Universal MIDI Packet (UMP) Format and MIDI 2.0
   Protocol*, version 1.1.1 (2023-07-19), the version read; the outline named 1.1.2, which was
   not. Section 2.1 and its Table 4 (in 2.1.4): a packet is one to four 32-bit words, its size
@@ -1206,6 +1207,27 @@ generator all the same, so there is one. The sketch's tables are made the same w
   keeps `tanf` to its cheaper branch; it is a call into the maths library on the audio path; and
   fixed point cannot use it. By S51 the ratchet measures the two again, on the library's stage,
   before step 3 goes further.
+
+  It did, in Bench run 48633116468 (`bench.yml` on demand with `control_sketch`, at `fd18c75`,
+  `control-sketch-<key>.json` among its artifacts): the sketch's filter of two sections over the
+  library's kernel and `g` alone, in `float`, instructions a frame (Hexagon's in packets), and
+  `tan` over the fit:
+
+  | | m4-softfp | m4f | m33 | m55 | hexagon | host |
+  |---|--:|--:|--:|--:|--:|--:|
+  | `g` by `tan` | 1444.25 | 74.22 | 73.23 | 74.23 | 140.92 | 83.30 |
+  | `g` by the fit | 885.11 | 28.28 | 28.28 | 29.28 | 16.03 | 30.38 |
+  | the filter by `tan`, 1 channel | 3221.07 | 110.42 | 109.47 | 122.41 | 186.31 | 156.30 |
+  | by the fit | 2660.92 | 63.16 | 62.19 | 69.33 | 69.31 | 91.19 |
+  | by `tan`, 2 channels | 4362.62 | 143.88 | 144.94 | 167.98 | 201.31 | 220.53 |
+  | by the fit | 3797.46 | 99.89 | 98.95 | 115.00 | 84.28 | 152.53 |
+  | by `tan`, 8 channels | 11156.05 | 405.28 | 405.16 | 412.16 | 303.31 | 555.50 |
+  | by the fit | 10576.90 | 362.33 | 362.33 | 366.31 | 186.28 | 520.34 |
+  | `tan` over the fit, `g` alone | 1.632 | 2.624 | 2.590 | 2.535 | 8.790 | 2.742 |
+  | at 1, 2 and 8 channels | 1.21, 1.15, 1.06 | 1.75, 1.44, 1.12 | 1.76, 1.47, 1.12 | 1.77, 1.46, 1.13 | 2.69, 2.39, 1.63 | 1.71, 1.45, 1.07 |
+
+  `tan` costs more than the fit on every key at every channel count, so section 11's stop is not
+  met and the fit stands (S31).
 - *A fit over octaves*, so that a control in octaves needs no `octaves_to_frequency`. log2 `g` -
   o is flat far below Nyquist and has no bound at it. One polynomial to c = 0.98 misses by 1.7
   cents at degree 64; four pieces reach a thousandth of a cent at degrees 10, 7, 7 and 38, and
@@ -2104,11 +2126,12 @@ Each is designed when its turn comes. What is here is what this design must leav
    controls...)` and `generate_held(state&, out)`. It needs the held form because an `emit`
    after a stage with a tail runs during a flush (3.7). `emit` and `inject` publish their
    generator's controls and pass them (3.3, 3.10). An oscillator's FM is a frequency, which may
-   be negative (S7). Its sync is the master's phase in half-cycles (S16): from the phase at a
-   frame and at the frame before, the slave finds that the master wrapped and where between the
-   two frames, and resets there. Brandt gives the band-limited step that is placed at that
-   fraction of a frame; how the fraction is taken from the two phases is this part's to design
-   and to measure.
+   be negative (S7). Its sync is the sync source's phase in half-cycles (S16): from the phase
+   at a frame and at the frame before, the synced oscillator finds that the sync source wrapped
+   and where between the two frames, and resets there. The step and the turn of the slope
+   there are band-limited by the two-point polynomial placed at that fraction of a frame (the
+   oscillator's design, O1, not Brandt's table); how the fraction is taken from the two phases
+   is `docs/design/oscillator.md` 4.6.
 4. **A delay's time** at signal rate, once section 13's delay whose length is set at run time is
    designed (S17). It has no step in section 10.
 5. **A chain that holds the chain that makes its control** (S34). The last part of this work,

@@ -38,7 +38,7 @@ A noise is given a seed and reset, any number of times, and run in calls of any 
 <<<
 THEN: >>>
 The noise is a function of the seed alone: one seed gives one sequence after every reset, in any
-chunking, the same draws in ``float`` and ``double``; channels run their own sequences,
+split into calls, the same draws in ``float`` and ``double``; channels run their own sequences,
 uncorrelated.
 <<<
 RATIONALE: >>>

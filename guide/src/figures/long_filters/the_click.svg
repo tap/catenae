@@ -4,7 +4,7 @@
 <!-- Drawn by notebooks/long_filters.ipynb: scripts/notebooks.py execute long_filters draws it again. -->
 <svg role="img" aria-labelledby="title desc" xmlns:xlink="http://www.w3.org/1999/xlink" width="587.27952pt" height="385.67952pt" viewBox="0 0 587.27952 385.67952" xmlns="http://www.w3.org/2000/svg" version="1.1">
  <title id="title">A click through the long filter, bare and in steady&lt;&gt;</title>
- <desc id="desc">Above, the frames each call of 64 writes over ten calls: the bare block stage writes none for three calls and 256 on the fourth; in steady&lt;&gt;, as in the direct form, every call writes 64. Below, the click&#x27;s output frame by frame. Bare, it is the 255 taps, peaked at frame 127, but frame 127 is written only with its block, when frame 256 has arrived. In steady&lt;&gt; it is the same taps 255 frames later, peaked at 382, each frame written in its own call.</desc>
+ <desc id="desc">Above, the frames each call of 64 writes over ten calls: the bare segmented stage writes none for three calls and 256 on the fourth; in steady&lt;&gt;, as in the direct form, every call writes 64. Below, the click&#x27;s output frame by frame. Bare, it is the 255 taps, peaked at frame 127, but frame 127 is written only with its hop, when frame 256 has arrived. In steady&lt;&gt; it is the same taps 255 frames later, peaked at 382, each frame written in its own call.</desc>
  <defs>
   <style type="text/css">svg { --surface: #faf5ec; --ink: #2b1d14; --ink2: #6b5646; --base: #dccfbd; --grid: #ede4d6; --turquoise: #1e9a98; --terracotta: #c4522c; --plum: #7d4a9a; --ochre: #a87a0c; --sky: #2f6aa8; --tier1: #6dbdba; --tier2: #2f9f9c; --tier3: #1a7a78; --tier4: #0d5150; --turquoise-label: #037372; --terracotta-label: #b24219; --plum-label: #7d4a9a; --ochre-label: #866003; --sky-label: #2e69a7; --tier1-label: #1a7270; --tier2-label: #037371; --tier3-label: #0a7270; --tier4-label: #0d5150; }
   @media (prefers-color-scheme: dark) { svg { --surface: #1f1915; --ink: #f3ebdf; --ink2: #c4b29e; --base: #4a3d33; --grid: #2d2520; --turquoise: #22a39f; --terracotta: #e2724a; --plum: #8f62b8; --ochre: #c08c24; --sky: #5f9be0; --tier1: #14605f; --tier2: #1e9a98; --tier3: #5cc2bf; --tier4: #a3e0dd; --turquoise-label: #22a39f; --terracotta-label: #e2724a; --plum-label: #a779d1; --ochre-label: #c08c24; --sky-label: #5f9be0; --tier1-label: #539896; --tier2-label: #229c9a; --tier3-label: #5cc2bf; --tier4-label: #a3e0dd; } }</style>
@@ -339,10 +339,10 @@ L 570.102879 123.617575
    <g id="legend_1">
     <g id="patch_25">
      <path d="M 65.120977 50.630918 
-L 339.964492 50.630918 
-Q 341.664492 50.630918 341.664492 48.930918 
-L 341.664492 35.24625 
-Q 341.664492 33.54625 339.964492 33.54625 
+L 333.410195 50.630918 
+Q 335.110195 50.630918 335.110195 48.930918 
+L 335.110195 35.24625 
+Q 335.110195 33.54625 333.410195 33.54625 
 L 65.120977 33.54625 
 Q 63.420977 33.54625 63.420977 35.24625 
 L 63.420977 48.930918 
@@ -370,7 +370,7 @@ z
 " style="fill: var(--terracotta, #c4522c)"/>
     </g>
     <g id="text_7">
-     <text style="font-size: 8.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--ink2, #6b5646)" x="260.332773" y="45.180625" transform="rotate(-0 260.332773 45.180625)">bare, blocks of 256</text>
+     <text style="font-size: 8.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--ink2, #6b5646)" x="260.332773" y="45.180625" transform="rotate(-0 260.332773 45.180625)">bare, hops of 256</text>
     </g>
    </g>
   </g>
@@ -927,7 +927,7 @@ L 259.24931 174.476255
    </g>
    <g id="text_24">
     <text style="font-size: 8.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; fill: var(--ink2, #6b5646)" transform="translate(167.744006 170.725962)">written at 256,</text>
-    <text style="font-size: 8.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; fill: var(--ink2, #6b5646)" transform="translate(167.744006 181.01063)">with its block</text>
+    <text style="font-size: 8.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; fill: var(--ink2, #6b5646)" transform="translate(167.744006 181.01063)">with its hop</text>
    </g>
    <g id="legend_2">
     <g id="patch_32">

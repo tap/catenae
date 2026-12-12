@@ -1,0 +1,109 @@
+[DOCUMENT]
+TITLE: octaves_to_frequency
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``octaves_to_frequency`` (``include/catenae/octaves_to_frequency.h``) promises: a control in
+octaves about Nyquist, o = log2 c, as the frequency c = 2 f / fs it names, with no call into the
+maths library.
+<<<
+
+[REQUIREMENT]
+UID: CAT-OCTAVES-001
+TITLE: Q7.24
+KIND: Promise
+WHEN: ``octaves_to_frequency<q7_24>`` reads an o in Q7.24.
+THEN: >>>
+It writes ``exp2_q31(o)`` (``detail/log_domain.h``), a frequency in q31: within 16 of q31's last
+bit of 2^o over every word of the 34 octaves below Nyquist; 2^30, a quarter of the rate, at
+-1 octave; 1 at -31 and -32 octaves and 0 below; and q31's largest word, one step below Nyquist,
+at 0 octaves and above.
+<<<
+RATIONALE: >>>
+The log domain's exp2 rounded once to q31 holds a word down to 31 octaves below Nyquist, where
+Q4.27 ends at 28; a frequency in every fixed-point stage is q31, whatever its audio's format.
+<<<
+
+[REQUIREMENT]
+UID: CAT-OCTAVES-002
+TITLE: float
+KIND: Promise
+WHEN: ``octaves_to_frequency<float>`` reads an o from -18 octaves to just below 0.
+THEN: >>>
+It writes 2^o within 2 of 2^-24 of 2^o, by the log domain's quotient by Horner in float with o's
+whole part as the exponent, and calls nothing of the maths library.
+<<<
+RATIONALE: >>>
+The quotient of degree 5 is 2^f within the float's own rounding over [0, 1), and the whole part is
+exact as an exponent; the C library's ``exp2f`` costs several times the polynomial on a Cortex-M,
+where it is built on ``powf``.
+<<<
+
+[REQUIREMENT]
+UID: CAT-OCTAVES-003
+TITLE: double
+KIND: Promise
+WHEN: ``octaves_to_frequency<double>`` reads an o from -18 octaves to just below 0.
+THEN: >>>
+It writes 2^o within 2 of 2^-53 of 2^o, by a quotient of degree 10 (``detail/control_tables.h``)
+by Horner in double, and calls nothing of the maths library.
+<<<
+RATIONALE: >>>
+double is the golden model, so its quotient is of double's worth: the log domain's, of degree 5,
+is 5.7e-09 of 2^o in double, and the interpolant of degree 10 is within 0.08 of 2^-53 before its
+coefficients are rounded.
+<<<
+
+[REQUIREMENT]
+UID: CAT-OCTAVES-004
+TITLE: The ends, in float and double
+KIND: Promise
+WHEN: >>>
+``octaves_to_frequency<float>`` or ``<double>`` reads an o that is not a number, an infinity, 0
+or above, just below 0, or below the type's lowest normal exponent.
+<<<
+THEN: >>>
+An o that is not a number gives one that is not, under any compiler flags; +infinity, 0, -0 and
+every o above 0 give 1, Nyquist; every o just below 0 gives at most 1; -1 gives 0.5 exactly; the
+type's lowest normal exponent, -126 or -1022, gives its smallest normal number; and every o below
+that, -infinity among them, gives 0, so no result is subnormal.
+<<<
+RATIONALE: >>>
+The stage tells a value that is not a number by its bits, since it is a header template compiled
+under its consumer's flags, where a comparison with one may be taken as anything. A subnormal
+frequency would depend on the host's flush-to-zero, and a stage that reads a frequency says on its
+card what it does at 1.
+<<<
+
+[REQUIREMENT]
+UID: CAT-OCTAVES-005
+TITLE: Monotone, and a stage of no memory
+KIND: Promise
+WHEN: ``octaves_to_frequency`` runs over rising o, in any split into calls.
+THEN: >>>
+A result never falls as o rises, in every format, and the output is the same bit for bit whatever
+the split; it has no state, latency or tail, is not in place, and takes only float, double and
+q7_24.
+<<<
+RATIONALE: >>>
+A control swept up gives a frequency that does not turn back, and each frame's value reads that
+frame alone.
+<<<
+
+[REQUIREMENT]
+UID: CAT-OCTAVES-006
+TITLE: A negative frequency
+KIND: Limit
+WHEN: A chain needs a frequency below 0, as through-zero FM does.
+THEN: >>>
+``octaves_to_frequency`` cannot give one: every result is at least 0. Such a chain is built in
+frequency, by a ``gain`` and an ``offset`` of c itself.
+<<<
+RATIONALE: >>>
+Octaves are a logarithm of a magnitude, so they name no sign.
+<<<

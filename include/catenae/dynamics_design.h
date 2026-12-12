@@ -1,7 +1,7 @@
 /// @file dynamics_design.h
 /// @brief Dynamics designs: a compressor's, a look-ahead limiter's and an expander's numbers, made from a spec.
 ///
-/// Each design holds the numbers its stage runs, in S, made only by `make()` from a spec in dB and
+/// Each design holds the numbers its stage runs, in S, made only by `from_spec()` from a spec in dB and
 /// frames, or by `from_table()` from numbers it checks. Levels are in nepers, the natural logarithm
 /// of an amplitude, dB x ln 10 / 20 (1 Np is 8.686 dB), so the per-frame path takes one `log` and
 /// one `exp` in S. A time is a time constant tau >= 0, in frames: a one-pole of coefficient
@@ -18,7 +18,7 @@
 /// Reiss and McPherson, "Audio Effects: Theory, Implementation and Application", CRC Press, 2014,
 /// ch. 6.
 ///
-/// `make()` runs on the caller's stack, outside the audio path: a few `exp` and `expm1` in double.
+/// `from_spec()` runs on the caller's stack, outside the audio path: a few `exp` and `expm1` in double.
 /// On the Cortex-M33 its worst call (Bench run 46001165800) is the compressor's 11,225
 /// instructions, the limiter's 6,617 and the expander's 11,262, with 452, 300 and 476 B of stack;
 /// in q31 (Bench run 46196851470), 14,103, 12,204 and 14,193 instructions, with 484, 380 and 508 B.
@@ -32,7 +32,7 @@
 ///
 /// | Contract    |                                                                                                  |
 /// |-------------|--------------------------------------------------------------------------------------------------|
-/// | Designs     | `compressor_design<S>`, `limiter_design<S>`, `expander_design<S>`, by `make()` or `from_table()` |
+/// | Designs     | `compressor_design<S>`, `limiter_design<S>`, `expander_design<S>`: `from_spec()`, `from_table()` |
 /// | Levels      | nepers: dB x ln 10 / 20                                                                          |
 /// | Compressor  | T, R from 1 to infinity, knee W >= 0, attack, release, make-up M                                 |
 /// | Limiter     | T, the ceiling, a release; the look-ahead is the stage's type                                    |
@@ -40,7 +40,7 @@
 /// | Times       | frames, as a time constant tau >= 0: a one-pole of coefficient exp(-1 / tau); 0 is instant       |
 /// | Rejects     | with `status::invalid_argument` or `status::out_of_range`, as its requirements name              |
 /// | Table       | `from_table()` checks ranges and finiteness in S: no constant, or `check::table_rejected`        |
-/// | Cost        | `make()`: a few `exp` and `expm1` in double, on the caller's stack, outside the audio path       |
+/// | Cost        | `from_spec()`: a few `exp` and `expm1` in double, on the caller's stack, outside the audio path  |
 /// | Fixed point | int32s: levels in bits as Q7.24, slopes in Q1.30 and Q16.16, coefficients in Q0.31               |
 /// | Formats     | float, double, q15, q31 and Q4.27                                                                |
 ///
@@ -58,10 +58,10 @@
 
 #include "catenae/check.h"
 #include "catenae/detail/log_domain.h"
-#include "catenae/detail/with.h"
 #include "catenae/expected.h"
 #include "catenae/namespace.h"
 #include "catenae/sample_format.h"
+#include "catenae/with.h"
 
 CATENAE_BEGIN_NAMESPACE
 
@@ -77,32 +77,32 @@ struct compressor_spec {
 
     /// A copy with this `threshold_db`.
     constexpr compressor_spec with_threshold_db(double value) const noexcept {
-        return detail::with(*this, &compressor_spec::threshold_db, value);
+        return with(*this, &compressor_spec::threshold_db, value);
     }
 
     /// A copy with this `ratio`.
     constexpr compressor_spec with_ratio(double value) const noexcept {
-        return detail::with(*this, &compressor_spec::ratio, value);
+        return with(*this, &compressor_spec::ratio, value);
     }
 
     /// A copy with this `knee_db`.
     constexpr compressor_spec with_knee_db(double value) const noexcept {
-        return detail::with(*this, &compressor_spec::knee_db, value);
+        return with(*this, &compressor_spec::knee_db, value);
     }
 
     /// A copy with this `attack_frames`.
     constexpr compressor_spec with_attack_frames(double value) const noexcept {
-        return detail::with(*this, &compressor_spec::attack_frames, value);
+        return with(*this, &compressor_spec::attack_frames, value);
     }
 
     /// A copy with this `release_frames`.
     constexpr compressor_spec with_release_frames(double value) const noexcept {
-        return detail::with(*this, &compressor_spec::release_frames, value);
+        return with(*this, &compressor_spec::release_frames, value);
     }
 
     /// A copy with this `makeup_db`.
     constexpr compressor_spec with_makeup_db(double value) const noexcept {
-        return detail::with(*this, &compressor_spec::makeup_db, value);
+        return with(*this, &compressor_spec::makeup_db, value);
     }
 };
 
@@ -114,12 +114,12 @@ struct limiter_spec {
 
     /// A copy with this `threshold_db`.
     constexpr limiter_spec with_threshold_db(double value) const noexcept {
-        return detail::with(*this, &limiter_spec::threshold_db, value);
+        return with(*this, &limiter_spec::threshold_db, value);
     }
 
     /// A copy with this `release_frames`.
     constexpr limiter_spec with_release_frames(double value) const noexcept {
-        return detail::with(*this, &limiter_spec::release_frames, value);
+        return with(*this, &limiter_spec::release_frames, value);
     }
 };
 
@@ -136,37 +136,37 @@ struct expander_spec {
 
     /// A copy with this `threshold_db`.
     constexpr expander_spec with_threshold_db(double value) const noexcept {
-        return detail::with(*this, &expander_spec::threshold_db, value);
+        return with(*this, &expander_spec::threshold_db, value);
     }
 
     /// A copy with this `ratio`.
     constexpr expander_spec with_ratio(double value) const noexcept {
-        return detail::with(*this, &expander_spec::ratio, value);
+        return with(*this, &expander_spec::ratio, value);
     }
 
     /// A copy with this `knee_db`.
     constexpr expander_spec with_knee_db(double value) const noexcept {
-        return detail::with(*this, &expander_spec::knee_db, value);
+        return with(*this, &expander_spec::knee_db, value);
     }
 
     /// A copy with this `range_db`.
     constexpr expander_spec with_range_db(double value) const noexcept {
-        return detail::with(*this, &expander_spec::range_db, value);
+        return with(*this, &expander_spec::range_db, value);
     }
 
     /// A copy with this `attack_frames`.
     constexpr expander_spec with_attack_frames(double value) const noexcept {
-        return detail::with(*this, &expander_spec::attack_frames, value);
+        return with(*this, &expander_spec::attack_frames, value);
     }
 
     /// A copy with this `hold_frames`.
     constexpr expander_spec with_hold_frames(std::uint32_t value) const noexcept {
-        return detail::with(*this, &expander_spec::hold_frames, value);
+        return with(*this, &expander_spec::hold_frames, value);
     }
 
     /// A copy with this `release_frames`.
     constexpr expander_spec with_release_frames(double value) const noexcept {
-        return detail::with(*this, &expander_spec::release_frames, value);
+        return with(*this, &expander_spec::release_frames, value);
     }
 };
 
@@ -279,7 +279,7 @@ namespace detail {
     inline constexpr T k_dynamics_lowest = T(-22.104816892742838566572717964969896);
 
     // The compiled designers (src/dynamics_design.cpp): design-time arithmetic in double, and
-    // the checks of a spec its requirements name. `make()` rounds to S and checks what rounding
+    // the checks of a spec its requirements name. `from_spec()` rounds to S and checks what rounding
     // can break.
 
     /// A compressor's numbers in double, or why there are none.
@@ -406,7 +406,7 @@ namespace detail {
                 n.hold};
     }
 
-    /// A dynamics design: its numbers, made by `make()` from a spec or checked from a
+    /// A dynamics design: its numbers, made by `from_spec()` from a spec or checked from a
     /// table. `Numbers` is the numbers' template, `Spec` the spec, `Of` the designer.
     template <typename S, template <typename> class Numbers, typename Spec,
               expected<Numbers<double>, status> (*Of)(const Spec&) noexcept>
@@ -419,10 +419,10 @@ namespace detail {
       public:
         using value_type   = dynamics_value_t<S>; ///< what its numbers are held in
         using numbers_type = Numbers<value_type>; ///< the numbers
-        using spec_type    = Spec;                ///< what make() takes
+        using spec_type    = Spec;                ///< what from_spec() takes
 
         /// The design for `spec`, or the status its requirements name. Outside the audio path.
-        static expected<dynamics_design, status> make(const spec_type& spec) noexcept {
+        static expected<dynamics_design, status> from_spec(const spec_type& spec) noexcept {
             const expected<Numbers<double>, status> exact = Of(spec);
             if (!exact) {
                 return unexpected(exact.error());

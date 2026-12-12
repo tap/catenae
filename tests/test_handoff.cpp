@@ -22,6 +22,7 @@
 #include "catenae/compiler.h"
 #include "catenae/handoff.h"
 #include "catenae/junction_traits.h"
+#include "catenae_test/audio_path.h"
 #include "catenae_test/check_trap.h"
 
 namespace {
@@ -29,7 +30,7 @@ namespace {
     using link_t  = catenae::handoff<float, 1, 1024, 128, 64>;
     using state_t = link_t::state;
 
-    /// One producer and one consumer of 64-frame blocks, run by hand on one thread: frames are
+    /// One producer and one consumer of 64-frame buffers, run by hand on one thread: frames are
     /// numbered from 1, so a frame's value says when it was pushed.
     class bench {
       public:
@@ -639,7 +640,8 @@ namespace {
                     block[2 * i]     = static_cast<float>(next + i);
                     block[2 * i + 1] = -block[2 * i];
                 }
-                next += link.push(*st, catenae::span<const float>(block)); // what was refused is sent again
+                next += catenae_test::on_audio_path(
+                    [&]() noexcept { return link.push(*st, catenae::span<const float>(block)); });
             }
             done.store(true);
         });
@@ -655,7 +657,8 @@ namespace {
         std::size_t               order = 0;
         std::size_t               pulls = 0;
         while (!done.load()) {
-            const std::size_t got = link.pull(*st, catenae::span<float>(out));
+            const std::size_t got =
+                catenae_test::on_audio_path([&]() noexcept { return link.pull(*st, catenae::span<float>(out)); });
             for (std::size_t i = 0; i < got; ++i) {
                 torn += out[2 * i + 1] < -out[2 * i] || out[2 * i + 1] > -out[2 * i] ? 1u : 0u;
                 order += out[2 * i] > last ? 0u : 1u;
@@ -663,7 +666,7 @@ namespace {
             }
             real += got;
             if (++pulls % 5000 == 0) {
-                link.restart(*st); // the consumer's restart, while the producer runs
+                catenae_test::on_audio_path([&]() noexcept { link.restart(*st); }); // the consumer's restart
             }
         }
         producer.join();

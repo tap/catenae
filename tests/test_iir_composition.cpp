@@ -1,6 +1,6 @@
 /// @file test_iir_composition.cpp
 /// @brief The recursive half-bands and the guard band filter in a chain with each other and with
-/// the FIR stages (include/catenae/iir_halfband.h, guard_band.h): the same bits for any chunking,
+/// the FIR stages (include/catenae/iir_halfband.h, guard_band.h): the same bits for any split into calls,
 /// silence after the chain's tail, the exact latency an all-FIR chain keeps with the linear form,
 /// the nominal latency a recursion leaves, and the offering table's latencies.
 //
@@ -86,55 +86,55 @@ namespace {
         using named_fir = piped<catenae::down_by8<S, Ch, Profile>, guard<half_band_kind::fir>>;
     };
 
-    // ---- Chunking ------------------------------------------------------------------------------
+    // ---- Splits into calls ---------------------------------------------------------------------
 
-    /// One input in a single call, and in chunks of 1, 5, 64 and 129 frames: the same bits.
+    /// One input in a single call, and in calls of 1, 5, 64 and 129 frames: the same bits.
     template <typename Chain>
-    void chunking_is_bit_identical(std::size_t frames) {
+    void splitting_is_bit_identical(std::size_t frames) {
         using v                  = typename Chain::input_port::value_type;
         constexpr std::size_t ch = m::instance<Chain>::in_channels;
         const std::size_t     n  = frames / k_shorter;
         const std::vector<v>  x  = m::noise<v>(n * ch, 0x2468u);
         m::instance<Chain>    whole;
         const std::vector<v>  ref = whole.run(x);
-        for (const std::size_t chunk : {std::size_t{1}, std::size_t{5}, std::size_t{64}, std::size_t{129}}) {
+        for (const std::size_t per_call : {std::size_t{1}, std::size_t{5}, std::size_t{64}, std::size_t{129}}) {
             m::instance<Chain> c;
             std::vector<v>     y;
-            for (std::size_t at = 0; at < n; at += chunk) {
-                const std::size_t take = std::min(chunk, n - at);
+            for (std::size_t at = 0; at < n; at += per_call) {
+                const std::size_t take = std::min(per_call, n - at);
                 std::vector<v>    part(c.outputs_for(take) * ch);
                 ASSERT_EQ(c.process(x.data() + at * ch, take, part.data()) * ch, part.size());
                 y.insert(y.end(), part.begin(), part.end());
             }
-            ASSERT_EQ(y.size(), ref.size()) << "chunk " << chunk;
+            ASSERT_EQ(y.size(), ref.size()) << "calls of " << per_call;
             EXPECT_TRUE(std::equal(y.begin(), y.end(), ref.begin(),
                                    [](v a, v b) { return std::memcmp(&a, &b, sizeof(v)) == 0; }))
-                << "chunk " << chunk;
+                << "calls of " << per_call;
         }
     }
 
     template <typename S, typename Profile, guard_phase Form>
-    void mixed_chains_chunk_alike() {
+    void mixed_chains_split_alike() {
         using chains = mixed<S, 2, Profile, Form>;
-        chunking_is_bit_identical<typename chains::up>(300);
-        chunking_is_bit_identical<typename chains::down>(900);
-        chunking_is_bit_identical<typename chains::fir_up>(300);
-        chunking_is_bit_identical<typename chains::fir_down>(600);
-        chunking_is_bit_identical<typename chains::near_linear_up>(300);
-        chunking_is_bit_identical<typename chains::cascade>(1600);
-        chunking_is_bit_identical<typename chains::named_fir>(1600);
+        splitting_is_bit_identical<typename chains::up>(300);
+        splitting_is_bit_identical<typename chains::down>(900);
+        splitting_is_bit_identical<typename chains::fir_up>(300);
+        splitting_is_bit_identical<typename chains::fir_down>(600);
+        splitting_is_bit_identical<typename chains::near_linear_up>(300);
+        splitting_is_bit_identical<typename chains::cascade>(1600);
+        splitting_is_bit_identical<typename chains::named_fir>(1600);
     }
 
-    // SampleRateTap's iir_composition_test.MixedChainsAreBitIdenticalForAnyChunking; balanced too,
+    // SampleRateTap's iir_composition_test.MixedChainsAreBitIdenticalForAnySplit; balanced too,
     // whose Q15 linear form runs a Q15 row two taps longer than the double row.
     // @relation(CAT-IIR-HALFBAND-001, CAT-GUARD-BAND-001, scope=function)
-    TYPED_TEST(iir_composition_formats, MixedChainsAreBitIdenticalForAnyChunking) {
-        mixed_chains_chunk_alike<TypeParam, catenae::economy, guard_phase::nonlinear>();
-        mixed_chains_chunk_alike<TypeParam, catenae::balanced, guard_phase::nonlinear>();
-        mixed_chains_chunk_alike<TypeParam, catenae::transparent, guard_phase::nonlinear>();
-        mixed_chains_chunk_alike<TypeParam, catenae::economy, guard_phase::linear>();
-        mixed_chains_chunk_alike<TypeParam, catenae::balanced, guard_phase::linear>();
-        mixed_chains_chunk_alike<TypeParam, catenae::transparent, guard_phase::linear>();
+    TYPED_TEST(iir_composition_formats, MixedChainsAreBitIdenticalForAnySplit) {
+        mixed_chains_split_alike<TypeParam, catenae::economy, guard_phase::nonlinear>();
+        mixed_chains_split_alike<TypeParam, catenae::balanced, guard_phase::nonlinear>();
+        mixed_chains_split_alike<TypeParam, catenae::transparent, guard_phase::nonlinear>();
+        mixed_chains_split_alike<TypeParam, catenae::economy, guard_phase::linear>();
+        mixed_chains_split_alike<TypeParam, catenae::balanced, guard_phase::linear>();
+        mixed_chains_split_alike<TypeParam, catenae::transparent, guard_phase::linear>();
     }
 
     // ---- The tail ------------------------------------------------------------------------------
@@ -310,16 +310,16 @@ namespace {
     };
 
     // @relation(CAT-IIR-CASCADE-003, CAT-GUARD-BAND-001, scope=function)
-    TYPED_TEST(iir_composition_formats, AnAllRecursiveChainChunksAlikeAndFallsSilent) {
+    TYPED_TEST(iir_composition_formats, AnAllRecursiveChainSplitsAlikeAndFallsSilent) {
         using s      = TypeParam;
         using stereo = all_recursive<s, 2, catenae::economy, iir_phase::nonlinear>;
         using near   = all_recursive<s, 2, catenae::transparent, iir_phase::near_linear>;
         static_assert(stereo::up::rate_ratio.up == 6 && stereo::up::rate_ratio.down == 1, "8 to 48 kHz");
         static_assert(stereo::down::rate_ratio.up == 1 && stereo::down::rate_ratio.down == 6, "48 to 8 kHz");
-        chunking_is_bit_identical<typename stereo::up>(300);
-        chunking_is_bit_identical<typename stereo::down>(1800);
-        chunking_is_bit_identical<typename near::up>(300);
-        chunking_is_bit_identical<typename near::down>(1800);
+        splitting_is_bit_identical<typename stereo::up>(300);
+        splitting_is_bit_identical<typename stereo::down>(1800);
+        splitting_is_bit_identical<typename near::up>(300);
+        splitting_is_bit_identical<typename near::down>(1800);
         using mono      = all_recursive<s, 1, catenae::economy, iir_phase::nonlinear>;
         using near_mono = all_recursive<s, 1, catenae::transparent, iir_phase::near_linear>;
         silent_after_the_tail<typename mono::up>(120);

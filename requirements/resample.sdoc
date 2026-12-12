@@ -24,7 +24,7 @@ any sizes.
 THEN: >>>
 Each machine is the formula its card writes, y[n] = sum_k x[floor(n M / L) - k] h[(n M mod L) + k
 L] with x[< 0] = 0: in double bit for bit against the reference summed in the card's order, every
-channel alike; float within its stated floor of double; and the same bits for any chunking.
+channel alike; float within its stated floor of double; and the same bits for any split into calls.
 <<<
 RATIONALE: >>>
 The order of summation is part of the numeric design, fixed before a floor is recorded. Double and

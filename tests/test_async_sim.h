@@ -1,6 +1,6 @@
 /// @file test_async_sim.h
 /// @brief Two clocks on one thread for the asynchronous converter's battery: a producer pushing
-/// blocks at the input clock and a consumer pulling at the output clock, directly or through
+/// buffers at the input clock and a consumer pulling at the output clock, directly or through
 /// `feeding` and `fed_by`, whichever clock is due next running.
 //
 // Copyright 2026 Timothy Place
@@ -42,7 +42,7 @@ namespace catenae_test {
             std::size_t           starved;   ///< fed_by's starved frames after the first real one
         };
 
-        /// The beat of `push`-frame blocks against the pulls at `ppm`, in seconds: push / (ppm rate).
+        /// The beat of `push`-frame buffers against the pulls at `ppm`, in seconds: push / (ppm rate).
         inline double beat_seconds(std::size_t push, double ppm) noexcept {
             return static_cast<double>(push) / (std::fabs(ppm) * 1e-6 * rate);
         }
@@ -53,7 +53,7 @@ namespace catenae_test {
             return static_cast<double>(st.head - st.tail + st.resampler.staged_frames - st.resampler.staged_read);
         }
 
-        /// `push`-frame blocks of a constant pushed at 48 kHz (1 + ppm 1e-6), pulls of `pulls` in
+        /// `push`-frame buffers of a constant pushed at 48 kHz (1 + ppm 1e-6), pulls of `pulls` in
         /// turn at 48 kHz, for `seconds`; the estimate averaged over the last `average` seconds.
         template <typename J>
         outcome direct(const J& j, std::size_t push, const std::vector<std::size_t>& pulls, double ppm, double seconds,
@@ -114,15 +114,15 @@ namespace catenae_test {
             auto st                 = std::make_unique<catenae::fed_by_state<chain_t>>();
             auto ws                 = std::make_unique<catenae::fed_by_workspace<chain_t, MaxRequest>>();
             reset(chain, *st);
-            // In blocks of the junction's largest push: what one block writes, the junction takes.
-            constexpr auto feed = catenae::with_block<J::largest_push>(catenae::gain<float, c>{1.0f, 0});
+            // In chunks of the junction's largest push: what one chunk writes, the junction takes.
+            constexpr auto feed = catenae::with_chunk<J::largest_push>(catenae::gain<float, c>{1.0f, 0});
             using feed_t        = decltype(feed);
             auto fst            = std::make_unique<catenae::feeding_state<feed_t>>();
             auto fws            = std::make_unique<catenae::feeding_workspace<feed_t>>();
             feed.reset(*fst);
             const std::vector<float> in(push * c, 0.5f);
             // Room for twice the request, of which a span of the request is passed: inlined here,
-            // GCC 13 reads a block stage's copy of a whole block as overflowing a request's worth.
+            // GCC 13 reads a segmented stage's copy of a whole group as overflowing a request's worth.
             std::vector<float> out(2 * request * c);
             const double       in_rate  = rate * (1.0 + ppm * 1e-6);
             const double       out_rate = rate * chain_t::rate_ratio.up / chain_t::rate_ratio.down;

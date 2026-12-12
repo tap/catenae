@@ -1,5 +1,5 @@
 /// @file window.h
-/// @brief The windows of `stft` and `istft`: five named in the core, Kaiser's by `make()`, and their view.
+/// @brief The windows of `stft` and `istft`: five named in the core, Kaiser's by `from_spec()`, and their view.
 ///
 /// A window is periodic, of length N, and symmetric, so of w[0] to w[N - 1] only w[0] to w[N/2] are
 /// stored. With t = 2 pi n / N, Hann is 0.5 - 0.5 cos t; square-root Hann sin(t / 2); Hamming
@@ -11,7 +11,7 @@
 /// from integers, exact at a power of two and rounded once at another length. The cosines are the
 /// FFT's own, from integer arithmetic, and each sum is written in 1 - cos so that no term cancels,
 /// computed in double and rounded to S once: the same bits on every target, from a table or from
-/// `make()`. Kaiser's I0 is its power series in double, the FIR designer's, and its argument a
+/// `from_spec()`. Kaiser's I0 is its power series in double, the FIR designer's, and its argument a
 /// square root, so it rests on IEEE arithmetic alone. A `window_design<S, N>` is the view of its
 /// N/2 + 1 values a stage holds, so a window made into a caller's storage must outlive the stages
 /// that hold it.
@@ -20,13 +20,13 @@
 /// |-------------|----------------------------------------------------------------------------------------------------|
 /// | Windows     | periodic, of length N, symmetric, w[n] = w[N - n]: w[0] to w[N/2] are stored                       |
 /// | Named       | `window::hann`, `sqrt_hann`, `hamming`, `blackman`, `blackman_harris`                              |
-/// | Kaiser      | `window::kaiser{beta}`, beta from 0 to 50, made by `make()`                                        |
+/// | Kaiser      | `window::kaiser{beta}`, beta from 0 to 50, made by `from_spec()`                                   |
 /// | Lengths     | `window_accepts<S>`: a power of two from 16 to 65536, in every format                              |
 /// | Set         | float and double also the FFT's set from 24 to 16384: 2^k times 3, 5 or 15, a multiple of 8        |
 /// | Constants   | `window_tables<S, Shape, N>` where `window_accepts_constant<S>(N)`: those lengths to 8192          |
-/// | Make        | `make(shape, table)`, `make(window::kaiser{beta}, table)`: into the caller's N/2 + 1 values        |
+/// | Made        | `from_spec(shape, table)`, `from_spec(window::kaiser{beta}, table)`: N/2 + 1 values, the caller's  |
 /// | Table       | `from_table(half)`, checked in S: finite, w[0] not negative, every other value above 0             |
-/// | Rejects     | `make()`: `status::invalid_argument` for a beta NaN, infinite or negative; `out_of_range` above 50 |
+/// | Rejects     | `from_spec()`: `invalid_argument` for a beta NaN, infinite or negative; `out_of_range` above 50    |
 /// | Fixed point | the double rounded half away from zero; 1.0 at the largest value, past w[0] at least one LSB       |
 /// | Formats     | float, double, q15 and q31                                                                         |
 /// | Limits      | none                                                                                               |
@@ -84,7 +84,7 @@ namespace window {
     inline constexpr named<window_shape::blackman>        blackman{};        ///< Blackman
     inline constexpr named<window_shape::blackman_harris> blackman_harris{}; ///< Blackman-Harris
 
-    /// Kaiser's window of parameter beta, made by `make()`.
+    /// Kaiser's window of parameter beta, made by `from_spec()`.
     struct kaiser {
         double beta; ///< 0 is the rectangle; larger is narrower and lower in its sidelobes
     };
@@ -95,7 +95,7 @@ namespace window {
 /// The shortest window with a constant.
 inline constexpr std::size_t window_min_size = 16;
 
-/// The longest window with a constant; `make()` builds a longer one.
+/// The longest window with a constant; `from_spec()` builds a longer one.
 inline constexpr std::size_t window_max_table_size = 8192;
 
 
@@ -137,7 +137,7 @@ struct window_tables {
                   "catenae: a window's constant is float, double, q15 or q31");
     static_assert(window_accepts_constant<S>(N),
                   "catenae: a named window's constant is a power of two from 16 to 8192, or in float and double "
-                  "2^k times 3, 5 or 15 from 24 to 8192, a multiple of 8; make() builds another");
+                  "2^k times 3, 5 or 15 from 24 to 8192, a multiple of 8; from_spec() builds another");
     static const std::array<storage_t<S>, N / 2 + 1> values; ///< w[0] to w[N/2]
 };
 
@@ -266,7 +266,7 @@ CATENAE_BEGIN_FFT_NAMESPACE
 
 
 /// A periodic window of length N in S: a view of its N/2 + 1 values, from a named
-/// window's constant, `make()` or a checked table.
+/// window's constant, `from_spec()` or a checked table.
 template <typename S, std::size_t N>
 class window_design {
     static_assert(std::is_same<S, float>::value || std::is_same<S, double>::value || std::is_same<S, q15>::value
@@ -289,13 +289,14 @@ class window_design {
 
     /// A named window at any length into the caller's table: the constant's bits.
     /// Outside the audio path.
-    static window_design make(window_shape shape, span<value_type, half_size> table) noexcept {
+    static window_design from_spec(window_shape shape, span<value_type, half_size> table) noexcept {
         detail::fill_window(shape, N, span<value_type>(table));
         return window_design(table_type(table));
     }
 
     /// Kaiser's window into the caller's table (the card's statuses). Outside the audio path.
-    static expected<window_design, status> make(window::kaiser kaiser, span<value_type, half_size> table) noexcept {
+    static expected<window_design, status> from_spec(window::kaiser              kaiser,
+                                                     span<value_type, half_size> table) noexcept {
         const double beta = kaiser.beta;
         if (!(beta >= 0.0 && beta <= std::numeric_limits<double>::max())) {
             return unexpected(status::invalid_argument);
@@ -332,7 +333,7 @@ class window_design {
     static constexpr table_type table_of() noexcept {
         static_assert(window_accepts_constant<S>(N),
                       "catenae: a named window's constant is a power of two from 16 to 8192, or in float and "
-                      "double 2^k times 3, 5 or 15 from 24 to 8192, a multiple of 8; make() builds another");
+                      "double 2^k times 3, 5 or 15 from 24 to 8192, a multiple of 8; from_spec() builds another");
         return table_type(window_tables<S, Shape, N>::values);
     }
 

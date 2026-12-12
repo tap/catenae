@@ -107,12 +107,12 @@ struct analyzer_traits;
 enum class tail : std::uint8_t;
 template <typename State, typename Workspace>
 struct memory;
-template <std::size_t Block, typename... Stages>
+template <std::size_t Chunk, typename... Stages>
 class chain_body;
 template <typename... Stages>
 class chain;
-template <std::size_t Block, typename... Stages>
-class blocked_chain;
+template <std::size_t Chunk, typename... Stages>
+class chunked_chain;
 template <typename Config>
 class steady;
 

@@ -126,13 +126,13 @@ namespace {
         EXPECT_TRUE(catenae_test::reset_ignores_storage(plate));
         EXPECT_TRUE(catenae_test::counts_are_exact(plate));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(plate, false));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(plate));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(plate));
         const small_plate<sample, 16> late(cn::plate_design<sample>::paper(2000)
                                                .with_predelay(7)
                                                .with_decay(sample(0.85))
                                                .with_output(cn::plate_return::mid));
         EXPECT_TRUE(catenae_test::reset_ignores_storage(late));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(late));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(late));
         static_assert(sizeof(small_plate<sample>) <= 512, "a stage's configuration is at most 512 bytes");
     }
 

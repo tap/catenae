@@ -11,7 +11,7 @@
 
 namespace {
 
-    // float's worst floor against double over the 90 rows, a fraction of the block's peak, measured on x86-64
+    // float's worst floor against double over the 90 rows, a fraction of the output's peak, measured on x86-64
     // (GCC 13, the battery's contraction off) and pinned at twice.
     // @relation(CAT-BRIDGE-CHAIN-003, scope=function)
     TEST(bridge_chain_reference, BalancedReproducesItsPins) {

@@ -89,7 +89,7 @@ namespace detail {
 
         using rows = std::array<typename arith::coeff1, k_count>;
 
-        static constexpr rows make() noexcept {
+        static constexpr rows build() noexcept {
             rows r{};
             for (std::size_t i = 0; i < k_count; ++i) {
                 r[i] = arith::make_coeff1(Design::coefficients[i]);
@@ -97,7 +97,7 @@ namespace detail {
             return r;
         }
 
-        static constexpr rows k_value = make();
+        static constexpr rows k_value = build();
     };
 
     /// The near-linear third-band: path 1's allpass then path 2's, each its second-order sections
@@ -118,7 +118,7 @@ namespace detail {
             std::array<typename arith::coeff1, k_n1[0] + k_n1[1]>       first;
         };
 
-        static constexpr rows make() noexcept {
+        static constexpr rows build() noexcept {
             rows        r{};
             std::size_t at     = 0;
             std::size_t second = 0;
@@ -134,7 +134,7 @@ namespace detail {
             return r;
         }
 
-        static constexpr rows k_value = make();
+        static constexpr rows k_value = build();
     };
 
 } // namespace detail

@@ -67,7 +67,7 @@ namespace detail {
     template <>
     struct unit_format<unit::octaves> {
         static constexpr bool k_is_unit = true;
-        using type                      = fixed<std::int32_t, 24>; // Q7.24
+        using type                      = q7_24;
     };
 
     template <>

@@ -485,18 +485,18 @@ namespace {
             EXPECT_TRUE(catenae_test::reset_ignores_storage(*loop));
             EXPECT_TRUE(catenae_test::counts_are_exact(*loop));
             EXPECT_TRUE(catenae_test::arrival_numbers_hold(*loop, true));
-            EXPECT_TRUE(catenae_test::chunking_is_bit_exact(*loop));
+            EXPECT_TRUE(catenae_test::splitting_is_bit_exact(*loop));
         }
         EXPECT_TRUE(catenae_test::reset_ignores_storage(with_aux));
         EXPECT_TRUE(catenae_test::counts_are_exact(with_aux));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(with_aux));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(with_aux));
         // A guarded double loop's state is 33 kB, which a driver holds on the stack: past the M4's
         // and the M33's 64 kB with the harness's frames, so there in float alone.
         if (std::is_same<sample, float>::value || CATENAE_TEST_CANCELLER_LONG) {
             const guarded_t guarded_loop{{21u, true}, guarded<sample>(), weighted<sample>()};
             EXPECT_TRUE(catenae_test::reset_ignores_storage(guarded_loop));
             EXPECT_TRUE(catenae_test::counts_are_exact(guarded_loop));
-            EXPECT_TRUE(catenae_test::chunking_is_bit_exact(guarded_loop));
+            EXPECT_TRUE(catenae_test::splitting_is_bit_exact(guarded_loop));
         }
     }
 
@@ -669,7 +669,7 @@ namespace {
             EXPECT_TRUE(catenae_test::reset_ignores_storage(loop));
             EXPECT_TRUE(catenae_test::counts_are_exact(loop));
             EXPECT_TRUE(catenae_test::arrival_numbers_hold(loop, true));
-            EXPECT_TRUE(catenae_test::chunking_is_bit_exact(loop));
+            EXPECT_TRUE(catenae_test::splitting_is_bit_exact(loop));
             memory<loop_t>           m(loop);
             const std::vector<float> in   = noise<float>(16 * 60, 15);
             const std::vector<float> out  = run_in(loop, m, in, 7);
@@ -677,14 +677,15 @@ namespace {
             EXPECT_EQ(frames_differing(out, hand, 1), 0u);
         }
         {
-            using forward_t = decltype(weighted<float>() | catenae_fixtures::block_stage<1, 8>{});
+            using forward_t = decltype(weighted<float>() | catenae_fixtures::segmented_stage<1, 8>{});
             using loop_t    = catenae::feedback_loop<small_canceller<float>, forward_t, 40>;
-            static_assert(catenae::stage_traits<forward_t>::input_group == 8, "a block stage");
-            const loop_t loop{{21u, true}, small<float>(), weighted<float>() | catenae_fixtures::block_stage<1, 8>{}};
+            static_assert(catenae::stage_traits<forward_t>::input_group == 8, "a segmented stage");
+            const loop_t loop{
+                {21u, true}, small<float>(), weighted<float>() | catenae_fixtures::segmented_stage<1, 8>{}};
             EXPECT_TRUE(catenae_test::reset_ignores_storage(loop));
             EXPECT_TRUE(catenae_test::counts_are_exact(loop));
             EXPECT_TRUE(catenae_test::arrival_numbers_hold(loop, true));
-            EXPECT_TRUE(catenae_test::chunking_is_bit_exact(loop));
+            EXPECT_TRUE(catenae_test::splitting_is_bit_exact(loop));
             memory<loop_t>           m(loop);
             const std::vector<float> in   = noise<float>(16 * 60, 16);
             const std::vector<float> out  = run_in(loop, m, in, 7);

@@ -230,14 +230,14 @@ namespace {
 
     template <typename S, std::size_t Order>
     catenae::biquad_design<S, Order / 2> butterworth_at(double fc) {
-        const auto d = catenae::butterworth_design<S, Order>::make(fc);
+        const auto d = catenae::butterworth_design<S, Order>::from_spec(catenae::butterworth_spec{fc});
         EXPECT_TRUE(d.has_value()) << Order << " at " << fc;
         return *d;
     }
 
     template <typename S>
     catenae::biquad_design<S> cookbook(biquad_response r, double f0, double q, double g = 0.0) {
-        const auto d = catenae::biquad_design<S>::make({r, f0, q, g});
+        const auto d = catenae::biquad_design<S>::from_spec({r, f0, q, g});
         EXPECT_TRUE(d.has_value()) << static_cast<int>(r) << " at " << f0 << " Q " << q << " " << g << " dB";
         return *d;
     }
@@ -382,7 +382,7 @@ namespace {
         EXPECT_LT(clamped31, trials * 3 / 4);
     }
 
-    /// The block kernel against the frame kernel, wrapping or saturating.
+    /// `biquad_fixed_block` against the frame kernel, wrapping or saturating.
     template <typename S, bool Saturate>
     void block_is_frames() {
         using raw                        = catenae::storage_t<S>;
@@ -405,7 +405,7 @@ namespace {
         for (std::uint32_t seed = 1; seed <= 4; ++seed) {
             std::vector<joint>             zb(ch * histories);
             std::vector<raw>               got(in.size());
-            const std::vector<std::size_t> parts = catenae_test::chunks(frames, 97, seed);
+            const std::vector<std::size_t> parts = catenae_test::splits(frames, 97, seed);
             std::size_t                    at    = 0;
             for (const std::size_t n : parts) {
                 cd::biquad_fixed_block<raw, 4, ch, Saturate>(rows, k, zb.data(), in.data() + at * ch, n,
@@ -471,7 +471,7 @@ namespace {
     // ---- The stage ----
 
     // @relation(CAT-BIQUAD-006, scope=function)
-    TYPED_TEST(fixed_formats, TheStageRunsTheKernelInAnyChunkingAndInPlace) {
+    TYPED_TEST(fixed_formats, TheStageRunsTheKernelInAnySplitAndInPlace) {
         using raw                                      = catenae::storage_t<TypeParam>;
         constexpr std::size_t                   ch     = 2;
         const auto                              design = butterworth_at<TypeParam, 4>(0.1);
@@ -499,9 +499,9 @@ namespace {
         EXPECT_TRUE(catenae_test::reset_ignores_storage(one));
         EXPECT_TRUE(catenae_test::counts_are_exact(one));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(one, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(one));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(one));
         EXPECT_TRUE(catenae_test::reset_ignores_storage(eighth));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(eighth));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(eighth));
     }
 
     // @relation(CAT-BIQUAD-006, scope=function)
@@ -660,7 +660,7 @@ namespace {
         }
         std::vector<std::int16_t> out(in.size());
         static_cast<void>(stage.run(st, ws, catenae::span<const std::int16_t>(in), catenae::span<std::int16_t>(out)));
-        // The tail runs through one block of zeros at a time: 1.1 million frames would not fit the
+        // The tail runs through one buffer of zeros at a time: 1.1 million frames would not fit the
         // emulated boards' heap whole.
         const std::size_t               total = stage.tail_frames() + 20000;
         const std::vector<std::int16_t> zeros(4096, 0);
@@ -1203,11 +1203,12 @@ namespace {
     // @relation(CAT-BIQUAD-DESIGN-007, scope=function)
     TYPED_TEST(fixed_formats, MakeRefusesAGainOf4AndChoosesTheLeastShift) {
         using design = catenae::biquad_design<TypeParam>;
-        EXPECT_TRUE(design::make({biquad_response::peaking, 0.05, 1.0, 12.0}).has_value());
-        EXPECT_EQ(design::make({biquad_response::peaking, 0.05, 1.0, 12.05}).error(), catenae::status::out_of_range);
+        EXPECT_TRUE(design::from_spec({biquad_response::peaking, 0.05, 1.0, 12.0}).has_value());
+        EXPECT_EQ(design::from_spec({biquad_response::peaking, 0.05, 1.0, 12.05}).error(),
+                  catenae::status::out_of_range);
         // A skirt's peak gain is its Q: refused from 4, either side of the edge.
-        EXPECT_TRUE(design::make({biquad_response::bandpass_skirt, 0.1, 3.99, 0.0}).has_value());
-        EXPECT_EQ(design::make({biquad_response::bandpass_skirt, 0.1, 4.01, 0.0}).error(),
+        EXPECT_TRUE(design::from_spec({biquad_response::bandpass_skirt, 0.1, 3.99, 0.0}).has_value());
+        EXPECT_EQ(design::from_spec({biquad_response::bandpass_skirt, 0.1, 4.01, 0.0}).error(),
                   catenae::status::out_of_range);
         // The high shelf's b1 passes -2 long before its gain nears the limit: its shift takes it.
         EXPECT_EQ(cookbook<TypeParam>(biquad_response::high_shelf, 0.03, 0.7071, 1.0).gain_shift(), 0);
@@ -1217,11 +1218,13 @@ namespace {
         EXPECT_EQ((butterworth_at<TypeParam, 16>(0.1).gain_shift()), 0);
         // The frequency bounds are the format's.
         const double low = catenae::min_frequency<TypeParam>;
-        EXPECT_EQ((catenae::butterworth_design<TypeParam, 4>::make(low * 0.999).error()),
+        EXPECT_EQ(
+            (catenae::butterworth_design<TypeParam, 4>::from_spec(catenae::butterworth_spec{low * 0.999}).error()),
+            catenae::status::out_of_range);
+        EXPECT_EQ((catenae::butterworth_design<TypeParam, 4>::from_spec(catenae::butterworth_spec{0.5 - low * 0.999})
+                       .error()),
                   catenae::status::out_of_range);
-        EXPECT_EQ((catenae::butterworth_design<TypeParam, 4>::make(0.5 - low * 0.999).error()),
-                  catenae::status::out_of_range);
-        EXPECT_TRUE((catenae::butterworth_design<TypeParam, 4>::make(low).has_value()));
+        EXPECT_TRUE((catenae::butterworth_design<TypeParam, 4>::from_spec(catenae::butterworth_spec{low}).has_value()));
     }
 
     /// The largest |partial i| of double rows on a dense grid over [0, 1/2], refined by halving
@@ -1340,8 +1343,8 @@ namespace {
         // examples/fixed_point.h: the 20 Hz high-pass at 48 kHz, its float row within a float ulp
         // and its q31 row within an LSB where another libm rounds the double design otherwise.
         const catenae::biquad_spec spec{biquad_response::highpass, 20.0 / 48000.0, 0.7071067811865476, 0.0};
-        const auto                 f = catenae::biquad_design<float, 1>::make(spec);
-        const auto                 q = catenae::biquad_design<catenae::q31, 1>::make(spec);
+        const auto                 f = catenae::biquad_design<float, 1>::from_spec(spec);
+        const auto                 q = catenae::biquad_design<catenae::q31, 1>::from_spec(spec);
         ASSERT_TRUE(f.has_value() && q.has_value());
         for (std::size_t j = 0; j < 5; ++j) {
             const float t = example::rumble.table()[0][j];
@@ -1360,7 +1363,7 @@ namespace {
             EXPECT_NEAR(pair->latency_deviation, made.latency_deviation, 1e-3f);
         }
         // In q15 the same spec is below its lowest frequency.
-        const auto h = catenae::biquad_design<catenae::q15, 1>::make(spec);
+        const auto h = catenae::biquad_design<catenae::q15, 1>::from_spec(spec);
         ASSERT_FALSE(h.has_value());
         EXPECT_EQ(h.error(), catenae::status::out_of_range);
     }

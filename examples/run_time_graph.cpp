@@ -67,7 +67,7 @@ namespace example::run_time {
     void graph::process(const float* in, float* out, std::size_t frames) noexcept {
         const float* from = in;
         for (std::size_t i = 0; i < m_count; ++i) {
-            m_nodes[i]->process(from, out, frames); // an indirect call per node per block
+            m_nodes[i]->process(from, out, frames); // an indirect call per node per buffer
             from = out;
         }
     }

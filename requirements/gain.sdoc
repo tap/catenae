@@ -37,7 +37,7 @@ last, so rounding does not carry from frame to frame and the ramp ends on the go
 
 [REQUIREMENT]
 UID: CAT-GAIN-003
-TITLE: Any chunking
+TITLE: Any split into calls
 KIND: Promise
 WHEN: The input is cut into calls of any sizes, a ramp that spans calls included.
 THEN: The output is the same.
@@ -60,7 +60,7 @@ that the two buffers are one or apart, so both are checked where the buffers ent
 UID: CAT-GAIN-005
 TITLE: Fixed point
 KIND: Promise
-WHEN: The format is q15, q31 or Q4.27.
+WHEN: The format is q15, q31, Q4.27 or Q7.24.
 THEN: >>>
 A sample times a Q4.27 level is x g / 2^27, rounded once, half up, and saturated; unity is the
 input bit for bit; and the ramp is the one above in integers, its step (goal - start) / R in 64
@@ -68,7 +68,8 @@ bits truncated toward zero, so frame R is still the goal exactly.
 <<<
 RATIONALE: >>>
 One rounding of the exact 64-bit product keeps each sample within half an LSB of x g. A Q4.27
-level reaches just under 16, +24.08 dB, whatever the sample's format.
+level reaches just under 16, +24.08 dB, whatever the sample's format: in Q7.24, a control of
+octaves, a depth of up to 16 octaves for each octave of the signal.
 <<<
 
 [REQUIREMENT]

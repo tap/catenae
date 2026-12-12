@@ -16,7 +16,7 @@ stages between the two layouts, a copy bit for bit.
 UID: CAT-LAYOUT-001
 TITLE: Between the layouts
 KIND: Promise
-WHEN: ``deinterleave`` or ``interleave`` runs over a block, in any of its formats.
+WHEN: ``deinterleave`` or ``interleave`` runs over a buffer, in any of its formats.
 THEN: >>>
 ``deinterleave`` writes interleaved value f x Ch + c as channel c's value f, ``interleave`` the
 reverse, so one after the other gives back their input bit for bit.

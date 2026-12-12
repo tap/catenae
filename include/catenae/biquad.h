@@ -1,7 +1,7 @@
 /// @file biquad.h
 /// @brief `biquad`: a cascade of biquad sections, run from a design that cannot fail to apply.
 ///
-/// A `biquad` runs each channel through a cascade of `Sections` biquad sections, a block at a
+/// A `biquad` runs each channel through a cascade of `Sections` biquad sections, a buffer at a
 /// time, from a `biquad_design` (`biquad_design.h`: the Audio EQ Cookbook's nine responses, an
 /// even-order Butterworth, or a checked table), held by value: an order-16 Butterworth in double
 /// is 320 bytes of coefficients. `butterworth` is the cascade of an even order. A floating format
@@ -15,7 +15,7 @@
 /// times its level, a quarter from a shift of 2 to 0; `ramped_biquad` with a ramp of 0 frames is
 /// the same jump with that history taken to the new shift. A recursion delays each frequency its
 /// own way, so the latency is not exact. In fixed point a joint has a word, 4 full scales in q15
-/// and 8 in q31: `make()` scales the sections so that no full-scale sine in the steady state takes
+/// and 8 in q31: `from_spec()` scales the sections so that no full-scale sine in the steady state takes
 /// one past 4, but a sine's onset at a low Q near +12 dB, a square wave, an input matched to a
 /// resonance or a redesign under a live signal can. Past it a joint wraps, by default
 /// (`biquad_overflow::unchecked`), or, with `biquad_overflow::saturates`, is clamped there, the
@@ -54,7 +54,6 @@
 #include "catenae/compiler.h"
 #include "catenae/detail/biquad_kernel.h"
 #include "catenae/detail/iir_fixed.h"
-#include "catenae/detail/made.h"
 #include "catenae/stage.h"
 
 CATENAE_BEGIN_NAMESPACE
@@ -103,10 +102,10 @@ class biquad : public one_to_one {
     explicit constexpr biquad(const design_type& design) noexcept
     : m_design(design) {}
 
-    /// The stage of the design `design_type::make(spec)` makes, one section from the cookbook,
+    /// The stage of the design `design_type::from_spec(spec)` makes, one section from the cookbook,
     /// or the designer's status. Outside the audio path.
-    static expected<biquad, status> make(const biquad_spec& spec) noexcept {
-        return detail::made<biquad>(design_type::make(spec));
+    static expected<biquad, status> from_spec(const biquad_spec& spec) noexcept {
+        return made<biquad>(design_type::from_spec(spec));
     }
 
     /// The design it runs.

@@ -112,8 +112,8 @@ namespace {
         EXPECT_EQ(std::memcmp(once.data(), same.data(), once.size() * sizeof(float)), 0);
         EXPECT_TRUE(catenae_test::counts_are_exact(s));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(s, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(s));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(catenae::sanitize<double, 3>{}));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(s));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(catenae::sanitize<double, 3>{}));
     }
 
 } // namespace

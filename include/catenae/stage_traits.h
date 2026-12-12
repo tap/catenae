@@ -334,7 +334,7 @@ namespace detail {
         }
     }
 
-    /// Whether max_outputs_for(n) is n, over the sizes a block is likely to be.
+    /// Whether max_outputs_for(n) is n, over the sizes a buffer is likely to be.
     template <typename T>
     constexpr bool max_outputs_is_identity() noexcept {
         if constexpr (k_is_detected<max_outputs_for_op, T>) {
@@ -444,7 +444,7 @@ struct stage_traits {
                   "catenae: a stage's controls is a control_list: of its control ports, or of control_at entries "
                   "where it holds stages");
     static_assert(
-        !(k_ports && k_storage) || detail::k_is_detected<detail::controls_op, T>
+        !(k_ports && k_storage) || has_controls || !publishing::k_list
             || detail::k_is_detected_exact<std::size_t, detail::run_op, T, state, workspace,
                                            typename input_port::input_view, typename output_port::output_view>,
         "catenae: a stage declares std::size_t run(state&, workspace&, input_view, output_view) "
@@ -530,8 +530,8 @@ struct stage_traits {
 };
 
 
-/// A const stage's contract is the stage's: `stage_traits<decltype(strip)>` for a `constexpr`
-/// chain `strip`, with no `std::remove_cv_t` (CAT-CHAIN-017).
+/// A const stage's contract is the stage's: `stage_traits<decltype(channel_strip)>` for a `constexpr`
+/// chain `channel_strip`, with no `std::remove_cv_t` (CAT-CHAIN-017).
 template <typename T>
 struct stage_traits<const T> : stage_traits<T> {};
 

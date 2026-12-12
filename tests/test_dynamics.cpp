@@ -37,14 +37,14 @@ namespace {
 
     template <typename S>
     catenae::compressor_design<S> compressor_of(double t, double r, double w, double a, double rel, double m) {
-        const auto d = catenae::compressor_design<S>::make({t, r, w, a, rel, m});
+        const auto d = catenae::compressor_design<S>::from_spec({t, r, w, a, rel, m});
         EXPECT_TRUE(d.has_value());
         return *d;
     }
 
     template <typename S>
     catenae::limiter_design<S> limiter_of(double t, double rel) {
-        const auto d = catenae::limiter_design<S>::make({t, rel});
+        const auto d = catenae::limiter_design<S>::from_spec({t, rel});
         EXPECT_TRUE(d.has_value());
         return *d;
     }
@@ -52,7 +52,7 @@ namespace {
     template <typename S>
     catenae::expander_design<S> expander_of(double t, double r, double w, double range, double a, std::uint32_t h,
                                             double rel) {
-        const auto d = catenae::expander_design<S>::make({t, r, w, range, a, h, rel});
+        const auto d = catenae::expander_design<S>::from_spec({t, r, w, range, a, h, rel});
         EXPECT_TRUE(d.has_value());
         return *d;
     }
@@ -299,7 +299,7 @@ namespace {
         EXPECT_TRUE(catenae_test::reset_ignores_storage(stage));
         EXPECT_TRUE(catenae_test::counts_are_exact(stage));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(stage, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(stage));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(stage));
     }
 
     // @relation(CAT-COMPRESSOR-002, scope=function)
@@ -496,7 +496,7 @@ namespace {
             EXPECT_TRUE(catenae_test::reset_ignores_storage(stage));
             EXPECT_TRUE(catenae_test::counts_are_exact(stage));
             EXPECT_TRUE(catenae_test::arrival_numbers_hold(stage, true));
-            EXPECT_TRUE(catenae_test::chunking_is_bit_exact(stage));
+            EXPECT_TRUE(catenae_test::splitting_is_bit_exact(stage));
         }
     }
 
@@ -659,7 +659,7 @@ namespace {
         EXPECT_TRUE(catenae_test::reset_ignores_storage(stage));
         EXPECT_TRUE(catenae_test::counts_are_exact(stage));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(stage, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(stage));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(stage));
         // In place.
         std::vector<TypeParam> io = in;
         {

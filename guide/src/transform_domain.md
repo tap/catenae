@@ -127,9 +127,9 @@ A host whose callback is a hop runs the region bare, 128 frames for 128.
 {{#include ../../examples/denoise.cpp:bare}}
 ```
 
-The same call with two arrays of 64 does not compile: "a fixed block must be a whole
+The same call with two arrays of 64 does not compile: "a fixed extent must be a whole
 number of the chain's input groups; wrap the chain in steady"
-(`tests/compile_fail/stft_fixed_block_half_hop.cpp`). A callback of any other size runs
+(`tests/compile_fail/stft_fixed_extent_half_hop.cpp`). A callback of any other size runs
 the region inside `steady`, which returns n frames for n.
 
 ```cpp

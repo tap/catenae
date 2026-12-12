@@ -1,7 +1,7 @@
 /// @file fft_fir_main.cpp
 /// @brief The FFT FIR in the ratchet: the 255-tap low-pass of examples/long_filter.h in a
 /// callback by fast convolution and frame by frame, the worst single callback, and what its
-/// design's make() costs (guide: Long filters).
+/// design's from_taps() costs (guide: Long filters).
 //
 // Copyright 2026 Timothy Place
 //
@@ -12,15 +12,15 @@
 //   catenae_icount_fir_f32_255           1: example::long_direct, the same taps frame by frame
 //   catenae_icount_callmax_fft_fir_f32   0 with CATENAE_ICOUNT_BRACKET=1: each callback bracketed
 //                                        by tools/probe/call_marker.h's markers; the count is the
-//                                        worst single callback, the one that completes a block
+//                                        worst single callback, the one that completes a hop
 //                                        (QEMU keys only)
-//   catenae_icount_callmax_design_fft_fir_f32_255  2: the spectrum's make() from the ROM taps,
+//   catenae_icount_callmax_design_fft_fir_f32_255  2: the spectrum's from_taps() from the ROM taps,
 //                                        bracketed: one double transform of 512 (QEMU keys only)
 //   catenae_icount_fft_fir_q31           3: the same filter in Q31, its spectrum the ROM one in
 //                                        Q2.29, converted while this file compiles; in steady<>
 //   catenae_icount_callmax_fft_fir_q31   3 with CATENAE_ICOUNT_BRACKET=1 (QEMU keys only)
 //
-// Each but the make() runs 1000 callbacks of 64 stereo frames of noise and folds the first and
+// Each but the from_taps() runs 1000 callbacks of 64 stereo frames of noise and folds the first and
 // last value each callback writes into a checksum; every design is a table.
 
 #include <array>
@@ -54,7 +54,7 @@ namespace {
     constexpr std::uint64_t k_fnv_basis = 14695981039346656037ull;
     constexpr std::uint64_t k_fnv_prime = 1099511628211ull;
 
-#if CATENAE_FFT_FIR_KIND != 2 // the make() reads no noise
+#if CATENAE_FFT_FIR_KIND != 2 // the from_taps() reads no noise
     /// Noise from a 32-bit word: within [-0.5, 0.5) in float, within half of full scale in Q31 (a
     /// template, so that each format compiles only its own branch).
     template <typename V>
@@ -113,7 +113,7 @@ namespace {
     constexpr auto k_path = catenae::chain(
         catenae::steady<catenae::fft_fir<catenae::q31, 2, 255>>{catenae::fft_fir<catenae::q31, 2, 255>{k_q31_design}});
 #else
-#error "CATENAE_FFT_FIR_KIND: 0 the FFT FIR, 1 the direct form, 2 the spectrum's make() or 3 in Q31"
+#error "CATENAE_FFT_FIR_KIND: 0 the FFT FIR, 1 the direct form, 2 the spectrum's from_taps() or 3 in Q31"
 #endif
     using path_t = std::remove_cv_t<std::remove_reference_t<decltype(k_path)>>;
     CATENAE_CONSTINIT catenae::memory_of<path_t> s_memory{};
@@ -127,8 +127,9 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
     std::uint64_t hash = k_fnv_basis;
 #if CATENAE_FFT_FIR_KIND == 2
     catenae_call_begin();
-    const auto made = design_t::make(example::long_lowpass, catenae::span<design_t::bin_type, design_t::bins>(s_table),
-                                     catenae::span<catenae::complex<double>, design_t::workspace_size>(s_work));
+    const auto made =
+        design_t::from_taps(example::long_lowpass, catenae::span<design_t::bin_type, design_t::bins>(s_table),
+                            catenae::span<catenae::complex<double>, design_t::workspace_size>(s_work));
     catenae_call_end();
     if (made) {
         for (const catenae::complex<float>& b : made->table()) {

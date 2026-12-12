@@ -9,15 +9,15 @@ IMPORT_FROM_FILE: catenae.sgra
 [TEXT]
 STATEMENT: >>>
 What the dynamics designs (``include/catenae/dynamics_design.h``) promise: a compressor's, a
-look-ahead limiter's and an expander's numbers, made by ``make()`` from a spec in dB and frames,
-or checked from a table by ``from_table()``. S is the design's sample format.
+look-ahead limiter's and an expander's numbers, made by ``from_spec()`` from a spec in dB and
+frames, or checked from a table by ``from_table()``. S is the design's sample format.
 <<<
 
 [REQUIREMENT]
 UID: CAT-DYNAMICS-DESIGN-001
 TITLE: The numbers
 KIND: Promise
-WHEN: ``make()`` makes a design from its spec.
+WHEN: ``from_spec()`` makes a design from its spec.
 THEN: >>>
 Each design's numbers are its spec's: the threshold, knee, gains and range in nepers
 (dB x ln 10 / 20), the knee's half width and quadratic scale, the ratio's slopes, and each time
@@ -31,9 +31,9 @@ In nepers, the natural logarithm of an amplitude, the per-frame path takes one `
 
 [REQUIREMENT]
 UID: CAT-DYNAMICS-DESIGN-002
-TITLE: What make() rejects
+TITLE: What from_spec() rejects
 KIND: Promise
-WHEN: ``make()`` is given a spec.
+WHEN: ``from_spec()`` is given a spec.
 THEN: >>>
 It returns ``status::invalid_argument`` for a NaN, an infinite threshold, gain, knee, range or
 time, a ratio below 1, a negative knee or time, or a range not above 0; and
@@ -76,7 +76,7 @@ Each design's numbers are its double design's in int32s, rounded half away from 
 knees and make-up in bits as Q7.24, the compressor's slope 1 - 1/R in Q1.30, the expander's R - 1
 in Q16.16 (a gate from 32,768 and at a ratio of infinity), each knee's 1 / (2W) as a 31-bit
 mantissa and a shift, each time constant's coefficient in Q0.31 with its complement 2^31 less it,
-and the limiter's ceiling 2^T in the sample's own units, rounded down. ``make()`` refuses a
+and the limiter's ceiling 2^T in the sample's own units, rounded down. ``from_spec()`` refuses a
 make-up gain of 4 bits or more and a ceiling below an LSB: a make-up of 24.08 dB is made and one of
 24.09 dB refused, and a threshold 0.01 dB above the LSB's level is made and one 0.01 dB below it
 refused.

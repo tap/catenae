@@ -19,7 +19,7 @@ KIND: Promise
 WHEN: From reset, in every format, in place or not, the input cut into calls of any sizes.
 THEN: >>>
 Each channel's output is its input through the design's taps by the kernel's sum; every channel
-alike, and the same bits for any chunking.
+alike, and the same bits for any split into calls.
 <<<
 
 [REQUIREMENT]

@@ -26,7 +26,7 @@ control, and nothing clicks on any day you test.
 The other natural answer, a mutex around the struct, is correct, and the callback cannot
 use it. A thread that takes a lock waits whenever another thread holds it, and the
 control thread can be stopped by the scheduler while it does. The callback has a deadline
-on every block and must not wait for another thread. An interrupt handler is worse off:
+on every buffer and must not wait for another thread. An interrupt handler is worse off:
 the code it would wait for is the code it interrupted, which cannot run again until the
 handler returns.
 
@@ -175,10 +175,10 @@ catenae: the junction does not serve this pull side: its target is below the lar
 
 `tests/compile_fail/fed_by_target_too_small.cpp` pins that refusal.
 
-The push side is checked when its type is formed too. `feeding` runs the chain a block
+The push side is checked when its type is formed too. `feeding` runs the chain a *chunk*
 at a time, 64 frames of its input unless the chain is given another, and pushes what
-each block wrote. A chain whose block can write more than the ring's largest push does
-not compile. The repair is a smaller block, `catenae::with_block<N>(chain)`, or a larger
+each chunk wrote. A chain whose chunk can write more than the ring's largest push does
+not compile. The repair is a smaller chunk, `catenae::with_chunk<N>(chain)`, or a larger
 push.
 
 The cards are on the pages of [`handoff`](api/handoff_8h.html),

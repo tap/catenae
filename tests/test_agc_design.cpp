@@ -66,7 +66,7 @@ namespace {
         using sample        = TypeParam;
         using design        = catenae::agc_design<sample, 2>;
         const agc_spec spec = microphone().with_reference_db(-0.691);
-        const auto     d    = design::make(spec, {1.0, 0.25});
+        const auto     d    = design::from_spec(spec, {1.0, 0.25});
         ASSERT_TRUE(d.has_value());
         const auto& n = d->numbers();
         EXPECT_EQ(n.target, static_cast<sample>((-20.0 + 0.691) * k_np));
@@ -80,13 +80,13 @@ namespace {
         EXPECT_EQ(n.weights[0], sample{1});
         EXPECT_EQ(n.weights[1], sample{0.25});
         // Without weights every channel is weighed 1; a time of 0 is a step of 1.
-        const auto ones = design::make(spec.with_attack_frames(0.0));
+        const auto ones = design::from_spec(spec.with_attack_frames(0.0));
         ASSERT_TRUE(ones.has_value());
         EXPECT_EQ(ones->numbers().weights[0], sample{1});
         EXPECT_EQ(ones->numbers().weights[1], sample{1});
         EXPECT_EQ(ones->numbers().attack_step, sample{1});
         // agc_spec{} is made: a gate at 0 dB, both limits 0 and every time instant.
-        const auto nothing = design::make(agc_spec{});
+        const auto nothing = design::from_spec(agc_spec{});
         ASSERT_TRUE(nothing.has_value());
         EXPECT_EQ(nothing->numbers().gate, sample{1});
         EXPECT_EQ(nothing->numbers().max_gain, sample{0});
@@ -98,7 +98,7 @@ namespace {
     TYPED_TEST(agc_design_formats, WhatIsNotADesignIsAnInvalidArgument) {
         using design      = catenae::agc_design<TypeParam, 2>;
         const agc_spec ok = microphone();
-        ASSERT_TRUE(design::make(ok).has_value());
+        ASSERT_TRUE(design::from_spec(ok).has_value());
         const agc_spec bad[] = {
             ok.with_target_db(k_nan),          ok.with_target_db(k_inf),       ok.with_max_gain_db(k_nan),
             ok.with_max_gain_db(k_inf),        ok.with_min_gain_db(-k_inf),    ok.with_gate_db(k_nan),
@@ -108,19 +108,19 @@ namespace {
             ok.with_release_frames(k_inf),     ok.with_release_frames(-k_inf),
         };
         for (const agc_spec& spec : bad) {
-            const auto d = design::make(spec);
+            const auto d = design::from_spec(spec);
             ASSERT_FALSE(d.has_value());
             EXPECT_EQ(d.error(), status::invalid_argument);
         }
         const std::array<double, 2> weights[] = {{-1.0, 1.0}, {1.0, k_nan}, {k_inf, 1.0}, {0.0, 0.0}, {-0.0, 0.0}};
         for (const auto& w : weights) {
-            const auto d = design::make(ok, w);
+            const auto d = design::from_spec(ok, w);
             ASSERT_FALSE(d.has_value());
             EXPECT_EQ(d.error(), status::invalid_argument);
         }
         // Every invalid argument before any value out of range: a target past 200 dB with a
         // negative weight is the weight's status.
-        const auto both = design::make(ok.with_target_db(250.0), {-1.0, 1.0});
+        const auto both = design::from_spec(ok.with_target_db(250.0), {-1.0, 1.0});
         ASSERT_FALSE(both.has_value());
         EXPECT_EQ(both.error(), status::invalid_argument);
     }
@@ -142,7 +142,7 @@ namespace {
             ok.with_target_db(-1e308).with_reference_db(1e308), // a difference that is infinite
         };
         for (const agc_spec& spec : far) {
-            const auto d = design::make(spec);
+            const auto d = design::from_spec(spec);
             ASSERT_FALSE(d.has_value());
             EXPECT_EQ(d.error(), status::out_of_range);
         }
@@ -152,30 +152,30 @@ namespace {
             ok.with_max_gain_db(0.0),    ok.with_min_gain_db(0.0),
         };
         for (const agc_spec& spec : bounds) {
-            EXPECT_TRUE(design::make(spec).has_value());
+            EXPECT_TRUE(design::from_spec(spec).has_value());
         }
         // What rounding to S breaks: a weight past S's largest, weights that are all 0 in S, a
         // step that is subnormal in S.
         if constexpr (std::is_same<sample, float>::value) {
-            const auto inf_weight = design::make(ok, {1e39, 1.0});
+            const auto inf_weight = design::from_spec(ok, {1e39, 1.0});
             ASSERT_FALSE(inf_weight.has_value());
             EXPECT_EQ(inf_weight.error(), status::out_of_range);
-            const auto zero_weights = design::make(ok, {1e-50, 1e-50});
+            const auto zero_weights = design::from_spec(ok, {1e-50, 1e-50});
             ASSERT_FALSE(zero_weights.has_value());
             EXPECT_EQ(zero_weights.error(), status::out_of_range);
-            const auto slow = design::make(ok.with_release_frames(1e40));
+            const auto slow = design::from_spec(ok.with_release_frames(1e40));
             ASSERT_FALSE(slow.has_value());
             EXPECT_EQ(slow.error(), status::out_of_range);
-            EXPECT_TRUE(design::make(ok.with_release_frames(1e37)).has_value());
+            EXPECT_TRUE(design::from_spec(ok.with_release_frames(1e37)).has_value());
         }
         else {
-            const auto slow = design::make(ok.with_release_frames(1e308));
+            const auto slow = design::from_spec(ok.with_release_frames(1e308));
             ASSERT_FALSE(slow.has_value());
             EXPECT_EQ(slow.error(), status::out_of_range);
-            EXPECT_TRUE(design::make(ok.with_release_frames(1e307)).has_value());
+            EXPECT_TRUE(design::from_spec(ok.with_release_frames(1e307)).has_value());
         }
         // A spec's invalid argument before its value out of range.
-        const auto both = design::make(ok.with_target_db(250.0).with_gate_frames(-1.0));
+        const auto both = design::from_spec(ok.with_target_db(250.0).with_gate_frames(-1.0));
         ASSERT_FALSE(both.has_value());
         EXPECT_EQ(both.error(), status::invalid_argument);
     }
@@ -183,7 +183,7 @@ namespace {
     // @relation(CAT-AGC-DESIGN-004, scope=function)
     TYPED_TEST(agc_design_formats, ADesignsOwnTableIsTheDesign) {
         using design = catenae::agc_design<TypeParam, 3>;
-        const auto d = design::make(microphone(), {1.0, 1.0, 1.41});
+        const auto d = design::from_spec(microphone(), {1.0, 1.0, 1.41});
         ASSERT_TRUE(d.has_value());
         const design t = design::from_table(d->numbers());
         EXPECT_EQ(std::memcmp(&t, &*d, sizeof(design)), 0);
@@ -194,7 +194,7 @@ namespace {
     TYPED_TEST(agc_design_formats, ATableThatIsNotADesignsIsRejected) {
         using sample    = TypeParam;
         using design    = catenae::agc_design<sample, 2>;
-        const auto good = design::make(microphone())->numbers();
+        const auto good = design::from_spec(microphone())->numbers();
         // A constant from a design's own numbers initialises.
         constexpr catenae::agc_numbers<sample, 2> table{sample(-2.3),  sample(1e-5), sample(2.76),
                                                         sample(-1.38), sample(1e-4), sample(2e-3),
@@ -258,10 +258,10 @@ namespace {
 
     // @relation(CAT-AGC-DESIGN-004, scope=function)
     TEST(agc_design, TheExampleTablesAreWhatMakeGives) {
-        // examples/leveling_tables.h, constants: from make() on the hosted Linux leg, bit for bit;
-        // within a float ulp of make() wherever another libm rounds the double design otherwise.
-        const auto microphone = catenae::agc_design<float, 1>::make(example::microphone_spec);
-        const auto programme  = catenae::agc_design<float, 2>::make(example::programme_spec);
+        // examples/leveling_tables.h, constants: from from_spec() on the hosted Linux leg, bit for bit;
+        // within a float ulp of from_spec() wherever another libm rounds the double design otherwise.
+        const auto microphone = catenae::agc_design<float, 1>::from_spec(example::microphone_spec);
+        const auto programme  = catenae::agc_design<float, 2>::from_spec(example::programme_spec);
         ASSERT_TRUE(microphone.has_value() && programme.has_value());
         const auto mt = listed(example::microphone_design.numbers());
         const auto mm = listed(microphone->numbers());
@@ -275,7 +275,7 @@ namespace {
         }
         // The high-pass ahead of the microphone's leveler: its row within a float ulp, its numbers
         // as the recursive designs' example tables are checked.
-        const auto low_cut = catenae::biquad_design<float, 1>::make(example::low_cut_spec);
+        const auto low_cut = catenae::biquad_design<float, 1>::from_spec(example::low_cut_spec);
         ASSERT_TRUE(low_cut.has_value());
         for (std::size_t j = 0; j < 5; ++j) {
             EXPECT_TRUE(within_an_ulp(low_cut->table()[0][j], example::low_cut.table()[0][j])) << j;
@@ -297,12 +297,12 @@ namespace {
 
     // @relation(CAT-AGC-DESIGN-004, CAT-AGC-DESIGN-006, scope=function)
     TEST(agc_design, TheExampleQ427TablesAreWhatMakeGives) {
-        // examples/leveling_tables.h, the microphone's designs in Q4.27: from make() on the hosted
+        // examples/leveling_tables.h, the microphone's designs in Q4.27: from from_spec() on the hosted
         // Linux leg, each word within one of its LSBs where another libm rounds the double design
         // otherwise, the weight and the shift exactly.
-        const auto a = catenae::agc_design<catenae::q4_27, 1>::make(example::microphone_spec);
-        const auto b = catenae::biquad_design<catenae::q4_27, 1>::make(example::low_cut_spec);
-        const auto l = catenae::limiter_design<catenae::q4_27>::make({-1.0, 2400.0});
+        const auto a = catenae::agc_design<catenae::q4_27, 1>::from_spec(example::microphone_spec);
+        const auto b = catenae::biquad_design<catenae::q4_27, 1>::from_spec(example::low_cut_spec);
+        const auto l = catenae::limiter_design<catenae::q4_27>::from_spec({-1.0, 2400.0});
         ASSERT_TRUE(a.has_value() && b.has_value() && l.has_value());
         const auto& at = example::microphone_design_q4_27.numbers();
         const auto& am = a->numbers();
@@ -315,7 +315,7 @@ namespace {
                     && near(at.release_coefficient, am.release_coefficient, 1));
         EXPECT_EQ(at.weights, am.weights);
         // In q31 the leveler's numbers are the same words.
-        const auto q = catenae::agc_design<catenae::q31, 1>::make(example::microphone_spec);
+        const auto q = catenae::agc_design<catenae::q31, 1>::from_spec(example::microphone_spec);
         ASSERT_TRUE(q.has_value());
         EXPECT_TRUE(q->numbers().target == am.target && q->numbers().gate == am.gate
                     && q->numbers().release_coefficient == am.release_coefficient

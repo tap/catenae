@@ -9,7 +9,7 @@
 //
 //   forward  fft_plan<float>::of<512>().forward over a static frame
 //   inverse  the same plan's inverse
-//   make     fft_plan<float>::make(512, workspace): the tables built at run time
+//   make     fft_plan<float>::from_spec(fft_spec{512}, workspace): the tables built at run time
 //
 // The image is the FFT family's for the link-stage gate (D36): float arithmetic and integer
 // tables only, so no software-double or libm routine may link (link_gate.FftImageHasNoSoftwareDouble).
@@ -52,8 +52,9 @@ namespace catenae_probe {
     }
 
     CATENAE_PROBE_NOINLINE void probe_make() noexcept {
-        const auto made = catenae::fft_plan<float>::make(fft_n, catenae::span<float>(s_workspace));
-        g_sink          = made.has_value() ? static_cast<int>(made->size()) : 0;
+        const auto made =
+            catenae::fft_plan<float>::from_spec(catenae::fft_spec{fft_n}, catenae::span<float>(s_workspace));
+        g_sink = made.has_value() ? static_cast<int>(made->size()) : 0;
     }
 
 } // namespace catenae_probe

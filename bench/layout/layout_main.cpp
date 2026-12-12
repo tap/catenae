@@ -9,17 +9,17 @@
 // metal has no argv):
 //
 //   CATENAE_LAYOUT_KIND    0 gain: catenae::gain at 0.5, ramping over 96 frames, set to 0.75
-//                            once after reset, so the first block ramps
+//                            once after reset, so the first buffer ramps
 //                          1 delay: catenae::delay of 32 frames
 //                          2 map: catenae::map halving each value (stateless)
-//                          3 strip: the three as one chain, as examples/strip.h writes it
+//                          3 strip: the three as one chain, as examples/channel_strip.h writes it
 //                          4 biquad: catenae::butterworth of order 4 at 0.1, from its table
 //                            (examples/lowpass_table.h): the recursive stage's row
 //                          5 fir: catenae::fir of 63 taps, the low-pass at 0.1 from its table
 //                            (examples/fir_tables.h): the direct-form FIR's row
 //                          6 overdrive: examples/overdrive.h's soft clip at four times the rate
 //                            in catenae::oversample: the rate family's row
-//                          7 fft_fir: catenae::fft_fir of 255 taps in blocks of 256 in
+//                          7 fft_fir: catenae::fft_fir of 255 taps at a hop of 256 in
 //                            catenae::steady, the low-pass at 0.1 from its spectrum
 //                            (examples/fft_fir_tables.h): the FFT FIR's row
 //   CATENAE_LAYOUT_CH      channels: 1, 2, 6 (5.1) or 12 (7.1.4)
@@ -133,7 +133,7 @@ namespace {
 #endif
     }
 
-    /// After reset: the gain kinds are set to a new level once, so the first block ramps.
+    /// After reset: the gain kinds are set to a new level once, so the first buffer ramps.
     template <typename Config>
     void prepare(Config& config) noexcept {
 #if (CATENAE_LAYOUT_KIND == 0 || CATENAE_LAYOUT_KIND == 3) && CATENAE_LAYOUT_PLANAR == 2

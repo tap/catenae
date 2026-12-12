@@ -68,7 +68,6 @@
 
 #include "catenae/canceller_design.h"
 #include "catenae/detail/canceller_kernel.h"
-#include "catenae/detail/made.h"
 #include "catenae/detail/prewhitening_kernel.h"
 #include "catenae/fft.h"
 #include "catenae/howl_guard.h"
@@ -329,7 +328,7 @@ class canceller {
 
     /// The canceller of `design_type::make(spec)`, or its status. Outside the audio path.
     static expected<canceller, status> make(const spec_type& spec) noexcept {
-        return detail::made<canceller>(design_type::make(spec));
+        return made<canceller>(design_type::make(spec));
     }
 
     /// The design it runs.

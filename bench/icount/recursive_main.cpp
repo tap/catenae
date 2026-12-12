@@ -9,14 +9,14 @@
 //
 // One scenario per binary, chosen at compile time (bare-metal targets have no argv):
 //
-//   catenae_icount_recursive      CATENAE_RECURSIVE_KIND=0: 1000 blocks of 64 stereo frames
+//   catenae_icount_recursive      CATENAE_RECURSIVE_KIND=0: 1000 buffers of 64 stereo frames
 //                                 through butterworth<float, 2, 4> and gain<float, 2>
 //   catenae_icount_recursive_q15  1: through butterworth<q15, 2, 4> alone
 //   catenae_icount_recursive_q31  2: through butterworth<q31, 2, 4> alone
 //   catenae_icount_ramped_biquad_rest  3: the float path with ramped_butterworth<float, 2, 4>, its
 //                                 filter never changed: `recursive`'s output, bit for bit
 //   catenae_icount_ramped_biquad_ramp  4: the same, a ramp of 64 frames and a new filter set
-//                                 before every block, the table's and the cutoff an octave
+//                                 before every buffer, the table's and the cutoff an octave
 //                                 below by turns: every frame is a ramp's
 //   catenae_icount_recursive_q15_saturating  5: butterworth<q15, 2, 4, saturates> alone, whose
 //                                 joints stay in their word: `recursive_q15`'s output, bit for bit
@@ -97,15 +97,16 @@ namespace {
 
 #if CATENAE_RECURSIVE_KIND == 4
     /// The order-4 Butterworth at 0.05, the filter each ramp leaves for or comes back from: its
-    /// rows and numbers as `butterworth_design<float, 4>::make(0.05)` printed them on the hosted
-    /// Linux build (GCC 13, glibc), in hexadecimal, as `examples/lowpass_table.h`'s were.
+    /// rows and numbers as `butterworth_design<float, 4>::from_spec(butterworth_spec{0.05})`
+    /// printed them on the hosted Linux build (GCC 13, glibc), in hexadecimal, as
+    /// `examples/lowpass_table.h`'s were.
     constexpr auto k_lowpass_at_0_05 = catenae::biquad_design<float, 2>::from_table(
         {{{0x1.37e642p-6f, 0x1.37e642p-5f, 0x1.37e642p-6f, -0x1.7acbeep+0f, 0x1.1c94a4p-1f},
           {0x1.668b88p-6f, 0x1.668b88p-5f, 0x1.668b88p-6f, -0x1.b37266p+0f, 0x1.93b63cp-1f}}},
         {0x1.07fa62p+3f, 0x1.159c9p+2f, 1504, 138, 0x1p-118f});
 #elif CATENAE_RECURSIVE_KIND == 8 || CATENAE_RECURSIVE_KIND == 10
-    /// The same filter in q15 or q31, as `butterworth_design<q15, 4>::make(0.05)` and the q31 one
-    /// gave it on the hosted Linux build (GCC 13, glibc): its sections scaled and rounded to
+    /// The same filter in q15 or q31, as `butterworth_design<q15, 4>::from_spec(butterworth_spec{0.05})`
+    /// and the q31 one gave it on the hosted Linux build (GCC 13, glibc): its sections scaled and rounded to
     /// Q2.30, no gain shift, its exact tail 202 frames in q15 and 384 in q31.
     constexpr auto k_lowpass_at_0_05 = catenae::biquad_design<ramped_type::input_port::format, 2>::from_table(
         {{{20440642, 40881285, 20440643, -1588788093, 596808838},
@@ -125,7 +126,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
     std::uint64_t                  hash = k_fnv_basis;
     std::uint32_t                  seed = 1;
 #if CATENAE_RECURSIVE_KIND == 4 || CATENAE_RECURSIVE_KIND == 8 || CATENAE_RECURSIVE_KIND == 10
-    auto  path   = k_path; // a copy, whose filter each block sets
+    auto  path   = k_path; // a copy, whose filter each buffer sets
     auto& filter = path.stage<ramped_type>();
 #endif
     for (int block = 0; block < k_blocks; ++block) {

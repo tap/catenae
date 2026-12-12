@@ -72,7 +72,7 @@ namespace {
     TYPED_TEST(ppm, EbuDesignReadsItsIntegrationAndReturn) {
         using sample = TypeParam;
         for (const double rate : {44100.0, 48000.0, 96000.0}) {
-            const auto design = catenae::ppm_design<sample>::make(catenae::ebu_ppm(rate));
+            const auto design = catenae::ppm_design<sample>::from_spec(catenae::ebu_ppm(rate));
             ASSERT_TRUE(design.has_value()) << rate;
             // The 10 ms burst reads 2 dB below the steady reading (the steady: 0.5 s of tone).
             const double steady = largest_db(*design, rate, 500.0, burst<sample>(rate, 500.0));
@@ -93,7 +93,7 @@ namespace {
     TYPED_TEST(ppm, EbuBurstTableAsMeasured) {
         using sample        = TypeParam;
         const double rate   = 48000.0;
-        const auto   design = *catenae::ppm_design<sample>::make(catenae::ebu_ppm(rate));
+        const auto   design = *catenae::ppm_design<sample>::from_spec(catenae::ebu_ppm(rate));
         const double steady = largest_db(design, rate, 500.0, burst<sample>(rate, 500.0));
 
         // EBU Tech 3205-E Table 2, in dB below the steady reading, beside what this detector
@@ -140,7 +140,7 @@ namespace {
         using sample                  = TypeParam;
         constexpr std::size_t ch      = 2;
         constexpr std::size_t hop     = 64;
-        const auto            design  = *catenae::ppm_design<sample>::make(catenae::ebu_ppm(48000.0));
+        const auto            design  = *catenae::ppm_design<sample>::from_spec(catenae::ebu_ppm(48000.0));
         const sample          attack  = design.numbers().attack;
         const sample          release = design.numbers().release;
         std::vector<sample>   in      = analyzer_test::noise<sample>(ch * (hop * 20 + 9), 31);
@@ -174,7 +174,7 @@ namespace {
     // @relation(CAT-PPM-002, CAT-PPM-006, scope=function)
     TYPED_TEST(ppm, SilenceHoldsNoSubnormalAndANonFiniteSampleHolds) {
         using sample      = TypeParam;
-        const auto design = *catenae::ppm_design<sample>::make(catenae::ebu_ppm(48000.0));
+        const auto design = *catenae::ppm_design<sample>::from_spec(catenae::ebu_ppm(48000.0));
         // A tiny level, its attack and then its release, reaches exactly 0, never a subnormal.
         bool reached_zero = false;
         bool subnormal    = false;
@@ -219,7 +219,7 @@ namespace {
              {catenae::ppm_spec{nan, 10.0, 24.0, 2800.0}, catenae::ppm_spec{48000.0, inf, 24.0, 2800.0},
               catenae::ppm_spec{48000.0, 10.0, 0.0, 2800.0}, catenae::ppm_spec{48000.0, 10.0, 24.0, -1.0},
               catenae::ppm_spec{0.0, 10.0, 24.0, 2800.0}}) {
-            const auto r = d::make(bad);
+            const auto r = d::from_spec(bad);
             ASSERT_FALSE(r.has_value());
             EXPECT_EQ(r.error(), catenae::status::invalid_argument);
         }
@@ -229,21 +229,21 @@ namespace {
              {catenae::ppm_spec{10000.0, 10.0, 24.0, 2800.0}, catenae::ppm_spec{48000.0, 1001.0, 24.0, 2800.0},
               catenae::ppm_spec{48000.0, 1000.0 / 48000.0, 24.0, 2800.0},
               catenae::ppm_spec{10001.0, 10.0, 24.0, 2800.0}}) {
-            const auto r = d::make(far);
+            const auto r = d::from_spec(far);
             ASSERT_FALSE(r.has_value());
             EXPECT_EQ(r.error(), catenae::status::out_of_range);
         }
         // Accepted: 1 s, five frames of burst at 48 kHz, and 22.05 kHz.
-        EXPECT_TRUE(d::make({48000.0, 1000.0, 24.0, 2800.0}).has_value());
-        EXPECT_TRUE(d::make({48000.0, 5000.0 / 48000.0, 24.0, 2800.0}).has_value());
-        EXPECT_TRUE(d::make({22050.0, 10.0, 24.0, 2800.0}).has_value());
+        EXPECT_TRUE(d::from_spec({48000.0, 1000.0, 24.0, 2800.0}).has_value());
+        EXPECT_TRUE(d::from_spec({48000.0, 5000.0 / 48000.0, 24.0, 2800.0}).has_value());
+        EXPECT_TRUE(d::from_spec({22050.0, 10.0, 24.0, 2800.0}).has_value());
     }
 
     // @relation(CAT-PPM-DESIGN-001, scope=function)
     TEST(ppm_design, ExampleTableIsTheEbuDesign) {
-        // examples/meters.h holds make(ebu_ppm(48000.0))'s numbers as printed on the hosted Linux
+        // examples/meters.h holds from_spec(ebu_ppm(48000.0))'s numbers as printed on the hosted Linux
         // leg; another libm may round the double design to the next float.
-        const auto made  = *catenae::ppm_design<float>::make(catenae::ebu_ppm(48000.0));
+        const auto made  = *catenae::ppm_design<float>::from_spec(catenae::ebu_ppm(48000.0));
         const auto table = example::ebu_ppm_48k.numbers();
         const auto ulp   = [](float x) { return std::nextafter(x, 2.0f) - x; };
         EXPECT_LE(std::fabs(made.numbers().attack - table.attack), ulp(table.attack));
@@ -253,7 +253,7 @@ namespace {
     // @relation(CAT-PPM-DESIGN-003, scope=function)
     TYPED_TEST(ppm, FromTableChecksItsNumbers) {
         using d          = catenae::ppm_design<TypeParam>;
-        const auto made  = *d::make(catenae::ebu_ppm(48000.0));
+        const auto made  = *d::from_spec(catenae::ebu_ppm(48000.0));
         const auto again = d::from_table(made.numbers());
         EXPECT_EQ(again.numbers().attack, made.numbers().attack);
         EXPECT_EQ(again.numbers().release, made.numbers().release);
@@ -337,25 +337,25 @@ namespace {
         using format                       = TypeParam;
         using raw                          = catenae::storage_t<format>;
         using meter_t                      = catenae::ppm_meter<format, 2, 7>;
-        const auto                  design = *catenae::ppm_design<format>::make(catenae::ebu_ppm(48000.0));
+        const auto                  design = *catenae::ppm_design<format>::from_spec(catenae::ebu_ppm(48000.0));
         const meter_t               meter{design};
         typename meter_t::state     st{};
         catenae_test::signal        noise(21);
         const std::int64_t          attack  = design.numbers().attack;
         const std::int64_t          release = design.numbers().release;
         std::array<std::int64_t, 2> y{};
-        for (std::size_t chunk = 1; chunk < 60; ++chunk) {
-            std::vector<raw> x(2 * chunk);
+        for (std::size_t per_call = 1; per_call < 60; ++per_call) {
+            std::vector<raw> x(2 * per_call);
             for (raw& v : x) {
                 v = noise.next<raw>();
-                v = chunk % 5 == 0 ? static_cast<raw>(0) : v; // stretches of silence, so it releases
+                v = per_call % 5 == 0 ? static_cast<raw>(0) : v; // stretches of silence, so it releases
             }
             meter.analyze(st, catenae::span<const raw>(x));
             for (std::size_t i = 0; i < x.size(); ++i) {
                 y[i % 2] = detector_step<format>(y[i % 2], x[i], attack, release);
             }
-            EXPECT_EQ(st.level[0], y[0]) << chunk;
-            EXPECT_EQ(st.level[1], y[1]) << chunk;
+            EXPECT_EQ(st.level[0], y[0]) << per_call;
+            EXPECT_EQ(st.level[1], y[1]) << per_call;
         }
     }
 
@@ -364,7 +364,7 @@ namespace {
         // The float detector's numbers (CAT-PPM-002), within 0.05 dB in every fixed format.
         using format        = TypeParam;
         const double rate   = 48000.0;
-        const auto   design = *catenae::ppm_design<format>::make(catenae::ebu_ppm(rate));
+        const auto   design = *catenae::ppm_design<format>::from_spec(catenae::ebu_ppm(rate));
         const double steady = largest_fixed_db(design, rate, 500.0, burst_of(rate, 500.0, 0.999));
         const std::array<std::array<double, 2>, 5> rows{
             {{100.0, -0.01}, {10.0, -2.00}, {5.0, -4.37}, {1.5, -11.13}, {0.5, -19.31}}};
@@ -404,7 +404,7 @@ namespace {
         using format        = TypeParam;
         using meter_t       = catenae::ppm_meter<format, 1, 1>;
         using raw           = catenae::storage_t<format>;
-        const auto   design = *catenae::ppm_design<format>::make(catenae::ebu_ppm(48000.0));
+        const auto   design = *catenae::ppm_design<format>::from_spec(catenae::ebu_ppm(48000.0));
         const double step   = 2147483648.0 / (2147483648.0 - static_cast<double>(design.numbers().release));
         EXPECT_NEAR(step, 48641.0, 1.0);
         const meter_t           meter{design};
@@ -429,13 +429,13 @@ namespace {
         using d = catenae::ppm_design<TypeParam>;
         for (const double rate : {44100.0, 48000.0, 96000.0}) {
             const auto exact = catenae::detail::ppm_numbers_of(catenae::ebu_ppm(rate));
-            const auto made  = d::make(catenae::ebu_ppm(rate));
+            const auto made  = d::from_spec(catenae::ebu_ppm(rate));
             ASSERT_TRUE(exact.has_value() && made.has_value()) << rate;
             EXPECT_EQ(static_cast<long long>(made->numbers().attack), std::llround(exact->attack * 2147483648.0));
             EXPECT_EQ(static_cast<long long>(made->numbers().release), std::llround(exact->release * 2147483648.0));
         }
         EXPECT_EQ(catenae::detail::ppm_coefficient<std::int32_t>(1.0), 2147483647); // 1 held at the largest
-        const auto again = d::from_table(d::make(catenae::ebu_ppm(48000.0))->numbers());
+        const auto again = d::from_table(d::from_spec(catenae::ebu_ppm(48000.0))->numbers());
         EXPECT_GT(again.numbers().attack, 0);
         CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(d::from_table({0, 1000})));
         CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(d::from_table({1000, 0})));
@@ -443,7 +443,7 @@ namespace {
 
     // @relation(CAT-PPM-DESIGN-004, scope=function)
     TEST(ppm_design, ExampleQ31TableIsWhatMakeGives) {
-        const auto made = *catenae::ppm_design<catenae::q31>::make(catenae::ebu_ppm(48000.0));
+        const auto made = *catenae::ppm_design<catenae::q31>::from_spec(catenae::ebu_ppm(48000.0));
         EXPECT_LE(std::abs(static_cast<long long>(example::ebu_ppm_48k_q31.numbers().attack) - made.numbers().attack),
                   1);
         EXPECT_LE(std::abs(static_cast<long long>(example::ebu_ppm_48k_q31.numbers().release) - made.numbers().release),

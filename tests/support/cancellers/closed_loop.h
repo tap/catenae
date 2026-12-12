@@ -444,8 +444,8 @@ namespace catenae_test {
                 return radix2_spectrum(path, fft_size);
             }
             std::vector<double> storage(catenae::fft_workspace_size<double>(fft_size));
-            const auto          plan =
-                catenae::fft_plan<double>::make(fft_size, catenae::span<double>(storage.data(), storage.size()));
+            const auto          plan = catenae::fft_plan<double>::from_spec(
+                catenae::fft_spec{fft_size}, catenae::span<double>(storage.data(), storage.size()));
             std::vector<catenae::complex<double>> frame(fft_size / 2 + 1, catenae::complex<double>{0.0, 0.0});
             for (std::size_t i = 0; i < path.size() && i < fft_size; ++i) {
                 double& at = (i % 2 == 0) ? frame[i / 2].re : frame[i / 2].im;

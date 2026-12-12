@@ -84,8 +84,8 @@ namespace {
         std::vector<float>  table(design::table_size);
         std::vector<double> work(design::workspace_size);
         const auto          made =
-            design::make(spec, catenae::span<float, design::table_size>(table.data(), design::table_size),
-                         catenae::span<double, design::workspace_size>(work.data(), design::workspace_size));
+            design::from_spec(spec, catenae::span<float, design::table_size>(table.data(), design::table_size),
+                              catenae::span<double, design::workspace_size>(work.data(), design::workspace_size));
         EXPECT_TRUE(made.has_value());
 
         using resampler = catenae::detail::async_resampler<float, 1, Phases, taps, 16>;

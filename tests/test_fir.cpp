@@ -37,21 +37,21 @@ namespace {
     using catenae::fir_highpass;
     using catenae::fir_lowpass;
 
-    /// A design by whichever make() its size takes: a longer one into a table of its own, which
+    /// A design by whichever from_spec() its size takes: a longer one into a table of its own, which
     /// the next design of the same type and spec reuses.
     template <typename S, std::size_t Taps, catenae::fir_phase Phase = catenae::fir_phase::linear, typename Spec>
     catenae::fir_design<S, Taps, Phase> design(const Spec& spec) {
         using d = catenae::fir_design<S, Taps, Phase>;
         if constexpr (d::holds_by_value) {
-            const auto made = d::make(spec);
+            const auto made = d::from_spec(spec);
             EXPECT_TRUE(made.has_value());
             return *made;
         }
         else {
             static std::array<typename d::coefficient_type, Taps> table{};
             static std::array<double, d::workspace_size>          workspace{};
-            const auto made = d::make(spec, catenae::span<typename d::coefficient_type, Taps>(table),
-                                      catenae::span<double, d::workspace_size>(workspace));
+            const auto made = d::from_spec(spec, catenae::span<typename d::coefficient_type, Taps>(table),
+                                           catenae::span<double, d::workspace_size>(workspace));
             EXPECT_TRUE(made.has_value());
             return *made;
         }
@@ -109,15 +109,15 @@ namespace {
         each_channel_by_the_kernel<TypeParam, 63, 3>(design<TypeParam, 63>(fir_lowpass{0.1, 60.0}));
         each_channel_by_the_kernel<TypeParam, 1, 2>(design<TypeParam, 1>(fir_lowpass{0.1, 60.0}));
         each_channel_by_the_kernel<TypeParam, 300, 2>(design<TypeParam, 300>(fir_bandpass{0.05, 0.2, 80.0}));
-        // The generic tests: reset over any storage, the counts, the arrival numbers, any chunking.
+        // The generic tests: reset over any storage, the counts, the arrival numbers, any split into calls.
         const catenae::fir<TypeParam, 2, 15>  short_one(design<TypeParam, 15>(fir_highpass{0.3, 40.0}));
         const catenae::fir<TypeParam, 1, 300> long_one(design<TypeParam, 300>(fir_lowpass{0.05, 80.0}));
         EXPECT_TRUE(catenae_test::reset_ignores_storage(short_one));
         EXPECT_TRUE(catenae_test::counts_are_exact(short_one));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(short_one, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(short_one));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(short_one));
         EXPECT_TRUE(catenae_test::reset_ignores_storage(long_one));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(long_one));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(long_one));
     }
 
     /// Whether two floats are one value, without ==.
@@ -127,8 +127,8 @@ namespace {
 
     // @relation(CAT-FIR-001, scope=function)
     TEST(fir, ATableDesignIsWhatMakeGives) {
-        // examples/fir_tables.h, constants: from make() on the hosted Linux leg, bit for bit; within
-        // a float ulp, and a Q15 LSB, of make() wherever another libm rounds the double design
+        // examples/fir_tables.h, constants: from from_spec() on the hosted Linux leg, bit for bit; within
+        // a float ulp, and a Q15 LSB, of from_spec() wherever another libm rounds the double design
         // otherwise.
         const auto made     = design<float, 63>(fir_lowpass{0.1, 60.0});
         const auto made_q15 = design<catenae::q15, 63>(fir_lowpass{0.1, 60.0});

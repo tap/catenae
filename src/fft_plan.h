@@ -34,7 +34,7 @@ namespace detail {
     template <typename S>
     inline constexpr bool k_fft_fixed = std::is_same<S, q15>::value || std::is_same<S, q31>::value;
 
-    /// A mixed length's tables in a caller's storage, computed as they are read: for make().
+    /// A mixed length's tables in a caller's storage, computed as they are read: for from_spec().
     /// Defined in src/fft_mixed.cpp, with the mixed engine's other compiled code.
     void fill_mixed_tables(float* t, std::size_t n) noexcept;
 
@@ -137,7 +137,8 @@ CATENAE_CONSTINIT const std::array<storage_t<S>, detail::k_fft_table_size<S, N>>
 
 
 template <typename S>
-expected<fft_plan<S>, status> fft_plan<S>::make(std::size_t n, span<value_type> workspace) noexcept {
+expected<fft_plan<S>, status> fft_plan<S>::from_spec(const fft_spec& spec, span<value_type> workspace) noexcept {
+    const std::size_t n = spec.length;
     if (!fft_accepts<S>(n)) {
         return unexpected(status::out_of_range);
     }

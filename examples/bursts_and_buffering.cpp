@@ -1,5 +1,5 @@
 /// @file bursts_and_buffering.cpp
-/// @brief A stage that works in blocks, bare and inside steady<>, call by call (guide: Bursts
+/// @brief A segmented stage, bare and inside steady<>, call by call (guide: Bursts
 /// and buffering). Its trace is what scripts/figure_steady.py draws guide/src/figures/steady.svg from.
 //
 // Copyright 2026 Timothy Place
@@ -9,17 +9,17 @@
 #include <cstdint>
 #include <cstdio>
 
-#include "block_region.h"
 #include "catenae/chain.h"
 #include "catenae/compiler.h"
 #include "catenae/fed_by.h"
 #include "catenae/handoff.h"
 #include "catenae/steady.h"
+#include "segmented_region.h"
 
 namespace {
 
     // ANCHOR: bare
-    constexpr auto region = catenae::chain(example::block_region<128>{});
+    constexpr auto region = catenae::chain(example::segmented_region<128>{});
     using region_t        = decltype(region);
 
     static_assert(region_t::input_group == 128, "owed exactly only in whole hops");
@@ -28,11 +28,11 @@ namespace {
     // ANCHOR_END: bare
 
     // ANCHOR: steady
-    constexpr auto smooth = catenae::chain(catenae::steady{example::block_region<128>{}});
+    constexpr auto smooth = catenae::chain(catenae::steady{example::segmented_region<128>{}});
     using smooth_t        = decltype(smooth);
 
     static_assert(smooth_t::is_frame_synchronous, "n frames out for every n in");
-    static_assert(catenae::steady<example::block_region<128>>::added_latency_frames == 127, "primed by 127");
+    static_assert(catenae::steady<example::segmented_region<128>>::added_latency_frames == 127, "primed by 127");
     static_assert(smooth_t::exact_latency == catenae::ratio{127, 1}, "and it says so");
     // ANCHOR_END: steady
 

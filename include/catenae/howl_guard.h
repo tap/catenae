@@ -49,7 +49,6 @@
 
 #include "catenae/detail/log_domain.h"
 #include "catenae/detail/shift.h"
-#include "catenae/detail/with.h"
 #include "catenae/expected.h"
 #include "catenae/stage.h"
 
@@ -112,117 +111,117 @@ struct howl_guard_policy {
 
     /// A copy with this `d_db`.
     constexpr howl_guard_policy with_d_db(T value) const noexcept {
-        return detail::with(*this, &howl_guard_policy::d_db, value);
+        return with(*this, &howl_guard_policy::d_db, value);
     }
 
     /// A copy with this `a_db`.
     constexpr howl_guard_policy with_a_db(T value) const noexcept {
-        return detail::with(*this, &howl_guard_policy::a_db, value);
+        return with(*this, &howl_guard_policy::a_db, value);
     }
 
     /// A copy with this `trip_hold`.
     constexpr howl_guard_policy with_trip_hold(T value) const noexcept {
-        return detail::with(*this, &howl_guard_policy::trip_hold, value);
+        return with(*this, &howl_guard_policy::trip_hold, value);
     }
 
     /// A copy with this `release_hold`.
     constexpr howl_guard_policy with_release_hold(T value) const noexcept {
-        return detail::with(*this, &howl_guard_policy::release_hold, value);
+        return with(*this, &howl_guard_policy::release_hold, value);
     }
 
     /// A copy with this `quiet`.
     constexpr howl_guard_policy with_quiet(T value) const noexcept {
-        return detail::with(*this, &howl_guard_policy::quiet, value);
+        return with(*this, &howl_guard_policy::quiet, value);
     }
 
     /// A copy with this `arming_duck_db`.
     constexpr howl_guard_policy with_arming_duck_db(T value) const noexcept {
-        return detail::with(*this, &howl_guard_policy::arming_duck_db, value);
+        return with(*this, &howl_guard_policy::arming_duck_db, value);
     }
 
     /// A copy with this `arming_timeout`.
     constexpr howl_guard_policy with_arming_timeout(T value) const noexcept {
-        return detail::with(*this, &howl_guard_policy::arming_timeout, value);
+        return with(*this, &howl_guard_policy::arming_timeout, value);
     }
 
     /// A copy with this `duck_db`.
     constexpr howl_guard_policy with_duck_db(T value) const noexcept {
-        return detail::with(*this, &howl_guard_policy::duck_db, value);
+        return with(*this, &howl_guard_policy::duck_db, value);
     }
 
     /// A copy with this `attack`.
     constexpr howl_guard_policy with_attack(T value) const noexcept {
-        return detail::with(*this, &howl_guard_policy::attack, value);
+        return with(*this, &howl_guard_policy::attack, value);
     }
 
     /// A copy with this `release_ramp`.
     constexpr howl_guard_policy with_release_ramp(T value) const noexcept {
-        return detail::with(*this, &howl_guard_policy::release_ramp, value);
+        return with(*this, &howl_guard_policy::release_ramp, value);
     }
 
     /// A copy with this `rearm_timeout`.
     constexpr howl_guard_policy with_rearm_timeout(T value) const noexcept {
-        return detail::with(*this, &howl_guard_policy::rearm_timeout, value);
+        return with(*this, &howl_guard_policy::rearm_timeout, value);
     }
 
     /// A copy with this `probation`.
     constexpr howl_guard_policy with_probation(T value) const noexcept {
-        return detail::with(*this, &howl_guard_policy::probation, value);
+        return with(*this, &howl_guard_policy::probation, value);
     }
 
     /// A copy with this `strike_db`.
     constexpr howl_guard_policy with_strike_db(T value) const noexcept {
-        return detail::with(*this, &howl_guard_policy::strike_db, value);
+        return with(*this, &howl_guard_policy::strike_db, value);
     }
 
     /// A copy with this `max_strikes`.
     constexpr howl_guard_policy with_max_strikes(std::uint32_t value) const noexcept {
-        return detail::with(*this, &howl_guard_policy::max_strikes, value);
+        return with(*this, &howl_guard_policy::max_strikes, value);
     }
 
     /// A copy with this `strike_decay`.
     constexpr howl_guard_policy with_strike_decay(T value) const noexcept {
-        return detail::with(*this, &howl_guard_policy::strike_decay, value);
+        return with(*this, &howl_guard_policy::strike_decay, value);
     }
 
     /// A copy with this `attribution_db`.
     constexpr howl_guard_policy with_attribution_db(T value) const noexcept {
-        return detail::with(*this, &howl_guard_policy::attribution_db, value);
+        return with(*this, &howl_guard_policy::attribution_db, value);
     }
 
     /// A copy with this `restart_a_db`.
     constexpr howl_guard_policy with_restart_a_db(T value) const noexcept {
-        return detail::with(*this, &howl_guard_policy::restart_a_db, value);
+        return with(*this, &howl_guard_policy::restart_a_db, value);
     }
 
     /// A copy with this `soundcheck`.
     constexpr howl_guard_policy with_soundcheck(T value) const noexcept {
-        return detail::with(*this, &howl_guard_policy::soundcheck, value);
+        return with(*this, &howl_guard_policy::soundcheck, value);
     }
 
     /// A copy with this `soundcheck_d_margin_db`.
     constexpr howl_guard_policy with_soundcheck_d_margin_db(T value) const noexcept {
-        return detail::with(*this, &howl_guard_policy::soundcheck_d_margin_db, value);
+        return with(*this, &howl_guard_policy::soundcheck_d_margin_db, value);
     }
 
     /// A copy with this `soundcheck_a_margin_db`.
     constexpr howl_guard_policy with_soundcheck_a_margin_db(T value) const noexcept {
-        return detail::with(*this, &howl_guard_policy::soundcheck_a_margin_db, value);
+        return with(*this, &howl_guard_policy::soundcheck_a_margin_db, value);
     }
 
     /// A copy with this `capped`.
     constexpr howl_guard_policy with_capped(bool value) const noexcept {
-        return detail::with(*this, &howl_guard_policy::capped, value);
+        return with(*this, &howl_guard_policy::capped, value);
     }
 
     /// A copy with this `cap_db`.
     constexpr howl_guard_policy with_cap_db(T value) const noexcept {
-        return detail::with(*this, &howl_guard_policy::cap_db, value);
+        return with(*this, &howl_guard_policy::cap_db, value);
     }
 
     /// A copy with this `lost_in_probation_strikes`.
     constexpr howl_guard_policy with_lost_in_probation_strikes(bool value) const noexcept {
-        return detail::with(*this, &howl_guard_policy::lost_in_probation_strikes, value);
+        return with(*this, &howl_guard_policy::lost_in_probation_strikes, value);
     }
 };
 
@@ -243,17 +242,17 @@ struct howl_guard_spec {
 
     /// A copy with this `policy`.
     constexpr howl_guard_spec with_policy(const howl_guard_policy<T>& value) const noexcept {
-        return detail::with(*this, &howl_guard_spec::policy, value);
+        return with(*this, &howl_guard_spec::policy, value);
     }
 
     /// A copy with this `shadow_time`.
     constexpr howl_guard_spec with_shadow_time(T value) const noexcept {
-        return detail::with(*this, &howl_guard_spec::shadow_time, value);
+        return with(*this, &howl_guard_spec::shadow_time, value);
     }
 
     /// A copy with this `detector`.
     constexpr howl_guard_spec with_detector(const DetectorSpec& value) const noexcept {
-        return detail::with(*this, &howl_guard_spec::detector, value);
+        return with(*this, &howl_guard_spec::detector, value);
     }
 };
 

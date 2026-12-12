@@ -62,10 +62,10 @@
 #include <type_traits>
 
 #include "catenae/check.h"
-#include "catenae/detail/with.h"
 #include "catenae/expected.h"
 #include "catenae/namespace.h"
 #include "catenae/sample_format.h"
+#include "catenae/with.h"
 
 CATENAE_BEGIN_NAMESPACE
 
@@ -228,17 +228,17 @@ struct prewhitening_spec<lpc_prewhitening<S, Order, Window>> {
 
     /// A copy with this `order`.
     constexpr prewhitening_spec with_order(std::uint32_t value) const noexcept {
-        return detail::with(*this, &prewhitening_spec::order, value);
+        return with(*this, &prewhitening_spec::order, value);
     }
 
     /// A copy with this `ridge`.
     constexpr prewhitening_spec with_ridge(real value) const noexcept {
-        return detail::with(*this, &prewhitening_spec::ridge, value);
+        return with(*this, &prewhitening_spec::ridge, value);
     }
 
     /// A copy with this `window`.
     constexpr prewhitening_spec with_window(real value) const noexcept {
-        return detail::with(*this, &prewhitening_spec::window, value);
+        return with(*this, &prewhitening_spec::window, value);
     }
 };
 
@@ -270,37 +270,37 @@ struct prewhitening_spec<speech_prewhitening<S, Order, MaxLag, Window>> {
 
     /// A copy with this `order`.
     constexpr prewhitening_spec with_order(std::uint32_t value) const noexcept {
-        return detail::with(*this, &prewhitening_spec::order, value);
+        return with(*this, &prewhitening_spec::order, value);
     }
 
     /// A copy with this `ridge`.
     constexpr prewhitening_spec with_ridge(real value) const noexcept {
-        return detail::with(*this, &prewhitening_spec::ridge, value);
+        return with(*this, &prewhitening_spec::ridge, value);
     }
 
     /// A copy with this `window`.
     constexpr prewhitening_spec with_window(real value) const noexcept {
-        return detail::with(*this, &prewhitening_spec::window, value);
+        return with(*this, &prewhitening_spec::window, value);
     }
 
     /// A copy with this `lowest_pitch`.
     constexpr prewhitening_spec with_lowest_pitch(real value) const noexcept {
-        return detail::with(*this, &prewhitening_spec::lowest_pitch, value);
+        return with(*this, &prewhitening_spec::lowest_pitch, value);
     }
 
     /// A copy with this `highest_pitch`.
     constexpr prewhitening_spec with_highest_pitch(real value) const noexcept {
-        return detail::with(*this, &prewhitening_spec::highest_pitch, value);
+        return with(*this, &prewhitening_spec::highest_pitch, value);
     }
 
     /// A copy with this `largest_gain`.
     constexpr prewhitening_spec with_largest_gain(real value) const noexcept {
-        return detail::with(*this, &prewhitening_spec::largest_gain, value);
+        return with(*this, &prewhitening_spec::largest_gain, value);
     }
 
     /// A copy with this `voicing`.
     constexpr prewhitening_spec with_voicing(real value) const noexcept {
-        return detail::with(*this, &prewhitening_spec::voicing, value);
+        return with(*this, &prewhitening_spec::voicing, value);
     }
 };
 
@@ -322,22 +322,22 @@ struct prewhitening_spec<warped_prewhitening<S, Order, Window>> {
 
     /// A copy with this `order`.
     constexpr prewhitening_spec with_order(std::uint32_t value) const noexcept {
-        return detail::with(*this, &prewhitening_spec::order, value);
+        return with(*this, &prewhitening_spec::order, value);
     }
 
     /// A copy with this `ridge`.
     constexpr prewhitening_spec with_ridge(real value) const noexcept {
-        return detail::with(*this, &prewhitening_spec::ridge, value);
+        return with(*this, &prewhitening_spec::ridge, value);
     }
 
     /// A copy with this `window`.
     constexpr prewhitening_spec with_window(real value) const noexcept {
-        return detail::with(*this, &prewhitening_spec::window, value);
+        return with(*this, &prewhitening_spec::window, value);
     }
 
     /// A copy with this `warping`.
     constexpr prewhitening_spec with_warping(real value) const noexcept {
-        return detail::with(*this, &prewhitening_spec::warping, value);
+        return with(*this, &prewhitening_spec::warping, value);
     }
 };
 
@@ -472,138 +472,138 @@ struct canceller_spec<S, Refs, Mics, kalman, Prewhitening, Guard> {
 
     /// A copy with this `sample_rate`.
     constexpr canceller_spec with_sample_rate(real value) const noexcept {
-        return detail::with(*this, &canceller_spec::sample_rate, value);
+        return with(*this, &canceller_spec::sample_rate, value);
     }
 
     /// A copy with this `calibration_hop`.
     constexpr canceller_spec with_calibration_hop(real value) const noexcept {
-        return detail::with(*this, &canceller_spec::calibration_hop, value);
+        return with(*this, &canceller_spec::calibration_hop, value);
     }
 
     /// A copy with this `adapt`.
     constexpr canceller_spec with_adapt(bool value) const noexcept {
-        return detail::with(*this, &canceller_spec::adapt, value);
+        return with(*this, &canceller_spec::adapt, value);
     }
 
     /// A copy with this `constrained`.
     constexpr canceller_spec with_constrained(bool value) const noexcept {
-        return detail::with(*this, &canceller_spec::constrained, value);
+        return with(*this, &canceller_spec::constrained, value);
     }
 
     /// A copy with this `transition`.
     constexpr canceller_spec with_transition(real value) const noexcept {
-        return detail::with(*this, &canceller_spec::transition, value);
+        return with(*this, &canceller_spec::transition, value);
     }
 
     /// A copy with this `noise_smoothing`.
     constexpr canceller_spec with_noise_smoothing(real value) const noexcept {
-        return detail::with(*this, &canceller_spec::noise_smoothing, value);
+        return with(*this, &canceller_spec::noise_smoothing, value);
     }
 
     /// A copy with this `initial_uncertainty`.
     constexpr canceller_spec with_initial_uncertainty(real value) const noexcept {
-        return detail::with(*this, &canceller_spec::initial_uncertainty, value);
+        return with(*this, &canceller_spec::initial_uncertainty, value);
     }
 
     /// A copy with this `uncertainty_decay`.
     constexpr canceller_spec with_uncertainty_decay(real value) const noexcept {
-        return detail::with(*this, &canceller_spec::uncertainty_decay, value);
+        return with(*this, &canceller_spec::uncertainty_decay, value);
     }
 
     /// A copy with this `regularization`.
     constexpr canceller_spec with_regularization(real value) const noexcept {
-        return detail::with(*this, &canceller_spec::regularization, value);
+        return with(*this, &canceller_spec::regularization, value);
     }
 
     /// A copy with this `transient_floor`.
     constexpr canceller_spec with_transient_floor(real value) const noexcept {
-        return detail::with(*this, &canceller_spec::transient_floor, value);
+        return with(*this, &canceller_spec::transient_floor, value);
     }
 
     /// A copy with this `novelty_smoothing`.
     constexpr canceller_spec with_novelty_smoothing(real value) const noexcept {
-        return detail::with(*this, &canceller_spec::novelty_smoothing, value);
+        return with(*this, &canceller_spec::novelty_smoothing, value);
     }
 
     /// A copy with this `novelty_floor`.
     constexpr canceller_spec with_novelty_floor(real value) const noexcept {
-        return detail::with(*this, &canceller_spec::novelty_floor, value);
+        return with(*this, &canceller_spec::novelty_floor, value);
     }
 
     /// A copy with this `prior_band_low`.
     constexpr canceller_spec with_prior_band_low(real value) const noexcept {
-        return detail::with(*this, &canceller_spec::prior_band_low, value);
+        return with(*this, &canceller_spec::prior_band_low, value);
     }
 
     /// A copy with this `prior_band_high`.
     constexpr canceller_spec with_prior_band_high(real value) const noexcept {
-        return detail::with(*this, &canceller_spec::prior_band_high, value);
+        return with(*this, &canceller_spec::prior_band_high, value);
     }
 
     /// A copy with this `narrowband_guard`.
     constexpr canceller_spec with_narrowband_guard(real value) const noexcept {
-        return detail::with(*this, &canceller_spec::narrowband_guard, value);
+        return with(*this, &canceller_spec::narrowband_guard, value);
     }
 
     /// A copy with this `narrowband_hold`.
     constexpr canceller_spec with_narrowband_hold(std::uint32_t value) const noexcept {
-        return detail::with(*this, &canceller_spec::narrowband_hold, value);
+        return with(*this, &canceller_spec::narrowband_hold, value);
     }
 
     /// A copy with this `converge_ratio`.
     constexpr canceller_spec with_converge_ratio(real value) const noexcept {
-        return detail::with(*this, &canceller_spec::converge_ratio, value);
+        return with(*this, &canceller_spec::converge_ratio, value);
     }
 
     /// A copy with this `converge_hold`.
     constexpr canceller_spec with_converge_hold(std::uint32_t value) const noexcept {
-        return detail::with(*this, &canceller_spec::converge_hold, value);
+        return with(*this, &canceller_spec::converge_hold, value);
     }
 
     /// A copy with this `activity_ratio`.
     constexpr canceller_spec with_activity_ratio(real value) const noexcept {
-        return detail::with(*this, &canceller_spec::activity_ratio, value);
+        return with(*this, &canceller_spec::activity_ratio, value);
     }
 
     /// A copy with this `rescue_drop_ratio`.
     constexpr canceller_spec with_rescue_drop_ratio(real value) const noexcept {
-        return detail::with(*this, &canceller_spec::rescue_drop_ratio, value);
+        return with(*this, &canceller_spec::rescue_drop_ratio, value);
     }
 
     /// A copy with this `rescue_hold`.
     constexpr canceller_spec with_rescue_hold(std::uint32_t value) const noexcept {
-        return detail::with(*this, &canceller_spec::rescue_hold, value);
+        return with(*this, &canceller_spec::rescue_hold, value);
     }
 
     /// A copy with this `rescue_cooldown`.
     constexpr canceller_spec with_rescue_cooldown(std::uint32_t value) const noexcept {
-        return detail::with(*this, &canceller_spec::rescue_cooldown, value);
+        return with(*this, &canceller_spec::rescue_cooldown, value);
     }
 
     /// A copy with this `shadow_transition`.
     constexpr canceller_spec with_shadow_transition(real value) const noexcept {
-        return detail::with(*this, &canceller_spec::shadow_transition, value);
+        return with(*this, &canceller_spec::shadow_transition, value);
     }
 
     /// A copy with this `shadow_ratio`.
     constexpr canceller_spec with_shadow_ratio(real value) const noexcept {
-        return detail::with(*this, &canceller_spec::shadow_ratio, value);
+        return with(*this, &canceller_spec::shadow_ratio, value);
     }
 
     /// A copy with this `shadow_hold`.
     constexpr canceller_spec with_shadow_hold(std::uint32_t value) const noexcept {
-        return detail::with(*this, &canceller_spec::shadow_hold, value);
+        return with(*this, &canceller_spec::shadow_hold, value);
     }
 
     /// A copy with this `prewhitening`.
     constexpr canceller_spec with_prewhitening(const prewhitening_spec<Prewhitening>& value) const noexcept {
-        return detail::with(*this, &canceller_spec::prewhitening, value);
+        return with(*this, &canceller_spec::prewhitening, value);
     }
 
     /// A copy with this `guard`.
     constexpr canceller_spec
     with_guard(const typename detail::canceller_guard_traits<Guard>::spec& value) const noexcept {
-        return detail::with(*this, &canceller_spec::guard, value);
+        return with(*this, &canceller_spec::guard, value);
     }
 };
 
@@ -657,67 +657,67 @@ struct canceller_spec<S, Refs, Mics, nlms, Prewhitening, Guard> {
 
     /// A copy with this `sample_rate`.
     constexpr canceller_spec with_sample_rate(real value) const noexcept {
-        return detail::with(*this, &canceller_spec::sample_rate, value);
+        return with(*this, &canceller_spec::sample_rate, value);
     }
 
     /// A copy with this `calibration_hop`.
     constexpr canceller_spec with_calibration_hop(real value) const noexcept {
-        return detail::with(*this, &canceller_spec::calibration_hop, value);
+        return with(*this, &canceller_spec::calibration_hop, value);
     }
 
     /// A copy with this `adapt`.
     constexpr canceller_spec with_adapt(bool value) const noexcept {
-        return detail::with(*this, &canceller_spec::adapt, value);
+        return with(*this, &canceller_spec::adapt, value);
     }
 
     /// A copy with this `constrained`.
     constexpr canceller_spec with_constrained(bool value) const noexcept {
-        return detail::with(*this, &canceller_spec::constrained, value);
+        return with(*this, &canceller_spec::constrained, value);
     }
 
     /// A copy with this `step_size`.
     constexpr canceller_spec with_step_size(real value) const noexcept {
-        return detail::with(*this, &canceller_spec::step_size, value);
+        return with(*this, &canceller_spec::step_size, value);
     }
 
     /// A copy with this `regularization`.
     constexpr canceller_spec with_regularization(real value) const noexcept {
-        return detail::with(*this, &canceller_spec::regularization, value);
+        return with(*this, &canceller_spec::regularization, value);
     }
 
     /// A copy with this `power_smoothing`.
     constexpr canceller_spec with_power_smoothing(real value) const noexcept {
-        return detail::with(*this, &canceller_spec::power_smoothing, value);
+        return with(*this, &canceller_spec::power_smoothing, value);
     }
 
     /// A copy with this `relative_regularization`.
     constexpr canceller_spec with_relative_regularization(real value) const noexcept {
-        return detail::with(*this, &canceller_spec::relative_regularization, value);
+        return with(*this, &canceller_spec::relative_regularization, value);
     }
 
     /// A copy with this `ipc_smoothing`.
     constexpr canceller_spec with_ipc_smoothing(real value) const noexcept {
-        return detail::with(*this, &canceller_spec::ipc_smoothing, value);
+        return with(*this, &canceller_spec::ipc_smoothing, value);
     }
 
     /// A copy with this `ipc_step_scaling`.
     constexpr canceller_spec with_ipc_step_scaling(bool value) const noexcept {
-        return detail::with(*this, &canceller_spec::ipc_step_scaling, value);
+        return with(*this, &canceller_spec::ipc_step_scaling, value);
     }
 
     /// A copy with this `ipc_freeze_threshold`.
     constexpr canceller_spec with_ipc_freeze_threshold(real value) const noexcept {
-        return detail::with(*this, &canceller_spec::ipc_freeze_threshold, value);
+        return with(*this, &canceller_spec::ipc_freeze_threshold, value);
     }
 
     /// A copy with this `transient_freeze_ratio`.
     constexpr canceller_spec with_transient_freeze_ratio(real value) const noexcept {
-        return detail::with(*this, &canceller_spec::transient_freeze_ratio, value);
+        return with(*this, &canceller_spec::transient_freeze_ratio, value);
     }
 
     /// A copy with this `prewhitening`.
     constexpr canceller_spec with_prewhitening(const prewhitening_spec<Prewhitening>& value) const noexcept {
-        return detail::with(*this, &canceller_spec::prewhitening, value);
+        return with(*this, &canceller_spec::prewhitening, value);
     }
 };
 

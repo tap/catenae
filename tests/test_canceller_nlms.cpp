@@ -127,9 +127,9 @@ namespace {
         EXPECT_TRUE(catenae_test::reset_ignores_storage(a));
         EXPECT_TRUE(catenae_test::counts_are_exact(a));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(a, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(a));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(a));
         EXPECT_TRUE(catenae_test::reset_ignores_storage(b));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(b));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(b));
         const auto made = one::make(catenae::canceller_spec<sample, 1, 1, nlms>::defaults(sample(48000)));
         EXPECT_TRUE(made.has_value()) << "the stage's own make()";
     }

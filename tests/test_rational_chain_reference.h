@@ -84,7 +84,7 @@ namespace catenae_test {
         }
 
         /// One chain's checks at a profile: double, Q15 and Q31 are the pinned process and flush
-        /// bit for bit, Q4.27 Q31's words, float within `float_bound` of the block's peak from double,
+        /// bit for bit, Q4.27 Q31's words, float within `float_bound` of the output's peak from double,
         /// and its own flush the zero-padded stream's prefix.
         template <template <typename, std::size_t, typename> class F, typename Profile>
         void check(const char* name, std::size_t profile, double float_bound) {

@@ -19,6 +19,7 @@ a number is a maker, and a design into a table is a design function with the cal
 | Row | Fixes | Exports |
 |---|---|---|
 | `X(name, in, in values a frame, out, out values a frame, capacities, share)` | a chain | `_layout`, `_configuration_copy`, `_init`, `_outputs_for`, `_process` |
+| `K(name, in, in values a frame, out, out values a frame, capacities, share, (controls), (names))` | a chain whose stage takes a control | `_layout`, `_configuration_copy`, `_init`, `_outputs_for`, `_process` |
 | `J(name, value, values a frame, capacities)` | a junction | `_layout`, `_configuration_copy`, `_init`, `_push`, `_pull`, `_report` |
 | `M(name, maker, (parameters), (arguments))` | a configuration made from numbers | `_<maker>` |
 | `D(name, maker, table and scratch capacities, (parameters), (arguments))` | a configuration made into the caller's table | `_<maker>_layout`, `_<maker>` |
@@ -51,7 +52,11 @@ does not.
   its size and aligned; so is a workspace and a report.
 - **`_process`** takes interleaved values, a whole number of frames, and an output at least
   `_outputs_for` frames long, and writes how many values it wrote, the C++ chain's output bit
-  for bit (@reqref{CAT-CAPI-006}). **`_push`** and **`_pull`** take at most the junction's
+  for bit (@reqref{CAT-CAPI-006}). A `K` row's `_process` takes each control after `written`,
+  a pointer and its count, one value a frame: a count that is not the call's frames is
+  `CATENAE_C_CONTROL_LENGTH`, checked before the output's room. Which stage takes it, and in
+  which unit, is the definitions file's, not the row's, so `catenae_c_manifest()` describes the
+  row as `controlled <name> <in> <values> <out> <values> (<controls>)`. **`_push`** and **`_pull`** take at most the junction's
   largest, one thread each (D19, @reqref{CAT-CAPI-008}).
 - **A wrong call is a status, never the handler**, since a notebook kernel must survive it
   (@reqref{CAT-CAPI-005}); the statuses are these (@reqref{CAT-CAPI-001}).
@@ -68,6 +73,7 @@ does not.
 | `CATENAE_C_OUTPUT_TOO_SMALL` | 7 | an output that cannot hold what the call writes |
 | `CATENAE_C_NULL` | 8 | a null pointer where values or storage are needed |
 | `CATENAE_C_TOO_LONG` | 9 | a push or pull past the junction's largest |
+| `CATENAE_C_CONTROL_LENGTH` | 10 | a control whose count is not the call's frames |
 
 ## The shared target
 

@@ -78,27 +78,19 @@ namespace example {
         std::uint32_t release_frames = 1;   ///< the frames it takes to close, at least 1
 
         constexpr gate_spec with_threshold_db(int v) const noexcept {
-            gate_spec s    = *this;
-            s.threshold_db = v;
-            return s;
+            return catenae::with(*this, &gate_spec::threshold_db, v);
         }
 
         constexpr gate_spec with_floor_db(int v) const noexcept {
-            gate_spec s = *this;
-            s.floor_db  = v;
-            return s;
+            return catenae::with(*this, &gate_spec::floor_db, v);
         }
 
         constexpr gate_spec with_attack_frames(std::uint32_t v) const noexcept {
-            gate_spec s     = *this;
-            s.attack_frames = v;
-            return s;
+            return catenae::with(*this, &gate_spec::attack_frames, v);
         }
 
         constexpr gate_spec with_release_frames(std::uint32_t v) const noexcept {
-            gate_spec s      = *this;
-            s.release_frames = v;
-            return s;
+            return catenae::with(*this, &gate_spec::release_frames, v);
         }
     };
 

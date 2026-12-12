@@ -43,14 +43,14 @@ namespace {
 
     template <typename S, std::size_t Order>
     catenae::biquad_design<S, Order / 2> butterworth_at(double fc) {
-        const auto d = catenae::butterworth_design<S, Order>::make(fc);
+        const auto d = catenae::butterworth_design<S, Order>::from_spec(catenae::butterworth_spec{fc});
         EXPECT_TRUE(d.has_value()) << Order << " at " << fc;
         return *d;
     }
 
     template <typename S>
     catenae::biquad_design<S> cookbook(biquad_response r, double f0, double q, double g = 0.0) {
-        const auto d = catenae::biquad_design<S>::make({r, f0, q, g});
+        const auto d = catenae::biquad_design<S>::from_spec({r, f0, q, g});
         EXPECT_TRUE(d.has_value()) << static_cast<int>(r) << " at " << f0;
         return *d;
     }
@@ -129,16 +129,16 @@ namespace {
         std::vector<TypeParam> buffer = in;
         run(stage, again, buffer, buffer, 0, frames);
         EXPECT_EQ(std::memcmp(buffer.data(), want.data(), want.size() * sizeof(TypeParam)), 0);
-        // The generic tests: reset over any storage, the counts, the arrival numbers, any chunking.
+        // The generic tests: reset over any storage, the counts, the arrival numbers, any split into calls.
         const catenae::ramped_biquad<TypeParam, 2, 1> one(cookbook<TypeParam>(biquad_response::peaking, 0.05, 2.0, 6.0),
                                                           48);
         const catenae::ramped_butterworth<TypeParam, 3, 8> eighth(butterworth_at<TypeParam, 8>(0.2), 480);
         EXPECT_TRUE(catenae_test::reset_ignores_storage(one));
         EXPECT_TRUE(catenae_test::counts_are_exact(one));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(one, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(one));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(one));
         EXPECT_TRUE(catenae_test::reset_ignores_storage(eighth));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(eighth));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(eighth));
     }
 
     // Every frame of a ramp runs every channel through the rows the formula gives, and leaves them
@@ -200,7 +200,7 @@ namespace {
         EXPECT_TRUE(bits_equal(st.current, second.table()));
     }
 
-    // A ramp that ends inside a call hands over to the block kernel in the same call, and from the
+    // A ramp that ends inside a call hands over to the buffer's kernel in the same call, and from the
     // frame after the ramp's last the stage is biquad of the new filter on the histories as they
     // stand, in place or apart.
     // @relation(CAT-RAMPED-BIQUAD-003, scope=function)
@@ -237,7 +237,7 @@ namespace {
     }
 
     // @relation(CAT-RAMPED-BIQUAD-004, scope=function)
-    TYPED_TEST(ramped_biquad_formats, AnyChunkingIsTheSame) {
+    TYPED_TEST(ramped_biquad_formats, AnySplitIsTheSame) {
         constexpr std::size_t   ch      = 3;
         constexpr std::uint32_t length  = 200;
         constexpr std::size_t   before  = 150;
@@ -252,12 +252,12 @@ namespace {
             catenae::stage_traits<stage_t>::reset(stage, st);
             std::vector<TypeParam> out(in.size());
             std::size_t            at = 0;
-            for (const std::size_t n : catenae_test::chunks(before, largest, seed)) {
+            for (const std::size_t n : catenae_test::splits(before, largest, seed)) {
                 run(stage, st, in, out, at, n);
                 at += n;
             }
             stage.set_design(stage.design().with_filter(second));
-            for (const std::size_t n : catenae_test::chunks(after, largest, seed + 1)) {
+            for (const std::size_t n : catenae_test::splits(after, largest, seed + 1)) {
                 run(stage, st, in, out, at, n);
                 at += n;
             }
@@ -461,7 +461,7 @@ namespace {
     }
 
     // Each pair both ways, at ramps short and long: every frame's rows pass the check a table does.
-    // The lowest frequencies are make()'s own bound for the format, where a float row is a few
+    // The lowest frequencies are from_spec()'s own bound for the format, where a float row is a few
     // ULPs inside the stability triangle's edge.
     // @relation(CAT-RAMPED-BIQUAD-007, scope=function)
     TYPED_TEST(ramped_biquad_formats, EveryFramesRowsAreAStableFilters) {
@@ -536,21 +536,21 @@ namespace {
         EXPECT_EQ(design.with_filter(other).ramp_frames, 96u);
         EXPECT_EQ(design.with_ramp_frames(7).ramp_frames, 7u);
         EXPECT_TRUE(same_filter(design.with_ramp_frames(7).filter, filter));
-        // make() is the designer's: the stage of its design, or its status.
+        // from_spec() is the designer's: the stage of its design, or its status.
         const catenae::biquad_spec spec{biquad_response::peaking, 0.05, 0.9, 6.0};
-        const auto                 made_design = design_t::make(spec, 96);
-        const auto                 made_stage  = stage_t::make(spec, 96);
+        const auto                 made_design = design_t::from_spec(spec, 96);
+        const auto                 made_stage  = stage_t::from_spec(spec, 96);
         ASSERT_TRUE(made_design.has_value());
         ASSERT_TRUE(made_stage.has_value());
         EXPECT_TRUE(is_the_stage_of(*made_stage, *made_design));
         EXPECT_TRUE(is_the_stage_of(*made_stage, design));
         const catenae::biquad_spec bad     = spec.with_q(-1.0);
-        const auto                 refused = catenae::biquad_design<TypeParam>::make(bad);
+        const auto                 refused = catenae::biquad_design<TypeParam>::from_spec(bad);
         ASSERT_FALSE(refused.has_value());
-        ASSERT_FALSE(design_t::make(bad, 96).has_value());
-        ASSERT_FALSE(stage_t::make(bad, 96).has_value());
-        EXPECT_EQ(design_t::make(bad, 96).error(), refused.error());
-        EXPECT_EQ(stage_t::make(bad, 96).error(), refused.error());
+        ASSERT_FALSE(design_t::from_spec(bad, 96).has_value());
+        ASSERT_FALSE(stage_t::from_spec(bad, 96).has_value());
+        EXPECT_EQ(design_t::from_spec(bad, 96).error(), refused.error());
+        EXPECT_EQ(stage_t::from_spec(bad, 96).error(), refused.error());
     }
 
     // A design from a table is a constant, and so is the stage of it.

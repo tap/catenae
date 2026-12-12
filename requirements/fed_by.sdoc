@@ -20,7 +20,7 @@ KIND: Promise
 WHEN: A request is made, on the junction's consumer thread.
 THEN: >>>
 ``fed_by`` fills its output with exactly the frames asked for, which are what the chain writes
-from the junction's frames, in order, and holds what one pull's last block writes beyond the
+from the junction's frames, in order, and holds what one pull's last chunk writes beyond the
 request for the next request.
 <<<
 
@@ -31,8 +31,8 @@ KIND: Promise
 WHEN: A request is made.
 THEN: >>>
 It makes at most one pull on the junction, and none when the holdover covers it: behind a
-128-frame block stage, 64-frame requests pull 128, nothing, 128, nothing; behind a chain up by 4,
-102-frame requests pull 26, 25, 26, 25; a request of 700 frames up by 4 pulls 175 in one pull.
+128-frame segmented stage, 64-frame requests pull 128, nothing, 128, nothing; behind a chain up by
+4, 102-frame requests pull 26, 25, 26, 25; a request of 700 frames up by 4 pulls 175 in one pull.
 <<<
 RATIONALE: >>>
 A junction may clock a servo or a fill policy from its pulls, so a request is one pull or none.
@@ -46,15 +46,15 @@ WHEN: ``fed_by_workspace<Chain, MaxRequest>`` is formed, and requests are made t
 THEN: >>>
 ``largest_pull`` is the most input frames a request of ``MaxRequest`` needs from any state
 ``fed_by`` reaches. The chain has taken the fewest frames whose output from rest
-(``outputs_from_rest``) reaches what was delivered, so the pull is T(D + MaxRequest) - T(D) at
-the frames delivered so far, D, and it repeats with the chain's output per input group above
-D = 0: enumerated over that one period at compile time (at 64-frame requests, 128 behind a
-128-frame block and 256 behind two decimators by 2 that write on a pair's first frame, where the
+(``outputs_from_rest``) reaches what was delivered, so the pull is T(D + MaxRequest) - T(D) at the
+frames delivered so far, D, and it repeats with the chain's output per input group above D = 0:
+enumerated over that one period at compile time (at 64-frame requests, 128 behind a 128-frame
+segmented stage and 256 behind two decimators by 2 that write on a pair's first frame, where the
 bound from any state is 191 and 259). Where the count from rest is not periodic in the input
-group, it is that bound: the request plus ``max_shortfall`` and ``max_lead``, at the input rate.
-A junction whose ``serves(largest_pull, 1)`` is false does not compile; a request above
-``MaxRequest``, or not whole frames, is a boundary failure; the input frames a pull got as
-silence are added to ``starved``.
+group, it is that bound: the request plus ``max_shortfall`` and ``max_lead``, at the input rate. A
+junction whose ``serves(largest_pull, 1)`` is false does not compile; a request above
+``MaxRequest``, or not whole frames, is a boundary failure; the input frames a pull got as silence
+are added to ``starved``.
 <<<
 RATIONALE: >>>
 One pull's staging and the junction's target are sized from it, so it is the most a request can

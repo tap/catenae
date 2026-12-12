@@ -40,7 +40,7 @@ namespace {
 
     // @relation(CAT-DYNAMICS-DESIGN-001, scope=function)
     TEST(dynamics_design, TheNumbersAreTheSpecsInNepers) {
-        const auto c = catenae::compressor_design<double>::make(comp(-20.0, 4.0, 6.0, 10.0, 1000.0, 3.0));
+        const auto c = catenae::compressor_design<double>::from_spec(comp(-20.0, 4.0, 6.0, 10.0, 1000.0, 3.0));
         ASSERT_TRUE(c.has_value());
         const auto& n = c->numbers();
         EXPECT_DOUBLE_EQ(n.threshold, -20.0 * k_np);
@@ -54,20 +54,20 @@ namespace {
         EXPECT_DOUBLE_EQ(n.release_complement, -std::expm1(-1e-3));
         // A hard knee scales nothing, a ratio of infinity reduces neper for neper, and a time
         // constant of 0 is instant.
-        const auto hard = catenae::compressor_design<double>::make(comp(-6.0, k_inf, 0.0, 0.0, 0.0, 0.0));
+        const auto hard = catenae::compressor_design<double>::from_spec(comp(-6.0, k_inf, 0.0, 0.0, 0.0, 0.0));
         ASSERT_TRUE(hard.has_value());
         EXPECT_EQ(hard->numbers().above, 1.0);
         EXPECT_EQ(hard->numbers().knee_scale, 0.0);
         EXPECT_EQ(hard->numbers().attack, 0.0);
         EXPECT_EQ(hard->numbers().attack_complement, 1.0);
 
-        const auto l = catenae::limiter_design<double>::make({-1.0, 500.0});
+        const auto l = catenae::limiter_design<double>::from_spec({-1.0, 500.0});
         ASSERT_TRUE(l.has_value());
         EXPECT_DOUBLE_EQ(l->numbers().threshold, -1.0 * k_np);
         EXPECT_DOUBLE_EQ(l->numbers().ceiling, std::pow(10.0, -1.0 / 20.0));
         EXPECT_DOUBLE_EQ(l->numbers().release, std::exp(-1.0 / 500.0));
 
-        const auto e = catenae::expander_design<double>::make(expd(-50.0, 3.0, 4.0, 60.0, 5.0, 480, 2000.0));
+        const auto e = catenae::expander_design<double>::from_spec(expd(-50.0, 3.0, 4.0, 60.0, 5.0, 480, 2000.0));
         ASSERT_TRUE(e.has_value());
         const auto& x = e->numbers();
         EXPECT_DOUBLE_EQ(x.threshold, -50.0 * k_np);
@@ -76,7 +76,7 @@ namespace {
         EXPECT_DOUBLE_EQ(x.knee_scale, 2.0 / (2.0 * 4.0 * k_np));
         EXPECT_DOUBLE_EQ(x.range, 60.0 * k_np);
         EXPECT_EQ(x.hold, 480u);
-        const auto gate = catenae::expander_design<double>::make(expd(-50.0, k_inf, 0.0, 80.0, 1.0, 0, 100.0));
+        const auto gate = catenae::expander_design<double>::from_spec(expd(-50.0, k_inf, 0.0, 80.0, 1.0, 0, 100.0));
         ASSERT_TRUE(gate.has_value());
         EXPECT_EQ(gate->numbers().below, k_inf);
     }
@@ -84,15 +84,15 @@ namespace {
     // @relation(CAT-DYNAMICS-DESIGN-001, scope=function)
     TEST(dynamics_design, FloatIsDoubleRounded) {
         const catenae::compressor_spec cs = comp(-18.0, 3.0, 8.0, 25.0, 4000.0, 2.0);
-        const auto                     cd = catenae::compressor_design<double>::make(cs);
-        const auto                     cf = catenae::compressor_design<float>::make(cs);
+        const auto                     cd = catenae::compressor_design<double>::from_spec(cs);
+        const auto                     cf = catenae::compressor_design<float>::from_spec(cs);
         ASSERT_TRUE(cd.has_value() && cf.has_value());
         EXPECT_EQ(cf->numbers().threshold, static_cast<float>(cd->numbers().threshold));
         EXPECT_EQ(cf->numbers().knee_scale, static_cast<float>(cd->numbers().knee_scale));
         EXPECT_EQ(cf->numbers().release, static_cast<float>(cd->numbers().release));
         EXPECT_EQ(cf->numbers().release_complement, static_cast<float>(cd->numbers().release_complement));
-        const auto ld = catenae::limiter_design<double>::make({-0.3, 100.0});
-        const auto lf = catenae::limiter_design<float>::make({-0.3, 100.0});
+        const auto ld = catenae::limiter_design<double>::from_spec({-0.3, 100.0});
+        const auto lf = catenae::limiter_design<float>::from_spec({-0.3, 100.0});
         ASSERT_TRUE(ld.has_value() && lf.has_value());
         EXPECT_EQ(lf->numbers().ceiling, static_cast<float>(ld->numbers().ceiling));
     }
@@ -105,11 +105,11 @@ namespace {
 
     // @relation(CAT-DYNAMICS-DESIGN-003, scope=function)
     TEST(dynamics_design, ATableDesignIsWhatMakeGives) {
-        // examples/dynamics_tables.h, constants: from make() on the hosted Linux leg, bit for bit;
-        // within a float ulp of make() wherever another libm rounds the double design otherwise.
-        const auto e = catenae::expander_design<float>::make({-50.0, 4.0, 6.0, 40.0, 48.0, 2400, 4800.0});
-        const auto c = catenae::compressor_design<float>::make({-18.0, 4.0, 6.0, 240.0, 4800.0, 6.0});
-        const auto l = catenae::limiter_design<float>::make({-1.0, 2400.0});
+        // examples/dynamics_tables.h, constants: from from_spec() on the hosted Linux leg, bit for bit;
+        // within a float ulp of from_spec() wherever another libm rounds the double design otherwise.
+        const auto e = catenae::expander_design<float>::from_spec({-50.0, 4.0, 6.0, 40.0, 48.0, 2400, 4800.0});
+        const auto c = catenae::compressor_design<float>::from_spec({-18.0, 4.0, 6.0, 240.0, 4800.0, 6.0});
+        const auto l = catenae::limiter_design<float>::from_spec({-1.0, 2400.0});
         ASSERT_TRUE(e && c && l);
         const auto& et = example::gate_design.numbers();
         const auto& ct = example::bus_design.numbers();
@@ -150,60 +150,60 @@ namespace {
         const int  invalid   = static_cast<int>(status::invalid_argument);
         const int  range     = static_cast<int>(status::out_of_range);
         // The compressor's.
-        EXPECT_EQ(status_of(cd::make(comp(k_nan, 2.0, 0.0, 1.0, 1.0, 0.0))), invalid);
-        EXPECT_EQ(status_of(cd::make(comp(-k_inf, 2.0, 0.0, 1.0, 1.0, 0.0))), invalid);
-        EXPECT_EQ(status_of(cd::make(comp(-10.0, 0.5, 0.0, 1.0, 1.0, 0.0))), invalid);
-        EXPECT_EQ(status_of(cd::make(comp(-10.0, k_nan, 0.0, 1.0, 1.0, 0.0))), invalid);
-        EXPECT_EQ(status_of(cd::make(comp(-10.0, 2.0, -1.0, 1.0, 1.0, 0.0))), invalid);
-        EXPECT_EQ(status_of(cd::make(comp(-10.0, 2.0, k_inf, 1.0, 1.0, 0.0))), invalid);
-        EXPECT_EQ(status_of(cd::make(comp(-10.0, 2.0, 0.0, -1.0, 1.0, 0.0))), invalid);
-        EXPECT_EQ(status_of(cd::make(comp(-10.0, 2.0, 0.0, 1.0, k_inf, 0.0))), invalid);
-        EXPECT_EQ(status_of(cd::make(comp(-10.0, 2.0, 0.0, 1.0, 1.0, k_nan))), invalid);
-        EXPECT_EQ(status_of(cd::make(comp(-200.5, 2.0, 0.0, 1.0, 1.0, 0.0))), range);
-        EXPECT_EQ(status_of(cd::make(comp(-10.0, 2.0, 200.5, 1.0, 1.0, 0.0))), range);
-        EXPECT_EQ(status_of(cd::make(comp(-10.0, 2.0, 0.0, 1.0, 1.0, 200.5))), range);
+        EXPECT_EQ(status_of(cd::from_spec(comp(k_nan, 2.0, 0.0, 1.0, 1.0, 0.0))), invalid);
+        EXPECT_EQ(status_of(cd::from_spec(comp(-k_inf, 2.0, 0.0, 1.0, 1.0, 0.0))), invalid);
+        EXPECT_EQ(status_of(cd::from_spec(comp(-10.0, 0.5, 0.0, 1.0, 1.0, 0.0))), invalid);
+        EXPECT_EQ(status_of(cd::from_spec(comp(-10.0, k_nan, 0.0, 1.0, 1.0, 0.0))), invalid);
+        EXPECT_EQ(status_of(cd::from_spec(comp(-10.0, 2.0, -1.0, 1.0, 1.0, 0.0))), invalid);
+        EXPECT_EQ(status_of(cd::from_spec(comp(-10.0, 2.0, k_inf, 1.0, 1.0, 0.0))), invalid);
+        EXPECT_EQ(status_of(cd::from_spec(comp(-10.0, 2.0, 0.0, -1.0, 1.0, 0.0))), invalid);
+        EXPECT_EQ(status_of(cd::from_spec(comp(-10.0, 2.0, 0.0, 1.0, k_inf, 0.0))), invalid);
+        EXPECT_EQ(status_of(cd::from_spec(comp(-10.0, 2.0, 0.0, 1.0, 1.0, k_nan))), invalid);
+        EXPECT_EQ(status_of(cd::from_spec(comp(-200.5, 2.0, 0.0, 1.0, 1.0, 0.0))), range);
+        EXPECT_EQ(status_of(cd::from_spec(comp(-10.0, 2.0, 200.5, 1.0, 1.0, 0.0))), range);
+        EXPECT_EQ(status_of(cd::from_spec(comp(-10.0, 2.0, 0.0, 1.0, 1.0, 200.5))), range);
         // A time constant whose coefficient rounds to 1 in S.
         const double too_long = std::is_same<TypeParam, float>::value ? 1e9 : 1e17;
-        EXPECT_EQ(status_of(cd::make(comp(-10.0, 2.0, 0.0, too_long, 1.0, 0.0))), range);
+        EXPECT_EQ(status_of(cd::from_spec(comp(-10.0, 2.0, 0.0, too_long, 1.0, 0.0))), range);
         // A knee that reaches below -192 dB, where silence's level of -192.66 dB would be reduced.
-        EXPECT_EQ(status_of(cd::make(comp(-192.01, 2.0, 0.0, 1.0, 1.0, 0.0))), range);
-        EXPECT_EQ(status_of(cd::make(comp(-100.0, 2.0, 184.02, 1.0, 1.0, 0.0))), range);
+        EXPECT_EQ(status_of(cd::from_spec(comp(-192.01, 2.0, 0.0, 1.0, 1.0, 0.0))), range);
+        EXPECT_EQ(status_of(cd::from_spec(comp(-100.0, 2.0, 184.02, 1.0, 1.0, 0.0))), range);
         // The bounds are accepted.
-        EXPECT_EQ(status_of(cd::make(comp(-191.99, 1.0, 0.0, 0.0, 0.0, 200.0))), 0);
-        EXPECT_EQ(status_of(cd::make(comp(-100.0, 1.0, 183.98, 0.0, 0.0, 200.0))), 0);
-        EXPECT_EQ(status_of(cd::make(comp(100.0, 1.0, 200.0, 0.0, 0.0, 200.0))), 0);
-        EXPECT_EQ(status_of(cd::make(comp(200.0, k_inf, 0.0, 1e6, 1e6, -200.0))), 0);
+        EXPECT_EQ(status_of(cd::from_spec(comp(-191.99, 1.0, 0.0, 0.0, 0.0, 200.0))), 0);
+        EXPECT_EQ(status_of(cd::from_spec(comp(-100.0, 1.0, 183.98, 0.0, 0.0, 200.0))), 0);
+        EXPECT_EQ(status_of(cd::from_spec(comp(100.0, 1.0, 200.0, 0.0, 0.0, 200.0))), 0);
+        EXPECT_EQ(status_of(cd::from_spec(comp(200.0, k_inf, 0.0, 1e6, 1e6, -200.0))), 0);
         // The limiter's.
-        EXPECT_EQ(status_of(ld::make({k_nan, 1.0})), invalid);
-        EXPECT_EQ(status_of(ld::make({-1.0, -1.0})), invalid);
-        EXPECT_EQ(status_of(ld::make({-1.0, k_nan})), invalid);
-        EXPECT_EQ(status_of(ld::make({200.5, 1.0})), range);
-        EXPECT_EQ(status_of(ld::make({-192.01, 1.0})), range);
-        EXPECT_EQ(status_of(ld::make({-191.99, 0.0})), 0);
-        EXPECT_EQ(status_of(ld::make({200.0, 0.0})), 0);
+        EXPECT_EQ(status_of(ld::from_spec({k_nan, 1.0})), invalid);
+        EXPECT_EQ(status_of(ld::from_spec({-1.0, -1.0})), invalid);
+        EXPECT_EQ(status_of(ld::from_spec({-1.0, k_nan})), invalid);
+        EXPECT_EQ(status_of(ld::from_spec({200.5, 1.0})), range);
+        EXPECT_EQ(status_of(ld::from_spec({-192.01, 1.0})), range);
+        EXPECT_EQ(status_of(ld::from_spec({-191.99, 0.0})), 0);
+        EXPECT_EQ(status_of(ld::from_spec({200.0, 0.0})), 0);
         // The expander's.
-        EXPECT_EQ(status_of(ed::make(expd(-50.0, 0.9, 0.0, 40.0, 1.0, 0, 1.0))), invalid);
-        EXPECT_EQ(status_of(ed::make(expd(-50.0, 2.0, 0.0, 0.0, 1.0, 0, 1.0))), invalid);
-        EXPECT_EQ(status_of(ed::make(expd(-50.0, 2.0, 0.0, -3.0, 1.0, 0, 1.0))), invalid);
-        EXPECT_EQ(status_of(ed::make(expd(-50.0, 2.0, 0.0, k_inf, 1.0, 0, 1.0))), invalid);
-        EXPECT_EQ(status_of(ed::make(expd(-50.0, 2.0, 0.0, 40.0, k_nan, 0, 1.0))), invalid);
-        EXPECT_EQ(status_of(ed::make(expd(-50.0, 2.0, 0.0, 200.5, 1.0, 0, 1.0))), range);
-        EXPECT_EQ(status_of(ed::make(expd(-50.0, k_inf, 6.0, 200.0, 0.0, 0xFFFFFFFFu, 0.0))), 0);
+        EXPECT_EQ(status_of(ed::from_spec(expd(-50.0, 0.9, 0.0, 40.0, 1.0, 0, 1.0))), invalid);
+        EXPECT_EQ(status_of(ed::from_spec(expd(-50.0, 2.0, 0.0, 0.0, 1.0, 0, 1.0))), invalid);
+        EXPECT_EQ(status_of(ed::from_spec(expd(-50.0, 2.0, 0.0, -3.0, 1.0, 0, 1.0))), invalid);
+        EXPECT_EQ(status_of(ed::from_spec(expd(-50.0, 2.0, 0.0, k_inf, 1.0, 0, 1.0))), invalid);
+        EXPECT_EQ(status_of(ed::from_spec(expd(-50.0, 2.0, 0.0, 40.0, k_nan, 0, 1.0))), invalid);
+        EXPECT_EQ(status_of(ed::from_spec(expd(-50.0, 2.0, 0.0, 200.5, 1.0, 0, 1.0))), range);
+        EXPECT_EQ(status_of(ed::from_spec(expd(-50.0, k_inf, 6.0, 200.0, 0.0, 0xFFFFFFFFu, 0.0))), 0);
     }
 
     // @relation(CAT-DYNAMICS-DESIGN-003, scope=function)
     TYPED_TEST(dynamics_design_formats, FromTableAcceptsItsOwnNumbersBitForBit) {
         using cd     = catenae::compressor_design<TypeParam>;
-        const auto c = cd::make(comp(-24.0, 2.5, 10.0, 3.0, 300.0, 6.0));
+        const auto c = cd::from_spec(comp(-24.0, 2.5, 10.0, 3.0, 300.0, 6.0));
         ASSERT_TRUE(c.has_value());
         const cd again = cd::from_table(c->numbers());
         EXPECT_EQ(std::memcmp(&again, &*c, sizeof(cd)), 0);
         using ld      = catenae::limiter_design<TypeParam>;
-        const auto l  = ld::make({-1.0, 64.0});
+        const auto l  = ld::from_spec({-1.0, 64.0});
         const ld   lt = ld::from_table(l->numbers());
         EXPECT_EQ(std::memcmp(&lt, &*l, sizeof(ld)), 0);
         using ed      = catenae::expander_design<TypeParam>;
-        const auto e  = ed::make(expd(-45.0, k_inf, 0.0, 70.0, 2.0, 100, 900.0));
+        const auto e  = ed::from_spec(expd(-45.0, k_inf, 0.0, 70.0, 2.0, 100, 900.0));
         const ed   et = ed::from_table(e->numbers());
         // Field by field: in double the numbers end in padding after the hold.
         const auto& a = et.numbers();
@@ -223,7 +223,7 @@ namespace {
     // @relation(CAT-DYNAMICS-DESIGN-003, scope=function)
     TYPED_TEST(dynamics_design_formats, FromTableRefusesNumbersOutOfRange) {
         using cd = catenae::compressor_design<TypeParam>;
-        auto n   = cd::make(comp(-24.0, 2.5, 10.0, 3.0, 300.0, 6.0))->numbers();
+        auto n   = cd::from_spec(comp(-24.0, 2.5, 10.0, 3.0, 300.0, 6.0))->numbers();
         n.attack = TypeParam{1};
         CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(cd::from_table(n)));
         n.attack = TypeParam{0.5};
@@ -239,14 +239,14 @@ namespace {
         n.threshold = TypeParam{-11.5};
         static_cast<void>(cd::from_table(n));
         using ld  = catenae::limiter_design<TypeParam>;
-        auto l    = ld::make({-1.0, 64.0})->numbers();
+        auto l    = ld::from_spec({-1.0, 64.0})->numbers();
         l.ceiling = TypeParam{0};
         CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(ld::from_table(l)));
         l.ceiling   = TypeParam{1};
         l.threshold = static_cast<TypeParam>(-22.2);
         CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(ld::from_table(l)));
         using ed = catenae::expander_design<TypeParam>;
-        auto e   = ed::make(expd(-45.0, 2.0, 0.0, 70.0, 2.0, 100, 900.0))->numbers();
+        auto e   = ed::from_spec(expd(-45.0, 2.0, 0.0, 70.0, 2.0, 100, 900.0))->numbers();
         e.range  = std::numeric_limits<TypeParam>::infinity();
         CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(ed::from_table(e)));
         e.range = TypeParam{1};

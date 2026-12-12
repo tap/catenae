@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 352" role="img" aria-labelledby="t d" font-family="Inter, system-ui, -apple-system, 'Segoe UI', sans-serif">
 <!-- Copyright 2026 Timothy Place. Drawn by hand: guide/src/where_memory_lives.md's table, bench run 47425828763. -->
-<title id="t">One stereo strip's memory on the Cortex-M33, as an object and as catenae's chain</title>
-<desc id="d">Two link maps, flash and RAM. The object with a std::vector: 18,100 bytes of code in flash, the whole image's, with the exception machinery operator new brings; 32 bytes of .bss for the object; 1,360 bytes on the heap after start-up, which no section of the map shows; three start-up functions before main. catenae's strip: 7,924 bytes of code and the configuration's 12 bytes of .rodata in flash; the state's 288 bytes and the workspace's 516 in .bss; the strip allocates nothing; one start-up function, the C library's.</desc>
+<title id="t">One stereo channel strip's memory on the Cortex-M33, as an object and as catenae's chain</title>
+<desc id="d">Two link maps, flash and RAM. The object with a std::vector: 18,100 bytes of code in flash, the whole image's, with the exception machinery operator new brings; 32 bytes of .bss for the object; 1,360 bytes on the heap after start-up, which no section of the map shows; three start-up functions before main. catenae's channel strip: 7,924 bytes of code and the configuration's 12 bytes of .rodata in flash; the state's 288 bytes and the workspace's 516 in .bss; the channel strip allocates nothing; one start-up function, the C library's.</desc>
 <style>
   .surface { fill: #faf5ec; }
   .title   { fill: #2b1d14; font-size: 14px; font-weight: 600; }
@@ -31,11 +31,11 @@
   }
 </style>
 <rect class="surface" width="720" height="352"/>
-<text class="title" x="24" y="30">Where one stereo strip's memory lives</text>
-<text class="note" x="24" y="48">Bytes on the Cortex-M33 (MinSizeRel), bench run 47425828763; the blocks are not drawn to scale.</text>
+<text class="title" x="24" y="30">Where one stereo channel strip's memory lives</text>
+<text class="note" x="24" y="48">Bytes on the Cortex-M33 (MinSizeRel), bench run 47425828763; the boxes are not drawn to scale.</text>
 
 <text class="head" x="24" y="82">An object with a std::vector</text>
-<text class="head" x="380" y="82">catenae's strip</text>
+<text class="head" x="380" y="82">catenae's channel strip</text>
 <line class="rule" x1="362" y1="68" x2="362" y2="332"/>
 
 <text class="label" x="24" y="106">Flash</text>
@@ -96,6 +96,6 @@
 <text class="note" x="630" y="254" text-anchor="middle">allocates nothing</text>
 
 <text class="note" x="380" y="290">Before main: one start-up function, the C</text>
-<text class="note" x="380" y="306">library's. What the strip needs in RAM is a</text>
-<text class="note" x="380" y="322">number in the link map: 804 bytes of .bss.</text>
+<text class="note" x="380" y="306">library's. Its RAM is a number in the link</text>
+<text class="note" x="380" y="322">map: 804 bytes of .bss.</text>
 </svg>

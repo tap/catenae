@@ -128,6 +128,12 @@ CATENAE_BEGIN_FFT_NAMESPACE
 template <typename S, std::size_t Refs, std::size_t Mics, std::size_t Hop, std::size_t AnalysisBlocks = 8>
 class residual_suppressor {
     static_assert(Refs >= 1 && Mics >= 1, "catenae: a residual suppressor has a reference and a microphone at least");
+    static_assert(Hop >= 16 && Hop <= 2048 && (Hop & (Hop - 1)) == 0,
+                  "catenae: a residual suppressor's hop is a power of two from 16 to 2048, as its canceller's");
+    static_assert(AnalysisBlocks >= 4 && (AnalysisBlocks & (AnalysisBlocks - 1)) == 0,
+                  "catenae: a residual suppressor's analysis segment is a power of two of hops, 4 at least");
+    static_assert(AnalysisBlocks * Hop <= 8192,
+                  "catenae: a residual suppressor's analysis segment is at most 8192 frames, its window's table");
     static_assert(fft_accepts_constant<detail::suppressor_real_t<S>>(AnalysisBlocks * Hop),
                   "catenae: a residual suppressor's segment is a length this build's transform takes");
 

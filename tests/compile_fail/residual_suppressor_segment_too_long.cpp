@@ -11,9 +11,9 @@ namespace cf {
 #ifdef CATENAE_CF_CONTROL
     constexpr std::size_t k_hops = 4;
 #else
-    constexpr std::size_t k_hops = 8;
+    constexpr std::size_t k_hops = 16;
 #endif
 
-    static_assert(sizeof(catenae::residual_suppressor<float, 1, 1, 2048, k_hops>) > 0, "the type is formed");
+    static_assert(sizeof(catenae::residual_suppressor<float, 1, 1, 1024, k_hops>) > 0, "the type is formed");
 
 } // namespace cf

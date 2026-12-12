@@ -96,8 +96,7 @@ namespace {
     // P.1110 11.12 and P.1120 11.13, the send's attenuation in double talk, integrated and band by
     // band from 200 to 6900 Hz: the near end at -1.7 dBPa, loud. The requirement 3 dB, the target
     // 1.5; the gates 1.5 integrated and 2.0 in the worst band at 48 kHz, 2.5 at 16.
-    // @relation(CAT-RESIDUAL-SUPPRESSOR-026, scope=function)
-    // @relation(CAT-CANCELLER-059, scope=function)
+    // @relation(CAT-RESIDUAL-SUPPRESSOR-026, CAT-CANCELLER-059, scope=function)
     TYPED_TEST(itu_doubletalk, SendAttenuationDuringDoubleTalk) {
         using sample = TypeParam;
         for (const itu::rate_setup& rs : itu::required_rates()) {
@@ -131,8 +130,7 @@ namespace {
     // P.1110 11.12 and P.1120 11.13, the echo's loss in double talk: the near end at -25.7 dBPa, the
     // clause's quiet talker, the loss in each receive band from 200 to 6950 Hz. The requirement 27
     // dB, the target 33; the gate 33.
-    // @relation(CAT-RESIDUAL-SUPPRESSOR-027, scope=function)
-    // @relation(CAT-CANCELLER-059, scope=function)
+    // @relation(CAT-RESIDUAL-SUPPRESSOR-027, CAT-CANCELLER-059, scope=function)
     TYPED_TEST(itu_doubletalk, EchoLossDuringDoubleTalkPerBand) {
         using sample = TypeParam;
         for (const itu::rate_setup& rs : itu::required_rates()) {

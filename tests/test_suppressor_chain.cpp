@@ -39,8 +39,8 @@ namespace {
     namespace cn  = catenae_test::cancellers;
     namespace itu = catenae_test::cancellers::itu;
 
-    constexpr std::size_t hop = 256;
-    constexpr double      fs  = 48000.0;
+    constexpr std::size_t k_hop = 256;
+    constexpr double      k_fs  = 48000.0;
 
     std::vector<double> cabin_path() {
         return itu::compliance_path(itu::room::cabin, itu::setup_48k);
@@ -63,7 +63,7 @@ namespace {
 
 
     /// The CSS of `periods` periods at -16 dBm0, shaped.
-    std::vector<double> css(std::size_t periods, double rate = fs) {
+    std::vector<double> css(std::size_t periods, double rate = k_fs) {
         itu::css_config cc;
         cc.periods            = periods;
         cc.shaped             = true;
@@ -93,13 +93,13 @@ namespace {
 
     template <typename Dut>
     dt_run run_double_talk(Dut& dut, const std::vector<double>& path, double send_dbpa) {
-        cn::echo_sim sim(path, hop);
+        cn::echo_sim sim(path, k_hop);
         static_cast<void>(itu::run_chain_on(sim, dut, css(30)));
         dt_run r;
-        r.n = static_cast<std::size_t>(8 * fs);
-        r.x = itu::make_amfm(itu::amfm_receive_plan(), r.n, fs);
+        r.n = static_cast<std::size_t>(8 * k_fs);
+        r.x = itu::make_amfm(itu::amfm_receive_plan(), r.n, k_fs);
         itu::set_level_dbm0(r.x, -16.0);
-        r.v             = itu::make_amfm(itu::amfm_send_plan(), r.n, fs);
+        r.v             = itu::make_amfm(itu::amfm_send_plan(), r.n, k_fs);
         const double vg = itu::dbpa_to_rms(send_dbpa) / itu::rms_of(r.v.data(), r.v.size());
         for (double& s : r.v) {
             s *= vg;
@@ -120,9 +120,9 @@ namespace {
     // @relation(CAT-RESIDUAL-SUPPRESSOR-014, scope=function)
     TEST(suppressor_chain, SingleTalkResidualKalman) {
         auto         a     = chain();
-        const double cabin = single_talk_residual(a, cabin_path(), fs, hop);
+        const double cabin = single_talk_residual(a, cabin_path(), k_fs, k_hop);
         auto         b     = chain();
-        const double stu   = single_talk_residual(b, studio_path(), fs, hop);
+        const double stu   = single_talk_residual(b, studio_path(), k_fs, k_hop);
         std::printf("[ suppressor chain ] single talk, kalman: cabin %.2f, studio %.2f dBm0(A)\n", cabin, stu);
         EXPECT_LT(cabin, -72.0) << "MuTap's comment -79.9, its code here -79.65";
         EXPECT_LT(stu, -80.0) << "MuTap's comment -88.9, its code here -88.65";
@@ -131,7 +131,7 @@ namespace {
     // @relation(CAT-RESIDUAL-SUPPRESSOR-014, scope=function)
     TEST(suppressor_chain, SingleTalkResidualNlmsCore) {
         auto         c   = chain<catenae::nlms>();
-        const double lvl = single_talk_residual(c, cabin_path(), fs, hop);
+        const double lvl = single_talk_residual(c, cabin_path(), k_fs, k_hop);
         std::printf("[ suppressor chain ] single talk, nlms: cabin %.2f dBm0(A)\n", lvl);
         EXPECT_LT(lvl, -64.0) << "MuTap's comment -65.0, its code here -64.45";
     }
@@ -151,11 +151,12 @@ namespace {
     TEST(suppressor_chain, DoubleTalkSendAttenuation) {
         const auto sp = itu::amfm_send_plan();
         for (const bool cabin : {true, false}) {
-            auto         c     = chain();
-            const dt_run r     = run_double_talk(c, cabin ? cabin_path() : studio_path(), -1.7);
-            const auto   vh    = settled_half(r.v, r.n);
-            const auto   oh    = settled_half(r.out, r.n);
-            const double atten = itu::comb_band_level_db(vh, sp, 0.0, fs) - itu::comb_band_level_db(oh, sp, 0.0, fs);
+            auto         c  = chain();
+            const dt_run r  = run_double_talk(c, cabin ? cabin_path() : studio_path(), -1.7);
+            const auto   vh = settled_half(r.v, r.n);
+            const auto   oh = settled_half(r.out, r.n);
+            const double atten =
+                itu::comb_band_level_db(vh, sp, 0.0, k_fs) - itu::comb_band_level_db(oh, sp, 0.0, k_fs);
             std::printf("[ suppressor chain ] double talk, send attenuation: %s %.2f dB\n", cabin ? "cabin" : "studio",
                         atten);
             EXPECT_LE(atten, 1.5) << (cabin ? "cabin; MuTap's comment 1.05, its code here 1.07"
@@ -183,7 +184,7 @@ namespace {
                 one.f0.push_back(rp.f0[b]);
                 one.df.push_back(rp.df[b]);
                 const double loss =
-                    itu::comb_band_level_db(xh, one, 0.0, fs) - itu::comb_band_level_db(oh, one, 0.0, fs);
+                    itu::comb_band_level_db(xh, one, 0.0, k_fs) - itu::comb_band_level_db(oh, one, 0.0, k_fs);
                 if (loss < worst) {
                     worst = loss;
                     at    = rp.f0[b];
@@ -202,8 +203,8 @@ namespace {
     // @relation(CAT-RESIDUAL-SUPPRESSOR-016, scope=function)
     TEST(suppressor_chain, ConvergenceFromColdStart) {
         auto                  c = chain();
-        const itu::chain_run  r = itu::run_chain(c, cabin_path(), hop, css(15));
-        const itu::erl_reader erl(r.echo, r.out, fs);
+        const itu::chain_run  r = itu::run_chain(c, cabin_path(), k_hop, css(15));
+        const itu::erl_reader erl(r.echo, r.out, k_fs);
         std::printf("[ suppressor chain ] cold start: ERL %.2f dB by 0.6 s, %.2f by 1.2 s\n", erl.by(0.6), erl.by(1.2));
         EXPECT_GE(erl.by(0.6), 40.0) << "MuTap's comment 43.2, its code here 43.24";
         EXPECT_GE(erl.by(1.2), 46.0) << "MuTap's comment 46.9, its code here 47.76";
@@ -217,8 +218,8 @@ namespace {
         std::vector<double>       bands;
         for (std::size_t b = 0; b + 1 < 7; ++b) {
             double     sum = 0.0;
-            const auto k0  = static_cast<std::size_t>(edges[b] * n / fs);
-            const auto k1  = static_cast<std::size_t>(edges[b + 1] * n / fs);
+            const auto k0  = static_cast<std::size_t>(edges[b] * n / k_fs);
+            const auto k1  = static_cast<std::size_t>(edges[b + 1] * n / k_fs);
             for (std::size_t k = k0; k < k1; ++k) {
                 sum += std::pow(10.0, psd[k] / 10.0);
             }
@@ -233,19 +234,19 @@ namespace {
     // @relation(CAT-RESIDUAL-SUPPRESSOR-017, scope=function)
     TEST(suppressor_chain, ComfortNoiseMatchesFloor) {
         auto                c      = chain();
-        const auto          n_half = static_cast<std::size_t>(10 * fs);
-        std::vector<double> noise  = itu::make_hoth_noise(2 * n_half, 7, fs);
+        const auto          n_half = static_cast<std::size_t>(10 * k_fs);
+        std::vector<double> noise  = itu::make_hoth_noise(2 * n_half, 7, k_fs);
         itu::set_level_dbm0(noise, -46.0);
         std::vector<double> x = css(28);
         x.resize(2 * n_half, 0.0);
-        const itu::chain_run r   = itu::run_chain(c, cabin_path(), hop, x, &noise);
+        const itu::chain_run r   = itu::run_chain(c, cabin_path(), k_hop, x, &noise);
         const auto           seg = [&](double t0, double t1) {
-            return std::vector<double>(r.out.begin() + static_cast<std::ptrdiff_t>(t0 * fs),
-                                                 r.out.begin() + static_cast<std::ptrdiff_t>(t1 * fs));
+            return std::vector<double>(r.out.begin() + static_cast<std::ptrdiff_t>(t0 * k_fs),
+                                                 r.out.begin() + static_cast<std::ptrdiff_t>(t1 * k_fs));
         };
         const std::vector<double> talk  = seg(6.0, 9.5);
         const std::vector<double> quiet = seg(16.0, 19.5);
-        const itu::a_weighting    aw(fs);
+        const itu::a_weighting    aw(k_fs);
         const std::vector<double> ta    = aw.apply(talk);
         const std::vector<double> qa    = aw.apply(quiet);
         const double              delta = itu::level_dbov(ta.data(), ta.size()) - itu::level_dbov(qa.data(), qa.size());
@@ -258,7 +259,7 @@ namespace {
             EXPECT_LE(std::abs(bt[b] - bq[b]), mask[b])
                 << "band " << b << "; MuTap's comment 1.48 at worst, its code here 1.48";
         }
-        const std::vector<double> tr   = itu::exp_level_meter(fs, 0.035).trace_dbm0(ta);
+        const std::vector<double> tr   = itu::exp_level_meter(k_fs, 0.035).trace_dbm0(ta);
         const double              vmax = *std::max_element(tr.begin() + 1680, tr.end());
         const double              vmin = *std::min_element(tr.begin() + 1680, tr.end());
         std::printf("[ suppressor chain ] comfort noise: level %.2f dB, worst band %.2f dB, pumping %.2f dB\n", delta,
@@ -278,22 +279,22 @@ namespace {
         cd.periods            = 30;
         cd.kind               = itu::css_kind::double_talk;
         cd.shaped             = true;
-        std::vector<double> v = itu::make_css_at(cd, fs);
+        std::vector<double> v = itu::make_css_at(cd, k_fs);
         v.resize(x.size(), 0.0);
         const double        vg = itu::dbpa_to_rms(-1.7) / itu::rms_of(v.data(), v.size() / 2);
-        const std::size_t   t0 = (x.size() / hop * 2 / 3) * hop;
+        const std::size_t   t0 = (x.size() / k_hop * 2 / 3) * k_hop;
         std::vector<double> vv(x.size(), 0.0);
         for (std::size_t i = t0; i < x.size(); ++i) {
             vv[i] = vg * v[i - t0];
         }
-        const itu::chain_run      r = itu::run_chain(c, cabin_path(), hop, x, &vv);
-        const itu::a_weighting    aw(fs);
+        const itu::chain_run      r = itu::run_chain(c, cabin_path(), k_hop, x, &vv);
+        const itu::a_weighting    aw(k_fs);
         const std::vector<double> seg =
             aw.apply(std::vector<double>(r.out.begin() + static_cast<std::ptrdiff_t>(t0) - 4800, r.out.end()));
-        const std::vector<double> tr = itu::exp_level_meter(fs, 0.005).trace_dbm0(seg);
-        ASSERT_GE(tr.size(), 4800 + static_cast<std::size_t>(2 * fs));
-        std::vector<double> settled(tr.begin() + 4800 + static_cast<std::ptrdiff_t>(fs),
-                                    tr.begin() + 4800 + static_cast<std::ptrdiff_t>(2 * fs));
+        const std::vector<double> tr = itu::exp_level_meter(k_fs, 0.005).trace_dbm0(seg);
+        ASSERT_GE(tr.size(), 4800 + static_cast<std::size_t>(2 * k_fs));
+        std::vector<double> settled(tr.begin() + 4800 + static_cast<std::ptrdiff_t>(k_fs),
+                                    tr.begin() + 4800 + static_cast<std::ptrdiff_t>(2 * k_fs));
         std::nth_element(settled.begin(), settled.begin() + static_cast<std::ptrdiff_t>(settled.size() / 2),
                          settled.end());
         const double target = settled[settled.size() / 2];
@@ -304,7 +305,7 @@ namespace {
                 break;
             }
         }
-        const double ms = 1000.0 * static_cast<double>(t_hit) / fs;
+        const double ms = 1000.0 * static_cast<double>(t_hit) / k_fs;
         std::printf("[ suppressor chain ] the near end's build-up %.2f ms\n", ms);
         EXPECT_LE(ms, 25.0) << "MuTap's comment 15.8, its code here 15.77";
     }
@@ -316,11 +317,11 @@ namespace {
         explicit stage_dut(const Stage& s)
         : m_stage(s)
         , m_memory(m_stage)
-        , m_in(2 * hop)
-        , m_out(hop) {}
+        , m_in(2 * k_hop)
+        , m_out(k_hop) {}
 
         void process_block(const double* x, const double* y, double* e) noexcept {
-            for (std::size_t i = 0; i < hop; ++i) {
+            for (std::size_t i = 0; i < k_hop; ++i) {
                 m_in[2 * i]     = x[i];
                 m_in[2 * i + 1] = y[i];
             }
@@ -340,13 +341,13 @@ namespace {
     // like any other, which cancels; a test that it composes, not of a depth.
     // @relation(CAT-RESIDUAL-SUPPRESSOR-001, scope=function)
     TEST(suppressor_chain, PrewhitenedCancellerComposes) {
-        using canceller_t  = catenae::canceller<double, 1, 1, hop, 8, catenae::nlms, cn::speech_whitening<double>>;
-        using suppressor_t = catenae::residual_suppressor<double, 1, 1, hop, 8>;
+        using canceller_t  = catenae::canceller<double, 1, 1, k_hop, 8, catenae::nlms, cn::speech_whitening<double>>;
+        using suppressor_t = catenae::residual_suppressor<double, 1, 1, k_hop, 8>;
         auto stage =
             canceller_t{canceller_t::design_type::from_table(cn::nlms_defaults<double>(), cn::speech_numbers<double>())}
             | suppressor_t{suppressor_t::design_type::from_table(itu::mutap_chain_defaults<double>().suppressor)};
         stage_dut<decltype(stage)> d(stage);
-        const itu::chain_run       r    = itu::run_chain(d, cabin_path(), hop, css(20));
+        const itu::chain_run       r    = itu::run_chain(d, cabin_path(), k_hop, css(20));
         const std::size_t          from = r.out.size() * 2 / 3;
         const double               le   = itu::level_dbov(r.out.data() + from, r.out.size() - from);
         const double               ly   = itu::level_dbov(r.echo.data() + from, r.echo.size() - from);
@@ -359,7 +360,7 @@ namespace {
     // @relation(CAT-RESIDUAL-SUPPRESSOR-003, scope=function)
     TEST(suppressor_chain, ResetRestoresDeterminism) {
         auto                      c        = chain();
-        const auto                run_once = [&] { return itu::run_chain(c, cabin_path(), hop, css(4)).out; };
+        const auto                run_once = [&] { return itu::run_chain(c, cabin_path(), k_hop, css(4)).out; };
         const std::vector<double> first    = run_once();
         c.reset();
         const std::vector<double> second = run_once();

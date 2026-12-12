@@ -61,8 +61,7 @@ namespace {
     // -26 dBPa, the activation level, after a second of idle; the time until the send's A-weighted
     // 5 ms level is within 3 dB of its settled median. The requirement 50 ms, the target 25; the
     // gate 25.
-    // @relation(CAT-RESIDUAL-SUPPRESSOR-029, scope=function)
-    // @relation(CAT-CANCELLER-059, scope=function)
+    // @relation(CAT-RESIDUAL-SUPPRESSOR-029, CAT-CANCELLER-059, scope=function)
     TYPED_TEST(itu_dynamics, SendActivationBuildUp) {
         using sample = TypeParam;
         for (const itu::rate_setup& rs : itu::required_rates()) {
@@ -107,8 +106,7 @@ namespace {
     // and 2 s of the far end alone; the return loss after the double talk ends. P.340's requirement,
     // provisional, 20 dB within 1 s; the target 26 dB within 0.5 s. The gates 26 by 0.5 s at 48 kHz
     // and 15 at 16, where the target is missed, and 20 by 1 s at both.
-    // @relation(CAT-RESIDUAL-SUPPRESSOR-030, scope=function)
-    // @relation(CAT-CANCELLER-059, scope=function)
+    // @relation(CAT-RESIDUAL-SUPPRESSOR-030, CAT-CANCELLER-059, scope=function)
     TYPED_TEST(itu_dynamics, HangoverRecoveryAfterDoubleTalk) {
         using sample = TypeParam;
         for (const itu::rate_setup& rs : itu::required_rates()) {
@@ -143,8 +141,7 @@ namespace {
     // P.340's fluctuation of the transmitted noise: Hoth noise at -46 dBm0 at the microphone and no
     // far end for 10 s; the span of the send's A-weighted 35 ms level after the first second. The
     // requirement 6 dB; the gate 3.5, the noise's own span being about 3.
-    // @relation(CAT-RESIDUAL-SUPPRESSOR-031, scope=function)
-    // @relation(CAT-CANCELLER-059, scope=function)
+    // @relation(CAT-RESIDUAL-SUPPRESSOR-031, CAT-CANCELLER-059, scope=function)
     TYPED_TEST(itu_dynamics, TransmittedNoiseFluctuation) {
         using sample = TypeParam;
         for (const itu::rate_setup& rs : itu::required_rates()) {
@@ -172,8 +169,7 @@ namespace {
     // CSS for the first 10 s; the send's A-weighted level while the far end talks over its level in
     // quiet, and their spectra band by band. The requirement +2 and -5 dB, the target +1 and -2.5,
     // the gates the target; the half mask's 6 dB to 800 Hz, 5 to 1.6 kHz and 3 above.
-    // @relation(CAT-RESIDUAL-SUPPRESSOR-032, scope=function)
-    // @relation(CAT-CANCELLER-059, scope=function)
+    // @relation(CAT-RESIDUAL-SUPPRESSOR-032, CAT-CANCELLER-059, scope=function)
     TYPED_TEST(itu_dynamics, ComfortNoiseLevelAndSpectrum) {
         using sample = TypeParam;
         for (const itu::rate_setup& rs : itu::required_rates()) {
@@ -239,8 +235,7 @@ namespace {
     // the span of the send's levels over the bursts and the gaps. The requirement 10 dB; the target,
     // 5, is not met in driving noise, about 3 dB of the reading the noise's own slow drift. The gate
     // 10.
-    // @relation(CAT-RESIDUAL-SUPPRESSOR-033, scope=function)
-    // @relation(CAT-CANCELLER-059, scope=function)
+    // @relation(CAT-RESIDUAL-SUPPRESSOR-033, CAT-CANCELLER-059, scope=function)
     TYPED_TEST(itu_dynamics, NoisePumpingAcrossFarEndBursts) {
         using sample = TypeParam;
         for (const itu::rate_setup& rs : itu::required_rates()) {

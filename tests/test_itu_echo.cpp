@@ -220,8 +220,7 @@ namespace {
     // CSS over it. The send's A-weighted 35 ms level, against its largest in the second before the
     // far end starts: at most 10 dB above it from 100 ms, and at most it by 750 ms (the target) and
     // by 1500 ms (the requirement).
-    // @relation(CAT-RESIDUAL-SUPPRESSOR-024, scope=function)
-    // @relation(CAT-CANCELLER-059, scope=function)
+    // @relation(CAT-RESIDUAL-SUPPRESSOR-024, CAT-CANCELLER-059, scope=function)
     TYPED_TEST(itu_echo, ConvergenceNoise) {
         using sample = TypeParam;
         for (const itu::rate_setup& rs : itu::required_rates()) {

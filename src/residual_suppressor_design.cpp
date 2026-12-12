@@ -33,7 +33,7 @@ namespace detail {
 
         /// n / r truncated, at least `least`; false where it passes 2^32 - 1.
         template <typename R>
-        bool rescaled(std::uint32_t n, R ratio, std::uint32_t least, std::uint32_t& out) noexcept {
+        bool suppressor_rescaled(std::uint32_t n, R ratio, std::uint32_t least, std::uint32_t& out) noexcept {
             const R hops = static_cast<R>(n) / ratio;
             if (!(hops < R(4294967296.0))) {
                 return false;
@@ -125,8 +125,8 @@ namespace detail {
             n.activity_ratio  = q.activity_ratio;
             n.converge_ratio  = q.converge_ratio;
             n.converge_hold   = q.converge_hold;
-            if (!rescaled(q.floor_window, ratio, k_least_count, n.floor_window)
-                || !rescaled(q.low_band_certify, ratio, k_least_count, n.low_band_certify)) {
+            if (!suppressor_rescaled(q.floor_window, ratio, k_least_count, n.floor_window)
+                || !suppressor_rescaled(q.low_band_certify, ratio, k_least_count, n.low_band_certify)) {
                 return unexpected(status::out_of_range);
             }
             std::uint32_t decay = 0;

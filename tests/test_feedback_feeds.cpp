@@ -244,9 +244,7 @@ namespace {
 
 
     // The Kalman core on speech.
-    // @relation(CAT-FEEDBACK-LOOP-018, scope=function)
-    // @relation(CAT-FEEDBACK-LOOP-019, scope=function)
-    // @relation(CAT-FEEDBACK-LOOP-020, scope=function)
+    // @relation(CAT-FEEDBACK-LOOP-018, CAT-FEEDBACK-LOOP-019, CAT-FEEDBACK-LOOP-020, scope=function)
     TEST(feedback_feeds, KalmanOnSpeech) {
         const auto        rooms = make_rooms();
         const auto        m     = report("Kalman", rooms, cn::howl_material::speech,
@@ -283,8 +281,7 @@ namespace {
 
 
     // The Kalman core on the held note.
-    // @relation(CAT-FEEDBACK-LOOP-018, scope=function)
-    // @relation(CAT-FEEDBACK-LOOP-019, scope=function)
+    // @relation(CAT-FEEDBACK-LOOP-018, CAT-FEEDBACK-LOOP-019, scope=function)
     TEST(feedback_feeds, KalmanOnTheHeldNote) {
         const auto        rooms = make_rooms();
         const auto        m     = report("Kalman", rooms, cn::howl_material::voiced,
@@ -313,8 +310,7 @@ namespace {
 
 
     // The Kalman core on music.
-    // @relation(CAT-FEEDBACK-LOOP-018, scope=function)
-    // @relation(CAT-FEEDBACK-LOOP-019, scope=function)
+    // @relation(CAT-FEEDBACK-LOOP-018, CAT-FEEDBACK-LOOP-019, scope=function)
     TEST(feedback_feeds, KalmanOnMusic) {
         const auto        rooms = make_rooms();
         const auto        m     = report("Kalman", rooms, cn::howl_material::music,

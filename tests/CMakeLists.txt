@@ -100,8 +100,11 @@ function(catenae_add_gtest_executable target)
         endif()
         # A claim's limit is 900 s: the longest ran 193 s four at a time on a host of four
         # processors, and the claims job's runner took up to 1.43 times as long on 12.3's
-        # (docs/design/cancellers.md 12.4).
-        if("claims" IN_LIST arg_LABELS)
+        # (docs/design/cancellers.md 12.4). A build under a sanitizer gives every test that limit:
+        # reverb_plate.WholeBusShiftHoldsMoreRunawayThanDryOnly takes 25.4 s natively, took 259.6 s
+        # under TSan four at a time (run 49005095280) and passed 300 s beside several feeds' rows
+        # (run 49031520026).
+        if("claims" IN_LIST arg_LABELS OR CMAKE_CXX_FLAGS MATCHES "-fsanitize=" OR CATENAE_REALTIME_SANITIZER)
             set(_props TIMEOUT 900)
         else()
             set(_props TIMEOUT 300)

@@ -184,8 +184,7 @@ namespace {
 
     // Test 2C, convergence in Hoth noise 15 dB below LRin, the comfort noise on: the returned echo no
     // louder than the noise's generator, LSgen, from 0.5 s to 1 s (the requirement 1 s, the target 0.5).
-    // @relation(CAT-RESIDUAL-SUPPRESSOR-038, scope=function)
-    // @relation(CAT-CANCELLER-059, scope=function)
+    // @relation(CAT-RESIDUAL-SUPPRESSOR-038, CAT-CANCELLER-059, scope=function)
     TYPED_TEST(g168_adapted, ConvergenceInNoise) {
         using sample = TypeParam;
         for (const itu::rate_setup& rs : itu::required_rates()) {
@@ -209,8 +208,7 @@ namespace {
     // Test 3A, a near end 15 dB below LRin throughout does not hold adaptation off: the send no more
     // than 1.5 dB above the near end's own level from 1.25 to 2.5 s and from 2.5 to 5 s (the
     // requirement 5 s, the target 2.5).
-    // @relation(CAT-RESIDUAL-SUPPRESSOR-039, scope=function)
-    // @relation(CAT-CANCELLER-059, scope=function)
+    // @relation(CAT-RESIDUAL-SUPPRESSOR-039, CAT-CANCELLER-059, scope=function)
     TYPED_TEST(g168_adapted, LowNearEndDoesNotBlockAdaptation) {
         using sample = TypeParam;
         for (const itu::rate_setup& rs : itu::required_rates()) {
@@ -407,8 +405,7 @@ namespace {
     // -56 dBm0 under the far end, stepped up 10 dB at 8 s and ramped down 20 dB from 14 s to 34; the
     // send over the noise within 2 dB from 11 to 14 s, after the step, and within 6 from 31 to 34 s,
     // after the ramp.
-    // @relation(CAT-RESIDUAL-SUPPRESSOR-046, scope=function)
-    // @relation(CAT-CANCELLER-059, scope=function)
+    // @relation(CAT-RESIDUAL-SUPPRESSOR-046, CAT-CANCELLER-059, scope=function)
     TYPED_TEST(g168_adapted, ComfortNoiseTracksBackground) {
         using sample = TypeParam;
         for (const itu::rate_setup& rs : itu::required_rates()) {

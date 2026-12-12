@@ -36,13 +36,13 @@ namespace {
 
     namespace cn = catenae_test::cancellers;
 
-    constexpr std::size_t hop   = 128;
-    constexpr std::size_t parts = 8;
-    constexpr std::size_t taps  = hop * parts;
-    constexpr double      rate  = 16000.0;
+    constexpr std::size_t k_hop  = 128;
+    constexpr std::size_t parts  = 8;
+    constexpr std::size_t taps   = k_hop * parts;
+    constexpr double      k_rate = 16000.0;
 
     template <std::size_t Refs>
-    using stage = catenae::canceller<float, Refs, 1, hop, parts, catenae::kalman>;
+    using stage = catenae::canceller<float, Refs, 1, k_hop, parts, catenae::kalman>;
 
 
     /// The sketch's talkers: speech, a noise through two resonances; a held note, a pulse train of
@@ -66,7 +66,7 @@ namespace {
                 double w = (m_n % 53 == 0) ? 7.0 : 0.0;
                 w += 0.01 * m_dist(m_gen);
                 ++m_n;
-                const double b[] = {-2.0 * 0.9 * std::cos(2.0 * pi * 300.0 / rate), 0.81};
+                const double b[] = {-2.0 * 0.9 * std::cos(2.0 * pi * 300.0 / k_rate), 0.81};
                 w                = w - b[0] * m_s1[0] - b[1] * m_s1[1];
                 m_s1[1]          = m_s1[0];
                 m_s1[0]          = w;
@@ -116,19 +116,6 @@ namespace {
     };
 
 
-    /// h at unit energy.
-    std::vector<double> unit(std::vector<double> h) {
-        double e = 0.0;
-        for (const double v : h) {
-            e += v * v;
-        }
-        for (double& v : h) {
-            v /= std::sqrt(e);
-        }
-        return h;
-    }
-
-
     /// A canceller with its state and workspace on the heap, run a hop at a time.
     template <std::size_t Refs>
     struct dut {
@@ -136,8 +123,8 @@ namespace {
         stage_type                                      c;
         std::unique_ptr<typename stage_type::state>     st  = std::make_unique<typename stage_type::state>();
         std::unique_ptr<typename stage_type::workspace> ws  = std::make_unique<typename stage_type::workspace>();
-        std::vector<float>                              in  = std::vector<float>((Refs + 1) * hop);
-        std::vector<float>                              out = std::vector<float>((Refs + 2) * hop);
+        std::vector<float>                              in  = std::vector<float>((Refs + 1) * k_hop);
+        std::vector<float>                              out = std::vector<float>((Refs + 2) * k_hop);
 
         explicit dut(const stage_type& s)
         : c(s) {
@@ -147,7 +134,7 @@ namespace {
         /// One hop of the references x[r] and the microphone y; out holds the references, the
         /// residual and the estimate.
         void run(const std::array<const double*, Refs>& x, const double* y) {
-            for (std::size_t i = 0; i < hop; ++i) {
+            for (std::size_t i = 0; i < k_hop; ++i) {
                 for (std::size_t r = 0; r < Refs; ++r) {
                     in[i * (Refs + 1) + r] = static_cast<float>(x[r][i]);
                 }
@@ -176,7 +163,7 @@ namespace {
     /// The echo preset at 16 kHz, its novelty discount and narrowband guard on or off.
     template <std::size_t Refs>
     stage<Refs> echo(bool novelty, bool guard) {
-        auto spec = stage<Refs>::spec_type::echo(static_cast<float>(rate));
+        auto spec = stage<Refs>::spec_type::echo(static_cast<float>(k_rate));
         if (!novelty) {
             spec = spec.with_novelty_smoothing(0.0f);
         }
@@ -195,30 +182,29 @@ namespace {
     // canceller over the live reference alone, bit for bit, with the discount and the guard each
     // moving that canceller's output. Under reference 0's statistics for both, the silent reference
     // first would turn the guard off.
-    // @relation(CAT-CANCELLER-051, scope=function)
-    // @relation(CAT-CANCELLER-052, scope=function)
+    // @relation(CAT-CANCELLER-051, CAT-CANCELLER-052, scope=function)
     TEST(canceller_references, ASilentReferenceLeavesTheOtherAsItIsAlone) {
-        const std::vector<double>     f = cn::random_decaying_rir<double>(taps - 64, 31);
-        fir                           path(f);
-        source                        held(talker::held, 7);
-        source                        speech(talker::speech, 8);
-        std::mt19937                  noise_gen(9);
-        cn::normal<double>            noise(0.0, 1.0);
-        dut<1>                        alone(echo<1>(true, true));
-        dut<1>                        no_guard(echo<1>(true, false));
-        dut<1>                        no_discount(echo<1>(false, true));
-        dut<2>                        second_silent(echo<2>(true, true));
-        dut<2>                        first_silent(echo<2>(true, true));
-        std::array<double, hop>       x{};
-        std::array<double, hop>       y{};
-        const std::array<double, hop> zero{};
-        const auto                    hops          = static_cast<std::size_t>(4.0 * rate / static_cast<double>(hop));
-        bool                          same          = true;
-        bool                          guard_acts    = false;
-        bool                          discount_acts = false;
+        const std::vector<double>       f = cn::random_decaying_rir<double>(taps - 64, 31);
+        fir                             path(f);
+        source                          held(talker::held, 7);
+        source                          speech(talker::speech, 8);
+        std::mt19937                    noise_gen(9);
+        cn::normal<double>              noise(0.0, 1.0);
+        dut<1>                          alone(echo<1>(true, true));
+        dut<1>                          no_guard(echo<1>(true, false));
+        dut<1>                          no_discount(echo<1>(false, true));
+        dut<2>                          second_silent(echo<2>(true, true));
+        dut<2>                          first_silent(echo<2>(true, true));
+        std::array<double, k_hop>       x{};
+        std::array<double, k_hop>       y{};
+        const std::array<double, k_hop> zero{};
+        const auto                      hops = static_cast<std::size_t>(4.0 * k_rate / static_cast<double>(k_hop));
+        bool                            same = true;
+        bool                            guard_acts    = false;
+        bool                            discount_acts = false;
         for (std::size_t blk = 0; blk < hops; ++blk) {
             source& talking = blk < hops / 2 ? held : speech;
-            for (std::size_t i = 0; i < hop; ++i) {
+            for (std::size_t i = 0; i < k_hop; ++i) {
                 x[i] = talking.next();
                 y[i] = path.step(x[i]) + 1e-4 * noise(noise_gen);
             }
@@ -227,7 +213,7 @@ namespace {
             no_discount.run({x.data()}, y.data());
             second_silent.run({x.data(), zero.data()}, y.data());
             first_silent.run({zero.data(), x.data()}, y.data());
-            for (std::size_t i = 0; i < hop; ++i) {
+            for (std::size_t i = 0; i < k_hop; ++i) {
                 same = same && cn::same_bits(alone.residual(i), second_silent.residual(i))
                        && cn::same_bits(alone.estimate(i), second_silent.estimate(i))
                        && cn::same_bits(alone.residual(i), first_silent.residual(i))
@@ -242,6 +228,19 @@ namespace {
     }
 
 #if CATENAE_TEST_CANCELLER_LONG
+
+    /// h at unit energy.
+    std::vector<double> unit(std::vector<double> h) {
+        double e = 0.0;
+        for (const double v : h) {
+            e += v * v;
+        }
+        for (double& v : h) {
+            v /= std::sqrt(e);
+        }
+        return h;
+    }
+
 
     /// The sketch's scene over 30 s: two references and one microphone, each path 960 taps; a far end
     /// of one talker through two far-room paths of 96 taps, who moves at 15 s, or of two talkers.
@@ -271,13 +270,13 @@ namespace {
         source                    b(s.b, 8);
         std::mt19937              noise_gen(9);
         cn::normal<double>        noise(0.0, 1.0);
-        std::array<double, hop>   x0{};
-        std::array<double, hop>   x1{};
-        std::array<double, hop>   echo_part{};
-        std::array<double, hop>   y{};
-        const auto                hops     = static_cast<std::size_t>(30.0 * rate / static_cast<double>(hop));
-        const auto                move     = static_cast<std::size_t>(15.0 * rate / static_cast<double>(hop));
-        const auto                half     = static_cast<std::size_t>(0.5 * rate / static_cast<double>(hop));
+        std::array<double, k_hop> x0{};
+        std::array<double, k_hop> x1{};
+        std::array<double, k_hop> echo_part{};
+        std::array<double, k_hop> y{};
+        const auto                hops     = static_cast<std::size_t>(30.0 * k_rate / static_cast<double>(k_hop));
+        const auto                move     = static_cast<std::size_t>(15.0 * k_rate / static_cast<double>(k_hop));
+        const auto                half     = static_cast<std::size_t>(0.5 * k_rate / static_cast<double>(k_hop));
         double                    echo_sum = 0.0;
         double                    left_sum = 0.0;
         far_end_result            res;
@@ -285,7 +284,7 @@ namespace {
             if (blk == move && s.stereo) {
                 g1 = fir(unit(cn::random_decaying_rir<double>(96, 43)));
             }
-            for (std::size_t i = 0; i < hop; ++i) {
+            for (std::size_t i = 0; i < k_hop; ++i) {
                 const double va = a.next();
                 if (s.stereo) {
                     x0[i] = g0.step(va) + 1e-3 * noise(noise_gen);
@@ -299,7 +298,7 @@ namespace {
                 y[i]         = echo_part[i] + 1e-4 * noise(noise_gen);
             }
             d.run({x0.data(), x1.data()}, y.data());
-            for (std::size_t i = 0; i < hop; ++i) {
+            for (std::size_t i = 0; i < k_hop; ++i) {
                 const double left = static_cast<double>(d.residual(i)) - (y[i] - echo_part[i]);
                 echo_sum += echo_part[i] * echo_part[i];
                 left_sum += left * left;

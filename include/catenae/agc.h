@@ -78,8 +78,19 @@ namespace detail {
     template <typename S>
     using agc_detector_sample_t = detector_sample_t<S>;
 
-    /// The weighting a third argument names: itself, or a detect form's filter, `unweighted` where
-    /// the form has none. A form is a second spelling of the weighting, and a type of its own.
+    /// A detect form's filter as a weighting: itself, `unweighted` where the form has none.
+    template <typename F>
+    struct agc_weighting_from {
+        using type = F;
+    };
+
+    template <>
+    struct agc_weighting_from<detect::unfiltered> {
+        using type = unweighted;
+    };
+
+    /// The weighting a third argument names: itself, or a detect form's filter. A form of the input
+    /// is a second spelling of the weighting, and a type of its own; a form of a key names a key.
     template <typename W>
     struct agc_weighting_of {
         using type = W;
@@ -87,12 +98,12 @@ namespace detail {
 
     template <typename F>
     struct agc_weighting_of<detect::input<F>> {
-        using type = F;
+        using type = typename agc_weighting_from<F>::type;
     };
 
-    template <>
-    struct agc_weighting_of<detect::input<>> {
-        using type = unweighted;
+    template <std::size_t K, typename F>
+    struct agc_weighting_of<detect::key<K, F>> {
+        using type = typename agc_weighting_from<F>::type;
     };
 
     template <typename W>
@@ -146,10 +157,11 @@ namespace detail {
         using type = void;
     };
 
-    /// An agc's state and workspace: the detector's values, and the weighting's state and a chunk
-    /// of its copy where there is a weighting.
-    template <typename S, std::size_t Ch, typename W, std::size_t Chunk, agc_weighting_kind = k_agc_weighting_kind<W>,
-              bool = format_traits<S>::is_fixed_point>
+    /// An agc's state and workspace over `Ch` detected channels: the detector's values, and the
+    /// weighting's state and a chunk of its copy where there is a weighting, with a chunk of silence
+    /// beside it where a keyed stage's weighting reads the detected signal and is not in place.
+    template <typename S, std::size_t Ch, typename W, std::size_t Chunk, bool Keyed,
+              agc_weighting_kind = k_agc_weighting_kind<W>, bool = format_traits<S>::is_fixed_point>
     struct agc_detector {
         /// What one instance remembers.
         struct state {
@@ -163,8 +175,8 @@ namespace detail {
         using workspace = no_workspace; ///< none: the level is the input's own
     };
 
-    template <typename S, std::size_t Ch, typename W, std::size_t Chunk>
-    struct agc_detector<S, Ch, W, Chunk, agc_weighting_kind::stage, false> {
+    template <typename S, std::size_t Ch, typename W, std::size_t Chunk, bool Keyed>
+    struct agc_detector<S, Ch, W, Chunk, Keyed, agc_weighting_kind::stage, false> {
         /// What one instance remembers.
         struct state {
             storage_t<S>                    envelope;  ///< q, a fast mean of the power
@@ -176,14 +188,23 @@ namespace detail {
         };
 
         /// What a call needs.
-        struct workspace {
+        struct plain_workspace {
             std::array<storage_t<S>, Chunk * Ch> weighted; ///< the weighting's copy of a chunk
             typename stage_traits<W>::workspace  inner;    ///< the weighting's own
         };
+
+        /// What a call needs, and a chunk of silence a flush feeds the weighting.
+        struct silent_workspace {
+            std::array<storage_t<S>, Chunk * Ch> weighted; ///< the weighting's copy of a chunk
+            typename stage_traits<W>::workspace  inner;    ///< the weighting's own
+            std::array<storage_t<S>, Chunk * Ch> silence;  ///< what a flush feeds it
+        };
+
+        using workspace = std::conditional_t<k_detect_needs_silence<S, W, Keyed>, silent_workspace, plain_workspace>;
     };
 
-    template <typename S, std::size_t Ch, typename W, std::size_t Chunk>
-    struct agc_detector<S, Ch, W, Chunk, agc_weighting_kind::none, true> {
+    template <typename S, std::size_t Ch, typename W, std::size_t Chunk, bool Keyed>
+    struct agc_detector<S, Ch, W, Chunk, Keyed, agc_weighting_kind::none, true> {
         /// What one instance remembers: in the power's units, bits in Q7.24 and Q4.27.
         struct state {
             std::uint64_t envelope;       ///< q, a fast mean of the power
@@ -198,8 +219,8 @@ namespace detail {
         using workspace = no_workspace; ///< none: the copy is made a sample at a time
     };
 
-    template <typename S, std::size_t Ch, typename W, std::size_t Chunk>
-    struct agc_detector<S, Ch, W, Chunk, agc_weighting_kind::stage, true> {
+    template <typename S, std::size_t Ch, typename W, std::size_t Chunk, bool Keyed>
+    struct agc_detector<S, Ch, W, Chunk, Keyed, agc_weighting_kind::stage, true> {
         /// What one instance remembers: in the power's units, bits in Q7.24 and Q4.27.
         struct state {
             std::uint64_t                   envelope;       ///< q, a fast mean of the power
@@ -213,10 +234,19 @@ namespace detail {
         };
 
         /// What a call needs.
-        struct workspace {
+        struct plain_workspace {
             std::array<std::int32_t, Chunk * Ch> weighted; ///< the Q4.27 copy of a chunk, weighted
             typename stage_traits<W>::workspace  inner;    ///< the weighting's own
         };
+
+        /// What a call needs, and a chunk of silence a flush feeds the weighting.
+        struct silent_workspace {
+            std::array<std::int32_t, Chunk * Ch> weighted; ///< the Q4.27 copy of a chunk, weighted
+            typename stage_traits<W>::workspace  inner;    ///< the weighting's own
+            std::array<std::int32_t, Chunk * Ch> silence;  ///< what a flush feeds it
+        };
+
+        using workspace = std::conditional_t<k_detect_needs_silence<S, W, Keyed>, silent_workspace, plain_workspace>;
     };
 
     /// What an agc holds: its design, then its weighting where it has one.
@@ -403,14 +433,19 @@ namespace detail {
 
 /// A leveler over `Ch` channels of S, its level taken of the input or of `Weighting`'s copy of it,
 /// `Chunk` frames of that copy at a time. `Weighting` is written alone, or as a detect form,
-/// `detect::input<W>` or `detect::input<>`: a second type with the bits of the first.
+/// `detect::input<W>` or `detect::input<>`, a second type with the bits of the first; or as
+/// `detect::key<K>` or `detect::key<K, W>`, the level taken of a key of K channels or of its copy.
 template <typename S, std::size_t Ch, typename Form = unweighted, std::size_t Chunk = 64>
-class agc : public one_to_one_immediate {
-    using weighting_stage = detail::agc_weighting_t<Form>; // what the form names
+class agc : public detail::detect_key<typename detail::detect_key_of<S, Ch, Form>::type> {
+    using weighting_stage                   = detail::agc_weighting_t<Form>;         // what the form names
+    static constexpr std::size_t Dc         = detail::k_detected_channels<Form, Ch>; // the detected channels
+    static constexpr bool        k_is_keyed = detail::k_detect_is_keyed<Form>;
+    static_assert(!detail::k_detect_key_is_empty<Form>, "catenae: a detector's key has at least one channel");
     static_assert(Chunk >= 1, "catenae: an agc's chunk is at least one frame");
-    using checked    = typename detail::agc_weighting_check<S, Ch, weighting_stage>::type;
-    using detector   = detail::agc_detector<S, Ch, weighting_stage, Chunk>;
+    using checked    = typename detail::agc_weighting_check<S, Dc, weighting_stage>::type;
+    using detector   = detail::agc_detector<S, Dc, weighting_stage, Chunk, k_is_keyed>;
     using value_type = storage_t<S>;
+    using copy_type  = storage_t<detail::agc_detector_sample_t<S>>;
 
     static constexpr bool k_is_fixed    = format_traits<S>::is_fixed_point;
     static constexpr bool k_is_weighted = !std::is_same<weighting_stage, unweighted>::value;
@@ -418,8 +453,8 @@ class agc : public one_to_one_immediate {
   public:
     using input_port     = port<S, Ch>;                                ///< what it reads
     using output_port    = port<S, Ch>;                                ///< what it writes
-    using detector_port  = port<detail::agc_detector_sample_t<S>, Ch>; ///< what a weighting reads and writes
-    using design_type    = agc_design<S, Ch>;                          ///< what it is configured by
+    using detector_port  = port<detail::agc_detector_sample_t<S>, Dc>; ///< what a weighting reads and writes
+    using design_type    = agc_design<S, Dc>;                          ///< what it is configured by
     using weighting_type = weighting_stage;                            ///< what it takes the level of
     using state          = typename detector::state;                   ///< what an instance remembers
     using workspace      = typename detector::workspace;               ///< what a call needs
@@ -532,22 +567,66 @@ class agc : public one_to_one_immediate {
     }
 
     /// Every frame times its gain, the gain moved by the frame's level.
+    template <bool B = k_is_keyed, std::enable_if_t<!B, int> = 0>
     std::size_t run(state& st, workspace& ws, span<const value_type> in, span<value_type> out) const noexcept {
         // The loops index raw pointers, which span's audit check no longer sees: both are
         // checked here at audit.
         detail::check_audit(out.size() >= in.size(), check::index_out_of_range);
         detail::check_audit(one_or_apart(in.data(), out.data(), in.size()), check::buffers_overlap);
-        if constexpr (k_is_fixed) {
-            return run_fixed(st, ws, in, out);
-        }
-        else {
-            return run_floating(st, ws, in, out);
-        }
+        return work(st, ws, in, out, in.data());
+    }
+
+    /// Every frame times its gain, the gain moved by the level of the key's frame, `Dc` values.
+    template <bool B = k_is_keyed, std::enable_if_t<B, int> = 0>
+    std::size_t run(state& st, workspace& ws, span<const value_type> in, span<value_type> out,
+                    span<const value_type> key) const noexcept {
+        detail::check_audit(out.size() >= in.size(), check::index_out_of_range);
+        detail::check_audit(one_or_apart(in.data(), out.data(), in.size()), check::buffers_overlap);
+        detail::check_audit(key.size() >= in.size() / Ch * Dc, check::index_out_of_range);
+        return work(st, ws, in, out, key.data());
+    }
+
+    /// Every frame times its gain, the key silent: a flush.
+    template <bool B = k_is_keyed, std::enable_if_t<B, int> = 0>
+    std::size_t run_held(state& st, workspace& ws, span<const value_type> in, span<value_type> out) const noexcept {
+        detail::check_audit(out.size() >= in.size(), check::index_out_of_range);
+        detail::check_audit(one_or_apart(in.data(), out.data(), in.size()), check::buffers_overlap);
+        return work(st, ws, in, out, nullptr);
     }
 
   private:
+    /// The frames of a call, their level taken of `detected`, `Dc` values a frame, or of silence
+    /// where it is null.
+    std::size_t work(state& st, workspace& ws, span<const value_type> in, span<value_type> out,
+                     const value_type* detected) const noexcept {
+        if constexpr (k_is_fixed) {
+            return run_fixed(st, ws, in, out, detected);
+        }
+        else {
+            return run_floating(st, ws, in, out, detected);
+        }
+    }
+
+    /// What a weighting reads of a chunk of `samples` values at `done` frames: the detected
+    /// signal, or silence in a flush, written where the weighting runs.
+    static const copy_type* weighting_source(workspace& ws, const copy_type* detected, std::size_t done,
+                                             std::size_t samples) noexcept {
+        if (detected != nullptr) {
+            return detected + done * Dc;
+        }
+        copy_type* zeros = ws.weighted.data();
+        if constexpr (detail::k_detect_needs_silence<S, weighting_stage, k_is_keyed>) {
+            zeros = ws.silence.data();
+        }
+        for (std::size_t i = 0; i < samples; ++i) {
+            zeros[i] = copy_type{};
+        }
+        return zeros;
+    }
+
     /// `run` in a floating format.
-    std::size_t run_floating(state& st, workspace& ws, span<const value_type> in, span<value_type> out) const noexcept {
+    std::size_t run_floating(state& st, workspace& ws, span<const value_type> in, span<value_type> out,
+                             const value_type* detected) const noexcept {
         const std::size_t                         frames = in.size() / Ch;
         const value_type* const                   from   = in.data();
         value_type* const                         to     = out.data();
@@ -556,25 +635,35 @@ class agc : public one_to_one_immediate {
         detail::agc_values<value_type> v{st.envelope, st.mean, st.gain, st.carry, st.applied};
         if constexpr (k_is_weighted) {
             for (std::size_t done = 0; done < frames; done += Chunk) {
-                const std::size_t piece = std::min(Chunk, frames - done);
+                const std::size_t piece  = std::min(Chunk, frames - done);
+                const value_type* source = weighting_source(ws, detected, done, piece * Dc);
                 const std::size_t written =
-                    m_held.weighting.run(st.weighting, ws.inner, span<const value_type>(from + done * Ch, piece * Ch),
-                                         span<value_type>(ws.weighted.data(), piece * Ch));
+                    m_held.weighting.run(st.weighting, ws.inner, span<const value_type>(source, piece * Dc),
+                                         span<value_type>(ws.weighted.data(), piece * Dc));
                 detail::check_audit(written == piece, check::invariant);
                 // The piece's copy is whole before any of its frames is written, so in place the
                 // weighting never reads a frame the gain has touched.
                 for (std::size_t f = 0; f < piece; ++f) {
-                    detail::agc_step_frame(detail::agc_power(ws.weighted.data() + f * Ch, n.weights), n, v);
+                    detail::agc_step_frame(detail::agc_power(ws.weighted.data() + f * Dc, n.weights), n, v);
                     for (std::size_t c = 0; c < Ch; ++c) {
                         to[(done + f) * Ch + c] = from[(done + f) * Ch + c] * v.applied;
                     }
                 }
             }
         }
+        else if (k_is_keyed && detected == nullptr) {
+            static_cast<void>(ws);
+            for (std::size_t f = 0; f < frames; ++f) {
+                detail::agc_step_frame(value_type{0}, n, v);
+                for (std::size_t c = 0; c < Ch; ++c) {
+                    to[f * Ch + c] = from[f * Ch + c] * v.applied;
+                }
+            }
+        }
         else {
             static_cast<void>(ws);
             for (std::size_t f = 0; f < frames; ++f) {
-                detail::agc_step_frame(detail::agc_power(from + f * Ch, n.weights), n, v);
+                detail::agc_step_frame(detail::agc_power(detected + f * Dc, n.weights), n, v);
                 for (std::size_t c = 0; c < Ch; ++c) {
                     to[f * Ch + c] = from[f * Ch + c] * v.applied;
                 }
@@ -589,7 +678,8 @@ class agc : public one_to_one_immediate {
     }
 
     /// `run` in fixed point: the level of the Q4.27 copy, the output `apply_q4_27` of the gain.
-    std::size_t run_fixed(state& st, workspace& ws, span<const value_type> in, span<value_type> out) const noexcept {
+    std::size_t run_fixed(state& st, workspace& ws, span<const value_type> in, span<value_type> out,
+                          const value_type* detected) const noexcept {
         const std::size_t                         frames = in.size() / Ch;
         const value_type* const                   from   = in.data();
         value_type* const                         to     = out.data();
@@ -601,35 +691,46 @@ class agc : public one_to_one_immediate {
             std::int32_t* const copy = ws.weighted.data();
             for (std::size_t done = 0; done < frames; done += Chunk) {
                 const std::size_t piece   = std::min(Chunk, frames - done);
-                const std::size_t samples = piece * Ch;
+                const std::size_t samples = piece * Dc;
                 std::size_t       written = 0;
                 if constexpr (std::is_same<S, q4_27>::value) {
-                    // The input is the copy: the weighting reads it and writes the workspace.
-                    written = m_held.weighting.run(st.weighting, ws.inner,
-                                                   span<const std::int32_t>(from + done * Ch, samples),
-                                                   span<std::int32_t>(copy, samples));
+                    // The detected signal is the copy: the weighting reads it, or silence in a flush,
+                    // and writes the workspace.
+                    written = m_held.weighting.run(
+                        st.weighting, ws.inner,
+                        span<const std::int32_t>(weighting_source(ws, detected, done, samples), samples),
+                        span<std::int32_t>(copy, samples));
                 }
                 else {
-                    // The copy is made first, and the weighting runs over it in place.
+                    // The copy is made first, silence in a flush, and the weighting runs over it in place.
                     for (std::size_t i = 0; i < samples; ++i) {
-                        copy[i] = detail::agc_copy<S>(from[done * Ch + i]);
+                        copy[i] = detected == nullptr ? std::int32_t{0} : detail::agc_copy<S>(detected[done * Dc + i]);
                     }
                     written = m_held.weighting.run(st.weighting, ws.inner, span<const std::int32_t>(copy, samples),
                                                    span<std::int32_t>(copy, samples));
                 }
                 detail::check_audit(written == piece, check::invariant);
                 for (std::size_t f = 0; f < piece; ++f) {
-                    detail::agc_step_fixed(detail::agc_power_fixed<q4_27, Ch>(copy + f * Ch, n.weights), n, v);
+                    detail::agc_step_fixed(detail::agc_power_fixed<q4_27, Dc>(copy + f * Dc, n.weights), n, v);
                     for (std::size_t c = 0; c < Ch; ++c) {
                         to[(done + f) * Ch + c] = detail::apply_q4_27(from[(done + f) * Ch + c], v.applied);
                     }
                 }
             }
         }
+        else if (k_is_keyed && detected == nullptr) {
+            static_cast<void>(ws);
+            for (std::size_t f = 0; f < frames; ++f) {
+                detail::agc_step_fixed(std::uint64_t{0}, n, v);
+                for (std::size_t c = 0; c < Ch; ++c) {
+                    to[f * Ch + c] = detail::apply_q4_27(from[f * Ch + c], v.applied);
+                }
+            }
+        }
         else {
             static_cast<void>(ws);
             for (std::size_t f = 0; f < frames; ++f) {
-                detail::agc_step_fixed(detail::agc_power_fixed<S, Ch>(from + f * Ch, n.weights), n, v);
+                detail::agc_step_fixed(detail::agc_power_fixed<S, Dc>(detected + f * Dc, n.weights), n, v);
                 for (std::size_t c = 0; c < Ch; ++c) {
                     to[f * Ch + c] = detail::apply_q4_27(from[f * Ch + c], v.applied);
                 }
@@ -654,7 +755,7 @@ class agc : public one_to_one_immediate {
         return x == y || x + bytes <= y || y + bytes <= x;
     }
 
-    detail::agc_held<S, Ch, weighting_stage> m_held; // the design, then the weighting: all this holds
+    detail::agc_held<S, Dc, weighting_stage> m_held; // the design, then the weighting: all this holds
 };
 
 

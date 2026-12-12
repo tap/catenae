@@ -55,6 +55,13 @@ class _SvfMade(ctypes.Structure):
                 ("flush_residue", ctypes.c_double)]
 
 
+class _SvfControlled(ctypes.Structure):
+    _fields_ = [("inner", _SvfMade), ("lowest", ctypes.c_double), ("highest", ctypes.c_double),
+                ("rest", ctypes.c_double), ("factor", ctypes.c_double), ("nominal_latency", ctypes.c_double),
+                ("latency_deviation", ctypes.c_double), ("tail_frames", ctypes.c_double),
+                ("practical_tail_frames", ctypes.c_double), ("flush_residue", ctypes.c_double)]
+
+
 def svf_spec(response: str, frequency: float, q: float = 0.70710678118654752, resonance: float = 0.0,
              position: float = 0.0, gain_db: float = 0.0, ramp_frames: int = 0) -> _SvfSpec:
     """An svf_spec: its response by name, its members by theirs."""
@@ -129,6 +136,17 @@ class Design:
         self._lib.catenae_design_svf_biquad_redesign.argtypes = [ctypes.c_double, ctypes.c_double, ctypes.c_double,
                                                                  ctypes.c_size_t, double_p, ctypes.c_size_t, double_p]
         self._lib.catenae_design_svf_biquad_redesign.restype = ctypes.c_int
+        f = self._lib.catenae_design_svf_controlled_make
+        f.argtypes = [ctypes.c_int, ctypes.c_int, ctypes.POINTER(_SvfSpec), ctypes.c_double, ctypes.c_double,
+                      ctypes.POINTER(_SvfControlled)]
+        f.restype = ctypes.c_int
+        f = self._lib.catenae_design_svf_controlled_run
+        f.argtypes = [ctypes.c_int, ctypes.c_int, ctypes.POINTER(_SvfSpec), double_p, double_p,
+                      ctypes.POINTER(ctypes.c_size_t), ctypes.c_size_t, double_p, double_p, ctypes.c_size_t,
+                      double_p, double_p]
+        f.restype = ctypes.c_int
+        self._lib.catenae_design_svf_fit.argtypes = [ctypes.c_int, ctypes.c_size_t, double_p, double_p]
+        self._lib.catenae_design_svf_fit.restype = ctypes.c_int
 
     def svf_make(self, fmt: str, sections: int, spec: _SvfSpec) -> dict | str:
         """`svf_design<S, sections>::make(spec)`: its rows, derived pairs and numbers, or the
@@ -284,6 +302,61 @@ class Design:
         if status:
             raise DesignError(f"svf_biquad_redesign: {STATUS.get(status, status)}")
         return y
+
+    def svf_controlled_make(self, fmt: str, sections: int, spec: _SvfSpec, lowest: float = 0.0,
+                            highest: float = 0.0) -> dict | str:
+        """`svf_controlled_design<S, sections>::from_spec(spec, range)`, the range's corners in cycles
+        per sample (0: the spec's own): the clamp's two control values, the rest's and the factor
+        (a fixed format's q31 words and Q2.30 factor, raw), the numbers over the range, and the
+        design at rest as `svf_make` gives one; or the status's name where it refuses."""
+        made = _SvfControlled()
+        status = self._lib.catenae_design_svf_controlled_make(FORMATS[fmt], sections, ctypes.byref(spec), lowest,
+                                                              highest, ctypes.byref(made))
+        if status:
+            return STATUS[status]
+        inner = made.inner
+        return {
+            "lowest": made.lowest, "highest": made.highest, "rest": made.rest, "factor": made.factor,
+            "nominal_latency": made.nominal_latency, "latency_deviation": made.latency_deviation,
+            "tail_frames": int(made.tail_frames), "practical_tail_frames": int(made.practical_tail_frames),
+            "flush_residue": made.flush_residue,
+            "rows": np.array([list(inner.rows[s]) for s in range(sections)]),
+            "derived": np.array([list(inner.derived[s]) for s in range(sections)]),
+        }
+
+    def svf_controlled_run(self, fmt: str, sections: int, designs: list[tuple[int, _SvfSpec, float, float]], x,
+                           control) -> tuple[np.ndarray, float]:
+        """A mono `svf<S, 1, sections, svf_control::frequency>` over `x`, a frame at a time, `control`
+        its control's values (fractions of Nyquist, or q31 words in fixed point): each design (its
+        frame, spec, lowest and highest corner) from its frame. The output, and the largest
+        magnitude its states reached, in full scales of the sample where the format is fixed."""
+        x = np.ascontiguousarray(x, dtype=np.float64)
+        c = np.ascontiguousarray(control, dtype=np.float64)
+        if len(c) < len(x):
+            raise DesignError("a control value for every frame")
+        y = np.empty_like(x)
+        n = len(designs)
+        specs = (_SvfSpec * n)(*[d[1] for d in designs])
+        at = (ctypes.c_size_t * n)(*[d[0] for d in designs])
+        low = (ctypes.c_double * n)(*[d[2] for d in designs])
+        high = (ctypes.c_double * n)(*[d[3] for d in designs])
+        largest = ctypes.c_double()
+        double_p = ctypes.POINTER(ctypes.c_double)
+        status = self._lib.catenae_design_svf_controlled_run(
+            FORMATS[fmt], sections, specs, low, high, at, n, x.ctypes.data_as(double_p), c.ctypes.data_as(double_p),
+            len(x), y.ctypes.data_as(double_p), ctypes.byref(largest))
+        self._check(status, "svf_controlled_run")
+        return y, largest.value
+
+    def svf_fit(self, fmt: str, control) -> np.ndarray:
+        """The fit's `g` of each control: in `float` or `double` of the value in that type; in fixed
+        point of a q31 word, the Q5.26 word it gives."""
+        c = np.ascontiguousarray(control, dtype=np.float64)
+        g = np.empty_like(c)
+        double_p = ctypes.POINTER(ctypes.c_double)
+        self._check(self._lib.catenae_design_svf_fit(FORMATS[fmt], len(c), c.ctypes.data_as(double_p),
+                                                     g.ctypes.data_as(double_p)), "svf_fit")
+        return g
 
     # --- threads (design/threads.md) -------------------------------------------------------------
 

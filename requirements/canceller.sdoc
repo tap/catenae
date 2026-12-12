@@ -917,3 +917,99 @@ A' and D are what the guard reads: a held note must not pass for convergence, an
 show in D before the guard trusts the old one. With a duck of 0 dB the guard's gains are exactly 1,
 so the loop is MuTap's and the figures are the statistics' alone.
 <<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-051
+TITLE: Each reference's novelty discount
+KIND: Promise
+WHEN: A Kalman canceller of more than one reference runs the novelty discount.
+THEN: >>>
+Each reference's discount is of its own newest and previous spectra, smoothed in its own slots, and
+scales the gains of its own partitions alone; at one reference it is MuTap's. A silent reference
+leaves the canceller over the others what it is without it, bit for bit.
+<<<
+RATIONALE: >>>
+The discount asks whether a partition's input is new since the hop before, and a partition's input
+is its own reference's. Reference 0's discount for every reference, the other rule measured
+(``docs/sketches/cancellers/feeds/``), moved a path's identification by 3.4 dB with the order of the
+references (CAT-CANCELLER-054).
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-052
+TITLE: The narrowband guard over several references
+KIND: Promise
+WHEN: A Kalman canceller of more than one reference runs the narrowband guard.
+THEN: >>>
+The guard's concentration is of the references' power summed bin by bin, reference 0's first, and
+while it holds, adaptation holds for every reference; at one reference it is MuTap's expression. A
+silent reference leaves the canceller over the others what it is without it, bit for bit.
+<<<
+RATIONALE: >>>
+The diagonal update takes the references' partitions as more partitions of one filter, so the
+excitation the guard asks about is theirs together, whose power in a bin is the sum. Of the two
+other rules measured (``docs/sketches/cancellers/feeds/``), reference 0's guard sees no change on
+another reference (CAT-CANCELLER-053), and a guard of each reference's own, holding its partitions
+while the others adapt on the residual they share, left 17 to 22 dB of suppression over the last
+15 s with the note on reference 0, and 35 falling to 22 with it on reference 1, where the summed
+guard holds 35 to 36 and 30 to 31.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-053
+TITLE: The guard over two far ends
+KIND: Limit
+WHEN: >>>
+The echo preset in ``float`` at 16 kHz, a hop of 128 frames and eight partitions, of two references
+and one microphone, the paths 960 taps, runs 30 s of the sketch's far ends: a held note on one
+reference and speech on the other, in either order; and one talker's held note through two far-room
+paths of 96 taps, the talker moving at 15 s (``canceller_references``).
+<<<
+THEN: >>>
+Speech's path ends at -13.1 dB of misalignment with the note on reference 0 and -13.4 dB with it on
+reference 1, the note's path at +0.1 and -0.1 dB, and the suppression over the last 15 s is at least
+35 and 30 dB. The moving talker's suppression is 15 dB in the half second after the move and at
+least 40 dB from the next.
+<<<
+RATIONALE: >>>
+The guard holds both references while a note plays on either, the same whichever carries it; it
+costs speech's path, which reaches -30.8 and -33.0 dB without the two statistics. Under reference
+0's guard speech's path depended on the order, -13.4 and -32.7 dB, and the moving talker's
+suppression stayed at 3 to 4 dB for the 15 s left, reference 0's path not having moved.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-054
+TITLE: Each reference's discount, measured
+KIND: Limit
+WHEN: >>>
+The same canceller, the discount on and the guard off, runs the held note and speech in either
+order.
+<<<
+THEN: >>>
+Speech's path ends at -30.2 dB of misalignment with the note on reference 0 and -30.8 dB with it on
+reference 1, 0.6 dB apart.
+<<<
+RATIONALE: >>>
+Reference 0's discount for both references left -29.3 and -32.7 dB, 3.4 dB apart.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-055
+TITLE: A stereo far end without decorrelation
+KIND: Limit
+WHEN: >>>
+The same canceller, the echo preset, runs one talker's speech or white noise through two far-room
+paths, the talker moving at 15 s.
+<<<
+THEN: >>>
+The echo paths end at -4.0 and -6.4 dB of misalignment on speech and -3.2 and -5.1 dB on white noise.
+Speech's suppression, 48 dB before the move, is 11 dB in the half second after it, 46 by 5 s and 48
+by 6.5 s; white noise's, 55 to 57 dB before, is 9 after and 55 by 10 s.
+<<<
+RATIONALE: >>>
+One talker's references are correlated, so the paths are not unique (Sondhi, Morgan and Hall, IEEE
+Signal Processing Letters 2(8), 1995): the canceller cancels the echo of the talker where the talker
+stands and learns again when the talker moves. It is what decorrelating a stereo far end would
+address.
+<<<

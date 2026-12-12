@@ -37,9 +37,8 @@
 /// | Prewhitened | lags the rate over the pitch, rounded; the window its seconds in hops, up, two at least          |
 /// | Refuses     | `invalid_argument`: a NaN, an infinity, a rate, a hop, a window or a pitch not above 0;          |
 /// |             | `out_of_range`: a number outside MuTap's domain, a count past 2^32 - 1, a prewhitening past its  |
-/// |             | policy's storage or a window under two lags; `unsupported`: the novelty discount or the          |
-/// |             | narrowband guard at more than one reference, a rescue with prewhitening or with a howl guard;    |
-/// |             | and what the guard's `from_spec()` refuses                                                       |
+/// |             | policy's storage or a window under two lags; `unsupported`: a rescue with prewhitening or with a |
+/// |             | howl guard; and what the guard's `from_spec()` refuses                                           |
 /// | Table       | `from_table()`, checked as `from_spec()`'s result is, a guarded design's with its guard;         |
 /// |             | `check::table_rejected`                                                                          |
 /// | Formats     | float and double; at q31 the type compiles and `from_spec()` does not                            |
@@ -819,7 +818,6 @@ namespace detail {
         R             shadow_ratio;        ///< as the spec
         std::uint32_t shadow_hold;         ///< calibration hops
         std::uint32_t hop;                 ///< the stage's hop, frames
-        std::uint32_t refs;                ///< its references
     };
 
 
@@ -859,11 +857,10 @@ namespace detail {
         return x <= std::numeric_limits<T>::max() && x >= -std::numeric_limits<T>::max();
     }
 
-    /// Whether numbers are a Kalman canceller's over `refs` references: the table's check, and the
-    /// last of `from_spec()`'s. Each member in MuTap's domain, and neither the novelty discount nor the
-    /// narrowband guard over more than one reference.
+    /// Whether numbers are a Kalman canceller's: the table's check, and the last of `from_spec()`'s.
+    /// Each member in MuTap's domain, at any count of references.
     template <typename T>
-    constexpr bool canceller_valid(const canceller_numbers<T>& n, std::size_t refs) noexcept {
+    constexpr bool canceller_valid(const canceller_numbers<T>& n) noexcept {
         const bool finite = canceller_finite(n.transition) && canceller_finite(n.noise_smoothing)
                             && canceller_finite(n.initial_uncertainty) && canceller_finite(n.uncertainty_decay)
                             && canceller_finite(n.regularization) && canceller_finite(n.transient_floor)
@@ -883,16 +880,14 @@ namespace detail {
         const bool rescue = n.converge_ratio >= T(0) && n.converge_hold >= 1u && n.activity_ratio >= T(0)
                             && n.rescue_drop_ratio >= T(0) && n.rescue_hold >= 1u && n.shadow_transition > T(0)
                             && n.shadow_transition <= T(1) && n.shadow_ratio >= T(0) && n.shadow_hold >= 1u;
-        const bool one_reference = refs == 1 || (!(n.novelty_smoothing > T(0)) && !(n.narrowband_guard > T(0)));
-        return core && rescue && one_reference;
+        return core && rescue;
     }
 
 
     /// Whether numbers are an NLMS canceller's: the table's check, and the last of `from_spec()`'s.
     /// Each member in MuTap's domain, at any count of references.
     template <typename T>
-    constexpr bool canceller_valid(const canceller_numbers<T, nlms>& n, std::size_t refs) noexcept {
-        static_cast<void>(refs);
+    constexpr bool canceller_valid(const canceller_numbers<T, nlms>& n) noexcept {
         const bool finite = canceller_finite(n.step_size) && canceller_finite(n.regularization)
                             && canceller_finite(n.power_smoothing) && canceller_finite(n.relative_regularization)
                             && canceller_finite(n.ipc_smoothing) && canceller_finite(n.ipc_freeze_threshold)
@@ -1041,7 +1036,7 @@ class canceller_design : private detail::canceller_guard_part<Guard> {
     static constexpr canceller_design from_table(const numbers_type& numbers) noexcept {
         static_assert(!k_prewhitened, "catenae: a prewhitened canceller's table gives its prewhitening's numbers too");
         static_assert(!k_guarded, "catenae: a guarded canceller's table gives its guard too");
-        detail::check_always(detail::canceller_valid(numbers, Refs), check::table_rejected);
+        detail::check_always(detail::canceller_valid(numbers), check::table_rejected);
         return canceller_design(numbers, prewhitening_type{}, guard_part{});
     }
 
@@ -1051,7 +1046,7 @@ class canceller_design : private detail::canceller_guard_part<Guard> {
     static constexpr canceller_design from_table(const numbers_type& numbers, const G& howl) noexcept {
         static_assert(!k_prewhitened, "catenae: a prewhitened canceller's table gives its prewhitening's numbers too");
         static_assert(k_guarded && std::is_same<G, Guard>::value, "catenae: a table's guard is the canceller's");
-        detail::check_always(detail::canceller_valid(numbers, Refs) && !(numbers.rescue_drop_ratio > real(0)),
+        detail::check_always(detail::canceller_valid(numbers) && !(numbers.rescue_drop_ratio > real(0)),
                              check::table_rejected);
         return canceller_design(numbers, prewhitening_type{}, guard_part{howl});
     }
@@ -1142,7 +1137,7 @@ class canceller_design : private detail::canceller_guard_part<Guard> {
 
     /// Whether a prewhitened table's numbers and its prewhitening's can be run together.
     static constexpr bool whitened_valid(const numbers_type& numbers, const prewhitening_type& prewhitening) noexcept {
-        return detail::canceller_valid(numbers, Refs) && composes(numbers)
+        return detail::canceller_valid(numbers) && composes(numbers)
                && detail::prewhitening_valid(prewhitening, prewhitening_traits::k_kind, prewhitening_traits::k_order,
                                              prewhitening_traits::k_max_lag, prewhitening_traits::k_window, Hop);
     }
@@ -1216,8 +1211,7 @@ class canceller_design : private detail::canceller_guard_part<Guard> {
                                                            spec.shadow_transition,
                                                            spec.shadow_ratio,
                                                            spec.shadow_hold,
-                                                           static_cast<std::uint32_t>(Hop),
-                                                           static_cast<std::uint32_t>(Refs)};
+                                                           static_cast<std::uint32_t>(Hop)};
         }
         else {
             return detail::canceller_request<real, nlms>{spec.sample_rate,

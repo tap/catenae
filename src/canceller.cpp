@@ -116,8 +116,8 @@ namespace detail {
     }
 
     template <typename T>
-    CATENAE_CANCELLER_SCALAR bool canceller_concentrated(const complex<T>* u, std::size_t half, T guard,
-                                                         T regularization) noexcept {
+    CATENAE_CANCELLER_SCALAR bool canceller_concentrated(const complex<T>* u, std::size_t stride, std::size_t refs,
+                                                         std::size_t half, T guard, T regularization) noexcept {
         T          top[4] = {T(0), T(0), T(0), T(0)};
         T          total  = T(0);
         const auto feed   = [&](T p2) noexcept {
@@ -131,10 +131,24 @@ namespace detail {
                 }
             }
         };
-        feed(u[0].re * u[0].re);
-        feed(u[half].re * u[half].re);
+        // Reference 0's power, then each other's added: at one reference MuTap's expression.
+        const auto edge = [&](std::size_t k) noexcept {
+            T p2 = u[k].re * u[k].re;
+            for (std::size_t r = 1; r < refs; ++r) {
+                const complex<T>& v = u[r * stride + k];
+                p2 += v.re * v.re;
+            }
+            return p2;
+        };
+        feed(edge(0));
+        feed(edge(half));
         for (std::size_t k = 1; k < half; ++k) {
-            feed(u[k].re * u[k].re + u[k].im * u[k].im);
+            T p2 = u[k].re * u[k].re + u[k].im * u[k].im;
+            for (std::size_t r = 1; r < refs; ++r) {
+                const complex<T>& v = u[r * stride + k];
+                p2 += v.re * v.re + v.im * v.im;
+            }
+            feed(p2);
         }
         const T concentration = (top[0] + top[1] + top[2] + top[3]) / (total + regularization);
         return total > regularization && concentration > guard;
@@ -415,7 +429,7 @@ namespace detail {
     template void canceller_reinflate<T>(T*, std::size_t, std::size_t, std::size_t, T, T) noexcept;                    \
     template void canceller_novelty<T>(const complex<T>*, const complex<T>*, complex<T>*, T*, T*, std::size_t,         \
                                        const canceller_numbers<T>&) noexcept;                                          \
-    template bool canceller_concentrated<T>(const complex<T>*, std::size_t, T, T) noexcept;                            \
+    template bool canceller_concentrated<T>(const complex<T>*, std::size_t, std::size_t, std::size_t, T, T) noexcept;  \
     template void canceller_mac<T>(complex<T>*, const complex<T>*, const complex<T>*, std::size_t) noexcept;           \
     template void canceller_floor<T>(T*, const T*, const complex<T>*, std::size_t,                                     \
                                      const canceller_numbers<T>&) noexcept;                                            \

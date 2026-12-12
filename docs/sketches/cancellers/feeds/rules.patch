@@ -1,0 +1,60 @@
+--- a/include/catenae/canceller.h
++++ b/include/catenae/canceller.h
+@@ -870,19 +870,55 @@
+     /// discount and the narrowband guard. @return whether adaptation holds.
+     bool kalman_gates(state& st, const pair& on, std::size_t q) const noexcept {
+         const canceller_numbers<real>& n = m_design.numbers();
++#if defined(CATENAE_EXPLORE_REF0)
++        constexpr std::size_t k_read = 1; // exploration: reference 0's statistics for every reference
++#else
++        constexpr std::size_t k_read = Refs;
++#endif
+         // Each reference's novelty discount, of its own slots, for its own partitions.
+         if (Partitions >= 2 && n.novelty_smoothing > real(0)) {
+-            for (std::size_t r = 0; r < Refs; ++r) {
++            for (std::size_t r = 0; r < k_read; ++r) {
+                 const std::size_t at = (q * Refs + r) * k_bins;
+                 detail::canceller_novelty(spectrum(on, r, 0), spectrum(on, r, 1), st.coherence.data() + at,
+                                           st.magnitude.data() + at, st.discount.data() + at, Hop, n);
+             }
++#if defined(CATENAE_EXPLORE_REF0)
++            for (std::size_t r = 1; r < Refs; ++r) {
++                std::copy(st.discount.data() + q * Refs * k_bins, st.discount.data() + (q * Refs + 1) * k_bins,
++                          st.discount.data() + (q * Refs + r) * k_bins);
++            }
++#endif
+         }
+         bool frozen = !n.adapt;
++#if defined(CATENAE_EXPLORE_PERREF)
++        // exploration: each reference's own guard, holding its own partitions by a discount of 0
++        if (n.adapt && n.narrowband_guard > real(0)) {
++            static std::uint32_t counts[Refs];
++            if (st.hops == 0) {
++                std::fill(counts, counts + Refs, 0u);
++            }
++            for (std::size_t r = 0; r < Refs; ++r) {
++                if (detail::canceller_concentrated(spectrum(on, r, 0), 0, 1, Hop, n.narrowband_guard,
++                                                   n.regularization)) {
++                    if (counts[r] < n.narrowband_hold) {
++                        ++counts[r];
++                    }
++                }
++                else {
++                    counts[r] /= 2;
++                }
++                if (counts[r] >= n.narrowband_hold) {
++                    std::fill(st.discount.data() + (q * Refs + r) * k_bins,
++                              st.discount.data() + (q * Refs + r + 1) * k_bins, real(0));
++                }
++            }
++            return frozen;
++        }
++#endif
+         // The narrowband guard reads the references' power summed bin by bin.
+         if (n.adapt && n.narrowband_guard > real(0)) {
+             std::uint32_t& count = st.narrowband[q];
+-            if (detail::canceller_concentrated(spectrum(on, 0, 0), Partitions * k_bins, Refs, Hop, n.narrowband_guard,
++            if (detail::canceller_concentrated(spectrum(on, 0, 0), Partitions * k_bins, k_read, Hop, n.narrowband_guard,
+                                                n.regularization)) {
+                 if (count < n.narrowband_hold) {
+                     ++count;

@@ -312,14 +312,21 @@ namespace {
     }
 
     // @relation(CAT-CANCELLER-DESIGN-005, scope=function)
-    TYPED_TEST(canceller_design_formats, AGuardOrADiscountAtTwoReferencesIsUnsupported) {
-        using sample  = TypeParam;
-        using two     = catenae::canceller_design<sample, 2, 1, 128>;
-        const auto at = catenae::canceller_spec<sample, 2, 1>::echo(sample(16000)); // 8 ms: the novelty discount on
-        EXPECT_EQ(two::from_spec(at).error(), status::unsupported);
-        EXPECT_EQ(two::from_spec(at.with_novelty_smoothing(sample(0)).with_narrowband_guard(sample(0.8))).error(),
-                  status::unsupported);
-        EXPECT_TRUE(two::from_spec(at.with_novelty_smoothing(sample(0)).with_narrowband_guard(sample(0))).has_value());
+    TYPED_TEST(canceller_design_formats, AGuardAndADiscountAtTwoReferencesAreOnesNumbers) {
+        using sample   = TypeParam;
+        using two      = catenae::canceller_design<sample, 2, 1, 128>;
+        using one      = catenae::canceller_design<sample, 1, 1, 128>;
+        const auto at2 = catenae::canceller_spec<sample, 2, 1>::echo(sample(16000)); // 8 ms: the novelty discount on
+        const auto at1 = catenae::canceller_spec<sample, 1, 1>::echo(sample(16000));
+        const auto d2  = two::from_spec(at2.with_narrowband_guard(sample(0.8)));
+        const auto d1  = one::from_spec(at1.with_narrowband_guard(sample(0.8)));
+        ASSERT_TRUE(d2.has_value());
+        ASSERT_TRUE(d1.has_value());
+        EXPECT_EQ(d2.value().numbers().novelty_smoothing, d1.value().numbers().novelty_smoothing);
+        EXPECT_EQ(d2.value().numbers().novelty_floor, d1.value().numbers().novelty_floor);
+        EXPECT_EQ(d2.value().numbers().narrowband_guard, d1.value().numbers().narrowband_guard);
+        EXPECT_EQ(d2.value().numbers().narrowband_hold, d1.value().numbers().narrowband_hold);
+        EXPECT_GT(d2.value().numbers().novelty_smoothing, sample(0));
     }
 
     // @relation(CAT-CANCELLER-DESIGN-006, scope=function)
@@ -354,8 +361,10 @@ namespace {
         n             = good;
         n.rescue_hold = 0;
         rejects(n);
-        using two = catenae::canceller_design<sample, 2, 1, 256>;
-        CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(two::from_table(good)));
+        // Two references take the same numbers, the guard and the discount with them.
+        using two                  = catenae::canceller_design<sample, 2, 1, 256>;
+        constexpr two constant_two = two::from_table(good);
+        EXPECT_TRUE(same_numbers(constant_two.numbers(), constant.numbers()));
     }
 
     // ------------------------------------------------------------------------------ the NLMS core

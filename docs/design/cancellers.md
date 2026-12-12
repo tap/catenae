@@ -1569,6 +1569,65 @@ hosts, the smoke through leakage is a canary and a claim, and its sweep, whose r
 7.7's measurement, and the rules for 5.5's three statistics. What it finds decides whether a joint
 update is designed (O7) and whether 12.8 builds the stereo far end (O6).
 
+*Written on 2026-12-12: the rules for 5.5's statistics over several references, in `canceller.h` and
+`src/canceller.cpp`. Each reference's novelty discount is of its own newest and previous slots and
+scales its own partitions; the narrowband guard reads the references' power summed bin by bin,
+reference 0's first, and holds every reference; at one reference each is MuTap's expression, and no
+pin moved. The designer no longer refuses either at more than one reference, and makes one
+reference's numbers there (CAT-CANCELLER-DESIGN-005). The transient gate needs no rule: it reads the
+error's spectrum, where 5.5 has it read a reference's power. The feedback preset runs neither
+statistic, so the rules were chosen open loop on the echo preset, by the sketch
+`docs/sketches/cancellers/feeds/`, which runs the library's rules beside reference 0's statistics
+for every reference and a guard of each reference's own, on one talker through two far-room paths and
+on two far ends of their own; its README gives what each printed. Their battery is
+`tests/test_canceller_references.cpp` in `catenae_tests_canceller` (CAT-CANCELLER-051 to 055): a
+silent reference leaves the canceller over the other bit for bit as one reference's, on every leg,
+and the three measurements run where the long checks do.*
+
+*7.7's measurement is `tests/test_feedback_feeds.cpp` over `tests/support/cancellers/feeds_loop.h`
+(CAT-FEEDBACK-LOOP-018 to 021): the feedback preset behind the speech cascade at 48 kHz, hop 64 and
+16 partitions, a round trip of S1, MuTap's rooms (the cabin's pair and mt5+mt9) and its three
+materials, one feed playing the paths' sum shifted by 2 Hz against two feeds alike at 2 Hz and two
+apart at 2 and -2 Hz (the "others the battery chooses" are none), each core's material a canary in
+`catenae_tests_feedback` (the cabin, the feeds apart, one seed set; the six take 67 s on the host)
+and a claim in `catenae_tests_feedback_claims` (both rooms, the three scenes, five sets; 8.5 minutes
+on four threads, `build/tests/catenae_tests_feedback_claims --gtest_filter='feedback_feeds*'`). Each
+stable gain is measured twice, the canceller adapting and held at 0, so what the canceller adds is
+told from what the shifts hold alone. What it found, by the medians, in the cabin and in mt5+mt9:*
+
+- *Alike, two feeds are one signal, and the Kalman core holds one feed's stable gain on every
+  material (+21.67 and +22.39 dB against +21.31 and +22.03 on speech, +21.31 and +22.39 against
+  +20.95 and +22.03 on music, +14.12 and +15.92 against +13.05 and +16.64 on the held note). It finds
+  their sum (-9.77 and -10.20 dB on speech) and neither path (-2.18 to -3.14 dB), and a change of the
+  monitor mix, the non-uniqueness's failure, raises the feedback by +2.34 and +3.47 dB going down and
+  +6.46 and +7.81 going up, less than one feed's room changing as much (+4.63 to +8.99), back in
+  0.4 s at most and howling in no set.*
+- *Apart, each path is identified about as well as one feed's sum (-7.82 to -8.51 dB on speech,
+  -5.49 to -6.67 on music), and a change of the mix going down raises nothing (-1.52 and -1.02 dB).
+  On speech the stable gain holds one feed's (+22.75 and +22.03); on music it falls 4.0 and 7.2 dB
+  below it (+17.00 and +14.84) and on the held note 1.1 and 7.2 (+11.97 and +9.45). With the
+  canceller held at 0 the shifts apart hold more than one shift on every material (+2.98 to +4.06 dB
+  against +0.83 to +1.55), so the loss is the canceller's: the diagonal form adds 6.5 and 9.7 dB less
+  on music than with one feed, 3.6 and 9.3 on the held note, 1.1 and 1.8 on speech.*
+- *The NLMS core identifies no path with one feed or two (every median over -4 dB). Alike on speech
+  it is one feed's to the digit in every set, its normalizer the references' summed power; apart it
+  falls below one feed's on every material, 2.5 to 2.9 dB on speech, 6.8 and 7.5 on music and 3.6 and
+  4.7 on the held note. No change of the mix howls behind it.*
+- *A stereo far end, open loop on the echo preset (CAT-CANCELLER-055): one talker through two
+  far-room paths is not identified without decorrelation (-4.0 and -6.4 dB on speech), and when the
+  talker moves the suppression falls from 48 dB to 11 for half a second and is back at 46 dB in 5 s.*
+
+*With the six the claims are 88 tests, 1,030 s four at a time and some 4,100 s of processors on a
+host of four (`time ctest --test-dir build -L claims --parallel 4`), the longest 310 s
+(`claims.feedback_feeds.KalmanOnSpeech`, whose five sets share the host's processors with three
+other claims), within a claim's 900.*
+
+*So section 15's stop is reached: several feeds do not hold with a shift per feed in the diagonal
+form, the stable gain falling below one feed's on music and the held note, though no change of the
+mix howls. The maintainer chose (c) of section 14's U the same day: the rows stand as the diagonal
+form's Limits, 12.7 goes on, and a joint update (O7) is designed within CX before 12.8, whose stereo
+far end (O6) follows its measurement.*
+
 ### 12.7 `residual_suppressor`, and the echo claims
 
 `residual_suppressor.h`; the receive guard (6.3); MuTap's `postfilter` and `aec_chain` lines (9.3);
@@ -1652,7 +1711,9 @@ after he had made the audit's choices; O1's proposal was the one the control des
 
 **What is still open.** The decision is accepted: the maintainer accepted the text below on
 2026-12-10, D66 in `PLAN.md` section 1, numbered when it lands, with CX's row in section 10. Two
-things wait on something else: O5 on counsel, and O6 and O7 on 12.6's measurement. And 11.5
+things wait on something else: O5 on counsel, and O6 on the joint update's measurement, the joint
+update (O7) being designed within CX before 12.8 by U below, the choice of 12.6's stop, made on
+2026-12-12. And 11.5
 reached two stops of section 15 on 2026-12-10, whose choices, P and Q below, the maintainer made the
 same day as recommended: one row of `double` bits cannot be had on the soft-double legs, libgcc's
 subtraction there misrounding at an exponent difference of 33 (9.3), and MuTap's long checks do not
@@ -1675,6 +1736,15 @@ S and T, on 2026-12-11, as recommended.
 | R | How the guard holds its detector in 12.4 (5.8, 12.4): (a) as a template parameter, `howl_guard<S, Mics, Detector>`, a detector's design and state per microphone through a stated interface, MuTap's carried unchanged into the battery's support the only one until 12.5's meets the interface and becomes the default; (b) `howl_guard<S, Mics, Bands>` as 5.8 writes it, MuTap's detector and its `log10`, `tan` and `pow` in a library header until 12.5 replaces it; (c) 12.5's detector brought into 12.4 | (a): no maths library enters the library, which (b) breaks until 12.5 against choice I, and the two pull requests stay apart as choice L has them, which (c) merges, so the guard's rows and the detector's are re-measured one at a time. Until 12.5 the guard can be built only by the battery |
 | S | A guarded design past 512 bytes (section 15): in `double` a speech-prewhitened Kalman canceller of one reference, block 64 and 16 partitions, with the guard and MuTap's detector in its design, is 536 bytes at one microphone, 552 at two, 584 at four and 648 at eight, 176 of them the detector's; in `float` 320 to 376. (a) A canceller with a guard exempt from the limit by `is_chain`, as `agc` with a chained weighting and `oversample` are, its guard inside its design; (b) the guard a configuration beside the design, held as `agc` holds its weighting, and exempt the same way; (c) the microphones bounded by a `static_assert` | (a): a soundcheck's thresholds are still written back by `set_design()`, which (b) would lose, and the configuration stays trivially copyable; (c) leaves `double` one microphone, and that only with the detector trimmed to the 152 bytes the guard reads, which 12.5's would have to meet too |
 | T | What the feedback image runs on the M55 (choice Q, 12.4): of `catenae_tests_feedback`'s 120 tests the M55 runs 96 in 330 s, its limit 1,200; the other 24 are long checks, twelve rows of the guard in a loop over MuTap's `double` canceller, in software `double` there at about ten seconds of QEMU a second of audio and some 2,300 s together, and eight scenes of the convergence statistics and four plate rows at 48 kHz, whose transforms of 2^20 points and seconds of `double` signal pass the board's 2 MB heap. (a) Those 24 run on the hosts, as canaries, and as claims, the M55 the other 96; (b) the M55 runs every check whole over three or four images, about 45 minutes more on each of its legs at each level, the rows past the heap rewritten to stream through transforms of 2^15 points, whose limits differ from the hosts' by up to 0.035 dB; (c) the 24 run on the M55 shortened under `CATENAE_TEST_EMULATED`, as Q (b) proposed for the soft-float leg | (a): it costs no runner time, and each of the 24 runs whole where it runs. It departs from Q (a) for these 24, which the M55 does not run; (b) spends some 90 minutes of a runner a push for checks the hosts run whole, with limits of their own, and (c) would show less than the canary, which has to be judged row by row |
+
+**12.6's stop.** 12.6 reached a stop of section 15: several feeds shifted apart do not hold one
+feed's stable gain in the diagonal form on music and the held note (12.6). The stop says a joint
+update is designed before the several-feed rows are fixed; when, and so whether O6's stereo far end
+is in CX, was the maintainer's choice. He made it on 2026-12-12, as recommended.
+
+| | The choice | Chosen on 2026-12-12, as recommended |
+|---|---|---|
+| U | Several feeds in the diagonal form (section 15, 12.6): shifted alike they hold one feed's stable gain on every material and their sum is identified, not their paths; shifted apart the paths are identified and the gain holds on speech, but falls 4.0 and 7.2 dB below one feed's on music and 1.1 and 7.2 on the held note, the canceller adding 6.5 to 9.7 dB less there; whether a joint update recovers it is not measured. (a) A joint update across the references, Kalman's covariance coupled in each bin and partition (Malik and Enzner; Buchner, Benesty and Kellermann), designed now in a document of its own, measured against these rows first, CX's later pull requests waiting for it; (b) the diagonal form in CX, its limit stated and one shift on the bus before it fans out named on the loop's card as what holds, the joint update and with it O6's stereo far end left to a milestone after CX; (c) as (b) for now, 12.7 going on, and the joint update designed within CX before 12.8, whose stereo far end then follows its measurement | (c): 12.7 reads one reference and does not wait on this; the loss is on one configuration, per-feed shifts apart, and the alike configuration holds on every material; and O6 stays decidable within CX by a measurement rather than by default. (a) holds 12.7 for work whose gain is not known, and (b) decides O6 without the measurement it names |
 
 **CX's decision, accepted 2026-12-10, D66.** Adaptive cancellation is in the charter. `canceller<S,
 Refs, Mics, Block, Partitions, Core, Prewhitening, Guard, ShadowPartitions>` cancels the paths from
@@ -1734,6 +1804,11 @@ Each is a place to stop and report, not to redesign in passing.
 - **Several feeds do not hold** with a shift per feed in the diagonal form (7.7): the loop's stable
   gain falls below one feed's, or a change of the monitor mix howls. Then a joint update is
   designed (O7) before the loop's several-feed rows are fixed, and the types stay as they are.
+  *Reached on 2026-12-12 for the stable gain with the feeds shifted apart, 4.0 and 7.2 dB below one
+  feed's on music and 1.1 and 7.2 on the held note, the shifts alone holding more; on speech, and with
+  the feeds shifted alike on every material, they hold, and no change of the mix howls (12.6). The
+  maintainer chose (c) of section 14's U the same day: the joint update is designed within CX before
+  12.8.*
 - **A back-end leg fails a limit** (9.2): an adaptive recursion over CMSIS-DSP's or vDSP's transform
   misses a claim group's limit that catenae's own engine meets, as vDSP did for MuTap.
 - **The claims do not fit their job** as 11.5 measures them, split and in parallel. Then the

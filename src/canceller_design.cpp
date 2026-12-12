@@ -66,9 +66,6 @@ namespace detail {
             if (!(q.sample_rate > R(0)) || !(q.calibration_hop > R(0))) {
                 return unexpected(status::invalid_argument);
             }
-            if (q.refs > 1u && (q.novelty_smoothing > R(0) || q.narrowband_guard > R(0))) {
-                return unexpected(status::unsupported);
-            }
             // MuTap's: (B / fs) / (256 / 48000), and the hop in the band or not.
             const R              seconds = static_cast<R>(q.hop) / q.sample_rate;
             const R              ratio   = seconds / q.calibration_hop;
@@ -101,7 +98,7 @@ namespace detail {
                 || !rescaled(q.shadow_hold, ratio, k_least_shadow_hold, n.shadow_hold)) {
                 return unexpected(status::out_of_range);
             }
-            if (!canceller_valid(n, q.refs)) {
+            if (!canceller_valid(n)) {
                 return unexpected(status::out_of_range);
             }
             return n;
@@ -139,7 +136,7 @@ namespace detail {
             n.ipc_step_scaling        = q.ipc_step_scaling;
             n.ipc_freeze_threshold    = q.ipc_freeze_threshold;
             n.transient_freeze_ratio  = q.transient_freeze_ratio;
-            if (!canceller_valid(n, 1)) {
+            if (!canceller_valid(n)) {
                 return unexpected(status::out_of_range);
             }
             return n;

@@ -551,6 +551,19 @@ there, each claim's canary there and its medians in `catenae_tests_feedback_clai
 are `requirements/howl_detector.sdoc` and `frequency_shifter.sdoc`, CAT-IIR-TABLES-004,
 CAT-HOWL-GUARD-017 and CAT-FEEDBACK-LOOP-014 to 017. The design's 12.5 classes MuTap's rows and says
 where it differs.
+Its sixth is written too: several feeds. Over several references each reference's novelty discount
+is its own and the narrowband guard reads their power summed bin by bin, holding every reference
+(`canceller.h`, `src/canceller.cpp`), the rules chosen open loop on the echo preset by the sketch
+`docs/sketches/cancellers/feeds/` (its `run.sh`); the transient gate reads the error alone. Their
+battery is `tests/test_canceller_references.cpp` in `catenae_tests_canceller` (CAT-CANCELLER-051 to
+055). The design's 7.7 is measured by `tests/test_feedback_feeds.cpp` over
+`tests/support/cancellers/feeds_loop.h`, each core's material a canary in `catenae_tests_feedback`
+and a claim in `catenae_tests_feedback_claims` (CAT-FEEDBACK-LOOP-018 to 021): one feed against two
+shifted alike and two apart, each stable gain with the canceller adapting and held at 0. It reached
+the design's stop on several feeds, the feeds apart below one feed's stable gain on music and the held
+note; the maintainer chose the design's U the same day, as recommended: the diagonal form stands, 12.7
+goes on, and a joint update across the references is designed within CX before 12.8, the echo side's
+stereo far end following its measurement. The design's 12.6 gives the figures.
 The three numbers of the design's 11.5 were measured on 2026-12-10 (MuTap's `pem_afc` `double`
 line on the M33 bisected to libgcc's soft-float subtraction, which misrounds at an exponent
 difference of 33; MuTap's battery on the hosted runner, 3,818 s serially; its bare-metal selection
@@ -1054,7 +1067,7 @@ junction, mailbox and analyzer contract pages, the glossary, the card and requir
 `requirements/` the StrictDoc documents of the requirements, `docs/design/` the design documents
 a stage is written from (`svf.md`, `fft_lengths.md`; `control.md`, D61's, its first part built;
 `oscillator.md`, its fourth step's, D62's; `key.md`, the key's, D65's; and `cancellers.md`, D66's, its
-first five parts built),
+first six parts built),
 `docs/assumptions.md` (AOU-nnn) and `docs/deviations.md` (DEV-nnn); `.github/workflows/` CI
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).
 `docs/sketches/config-state/` is still throwaway evidence for the plan: none of the above

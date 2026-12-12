@@ -75,13 +75,15 @@ THEN: ``from_spec()`` returns ``out_of_range``.
 
 [REQUIREMENT]
 UID: CAT-CANCELLER-DESIGN-005
-TITLE: The discount and the guard at one reference
+TITLE: The discount and the guard at several references
 KIND: Promise
 WHEN: The novelty discount or the narrowband guard is asked of a canceller of more than one reference.
-THEN: ``from_spec()`` returns ``unsupported``.
+THEN: >>>
+``from_spec()`` makes the numbers it makes at one reference, and ``from_table()`` takes them.
+<<<
 RATIONALE: >>>
-MuTap's discount and guard read one reference's spectrum, and nothing yet says how two would be
-read together.
+How the canceller reads several references is the canceller's (CAT-CANCELLER-051 and 052), chosen
+by measurement; the numbers do not depend on the count.
 <<<
 
 [REQUIREMENT]

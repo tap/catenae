@@ -14,12 +14,14 @@
 /// novelty discount, decay prior and narrowband guard, and its chain's latch and rescues, which
 /// lift P to its prior once when the path it learned is gone (the explained ratio held above the
 /// design's, then receive-active hops that explain more than the microphone holds, or a shadow
-/// of `ShadowPartitions` partitions that cancels better). The NLMS core (`nlms`) is the multidelay
-/// filter's normalized update (Soo and Pang, IEEE Trans. ASSP 38(2), 1990), with the IPC
-/// (Gil-Cacho, van Waterschoot, Moonen and Jensen, IEEE/ACM TASLP 22(12), 2014), which can scale
-/// the step by its square and below a threshold holds the filter, and a transient gate. A
-/// prewhitening (Rombouts, van Waterschoot and Moonen's PEM-AFROW, J. AES 55(11), 2007) fits each
-/// microphone a model of its residual's last window by linear prediction, each hop it adapts:
+/// of `ShadowPartitions` partitions that cancels better). Over several references each reference's
+/// discount is its own, and the guard reads their power summed bin by bin and holds them all. The
+/// NLMS core (`nlms`) is the multidelay filter's normalized update (Soo and Pang, IEEE Trans. ASSP
+/// 38(2), 1990), with the IPC (Gil-Cacho, van Waterschoot, Moonen and Jensen, IEEE/ACM TASLP 22(12),
+/// 2014), which can scale the step by its square and below a threshold holds the filter, and a
+/// transient gate. A prewhitening (Rombouts, van Waterschoot and Moonen's PEM-AFROW, J. AES 55(11),
+/// 2007) fits each microphone a model of its residual's last window by linear prediction, each hop
+/// it adapts:
 /// `lpc_prewhitening`; `speech_prewhitening`, with a pitch tap; or `warped_prewhitening`, over
 /// allpass sections (Harma and others, J. AES 48(11), 2000). The core adapts on the pair whitened
 /// by it; the cancellation is the raw pair's. A howl guard (`howl_guard.h`, the Kalman core's alone)
@@ -54,12 +56,14 @@
 /// | Formats    | float and double; at q31 its contract compiles and its arithmetic does not                        |
 /// | Limits     | identification, a path's change, the IPC and the regularization's scale as measured; G.168's      |
 /// |            | path change met without a suppressor; a flush adapts; a non-finite filter stays so; in a loop,    |
-/// |            | the stable gain each core adds behind each prewhitening, a burst and double talk as measured      |
+/// |            | the stable gain each core adds behind each prewhitening, a burst and double talk as measured;     |
+/// |            | over two references, the guard and the discount on two far ends, a stereo far end unidentified   |
 ///
-/// Its requirements, @reqref{CAT-CANCELLER-001} to @reqref{CAT-CANCELLER-050}, are in
+/// Its requirements, @reqref{CAT-CANCELLER-001} to @reqref{CAT-CANCELLER-055}, are in
 /// `requirements/canceller.sdoc`, its limits @reqref{CAT-CANCELLER-012} to @reqref{CAT-CANCELLER-016},
 /// @reqref{CAT-CANCELLER-022} to @reqref{CAT-CANCELLER-027}, @reqref{CAT-CANCELLER-030} to
-/// @reqref{CAT-CANCELLER-045} and @reqref{CAT-CANCELLER-050}.
+/// @reqref{CAT-CANCELLER-045}, @reqref{CAT-CANCELLER-050} and @reqref{CAT-CANCELLER-053} to
+/// @reqref{CAT-CANCELLER-055}.
 //
 // Copyright 2026 Timothy Place
 
@@ -690,7 +694,8 @@ class canceller {
             for (std::size_t p = 0; p < Parts; ++p) {
                 complex_type* const wp = w + (r * Parts + p) * k_bins;
                 detail::canceller_correct(wp, variance + (r * Parts + p) * k_bins, ws.denominator.data(),
-                                          spectrum(on, r, p), e, discount, Hop);
+                                          spectrum(on, r, p), e, discount != nullptr ? discount + r * k_bins : nullptr,
+                                          Hop);
                 if (n.constrained) {
                     constrain(ws, wp);
                 }
@@ -865,18 +870,20 @@ class canceller {
     /// discount and the narrowband guard. @return whether adaptation holds.
     bool kalman_gates(state& st, const pair& on, std::size_t q) const noexcept {
         const canceller_numbers<real>& n = m_design.numbers();
-        // The novelty discount and the narrowband guard read the one reference (the design
-        // refuses either at more than one).
-        const complex_type* newest = spectrum(on, 0, 0);
+        // Each reference's novelty discount, of its own slots, for its own partitions.
         if (Partitions >= 2 && n.novelty_smoothing > real(0)) {
-            detail::canceller_novelty(newest, spectrum(on, 0, 1), st.coherence.data() + q * Refs * k_bins,
-                                      st.magnitude.data() + q * Refs * k_bins, st.discount.data() + q * Refs * k_bins,
-                                      Hop, n);
+            for (std::size_t r = 0; r < Refs; ++r) {
+                const std::size_t at = (q * Refs + r) * k_bins;
+                detail::canceller_novelty(spectrum(on, r, 0), spectrum(on, r, 1), st.coherence.data() + at,
+                                          st.magnitude.data() + at, st.discount.data() + at, Hop, n);
+            }
         }
         bool frozen = !n.adapt;
+        // The narrowband guard reads the references' power summed bin by bin.
         if (n.adapt && n.narrowband_guard > real(0)) {
             std::uint32_t& count = st.narrowband[q];
-            if (detail::canceller_concentrated(newest, Hop, n.narrowband_guard, n.regularization)) {
+            if (detail::canceller_concentrated(spectrum(on, 0, 0), Partitions * k_bins, Refs, Hop, n.narrowband_guard,
+                                               n.regularization)) {
                 if (count < n.narrowband_hold) {
                     ++count;
                 }

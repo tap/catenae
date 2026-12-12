@@ -418,18 +418,21 @@ catenae_add_gtest_executable(catenae_tests_canceller
         test_canceller_pem.cpp
         test_canceller_preset.cpp
         test_canceller_prewhitening.cpp
+        test_canceller_references.cpp
         test_canceller_rooms.cpp
         test_prewhitening.cpp)
 target_include_directories(catenae_tests_canceller PRIVATE support fixtures)
 
 # The loop and its guard: feedback_loop, the howl guard, the howl detector beside MuTap's carried into
 # the battery (support/cancellers/howl_detector.h), the guarded canceller's statistics, the plate the
-# battery writes from Dattorro's paper, the frequency shifter and a shift in the loop. An image of its own.
+# battery writes from Dattorro's paper, the frequency shifter, a shift in the loop and several feeds. An
+# image of its own.
 catenae_add_gtest_executable(catenae_tests_feedback
     SOURCES
         support/catenae_test/check_trap.cpp
         support/catenae_test/floating_point.cpp
         test_canceller_decorrelation.cpp
+        test_feedback_feeds.cpp
         test_feedback_loop.cpp
         test_frequency_shifter.cpp
         test_howl_detector.cpp
@@ -453,6 +456,7 @@ if(CATENAE_BUILD_CLAIMS)
             test_canceller_kalman_loop.cpp
             test_canceller_pem.cpp
             test_canceller_rooms.cpp
+            test_feedback_feeds.cpp
             test_feedback_loop.cpp
             test_howl_guard_loop.cpp
             test_howl_guard_statistics.cpp
@@ -460,7 +464,7 @@ if(CATENAE_BUILD_CLAIMS)
         LABELS claims)
     target_include_directories(catenae_tests_feedback_claims PRIVATE support fixtures)
     target_compile_definitions(catenae_tests_feedback_claims PRIVATE CATENAE_TEST_CLAIMS=1)
-    # The plate's and the shift's claims run their seed sets on up to four threads.
+    # The plate's, the shift's and the feeds' claims run their seed sets on up to four threads.
     if(Threads_FOUND)
         target_link_libraries(catenae_tests_feedback_claims PRIVATE Threads::Threads)
     endif()

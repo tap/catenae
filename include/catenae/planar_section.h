@@ -60,6 +60,7 @@ class planar_section {
     static_assert(Ch >= 1, "catenae: a planar_section has at least one channel");
     static_assert(detail::mono_audio<mono_in>::value && detail::mono_audio<mono_out>::value,
                   "catenae: a planar_section runs mono stages: one channel of time-domain audio in and out");
+    static_assert(!mono_traits::has_key, "catenae: planar_section<> carries no key");
     static_assert(!mono_traits::has_controls,
                   "catenae: planar_section<> carries no control: give the stage the port's channels");
 

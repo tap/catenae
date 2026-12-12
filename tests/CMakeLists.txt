@@ -326,7 +326,8 @@ catenae_add_gtest_executable(catenae_tests_control
         test_control.cpp
         test_control_harness.cpp
         test_control_holders.cpp
-        test_generator_controls.cpp)
+        test_generator_controls.cpp
+        test_key.cpp)
 target_include_directories(catenae_tests_control PRIVATE support fixtures)
 
 # The units' stages (D61): octaves_to_frequency and the log domain's exp2 to q31 against their

@@ -152,12 +152,12 @@ namespace {
         }
         const double r = cross / static_cast<double>(k_samples) / (1.0 / 6.0);
         EXPECT_LT(std::fabs(r), 4.0 / std::sqrt(static_cast<double>(k_samples)));
-        // The generic tests, chunking among them.
+        // The generic tests, any split into calls among them.
         EXPECT_TRUE(catenae_test::reset_ignores_storage(d));
         EXPECT_TRUE(catenae_test::counts_are_exact(d));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(d, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(d));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(catenae::dither<double, 3, 24>{}));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(d));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(catenae::dither<double, 3, 24>{}));
     }
 
     // @relation(CAT-DITHER-004, scope=function)
@@ -167,8 +167,8 @@ namespace {
         d_t::state     st{};
         d_t::workspace ws{};
         catenae::stage_traits<d_t>::reset(d, st);
-        // 2^20 samples on every build, in blocks of 4096 and integer work only: each end is
-        // reached about 16 times. The first block's squares give the variance.
+        // 2^20 samples on every build, in buffers of 4096 and integer work only: each end is
+        // reached about 16 times. The first buffer's squares give the variance.
         std::vector<std::int32_t> block(4096);
         std::int32_t              lo = 0;
         std::int32_t              hi = 0;
@@ -211,7 +211,7 @@ namespace {
             ASSERT_GT(v, -16);
             ASSERT_LT(v, 16);
         }
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(d));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(d));
         EXPECT_TRUE(catenae_test::reset_ignores_storage(d));
     }
 

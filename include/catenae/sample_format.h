@@ -13,11 +13,12 @@
 /// |----------|--------------------------------------------------------------------------------------|
 /// | Formats  | `float`, `double`, `fixed<std::int16_t, F>`, `fixed<std::int32_t, F>`                |
 /// | Tags     | `q15` = fixed<int16_t, 15>, `q31` = fixed<int32_t, 31>, `q4_27` = fixed<int32_t, 27> |
+/// | Q7.24    | `q7_24` = fixed<int32_t, 24>: octaves, and the log domain's bits                     |
 /// | Storage  | a fixed<> port's value type is its storage; the tag never reaches a kernel           |
 /// | Lookup   | `format_traits<S>`: storage, kernel traits, fraction and integer bits                |
 /// | Not      | a raw `std::int16_t` or `std::int32_t` is not a sample format                        |
 ///
-/// Its requirements, @reqref{CAT-FORMAT-001} to @reqref{CAT-FORMAT-003}, are in
+/// Its requirements, @reqref{CAT-FORMAT-001} to @reqref{CAT-FORMAT-004}, are in
 /// `requirements/sample_format.sdoc`.
 //
 // Copyright 2026 Timothy Place
@@ -54,6 +55,7 @@ struct fixed {
 using q15   = fixed<std::int16_t, 15>; ///< Q0.15 in 16 bits
 using q31   = fixed<std::int32_t, 31>; ///< Q0.31 in 32 bits
 using q4_27 = fixed<std::int32_t, 27>; ///< Q4.27: a sign, 4 integer and 27 fraction bits
+using q7_24 = fixed<std::int32_t, 24>; ///< Q7.24: a sign, 7 integer and 24 fraction bits
 
 /// Whether a type is a sample format.
 template <typename S>

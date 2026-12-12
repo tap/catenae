@@ -65,7 +65,7 @@ namespace {
                && a.underruns == b.underruns && a.overruns == b.overruns && a.resyncs == b.resyncs;
     }
 
-    /// The comparison, made block by block as the outputs arrive (an embedded leg's heap holds no
+    /// The comparison, made buffer by buffer as the outputs arrive (an embedded leg's heap holds no
     /// whole stream): channel 0 carries the burst, every other channel is its twin's throughout.
     template <typename S>
     struct burst_tally {

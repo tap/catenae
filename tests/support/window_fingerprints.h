@@ -3,7 +3,7 @@
 //
 // Copyright 2026 Timothy Place
 //
-// For each length a window takes, FNV-1a-64 over the bits of every value `make()` writes (w[0] to
+// For each length a window takes, FNV-1a-64 over the bits of every value `from_spec()` writes (w[0] to
 // w[N/2]): the five named windows in their order, then Kaiser's at beta 0, 2.5, 8.6 and 50. The
 // powers of two from 16 to 65536 in float, double, q15 and q31; the set's lengths 2^k times 3, 5
 // or 15 from 24 to 15360 in float and double, 0 in the columns of a format that does not take one.

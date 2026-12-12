@@ -26,19 +26,19 @@ namespace {
     using catenae::ratio;
     using catenae::steady;
     using catenae::operator|;
-    using catenae_fixtures::block_stage;
     using catenae_fixtures::down2_first;
     using catenae_fixtures::down2_last;
+    using catenae_fixtures::segmented_stage;
     using catenae_fixtures::up2_toy;
 
     constexpr bool same_terms(ratio a, ratio b) noexcept {
         return a.up == b.up && a.down == b.down;
     }
 
-    // The chains the plan names (C1): block sizes that do not nest, one that leads, one that trails.
-    constexpr auto k_96_128  = block_stage<1, 96>{} | block_stage<1, 128>{};
-    constexpr auto k_480_512 = block_stage<1, 480>{} | block_stage<1, 512>{};
-    constexpr auto k_7_5     = block_stage<1, 7>{} | block_stage<1, 5>{};
+    // The chains the plan names (C1): input groups that do not nest, one that leads, one that trails.
+    constexpr auto k_96_128  = segmented_stage<1, 96>{} | segmented_stage<1, 128>{};
+    constexpr auto k_480_512 = segmented_stage<1, 480>{} | segmented_stage<1, 512>{};
+    constexpr auto k_7_5     = segmented_stage<1, 7>{} | segmented_stage<1, 5>{};
     constexpr auto k_leads   = down2_first<1>{} | up2_toy<1>{};
     constexpr auto k_trails  = down2_last<1>{} | up2_toy<1>{};
     using nest_96_128        = std::remove_const_t<decltype(k_96_128)>;
@@ -122,7 +122,7 @@ namespace {
         static_assert(catenae::stage_traits<wrapped>::is_frame_synchronous, "the traits derive it");
         static_assert(decltype(chain(wrapped{k_96_128}))::is_frame_synchronous, "and so does a chain of it");
         static_assert(!nest_96_128::is_frame_synchronous, "the bare form is not");
-        static_assert(std::is_same<decltype(steady{block_stage<1, 8>{}}), steady<block_stage<1, 8>>>::value,
+        static_assert(std::is_same<decltype(steady{segmented_stage<1, 8>{}}), steady<segmented_stage<1, 8>>>::value,
                       "steady{c} wraps c");
         EXPECT_TRUE(catenae_test::counts_are_exact(wrapped{k_96_128}));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(wrapped{k_96_128}, true));
@@ -130,7 +130,7 @@ namespace {
 
     // @relation(CAT-STEADY-002, scope=function)
     TEST(steady, PrimesByTheShortfall) {
-        static_assert(steady<block_stage<1, 128>>::added_latency_frames == 127, "a 128-frame block: 127");
+        static_assert(steady<segmented_stage<1, 128>>::added_latency_frames == 127, "a 128-frame block: 127");
         static_assert(steady<nest_96_128>::added_latency_frames == 191, "96 before 128: 191");
         static_assert(steady<nest_480_512>::added_latency_frames == 959, "480 before 512: 959");
         static_assert(steady<nest_7_5>::added_latency_frames == 10, "7 before 5: 10");
@@ -139,13 +139,13 @@ namespace {
         SUCCEED();
     }
 
-    // Block sizes that do not nest.
+    // Input groups that do not nest.
     // @relation(CAT-STEADY-002, scope=function)
     TEST(steady, ReproducesNonNestingBlocksAtItsDelay) {
         EXPECT_TRUE(reproduces_at_its_delay(k_96_128, 3000));
         EXPECT_TRUE(reproduces_at_its_delay(k_480_512, 6000));
         EXPECT_TRUE(reproduces_at_its_delay(k_7_5, 1000));
-        EXPECT_TRUE(reproduces_at_its_delay(block_stage<2, 128>{}, 1500));
+        EXPECT_TRUE(reproduces_at_its_delay(segmented_stage<2, 128>{}, 1500));
     }
 
     // A chain that leads and one that trails.
@@ -157,28 +157,28 @@ namespace {
 
     // @relation(CAT-STAGE-009, CAT-STAGE-010, CAT-STAGE-011, CAT-STAGE-012, scope=function)
     TEST(steady, PassesTheGenericTests) {
-        const steady<block_stage<2, 24>> blocks{block_stage<2, 24>{}};
+        const steady<segmented_stage<2, 24>> blocks{segmented_stage<2, 24>{}};
         EXPECT_TRUE(catenae_test::reset_ignores_storage(blocks));
         EXPECT_TRUE(catenae_test::counts_are_exact(blocks));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(blocks, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(blocks));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(blocks));
         const steady<trails> trailing{k_trails};
         EXPECT_TRUE(catenae_test::reset_ignores_storage(trailing));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(trailing));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(trailing));
         const auto in_a_chain = steady<nest_7_5>{k_7_5} | catenae::gain<float, 1>{0.5f, 0};
         EXPECT_TRUE(catenae_test::reset_ignores_storage(in_a_chain));
         EXPECT_TRUE(catenae_test::counts_are_exact(in_a_chain));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(in_a_chain));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(in_a_chain));
     }
 
     // @relation(CAT-STEADY-003, scope=function)
     TEST(steady, LatencyAndTailsAddThePriming) {
-        using wrapped_block = steady<block_stage<1, 128>>;
+        using wrapped_block = steady<segmented_stage<1, 128>>;
         static_assert(wrapped_block::has_exact_latency && same_terms(wrapped_block::exact_latency, ratio{127, 1}),
                       "the block's 0 and 127 frames of priming");
         static_assert(same_terms(trails::exact_latency, ratio{3, 2}), "the bare chain's");
         static_assert(same_terms(steady<trails>::exact_latency, ratio{5, 2}), "and the priming's frame");
-        const wrapped_block w{block_stage<1, 128>{}};
+        const wrapped_block w{segmented_stage<1, 128>{}};
         EXPECT_EQ(w.latency().nominal, 127.0f);
         EXPECT_EQ(w.latency().deviation, 0.0f);
         EXPECT_EQ(w.tail_frames(), 127u + 127u);
@@ -190,9 +190,9 @@ namespace {
         const std::vector<float> in      = ramp_input(300);
         std::vector<float>       padded  = in;
         std::vector<float>       wpadded = in;
-        padded.resize(in.size() + block_stage<1, 128>{}.tail_frames(), 0.0f);
+        padded.resize(in.size() + segmented_stage<1, 128>{}.tail_frames(), 0.0f);
         wpadded.resize(in.size() + w.tail_frames(), 0.0f);
-        const auto bare = run_pattern(chain(block_stage<1, 128>{}), padded, pattern{64, 64});
+        const auto bare = run_pattern(chain(segmented_stage<1, 128>{}), padded, pattern{64, 64});
         const auto out  = run_pattern(chain(w), wpadded, pattern{64, 64});
         ASSERT_EQ(out.size(), wpadded.size());
         ASSERT_GE(out.size(), 127u + bare.size());
@@ -217,13 +217,13 @@ namespace {
         }
     }
 
-    // A 128-frame block stage in calls of one frame: every call writes its frame, but the
-    // configuration writes its whole block in the one call that completes it and nothing in the
-    // 127 before, so that call does the block's work.
+    // A segmented stage of 128 frames in calls of one frame: every call writes its frame, but the
+    // configuration writes its whole group in the one call that completes it and nothing in the
+    // 127 before, so that call does the group's work.
     // @relation(CAT-STEADY-005, scope=function)
     TEST(steady, EvensOutTheFramesNotTheWork) {
-        using wrapped = steady<block_stage<1, 128>>;
-        const wrapped w{block_stage<1, 128>{}};
+        using wrapped = steady<segmented_stage<1, 128>>;
+        const wrapped w{segmented_stage<1, 128>{}};
         auto          st = std::make_unique<wrapped::state>();
         auto          ws = std::make_unique<wrapped::workspace>();
         w.reset(*st);
@@ -239,15 +239,15 @@ namespace {
     }
 
     /// A 1:1 stage that says it never trails and does: the FIFO, primed by nothing, runs short.
-    struct trails_unannounced : block_stage<1, 8> {
+    struct trails_unannounced : segmented_stage<1, 8> {
         static constexpr ratio max_shortfall{0, 1};
     };
 
     /// A 1:1 stage that says it never leads, and gains a frame on every call: the FIFO runs over.
-    struct gains_a_frame : block_stage<1, 1> {
+    struct gains_a_frame : segmented_stage<1, 1> {
         std::size_t run(state& st, workspace& ws, catenae::span<const float> in,
                         catenae::span<float> out) const noexcept {
-            const std::size_t made = block_stage<1, 1>::run(st, ws, in, out);
+            const std::size_t made = segmented_stage<1, 1>::run(st, ws, in, out);
             out[made]              = made > 0 ? out[made - 1] : 0.0f;
             return made + 1;
         }

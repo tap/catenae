@@ -1,6 +1,6 @@
 /// @file generators_main.cpp
 /// @brief The generators in the ratchet: a tone, white noise and pink noise at the head of a
-/// chain, a pilot tone added under a programme, and what the pink noise's make() costs (guide:
+/// chain, a pilot tone added under a programme, and what the pink noise's from_spec() costs (guide:
 /// Test signals).
 //
 // Copyright 2026 Timothy Place
@@ -14,10 +14,10 @@
 //                                              its default design and then a gain
 //   catenae_icount_pilot_f32                   3: examples/test_signals.h's pilot under a programme
 //                                              of noise
-//   catenae_icount_callmax_design_pink_noise   4: the worst single pink_noise_design<float>::make()
+//   catenae_icount_callmax_design_pink_noise   4: the worst single pink_noise_design<float>::from_spec()
 //
 // The first four run 1000 callbacks of 64 stereo frames, in place, and fold the first and last
-// value written each call into a checksum; the generators' clock is a block of zeros, and the
+// value written each call into a checksum; the generators' clock is a buffer of zeros, and the
 // pilot's programme is noise from a linear congruential sequence. The fifth makes six designs,
 // RMS levels from 0.01 to 0.5 at crest factors of 3 and 12 dB, each call bracketed by
 // tools/probe/call_marker.h's markers, and folds their numbers into the checksum.
@@ -73,7 +73,7 @@ namespace {
 
     CATENAE_CONSTINIT catenae::memory_of<path_t> s_memory{};
 #elif CATENAE_GENERATOR_KIND != 4
-#error "CATENAE_GENERATOR_KIND: 0 tone, 1 noise, 2 pink noise, 3 the pilot or 4 the pink noise's make()"
+#error "CATENAE_GENERATOR_KIND: 0 tone, 1 noise, 2 pink noise, 3 the pilot or 4 the pink noise's from_spec()"
 #endif
 
 } // namespace
@@ -104,7 +104,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
     for (const double rms : {0.01, 0.1, 0.5}) {
         for (const double crest_db : {3.0, 12.0}) {
             catenae_call_begin();
-            const auto d = catenae::pink_noise_design<float>::make(catenae::pink_noise_spec{rms, crest_db});
+            const auto d = catenae::pink_noise_design<float>::from_spec(catenae::pink_noise_spec{rms, crest_db});
             catenae_call_end();
             hash = d ? fold(fold(hash, d->gain()), d->peak()) : hash;
         }

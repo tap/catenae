@@ -65,7 +65,7 @@ namespace catenae_c_types {
 
         static type shipped() noexcept {
             return dynamics::chained(
-                catenae::compressor<float, 2>{*catenae::compressor_design<float>::make(dynamics::k_fast)});
+                catenae::compressor<float, 2>{*catenae::compressor_design<float>::from_spec(dynamics::k_fast)});
         }
     };
 
@@ -91,7 +91,7 @@ namespace catenae_c_types {
 
         static type shipped() noexcept {
             return dynamics::chained(
-                catenae::compressor<double, 2>{*catenae::compressor_design<double>::make(dynamics::k_bus)});
+                catenae::compressor<double, 2>{*catenae::compressor_design<double>::from_spec(dynamics::k_bus)});
         }
     };
 
@@ -100,7 +100,7 @@ namespace catenae_c_types {
 
         static type shipped() noexcept {
             return dynamics::chained(
-                catenae::limiter<double, 2, 48>{*catenae::limiter_design<double>::make(dynamics::k_ceiling)});
+                catenae::limiter<double, 2, 48>{*catenae::limiter_design<double>::from_spec(dynamics::k_ceiling)});
         }
     };
 
@@ -109,7 +109,7 @@ namespace catenae_c_types {
 
         static type shipped() noexcept {
             return dynamics::chained(
-                catenae::expander<double, 2>{*catenae::expander_design<double>::make(dynamics::k_gate)});
+                catenae::expander<double, 2>{*catenae::expander_design<double>::from_spec(dynamics::k_gate)});
         }
     };
 

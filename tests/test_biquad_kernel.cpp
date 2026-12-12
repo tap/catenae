@@ -44,7 +44,7 @@ namespace {
         return s;
     }
 
-    /// Per channel, the per-frame kernel over the whole block.
+    /// Per channel, the per-frame kernel over the whole buffer.
     template <typename S, std::size_t K, std::size_t Ch>
     std::vector<S> by_frames(const std::array<row<S>, K>& sec, const std::vector<S>& in) {
         std::vector<S>    out(in.size());
@@ -59,7 +59,7 @@ namespace {
         return out;
     }
 
-    /// The block kernel over calls of the given sizes, in place when asked.
+    /// `biquad_cascade_block` over calls of the given sizes, in place when asked.
     template <typename S, std::size_t K, std::size_t Ch>
     std::vector<S> by_blocks(const std::array<row<S>, K>& sec, const std::vector<S>& in,
                              const std::vector<std::size_t>& sizes, bool in_place) {
@@ -85,7 +85,7 @@ namespace {
         const auto sec  = sections<S, K>();
         const auto once = by_frames<S, K, Ch>(sec, in);
         for (const std::uint32_t seed : {1u, 2u}) {
-            const std::vector<std::size_t> sizes = catenae_test::chunks(frames, 9, seed); // single frames among them
+            const std::vector<std::size_t> sizes = catenae_test::splits(frames, 9, seed); // single frames among them
             for (const bool in_place : {false, true}) {
                 const auto blocks = by_blocks<S, K, Ch>(sec, in, sizes, in_place);
                 ASSERT_EQ(std::memcmp(blocks.data(), once.data(), once.size() * sizeof(S)), 0)

@@ -140,9 +140,10 @@ the stages `emit` and `inject` that put a generator in a chain, the contract pag
 (`docs/contracts/generator.md`), and the test signals `tone`, `noise`, `pink_noise` (at a set RMS
 and crest factor, its designer in `src/pink_noise_design.cpp`) and `impulse_train`, in `float` and
 `double`, with the guide's Test signals around `examples/test_signals.cpp`. Its second part is
-`trial/`: two of TapTools' kernels (`delay`, `vco`; its `svf` went when CS's landed) as throwaway
-stages on catenae's contracts, built with `-DCATENAE_BUILD_TRIAL=ON` (`-L trial`), compared with TapTools' own
-kernels where `-DCATENAE_TRIAL_TAPTOOLS=` names a checkout, their findings (T1 to T14) in
+`trial/`: one of TapTools' kernels (`delay`; its `svf` went when CS's landed, its `vco` when D62's
+oscillator did) as a throwaway stage on catenae's contracts, built with
+`-DCATENAE_BUILD_TRIAL=ON` (`-L trial`), compared with TapTools' own kernel where
+`-DCATENAE_TRIAL_TAPTOOLS=` names a checkout, the three kernels' findings (T1 to T14) in
 `trial/README.md` for the maintainer to decide. Its third part is done too: the example's chains are
 constants in `examples/test_signals.h`, the C ABI has a section for them (`capi/test_signals.cpp`:
 the example's four chains, a tone in `float` and `double` and white noise), the notebook
@@ -150,7 +151,8 @@ the example's four chains, a tone in `float` and `double` and white noise), the 
 and the ratchet has five rows (`tone_f32`, `noise_f32`, `pink_noise_f32`, `pilot_f32` and
 `callmax_design_pink_noise`, `bench/icount/generators_main.cpp`), the probe set `generators` and
 `link_gate.GeneratorsImageHasNoSoftwareDouble`, Bench run 47980779055's. What CG leaves open is
-the maintainer's: the trial's three decisions that D61 did not make (T5, T8 and T14).
+the maintainer's: T5, the one decision of the trial's that neither D61 nor D62 made (D62 closed
+T8 and decided T14, the two helpers public in a change of their own).
 
 **CT**, recursive stages by 3 (D57, the maintainer's choices of 2026-12-04, numbered after the
 ramped biquad's D56 reached main first), follows CG: a
@@ -283,8 +285,8 @@ cutoff by posting designs through a mailbox while the audio thread ramps to each
 against `make()` by `tests/test_svf_design.cpp`; the C ABI's section (`capi/filter_sweep.cpp`); the
 executed notebook (`notebooks/filter_sweep.ipynb`: the ten responses against scipy's `freqz`, the
 sweep with a ramp and without against a filter designed every frame, the low-frequency gain and
-dead-band tables in `float`); and the guide's page, A filter that moves, after Leveling. Then a
-signal-rate cutoff, which waits on the control input of section 13. That input, and events, are
+dead-band tables in `float`); and the guide's page, A filter that moves, after Leveling. The
+fourth, a cutoff at signal rate, is CC's third part, below. The control input, and events, are
 designed in `docs/design/control.md`: what the maintainer settled on 2026-12-08 (its S1 to S24),
 the design written out over a throwaway sketch (`docs/sketches/control/`, a model, a skeleton over
 the library's kernel and its counts on the four Cortex-M keys and Hexagon), and his answers of
@@ -342,12 +344,107 @@ compile-fail cases (`tests/compile_fail/control_*`, `joint_control_*`, over `cf_
 requirements are `requirements/unit.sdoc` and `control.sdoc` with rows in thirteen others; its
 page is `docs/contracts/control.md`, the event an assumption (AOU-017); the ratchet's rows are
 `bench/icount/control_main.cpp`'s five, their baselines Bench run 48463408036's.
-**CX**, adaptive cancellation (D62, accepted 2026-12-10, numbered when it lands; it was proposed
-as D60 and its milestone as CC, and both went first to other work), carries MuTap's echo and
-feedback cancellers at `c6ce7a7`, redesigned so they compose as stages: `canceller<S, Refs,
-Mics, Block, Partitions, Core, Prewhitening, Guard, ShadowPartitions>`, a partitioned-block
-frequency-domain adaptive filter with its update rule, prewhitening and howl guard as policies;
-`residual_suppressor` behind it on the echo side; `feedback_loop<Canceller, Forward, MaxDelay,
+Its second part is written too: the units' stages. `q7_24` is a named format (`sample_format.h`),
+a control of octaves; `octaves_to_frequency<S>` (`catenae/octaves_to_frequency.h`) takes octaves
+below Nyquist to a frequency in `float`, `double` and `q7_24`, the last in q31 by the log
+domain's `exp2_q31` (`detail/log_domain.h`), `float` by the log domain's quotient and no `exp2f`,
+`double` by a quotient of degree 10 in `catenae/detail/control_tables.h`; `offset<S, Ch>`
+(`catenae/offset.h`) adds its design's value, saturating in fixed point; and `gain` and `convert`
+take `q7_24`. The tables are committed rows, `tools/tablegen/control_rows.h`, written by
+`tools/reference/make_control_tables.py` in the notebooks' pinned environment (CI's `--check`)
+and carried by `tools/tablegen/control_tables.cpp` into the header. Its battery is an image of its
+own, `catenae_tests_units`; its requirements are `octaves_to_frequency.sdoc`, `offset.sdoc` and
+`control_tables.sdoc`, with rows in `sample_format.sdoc`, `log_domain.sdoc`, `gain.sdoc` and
+`convert.sdoc`; the probe set `octaves` with `link_gate.OctavesImageHasNoSoftwareDouble`, and
+the ratchet's rows `octaves_f32`, `octaves_q7_24` and `offset_q7_24`
+(`bench/icount/octaves_main.cpp`), their baselines and the probe's ceilings Bench run
+48581606621's.
+Its third part is written too: `svf`'s cutoff at signal rate, CS's fourth.
+`svf<S, Ch, Sections, svf_control::frequency>` (`svf.h`) takes a control of `unit::frequency`, a
+fraction of Nyquist, in every format `svf` has; `g` is the fit of the control every frame,
+`c R(c^2) / ((1 - c)(1 + c))` over the tangent's quotients in `detail/control_tables.h` (its rows
+in `control_rows.h`; the fit kept over `tan`, which costs more on every key, Bench run
+48633116468), `k`, the mixes and a shelf's factor ramping as the designed filter's do; a control is
+clamped to the range and one not a number taken as its lowest end. Its design,
+`svf_controlled_design<S, Sections>` (`catenae/svf_controlled_design.h`, the designer in
+`src/svf_design.cpp`), holds an `svf_design`, the range (`svf_control_range`, cycles per sample), the
+rest corner and a shelf's factor, by `make(spec, range)` or `from_table()`; in fixed point `make()`
+counts the sums over the range (its ends, two points to the octave, the fractions to 24ths and a
+64th of an octave either side) and refuses a range wider than a word whose largest sum raised by
+1/16 passes a limit, and its numbers are the largest over stated points, what lies between them a
+Limit. Its battery is an image of its own, `catenae_tests_svf_control`; its requirements
+`svf_controlled_design.sdoc` and rows in `svf.sdoc`, `control_tables.sdoc` and `c_abi.sdoc`. A
+header comment's budget is 72 lines. The C ABI has a seventh kind of row, a chain whose stage takes
+a control, each control's values and count after `written` (status 10, `CATENAE_C_CONTROL_LENGTH`),
+and its section `capi/lfo_sweep.cpp`; `examples/lfo_sweep.h` and `.cpp` are an LFO's chain making a
+frequency and the filter swept by it, with its notebook (`notebooks/lfo_sweep.ipynb`) and the
+guide's page, A filter an LFO sweeps, after A filter that moves. The probe set `svf_control`, with
+`link_gate.SvfControlImageHasNoSoftwareDouble`, and the ratchet's six ranged `make()` rows
+(`callmax_design_svf_ranged*`, `design_main.cpp`) are Bench run 48650692988's, and its 33 rows of
+the controlled filter (`svf_ctl_*` and `svf_long_ramp_*`, `bench/icount/svf_control_main.cpp`)
+Bench run 48659255941's: in `float` a frame costs the same wherever the control is, 78.9
+instructions on the M4F at one channel against the designed filter's 101.3 inside a ramp.
+Its fourth step, the generators' amendment and an oscillator with frequency modulation and sync,
+is D62, decided on 2026-12-10 and numbered when it lands: `docs/design/oscillator.md`, written by
+the maintainer's answers that day (its O1 to O17, among them a part for fixed point and one for
+phase modulation), over a numpy model and a C++ skeleton counted on the five keys
+(`docs/sketches/oscillator/`, throwaway evidence). It was audited the same day
+(`docs/audits/2026-12-10-oscillator-design.md`, 49 findings, 5 major; the lead's checks are
+`docs/sketches/oscillator/audit_checks.py` and `audit/`, over the sketch as audited, kept as
+`as_audited/`); the maintainer took that record's eleven choices as recommended (its Q1 to Q11),
+the design and its sketch are revised by them (`docs/audits/2026-12-10-oscillator-design-response.md`),
+and the maintainer's answers to the revision (its O18 to O27) decided it: the fixed-point milestone covers
+every generator, and the later parts go fixed point, phase modulation, a pulse's width, a second
+kernel. Its pull requests are the design's section 9, the amendment first. A synced pair is the
+*sync source* and the *synced oscillator*; the literature's older words for them are used
+nowhere. Its first part is written: the amendment. A generator may declare `controls`, a list of
+control ports, and then has `generate` with their views after `out` and `generate_held`, and no
+`generate` of two arguments, the traits refusing each of five mistakes with its own message
+(`generator_traits.h`); `emit` and `inject` take their `run` from a base chosen by that list
+(`detail::emit_forms`, `detail::inject_forms`), so with no control each is the type it was, and
+with controls each declares them as its own, `inject` giving each block its part. The stage traits
+now refuse a stage that declares an empty list and no `run` (the audit's note 29). Its battery is
+`tests/test_generator_controls.cpp` in `catenae_tests_control`, over the fixtures `leveled`,
+`counted` and `sloped` (`tests/fixtures/catenae_fixtures/controlled.h`), with eight compile-fail
+cases (`generator_control*`, `generator_controls_*`, `control_empty_list_without_run`, over
+`cf_generator_control.h`); its requirements are CAT-GENERATOR-004 to 006, CAT-EMIT-004 and
+CAT-INJECT-004, and the generator contract page has the held form's own section.
+Its second part is written: `oscillator` and `phasor` in `float` and `double`
+(`catenae/oscillator.h`, `catenae/phasor.h`, the kernel `catenae/detail/oscillator_kernel.h`): the
+shapes over a 32-bit phase, each edge the two-point polynomial at its fraction of a frame, a turn
+of the increment a sixth on its sample, the free sine `tone` bit for bit, a frequency control
+c times 2^31 toward zero, sync where the source's word rises through 0 the short way, and a
+controlled type's rest made in a constant expression. Its battery is an image of its own,
+`catenae_tests_oscillator`: every sample against the shape's path through the triangle in long
+double (`tests/oscillator_support.h`), its pins (`tests/support/oscillator_fingerprints.h`, the
+"[ pin oscillator ]" lines, the same under GCC 13 and Clang 18), the phasor's battery, and the
+limits measured on the output (`tests/test_oscillator_limits.cpp`: the droop, a saw's lines,
+a synced sine's closed form, the chain at twice the rate into `down2` and `iir_down2`, following a
+phasor); its requirements are `requirements/oscillator.sdoc` and `phasor.sdoc`, with three
+compile-fail cases. The probe set `oscillator` holds a voice of constant designs to no software
+double (`link_gate.OscillatorImageHasNoSoftwareDouble`), and a fixture shows a design made at run
+time links it where double is software (`link_gate.AnOscillatorRetunedAtRunTimeLinksSoftwareDouble`);
+the ratchet's 25 rows are `bench/icount/oscillator_main.cpp`'s, their baselines and the probe's
+ceilings Bench run 48702973388's.
+Its third part is written: the pages. `examples/voice.h` holds the example's chains as constants (a carrier
+under a frequency control and the modulator's chain that makes it, a sync source and its synced oscillator,
+and the saw at twice the rate into `down2` and `iir_down2`), `examples/voice.cpp` runs them in callbacks of 64
+frames; the C ABI has their section (`capi/voice.cpp`, seven rows, the voice and the synced oscillator of the
+seventh kind, each made from numbers too); the notebook (`notebooks/voice.ipynb`) measures each shape's lines
+on the shipping stage, equal to the design's tables of 4.5 and 7.1 to 0.05 dB, draws the spectra of section 7
+and the cost of a frame by its edges from the ratchet's record; and the guide's page, A voice, after A filter an
+LFO sweeps, says what an edge costs and where each shape passes `tone`.
+The guide's page on writing a controlled stage, which the design promised once `svf`'s cutoff existed, is written
+too: `examples/amplifier.h`, a reader's own amplifier whose level is a control of `unit::level`, with its battery
+(`examples/amplifier_battery.cpp`, in the main image: the generic tests driven with a signal, the three control checks,
+a steady control against `gain` bit for bit, and the card's), `examples/tremolo.h` and
+`examples/writing_a_controlled_stage.cpp`, the C ABI's section, its notebook and the page, after Writing a stage.
+**CX**, adaptive cancellation (D65, accepted 2026-12-10, numbered when it lands; it was proposed
+as D60 and its milestone as CC, and then as D62, and each went first to other work), carries
+MuTap's echo and feedback cancellers at `c6ce7a7`, redesigned so they compose as stages:
+`canceller<S, Refs, Mics, Block, Partitions, Core, Prewhitening, Guard, ShadowPartitions>`, a
+partitioned-block frequency-domain adaptive filter with its update rule, prewhitening and howl
+guard as policies; `residual_suppressor` behind it on the echo side; `feedback_loop<Canceller, Forward, MaxDelay,
 Aux>`, which closes a loudspeaker-to-microphone loop around a canceller and a forward chain; and
 `howl_detector` and `frequency_shifter`. Its design is `docs/design/cancellers.md`, over the
 sketch `docs/sketches/cancellers/` (MuTap's oracle), audited on 2026-12-08
@@ -533,7 +630,7 @@ made from one and has `design()` and `set_design()`, the only setter the library
 aggregates `gain_design<S>`, `mix_design<S, In, Out>`, `tone_design<S>`, `noise_design<S>` and
 `impulse_train_design<S>`, beside their short constructors, so a parameter changes as
 `stage.set_design(stage.design().with_level(0.5f))`. And each spec and each such design has a
-`constexpr` `with_<member>()` for each member (`detail/with.h`, CAT-STAGE-015), so one is written
+`constexpr` `with_<member>()` for each member (`catenae/with.h`, CAT-STAGE-015), so one is written
 by name, `compressor_spec{}.with_threshold_db(-18.0).with_ratio(4.0)`, and is still an aggregate;
 `tests/test_designs.cpp` pins both. A new spec or aggregate design gets its setters with it.
 Then one more, the same day (D24 as it now reads). A stage is one template, its sample type the
@@ -551,8 +648,25 @@ reading a const type as the type (CAT-CHAIN-017), so no test or example writes
 `std::remove_cv_t<decltype(...)>` except to compare types; what holds a stage (a chain, `parallel`,
 `steady`) names its own type, deduced or `std::remove_const_t`, and a const one there does not
 compile; a mutable copy names its own type too. `tap{analyzer}` deduces its channel
-count (CAT-TAP-004). And a stage whose design a designer makes has a static `make()` that returns
-the stage or the designer's status (`detail/made.h`, CAT-STAGE-017); a new such stage gets one.
+count (CAT-TAP-004). And a stage whose design a designer makes has a static `from_spec()` (`make()`
+before D64) that returns the stage or the designer's status (`catenae/made.h`, CAT-STAGE-017); a
+new such stage gets one, and it takes a spec.
+Both helpers are public since T14's change (D62, CAT-WITH-001 and CAT-MADE-001), and
+`catenae/stage.h` brings them, so an author outside the library writes a setter or a `from_spec()`
+in one line as the library does. `with` takes its value's type from the member alone, so it
+takes what the setter it backs takes, `3u` for a `std::uint32_t` on every target (the
+maintainer's choice of 2026-12-11, CAT-WITH-002).
+And four names, the maintainer's choices of 2026-12-11 (D64), which rename and change no behaviour:
+`inject` is `overlay`; a stage's and a designer's factory is `from_spec()`, every one taking a spec
+(`butterworth_spec`, `loudness_spec`, `fft_spec`, and `async_servo_spec` holding the rate), the FFT
+FIR's `from_taps()` and the constant tables' private builders `build()`; the guide's `strip` is
+`channel_strip`; and *block* is gone in every sense: what one call passes is a *buffer*, a stage
+that takes a group of frames at a time a *segmented stage* (the FFT FIR's `Block` its `Hop`), a
+buffer whose count of frames is in its type a *fixed extent*, and the most frames a chain hands its
+stages at a time its *chunk* (`with_chunk<N>`, `chunked_chain`, `chain::chunk`), and how a caller
+cuts its input into calls a *split* (`splitting_is_bit_exact`). Earlier text in this
+file, `PLAN.md` and `docs/` keeps the old words; new text uses these. The C ABI's names and the
+bench's record keys did not change.
 And what else the review left, the maintainer's choices the same day. `named<Name, Stage>`
 (`catenae/named.h`) is a stage with a name a chain finds it by, `strip.stage<Name>()`, the name a
 type, at no byte and no instruction (CAT-NAMED-001 to 003); `name<Name>(stage)` deduces the
@@ -579,7 +693,7 @@ a stage is configured by, a *spec* what a *designer* is asked for; and *profile*
 senses its row tells apart, a format's and a converter's quality tier. A new word gets its row
 in the change that brings it. The examples and the trial are written in the
 shortest forms the library has: `catenae/stage.h` alone in a stage's header, a stage found by
-its name or its type, the stage's own `make()`, a container passed where a span is taken, and no
+its name or its type, the stage's own `from_spec()`, a container passed where a span is taken, and no
 wrapper or cast the library does not ask for; an example that changes keeps to them. The
 analyzers' tests are an image of their own, `catenae_tests_analyzers`.
 And one from the review of the converters' proof, the maintainer's choice of 2026-12-04. What
@@ -757,6 +871,7 @@ python3 scripts/check_suppressions.py                        # D31, against docs
 python3 scripts/check_requirements.py                        # the trace: requirements/*.sdoc and the markers
 python3 scripts/check_budgets.py                             # the length budgets
 scripts/build_site.sh                                        # StrictDoc + Doxygen + mdBook, links checked
+guide/print/build.sh                                         # the guide's PDF, US Letter (pandoc 3.6.4, typst 0.13.1)
 CATENAE_TESTS="$(cat build/tests/catenae_test_images.txt)" scripts/build_site.sh   # with every image's results
 pip install -r notebooks/requirements.txt                    # the notebooks' pinned environment,
 sudo apt-get install fonts-inter                             # the figures' font (Inter), then
@@ -766,6 +881,7 @@ python3 tools/reference/make_rational_vectors.py --check     # the scipy referen
 python3 tools/reference/make_iir_vectors.py --check         # the recursive stages' scipy reference
 python3 tools/reference/make_bridge_vectors.py --check      # bridge's scipy reference
 python3 tools/reference/make_iir_thirdband_rows.py --check  # the near-linear third-bands' rows (six minutes)
+python3 tools/reference/make_control_tables.py --check      # the controls' rows (mpmath)
 ```
 
 The four bare-metal legs: `-DCMAKE_TOOLCHAIN_FILE=cmake/arm-cortex-m4-mps2.cmake` (with
@@ -803,7 +919,7 @@ also runs when its `claims` input is set), and nothing else.
 | Linux GCC 13, Linux Clang 18 | each | 17; 20 and 23 nightly | CMake and waf (a pull request: waf on GCC alone), Release | both, a pull request too |
 | Windows MSVC | MSVC | 17; 20 and 23 nightly | CMake and waf (a pull request: CMake), Release | both (a pull request: boundary) |
 | macOS AppleClang | AppleClang | 17 | CMake and waf (a pull request: CMake), Release | both (a pull request: boundary) |
-| ASan + UBSan; TSan | Clang 18 | 17 | CMake, RelWithDebInfo | both (a pull request: ASan + UBSan both, TSan boundary) |
+| ASan + UBSan; TSan; RTSan | Clang 18; RTSan Clang 20 (`-DCATENAE_REALTIME_SANITIZER=ON`) | 17 | CMake, RelWithDebInfo | both (a pull request: ASan + UBSan both, TSan and RTSan boundary) |
 | Linux arm64, native and under TSan, a job each | the runner's GCC | 17 | CMake | both (a pull request: boundary) |
 | Cortex-M4 (soft float), M4F, M33, M55, under qemu-system-arm | arm-none-eabi-gcc | 17 | CMake, MinSizeRel (-Os, --gc-sections) | both (a pull request: the M55 both, the others boundary) |
 | The FFT back ends: the M55 with CMSIS-DSP (float, q15, q31 on Helium) and the M33 (q15, q31), under qemu-system-arm; macOS with vDSP (float, double) | arm-none-eabi-gcc; AppleClang | 17 | CMake, MinSizeRel; CMake and waf (a pull request: CMake), Release | both (a pull request: boundary) |
@@ -875,7 +991,8 @@ export of the guide's figures into `guide/src/figures/<notebook>/` (PLAN.md sect
 notebook is its page's measurement record and the source of its figures, each chapter at least
 one); `tests/` the battery, with `tests/fixtures/` (the fixture stages, junction and
 analyzer) and `tests/support/` (the check trap and the generic harness every stage runs);
-`examples/` what the guide includes (its strip, a stage of the reader's own with its battery,
+`examples/` what the guide includes (its strip, two stages of the reader's own, the second with a
+control, each with its battery,
 the run-time graph the guide measures the chain against, a block stage bare and in
 `steady<>`, whose trace `scripts/figure_steady.py` draws `guide/src/figures/steady.svg` from, a
 CTest check failing when the committed figure is not what they draw, and a mailbox and a
@@ -887,17 +1004,18 @@ junction's producer); `docs/fit.md` CF's findings (its skeletons, `fit/`, were r
 and records; `cmake/` and `platform/` the targets; `tools/warnings/` the warning sets, read by
 both builds; `tools/tablegen/` the table generators, whose outputs
 `include/catenae/nyquist_tables.h`, `examples/fft_fir_tables.h` and
-`include/catenae/detail/log_domain_tables.h`, `include/catenae/iir_tables.h` and
-`include/catenae/bridge_tables.h` are and CTest checks (`tablegen.TablesAreTheGeneratorsOutput`,
-`tablegen.FftFirTablesAreTheGeneratorsOutput`, `tablegen.LogDomainTablesAreTheGeneratorsOutput`,
-`tablegen.IirTablesAreTheGeneratorsOutput`, `tablegen.BridgeTablesAreTheGeneratorsOutput`; the
+`include/catenae/detail/log_domain_tables.h`, `include/catenae/iir_tables.h`,
+`include/catenae/bridge_tables.h` and `include/catenae/detail/control_tables.h` are and CTest checks
+(`tablegen.TablesAreTheGeneratorsOutput`, `tablegen.FftFirTablesAreTheGeneratorsOutput`,
+`tablegen.LogDomainTablesAreTheGeneratorsOutput`, `tablegen.IirTablesAreTheGeneratorsOutput`,
+`tablegen.BridgeTablesAreTheGeneratorsOutput`, `tablegen.ControlTablesAreTheGeneratorsOutput`; the
 asynchronous converter's banks, `src/async_bank_*.cpp`, `tablegen.AsyncBanksAreTheGeneratorsOutput`);
-`tools/reference/` the generators of the converters' scipy references; `scripts/` the checks and the harness; `guide/` the mdBook source and
+`tools/reference/` the generators of the converters' scipy references; `scripts/` the checks and the harness; `guide/` the mdBook source (`guide/print/` its print edition) and
 `docs/Doxyfile` the reference's, over the headers and `docs/contracts/` (the stage, chain,
 junction, mailbox and analyzer contract pages, the glossary, the card and requirement conventions),
 `requirements/` the StrictDoc documents of the requirements, `docs/design/` the design documents
-a stage is written from (`svf.md`, `fft_lengths.md`; `control.md`, D61's, its first part built,
-and `cancellers.md`, D62's, its first four parts built),
+a stage is written from (`svf.md`, `fft_lengths.md`; `control.md`, D61's, its first part built;
+`oscillator.md`, its fourth step's, D62's; and `cancellers.md`, D65's, its first four parts built),
 `docs/assumptions.md` (AOU-nnn) and `docs/deviations.md` (DEV-nnn); `.github/workflows/` CI
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).
 `docs/sketches/config-state/` is still throwaway evidence for the plan: none of the above

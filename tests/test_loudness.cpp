@@ -61,7 +61,7 @@ namespace {
     TYPED_TEST(loudness, KWeightingIsTheTablesCarriedToTheRate) {
         using sample    = TypeParam;
         using k         = catenae::k_weighting_design<sample>;
-        const auto at48 = k::make(48000.0);
+        const auto at48 = k::from_spec(catenae::loudness_spec{48000.0});
         ASSERT_TRUE(at48.has_value());
         for (std::size_t s = 0; s < 2; ++s) {
             for (std::size_t j = 0; j < 5; ++j) {
@@ -81,7 +81,7 @@ namespace {
              {row_at{8000.0, 0.287, 0.287}, row_at{16000.0, 0.066, 0.066}, row_at{22050.0, 0.031, 0.031},
               row_at{32000.0, 0.0104, 0.0104}, row_at{44100.0, 0.0016, 0.0049}, row_at{96000.0, 0.0063, 0.028},
               row_at{192000.0, 0.0078, 0.015}}) {
-            const auto d = k::make(r.rate);
+            const auto d = k::from_spec(catenae::loudness_spec{r.rate});
             ASSERT_TRUE(d.has_value()) << r.rate;
             if constexpr (std::is_same<sample, double>::value) {
                 const double f0[] = {1681.9744509555323, 38.13547087611305};
@@ -113,11 +113,11 @@ namespace {
         EXPECT_NEAR(at48->latency().nominal, -1.307f, 0.001f);
     }
 
-    // The example's ROM table is make()'s, its rows bit for bit, its latency within a float ulp and
+    // The example's ROM table is from_spec()'s, its rows bit for bit, its latency within a float ulp and
     // its tails within a frame where another libm rounds otherwise.
     // @relation(CAT-K-WEIGHTING-001, scope=function)
     TEST(k_weighting, ExampleTableIsTheStandards) {
-        const auto made = catenae::k_weighting_design<float>::make(48000.0);
+        const auto made = catenae::k_weighting_design<float>::from_spec(catenae::loudness_spec{48000.0});
         ASSERT_TRUE(made.has_value());
         const auto& rom = example::k_weighting_48k;
         EXPECT_TRUE(analyzer_test::same_bits(rom.table(), made->table()));
@@ -136,17 +136,17 @@ namespace {
         using k      = catenae::k_weighting_design<sample>;
         for (const double rate :
              {0.0, -48000.0, std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::infinity()}) {
-            const auto d = k::make(rate);
+            const auto d = k::from_spec(catenae::loudness_spec{rate});
             ASSERT_FALSE(d.has_value()) << rate;
             EXPECT_EQ(d.error(), catenae::status::invalid_argument) << rate;
         }
         // The shelf's f0 within min_frequency of Nyquist, and the high-pass's below it.
         const double low  = 1681.9744509555323 / (0.5 - catenae::min_frequency<sample>);
         const double high = 38.13547087611305 / catenae::min_frequency<sample>;
-        EXPECT_EQ(k::make(std::floor(low)).error(), catenae::status::out_of_range);
-        EXPECT_TRUE(k::make(std::ceil(low)).has_value());
-        EXPECT_TRUE(k::make(std::floor(high)).has_value());
-        EXPECT_EQ(k::make(std::ceil(high)).error(), catenae::status::out_of_range);
+        EXPECT_EQ(k::from_spec(catenae::loudness_spec{std::floor(low)}).error(), catenae::status::out_of_range);
+        EXPECT_TRUE(k::from_spec(catenae::loudness_spec{std::ceil(low)}).has_value());
+        EXPECT_TRUE(k::from_spec(catenae::loudness_spec{std::floor(high)}).has_value());
+        EXPECT_EQ(k::from_spec(catenae::loudness_spec{std::ceil(high)}).error(), catenae::status::out_of_range);
         if constexpr (std::is_same<sample, float>::value) {
             EXPECT_DOUBLE_EQ(std::floor(high), 381354.0);
             EXPECT_DOUBLE_EQ(std::ceil(low), 3365.0);
@@ -279,7 +279,7 @@ namespace {
         constexpr std::size_t hop  = 40;
         constexpr std::size_t step = 2; // hops
         using meter_t              = catenae::loudness_meter<sample, ch, hop, step>;
-        const auto design          = catenae::k_weighting_design<sample>::make(48000.0);
+        const auto design          = catenae::k_weighting_design<sample>::from_spec(catenae::loudness_spec{48000.0});
         ASSERT_TRUE(design.has_value());
         const typename meter_t::weights_type weights = {sample(1), sample(0.5), sample(1.41)};
         const meter_t                        meter   = meter_t::from_table(*design, weights);
@@ -319,7 +319,7 @@ namespace {
                 EXPECT_TRUE(analyzer_test::same_bits(got[h].short_term, window(h, 30 * step))) << h << ", " << largest;
             }
         }
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(catenae::tap<ch, meter_t>{meter}));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(catenae::tap<ch, meter_t>{meter}));
     }
 
     /// The largest momentary, short-term and the last integrated readings of a stream, in LUFS.
@@ -346,7 +346,7 @@ namespace {
     TYPED_TEST(loudness, Tech3341SteadyAndGatedTones) {
         using sample = TypeParam;
         using stereo = catenae::loudness_meter<sample, 2, 960, 5>;
-        const auto m = stereo::make(48000.0);
+        const auto m = stereo::from_spec(catenae::loudness_spec{48000.0});
         ASSERT_TRUE(m.has_value());
         // 1 and 2: M, S and I of a steady tone; the integrated reads its bin's centre.
         for (const double level : {-23.0, -33.0}) {
@@ -371,7 +371,8 @@ namespace {
                     0.1);
         // 6: five channels, the surrounds weighed 1.41 (BS.1770-4 Table 3).
         using five        = catenae::loudness_meter<sample, 5, 960, 5>;
-        const auto five_m = five::make(48000.0, {sample(1), sample(1), sample(1), sample(1.41), sample(1.41)});
+        const auto five_m = five::from_spec(catenae::loudness_spec{48000.0},
+                                            {sample(1), sample(1), sample(1), sample(1.41), sample(1.41)});
         ASSERT_TRUE(five_m.has_value());
         EXPECT_NEAR(read(*five_m, 48000.0, {piece<5>{20.0, {-28, -28, -24, -30, -30}}}).integrated, -23.0, 0.1);
     }
@@ -381,7 +382,7 @@ namespace {
     TYPED_TEST(loudness, Tech3341WindowsHoldTheirMean) {
         using sample = TypeParam;
         using stereo = catenae::loudness_meter<sample, 2, 960, 5>;
-        const auto m = stereo::make(48000.0);
+        const auto m = stereo::from_spec(catenae::loudness_spec{48000.0});
         ASSERT_TRUE(m.has_value());
         std::vector<piece<2>> nine;
         for (int i = 0; i < 5; ++i) {
@@ -412,7 +413,7 @@ namespace {
     TYPED_TEST(loudness, Tech3341LargestReadingsAtTwentyMilliseconds) {
         using sample = TypeParam;
         using stereo = catenae::loudness_meter<sample, 2, 960, 5>;
-        const auto m = stereo::make(48000.0);
+        const auto m = stereo::from_spec(catenae::loudness_spec{48000.0});
         ASSERT_TRUE(m.has_value());
         for (int i = 0; i < 20; ++i) {
             // 10 and 13, file by file: each segment from reset.
@@ -465,8 +466,8 @@ namespace {
         using sample = TypeParam;
         using at441  = catenae::loudness_meter<sample, 2, 882, 5>;
         using at96   = catenae::loudness_meter<sample, 2, 1920, 5>;
-        const auto a = at441::make(44100.0);
-        const auto b = at96::make(96000.0);
+        const auto a = at441::from_spec(catenae::loudness_spec{44100.0});
+        const auto b = at96::from_spec(catenae::loudness_spec{96000.0});
         ASSERT_TRUE(a.has_value());
         ASSERT_TRUE(b.has_value());
         for (const double level : {-23.0, -33.0}) {
@@ -484,7 +485,7 @@ namespace {
     TYPED_TEST(loudness, IntegratedIsTheHistogramsGatedMean) {
         using sample = TypeParam;
         using mono   = catenae::loudness_meter<sample, 1, 960, 5>;
-        const auto m = mono::make(48000.0);
+        const auto m = mono::from_spec(catenae::loudness_spec{48000.0});
         ASSERT_TRUE(m.has_value());
         // 0 until the first block: the fourth step's end.
         auto st = rested<mono>();
@@ -540,7 +541,7 @@ namespace {
         EXPECT_NEAR(lufs_of(integrated), gated(true), 0.002);
         EXPECT_NEAR(lufs_of(integrated), gated(false), 0.05);
         // Above the top bin, the top bin: +29.9 LUFS.
-        const auto loud = mono::make(48000.0, {sample(4000.0)});
+        const auto loud = mono::from_spec(catenae::loudness_spec{48000.0}, {sample(4000.0)});
         ASSERT_TRUE(loud.has_value());
         EXPECT_NEAR(read(*loud, 48000.0, {all_at<1>(1.0, 0.0)}).integrated, 29.9, 0.002);
         // The bins' constants.
@@ -552,25 +553,30 @@ namespace {
     TYPED_TEST(loudness, MakeChecksTheStepAndWeights) {
         using sample = TypeParam;
         using stereo = catenae::loudness_meter<sample, 2, 960, 5>;
-        EXPECT_TRUE(stereo::make(48000.0).has_value());
-        EXPECT_TRUE(stereo::make(47995.0).has_value()); // 4799.5 rounds to 4800 frames
-        EXPECT_EQ(stereo::make(44100.0).error(), catenae::status::out_of_range);
-        EXPECT_EQ(stereo::make(48010.0).error(), catenae::status::out_of_range);
-        EXPECT_EQ(stereo::make(0.0).error(), catenae::status::invalid_argument);
-        EXPECT_EQ(stereo::make(48000.0, {sample(1), sample(-1)}).error(), catenae::status::invalid_argument);
-        EXPECT_EQ(stereo::make(48000.0, {sample(1), std::numeric_limits<sample>::quiet_NaN()}).error(),
+        EXPECT_TRUE(stereo::from_spec(catenae::loudness_spec{48000.0}).has_value());
+        EXPECT_TRUE(stereo::from_spec(catenae::loudness_spec{47995.0}).has_value()); // 4799.5 rounds to 4800 frames
+        EXPECT_EQ(stereo::from_spec(catenae::loudness_spec{44100.0}).error(), catenae::status::out_of_range);
+        EXPECT_EQ(stereo::from_spec(catenae::loudness_spec{48010.0}).error(), catenae::status::out_of_range);
+        EXPECT_EQ(stereo::from_spec(catenae::loudness_spec{0.0}).error(), catenae::status::invalid_argument);
+        EXPECT_EQ(stereo::from_spec(catenae::loudness_spec{48000.0}, {sample(1), sample(-1)}).error(),
                   catenae::status::invalid_argument);
-        EXPECT_EQ(stereo::make(48000.0, {sample(1), std::numeric_limits<sample>::infinity()}).error(),
-                  catenae::status::invalid_argument);
-        EXPECT_TRUE(stereo::make(48000.0, {sample(0), sample(0)}).has_value());
+        EXPECT_EQ(
+            stereo::from_spec(catenae::loudness_spec{48000.0}, {sample(1), std::numeric_limits<sample>::quiet_NaN()})
+                .error(),
+            catenae::status::invalid_argument);
+        EXPECT_EQ(
+            stereo::from_spec(catenae::loudness_spec{48000.0}, {sample(1), std::numeric_limits<sample>::infinity()})
+                .error(),
+            catenae::status::invalid_argument);
+        EXPECT_TRUE(stereo::from_spec(catenae::loudness_spec{48000.0}, {sample(0), sample(0)}).has_value());
         // A table at run time with a weight it refuses reaches the handler.
-        const auto design = catenae::k_weighting_design<sample>::make(48000.0);
+        const auto design = catenae::k_weighting_design<sample>::from_spec(catenae::loudness_spec{48000.0});
         ASSERT_TRUE(design.has_value());
         CATENAE_EXPECT_CHECK(catenae::check::table_rejected,
                              static_cast<void>(stereo::from_table(*design, {sample(1), sample(-0.5)})));
         // A NaN or an infinity of either sign holds the filter's state until reset: the windows
         // read NaN, and no block of it is counted.
-        const stereo meter = *stereo::make(48000.0);
+        const stereo meter = *stereo::from_spec(catenae::loudness_spec{48000.0});
         for (const sample bad : {std::numeric_limits<sample>::quiet_NaN(), std::numeric_limits<sample>::infinity(),
                                  -std::numeric_limits<sample>::infinity()}) {
             auto                st = rested<stereo>();
@@ -588,7 +594,7 @@ namespace {
     TYPED_TEST(loudness, ABinStopsAtItsLargestCount) {
         using sample = TypeParam;
         using mono   = catenae::loudness_meter<sample, 1, 960, 5>;
-        const auto m = mono::make(48000.0);
+        const auto m = mono::from_spec(catenae::loudness_spec{48000.0});
         ASSERT_TRUE(m.has_value());
         const auto ignore = [](std::size_t, const typename mono::result_type&) {};
         // From rest, a second at -20 dBFS: a block at each step's end from the fourth, 7 of them.
@@ -646,7 +652,7 @@ namespace {
         constexpr std::size_t hops = std::is_same<sample, float>::value ? 40 : 180;
         using mono                 = catenae::loudness_meter<sample, 1, hop, 5>;
         using stage                = catenae::biquad<sample, 1, 2>;
-        const auto design          = catenae::k_weighting_design<sample>::make(48000.0);
+        const auto design          = catenae::k_weighting_design<sample>::from_spec(catenae::loudness_spec{48000.0});
         ASSERT_TRUE(design.has_value());
         const mono        meter = mono::from_table(*design, {sample(1)});
         stage             filter{*design};
@@ -735,8 +741,8 @@ namespace {
         for (const auto& at : {std::array<double, 2>{44100.0, 0.0013}, std::array<double, 2>{48000.0, 0.0016},
                                std::array<double, 2>{96000.0, 0.006}}) {
             const double rate  = at[0];
-            const auto   fixed = catenae::k_weighting_design<filter>::make(rate);
-            const auto   exact = catenae::k_weighting_design<double>::make(rate);
+            const auto   fixed = catenae::k_weighting_design<filter>::from_spec(catenae::loudness_spec{rate});
+            const auto   exact = catenae::k_weighting_design<double>::from_spec(catenae::loudness_spec{rate});
             ASSERT_TRUE(fixed.has_value() && exact.has_value()) << rate;
             EXPECT_EQ(fixed->gain_shift(), 1) << rate;
             const auto rows = as_double(*fixed);
@@ -750,9 +756,12 @@ namespace {
         // In q15 the design's own minimum, 1e-3, refuses the high-pass's 38.1 Hz at 44.1 and 48 kHz;
         // the q15 meter filters as q31, so it is made there.
         if constexpr (std::is_same<format, catenae::q15>::value) {
-            EXPECT_EQ(catenae::k_weighting_design<catenae::q15>::make(48000.0).error(), catenae::status::out_of_range);
-            EXPECT_TRUE(catenae::k_weighting_design<catenae::q15>::make(32000.0).has_value());
-            EXPECT_TRUE((catenae::loudness_meter<format, 2, 960, 5>::make(48000.0).has_value()));
+            EXPECT_EQ(catenae::k_weighting_design<catenae::q15>::from_spec(catenae::loudness_spec{48000.0}).error(),
+                      catenae::status::out_of_range);
+            EXPECT_TRUE(
+                catenae::k_weighting_design<catenae::q15>::from_spec(catenae::loudness_spec{32000.0}).has_value());
+            EXPECT_TRUE(
+                (catenae::loudness_meter<format, 2, 960, 5>::from_spec(catenae::loudness_spec{48000.0}).has_value()));
             static_assert(std::is_same<typename catenae::loudness_meter<format, 2, 960, 5>::design_type,
                                        catenae::biquad_design<catenae::q31, 2>>::value,
                           "the q15 meter's K-weighting is q31's");
@@ -763,7 +772,7 @@ namespace {
     // @relation(CAT-LOUDNESS-005, scope=function)
     TYPED_TEST(loudness_fixed, Tech3341SteadyAndGatedTones) {
         using stereo = catenae::loudness_meter<TypeParam, 2, 960, 5>;
-        const auto m = stereo::make(48000.0);
+        const auto m = stereo::from_spec(catenae::loudness_spec{48000.0});
         ASSERT_TRUE(m.has_value());
         for (const double level : {-23.0, -33.0}) {
             auto     st = rested<stereo>();
@@ -785,7 +794,7 @@ namespace {
         EXPECT_NEAR(read(*m, 48000.0, {all_at<2>(20, -26), all_at<2>(20.1, -20), all_at<2>(20, -26)}).integrated, -23.0,
                     0.1);
         using five        = catenae::loudness_meter<TypeParam, 5, 960, 5>;
-        const auto five_m = five::make(48000.0, {1.0f, 1.0f, 1.0f, 1.41f, 1.41f});
+        const auto five_m = five::from_spec(catenae::loudness_spec{48000.0}, {1.0f, 1.0f, 1.0f, 1.41f, 1.41f});
         ASSERT_TRUE(five_m.has_value());
         EXPECT_NEAR(read(*five_m, 48000.0, {piece<5>{20.0, {-28, -28, -24, -30, -30}}}).integrated, -23.0, 0.1);
     }
@@ -799,8 +808,8 @@ namespace {
         using raw       = catenae::storage_t<format>;
         using fixed_m   = catenae::loudness_meter<format, 1, 960, 5>;
         using float_m   = catenae::loudness_meter<float, 1, 960, 5>;
-        const auto   fm = fixed_m::make(48000.0);
-        const auto   gm = float_m::make(48000.0);
+        const auto   fm = fixed_m::from_spec(catenae::loudness_spec{48000.0});
+        const auto   gm = float_m::from_spec(catenae::loudness_spec{48000.0});
         const double fs = std::ldexp(1.0, catenae::format_traits<format>::fraction_bits);
         ASSERT_TRUE(fm.has_value() && gm.has_value());
         const std::vector<double> period = cycle_of(1000.0, 48000.0);
@@ -831,7 +840,7 @@ namespace {
     // @relation(CAT-K-WEIGHTING-002, scope=function)
     TEST(k_weighting, ExampleQ31TableIsWhatMakeGives) {
         const auto& table = example::k_weighting_48k_q31;
-        const auto  made  = *catenae::k_weighting_design<catenae::q31>::make(48000.0);
+        const auto  made  = *catenae::k_weighting_design<catenae::q31>::from_spec(catenae::loudness_spec{48000.0});
         for (std::size_t s = 0; s < 2; ++s) {
             for (std::size_t j = 0; j < 5; ++j) {
                 EXPECT_LE(std::abs(static_cast<long long>(table.table()[s][j]) - made.table()[s][j]), 1) << s << j;

@@ -127,12 +127,12 @@ namespace {
     }
 
     // @relation(CAT-CONVERT-006, scope=function)
-    TEST(convert, IsAStageAmongFourFormats) {
+    TEST(convert, IsAStageAmongFiveFormats) {
         constexpr convert<float, q31, 2> c{};
         EXPECT_TRUE(catenae_test::reset_ignores_storage(c));
         EXPECT_TRUE(catenae_test::counts_are_exact(c));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(c, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(c));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(c));
         convert<float, q31, 2>::state     st{};
         convert<float, q31, 2>::workspace ws{};
         const std::vector<float>          in = {0.25f, -0.5f, 1.0f, -2.0f};

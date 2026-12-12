@@ -6,10 +6,14 @@
 /// discarded. A chain headed by an `emit` and in place is run over the buffer it fills,
 /// `process(memory, buffer, buffer)`. Its state is the generator's, reached in a chain by
 /// `stage_state<I>(state)`, and its output is not a response to its input, so a flush adds none.
+/// A generator's controls are the emit's own: its `run` takes each control's view after `out` and
+/// passes it to `generate`, and its `run_held`, which a flush runs, calls `generate_held`. An emit
+/// of a generator with no control has neither, and no `controls` member.
 ///
 /// | Contract   |                                                                                         |
 /// |------------|-----------------------------------------------------------------------------------------|
-/// | Ports      | the generator's output port, in and out, `Ch` channels: interleaved audio or a spectrum |
+/// | Ports      | the generator's output port, in and out: interleaved audio, a spectrum or a control     |
+/// | Controls   | the generator's, as its own; none where the generator has none                          |
 /// | Ratio      | 1:1, in place, input group 1                                                            |
 /// | Input      | counted, never read: the frames that arrive are the generator's clock                   |
 /// | Configured | the generator, a trivially copyable constant; `generator()` reaches it                  |
@@ -19,7 +23,7 @@
 /// | Tail       | 0 frames: its output is not a response to its input                                     |
 /// | Formats    | the generator's                                                                         |
 ///
-/// Its requirements, @reqref{CAT-EMIT-001} to @reqref{CAT-EMIT-003}, are in
+/// Its requirements, @reqref{CAT-EMIT-001} to @reqref{CAT-EMIT-004}, are in
 /// `requirements/emit.sdoc`.
 //
 // Copyright 2026 Timothy Place
@@ -33,63 +37,129 @@
 CATENAE_BEGIN_NAMESPACE
 
 
+namespace detail {
+
+    /// What every emit has, whatever its generator's controls: all but its run.
+    template <std::size_t Ch, typename Generator>
+    class emit_core : public one_to_one_immediate {
+      protected:
+        using traits = generator_traits<Generator>;
+        static_assert(traits::opted_in, "catenae: an emit holds a generator: one that specialises is_generator");
+        using port_type = typename traits::output_port;
+        static_assert(port_type::channels == Ch, "catenae: an emit's channel count is its generator's port's");
+        static_assert(std::is_same<typename port_type::output_view, span<typename port_type::value_type>>::value,
+                      "catenae: an emit writes one span: interleaved audio, a spectrum or a control");
+        using value_type = typename port_type::value_type;
+
+      public:
+        using input_port     = port_type;              ///< the generator's, counted and not read
+        using output_port    = port_type;              ///< the generator's
+        using generator_type = Generator;              ///< what it holds
+        using state          = typename traits::state; ///< the generator's
+        using workspace      = no_workspace;           ///< nothing
+
+        /// An emit over `generator`.
+        explicit constexpr emit_core(const Generator& generator) noexcept
+        : m_generator(generator) {}
+
+        /// An emit over a default generator, for one with nothing to configure.
+        constexpr emit_core() noexcept
+        : m_generator(Generator{}) {}
+
+        /// The generator.
+        constexpr const Generator& generator() const noexcept {
+            return m_generator;
+        }
+
+        /// The generator, to change between calls.
+        constexpr Generator& generator() noexcept {
+            return m_generator;
+        }
+
+        /// At rest as the generator is: its own reset, or zero where it rests at zero.
+        void reset(state& st) const noexcept {
+            if constexpr (traits::rests_at_zero) {
+                st = state{};
+            }
+            else {
+                m_generator.reset(st);
+            }
+        }
+
+      private:
+        Generator m_generator;
+    };
+
+    /// An emit's run, chosen by its generator's list of controls.
+    template <std::size_t Ch, typename Generator, typename List>
+    class emit_forms;
+
+    /// No control: one run, of four arguments, and no `controls` member.
+    template <std::size_t Ch, typename Generator>
+    class emit_forms<Ch, Generator, control_list<>> : public emit_core<Ch, Generator> {
+        using core       = emit_core<Ch, Generator>;
+        using port_type  = typename core::port_type;
+        using value_type = typename core::value_type;
+
+      public:
+        using core::core;
+        constexpr emit_forms() noexcept = default;
+        using typename core::state;
+        using typename core::workspace;
+
+        /// As many generated frames as arrived; what arrived is not read.
+        std::size_t run(state& st, workspace&, span<const value_type> in, span<value_type> out) const noexcept {
+            const std::size_t frames = in.size() / port_type::values_per_frame;
+            this->generator().generate(st, out.first(frames * port_type::values_per_frame));
+            return frames;
+        }
+    };
+
+    /// Controls: the generator's list as its own, a run that takes exactly their views, and the
+    /// held form.
+    template <std::size_t Ch, typename Generator, typename... Ports>
+    class emit_forms<Ch, Generator, control_list<Ports...>> : public emit_core<Ch, Generator> {
+        using core       = emit_core<Ch, Generator>;
+        using port_type  = typename core::port_type;
+        using value_type = typename core::value_type;
+
+      public:
+        using core::core;
+        constexpr emit_forms() noexcept = default;
+        using typename core::state;
+        using typename core::workspace;
+
+        using controls = control_list<Ports...>; ///< the generator's control ports
+
+        /// As many generated frames as arrived, with each control's view after `out`.
+        std::size_t run(state& st, workspace&, span<const value_type> in, span<value_type> out,
+                        typename Ports::input_view... cs) const noexcept {
+            const std::size_t frames = in.size() / port_type::values_per_frame;
+            this->generator().generate(st, out.first(frames * port_type::values_per_frame), cs...);
+            return frames;
+        }
+
+        /// As many generated frames as arrived, every control held: what a flush runs.
+        std::size_t run_held(state& st, workspace&, span<const value_type> in, span<value_type> out) const noexcept {
+            const std::size_t frames = in.size() / port_type::values_per_frame;
+            this->generator().generate_held(st, out.first(frames * port_type::values_per_frame));
+            return frames;
+        }
+    };
+
+} // namespace detail
+
+
 /// A generator over a `Ch`-channel port in a chain: the input is its clock.
 template <std::size_t Ch, typename Generator>
-class emit : public one_to_one_immediate {
-    using traits = generator_traits<Generator>;
-    static_assert(traits::opted_in, "catenae: an emit holds a generator: one that specialises is_generator");
-    using port_type = typename traits::output_port;
-    static_assert(port_type::channels == Ch, "catenae: an emit's channel count is its generator's port's");
-    static_assert(std::is_same<typename port_type::output_view, span<typename port_type::value_type>>::value,
-                  "catenae: an emit writes one span: interleaved audio or a spectrum");
-    using value_type = typename port_type::value_type;
+class emit : public detail::emit_forms<Ch, Generator, detail::generator_controls_t<Generator>> {
+    using forms = detail::emit_forms<Ch, Generator, detail::generator_controls_t<Generator>>;
 
   public:
-    using input_port     = port_type;              ///< the generator's, counted and not read
-    using output_port    = port_type;              ///< the generator's
-    using generator_type = Generator;              ///< what it holds
-    using state          = typename traits::state; ///< the generator's
-    using workspace      = no_workspace;           ///< nothing
+    using forms::forms;
+    constexpr emit() noexcept = default;
 
     static constexpr bool is_in_place = true;
-
-    /// An emit over `generator`.
-    explicit constexpr emit(const Generator& generator) noexcept
-    : m_generator(generator) {}
-
-    /// An emit over a default generator, for one with nothing to configure.
-    constexpr emit() noexcept
-    : m_generator(Generator{}) {}
-
-    /// The generator.
-    constexpr const Generator& generator() const noexcept {
-        return m_generator;
-    }
-
-    /// The generator, to change between calls.
-    constexpr Generator& generator() noexcept {
-        return m_generator;
-    }
-
-    /// At rest as the generator is: its own reset, or zero where it rests at zero.
-    void reset(state& st) const noexcept {
-        if constexpr (traits::rests_at_zero) {
-            st = state{};
-        }
-        else {
-            m_generator.reset(st);
-        }
-    }
-
-    /// As many generated frames as arrived; what arrived is not read.
-    std::size_t run(state& st, workspace&, span<const value_type> in, span<value_type> out) const noexcept {
-        const std::size_t frames = in.size() / port_type::values_per_frame;
-        m_generator.generate(st, out.first(frames * port_type::values_per_frame));
-        return frames;
-    }
-
-  private:
-    Generator m_generator;
 };
 
 

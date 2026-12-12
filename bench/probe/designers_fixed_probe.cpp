@@ -1,12 +1,12 @@
 /// @file designers_fixed_probe.cpp
-/// @brief What the fixed-point designers' make() costs in stack (PLAN.md 3.3: on each design's
+/// @brief What the fixed-point designers' from_spec() costs in stack (PLAN.md 3.3: on each design's
 /// card): one cookbook section, the order-16 Butterworth and the K-weighting in q31, their
 /// L-infinity scaling and Q2.30 rounding included, the EBU PPM's Q0.31 numbers, the dynamics'
 /// three designs in q31, and a stereo leveler's.
 //
 // Copyright 2026 Timothy Place
 //
-// Each call is one make() through the compiled designers (src/biquad_design.cpp), the peak
+// Each call is one from_spec() through the compiled designers (src/biquad_design.cpp), the peak
 // search and the header tail search (catenae/detail/recursive_tail.h), its matrices on the
 // stack: its static worst path and its painted high-water are each a figure of this probe set
 // (scripts/ceilings.py). Painted over 32 KiB, as the designers probe is. This image links the
@@ -42,36 +42,38 @@ namespace catenae_probe {
     CATENAE_PROBE_NOINLINE bool probe_agc_q31() noexcept;
 
     CATENAE_PROBE_NOINLINE bool probe_cookbook_q31() noexcept {
-        return catenae::biquad_design<catenae::q31>::make({catenae::biquad_response::high_shelf, 0.05, 0.7071, 6.0})
+        return catenae::biquad_design<catenae::q31>::from_spec(
+                   {catenae::biquad_response::high_shelf, 0.05, 0.7071, 6.0})
             .has_value();
     }
 
     CATENAE_PROBE_NOINLINE bool probe_butterworth_16_q31() noexcept {
-        return catenae::butterworth_design<catenae::q31, 16>::make(0.1).has_value();
+        return catenae::butterworth_design<catenae::q31, 16>::from_spec(catenae::butterworth_spec{0.1}).has_value();
     }
 
     CATENAE_PROBE_NOINLINE bool probe_k_weighting_q31() noexcept {
-        return catenae::k_weighting_design<catenae::q31>::make(48000.0).has_value();
+        return catenae::k_weighting_design<catenae::q31>::from_spec(catenae::loudness_spec{48000.0}).has_value();
     }
 
     CATENAE_PROBE_NOINLINE bool probe_ppm_q31() noexcept {
-        return catenae::ppm_design<catenae::q31>::make(catenae::ebu_ppm(48000.0)).has_value();
+        return catenae::ppm_design<catenae::q31>::from_spec(catenae::ebu_ppm(48000.0)).has_value();
     }
 
     CATENAE_PROBE_NOINLINE bool probe_compressor_q31() noexcept {
-        return catenae::compressor_design<catenae::q31>::make({-18.0, 4.0, 6.0, 240.0, 4800.0, 6.0}).has_value();
+        return catenae::compressor_design<catenae::q31>::from_spec({-18.0, 4.0, 6.0, 240.0, 4800.0, 6.0}).has_value();
     }
 
     CATENAE_PROBE_NOINLINE bool probe_limiter_q31() noexcept {
-        return catenae::limiter_design<catenae::q31>::make({-1.0, 2400.0}).has_value();
+        return catenae::limiter_design<catenae::q31>::from_spec({-1.0, 2400.0}).has_value();
     }
 
     CATENAE_PROBE_NOINLINE bool probe_expander_q31() noexcept {
-        return catenae::expander_design<catenae::q31>::make({-50.0, 4.0, 6.0, 40.0, 48.0, 2400, 4800.0}).has_value();
+        return catenae::expander_design<catenae::q31>::from_spec({-50.0, 4.0, 6.0, 40.0, 48.0, 2400, 4800.0})
+            .has_value();
     }
 
     CATENAE_PROBE_NOINLINE bool probe_agc_q31() noexcept {
-        return catenae::agc_design<catenae::q31, 2>::make(example::programme_spec).has_value();
+        return catenae::agc_design<catenae::q31, 2>::from_spec(example::programme_spec).has_value();
     }
 
 } // namespace catenae_probe

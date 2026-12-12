@@ -13,7 +13,6 @@
 
 #include <gtest/gtest.h>
 
-#include "block_region.h"
 #include "catenae/chain.h"
 #include "catenae/delay.h"
 #include "catenae/fft_fir.h"
@@ -25,6 +24,7 @@
 #include "catenae_test/harness.h"
 #include "fft_fir_tables.h"
 #include "fir_tables.h"
+#include "segmented_region.h"
 
 namespace {
 
@@ -90,24 +90,24 @@ namespace {
     TEST(planar_section, EachChannelIsTheMonoChainAlone) {
         const catenae::planar_section<3, catenae::gain<float, 1>, catenae::delay<float, 1, 5>> strip(
             catenae::gain<float, 1>{0.5f, 32}, catenae::delay<float, 1, 5>{});
-        const catenae::planar_section<2, catenae::up2<float, 1>>    up{catenae::up2<float, 1>{}};
-        const catenae::planar_section<2, example::block_region<16>> blocks{example::block_region<16>{}};
+        const catenae::planar_section<2, catenae::up2<float, 1>>        up{catenae::up2<float, 1>{}};
+        const catenae::planar_section<2, example::segmented_region<16>> blocks{example::segmented_region<16>{}};
         for (const std::size_t call : {std::size_t{1}, std::size_t{7}, std::size_t{64}, std::size_t{100}}) {
             EXPECT_TRUE(each_channel_alone(strip, 500, call));
             EXPECT_TRUE(each_channel_alone(up, 500, call));
             EXPECT_TRUE(each_channel_alone(blocks, 500, call));
         }
-        // The generic tests: reset over any storage, the counts, the arrival numbers, any chunking.
+        // The generic tests: reset over any storage, the counts, the arrival numbers, any split into calls.
         EXPECT_TRUE(catenae_test::reset_ignores_storage(strip));
         EXPECT_TRUE(catenae_test::counts_are_exact(strip));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(strip, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(strip));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(strip));
         EXPECT_TRUE(catenae_test::counts_are_exact(up));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(up, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(up));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(up));
         EXPECT_TRUE(catenae_test::counts_are_exact(blocks));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(blocks, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(blocks));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(blocks));
     }
 
     // @relation(CAT-PLANAR-001, scope=function)

@@ -33,7 +33,7 @@ namespace catenae_test {
         /// The geometry the pins were recorded with.
         constexpr std::size_t in_frames     = 1024;
         constexpr std::size_t out_frames    = 256;
-        constexpr std::size_t chunk         = 16;
+        constexpr std::size_t staged        = 16;
         constexpr double      deviations[2] = {5e-3, -5e-3};
 
         /// xorshift32 from the generator's seed.
@@ -95,11 +95,11 @@ namespace catenae_test {
         };
 
         /// The resampler over `Bank` in S, `Ch` channels: primed from rest, then the generator's
-        /// blocks (64, 37, 1, 100) to out_frames, or `block` frames at a time when it is not 0.
-        template <typename Bank, typename S, std::size_t Ch, std::size_t Chunk = chunk>
+        /// buffers (64, 37, 1, 100) to out_frames, or `block` frames at a time when it is not 0.
+        template <typename Bank, typename S, std::size_t Ch, std::size_t Staged = staged>
         run_result<catenae::storage_t<S>> run(double eps, std::size_t block = 0) {
             using value     = catenae::storage_t<S>;
-            using resampler = catenae::detail::async_resampler<value, Ch, Bank::phases, Bank::taps, Chunk>;
+            using resampler = catenae::detail::async_resampler<value, Ch, Bank::phases, Bank::taps, Staged>;
             static typename resampler::state st; // plain storage, too large for some stacks
             std::memset(&st, 0x5a, sizeof st);
             resampler::reset(st);

@@ -45,6 +45,11 @@ on:
       - docs/**
       - guide/src/**/*.md
   workflow_dispatch:
+    inputs:
+      control_sketch:
+        description: "Also count the control sketch's fit against tan (docs/design/control.md, step 3's opening)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -218,6 +223,28 @@ jobs:
           python3 scripts/icount.py --key "$KEY" --build-dir build-17 $plugin --prefix catenae_layout_ --report-only \
             --record "layout-$KEY.json" | tee layout.txt
 
+      # The opening measurement of docs/design/control.md's step 3 (its S71): the control sketch's
+      # filter with g by the fit and by tan, at 1, 2 and 8 channels, and the two alone, over the
+      # library's kernel, counted at C++17 and printed, never gated and no baseline, in a run on
+      # demand that asks for it.
+      - name: The control sketch's fit against tan (informational, never a gate)
+        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.control_sketch }}
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          plugin=""
+          if [ "$KEY" != host ]; then plugin="--plugin $PLUGIN"; fi
+          toolchain="$(echo '${{ matrix.toolchain }}' | sed "s|=cmake/|=$PWD/cmake/|")"
+          cmake -S docs/sketches/control -B build-control -DCMAKE_BUILD_TYPE=Release $toolchain
+          targets=""
+          for w in ctl_tan_f32_1 ctl_tan_f32_2 ctl_tan_f32_8 ctl_fit_f32_1 ctl_fit_f32_2 ctl_fit_f32_8 \
+                   g_tan_f32 g_fit_f32; do
+            targets="$targets catenae_icount_callmax_$w"
+          done
+          cmake --build build-control -j 4 --target $targets
+          python3 scripts/icount.py --key "$KEY" --build-dir build-control $plugin --prefix catenae_icount_callmax_ \
+            --report-only --record "control-sketch-$KEY.json" | tee control.txt
+
       # The FFT workloads over CMSIS-DSP (PLAN.md section 7.2), on the cores the CMSIS-DSP test legs
       # run: float, q15 and q31 on the M55's Helium, q15 and q31 on the M33. Counted at C++17 and
       # printed, never gated (bench/README.md, "The FFT back ends"); vDSP is not counted.
@@ -268,7 +295,7 @@ jobs:
       - name: Summary
         if: ${{ !cancelled() }}
         run: |
-          { echo "### $KEY"; echo '```'; for f in icount.txt layout.txt cmsis.txt ceilings.txt; do if [ -f "$f" ]; then cat "$f"; fi; done
+          { echo "### $KEY"; echo '```'; for f in icount.txt layout.txt control.txt cmsis.txt ceilings.txt; do if [ -f "$f" ]; then cat "$f"; fi; done
             echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload what was measured
         if: ${{ !cancelled() }}
@@ -280,4 +307,5 @@ jobs:
             ceilings-measured-${{ matrix.key }}.json
             layout-${{ matrix.key }}.json
             cmsis-${{ matrix.key }}.json
+            control-sketch-${{ matrix.key }}.json
           if-no-files-found: ignore

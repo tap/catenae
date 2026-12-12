@@ -218,7 +218,7 @@ namespace {
                 for (const double q : {0.5, butter, 4.0}) {
                     for (const double gain : {-12.0, 12.0}) {
                         const auto d = made<double>(spec<double>(r, f, q, gain));
-                        const auto b = catenae::biquad_design<double>::make({cookbook_of(r), f, q, gain});
+                        const auto b = catenae::biquad_design<double>::from_spec({cookbook_of(r), f, q, gain});
                         ASSERT_TRUE(b.has_value());
                         const std::array<double, 5> mine = svf_reference::biquad_of(svf_reference::as_row(d.rows()[0]));
                         for (std::size_t j = 0; j < 5; ++j) {
@@ -238,7 +238,7 @@ namespace {
     void lower_to_snr_against_biquad(svf_response r, double f, double q, double gain, const std::vector<double>& in,
                                      double& worst) {
         const auto d = made<S>(spec<S>(r, f, q, gain));
-        const auto b = catenae::biquad_design<S>::make({cookbook_of(r), f, q, gain});
+        const auto b = catenae::biquad_design<S>::from_spec({cookbook_of(r), f, q, gain});
         ASSERT_TRUE(b.has_value());
         const std::vector<double>                mine = through(d, in);
         const catenae::biquad<S, 1, 1>           stage(*b);
@@ -487,20 +487,20 @@ namespace {
 
     constexpr status made_it = static_cast<status>(0); // no status: the design was made
 
-    /// The status make() refuses a spec with, at 1, 2 or 4 sections.
+    /// The status from_spec() refuses a spec with, at 1, 2 or 4 sections.
     template <typename S>
     status refused(std::size_t sections, const catenae::svf_spec<S>& s) {
         status found = made_it;
         if (sections == 1) {
-            const auto d = catenae::svf_design<S, 1>::make(s);
+            const auto d = catenae::svf_design<S, 1>::from_spec(s);
             found        = d.has_value() ? made_it : d.error();
         }
         else if (sections == 2) {
-            const auto d = catenae::svf_design<S, 2>::make(s);
+            const auto d = catenae::svf_design<S, 2>::from_spec(s);
             found        = d.has_value() ? made_it : d.error();
         }
         else {
-            const auto d = catenae::svf_design<S, 4>::make(s);
+            const auto d = catenae::svf_design<S, 4>::from_spec(s);
             found        = d.has_value() ? made_it : d.error();
         }
         EXPECT_NE(found, made_it) << svf_reference::name_of(s.response) << " at " << static_cast<double>(s.frequency)
@@ -508,19 +508,19 @@ namespace {
         return found;
     }
 
-    /// Whether make() accepts a spec at 1, 2 or 4 sections.
+    /// Whether from_spec() accepts a spec at 1, 2 or 4 sections.
     template <typename S>
     bool accepted(std::size_t sections, const catenae::svf_spec<S>& s) {
         if (sections == 1) {
-            return catenae::svf_design<S, 1>::make(s).has_value();
+            return catenae::svf_design<S, 1>::from_spec(s).has_value();
         }
         if (sections == 2) {
-            return catenae::svf_design<S, 2>::make(s).has_value();
+            return catenae::svf_design<S, 2>::from_spec(s).has_value();
         }
-        return catenae::svf_design<S, 4>::make(s).has_value();
+        return catenae::svf_design<S, 4>::from_spec(s).has_value();
     }
 
-    // make() refuses each case of the card with the status it lists.
+    // from_spec() refuses each case of the card with the status it lists.
     //
     // @relation(CAT-SVF-DESIGN-009, scope=function)
     TYPED_TEST(svf_design_formats, MakeRefusesWhatItsCardLists) {
@@ -580,27 +580,29 @@ namespace {
         }
     }
 
-    // A fixed-point design is made in float and held in int32 words; make() refuses a corner past
+    // A fixed-point design is made in float and held in int32 words; from_spec() refuses a corner past
     // 0.49 and a design whose counted sums pass their limits with out_of_range.
     //
     // @relation(CAT-SVF-DESIGN-009, scope=function)
     TEST(svf_design, AFixedPointDesignIsMadeInFloat) {
-        EXPECT_EQ(catenae::svf_design<catenae::q31>::make(spec<catenae::q31>(svf_response::lowpass, 0.495)).error(),
-                  status::out_of_range);
         EXPECT_EQ(
-            catenae::svf_design<catenae::q15>::make(spec<catenae::q15>(svf_response::lowpass, 0.49, 100.0)).error(),
+            catenae::svf_design<catenae::q31>::from_spec(spec<catenae::q31>(svf_response::lowpass, 0.495)).error(),
             status::out_of_range);
-        EXPECT_TRUE(
-            (catenae::svf_design<catenae::q15, 1>::make(spec<catenae::q15>(svf_response::lowpass, 0.1)).has_value()));
-        EXPECT_TRUE(
-            (catenae::svf_design<catenae::q31, 2>::make(spec<catenae::q31>(svf_response::lowpass, 0.1)).has_value()));
-        EXPECT_TRUE((catenae::svf_design<catenae::q4_27, 4>::make(spec<catenae::q4_27>(svf_response::highpass, 0.1))
+        EXPECT_EQ(catenae::svf_design<catenae::q15>::from_spec(spec<catenae::q15>(svf_response::lowpass, 0.49, 100.0))
+                      .error(),
+                  status::out_of_range);
+        EXPECT_TRUE((catenae::svf_design<catenae::q15, 1>::from_spec(spec<catenae::q15>(svf_response::lowpass, 0.1))
                          .has_value()));
+        EXPECT_TRUE((catenae::svf_design<catenae::q31, 2>::from_spec(spec<catenae::q31>(svf_response::lowpass, 0.1))
+                         .has_value()));
+        EXPECT_TRUE(
+            (catenae::svf_design<catenae::q4_27, 4>::from_spec(spec<catenae::q4_27>(svf_response::highpass, 0.1))
+                 .has_value()));
         static_assert(std::is_same<catenae::svf_spec<catenae::q31>::real, float>::value, "made in float");
         static_assert(std::is_same<catenae::svf_design<catenae::q15>::word_type, std::int32_t>::value, "an int32");
     }
 
-    // make() reads no member its response does not: a NaN there changes nothing.
+    // from_spec() reads no member its response does not: a NaN there changes nothing.
     //
     // @relation(CAT-SVF-DESIGN-010, scope=function)
     TYPED_TEST(svf_design_formats, MakeReadsNoMemberItsResponseDoesNot) {
@@ -629,7 +631,7 @@ namespace {
         EXPECT_TRUE(same(made1<sample>(bell), made1<sample>(bell.with_position(nan).with_resonance(nan))));
     }
 
-    // make() accepts its bounds themselves, at every section count.
+    // from_spec() accepts its bounds themselves, at every section count.
     //
     // @relation(CAT-SVF-DESIGN-011, scope=function)
     TYPED_TEST(svf_design_formats, MakeAcceptsItsBounds) {
@@ -676,7 +678,7 @@ namespace {
     void over_the_qs(double f, svf_response r, Visit& visit) {
         for (const double q : {0.0625, 0.5, butter, 2.0, 10.0, 100.0}) {
             const double gain = svf_reference::reads_gain(r) ? (q < 1.0 ? -12.0 : 12.0) : 0.0;
-            const auto   d    = catenae::svf_design<S, 1>::make(spec<S>(r, f, q, gain, 0.3));
+            const auto   d    = catenae::svf_design<S, 1>::from_spec(spec<S>(r, f, q, gain, 0.3));
             if (d.has_value()) { // a shelf at a frequency bound, a bell's k past its own
                 visit(*d, r);
             }
@@ -718,7 +720,7 @@ namespace {
         return f;
     }
 
-    // Every design make() accepts has words that are damped as its row asks: the damping of
+    // Every design from_spec() accepts has words that are damped as its row asks: the damping of
     // the words as they are held, computed here exactly, is above 0 and within an eighth of the
     // row's.
     //
@@ -777,9 +779,9 @@ namespace {
             for (const svf_response r : svf_reference::every_response) {
                 const double gain = svf_reference::reads_gain(r) ? 6.0 : 0.0;
                 const auto   s    = spec<float>(r, f, 2.0, gain, 0.3);
-                const auto   in_f = catenae::svf_design<float, 1>::make(s);
+                const auto   in_f = catenae::svf_design<float, 1>::from_spec(s);
                 // The double design of the numbers the float spec holds.
-                const auto in_d = catenae::svf_design<double, 1>::make(
+                const auto in_d = catenae::svf_design<double, 1>::from_spec(
                     spec<double>(r, static_cast<double>(s.frequency), static_cast<double>(s.q),
                                  static_cast<double>(s.gain_db), static_cast<double>(s.position)));
                 if (!in_f.has_value() || !in_d.has_value()) {
@@ -802,7 +804,7 @@ namespace {
     }
 
     // A float design is made in float: the spec, the designer's request and the rows are
-    // float's, so nothing of make() is in double. What holds that to the linker is the gated
+    // float's, so nothing of from_spec() is in double. What holds that to the linker is the gated
     // image, `link_gate.SvfFloatDesignerHasNoSoftwareDouble`, on the cores without a
     // double-precision unit.
     //
@@ -1229,8 +1231,8 @@ namespace {
         EXPECT_TRUE(same_bytes(slower.rows(), constant.rows()));
     }
 
-    // examples/filter_sweep.h's two ends of the sweep, constants: from make() on the hosted Linux
-    // leg, bit for bit; within a float ulp of make() wherever another libm rounds tanf otherwise,
+    // examples/filter_sweep.h's two ends of the sweep, constants: from from_spec() on the hosted Linux
+    // leg, bit for bit; within a float ulp of from_spec() wherever another libm rounds tanf otherwise,
     // and their numbers, which follow g, as near.
     //
     // @relation(CAT-SVF-DESIGN-020, scope=function)
@@ -1248,8 +1250,8 @@ namespace {
             const double apart = std::fabs(static_cast<double>(a) - static_cast<double>(b));
             return apart <= 1.0 || apart <= 1e-3 * static_cast<double>(a);
         };
-        const auto low  = example::sweep_design_t::make(example::sweep_spec);
-        const auto high = example::sweep_design_t::make(example::sweep_spec.with_frequency(8000.0f / 48000.0f));
+        const auto low  = example::sweep_design_t::from_spec(example::sweep_spec);
+        const auto high = example::sweep_design_t::from_spec(example::sweep_spec.with_frequency(8000.0f / 48000.0f));
         ASSERT_TRUE(low.has_value() && high.has_value());
         for (const auto& [table, made] :
              {std::make_pair(example::sweep_low, *low), std::make_pair(example::sweep_high, *high)}) {
@@ -1268,7 +1270,7 @@ namespace {
         }
     }
 
-    // from_table() refuses what make() would: a word that is not finite, a g or a k outside its
+    // from_table() refuses what from_spec() would: a word that is not finite, a g or a k outside its
     // bounds, numbers that are not finite and a ramp past 2^24 frames; and the damping's check
     // refuses words that are not damped as their row asks.
     //
@@ -1364,7 +1366,7 @@ namespace {
                           && is(s.resonance, 0.25f) && is(s.position, 0.75f) && is(s.gain_db, -6.0f)
                           && s.ramp_frames == 480,
                       "each member by its name");
-        EXPECT_TRUE(catenae::svf_design<float>::make(s).has_value());
+        EXPECT_TRUE(catenae::svf_design<float>::from_spec(s).has_value());
         static_assert(catenae::svf_design<float, 2>::sections == 2, "its count");
     }
 

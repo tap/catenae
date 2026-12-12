@@ -25,7 +25,7 @@ remembers is in `state`, not the class. The members fall into five groups.
 **The ports and the arrival numbers.** `input_port` and `output_port` say what the stage
 reads and writes: here `float` samples, `Ch` channels to a frame. `rate_ratio` says how
 many frames come out for the frames that go in. Four more say how the output arrives. A
-stage that works in blocks writes nothing until a block is full, so its output trails its
+segmented stage writes nothing until a group of frames is whole, so its output trails its
 input and then catches up. `input_group`, `max_shortfall`, `max_lead` and
 `output_quantum` publish that pattern as numbers a chain can compose when it is compiled.
 
@@ -51,14 +51,14 @@ declares `rests_at_zero`, as this one does, and is zeroed in place. One whose re
 on its configuration writes a `reset` member. `workspace` is what one call needs and
 nothing keeps. This stage needs none: `no_workspace`.
 
-**The work and the counts.** `run` does the arithmetic. It is trusted: it consumes all
-its input, returns the frames it wrote, checks nothing, and cannot fail. A caller's
-buffers are checked once, where they enter the chain. Three count functions tell the chain
-what `run` will do before calling it. `outputs_for` is exactly what the next call of n
-frames writes. `frames_needed` is the smallest input that writes k frames.
-`max_outputs_for` is a bound from any state. For a stage that keeps pace all three are
-the identity, and `one_to_one` declares them too. For a decimator or a block stage the
-first two depend on the state, so they take it. A stage whose input group is above 1 also
+**The work and the counts.** `run` does the arithmetic. It is trusted: it consumes all its
+input, returns the frames it wrote, checks nothing, and cannot fail. A caller's buffers
+are checked once, where they enter the chain. Three count functions tell the chain what
+`run` will do before calling it. `outputs_for` is exactly what the next call of n frames
+writes. `frames_needed` is the smallest input that writes k frames. `max_outputs_for` is a
+bound from any state. For a stage that keeps pace all three are the identity, and
+`one_to_one` declares them too. For a segmented stage, a decimator among them, the first
+two depend on the state, so they take it. A stage whose input group is above 1 also
 declares `static constexpr std::size_t outputs_from_rest(std::size_t n)`, exactly what its
 first n frames write after reset. Here `stage_traits` derives it: n frames write n.
 
@@ -172,9 +172,9 @@ broke.
 - **`arrival_numbers_hold`** feeds the stage from reset, counts what comes out, and
   compares the count with the four published arrival numbers. With its second argument
   true, as here, they must be the tightest true values, not only bounds.
-- **`chunking_is_bit_exact`** feeds one input in one call and again in several random
-  divisions, calls of zero frames included, and requires bit-identical output. It catches
-  a stage whose result depends on how its caller's blocks fall.
+- **`splitting_is_bit_exact`** feeds one input in one call and again in several random
+  splits, calls of zero frames included, and requires bit-identical output. It catches
+  a stage whose result depends on how its caller's buffers fall.
 
 Every stage and chain in the library runs these tests, and yours is held to the same
 contract.

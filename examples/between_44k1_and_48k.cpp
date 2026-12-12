@@ -20,8 +20,8 @@ namespace {
     using example::to_48k_t;
 
     // ANCHOR: superblock
-    // 147 frames at 44.1 kHz are 160 at 48 kHz from any state, so a block of 147 is an array
-    // and the compiler checks both sizes. A block of any other length is not.
+    // 147 frames at 44.1 kHz are 160 at 48 kHz from any state, so a buffer of 147 is an array
+    // and the compiler checks both sizes. A buffer of any other length is not.
     CATENAE_CONSTINIT catenae::memory_of<to_48k_t> s_to_48k{};
 
     void convert_superblock(const std::array<float, 147 * 2>& in, std::array<float, 160 * 2>& out) noexcept {

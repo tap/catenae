@@ -65,7 +65,7 @@ namespace {
     // A 1 kHz sine at 99 % of the rail through +500 ppm: a sum that wrapped would step by about
     // twice the rail, and a clean sine's second difference is at most A w^2. SampleRateTap's
     // bound: 1.5 times that and 4 LSBs. On the hosted legs its 8 s a frame at a time, the last 4
-    // judged; under an emulator its own short run, 1 s in 8-frame blocks, the last half judged.
+    // judged; under an emulator its own short run, 1 s in 8-frame buffers, the last half judged.
     // @relation(CAT-ASYNC-RESAMPLER-006, scope=function)
     TYPED_TEST(async_saturation, ASineAtTheRailNeverWraps) {
         using format = TypeParam;

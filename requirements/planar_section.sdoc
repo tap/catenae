@@ -27,7 +27,7 @@ bit for bit; with stages whose kernels do not depend on the channel count it is 
 UID: CAT-PLANAR-002
 TITLE: The mono chain's numbers
 KIND: Promise
-WHEN: A ``planar_section`` runs any mono chain, rate changers and block stages included.
+WHEN: A ``planar_section`` runs any mono chain, rate changers and segmented stages included.
 THEN: >>>
 Its ratio, input group, shortfall, lead, quantum, latency and tails are the mono chain's, and it
 is in place exactly when the mono chain is.

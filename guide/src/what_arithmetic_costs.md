@@ -31,7 +31,7 @@ an instruction. A `double` multiplication is a call to a library routine that do
 work with integers, and so is every `double` addition, and every conversion between the
 two.
 
-The harness runs the one filter in four formats: the 63 taps, stereo, 1000 blocks of 64
+The harness runs the one filter in four formats: the 63 taps, stereo, 1000 buffers of 64
 frames, which is 128,000 outputs. It counts the instructions of each.
 
 | Core | `float` | `double` | Q15 | Q31 |
@@ -98,7 +98,7 @@ your back: a path changes format where it says `convert`, and nowhere else.
 {{#include ../../examples/arithmetic_costs.cpp:golden}}
 ```
 
-The `double` filter is the *golden model*. The stage's own `make()` makes it here: it
+The `double` filter is the *golden model*. The stage's own `from_spec()` makes it here: it
 takes the spec and returns the filter, or the designer's `status`. The golden model is
 not the one you ship to an M33. It is what every other format is tested against, and the
 distance is a number the battery pins. Another format's profile is then a measured

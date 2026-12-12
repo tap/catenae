@@ -1,5 +1,5 @@
 /// @file test_async_bank.cpp
-/// @brief The asynchronous converter's banks: make() against the ROM banks, the rejections, the
+/// @brief The asynchronous converter's banks: from_spec() against the ROM banks, the rejections, the
 /// checked table, the geometry (catenae/async_bank.h).
 //
 // Copyright 2026 Timothy Place
@@ -49,7 +49,7 @@ namespace {
 #endif
     }
 
-    /// make() of `Bank`'s spec in S, compared with its ROM table.
+    /// from_spec() of `Bank`'s spec in S, compared with its ROM table.
     template <typename Bank, typename S>
     void expect_made_is_rom() {
         using design = catenae::async_bank_design<S, Bank::phases, Bank::taps>;
@@ -57,8 +57,8 @@ namespace {
         std::vector<coeff>  table(design::table_size);
         std::vector<double> work(design::workspace_size);
         const auto          made =
-            design::make(Bank::spec, catenae::span<coeff, design::table_size>(table.data(), design::table_size),
-                         catenae::span<double, design::workspace_size>(work.data(), design::workspace_size));
+            design::from_spec(Bank::spec, catenae::span<coeff, design::table_size>(table.data(), design::table_size),
+                              catenae::span<double, design::workspace_size>(work.data(), design::workspace_size));
         ASSERT_TRUE(made.has_value());
         const auto  rom    = Bank::template table<S>();
         std::size_t differ = 0;
@@ -95,8 +95,8 @@ namespace {
     catenae::status rejection(const catenae::async_bank_spec& spec) {
         static std::array<float, small::table_size>      table;
         static std::array<double, small::workspace_size> work;
-        const auto made = small::make(spec, catenae::span<float, small::table_size>(table.data(), table.size()),
-                                      catenae::span<double, small::workspace_size>(work.data(), work.size()));
+        const auto made = small::from_spec(spec, catenae::span<float, small::table_size>(table.data(), table.size()),
+                                           catenae::span<double, small::workspace_size>(work.data(), work.size()));
         return made.has_value() ? catenae::status{} : made.error();
     }
 
@@ -126,9 +126,9 @@ namespace {
         using seven = catenae::async_bank_design<float, 4, 7>;
         std::array<float, seven::table_size>      t7{};
         std::array<double, seven::workspace_size> w7{};
-        const auto                                made = seven::make({ratio{3, 8}, ratio{5, 8}, 96.0, true},
-                                                                     catenae::span<float, seven::table_size>(t7.data(), t7.size()),
-                                                                     catenae::span<double, seven::workspace_size>(w7.data(), w7.size()));
+        const auto                                made = seven::from_spec({ratio{3, 8}, ratio{5, 8}, 96.0, true},
+                                                                          catenae::span<float, seven::table_size>(t7.data(), t7.size()),
+                                                                          catenae::span<double, seven::workspace_size>(w7.data(), w7.size()));
         ASSERT_FALSE(made.has_value());
         EXPECT_EQ(made.error(), status::invalid_argument);
     }
@@ -157,9 +157,10 @@ namespace {
         // A made table is accepted.
         std::array<float, small::table_size>      made_table{};
         std::array<double, small::workspace_size> work{};
-        const auto made = small::make({catenae::ratio{3, 8}, catenae::ratio{5, 8}, 96.0, true},
-                                      catenae::span<float, small::table_size>(made_table.data(), made_table.size()),
-                                      catenae::span<double, small::workspace_size>(work.data(), work.size()));
+        const auto                                made =
+            small::from_spec({catenae::ratio{3, 8}, catenae::ratio{5, 8}, 96.0, true},
+                             catenae::span<float, small::table_size>(made_table.data(), made_table.size()),
+                             catenae::span<double, small::workspace_size>(work.data(), work.size()));
         ASSERT_TRUE(made.has_value());
         CATENAE_EXPECT_NO_CHECK(static_cast<void>(small::from_table(made_table)));
     }

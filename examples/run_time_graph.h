@@ -1,6 +1,6 @@
 /// @file run_time_graph.h
 /// @brief What one would naturally write: a graph of nodes joined at run time (guide: Stages
-/// and chains). A strawman: the same arithmetic as strip.h, checked and dispatched as it runs.
+/// and chains). A strawman: the same arithmetic as channel_strip.h, checked and dispatched as it runs.
 //
 // Copyright 2026 Timothy Place
 
@@ -35,7 +35,7 @@ namespace example::run_time {
         /// Appends a node; false when its inputs do not match what the graph writes so far.
         bool connect(node& next) noexcept;
 
-        /// Runs every node over the block in turn, in place in `out`.
+        /// Runs every node over the buffer in turn, in place in `out`.
         void process(const float* in, float* out, std::size_t frames) noexcept;
 
       private:

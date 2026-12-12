@@ -95,7 +95,7 @@ namespace detail {
     }
 
     /// The forward's scratch, where the format's engine takes some: on the own engines q15's,
-    /// its block widened to Q2.29, and on a back end its output (`fft_scratch_size`).
+    /// its input widened to Q2.29, and on a back end its output (`fft_scratch_size`).
     template <typename S, std::size_t N>
     struct stft_scratch {
         std::array<typename fft_plan<S>::scratch_type, fft_scratch_size<S>(N)> scratch; ///< the forward's

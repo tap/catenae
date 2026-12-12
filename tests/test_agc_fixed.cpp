@@ -401,7 +401,8 @@ namespace {
     /// K-weighting in Q4.27 over `Ch` channels, at 48 kHz.
     template <std::size_t Ch>
     catenae::biquad<q4_27, Ch, 2> k_weighting() {
-        return catenae::biquad<q4_27, Ch, 2>{*catenae::k_weighting_design<q4_27>::make(48000.0)};
+        return catenae::biquad<q4_27, Ch, 2>{
+            *catenae::k_weighting_design<q4_27>::from_spec(catenae::loudness_spec{48000.0})};
     }
 
     /// tau_q of a coefficient: the time its step runs, frames.
@@ -455,12 +456,12 @@ namespace {
         using sample = TypeParam;
         // The second channel weighed a half.
         const std::vector<word<sample>> x     = equations_input<sample>();
-        const auto                      plain = catenae::agc<sample, 2>::make(short_times(), {1.0, 0.5});
+        const auto                      plain = catenae::agc<sample, 2>::from_spec(short_times(), {1.0, 0.5});
         ASSERT_TRUE(plain.has_value());
         runs_as_its_model<sample, 2>(*plain, static_cast<const catenae::unweighted*>(nullptr), x);
         // Five channels, so the power's shift is 19 and P 49.
         const std::vector<word<sample>> five = words<sample>(bursts(5, {-30.0, -60.0, -5.0}, 800, 200, 12));
-        const auto more = catenae::agc<sample, 5>::make(short_times(), {1.0, 1.0, 1.0, 1.41, 1.41});
+        const auto more = catenae::agc<sample, 5>::from_spec(short_times(), {1.0, 1.0, 1.0, 1.41, 1.41});
         ASSERT_TRUE(more.has_value());
         runs_as_its_model<sample, 5>(*more, static_cast<const catenae::unweighted*>(nullptr), five);
     }
@@ -471,7 +472,7 @@ namespace {
         // K-weighted in Q4.27 over the detector's copy, the second channel weighed a half.
         using kw            = catenae::biquad<q4_27, 2, 2>;
         const kw   k        = k_weighting<2>();
-        const auto weighted = catenae::agc<sample, 2, kw>::make(short_times(), {1.0, 0.5}, k);
+        const auto weighted = catenae::agc<sample, 2, kw>::from_spec(short_times(), {1.0, 0.5}, k);
         ASSERT_TRUE(weighted.has_value());
         runs_as_its_model<sample, 2>(*weighted, &k, equations_input<sample>());
     }
@@ -629,18 +630,18 @@ namespace {
     // @relation(CAT-AGC-011, CAT-AGC-050, scope=function)
     TYPED_TEST(agc_fixed, TheHarnessHolds) {
         using sample     = TypeParam;
-        const auto plain = catenae::agc<sample, 2>::make(short_times(), {1.0, 0.5});
+        const auto plain = catenae::agc<sample, 2>::from_spec(short_times(), {1.0, 0.5});
         ASSERT_TRUE(plain.has_value());
         EXPECT_TRUE(catenae_test::reset_ignores_storage(*plain));
         EXPECT_TRUE(catenae_test::counts_are_exact(*plain));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(*plain, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(*plain));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(*plain));
         using kw         = catenae::biquad<q4_27, 2, 2>;
-        const auto seven = catenae::agc<sample, 2, kw, 7>::make(short_times(), k_weighting<2>());
+        const auto seven = catenae::agc<sample, 2, kw, 7>::from_spec(short_times(), k_weighting<2>());
         ASSERT_TRUE(seven.has_value());
         EXPECT_TRUE(catenae_test::reset_ignores_storage(*seven));
         EXPECT_TRUE(catenae_test::counts_are_exact(*seven));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(*seven));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(*seven));
     }
 
     /// The output of `stage` over `x` in calls of the sizes `seed` draws, in place or not.
@@ -669,10 +670,10 @@ namespace {
         using sample                       = TypeParam;
         using kw                           = catenae::biquad<q4_27, 2, 2>;
         const std::vector<word<sample>> x  = words<sample>(bursts(2, {-30.0, -60.0, -10.0, -45.0}, 900, 300, 5));
-        const auto                      a  = catenae::agc<sample, 2>::make(short_times());
-        const auto                      b1 = catenae::agc<sample, 2, kw, 1>::make(short_times(), k_weighting<2>());
-        const auto                      b7 = catenae::agc<sample, 2, kw, 7>::make(short_times(), k_weighting<2>());
-        const auto                      b  = catenae::agc<sample, 2, kw>::make(short_times(), k_weighting<2>());
+        const auto                      a  = catenae::agc<sample, 2>::from_spec(short_times());
+        const auto                      b1 = catenae::agc<sample, 2, kw, 1>::from_spec(short_times(), k_weighting<2>());
+        const auto                      b7 = catenae::agc<sample, 2, kw, 7>::from_spec(short_times(), k_weighting<2>());
+        const auto                      b  = catenae::agc<sample, 2, kw>::from_spec(short_times(), k_weighting<2>());
         ASSERT_TRUE(a.has_value() && b1.has_value() && b7.has_value() && b.has_value());
         const std::vector<word<sample>> plain = output_of(*a, x, 1, false);
         EXPECT_TRUE(catenae_test::bit_equal(plain, output_of(*a, x, 2, true)));
@@ -688,7 +689,7 @@ namespace {
         using sample = TypeParam;
         using kw     = catenae::biquad<q4_27, 2, 2>;
         for (const int garbage : {0x00, 0xA5, 0xFF}) {
-            const auto stage = catenae::agc<sample, 2, kw>::make(short_times(), k_weighting<2>());
+            const auto stage = catenae::agc<sample, 2, kw>::from_spec(short_times(), k_weighting<2>());
             typename catenae::agc<sample, 2, kw>::state st;
             std::memset(&st, garbage, sizeof st);
             stage->reset(st);
@@ -711,7 +712,7 @@ namespace {
     // @relation(CAT-AGC-045, CAT-AGC-050, CAT-AGC-010, scope=function)
     TYPED_TEST(agc_fixed, SilenceFromRestMovesNothing) {
         using sample = TypeParam;
-        running<catenae::agc<sample, 2>> r(*catenae::agc<sample, 2>::make(short_times()));
+        running<catenae::agc<sample, 2>> r(*catenae::agc<sample, 2>::from_spec(short_times()));
         std::vector<word<sample>>        x(2 * 4800, word<sample>{0});
         for (int k = 0; k < 100; ++k) {
             r.run_all(x, 4800);
@@ -728,7 +729,7 @@ namespace {
     // @relation(CAT-AGC-045, CAT-AGC-DESIGN-004, scope=function)
     TEST(agc_fixed, TheGainMovesAtTheGateAndNotAUnitUnderIt) {
         using stage_t   = catenae::agc<q4_27, 1>;
-        const auto made = stage_t::make(instant_means(0.0, 0.0));
+        const auto made = stage_t::from_spec(instant_means(0.0, 0.0));
         ASSERT_TRUE(made.has_value());
         const i32 x = 2000; // 10^6 units
         for (const u64 gate : {u64{999999}, u64{1000000}, u64{1000001}}) {
@@ -751,7 +752,7 @@ namespace {
         using sample                       = TypeParam;
         const std::vector<word<sample>>  x = words<sample>(bursts(2, {-20.0, -0.1, -60.0}, 2000, 100, 3));
         running<catenae::agc<sample, 2>> r(
-            *catenae::agc<sample, 2>::make(short_times().with_max_gain_db(0.0).with_min_gain_db(0.0)));
+            *catenae::agc<sample, 2>::from_spec(short_times().with_max_gain_db(0.0).with_min_gain_db(0.0)));
         std::vector<word<sample>> y(x.size());
         r.run(x.data(), y.data(), x.size() / 2);
         EXPECT_TRUE(catenae_test::bit_equal(x, y));
@@ -762,7 +763,7 @@ namespace {
     template <typename S>
     void settles_exactly(const agc_spec& spec, double level_db, std::size_t frames) {
         using stage_t = catenae::agc<S, 1>;
-        running<stage_t> r(*stage_t::make(spec));
+        running<stage_t> r(*stage_t::from_spec(spec));
         model<1>         md{r.stage.design().numbers()};
         // A square wave: a constant power.
         std::vector<word<S>> x(4800);
@@ -803,7 +804,7 @@ namespace {
     template <typename S>
     double gain_times_missed(double attack, double release, double level_db, i32 from) {
         using stage_t = catenae::agc<S, 1>;
-        running<stage_t> r(*stage_t::make(instant_means(attack, release)));
+        running<stage_t> r(*stage_t::from_spec(instant_means(attack, release)));
         model<1>         md{r.stage.design().numbers()};
         r.st.gain             = from;
         r.st.applied          = catenae::detail::exp2_q4_27(from);
@@ -837,7 +838,7 @@ namespace {
         EXPECT_LE((gain_times_missed<sample>(12000.0, 1920.0, -8.0, twelve)), 1.0) << name_of<sample>();
         // With a time of 0 the gain is the gain asked for after one frame.
         using stage_t = catenae::agc<sample, 1>;
-        running<stage_t> r(*stage_t::make(instant_means(0.0, 0.0)));
+        running<stage_t> r(*stage_t::from_spec(instant_means(0.0, 0.0)));
         model<1>         md{r.stage.design().numbers()};
         word<sample>     v = raw<sample>(amp(-35.0));
         const i32        c = copy_of<sample>(v);
@@ -858,7 +859,7 @@ namespace {
         for (const double tau : times) {
             for (const bool rising : {true, false}) {
                 using stage_t = catenae::agc<sample, 1>;
-                running<stage_t> r(*stage_t::make(instant_means(tau, tau)));
+                running<stage_t> r(*stage_t::from_spec(instant_means(tau, tau)));
                 model<1>         md{r.stage.design().numbers()};
                 const double     level = rising ? -32.0 : -8.0;
                 r.st.gain              = rising ? 0 : twelve;
@@ -882,12 +883,13 @@ namespace {
         using sample = TypeParam;
         for (const double tau : {96.0, 2400.0}) {
             using stage_t = catenae::agc<sample, 1>;
-            running<stage_t> r(*stage_t::make(short_times().with_integration_frames(tau).with_gate_frames(tau / 4.0)));
-            model<1>         md{r.stage.design().numbers()};
-            const double     tm      = tau_q(md.n.mean_coefficient);
-            const double     tg      = tau_q(md.n.gate_coefficient);
-            double           worst_m = 0.0;
-            double           worst_q = 0.0;
+            running<stage_t> r(
+                *stage_t::from_spec(short_times().with_integration_frames(tau).with_gate_frames(tau / 4.0)));
+            model<1>     md{r.stage.design().numbers()};
+            const double tm      = tau_q(md.n.mean_coefficient);
+            const double tg      = tau_q(md.n.gate_coefficient);
+            double       worst_m = 0.0;
+            double       worst_q = 0.0;
             for (std::size_t n = 1; n <= static_cast<std::size_t>(3.0 * tau); ++n) {
                 word<sample> v = raw<sample>((n & 1u) != 0 ? amp(-20.0) : -amp(-20.0));
                 const i32    c = copy_of<sample>(v);
@@ -912,7 +914,7 @@ namespace {
         // From the least gain toward the most, the means instant, over 48000 frames at a release of
         // 150000: the rise is under the bound of tau_q, within 1e-5 dB.
         using stage_t = catenae::agc<sample, 1>;
-        running<stage_t> r(*stage_t::make(instant_means(12000.0, 150000.0)));
+        running<stage_t> r(*stage_t::from_spec(instant_means(12000.0, 150000.0)));
         const auto&      n = r.stage.design().numbers();
         r.st.gain          = n.min_gain;
         r.st.applied       = catenae::detail::exp2_q4_27(n.min_gain);
@@ -933,9 +935,9 @@ namespace {
     template <typename S>
     void stops(double gate_time, double integration, u64 gate_units, std::uint32_t seed) {
         using stage_t = catenae::agc<S, 1>;
-        auto n =
-            stage_t::design_type::make(short_times().with_gate_frames(gate_time).with_integration_frames(integration))
-                ->numbers();
+        auto n        = stage_t::design_type::from_spec(
+                     short_times().with_gate_frames(gate_time).with_integration_frames(integration))
+                     ->numbers();
         n.gate = gate_units;
         running<stage_t>     r(stage_t{stage_t::design_type::from_table(n)});
         noise                s(seed);
@@ -1004,7 +1006,7 @@ namespace {
     TYPED_TEST(agc_fixed, ADesignSetBetweenCalls) {
         using sample  = TypeParam;
         using stage_t = catenae::agc<sample, 1>;
-        running<stage_t>          r(*stage_t::make(instant_means(192.0, 192.0)));
+        running<stage_t>          r(*stage_t::from_spec(instant_means(192.0, 192.0)));
         std::vector<word<sample>> x(4000);
         for (std::size_t f = 0; f < x.size(); ++f) {
             x[f] = raw<sample>((f & 1u) != 0 ? amp(-32.0) : -amp(-32.0)); // asks for +12 dB
@@ -1014,7 +1016,7 @@ namespace {
         EXPECT_NEAR(gain_db(held), 12.0, 0.01); // q15 rounds the level by up to 0.004 dB
         // New limits of +6 dB: the gain falls inside them by the attack, frame by frame, and does
         // not jump.
-        r.stage.set_design(*stage_t::design_type::make(instant_means(192.0, 192.0).with_max_gain_db(6.0)));
+        r.stage.set_design(*stage_t::design_type::from_spec(instant_means(192.0, 192.0).with_max_gain_db(6.0)));
         word<sample> v = raw<sample>(amp(-32.0));
         r.run(&v, &v, 1);
         EXPECT_LT(r.st.gain, held);
@@ -1034,8 +1036,8 @@ namespace {
         std::vector<double> xd(x.size());
         std::transform(x.begin(), x.end(), xd.begin(), [](word<sample> v) { return value<sample>(v); });
         std::vector<word<sample>>        xs = x;
-        running<catenae::agc<sample, 2>> f(*catenae::agc<sample, 2>::make(short_times(), {1.0, 0.5}));
-        running<catenae::agc<double, 2>> d(*catenae::agc<double, 2>::make(short_times(), {1.0, 0.5}));
+        running<catenae::agc<sample, 2>> f(*catenae::agc<sample, 2>::from_spec(short_times(), {1.0, 0.5}));
+        running<catenae::agc<double, 2>> d(*catenae::agc<double, 2>::from_spec(short_times(), {1.0, 0.5}));
         double                           worst = 0.0;
         for (std::size_t at = 0; at < x.size() / 2; ++at) {
             f.run(xs.data() + at * 2, xs.data() + at * 2, 1);
@@ -1072,7 +1074,7 @@ namespace {
     TYPED_TEST(agc_fixed, TheNumbersAreTheSpecsRoundedOnce) {
         using sample        = TypeParam;
         const agc_spec spec = example::microphone_spec.with_reference_db(-0.691);
-        const auto     d    = catenae::agc_design<sample, 2>::make(spec, {1.0, 0.25});
+        const auto     d    = catenae::agc_design<sample, 2>::from_spec(spec, {1.0, 0.25});
         ASSERT_TRUE(d.has_value());
         const auto& n           = d->numbers();
         const auto  bits        = [](double db) { return static_cast<i32>(std::llround(db / k_bit_db * k_one)); };
@@ -1090,14 +1092,14 @@ namespace {
         EXPECT_EQ(n.weights[0], 16384u);
         EXPECT_EQ(n.weights[1], 4096u);
         // Every one 1 when none are given; a time of 0 a coefficient of 0.
-        const auto plain = catenae::agc_design<sample, 3>::make(spec.with_attack_frames(0.0));
+        const auto plain = catenae::agc_design<sample, 3>::from_spec(spec.with_attack_frames(0.0));
         ASSERT_TRUE(plain.has_value());
         EXPECT_EQ(plain->numbers().attack_coefficient, 0u);
         for (const std::uint16_t w : plain->numbers().weights) {
             EXPECT_EQ(w, 16384u);
         }
         // A gate from 2^62 units is held there: above every power.
-        const auto high = catenae::agc_design<sample, 1>::make(spec.with_gate_db(31.0));
+        const auto high = catenae::agc_design<sample, 1>::from_spec(spec.with_gate_db(31.0));
         ASSERT_TRUE(high.has_value());
         EXPECT_EQ(high->numbers().gate, u64{1} << 62u);
         // The numbers in the floating numbers' order, 48 bytes at two channels.
@@ -1115,41 +1117,41 @@ namespace {
             return !made.has_value() && made.error() == catenae::status::out_of_range;
         };
         // The most gain: its word at 4 bits from 24.0823996 dB.
-        EXPECT_TRUE(one::make(base.with_max_gain_db(24.0823)).has_value());
-        EXPECT_TRUE(refused(one::make(base.with_max_gain_db(24.0824))));
+        EXPECT_TRUE(one::from_spec(base.with_max_gain_db(24.0823)).has_value());
+        EXPECT_TRUE(refused(one::from_spec(base.with_max_gain_db(24.0824))));
         // The gate: its units round to 0 below half a unit.
-        EXPECT_TRUE(one::make(base.with_gate_db(-159.5)).has_value());
-        EXPECT_TRUE(refused(one::make(base.with_gate_db(-159.6))));
-        EXPECT_TRUE(two::make(base.with_gate_db(-156.5)).has_value());
-        EXPECT_TRUE(refused(two::make(base.with_gate_db(-156.6))));
-        EXPECT_TRUE(sixteen::make(base.with_gate_db(-147.45)).has_value());
-        EXPECT_TRUE(refused(sixteen::make(base.with_gate_db(-147.55))));
-        EXPECT_EQ(one::make(base.with_gate_db(-158.0))->numbers().gate, 1u); // made at one, up to 3.01 dB above it
+        EXPECT_TRUE(one::from_spec(base.with_gate_db(-159.5)).has_value());
+        EXPECT_TRUE(refused(one::from_spec(base.with_gate_db(-159.6))));
+        EXPECT_TRUE(two::from_spec(base.with_gate_db(-156.5)).has_value());
+        EXPECT_TRUE(refused(two::from_spec(base.with_gate_db(-156.6))));
+        EXPECT_TRUE(sixteen::from_spec(base.with_gate_db(-147.45)).has_value());
+        EXPECT_TRUE(refused(sixteen::from_spec(base.with_gate_db(-147.55))));
+        EXPECT_EQ(one::from_spec(base.with_gate_db(-158.0))->numbers().gate, 1u); // made at one, up to 3.01 dB above it
         // Less the reference.
-        EXPECT_TRUE(one::make(base.with_gate_db(-159.5 - 0.691).with_reference_db(-0.691)).has_value());
+        EXPECT_TRUE(one::from_spec(base.with_gate_db(-159.5 - 0.691).with_reference_db(-0.691)).has_value());
         // A weight: from 4 - 2^-15 its word is 65536; above 0 and below 2^-15 it is 0.
-        EXPECT_TRUE(one::make(base, {3.99996}).has_value());
-        EXPECT_TRUE(refused(one::make(base, {3.999969482421875})));
-        EXPECT_EQ(two::make(base, {1.0, 3.0517578125e-05})->numbers().weights[1], 1u); // 2^-15, held as 2^-14
-        EXPECT_EQ(two::make(base, {1.0, 4.57763671875e-05})->numbers().weights[1], 1u);
-        EXPECT_TRUE(refused(two::make(base, {1.0, 3.0e-05})));
-        EXPECT_TRUE(two::make(base, {1.0, 0.0}).has_value());
+        EXPECT_TRUE(one::from_spec(base, {3.99996}).has_value());
+        EXPECT_TRUE(refused(one::from_spec(base, {3.999969482421875})));
+        EXPECT_EQ(two::from_spec(base, {1.0, 3.0517578125e-05})->numbers().weights[1], 1u); // 2^-15, held as 2^-14
+        EXPECT_EQ(two::from_spec(base, {1.0, 4.57763671875e-05})->numbers().weights[1], 1u);
+        EXPECT_TRUE(refused(two::from_spec(base, {1.0, 3.0e-05})));
+        EXPECT_TRUE(two::from_spec(base, {1.0, 0.0}).has_value());
         // A time whose step rounds to 0 in Q0.32, past 2^33 frames.
-        EXPECT_EQ(one::make(base.with_release_frames(8.5e9))->numbers().release_coefficient, 0xFFFFFFFFu);
-        EXPECT_TRUE(refused(one::make(base.with_release_frames(8.6e9))));
-        EXPECT_TRUE(refused(one::make(base.with_integration_frames(8.6e9))));
+        EXPECT_EQ(one::from_spec(base.with_release_frames(8.5e9))->numbers().release_coefficient, 0xFFFFFFFFu);
+        EXPECT_TRUE(refused(one::from_spec(base.with_release_frames(8.6e9))));
+        EXPECT_TRUE(refused(one::from_spec(base.with_integration_frames(8.6e9))));
         // What double refuses, refused alike; and every invalid argument before any of these.
-        EXPECT_TRUE(refused(one::make(base.with_gate_db(-191.0))));
-        EXPECT_TRUE(refused(one::make(base.with_target_db(201.0))));
-        EXPECT_EQ(one::make(base.with_max_gain_db(30.0).with_min_gain_db(1.0)).error(),
+        EXPECT_TRUE(refused(one::from_spec(base.with_gate_db(-191.0))));
+        EXPECT_TRUE(refused(one::from_spec(base.with_target_db(201.0))));
+        EXPECT_EQ(one::from_spec(base.with_max_gain_db(30.0).with_min_gain_db(1.0)).error(),
                   catenae::status::invalid_argument);
-        EXPECT_EQ(one::make(base.with_max_gain_db(30.0), {-1.0}).error(), catenae::status::invalid_argument);
+        EXPECT_EQ(one::from_spec(base.with_max_gain_db(30.0), {-1.0}).error(), catenae::status::invalid_argument);
     }
 
     // @relation(CAT-AGC-DESIGN-008, scope=function)
     TEST(agc_fixed, ATableThatIsNotIsRefusedAtRunTime) {
         using design_t  = catenae::agc_design<q31, 2>;
-        const auto good = design_t::make(short_times())->numbers();
+        const auto good = design_t::from_spec(short_times())->numbers();
         EXPECT_TRUE(catenae::detail::agc_valid(good));
         auto       bad     = good;
         const auto refused = [](const catenae::agc_numbers<i32, 2>& n) {
@@ -1194,7 +1196,7 @@ namespace {
             double bound = 0.0;
             for (int i = -500; i <= 500; ++i) {
                 const double t = tau * (1.0 + 1e-3 * static_cast<double>(i) / 500.0);
-                const auto   d = catenae::agc_design<q31, 1>::make(short_times().with_release_frames(t));
+                const auto   d = catenae::agc_design<q31, 1>::from_spec(short_times().with_release_frames(t));
                 ASSERT_TRUE(d.has_value());
                 const double x   = t / 8589934592.0;
                 const double off = std::fabs(tau_q(d->numbers().release_coefficient) / t - 1.0);
@@ -1216,7 +1218,7 @@ namespace {
             double bound   = 0.0;
             for (int i = 0; i <= 1000; ++i) {
                 const double db = from + 1e-3 * static_cast<double>(i);
-                const auto   d  = design_t::make(short_times().with_gate_db(db));
+                const auto   d  = design_t::from_spec(short_times().with_gate_db(db));
                 const double u  = std::pow(10.0, db / 10.0) * std::ldexp(1.0, power_bits);
                 const double b  = -10.0 * std::log10(1.0 - 1.0 / (2.0 * u));
                 const double e  = std::fabs(10.0 * std::log10(static_cast<double>(d->numbers().gate) / u));
@@ -1229,13 +1231,13 @@ namespace {
                 "%.4f\n",
                 from, power_bits, worst, bound);
         };
-        sweep(catenae::agc_design<q31, 1>::make(short_times()).value(), -130.0, 52);
-        sweep(catenae::agc_design<q31, 2>::make(short_times()).value(), -130.0, 51);
-        sweep(catenae::agc_design<q31, 1>::make(short_times()).value(), -150.0, 52);
-        sweep(catenae::agc_design<q31, 2>::make(short_times()).value(), -150.0, 51);
+        sweep(catenae::agc_design<q31, 1>::from_spec(short_times()).value(), -130.0, 52);
+        sweep(catenae::agc_design<q31, 2>::from_spec(short_times()).value(), -130.0, 51);
+        sweep(catenae::agc_design<q31, 1>::from_spec(short_times()).value(), -150.0, 52);
+        sweep(catenae::agc_design<q31, 2>::from_spec(short_times()).value(), -150.0, 51);
         // Between half a unit and one, made at one: up to 3.01 dB above the gate asked.
         const double half = 10.0 * std::log10(0.5 / std::ldexp(1.0, 52)) + 1e-6;
-        EXPECT_EQ((catenae::agc_design<q31, 1>::make(short_times().with_gate_db(half))->numbers().gate), 1u);
+        EXPECT_EQ((catenae::agc_design<q31, 1>::from_spec(short_times().with_gate_db(half))->numbers().gate), 1u);
         EXPECT_NEAR(-half - 10.0 * std::log10(std::ldexp(1.0, 52)), 3.0103, 1e-4);
     }
 
@@ -1248,7 +1250,7 @@ namespace {
         const auto measure = [](auto stage_tag, double each_db, int power_bits) {
             using stage_t              = decltype(stage_tag);
             constexpr std::size_t ch   = running<stage_t>::channels;
-            const auto            made = stage_t::make(short_times().with_integration_frames(2400.0));
+            const auto            made = stage_t::from_spec(short_times().with_integration_frames(2400.0));
             running<stage_t>      r(*made);
             const double a = 1.0 - static_cast<double>(r.stage.design().numbers().mean_coefficient) / 4294967296.0;
             noise        s(19);
@@ -1276,9 +1278,9 @@ namespace {
                         "double's and %.2f over, of %.1f\n",
                         static_cast<unsigned>(ch), each_db, under, over, md);
         };
-        measure(catenae::agc<q4_27, 1>{*catenae::agc_design<q4_27, 1>::make(short_times())}, -150.0, 52);
-        measure(catenae::agc<q4_27, 2>{*catenae::agc_design<q4_27, 2>::make(short_times())}, -150.0, 51);
-        measure(catenae::agc<q4_27, 1>{*catenae::agc_design<q4_27, 1>::make(short_times())}, -140.0, 52);
+        measure(catenae::agc<q4_27, 1>{*catenae::agc_design<q4_27, 1>::from_spec(short_times())}, -150.0, 52);
+        measure(catenae::agc<q4_27, 2>{*catenae::agc_design<q4_27, 2>::from_spec(short_times())}, -150.0, 51);
+        measure(catenae::agc<q4_27, 1>{*catenae::agc_design<q4_27, 1>::from_spec(short_times())}, -140.0, 52);
     }
 
 #endif
@@ -1319,7 +1321,7 @@ namespace {
     template <typename S>
     running<catenae::agc<S, 1>> at_the_most(double most_db) {
         using stage_t = catenae::agc<S, 1>;
-        running<stage_t> r(*stage_t::make(instant_means(0.0, 0.0).with_max_gain_db(most_db)));
+        running<stage_t> r(*stage_t::from_spec(instant_means(0.0, 0.0).with_max_gain_db(most_db)));
         word<S>          v = raw<S>(amp(-45.0)); // asks for +25 dB
         r.run(&v, &v, 1);
         return r;
@@ -1376,12 +1378,12 @@ namespace {
         const agc_spec spec = short_times().with_integration_frames(4800.0).with_max_gain_db(0.0).with_min_gain_db(0.0);
         const double   pins[][2] = {{10.0, 0.0}, {11.0, -0.27}, {14.0, -1.57}, {15.99, -2.46}};
         for (const auto& pin : pins) {
-            running<catenae::agc<q4_27, 1, kw4>> f(
-                *catenae::agc<q4_27, 1, kw4>::make(spec, kw4{*catenae::k_weighting_design<q4_27>::make(48000.0)}));
-            running<catenae::agc<double, 1, kwd>> d(
-                *catenae::agc<double, 1, kwd>::make(spec, kwd{*catenae::k_weighting_design<double>::make(48000.0)}));
-            std::vector<i32>    x(48000);
-            std::vector<double> xd(x.size());
+            running<catenae::agc<q4_27, 1, kw4>>  f(*catenae::agc<q4_27, 1, kw4>::from_spec(
+                spec, kw4{*catenae::k_weighting_design<q4_27>::from_spec(catenae::loudness_spec{48000.0})}));
+            running<catenae::agc<double, 1, kwd>> d(*catenae::agc<double, 1, kwd>::from_spec(
+                spec, kwd{*catenae::k_weighting_design<double>::from_spec(catenae::loudness_spec{48000.0})}));
+            std::vector<i32>                      x(48000);
+            std::vector<double>                   xd(x.size());
             for (std::size_t i = 0; i < x.size(); ++i) {
                 x[i]  = raw<q4_27>(pin[0] * std::sin(2.0 * k_pi * 10000.0 * static_cast<double>(i) / 48000.0));
                 xd[i] = value<q4_27>(x[i]);
@@ -1405,10 +1407,10 @@ namespace {
     TEST(agc_fixed, ASteadyProgrammeAtItsTargetInQ427) {
         using kw         = catenae::biquad<q4_27, 2, 2>;
         using meter_t    = catenae::loudness_meter<double, 2, 960, 5>;
-        const auto meter = meter_t::make(48000.0);
+        const auto meter = meter_t::from_spec(catenae::loudness_spec{48000.0});
         ASSERT_TRUE(meter.has_value());
         running<catenae::agc<q4_27, 2, kw>> r(
-            *catenae::agc<q4_27, 2, kw>::make(example::programme_spec, k_weighting<2>()));
+            *catenae::agc<q4_27, 2, kw>::from_spec(example::programme_spec, k_weighting<2>()));
         auto                st = std::make_unique<typename meter_t::state>(typename meter_t::state{});
         std::vector<i32>    x(2 * 4800);
         std::vector<double> y(x.size());

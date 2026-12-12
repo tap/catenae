@@ -36,7 +36,7 @@
 /// |             | rows and of the goal; each channel's histories                                                   |
 /// | Rest        | at its filter with no ramp running and the histories empty, by `reset`, not zero                 |
 /// | Workspace   | none                                                                                             |
-/// | Arithmetic  | `biquad`'s in S: a ramp's frames one at a time, the rest in blocks                               |
+/// | Arithmetic  | `biquad`'s in S: a ramp's frames one at a time, the rest in one run                              |
 /// | Ramp        | linear, each row `goal - step x frames left`, one count for every coefficient; fixed, in         |
 /// |             | integers at the larger gain shift, the last joint's history taken to it and back                 |
 /// | Overflow    | fixed: `biquad`'s, `unchecked` or `saturates`, at the joints and where a history is taken up     |
@@ -66,7 +66,6 @@
 #define CATENAE_RAMPED_BIQUAD_H
 
 #include "catenae/biquad.h"
-#include "catenae/detail/with.h"
 #include "catenae/stage.h"
 
 CATENAE_BEGIN_NAMESPACE
@@ -84,8 +83,8 @@ struct ramped_biquad_design {
 
     /// One section from the cookbook with a ramp of `frames`, or the designer's status. Outside
     /// the audio path.
-    static expected<ramped_biquad_design, status> make(const biquad_spec& spec, std::uint32_t frames) noexcept {
-        const expected<filter_type, status> designed = filter_type::make(spec);
+    static expected<ramped_biquad_design, status> from_spec(const biquad_spec& spec, std::uint32_t frames) noexcept {
+        const expected<filter_type, status> designed = filter_type::from_spec(spec);
         if (!designed) {
             return unexpected(designed.error());
         }
@@ -94,12 +93,12 @@ struct ramped_biquad_design {
 
     /// A copy with this `filter`.
     constexpr ramped_biquad_design with_filter(const filter_type& value) const noexcept {
-        return detail::with(*this, &ramped_biquad_design::filter, value);
+        return with(*this, &ramped_biquad_design::filter, value);
     }
 
     /// A copy with this `ramp_frames`.
     constexpr ramped_biquad_design with_ramp_frames(std::uint32_t value) const noexcept {
-        return detail::with(*this, &ramped_biquad_design::ramp_frames, value);
+        return with(*this, &ramped_biquad_design::ramp_frames, value);
     }
 };
 
@@ -179,10 +178,10 @@ class ramped_biquad : public one_to_one {
     explicit constexpr ramped_biquad(const design_type& design) noexcept
     : m_design(design) {}
 
-    /// The stage of the design `design_type::make(spec, ramp_frames)` makes, one section from the
+    /// The stage of the design `design_type::from_spec(spec, ramp_frames)` makes, one section from the
     /// cookbook, or the designer's status. Outside the audio path.
-    static expected<ramped_biquad, status> make(const biquad_spec& spec, std::uint32_t ramp_frames) noexcept {
-        return detail::made<ramped_biquad>(design_type::make(spec, ramp_frames));
+    static expected<ramped_biquad, status> from_spec(const biquad_spec& spec, std::uint32_t ramp_frames) noexcept {
+        return made<ramped_biquad>(design_type::from_spec(spec, ramp_frames));
     }
 
     /// The filter and the ramp's length, as configured.
@@ -241,7 +240,7 @@ class ramped_biquad : public one_to_one {
         if (ramping > 0) {
             ramp(st, in.data(), ramping, out.data());
         }
-        // The rest is at the filter: `biquad`'s block kernel, on the histories the ramp left.
+        // The rest is at the filter: `biquad`'s kernel over a run, on the histories the ramp left.
         if constexpr (k_fixed) {
             detail::biquad_fixed_block<value_type, Sections, Ch, k_saturating>(
                 rows, k, st.z.data(), in.data() + ramping * Ch, frames - ramping, out.data() + ramping * Ch);

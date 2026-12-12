@@ -41,7 +41,7 @@ namespace {
     TYPED_TEST_SUITE(async_channels, formats, );
 
     // One channel of five carries a 1 kHz sine at 0.4 and the others silence, each channel in
-    // turn, 0.1 s in 8-frame blocks at +200 ppm: the tone comes out on its own channel and every
+    // turn, 0.1 s in 8-frame buffers at +200 ppm: the tone comes out on its own channel and every
     // frame of the others is exactly zero, in float as in q15 (a sum of zeros has no rounding).
     // @relation(CAT-ASYNC-RESAMPLER-008, scope=function)
     TYPED_TEST(async_channels, ASilentChannelStaysSilentBesideATone) {

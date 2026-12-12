@@ -94,7 +94,7 @@ namespace detail {
         using coefficient_type                  = std::conditional_t<std::is_floating_point<V>::value, V, std::int32_t>;
         using table_type                        = std::array<biquad_row<coefficient_type>, k_sections>;
 
-        static constexpr table_type make() noexcept {
+        static constexpr table_type build() noexcept {
             table_type t{};
             for (std::size_t i = 0; i < k_sections; ++i) {
                 for (std::size_t j = 0; j < 5; ++j) {
@@ -110,7 +110,7 @@ namespace detail {
             return t;
         }
 
-        static constexpr table_type k_value = make();
+        static constexpr table_type k_value = build();
     };
 
     /// The FIR's taps in storage V: the first half quantized with its sum preserved, then
@@ -122,7 +122,7 @@ namespace detail {
         using coeff      = typename sample_traits<V>::coeff;
         using table_type = std::array<coeff, k_taps>;
 
-        static constexpr table_type make() noexcept {
+        static constexpr table_type build() noexcept {
             std::array<double, k_taps / 2> half{};
             for (std::size_t i = 0; i < k_taps / 2; ++i) {
                 half[i] = Design::taps[i];
@@ -137,7 +137,7 @@ namespace detail {
             return t;
         }
 
-        static constexpr table_type k_value = make();
+        static constexpr table_type k_value = build();
     };
 
     /// The design a form runs: the Chebyshev II, or the FIR (Q15's own row at 70 dB).

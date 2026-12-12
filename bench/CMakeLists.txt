@@ -53,7 +53,7 @@ endfunction()
 catenae_add_icount(version icount/version_main.cpp DEFINITIONS CATENAE_ICOUNT_BRACKET=0)
 catenae_add_icount(callmax_version icount/version_main.cpp DEFINITIONS CATENAE_ICOUNT_BRACKET=1)
 
-# The guide's "Stages and chains": the strip of examples/strip.h as a chain, and as virtual
+# The guide's "Stages and chains": the strip of examples/channel_strip.h as a chain, and as virtual
 # nodes joined at run time (examples/run_time_graph.h), the strawman built here from its source.
 catenae_add_icount(strip_chain icount/strip_main.cpp DEFINITIONS CATENAE_STRIP_GRAPH=0)
 catenae_add_icount(strip_graph icount/strip_main.cpp DEFINITIONS CATENAE_STRIP_GRAPH=1)
@@ -140,14 +140,14 @@ if(NOT _catenae_bare_metal)
         set_tests_properties(bench.${_tname} PROPERTIES LABELS bench)
     endforeach()
 endif()
-# What one recursive make() costs, the worst single call (QEMU keys only): its card's numbers.
+# What one recursive from_spec() costs, the worst single call (QEMU keys only): its card's numbers.
 catenae_add_icount(callmax_design_cookbook icount/design_main.cpp DEFINITIONS CATENAE_DESIGN_SECTIONS=0)
 foreach(_order IN ITEMS 2 4 8 16)
     math(EXPR _sections "${_order} / 2")
     catenae_add_icount(callmax_design_butterworth_${_order} icount/design_main.cpp
                        DEFINITIONS CATENAE_DESIGN_SECTIONS=${_sections})
 endforeach()
-# CS's: svf_design's make() in float and in double, checked by a tolerance (design_main.cpp).
+# CS's: svf_design's from_spec() in float and in double, checked by a tolerance (design_main.cpp).
 # Where a design's value() is not inlined (MinSizeRel) its check stays; the library's handler
 # traps.
 catenae_add_icount(callmax_design_svf icount/design_main.cpp DEFINITIONS CATENAE_DESIGN_SVF=1)
@@ -166,6 +166,24 @@ foreach(_count IN ITEMS short:0 sharp:1 lowest:2)
     catenae_add_icount(callmax_design_svf_count_${_cname} icount/design_main.cpp
                        DEFINITIONS CATENAE_DESIGN_SVF=2 CATENAE_DESIGN_COUNT=${_cid} CATENAE_DESIGN_T=catenae::q31)
     target_link_libraries(catenae_icount_callmax_design_svf_count_${_cname} PRIVATE catenae::trap_handler)
+endforeach()
+# CC's: svf_controlled_design's from_spec() over a range, in float, double and q31, and the q31 count
+# alone over the three ranges that reach up from the count's rows above.
+catenae_add_icount(callmax_design_svf_ranged icount/design_main.cpp DEFINITIONS CATENAE_DESIGN_SVF=3)
+catenae_add_icount(callmax_design_svf_ranged_double icount/design_main.cpp
+                   DEFINITIONS CATENAE_DESIGN_SVF=3 CATENAE_DESIGN_T=double)
+catenae_add_icount(callmax_design_svf_ranged_q31 icount/design_main.cpp
+                   DEFINITIONS CATENAE_DESIGN_SVF=3 CATENAE_DESIGN_T=catenae::q31)
+foreach(_scenario IN ITEMS callmax_design_svf_ranged callmax_design_svf_ranged_double callmax_design_svf_ranged_q31)
+    target_link_libraries(catenae_icount_${_scenario} PRIVATE catenae::trap_handler)
+endforeach()
+foreach(_count IN ITEMS short:0 sharp:1 lowest:2)
+    string(REPLACE ":" ";" _parts "${_count}")
+    list(GET _parts 0 _cname)
+    list(GET _parts 1 _cid)
+    catenae_add_icount(callmax_design_svf_ranged_count_${_cname} icount/design_main.cpp
+                       DEFINITIONS CATENAE_DESIGN_SVF=4 CATENAE_DESIGN_COUNT=${_cid} CATENAE_DESIGN_T=catenae::q31)
+    target_link_libraries(catenae_icount_callmax_design_svf_ranged_count_${_cname} PRIVATE catenae::trap_handler)
 endforeach()
 # CS's: the state-variable filter at 1, 2 and 4 sections in float, steady and ramping; its
 # design's value() and its run's checks as the design's above.
@@ -192,6 +210,35 @@ foreach(_sections IN ITEMS 1 2 4)
                                    CATENAE_SVF_FIXED=1)
     target_link_libraries(catenae_icount_svf_jump_q31_${_sections} PRIVATE catenae::trap_handler)
 endforeach()
+# CC's: svf's cutoff at signal rate (svf_control_main.cpp): a slow control, a fast one and one at
+# rest, at 1, 2 and 8 channels in float, q31 and q15, and one long ramp of the designed filter in
+# float and q31 beside them.
+foreach(_format IN ITEMS f32,float,0 q31,catenae::q31,1 q15,catenae::q15,1)
+    string(REPLACE "," ";" _parts "${_format}")
+    list(GET _parts 0 _fname)
+    list(GET _parts 1 _ftype)
+    list(GET _parts 2 _ffixed)
+    foreach(_channels IN ITEMS 1 2 8)
+        set(_kinds slow:0 fast:1 rest:2)
+        if(NOT _fname STREQUAL "q15")
+            list(APPEND _kinds long_ramp:3)
+        endif()
+        foreach(_kind IN LISTS _kinds)
+            string(REPLACE ":" ";" _kparts "${_kind}")
+            list(GET _kparts 0 _kname)
+            list(GET _kparts 1 _kid)
+            if(_kid EQUAL 3)
+                set(_scenario svf_long_ramp_${_fname}_${_channels})
+            else()
+                set(_scenario svf_ctl_${_kname}_${_fname}_${_channels})
+            endif()
+            catenae_add_icount(${_scenario} icount/svf_control_main.cpp
+                               DEFINITIONS CATENAE_SVF_CONTROL_KIND=${_kid} CATENAE_SVF_CONTROL_T=${_ftype}
+                                           CATENAE_SVF_CONTROL_FIXED=${_ffixed} CATENAE_SVF_CONTROL_CH=${_channels})
+            target_link_libraries(catenae_icount_${_scenario} PRIVATE catenae::trap_handler)
+        endforeach()
+    endforeach()
+endforeach()
 # C6's: the same designs in q31, their L-infinity scaling and Q2.30 rounding included.
 catenae_add_icount(callmax_design_q31_cookbook icount/design_main.cpp
                    DEFINITIONS CATENAE_DESIGN_SECTIONS=0 CATENAE_DESIGN_T=catenae::q31)
@@ -202,7 +249,7 @@ foreach(_order IN ITEMS 2 4 8 16)
 endforeach()
 
 # The FIR family (C3): the 63-tap low-pass of examples/fir_tables.h in float, double, Q15 and
-# Q31 (the guide's "What arithmetic costs"); and what one FIR make() costs, the worst single
+# Q31 (the guide's "What arithmetic costs"); and what one FIR from_spec() costs, the worst single
 # call (QEMU keys only): its card's numbers.
 foreach(_format IN ITEMS f32:0 f64:1 q15:2 q31:3)
     string(REPLACE ":" ";" _parts "${_format}")
@@ -229,7 +276,7 @@ foreach(_kind IN ITEMS overdrive:0 up2_f32:1 down2_f32:2 up2_q15:3 down2_q15:4 u
 endforeach()
 
 # The dynamics family (C3): each stage of examples/dynamics_tables.h alone and the strip, in
-# float; and what one dynamics make() costs, the worst single call (QEMU keys only).
+# float; and what one dynamics from_spec() costs, the worst single call (QEMU keys only).
 foreach(_kind IN ITEMS compressor_f32:0 expander_f32:1 limiter_f32:2 dynamics:3 dynamics_q31:4)
     string(REPLACE ":" ";" _parts "${_kind}")
     list(GET _parts 0 _kname)
@@ -250,7 +297,7 @@ endforeach()
 # C6's: gain and mix in q31, each ramping when it changes.
 catenae_add_icount(gain_mix_q31 icount/gain_mix_main.cpp)
 # The generators (D55): a tone, white noise and pink noise at the head of a chain, and
-# examples/test_signals.h's pilot under a programme, in float; and what the pink noise's make()
+# examples/test_signals.h's pilot under a programme, in float; and what the pink noise's from_spec()
 # costs, the worst single call (guide: Test signals).
 foreach(_kind IN ITEMS tone_f32:0 noise_f32:1 pink_noise_f32:2 pilot_f32:3 callmax_design_pink_noise:4)
     string(REPLACE ":" ";" _parts "${_kind}")
@@ -282,8 +329,42 @@ foreach(_scenario IN LISTS _catenae_control_scenarios)
     endif()
 endforeach()
 
+# The units' stages (D61): octaves_to_frequency in float and in Q7.24, a frequency in q31, and
+# offset in Q7.24, each a chain of one over a mono control.
+foreach(_kind IN ITEMS octaves_f32:0 octaves_q7_24:1 offset_q7_24:2)
+    string(REPLACE ":" ";" _parts "${_kind}")
+    list(GET _parts 0 _kname)
+    list(GET _parts 1 _kid)
+    catenae_add_icount(${_kname} icount/octaves_main.cpp DEFINITIONS CATENAE_OCTAVES_KIND=${_kid})
+endforeach()
+
+# The oscillator (D62): each shape free, under a frequency control and synced to a phasor, at 440
+# and 7040 Hz of 48 kHz, stereo in float; and the saw at twice the rate into down2.
+set(_catenae_oscillator_kinds)
+set(_catenae_oscillator_id 0)
+foreach(_hz IN ITEMS 440 7040)
+    foreach(_mode IN ITEMS free fm sync)
+        foreach(_shape IN ITEMS saw pulse triangle sine)
+            if(_mode STREQUAL "free")
+                list(APPEND _catenae_oscillator_kinds oscillator_${_shape}_${_hz}_f32:${_catenae_oscillator_id})
+            else()
+                list(APPEND _catenae_oscillator_kinds oscillator_${_shape}_${_mode}_${_hz}_f32:${_catenae_oscillator_id})
+            endif()
+            math(EXPR _catenae_oscillator_id "${_catenae_oscillator_id} + 1")
+        endforeach()
+    endforeach()
+endforeach()
+list(APPEND _catenae_oscillator_kinds oscillator_twice_f32:24)
+foreach(_kind IN LISTS _catenae_oscillator_kinds)
+    string(REPLACE ":" ";" _parts "${_kind}")
+    list(GET _parts 0 _kname)
+    list(GET _parts 1 _kid)
+    catenae_add_icount(${_kname} icount/oscillator_main.cpp DEFINITIONS CATENAE_OSCILLATOR_KIND=${_kid})
+    target_link_libraries(catenae_icount_${_kname} PRIVATE catenae::trap_handler)
+endforeach()
+
 # The leveler (D59): agc<float, 2> unweighted and K-weighted, at examples/leveling_tables.h's
-# programme, and agc<q31, 1> at its microphone's; and what its make() costs, the worst single
+# programme, and agc<q31, 1> at its microphone's; and what its from_spec() costs, the worst single
 # call, in float and in q31 (QEMU keys only).
 foreach(_kind IN ITEMS agc_f32:0 agc_k_f32:1 agc_q31:2)
     string(REPLACE ":" ";" _parts "${_kind}")
@@ -298,7 +379,7 @@ catenae_add_icount(callmax_design_q31_agc icount/dynamics_design_main.cpp
 
 # The FFT FIR (C4): the 255-tap low-pass of examples/long_filter.h by fast convolution in a
 # callback, the same taps frame by frame, the worst single callback, and what the spectrum's
-# make() costs (QEMU keys only for the last two).
+# from_spec() costs (QEMU keys only for the last two).
 foreach(_kind IN ITEMS fft_fir_f32:0:0 fir_f32_255:1:0 callmax_fft_fir_f32:0:1 callmax_design_fft_fir_f32_255:2:0
                       fft_fir_q31:3:0 callmax_fft_fir_q31:3:1)
     string(REPLACE ":" ";" _parts "${_kind}")
@@ -311,7 +392,7 @@ foreach(_kind IN ITEMS fft_fir_f32:0:0 fir_f32_255:1:0 callmax_fft_fir_f32:0:1 c
 endforeach()
 
 # The analyzers (C5): the stereo bus's meters of examples/meters.h in float, and peak, RMS and
-# correlation in Q15 and Q31; and what the peak programme meter's make() costs (QEMU keys only).
+# correlation in Q15 and Q31; and what the peak programme meter's from_spec() costs (QEMU keys only).
 foreach(_kind IN ITEMS meters_f32:0 meters_q15:1 meters_q31:2 ppm_q31:3)
     string(REPLACE ":" ";" _parts "${_kind}")
     list(GET _parts 0 _kname)
@@ -321,7 +402,7 @@ foreach(_kind IN ITEMS meters_f32:0 meters_q15:1 meters_q31:2 ppm_q31:3)
 endforeach()
 catenae_add_icount(callmax_design_ppm icount/ppm_design_main.cpp)
 # Loudness and true peak (C5): the programme meters of examples/loudness.h in float, and true peak
-# in Q15 and Q31; and what the K-weighting's make() costs (QEMU keys only).
+# in Q15 and Q31; and what the K-weighting's from_spec() costs (QEMU keys only).
 foreach(_kind IN ITEMS loudness_f32:0 true_peak_q15:1 true_peak_q31:2 loudness_q31:3)
     string(REPLACE ":" ";" _parts "${_kind}")
     list(GET _parts 0 _kname)
@@ -402,7 +483,7 @@ function(catenae_add_probe set source)
 endfunction()
 
 catenae_add_probe(version probe/version_probe.cpp)
-# C1's: the example chain (examples/strip.h), whose memory, start-up and stack are pinned; the
+# C1's: the example chain (examples/channel_strip.h), whose memory, start-up and stack are pinned; the
 # same strip as a desktop program writes it, one object on the heap, which the guide's "Where
 # memory lives" measures against it; and every C1 stage in one float path, the link-stage
 # gate's first probe image.
@@ -466,7 +547,14 @@ catenae_add_probe(svf probe/svf_probe.cpp)
 # either core. The gate's image alone until the canceller's ratchet and ceilings are recorded (its
 # design's 12.9).
 catenae_add_probe(canceller probe/canceller_probe.cpp)
-foreach(_probe IN ITEMS rational iir bridge iir_thirdband svf_float_designer svf canceller)
+# CC's: a tone made a control of octaves by gain and offset and taken to a frequency, in float.
+catenae_add_probe(octaves probe/octaves_probe.cpp)
+# And the filter whose cutoff is that control, examples/lfo_sweep.h's from its table.
+catenae_add_probe(svf_control probe/svf_control_probe.cpp)
+# D62's: a voice, a synced saw under a frequency control from a phasor, and a free pulse, in
+# float, their designs constants.
+catenae_add_probe(oscillator probe/oscillator_probe.cpp)
+foreach(_probe IN ITEMS rational iir bridge iir_thirdband svf_float_designer svf svf_control canceller)
     target_include_directories(catenae_probe_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
     target_include_directories(catenae_stack_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
     target_link_libraries(catenae_probe_${_probe} PRIVATE catenae::trap_handler) # as the workloads above
@@ -582,6 +670,20 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
     add_test(NAME link_gate.CancellerImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_canceller>)
+    add_test(NAME link_gate.OctavesImageHasNoSoftwareDouble
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
+                     $<TARGET_FILE:catenae_probe_octaves>)
+    add_test(NAME link_gate.SvfControlImageHasNoSoftwareDouble
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
+                     $<TARGET_FILE:catenae_probe_svf_control>)
+    # CAT-OSCILLATOR-017: a float voice whose designs are constants links no software double; an
+    # oscillator whose design is made at run time links what realises its frequency, where double
+    # is software.
+    add_test(NAME link_gate.OscillatorImageHasNoSoftwareDouble
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
+                     $<TARGET_FILE:catenae_probe_oscillator>)
+    add_executable(catenae_gate_oscillator_retuned link_gate/oscillator_retuned.cpp)
+    target_link_libraries(catenae_gate_oscillator_retuned PRIVATE catenae_bench_support catenae::trap_handler)
     # CAT-FFT-012: the images whose transforms are constant plans at powers of two (the spectral
     # gate's, the long filter's) hold no symbol of the transform at the lengths with a factor 3 or
     # 5; the fft probe, whose plan made at run time reaches either, holds it, which shows the
@@ -606,6 +708,9 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
         add_test(NAME link_gate.SoftwareDoubleIsRefused
                  COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py --expect-refusal
                          $<TARGET_FILE:catenae_gate_with_double>)
+        add_test(NAME link_gate.AnOscillatorRetunedAtRunTimeLinksSoftwareDouble
+                 COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py --expect-refusal
+                         $<TARGET_FILE:catenae_gate_oscillator_retuned>)
     endif()
     get_property(_gate_tests DIRECTORY PROPERTY TESTS)
     list(FILTER _gate_tests INCLUDE REGEX "^link_gate[.]")

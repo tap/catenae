@@ -1,0 +1,69 @@
+[DOCUMENT]
+TITLE: offset
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``offset`` (``include/catenae/offset.h``) promises: a value added to every sample, saturating
+in fixed point, so a chain that makes a control sets its centre.
+<<<
+
+[REQUIREMENT]
+UID: CAT-OFFSET-001
+TITLE: The sum
+KIND: Promise
+WHEN: A sample x of any channel passes an ``offset<S, Ch>`` whose design's value is v.
+THEN: >>>
+It is x + v: in float and double the type's own sum, rounded once; in q15, q31, Q4.27 and Q7.24 the
+exact sum of the two words, saturated at the format's limits.
+<<<
+RATIONALE: >>>
+The value is in the samples' own format, so in fixed point the sum is of two integers of one
+binary point, exact in 64 bits before its one saturation.
+<<<
+
+[REQUIREMENT]
+UID: CAT-OFFSET-002
+TITLE: The design
+KIND: Promise
+WHEN: An ``offset`` is made from a value or from an ``offset_design<S>``, and a design is set.
+THEN: >>>
+``design()`` returns the design it was made from or last given, ``with_value()`` changes the value
+alone, and a design set between calls is added from the next frame.
+<<<
+RATIONALE: >>>
+It is configured as every stage whose parameters can change is, by one design and its setter.
+<<<
+
+[REQUIREMENT]
+UID: CAT-OFFSET-003
+TITLE: A stage of no memory
+KIND: Promise
+WHEN: An ``offset`` runs in any split into calls, in place or from one buffer to another.
+THEN: >>>
+Its output is the same, bit for bit, whatever the split; it has no state, latency or tail, and it
+takes only float, double, q15, q31, Q4.27 and Q7.24.
+<<<
+RATIONALE: >>>
+Each sample's sum reads that sample and the design alone.
+<<<
+
+[REQUIREMENT]
+UID: CAT-OFFSET-004
+TITLE: A step, and a sum past the limits
+KIND: Limit
+WHEN: A new value is set while a signal runs, or a fixed-point sum passes its format's limits.
+THEN: >>>
+The output steps by the difference of the two values at the next frame, with no ramp; and a sum
+past a fixed format's largest or smallest word is that word, so a signal held there is flat until
+it returns.
+<<<
+RATIONALE: >>>
+It is a stage for a control, whose value a caller sets where it means a step; an audio signal that
+must not click takes its offset ramped elsewhere. Saturation is the fixed formats' answer to a sum
+they cannot hold, where wrapping would invert it.
+<<<

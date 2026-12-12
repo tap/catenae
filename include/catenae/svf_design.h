@@ -5,7 +5,7 @@
 /// A design holds each section's row (`g`, `k` and three mixes) with the two numbers a frame
 /// derives from it, and the numbers its stage reports. It is made by a designer that works in the
 /// stage's type: a `float` design is made without one operation in `double`, so a sweep, a series
-/// of `make()` calls, costs single precision on a core that has no more. The filter is Simper's, by
+/// of `from_spec()` calls, costs single precision on a core that has no more. The filter is Simper's, by
 /// trapezoidal integration; eight of its responses are the cookbook's (Bristow-Johnson, "Cookbook
 /// formulae for audio EQ biquad filter coefficients"): `lowpass`, `highpass`, `bandpass` (of skirt
 /// gain: its peak is Q), `notch`, `allpass`, `bell` (the peaking EQ), `low_shelf` and `high_shelf`
@@ -26,23 +26,23 @@
 /// deviation is its largest departure over 67 points about the corner, the points the design knows
 /// and the band's edges, the band within 3.08 dB of the largest gain. `from_table()` derives `a1`
 /// and `a2` and checks the words finite, `g` and `k` in bounds and the damping: a failing table
-/// does not initialise a constant, and at run time reaches the handler. `make()` is compiled with
+/// does not initialise a constant, and at run time reaches the handler. `from_spec()` is compiled with
 /// contraction off; `from_table()` at run time derives `a1` under its caller's flags, where a fused
 /// multiply-add can move its last bit. In q15, q31 and Q4.27 the mixes the formulas make 0, 1, -1 or
 /// -2 are those words exactly, and `a1` is a quotient and a Newton step, never above the exact
 /// reciprocal and within 1.001 of its last bit below; the exact tail is the frames each state takes
 /// from its limit to a 1,024th of the sample's last bit, and the residue bounds where the roundings
 /// leave zero input, 0 in q31 and Q4.27 and in q15 3 to 348 of its last bit at 1e-4 of the rate.
-/// It assumes nothing of its caller but that `make()` is called outside the audio path.
+/// It assumes nothing of its caller but that `from_spec()` is called outside the audio path.
 ///
-/// `make()` runs on the caller's stack. On the Cortex-M33 its worst call (Bench run 47618714793),
+/// `from_spec()` runs on the caller's stack. On the Cortex-M33 its worst call (Bench run 47618714793),
 /// a low-pass of four sections at 0.2, is 50,008 instructions in float and 1,625,288 in double,
 /// which that core computes in software; four sections take 884 B of stack in float and 1,516 B in
 /// double. `biquad_design`'s cookbook section takes 28.2 M there.
 ///
 /// | Contract    |                                                                                                    |
 /// |-------------|----------------------------------------------------------------------------------------------------|
-/// | A design    | `svf_design<S, Sections>`, Sections 1, 2 or 4, made by `make()` or `from_table()` only             |
+/// | A design    | `svf_design<S, Sections>`, Sections 1, 2 or 4, made by `from_spec()` or `from_table()` only        |
 /// | Responses   | ten: the cookbook's eight, `peak` and `morph`                                                      |
 /// | One section | the spec's `q`, 1/16 to 100; `resonance` is not read                                               |
 /// | Two or four | the Butterworth Qs of their order, sharpest last, the last 1/Q by `1 - resonance`; `q` not read    |
@@ -50,9 +50,9 @@
 /// | Rejects     | `invalid_argument`, `out_of_range`, and `unsupported` for a bell or a shelf at two or four         |
 /// | Damping     | both makers refuse words whose `1 - a1 - g a2`, exactly, is not above 0 and within 1/8 of `k a2`   |
 /// | Latency     | the group delay at the response's reference, and its largest departure over the card's points      |
-/// | Table       | `from_table(rows, numbers, ramp_frames)`, checked as `make()` checks; `check::table_rejected`      |
+/// | Table       | `from_table(rows, numbers, ramp_frames)`, checked as `from_spec()` checks; `check::table_rejected` |
 /// | Formats     | float and double; q15, q31 and Q4.27 made in float, rounded to the words, their sums counted       |
-/// | Contraction | `make()` is compiled with it off; `from_table()` derives `a1` under its caller's flags             |
+/// | Contraction | `from_spec()` is compiled with it off; `from_table()` derives `a1` under its caller's flags        |
 /// | Limits      | a cascade's other responses; a morph's level between stops; a boost's latency; long tails          |
 ///
 /// Its requirements, @reqref{CAT-SVF-DESIGN-001} to @reqref{CAT-SVF-DESIGN-030}, are in
@@ -72,12 +72,12 @@
 
 #include "catenae/check.h"
 #include "catenae/detail/svf_kernel.h"
-#include "catenae/detail/with.h"
 #include "catenae/expected.h"
 #include "catenae/namespace.h"
 #include "catenae/sample_format.h"
 #include "catenae/span.h"
 #include "catenae/stage_traits.h"
+#include "catenae/with.h"
 
 CATENAE_BEGIN_NAMESPACE
 
@@ -113,37 +113,37 @@ struct svf_spec {
 
     /// A copy with this `response`.
     constexpr svf_spec with_response(svf_response value) const noexcept {
-        return detail::with(*this, &svf_spec::response, value);
+        return with(*this, &svf_spec::response, value);
     }
 
     /// A copy with this `frequency`.
     constexpr svf_spec with_frequency(real value) const noexcept {
-        return detail::with(*this, &svf_spec::frequency, value);
+        return with(*this, &svf_spec::frequency, value);
     }
 
     /// A copy with this `q`.
     constexpr svf_spec with_q(real value) const noexcept {
-        return detail::with(*this, &svf_spec::q, value);
+        return with(*this, &svf_spec::q, value);
     }
 
     /// A copy with this `resonance`.
     constexpr svf_spec with_resonance(real value) const noexcept {
-        return detail::with(*this, &svf_spec::resonance, value);
+        return with(*this, &svf_spec::resonance, value);
     }
 
     /// A copy with this `position`.
     constexpr svf_spec with_position(real value) const noexcept {
-        return detail::with(*this, &svf_spec::position, value);
+        return with(*this, &svf_spec::position, value);
     }
 
     /// A copy with this `gain_db`.
     constexpr svf_spec with_gain_db(real value) const noexcept {
-        return detail::with(*this, &svf_spec::gain_db, value);
+        return with(*this, &svf_spec::gain_db, value);
     }
 
     /// A copy with this `ramp_frames`.
     constexpr svf_spec with_ramp_frames(std::uint32_t value) const noexcept {
-        return detail::with(*this, &svf_spec::ramp_frames, value);
+        return with(*this, &svf_spec::ramp_frames, value);
     }
 };
 
@@ -253,7 +253,7 @@ namespace detail {
 
 
 /// `Sections` sections of the state-variable filter in S's words, with the numbers its stage
-/// reports and the ramp a stage takes to reach it. A class, not an aggregate: only `make()` and
+/// reports and the ramp a stage takes to reach it. A class, not an aggregate: only `from_spec()` and
 /// `from_table()` produce one. It holds seven words a section, the row and `a1`, `a2`, so a stage
 /// that is not ramping divides nothing. Its tails come from the words: each section's decay from
 /// its damping, never through a pole radius, and a bound on the cascade's states by a recurrence of
@@ -288,7 +288,7 @@ class svf_design {
     static constexpr std::size_t sections = Sections;                                          ///< how many
 
     /// The design `spec` asks for, or the card's status. Outside the audio path.
-    static expected<svf_design, status> make(const svf_spec<S>& spec) noexcept {
+    static expected<svf_design, status> from_spec(const svf_spec<S>& spec) noexcept {
         const detail::svf_request<real>     request = {spec.response,          spec.frequency,         spec.q,
                                                        spec.resonance,         spec.position,          spec.gain_db,
                                                        spec.ramp_frames,       svf_min_frequency<S>,   svf_max_frequency<S>,

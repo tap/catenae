@@ -18,7 +18,7 @@ the layout converters and `convert` among `float`, `q15`, `q31` and Q4.27; at it
 `unpack` and `pack` move samples between ten wire formats and those, `sanitize` makes a
 host's samples safe, `mix` takes channels through a matrix and `dither` adds TPDF noise
 before a rounding. A `biquad` cascade runs a design made off the audio path, one of the
-cookbook's nine responses or a Butterworth of even order up to 16, by a `make()` that can fail
+cookbook's nine responses or a Butterworth of even order up to 16, by a `from_spec()` that can fail
 or from a table in ROM checked as it compiles, in every format. A direct-form `fir`, linear phase
 by its type and so of exact latency, runs a Kaiser-windowed low-pass, high-pass, band-pass or
 band-stop, or a checked table, in `float`, `double`, `q15`, `q31` and Q4.27; `fir_any` runs
@@ -28,7 +28,7 @@ Nyquist design generated as a constant, `up2` to `down8` name a profile's pins, 
 number of frames, so a dry path lines up with it by type. `compressor`, `limiter`, `expander`
 and `agc` follow a level taken across the channels: a soft-knee compressor, a look-ahead
 limiter whose output never exceeds its ceiling, a downward expander and a slow leveler, the
-first three in every format. `fft_fir` runs a long FIR by fast convolution a block at a time, its output's bits the
+first three in every format. `fft_fir` runs a long FIR by fast convolution a hop at a time, its output's bits the
 same on every target, from a spectrum made in double or held in ROM, in `float`, `double`, `q31`
 and Q4.27. `tap` puts an analyzer in a chain and passes the audio through, in every format: `peak_meter`
 and `rms_meter` read each channel over a window of whole hops, `ppm_meter` follows the EBU's peak programme meter,
@@ -39,9 +39,9 @@ lagged products, read in decibels, LUFS or normalized off the audio path. `stft`
 turns a port into frames of spectra, windowed and overlapped, and `istft` turns them back by
 Griffin and Lim's least-squares overlap-add, so the pair reproduces its input a stated number
 of frames later, in `float`, `double` and `q31` (`stft` alone in `q15`); five named windows are
-constants of the core up to 8192 samples, and `make()` builds them at any length, and
-Kaiser's. A spectral gate, an example, runs between them. `steady` makes a stage that works in
-blocks frame-synchronous,
+constants of the core up to 8192 samples, and `from_spec()` builds them at any length, and
+Kaiser's. A spectral gate, an example, runs between them. `steady` makes a segmented stage
+frame-synchronous,
 `parallel` runs two chains on two groups of a port's channels, and `planar_section` runs a
 chain of mono stages over each channel of a port. `handoff` joins two threads of one clock with
 a fill policy stated as
@@ -77,17 +77,17 @@ and code built at one level does not link with code built at the other.
 #include "catenae/delay.h"
 #include "catenae/gain.h"
 
-// A stereo strip, as a type: a level that ramps over 96 frames when it changes, then a
+// A stereo channel strip, as a type: a level that ramps over 96 frames when it changes, then a
 // delay of exactly 32 frames. The configuration is a constant; joints are checked here.
-constexpr auto strip = catenae::gain<float, 2>{0.5f, 96} | catenae::delay<float, 2, 32>{};
+constexpr auto channel_strip = catenae::gain<float, 2>{0.5f, 96} | catenae::delay<float, 2, 32>{};
 
 // Its memory: one instance's state and the thread's workspace, plain storage.
-inline catenae::memory_of<decltype(strip)> strip_memory{};
+inline catenae::memory_of<decltype(channel_strip)> strip_memory{};
 
-// strip.reset(strip_memory.state) once, then every callback. The blocks are arrays, so
+// channel_strip.reset(strip_memory.state) once, then every callback. The buffers are arrays, so
 // the compiler checks every size.
 inline void audio_callback(const std::array<float, 64 * 2>& in, std::array<float, 64 * 2>& out) noexcept {
-    strip.process(strip_memory, in, out);
+    channel_strip.process(strip_memory, in, out);
 }
 ```
 

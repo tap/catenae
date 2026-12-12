@@ -1,8 +1,8 @@
 // Copyright 2026 Timothy Place
 //
-// convert from double: not among the four formats convert pins (D29).
+// convert from double: not among the five formats convert pins (D29).
 // @relation(CAT-CONVERT-006, scope=line)
-// Expect: catenae: convert is among float, q15, q31 and Q4.27
+// Expect: catenae: convert is among float, q15, q31, Q4.27 and Q7.24
 
 #include "catenae/convert.h"
 

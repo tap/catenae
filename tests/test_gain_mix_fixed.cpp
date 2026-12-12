@@ -137,7 +137,7 @@ namespace {
     }
 
     // @relation(CAT-GAIN-003, scope=function)
-    TYPED_TEST(gain_mix_formats, AGainRampIsTheSameInAnyChunking) {
+    TYPED_TEST(gain_mix_formats, AGainRampIsTheSameInAnySplit) {
         using raw    = catenae::storage_t<TypeParam>;
         using gain_t = catenae::gain<TypeParam, 2>;
         gain_t                 g{q4_27(0.25), 500};
@@ -153,7 +153,7 @@ namespace {
             g.set_design(g.design().with_level(q4_27(-3.0)));
             std::vector<raw> got;
             std::size_t      at = 0;
-            for (const std::size_t n : catenae_test::chunks(2000, 97, seed)) {
+            for (const std::size_t n : catenae_test::splits(2000, 97, seed)) {
                 const std::vector<raw> part(in.begin() + static_cast<std::ptrdiff_t>(at * 2),
                                             in.begin() + static_cast<std::ptrdiff_t>((at + n) * 2));
                 const std::vector<raw> o = run(g, st, part, 2, 2);
@@ -170,7 +170,7 @@ namespace {
         EXPECT_TRUE(catenae_test::reset_ignores_storage(g));
         EXPECT_TRUE(catenae_test::counts_are_exact(g));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(g, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(g));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(g));
     }
 
     // ---- mix ----
@@ -253,7 +253,7 @@ namespace {
         EXPECT_TRUE(catenae_test::reset_ignores_storage(mx));
         EXPECT_TRUE(catenae_test::counts_are_exact(mx));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(mx, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(mx));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(mx));
     }
 
     // @relation(CAT-MIX-004, scope=function)

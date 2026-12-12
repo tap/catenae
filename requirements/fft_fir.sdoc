@@ -9,7 +9,7 @@ IMPORT_FROM_FILE: catenae.sgra
 [TEXT]
 STATEMENT: >>>
 What ``fft_fir`` and ``fft_fir_any`` (``include/catenae/fft_fir.h``) promise: an FIR by fast
-convolution, overlap-save in blocks of ``Block`` frames, whose output is the direct convolution's
+convolution, overlap-save at a hop of ``Hop`` frames, whose output is the direct convolution's
 within its floor; ``fft_fir``'s latency is exact and a constant of its type, ``fft_fir_any``'s its
 design's.
 <<<
@@ -20,14 +20,14 @@ TITLE: Overlap-save
 KIND: Promise
 WHEN: The stage runs from reset, its input cut into calls of any sizes.
 THEN: >>>
-Each channel's output is the circular convolution of each segment of 2 Block samples (the block
-before, then this one) with the design, by its spectrum, keeping the last Block samples, written
-when the block's last frame arrives: in a block whole, every channel alike, the same bits for any
-chunking. On the own engines the bits are the same on every target, float included.
+Each channel's output is the circular convolution of each segment of 2 Hop samples (the hop
+before, then this one) with the design, by its spectrum, keeping the last Hop samples, written
+when the hop's last frame arrives: a hop whole, every channel alike, the same bits for any split
+into calls. On the own engines the bits are the same on every target, float included.
 <<<
 RATIONALE: >>>
-The last Block samples of the circular convolution of a segment of 2 Block are the linear
-convolution's while Block is at least Taps - 1. The transforms and the product by the spectrum are
+The last Hop samples of the circular convolution of a segment of 2 Hop are the linear
+convolution's while Hop is at least Taps - 1. The transforms and the product by the spectrum are
 in the compiled core, with floating-point contraction off, and the header only copies and, in
 fixed point, shifts, so the output's bits are a function of the input and the design alone.
 <<<
@@ -39,26 +39,26 @@ KIND: Promise
 WHEN: Any input, in float, double, q31 or Q4.27.
 THEN: >>>
 The output is the direct convolution by the design's taps within the floor its battery states per
-block, and ``fft_fir`` delays an impulse by exactly (Taps - 1) / 2 frames, which is its exact
+hop, and ``fft_fir`` delays an impulse by exactly (Taps - 1) / 2 frames, which is its exact
 latency; ``fft_fir_any`` reports its design's.
 <<<
 RATIONALE: >>>
-The latency is the linear-phase taps' delay, a constant of the type; the frames a block waits for
+The latency is the linear-phase taps' delay, a constant of the type; the frames a hop waits for
 are not in it, being the stage's shortfall.
 <<<
 
 [REQUIREMENT]
 UID: CAT-FFT-FIR-003
-TITLE: Blocks
+TITLE: Hops
 KIND: Promise
 WHEN: The stage runs bare, or inside ``steady<>``.
 THEN: >>>
-Input group ``Block``, shortfall ``Block - 1``, no lead and quantum ``Block``; in ``steady<>`` it
-is frame-synchronous and its latency ``Block - 1`` frames more.
+Input group ``Hop``, shortfall ``Hop - 1``, no lead and quantum ``Hop``; in ``steady<>`` it
+is frame-synchronous and its latency ``Hop - 1`` frames more.
 <<<
 RATIONALE: >>>
-A block's transform needs the whole segment, so its output is written whole when its last frame
-arrives: all of a block's work, 2 Ch transforms of N and Ch products of Block + 1 bins, is on the
+A hop's transform needs the whole segment, so its output is written whole when its last frame
+arrives: all of a hop's work, 2 Ch transforms of N and Ch products of Hop + 1 bins, is on the
 call that completes it, and the other calls only copy.
 <<<
 
@@ -66,9 +66,9 @@ call that completes it, and the other calls only copy.
 UID: CAT-FFT-FIR-004
 TITLE: The tail
 KIND: Promise
-WHEN: After any input, 2 Block - 1 zero frames arrive.
+WHEN: After any input, 2 Hop - 1 zero frames arrive.
 THEN: >>>
-The output is silence, exactly: both tails are 2 Block - 1 and the residue 0.
+The output is silence, exactly: both tails are 2 Hop - 1 and the residue 0.
 <<<
 RATIONALE: >>>
 Then every segment still to be written holds only zeros, and a segment of zeros transforms to zero
@@ -80,7 +80,7 @@ UID: CAT-FFT-FIR-005
 TITLE: A new design
 KIND: Promise
 WHEN: A design is set between calls (``set_design()``).
-THEN: It applies from the next block, to the segment as it stands.
+THEN: It applies from the next hop, to the segment as it stands.
 
 [REQUIREMENT]
 UID: CAT-FFT-FIR-006
@@ -88,10 +88,10 @@ TITLE: Fixed point
 KIND: Promise
 WHEN: The format is q31 or Q4.27.
 THEN: >>>
-The product is shifted by the block's least shift and the output by the inverse's exponent and
+The product is shifted by the hop's least shift and the output by the inverse's exponent and
 that shift, so no exponent leaves the stage; Q4.27's output is q31's, integer for integer, and an
 output beyond full scale saturates. Each bin's exact product by the Q2.29 spectrum is shifted by
-the block's least s that puts every part below 2^30, and each output is its sample of the
+the hop's least s that puts every part below 2^30, and each output is its sample of the
 block-floating inverse x 2^(e + s - 28), rounded half up and saturated.
 <<<
 RATIONALE: >>>
@@ -105,7 +105,7 @@ TITLE: A sample that is not finite
 KIND: Limit
 WHEN: A float or double input sample is not finite.
 THEN: >>>
-Every output of its channel in two blocks, those whose segments hold it, is not finite; then the
+Every output of its channel in two hops, those whose segments hold it, is not finite; then the
 segments hold it no longer, and the other channels' outputs stay finite.
 <<<
 RATIONALE: >>>

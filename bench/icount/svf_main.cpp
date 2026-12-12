@@ -7,11 +7,11 @@
 //
 // One scenario per binary, chosen at compile time (bare-metal targets have no argv):
 //
-//   catenae_icount_svf_<N>        CATENAE_SVF_SECTIONS=N, CATENAE_SVF_RAMP=0: 1000 blocks of 64
+//   catenae_icount_svf_<N>        CATENAE_SVF_SECTIONS=N, CATENAE_SVF_RAMP=0: 1000 buffers of 64
 //                                 stereo frames through a Butterworth low-pass at 0.1 of N
 //                                 sections, its design never changing
 //   catenae_icount_svf_ramp_<N>   CATENAE_SVF_RAMP=1: the same, the design set to the low-pass at
-//                                 0.05 and at 0.1 by turns before each block, over a ramp of 128
+//                                 0.05 and at 0.1 by turns before each buffer, over a ramp of 128
 //                                 frames, so every frame ramps
 //   catenae_icount_svf_<T>_<N>, catenae_icount_svf_ramp_<T>_<N>
 //                                 CATENAE_SVF_T=q15, q31 or q4_27: the same in that format, its
@@ -19,7 +19,7 @@
 //   catenae_icount_svf_jump_q31_<N>
 //                                 CATENAE_SVF_RAMP=2: the ramp in q31 toward the low-pass at 0.02
 //                                 and at 0.2 by turns, each redirected half way, so that g runs,
-//                                 after the first blocks, between 0.284 and 0.505 and moves by
+//                                 after the first buffers, between 0.284 and 0.505 and moves by
 //                                 0.0035 a frame. A section's divisor then moves by more than 2^-8
 //                                 of itself a frame where its k is above 1, and its a1 is a
 //                                 quotient and one Newton step where the ramp's are two steps from
@@ -28,8 +28,8 @@
 //                                 two (the second's k is 0.77) and the first three's of four (the
 //                                 fourth's is 0.39)
 //
-// The rows are make()'s at those corners in float, and the words of q31's make(), which are any
-// fixed format's; the numbers beside them are make()'s too, and nothing here reads them. Each
+// The rows are from_spec()'s at those corners in float, and the words of q31's from_spec(), which are any
+// fixed format's; the numbers beside them are from_spec()'s too, and nothing here reads them. Each
 // prints a checksum of the samples written.
 
 #include <array>
@@ -126,7 +126,7 @@ namespace {
 #endif
     }
 
-    // make()'s numbers in q31 at one section, which nothing here reads.
+    // from_spec()'s numbers in q31 at one section, which nothing here reads.
 #if CATENAE_SVF_RAMP == 2
     constexpr design k_at_0_1 = design::from_table(lowpass(48757448), {0.97f, 0.55f, 55, 21, 0.0f}, k_ramp);
     [[maybe_unused]] constexpr design k_at_0_05 =

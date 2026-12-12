@@ -81,12 +81,11 @@ backlog in the same two runs: it settles about 128 within a few seconds.
 `async` has three parts.
 
 - **A ring**, like the handoff's: `push` on one thread, `pull` on the other.
-- **A fractional resampler.** For each output frame it advances its read position by
-  1 + the estimate input frames, and interpolates there with a polyphase filter bank
-  held in ROM. There are four banks, `async_fast`, `async_balanced` (the default),
-  `async_program` and `async_transparent`. Any other is made by `async_bank_design`'s
-  `make()` into the caller's table, outside the audio path, and a spec it rejects is a
-  `status`.
+- **A fractional resampler.** For each output frame it advances its read position by 1 +
+  the estimate input frames, and interpolates there with a polyphase filter bank held in
+  ROM. There are four banks, `async_fast`, `async_balanced` (the default), `async_program`
+  and `async_transparent`. Any other is made by `async_bank_design`'s `from_spec()` into
+  the caller's table, outside the audio path, and a spec it rejects is a `status`.
 - **A servo.** On each pull it compares the backlog with the target and moves the
   estimate. It runs in `float` and has three stages: acquire, 10 Hz wide; track, 1 Hz;
   quiet, 0.05 Hz. "Locked" above is the first pull in track. Neither run falls back.
@@ -101,12 +100,13 @@ Any thread may read its report: the phase (`filling`, `acquire`, `track`, `quiet
 estimate in ppm, the smoothed backlog, and the three counts. Each is one 32-bit word, read
 on its own, so none is torn and the six are not one snapshot.
 
-A target serves pulls of up to Target - Push - 8 frames, here 72. Behind `fed_by` that
-is checked when the type is formed, and `tests/compile_fail/async_target_too_small.cpp`
-pins the refusal. The configuration is the template arguments and a servo made by
-`make(rate, spec)`, a constant expression: the spec is in Hz and seconds, and `make` turns
-it into per-frame gains and poles. The state is plain storage, at rest when zero, static,
-with no heap. One thread per side, as for every junction (AOU-001).
+A target serves pulls of up to Target - Push - 8 frames, here 72. Behind `fed_by` that is
+checked when the type is formed, and `tests/compile_fail/async_target_too_small.cpp` pins
+the refusal. The configuration is the template arguments and a servo made by
+`from_spec(spec)`, a constant expression: the spec is in Hz and seconds, the rate among
+them, and `from_spec` turns it into per-frame gains and poles. The state is plain storage,
+at rest when zero, static, with no heap. One thread per side, as for every junction
+(AOU-001).
 
 The formats are `float`, `double`, q15, q31 and Q4.27. The ring and the resampler run in
 the format named, and the servo in `float` whichever it is.
@@ -132,8 +132,8 @@ in float, 158.2 in double, 76.1 in q15 and 158.1 in q31 (`ctest -R ConverterQual
 
 ### What was given up
 
-- **The block beat.** A push of 48 and a pull of 64 beat. At 200 ppm the stream gains 9.6
-  frames a second, and the backlog a pull sees steps by 16 frames, the largest block that
+- **The buffer beat.** A push of 48 and a pull of 64 beat. At 200 ppm the stream gains 9.6
+  frames a second, and the backlog a pull sees steps by 16 frames, the largest count that
   divides both 48 and 64, every 1.67 s. The servo cannot tell that step from the clocks
   moving, so the estimate follows it. Once quiet it swings from +180.07 to +216.30 ppm
   about the true 200 (the notebook, 60 to 120 s), and the output's timing stays within 8
@@ -141,7 +141,7 @@ in float, 158.2 in double, 76.1 in q15 and 158.1 in q31 (`ctest -R ConverterQual
   997.01 Hz, float and q15 alike, where the card's frame-by-frame scenario gives 142.3 dB.
   A larger step at a slower beat swings it further: 32 beside 32 steps by 32 frames every
   3.33 s. The card pins 48 beside 64 within 25 ppm and 32 beside 32 within 150
-  (`async.WholeBlocksThatBeatSlowlyMoveTheEstimate`). Frame-sized or fast-beating pushes
+  (`async.WholePushesThatBeatSlowlyMoveTheEstimate`). Frame-sized or fast-beating pushes
   and pulls do not have it.
 
 ![The estimate at +200 ppm. Acquiring, it swings between the clamp's limits of ±1,500 ppm; tracking, it follows the backlog's steps; quiet, it swings from +180.07 to +216.30 ppm once a beat.](figures/two_clocks/estimate.svg)
@@ -161,9 +161,9 @@ steps by one frame at a fast beat the servo does not follow, and the same bins a
 -101.8 dB.
 
 - **A lock in every case.** It may stay in acquisition, still served, where pulls and
-  pushes repeat only every few thousand frames (31 beside 32), or behind a block larger
-  than its request. Wrap that block in `steady<>`. A far clock alone does not keep it
-  there: 32 beside 32 at 1,000 ppm fast or slow locks within 5 s
+  pushes repeat only every few thousand frames (31 beside 32), or behind a segmented stage
+  whose input group is larger than its request. Wrap that stage in `steady<>`. A far clock
+  alone does not keep it there: 32 beside 32 at 1,000 ppm fast or slow locks within 5 s
   (`async.ASlowBeatKeepsItAcquiringAndAFarClockLocks`).
 - **A fixed latency.** Nominally it is the target plus the bank's group delay. Once
   locked it is within a push and 8 frames of that.

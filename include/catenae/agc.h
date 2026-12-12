@@ -28,7 +28,7 @@
 /// | State       | the envelope, the mean, the gain, its carry and the gain as applied, and the            |
 /// |             | weighting's; at rest the first four 0 and the last 1, by `reset`; in fixed point the    |
 /// |             | means' carries too, 40 bytes, and the gain applied 2^27                                  |
-/// | Workspace   | `Block` frames of the weighting's copy and the weighting's own; none when unweighted.   |
+/// | Workspace   | `Chunk` frames of the weighting's copy and the weighting's own; none when unweighted.   |
 /// |             | In q15 and q31 the weighting runs in place over the copy, or the stage does not compile |
 /// | Arithmetic  | in S, with the runtime's `log` and `exp` for S, one of each on a frame on which the     |
 /// |             | gain moves and neither on any other; in fixed point integers alone, 32 by 32-bit        |
@@ -60,7 +60,6 @@
 #include "catenae/agc_design.h"
 #include "catenae/convert.h"
 #include "catenae/detail/dynamics_kernel.h"
-#include "catenae/detail/made.h"
 #include "catenae/sanitize.h"
 #include "catenae/stage.h"
 
@@ -124,9 +123,9 @@ namespace detail {
         using type = void;
     };
 
-    /// An agc's state and workspace: the detector's values, and the weighting's state and a block
+    /// An agc's state and workspace: the detector's values, and the weighting's state and a chunk
     /// of its copy where there is a weighting.
-    template <typename S, std::size_t Ch, typename W, std::size_t Block, agc_weighting_kind = k_agc_weighting_kind<W>,
+    template <typename S, std::size_t Ch, typename W, std::size_t Chunk, agc_weighting_kind = k_agc_weighting_kind<W>,
               bool = format_traits<S>::is_fixed_point>
     struct agc_detector {
         /// What one instance remembers.
@@ -141,8 +140,8 @@ namespace detail {
         using workspace = no_workspace; ///< none: the level is the input's own
     };
 
-    template <typename S, std::size_t Ch, typename W, std::size_t Block>
-    struct agc_detector<S, Ch, W, Block, agc_weighting_kind::stage, false> {
+    template <typename S, std::size_t Ch, typename W, std::size_t Chunk>
+    struct agc_detector<S, Ch, W, Chunk, agc_weighting_kind::stage, false> {
         /// What one instance remembers.
         struct state {
             storage_t<S>                    envelope;  ///< q, a fast mean of the power
@@ -155,13 +154,13 @@ namespace detail {
 
         /// What a call needs.
         struct workspace {
-            std::array<storage_t<S>, Block * Ch> weighted; ///< the weighting's copy of a block
+            std::array<storage_t<S>, Chunk * Ch> weighted; ///< the weighting's copy of a chunk
             typename stage_traits<W>::workspace  inner;    ///< the weighting's own
         };
     };
 
-    template <typename S, std::size_t Ch, typename W, std::size_t Block>
-    struct agc_detector<S, Ch, W, Block, agc_weighting_kind::none, true> {
+    template <typename S, std::size_t Ch, typename W, std::size_t Chunk>
+    struct agc_detector<S, Ch, W, Chunk, agc_weighting_kind::none, true> {
         /// What one instance remembers: in the power's units, bits in Q7.24 and Q4.27.
         struct state {
             std::uint64_t envelope;       ///< q, a fast mean of the power
@@ -176,8 +175,8 @@ namespace detail {
         using workspace = no_workspace; ///< none: the copy is made a sample at a time
     };
 
-    template <typename S, std::size_t Ch, typename W, std::size_t Block>
-    struct agc_detector<S, Ch, W, Block, agc_weighting_kind::stage, true> {
+    template <typename S, std::size_t Ch, typename W, std::size_t Chunk>
+    struct agc_detector<S, Ch, W, Chunk, agc_weighting_kind::stage, true> {
         /// What one instance remembers: in the power's units, bits in Q7.24 and Q4.27.
         struct state {
             std::uint64_t                   envelope;       ///< q, a fast mean of the power
@@ -192,7 +191,7 @@ namespace detail {
 
         /// What a call needs.
         struct workspace {
-            std::array<std::int32_t, Block * Ch> weighted; ///< the Q4.27 copy of a block, weighted
+            std::array<std::int32_t, Chunk * Ch> weighted; ///< the Q4.27 copy of a chunk, weighted
             typename stage_traits<W>::workspace  inner;    ///< the weighting's own
         };
     };
@@ -380,12 +379,12 @@ namespace detail {
 
 
 /// A leveler over `Ch` channels of S, its level taken of the input or of `Weighting`'s copy of it,
-/// `Block` frames of that copy at a time.
-template <typename S, std::size_t Ch, typename Weighting = unweighted, std::size_t Block = 64>
+/// `Chunk` frames of that copy at a time.
+template <typename S, std::size_t Ch, typename Weighting = unweighted, std::size_t Chunk = 64>
 class agc : public one_to_one_immediate {
-    static_assert(Block >= 1, "catenae: an agc's block is at least one frame");
+    static_assert(Chunk >= 1, "catenae: an agc's chunk is at least one frame");
     using checked    = typename detail::agc_weighting_check<S, Ch, Weighting>::type;
-    using detector   = detail::agc_detector<S, Ch, Weighting, Block>;
+    using detector   = detail::agc_detector<S, Ch, Weighting, Chunk>;
     using value_type = storage_t<S>;
 
     static constexpr bool k_is_fixed    = format_traits<S>::is_fixed_point;
@@ -412,42 +411,43 @@ class agc : public one_to_one_immediate {
     constexpr agc(const design_type& design, const Weighting& weighting) noexcept
     : m_held{design, weighting} {}
 
-    /// The stage of the design `design_type::make(spec)` makes, or the designer's status.
+    /// The stage of the design `design_type::from_spec(spec)` makes, or the designer's status.
     /// Outside the audio path.
     template <typename W = Weighting, std::enable_if_t<!k_is_weighted && std::is_same<W, Weighting>::value, int> = 0>
-    static expected<agc, status> make(const agc_spec& spec) noexcept {
-        return detail::made<agc>(design_type::make(spec));
+    static expected<agc, status> from_spec(const agc_spec& spec) noexcept {
+        return made<agc>(design_type::from_spec(spec));
     }
 
-    /// The stage of the design `design_type::make(spec, weights)` makes, or the designer's status.
+    /// The stage of the design `design_type::from_spec(spec, weights)` makes, or the designer's status.
     /// Outside the audio path.
     template <typename W = Weighting, std::enable_if_t<!k_is_weighted && std::is_same<W, Weighting>::value, int> = 0>
-    static expected<agc, status> make(const agc_spec&                           spec,
-                                      const typename design_type::weights_type& weights) noexcept {
-        return detail::made<agc>(design_type::make(spec, weights));
+    static expected<agc, status> from_spec(const agc_spec&                           spec,
+                                           const typename design_type::weights_type& weights) noexcept {
+        return made<agc>(design_type::from_spec(spec, weights));
     }
 
-    /// The stage of the design `design_type::make(spec)` makes, over `weighting`, or the
+    /// The stage of the design `design_type::from_spec(spec)` makes, over `weighting`, or the
     /// designer's status. Outside the audio path.
     template <typename W = Weighting, std::enable_if_t<k_is_weighted && std::is_same<W, Weighting>::value, int> = 0>
-    static expected<agc, status> make(const agc_spec& spec, const Weighting& weighting) noexcept {
-        return detail::made<agc>(design_type::make(spec), weighting);
+    static expected<agc, status> from_spec(const agc_spec& spec, const Weighting& weighting) noexcept {
+        return made<agc>(design_type::from_spec(spec), weighting);
     }
 
-    /// The stage of the design `design_type::make(spec, weights)` makes, over `weighting`, or
+    /// The stage of the design `design_type::from_spec(spec, weights)` makes, over `weighting`, or
     /// the designer's status. Outside the audio path.
     template <typename W = Weighting, std::enable_if_t<k_is_weighted && std::is_same<W, Weighting>::value, int> = 0>
-    static expected<agc, status> make(const agc_spec& spec, const typename design_type::weights_type& weights,
-                                      const Weighting& weighting) noexcept {
-        return detail::made<agc>(design_type::make(spec, weights), weighting);
+    static expected<agc, status> from_spec(const agc_spec& spec, const typename design_type::weights_type& weights,
+                                           const Weighting& weighting) noexcept {
+        return made<agc>(design_type::from_spec(spec, weights), weighting);
     }
 
     /// Any other call: chosen only when none of the four fits, and refused.
     template <typename... A>
-    static expected<agc, status> make(const A&...) noexcept {
-        static_assert(sizeof...(A) == 0 && sizeof...(A) != 0,
-                      "catenae: an agc with a weighting is made with it, make(spec, weighting); one without is made "
-                      "without, make(spec)");
+    static expected<agc, status> from_spec(const A&...) noexcept {
+        static_assert(
+            sizeof...(A) == 0 && sizeof...(A) != 0,
+            "catenae: an agc with a weighting is made with it, from_spec(spec, weighting); one without is made "
+            "without, from_spec(spec)");
         return unexpected(status::invalid_argument);
     }
 
@@ -522,8 +522,8 @@ class agc : public one_to_one_immediate {
         // Locals: a store through `out` may be a store to the state for all the compiler knows.
         detail::agc_values<value_type> v{st.envelope, st.mean, st.gain, st.carry, st.applied};
         if constexpr (k_is_weighted) {
-            for (std::size_t done = 0; done < frames; done += Block) {
-                const std::size_t piece = std::min(Block, frames - done);
+            for (std::size_t done = 0; done < frames; done += Chunk) {
+                const std::size_t piece = std::min(Chunk, frames - done);
                 const std::size_t written =
                     m_held.weighting.run(st.weighting, ws.inner, span<const value_type>(from + done * Ch, piece * Ch),
                                          span<value_type>(ws.weighted.data(), piece * Ch));
@@ -566,8 +566,8 @@ class agc : public one_to_one_immediate {
                                    st.gain,     st.carry, st.applied};
         if constexpr (k_is_weighted) {
             std::int32_t* const copy = ws.weighted.data();
-            for (std::size_t done = 0; done < frames; done += Block) {
-                const std::size_t piece   = std::min(Block, frames - done);
+            for (std::size_t done = 0; done < frames; done += Chunk) {
+                const std::size_t piece   = std::min(Chunk, frames - done);
                 const std::size_t samples = piece * Ch;
                 std::size_t       written = 0;
                 if constexpr (std::is_same<S, q4_27>::value) {
@@ -625,16 +625,16 @@ class agc : public one_to_one_immediate {
 };
 
 
-template <typename S, std::size_t Ch, typename Weighting, std::size_t Block>
-struct is_stage<agc<S, Ch, Weighting, Block>> : std::true_type {};
+template <typename S, std::size_t Ch, typename Weighting, std::size_t Chunk>
+struct is_stage<agc<S, Ch, Weighting, Chunk>> : std::true_type {};
 
 /// A view the weighting holds is the stage's.
-template <typename S, std::size_t Ch, typename Weighting, std::size_t Block>
-struct holds_view<agc<S, Ch, Weighting, Block>> : holds_view<Weighting> {};
+template <typename S, std::size_t Ch, typename Weighting, std::size_t Chunk>
+struct holds_view<agc<S, Ch, Weighting, Chunk>> : holds_view<Weighting> {};
 
 /// Around a chain the stage is held as a chain is: its configuration is not bounded.
-template <typename S, std::size_t Ch, typename Weighting, std::size_t Block>
-struct is_chain<agc<S, Ch, Weighting, Block>> : is_chain<Weighting> {};
+template <typename S, std::size_t Ch, typename Weighting, std::size_t Chunk>
+struct is_chain<agc<S, Ch, Weighting, Chunk>> : is_chain<Weighting> {};
 
 
 CATENAE_END_NAMESPACE

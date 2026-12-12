@@ -59,11 +59,11 @@ A cascade by 3, 6, 12 or 24 runs in any format, alone or with the guard band fil
 rate, or a near-linear one runs down and up again.
 <<<
 THEN: >>>
-It meets the stage contract: the same bits for any chunking, exact counts, the chain's arrival
-numbers, and silence after its tail within its residue. Its latency is its stages' summed, in
-frames of its output, and is its response's delay at DC, within the deviation over the passband;
-with the filter the nominal latency composes. Near-linear, down by Factor and up again delays a
-whole count of frames of the higher rate.
+It meets the stage contract: the same bits for any split into calls, exact counts, the chain's
+arrival numbers, and silence after its tail within its residue. Its latency is its stages' summed,
+in frames of its output, and is its response's delay at DC, within the deviation over the
+passband; with the filter the nominal latency composes. Near-linear, down by Factor and up again
+delays a whole count of frames of the higher rate.
 <<<
 RATIONALE: >>>
 A cascade is a chain and has nothing of its own, so what it promises is what a chain makes of its

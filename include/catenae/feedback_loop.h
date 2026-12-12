@@ -48,7 +48,6 @@
 #define CATENAE_FEEDBACK_LOOP_H
 
 #include "catenae/canceller.h"
-#include "catenae/detail/with.h"
 #include "catenae/mix.h"
 #include "catenae/stage.h"
 
@@ -66,22 +65,22 @@ struct feedback_loop_spec {
 
     /// A copy with this `sample_rate`.
     constexpr feedback_loop_spec with_sample_rate(S value) const noexcept {
-        return detail::with(*this, &feedback_loop_spec::sample_rate, value);
+        return with(*this, &feedback_loop_spec::sample_rate, value);
     }
 
     /// A copy with this `delay`.
     constexpr feedback_loop_spec with_delay(S value) const noexcept {
-        return detail::with(*this, &feedback_loop_spec::delay, value);
+        return with(*this, &feedback_loop_spec::delay, value);
     }
 
     /// A copy with this `aux`.
     constexpr feedback_loop_spec with_aux(const mix_design<S, Aux, Feeds>& value) const noexcept {
-        return detail::with(*this, &feedback_loop_spec::aux, value);
+        return with(*this, &feedback_loop_spec::aux, value);
     }
 
     /// A copy with this `closed`.
     constexpr feedback_loop_spec with_closed(bool value) const noexcept {
-        return detail::with(*this, &feedback_loop_spec::closed, value);
+        return with(*this, &feedback_loop_spec::closed, value);
     }
 };
 
@@ -95,17 +94,17 @@ struct feedback_loop_spec<S, Feeds, 0> {
 
     /// A copy with this `sample_rate`.
     constexpr feedback_loop_spec with_sample_rate(S value) const noexcept {
-        return detail::with(*this, &feedback_loop_spec::sample_rate, value);
+        return with(*this, &feedback_loop_spec::sample_rate, value);
     }
 
     /// A copy with this `delay`.
     constexpr feedback_loop_spec with_delay(S value) const noexcept {
-        return detail::with(*this, &feedback_loop_spec::delay, value);
+        return with(*this, &feedback_loop_spec::delay, value);
     }
 
     /// A copy with this `closed`.
     constexpr feedback_loop_spec with_closed(bool value) const noexcept {
-        return detail::with(*this, &feedback_loop_spec::closed, value);
+        return with(*this, &feedback_loop_spec::closed, value);
     }
 };
 
@@ -120,17 +119,17 @@ struct feedback_loop_design {
 
     /// A copy with this `delay`.
     constexpr feedback_loop_design with_delay(std::uint32_t value) const noexcept {
-        return detail::with(*this, &feedback_loop_design::delay, value);
+        return with(*this, &feedback_loop_design::delay, value);
     }
 
     /// A copy with this `aux`.
     constexpr feedback_loop_design with_aux(const mix_design<S, Aux, Feeds>& value) const noexcept {
-        return detail::with(*this, &feedback_loop_design::aux, value);
+        return with(*this, &feedback_loop_design::aux, value);
     }
 
     /// A copy with this `closed`.
     constexpr feedback_loop_design with_closed(bool value) const noexcept {
-        return detail::with(*this, &feedback_loop_design::closed, value);
+        return with(*this, &feedback_loop_design::closed, value);
     }
 };
 
@@ -143,12 +142,12 @@ struct feedback_loop_design<S, Feeds, 0> {
 
     /// A copy with this `delay`.
     constexpr feedback_loop_design with_delay(std::uint32_t value) const noexcept {
-        return detail::with(*this, &feedback_loop_design::delay, value);
+        return with(*this, &feedback_loop_design::delay, value);
     }
 
     /// A copy with this `closed`.
     constexpr feedback_loop_design with_closed(bool value) const noexcept {
-        return detail::with(*this, &feedback_loop_design::closed, value);
+        return with(*this, &feedback_loop_design::closed, value);
     }
 };
 

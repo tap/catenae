@@ -19,11 +19,11 @@ TITLE: The statuses
 KIND: Promise
 WHEN: A call of the C ABI returns a status.
 THEN: >>>
-``CATENAE_C_OK`` is 0, statuses 1 to 4 are ``catenae::status``'s values, and 5 to 9 are the C
+``CATENAE_C_OK`` is 0, statuses 1 to 4 are ``catenae::status``'s values, and 5 to 10 are the C
 ABI's own: 1 ``CATENAE_C_INVALID_ARGUMENT``, 2 ``CATENAE_C_OUT_OF_RANGE``, 3
 ``CATENAE_C_UNSUPPORTED``, 4 ``CATENAE_C_WRONG_SIZE``, 5 ``CATENAE_C_MISALIGNED``, 6
-``CATENAE_C_NOT_WHOLE_FRAMES``, 7 ``CATENAE_C_OUTPUT_TOO_SMALL``, 8 ``CATENAE_C_NULL`` and 9
-``CATENAE_C_TOO_LONG``.
+``CATENAE_C_NOT_WHOLE_FRAMES``, 7 ``CATENAE_C_OUTPUT_TOO_SMALL``, 8 ``CATENAE_C_NULL``, 9
+``CATENAE_C_TOO_LONG`` and 10 ``CATENAE_C_CONTROL_LENGTH``.
 <<<
 
 [REQUIREMENT]
@@ -46,8 +46,9 @@ TITLE: Exactly the manifest's functions
 KIND: Promise
 WHEN: The shared target ``catenae_c`` is built.
 THEN: >>>
-It exports exactly the manifest's functions: five for each chain, six for each junction, one for
-each maker, setter and reader, two for each design, and the five of ``catenae_c.cpp``.
+It exports exactly the manifest's functions: five for each chain, with controls or none, six for
+each junction, one for each maker, setter and reader, two for each design, and the five of
+``catenae_c.cpp``.
 ``catenae_c_functions()`` and ``catenae_c_entries()`` count them, and ``capi/exports.txt`` lists
 them (on Linux the battery reads the library's dynamic symbols,
 ``capi.TheSharedTargetExportsTheManifest``).
@@ -70,7 +71,8 @@ KIND: Promise
 WHEN: >>>
 A call is given storage that is not the entry's, or buffers that cannot be run: a configuration
 not exactly its size, storage smaller than its size, either misaligned or null, values that are
-not whole frames, or an output too small.
+not whole frames, an output too small, or a control that is null with values or whose count is
+not the call's frames.
 <<<
 THEN: Each is a status the call returns.
 RATIONALE: A wrong call is a status, never the handler, since a notebook kernel must survive it.

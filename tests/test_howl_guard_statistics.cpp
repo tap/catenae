@@ -273,7 +273,8 @@ namespace {
         using scratch = catenae::fft_plan<double>::scratch_type;
 
         static catenae::fft_plan<double> planned(std::vector<double>& storage) {
-            return *catenae::fft_plan<double>::make(k_n, catenae::span<double>(storage.data(), storage.size()));
+            return *catenae::fft_plan<double>::from_spec(catenae::fft_spec{k_n},
+                                                         catenae::span<double>(storage.data(), storage.size()));
         }
 
         void forward(complex* frame) {
@@ -820,7 +821,7 @@ namespace {
             EXPECT_TRUE(catenae_test::reset_ignores_storage(c));
             EXPECT_TRUE(catenae_test::counts_are_exact(c));
             EXPECT_TRUE(catenae_test::arrival_numbers_hold(c, true));
-            EXPECT_TRUE(catenae_test::chunking_is_bit_exact(c));
+            EXPECT_TRUE(catenae_test::splitting_is_bit_exact(c));
         }
     }
 

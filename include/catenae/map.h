@@ -2,7 +2,7 @@
 /// @brief `map`: a function applied to every sample on its own, as a 1:1 stage.
 ///
 /// A `map<S, Ch, F>` replaces every value of every frame by `F` of it, in order, by
-/// `std::transform` over the block's values. `F` is the configuration: a trivially copyable
+/// `std::transform` over the buffer's values. `F` is the configuration: a trivially copyable
 /// callable, `value_type(value_type) const noexcept`, that sees one value at a time, with no
 /// channel index. It maps the port's storage, so in any format its arithmetic is the caller's.
 ///

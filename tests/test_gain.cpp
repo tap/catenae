@@ -184,7 +184,7 @@ namespace {
     }
 
     // @relation(CAT-GAIN-003, scope=function)
-    TYPED_TEST(gain_formats, ARampIsTheSameInAnyChunking) {
+    TYPED_TEST(gain_formats, ARampIsTheSameInAnySplit) {
         using g_t = catenae::gain<TypeParam, 2>;
         // The level differs from what reset leaves only if it changes after reset; a changed
         // configuration copied into the harness's driver starts a ramp at its first run.
@@ -192,7 +192,7 @@ namespace {
         EXPECT_TRUE(catenae_test::reset_ignores_storage(g));
         EXPECT_TRUE(catenae_test::counts_are_exact(g));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(g, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(g));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(g));
         // A ramp across calls: one run of 100 against calls of 1 to 9.
         typename g_t::workspace      ws{};
         const std::vector<TypeParam> in = ones<TypeParam>(2 * 100);
@@ -205,7 +205,7 @@ namespace {
         g.set_design(g.design().with_level(static_cast<TypeParam>(0.5)));
         static_cast<void>(g.run(a, ws, catenae::span<const TypeParam>(in), catenae::span<TypeParam>(whole)));
         std::size_t at = 0;
-        for (const std::size_t n : catenae_test::chunks(100, 9, 3)) {
+        for (const std::size_t n : catenae_test::splits(100, 9, 3)) {
             static_cast<void>(g.run(b, ws, catenae::span<const TypeParam>(in.data() + 2 * at, 2 * n),
                                     catenae::span<TypeParam>(pieces.data() + 2 * at, 2 * n)));
             at += n;

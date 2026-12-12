@@ -184,8 +184,9 @@ catenae_add_gtest_executable(catenae_tests
         test_version.cpp
         test_window.cpp
         test_wire.cpp
-        # The guide's stage of its own (examples/difference.h) and the spectral gate of PLAN.md
-        # 9.5 (examples/spectral_gate.h): their batteries run with this one.
+        # The guide's stages of its own (examples/difference.h, examples/amplifier.h) and the
+        # spectral gate of PLAN.md 9.5 (examples/spectral_gate.h): their batteries run with this one.
+        ../examples/amplifier_battery.cpp
         ../examples/difference_battery.cpp
         ../examples/spectral_gate_battery.cpp)
 # On a bare-metal leg a timer interrupt is one side of a mailbox and a junction (PLAN.md 7.3).
@@ -318,9 +319,21 @@ catenae_add_gtest_executable(catenae_tests_svf
 # test_svf_design.cpp reads the example's two designs (examples/filter_sweep.h).
 target_include_directories(catenae_tests_svf PRIVATE support fixtures ../examples)
 
+# The state-variable filter whose cutoff is a control (D61): its design over a range, the stage
+# under a control at rest and moving, and the count's promise. An image of its own: with the
+# filter's battery the image passed 1,200 s under QEMU on the soft-float M4 on a slow runner.
+catenae_add_gtest_executable(catenae_tests_svf_control
+    SOURCES
+        support/catenae_test/check_trap.cpp
+        support/catenae_test/floating_point.cpp
+        test_svf_control.cpp)
+# test_svf_control.cpp reads the example's filter (examples/lfo_sweep.h).
+target_include_directories(catenae_tests_svf_control PRIVATE support fixtures ../examples)
+
 # The control input (CC): the control port, a stage's controls, the chain's entries that pass
-# them, the holders that carry or refuse them, events, and the harness's checks of each, each
-# failing on a fixture broken in its own way. An image of its own: the battery's is at the M55's
+# them, the holders that carry or refuse them, a generator's controls and the emit and overlay that
+# carry them, events, and the harness's checks of each, each failing on a fixture broken in its own
+# way. An image of its own: the battery's is at the M55's
 # 2 MB of code at the audit level.
 catenae_add_gtest_executable(catenae_tests_control
     SOURCES
@@ -328,8 +341,33 @@ catenae_add_gtest_executable(catenae_tests_control
         support/catenae_test/floating_point.cpp
         test_control.cpp
         test_control_harness.cpp
-        test_control_holders.cpp)
+        test_control_holders.cpp
+        test_generator_controls.cpp)
 target_include_directories(catenae_tests_control PRIVATE support fixtures)
+
+# The units' stages (D61): octaves_to_frequency and the log domain's exp2 to q31 against their
+# exact values, offset, and gain and convert in Q7.24, with the chains that make a control of
+# octaves. An image of its own, as the control contract's is.
+catenae_add_gtest_executable(catenae_tests_units
+    SOURCES
+        support/catenae_test/check_trap.cpp
+        support/catenae_test/floating_point.cpp
+        test_octaves_to_frequency.cpp
+        test_offset.cpp
+        test_units_q7_24.cpp)
+target_include_directories(catenae_tests_units PRIVATE support fixtures)
+
+# The oscillator and the phasor (D62): the shapes, the kernel against the shape's path through a
+# triangle, the controls, the pins and the limits measured on their output. An image of its own,
+# as the units' stages are.
+catenae_add_gtest_executable(catenae_tests_oscillator
+    SOURCES
+        support/catenae_test/check_trap.cpp
+        support/catenae_test/floating_point.cpp
+        test_oscillator.cpp
+        test_oscillator_limits.cpp
+        test_phasor.cpp)
+target_include_directories(catenae_tests_oscillator PRIVATE support fixtures)
 
 
 # The FFT at the lengths 2^k times 3, 5 or 15 (CM): their transforms, bits, tables and limit, the
@@ -593,7 +631,7 @@ if(NOT CMAKE_CROSSCOMPILING AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
                      "-DLIBRARY=${PROJECT_SOURCE_DIR}/include/catenae/nyquist_tables.h"
                      "-DTESTS=${CMAKE_CURRENT_SOURCE_DIR}/support/catenae_test/nyquist_test_tables.h"
                      "-DWORK=${CMAKE_CURRENT_BINARY_DIR}" -P "${PROJECT_SOURCE_DIR}/tools/tablegen/check.cmake")
-    # The FFT FIR's example tables: the library's own make(), so the generator links the core.
+    # The FFT FIR's example tables: the library's own from_spec(), so the generator links the core.
     add_executable(catenae_tablegen_fft_fir "${PROJECT_SOURCE_DIR}/tools/tablegen/fft_fir_tables.cpp")
     target_link_libraries(catenae_tablegen_fft_fir PRIVATE catenae::catenae catenae::trap_handler
                                                            catenae_test_warnings catenae_contraction)
@@ -639,7 +677,7 @@ if(NOT CMAKE_CROSSCOMPILING AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
              COMMAND "${CMAKE_COMMAND}" -DGENERATOR=$<TARGET_FILE:catenae_tablegen_bridge>
                      "-DCOMMITTED=${PROJECT_SOURCE_DIR}/include/catenae/bridge_tables.h"
                      "-DWORK=${CMAKE_CURRENT_BINARY_DIR}" -P "${PROJECT_SOURCE_DIR}/tools/tablegen/check_bridge.cmake")
-    # The asynchronous converter's banks (C8): the library's own make(), so the generator links the core.
+    # The asynchronous converter's banks (C8): the library's own from_spec(), so the generator links the core.
     add_executable(catenae_tablegen_async_banks "${PROJECT_SOURCE_DIR}/tools/tablegen/async_bank_tables.cpp")
     target_link_libraries(catenae_tablegen_async_banks PRIVATE catenae::catenae catenae::trap_handler
                                                                catenae_test_warnings catenae_contraction)
@@ -647,6 +685,15 @@ if(NOT CMAKE_CROSSCOMPILING AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
              COMMAND "${CMAKE_COMMAND}" -DGENERATOR=$<TARGET_FILE:catenae_tablegen_async_banks>
                      "-DCOMMITTED=${PROJECT_SOURCE_DIR}/src"
                      "-DWORK=${CMAKE_CURRENT_BINARY_DIR}" -P "${PROJECT_SOURCE_DIR}/tools/tablegen/check_async_banks.cmake")
+    # The controls' tables: committed rows a Python generator writes in mpmath
+    # (tools/reference/make_control_tables.py), carried into the header and printed exactly, so the
+    # generator computes nothing and the header is compared on every hosted Linux leg.
+    add_executable(catenae_tablegen_control "${PROJECT_SOURCE_DIR}/tools/tablegen/control_tables.cpp")
+    target_link_libraries(catenae_tablegen_control PRIVATE catenae_test_warnings catenae_contraction)
+    add_test(NAME tablegen.ControlTablesAreTheGeneratorsOutput
+             COMMAND "${CMAKE_COMMAND}" -DGENERATOR=$<TARGET_FILE:catenae_tablegen_control>
+                     "-DCOMMITTED=${PROJECT_SOURCE_DIR}/include/catenae/detail/control_tables.h"
+                     "-DWORK=${CMAKE_CURRENT_BINARY_DIR}" -P "${PROJECT_SOURCE_DIR}/tools/tablegen/check_control.cmake")
 endif()
 
 # What must not compile (tests/compile_fail) and what must and must not link (tests/link).

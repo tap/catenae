@@ -46,14 +46,14 @@ namespace {
 
     template <typename S, std::size_t Order>
     catenae::biquad_design<S, Order / 2> butterworth_at(double fc) {
-        const auto d = catenae::butterworth_design<S, Order>::make(fc);
+        const auto d = catenae::butterworth_design<S, Order>::from_spec(catenae::butterworth_spec{fc});
         EXPECT_TRUE(d.has_value()) << Order << " at " << fc;
         return *d;
     }
 
     template <typename S>
     catenae::biquad_design<S> cookbook(biquad_response r, double f0, double q, double g = 0.0) {
-        const auto d = catenae::biquad_design<S>::make({r, f0, q, g});
+        const auto d = catenae::biquad_design<S>::from_spec({r, f0, q, g});
         EXPECT_TRUE(d.has_value()) << static_cast<int>(r) << " at " << f0 << ", Q " << q << ", " << g << " dB";
         return *d;
     }
@@ -217,15 +217,15 @@ namespace {
         run(plain, st_plain, buffer, want, 0, 400);
         run(stage, st, buffer, buffer, 0, 400);
         EXPECT_EQ(buffer, want);
-        // The generic tests: reset over any storage, the counts, the arrival numbers, any chunking.
+        // The generic tests: reset over any storage, the counts, the arrival numbers, any split into calls.
         const catenae::ramped_biquad<S, 2, 1, O>      one(cookbook<S>(biquad_response::peaking, 0.05, 2.0, 6.0), 48);
         const catenae::ramped_butterworth<S, 3, 8, O> eighth(butterworth_at<S, 8>(0.2), 480);
         EXPECT_TRUE(catenae_test::reset_ignores_storage(one));
         EXPECT_TRUE(catenae_test::counts_are_exact(one));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(one, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(one));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(one));
         EXPECT_TRUE(catenae_test::reset_ignores_storage(eighth));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(eighth));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(eighth));
     }
 
     // @relation(CAT-RAMPED-BIQUAD-001, CAT-RAMPED-BIQUAD-017, scope=function)
@@ -348,7 +348,7 @@ namespace {
         }
     }
 
-    // A ramp that ends inside a call hands over to the block kernel in the same call, and from the
+    // A ramp that ends inside a call hands over to the buffer's kernel in the same call, and from the
     // frame after the ramp's last the stage is biquad of the new filter on the histories as they
     // stand, in place or apart.
     // @relation(CAT-RAMPED-BIQUAD-003, scope=function)
@@ -388,7 +388,7 @@ namespace {
     }
 
     // @relation(CAT-RAMPED-BIQUAD-004, scope=function)
-    TYPED_TEST(ramped_fixed, AnyChunkingIsTheSame) {
+    TYPED_TEST(ramped_fixed, AnySplitIsTheSame) {
         using format_t                        = TypeParam;
         constexpr std::size_t   ch            = 3;
         constexpr std::uint32_t length        = 200;
@@ -404,12 +404,12 @@ namespace {
             catenae::stage_traits<stage_t>::reset(stage, st);
             std::vector<raw_t<format_t>> out(in.size());
             std::size_t                  at = 0;
-            for (const std::size_t n : catenae_test::chunks(before, largest, seed)) {
+            for (const std::size_t n : catenae_test::splits(before, largest, seed)) {
                 run(stage, st, in, out, at, n);
                 at += n;
             }
             stage.set_design(stage.design().with_filter(second));
-            for (const std::size_t n : catenae_test::chunks(after, largest, seed + 1)) {
+            for (const std::size_t n : catenae_test::splits(after, largest, seed + 1)) {
                 run(stage, st, in, out, at, n);
                 at += n;
             }

@@ -5,12 +5,13 @@
 This is the design of milestone CX: adaptive cancellation of the path from a reference to a
 microphone. It covers echo, where the reference is the far end, and feedback, where it is the
 loudspeaker feed the system itself plays. It is carried from MuTap and redesigned so the pieces
-compose as catenae's stages do. Its decision is D62 of `PLAN.md` section 1, *CX's decision* below,
-numbered when it lands, which the maintainer accepted on 2026-12-10 with CX's row in section 10. The
-draft called the milestone CC and its decision D60: D60 went to the FFT's lengths on 2026-12-08, and
-D61 and the name CC to the control input and events on 2026-12-09, so this work is CX (the
-maintainer's choice of 2026-12-10). Its work lands on the branch `AEC`, as that row says. Where this
-document and `PLAN.md` disagree, `PLAN.md` is right.
+compose as catenae's stages do. Its decision is D65 of `PLAN.md` section 1 (D62 until the
+oscillator's took that number on `main`), *CX's decision* below, numbered when it lands, which the
+maintainer accepted on 2026-12-10 with CX's row in section 10. The draft called the milestone CC and
+its decision D60: D60 went to the FFT's lengths on 2026-12-08, and D61 and the name CC to the
+control input and events on 2026-12-09, so this work is CX (the maintainer's choice of 2026-12-10).
+Its work lands on the branch `AEC`, as that row says. Where this document and `PLAN.md` disagree,
+`PLAN.md` is right.
 
 **Revised after its audit.** The draft (`36a11b5`) was audited the day it was written
 (`docs/audits/2026-12-08-cancellers-design.md`, 58 findings, 25 of them major), before the
@@ -1580,7 +1581,7 @@ after he had made the audit's choices; O1's proposal was the one the control des
 | O9 | The decision's text and number | As below, numbered when it lands (D60 went to the FFT's lengths on 2026-12-08, D61 to the control input on 2026-12-09); the charter's "In" list gains adaptive cancellation and the loop. Its sentence on events and controls rests on D61, which was made first |
 
 **What is still open.** The decision is accepted: the maintainer accepted the text below on
-2026-12-10, D62 in `PLAN.md` section 1, numbered when it lands, with CX's row in section 10. Two
+2026-12-10, D65 in `PLAN.md` section 1, numbered when it lands, with CX's row in section 10. Two
 things wait on something else: O5 on counsel, and O6 and O7 on 12.6's measurement. And 11.5
 reached two stops of section 15 on 2026-12-10, whose choices, P and Q below, the maintainer made the
 same day as recommended: one row of `double` bits cannot be had on the soft-double legs, libgcc's
@@ -1605,7 +1606,7 @@ S and T, on 2026-12-11, as recommended.
 | S | A guarded design past 512 bytes (section 15): in `double` a speech-prewhitened Kalman canceller of one reference, block 64 and 16 partitions, with the guard and MuTap's detector in its design, is 536 bytes at one microphone, 552 at two, 584 at four and 648 at eight, 176 of them the detector's; in `float` 320 to 376. (a) A canceller with a guard exempt from the limit by `is_chain`, as `agc` with a chained weighting and `oversample` are, its guard inside its design; (b) the guard a configuration beside the design, held as `agc` holds its weighting, and exempt the same way; (c) the microphones bounded by a `static_assert` | (a): a soundcheck's thresholds are still written back by `set_design()`, which (b) would lose, and the configuration stays trivially copyable; (c) leaves `double` one microphone, and that only with the detector trimmed to the 152 bytes the guard reads, which 12.5's would have to meet too |
 | T | What the feedback image runs on the M55 (choice Q, 12.4): of `catenae_tests_feedback`'s 120 tests the M55 runs 96 in 330 s, its limit 1,200; the other 24 are long checks, twelve rows of the guard in a loop over MuTap's `double` canceller, in software `double` there at about ten seconds of QEMU a second of audio and some 2,300 s together, and eight scenes of the convergence statistics and four plate rows at 48 kHz, whose transforms of 2^20 points and seconds of `double` signal pass the board's 2 MB heap. (a) Those 24 run on the hosts, as canaries, and as claims, the M55 the other 96; (b) the M55 runs every check whole over three or four images, about 45 minutes more on each of its legs at each level, the rows past the heap rewritten to stream through transforms of 2^15 points, whose limits differ from the hosts' by up to 0.035 dB; (c) the 24 run on the M55 shortened under `CATENAE_TEST_EMULATED`, as Q (b) proposed for the soft-float leg | (a): it costs no runner time, and each of the 24 runs whole where it runs. It departs from Q (a) for these 24, which the M55 does not run; (b) spends some 90 minutes of a runner a push for checks the hosts run whole, with limits of their own, and (c) would show less than the canary, which has to be judged row by row |
 
-**CX's decision, accepted 2026-12-10, D62.** Adaptive cancellation is in the charter. `canceller<S,
+**CX's decision, accepted 2026-12-10, D65.** Adaptive cancellation is in the charter. `canceller<S,
 Refs, Mics, Block, Partitions, Core, Prewhitening, Guard, ShadowPartitions>` cancels the paths from
 its reference channels to its microphone channels by a partitioned-block frequency-domain adaptive
 filter, with its update rule (`kalman`, `nlms`), its near-end prewhitening and its howl guard as

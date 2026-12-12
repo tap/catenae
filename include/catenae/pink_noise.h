@@ -10,10 +10,10 @@
 /// 1966). Below `low_edge`, 1.306264 x 4^-(Sections - 1) of the rate, it is flat (white): at the
 /// default 7 sections 3.19e-4, 15.3 Hz at 48 kHz, and a section more is two octaves lower. From
 /// rest the lowest octaves reach their level after about 1 / `lowest_pole` frames, 0.26 s at 48 kHz
-/// at 7 sections. A design is made by `make()`, which can fail; the default is 0.1 RMS (-20 dB re
+/// at 7 sections. A design is made by `from_spec()`, which can fail; the default is 0.1 RMS (-20 dB re
 /// full scale) at 12 dB, and the seed is pink noise's own unless one is given.
 ///
-/// `make()` runs outside the audio path, in double. Its worst call at the default 7 sections, over
+/// `from_spec()` runs outside the audio path, in double. Its worst call at the default 7 sections, over
 /// RMS levels from 0.01 to 0.5 at 3 and 12 dB (Bench run 47980779055), takes 803,888 instructions
 /// on the Cortex-M33, whose double is software, and 17,009 on the M55, with 304 B of stack static
 /// on the M33 and 280 painted.
@@ -21,7 +21,7 @@
 /// | Contract   |                                                                                        |
 /// |------------|----------------------------------------------------------------------------------------|
 /// | Ports      | `port<S, Ch>` out                                                                      |
-/// | Configured | `pink_noise_design<S, Sections>::make({rms, crest_db})`, which can fail; a seed        |
+/// | Configured | `pink_noise_design<S, Sections>::from_spec({rms, crest_db})`, which can fail; a seed   |
 /// | Spectrum   | falling 3.01 dB an octave from `low_edge` to Nyquist, within 0.07 dB peak to peak      |
 /// | Level      | the design's RMS, full scale 1: within 0.1 dB over 2^22 frames, 0.3 dB over 2^18       |
 /// | Crest      | the design's, 3 to 12 dB, within 0.1 dB over 2^22 frames: every sample within `peak()` |
@@ -42,14 +42,14 @@
 #include <cstdint>
 #include <type_traits>
 
-#include "catenae/detail/made.h"
-#include "catenae/detail/with.h"
 #include "catenae/detail/xorshift.h"
 #include "catenae/expected.h"
 #include "catenae/generator_traits.h"
+#include "catenae/made.h"
 #include "catenae/namespace.h"
 #include "catenae/port.h"
 #include "catenae/span.h"
+#include "catenae/with.h"
 
 CATENAE_BEGIN_NAMESPACE
 
@@ -61,12 +61,12 @@ struct pink_noise_spec {
 
     /// A copy with this `rms`.
     constexpr pink_noise_spec with_rms(double value) const noexcept {
-        return detail::with(*this, &pink_noise_spec::rms, value);
+        return with(*this, &pink_noise_spec::rms, value);
     }
 
     /// A copy with this `crest_db`.
     constexpr pink_noise_spec with_crest_db(double value) const noexcept {
-        return detail::with(*this, &pink_noise_spec::crest_db, value);
+        return with(*this, &pink_noise_spec::crest_db, value);
     }
 };
 
@@ -128,7 +128,7 @@ namespace detail {
         return energy;
     }
 
-    /// What `make()` computes: the gain after the sections and the clip level.
+    /// What `from_spec()` computes: the gain after the sections and the clip level.
     struct pink_noise_numbers {
         double gain; ///< what the sections' output is multiplied by
         double peak; ///< where the product is clipped
@@ -142,7 +142,7 @@ namespace detail {
 
 
 /// The level and the clip of a pink noise over `Sections` ladder sections, in the
-/// generator's sample type. A class, not an aggregate: only `make()` and the default
+/// generator's sample type. A class, not an aggregate: only `from_spec()` and the default
 /// produce one.
 template <typename S, std::size_t Sections = 7>
 class pink_noise_design {
@@ -199,7 +199,7 @@ class pink_noise_design {
     static constexpr double sigma =
         detail::pink_sqrt(detail::pink_energy(poles, zeros) * (1.0 - 1.0 / 281474976710656.0) / 3.0);
 
-    /// 0.1 RMS (-20 dB re full scale) at a crest factor of 12 dB: `make({0.1, 12.0})`'s.
+    /// 0.1 RMS (-20 dB re full scale) at a crest factor of 12 dB: `from_spec({0.1, 12.0})`'s.
     constexpr pink_noise_design() noexcept
     : m_gain(static_cast<S>(0.1 / (sigma * detail::k_pink_rms_kept_12db)))
     , m_peak(static_cast<S>(0.1 * detail::k_pink_clip_12db / detail::k_pink_rms_kept_12db))
@@ -208,7 +208,7 @@ class pink_noise_design {
 
     /// The design of `spec`, or the status that says why there is none. Off the audio path:
     /// it runs a bisection in `double` through `erfc` and `exp`.
-    static expected<pink_noise_design, status> make(const pink_noise_spec& spec) noexcept {
+    static expected<pink_noise_design, status> from_spec(const pink_noise_spec& spec) noexcept {
         const auto numbers = detail::pink_noise_design_numbers(spec, sigma);
         if (!numbers) {
             return unexpected<status>(numbers.error());
@@ -280,11 +280,11 @@ class pink_noise {
     : m_design(design)
     , m_seed(seed) {}
 
-    /// The pink noise of the design `design_type::make(spec)` makes, its sequence started
+    /// The pink noise of the design `design_type::from_spec(spec)` makes, its sequence started
     /// from `seed`, or the designer's status. Off the audio path.
-    static expected<pink_noise, status> make(const pink_noise_spec& spec,
-                                             std::uint32_t          seed = k_default_seed) noexcept {
-        return detail::made<pink_noise>(design_type::make(spec), seed);
+    static expected<pink_noise, status> from_spec(const pink_noise_spec& spec,
+                                                  std::uint32_t          seed = k_default_seed) noexcept {
+        return made<pink_noise>(design_type::from_spec(spec), seed);
     }
 
     /// The default design's pink noise: 0.1 RMS at a crest factor of 12 dB.

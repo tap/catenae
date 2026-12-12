@@ -1,19 +1,19 @@
 /// @file stages_and_chains.cpp
-/// @brief The C ABI's section for notebooks/stages_and_chains.ipynb: examples/strip.h's strip.
+/// @brief The C ABI's section for notebooks/stages_and_chains.ipynb: examples/channel_strip.h's strip.
 //
 // Copyright 2026 Timothy Place
 
 #include "catenae_c_definitions.h"
-#include "strip.h"
+#include "channel_strip.h"
 
 namespace catenae_c_types {
 
     /// The guide's strip: a gain whose level ramps over 96 frames, a 32-frame delay, a halving.
     struct strip {
-        using type = std::remove_const_t<example::strip_t>; // a copy whose level it sets
+        using type = std::remove_const_t<example::channel_strip_t>; // a copy whose level it sets
 
         static type shipped() noexcept {
-            return example::strip;
+            return example::channel_strip;
         }
 
         static void set_level(type& c, float level) noexcept {

@@ -51,9 +51,10 @@ No dot is on a crest of the curve; the meter's line lies just above them.
 - **A table for one rate.** The standard's coefficients are for 48 kHz. At another rate
   they are a different filter.
 - **A design in `double`.** Making the K-weighting at another rate is design arithmetic.
-  `k_weighting_design<S>::make(rate)` costs 44.3 million instructions on the Cortex-M33,
-  whose `double` is software, and 1.3 million on the M55. It reaches 2,240 bytes of
-  stack on the M33 (`callmax_design_k_weighting` and the `designers` probe).
+  `k_weighting_design<S>::from_spec(loudness_spec{rate})` costs 44.3 million instructions
+  on the Cortex-M33, whose `double` is software, and 1.3 million on the M55. It reaches
+  2,240 bytes of stack on the M33 (`callmax_design_k_weighting` and the `designers`
+  probe).
 - **A `log10` in the deadline**, as on the page before.
 
 What remains is the cost of the meters themselves. The harness runs them over 1000
@@ -112,20 +113,21 @@ arithmetic. At 20 ms the meter reads Tech 3341's momentary tests 13 and 14 withi
 ```
 
 These are the standard's two sections in `float`, with the numbers the design stores
-beside them, in ROM. `from_table` checks them as it compiles, and the battery checks
-them against `make(48000.0)` on every CI leg (`ExampleTableIsTheStandards`).
+beside them, in ROM. `from_table` checks them as it compiles, and the battery checks them
+against `from_spec(loudness_spec{48000.0})` on every CI leg
+(`ExampleTableIsTheStandards`).
 
 With the table in ROM and the gating's `log10` in `float`, an image of these two meters
 links no software `double`. The link-stage gate checks it on every Arm core:
 `link_gate.LoudnessImageHasNoSoftwareDouble` passed in the same bench run
 (`ctest --test-dir build-17 -L link_gate`).
 
-For another rate, `k_weighting_design<S>::make(rate)` carries the design there. It
-inverts the bilinear transform of each section, and makes the section again at the new
-rate. At 44.1 kHz the result departs from the 48 kHz response by at most 0.0016 dB
-between 20 Hz and 20 kHz. It runs outside the audio path: on a host that prints the
-table, or on a thread with no deadline. `loudness_meter::make(rate)` takes only a rate
-whose 100 ms is the type's step.
+For another rate, `k_weighting_design<S>::from_spec(loudness_spec{rate})` carries the
+design there. It inverts the bilinear transform of each section, and makes the section
+again at the new rate. At 44.1 kHz the result departs from the 48 kHz response by at most
+0.0016 dB between 20 Hz and 20 kHz. It runs outside the audio path: on a host that prints
+the table, or on a thread with no deadline. `loudness_meter`'s `from_spec()` takes only a
+rate whose 100 ms is the type's step.
 
 ### Every block, in 4,000 bytes
 

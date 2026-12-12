@@ -1,6 +1,6 @@
 /// @file test_svf_fixed.cpp
 /// @brief svf in q15, q31 and Q4.27 (include/catenae/svf.h, svf_design.h): what its states reach,
-/// where they rest and what make() accepts, each measured and printed.
+/// where they rest and what from_spec() accepts, each measured and printed.
 //
 // Copyright 2026 Timothy Place
 
@@ -74,7 +74,7 @@ namespace {
         }
     }
 
-    /// A stage with its state, driven a frame at a time or a block at a time.
+    /// A stage with its state, driven a frame at a time or a buffer at a time.
     template <typename S, std::size_t Ch, std::size_t Sections>
     struct rig {
         using stage_t  = catenae::svf<S, Ch, Sections>;
@@ -346,7 +346,7 @@ namespace {
         for (const double f : corners) {
             std::printf("  %-8g ", f);
             for (const double q : qs) {
-                const auto d = catenae::svf_design<sample, 1>::make(spec<sample>(svf_response::lowpass, f, q));
+                const auto d = catenae::svf_design<sample, 1>::from_spec(spec<sample>(svf_response::lowpass, f, q));
                 if (std::is_same<sample, q15>::value && !d && f >= 0.45) {
                     std::printf("  %-8s", "refused"); // q15's set takes Q 4 at 0.45
                     continue;
@@ -354,7 +354,7 @@ namespace {
                 ASSERT_TRUE(d.has_value()) << f << ", Q " << q;
                 report(f, step_miss(*d, levels), "one section");
             }
-            const auto d = catenae::svf_design<sample, 4>::make(spec<sample>(svf_response::lowpass, f));
+            const auto d = catenae::svf_design<sample, 4>::from_spec(spec<sample>(svf_response::lowpass, f));
             ASSERT_TRUE(d.has_value()) << f << ", four sections";
             report(f, step_miss(*d, levels), "four sections");
             std::printf("\n");
@@ -431,7 +431,7 @@ namespace {
     // A stage driven into its limit by full-scale noise and by a full-scale square at its corner,
     // and one whose states are set anywhere within the limit, return to an output of 0 on zero
     // input and stay there. In q31 and Q4.27 that is at corners to 0.49 and Q to 100, from tables
-    // make() would refuse. In q15 it is for the designs make() accepts, from each response's
+    // from_spec() would refuse. In q15 it is for the designs from_spec() accepts, from each response's
     // lowest corner; below it the output comes to rest within the design's residue. It prints
     // the frames each took against the decay of its poles from the limit.
     //
@@ -462,7 +462,7 @@ namespace {
             for (const svf_response r : responses) {
                 const auto        w    = words_of(r, p.f, p.q);
                 const std::size_t rest = frames_to_rest<sample>(w[0] / 67108864.0, w[1] / 67108864.0);
-                const auto        made = catenae::svf_design<sample, 1>::make(spec<sample>(r, p.f, p.q));
+                const auto        made = catenae::svf_design<sample, 1>::from_spec(spec<sample>(r, p.f, p.q));
                 if (narrow && !made) {
                     std::printf("  %-8g %-8g %-10s  refused\n", p.f, p.q, svf_reference::name_of(r));
                     continue;
@@ -518,7 +518,7 @@ namespace {
         return after;
     }
 
-    // A design make() gives, after a history of full-scale noise, gives an output from zero input
+    // A design from_spec() gives, after a history of full-scale noise, gives an output from zero input
     // within its residue after its tail, and holds it. In q31 and Q4.27 that output and the
     // residue are 0; in q15 they are 0 from each response's lowest corner, and below it the
     // output is at most the residue, which states it.
@@ -548,7 +548,7 @@ namespace {
         std::printf("%s: zero input after full-scale noise, for the tail and as long again:\n", format_name<sample>());
         std::printf("  corner   Q        response    tail        residue (last bit)   largest output after it\n");
         for (const point p : grid) {
-            const auto d = catenae::svf_design<sample, 1>::make(spec<sample>(p.r, p.f, p.q));
+            const auto d = catenae::svf_design<sample, 1>::from_spec(spec<sample>(p.r, p.f, p.q));
             ASSERT_TRUE(d.has_value()) << p.f << ", Q " << p.q;
             const std::int64_t after = rest_after_noise(*d);
             const auto residue = static_cast<std::int64_t>(static_cast<double>(d->flush_residue()) * unit<sample>);
@@ -646,10 +646,10 @@ namespace {
 #endif
 
     /// A design's residue in the sample's last bit, and the floor of the rounding bound, in double
-    /// from its words, with the half added; or -1 and -1 where make() refuses it.
+    /// from its words, with the half added; or -1 and -1 where from_spec() refuses it.
     template <typename S, std::size_t Sections>
     std::pair<long, long> residue_against_bound(const rest_case& c) {
-        const auto d = catenae::svf_design<S, Sections>::make(spec<S>(c.r, c.f, c.q, c.gain_db, 0.0, c.resonance));
+        const auto d = catenae::svf_design<S, Sections>::from_spec(spec<S>(c.r, c.f, c.q, c.gain_db, 0.0, c.resonance));
         if (!d) {
             return {-1, -1};
         }
@@ -662,7 +662,7 @@ namespace {
     // bound of each rounding through the sections after it to the output, from its words, a part
     // in 1,024 more, with what the states still hold and the output's half bit. It is that bound
     // as a double computes it from the design's words, or one more; it prints both over the grid.
-    // In q31 and Q4.27 it is 0 at every design make() accepts; in q15 it is 0 from 0.1 of the
+    // In q31 and Q4.27 it is 0 at every design from_spec() accepts; in q15 it is 0 from 0.1 of the
     // rate and at most a few of the last bit at 1e-4 but at a sharp resonance or a boost.
     //
     // @relation(CAT-SVF-DESIGN-030, scope=function)
@@ -675,7 +675,7 @@ namespace {
         const std::vector<rest_case> cases = rest_cases();
 #endif
         std::printf("%s: the residue in the last bit, and the rounding bound's floor with the half added, in "
-                    "double; '-' where make() refuses:\n",
+                    "double; '-' where from_spec() refuses:\n",
                     format_name<sample>());
         std::printf("  response    corner   N  Q/res   dB    residue  bound\n");
         for (const rest_case& c : cases) {
@@ -774,7 +774,7 @@ namespace {
             std::int64_t miss   = 0;
             std::int64_t rest   = 0;
             for (auto f = corners.rbegin(); f != corners.rend(); ++f) {
-                const auto d = catenae::svf_design<q15, 1>::make(spec<q15>(k.r, *f, k.q, k.gain_db));
+                const auto d = catenae::svf_design<q15, 1>::from_spec(spec<q15>(k.r, *f, k.q, k.gain_db));
                 if (!d) {
                     broken = true; // a design below the words' least g, a low shelf's at 1e-4
                     continue;
@@ -805,11 +805,11 @@ namespace {
     }
 #endif
 
-    // --- What make() accepts -----------------------------------------------------------------
+    // --- What from_spec() accepts -----------------------------------------------------------------
 
     template <typename S, std::size_t Sections>
     bool accepted(svf_response r, double f, double q, double resonance, double gain_db = 0.0) {
-        return catenae::svf_design<S, Sections>::make(spec<S>(r, f, q, gain_db, 0.0, resonance)).has_value();
+        return catenae::svf_design<S, Sections>::from_spec(spec<S>(r, f, q, gain_db, 0.0, resonance)).has_value();
     }
 
     /// The Qs the accepted set is tabled at, and below the resonances.
@@ -909,7 +909,7 @@ namespace {
 #endif
     }
 
-    // The accepted set, from make() in q31, whose words and count Q4.27's are, and in q15, whose
+    // The accepted set, from from_spec() in q31, whose words and count Q4.27's are, and in q15, whose
     // limits are a quarter of theirs, printed and held to the card's tables: at one section the
     // largest Q of the list each corner takes, a bell's and a shelf's at +24 dB, and at two and
     // four sections the largest resonance.
@@ -977,7 +977,7 @@ namespace {
         return reach;
     }
 
-    /// Each design S's make() accepts at the edge of its set, at one section, driven by its own
+    /// Each design S's from_spec() accepts at the edge of its set, at one section, driven by its own
     /// worst input, keeps its states within the limit; it prints how near they come.
     template <typename S>
     void holds_its_worst_input() {
@@ -993,7 +993,7 @@ namespace {
         for (const double f : corners) {
             const double edge = largest_q<sample>(svf_response::lowpass, f);
             ASSERT_GT(edge, 0.0) << f;
-            const auto d = catenae::svf_design<sample, 1>::make(spec<sample>(svf_response::lowpass, f, edge));
+            const auto d = catenae::svf_design<sample, 1>::from_spec(spec<sample>(svf_response::lowpass, f, edge));
             ASSERT_TRUE(d.has_value());
             const double reach = worst_input_reach(*d);
             std::printf("  %-8g %-6g %10.3f              %.4f\n", f, edge, reach, reach / limit_scales<sample>);
@@ -1001,7 +1001,7 @@ namespace {
         }
     }
 
-    // Each design make() accepts at the edge of the accepted set keeps its states within the
+    // Each design from_spec() accepts at the edge of the accepted set keeps its states within the
     // limit on its worst input, in q31, whose words and count Q4.27's are, and in q15.
     //
     // @relation(CAT-SVF-DESIGN-027, scope=function)
@@ -1034,9 +1034,9 @@ namespace {
         EXPECT_TRUE(catenae_test::counts_are_exact(c));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(a, true));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(b, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(a));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(b));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(c));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(a));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(b));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(c));
     }
 
     // --- The words ---------------------------------------------------------------------------
@@ -1395,7 +1395,7 @@ namespace {
     TYPED_TEST(svf_fixed_formats, TheStatesTheJointAndTheOutputSaturate) {
         using sample = TypeParam;
         const catenae::svf_numbers numbers{0.0f, 0.0f, 1, 1, 0.0f};
-        // The states: a low-pass at 0.45 and Q 100, which make() refuses.
+        // The states: a low-pass at 0.45 and Q 100, which from_spec() refuses.
         const auto sharp =
             catenae::svf_design<sample, 1>::from_table({words_of(svf_response::lowpass, 0.45, 100.0)}, numbers);
         rig<sample, 1, 1>  states(sharp);

@@ -60,7 +60,7 @@ namespace {
     }
 
     /// One direction at one profile: double, Q15 and Q31 the pinned bits through the run and
-    /// the flush, Q4.27 Q31's words, float within `float_bound` of the block's peak from double, and
+    /// the flush, Q4.27 Q31's words, float within `float_bound` of the output's peak from double, and
     /// two other slacks double's bits.
     template <typename Ratio, typename Profile>
     void check(std::size_t profile, double float_bound) {
@@ -80,7 +80,7 @@ namespace {
                     Ratio::up, Ratio::down, static_cast<unsigned>(profile), e);
     }
 
-    // float's floors against double, a fraction of the block's peak, measured on x86-64 (GCC 13, the battery's
+    // float's floors against double, a fraction of the output's peak, measured on x86-64 (GCC 13, the battery's
     // contraction off) and pinned at twice.
     // @relation(CAT-BRIDGE-005, scope=function)
     TEST(bridge_reference, UpReproducesItsPins) {

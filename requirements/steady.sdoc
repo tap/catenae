@@ -29,7 +29,7 @@ KIND: Promise
 WHEN: It runs from reset, in any pattern of calls.
 THEN: >>>
 Its output is the configuration's output after ``ceil(max_shortfall)`` frames of silence, bit for
-bit: 191 frames for a 96-frame block stage before a 128-frame one, 959 for 480 before 512, 10 for
+bit: 191 frames for a segmented stage of 96 frames before one of 128, 959 for 480 before 512, 10 for
 7 before 5, 1 for a 2:1 that writes on a pair's last frame before a 1:2, and 0 for one that
 writes on its first.
 <<<
@@ -70,11 +70,11 @@ TITLE: The frames, not the work
 KIND: Limit
 WHEN: >>>
 The configuration writes in bursts and the calls are shorter than a burst: calls of one frame
-around a 128-frame block stage.
+around a 128-frame segmented stage.
 <<<
 THEN: >>>
 Every call writes its frames from the FIFO, but the configuration writes each burst in the one
-call that completes it and nothing in the calls between: around the block stage, 128 frames in
+call that completes it and nothing in the calls between: around the segmented stage, 128 frames in
 one call of every 128 and none in the other 127. That call does the burst's work: it evens out
 the frames, not the work.
 <<<
@@ -85,12 +85,12 @@ FIFO, so the work stays where the configuration does it.
 
 [REQUIREMENT]
 UID: CAT-STEADY-006
-TITLE: A control ahead of its block stage
+TITLE: A control ahead of its segmented stage
 KIND: Promise
 WHEN: ``steady`` wraps a configuration that holds a stage with a control.
 THEN: >>>
 It publishes the configuration's entries and hands each control the frames of each piece it
 hands the configuration; its held form runs the configuration's. A stage with a control at or
-after the configuration's block stage is refused when the configuration's type is formed
+after the configuration's segmented stage is refused when the configuration's type is formed
 (CAT-CONTROL-005).
 <<<

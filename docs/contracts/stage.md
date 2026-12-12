@@ -26,7 +26,7 @@ public header.
 | `state` | Everything one instance remembers. Plain storage: trivially copyable, standard-layout, trivially default constructible, an aggregate. All zero is "not yet reset" (D49, @reqref{CAT-STAGE-002}). |
 | `workspace` | What one call needs and nothing keeps; `no_workspace` for none (D50). Plain storage, never reset. |
 | `reset(state&) const noexcept` or `rests_at_zero = true` | How the state comes to rest: exactly one (@reqref{CAT-STAGE-003}). A stage whose rest is all zero declares `rests_at_zero` and is zeroed in place; one whose rest depends on its configuration writes `reset`. |
-| `input_group` | `static constexpr std::size_t`: with N frames in since reset and O(N) out, the smallest n with O(kn) = kn L/M for every k. 1 for a stage that keeps pace frame by frame, M for a decimator, the hop for a block stage. |
+| `input_group` | `static constexpr std::size_t`: with N frames in since reset and O(N) out, the smallest n with O(kn) = kn L/M for every k. 1 for a stage that keeps pace frame by frame, M for a decimator, the hop for a segmented stage. |
 | `max_shortfall`, `max_lead` | `static constexpr ratio`: the most output frames by which O(N) trails N L/M, and runs ahead of it, over every N from reset. |
 | `output_quantum` | `static constexpr std::size_t`: every call's output count is a multiple of it. |
 | `is_in_place` | `static constexpr bool`: whether `in.data() == out.data()` is allowed. Only with one port type, `input_group` 1 and `max_outputs_for(n) == n` (@reqref{CAT-STAGE-005}). |
@@ -39,7 +39,7 @@ public header.
 | `outputs_from_rest(n)` | `static constexpr`: exactly what the first n frames after reset write, O(n). Declared by a stage whose `input_group` is above 1, where `max_shortfall` and `max_lead` only bound the count; `stage_traits` derives n L/M for any other. `fed_by` sizes its one pull from it (CAT-FED-BY-003, @reqref{CAT-STAGE-013}). |
 | `latency()` | `stage_latency{nominal, deviation}` in output frames. |
 | `tail_frames()`, `practical_tail_frames()`, `flush_residue()` | Zero input frames after which the output is silence within the residue (@reqref{CAT-STAGE-019}), and the frames to -120 dB re full scale. |
-| `make(...)` | `static`, on a stage whose design a designer makes: the designer's arguments in, `expected<stage, status>` out. `compressor<float, 2>::make(spec)` is the compressor of `compressor_design<float>::make(spec)`, or that designer's status. Outside the audio path, as the designer is (@reqref{CAT-STAGE-017}). |
+| `from_spec(...)` | `static`, on a stage whose design a designer makes: the designer's spec and any other arguments in, `expected<stage, status>` out. `compressor<float, 2>::from_spec(spec)` is the compressor of `compressor_design<float>::from_spec(spec)`, or that designer's status. Outside the audio path, as the designer is (@reqref{CAT-STAGE-017}). |
 | `design_type`, `design()`, `set_design(const design_type&)` | A stage whose parameters can change names what it is configured with, is made from one, returns it and takes a new one, between calls and never during one. Neither can fail and neither is synchronised. A stage with nothing to change has none of the three (@reqref{CAT-STAGE-014}). |
 
 `stage_traits<T>` derives `is_frame_synchronous`, which is `input_group == 1`: every call of
@@ -77,14 +77,19 @@ limit).
 
 **Parameters.** A stage's parameters are one value, its design, and every stage that has any
 reaches them the same way: `stage.set_design(stage.design().with_level(0.5f))`. What a
-designer makes is a design (`biquad_design<S, Sections>::make(spec)`, which can fail, off the
+designer makes is a design (`biquad_design<S, Sections>::from_spec(spec)`, which can fail, off the
 audio path); what is only a few numbers is an aggregate of them (`gain_design<S>`,
 `mix_design<S, In, Out>`), and a stage of that kind keeps a short constructor beside the one
 that takes its design (`gain<float, 2>{1.0f, 96}`). A spec, and a design that is an aggregate,
 has one `with_<member>()` for each member, which returns a copy with that member replaced
 (@reqref{CAT-STAGE-015}), so a spec is written by name and stays a constant:
 `compressor_spec{}.with_threshold_db(-18.0).with_ratio(4.0)`. Both are still aggregates, so a
-table of them is still written by position.
+table of them is still written by position. Each setter is a line of `with(*this, &Spec::member,
+value)` (`catenae/with.h`, @reqref{CAT-WITH-001}), the member alone naming the value's type, so
+`with` takes what the setter takes (@reqref{CAT-WITH-002}); and each `from_spec()` a line of
+`made<Stage>(Design::from_spec(...), more...)` (`catenae/made.h`, @reqref{CAT-MADE-001}); both are
+public, and `catenae/stage.h` brings them, so a stage written outside the library has its setters
+and its `from_spec()` as the library's do.
 
 **An event.** A stage may have members that act on its state between calls, `const noexcept`,
 called on the thread that runs the chain: a trigger, a phase set back. Applied after frame k, the
@@ -104,7 +109,7 @@ and those of the bases for a frame-by-frame stage, @reqref{CAT-STAGE-016} and it
 @reqref{CAT-STAGE-018}, in `requirements/one_to_one.sdoc`. The battery checks four with its
 generic tests (`tests/support/catenae_test/harness.h`), which every stage and chain runs: the
 counts (@reqref{CAT-STAGE-009}), the arrival numbers (@reqref{CAT-STAGE-010}), a reset over any
-bytes (@reqref{CAT-STAGE-011}) and any chunking (@reqref{CAT-STAGE-012}). Each test proves
+bytes (@reqref{CAT-STAGE-011}) and any split into calls (@reqref{CAT-STAGE-012}). Each test proves
 itself on the fixture stages and on a stage broken in the one way it exists to find
 (`tests/test_harness.cpp`). A stage with controls is driven with them through each, and the
 control contract's checks are its own (@reqref{CAT-CONTROL-009}).

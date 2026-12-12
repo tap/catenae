@@ -52,7 +52,7 @@ namespace {
         return nullptr;
     }
 
-    /// FNV-1a-64 over sample words as they are written, rr::fingerprint's a block at a time.
+    /// FNV-1a-64 over sample words as they are written, rr::fingerprint's a buffer at a time.
     template <typename V>
     void mix(std::uint64_t& h, const V* frames, std::size_t count) {
         using bits = std::conditional_t<sizeof(V) == 8u, std::uint64_t,
@@ -74,7 +74,7 @@ namespace {
         std::uint64_t  fingerprint = 0xcbf29ce484222325u; ///< of both, in the order written
     };
 
-    /// The stage from rest over the input in one call, then its tail of zeros a block at a time: a
+    /// The stage from rest over the input in one call, then its tail of zeros a buffer at a time: a
     /// double recursion's runs to more than a hundred thousand frames, more than a target's heap,
     /// and the stage writes the same bits however its input is divided (CAT-IIR-THIRDBAND-001).
     template <typename Stage>

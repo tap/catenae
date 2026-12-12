@@ -173,7 +173,7 @@ namespace catenae_test {
                 return run(std::vector<in_value>(frames * in_channels, in_value{}));
             }
 
-            /// `frames` of zeros, a block of 256 at a time, their output dropped: a double
+            /// `frames` of zeros, a buffer of 256 at a time, their output dropped: a double
             /// recursion's tail runs to tens of thousands of frames, more than a target's heap.
             void skip_zeros(std::size_t frames) {
                 constexpr std::size_t       block = 256;
@@ -388,7 +388,7 @@ namespace catenae_test {
             double output = 0.0; ///< the largest of the next 96 frames' outputs
         };
 
-        /// A step of `level` for 401 frames, the stage's tail of zeros a block at a time (a double
+        /// A step of `level` for 401 frames, the stage's tail of zeros a buffer at a time (a double
         /// recursion's runs to tens of thousands of frames, more than a target's heap), then 96
         /// frames more: the largest joint at either end of them and the largest value they write.
         template <typename Stage>

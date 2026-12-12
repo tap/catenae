@@ -59,7 +59,7 @@ namespace {
 
     // One call designs it and returns the stage, or the designer's status when the spec is refused.
     catenae::expected<catenae::compressor<float, 2>, catenae::status> make_fast() noexcept {
-        return catenae::compressor<float, 2>::make(k_fast);
+        return catenae::compressor<float, 2>::from_spec(k_fast);
     }
 
     // ANCHOR_END: fast

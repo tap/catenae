@@ -100,29 +100,29 @@ namespace {
         EXPECT_GT(cn::median(speech), 5.0);
     }
 
-    /// One seed set of the Kalman burst: the worst block RMS over the burst and the 100 blocks
-    /// after it, the worst over the last 100 blocks, and the path's misalignment moved from the
-    /// block before the burst to 150 blocks after it.
+    /// One seed set of the Kalman burst: the worst hop RMS over the burst and the 100 hops
+    /// after it, the worst over the last 100 hops, and the path's misalignment moved from the
+    /// hop before the burst to 150 hops after it.
     struct kalman_burst {
         double worst     = 0.0;
         double tail      = 0.0;
         double excursion = 0.0;
     };
 
-    /// The tonal loop of set `set` at the bound less 6 dB over 2100 blocks, the near end raised
-    /// 20 dB over blocks 1500 to 1549, through the Kalman canceller of transient floor `floor`.
+    /// The tonal loop of set `set` at the bound less 6 dB over 2100 hops, the near end raised
+    /// 20 dB over hops 1500 to 1549, through the Kalman canceller of transient floor `floor`.
     kalman_burst run_kalman_burst(const std::vector<double>& path, unsigned set, double floor) {
         const double                open_msg = cn::theoretical_msg_db(path);
         cn::closed_loop_sim<double> sim(cn::loop_config(path, open_msg - 6.0));
         auto                        dut = cn::kalman_pem_dut<double>(floor);
-        const std::vector<double>   v   = cn::tonal_near_end<double>(2100 * cn::loop_block, cn::seed_in_set(2, set));
+        const std::vector<double>   v   = cn::tonal_near_end<double>(2100 * cn::loop_hop, cn::seed_in_set(2, set));
         kalman_burst                r;
         double                      before = 0.0;
-        std::vector<double>         vb(cn::loop_block);
+        std::vector<double>         vb(cn::loop_hop);
         for (std::size_t blk = 0; blk < 2100; ++blk) {
             const bool burst = blk >= 1500 && blk < 1550;
-            for (std::size_t i = 0; i < cn::loop_block; ++i) {
-                vb[i] = v[blk * cn::loop_block + i] * (burst ? 10.0 : 1.0);
+            for (std::size_t i = 0; i < cn::loop_hop; ++i) {
+                vb[i] = v[blk * cn::loop_hop + i] * (burst ? 10.0 : 1.0);
             }
             const double rms = sim.step(vb.data(), &dut);
             if (blk == 1499) {
@@ -148,7 +148,7 @@ namespace {
     // 20.24) and a tail of 0.36, as this test does, and quotes a median tail of 0.42 ungated, one
     // set in five still ringing at 59, where its code at c6ce7a7 gives here, as this test does, 0.45
     // and none past 4.20. MuTap's README quotes an ungated excursion of about 2 dB that no test
-    // measured; this one measures it, from the block before the burst to 150 blocks after it, as the
+    // measured; this one measures it, from the hop before the burst to 150 hops after it, as the
     // NLMS burst's, a median of 2.37 dB (0.70 to 8.70), and holds it under the NLMS burst's 4.
     // @relation(CAT-CANCELLER-040, scope=function)
     TEST(canceller_kalman_loop, BurstSurvivedUngatedContainedWithFloor) {

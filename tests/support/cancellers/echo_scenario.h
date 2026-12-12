@@ -1,6 +1,6 @@
 /// @file echo_scenario.h
 /// @brief The open-loop echo scenario: a far end through a known path to a microphone with a near
-/// end, block by block, a canceller between them, and what that lets a test measure.
+/// end, hop by hop, a canceller between them, and what that lets a test measure.
 //
 // Copyright 2026 Timothy Place
 //
@@ -53,28 +53,28 @@ namespace catenae_test {
         template <typename Canceller>
         struct canceller_partitions;
 
-        template <typename S, std::size_t Refs, std::size_t Mics, std::size_t Block, std::size_t Partitions,
+        template <typename S, std::size_t Refs, std::size_t Mics, std::size_t Hop, std::size_t Partitions,
                   typename Core, typename Prewhitening, typename Guard, std::size_t ShadowPartitions>
         struct canceller_partitions<
-            catenae::canceller<S, Refs, Mics, Block, Partitions, Core, Prewhitening, Guard, ShadowPartitions>>
+            catenae::canceller<S, Refs, Mics, Hop, Partitions, Core, Prewhitening, Guard, ShadowPartitions>>
         : std::integral_constant<std::size_t, Partitions> {};
 
 
-        /// A canceller of one reference and one microphone behind blocks of double: its state and
+        /// A canceller of one reference and one microphone behind hops of double: its state and
         /// workspace on the heap, reset at construction.
         template <typename Canceller>
         class canceller_dut {
           public:
-            using stage                        = Canceller;
-            using value_type                   = typename catenae::stage_traits<Canceller>::input_port::value_type;
-            static constexpr std::size_t block = Canceller::input_group;
+            using stage                      = Canceller;
+            using value_type                 = typename catenae::stage_traits<Canceller>::input_port::value_type;
+            static constexpr std::size_t hop = Canceller::input_group;
 
             explicit canceller_dut(const Canceller& configuration)
             : m_canceller(configuration)
             , m_state(std::make_unique<typename Canceller::state>())
             , m_workspace(std::make_unique<typename Canceller::workspace>())
-            , m_in(2 * block)
-            , m_out(3 * block) {
+            , m_in(2 * hop)
+            , m_out(3 * hop) {
                 m_canceller.reset(*m_state);
             }
 
@@ -99,21 +99,21 @@ namespace catenae_test {
 
             ~canceller_dut() = default;
 
-            /// One block: far end x and microphone y in, the residual into e, each in double or in
+            /// One hop: far end x and microphone y in, the residual into e, each in double or in
             /// the loop's own format.
             template <typename T>
             void process_block(const T* x, const T* y, T* e) noexcept {
-                for (std::size_t i = 0; i < block; ++i) {
+                for (std::size_t i = 0; i < hop; ++i) {
                     m_in[2 * i]     = static_cast<value_type>(x[i]);
                     m_in[2 * i + 1] = static_cast<value_type>(y[i]);
                 }
                 static_cast<void>(m_canceller.run(*m_state, *m_workspace, m_in, m_out));
-                for (std::size_t i = 0; i < block; ++i) {
+                for (std::size_t i = 0; i < hop; ++i) {
                     e[i] = static_cast<T>(m_out[3 * i + 1]);
                 }
             }
 
-            /// The canceller's estimate of the last block.
+            /// The canceller's estimate of the last hop.
             double estimate(std::size_t i) const noexcept {
                 return static_cast<double>(m_out[3 * i + 2]);
             }
@@ -123,7 +123,7 @@ namespace catenae_test {
                 return Canceller::reading(*m_state);
             }
 
-            /// The path the canceller holds, its Partitions Block taps.
+            /// The path the canceller holds, its Partitions Hop taps.
             std::vector<value_type> path() {
                 std::vector<value_type> taps(Canceller::input_group * partitions());
                 Canceller::path(*m_state, *m_workspace, 0, 0, taps);
@@ -147,34 +147,34 @@ namespace catenae_test {
         };
 
 
-        /// The open-loop scenario over a path F, in blocks of `block`.
+        /// The open-loop scenario over a path F, in hops of `hop`.
         class echo_sim {
           public:
-            /// What one block put where: sums of squares over its frames.
-            struct block_energies {
+            /// What one hop put where: sums of squares over its frames.
+            struct hop_energies {
                 double mic      = 0.0; ///< y^2, echo and near end
                 double echo     = 0.0; ///< d^2, the true echo alone
                 double error    = 0.0; ///< e^2, the canceller's residual
                 double residual = 0.0; ///< (e - v)^2, the true residual echo
             };
 
-            echo_sim(std::vector<double> path, std::size_t block)
+            echo_sim(std::vector<double> path, std::size_t hop)
             : m_path(std::move(path))
-            , m_block(block)
-            , m_x(m_path.size() - 1 + block)
-            , m_d(block)
-            , m_y(block)
-            , m_e(block) {}
+            , m_hop(hop)
+            , m_x(m_path.size() - 1 + hop)
+            , m_d(hop)
+            , m_y(hop)
+            , m_e(hop) {}
 
-            std::size_t block_size() const noexcept {
-                return m_block;
+            std::size_t hop_size() const noexcept {
+                return m_hop;
             }
 
-            /// One block: x the far end, v the near end (null for single talk), `dut` the
+            /// One hop: x the far end, v the near end (null for single talk), `dut` the
             /// canceller (null: e is y).
             template <typename Dut>
-            block_energies step(const double* x, const double* v, Dut* dut) {
-                const std::size_t b  = m_block;
+            hop_energies step(const double* x, const double* v, Dut* dut) {
+                const std::size_t b  = m_hop;
                 const std::size_t lf = m_path.size();
                 for (std::size_t i = 0; i < b; ++i) {
                     m_x[lf - 1 + i] = x[i];
@@ -196,7 +196,7 @@ namespace catenae_test {
                 else {
                     m_e = m_y;
                 }
-                block_energies out;
+                hop_energies out;
                 for (std::size_t i = 0; i < b; ++i) {
                     const double r = m_e[i] - (v != nullptr ? v[i] : 0.0);
                     out.mic += m_y[i] * m_y[i];
@@ -207,15 +207,15 @@ namespace catenae_test {
                 return out;
             }
 
-            const std::vector<double>& error_block() const noexcept {
+            const std::vector<double>& error_hop() const noexcept {
                 return m_e;
             }
 
-            const std::vector<double>& echo_block() const noexcept {
+            const std::vector<double>& echo_hop() const noexcept {
                 return m_d;
             }
 
-            const std::vector<double>& mic_block() const noexcept {
+            const std::vector<double>& mic_hop() const noexcept {
                 return m_y;
             }
 
@@ -226,8 +226,8 @@ namespace catenae_test {
 
           private:
             std::vector<double> m_path;
-            std::size_t         m_block;
-            std::vector<double> m_x; ///< the far end's history and this block
+            std::size_t         m_hop;
+            std::vector<double> m_x; ///< the far end's history and this hop
             std::vector<double> m_d;
             std::vector<double> m_y;
             std::vector<double> m_e;
@@ -238,22 +238,22 @@ namespace catenae_test {
         struct aec_run {
             double erle_db        = 0.0;  ///< y^2 over e^2: what a canceller could measure itself
             double suppression_db = 0.0;  ///< d^2 over (e - v)^2: the true echo's, under double talk too
-            bool   finite         = true; ///< no block's error was infinite or NaN
+            bool   finite         = true; ///< no hop's error was infinite or NaN
         };
 
-        /// The far end x, and the near end v where one is given, through `sim` and `dut` block by
-        /// block, the energies summed from block `from` on (MuTap's `run_aec`).
+        /// The far end x, and the near end v where one is given, through `sim` and `dut` hop by
+        /// hop, the energies summed from hop `from` on (MuTap's `run_aec`).
         template <typename Dut>
         aec_run run_aec(echo_sim& sim, const std::vector<double>& x, const std::vector<double>* v, Dut* dut,
                         std::size_t from = 0) {
-            const std::size_t b        = sim.block_size();
+            const std::size_t b        = sim.hop_size();
             double            mic      = 0.0;
             double            echo     = 0.0;
             double            error    = 0.0;
             double            residual = 0.0;
             aec_run           out;
             for (std::size_t blk = 0; blk < x.size() / b; ++blk) {
-                const echo_sim::block_energies en = sim.step(&x[blk * b], v != nullptr ? &(*v)[blk * b] : nullptr, dut);
+                const echo_sim::hop_energies en = sim.step(&x[blk * b], v != nullptr ? &(*v)[blk * b] : nullptr, dut);
                 if (!std::isfinite(en.error) || !std::isfinite(en.residual)) {
                     out.finite = false;
                     continue;

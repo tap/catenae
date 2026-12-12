@@ -46,7 +46,7 @@ namespace {
     using cn::run_in;
     using cn::same_bits;
 
-    /// MuTap's aec_chain_preset at block 256 and 48 kHz: its canceller and its chain's latch and
+    /// MuTap's aec_chain_preset at hop 256 and 48 kHz: its canceller and its chain's latch and
     /// rescues, as the oracle printed them; the narrowband guard in float alone.
     template <typename S>
     canceller_numbers<S> preset_256() {
@@ -58,7 +58,7 @@ namespace {
 
 
 #if CATENAE_TEST_CANCELLER_LINES // MuTap's lines' and the long checks'
-    /// The same at block 128 and 16 kHz, a hop of 8 ms: the novelty discount and the decay prior on.
+    /// The same at hop 128 and 16 kHz, a hop of 8 ms: the novelty discount and the decay prior on.
     template <typename S>
     canceller_numbers<S> preset_128() {
         const bool f   = std::is_same<S, float>::value;
@@ -71,7 +71,7 @@ namespace {
 
 
 #if CATENAE_TEST_CANCELLER_LINES // MuTap's lines' and the long checks'
-    /// A scene of the corpus through a Kalman canceller in blocks of B, its numbers a table.
+    /// A scene of the corpus through a Kalman canceller in hops of B, its numbers a table.
     template <typename S, std::size_t B, std::size_t P>
     std::uint64_t corpus_line(cn::scene which, const canceller_numbers<S>& numbers) {
         using stage_t = catenae::canceller<S, 1, 1, B, P>;
@@ -114,7 +114,7 @@ namespace {
         EXPECT_EQ(c.tail_frames(), 63u);
         EXPECT_EQ(c.practical_tail_frames(), 63u);
         EXPECT_FLOAT_EQ(c.flush_residue(), 0.0f);
-        // Noise through the first frame of block 4, then zeros: block 4 + 3 is the last whose
+        // Noise through the first frame of hop 4, then zeros: hop 4 + 3 is the last whose
         // estimate may be other than zero, and every frame after it is exactly zero.
         memory<stage_t>     m(c);
         std::vector<sample> in = noise<sample>(16 * 12 * 2, 3);
@@ -233,7 +233,7 @@ namespace {
         const std::vector<sample> again = run_in(frozen, other, rest, 32);
         ASSERT_EQ(after.size(), again.size());
         EXPECT_EQ(std::memcmp(after.data(), again.data(), after.size() * sizeof(sample)), 0)
-            << "the block the call completes runs the new design";
+            << "the hop the call completes runs the new design";
         std::vector<sample> later(64);
         stage_t::path(*m.state, *m.workspace, 0, 0, later);
         EXPECT_EQ(std::memcmp(taps.data(), later.data(), sizeof(sample) * 64), 0)
@@ -256,29 +256,29 @@ namespace {
 
     // ------------------------------------------------------------------------------ the bare core
 
-    /// MuTap's test_fd_kalman.cpp geometry: blocks of 64, 256 taps.
-    constexpr std::size_t k_block = 64;
-    constexpr std::size_t k_taps  = 256;
+    /// MuTap's test_fd_kalman.cpp geometry: hops of 64, 256 taps.
+    constexpr std::size_t k_hop  = 64;
+    constexpr std::size_t k_taps = 256;
 
     template <typename S>
-    using bare = catenae::canceller<S, 1, 1, k_block, k_taps / k_block>;
+    using bare = catenae::canceller<S, 1, 1, k_hop, k_taps / k_hop>;
 
 #if CATENAE_TEST_CANCELLER_LONG // the long checks' alone
-    /// The path a canceller holds after `blocks` blocks of far end `x` and microphone `d`, or the
-    /// misalignment against `truth` at each block in `at`.
+    /// The path a canceller holds after `hops` hops of far end `x` and microphone `d`, or the
+    /// misalignment against `truth` at each hop in `at`.
     template <typename S>
     std::vector<double> misalignments(const bare<S>& c, const std::vector<S>& x, const std::vector<S>& d,
                                       const std::vector<S>& truth, const std::vector<std::size_t>& at) {
         cn::canceller_dut<bare<S>> dut(c);
-        std::vector<double>        xd(k_block);
-        std::vector<double>        yd(k_block);
-        std::vector<double>        e(k_block);
+        std::vector<double>        xd(k_hop);
+        std::vector<double>        yd(k_hop);
+        std::vector<double>        e(k_hop);
         std::vector<double>        out;
         std::size_t                next = 0;
         for (std::size_t blk = 0; next < at.size(); ++blk) {
-            for (std::size_t i = 0; i < k_block; ++i) {
-                xd[i] = static_cast<double>(x[blk * k_block + i]);
-                yd[i] = static_cast<double>(d[blk * k_block + i]);
+            for (std::size_t i = 0; i < k_hop; ++i) {
+                xd[i] = static_cast<double>(x[blk * k_hop + i]);
+                yd[i] = static_cast<double>(d[blk * k_hop + i]);
             }
             dut.process_block(xd.data(), yd.data(), e.data());
             if (blk == at[next]) {
@@ -291,36 +291,36 @@ namespace {
 #endif
 
 #if CATENAE_TEST_CANCELLER_LONG // a long check: the M55's legs run it under QEMU
-    // MuTap: -46 dB at block 50 in both formats, -129 (double) and -126 (float) at block 600.
+    // MuTap: -46 dB at hop 50 in both formats, -129 (double) and -126 (float) at hop 600.
     // @relation(CAT-CANCELLER-011, CAT-CANCELLER-012, scope=function)
     TYPED_TEST(canceller_formats, ConvergesOnWhiteNoiseIdentification) {
         using sample                    = TypeParam;
         const std::vector<sample> truth = cn::random_decaying_rir<sample>(k_taps, 5);
-        const std::vector<sample> input = cn::white_noise<sample>(600 * k_block, 2);
+        const std::vector<sample> input = cn::white_noise<sample>(600 * k_hop, 2);
         const std::vector<sample> d     = cn::convolve(input, truth);
         const bare<sample>        c{bare<sample>::design_type::from_table(cn::kalman_defaults<sample>())};
         const auto                m = misalignments(c, input, d, truth, {50, 599});
-        std::printf("[ canceller ] identification %s: %.1f dB at block 50, %.1f at 600\n",
+        std::printf("[ canceller ] identification %s: %.1f dB at hop 50, %.1f at 600\n",
                     std::is_same<sample, float>::value ? "float" : "double", m[0], m[1]);
-        EXPECT_LT(m[0], -35.0) << "MuTap measured -46 dB at block 50";
-        EXPECT_LT(m[1], -90.0) << "MuTap measured -126 to -129 dB at block 600";
+        EXPECT_LT(m[0], -35.0) << "MuTap measured -46 dB at hop 50";
+        EXPECT_LT(m[1], -90.0) << "MuTap measured -126 to -129 dB at hop 600";
     }
 #endif
 
-    /// MuTap's TracksAbruptPathChange scene: room 5, then room 9 from block 600, at 20 dB SNR.
+    /// MuTap's TracksAbruptPathChange scene: room 5, then room 9 from hop 600, at 20 dB SNR.
     template <typename S>
     struct path_change {
         std::vector<S> truth_a = cn::random_decaying_rir<S>(k_taps, 5);
         std::vector<S> truth_b = cn::random_decaying_rir<S>(k_taps, 9);
-        std::vector<S> input   = cn::white_noise<S>(900 * k_block, 2);
+        std::vector<S> input   = cn::white_noise<S>(900 * k_hop, 2);
         std::vector<S> d       = microphone();
 
         // The near end, then each sample's echo through the room it is in, added to it: two rooms'
         // whole convolutions held at once, in double, pass the M55's 2 MB of heap.
         std::vector<S> microphone() const {
-            std::vector<S> y = cn::white_noise<S>(900 * k_block, 77);
+            std::vector<S> y = cn::white_noise<S>(900 * k_hop, 77);
             for (std::size_t i = 0; i < y.size(); ++i) {
-                const S echo = cn::convolved(input, i < 600 * k_block ? truth_a : truth_b, i);
+                const S echo = cn::convolved(input, i < 600 * k_hop ? truth_a : truth_b, i);
                 y[i]         = static_cast<S>(static_cast<double>(echo) + 0.1 * static_cast<double>(y[i]));
             }
             return y;
@@ -328,26 +328,26 @@ namespace {
     };
 
 #if CATENAE_TEST_CANCELLER_LONG // a long check: the M55's legs run it under QEMU
-    // MuTap measured -27 dB in double, 300 blocks after the swap; its test runs double alone.
+    // MuTap measured -27 dB in double, 300 hops after the swap; its test runs double alone.
     // @relation(CAT-CANCELLER-013, scope=function)
     TYPED_TEST(canceller_formats, TracksAbruptPathChange) {
         using sample = TypeParam;
         const path_change<sample> scene;
         const bare<sample>        c{bare<sample>::design_type::from_table(cn::kalman_defaults<sample>())};
         const auto                m = misalignments(c, scene.input, scene.d, scene.truth_b, {599, 649, 699, 899});
-        std::printf("[ canceller ] path change %s: %.1f dB at the swap, %.1f 50 blocks after, %.1f at 100, %.1f at "
+        std::printf("[ canceller ] path change %s: %.1f dB at the swap, %.1f 50 hops after, %.1f at 100, %.1f at "
                     "300\n",
                     std::is_same<sample, float>::value ? "float" : "double", m[0], m[1], m[2], m[3]);
-        EXPECT_LT(m[3], -15.0) << "MuTap measured -27 dB, 300 blocks after the swap";
+        EXPECT_LT(m[3], -15.0) << "MuTap measured -27 dB, 300 hops after the swap";
     }
 #endif
 
 #if CATENAE_TEST_CANCELLER_LONG // a long check: the M55's legs run it under QEMU
-    // The rescue on the same scene: MuTap's core with the latch and both rescues at this block's
+    // The rescue on the same scene: MuTap's core with the latch and both rescues at this hop's
     // counts (a hop of 1.33 ms, a quarter of the calibration's). Neither fires: the two rooms
     // carry like power, so the explained ratio stays near 1 (1.076 at most, measured, against the
     // drop rescue's 2), and the shadow, two partitions of four, is ahead by 2 in 67 of the 300
-    // blocks, short of its hold of 224. The core re-converges by itself, as without the rescue.
+    // hops, short of its hold of 224. The core re-converges by itself, as without the rescue.
     // @relation(CAT-CANCELLER-008, CAT-CANCELLER-013, scope=function)
     TYPED_TEST(canceller_formats, TheRescueOnTheBareCoresPathChange) {
         using sample = TypeParam;
@@ -359,16 +359,16 @@ namespace {
         n.shadow_hold               = 224;
         const bare<sample>              c{bare<sample>::design_type::from_table(n)};
         cn::canceller_dut<bare<sample>> dut(c);
-        std::vector<double>             xd(k_block);
-        std::vector<double>             yd(k_block);
-        std::vector<double>             e(k_block);
+        std::vector<double>             xd(k_hop);
+        std::vector<double>             yd(k_hop);
+        std::vector<double>             e(k_hop);
         std::uint32_t                   before = 0;
         double                          peak   = 0.0;
         std::size_t                     beaten = 0;
         for (std::size_t blk = 0; blk < 900; ++blk) {
-            for (std::size_t i = 0; i < k_block; ++i) {
-                xd[i] = static_cast<double>(scene.input[blk * k_block + i]);
-                yd[i] = static_cast<double>(scene.d[blk * k_block + i]);
+            for (std::size_t i = 0; i < k_hop; ++i) {
+                xd[i] = static_cast<double>(scene.input[blk * k_hop + i]);
+                yd[i] = static_cast<double>(scene.d[blk * k_hop + i]);
             }
             dut.process_block(xd.data(), yd.data(), e.data());
             const auto now = dut.reading().microphones[0];
@@ -383,8 +383,8 @@ namespace {
         const auto   r = dut.reading().microphones[0];
         const double m = cn::misalignment_db(scene.truth_b, dut.path());
         std::printf("[ canceller ] path change with the rescue %s: latched %d, rescues %u before the swap and %u "
-                    "after; after it the explained ratio at most %.3f, the shadow ahead by 2 in %lu of 300 blocks; "
-                    "%.1f dB at 300 blocks\n",
+                    "after; after it the explained ratio at most %.3f, the shadow ahead by 2 in %lu of 300 hops; "
+                    "%.1f dB at 300 hops\n",
                     std::is_same<sample, float>::value ? "float" : "double", r.latched ? 1 : 0,
                     static_cast<unsigned>(before), static_cast<unsigned>(r.rescues - before), peak,
                     static_cast<unsigned long>(beaten), m);
@@ -427,10 +427,10 @@ namespace {
         if (!rescue) {
             spec = spec.with_rescue_drop_ratio(S(0));
         }
-        const auto c = stage_t::make(spec);
+        const auto c = stage_t::from_spec(spec);
         EXPECT_TRUE(c.has_value());
         cn::canceller_dut<stage_t> dut(*c);
-        cn::echo_sim               sim(cn::itu::erl_path(cn::itu::room::cabin, rs, 6.0), rs.block);
+        cn::echo_sim               sim(cn::itu::erl_path(cn::itu::room::cabin, rs, 6.0), rs.hop);
         static_cast<void>(cn::itu::run_on(sim, dut, css(rs, 20)));
         const bool latched = dut.reading().microphones[0].latched;
         sim.set_path(cn::itu::erl_path(cn::itu::room::studio, rs, 16.0));
@@ -498,7 +498,7 @@ namespace {
         const stage_t   c{stage_t::design_type::from_table(cn::kalman_defaults<sample>())};
         memory<stage_t> m(c);
         const auto      r = stage_t::reading(*m.state);
-        EXPECT_EQ(r.blocks, 0u);
+        EXPECT_EQ(r.hops, 0u);
         for (const auto& mic : r.microphones) {
             EXPECT_EQ(mic.uncertainty, sample(1));
             EXPECT_EQ(mic.explained, sample(0));
@@ -535,19 +535,19 @@ namespace {
             mic += static_cast<double>(in[f * 2 + 1]) * static_cast<double>(in[f * 2 + 1]);
         }
         const auto r = stage_t::reading(*m.state);
-        EXPECT_EQ(r.blocks, 12u);
+        EXPECT_EQ(r.hops, 12u);
         EXPECT_NEAR(static_cast<double>(r.microphones[0].explained), est / mic, 1e-5 * est / mic);
         EXPECT_LT(r.microphones[0].uncertainty, sample(1)) << "the variance falls as the filter learns";
     }
 
 #if CATENAE_TEST_CANCELLER_LONG // a long check: the M55's legs run it under QEMU
-    // The latch on MuTap's corpus, with the echo design: block 99, where MuTap's chain, reading its
+    // The latch on MuTap's corpus, with the echo design: hop 99, where MuTap's chain, reading its
     // suppressor's ratio, latched at 104.
     // @relation(CAT-CANCELLER-007, scope=function)
     TYPED_TEST(canceller_formats, ItLatchesAtBlock99OnTheCorpus) {
         using sample  = TypeParam;
         using stage_t = catenae::canceller<sample, 1, 1, 256, 8>;
-        const auto c  = stage_t::make(catenae::canceller_spec<sample, 1, 1>::echo(sample(48000)));
+        const auto c  = stage_t::from_spec(catenae::canceller_spec<sample, 1, 1>::echo(sample(48000)));
         ASSERT_TRUE(c.has_value());
         memory<stage_t>           m(*c);
         cn::corpus_source<sample> src(cn::scene::corpus);
@@ -607,7 +607,7 @@ namespace {
     }
 
     // A sine of 16 frames' period fills one bin of the reference's segment: after the hold's
-    // blocks of it the filter holds, and a block of noise lets it go.
+    // hops of it the filter holds, and a hop of noise lets it go.
     // @relation(CAT-CANCELLER-010, scope=function)
     TYPED_TEST(canceller_formats, TheNarrowbandGuardHoldsAfterItsHold) {
         using sample       = TypeParam;
@@ -618,7 +618,7 @@ namespace {
         const stage_t       c{stage_t::design_type::from_table(n)};
         memory<stage_t>     m(c);
         std::vector<sample> in = noise<sample>(64 * 40 * 2, 17);
-        for (std::size_t f = 64 * 10; f < 64 * 30; ++f) { // blocks 10 to 29: the sine
+        for (std::size_t f = 64 * 10; f < 64 * 30; ++f) { // hops 10 to 29: the sine
             in[f * 2] =
                 static_cast<sample>(std::sin(2.0 * 3.14159265358979323846 * static_cast<double>(f % 16) / 16.0));
         }
@@ -639,9 +639,9 @@ namespace {
             return std::memcmp(paths[a].data(), paths[b].data(), 128 * sizeof(sample)) == 0;
         };
         EXPECT_FALSE(same(5, 6)) << "noise: it adapts";
-        EXPECT_FALSE(same(12, 13)) << "the sine's first blocks: it adapts while the guard counts";
+        EXPECT_FALSE(same(12, 13)) << "the sine's first hops: it adapts while the guard counts";
         for (std::size_t blk = 21; blk < 30; ++blk) {
-            EXPECT_TRUE(same(20, blk)) << "held from the sine's eleventh block, " << blk;
+            EXPECT_TRUE(same(20, blk)) << "held from the sine's eleventh hop, " << blk;
         }
         EXPECT_FALSE(same(29, 31)) << "noise again: it adapts";
     }
@@ -649,8 +649,8 @@ namespace {
     // ------------------------------------------------------------------------------ the flag
 
     template <typename S>
-    bool finite_block(const std::vector<S>& out, std::size_t block, std::size_t b, std::size_t channel) {
-        for (std::size_t f = block * b; f < (block + 1) * b; ++f) {
+    bool finite_hop(const std::vector<S>& out, std::size_t hop, std::size_t b, std::size_t channel) {
+        for (std::size_t f = hop * b; f < (hop + 1) * b; ++f) {
             if (!std::isfinite(out[f * 3 + channel])) {
                 return false;
             }
@@ -658,7 +658,7 @@ namespace {
         return true;
     }
 
-    // A non-finite microphone sample spoils the filter: the flag is set by its block and stays,
+    // A non-finite microphone sample spoils the filter: the flag is set by its hop and stays,
     // and the residual is non-finite from it until reset (MuTap's watchdog measured half a
     // residual at least).
     // @relation(CAT-CANCELLER-009, CAT-CANCELLER-016, scope=function)
@@ -674,7 +674,7 @@ namespace {
         const std::vector<sample> rest = run_in(c, m, std::vector<sample>(in.begin() + 16 * 4 * 2, in.end()), 16);
         EXPECT_TRUE(stage_t::reading(*m.state).microphones[0].non_finite);
         for (std::size_t blk = 0; blk < 8; ++blk) {
-            EXPECT_FALSE(finite_block(rest, blk, 16, 1)) << "block " << blk + 4;
+            EXPECT_FALSE(finite_hop(rest, blk, 16, 1)) << "hop " << blk + 4;
         }
         c.reset(*m.state);
         EXPECT_FALSE(stage_t::reading(*m.state).microphones[0].non_finite);
@@ -683,7 +683,7 @@ namespace {
     }
 
     // Held, the filter does not take the sample: the flag reads the residual's sum, and the next
-    // block is finite again.
+    // hop is finite again.
     // @relation(CAT-CANCELLER-009, scope=function)
     TYPED_TEST(canceller_formats, AHeldCancellerFlagsTheBlockAlone) {
         using sample  = TypeParam;
@@ -696,8 +696,8 @@ namespace {
         in[(16 * 2 + 3) * 2 + 1]      = std::numeric_limits<sample>::infinity();
         const std::vector<sample> out = run_in(c, m, in, 16);
         EXPECT_TRUE(stage_t::reading(*m.state).microphones[0].non_finite);
-        EXPECT_FALSE(finite_block(out, 2, 16, 1));
-        EXPECT_TRUE(finite_block(out, 3, 16, 1) && finite_block(out, 5, 16, 1));
+        EXPECT_FALSE(finite_hop(out, 2, 16, 1));
+        EXPECT_TRUE(finite_hop(out, 3, 16, 1) && finite_hop(out, 5, 16, 1));
     }
 
     // A non-finite reference reaches the estimate, the residual and the flag.
@@ -711,8 +711,8 @@ namespace {
         in[(16 * 3 + 7) * 2]          = std::numeric_limits<sample>::quiet_NaN();
         const std::vector<sample> out = run_in(c, m, in, 16);
         EXPECT_TRUE(stage_t::reading(*m.state).microphones[0].non_finite);
-        EXPECT_TRUE(finite_block(out, 2, 16, 2));
-        EXPECT_FALSE(finite_block(out, 3, 16, 2));
+        EXPECT_TRUE(finite_hop(out, 2, 16, 2));
+        EXPECT_FALSE(finite_hop(out, 3, 16, 2));
     }
 
     // A flush is zeros: a silent microphone while the ring still holds the references, which a path

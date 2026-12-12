@@ -28,10 +28,10 @@ namespace catenae_test {
         /// The harness's ceiling, dB over the unit near end: 10 dB under the 40 dB rule.
         inline constexpr double harness_ceiling_db = 30.0;
 
-        /// Blocks a burst reaches past the block that made it: 0.5 s at block 64.
+        /// Hops a burst reaches past the hop that made it: 0.5 s at hop 64.
         inline constexpr std::int64_t burst_reach = 375;
 
-        /// The block RMS of a burst: 20 dB over the unit near end.
+        /// The hop RMS of a burst: 20 dB over the unit near end.
         inline constexpr float burst_rms = 10.0F;
 
 
@@ -44,7 +44,7 @@ namespace catenae_test {
         }
 
 
-        /// The burst oracle: block t lies within 0.5 s of a block whose RMS reaches 10, so that a
+        /// The burst oracle: hop t lies within 0.5 s of a hop whose RMS reaches 10, so that a
         /// duck there coincides with a burst the loop itself made, not with the singer.
         inline std::vector<char> burst_oracle(const std::vector<float>& rms) {
             const std::size_t n = rms.size();

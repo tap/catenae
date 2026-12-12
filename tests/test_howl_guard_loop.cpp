@@ -13,7 +13,7 @@
 // the guarded loop takes about 10 s a second of audio on the M55, so the M55 runs one canary, the
 // cold start's, and the hosts the rest.
 //
-// The loop period is the design's delay and block, 448 frames where MuTap's is 480 (guard_loop.h),
+// The loop period is the design's delay and hop, 448 frames where MuTap's is 480 (guard_loop.h),
 // so the detector's growth tick is 7 % shorter; no decision a row gates moved with it.
 //
 // Not here: ColdStartShiftedAndAtS3 and the shifted rows of AudibleCostOnStableMaterial wait for
@@ -66,8 +66,8 @@ namespace {
     }
 
 
-    inline double secs(long blocks) {
-        return cn::guard_secs(blocks);
+    inline double secs(long hops) {
+        return cn::guard_secs(hops);
     }
 
 
@@ -158,13 +158,13 @@ namespace {
         std::vector<double> t_open;             ///< declared runs: the first OPEN, s
         std::size_t         never  = 0;         ///< runs that never left ARMING
         std::size_t         capped = 0;         ///< runs that reached OPEN_CAPPED
-        std::vector<double> t_capped;           ///< ... its first block, s
-        std::vector<double> t_unprot;           ///< the first block unprotected, s
+        std::vector<double> t_capped;           ///< ... its first hop, s
+        std::vector<double> t_unprot;           ///< the first hop unprotected, s
         std::size_t         ducks          = 0; ///< DUCKED entries
         std::size_t         duck_runs      = 0;
-        std::size_t         off_burst      = 0; ///< ... not within 0.5 s of a block at +20 dB
+        std::size_t         off_burst      = 0; ///< ... not within 0.5 s of a hop at +20 dB
         std::size_t         off_runs       = 0;
-        std::size_t         howl           = 0; ///< blocks at the 40 dB rule
+        std::size_t         howl           = 0; ///< hops at the 40 dB rule
         std::size_t         howl_runs      = 0;
         std::size_t         twin_runs      = 0; ///< the unguarded twins
         std::size_t         twin_howl      = 0;
@@ -176,7 +176,7 @@ namespace {
             if (open >= 0) {
                 t_open.push_back(secs(open));
             }
-            never += cn::blocks_in(t, guard_mode::arming) == t.size() ? 1U : 0U;
+            never += cn::hops_in(t, guard_mode::arming) == t.size() ? 1U : 0U;
             const long cap = cn::first_mode(t, guard_mode::open_capped);
             if (cap >= 0) {
                 ++capped;
@@ -196,14 +196,14 @@ namespace {
             }
             off_burst += off;
             off_runs += off > 0 ? 1U : 0U;
-            const std::size_t h = cn::howl_blocks(t.e_rms);
+            const std::size_t h = cn::howl_hops(t.e_rms);
             howl += h;
             howl_runs += h > 0 ? 1U : 0U;
         }
 
         void add_twin(const cn::guard_trace& t) {
             ++twin_runs;
-            const std::size_t h = cn::howl_blocks(t.e_rms);
+            const std::size_t h = cn::howl_hops(t.e_rms);
             twin_howl += h;
             twin_howl_runs += h > 0 ? 1U : 0U;
         }
@@ -212,7 +212,7 @@ namespace {
         void print() const {
             std::printf("[ guard loop ] %s, %u runs: declared %u (OPEN median %.2f s, max %.2f); never left ARMING "
                         "%u; capped %u (median %.2f s, min %.2f); unprotected from %.2f s; ducks %u in %u runs, %u "
-                        "off a burst in %u; howl %u blocks in %u runs; twins %u blocks in %u of %u\n",
+                        "off a burst in %u; howl %u hops in %u runs; twins %u hops in %u of %u\n",
                         label.c_str(), count(runs), count(t_open.size()), med(t_open), max_of(t_open), count(never),
                         count(capped), med(t_capped), min_of(t_capped), med(t_unprot), count(ducks), count(duck_runs),
                         count(off_burst), count(off_runs), count(howl), count(howl_runs), count(twin_howl),
@@ -266,7 +266,7 @@ namespace {
 
     // ------------------------------------------------------------------------------ walks
 
-    /// MuTap's walk record: a change of room (or of the coupling) at block `change`.
+    /// MuTap's walk record: a change of room (or of the coupling) at hop `change`.
     struct walk_stats {
         std::string         label;
         std::size_t         runs    = 0;
@@ -278,7 +278,7 @@ namespace {
         std::size_t         releases     = 0; ///< every release after the change
         std::size_t         early_all    = 0; ///< ... before the oracle reconverged
         std::size_t         never_reconv = 0;
-        std::size_t         howl_post    = 0; ///< howl blocks after the change
+        std::size_t         howl_post    = 0; ///< howl hops after the change
         std::size_t         howl_pre     = 0; ///< ... before it, counted for the twins
         std::vector<double> longest_s;
         std::size_t         strikes = 0;
@@ -289,7 +289,7 @@ namespace {
             ++runs;
             const long        c    = t.change;
             const auto        uc   = static_cast<std::size_t>(c);
-            const std::size_t from = uc - cn::guard_blocks_of(2.0);
+            const std::size_t from = uc - cn::guard_hops_of(2.0);
             d_pre.push_back(med(std::vector<double>(t.d_db.begin() + static_cast<std::ptrdiff_t>(from),
                                                     t.d_db.begin() + static_cast<std::ptrdiff_t>(uc))));
             const long reconv = cn::reconverged(t, c);
@@ -313,7 +313,7 @@ namespace {
                     early_all += (reconv < 0 || static_cast<long>(i) < reconv) ? 1U : 0U;
                 }
             }
-            howl_post += cn::howl_blocks(t.e_rms, uc);
+            howl_post += cn::howl_hops(t.e_rms, uc);
             longest_s.push_back(cn::longest_howl_s(t.e_rms, uc));
             strikes += t.strikes;
             latched += t.latched ? 1U : 0U;
@@ -321,8 +321,8 @@ namespace {
 
         void add_twin(const cn::guard_trace& t) {
             ++runs;
-            howl_pre += cn::howl_blocks(t.e_rms, 0, static_cast<std::size_t>(t.change));
-            howl_post += cn::howl_blocks(t.e_rms, static_cast<std::size_t>(t.change));
+            howl_pre += cn::howl_hops(t.e_rms, 0, static_cast<std::size_t>(t.change));
+            howl_post += cn::howl_hops(t.e_rms, static_cast<std::size_t>(t.change));
             longest_s.push_back(cn::longest_howl_s(t.e_rms, static_cast<std::size_t>(t.change)));
         }
 
@@ -349,7 +349,7 @@ namespace {
         void print() const {
             std::printf("[ guard loop ] %s, %zu runs: ducked %zu (%zu lost, %.2f s after the change); release - "
                         "reconvergence median %.2f s, min %.2f; early %zu, releases %zu (%zu early), never "
-                        "reconverged %zu; howl after the change %zu blocks, longest %.2f s, before it %zu; strikes "
+                        "reconverged %zu; howl after the change %zu hops, longest %.2f s, before it %zu; strikes "
                         "%zu, latched %zu; D before the change %+.2f dB\n",
                         label.c_str(), runs, ducked, by_lost, med(duck_s), med(delta_s), min_of(delta_s), early,
                         releases, early_all, never_reconv, howl_post, max_of(longest_s), howl_pre, strikes, latched,
@@ -419,7 +419,7 @@ namespace {
         std::size_t         pumps      = 0; ///< lost ducks after the first re-arm
         std::size_t         lost_ducks = 0; ///< lost ducks after the change
         std::size_t         trip_ducks = 0;
-        std::size_t         howl_after = 0; ///< howl blocks after the change
+        std::size_t         howl_after = 0; ///< howl hops after the change
         std::size_t         rehowl     = 0; ///< ... after the first re-arm
         std::size_t         strikes    = 0;
         std::size_t         latched    = 0;
@@ -446,19 +446,19 @@ namespace {
                 lost_ducks += (entry && t.trip[i] == 0) ? 1U : 0U;
                 pumps += (entry && t.trip[i] == 0 && first_rearm >= 0 && static_cast<long>(i) > first_rearm) ? 1U : 0U;
             }
-            howl_after += cn::howl_blocks(t.e_rms, c);
+            howl_after += cn::howl_hops(t.e_rms, c);
             if (first_rearm >= 0) {
                 ++rearmed;
                 if (duck >= 0) {
                     rearm_s.push_back(secs(first_rearm - duck));
                 }
-                rehowl += cn::howl_blocks(t.e_rms, static_cast<std::size_t>(first_rearm));
+                rehowl += cn::howl_hops(t.e_rms, static_cast<std::size_t>(first_rearm));
             }
         }
 
         void print() const {
             std::printf("[ guard loop ] %s, %zu runs: ducked %zu (%.2f s after the change); re-armed %zu (%.2f s after "
-                        "the duck); lost ducks %zu, after a re-arm %zu; trips %zu; howl after the change %zu blocks, "
+                        "the duck); lost ducks %zu, after a re-arm %zu; trips %zu; howl after the change %zu hops, "
                         "after a re-arm %zu; strikes %zu, latched %zu; level median %.2f dB, min %.2f\n",
                         label.c_str(), runs, ducked, med(duck_s), rearmed, med(rearm_s), lost_ducks, pumps, trip_ducks,
                         howl_after, rehowl, strikes, latched, med(level_db), min_of(level_db));
@@ -495,15 +495,15 @@ namespace {
         std::size_t         gap_ducks   = 0;
         std::size_t         restarts    = 0; ///< ARMING entries after the first OPEN
         std::size_t         open_at_end = 0; ///< runs OPEN when the singer returns
-        std::size_t         howl        = 0; ///< howl blocks after the gap
+        std::size_t         howl        = 0; ///< howl hops after the gap
         std::vector<double> reentry_db;      ///< the loudest residual in the 1 s after it, dB
         std::size_t         strikes = 0;
         std::vector<double> level_db;
 
         void add(const cn::guard_trace& t, const cn::guard_run_spec& s) {
             ++runs;
-            const std::size_t g0   = cn::guard_blocks_of(s.gap_from_s);
-            const std::size_t g1   = std::min(t.size(), cn::guard_blocks_of(s.gap_from_s + s.gap_s));
+            const std::size_t g0   = cn::guard_hops_of(s.gap_from_s);
+            const std::size_t g1   = std::min(t.size(), cn::guard_hops_of(s.gap_from_s + s.gap_s));
             float             amax = -1e9F;
             for (std::size_t i = g0; i < g1; ++i) {
                 amax = std::max(amax, t.a_db[i]);
@@ -515,9 +515,9 @@ namespace {
                 restarts += cn::entries(t, guard_mode::arming, static_cast<std::size_t>(open));
             }
             open_at_end += (g1 > 0 && t.mode[g1 - 1] == guard_mode::open) ? 1U : 0U;
-            howl += cn::howl_blocks(t.e_rms, g1);
+            howl += cn::howl_hops(t.e_rms, g1);
             float peak = 0.0F;
-            for (std::size_t i = g1; i < std::min(t.size(), g1 + cn::guard_blocks_of(1.0)); ++i) {
+            for (std::size_t i = g1; i < std::min(t.size(), g1 + cn::guard_hops_of(1.0)); ++i) {
                 peak = std::max(peak, t.e_rms[i]);
             }
             reentry_db.push_back(20.0 * std::log10(static_cast<double>(peak)));
@@ -527,7 +527,7 @@ namespace {
 
         void print() const {
             std::printf("[ guard loop ] %s, %zu runs: A' in the gap median peak %.2f dB, max %.2f; ducks in it %zu; "
-                        "restarts %zu; OPEN when the singer returns %zu; howl after it %zu blocks; the loudest "
+                        "restarts %zu; OPEN when the singer returns %zu; howl after it %zu hops; the loudest "
                         "residual in the second after it median %+.2f dB; strikes %zu, level min %.2f dB\n",
                         label.c_str(), runs, med(max_a_db), max_of(max_a_db), gap_ducks, restarts, open_at_end, howl,
                         med(reentry_db), strikes, min_of(level_db));
@@ -567,7 +567,7 @@ namespace {
         std::size_t         mic0_only = 0; ///< ... the wrong one alone
         std::size_t         fallbacks = 0;
         std::size_t         cascade   = 0; ///< microphone 0's lost ducks after the force
-        std::size_t         howl      = 0; ///< howl blocks after the force
+        std::size_t         howl      = 0; ///< howl hops after the force
         std::vector<double> longest_s;
 
         void add(const cn::guard_two_mic_trace& t) {
@@ -587,13 +587,13 @@ namespace {
                 const bool entry = t.mode[0][i] == guard_mode::ducked && t.mode[0][i - 1] != guard_mode::ducked;
                 cascade += (entry && t.trip[0][i] == 0) ? 1U : 0U;
             }
-            howl += cn::howl_blocks(t.e_rms, f);
+            howl += cn::howl_hops(t.e_rms, f);
             longest_s.push_back(cn::longest_howl_s(t.e_rms, f));
         }
 
         void print() const {
             std::printf("[ guard loop ] %s, %zu runs: tripped %zu, the forced microphone alone %zu, both %zu, the "
-                        "other alone %zu; fallbacks %zu; cascades %zu; howl %zu blocks, longest %.4f s\n",
+                        "other alone %zu; fallbacks %zu; cascades %zu; howl %zu hops, longest %.4f s\n",
                         label.c_str(), runs, tripped, mic1_only, both, mic0_only, fallbacks, cascade, howl,
                         max_of(longest_s));
         }
@@ -629,10 +629,10 @@ namespace {
         std::size_t         runs     = 0;
         std::size_t         opened   = 0;
         std::size_t         ducks    = 0; ///< DUCKED entries after the first OPEN
-        std::size_t         on_burst = 0; ///< ... within 0.5 s of a block at +20 dB
+        std::size_t         on_burst = 0; ///< ... within 0.5 s of a hop at +20 dB
         std::vector<double> ducked_s;     ///< ducked or releasing after it, s
         std::size_t         howl = 0;
-        std::vector<double> max_e_db; ///< the loudest residual block after it, dB over the unit singer
+        std::vector<double> max_e_db; ///< the loudest residual hop after it, dB over the unit singer
 
         void add(const cn::guard_trace& t) {
             ++runs;
@@ -653,12 +653,12 @@ namespace {
             }
             ducked_s.push_back(secs(static_cast<long>(d)));
             max_e_db.push_back(20.0 * std::log10(static_cast<double>(peak)));
-            howl += cn::howl_blocks(t.e_rms, static_cast<std::size_t>(open));
+            howl += cn::howl_hops(t.e_rms, static_cast<std::size_t>(open));
         }
 
         void print() const {
             std::printf("[ guard loop ] %s, %zu runs: opened %zu; ducks after OPEN %zu (%zu on a burst), ducked for "
-                        "%.2f s at most; howl %zu blocks; the loudest residual after OPEN median %+.2f dB, max "
+                        "%.2f s at most; howl %zu hops; the loudest residual after OPEN median %+.2f dB, max "
                         "%+.2f\n",
                         label.c_str(), runs, opened, ducks, on_burst, max_of(ducked_s), howl, med(max_e_db),
                         max_of(max_e_db));
@@ -695,13 +695,13 @@ namespace {
         std::size_t         ducks     = 0; ///< DUCKED entries after the soundcheck, before a walk
         std::size_t         duck_runs = 0;
         std::size_t         on_burst  = 0;
-        std::size_t         howl      = 0; ///< howl blocks after the soundcheck
+        std::size_t         howl      = 0; ///< howl hops after the soundcheck
         std::vector<double> d_thr;         ///< the thresholds applied, dB
         std::vector<double> a_thr;
 
         void add(const cn::guard_trace& t) {
             ++runs;
-            const auto              from  = static_cast<std::size_t>(t.soundcheck_block + 1);
+            const auto              from  = static_cast<std::size_t>(t.soundcheck_hop + 1);
             const std::size_t       to    = t.change >= 0 ? static_cast<std::size_t>(t.change) : t.size();
             const std::vector<char> burst = cn::burst_oracle(t.e_rms);
             std::size_t             d     = 0;
@@ -713,14 +713,14 @@ namespace {
             }
             ducks += d;
             duck_runs += d > 0 ? 1U : 0U;
-            howl += cn::howl_blocks(t.e_rms, from);
+            howl += cn::howl_hops(t.e_rms, from);
             d_thr.push_back(t.soundcheck.d_db);
             a_thr.push_back(t.soundcheck.a_db);
         }
 
         void print() const {
             std::printf("[ guard loop ] %s, %zu runs after the soundcheck: ducks %zu in %zu runs (%zu on a burst); "
-                        "howl %zu blocks; d_db applied median %+.2f [%+.2f, %+.2f], a_db %+.2f [%+.2f, %+.2f]\n",
+                        "howl %zu hops; d_db applied median %+.2f [%+.2f, %+.2f], a_db %+.2f [%+.2f, %+.2f]\n",
                         label.c_str(), runs, ducks, duck_runs, on_burst, howl, med(d_thr), min_of(d_thr), max_of(d_thr),
                         med(a_thr), min_of(a_thr), max_of(a_thr));
         }
@@ -730,10 +730,10 @@ namespace {
     /// What the soundcheck read for microphone 0.
     inline void print_soundcheck(const std::string& label, const cn::guard_trace& t) {
         const auto& c = t.soundcheck;
-        std::printf("[ guard loop ] %s: soundcheck %u blocks, D median %+.2f dB (p95 %+.2f, max %+.2f), A' median "
+        std::printf("[ guard loop ] %s: soundcheck %u hops, D median %+.2f dB (p95 %+.2f, max %+.2f), A' median "
                     "%+.2f dB (p95 %+.2f, max %+.2f): d_db %+.2f, a_db %+.2f\n",
-                    label.c_str(), static_cast<unsigned>(c.blocks), c.d_median_db, c.d_p95_db, c.d_max_db,
-                    c.a_median_db, c.a_p95_db, c.a_max_db, c.d_db, c.a_db);
+                    label.c_str(), static_cast<unsigned>(c.hops), c.d_median_db, c.d_p95_db, c.d_max_db, c.a_median_db,
+                    c.a_p95_db, c.a_max_db, c.d_db, c.a_db);
     }
 
 #endif // CATENAE_TEST_GUARD_LOOP_HOSTED
@@ -751,9 +751,9 @@ namespace {
                                 {"cabin", "studio"},     {"mt5", "mt105"},      {"mt9", "mt109"}};
 
 
-    // MuTap's row: 0 howl blocks in every row; 6 of 6 declared in every row, OPEN at a median of 1.78
+    // MuTap's row: 0 howl hops in every row; 6 of 6 declared in every row, OPEN at a median of 1.78
     // / 1.77 / 2.07 s (voiced+aux / music+aux / speech+aux); the unguarded voiced+aux twins 0 howl
-    // blocks in 6.
+    // hops in 6.
     void cold_start_with_backing_track() {
         cold_spec c;
         c.rooms = {"cabin", "mt5"};
@@ -769,8 +769,8 @@ namespace {
     }
 
 
-    // MuTap's row: 0 howl blocks; no run declared; every run left ARMING through the cap at 10.00 s,
-    // unprotected from 10.00 s; the unguarded speech twins howled in 1 run of 6, 1 block. Ducks after
+    // MuTap's row: 0 howl hops; no run declared; every run left ARMING through the cap at 10.00 s,
+    // unprotected from 10.00 s; the unguarded speech twins howled in 1 run of 6, 1 hop. Ducks after
     // the cap are counted, a duck on a burst being the guard's work; those off any burst are gated
     // with MuTap's margin, at most 6 of the 18 runs, where its Intel host measured 0.
     void cold_start_without_backing_track() {
@@ -785,7 +785,7 @@ namespace {
             EXPECT_EQ(r.howl, 0U) << r.label;
             EXPECT_EQ(r.never, 0U) << r.label;
             EXPECT_EQ(r.capped, r.runs) << r.label;
-            EXPECT_GE(min_of(r.t_capped), 10.0 - 1.5 * cn::guard_block_s()) << r.label;
+            EXPECT_GE(min_of(r.t_capped), 10.0 - 1.5 * cn::guard_hop_s()) << r.label;
             EXPECT_LT(med(r.t_capped), 11.0) << r.label;
             off_runs += r.off_runs;
         }
@@ -793,7 +793,7 @@ namespace {
     }
 
 
-    // MuTap's row: 0 howl blocks; every run stayed in ARMING for the whole 20 s, unprotected from
+    // MuTap's row: 0 howl hops; every run stayed in ARMING for the whole 20 s, unprotected from
     // 10.00 s. Whether a run without the track declares is the canceller's chaos, so the count is
     // gated with MuTap's margin.
     void cold_start_without_a_cap_stays_armed() {
@@ -817,7 +817,7 @@ namespace {
     }
 
 
-    // MuTap's row, at 3 and 6 dB over the exact limit: 0 howl blocks guarded and in the voiced+aux
+    // MuTap's row, at 3 and 6 dB over the exact limit: 0 howl hops guarded and in the voiced+aux
     // twins; voiced+aux declared 6 of 6 (1.77 / 1.78 s), voiced left ARMING through the cap 6 of 6.
     void cold_start_above_the_dry_limit() {
         for (const double rel : {3.0, 6.0}) {
@@ -838,9 +838,9 @@ namespace {
     }
 
 
-    // MuTap's row, 6 dB over the canceller's limit: guarded 0 howl blocks in both rows; the
-    // unguarded voiced+aux twins howled in 3 of 6 runs (575 blocks), the voiced in 0 of 6. Here the
-    // same: 3 of 6 and 575 blocks, each within the first second.
+    // MuTap's row, 6 dB over the canceller's limit: guarded 0 howl hops in both rows; the
+    // unguarded voiced+aux twins howled in 3 of 6 runs (575 hops), the voiced in 0 of 6. Here the
+    // same: 3 of 6 and 575 hops, each within the first second.
     void cold_start_above_the_canceller_limit() {
         cold_spec c;
         c.rooms         = {"cabin", "mt5"};
@@ -859,7 +859,7 @@ namespace {
 
     // MuTap's row at the exact limit - 6 dB: 3 of 12 walks ducked, all on the lost verdict 0.36 s
     // after the walk, release - reconvergence median 1.59 s, min 1.38; at the canceller's limit - 6
-    // dB 0 of 12 ducked, D before the walk -8.46 dB; 0 howl blocks after any walk.
+    // dB 0 of 12 ducked, D before the walk -8.46 dB; 0 howl hops after any walk.
     void walk_releases_after_the_misalignment_oracle() {
         const std::vector<walk> walks(std::begin(k_walks), std::end(k_walks));
         walk_spec               low;
@@ -887,8 +887,8 @@ namespace {
     }
 
 
-    // MuTap's row: at the exact limit + 6 dB, 0 howl blocks guarded or unguarded; at the canceller's
-    // limit + 6 dB, guarded 0 howl blocks (5 strikes over 3 runs, no latch), unguarded 1,203 blocks
+    // MuTap's row: at the exact limit + 6 dB, 0 howl hops guarded or unguarded; at the canceller's
+    // limit + 6 dB, guarded 0 howl hops (5 strikes over 3 runs, no latch), unguarded 1,203 hops
     // after the walk, the longest 0.55 s. Here the twins' howl after the walk is the cold start's
     // run on into it: each howls from about 1.5 s, the guard's arming duck being what holds the
     // guarded loop at this gain.
@@ -915,7 +915,7 @@ namespace {
 
 
     // MuTap's row, the default policy: every run ducked after F became 2 F, on the lost verdict 0.37
-    // to 0.39 s after it (cabin 4.65 s); 0 howl blocks after the change or a re-arm; the strike's
+    // to 0.39 s after it (cabin 4.65 s); 0 howl hops after the change or a re-arm; the strike's
     // level -3.00 dB and the re-arm 10 s after the duck in 6 of 8 runs; no lost duck after a re-arm;
     // cabin never re-arms, 5 strikes in its 2 runs, 1 latched. With a lost verdict in probation no
     // strike, the same ducks, the re-arm at 5 s. Gated as MuTap's: counts with margin.
@@ -948,7 +948,7 @@ namespace {
 
 
     // MuTap's row: A' rose to -15.21 / -15.30 dB (median peak; max -14.96) in the gap, far under the
-    // restart's -1 dB, so 0 restarts; 0 howl blocks after the gap; the loudest residual in the second
+    // restart's -1 dB, so 0 restarts; 0 howl hops after the gap; the loudest residual in the second
     // after it +3.91 dB.
     void song_gap_does_not_restart() {
         for (const char* room : {"cabin", "mt5"}) {
@@ -967,9 +967,9 @@ namespace {
 
 
     // MuTap's row on its Intel host: every run tripped after the force, the forced microphone alone in
-    // 7 of 8, both in 1, the other alone in 0; 1 howl block in all, the longest one block. Its gates,
-    // which its arm64 host's 1 of 8 wrong and 3 blocks met: the wrong one alone at most 2 of 8, the
-    // forced one alone in most runs, at most 24 howl blocks, no howl as long as 0.1 s.
+    // 7 of 8, both in 1, the other alone in 0; 1 howl hop in all, the longest one hop. Its gates,
+    // which its arm64 host's 1 of 8 wrong and 3 hops met: the wrong one alone at most 2 of 8, the
+    // forced one alone in most runs, at most 24 howl hops, no howl as long as 0.1 s.
     void two_mics_attribute_a_single_mic_howl() {
         std::size_t tripped   = 0;
         std::size_t mic1      = 0;
@@ -1017,7 +1017,7 @@ namespace {
 
     // MuTap's row, the soundcheck's margins D + 4 dB and A' + 3 dB: D's median read -7.05 to -8.35
     // dB and A''s -27.15 to -29.55, so d_db -3.05 to -4.35 and a_db -24.15 to -26.55; 0 ducks after
-    // the soundcheck in 8 runs, 0 howl blocks. Its shadow guards over the margins' grid are its
+    // the soundcheck in 8 runs, 0 howl hops. Its shadow guards over the margins' grid are its
     // sweep's method, not carried.
     void soundcheck_calibration_on_stable_material() {
         std::size_t duck_runs = 0;
@@ -1043,7 +1043,7 @@ namespace {
     // MuTap's row at the limit - 6 dB, the soundcheck applied and the walk 10 s after it: 0 ducks
     // before the walk; 12 of 12 walks ducked (11 on the lost verdict, 0.31 s after the walk), where
     // the factory thresholds saw 0 of 12; release - reconvergence median 1.74 s, min 1.63; 0 early; 0
-    // howl blocks. Gated as directions with MuTap's margins.
+    // howl hops. Gated as directions with MuTap's margins.
     void soundcheck_calibration_sees_a_walk() {
         std::size_t pre_ducks = 0;
         walk_stats  pool;
@@ -1075,7 +1075,7 @@ namespace {
 #else // the canaries
 
     // The canary, cabin, seed 1, 2.5 s, on the M55 too: OPEN at 1.76 s, where MuTap's row has a
-    // median of 1.78 s, and 0 howl blocks.
+    // median of 1.78 s, and 0 howl hops.
     void cold_start_with_backing_track() {
         cold_spec c;
         c.rooms            = {"cabin"};
@@ -1092,7 +1092,7 @@ namespace {
 #if CATENAE_TEST_GUARD_LOOP_HOSTED
 
     // The canary, cabin, the held note, seed 1, 11 s: OPEN_CAPPED at 10.00 s and unprotected from
-    // then, as in every run of MuTap's row, with 0 howl blocks.
+    // then, as in every run of MuTap's row, with 0 howl hops.
     void cold_start_without_backing_track() {
         cold_spec c;
         c.rooms            = {"cabin"};
@@ -1104,7 +1104,7 @@ namespace {
         EXPECT_EQ(r.howl, 0U);
         EXPECT_EQ(r.never, 0U);
         ASSERT_EQ(r.capped, 1U);
-        EXPECT_GE(r.t_capped[0], 10.0 - 1.5 * cn::guard_block_s());
+        EXPECT_GE(r.t_capped[0], 10.0 - 1.5 * cn::guard_hop_s());
         EXPECT_LT(r.t_capped[0], 10.5);
     }
 
@@ -1129,7 +1129,7 @@ namespace {
 
 
     // The canary, cabin, voiced+aux, seed 1, 2.5 s at 6 dB over the exact limit: OPEN at 1.76 s, as
-    // MuTap's row's 6 of 6 declared (median 1.78 s), with 0 howl blocks.
+    // MuTap's row's 6 of 6 declared (median 1.78 s), with 0 howl hops.
     void cold_start_above_the_dry_limit() {
         cold_spec c;
         c.rooms            = {"cabin"};
@@ -1146,8 +1146,8 @@ namespace {
 
 
     // The canary, cabin, voiced+aux, seed 41, 6 dB over the canceller's limit: 3 s guarded with 0
-    // howl blocks, and its unguarded twin 1.5 s, which howls 587 blocks; over the claim's 20 s, its
-    // 504 blocks fall between 0.12 and 0.95 s. A run's singer is scaled over its whole length, as
+    // howl hops, and its unguarded twin 1.5 s, which howls 587 hops; over the claim's 20 s, its
+    // 504 hops fall between 0.12 and 0.95 s. A run's singer is scaled over its whole length, as
     // MuTap's is, so a canary's shorter run hears it a little louder or softer than the claim's.
     void cold_start_above_the_canceller_limit() {
         cold_spec c;
@@ -1167,7 +1167,7 @@ namespace {
 
     // The canary, studio to rehearsal, seed 1, at the exact limit - 6 dB, 12.5 s: the lost verdict
     // ducks 0.33 s after the walk and releases 1.59 s after the oracle reconverged, MuTap's median,
-    // with 0 howl blocks.
+    // with 0 howl hops.
     void walk_releases_after_the_misalignment_oracle() {
         walk_spec w;
         w.rel              = -6.0;
@@ -1184,7 +1184,7 @@ namespace {
 
 
     // The canary, rehearsal to hall, seed 1, at the canceller's limit + 6 dB: 13 s guarded with 0
-    // howl blocks after the walk, and its unguarded twin 10.5 s, which howls 6,162 blocks before the
+    // howl hops after the walk, and its unguarded twin 10.5 s, which howls 6,162 hops before the
     // walk and 374 in the half second after it.
     void late_howl_after_a_walk_is_caught() {
         std::vector<walk_stats> ug;
@@ -1203,7 +1203,7 @@ namespace {
 
     // The canary, studio, seed 1, 21 s: the lost verdict ducks 0.37 s after F became 2 F, its strike
     // takes the level to -3.00 dB and the timer re-arms 10.00 s after the duck, as in MuTap's row,
-    // with 0 howl blocks.
+    // with 0 howl hops.
     void louder_coupling_rearms() {
         const rearm_stats r = louder_rows({"studio"}, {1}, true, 21.0)[0];
         r.print();
@@ -1217,7 +1217,7 @@ namespace {
 
     // The canary, cabin, seed 1, 29 s, a second past the gap: A' peaks at -15.24 dB in it, where
     // MuTap's median peak is -15.21, so no restart, and the singer returns at +3.90 dB (MuTap's
-    // +3.91) with 0 howl blocks.
+    // +3.91) with 0 howl hops.
     void song_gap_does_not_restart() {
         gap_stats st;
         st.label                   = "cabin, a 20 s gap";
@@ -1231,7 +1231,7 @@ namespace {
 
 
     // The canary, cabin with the track, seed 1, 11 s: microphone 1 alone trips after its path is
-    // made four times louder, as in 7 of 8 of MuTap's runs, with 0 howl blocks.
+    // made four times louder, as in 7 of 8 of MuTap's runs, with 0 howl hops.
     void two_mics_attribute_a_single_mic_howl() {
         const two_mic_stats r = two_mic_row(k_ops2[0], true, {1}, 11.0);
         r.print();
@@ -1272,7 +1272,7 @@ namespace {
 
     // The canary, studio to rehearsal, seed 1, 42.5 s: no duck before the walk, the lost verdict
     // ducks 0.30 s after it, where the factory thresholds do not, and releases 1.74 s after the
-    // oracle reconverged, MuTap's median, with 0 howl blocks.
+    // oracle reconverged, MuTap's median, with 0 howl hops.
     void soundcheck_calibration_sees_a_walk() {
         cal_live_stats pre;
         walk_stats     row;

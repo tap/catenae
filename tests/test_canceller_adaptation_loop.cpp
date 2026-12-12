@@ -28,7 +28,7 @@ namespace {
 
     namespace cn = catenae_test::cancellers;
 
-    /// One seed set of the burst: each loop's worst block RMS over the burst and the 100 blocks
+    /// One seed set of the burst: each loop's worst hop RMS over the burst and the 100 hops
     /// after it, and the gated path's misalignment moved by them.
     struct burst_run {
         double ungated_rms     = 0.0;
@@ -36,21 +36,21 @@ namespace {
         double gated_excursion = 0.0;
     };
 
-    /// The worst block RMS from the burst on, and the path's misalignment moved across it, of
+    /// The worst hop RMS from the burst on, and the path's misalignment moved across it, of
     /// `dut` in the loop over `path` at the bound less 6 dB, the tonal near end of set `set` raised
-    /// 20 dB over blocks 1500 to 1549.
+    /// 20 dB over hops 1500 to 1549.
     template <typename Sample, typename Dut>
     std::pair<double, double> burst_through(const std::vector<Sample>& path, unsigned set, Dut dut) {
         const double                open_msg = cn::theoretical_msg_db(path);
         cn::closed_loop_sim<Sample> sim(cn::loop_config(path, open_msg - 6.0));
-        const std::vector<Sample>   v = cn::tonal_near_end<Sample>(1700 * cn::loop_block, cn::seed_in_set(2, set));
+        const std::vector<Sample>   v = cn::tonal_near_end<Sample>(1700 * cn::loop_hop, cn::seed_in_set(2, set));
         double                      worst_rms = 0.0;
         double                      before    = 0.0;
-        std::vector<Sample>         vb(cn::loop_block);
+        std::vector<Sample>         vb(cn::loop_hop);
         for (std::size_t blk = 0; blk < 1700; ++blk) {
             const bool burst = blk >= 1500 && blk < 1550;
-            for (std::size_t i = 0; i < cn::loop_block; ++i) {
-                vb[i] = static_cast<Sample>(static_cast<double>(v[blk * cn::loop_block + i]) * (burst ? 10.0 : 1.0));
+            for (std::size_t i = 0; i < cn::loop_hop; ++i) {
+                vb[i] = static_cast<Sample>(static_cast<double>(v[blk * cn::loop_hop + i]) * (burst ? 10.0 : 1.0));
             }
             const double rms = sim.step(vb.data(), &dut);
             if (blk == 1499) {
@@ -92,15 +92,15 @@ namespace {
 
 #if CATENAE_TEST_CANCELLER_CLAIMS
 
-    /// The mean IPC over blocks 100 to 599 of `dut` in the tonal loop of set `set`.
+    /// The mean IPC over hops 100 to 599 of `dut` in the tonal loop of set `set`.
     template <typename Dut>
     double mean_ipc(const std::vector<double>& path, unsigned set, Dut dut) {
         const double                open_msg = cn::theoretical_msg_db(path);
         cn::closed_loop_sim<double> sim(cn::loop_config(path, open_msg - 6.0));
-        const std::vector<double>   v   = cn::tonal_near_end<double>(600 * cn::loop_block, cn::seed_in_set(2, set));
+        const std::vector<double>   v   = cn::tonal_near_end<double>(600 * cn::loop_hop, cn::seed_in_set(2, set));
         double                      sum = 0.0;
         for (std::size_t blk = 0; blk < 600; ++blk) {
-            sim.step(&v[blk * cn::loop_block], &dut);
+            sim.step(&v[blk * cn::loop_hop], &dut);
             if (blk >= 100) {
                 sum += static_cast<double>(dut.reading().microphones[0].ipc);
             }
@@ -129,8 +129,8 @@ namespace {
         EXPECT_GT(cn::median(naive_ipc), cn::median(pem_ipc) + 0.3);
     }
 
-    // The claim: a burst of +20 dB over 50 blocks blows up the loop ungated and the gated loop
-    // contains it. MuTap's comment quotes an ungated worst block RMS of 27,076 in double and 30,248
+    // The claim: a burst of +20 dB over 50 hops blows up the loop ungated and the gated loop
+    // contains it. MuTap's comment quotes an ungated worst hop RMS of 27,076 in double and 30,248
     // in float, gated 60.59 and 67.53, the gated path moved by 1.23 and 1.55 dB, and the gated loop
     // under 1000 in 5 of 5 sets in either format, which it printed and did not assert. This test
     // prints 38,575 and 26,888 ungated, 60.59 and 65.17 gated, moved by 1.23 and 0.70 dB, in 5 of 5

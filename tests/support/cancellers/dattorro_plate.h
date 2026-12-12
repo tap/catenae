@@ -206,7 +206,7 @@ namespace catenae_test {
             using workspace = catenae::no_workspace;
 
             /// The plate of `design`; a rate past `MaxRate` holds its lines at `MaxRate`'s, and a
-            /// predelay past `MaxPredelay` at that (`make()` refuses both).
+            /// predelay past `MaxPredelay` at that (`from_design()` refuses both).
             explicit constexpr dattorro_plate(const design_type& design) noexcept
             : m_design(design) {
                 configure();
@@ -214,7 +214,7 @@ namespace catenae_test {
 
             /// The plate of `design`, or out of range where a parameter is outside its range or
             /// the rate or the predelay outside what the plate holds.
-            static catenae::expected<dattorro_plate, catenae::status> make(const design_type& design) noexcept {
+            static catenae::expected<dattorro_plate, catenae::status> from_design(const design_type& design) noexcept {
                 const auto unit = [](S v) { return v >= S(0) && v < S(1); };
                 if (design.sample_rate == 0 || design.sample_rate > MaxRate || design.predelay > MaxPredelay
                     || !(design.bandwidth > S(0) && design.bandwidth <= S(1)) || !unit(design.input_diffusion_1)

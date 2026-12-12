@@ -18,15 +18,15 @@ UID: CAT-HOWL-GUARD-001
 TITLE: The guard's design
 KIND: Promise
 WHEN: >>>
-``make(spec, rate, block)`` is given a policy, a shadow's time and a detector's spec, or
+``from_spec(spec, rate, hop)`` is given a policy, a shadow's time and a detector's spec, or
 ``from_table(numbers, detector)`` numbers already made.
 <<<
 THEN: >>>
-``make()`` gives each threshold in decibels as a power ratio, each time as blocks (MuTap's
+``from_spec()`` gives each threshold in decibels as a power ratio, each time as hops (MuTap's
 ``ceil(seconds / tick - 1e-6)``, at least 1) and each ramp as frames, rounded; it refuses a member
-that is not finite, a rate, a block or a shadow's time not above 0 as invalid, a member outside
+that is not finite, a rate, a hop or a shadow's time not above 0 as invalid, a member outside
 MuTap's range or a count of strikes outside 1 to 16 as out of range, and what the detector's
-``make()`` refuses. ``from_table()`` holds the numbers to what ``make()`` makes: a table that fails
+``from_spec()`` refuses. ``from_table()`` holds the numbers to what ``from_spec()`` makes: a table that fails
 does not initialise a constant, and at run time reaches the handler as ``check::table_rejected``.
 Each microphone starts at the policy's thresholds; ``with_thresholds()`` gives one its own, clamped
 as MuTap clamps them.
@@ -76,7 +76,7 @@ TITLE: The lost verdict
 KIND: Promise
 WHEN: A declared microphone has seen its verdict ok since it last ducked, and then not ok.
 THEN: >>>
-After the trip hold of blocks not ok it ducks, once; in probation, the blocks after it opened, that
+After the trip hold of hops not ok it ducks, once; in probation, the hops after it opened, that
 is a strike where the policy says so.
 <<<
 
@@ -109,12 +109,12 @@ UID: CAT-HOWL-GUARD-008
 TITLE: A restart, and the watchdog
 KIND: Promise
 WHEN: >>>
-A microphone's A' falls below its threshold and then reaches the restart's, or a block's residual or
+A microphone's A' falls below its threshold and then reaches the restart's, or a hop's residual or
 statistics are not finite.
 <<<
 THEN: >>>
 The canceller restarted: the microphone arms again, its declaration, latch and timeout forgotten and
-its strikes kept. A block that is not finite does the same, its detector reset, its verdict a finite
+its strikes kept. A hop that is not finite does the same, its detector reset, its verdict a finite
 not ok, and is counted in its reading.
 <<<
 
@@ -122,7 +122,7 @@ not ok, and is counted in its reading.
 UID: CAT-HOWL-GUARD-009
 TITLE: Several microphones
 KIND: Promise
-WHEN: A block trips with several microphones.
+WHEN: A hop trips with several microphones.
 THEN: >>>
 The trip goes to each microphone whose band at the peak of the loudest tripping one is within
 ``attribution_db`` of the loudest there; if one left out still trips a window later, to every one,
@@ -136,11 +136,11 @@ TITLE: The soundcheck
 KIND: Promise
 WHEN: The events ``begin_soundcheck`` and then ``end_soundcheck`` are applied between calls.
 THEN: >>>
-From the next block each microphone's D and A' are sampled once a block into histograms of 0.1 dB
+From the next hop each microphone's D and A' are sampled once a hop into histograms of 0.1 dB
 bins, for the policy's window or until the end; the end gives each microphone's medians, 95th
 percentiles and maxima, bin centres, and the thresholds they suggest, each median and its margin
 clamped, and the guard runs on its thresholds until the host writes them back by
-``with_thresholds()``, from the next block, the lost verdict then needing an ok under them first.
+``with_thresholds()``, from the next hop, the lost verdict then needing an ok under them first.
 Each event's output is the same bits however the calls are split around it.
 <<<
 
@@ -155,7 +155,7 @@ battery's rooms with MuTap's detector carried as it is.
 THEN: >>>
 Its decisions are those its tests print, moved from MuTap's by the comparisons made in the linear
 domain and by the loop period of the design's delay: each row's figure in its test. A late howl
-after a walk is caught, the guarded loop holding no howl block where its unguarded twin howls; a
+after a walk is caught, the guarded loop holding no howl hop where its unguarded twin howls; a
 louder coupling ducks every run and re-arms, its level not below -6 dB; a gap in a song restarts
 nothing; the cost on stable material is no duck and a loudest residual under +25 dB; and a soundcheck
 on stable material suggests a shadow ratio's threshold under -1.235 dB, with no howl.
@@ -196,8 +196,8 @@ reset at the canceller's limit less 6 dB, over MuTap's seed sets.
 <<<
 THEN: >>>
 With a backing track every run declares, its median time to open under 3 s (1.78, 1.77 and 2.07 s,
-MuTap's), and no block reaches the howl rule of 40 dB. Without the track and with a cap, every run
-opens capped no sooner than 1.5 blocks before 10 s and at a median under 11 s, and is unprotected from
+MuTap's), and no hop reaches the howl rule of 40 dB. Without the track and with a cap, every run
+opens capped no sooner than 1.5 hops before 10 s and at a median under 11 s, and is unprotected from
 then on. Without a cap it stays arming or declares, never capped, unprotected from 10 s within
 0.01 s. At 3 and 6 dB over the dry limit every run declares and none howls.
 <<<
@@ -212,8 +212,8 @@ TITLE: Above the canceller's limit
 KIND: Limit
 WHEN: The gain is 6 dB over the converged canceller's limit from reset, over MuTap's seed sets.
 THEN: >>>
-The guarded loop has no howl block, where its unguarded twin howls in at least one run: 3 of 6, 575
-blocks, MuTap's.
+The guarded loop has no howl hop, where its unguarded twin howls in at least one run: 3 of 6, 575
+hops, MuTap's.
 <<<
 RATIONALE: >>>
 Above the limit only the guard keeps the loop from howling.
@@ -227,7 +227,7 @@ WHEN: The room changes under an open guard, over MuTap's seed sets.
 THEN: >>>
 The guard releases at a median more than 0.5 s after the misalignment oracle has reconverged: 1.59 s
 at the factory thresholds (MuTap's 1.59) and 1.72 s after a soundcheck (MuTap's 1.74), and no howl
-block follows.
+hop follows.
 <<<
 RATIONALE: >>>
 A guard that released before the canceller had learned the new room would open a loop it cannot
@@ -244,7 +244,7 @@ One of two microphones' paths becomes four times louder, over MuTap's seed sets.
 THEN: >>>
 Every run trips, and the first trip ducks the forced microphone alone in more than half the runs (6
 of 8, MuTap's 7); the other microphone is ducked alone in at most 2 of 8 (0 measured), there are at
-most 24 howl blocks (0 measured, MuTap's 1), and no howl lasts 0.1 s.
+most 24 howl hops (0 measured, MuTap's 1), and no howl lasts 0.1 s.
 <<<
 RATIONALE: >>>
 A guard that ducked the wrong microphone would leave the howl running.

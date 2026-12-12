@@ -1,5 +1,5 @@
 /// @file test_feedback_loop.cpp
-/// @brief `feedback_loop` (include/catenae/feedback_loop.h): the stage, a block against its parts
+/// @brief `feedback_loop` (include/catenae/feedback_loop.h): the stage, a hop against its parts
 /// run by hand, its design and the loop period, the loop open, reaching inside, and MuTap's
 /// `afc_chain` tests, its plumbing and its closed loop.
 //
@@ -9,7 +9,7 @@
 // are, carried to the loop's terms. MuTap's chain sums its microphones' residuals into a bus, runs
 // its stages on it, delays it and adds the aux feed; the loop's `Forward` is that bus, those stages
 // and that delay (a `mix` of the canceller's output, the stages, a `delay`), and its aux mix adds the
-// aux channels. MuTap's chain writes a block's feeds with the block and the loop B - 1 frames after
+// aux channels. MuTap's chain writes a hop's feeds with the hop and the loop B - 1 frames after
 // its last frame, so a room outside the loop plays the loop's feeds D - (B - 1) frames after the
 // loop writes them where MuTap's plays its chain's D after: the round trip is MuTap's. Each test's
 // comment gives MuTap's measured number beside catenae's. Built with CATENAE_TEST_CLAIMS, in
@@ -61,27 +61,27 @@ namespace {
     /// The room outside a loop of one feed, as MuTap's `chain_loop` puts it: each microphone hears
     /// its near end and its path times the feed played `electrical` frames after the loop wrote it,
     /// clipped at the loudspeaker's limit of 1000, summed in double; the aux channels go straight
-    /// in. The loop writes a block's feeds B - 1 frames after its last frame, where MuTap's chain
-    /// writes them with the block, so MuTap's electrical delay D is D - (B - 1) here, at least a
-    /// block, so that a block's microphones hear only feeds already written.
+    /// in. The loop writes a hop's feeds B - 1 frames after its last frame, where MuTap's chain
+    /// writes them with the hop, so MuTap's electrical delay D is D - (B - 1) here, at least a
+    /// hop, so that a hop's microphones hear only feeds already written.
     template <typename S>
     class room_sim {
       public:
-        room_sim(std::vector<std::vector<S>> paths, std::size_t electrical, std::size_t block,
+        room_sim(std::vector<std::vector<S>> paths, std::size_t electrical, std::size_t hop,
                  std::size_t aux_channels = 0)
         : m_paths(std::move(paths))
         , m_electrical(electrical)
-        , m_block(block)
+        , m_hop(hop)
         , m_aux(aux_channels)
-        , m_y(m_paths.size() * block)
-        , m_in((m_paths.size() + aux_channels) * block)
-        , m_out(block) {
+        , m_y(m_paths.size() * hop)
+        , m_in((m_paths.size() + aux_channels) * hop)
+        , m_out(hop) {
             std::size_t longest = 0;
             for (const std::vector<S>& p : m_paths) {
                 longest = std::max(longest, p.size());
             }
             std::size_t h = 1;
-            while (h < electrical + longest + 2 * block) {
+            while (h < electrical + longest + 2 * hop) {
                 h *= 2;
             }
             m_hist.assign(h, 0.0);
@@ -89,12 +89,12 @@ namespace {
             m_t    = h; // a history's length in: a read never goes below 0
         }
 
-        /// One block of the near ends `v`, a block each, and `aux`, `aux_channels` a frame, through
-        /// the loop. @return the feed's RMS over the block, infinite once it is not finite.
+        /// One hop of the near ends `v`, a hop each, and `aux`, `aux_channels` a frame, through
+        /// the loop. @return the feed's RMS over the hop, infinite once it is not finite.
         template <typename Loop>
         double step(const Loop& loop, typename Loop::state& st, typename Loop::workspace& ws, const S* const* v,
                     const S* aux = nullptr) {
-            const std::size_t b     = m_block;
+            const std::size_t b     = m_hop;
             const std::size_t mics  = m_paths.size();
             const std::size_t width = mics + m_aux;
             for (std::size_t m = 0; m < mics; ++m) {
@@ -135,20 +135,20 @@ namespace {
             return std::isfinite(rms) ? rms : std::numeric_limits<double>::infinity();
         }
 
-        /// Microphone m's last block.
-        const S* mic_block(std::size_t m) const {
-            return m_y.data() + m * m_block;
+        /// Microphone m's last hop.
+        const S* mic_hop(std::size_t m) const {
+            return m_y.data() + m * m_hop;
         }
 
-        /// The loop's last block of feeds.
-        const std::vector<S>& speaker_block() const {
+        /// The loop's last hop of feeds.
+        const std::vector<S>& speaker_hop() const {
             return m_out;
         }
 
       private:
         std::vector<std::vector<S>> m_paths;
         std::size_t                 m_electrical;
-        std::size_t                 m_block;
+        std::size_t                 m_hop;
         std::size_t                 m_aux;
         std::vector<double>         m_hist; ///< the played feed, clipped
         std::size_t                 m_mask = 0;
@@ -210,22 +210,22 @@ namespace {
 
     template <typename S>
     guarded_canceller<S> guarded() {
-        const auto made = guarded_canceller<S>::make(guarded_canceller<S>::spec_type::feedback(S(48000), 16));
+        const auto made = guarded_canceller<S>::from_spec(guarded_canceller<S>::spec_type::feedback(S(48000), 16));
         EXPECT_TRUE(made.has_value());
         return *made;
     }
 
 
     /// The guarded canceller with a ceiling at -6 dB and the arming's timeout and the quiet a few
-    /// blocks long, so that it opens under its cap on a quiet microphone and ducks on the first
-    /// block over the detector's ceiling.
+    /// hops long, so that it opens under its cap on a quiet microphone and ducks on the first
+    /// hop over the detector's ceiling.
     template <typename S>
     guarded_canceller<S> ducking() {
         auto       spec = guarded_canceller<S>::spec_type::feedback(S(48000), 16);
         const auto policy =
             spec.guard.policy.with_capped(true).with_cap_db(S(-6)).with_arming_timeout(S(0.01)).with_quiet(S(0.002));
         spec            = spec.with_guard(spec.guard.with_policy(policy));
-        const auto made = guarded_canceller<S>::make(spec);
+        const auto made = guarded_canceller<S>::from_spec(spec);
         EXPECT_TRUE(made.has_value());
         return *made;
     }
@@ -254,7 +254,7 @@ namespace {
     };
 
 
-    /// From block `from` on, `design`.
+    /// From hop `from` on, `design`.
     template <typename Design>
     struct design_from {
         std::size_t from;
@@ -262,20 +262,20 @@ namespace {
     };
 
 
-    /// By hand, block j's input to the canceller: the feeds of B + d frames ago, silent before the
-    /// first, and the block's microphones.
+    /// By hand, hop j's input to the canceller: the feeds of B + d frames ago, silent before the
+    /// first, and the hop's microphones.
     template <std::size_t Aux, typename C>
     void hand_gather(std::vector<value_of<C>>& into, const std::vector<value_of<C>>& feeds,
                      const std::vector<value_of<C>>& in, std::size_t j, std::size_t delay) {
         using value_t               = value_of<C>;
         constexpr std::size_t refs  = C::references;
         constexpr std::size_t mics  = C::microphones;
-        constexpr std::size_t block = C::block_frames;
+        constexpr std::size_t hop   = C::hop_frames;
         constexpr std::size_t width = mics + Aux;
-        for (std::size_t k = 0; k < block; ++k) {
-            const std::size_t n = j * block + k;
+        for (std::size_t k = 0; k < hop; ++k) {
+            const std::size_t n = j * hop + k;
             for (std::size_t r = 0; r < refs; ++r) {
-                into[k * (refs + mics) + r] = n >= block + delay ? feeds[(n - block - delay) * refs + r] : value_t(0);
+                into[k * (refs + mics) + r] = n >= hop + delay ? feeds[(n - hop - delay) * refs + r] : value_t(0);
             }
             for (std::size_t m = 0; m < mics; ++m) {
                 into[k * (refs + mics) + refs + m] = in[n * width + m];
@@ -288,12 +288,12 @@ namespace {
     /// estimate.
     template <typename C>
     void hand_bypass(const std::vector<value_of<C>>& into, std::vector<value_of<C>>& between) {
-        using value_t               = value_of<C>;
-        constexpr std::size_t refs  = C::references;
-        constexpr std::size_t mics  = C::microphones;
-        constexpr std::size_t block = C::block_frames;
-        constexpr std::size_t mid   = refs + 2 * mics;
-        for (std::size_t k = 0; k < block; ++k) {
+        using value_t              = value_of<C>;
+        constexpr std::size_t refs = C::references;
+        constexpr std::size_t mics = C::microphones;
+        constexpr std::size_t hop  = C::hop_frames;
+        constexpr std::size_t mid  = refs + 2 * mics;
+        for (std::size_t k = 0; k < hop; ++k) {
             for (std::size_t r = 0; r < refs; ++r) {
                 between[k * mid + r] = value_t(0);
             }
@@ -305,13 +305,13 @@ namespace {
     }
 
 
-    /// By hand, the guard's bus gain on the block's feeds; the least into `least_bus`.
+    /// By hand, the guard's bus gain on the hop's feeds; the least into `least_bus`.
     template <typename C>
     void hand_duck(const typename C::state& st, std::vector<value_of<C>>& fed, double* least_bus) {
-        constexpr std::size_t    refs  = C::references;
-        constexpr std::size_t    block = C::block_frames;
-        const value_of<C>* const bus   = C::bus_gain(st);
-        for (std::size_t k = 0; k < block; ++k) {
+        constexpr std::size_t    refs = C::references;
+        constexpr std::size_t    hop  = C::hop_frames;
+        const value_of<C>* const bus  = C::bus_gain(st);
+        for (std::size_t k = 0; k < hop; ++k) {
             if (least_bus != nullptr) {
                 *least_bus = std::min(*least_bus, static_cast<double>(bus[k]));
             }
@@ -322,37 +322,37 @@ namespace {
     }
 
 
-    /// By hand, block j's aux channels through their mix onto the block's feeds.
+    /// By hand, hop j's aux channels through their mix onto the hop's feeds.
     template <std::size_t Aux, typename C, typename Mix>
     void hand_aux(const Mix& aux, catenae::state_of<Mix>& ramp, const std::vector<value_of<C>>& in, std::size_t j,
                   std::vector<value_of<C>>& fed) {
         using value_t               = value_of<C>;
         constexpr std::size_t refs  = C::references;
         constexpr std::size_t mics  = C::microphones;
-        constexpr std::size_t block = C::block_frames;
+        constexpr std::size_t hop   = C::hop_frames;
         constexpr std::size_t width = mics + Aux;
-        std::vector<value_t>  aux_in(block * Aux);
-        std::vector<value_t>  mixed(block * refs);
-        for (std::size_t k = 0; k < block; ++k) {
+        std::vector<value_t>  aux_in(hop * Aux);
+        std::vector<value_t>  mixed(hop * refs);
+        for (std::size_t k = 0; k < hop; ++k) {
             for (std::size_t a = 0; a < Aux; ++a) {
-                aux_in[k * Aux + a] = in[(j * block + k) * width + mics + a];
+                aux_in[k * Aux + a] = in[(j * hop + k) * width + mics + a];
             }
         }
         catenae::no_workspace none{};
         EXPECT_EQ(aux.run(ramp, none, catenae::span<const value_t>(aux_in.data(), aux_in.size()),
                           catenae::span<value_t>(mixed.data(), mixed.size())),
-                  block);
-        for (std::size_t i = 0; i < block * refs; ++i) {
+                  hop);
+        for (std::size_t i = 0; i < hop * refs; ++i) {
             fed[i] = fed[i] + mixed[i];
         }
     }
 
 
-    /// A loop's parts run by hand over `in`, as its card orders them, block by block: the canceller
-    /// on the feeds of B + d frames ago and the block's microphones, or open its bypass; Forward on
+    /// A loop's parts run by hand over `in`, as its card orders them, hop by hop: the canceller
+    /// on the feeds of B + d frames ago and the hop's microphones, or open its bypass; Forward on
     /// its output; the guard's bus gain, closed; the aux channels' mix. @return what the loop
     /// writes: B - 1 frames of silence and then the feeds. `designs` gives the design from each
-    /// block on; the least bus gain into `least_bus`.
+    /// hop on; the least bus gain into `least_bus`.
     template <std::size_t Aux, typename C, typename F>
     std::vector<value_of<C>>
     by_hand(const C& canceller, const F& forward,
@@ -361,7 +361,7 @@ namespace {
         using value_t                 = value_of<C>;
         constexpr std::size_t refs    = C::references;
         constexpr std::size_t mics    = C::microphones;
-        constexpr std::size_t block   = C::block_frames;
+        constexpr std::size_t hop     = C::hop_frames;
         constexpr std::size_t width   = mics + Aux;
         constexpr std::size_t mid     = refs + 2 * mics;
         constexpr bool        guarded = !std::is_same<typename C::guard_type, catenae::no_guard>::value;
@@ -376,16 +376,16 @@ namespace {
             catenae::stage_traits<aux_mix>::reset(aux_mix{designs.front().design.aux}, *aux_ramp);
         }
         const std::size_t    frames = in.size() / width;
-        const std::size_t    blocks = frames / block;
-        std::vector<value_t> feeds(blocks * block * refs, value_t(0));
-        std::vector<value_t> into(block * (refs + mics));
-        std::vector<value_t> between(block * mid);
-        std::vector<value_t> fed(block * refs);
+        const std::size_t    hops   = frames / hop;
+        std::vector<value_t> feeds(hops * hop * refs, value_t(0));
+        std::vector<value_t> into(hop * (refs + mics));
+        std::vector<value_t> between(hop * mid);
+        std::vector<value_t> fed(hop * refs);
         std::size_t          current = 0;
         if (least_bus != nullptr) {
             *least_bus = 1.0;
         }
-        for (std::size_t j = 0; j < blocks; ++j) {
+        for (std::size_t j = 0; j < hops; ++j) {
             while (current + 1 < designs.size() && designs[current + 1].from <= j) {
                 ++current;
             }
@@ -394,14 +394,14 @@ namespace {
             if (d.closed) {
                 EXPECT_EQ(canceller.run(*c.state, *c.workspace, catenae::span<const value_t>(into.data(), into.size()),
                                         catenae::span<value_t>(between.data(), between.size())),
-                          block);
+                          hop);
             }
             else {
                 hand_bypass<C>(into, between);
             }
             EXPECT_EQ(forward.run(*f_state, *f_work, catenae::span<const value_t>(between.data(), between.size()),
                                   catenae::span<value_t>(fed.data(), fed.size())),
-                      block);
+                      hop);
             if constexpr (guarded) {
                 if (d.closed) {
                     hand_duck<C>(*c.state, fed, least_bus);
@@ -410,12 +410,12 @@ namespace {
             if constexpr (Aux > 0) {
                 hand_aux<Aux, C>(aux_mix{d.aux}, *aux_ramp, in, j, fed);
             }
-            std::copy(fed.begin(), fed.end(), feeds.begin() + static_cast<std::ptrdiff_t>(j * block * refs));
+            std::copy(fed.begin(), fed.end(), feeds.begin() + static_cast<std::ptrdiff_t>(j * hop * refs));
         }
         std::vector<value_t> out(frames * refs, value_t(0));
-        for (std::size_t t = block - 1; t < frames; ++t) {
+        for (std::size_t t = hop - 1; t < frames; ++t) {
             for (std::size_t r = 0; r < refs; ++r) {
-                out[t * refs + r] = feeds[(t - (block - 1)) * refs + r];
+                out[t * refs + r] = feeds[(t - (hop - 1)) * refs + r];
             }
         }
         return out;
@@ -500,7 +500,7 @@ namespace {
         }
     }
 
-    // Each block is its parts run by hand, bit for bit, in calls of 7 frames: one microphone with
+    // Each hop is its parts run by hand, bit for bit, in calls of 7 frames: one microphone with
     // two aux channels, two references and two microphones, and the guard opened under its cap and
     // then over its ceiling, whose bus gain falls below 1.
     // @relation(CAT-FEEDBACK-LOOP-002, CAT-FEEDBACK-LOOP-007, scope=function)
@@ -538,7 +538,7 @@ namespace {
             const typename loop_t::design_type design{21u, true};
             const loop_t                       loop{design, ducking<sample>(), weighted<sample>()};
             memory<loop_t>                     m(loop);
-            // Quiet for 80 blocks, past the timeout, so that it opens under its cap; then 40 at 4
+            // Quiet for 80 hops, past the timeout, so that it opens under its cap; then 40 at 4
             // times full scale, over the detector's ceiling, so that it ducks.
             std::vector<sample> in = noise<sample>(16 * 120, 13);
             for (std::size_t i = 0; i < in.size(); ++i) {
@@ -555,7 +555,7 @@ namespace {
         }
     }
 
-    // A design set between calls applies from the block that ends next, the ring and the canceller
+    // A design set between calls applies from the hop that ends next, the ring and the canceller
     // kept: the delay moved, the aux mix ramped, the loop opened (the canceller frozen) and closed
     // again (resumed where it was), against the parts by hand.
     // @relation(CAT-FEEDBACK-LOOP-004, CAT-FEEDBACK-LOOP-006, scope=function)
@@ -585,7 +585,7 @@ namespace {
     }
 
     // Open, the loop is Forward behind B - 1 frames: its latency and its tails are B - 1 and
-    // Forward's, its residue Forward's, and noise through the first frame of block 4 and then zeros
+    // Forward's, its residue Forward's, and noise through the first frame of hop 4 and then zeros
     // leaves exactly zero from that frame plus the tail on; the canceller's state is as reset left it.
     // @relation(CAT-FEEDBACK-LOOP-003, CAT-FEEDBACK-LOOP-006, scope=function)
     TYPED_TEST(feedback_loop_formats, OpenItIsForwardBehindABlock) {
@@ -612,10 +612,10 @@ namespace {
         EXPECT_EQ(std::memcmp(&loop_t::canceller_state(*m.state), fresh.state.get(),
                               sizeof(typename small_canceller<sample>::state)),
                   0);
-        EXPECT_EQ(small_canceller<sample>::reading(loop_t::canceller_state(*m.state)).blocks, 0u);
+        EXPECT_EQ(small_canceller<sample>::reading(loop_t::canceller_state(*m.state)).hops, 0u);
     }
 
-    // make() writes the loop period, B + d and Forward's nominal latency, into the guard's
+    // from_spec() writes the loop period, B + d and Forward's nominal latency, into the guard's
     // detector, and set_design() writes it again: at 8 ms and 48 kHz, d 384 and a delay of 10 in
     // Forward, 458 frames; without a guard the canceller's design is the same bits.
     // @relation(CAT-FEEDBACK-LOOP-005, scope=function)
@@ -625,14 +625,14 @@ namespace {
             catenae::canceller<sample, 1, 1, 64, 8, catenae::kalman, catenae::no_prewhitening, small_guard<sample>>;
         using forward_t = decltype(residual_bus<sample>() | catenae::delay<sample, 1, 10>{});
         using loop_t    = catenae::feedback_loop<canceller_t, forward_t, 480>;
-        const auto made = canceller_t::make(canceller_t::spec_type::feedback(sample(48000), 64));
+        const auto made = canceller_t::from_spec(canceller_t::spec_type::feedback(sample(48000), 64));
         ASSERT_TRUE(made.has_value());
         const canceller_t c    = *made;
         const auto        tick = [&c](std::uint32_t frames) {
             return c.design().guard().detector().with_loop_period(frames).growth_tick();
         };
-        auto loop = loop_t::make(c, residual_bus<sample>() | catenae::delay<sample, 1, 10>{},
-                                 typename loop_t::spec_type{sample(48000), sample(0.008), true});
+        auto loop = loop_t::from_spec(typename loop_t::spec_type{sample(48000), sample(0.008), true}, c,
+                                      residual_bus<sample>() | catenae::delay<sample, 1, 10>{});
         ASSERT_TRUE(loop.has_value());
         EXPECT_EQ(loop->design().delay, 384u);
         EXPECT_EQ(loop->loop_period(), 458u);
@@ -641,13 +641,14 @@ namespace {
         loop->set_design({100u, true});
         EXPECT_EQ(loop->loop_period(), 174u);
         EXPECT_TRUE(same_bits(loop->canceller().design().guard().detector().growth_tick(), tick(174)));
-        std::printf("[ feedback loop ] growth a block: as made %.6f dB, at 458 frames %.6f, at 174 %.6f\n",
+        std::printf("[ feedback loop ] growth a hop: as made %.6f dB, at 458 frames %.6f, at 174 %.6f\n",
                     static_cast<double>(c.design().guard().detector().growth_tick()), static_cast<double>(tick(458)),
                     static_cast<double>(tick(174)));
 
-        using plain_t    = catenae::feedback_loop<small_canceller<sample>, forward_t, 480>;
-        const auto plain = plain_t::make(small<sample>(), residual_bus<sample>() | catenae::delay<sample, 1, 10>{},
-                                         typename plain_t::spec_type{sample(48000), sample(0.008), true});
+        using plain_t = catenae::feedback_loop<small_canceller<sample>, forward_t, 480>;
+        const auto plain =
+            plain_t::from_spec(typename plain_t::spec_type{sample(48000), sample(0.008), true}, small<sample>(),
+                               residual_bus<sample>() | catenae::delay<sample, 1, 10>{});
         ASSERT_TRUE(plain.has_value());
         EXPECT_EQ(plain->loop_period(), 16u + 384u + 10u);
         // An unguarded canceller is held as it was given: the same output, bit for bit.
@@ -658,8 +659,8 @@ namespace {
         EXPECT_EQ(frames_differing(run_in(plain->canceller(), held_m, x, 16), run_in(given, given_m, x, 16), 3), 0u);
     }
 
-    // Forward a chain, a mix and a gain, or a mix and a block stage of 8 frames in the canceller's
-    // 16: the loop is the same stage and each block its parts.
+    // Forward a chain, a mix and a gain, or a mix and a hop stage of 8 frames in the canceller's
+    // 16: the loop is the same stage and each hop its parts.
     // @relation(CAT-FEEDBACK-LOOP-001, CAT-FEEDBACK-LOOP-002, scope=function)
     TEST(feedback_loop, AForwardIsAChainOrABlockStage) {
         {
@@ -696,7 +697,7 @@ namespace {
 
     // The guard's three events through canceller() and canceller_state(), each the same bits at
     // any split of the calls around it; the canceller's reading and its path reached between
-    // calls; a stage of Forward set by apply_design, from the next block.
+    // calls; a stage of Forward set by apply_design, from the next hop.
     // @relation(CAT-FEEDBACK-LOOP-008, scope=function)
     TYPED_TEST(feedback_loop_formats, ItsPartsAreReachedAsAChainsStagesAre) {
         using sample = TypeParam;
@@ -724,7 +725,7 @@ namespace {
         std::vector<sample>       out;
         run_frames(loop, m, in, 0, 16 * 20 + 5, 7, out);
         const auto reading = small_canceller<sample>::reading(loop_t::canceller_state(*m.state));
-        EXPECT_EQ(reading.blocks, 20u);
+        EXPECT_EQ(reading.hops, 20u);
         std::vector<sample> taps(16 * 3);
         auto                scratch = std::make_unique<catenae::workspace_of<small_canceller<sample>>>();
         small_canceller<sample>::path(loop_t::canceller_state(*m.state), *scratch, 0, 0,
@@ -733,7 +734,7 @@ namespace {
         catenae::apply_design<catenae::gain<sample, 1>>(loop.forward(), catenae::gain_design<sample>{sample(0), 0u});
         EXPECT_TRUE(same_bits(catenae::stage<catenae::gain<sample, 1>>(loop.forward()).design().level, sample(0)));
         run_frames(loop, m, in, 16 * 20 + 5, 16 * 30, 7, out);
-        // The block holding frame 325 ends after the change, so its feeds and every later one's
+        // The hop holding frame 325 ends after the change, so its feeds and every later one's
         // are silence, 15 frames later.
         for (std::size_t f = 16 * 20 + 15; f < 16 * 30; ++f) {
             ASSERT_EQ(std::fpclassify(out[f]), FP_ZERO) << "frame " << f;
@@ -745,7 +746,7 @@ namespace {
     // --------------------------------------------------------------- MuTap's plumbing (afc_chain)
 
     // MuTap's `afc_chain`'s canceller at its plumbing tests' geometry: `pem_afc`, the Kalman core
-    // behind the speech prewhitening at MuTap's defaults, block 64, 4 partitions.
+    // behind the speech prewhitening at MuTap's defaults, hop 64, 4 partitions.
     template <typename S, std::size_t Refs, std::size_t Mics>
     using pem_canceller = catenae::canceller<S, Refs, Mics, 64, 4, catenae::kalman, cn::speech_whitening<S>>;
 
@@ -767,16 +768,16 @@ namespace {
 
     // One microphone, the bus the residual, MuTap's output delay of 100 frames a `delay` in Forward,
     // the aux channel at unity: each feed is `pem_afc` driven by the same microphone with the
-    // previous block of feeds as its reference, the residual 100 frames old plus the aux, bit for
-    // bit, over 2000 blocks in the room MuTap's test plays it in (its electrical delay 128, here
-    // 128 - 63). As MuTap's, which counted 0 mismatches. The near ends are drawn a block at a time
-    // and the residuals held in a ring, so that the M55's heap runs the 2000 blocks too.
+    // previous hop of feeds as its reference, the residual 100 frames old plus the aux, bit for
+    // bit, over 2000 hops in the room MuTap's test plays it in (its electrical delay 128, here
+    // 128 - 63). As MuTap's, which counted 0 mismatches. The near ends are drawn a hop at a time
+    // and the residuals held in a ring, so that the M55's heap runs the 2000 hops too.
     // @relation(CAT-FEEDBACK-LOOP-002, scope=function)
     TYPED_TEST(feedback_loop_formats, OneMicMatchesPemAfcBitExactly) {
         using sample                  = TypeParam;
-        constexpr std::size_t block   = 64;
+        constexpr std::size_t hop     = 64;
         constexpr std::size_t delayed = 100;
-        constexpr std::size_t blocks  = 2000;
+        constexpr std::size_t hops    = 2000;
         constexpr std::size_t ring    = 128; // the residuals of the last `delayed` frames and more
         static_assert(ring > delayed, "a residual is read before the ring wraps onto it");
         using forward_t = decltype(residual_bus<sample>() | catenae::delay<sample, 1, delayed>{});
@@ -789,39 +790,39 @@ namespace {
         for (sample& x : room_path) {
             x = static_cast<sample>(static_cast<double>(x) * 0.25);
         }
-        room_sim<sample>         room({room_path}, 2 * block - (block - 1), block, 1);
-        cn::ar_stream<sample>    v_stream(blocks * block, 3);
+        room_sim<sample>         room({room_path}, 2 * hop - (hop - 1), hop, 1);
+        cn::ar_stream<sample>    v_stream(hops * hop, 3);
         cn::white_stream<sample> aux_stream(4);
-        std::vector<sample>      v(block);
-        std::vector<sample>      aux(block);
+        std::vector<sample>      v(hop);
+        std::vector<sample>      aux(hop);
 
         cn::canceller_dut<pem_canceller<sample, 1, 1>> afc(loop.canceller());
-        std::vector<sample>                            u(block, sample(0)); // the previous block of feeds
-        std::vector<sample>                            e(block);
+        std::vector<sample>                            u(hop, sample(0)); // the previous hop of feeds
+        std::vector<sample>                            e(hop);
         std::vector<sample>                            e_hist(ring, sample(0));
-        std::vector<sample>                            expect(block, sample(0));
-        std::vector<sample>                            before(block, sample(0));
+        std::vector<sample>                            expect(hop, sample(0));
+        std::vector<sample>                            before(hop, sample(0));
         std::size_t                                    mismatches = 0;
-        for (std::size_t blk = 0; blk < blocks; ++blk) {
-            for (std::size_t i = 0; i < block; ++i) {
+        for (std::size_t blk = 0; blk < hops; ++blk) {
+            for (std::size_t i = 0; i < hop; ++i) {
                 v[i]   = v_stream.next();
                 aux[i] = aux_stream.next();
             }
             const sample* vp[] = {v.data()};
             room.step(loop, *m.state, *m.workspace, vp, aux.data());
-            afc.process_block(u.data(), room.mic_block(0), e.data());
+            afc.process_block(u.data(), room.mic_hop(0), e.data());
             before = expect;
-            for (std::size_t i = 0; i < block; ++i) {
-                const std::size_t n          = blk * block + i;
+            for (std::size_t i = 0; i < hop; ++i) {
+                const std::size_t n          = blk * hop + i;
                 e_hist[(n + delayed) % ring] = e[i];
                 expect[i]                    = e_hist[n % ring] + aux[i];
             }
-            // The loop writes a feed B - 1 frames late: this block's output is the last 63 of the
-            // block before's feeds and the first of this one's.
-            for (std::size_t i = 0; i < block; ++i) {
-                const std::size_t t    = blk * block + i;
-                const sample      want = t < block - 1 ? sample(0) : (i < block - 1 ? before[i + 1] : expect[0]);
-                mismatches += same_bits(room.speaker_block()[i], want) ? 0u : 1u;
+            // The loop writes a feed B - 1 frames late: this hop's output is the last 63 of the
+            // hop before's feeds and the first of this one's.
+            for (std::size_t i = 0; i < hop; ++i) {
+                const std::size_t t    = blk * hop + i;
+                const sample      want = t < hop - 1 ? sample(0) : (i < hop - 1 ? before[i + 1] : expect[0]);
+                mismatches += same_bits(room.speaker_hop()[i], want) ? 0u : 1u;
             }
             u = expect;
         }
@@ -834,12 +835,12 @@ namespace {
 
     // Forward runs its stages in order on the bus: twice the residual, plus 1, times 3, then the
     // aux, MuTap's speaker = 3 (1 (2 e + 0) + 1) + 0 + aux, bit for bit against the canceller run by
-    // hand over 50 blocks. MuTap's stages are detached again at the end of its test; a Forward is
+    // hand over 50 hops. MuTap's stages are detached again at the end of its test; a Forward is
     // a type, so that half is not carried.
     // @relation(CAT-FEEDBACK-LOOP-002, CAT-FEEDBACK-LOOP-007, scope=function)
     TYPED_TEST(feedback_loop_formats, StagesRunInOrderOnTheBus) {
         using sample                       = TypeParam;
-        constexpr std::size_t block        = 64;
+        constexpr std::size_t hop          = 64;
         const auto            make_forward = [] {
             return catenae::mix<sample, 3, 1>{{sample(0), sample(2), sample(0)}, 0}
                    | catenae::map<sample, 1, plus_one<sample>>{plus_one<sample>{}}
@@ -848,25 +849,25 @@ namespace {
         using loop_t = catenae::feedback_loop<pem_canceller<sample, 1, 1>, decltype(make_forward()), 0, 1>;
         const loop_t              loop{{0u, unity_aux<sample>(), true}, pem<sample, 1, 1>(), make_forward()};
         memory<loop_t>            m(loop);
-        const std::vector<sample> y   = cn::white_near_end<sample>(50 * block, 7);
-        const std::vector<sample> aux = cn::white_near_end<sample>(50 * block, 8);
-        std::vector<sample>       in(50 * block * 2);
-        for (std::size_t n = 0; n < 50 * block; ++n) {
+        const std::vector<sample> y   = cn::white_near_end<sample>(50 * hop, 7);
+        const std::vector<sample> aux = cn::white_near_end<sample>(50 * hop, 8);
+        std::vector<sample>       in(50 * hop * 2);
+        for (std::size_t n = 0; n < 50 * hop; ++n) {
             in[2 * n]     = y[n];
             in[2 * n + 1] = aux[n];
         }
-        const std::vector<sample>                      out = run_in(loop, m, in, block);
+        const std::vector<sample>                      out = run_in(loop, m, in, hop);
         cn::canceller_dut<pem_canceller<sample, 1, 1>> afc(loop.canceller());
-        std::vector<sample>                            u(block, sample(0));
-        std::vector<sample>                            e(block);
+        std::vector<sample>                            u(hop, sample(0));
+        std::vector<sample>                            e(hop);
         std::size_t                                    mismatches = 0;
         for (std::size_t blk = 0; blk < 50; ++blk) {
-            afc.process_block(u.data(), &y[blk * block], e.data());
-            for (std::size_t i = 0; i < block; ++i) {
-                const std::size_t n = blk * block + i;
+            afc.process_block(u.data(), &y[blk * hop], e.data());
+            for (std::size_t i = 0; i < hop; ++i) {
+                const std::size_t n = blk * hop + i;
                 u[i]                = sample(3) * (sample(2) * e[i] + sample(1)) + aux[n];
-                if (n + block - 1 < out.size()) {
-                    mismatches += same_bits(out[n + block - 1], u[i]) ? 0u : 1u;
+                if (n + hop - 1 < out.size()) {
+                    mismatches += same_bits(out[n + hop - 1], u[i]) ? 0u : 1u;
                 }
             }
         }
@@ -877,16 +878,16 @@ namespace {
 
 #if CATENAE_TEST_CANCELLER_LONG // a long check: the hosts and the M55
 
-    // Calls of four blocks are four calls of one, and calls of 23 frames the same, with both
-    // delays off the block's grid (the reference's 37 frames, the output's 91 in Forward) and two
+    // Calls of four hops are four calls of one, and calls of 23 frames the same, with both
+    // delays off the hop's grid (the reference's 37 frames, the output's 91 in Forward) and two
     // microphones summed into the bus, over 100 calls. As MuTap's, which counted 0 mismatches. The
-    // calls of one block and of 23 frames are compared as they run, so that the M55's heap holds
+    // calls of one hop and of 23 frames are compared as they run, so that the M55's heap holds
     // the 100 calls too.
     // @relation(CAT-FEEDBACK-LOOP-003, scope=function)
     TYPED_TEST(feedback_loop_formats, MultiBlockCallsMatchSingleBlocks) {
         using sample                       = TypeParam;
-        constexpr std::size_t block        = 64;
-        constexpr std::size_t n            = 4 * block;
+        constexpr std::size_t hop          = 64;
+        constexpr std::size_t n            = 4 * hop;
         constexpr std::size_t calls        = 100;
         const auto            make_forward = [] {
             return catenae::mix<sample, 5, 1>{{sample(0), sample(1), sample(1), sample(0), sample(0)}, 0}
@@ -926,7 +927,7 @@ namespace {
                 }
             }
         };
-        compare(block);
+        compare(hop);
         compare(23);
         EXPECT_EQ(std::count(differs.begin(), differs.end(), true), 0);
     }
@@ -938,35 +939,35 @@ namespace {
     // The canceller's reference is the feed B + d frames ago: with the microphone silent the
     // Kalman core does not move, so the residual is 0 and the first feed is the aux; a second feed,
     // Forward's copy of the first reference, is then the aux 64 + 150 frames ago, 63 more at the
-    // loop's output. MuTap's lag is the same, 214; its latency, 64, counts the block a frame waits
+    // loop's output. MuTap's lag is the same, 214; its latency, 64, counts the hop a frame waits
     // for, the loop's 63 the frames it waits.
     // @relation(CAT-FEEDBACK-LOOP-002, CAT-FEEDBACK-LOOP-003, scope=function)
     TYPED_TEST(feedback_loop_formats, ReferenceLagsTheSpeakerByBlockPlusDelay) {
-        using sample                = TypeParam;
-        constexpr std::size_t block = 64;
-        constexpr std::size_t ref   = 150;
-        using forward_t             = catenae::mix<sample, 4, 2>;
-        using loop_t                = catenae::feedback_loop<pem_canceller<sample, 2, 1>, forward_t, ref, 1>;
+        using sample              = TypeParam;
+        constexpr std::size_t hop = 64;
+        constexpr std::size_t ref = 150;
+        using forward_t           = catenae::mix<sample, 4, 2>;
+        using loop_t              = catenae::feedback_loop<pem_canceller<sample, 2, 1>, forward_t, ref, 1>;
         const forward_t f{{sample(0), sample(0), sample(1), sample(0), sample(1), sample(0), sample(0), sample(0)}, 0};
         const loop_t    loop{
                {static_cast<std::uint32_t>(ref), catenae::mix_design<sample, 1, 2>{{sample(1), sample(0)}, 0u}, true},
             pem<sample, 2, 1>(),
             f};
-        EXPECT_EQ(loop.loop_period(), block + ref);
-        EXPECT_FLOAT_EQ(loop.latency().nominal, static_cast<float>(block - 1));
-        const std::vector<sample> aux = cn::white_near_end<sample>(40 * block, 21);
-        std::vector<sample>       in(40 * block * 2, sample(0));
-        for (std::size_t n = 0; n < 40 * block; ++n) {
+        EXPECT_EQ(loop.loop_period(), hop + ref);
+        EXPECT_FLOAT_EQ(loop.latency().nominal, static_cast<float>(hop - 1));
+        const std::vector<sample> aux = cn::white_near_end<sample>(40 * hop, 21);
+        std::vector<sample>       in(40 * hop * 2, sample(0));
+        for (std::size_t n = 0; n < 40 * hop; ++n) {
             in[2 * n + 1] = aux[n];
         }
         memory<loop_t>            m(loop);
-        const std::vector<sample> out        = run_in(loop, m, in, block);
+        const std::vector<sample> out        = run_in(loop, m, in, hop);
         std::size_t               mismatches = 0;
-        for (std::size_t t = 0; t < 40 * block; ++t) {
-            const bool        early = t < block - 1;
-            const std::size_t q     = early ? 0 : t - (block - 1); // the feed's frame
+        for (std::size_t t = 0; t < 40 * hop; ++t) {
+            const bool        early = t < hop - 1;
+            const std::size_t q     = early ? 0 : t - (hop - 1); // the feed's frame
             const sample      feed  = early ? sample(0) : aux[q];
-            const sample      lag   = (early || q < block + ref) ? sample(0) : aux[q - block - ref];
+            const sample      lag   = (early || q < hop + ref) ? sample(0) : aux[q - hop - ref];
             mismatches += same_bits(out[2 * t], feed) && same_bits(out[2 * t + 1], lag) ? 0u : 1u;
         }
         EXPECT_EQ(mismatches, 0u);
@@ -974,10 +975,10 @@ namespace {
 
 #endif
 
-    // make() refuses what MuTap's constructor refuses that is not the type's: a rate of 0, not a
+    // from_spec() refuses what MuTap's constructor refuses that is not the type's: a rate of 0, not a
     // number or infinite (and below 0), a delay not finite or below 0; and past MaxDelay, out of
-    // range. The rest of MuTap's are the type's: no microphone, a block the canceller does not
-    // take, an analysis window under two blocks do not compile. A table's delay past MaxDelay
+    // range. The rest of MuTap's are the type's: no microphone, a hop the canceller does not
+    // take, an analysis window under two hops do not compile. A table's delay past MaxDelay
     // fails check::table_rejected, at the constructor and at set_design(). MuTap's largest, three
     // microphones and delays of 1000, is made.
     // @relation(CAT-FEEDBACK-LOOP-004, scope=function)
@@ -985,7 +986,7 @@ namespace {
         using loop_t      = catenae::feedback_loop<small_canceller<float>, catenae::mix<float, 3, 1>, 40>;
         using spec_t      = loop_t::spec_type;
         const auto status = [](const spec_t& spec) {
-            const auto made = loop_t::make(small<float>(), residual_bus<float>(), spec);
+            const auto made = loop_t::from_spec(spec, small<float>(), residual_bus<float>());
             return made.has_value() ? 0 : static_cast<int>(made.error());
         };
         const float nan     = std::numeric_limits<float>::quiet_NaN();
@@ -1000,8 +1001,8 @@ namespace {
         EXPECT_EQ(status({48000.0f, -1e-6f, true}), invalid);
         EXPECT_EQ(status({4.0f, 10.25f, true}), static_cast<int>(catenae::status::out_of_range)); // 41 frames
         EXPECT_EQ(status({4.0f, 10.0f, true}), 0);                                                // 40
-        EXPECT_EQ(loop_t::make(small<float>(), residual_bus<float>(), {4.0f, 2.625f, true})->design().delay, 11u);
-        EXPECT_EQ(loop_t::make(small<float>(), residual_bus<float>(), {4.0f, 2.6f, true})->design().delay, 10u);
+        EXPECT_EQ(loop_t::from_spec({4.0f, 2.625f, true}, small<float>(), residual_bus<float>())->design().delay, 11u);
+        EXPECT_EQ(loop_t::from_spec({4.0f, 2.6f, true}, small<float>(), residual_bus<float>())->design().delay, 10u);
         CATENAE_EXPECT_CHECK(catenae::check::table_rejected,
                              static_cast<void>(loop_t({41u, true}, small<float>(), residual_bus<float>())));
         loop_t loop{{40u, true}, small<float>(), residual_bus<float>()};
@@ -1009,10 +1010,9 @@ namespace {
         CATENAE_EXPECT_NO_CHECK(loop.set_design({0u, false}));
         EXPECT_EQ(loop.design().delay, 0u);
 
-        using large_t = catenae::feedback_loop<pem_canceller<float, 1, 3>, catenae::mix<float, 7, 1>, 1000>;
-        const auto large =
-            large_t::make(pem<float, 1, 3>(), catenae::mix<float, 7, 1>{{0.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f}, 0},
-                          {48000.0f, 1000.0f / 48000.0f, true});
+        using large_t    = catenae::feedback_loop<pem_canceller<float, 1, 3>, catenae::mix<float, 7, 1>, 1000>;
+        const auto large = large_t::from_spec({48000.0f, 1000.0f / 48000.0f, true}, pem<float, 1, 3>(),
+                                              catenae::mix<float, 7, 1>{{0.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f}, 0});
         ASSERT_TRUE(large.has_value());
         EXPECT_EQ(large->design().delay, 1000u);
     }
@@ -1048,9 +1048,9 @@ namespace {
             noexcept(guarded_canceller<float>::reading(std::declval<const guarded_canceller<float>::state&>()))
                 && noexcept(guarded_canceller<float>::bus_gain(std::declval<const guarded_canceller<float>::state&>())),
             "a reading");
-        static_assert(noexcept(loop_t::make(std::declval<const guarded_canceller<float>&>(),
-                                            std::declval<const catenae::mix<float, 3, 1>&>(),
-                                            std::declval<const loop_t::spec_type&>())),
+        static_assert(noexcept(loop_t::from_spec(std::declval<const loop_t::spec_type&>(),
+                                                 std::declval<const guarded_canceller<float>&>(),
+                                                 std::declval<const catenae::mix<float, 3, 1>&>())),
                       "make, outside the audio path, returns its status");
         using raw_t =
             catenae::feedback_loop<catenae::canceller<float, 1, 1, 64, 4, catenae::nlms>, catenae::mix<float, 3, 1>, 0>;
@@ -1081,13 +1081,13 @@ namespace {
     }
 
 
-    constexpr std::size_t k_block     = 64;
-    constexpr std::size_t k_parts     = 16;                        ///< 1024 taps, the karaoke geometry
-    constexpr std::size_t k_s1        = 480;                       ///< the round trip: 10 ms at 48 kHz
-    constexpr std::size_t k_margin    = 32;                        ///< the jitter margin
-    constexpr std::size_t k_tolerance = 4;                         ///< MuTap's on the direct path's tap
-    constexpr std::size_t k_aligned   = k_s1 - k_block - k_margin; ///< 384
-    constexpr std::size_t k_electric  = k_s1 - (k_block - 1);      ///< 417: the room behind the loop
+    constexpr std::size_t k_hop       = 64;
+    constexpr std::size_t k_parts     = 16;                      ///< 1024 taps, the karaoke geometry
+    constexpr std::size_t k_s1        = 480;                     ///< the round trip: 10 ms at 48 kHz
+    constexpr std::size_t k_margin    = 32;                      ///< the jitter margin
+    constexpr std::size_t k_tolerance = 4;                       ///< MuTap's on the direct path's tap
+    constexpr std::size_t k_aligned   = k_s1 - k_hop - k_margin; ///< 384
+    constexpr std::size_t k_electric  = k_s1 - (k_hop - 1);      ///< 417: the room behind the loop
 
     /// The exact limit's transform: 2^20 points on a host, as MuTap's; 2^15 on the M55, whose heap
     /// holds a canary's and not that (`ExactLimitOnTheM55sGridIsTheHosts`).
@@ -1100,7 +1100,7 @@ namespace {
     /// MuTap's `afc_chain`'s canceller at the karaoke geometry, `Mics` microphones on one feed.
     template <std::size_t Mics>
     using afc_canceller =
-        catenae::canceller<float, 1, Mics, k_block, k_parts, catenae::kalman, cn::speech_whitening<float>>;
+        catenae::canceller<float, 1, Mics, k_hop, k_parts, catenae::kalman, cn::speech_whitening<float>>;
 
     template <std::size_t Mics>
     afc_canceller<Mics> afc() {
@@ -1175,7 +1175,7 @@ namespace {
     /// Microphone m's filter, its 1024 taps, read through canceller_state().
     template <std::size_t Mics>
     std::vector<float> filter_of(const typename afc_loop<Mics>::state& st, std::size_t m) {
-        std::vector<float> ir(k_block * k_parts);
+        std::vector<float> ir(k_hop * k_parts);
         auto               scratch = std::make_unique<catenae::workspace_of<afc_canceller<Mics>>>();
         afc_canceller<Mics>::path(afc_loop<Mics>::canceller_state(st), *scratch, m, 0,
                                   catenae::span<float>(ir.data(), ir.size()));
@@ -1183,7 +1183,7 @@ namespace {
     }
 
 
-    /// One room, one seed, one reference delay (MuTap's `run_alignment`): converged 1500 blocks of
+    /// One room, one seed, one reference delay (MuTap's `run_alignment`): converged 1500 hops of
     /// speech at the exact limit less 6 dB, its direct path's tap read; bisected, the loop's limit
     /// on a probe of 5 s and the dry loop's on the same probe, to 0.5 dB.
     struct alignment_run {
@@ -1199,31 +1199,31 @@ namespace {
         alignment_run r;
         r.true_tap                = argmax_abs(path);
         const double exact        = cn::exact_msg_db(path, k_s1, k_exact_bins);
-        const auto   v_conv       = cn::ar_near_end<float>(1500 * k_block, seed);
+        const auto   v_conv       = cn::ar_near_end<float>(1500 * k_hop, seed);
         const float  converge_lvl = level_of(exact - 6.0);
         using loop_t              = afc_loop<1>;
         const loop_t loop{{static_cast<std::uint32_t>(ref_delay), true}, afc<1>(), afc_forward<1>(converge_lvl)};
         held<loop_t> m(loop, nullptr);
         {
-            room_sim<float> room({path}, k_electric, k_block);
+            room_sim<float> room({path}, k_electric, k_hop);
             for (std::size_t blk = 0; blk < 1500; ++blk) {
-                const float* v[] = {&v_conv[blk * k_block]};
+                const float* v[] = {&v_conv[blk * k_hop]};
                 room.step(loop, *m.state, *m.workspace, v);
             }
         }
         const std::vector<float> ir = filter_of<1>(*m.state, 0);
         r.tap                       = argmax_abs(ir);
-        r.mis_db                    = misalignment_at(path, k_s1 - k_block - ref_delay, ir);
+        r.mis_db                    = misalignment_at(path, k_s1 - k_hop - ref_delay, ir);
         r.unc_db                    = 10.0
                    * std::log10(static_cast<double>(
                        afc_canceller<1>::reading(loop_t::canceller_state(*m.state)).microphones[0].uncertainty));
         if (!bisect) {
             return r;
         }
-        const auto                         probe = cn::ar_near_end<float>(3750 * k_block, seed + 10); // 5 s
+        const auto                         probe = cn::ar_near_end<float>(3750 * k_hop, seed + 10); // 5 s
         cn::closed_loop_sim<float>::config dry;
         dry.feedback_path = path;
-        dry.block_size    = k_block;
+        dry.hop_size      = k_hop;
         dry.forward_delay = k_s1;
         r.open_db         = cn::measured_msg_db<float>(dry, nullptr, probe, exact - 10.0, exact + 10.0, 0.5);
         const auto howls  = [&](double gain_db) {
@@ -1231,9 +1231,9 @@ namespace {
             const float g          = level_of(gain_db);
             catenae::apply_design<catenae::gain<float, 1>>(probe_loop.forward(), catenae::gain_design<float>{g, 0u});
             held<loop_t>    p(probe_loop, m.state.get());
-            room_sim<float> room({path}, k_electric, k_block);
+            room_sim<float> room({path}, k_electric, k_hop);
             for (std::size_t blk = 0; blk < 3750; ++blk) {
-                const float* v[] = {&probe[blk * k_block]};
+                const float* v[] = {&probe[blk * k_hop]};
                 if (room.step(probe_loop, *p.state, *p.workspace, v) / static_cast<double>(g) >= 100.0) {
                     return true; // the bus, the residual before the gain, 40 dB over the near end
                 }
@@ -1262,17 +1262,17 @@ namespace {
 
     /// Two microphones on two rooms on one feed (MuTap's `run_two_mics`): cabin and mt5, the
     /// reference aligned, independent speech at each, the bus at the exact limit of their sum less
-    /// 6 dB, for `blocks` blocks.
+    /// 6 dB, for `hops` hops.
     struct two_mic_run {
         double      unc_db[2]   = {0.0, 0.0};
         std::size_t tap[2]      = {0, 0};
         std::size_t true_tap[2] = {0, 0};
         double      mis_db[2]   = {0.0, 0.0};
-        double      peak_rms    = 0.0; ///< the bus's largest block RMS
+        double      peak_rms    = 0.0; ///< the bus's largest hop RMS
         bool        finite      = true;
     };
 
-    two_mic_run run_two_mics(unsigned seed, std::size_t blocks) {
+    two_mic_run run_two_mics(unsigned seed, std::size_t hops) {
         const std::vector<std::vector<float>> paths = {karaoke_room(catenae_test::rooms::cabin, 0),
                                                        karaoke_room(nullptr, 5)};
         std::vector<float>                    sum(paths[0].size());
@@ -1280,16 +1280,16 @@ namespace {
             sum[i] = paths[0][i] + paths[1][i];
         }
         const double exact = cn::exact_msg_db(sum, k_s1, k_exact_bins);
-        const auto   v0    = cn::ar_near_end<float>(blocks * k_block, seed);
-        const auto   v1    = cn::ar_near_end<float>(blocks * k_block, seed + 1000);
+        const auto   v0    = cn::ar_near_end<float>(hops * k_hop, seed);
+        const auto   v1    = cn::ar_near_end<float>(hops * k_hop, seed + 1000);
         const float  g     = level_of(exact - 6.0);
         using loop_t       = afc_loop<2>;
         const loop_t    loop{{static_cast<std::uint32_t>(k_aligned), true}, afc<2>(), afc_forward<2>(g)};
         held<loop_t>    m(loop, nullptr);
-        room_sim<float> room(paths, k_electric, k_block);
+        room_sim<float> room(paths, k_electric, k_hop);
         two_mic_run     r;
-        for (std::size_t blk = 0; blk < blocks; ++blk) {
-            const float* v[] = {&v0[blk * k_block], &v1[blk * k_block]};
+        for (std::size_t blk = 0; blk < hops; ++blk) {
+            const float* v[] = {&v0[blk * k_hop], &v1[blk * k_hop]};
             const double rms = room.step(loop, *m.state, *m.workspace, v) / static_cast<double>(g);
             r.finite         = r.finite && std::isfinite(rms);
             r.peak_rms       = std::max(r.peak_rms, rms);
@@ -1335,7 +1335,7 @@ namespace {
                                 static_cast<unsigned>(r.tap), r.mis_db, r.loop_db, r.open_db, r.loop_db - r.open_db);
                     asg[a].push_back(r.loop_db - r.open_db);
                     if (room == 0) {
-                        const std::size_t want = r.true_tap + (a == 0 ? k_margin : k_s1 - k_block);
+                        const std::size_t want = r.true_tap + (a == 0 ? k_margin : k_s1 - k_hop);
                         EXPECT_NEAR(static_cast<double>(r.tap), static_cast<double>(want),
                                     static_cast<double>(k_tolerance))
                             << names[room] << (a == 0 ? " aligned" : " unaligned") << " set " << set;
@@ -1356,7 +1356,7 @@ namespace {
         const std::vector<float> cabin = karaoke_room(catenae_test::rooms::cabin, 0);
         for (std::size_t a = 0; a < 2; ++a) {
             const alignment_run r    = run_alignment(cabin, cn::seed_in_set(2, 0), a == 0 ? k_aligned : 0, false);
-            const std::size_t   want = r.true_tap + (a == 0 ? k_margin : k_s1 - k_block);
+            const std::size_t   want = r.true_tap + (a == 0 ? k_margin : k_s1 - k_hop);
             std::printf("[ feedback loop ] cabin %s set 0: true tap %u, direct tap %u (MuTap %s), misalignment "
                         "%+.2f dB, uncertainty %+.2f dB\n",
                         a == 0 ? "aligned" : "unaligned", static_cast<unsigned>(r.true_tap),
@@ -1428,16 +1428,16 @@ namespace {
         const afc_loop<1> loop{{static_cast<std::uint32_t>(k_aligned), true}, afc<1>(), afc_forward<1>(1.0f)};
         std::printf("[ feedback loop ] the loop period %" PRIu32 " frames, MuTap's %u\n", loop.loop_period(),
                     static_cast<unsigned>(k_s1));
-        EXPECT_EQ(loop.loop_period(), k_block + k_aligned);
+        EXPECT_EQ(loop.loop_period(), k_hop + k_aligned);
         reference_delay_aligns_the_direct_path();
     }
 
     // Two microphones on two rooms (cabin, mt5) on one aligned reference, independent speech at
-    // each, the bus at the exact limit of the two paths' sum less 6 dB, 1500 blocks: both filters
+    // each, the bus at the exact limit of the two paths' sum less 6 dB, 1500 hops: both filters
     // converge and the bus stays finite; no added stable gain is claimed. The claim over the five
     // seed sets, the canary set 0. MuTap measured (float, sets 0 to 4): uncertainty cabin -19.04 to
     // -19.31 dB and mt5 -18.76 to -18.95, misalignment cabin -6.19 to -7.01 dB and mt5 -5.87 to
-    // -6.54, the bus's largest block RMS 2.898 to 3.232.
+    // -6.54, the bus's largest hop RMS 2.898 to 3.232.
     // @relation(CAT-FEEDBACK-LOOP-010, scope=function)
     TEST(feedback_loop_closed, TwoMicsBothConverge) {
         const unsigned sets = CATENAE_TEST_CANCELLER_CLAIMS ? cn::claim_seed_sets : 1u;

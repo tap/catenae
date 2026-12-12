@@ -6,13 +6,13 @@
 //
 // MuTap's `howl_detector.h` at c6ce7a7 (NOTICE.md): a bank of log-spaced resonators over the
 // residual, each band's envelope, each band's prominence over the mean of the others, a line's
-// level fitted over a window of blocks for its growth, and a level catch at a ceiling or over a
+// level fitted over a window of hops for its growth, and a level catch at a ceiling or over a
 // programme level. Its arithmetic is MuTap's, expression for expression: the coefficients made in
 // double and rounded, as its constructor makes them, here at `reset()` into the state, so that its
-// configuration is a few numbers (the design's choice B); its decision per block in the sample's
+// configuration is a few numbers (the design's choice B); its decision per hop in the sample's
 // type through the maths library, which the battery may call. What the guard reads of it is its
 // interface (`catenae/howl_guard.h`): `trigger`, `caught` (the guard's level catch of MuTap's
-// `update()`), `verdict`, `power` (its block power in decibels, which the guard orders), `peak_band`
+// `update()`), `verdict`, `power` (its hop power in decibels, which the guard orders), `peak_band`
 // and `band_level` (a band's envelope, linear), and `with_loop_period`.
 
 #ifndef CATENAE_TESTS_SUPPORT_CANCELLERS_HOWL_DETECTOR_H
@@ -31,7 +31,7 @@
 namespace catenae_test {
 
     /// MuTap's detector's configuration in physical units: its `config` without the rate and the
-    /// block, which the guard gives, and with its bands a template argument.
+    /// hop, which the guard gives, and with its bands a template argument.
     template <typename S>
     struct mutap_detector_spec {
         S    f_lo_hz;             ///< the lowest band's centre, hertz
@@ -40,14 +40,14 @@ namespace catenae_test {
         S    attack;              ///< seconds: a band envelope's attack
         S    release;             ///< seconds: its release
         S    loop_period;         ///< seconds: one trip round the loop
-        S    growth_window;       ///< seconds: a line's fit, 3 blocks at least
+        S    growth_window;       ///< seconds: a line's fit, 3 hops at least
         S    prominence_db;       ///< a growing line's prominence
-        S    growth_db_per_pass;  ///< a block counts if its slope reaches this a pass
+        S    growth_db_per_pass;  ///< a hop counts if its slope reaches this a pass
         S    linearity_db;        ///< and its fit's residual is at most this
         S    rise_db;             ///< the integrated growth that trips
         bool level_catch;         ///< the level catch on
-        S    ceiling_db;          ///< a block's power at which it trips, dB re 1
-        S    level_db;            ///< a block over the programme level by this trips
+        S    ceiling_db;          ///< a hop's power at which it trips, dB re 1
+        S    level_db;            ///< a hop over the programme level by this trips
         S    level_prominence_db; ///< gated on this prominence
         S    program;             ///< seconds: the programme tracker's time constant
         S    hold;                ///< seconds: a trip holds this long after its cause
@@ -59,7 +59,7 @@ namespace catenae_test {
         }
     };
 
-    /// MuTap's detector over `Bands` bands, its line fit at most `Slots` blocks: a configuration.
+    /// MuTap's detector over `Bands` bands, its line fit at most `Slots` hops: a configuration.
     template <typename S, std::size_t Bands = 32, std::size_t Slots = 64>
     class mutap_detector {
         static_assert(Bands >= 3, "a detector has three bands at least");
@@ -99,15 +99,15 @@ namespace catenae_test {
             bool                         tripped;
             catenae::howl_trigger        trigger;
             std::size_t                  pos;
-            S                            block_sq;
+            S                            hop_sq;
         };
 
-        /// MuTap's detector at `rate` and `block`, or why not: its `validated()` and its check
+        /// MuTap's detector at `rate` and `hop`, or why not: its `validated()` and its check
         /// that each rounded resonator is stable.
-        static catenae::expected<mutap_detector, catenae::status> make(const spec_type& c, S rate,
-                                                                       std::size_t block) noexcept {
+        static catenae::expected<mutap_detector, catenae::status> from_spec(const spec_type& c, S rate,
+                                                                            std::size_t hop) noexcept {
             const double fs = static_cast<double>(rate);
-            if (!std::isfinite(fs) || !(fs > 0.0) || block == 0) {
+            if (!std::isfinite(fs) || !(fs > 0.0) || hop == 0) {
                 return catenae::unexpected(catenae::status::invalid_argument);
             }
             if (!std::isfinite(c.f_lo_hz) || !std::isfinite(c.f_hi_hz) || !(c.f_lo_hz > S(0))
@@ -120,16 +120,16 @@ namespace catenae_test {
                 }
             }
             if (!std::isfinite(c.hold) || !(c.hold >= S(0))
-                || !(static_cast<double>(c.growth_window) * fs >= 3.0 * static_cast<double>(block))) {
+                || !(static_cast<double>(c.growth_window) * fs >= 3.0 * static_cast<double>(hop))) {
                 return catenae::unexpected(catenae::status::out_of_range);
             }
             mutap_detector d{};
             d.m_rate          = fs;
-            d.m_block         = block;
+            d.m_hop           = hop;
             d.m_f_lo          = c.f_lo_hz;
             d.m_f_hi          = c.f_hi_hz;
             d.m_q             = c.q;
-            const double tick = static_cast<double>(block) / fs;
+            const double tick = static_cast<double>(hop) / fs;
             d.m_att           = static_cast<S>(std::exp(-1.0 / (static_cast<double>(c.attack) * fs)));
             d.m_rel           = static_cast<S>(std::exp(-1.0 / (static_cast<double>(c.release) * fs)));
             d.m_slots         = std::max<std::size_t>(
@@ -168,7 +168,7 @@ namespace catenae_test {
         mutap_detector with_loop_period(std::uint32_t frames) const noexcept {
             mutap_detector d    = *this;
             const auto     lp   = static_cast<S>(static_cast<double>(frames) / m_rate);
-            const double   tick = static_cast<double>(m_block) / m_rate;
+            const double   tick = static_cast<double>(m_hop) / m_rate;
             d.m_growth_tick     = static_cast<S>(static_cast<double>(m_growth) * tick / static_cast<double>(lp));
             return d;
         }
@@ -201,22 +201,22 @@ namespace catenae_test {
             st.tripped    = false;
             st.trigger    = catenae::howl_trigger::none;
             st.pos        = 0;
-            st.block_sq   = S(0);
+            st.hop_sq     = S(0);
         }
 
-        /// `frames` values `stride` apart: MuTap's `process_block`, a decision each block.
+        /// `frames` values `stride` apart: MuTap's `process_block`, a decision each hop.
         void run(state& st, const S* in, std::size_t frames, std::size_t stride) const noexcept {
             std::size_t i = 0;
             while (i < frames) {
-                const std::size_t room = m_block - st.pos;
+                const std::size_t room = m_hop - st.pos;
                 const std::size_t len  = (frames - i > room) ? room : frames - i;
                 bank(st, in + i * stride, len, stride);
                 i += len;
                 st.pos += len;
-                if (st.pos == m_block) {
-                    decide(st, st.block_sq * static_cast<S>(1.0 / static_cast<double>(m_block)));
-                    st.block_sq = S(0);
-                    st.pos      = 0;
+                if (st.pos == m_hop) {
+                    decide(st, st.hop_sq * static_cast<S>(1.0 / static_cast<double>(m_hop)));
+                    st.hop_sq = S(0);
+                    st.pos    = 0;
                 }
             }
         }
@@ -226,7 +226,7 @@ namespace catenae_test {
         }
 
         /// The guard's level catch of MuTap's `update()`: the ceiling or the level path, or,
-        /// beside a growth verdict, the level catch's own test on the same block.
+        /// beside a growth verdict, the level catch's own test on the same hop.
         bool caught(const state& st) const noexcept {
             const catenae::howl_trigger tr = st.trigger;
             bool now                       = tr == catenae::howl_trigger::ceiling || tr == catenae::howl_trigger::level;
@@ -240,7 +240,7 @@ namespace catenae_test {
             return st.raw;
         }
 
-        /// The block's power in decibels, as MuTap's guard orders the microphones by.
+        /// The hop's power in decibels, as MuTap's guard orders the microphones by.
         S power(const state& st) const noexcept {
             return st.power_db;
         }
@@ -254,9 +254,9 @@ namespace catenae_test {
             return st.env[b];
         }
 
-        /// The block length it decides at.
-        std::size_t block() const noexcept {
-            return m_block;
+        /// The hop length it decides at.
+        std::size_t hop() const noexcept {
+            return m_hop;
         }
 
         /// The fitted slots.
@@ -264,7 +264,7 @@ namespace catenae_test {
             return m_slots;
         }
 
-        /// The growth threshold a block, dB.
+        /// The growth threshold a hop, dB.
         S growth_tick() const noexcept {
             return m_growth_tick;
         }
@@ -302,7 +302,7 @@ namespace catenae_test {
 
         /// MuTap's `run_bank` over `len` values `stride` apart.
         void bank(state& st, const S* in, std::size_t len, std::size_t stride) const noexcept {
-            S sq = st.block_sq;
+            S sq = st.hop_sq;
             for (std::size_t i = 0; i < len; ++i) {
                 const S x  = in[i * stride];
                 const S xb = x + k_bias;
@@ -316,7 +316,7 @@ namespace catenae_test {
                     st.env[b] = y + c * (st.env[b] - y);
                 }
             }
-            st.block_sq = sq;
+            st.hop_sq = sq;
         }
 
         /// MuTap's `fit`: band b's least-squares slope and its RMS residual over the ring.
@@ -345,7 +345,7 @@ namespace catenae_test {
             residual    = std::sqrt(rss / static_cast<S>(m));
         }
 
-        /// MuTap's `decide`: one block from the band envelopes and the block's mean square, in
+        /// MuTap's `decide`: one hop from the band envelopes and the hop's mean square, in
         /// its four steps, each expression MuTap's.
         void decide(state& s, S power) const noexcept {
             const std::size_t peak = levels(s);
@@ -358,7 +358,7 @@ namespace catenae_test {
             set_trigger(s, r.max_rise, pw);
         }
 
-        /// What the bands' growth found this block.
+        /// What the bands' growth found this hop.
         struct rising {
             S           max_rise = S(0);
             std::size_t line     = 0;
@@ -408,7 +408,7 @@ namespace catenae_test {
             }
         }
 
-        /// Each prominent band's growth over the full history, its rise carried from the block
+        /// Each prominent band's growth over the full history, its rise carried from the hop
         /// before; the peak band's slope is the growth.
         rising rise(state& s, std::size_t peak, bool full) const noexcept {
             const std::size_t nb = Bands;
@@ -449,7 +449,7 @@ namespace catenae_test {
             return r;
         }
 
-        /// The block's power and its level over the programme's, which follows the power while
+        /// The hop's power and its level over the programme's, which follows the power while
         /// nothing grows.
         void track_program(state& s, S pw, bool growing) const noexcept {
             s.power_db = S(10) * std::log10(pw);
@@ -493,7 +493,7 @@ namespace catenae_test {
         }
 
         double      m_rate         = 48000.0;
-        std::size_t m_block        = 64;
+        std::size_t m_hop          = 64;
         std::size_t m_slots        = 3;
         std::size_t m_hold_ticks   = 0;
         S           m_f_lo         = S(0);

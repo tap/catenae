@@ -6,8 +6,8 @@
 //
 // Copyright 2026 Timothy Place
 //
-// MuTap's tests/test_aec.cpp at c6ce7a7 (NOTICE.md). Each test's name and scene are MuTap's: block
-// 64, 16 partitions over the first 1024 taps of the room at unit energy; 1500 blocks of far end
+// MuTap's tests/test_aec.cpp at c6ce7a7 (NOTICE.md). Each test's name and scene are MuTap's: hop
+// 64, 16 partitions over the first 1024 taps of the room at unit energy; 1500 hops of far end
 // alone (its ERLE measured over the last 400), 600 of double talk with the near end at the far
 // end's level, 600 of far end alone again (the last 400 measured); the far end speech's envelope
 // unless a test says otherwise. A claim's median is over MuTap's three seeds, 2, 12 and 22. Built
@@ -41,7 +41,7 @@ namespace {
     constexpr std::size_t echo_taps = 1024;
 
     template <typename S, typename Core, typename Prewhitening = catenae::no_prewhitening>
-    using echo_stage = catenae::canceller<S, 1, 1, cn::loop_block, echo_taps / cn::loop_block, Core, Prewhitening>;
+    using echo_stage = catenae::canceller<S, 1, 1, cn::loop_hop, echo_taps / cn::loop_hop, Core, Prewhitening>;
 
     /// The canceller without prewhitening, its relative regularization 0 as MuTap's baseline pins
     /// it, or `gated`: the NLMS defaults with the step scaled by the IPC and a transient gate of 4.
@@ -98,11 +98,11 @@ namespace {
 
     /// What the double-talk protocol measured.
     struct dt_result {
-        double st_erle_db        = 0.0; ///< single talk's ERLE, the last 400 blocks converging
+        double st_erle_db        = 0.0; ///< single talk's ERLE, the last 400 hops converging
         double mis_converged_db  = 0.0;
         double dt_suppression_db = 0.0; ///< the true echo's suppression during double talk
         double mis_after_dt_db   = 0.0;
-        double rec_erle_db       = 0.0; ///< recovery's ERLE, its last 400 blocks
+        double rec_erle_db       = 0.0; ///< recovery's ERLE, its last 400 hops
         double mis_recovered_db  = 0.0;
     };
 
@@ -111,20 +111,20 @@ namespace {
     /// made: the M55's heap is 2 MB, and the four together are 1.7 MB in `double`.
     template <typename Dut, typename NearEnd>
     dt_result run_double_talk(const std::vector<double>& path, Dut dut, unsigned seed, NearEnd near_end) {
-        cn::echo_sim sim(path, cn::loop_block);
+        cn::echo_sim sim(path, cn::loop_hop);
         dt_result    out;
         {
-            const std::vector<double> x1 = cn::ar_near_end<double>(1500 * cn::loop_block, seed);
+            const std::vector<double> x1 = cn::ar_near_end<double>(1500 * cn::loop_hop, seed);
             out.st_erle_db               = cn::run_aec(sim, x1, nullptr, &dut, 1100).erle_db;
             out.mis_converged_db         = cn::misalignment_db(path, dut.path());
         }
         {
-            const std::vector<double> x2 = cn::ar_near_end<double>(600 * cn::loop_block, seed + 100);
-            const std::vector<double> v2 = near_end(600 * cn::loop_block, seed + 200);
+            const std::vector<double> x2 = cn::ar_near_end<double>(600 * cn::loop_hop, seed + 100);
+            const std::vector<double> v2 = near_end(600 * cn::loop_hop, seed + 200);
             out.dt_suppression_db        = cn::run_aec(sim, x2, &v2, &dut, 0).suppression_db;
             out.mis_after_dt_db          = cn::misalignment_db(path, dut.path());
         }
-        const std::vector<double> x3 = cn::ar_near_end<double>(600 * cn::loop_block, seed + 300);
+        const std::vector<double> x3 = cn::ar_near_end<double>(600 * cn::loop_hop, seed + 300);
         out.rec_erle_db              = cn::run_aec(sim, x3, nullptr, &dut, 200).erle_db;
         out.mis_recovered_db         = cn::misalignment_db(path, dut.path());
         return out;
@@ -146,11 +146,11 @@ namespace {
     }
 
 
-    /// A single-talk run of `dut` on the far end x over `path`: its ERLE over the last 400 blocks
+    /// A single-talk run of `dut` on the far end x over `path`: its ERLE over the last 400 hops
     /// and its misalignment at the end.
     template <typename Dut>
     std::pair<cn::aec_run, double> single_talk(const std::vector<double>& path, Dut dut, const std::vector<double>& x) {
-        cn::echo_sim      sim(path, cn::loop_block);
+        cn::echo_sim      sim(path, cn::loop_hop);
         const cn::aec_run r = cn::run_aec(sim, x, nullptr, &dut, 1100);
         return {r, cn::misalignment_db(path, dut.path())};
     }
@@ -170,7 +170,7 @@ namespace {
         using sample    = TypeParam;
         const auto path = studio_path<sample>();
         const auto r =
-            single_talk(path, pem_echo<sample>(), as_double(cn::white_near_end<sample>(1500 * cn::loop_block, 2)));
+            single_talk(path, pem_echo<sample>(), as_double(cn::white_near_end<sample>(1500 * cn::loop_hop, 2)));
         std::printf("[ canceller echo ] white, single talk, nlms, %s: ERLE %.2f dB, misalignment %+.2f dB\n",
                     std::is_same<sample, float>::value ? "float" : "double", r.first.erle_db, r.second);
         EXPECT_TRUE(r.first.finite);
@@ -185,7 +185,7 @@ namespace {
         using sample    = TypeParam;
         const auto path = studio_path<sample>();
         const auto r =
-            single_talk(path, kalman_echo<sample>(), as_double(cn::white_near_end<sample>(1500 * cn::loop_block, 2)));
+            single_talk(path, kalman_echo<sample>(), as_double(cn::white_near_end<sample>(1500 * cn::loop_hop, 2)));
         std::printf("[ canceller echo ] white, single talk, kalman, %s: ERLE %.2f dB, misalignment %+.2f dB\n",
                     std::is_same<sample, float>::value ? "float" : "double", r.first.erle_db, r.second);
         EXPECT_TRUE(r.first.finite);
@@ -214,7 +214,7 @@ namespace {
     // @relation(CAT-CANCELLER-043, scope=function)
     TEST(canceller_echo, NaiveTradesUniformDepthForExcitationWeightedErle) {
         const auto                path = studio_path<double>();
-        const std::vector<double> x    = cn::ar_near_end<double>(1500 * cn::loop_block, 2);
+        const std::vector<double> x    = cn::ar_near_end<double>(1500 * cn::loop_hop, 2);
         const auto                rn   = single_talk(path, naive_echo(), x);
         const auto                rp   = single_talk(path, pem_echo<double>(), x);
         std::printf("[ canceller echo ] speech envelope, single talk: ERLE %.2f dB naive, %.2f pem; misalignment "

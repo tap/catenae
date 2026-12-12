@@ -11,41 +11,41 @@
 /// the smoothing of each bin's regressor power, and its control, the IPC of Gil-Cacho, van
 /// Waterschoot, Moonen and Jensen, which can scale the step and below a threshold holds it, and a
 /// transient gate. Either says whether it adapts and whether its gradient is constrained. Its
-/// smoothings and counts are given at a calibration hop, in seconds, and `make()` rescales them to
-/// the stage's block as MuTap's preset does: a factor f to f^r and a count n to the larger of its
-/// least and floor(n / r), r the block's hop over the calibration hop. The Kalman core's novelty
+/// smoothings and counts are given at a calibration hop, in seconds, and `from_spec()` rescales them to
+/// the stage's hop as MuTap's preset does: a factor f to f^r and a count n to the larger of its
+/// least and floor(n / r), r the hop in seconds over the calibration hop. The Kalman core's novelty
 /// discount and decay prior apply where the hop is within the spec's prior band. A prewhitened
 /// spec holds its policy's `prewhitening_spec`: an order, a ridge and a window in seconds, and the
-/// speech cascade's pitch range in hertz or the warped predictor's warping, which `make()` takes to
-/// frames at the rate and the block. A guarded spec (the Kalman core's) holds its guard's
-/// `howl_guard_spec`, which `make()` takes to the guard at the rate and the block; the loop period
+/// speech cascade's pitch range in hertz or the warped predictor's warping, which `from_spec()` takes to
+/// frames at the rate and the hop. A guarded spec (the Kalman core's) holds its guard's
+/// `howl_guard_spec`, which `from_spec()` takes to the guard at the rate and the hop; the loop period
 /// its detector reads is the loop's to write, by `with_loop_period()`. `echo(rate)` is MuTap's
-/// `aec_chain_preset`; `feedback(rate, block)` its `pem_afc_preset`, the core at its defaults per
-/// block at every geometry; the NLMS core's `defaults(rate)` its configuration's. The designer
+/// `aec_chain_preset`; `feedback(rate, hop)` its `pem_afc_preset`, the core at its defaults per
+/// hop at every geometry; the NLMS core's `defaults(rate)` its configuration's. The designer
 /// works in the stage's type, so a `float` design is made without one operation in `double`, and
 /// the maths library's `pow` in that type can move a factor's last bits between targets: pins are
 /// taken over designs given as tables. `from_table()` checks numbers already made, a table that
 /// fails initialising no constant and at run time reaching `check::table_rejected`.
 ///
-/// | Contract    |                                                                                                    |
-/// |-------------|----------------------------------------------------------------------------------------------------|
-/// | A design    | `canceller_design<S, Refs, Mics, Block, Core, Prewhitening, Guard>`, either core, either           |
-/// |             | prewhitened, the Kalman core's with a howl guard or none                                           |
-/// | Spec        | a rate, a calibration hop and a prior band in seconds; factors and counts at the calibration hop   |
-/// | Rescaled    | the near-end, regressor and coherence smoothings f to f^r, a count n to max(least, floor(n / r))   |
-/// | Least       | 8 blocks of narrowband hold, 4 of rescue hold, 16 of cooldown, 6 of shadow hold                    |
-/// | Prewhitened | lags the rate over the pitch, rounded; the window its seconds in blocks, up, two at least          |
-/// | Refuses     | `invalid_argument`: a NaN, an infinity, a rate, a hop, a window or a pitch not above 0;            |
-/// |             | `out_of_range`: a number outside MuTap's domain, a count past 2^32 - 1, a prewhitening past its    |
-/// |             | policy's storage or a window under two lags; `unsupported`: the novelty discount or the            |
-/// |             | narrowband guard at more than one reference, a rescue with prewhitening or with a howl guard;      |
-/// |             | and what the guard's `make()` refuses                                                              |
-/// | Table       | `from_table()`, checked as `make()`'s result is, a guarded design's with its guard;                |
-/// |             | `check::table_rejected`                                                                            |
-/// | Formats     | float and double; at q31 the type compiles and `make()` does not                                   |
-/// | Cost        | `make()` runs on the caller's stack, outside the audio path: a `pow` per smoothing, in its type    |
-/// | Limits      | in `float`, within 10 ulps of MuTap's preset, made in `double` and rounded, and counts within 1;   |
-/// |             | the feedback preset's identification the same at 44.1 and 48 kHz and lower at 96, as measured      |
+/// | Contract    |                                                                                                  |
+/// |-------------|--------------------------------------------------------------------------------------------------|
+/// | A design    | `canceller_design<S, Refs, Mics, Hop, Core, Prewhitening, Guard>`, either core, either           |
+/// |             | prewhitened, the Kalman core's with a howl guard or none                                         |
+/// | Spec        | a rate, a calibration hop and a prior band in seconds; factors and counts at the calibration hop |
+/// | Rescaled    | the near-end, regressor and coherence smoothings f to f^r, a count n to max(least, floor(n / r)) |
+/// | Least       | 8 hops of narrowband hold, 4 of rescue hold, 16 of cooldown, 6 of shadow hold                    |
+/// | Prewhitened | lags the rate over the pitch, rounded; the window its seconds in hops, up, two at least          |
+/// | Refuses     | `invalid_argument`: a NaN, an infinity, a rate, a hop, a window or a pitch not above 0;          |
+/// |             | `out_of_range`: a number outside MuTap's domain, a count past 2^32 - 1, a prewhitening past its  |
+/// |             | policy's storage or a window under two lags; `unsupported`: the novelty discount or the          |
+/// |             | narrowband guard at more than one reference, a rescue with prewhitening or with a howl guard;    |
+/// |             | and what the guard's `from_spec()` refuses                                                       |
+/// | Table       | `from_table()`, checked as `from_spec()`'s result is, a guarded design's with its guard;         |
+/// |             | `check::table_rejected`                                                                          |
+/// | Formats     | float and double; at q31 the type compiles and `from_spec()` does not                            |
+/// | Cost        | `from_spec()` on the caller's stack, outside the audio path: a `pow` per smoothing, in its type  |
+/// | Limits      | in `float`, within 10 ulps of MuTap's preset, made in `double` and rounded, and counts within 1; |
+/// |             | the feedback preset's identification the same at 44.1 and 48 kHz and lower at 96, as measured    |
 ///
 /// Its requirements, @reqref{CAT-CANCELLER-DESIGN-001} to @reqref{CAT-CANCELLER-DESIGN-016}, are in
 /// `requirements/canceller_design.sdoc`, its limits @reqref{CAT-CANCELLER-DESIGN-007} and
@@ -80,7 +80,7 @@ struct nlms {};
 /// No prewhitening: the core adapts on the signals as they are.
 struct no_prewhitening {};
 
-/// Prewhitening by a plain linear predictor of up to `Order` coefficients, fitted each block to a
+/// Prewhitening by a plain linear predictor of up to `Order` coefficients, fitted each hop to a
 /// window of up to `Window` frames of the residual: MuTap's `lpc_predictor`.
 template <typename S, std::size_t Order, std::size_t Window>
 struct lpc_prewhitening {};
@@ -219,7 +219,7 @@ struct prewhitening_spec<lpc_prewhitening<S, Order, Window>> {
 
     std::uint32_t order;  ///< the predictor's order, 1 to `Order`
     real          ridge;  ///< r[0] raised by this fraction, above 0: a floor under the prediction gain
-    real          window; ///< seconds of residual each fit reads, rounded up to whole blocks, two at least
+    real          window; ///< seconds of residual each fit reads, rounded up to whole hops, two at least
 
     /// MuTap's: order 16 (or `Order` where it is less), a ridge of 1e-4 and 1,024 frames at 48 kHz.
     static constexpr prewhitening_spec defaults() noexcept {
@@ -250,7 +250,7 @@ struct prewhitening_spec<speech_prewhitening<S, Order, MaxLag, Window>> {
 
     std::uint32_t order;         ///< the plain predictor's order, 1 to `Order`
     real          ridge;         ///< r[0] raised by this fraction, above 0
-    real          window;        ///< seconds of residual each fit reads, rounded up to whole blocks, two at least
+    real          window;        ///< seconds of residual each fit reads, rounded up to whole hops, two at least
     real          lowest_pitch;  ///< hertz: the longest lag is the rate over it, rounded, at most `MaxLag`
     real          highest_pitch; ///< hertz: the shortest lag likewise, 1 at least and below the longest
     real          largest_gain;  ///< the pitch tap's gain held within it, in (0, 1)
@@ -312,7 +312,7 @@ struct prewhitening_spec<warped_prewhitening<S, Order, Window>> {
 
     std::uint32_t order;   ///< the predictor's order, 1 to `Order`
     real          ridge;   ///< r[0] raised by this fraction, above 0
-    real          window;  ///< seconds of residual each fit reads, rounded up to whole blocks, two at least
+    real          window;  ///< seconds of residual each fit reads, rounded up to whole hops, two at least
     real          warping; ///< each allpass section's coefficient, in (-1, 1); 0 is the plain predictor
 
     /// MuTap's: the plain predictor's defaults and a warping of 0.5, not rescaled with the rate.
@@ -348,7 +348,7 @@ template <typename T>
 struct prewhitening_numbers {
     std::uint32_t order;        ///< the predictor's order
     T             ridge;        ///< r[0]'s raise, above 0
-    std::uint32_t window;       ///< frames of residual each fit reads, whole blocks, two at least
+    std::uint32_t window;       ///< frames of residual each fit reads, whole hops, two at least
     std::uint32_t shortest_lag; ///< speech: the pitch search's shortest lag, frames
     std::uint32_t longest_lag;  ///< speech: its longest
     T             largest_gain; ///< speech: the pitch tap's gain held within it
@@ -372,7 +372,7 @@ struct canceller_spec<S, Refs, Mics, kalman, Prewhitening, Guard> {
     real          sample_rate;         ///< hertz, above 0
     real          calibration_hop;     ///< seconds: the hop the factors and counts below are given at
     bool          adapt;               ///< whether the filter adapts; if not, it cancels with what it holds
-    bool          constrained;         ///< the gradient constraint: each partition held to Block taps
+    bool          constrained;         ///< the gradient constraint: each partition held to Hop taps
     real          transition;          ///< A, in (0, 1]: the path's random walk, not rescaled
     real          noise_smoothing;     ///< the near-end spectrum's factor per calibration hop, in [0, 1)
     real          initial_uncertainty; ///< each bin's variance at reset in the first partition, above 0
@@ -386,8 +386,8 @@ struct canceller_spec<S, Refs, Mics, kalman, Prewhitening, Guard> {
     real          narrowband_guard;    ///< in [0, 1]: the concentration past which adaptation holds; 0 off
     std::uint32_t narrowband_hold;     ///< calibration hops a concentrated reference holds adaptation
     real          converge_ratio;      ///< the explained ratio the latch waits above
-    std::uint32_t converge_hold;       ///< blocks it waits there, not rescaled
-    real          activity_ratio;      ///< a reference block's power over its floor that is receive
+    std::uint32_t converge_hold;       ///< hops it waits there, not rescaled
+    real          activity_ratio;      ///< a reference hop's power over its floor that is receive
     real          rescue_drop_ratio;   ///< a rescue at an explained ratio above its inverse; 0: no rescue
     std::uint32_t rescue_hold;         ///< calibration hops of it before a lift
     std::uint32_t rescue_cooldown;     ///< calibration hops after a lift in which neither rescue counts
@@ -433,15 +433,15 @@ struct canceller_spec<S, Refs, Mics, kalman, Prewhitening, Guard> {
         return spec;
     }
 
-    /// MuTap's feedback preset at `rate` for a stage of `block` frames (`pem_afc_preset` on the
-    /// Kalman core): the core at its defaults per block, as MuTap's preset leaves them at every
-    /// geometry, so the calibration hop is the block: A 0.9995, the near-end spectrum smoothed by
+    /// MuTap's feedback preset at `rate` for a stage of `hop` frames (`pem_afc_preset` on the
+    /// Kalman core): the core at its defaults per hop, as MuTap's preset leaves them at every
+    /// geometry, so the calibration hop is the stage's hop: A 0.9995, the near-end spectrum smoothed by
     /// 0.9, an initial uncertainty of 1 in every partition, no novelty discount, narrowband guard
     /// or rescue; the prewhitening at its defaults.
-    static constexpr canceller_spec feedback(real rate, std::size_t block) noexcept {
+    static constexpr canceller_spec feedback(real rate, std::size_t hop) noexcept {
         canceller_spec spec{};
         spec.sample_rate         = rate;
-        spec.calibration_hop     = static_cast<real>(block) / rate;
+        spec.calibration_hop     = static_cast<real>(hop) / rate;
         spec.adapt               = true;
         spec.constrained         = true;
         spec.transition          = real(0.9995);
@@ -616,7 +616,7 @@ struct canceller_spec<S, Refs, Mics, nlms, Prewhitening, Guard> {
     real sample_rate;             ///< hertz, above 0
     real calibration_hop;         ///< seconds: the hop the two smoothings below are given at
     bool adapt;                   ///< whether the filter adapts; if not, it cancels with what it holds
-    bool constrained;             ///< the gradient constraint: each partition held to Block taps
+    bool constrained;             ///< the gradient constraint: each partition held to Hop taps
     real step_size;               ///< mu, in (0, 2)
     real regularization;          ///< added to every normalizer, above 0: a floor for silence
     real power_smoothing;         ///< each bin's regressor power's factor per calibration hop, in [0, 1)
@@ -624,7 +624,7 @@ struct canceller_spec<S, Refs, Mics, nlms, Prewhitening, Guard> {
     real ipc_smoothing;           ///< the coherence spectra's factor per calibration hop, in [0, 1)
     bool ipc_step_scaling;        ///< whether the step is scaled by the IPC squared
     real ipc_freeze_threshold;    ///< the IPC below which the filter holds, in [0, 1]; 0 off
-    real transient_freeze_ratio;  ///< an error block's power over its smoothed power that holds; 0 off
+    real transient_freeze_ratio;  ///< an error hop's power over its smoothed power that holds; 0 off
     prewhitening_spec<Prewhitening> prewhitening; ///< the prewhitening's, where it has one
 
     /// MuTap's `partitioned_fdaf` at its defaults (a step of 0.5, an absolute regularization of
@@ -648,11 +648,11 @@ struct canceller_spec<S, Refs, Mics, nlms, Prewhitening, Guard> {
         return spec;
     }
 
-    /// MuTap's feedback preset at `rate` for a stage of `block` frames (`pem_afc_preset` on the
-    /// NLMS core): the defaults above per block, as MuTap's preset leaves them at every geometry,
-    /// so the calibration hop is the block.
-    static constexpr canceller_spec feedback(real rate, std::size_t block) noexcept {
-        return defaults(rate).with_calibration_hop(static_cast<real>(block) / rate);
+    /// MuTap's feedback preset at `rate` for a stage of `hop` frames (`pem_afc_preset` on the
+    /// NLMS core): the defaults above per hop, as MuTap's preset leaves them at every geometry,
+    /// so the calibration hop is the stage's hop.
+    static constexpr canceller_spec feedback(real rate, std::size_t hop) noexcept {
+        return defaults(rate).with_calibration_hop(static_cast<real>(hop) / rate);
     }
 
     /// A copy with this `sample_rate`.
@@ -722,16 +722,16 @@ struct canceller_spec<S, Refs, Mics, nlms, Prewhitening, Guard> {
 };
 
 
-/// A canceller's numbers at its block, by its core.
+/// A canceller's numbers at its hop, by its core.
 template <typename T, typename Core = kalman>
 struct canceller_numbers;
 
 
-/// A Kalman canceller's numbers, at its block: what its core, its latch and its rescues run.
+/// A Kalman canceller's numbers, at its hop: what its core, its latch and its rescues run.
 template <typename T>
 struct canceller_numbers<T, kalman> {
     T             transition;          ///< A, in (0, 1]
-    T             noise_smoothing;     ///< the near-end spectrum's factor per block, in [0, 1)
+    T             noise_smoothing;     ///< the near-end spectrum's factor per hop, in [0, 1)
     T             initial_uncertainty; ///< the first partition's variance at reset, above 0
     T             uncertainty_decay;   ///< from one partition to the next, in (0, 1]
     T             regularization;      ///< above 0
@@ -739,31 +739,31 @@ struct canceller_numbers<T, kalman> {
     T             novelty_smoothing;   ///< in [0, 1); 0 off
     T             novelty_floor;       ///< in [0, 1]
     T             narrowband_guard;    ///< in [0, 1]; 0 off
-    std::uint32_t narrowband_hold;     ///< blocks, at least 1 where the guard is on
+    std::uint32_t narrowband_hold;     ///< hops, at least 1 where the guard is on
     bool          adapt;               ///< whether the filter adapts
     bool          constrained;         ///< the gradient constraint
     T             converge_ratio;      ///< 0 or above
-    std::uint32_t converge_hold;       ///< blocks, at least 1
+    std::uint32_t converge_hold;       ///< hops, at least 1
     T             activity_ratio;      ///< 0 or above
     T             rescue_drop_ratio;   ///< 0 or above; 0: no rescue
-    std::uint32_t rescue_hold;         ///< blocks, at least 1
-    std::uint32_t rescue_cooldown;     ///< blocks
+    std::uint32_t rescue_hold;         ///< hops, at least 1
+    std::uint32_t rescue_cooldown;     ///< hops
     T             shadow_transition;   ///< in (0, 1]
     T             shadow_ratio;        ///< 0 or above
-    std::uint32_t shadow_hold;         ///< blocks, at least 1
+    std::uint32_t shadow_hold;         ///< hops, at least 1
 };
 
 
-/// An NLMS canceller's numbers, at its block.
+/// An NLMS canceller's numbers, at its hop.
 template <typename T>
 struct canceller_numbers<T, nlms> {
     bool adapt;                   ///< whether the filter adapts
     bool constrained;             ///< the gradient constraint
     T    step_size;               ///< mu, in (0, 2)
     T    regularization;          ///< above 0
-    T    power_smoothing;         ///< each bin's regressor power's factor per block, in [0, 1)
+    T    power_smoothing;         ///< each bin's regressor power's factor per hop, in [0, 1)
     T    relative_regularization; ///< 0 or above
-    T    ipc_smoothing;           ///< the coherence spectra's factor per block, in [0, 1)
+    T    ipc_smoothing;           ///< the coherence spectra's factor per hop, in [0, 1)
     bool ipc_step_scaling;        ///< whether the step is scaled by the IPC squared
     T    ipc_freeze_threshold;    ///< in [0, 1]; 0 off
     T    transient_freeze_ratio;  ///< 0 or above; 0 off
@@ -772,7 +772,7 @@ struct canceller_numbers<T, nlms> {
 
 namespace detail {
 
-    /// What the compiled designer is asked: a spec's members and the stage's block and
+    /// What the compiled designer is asked: a spec's members and the stage's hop and
     /// references, in the type it works in, by its core.
     template <typename R, typename Core = kalman>
     struct canceller_request;
@@ -798,7 +798,7 @@ namespace detail {
         R             narrowband_guard;    ///< as the spec
         std::uint32_t narrowband_hold;     ///< calibration hops
         R             converge_ratio;      ///< as the spec
-        std::uint32_t converge_hold;       ///< blocks
+        std::uint32_t converge_hold;       ///< hops
         R             activity_ratio;      ///< as the spec
         R             rescue_drop_ratio;   ///< as the spec
         std::uint32_t rescue_hold;         ///< calibration hops
@@ -806,7 +806,7 @@ namespace detail {
         R             shadow_transition;   ///< as the spec
         R             shadow_ratio;        ///< as the spec
         std::uint32_t shadow_hold;         ///< calibration hops
-        std::uint32_t block;               ///< the stage's block, frames
+        std::uint32_t hop;                 ///< the stage's hop, frames
         std::uint32_t refs;                ///< its references
     };
 
@@ -826,13 +826,13 @@ namespace detail {
         bool          ipc_step_scaling;        ///< as the spec
         R             ipc_freeze_threshold;    ///< as the spec
         R             transient_freeze_ratio;  ///< as the spec
-        std::uint32_t block;                   ///< the stage's block, frames
+        std::uint32_t hop;                     ///< the stage's hop, frames
     };
 
     // The compiled designer (src/canceller_design.cpp), in float and in double, each in its own
     // type throughout: the float one calls the maths library in single precision alone.
 
-    /// The numbers `request` asks for at its block, or the card's status.
+    /// The numbers `request` asks for at its hop, or the card's status.
     expected<canceller_numbers<float>, status>  canceller_designed(const canceller_request<float>& request) noexcept;
     expected<canceller_numbers<double>, status> canceller_designed(const canceller_request<double>& request) noexcept;
     expected<canceller_numbers<float, nlms>, status>
@@ -848,7 +848,7 @@ namespace detail {
     }
 
     /// Whether numbers are a Kalman canceller's over `refs` references: the table's check, and the
-    /// last of `make()`'s. Each member in MuTap's domain, and neither the novelty discount nor the
+    /// last of `from_spec()`'s. Each member in MuTap's domain, and neither the novelty discount nor the
     /// narrowband guard over more than one reference.
     template <typename T>
     constexpr bool canceller_valid(const canceller_numbers<T>& n, std::size_t refs) noexcept {
@@ -876,7 +876,7 @@ namespace detail {
     }
 
 
-    /// Whether numbers are an NLMS canceller's: the table's check, and the last of `make()`'s.
+    /// Whether numbers are an NLMS canceller's: the table's check, and the last of `from_spec()`'s.
     /// Each member in MuTap's domain, at any count of references.
     template <typename T>
     constexpr bool canceller_valid(const canceller_numbers<T, nlms>& n, std::size_t refs) noexcept {
@@ -893,14 +893,14 @@ namespace detail {
 
 
     /// What the compiled designer is asked of a prewhitening: its kind and storage, the stage's
-    /// rate and block, and its spec's members, those its kind does not read 0.
+    /// rate and hop, and its spec's members, those its kind does not read 0.
     template <typename R>
     struct prewhitening_request {
         prewhitening_kind kind;          ///< the policy's
         std::uint32_t     most_order;    ///< the policy's largest order
         std::uint32_t     most_lag;      ///< its longest lag, frames
         std::uint32_t     most_window;   ///< its longest window, frames
-        std::uint32_t     block;         ///< the stage's block, frames
+        std::uint32_t     hop;           ///< the stage's hop, frames
         R                 sample_rate;   ///< hertz
         std::uint32_t     order;         ///< as the spec
         R                 ridge;         ///< as the spec
@@ -912,7 +912,7 @@ namespace detail {
         R                 warping;       ///< as the spec
     };
 
-    /// The prewhitening numbers `request` asks for at its rate and block, or the card's status.
+    /// The prewhitening numbers `request` asks for at its rate and hop, or the card's status.
     expected<prewhitening_numbers<float>, status>
     prewhitening_designed(const prewhitening_request<float>& request) noexcept;
     expected<prewhitening_numbers<double>, status>
@@ -924,15 +924,15 @@ namespace detail {
         return !(x > T(0)) && !(x < T(0));
     }
 
-    /// Whether numbers are a prewhitening's of `kind` within its storage at `block`: the table's
-    /// check, and the last of `make()`'s. The order from 1 to the largest; the ridge above 0; the
-    /// window whole blocks, two at least and at most the longest; for the speech cascade the lags
+    /// Whether numbers are a prewhitening's of `kind` within its storage at `hop`: the table's
+    /// check, and the last of `from_spec()`'s. The order from 1 to the largest; the ridge above 0; the
+    /// window whole hops, two at least and at most the longest; for the speech cascade the lags
     /// from 1, the shortest below the longest, the longest within the storage and half the window,
     /// the gain in (0, 1) and a finite voicing; for the warped predictor a warping in (-1, 1); and
     /// every field the kind does not read 0. Without prewhitening, every field 0.
     template <typename T>
     constexpr bool prewhitening_valid(const prewhitening_numbers<T>& n, prewhitening_kind kind, std::size_t most_order,
-                                      std::size_t most_lag, std::size_t most_window, std::size_t block) noexcept {
+                                      std::size_t most_lag, std::size_t most_window, std::size_t hop) noexcept {
         const bool finite = canceller_finite(n.ridge) && canceller_finite(n.largest_gain) && canceller_finite(n.voicing)
                             && canceller_finite(n.warping);
         if (!finite) {
@@ -947,8 +947,8 @@ namespace detail {
         if (kind == prewhitening_kind::none) {
             return unread && n.order == 0u && prewhitening_zero(n.ridge) && n.window == 0u;
         }
-        const bool plain = n.order >= 1u && n.order <= most_order && n.ridge > T(0) && n.window % block == 0u
-                           && n.window >= 2 * block && n.window <= most_window;
+        const bool plain = n.order >= 1u && n.order <= most_order && n.ridge > T(0) && n.window % hop == 0u
+                           && n.window >= 2 * hop && n.window <= most_window;
         const bool pitch =
             !speech
             || (n.shortest_lag >= 1u && n.shortest_lag < n.longest_lag && n.longest_lag <= most_lag
@@ -960,10 +960,10 @@ namespace detail {
 } // namespace detail
 
 
-/// A canceller's design over `Refs` references and `Mics` microphones in blocks of `Block`
-/// frames: made only by `make()` or `from_table()`. The Kalman core or the NLMS core, with or
+/// A canceller's design over `Refs` references and `Mics` microphones in hops of `Hop`
+/// frames: made only by `from_spec()` or `from_table()`. The Kalman core or the NLMS core, with or
 /// without prewhitening; the Kalman core with or without a howl guard.
-template <typename S, std::size_t Refs, std::size_t Mics, std::size_t Block, typename Core = kalman,
+template <typename S, std::size_t Refs, std::size_t Mics, std::size_t Hop, typename Core = kalman,
           typename Prewhitening = no_prewhitening, typename Guard = no_guard>
 class canceller_design : private detail::canceller_guard_part<Guard> {
     using prewhitening_traits           = detail::prewhitening_traits<Prewhitening>;
@@ -979,8 +979,8 @@ class canceller_design : private detail::canceller_guard_part<Guard> {
                   "catenae: a canceller's prewhitening is of its own format");
     static_assert(!k_prewhitened || prewhitening_traits::k_order >= 1,
                   "catenae: a canceller's predictor has a coefficient at least");
-    static_assert(!k_prewhitened || prewhitening_traits::k_window >= 2 * Block,
-                  "catenae: a canceller's analysis window holds two blocks at least");
+    static_assert(!k_prewhitened || prewhitening_traits::k_window >= 2 * Hop,
+                  "catenae: a canceller's analysis window holds two hops at least");
     static_assert(prewhitening_traits::k_kind != detail::prewhitening_kind::speech
                       || prewhitening_traits::k_max_lag >= 2,
                   "catenae: a canceller's pitch search has two lags at least");
@@ -993,15 +993,15 @@ class canceller_design : private detail::canceller_guard_part<Guard> {
   public:
     using real         = detail::canceller_real_t<S>;                              ///< its numbers' type
     using numbers_type = canceller_numbers<real, Core>;                            ///< the numbers
-    using spec_type    = canceller_spec<S, Refs, Mics, Core, Prewhitening, Guard>; ///< what make() takes
+    using spec_type    = canceller_spec<S, Refs, Mics, Core, Prewhitening, Guard>; ///< what from_spec() takes
 
     /// The prewhitening's numbers, or nothing without it.
-    using prewhitening_type            = std::conditional_t<k_prewhitened, prewhitening_numbers<real>, no_prewhitening>;
-    static constexpr std::size_t block = Block; ///< its block, frames
+    using prewhitening_type          = std::conditional_t<k_prewhitened, prewhitening_numbers<real>, no_prewhitening>;
+    static constexpr std::size_t hop = Hop; ///< its hop, frames
 
-    /// The design `spec` asks for at `Block` frames, or the card's status. Outside the audio
+    /// The design `spec` asks for at `Hop` frames, or the card's status. Outside the audio
     /// path.
-    static expected<canceller_design, status> make(const spec_type& spec) noexcept {
+    static expected<canceller_design, status> from_spec(const spec_type& spec) noexcept {
         static_assert(!format_traits<S>::is_fixed_point,
                       "catenae: a fixed-point canceller is not designed: its arithmetic is refused at q31");
         const expected<numbers_type, status> numbers = detail::canceller_designed(request(spec));
@@ -1116,7 +1116,7 @@ class canceller_design : private detail::canceller_guard_part<Guard> {
             if (numbers.rescue_drop_ratio > real(0)) { // a lift returns A' to 0 dB, and the guard re-arms
                 return unexpected(status::unsupported);
             }
-            const expected<Guard, status> guard = Guard::make(spec.guard, spec.sample_rate, Block);
+            const expected<Guard, status> guard = Guard::from_spec(spec.guard, spec.sample_rate, Hop);
             if (!guard) {
                 return unexpected(guard.error());
             }
@@ -1132,7 +1132,7 @@ class canceller_design : private detail::canceller_guard_part<Guard> {
     static constexpr bool whitened_valid(const numbers_type& numbers, const prewhitening_type& prewhitening) noexcept {
         return detail::canceller_valid(numbers, Refs) && composes(numbers)
                && detail::prewhitening_valid(prewhitening, prewhitening_traits::k_kind, prewhitening_traits::k_order,
-                                             prewhitening_traits::k_max_lag, prewhitening_traits::k_window, Block);
+                                             prewhitening_traits::k_max_lag, prewhitening_traits::k_window, Hop);
     }
 
     /// Whether the core's numbers compose with prewhitening: no rescue, which MuTap never ran on a
@@ -1154,7 +1154,7 @@ class canceller_design : private detail::canceller_guard_part<Guard> {
                                              static_cast<std::uint32_t>(prewhitening_traits::k_order),
                                              static_cast<std::uint32_t>(prewhitening_traits::k_max_lag),
                                              static_cast<std::uint32_t>(prewhitening_traits::k_window),
-                                             static_cast<std::uint32_t>(Block),
+                                             static_cast<std::uint32_t>(Hop),
                                              rate,
                                              spec.order,
                                              spec.ridge,
@@ -1176,7 +1176,7 @@ class canceller_design : private detail::canceller_guard_part<Guard> {
         return q;
     }
 
-    /// What the designer is asked for `spec` at this block and these references.
+    /// What the designer is asked for `spec` at this hop and these references.
     static auto request(const spec_type& spec) noexcept {
         if constexpr (std::is_same<Core, kalman>::value) {
             return detail::canceller_request<real, kalman>{spec.sample_rate,
@@ -1204,7 +1204,7 @@ class canceller_design : private detail::canceller_guard_part<Guard> {
                                                            spec.shadow_transition,
                                                            spec.shadow_ratio,
                                                            spec.shadow_hold,
-                                                           static_cast<std::uint32_t>(Block),
+                                                           static_cast<std::uint32_t>(Hop),
                                                            static_cast<std::uint32_t>(Refs)};
         }
         else {
@@ -1220,7 +1220,7 @@ class canceller_design : private detail::canceller_guard_part<Guard> {
                                                          spec.ipc_step_scaling,
                                                          spec.ipc_freeze_threshold,
                                                          spec.transient_freeze_ratio,
-                                                         static_cast<std::uint32_t>(Block)};
+                                                         static_cast<std::uint32_t>(Hop)};
         }
     }
 

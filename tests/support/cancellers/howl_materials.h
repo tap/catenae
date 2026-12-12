@@ -9,7 +9,7 @@
 // an A major chord (`music_near_end`); and `speech` (`ar_near_end`), each closed_loop.h's, so that a
 // material here is MuTap's of the same name and seed. MuTap's nine others are its detector's
 // false-trip battery's, carried with the library's own detector. A long scene reads its material as a
-// stream, a block at a time, the same values frame for frame, so that it holds a block and not its
+// stream, a hop at a time, the same values frame for frame, so that it holds a hop and not its
 // whole near end: the M55's heap is 2 MB, and 20 s in `double` are 7.7 MB.
 
 #ifndef CATENAE_TESTS_SUPPORT_CANCELLERS_HOWL_MATERIALS_H
@@ -63,7 +63,7 @@ namespace catenae_test {
         }
 
 
-        /// Material m as a stream: `howl_material_signal(m, n, seed)` a block at a time, the same
+        /// Material m as a stream: `howl_material_signal(m, n, seed)` a hop at a time, the same
         /// values, its scale to unit RMS found by a first pass over the n frames; zeros past them.
         /// A held note's period is `pitch_period`.
         class howl_material_stream {

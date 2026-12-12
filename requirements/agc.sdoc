@@ -930,3 +930,18 @@ RATIONALE: >>>
 A weighting runs over a copy of the audio, a chunk of the ``agc``'s own at a time, which are not the
 call's frames.
 <<<
+
+[REQUIREMENT]
+UID: CAT-AGC-067
+TITLE: The detect forms
+KIND: Promise
+WHEN: An ``agc``'s third argument is written ``detect::input<W>`` or ``detect::input<>``.
+THEN: >>>
+It is a second spelling of ``agc<S, Ch, W>`` or ``agc<S, Ch>``: a type of its own, which a chain
+finds by the spelling it was written with, of the same size, state and bits, made and reached as
+the other is.
+<<<
+RATIONALE: >>>
+Neither spelling is an alias of the other, since no name stands for another stage; the leveler is
+written as the compressor and the expander are, and every ``agc`` written before stays its type.
+<<<

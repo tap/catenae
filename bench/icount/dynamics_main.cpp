@@ -1,6 +1,7 @@
 /// @file dynamics_main.cpp
 /// @brief The dynamics family in the ratchet: each stage alone and the strip of
-/// examples/dynamics_tables.h, in float, and the strip in q31 (guide: Dynamics).
+/// examples/dynamics_tables.h, in float, the strip in q31, and the de-esser in float and q31
+/// (guide: Dynamics).
 //
 // Copyright 2026 Timothy Place
 //
@@ -11,6 +12,8 @@
 //   catenae_icount_limiter_f32      2: limiter<float, 2, 48>
 //   catenae_icount_dynamics         3: the strip, the three in one chain
 //   catenae_icount_dynamics_q31     4: the strip in q31, from its tables
+//   catenae_icount_deesser_f32      5: the de-esser, a compressor detecting its input through a high-pass
+//   catenae_icount_deesser_q31      6: the de-esser in q31, its high-pass in Q4.27 over the detector's copy
 //
 // Each runs 1000 callbacks of 64 stereo frames of noise whose level steps every 8 callbacks
 // between -70, -30, -12 and +6 dBFS, so every detector attacks, holds and releases, and folds
@@ -53,10 +56,15 @@ namespace {
     constexpr auto k_path = example::dynamics_strip;
 #elif CATENAE_DYNAMICS_KIND == 4
     constexpr auto k_path = example::dynamics_strip_q31;
+#elif CATENAE_DYNAMICS_KIND == 5
+    constexpr auto k_path = example::deesser;
+#elif CATENAE_DYNAMICS_KIND == 6
+    constexpr auto k_path = example::deesser_q31;
 #else
-#error "CATENAE_DYNAMICS_KIND: 0 compressor, 1 expander, 2 limiter, 3 the strip or 4 the strip in q31"
+#error                                                                                                                 \
+    "CATENAE_DYNAMICS_KIND: 0 compressor, 1 expander, 2 limiter, 3 the strip, 4 the strip in q31, 5 the de-esser or 6 the de-esser in q31"
 #endif
-    constexpr bool k_q31 = CATENAE_DYNAMICS_KIND == 4;
+    constexpr bool k_q31 = CATENAE_DYNAMICS_KIND == 4 || CATENAE_DYNAMICS_KIND == 6;
     using value_type     = std::conditional_t<k_q31, std::int32_t, float>;
     using path_t         = decltype(k_path);
 

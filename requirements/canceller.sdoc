@@ -890,9 +890,9 @@ soundcheck's thresholds are written back by ``set_design()``, and the canceller 
 limit of 512 bytes on a configuration as a holder is. Without a guard it is held to it.
 <<<
 RATIONALE: >>>
-On x86-64 the speech-prewhitened design with MuTap's detector is 544 bytes at one microphone and 680
-at eight in ``double``, 328 and 408 in ``float``; the maintainer chose to exempt it, keeping the
-thresholds in the design.
+On x86-64 the speech-prewhitened design with the library's detector is 544 bytes at one microphone
+and 680 at eight in ``double``, 308 and 392 in ``float`` (with MuTap's carried, 328 and 408); the
+maintainer chose to exempt it, keeping the thresholds in the design.
 <<<
 
 [REQUIREMENT]

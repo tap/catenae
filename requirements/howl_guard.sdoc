@@ -26,7 +26,9 @@ THEN: >>>
 ``ceil(seconds / tick - 1e-6)``, at least 1) and each ramp as frames, rounded; it refuses a member
 that is not finite, a rate, a hop or a shadow's time not above 0 as invalid, a member outside
 MuTap's range or a count of strikes outside 1 to 16 as out of range, and what the detector's
-``from_spec()`` refuses. ``from_table()`` holds the numbers to what ``from_spec()`` makes: a table that fails
+``from_spec()`` refuses, and as out of range a hop other than its detector's where the detector's
+type holds one.
+``from_table()`` holds the numbers to what ``from_spec()`` makes: a table that fails
 does not initialise a constant, and at run time reaches the handler as ``check::table_rejected``.
 Each microphone starts at the policy's thresholds; ``with_thresholds()`` gives one its own, clamped
 as MuTap clamps them.
@@ -150,7 +152,7 @@ TITLE: The guard in a loop
 KIND: Limit
 WHEN: >>>
 A guarded canceller behind the speech cascade runs in MuTap's guard scenes, closed around the
-battery's rooms with MuTap's detector carried as it is.
+battery's rooms, over the library's detector.
 <<<
 THEN: >>>
 Its decisions are those its tests print, moved from MuTap's by the comparisons made in the linear
@@ -161,7 +163,8 @@ nothing; the cost on stable material is no duck and a loudest residual under +25
 on stable material suggests a shadow ratio's threshold under -1.235 dB, with no howl.
 <<<
 RATIONALE: >>>
-The rows are MuTap's guard scenes at c6ce7a7, over its seed sets. The loop's period is B + d, 448
+The rows are MuTap's guard scenes at c6ce7a7, over its seed sets. The library's detector gives every
+row the figures MuTap's detector, carried into the battery, gave it. The loop's period is B + d, 448
 frames where MuTap's detector read 480: catenae's loop is B - 1 frames late itself, so the room's
 delay is 417 to keep MuTap's path. The figures that moved, the cabin's louder coupling (6 strikes
 and 2 latched where MuTap's had 5 and 1), the two-microphone attribution and the late howl's strikes,
@@ -191,7 +194,7 @@ UID: CAT-HOWL-GUARD-013
 TITLE: A cold start
 KIND: Limit
 WHEN: >>>
-A guarded loop around ``canceller_spec::feedback(48000, 64)`` with MuTap's detector starts from
+A guarded loop around ``canceller_spec::feedback(48000, 64)`` with the library's detector starts from
 reset at the canceller's limit less 6 dB, over MuTap's seed sets.
 <<<
 THEN: >>>
@@ -248,4 +251,25 @@ most 24 howl hops (0 measured, MuTap's 1), and no howl lasts 0.1 s.
 <<<
 RATIONALE: >>>
 A guard that ducked the wrong microphone would leave the howl running.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HOWL-GUARD-017
+TITLE: MuTap's guard preset
+KIND: Promise
+WHEN: >>>
+``howl_guard_spec::feedback(rate, hop)`` is asked for a guard at a rate and a hop, or a guarded Kalman
+core's ``canceller_spec::feedback(rate, hop)``.
+<<<
+THEN: >>>
+It is the guard's defaults with its detector's spec at that geometry, by the detector spec's own
+``feedback(rate, hop)`` where it has one and its defaults where it has not; the canceller's preset
+holds it as its guard. At 16, 44.1, 48 and 96 kHz and hops of 64, 256 and 1024 the guard's and the
+design's ``from_spec()`` take it. A rate or a hop not above 0 is still refused as invalid.
+<<<
+RATIONALE: >>>
+MuTap's ``afc_guard_preset``: the detector's defaults are a 48 kHz tuning, its top band past the
+Nyquist frequency of 16 kHz and its fit under 3 hops at large hops, so a preset at another geometry
+moves the two fields the geometry forces. Its other two arguments, the loop period and the ceiling,
+are calibrations: the loop writes the first in frames, and a caller sets the second.
 <<<

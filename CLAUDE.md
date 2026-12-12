@@ -549,7 +549,7 @@ legs alone. When it is done the maintainer's decision retires MuTap, as D15 reti
 SampleRateTap. Its names follow D64 from 2026-12-12, when D64 reached `AEC`: the stage is
 `canceller<S, Refs, Mics, Hop, Partitions, ...>`, a segmented stage whose hop the sentences above
 call its block, every factory is a `from_spec()` (the loop's `from_spec(spec, canceller,
-forward)`, the guard's and the detector's `from_spec(spec, rate, hop)`, the battery's plate's
+forward)`, the guard's `from_spec(spec, rate, hop)` and the detector's `from_spec(spec, rate)`, its hop in its type, the battery's plate's
 `from_design()`), the preset is `feedback(rate, hop)`, and the two compile-fail cases are
 `canceller_hop_not_power_of_two` and `canceller_fixed_point_from_spec`; the design document keeps
 its words, as D64's rule keeps a design's.

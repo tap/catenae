@@ -1,0 +1,230 @@
+[DOCUMENT]
+TITLE: howl_detector
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``howl_detector`` (``include/catenae/howl_detector.h``) promises: whether each channel howls, at
+every hop, by a bank of resonators, each band's growth a loop pass and a level catch; an analyzer, and
+the howl guard's detector.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HOWL-DETECTOR-001
+TITLE: A result at every hop, under any split
+KIND: Promise
+WHEN: >>>
+A ``howl_detector<S, Ch, Bands, Hop, Slots>`` analyzes frames from reset in calls of any lengths, or
+``run()`` is given one channel's values a stride apart.
+<<<
+THEN: >>>
+It completes a result at each ``Hop`` frames, the same bits whatever the calls; ``run()`` over the
+same values gives the same results. Its entry points are ``noexcept`` and its configuration is
+trivially copyable.
+<<<
+RATIONALE: >>>
+A frame's place in its hop is the state's, and the decision runs where a hop completes, in whichever
+call. The howl guard runs its detector through ``run()`` on a microphone's residual, one channel of
+the canceller's at a stride.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HOWL-DETECTOR-002
+TITLE: Each channel its own
+KIND: Promise
+WHEN: A detector of ``Ch`` channels analyzes interleaved frames.
+THEN: >>>
+Each channel's readings are the bits a detector of one channel gives over that channel alone, and
+every reading takes the channel it reads.
+<<<
+RATIONALE: >>>
+Each channel has its own bank, ring and decision in the state; nothing joins them.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HOWL-DETECTOR-003
+TITLE: The resonators
+KIND: Promise
+WHEN: ``reset()`` computes the coefficients of a detector designed at 48 kHz at the spec's defaults.
+THEN: >>>
+Band b of the 32 is centred at 150 Hz times (16000 / 150)^(b / 31), with a peak gain of 1 and the
+spec's Q of 14, each within 1.3e-4 of it in float (the centres to 1.24e-4, the gains to 4.7e-5, the
+Q to 1.0e-4) and within 3e-13 in double; ``reset()`` calls no maths library.
+<<<
+RATIONALE: >>>
+Each is the bilinear band-pass of unit peak gain at Q (Bristow-Johnson's cookbook) over the centre's
+tangent, its frequency by ``octaves_to_frequency``'s quotient and its tangent by the state-variable
+filter's fit, each within its own error. The guard resets a detector on the audio thread when a block
+is not finite, so the reset is held to what the audio path may call.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HOWL-DETECTOR-004
+TITLE: What the designer refuses
+KIND: Promise
+WHEN: ``from_spec()`` is given a spec at a rate, or ``from_table()`` a table of numbers.
+THEN: >>>
+``from_spec()`` returns ``invalid_argument`` for a rate not finite or not above 0, or a hop of 0 or
+past 2^31 frames, and ``out_of_range`` for a lowest centre not above 0, a highest not above the lowest
+or not below half the rate, a Q or a time not finite or not above 0, a hold below 0, a growth window
+under 3 hops, a threshold not finite, a linearity below 0, a window past ``Slots`` hops or a band the
+type cannot hold stable. ``from_table()`` refuses a table whose numbers leave their ranges, whose hop
+is not ``Hop`` or whose window passes ``Slots``: such a table initialises no constant, and at run time
+it reaches the handler with ``table_rejected``.
+<<<
+RATIONALE: >>>
+The spec's checks are MuTap's ``validated()``, refused by status where MuTap throws; the linearity is
+compared as a sum of squares, so a negative one is refused. The window and the bands are the type's.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HOWL-DETECTOR-005
+TITLE: A steady line is no howl
+KIND: Promise
+WHEN: >>>
+A 1 kHz sine at -20 dB re a unit sine over white noise at -60 dB runs for ten seconds through a
+detector at 48 kHz at the spec's defaults.
+<<<
+THEN: >>>
+No hop gives a verdict: the line stands 20.49 dB prominent, past the spec's 18, and its largest rise
+is 2.99 dB, short of 20.
+<<<
+RATIONALE: >>>
+A rise is integrated only while the fitted slope reaches the growth a loop pass asks, so a line that
+does not grow is no howl however prominent; the other bands' skirts set the mean a pure line is
+measured over, 20.49 dB below it in this bank.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HOWL-DETECTOR-006
+TITLE: The growth path
+KIND: Promise
+WHEN: >>>
+A band or a neighbour stands prominent by the spec's prominence hop after hop while the slope fitted
+through the band's last window of line levels reaches the growth a hop, the fit within the linearity.
+<<<
+THEN: >>>
+The band's rise integrates the slopes, taking up a neighbour's rise of the hop before, and the hop at
+which the largest rise reaches ``rise_db`` gives a verdict of growth at that band; on MuTap's growing
+tones each verdict comes at the hop MuTap's detector gives.
+<<<
+RATIONALE: >>>
+MuTap's growth path: a howl is a line that grows by about the loop's gain each trip round the loop.
+The thresholds in decibels are compared as the ratios they stand for, and the levels are decibels by
+catenae's log2, where MuTap calls the maths library; on these signals no decision moves.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HOWL-DETECTOR-007
+TITLE: The ceiling and the level
+KIND: Promise
+WHEN: >>>
+The level catch is on, and a hop's mean square reaches the ceiling, or stands over the programme level
+by the spec's level while the peak band stands prominent by its own.
+<<<
+THEN: >>>
+That hop gives a verdict of ceiling or of level, a growth verdict taking precedence: white noise 1 dB
+over the ceiling after a second at -40 dB trips the ceiling at hop 750, and a 1 kHz tone 30 dB over
+the level it held for three seconds trips the level path at the third hop after the step, 27.15 dB
+over the programme and 18.68 dB prominent; MuTap's detector trips at the same hops. With the level
+catch off neither path trips, and the same step in white noise, prominent in no band, trips none.
+<<<
+RATIONALE: >>>
+MuTap's level catch, for a howl that arrives too fast or too loud for the growth path's window. The
+programme level follows the power only while no band grows, so a howl does not raise it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HOWL-DETECTOR-008
+TITLE: The hold and the confidence
+KIND: Promise
+WHEN: A hop gives a verdict.
+THEN: >>>
+The channel reads tripped for the spec's hold after the last verdict, rounded to hops, 150 at the
+defaults; its confidence steps toward 1 by exp(-hop / hold) a hop while verdicts come, and toward 0 by
+exp(-hop / (4 hold)) while none does.
+<<<
+RATIONALE: >>>
+MuTap's hold, so a guard does not release on a hop between two verdicts, and its confidence, a
+follower of the verdict for a display.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HOWL-DETECTOR-009
+TITLE: Silence, reset and the loop
+KIND: Promise
+WHEN: >>>
+Digital silence follows a signal; ``reset()`` is called after a run; or the design is given a loop of
+n frames by ``with_loop_period(n)``.
+<<<
+THEN: >>>
+In the silence every envelope stays at or above 1e-20, the recursion normal and every reading finite,
+with no verdict; after the reset the same input gives the results it gave from the first; and the
+growth a hop becomes the spec's growth a pass times the hop over n, computed through seconds, bit for
+bit what a spec whose loop period is n over the rate gives.
+<<<
+RATIONALE: >>>
+A bias added to the resonators' input, which a band-pass rejects, keeps their recursion normal, and a
+floor added to every band's sample holds the envelopes. The guard writes the loop it measures into its
+detector, so the growth a pass asks follows the loop's own period.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HOWL-DETECTOR-012
+TITLE: The guard preset's detector
+KIND: Promise
+WHEN: >>>
+``howl_detector_spec::feedback(rate, hop)`` is asked for the detector at a rate and hops of a count of
+frames.
+<<<
+THEN: >>>
+It is the defaults with the highest band at most 0.45 of the rate, and the growth window at least 3
+hops by a margin of 1e-9, or of 4 epsilons where that is below the format's resolution; at 48 kHz
+and hops of 64 it is the defaults, at 16 kHz its top band is 7,200 Hz, and at hops of 1024 and 44.1
+kHz its fit is 69.7 ms, in double MuTap's value to the bit.
+<<<
+RATIONALE: >>>
+MuTap's guard preset's two fields that the geometry forces, so the designer's own checks, a top band
+under the rate's half and a fit of 3 hops, pass at any rate and hop. The margin keeps the window's
+product with the rate at 3 hops or more after the format's rounding.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HOWL-DETECTOR-010
+TITLE: How soon growth trips
+KIND: Limit
+WHEN: >>>
+A tone at 1006.84 Hz grows from -50 dB re a unit sine at 60, 100 or 600 dB/s over white noise at -30
+dB through a detector at 48 kHz at the spec's defaults, the level catch off.
+<<<
+THEN: >>>
+The growth path's verdict comes at hop 673, 403 and 72, 897, 537 and 96 ms, at the band of 914.4 Hz,
+within MuTap's limits of 740, 445 and 80 hops.
+<<<
+RATIONALE: >>>
+A line counts only once it stands 18 dB prominent, which a tone over white noise reaches some 10 dB
+above the noise, and then trips once its integrated rise reaches 20 dB; 60 dB/s at the 10 ms loop is
+twice the growth a pass the spec asks.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HOWL-DETECTOR-011
+TITLE: Float against double
+KIND: Limit
+WHEN: >>>
+A howl is born in a closed loop in double through a band-limited room of 256 taps (seed 7) at a forward
+delay of 480 frames, its gain 1 dB over the loop's stable gain of -6.1224 dB, the voiced near end
+(seed 1), and a float and a double detector read its residual.
+<<<
+THEN: >>>
+Both give a growth verdict at hop 396, before the residual reaches 40 dB over full scale at hop 453,
+their rises within 0.0000 dB to four places; the battery holds them within 2 hops and 0.5 dB.
+<<<
+RATIONALE: >>>
+MuTap's canary that a target's float tracks the host's double; the stage's levels are its own type's
+and its decisions its own type's comparisons.
+<<<

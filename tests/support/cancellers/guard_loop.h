@@ -16,13 +16,13 @@
 // its feeds B - 1 frames in its FIFO, so the room is driven D' = D - (B - 1) frames behind them
 // (417 at S1) and the loop's delay is d = D - B - 32 (384): the round trip is MuTap's, and the
 // reference too. The loop period the loop writes into the guard's detector is B + d, 448 frames at
-// S1 where MuTap's detector read D, 480, so its growth per pass is read over a pass 7 % shorter (at
-// S3, 928 against 960). F_m changes at `change_hop`: to `paths2` (a walk to another room) or to
+// S1 where MuTap's read D, 480, so its growth per pass is read over a pass 7 % shorter (at S3, 928
+// against 960). F_m changes at `change_hop`: to `paths2` (a walk to another room) or to
 // `change_scale` times F_m (a louder coupling).
 //
 // The canceller is MuTap's `pem_afc`: the Kalman core behind the speech prewhitening at the feedback
-// preset, 1024 taps at hop 64, the 2-partition shadow, and MuTap's howl detector under the guard
-// (howl_detector.h) at the harness's ceiling (howl_runs.h). The forward chain is a `mix` of the
+// preset, 1024 taps at hop 64, the 2-partition shadow, and the library's howl detector under the
+// guard at the harness's ceiling (howl_runs.h). The forward chain is a `mix` of the
 // residuals at the gain K; the aux channel, a backing track, reaches the feed without the
 // canceller. An unguarded twin is the same canceller without the guard and without the shadow,
 // which only the guard reads. Double precision, as MuTap's rows are: the claims are the
@@ -54,7 +54,6 @@
 #include <gtest/gtest.h>
 
 #include "cancellers/closed_loop.h"
-#include "cancellers/howl_detector.h"
 #include "cancellers/howl_materials.h"
 #include "cancellers/howl_runs.h"
 #include "cancellers/loop_battery.h"
@@ -203,9 +202,9 @@ namespace catenae_test {
         }
 
 
-        /// The guard under the canceller, MuTap's detector beneath it.
+        /// The guard under the canceller, the library's detector beneath it.
         template <typename S, std::size_t Mics>
-        using guard_type = catenae::howl_guard<S, Mics, mutap_detector<S>>;
+        using guard_type = catenae::howl_guard<S, Mics>;
 
         /// MuTap's `pem_afc` with the Kalman core, 1024 taps, its shadow and the guard.
         template <typename S, std::size_t Mics>

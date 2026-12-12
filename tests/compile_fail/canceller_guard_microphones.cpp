@@ -6,7 +6,6 @@
 
 #include <cstddef>
 
-#include "cancellers/howl_detector.h"
 #include "catenae/canceller.h"
 
 namespace cf {
@@ -17,7 +16,7 @@ namespace cf {
     constexpr std::size_t k_guarded = 1;
 #endif
 
-    using guard_t = catenae::howl_guard<float, k_guarded, catenae_test::mutap_detector<float>>;
+    using guard_t = catenae::howl_guard<float, k_guarded>;
 
     static_assert(sizeof(catenae::canceller<float, 1, 2, 64, 2, catenae::kalman, catenae::no_prewhitening, guard_t>)
                       > 0,

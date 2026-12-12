@@ -61,6 +61,7 @@
 #include "catenae/generator_traits.h"
 #include "catenae/guard_band.h"
 #include "catenae/handoff.h"
+#include "catenae/howl_detector.h"
 #include "catenae/howl_guard.h"
 #include "catenae/iir_cascade.h"
 #include "catenae/iir_halfband.h"

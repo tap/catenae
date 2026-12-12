@@ -7,7 +7,7 @@
 //
 // MuTap's tests/test_convergence_stats.cpp at c6ce7a7 (NOTICE.md), through a guarded canceller:
 // MuTap's `pem_afc` on its Kalman core at its defaults is `canceller<S, 1, 1, 64, 16, kalman,
-// speech_prewhitening<S, 16, 400, 1024>, howl_guard<S, 1, mutap_detector<S>>>`, its shadow the
+// speech_prewhitening<S, 16, 400, 1024>, howl_guard<S, 1>>`, its shadow the
 // guard's, and its loop the phase 0 experiment's (hop 64, a forward delay of 480 frames at 48 kHz,
 // y = v + F u in double by partitioned convolution, two paths sharing one speaker history, u =
 // clip(G e(n - 480) + aux), G the exact-Nyquist bound less 6 dB, every path a room through the
@@ -35,7 +35,6 @@
 #include <gtest/gtest.h>
 
 #include "cancellers/battery.h"
-#include "cancellers/howl_detector.h"
 #include "cancellers/loop_battery.h"
 #include "cancellers/loudspeaker_band.h"
 #include "catenae/canceller.h"
@@ -56,8 +55,9 @@ namespace {
     constexpr std::size_t k_parts = 16; ///< 1024 taps
     constexpr double      k_fs    = 48000.0;
 
-    template <typename S, std::size_t Mics = 1>
-    using guard_of = catenae::howl_guard<S, Mics, catenae_test::mutap_detector<S>>;
+    /// The guard of `Mics` microphones over the library's detector at hops of `Hop`.
+    template <typename S, std::size_t Mics = 1, std::size_t Hop = k_hop>
+    using guard_of = catenae::howl_guard<S, Mics, catenae::howl_detector<S, 1, 32, Hop>>;
 
     /// MuTap's `pem_afc` on its Kalman core, guarded.
     template <typename S>
@@ -76,14 +76,14 @@ namespace {
 
     /// A guarded canceller small enough for the harness: hops of 16, 3 partitions.
     template <typename S>
-    using small_guarded = catenae::canceller<S, 1, 1, 16, 3, catenae::kalman, catenae::no_prewhitening, guard_of<S>>;
+    using small_guarded =
+        catenae::canceller<S, 1, 1, 16, 3, catenae::kalman, catenae::no_prewhitening, guard_of<S, 1, 16>>;
 
 
-    /// The guard of `spec` at 48 kHz and hops of `hop`.
-    template <typename S>
-    guard_of<S> made(const typename guard_of<S>::spec_type& spec = guard_of<S>::spec_type::defaults(),
-                     std::size_t                            hop  = k_hop) {
-        const auto g = guard_of<S>::from_spec(spec, static_cast<S>(k_fs), hop);
+    /// The guard of `spec` at 48 kHz and hops of `Hop`.
+    template <typename S, std::size_t Hop = k_hop>
+    guard_of<S, 1, Hop> made(const typename guard_of<S>::spec_type& spec = guard_of<S>::spec_type::defaults()) {
+        const auto g = guard_of<S, 1, Hop>::from_spec(spec, static_cast<S>(k_fs), Hop);
         EXPECT_TRUE(g.has_value()) << "the guard's from_spec() refused a spec the test means to run";
         return g.value();
     }
@@ -690,7 +690,8 @@ namespace {
         EXPECT_EQ(got.shadow_smoothing, want.shadow_smoothing);
         EXPECT_EQ(got.trip_ticks, 225u);
         EXPECT_EQ(got.release_ticks, 1125u);
-        EXPECT_EQ(d->guard().detector().growth_tick(), own.detector().growth_tick());
+        EXPECT_EQ(d->guard().detector().design().numbers().growth_per_hop,
+                  own.detector().design().numbers().growth_per_hop);
         std::printf("[ howl guard ] %s: the guarded design's shadow smoothing %.6f (MuTap's preset 0.9742)\n",
                     format_name(sample()), static_cast<double>(got.shadow_smoothing));
 
@@ -765,12 +766,12 @@ namespace {
         auto spec_960                 = guard_of<sample>::spec_type::defaults();
         spec_960.detector.loop_period = sample(0.02);
         const design_t looped         = d.with_loop_period(960);
-        const sample   tick_480       = d.guard().detector().growth_tick();
-        const sample   tick_960       = looped.guard().detector().growth_tick();
+        const sample   tick_480       = d.guard().detector().design().numbers().growth_per_hop;
+        const sample   tick_960       = looped.guard().detector().design().numbers().growth_per_hop;
         std::printf("[ howl guard ] %s: the detector's growth per tick %.6g dB at 480 frames, %.6g at 960\n",
                     format_name(sample()), static_cast<double>(tick_480), static_cast<double>(tick_960));
-        EXPECT_EQ(tick_960, made<sample>(spec_960).detector().growth_tick());
-        EXPECT_EQ(d.with_loop_period(480).guard().detector().growth_tick(), tick_480);
+        EXPECT_EQ(tick_960, made<sample>(spec_960).detector().design().numbers().growth_per_hop);
+        EXPECT_EQ(d.with_loop_period(480).guard().detector().design().numbers().growth_per_hop, tick_480);
         EXPECT_NE(tick_960, tick_480);
         EXPECT_EQ(looped.guard().numbers().trip_ticks, d.guard().numbers().trip_ticks);
 
@@ -793,8 +794,7 @@ namespace {
     TYPED_TEST(howl_guard_statistics_formats, EventsAreExactAtASplit) {
         using sample      = TypeParam;
         using canceller_t = small_guarded<sample>;
-        const canceller_t c{canceller_t::design_type::from_table(
-            cn::kalman_defaults<sample>(), made<sample>(guard_of<sample>::spec_type::defaults(), 16))};
+        const canceller_t c{canceller_t::design_type::from_table(cn::kalman_defaults<sample>(), made<sample, 16>())};
         const auto        events =
             std::make_tuple([](const canceller_t& s, typename canceller_t::state& st) { s.clear(st); },
                             [](const canceller_t& s, typename canceller_t::state& st) { s.begin_soundcheck(st); },
@@ -812,8 +812,7 @@ namespace {
     TYPED_TEST(howl_guard_statistics_formats, AGuardedCancellerIsAStage) {
         using sample      = TypeParam;
         using canceller_t = small_guarded<sample>;
-        const canceller_t c{canceller_t::design_type::from_table(
-            cn::kalman_defaults<sample>(), made<sample>(guard_of<sample>::spec_type::defaults(), 16))};
+        const canceller_t c{canceller_t::design_type::from_table(cn::kalman_defaults<sample>(), made<sample, 16>())};
         static_assert(catenae::is_stage<canceller_t>::value, "a stage");
         // A guarded double canceller's state is 32 kB, which a driver holds on the stack: two of
         // them pass the M4's and the M33's 64 kB, so there in float alone.
@@ -851,7 +850,7 @@ namespace {
 
     // A guarded design holds its guard's policy, thresholds and detector: in double past 512 bytes,
     // and the canceller holding it is exempt from the limit as a holder is; without a guard it is held
-    // to it. The sizes MuTap's detector gives at one to eight microphones are printed, and pinned on
+    // to it. The sizes the library's detector gives at one to eight microphones are printed, and pinned on
     // x86-64: in float 328 bytes at one and 408 at eight, in double 544 and 680.
     // @relation(CAT-CANCELLER-049, scope=function)
     TYPED_TEST(howl_guard_statistics_formats, AGuardedDesignIsExemptFromTheLimit) {
@@ -862,8 +861,8 @@ namespace {
         print_size<sample, 8>();
 #if defined(__x86_64__) || defined(_M_X64)
         const std::size_t want[] = {
-            std::is_same<sample, float>::value ? 328u : 544u, std::is_same<sample, float>::value ? 336u : 560u,
-            std::is_same<sample, float>::value ? 360u : 600u, std::is_same<sample, float>::value ? 408u : 680u};
+            std::is_same<sample, float>::value ? 308u : 544u, std::is_same<sample, float>::value ? 320u : 560u,
+            std::is_same<sample, float>::value ? 344u : 600u, std::is_same<sample, float>::value ? 392u : 680u};
         EXPECT_EQ(sizeof(sized<sample, 1>), want[0]);
         EXPECT_EQ(sizeof(sized<sample, 2>), want[1]);
         EXPECT_EQ(sizeof(sized<sample, 4>), want[2]);

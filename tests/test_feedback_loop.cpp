@@ -36,7 +36,6 @@
 
 #include "cancellers/battery.h"
 #include "cancellers/closed_loop.h"
-#include "cancellers/howl_detector.h"
 #include "cancellers/loop_battery.h"
 #include "cancellers/rooms.h"
 #include "catenae/canceller.h"
@@ -199,9 +198,9 @@ namespace {
     }
 
 
-    /// The howl guard over MuTap's detector.
-    template <typename S>
-    using small_guard = catenae::howl_guard<S, 1, catenae_test::mutap_detector<S>>;
+    /// The howl guard over the library's detector at the canceller's hop.
+    template <typename S, std::size_t Hop = 16>
+    using small_guard = catenae::howl_guard<S, 1, catenae::howl_detector<S, 1, 32, Hop>>;
 
     /// The contract's canceller with the guard, MuTap's feedback preset at 48 kHz.
     template <typename S>
@@ -622,28 +621,30 @@ namespace {
     TYPED_TEST(feedback_loop_formats, ItsLoopPeriodIsWrittenIntoTheGuard) {
         using sample = TypeParam;
         using canceller_t =
-            catenae::canceller<sample, 1, 1, 64, 8, catenae::kalman, catenae::no_prewhitening, small_guard<sample>>;
+            catenae::canceller<sample, 1, 1, 64, 8, catenae::kalman, catenae::no_prewhitening, small_guard<sample, 64>>;
         using forward_t = decltype(residual_bus<sample>() | catenae::delay<sample, 1, 10>{});
         using loop_t    = catenae::feedback_loop<canceller_t, forward_t, 480>;
         const auto made = canceller_t::from_spec(canceller_t::spec_type::feedback(sample(48000), 64));
         ASSERT_TRUE(made.has_value());
         const canceller_t c    = *made;
         const auto        tick = [&c](std::uint32_t frames) {
-            return c.design().guard().detector().with_loop_period(frames).growth_tick();
+            return c.design().guard().detector().with_loop_period(frames).design().numbers().growth_per_hop;
         };
         auto loop = loop_t::from_spec(typename loop_t::spec_type{sample(48000), sample(0.008), true}, c,
                                       residual_bus<sample>() | catenae::delay<sample, 1, 10>{});
         ASSERT_TRUE(loop.has_value());
         EXPECT_EQ(loop->design().delay, 384u);
         EXPECT_EQ(loop->loop_period(), 458u);
-        EXPECT_TRUE(same_bits(loop->canceller().design().guard().detector().growth_tick(), tick(458)));
-        EXPECT_FALSE(same_bits(c.design().guard().detector().growth_tick(), tick(458)));
+        EXPECT_TRUE(
+            same_bits(loop->canceller().design().guard().detector().design().numbers().growth_per_hop, tick(458)));
+        EXPECT_FALSE(same_bits(c.design().guard().detector().design().numbers().growth_per_hop, tick(458)));
         loop->set_design({100u, true});
         EXPECT_EQ(loop->loop_period(), 174u);
-        EXPECT_TRUE(same_bits(loop->canceller().design().guard().detector().growth_tick(), tick(174)));
+        EXPECT_TRUE(
+            same_bits(loop->canceller().design().guard().detector().design().numbers().growth_per_hop, tick(174)));
         std::printf("[ feedback loop ] growth a hop: as made %.6f dB, at 458 frames %.6f, at 174 %.6f\n",
-                    static_cast<double>(c.design().guard().detector().growth_tick()), static_cast<double>(tick(458)),
-                    static_cast<double>(tick(174)));
+                    static_cast<double>(c.design().guard().detector().design().numbers().growth_per_hop),
+                    static_cast<double>(tick(458)), static_cast<double>(tick(174)));
 
         using plain_t = catenae::feedback_loop<small_canceller<sample>, forward_t, 480>;
         const auto plain =

@@ -7,10 +7,11 @@
 // Carried from MuTap's tests/support/howl_runs.h at c6ce7a7 (NOTICE.md), as much of it as the
 // guard's loop rows need. The near end sits at unit RMS, not at a calibrated level, so the
 // detector's absolute ceiling is placed 10 dB under the 40 dB rule; a deployment sets it from its
-// own gain structure. The detector's loop period is not set here: the loop writes it into the
-// canceller's design (feedback_loop.h). MuTap's runs of its detector alone, dry and in a loop, are
-// its detector battery's, carried with the library's own detector, and its rows against a second
-// detector are not carried.
+// own gain structure. The detector is the library's, `howl_detector<S, 1>`, which decides as
+// MuTap's does on MuTap's signals (tests/test_howl_detector.cpp). The detector's loop period is not
+// set here: the loop writes it into the canceller's design (feedback_loop.h). MuTap's runs of its
+// detector alone, dry and in a loop, are its detector battery's, carried with the library's own
+// detector, and its rows against a second detector are not carried.
 
 #ifndef CATENAE_TESTS_SUPPORT_CANCELLERS_HOWL_RUNS_H
 #define CATENAE_TESTS_SUPPORT_CANCELLERS_HOWL_RUNS_H
@@ -19,7 +20,7 @@
 #include <cstdint>
 #include <vector>
 
-#include "cancellers/howl_detector.h"
+#include "catenae/howl_detector.h"
 
 namespace catenae_test {
 
@@ -35,12 +36,10 @@ namespace catenae_test {
         inline constexpr float burst_rms = 10.0F;
 
 
-        /// MuTap's detector at its defaults, its ceiling the harness's.
+        /// The detector at MuTap's defaults, its ceiling the harness's.
         template <typename S>
-        mutap_detector_spec<S> harness_detector() {
-            mutap_detector_spec<S> spec = mutap_detector_spec<S>::defaults();
-            spec.ceiling_db             = static_cast<S>(harness_ceiling_db);
-            return spec;
+        catenae::howl_detector_spec<S> harness_detector() {
+            return catenae::howl_detector_spec<S>::defaults().with_ceiling_db(static_cast<S>(harness_ceiling_db));
         }
 
 

@@ -29,6 +29,8 @@
 #include "catenae/canceller.h"
 #include "catenae/canceller_design.h"
 #include "catenae/check.h"
+#include "catenae/howl_detector.h"
+#include "catenae/howl_guard.h"
 #include "catenae_test/check_trap.h"
 
 namespace {
@@ -351,6 +353,82 @@ namespace {
         auto n              = numbers;
         n.rescue_drop_ratio = sample(0.5);
         rejects(n, speech);
+    }
+
+
+    /// The library's guard of one microphone over its detector at hops of `Hop`.
+    template <typename S, std::size_t Hop>
+    using guard_at = catenae::howl_guard<S, 1, catenae::howl_detector<S, 1, 32, Hop>>;
+
+    /// MuTap's guard preset at `rate` and hops of `Hop` makes a guard, and a guarded Kalman core's
+    /// feedback preset a design: MuTap's "every one of these constructs a guard".
+    template <typename S, std::size_t Hop>
+    void guard_preset_makes(double rate) {
+        using guard_t     = guard_at<S, Hop>;
+        using design_t    = catenae::canceller_design<S, 1, 1, Hop, catenae::kalman, catenae::no_prewhitening, guard_t>;
+        using spec_t      = catenae::canceller_spec<S, 1, 1, catenae::kalman, catenae::no_prewhitening, guard_t>;
+        const S    fs     = static_cast<S>(rate);
+        const auto spec   = guard_t::spec_type::feedback(fs, Hop);
+        const auto guard  = guard_t::from_spec(spec, fs, Hop);
+        const auto design = design_t::from_spec(spec_t::feedback(fs, Hop));
+        EXPECT_TRUE(guard.has_value()) << rate << " / " << Hop;
+        EXPECT_TRUE(design.has_value()) << rate << " / " << Hop;
+        EXPECT_EQ(spec_t::feedback(fs, Hop).guard.detector.f_hi_hz, spec.detector.f_hi_hz);
+        EXPECT_EQ(spec_t::feedback(fs, Hop).guard.detector.growth_window, spec.detector.growth_window);
+        // The defaults alone are refused where the geometry forces a field, which is what the preset is for.
+        const bool forced = spec.detector.f_hi_hz < catenae::howl_detector_spec<S>::defaults().f_hi_hz
+                            || spec.detector.growth_window > catenae::howl_detector_spec<S>::defaults().growth_window;
+        EXPECT_EQ(guard_t::from_spec(guard_t::spec_type::defaults(), fs, Hop).has_value(), !forced)
+            << rate << " / " << Hop;
+    }
+
+    // MuTap's GuardPresetForcesTheDetectorsGeometry without its comparison with MuTap-Max: at 48 kHz and
+    // hops of 64 the detector's defaults untouched, the loop's 10 ms and the ceiling's -6 dB MuTap's
+    // preset's own; at 16 kHz the top band under 0.45 of the rate, 7,200 Hz; at hops of 1024 and
+    // 44.1 kHz the fit 3 hops, 69.7 ms; every geometry MuTap's test runs makes a guard and a guarded
+    // canceller's design; a rate or a hop that is not above 0 is refused. The loop period and the ceiling
+    // are calibrations MuTap's preset takes as arguments: the loop writes the first, in frames
+    // (`with_loop_period()`), and a caller the second by `with_detector()`.
+    // @relation(CAT-HOWL-GUARD-017, CAT-HOWL-DETECTOR-012, scope=function)
+    TYPED_TEST(canceller_preset_formats, GuardPresetForcesTheDetectorsGeometry) {
+        using sample        = TypeParam;
+        using spec_t        = typename guard_at<sample, 64>::spec_type;
+        const auto defaults = catenae::howl_detector_spec<sample>::defaults();
+        const auto g48      = spec_t::feedback(sample(48000), 64);
+        EXPECT_EQ(g48.detector.f_hi_hz, sample(16000));
+        EXPECT_EQ(g48.detector.growth_window, sample(0.0213));
+        EXPECT_EQ(g48.detector.loop_period, sample(0.010));
+        EXPECT_EQ(g48.detector.ceiling_db, sample(-6));
+        EXPECT_EQ(g48.detector.f_lo_hz, defaults.f_lo_hz);
+        EXPECT_EQ(g48.detector.q, defaults.q);
+        EXPECT_EQ(g48.shadow_time, spec_t::defaults().shadow_time);
+        EXPECT_EQ(g48.policy.d_db, spec_t::defaults().policy.d_db);
+        // 16 kHz: the top band under 0.45 fs, 7,200 Hz (MuTap's, in double; in float 0.45 of the rate
+        // in float, as the spec's type computes it).
+        const sample top16 = spec_t::feedback(sample(16000), 64).detector.f_hi_hz;
+        EXPECT_EQ(top16, sample(0.45) * sample(16000));
+        EXPECT_NEAR(static_cast<double>(top16), 7200.0, 1e-3);
+        // Hops of 1024 at 44.1 kHz: the growth fit spans 3 hops (69.7 ms), by MuTap's margin.
+        const sample fit = spec_t::feedback(sample(44100), 1024).detector.growth_window;
+        std::printf("[ guard preset ] %s: the top band at 16 kHz %.9g Hz, the fit at hops of 1024 and 44.1 kHz "
+                    "%.9g s\n",
+                    std::is_same<sample, float>::value ? "float" : "double", static_cast<double>(top16),
+                    static_cast<double>(fit));
+        EXPECT_GT(static_cast<double>(fit), 3.0 * 1024.0 / 44100.0);
+        EXPECT_LT(static_cast<double>(fit), 3.0 * 1024.0 / 44100.0 * 1.001);
+        if (std::is_same<sample, double>::value) {
+            EXPECT_EQ(static_cast<double>(fit), 3.0 * (1.0 + 1e-9) * 1024.0 / 44100.0) << "MuTap's, to the bit";
+        }
+        for (const double fs : {16000.0, 44100.0, 48000.0, 96000.0}) {
+            guard_preset_makes<sample, 64>(fs);
+            guard_preset_makes<sample, 256>(fs);
+            guard_preset_makes<sample, 1024>(fs);
+        }
+        using guard_t = guard_at<sample, 64>;
+        EXPECT_EQ(guard_t::from_spec(spec_t::feedback(sample(48000), 0), sample(48000), 0).error(),
+                  status::invalid_argument);
+        EXPECT_EQ(guard_t::from_spec(spec_t::feedback(sample(-1), 64), sample(-1), 64).error(),
+                  status::invalid_argument);
     }
 
 #endif

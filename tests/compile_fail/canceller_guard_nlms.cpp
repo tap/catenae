@@ -4,12 +4,11 @@
 // @relation(CAT-CANCELLER-046, scope=line)
 // Expect: a howl guard reads the Kalman core's uncertainty
 
-#include "cancellers/howl_detector.h"
 #include "catenae/canceller.h"
 
 namespace cf {
 
-    using guard_t = catenae::howl_guard<float, 1, catenae_test::mutap_detector<float>>;
+    using guard_t = catenae::howl_guard<float, 1>;
 #ifdef CATENAE_CF_CONTROL
     using core_t = catenae::kalman;
 #else

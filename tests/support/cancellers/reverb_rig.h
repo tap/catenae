@@ -42,7 +42,6 @@
 
 #include "cancellers/closed_loop.h"
 #include "cancellers/dattorro_plate.h"
-#include "cancellers/howl_detector.h"
 #include "cancellers/howl_runs.h"
 #include "cancellers/loop_battery.h"
 #include "cancellers/rooms.h"
@@ -533,10 +532,10 @@ namespace catenae_test {
 
         // ------------------------------------------------------------------- the bus gain's
 
-        /// The guard's rows' canceller: the feedback preset with the guard over MuTap's detector.
+        /// The guard's rows' canceller: the feedback preset with the guard over the library's detector.
         template <typename S>
         using bus_canceller = catenae::canceller<S, 1, 1, reverb_hop, reverb_taps / reverb_hop, catenae::kalman,
-                                                 speech_whitening<S>, catenae::howl_guard<S, 1, mutap_detector<S>>>;
+                                                 speech_whitening<S>, catenae::howl_guard<S, 1>>;
 
         /// Its loop: the plate's forward chain and an aux channel, the backing track.
         template <typename S>
@@ -548,7 +547,7 @@ namespace catenae_test {
         template <typename S>
         bus_loop<S> make_bus_loop(std::size_t round_trip, double gain_db, double cap_db, const plate_design<S>& design,
                                   double dry, double wet) {
-            using guard_spec = typename catenae::howl_guard<S, 1, mutap_detector<S>>::spec_type;
+            using guard_spec = typename catenae::howl_guard<S, 1>::spec_type;
             const auto policy =
                 catenae::howl_guard_policy<S>::defaults().with_capped(true).with_cap_db(static_cast<S>(cap_db));
             const auto spec =

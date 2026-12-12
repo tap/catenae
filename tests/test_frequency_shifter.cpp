@@ -277,14 +277,13 @@ namespace {
         }
     }
 
+#if !defined(CATENAE_TEST_EMULATED) // 28.8 million frames: the hosts alone, a skip failing a bare-metal image
+
     // The float oscillator holds its level for ten minutes: a 1 kHz tone shifted 5 Hz at 48 kHz, its RMS in
     // the last second against the second second. MuTap measured a drift of -5.548e-09 dB. On the hosts
     // alone: 28.8 million frames.
     // @relation(CAT-FREQUENCY-SHIFTER-003, scope=function)
     TEST(frequency_shifter, TheFloatOscillatorHoldsItsLevelForTenMinutes) {
-#if defined(CATENAE_TEST_EMULATED)
-        GTEST_SKIP() << "28.8 million frames: the hosts alone";
-#else
         const double       fs    = 48000.0;
         const auto         cycle = tone<float>(1000.0, fs, 48);
         std::vector<float> x(64 * 48);
@@ -316,8 +315,9 @@ namespace {
         std::printf("[ shifter ] RMS in second 2 %.9f, in second 600 %.9f: a drift of %.3e dB\n", a, b, drift);
         EXPECT_LT(std::fabs(drift), 1e-5);
         EXPECT_NEAR(b, std::sqrt(0.5), 1e-5);
-#endif
     }
+
+#endif
 
     // The designer refuses a rate that is not finite or not above 0 as an invalid argument, and a shift that
     // is not finite or is half the rate or more in magnitude as out of range, each in S.

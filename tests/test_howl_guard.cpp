@@ -13,11 +13,11 @@
 // not a measured number, and each test's is MuTap's, through catenae's interface: the guard's state
 // is the caller's, a policy is a guard made again over the same state, the soundcheck's thresholds
 // are written back by `with_thresholds()`, MuTap's chain hook is a guarded canceller, a refusal is
-// `from_spec()`'s status or `from_table()`'s check, and MuTap's detector is the battery's
-// (tests/support/cancellers/howl_detector.h). The guard compares D and A' with its thresholds as
-// power ratios where MuTap compared their decibels, and steps its ramps through catenae's own
-// exp2, so a tick or a gain could move; none did here, and the gains it lands on exactly are its
-// own amplitudes, which a test compares with MuTap's within 1e-5.
+// `from_spec()`'s status or `from_table()`'s check, and the detector is the library's,
+// `howl_detector<S, 1>`, which decides as MuTap's does on MuTap's signals. The guard compares D and A' with its
+// thresholds as power ratios where MuTap compared their decibels, and steps its ramps through catenae's own exp2, so a
+// tick or a gain could move; none did here, and the gains it lands on exactly are its own amplitudes, which a test
+// compares with MuTap's within 1e-5.
 
 #include <array>
 #include <cmath>
@@ -34,7 +34,6 @@
 #include <gtest/gtest.h>
 
 #include "cancellers/battery.h"
-#include "cancellers/howl_detector.h"
 #include "cancellers/loop_battery.h"
 #include "catenae/canceller.h"
 #include "catenae/howl_guard.h"
@@ -86,7 +85,7 @@ namespace {
 
 
     template <typename S, std::size_t Mics = 1>
-    using guard_of = catenae::howl_guard<S, Mics, catenae_test::mutap_detector<S>>;
+    using guard_of = catenae::howl_guard<S, Mics>;
 
     template <typename S>
     using spec_of = typename guard_of<S>::spec_type;
@@ -785,7 +784,7 @@ namespace {
         EXPECT_TRUE(made1(p.with_capped(true).with_cap_db(sample(0))).has_value());
         driver<sample> d(made<sample>());
         EXPECT_EQ(guard_of<sample>::microphones, 1u);
-        EXPECT_EQ(d.configuration().detector().hop(), k_hop);
+        EXPECT_EQ(d.configuration().detector().design().numbers().hop, k_hop);
         d.set(made<sample>(capped<sample>(-45.0)));
         d.tick1(sig::quiet, false);
         d.run1(4, sig::quiet, false);
@@ -1062,11 +1061,16 @@ namespace {
         auto high             = spec;
         high.detector.f_hi_hz = sample(30000); // past the rate's half: the detector's refusal
         EXPECT_EQ(guard::from_spec(high, sample(48000), k_hop).error(), status::out_of_range);
-        // the detector's hop and rate are the guard's
-        EXPECT_EQ(guard::from_spec(spec, sample(48000), 64).value().detector().hop(), 64u);
-        EXPECT_EQ(guard::from_spec(spec, sample(48000), 32).value().detector().hop(), 32u);
+        // the detector's rate is the guard's, and its hop: a detector whose type holds another refuses
+        EXPECT_EQ(guard::from_spec(spec, sample(48000), 64).value().detector().design().numbers().hop, 64u);
+        EXPECT_EQ(guard::from_spec(spec, sample(48000), 64).value().detector().design().numbers().rate, sample(48000));
+        EXPECT_EQ(guard::from_spec(spec, sample(48000), 32).error(), status::out_of_range);
+        using guard_32   = catenae::howl_guard<sample, 1, catenae::howl_detector<sample, 1, 32, 32>>;
+        const auto at_32 = guard_32::from_spec(guard_32::spec_type::defaults(), sample(48000), 32);
+        ASSERT_TRUE(at_32.has_value());
+        EXPECT_EQ(at_32->detector().design().numbers().hop, 32u);
         EXPECT_EQ(guard::from_spec(spec, sample(48000), 64).value().numbers().release_ticks, 1125u);
-        EXPECT_EQ(guard::from_spec(spec, sample(48000), 32).value().numbers().release_ticks, 2250u);
+        EXPECT_EQ(at_32->numbers().release_ticks, 2250u);
         // the table
         const guard                               g = made<sample>();
         const catenae::howl_guard_numbers<sample> n = g.numbers();
@@ -1084,7 +1088,29 @@ namespace {
             sample(0.97), sample(4),     sample(3),    225u,        1125u,      750u,      7500u,     3750u,
             7500u,        45000u,        42u,          22500u,      240u,       9600u,     3u,        false,
             true};
-        constexpr guard constant = guard::from_table(table, catenae_test::mutap_detector<sample>{});
+        constexpr catenae::howl_detector_numbers<sample> detector_table{sample(48000),
+                                                                        64u,
+                                                                        sample(-7.3219),
+                                                                        sample(-0.585),
+                                                                        sample(14),
+                                                                        sample(0.99584),
+                                                                        sample(0.99958),
+                                                                        16u,
+                                                                        sample(480),
+                                                                        sample(0.3),
+                                                                        sample(0.04),
+                                                                        sample(7.9433),
+                                                                        sample(144),
+                                                                        sample(20),
+                                                                        true,
+                                                                        sample(0.2512),
+                                                                        sample(316.23),
+                                                                        sample(7.9433),
+                                                                        sample(3.3e-4),
+                                                                        150u,
+                                                                        sample(0.99335),
+                                                                        sample(0.99834)};
+        constexpr guard constant = guard::from_table(table, guard::detector_type::from_table(detector_table));
         static_assert(constant.numbers().release_ticks == 1125u, "a table from_spec() would make is a constant");
         CATENAE_EXPECT_NO_CHECK(static_cast<void>(guard::from_table(n, g.detector())));
         const auto rejects = [&](const catenae::howl_guard_numbers<sample>& bad) {

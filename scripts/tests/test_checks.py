@@ -1107,7 +1107,7 @@ class ModelWithOpenSysML(Tree):
         path.write_text(path.read_text().replace("biquadKernel", "chain"))
         r = self.check()
         self.assertPasses(r)
-        self.assertIn("7 transitions, 4 messages, 7 variation points; 290 reported, 0 failures", r.stdout)
+        self.assertIn("7 transitions, 4 messages, 7 variation points; 291 reported, 0 failures", r.stdout)
 
     def test_a_part_s_notebook_is_checked_and_its_files_written(self):
         rf = "models/families/recursive_filters.sysml"

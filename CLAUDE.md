@@ -439,6 +439,25 @@ too: `examples/amplifier.h`, a reader's own amplifier whose level is a control o
 (`examples/amplifier_battery.cpp`, in the main image: the generic tests driven with a signal, the three control checks,
 a steady control against `gain` bit for bit, and the card's), `examples/tremolo.h` and
 `examples/writing_a_controlled_stage.cpp`, the C ABI's section, its notebook and the page, after Writing a stage.
+The key, a second audio signal a stage reads and does not output (a ducker's voice, a gate's
+kick), is designed in `docs/design/key.md`: the maintainer's K1 to K30 of 2026-12-11, over a
+throwaway sketch (`docs/sketches/key/`: a patch over the library, the keyed dynamics over its
+kernel, and their counts on four cores). It was audited the same day
+(`docs/audits/2026-12-11-key-design.md`, 6 major findings among 60; the lead's checks are
+`docs/sketches/key/audit/`), he took the record's seven choices as recommended (K31 to K37), and
+the design and its sketch are revised by them (`docs/audits/2026-12-11-key-design-response.md`).
+He decided it the same day: it is D65, *A key*, numbered when it lands (D63 is CA's, on its own
+branch), its four pull requests in CC's row, the detector first.
+Its first part is written: the detector. `catenae/detect.h` holds `detect::input<>`, the input
+itself, and `detect::input<F>`, a copy of it that a stage F has filtered; `compressor` and
+`expander` take a `Detect` and a `Chunk` (`compressor<S, Ch, Detect, Chunk>`), the default the stage
+they were, a filter held by value and run a chunk at a time over the input in `float`, `double`
+and Q4.27 and in place over a Q4.27 copy in q15 and q31, the audio never passing through it, and
+`holds_view` and `is_chain` following it; `agc`'s third argument takes the same form, a second type
+with the same bits. Its battery is an image of its own, `catenae_tests_detect` (the de-esser among
+its limits), with eleven compile-fail cases (`detect_*`, `control_in_detect_filter`); its
+requirements `requirements/detect.sdoc` and rows in the three stages'; the ratchet's de-esser
+(`deesser_f32`, `deesser_q31`) runs `examples/dynamics_tables.h`'s tables.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design
@@ -923,7 +942,7 @@ asynchronous converter's banks, `src/async_bank_*.cpp`, `tablegen.AsyncBanksAreT
 junction, mailbox and analyzer contract pages, the glossary, the card and requirement conventions),
 `requirements/` the StrictDoc documents of the requirements, `docs/design/` the design documents
 a stage is written from (`svf.md`, `fft_lengths.md`; `control.md`, D61's, its first part built;
-`oscillator.md`, its fourth step's, D62's),
+`oscillator.md`, its fourth step's, D62's; `key.md`, the key's, D65's),
 `docs/assumptions.md` (AOU-nnn) and `docs/deviations.md` (DEV-nnn); `.github/workflows/` CI
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).
 `docs/sketches/config-state/` is still throwaway evidence for the plan: none of the above

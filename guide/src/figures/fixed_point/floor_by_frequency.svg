@@ -4,7 +4,7 @@
 <!-- Drawn by notebooks/fixed_point.ipynb: scripts/notebooks.py execute fixed_point draws it again. -->
 <svg role="img" aria-labelledby="title desc" xmlns:xlink="http://www.w3.org/1999/xlink" width="587.27952pt" height="299.27952pt" viewBox="0 0 587.27952 299.27952" xmlns="http://www.w3.org/2000/svg" version="1.1">
  <title id="title">A high-pass section&#x27;s arithmetic floor by frequency, in float, q15 and q31</title>
- <desc id="desc">The error of a cookbook high-pass section, Q 0.7071, against the same rows run in double, for half-scale noise, from 1e-4 of the rate to 0.2. float&#x27;s floor rises as the frequency falls and the poles near the unit circle, from -158.4 dBFS rms at 0.2 to -82.6 at 20 Hz of 48 kHz and -67.0 at 1e-4. q15 stays at its output&#x27;s rounding, about -101, and make() refuses it below 1e-3; q31 stays at about -197 at every frequency.</desc>
+ <desc id="desc">The error of a cookbook high-pass section, Q 0.7071, against the same rows run in double, for half-scale noise, from 1e-4 of the rate to 0.2. float&#x27;s floor rises as the frequency falls and the poles near the unit circle, from -158.4 dBFS rms at 0.2 to -82.6 at 20 Hz of 48 kHz and -67.0 at 1e-4. q15 stays at its output&#x27;s rounding, about -101, and from_spec() refuses it below 1e-3; q31 stays at about -197 at every frequency.</desc>
  <defs>
   <style type="text/css">svg { --surface: #faf5ec; --ink: #2b1d14; --ink2: #6b5646; --base: #dccfbd; --grid: #ede4d6; --turquoise: #1e9a98; --terracotta: #c4522c; --plum: #7d4a9a; --ochre: #a87a0c; --sky: #2f6aa8; --tier1: #6dbdba; --tier2: #2f9f9c; --tier3: #1a7a78; --tier4: #0d5150; --turquoise-label: #037372; --terracotta-label: #b24219; --plum-label: #7d4a9a; --ochre-label: #866003; --sky-label: #2e69a7; --tier1-label: #1a7270; --tier2-label: #037371; --tier3-label: #0a7270; --tier4-label: #0d5150; }
   @media (prefers-color-scheme: dark) { svg { --surface: #1f1915; --ink: #f3ebdf; --ink2: #c4b29e; --base: #4a3d33; --grid: #2d2520; --turquoise: #22a39f; --terracotta: #e2724a; --plum: #8f62b8; --ochre: #c08c24; --sky: #5f9be0; --tier1: #14605f; --tier2: #1e9a98; --tier3: #5cc2bf; --tier4: #a3e0dd; --turquoise-label: #22a39f; --terracotta-label: #e2724a; --plum-label: #a779d1; --ochre-label: #c08c24; --sky-label: #5f9be0; --tier1-label: #539896; --tier2-label: #229c9a; --tier3-label: #5cc2bf; --tier4-label: #a3e0dd; } }</style>
@@ -568,7 +568,7 @@ L 578.63952 257.255243
 " style="fill: none; stroke: var(--base, #dccfbd); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
    </g>
    <g id="text_15">
-    <text style="font-size: 8.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; fill: var(--ink2, #6b5646)" transform="translate(57.367378 148.349172)">q15: make() refuses</text>
+    <text style="font-size: 8.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; fill: var(--ink2, #6b5646)" transform="translate(57.367378 148.349172)">q15: from_spec() refuses</text>
     <text style="font-size: 8.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; fill: var(--ink2, #6b5646)" transform="translate(57.367378 158.63384)">below 1e-3</text>
    </g>
    <g id="text_16">

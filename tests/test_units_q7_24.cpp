@@ -52,7 +52,7 @@ namespace {
         std::vector<std::int32_t> same(in.size());
         static_cast<void>(unity.run(st, ws, catenae::span<const std::int32_t>(in), catenae::span<std::int32_t>(same)));
         EXPECT_EQ(same, in);
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(gain<q7_24, 1>{3 * k_unity / 4, 64}));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(gain<q7_24, 1>{3 * k_unity / 4, 64}));
     }
 
 
@@ -91,7 +91,7 @@ namespace {
         EXPECT_EQ((convert<q4_27, q7_24, 1>::value(-3 * k_unity)), -3 * k_octave);
         EXPECT_EQ((convert<q4_27, q7_24, 1>::value(4)), 1) << "half a Q7.24 LSB: up";
         static_assert(!catenae::stage_traits<convert<q31, q7_24, 1>>::is_in_place, "two ports");
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(convert<q31, q7_24, 2>{}));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(convert<q31, q7_24, 2>{}));
     }
 
 

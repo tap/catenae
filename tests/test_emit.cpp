@@ -38,7 +38,7 @@ namespace {
         EXPECT_TRUE(catenae_test::reset_ignores_storage(e));
         EXPECT_TRUE(catenae_test::counts_are_exact(e));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(e, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(e));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(e));
         // Out of place over one input, in place over another: the generator's frames both times.
         const std::vector<float> expected = generator_test::run(ramp{1.0f, 0.25f}, 300);
         const std::vector<float> in       = catenae_test::input_for<ramp_emit>(300, 9);
@@ -103,7 +103,7 @@ namespace {
         EXPECT_TRUE(catenae_test::reset_ignores_storage(j));
         EXPECT_TRUE(catenae_test::counts_are_exact(j));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(j, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(j));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(j));
         const std::vector<float> generated = generator_test::run(ramp{1.0f, 0.25f}, 300);
         const std::vector<float> in        = catenae_test::input_for<overlay7>(300, 21);
         // Out of place at a chunk of 7, in place at the default chunk of 64: the same sums.

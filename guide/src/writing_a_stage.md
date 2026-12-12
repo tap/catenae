@@ -172,8 +172,8 @@ broke.
 - **`arrival_numbers_hold`** feeds the stage from reset, counts what comes out, and
   compares the count with the four published arrival numbers. With its second argument
   true, as here, they must be the tightest true values, not only bounds.
-- **`chunking_is_bit_exact`** feeds one input in one call and again in several random
-  divisions, calls of zero frames included, and requires bit-identical output. It catches
+- **`splitting_is_bit_exact`** feeds one input in one call and again in several random
+  splits, calls of zero frames included, and requires bit-identical output. It catches
   a stage whose result depends on how its caller's buffers fall.
 
 Every stage and chain in the library runs these tests, and yours is held to the same

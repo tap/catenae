@@ -344,18 +344,18 @@ namespace {
         const std::int64_t          attack  = design.numbers().attack;
         const std::int64_t          release = design.numbers().release;
         std::array<std::int64_t, 2> y{};
-        for (std::size_t chunk = 1; chunk < 60; ++chunk) {
-            std::vector<raw> x(2 * chunk);
+        for (std::size_t per_call = 1; per_call < 60; ++per_call) {
+            std::vector<raw> x(2 * per_call);
             for (raw& v : x) {
                 v = noise.next<raw>();
-                v = chunk % 5 == 0 ? static_cast<raw>(0) : v; // stretches of silence, so it releases
+                v = per_call % 5 == 0 ? static_cast<raw>(0) : v; // stretches of silence, so it releases
             }
             meter.analyze(st, catenae::span<const raw>(x));
             for (std::size_t i = 0; i < x.size(); ++i) {
                 y[i % 2] = detector_step<format>(y[i % 2], x[i], attack, release);
             }
-            EXPECT_EQ(st.level[0], y[0]) << chunk;
-            EXPECT_EQ(st.level[1], y[1]) << chunk;
+            EXPECT_EQ(st.level[0], y[0]) << per_call;
+            EXPECT_EQ(st.level[1], y[1]) << per_call;
         }
     }
 

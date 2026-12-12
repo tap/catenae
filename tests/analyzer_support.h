@@ -1,6 +1,6 @@
 /// @file analyzer_support.h
 /// @brief What the analyzers' batteries share: every result an analyzer completes, taken under
-/// any chunking, and the formats they are typed over.
+/// any split into calls, and the formats they are typed over.
 //
 // Copyright 2026 Timothy Place
 
@@ -46,7 +46,7 @@ namespace analyzer_test {
         std::vector<typename A::result_type> out;
         const std::size_t                    frames = in.size() / per_frame;
         const std::vector<std::size_t>       sizes =
-            largest == 0 ? std::vector<std::size_t>{frames} : catenae_test::chunks(frames, largest, seed);
+            largest == 0 ? std::vector<std::size_t>{frames} : catenae_test::splits(frames, largest, seed);
         std::size_t   at   = 0;
         std::uint32_t seen = 0;
         for (const std::size_t n : sizes) {

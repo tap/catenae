@@ -24,7 +24,7 @@ Each machine is the formula its card writes. Down, y[k] = 1/2 [A0(x[2k]) + A1(x[
 x[< 0] = 0, output k written as input 2k arrives, the odd input held in a latch, and the
 near-linear A0's input x[2(k - K)] read from a ring of K. Up, y[2n] = A0(x[n]) and y[2n + 1] =
 A1(x[n]), the gain of 2 included, and near-linear y[2n] = x[n - K]. Every channel alike, and the
-same bits for any chunking.
+same bits for any split into calls.
 <<<
 
 [REQUIREMENT]

@@ -29,23 +29,23 @@
 
 namespace stft_test {
 
-    using catenae_test::chunks;
     using catenae_test::driver;
     using catenae_test::fft_forward;
     using catenae_test::fft_inverse;
+    using catenae_test::splits;
 
     /// What a stage writes over `in`, in calls of 1 to `largest` frames (all at once for 0),
     /// from storage filled with garbage and reset.
     template <typename Stage>
-    std::vector<typename driver<Stage>::out_value>
-    run_chunked(const Stage& stage, const std::vector<typename driver<Stage>::value_type>& in, std::size_t largest,
-                std::uint32_t seed) {
+    std::vector<typename driver<Stage>::out_value> run_split(const Stage& stage,
+                                                             const std::vector<typename driver<Stage>::value_type>& in,
+                                                             std::size_t largest, std::uint32_t seed) {
         using driver_t           = driver<Stage>;
         auto              d      = std::make_unique<driver_t>(stage, static_cast<unsigned char>(0x5A));
         const std::size_t frames = in.size() / driver_t::in_channels;
         std::vector<typename driver_t::out_value> out;
         const std::vector<std::size_t>            sizes =
-            largest == 0 ? std::vector<std::size_t>{frames} : chunks(frames, largest, seed);
+            largest == 0 ? std::vector<std::size_t>{frames} : splits(frames, largest, seed);
         std::size_t from = 0;
         for (const std::size_t n : sizes) {
             d->run(in, from, n, out);
@@ -121,7 +121,7 @@ namespace stft_test {
         const auto        pair  = catenae::stft<T, N, Hop, 1>{w} | catenae::istft<T, N, Hop, 1>{w};
         const std::size_t delay = N - Hop;
         const auto        in    = analyzer_test::noise<T>(Hop * 40, 17);
-        const auto        out   = run_chunked(pair, in, 0, 0);
+        const auto        out   = run_split(pair, in, 0, 0);
         double            worst = 0.0;
         for (std::size_t m = delay; m < out.size(); ++m) {
             worst = std::fmax(worst, std::fabs(double(out[m]) - double(in[m - delay])));

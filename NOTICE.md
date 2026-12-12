@@ -12,6 +12,7 @@ record is where its origin lives.
 |---|---|---|
 | DspTap (`tap/DspTap`) | `b26a7db24137ba4c61896a39a831509a275f5bd4` (origin/main, 2026-11-23) | MIT, below |
 | SampleRateTap (`tap/SampleRateTap`) | `4496888e187dfe094e3e02537bc4a8dcb5ecb028` (origin/main, 2026-11-24) | MIT, below |
+| SampleRateTap (`tap/SampleRateTap`), its print edition | `4e120231bc8caafbd4fcd341b7d0dc73dcd1b0ad` (origin/main, 2026-11-25), `book/print/` alone | MIT, below |
 | DspTap (`tap/DspTap`), SampleRateTap's submodule pin | `4b30a02a15c25568b9931ab6385012fa147dc835` (2026-11-23) | MIT, below |
 | DspTap's spike branch (`tap/DspTap`, `ccr-ef01ff18-nxz8n4`) | `ec9b248072b5381aec2d724533186de6b50e7d2f` (2026-11-21), `include/tap/dsp/fft_fir.h` alone (PLAN.md section 12) | MIT, below |
 | TapTools (`tap/TapTools`) | `a2b22609cc8e4787c00c34d06cf6423d6c12e0a0` (origin/main, 2026-11-25), for the trial (`trial/`, PLAN.md section 10, CG) and two ideas of the state-variable filter (CS) | MIT, below |
@@ -116,6 +117,14 @@ own records (DspTap's `platform/README.md` and file headers) give that chain.
 | `tests/test_iir_quality.cpp`, `test_iir_saturation.cpp`, `test_iir_non_finite.cpp`, `test_iir_composition.cpp`, `test_iir_flush_to_zero.cpp`, `test_guard_band_quality.cpp`, `test_guard_band_saturation.cpp`, `test_guard_band_limits.cpp`, `test_iir_measure.h` | `rational/tests/test_iir_stage.cpp`, `test_iir_composition.cpp`, `test_guard_band.cpp`, with `tests/support/iir_signals.h` | The scenarios and their thresholds, each test's comment naming the test it carries, on catenae's `iir_halfband.h` and `guard_band.h` stages at the designs catenae carries (no designer: the tests of custom settings and of orders the rule rejects by search are not carried); `TheNearLinearDecimatorsDelayPathClearsItself` is new; smaller sweeps under an emulator |
 | `tests/test_rational_matrix_quality.h` and its four profiles' sources, `test_rational_low_band.cpp`, `test_rational_fixed_point.cpp`, `test_rational_saturation.cpp`, `test_rational_non_finite.cpp`, `test_rational_latency_and_gain.cpp`, `test_rational_quality.h` | `rational/tests/test_matrix.cpp`, `test_low_band.cpp`, `test_fixed_point.cpp`, `test_non_finite.cpp`, `test_stage.cpp`, `test_chain.cpp` | The scenarios and their thresholds, each test's comment naming the test it carries, on catenae's `rational` stages and `rational_chain`s; the matrix's tone battery runs in float as well as double and asserts a passband tone's images wherever they land; `FullScaleSineSaturatesNeverWraps` is new; the matrix and the stopband sweeps are compiled out under an emulator, the rest shorter there; a mixed ratio's structural zeros are held to their count, where the original checked each one's place |
 | `tests/test_bridge_matrix_quality.h` and its four profiles' sources | `rational/tests/test_matrix.cpp` (`Matrix.EveryRowMeets*`, `EveryRowStreamsExactlyAndPeaksAtItsLatency`, the 90 rows through `bridge`) | The same measurement over catenae's `bridge_chain`s, the rows `tests/support/bridge_matrix_rows.h`'s; in float as well as double, a passband tone's images read wherever they land; compiled out under an emulator |
+
+## Carried from SampleRateTap at `4e12023`
+
+| Here | There | What changed |
+|---|---|---|
+| `guide/print/build.sh` | `book/print/build.sh` | catenae's paths, title and banner, with no SPDX line (D33); the build under `build-docs/print`; pandoc told `--columns=1000`, so a pipe table's columns are sized by Typst and not by its separator's dashes; Typst's warnings, like mdBook's, fail the build |
+| `guide/print/backend.py` | `book/print/backend.py` | No parts, so no part headings; a chapter must stand beside `SUMMARY.md`; the figures copied with their folders and each SVG's CSS variables replaced by their fallbacks, which Typst does not read, in place of the flat copy of `src/img` |
+| `guide/print/template.typ` | `book/print/template.typ` | No part pages, the running head the chapter's alone; a table's figure breaks across pages; a figure as wide as the text, its caption smaller and unjustified |
 
 ## Carried from TapTools at `a2b2260`
 

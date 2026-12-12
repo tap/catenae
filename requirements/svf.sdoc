@@ -21,7 +21,7 @@ KIND: Promise
 WHEN: The stage is steady, in float or double.
 THEN: >>>
 It meets the stage contract: storage reset from garbage and from zero gives the same output, its
-counts are exact, its arrival numbers hold, and any chunking gives the same bits.
+counts are exact, its arrival numbers hold, and any split into calls gives the same bits.
 <<<
 
 [REQUIREMENT]
@@ -132,7 +132,7 @@ ones it is going to starts nothing, whatever its ramp.
 
 [REQUIREMENT]
 UID: CAT-SVF-012
-TITLE: A ramp in any chunking
+TITLE: A ramp in any split into calls
 KIND: Promise
 WHEN: A ramping stage's frames are cut into calls of any sizes, a cut inside the ramp and a design set mid-ramp included.
 THEN: The output is the same.
@@ -415,8 +415,8 @@ of ``unit::frequency``, a fraction of Nyquist, that moves every frame.
 <<<
 THEN: >>>
 It meets the stage contract: storage reset from garbage and from zero gives the same output, its
-counts are exact, its arrival numbers hold, and any chunking of the frames, with the control's
-values cut with them, gives the same bits; through a chain, by ``control<Stage,
+counts are exact, its arrival numbers hold, and any split into calls of the frames, with the
+control's values cut with them, gives the same bits; through a chain, by ``control<Stage,
 unit::frequency>(values)``, its output is the stage's own.
 <<<
 

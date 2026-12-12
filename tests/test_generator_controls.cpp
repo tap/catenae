@@ -124,7 +124,7 @@ namespace {
         EXPECT_TRUE(catenae_test::reset_ignores_storage(e, 1000, k_moving));
         EXPECT_TRUE(catenae_test::counts_are_exact(e, 2000, k_moving));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(e, true, 64, k_moving));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(e, 1500, k_moving));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(e, 1500, k_moving));
         EXPECT_TRUE(catenae_test::steady_control_is_its_design(e, k_steady,
                                                                catenae::emit<2, counted<2>>{counted<2>{2.5f}}, 0.0));
         EXPECT_TRUE(catenae_test::held_is_run_repeating(e, k_moving, k_rest));
@@ -157,7 +157,7 @@ namespace {
         EXPECT_TRUE(catenae_test::reset_ignores_storage(j, 1000, k_moving));
         EXPECT_TRUE(catenae_test::counts_are_exact(j, 2000, k_moving));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(j, true, 64, k_moving));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(j, 1500, k_moving));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(j, 1500, k_moving));
         EXPECT_TRUE(catenae_test::held_is_run_repeating(j, k_moving, k_rest));
         EXPECT_TRUE(catenae_test::wild_control_is_clamped(j, catenae_test::signals(wild), k_clamp));
         // A chunk of 7 does not divide 300 frames: each frame's level is still its own.

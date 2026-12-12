@@ -149,7 +149,7 @@ namespace {
         EXPECT_FLOAT_EQ(stage.flush_residue(), 0.0f);
         EXPECT_TRUE(catenae_test::counts_are_exact(stage));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(stage, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(stage));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(stage));
 
         // In a chain it composes as any stage does.
         constexpr auto strip = negate<2>{} | catenae::gain<float, 2>{0.5f, 0} | negate<2>{};
@@ -175,7 +175,7 @@ namespace {
         EXPECT_EQ(stage.outputs_for(late::state{}, 9), 9u);
         EXPECT_TRUE(catenae_test::counts_are_exact(stage));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(stage, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(stage));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(stage));
     }
 
     // The base is empty, and adds no byte.

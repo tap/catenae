@@ -23,7 +23,7 @@ namespace {
         EXPECT_TRUE(catenae_test::reset_ignores_storage(stage));
         EXPECT_TRUE(catenae_test::counts_are_exact(stage));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(stage, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(stage));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(stage));
     }
 
     // The card's arithmetic: y[n] = x[n] - x[n - 1], from a reset of all zero.

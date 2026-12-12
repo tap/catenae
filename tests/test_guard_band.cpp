@@ -34,9 +34,9 @@ namespace {
 
     constexpr double k_pi = 3.141592653589793;
 
-    /// x through the stage from rest in calls of `chunk` frames, in place when asked.
+    /// x through the stage from rest in calls of `per_call` frames, in place when asked.
     template <typename Stage, typename V>
-    std::vector<V> run_stage(const std::vector<V>& x, std::size_t chunk, bool in_place = false) {
+    std::vector<V> run_stage(const std::vector<V>& x, std::size_t per_call, bool in_place = false) {
         constexpr std::size_t ch = Stage::input_port::channels;
         const Stage           stage{};
         const auto            st = std::make_unique<typename Stage::state>();
@@ -46,7 +46,7 @@ namespace {
         std::vector<V>    io     = x;
         const std::size_t frames = x.size() / ch;
         for (std::size_t done = 0; done < frames;) {
-            const std::size_t n   = std::min(chunk, frames - done);
+            const std::size_t n   = std::min(per_call, frames - done);
             const V*          in  = in_place ? io.data() + done * ch : x.data() + done * ch;
             V*                out = in_place ? io.data() + done * ch : y.data() + done * ch;
             static_cast<void>(stage.run(*st, ws, catenae::span<const V>(in, n * ch), catenae::span<V>(out, n * ch)));
@@ -122,12 +122,12 @@ namespace {
                 want[2 * n + c] = y[n];
             }
         }
-        for (const std::size_t chunk : {std::size_t{1}, std::size_t{7}, std::size_t{64}, frames}) {
+        for (const std::size_t per_call : {std::size_t{1}, std::size_t{7}, std::size_t{64}, frames}) {
             for (const bool in_place : {false, true}) {
-                const std::vector<double> got = run_stage<stage>(x, chunk, in_place);
+                const std::vector<double> got = run_stage<stage>(x, per_call, in_place);
                 EXPECT_EQ(std::memcmp(got.data(), want.data(), got.size() * sizeof(double)), 0)
-                    << (Form == guard_phase::linear ? "FIR" : "Chebyshev") << " order " << stage::order
-                    << ", chunks of " << chunk << (in_place ? ", in place" : "");
+                    << (Form == guard_phase::linear ? "FIR" : "Chebyshev") << " order " << stage::order << ", calls of "
+                    << per_call << (in_place ? ", in place" : "");
             }
         }
     }
@@ -170,13 +170,14 @@ namespace {
         constexpr std::size_t frames = 500;
         const std::vector<v>  x      = noise<S>(frames * 2, 29);
         const std::vector<v>  want   = run_stage<shipped>(x, frames);
-        for (const std::size_t chunk : {std::size_t{1}, std::size_t{13}, frames}) {
-            EXPECT_EQ((run_stage<catenae::guard_band<S, 2, Kind, Profile, guard_phase::linear, 0>>(x, chunk)), want)
-                << "slack 0, chunks of " << chunk;
-            EXPECT_EQ((run_stage<catenae::guard_band<S, 2, Kind, Profile, guard_phase::linear, 1>>(x, chunk)), want)
-                << "slack 1, chunks of " << chunk;
-            EXPECT_EQ((run_stage<catenae::guard_band<S, 2, Kind, Profile, guard_phase::linear, 300>>(x, chunk)), want)
-                << "slack 300, chunks of " << chunk;
+        for (const std::size_t per_call : {std::size_t{1}, std::size_t{13}, frames}) {
+            EXPECT_EQ((run_stage<catenae::guard_band<S, 2, Kind, Profile, guard_phase::linear, 0>>(x, per_call)), want)
+                << "slack 0, calls of " << per_call;
+            EXPECT_EQ((run_stage<catenae::guard_band<S, 2, Kind, Profile, guard_phase::linear, 1>>(x, per_call)), want)
+                << "slack 1, calls of " << per_call;
+            EXPECT_EQ((run_stage<catenae::guard_band<S, 2, Kind, Profile, guard_phase::linear, 300>>(x, per_call)),
+                      want)
+                << "slack 300, calls of " << per_call;
         }
     }
 
@@ -186,7 +187,7 @@ namespace {
         EXPECT_TRUE(catenae_test::reset_ignores_storage(stage));
         EXPECT_TRUE(catenae_test::counts_are_exact(stage));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(stage, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(stage));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(stage));
     }
 
     // @relation(CAT-GUARD-BAND-001, scope=function)

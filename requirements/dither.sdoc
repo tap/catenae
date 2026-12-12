@@ -49,7 +49,7 @@ KIND: Promise
 WHEN: A dither is given a seed and reset, any number of times, and run in calls of any sizes.
 THEN: >>>
 The noise is a function of the seed alone: one seed gives one sequence after every reset, in any
-chunking; channels run their own generators, uncorrelated.
+split into calls; channels run their own generators, uncorrelated.
 <<<
 RATIONALE: >>>
 Channel c's generator starts at seed + c x 0x9E3779B9, 2^32 over the golden ratio, or at

@@ -129,16 +129,16 @@ namespace {
         std::vector<TypeParam> buffer = in;
         run(stage, again, buffer, buffer, 0, frames);
         EXPECT_EQ(std::memcmp(buffer.data(), want.data(), want.size() * sizeof(TypeParam)), 0);
-        // The generic tests: reset over any storage, the counts, the arrival numbers, any chunking.
+        // The generic tests: reset over any storage, the counts, the arrival numbers, any split into calls.
         const catenae::ramped_biquad<TypeParam, 2, 1> one(cookbook<TypeParam>(biquad_response::peaking, 0.05, 2.0, 6.0),
                                                           48);
         const catenae::ramped_butterworth<TypeParam, 3, 8> eighth(butterworth_at<TypeParam, 8>(0.2), 480);
         EXPECT_TRUE(catenae_test::reset_ignores_storage(one));
         EXPECT_TRUE(catenae_test::counts_are_exact(one));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(one, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(one));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(one));
         EXPECT_TRUE(catenae_test::reset_ignores_storage(eighth));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(eighth));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(eighth));
     }
 
     // Every frame of a ramp runs every channel through the rows the formula gives, and leaves them
@@ -237,7 +237,7 @@ namespace {
     }
 
     // @relation(CAT-RAMPED-BIQUAD-004, scope=function)
-    TYPED_TEST(ramped_biquad_formats, AnyChunkingIsTheSame) {
+    TYPED_TEST(ramped_biquad_formats, AnySplitIsTheSame) {
         constexpr std::size_t   ch      = 3;
         constexpr std::uint32_t length  = 200;
         constexpr std::size_t   before  = 150;
@@ -252,12 +252,12 @@ namespace {
             catenae::stage_traits<stage_t>::reset(stage, st);
             std::vector<TypeParam> out(in.size());
             std::size_t            at = 0;
-            for (const std::size_t n : catenae_test::chunks(before, largest, seed)) {
+            for (const std::size_t n : catenae_test::splits(before, largest, seed)) {
                 run(stage, st, in, out, at, n);
                 at += n;
             }
             stage.set_design(stage.design().with_filter(second));
-            for (const std::size_t n : catenae_test::chunks(after, largest, seed + 1)) {
+            for (const std::size_t n : catenae_test::splits(after, largest, seed + 1)) {
                 run(stage, st, in, out, at, n);
                 at += n;
             }

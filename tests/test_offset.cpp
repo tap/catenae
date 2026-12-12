@@ -96,10 +96,10 @@ namespace {
         EXPECT_TRUE(catenae_test::reset_ignores_storage(in_float));
         EXPECT_TRUE(catenae_test::counts_are_exact(in_float));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(in_float, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(in_float));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(in_q15));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(in_float));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(in_q15));
         EXPECT_TRUE(catenae_test::reset_ignores_storage(in_q7_24));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(in_q7_24));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(in_q7_24));
         static_assert(catenae::stage_traits<offset<double, 3>>::rests_at_zero, "no state");
         static_assert(offset<double, 3>::tail_frames() == 0, "no tail");
         // Other formats do not compile: tests/compile_fail/offset_format.cpp.

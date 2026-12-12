@@ -119,7 +119,7 @@ namespace {
             const generator           g{*made, 77u};
             constexpr std::size_t     frames = 20000;
             const std::vector<sample> out    = generator_test::run(g, frames);
-            EXPECT_EQ(generator_test::run(g, frames, {1, 0, 333, 64}), out) << "any chunking";
+            EXPECT_EQ(generator_test::run(g, frames, {1, 0, 333, 64}), out) << "any split into calls";
             EXPECT_EQ(generator_test::run(g, frames), out) << "one seed, one sequence";
             EXPECT_NE(generator_test::run(generator{*made, 78u}, frames), out);
             // The reference: each section in direct form, y = x - zero x1 + pole y1, in long double.

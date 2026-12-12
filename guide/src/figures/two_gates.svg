@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 448" role="img" aria-labelledby="t d" font-family="Inter, system-ui, -apple-system, 'Segoe UI', sans-serif">
 <!-- Copyright 2026 Timothy Place. Drawn by hand: guide/src/measuring.md. -->
 <title id="t">The ratchet and a ceiling, the two gates over every recorded number</title>
-<desc id="d">Two number lines. The ratchet: a workload's count is gated against its baseline in bench/baselines.json, and a count within 3 % of it either way passes; a count more than 3 % above fails as a regression, and a count more than 3 % below fails too, until the baseline is re-recorded. A ceiling: the strip's process uses 40 bytes of stack on the Cortex-M33, recorded in bench/ceilings.json with a ceiling of 48, the figure plus 3 % rounded up to 8 bytes; any figure up to the ceiling passes, however far it falls, and any figure above it fails. A figure of zero is its own ceiling. Under both, a CI run measures and uploads what it measured, the change that moves a number copies it into the record with the reason, and bench/README.md names the run.</desc>
+<desc id="d">Two number lines. The ratchet: a workload's count is gated against its baseline in bench/baselines.json, and a count within 3 % of it either way passes; a count more than 3 % above fails as a regression, and a count more than 3 % below fails too, until the baseline is re-recorded. A ceiling: the channel strip's process uses 40 bytes of stack on the Cortex-M33, recorded in bench/ceilings.json with a ceiling of 48, the figure plus 3 % rounded up to 8 bytes; any figure up to the ceiling passes, however far it falls, and any figure above it fails. A figure of zero is its own ceiling. Under both, a CI run measures and uploads what it measured, the change that moves a number copies it into the record with the reason, and bench/README.md names the run.</desc>
 <defs>
   <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
     <path class="arrowhead" d="M0,0 L8,4 L0,8 z"/>
@@ -66,7 +66,7 @@
 
 <!-- A ceiling -->
 <text class="name" x="60" y="218">A ceiling: a size or a stack, one-sided</text>
-<text class="small" x="60" y="234">The strip's process on the M33, its stack in bench/ceilings.json: 40 bytes recorded, a ceiling of 48</text>
+<text class="small" x="60" y="234">The channel strip's process on the M33, its stack in bench/ceilings.json: 40 bytes, a ceiling of 48</text>
 <rect class="pass" x="60" y="246" width="450" height="44"/>
 <rect class="fail" x="510" y="246" width="150" height="44"/>
 <text class="label" x="240" y="264" text-anchor="middle">passes,</text>
@@ -83,7 +83,7 @@
 <text class="small" x="514" y="310">48, the ceiling</text>
 <text class="small" x="660" y="310" text-anchor="end">64 bytes</text>
 <text class="note" x="60" y="332">The ceiling is the figure plus 3 %, rounded up to 8 bytes for a stack and 64 for a size.</text>
-<text class="note" x="60" y="348">A figure of zero is its own: catenae adds no start-up function to the strip, and one would fail.</text>
+<text class="note" x="60" y="348">A figure of zero is its own: catenae adds no start-up function to the channel strip, and one would fail.</text>
 
 <!-- The rule under both -->
 <text class="name" x="60" y="384">Under both: a number is copied, never typed</text>

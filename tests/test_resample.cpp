@@ -245,9 +245,9 @@ namespace {
         return y;
     }
 
-    /// The stage from reset over `x`, in calls of `chunk` frames.
+    /// The stage from reset over `x`, in calls of `per_call` frames.
     template <typename Stage, typename V>
-    std::vector<V> run_stage(const std::vector<V>& x, std::size_t chunk) {
+    std::vector<V> run_stage(const std::vector<V>& x, std::size_t per_call) {
         using g = geometry<Stage>;
         const Stage                  stage{};
         static typename Stage::state st;
@@ -258,7 +258,7 @@ namespace {
         std::size_t       done = 0;
         std::size_t       made = 0;
         while (done < frames) {
-            const std::size_t n    = std::min(chunk, frames - done);
+            const std::size_t n    = std::min(per_call, frames - done);
             const std::size_t outs = stage.outputs_for(st, n);
             made += stage.run(st, ws, catenae::span<const V>(x.data() + done * g::ch, n * g::ch),
                               catenae::span<V>(y.data() + made * g::ch, outs * g::ch));
@@ -285,11 +285,11 @@ namespace {
         constexpr std::size_t frames = 240;
         const std::vector<v>  x      = noise<S>(frames * Ch, 3u + Ratio::up * 7u + Ratio::down);
         const std::vector<v>  want   = by_formula<stage>(x);
-        for (const std::size_t chunk : {std::size_t{1}, std::size_t{7}, std::size_t{64}, frames}) {
-            const std::vector<v> got = run_stage<stage>(x, chunk);
+        for (const std::size_t per_call : {std::size_t{1}, std::size_t{7}, std::size_t{64}, frames}) {
+            const std::vector<v> got = run_stage<stage>(x, per_call);
             ASSERT_EQ(got.size(), want.size());
             ASSERT_EQ(std::memcmp(got.data(), want.data(), got.size() * sizeof(v)), 0)
-                << Ratio::up << "/" << Ratio::down << ", " << Ch << " channels, chunks of " << chunk;
+                << Ratio::up << "/" << Ratio::down << ", " << Ch << " channels, calls of " << per_call;
         }
     }
 
@@ -501,7 +501,7 @@ namespace {
         EXPECT_TRUE(catenae_test::reset_ignores_storage(stage)) << Ratio::up << "/" << Ratio::down;
         EXPECT_TRUE(catenae_test::counts_are_exact(stage)) << Ratio::up << "/" << Ratio::down;
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(stage, true)) << Ratio::up << "/" << Ratio::down;
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(stage)) << Ratio::up << "/" << Ratio::down;
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(stage)) << Ratio::up << "/" << Ratio::down;
     }
 
     // @relation(CAT-RESAMPLE-003, scope=function)
@@ -583,13 +583,13 @@ namespace {
         constexpr std::size_t frames = 700;
         const std::vector<v>  x      = noise<S>(frames * Ch, 11u + Ratio::up + Ratio::down);
         const std::vector<v>  want   = run_stage<shipped>(x, frames);
-        for (const std::size_t chunk : {std::size_t{1}, std::size_t{7}, std::size_t{64}, frames}) {
-            EXPECT_EQ(run_stage<none>(x, chunk), want)
-                << Ratio::up << "/" << Ratio::down << ", slack 0, chunks of " << chunk;
-            EXPECT_EQ(run_stage<one>(x, chunk), want)
-                << Ratio::up << "/" << Ratio::down << ", slack 1, chunks of " << chunk;
-            EXPECT_EQ(run_stage<wide>(x, chunk), want)
-                << Ratio::up << "/" << Ratio::down << ", slack 300, chunks of " << chunk;
+        for (const std::size_t per_call : {std::size_t{1}, std::size_t{7}, std::size_t{64}, frames}) {
+            EXPECT_EQ(run_stage<none>(x, per_call), want)
+                << Ratio::up << "/" << Ratio::down << ", slack 0, calls of " << per_call;
+            EXPECT_EQ(run_stage<one>(x, per_call), want)
+                << Ratio::up << "/" << Ratio::down << ", slack 1, calls of " << per_call;
+            EXPECT_EQ(run_stage<wide>(x, per_call), want)
+                << Ratio::up << "/" << Ratio::down << ", slack 300, calls of " << per_call;
         }
         // The slack is the state's only difference: 64 frames a line, every line of every channel.
         constexpr std::size_t lines = Ratio::up == 1 ? Ratio::down : 1;

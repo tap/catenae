@@ -236,7 +236,8 @@ def build(bld):
         features="cxx cxxprogram test",
         source=bld.path.ant_glob("tests/test_*.cpp")
         + ["tests/support/catenae_test/check_trap.cpp", "tests/support/catenae_test/floating_point.cpp",
-           "examples/difference_battery.cpp", "examples/spectral_gate_battery.cpp"],
+           "examples/amplifier_battery.cpp", "examples/difference_battery.cpp",
+           "examples/spectral_gate_battery.cpp"],
         includes=includes + ["tests/support", "tests/fixtures", "examples"],
         use=["catenae", "catenae_gtest_main", "catenae_gtest"],
         defines=["CATENAE_TEST_PROJECT_VERSION_MAJOR=" + major, "CATENAE_TEST_PROJECT_VERSION_MINOR=" + minor,
@@ -287,6 +288,7 @@ def build(bld):
         "threads_and_clocks": ["examples/threads_and_clocks.cpp"],
         "two_clocks": ["examples/two_clocks.cpp"],
         "voice": ["examples/voice.cpp"],
+        "writing_a_controlled_stage": ["examples/writing_a_controlled_stage.cpp"],
         "writing_a_stage": ["examples/writing_a_stage.cpp"],
         "run_time_graph": ["examples/run_time_graph_main.cpp", "examples/run_time_graph.cpp"],
     }

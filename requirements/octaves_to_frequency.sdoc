@@ -84,10 +84,10 @@ card what it does at 1.
 UID: CAT-OCTAVES-005
 TITLE: Monotone, and a stage of no memory
 KIND: Promise
-WHEN: ``octaves_to_frequency`` runs over rising o, in any chunks.
+WHEN: ``octaves_to_frequency`` runs over rising o, in any split into calls.
 THEN: >>>
 A result never falls as o rises, in every format, and the output is the same bit for bit whatever
-the chunks; it has no state, latency or tail, is not in place, and takes only float, double and
+the split; it has no state, latency or tail, is not in place, and takes only float, double and
 q7_24.
 <<<
 RATIONALE: >>>

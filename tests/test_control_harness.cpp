@@ -55,7 +55,7 @@ namespace {
         EXPECT_TRUE(catenae_test::reset_ignores_storage(stage, 1000, k_moving));
         EXPECT_TRUE(catenae_test::counts_are_exact(stage, 2000, k_moving));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(stage, true, 64, k_moving));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(stage, 1500, k_moving));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(stage, 1500, k_moving));
         EXPECT_TRUE(
             catenae_test::steady_control_is_its_design(stage, k_steady, catenae_fixtures::fixed_delay<2>{2.5f}, 0.0));
         EXPECT_TRUE(catenae_test::held_is_run_repeating(stage, k_moving, k_rest));
@@ -66,8 +66,8 @@ namespace {
 
 
     // @relation(CAT-CONTROL-009, scope=function)
-    TEST(control_harness, AnyChunkingFindsAStageThatReadsItsCallsCut) {
-        EXPECT_FALSE(catenae_test::chunking_is_bit_exact(swept<2, flaw::cut>{}, 1500, k_moving));
+    TEST(control_harness, AnySplitFindsAStageThatReadsItsCallsCut) {
+        EXPECT_FALSE(catenae_test::splitting_is_bit_exact(swept<2, flaw::cut>{}, 1500, k_moving));
     }
 
 
@@ -108,10 +108,10 @@ namespace {
     // @relation(CAT-CONTROL-009, scope=function)
     TEST(control_harness, EachFlawIsFoundByItsOwnCheckAlone) {
         EXPECT_TRUE(catenae_test::reset_ignores_storage(swept<2, flaw::cut>{}, 1000, k_moving));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(swept<2, flaw::scaled>{}, 1500, k_moving));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(swept<2, flaw::held_at_rest>{}, 1500, k_moving));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(swept<2, flaw::unclamped>{}, 1500, k_moving));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(swept<2, flaw::reset_reads>{}, 1500, k_moving));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(swept<2, flaw::scaled>{}, 1500, k_moving));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(swept<2, flaw::held_at_rest>{}, 1500, k_moving));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(swept<2, flaw::unclamped>{}, 1500, k_moving));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(swept<2, flaw::reset_reads>{}, 1500, k_moving));
         EXPECT_TRUE(catenae_test::reset_ignores_storage(catenae_fixtures::envelope<2, true>{}));
     }
 

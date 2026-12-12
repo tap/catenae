@@ -35,9 +35,9 @@ namespace {
     template <typename S, std::size_t Ch, std::uint32_t Up, typename Profile, std::uint32_t Divisor, iir_phase Phase>
     using halfband = catenae::iir_halfband<S, Ch, catenae::ratio_t<Up, Up == 2 ? 1 : 2>, Profile, Divisor, Phase>;
 
-    /// x through the stage from rest in calls of `chunk` frames.
+    /// x through the stage from rest in calls of `per_call` frames.
     template <typename Stage, typename V>
-    std::vector<V> run_stage(const std::vector<V>& x, std::size_t chunk) {
+    std::vector<V> run_stage(const std::vector<V>& x, std::size_t per_call) {
         constexpr std::size_t ch = Stage::input_port::channels;
         const Stage           stage{};
         const auto            st = std::make_unique<typename Stage::state>();
@@ -48,7 +48,7 @@ namespace {
         std::size_t       done = 0;
         std::size_t       made = 0;
         while (done < frames) {
-            const std::size_t n    = std::min(chunk, frames - done);
+            const std::size_t n    = std::min(per_call, frames - done);
             const std::size_t outs = Stage::outputs_for(*st, n);
             made += stage.run(*st, ws, catenae::span<const V>(x.data() + done * ch, n * ch),
                               catenae::span<V>(y.data() + made * ch, outs * ch));
@@ -176,12 +176,12 @@ namespace {
                 want[2 * n + c] = y[n];
             }
         }
-        for (const std::size_t chunk : {std::size_t{1}, std::size_t{7}, std::size_t{64}, frames}) {
-            const std::vector<double> got = run_stage<stage>(x, chunk);
+        for (const std::size_t per_call : {std::size_t{1}, std::size_t{7}, std::size_t{64}, frames}) {
+            const std::vector<double> got = run_stage<stage>(x, per_call);
             ASSERT_EQ(got.size(), want.size());
             EXPECT_EQ(std::memcmp(got.data(), want.data(), got.size() * sizeof(double)), 0)
                 << (Phase == iir_phase::near_linear ? "near-linear" : "nonlinear") << " " << Up << " d" << Divisor
-                << ", chunks of " << chunk;
+                << ", calls of " << per_call;
         }
     }
 
@@ -232,7 +232,7 @@ namespace {
         EXPECT_TRUE(catenae_test::reset_ignores_storage(stage));
         EXPECT_TRUE(catenae_test::counts_are_exact(stage));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(stage, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(stage));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(stage));
     }
 
     // @relation(CAT-IIR-HALFBAND-001, CAT-IIR-HALFBAND-002, scope=function)

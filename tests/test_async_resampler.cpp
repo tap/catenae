@@ -1,6 +1,6 @@
 /// @file test_async_resampler.cpp
-/// @brief The asynchronous converter's fractional resampler: chunking, the phase at rest, and a
-/// constant input (catenae/detail/async_resampler.h).
+/// @brief The asynchronous converter's fractional resampler: any split into calls and the chunk,
+/// the phase at rest, and a constant input (catenae/detail/async_resampler.h).
 //
 // Copyright 2026 Timothy Place
 

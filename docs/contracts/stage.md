@@ -109,7 +109,7 @@ and those of the bases for a frame-by-frame stage, @reqref{CAT-STAGE-016} and it
 @reqref{CAT-STAGE-018}, in `requirements/one_to_one.sdoc`. The battery checks four with its
 generic tests (`tests/support/catenae_test/harness.h`), which every stage and chain runs: the
 counts (@reqref{CAT-STAGE-009}), the arrival numbers (@reqref{CAT-STAGE-010}), a reset over any
-bytes (@reqref{CAT-STAGE-011}) and any chunking (@reqref{CAT-STAGE-012}). Each test proves
+bytes (@reqref{CAT-STAGE-011}) and any split into calls (@reqref{CAT-STAGE-012}). Each test proves
 itself on the fixture stages and on a stage broken in the one way it exists to find
 (`tests/test_harness.cpp`). A stage with controls is driven with them through each, and the
 control contract's checks are its own (@reqref{CAT-CONTROL-009}).

@@ -170,7 +170,7 @@ namespace {
         traits::reset(stage, *st);
         std::vector<V> y  = in_place ? x : std::vector<V>(x.size(), V{});
         std::size_t    at = 0;
-        for (const std::size_t n : catenae_test::chunks(x.size() / ch, 211, seed)) {
+        for (const std::size_t n : catenae_test::splits(x.size() / ch, 211, seed)) {
             const V* from = (in_place ? y.data() : x.data()) + at * ch;
             static_cast<void>(stage.run(*st, *ws, catenae::span<const V>(from, n * ch),
                                         catenae::span<V>(y.data() + at * ch, n * ch)));
@@ -301,11 +301,11 @@ namespace {
         EXPECT_TRUE(catenae_test::reset_ignores_storage(*c));
         EXPECT_TRUE(catenae_test::counts_are_exact(*c));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(*c, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(*c));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(*c));
         EXPECT_TRUE(catenae_test::reset_ignores_storage(*e));
         EXPECT_TRUE(catenae_test::counts_are_exact(*e));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(*e, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(*e));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(*e));
         // Silence in is silence out, whatever the filter holds.
         const auto x = programme<sample>(1000, 3);
         auto       y = x;

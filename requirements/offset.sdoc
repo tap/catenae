@@ -43,9 +43,9 @@ It is configured as every stage whose parameters can change is, by one design an
 UID: CAT-OFFSET-003
 TITLE: A stage of no memory
 KIND: Promise
-WHEN: An ``offset`` runs in any chunks, in place or from one buffer to another.
+WHEN: An ``offset`` runs in any split into calls, in place or from one buffer to another.
 THEN: >>>
-Its output is the same, bit for bit, whatever the chunks; it has no state, latency or tail, and it
+Its output is the same, bit for bit, whatever the split; it has no state, latency or tail, and it
 takes only float, double, q15, q31, Q4.27 and Q7.24.
 <<<
 RATIONALE: >>>

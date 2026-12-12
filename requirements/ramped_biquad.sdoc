@@ -66,7 +66,7 @@ design reports is true of it from that frame.
 
 [REQUIREMENT]
 UID: CAT-RAMPED-BIQUAD-004
-TITLE: Any chunking
+TITLE: Any split into calls
 KIND: Promise
 WHEN: The input is cut into calls of any sizes, a ramp that spans calls included.
 THEN: The output is the same.
@@ -210,9 +210,9 @@ TITLE: Stability while the rows move is not proven
 KIND: Limit
 WHEN: >>>
 In float or double, full-scale noise runs through ramps of 1 to 4,800 frames between unlike
-filters, each pair both ways: eight cookbook sections, of six responses, from 0.002 to 0.45 of the rate and of Q up to 20,
-and a Butterworth of order 8 between 0.01 and 0.4. A pair's noise is the same through its jump
-and through each of its ramps.
+filters, each pair both ways: eight cookbook sections, of six responses, from 0.002 to 0.45 of the
+rate and of Q up to 20, and a Butterworth of order 8 between 0.01 and 0.4. A pair's noise is the
+same through its jump and through each of its ramps.
 <<<
 THEN: >>>
 The output stays finite and below 256 full scales, where the filters' own largest is 4.3. Through

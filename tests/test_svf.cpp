@@ -118,9 +118,9 @@ namespace {
         EXPECT_TRUE(catenae_test::counts_are_exact(c));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(a, true));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(b, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(a));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(b));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(c));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(a));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(b));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(c));
         // It reports its design's numbers, and in a chain its latency is added as it is.
         EXPECT_EQ(a.latency().nominal, a.design().latency().nominal);
         EXPECT_EQ(a.latency().deviation, a.design().latency().deviation);
@@ -632,11 +632,11 @@ namespace {
         EXPECT_TRUE(catenae_test::bit_equal(quiet, want));
     }
 
-    // A ramping stage is chunk-invariant: any split of the frames gives the same bits, a split
+    // A ramping stage gives the same bits under any split of its frames into calls, a split
     // inside the ramp and a design set mid-ramp included.
     //
     // @relation(CAT-SVF-012, scope=function)
-    TYPED_TEST(svf_formats, ARampIsTheSameInAnyChunking) {
+    TYPED_TEST(svf_formats, ARampIsTheSameInAnySplit) {
         using sample                     = TypeParam;
         constexpr std::size_t     frames = 700;
         const auto                a = made<sample, 2>(spec<sample>(svf_response::lowpass, 0.01, 1.0, 0.0, 0.0, 0.3));
@@ -662,7 +662,7 @@ namespace {
                     continue;
                 }
                 std::size_t at = from;
-                for (const std::size_t n : catenae_test::chunks(count, 1 + seed * 5, seed)) {
+                for (const std::size_t n : catenae_test::splits(count, 1 + seed * 5, seed)) {
                     mine.run(in, at, n, out);
                     at += n;
                 }
@@ -671,7 +671,7 @@ namespace {
         };
         const std::vector<sample> whole = run_with(0);
         for (std::uint32_t seed = 1; seed < 8; ++seed) {
-            EXPECT_TRUE(catenae_test::bit_equal(whole, run_with(seed))) << "chunking pattern " << seed;
+            EXPECT_TRUE(catenae_test::bit_equal(whole, run_with(seed))) << "split pattern " << seed;
         }
     }
 
@@ -897,7 +897,7 @@ namespace {
         }
         static_cast<void>(mine.run(in));
         // The tail in buffers: a double's is up to 236,094 frames here, more than a bare-metal
-        // image's heap holds at once, and the stage is the same in any chunking.
+        // image's heap holds at once, and the stage is the same in any split into calls.
         const std::vector<S> zeros(4096, S{0});
         std::size_t          left = d.tail_frames();
         for (; left >= zeros.size(); left -= zeros.size()) {

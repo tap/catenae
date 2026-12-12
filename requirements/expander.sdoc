@@ -26,7 +26,7 @@ Each frame is multiplied by exp(-y), y the detector's value after the frame's re
 equations in order: r is the gain computer's reduction at the frame's level, at most the range; a
 fall in r sets y1 = r and restarts the hold; a rise waits out the hold, then
 y1 = aR y1 + (1 - aR) r; y = aA y + (1 - aA) y1; each value below 2^-64 nepers is taken as 0.
-Every channel takes the same gain, and the output is the same bits for any chunking.
+Every channel takes the same gain, and the output is the same bits for any split into calls.
 <<<
 
 [REQUIREMENT]

@@ -36,7 +36,8 @@ any sizes, a ramp that spans calls included.
 <<<
 THEN: >>>
 It is reached over the ramp's R frames, every coefficient as ``gain``'s level (CAT-GAIN-002):
-frame R applies the new matrix exactly, R = 0 jumps, and the output is the same for any chunking.
+frame R applies the new matrix exactly, R = 0 jumps, and the output is the same for any split into
+calls.
 <<<
 RATIONALE: >>>
 A matrix that jumps puts a step into its outputs, which is heard as a click; a ramp spreads the

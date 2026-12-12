@@ -103,7 +103,7 @@ namespace {
                 << "calls up to " << largest;
         }
         // As a tap's analyzer, the same, and the audio passes through.
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(catenae::tap<ch, ac>{}));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(catenae::tap<ch, ac>{}));
     }
 
     // @relation(CAT-CROSS-CORRELATION-001, scope=function)
@@ -135,7 +135,7 @@ namespace {
             EXPECT_TRUE(analyzer_test::same_results(analyzer_test::results_of(xc{}, in, largest, 3), expected))
                 << "calls up to " << largest;
         }
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(catenae::tap<ch, xc>{}));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(catenae::tap<ch, xc>{}));
     }
 
     // @relation(CAT-AUTOCORRELATION-002, CAT-CROSS-CORRELATION-002, scope=function)

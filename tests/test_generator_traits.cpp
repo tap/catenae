@@ -46,7 +46,7 @@ namespace {
     }
 
     // @relation(CAT-GENERATOR-003, scope=function)
-    TEST(generator_traits, WritesExactlyTheFramesAskedForInAnyChunking) {
+    TEST(generator_traits, WritesExactlyTheFramesAskedForInAnySplit) {
         const ramp               r{10.0f, 0.5f};
         const std::vector<float> whole = generator_test::run(r, 257);
         ASSERT_EQ(whole.size(), 2u * 257u);

@@ -16,7 +16,7 @@
 //                            and what n frames write from reset is outputs_from_rest(n)
 //   arrival_numbers_hold     input_group, max_shortfall, max_lead and output_quantum by
 //                            counting, and the law of section 3.2 for every divisor of the group
-//   chunking_is_bit_exact    any chunking of one input gives bit-identical output
+//   splitting_is_bit_exact    any split into calls of one input gives bit-identical output
 //
 // A stage with controls is driven with them: each check takes the signals the test gives, one
 // function from a frame's index to each control's value (`signals(...)`), so every check above
@@ -251,7 +251,7 @@ namespace catenae_test {
     }
 
     /// Call sizes from 0 to `largest` frames, summing to `total`.
-    inline std::vector<std::size_t> chunks(std::size_t total, std::size_t largest, std::uint32_t seed) {
+    inline std::vector<std::size_t> splits(std::size_t total, std::size_t largest, std::uint32_t seed) {
         signal                   s(seed);
         std::vector<std::size_t> sizes;
         std::size_t              done = 0;
@@ -275,7 +275,7 @@ namespace catenae_test {
     ::testing::AssertionResult reset_ignores_storage(const Stage& configuration, std::size_t frames = 1000,
                                                      const Signals& sig = Signals{}) {
         const auto                                     in    = input_for<Stage>(frames, 1);
-        const auto                                     sizes = chunks(frames, 97, 2);
+        const auto                                     sizes = splits(frames, 97, 2);
         std::vector<typename driver<Stage>::out_value> from_zero;
         driver<Stage, Signals>                         zero(configuration, 0x00, sig);
         std::size_t                                    at = 0;
@@ -309,7 +309,7 @@ namespace catenae_test {
         driver<Stage, Signals>                         d(configuration, 0, sig);
         std::size_t                                    at    = 0;
         std::size_t                                    total = 0;
-        for (const std::size_t n : chunks(frames, 150, 4)) {
+        for (const std::size_t n : splits(frames, 150, 4)) {
             for (std::size_t k = 0; k <= 40; ++k) {
                 const std::size_t need = configuration.frames_needed(d.current(), k);
                 if (configuration.outputs_for(d.current(), need) < k
@@ -416,7 +416,7 @@ namespace catenae_test {
         std::vector<typename driver<Stage>::out_value> out;
         driver<Stage, Signals>                         d(configuration, 0, sig);
         std::size_t                                    at = 0, quantum = 0;
-        for (const std::size_t n : chunks(horizon, 3 * catenae::stage_traits<Stage>::input_group + 1, 7)) {
+        for (const std::size_t n : splits(horizon, 3 * catenae::stage_traits<Stage>::input_group + 1, 7)) {
             quantum = std::gcd(quantum, d.run(in, at, n, out));
             at += n;
         }
@@ -496,13 +496,13 @@ namespace catenae_test {
         return ::testing::AssertionSuccess();
     }
 
-    /// Any chunking of one input gives bit-identical output.
+    /// Any split into calls of one input gives bit-identical output.
     template <typename Stage, typename Signals = no_controls>
-    ::testing::AssertionResult chunking_is_bit_exact(const Stage& configuration, std::size_t frames = 1500,
-                                                     const Signals& sig = Signals{}) {
+    ::testing::AssertionResult splitting_is_bit_exact(const Stage& configuration, std::size_t frames = 1500,
+                                                      const Signals& sig = Signals{}) {
         const auto                                     in = input_for<Stage>(frames, 8);
         std::vector<typename driver<Stage>::out_value> whole;
-        // Its own scope, so its state and workspace are gone before a chunked driver's: a 1920-frame
+        // Its own scope, so its state and workspace are gone before a split driver's: a 1920-frame
         // STFT pair's are 33 KB, and two at once pass the M4's and M33's 64 KB stack.
         {
             driver<Stage, Signals> once(configuration, 0, sig);
@@ -512,15 +512,15 @@ namespace catenae_test {
             std::vector<typename driver<Stage>::out_value> pieces;
             driver<Stage, Signals>                         d(configuration, 0, sig);
             std::size_t                                    at = 0;
-            for (const std::size_t n : chunks(frames, seed * 7, seed)) {
+            for (const std::size_t n : splits(frames, seed * 7, seed)) {
                 d.run(in, at, n, pieces);
                 at += n;
             }
-            // The whole call may hold back what a chunked one has written, or the reverse: compare
+            // The whole call may hold back what a split one has written, or the reverse: compare
             // what both wrote.
             const std::size_t common = std::min(whole.size(), pieces.size());
             if (std::memcmp(whole.data(), pieces.data(), common * sizeof(whole[0])) != 0) {
-                return ::testing::AssertionFailure() << "chunking pattern " << seed << " writes different output";
+                return ::testing::AssertionFailure() << "split pattern " << seed << " writes different output";
             }
         }
         return ::testing::AssertionSuccess();
@@ -570,7 +570,7 @@ namespace catenae_test {
         std::vector<typename driver<Stage>::out_value> out;
         driver<Stage, Signals>                         d(configuration, 0, sig);
         std::size_t                                    at = 0;
-        for (const std::size_t n : chunks(frames, largest, seed + 1)) {
+        for (const std::size_t n : splits(frames, largest, seed + 1)) {
             d.run(in, at, n, out);
             at += n;
         }

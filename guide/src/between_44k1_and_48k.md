@@ -26,7 +26,7 @@ The start-up is the cost that can be measured before any audio runs. Designing a
 1,023-tap low-pass at run time costs 12,708,776 instructions on the M33, which has no
 double-precision unit: `callmax_design_fir_f32_1023`, from
 [bench run 45866666441](https://github.com/tap/catenae/actions/runs/45866666441),
-recorded in `bench/README.md` under "What an FIR design's make() costs". The filter this
+recorded in `bench/README.md` under "What an FIR design's from_spec() costs". The filter this
 conversion needs at its economy profile is 6,080 taps, 160 phases of 38: about six times
 the length of the one measured. This reproduces the M33's counts:
 

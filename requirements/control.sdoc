@@ -135,8 +135,8 @@ TITLE: The harness drives a control
 KIND: Promise
 WHEN: The generic harness runs a stage with controls, given a function of a frame's index for each.
 THEN: >>>
-Every check it makes of a stage runs the stage with them, and five are a control's own: any
-chunking with controls that move every frame, a control that does not move against the stage the
+Every check it makes of a stage runs the stage with them, and five are a control's own: any split
+into calls with controls that move every frame, a control that does not move against the stage the
 test makes for its value, the held form against ``run`` repeating the last value, a control out
 of range or not a number against the control clamped, and a reset over garbage; and one is an
 event's, the split (CAT-STAGE-023). Each fails on a fixture broken in the one way it exists to

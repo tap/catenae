@@ -120,9 +120,9 @@ namespace {
         EXPECT_TRUE(catenae_test::reset_ignores_storage(f));
         EXPECT_TRUE(catenae_test::counts_are_exact(f));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(f, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(f));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(f));
         const catenae::oversample<2, catenae::delay<catenae::q15, 1, 3>> q{catenae::delay<catenae::q15, 1, 3>{}};
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(q));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(q));
         EXPECT_TRUE(catenae_test::counts_are_exact(q));
         // Its inner stage is reachable, and a | b keeps it one stage.
         static_assert(std::is_same<std::remove_cv_t<std::remove_reference_t<decltype(f.inner())>>,

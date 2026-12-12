@@ -383,11 +383,11 @@ namespace {
         EXPECT_TRUE(catenae_test::reset_ignores_storage(in_float));
         EXPECT_TRUE(catenae_test::counts_are_exact(in_float));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(in_float, true));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(in_float));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(in_double));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(in_float));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(in_double));
         EXPECT_TRUE(catenae_test::counts_are_exact(in_double));
         EXPECT_TRUE(catenae_test::reset_ignores_storage(in_q7_24));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(in_q7_24));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(in_q7_24));
         EXPECT_TRUE(catenae_test::counts_are_exact(in_q7_24));
         using fixed_stage = octaves_to_frequency<q7_24>;
         static_assert(std::is_same<catenae::stage_traits<fixed_stage>::input_port,

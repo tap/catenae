@@ -1,0 +1,111 @@
+[DOCUMENT]
+TITLE: residual_suppressor_design
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``residual_suppressor_design`` (``include/catenae/residual_suppressor_design.h``) promises: a
+residual suppressor's numbers, made from a spec in physical units by a designer in the stage's own
+type (``src/residual_suppressor_design.cpp``), or checked from a table. The spec's values are
+MuTap's at c6ce7a7 (``NOTICE.md``): its ``residual_suppressor``'s configuration and its
+``aec_chain_preset``'s. The numbers quoted are the ones the battery prints on the hosted Linux leg
+(GCC 13, glibc), ``build/tests/catenae_tests_suppressor``.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-DESIGN-001
+TITLE: The suppressor's defaults and its echo preset
+KIND: Promise
+WHEN: ``residual_suppressor_spec<S>::defaults(rate)`` or ``echo(rate, hop)`` is read.
+THEN: >>>
+``defaults`` is MuTap's suppressor at a calibration hop of 256 frames at 48 kHz: a floor of 40 dB,
+over-subtraction 1.2, the spectra smoothed by 0.95 with a coherence gate of 0.9, attack 0.98 and
+release 0.85 with a snap of 4, a low band's cap of 1.5 dB certified over 56 hops but no low band, the
+noise floor smoothed by 0.9 over windows of 128 hops at a bias of 4, the comfort noise on from
+MuTap's seed, and no guard, its activity ratio 16, its latch at 0.9 for 20 hops. ``echo`` is
+MuTap's ``aec_chain_preset``'s: the same with the low band below 300 Hz, the floor's bias
+4 + 0.8 (r - 1) held between 3 and 5.6, r the hop over the calibration hop, and a guard of 14 dB.
+<<<
+RATIONALE: >>>
+MuTap's chain is the suppressor this one carries; its preset is where a reader starts.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-DESIGN-002
+TITLE: Rescaled to the hop
+KIND: Promise
+WHEN: ``from_spec()`` designs a spec at ``Hop`` frames over a segment of ``AnalysisBlocks Hop``.
+THEN: >>>
+With r the hop in seconds, ``Hop`` over the rate, over the calibration hop: the spectra's, the gains'
+and the floor's smoothings are raised to r, and the floor's window and the low band's certification
+are each ``floor(n / r)`` and at least 8 hops; the guard's hold and the floor's bias are not
+rescaled. The levels are ``10^(-dB / 20)``, a guard of 0 dB a gain of 1, none. The low band's bins
+are one past its edge's at the segment, every bin where the edge is at or past Nyquist, none where it
+is 0. At the calibration hop nothing moves. In ``double`` this is MuTap's preset, field for field, at
+8 to 96 kHz and hops of 64 to 1024.
+<<<
+RATIONALE: >>>
+MuTap's preset rescales its numbers so that a time stays a time at any hop. MuTap computes in
+``double``, as the designer does in ``double``.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-DESIGN-003
+TITLE: The tail it counts
+KIND: Promise
+WHEN: ``from_spec()`` designs a spec.
+THEN: >>>
+``tail_hops`` is the segment's hops and the hops the comfort fill's floor takes to fall below 2^-40,
+from at most its bias times the segment's frames squared, by the floor's smoothing a hop: the hops
+that fall takes counted in ``double``, and at most two more. Without the comfort noise it is the
+segment's hops and one. At hop 256 it is 431 at 48 kHz and 151 at 16 kHz.
+<<<
+RATIONALE: >>>
+A segment of zeros leaves only the fill, whose floor decays by the smoothing; the count is the
+stage's tail, so it is an upper bound on the fall.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-DESIGN-004
+TITLE: What no design is made from
+KIND: Promise
+WHEN: >>>
+A spec's number is a NaN or an infinity, or its rate or its calibration hop is not above 0; or a
+number is outside the domain MuTap's ``validated()`` holds it to (a suppression not above 0 dB, an
+over-subtraction below 1, a smoothing, gate, attack or release not in [0, 1), a window or a hold of
+0, a bias not above 0, a snap below 0), a low band's edge, its cap or the guard's loss below 0, a
+ratio below 0, or a rescaled count passes 2^32 - 1.
+<<<
+THEN: >>>
+``from_spec()`` returns ``invalid_argument`` for the first, and ``out_of_range`` for the rest.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-DESIGN-005
+TITLE: A table
+KIND: Promise
+WHEN: ``from_table()`` is given numbers.
+THEN: >>>
+They are checked as ``from_spec()``'s result is, a low band's bins at most the segment's and a tail
+at least the segment's hops: numbers that fail do not initialise a constant, and at run time reach
+``check::table_rejected``; numbers that pass are the design, unchanged.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-DESIGN-006
+TITLE: In float
+KIND: Limit
+WHEN: ``from_spec()`` designs the echo preset in ``float`` at 8 to 96 kHz and hops of 64 to 1024.
+THEN: >>>
+Each smoothing and the floor's bias are within 10 units in the last place of MuTap's, made in
+``double`` and rounded, and each count is within 1: 4 units and 0 with glibc's ``powf``. The
+ratio of the hops is itself a ``float``, so the error grows with it.
+<<<
+RATIONALE: >>>
+A ``float`` design is made without one operation in ``double``, so that it links no software
+``double``. Pins are taken over designs given as tables, so no target's library moves one.
+<<<

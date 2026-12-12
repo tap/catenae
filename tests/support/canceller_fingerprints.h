@@ -10,8 +10,10 @@
 // over the corpus and the scenes tests/support/cancellers/fingerprint_corpus.h adds, printed
 // through MuTap's own classes by docs/sketches/cancellers/oracle/scenes.sh on 2026-12-10 (x86-64
 // Linux, GCC 13). `pem_afc` is MuTap's committed line too, over the residual alone as MuTap hashes
-// it, and the three prewhitened scenes its pem_afc's over the corpus, printed the same way. catenae's canceller writes
-// them bit for bit, its designs given as the tables those lines ran: the battery prints each as a "[ pin canceller ]"
+// it, and the three prewhitened scenes its pem_afc's over the corpus, printed the same way. `postfilter` and
+// `aec_chain` are MuTap's committed lines of its suppressor, over the corpus's residual and estimate, and of its
+// chain, the canceller and the suppressor with its receive guard. catenae's canceller and suppressor write them bit
+// for bit, their designs given as the tables those lines ran: the battery prints each as a "[ pin canceller ]"
 // line. A pin moves only in a change that means to move the numbers, its new value taken from the battery's own output.
 
 #ifndef CATENAE_TESTS_SUPPORT_CANCELLER_FINGERPRINTS_H
@@ -69,6 +71,14 @@ namespace catenae_test {
         /// of 1e-4, a window of 1024 frames and a warping of 0.5, hop 256 with 8 partitions.
         inline constexpr canceller_pin pin_pem_afc_warped{"pem_afc_warped", 0x9480af88f71bfef6ull,
                                                           0xf24d5d59685e98daull};
+
+        /// MuTap's suppressor at its echo preset, hop 256 and 48 kHz with a segment of 2048 frames
+        /// and no guard, over the corpus's residual and estimate: its send.
+        inline constexpr canceller_pin pin_postfilter{"postfilter", 0x7a557fc331550802ull, 0xe4182824ccf6ce13ull};
+
+        /// MuTap's chain at the same preset: the Kalman canceller's residual and estimate into the
+        /// suppressor with its receive guard of 14 dB: its send.
+        inline constexpr canceller_pin pin_aec_chain{"aec_chain", 0x561f957517fe5582ull, 0x3c7a88ed8683fa85ull};
 
     } // namespace cancellers
 

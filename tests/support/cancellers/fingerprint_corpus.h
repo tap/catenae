@@ -8,7 +8,9 @@
 // 24-bit uniform value, the far end a noise under a slow triangular sweep, the microphone a
 // three-tap echo of it with a near end every third stretch of 40 hops from hop 40 and a small
 // floor, each rounded once to float, and FNV-1a-64 over the raw bytes of what a canceller writes.
-// MuTap's own `fd_kalman` line is this corpus whole. Two scenes reach what that line does not: in
+// MuTap's own `fd_kalman` line is this corpus whole; its `postfilter` line is the pair a converged
+// canceller would hand a suppressor, the residual the microphone less 95 % of the echo and the
+// estimate the echo itself, each rounded once to float. Two scenes reach what that line does not: in
 // `narrowband` the far end is a sine of 16 frames' period, from a table of floats, in hops 100
 // to 349, so the narrowband guard trips and holds; and a scene at another hop runs the same
 // stream in hops of 128, where MuTap's preset turns the novelty discount and the decay prior on.
@@ -124,6 +126,8 @@ namespace catenae_test {
                     const double floor = 0.001 * m_floor.next();
                     m_x[i]             = static_cast<Sample>(static_cast<float>(far));
                     m_y[i]             = static_cast<Sample>(static_cast<float>(echo + near + floor));
+                    m_e[i]             = static_cast<Sample>(static_cast<float>(0.05 * echo + near + floor));
+                    m_yhat[i]          = static_cast<Sample>(static_cast<float>(echo));
                 }
             }
 
@@ -137,6 +141,16 @@ namespace catenae_test {
                 return m_y.data();
             }
 
+            /// A converged canceller's residual of the hop: the microphone less 95 % of its echo.
+            const Sample* e() const noexcept {
+                return m_e.data();
+            }
+
+            /// That canceller's estimate of the hop: the echo itself.
+            const Sample* yhat() const noexcept {
+                return m_yhat.data();
+            }
+
           private:
             static constexpr std::size_t k_history = 3 * corpus_hop / 2 + 1;
 
@@ -148,6 +162,8 @@ namespace catenae_test {
             double                         m_colored = 0.0;
             std::array<Sample, corpus_hop> m_x{};
             std::array<Sample, corpus_hop> m_y{};
+            std::array<Sample, corpus_hop> m_e{};
+            std::array<Sample, corpus_hop> m_yhat{};
         };
 
     } // namespace cancellers

@@ -442,6 +442,16 @@ catenae_add_gtest_executable(catenae_tests_feedback
         test_reverb_plate.cpp)
 target_include_directories(catenae_tests_feedback PRIVATE support fixtures)
 
+# The residual suppressor behind the canceller: its stage, its design, MuTap's two lines and its
+# guard. An image of its own.
+catenae_add_gtest_executable(catenae_tests_suppressor
+    SOURCES
+        support/catenae_test/check_trap.cpp
+        support/catenae_test/floating_point.cpp
+        test_residual_suppressor.cpp
+        test_residual_suppressor_design.cpp)
+target_include_directories(catenae_tests_suppressor PRIVATE support fixtures)
+
 # The cancellers' claims (CATENAE_BUILD_CLAIMS, the claims job alone): each a median over seed sets,
 # built from the same sources as the canceller image's canaries with CATENAE_TEST_CLAIMS defined.
 # The feedback claims are the closed loop's, the echo claims the open loop's.
@@ -711,6 +721,17 @@ if(NOT CMAKE_CROSSCOMPILING AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
              COMMAND "${CMAKE_COMMAND}" -DGENERATOR=$<TARGET_FILE:catenae_tablegen_control>
                      "-DCOMMITTED=${PROJECT_SOURCE_DIR}/include/catenae/detail/control_tables.h"
                      "-DWORK=${CMAKE_CURRENT_BINARY_DIR}" -P "${PROJECT_SOURCE_DIR}/tools/tablegen/check_control.cmake")
+    # The residual suppressor's windows: MuTap's symmetric Hann in glibc's cos and cosf, so the file
+    # is compared on x86-64 Linux alone, where MuTap's fingerprint lines were recorded.
+    add_executable(catenae_tablegen_suppressor_windows "${PROJECT_SOURCE_DIR}/tools/tablegen/suppressor_windows.cpp")
+    target_link_libraries(catenae_tablegen_suppressor_windows PRIVATE catenae_test_warnings catenae_contraction)
+    if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$")
+        add_test(NAME tablegen.SuppressorWindowsAreTheGeneratorsOutput
+                 COMMAND "${CMAKE_COMMAND}" -DGENERATOR=$<TARGET_FILE:catenae_tablegen_suppressor_windows>
+                         "-DCOMMITTED=${PROJECT_SOURCE_DIR}/src/suppressor_windows.cpp"
+                         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}"
+                         -P "${PROJECT_SOURCE_DIR}/tools/tablegen/check_suppressor_windows.cmake")
+    endif()
 endif()
 
 # What must not compile (tests/compile_fail) and what must and must not link (tests/link).

@@ -1,0 +1,191 @@
+[DOCUMENT]
+TITLE: residual_suppressor
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``residual_suppressor`` (``include/catenae/residual_suppressor.h``) promises: a segmented
+stage behind a canceller that suppresses the echo the canceller leaves, fills the noise floor where
+it cuts below it, and holds a loss on the send while the references are active and the echo has not
+been explained. It is MuTap's ``residual_suppressor`` and its ``aec_chain``'s receive guard at
+c6ce7a7 (``NOTICE.md``). The numbers quoted are the ones the battery prints on the hosted Linux leg
+(GCC 13, glibc), ``build/tests/catenae_tests_suppressor``.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-001
+TITLE: A segmented stage
+KIND: Promise
+WHEN: ``residual_suppressor<S, Refs, Mics, Hop, AnalysisBlocks>`` is formed in ``float`` or ``double``.
+THEN: >>>
+It is a stage of ratio 1:1 whose input is a canceller's output, ``Refs`` references, ``Mics``
+residuals and ``Mics`` estimates a frame, and whose output is a send a microphone. It takes a hop of
+``Hop`` frames at a time, holding up to ``Hop - 1`` and never ahead, and writes a hop whole: its
+arrival numbers are exact, a reset ignores what the storage held, and any split of its input gives
+the same bits.
+<<<
+RATIONALE: >>>
+It joins a canceller in a chain, ``canceller | residual_suppressor``, each joint proven when the
+chain's type is formed.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-002
+TITLE: Its configuration
+KIND: Promise
+WHEN: A suppressor is made from a design, or from a spec by ``from_spec()``, or given a design by ``set_design()``.
+THEN: >>>
+It is trivially copyable and at most 512 bytes; ``from_spec()`` is the suppressor of the design
+``from_spec()`` makes; a design set between calls applies from the hop the next call completes, the
+state as the old design left it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-003
+TITLE: Reset
+KIND: Promise
+WHEN: ``reset()`` is called.
+THEN: >>>
+The state is MuTap's at its start: segments and spectra at 0, each leakage 1, each gain at the floor,
+no minimum this window and 0 the window before's, so no fill until a window has passed, each
+microphone's noise from the design's seed, its guard at 1 and its latch off, the receive floor 0. A
+reset state runs as a fresh one, bit for bit.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-004
+TITLE: MuTap's postfilter line
+KIND: Promise
+WHEN: >>>
+The suppressor of one reference and one microphone at hop 256 and a segment of 2048, its design the
+echo preset at 48 kHz without a guard given as a table, takes the fingerprint corpus's residual and
+estimate.
+<<<
+THEN: >>>
+Its send is MuTap's ``postfilter`` line, bit for bit: ``7a557fc331550802`` in ``float`` and
+``e4182824ccf6ce13`` in ``double``, where the pins hold. The table is what ``from_spec()`` makes on
+the hosted Linux leg.
+<<<
+RATIONALE: >>>
+Every per-bin loop is compiled in the core at contraction off over the library's own transform, so
+the bits are a function of the input and the design.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-005
+TITLE: MuTap's chain
+KIND: Promise
+WHEN: >>>
+The Kalman canceller at MuTap's echo preset, hop 256 with 8 partitions, and the suppressor of the
+echo preset at 48 kHz with its guard of 14 dB, each given as a table, are chained and take the
+corpus's references and microphones.
+<<<
+THEN: >>>
+The chain's send is MuTap's ``aec_chain`` line, bit for bit: ``561f957517fe5582`` in ``float`` and
+``3c7a88ed8683fa85`` in ``double``, where the pins hold.
+<<<
+RATIONALE: >>>
+MuTap's chain is its canceller and its suppressor in one class; here they are two stages, and the
+guard is the suppressor's, reading its own explained ratio as MuTap's does.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-006
+TITLE: Its latency
+KIND: Promise
+WHEN: The latency is read, or the estimate is silent and the comfort noise off.
+THEN: >>>
+Its latency is ``Hop`` nominal with a deviation of ``Hop``, not exact: the gain filter's ``2 Hop``
+taps are its gains' zero-phase response centred at tap ``Hop``, tap 0 without a twin. With no
+estimate each gain opens to 1 and the send is the residual ``Hop`` frames late, within 1e-6 in
+``float`` and 1e-15 in ``double`` (9.69e-8 and 2.22e-16 measured).
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-007
+TITLE: Its tail
+KIND: Promise
+WHEN: Zeros follow an input within full scale.
+THEN: >>>
+After ``(tail_hops + 1) Hop - 1`` frames of them, ``tail_frames()`` and ``practical_tail_frames()``,
+the send is within ``flush_residue()``: 2^-20 with the comfort noise and 0 without. At hop 16, a
+segment of 64 frames and the defaults at their calibration hop, 5791 frames and 8.86e-9 measured,
+95 frames and 0.
+<<<
+RATIONALE: >>>
+The fill decays with the floor's power, whose fall the design counts from its bound; without it a
+segment of zeros gives zeros exactly.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-008
+TITLE: The receive guard
+KIND: Promise
+WHEN: The design's guard has a loss below 1.
+THEN: >>>
+Each hop a microphone's guard is not latched, its gain steps halfway to the loss while the references'
+hop power stands past the activity ratio times a floor that falls by 0.7 and rises by 0.999 a hop,
+and halfway to 1 otherwise, and its send is the unguarded send times that gain, bit for bit. Its latch
+counts the hops its explained ratio stands above the design's, back to 0 at any other; at the hold
+the guard latches and acts no more, so the send is the unguarded one. The references are read only
+while a microphone's guard is unlatched.
+<<<
+RATIONALE: >>>
+MuTap's chain holds a loss on the send until its suppressor has certified the echo explained, so that
+a canceller still converging does not pass the far end back.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-009
+TITLE: Each microphone its own
+KIND: Promise
+WHEN: A suppressor has more than one microphone.
+THEN: >>>
+Each microphone's send is what a suppressor of one writes on its residual and estimate with the
+references, its noise started from the design's seed as ``noise`` starts a channel's, so the same
+signal at two microphones is filled with different noise; the receive reading is shared.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-010
+TITLE: The flag
+KIND: Promise
+WHEN: A residual or an estimate is non-finite, or a reference while a guard acts.
+THEN: >>>
+That microphone's reading, or every microphone's for a reference, says so from its hop until reset;
+its send is non-finite from that hop, and another microphone's is untouched by a residual or an
+estimate.
+<<<
+RATIONALE: >>>
+MuTap's suppressor's smoothed spectra hold a NaN, as its canceller's filter does; the flag says
+where it entered.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-011
+TITLE: The readings
+KIND: Promise
+WHEN: ``reading(state)`` is read between calls.
+THEN: >>>
+Per microphone: the last hop's explained ratio, the estimate's windowed power over the microphone's
+summed over the bins (1 where the residual is silent, all but 0 where the estimate is), the guard's
+gain on the last hop it acted, its latch and the flag; the hops processed; whether the guard last
+read the references active. At reset they are 0, 1, off and off, 0 hops and inactive.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESIDUAL-SUPPRESSOR-012
+TITLE: What it refuses
+KIND: Promise
+WHEN: >>>
+``Refs`` or ``Mics`` is 0, ``Hop`` is not a power of two from 16 to 2048, ``AnalysisBlocks`` is not
+a power of two of 4 or more, the segment passes 8192 frames, or the suppressor is formed at q31.
+<<<
+THEN: >>>
+The type does not compile, with a message for each; at q31 the type and its stage contract compile,
+and its ``reset()`` and its design's ``from_spec()`` do not.
+<<<

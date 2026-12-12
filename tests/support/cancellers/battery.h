@@ -62,6 +62,17 @@ namespace catenae_test {
         }
 
 
+        /// MuTap's aec_chain_preset at hop 256 and 48 kHz: its canceller and its chain's latch and
+        /// rescues, as the oracle printed them; the narrowband guard in float alone.
+        template <typename S>
+        catenae::canceller_numbers<S> kalman_echo_256() {
+            const bool f = std::is_same<S, float>::value;
+            return {S(0.9998), S(0.9), S(10), S(1),   S(1e-12), S(0),  S(0),   S(0), f ? S(0.8) : S(0),
+                    187u,      true,   true,  S(0.9), 20u,      S(16), S(0.5), 24u,  375u,
+                    S(0.999),  S(2),   56u};
+        }
+
+
         /// MuTap's partitioned_fdaf at its defaults (fdaf.h at c6ce7a7): a step of 0.5, an absolute
         /// regularization of 1e-12 and a relative one of 1e-2, no power smoothing, the coherence
         /// smoothed by 0.95, no IPC control and no transient gate.

@@ -481,7 +481,8 @@ Its battery is `tests/test_keyed_dynamics.cpp` in `catenae_tests_detect`, over
 (`detect_key_*`, `agc_key_*`); its requirements CAT-DETECT-007 and 008, CAT-COMPRESSOR-013 to 016,
 CAT-EXPANDER-013 to 016 and CAT-AGC-068 to 070; the ratchet's rows the keyed compressor, expander
 and leveler in `float` and q31, the compressor in q15, the unkeyed `expander_q31` and the strip
-with its compressor keyed (`dynamics_main.cpp`, `agc_main.cpp`).
+with its compressor keyed (`dynamics_main.cpp`, `agc_main.cpp`), their baselines Bench run
+49009343411's.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design

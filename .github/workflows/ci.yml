@@ -760,8 +760,11 @@ jobs:
     # FFT's new lengths, whose constant tables add some 12 seconds to the core's compile and so
     # to each link test that builds it again, and on a slower runner, the build took 23 and the
     # battery 11, and it ran out of 35 in the report (run 47986160626, beside 19 for main in run
-    # 47954632030): it has 55.
-    timeout-minutes: 55
+    # 47954632030): it had 55. With several feeds and the residual suppressor (252 s more of tests),
+    # and on a runner where the build took 28.5 minutes and the tests both runs share 1.53 times as
+    # long, the battery took 1,530 s and the report ran out of 55 (run 49041672668, beside 31 in
+    # run 49005095280): it has 75.
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
 

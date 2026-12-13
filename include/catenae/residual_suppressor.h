@@ -38,7 +38,8 @@
 /// | Tail       | (`tail_hops` + 1) `Hop` - 1 frames, exact and practical, the design's; residue 2^-20 with the   |
 /// |            | comfort noise, for an input within full scale, and none without                                 |
 /// | Readings   | `reading(state)`: per microphone the explained ratio, the guard's gain, its latch and whether a |
-/// |            | hop's gains or the references' power went non-finite; the hops; whether receive was active      |
+/// |            | hop's residual, estimate or gains or the references' power went non-finite; the hops; whether   |
+/// |            | receive was active                                                                              |
 /// | Refuses    | a hop not a power of two from 16 to 2048, a segment not a power of two of 4 hops or more or     |
 /// |            | past 8192 frames, a segment the format's transform does not take                                |
 /// | Formats    | float and double; at q31 its contract compiles and its arithmetic does not                      |
@@ -69,7 +70,7 @@ struct residual_suppressor_microphone_reading {
     T    explained;  ///< the last hop's estimate power over its microphone power, over the segment
     T    guard;      ///< the receive guard's gain on the last hop it acted on; 1 before
     bool latched;    ///< whether the explained ratio has held above the design's for its hold
-    bool non_finite; ///< whether a hop's gains or the references' power went non-finite since reset
+    bool non_finite; ///< whether a hop's residual, estimate or gains or the references' power went non-finite
 };
 
 
@@ -93,7 +94,7 @@ namespace detail {
         std::uint32_t converge_count; ///< hops above the latch's ratio
         std::uint32_t noise;          ///< the comfort noise's word
         bool          latched;        ///< certified
-        bool          non_finite;     ///< a hop's gains went non-finite
+        bool          non_finite;     ///< a hop's residual, estimate or gains went non-finite
     };
 
     CATENAE_BEGIN_FFT_NAMESPACE
@@ -436,6 +437,9 @@ class residual_suppressor {
         forward(ws.plain.data(), ws);
         forward(ws.mic.data(), ws);
         forward(ws.echo.data(), ws);
+        // A non-finite residual or estimate reaches its windowed sum, the DC bin, whatever the gains'
+        // clamps then make of it: on Hexagon it does not reach the gains.
+        const bool spoiled = !detail::suppressor_finite(ws.plain[0].re) || !detail::suppressor_finite(ws.echo[0].re);
         const detail::suppressor_spectra<real> s = spectra(st, m);
         c.explained = detail::suppressor_estimate<real>(ws.mic.data(), ws.echo.data(), s, k_bins, n);
 
@@ -445,7 +449,7 @@ class residual_suppressor {
         detail::suppressor_taps<real>(ws.echo.data(), ws.mic.data(), k_n, Hop);
         forward(ws.mic.data(), ws);
         // A non-finite gain, leakage or estimator reaches every kept tap and so the DC bin.
-        c.non_finite = c.non_finite || !detail::suppressor_finite(ws.mic[0].re + power);
+        c.non_finite = c.non_finite || spoiled || !detail::suppressor_finite(ws.mic[0].re + power);
 
         detail::suppressor_apply<real>(ws.plain.data(), ws.mic.data(), s, c.noise, k_bins, n);
         inverse(ws.plain.data(), ws);

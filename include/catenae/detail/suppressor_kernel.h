@@ -94,7 +94,9 @@ namespace detail {
     template <typename T>
     T suppressor_guard_step(T guard, T target) noexcept;
 
-// The core's instantiations, declared so that no image instantiates its own.
+// The two formats compiled in src/residual_suppressor.cpp, declared so that no image instantiates
+// one of its own; nothing else is compiled.
+/// Each function above in T, declared (undefined after use).
 #define CATENAE_SUPPRESSOR_EXTERN(T)                                                                                   \
     extern template void suppressor_frames<T>(const T*, const T*, const T*, complex<T>*, complex<T>*, complex<T>*,     \
                                               std::size_t) noexcept;                                                   \

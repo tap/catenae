@@ -1737,6 +1737,14 @@ as MuTap's was. Where it differs from the above:*
   the other `float` figures at 16 kHz by up to 0.86 dB (the hangover's recovery by 1.0 s, 23.04 dB
   against 22.18; the others by 0.26 dB or less). Whether the counts are corrected is section 14's V.*
 - *MuTap's oracle (`mutap/fft.h`) calls `from_spec()` since D64 reached `AEC`.*
+- *A NaN on Hexagon.* Hexagon's clang 22.1.8 writes `x > 1 ? 1 : x` at -O2 and above as `sfmin(x,
+  1)`, which gives 1 for a NaN where C++ gives the NaN; at -O0 it keeps the NaN, as GCC 13 and Clang 18
+  on x86 do at -O3 (`docs/sketches/cancellers/hexagon/run.sh`). The suppressor's ratio and gain are
+  such clamps, so on Hexagon a NaN residual leaves its gains finite and its send non-finite through the
+  residual's own spectrum: the flag, which read the gains alone, missed it (CI run 49041672668). It
+  reads the residual's and the estimate's windowed sums, their spectra's DC bins, as well, so it is set
+  by its hop on every target, as CAT-RESIDUAL-SUPPRESSOR-010 asks. A clamp of that form anywhere else
+  meets the same rule on Hexagon.*
 
 *With the echo claims the claims are 154 tests, 1,052 s four at a time and some 4,200 s of processors
 on a host of four (`time ctest --test-dir build -L claims --parallel 4`), the 66 echo claims 186 s of

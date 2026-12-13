@@ -80,3 +80,40 @@ MuTap's run 48452292495, on 2026-12-10, with the scripts at `c0f447c`, on `ubunt
 20261129.29.1, four processors of an AMD EPYC 7763), printed: the battery 445 tests, 28 of them
 skipped, in 3,818 s, none over 300 s; the selection 136 tests in 2,764 s, its longest 434 s. The
 design's 11.5 gives the rest and what it means.
+
+## `feeds/`
+
+The design's 12.6: the rules for the novelty discount and the narrowband guard over several
+references. `rules.cpp` runs a Kalman canceller of two references and one microphone (the echo
+preset in `float` at 16 kHz, a hop of 128 frames and eight partitions) open loop for 30 s on five far
+ends: one talker's speech, held note or white noise through two far-room paths of 96 taps, the
+talker moving at 15 s; and a held note and speech on the two references, in either order. Each runs
+with neither statistic, the discount alone, the guard alone and both (`stats 0` to `3`), and prints
+each echo path's misalignment and the suppression each half second. `rules.patch` adds the two other
+rules to a copy of `canceller.h`: `CATENAE_EXPLORE_REF0`, reference 0's discount and guard for every
+reference; and `CATENAE_EXPLORE_PERREF`, a guard of each reference's own, which holds its
+reference's partitions by setting their discount to 0 and so acts only where the discount runs (its
+`stats 2` is `stats 0`). `run.sh` builds `rules.cpp` against the library and against the patched
+copy under each.
+
+```sh
+docs/sketches/cancellers/feeds/run.sh [build-dir] [work-dir]
+```
+
+On 2026-12-12, on x86-64 Linux with GCC 13.3.0 and a Release tree of this checkout, it took 2 min
+49 s and printed, of what the choice turned on:
+
+- The guard over two far ends (`stats 3`, the note on reference 0 and then on 1): speech's path at
+  -13.1 and -13.4 dB under the library's rules, and the suppression over the last 15 s 35 to 36 and
+  30 to 31 dB; under reference 0's, -13.4 and -32.7, the order deciding; under each reference's own,
+  -20.1 and -21.9, the note's path at +5.3 with the note on reference 0, and the suppression 17 to 22
+  dB, and 35 falling to 22.
+- The moving talker's note (`stats 3`): the library's suppression 15 dB in the half second after the
+  move and 40 from the next; reference 0's, 4 and then 3 for the 15 s left.
+- The discount alone (`stats 1`): speech's path at -30.2 and -30.8 dB under the library's rule and
+  -29.3 and -32.7 under reference 0's.
+- A stereo far end, under every rule: the paths at -4.0 and -6.4 dB on speech and -3.2 and -5.1 on
+  white noise.
+
+They are CAT-CANCELLER-051 to 055, to which `tests/test_canceller_references.cpp` holds the library;
+the design's 12.6 says what was chosen and why.

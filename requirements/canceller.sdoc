@@ -917,3 +917,181 @@ A' and D are what the guard reads: a held note must not pass for convergence, an
 show in D before the guard trusts the old one. With a duck of 0 dB the guard's gains are exactly 1,
 so the loop is MuTap's and the figures are the statistics' alone.
 <<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-051
+TITLE: Each reference's novelty discount
+KIND: Promise
+WHEN: A Kalman canceller of more than one reference runs the novelty discount.
+THEN: >>>
+Each reference's discount is of its own newest and previous spectra, smoothed in its own slots, and
+scales the gains of its own partitions alone; at one reference it is MuTap's. A silent reference
+leaves the canceller over the others what it is without it, bit for bit.
+<<<
+RATIONALE: >>>
+The discount asks whether a partition's input is new since the hop before, and a partition's input
+is its own reference's. Reference 0's discount for every reference, the other rule measured
+(``docs/sketches/cancellers/feeds/``), moved a path's identification by 3.4 dB with the order of the
+references (CAT-CANCELLER-054).
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-052
+TITLE: The narrowband guard over several references
+KIND: Promise
+WHEN: A Kalman canceller of more than one reference runs the narrowband guard.
+THEN: >>>
+The guard's concentration is of the references' power summed bin by bin, reference 0's first, and
+while it holds, adaptation holds for every reference; at one reference it is MuTap's expression. A
+silent reference leaves the canceller over the others what it is without it, bit for bit.
+<<<
+RATIONALE: >>>
+The diagonal update takes the references' partitions as more partitions of one filter, so the
+excitation the guard asks about is theirs together, whose power in a bin is the sum. Of the two
+other rules measured (``docs/sketches/cancellers/feeds/``), reference 0's guard sees no change on
+another reference (CAT-CANCELLER-053), and a guard of each reference's own, holding its partitions
+while the others adapt on the residual they share, left 17 to 22 dB of suppression over the last
+15 s with the note on reference 0, and 35 falling to 22 with it on reference 1, where the summed
+guard holds 35 to 36 and 30 to 31.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-053
+TITLE: The guard over two far ends
+KIND: Limit
+WHEN: >>>
+The echo preset in ``float`` at 16 kHz, a hop of 128 frames and eight partitions, of two references
+and one microphone, the paths 960 taps, runs 30 s of the sketch's far ends: a held note on one
+reference and speech on the other, in either order; and one talker's held note through two far-room
+paths of 96 taps, the talker moving at 15 s (``canceller_references``).
+<<<
+THEN: >>>
+Speech's path ends at -13.1 dB of misalignment with the note on reference 0 and -13.4 dB with it on
+reference 1, the note's path at +0.1 and -0.1 dB, and the suppression over the last 15 s is at least
+35 and 30 dB. The moving talker's suppression is 15 dB in the half second after the move and at
+least 40 dB from the next.
+<<<
+RATIONALE: >>>
+The guard holds both references while a note plays on either, the same whichever carries it; it
+costs speech's path, which reaches -30.8 and -33.0 dB without the two statistics. Under reference
+0's guard speech's path depended on the order, -13.4 and -32.7 dB, and the moving talker's
+suppression stayed at 3 to 4 dB for the 15 s left, reference 0's path not having moved.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-054
+TITLE: Each reference's discount, measured
+KIND: Limit
+WHEN: >>>
+The same canceller, the discount on and the guard off, runs the held note and speech in either
+order.
+<<<
+THEN: >>>
+Speech's path ends at -30.2 dB of misalignment with the note on reference 0 and -30.8 dB with it on
+reference 1, 0.6 dB apart.
+<<<
+RATIONALE: >>>
+Reference 0's discount for both references left -29.3 and -32.7 dB, 3.4 dB apart.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-055
+TITLE: A stereo far end without decorrelation
+KIND: Limit
+WHEN: >>>
+The same canceller, the echo preset, runs one talker's speech or white noise through two far-room
+paths, the talker moving at 15 s.
+<<<
+THEN: >>>
+The echo paths end at -4.0 and -6.4 dB of misalignment on speech and -3.2 and -5.1 dB on white noise.
+Speech's suppression, 48 dB before the move, is 11 dB in the half second after it, 46 by 5 s and 48
+by 6.5 s; white noise's, 55 to 57 dB before, is 9 after and 55 by 10 s.
+<<<
+RATIONALE: >>>
+One talker's references are correlated, so the paths are not unique (Sondhi, Morgan and Hall, IEEE
+Signal Processing Letters 2(8), 1995): the canceller cancels the echo of the talker where the talker
+stands and learns again when the talker moves. It is what decorrelating a stereo far end would
+address.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-056
+TITLE: The notch at a hop of 8 ms
+KIND: Limit
+WHEN: >>>
+The Kalman canceller alone at its echo preset, in double at 16 kHz, hop 128 over the cabin's 1024
+taps, runs 12 periods of the CSS at -16 dBm0 from reset; or the same with the novelty discount off
+and no decay of the prior.
+<<<
+THEN: >>>
+Its echo return loss is 15.67 dB by 0.6 s and 48.33 by 3 s, at least 12 and 40; without the
+discount and the decay it is 8.76 by 0.6 s, at most 15.
+<<<
+RATIONALE: >>>
+The CSS's voiced segment is a comb of 329 Hz that a segment of 8 ms resolves; the diagonal core
+spreads its rank-deficient solution across the partitions and its noise tracker absorbs the echo.
+The preset's discount and decay, on only for a hop of 6 to 12 ms, close the notch.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-057
+TITLE: G.168's convergence without the NLP
+KIND: Limit
+WHEN: >>>
+The Kalman canceller alone at the ITU chain's preset, in float or double, converges from reset on 33
+periods of the CSS at -16 dBm0 on the cabin at an ERL of 6 dB.
+<<<
+THEN: >>>
+Its combined loss is at least 12 dB to 50 ms and 20 dB from 1 to 10 s, and its residual from 10 to
+11.2 s is -75.21 dBm0 at 48 kHz and -86.79 in float and -86.81 in double at 16, at most -49.3, 6 dB
+under Figure 11's line.
+<<<
+RATIONALE: >>>
+G.168's test 2B, the canceller without the suppressor. MuTap's canceller, built here, measures -75.21
+and -86.80 in float and -75.21 and -86.81 in double. The float figure at 16 kHz is the float design's
+own, whose rescaled numbers there are not all MuTap's: given MuTap's, with the CSS converted whole, it
+is -86.80 (the cancellers' design, 12.7).
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-058
+TITLE: G.168's divergence in double talk
+KIND: Limit
+WHEN: >>>
+The Kalman canceller alone at the ITU chain's preset, in float or double, converged on 20 periods of
+the CSS at -16 dBm0 on the cabin, runs 12 periods with the near end's CSS at the far end's level and
+then 9 of single talk.
+<<<
+THEN: >>>
+Its residual from 1 to 2 s after the double talk is -62.60 dBm0 at 48 kHz and -60.45 in float and
+-60.29 in double at 16, at most -38.3, 5 dB over Figure 11's line.
+<<<
+RATIONALE: >>>
+G.168's test 3B, the harsh case, at its target. MuTap's canceller, built here, has no rescue and
+measures -62.60 and -67.00. This one's rescue reads its own ratio and at 16 kHz lifts once in the
+double talk and once after it, as MuTap's chain does on the same scene, and the residual stands 6.6
+dB higher.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-059
+TITLE: No rescue where nothing changes
+KIND: Limit
+WHEN: >>>
+The ITU chain, or its canceller alone, at 48 or 16 kHz in float or double, runs P.1110's AM-FM double
+talk at -1.7 and -25.7 dBPa, its send activation, hangover, noise fluctuation, comfort noise, noise
+pumping and convergence in noise, or G.168's convergence in noise, low near end and comfort noise's
+tracking.
+<<<
+THEN: >>>
+The canceller's rescues lift nothing.
+<<<
+RATIONALE: >>>
+MuTap's claim that its shadow comparator fires on none of the loud and quiet AM-FM and
+noise-pumping batteries at either rate, carried to every row whose path does not change. In the
+CSS's double talk at 16 kHz (G.168's 3B and 3C and the transfer function's row) a rescue does lift,
+once or twice a period, where MuTap's chain lifts on the same scenes
+(``docs/sketches/cancellers/oracle/rescue_fires.sh``); those rows print their counts, as do G.168's
+rows whose path changes and its tone's, where MuTap's chain fires as often
+(``docs/sketches/cancellers/oracle/itu_rows.sh``).
+<<<

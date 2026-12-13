@@ -17,7 +17,9 @@
 /// room with its microphones silent, so a caller opens it before a flush. `from_spec()` takes the delay in
 /// seconds and writes the loop period, B + d frames and `Forward`'s nominal latency, into the
 /// canceller's design for its guard's detector; `set_design()` writes it again. MuTap's
-/// `afc_chain.h`, carried at c6ce7a7 (NOTICE.md), its bus gain after the whole of `Forward`.
+/// `afc_chain.h`, carried at c6ce7a7 (NOTICE.md), its bus gain after the whole of `Forward`. Several
+/// feeds are several references: shifted alike they are one signal, whose sum the canceller finds and
+/// not each path, and shifted apart they hold less than one feed on music and a held note.
 ///
 /// | Contract   |                                                                                         |
 /// |------------|-----------------------------------------------------------------------------------------|
@@ -36,11 +38,11 @@
 /// | Refuses    | `invalid_argument`: a rate not above 0, a delay not finite or below 0; `out_of_range`:  |
 /// |            | a delay past `MaxDelay`; a table's delay past it, `check::table_rejected`               |
 /// | Formats    | the canceller's, float and double                                                       |
-/// | Limits     | the direct path's alignment, two microphones, the gain behind a plate, a shift's place  |
+/// | Limits     | the direct path's alignment, two microphones, a plate, a shift's place, several feeds   |
 ///
-/// Its requirements, @reqref{CAT-FEEDBACK-LOOP-001} to @reqref{CAT-FEEDBACK-LOOP-017}, are in
+/// Its requirements, @reqref{CAT-FEEDBACK-LOOP-001} to @reqref{CAT-FEEDBACK-LOOP-021}, are in
 /// `requirements/feedback_loop.sdoc`, its limits @reqref{CAT-FEEDBACK-LOOP-009} to
-/// @reqref{CAT-FEEDBACK-LOOP-017}.
+/// @reqref{CAT-FEEDBACK-LOOP-021}.
 //
 // Copyright 2026 Timothy Place
 

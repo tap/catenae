@@ -295,3 +295,109 @@ RATIONALE: >>>
 A microphone that hears the other's singer still converges on the shared reference. After a held
 note in phase at both microphones the estimate carries the closed loop's bias rather than the room.
 <<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-LOOP-018
+TITLE: Several feeds' stable gain
+KIND: Limit
+WHEN: >>>
+The battery's loop of several feeds runs around ``canceller<double, R, 1, 64, 16, kalman,
+speech_prewhitening<double>>`` at the feedback preset with no guard, at 48 kHz and a round trip of
+480 frames, its forward a mix of the residual into R feeds and a ``frequency_shifter`` on each, in
+the cabin's pair (its taps from 0 and from 256) or mt5 and mt9, in three scenes at unit mix: one feed
+playing the two paths' sum shifted by 2 Hz; two feeds both shifted by 2 Hz, alike; and two shifted by
+2 and -2 Hz, apart. Each converges for 20 s at the sum's exact limit less 3 dB, and its stable gain
+over that limit is bisected to 0.5 dB on 2 s probes of copies of the loop, and the same of a loop
+whose canceller holds 0; over five seed sets, on speech, music and the held note.
+<<<
+THEN: >>>
+Alike, two feeds' median stable gain is not under one feed's by more than 1 dB on speech and music
+and 1.5 dB on the held note, one feed's over 18 dB on speech and music and 10 on the held note (one
+feed +21.31 and +22.03 dB on speech, +20.95 and +22.03 on music, +13.05 and +16.64 on the held note,
+in the cabin and in mt5+mt9; alike +21.67 and +22.39, +21.31 and +22.39, +14.12 and +15.92). Apart,
+it is over 18 dB and not under one feed's by more than 1 dB on speech (+22.75 and +22.03); on music
+it is over 12 dB and at least 2 under one feed's (+17.00 and +14.84), and on the held note over 7
+and under one feed's (+11.97 and +9.45). With the canceller held at 0, the shifts apart hold at least
+1 dB more than one shift on every material (+3.70 and +2.98 against +1.19 on speech, +3.34 and +4.06
+against +0.83 and +1.55 on music, +4.06 and +3.70 against +1.55 on the held note).
+<<<
+RATIONALE: >>>
+Apart, the feeds are correlated without being alike, and the canceller's diagonal update, which
+takes each reference's partitions as more partitions of one filter, adds less to what the shifts
+hold than it adds to one shift: by the medians 6.5 and 9.7 dB less on music, 3.6 and 9.3 on the held
+note and 1.1 and 1.8 on speech. Alike, the feeds are one signal, and the canceller adds what it adds
+to one feed. Whether an update across the references recovers the difference is not measured here.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-LOOP-019
+TITLE: Several feeds' paths
+KIND: Limit
+WHEN: >>>
+The loops of CAT-FEEDBACK-LOOP-018 have converged, and each path's misalignment and that of the sum
+the mix plays are read from the true room over the taps the filter covers.
+<<<
+THEN: >>>
+Apart, each path's median misalignment is under -6 dB on speech (-8.25 and -7.82 in the cabin, -7.93
+and -8.51 in mt5+mt9) and under -4 dB on music (-6.67 and -5.49, -6.05 and -6.25), and on speech the
+sum's is under -6 dB (-8.12 and -8.53). Alike, the sum's is under -8 dB on speech (-9.77 and -10.20)
+and -6 on music (-8.71 and -7.51), and neither path's is under -4 dB (-2.18 to -3.14); one feed's is
+under -6 dB on music (-8.14 and -6.75). On the held note no median misalignment is under -1 dB (+1.01
+to +4.67).
+<<<
+RATIONALE: >>>
+Feeds shifted alike are one signal, so their paths are not unique (Sondhi, Morgan and Hall, IEEE
+Signal Processing Letters 2(8), 1995): the canceller finds the sum it hears. Shifted apart they
+differ by 4 Hz, which in 20 s tells the paths apart. A held note has too few frequencies to identify
+a path at all.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-LOOP-020
+TITLE: A change of the monitor mix
+KIND: Limit
+WHEN: >>>
+The loops of CAT-FEEDBACK-LOOP-018 run on speech at the sum's exact limit plus 6 dB, where the
+canceller alone holds the loop. The second feed's mix steps from 1 to 1/4, and a loop converged at
+1/4 steps back to 1; one feed's room changes the same way, its second path's part. The feedback the
+canceller leaves is measured over the second before, at its loudest 0.1 s in the two after, and over
+the last four of ten.
+<<<
+THEN: >>>
+No change howls in any set. By the medians, each change's loudest 0.1 s rises over the larger of the
+levels before and after by at most 10 dB and is back within 3 dB of it in 1.5 s at most: one feed's
+room +4.63 and +6.20 dB going down and +6.89 and +8.99 going up; alike +2.34 and +3.47 going down,
+at least 1, and +6.46 and +7.81 going up; apart -1.52 and -1.02 going down, at most 0.5, and +3.65
+and +2.82 going up; each back in 0.4 s at most.
+<<<
+RATIONALE: >>>
+A feed's mix is in its reference, so a canceller that knows each path follows a change of the mix
+at once, as the feeds apart do going down. Alike, the paths not known, the change is the failure of
+their non-uniqueness, and it is smaller and shorter than one feed's when the room itself changes as
+much.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-LOOP-021
+TITLE: Several feeds behind the NLMS core
+KIND: Limit
+WHEN: >>>
+The loops of CAT-FEEDBACK-LOOP-018 to 020 run with the NLMS core, MuTap's ``partitioned_fdaf`` at its
+defaults per hop, behind the same prewhitening.
+<<<
+THEN: >>>
+Every median stable gain is over 12 dB on speech (+13.41 to +16.28) and 5 dB on music and the held
+note (+6.22 to +14.84). Apart, it is at least 1.5 dB under one feed's on speech (+13.41 against
++16.28 and +15.92) and 4 dB on music (+6.58 and +6.22 against +14.12 and +13.05); on the held note
++6.22 and +6.58 against +10.89 and +10.17. No path is identified: every median misalignment is over
+-3 dB on speech (-1.55 to +0.41), -6 dB on music (-3.84 to -0.49) and -1 dB on the held note (+2.00
+to +8.34). No change of the monitor mix howls in any set, its median rise at most 5 dB (+3.10) and
+its recovery at most 0.5 s (0.10).
+<<<
+RATIONALE: >>>
+The NLMS core tracks the loop rather than identifying it, with one feed as with two. Its normalizer
+sums both references' power, so with two feeds alike on speech each path's update is half of one
+feed's and their sum the same, and the figures are one feed's to the digit in every set; its
+correlation gate's chance level counts both references' cells, so where that gate acts, on music and
+the held note, they differ.
+<<<

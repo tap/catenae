@@ -58,10 +58,12 @@ namespace detail {
     void canceller_novelty(const complex<T>* newest, const complex<T>* previous, complex<T>* numerator, T* denominator,
                            T* discount, std::size_t half, const canceller_numbers<T>& n) noexcept;
 
-    /// The narrowband guard's test of one hop: whether the reference's power is above the
-    /// regularization and its four largest bins hold more than `guard` of it.
+    /// The narrowband guard's test of one hop: whether the references' power, summed bin by bin
+    /// over the `refs` spectra `stride` apart from u, is above the regularization and its four
+    /// largest bins hold more than `guard` of it.
     template <typename T>
-    bool canceller_concentrated(const complex<T>* u, std::size_t half, T guard, T regularization) noexcept;
+    bool canceller_concentrated(const complex<T>* u, std::size_t stride, std::size_t refs, std::size_t half, T guard,
+                                T regularization) noexcept;
 
     /// y += a b, bin by bin.
     template <typename T>
@@ -165,7 +167,8 @@ namespace detail {
     extern template void canceller_reinflate<T>(T*, std::size_t, std::size_t, std::size_t, T, T) noexcept;             \
     extern template void canceller_novelty<T>(const complex<T>*, const complex<T>*, complex<T>*, T*, T*, std::size_t,  \
                                               const canceller_numbers<T>&) noexcept;                                   \
-    extern template bool canceller_concentrated<T>(const complex<T>*, std::size_t, T, T) noexcept;                     \
+    extern template bool canceller_concentrated<T>(const complex<T>*, std::size_t, std::size_t, std::size_t, T,        \
+                                                   T) noexcept;                                                        \
     extern template void canceller_mac<T>(complex<T>*, const complex<T>*, const complex<T>*, std::size_t) noexcept;    \
     extern template void canceller_floor<T>(T*, const T*, const complex<T>*, std::size_t,                              \
                                             const canceller_numbers<T>&) noexcept;                                     \

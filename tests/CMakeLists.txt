@@ -100,8 +100,11 @@ function(catenae_add_gtest_executable target)
         endif()
         # A claim's limit is 900 s: the longest ran 193 s four at a time on a host of four
         # processors, and the claims job's runner took up to 1.43 times as long on 12.3's
-        # (docs/design/cancellers.md 12.4).
-        if("claims" IN_LIST arg_LABELS)
+        # (docs/design/cancellers.md 12.4). A build under a sanitizer gives every test that limit:
+        # reverb_plate.WholeBusShiftHoldsMoreRunawayThanDryOnly takes 25.4 s natively, took 259.6 s
+        # under TSan four at a time (run 49005095280) and passed 300 s beside several feeds' rows
+        # (run 49031520026).
+        if("claims" IN_LIST arg_LABELS OR CMAKE_CXX_FLAGS MATCHES "-fsanitize=" OR CATENAE_REALTIME_SANITIZER)
             set(_props TIMEOUT 900)
         else()
             set(_props TIMEOUT 300)
@@ -418,18 +421,21 @@ catenae_add_gtest_executable(catenae_tests_canceller
         test_canceller_pem.cpp
         test_canceller_preset.cpp
         test_canceller_prewhitening.cpp
+        test_canceller_references.cpp
         test_canceller_rooms.cpp
         test_prewhitening.cpp)
 target_include_directories(catenae_tests_canceller PRIVATE support fixtures)
 
 # The loop and its guard: feedback_loop, the howl guard, the howl detector beside MuTap's carried into
 # the battery (support/cancellers/howl_detector.h), the guarded canceller's statistics, the plate the
-# battery writes from Dattorro's paper, the frequency shifter and a shift in the loop. An image of its own.
+# battery writes from Dattorro's paper, the frequency shifter, a shift in the loop and several feeds. An
+# image of its own.
 catenae_add_gtest_executable(catenae_tests_feedback
     SOURCES
         support/catenae_test/check_trap.cpp
         support/catenae_test/floating_point.cpp
         test_canceller_decorrelation.cpp
+        test_feedback_feeds.cpp
         test_feedback_loop.cpp
         test_frequency_shifter.cpp
         test_howl_detector.cpp
@@ -439,9 +445,27 @@ catenae_add_gtest_executable(catenae_tests_feedback
         test_reverb_plate.cpp)
 target_include_directories(catenae_tests_feedback PRIVATE support fixtures)
 
+# The residual suppressor behind the canceller: its stage, its design, MuTap's two lines and its
+# guard. An image of its own.
+catenae_add_gtest_executable(catenae_tests_suppressor
+    SOURCES
+        support/catenae_test/check_trap.cpp
+        support/catenae_test/floating_point.cpp
+        test_g168.cpp
+        test_itu_doubletalk.cpp
+        test_itu_dynamics.cpp
+        test_itu_echo.cpp
+        test_itu_float.cpp
+        test_itu_signals.cpp
+        test_residual_suppressor.cpp
+        test_residual_suppressor_design.cpp
+        test_suppressor_chain.cpp)
+target_include_directories(catenae_tests_suppressor PRIVATE support fixtures)
+
 # The cancellers' claims (CATENAE_BUILD_CLAIMS, the claims job alone): each a median over seed sets,
-# built from the same sources as the canceller image's canaries with CATENAE_TEST_CLAIMS defined.
-# The feedback claims are the closed loop's, the echo claims the open loop's.
+# or an ITU or G.168 row at 48 and 16 kHz, built from the same sources as the canaries with
+# CATENAE_TEST_CLAIMS defined. The feedback claims are the closed loop's, the echo claims the open
+# loop's and the suppressor's chain's.
 if(CATENAE_BUILD_CLAIMS)
     catenae_add_gtest_executable(catenae_tests_feedback_claims
         SOURCES
@@ -453,6 +477,7 @@ if(CATENAE_BUILD_CLAIMS)
             test_canceller_kalman_loop.cpp
             test_canceller_pem.cpp
             test_canceller_rooms.cpp
+            test_feedback_feeds.cpp
             test_feedback_loop.cpp
             test_howl_guard_loop.cpp
             test_howl_guard_statistics.cpp
@@ -460,7 +485,7 @@ if(CATENAE_BUILD_CLAIMS)
         LABELS claims)
     target_include_directories(catenae_tests_feedback_claims PRIVATE support fixtures)
     target_compile_definitions(catenae_tests_feedback_claims PRIVATE CATENAE_TEST_CLAIMS=1)
-    # The plate's and the shift's claims run their seed sets on up to four threads.
+    # The plate's, the shift's and the feeds' claims run their seed sets on up to four threads.
     if(Threads_FOUND)
         target_link_libraries(catenae_tests_feedback_claims PRIVATE Threads::Threads)
     endif()
@@ -470,6 +495,10 @@ if(CATENAE_BUILD_CLAIMS)
             support/catenae_test/floating_point.cpp
             test_canceller_echo.cpp
             test_canceller_preset.cpp
+            test_g168.cpp
+            test_itu_doubletalk.cpp
+            test_itu_dynamics.cpp
+            test_itu_echo.cpp
         LABELS claims)
     target_include_directories(catenae_tests_echo_claims PRIVATE support fixtures)
     target_compile_definitions(catenae_tests_echo_claims PRIVATE CATENAE_TEST_CLAIMS=1)
@@ -707,6 +736,17 @@ if(NOT CMAKE_CROSSCOMPILING AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
              COMMAND "${CMAKE_COMMAND}" -DGENERATOR=$<TARGET_FILE:catenae_tablegen_control>
                      "-DCOMMITTED=${PROJECT_SOURCE_DIR}/include/catenae/detail/control_tables.h"
                      "-DWORK=${CMAKE_CURRENT_BINARY_DIR}" -P "${PROJECT_SOURCE_DIR}/tools/tablegen/check_control.cmake")
+    # The residual suppressor's windows: MuTap's symmetric Hann in glibc's cos and cosf, so the file
+    # is compared on x86-64 Linux alone, where MuTap's fingerprint lines were recorded.
+    add_executable(catenae_tablegen_suppressor_windows "${PROJECT_SOURCE_DIR}/tools/tablegen/suppressor_windows.cpp")
+    target_link_libraries(catenae_tablegen_suppressor_windows PRIVATE catenae_test_warnings catenae_contraction)
+    if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$")
+        add_test(NAME tablegen.SuppressorWindowsAreTheGeneratorsOutput
+                 COMMAND "${CMAKE_COMMAND}" -DGENERATOR=$<TARGET_FILE:catenae_tablegen_suppressor_windows>
+                         "-DCOMMITTED=${PROJECT_SOURCE_DIR}/src/suppressor_windows.cpp"
+                         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}"
+                         -P "${PROJECT_SOURCE_DIR}/tools/tablegen/check_suppressor_windows.cmake")
+    endif()
 endif()
 
 # What must not compile (tests/compile_fail) and what must and must not link (tests/link).

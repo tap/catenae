@@ -103,6 +103,8 @@
 #include "catenae/ratio.h"
 #include "catenae/rational_chain.h"
 #include "catenae/resample.h"
+#include "catenae/residual_suppressor.h"
+#include "catenae/residual_suppressor_design.h"
 #include "catenae/rms_meter.h"
 #include "catenae/sample_format.h"
 #include "catenae/sample_traits.h"

@@ -65,8 +65,8 @@ int main() {
 
     // The voice reaches the ducker as late as the music does: its ceiling's look-ahead, beside a
     // high-pass whose delay at its passband is a small fraction of a frame.
-    const double voice_late = example::voice_path.latency().nominal;
-    const double music_late = example::music_bus.latency_before<example::ducker_t>().nominal;
+    const double voice_late = static_cast<double>(example::voice_path.latency().nominal);
+    const double music_late = static_cast<double>(example::music_bus.latency_before<example::ducker_t>().nominal);
     std::printf("the voice leaves %.2f frames late; the music reaches the ducker %.2f late\n", voice_late, music_late);
     ok = ok && std::fabs(voice_late - music_late) < 0.5;
 

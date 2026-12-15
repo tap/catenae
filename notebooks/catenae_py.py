@@ -59,6 +59,7 @@ STATUS = {
     8: "null",
     9: "too_long",
     10: "control_length",
+    11: "key_length",
 }
 DESIGN_REASONS = {"invalid_argument", "out_of_range", "unsupported"}
 

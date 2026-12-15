@@ -555,7 +555,10 @@ catenae_add_probe(svf_control probe/svf_control_probe.cpp)
 # D62's: a voice, a synced saw under a frequency control from a phasor, and a free pulse, in
 # float, their designs constants.
 catenae_add_probe(oscillator probe/oscillator_probe.cpp)
-foreach(_probe IN ITEMS rational iir bridge iir_thirdband svf_float_designer svf svf_control)
+# D65's: examples/ducking.h's voice, de-essed through a high-pass, and the music ducked by it, its
+# key, in float, their designs the example's tables.
+catenae_add_probe(key probe/key_probe.cpp)
+foreach(_probe IN ITEMS rational iir bridge iir_thirdband svf_float_designer svf svf_control key)
     target_include_directories(catenae_probe_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
     target_include_directories(catenae_stack_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
     target_link_libraries(catenae_probe_${_probe} PRIVATE catenae::trap_handler) # as the workloads above
@@ -674,6 +677,9 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
     add_test(NAME link_gate.SvfControlImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_svf_control>)
+    add_test(NAME link_gate.KeyImageHasNoSoftwareDouble
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
+                     $<TARGET_FILE:catenae_probe_key>)
     # CAT-OSCILLATOR-017: a float voice whose designs are constants links no software double; an
     # oscillator whose design is made at run time links what realises its frequency, where double
     # is software.

@@ -178,17 +178,13 @@ namespace catenae_test {
                     catenae::residual_suppressor_spec<S>::echo(static_cast<S>(fs), Hop));
                 EXPECT_TRUE(c.has_value() && s.has_value()) << fs;
                 chain_numbers<S> n{c->numbers(), s->numbers()};
-#if defined(CATENAE_TEST_ITU_MUTAP_COUNTS) || defined(CATENAE_TEST_ITU_MUTAP_NUMBERS)
-                // In float at 16 kHz and a hop of 256 the designers' ratio of the hops is 3.0000002,
-                // and four numbers are not MuTap's preset's: these set them as MuTap's, the two
-                // counts alone or with the two factors (the cancellers' design, 12.7 and its V).
-                if (std::is_same<S, float>::value && Hop == 256 && fs < 20000.0) {
-                    n.canceller.rescue_hold     = 8;
-                    n.canceller.rescue_cooldown = 125;
 #if defined(CATENAE_TEST_ITU_MUTAP_NUMBERS)
+                // In float at 16 kHz and a hop of 256 the designers' ratio of the hops is 3.0000002,
+                // and two factors raised to it are not MuTap's preset's: these set them as MuTap's.
+                // The counts the slack takes as MuTap's (the cancellers' design, 12.7 and its V).
+                if (std::is_same<S, float>::value && Hop == 256 && fs < 20000.0) {
                     n.canceller.noise_smoothing = static_cast<S>(0x1.753f7cp-1);
                     n.suppressor.gain_release   = static_cast<S>(0x1.3a6e9ap-1);
-#endif
                 }
 #endif
                 return n;

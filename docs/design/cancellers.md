@@ -1707,7 +1707,7 @@ as MuTap's was. Where it differs from the above:*
   at 16 kHz of -115 dBm0 to -105, and test 12's phase B at 16 kHz of -78 to -67
   (CAT-RESIDUAL-SUPPRESSOR-037 and 047). On every other row where either lifts, G.168's infinite ERL,
   its swings of the path, its tone and 3C and P.340's transfer row, the canceller lifts as often as
-  MuTap's chain fires, scene by scene and in both formats but `float`'s 3C (below): `itu_rows.sh`
+  MuTap's chain fires, scene by scene and in both formats, `float`'s 3C since V (below): `itu_rows.sh`
   prints MuTap's fires and the rows the canceller's lifts. At 48 kHz each of those rows' figures is
   MuTap's; at 16 kHz, in `double`, the infinite ERL's loss is 48.03 dB where MuTap's is 46.79, the
   swings' worst return -57.71 dBm0 against -57.53, the tone's residual -107.59 against -104.11 and the
@@ -1726,16 +1726,21 @@ as MuTap's was. Where it differs from the above:*
 - *The `float` designs at 16 kHz.* The designers work in the stage's type (12.1), and in `float` the
   ratio of a hop of 256 at 16 kHz to the calibration hop, 256 frames at 48 kHz, is 3.0000002
   (0x1.800002p+1), where MuTap's preset forms it in `double` and gets 3. A count rescaled by it and
-  truncated falls a hop short, the rescue's hold 7 hops where MuTap's is 8 and its cooldown 124 where
-  MuTap's is 125; and the near-end smoothing and the gain's release, factors raised to it, stand 2 ulps
-  and 1 below MuTap's, whose preset raises `double`'s 0.9 and 0.85 and rounds. Every other number of the
-  two designs is MuTap's, at both rates and in both formats (`preset_numbers.sh`). Given MuTap's four
-  numbers (`WHOLE=1 NUMBERS=all itu_rows.sh`), the `float` rows at 16 kHz print MuTap's figures but
-  where the rescue's ratio moves them, as `double`'s do; given its two counts alone (`NUMBERS=counts`),
-  3C lifts four times as MuTap's chain fires, where the hold
-  of 7 lifts five and its worst peak is -22.14 dBm0 against MuTap's -22.08, and the factors' ulps move
-  the other `float` figures at 16 kHz by up to 0.86 dB (the hangover's recovery by 1.0 s, 23.04 dB
-  against 22.18; the others by 0.26 dB or less). Whether the counts are corrected is section 14's V.*
+  truncated fell a hop short, the rescue's hold 7 hops where MuTap's is 8 and its cooldown 124 where
+  MuTap's is 125, and 3C lifted five times where MuTap's chain fires four, its worst peak -22.14 dBm0
+  against MuTap's -22.08. By section 14's V, chosen after 12.7 and made in a change of its own, a
+  `float` count whose quotient lies within 64 units in its last place below a whole number is that
+  number, in both designers: the counts are MuTap's at every geometry their batteries run, 8 to 96 kHz
+  and hops of 64 to 1024, and no number moves at 48 kHz or in `double` (CAT-CANCELLER-DESIGN-002 and
+  007, CAT-RESIDUAL-SUPPRESSOR-DESIGN-002 and 006). The near-end smoothing and the gain's release,
+  factors raised to the ratio, stand 2 ulps and 1 below MuTap's, whose preset raises `double`'s 0.9
+  and 0.85 and rounds; every other number of the two designs is MuTap's, at both rates and in both
+  formats (`preset_numbers.sh`). Given MuTap's two factors too (`WHOLE=1 NUMBERS=all itu_rows.sh`),
+  the `float` rows at 16 kHz print MuTap's figures but where the rescue's ratio moves them, as
+  `double`'s do; with the designs' own (`WHOLE=1`), 3C lifts four times as MuTap's chain fires and its
+  worst peak is MuTap's -22.08 dBm0, and the factors' ulps move the other `float` figures at 16 kHz by
+  up to 0.86 dB (the hangover's recovery by 1.0 s, 23.04 dB against 22.18; the others by 0.26 dB or
+  less).*
 - *MuTap's oracle (`mutap/fft.h`) calls `from_spec()` since D64 reached `AEC`.*
 - *A NaN on Hexagon.* Hexagon's clang 22.1.8 writes `x > 1 ? 1 : x` at -O2 and above as `sfmin(x,
   1)`, which gives 1 for a NaN where C++ gives the NaN; at -O0 it keeps the NaN, as GCC 13 and Clang 18
@@ -1751,8 +1756,8 @@ on a host of four (`time ctest --test-dir build -L claims --parallel 4`), the 66
 it and the longest still `claims.feedback_feeds.KalmanOnSpeech`, 340 s, within a claim's 900. The
 canaries in `catenae_tests_suppressor` are 140 tests, 81 s on the host, and the M55's selection of
 them, `catenae_tests_suppressor_emulated`, 42 tests in 9.49 s under QEMU (`ctest --test-dir build-m55
--R suppressor_emulated`). No stop of section 15 was reached; the float designs' counts are section
-14's V.*
+-R suppressor_emulated`). No stop of section 15 was reached; the float designs' counts were section
+14's V, corrected after 12.7 by its choice.*
 
 ### 12.8 The explorations
 
@@ -1867,12 +1872,13 @@ is in CX, was the maintainer's choice. He made it on 2026-12-12, as recommended.
 | U | Several feeds in the diagonal form (section 15, 12.6): shifted alike they hold one feed's stable gain on every material and their sum is identified, not their paths; shifted apart the paths are identified and the gain holds on speech, but falls 4.0 and 7.2 dB below one feed's on music and 1.1 and 7.2 on the held note, the canceller adding 6.5 to 9.7 dB less there; whether a joint update recovers it is not measured. (a) A joint update across the references, Kalman's covariance coupled in each bin and partition (Malik and Enzner; Buchner, Benesty and Kellermann), designed now in a document of its own, measured against these rows first, CX's later pull requests waiting for it; (b) the diagonal form in CX, its limit stated and one shift on the bus before it fans out named on the loop's card as what holds, the joint update and with it O6's stereo far end left to a milestone after CX; (c) as (b) for now, 12.7 going on, and the joint update designed within CX before 12.8, whose stereo far end then follows its measurement | (c): 12.7 reads one reference and does not wait on this; the loss is on one configuration, per-feed shifts apart, and the alike configuration holds on every material; and O6 stays decidable within CX by a measurement rather than by default. (a) holds 12.7 for work whose gain is not known, and (b) decides O6 without the measurement it names |
 
 **12.7's question.** 12.7 found two of the `float` designs' counts at 16 kHz a hop short of MuTap's
-preset (12.7). It is not a stop of section 15, and the figures 12.7 records are the designs' as they
-stand; whether the counts are corrected is the maintainer's.
+preset (12.7). It is not a stop of section 15; whether the counts were corrected was the
+maintainer's. He made the choice on 2026-12-15, as recommended, and its change, after 12.7's, is
+recorded there.
 
-| | The question | Open, recommended |
+| | The choice | Chosen on 2026-12-15, as recommended |
 |---|---|---|
-| V | The designers work in the stage's type (12.1, I), and in `float` the ratio of a hop of 256 at 16 kHz to the calibration hop is 3.0000002, so a count of hops rescaled by it and truncated falls a hop short where MuTap's preset, in `double`, gets 3: the canceller's rescue hold is 7 hops and its cooldown 124, where MuTap's are 8 and 125, and 3C lifts five times where MuTap's chain fires four; the near-end smoothing and the gain's release, factors, stand 2 ulps and 1 below MuTap's, the format's own, since the spec holds 0.9 and 0.85 in `float`. (a) Keep them: a time is what `float` makes of it, stated in 12.7 as measured; (b) in `float` alone, take a count whose quotient lies within 64 units in the last place below a whole number as that number, as the prewhitening's window already takes MuTap's slack under its ceiling, in both designers, which gives MuTap's 8 and 125 and moves no number at 48 kHz or in `double`; (c) form the ratio in `double`, which a `float` design may not link | (b), a change of its own after 12.7: given MuTap's two counts, 3C lifts four times as MuTap's chain fires and its peak is MuTap's (`preset_numbers.sh`; `WHOLE=1 NUMBERS=counts itu_rows.sh`); the counts are a hop short only because a whole number of hops was computed through a ratio `float` cannot hold, which (b) states and bounds. (a) leaves a design whose times differ from the same spec's in `double` by a hop, and (c) breaks the link gate |
+| V | The designers work in the stage's type (12.1, I), and in `float` the ratio of a hop of 256 at 16 kHz to the calibration hop is 3.0000002, so a count of hops rescaled by it and truncated falls a hop short where MuTap's preset, in `double`, gets 3: the canceller's rescue hold is 7 hops and its cooldown 124, where MuTap's are 8 and 125, and 3C lifts five times where MuTap's chain fires four; the near-end smoothing and the gain's release, factors, stand 2 ulps and 1 below MuTap's, the format's own, since the spec holds 0.9 and 0.85 in `float`. (a) Keep them: a time is what `float` makes of it, stated in 12.7 as measured; (b) in `float` alone, take a count whose quotient lies within 64 units in the last place below a whole number as that number, as the prewhitening's window already takes MuTap's slack under its ceiling, in both designers, which gives MuTap's 8 and 125 and moves no number at 48 kHz or in `double`; (c) form the ratio in `double`, which a `float` design may not link | (b), a change of its own after 12.7: given MuTap's two counts, 3C lifts four times as MuTap's chain fires and its peak is MuTap's (`preset_numbers.sh`; `WHOLE=1 itu_rows.sh` since the change, `NUMBERS=counts` before it); the counts are a hop short only because a whole number of hops was computed through a ratio `float` cannot hold, which (b) states and bounds. (a) leaves a design whose times differ from the same spec's in `double` by a hop, and (c) breaks the link gate |
 
 **CX's decision, accepted 2026-12-10, D66.** Adaptive cancellation is in the charter. `canceller<S,
 Refs, Mics, Block, Partitions, Core, Prewhitening, Guard, ShadowPartitions>` cancels the paths from

@@ -10,7 +10,8 @@
 /// the send while the references are active and the suppressor has not certified convergence. Its
 /// smoothings and counts are given at a calibration hop, in seconds, and `from_spec()` rescales
 /// them to the stage's hop as MuTap's preset does: a factor f to f^r and a count n to the larger of
-/// 8 and floor(n / r), r the hop in seconds over the calibration hop; the guard's hold is not
+/// 8 and floor(n / r), r the hop in seconds over the calibration hop, in `float` the whole number
+/// above where n / r lies within 64 units in its last place below it; the guard's hold is not
 /// rescaled. The low band's edge in hertz becomes the bins below it at the analysis segment, one
 /// past the edge's. `defaults(rate)` is MuTap's suppressor's configuration, with no low band and
 /// no guard; `echo(rate, hop)` is MuTap's `aec_chain_preset`'s, its floor's bias interpolated in
@@ -29,7 +30,8 @@
 /// | Spec      | a rate and a calibration hop; levels in dB, the low band's edge in hertz; factors and counts at    |
 /// |           | the calibration hop                                                                                |
 /// | Rescaled  | the spectra's, the gains' and the floor's smoothings f to f^r, the floor's window and the low      |
-/// |           | band's certification n to max(8, floor(n / r)); the guard's hold not                               |
+/// |           | band's certification n to max(8, floor(n / r)), or in `float` to the whole number n / r lies       |
+/// |           | within 64 ulps below; the guard's hold not                                                         |
 /// | Tail      | hops of zeros to the comfort fill below 2^-20, counted from its bound; the segment's alone without |
 /// | Refuses   | `invalid_argument`: a NaN, an infinity, a rate or a hop not above 0; `out_of_range`: a number      |
 /// |           | outside MuTap's domain, a negative edge, cap or loss, or a count past 2^32 - 1                     |
@@ -37,7 +39,7 @@
 /// | Formats   | float and double; at q31 the type compiles and `from_spec()` does not                              |
 /// | Cost      | `from_spec()` on the caller's stack, outside the audio path: a `pow` per smoothing and level, a    |
 /// |           | `log` for the tail, in its type                                                                    |
-/// | Limits    | in `float`, within 10 ulps of MuTap's preset, made in `double` and rounded, and counts within 1    |
+/// | Limits    | in `float`, within 10 ulps of MuTap's preset, made in `double` and rounded, and counts MuTap's     |
 ///
 /// Its requirements, @reqref{CAT-RESIDUAL-SUPPRESSOR-DESIGN-001} to
 /// @reqref{CAT-RESIDUAL-SUPPRESSOR-DESIGN-006}, are in `requirements/residual_suppressor_design.sdoc`,

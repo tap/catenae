@@ -207,7 +207,7 @@ namespace {
     }
 
     // Against MuTap's preset at 8 to 96 kHz and hops of 64 to 1024: in double field for field, in
-    // float each smoothing and the bias within 10 units in the last place and each count within 1.
+    // float each count MuTap's and each smoothing and the bias within 10 units in the last place.
     // @relation(CAT-RESIDUAL-SUPPRESSOR-DESIGN-002, CAT-RESIDUAL-SUPPRESSOR-DESIGN-006, scope=function)
     TYPED_TEST(suppressor_design_formats, FromSpecIsMutapsPresetWithinItsLimit) {
         using sample           = TypeParam;
@@ -222,7 +222,28 @@ namespace {
                     "%ld apart\n",
                     exact ? "double" : "float", worst.smoothing, worst.counts);
         EXPECT_LE(worst.smoothing, exact ? 0 : 10);
-        EXPECT_LE(worst.counts, exact ? 0 : 1);
+        EXPECT_EQ(worst.counts, 0);
+    }
+
+    // In float the ratio of a hop of 256 at 16 kHz to the calibration hop is 3.0000002, and a floor's
+    // window of 129 and a certification of 57 come to 42.999996 and 18.999998 hops: each within 64
+    // units in its last place of the whole number above, and taken as it, as double's 43 and 19. A
+    // calibration hop 2^-15 shorter puts them 0.0013 and 0.00058 below it, past that slack, and they
+    // are truncated. In double, which truncates as MuTap's preset does, a calibration hop 2^-45
+    // shorter puts them 1.2e-12 and 5.4e-13 below, and they are truncated too.
+    // @relation(CAT-RESIDUAL-SUPPRESSOR-DESIGN-002, scope=function)
+    TYPED_TEST(suppressor_design_formats, ACountJustBelowAWholeNumberIsThatNumberInFloatAlone) {
+        using sample            = TypeParam;
+        constexpr bool in_float = std::is_same<sample, float>::value;
+        const auto     echo = spec<sample>::echo(sample(16000), 256).with_floor_window(129u).with_low_band_certify(57u);
+        const sample   shorter  = echo.calibration_hop * (sample(1) - sample(in_float ? 0x1p-15 : 0x1p-45));
+        const auto     at       = design<sample, 256>::from_spec(echo);
+        const auto     short_at = design<sample, 256>::from_spec(echo.with_calibration_hop(shorter));
+        ASSERT_TRUE(at.has_value() && short_at.has_value());
+        EXPECT_EQ(at->numbers().floor_window, 43u);
+        EXPECT_EQ(at->numbers().low_band_certify, 19u);
+        EXPECT_EQ(short_at->numbers().floor_window, 42u);
+        EXPECT_EQ(short_at->numbers().low_band_certify, 18u);
     }
 
     // The tail: the comfort fill's floor falls from at most its bias times the segment's frames

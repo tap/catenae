@@ -13,19 +13,21 @@
 /// transient gate. Either says whether it adapts and whether its gradient is constrained. Its
 /// smoothings and counts are given at a calibration hop, in seconds, and `from_spec()` rescales them to
 /// the stage's hop as MuTap's preset does: a factor f to f^r and a count n to the larger of its
-/// least and floor(n / r), r the hop in seconds over the calibration hop. The Kalman core's novelty
-/// discount and decay prior apply where the hop is within the spec's prior band. A prewhitened
-/// spec holds its policy's `prewhitening_spec`: an order, a ridge and a window in seconds, and the
-/// speech cascade's pitch range in hertz or the warped predictor's warping, which `from_spec()` takes to
-/// frames at the rate and the hop. A guarded spec (the Kalman core's) holds its guard's
-/// `howl_guard_spec`, which `from_spec()` takes to the guard at the rate and the hop; the loop period
-/// its detector reads is the loop's to write, by `with_loop_period()`. `echo(rate)` is MuTap's
-/// `aec_chain_preset`; `feedback(rate, hop)` its `pem_afc_preset`, the core at its defaults per
-/// hop at every geometry; the NLMS core's `defaults(rate)` its configuration's. The designer
-/// works in the stage's type, so a `float` design is made without one operation in `double`, and
-/// the maths library's `pow` in that type can move a factor's last bits between targets: pins are
-/// taken over designs given as tables. `from_table()` checks numbers already made, a table that
-/// fails initialising no constant and at run time reaching `check::table_rejected`.
+/// least and floor(n / r), r the hop in seconds over the calibration hop; in `float`, whose r can
+/// stand above `double`'s, a quotient within 64 units in its last place below a whole number is
+/// that number. The Kalman core's novelty discount and decay prior apply where the hop is within
+/// the spec's prior band. A prewhitened spec holds its policy's `prewhitening_spec`: an order, a
+/// ridge and a window in seconds, and the speech cascade's pitch range in hertz or the warped
+/// predictor's warping, which `from_spec()` takes to frames at the rate and the hop. A guarded spec
+/// (the Kalman core's) holds its guard's `howl_guard_spec`, which `from_spec()` takes to the guard
+/// at the rate and the hop; the loop period its detector reads is the loop's to write, by
+/// `with_loop_period()`. `echo(rate)` is MuTap's `aec_chain_preset`; `feedback(rate, hop)` its
+/// `pem_afc_preset`, the core at its defaults per hop at every geometry; the NLMS core's
+/// `defaults(rate)` its configuration's. The designer works in the stage's type, so a `float`
+/// design is made without one operation in `double`, and the maths library's `pow` in that type can
+/// move a factor's last bits between targets: pins are taken over designs given as tables.
+/// `from_table()` checks numbers already made, a table that fails initialising no constant and at
+/// run time reaching `check::table_rejected`.
 ///
 /// | Contract    |                                                                                                  |
 /// |-------------|--------------------------------------------------------------------------------------------------|
@@ -33,6 +35,7 @@
 /// |             | prewhitened, the Kalman core's with a howl guard or none                                         |
 /// | Spec        | a rate, a calibration hop and a prior band in seconds; factors and counts at the calibration hop |
 /// | Rescaled    | the near-end, regressor and coherence smoothings f to f^r, a count n to max(least, floor(n / r)) |
+/// |             | or in `float` to the whole number n / r lies within 64 ulps below                                |
 /// | Least       | 8 hops of narrowband hold, 4 of rescue hold, 16 of cooldown, 6 of shadow hold                    |
 /// | Prewhitened | lags the rate over the pitch, rounded; the window its seconds in hops, up, two at least          |
 /// | Refuses     | `invalid_argument`: a NaN, an infinity, a rate, a hop, a window or a pitch not above 0;          |
@@ -43,7 +46,7 @@
 /// |             | `check::table_rejected`                                                                          |
 /// | Formats     | float and double; at q31 the type compiles and `from_spec()` does not                            |
 /// | Cost        | `from_spec()` on the caller's stack, outside the audio path: a `pow` per smoothing, in its type  |
-/// | Limits      | in `float`, within 10 ulps of MuTap's preset, made in `double` and rounded, and counts within 1; |
+/// | Limits      | in `float`, within 10 ulps of MuTap's preset, made in `double` and rounded, and counts MuTap's;  |
 /// |             | the feedback preset's identification the same at 44.1 and 48 kHz and lower at 96, as measured    |
 ///
 /// Its requirements, @reqref{CAT-CANCELLER-DESIGN-001} to @reqref{CAT-CANCELLER-DESIGN-016}, are in

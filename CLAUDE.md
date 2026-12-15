@@ -583,8 +583,9 @@ own ratio over its last hop, so after G.168's path change and in its acoustic sc
 clauses; elsewhere it lifts as often as MuTap's chain fires, and where the path does not change neither
 lifts (CAT-CANCELLER-059; `docs/sketches/cancellers/oracle/rescue_fires.sh`). The design's 12.7 gives the
 figures beside what MuTap's code prints on the same host (`docs/sketches/cancellers/oracle/itu_rows.sh`).
-In `float` at 16 kHz the designers' ratio of the hops is 3.0000002, and two counts fall a hop short of
-MuTap's preset (`preset_numbers.sh`); whether to correct them is the design's question V, open.
+In `float` at 16 kHz the designers' ratio of the hops is 3.0000002, so by the maintainer's V of 2026-12-15,
+a change of its own after 12.7, a `float` count whose quotient lies within 64 units in its last place
+below a whole number is that number, and the counts are MuTap's preset's (`preset_numbers.sh`).
 The three numbers of the design's 11.5 were measured on 2026-12-10 (MuTap's `pem_afc` `double`
 line on the M33 bisected to libgcc's soft-float subtraction, which misrounds at an exponent
 difference of 33; MuTap's battery on the hosted runner, 3,818 s serially; its bare-metal selection

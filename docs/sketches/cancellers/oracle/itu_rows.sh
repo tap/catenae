@@ -13,12 +13,12 @@
 # suppressor and echo-claims images with CATENAE_TEST_ITU_WHOLE_CSS, which converts the CSS whole as
 # MuTap does rather than a period at a time, and runs their rows: each prints MuTap's figure but
 # where the rescue reads the canceller's own explained ratio and MuTap's chain read its suppressor's,
-# and in float at 16 kHz, where four of the designs' numbers are not MuTap's (preset_numbers.sh).
-# NUMBERS set to counts or all, beside WHOLE, sets MuTap's two counts there, or the counts and the
-# two factors (CATENAE_TEST_ITU_MUTAP_COUNTS or _NUMBERS, tests/support/cancellers/itu_chain.h).
+# and in float at 16 kHz, where two of the designs' factors are not MuTap's (preset_numbers.sh).
+# NUMBERS set to all, beside WHOLE, sets MuTap's two factors there (CATENAE_TEST_ITU_MUTAP_NUMBERS,
+# tests/support/cancellers/itu_chain.h); its two counts the designers make since the design's V.
 #
 #   docs/sketches/cancellers/oracle/itu_rows.sh MUTAP_DIR DSPTAP_DIR GTEST_DIR [OUT_DIR]
-#   WHOLE=1 [NUMBERS=counts|all] docs/sketches/cancellers/oracle/itu_rows.sh MUTAP_DIR DSPTAP_DIR GTEST_DIR [OUT_DIR]
+#   WHOLE=1 [NUMBERS=all] docs/sketches/cancellers/oracle/itu_rows.sh MUTAP_DIR DSPTAP_DIR GTEST_DIR [OUT_DIR]
 #
 # MUTAP_DIR is a MuTap checkout at c6ce7a7; DSPTAP_DIR a DspTap checkout at the commit MuTap pins,
 # 2137d86, read for tap/dsp/math.h; GTEST_DIR a GoogleTest checkout (v1.14.0, as the battery fetches
@@ -82,9 +82,8 @@ grep -h '^MEAS\|^\[ oracle \]\|^\[ fires \]' "$out"/mutap_*.txt
 if [ "${WHOLE:-0}" = 1 ]; then
     case "${NUMBERS:-}" in
         '') tree=whole; defines=-DCATENAE_TEST_ITU_WHOLE_CSS ;;
-        counts) tree=whole_counts; defines="-DCATENAE_TEST_ITU_WHOLE_CSS -DCATENAE_TEST_ITU_MUTAP_COUNTS" ;;
         all) tree=whole_numbers; defines="-DCATENAE_TEST_ITU_WHOLE_CSS -DCATENAE_TEST_ITU_MUTAP_NUMBERS" ;;
-        *) echo "NUMBERS is counts or all" >&2; exit 2 ;;
+        *) echo "NUMBERS is all" >&2; exit 2 ;;
     esac
     cmake -S "$root" -B "$out/$tree" -DCMAKE_BUILD_TYPE=Release -DCATENAE_BUILD_CLAIMS=ON \
         "-DCMAKE_CXX_FLAGS=$defines" > "$out/$tree-configure.log"

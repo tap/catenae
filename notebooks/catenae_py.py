@@ -13,6 +13,8 @@ was misused raises CatenaeError, and a design's refusal comes back by name.
     lowpass.make(0.02)                   # "ok", or the design's reason ("out_of_range")
     swept = lib.chain("lfo_sweep")       # a chain with controls: each a value a frame
     y = swept.process(x, block=64, cutoff=c)
+    music = lib.chain("ducking")         # a chain whose stage takes a key: frames x its values
+    y = music.process(x, block=64, key=voice)
 
 CATENAE_C_LIBRARY names another build of the shared target.
 """
@@ -153,7 +155,8 @@ class Library:
         self.build = self.c.catenae_c_build().decode()
         self.rows = [line.split(" ", 2) for line in self.c.catenae_c_manifest().decode().splitlines() if line]
         self.chains = {}
-        self.controls = {}  # a chain with controls: its controls' names and value types, in order
+        self.controls = {}  # a chain with controls or a key: their names and value types, in order
+        self.keys = {}  # a chain whose stage takes a key: the key's value type and values a frame
         self.junctions = {}
         self.makers = {}
         self.designs = {}
@@ -181,6 +184,11 @@ class Library:
                 it, iv, ot, ov, declarations = rest.split(" ", 4)
                 self.chains[name] = (it, int(iv), ot, int(ov))
                 self.controls[name] = _controls(declarations)
+            elif kind == "keyed":
+                it, iv, ot, ov, kt, kv, declarations = rest.split(" ", 6)
+                self.chains[name] = (it, int(iv), ot, int(ov))
+                self.keys[name] = (kt, int(kv))
+                self.controls[name] = _controls(declarations)  # the key first, as `key`
             else:
                 raise CatenaeError(f"catenae_c_manifest: a line of kind {kind!r}", -1)
         # The battery's host setting: subnormal results flushed where the build says so.
@@ -324,7 +332,8 @@ class Chain(_Entry):
     def process(self, frames, block: int | None = None, **controls) -> np.ndarray:
         """The chain over `frames` (frames x in values, or one value a frame), in calls of
         `block` frames (one call when None), its output as frames x out values. A chain with
-        controls is given each by its name, one value a frame."""
+        controls is given each by its name, one value a frame; a chain whose stage takes a key
+        is given it as `key`, frames x its values a frame."""
         x = np.asarray(frames, dtype=TYPES[self.in_type][1]).reshape(-1, self.in_values)
         if block is None:
             return self.call_once(x, **controls)

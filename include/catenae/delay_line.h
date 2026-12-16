@@ -200,12 +200,9 @@ class delay_line_design {
             || spec.longest_frames > 0xFFFFFFFFu - detail::k_delay_reach<Read>) {
             return unexpected(status::out_of_range);
         }
-        delay_line_design d;
-        d.m_spec      = spec;
-        d.m_read      = weights_of(spec.frames, f);
-        d.m_inverse   = spec.fade_frames == 0u ? S{0} : S{1} / static_cast<S>(spec.fade_frames);
-        d.m_deviation = deviation_of(d.m_read);
-        return d;
+        const read_type read = weights_of(spec.frames, f);
+        return delay_line_design(spec, read, spec.fade_frames == 0u ? S{0} : S{1} / static_cast<S>(spec.fade_frames),
+                                 deviation_of(read));
     }
 
     /// The spec it was made from.
@@ -240,7 +237,11 @@ class delay_line_design {
     }
 
   private:
-    constexpr delay_line_design() noexcept = default;
+    constexpr delay_line_design(const delay_line_spec<S>& spec, const read_type& read, S inverse, S deviation) noexcept
+    : m_spec(spec)
+    , m_read(read)
+    , m_inverse(inverse)
+    , m_deviation(deviation) {}
 
     /// The weights of a read at `f`, oldest frame first; Hermite's over x[n-d-2] to x[n-d+1].
     static constexpr read_type weights_of(std::uint32_t frames, S f) noexcept {

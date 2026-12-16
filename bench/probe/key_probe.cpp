@@ -1,14 +1,14 @@
 /// @file key_probe.cpp
-/// @brief The link-stage gate's probe image for the key (D36, PLAN.md 7.3): examples/ducking.h's
-/// voice, its rumble cut, de-essed through a high-pass and held under a ceiling, and the music
-/// ducked by it, a compressor keyed by the voice, in float.
+/// @brief The link-stage gate's probe image for the key (D36, PLAN.md 7.3): examples/ring_modulator.h's
+/// chains, the key delayed as the input is and the input band-limited and multiplied by it, a stage of
+/// the reader's own keyed by a mono key across a stereo input, in float.
 //
 // Copyright 2026 Timothy Place
 //
 // The gate (scripts/link_gate.py) refuses an image of the float profile that links a
-// software-double or double-libm routine. This image's designs are the example's tables, so no
-// designer is reachable: the audio path is the voice's chain, whose de-esser detects a copy of
-// its input through a biquad, and the music's, whose ducker reads the voice as its key.
+// software-double or double-libm routine. This image's low-pass is the example's table, so no
+// designer is reachable: the audio path is the key's chain, a delay, and the input's, an FIR and
+// the ring modulator that reads the key.
 
 #include <array>
 #include <cstddef>
@@ -16,7 +16,7 @@
 #include "call_marker.h"
 #include "catenae/chain.h"
 #include "catenae/compiler.h"
-#include "ducking.h"
+#include "ring_modulator.h"
 
 #if CATENAE_PROBE_STACK
 #include <cstdio>
@@ -26,60 +26,60 @@
 
 namespace catenae_probe {
 
-    /// A callback's buffers, fixed extents: 64 frames of the mono voice and of the stereo music.
-    using voice_block = std::array<float, 64>;
-    using music_block = std::array<float, 64 * 2>;
+    /// A callback's buffers, fixed extents: 64 frames of the mono key and of the stereo input.
+    using key_block   = std::array<float, 64>;
+    using input_block = std::array<float, 64 * 2>;
 
     CATENAE_PROBE_NOINLINE void probe_reset() noexcept;
-    CATENAE_PROBE_NOINLINE void probe_process(const voice_block& voice_in, const music_block& in,
-                                              music_block& out) noexcept;
+    CATENAE_PROBE_NOINLINE void probe_process(const key_block& key_in, const input_block& in,
+                                              input_block& out) noexcept;
 
     namespace {
 
-        CATENAE_CONSTINIT auto s_voice = example::voice_path;
-        CATENAE_CONSTINIT auto s_music = example::music_bus;
-        CATENAE_CONSTINIT catenae::memory_of<decltype(s_voice)> s_voice_memory{};
-        CATENAE_CONSTINIT catenae::memory_of<decltype(s_music)> s_music_memory{};
+        CATENAE_CONSTINIT auto s_key       = example::key_path;
+        CATENAE_CONSTINIT auto s_modulated = example::modulated;
+        CATENAE_CONSTINIT catenae::memory_of<decltype(s_key)> s_key_memory{};
+        CATENAE_CONSTINIT catenae::memory_of<decltype(s_modulated)> s_modulated_memory{};
 
     } // namespace
 
     CATENAE_PROBE_NOINLINE void probe_reset() noexcept {
-        s_voice.reset(s_voice_memory.state);
-        s_music.reset(s_music_memory.state);
+        s_key.reset(s_key_memory.state);
+        s_modulated.reset(s_modulated_memory.state);
     }
 
-    /// The audio thread's callback: the voice, then the music keyed by it.
-    CATENAE_PROBE_NOINLINE void probe_process(const voice_block& voice_in, const music_block& in,
-                                              music_block& out) noexcept {
-        voice_block voice{};
-        s_voice.process(s_voice_memory, voice_in, voice);
-        s_music.process(s_music_memory, in, out, catenae::key<example::ducker_t>(voice));
+    /// The audio thread's callback: the key through its delay, then the input times it.
+    CATENAE_PROBE_NOINLINE void probe_process(const key_block& key_in, const input_block& in,
+                                              input_block& out) noexcept {
+        key_block key{};
+        s_key.process(s_key_memory, key_in, key);
+        s_modulated.process(s_modulated_memory, in, out, catenae::key<example::ring_t>(key));
     }
 
 } // namespace catenae_probe
 
 
 int main() {
-    catenae_probe::voice_block voice{};
-    catenae_probe::music_block in{};
-    catenae_probe::music_block out{};
-    voice.fill(0.25f);
+    catenae_probe::key_block   key{};
+    catenae_probe::input_block in{};
+    catenae_probe::input_block out{};
+    key.fill(0.25f);
     in.fill(0.25f);
 #if CATENAE_PROBE_STACK
     const std::size_t reset = catenae_probe::high_water([] { catenae_probe::probe_reset(); });
     const std::size_t process =
-        catenae_probe::high_water([&voice, &in, &out] { catenae_probe::probe_process(voice, in, out); });
+        catenae_probe::high_water([&key, &in, &out] { catenae_probe::probe_process(key, in, out); });
     std::printf("CATENAE_STACK reset %lu\n", static_cast<unsigned long>(reset));
     std::printf("CATENAE_STACK process %lu\n", static_cast<unsigned long>(process));
-    const std::size_t state  = sizeof(catenae::state_of<decltype(catenae_probe::s_music)>);
-    const std::size_t design = sizeof(example::duck_design);
+    const std::size_t state         = sizeof(catenae::state_of<decltype(catenae_probe::s_modulated)>);
+    const std::size_t configuration = sizeof(catenae_probe::s_modulated);
     std::printf("CATENAE_SIZEOF state %lu\n", static_cast<unsigned long>(state));
-    std::printf("CATENAE_SIZEOF design %lu\n", static_cast<unsigned long>(design));
+    std::printf("CATENAE_SIZEOF configuration %lu\n", static_cast<unsigned long>(configuration));
     const bool ok = reset < catenae_probe::paint_bytes && process < catenae_probe::paint_bytes;
     std::printf("CATENAE_PROBE_DONE ok=%d\n", ok ? 1 : 0);
 #else
     catenae_probe::probe_reset();
-    catenae_probe::probe_process(voice, in, out);
+    catenae_probe::probe_process(key, in, out);
 #endif
     return 0;
 }

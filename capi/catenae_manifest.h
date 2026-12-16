@@ -380,6 +380,15 @@
       double release_frames, double makeup_db), (threshold_db, ratio, knee_db, attack_frames, release_frames, \
       makeup_db))
 
+/* notebooks/key.ipynb: the chains of examples/ring_modulator.h, the input's behind its low-pass keyed by the
+   key, the ring modulator alone, and the key's delay. */
+#define CATENAE_C_KEY(X, J, M, D, P, R, K, Y) \
+    Y(modulated, float, 2, float, 2, 256, 16, 1024, 16, 576, 16, modulated, float, 1, \
+      (const float* key, size_t key_values), (key, key_values)) \
+    Y(modulator_alone, float, 2, float, 2, 64, 16, 64, 16, 576, 16, modulator_alone, float, 1, \
+      (const float* key, size_t key_values), (key, key_values)) \
+    X(key_delayed, float, 1, float, 1, 64, 16, 192, 16, 320, 16, key_delayed)
+
 /* clang-format on */
 
 /* Every section. */
@@ -407,6 +416,7 @@
     CATENAE_C_TWO_CLOCKS(X, J, M, D, P, R, K, Y)                                                                       \
     CATENAE_C_LFO_SWEEP(X, J, M, D, P, R, K, Y)                                                                        \
     CATENAE_C_VOICE(X, J, M, D, P, R, K, Y)                                                                            \
-    CATENAE_C_DUCKING(X, J, M, D, P, R, K, Y)
+    CATENAE_C_DUCKING(X, J, M, D, P, R, K, Y)                                                                          \
+    CATENAE_C_KEY(X, J, M, D, P, R, K, Y)
 
 #endif /* CATENAE_CAPI_CATENAE_MANIFEST_H */

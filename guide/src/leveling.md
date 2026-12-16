@@ -121,7 +121,7 @@ at -50.6 dB.
 
 A listener follows loudness, not power, and [Loudness and true peak](loudness.md)
 measures it through K-weighting. The leveler takes a `detect` form like a
-compressor's ([A key](ducking.md)): `detect::input<F>` runs F, K-weighting here, over a
+compressor's ([a de-esser](ducking.md)): `detect::input<F>` runs F, K-weighting here, over a
 copy of its input: the level is the copy's.
 
 ```cpp

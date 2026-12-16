@@ -556,8 +556,8 @@ catenae_add_probe(svf_control probe/svf_control_probe.cpp)
 # D62's: a voice, a synced saw under a frequency control from a phasor, and a free pulse, in
 # float, their designs constants.
 catenae_add_probe(oscillator probe/oscillator_probe.cpp)
-# D65's: examples/ducking.h's voice, de-essed through a high-pass, and the music ducked by it, its
-# key, in float, their designs the example's tables.
+# D65's, the key: examples/ring_modulator.h's chains, the key delayed and the input band-limited
+# and multiplied by it, a stage of the reader's own, in float, its low-pass the example's table.
 catenae_add_probe(key probe/key_probe.cpp)
 foreach(_probe IN ITEMS rational iir bridge iir_thirdband svf_float_designer svf svf_control key)
     target_include_directories(catenae_probe_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")

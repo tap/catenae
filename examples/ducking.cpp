@@ -1,7 +1,7 @@
 /// @file ducking.cpp
 /// @brief The voice-over of ducking.h: each callback runs the voice's chain, then the music's with
 /// the voice as its key, then mixes the two; a tone under half-seconds of a vowel falls by some 28
-/// dB while the vowel sounds and climbs back to within 6 dB of itself in each pause (guide: A key).
+/// dB while the vowel sounds and climbs back to within 6 dB of itself in each pause (guide: Ducking and de-essing).
 //
 // Copyright 2026 Timothy Place
 

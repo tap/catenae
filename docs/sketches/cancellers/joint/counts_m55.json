@@ -8,13 +8,13 @@
       "checksum": "b1299a5f",
       "insns": 96159200
     },
+    "echo2_coupled": {
+      "checksum": "f3899e73",
+      "insns": 276923740
+    },
     "echo2_diagonal": {
       "checksum": "1f931cfd",
       "insns": 234105740
-    },
-    "echo2_joint": {
-      "checksum": "f3899e73",
-      "insns": 272883740
     },
     "echo2_nlms": {
       "checksum": "cb6c2a63",
@@ -32,13 +32,13 @@
       "checksum": "03f21227",
       "insns": 1272187268
     },
+    "feedback2_coupled": {
+      "checksum": "fc856f26",
+      "insns": 1392334768
+    },
     "feedback2_diagonal": {
       "checksum": "8cdccc08",
       "insns": 1351111460
-    },
-    "feedback2_joint": {
-      "checksum": "fc856f26",
-      "insns": 1387254768
     },
     "feedback2_nlms": {
       "checksum": "395acf92",

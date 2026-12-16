@@ -569,8 +569,8 @@ catenae_add_probe(svf_control probe/svf_control_probe.cpp)
 # D62's: a voice, a synced saw under a frequency control from a phasor, and a free pulse, in
 # float, their designs constants.
 catenae_add_probe(oscillator probe/oscillator_probe.cpp)
-# D65's: examples/ducking.h's voice, de-essed through a high-pass, and the music ducked by it, its
-# key, in float, their designs the example's tables.
+# D65's, the key: examples/ring_modulator.h's chains, the key delayed and the input band-limited
+# and multiplied by it, a stage of the reader's own, in float, its low-pass the example's table.
 catenae_add_probe(key probe/key_probe.cpp)
 # D67's: a stereo Hermite delay line, its line a backing in static storage, its design made at run
 # time in float and faded to. Its reset checks the backing's length at the boundary, so it links the

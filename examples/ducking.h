@@ -1,7 +1,7 @@
 /// @file ducking.h
 /// @brief A voice-over ducking music: a microphone's voice, its rumble cut, de-essed and held under
 /// a ceiling, is the key of a compressor on the stereo music, which falls while the voice speaks
-/// and rises in its pauses (guide: A key).
+/// and rises in its pauses (guide: Ducking and de-essing).
 //
 // Copyright 2026 Timothy Place
 //

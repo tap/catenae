@@ -34,6 +34,7 @@
 #include "ducking.h"
 #include "leveling.h"
 #include "lfo_sweep.h"
+#include "ring_modulator.h"
 #include "slapback.h"
 #include "test_signals.h"
 
@@ -294,6 +295,35 @@ namespace {
         }
     };
 
+    /// A chain whose stage takes a key, the example's ring modulator behind its low-pass or alone,
+    /// its storage the layout's.
+    struct keyed_memory {
+        using layout_fn  = void (*)(catenae_c_layout*);
+        using process_fn = catenae_c_status (*)(const void*, std::size_t, void*, std::size_t, void*, std::size_t,
+                                                const float*, std::size_t, float*, std::size_t, std::size_t*,
+                                                const float*, std::size_t);
+
+        catenae_c_layout         l{};
+        process_fn               run;
+        std::unique_ptr<storage> configuration;
+        std::unique_ptr<storage> state;
+        std::unique_ptr<storage> workspace;
+
+        keyed_memory(layout_fn layout, process_fn entry)
+        : run(entry) {
+            layout(&l);
+            configuration = std::make_unique<storage>(l.configuration_size, l.configuration_align);
+            state         = std::make_unique<storage>(l.state_size, l.state_align);
+            workspace     = std::make_unique<storage>(l.workspace_size, l.workspace_align);
+        }
+
+        catenae_c_status process(const float* in, std::size_t in_values, float* out, std::size_t out_values,
+                                 std::size_t* written, const float* key, std::size_t key_values) {
+            return run(configuration->get(), l.configuration_size, state->get(), l.state_size, workspace->get(),
+                       l.workspace_size, in, in_values, out, out_values, written, key, key_values);
+        }
+    };
+
     /// The example's music bus, whose stage takes the voice as its key, its storage the layout's.
     struct ducking_memory {
         catenae_c_layout         l{};
@@ -408,11 +438,11 @@ namespace {
     TEST(capi, AKeyThatIsNotTheCallsFramesIsAStatus) {
         const flushing_as_built flushing;
         EXPECT_EQ(CATENAE_C_KEY_LENGTH, 11);
-        EXPECT_EQ(catenae_c_ducking_key_values_per_frame, 1);
-        ducking_memory m;
-        const auto&    l = m.l;
-        ASSERT_EQ(catenae_c_ducking_configuration_copy(m.configuration->get(), l.configuration_size), CATENAE_C_OK);
-        ASSERT_EQ(catenae_c_ducking_init(m.configuration->get(), l.configuration_size, m.state->get(), l.state_size),
+        EXPECT_EQ(catenae_c_modulated_key_values_per_frame, 1);
+        keyed_memory m(catenae_c_modulated_layout, catenae_c_modulated_process);
+        const auto&  l = m.l;
+        ASSERT_EQ(catenae_c_modulated_configuration_copy(m.configuration->get(), l.configuration_size), CATENAE_C_OK);
+        ASSERT_EQ(catenae_c_modulated_init(m.configuration->get(), l.configuration_size, m.state->get(), l.state_size),
                   CATENAE_C_OK);
         std::array<float, 2 * 64> in{};
         std::array<float, 2 * 64> out{};
@@ -421,7 +451,7 @@ namespace {
         EXPECT_EQ(m.process(in.data(), in.size(), out.data(), out.size(), &written, key.data(), 63),
                   CATENAE_C_KEY_LENGTH);
         EXPECT_EQ(m.process(in.data(), in.size(), out.data(), out.size(), &written, key.data(), 128),
-                  CATENAE_C_KEY_LENGTH); // the music's values, not the key's
+                  CATENAE_C_KEY_LENGTH); // the input's values, not the key's
         EXPECT_EQ(m.process(in.data(), in.size(), out.data(), out.size(), &written, nullptr, 64), CATENAE_C_NULL);
         EXPECT_EQ(written, 99u);
         EXPECT_EQ(m.process(in.data(), 0, out.data(), out.size(), &written, nullptr, 0), CATENAE_C_OK);
@@ -430,11 +460,64 @@ namespace {
         EXPECT_EQ(written, out.size());
     }
 
-    // A keyed entry is the example's chain given the same key, bit for bit; and one made from the
-    // example's spec is the example's.
+    // A keyed entry is the example's chain given the same key, bit for bit, behind the low-pass and
+    // alone.
     //
     // @relation(CAT-CAPI-006, scope=function)
     TEST(capi, AKeyedEntryIsItsChainBitForBit) {
+        const flushing_as_built flushing;
+        keyed_memory            modulated(catenae_c_modulated_layout, catenae_c_modulated_process);
+        keyed_memory            alone(catenae_c_modulator_alone_layout, catenae_c_modulator_alone_process);
+        ASSERT_EQ(
+            catenae_c_modulated_configuration_copy(modulated.configuration->get(), modulated.l.configuration_size),
+            CATENAE_C_OK);
+        ASSERT_EQ(catenae_c_modulated_init(modulated.configuration->get(), modulated.l.configuration_size,
+                                           modulated.state->get(), modulated.l.state_size),
+                  CATENAE_C_OK);
+        ASSERT_EQ(catenae_c_modulator_alone_configuration_copy(alone.configuration->get(), alone.l.configuration_size),
+                  CATENAE_C_OK);
+        ASSERT_EQ(catenae_c_modulator_alone_init(alone.configuration->get(), alone.l.configuration_size,
+                                                 alone.state->get(), alone.l.state_size),
+                  CATENAE_C_OK);
+        const auto with_low_pass = example::modulated;
+        const auto bare          = catenae::chain(example::ring_t{});
+        auto       with_memory   = std::make_unique<catenae::memory_of<decltype(with_low_pass)>>();
+        auto       bare_memory   = std::make_unique<catenae::memory_of<decltype(bare)>>();
+        with_low_pass.reset(with_memory->state);
+        bare.reset(bare_memory->state);
+        std::uint32_t seed = 21;
+        for (int call = 0; call < 32; ++call) {
+            std::vector<float> in(2 * 64);
+            std::vector<float> key(64);
+            for (float& v : in) {
+                seed = seed * 1664525u + 1013904223u;
+                v    = static_cast<float>(seed >> 8) / 33554432.0f - 0.25f;
+            }
+            for (float& v : key) {
+                seed = seed * 1664525u + 1013904223u;
+                v    = static_cast<float>(seed >> 8) / 16777216.0f - 0.5f;
+            }
+            std::vector<float> want(in.size());
+            std::vector<float> want_bare(in.size());
+            ASSERT_EQ(with_low_pass.process(*with_memory, in, want, catenae::key<example::ring_t>(key)), 64u);
+            ASSERT_EQ(bare.process(*bare_memory, in, want_bare, catenae::key<example::ring_t>(key)), 64u);
+            for (keyed_memory* m : {&modulated, &alone}) {
+                std::vector<float> got(in.size());
+                std::size_t        written = 0;
+                ASSERT_EQ(m->process(in.data(), in.size(), got.data(), got.size(), &written, key.data(), key.size()),
+                          CATENAE_C_OK);
+                ASSERT_EQ(written, got.size());
+                const std::vector<float>& expect = m == &modulated ? want : want_bare;
+                ASSERT_EQ(std::memcmp(got.data(), expect.data(), got.size() * sizeof(float)), 0) << call;
+            }
+        }
+    }
+
+    // The voice-over's keyed entry is its chain given the same key, bit for bit; and one made from
+    // the example's spec is the example's.
+    //
+    // @relation(CAT-CAPI-006, scope=function)
+    TEST(capi, AKeyedEntryMadeFromNumbersIsItsChain) {
         const flushing_as_built flushing;
         ducking_memory          shipped;
         ducking_memory          made;

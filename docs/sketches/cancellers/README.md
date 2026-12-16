@@ -178,7 +178,7 @@ every number the design's tables lay out:
 ```sh
 W=$(mktemp -d)
 docs/sketches/cancellers/joint/run.sh build $W "diagonal coupled" loop > $W/loop.txt              # 9 min 27 s
-docs/sketches/cancellers/joint/run.sh build $W full loop > $W/loop_full.txt                      # «FULL_TIME»
+docs/sketches/cancellers/joint/run.sh build $W full loop > $W/loop_full.txt                      # 4 min 41 s
 docs/sketches/cancellers/joint/run.sh build $W \
     "diagonal coupled coupled-mean bare full uncoupled uncoupled-least uncoupled-mean" stereo > $W/stereo.txt  # 5 min 5 s
 docs/sketches/cancellers/joint/run.sh build $W "diagonal bare clamp floor coupled" alike > $W/alike.txt       # 5 min 47 s

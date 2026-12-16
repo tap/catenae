@@ -261,12 +261,12 @@ positive semidefinite, which is one reason J14 refuses three.
 
 - **The process noise coupled too** (`full`): `P_rs = A^2 P_rs + q W_r conj(W_s)`, the process noise
   `q W W^H`, of rank one along the filter. In the loop with the feeds apart it is below the coupled
-  form on every material: speech falls to «FULL_SPEECH» from the coupled form's «COUPLED_SPEECH»,
-  music to «FULL_MUSIC» from «COUPLED_MUSIC», the held note to «FULL_NOTE» from «COUPLED_NOTE»;
-  alike it stands within «FULL_ALIKE» dB of the coupled form either way (loop). Open loop the stereo
-  far end diverges, its paths +1.8 and +2.4 dB at 30 s on speech and +8.4 and +9.8 on white noise,
-  and the suppression falls to 35 and 18 dB by 30 s (stereo). It is not in the design, which keeps
-  the literature's process noise.
+  form on every material: speech falls to +17.72 dB in both rooms from the coupled form's +22.39 and
+  +22.03, music to +13.05 and +12.33 from +17.72 and +15.92, the held note to +13.05 and +10.89 from
+  +13.41 and +13.05; alike it stands within 1.8 dB of the coupled form either way (loop). Open loop
+  the stereo far end diverges, its paths +1.8 and +2.4 dB at 30 s on speech and +8.4 and +9.8 on
+  white noise, and the suppression falls to 35 and 18 dB by 30 s (stereo). It is not in the design,
+  which keeps the literature's process noise.
 - **Coupling across partitions**, the full form, was not tried: Zhu et al. found it costly and
   slower to converge, and its state is R Partitions by R Partitions per bin.
 

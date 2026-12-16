@@ -241,7 +241,9 @@ saw and 1.35 for a pulse through ``down2``, and 1.36 and 1.79 through ``iir_down
 is within the amplitude.
 <<<
 RATIONALE: >>>
-A decimator rings at an edge, as a low-pass does. At 9516.1 Hz the rate of 96 kHz itself folds a
+A decimator rings at an edge, as a low-pass does: a pulse's largest sample measures 1.3333 through
+``down2`` and 1.6655 through ``iir_down2``, and a saw's 1.3509 through ``iir_down2``
+(``oscillator_limits.TheChainAtTwiceTheRateRingsWithinItsLimit`` prints them). At 9516.1 Hz the rate of 96 kHz itself folds a
 harmonic under 20 kHz, which no decimator removes. The design's measure over 512 saws from 1 to 10
 kHz has this chain above the four-point kernel at the base rate at 25 fundamentals, from 6912 to
 9305 Hz, by up to 5.2 dB through ``down2`` and 5.3 through ``iir_down2``

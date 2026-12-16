@@ -82,6 +82,10 @@ A clip tilts the spectrum up: the power in each of the ten octaves below the Nyq
 moves by at most +0.03 dB at 9 dB, +0.25 and -0.1 dB at 6 dB, and +1.1 and -0.5 dB at 3 dB, the
 top octave most.
 <<<
+RATIONALE: >>>
+The figures at 6 and 3 dB are bounds. Measured, the moves are +0.221 and -0.037 dB at 6 dB and
++1.003 and -0.318 dB at 3 dB (``pink_noise_spectrum.EqualPowerInEveryOctaveAndAClipsTilt``).
+<<<
 
 [REQUIREMENT]
 UID: CAT-PINK-007

@@ -1310,11 +1310,11 @@ namespace {
         }
         const double ten = out[0] - out[1];
         const double two = out[0] - out[2];
-        // The requirement's figures, to their last digit, in float and double; q31 reads 0.91 and
-        // 3.80, held as before.
-        const double digit = std::is_floating_point<sample>::value ? 0.005 : 0.1;
-        EXPECT_NEAR(ten, 0.92, digit);
-        EXPECT_NEAR(two, 3.81, digit);
+        // The requirement's figures, to their last digit: 0.92 and 3.81 in float and double, 0.91
+        // and 3.80 in q31.
+        const bool floating = std::is_floating_point<sample>::value;
+        EXPECT_NEAR(ten, floating ? 0.92 : 0.91, 0.005);
+        EXPECT_NEAR(two, floating ? 3.81 : 3.80, 0.005);
         std::printf("[ measured ] agc %s: bursts 30 dB above the gate leave at %.2f dB; 10 dB above, %.2f dB under "
                     "that; 2 dB above, %.2f dB under\n",
                     name_of<sample>(), out[0], ten, two);

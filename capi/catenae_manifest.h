@@ -394,17 +394,17 @@
     M(slapback, make, (double rate, double time_ms, double wet), (rate, time_ms, wet)) \
     P(slapback, time_frames, double) \
     P(slapback, wet, float) \
-    B(line_truncated, float, 1, float, 1, 64, 16, 128, 16, 320, 16, line_truncated, \
+    B(line_truncated, float, 1, float, 1, 64, 16, 192, 16, 320, 16, line_truncated, \
       (float* line, size_t line_values), (line, line_values)) \
     M(line_truncated, make, (double frames, double longest_frames, double fade_frames), \
       (frames, longest_frames, fade_frames)) \
     P(line_truncated, time_frames, double) \
-    B(line_linear, float, 1, float, 1, 64, 16, 128, 16, 320, 16, line_linear, \
+    B(line_linear, float, 1, float, 1, 64, 16, 192, 16, 320, 16, line_linear, \
       (float* line, size_t line_values), (line, line_values)) \
     M(line_linear, make, (double frames, double longest_frames, double fade_frames), \
       (frames, longest_frames, fade_frames)) \
     P(line_linear, time_frames, double) \
-    B(line_hermite, float, 1, float, 1, 64, 16, 128, 16, 320, 16, line_hermite, \
+    B(line_hermite, float, 1, float, 1, 64, 16, 192, 16, 320, 16, line_hermite, \
       (float* line, size_t line_values), (line, line_values)) \
     M(line_hermite, make, (double frames, double longest_frames, double fade_frames), \
       (frames, longest_frames, fade_frames)) \

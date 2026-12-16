@@ -88,6 +88,71 @@ namespace {
         EXPECT_EQ((catenae::sanitize<double, 1>::value(std::numeric_limits<double>::infinity())), 0.0);
     }
 
+    /// A value's class as ieee_fields tells it, from its bits alone.
+    template <typename T>
+    struct by_bits {
+        using fields = catenae::ieee_fields<T>;
+
+        explicit by_bits(T x) noexcept
+        : b(bits_of<typename fields::bits>(x)) {}
+
+        bool not_finite() const noexcept {
+            return (b & fields::exponent) == fields::exponent;
+        }
+
+        bool not_a_number() const noexcept {
+            return (b & fields::magnitude) > fields::exponent;
+        }
+
+        bool subnormal() const noexcept {
+            return (b & fields::exponent) == 0 && (b & fields::magnitude) != 0;
+        }
+
+        typename fields::bits b;
+    };
+
+    /// Every class of T, each told by its bits.
+    template <typename T>
+    void classes_are_told_by_bits() {
+        using fields          = catenae::ieee_fields<T>;
+        using limits          = std::numeric_limits<T>;
+        using bits_t          = typename fields::bits;
+        const bits_t sign     = static_cast<bits_t>(fields::magnitude + 1u);
+        const bits_t mantissa = static_cast<bits_t>(fields::magnitude ^ fields::exponent);
+        for (const bool negative : {false, true}) {
+            const bits_t s = negative ? sign : bits_t{0};
+            // NaN: quiet, signalling, the smallest payload and the largest.
+            for (const bits_t payload : {bits_of<bits_t>(limits::quiet_NaN()), bits_of<bits_t>(limits::signaling_NaN()),
+                                         static_cast<bits_t>(fields::exponent | 1u), fields::magnitude}) {
+                const by_bits<T> nan(of_bits<T>(static_cast<bits_t>(s | (payload & fields::magnitude))));
+                EXPECT_TRUE(nan.not_finite() && nan.not_a_number() && !nan.subnormal());
+            }
+            const by_bits<T> infinity(of_bits<T>(static_cast<bits_t>(s | fields::exponent)));
+            EXPECT_TRUE(infinity.not_finite() && !infinity.not_a_number() && !infinity.subnormal());
+            // Subnormal: the smallest and the largest.
+            for (const bits_t m : {bits_t{1}, mantissa}) {
+                const by_bits<T> tiny(of_bits<T>(static_cast<bits_t>(s | m)));
+                EXPECT_TRUE(!tiny.not_finite() && !tiny.not_a_number() && tiny.subnormal());
+            }
+            // Finite and normal, and zero.
+            for (const T x : {limits::min(), T{1}, limits::max(), T{0}}) {
+                const by_bits<T> finite(of_bits<T>(static_cast<bits_t>(s | bits_of<bits_t>(x))));
+                EXPECT_TRUE(!finite.not_finite() && !finite.not_a_number() && !finite.subnormal());
+            }
+        }
+        EXPECT_EQ(bits_of<bits_t>(limits::infinity()), fields::exponent);
+        EXPECT_EQ(bits_of<bits_t>(limits::denorm_min()), bits_t{1});
+    }
+
+    // The fields sanitize reads are public: an author's stage tells a value's class by them.
+    // @relation(CAT-IEEE-FIELDS-001, scope=function)
+    TEST(ieee_fields, AValuesClassIsToldByItsBits) {
+        static_assert(std::is_same<catenae::ieee_fields<float>::bits, std::uint32_t>::value, "a float's bits");
+        static_assert(std::is_same<catenae::ieee_fields<double>::bits, std::uint64_t>::value, "a double's bits");
+        classes_are_told_by_bits<float>();
+        classes_are_told_by_bits<double>();
+    }
+
     // Twice is once; in place and apart alike; the generic tests.
     // @relation(CAT-SANITIZE-002, scope=function)
     TEST(sanitize, TwiceIsOnceAndItPassesTheGenericTests) {

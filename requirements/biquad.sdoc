@@ -93,12 +93,13 @@ TITLE: The fixed floors
 KIND: Promise
 WHEN: A fixed stage is measured against a double model of its design's own Q2.30 rows.
 THEN: >>>
-It follows the model within its floors: in q31 and Q4.27 the output's rounding, -197.4 dBFS rms;
+It follows the model within its floors: in q31 and Q4.27 the output's rounding, below -196 dBFS rms;
 in q15, at half scale and Butterworth orders 2 and 16, below -100.5 and -100 dBFS at 0.01 of the
 rate, below -99.5 and -82.5 at 2e-3, and below -93 and -71 at 1e-3, q15's lowest frequency.
 <<<
 RATIONALE: >>>
-Q31's joints, Q2.60, leave the output's rounding alone. Q15's, Q2.29, add a noise that poles near
+Q31's joints, Q2.60, leave the output's rounding alone: Butterworth orders 2 and 16 from 1e-4 to
+0.45 of the rate measure -197.4 to -197.5 dBFS at an eighth of full scale. Q15's, Q2.29, add a noise that poles near
 z = 1 amplify, so its floor rises as the frequency falls and the order grows; at 1e-3 every order
 keeps at least 11 bits. Over the battery's 200,000 frames of noise the six measure -101.1 and
 -100.7, -100.1 and -83.8, and -93.6 and -71.2 dBFS

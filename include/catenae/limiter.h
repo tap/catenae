@@ -144,7 +144,7 @@ class limiter : public one_to_one {
 
     /// Every frame, `Lookahead` frames late, times its gain.
     std::size_t run(state& st, workspace&, span<const value_type> in, span<value_type> out) const noexcept {
-        detail::check_audit(out.size() >= in.size(), check::index_out_of_range);
+        check_audit(out.size() >= in.size(), check::index_out_of_range);
         const typename design_type::numbers_type& n       = m_design.numbers();
         const std::size_t                         frames  = in.size() / Ch;
         const level_type                          ceiling = n.ceiling;
@@ -191,10 +191,10 @@ class limiter : public one_to_one {
                           const typename design_type::numbers_type& n, level_type ceiling) noexcept {
         if constexpr (k_is_fixed) {
             const std::int32_t level = detail::frame_level_fixed<value_type, Ch, format_traits<S>::fraction_bits>(from);
-            const std::int32_t g     = detail::exp2_q4_27(-step(st, level, n));
+            const std::int32_t g     = exp2_q4_27(-step(st, level, n));
             value_type*        d     = st.line.data() + st.at * Ch;
             for (std::size_t c = 0; c < Ch; ++c) {
-                const std::int32_t v = detail::apply_q4_27(d[c], g);
+                const std::int32_t v = apply_q4_27(d[c], g);
                 d[c]                 = from[c];
                 to[c]                = narrow<value_type>(v > ceiling ? ceiling : (v < -ceiling ? -ceiling : v));
             }

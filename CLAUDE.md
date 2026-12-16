@@ -751,6 +751,85 @@ built as they are elsewhere, every workload prints the checksum it printed with 
 `hexagon` records, with the guide's Hexagon rows, are Bench run 47820068078's, the fixed-point
 state-variable filter's, which reached main beside it, Bench run 47861319082's, and the
 leveler's in fixed point Bench run 47907675227's.
+**CB**, the dynamics' breakout (D66, the maintainer's choices of 2026-12-16), is under way:
+`compressor`, `limiter`, `expander` and `agc`, with `detect` and everything of theirs, move to
+`tap/catedyn`, a library of its own in namespace `catedyn::`, started fresh, its `NOTICE.md` naming
+the commit of catenae each file came from. A spike found the stages reaching for twelve names of
+`catenae::detail`, and its first part makes them public here, the seam: `check_always` and
+`check_audit` are `catenae::`'s (`check.h`, CAT-CHECK-007), so library code writes them
+unqualified; the shifts are `catenae/shift.h`, `catenae::shift_left` and `shift_right` (the choice
+of 2026-12-03 that kept them in `detail` is replaced); the integer log domain is
+`catenae/log_domain.h` (`log2_q7_24`, `exp2_q4_27`, `exp2_q31`, `apply_q4_27`, `leading_zeros`, and
+its ones `one_q7_24` and `one_q4_27`, which were `k_log_one` and `k_gain_one`; its polynomials and
+Horner step stay in `detail`, CAT-LOG-DOMAIN-005); `held_t` is `catenae::`'s (`stage_traits.h`,
+CAT-STAGE-024, with the compile-fail case `held_const_stage`); and `ieee_fields` is
+`catenae/ieee_fields.h`, its members `exponent` and `magnitude` (CAT-IEEE-FIELDS-001), out of
+`sanitize.h`. A value converted was public already (`convert<From, To, Ch>::value`), and `agc` and
+`detect` call it. `catenae/stage.h` brings `shift.h` and `ieee_fields.h`. No bit of any output
+moved. Earlier text in this file, `PLAN.md` and `docs/` keeps the old homes (`detail/shift.h`,
+`detail/log_domain.h`, `detail::check_audit`); new text uses these. Until the stages leave, which
+is last, they are still built and tested here. Its plan is `docs/design/breakout.md`, over two
+spikes (`docs/sketches/breakout/`, throwaway evidence: the dynamics lifted out with no name of `detail`, and carried whole into `catedyn::`
+with their batteries passing). It was audited the same day
+(`docs/audits/2026-12-16-breakout-plan.md`, 17 major findings among 46; the lead's checks are
+`docs/sketches/breakout/audit/checks.sh`): the spikes held, and what did not was around them.
+The maintainer answered the record's thirteen questions the same day, twelve as recommended,
+and the plan and the seam are revised by them (`docs/audits/2026-12-16-breakout-plan-response.md`).
+They are the plan's E10 to E22. Of what an earlier revision had worded as his he confirmed one
+thing, that catedyn is to grow (a noise gate, a multiband compressor, a ducker and a broadcast
+chain on its roadmap); the rest he chose afresh. `tap/catedyn` stays. The line: a stage that
+measures a level, of its input or of a key, computes a gain from it and applies it belongs
+outside, and `limiter` and `agc` go with the other two. The decision after the proof is a way out
+if the proof fails, not a fork. The check level reaches a library outside by a public word,
+`CATENAE_CHECKS_NAMESPACE` (CB's second pull request), spelled into an inline namespace of that
+library's own, since a function outside carries no level in its name and two levels would link
+silently. The test support is offered public and provisional, outside C9's freeze. catenae's
+source checks and ratchet are taught a second tree's names and stay its workshop, promised to no
+one. While there are two copies catenae's is the source and catedyn's a script's output at the
+pin, never edited by hand; cost is compared exactly, in one job. The gate, `expander`'s sibling
+with hysteresis, gets catedyn's first design, and the seed's battery composes a compressor of
+two bands. No band split is asked of catenae. The key's fourth pull request is split, catenae's
+half (the harness's checks of a key, a keyed example with its page and notebook, the C ABI's
+eighth kind of row, the probe set `key`) taken up ahead of the MIDI queue. The seam's
+corrections from the audit are made: an audit check's condition is an argument, evaluated at
+either level (CAT-CHECK-007); the log domain's accuracy is stated (CAT-LOG-DOMAIN-006 and 007)
+and its edges are stated, checked or refused (CAT-LOG-DOMAIN-008: a zero reads as one, an
+exponent of 4 bits or more is an audit check, and `apply_q4_27` takes a signed sample of 32 bits
+at most). The plan's own questions he answered the same day too (its E23 to E34, nine as
+recommended), and none is open. The seam's spellings stand. The statement of the line and the
+rule that catenae names no outside library are the plan's section 2, as written. catedyn builds
+against a checkout of catenae at a pinned commit, found beside it (`../catenae`) or named by a
+cache variable, with no submodule and no `FetchContent`, his own choice; an including project's
+own catenae target wins, and configure stops off the pin unless told not to. There are two
+guides. catedyn's requirements are `CDY-`, their numbers kept while the carry script runs and
+closed up once at the removal, his own choice. The proof comes before C9's freeze; the removal
+may fall either side. catenae's CI does not build catedyn. catedyn has its own `PLAN.md`,
+`CLAUDE.md` and workflows, adopts catenae's rules by name, builds with CMake alone and runs
+every leg; its licence is as catenae's, none. Its roadmap runs the gate, the broadcast chain,
+the ducker, the multiband compressor, his own choice. Its `main` is seeded, by his permission
+for that one push, with a `README.md` and a `NOTICE.md` alone (`ca412f1`); everything else
+reaches it by pull request, and until the removal its carried files are the script's output.
+Its second part is written too: what the build offers an author, public and provisional
+(`docs/contracts/outside.md`, `requirements/outside.sdoc`). `CATENAE_CHECKS_NAMESPACE` is the level's
+word, `boundary` or `audit` (CAT-ABI-003), where the private `CATENAE_DETAIL_NAMESPACE_LEVEL` was.
+`CATENAE_TEST_SUPPORT`, on wherever the battery is built, includes `cmake/catenae_testing.cmake`:
+the targets `catenae::test_support` (the generic harness and the instruments) and
+`catenae::check_trap` (the battery's `check_failed`), and the functions `catenae_add_test_image`
+(the battery's registration helper, moved there and renamed, its `OWN_HANDLER` for an image with a
+handler of its own, as the C ABI's), `catenae_add_compile_fail_cases` and `catenae_add_link_case`,
+which take the calling project's directories; the link cores and their headers at each level are
+made there, their `config.h` under the build's `testing/`. The flags and the warning sets have
+`catenae::` aliases. `tests/consumer/` is a project of its own, `outside`, that adds this checkout as
+a subdirectory: a stage `outside::trim` in a namespace opened with the word, its battery through the
+generic harness, a compile-fail case and four link cases, its object at one level refused by an
+image at the other. CTest configures, builds and tests it with the build's toolchain and choices
+(`consumer.BuildsAndPassesItsTests`, `-L consumer`), and the trace and `check_detail.py` read it.
+catenae's keyed example is to be a ring modulator (the plan's E35, the maintainer's choice of
+2026-12-16): the ducking example is built on `compressor` and leaves with the stages, with the
+de-esser and Leveling in the `detect` form, and a stage of the reader's own that multiplies its
+input by its key takes over the page A key, its notebook, the C ABI's eighth kind of row and the
+probe set `key` (CB3). A cross-synthesis of transforms waits for a design of its own, since a key
+reaches no segmented stage.
 
 ## How to work here
 
@@ -875,7 +954,11 @@ build tree. The library defines no `check_failed`: an image links `catenae::trap
 or `catenae_trap_handler` (waf), or its own; the battery's is `tests/support/catenae_test/`. A
 compile-fail case (`tests/compile_fail/`) is a source with an `// Expect: ` regex that CTest
 builds and must see fail, its control (the case without its defect) in the ordinary build; the
-link tests (`tests/link/`) build the core and the handler again at both levels. Both are CMake's,
+link tests (`tests/link/`) build the core and the handler again at both levels, and scan them and
+a probe (`tests/support/no_heap_probe.cpp`) for an allocator (`link.no_heap.<level>`,
+`scripts/link_gate.py --allocators`; on the bench's Arm images
+`link_gate.CoreAndProbesReferenceNoAllocator`); the scan cites no requirement, none yet stating
+the promise. Both are CMake's,
 and run on every CMake leg; waf compiles the controls.
 
 **What CI runs** (PLAN.md section 8: the combinations are written down). A leg runs `boundary`
@@ -988,7 +1071,7 @@ asynchronous converter's banks, `src/async_bank_*.cpp`, `tablegen.AsyncBanksAreT
 junction, mailbox and analyzer contract pages, the glossary, the card and requirement conventions),
 `requirements/` the StrictDoc documents of the requirements, `docs/design/` the design documents
 a stage is written from (`svf.md`, `fft_lengths.md`; `control.md`, D61's, its first part built;
-`oscillator.md`, its fourth step's, D62's; `key.md`, the key's, D65's),
+`oscillator.md`, its fourth step's, D62's; `key.md`, the key's, D65's; `breakout.md`, CB's plan),
 `docs/assumptions.md` (AOU-nnn) and `docs/deviations.md` (DEV-nnn); `.github/workflows/` CI
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).
 `docs/sketches/config-state/` is still throwaway evidence for the plan: none of the above

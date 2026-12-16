@@ -431,6 +431,10 @@ namespace {
             const double over = 20.0 * std::log10(peak / base);
             std::printf("[ measured ] a key %d frames late: the transient %.2f dB above the key in time\n", lag, over);
             EXPECT_GT(over, lag == 16 ? 3.0 : 10.0);
+#if !defined(CATENAE_TEST_EMULATED)
+            // The requirement's figures, to their last digit.
+            EXPECT_NEAR(over, lag == 16 ? 4.26 : 11.33, 0.005) << lag;
+#endif
         }
     }
 
@@ -492,7 +496,15 @@ namespace {
         EXPECT_LT(gated[0], -50.0);
         EXPECT_GT(gated[1], -6.0);
         EXPECT_GT(ducked[0], -0.5);
+        EXPECT_LT(ducked[0], 0.5);
         EXPECT_LT(ducked[1], -3.0);
+#if !defined(CATENAE_TEST_EMULATED)
+        // The requirements' figures, to their last digit: the gate 60 dB down in the flush and
+        // 2.16 dB given its key, the ducker 4.31 dB given its key.
+        EXPECT_NEAR(gated[0], -60.0, 0.5);
+        EXPECT_NEAR(gated[1], -2.16, 0.005);
+        EXPECT_NEAR(ducked[1], -4.31, 0.005);
+#endif
     }
 
     // @relation(CAT-DETECT-007, CAT-COMPRESSOR-010, CAT-EXPANDER-010, scope=function)

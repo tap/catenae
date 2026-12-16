@@ -108,8 +108,8 @@ class fir : public one_to_one {
     /// Every frame through the taps.
     std::size_t run(state& st, workspace&, span<const value_type> in, span<value_type> out) const noexcept {
         if constexpr (detail::k_audit_level) {
-            detail::check_audit(out.size() >= in.size(), check::index_out_of_range);
-            detail::check_audit(st.write < Taps, check::invariant);
+            check_audit(out.size() >= in.size(), check::index_out_of_range);
+            check_audit(st.write < Taps, check::invariant);
         }
         const std::size_t frames = in.size() / Ch;
         detail::fir_block<value_type, Taps, Ch>(m_design.data(), st.lines.data(), st.write, in.data(), frames,

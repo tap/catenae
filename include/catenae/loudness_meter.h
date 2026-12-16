@@ -66,12 +66,12 @@
 #include "catenae/detail/biquad_kernel.h"
 #include "catenae/detail/iir_fixed.h"
 #include "catenae/detail/meter.h"
-#include "catenae/detail/shift.h"
 #include "catenae/expected.h"
 #include "catenae/loudness_design.h"
 #include "catenae/namespace.h"
 #include "catenae/port.h"
 #include "catenae/sample_format.h"
+#include "catenae/shift.h"
 #include "catenae/span.h"
 
 CATENAE_BEGIN_NAMESPACE
@@ -173,7 +173,7 @@ class loudness_meter {
     /// or not finite does not initialise a constant, and at run time reaches the handler.
     /// The rate is the table's: no step is checked.
     static constexpr loudness_meter from_table(const design_type& k_weighting, const weights_type& weights) noexcept {
-        detail::check_always(valid_weights(weights), check::table_rejected);
+        check_always(valid_weights(weights), check::table_rejected);
         return loudness_meter(k_weighting, weights);
     }
 
@@ -190,7 +190,7 @@ class loudness_meter {
     /// Each frame through each channel's filter into the hop; the results at its end.
     void analyze(state& st, span<const value_type> in) const noexcept {
         if constexpr (detail::k_audit_level && !k_fixed) {
-            detail::check_audit(detail::flush_to_zero_as_stated<value_type>(), check::flush_to_zero);
+            check_audit(detail::flush_to_zero_as_stated<value_type>(), check::flush_to_zero);
         }
         const typename design_type::table_type rows   = m_design.table();
         const std::size_t                      frames = in.size() / Ch;
@@ -254,18 +254,18 @@ class loudness_meter {
                                      value_type x) noexcept {
         std::int32_t wide = x;
         if constexpr (std::is_same<S, q15>::value) {
-            wide = detail::shift_left(static_cast<std::int32_t>(x), 16); // Q0.15 -> Q0.31
+            wide = shift_left(static_cast<std::int32_t>(x), 16); // Q0.15 -> Q0.31
         }
         const std::int64_t     j     = detail::biquad_fixed_joint<std::int32_t, 2>(rows, z, wide);
-        const std::int64_t     r     = detail::shift_right(detail::shift_right(j, 30) + 1, 1); // Q2.60 -> Q2.29
-        constexpr std::int64_t k_top = 2147483647;                                             // 2^31 - 1
+        const std::int64_t     r     = shift_right(shift_right(j, 30) + 1, 1); // Q2.60 -> Q2.29
+        constexpr std::int64_t k_top = 2147483647;                             // 2^31 - 1
         const std::int64_t     y     = r > k_top ? k_top : (r < -k_top ? -k_top : r);
         const std::int64_t     sq    = y * y; // below 2^62
         if constexpr (k_square_shift == 0) {
             return sq;
         }
         else {
-            return detail::shift_right(sq + detail::shift_left(std::int64_t{1}, k_square_shift - 1), k_square_shift);
+            return shift_right(sq + shift_left(std::int64_t{1}, k_square_shift - 1), k_square_shift);
         }
     }
 

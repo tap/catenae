@@ -9,7 +9,7 @@
 namespace cf {
 
     constexpr int checked(int v) noexcept {
-        catenae::detail::check_always(v >= 0, catenae::check::invariant);
+        catenae::check_always(v >= 0, catenae::check::invariant);
         return v;
     }
 

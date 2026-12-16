@@ -23,8 +23,8 @@
 #include <cstring>
 #include <type_traits>
 
+#include "catenae/ieee_fields.h"
 #include "catenae/namespace.h"
-#include "catenae/sanitize.h"
 #include "catenae/tone.h"
 
 CATENAE_BEGIN_NAMESPACE
@@ -84,7 +84,7 @@ namespace detail {
 
         static constexpr bits k_one =
             static_cast<bits>(std::is_same<S, float>::value ? 0x3F800000ull : 0x3FF0000000000000ull);
-        static constexpr bits k_sign = fields::k_magnitude + 1u;
+        static constexpr bits k_sign = fields::magnitude + 1u;
 
         bits value;
 
@@ -93,15 +93,15 @@ namespace detail {
         }
 
         bool below_one() const noexcept {
-            return (value & fields::k_magnitude) < k_one;
+            return (value & fields::magnitude) < k_one;
         }
 
         bool not_a_number() const noexcept {
-            return (value & fields::k_magnitude) > fields::k_exponent;
+            return (value & fields::magnitude) > fields::exponent;
         }
 
         bool not_finite() const noexcept {
-            return (value & fields::k_magnitude) >= fields::k_exponent;
+            return (value & fields::magnitude) >= fields::exponent;
         }
 
         bool negative() const noexcept {

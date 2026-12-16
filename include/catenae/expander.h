@@ -177,7 +177,7 @@ class expander : public detail::detect_rest<false, typename detail::detect_key_o
     /// Every frame times its gain, its level the input's.
     template <bool B = k_is_keyed, std::enable_if_t<!B, int> = 0>
     std::size_t run(state& st, workspace& ws, span<const value_type> in, span<value_type> out) const noexcept {
-        detail::check_audit(out.size() >= in.size(), check::index_out_of_range);
+        check_audit(out.size() >= in.size(), check::index_out_of_range);
         return work(st, ws, in, out, in.data());
     }
 
@@ -185,15 +185,15 @@ class expander : public detail::detect_rest<false, typename detail::detect_key_o
     template <bool B = k_is_keyed, std::enable_if_t<B, int> = 0>
     std::size_t run(state& st, workspace& ws, span<const value_type> in, span<value_type> out,
                     span<const value_type> key) const noexcept {
-        detail::check_audit(out.size() >= in.size(), check::index_out_of_range);
-        detail::check_audit(key.size() >= in.size() / Ch * k_detected, check::index_out_of_range);
+        check_audit(out.size() >= in.size(), check::index_out_of_range);
+        check_audit(key.size() >= in.size() / Ch * k_detected, check::index_out_of_range);
         return work(st, ws, in, out, key.data());
     }
 
     /// Every frame times its gain, the key silent: a flush.
     template <bool B = k_is_keyed, std::enable_if_t<B, int> = 0>
     std::size_t run_held(state& st, workspace& ws, span<const value_type> in, span<value_type> out) const noexcept {
-        detail::check_audit(out.size() >= in.size(), check::index_out_of_range);
+        check_audit(out.size() >= in.size(), check::index_out_of_range);
         return work(st, ws, in, out, nullptr);
     }
 
@@ -232,9 +232,9 @@ class expander : public detail::detect_rest<false, typename detail::detect_key_o
             }
         }
         else if constexpr (k_is_fixed) {
-            const std::int32_t g = detail::exp2_q4_27(-y);
+            const std::int32_t g = exp2_q4_27(-y);
             for (std::size_t c = 0; c < Ch; ++c) {
-                to[c] = detail::apply_q4_27(from[c], g);
+                to[c] = apply_q4_27(from[c], g);
             }
         }
         else {

@@ -39,8 +39,7 @@
 #define CATENAE_OCTAVES_TO_FREQUENCY_H
 
 #include "catenae/detail/control_tables.h"
-#include "catenae/detail/log_domain.h"
-#include "catenae/sanitize.h"
+#include "catenae/log_domain.h"
 #include "catenae/stage.h"
 
 CATENAE_BEGIN_NAMESPACE
@@ -85,7 +84,7 @@ namespace detail {
         using form   = octaves_float<T>;
         typename fields::bits bits;
         std::memcpy(&bits, &o, sizeof bits); // a bit cast (DEV-006)
-        if ((bits & fields::k_magnitude) > fields::k_exponent) {
+        if ((bits & fields::magnitude) > fields::exponent) {
             return o; // not a number, told by its bits under any flags
         }
         if (!(o < T{0})) {
@@ -141,7 +140,7 @@ class octaves_to_frequency : public one_to_one_immediate {
     /// One frame's octaves as a frequency, by the contract above.
     static typename output_port::value_type value(typename input_port::value_type o) noexcept {
         if constexpr (std::is_same<S, q7_24>::value) {
-            return detail::exp2_q31(o);
+            return exp2_q31(o);
         }
         else {
             return detail::octaves_to_frequency_value(o);

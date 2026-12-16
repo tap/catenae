@@ -14,7 +14,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "catenae/detail/shift.h"
+#include "catenae/shift.h"
 
 CATENAE_BEGIN_NAMESPACE
 

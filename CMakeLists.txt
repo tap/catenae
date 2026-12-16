@@ -19,6 +19,10 @@ option(CATENAE_COVERAGE "Instrument every target for Clang's source-based covera
 option(CATENAE_REALTIME_SANITIZER "Build with Clang's realtime sanitizer, the battery's audio-path calls checked" OFF)
 option(CATENAE_AMALGAMATION "Build the compiled core from the amalgamated catenae.cpp (scripts/amalgamate.py)" OFF)
 option(CATENAE_BUILD_TRIAL "Build the TapTools trial's throwaway stages and their tests (trial/, PLAN.md CG)" OFF)
+# The test support (cmake/catenae_testing.cmake): what the battery is built with, offered to a
+# project that builds catenae, public and provisional. The battery needs it.
+option(CATENAE_TEST_SUPPORT "Offer catenae's test support: catenae::test_support and the functions that make test images and cases"
+       ${CATENAE_BUILD_TESTS})
 
 # The standard of catenae's own build: 17, 20 or 23 (D2: the same files at each). A consumer's
 # own setting wins; the library itself asks for C++17 and nothing later.
@@ -194,6 +198,13 @@ target_link_libraries(catenae_trap_handler PRIVATE catenae catenae_library_warni
 
 if(PROJECT_IS_TOP_LEVEL)
     include(cmake/catenae_header_checks.cmake)
+endif()
+
+if(CATENAE_BUILD_TESTS AND NOT CATENAE_TEST_SUPPORT)
+    message(FATAL_ERROR "CATENAE_BUILD_TESTS needs CATENAE_TEST_SUPPORT: the battery is built with it")
+endif()
+if(CATENAE_TEST_SUPPORT)
+    include(cmake/catenae_testing.cmake)
 endif()
 
 if(CATENAE_BUILD_TESTS OR CATENAE_BUILD_EXAMPLES OR CATENAE_BUILD_BENCH)

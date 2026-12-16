@@ -371,6 +371,11 @@ namespace {
         const double q15_tr11 = taps_are_the_cards<catenae::q15, k::fir, catenae::transparent>();
         EXPECT_NEAR(q15_tr7, -70.9, 0.1);
         EXPECT_NEAR(q15_tr11, -69.2, 0.1);
+#if !defined(CATENAE_TEST_EMULATED)
+        // The requirement's figures on a host, to their tenth.
+        EXPECT_NEAR(q15_tr7, -70.9, 0.05);
+        EXPECT_NEAR(q15_tr11, -69.2, 0.05);
+#endif
         std::printf("[ limit ] Q15's FIR at transparent: %.2f dB at order 7, %.2f at order 11\n", q15_tr7, q15_tr11);
         // Q31 keeps every design.
         EXPECT_LE((taps_are_the_cards<catenae::q31, k::fir, catenae::economy>()), -70.0);

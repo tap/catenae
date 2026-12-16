@@ -204,7 +204,7 @@ class parallel {
             const std::size_t     made_b = m_b.run(st.b, ws.b, b_in_views::in_of(ws.b_in.data(), k_piece, n),
                                                    b_out_views::out_of(ws.b_out.data(), cap, cap));
             // Frame-synchronous arms write n L frames, every call (the traits' promise).
-            detail::check_audit(made_a == n * k_up && made_b == n * k_up, check::invariant);
+            check_audit(made_a == n * k_up && made_b == n * k_up, check::invariant);
             if constexpr (k_delay > 0) {
                 delay_ahead(st, k_delays_a ? ws.a_out.data() : ws.b_out.data(), n * k_up);
             }
@@ -322,8 +322,8 @@ class parallel {
         return ta > tb ? ta : tb;
     }
 
-    detail::held_t<A> m_a; // the arms: all this holds
-    detail::held_t<B> m_b;
+    held_t<A> m_a; // the arms: all this holds
+    held_t<B> m_b;
 };
 
 

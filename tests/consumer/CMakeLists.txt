@@ -1,0 +1,71 @@
+# Copyright 2026 Timothy Place
+#
+# A library written on catenae as one outside it would be: a project of its own, `outside`, that
+# adds a catenae checkout as a subdirectory and is tested with the test support catenae offers
+# (cmake/catenae_testing.cmake). catenae's battery configures, builds and tests it
+# (tests/CMakeLists.txt, consumer.BuildsAndPassesItsTests), so that the offer is tried as such a
+# library meets it without catenae naming one. It holds one stage in a namespace of its own, opened
+# with the check level's word; its battery on an image catenae_add_test_image() makes; one
+# compile-fail case; and link cases that show its compiled function, which takes no type of
+# catenae's, built at one level does not link into an image built at the other.
+cmake_minimum_required(VERSION 3.25)
+project(outside LANGUAGES CXX)
+
+set(CATENAE_ROOT "" CACHE PATH "the catenae checkout this library is written on")
+if(NOT EXISTS "${CATENAE_ROOT}/CMakeLists.txt")
+    message(FATAL_ERROR "CATENAE_ROOT names no catenae checkout (got '${CATENAE_ROOT}')")
+endif()
+
+# The standard and the flags, as catenae's own build has them: no exceptions and no RTTI anywhere,
+# the test framework included.
+set(CATENAE_CXX_STANDARD 17 CACHE STRING "C++ standard: 17, 20 or 23")
+set(CMAKE_CXX_STANDARD ${CATENAE_CXX_STANDARD})
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+if(MSVC)
+    string(REPLACE "/EHsc" "" CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
+    add_compile_options("$<$<COMPILE_LANGUAGE:CXX>:/EHs-c-;/GR->")
+    add_compile_definitions(_HAS_EXCEPTIONS=0)
+else()
+    add_compile_options("$<$<COMPILE_LANGUAGE:CXX>:-fno-exceptions;-fno-rtti>")
+endif()
+
+# catenae, with its test support and its warnings as errors, as this library holds itself to them.
+set(CATENAE_TEST_SUPPORT ON)
+set(CATENAE_WERROR ON)
+add_subdirectory("${CATENAE_ROOT}" catenae)
+enable_testing()
+
+add_library(outside_headers INTERFACE)
+target_include_directories(outside_headers INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+
+add_library(outside STATIC src/trim.cpp)
+target_link_libraries(outside PUBLIC catenae::catenae outside_headers PRIVATE catenae::library_warnings
+                                                                              catenae::contraction)
+
+# Its battery.
+catenae_add_test_image(outside_tests SOURCES tests/test_trim.cpp)
+target_link_libraries(outside_tests PRIVATE outside)
+
+# What must not compile.
+catenae_add_compile_fail_cases(outside DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/compile_fail" LINK_LIBRARIES outside)
+
+# What must and must not link: its compiled function at each level, into a probe at each level.
+foreach(_level IN ITEMS boundary audit)
+    add_library(outside_at_${_level} OBJECT EXCLUDE_FROM_ALL src/trim.cpp)
+    target_link_libraries(outside_at_${_level} PRIVATE catenae_link_headers_${_level} outside_headers
+                                                       catenae::library_warnings)
+endforeach()
+foreach(_object IN ITEMS boundary audit)
+    foreach(_image IN ITEMS boundary audit)
+        set(_expect)
+        if(NOT _object STREQUAL _image)
+            # GNU ld, lld and ld64 print the demangled name, MSVC's linker the decorated one too.
+            set(_expect EXPECT "outside::${_image}::trim_word|trim_word@${_image}@outside")
+        endif()
+        catenae_add_link_case(outside_link_${_object}_into_${_image}
+                              SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/link/calls_trim_word.cpp" LEVEL ${_image}
+                              LINK_LIBRARIES outside_headers outside_at_${_object} ${_expect}
+                              NAME link.outside.${_object}_into_${_image})
+    endforeach()
+endforeach()

@@ -1,0 +1,72 @@
+[DOCUMENT]
+TITLE: outside
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What catenae's build offers a library written on it (``docs/contracts/outside.md``, its functions
+in ``cmake/catenae_testing.cmake``): a test image built as catenae's battery is, compile-fail
+cases and link cases in the calling project's own directories. The offer is public and
+provisional, outside the freeze of the public surface; each promise is proved by
+``tests/consumer/``, a project that consumes catenae as an outside library would, which CTest
+configures, builds and tests.
+<<<
+
+[REQUIREMENT]
+UID: CAT-OUTSIDE-001
+TITLE: A test image built as catenae's are
+KIND: Promise
+WHEN: >>>
+A project that adds catenae with its test support calls ``catenae_add_test_image()`` with its own
+sources.
+<<<
+THEN: >>>
+The image is built with the generic harness, the check trap, contraction off and the test warning
+set, and its tests run under CTest: each test found and run on a hosted target, and on a
+bare-metal leg the image run under the emulator with catenae's ``main`` and its printed summary
+judged.
+<<<
+RATIONALE: >>>
+A library written on catenae runs the generic tests every stage runs, on every leg catenae runs
+on, without copying how catenae's battery is made.
+<<<
+
+[REQUIREMENT]
+UID: CAT-OUTSIDE-002
+TITLE: Compile-fail cases in the caller's directory
+KIND: Promise
+WHEN: >>>
+A project calls ``catenae_add_compile_fail_cases()`` with a directory of its own whose sources each
+hold a line ``// Expect:`` and the text expected.
+<<<
+THEN: >>>
+Each source is a CTest test that passes only when the source fails to compile with the expected
+text in the compiler's output, and each source built with ``CATENAE_CF_CONTROL`` defined is
+compiled in the ordinary build.
+<<<
+RATIONALE: >>>
+A refusal a library promises is a test of its own, and the control shows that what fails is the
+defect and not the case around it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-OUTSIDE-003
+TITLE: Link cases at either level
+KIND: Promise
+WHEN: >>>
+A project calls ``catenae_add_link_case()`` with an image's sources, a level and its own libraries,
+and with ``EXPECT`` where the link must fail.
+<<<
+THEN: >>>
+The case is a CTest test that builds the image against catenae's headers at that level and passes
+when it links, or, with ``EXPECT``, when the link fails with the expected text in the linker's
+output.
+<<<
+RATIONALE: >>>
+That a library's compiled code built at one level does not link into an image built at the other
+is a property of its names, and only a link shows it.
+<<<

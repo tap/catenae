@@ -12,10 +12,16 @@
 #   catenae_constexpr      the compiled core's constant-evaluation limits, raised so that
 #                          src/fft.cpp computes the FFT's tables up to 65536 (Clang's default
 #                          stops near 16384); a property of catenae's own build, never a consumer's.
+#
+# The first two are offered to a project that builds catenae, for its own targets, as
+# catenae::no_exceptions and catenae::contraction: public and provisional, like the test support
+# (cmake/catenae_testing.cmake).
 
 add_library(catenae_no_exceptions INTERFACE)
 add_library(catenae_contraction INTERFACE)
 add_library(catenae_constexpr INTERFACE)
+add_library(catenae::no_exceptions ALIAS catenae_no_exceptions)
+add_library(catenae::contraction ALIAS catenae_contraction)
 if(MSVC)
     target_compile_options(catenae_no_exceptions INTERFACE "$<$<COMPILE_LANGUAGE:CXX>:/EHs-c-;/GR->")
     target_compile_definitions(catenae_no_exceptions INTERFACE _HAS_EXCEPTIONS=0)

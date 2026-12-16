@@ -800,6 +800,21 @@ every leg; its licence is as catenae's, none. Its roadmap runs the gate, the bro
 the ducker, the multiband compressor, his own choice. Its `main` is seeded, by his permission
 for that one push, with a `README.md` and a `NOTICE.md` alone (`ca412f1`); everything else
 reaches it by pull request, and until the removal its carried files are the script's output.
+Its second part is written too: what the build offers an author, public and provisional
+(`docs/contracts/outside.md`, `requirements/outside.sdoc`). `CATENAE_CHECKS_NAMESPACE` is the level's
+word, `boundary` or `audit` (CAT-ABI-003), where the private `CATENAE_DETAIL_NAMESPACE_LEVEL` was.
+`CATENAE_TEST_SUPPORT`, on wherever the battery is built, includes `cmake/catenae_testing.cmake`:
+the targets `catenae::test_support` (the generic harness and the instruments) and
+`catenae::check_trap` (the battery's `check_failed`), and the functions `catenae_add_test_image`
+(the battery's registration helper, moved there and renamed, its `OWN_HANDLER` for an image with a
+handler of its own, as the C ABI's), `catenae_add_compile_fail_cases` and `catenae_add_link_case`,
+which take the calling project's directories; the link cores and their headers at each level are
+made there, their `config.h` under the build's `testing/`. The flags and the warning sets have
+`catenae::` aliases. `tests/consumer/` is a project of its own, `outside`, that adds this checkout as
+a subdirectory: a stage `outside::trim` in a namespace opened with the word, its battery through the
+generic harness, a compile-fail case and four link cases, its object at one level refused by an
+image at the other. CTest configures, builds and tests it with the build's toolchain and choices
+(`consumer.BuildsAndPassesItsTests`, `-L consumer`), and the trace and `check_detail.py` read it.
 
 ## How to work here
 

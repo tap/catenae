@@ -11,20 +11,24 @@
 /// Inside catenae's namespace those declare between `CATENAE_BEGIN_FFT_NAMESPACE` and
 /// `CATENAE_END_FFT_NAMESPACE`, a second inline namespace named for the four back ends, `own`,
 /// `cmsis`, `vdsp` or `none` each; what such a header keeps in `detail` opens it inside `detail`.
-/// Nothing else carries those words. The macros are the library's own. A consumer reads every
-/// name as `catenae::name`, specialises a trait in plain `namespace catenae { ... }`, and
-/// forward-declares a catenae name only through `catenae/fwd.h`.
+/// Nothing else carries those words. The macros are the library's own; the level's word is
+/// anyone's, `CATENAE_CHECKS_NAMESPACE`, so a library written on catenae opens an inline namespace
+/// of its own with it, and its compiled functions, which take no type of catenae's, are refused
+/// at the other level as catenae's are. A consumer reads every name as `catenae::name`,
+/// specialises a trait in plain `namespace catenae { ... }`, and forward-declares a catenae name
+/// only through `catenae/fwd.h`.
 ///
 /// | Contract  |                                                                                               |
 /// |-----------|-----------------------------------------------------------------------------------------------|
 /// | Level     | `catenae::boundary` or `catenae::audit`, around every declaration                             |
+/// | Its word  | `CATENAE_CHECKS_NAMESPACE`, `boundary` or `audit`: anyone's, to name a namespace              |
 /// | FFT       | `fft_` and four words, each `own`, `cmsis`, `vdsp` or `none`: float's, double's, q15's, q31's |
 /// | Inside it | the transforms, and the classes that hold one: `fft.h`, `window.h`, `stft.h`, `fft_fir*.h`    |
 /// | Macros    | `CATENAE_BEGIN_NAMESPACE`, `CATENAE_END_NAMESPACE`, and the `_FFT_` pair inside them          |
 /// | Build     | `CATENAE_CONFIGURATION`: the level and the four back ends, `boundary_own_own_own_own`         |
 /// | Consumer  | every name as `catenae::name`; a trait specialised in plain `namespace catenae`               |
 ///
-/// Its requirements, @reqref{CAT-ABI-001} and @reqref{CAT-ABI-002}, are in
+/// Its requirements, @reqref{CAT-ABI-001} to @reqref{CAT-ABI-003}, are in
 /// `requirements/namespace.sdoc`.
 //
 // Copyright 2026 Timothy Place
@@ -42,11 +46,15 @@
 #endif
 
 #if CATENAE_CHECKS == CATENAE_CHECKS_BOUNDARY
-/// The check level as a word of the namespace: `boundary` or `audit`.
-#define CATENAE_DETAIL_NAMESPACE_LEVEL boundary
+/// The check level as a word of a namespace, `boundary` or `audit`: catenae's inline namespace,
+/// and one a library written on catenae opens inside its own, so that its compiled code built at
+/// one level does not link into an image built at the other.
+#define CATENAE_CHECKS_NAMESPACE boundary
 #elif CATENAE_CHECKS == CATENAE_CHECKS_AUDIT
-/// The check level as a word of the namespace: `boundary` or `audit`.
-#define CATENAE_DETAIL_NAMESPACE_LEVEL audit
+/// The check level as a word of a namespace, `boundary` or `audit`: catenae's inline namespace,
+/// and one a library written on catenae opens inside its own, so that its compiled code built at
+/// one level does not link into an image built at the other.
+#define CATENAE_CHECKS_NAMESPACE audit
 #else
 #error "catenae: CATENAE_CHECKS is CATENAE_CHECKS_BOUNDARY or CATENAE_CHECKS_AUDIT"
 #endif
@@ -119,7 +127,7 @@
 /// This build's configuration as one word, the check level and the four FFT back ends
 /// (`boundary_own_own_own_own`): what `catenae_c_build()` reports.
 #define CATENAE_CONFIGURATION                                                                                          \
-    CATENAE_DETAIL_NAMESPACE_JOIN(CATENAE_DETAIL_NAMESPACE_LEVEL, CATENAE_DETAIL_NAMESPACE_F32,                        \
+    CATENAE_DETAIL_NAMESPACE_JOIN(CATENAE_CHECKS_NAMESPACE, CATENAE_DETAIL_NAMESPACE_F32,                              \
                                   CATENAE_DETAIL_NAMESPACE_F64, CATENAE_DETAIL_NAMESPACE_Q15,                          \
                                   CATENAE_DETAIL_NAMESPACE_Q31)
 
@@ -129,7 +137,7 @@
 /// Opens catenae's namespace: `catenae`, and inside it the inline namespace of the check level.
 #define CATENAE_BEGIN_NAMESPACE                                                                                        \
     namespace catenae {                                                                                                \
-        inline namespace CATENAE_DETAIL_NAMESPACE_LEVEL {
+        inline namespace CATENAE_CHECKS_NAMESPACE {
 
 /// Closes what CATENAE_BEGIN_NAMESPACE opened.
 #define CATENAE_END_NAMESPACE                                                                                          \

@@ -10,8 +10,9 @@ thread or interrupt that receives them to the thread that runs a chain, where ea
 applied at an exact frame.
 
 Section 1 is what the maintainer settled with the author on 2026-12-16, before anything was
-written, beside what D61 had already settled. Sections 2 to 8 list what each will say once filled
-in, and section 9 lists the questions the document puts to him. He reads this outline before it is
+written, beside what D61 had already settled: M1 to M9 before the outline, and M10 to M17, his
+answers the same day to the eight questions it put. Sections 2 to 8 list what each will say once
+filled in, and section 9 has no question open. He reads this outline before it is
 filled in. Once filled in, it is audited as `control.md` and `key.md` were, and then he decides it
 as one decision of `PLAN.md` section 1, numbered when it lands, a part of CC. Where this document
 and `PLAN.md` disagree, `PLAN.md` is right.
@@ -46,6 +47,19 @@ and be quoted with the command that prints it. This outline quotes none.
 | M7 | In: packets, the MIDI 2.0 protocol's channel voice messages, SysEx 7 in 64-bit packets, and system real-time and common messages. Out: MIDI-CI (capability inquiry, profiles, property exchange) and UMP stream messages, which need a reply where this work only receives (M3). |
 | M8 | A packet whose stamp has passed when the audio thread drains it is applied at the first frame of the buffer it is drained in, and counted as late, beside the count of packets dropped when full. The order of packets is kept. |
 | M9 | The queue is a part of CC by a design document and a decision of its own, its pull requests listed in CC's row after the key's and before the chain that holds the chain that makes its control. |
+
+**On 2026-12-16, the outline's questions:**
+
+| | Settled |
+|---|---|
+| M10 | The queue is a third primitive beside the mailbox and the junction, with a contract page of its own, `docs/contracts/queue.md`: one producer, one consumer, every item kept in order until it is full. It joins no chains, so it is not a junction. D19 with D44 is reworded to name it (Q1). |
+| M11 | A slot of the MIDI queue holds four words and a stamp, whatever the packet's size, and its capacity is counted in packets. A push is one slot, and no packet is cut by the ring's wrap (Q2). |
+| M12 | The queue is general: `queue<T, Capacity>` of any trivially copyable `T`, the MIDI queue a use of it, a packet and its stamp. It answers `control.md` 4.4's event from another thread too (Q3). |
+| M13 | The frame clock takes the counter's ticks to a frame from a ratio its design states, as integers (a CPU clock over a sample rate). It converts only the time since the latest buffer began, so a ratio's error moves a stamp little; that error is a Limit its card states (Q4). |
+| M14 | The parser's design names the group its packets carry, the first by default, so two UARTs merged by the helper stay apart (Q5). |
+| M15 | The helper refuses a chain of a fixed extent, whose count of frames is its type's: such a call does not compile, with a message of its own, since a packet at an exact frame needs a chain that takes any count of frames (Q6). |
+| M16 | The example's handler takes a controller's 32 bits to a q31 control on [0, 1) by its top 31 bits, and pitch bend's to a signed q31 word on [-1, 1) by flipping its top bit, and the page states the rule. The library gives no mapping (M1, Q7). |
+| M17 | The C ABI gains a ninth kind of row, a chain driven by a queue and a handler given as a C function, so the helper itself is reached from C, beside the queue's and the parser's functions. The notebook plays the example's voice from a stored byte stream through it (Q8). |
 
 
 ## 2. Scope and sources
@@ -85,13 +99,14 @@ To be read:
 
 ## 3. The queue
 
-1. **What it is.** A primitive beside the mailbox and the junction, or a junction (Q1). Its
-   configuration, its state in `.bss` with no start-up code, and its two sides, each owned by one
-   thread (M4).
-2. **A slot.** What one entry holds: a packet's words and its stamp (Q2). Its capacity, in the
-   type, and the bytes it costs.
-3. **Its general form.** A queue of any trivially copyable item, with MIDI's a use of it, or
-   MIDI's alone (Q3).
+1. **What it is.** `queue<T, Capacity>`, a third primitive beside the mailbox and the junction
+   (M10, M12), its contract page `docs/contracts/queue.md`. Its configuration, its state in
+   `.bss` with no start-up code, and its two sides, each owned by one thread (M4). Its capacity,
+   in the type, and what it must be (a power of two or any count).
+2. **The MIDI queue.** A use of it: a slot of four words and a stamp (M11), capacity in packets,
+   and the bytes it costs at the capacities the example and the battery use.
+3. **An event from another thread.** `control.md` 4.4's case, a queue of a caller's own events,
+   which the helper takes as it takes packets (M12).
 4. **The producer's side.** What a push costs, that it never waits, and what it does when the
    queue is full: drops the arriving packet and counts it (8.2).
 5. **The consumer's side.** Draining the packets due before a frame, in order, and the counts of
@@ -106,12 +121,13 @@ To be read:
 1. **What the audio side publishes.** Each buffer's first frame and the counter's reading when
    it began, written so that a producer never reads one buffer's frame with another's time.
 2. **What the producer reads.** The counter, on a packet's arrival, and the clock's conversion
-   into a frame: from the latest buffer's start, by the counter's ticks to a frame (Q4).
+   into a frame: from the latest buffer's start, by the ratio of ticks to a frame its design
+   states as integers (M13), and how the division is done in an interrupt.
 3. **The counter.** Its width and its wrap, and what the caller names (a cycle counter, a
    timer, a host's monotonic clock).
 4. **The stamp's error.** How far a stamp can be from the frame the packet arrived in: the
-   counter's resolution, a buffer that began late, and an estimate of the rate. Stated as a
-   Limit and pinned by a test.
+   counter's resolution, a buffer that began late, and the stated ratio's error over one buffer
+   (M13). Stated as a Limit and pinned by a test.
 5. **Its latency.** One buffer exactly (S22): the frame a packet is applied at is its stamp plus
    the buffer's length, and so never before the buffer that holds it has begun.
 
@@ -126,7 +142,8 @@ To be read:
    from their four controllers into one message, the pair of controllers that make a 14-bit value
    not merged ("should not be merged"), and bank select held until a program change carries it.
    The scaling Appendix D.3 gives, measured against its own examples.
-3. **The group.** Which of the 16 groups a UART's packets carry (Q5).
+3. **The group.** The parser's design names the group its packets carry, the first by default
+   (M14).
 4. **Where it runs.** On arrival (S23), so in the producer, often an interrupt: what one byte
    costs there at its worst, counted on the Cortex-M keys.
 5. **A source of packets.** USB MIDI 2.0, a network session or a host's own packets enter a
@@ -143,13 +160,13 @@ To be read:
    (M8); those beyond it left in the queue for the next call.
 3. **The split.** The call cut at each due packet's frame, the controls and the key cut with the
    audio, every piece a call of the chain; several packets at one frame, one split. A chain of a
-   fixed extent, whose count of frames is its type's (Q6).
+   fixed extent is refused, with a message of its own (M15).
 4. **Two queues.** Merged by stamp; at one frame, by a stated order.
 5. **Where it is exact.** S72: behind a stage that bursts or changes rate, the event is early by
    up to the shortfall ahead. What that does to a voice so placed, measured.
-6. **A controller's value.** How the example's handler turns a 32-bit controller into a q31
-   control (`control.md`'s finding 64: onto [0, 1) a q31 word keeps 31 of its bits), since M1
-   gives the library no mapping (Q7).
+6. **A controller's value.** The example's handler takes a controller's top 31 bits, a q31
+   control on [0, 1), and pitch bend's 32 bits with the top one flipped, a signed q31 word on
+   [-1, 1) (M16; `control.md`'s finding 64). What each keeps and loses of the value, stated.
 7. **Its price.** Each split is 4.3's call; what a packet costs the audio thread, parsed and
    translated elsewhere, counted on the keys.
 
@@ -163,7 +180,9 @@ To be read:
    through the emulated UART's receive interrupt (M6). In an image of its own.
 2. **The ratchet and the probes.** The parser's cost a byte, the translation's a message, and the
    helper's a packet on the audio thread; a probe set and its link gate.
-3. **The C ABI.** The queue and the example's voice from C (Q8).
+3. **The C ABI.** A ninth kind of row, a chain driven by a queue and a handler given as a C
+   function (M17), with the queue's and the parser's functions; its status codes, and what a
+   handler may and may not do.
 4. **An example**, its notebook and the guide's page (D53): the voice of M5, played by a stored
    byte stream.
 
@@ -172,7 +191,9 @@ To be read:
 
 - `PLAN.md` section 2, the charter: its list gains the queue beside the mailboxes.
 - D19 with D44 (two threads meet only through a junction or a mailbox), which `control.md` S42
-  leaves to this decision.
+  leaves to this decision: they meet through a queue too (M10).
+- `control.md` 4.4, an event from another thread, which the general queue answers (M12).
+- `PLAN.md` section 7.5, the C ABI's kinds of row, which gains a ninth (M17).
 - AOU-001, the single-core deployment, where an interrupt is the producer.
 - D61's sentence that the MIDI queue is left to a design and a decision of its own, and section
   13's entry for it.
@@ -180,20 +201,5 @@ To be read:
 
 ## 9. Questions for the maintainer
 
-- **Q1.** Is the queue a junction, under D19's contract and its page, or a third primitive beside
-  the mailbox with a contract page of its own?
-- **Q2.** Is a slot a fixed four words and a stamp, whatever the packet's size, or is the queue a
-  ring of 32-bit words where each packet takes its own size? Is its capacity counted in packets
-  or in words?
-- **Q3.** Is the queue general, any trivially copyable item, with MIDI's queue a use of it, or
-  MIDI's alone?
-- **Q4.** Does the frame clock take the counter's ticks to a frame from its design (a stated
-  ratio), or estimate them from the buffers' starts, as the asynchronous converter's servo
-  estimates a rate?
-- **Q5.** Is the group a UART's packets carry fixed at the first, or set in the parser's design?
-- **Q6.** Does the helper refuse a chain of a fixed extent, or does it split such a chain's call
-  in pieces of the chain's own extent?
-- **Q7.** Does the example's handler take a 32-bit controller to a q31 control by its top 31
-  bits, the rule stated in the example, or does the library give one function for it after all?
-- **Q8.** Does the C ABI get a ninth kind of row, a chain driven by a queue and a handler given
-  as a C function, or only the queue's functions beside the example's rows of the seventh kind?
+None is open. The outline's eight, Q1 to Q8, are answered by M10 to M17. Writing the design out
+will raise others, which are put here as they arise.

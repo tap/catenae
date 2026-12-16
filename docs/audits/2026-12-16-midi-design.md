@@ -377,6 +377,7 @@ sentences (10) and D61's rows (11) and checked each at its line.
 
 Each choice is given with the lead's recommendation. None is acted on in this change. They are
 numbered after the outline's questions, Q1 to Q8; the draft's own questions were 9.1 to 9.4.
+The maintainer took all eight as recommended the same day; the design records them as M22 to M29.
 
 | | Choice | Recommended |
 |---|---|---|

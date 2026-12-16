@@ -3,7 +3,8 @@
 # The MIDI queue: its design
 
 **Status: a draft, of 2026-12-16, filled in over a sketch the same day, its four questions
-answered the same day (M18 to M21).** This is the design of
+answered the same day (M18 to M21), audited the same day and the audit's eight choices made (M22
+to M29); it is not yet revised by them.** This is the design of
 the queue that carries MIDI from a UART, and from any other source, in Universal MIDI Packets. It
 carries them from the thread or interrupt that receives them to the thread that runs a chain,
 where each packet is applied at an exact frame. D61 left it to a design and a decision of its own
@@ -12,7 +13,8 @@ section 13 lists it among the deferred designs.
 
 Section 1 is what the maintainer settled with the author on 2026-12-16: M1 to M9 before anything
 was written, M10 to M17, his answers the same day to the eight questions the outline put, and M18
-to M21, his answers to the four that filling it in raised.
+to M21, his answers to the four that filling it in raised, and M22 to M29, his choices of the
+audit's record (`docs/audits/2026-12-16-midi-design.md`).
 Sections 2 to 8 are the design, each choice he made marked with its row, as (M6). Section 9 puts
 the questions that filling it in raised, section 10 says what the draft decides that no answer
 covers, and sections 11 to 13 the pull requests, what would stop the work, and what this design
@@ -76,6 +78,19 @@ printed by `python3 docs/sketches/midi/table.py`.
 | M19 | The translation takes an RPN whose index, its LSB, is 0 to 31 (pitch bend range, the tunings) from 14 bits to 32 by zero extension, as M2-115-U's 4.1 says, and every other value by Min-Center-Max; the card names both documents and where they differ (9.2). |
 | M20 | A bank select stays current after a program change carries it, until a new CC 0 or 32, so later program changes carry it too, as MIDI 1.0's p. 13 says single program changes select within the bank (9.3). |
 | M21 | The bare-metal test points VTOR at a vector table of its own in RAM, so the startup stays as it is, and on the AN505 and AN547 installs its receive handler on both the documented receive line and the transmit line, with a comment naming QEMU's commit 5a558be9, so it runs on CI's QEMU 8.2.2 and on one with the fix (9.4). |
+
+**On 2026-12-16, the audit's choices** (`docs/audits/2026-12-16-midi-design.md`, each as recommended):
+
+| | Settled |
+|---|---|
+| M22 | The frame clock is the queue's companion, a section of `docs/contracts/queue.md`. The rule reads "Two threads meet only through a junction, a mailbox, or a queue and its frame clock". The audio side alone writes the clock and any number of producers read it, which rewords M2's "one writer on each side". `stamp` is lock-free and not wait-free: it reads again only while the audio side publishes, and once on one core where the producer interrupts the audio. Its requirement states its orders and their argument (Q9). |
+| M23 | The helper takes, checks and returns what `process` does: the chain's own entry's arguments, containers and planar channels among them and a fixed extent checked at compile time; the whole call checked once at its entry with the chain's own codes and the audit level's overlaps, before any piece is cut; each view cut by its own values a frame; and `process`'s return with the same arguments (Q10). |
+| M24 | A call longer than the clock's `latency_frames` is a boundary check at the helper's entry, with a code of its own (Q11). |
+| M25 | A CC 6 with no CC 38 is held, as D.3.3 allows, and the card states it as a Limit: a value sent by CC 6 alone goes out with the next CC 6, CC 38 or new number. A timeout stays later. A CC 6 stays valid until the number changes (Q12). |
+| M26 | M18 stands, and the design says so where S72 asked: the helper does not play a chain of input group above 1, and such a voice is given its packets at a buffer's start or at a multiple of its group by a caller who splits by hand. For a chain M18 admits with a stage of shortfall or another ratio ahead, the card's Limit states the most a packet moves, measured on a resampler and on `steady` (Q13). |
+| M27 | Section 1 quotes `control.md`'s rows word for word. `control.md` is right on the contract it built (the control port, the call, the held form), and this decision on the queue, its producers and its type, where M4 and M12 amend S11 (Q14). |
+| M28 | The second pull request's UART test drains the queue on the main loop without the helper and compares the packets; the third adds the voice by `play` to it (Q15). |
+| M29 | `sources` takes the queues it merges as references of their own types, each of its own capacity (Q16). |
 
 
 ## 2. Scope, sources, and what the work changes

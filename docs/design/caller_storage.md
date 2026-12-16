@@ -3,13 +3,12 @@
 # Storage the caller supplies, and a delay set at run time: its design
 
 **Status: a first draft, of 2026-12-16, written over the maintainer's sixteen answers of the same
-day and before its sketch. No number in it is measured yet; each place that will quote one says
-which program will print it. Nothing in the library has changed.** This is the design that
-answers the trial's T5 (`trial/README.md`): a delay's longest time is a template argument,
-`MaxFrames`, and the first effect ported, TapTools' delay, needs it not to be. `PLAN.md` section
-13 defers "a delay whose length is set at run time" under D43, and "a delay's time at signal
-rate, which waits on the delay whose length is set at run time". T5 is the one finding of the
-trial that neither D61 nor D62 decided.
+day, its numbers measured on its sketch the same day. Nothing in the library has changed.** This is
+the design that answers the trial's T5 (`trial/README.md`): a delay's longest time is a template
+argument, `MaxFrames`, and the first effect ported, TapTools' delay, needs it not to be. `PLAN.md`
+section 13 defers "a delay whose length is set at run time" under D43, and "a delay's time at signal
+rate, which waits on the delay whose length is set at run time". T5 is the one finding of the trial
+that neither D61 nor D62 decided.
 
 Section 1 is what the maintainer settled on 2026-12-16, M1 to M16. Sections 2 to 7 are the
 design, each choice the maintainer made marked with its row, as (M3). Section 8 says what is
@@ -17,9 +16,12 @@ open, section 9 what the draft decides that no answer covers, and sections 10 to
 requests, what would stop the work, and what this design has not done. Where this document and
 `PLAN.md` disagree, `PLAN.md` is right.
 
-It is written over `main` at `893ec57`, the key's third part landed. Its numbers will come from a
-throwaway sketch, `docs/sketches/caller_storage/`, whose `README.md` will give every command in
-full, in the manner of `docs/sketches/key/`.
+It is written over `main` at `893ec57`, the key's third part landed. Its numbers come from a
+throwaway sketch, `docs/sketches/caller_storage/`, whose `README.md` gives every command in full,
+in the manner of `docs/sketches/key/`: the stage over the library as it is, counted on the M4 with
+and without its FPU, the M33, the M55 and Hexagon, and a prototype of the contract
+(`backing.patch`) through which the library's chain holds it. A number below names the program
+that prints it.
 
 ## 1. What was settled on 2026-12-16
 
@@ -137,8 +139,11 @@ values are writable. A chain with no backing keeps `reset(state&)`; a chain with
 `reset(state&)`, so a backing cannot be forgotten. The refusals follow the control's eight and
 the key's, each printing alone in a backing's words: one missing, one extra, one given twice, one
 naming a stage without a backing, one of another value type, one given as a bare span with no
-stage, one naming a stage the chain has two of, and a const container. The sketch will compile
-each (`refusals.sh`, as the key's did).
+stage, one naming a stage the chain has two of, and a const container or a temporary one. The
+prototype prints one message for each (`refusals.sh`, 16 cases with the traits' and the holders',
+16 messages). A temporary container is refused because the state would view it after it is
+freed; a `span` given by value is a view of the caller's values and is taken, which the
+prototype first refused with the rest (the sketch's finding 6).
 
 ### 3.3 Its length, and the checks
 
@@ -181,6 +186,16 @@ pair is the commonest use, and an arm with a `delay_line` has no exact latency, 
 `parallel<A, B, align::by_caller>` (D43). `planar_section` and `oversample` refuse it, each with its
 own message (M12). `agc`'s weighting, a detector's filter, `feeding`, `fed_by` and a generator
 refuse it too, as they refuse a control or a key.
+
+A holder publishes its members' backings as a list, as it publishes their controls, and has a
+trusted reset that takes every backing of its chain's call, each member taking the ones that name
+its stages; the chain's own reset checks the call and then calls it. `named` carries its stage's
+by inheritance, a stage or a chain. In the prototype, the delay gives the same bits bare as inside
+a chain, by its type or a name, inside `steady`, on an arm of `parallel` and in a named chain
+inside a chain (`chain_check`). Two things it found: `oversample` is a chain of three stages, so it
+inherited a chain's carrying and needs its refusal written (finding 7); and `chain(inner)` flattens
+a chain into its stages, so a chain inside a chain is a stage of its own only under a name or a
+chunk of its own (finding 8).
 
 ### 3.7 The C ABI
 
@@ -238,8 +253,12 @@ A read at a time of `d` whole frames and a fraction `f` is the input `d + f` fra
 Since a change of time is a crossfade (M7) and never a moving read point, a read's fraction is
 fixed for as long as the read lives, so its interpolator is a fixed filter: the designer computes
 its two or four weights once, from `f`, and a frame's read is two or four multiplies and adds per
-channel. The draft takes the weights' form over the Horner form TapTools evaluates each frame; the
-two differ in their last bits, and the sketch will count both (section 9, D1).
+channel. The draft takes the weights' form over the Horner form TapTools evaluates each frame
+(section 9, D1): it costs less on every key, Hermite at rest 71.3 instructions a stereo frame on
+the M4F against the Horner form's 104.3, 582.2 against 1460.6 on the M4 with no FPU, 25.6 packets
+against 27.2 on Hexagon (`table.py`, 1), and the two differ by at most 9.537e-07 in `float`
+(`measure weights`). A truncated read is the fixed `delay` bit for bit (`host_check`, and the same
+checksum on every key), and Hermite at a fraction of 0 is the truncated read bit for bit.
 
 ### 4.4 Its crossfade
 
@@ -273,20 +292,51 @@ residue is 0.
 
 - A crossfade between two times of one signal is a comb filter while it lasts, its notches set by
   the two times' difference: at its middle the linear law leaves two uncorrelated reads 3 dB down,
-  and two in opposite phase cancel. The sketch will measure both on the stage it sketches.
+  -2.99 dB over the middle 256 frames of a fade of 4096 on noise, and two in opposite phase
+  cancel, a tone whose two reads are half its period apart falling to 7.94e-05 at the fade's
+  middle (`measure fade`).
 - A fade of 0 frames clicks.
-- An interpolated read is a low-pass at most fractions: Hermite's and linear's responses at a
-  fraction of 0.5 are the card's numbers, from the sketch.
+- An interpolated read is a low-pass at most fractions. At a fraction of 0.5, linear's response is
+  -0.108, -0.688, -3.010, -8.343 and -16.113 dB at 0.1, 0.25, 0.5, 0.75 and 0.9 of Nyquist, and
+  Hermite's -0.002, -0.074, -1.072, -5.256 and -12.663 dB, each from its weights and the same,
+  within 0.001 dB, measured on the stage (`measure response`).
 - A value that is not finite spoils the frames that read it: one frame for a truncated read, two
-  for linear, four for Hermite, and twice that while a crossfade reads it through two times.
+  for linear, four for Hermite, and twice that while a crossfade reads it through two times
+  (`measure nan`).
 - A copy of its state is not a second delay (section 3.4).
 - It has no feedback (M9).
 
-### 4.7 What it will cost
+### 4.7 What it costs
 
-The sketch will count a frame on the M4F, the M33, the M55 and Hexagon at rest, in a crossfade and
-in a fade of three reads, for each read, at 1 and 2 channels, against the fixed `delay` and against
-the trial's `delay_line`, and the reset of a 96,003-frame backing.
+Instructions a frame (packets on Hexagon), the mean over 200 calls of 64 frames, stereo `float`
+unless it says mono, a time of 4800 frames and 0.37 (`table.py`, 1 and 2):
+
+| | M4 | M4F | M33 | M55 | Hexagon |
+|---|---|---|---|---|---|
+| the library's `delay<float, 2, 4800>` | 21.2 | 18.2 | 19.2 | 15.2 | 4.1 |
+| truncated, at rest | 24.0 | 29.5 | 28.4 | 28.5 | 9.7 |
+| linear, at rest | 293.2 | 50.4 | 50.3 | 55.8 | 18.6 |
+| Hermite, at rest | 582.2 | 71.3 | 71.3 | 73.1 | 25.6 |
+| Hermite, at rest, mono | 296.8 | 39.6 | 39.6 | 39.6 | 16.7 |
+| the trial's `delay_line`, Hermite | 2852.3 | 323.2 | 264.8 | 266.8 | 452.2 |
+| truncated, two reads | 377.1 | 53.1 | 53.1 | 53.1 | 22.1 |
+| truncated, three reads | 583.0 | 64.8 | 63.8 | 68.8 | 27.7 |
+| linear, two reads | 937.0 | 103.2 | 101.1 | 106.1 | 35.7 |
+| linear, three reads | 1414.5 | 174.1 | 169.1 | 174.1 | 52.8 |
+| Hermite, two reads | 1559.9 | 154.5 | 159.4 | 155.4 | 54.9 |
+| Hermite, three reads | 2286.4 | 217.4 | 219.3 | 215.3 | 106.0 |
+| Hermite, three reads, mono | 1194.9 | 112.1 | 112.1 | 114.2 | 45.9 |
+
+The M4 is the M4 with no FPU, whose `float` is software. A truncated read costs about 1.6 times the
+fixed delay on the M4F, whose line is a constant of its type. Hermite at rest is 3.9 times the fixed
+delay there and a crossfade doubles it; a third read costs about 1.4 times two, the worst call of
+three reads 218.6 instructions a frame against 155.4 for two (`table.py`, 3). The trial's delay
+costs 4.5 times the sketch's Hermite at rest on the M4F and 17.7 times on Hexagon: each frame of
+each channel it takes a `floor`, wraps four indices by two integer remainders each, which Hexagon
+has no instruction for, and evaluates the Horner form (the sketch's finding 3). The reset of a
+stereo backing of 2 s at 48 kHz, 192,006 values, is 240,135 instructions on the M4F and 600,162
+packets on Hexagon, 1.25 and 3.13 a value (`table.py`, 4), once and off the audio path; the stage
+would write its zeros with `std::memset`, which the sketch does not.
 
 ## 5. Fixed point
 
@@ -369,9 +419,10 @@ None is open. The four the draft put to the maintainer are M13 to M16.
 - If a state that views its backing cannot keep D49's form (trivially copyable, all zero not yet
   reset) under some holder, the work stops and reports it.
 - If the three-read fade costs more on the M4F than the maintainer will accept beside the two-read
-  one, the counts go to the maintainer before the stage is written.
+  one, the counts go to the maintainer before the stage is written. They are section 4.7's: 217.4
+  instructions a stereo frame against 154.5, and 71.3 at rest.
 - If `parallel` cannot carry a backing without changing its latency contract, D2 goes back to the
-  maintainer.
+  maintainer. The prototype carries one with no change to it (section 3.6).
 
 ## 12. What this design has not done
 
@@ -381,4 +432,5 @@ None is open. The four the draft put to the maintainer are M13 to M16.
 - The delay's time at signal rate, and the unit of time it needs.
 - A `parallel` that aligns at run time, a look-ahead limiter or a reverb over a backing (M3).
 - Fixed point (M5), and `multitap`.
-- No number above is measured yet: the sketch comes next.
+- The audit level's checks: the overlap of backings and `check::backing_outgrown` are named in the
+  prototype and not written, and the C ABI's kind of row is not prototyped.

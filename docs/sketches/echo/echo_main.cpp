@@ -1,5 +1,5 @@
 /// @file echo_main.cpp
-/// The workloads docs/design/echo.md counts, one a binary, chosen at compile time as the
+/// The workloads docs/design/feedback_delay.md counts, one a binary, chosen at compile time as the
 /// ratchet's are: 200 calls of 64 frames, each between tools/probe/call_marker.h's markers.
 /// Throwaway. Every workload is stereo float unless it says mono, Hermite unless it says
 /// otherwise, its loop the DC blocker and its chunk 32: time 4800.37 frames (4800 for a truncated

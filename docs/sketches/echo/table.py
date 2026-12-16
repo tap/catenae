@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright 2026 Timothy Place
-"""Prints the echo sketch's counts as docs/design/echo.md's tables: instructions a frame (the
+"""Prints the echo sketch's counts as docs/design/feedback_delay.md's tables: instructions a frame (the
 mean call over 64; packets on Hexagon), on each key that has a counts_<key>.json beside this
 script; the worst call; then, on each key, the workloads that wrote the same bits, by their
 checksums.

@@ -495,8 +495,19 @@ through the library's chain, and their counts on five keys); it was audited the 
 checks are `docs/sketches/caller_storage/audit/`), the maintainer took the record's nine choices
 as recommended (M17 to M25), and the design and its sketch are revised by them
 (`docs/audits/2026-12-16-caller-storage-design-response.md`). Its four pull requests are in CB's
-row, the contract first. The echo, a delay with feedback whose time scrubs as a tape loop does,
-is the next design, and the delay's time at signal rate is its.
+row, the contract first.
+**CD**, a feedback delay (D67, decided on 2026-12-16), follows CB: `feedback_delay<S, Ch, Read,
+Loop, Chunk, Control>`, a delay whose line is a backing, whose repeats return through a stage the
+caller names (its default `dc_blocker`), and whose read point glides to a new time, so the pitch
+bends as a tape loop's does; its time at signal rate a control of a fifth unit, `unit::frames`
+(Q23.8, `q23_8`, in fixed point). *Echo* is the example's word: the tape-loop echo built from it.
+Its design is `docs/design/feedback_delay.md` (the maintainer's E1 to E24), over a throwaway
+sketch (`docs/sketches/echo/`: the stage, its measurements and its counts on five keys); it was
+audited the same day (`docs/audits/2026-12-16-echo-design.md`, 9 major findings among 43; the
+lead's program is `docs/sketches/echo/audit/`), the maintainer made the record's seven choices
+(E17 to E23, six as recommended, E21 the maintainer's own), the design and its sketch are revised
+by them (`docs/audits/2026-12-16-echo-design-response.md`), and E24 named the stage. Its three
+pull requests are in CD's row, the stage in `float` and `double` first, with which `trial/` goes.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design
@@ -981,7 +992,8 @@ asynchronous converter's banks, `src/async_bank_*.cpp`, `tablegen.AsyncBanksAreT
 junction, mailbox and analyzer contract pages, the glossary, the card and requirement conventions),
 `requirements/` the StrictDoc documents of the requirements, `docs/design/` the design documents
 a stage is written from (`svf.md`, `fft_lengths.md`; `control.md`, D61's, its first part built;
-`oscillator.md`, its fourth step's, D62's; `key.md`, the key's, D65's),
+`oscillator.md`, its fourth step's, D62's; `key.md`, the key's, D65's;
+`caller_storage.md`, D66's; `feedback_delay.md`, D67's),
 `docs/assumptions.md` (AOU-nnn) and `docs/deviations.md` (DEV-nnn); `.github/workflows/` CI
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).
 `docs/sketches/config-state/` is still throwaway evidence for the plan: none of the above

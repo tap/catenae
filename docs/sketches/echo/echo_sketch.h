@@ -1,5 +1,5 @@
 /// @file echo_sketch.h
-/// Throwaway (docs/sketches/echo): the echo docs/design/echo.md designs, as a stage over the
+/// Throwaway (docs/sketches/echo): the echo docs/design/feedback_delay.md designs, as a stage over the
 /// library's public headers and the caller-storage sketch's reads (`delay_line_sketch.h`), its
 /// line in a backing the caller supplies. The counted workloads and the host programs call it
 /// directly; it declares no control port, `unit::frames` being the design's to add. Not library

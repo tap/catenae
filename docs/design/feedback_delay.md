@@ -1,20 +1,21 @@
 <!-- Copyright 2026 Timothy Place -->
 
-# The echo: a delay with feedback whose time scrubs as a tape loop's does
+# The feedback delay: a delay whose repeats return and whose time scrubs as a tape loop's does
 
 **Status: a draft over the maintainer's answers of 2026-12-16 (E1 to E16) and its sketch,
 audited the same day (`docs/audits/2026-12-16-echo-design.md`, 9 major findings among 43) and
 revised by the maintainer's seven choices on that record (E17 to E23) and by every finding
-(`docs/audits/2026-12-16-echo-design-response.md` says what was done for each). To be decided.
-Nothing in the library has changed.** This is the design M9 of D66
-asked for next (`docs/design/caller_storage.md`): the echo, a delay whose repeats come back
+(`docs/audits/2026-12-16-echo-design-response.md` says what was done for each), the stage named
+`feedback_delay` by E24. Decided on 2026-12-16: it is D67, *A feedback delay*, numbered when it
+lands, its work the milestone CD. Nothing in the library has changed.** This is the design M9 of D66
+asked for next (`docs/design/caller_storage.md`): the feedback delay, a delay whose repeats come back
 through a feedback loop, and whose read point moves when its time changes, so the pitch bends as
 a tape loop's does. By M20 of D66 it also carries the delay's time at signal rate, which
-`PLAN.md` section 13 defers. It stands on D66's backing: the echo's line is storage the caller
+`PLAN.md` section 13 defers. It stands on D66's backing: the feedback delay's line is storage the caller
 supplies. The trial's delay (`trial/taptools/delay_line.h`, TapTools' `delay::line`) is its
 evidence, and goes when it lands (D66's M16), and with it the whole of `trial/` (E22).
 
-Section 1 is what the maintainer settled on 2026-12-16, E1 to E23. Sections 2 to 8 are the
+Section 1 is what the maintainer settled on 2026-12-16, E1 to E24. Sections 2 to 8 are the
 design, each choice the maintainer made marked with its row, as (E3), and each correction the
 audit made marked with its finding, as (finding 1). Section 9 says what is open, section 10 what
 the design decides that no answer covers, and sections 11 to 13 the pull requests, what would stop
@@ -37,7 +38,10 @@ The maintainer answered sixteen questions in four rounds before anything was wri
 recommended. One is the maintainer's own over the recommendation: E4. E17 to E23 are the seven
 choices of the audit's record (`docs/audits/2026-12-16-echo-design.md`, its Q1 to Q7), made the
 same day, six as recommended; E21, that `unit::frames` has its fixed-point format now, is the
-maintainer's own over the recommendation. This document is revised by them.
+maintainer's own over the recommendation. This document is revised by them. E24, the stage's name,
+the maintainer chose the same day on reading the revision, over E12: the rows above it keep their
+words, and where they say *echo* the stage is `feedback_delay`, its default loop stage
+`dc_blocker`; *echo* is now the example's word, the tape-loop echo a caller builds from it.
 
 | Row | What was settled |
 |---|---|
@@ -64,6 +68,7 @@ maintainer's own over the recommendation. This document is revised by them.
 | E21 | `unit::frames` has its fixed-point format now: Q23.8 in an `int32_t`, 8,388,607 frames (2.9 minutes at 48 kHz) to 1/256 of a frame, so CAT-UNIT-001 and 002 hold of it as of the other four. *The maintainer's own choice over the recommendation, which was to reword the two requirements and choose the format in the fixed-point part.* (Q5) |
 | E22 | `trial/` goes whole in the first pull request, with its build option, its check directories, its style step and its rows in `NOTICE.md`; T1 to T14 move to a page of their own, `docs/trial.md`, beside `docs/fit.md`, which D61, D62 and D66 then cite. (Q6) |
 | E23 | N6 stands: the default loop's R is 0.999 at every rate, the echo needing no rate (E5). The card states the corner (7.6 Hz at 48 kHz, 30.6 Hz at 192 kHz) and the loss a repeat at 20 and 40 Hz at 48 and 192 kHz; a host at a high rate names a loop stage of its own. (Q7) |
+| E24 | The stage is `feedback_delay<S, Ch, Read, Loop, Chunk, Control>`, with `feedback_delay_spec`, `feedback_delay_design` and `feedback_delay_control`, beside `delay` and `delay_line`: an echo is a higher abstraction than the stage, which is the mechanism, and the tape-loop echo is the example built from it. Its default loop stage is `dc_blocker<S, Ch>`, a stage of the library, R fixed by E23. *The maintainer's own choice, over E12.* |
 
 ## 2. Scope, sources, and what the work changes
 
@@ -71,7 +76,7 @@ maintainer's own over the recommendation. This document is revised by them.
 
 In:
 
-- `echo<S, Ch, Read, Loop, Chunk>` (E12), a delay with feedback whose line is a backing (D66),
+- `feedback_delay<S, Ch, Read, Loop, Chunk>` (E12), a delay with feedback whose line is a backing (D66),
   in `float` and `double` (E15): its glide (section 4), its loop stage (section 5), its feedback
   and its mix (section 6);
 - its time at signal rate, a control of a new unit, `unit::frames` (E5, E6; section 7);
@@ -87,7 +92,7 @@ Out, each named where it is deferred:
 - a tape transport (E1): both heads on one moving tape, the write resampled too, wow and flutter;
 - runaway: a feedback of 1 or more (E3), which a saturating loop stage can make later;
 - a time change with no pitch bend, which is `delay_line`'s crossfade (E8);
-- `delay_line`'s time at signal rate: by E6 the echo's control is the read point itself, and
+- `delay_line`'s time at signal rate: by E6 the feedback delay's control is the read point itself, and
   `delay_line` changes its time by a crossfade, which a control at every frame cannot drive;
 - `multitap`, reverse, a freeze or hold, a tap tempo or a time in beats: a host's or a later
   design's;
@@ -97,13 +102,13 @@ Out, each named where it is deferred:
 ### 2.2 Sources
 
 - The interpolated reads, and D66: `docs/design/caller_storage.md` 2.2 and 4.3 (Keys' cubic at
-  a = -1/2 for Hermite, linear as first-order Lagrange). The echo reads exactly as `delay_line`
+  a = -1/2 for Hermite, linear as first-order Lagrange). The feedback delay reads exactly as `delay_line`
   reads (E9), by the same weights.
 - A delay line read at a moving point, the pitch it bends and the interpolation it needs: J.
   Dattorro, "Effect Design, Part 2: Delay-Line Modulation and Chorus", Journal of the Audio
   Engineering Society 45(10), 1997; and J. O. Smith III, *Physical Audio Signal Processing*, W3K
   Publishing, 2010, its chapter on variable delay lines (a read point moving at v frames a frame
-  plays the line at 1 - v times its speed). The echo cites them for the read's speed and pitch,
+  plays the line at 1 - v times its speed). The feedback delay cites them for the read's speed and pitch,
   and for nothing of a product's.
 - The glide: a critically damped second-order system, whose step response is
   1 - (1 + w t) e^(-w t), as in K. Ogata, *Modern Control Engineering*, 5th ed., Prentice Hall,
@@ -131,7 +136,7 @@ Dattorro, Ogata, Lawson, or Rice and Usow (the audit's note 42; section 13).
 
 ### 2.3 What this decision rewords
 
-The echo is a stage with a backing (D66), a design, a loop stage held by value as a detector's
+The feedback delay is a stage with a backing (D66), a design, a loop stage held by value as a detector's
 filter is (D65), and in its controlled form a control of a new unit (D61). It needs D66's first
 pull request, the contract, and `delay_line`'s reads; it lands after `delay_line` (section 11).
 What it rewords (the audit's finding 9), each in the pull request that changes what it describes:
@@ -142,17 +147,17 @@ What it rewords (the audit's finding 9), each in the pull request that changes w
   of it unchanged. `unit.h`'s card and the table of units on `docs/contracts/control.md` gain its
   row. `sample_format.h` gains the named format `q23_8`, as it has `q7_24` for octaves, with its
   row in `sample_format.sdoc`.
-- **`PLAN.md` section 13.** `delay_line`'s time at signal rate waited on the echo (D66's Q4). It is
-  the echo's controlled form; `delay_line`'s own stays out, its crossfade not being a thing a
+- **`PLAN.md` section 13.** `delay_line`'s time at signal rate waited on the feedback delay (D66's Q4). It is
+  the feedback delay's controlled form; `delay_line`'s own stays out, its crossfade not being a thing a
   control at every frame can drive (section 2.1).
-- **The glossary.** *Unit*: five, frames among them. *Mix*: a third sense, the echo's one value
-  from dry to wet at equal power, beside the `mix` stage and its matrix. *Holder*: the echo holds
+- **The glossary.** *Unit*: five, frames among them. *Mix*: a third sense, the feedback delay's one value
+  from dry to wet at equal power, beside the `mix` stage and its matrix. *Holder*: the feedback delay holds
   its loop stage. *Chunk*: besides a chain's, the frames a stage runs a stage it holds at a time,
-  the echo's `Chunk` as a detector's is.
+  the feedback delay's `Chunk` as a detector's is.
 - **The refusal lists of D61, D65 and D66.** The loop stage is a new holder: it refuses a stage
   with a control, a key or a backing, and a generator, each in its own words, as a detector's
   filter does (section 5.1).
-- **The C ABI (D45).** The controlled echo is the first row that is both a chain with a backing
+- **The C ABI (D45).** The controlled feedback delay is the first row that is both a chain with a backing
   (D66's kind) and a chain whose stage takes a control (D61's seventh kind): a kind of row of its
   own, the backing's values and count at its init and each control's after `written` at each call.
 - **The trial (E22).** `trial/` goes whole in the first pull request: `CATENAE_BUILD_TRIAL` and its
@@ -169,15 +174,15 @@ What it rewords (the audit's finding 9), each in the pull request that changes w
 
 ```cpp
 template <typename S, std::size_t Ch, delay_read Read = delay_read::hermite,
-          typename Loop = echo_dc_blocker<S, Ch>, std::size_t Chunk = 32,
-          echo_control Control = echo_control::none>
-class echo;   // S: float or double (E15); Control: none, or frames (section 7)
+          typename Loop = dc_blocker<S, Ch>, std::size_t Chunk = 32,
+          feedback_delay_control Control = feedback_delay_control::none>
+class feedback_delay;   // S: float or double (E15); Control: none, or frames (section 7)
 ```
 
 Ports `port<S, Ch>` in and out, 1:1, in place, input group 1. `Read` is `delay_line`'s (E9).
 `Loop` is the stage in the feedback loop (E2, section 5), `Chunk` the frames it runs at a time
-(E10). Configured by an `echo_design<S, Read, Chunk>`, made by `from_spec()` from an
-`echo_spec<S>`; the stage has its own `from_spec()` (CAT-STAGE-017), taking the spec and, where
+(E10). Configured by an `feedback_delay_design<S, Read, Chunk>`, made by `from_spec()` from an
+`feedback_delay_spec<S>`; the stage has its own `from_spec()` (CAT-STAGE-017), taking the spec and, where
 the loop stage has a design, the loop stage (CAT-STAGE-014's form), and the spec its `with_`
 setters (CAT-STAGE-015):
 
@@ -192,7 +197,7 @@ setters (CAT-STAGE-015):
 | `ramp_frames` | the frames the feedback and the mix take to reach a new value; 0 jumps |
 
 The spec is in frames and in the stage's type, as `delay_line_spec` is (D66's D3), so a `float`
-image that designs an echo at run time links no software double: the designer's exponential and
+image that designs a feedback delay at run time links no software double: the designer's exponential and
 logarithm (sections 3.4 and 4.2) are the format's. The sketch's designer computes them in
 `double`, so that is not yet shown (section 13). `from_spec` refuses, each with its status:
 
@@ -205,7 +210,7 @@ logarithm (sections 3.4 and 4.2) are the format's. The sketch's designer compute
   frames are a signed word);
 - a `glide_frames` or a `ramp_frames` past 2^24, as `svf`'s ramp is held to 2^24 (section 4.2).
 
-A design made at run time and a design set while the echo runs are each the caller's; the edges
+A design made at run time and a design set while the feedback delay runs are each the caller's; the edges
 above are `measure 9`'s: "a time of 1000.75 at a longest of 1000: refused; 1000 exactly: accepted;
 a truncated read's fraction NaN: refused, 1: refused".
 
@@ -214,20 +219,20 @@ a truncated read's fraction NaN: refused, 1: refused".
 The line is the backing (D66): `(longest_frames + span) * Ch` values, `span` (the sketch's
 `line_reach`) 0, 1 or 2 for a truncated, linear or Hermite read, the frames a read takes past its
 whole time toward the past. D66's *reach* counts the frame `delay_line` writes before it reads as
-well, so it is one more; this document says *span* for the echo's and keeps *reach* for D66's
-(finding 33). The echo's line is one frame shorter than `delay_line`'s, being read first
+well, so it is one more; this document says *span* for the feedback delay's and keeps *reach* for D66's
+(finding 33). The feedback delay's line is one frame shorter than `delay_line`'s, being read first
 (section 3.3). `backing_size()` saturates at `SIZE_MAX` as `delay_line`'s does.
 
 The state holds the view and its length, the frame written next, the read point (a signed
 Q32.32 word and its speed, section 4.1), the time it glides to as Q32.32 and that time's weights,
 the feedback's and the mix's goals, steps and frames left, their values at rest, the controlled
-form's last control (section 7.2), and the loop stage's state. A stereo `float` echo's state over
+form's last control (section 7.2), and the loop stage's state. A stereo `float` feedback delay's state over
 the DC blocker is 120 bytes on x86-64, against `delay_line`'s 112, and its configuration 96
 (`measure 8`).
 
 The workspace (D50) is a chunk's reads and the loop's output over them, `2 * Chunk * Ch` values,
-512 bytes for a stereo `float` echo at the default chunk, and the loop stage's own workspace beside
-them, which the echo hands the loop stage on every chunk (finding 20): 516 bytes over the DC
+512 bytes for a stereo `float` feedback delay at the default chunk, and the loop stage's own workspace beside
+them, which the feedback delay hands the loop stage on every chunk (finding 20): 516 bytes over the DC
 blocker, whose empty workspace takes a padded byte (`measure 8`). The configuration is the design and the loop stage, so D54's 512 bytes follow the loop
 stage's, as `agc`'s follow its weighting's (K35); `holds_view` and `is_chain` follow it too.
 
@@ -248,7 +253,7 @@ written, the least time is the chunk plus what a read reaches toward the present
 for a truncated or linear read and `Chunk + 1` for Hermite, 33 frames at the default, 0.69 ms at
 48 kHz (E10). A time below it is refused by the designer, and a control below it is held there
 (section 4.3). TapTools' delay reads down to 2.5 frames; the trial's comparison is made above the
-echo's least. A flanger names a shorter chunk: at `Chunk` 8 the least is 9 frames, a first notch at
+feedback delay's least. A flanger names a shorter chunk: at `Chunk` 8 the least is 9 frames, a first notch at
 2.67 kHz at 48 kHz against 727 Hz at the default, at a few instructions either way (`table 1`; the
 audit's note 38).
 
@@ -282,7 +287,7 @@ scale. **The practical tail** is the same count of periods without the loop's ta
 memory against the time. Both saturate at `SIZE_MAX`, so on a 32-bit target a tail past 2^32
 frames, 24.9 hours at 48 kHz, is `SIZE_MAX` (finding 16).
 
-An impulse into an echo in `double`, mix 1, the longest the time, its output's last frame above
+An impulse into a feedback delay in `double`, mix 1, the longest the time, its output's last frame above
 1e-6 against each tail (`measure 6`):
 
 | Loop stage | Time | Feedback | Last above 1e-6 | `tail_frames()` | Practical tail |
@@ -316,7 +321,7 @@ finding 6).
 
 **Subnormals** (E19). Under the host's flush-to-zero (AOU-008) the DC blocker's state falls to
 0 when the input stops, and the output with it. With it off, its state settles on a subnormal and
-stays there: a stereo `float` echo of 480 frames at a feedback of 0.5, after a burst, writes a
+stays there: a stereo `float` feedback delay of 480 frames at a feedback of 0.5, after a burst, writes a
 subnormal from frame 73,856, its `y1` at 6.782e-43 after 20,000 calls, and a call of 64 frames costs
 some 40 times as much as with flush-to-zero on (about 24,000 ns against 560 ns on the host that ran
 `measure 6`, a timing that varies from run to run). The card states
@@ -324,9 +329,9 @@ both, and the battery runs the residue under each setting.
 
 ### 3.5 Holders
 
-The echo is a stage with a backing, so D66's holders carry or refuse it as they carry or refuse
+The feedback delay is a stage with a backing, so D66's holders carry or refuse it as they carry or refuse
 `delay_line`: `named`, `steady` and `parallel` carry it, the rest refuse. Its controlled form is a
-stage with a control (D61), so where a holder refuses a control it refuses that form. The echo is
+stage with a control (D61), so where a holder refuses a control it refuses that form. The feedback delay is
 itself a holder of its loop stage (section 5.1), and `holds_view` and `is_chain` follow it.
 
 ## 4. The glide
@@ -492,19 +497,19 @@ speed's. A band-limited read would remove the fold and is not designed here (sec
 
 ### 5.1 What a loop stage may be
 
-`Loop` is a stage the caller names (E2), held by value in the echo's configuration as a
+`Loop` is a stage the caller names (E2), held by value in the feedback delay's configuration as a
 detector's filter is (D65's 4.2): frame-synchronous, of ratio 1, input group 1, its ports
-`port<S, Ch>`, the echo's own, in and out. It runs over the chunk's reads into the workspace, not
-in place, so any such stage serves; its state is in the echo's state and its workspace beside the
-echo's in the echo's workspace, handed to it on every chunk (the audit's finding 20), and the
-echo's reset resets it. So the repeats can be darkened by a low-pass, thinned by a high-pass,
+`port<S, Ch>`, the feedback delay's own, in and out. It runs over the chunk's reads into the workspace, not
+in place, so any such stage serves; its state is in the stage's state and its workspace beside
+the stage's own in its workspace, handed to it on every chunk (the audit's finding 20), and the
+feedback delay's reset resets it. So the repeats can be darkened by a low-pass, thinned by a high-pass,
 saturated, or crossed between channels by a `mix` that exchanges them (a ping-pong echo), or a
-chain of those. The echo is a new holder (section 2.3): it refuses, each in its own words, a loop
+chain of those. The feedback delay is a new holder (section 2.3): it refuses, each in its own words, a loop
 stage that takes a control, a key or a backing, and a generator, as a detector's filter does.
 
-Its default is the DC blocker of TapTools' delay, `echo_dc_blocker<S, Ch>`: y = (1 + R)/2 (x - x1)
+Its default is the DC blocker of TapTools' delay, `dc_blocker<S, Ch>`: y = (1 + R)/2 (x - x1)
 + R y1, gain 1 at Nyquist and a zero at DC. It is a stage of the library, so a caller may name it in
-other chains too. Its R is 0.999 at every rate (E23): the echo needs no rate (E5), and a host at a
+other chains too. Its R is 0.999 at every rate (E23): the feedback delay needs no rate (E5), and a host at a
 high rate that wants a lower corner names a loop stage of its own. Its corner is 1.59e-4 cycles a
 sample, 7.64 Hz at 48 kHz and 30.56 Hz at 192 kHz, and what a repeat loses to it is the card's
 (the audit's note 39, the magnitude of its response):
@@ -521,12 +526,12 @@ Its tail is 13,809 frames, R^n falling to 1e-6, and its residue 1e-6; it derives
 
 The tail assumes the loop's gain is at most 1 at every frequency (E11). The DC blocker's is; a
 low-pass of unity gain at DC is; a resonant filter or a saturator with gain is not, and then the
-echo has no tail the card can state: the card says so, and `tail_frames()` holds only for a loop
+feedback delay has no tail the card can state: the card says so, and `tail_frames()` holds only for a loop
 of gain at most 1. Within that, `tail_frames()` is a bound for any loop stage, its own tail counted
 in each period, and the practical tail a figure measured with the DC blocker (section 3.4, E17).
 
 A loop stage's latency adds to each repeat's period: the first repeat comes at the time, the second
-at twice it plus the latency, and so on. The echo does not compensate it, as a detector's filter's
+at twice it plus the latency, and so on. The feedback delay does not compensate it, as a detector's filter's
 latency is not (K21): the card states it, and a caller who wants the repeats on time shortens the
 time by it. Its tail, which covers its latency, is in `tail_frames()`'s period, so the bound holds
 where the practical tail does not (section 3.4's last row, a delay of 1000 frames in the loop).
@@ -535,7 +540,7 @@ where the practical tail does not (section 3.4's last row, a delay of 1000 frame
 
 A NaN or an infinity that enters the line stays there: it is read, the loop stage carries it (the
 DC blocker's state holds it), and every later write is NaN. The sketch puts one NaN in at frame
-640 of a mono `float` echo of 4800 frames: the output is NaN on that frame, and on every frame after
+640 of a mono `float` feedback delay of 4800 frames: the output is NaN on that frame, and on every frame after
 frame 10,237 for the ten seconds run, at a feedback of 0.5 and of 0 and at a mix of 0.5 and of 0
 alike (`measure 5`). At a mix of 0 the wet gain is exactly 0, and 0 times NaN is NaN; at a feedback
 of 0 the write is the input plus 0 times the loop's output, NaN once the loop holds one. N7 stands
@@ -549,7 +554,7 @@ reach its output (section 10, N7).
 
 ### 6.1 The feedback
 
-The feedback is on (-1, 1) (E3), so the echo always decays where its loop's gain is at most 1;
+The feedback is on (-1, 1) (E3), so the feedback delay always decays where its loop's gain is at most 1;
 a negative feedback inverts each repeat. A new feedback ramps linearly over `ramp_frames`, each
 frame's value the goal less the frames left times the step, so the goal is exact on the ramp's
 last frame.
@@ -596,19 +601,19 @@ and 8 of fraction, so 8,388,607 frames and 255/256 (2.9 minutes at 48 kHz) to 1/
 format being chosen now, CAT-UNIT-001 names five units each with a fixed-point format and
 CAT-UNIT-002 holds unchanged (section 2.3): a fixed-point stage that takes the control compiles
 once that stage exists (E15), and none is refused for want of a format (the audit's findings 9
-and 13). The assertion that lists the units names five. A fixed-point echo's longest time is held
+and 13). The assertion that lists the units names five. A fixed-point feedback delay's longest time is held
 to the format's, 8,388,607 frames, by its designer, which is the fixed-point part's to write.
 
-### 7.2 The controlled echo
+### 7.2 The controlled feedback delay
 
-`echo<S, Ch, Read, Loop, Chunk, echo_control::frames>` takes a control of `unit::frames` after
+`feedback_delay<S, Ch, Read, Loop, Chunk, feedback_delay_control::frames>` takes a control of `unit::frames` after
 `out`, one value a frame for all its channels, as `svf`'s cutoff is one control for all its
 channels. Each frame's value is the read point (E6): no glide, so an LFO in the control's chain
 makes a chorus or a flanger, and a caller who wants a glide puts a smoother there. Its design is
-`echo_design`, the same type as the stage's without a control: its time and glide are unread, and
+`feedback_delay_design`, the same type as the stage's without a control: its time and glide are unread, and
 its longest, feedback, mix and ramp read as in the other. Unlike `svf`, whose controlled form has
 a design of its own (`svf_controlled_design`) holding the range a fixed-point count needs, the
-echo's range is its least time and its longest, both already in its design (the audit's finding
+feedback delay's range is its least time and its longest, both already in its design (the audit's finding
 35; N10).
 
 A value is held to the least time and the longest, and a NaN is the least, as `svf` takes a NaN as
@@ -626,7 +631,7 @@ LFO is slow keeps the read's fraction steady by keeping the control's whole fram
 format is the caller's.
 
 A control's speed is the caller's: the read bends as section 4.3 says at the speed the control
-moves, and section 4.4's table and its band hold at any speed. Under an LFO the controlled echo is
+moves, and section 4.4's table and its band hold at any speed. Under an LFO the controlled feedback delay is
 TapTools' `process(in, time_ms)`, and the battery compares the two (section 8.3).
 
 ## 8. Costs, fixed point, and the harness
@@ -666,7 +671,7 @@ The worst call of each kind, a frame (`table 3`):
 
 What each row measures, and no more (the audit's finding 32):
 
-- At rest the echo costs 108.2 instructions a stereo frame on the M4F against `delay_line`'s 70.8
+- At rest the feedback delay costs 108.2 instructions a stereo frame on the M4F against `delay_line`'s 70.8
   (D66's 4.7). The DC blocker costs 14.3 over a copy stage there, 16.1 on the M33 and 12.2 on the
   M55; on Hexagon the copy stage costs 4.0 more than the blocker. So the row with a copy stage
   bounds what the loop costs, not the blocker alone; the rest of the difference is the write of the
@@ -674,7 +679,7 @@ What each row measures, and no more (the audit's finding 32):
 - A glide costs 71.2 more a stereo frame on the M4F (its weights each frame, its step and its hold
   to the range), and its worst call is within 0.5 % of its mean (180.2 against 179.4).
 - The trial's delay, evaluating `cos` and `sin` from the maths library and a modulo on every frame,
-  costs 6.32 times the echo at rest on the M4F and 8.34 times on Hexagon. Its row runs a mix of 50 %
+  costs 6.32 times the feedback delay at rest on the M4F and 8.34 times on Hexagon. Its row runs a mix of 50 %
   and a feedback of 0.5, so it is not D66's row of the same delay (323.2 on the M4F, a mix of 0);
   on Hexagon the two count the same, clang calling `cosf` and `sinf` on every frame ahead of the
   mix's tests.
@@ -728,13 +733,13 @@ part chooses the read's and the loop's arithmetic over those.
   - and the trial's comparison (E14, E18), below.
 - **The comparison** (E18): the trial's delay's arithmetic carried as a model in `double` in the
   test support, with its provenance in `NOTICE.md` and the trial's commit, whatever the format
-  compared with it. The echo is compared at any time, with a fraction finer than the trial's `float`
+  compared with it. The feedback delay is compared at any time, with a fraction finer than the trial's `float`
   read point holds and without, over a feedback to 0.99, at a bound relative to the output's peak:
   1e-5 in `float` and 1e-11 in `double`. Measured (`measure 1`, 1.5 s of stereo noise then 2.5 s of
   its repeats against `delay_line<double, 2, …>` of the trial), the largest difference over the
   peak is 7.44e-6 in `float` (100.6 frames, a feedback of 0.99) and 5.6e-12 in `double`, 6.9e-15 at
   the times 4800.375, 1790.88 and 7205.9 frames; the truncated read 2.6e-6 and 0. The controlled
-  echo is compared with the trial's modulated delay under an LFO of 0.5 Hz between 200 and 600
+  feedback delay is compared with the trial's modulated delay under an LFO of 0.5 Hz between 200 and 600
   frames: 1.03e-6 and 2.12e-6 in `float` at feedbacks of 0.5 and 0.9, 1.77e-12 and 1.64e-12 in
   `double`. The differences are the read's form (weights, against the trial's Horner form) and the
   mix's (the fit, against `cos` and `sin`), carried around the loop; at a mix of 0 both stages
@@ -742,7 +747,7 @@ part chooses the read's and the loop's arithmetic over those.
 - **The ratchet**: rows at rest for each read, gliding, ramping and controlled, in `float` at two
   channels, `svf`'s low-pass in the loop at `Chunk` 8 (the audit's note 38), and the designer's
   `callmax`; a probe set with a link-gate test that the `float` designer links no software double.
-- **The C ABI** gains a section, the echo and its controlled form, the second a kind of row of its
+- **The C ABI** gains a section, the feedback delay and its controlled form, the second a kind of row of its
   own (section 2.3): a backing at init and a control at each call.
 - **The example** is the tape-loop echo the maintainer asked for: a host turning a knob of time,
   its echo gliding with the pitch bending, its repeats darkened by a low-pass in the loop; beside it
@@ -756,7 +761,7 @@ part chooses the read's and the loop's arithmetic over those.
 
 None is open. E1 to E16 answered the outline's sixteen; E17 to E23 answered the audit's seven
 (`docs/audits/2026-12-16-echo-design.md`, Q1 to Q7), and the corrections it owed without a choice
-are made (`docs/audits/2026-12-16-echo-design-response.md`).
+are made (`docs/audits/2026-12-16-echo-design-response.md`). E24 named the stage.
 
 ## 10. What the design decides that no answer covers
 
@@ -773,14 +778,14 @@ are made (`docs/audits/2026-12-16-echo-design-response.md`).
 - **N5.** The read point is held to the least time and the longest on every frame, for the control
   and for a step's rounding: a glide itself does not leave its range (section 4.3).
 - **N6.** The default loop stage is the trial's DC blocker at R = 0.999 at every rate, named
-  `echo_dc_blocker<S, Ch>` (section 5.1; E23).
+  `dc_blocker<S, Ch>` (section 5.1; E23).
 - **N7.** The mix's arithmetic is the same at every value: at a mix of 0 the wet gain is 0, and a
   non-finite line reaches the output as 0 times it. The alternative is TapTools': the dry signal
   alone at 0 and the read alone at 1, a branch on each frame or each call (section 5.3; E20).
 - **N8.** A loop stage's latency is not compensated, and adds to each repeat's period
   (section 5.2).
 - **N9.** One `ramp_frames` serves the feedback and the mix; the time has its own `glide_frames`.
-- **N10.** The controlled form is a sixth template argument, `echo_control::frames`, its design the
+- **N10.** The controlled form is a sixth template argument, `feedback_delay_control::frames`, its design the
   same type as the stage's without a control, its time and glide unread, since its range is the
   design's own least time and longest (section 7.2).
 - **N11.** Superseded by E21: `unit::frames`' fixed-point format is Q23.8, chosen now.
@@ -796,7 +801,7 @@ are made (`docs/audits/2026-12-16-echo-design-response.md`).
 
 After D66's first two, the contract and `delay_line`:
 
-1. **The echo in `float` and `double`.** `unit::frames`, the named format `q23_8` and their rows
+1. **The feedback delay in `float` and `double`.** `unit::frames`, the named format `q23_8` and their rows
    (section 2.3); the stage, its designer, the DC blocker and the controlled form; the mix's rows
    from a generator in mpmath, carried by `tools/tablegen` and checked by CTest (finding 36); its
    battery in an image of its own with the trial's comparison carried in as a model; its
@@ -807,7 +812,7 @@ After D66's first two, the contract and `delay_line`:
 
 ## 12. What would stop the work
 
-- D66's contract or `delay_line` landing in a form the echo cannot stand on: the echo waits for them,
+- D66's contract or `delay_line` landing in a form the feedback delay cannot stand on: the feedback delay waits for them,
   and its design is revised by what they are.
 - The comparison with the trial's delay passing its tolerance in the library where the sketch's did
   not: the tolerance goes back to the maintainer with the numbers, before `trial/` goes.
@@ -822,7 +827,7 @@ After D66's first two, the contract and `delay_line`:
   library. The controlled form's `run_held` is written and measured (`measure 9`).
 - A chain as the loop stage and a `mix` exchanging channels were not built in the revised sketch
   (the audit's reviewers ran a ping-pong `mix` over the audited one); nor a loop stage with a
-  workspace of its own, though the echo now hands it one.
+  workspace of its own, though the feedback delay now hands it one.
 - MSVC and AppleClang did not compile the sketch; GCC 13 and the Hexagon clang did.
 - The fit's rows are numpy's in `double`, not a generator's in mpmath, and the designer computes
   its exponential and logarithm in `double`, so no link gate was run over a `float` design.

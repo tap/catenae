@@ -1,5 +1,5 @@
 /// @file measure.cpp
-/// Throwaway (docs/sketches/echo): prints every number docs/design/echo.md quotes from the
+/// Throwaway (docs/sketches/echo): prints every number docs/design/feedback_delay.md quotes from the
 /// sketch's stage, section by section. Built on the host with contraction off (CMakeLists.txt).
 //
 // Copyright 2026 Timothy Place

@@ -2,7 +2,7 @@
 
 # The echo's sketch
 
-Throwaway evidence for `docs/design/echo.md`, as `docs/sketches/caller_storage/` is for
+Throwaway evidence for `docs/design/feedback_delay.md`, as `docs/sketches/caller_storage/` is for
 `docs/design/caller_storage.md`: nothing in the library builds on it, and nothing is copied from it
 unread. It goes when the echo's last pull request lands.
 

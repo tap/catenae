@@ -28,7 +28,10 @@ of `table.py`'s, `fit_mix` the fit's.
 ## 1. What was settled on 2026-12-16
 
 The maintainer answered sixteen questions in four rounds before anything was written, fifteen as
-recommended. One is the maintainer's own over the recommendation: E4.
+recommended. One is the maintainer's own over the recommendation: E4. E17 to E23 are the seven
+choices of the audit's record (`docs/audits/2026-12-16-echo-design.md`, its Q1 to Q7), made the
+same day, six as recommended; E21, that `unit::frames` has its fixed-point format now, is the
+maintainer's own over the recommendation. This document is not yet revised by them.
 
 | Row | What was settled |
 |---|---|
@@ -48,6 +51,13 @@ recommended. One is the maintainer's own over the recommendation: E4.
 | E14 | With its default loop and a time that does not move, the echo matches TapTools' delay (a DC blocker in the loop, an equal-power mix, a Hermite read) to a stated tolerance: the trial's comparison is carried into the battery before `trial/` goes. While the time moves the two differ by design. |
 | E15 | `float` and `double` first; q15, q31 and Q4.27 a later part, a moving interpolated read and a loop in fixed point being new numeric design. |
 | E16 | The design goes as the backing's did: this document over a sketch counted on the five keys, an audit, the maintainer's choices on its record, then the decision, numbered when it lands, and its pull requests. |
+| E17 | `tail_frames()` is a bound for any loop stage whose gain is at most 1: each repeat's period counts the loop stage's own tail, `(longest + 1 + loop tail)(repeats + 1) + reach`, the repeats counted from the line's largest level, 1/(1 - \|feedback\|). `practical_tail_frames()` is the period without the loop's tail, its repeats so counted; its card states the times and feedbacks at which it was measured to cover the default loop, and that a loop stage's memory lengthens the output past it. E11's sentence on a DC blocker and a low-pass is reworded to what was measured. (Q1) |
+| E18 | The battery's model of TapTools' delay carries its arithmetic in `double`, whatever the format compared with it. The echo in either format is compared with it at any time, relative to the output's peak, over a feedback to 0.99, at tolerances measured again; the model covers the controlled form under an LFO too. (Q2) |
+| E19 | Subnormals are stated as the library's other recursive stages state them: under the host's flush-to-zero (AOU-008) the loop's state falls to 0; with it off the residue and the cost are stated per setting, and the battery runs the residue under both. (Q3) |
+| E20 | N7 stands: one arithmetic at every value. The card states that a non-finite input leaves the output non-finite until a reset, at any mix and any feedback, 0 included, and the battery pins it. (Q4) |
+| E21 | `unit::frames` has its fixed-point format now: Q23.8 in an `int32_t`, 8,388,607 frames (2.9 minutes at 48 kHz) to 1/256 of a frame, so CAT-UNIT-001 and 002 hold of it as of the other four. *The maintainer's own choice over the recommendation, which was to reword the two requirements and choose the format in the fixed-point part.* (Q5) |
+| E22 | `trial/` goes whole in the first pull request, with its build option, its check directories, its style step and its rows in `NOTICE.md`; T1 to T14 move to a page of their own, `docs/trial.md`, beside `docs/fit.md`, which D61, D62 and D66 then cite. (Q6) |
+| E23 | N6 stands: the default loop's R is 0.999 at every rate, the echo needing no rate (E5). The card states the corner (7.6 Hz at 48 kHz, 30.6 Hz at 192 kHz) and the loss a repeat at 20 and 40 Hz at 48 and 192 kHz; a host at a high rate names a loop stage of its own. (Q7) |
 
 ## 2. Scope, sources, and what the work changes
 

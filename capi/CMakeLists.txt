@@ -37,7 +37,8 @@ endif()
 # the symbol pin on Linux, where `nm -D` reads the dynamic symbols.
 if(NOT CMAKE_CROSSCOMPILING AND CATENAE_BUILD_TESTS)
     include(GoogleTest) # gtest_discover_tests' script is a variable of the directory that includes it
-    catenae_add_gtest_executable(catenae_capi_tests SOURCES "${PROJECT_SOURCE_DIR}/tests/capi/test_capi.cpp" LABELS capi)
+    catenae_add_test_image(catenae_capi_tests SOURCES "${PROJECT_SOURCE_DIR}/tests/capi/test_capi.cpp" OWN_HANDLER
+                           LABELS capi)
     target_include_directories(catenae_capi_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}"
                                                           "${PROJECT_SOURCE_DIR}/examples")
     # The battery runs a chain itself beside the shared target, so it links a handler of its own.

@@ -16,6 +16,7 @@ The contracts a type of yours meets, their members documented once:
 - @ref analyzer_contract
 - @ref generator_contract
 - @ref c_abi_contract, how something that is not C++ runs a chain
+- @ref outside_contract, what the build offers a library of stages written on catenae
 
 How they are written down is @ref conventions, in the words of the @ref glossary. What the
 library assumes of its integrator is the register of @ref assumptions, and what knowingly

@@ -747,25 +747,35 @@ CAT-STAGE-024, with the compile-fail case `held_const_stage`); and `ieee_fields`
 `detect` call it. `catenae/stage.h` brings `shift.h` and `ieee_fields.h`. No bit of any output
 moved. Earlier text in this file, `PLAN.md` and `docs/` keeps the old homes (`detail/shift.h`,
 `detail/log_domain.h`, `detail::check_audit`); new text uses these. Until the stages leave, which
-is last, they are still built and tested here. Its plan is `docs/design/breakout.md`, a draft for the
-maintainer's choices (its Q1 to Q12) over two spikes (`docs/sketches/breakout/`, throwaway
-evidence: the dynamics lifted out with no name of `detail`, and carried whole into `catedyn::`
-with their batteries passing); nothing is moved to catedyn until he has chosen. Reading an
-assessment of its first draft the same day he chose six things, the plan's E4 to E9: catedyn is to
-grow (a noise gate, a multiband compressor, a ducker and a broadcast chain on its roadmap, the
-plan's section 8); the proof is separate from the removal, his decision between them; catenae's
-tooling is not made a surface, and catedyn uses it from a checkout at its pin; the key keeps a
-client inside catenae, a keyed stage among the examples; the gate is written new in catedyn as
-part of the work; and the plan is audited before its second pull request is written.
-It was audited the same day
+is last, they are still built and tested here. Its plan is `docs/design/breakout.md`, over two
+spikes (`docs/sketches/breakout/`, throwaway evidence: the dynamics lifted out with no name of `detail`, and carried whole into `catedyn::`
+with their batteries passing). It was audited the same day
 (`docs/audits/2026-12-16-breakout-plan.md`, 17 major findings among 46; the lead's checks are
-`docs/sketches/breakout/audit/checks.sh`). The spikes held; what did not is around them: E4 to E8
-rest on one sentence of his and are put to him row by row, the gate E8 has written new is
-`expander` but for hysteresis, a function of a library outside carries no check level in its name
-so two levels link silently, the source checks and the harness do not take a second tree as they
-stand, and the steps' order and section 6's tests do not hold as worded. The record's thirteen
-choices (Q13 to Q25) are his; the plan and the seam are revised by them, with a response beside
-the record, and nothing after the seam is written until then.
+`docs/sketches/breakout/audit/checks.sh`): the spikes held, and what did not was around them.
+The maintainer answered the record's thirteen questions the same day, twelve as recommended,
+and the plan and the seam are revised by them (`docs/audits/2026-12-16-breakout-plan-response.md`).
+They are the plan's E10 to E22. Of what an earlier revision had worded as his he confirmed one
+thing, that catedyn is to grow (a noise gate, a multiband compressor, a ducker and a broadcast
+chain on its roadmap); the rest he chose afresh. `tap/catedyn` stays. The line: a stage that
+measures a level, of its input or of a key, computes a gain from it and applies it belongs
+outside, and `limiter` and `agc` go with the other two. The decision after the proof is a way out
+if the proof fails, not a fork. The check level reaches a library outside by a public word,
+`CATENAE_CHECKS_NAMESPACE` (CB's second pull request), spelled into an inline namespace of that
+library's own, since a function outside carries no level in its name and two levels would link
+silently. The test support is offered public and provisional, outside C9's freeze. catenae's
+source checks and ratchet are taught a second tree's names and stay its workshop, promised to no
+one. While there are two copies catenae's is the source and catedyn's a script's output at the
+pin, never edited by hand; cost is compared exactly, in one job. The gate, `expander`'s sibling
+with hysteresis, gets catedyn's first design, and the seed's battery composes a compressor of
+two bands. No band split is asked of catenae. The key's fourth pull request is split, catenae's
+half (the harness's checks of a key, a keyed example with its page and notebook, the C ABI's
+eighth kind of row, the probe set `key`) taken up ahead of the MIDI queue. The seam's
+corrections from the audit are made: an audit check's condition is an argument, evaluated at
+either level (CAT-CHECK-007); the log domain's accuracy is stated (CAT-LOG-DOMAIN-006 and 007)
+and its edges are stated, checked or refused (CAT-LOG-DOMAIN-008: a zero reads as one, an
+exponent of 4 bits or more is an audit check, and `apply_q4_27` takes a signed sample of 32 bits
+at most). Nothing is written to catedyn until he has made its `main`; the plan's own questions
+(its section 7) are still his.
 
 ## How to work here
 
@@ -1003,7 +1013,7 @@ asynchronous converter's banks, `src/async_bank_*.cpp`, `tablegen.AsyncBanksAreT
 junction, mailbox and analyzer contract pages, the glossary, the card and requirement conventions),
 `requirements/` the StrictDoc documents of the requirements, `docs/design/` the design documents
 a stage is written from (`svf.md`, `fft_lengths.md`; `control.md`, D61's, its first part built;
-`oscillator.md`, its fourth step's, D62's; `key.md`, the key's, D65's; `breakout.md`, CB's plan, a draft),
+`oscillator.md`, its fourth step's, D62's; `key.md`, the key's, D65's; `breakout.md`, CB's plan),
 `docs/assumptions.md` (AOU-nnn) and `docs/deviations.md` (DEV-nnn); `.github/workflows/` CI
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).
 `docs/sketches/config-state/` is still throwaway evidence for the plan: none of the above

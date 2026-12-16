@@ -20,9 +20,9 @@
 /// ratio times a floor that falls fast and rises slowly, until that microphone's explained ratio
 /// has held above the design's for its hold; then it is latched and acts no more. MuTap's
 /// `residual_suppressor` and its chain's receive guard, carried at c6ce7a7 (NOTICE.md), each
-/// expression as MuTap's branching form writes it. Its window is MuTap's symmetric Hann, a table
-/// the core holds; its noise MuTap's xorshift, each microphone's started from the design's seed as
-/// `noise` starts a channel's. Every per-bin loop is in the compiled core at contraction off, so on
+/// expression as MuTap's branching form writes it. Its window is the periodic Hann of `window.h`, and
+/// its noise is `noise`'s centred draw, each microphone's started from the design's seed as `noise`
+/// starts a channel's. Every per-bin loop is in the compiled core at contraction off, so on
 /// the own engines its bits are a function of its input and its design, in `float` on every target
 /// and in `double` where its arithmetic rounds correctly.
 ///
@@ -43,7 +43,7 @@
 /// | Refuses    | a hop not a power of two from 16 to 2048, a segment not a power of two of 4 hops or more or     |
 /// |            | past 8192 frames, a segment the format's transform does not take                                |
 /// | Formats    | float and double; at q31 its contract compiles and its arithmetic does not                      |
-/// | Limits     | MuTap's lines matched; the ITU rows and the claims carried as measured                          |
+/// | Limits     | the ITU rows and the claims carried as measured                                                 |
 ///
 /// Its requirements, @reqref{CAT-RESIDUAL-SUPPRESSOR-001} to @reqref{CAT-RESIDUAL-SUPPRESSOR-054},
 /// are in `requirements/residual_suppressor.sdoc`, its limits @reqref{CAT-RESIDUAL-SUPPRESSOR-013} to
@@ -55,11 +55,11 @@
 #define CATENAE_RESIDUAL_SUPPRESSOR_H
 
 #include "catenae/detail/suppressor_kernel.h"
-#include "catenae/detail/suppressor_window.h"
 #include "catenae/detail/xorshift.h"
 #include "catenae/fft.h"
 #include "catenae/residual_suppressor_design.h"
 #include "catenae/stage.h"
+#include "catenae/window.h"
 
 CATENAE_BEGIN_NAMESPACE
 
@@ -432,7 +432,7 @@ class residual_suppressor {
             residual[k_n - Hop + i] = st.held[i * k_in + Refs + m];
             estimate[k_n - Hop + i] = st.held[i * k_in + Refs + Mics + m];
         }
-        detail::suppressor_frames<real>(detail::suppressor_window<real, k_n>::values(), residual, estimate,
+        detail::suppressor_frames<real>(window_tables<real, window_shape::hann, k_n>::values.data(), residual, estimate,
                                         ws.plain.data(), ws.mic.data(), ws.echo.data(), k_n);
         forward(ws.plain.data(), ws);
         forward(ws.mic.data(), ws);

@@ -592,9 +592,9 @@ Its seventh is written too: `residual_suppressor<S, Refs, Mics, Hop, AnalysisBlo
 (`catenae/residual_suppressor.h`, `catenae/residual_suppressor_design.h`, the kernel
 `catenae/detail/suppressor_kernel.h`, `src/residual_suppressor.cpp`, the designer
 `src/residual_suppressor_design.cpp`), MuTap's postfilter as a segmented stage behind the canceller,
-its receive guard latched on its own explained ratio, its windows MuTap's symmetric Hann, which the
-table generator writes into `src/suppressor_windows.cpp` (`tablegen.SuppressorWindowsAreTheGeneratorsOutput`);
-MuTap's `postfilter` and `aec_chain` lines are matched bit for bit. Its battery is an image of its own,
+its receive guard latched on its own explained ratio; MuTap's `postfilter` and `aec_chain` lines were matched
+bit for bit, and since 12.8 its window is catenae's periodic Hann and its fill `noise`'s draw, the two lines
+pins of its own. Its battery is an image of its own,
 `catenae_tests_suppressor`, with MuTap's chain rows (`tests/test_suppressor_chain.cpp`) and its ITU and
 G.168-adapted suites carried over `tests/support/cancellers/itu_signals.h`, `itu_levels.h` and
 `itu_chain.h`, each row a canary there at 16 kHz and a claim in `catenae_tests_echo_claims` at 48 and

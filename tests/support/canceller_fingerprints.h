@@ -10,13 +10,15 @@
 // over the corpus and the scenes tests/support/cancellers/fingerprint_corpus.h adds, printed
 // through MuTap's own classes by docs/sketches/cancellers/oracle/scenes.sh on 2026-12-10 (x86-64
 // Linux, GCC 13). `pem_afc` is MuTap's committed line too, over the residual alone as MuTap hashes
-// it, and the three prewhitened scenes its pem_afc's over the corpus, printed the same way. `postfilter` and
-// `aec_chain` are MuTap's committed lines of its suppressor, over the corpus's residual and estimate, and of its
-// chain, the canceller and the suppressor with its receive guard. catenae's canceller and suppressor write them bit
-// for bit, their designs given as the tables those lines ran: the battery prints each as a "[ pin canceller ]"
-// line. `coupled_kalman` is catenae's own, MuTap having no coupled core: the battery printed it on x86-64 Linux,
-// GCC 13. A pin moves only in a change that means to move the numbers, its new value taken from the battery's own
-// output.
+// it, and the three prewhitened scenes its pem_afc's over the corpus, printed the same way. catenae's canceller
+// writes them bit for bit, its designs given as the tables those lines ran: the battery prints each as a
+// "[ pin canceller ]" line. `postfilter` and `aec_chain`, its suppressor over the corpus's residual and estimate
+// and its chain, the canceller and the suppressor with its receive guard, are catenae's own since the suppressor
+// took catenae's window and noise (docs/design/cancellers.md 12.8): until then they were MuTap's committed lines,
+// matched bit for bit at 6e8ebab (float 0x7a557fc331550802 and 0x561f957517fe5582, double 0xe4182824ccf6ce13 and
+// 0x3c7a88ed8683fa85). They and `coupled_kalman`, catenae's own, MuTap having no coupled core, are what the battery
+// printed on x86-64 Linux, GCC 13. A pin moves only in a change that means to move the numbers, its new value taken
+// from the battery's own output.
 
 #ifndef CATENAE_TESTS_SUPPORT_CANCELLER_FINGERPRINTS_H
 #define CATENAE_TESTS_SUPPORT_CANCELLER_FINGERPRINTS_H
@@ -74,13 +76,13 @@ namespace catenae_test {
         inline constexpr canceller_pin pin_pem_afc_warped{"pem_afc_warped", 0x9480af88f71bfef6ull,
                                                           0xf24d5d59685e98daull};
 
-        /// MuTap's suppressor at its echo preset, hop 256 and 48 kHz with a segment of 2048 frames
+        /// The suppressor at MuTap's echo preset, hop 256 and 48 kHz with a segment of 2048 frames
         /// and no guard, over the corpus's residual and estimate: its send.
-        inline constexpr canceller_pin pin_postfilter{"postfilter", 0x7a557fc331550802ull, 0xe4182824ccf6ce13ull};
+        inline constexpr canceller_pin pin_postfilter{"postfilter", 0x64a5ef271c916788ull, 0x2880a0faf7e40d27ull};
 
-        /// MuTap's chain at the same preset: the Kalman canceller's residual and estimate into the
+        /// The chain at the same preset: the Kalman canceller's residual and estimate into the
         /// suppressor with its receive guard of 14 dB: its send.
-        inline constexpr canceller_pin pin_aec_chain{"aec_chain", 0x561f957517fe5582ull, 0x3c7a88ed8683fa85ull};
+        inline constexpr canceller_pin pin_aec_chain{"aec_chain", 0x4ec7f6b0afc4a5f4ull, 0xc8f32ae3a09cbab0ull};
 
         /// catenae's own: the coupled Kalman core of two references at MuTap's aec_chain_preset,
         /// the corpus's far end through the half-wave nonlinearity at 0.5 as its references.

@@ -710,7 +710,7 @@ Bits first: the carried suppressor keeps MuTap's symmetric Hann window (computed
 glibc's at MuTap's geometries, checked whole on x86-64 Linux as the third-band tables are) and its
 own xorshift for the fill, so that the oracle can match (9.3). Then catenae's (10.3): the periodic
 Hann of `window.h`, constant in the core to 8,192, and `detail/xorshift.h` as `noise` uses it. Each
-moves the suppressor's bits, and the ITU rows are re-measured, paired.
+moves the suppressor's bits, and the ITU rows are re-measured, paired. *Done in 12.8.*
 
 ### 6.6 The learned suppressor's place
 
@@ -1702,8 +1702,9 @@ reading the canceller's frames, its references, residuals and estimates; and its
 MuTap's defaults and the echo preset `echo(rate, hop)` at a calibration hop, its windows MuTap's
 symmetric Hann, which the table generator writes into `src/suppressor_windows.cpp` and compares on
 x86-64 Linux (`tablegen.SuppressorWindowsAreTheGeneratorsOutput`). MuTap's `postfilter` and `aec_chain`
-lines (9.3) are matched bit for bit and pinned. Its battery is an image of its own,
-`catenae_tests_suppressor`, with six compile-fail cases. MuTap's suites are carried over the ITU
+lines (9.3) are matched bit for bit and pinned. *12.8 replaced the window and the fill's draw by
+catenae's (10.3), and the table and its generator went; the two lines are pins of its own since.*
+Its battery is an image of its own, `catenae_tests_suppressor`, with six compile-fail cases. MuTap's suites are carried over the ITU
 support (`tests/support/cancellers/itu_signals.h`, `itu_levels.h` and `itu_chain.h`): `test_postfilter.cpp`'s
 chain rows as `tests/test_suppressor_chain.cpp`, `test_itu_signals.cpp`, `test_itu_echo.cpp`,
 `test_itu_doubletalk.cpp`, `test_itu_dynamics.cpp` and `test_g168.cpp` under their own names, and
@@ -1827,6 +1828,19 @@ diagonal form holds (O6), its decorrelator Benesty, Morgan and Sondhi's half-wav
 its audibility measured; otherwise it waits for a joint update. *The joint update is built, 12.6's
 second part, and by the maintainer's J3 the stereo far end is decided here over the coupled core,
 which the nonlinearity lets identify the paths where the diagonal form loses suppression to it.*
+
+*catenae's window and noise in the suppressor (10.3) are written. The suppressor windows its two
+frames by `window.h`'s periodic Hann, the half its constant holds mirrored, and fills by `noise`'s
+centred draw, each microphone's generator started from the design's seed as before; MuTap's
+symmetric Hann, the table of it the generator wrote and the generator are gone. Its `postfilter` and
+`aec_chain` lines, MuTap's until then, are pins of its own (CAT-RESIDUAL-SUPPRESSOR-004 and 005).
+Paired on one host, x86-64 Linux with GCC 13, `6e8ebab` against the change: of the 134 rows the
+suppressor's image prints 63 moved, and of the echo claims' 232, 93, every one within its bound, no
+rescue's count or time moving. A tone's residual from 10 s moved most, -113.61 to -104.25 dBm0 in
+`float` at 16 kHz and -169.22 to -172.79 at 48, its bound -49.28; every other row moved 0.84 dB at
+most, the return loss by 0.5 s after double talk at 16 kHz (`build/tests/catenae_tests_suppressor`
+and `build-claims/tests/catenae_tests_echo_claims` at each commit print them). The requirements carry
+the new figures.*
 
 ### 12.9 The harness and the pages
 

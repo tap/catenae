@@ -89,7 +89,7 @@ namespace {
     }
 
 
-#if CATENAE_TEST_CANCELLER_LINES // MuTap's lines: Hexagon and the M55's legs run them under QEMU
+#if CATENAE_TEST_CANCELLER_LINES // the lines: Hexagon and the M55's legs run them under QEMU
     /// A stage at hop 256 over the corpus, its input the scene's references and microphones or its
     /// references, residuals and estimates: the pin over its send, hop by hop.
     template <typename C>
@@ -215,19 +215,19 @@ namespace {
         EXPECT_EQ(std::memcmp(again.data(), first.data(), first.size() * sizeof(sample)), 0);
     }
 
-#if CATENAE_TEST_CANCELLER_LINES // MuTap's lines: Hexagon and the M55's legs run them under QEMU
-    // MuTap's suppressor alone, its design the table its line ran: its postfilter line.
+#if CATENAE_TEST_CANCELLER_LINES // the lines: Hexagon and the M55's legs run them under QEMU
+    // The suppressor alone, its design the table MuTap's line ran: its postfilter line.
     // @relation(CAT-RESIDUAL-SUPPRESSOR-004, scope=function)
-    TYPED_TEST(suppressor_formats, ItWritesMutapsPostfilterLine) {
+    TYPED_TEST(suppressor_formats, ItWritesItsPostfilterLine) {
         using sample  = TypeParam;
         using stage_t = catenae::residual_suppressor<sample, 1, 1, 256, 8>;
         const stage_t s{stage_t::design_type::from_table(cn::suppressor_echo_256<sample>(false))};
         cn::expect_pin<sample>(cn::pin_postfilter, send_line(s, true));
     }
 
-    // The canceller into the suppressor, a chain of two stages: MuTap's aec_chain line.
+    // The canceller into the suppressor, a chain of two stages: its aec_chain line.
     // @relation(CAT-RESIDUAL-SUPPRESSOR-005, scope=function)
-    TYPED_TEST(suppressor_formats, CancellerIntoSuppressorWritesMutapsChainLine) {
+    TYPED_TEST(suppressor_formats, CancellerIntoSuppressorWritesItsChainLine) {
         using sample      = TypeParam;
         using canceller_t = catenae::canceller<sample, 1, 1, 256, 8>;
         using stage_t     = catenae::residual_suppressor<sample, 1, 1, 256, 8>;

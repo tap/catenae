@@ -745,17 +745,6 @@ if(NOT CMAKE_CROSSCOMPILING AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
              COMMAND "${CMAKE_COMMAND}" -DGENERATOR=$<TARGET_FILE:catenae_tablegen_control>
                      "-DCOMMITTED=${PROJECT_SOURCE_DIR}/include/catenae/detail/control_tables.h"
                      "-DWORK=${CMAKE_CURRENT_BINARY_DIR}" -P "${PROJECT_SOURCE_DIR}/tools/tablegen/check_control.cmake")
-    # The residual suppressor's windows: MuTap's symmetric Hann in glibc's cos and cosf, so the file
-    # is compared on x86-64 Linux alone, where MuTap's fingerprint lines were recorded.
-    add_executable(catenae_tablegen_suppressor_windows "${PROJECT_SOURCE_DIR}/tools/tablegen/suppressor_windows.cpp")
-    target_link_libraries(catenae_tablegen_suppressor_windows PRIVATE catenae_test_warnings catenae_contraction)
-    if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$")
-        add_test(NAME tablegen.SuppressorWindowsAreTheGeneratorsOutput
-                 COMMAND "${CMAKE_COMMAND}" -DGENERATOR=$<TARGET_FILE:catenae_tablegen_suppressor_windows>
-                         "-DCOMMITTED=${PROJECT_SOURCE_DIR}/src/suppressor_windows.cpp"
-                         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}"
-                         -P "${PROJECT_SOURCE_DIR}/tools/tablegen/check_suppressor_windows.cmake")
-    endif()
 endif()
 
 # What must not compile (tests/compile_fail) and what must and must not link (tests/link).

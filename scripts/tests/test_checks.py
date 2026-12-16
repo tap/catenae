@@ -241,6 +241,49 @@ class Requirements(Tree):
                            "CAT-DOC-003 is cited by no test")
 
 
+class Allocators(Tree):
+    """link_gate.py --allocators, its reader stood in for by a script that prints what each
+    "object" (a text file here) lists, as nm -u or MSVC's link /dump /symbols prints it."""
+    REFUSED = ["malloc", "_malloc", "calloc", "realloc", "free", "aligned_alloc", "_Znwm", "_Znam", "_ZdlPv",
+               "_ZdlPvm", "_ZdaPv", "_ZnwmSt11align_val_t", "__Znwm", "??2@YAPEAX_K@Z", "??3@YAXPEAX@Z",
+               "??_U@YAPEAX_K@Z", "??_V@YAXPEAX@Z"]
+    PASSED = ["_ZnwmPv", "_ZnamPv", "_ZdlPvS_", "_ZdaPvS_", "??2@YAPEAX_KPEAX@Z", "??3@YAXPEAX0@Z", "freeze",
+              "memcpy", "mallocx", "_ZN7catenae3newE", "__cxa_guard_acquire"]
+
+    def reader(self, name: str, text: str) -> str:
+        path = self.root / name
+        path.write_text(f"#!{sys.executable}\nimport sys\nprint(open(sys.argv[-1]).read(), end='')\n")
+        path.chmod(0o755)
+        return str(path)
+
+    @unittest.skipIf(os.name == "nt", "the stand-in reader is a script with a #! line")
+    def test_each_allocator_is_refused_and_placement_new_is_not(self):
+        nm = self.reader("nm", "")
+        write(self.root, {"refused.o": "".join(f"                 U {s}\n" for s in self.REFUSED),
+                          "passed.a": "member.o:\n" + "".join(f"                 U {s}\n" for s in self.PASSED)})
+        refused, passed = str(self.root / "refused.o"), str(self.root / "passed.a")
+        proc = run("link_gate.py", "--allocators", "--nm", nm, refused, passed)
+        self.assertRefuses(proc, f"{refused}: REFUSED, {len(self.REFUSED)} allocator(s) referenced",
+                           f"{passed}: passes, no allocator referenced")
+        self.assertPasses(run("link_gate.py", "--allocators", "--nm", nm, passed))
+        self.assertPasses(run("link_gate.py", "--allocators", "--expect-refusal", "--nm", nm, refused))
+        self.assertRefuses(run("link_gate.py", "--allocators", "--expect-refusal", "--nm", nm, refused, passed))
+
+    @unittest.skipIf(os.name == "nt", "the stand-in reader is a script with a #! line")
+    def test_msvc_symbols_are_read_from_its_undefined_externals(self):
+        linker = self.reader("link", "")
+        write(self.root, {"x.obj": "008 00000000 UNDEF  notype ()    External     | ??2@YAPEAX_K@Z (void * __cdecl "
+                                   "operator new(unsigned __int64))\n"
+                                   "009 00000000 SECT3  notype ()    External     | ?f@@YAPEAHXZ (int * __cdecl f(void))\n"
+                                   "00A 00000000 UNDEF  notype       Static       | malloc\n",
+                          "y.obj": "00B 00000000 SECT3  notype ()    External     | ??2@YAPEAX_K@Z (void * __cdecl "
+                                   "operator new(unsigned __int64))\n"
+                                   "00C 00000000 UNDEF  notype ()    External     | ??2@YAPEAX_KPEAX@Z (placement)\n"})
+        x, y = str(self.root / "x.obj"), str(self.root / "y.obj")
+        self.assertRefuses(run("link_gate.py", "--allocators", "--dumpbin", linker, x, y),
+                           f"{x}: REFUSED, 1 allocator(s) referenced: ??2@YAPEAX_K@Z", f"{y}: passes")
+
+
 class Links(Tree):
     def test_strictdoc_line_ranges_are_checked_by_their_reqid(self):
         write(self.root, {"site/src.html": '<div id="top" data-reqid="suite.Test"></div>\n',

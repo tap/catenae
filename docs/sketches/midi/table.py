@@ -26,7 +26,9 @@ def main():
     print("|---|" + "--:|" * len(KEYS))
     for name, label in [("parse_note", "parse a byte, mixed stream"), ("parse_sysex", "parse a byte of SysEx"),
                         ("translate", "translate a packet"), ("stamp", "stamp"),
-                        ("parse_translate_push", "a byte: parse, translate, stamp, push")]:
+                        ("stamp_behind", "stamp a reading behind the buffer's start"),
+                        ("parse_translate_push", "a byte: parse, translate, stamp, push"),
+                        ("parse_two_push", "a byte of F0 01 F6: parse, translate, stamp, push")]:
         row(label + ", mean", [c[k][name]["mean"] for k in KEYS], "{:,.1f}")
         row(label + ", worst", [c[k][name]["worst"] for k in KEYS])
     print()
@@ -42,11 +44,23 @@ def main():
     print()
     print("| Derived, instructions | " + " | ".join(KEYS) + " |")
     print("|---|" + "--:|" * len(KEYS))
-    row("play()'s own, no packet", [c[k]["voice_play0"]["mean"] - c[k]["voice"]["mean"] for k in KEYS])
+    row("play() over process(), no packet", [c[k]["voice_play0"]["mean"] - c[k]["voice"]["mean"] for k in KEYS])
     for n in (1, 4, 16):
-        row(f"a split's own, at {n} a call", [(c[k][f"voice_split{n}_noop"]["mean"] - c[k]["voice"]["mean"]) / n for k in KEYS])
-        row(f"play()'s per packet beyond the split, at {n}",
-            [(c[k][f"voice_play{n}_noop"]["mean"] - c[k][f"voice_split{n}_noop"]["mean"]) / n for k in KEYS])
+        row(f"a split's own, at {n} a call, each", [(c[k][f"voice_split{n}_noop"]["mean"] - c[k]["voice"]["mean"]) / n for k in KEYS])
+    for n in (1, 4, 16):
+        row(f"play() over the split by hand, {n} packets",
+            [c[k][f"voice_play{n}_noop"]["mean"] - c[k][f"voice_split{n}_noop"]["mean"] for k in KEYS])
+    # The excess over the hand split as a cost a call and a cost a packet, by least squares over
+    # the three rows: the two are not to be added to the row above, which holds both.
+    fits = []
+    for k in KEYS:
+        ex = {n: c[k][f"voice_play{n}_noop"]["mean"] - c[k][f"voice_split{n}_noop"]["mean"] for n in (1, 4, 16)}
+        mx = sum(ex) / 3
+        my = sum(ex.values()) / 3
+        slope = sum((n - mx) * (ex[n] - my) for n in ex) / sum((n - mx) ** 2 for n in ex)
+        fits.append((my - slope * mx, slope))
+    row("that excess fitted: a call", [f[0] for f in fits])
+    row("that excess fitted: a packet", [f[1] for f in fits], "{:,.1f}")
     row(".text, play() over the split by hand, 1 packet (bytes)",
         [c[k]["voice_play1"]["text"] - c[k]["voice_split1"]["text"] for k in KEYS])
     print()

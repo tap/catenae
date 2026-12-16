@@ -197,7 +197,7 @@ int main() {
             s_q.pop(s_queue);
         }
         s_clock.end(s_clock_state, static_cast<std::uint32_t>(k_frames));
-        for (volatile std::uint32_t spin = 0; spin < 20000u; spin = spin + 1u) {
+        for (volatile std::uint32_t spin = 0; spin < 100000u; spin = spin + 1u) {
         }
 #else
         sketch::play(s_voice, s_memory.state, s_memory.workspace, catenae::span<const float>(in), catenae::span<float>(out),

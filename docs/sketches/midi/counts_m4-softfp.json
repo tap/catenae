@@ -1,9 +1,9 @@
 {
  "drain_empty2": {
   "checksum": "f95bab775f72a0e1",
-  "mean": 155505.59,
-  "text": 35952,
-  "worst": 155668
+  "mean": 155252.59,
+  "text": 36080,
+  "worst": 155415
  },
  "parse_note": {
   "checksum": "2d26b0fecc46d754",
@@ -19,9 +19,15 @@
  },
  "parse_translate_push": {
   "checksum": "0ca0d9202cc286ab",
-  "mean": 70.44,
-  "text": 35120,
-  "worst": 176
+  "mean": 71.905,
+  "text": 35376,
+  "worst": 180
+ },
+ "parse_two_push": {
+  "checksum": "ce2f0db5513b75d5",
+  "mean": 86.71,
+  "text": 35376,
+  "worst": 212
  },
  "stamp": {
   "checksum": "64a37f8f12b7deed",
@@ -29,11 +35,17 @@
   "text": 30896,
   "worst": 65
  },
+ "stamp_behind": {
+  "checksum": "bb2a3c10e1fbf875",
+  "mean": 74.0,
+  "text": 30896,
+  "worst": 74
+ },
  "translate": {
   "checksum": "52ca5484ec21248b",
-  "mean": 72.515,
-  "text": 33392,
-  "worst": 120
+  "mean": 73.91,
+  "text": 33520,
+  "worst": 117
  },
  "voice": {
   "checksum": "f95bab775f72a0e1",
@@ -43,45 +55,45 @@
  },
  "voice_play0": {
   "checksum": "f95bab775f72a0e1",
-  "mean": 155494.59,
-  "text": 36144,
-  "worst": 155657
+  "mean": 155485.59,
+  "text": 35952,
+  "worst": 155648
  },
  "voice_play1": {
   "checksum": "f86febf0f926c156",
-  "mean": 160698.81,
-  "text": 36208,
-  "worst": 160867
+  "mean": 160681.81,
+  "text": 36016,
+  "worst": 160850
  },
  "voice_play16": {
   "checksum": "50ff544b951197a7",
-  "mean": 173802.615,
-  "text": 36272,
-  "worst": 173952
+  "mean": 173685.595,
+  "text": 36144,
+  "worst": 173835
  },
  "voice_play16_noop": {
   "checksum": "f95bab775f72a0e1",
-  "mean": 161681.59,
+  "mean": 161684.59,
   "text": 36080,
-  "worst": 161844
+  "worst": 161847
  },
  "voice_play1_noop": {
   "checksum": "f95bab775f72a0e1",
-  "mean": 155841.59,
+  "mean": 155839.59,
   "text": 36016,
-  "worst": 156004
+  "worst": 156002
  },
  "voice_play4": {
   "checksum": "1c750cfddd502343",
-  "mean": 166628.905,
-  "text": 36272,
-  "worst": 166802
+  "mean": 166600.905,
+  "text": 36080,
+  "worst": 166774
  },
  "voice_play4_noop": {
   "checksum": "f95bab775f72a0e1",
-  "mean": 156896.59,
+  "mean": 156904.59,
   "text": 36080,
-  "worst": 157059
+  "worst": 157067
  },
  "voice_split1": {
   "checksum": "f86febf0f926c156",

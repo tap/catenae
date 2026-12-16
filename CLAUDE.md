@@ -815,6 +815,12 @@ a subdirectory: a stage `outside::trim` in a namespace opened with the word, its
 generic harness, a compile-fail case and four link cases, its object at one level refused by an
 image at the other. CTest configures, builds and tests it with the build's toolchain and choices
 (`consumer.BuildsAndPassesItsTests`, `-L consumer`), and the trace and `check_detail.py` read it.
+catenae's keyed example is to be a ring modulator (the plan's E35, the maintainer's choice of
+2026-12-16): the ducking example is built on `compressor` and leaves with the stages, with the
+de-esser and Leveling in the `detect` form, and a stage of the reader's own that multiplies its
+input by its key takes over the page A key, its notebook, the C ABI's eighth kind of row and the
+probe set `key` (CB3). A cross-synthesis of transforms waits for a design of its own, since a key
+reaches no segmented stage.
 
 ## How to work here
 

@@ -98,8 +98,12 @@ lists them as open where a choice depends on them):
   understanding and an improved solution to the specific problems of stereophonic acoustic echo
   cancellation", IEEE Trans. Speech Audio Process. 6(2), 1998; H. Buchner, J. Benesty,
   W. Kellermann, "Generalized multichannel frequency-domain adaptive filtering", Signal
-  Processing 85(3), 2005; and the multichannel Kalman form MuTap's prior-art note lists (S. Malik,
-  G. Enzner, IEEE TASLP 20(7), 2012).
+  Processing 85(3), 2005; and the multichannel frequency-domain Kalman filter, S. Malik, G. Enzner,
+  "Recursive Bayesian control of multichannel acoustic echo cancellation", IEEE Signal Process.
+  Lett. 18(11), 2011, written out by R. Zhu, F. Yang, Y. Li, S. Shang, Interspeech 2021
+  (`joint_update.md`, section 2, where the letter is cited and was not reached). *Corrected on
+  2026-12-16: this line cited the letter as Malik and Enzner's IEEE TASLP 20(7), 2012, which MuTap's
+  prior-art note lists and which is their nonlinear form of one reference.*
 - The subband measurement (section 10.2): Y. Avargel, I. Cohen, "System identification in the
   short-time Fourier transform domain with crossband filtering", IEEE TASLP 15(4), 2007.
 - An allpass Hilbert pair from a published design, in place of MuTap's coefficients (section
@@ -354,8 +358,13 @@ bits.
 - **`nlms`**: `fdaf.h`'s normalized update with the gradient constraint, the per-bin power
   smoothing, the variable (relative) regularization, the IPC from smoothed coherence corrected
   for chance, IPC-scaled steps, the freeze threshold and the transient gate. The IPC is a reading.
+- **`coupled_kalman`** (by the maintainer's J13 of 2026-12-16, `joint_update.md`): `kalman` with
+  each partition's covariance between two references in each bin, predicted by `A^2`, its terms in
+  the innovation's power, the gains and the downdate, which the references' least discount scales;
+  a covariance past the product of its variances is scaled to it and an innovation's power below its
+  floor held at it. Two references at most and no howl guard; at one reference it is `kalman`.
 
-Both run the gradient constraint by default (two transforms per partition per block), as MuTap's
+Every core runs the gradient constraint by default (two transforms per partition per block), as MuTap's
 do; the design can turn it off, as MuTap's config can.
 
 ### 5.4 Prewhitening
@@ -389,7 +398,9 @@ takes the references' partitions as more partitions of one filter:
 
 - `kalman`: the innovation's power sums `|U[r][p]|^2 P[m][r][p]` over r and p; each partition's
   gain is its own `P / denom`. This is the diagonal approximation extended across references. It
-  is exact for references uncorrelated in each bin and approximate otherwise; with correlated
+  is approximate even for references uncorrelated in a bin, whose covariance a joint update does not
+  keep at 0, by a few tenths of a dB there (`joint_update.md` 3.3: this line said "exact" until
+  2026-12-16), and more otherwise; with correlated
   references the filters are not unique (Sondhi, Morgan and Hall) and the diagonal form's
   behaviour then is what the measurement of 7.7 says, not something this design claims.
 - `nlms`: the normalizer sums the regressor power over r and p, as `fdaf.h`'s sums it over p, and
@@ -402,7 +413,8 @@ guard's concentration, and the transient gate's reference power. Their rules are
 7.7's measurement, in 12.6, and stated on the card. At `Refs = 1` both cores are MuTap's arithmetic
 exactly, under 9.3's rules of order, which the oracle checks. A joint update across references
 (Buchner, Benesty and Kellermann; Malik and Enzner) is not designed here: it is what 7.7's
-measurement could ask for.
+measurement could ask for. *It asked (12.6), and the joint update is `joint_update.md`'s, the core
+`coupled_kalman` (5.3).*
 
 ### 5.6 Several microphones, one reference ring
 
@@ -840,7 +852,8 @@ measurement, in its own pull request (12.6):
 
 What it finds decides whether the diagonal form of 5.5 is enough or a joint update is designed,
 which is designed only if the measurement asks for it (O7), and whether the echo side's stereo far
-end is in CX (O6, 12.8).
+end is in CX (O6, 12.8). *It asked for one: the joint update is `joint_update.md`'s, built as 12.6's
+second part, and O6 is decided in 12.8 over it.*
 
 
 ## 8. The forward path's stages
@@ -1240,7 +1253,8 @@ minutes over two levels, on a leg that took 43 to 51 of its 100 minutes and, wit
 
 ## 12. The pull requests
 
-Nine (choice L), keeping C8's order: the canceller in three, the feedback side in three, then the
+Nine (choice L), keeping C8's order, and since 2026-12-16 ten, the sixth in two parts, its second the
+joint update's core (`joint_update.md`, J5): the canceller in three, the feedback side in three, then the
 echo side, the explorations, and the harness and pages. Each ends with its battery green on every
 leg at both levels, its claims image green in its job, and its numbers on its cards from the run
 that measured them; the scripts of `CLAUDE.md`'s list before each push. Each pull request that
@@ -1628,6 +1642,51 @@ mix howls. The maintainer chose (c) of section 14's U the same day: the rows sta
 form's Limits, 12.7 goes on, and a joint update (O7) is designed within CX before 12.8, whose stereo
 far end (O6) follows its measurement.*
 
+*Its second part was written on 2026-12-16, after 12.7, by the joint update's design
+(`docs/design/joint_update.md`, the maintainer's J1 to J17; J5 put it here):*
+
+- *The core, `coupled_kalman` (`canceller_design.h`), its spec, numbers and designer `kalman`'s by a
+  trait (`detail::canceller_spec_core`), and a Kalman core wherever the library asks
+  (`detail::canceller_is_kalman`). Its covariances are in the state's `cross`, the member where the
+  NLMS core holds its cross-spectra and a Kalman state one value (J17: J15's base of the state would
+  not be standard-layout). Its update is section 9 of that design, in `src/canceller.cpp`
+  (`canceller_coupled_predict`, `canceller_hold_floor`, `canceller_coupled_correct`): each
+  reference's own terms as `canceller_correct` forms them, and the covariance's after them.*
+- *The holds are J9's, with two cases its design left open: the clamp scales a covariance to 0 where
+  the product of its variances is not above 0, and the floor holds an innovation's power that is not
+  a number as it holds one below it. Three references are refused by an assertion of their own, and
+  a guard by `kalman`'s assertion, unchanged, whose message names the Kalman core
+  (`canceller_coupled_three_references`, `canceller_guard_coupled`).*
+- *One reference, and a reference silent since reset first or second, are `kalman` bit for bit in
+  `float` and `double`, with the discount and the narrowband guard on and off, over four seconds on
+  the hosts and one under an emulator, where four took the soft-float M4 822 s of its image's 1,200
+  and the M55, whose image runs near its limit, 73 to 126 s (CAT-CANCELLER-060). Every row of the design's 5.2, the stereo far end, is the library's to the
+  digit, on the host and on the M55, where it takes 275 s; the M55's canceller image already takes
+  803 to 891 s on CI against a limit of 1,200 (run 49677514739), so by 12.4's T the stereo far end,
+  the two far ends and the alike scenes run on the hosts alone (`./build/tests/catenae_tests_canceller
+  --gtest_filter='canceller_coupled.*'`, 130 s; CAT-CANCELLER-063 to 066).*
+- *Two far ends (the design's 5.3) moved in one row with the order of the arithmetic: with the
+  discount alone and the held note first the coupled core's speech path ends at -30.1 dB, where the
+  sketch's order left -28.3, so it stands 0.1 dB from the diagonal form's -30.2 and not 1.9.*
+- *The alike scenes in `float` (the design's 3.5) are finite in every set, 0 bins past their holds,
+  and the library's order identifies the sum further than the sketch's: -92.0 to -110.3 dB on the
+  feedback preset's paths of 64 with no noise (the sketch -58.1 to -93.3), -58.1 to -76.4 with noise
+  (-54.1 to -77.4), -117.6 to -119.4 with paths of 1,024 (-117.7 to -119.3), and on the echo preset
+  -125.1 to -127.6 with no noise (-67.5 to -116.6) and -58.5 to -61.5 with it (-55.6 to -58.4).
+  Over vDSP's transforms, on the macOS leg whose `float` FFT is Apple's, the first row is -75.1 to
+  -111.1 dB: with no near-end noise its last decibels are the rounding's, so its bound is -60, above
+  both (CAT-CANCELLER-064; pull request 119's first run, job 153491688587).*
+- *7.7's rows over the coupled core, its three claims 300 s on up to four threads
+  (`./build-claims/tests/catenae_tests_feedback_claims --gtest_filter='*Coupled*'`): on speech every
+  median is the design's 5.1 (apart +22.39 and +22.03, alike +20.95 and +22.03), and on music apart
+  (+17.72 and +15.92); the held note moved, apart +14.48 and +13.41 dB (the sketch +13.41 and
+  +13.05) and alike +10.89 in the cabin (+11.97), and music alike in the cabin +22.03 (+22.75).
+  Apart, then, the coupled core recovers 2.5 and 4.0 dB of the held note's loss, the cabin 1.4 dB
+  over one feed and mt5+mt9 3.2 under it, and 0.7 and 1.1 of music's, music 3.2 and 6.1 dB under one
+  feed. No change of the mix howled (CAT-FEEDBACK-LOOP-022).*
+- *The link gate's probe runs it at two references, and the M4F's image links no software double
+  (`link_gate.CancellerImageHasNoSoftwareDouble`).*
+
 ### 12.7 `residual_suppressor`, and the echo claims
 
 `residual_suppressor.h`; the receive guard (6.3); MuTap's `postfilter` and `aec_chain` lines (9.3);
@@ -1765,7 +1824,9 @@ The pitch search by transform (10.1); catenae's window and noise in the suppress
 subband measurement (10.2), as a sketch. Each a commit of its own with its moved rows, paired with
 MuTap's classes. The echo side's stereo far end is built and measured here if 12.6 finds that the
 diagonal form holds (O6), its decorrelator Benesty, Morgan and Sondhi's half-wave nonlinearity with
-its audibility measured; otherwise it waits for a joint update.
+its audibility measured; otherwise it waits for a joint update. *The joint update is built, 12.6's
+second part, and by the maintainer's J3 the stereo far end is decided here over the coupled core,
+which the nonlinearity lets identify the paths where the diagonal form loses suppression to it.*
 
 ### 12.9 The harness and the pages
 
@@ -1829,16 +1890,18 @@ after he had made the audit's choices; O1's proposal was the one the control des
 | O3 | What an open loop does with its canceller | Frozen and bypassed: its state untouched, each microphone passed as its residual (7.4) |
 | O4 | The guard's bus gain after all of `Forward`, where MuTap's was before the output delay line | Kept after all of `Forward`, the row re-measured (7.5) |
 | O5 | MuTap's prior-art record (its literature and patent search) | Carried as `docs/audits/2026-10-mutap-prior-art.md`, unchanged, as the record of a search done, not an opinion, if counsel sees no reason to keep it out of a published repository |
-| O6 | The echo side's stereo far end: in CX, after several feeds, or a later milestone | In CX's 12.8, with a published decorrelator (Benesty, Morgan and Sondhi's half-wave nonlinearity) and its audibility measured, if 7.7 shows the diagonal form holds; otherwise after a joint update is designed |
+| O6 | The echo side's stereo far end: in CX, after several feeds, or a later milestone | In CX's 12.8, with a published decorrelator (Benesty, Morgan and Sondhi's half-wave nonlinearity) and its audibility measured, if 7.7 shows the diagonal form holds; otherwise after a joint update is designed. *7.7 did not; the joint update is built (12.6's second part), and the stereo far end is decided in 12.8 over it (J3)* |
 | O7 | A joint update across references | Designed only if 7.7's measurement asks for it |
 | O8 | CX and 1.0: whether C9's freeze waits for `feedback_loop`, a combinator | CX beside C9, nothing of it gating the freeze; `feedback_loop` frozen with its own milestone |
 | O9 | The decision's text and number | As below, numbered when it lands (D60 went to the FFT's lengths on 2026-12-08, D61 to the control input on 2026-12-09); the charter's "In" list gains adaptive cancellation and the loop. Its sentence on events and controls rests on D61, which was made first |
 
 **What is still open.** The decision is accepted: the maintainer accepted the text below on
 2026-12-10, D66 in `PLAN.md` section 1, numbered when it lands, with CX's row in section 10. Two
-things wait on something else: O5 on counsel, and O6 on the joint update's measurement, the joint
-update (O7) being designed within CX before 12.8 by U below, the choice of 12.6's stop, made on
-2026-12-12. And 11.5
+things wait on something else: O5 on counsel, and O6 on 12.8, the joint update (O7) having been
+designed within CX before 12.8 by U below, the choice of 12.6's stop, made on 2026-12-12. It is
+designed in `docs/design/joint_update.md`, which the maintainer decided on 2026-12-16: a core of its
+own, `coupled_kalman`, built in 12.6's second part, which amends D66 (the decision's text below
+carries it), and O6 decided in 12.8 over it. And 11.5
 reached two stops of section 15 on 2026-12-10, whose choices, P and Q below, the maintainer made the
 same day as recommended: one row of `double` bits cannot be had on the soft-double legs, libgcc's
 subtraction there misrounding at an exponent difference of 33 (9.3), and MuTap's long checks do not
@@ -1883,8 +1946,9 @@ recorded there.
 **CX's decision, accepted 2026-12-10, D66.** Adaptive cancellation is in the charter. `canceller<S,
 Refs, Mics, Block, Partitions, Core, Prewhitening, Guard, ShadowPartitions>` cancels the paths from
 its reference channels to its microphone channels by a partitioned-block frequency-domain adaptive
-filter, with its update rule (`kalman`, `nlms`), its near-end prewhitening and its howl guard as
-policies; `residual_suppressor` follows it on the echo side; `feedback_loop<Canceller, Forward,
+filter, with its update rule (`kalman`, the diagonal Kalman filter; `coupled_kalman`, the same with
+each partition's covariance between two references in each bin, of two references at most and with
+no howl guard; `nlms`), its near-end prewhitening and its howl guard as policies; `residual_suppressor` follows it on the echo side; `feedback_loop<Canceller, Forward,
 MaxDelay, Aux>` closes a loudspeaker-to-microphone loop around a canceller and a frame-synchronous
 forward chain of ratio 1:1. References and microphones are channels of one port, and between stages
 nothing passes but forward. Two gains are computed and applied inside the stage that reads what they
@@ -1942,7 +2006,9 @@ Each is a place to stop and report, not to redesign in passing.
   feed's on music and 1.1 and 7.2 on the held note, the shifts alone holding more; on speech, and with
   the feeds shifted alike on every material, they hold, and no change of the mix howls (12.6). The
   maintainer chose (c) of section 14's U the same day: the joint update is designed within CX before
-  12.8.*
+  12.8. It is `docs/design/joint_update.md`, decided on 2026-12-16 and built as 12.6's second part:
+  over the coupled core the feeds apart recover part of the stable gain on music and the held note
+  (12.6), and the rows stand as Limits of either core.*
 - **A back-end leg fails a limit** (9.2): an adaptive recursion over CMSIS-DSP's or vDSP's transform
   misses a claim group's limit that catenae's own engine meets, as vDSP did for MuTap.
 - **The claims do not fit their job** as 11.5 measures them, split and in parallel. Then the

@@ -9,6 +9,7 @@
 // (`include/mutap/postfilter.h`), at c6ce7a7 (NOTICE.md), each expression as MuTap writes it, so
 // that the canceller's bits are MuTap's own. Compiled at contraction off, as the core is.
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 
@@ -239,6 +240,183 @@ namespace detail {
         }
     }
 
+    // The coupled Kalman core's loops are catenae's own: the submatrix-diagonal form of Zhu, Yang,
+    // Li and Shang (Interspeech 2021, their eq. 21, after Malik and Enzner's letter of 2011) in
+    // MuTap's convention, each reference's own terms as canceller_predict and canceller_correct
+    // form them and the covariance's after them, so that a covariance of 0 leaves the library's
+    // bits; and its two holds, the clamp and the floor (docs/design/joint_update.md, 3.5 and 9).
+
+    namespace {
+
+        /// Whether v is 0, either sign, with no `==` (-Wfloat-equal); not a number is not.
+        template <typename T>
+        bool is_zero(T v) noexcept {
+            return v >= T(0) && v <= T(0);
+        }
+
+    } // namespace
+
+    template <typename T>
+    CATENAE_CANCELLER_SCALAR void canceller_coupled_predict(complex<T>* covariance, T* denominator,
+                                                            const complex<T>* u0, const complex<T>* u1,
+                                                            std::size_t half, T a2) noexcept {
+        for (const std::size_t k : {std::size_t{0}, half}) { // DC and Nyquist: real
+            const T c        = a2 * covariance[k].re;
+            covariance[k].re = c;
+            if (!is_zero(c)) {
+                denominator[k] += T(2) * (u0[k].re * c * u1[k].re);
+            }
+        }
+        for (std::size_t k = 1; k < half; ++k) {
+            const T cr    = a2 * covariance[k].re;
+            const T ci    = a2 * covariance[k].im;
+            covariance[k] = complex<T>{cr, ci};
+            if (!is_zero(cr) || !is_zero(ci)) {
+                const T u0r = u0[k].re;
+                const T u0i = u0[k].im;
+                const T tr  = u0r * cr - u0i * ci; // U_0 P_01
+                const T ti  = u0r * ci + u0i * cr;
+                denominator[k] += T(2) * (tr * u1[k].re + ti * u1[k].im); // 2 Re(U_0 P_01 conj(U_1))
+            }
+        }
+    }
+
+    template <typename T>
+    CATENAE_CANCELLER_SCALAR void canceller_hold_floor(T* denominator, const T* noise, const complex<T>* error,
+                                                       std::size_t half, const canceller_numbers<T>& n) noexcept {
+        for (const std::size_t k : {std::size_t{0}, half}) {
+            const T f = innovation_floor(noise[k], error[k].re * error[k].re, n);
+            if (!(denominator[k] >= f)) { // below it, or not a number
+                denominator[k] = f;
+            }
+        }
+        for (std::size_t k = 1; k < half; ++k) {
+            const T er = error[k].re;
+            const T ei = error[k].im;
+            const T f  = innovation_floor(noise[k], er * er + ei * ei, n);
+            if (!(denominator[k] >= f)) { // below it, or not a number
+                denominator[k] = f;
+            }
+        }
+    }
+
+    namespace {
+
+        /// The least of two discounts in a bin, or 1 where there are none.
+        template <typename T>
+        T least_discount(const T* discount0, const T* discount1, std::size_t k) noexcept {
+            return discount0 != nullptr ? std::min(discount0[k], discount1[k]) : T(1);
+        }
+
+        /// A covariance held to the bound the variances set, |P_01|^2 <= P_00 P_11: scaled to it
+        /// where it passes, or to 0 where the bound is not above 0.
+        template <typename T>
+        void hold_covariance(T& cr, T& ci, T v0, T v1) noexcept {
+            const T m2    = cr * cr + ci * ci;
+            const T bound = v0 * v1;
+            if (m2 > bound) {
+                const T scale = bound > T(0) ? std::sqrt(bound / m2) : T(0);
+                cr *= scale;
+                ci *= scale;
+            }
+        }
+
+    } // namespace
+
+    template <typename T>
+    CATENAE_CANCELLER_SCALAR void
+    canceller_coupled_correct(complex<T>* w0, complex<T>* w1, T* variance0, T* variance1, complex<T>* covariance,
+                              const T* denominator, const complex<T>* u0, const complex<T>* u1, const complex<T>* error,
+                              const T* discount0, const T* discount1, std::size_t half) noexcept {
+        for (const std::size_t k : {std::size_t{0}, half}) { // DC and Nyquist: real
+            const T p0  = variance0[k];
+            const T p1  = variance1[k];
+            const T c   = covariance[k].re;
+            const T d   = denominator[k];
+            const T nu  = least_discount(discount0, discount1, k);
+            const T u0r = u0[k].re;
+            const T u1r = u1[k].re;
+            const T er  = error[k].re;
+            const T g0  = p0 / d;
+            const T g1  = p1 / d;
+            w0[k].re += g0 * u0r * er;
+            w1[k].re += g1 * u1r * er;
+            T       v0  = p0 * (T(1) - T(0.5) * g0 * u0r * u0r * nu);
+            T       v1  = p1 * (T(1) - T(0.5) * g1 * u1r * u1r * nu);
+            const T inv = T(1) / d;
+            const T h   = T(0.5) * nu * inv;
+            T       x0  = p0 * u0r; // the gains' numerators, P conj(U)
+            T       x1  = p1 * u1r;
+            if (!is_zero(c)) {
+                const T y0 = c * u1r; // P_01 conj(U_1)
+                const T y1 = c * u0r; // conj(P_01) conj(U_0)
+                w0[k].re += inv * (y0 * er);
+                w1[k].re += inv * (y1 * er);
+                v0 -= h * (T(2) * p0 * (u0r * y0) + y0 * y0);
+                v1 -= h * (T(2) * p1 * (u1r * y1) + y1 * y1);
+                x0 += y0;
+                x1 += y1;
+            }
+            T cr = c - h * (x0 * x1);
+            T ci = T(0);
+            hold_covariance(cr, ci, v0, v1);
+            variance0[k]     = v0;
+            variance1[k]     = v1;
+            covariance[k].re = cr;
+        }
+        for (std::size_t k = 1; k < half; ++k) {
+            const T p0  = variance0[k];
+            const T p1  = variance1[k];
+            const T c0  = covariance[k].re;
+            const T c1  = covariance[k].im;
+            const T d   = denominator[k];
+            const T nu  = least_discount(discount0, discount1, k);
+            const T u0r = u0[k].re;
+            const T u0i = u0[k].im;
+            const T u1r = u1[k].re;
+            const T u1i = u1[k].im;
+            const T er  = error[k].re;
+            const T ei  = error[k].im;
+            const T g0  = p0 / d;
+            const T g1  = p1 / d;
+            w0[k].re += g0 * (u0r * er + u0i * ei);
+            w0[k].im += g0 * (u0r * ei - u0i * er);
+            w1[k].re += g1 * (u1r * er + u1i * ei);
+            w1[k].im += g1 * (u1r * ei - u1i * er);
+            T       v0  = p0 * (T(1) - T(0.5) * g0 * (u0r * u0r + u0i * u0i) * nu);
+            T       v1  = p1 * (T(1) - T(0.5) * g1 * (u1r * u1r + u1i * u1i) * nu);
+            const T inv = T(1) / d;
+            const T h   = T(0.5) * nu * inv;
+            T       x0r = p0 * u0r; // the gains' numerators, P conj(U)
+            T       x0i = -(p0 * u0i);
+            T       x1r = p1 * u1r;
+            T       x1i = -(p1 * u1i);
+            if (!is_zero(c0) || !is_zero(c1)) {
+                const T y0r = c0 * u1r + c1 * u1i; // P_01 conj(U_1)
+                const T y0i = c1 * u1r - c0 * u1i;
+                const T y1r = c0 * u0r - c1 * u0i; // conj(P_01) conj(U_0)
+                const T y1i = -(c0 * u0i) - c1 * u0r;
+                w0[k].re += inv * (y0r * er - y0i * ei);
+                w0[k].im += inv * (y0r * ei + y0i * er);
+                w1[k].re += inv * (y1r * er - y1i * ei);
+                w1[k].im += inv * (y1r * ei + y1i * er);
+                // |x|^2 less the own term's: 2 Re(P conj(U) conj(y)) + |y|^2
+                v0 -= h * (T(2) * p0 * (u0r * y0r - u0i * y0i) + (y0r * y0r + y0i * y0i));
+                v1 -= h * (T(2) * p1 * (u1r * y1r - u1i * y1i) + (y1r * y1r + y1i * y1i));
+                x0r += y0r;
+                x0i += y0i;
+                x1r += y1r;
+                x1i += y1i;
+            }
+            T cr = c0 - h * (x0r * x1r + x0i * x1i); // P_01 less (nu / 2) x_0 conj(x_1) / D
+            T ci = c1 - h * (x0i * x1r - x0r * x1i);
+            hold_covariance(cr, ci, v0, v1);
+            variance0[k]  = v0;
+            variance1[k]  = v1;
+            covariance[k] = complex<T>{cr, ci};
+        }
+    }
+
     template <typename T>
     CATENAE_CANCELLER_SCALAR void canceller_smooth_noise(T* noise, const complex<T>* error, std::size_t half,
                                                          T beta) noexcept {
@@ -436,6 +614,13 @@ namespace detail {
     template void canceller_predict<T>(T*, T*, const complex<T>*, const complex<T>*, std::size_t, T, T) noexcept;      \
     template void canceller_correct<T>(complex<T>*, T*, const T*, const complex<T>*, const complex<T>*, const T*,      \
                                        std::size_t) noexcept;                                                          \
+    template void canceller_coupled_predict<T>(complex<T>*, T*, const complex<T>*, const complex<T>*, std::size_t,     \
+                                               T) noexcept;                                                            \
+    template void canceller_hold_floor<T>(T*, const T*, const complex<T>*, std::size_t,                                \
+                                          const canceller_numbers<T>&) noexcept;                                       \
+    template void canceller_coupled_correct<T>(complex<T>*, complex<T>*, T*, T*, complex<T>*, const T*,                \
+                                               const complex<T>*, const complex<T>*, const complex<T>*, const T*,      \
+                                               const T*, std::size_t) noexcept;                                        \
     template void canceller_smooth_noise<T>(T*, const complex<T>*, std::size_t, T) noexcept;                           \
     template bool canceller_receive<T>(T&, T, T) noexcept;                                                             \
     template void canceller_smooth_power<T>(T&, T, T) noexcept;                                                        \

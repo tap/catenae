@@ -389,6 +389,30 @@ namespace {
         EXPECT_TRUE(same_numbers(constant_two.numbers(), constant.numbers()));
     }
 
+    // @relation(CAT-CANCELLER-DESIGN-017, scope=function)
+    TYPED_TEST(canceller_design_formats, TheCoupledCoreTakesTheKalmanCoresNumbers) {
+        using sample  = TypeParam;
+        using kalman  = catenae::canceller_design<sample, 2, 1, 256>;
+        using coupled = catenae::canceller_design<sample, 2, 1, 256, catenae::coupled_kalman>;
+        static_assert(std::is_same<typename coupled::spec_type, typename kalman::spec_type>::value,
+                      "the coupled core's spec is the Kalman core's");
+        static_assert(std::is_same<typename coupled::numbers_type, typename kalman::numbers_type>::value,
+                      "and its numbers");
+        using spec_two = catenae::canceller_spec<sample, 2, 1>;
+        for (const auto& s :
+             {spec_two::echo(sample(16000)), spec_two::echo(sample(48000)), spec_two::feedback(sample(48000), 256)}) {
+            const auto k = kalman::from_spec(s);
+            const auto c = coupled::from_spec(s);
+            ASSERT_TRUE(k.has_value());
+            ASSERT_TRUE(c.has_value());
+            EXPECT_TRUE(same_numbers(c->numbers(), k->numbers()));
+            EXPECT_TRUE(same_numbers(coupled::from_table(k->numbers()).numbers(), k->numbers()));
+            auto broken       = k->numbers();
+            broken.transition = sample(0);
+            CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(coupled::from_table(broken)));
+        }
+    }
+
     // ------------------------------------------------------------------------------ the NLMS core
 
     template <typename S>

@@ -117,3 +117,111 @@ On 2026-12-12, on x86-64 Linux with GCC 13.3.0 and a Release tree of this checko
 
 They are CAT-CANCELLER-051 to 055, to which `tests/test_canceller_references.cpp` holds the library;
 the design's 12.6 says what was chosen and why.
+
+## `joint/`
+
+The coupled update across references (`docs/design/joint_update.md`), the design's U and O7: each
+microphone's Kalman covariance coupled between its references in each partition and bin.
+`joint.patch` adds it to a copy of `canceller.h` under `CATENAE_EXPLORE_JOINT`, a covariance for
+each pair of references in the state and an update that predicts, uses and downdates it (the
+submatrix-diagonal form of Malik and Enzner as Zhu, Yang, Li and Shang write it, in MuTap's
+convention), with these switches:
+
+- `CATENAE_EXPLORE_JOINT_CLAMP`, each covariance held to the product of its two variances after its
+  downdate, and `CATENAE_EXPLORE_JOINT_FLOOR`, the innovation's power held to its floor, formed again
+  as `src/canceller.cpp`'s `innovation_floor` forms it: the design's two holds (its 3.5);
+- `CATENAE_EXPLORE_JOINT_DISCOUNT_MEAN`, the discounts' mean weighted by the references' powers in
+  place of the least (its section 4);
+- `CATENAE_EXPLORE_JOINT_FULL_PROCESS`, the process noise coupled too (its 3.4);
+- `CATENAE_EXPLORE_JOINT_UNCOUPLED`, no covariance, the diagonal form in the patch's order of
+  arithmetic, downdated by the least discount, by the mean or, with
+  `CATENAE_EXPLORE_JOINT_DISCOUNT_OWN`, by each reference's own (the controls of its 5.3);
+- `CATENAE_EXPLORE_JOINT_CHECKS`, which counts, inside the update and before the holds, the
+  covariances past the product of their variances, not a number, or beside a variance below 0, and
+  the innovations' powers below their floor; the counted images leave it out.
+
+For the NLMS core (the design's section 7) it adds at two references a cross-power between them in
+the state and an update normalized by it: under `CATENAE_EXPLORE_NLMS_COUPLED` each bin's 2 by 2
+cross-power matrix, with the core's regularization on its diagonal, inverted (Buchner, Benesty and
+Kellermann's multichannel FDAF as Buchner and Spors review it), and under `CATENAE_EXPLORE_NLMS_OWN`
+each reference's own power; either smoothed as the core's power is or, under
+`CATENAE_EXPLORE_NLMS_SMOOTHED`, over three filter lengths with a third of the step, and under
+`CATENAE_EXPLORE_NLMS_FLOORED` as well the smoothed matrix, three times over, with this hop's added at
+the whole step. `arm.h` names each arm from its switches. Four drivers run over it, the first two
+over the Kalman core or, under `CATENAE_EXPLORE_CORE_NLMS`, the NLMS core:
+
+- `loop.cpp`, the design's 7.7 as `tests/test_feedback_feeds.cpp` runs it: the core's feedback
+  preset behind the speech cascade at 48 kHz, hop 64 and 16 partitions, both of MuTap's rooms, the
+  three materials, one feed against two alike at +2 Hz and two apart at +2 and -2 Hz, five seed sets;
+- `stereo.cpp`, open loop in `float` at 16 kHz, hop 128 and eight partitions, as
+  `tests/test_canceller_references.cpp` runs it, on the Kalman core's echo preset or the NLMS core's
+  defaults: one talker through two far-room paths, moving at 15 s, as it is and through Benesty,
+  Morgan and Sondhi's half-wave nonlinearity at a factor of 0.1 to 0.5; the two far ends of their
+  own; and each preset's state and workspace in bytes (the scenes of the Kalman core's statistics
+  are its alone);
+- `alike.cpp`, the Kalman core open loop with two alike references, both the one source and the
+  microphone that source through two paths summed, six seed sets: the feedback preset with paths of
+  64 taps and of 1,024, and the echo preset with paths of 128, in `float` and `double`, each with no
+  near-end noise and with noise at 1e-4 (the design's 3.5; the audit's finding 9);
+- `count_main.cpp`, the cost: a canceller of one or two references in `float` at each preset, 400
+  hops counted under QEMU between `tools/probe/call_marker.h`'s markers, built by `CMakeLists.txt`,
+  for each core and for each core's coupled form at two references, the Kalman form with its two
+  holds.
+
+`run.sh` builds the first three against the library (the arms `diagonal` and `nlms`) and against the
+patched copy (over the Kalman core `coupled`, the design's update with its holds, `coupled-mean`,
+`bare`, `clamp`, `floor`, `full`, `uncoupled`, `uncoupled-least` and `uncoupled-mean`; over the
+NLMS core `nlms-own`, `nlms-coupled`, `nlms-own-s`, `nlms-coupled-s` and `nlms-coupled-f`; its
+opening comment says what each is), and `table.py` prints, from what they print and from the counts,
+every number the design's tables lay out:
+
+```sh
+W=$(mktemp -d)
+docs/sketches/cancellers/joint/run.sh build $W "diagonal coupled" loop > $W/loop.txt              # 9 min 27 s
+docs/sketches/cancellers/joint/run.sh build $W full loop > $W/loop_full.txt                      # 4 min 41 s
+docs/sketches/cancellers/joint/run.sh build $W \
+    "diagonal coupled coupled-mean bare full uncoupled uncoupled-least uncoupled-mean" stereo > $W/stereo.txt  # 5 min 5 s
+docs/sketches/cancellers/joint/run.sh build $W "diagonal bare clamp floor coupled" alike > $W/alike.txt       # 5 min 47 s
+python3 docs/sketches/cancellers/joint/table.py $W/loop.txt $W/loop_full.txt $W/stereo.txt $W/alike.txt
+
+docs/sketches/cancellers/joint/run.sh build $W "nlms nlms-own nlms-coupled" loop > $W/loop_nlms.txt  # 17 min 57 s
+docs/sketches/cancellers/joint/run.sh build $W "nlms-own-s nlms-coupled-s" loop > $W/loop_nlms_s.txt # 13 min 11 s
+docs/sketches/cancellers/joint/run.sh build $W "nlms-coupled-f" loop > $W/loop_nlms_f.txt              # 5 min 48 s
+docs/sketches/cancellers/joint/run.sh build $W "nlms nlms-own nlms-coupled nlms-own-s nlms-coupled-s nlms-coupled-f" \
+    stereo > $W/stereo_nlms.txt                                                                         # 2 min 45 s
+python3 docs/sketches/cancellers/joint/table.py $W/loop_nlms.txt $W/loop_nlms_s.txt $W/loop_nlms_f.txt \
+    $W/stereo_nlms.txt
+
+gcc -shared -fPIC $(pkg-config --cflags glib-2.0) -I/tmp -o /tmp/libinsncount.so tools/qemu_insn_plugin/insn_count.c
+cmake -S docs/sketches/cancellers/joint -B build-joint-m55 -DCMAKE_BUILD_TYPE=Release \
+      -DCMAKE_TOOLCHAIN_FILE=$PWD/cmake/arm-cortex-m55-mps3.cmake -DJOINT_PATCHED_INCLUDE=$W/patched/include
+cmake --build build-joint-m55 -j 4
+python3 scripts/icount.py --key m55 --build-dir build-joint-m55 --plugin /tmp/libinsncount.so \
+        --prefix catenae_joint_ --report-only --record docs/sketches/cancellers/joint/counts_m55.json
+python3 docs/sketches/cancellers/joint/table.py docs/sketches/cancellers/joint/audit/counts_*_as_audited.json \
+    docs/sketches/cancellers/joint/counts_*.json
+
+docs/sketches/cancellers/joint/run.sh build $W "diagonal coupled" audit/lead_reading                  # 54 s
+```
+
+`build` is a Release tree of this checkout with its tests built (`run.sh` links the feedback image's
+handler objects, and compiles each driver as the claims images do, `CATENAE_TEST_CLAIMS=1`); the M4F's
+tree takes `cmake/arm-cortex-m4-mps2.cmake` and `-DCATENAE_M4_FPU=ON`; and the plugin is the
+ratchet's, built as `bench.yml`'s step "Build the counting plugin" builds it, over QEMU's
+`qemu-plugin.h` in `/tmp`. On 2026-12-16, on x86-64 Linux with GCC 13.3.0, and for the counts
+arm-none-eabi-gcc 13.2.1 and QEMU 8.2.2, each command took the time beside it on four threads, and the
+counts 41 s on the M55 and 27 s on the M4F, after builds of 24 and 25 s; every image printed the
+audited records again to the last digit, checksums and counts, but for the coupled Kalman form's
+counts, which now pay for its holds. The NLMS core's loops were not run again after the audit: the
+patch did not change its arms. `counts_m55.json` and `counts_m4f.json` are what `icount.py` recorded,
+and `audit/counts_m55_as_audited.json` and `audit/counts_m4f_as_audited.json` what it recorded of the
+sketch as audited, whose coupled form had no holds: `table.py` reads them beside the others and prints
+what the holds cost; their checksums are each key's own, the diagonal form's differing between the
+keys as the coupled form's do, since the designs are made by `from_spec()` and not given as tables.
+What they printed, and what was chosen of it, is the design's section 6.
+
+`audit/` holds the audit's lead's checks (`docs/audits/2026-12-16-joint-update-design.md`), over the
+sketch as it was audited, which `audit/joint_as_audited.patch` keeps: `audit/run.sh` applies that
+patch, whose arms are named `joint` where the revised patch's are `coupled`. The check of the readings
+runs over the revised patch too, by the last command above, and labels its coupled arm `joint`; it
+prints what it printed as audited, since the holds do not act there.

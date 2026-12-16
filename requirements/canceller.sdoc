@@ -293,7 +293,8 @@ TITLE: Its geometry
 KIND: Promise
 WHEN: >>>
 ``Hop`` is not a power of two from 16 to 2048, ``Partitions`` is 0, ``ShadowPartitions`` is more
-than ``Partitions``, ``Refs`` or ``Mics`` is 0, or the core is neither ``kalman`` nor ``nlms``.
+than ``Partitions``, ``Refs`` or ``Mics`` is 0, or the core is not ``kalman``, ``coupled_kalman`` or
+``nlms``.
 <<<
 THEN: The type does not compile, with a message for each.
 RATIONALE: >>>
@@ -845,13 +846,13 @@ closed one.
 UID: CAT-CANCELLER-046
 TITLE: A howl guard
 KIND: Promise
-WHEN: A Kalman canceller with a shadow holds a ``howl_guard`` as its ``Guard``.
+WHEN: A canceller of the ``kalman`` core with a shadow holds a ``howl_guard`` as its ``Guard``.
 THEN: >>>
 Each hop, after every microphone's cancellation, each microphone's residual goes through its
 detector with its A' and D, the guard updates, and each residual is scaled by its microphone's gains;
 the references and estimates are the unguarded canceller's, bit for bit, and each residual is the
-unguarded one's times its gain. A guard with the NLMS core, without a shadow, or of another count of
-microphones than the canceller's does not compile.
+unguarded one's times its gain. A guard with the NLMS or the coupled core (CAT-CANCELLER-061),
+without a shadow, or of another count of microphones than the canceller's does not compile.
 <<<
 
 [REQUIREMENT]
@@ -922,10 +923,10 @@ so the loop is MuTap's and the figures are the statistics' alone.
 UID: CAT-CANCELLER-051
 TITLE: Each reference's novelty discount
 KIND: Promise
-WHEN: A Kalman canceller of more than one reference runs the novelty discount.
+WHEN: A canceller of the ``kalman`` core of more than one reference runs the novelty discount.
 THEN: >>>
 Each reference's discount is of its own newest and previous spectra, smoothed in its own slots, and
-scales the gains of its own partitions alone; at one reference it is MuTap's. A silent reference
+scales the downdate of its own partitions alone; at one reference it is MuTap's. A silent reference
 leaves the canceller over the others what it is without it, bit for bit.
 <<<
 RATIONALE: >>>
@@ -1094,4 +1095,166 @@ once or twice a period, where MuTap's chain lifts on the same scenes
 (``docs/sketches/cancellers/oracle/rescue_fires.sh``); those rows print their counts, as do G.168's
 rows whose path changes and its tone's, where MuTap's chain fires as often
 (``docs/sketches/cancellers/oracle/itu_rows.sh``).
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-060
+TITLE: The coupled core
+KIND: Promise
+WHEN: A canceller's core is ``coupled_kalman``.
+THEN: >>>
+Its spec, numbers, presets and designer are the Kalman core's. At one reference it is the Kalman
+core, its state the same size and its output the same bits. At two, its state holds, for each
+microphone's partition and bin, the covariance between the two references' filter values, in the
+member where a Kalman state holds one value and an NLMS state its cross-spectra, and each hop it
+updates the two references together: each covariance predicted by the transition's square, its terms
+added to the innovation's power, to each reference's gain and to the downdate, and the whole bin's
+downdate scaled by the least of the two references' novelty discounts there, 1 where neither has
+one. Over a reference silent since reset it is the Kalman core over the other, bit for bit, with the
+discount and the narrowband guard on or off and the silent reference first or second. A Kalman or
+NLMS state is the size it was.
+<<<
+RATIONALE: >>>
+The Kalman core takes two references' partitions as more partitions of one filter and ignores what
+one reference's filter says about the other's; two correlated references, a stereo far end's, leave
+their paths unidentified in that diagonal form. The coupled form is Kalman's covariance between the
+references in each bin and partition, as Zhu et al. write the frequency-domain filter for several
+channels (``docs/design/joint_update.md``, sections 2 and 3). With a covariance of 0 each line is
+the Kalman core's, and the library forms each reference's terms in the Kalman core's order and the
+covariance's after them, so a silent reference, whose covariances stay 0 and whose discount is 1,
+leaves the other's update the same bits.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-061
+TITLE: What the coupled core refuses
+KIND: Promise
+WHEN: A ``coupled_kalman`` canceller has three references or more, or holds a ``howl_guard``.
+THEN: The type does not compile, with a message for each.
+RATIONALE: >>>
+At three references every covariance within the product of its variances does not make the matrix
+positive semidefinite, so the clamp of CAT-CANCELLER-062 would not hold it. The guard reads a
+microphone's uncertainty as the variances' sum over its value at reset; where two references are
+alike nothing observes the direction of their difference, and on the feedback preset the coupled
+form's reading rose to -18.2 dB where the guard declares below -23.842, its microphone unprotected
+(``docs/design/joint_update.md``, section 4).
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-062
+TITLE: The coupled core's holds
+KIND: Promise
+WHEN: The coupled core updates a partition's bin.
+THEN: >>>
+After each covariance's downdate, a covariance whose squared magnitude passes the product of its two
+variances is scaled to that bound, and to 0 where the product is not above 0. After every term of
+the innovation's power is summed, a power below its floor, or not a number, is held at the floor:
+the noise's power, or the error's where the transient floor raises it to that, plus the
+regularization.
+<<<
+RATIONALE: >>>
+In exact arithmetic neither acts: the covariance matrix stays positive semidefinite and the
+innovation's power at or above its floor. In ``float``, where two references are alike and their
+paths shorter than the filter, rounding takes a covariance past its bound and the power to its floor
+or below, and the residual stops being a number; either hold alone lost as many of six sets as
+neither (``docs/design/joint_update.md``, 3.5). The two references of a stereo far end and of two
+far ends of their own never reached either hold.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-063
+TITLE: The coupled core's covariances, measured
+KIND: Limit
+WHEN: >>>
+The coupled core runs the scenes of CAT-CANCELLER-064 to 066, and its state is read after every hop.
+<<<
+THEN: >>>
+Every variance is a number at or above 0, and every covariance a number whose squared magnitude
+passes the product of its two variances by at most 4 units in that product's last place: in 0 bins
+of any partition after any hop.
+<<<
+RATIONALE: >>>
+The clamp's square root and division round, so a held covariance may stand a few units over its
+bound; what it must not do is go on past it, where the innovation's power falls through its floor.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-064
+TITLE: Two references alike, in float
+KIND: Limit
+WHEN: >>>
+The coupled core in ``float``, open loop, both references one source and the microphone that source
+through two paths summed, over six seed sets: the Kalman core's feedback preset without
+prewhitening at 48 kHz, hop 64 and 16 partitions, white noise through paths of 64 taps for 20 s with
+near-end noise of 0 or 1e-4, and through paths of 1,024 taps with none; and the echo preset at 16
+kHz, hop 128 and eight partitions, the battery's speech through paths of 128 taps for 30 s with
+near-end noise of 0 or 1e-4.
+<<<
+THEN: >>>
+Every hop's residual is a number in every set, and the misalignment of the paths' sum at the end is,
+over the library's own transforms, -92.0 to -110.3 dB on the feedback preset's paths of 64 with no
+noise, -58.1 to -76.4 with noise, -117.6 to -119.4 with paths of 1,024, and -125.1 to -127.6 and
+-58.5 to -61.5 dB on the echo preset; over vDSP's, -75.1 to -111.1, -54.6 to -78.0, -116.6 to
+-118.4, -124.4 to -127.4 and -59.9 to -61.1 dB; at most -60, -50, -110, -110 and -50.
+<<<
+RATIONALE: >>>
+These are the scenes in which, without the holds of CAT-CANCELLER-062, the sketch lost two, one and
+three of the six sets. The holds do not give the coupled form the diagonal form's identification of
+the sum there: it steps the sum by its smaller posterior. The library's order identifies it further
+than the sketch's, which held -58.1 to -93.3 dB on the feedback preset with no noise. There, with no
+near-end noise, the sum's last decibels are the rounding's, and a transform whose bits differ, as
+vDSP's do from the library's own, moves a set by up to 17.7 dB: the first bound stands above the
+worst of either.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-065
+TITLE: A stereo far end, coupled
+KIND: Limit
+WHEN: >>>
+The echo preset in ``float`` at 16 kHz, a hop of 128 frames and eight partitions, of two references
+and one microphone, the paths 960 taps, runs 30 s of one talker's speech or white noise through two
+far-room paths of 96 taps, the talker moving at 15 s, each reference as it is or through Benesty,
+Morgan and Sondhi's half-wave nonlinearity at a factor a, the first's positive half and the second's
+negative, by the Kalman core and by the coupled core.
+<<<
+THEN: >>>
+As they are, the coupled core's paths end at -4.6 and -7.2 dB of misalignment on speech and -3.9 and
+-6.1 on white noise, over -8, and its suppression comes back within 3 dB of its least before the
+move 3.5 and 5.0 s after it, against the Kalman core's 5.0 and 9.0. Through the nonlinearity on
+speech its paths end at -13.1 and -16.1 dB at a = 0.1, -20.9 and -23.2 at 0.2, -27.1 and -29.4 at 0.3
+and -34.5 and -37.5 at 0.5, each at least 3 dB under the Kalman core's, and its least suppression
+over 25 to 30 s is 45, 47, 50 and 54 dB, at least 5 over the Kalman core's 39, 37, 35 and 35; at 0.5
+on white noise -46.0 and -49.5 dB, 43 dB of suppression in the half second after the move and 62
+over 25 to 30 s.
+<<<
+RATIONALE: >>>
+One talker's references are correlated and the paths not unique (CAT-CANCELLER-055); the
+nonlinearity makes them unique (Benesty, Morgan and Sondhi, IEEE Trans. Speech and Audio Processing
+6(2), 1998). The Kalman core then identifies them better but cancels less than without it; the
+coupled core identifies them further and holds more suppression than either, and after the move
+keeps what the far-end room does not change. How much of the nonlinearity is audible is the echo
+side's measurement, not this one's.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-066
+TITLE: Two far ends, coupled
+KIND: Limit
+WHEN: >>>
+The canceller of CAT-CANCELLER-053 runs its held note and speech in either order by the coupled core,
+under the preset, with the discount alone, and with neither statistic.
+<<<
+THEN: >>>
+Speech's path ends at -13.3 and -13.7 dB of misalignment under the preset, the held note first and
+then speech first (the Kalman core's -13.1 and -13.4), -30.1 and -31.6 with the discount alone
+(-30.2 and -30.8), and -30.5 and -33.2 with neither (-30.8 and -33.0): within 0.5 dB of the Kalman
+core's, and within 2 dB with the discount alone. Its least suppression over 25 to 30 s stands within
+2 dB of the Kalman core's.
+<<<
+RATIONALE: >>>
+Independent references do not keep the covariance at 0, so the diagonal form is an approximation
+there and the coupled form the update. With the discount alone, the held note first, the figure
+moves with the order of the arithmetic: -28.3 dB in the sketch's order
+(``docs/design/joint_update.md``, 5.3), -30.1 in the library's.
 <<<

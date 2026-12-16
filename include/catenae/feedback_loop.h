@@ -19,7 +19,8 @@
 /// canceller's design for its guard's detector; `set_design()` writes it again. MuTap's
 /// `afc_chain.h`, carried at c6ce7a7 (NOTICE.md), its bus gain after the whole of `Forward`. Several
 /// feeds are several references: shifted alike they are one signal, whose sum the canceller finds and
-/// not each path, and shifted apart they hold less than one feed on music and a held note.
+/// not each path, and shifted apart they hold less than one feed on music and a held note, the
+/// coupled Kalman core recovering part of it on the held note.
 ///
 /// | Contract   |                                                                                         |
 /// |------------|-----------------------------------------------------------------------------------------|
@@ -40,9 +41,9 @@
 /// | Formats    | the canceller's, float and double                                                       |
 /// | Limits     | the direct path's alignment, two microphones, a plate, a shift's place, several feeds   |
 ///
-/// Its requirements, @reqref{CAT-FEEDBACK-LOOP-001} to @reqref{CAT-FEEDBACK-LOOP-021}, are in
+/// Its requirements, @reqref{CAT-FEEDBACK-LOOP-001} to @reqref{CAT-FEEDBACK-LOOP-022}, are in
 /// `requirements/feedback_loop.sdoc`, its limits @reqref{CAT-FEEDBACK-LOOP-009} to
-/// @reqref{CAT-FEEDBACK-LOOP-021}.
+/// @reqref{CAT-FEEDBACK-LOOP-022}.
 //
 // Copyright 2026 Timothy Place
 

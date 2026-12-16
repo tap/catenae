@@ -14,7 +14,9 @@
 // `aec_chain` are MuTap's committed lines of its suppressor, over the corpus's residual and estimate, and of its
 // chain, the canceller and the suppressor with its receive guard. catenae's canceller and suppressor write them bit
 // for bit, their designs given as the tables those lines ran: the battery prints each as a "[ pin canceller ]"
-// line. A pin moves only in a change that means to move the numbers, its new value taken from the battery's own output.
+// line. `coupled_kalman` is catenae's own, MuTap having no coupled core: the battery printed it on x86-64 Linux,
+// GCC 13. A pin moves only in a change that means to move the numbers, its new value taken from the battery's own
+// output.
 
 #ifndef CATENAE_TESTS_SUPPORT_CANCELLER_FINGERPRINTS_H
 #define CATENAE_TESTS_SUPPORT_CANCELLER_FINGERPRINTS_H
@@ -79,6 +81,10 @@ namespace catenae_test {
         /// MuTap's chain at the same preset: the Kalman canceller's residual and estimate into the
         /// suppressor with its receive guard of 14 dB: its send.
         inline constexpr canceller_pin pin_aec_chain{"aec_chain", 0x561f957517fe5582ull, 0x3c7a88ed8683fa85ull};
+
+        /// catenae's own: the coupled Kalman core of two references at MuTap's aec_chain_preset,
+        /// the corpus's far end through the half-wave nonlinearity at 0.5 as its references.
+        inline constexpr canceller_pin pin_coupled{"coupled_kalman", 0xa4c74e011f9338f6ull, 0x424882a422b05e5aull};
 
     } // namespace cancellers
 

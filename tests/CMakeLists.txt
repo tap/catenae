@@ -414,6 +414,7 @@ catenae_add_gtest_executable(catenae_tests_canceller
         test_canceller.cpp
         test_canceller_adaptation_loop.cpp
         test_canceller_closed_loop.cpp
+        test_canceller_coupled.cpp
         test_canceller_design.cpp
         test_canceller_echo.cpp
         test_canceller_kalman_loop.cpp

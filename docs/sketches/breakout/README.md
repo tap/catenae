@@ -62,3 +62,20 @@ What it does not show: any compiler but GCC 13 and Clang 18 on x86-64 Linux, the
 compile-fail cases, the bench, the C ABI and the notebooks. The carried tests still name two of
 catenae's internals, `catenae::detail::k_audit_level` and `catenae::detail::converter`, each of
 which has a public form (`docs/design/breakout.md`, F7).
+
+## The audit's checks
+
+`audit/` holds the lead's checks for the audit of the plan
+(`docs/audits/2026-12-16-breakout-plan.md`): `checks.sh` and the five sources it builds. They are
+the lead's own and not the spikes': each re-runs what stands behind a finding.
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build   # the link tests' two cores
+docs/sketches/breakout/audit/checks.sh . build WORK            # all thirteen sections
+docs/sketches/breakout/audit/checks.sh . build WORK level      # one: level, kernel, adl, multiband,
+                                                               # order, gate, history, words, scripts,
+                                                               # workshop, focus, clients, ratchet
+```
+
+`ratchet` builds two workloads of the bench in `WORK` and counts them under valgrind. Each section
+writes only under `WORK`.

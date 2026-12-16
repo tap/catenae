@@ -757,6 +757,15 @@ plan's section 8); the proof is separate from the removal, his decision between 
 tooling is not made a surface, and catedyn uses it from a checkout at its pin; the key keeps a
 client inside catenae, a keyed stage among the examples; the gate is written new in catedyn as
 part of the work; and the plan is audited before its second pull request is written.
+It was audited the same day
+(`docs/audits/2026-12-16-breakout-plan.md`, 17 major findings among 46; the lead's checks are
+`docs/sketches/breakout/audit/checks.sh`). The spikes held; what did not is around them: E4 to E8
+rest on one sentence of his and are put to him row by row, the gate E8 has written new is
+`expander` but for hysteresis, a function of a library outside carries no check level in its name
+so two levels link silently, the source checks and the harness do not take a second tree as they
+stand, and the steps' order and section 6's tests do not hold as worded. The record's thirteen
+choices (Q13 to Q25) are his; the plan and the seam are revised by them, with a response beside
+the record, and nothing after the seam is written until then.
 
 ## How to work here
 

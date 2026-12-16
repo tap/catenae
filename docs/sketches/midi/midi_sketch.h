@@ -104,16 +104,25 @@ struct frame_clock_design {
     std::uint32_t frames_per_tick_q32; ///< ceil(2^32 denominator / numerator), the producer's multiplier
 };
 
+/// A tick is shorter than a frame: `numerator` is above `denominator`, and so the multiplier fits.
 constexpr frame_clock_design make_frame_clock(std::uint32_t numerator, std::uint32_t denominator,
                                               std::uint32_t latency_frames) noexcept {
-    return {numerator, denominator, latency_frames,
-            static_cast<std::uint32_t>(((static_cast<std::uint64_t>(denominator) << 32) + numerator - 1u) / numerator)};
+    return numerator <= denominator
+               ? frame_clock_design{0u, 0u, 0u, 0u}
+               : frame_clock_design{numerator, denominator, latency_frames,
+                                    static_cast<std::uint32_t>(((static_cast<std::uint64_t>(denominator) << 32) +
+                                                                numerator - 1u) /
+                                                               numerator)};
 }
 
-/// The clock's shared words. The audio side writes a slot the producer is not reading, then
+/// The clock's shared words. The audio side writes the slot the latest buffer does not name, then
 /// publishes its index; the producer reads the index, then the slot it names. On one core, where
-/// the producer is an interrupt, the audio side cannot run while it reads; on two, the index read
-/// again tells a producer that the slot was rewritten under it, and it reads again.
+/// the producer is an interrupt, the audio side cannot run while it reads, and the slot is whole;
+/// on two, the audio side may begin to rewrite that slot once it has published the next index, so
+/// a producer reads the index again and reads again if it moved at all, a seqlock of two slots.
+/// The slot's words are written with release and read with acquire, so a producer that reads a
+/// word of a rewrite has seen the index that came before it: no fence, which the thread sanitizer
+/// does not model.
 struct frame_clock_state {
     std::uint32_t frame[2];  ///< a buffer's first frame, wrapping
     std::uint32_t ticks[2];  ///< the counter when it began
@@ -135,8 +144,10 @@ class frame_clock {
     std::uint32_t begin(frame_clock_state& st, std::uint32_t ticks) const noexcept {
         const std::uint32_t n    = cd::atomic_load_relaxed(st.published) + 1u;
         const std::uint32_t slot = n & 1u;
-        cd::atomic_store_relaxed(st.frame[slot], st.next_frame);
-        cd::atomic_store_relaxed(st.ticks[slot], ticks);
+        // Released, so a producer that acquires either word has seen the index published last
+        // time, and sees that it moved when it reads it again.
+        cd::atomic_store_release(st.frame[slot], st.next_frame);
+        cd::atomic_store_release(st.ticks[slot], ticks);
         cd::atomic_store_release(st.published, n);
         return st.next_frame;
     }
@@ -146,7 +157,31 @@ class frame_clock {
         st.next_frame += frames;
     }
 
-    /// A producer: the frame the counter's reading `ticks` falls in. Before any buffer, 0.
+    /// The frames in `since` ticks, floor(since denominator / numerator) exactly: the multiply by the
+    /// ceiling's multiplier is that or one more (its error is below 2^-32 a tick, so below a frame
+    /// over 2^32 ticks), and one more is told by a product of the integers and taken back.
+    std::uint32_t frames_since(std::uint32_t since) const noexcept {
+        std::uint32_t frames = static_cast<std::uint32_t>(
+            (static_cast<std::uint64_t>(since) * m_design.frames_per_tick_q32) >> 32);
+        if (static_cast<std::uint64_t>(frames) * m_design.ticks_numerator >
+            static_cast<std::uint64_t>(since) * m_design.ticks_denominator) {
+            frames -= 1u;
+        }
+        return frames;
+    }
+
+    /// ceil(ticks denominator / numerator): the frames a reading `ticks` before a buffer's start
+    /// lies behind it.
+    std::uint32_t frames_until(std::uint32_t ticks) const noexcept {
+        const std::uint32_t frames = frames_since(ticks);
+        return static_cast<std::uint64_t>(frames) * m_design.ticks_numerator <
+                       static_cast<std::uint64_t>(ticks) * m_design.ticks_denominator
+                   ? frames + 1u
+                   : frames;
+    }
+
+    /// A producer: the frame the counter's reading `ticks` falls in, a reading within 2^31 ticks
+    /// of the latest buffer's start either side. Before any buffer, 0.
     std::uint32_t stamp(frame_clock_state& st, std::uint32_t ticks) const noexcept {
         for (;;) {
             const std::uint32_t n = cd::atomic_load_acquire(st.published);
@@ -154,13 +189,18 @@ class frame_clock {
                 return 0u;
             }
             const std::uint32_t slot  = n & 1u;
-            const std::uint32_t frame = cd::atomic_load_relaxed(st.frame[slot]);
-            const std::uint32_t since = ticks - cd::atomic_load_relaxed(st.ticks[slot]);
-            // Rewritten under it only if the audio side published twice since: read again.
-            if (cd::atomic_load_acquire(st.published) - n < 2u) {
-                const auto frames = static_cast<std::uint32_t>(
-                    (static_cast<std::uint64_t>(since) * m_design.frames_per_tick_q32) >> 32);
-                return frame + frames;
+            const std::uint32_t frame = cd::atomic_load_acquire(st.frame[slot]);
+            const std::uint32_t began = cd::atomic_load_acquire(st.ticks[slot]);
+            // The slot is whole if no later index was published: the next would rewrite the other
+            // slot, but the one after may already be rewriting this one.
+            if (cd::atomic_load_relaxed(st.published) == n) {
+                // A reading taken before the buffer began, the audio side having published it
+                // between the reading and the stamp, is behind it: a frame of the buffer before.
+                const std::uint32_t since = ticks - began;
+                if (since < 0x80000000u) {
+                    return frame + frames_since(since);
+                }
+                return frame - frames_until(0u - since);
             }
         }
     }

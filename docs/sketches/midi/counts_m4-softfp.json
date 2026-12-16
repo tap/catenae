@@ -1,9 +1,9 @@
 {
  "drain_empty2": {
   "checksum": "f95bab775f72a0e1",
-  "mean": 155503.59,
+  "mean": 155505.59,
   "text": 35952,
-  "worst": 155666
+  "worst": 155668
  },
  "parse_note": {
   "checksum": "2d26b0fecc46d754",
@@ -19,15 +19,15 @@
  },
  "parse_translate_push": {
   "checksum": "0ca0d9202cc286ab",
-  "mean": 68.64,
-  "text": 34224,
-  "worst": 175
+  "mean": 70.395,
+  "text": 34736,
+  "worst": 181
  },
  "stamp": {
   "checksum": "64a37f8f12b7deed",
-  "mean": 56.0,
-  "text": 30704,
-  "worst": 56
+  "mean": 65.0,
+  "text": 30896,
+  "worst": 65
  },
  "translate": {
   "checksum": "52ca5484ec21248b",
@@ -43,45 +43,45 @@
  },
  "voice_play0": {
   "checksum": "f95bab775f72a0e1",
-  "mean": 155492.59,
+  "mean": 155494.59,
   "text": 36144,
-  "worst": 155655
+  "worst": 155657
  },
  "voice_play1": {
   "checksum": "f86febf0f926c156",
-  "mean": 160696.81,
+  "mean": 160698.81,
   "text": 36208,
-  "worst": 160865
+  "worst": 160867
  },
  "voice_play16": {
   "checksum": "50ff544b951197a7",
-  "mean": 173800.615,
+  "mean": 173802.615,
   "text": 36272,
-  "worst": 173950
+  "worst": 173952
  },
  "voice_play16_noop": {
   "checksum": "f95bab775f72a0e1",
-  "mean": 161679.59,
+  "mean": 161681.59,
   "text": 36080,
-  "worst": 161842
+  "worst": 161844
  },
  "voice_play1_noop": {
   "checksum": "f95bab775f72a0e1",
-  "mean": 155839.59,
+  "mean": 155841.59,
   "text": 36016,
-  "worst": 156002
+  "worst": 156004
  },
  "voice_play4": {
   "checksum": "1c750cfddd502343",
-  "mean": 166626.905,
-  "text": 36208,
-  "worst": 166800
+  "mean": 166628.905,
+  "text": 36272,
+  "worst": 166802
  },
  "voice_play4_noop": {
   "checksum": "f95bab775f72a0e1",
-  "mean": 156894.59,
-  "text": 36016,
-  "worst": 157057
+  "mean": 156896.59,
+  "text": 36080,
+  "worst": 157059
  },
  "voice_split1": {
   "checksum": "f86febf0f926c156",

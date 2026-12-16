@@ -3,7 +3,7 @@
 /// check and "host_check: N of N passed" at the end; exits 1 on any failure.
 ///
 /// queue    order, full, the count of drops, the wrap of its words
-/// clock    a stamp from the counter, before any buffer, across the counter's wrap
+/// clock    a stamp from the counter, before any buffer, before the latest buffer, across the wrap
 /// parser   running status, real-time inside a message and inside SysEx, SysEx of 0 to 13 bytes,
 ///          a status that cuts a message, F4 and F5, F7 alone, data with no status, system common
 /// scale    Min-Center-Max at its ends and its centre
@@ -109,6 +109,11 @@ void clock_checks() {
         worst_low = std::max(worst_low, 64u + f - clock.stamp(st, t0));
     }
     check(exact, "clock: each tick of the second buffer stamps its own frame");
+    // A reading taken before the second buffer began, stamped after it was published: 1 tick
+    // behind is frame 63, 520 ticks (0.998 frames) still 63, 521 ticks (1.0003 frames) 62.
+    check(clock.stamp(st, 1033333u) == 63u && clock.stamp(st, 1033334u - 520u) == 63u &&
+              clock.stamp(st, 1033334u - 521u) == 62u,
+          "clock: a reading before the latest buffer began stamps the buffer before");
 
     // Across the counter's wrap.
     sketch::frame_clock_state wst{};

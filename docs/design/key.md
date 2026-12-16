@@ -5,11 +5,11 @@
 **Status: a draft, of 2026-12-11, filled in over a sketch the same day, audited the same day
 (`docs/audits/2026-12-11-key-design.md`) and revised by the maintainer's answers to it and by
 every finding (`docs/audits/2026-12-11-key-design-response.md`). The maintainer decided it the
-same day: it is D65, *A key*, numbered when it lands. Its first three pull requests, the detector, the key's port and the keyed stages, are written;
-the pages are not yet in the library.** This is the design of
+same day: it is D65, *A key*, numbered when it lands. Its four pull requests, the detector, the
+key's port, the keyed stages, and the harness and the pages, are written.** This is the design of
 a *key*, a second audio signal a stage reads beside the audio it processes and does not output.
-`PLAN.md` section 13 defers it ("short of [a stage with two audio inputs] a key, a side port of
-audio for a compressor or the leveler"), section 3.5 leaves "a gain keyed by a second signal
+`PLAN.md` section 13 deferred it ("short of [a stage with two audio inputs] a key, a side port of
+audio for a compressor or the leveler"), section 3.5 left "a gain keyed by a second signal
 (ducking, a de-esser's split)" undecided, and D61 left it a design and a decision of its own
 (`docs/design/control.md`, S4, S42 and 8.1), with room made for it: the call's form of 3.5, the
 list of 3.3 and the rule of 3.6.

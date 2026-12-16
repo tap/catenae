@@ -483,6 +483,18 @@ CAT-EXPANDER-013 to 016 and CAT-AGC-068 to 070; the ratchet's rows the keyed com
 and leveler in `float` and q31, the compressor in q15, the unkeyed `expander_q31` and the strip
 with its compressor keyed (`dynamics_main.cpp`, `agc_main.cpp`), their baselines Bench run
 49009343411's.
+Its fourth part is written too: the harness and the pages. `examples/ducking.h` and `.cpp`, a
+voice-over: the voice, its rumble cut, de-essed (`detect::input<biquad<float, 1>>`) and held under
+a ceiling 48 frames ahead, is the mono key of a compressor on the stereo music, which a
+`delay<float, 2, 48>` aligns with it (`latency_before<T>()` says so; the design spoke of a
+high-pass, whose delay is a fraction of a frame), the duck's design a table that `test_detect.cpp`
+checks against `from_spec()`; `examples/leveling.h`'s programme leveler in the `detect` form (K37).
+The C ABI has an eighth kind of row, `Y`, a chain whose stage takes a key, its values and their
+count after `written` and then each control (status 11, `CATENAE_C_KEY_LENGTH`), and its section
+`capi/ducking.cpp`; the notebook `notebooks/ducking.ipynb` draws the duck against the voice and the
+de-esser with its filter and without; the guide's page, A key, follows A filter an LFO sweeps
+(K29), and the Leveling page says the `detect` form. The probe set `key` with
+`link_gate.KeyImageHasNoSoftwareDouble`, its ceilings Bench run 49667298123's.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design

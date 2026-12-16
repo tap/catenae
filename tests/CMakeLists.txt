@@ -204,10 +204,11 @@ target_include_directories(catenae_tests_svf_control PRIVATE support fixtures ..
 # The control input (CC): the control port, a stage's controls, the chain's entries that pass
 # them, the holders that carry or refuse them, a generator's controls and the emit and overlay that
 # carry them, events, and the harness's checks of each, each failing on a fixture broken in its own
-# way. An image of its own: the battery's is at the M55's
-# 2 MB of code at the audit level.
+# way; and a stage's backing (CL), the chain's reset that binds it and the holders that carry it. An
+# image of its own: the battery's is at the M55's 2 MB of code at the audit level.
 catenae_add_test_image(catenae_tests_control
     SOURCES
+        test_backing.cpp
         test_control.cpp
         test_control_harness.cpp
         test_control_holders.cpp

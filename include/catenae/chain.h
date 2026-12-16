@@ -16,7 +16,12 @@
 /// entries, and its entries take each control after `out` as `control<Stage, Unit>(values)`, in
 /// any order, checking each one's length at the boundary; a flush runs such a stage held, and
 /// `latency_before<T>()` is the latency ahead of one. A control enters only behind stages that are
-/// frame-synchronous and of ratio 1, so each stage it drives runs the call's own frames.
+/// frame-synchronous and of ratio 1, so each stage it drives runs the call's own frames. A chain
+/// that holds a stage with a backing, storage the caller supplies for one state, is reset only with
+/// each, `reset(state, backing<Stage>(values)...)` in any order, checking each one's length at the
+/// boundary; `backing_sizes()` gives the size of each, and at the audit level the state records
+/// them and where each is, so a design that asks another size and a backing over another's memory
+/// are refused.
 ///
 /// | Contract |                                                                                                 |
 /// |----------|-------------------------------------------------------------------------------------------------|
@@ -32,8 +37,10 @@
 /// | Flush    | resumable; zero-pads the input by the composed tail; a stage with a control runs held           |
 /// | Controls | each after `out`, `control<Stage, Unit>(values)`, its length checked at the boundary            |
 /// | Enters   | only behind stages frame-synchronous and of ratio 1; `latency_before<T>()` is theirs            |
+/// | Backings | each at the reset, `backing<Stage>(values)`, its length checked at the boundary                 |
+/// | Sizes    | `backing_sizes()`: each backing's `backing_size()`, in the order of `backings`                  |
 ///
-/// Its requirements, @reqref{CAT-CHAIN-001} to @reqref{CAT-CHAIN-024}, are in
+/// Its requirements, @reqref{CAT-CHAIN-001} to @reqref{CAT-CHAIN-031}, are in
 /// `requirements/chain.sdoc`, and the control contract's, @reqref{CAT-CONTROL-001} to
 /// @reqref{CAT-CONTROL-011}, in `requirements/control.sdoc`.
 //
@@ -685,6 +692,231 @@ constexpr auto key(const C& values) noexcept {
 }
 
 
+/// A backing given at a chain's reset: a writable view of the caller's values, with the stage it
+/// backs in its type. `backing<Stage>(values)` makes one.
+template <typename Stage, typename Value, bool Writable, bool Viewable = true>
+class backing_view {
+  public:
+    using stage_type                 = Stage; ///< the stage it backs, by type or by name
+    using value_type                 = Value; ///< what it holds
+    static constexpr bool k_writable = true;  ///< a container the caller can write
+    static constexpr bool k_viewable = true;  ///< a container a span views
+
+    /// A view of `values`.
+    explicit constexpr backing_view(span<Value> values) noexcept
+    : m_values(values) {}
+
+    /// The values.
+    constexpr span<Value> values() const noexcept {
+        return m_values;
+    }
+
+  private:
+    span<Value> m_values;
+};
+
+
+/// What `backing` makes of a const container, a temporary or a value no span views: refused at
+/// the reset, each in its own words.
+template <typename Stage, typename Value, bool Viewable>
+class backing_view<Stage, Value, false, Viewable> {
+  public:
+    using stage_type                 = Stage;    ///< the stage it names
+    using value_type                 = Value;    ///< what it holds, where a span views it
+    static constexpr bool k_writable = false;    ///< none
+    static constexpr bool k_viewable = Viewable; ///< whether a span views it at all
+};
+
+
+namespace detail {
+
+    /// Whether a container a span views gives its values to be written: asked only of one.
+    template <typename C, bool Viewable = control_values<C>::k_viewable>
+    struct backing_mutable : std::false_type {};
+
+    template <typename C>
+    struct backing_mutable<C, true>
+    : std::bool_constant<!std::is_const<std::remove_pointer_t<decltype(std::data(std::declval<C&>()))>>::value> {};
+
+} // namespace detail
+
+
+/// A backing for the stage of type or name `Stage`: a view of `values`, any container a span
+/// views that is neither const nor a temporary (a span itself, which views, may be one), at least
+/// the stage's `backing_size()` values. `echo.reset(memory.state, backing<slapback>(s_line))`.
+template <typename Stage, typename C>
+constexpr auto backing(C&& values) noexcept {
+    using container = std::remove_reference_t<C>;
+    using facts     = detail::control_values<container>;
+    if constexpr (facts::k_viewable
+                  && (std::is_lvalue_reference<C>::value || detail::is_span<std::remove_cv_t<container>>::value)
+                  && detail::backing_mutable<container>::value) {
+        using value = typename facts::value;
+        return backing_view<Stage, value, true>(span<value>(std::data(values), std::size(values)));
+    }
+    else {
+        static_cast<void>(values);
+        return backing_view<Stage, typename facts::value, false, facts::k_viewable>{};
+    }
+}
+
+
+namespace detail {
+
+    template <typename T>
+    struct is_backing_view : std::false_type {};
+
+    template <typename St, typename V, bool W, bool Vw>
+    struct is_backing_view<backing_view<St, V, W, Vw>> : std::true_type {};
+
+    /// How a reset's argument meets an entry: whether it names the entry's stage, and whether its
+    /// values are the entry's.
+    template <typename View, typename Entry, bool = is_backing_view<View>::value>
+    struct backing_meets {
+        static constexpr bool k_stage = false;
+        static constexpr bool k_value = false;
+    };
+
+    template <typename View, typename St, typename V>
+    struct backing_meets<View, backing_at<St, V>, true> {
+        static constexpr bool k_stage = answers_to<typename View::stage_type, St>::value;
+        static constexpr bool k_value = std::is_same<typename View::value_type, V>::value;
+    };
+
+    /// A reset's backings against a chain's list, in the order its refusals are asked.
+    template <typename List, typename... Views>
+    struct backing_facts;
+
+    template <typename... Es, typename... Views>
+    struct backing_facts<backing_list<Es...>, Views...> {
+        template <typename E>
+        static constexpr std::size_t k_given = (std::size_t{0} + ... + (backing_meets<Views, E>::k_stage ? 1u : 0u));
+        template <typename V>
+        static constexpr std::size_t k_named = (std::size_t{0} + ... + (backing_meets<V, Es>::k_stage ? 1u : 0u));
+        template <typename V>
+        static constexpr bool k_value_of = ((!backing_meets<V, Es>::k_stage || backing_meets<V, Es>::k_value) && ...);
+        template <typename V, bool = is_backing_view<V>::value>
+        struct writable : std::true_type {};
+        template <typename V>
+        struct writable<V, true> : std::bool_constant<V::k_writable> {};
+        template <typename V, bool = is_backing_view<V>::value>
+        struct viewable : std::true_type {};
+        template <typename V>
+        struct viewable<V, true> : std::bool_constant<V::k_viewable> {};
+
+        static constexpr bool k_takes    = sizeof...(Es) != 0 || sizeof...(Views) == 0; // 1
+        static constexpr bool k_views    = (is_backing_view<Views>::value && ...);      // 2
+        static constexpr bool k_viewable = (viewable<Views>::value && ...);             // 2a
+        static constexpr bool k_writable = (writable<Views>::value && ...);             // 3
+        static constexpr bool k_stage    = ((k_named<Views> != 0) && ...);              // 4
+        static constexpr bool k_one      = ((k_named<Views> <= 1) && ...);              // 5
+        static constexpr bool k_once     = ((k_given<Es> <= 1) && ...);                 // 6
+        static constexpr bool k_all      = ((k_given<Es> != 0) && ...);                 // 7
+        static constexpr bool k_values   = (k_value_of<Views> && ...);                  // 8
+    };
+
+    /// Where the first of a reset's views that names entry E is: `sizeof...(Views)` where none does.
+    template <typename E, typename... Views>
+    constexpr std::size_t backing_position() noexcept {
+        const bool  meets[] = {backing_meets<Views, E>::k_stage..., false};
+        std::size_t i       = 0;
+        while (i < sizeof...(Views) && !meets[i]) {
+            ++i;
+        }
+        return i;
+    }
+
+    /// Entry I of a backing list.
+    template <std::size_t I, typename List>
+    struct backing_entry;
+
+    template <std::size_t I, typename... Es>
+    struct backing_entry<I, backing_list<Es...>> {
+        using type = std::tuple_element_t<I, std::tuple<Es...>>;
+    };
+
+    /// Where a backing's values are: what the audit level keeps apart from the state, from each
+    /// other and from a call's buffers.
+    struct backing_place {
+        const void* at;    ///< its first value
+        std::size_t bytes; ///< the bytes its stage uses
+    };
+
+    /// Where entry I of a list is in a reset's views: the values that name its stage, as many as
+    /// `size` asks or as the view holds, if fewer.
+    template <typename List, std::size_t I, typename... Bs>
+    backing_place place_of(std::size_t size, const Bs&... bs) noexcept {
+        using entry                  = typename backing_entry<I, List>::type;
+        constexpr std::size_t at     = backing_position<entry, Bs...>();
+        const auto            given  = packed(bs...);
+        const auto            values = pack_at<at>::get(given).values();
+        const std::size_t     used   = values.size() < size ? values.size() : size;
+        return {values.data(), used * sizeof(typename entry::value_type)};
+    }
+
+    /// One member brought to rest: with the view that names it where it owns a backing, its
+    /// length checked at the boundary and its first `backing_size()` values given; through its
+    /// own members where it holds a backing; as before where it takes none. Views that name
+    /// none of its stages are another member's.
+    template <typename T, typename... Bs>
+    void reset_member(const T& configuration, state_of<T>& st, const Bs&... bs) noexcept {
+        using traits = stage_traits<T>;
+        if constexpr (traits::owns_backing) {
+            using entry              = backing_at<T, typename T::backing_value>;
+            constexpr std::size_t at = backing_position<entry, Bs...>();
+            static_assert(at < sizeof...(Bs), "catenae: a stage of this chain takes a backing the reset does not give");
+            if constexpr (at < sizeof...(Bs)) {
+                const auto        given  = packed(bs...);
+                const auto        values = pack_at<at>::get(given).values();
+                const std::size_t size   = configuration.backing_size();
+                check_always(values.size() >= size, check::backing_length);
+                configuration.reset(st, values.first(size));
+            }
+        }
+        else if constexpr (traits::has_backing) {
+            configuration.reset_backings(st, bs...);
+        }
+        else {
+            traits::reset(configuration, st);
+        }
+    }
+
+    /// Each backing's size a member asks, in the order of its list: its own, a holder's members'
+    /// through its `backing_sizes()`, or none.
+    template <typename T>
+    auto backing_sizes_of(const T& configuration) noexcept {
+        using traits = stage_traits<T>;
+        if constexpr (traits::owns_backing) {
+            return std::array<std::size_t, 1>{configuration.backing_size()};
+        }
+        else if constexpr (traits::has_backing) {
+            return configuration.backing_sizes();
+        }
+        else {
+            static_cast<void>(configuration);
+            return std::array<std::size_t, 0>{};
+        }
+    }
+
+    /// Lists of sizes end to end.
+    template <std::size_t... Ns>
+    std::array<std::size_t, (std::size_t{0} + ... + Ns)>
+    join_sizes(const std::array<std::size_t, Ns>&... parts) noexcept {
+        std::array<std::size_t, (std::size_t{0} + ... + Ns)> all{};
+        std::size_t                                          i   = 0;
+        const auto                                           put = [&all, &i](const auto& part) {
+            for (const std::size_t v : part) {
+                all[i++] = v;
+            }
+        };
+        (put(parts), ...);
+        static_cast<void>(put);
+        return all;
+    }
+
+} // namespace detail
+
+
 namespace detail {
 
     template <typename T>
@@ -888,13 +1120,33 @@ class chain_body {
     /// The frames of its input the chain works on at a time.
     static constexpr std::size_t chunk = Chunk;
 
-    /// What one instance remembers: its stages' states, whether it was reset, and how far
-    /// a flush has gone. Plain storage, so a static one is in .bss.
-    struct state {
+    /// The backings its stages take, each with the stage it backs.
+    using backings = typename detail::concat_backings<typename stage_traits<Stages>::backings...>::type;
+
+  private:
+    /// What a chain with a backing records at the audit level: each backing's size at reset,
+    /// which each call compares with its stage's design.
+    static constexpr bool k_records = detail::k_audit_level && backings::size != 0;
+
+    struct plain_state {
         detail::pack<state_of<Stages>...> stages;  ///< each stage's own
         std::uint32_t                     ready;   ///< set by reset, checked at the audit level
         std::uint32_t                     flushed; ///< zero frames a flush has fed so far
     };
+
+    struct recording_state {
+        detail::pack<state_of<Stages>...>                 stages;  ///< each stage's own
+        std::uint32_t                                     ready;   ///< set by reset, checked at the audit level
+        std::uint32_t                                     flushed; ///< zero frames a flush has fed so far
+        std::array<std::size_t, backings::size>           bound;   ///< each backing's size at reset
+        std::array<detail::backing_place, backings::size> places;  ///< where each backing's values are
+    };
+
+  public:
+    /// What one instance remembers: its stages' states, whether it was reset, and how far
+    /// a flush has gone; at the audit level, a chain with a backing records each one's size.
+    /// Plain storage, so a static one is in .bss.
+    using state = std::conditional_t<k_records, recording_state, plain_state>;
 
     /// What a call needs and nothing keeps: the stages' workspaces, the buffers between
     /// them, and a chunk of the zeros a flush feeds. One per thread; never initialised.
@@ -966,11 +1218,44 @@ class chain_body {
     }
 
     /// Each stage resets its own part, in place, and the state is ready. Before the first
-    /// process, and afterwards only between calls, on the thread that runs the chain.
-    void reset(state& st) const noexcept {
-        reset_from<0>(st);
+    /// process, and afterwards only between calls, on the thread that runs the chain. A chain
+    /// whose stages take a backing takes each after the state, as `backing<Stage>(values)`, in
+    /// any order, and checks that each holds the stage's `backing_size()` values.
+    template <typename... Bs>
+    void reset(state& st, const Bs&... bs) const noexcept {
+        if constexpr (accepts_backings<Bs...>()) {
+            if constexpr (k_records) {
+                // Before any stage writes: no two backings share a byte, and none is the state's.
+                const auto places = places_of(std::make_index_sequence<backings::size>{}, bs...);
+                check_audit(places_apart(places, &st), check::buffers_overlap);
+            }
+            reset_backings(st, bs...);
+        }
+    }
+
+    /// The same over one instance's memory.
+    template <typename... Bs>
+    void reset(memory<state, workspace>& m, const Bs&... bs) const noexcept {
+        reset(m.state, bs...);
+    }
+
+    /// The trusted form: what an enclosing holder calls with every backing of its own call, each
+    /// member taking the views that name its stages.
+    template <typename... Bs>
+    void reset_backings(state& st, const Bs&... bs) const noexcept {
+        reset_from<0>(st, bs...);
         st.ready   = k_ready;
         st.flushed = 0;
+        if constexpr (k_records) {
+            st.bound  = backing_sizes();
+            st.places = places_of(std::make_index_sequence<backings::size>{}, bs...);
+        }
+    }
+
+    /// Each backing's size its stage's design asks, in the order of `backings`: what a caller
+    /// sizes each from.
+    std::array<std::size_t, backings::size> backing_sizes() const noexcept {
+        return sizes_from(std::make_index_sequence<k_count>{});
     }
 
     /// The most frames a call of n frames writes, from any state.
@@ -1306,6 +1591,8 @@ class chain_body {
             // enter()'s work written out, not called: a call with no control is as deep as
             // before controls, which GCC's inlining on the M55 counts.
             check_audit(st.ready == k_ready, check::state_not_reset);
+            check_bound(st);
+            check_apart(st, in, out);
             if constexpr (frames > 0) {
                 st.flushed = 0; // new input: a later flush starts its tail again
             }
@@ -1357,6 +1644,8 @@ class chain_body {
     std::size_t enter_with(state& st, workspace& ws, in_view_t in, out_view_t out, std::size_t frames,
                            const Cs&... cs) const noexcept {
         check_audit(st.ready == k_ready, check::state_not_reset);
+        check_bound(st);
+        check_apart(st, in, out);
         (check_audit(apart_from_output(cs, out), check::buffers_overlap), ...);
         if (frames > 0) {
             st.flushed = 0; // new input: a later flush starts its tail again
@@ -1381,6 +1670,8 @@ class chain_body {
 
     std::size_t enter(state& st, workspace& ws, in_view_t in, out_view_t out, std::size_t frames) const noexcept {
         check_audit(st.ready == k_ready, check::state_not_reset);
+        check_bound(st);
+        check_apart(st, in, out);
         if (frames > 0) {
             st.flushed = 0; // new input: a later flush starts its tail again
         }
@@ -1389,6 +1680,8 @@ class chain_body {
 
     std::size_t drain(state& st, workspace& ws, out_view_t out, tail which) const noexcept {
         check_audit(st.ready == k_ready, check::state_not_reset);
+        check_bound(st);
+        check_apart(st, out);
         std::fill(ws.zeros.begin(), ws.zeros.end(), in_value{});
         const std::size_t total = which == tail::exact ? tail_frames() : practical_tail_frames();
         const std::size_t room  = out_views::frames(out);
@@ -1547,12 +1840,105 @@ class chain_body {
         }
     }
 
-    template <std::size_t I>
-    void reset_from(state& st) const noexcept {
-        stage_traits<stage_t<I>>::reset(stage<I>(), detail::pack_at<I>::get(st.stages));
+    template <std::size_t I, typename... Bs>
+    void reset_from(state& st, const Bs&... bs) const noexcept {
+        detail::reset_member(stage<I>(), detail::pack_at<I>::get(st.stages), bs...);
         if constexpr (I + 1 < k_count) {
-            reset_from<I + 1>(st);
+            reset_from<I + 1>(st, bs...);
         }
+    }
+
+    /// At the audit level, that each backing's stage asks the size it was bound with: a design
+    /// whose longest is not the state's is refused, on every call.
+    void check_bound(const state& st) const noexcept {
+        if constexpr (k_records) {
+            check_audit(st.bound == backing_sizes(), check::backing_changed);
+        }
+        else {
+            static_cast<void>(st);
+        }
+    }
+
+    /// At the audit level, that no backing shares a byte with a call's output, nor with its input
+    /// where it has one.
+    template <typename... Views>
+    static void check_apart(const state& st, const Views&... views) noexcept {
+        if constexpr (k_records) {
+            for (const detail::backing_place& p : st.places) {
+                check_audit((views_apart(views, p) && ...), check::buffers_overlap);
+            }
+        }
+        else {
+            static_cast<void>(st);
+            (static_cast<void>(views), ...);
+        }
+    }
+
+    static bool views_apart(in_view_t in, const detail::backing_place& p) noexcept {
+        return in_views::apart(in, p.at, p.bytes);
+    }
+
+    static bool views_apart(out_view_t out, const detail::backing_place& p) noexcept {
+        return out_views::apart(out, p.at, p.bytes);
+    }
+
+    /// Where each backing of a reset is, in the order of `backings`.
+    template <std::size_t... I, typename... Bs>
+    std::array<detail::backing_place, backings::size> places_of(std::index_sequence<I...>,
+                                                                const Bs&... bs) const noexcept {
+        const auto sizes = backing_sizes();
+        static_cast<void>(sizes);
+        return {{detail::place_of<backings, I>(sizes[I], bs...)...}};
+    }
+
+    /// Whether no two places share a byte, and none shares one with the state.
+    static bool places_apart(const std::array<detail::backing_place, backings::size>& places,
+                             const state*                                             st) noexcept {
+        for (std::size_t i = 0; i < places.size(); ++i) {
+            if (!detail::bytes_apart(places[i].at, places[i].bytes, st, sizeof(state))) {
+                return false;
+            }
+            for (std::size_t j = i + 1; j < places.size(); ++j) {
+                if (!detail::bytes_apart(places[i].at, places[i].bytes, places[j].at, places[j].bytes)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    template <std::size_t... I>
+    std::array<std::size_t, backings::size> sizes_from(std::index_sequence<I...>) const noexcept {
+        return detail::join_sizes(detail::backing_sizes_of(stage<I>())...);
+    }
+
+    /// A reset's backings, each refusal printed alone in a backing's words.
+    template <typename... Bs>
+    static constexpr bool accepts_backings() noexcept {
+        using facts      = detail::backing_facts<backings, Bs...>;
+        constexpr bool a = facts::k_takes;
+        constexpr bool v = a && facts::k_views;
+        constexpr bool b = v && facts::k_viewable;
+        constexpr bool c = b && facts::k_writable;
+        constexpr bool d = c && facts::k_stage;
+        constexpr bool e = d && facts::k_one;
+        constexpr bool f = e && facts::k_once;
+        constexpr bool g = f && facts::k_all;
+        constexpr bool h = g && facts::k_values;
+        static_assert(a, "catenae: this chain takes no backing");
+        static_assert(!a || v, "catenae: a backing is given as backing<Stage>(values)");
+        static_assert(!v || b, "catenae: a backing is a container a span views");
+        static_assert(!b || c, "catenae: a backing is written: a container that is neither const nor a temporary");
+        static_assert(
+            !c || d,
+            "catenae: a backing names no stage of this chain that takes one: it names the stage by its type or "
+            "its own name, not a holder's");
+        static_assert(!d || e,
+                      "catenae: a backing names a stage this chain has two of: give each stage a name of its own");
+        static_assert(!e || f, "catenae: a backing is given twice");
+        static_assert(!f || g, "catenae: a stage of this chain takes a backing the reset does not give");
+        static_assert(!g || h, "catenae: a backing's values are its stage's backing_value");
+        return h;
     }
 
     template <std::size_t I>

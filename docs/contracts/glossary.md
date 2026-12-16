@@ -41,9 +41,10 @@ and the guide prints the same rows. The contracts the words belong to are @ref s
 |---|---|
 | **stage** | A unit of processing, read through `stage_traits`: a configuration, with a state and a workspace beside it. The object a caller writes is the configuration. |
 | **configuration** | A stage's parameters: a small, trivially copyable constant, at most 512 bytes (D34, D54). |
-| **state** | What one instance of a stage remembers between calls: plain storage, apart from the configuration. All zero is "not yet reset". |
+| **state** | What one instance of a stage remembers between calls: plain storage, apart from the configuration, or a view of its backing. All zero is "not yet reset". |
+| **backing** | Storage the caller supplies for one state, whose size its stage's design gives, a delay's line: `backing_size()` values of its `backing_value`, given at the chain's reset as `backing<Stage>(values)` (D67). Apart from this sense, a setter *backs* the member it sets (`with.h`), and an FFT's *back end* is the engine a build chooses for it. |
 | **workspace** | What one call needs and nothing keeps: plain storage, never reset (D50). |
-| **reset** | Bringing a state to rest, in place: zeroed when the stage rests at zero, by its `reset` otherwise (D49). |
+| **reset** | Bringing a state to rest, in place: zeroed when the stage rests at zero, by its `reset` otherwise (D49), and with its backing where it takes one (D67). |
 | **design** | What a stage is configured by: the value of its `design_type`, which it is made from, `design()` returns and `set_design()` replaces. Where the parameters are themselves what the stage runs on, the design is those (`gain_design`: a level and a ramp). Where they are computed, it is the coefficients a designer made. |
 | **spec** | What a caller asks a designer for, in the caller's units: a cutoff in Hz, a threshold in dB. An aggregate, with a `with_<member>()` for each member. |
 | **designer** | What makes a design from a spec: a static `from_spec()`, run once, outside the audio path, which returns the design or a `status`. Given a range too, it makes a design that holds over every value of a control in the range (`svf_controlled_design`), or refuses the range. |
@@ -86,7 +87,7 @@ and the guide prints the same rows. The contracts the words belong to are @ref s
 | **restart** | A synced oscillator's phase set back to its design's, where its sync source rises through 0, at that rise's fraction of a frame: its step and the turn of its slope there are corrected as an edge's. |
 | **analyzer** | What reads a signal and writes none: a configuration and a state with an input port, and results read between calls (D11). `tap` puts one in a chain. |
 | **tap** | The stage that holds an analyzer and passes its input through unchanged. Apart from that stage, a filter's *taps* are its coefficients. |
-| **holder** | A stage that holds other stages and runs them: a chain, `steady`, `parallel`, `planar_section`, `oversample`, `named`, `emit` and `overlay` of a generator, an `agc` of its weighting. A holder that *carries* a control publishes the controls of what it holds; one that does not refuses a stage with one. |
+| **holder** | A stage that holds other stages and runs them: a chain, `steady`, `parallel`, `planar_section`, `oversample`, `named`, `emit` and `overlay` of a generator, an `agc` of its weighting. A holder that *carries* a control, a key or a backing publishes those of what it holds; one that does not refuses a stage with one. |
 | **junction** | Where two call sites meet, one thread each side, their clocks shared or independent. |
 | **mailbox** | A value carried from one thread to another, the latest replacing the last (D44). |
 

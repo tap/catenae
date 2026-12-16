@@ -34,8 +34,10 @@ WHEN: A boundary check or an audit check is built at either level.
 THEN: >>>
 A boundary check runs in every build; an audit check runs only when the build's level is audit,
 and costs nothing otherwise. A control's length is a boundary check, ``check::control_length``,
-code 10, a key's another, ``check::key_length``, code 11, and that either does not overlap the
-output an audit check, ``check::buffers_overlap``.
+code 10, a key's another, ``check::key_length``, code 11, a backing's another,
+``check::backing_length``, code 12, and that either of the first two does not overlap the output
+an audit check, ``check::buffers_overlap``. A design that asks a backing of another size than its
+state was bound with is an audit check, ``check::backing_changed``, code 73.
 <<<
 RATIONALE: >>>
 A boundary check stands where a caller's buffers enter the library. An audit check is of the

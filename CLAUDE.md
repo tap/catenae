@@ -508,6 +508,23 @@ checks are `docs/sketches/caller_storage/audit/`), the maintainer took the recor
 as recommended (M17 to M25), and the design and its sketch are revised by them
 (`docs/audits/2026-12-16-caller-storage-design-response.md`). Its four pull requests are in CL's
 row, the contract first.
+Its first part is written: the contract. A stage declares `backing_value`, `backing_size()` and
+`reset(state&, span<backing_value>)`, and neither `reset(state&)` nor `rests_at_zero`; the traits
+publish `backings` (`backing_list<backing_at<Stage, Value>...>`), `has_backing` and
+`owns_backing` (`stage_traits.h`), and `stage_traits<T>::reset` refuses such a stage. A chain that
+holds one is reset only with each, `reset(state, backing<Stage>(values)...)` in any order, nine
+refusals each printing alone, its length checked at the boundary (`check::backing_length`, code
+12); at the audit level its state records each backing's size and place, every call and flush
+checks the sizes against the designs (`check::backing_changed`, code 73), and the reset and the
+entries refuse a backing over another, the state or a call's buffers (`check::buffers_overlap`)
+(`chain.h`). `named`, `steady` and `parallel` carry one, each with `backing_sizes()` and a
+trusted `reset_backings`; `planar_section`, `oversample`, `agc`'s weighting, a detector's filter,
+`feeding`, `fed_by` and a generator refuse one. The generic harness's driver gives each backing
+the test's byte, and is no longer copied. Its battery is `tests/test_backing.cpp` in
+`catenae_tests_control`, over `tests/fixtures/catenae_fixtures/backed.h` (a delay of whole
+frames, and its twin whose reset leaves its line as it was), with 25 compile-fail cases
+(`backing_*`, `generator_backing`, over `cf_backing.h`); its requirements are CAT-STAGE-025 and
+026 and CAT-CHAIN-025 to 031, and the stage and chain contract pages have their sections.
 **CD**, a feedback delay (D68, decided on 2026-12-16), follows CL: `feedback_delay<S, Ch, Read,
 Loop, Chunk, Control>`, a delay whose line is a backing, whose repeats return through a stage the
 caller names (its default `dc_blocker`), and whose read point glides to a new time, so the pitch

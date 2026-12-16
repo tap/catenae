@@ -340,3 +340,125 @@ The chain writes the output before a later stage reads its control or its key, s
 output would be read after it was written over. That is a promise of the caller's, which an audit build
 checks.
 <<<
+
+[REQUIREMENT]
+UID: CAT-CHAIN-025
+TITLE: The reset with backings
+KIND: Promise
+WHEN: A chain holds a stage with a backing, and is reset.
+THEN: >>>
+Its reset takes the state, or one instance's memory, and then each backing as
+``backing<Stage>(values)``, ``Stage`` the type or the name of the stage it backs, ``values`` a
+writable container a span views, in any order. Each stage is given the first ``backing_size()``
+values of its backing, the rest untouched, and its output is the bits of the stage reset and run
+alone over those values. A chain with no backing keeps ``reset(state&)``; one with a backing has
+no reset without them.
+<<<
+RATIONALE: >>>
+The caller owns the storage, so it names which stage each belongs to; a chain reset without them
+would leave a state viewing nothing, so that reset does not exist.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CHAIN-026
+TITLE: A reset's backings, refused in order
+KIND: Promise
+WHEN: A chain's reset is given backings that are not its own.
+THEN: >>>
+It does not compile, and only the first of these that fails prints: "this chain takes no
+backing"; "a backing is given as backing<Stage>(values)", where one is a bare span; "a backing is
+a container a span views", where one is a value or a pointer; "a backing is written: a container
+that is neither const nor a temporary"; "a backing names no stage of this chain that takes one:
+it names the stage by its type or its own name, not a holder's"; "a backing names a stage this
+chain has two of: give each stage a name of its own"; "a backing is given twice"; "a stage of
+this chain takes a backing the reset does not give"; "a backing's values are its stage's
+backing_value". Each begins "catenae: ".
+<<<
+RATIONALE: >>>
+A temporary container would be freed while the state views it. A name on a holder names the
+holder, not the stages inside it, so the advice says which name a backing takes.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CHAIN-027
+TITLE: A backing too short
+KIND: Promise
+WHEN: A chain's reset is given a backing of fewer values than its stage's ``backing_size()``.
+THEN: >>>
+In every build the handler is called with ``check::backing_length`` before that stage's reset
+writes; a backing of at least that size passes.
+<<<
+RATIONALE: >>>
+A backing's length is in no type, so it is checked where it enters, as a buffer's is. A size
+that a stage's arithmetic would wrap is stated as ``SIZE_MAX``, which no backing holds.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CHAIN-028
+TITLE: A design that asks another backing
+KIND: Promise
+WHEN: >>>
+At the audit level, a stage's design is set between calls to one whose ``backing_size()`` is not
+the size its state was bound with, and the chain is called or flushed.
+<<<
+THEN: >>>
+The handler is called with ``check::backing_changed``, through a name, ``steady`` and a chain held
+inside a chain; a design of the same size passes. At the boundary level nothing is checked and
+the state records nothing.
+<<<
+RATIONALE: >>>
+A configuration serves every state it is given and ``set_design`` cannot fail, so a design that
+asks more than a state holds is the caller's broken promise, which an audit build checks.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CHAIN-029
+TITLE: A backing over another's memory
+KIND: Promise
+WHEN: >>>
+At the audit level, a reset's backings share memory with each other or with the state, or a
+call's input or output shares memory with a backing.
+<<<
+THEN: >>>
+The handler is called with ``check::buffers_overlap``: at the reset before any stage writes, and
+at the call or the flush before any stage runs. Only the values a stage uses are compared, so a
+longer backing's rest may be anything. At the boundary level nothing is checked.
+<<<
+RATIONALE: >>>
+A stage writes its backing as it runs, so a backing that is another's, the state's or a buffer's
+is written over by one of them.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CHAIN-030
+TITLE: The sizes a caller allocates
+KIND: Promise
+WHEN: ``backing_sizes()`` is called on a chain, ``steady`` or ``parallel``.
+THEN: >>>
+It returns a ``std::array<std::size_t, N>``, each entry the ``backing_size()`` of the stage of
+that entry of ``backings``, in the list's order, through names, chains and holders.
+<<<
+RATIONALE: >>>
+A caller sizes every backing from the chain alone, and the generic harness and the C ABI do the
+same.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CHAIN-031
+TITLE: The holders of a backing
+KIND: Promise
+WHEN: A stage with a backing is held by a holder, or a generator declares ``backing_value``.
+THEN: >>>
+A chain, a chain of its own chunk, ``named``, ``steady`` and ``parallel`` carry it, publish its
+entry and give it its backing by their trusted reset, ``reset_backings(state&, backings...)``,
+which does not compile where a stage of theirs is given none. ``planar_section``,
+``oversample``, an ``agc``'s weighting, a detector's filter, ``feeding`` and ``fed_by`` do not
+compile, each with its own message ("catenae: planar_section<> carries no backing", and so on), and a
+generator does not compile: "catenae: a generator takes no backing".
+<<<
+RATIONALE: >>>
+``planar_section`` runs one configuration over a state a channel, which one backing cannot bind;
+``oversample`` is three stages that would otherwise carry it as a chain does; the rest run what
+they hold over frames that are not the call's, as they do a control's, or own their state.
+<<<
+

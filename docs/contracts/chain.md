@@ -16,7 +16,8 @@ two parts, as a stage's is: a `state` per instance and a `workspace` per thread 
 | `C{}` | When every stage has a default configuration, the chain of them, `constexpr` when theirs are; otherwise a chain has no default (@reqref{CAT-CHAIN-014}). |
 | `process(state, workspace, in, out)` | The caller's entry: the input is whole frames and the output holds `outputs_for(n)` (boundary checks, every build), then the work a chunk at a time (@reqref{CAT-CHAIN-004}). Fixed extents (`std::array`, a built-in array, a span of static extent) are checked by the compiler instead: whole frames, whole input groups, room for `max_outputs_for` (@reqref{CAT-CHAIN-015}). A planar chain also takes its channels in the caller's own containers: `Ch` of them in a `std::array`, or a class derived from one, each a container a span views; an output that is const or a temporary holds views. Their sizes are checked at the boundary whatever the channels' type: a planar chain has no fixed extent (@reqref{CAT-CHAIN-019}). A chain that holds a stage with a control takes each control after `out`, `control<Stage, Unit>(values)`, in any order, and checks its length at the boundary, with a fixed extent too (@reqref{CAT-CHAIN-021}); its call refuses controls that are not its own (@reqref{CAT-CHAIN-022}). The @ref control_contract "control contract" says the rest. |
 | `run(state, workspace, in, out)` | The same work with no check: what an enclosing chain calls. With controls, each control's view after `out`, in the order of the chain's `controls`, and `run_held(state, workspace, in, out)` beside it. |
-| `reset(state)` | Each stage resets its own part and the state is ready (audit: `check::state_not_reset`). |
+| `reset(state)` | Each stage resets its own part and the state is ready (audit: `check::state_not_reset`). A chain that holds a stage with a backing is reset only with each, `reset(state, backing<Stage>(values)...)`, below. |
+| `backings`, `backing_sizes()`, `reset_backings(state, backings...)` | The entries of the stages with a backing the chain holds, in order; the `backing_size()` of each, in that order (@reqref{CAT-CHAIN-030}); and the trusted reset an enclosing holder calls, which does not compile where a stage is given none (@reqref{CAT-CHAIN-031}). |
 | `flush(state, workspace, out[, tail::exact])` | The end of the stream, resumable: zeros until `out` cannot take another burst or the tail is fed. Finished when `flush_remaining(state)` is 0 (@reqref{CAT-CHAIN-006}). A planar output's channels are taken in the caller's own containers too, as `process` takes them (@reqref{CAT-CHAIN-019}). A stage with a control is run held (@reqref{CAT-CONTROL-007}). |
 | `stage<I>()`, `stage_state<I>(state)` | One stage's configuration, and its part of a state, by position (@reqref{CAT-CHAIN-007}). |
 | `stage<T>()`, `stage_state<T>(state)` | The same by type, for the one stage of type `T`, as `std::get<T>` reads a tuple: `channel_strip.stage<gain<float, 2>>()` (@reqref{CAT-CHAIN-016}). A chain with none of that type, or with two, does not compile; two of one type are reached by position, or by a name each: `named<Name, Stage>` (`catenae/named.h`) is the stage with a name, a type of the caller's that adds no byte, and `channel_strip.stage<Name>()` reaches it (@reqref{CAT-NAMED-002}). |
@@ -24,9 +25,44 @@ two parts, as a stage's is: a `state` per instance and a `workspace` per thread 
 | `controls`, `latency_before<T>()` | The entries of the stages with a control the chain holds, in order (@reqref{CAT-CONTROL-003}), and the latency of the stages ahead of `T` (@reqref{CAT-CHAIN-023}). |
 | The arrival numbers, latency, tails | Composed from the stages' (PLAN.md section 4): the arrival numbers (@reqref{CAT-CHAIN-002}, checked against counting by @reqref{CAT-CHAIN-013}), the latency (@reqref{CAT-CHAIN-008}), the tail (@reqref{CAT-CHAIN-009}) and the residue (@reqref{CAT-CHAIN-018}). |
 
+## A chain with a backing
+
+A stage with a backing (the @ref stage_contract "stage contract") leaves its storage to the caller,
+so a chain that holds one is reset with it (D67):
+
+```cpp
+CATENAE_CONSTINIT static float s_line[k_line_values]; // at least backing_sizes()[0]
+slap_chain.reset(memory.state, catenae::backing<slapback>(s_line));
+```
+
+The reset takes each backing after the state, or one instance's memory, as
+`backing<Stage>(values)`, `Stage` the type or the name of the stage it backs, `values` a writable
+container a span views, in any order; a `catenae::span` given by value views the caller's values
+and is taken. Each stage gets the first `backing_size()` values of its backing, the rest untouched
+(@reqref{CAT-CHAIN-025}). A chain with no backing keeps `reset(state)`, and one with a backing has
+no reset without them, so none is forgotten. A reset given backings that are not its own does not
+compile, and prints one message, the first of nine that fails: no backing taken, a bare span, a
+value or a pointer, a const or a temporary container, one that names no stage with a backing, one
+that names a stage the chain has two of, one given twice, one missing, one of another value type
+(@reqref{CAT-CHAIN-026}). A backing names the stage, by its type or its own name: a name on a
+holder names the holder.
+
+A backing's length is in no type, so the reset checks it in every build: fewer values than
+`backing_size()` call the handler with `check::backing_length` (@reqref{CAT-CHAIN-027}). At the
+audit level the state records each backing's size and where its values are. Every call and flush
+compares the stages' designs' sizes with the record, `check::backing_changed` where one differs, a
+design set later having asked for more or less than its state holds (@reqref{CAT-CHAIN-028}); the
+reset refuses backings that overlap each other or the state, and each call and flush a backing that
+overlaps its input or output, `check::buffers_overlap` (@reqref{CAT-CHAIN-029}, AOU-020).
+
+`named`, `steady` and `parallel` carry a backing, publish its entry and give it at the reset;
+`planar_section`, `oversample`, an `agc`'s weighting, a detector's filter, `feeding`, `fed_by` and a
+generator refuse one, each with its own message (@reqref{CAT-CHAIN-031}). The caller sizes every
+backing from the chain alone, through `backing_sizes()`.
+
 ## Requirements
 
-The chain contract's requirements, @reqref{CAT-CHAIN-001} to @reqref{CAT-CHAIN-024}, are in
+The chain contract's requirements, @reqref{CAT-CHAIN-001} to @reqref{CAT-CHAIN-031}, are in
 `requirements/chain.sdoc`. Four are of no member above: a run of in-place stages shares one
 buffer (@reqref{CAT-CHAIN-005}), a planar port is carried as one span per channel
 (@reqref{CAT-CHAIN-012}), a chain's type read through `decltype` is read as the chain's

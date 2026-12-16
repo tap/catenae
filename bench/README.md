@@ -1394,6 +1394,7 @@ ctest --test-dir build-size -L link_gate
 | `baselines.json`: the controlled filter's 27 workloads, `svf_ctl_rest_`, `svf_ctl_slow_` and `svf_ctl_fast_` in `f32`, `q31` and `q15` at one, two and eight channels, and `svf_long_ramp_f32_` and `svf_long_ramp_q31_` at the same, every key | Bench run [48659255941](https://github.com/tap/catenae/actions/runs/48659255941) at `eb34bb0`, 2026-12-10 (`workflow_dispatch` on `cc-svf-control`): its `measured-<key>.json` artifacts, the counts copied. Their first counts, with the stage alone in the counted region; in fixed point each with one checksum on every key, and in `float` two, one where the compiler fuses a multiply-add (the M4F, the M33, the M55 and Hexagon) and one where it does not. Every other count within the tolerance of its record, the records kept (the largest the host's `async_f32` at +2.29 %, as on `main`); every figure within its ceiling, the probe set `svf_control` equal to the run before's; C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key. The commits after it change these records, the pages that quote them and the example's and the C ABI tests' flush-to-zero, nothing the bench builds |
 | `baselines.json`: the 25 `oscillator_*_f32` scenarios, every key; `ceilings.json`: the probe set `oscillator`, every key but `host` | Bench run [48702973388](https://github.com/tap/catenae/actions/runs/48702973388) at `20420b4`, 2026-12-11 (the run of pull request 91): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The oscillator's first figures. Every other count, checksum and figure in that run equal to main's Bench run [48688874180](https://github.com/tap/catenae/actions/runs/48688874180) at `1404ed1`, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.OscillatorImageHasNoSoftwareDouble` among its tests |
 | `baselines.json`: `deesser_f32` and `deesser_q31`, every key | Bench run [48897040871](https://github.com/tap/catenae/actions/runs/48897040871) at `3d5e153`, 2026-12-11 (`workflow_dispatch` on `cc-key-detector`): its `measured-<key>.json` artifacts, the counts copied. The de-esser's first counts, its q31 checksum one on every key. Every other count within the tolerance of its record, the records kept, every figure within its ceiling, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key. Bench run [48916820706](https://github.com/tap/catenae/actions/runs/48916820706) at `6245cd6`, the dynamics stages' run split by the detector, counted the de-esser the same on every key but the M55's `deesser_q31` (2,000 fewer), and every other count within the tolerance of its record (Hexagon's `dynamics_q31` 2.05 % fewer), the records kept. The commits after it change tests and these records, nothing the bench builds |
+| `baselines.json`: `canceller_speech_f32` and `canceller_lpc_f32`, every key | Bench run [49922167558](https://github.com/tap/catenae/actions/runs/49922167558) at `12756f0`, 2026-12-16 (`workflow_dispatch` on `ccr-9a58574d-i0s8qp`): its `measured-<key>.json` artifacts, the counts copied. The prewhitened canceller's first counts, the pitch search by transform's; each checksum one on every key but the M55, whose are its own. Every other count within the tolerance of its record, the records kept, every figure within its ceiling, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key. Bench run [49896289411](https://github.com/tap/catenae/actions/runs/49896289411) at `afd4027`, which brought the scenarios, counted them over the direct search they replace and failed on their want of a record alone; its counts are the section's "before" |
 
 That run's toolchains, from its "Toolchain versions" steps: `arm-none-eabi-gcc` 13.2.1
 (Ubuntu's `gcc-arm-none-eabi` 15:13.2.rel1-2) and `qemu-system-arm` 8.2.2 for the Arm keys;
@@ -2163,6 +2164,46 @@ bytes of stack static and 216 painted, the free pulse's 224 and 124, and their c
 (`link_gate.OscillatorImageHasNoSoftwareDouble`), and finds it in the fixture whose design is
 made at run time from a `double` where `double` is software (the soft-float M4, the M4F and the
 M33, `link_gate.AnOscillatorRetunedAtRunTimeLinksSoftwareDouble`).
+
+### The prewhitened canceller
+
+`canceller_speech_f32` and `canceller_lpc_f32` (`bench/icount/canceller_main.cpp`) run the Kalman
+canceller at hop 64 and four partitions, one reference and one microphone, behind
+`speech_prewhitening<float, 16, 400, 1024>` and behind `lpc_prewhitening<float, 16, 1024>`, for 32
+hops of a noise reference and a microphone of its echo over a pulse train of period 160, voiced
+speech's shape; the design is a constant, MuTap's feedback preset's core at 48 kHz and its
+prewhitening at MuTap's defaults. The two differ by the pitch search and the long-term filter, so the
+first's count less the second's is what the search costs, the measure the cancellers' design asks of
+the search by transform (its 12.8). Each folds a hop's first and last residual into a checksum,
+`e1547219658ca5cf` and `853f8e64ca1be5e8` on every key but the M55, whose are `c98d505c5528e1a1` and
+`502a735c1d1b03e7`. From Bench run [49922167558](https://github.com/tap/catenae/actions/runs/49922167558);
+every key counted C++20 and C++23 equal to C++17. Hexagon's column counts packets.
+
+| Key | `canceller_speech_f32` | `canceller_lpc_f32` |
+|---|--:|--:|
+| `m4-softfp` | 299,674,664 | 104,799,135 |
+| `m4f` | 20,080,053 | 7,610,943 |
+| `m33` | 20,054,117 | 7,613,041 |
+| `m55` | 17,347,237 | 5,067,895 |
+| `hexagon` | 6,884,445 packets | 3,208,917 packets |
+| `host` | 16,890,718 | 5,156,313 |
+
+The search's share, the first count less the second, against the direct search's in Bench run
+[49896289411](https://github.com/tap/catenae/actions/runs/49896289411), at the commit before the
+search by transform:
+
+| Key | Direct search | By transform | Times fewer |
+|---|--:|--:|--:|
+| `m4-softfp` | 2,322,807,155 | 194,875,529 | 11.92 |
+| `m4f` | 101,398,405 | 12,469,110 | 8.13 |
+| `m33` | 101,397,915 | 12,441,076 | 8.15 |
+| `m55` | 91,924,004 | 12,279,342 | 7.49 |
+| `hexagon` | 32,736,668 packets | 3,675,528 packets | 8.91 |
+| `host` | 119,098,992 | 11,734,405 | 10.15 |
+
+On the M33 a hop of the plain predictor's canceller costs 237,908 instructions and the search
+388,784 more, where the direct search cost 3,168,685. The M55's `canceller_lpc_f32` checksum was its
+own before the search changed, so what sets it apart is not the search.
 
 ### The FFT FIR
 

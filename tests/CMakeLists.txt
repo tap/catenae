@@ -52,7 +52,7 @@ set(BUILD_GMOCK OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(googletest)
 
 function(catenae_add_gtest_executable target)
-    cmake_parse_arguments(PARSE_ARGV 1 arg "" "MAIN_FILTER" "SOURCES;LABELS")
+    cmake_parse_arguments(PARSE_ARGV 1 arg "" "MAIN_FILTER;EMULATED_TIMEOUT" "SOURCES;LABELS")
     if(arg_UNPARSED_ARGUMENTS)
         message(FATAL_ERROR "catenae_add_gtest_executable(${target}): unknown arguments '${arg_UNPARSED_ARGUMENTS}'")
     endif()
@@ -83,12 +83,16 @@ function(catenae_add_gtest_executable target)
         endif()
         # CTest prepends CMAKE_CROSSCOMPILING_EMULATOR (the toolchain's qemu line) to a
         # target-name COMMAND. A fault exits in seconds through the marker. CI runs four images
-        # at once, and the soft-float M4's slowest, the svf image, then takes 500 s or more.
+        # at once, and the soft-float M4's slowest, the svf image, then takes 500 s or more. An
+        # image whose own runs come near the limit gives one of its own (EMULATED_TIMEOUT).
+        if(NOT arg_EMULATED_TIMEOUT)
+            set(arg_EMULATED_TIMEOUT 1200)
+        endif()
         add_test(NAME ${target}_emulated COMMAND ${target})
         set_tests_properties(${target}_emulated PROPERTIES
             PASS_REGULAR_EXPRESSION "CATENAE_TESTS_COMPLETE rc=0 "
             FAIL_REGULAR_EXPRESSION "\\[  FAILED  \\];CATENAE_TESTS_FAULT"
-            TIMEOUT 1200)
+            TIMEOUT ${arg_EMULATED_TIMEOUT})
         if(arg_LABELS)
             set_tests_properties(${target}_emulated PROPERTIES LABELS "${arg_LABELS}")
         endif()
@@ -406,8 +410,12 @@ target_include_directories(catenae_tests_agc PRIVATE support fixtures ../example
 
 # The canceller: its stage, MuTap's lines, its bare core, its latch and rescues, and its design,
 # over the cancellers' harness (support/cancellers) and rooms (fixtures/rooms). An image of its
-# own, as each stage's since the M55's 2 MB of code was passed.
+# own, as each stage's since the M55's 2 MB of code was passed. Its limit under an emulator is
+# 1,800 s: the M55 ran it in 803 to 891 s (run 49677514739) and 778 s (job 153648156924), and a
+# runner that ran its tests 1.57 times as long timed it out at 1,200 with 1,183 s done over 161 of
+# them (job 153618835478).
 catenae_add_gtest_executable(catenae_tests_canceller
+    EMULATED_TIMEOUT 1800
     SOURCES
         support/catenae_test/check_trap.cpp
         support/catenae_test/floating_point.cpp

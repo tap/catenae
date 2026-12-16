@@ -697,10 +697,10 @@ constexpr auto key(const C& values) noexcept {
 template <typename Stage, typename Value, bool Writable, bool Viewable = true>
 class backing_view {
   public:
-    using stage_type                 = Stage; ///< the stage it backs, by type or by name
-    using value_type                 = Value; ///< what it holds
-    static constexpr bool k_writable = true;  ///< a container the caller can write
-    static constexpr bool k_viewable = true;  ///< a container a span views
+    using stage_type               = Stage; ///< the stage it backs, by type or by name
+    using value_type               = Value; ///< what it holds
+    static constexpr bool writable = true;  ///< a container the caller can write
+    static constexpr bool viewable = true;  ///< a container a span views
 
     /// A view of `values`.
     explicit constexpr backing_view(span<Value> values) noexcept
@@ -721,10 +721,10 @@ class backing_view {
 template <typename Stage, typename Value, bool Viewable>
 class backing_view<Stage, Value, false, Viewable> {
   public:
-    using stage_type                 = Stage;    ///< the stage it names
-    using value_type                 = Value;    ///< what it holds, where a span views it
-    static constexpr bool k_writable = false;    ///< none
-    static constexpr bool k_viewable = Viewable; ///< whether a span views it at all
+    using stage_type               = Stage;    ///< the stage it names
+    using value_type               = Value;    ///< what it holds, where a span views it
+    static constexpr bool writable = false;    ///< none
+    static constexpr bool viewable = Viewable; ///< whether a span views it at all
 };
 
 
@@ -798,11 +798,11 @@ namespace detail {
         template <typename V, bool = is_backing_view<V>::value>
         struct writable : std::true_type {};
         template <typename V>
-        struct writable<V, true> : std::bool_constant<V::k_writable> {};
+        struct writable<V, true> : std::bool_constant<V::writable> {};
         template <typename V, bool = is_backing_view<V>::value>
         struct viewable : std::true_type {};
         template <typename V>
-        struct viewable<V, true> : std::bool_constant<V::k_viewable> {};
+        struct viewable<V, true> : std::bool_constant<V::viewable> {};
 
         static constexpr bool k_takes    = sizeof...(Es) != 0 || sizeof...(Views) == 0; // 1
         static constexpr bool k_views    = (is_backing_view<Views>::value && ...);      // 2

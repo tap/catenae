@@ -5,15 +5,15 @@
 **Status: a draft, of 2026-12-16, over a sketch the same day. The maintainer answered its questions
 the same day (section 11: J1 to J3, J5 and J6 as recommended; J4, that the NLMS core's counterpart
 is designed within CX, his own choice over the recommendation, and J7, that it is designed in this
-draft before the audit). The counterpart was sketched and measured the same day (section 7), and its
-question, J8, is open. It is not yet audited and not decided.** This is the design of a *joint
-update*: a Kalman canceller's covariance coupled between its references, so that each reference's
-gain takes the others into account, and of the NLMS core's counterpart. It is the maintainer's U of
-`docs/design/cancellers.md` section 14, (c), chosen on 2026-12-15 at 12.6's stop: the diagonal form
-stands, 12.7 goes on, and a joint update (O7) is designed within CX before 12.8, whose stereo far
-end on the echo side (O6) follows its measurement. Where this document and `cancellers.md` disagree,
-`cancellers.md` is right: it is CX's decision, D66, and this is a draft within it. No header has
-changed.
+draft before the audit). The counterpart was sketched and measured the same day (section 7), and he
+answered its question, J8, as recommended: none of its forms is built in CX. No question is open. It
+is not yet audited and not decided.** This is the design of a *joint update*: a Kalman canceller's
+covariance coupled between its references, so that each reference's gain takes the others into
+account, and of the NLMS core's counterpart. It is the maintainer's U of `docs/design/cancellers.md`
+section 14, (c), chosen on 2026-12-15 at 12.6's stop: the diagonal form stands, 12.7 goes on, and a
+joint update (O7) is designed within CX before 12.8, whose stereo far end on the echo side (O6)
+follows its measurement. Where this document and `cancellers.md` disagree, `cancellers.md` is right:
+it is CX's decision, D66, and this is a draft within it. No header has changed.
 
 It is written over the branch `AEC` at `8a4f4f9`, 12.7 and V's correction merged. Each number comes
 from a throwaway sketch, `docs/sketches/cancellers/joint/`, whose section of
@@ -60,7 +60,7 @@ without it. So it decides O6, and not the loop's rows. For the NLMS core (sectio
 normalizer the sketch ran holds every row: the inverse of each hop's cross-power diverges where the
 references are nearly alike, one smoothed after the multidelay filter howls on speech in the loop,
 and one bounded between them holds the least suppression of the three open loop and lost two of five
-sets in one loop row.
+sets in one loop row. So none is built in CX (J8).
 
 
 ## 2. Sources
@@ -562,13 +562,13 @@ About 52 to 88 instructions a partition and bin, the sketch's code. The smoothed
 loops with other constants and the floored form sums each bin's cross-power a second time; neither was
 counted.
 
-### 7.5 What the draft proposes
+### 7.5 What is built of it
 
 No coupled NLMS form the sketch ran holds every row. The instantaneous form diverges with two feeds
 apart and on a stereo far end without a decorrelator; the smoothed form howls on speech in the loop;
 the floored form, which holds the loop but in one row, identifies a stereo far end without a
 decorrelator to -0.3 and -1.2 dB against the library's -4.1 and -6.5, and with one less well than
-the smoothed form. The draft proposes that none is built in CX (section 11, J8): this section stands
+the smoothed form. By the maintainer's J8 none is built in CX (section 11): this section stands
 as J4's record, the NLMS core's several-reference rows of 12.6 stand as its Limits, and a stereo far
 end with a decorrelator takes `coupled_kalman` (J3). Were one wanted, what would be sketched next is
 the extended multidelay filter, S over every partition's cross-powers, whose own form bounds a
@@ -613,8 +613,7 @@ Refused, as every canceller's arithmetic is (D66).
 ### 8.6 The NLMS core
 
 `coupled_kalman` is a Kalman core alone, and the NLMS core keeps its normalizer. The NLMS core's
-counterpart is section 7's, and the draft proposes that none of its forms is built in CX (7.5,
-section 11, J8).
+counterpart is section 7's, and by J8 none of its forms is built in CX (7.5, section 11).
 
 
 ## 9. The library's arithmetic
@@ -654,7 +653,7 @@ before 12.8, its section in `cancellers.md` 12.6's (section 11, J5). It carries:
   `catenae_tests_feedback_claims`; its pins;
 - the link gate's canceller probe running the joint core (`bench/probe/canceller_probe.cpp`);
 - the half-wave nonlinearity is not part of it: it is 12.8's, with its audibility (O6);
-- nor is a coupled NLMS core, which the draft proposes is not built (7.5, J8).
+- nor is a coupled NLMS core, which by J8 is not built (7.5).
 
 Its ratchet rows and ceilings are 12.9's, as the other cores' are.
 
@@ -672,14 +671,9 @@ The maintainer's answers of 2026-12-16:
 | J5 | (a), 12.6's second part |
 | J6 | Yes, audited before he decides it |
 | J7 | The NLMS counterpart is designed in this draft, sketched and measured before the audit, so that one audit reads both coupled cores |
+| J8 | (a), none of section 7's forms built in CX, the section standing as J4's record and the NLMS core's several-reference rows of 12.6 as its Limits |
 
-One question is open, from section 7:
-
-| | Question | Recommended |
-|---|---|---|
-| J8 | The NLMS core's counterpart: (a) none of section 7's forms built in CX, the section standing as J4's record and the NLMS core's several-reference rows of 12.6 as its Limits; (b) the floored form built as a core of its own, `coupled_nlms`, its loop row on the held note apart and its stereo rows without a decorrelator stated as Limits; (c) a further form sketched before the audit: the extended multidelay filter, or the smoothing's length and the floor's weight measured | (a): no form holds every row (7.5), and a stereo far end with a decorrelator has `coupled_kalman` (J3), which held every row; (b) would ship a core that howled in two of five sets of one of 7.7's rows and holds the least suppression of the three open loop, and (c)'s extended multidelay filter inverts a matrix of 16 by 16 to 32 by 32 per bin |
-
-J7 was asked after J4's answer. The questions as they were put:
+J7 was asked after J4's answer, and J8 after section 7 was measured. The questions as they were put:
 
 | | Question | Recommended |
 |---|---|---|
@@ -690,6 +684,7 @@ J7 was asked after J4's answer. The questions as they were put:
 | J5 | Where it lands: (a) 12.6's second part, a pull request before 12.8, `cancellers.md` 12.6 gaining its record and CX's row a tenth pull request; (b) a section 12.10 landing before 12.8; (c) folded into 12.8 | (a): 12.6 reached the stop it answers, and no reference to 12.8 or 12.9 in the tests and the records moves |
 | J6 | Whether this draft is audited before he decides it, as `cancellers.md` was | Yes, the audit's lead checking the sketch's equations against Zhu et al.'s and the rows against their runs, the response revising it, as the other designs were |
 | J7 | Where the NLMS counterpart is designed: (a) in this draft, before the audit; (b) a document of its own after this one is decided | (a): one audit reads both coupled cores |
+| J8 | The NLMS core's counterpart: (a) none of section 7's forms built in CX, the section standing as J4's record and the NLMS core's several-reference rows of 12.6 as its Limits; (b) the floored form built as a core of its own, `coupled_nlms`, its loop row on the held note apart and its stereo rows without a decorrelator stated as Limits; (c) a further form sketched before the audit: the extended multidelay filter, or the smoothing's length and the floor's weight measured | (a): no form holds every row (7.5), and a stereo far end with a decorrelator has `coupled_kalman` (J3), which held every row; (b) would ship a core that howled in two of five sets of one of 7.7's rows and holds the least suppression of the three open loop, and (c)'s extended multidelay filter inverts a matrix of 16 by 16 to 32 by 32 per bin |
 
 
 ## 12. What the draft decides that no answer covers

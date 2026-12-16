@@ -7,8 +7,11 @@
 // `speech_predictor` and `warped_lpc_predictor`), at c6ce7a7 (NOTICE.md), each expression as MuTap
 // writes it, so that a prewhitened canceller's bits are MuTap's `pem_afc`'s; the tests MuTap makes
 // in double (a value's finiteness, a reflection coefficient's magnitude against 1) are made in the
-// function's own type, which answers them the same. The pitch search's normalization is the one
-// square root, which IEEE 754 rounds exactly. Compiled at contraction off, as the core is.
+// function's own type, which answers them the same. The pitch search is catenae's own: MuTap sums
+// each lag's three products over the window, and here the cross term is the residual's
+// autocorrelation by transform and the two powers prefix and suffix sums (the design's 10.1); its
+// normalization is the one square root, which IEEE 754 rounds exactly. Compiled at contraction off,
+// as the core is.
 
 #include <cmath>
 #include <cstddef>
@@ -48,30 +51,6 @@ namespace detail {
                 }
                 residual[i] = acc;
             }
-        }
-
-        /// What a lag's normalized correlation is made of: the residual against itself `lag`
-        /// before, and the power of each.
-        template <typename T>
-        struct prewhitening_lag_sums {
-            T cross; ///< the sum of x[i] x[i - lag]
-            T now;   ///< of x[i]^2
-            T back;  ///< of x[i - lag]^2
-        };
-
-        /// The sums of the residual's n values at `lag`, over i from `lag`.
-        template <typename T>
-        CATENAE_PREWHITENING_SCALAR prewhitening_lag_sums<T> prewhitening_sums(const T* residual, std::size_t n,
-                                                                               std::size_t lag) noexcept {
-            prewhitening_lag_sums<T> s{T(0), T(0), T(0)};
-            for (std::size_t i = lag; i < n; ++i) {
-                const T x0 = residual[i];
-                const T x1 = residual[i - lag];
-                s.cross += x0 * x1;
-                s.now += x0 * x0;
-                s.back += x1 * x1;
-            }
-            return s;
         }
 
         /// A gain held within the largest, either sign.
@@ -188,33 +167,79 @@ namespace detail {
 
 
     template <typename T>
-    CATENAE_PREWHITENING_SCALAR prewhitening_pitch<T>
-    prewhitening_search(const T* x, std::size_t n, const T* a, std::size_t order, T* residual, std::size_t shortest,
-                        std::size_t longest, T voicing, T largest) noexcept {
+    CATENAE_PREWHITENING_SCALAR void prewhitening_correlation_frame(const T* x, std::size_t n, const T* a,
+                                                                    std::size_t order, T* residual, complex<T>* frame,
+                                                                    std::size_t bins) noexcept {
         prewhitening_short_term(x, n, a, order, residual);
+        for (std::size_t j = 0; j < bins; ++j) {
+            const std::size_t i = 2 * j;
+            frame[j].re         = i < n ? residual[i] : T(0);
+            frame[j].im         = i + 1 < n ? residual[i + 1] : T(0);
+        }
+    }
+
+
+    template <typename T>
+    CATENAE_PREWHITENING_SCALAR void prewhitening_power(complex<T>* frame, std::size_t bins) noexcept {
+        for (std::size_t k = 0; k < bins; ++k) {
+            const T re  = frame[k].re;
+            const T im  = frame[k].im;
+            frame[k].re = re * re + im * im;
+            frame[k].im = T(0);
+        }
+    }
+
+
+    template <typename T>
+    CATENAE_PREWHITENING_SCALAR prewhitening_pitch<T>
+    prewhitening_select(const T* residual, std::size_t n, const complex<T>* correlation, T scale, std::size_t shortest,
+                        std::size_t longest, T voicing, T largest) noexcept {
         prewhitening_pitch<T> found{0u, T(0)};
-        if (n < 2 * shortest) {
+        if (shortest < 1 || n < 2 * shortest) {
             return found;
         }
         const std::size_t last = longest < n / 2 ? longest : n / 2;
-        T                 best = T(0);
-        for (std::size_t lag = shortest; lag <= last; ++lag) {
-            const prewhitening_lag_sums<T> s = prewhitening_sums(residual, n, lag);
-            if (!(s.now > T(0)) || !(s.back > T(0))) {
-                continue;
-            }
-            const T denominator = std::sqrt(s.now * s.back);
-            if (!(denominator > T(0))) { // a product that underflowed, on a residual all but silent
-                continue;
-            }
-            const T rho = s.cross / denominator;
-            if (rho > best) {
-                best = rho;
-                if (rho > voicing) {
-                    found.lag  = static_cast<std::uint32_t>(lag);
-                    found.gain = prewhitening_held(s.cross / s.back, largest);
+        if (last < shortest) {
+            return found;
+        }
+        // The powers at the longest lag, of x[i] from it to the end and of x[i - lag] from the
+        // start; each shorter lag adds one value to each, so neither is a difference.
+        T now  = T(0);
+        T back = T(0);
+        for (std::size_t i = last; i < n; ++i) {
+            now += residual[i] * residual[i];
+        }
+        for (std::size_t i = 0; i < n - last; ++i) {
+            back += residual[i] * residual[i];
+        }
+        T           best       = T(0);
+        std::size_t best_lag   = 0;
+        T           best_cross = T(0);
+        T           best_back  = T(0);
+        for (std::size_t lag = last;; --lag) {
+            const complex<T>& pair  = correlation[lag / 2];
+            const T           cross = scale * ((lag % 2 == 0) ? pair.re : pair.im);
+            if (now > T(0) && back > T(0)) {
+                const T denominator = std::sqrt(now * back);
+                if (denominator > T(0)) { // a product that underflowed, on a residual all but silent
+                    const T rho = cross / denominator;
+                    if (rho >= best && rho > T(0)) { // a tie goes to the shorter lag
+                        best       = rho;
+                        best_lag   = lag;
+                        best_cross = cross;
+                        best_back  = back;
+                    }
                 }
             }
+            if (lag == shortest) {
+                break;
+            }
+            now += residual[lag - 1] * residual[lag - 1];
+            back += residual[n - lag] * residual[n - lag];
+        }
+        if (best > voicing) {
+            found.lag  = static_cast<std::uint32_t>(best_lag);
+            found.gain = prewhitening_held(best_cross / best_back, largest);
         }
         return found;
     }
@@ -282,8 +307,11 @@ namespace detail {
     template void prewhitening_warped_autocorrelation<T>(const T*, std::size_t, T*, std::size_t, T, T*, T*) noexcept;  \
     template void prewhitening_fit<T>(const T*, std::size_t, std::size_t, T, T*, T*, T*) noexcept;                     \
     template void prewhitening_warped_fit<T>(const T*, std::size_t, std::size_t, T, T, T*, T*, T*, T*, T*) noexcept;   \
-    template prewhitening_pitch<T> prewhitening_search<T>(const T*, std::size_t, const T*, std::size_t, T*,            \
-                                                          std::size_t, std::size_t, T, T) noexcept;                    \
+    template void prewhitening_correlation_frame<T>(const T*, std::size_t, const T*, std::size_t, T*, complex<T>*,     \
+                                                    std::size_t) noexcept;                                             \
+    template void prewhitening_power<T>(complex<T>*, std::size_t) noexcept;                                            \
+    template prewhitening_pitch<T> prewhitening_select<T>(const T*, std::size_t, const complex<T>*, T, std::size_t,    \
+                                                          std::size_t, T, T) noexcept;                                 \
     template void prewhitening_filter<T>(const T*, std::size_t, T*, const T*, std::size_t, T*, std::size_t) noexcept;  \
     template void prewhitening_long_term<T>(T*, std::size_t, std::size_t, T, T*, std::size_t,                          \
                                             std::uint32_t&) noexcept;                                                  \

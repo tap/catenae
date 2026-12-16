@@ -609,6 +609,15 @@ figures beside what MuTap's code prints on the same host (`docs/sketches/cancell
 In `float` at 16 kHz the designers' ratio of the hops is 3.0000002, so by the maintainer's V of 2026-12-15,
 a change of its own after 12.7, a `float` count whose quotient lies within 64 units in its last place
 below a whole number is that number, and the counts are MuTap's preset's (`preset_numbers.sh`).
+Of its ninth, the explorations (the design's 12.8), the pitch search by transform is written: a window's
+cross terms at every lag are the autocorrelation of its residual, one real transform of the window padded
+past the longest lag (`detail/pitch_search.h`, `src/prewhitening.cpp`), MuTap's direct sums the battery's
+oracle (`tests/support/cancellers/direct_pitch.h`), the two agreeing on MuTap's criteria for the change
+(CAT-PREWHITENING-KERNEL-006) and the search 8.15 times cheaper on the M33. MuTap's `pem_afc` line is a pin
+of its own since, and the loop's figures moved by its bisection's steps, both ways, paired over the same
+seeds by `docs/sketches/cancellers/pitch/paired.py`; by the maintainer's choice of 2026-12-16 four of 7.7's
+gates are restated at what the battery prints, and the requirements carry the transform's figures where
+12.3 to 12.6 give the direct search's.
 The three numbers of the design's 11.5 were measured on 2026-12-10 (MuTap's `pem_afc` `double`
 line on the M33 bisected to libgcc's soft-float subtraction, which misrounds at an exponent
 difference of 33; MuTap's battery on the hosted runner, 3,818 s serially; its bare-metal selection

@@ -542,7 +542,7 @@ namespace {
     // bound less 6 dB in two rooms; per seed the time A' first falls below -20 dB, whose median must
     // beat 1 s in each room. MuTap measured, seeds 1 to 3, float / double: studio 0.572 0.559 0.557 /
     // 0.580 0.560 0.557 s, cabin 0.461 0.444 0.435 / 0.461 0.444 0.433 s; this test gives the same
-    // twelve times.
+    // eleven times, and 0.580 s in float in the studio at seed 1.
     constexpr double k_a_level_db    = -20.0;
     constexpr double k_a_deadline_s  = 1.0;
     constexpr double k_held_length_s = 3.0;
@@ -578,8 +578,8 @@ namespace {
     // over three times the cold start's deadline: a held note never identifies the path, and A' says
     // so. MuTap measured the minima, float: studio -11.078 -11.591 -11.548, cabin -11.690 -11.441
     // -11.617 dB; double: studio -11.033 -11.493 -11.077, cabin -11.679 -11.580 -11.306 dB. This
-    // test gives, float: studio -11.254 -11.385 -11.316, cabin -11.759 -11.882 -11.313 dB; double:
-    // studio -11.752 -11.934 -11.318, cabin -11.553 -11.809 -11.735 dB, within 0.72 dB of MuTap's
+    // test gives, float: studio -11.632 -11.614 -11.410, cabin -11.313 -11.692 -11.533 dB; double:
+    // studio -11.752 -11.934 -11.317, cabin -11.553 -11.880 -11.572 dB, within 0.72 dB of MuTap's
     // and 8.0 dB above the level at least.
     // @relation(CAT-CANCELLER-050, scope=function)
     TYPED_TEST(howl_guard_statistics_formats, UncertaintyRatioRefusesAHeldNote) {
@@ -610,9 +610,9 @@ namespace {
     // from 2 s to the swap and rises above it within 32 hops after it. MuTap measured, the median
     // over seeds 1 to 3, float / double: converged maxima studio -> rehearsal -1.021 / -1.105 dB,
     // cabin -> studio -1.693 / -1.742 dB; crossings +14 / +12 and +10 / +9 hops after the swap.
-    // This test's median gives -0.927 / -1.105 dB and -1.555 / -1.742 dB, crossing +17 / +12 and
-    // +8 / +9 hops after it, the double's MuTap's own; its canary, seed 1, -0.781 / -0.997 dB and
-    // -1.531 / -1.617 dB, crossing +10 / +3 and +8 / +9.
+    // This test's median gives -1.097 / -1.105 dB and -1.595 / -1.742 dB, crossing +12 / +12 and
+    // +10 / +9 hops after it, the double's MuTap's own; its canary, seed 1, -0.986 / -0.997 dB and
+    // -1.620 / -1.617 dB, crossing +5 / +3 and +10 / +9.
     constexpr double      k_d_level_db       = -0.5;
     constexpr std::size_t k_d_deadline       = 32; ///< hops, 43 ms
     constexpr double      k_d_swap_s         = 4.0;

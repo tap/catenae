@@ -225,3 +225,23 @@ sketch as it was audited, which `audit/joint_as_audited.patch` keeps: `audit/run
 patch, whose arms are named `joint` where the revised patch's are `coupled`. The check of the readings
 runs over the revised patch too, by the last command above, and labels its coupled arm `joint`; it
 prints what it printed as audited, since the holds do not act there.
+
+## `pitch/`
+
+The design's 12.8, the pitch search by transform (its 10.1): what the change does to the loop.
+`paired.py` pairs two runs of the feedback claims image on one host, its five seed sets the same
+in each, as MuTap's audit asks a change to the loop to be compared: every stable gain it prints,
+seed by seed, then the guard's A' on a held note and D's largest before a swap.
+
+```sh
+cmake -S . -B build-claims -DCMAKE_BUILD_TYPE=Release -DCATENAE_BUILD_CLAIMS=ON
+cmake --build build-claims -j 4 --target catenae_tests_feedback_claims
+for i in 0 1 2 3; do
+  GTEST_TOTAL_SHARDS=4 GTEST_SHARD_INDEX=$i build-claims/tests/catenae_tests_feedback_claims > after.$i.txt &
+done; wait; cat after.?.txt > after.txt
+python3 docs/sketches/cancellers/pitch/paired.py before.txt after.txt
+```
+
+`before.txt` is the same run at the change's parent, `afd4027`. On 2026-12-16, on x86-64 Linux with
+GCC 13.3.0, the run took 22 min 35 s on four threads before the change (82 min 38 s of processor
+time) and 9 min 56 s after it (35 min 37 s), and the script printed what the design's 12.8 quotes.

@@ -182,7 +182,7 @@ on a howl.
 <<<
 THEN: >>>
 Half a second after the trip the feeds are lower with the bus gain than without it: 19.92 dB in the
-cabin, the plate's mid return at decay 0.5 and wet 0.5 (MuTap's 19.40), and 18.84 dB a second after
+cabin, the plate's mid return at decay 0.5 and wet 0.5 (MuTap's 19.40), and 18.92 dB a second after
 it (MuTap's 15.14). The trip comes 0.084 s after a step of +12 dB, and the feeds are more than 10 dB
 lower with the bus gain at both times.
 <<<
@@ -218,8 +218,8 @@ TITLE: Above the canceller's limit
 KIND: Limit
 WHEN: The gain is 6 dB over the converged canceller's limit from reset, over MuTap's seed sets.
 THEN: >>>
-The guarded loop has no howl hop, where its unguarded twin howls in at least one run: 3 of 6, 575
-hops, MuTap's.
+The guarded loop has no howl hop, where its unguarded twin howls in at least one run: 3 of 6, 685
+hops, where MuTap's howls in 3 of 6, 575 hops.
 <<<
 RATIONALE: >>>
 Above the limit only the guard keeps the loop from howling.
@@ -232,7 +232,7 @@ KIND: Limit
 WHEN: The room changes under an open guard, over MuTap's seed sets.
 THEN: >>>
 The guard releases at a median more than 0.5 s after the misalignment oracle has reconverged: 1.59 s
-at the factory thresholds (MuTap's 1.59) and 1.72 s after a soundcheck (MuTap's 1.74), and no howl
+at the factory thresholds (MuTap's 1.59) and 1.74 s after a soundcheck (MuTap's 1.74), and no howl
 hop follows.
 <<<
 RATIONALE: >>>
@@ -248,9 +248,9 @@ WHEN: >>>
 One of two microphones' paths becomes four times louder, over MuTap's seed sets.
 <<<
 THEN: >>>
-Every run trips, and the first trip ducks the forced microphone alone in more than half the runs (6
+Every run trips, and the first trip ducks the forced microphone alone in more than half the runs (7
 of 8, MuTap's 7); the other microphone is ducked alone in at most 2 of 8 (0 measured), there are at
-most 24 howl hops (0 measured, MuTap's 1), and no howl lasts 0.1 s.
+most 24 howl hops (1 measured, MuTap's 1), and no howl lasts 0.1 s.
 <<<
 RATIONALE: >>>
 A guard that ducked the wrong microphone would leave the howl running.

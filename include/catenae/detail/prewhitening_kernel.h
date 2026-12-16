@@ -1,12 +1,14 @@
 /// @file prewhitening_kernel.h
 /// @brief The canceller's prewhitening: linear prediction of a window of its residual, plain or
-/// warped, the pitch search, and the filters that whiten a stream by them.
+/// warped, the pitch search's arithmetic, and the filters that whiten a stream by them.
 ///
 /// The kernel is compiled in the core (`src/prewhitening.cpp`) at contraction off, in float and
 /// double, and not in the header, as the canceller's per-bin loops are, so that no caller's flags
 /// fuse a multiply-add. Each function is MuTap's expression as `lpc.h` writes it at c6ce7a7
 /// (NOTICE.md), associated as it is, but that a test MuTap makes in double is made in the
-/// function's own type, which gives the same answer. A model is an order m and the m + 1
+/// function's own type, which gives the same answer, and but the pitch search's: MuTap sums each
+/// lag's products over the window, and here the cross term is the residual's autocorrelation by a
+/// transform `detail/pitch_search.h` makes, the two powers prefix and suffix sums. A model is an order m and the m + 1
 /// coefficients of the prediction-error filter A(z) = 1 + a[1] z^-1 + ... + a[m] z^-m. The warped
 /// analysis is Harma and others' (J. AES 48(11), 2000), the pitch search's long-term predictor
 /// Spriet, Proudler, Moonen and Wouters' (IEEE Trans. Signal Process. 53(10), 2005).
@@ -16,16 +18,16 @@
 /// | Model      | the biased autocorrelation, r[0] raised by the ridge, then Levinson and Durbin's recursion  |
 /// | Stop       | at a reflection coefficient not finite or of magnitude 1, or no power left: later ones 0    |
 /// | Degenerate | a silent or non-finite window gives the identity, which passes the stream through           |
-/// | Pitch      | the short-term residual's lag of largest normalized correlation past the voicing, gain held |
+/// | Pitch      | the residual's lag of largest normalized correlation past the voicing, by transform         |
 /// | Warped     | the autocorrelation through allpass sections of one coefficient; at 0 the plain model's     |
 /// | History    | the last m inputs, oldest first; a state per section; the long-term ring, the longest lag   |
 /// | Split      | each filter carries its history: a stream split into calls is the stream at once            |
 /// | Formats    | float and double                                                                            |
 /// | Limits     | an autoregression's model, the pitch search's whitening and the warped analysis as measured |
 ///
-/// Its requirements, @reqref{CAT-PREWHITENING-KERNEL-001} to @reqref{CAT-PREWHITENING-KERNEL-005},
+/// Its requirements, @reqref{CAT-PREWHITENING-KERNEL-001} to @reqref{CAT-PREWHITENING-KERNEL-006},
 /// are in `requirements/prewhitening_kernel.sdoc`, its limits @reqref{CAT-PREWHITENING-KERNEL-001},
-/// @reqref{CAT-PREWHITENING-KERNEL-004} and @reqref{CAT-PREWHITENING-KERNEL-005}.
+/// @reqref{CAT-PREWHITENING-KERNEL-004} to @reqref{CAT-PREWHITENING-KERNEL-006}.
 //
 // Copyright 2026 Timothy Place
 
@@ -36,6 +38,7 @@
 #include <cstdint>
 
 #include "catenae/namespace.h"
+#include "catenae/sample_format.h"
 
 CATENAE_BEGIN_NAMESPACE
 
@@ -80,13 +83,24 @@ namespace detail {
     void prewhitening_warped_fit(const T* x, std::size_t n, std::size_t order, T ridge, T warping, T* a, T* r,
                                  T* scratch, T* first, T* second) noexcept;
 
-    /// The pitch search over n values whose plain model is `a` of `order`: their short-term
-    /// residual from rest into `residual`, then the lag from `shortest` to the lesser of `longest`
-    /// and n / 2 whose normalized correlation is the largest, kept where it passes `voicing`, its
-    /// gain the correlation over the lagged power, within `largest` either way. No search where n
-    /// is less than twice the shortest lag.
+    /// The pitch search's input: the short-term residual of n values whose plain model is `a` of
+    /// `order`, from rest, into `residual` and into the `bins` entries of `frame` as a real
+    /// transform reads them, entry j holding values 2j and 2j + 1, zero past n.
     template <typename T>
-    prewhitening_pitch<T> prewhitening_search(const T* x, std::size_t n, const T* a, std::size_t order, T* residual,
+    void prewhitening_correlation_frame(const T* x, std::size_t n, const T* a, std::size_t order, T* residual,
+                                        complex<T>* frame, std::size_t bins) noexcept;
+
+    /// Each of the `bins` bins of a spectrum its squared magnitude, real.
+    template <typename T>
+    void prewhitening_power(complex<T>* frame, std::size_t bins) noexcept;
+
+    /// The pitch search's choice over n residual values: the lag from `shortest` to the lesser of
+    /// `longest` and n / 2 whose normalized correlation is the largest, the shorter of a tie, kept
+    /// where it passes `voicing`, its gain the correlation over the lagged power, within `largest`
+    /// either way. The correlation at lag k is `scale` times value k of `correlation`, entry j
+    /// holding values 2j and 2j + 1. No search where n is less than twice the shortest lag.
+    template <typename T>
+    prewhitening_pitch<T> prewhitening_select(const T* residual, std::size_t n, const complex<T>* correlation, T scale,
                                               std::size_t shortest, std::size_t longest, T voicing, T largest) noexcept;
 
     /// The plain whitening filter over n inputs `stride` apart: out[i] = in[i] + the sum of a[j]
@@ -120,7 +134,10 @@ namespace detail {
     extern template void        prewhitening_fit<T>(const T*, std::size_t, std::size_t, T, T*, T*, T*) noexcept;       \
     extern template void        prewhitening_warped_fit<T>(const T*, std::size_t, std::size_t, T, T, T*, T*, T*, T*,   \
                                                            T*) noexcept;                                               \
-    extern template prewhitening_pitch<T> prewhitening_search<T>(const T*, std::size_t, const T*, std::size_t, T*,     \
+    extern template void        prewhitening_correlation_frame<T>(const T*, std::size_t, const T*, std::size_t, T*,    \
+                                                                  complex<T>*, std::size_t) noexcept;                  \
+    extern template void        prewhitening_power<T>(complex<T>*, std::size_t) noexcept;                              \
+    extern template prewhitening_pitch<T> prewhitening_select<T>(const T*, std::size_t, const complex<T>*, T,          \
                                                                  std::size_t, std::size_t, T, T) noexcept;             \
     extern template void                  prewhitening_filter<T>(const T*, std::size_t, T*, const T*, std::size_t, T*, \
                                                                  std::size_t) noexcept;                                \

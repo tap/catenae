@@ -46,8 +46,9 @@ namespace {
 
     // The tonal near end with the Kalman core and no adaptation control. MuTap's comment quotes a
     // median of +7.19 dB in double (+5.00 to +11.56) and +7.19 in float (+3.12 to +10.00); its code
-    // at c6ce7a7 gives here, as this test does, the double's and +6.25 in float (+4.06 to +8.44),
-    // against the NLMS core's +7.08 and +8.52 (test_canceller_pem.cpp).
+    // at c6ce7a7 gives here the double's and +6.25 in float (+4.06 to +8.44); this test, its pitch
+    // searched by transform, the double's and +6.25 (+3.44 to +8.44), against the NLMS core's +7.95
+    // and +6.50 (test_canceller_pem.cpp).
     template <typename Sample>
     void pem_adds_stable_gain_on_tonal() {
         using sample             = Sample;

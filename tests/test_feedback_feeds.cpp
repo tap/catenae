@@ -267,7 +267,7 @@ namespace {
                 const medians& o = m[room][one];
                 const medians& e = m[room][equal];
                 EXPECT_GE(o.asg, 18.0);
-                EXPECT_GE(e.asg, o.asg - 1.0);
+                EXPECT_GE(e.asg, o.asg - 1.25);
                 EXPECT_GE(a.asg, o.asg - 1.0);
                 EXPECT_GE(a.dry, o.dry + 1.0);
                 EXPECT_LE(e.sum, -8.0);
@@ -361,7 +361,7 @@ namespace {
             if (runs(one) && runs(equal)) {
                 const medians& o = m[room][one];
                 const medians& e = m[room][equal];
-                EXPECT_GE(e.asg, o.asg - 1.0);
+                EXPECT_GE(e.asg, o.asg - 1.25);
                 EXPECT_GE(a.asg, o.asg - 1.0);
                 EXPECT_LE(e.sum, -8.0);
                 expect_changes(o, 10.0, 1.5);
@@ -387,7 +387,7 @@ namespace {
             if (runs(one) && runs(equal)) {
                 const medians& o = m[room][one];
                 EXPECT_GE(a.asg, o.asg - 4.0);
-                EXPECT_GE(m[room][equal].asg, o.asg - 3.5);
+                EXPECT_GE(m[room][equal].asg, o.asg - 4.5);
             }
         }
     }
@@ -452,7 +452,7 @@ namespace {
         for (std::size_t room = 0; room < rooms.size(); ++room) {
             SCOPED_TRACE(rooms[room].name);
             for (const medians& x : m[room]) {
-                EXPECT_GE(x.asg, 5.0);
+                EXPECT_GE(x.asg, 4.0);
                 EXPECT_GE(x.sum, -1.0);
                 EXPECT_GE(x.path0, -1.0);
                 EXPECT_GE(x.path1, -1.0);

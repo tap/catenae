@@ -501,7 +501,7 @@ filter is the raw path's, and only its update sees the whitened pair.
 
 [REQUIREMENT]
 UID: CAT-CANCELLER-029
-TITLE: MuTap's prewhitened lines
+TITLE: The prewhitened lines
 KIND: Promise
 WHEN: >>>
 MuTap's fingerprint corpus runs through prewhitened cancellers given MuTap's numbers as tables, on
@@ -511,15 +511,18 @@ IPC scaling its step behind a plain predictor of order 12, a ridge of 1e-3 and a
 hop 128 with 8 partitions; and the Kalman core behind the warped predictor at hop 256.
 <<<
 THEN: >>>
-The first's residual, hop by hop, has the fingerprint of MuTap's own committed ``pem_afc``
-line, and the others' residual and estimate the fingerprints MuTap's classes give
-(``tests/support/canceller_fingerprints.h``, printed by ``docs/sketches/cancellers/oracle/scenes.sh``):
-in ``float`` on every target, in ``double`` where its arithmetic rounds correctly (x86-64, arm64,
-Apple's, Hexagon).
+The first's residual, hop by hop, has the fingerprint ``pem_afc`` of
+``tests/support/canceller_fingerprints.h``, catenae's own since the pitch search went by transform:
+until then it was MuTap's own committed ``pem_afc`` line, which that header's comment keeps. The
+others' residual and estimate have the fingerprints MuTap's classes give (printed by
+``docs/sketches/cancellers/oracle/scenes.sh``): in ``float`` on every target, in ``double`` where its
+arithmetic rounds correctly (x86-64, arm64, Apple's, Hexagon).
 <<<
 RATIONALE: >>>
-The arithmetic is MuTap's, the predictors' included, so its bits are. MuTap's committed line hashes
-its residual alone.
+The arithmetic is MuTap's, the predictors' included, but for the pitch search's, whose cross terms
+by transform differ from MuTap's direct sums in their last bits and a voiced window's gain with them
+(``docs/design/cancellers.md`` 10.1); the speech cascade voices no window of the corpus, so the
+second line is still MuTap's. MuTap's committed line hashes its residual alone.
 <<<
 
 [REQUIREMENT]
@@ -595,10 +598,10 @@ same canceller and the one without prewhitening converge on seeds 2, 12, 22, 32 
 <<<
 THEN: >>>
 It is stable 3 dB under the bound and 1 dB over it in every set, in either format, and adds a median
-of +8.52 dB in ``float`` (+4.48 to +11.99) and +7.08 in ``double`` (+3.90 to +8.23). Its path's
-misalignment is a median of +6.08 dB against +12.28 without prewhitening. The battery holds four
+of +6.50 dB in ``float`` (+4.19 to +8.52) and +7.95 in ``double`` (+3.90 to +9.68). Its path's
+misalignment is a median of +6.72 dB against +12.28 without prewhitening. The battery holds four
 sets stable at each gain and 3 dB of gain; the misalignment under 11 dB and 3 under the other's. Its
-canary, at set 0: +8.52 and +7.08 dB, stable at both.
+canary, at set 0: +4.19 and +7.95 dB, stable at both.
 <<<
 RATIONALE: >>>
 Prewhitening each side of the update by the near end's model removes the correlation the loop gives
@@ -614,8 +617,8 @@ The same canceller runs the same protocol on speech's envelope, on voiced speech
 on a white near end, in each seed set.
 <<<
 THEN: >>>
-It adds medians of +10.55 dB on speech's envelope (+4.19 to +15.75), +3.03 on voiced speech (+1.30
-to +3.61), stable 3 dB under the bound in every set, and +10.26 on white noise (+7.95 to +10.26). The
+It adds medians of +10.55 dB on speech's envelope (+4.19 to +15.75), +3.32 on voiced speech (+0.14
+to +4.48), stable 3 dB under the bound in every set, and +10.26 on white noise (+7.95 to +10.26). The
 battery holds 4, 0.5 with four sets stable, and 5.
 <<<
 RATIONALE: >>>
@@ -653,7 +656,7 @@ The NLMS canceller without prewhitening and ``pem_afc`` run 600 hops of the tona
 its bound, in each seed set, the IPC averaged over hops 100 to 599.
 <<<
 THEN: >>>
-The medians are 0.82 without prewhitening and 0.07 with it (MuTap measured 0.82 and 0.08). The
+The medians are 0.82 without prewhitening and 0.06 with it (MuTap measured 0.82 and 0.08). The
 battery holds 0.55, 0.25 and a gap of 0.3.
 <<<
 RATIONALE: >>>
@@ -671,10 +674,10 @@ hops 1500 to 1549, at its defaults and with its step scaled by the IPC and a tra
 in each seed set; the worst hop over the burst and the 100 hops after it read.
 <<<
 THEN: >>>
-Ungated the worst hop's RMS is a median of 26,888 in ``float`` and 38,575 in ``double``; gated 65.17
-and 60.59, the path moved by 0.70 and 1.23 dB, the gated loop under 1000 in 5 of 5 sets. The battery
+Ungated the worst hop's RMS is a median of 34,775 in ``float`` and 39,745 in ``double``; gated 65.18
+and 60.59, the path moved by 0.90 and 1.23 dB, the gated loop under 1000 in 5 of 5 sets. The battery
 holds the ungated over 3000, the gated under 1000 and a tenth of the ungated, the move under 4 dB
-and every set contained. Its canary, on the raw room at set 0: 64,636 and 59,979 ungated, 29.85 and
+and every set contained. Its canary, on the raw room at set 0: 68,329 and 65,886 ungated, 29.85 and
 25.02 gated.
 <<<
 RATIONALE: >>>
@@ -692,7 +695,7 @@ prewhitened protocol from the bound less 15 dB on the tonal near end, in either 
 speech's envelope, in each seed set.
 <<<
 THEN: >>>
-It adds medians of +6.25 dB in ``float`` (+4.06 to +8.44) and +7.19 in ``double`` (+5.00 to +11.56) on
+It adds medians of +6.25 dB in ``float`` (+3.44 to +8.44) and +7.19 in ``double`` (+5.00 to +11.56) on
 the tonal near end, and +21.56 on speech's envelope (+20.31 to +24.38), near the probe's ceiling of
 +25. The battery holds 3 and 15 dB; its canary, at set 0, +6.25 and +11.56 against 2.
 <<<
@@ -907,11 +910,12 @@ the voiced near end with the backing track, a held note, and a walk that swaps t
 <<<
 THEN: >>>
 The median time A' first falls below -20 dB is within 1 s, each seed's at 0.557 to 0.580 s in the
-studio and 0.433 to 0.461 s in the cabin, MuTap's to the millisecond in both formats. On the held note A' stays above
--20 dB on every seed for 3 s, its lowest -11.25 to -11.93 dB, within 0.72 dB of MuTap's. The hop
-median of D stays below -0.5 dB from 2 s to the swap, at most -0.927 and -1.555 dB in ``float``
+studio and 0.433 to 0.461 s in the cabin, MuTap's to the millisecond in both formats but at the first
+seed in the studio in ``float``, 0.580 s where MuTap's is 0.572. On the held note A' stays above
+-20 dB on every seed for 3 s, its lowest -11.31 to -11.93 dB, within 0.72 dB of MuTap's. The hop
+median of D stays below -0.5 dB from 2 s to the swap, at most -1.097 and -1.595 dB in ``float``
 (MuTap's -1.021 and -1.693) and -1.105 and -1.742 dB in ``double``, MuTap's, and rises past it within
-32 hops of the swap: 17 and 8 hops in ``float``, 12 and 9 in ``double``.
+32 hops of the swap: 12 and 10 hops in ``float``, 12 and 9 in ``double``.
 <<<
 RATIONALE: >>>
 A' and D are what the guard reads: a held note must not pass for convergence, and a moved path must

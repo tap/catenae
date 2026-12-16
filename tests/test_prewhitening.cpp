@@ -23,8 +23,12 @@
 #include <gtest/gtest.h>
 
 #include "cancellers/closed_loop.h"
+#include "cancellers/direct_pitch.h"
+#include "cancellers/itu_signals.h"
 #include "cancellers/portable_random.h"
+#include "catenae/detail/pitch_search.h"
 #include "catenae/detail/prewhitening_kernel.h"
+#include "catenae/fft.h"
 
 namespace {
 
@@ -82,6 +86,28 @@ namespace {
     }
 
 
+    /// The pitch search's transform length at MuTap's window of 1024 and lags to 400: 2048.
+    constexpr std::size_t k_pitch_length = cd::pitch_transform_length(1024, 400);
+
+    /// What the search by transform takes beside the window: the residual, the frame and the
+    /// engine's scratch.
+    template <typename T>
+    struct pitch_buffers {
+        std::vector<T>                   residual = std::vector<T>(1024);
+        std::vector<catenae::complex<T>> frame    = std::vector<catenae::complex<T>>(k_pitch_length / 2 + 1);
+        std::vector<typename catenae::fft_plan<T>::scratch_type> scratch =
+            std::vector<typename catenae::fft_plan<T>::scratch_type>(
+                std::max<std::size_t>(1, catenae::fft_scratch_size<T>(k_pitch_length)));
+    };
+
+    /// The search by transform over n values of x whose plain model is `a` of order 16, at MuTap's
+    /// lags from 32 to 400, a voicing of 0.3 and a largest gain of 0.9.
+    template <typename T>
+    cd::prewhitening_pitch<T> transform_pitch(const T* x, std::size_t n, const T* a, pitch_buffers<T>& b) {
+        return cd::prewhitening_search<T, k_pitch_length>(x, n, a, 16, b.residual.data(), b.frame.data(),
+                                                          b.scratch.data(), 32, 400, T(0.3), T(0.9));
+    }
+
     /// The speech prewhitening at MuTap's defaults, fitted to a window: its model and its pitch.
     struct speech_model {
         std::vector<double>            a;
@@ -89,9 +115,9 @@ namespace {
     };
 
     speech_model speech_fit(const double* x, std::size_t n) {
-        speech_model        m{plain_model(x, n, 16, 1e-4), {0u, 0.0}};
-        std::vector<double> residual(n);
-        m.pitch = cd::prewhitening_search(x, n, m.a.data(), 16, residual.data(), 32, 400, 0.3, 0.9);
+        speech_model          m{plain_model(x, n, 16, 1e-4), {0u, 0.0}};
+        pitch_buffers<double> b;
+        m.pitch = transform_pitch(x, n, m.a.data(), b);
         return m;
     }
 
@@ -325,6 +351,128 @@ namespace {
             ASSERT_DOUBLE_EQ(blk[i], one[i]) << "sample " << i;
         }
     }
+
+    // ------------------------------------------- the search by transform against the direct sums
+
+    /// What the two searches decided over a material's windows of 1024, the direct search on the
+    /// residual the transform's wrote.
+    struct pitch_tally {
+        std::size_t voiced   = 0; ///< windows the direct search voices
+        std::size_t agree    = 0; ///< of those, the transform's voices too, its lag within one
+        std::size_t exact    = 0; ///< of those, at the same lag
+        std::size_t unvoiced = 0; ///< windows the direct search does not voice
+        std::size_t false_on = 0; ///< of those, the transform's voices
+
+        void add(const pitch_tally& t) {
+            voiced += t.voiced;
+            agree += t.agree;
+            exact += t.exact;
+            unvoiced += t.unvoiced;
+            false_on += t.false_on;
+        }
+    };
+
+    template <typename T>
+    pitch_tally tally_windows(const std::vector<T>& x, std::size_t hop, std::size_t most) {
+        pitch_tally      t;
+        pitch_buffers<T> b;
+        std::size_t      count = 0;
+        for (std::size_t start = 0; start + 1024 <= x.size() && count < most; start += hop, ++count) {
+            const T* const                   w    = &x[start];
+            const std::vector<T>             a    = plain_model(w, 1024, 16, T(1e-4));
+            const cd::prewhitening_pitch<T>  fast = transform_pitch(w, 1024, a.data(), b);
+            const cn::direct_pitch_result<T> slow = cn::direct_pitch(b.residual.data(), 1024, 32, 400, T(0.3), T(0.9));
+            if (slow.lag != 0) {
+                ++t.voiced;
+                const std::uint32_t apart = fast.lag > slow.lag ? fast.lag - slow.lag : slow.lag - fast.lag;
+                t.agree += (fast.lag != 0 && apart <= 1) ? 1u : 0u;
+                t.exact += fast.lag == slow.lag ? 1u : 0u;
+            }
+            else {
+                ++t.unvoiced;
+                t.false_on += fast.lag != 0 ? 1u : 0u;
+            }
+        }
+        return t;
+    }
+
+    void print_tally(const char* format, const char* material, const pitch_tally& t) {
+        std::printf("[ pitch ] %s %-22s voiced %4zu agree %4zu exact %4zu unvoiced %4zu false %3zu\n", format, material,
+                    t.voiced, t.agree, t.exact, t.unvoiced, t.false_on);
+    }
+
+    /// x plus `gain` times noise, each of unit RMS.
+    template <typename T>
+    std::vector<T> plus_noise(std::vector<T> x, const std::vector<T>& noise, double gain) {
+        for (std::size_t i = 0; i < x.size(); ++i) {
+            x[i] = static_cast<T>(static_cast<double>(x[i]) + gain * static_cast<double>(noise[i]));
+        }
+        return x;
+    }
+
+    /// MuTap's criteria for the change (its production-readiness plan, M3b) over the battery's
+    /// materials, every 64th window of 1024 frames: voiced speech at five periods from 64 to 379,
+    /// clean and under white noise from 20 dB below it to 3 dB below, which brings the windows to
+    /// the voicing threshold, the music, the speech-like autoregression, the tone and noise, and
+    /// P.501's composite source signal at 48 kHz. `most` windows of each.
+    template <typename T>
+    pitch_tally pitch_criteria(const char* format, std::size_t most) {
+        constexpr std::size_t n           = 16384;
+        const std::size_t     periods[]   = {64, 101, 160, 233, 379};
+        const double          gains[]     = {0.0, 0.1, 0.2, 0.3, 0.45, 0.7};
+        const char* const     gain_name[] = {"clean", "SNR 20 dB", "SNR 14 dB", "SNR 10 dB", "SNR 7 dB", "SNR 3 dB"};
+        pitch_tally           total;
+        unsigned              seed = 11;
+        char                  name[64];
+        for (const std::size_t period : periods) {
+            for (std::size_t g = 0; g < 6; ++g, ++seed) {
+                const std::vector<T> x = plus_noise(cn::voiced_near_end<T>(n, seed, period),
+                                                    cn::white_near_end<T>(n, seed + 1000u), gains[g]);
+                const pitch_tally    t = tally_windows(x, 64, most);
+                std::snprintf(name, sizeof(name), "voiced %zu %s", period, gain_name[g]);
+                print_tally(format, name, t);
+                total.add(t);
+            }
+        }
+        const std::vector<T> others[]     = {cn::music_near_end<T>(n, 7), cn::ar_near_end<T>(n, 7),
+                                             cn::tonal_near_end<T>(n, 7), cn::white_near_end<T>(n, 8)};
+        const char* const    other_name[] = {"music", "speech-like", "tone", "white"};
+        for (std::size_t i = 0; i < 4; ++i) {
+            const pitch_tally t = tally_windows(others[i], 64, most);
+            print_tally(format, other_name[i], t);
+            total.add(t);
+        }
+        const std::vector<double> css = cn::itu::make_css_at(cn::itu::css_config{}, 48000.0);
+        const std::vector<T>      css_t(css.begin(), css.end());
+        const pitch_tally         t = tally_windows(css_t, 64, most * 4);
+        print_tally(format, "P.501 CSS", t);
+        total.add(t);
+        print_tally(format, "all", total);
+        return total;
+    }
+
+    template <typename T>
+    void expect_pitch_criteria(const char* format, std::size_t most) {
+        const pitch_tally t = pitch_criteria<T>(format, most);
+        EXPECT_GT(t.voiced, 0u);
+        EXPECT_GT(t.unvoiced, 0u);
+        EXPECT_GE(100.0 * static_cast<double>(t.agree), 99.0 * static_cast<double>(t.voiced))
+            << "the direct search's lag within one, voiced, on 99 % of the windows it voices";
+        EXPECT_LE(1000.0 * static_cast<double>(t.false_on), 5.0 * static_cast<double>(t.unvoiced))
+            << "voiced on 0.5 % at most of the windows it does not";
+    }
+
+#if !defined(CATENAE_TEST_EMULATED)
+    // @relation(CAT-PREWHITENING-KERNEL-006, scope=function)
+    TEST(prewhitening_search, AgreesWithTheDirectSumsInDouble) {
+        expect_pitch_criteria<double>("double", 1000);
+    }
+
+    // @relation(CAT-PREWHITENING-KERNEL-006, scope=function)
+    TEST(prewhitening_search, AgreesWithTheDirectSumsInFloat) {
+        expect_pitch_criteria<float>("float ", 1000);
+    }
+#endif
 
     // ------------------------------------------------------------------------- the warped model
 

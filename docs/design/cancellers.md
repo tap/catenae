@@ -1386,11 +1386,12 @@ and the tests' comments quote both. Where it differs from the above:*
   other long checks run on the hosts and under QEMU on the M55's legs alone, as choice Q words it
   (the maintainer's choice of 2026-12-11). 12.1 had put Hexagon with the legs that run every long
   check, and under qemu-hexagon a check takes about 300 times the host's time
-  (`canceller_prewhitening_formats.MutapsPemAfcLines`, 0.37 s by `ctest --test-dir build -R
-  '^(canceller|prewhitening)'` and 110 s in Hexagon's job of CI run 48667154189), so 12.3's
-  closed-loop and echo canaries needed 330 to 780 s each there, past CTest's 300, where `main`'s
-  Hexagon job already took 93 to 108 of its 120 minutes. Built in Hexagon's configuration on the
-  host (`-DCMAKE_CXX_FLAGS=-DCATENAE_TEST_EMULATED=1`), the image runs 122 tests in 1.5 s.*
+  (`canceller_prewhitening_formats.MutapsPemAfcLines`, named `ItWritesItsPrewhitenedLines` since
+  12.8, 0.37 s by `ctest --test-dir build -R '^(canceller|prewhitening)'` and 110 s in Hexagon's
+  job of CI run 48667154189), so 12.3's closed-loop and echo canaries needed 330 to 780 s each
+  there, past CTest's 300, where `main`'s Hexagon job already took 93 to 108 of its 120 minutes.
+  Built in Hexagon's configuration on the host (`-DCMAKE_CXX_FLAGS=-DCATENAE_TEST_EMULATED=1`), the
+  image runs 122 tests in 1.5 s.*
 
 ### 12.4 `feedback_loop` and the guard
 
@@ -1841,6 +1842,44 @@ rescue's count or time moving. A tone's residual from 10 s moved most, -113.61 t
 most, the return loss by 0.5 s after double talk at 16 kHz (`build/tests/catenae_tests_suppressor`
 and `build-claims/tests/catenae_tests_echo_claims` at each commit print them). The requirements carry
 the new figures.*
+
+*The pitch search by transform (10.1) is written. A window's cross terms at the 369 lags are the
+autocorrelation of its residual, which one real transform of the window padded to 2,048 frames gives
+at once (`detail/pitch_search.h`, its correlations and selection in `src/prewhitening.cpp`), where
+MuTap's direct sums took a dot product of up to 1,024 frames at each lag; the direct search stays in
+the battery as its oracle (`tests/support/cancellers/direct_pitch.h`). On MuTap's own criteria for the
+change, 9,229 windows of which the direct sums voice 2,731, the two agree in `double` on every window,
+and in `float` on 2,728 of the voiced and on all but two of the rest (CAT-PREWHITENING-KERNEL-006). On
+the M33 the search's share of `canceller_speech_f32`, its count less `canceller_lpc_f32`'s, fell from
+101,397,915 instructions to 12,441,076, 8.15 times fewer (109,010,958 and 7,613,043 before, 20,054,117
+and 7,613,041 after: `scripts/icount.py --key m33 --report-only --prefix catenae_icount_canceller_`
+over a Release tree of each commit built for the M33 with the bench on), and the feedback claims
+took 35 min 37 s of processor time on x86-64 where they had taken 82 min 38 s. In `double` the
+transform's correlations differ from the sums in their last bits, and the speech prewhitening reaches
+nearly every loop the battery closes, so MuTap's `pem_afc` line is now a pin of its own
+(CAT-CANCELLER-029) and the loop's figures moved, each by whole steps of its bisection of the stable
+gain.*
+
+*Paired on one host, x86-64 Linux with GCC 13, `afd4027` against the change, the feedback claims'
+five seed sets the same in each (`docs/sketches/cancellers/pitch/paired.py`): of their 775 stable
+gains, 155 rows of five, 636 did not move, 79 rose and 60 fell, the median difference 0.00 dB, the
+mean -0.008, the range -5.49 to +5.00; 8 rows' median difference is below -0.5 dB and 10 above +0.5,
+all among the several feeds' rows and the prewhitened NLMS core's tonal row. The guard's A' on a held
+note moved by -0.378 to +0.446 dB over its twelve values, the median 0.000, and D's largest before a
+swap in `float` from -0.927 to -1.097 and from -1.555 to -1.595 dB, `double`'s not moving. The cabin's
+loop now gives MuTap's medians to the digit, +19.80 and +16.29 dB where it gave +19.45 and +15.94; the
+two microphones are forced alone 7 times of 8 with 1 howl hop, MuTap's figures, where they were 6 and
+0; and at the canceller's limit - 6 dB one walk of 12 ducks, where none did. Four gates that 12.6 set
+from its own figures failed, each where one median rose as another fell: two alike feeds under one
+feed on speech in the cabin, the Kalman core's +20.95 dB against +22.03 where it was +21.67 against
++21.31, and the coupled core's +20.95 against +22.03 where it was +20.95 against +21.31, each gate 1
+dB; the coupled core's two alike on the held note in MuTap's rooms, +13.77 against +17.72 where it was
++13.41 against +16.64, its gate 3.5 dB; and the NLMS core's two apart on the held note in MuTap's
+rooms, +4.42 where it was +6.58, its gate 5 dB. By the maintainer's choice of 2026-12-16 the
+transform search stands and the four gates are restated at what the battery prints, 1.25, 1.25 and
+4.5 dB and over 4 dB: the paired comparison shows the change moving the loop's figures by the loop's
+own sensitivity, both ways. The figures 12.3 to 12.6 give were measured with the direct search; the
+requirements carry the transform's.*
 
 ### 12.9 The harness and the pages
 

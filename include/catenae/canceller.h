@@ -80,6 +80,7 @@
 
 #include "catenae/canceller_design.h"
 #include "catenae/detail/canceller_kernel.h"
+#include "catenae/detail/pitch_search.h"
 #include "catenae/detail/prewhitening_kernel.h"
 #include "catenae/fft.h"
 #include "catenae/howl_guard.h"
@@ -146,9 +147,10 @@ namespace detail {
     struct canceller_shadow<C, R, 0, Bins> {};
 
     /// What a prewhitened canceller's call needs beside the core's: a reference's prewhitened
-    /// hop and the microphone's, the model's coefficients and its fit's sums, and the pitch
-    /// search's or the warped analysis's passes.
-    template <typename R, std::size_t Hop, std::size_t Coefficients, std::size_t First, std::size_t Second>
+    /// hop and the microphone's, the model's coefficients and its fit's sums, the pitch search's
+    /// residual and transform or the warped analysis's passes.
+    template <typename R, typename C, std::size_t Hop, std::size_t Coefficients, std::size_t First, std::size_t Second,
+              std::size_t Bins>
     struct canceller_whitening {
         std::array<R, Hop>          whitened;     ///< a reference's prewhitened hop
         std::array<R, Hop>          desired;      ///< the microphone's
@@ -157,6 +159,7 @@ namespace detail {
         std::array<R, Coefficients> levinson;     ///< the recursion's scratch
         std::array<R, First>        first;        ///< the short-term residual, or the warped analysis's pass
         std::array<R, Second>       second;       ///< the warped analysis's other pass
+        std::array<C, Bins>         spectrum;     ///< the pitch search's transform
     };
 
     /// Nothing, without prewhitening.
@@ -242,15 +245,15 @@ class canceller {
     using value_type   = storage_t<S>;
     using complex_type = complex<real>;
 
-    static constexpr std::size_t k_in      = Refs + Mics;       // channels in
-    static constexpr std::size_t k_out     = Refs + 2 * Mics;   // channels out
-    static constexpr std::size_t k_bins    = Hop + 1;           // a spectrum's
-    static constexpr std::size_t k_half    = Hop / 2;           // a frame's complex values per hop
-    static constexpr std::size_t k_cells   = Refs * Partitions; // a microphone's filter's partitions
-    static constexpr std::size_t k_shadows = Refs * ShadowPartitions;
-    static constexpr std::size_t k_scratch = fft_scratch_size<real>(2 * Hop);
-    static constexpr bool        k_kalman  = detail::canceller_is_kalman<Core>::value; // else NLMS
-    static constexpr bool        k_coupled = std::is_same<Core, coupled_kalman>::value && Refs >= 2;
+    static constexpr std::size_t k_in          = Refs + Mics;       // channels in
+    static constexpr std::size_t k_out         = Refs + 2 * Mics;   // channels out
+    static constexpr std::size_t k_bins        = Hop + 1;           // a spectrum's
+    static constexpr std::size_t k_half        = Hop / 2;           // a frame's complex values per hop
+    static constexpr std::size_t k_cells       = Refs * Partitions; // a microphone's filter's partitions
+    static constexpr std::size_t k_shadows     = Refs * ShadowPartitions;
+    static constexpr std::size_t k_hop_scratch = fft_scratch_size<real>(2 * Hop);          // a hop's transforms'
+    static constexpr bool        k_kalman      = detail::canceller_is_kalman<Core>::value; // else NLMS
+    static constexpr bool        k_coupled     = std::is_same<Core, coupled_kalman>::value && Refs >= 2;
 
     // The prewhitening: its kind and storage. With it each microphone adapts on a ring of its
     // own, so a statistic of the ring the core reads is kept per microphone.
@@ -264,6 +267,16 @@ class canceller {
     static constexpr std::size_t k_order    = k_whitened ? whitening_traits::k_order : 1;
     static constexpr std::size_t k_window   = k_whitened ? whitening_traits::k_window : 1;
     static constexpr std::size_t k_lag      = k_speech ? whitening_traits::k_max_lag : 1;
+
+    // The pitch search's transforms: a power of two past the window and its longest lag, and the
+    // workspace's scratch the larger of theirs and a hop's.
+    static constexpr std::size_t k_pitch_length  = k_speech ? detail::pitch_transform_length(k_window, k_lag) : 32;
+    static constexpr std::size_t k_pitch_bins    = k_speech ? k_pitch_length / 2 + 1 : 1;
+    static constexpr std::size_t k_pitch_scratch = k_speech ? fft_scratch_size<real>(k_pitch_length) : 0;
+    static constexpr std::size_t k_scratch       = k_pitch_scratch > k_hop_scratch ? k_pitch_scratch : k_hop_scratch;
+    static_assert(!k_speech || fft_accepts_constant<real>(k_pitch_length),
+                  "catenae: a speech prewhitening's pitch search transforms the window and its longest lag, "
+                  "padded to a power of two this build's FFT takes");
 
     // What each core keeps, none of the other's, and what prewhitening keeps: an array one does not
     // use holds one value, since a zero-length array is no plain member on every library (the
@@ -282,11 +295,11 @@ class canceller {
     static constexpr std::size_t k_history      = k_whitened ? Mics * k_streams * k_order : 1;
     static constexpr std::size_t k_pitch_ring   = k_speech ? Mics * k_streams * k_lag : 1;
     static constexpr std::size_t k_pitch_at     = k_speech ? Mics * k_streams : 1;
-    using whitening_type =
-        std::conditional_t<k_whitened,
-                           detail::canceller_whitening<real, Hop, k_order + 1, (k_speech || k_warped) ? k_window : 1,
-                                                       k_warped ? k_window : 1>,
-                           detail::canceller_no_whitening>;
+    using whitening_type                        = std::conditional_t<
+                               k_whitened,
+                               detail::canceller_whitening<real, complex_type, Hop, k_order + 1, (k_speech || k_warped) ? k_window : 1,
+                                    k_warped ? k_window : 1, k_pitch_bins>,
+                               detail::canceller_no_whitening>;
 
   public:
     static constexpr ratio       rate_ratio{1, 1};                                      ///< 1:1
@@ -570,8 +583,9 @@ class canceller {
     static void forward(complex_type* frame, workspace& ws) noexcept {
         constexpr auto                   plan = fft_plan<real>::template of<2 * Hop>();
         const span<complex_type, k_bins> bins(frame, k_bins);
-        if constexpr (k_scratch > 0) {
-            plan.forward(bins, span<typename fft_plan<real>::scratch_type, k_scratch>(ws.scratch));
+        if constexpr (k_hop_scratch > 0) {
+            plan.forward(bins,
+                         span<typename fft_plan<real>::scratch_type, k_hop_scratch>(ws.scratch.data(), k_hop_scratch));
         }
         else {
             static_cast<void>(ws);
@@ -594,8 +608,9 @@ class canceller {
             frame[k].im = -frame[k].im;
         }
         int e = 0;
-        if constexpr (k_scratch > 0) {
-            e = plan.inverse(ws.frame, ws.scratch);
+        if constexpr (k_hop_scratch > 0) {
+            e = plan.inverse(
+                ws.frame, span<typename fft_plan<real>::scratch_type, k_hop_scratch>(ws.scratch.data(), k_hop_scratch));
         }
         else {
             e = plan.inverse(ws.frame);
@@ -1096,8 +1111,13 @@ class canceller {
             detail::prewhitening_fit(window, n, p.order, p.ridge, wh.coefficients.data(), wh.correlation.data(),
                                      wh.levinson.data());
             if constexpr (k_speech) {
-                pitch = detail::prewhitening_search(window, n, wh.coefficients.data(), p.order, wh.first.data(),
-                                                    p.shortest_lag, p.longest_lag, p.voicing, p.largest_gain);
+                typename fft_plan<real>::scratch_type* scratch = nullptr;
+                if constexpr (k_scratch > 0) {
+                    scratch = ws.scratch.data();
+                }
+                pitch = detail::prewhitening_search<real, k_pitch_length>(
+                    window, n, wh.coefficients.data(), p.order, wh.first.data(), wh.spectrum.data(), scratch,
+                    p.shortest_lag, p.longest_lag, p.voicing, p.largest_gain);
             }
         }
         return pitch;

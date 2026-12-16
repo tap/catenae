@@ -869,8 +869,9 @@ namespace {
 
 
     // MuTap's row, 6 dB over the canceller's limit: guarded 0 howl hops in both rows; the
-    // unguarded voiced+aux twins howled in 3 of 6 runs (575 hops), the voiced in 0 of 6. Here the
-    // same: 3 of 6 and 575 hops, each within the first second.
+    // unguarded voiced+aux twins howled in 3 of 6 runs (575 hops), the voiced in 0 of 6. Here 3 of 6
+    // and 685 hops, where before the pitch search by transform it was MuTap's, each within the first
+    // second.
     void cold_start_above_the_canceller_limit() {
         cold_spec c;
         c.rooms         = {"cabin", "mt5"};
@@ -1208,9 +1209,10 @@ namespace {
 
 
     // The canary, cabin, voiced+aux, seed 41, 6 dB over the canceller's limit: 3 s guarded with 0
-    // howl hops, and its unguarded twin 1.5 s, which howls 587 hops; over the claim's 20 s, its
-    // 504 hops fall between 0.12 and 0.95 s. A run's singer is scaled over its whole length, as
-    // MuTap's is, so a canary's shorter run hears it a little louder or softer than the claim's.
+    // howl hops, and its unguarded twin 1.5 s, which howls 581 hops; when its length was chosen, over
+    // the claim's 20 s its 504 hops fell between 0.12 and 0.95 s. A run's singer is scaled over its
+    // whole length, as MuTap's is, so a canary's shorter run hears it a little louder or softer than
+    // the claim's.
     void cold_start_above_the_canceller_limit() {
         cold_spec c;
         c.rooms            = {"cabin"};
@@ -1267,8 +1269,8 @@ namespace {
 
 
     // The canary, rehearsal to hall, seed 1, at the canceller's limit + 6 dB: 13 s guarded with 0
-    // howl hops after the walk, and its unguarded twin 10.5 s, which howls 6,162 hops before the
-    // walk and 374 in the half second after it.
+    // howl hops after the walk, and its unguarded twin 10.5 s, which howls 6,165 hops before the
+    // walk and 375 in the half second after it.
     void late_howl_after_a_walk_is_caught() {
         std::vector<walk_stats> ug;
         walk_spec               w;
@@ -1298,7 +1300,7 @@ namespace {
     }
 
 
-    // The canary, cabin, seed 1, 29 s, a second past the gap: A' peaks at -15.24 dB in it, where
+    // The canary, cabin, seed 1, 29 s, a second past the gap: A' peaks at -15.33 dB in it, where
     // MuTap's median peak is -15.21, so no restart, and the singer returns at +3.90 dB (MuTap's
     // +3.91) with 0 howl hops.
     void song_gap_does_not_restart() {
@@ -1343,8 +1345,8 @@ namespace {
     }
 
 
-    // The canary, cabin, voiced+aux, seed 1, 35 s: the soundcheck reads D's median at -8.25 dB and
-    // A''s at -27.75 dB, so d_db -4.25 and a_db -24.75, within MuTap's ranges, with no duck after it.
+    // The canary, cabin, voiced+aux, seed 1, 35 s: the soundcheck reads D's median at -8.35 dB and
+    // A''s at -27.85 dB, so d_db -4.35 and a_db -24.85, within MuTap's ranges, with no duck after it.
     void soundcheck_calibration_on_stable_material() {
         cal_live_stats st;
         st.label                = "cabin voiced+aux";

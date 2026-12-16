@@ -53,8 +53,9 @@ namespace {
     // The mirror of the baseline: where the canceller without prewhitening howls far under the open
     // loop's bound, the prewhitened one is stable there and over it, and adds stable gain. MuTap's
     // comment quotes stability at the bound less 3 dB and plus 1 in 5 of 5 sets in both formats and
-    // an ASG median of +9.39 dB in double and +7.08 in float; its code at c6ce7a7 gives here, as this
-    // test does, the same stability and medians of +7.08 in double and +8.52 in float.
+    // an ASG median of +9.39 dB in double and +7.08 in float; its code at c6ce7a7 gives here the same
+    // stability and medians of +7.08 in double and +8.52 in float, and this test, its pitch searched
+    // by transform, the same stability and +7.95 and +6.50.
     template <typename Sample>
     void stabilizes_tonal_near_end_where_naive_howls() {
         using sample               = Sample;
@@ -79,7 +80,8 @@ namespace {
 
     // At a fixed gain on the same material, the prewhitened estimate is clearly less biased than
     // the naive one, medians over the seeds 2, 12, 22, 32 and 42. MuTap's comment quotes +5.91 dB
-    // against +13.38; its code at c6ce7a7 gives here, as this test does, +6.08 against +12.28.
+    // against +13.38; its code at c6ce7a7 gives here +6.08 against +12.28, and this test, its pitch
+    // searched by transform, +6.72 against +12.28.
     // @relation(CAT-CANCELLER-033, scope=function)
     TEST(canceller_pem, ReducesTonalBiasVersusNaive) {
         const auto          path     = cn::test_room<double>(true);
@@ -117,8 +119,9 @@ namespace {
 
     // Voiced speech, periodic in its pitch: the case the long-term stage is for, where the naive
     // canceller howls. MuTap's comment quotes stability at the bound less 3 dB in 5 of 5 sets and
-    // an ASG median of +3.90 dB (+1.88 to +5.92); its code at c6ce7a7 gives here, as this test does,
-    // the same stability and +3.03 (+1.30 to +3.61).
+    // an ASG median of +3.90 dB (+1.88 to +5.92); its code at c6ce7a7 gives here the same stability
+    // and +3.03 (+1.30 to +3.61), and this test, its pitch searched by transform, the same stability
+    // and +3.32 (+0.14 to +4.48).
     // @relation(CAT-CANCELLER-034, scope=function)
     TEST(canceller_pem, AddsStableGainOnVoicedNearEnd) {
         const auto          path   = cn::test_room<double>(true);
@@ -210,7 +213,8 @@ namespace {
 
     // The canary, on the band-limited room, set 0: MuTap's comment quotes an ASG of +5.05 dB in
     // float and +9.97 in double, stable at the bound less 3 dB and plus 1; its code at c6ce7a7 gives
-    // here, as this canary does, +8.52 and +7.08, stable at both.
+    // here +8.52 and +7.08, stable at both, and this canary, its pitch searched by transform, +4.19
+    // and +7.95, stable at both.
     template <typename Sample>
     void stabilizes_tonal_near_end_where_naive_howls() {
         using sample        = Sample;

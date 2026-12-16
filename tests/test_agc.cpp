@@ -26,14 +26,86 @@
 #include "catenae/agc.h"
 #include "catenae/biquad.h"
 #include "catenae/chain.h"
+#include "catenae/config.h"
 #include "catenae/gain.h"
 #include "catenae/loudness_design.h"
 #include "catenae/loudness_meter.h"
 #include "catenae/mix.h"
-#include "catenae_fixtures/stages.h"
+#include "catenae/one_to_one.h"
+#include "catenae/table_view.h"
 #include "catenae_test/check_trap.h"
 #include "catenae_test/harness.h"
 #include "leveling.h"
+
+namespace {
+
+    /// A 1:1 stage that copies its input and returns one frame fewer than it read: its count
+    /// breaks its own contract, so that a leveler weighted by it can be seen to check.
+    template <std::size_t Ch>
+    class short_writer : public catenae::one_to_one_immediate {
+      public:
+        using input_port                    = catenae::port<float, Ch>;
+        using output_port                   = catenae::port<float, Ch>;
+        static constexpr bool is_in_place   = true;
+        static constexpr bool rests_at_zero = true;
+
+        struct state {};
+
+        using workspace = catenae::no_workspace;
+
+        std::size_t run(state&, workspace&, catenae::span<const float> in, catenae::span<float> out) const noexcept {
+            for (std::size_t i = 0; i < in.size(); ++i) {
+                out[i] = in[i];
+            }
+            const std::size_t frames = in.size() / Ch;
+            return frames == 0 ? 0 : frames - 1;
+        }
+    };
+
+    /// A 1:1 stage, channel c times level c of a table it holds by view: a weighting that says
+    /// it holds one.
+    template <std::size_t Ch>
+    class viewing_gain : public catenae::one_to_one_immediate {
+      public:
+        using input_port                    = catenae::port<float, Ch>;
+        using output_port                   = catenae::port<float, Ch>;
+        static constexpr bool is_in_place   = true;
+        static constexpr bool rests_at_zero = true;
+
+        struct state {};
+
+        using workspace = catenae::no_workspace;
+
+        explicit constexpr viewing_gain(catenae::table_view<float, Ch> levels) noexcept
+        : m_levels(levels) {}
+
+        std::size_t run(state&, workspace&, catenae::span<const float> in, catenae::span<float> out) const noexcept {
+            for (std::size_t i = 0; i < in.size(); ++i) {
+                out[i] = in[i] * m_levels[i % Ch];
+            }
+            return in.size() / Ch;
+        }
+
+      private:
+        catenae::table_view<float, Ch> m_levels;
+    };
+
+} // namespace
+
+
+namespace catenae {
+
+    template <std::size_t Ch>
+    struct is_stage<short_writer<Ch>> : std::true_type {};
+
+    template <std::size_t Ch>
+    struct is_stage<viewing_gain<Ch>> : std::true_type {};
+
+    template <std::size_t Ch>
+    struct holds_view<viewing_gain<Ch>> : std::true_type {};
+
+} // namespace catenae
+
 
 namespace {
 
@@ -1053,12 +1125,12 @@ namespace {
         EXPECT_EQ(stage->run(st, ws, catenae::span<const float>(buffer.data(), 32),
                              catenae::span<float>(buffer.data() + 32, 32)),
                   16u);
-        using broken_t = catenae::agc<float, 2, catenae_fixtures::short_writer<2>>;
-        const broken_t               broken(stage->design(), catenae_fixtures::short_writer<2>{});
+        using broken_t = catenae::agc<float, 2, short_writer<2>>;
+        const broken_t               broken(stage->design(), short_writer<2>{});
         typename broken_t::state     bst;
         typename broken_t::workspace bws{};
         broken.reset(bst);
-        if constexpr (catenae::detail::k_audit_level) {
+        if constexpr (CATENAE_CHECKS == CATENAE_CHECKS_AUDIT) {
             CATENAE_EXPECT_CHECK(catenae::check::index_out_of_range,
                                  static_cast<void>(stage->run(st, ws, catenae::span<const float>(buffer.data(), 32),
                                                               catenae::span<float>(buffer.data() + 32, 16))));
@@ -1102,7 +1174,7 @@ namespace {
         EXPECT_FALSE((catenae::is_chain<catenae::agc<float, 2>>::value));
         EXPECT_FALSE((catenae::holds_view<catenae::agc<float, 2, bq>>::value));
         EXPECT_FALSE((catenae::is_chain<catenae::agc<float, 2, bq>>::value));
-        using viewing = catenae_fixtures::table_gain<2>;
+        using viewing = viewing_gain<2>;
         EXPECT_TRUE((catenae::holds_view<catenae::agc<float, 2, viewing>>::value));
         EXPECT_FALSE((catenae::is_chain<catenae::agc<float, 2, viewing>>::value));
         const auto strip      = catenae::chain(k_weighting_stereo<float>()) | catenae::gain<float, 2>{1.0f, 0};

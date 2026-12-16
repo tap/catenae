@@ -139,8 +139,7 @@ namespace {
     }
 
 
-    // @relation(CAT-DELAY-LINE-004, scope=function)
-    // @relation(CAT-DELAY-LINE-005, scope=function)
+    // @relation(CAT-DELAY-LINE-004, CAT-DELAY-LINE-005, scope=function)
     TYPED_TEST(delay_line_typed, TheWeightsAreEachReadsDefinition) {
         using sample      = TypeParam;
         const double each = std::is_same<sample, float>::value ? 4.0e-7 : 2.0e-15;
@@ -188,8 +187,7 @@ namespace {
     }
 
 
-    // @relation(CAT-DELAY-LINE-002, scope=function)
-    // @relation(CAT-DELAY-LINE-006, scope=function)
+    // @relation(CAT-DELAY-LINE-002, CAT-DELAY-LINE-006, scope=function)
     TYPED_TEST(delay_line_typed, AResetEmptiesTheLineAndRestsAtTheDesignsTime) {
         using sample = TypeParam;
         using line   = delay_line<sample, 2, delay_read::linear>;
@@ -226,10 +224,7 @@ namespace {
     }
 
 
-    // @relation(CAT-DELAY-LINE-003, scope=function)
-    // @relation(CAT-DELAY-LINE-004, scope=function)
-    // @relation(CAT-DELAY-LINE-005, scope=function)
-    // @relation(CAT-DELAY-LINE-006, scope=function)
+    // @relation(CAT-DELAY-LINE-003, CAT-DELAY-LINE-004, CAT-DELAY-LINE-005, CAT-DELAY-LINE-006, scope=function)
     TYPED_TEST(delay_line_typed, EachReadIsItsDefinitionAtRest) {
         using sample = TypeParam;
         // A line of 40 frames, which every call wraps, at times from the least to the longest.
@@ -291,9 +286,7 @@ namespace {
     }
 
 
-    // @relation(CAT-DELAY-LINE-007, scope=function)
-    // @relation(CAT-DELAY-LINE-008, scope=function)
-    // @relation(CAT-DELAY-LINE-009, scope=function)
+    // @relation(CAT-DELAY-LINE-007, CAT-DELAY-LINE-008, CAT-DELAY-LINE-009, scope=function)
     TEST(delay_line, AConstantPassesAFadeUnchanged) {
         using line = delay_line<float, 2, delay_read::truncated>;
         // A design every 7 calls of 64, so fades of 1001 frames meet a third read and one waits.
@@ -313,9 +306,7 @@ namespace {
     }
 
 
-    // @relation(CAT-DELAY-LINE-007, scope=function)
-    // @relation(CAT-DELAY-LINE-008, scope=function)
-    // @relation(CAT-DELAY-LINE-009, scope=function)
+    // @relation(CAT-DELAY-LINE-007, CAT-DELAY-LINE-008, CAT-DELAY-LINE-009, scope=function)
     TYPED_TEST(delay_line_typed, EachFadeIsItsDefinition) {
         using sample = TypeParam;
         // One fade; a third read mid-fade; a fourth design that waits for the third fade to end;
@@ -448,8 +439,7 @@ namespace {
     }
 
 
-    // @relation(CAT-CHAIN-027, scope=function)
-    // @relation(CAT-CHAIN-029, scope=function)
+    // @relation(CAT-CHAIN-027, CAT-CHAIN-029, scope=function)
     TEST(delay_line, ItsBackingIsCheckedAsEveryBackingIs) {
         using line   = delay_line<float, 2>;
         const auto c = catenae::chain(*line::from_spec({10, 0.25f, 40, 16}));

@@ -117,3 +117,55 @@ On 2026-12-12, on x86-64 Linux with GCC 13.3.0 and a Release tree of this checko
 
 They are CAT-CANCELLER-051 to 055, to which `tests/test_canceller_references.cpp` holds the library;
 the design's 12.6 says what was chosen and why.
+
+## `joint/`
+
+The joint update across references (`docs/design/joint_update.md`), the design's U and O7: each
+microphone's Kalman covariance coupled between its references in each partition and bin.
+`joint.patch` adds it to a copy of `canceller.h` under `CATENAE_EXPLORE_JOINT`, a covariance for
+each pair of references in the state and an update that predicts, uses and downdates it (Zhu, Yang,
+Li and Shang's submatrix-diagonal form in MuTap's convention), with two variants:
+`CATENAE_EXPLORE_JOINT_FULL_PROCESS`, the process noise coupled too, and
+`CATENAE_EXPLORE_JOINT_CLAMP`, each covariance held to the product of its two variances; and
+`CATENAE_EXPLORE_JOINT_CHECKS`, which counts the covariances that pass that product and which the
+counted images leave out. Three drivers run over it:
+
+- `loop.cpp`, the design's 7.7 as `tests/test_feedback_feeds.cpp` runs it: the feedback preset
+  behind the speech cascade at 48 kHz, hop 64 and 16 partitions, both of MuTap's rooms, the three
+  materials, one feed against two alike at +2 Hz and two apart at +2 and -2 Hz, five seed sets;
+- `stereo.cpp`, open loop on the echo preset in `float` at 16 kHz, hop 128 and eight partitions, as
+  `tests/test_canceller_references.cpp` runs it: one talker through two far-room paths, moving at
+  15 s, as it is and through Benesty, Morgan and Sondhi's half-wave nonlinearity at a factor of 0.1
+  to 0.5; the two far ends of their own; and each preset's state and workspace in bytes;
+- `count_main.cpp`, the cost: a canceller of one or two references in `float` at each preset, 400
+  hops counted under QEMU between `tools/probe/call_marker.h`'s markers, built by `CMakeLists.txt`.
+
+`run.sh` builds the first two against the library (the arm `diagonal`) and against the patched copy
+(`joint`, `full` and `clamp`), and `table.py` makes the design's tables from what they print and
+from the counts:
+
+```sh
+W=$(mktemp -d)
+docs/sketches/cancellers/joint/run.sh build $W "diagonal joint" loop > $W/loop.txt     # 12 min 23 s
+docs/sketches/cancellers/joint/run.sh build $W "full" loop > $W/loop_full.txt          # 6 min 13 s
+docs/sketches/cancellers/joint/run.sh build $W "diagonal joint full clamp" stereo > $W/stereo.txt
+python3 docs/sketches/cancellers/joint/table.py $W/loop.txt $W/loop_full.txt $W/stereo.txt
+
+cmake -S docs/sketches/cancellers/joint -B build-joint-m55 -DCMAKE_BUILD_TYPE=Release \
+      -DCMAKE_TOOLCHAIN_FILE=$PWD/cmake/arm-cortex-m55-mps3.cmake -DJOINT_PATCHED_INCLUDE=$W/patched/include
+cmake --build build-joint-m55 -j 4
+python3 scripts/icount.py --key m55 --build-dir build-joint-m55 --plugin /tmp/libinsncount.so \
+        --prefix catenae_joint_ --report-only --record docs/sketches/cancellers/joint/counts_m55.json
+python3 docs/sketches/cancellers/joint/table.py docs/sketches/cancellers/joint/counts_*.json
+```
+
+`build` is a Release tree of this checkout with its tests built (`run.sh` links the feedback image's
+handler objects); the M4F's tree takes `cmake/arm-cortex-m4-mps2.cmake` and `-DCATENAE_M4_FPU=ON`,
+and the plugin is the ratchet's, built from `tools/qemu_insn_plugin` (`bench/README.md`). On
+2026-12-16, on x86-64 Linux with GCC 13.3.0, and for the counts arm-none-eabi-gcc 13.2.1 and QEMU
+8.2.2, the loop's two arms took 12 min 23 s on four threads, its full arm 6 min 13 s, the stereo
+driver's four arms 3 min 3 s, and each key's count under 30 s. `counts_m55.json` and
+`counts_m4f.json` are what `icount.py` recorded; their checksums are each key's own, the diagonal
+form's differing between the keys as the joint form's do, since the designs are made by
+`from_spec()` and not given as tables. What they printed, and what was chosen of it, is the design's
+section 6.

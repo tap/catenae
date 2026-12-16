@@ -1,0 +1,28 @@
+{
+  "m4f": {
+    "echo1_diagonal": {
+      "checksum": "4c5650a2",
+      "insns": 152383616
+    },
+    "echo2_diagonal": {
+      "checksum": "7adf6644",
+      "insns": 282250540
+    },
+    "echo2_joint": {
+      "checksum": "c27f7b13",
+      "insns": 321870540
+    },
+    "feedback1_diagonal": {
+      "checksum": "40135c1b",
+      "insns": 1434901836
+    },
+    "feedback2_diagonal": {
+      "checksum": "2bf7ce3f",
+      "insns": 1543131856
+    },
+    "feedback2_joint": {
+      "checksum": "3a9fc616",
+      "insns": 1576515168
+    }
+  }
+}

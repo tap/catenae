@@ -1,0 +1,28 @@
+{
+  "m55": {
+    "echo1_diagonal": {
+      "checksum": "bb42f1e2",
+      "insns": 125902416
+    },
+    "echo2_diagonal": {
+      "checksum": "1f931cfd",
+      "insns": 234105740
+    },
+    "echo2_joint": {
+      "checksum": "f3899e73",
+      "insns": 272883740
+    },
+    "feedback1_diagonal": {
+      "checksum": "740d93a6",
+      "insns": 1267952228
+    },
+    "feedback2_diagonal": {
+      "checksum": "8cdccc08",
+      "insns": 1351111460
+    },
+    "feedback2_joint": {
+      "checksum": "fc856f26",
+      "insns": 1387254768
+    }
+  }
+}

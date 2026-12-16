@@ -35,7 +35,10 @@ applies `audit/joint_as_audited.patch`, the sketch's patch as it was audited, si
 renames its arms and moves the clamp out of the count's switch. Run again:
 
 - `lead_algebra.py` prints what it printed, in 17.6 s.
-- «LEAD_READING»
+- `lead_reading.cpp` prints what it printed, in 53 s, as audited and over the revised patch's
+  coupled arm alike (`run.sh build DIR "diagonal coupled" audit/lead_reading`, which labels that arm
+  `joint`): the holds do not act there, and 4's table and the guarded feedback preset's figures are
+  the revised form's too (reading).
 - `lead_diverged.py` prints what it printed, "810 sets; 101 at -6.00, 101 of them with a filter not
   a number; 0 not a number at another gain", over the revised Kalman loop and the NLMS core's loops,
   which were not run again (the patch did not change their arms).
@@ -61,13 +64,13 @@ answered them on 2026-12-16, each as recommended. They are the design's J9 to J1
 
 ## What the revision found that the audit did not have
 
-- **The weighted mean holds less on a stereo far end, more on two far ends of their own.** By J11
-  the mean was sketched (`coupled, mean`). With the decorrelator it identifies each path 0.1 to
-  1.3 dB less well than the least, on white noise at a factor of 0.5 holds 1 dB less suppression
-  over 10 to 15 s and by 30 s, and at 0.2 on speech comes back 0.5 s later (stereo). With the discount alone and the held note first
-  it holds -29.6 dB against the least's -28.3, and under the preset 0.2 dB more in either order
-  (stereo). J11 asked for every row at least as well, so the least stays, and its cost on two far
-  ends is stated (design 4, 5.3).
+- **The weighted mean holds less on a stereo far end, more on two far ends of their own.** By J11 the
+  mean was sketched (`coupled, mean`). With the decorrelator it identifies each path 0.1 to 1.3 dB
+  less well than the least, on white noise at a factor of 0.5 holds 1 dB less suppression over 10 to
+  15 s and by 30 s, and at 0.2 on speech comes back 0.5 s later (stereo). With the discount alone and
+  the held note first it holds -29.6 dB against the least's -28.3, and under the preset 0.2 dB more in
+  either order (stereo). J11 asked for every row at least as well, so the least stays, and its cost on
+  two far ends is stated (design 4, 5.3).
 - **At 30 s the cost on two far ends is the coupling's, at 15 s the discount's.** The controls that
   write no covariance (`uncoupled`, `uncoupled, least`, `uncoupled, mean`) tell them apart. The least
   discount alone prints the coupled form's -26.6 and -27.1 dB at 15 s, as the audit's reviewer
@@ -90,7 +93,11 @@ answered them on 2026-12-16, each as recommended. They are the design's J9 to J1
   the stereo driver tests 42,825,936 covariances in `float` in each coupled arm, eleven times
   3,870,000 and twice 127,968, and none passed its bound and no innovation fell below its floor
   (stereo; design 5.4).
-- «COUNT_FINDING»
+- **The holds cost about 9 to 12 instructions a partition and bin.** Counted beside the coupled form
+  as audited, whose output's checksums they print again, they are 10,100 and 12,700 instructions a
+  hop on the M55 and 9,536 and 11,801 on the M4F, at the echo and feedback presets; the coupled form
+  over the diagonal is then 103.7 and 99.1 instructions a partition and bin on the M55 and 105.2 and
+  91.6 on the M4F (count; design 6).
 
 
 ## Major findings
@@ -166,6 +173,8 @@ answered them on 2026-12-16, each as recommended. They are the design's J9 to J1
   again to the digit; J8's are section 7's, whose words findings 3, 4 and 12 corrected.
 - 5.1's and 5.2's figures stand: the holds do not act there.
 - Section 6's sizes, and the workspace's and the design's bytes.
-- «COUNTS_STAND»
+- Section 6's counts of the diagonal form and of one reference, and 7.4's of the NLMS core, whose
+  arms the patch did not change: every image printed its records again to the last digit (count).
+  The coupled Kalman form's counts moved by the holds alone.
 - 12.8 waits on the pull request of section 10, as J3 has it. Malik and Enzner's letter is read
   before that pull request is written. Nothing here touches 12.7 or V.

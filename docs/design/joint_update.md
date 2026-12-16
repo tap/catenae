@@ -37,7 +37,7 @@ typed in. In this document a name in parentheses is the run that prints the numb
 | (stereo) | `run.sh build $W "diagonal coupled coupled-mean bare full uncoupled uncoupled-least uncoupled-mean" stereo`: open loop on the echo preset in `float`; over the NLMS core `run.sh build $W "nlms nlms-own nlms-coupled nlms-own-s nlms-coupled-s nlms-coupled-f" stereo`, at its defaults |
 | (alike) | `run.sh build $W "diagonal bare clamp floor coupled" alike`: two alike references open loop, six seed sets, in `float` and `double` (3.5) |
 | (count) | `CMakeLists.txt`'s images under QEMU, `scripts/icount.py --report-only`, on the M55 and the M4F (`counts_m55.json`, `counts_m4f.json`) |
-| (algebra), (reading), (diverged) | the audit's lead's checks, over the sketch as audited: `python3 docs/sketches/cancellers/joint/audit/lead_algebra.py`; `docs/sketches/cancellers/joint/audit/run.sh build $W lead_reading`; `python3 docs/sketches/cancellers/joint/audit/lead_diverged.py` over the loop's outputs |
+| (algebra), (reading), (diverged) | the audit's lead's checks, over the sketch as audited: `python3 docs/sketches/cancellers/joint/audit/lead_algebra.py`; `docs/sketches/cancellers/joint/audit/run.sh build $W lead_reading`, which prints the same over the revised patch (`run.sh build $W "diagonal coupled" audit/lead_reading`); `python3 docs/sketches/cancellers/joint/audit/lead_diverged.py` over the loop's outputs |
 
 The sketch's *arms*: `diagonal` is the library as it is; `coupled` the update of section 3 with its
 clamp and its floor (3.5) and the least discount (section 4), which is the design; `bare` the same
@@ -360,14 +360,14 @@ Automatic Control 31(10), 1986). One of them is sketched if a leg breaks these L
   (algebra).
 
   By J11 the mean took the least's place only if it held every row at least as well. It does not
-  (stereo). On a stereo far end it identifies each path 0.1 to 1.3 dB less well than the least:
-  with the decorrelator at 0.5 on white noise, -44.7 and -48.3 dB against -46.0 and -49.5, with 1 dB
-  less suppression over 10 to 15 s and by 30 s; and at 0.2 on speech it comes back 0.5 s later. On two far ends of their own it does better: with
-  the discount alone and the held note first, -29.6 dB against the least's -28.3 and the diagonal
-  form's -30.2; under the preset, -13.5 and -13.9 dB against -13.3 and -13.7. So the least stays,
-  and its cost on two far ends is stated in 5.3. The discount runs on the echo side alone: the
-  feedback preset's novelty smoothing is 0, so it computes none, and the loop's rows do not read the
-  rule.
+  (stereo). On a stereo far end it identifies each path 0.1 to 1.3 dB less well than the least: with
+  the decorrelator at 0.5 on white noise, -44.7 and -48.3 dB against -46.0 and -49.5, with 1 dB less
+  suppression over 10 to 15 s and by 30 s; and at 0.2 on speech it comes back 0.5 s later. On two far
+  ends of their own it does better: with the discount alone and the held note first, -29.6 dB against
+  the least's -28.3 and the diagonal form's -30.2; under the preset, -13.5 and -13.9 dB against -13.3
+  and -13.7. So the least stays, and its cost on two far ends is stated in 5.3. The discount runs on
+  the echo side alone: the feedback preset's novelty smoothing is 0, so it computes none, and the
+  loop's rows do not read the rule.
 - **The narrowband guard** reads the references' power summed bin by bin and holds every reference
   (12.6). It holds the whole update, so it needs no rule here.
 - **The transient floor**, the Kalman core's (`canceller_design.h`: the innovation's floor raised to
@@ -578,9 +578,20 @@ nor its 512 bytes.
 **Instructions.** One microphone in `float`, the mean over 400 hops of independent noises on the
 references, the coupled form with its clamp and its floor (count):
 
-«COUNT_TABLE»
+| key | preset | one reference | two, diagonal | two, coupled | the coupled form's more | a partition and bin | the holds a hop |
+|---|---|---|---|---|---|---|---|
+| M55 | echo, 16 kHz, hop 128 | 314,756 | 585,264 | 692,309 | 107,045 (+18.3 %) | 103.7 | 10,100 |
+| M55 | feedback behind the speech cascade, 48 kHz, hop 64 | 3,169,881 | 3,377,779 | 3,480,837 | 103,058 (+3.1 %) | 99.1 | 12,700 |
+| M4F | echo, 16 kHz, hop 128 | 380,959 | 705,626 | 814,212 | 108,586 (+15.4 %) | 105.2 | 9,536 |
+| M4F | feedback behind the speech cascade, 48 kHz, hop 64 | 3,587,255 | 3,857,830 | 3,953,089 | 95,259 (+2.5 %) | 91.6 | 11,801 |
 
-«COUNT_PROSE»
+About 92 to 105 instructions a partition and bin for the covariance, the sketch's code and not the
+library's (its loops stride over partitions and gather each bin's references; section 9). The holds
+are 9,536 to 12,700 of them a hop: the coupled form as audited, without its holds, is counted in
+`audit/counts_<key>_as_audited.json`, which `table.py` reads beside the revised counts, and the
+output's checksums are the same with and without them. At the echo preset the coupled form at two
+references is 86.5 million instructions a second of audio on the M55 against the diagonal form's
+73.2; at the feedback preset, 2,610.6 million against 2,533.3.
 More references than two were not counted, and are refused (J14).
 
 
@@ -813,10 +824,16 @@ words a bin and not six. At one reference the sketch's state holds 8 bytes more 
 
 **Instructions.** The instantaneous form, as section 6 counts the coupled Kalman form (count):
 
-«NLMS_COUNT_TABLE»
+| key | preset | one reference | two, library | two, coupled | the coupled form's more | a partition and bin |
+|---|---|---|---|---|---|---|
+| M55 | echo, 16 kHz, hop 128 | 240,398 | 458,868 | 545,838 | 86,970 (+19.0 %) | 84.3 |
+| M55 | feedback behind the speech cascade, 48 kHz, hop 64 | 3,180,468 | 3,398,740 | 3,489,811 | 91,071 (+2.7 %) | 87.6 |
+| M4F | echo, 16 kHz, hop 128 | 308,495 | 589,028 | 642,728 | 53,700 (+9.1 %) | 52.0 |
+| M4F | feedback behind the speech cascade, 48 kHz, hop 64 | 3,614,362 | 3,911,314 | 3,965,771 | 54,457 (+1.4 %) | 52.4 |
 
-«NLMS_COUNT_PROSE» The smoothed form runs the same loops with other constants and the floored form
-sums each bin's cross-power a second time; neither was counted.
+About 52 to 88 instructions a partition and bin, the sketch's code. The smoothed form runs the same
+loops with other constants and the floored form sums each bin's cross-power a second time; neither was
+counted.
 
 ### 7.5 What is built of it
 

@@ -7,7 +7,8 @@
 #
 # build-dir is a configured and built tree of this checkout (default build), for its generated
 # config, its GoogleTest, the battery's handler and the library; work-dir defaults to a new
-# temporary directory; drivers default to "loop stereo". The arms, by the names arm.h prints:
+# temporary directory; drivers default to "loop stereo", and audit/lead_reading runs the audit's check of
+# the readings over this patch. The arms, by the names arm.h prints:
 #
 #   diagonal                     the library as it is
 #   coupled                      the design's update: the clamp and D held to its floor, the least discount
@@ -64,11 +65,12 @@ for driver in $drivers; do
             nlms-coupled-f) include="$work/patched/include"; define="-DCATENAE_EXPLORE_CORE_NLMS -DCATENAE_EXPLORE_NLMS_COUPLED -DCATENAE_EXPLORE_NLMS_SMOOTHED -DCATENAE_EXPLORE_NLMS_FLOORED" ;;
             *) echo "run.sh: no arm $arm" >&2; exit 2 ;;
         esac
+        mkdir -p "$work/$(dirname "$driver")"
         c++ $common $define -DCATENAE_TEST_CLAIMS=1 -I "$root/tests/support" -I "$root/tests/fixtures" -I "$gen" \
             -I "$include" -isystem "$gtest" -c "$here/$driver.cpp" -o "$work/${driver}_$arm.o"
         c++ "$work/${driver}_$arm.o" "$support/check_trap.cpp.o" "$support/floating_point.cpp.o" \
             "$build/libcatenae.a" "$build/lib/libgtest_main.a" "$build/lib/libgtest.a" -lpthread \
             -o "$work/${driver}_$arm"
-        "$work/${driver}_$arm" | grep '^\[ joint \]' || true
+        "$work/${driver}_$arm" | grep '^\[ \(joint\|lead\) \]' || true
     done
 done

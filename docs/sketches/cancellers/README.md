@@ -198,22 +198,30 @@ cmake -S docs/sketches/cancellers/joint -B build-joint-m55 -DCMAKE_BUILD_TYPE=Re
 cmake --build build-joint-m55 -j 4
 python3 scripts/icount.py --key m55 --build-dir build-joint-m55 --plugin /tmp/libinsncount.so \
         --prefix catenae_joint_ --report-only --record docs/sketches/cancellers/joint/counts_m55.json
-python3 docs/sketches/cancellers/joint/table.py docs/sketches/cancellers/joint/counts_*.json
+python3 docs/sketches/cancellers/joint/table.py docs/sketches/cancellers/joint/audit/counts_*_as_audited.json \
+    docs/sketches/cancellers/joint/counts_*.json
+
+docs/sketches/cancellers/joint/run.sh build $W "diagonal coupled" audit/lead_reading                  # 54 s
 ```
 
 `build` is a Release tree of this checkout with its tests built (`run.sh` links the feedback image's
-handler objects, and compiles each driver as the claims images do, `CATENAE_TEST_CLAIMS=1`); the
-M4F's tree takes `cmake/arm-cortex-m4-mps2.cmake` and `-DCATENAE_M4_FPU=ON`; and the plugin is the
+handler objects, and compiles each driver as the claims images do, `CATENAE_TEST_CLAIMS=1`); the M4F's
+tree takes `cmake/arm-cortex-m4-mps2.cmake` and `-DCATENAE_M4_FPU=ON`; and the plugin is the
 ratchet's, built as `bench.yml`'s step "Build the counting plugin" builds it, over QEMU's
 `qemu-plugin.h` in `/tmp`. On 2026-12-16, on x86-64 Linux with GCC 13.3.0, and for the counts
-arm-none-eabi-gcc 13.2.1 and QEMU 8.2.2, each command took the time beside it on four threads, and
-the counts «COUNT_TIMES», each printing the records below again to the last digit. The NLMS core's
-loops were not run again after the audit: the patch did not change its arms. `counts_m55.json` and
-`counts_m4f.json` are what `icount.py` recorded; their checksums are each key's own, the diagonal
-form's differing between the keys as the coupled form's do, since the designs are made by
-`from_spec()` and not given as tables. What they printed, and what was chosen of it, is the design's
-section 6.
+arm-none-eabi-gcc 13.2.1 and QEMU 8.2.2, each command took the time beside it on four threads, and the
+counts 41 s on the M55 and 27 s on the M4F, after builds of 24 and 25 s; every image printed the
+audited records again to the last digit, checksums and counts, but for the coupled Kalman form's
+counts, which now pay for its holds. The NLMS core's loops were not run again after the audit: the
+patch did not change its arms. `counts_m55.json` and `counts_m4f.json` are what `icount.py` recorded,
+and `audit/counts_m55_as_audited.json` and `audit/counts_m4f_as_audited.json` what it recorded of the
+sketch as audited, whose coupled form had no holds: `table.py` reads them beside the others and prints
+what the holds cost; their checksums are each key's own, the diagonal form's differing between the
+keys as the coupled form's do, since the designs are made by `from_spec()` and not given as tables.
+What they printed, and what was chosen of it, is the design's section 6.
 
 `audit/` holds the audit's lead's checks (`docs/audits/2026-12-16-joint-update-design.md`), over the
 sketch as it was audited, which `audit/joint_as_audited.patch` keeps: `audit/run.sh` applies that
-patch, whose arms are named `joint` where the revised patch's are `coupled`.
+patch, whose arms are named `joint` where the revised patch's are `coupled`. The check of the readings
+runs over the revised patch too, by the last command above, and labels its coupled arm `joint`; it
+prints what it printed as audited, since the holds do not act there.

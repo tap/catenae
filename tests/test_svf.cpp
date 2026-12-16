@@ -243,22 +243,42 @@ namespace {
 #endif
         std::printf("the settled gain in dB of an order-2 Butterworth low-pass from a step, in float:\n");
         std::printf("  corner     level   svf        biquad     svf of four sections\n");
+        double                worst = 0.0;
+        std::array<double, 3> lowest_biquad{};
         for (const double f : corners) {
             const catenae::svf<float, 1, 1> one(made<float>(spec<float>(svf_response::lowpass, f)));
             const catenae::svf<float, 1, 4> four(made<float, 4>(spec<float>(svf_response::lowpass, f)));
             const auto direct = catenae::butterworth_design<float, 2>::from_spec(catenae::butterworth_spec{f});
             ASSERT_TRUE(direct.has_value());
             const catenae::butterworth<float, 1, 2> other(*direct);
+            const bool                              first = std::fabs(f - corners.front()) < 1e-12;
+            std::size_t                             i     = 0;
             for (const double db : {0.0, -40.0, -80.0}) {
-                const double level = std::pow(10.0, db / 20.0);
-                const double mine  = settled_db(one, f, level);
-                const double wide  = settled_db(four, f, level);
-                std::printf("  %-9.0e  %5.0f   %+9.5f  %+9.5f  %+9.5f\n", f, db, mine, settled_db(other, f, level),
-                            wide);
-                EXPECT_LE(std::fabs(mine), 0.001) << f << " at " << db;
-                EXPECT_LE(std::fabs(wide), 0.004) << f << " at " << db;
+                const double level  = std::pow(10.0, db / 20.0);
+                const double mine   = settled_db(one, f, level);
+                const double wide   = settled_db(four, f, level);
+                const double biquad = settled_db(other, f, level);
+                std::printf("  %-9.0e  %5.0f   %+9.5f  %+9.5f  %+9.5f\n", f, db, mine, biquad, wide);
+                EXPECT_LE(std::fabs(mine), 0.00065) << f << " at " << db;
+                EXPECT_LE(std::fabs(wide), 0.0030) << f << " at " << db;
+                worst = std::max(worst, std::fabs(mine));
+                if (first) {
+                    lowest_biquad[i] = biquad;
+                }
+                ++i;
             }
         }
+#if !defined(CATENAE_TEST_EMULATED)
+        // The requirement's figures: one section within 0.00065 dB at worst, and biquad's 1.16,
+        // -0.98 and -3.13 dB off at 1e-4, each to its last digit.
+        EXPECT_NEAR(worst, 0.00065, 0.000005);
+        EXPECT_NEAR(lowest_biquad[0], 1.16, 0.005);
+        EXPECT_NEAR(lowest_biquad[1], -0.98, 0.005);
+        EXPECT_NEAR(lowest_biquad[2], -3.13, 0.005);
+#else
+        static_cast<void>(worst);
+        static_cast<void>(lowest_biquad);
+#endif
 #if !defined(CATENAE_TEST_EMULATED)
         const catenae::svf<double, 1, 1> in_double(made<double>(spec<double>(svf_response::lowpass, 1e-5)));
         EXPECT_LE(std::fabs(settled_db(in_double, 1e-5, 1e-4)), 1e-9);
@@ -326,6 +346,14 @@ namespace {
         EXPECT_GT(low_by[0][2], 0.3);             // 80 dB under at 1e-3: low
         EXPECT_GT(low_by[1][1], 0.3);             // 60 dB under at 1e-4: low
         EXPECT_GT(low_by[1][2], 20.0);            // 80 dB under at 1e-4: gone
+        EXPECT_GT(low_by[0][3], 20.0);            // 100 dB under at 1e-3: gone
+        EXPECT_GT(low_by[1][3], 20.0);            // 100 dB under at 1e-4: gone
+        // The requirement's figures, each to its last digit.
+        EXPECT_NEAR(low_by[0][0], 0.000, 0.0005);
+        EXPECT_NEAR(low_by[0][1], 0.002, 0.0005);
+        EXPECT_NEAR(low_by[0][2], 0.858, 0.0005);
+        EXPECT_NEAR(low_by[1][0], 0.002, 0.0005);
+        EXPECT_NEAR(low_by[1][1], 0.810, 0.0005);
 #endif
     }
 
@@ -720,9 +748,16 @@ namespace {
         std::printf("%s: zero input and a new design every frame, %d frames: ic1^2 + ic2^2 grows by at most %.1e of "
                     "itself\n",
                     is_double<sample> ? "double" : "float", starts * frames, worst);
-        // Measured on the hosted Linux leg: -1.3e-13 in double, below zero; 1.9e-7 in float, a
-        // rounding of the states' own arithmetic.
-        EXPECT_LE(worst, is_double<sample> ? 1e-14 : 1e-6);
+        // The requirement's words: in double not at all (-1.3e-13 on the hosted Linux leg, below
+        // zero), in float at most 1.9e-7 of itself to its last digit, a rounding of the states'
+        // own arithmetic.
+        EXPECT_LE(worst, is_double<sample> ? 0.0 : 1.95e-7);
+#if !defined(CATENAE_TEST_EMULATED)
+        // The requirement's figure in float, over its 40,000 frames, to its last digit.
+        if (!is_double<sample>) {
+            EXPECT_NEAR(worst, 1.9e-7, 0.05e-7);
+        }
+#endif
     }
 
     /// The largest step between two frames of output after frame `from`.
@@ -791,6 +826,14 @@ namespace {
         EXPECT_LE(after[2], 1.5 * before);
         EXPECT_GT(after[0], 2.0 * before); // the limit: a jump has a transient
         EXPECT_GT(direct, after[1]);
+#if !defined(CATENAE_TEST_EMULATED)
+        // The requirement's figures, each to its last digit.
+        EXPECT_NEAR(before, 0.0026, 0.00005);
+        EXPECT_NEAR(after[0], 0.0104, 0.00005);
+        EXPECT_NEAR(after[1], 0.0050, 0.00005);
+        EXPECT_NEAR(after[2], 0.0030, 0.00005);
+        EXPECT_NEAR(direct, 0.0090, 0.00005);
+#endif
     }
 
     /// The sum of the magnitudes of each state's impulse response: the largest a state of a
@@ -879,10 +922,11 @@ namespace {
         EXPECT_LT(on_noise, greedy);
         EXPECT_LT(greedy, steady);
 #if !defined(CATENAE_TEST_EMULATED)
-        // Measured on the hosted Linux leg, the line the card's requirement quotes: 15.6 on
-        // noise, 643.8 driven, 810.9 alone.
-        EXPECT_NEAR(greedy, 643.8, 1.0);
-        EXPECT_NEAR(steady, 810.9, 1.0);
+        // The requirement's figures, each to its last digit: 15.6 on noise, 643.8 driven, 810.9
+        // alone.
+        EXPECT_NEAR(on_noise, 15.6, 0.05);
+        EXPECT_NEAR(greedy, 643.8, 0.05);
+        EXPECT_NEAR(steady, 810.9, 0.05);
 #endif
     }
 

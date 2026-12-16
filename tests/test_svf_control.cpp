@@ -552,6 +552,16 @@ namespace {
         EXPECT_GT(t.kept, 0U);
         EXPECT_GT(t.stepped, 0U);
         EXPECT_GT(t.divided, 0U);
+#if !defined(CATENAE_TEST_EMULATED)
+        // The requirement's figures, the same in each format: 1.219 at worst, to its last digit,
+        // over 720,000 frames, 240,069 of which kept the frame before's, 397,762 took the two
+        // steps and 82,169 the quotient.
+        EXPECT_NEAR(t.worst, 1.219, 0.0005);
+        EXPECT_EQ(t.total, 720000U);
+        EXPECT_EQ(t.kept, 240069U);
+        EXPECT_EQ(t.stepped, 397762U);
+        EXPECT_EQ(t.divided, 82169U);
+#endif
     }
 
     // In fixed point a frame's `a1` is the frame before's where its divisor did not move, two
@@ -710,10 +720,20 @@ namespace {
                             << "q31 " << svf_reference::name_of(r) << " at " << at.corner << ", Q " << q;
                         continue;
                     }
+                    const double apart = worst / (0.9 / std::max(q, 1.0));
                     std::printf("q31 %-9s at %.9g, Q %g: %.3g of the input's peak apart, the bound %.3g\n",
-                                svf_reference::name_of(r), at.corner, q, worst / (0.9 / std::max(q, 1.0)),
-                                bound / (0.9 / std::max(q, 1.0)));
+                                svf_reference::name_of(r), at.corner, q, apart, bound / (0.9 / std::max(q, 1.0)));
                     EXPECT_LE(worst, bound) << "q31 " << svf_reference::name_of(r) << " at " << at.corner;
+                    // The requirement's worst, to its last digit: at 1.00002973e-4 of the rate and
+                    // Q 100 a low-pass's outputs 0.948 of the input's peak apart, a notch's 0.0095.
+                    if (std::fabs(at.corner - 0.000100002973) < 1e-15 && q > 99.0) {
+                        if (r == svf_response::lowpass) {
+                            EXPECT_NEAR(apart, 0.948, 0.0005);
+                        }
+                        else if (r == svf_response::notch) {
+                            EXPECT_NEAR(apart, 0.0095, 0.00005);
+                        }
+                    }
                 }
             }
         }
@@ -852,6 +872,24 @@ namespace {
             EXPECT_EQ(undamped, 0U) << "k " << k;
             EXPECT_EQ(refused, 0U) << "k " << k;
             EXPECT_LE(std::max(-low, high), 0.125) << "k " << k;
+#if !defined(CATENAE_TEST_EMULATED)
+            // The requirement's figures, in % of k a2, each to its last digit: from -3.231 to
+            // +3.743 at a k of 0.01, within 1.252 at 0.02, 0.344 at 0.1 and 0.023 at 1.4142.
+            const double within = 100.0 * std::max(-low, high);
+            if (k < 0.015f) {
+                EXPECT_NEAR(100.0 * low, -3.231, 0.0005);
+                EXPECT_NEAR(100.0 * high, 3.743, 0.0005);
+            }
+            else if (k < 0.05f) {
+                EXPECT_NEAR(within, 1.252, 0.0005);
+            }
+            else if (k < 0.5f) {
+                EXPECT_NEAR(within, 0.344, 0.0005);
+            }
+            else if (k < 1.5f) {
+                EXPECT_NEAR(within, 0.023, 0.0005);
+            }
+#endif
         }
     }
 
@@ -974,10 +1012,23 @@ namespace {
             EXPECT_FALSE(w.wrong) << "a state passed its limit";
             if (q > 92.0) {
                 EXPECT_GT(w.at_top, 0U) << "the witness no longer reaches the limit";
+                // The requirement's limit of 180 full scales, reached exactly.
+                EXPECT_EQ(limit_scales<q31>, 180.0);
+                EXPECT_EQ(w.top, limit_scales<q31>);
             }
             else {
                 EXPECT_GT(w.top, 1.05 * steady) << "the witness no longer passes the steady sum";
             }
+#if !defined(CATENAE_TEST_EMULATED)
+            // The requirement's figures, each to its last digit: at Q 93 the largest steady sum
+            // 167.90, at Q 90 and 85 the steady sum passed by 10.1 % and 10.0 %.
+            if (q > 92.0) {
+                EXPECT_NEAR(steady, 167.90, 0.005);
+            }
+            else {
+                EXPECT_NEAR(100.0 * (w.top / steady - 1.0), q > 87.0 ? 10.1 : 10.0, 0.05) << "Q " << q;
+            }
+#endif
             const raw_t<q31>  high = d.highest();
             const double      g    = controlled_g<q31>(high, d.factor());
             const std::size_t rest = frames_to_rest<q31>(g, 1.0 / q);
@@ -1039,6 +1090,10 @@ namespace {
                     ramp, top, at_top);
         EXPECT_FALSE(wrong) << "a state passed its limit";
         EXPECT_GT(at_top, 0U) << "the ramp no longer reaches the limit";
+        EXPECT_EQ(top, limit_scales<q31>) << "the states did not reach their limit";
+#if !defined(CATENAE_TEST_EMULATED)
+        EXPECT_EQ(at_top, 13594U); // the requirement's count over its ramp of 1,048,576 frames
+#endif
         const double      g    = controlled_g<q31>(to.lowest(), to.factor());
         const std::size_t rest = frames_to_rest<q31>(g, 0.5);
         std::size_t       last = 0;
@@ -1280,12 +1335,21 @@ namespace {
     constexpr int promise_randoms    = 300;
 #endif
 
-    /// One design's search, printed, against the Promise.
-    void promise_holds(const char* name, const promise_found& f) {
+    /// One design's search, printed, against the Promise, and on a hosted leg its counts of
+    /// ranges tried and accepted, whose sums over the six searches are the requirement's 1,798
+    /// and 648.
+    void promise_holds(const char* name, const promise_found& f, std::size_t ranges, std::size_t accepted) {
         std::printf("%-46s %zu corners, %zu refused alone; %zu ranges, %zu accepted, %zu holding a refused corner\n",
                     name, f.corners, f.refused, f.ranges, f.accepted, f.broken);
         EXPECT_EQ(f.broken, 0U) << name;
         EXPECT_GT(f.accepted, 0U) << name;
+#if !defined(CATENAE_TEST_EMULATED)
+        EXPECT_EQ(f.ranges, ranges) << name;
+        EXPECT_EQ(f.accepted, accepted) << name;
+#else
+        static_cast<void>(ranges);
+        static_cast<void>(accepted);
+#endif
     }
 
     // At no steady corner inside a range a fixed-point from_spec() accepts is the sum from_spec() itself
@@ -1304,10 +1368,13 @@ namespace {
         EXPECT_FALSE(witness.has_value()) << "the witness of the margin is accepted";
         promise_holds("q15 morph, 2 sections, 0.977515 at 0.08",
                       promise_search<q15, 2>(spec<q15>(svf_response::morph, 0.1, 0.7071, 0.0, 0.08, 0.977515), 0.05,
-                                             0.49, promise_per_octave, promise_randoms));
+                                             0.49, promise_per_octave, promise_randoms),
+                      303, 95);
 #if !defined(CATENAE_TEST_EMULATED)
-        promise_holds("q15 low-pass, Q 22", promise_search<q15, 1>(spec<q15>(svf_response::lowpass, 0.1, 22.0), 0.05,
-                                                                   0.49, promise_per_octave, promise_randoms));
+        promise_holds("q15 low-pass, Q 22",
+                      promise_search<q15, 1>(spec<q15>(svf_response::lowpass, 0.1, 22.0), 0.05, 0.49,
+                                             promise_per_octave, promise_randoms),
+                      294, 99);
 #endif
     }
 
@@ -1316,12 +1383,15 @@ namespace {
     //
     // @relation(CAT-SVF-CONTROLLED-DESIGN-004, scope=function)
     TEST(svf_control, NoAcceptedRangeHoldsACornerMakeRefusesInQ31) {
-        promise_holds("q31 low-pass, Q 91", promise_search<q31, 1>(spec<q31>(svf_response::lowpass, 0.1, 91.0), 0.05,
-                                                                   0.49, promise_per_octave, promise_randoms));
+        promise_holds("q31 low-pass, Q 91",
+                      promise_search<q31, 1>(spec<q31>(svf_response::lowpass, 0.1, 91.0), 0.05, 0.49,
+                                             promise_per_octave, promise_randoms),
+                      304, 99);
 #if !defined(CATENAE_TEST_EMULATED)
         promise_holds("q31 high shelf, Q 91, +24 dB",
                       promise_search<q31, 1>(spec<q31>(svf_response::high_shelf, 0.1, 91.0, 24.0), 0.05, 0.4,
-                                             promise_per_octave, promise_randoms));
+                                             promise_per_octave, promise_randoms),
+                      290, 53);
 #endif
     }
 
@@ -1333,14 +1403,17 @@ namespace {
 #if defined(CATENAE_TEST_EMULATED)
         promise_holds("q15 band-pass, 2 sections, 0.97",
                       promise_search<q15, 2>(spec<q15>(svf_response::bandpass, 0.1, 0.7071, 0.0, 0.0, 0.97), 0.2, 0.49,
-                                             promise_per_octave, promise_randoms));
+                                             promise_per_octave, promise_randoms),
+                      303, 99);
 #else
         promise_holds("q31 morph, 2 sections, 1.0 at 0.34",
                       promise_search<q31, 2>(spec<q31>(svf_response::morph, 0.1, 0.7071, 0.0, 0.34, 1.0), 0.05, 0.49,
-                                             promise_per_octave, promise_randoms));
+                                             promise_per_octave, promise_randoms),
+                      304, 203);
         promise_holds("q15 band-pass, 2 sections, 0.97",
                       promise_search<q15, 2>(spec<q15>(svf_response::bandpass, 0.1, 0.7071, 0.0, 0.0, 0.97), 0.05, 0.49,
-                                             promise_per_octave, promise_randoms));
+                                             promise_per_octave, promise_randoms),
+                      303, 99);
 #endif
     }
 
@@ -1381,7 +1454,10 @@ namespace {
             }
         }
         std::printf("float: the fit within %.4f of 2^-24 of the tangent\n", worst_float);
-        EXPECT_LE(worst_float, 4.62);
+        EXPECT_LE(worst_float, 4.6085); // the requirement's 4.608, to its last digit
+#if !defined(CATENAE_TEST_EMULATED)
+        EXPECT_NEAR(worst_float, 4.608, 0.0005);
+#endif
         double       low_bits = 0.0, high_bits = 0.0, high_part = 0.0;
         std::int32_t before = 0;
         bool         falls  = false;
@@ -1406,9 +1482,16 @@ namespace {
         }
         std::printf("q31: the fit within %.4f of Q5.26's last bit to a quarter of the rate, %.3f above it, %.3g of g\n",
                     low_bits, high_bits, high_part);
-        EXPECT_LE(low_bits, 0.59);
-        EXPECT_LE(high_bits, 19.4);
-        EXPECT_LE(high_part, 9.2e-9);
+        // The requirement's figures, each to its last digit: 0.577 of the last bit to a quarter
+        // of the rate, 18.03 above it, 8.53e-9 of g.
+        EXPECT_LE(low_bits, 0.5775);
+        EXPECT_LE(high_bits, 18.035);
+        EXPECT_LE(high_part, 8.535e-9);
+#if !defined(CATENAE_TEST_EMULATED)
+        EXPECT_NEAR(low_bits, 0.577, 0.0005);
+        EXPECT_NEAR(high_bits, 18.03, 0.005);
+        EXPECT_NEAR(high_part, 8.53e-9, 0.005e-9);
+#endif
         EXPECT_FALSE(falls) << "the fit fell from a word to the next";
         if (std::numeric_limits<long double>::digits >= 64) {
             catenae_test::signal pick(0x9e3779b9u);
@@ -1424,7 +1507,10 @@ namespace {
             }
             std::printf("double: the fit within %.4f of 2^-53 of the tangent over %" PRIu32 " doubles\n", worst_double,
                         doubles);
-            EXPECT_LE(worst_double, 4.4);
+            EXPECT_LE(worst_double, 4.205); // the requirement's 4.20, to its last digit
+#if !defined(CATENAE_TEST_EMULATED)
+            EXPECT_NEAR(worst_double, 4.20, 0.005);
+#endif
         }
         else {
             std::printf("double: not measured, long double holds %d digits here\n",
@@ -1517,6 +1603,15 @@ namespace {
             }
             const auto band = ranged<sample, 1>(spec<sample>(svf_response::bandpass, 0.05, 10.0), 0.05, 0.45);
             EXPECT_NEAR(static_cast<double>(band.latency().deviation), 54.852, 0.001);
+#if !defined(CATENAE_TEST_EMULATED)
+            // The requirement's figures, each to its last digit: the band-pass's 54.852 frames at
+            // rest at either end, and the low-pass's 3,167.204.
+            const auto upper = ranged<sample, 1>(spec<sample>(svf_response::bandpass, 0.45, 10.0), 0.05, 0.45);
+            const auto low   = ranged<sample, 1>(spec<sample>(svf_response::lowpass, 0.001, 10.0), 0.001, 0.1);
+            EXPECT_NEAR(static_cast<double>(band.latency().deviation), 54.852, 0.0005);
+            EXPECT_NEAR(static_cast<double>(upper.latency().deviation), 54.852, 0.0005);
+            EXPECT_NEAR(static_cast<double>(low.latency().deviation), 3167.204, 0.0005);
+#endif
         }
         else {
             // In fixed point the tails and the residue are the words' at each point's control,
@@ -1577,6 +1672,19 @@ namespace {
                     up, g_high, down, g_low);
         EXPECT_NEAR(up / up_want, 1.0, 2e-5);
         EXPECT_NEAR(down / down_want, 1.0, 2e-5);
+#if !defined(CATENAE_TEST_EMULATED)
+        // The requirement's corners as numbers, each to its last digit: a high shelf's up to
+        // 0.4998005 of the rate in float, 0.49998 in double and 0.4801164 in fixed point, a low
+        // shelf's down to 1.995e-4 in float and fixed point and 1.995e-5 in double.
+        if constexpr (std::is_same<sample, double>::value) {
+            EXPECT_NEAR(up, 0.49998, 0.000005);
+            EXPECT_NEAR(down, 1.995e-5, 0.0005e-5);
+        }
+        else {
+            EXPECT_NEAR(up, is_fixed<sample> ? 0.4801164 : 0.4998005, 0.00000005);
+            EXPECT_NEAR(down, 1.995e-4, 0.0005e-4);
+        }
+#endif
         EXPECT_LT(up, static_cast<double>(catenae::svf_max_frequency<sample>));
         EXPECT_GT(down, static_cast<double>(catenae::svf_min_frequency<sample>));
     }
@@ -1584,7 +1692,7 @@ namespace {
     // What the report points miss: each number is the largest over the points and not over the
     // range. Against 4,001 corners of each range, the deviation a band-pass of Q 0.5 over 0.2119 to
     // 0.42379 of the rate needs, resting at its upper end, is 7.00 % more than it reports; an
-    // all-pass of four sections over 0.2 to 0.3 has a residue 1.040 times what it reports; and the
+    // all-pass of four sections over 0.2 to 0.3 has a residue 1.039 times what it reports; and the
     // shelves' tails are short by at most a frame. In float; it prints each.
     //
     // @relation(CAT-SVF-CONTROLLED-DESIGN-007, scope=function)
@@ -1612,6 +1720,12 @@ namespace {
                         "deviation where %d corners need %.4f, %.2f %% more\n",
                         static_cast<double>(d.latency().deviation), corners, need, 100.0 * short_by);
             EXPECT_LE(short_by, 0.0701);
+#if !defined(CATENAE_TEST_EMULATED)
+            // The requirement's figures, each to its last digit.
+            EXPECT_NEAR(static_cast<double>(d.latency().deviation), 1.3727, 0.00005);
+            EXPECT_NEAR(need, 1.4688, 0.00005);
+            EXPECT_NEAR(100.0 * short_by, 7.00, 0.005);
+#endif
         }
         // A cascade's residue.
         {
@@ -1630,6 +1744,11 @@ namespace {
                         "%.3g, %.3f times it\n",
                         static_cast<double>(d.flush_residue()), corners, static_cast<double>(most), times);
             EXPECT_LE(times, 1.041);
+#if !defined(CATENAE_TEST_EMULATED)
+            // The requirement's figures, each to its last digit.
+            EXPECT_NEAR(static_cast<double>(d.flush_residue()), 2.89e-33, 0.005e-33);
+            EXPECT_NEAR(times, 1.039, 0.0005);
+#endif
         }
         // The shelves' tails.
         for (const svf_response r : {svf_response::low_shelf, svf_response::high_shelf}) {

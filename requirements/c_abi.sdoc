@@ -19,11 +19,12 @@ TITLE: The statuses
 KIND: Promise
 WHEN: A call of the C ABI returns a status.
 THEN: >>>
-``CATENAE_C_OK`` is 0, statuses 1 to 4 are ``catenae::status``'s values, and 5 to 11 are the C
+``CATENAE_C_OK`` is 0, statuses 1 to 4 are ``catenae::status``'s values, and 5 to 12 are the C
 ABI's own: 1 ``CATENAE_C_INVALID_ARGUMENT``, 2 ``CATENAE_C_OUT_OF_RANGE``, 3
 ``CATENAE_C_UNSUPPORTED``, 4 ``CATENAE_C_WRONG_SIZE``, 5 ``CATENAE_C_MISALIGNED``, 6
 ``CATENAE_C_NOT_WHOLE_FRAMES``, 7 ``CATENAE_C_OUTPUT_TOO_SMALL``, 8 ``CATENAE_C_NULL``, 9
-``CATENAE_C_TOO_LONG``, 10 ``CATENAE_C_CONTROL_LENGTH`` and 11 ``CATENAE_C_KEY_LENGTH``.
+``CATENAE_C_TOO_LONG``, 10 ``CATENAE_C_CONTROL_LENGTH``, 11 ``CATENAE_C_KEY_LENGTH`` and 12
+``CATENAE_C_BACKING_LENGTH``.
 <<<
 
 [REQUIREMENT]
@@ -47,7 +48,7 @@ KIND: Promise
 WHEN: The shared target ``catenae_c`` is built.
 THEN: >>>
 It exports exactly the manifest's functions: five for each chain, with controls, a key or neither, six for
-each junction, one for each maker, setter and reader, two for each design, and the five of
+each chain that holds a backing and for each junction, one for each maker, setter and reader, two for each design, and the five of
 ``catenae_c.cpp``.
 ``catenae_c_functions()`` and ``catenae_c_entries()`` count them, and ``capi/exports.txt`` lists
 them (on Linux the battery reads the library's dynamic symbols,
@@ -72,8 +73,9 @@ WHEN: >>>
 A call is given storage that is not the entry's, or buffers that cannot be run: a configuration
 not exactly its size, storage smaller than its size, either misaligned or null, values that are
 not whole frames, an output too small, a control that is null with values or whose count is
-not the call's frames, or a key that is null with values or whose count is not the call's frames
-times its values a frame.
+not the call's frames, a key that is null with values or whose count is not the call's frames
+times its values a frame, or a backing that is null with values or shorter than its configuration's
+size for it.
 <<<
 THEN: Each is a status the call returns.
 RATIONALE: A wrong call is a status, never the handler, since a notebook kernel must survive it.
@@ -101,3 +103,18 @@ TITLE: Past the junction's largest
 KIND: Promise
 WHEN: A junction's entry is given a push or a pull past its largest.
 THEN: It refuses it with ``CATENAE_C_TOO_LONG``.
+
+[REQUIREMENT]
+UID: CAT-CAPI-009
+TITLE: A chain that holds a backing
+KIND: Promise
+WHEN: An entry whose chain holds a backing is asked its backings' sizes, or initialised.
+THEN: >>>
+``_backing_sizes`` writes each backing's values for the configuration, as many as the chain has
+backings, in their order, and ``_init`` resets the state over the caller's backings, given in the
+same order, each at least its size; the state views them until its next ``_init``.
+<<<
+RATIONALE: >>>
+A line's length is a number of its design, known only once the configuration is made, so its size
+is asked of the configuration and the caller supplies the storage, which a C caller can keep alive.
+<<<

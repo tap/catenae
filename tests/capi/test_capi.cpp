@@ -34,6 +34,7 @@
 #include "ducking.h"
 #include "leveling.h"
 #include "lfo_sweep.h"
+#include "slapback.h"
 #include "test_signals.h"
 
 namespace {
@@ -103,8 +104,13 @@ namespace {
 #define CATENAE_C_TEST_KEYED(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign, wcap, walign,       \
                              share, key_type, key_vpf, inputs, input_args)                                             \
     CATENAE_C_TEST_CHAIN(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign, wcap, walign, share)
+#define CATENAE_C_TEST_BACKED(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign, wcap, walign,      \
+                              share, backings, backing_args)                                                           \
+    CATENAE_C_TEST_CHAIN(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign, wcap, walign, share)
         CATENAE_C_MANIFEST(CATENAE_C_TEST_CHAIN, CATENAE_C_TEST_JUNCTION, CATENAE_C_SKIP, CATENAE_C_TEST_DESIGN,
-                           CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_TEST_CONTROLLED, CATENAE_C_TEST_KEYED)
+                           CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_TEST_CONTROLLED, CATENAE_C_TEST_KEYED,
+                           CATENAE_C_TEST_BACKED)
+#undef CATENAE_C_TEST_BACKED
 #undef CATENAE_C_TEST_KEYED
 #undef CATENAE_C_TEST_CONTROLLED
 #undef CATENAE_C_TEST_CHAIN
@@ -124,6 +130,10 @@ namespace {
     for (const char* f : {"_layout", "_configuration_copy", "_init", "_push", "_pull", "_report"}) {                   \
         v.push_back(std::string("catenae_c_" #name) + f);                                                              \
     }
+#define CATENAE_C_NAMES_BACKED(name, ...)                                                                              \
+    for (const char* f : {"_layout", "_configuration_copy", "_init", "_outputs_for", "_process", "_backing_sizes"}) {  \
+        v.push_back(std::string("catenae_c_" #name) + f);                                                              \
+    }
 #define CATENAE_C_NAMES_MAKER(name, maker, params, args) v.push_back("catenae_c_" #name "_" #maker);
 #define CATENAE_C_NAMES_DESIGN(name, maker, ...)                                                                       \
     v.push_back("catenae_c_" #name "_" #maker);                                                                        \
@@ -132,7 +142,8 @@ namespace {
 #define CATENAE_C_NAMES_READER(name, reader, value_type, count) v.push_back("catenae_c_" #name "_" #reader);
         CATENAE_C_MANIFEST(CATENAE_C_NAMES_CHAIN, CATENAE_C_NAMES_JUNCTION, CATENAE_C_NAMES_MAKER,
                            CATENAE_C_NAMES_DESIGN, CATENAE_C_NAMES_SETTER, CATENAE_C_NAMES_READER,
-                           CATENAE_C_NAMES_CHAIN, CATENAE_C_NAMES_CHAIN)
+                           CATENAE_C_NAMES_CHAIN, CATENAE_C_NAMES_CHAIN, CATENAE_C_NAMES_BACKED)
+#undef CATENAE_C_NAMES_BACKED
 #undef CATENAE_C_NAMES_CHAIN
 #undef CATENAE_C_NAMES_JUNCTION
 #undef CATENAE_C_NAMES_MAKER
@@ -156,6 +167,7 @@ namespace {
             ++rows;
             entries += line.rfind("chain ", 0) == 0 || line.rfind("junction ", 0) == 0
                                || line.rfind("controlled ", 0) == 0 || line.rfind("keyed ", 0) == 0
+                               || line.rfind("backed ", 0) == 0
                            ? 1u
                            : 0u;
         }
@@ -462,6 +474,191 @@ namespace {
                 ASSERT_EQ(written, got.size());
                 ASSERT_EQ(std::memcmp(got.data(), want.data(), got.size() * sizeof(float)), 0) << call;
             }
+        }
+    }
+
+    /// The storage of the slapback's entry, and its line.
+    struct slapback_memory {
+        catenae_c_layout         l{};
+        std::unique_ptr<storage> configuration;
+        std::unique_ptr<storage> state;
+        std::unique_ptr<storage> workspace;
+        std::vector<float>       line;
+
+        slapback_memory() {
+            catenae_c_slapback_layout(&l);
+            configuration = std::make_unique<storage>(l.configuration_size, l.configuration_align);
+            state         = std::make_unique<storage>(l.state_size, l.state_align);
+            workspace     = std::make_unique<storage>(l.workspace_size, l.workspace_align);
+        }
+
+        catenae_c_status init(float* values, std::size_t count) {
+            return catenae_c_slapback_init(configuration->get(), l.configuration_size, state->get(), l.state_size,
+                                           values, count);
+        }
+
+        catenae_c_status process(const float* in, std::size_t in_values, float* out, std::size_t out_values,
+                                 std::size_t* written) {
+            return catenae_c_slapback_process(configuration->get(), l.configuration_size, state->get(), l.state_size,
+                                              workspace->get(), l.workspace_size, in, in_values, out, out_values,
+                                              written);
+        }
+    };
+
+    // A backing shorter than its configuration's size is CATENAE_C_BACKING_LENGTH, and a null one
+    // with values CATENAE_C_NULL, before the chain is reset: the C++ boundary's check of a backing's
+    // length is never reached from C. Its sizes are the configuration's, as many as its backings.
+    //
+    // @relation(CAT-CAPI-001, CAT-CAPI-005, CAT-CAPI-009, scope=function)
+    TEST(capi, ABackingThatIsShortIsAStatus) {
+        EXPECT_EQ(CATENAE_C_BACKING_LENGTH, 12);
+        slapback_memory m;
+        const auto&     l = m.l;
+        ASSERT_EQ(catenae_c_slapback_configuration_copy(m.configuration->get(), l.configuration_size), CATENAE_C_OK);
+        std::size_t sizes[2] = {0, 0};
+        EXPECT_EQ(catenae_c_slapback_backing_sizes(m.configuration->get(), l.configuration_size, sizes, 2),
+                  CATENAE_C_WRONG_SIZE);
+        EXPECT_EQ(catenae_c_slapback_backing_sizes(m.configuration->get(), l.configuration_size, nullptr, 1),
+                  CATENAE_C_NULL);
+        ASSERT_EQ(catenae_c_slapback_backing_sizes(m.configuration->get(), l.configuration_size, sizes, 1),
+                  CATENAE_C_OK);
+        EXPECT_EQ(sizes[0], 2u * (96000u + 3u)); // two seconds of stereo at 48 kHz, and the read's reach
+        std::vector<float> line(sizes[0]);
+        EXPECT_EQ(m.init(line.data(), sizes[0] - 1), CATENAE_C_BACKING_LENGTH);
+        EXPECT_EQ(m.init(nullptr, 0), CATENAE_C_BACKING_LENGTH);
+        EXPECT_EQ(m.init(nullptr, sizes[0]), CATENAE_C_NULL);
+        ASSERT_EQ(m.init(line.data(), sizes[0]), CATENAE_C_OK);
+        std::array<float, 2 * 64> in{};
+        std::array<float, 2 * 64> out{};
+        std::size_t               written = 0;
+        EXPECT_EQ(m.process(in.data(), in.size(), out.data(), out.size(), &written), CATENAE_C_OK);
+        EXPECT_EQ(written, out.size());
+        // A longer configuration asks a longer line: made at 96 kHz, the shipped line is short.
+        ASSERT_EQ(catenae_c_slapback_make(m.configuration->get(), l.configuration_size, 96000.0, 90.0, 0.5),
+                  CATENAE_C_OK);
+        ASSERT_EQ(catenae_c_slapback_backing_sizes(m.configuration->get(), l.configuration_size, sizes, 1),
+                  CATENAE_C_OK);
+        EXPECT_EQ(sizes[0], 2u * (192000u + 3u));
+        EXPECT_EQ(m.init(line.data(), line.size()), CATENAE_C_BACKING_LENGTH);
+        EXPECT_EQ(catenae_c_slapback_make(m.configuration->get(), l.configuration_size, 48000.0, 2001.0, 0.5),
+                  CATENAE_C_OUT_OF_RANGE); // past its two seconds
+    }
+
+    // A backed entry is the example's chain over a line of its own, bit for bit, through a change
+    // of time and of the echo's level between calls; and one made from the example's numbers is the
+    // example's.
+    //
+    // @relation(CAT-CAPI-006, CAT-CAPI-009, scope=function)
+    TEST(capi, ABackedEntryIsItsChainBitForBit) {
+        const flushing_as_built flushing;
+        slapback_memory         shipped;
+        slapback_memory         made;
+        const auto&             l = shipped.l;
+        ASSERT_EQ(catenae_c_slapback_configuration_copy(shipped.configuration->get(), l.configuration_size),
+                  CATENAE_C_OK);
+        ASSERT_EQ(catenae_c_slapback_make(made.configuration->get(), l.configuration_size, 48000.0, 90.0, 0.5),
+                  CATENAE_C_OK);
+        for (slapback_memory* m : {&shipped, &made}) {
+            std::size_t size = 0;
+            ASSERT_EQ(catenae_c_slapback_backing_sizes(m->configuration->get(), l.configuration_size, &size, 1),
+                      CATENAE_C_OK);
+            m->line.assign(size, 99.0f);
+            ASSERT_EQ(m->init(m->line.data(), m->line.size()), CATENAE_C_OK);
+        }
+        auto               path = *example::slapback(48000.0, 90.0, 0.5f);
+        auto               mem  = std::make_unique<catenae::memory_of<decltype(path)>>();
+        std::vector<float> line(path.backing_sizes()[0]);
+        path.reset(*mem, catenae::backing<example::slap_line_t>(line));
+        std::uint32_t seed = 31;
+        for (int call = 0; call < 160; ++call) {
+            if (call == 40) { // 125 ms, 6000 frames, and the echo at a quarter
+                path.stage<1>().arm<1>().set_design(*example::slap_design(48000.0, 125.0));
+                auto sum      = path.stage<2>().design();
+                sum.matrix[2] = 0.25f;
+                sum.matrix[7] = 0.25f;
+                path.stage<2>().set_design(sum);
+                for (slapback_memory* m : {&shipped, &made}) {
+                    ASSERT_EQ(catenae_c_slapback_set_time_frames(m->configuration->get(), l.configuration_size, 6000.0),
+                              CATENAE_C_OK);
+                    ASSERT_EQ(catenae_c_slapback_set_wet(m->configuration->get(), l.configuration_size, 0.25f),
+                              CATENAE_C_OK);
+                }
+            }
+            std::vector<float> in(2 * 64);
+            for (float& v : in) {
+                seed = seed * 1664525u + 1013904223u;
+                v    = static_cast<float>(seed >> 8) / 33554432.0f - 0.25f;
+            }
+            std::vector<float> want(in.size());
+            ASSERT_EQ(path.process(*mem, in, want), 64u);
+            for (slapback_memory* m : {&shipped, &made}) {
+                std::vector<float> got(in.size());
+                std::size_t        written = 0;
+                ASSERT_EQ(m->process(in.data(), in.size(), got.data(), got.size(), &written), CATENAE_C_OK);
+                ASSERT_EQ(written, got.size());
+                ASSERT_EQ(std::memcmp(got.data(), want.data(), got.size() * sizeof(float)), 0) << call;
+            }
+        }
+    }
+
+    // A delay line alone, made from frames, is its stage; a time it cannot read leaves its time as
+    // it was, and one past its longest is its longest.
+    //
+    // @relation(CAT-CAPI-007, CAT-CAPI-009, scope=function)
+    TEST(capi, ADelayLineMadeFromFramesIsItsStage) {
+        catenae_c_layout l{};
+        catenae_c_line_hermite_layout(&l);
+        storage configuration(l.configuration_size, l.configuration_align);
+        storage state(l.state_size, l.state_align);
+        storage workspace(l.workspace_size, l.workspace_align);
+        EXPECT_EQ(catenae_c_line_hermite_make(configuration.get(), l.configuration_size, 0.5, 64.0, 0.0),
+                  CATENAE_C_OUT_OF_RANGE); // below Hermite's least, a frame
+        EXPECT_EQ(catenae_c_line_hermite_make(configuration.get(), l.configuration_size, -1.0, 64.0, 0.0),
+                  CATENAE_C_INVALID_ARGUMENT);
+        EXPECT_EQ(catenae_c_line_truncated_make(configuration.get(), l.configuration_size, 10.5, 64.0, 0.0),
+                  CATENAE_C_INVALID_ARGUMENT); // a fraction for a truncated read
+        ASSERT_EQ(catenae_c_line_hermite_make(configuration.get(), l.configuration_size, 20.25, 64.0, 0.0),
+                  CATENAE_C_OK);
+        ASSERT_EQ(catenae_c_line_hermite_set_time_frames(configuration.get(), l.configuration_size, 0.25),
+                  CATENAE_C_OK); // refused: the time stays 20.25
+        std::size_t size = 0;
+        ASSERT_EQ(catenae_c_line_hermite_backing_sizes(configuration.get(), l.configuration_size, &size, 1),
+                  CATENAE_C_OK);
+        EXPECT_EQ(size, 64u + 3u);
+        std::vector<float> backing(size, 99.0f);
+        ASSERT_EQ(catenae_c_line_hermite_init(configuration.get(), l.configuration_size, state.get(), l.state_size,
+                                              backing.data(), backing.size()),
+                  CATENAE_C_OK);
+        using line_t             = catenae::delay_line<float, 1>;
+        const auto         stage = *line_t::from_spec(catenae::delay_line_spec<float>{20, 0.25f, 64, 0});
+        auto               c     = catenae::chain(stage);
+        auto               mem   = std::make_unique<catenae::memory_of<decltype(c)>>();
+        std::vector<float> line(c.backing_sizes()[0]);
+        c.reset(*mem, catenae::backing<line_t>(line));
+        std::uint32_t seed = 41;
+        for (int call = 0; call < 8; ++call) {
+            if (call == 4) {
+                ASSERT_EQ(catenae_c_line_hermite_set_time_frames(configuration.get(), l.configuration_size, 1000.0),
+                          CATENAE_C_OK); // its longest, 64
+            }
+            std::vector<float> in(64);
+            for (float& v : in) {
+                seed = seed * 1664525u + 1013904223u;
+                v    = static_cast<float>(seed >> 8) / 33554432.0f - 0.25f;
+            }
+            std::vector<float> want(in.size());
+            if (call == 4) {
+                const auto at_longest = *line_t::from_spec(catenae::delay_line_spec<float>{64, 0.0f, 64, 0});
+                c.stage<0>().set_design(at_longest.design());
+            }
+            ASSERT_EQ(c.process(*mem, in, want), 64u);
+            std::vector<float> got(in.size());
+            std::size_t        written = 0;
+            ASSERT_EQ(catenae_c_line_hermite_process(configuration.get(), l.configuration_size, state.get(),
+                                                     l.state_size, workspace.get(), l.workspace_size, in.data(),
+                                                     in.size(), got.data(), got.size(), &written),
+                      CATENAE_C_OK);
+            ASSERT_EQ(std::memcmp(got.data(), want.data(), got.size() * sizeof(float)), 0) << call;
         }
     }
 
@@ -1002,6 +1199,30 @@ namespace {
         }
     };
 
+    /// A backed entry's init as a plain one: each backing sized by the entry's _backing_sizes and
+    /// filled with 99s, held for the rest of the run.
+    template <typename Init, Init F, catenae_c_status (*Sizes)(const void*, std::size_t, std::size_t*, std::size_t)>
+    struct with_backing;
+
+    template <typename V, catenae_c_status (*F)(const void*, std::size_t, void*, std::size_t, V*, std::size_t),
+              catenae_c_status (*Sizes)(const void*, std::size_t, std::size_t*, std::size_t)>
+    struct with_backing<catenae_c_status (*)(const void*, std::size_t, void*, std::size_t, V*, std::size_t), F, Sizes> {
+        static std::vector<V>& line() {
+            static std::vector<V> held;
+            return held;
+        }
+
+        static catenae_c_status init(const void* c, std::size_t cs, void* s, std::size_t ss) {
+            std::size_t            n = 0;
+            const catenae_c_status r = Sizes(c, cs, &n, 1);
+            if (r != CATENAE_C_OK) {
+                return r;
+            }
+            line().assign(n, V(99));
+            return F(c, cs, s, ss, line().data(), line().size());
+        }
+    };
+
     template <typename V>
     struct junction_entry {
         void (*layout)(catenae_c_layout*);
@@ -1102,14 +1323,25 @@ namespace {
             catenae_c_##name##_outputs_for,                                                                            \
             with_key<in_vpf, key_vpf, decltype(&catenae_c_##name##_process), &catenae_c_##name##_process>::call},      \
         held[#name]);
+#define CATENAE_C_TEST_RUN_BACKED(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign, wcap, walign,  \
+                                  share, backings, backing_args)                                                       \
+    run_chain<in_type, in_vpf, out_type, out_vpf>(                                                                     \
+        #name,                                                                                                         \
+        chain_entry<in_type, out_type>{catenae_c_##name##_layout, catenae_c_##name##_configuration_copy,               \
+                                       with_backing<decltype(&catenae_c_##name##_init), &catenae_c_##name##_init,      \
+                                                    &catenae_c_##name##_backing_sizes>::init,                          \
+                                       catenae_c_##name##_outputs_for, catenae_c_##name##_process},                    \
+        held[#name]);
         CATENAE_C_MANIFEST(CATENAE_C_TEST_RUN_CHAIN, CATENAE_C_TEST_RUN_JUNCTION, CATENAE_C_SKIP, CATENAE_C_SKIP,
-                           CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_TEST_RUN_CONTROLLED, CATENAE_C_TEST_RUN_KEYED)
+                           CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_TEST_RUN_CONTROLLED, CATENAE_C_TEST_RUN_KEYED,
+                           CATENAE_C_TEST_RUN_BACKED)
         std::size_t rows = 0;
         CATENAE_C_MANIFEST(CATENAE_C_TEST_COUNT, CATENAE_C_TEST_COUNT, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP,
-                           CATENAE_C_SKIP, CATENAE_C_TEST_COUNT, CATENAE_C_TEST_COUNT)
+                           CATENAE_C_SKIP, CATENAE_C_TEST_COUNT, CATENAE_C_TEST_COUNT, CATENAE_C_TEST_COUNT)
         EXPECT_EQ(held.size(), rows); // each entry's name its own
         CATENAE_C_MANIFEST(CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP,
-                           CATENAE_C_TEST_READ, CATENAE_C_SKIP, CATENAE_C_SKIP)
+                           CATENAE_C_TEST_READ, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP)
+#undef CATENAE_C_TEST_RUN_BACKED
 #undef CATENAE_C_TEST_RUN_CHAIN
 #undef CATENAE_C_TEST_RUN_JUNCTION
 #undef CATENAE_C_TEST_RUN_CONTROLLED

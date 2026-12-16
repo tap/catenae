@@ -538,6 +538,16 @@ the ratchet's eight rows `bench/icount/delay_line_main.cpp`'s, the probe set `de
 `link_gate.DelayLineImageHasNoSoftwareDouble`, their baselines and ceilings to be copied from the
 first Bench run that measures them. US 5,781,461, the prior art the design's section 11 named,
 ended in 2016 at the latest (the design's 2.2).
+Its third part is written too: the pages. `examples/slapback.h` and `.cpp`, a slapback in a dry
+and wet pair (a `mix` to four channels, `parallel` by the caller of the dry `gain` and the delay,
+a `mix` to two) whose design a host makes in milliseconds at a rate it learns at run time, its
+line two seconds at that rate, sized from `backing_sizes()` and bound at the reset. The C ABI has
+a ninth kind of row, `B`, a chain that holds a backing, its `_init` taking each backing's values
+and their count after the state (status 12, `CATENAE_C_BACKING_LENGTH`) and `_backing_sizes`
+writing each size, and its section `capi/slapback.cpp`, the slapback and the delay alone in each
+read made from frames (CAT-CAPI-009); the bridge's `reset` takes the caller's own array for a
+backing. The notebook `notebooks/slapback.ipynb` measures the reads' responses and the fade's comb
+on the stage; the guide's page, A line the caller owns, follows A key.
 **CD**, a feedback delay (D68, decided on 2026-12-16), follows CL: `feedback_delay<S, Ch, Read,
 Loop, Chunk, Control>`, a delay whose line is a backing, whose repeats return through a stage the
 caller names (its default `dc_blocker`), and whose read point glides to a new time, so the pitch

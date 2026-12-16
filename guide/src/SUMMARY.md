@@ -16,6 +16,7 @@
 - [A filter that moves](filter_sweep.md)
 - [A filter an LFO sweeps](lfo_sweep.md)
 - [A key](ducking.md)
+- [A line the caller owns](slapback.md)
 - [A voice](voice.md)
 - [Long filters](long_filters.md)
 - [One channel, many](one_channel_many.md)

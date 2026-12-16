@@ -326,7 +326,8 @@ Apart, the feeds are correlated without being alike, and the canceller's diagona
 takes each reference's partitions as more partitions of one filter, adds less to what the shifts
 hold than it adds to one shift: by the medians 6.5 and 9.7 dB less on music, 3.6 and 9.3 on the held
 note and 1.1 and 1.8 on speech. Alike, the feeds are one signal, and the canceller adds what it adds
-to one feed. Whether an update across the references recovers the difference is not measured here.
+to one feed. An update across the references, the coupled core's, recovers part of the difference
+on the held note and little of it on music (CAT-FEEDBACK-LOOP-022).
 <<<
 
 [REQUIREMENT]
@@ -400,4 +401,33 @@ sums both references' power, so with two feeds alike on speech each path's updat
 feed's and their sum the same, and the figures are one feed's to the digit in every set; its
 correlation gate's chance level counts both references' cells, so where that gate acts, on music and
 the held note, they differ.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-LOOP-022
+TITLE: Several feeds behind the coupled core
+KIND: Limit
+WHEN: >>>
+The loops of CAT-FEEDBACK-LOOP-018 to 020 run with the coupled Kalman core, ``coupled_kalman``, at
+the same preset behind the same prewhitening.
+<<<
+THEN: >>>
+Apart, two feeds' median stable gain is over 18 dB and not under one feed's by more than 1 dB on
+speech (+22.39 and +22.03), each path's median misalignment under -5 dB (-8.53 to -7.90); on music
+over 14 dB and at least 2 under one feed's (+17.72 and +15.92, the Kalman core's +17.00 and +14.84),
+each path under -4 dB (-6.73 to -5.54); and on the held note over 12 dB and not under one feed's by
+more than 4 (+14.48 and +13.41, against one feed's +13.05 and +16.64 and the Kalman core's +11.97 and
++9.45). Alike, it is not under one feed's by more than 1 dB on speech (+20.95 and +22.03), 1.5 on
+music (+22.03 and +20.95) and 3.5 on the held note (+10.89 and +13.41), and the sum's median
+misalignment is under -8 dB on speech (-10.38 and -11.14) and -6 on music (-9.45 and -8.08). No
+change of the monitor mix howls in any set, each median rise at most 10 dB and recovery at most
+1.5 s (alike +2.99 and +4.13 dB going down and +6.95 and +8.89 going up, back in 0.5 s at most).
+<<<
+RATIONALE: >>>
+The coupled core updates the two references together, so apart it recovers what the diagonal update
+loses by its approximation: 2.5 and 4.0 dB on the held note, which in the cabin then holds 1.4 dB
+over one feed, and 0.7 and 1.1 dB on music, which stays 3.2 and 6.1 dB under one feed, the canceller
+adding 5.7 and 8.6 dB less than with one feed. Most of music's loss apart is therefore not the
+approximation's. Alike, its posterior for the feeds' sum is smaller than the Kalman core's and it
+steps the sum less: on the held note it holds 3.2 and 2.5 dB under the Kalman core.
 <<<

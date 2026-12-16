@@ -10,29 +10,30 @@
 /// core's (`nlms`): Soo and Pang's multidelay filter's normalized step, its two regularizations,
 /// the smoothing of each bin's regressor power, and its control, the IPC of Gil-Cacho, van
 /// Waterschoot, Moonen and Jensen, which can scale the step and below a threshold holds it, and a
-/// transient gate. Either says whether it adapts and whether its gradient is constrained. Its
-/// smoothings and counts are given at a calibration hop, in seconds, and `from_spec()` rescales them to
-/// the stage's hop as MuTap's preset does: a factor f to f^r and a count n to the larger of its
-/// least and floor(n / r), r the hop in seconds over the calibration hop; in `float`, whose r can
-/// stand above `double`'s, a quotient within 64 units in its last place below a whole number is
-/// that number. The Kalman core's novelty discount and decay prior apply where the hop is within
-/// the spec's prior band. A prewhitened spec holds its policy's `prewhitening_spec`: an order, a
-/// ridge and a window in seconds, and the speech cascade's pitch range in hertz or the warped
-/// predictor's warping, which `from_spec()` takes to frames at the rate and the hop. A guarded spec
-/// (the Kalman core's) holds its guard's `howl_guard_spec`, which `from_spec()` takes to the guard
-/// at the rate and the hop; the loop period its detector reads is the loop's to write, by
-/// `with_loop_period()`. `echo(rate)` is MuTap's `aec_chain_preset`; `feedback(rate, hop)` its
-/// `pem_afc_preset`, the core at its defaults per hop at every geometry; the NLMS core's
-/// `defaults(rate)` its configuration's. The designer works in the stage's type, so a `float`
-/// design is made without one operation in `double`, and the maths library's `pow` in that type can
-/// move a factor's last bits between targets: pins are taken over designs given as tables.
-/// `from_table()` checks numbers already made, a table that fails initialising no constant and at
-/// run time reaching `check::table_rejected`.
+/// transient gate. The coupled Kalman core (`coupled_kalman`) takes the Kalman core's spec and
+/// numbers, which its designer makes and checks as the Kalman core's. Each says whether it adapts
+/// and whether its gradient is constrained. Its smoothings and counts are given at a calibration
+/// hop, in seconds, and `from_spec()` rescales them to the stage's hop as MuTap's preset does: a
+/// factor f to f^r and a count n to the larger of its least and floor(n / r), r the hop in seconds
+/// over the calibration hop; in `float`, whose r can stand above `double`'s, a quotient within 64
+/// units in its last place below a whole number is that number. The Kalman core's novelty discount
+/// and decay prior apply where the hop is within the spec's prior band. A prewhitened spec holds
+/// its policy's `prewhitening_spec`: an order, a ridge and a window in seconds, and the speech
+/// cascade's pitch range in hertz or the warped predictor's warping, which `from_spec()` takes to
+/// frames at the rate and the hop. A guarded spec (the Kalman core's) holds its guard's
+/// `howl_guard_spec`, which `from_spec()` takes to the guard at the rate and the hop; the loop
+/// period its detector reads is the loop's to write, by `with_loop_period()`. `echo(rate)` is
+/// MuTap's `aec_chain_preset`; `feedback(rate, hop)` its `pem_afc_preset`, the core at its defaults
+/// per hop at every geometry; the NLMS core's `defaults(rate)` its configuration's. The designer
+/// works in the stage's type, so a `float` design is made without one operation in `double`, and
+/// the maths library's `pow` in that type can move a factor's last bits between targets: pins are
+/// taken over designs given as tables. `from_table()` checks numbers already made, a table that
+/// fails initialising no constant and at run time reaching `check::table_rejected`.
 ///
 /// | Contract    |                                                                                                  |
 /// |-------------|--------------------------------------------------------------------------------------------------|
-/// | A design    | `canceller_design<S, Refs, Mics, Hop, Core, Prewhitening, Guard>`, either core, either           |
-/// |             | prewhitened, the Kalman core's with a howl guard or none                                         |
+/// | A design    | `canceller_design<S, Refs, Mics, Hop, Core, Prewhitening, Guard>`, any core, either              |
+/// |             | prewhitened, `kalman`'s with a howl guard or none; `coupled_kalman`'s numbers `kalman`'s         |
 /// | Spec        | a rate, a calibration hop and a prior band in seconds; factors and counts at the calibration hop |
 /// | Rescaled    | the near-end, regressor and coherence smoothings f to f^r, a count n to max(least, floor(n / r)) |
 /// |             | or in `float` to the whole number n / r lies within 64 ulps below                                |
@@ -49,7 +50,7 @@
 /// | Limits      | in `float`, within 10 ulps of MuTap's preset, made in `double` and rounded, and counts MuTap's;  |
 /// |             | the feedback preset's identification the same at 44.1 and 48 kHz and lower at 96, as measured    |
 ///
-/// Its requirements, @reqref{CAT-CANCELLER-DESIGN-001} to @reqref{CAT-CANCELLER-DESIGN-016}, are in
+/// Its requirements, @reqref{CAT-CANCELLER-DESIGN-001} to @reqref{CAT-CANCELLER-DESIGN-017}, are in
 /// `requirements/canceller_design.sdoc`, its limits @reqref{CAT-CANCELLER-DESIGN-007} and
 /// @reqref{CAT-CANCELLER-DESIGN-014}.
 //
@@ -998,8 +999,8 @@ namespace detail {
 
 
 /// A canceller's design over `Refs` references and `Mics` microphones in hops of `Hop`
-/// frames: made only by `from_spec()` or `from_table()`. The Kalman core or the NLMS core, with or
-/// without prewhitening; the Kalman core with or without a howl guard.
+/// frames: made only by `from_spec()` or `from_table()`. The Kalman core, the coupled Kalman core or
+/// the NLMS core, with or without prewhitening; the Kalman core with or without a howl guard.
 template <typename S, std::size_t Refs, std::size_t Mics, std::size_t Hop, typename Core = kalman,
           typename Prewhitening = no_prewhitening, typename Guard = no_guard>
 class canceller_design : private detail::canceller_guard_part<Guard> {

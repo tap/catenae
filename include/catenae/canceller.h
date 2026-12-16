@@ -1,7 +1,8 @@
 /// @file canceller.h
 /// @brief `canceller`: an adaptive canceller of the paths from its references to its
-/// microphones, a partitioned-block frequency-domain filter adapted by a Kalman filter or by
-/// NLMS, behind a prewhitening or none, with a howl guard or none, a hop at a time.
+/// microphones, a partitioned-block frequency-domain filter adapted by a Kalman filter, over two
+/// references coupled or not, or by NLMS, behind a prewhitening or none, with a howl guard or none,
+/// a hop at a time.
 ///
 /// Each hop of `Hop` frames, each reference's last two hops go through the forward
 /// transform into a ring of `Partitions` spectra; each microphone's estimate is the sum over the
@@ -16,6 +17,11 @@
 /// design's, then receive-active hops that explain more than the microphone holds, or a shadow
 /// of `ShadowPartitions` partitions that cancels better). Over several references each reference's
 /// discount is its own, and the guard reads their power summed bin by bin and holds them all. The
+/// coupled core (`coupled_kalman`, of two references at most) is the Kalman core with each partition
+/// and bin's covariance between the two references' values (Zhu, Yang, Li and Shang, Interspeech
+/// 2021, after Malik and Enzner), predicted by A^2, in the innovation's power, the gains and the
+/// downdate, which the references' least discount scales; a covariance past its variances' product
+/// is scaled to it and a power below its floor held at it. At one reference it is the Kalman core. The
 /// NLMS core (`nlms`) is the multidelay filter's normalized update (Soo and Pang, IEEE Trans. ASSP
 /// 38(2), 1990), with the IPC (Gil-Cacho, van Waterschoot, Moonen and Jensen, IEEE/ACM TASLP 22(12),
 /// 2014), which can scale the step by its square and below a threshold holds the filter, and a
@@ -38,9 +44,10 @@
 /// | Ratio      | 1:1, input group `Hop`, up to `Hop - 1` frames behind, never ahead, quantum `Hop`                 |
 /// | Configured | a `canceller_design<S, Refs, Mics, Hop, Core, Prewhitening, Guard>`; `set_design()` between calls |
 /// | Size       | at most 512 bytes; with a guard, whose policy, thresholds and detector its design holds, exempt   |
-/// | State      | the hop so far, each reference's ring, each microphone's filter and its core's state; with        |
-/// |            | a prewhitening each microphone's ring of whitened spectra, its residual's window, its histories;  |
-/// |            | with a guard its shadow, its detectors, its modes, its gains and its soundcheck                   |
+/// | State      | the hop so far, each reference's ring, each microphone's filter and its core's state, the coupled |
+/// |            | core's with its covariances; with a prewhitening each microphone's ring of whitened spectra, its  |
+/// |            | residual's window, its histories; with a guard its shadow, its detectors, modes, gains and        |
+/// |            | soundcheck                                                                                        |
 /// | Workspace  | three frames of `Hop + 1` bins, two hops, the transforms' scratch, the model's fit                |
 /// | Latency    | nominal 0, no exact latency: a reference reaches its residual through taps 0 to P Hop - 1         |
 /// | Tail       | (Partitions + 1) Hop - 1 frames, exact and practical, for a finite filter; no residue             |
@@ -52,18 +59,19 @@
 /// |            | checked at the boundary, `check::path_out_of_range`                                               |
 /// | Refuses    | a hop not a power of two from 16 to 2048, no partition, a shadow longer than the filter,          |
 /// |            | a prewhitening of another format or whose window holds less than two hops, a guard without        |
-/// |            | the Kalman core or a shadow                                                                       |
+/// |            | `kalman` or a shadow, `coupled_kalman` over three references                                      |
 /// | Formats    | float and double; at q31 its contract compiles and its arithmetic does not                        |
 /// | Limits     | identification, a path's change, the IPC and the regularization's scale as measured; G.168's      |
 /// |            | path change met without a suppressor; a flush adapts; a non-finite filter stays so; in a loop,    |
 /// |            | the stable gain each core adds behind each prewhitening, a burst and double talk as measured;     |
-/// |            | over two references, the guard and the discount on two far ends, a stereo far end unidentified   |
+/// |            | over two references, the guard and the discount on two far ends, a stereo far end unidentified    |
+/// |            | by the Kalman core; the coupled core's on a stereo far end, two far ends and alike references     |
 ///
-/// Its requirements, @reqref{CAT-CANCELLER-001} to @reqref{CAT-CANCELLER-059}, are in
+/// Its requirements, @reqref{CAT-CANCELLER-001} to @reqref{CAT-CANCELLER-066}, are in
 /// `requirements/canceller.sdoc`, its limits @reqref{CAT-CANCELLER-012} to @reqref{CAT-CANCELLER-016},
 /// @reqref{CAT-CANCELLER-022} to @reqref{CAT-CANCELLER-027}, @reqref{CAT-CANCELLER-030} to
-/// @reqref{CAT-CANCELLER-045}, @reqref{CAT-CANCELLER-050} and @reqref{CAT-CANCELLER-053} to
-/// @reqref{CAT-CANCELLER-059}.
+/// @reqref{CAT-CANCELLER-045}, @reqref{CAT-CANCELLER-050}, @reqref{CAT-CANCELLER-053} to
+/// @reqref{CAT-CANCELLER-059} and @reqref{CAT-CANCELLER-063} to @reqref{CAT-CANCELLER-066}.
 //
 // Copyright 2026 Timothy Place
 

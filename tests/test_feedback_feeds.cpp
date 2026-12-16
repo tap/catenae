@@ -5,17 +5,18 @@
 // Copyright 2026 Timothy Place
 //
 // The design's 7.7, measured as 12.6 asks, over feeds_loop.h: the feedback preset behind the speech
-// prewhitening, the Kalman core or the NLMS core, in the cabin's pair (its fixture at offsets 0 and
-// 256) and in mt5+mt9, at a round trip of S1. Three scenes play one room at unit mix: one feed of the
-// two paths' sum shifted by 2 Hz, the scene each two-feed scene is measured against; two feeds both
-// shifted by 2 Hz, their paths not unique; and two feeds shifted by 2 and -2 Hz. Each scene converges
-// for 20 s at the sum's exact limit less 3 dB, its misalignments are read from the true room, and its
-// stable gain is bisected to 0.5 dB on copies of the converged loop, each a 2 s probe of a second
-// seed, over the sum's exact limit, and the same of a loop whose canceller holds 0, what the shifts
-// hold alone. On speech, at the limit plus 6 dB, where the canceller alone holds the loop, the monitor
-// mix turns the second feed down to a quarter, and a loop converged at a quarter turns it back up (one
-// feed's room changes the same way): the feedback the canceller leaves is measured over the second
-// before, at its loudest 0.1 s in the two after, and over the last four of ten.
+// prewhitening, the Kalman core, the coupled Kalman core or the NLMS core, in the cabin's pair (its
+// fixture at offsets 0 and 256) and in mt5+mt9, at a round trip of S1. Three scenes play one room
+// at unit mix: one feed of the two paths' sum shifted by 2 Hz, the scene each two-feed scene is
+// measured against; two feeds both shifted by 2 Hz, their paths not unique; and two feeds shifted
+// by 2 and -2 Hz. Each scene converges for 20 s at the sum's exact limit less 3 dB, its
+// misalignments are read from the true room, and its stable gain is bisected to 0.5 dB on copies of
+// the converged loop, each a 2 s probe of a second seed, over the sum's exact limit, and the same
+// of a loop whose canceller holds 0, what the shifts hold alone. On speech, at the limit plus 6 dB,
+// where the canceller alone holds the loop, the monitor mix turns the second feed down to a
+// quarter, and a loop converged at a quarter turns it back up (one feed's room changes the same
+// way): the feedback the canceller leaves is measured over the second before, at its loudest 0.1 s
+// in the two after, and over the last four of ten.
 //
 // Built with CATENAE_TEST_CLAIMS, in `catenae_tests_feedback_claims`, a claim runs both rooms, the
 // three scenes and five seed sets (7, 27, 47, 67 and 87) on up to four threads and gates on each
@@ -335,6 +336,84 @@ namespace {
                 EXPECT_LE(e.sum, -6.0);
                 EXPECT_GE(e.path0, -4.0);
                 EXPECT_GE(e.path1, -4.0);
+            }
+        }
+    }
+
+
+    // The coupled Kalman core on speech.
+    // @relation(CAT-FEEDBACK-LOOP-022, scope=function)
+    TEST(feedback_feeds, CoupledOnSpeech) {
+        const auto        rooms = make_rooms();
+        const auto        m     = report("coupled", rooms, cn::howl_material::speech,
+                                         run_all<catenae::coupled_kalman>(rooms, cn::howl_material::speech, true), true);
+        const std::size_t one   = scene_at(cn::feeds_one);
+        const std::size_t equal = scene_at(cn::feeds_equal);
+        const std::size_t apart = scene_at(cn::feeds_apart);
+        for (std::size_t room = 0; room < rooms.size(); ++room) {
+            SCOPED_TRACE(rooms[room].name);
+            const medians& a = m[room][apart];
+            EXPECT_GE(a.asg, 18.0);
+            EXPECT_LE(a.sum, -6.0);
+            EXPECT_LE(a.path0, -5.0);
+            EXPECT_LE(a.path1, -5.0);
+            expect_changes(a, 10.0, 1.5);
+            if (runs(one) && runs(equal)) {
+                const medians& o = m[room][one];
+                const medians& e = m[room][equal];
+                EXPECT_GE(e.asg, o.asg - 1.0);
+                EXPECT_GE(a.asg, o.asg - 1.0);
+                EXPECT_LE(e.sum, -8.0);
+                expect_changes(o, 10.0, 1.5);
+                expect_changes(e, 10.0, 1.5);
+            }
+        }
+    }
+
+
+    // The coupled Kalman core on the held note.
+    // @relation(CAT-FEEDBACK-LOOP-022, scope=function)
+    TEST(feedback_feeds, CoupledOnTheHeldNote) {
+        const auto        rooms = make_rooms();
+        const auto        m     = report("coupled", rooms, cn::howl_material::voiced,
+                                         run_all<catenae::coupled_kalman>(rooms, cn::howl_material::voiced, false), false);
+        const std::size_t one   = scene_at(cn::feeds_one);
+        const std::size_t equal = scene_at(cn::feeds_equal);
+        const std::size_t apart = scene_at(cn::feeds_apart);
+        for (std::size_t room = 0; room < rooms.size(); ++room) {
+            SCOPED_TRACE(rooms[room].name);
+            const medians& a = m[room][apart];
+            EXPECT_GE(a.asg, 12.0);
+            if (runs(one) && runs(equal)) {
+                const medians& o = m[room][one];
+                EXPECT_GE(a.asg, o.asg - 4.0);
+                EXPECT_GE(m[room][equal].asg, o.asg - 3.5);
+            }
+        }
+    }
+
+
+    // The coupled Kalman core on music.
+    // @relation(CAT-FEEDBACK-LOOP-022, scope=function)
+    TEST(feedback_feeds, CoupledOnMusic) {
+        const auto        rooms = make_rooms();
+        const auto        m     = report("coupled", rooms, cn::howl_material::music,
+                                         run_all<catenae::coupled_kalman>(rooms, cn::howl_material::music, false), false);
+        const std::size_t one   = scene_at(cn::feeds_one);
+        const std::size_t equal = scene_at(cn::feeds_equal);
+        const std::size_t apart = scene_at(cn::feeds_apart);
+        for (std::size_t room = 0; room < rooms.size(); ++room) {
+            SCOPED_TRACE(rooms[room].name);
+            const medians& a = m[room][apart];
+            EXPECT_GE(a.asg, 14.0);
+            EXPECT_LE(a.path0, -4.0);
+            EXPECT_LE(a.path1, -4.0);
+            if (runs(one) && runs(equal)) {
+                const medians& o = m[room][one];
+                const medians& e = m[room][equal];
+                EXPECT_GE(e.asg, o.asg - 1.5);
+                EXPECT_LE(a.asg, o.asg - 2.0);
+                EXPECT_LE(e.sum, -6.0);
             }
         }
     }

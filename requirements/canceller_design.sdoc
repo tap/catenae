@@ -271,3 +271,17 @@ without its guard, or an unguarded one's with one, does not compile. ``with_guar
 design another guard and ``with_loop_period()`` the loop its guard's detector reads, in frames; an
 unguarded design's ``with_loop_period()`` is the same design.
 <<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-DESIGN-017
+TITLE: The coupled core's design
+KIND: Promise
+WHEN: ``from_spec()`` or ``from_table()`` makes a design of the ``coupled_kalman`` core.
+THEN: >>>
+Its spec and numbers are the Kalman core's types, and from the same spec or table it makes the
+Kalman core's numbers, bit for bit, refusing what the Kalman core's refuses.
+<<<
+RATIONALE: >>>
+The coupled core changes the Kalman core's update and none of its statistics, so its presets are the
+Kalman core's and a table made for one serves the other.
+<<<

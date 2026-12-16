@@ -94,6 +94,8 @@ namespace {
     static_assert(contract<catenae::canceller<catenae::q31, 1, 1, 256, 8>>(), "the canceller in q31: its contract");
     static_assert(contract<catenae::canceller<catenae::q31, 1, 1, 256, 8, catenae::nlms>>(),
                   "the NLMS canceller in q31: its contract");
+    static_assert(contract<catenae::canceller<catenae::q31, 2, 1, 256, 8, catenae::coupled_kalman>>(),
+                  "the coupled canceller in q31: its contract");
     static_assert(contract<catenae::canceller<catenae::q31, 1, 1, 256, 8, catenae::kalman, catenae::no_prewhitening,
                                               catenae::no_guard, 0>>(),
                   "the canceller in q31 with no shadow: its contract");

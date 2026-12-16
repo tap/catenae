@@ -1105,28 +1105,28 @@ Probe `key`: each cell is the recorded figure / its ceiling, in bytes (start-up 
 
 | figure | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` |
 |---|--:|--:|--:|--:|--:|
-| `image.bss` | 3,304 / 3,456 | 3,304 / 3,456 | 3,304 / 3,456 | 3,304 / 3,456 | 2,572 / 2,688 |
-| `image.data` | 1,540 / 1,600 | 1,540 / 1,600 | 1,540 / 1,600 | 1,540 / 1,600 | 176 / 192 |
-| `image.rodata` | 116 / 128 | 116 / 128 | 116 / 128 | 708 / 768 | 632 / 704 |
-| `image.text` | 12,184 / 12,608 | 10,328 / 10,688 | 10,076 / 10,432 | 9,292 / 9,600 | 12,596 / 12,992 |
+| `image.bss` | 2,952 / 3,072 | 2,952 / 3,072 | 2,952 / 3,072 | 2,952 / 3,072 | 2,228 / 2,304 |
+| `image.data` | 1,628 / 1,728 | 1,628 / 1,728 | 1,628 / 1,728 | 1,628 / 1,728 | 260 / 320 |
+| `image.rodata` | 88 / 128 | 88 / 128 | 88 / 128 | 88 / 128 | 11 / 64 |
+| `image.text` | 8,920 / 9,216 | 7,960 / 8,256 | 7,836 / 8,128 | 7,840 / 8,128 | 8,324 / 8,576 |
 | `core.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `core.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `core.rodata` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `core.text` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
-| `unit.bss` | 2,288 / 2,368 | 2,288 / 2,368 | 2,288 / 2,368 | 2,288 / 2,368 | 2,288 / 2,368 |
-| `unit.data` | 172 / 192 | 172 / 192 | 172 / 192 | 172 / 192 | 172 / 192 |
+| `unit.bss` | 1,936 / 2,048 | 1,936 / 2,048 | 1,936 / 2,048 | 1,936 / 2,048 | 1,937 / 2,048 |
+| `unit.data` | 256 / 320 | 256 / 320 | 256 / 320 | 256 / 320 | 256 / 320 |
 | `unit.rodata` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
-| `unit.text` | 1,522 / 1,600 | 1,454 / 1,536 | 1,450 / 1,536 | 1,426 / 1,472 | 3,092 / 3,200 |
-| `sizeof.design` | 36 / 64 | 36 / 64 | 36 / 64 | 36 / 64 |  |
-| `sizeof.state` | 404 / 448 | 404 / 448 | 404 / 448 | 404 / 448 |  |
+| `unit.text` | 622 / 704 | 568 / 640 | 572 / 640 | 570 / 640 | 1,264 / 1,344 |
+| `sizeof.configuration` | 256 / 320 | 256 / 320 | 256 / 320 | 256 / 320 |  |
+| `sizeof.state` | 1,024 / 1,088 | 1,024 / 1,088 | 1,024 / 1,088 | 1,024 / 1,088 |  |
 | `startup.functions` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `startup.stack` | 12 / 16 | 12 / 16 | 12 / 16 | 12 / 16 |  |
-| `stack.process.measured` | 432 / 448 | 372 / 384 | 372 / 384 | 372 / 384 |  |
-| `stack.process.static` | 436 / 456 | 384 / 400 | 384 / 400 | 376 / 392 |  |
+| `stack.process.measured` | 360 / 376 | 324 / 336 | 328 / 344 | 328 / 344 |  |
+| `stack.process.static` | 360 / 376 | 324 / 336 | 328 / 344 | 328 / 344 |  |
 | `stack.reset.measured` | 28 / 32 | 28 / 32 | 32 / 40 | 32 / 40 |  |
 | `stack.reset.static` | 28 / 32 | 28 / 32 | 32 / 40 | 32 / 40 |  |
-| `code.process` | 4,900 / 5,056 | 2,902 / 3,008 | 2,746 / 2,880 | 2,012 / 2,112 |  |
-| `code.reset` | 238 / 256 | 238 / 256 | 238 / 256 | 238 / 256 |  |
+| `code.process` | 1,336 / 1,408 | 570 / 640 | 574 / 640 | 570 / 640 |  |
+| `code.reset` | 222 / 256 | 222 / 256 | 222 / 256 | 222 / 256 |  |
 <!-- ceilings:end -->
 
 ## The layout benchmark (informational, never a gate)
@@ -1433,6 +1433,7 @@ ctest --test-dir build-size -L link_gate
 | `baselines.json`: `deesser_f32` and `deesser_q31`, every key | Bench run [48897040871](https://github.com/tap/catenae/actions/runs/48897040871) at `3d5e153`, 2026-12-11 (`workflow_dispatch` on `cc-key-detector`): its `measured-<key>.json` artifacts, the counts copied. The de-esser's first counts, its q31 checksum one on every key. Every other count within the tolerance of its record, the records kept, every figure within its ceiling, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key. Bench run [48916820706](https://github.com/tap/catenae/actions/runs/48916820706) at `6245cd6`, the dynamics stages' run split by the detector, counted the de-esser the same on every key but the M55's `deesser_q31` (2,000 fewer), and every other count within the tolerance of its record (Hexagon's `dynamics_q31` 2.05 % fewer), the records kept. The commits after it change tests and these records, nothing the bench builds |
 | `baselines.json`: `compressor_key1_f32`, `compressor_key2_f32`, `expander_key1_f32`, `compressor_key1_q31`, `compressor_key2_q31`, `expander_q31`, `expander_key1_q31`, `compressor_key1_q15`, `dynamics_keyed`, `agc_key1_f32` and `agc_key1_q31`, every key, and the counts of `compressor_f32`, `expander_f32`, `dynamics`, `dynamics_q31` and `deesser_q31` named here; `ceilings.json`: `hexagon`'s `dynamics` figures `image.text` and `unit.text` | Bench run [49009343411](https://github.com/tap/catenae/actions/runs/49009343411) at `31c7745`, 2026-12-12 (`workflow_dispatch` on `cc-keyed-stages`): its `measured-<key>.json` and `ceilings-measured-hexagon.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The keyed stages' first counts, each fixed-point checksum one on every key, and `compressor_key2_q31`'s and `expander_key1_q31`'s the same as `compressor_key1_q31`'s and `expander_q31`'s. Counts that moved past the tolerance all fell, their checksums the ones they printed before: `dynamics_q31` by 9.9 % (`host`) to 13.8 % (`m55`) on every key, `hexagon`'s `expander_f32` by 44.4 %, `dynamics` by 13.4 %, `deesser_q31` by 5.7 % and `dynamics_q31` by 4.1 %, and `host`'s `compressor_f32` by 5.4 % and `expander_f32` by 5.3 %: the expander now copies its input open and at rest, and a chunk's filtered detection is held inline. On `hexagon` the `dynamics` probe's `unit.text` rose from 2,096 to 2,284 B, past its ceiling of 2,176, and `image.text` from 11,604 to 11,796 B, and both are recorded as measured; on the Arm keys its figures rose by 4 to 32 B, inside their ceilings, and keep their records. Every other count within the tolerance of its record, the records kept (the largest the host's `async_f32` at +2.29 %, as on `main`), every other figure within its ceiling, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key |
 | `ceilings.json`: the probe set `key`, every key but `host` | Bench run [49667298123](https://github.com/tap/catenae/actions/runs/49667298123) at `24a3428`, 2026-12-15 (`workflow_dispatch` on `cc-key-pages`): its `ceilings-measured-<key>.json` artifacts, the ceilings computed by `scripts/ceilings.py`'s rule. The probe of the voice-over's two chains, the voice and the music it ducks, its first figures, which failed that run's gate for want of a record and are recorded as measured. Figures of other probe sets that differed from their records, by a few bytes each (the largest Hexagon's `svf_float_designer` `unit.text`, 2,000 to 1,852 B, and `svf_control`'s, 3,068 to 3,196 B), all stood within their ceilings and keep their records. Every count within the tolerance of its record, the records kept, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.KeyImageHasNoSoftwareDouble` among its tests. The commits after it change the notebook, the guide, the plan and these records, nothing the probe builds |
+| `ceilings.json`: the probe set `key`, every key but `host` | Bench run [49879716563](https://github.com/tap/catenae/actions/runs/49879716563) at `c18851d`, 2026-12-16 (`workflow_dispatch` on `claude/intelligent-cerf-d0lgxi`): its `ceilings-measured-<key>.json` artifacts, the ceilings computed by `scripts/ceilings.py`'s rule. The probe taken over to the ring modulator's two chains, the low-pass ahead of it and the key's delay, which failed that run's gate on the voice-over's records and are recorded as measured, `sizeof.configuration` in place of `sizeof.design`. Figures of other probe sets that differed from their records, by a few bytes each (the largest Hexagon's `svf_float_designer` `unit.text`, 2,000 to 1,852 B, and `svf_control`'s, 3,068 to 3,196 B, as in the run before), all stood within their ceilings and keep their records. Every count within the tolerance of its record, the records kept, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.KeyImageHasNoSoftwareDouble` among its tests. The commit after it changes the notebook, the guide and the plan, nothing the probe builds |
 
 That run's toolchains, from its "Toolchain versions" steps: `arm-none-eabi-gcc` 13.2.1
 (Ubuntu's `gcc-arm-none-eabi` 15:13.2.rel1-2) and `qemu-system-arm` 8.2.2 for the Arm keys;

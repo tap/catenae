@@ -831,7 +831,7 @@ card's tests and the chains'). The C ABI's section is `capi/key.cpp` (`modulated
 it; the notebook is `notebooks/key.ipynb`; the guide's page A key (`guide/src/key.md`) is the ring
 modulator's, and the voice-over is the page Ducking and de-essing after it, with its notebook and
 its section, until it leaves. The probe set `key` is the ring modulator's chains,
-`link_gate.KeyImageHasNoSoftwareDouble` with it, its ceilings Bench run BENCHRUN's.
+`link_gate.KeyImageHasNoSoftwareDouble` with it, its ceilings Bench run 49879716563's.
 
 ## How to work here
 

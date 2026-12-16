@@ -7,8 +7,8 @@
 
 ## The decision
 
-The `architecture` branch is frozen where it stands, at the merge of `main` that carries this
-note, and tagged `architecture-pilot-frozen`. Nothing more is built on it, `main` is no longer
+The `architecture` branch is frozen at the commit that brings it this note, which is tagged
+`architecture-pilot-frozen`. Nothing more is built on it, `main` is no longer
 merged into it, and it does not land on `main`.
 
 ## Why

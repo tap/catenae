@@ -2,10 +2,11 @@
 
 # The MIDI queue: its design
 
-**Status: a draft, of 2026-12-16, filled in over a sketch the same day, its four questions
-answered the same day (M18 to M21), audited the same day (`docs/audits/2026-12-16-midi-design.md`,
-50 findings, 12 major), and revised by the audit's eight choices, M22 to M29, and by every
-finding (`docs/audits/2026-12-16-midi-design-response.md` says what was done for each).** This is
+**Status: decided on 2026-12-16 as D69, numbered when it lands. A draft of that day, filled in
+over a sketch the same day, its four questions answered the same day (M18 to M21), audited the
+same day (`docs/audits/2026-12-16-midi-design.md`, 50 findings, 12 major), and revised by the
+audit's eight choices, M22 to M29, and by every finding
+(`docs/audits/2026-12-16-midi-design-response.md` says what was done for each).** This is
 the design of
 the queue that carries MIDI from a UART, and from any other source, in Universal MIDI Packets. It
 carries them from the thread or interrupt that receives them to the thread that runs a chain,
@@ -20,8 +21,8 @@ audit's record (`docs/audits/2026-12-16-midi-design.md`).
 Sections 2 to 8 are the design, each choice he made marked with its row, as (M6). Section 9 puts
 the questions that filling it in raised, section 10 says what the draft decides that no answer
 covers, and sections 11 to 13 the pull requests, what would stop the work, and what this design
-has not done. With section 9 answered and the audit's choices made, he decides it as one decision
-of `PLAN.md` section 1, numbered when it lands, a part of CC. Where this document and `PLAN.md`
+has not done. With section 9 answered and the audit's choices made, he decided it the same day as
+one decision of `PLAN.md` section 1, D69, numbered when it lands, a part of CC. Where this document and `PLAN.md`
 disagree, `PLAN.md` is right. Where it and `control.md` disagree, `control.md` is right on the
 contract it built (the control port, the call, the held form), and this document on the queue,
 its producers and its type, where M4 and M12 amend S11's "the same queue" (M27).
@@ -892,14 +893,13 @@ the chapter table, the guide and D61's sentences). Where a sentence already name
 second adds "and its frame clock".
 
 - **D19** (`PLAN.md` section 1), first pull request. It gains a last sentence: "Two threads meet
-  only through a junction, a mailbox, or a queue and its frame clock (D44, and the queue's
-  decision); the queue and the clock are configurations and states as a junction is, and join no
+  only through a junction, a mailbox, or a queue and its frame clock (D44, D69); the queue and the clock are configurations and states as a junction is, and join no
   chain." The second pull request adds "and its frame clock" where the first wrote "a queue".
 - **D44**, first pull request. "A *mailbox* carries one value between two threads: one poster,
   one taker, the newest wins, nobody waits." gains: "A *queue* carries every item, in order, from
   one producer to one consumer, never waiting, and drops and counts an item that arrives when it
   is full; a frame clock beside it stamps an item from any number of producers, which read it while
-  the audio side alone writes it, lock-free and not wait-free (the queue's decision)."
+  the audio side alone writes it, lock-free and not wait-free (D69)."
 - **D43**, no change: the queue is not a stage, and S42 named D43 only for the key.
 - **D45**, fourth pull request, no change: its words say what a row is and not how many kinds
   there are.
@@ -932,7 +932,7 @@ second adds "and its frame clock".
   junctions' and the mailbox's tests their audio-side calls" becomes "the junctions', the
   mailbox's and the queue's tests their audio-side calls".
 - **`PLAN.md` 7.5, the C ABI**, fourth pull request. After the eighth kind: "A ninth came with the
-  MIDI queue (its decision): a chain driven by queues and a handler given as a C function, the
+  MIDI queue (D69): a chain driven by queues and a handler given as a C function, the
   helper reached from C, a call longer than the frame clock's latency the status
   `CATENAE_C_CALL_ABOVE_LATENCY` (12)."
 - **`docs/contracts/c_abi.md` and `requirements/c_abi.sdoc`**, fourth pull request. The page gains,
@@ -967,19 +967,19 @@ second adds "and its frame clock".
   frames." is reworded to name the queue, which carries every item, and its frame clock, with a
   pointer to the MIDI page.
 - **`docs/design/control.md` 4.4**, fourth pull request. "That is 8.2's, and by S42 a design and a
-  decision of its own." becomes "The queue's decision answers it: a `queue<T, Capacity>` of the
+  decision of its own." becomes "D69 answers it: a `queue<T, Capacity>` of the
   caller's stamped events, played by the helper (M12)."
 - **D61**, fourth pull request. "Later: the key (D65), and, by a design document and a decision of
   its own, the UART's MIDI queue of Universal MIDI Packets." becomes "Later: the key (D65) and the
-  UART's MIDI queue of Universal MIDI Packets (the queue's decision)."; and "It amends neither the
+  UART's MIDI queue of Universal MIDI Packets (D69)."; and "It amends neither the
   charter nor D19, D43 and D44, which the key's and the queue's decisions reword." stays, being
   true.
 - **CC's row** (`PLAN.md` section 10), fourth pull request. "Then, each after a design document
   and a decision of its own, the key and the UART's MIDI queue;" becomes "Then the key (D65) and
-  the UART's MIDI queue (its decision);".
+  the UART's MIDI queue (D69);".
 - **`PLAN.md` section 13**. "the UART's MIDI queue, which D61 leaves to a design and a decision of
   its own;" is struck in the fourth pull request, and the list gains "sending MIDI, a timeout on
-  a held CC 6, and a stage that reads MIDI (the queue's decision);".
+  a held CC 6, and a stage that reads MIDI (D69);".
 - **`check.h`**, third pull request: `call_above_latency`, code 12, beside `key_length` (2.3).
 
 

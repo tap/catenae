@@ -8,11 +8,13 @@
 // they were measured, 256 frames at 48 kHz, to the hop it is given: r is the hop over that one, a
 // factor f becomes f^r and a count n the larger of 8 and floor(n / r); its low band's bins are one
 // past 300 Hz's at the analysis segment (MuTap's include/mutap/postfilter.h, at c6ce7a7,
-// NOTICE.md). The levels are MuTap's `pow(10, -dB / 20)` in the stage's type, as its constructor
-// and its chain's guard compute them. The designer does all of it in the stage's type, so that a
-// float design calls `powf` and nothing in double. Its domains are MuTap's
-// `residual_suppressor::validated()`'s, with the low band's edge, its cap and the guard's loss
-// held at 0 or above. Compiled at contraction off, as the core is.
+// NOTICE.md). In float r is itself a float, so a quotient within 64 units in its last place below a
+// whole number is taken as it, as the canceller's designer takes it. The levels are MuTap's
+// `pow(10, -dB / 20)` in the stage's type, as its constructor and its chain's guard compute them.
+// The designer does all of it in the stage's type, so that a float design calls `powf` and nothing
+// in double. Its domains are MuTap's `residual_suppressor::validated()`'s, with the low band's
+// edge, its cap and the guard's loss held at 0 or above. Compiled at contraction off, as the core
+// is.
 
 #include "catenae/residual_suppressor_design.h"
 
@@ -31,15 +33,27 @@ namespace detail {
         /// The least hops each rescaled count is given (MuTap's preset).
         constexpr std::uint32_t k_least_count = 8;
 
-        /// n / r truncated, at least `least`; false where it passes 2^32 - 1.
+        /// How far below a whole number a count's quotient is taken as that number, in units of the
+        /// quotient: 64 in its last place in float, whose ratio of the hops can stand above the one
+        /// double makes, and none in double, which truncates as MuTap's preset does.
+        template <typename R>
+        constexpr R k_suppressor_count_slack = R(0);
+
+        template <>
+        constexpr float k_suppressor_count_slack<float> = 64.0f * std::numeric_limits<float>::epsilon();
+
+        /// n / r truncated, or the whole number above it where it lies within the format's slack
+        /// below, at least `least`; false where it passes 2^32 - 1.
         template <typename R>
         bool suppressor_rescaled(std::uint32_t n, R ratio, std::uint32_t least, std::uint32_t& out) noexcept {
-            const R hops = static_cast<R>(n) / ratio;
-            if (!(hops < R(4294967296.0))) {
+            const R hops  = static_cast<R>(n) / ratio;
+            const R up    = std::ceil(hops);
+            const R whole = up - hops <= hops * k_suppressor_count_slack<R> ? up : std::floor(hops);
+            if (!(whole < R(4294967296.0))) {
                 return false;
             }
-            const auto whole = static_cast<std::uint32_t>(hops);
-            out              = whole < least ? least : whole;
+            const auto count = static_cast<std::uint32_t>(whole);
+            out              = count < least ? least : count;
             return true;
         }
 

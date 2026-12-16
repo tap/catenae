@@ -648,8 +648,8 @@ loss of 6 dB, runs three cycles of six periods of double talk, the near end at t
 each followed by six periods of single talk.
 <<<
 THEN: >>>
-The send's peak in the second after each is -24.93 dBm0 at worst at 48 kHz and -22.14 in float and
--22.08 in double at 16, at most -20; the near end's generator is at -17.7.
+The send's peak in the second after each is -24.93 dBm0 at worst at 48 kHz and -22.08 at 16, in
+both formats, at most -20; the near end's generator is at -17.7.
 <<<
 RATIONALE: >>>
 G.168's test 3C asks no burst of echo when double talk ends.

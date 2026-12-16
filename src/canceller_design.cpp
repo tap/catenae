@@ -9,6 +9,9 @@
 // include/mutap/postfilter.h, at c6ce7a7, NOTICE.md). The designer does the same in the stage's
 // type, so that a float design calls `powf` and nothing in double; in double its numbers are
 // MuTap's preset's, field for field, at every geometry where the hop is not on the band's edge.
+// In float r is itself a float, 3.0000002 for a hop of 256 at 16 kHz, so n / r can fall just
+// below the whole number MuTap's double gives: a quotient within 64 units in its last place below
+// one is taken as it, as the prewhitening's window takes its slack under the ceiling.
 // MuTap has no preset for its NLMS core, whose smoothings are per hop: the designer rescales them
 // the same way, so that a time stays a time, and at the calibration hop moves nothing. Its domains
 // are MuTap's `partitioned_fdaf::validated()`'s (include/mutap/fdaf.h). The prewhitening's window
@@ -37,15 +40,27 @@ namespace detail {
         constexpr std::uint32_t k_least_rescue_cooldown = 16;
         constexpr std::uint32_t k_least_shadow_hold     = 6;
 
-        /// n / r truncated, at least `least`; false where it passes 2^32 - 1.
+        /// How far below a whole number a count's quotient is taken as that number, in units of the
+        /// quotient: 64 in its last place in float, whose ratio of the hops can stand above the one
+        /// double makes, and none in double, which truncates as MuTap's preset does.
+        template <typename R>
+        constexpr R k_count_slack = R(0);
+
+        template <>
+        constexpr float k_count_slack<float> = 64.0f * std::numeric_limits<float>::epsilon();
+
+        /// n / r truncated, or the whole number above it where it lies within the format's slack
+        /// below, at least `least`; false where it passes 2^32 - 1.
         template <typename R>
         bool rescaled(std::uint32_t n, R ratio, std::uint32_t least, std::uint32_t& out) noexcept {
-            const R hops = static_cast<R>(n) / ratio;
-            if (!(hops < R(4294967296.0))) {
+            const R hops  = static_cast<R>(n) / ratio;
+            const R up    = std::ceil(hops);
+            const R whole = up - hops <= hops * k_count_slack<R> ? up : std::floor(hops);
+            if (!(whole < R(4294967296.0))) {
                 return false;
             }
-            const auto whole = static_cast<std::uint32_t>(hops);
-            out              = whole < least ? least : whole;
+            const auto count = static_cast<std::uint32_t>(whole);
+            out              = count < least ? least : count;
             return true;
         }
 

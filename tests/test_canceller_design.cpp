@@ -223,8 +223,9 @@ namespace {
     }
 
     // from_spec() against MuTap's preset at the geometries MuTap certifies and around them: in double
-    // field for field; in float the noise smoothing within 10 units in the last place and each count
-    // within 1. The spec's 0.9 is a float, 0.9f, raised to the ratio of the hops, itself a float
+    // field for field; in float each count MuTap's, its quotient taken within its slack of the whole
+    // number above, and the noise smoothing within 10 units in the last place. The spec's 0.9 is a
+    // float, 0.9f, raised to the ratio of the hops, itself a float
     // (24.0000019 at 8 kHz and hop 1024), so the error grows with the ratio: a correctly rounded
     // powf over those inputs is 9 ulps from MuTap's there, and the maths library's powf is held to
     // within 1 of that at each geometry: glibc's and the M55's are 0 from it, the M4's, the M4F's
@@ -253,9 +254,9 @@ namespace {
                 EXPECT_EQ(n.narrowband_guard, want.narrowband_guard) << rate << " Hz, hop " << hop;
                 const long c = counts_apart(n, want);
                 counts       = c > counts ? c : counts;
+                EXPECT_EQ(c, 0) << rate << " Hz, hop " << hop;
                 if (exact) {
                     EXPECT_EQ(f, 0) << rate << " Hz, hop " << hop;
-                    EXPECT_EQ(c, 0) << rate << " Hz, hop " << hop;
                 }
             }
         }
@@ -264,7 +265,28 @@ namespace {
                     exact ? "double" : "float", worst, library, counts);
         EXPECT_LE(library, exact ? 0 : 1);
         EXPECT_LE(worst, exact ? 0 : 10);
-        EXPECT_LE(counts, exact ? 0 : 1);
+        EXPECT_EQ(counts, 0);
+    }
+
+
+    // In float the ratio of a hop of 256 at 16 kHz to the calibration hop is 3.0000002, and the
+    // rescue's hold of 24 and cooldown of 375 come to 7.9999995 and 124.99999 hops: each within 64
+    // units in its last place of the whole number above, and taken as it, MuTap's 8 and 125. A
+    // calibration hop 2^-15 shorter puts them 0.00024 and 0.0038 below it, past that slack, and they
+    // are truncated. In double, which truncates as MuTap's preset does, a calibration hop 2^-45
+    // shorter puts them 2.3e-13 and 3.6e-12 below, and they are truncated too.
+    // @relation(CAT-CANCELLER-DESIGN-002, scope=function)
+    TYPED_TEST(canceller_design_formats, ACountJustBelowAWholeNumberIsThatNumberInFloatAlone) {
+        using sample            = TypeParam;
+        constexpr bool in_float = std::is_same<sample, float>::value;
+        const auto     echo     = spec<sample>::echo(sample(16000));
+        const auto     at       = numbers_at(256, echo);
+        const sample   shorter  = echo.calibration_hop * (sample(1) - sample(in_float ? 0x1p-15 : 0x1p-45));
+        const auto     short_at = numbers_at(256, echo.with_calibration_hop(shorter));
+        EXPECT_EQ(at.rescue_hold, 8u);
+        EXPECT_EQ(at.rescue_cooldown, 125u);
+        EXPECT_EQ(short_at.rescue_hold, 7u);
+        EXPECT_EQ(short_at.rescue_cooldown, 124u);
     }
 
     // @relation(CAT-CANCELLER-DESIGN-003, scope=function)

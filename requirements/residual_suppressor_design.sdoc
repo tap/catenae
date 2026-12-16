@@ -42,7 +42,8 @@ WHEN: ``from_spec()`` designs a spec at ``Hop`` frames over a segment of ``Analy
 THEN: >>>
 With r the hop in seconds, ``Hop`` over the rate, over the calibration hop: the spectra's, the gains'
 and the floor's smoothings are raised to r, and the floor's window and the low band's certification
-are each ``floor(n / r)`` and at least 8 hops; the guard's hold and the floor's bias are not
+are each ``floor(n / r)``, in ``float`` the whole number above ``n / r`` where it lies within 64
+units in its last place below it, and at least 8 hops; the guard's hold and the floor's bias are not
 rescaled. The levels are ``10^(-dB / 20)``, a guard of 0 dB a gain of 1, none. The low band's bins
 are one past its edge's at the segment, every bin where the edge is at or past Nyquist, none where it
 is 0. At the calibration hop nothing moves. In ``double`` this is MuTap's preset, field for field, at
@@ -50,7 +51,9 @@ is 0. At the calibration hop nothing moves. In ``double`` this is MuTap's preset
 <<<
 RATIONALE: >>>
 MuTap's preset rescales its numbers so that a time stays a time at any hop. MuTap computes in
-``double``, as the designer does in ``double``.
+``double``, as the designer does in ``double``. In ``float`` r is itself a ``float``, so ``n / r``
+can fall just below the whole number ``double`` gives; the slack takes it as that number, as the
+canceller's designer does.
 <<<
 
 [REQUIREMENT]
@@ -102,8 +105,8 @@ KIND: Limit
 WHEN: ``from_spec()`` designs the echo preset in ``float`` at 8 to 96 kHz and hops of 64 to 1024.
 THEN: >>>
 Each smoothing and the floor's bias are within 10 units in the last place of MuTap's, made in
-``double`` and rounded, and each count is within 1: 4 units and 0 with glibc's ``powf``. The
-ratio of the hops is itself a ``float``, so the error grows with it.
+``double`` and rounded, 4 with glibc's ``powf``, and each count is MuTap's. The ratio of the hops
+is itself a ``float``, so the smoothings' error grows with it.
 <<<
 RATIONALE: >>>
 A ``float`` design is made without one operation in ``double``, so that it links no software

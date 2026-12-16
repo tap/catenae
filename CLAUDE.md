@@ -525,6 +525,19 @@ the test's byte, and is no longer copied. Its battery is `tests/test_backing.cpp
 frames, and its twin whose reset leaves its line as it was), with 25 compile-fail cases
 (`backing_*`, `generator_backing`, over `cf_backing.h`); its requirements are CAT-STAGE-025 and
 026 and CAT-CHAIN-025 to 031, and the stage and chain contract pages have their sections.
+Its second part is written too: `delay_line<S, Ch, Read>` in `float` and `double`
+(`catenae/delay_line.h`), its design `delay_line_design<S, Read>` made in the stage's own type
+from a `delay_line_spec<S>` in frames, constant or at run time; its reads truncated, linear or
+Hermite (Keys' cubic at a = -1/2), each a fixed filter of 1, 2 or 4 weights, and a change of time
+a linear fade, a third read against the held blend, a fourth design waiting for the third fade's
+frame. Its battery is an image of its own, `catenae_tests_delay_line` (`tests/test_delay_line.cpp`
+and `test_delay_line_limits.cpp`, over `tests/delay_line_support.h`: a model in long double over
+the whole input and no ring, Keys' kernel factored so that it holds where long double is double);
+its requirements `requirements/delay_line.sdoc`, CAT-DELAY-LINE-001 to 023, its limits 014 to 023;
+the ratchet's eight rows `bench/icount/delay_line_main.cpp`'s, the probe set `delay_line` with
+`link_gate.DelayLineImageHasNoSoftwareDouble`, their baselines and ceilings to be copied from the
+first Bench run that measures them. US 5,781,461, the prior art the design's section 11 named,
+ended in 2016 at the latest (the design's 2.2).
 **CD**, a feedback delay (D68, decided on 2026-12-16), follows CL: `feedback_delay<S, Ch, Read,
 Loop, Chunk, Control>`, a delay whose line is a backing, whose repeats return through a stage the
 caller names (its default `dc_blocker`), and whose read point glides to a new time, so the pitch

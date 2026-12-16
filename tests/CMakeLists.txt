@@ -236,6 +236,16 @@ catenae_add_test_image(catenae_tests_oscillator
         test_phasor.cpp)
 target_include_directories(catenae_tests_oscillator PRIVATE support fixtures)
 
+# The delay line (CL): its designer, each read against its definition in long double, the fade and
+# a design set while one runs under any split and chunk, its backing's checks, the generic harness
+# over it and its holders, and the limits its card states, each measured on its output. An image
+# of its own, as the oscillator's is.
+catenae_add_test_image(catenae_tests_delay_line
+    SOURCES
+        test_delay_line.cpp
+        test_delay_line_limits.cpp)
+target_include_directories(catenae_tests_delay_line PRIVATE support fixtures)
+
 
 # The FFT at the lengths 2^k times 3, 5 or 15 (CM): their transforms, bits, tables and limit, the
 # windows at those lengths with every window's pins, and the STFT at the segments 960, 480, 320

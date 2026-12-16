@@ -1791,13 +1791,13 @@ DspTap 0.7.0, SampleRateTap 0.9.0.
 ## 13. Open questions
 
 None gates a milestone. Deferred designs, each named where it is deferred: a block-floating
-forward transform and Q15 resynthesis (D38); a `parallel` that re-aligns at run time and a
-delay whose length is set at run time (D43; the second decided since, as D67, its words here
-kept until its pull requests reword them); a two-step pull (D52); ARMv6-M (section 6.1); a Neon adapter and an HVX back end (section
+forward transform and Q15 resynthesis (D38); a `parallel` that re-aligns at run time (D43); a
+two-step pull (D52); ARMv6-M (section 6.1); a Neon adapter and an HVX back end (section
 7.2); a jitter buffer (section 6.1); a stage with two audio inputs (section 2); the UART's MIDI
-queue, which D61 leaves to a design and a decision of its own; a delay's time at signal rate,
-which waits on the delay whose length is set at run time (decided since, as D68, the feedback
-delay's control of `unit::frames`, its words here kept until its pull requests reword them); a MISRA checker and a safety case
+queue, which D61 leaves to a design and a decision of its own; a delay's time at signal rate
+(decided since, as D68, the feedback delay's control of `unit::frames`, its words here kept until
+its pull requests reword them; the delay whose length is set at run time beside it is D67's
+`delay_line`); a MISRA checker and a safety case
 (section 8); a fader's
 taper as a ramp law for `gain`, linear in the fader's position rather than in amplitude, Jamoma's
 MIDI gain ((p / 100)^4.817, 100 at 0 dB and 127 at +10 dB) the model (C6); a swept sine, and a

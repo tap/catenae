@@ -1,0 +1,278 @@
+[DOCUMENT]
+TITLE: delay_line
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``delay_line`` (``include/catenae/delay_line.h``) promises: a delay whose time is a number of
+its design, its line in a backing the caller supplies, its read truncated, linear or Hermite, and a
+change of time a crossfade; and what it leaves, measured.
+<<<
+
+[REQUIREMENT]
+UID: CAT-DELAY-LINE-001
+TITLE: The designer
+KIND: Promise
+WHEN: ``delay_line_design<S, Read>::from_spec()`` is given a ``delay_line_spec<S>``, in ``float`` or ``double``.
+THEN: >>>
+It makes the design, in a constant expression or at run time, or returns ``invalid_argument`` for a
+fraction outside [0, 1) or not a number, or other than 0 for a truncated read, and ``out_of_range``
+for a time below the read's least (1 frame for Hermite's, 0 for the others) or past
+``longest_frames``, or a ``longest_frames`` past 2^32 - 1 less the read's reach (1, 2 or 3 frames).
+The stage's ``from_spec()`` returns the stage of that design or the status, and the spec has a
+``with_`` setter for each member.
+<<<
+RATIONALE: >>>
+The spec is in frames and in the stage's type, so a ``float`` image that designs a delay at run time
+links no software double; a line's length in frames is a 32-bit word.
+<<<
+
+[REQUIREMENT]
+UID: CAT-DELAY-LINE-002
+TITLE: Its line
+KIND: Promise
+WHEN: Its ``backing_size()`` is read, and it is reset over a backing that holds any bytes.
+THEN: >>>
+``backing_size()`` is ``(longest_frames + reach) x Ch`` values, or ``SIZE_MAX`` where that passes
+``std::size_t``, which the chain's length check refuses; the reset sets every value of the line to
+zero, so the input before it is silence.
+<<<
+RATIONALE: >>>
+Each frame is written before it is read, so a time of the longest at Hermite's read reaches the
+longest plus 2 frames back; the reach is 1, 2 or 3.
+<<<
+
+[REQUIREMENT]
+UID: CAT-DELAY-LINE-003
+TITLE: A truncated read
+KIND: Promise
+WHEN: A truncated read of a time of d frames, at rest.
+THEN: >>>
+Output frame n is input frame n - d, a copy, bit for bit the fixed ``delay`` of d frames; d may be 0,
+the frame just written.
+<<<
+
+[REQUIREMENT]
+UID: CAT-DELAY-LINE-004
+TITLE: A linear read
+KIND: Promise
+WHEN: A linear read of a time of d frames and a fraction f, at rest.
+THEN: >>>
+Output frame n is ``(1 - f) x[n - d] + f x[n - d - 1]``, its weights computed once by the designer,
+within a few of the format's last bits of that sum in long double; d may be 0.
+<<<
+RATIONALE: Linear interpolation is first-order Lagrange (Laakso, Välimäki, Karjalainen and Laine, 1996).
+
+[REQUIREMENT]
+UID: CAT-DELAY-LINE-005
+TITLE: Hermite's read
+KIND: Promise
+WHEN: A Hermite read of a time of d frames and a fraction f, at rest.
+THEN: >>>
+Output frame n is Keys' cubic convolution at a = -1/2 over ``x[n - d + 1]`` to ``x[n - d - 2]``,
+its weights, oldest frame first, ``-f²/2 + f³/2``, ``f/2 + 2f² - 3f³/2``, ``1 - 5f²/2 + 3f³/2`` and
+``-f/2 + f² - f³/2``, computed once by the designer, within a few of the format's last bits of the
+kernel's sum in long double; d is at least 1.
+<<<
+RATIONALE: >>>
+R. G. Keys, "Cubic convolution interpolation for digital image processing", IEEE Transactions on
+Acoustics, Speech and Signal Processing 29(6), 1981; at a = -1/2 it is the Catmull-Rom spline. A
+change of time is a fade and never a moving read point, so a read's fraction is fixed and its
+interpolator a fixed filter.
+<<<
+
+[REQUIREMENT]
+UID: CAT-DELAY-LINE-006
+TITLE: At rest
+KIND: Promise
+WHEN: Frames arrive from reset with no design set since, in place or not.
+THEN: >>>
+Every frame out is the design's read, the line written with each frame before it is read, every
+channel alike.
+<<<
+
+[REQUIREMENT]
+UID: CAT-DELAY-LINE-007
+TITLE: A fade
+KIND: Promise
+WHEN: At the top of a call, at rest, the design's time differs from the read's.
+THEN: >>>
+A second read at the new time starts, and frame k of a fade of L frames writes ``a + g (b - a)``,
+``a`` and ``b`` the two reads and ``g = k (1/L)`` from the count, ``1/L`` the design's; the last
+frame writes ``b`` itself, which is then the read at rest. A fade of 0 frames takes the new read at
+the next call. A constant passes a fade unchanged.
+<<<
+RATIONALE: >>>
+Two copies fed one input, their outputs crossfaded linearly: V. Välimäki, doctoral thesis, Helsinki
+University of Technology, 1995, section 3.5.4. The form ``a + g (b - a)`` with ``b`` exact at the end
+keeps a constant, where ``(1 - g) a + g b`` moves it by its rounding.
+<<<
+
+[REQUIREMENT]
+UID: CAT-DELAY-LINE-008
+TITLE: A design set while a fade runs
+KIND: Promise
+WHEN: At the top of a call, while two reads run, the design's time differs from the newer read's.
+THEN: >>>
+The blend ``a + h (b - a)``, ``h`` the gain the newer read had, is held as one side and a third read
+at the new time is faded in against it by the same form over the new design's ``fade_frames``; when
+it ends, the third read is the read at rest. A fade of 0 frames takes the new read at once.
+<<<
+RATIONALE: This design's own extension of the thesis's method: it never holds more than three reads.
+
+[REQUIREMENT]
+UID: CAT-DELAY-LINE-009
+TITLE: A design set while three reads run
+KIND: Promise
+WHEN: A design is set while three reads run, and the frames are split into calls in any way, in a chain of any chunk.
+THEN: >>>
+The design waits and is taken on the frame the third read's fade ends, so the output is the same
+bits under any split and any chunk.
+<<<
+
+[REQUIREMENT]
+UID: CAT-DELAY-LINE-010
+TITLE: A time already fading in
+KIND: Promise
+WHEN: A design is set whose time is the newest read's, at rest or in a fade.
+THEN: >>>
+It starts nothing: a running fade goes on at its own length, and a new fade length takes effect at
+the next change of time.
+<<<
+
+[REQUIREMENT]
+UID: CAT-DELAY-LINE-011
+TITLE: Its latency
+KIND: Promise
+WHEN: Its latency is read.
+THEN: >>>
+``has_exact_latency`` is false and ``latency()`` is ``{frames + fraction, deviation}``, the deviation
+the designer's: the largest departure of the read's group delay from its time at pi i / 16, i = 0 to
+8, to half of Nyquist; 0.1135 frames at a fraction of 0.37, 0.0878 at 0.1 and 0.9, 0.1500 at 0.25 and
+0.75, 0 at 0 and a half, for both interpolated reads, and 0 for a truncated read.
+<<<
+
+[REQUIREMENT]
+UID: CAT-DELAY-LINE-012
+TITLE: Its tail
+KIND: Promise
+WHEN: Its tails are read and the chain is flushed.
+THEN: >>>
+``tail_frames()`` and ``practical_tail_frames()`` are ``longest_frames + reach``, and a flush writes
+them; ``flush_residue()`` is 0.
+<<<
+RATIONALE: >>>
+A configuration sees neither a fade its state runs nor a design that waits, so only the line's length
+covers every read.
+<<<
+
+[REQUIREMENT]
+UID: CAT-DELAY-LINE-013
+TITLE: A time past the bound line
+KIND: Promise
+WHEN: At the boundary level, a design's time passes the longest its state was bound with.
+THEN: Each read is clamped to the bound line: it reads at that longest, and no read leaves the line.
+RATIONALE: At the audit level the chain refuses such a design on the next call (``check::backing_changed``).
+
+[REQUIREMENT]
+UID: CAT-DELAY-LINE-014
+TITLE: A fade is a comb
+KIND: Limit
+WHEN: Two reads of one signal are faded, 4096 frames, on noise and on a tone.
+THEN: >>>
+While it lasts the output is a comb filter whose notches are set by the two times' difference. Over
+the middle 256 frames two uncorrelated reads of noise are the law's -3.005 dB, within 0.15 dB over
+16 runs of 8 channels; two reads half a tone's period apart leave at most ``|1 - 2g|`` of it over the
+middle 128 frames.
+<<<
+
+[REQUIREMENT]
+UID: CAT-DELAY-LINE-015
+TITLE: The click and the staircase
+KIND: Limit
+WHEN: A fade of 0 frames on a tone; a fade past 2^24 frames in ``float``.
+THEN: >>>
+A fade of 0 moves the output in one frame by more than ten times any frame's move at rest, a click;
+past 2^24 frames ``float(k)`` is a staircase, and two frames of the fade take one gain.
+<<<
+
+[REQUIREMENT]
+UID: CAT-DELAY-LINE-016
+TITLE: An interpolated read is a low-pass
+KIND: Limit
+WHEN: A tone at 0.1, 0.25, 0.5, 0.75 and 0.9 of Nyquist through a read at a fraction of a half.
+THEN: >>>
+Linear's response is -0.108, -0.688, -3.010, -8.343 and -16.113 dB and Hermite's -0.002, -0.074,
+-1.072, -5.256 and -12.663 dB, measured on the stage within 0.0015 dB.
+<<<
+
+[REQUIREMENT]
+UID: CAT-DELAY-LINE-017
+TITLE: Hermite's overshoot
+KIND: Limit
+WHEN: Hermite's read at any fraction.
+THEN: >>>
+The sum of its weights' magnitudes is at most 5/4, reached at a half, where -1, 1, 1, -1, oldest
+first, reads 1.25: a ``float`` delay ahead of a ``convert`` to a fixed-point format can clip there.
+<<<
+
+[REQUIREMENT]
+UID: CAT-DELAY-LINE-018
+TITLE: A value not finite
+KIND: Limit
+WHEN: One frame of the input is not a number, at rest, in two reads and in three.
+THEN: >>>
+It spoils each frame that reads it: 1, 2 and 3 frames for a truncated read, 2, 4 and 6 for linear,
+4, 8 and 12 for Hermite, the held blend reading its second read even at a held gain of 0.
+<<<
+
+[REQUIREMENT]
+UID: CAT-DELAY-LINE-019
+TITLE: Hermite at a fraction of 0
+KIND: Limit
+WHEN: Hermite's read at a fraction of 0 beside a truncated read of the same time.
+THEN: >>>
+They are the same bits for finite input other than -0. Its sum starts from 0, so -0 in gives +0
+out, and an infinity makes not a number in the three frames whose other weights are 0.
+<<<
+
+[REQUIREMENT]
+UID: CAT-DELAY-LINE-020
+TITLE: The deviation above half of Nyquist
+KIND: Limit
+WHEN: The read's group delay at 0.9 of Nyquist, from its weights.
+THEN: >>>
+It departs from the time by 0.2165, 0.6816 and 1.3078 frames at fractions of 0.1, 0.25 and 0.37,
+more than the deviation the design states to half of Nyquist.
+<<<
+
+[REQUIREMENT]
+UID: CAT-DELAY-LINE-021
+TITLE: A longest not the one bound
+KIND: Limit
+WHEN: At the boundary level, a design whose ``longest_frames`` is not the one the state was bound with.
+THEN: >>>
+The latency and the tails are the design's and not the line's: bound at 1000 frames and given a
+design of 2000, the latency reads 2000 frames while an impulse leaves 1000 late.
+<<<
+
+[REQUIREMENT]
+UID: CAT-DELAY-LINE-022
+TITLE: A copy of a state
+KIND: Limit
+WHEN: A state is copied and both are run.
+THEN: The copy views the same line, so it is not a second delay: what one writes, the other reads.
+
+[REQUIREMENT]
+UID: CAT-DELAY-LINE-023
+TITLE: No feedback
+KIND: Limit
+WHEN: An impulse is fed.
+THEN: >>>
+It comes out once, as the read's weights, and never again: an echo that repeats cannot be built from
+it, a chain having no cycles.
+<<<

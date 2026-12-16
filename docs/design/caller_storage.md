@@ -115,7 +115,10 @@ Out, each named where it is deferred:
   system and method for generating musical legato using multitap delay line with crossfader",
   filed 1996, granted 1998, whose abstract names "a crossfader that crossfades between the
   outputs of the two readers". Google's page lists it as "Expired - Fee Related", a label and not
-  a legal finding: its status is confirmed before the stage lands (section 11).
+  a legal finding: its status is confirmed before the stage lands (section 11). Filed in 1996, after
+  8 June 1995, its term ran at most 20 years from its filing (35 U.S.C. 154(a)(2)), so it ended in
+  2016 at the latest, fees paid or not; on that the stage was written (2026-12-16), which the
+  maintainer may overrule.
 - The library itself: D34, D37, D49, D50 and section 9.7 (where memory is), `table_view.h` and
   `holds_view` (a configuration that views storage it does not own), `async_bank.h` (a design
   made into the caller's table), and the control and key entries of `chain.h` (a value given at

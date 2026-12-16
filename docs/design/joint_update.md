@@ -332,6 +332,13 @@ against the diagonal form's -92.3 and -99.9; in `double`, where neither hold act
 its smaller posterior (5.1), so in 20 or 30 s it converges less far. With noise at 1e-4 the two
 forms stand within 1.5 dB of each other at either end of the span.
 
+*In the library (12.6's second part), whose order is not the patch's, every set stays finite with 0
+bins past their holds, and the coupled form's sum is identified further: -92.0 to -110.3 dB on the
+feedback preset with no noise, -58.1 to -76.4 with it, -117.6 to -119.4 with paths of 1,024, and on
+the echo preset -125.1 to -127.6 with no noise and -58.5 to -61.5 with it
+(`./build/tests/catenae_tests_canceller --gtest_filter='canceller_coupled.AlikeReferencesInFloat'`;
+CAT-CANCELLER-064).*
+
 The battery takes these scenes in `float`, on both presets, as Limits: every set finite and the
 sum's misalignment stated, beside the counts of section 9. Two remedies the audit named were not
 tried: each partition's term of `D` formed from its LDL factors, nonnegative by construction; and a
@@ -430,6 +437,11 @@ seven halvings):
 | music | mt5+mt9 | +22.03 | +22.39 | +20.95 | +14.84 | +15.92 |
 | held note | cabin | +13.05 | +14.12 | +11.97 | +11.97 | +13.41 |
 | held note | mt5+mt9 | +16.64 | +15.92 | +13.41 | +9.45 | +13.05 |
+
+*In the library (12.6's second part) every median of the coupled form is these but four, which
+moved with the order of the arithmetic: the held note apart +14.48 and +13.41, alike in the cabin
++10.89, and music alike in the cabin +22.03 (`./build-claims/tests/catenae_tests_feedback_claims
+--gtest_filter='*Coupled*'`; CAT-FEEDBACK-LOOP-022). What follows reads the sketch's.*
 
 One feed is the same in both arms (a canceller of one reference, 3.3), and so is every gain held at
 0, where the canceller does not run (loop). So:
@@ -544,6 +556,12 @@ So:
 
 So where the references are independent the coupled form costs nothing with neither statistic, and
 with the discount on up to 1.9 dB in one order and none in the other.
+
+*In the library (12.6's second part) the rows are the same to the digit but one: with the discount
+alone and the held note first the coupled core's speech path ends at -30.1 dB, 0.1 from the diagonal
+form's -30.2, where the sketch's order left -28.3 (`./build/tests/catenae_tests_canceller
+--gtest_filter='canceller_coupled.TwoFarEnds'`). Half a dB in that row is the order's, as
+`uncoupled` showed.*
 
 ### 5.4 Numerics
 
@@ -896,10 +914,15 @@ differs in the update of section 3, the state's covariances and the guard.
 ### 8.3 One reference
 
 At `Refs = 1` it is accepted and is `kalman` bit for bit, there being no covariance (3.3), so code
-generic over the count of references needs no case. By J15 the covariances are held in a base of the
-state chosen by the core and the count of references, empty for `kalman`, for `nlms` and for
-`coupled_kalman` at one reference: a third core costs the other two nothing, and their states keep
-their bytes, which the pull request pins. An aggregate may have a base in C++17.
+generic over the count of references needs no case. By J15 the covariances were to be held in a base
+of the state chosen by the core and the count of references, empty for `kalman`, for `nlms` and for
+`coupled_kalman` at one reference. An aggregate may have a base in C++17, but a state is a plain
+aggregate, standard-layout as the stage contract asks (`stage_traits.h`'s `k_is_plain_storage`), and
+a class with data members both of its own and in a base is not. So by J17 the covariances are held
+in the state's `cross`, the member where the NLMS core holds its cross-spectra and a Kalman state one
+value: `Mics Partitions (Hop + 1)` complex values for `coupled_kalman` at two references, one
+otherwise. A third core costs the other two nothing, and their states keep their bytes, which the pull
+request pins (`canceller_coupled.ItsCovariancesCostTheOtherCoresNothing`).
 
 ### 8.4 Prewhitening, the rescue and the guard
 
@@ -959,8 +982,8 @@ written, could not be reached, and by J16 section 3 stands on Zhu et al.'s accou
 carries:
 
 - **The core.** `coupled_kalman` (`canceller_design.h`), the trait that maps a core to its spec's
-  and the trait that a core is a Kalman core, asked in each place 8.2 lists; the covariances in a
-  base of the state chosen by the core (J15), and the update with its holds in `canceller.h`, its
+  and the trait that a core is a Kalman core, asked in each place 8.2 lists; the covariances in the
+  state's `cross` (J17, where J15 had a base of the state chosen by the core), and the update with its holds in `canceller.h`, its
   kernels in `src/canceller.cpp`; three references refused (J14).
 - **Its words.** D66 amended by J13: in `PLAN.md`, D66's three update rules (`kalman`,
   `coupled_kalman`, `nlms`), and its CX row's and `CLAUDE.md`'s ten pull requests; in
@@ -1019,13 +1042,15 @@ The maintainer's answers of 2026-12-16:
 | J14 | (a), two references at most, more refused with a message of their own and a compile-fail case (8.1) |
 | J15 | (a), the covariances in a base of the state chosen by the core, empty otherwise (8.3) |
 | J16 | (a), section 3 stands on Zhu et al.'s account: their (21) is the form's written source, and the letter it adopts is cited as its origin and not read (section 2, section 13's first stop) |
+| J17 | (a), the covariances in the state's `cross`, where the NLMS core holds its cross-spectra and a Kalman state one value, sized by the core: J15's base would leave the state not standard-layout (8.3) |
 
 J7 was asked after J4's answer, and J8 after section 7 was measured. J9 to J15 are the audit's
 choices, put in its record's last section with the lead's recommendations, and answered there as
 recommended. J16 was asked after the design was decided, when the letter could not be reached
 (section 13), and answered as recommended: (a) section 3 standing on Zhu et al.'s account, every
 equation the core uses being in a paper read in full; (b) the maintainer sending the letter, to be
-read before the core is written; (c) the pull request held until it is obtained. The questions J1 to J8 as they were put (J3's figures are speech's by 30 s, 5.2):
+read before the core is written; (c) the pull request held until it is obtained. J17 was asked the
+same day while the core was written, when J15's base could not be had, and answered as recommended. The questions J1 to J8 as they were put (J3's figures are speech's by 30 s, 5.2):
 
 | | Question | Recommended |
 |---|---|---|

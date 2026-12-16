@@ -473,7 +473,7 @@ It is based on D61: the guard's commands are D61's events, and the loop refuses 
 a control. Its work lands on the branch `AEC` (the maintainer's choice of 2026-12-10), cut that
 day with `main` at `c4051a0`, D61's pull request, 79, and the design: CX's pull requests are
 opened into `AEC`, `main` is merged into it as `main` moves, and it reaches `main` in a pull
-request of its own. Its row in `PLAN.md` lists its nine pull requests. Its first is written:
+request of its own. Its row in `PLAN.md` lists its ten pull requests. Its first is written:
 `canceller<S, Refs, Mics, Block, Partitions>` with the Kalman core, open loop, in `float` and
 `double` (`catenae/canceller.h`, `catenae/canceller_design.h`, the kernel
 `catenae/detail/canceller_kernel.h`, `src/canceller.cpp`, the designer `src/canceller_design.cpp`,
@@ -576,7 +576,18 @@ partition, its covariance clamped to its bound and its innovation's power held t
 audio path, a guard and three references refused, built in 12.6's second part, which amends D66; the
 NLMS core's counterpart designed and not built (J8); and O6, the echo side's stereo far end,
 decided in 12.8 over it. Malik and Enzner's letter, the form's origin, could not be reached, and by
-his J16 of the same day the form stands on Zhu et al.'s account, which writes it out.
+his J16 of the same day the form stands on Zhu et al.'s account, which writes it out. 12.6's second
+part is written: `coupled_kalman` (`canceller_design.h`, its spec and numbers `kalman`'s by a trait;
+`canceller.h` and `src/canceller.cpp`), each microphone's partitions' covariances in the state's
+`cross`, where the NLMS core holds its cross-spectra and a Kalman state one value (his J17: a base of
+the state chosen by the core, J15's, would not be standard-layout), the covariance's terms formed
+after each reference's own in the Kalman core's order, so one reference and a silent reference are
+`kalman` bit for bit. Its battery is `tests/test_canceller_coupled.cpp` in `catenae_tests_canceller`
+(its pins the "[ pin canceller ] coupled_kalman" lines; the stereo far end, two far ends and the alike
+scenes on the hosts alone, the stereo far end taking 275 s on the M55), two compile-fail cases
+(`canceller_coupled_three_references`, `canceller_guard_coupled`), and 7.7's rows over it in
+`test_feedback_feeds.cpp`; its requirements are CAT-CANCELLER-060 to 066, CAT-CANCELLER-DESIGN-017 and
+CAT-FEEDBACK-LOOP-022, and the link gate's probe runs it at two references.
 Its seventh is written too: `residual_suppressor<S, Refs, Mics, Hop, AnalysisBlocks>`
 (`catenae/residual_suppressor.h`, `catenae/residual_suppressor_design.h`, the kernel
 `catenae/detail/suppressor_kernel.h`, `src/residual_suppressor.cpp`, the designer
@@ -1101,7 +1112,7 @@ junction, mailbox and analyzer contract pages, the glossary, the card and requir
 `requirements/` the StrictDoc documents of the requirements, `docs/design/` the design documents
 a stage is written from (`svf.md`, `fft_lengths.md`; `control.md`, D61's, its first part built;
 `oscillator.md`, its fourth step's, D62's; `key.md`, the key's, D65's; `cancellers.md`, D66's, its
-first seven parts built; and `joint_update.md`, its coupled update's),
+first seven parts built; and `joint_update.md`, its coupled core's, built),
 `docs/assumptions.md` (AOU-nnn) and `docs/deviations.md` (DEV-nnn); `.github/workflows/` CI
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).
 `docs/sketches/config-state/` is still throwaway evidence for the plan: none of the above

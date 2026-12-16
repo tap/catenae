@@ -60,6 +60,12 @@ def main():
         print(f"{degree + 1:6d}  {np.max(np.abs(exact - np.cos(np.pi * X / 2))):17.3e}  "
               f"{np.max(np.abs(cf - ref)):15.3e}  {np.max(power):17.3e}  "
               + ", ".join(f"{c:.9g}" for c in coef32))
+    # The double rows the sketch carries: seven coefficients, whose minimax, 2.2e-16, is double's
+    # floor of evaluation and not the fit's (the audit's finding 26).
+    coef = fit(6)
+    exact = (1 - X * X) * (1 + X * X * np.polyval(coef[::-1], X * X))
+    print(f"     7  {np.max(np.abs(exact - np.cos(np.pi * X / 2))):17.3e}  (double: double's floor)  "
+          + ", ".join(repr(float(c)) for c in coef))
 
 
 if __name__ == "__main__":

@@ -15,15 +15,22 @@
 /// The time glides (E1): the read point P moves toward the design's time T by two one-poles in
 /// cascade, a double pole at 1 - a, carried as the position and its speed,
 ///     e = P - T,  P' = P + v,  v' = (1 - 2a) v - a^2 e,
-/// with P held as whole frames and a fraction in 32 bits, Q0.32, so the step v is added at 2^-32
-/// frames at any time (a fraction held in the format stalls once v is under half its ulp), and e
-/// taken from the whole frames' difference and the fractions', each fraction converted to the
-/// format. The step's whole frames are its floor and its fraction is converted to Q0.32 by one
-/// multiply and one conversion to an unsigned word. A glide ends where |e| and |v| are both
-/// under 2^-20 frames, P then set to T. A design's
+/// with P held as one signed Q32.32 word, so the step v is added at 2^-32 frames at any time (a
+/// fraction held in the format stalls once v is under half its ulp), and e taken from the whole
+/// frames' difference and the fractions', each fraction converted to the format. The step is
+/// converted to Q32.32 by its magnitude, rounded away from zero, so a glide moves while its speed
+/// is not zero and reaches its end in either direction (the audit's finding 1: truncating a
+/// positive step's fraction stalled a lengthening glide over some 19,000 frames). A glide ends
+/// where |e| and |v| are both under 2^-20 frames, P then set to T. A design's
 /// `glide_frames` is the time to come within 1 % of a jump, a = 1 - exp(-6.6384 / glide_frames)
-/// (the continuous critically damped step's (1 + w t) e^(-w t) = 0.01). The read point is held
-/// to the least and the longest time on every frame.
+/// (the continuous critically damped step's (1 + w t) e^(-w t) = 0.01); P does not move on the
+/// first frame, so 1 % is reached on frame `glide_frames + 1`. The read point is held to the
+/// least and the longest time on every frame: a glide cannot leave its range but by a rounding,
+/// and a control can.
+///
+/// The tail (E17) is a bound for any loop stage whose gain is at most 1: each repeat's period
+/// counts the loop stage's own tail, and the repeats are counted from the line's largest level,
+/// 1/(1 - |feedback|). The practical tail counts the period without the loop's tail.
 ///
 /// The feedback and the mix ramp linearly over the design's `ramp_frames`, each frame's value
 /// its goal less the frames left times the step, so the goal is exact on the last. The mix x
@@ -82,9 +89,18 @@ namespace sketch {
     }
 
     /// The default loop stage: TapTools' DC blocker, y = (1 + R)/2 (x - x1) + R y1, R = 0.999.
+    /// Its tail is the frames R^n takes to fall to 1e-6 from a step within full scale.
     template <typename S, std::size_t Ch>
-    class dc_blocker : public catenae::one_to_one_immediate {
+    class dc_blocker : public catenae::one_to_one {
       public:
+        static constexpr bool           has_exact_latency = true;
+        static constexpr catenae::ratio exact_latency{0, 1};
+
+        static constexpr catenae::stage_latency latency() noexcept { return {0.0f, 0.0f}; }
+        static constexpr std::size_t tail_frames() noexcept { return 13809; } // ceil(log 1e-6 / log 0.999)
+        static constexpr std::size_t practical_tail_frames() noexcept { return 13809; }
+        static constexpr float flush_residue() noexcept { return 1.0e-6f; }
+
         using input_port  = catenae::port<S, Ch>;
         using output_port = catenae::port<S, Ch>;
         using workspace   = catenae::no_workspace;
@@ -139,7 +155,7 @@ namespace sketch {
     template <typename S>
     struct echo_spec {
         std::uint32_t frames;         ///< the time's whole frames
-        S             fraction;       ///< its fraction of a frame, [0, 1)
+        S             fraction;       ///< its fraction of a frame, [0, 1), 0 at the longest; a truncated read drops it
         std::uint32_t longest_frames; ///< the longest whole time its states are bound for
         std::uint32_t glide_frames;   ///< frames to come within 1 % of a new time; 0 jumps
         S             feedback;       ///< (-1, 1)
@@ -154,16 +170,16 @@ namespace sketch {
         using read_type = delay_read_weights<S, Read>;
 
         static catenae::expected<echo_design, catenae::status> from_spec(const echo_spec<S>& spec) noexcept {
-            const S f = Read == delay_read::truncated ? S(0) : spec.fraction;
-            if (!(f >= S(0) && f < S(1)) || !(spec.feedback > S(-1) && spec.feedback < S(1))
+            if (!(spec.fraction >= S(0) && spec.fraction < S(1)) || !(spec.feedback > S(-1) && spec.feedback < S(1))
                 || !(spec.mix >= S(0) && spec.mix <= S(1))) {
                 return catenae::unexpected(catenae::status::invalid_argument);
             }
             if (spec.glide_frames > (1u << 24) || spec.ramp_frames > (1u << 24)) {
                 return catenae::unexpected(catenae::status::out_of_range);
             }
+            const S f = Read == delay_read::truncated ? S(0) : spec.fraction;
             if (spec.frames < least_time<Read, Chunk> || spec.frames > spec.longest_frames
-                || spec.longest_frames > 0x7FFFFFFFu - line_reach<Read>) {
+                || (spec.frames == spec.longest_frames && f > S(0)) || spec.longest_frames > 0x7FFFFFFFu - line_reach<Read>) {
                 return catenae::unexpected(catenae::status::out_of_range);
             }
             echo_design d;
@@ -172,14 +188,18 @@ namespace sketch {
             d.m_glide    = spec.glide_frames;
             const double a = spec.glide_frames == 0 ? 1.0 : 1.0 - std::exp(-6.638352067993813 / spec.glide_frames);
             // The double pole's two words, rounded so the poles stay real: decay d = 1 - 2a rounded
-            // once, then pull p = (1 - d)^2 / 4 rounded toward zero, so (1 - d)^2 - 4p >= 0 in the
-            // words themselves and the glide cannot overshoot in any format.
+            // once, then pull p = (1 - d)^2 / 4 rounded toward zero, checked in the stored words:
+            // 1 - d as a sum and its error (Fast2Sum, |1| >= |d|), (1 - d)^2 - 4p by fma and the
+            // error's term, stepped down while it is negative (the audit's finding 14: in double
+            // the rounding was never checked, and 8,153,462 glides to 2^24 had complex poles).
             d.m_a        = static_cast<S>(a);
             d.m_decay    = static_cast<S>(1.0 - 2.0 * a);
-            const double gap  = 1.0 - static_cast<double>(d.m_decay);
-            const double pull = gap * gap * 0.25;
-            d.m_pull     = static_cast<S>(pull);
-            if (static_cast<double>(d.m_pull) > pull) {
+            const double dd   = static_cast<double>(d.m_decay);
+            const double gap  = 1.0 - dd;
+            const double gerr = (1.0 - gap) - dd;
+            d.m_pull     = static_cast<S>(gap * gap * 0.25);
+            while (d.m_pull > S(0)
+                   && std::fma(gap, gap, -4.0 * static_cast<double>(d.m_pull)) + 2.0 * gap * gerr < 0.0) {
                 d.m_pull = std::nextafter(d.m_pull, S(0));
             }
             d.m_feedback = spec.feedback;
@@ -188,12 +208,14 @@ namespace sketch {
             d.m_wet      = mix_gain(S(1) - spec.mix);
             d.m_ramp     = spec.ramp_frames;
             d.m_inverse  = spec.ramp_frames == 0 ? S(0) : S(1) / static_cast<S>(spec.ramp_frames);
-            // E11: a repeat falls 120 dB over the longest time at the feedback, the loop's gain at
-            // most 1. The read's reach covers the last repeat's interpolation.
+            // E17: a repeat falls from the line's largest level, 1/(1 - |feedback|), to 1e-6 over
+            // the longest time at the feedback, the loop's gain at most 1. The stage adds the loop
+            // stage's tail to each period for its bound; the practical tail counts the period
+            // alone. Both saturate at SIZE_MAX (finding 16).
             const double fb      = std::fabs(static_cast<double>(spec.feedback));
-            const double repeats = fb > 0.0 ? std::ceil(std::log(1.0e-6) / std::log(fb)) : 0.0;
-            d.m_tail = static_cast<std::size_t>(static_cast<double>(spec.longest_frames) + 1.0) * static_cast<std::size_t>(repeats + 1.0)
-                     + line_reach<Read>;
+            const double repeats = fb > 0.0 ? std::ceil(std::log(1.0e-6 * (1.0 - fb)) / std::log(fb)) : 0.0;
+            d.m_periods = repeats + 1.0;
+            d.m_practical = saturate((static_cast<double>(spec.longest_frames) + 1.0) * d.m_periods + line_reach<Read>);
             return d;
         }
 
@@ -209,7 +231,15 @@ namespace sketch {
         S wet() const noexcept { return m_wet; }
         std::uint32_t ramp_frames() const noexcept { return m_ramp; }
         S inverse_ramp() const noexcept { return m_inverse; }
-        std::size_t tail_frames() const noexcept { return m_tail; }
+        /// The repeats and one: the periods the tail counts.
+        double periods() const noexcept { return m_periods; }
+        std::size_t practical_tail_frames() const noexcept { return m_practical; }
+        /// The time, whole frames and fraction, in the format: a controlled echo's rest value.
+        S time() const noexcept { return static_cast<S>(m_read.frames) + m_read.fraction; }
+
+        static std::size_t saturate(double frames) noexcept {
+            return frames >= static_cast<double>(SIZE_MAX) ? SIZE_MAX : static_cast<std::size_t>(frames);
+        }
 
       private:
         echo_design() noexcept = default;
@@ -226,7 +256,8 @@ namespace sketch {
         S             m_wet{};
         std::uint32_t m_ramp{};
         S             m_inverse{};
-        std::size_t   m_tail{};
+        double        m_periods{};
+        std::size_t   m_practical{};
     };
 
     /// The echo over `Ch` channels: a line in a backing, a glide, a loop stage run a chunk at a
@@ -250,25 +281,27 @@ namespace sketch {
 
         static constexpr bool is_in_place = true;
 
-        /// A chunk's reads and the loop's output: what a call needs (D54).
+        /// A chunk's reads, the loop's output and the loop stage's own workspace: what a call
+        /// needs (D50).
         struct workspace {
-            S read[Chunk * Ch];
-            S shaped[Chunk * Ch];
+            S                             read[Chunk * Ch];
+            S                             shaped[Chunk * Ch];
+            typename Loop::workspace      loop;
         };
 
         struct state {
             S*            line;    ///< the backing, frame-interleaved; null until reset
             std::uint32_t length;  ///< the frames it was bound with
             std::uint32_t write;   ///< the frame the next input is written to
-            std::int32_t  whole;   ///< the read point's whole frames
-            std::uint32_t q;       ///< and its fraction, Q0.32
-            std::uint32_t target_q; ///< the target's fraction, Q0.32
+            std::int64_t  pos;     ///< the read point, Q32.32
+            std::int64_t  target_pos; ///< the target, Q32.32
             S             speed;   ///< frames a frame
             std::uint32_t gliding; ///< 1 while the read point moves
             read_type     target;  ///< the time the read point glides to, and its weights
             S             fb_goal, fb_step, mix_goal, mix_step;
             std::uint32_t ramp_left;
             S             fb, dry, wet; ///< at rest
+            S             held;    ///< the controlled form's last control, or the design's time
             typename loop_traits::state loop;
         };
 
@@ -279,8 +312,12 @@ namespace sketch {
         void set_design(const design_type& design) noexcept { m_design = design; }
 
         catenae::stage_latency latency() const noexcept { return {0.0f, 0.0f}; }
-        std::size_t tail_frames() const noexcept { return m_design.tail_frames(); }
-        std::size_t practical_tail_frames() const noexcept { return tail_frames(); }
+        /// E17's bound: each period the longest, a frame and the loop stage's tail.
+        std::size_t tail_frames() const noexcept {
+            const double period = static_cast<double>(m_design.longest_frames()) + 1.0 + static_cast<double>(m_loop.tail_frames());
+            return design_type::saturate(period * m_design.periods() + line_reach<Read>);
+        }
+        std::size_t practical_tail_frames() const noexcept { return m_design.practical_tail_frames(); }
         static constexpr float flush_residue() noexcept { return 1.0e-6f; }
 
         std::size_t backing_size() const noexcept {
@@ -297,8 +334,8 @@ namespace sketch {
             st.line   = backing.data();
             st.length = m_design.longest_frames() + line_reach<Read>;
             st.target = m_design.read();
-            st.whole  = static_cast<std::int32_t>(st.target.frames);
-            st.q      = st.target_q = to_q32(st.target.fraction);
+            st.pos    = st.target_pos = to_pos(st.target);
+            st.held   = m_design.time();
             st.fb_goal  = st.fb  = m_design.feedback();
             st.mix_goal = m_design.mix();
             st.dry      = m_design.dry();
@@ -313,7 +350,17 @@ namespace sketch {
 
         template <bool C = Controlled, std::enable_if_t<C, int> = 0>
         std::size_t run(state& st, workspace& ws, span<const S> in, span<S> out, span<const S> time) const noexcept {
-            return run_all(st, ws, in, out, time.data());
+            const std::size_t frames = run_all(st, ws, in, out, time.data());
+            if (frames != 0) {
+                st.held = time[frames - 1];
+            }
+            return frames;
+        }
+
+        /// The held form (CAT-STAGE-021): the last control repeating, or the design's time.
+        template <bool C = Controlled, std::enable_if_t<C, int> = 0>
+        std::size_t run_held(state& st, workspace& ws, span<const S> in, span<S> out) const noexcept {
+            return run_all(st, ws, in, out, nullptr);
         }
 
       private:
@@ -321,10 +368,10 @@ namespace sketch {
         static constexpr S             k_two32  = S(4294967296.0);
         static constexpr S             k_two_32 = S(1.0 / 4294967296.0);
 
-        /// A fraction in [0, 1) as Q0.32, truncated; the largest word where the format rounds up.
-        static CATENAE_ALWAYS_INLINE std::uint32_t to_q32(S f) noexcept {
-            const S scaled = f * k_two32;
-            return scaled < S(4294967040.0) ? static_cast<std::uint32_t>(scaled) : 4294967040u;
+        /// A time as Q32.32, its fraction truncated: exact for a fraction of the format, whose
+        /// largest below 1 times 2^32 is below 2^32 in either format.
+        static std::int64_t to_pos(const read_type& r) noexcept {
+            return static_cast<std::int64_t>((std::uint64_t{r.frames} << 32) | static_cast<std::uint32_t>(r.fraction * k_two32));
         }
 
         std::size_t run_all(state& st, workspace& ws, span<const S> in, span<S> out, const S* time) const noexcept {
@@ -333,7 +380,7 @@ namespace sketch {
             for (std::size_t done = 0; done < frames; done += Chunk) {
                 const std::size_t n = frames - done < Chunk ? frames - done : Chunk;
                 if constexpr (Controlled) {
-                    read_controlled(st, ws, time + done, n);
+                    read_controlled(st, ws, time != nullptr ? time + done : nullptr, n);
                 }
                 else if (st.gliding != 0) {
                     read_gliding(st, ws, n);
@@ -341,8 +388,7 @@ namespace sketch {
                 else {
                     read_rest(st, ws, n);
                 }
-                catenae::no_workspace none{};
-                m_loop.run(st.loop, none, span<const S>(ws.read, n * Ch), span<S>(ws.shaped, n * Ch));
+                m_loop.run(st.loop, ws.loop, span<const S>(ws.read, n * Ch), span<S>(ws.shaped, n * Ch));
                 if (st.ramp_left == 0) {
                     write_rest(st, ws, in.data() + done * Ch, out.data() + done * Ch, n);
                 }
@@ -362,17 +408,15 @@ namespace sketch {
                 next = weights_of<S, Read>(most, S(0));
             }
             if (next.frames != st.target.frames || next.fraction != st.target.fraction) {
-                st.target   = next;
-                st.target_q = to_q32(next.fraction);
-                if (m_design.glide_frames() == 0) {
-                    st.whole   = static_cast<std::int32_t>(next.frames);
-                    st.q       = st.target_q;
-                    st.speed   = S(0);
-                    st.gliding = 0;
-                }
-                else {
-                    st.gliding = 1;
-                }
+                st.target     = next;
+                st.target_pos = to_pos(next);
+                st.gliding    = 1;
+            }
+            if (m_design.glide_frames() == 0 && st.gliding != 0) {
+                // A glide of 0 jumps, and a design of 0 set mid-glide ends it at once (finding 17).
+                st.pos     = st.target_pos;
+                st.speed   = S(0);
+                st.gliding = 0;
             }
             if (m_design.feedback() != st.fb_goal || m_design.mix() != st.mix_goal) {
                 const S left = static_cast<S>(st.ramp_left);
@@ -442,28 +486,33 @@ namespace sketch {
             const S             decay = m_design.decay();
             const S             pull  = m_design.pull();
             constexpr S         eps   = S(1.0 / 1048576.0);
-            const S             tq    = static_cast<S>(st.target_q);
+            const S             tq    = static_cast<S>(static_cast<std::uint32_t>(st.target_pos));
+            const auto          tw    = static_cast<std::int32_t>(st.target.frames);
             std::uint32_t       w     = st.write;
             for (std::size_t f = 0; f < n; ++f) {
-                const S         qs = static_cast<S>(st.q);
-                const read_type r  = st.gliding != 0 ? held_read(st.whole, qs * k_two_32, most) : st.target;
+                const auto      whole = static_cast<std::int32_t>(st.pos >> 32);
+                const S         qs    = static_cast<S>(static_cast<std::uint32_t>(st.pos));
+                const read_type r     = st.gliding != 0 ? held_read(whole, qs * k_two_32, most) : st.target;
                 for (std::size_t c = 0; c < Ch; ++c) {
                     ws.read[f * Ch + c] = read_at(st, r, w, c);
                 }
                 w = w + 1 == st.length ? 0 : w + 1;
                 if (st.gliding != 0) {
-                    const S e = static_cast<S>(st.whole - static_cast<std::int32_t>(st.target.frames)) + (qs - tq) * k_two_32;
+                    const S e = static_cast<S>(whole - tw) + (qs - tq) * k_two_32;
                     const S v = st.speed;
-                    auto    k = static_cast<std::int32_t>(v);
-                    k         = v < static_cast<S>(k) ? k - 1 : k;
-                    const std::uint32_t step = to_q32(v - static_cast<S>(k));
-                    const std::uint32_t q    = st.q + step;
-                    st.whole += k + (q < step ? 1 : 0);
-                    st.q     = q;
+                    // The step's magnitude as Q32.32, rounded away from zero: whole frames by a
+                    // truncating conversion, the fraction (exact: m - k, k <= m) scaled and
+                    // rounded up.
+                    const bool          down = v < S(0);
+                    const S             m    = down ? -v : v;
+                    const auto          k    = static_cast<std::uint32_t>(m);
+                    const S             s    = (m - static_cast<S>(k)) * k_two32;
+                    const auto          u    = static_cast<std::uint32_t>(s);
+                    const std::uint64_t mag  = (std::uint64_t{k} << 32) + u + (static_cast<S>(u) < s ? 1u : 0u);
+                    st.pos   = down ? st.pos - static_cast<std::int64_t>(mag) : st.pos + static_cast<std::int64_t>(mag);
                     st.speed = decay * v - pull * e;
                     if (e < eps && e > -eps && v < eps && v > -eps) {
-                        st.whole   = static_cast<std::int32_t>(st.target.frames);
-                        st.q       = st.target_q;
+                        st.pos     = st.target_pos;
                         st.speed   = S(0);
                         st.gliding = 0;
                     }
@@ -471,16 +520,25 @@ namespace sketch {
             }
         }
 
+        /// A control held to the range in the format, then its whole frames again in integers:
+        /// above 2^24 a `float` longest can round up past the line (finding 2). A null `time` is
+        /// the held form.
         void read_controlled(const state& st, workspace& ws, const S* time, std::size_t n) const noexcept {
-            const S       least = static_cast<S>(k_least);
-            const S       most  = static_cast<S>(st.length - line_reach<Read>);
-            std::uint32_t w     = st.write;
+            const std::uint32_t most_frames = st.length - line_reach<Read>;
+            const S             least       = static_cast<S>(k_least);
+            const S             most        = static_cast<S>(most_frames);
+            std::uint32_t       w           = st.write;
             for (std::size_t f = 0; f < n; ++f) {
-                S t = time[f];
+                S t = time != nullptr ? time[f] : st.held;
                 t   = t > least ? t : least; // and a NaN the least
                 t   = t < most ? t : most;
-                const auto      whole = static_cast<std::uint32_t>(t);
-                const read_type r     = weights_of<S, Read>(whole, t - static_cast<S>(whole));
+                auto whole = static_cast<std::uint32_t>(t);
+                S    frac  = t - static_cast<S>(whole);
+                if (whole >= most_frames) {
+                    whole = most_frames;
+                    frac  = S(0);
+                }
+                const read_type r = weights_of<S, Read>(whole, frac);
                 for (std::size_t c = 0; c < Ch; ++c) {
                     ws.read[f * Ch + c] = read_at(st, r, w, c);
                 }

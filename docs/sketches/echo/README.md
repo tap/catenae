@@ -8,12 +8,13 @@ unread. It goes when the echo's last pull request lands.
 
 | File | What it is |
 |---|---|
-| `echo_sketch.h` | The stage, `sketch::echo<S, Ch, Read, Loop, Chunk, Controlled>`, its design, the default loop stage (TapTools' DC blocker) and a stage of no loop. It reads with the caller-storage sketch's weights (`../caller_storage/delay_line_sketch.h`) and takes its line as a backing, called directly: it declares no control port, `unit::frames` being the design's to add. |
+| `echo_sketch.h` | The stage, `sketch::echo<S, Ch, Read, Loop, Chunk, Controlled>`, its design, the default loop stage (TapTools' DC blocker) and a stage of no loop. It reads with the caller-storage sketch's weights (`../caller_storage/delay_line_sketch.h`) and takes its line as a backing, called directly: it declares no control port, `unit::frames` being the design's to add. It is revised by the audit's corrections and the maintainer's E17 to E23. |
 | `fit_mix.py` | The equal-power mix's fit (E7): the rows `echo_sketch.h` carries, and their errors (section 6). numpy only. |
-| `measure.cpp` | Every number the design quotes from the stage: at rest against the trial's TapTools delay, the glide, a moving read, the mix, a NaN, the tail and the chunk. |
+| `measure.cpp` | Every number the design quotes from the stage, in nine sections, `measure N` running one: against the trial's TapTools delay in `double`, the glide, a moving read and a fold, the mix, a NaN, the tails with the residue and subnormals, the chunk, the sizes and the edges the audit found. |
 | `echo_main.cpp` | The fourteen counted workloads, one a binary. |
 | `count.py`, `table.py` | The counts under QEMU's instruction plugin, as `scripts/icount.py` counts a `callmax_` scenario, and the design's tables from them. |
 | `counts_<key>.json` | The counts on the M4 without and with its FPU, the M33, the M55 and Hexagon (packets). |
+| `audit/` | The audit's lead program, `lead.cpp` (the target `lead`), over the sketch as it was audited at `084bdb5`, kept as `echo_sketch_as_audited.h`; `docs/audits/2026-12-16-echo-design.md` quotes it. |
 
 ## Reproducing
 

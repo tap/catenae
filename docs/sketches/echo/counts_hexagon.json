@@ -1,86 +1,86 @@
 {
  "echo_control": {
-  "checksum": "6ca0f88a88b7c6b6",
-  "mean": 3988.105,
-  "text": 53148,
-  "worst": 4009
+  "checksum": "b7ab1b1c35d0c328",
+  "mean": 4128.09,
+  "text": 48092,
+  "worst": 4146
  },
  "echo_control_trunc": {
-  "checksum": "08ddb0ecc7a492f2",
-  "mean": 2521.45,
-  "text": 52860,
-  "worst": 2639
+  "checksum": "6246542fbff56af4",
+  "mean": 2620.425,
+  "text": 48316,
+  "worst": 2741
  },
  "echo_glide": {
-  "checksum": "d4903ea186eb331e",
-  "mean": 5723.085,
-  "text": 43996,
-  "worst": 5732
+  "checksum": "aa5af832b3b67495",
+  "mean": 5911.055,
+  "text": 47644,
+  "worst": 5919
  },
  "echo_glide_mono": {
-  "checksum": "be3c4f08a44a7a93",
-  "mean": 4271.085,
-  "text": 44476,
-  "worst": 4280
+  "checksum": "c759589e4129c8f0",
+  "mean": 4265.065,
+  "text": 48220,
+  "worst": 4275
  },
  "echo_no_loop": {
   "checksum": "839058b284b815f8",
-  "mean": 3727.06,
-  "text": 44124,
+  "mean": 3725.075,
+  "text": 47772,
   "worst": 3735
  },
  "echo_ramp": {
   "checksum": "2c0fc4b0d98ebbf5",
-  "mean": 4655.09,
-  "text": 43996,
-  "worst": 4663
+  "mean": 4591.1,
+  "text": 47676,
+  "worst": 4601
  },
  "echo_rest": {
   "checksum": "93e8f4783c410fdf",
-  "mean": 3469.06,
-  "text": 43900,
+  "mean": 3467.075,
+  "text": 47580,
   "worst": 3477
  },
  "echo_rest_chunk64": {
   "checksum": "93e8f4783c410fdf",
-  "mean": 3433.06,
-  "text": 43900,
-  "worst": 3441
+  "mean": 3432.075,
+  "text": 47580,
+  "worst": 3442
  },
  "echo_rest_chunk8": {
   "checksum": "93e8f4783c410fdf",
-  "mean": 3676.06,
-  "text": 43900,
-  "worst": 3684
+  "mean": 3668.075,
+  "text": 47580,
+  "worst": 3678
  },
  "echo_rest_linear": {
   "checksum": "6003e472bcf0bfa9",
-  "mean": 3082.01,
-  "text": 43740,
-  "worst": 3084
+  "mean": 2955.01,
+  "text": 47388,
+  "worst": 2957
  },
  "echo_rest_mono": {
   "checksum": "e2063b760813f97c",
-  "mean": 2145.06,
-  "text": 44444,
-  "worst": 2153
+  "mean": 2079.075,
+  "text": 48124,
+  "worst": 2089
  },
  "echo_rest_trunc": {
   "checksum": "e33b2ee2267acd92",
-  "mean": 2318.0,
-  "text": 43260,
-  "worst": 2438
+  "mean": 2315.0,
+  "text": 47100,
+  "worst": 2435
  },
  "echo_svf": {
   "checksum": "6d7787c74b7d3792",
-  "mean": 5271.06,
-  "text": 74652,
-  "worst": 5279
+  "mean": 5271.075,
+  "text": 77756,
+  "worst": 5281
  },
  "trial_echo": {
   "checksum": "81934d637e23e353",
   "mean": 28939.63,
-  "text": 44604,
+  "text": 44540,
   "worst": 29228
  }
 }

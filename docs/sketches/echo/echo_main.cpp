@@ -12,7 +12,7 @@
 //    3  echo_rest_trunc      truncated, at rest
 //    4  echo_glide           a glide from 9000 to 1000 frames over 48000
 //    5  echo_ramp            the feedback to 0.8 and the mix to 0.9 over 20000 frames
-//    6  echo_control         the time a control, 4800 + 100 sin(2 pi n / 4000) frames
+//    6  echo_control         the time a control, a triangle from 4700 to 4900 frames, its period 4000
 //    7  echo_rest_mono       kind 1, one channel
 //    8  echo_svf             kind 1 with catenae::svf<float, 2, 1>, a low-pass at 0.1, in the loop
 //    9  trial_echo           the trial's delay_line<float, 2, 9600>: 100.0077 ms, fb 0.5, mix 50
@@ -96,10 +96,13 @@ namespace {
     void fill() {
         for (auto& v : s_in) {
             g_seed = g_seed * 1664525u + 1013904223u;
-            v      = static_cast<float>(static_cast<double>(g_seed >> 8) / 8388608.0 - 1.0) * 0.5f;
+            v      = (static_cast<float>(g_seed >> 8) * (1.0f / 8388608.0f) - 1.0f) * 0.5f;
         }
+        // A triangle in integers, filled in every image alike: no maths library in any driver
+        // (the audit's finding 31).
         for (auto& t : s_time) {
-            t = static_cast<float>(4800.0 + 100.0 * std::sin(2.0 * 3.14159265358979323846 * g_frame / 4000.0));
+            const std::uint32_t phase = g_frame % 4000u;
+            t = 4700.0f + static_cast<float>(phase < 2000u ? phase : 4000u - phase) * 0.1f;
             ++g_frame;
         }
     }

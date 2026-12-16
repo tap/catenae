@@ -15,7 +15,7 @@
 #include <xmmintrin.h>
 #endif
 
-#include "echo_sketch.h"
+#include "echo_sketch_as_audited.h"
 #include "trial/taptools/delay_line.h"
 
 namespace {

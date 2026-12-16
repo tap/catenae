@@ -15,6 +15,7 @@ import concurrent.futures
 import glob
 import json
 import os
+import secrets
 import re
 import shutil
 import struct
@@ -42,10 +43,15 @@ def text_bytes(binary):
     raise SystemExit(f"{binary}: no .text")
 
 
+RUN_TAG = f"{secrets.randbits(32):08x}"
+
+
 def count(key, binary, plugin):
     name = os.path.basename(binary)[len(PREFIX):]
     if key == "hexagon":
-        run_dir = "/tmp/catenae-icount-echo"
+        # A directory of its own for each run, its path always the same length so the guest's
+        # argv takes the same stack (the audit's note 41: concurrent runs shared one).
+        run_dir = f"/tmp/catenae-icount-echo-{RUN_TAG}"
         os.makedirs(run_dir, exist_ok=True)
         fixed = os.path.join(run_dir, name)
         shutil.copyfile(binary, fixed)

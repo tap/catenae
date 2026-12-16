@@ -495,6 +495,15 @@ count after `written` and then each control (status 11, `CATENAE_C_KEY_LENGTH`),
 de-esser with its filter and without; the guide's page, A key, follows A filter an LFO sweeps
 (K29), and the Leveling page says the `detect` form. The probe set `key` with
 `link_gate.KeyImageHasNoSoftwareDouble`, its ceilings Bench run 49667298123's.
+The MIDI queue, which carries Universal MIDI Packets from a UART or any other source to the
+thread that runs a chain, each applied at an exact frame, is designed in `docs/design/midi.md`:
+the maintainer's M1 to M21 of 2026-12-16, over a throwaway sketch (`docs/sketches/midi/`: the
+queue, the frame clock, the parser, the translation into the MIDI 2.0 protocol and the helper
+`play`, their checks, a mutation runner, the counts on four cores and a UART's receive interrupt
+under QEMU). It was audited the same day (`docs/audits/2026-12-16-midi-design.md`, 12 major
+findings among 50; the lead's checks are `docs/sketches/midi/audit/`, over the sketch as audited),
+he took the record's eight choices as recommended (M22 to M29), and the design and its sketch are
+revised by them (`docs/audits/2026-12-16-midi-design-response.md`). He has not yet decided it.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design

@@ -3,13 +3,17 @@
 /// check and "host_check: N of N passed" at the end; exits 1 on any failure.
 ///
 /// queue    order, full, the count of drops, the wrap of its words
-/// clock    a stamp from the counter, before any buffer, before the latest buffer, across the wrap
+/// clock    a stamp from the counter, before any buffer, before the latest buffer, across the wrap,
+///          its count skipping 0, far from the buffer's start, from_spec's refusals, any ratio
 /// parser   running status, real-time inside a message and inside SysEx, SysEx of 0 to 13 bytes,
-///          a status that cuts a message, F4 and F5, F7 alone, data with no status, system common
-/// scale    Min-Center-Max at its ends and its centre
-/// trans    note on, velocity 0, CC, pitch bend, program change with a bank, RPN and NRPN gathered
+///          a status that cuts a message, each system message, F7 alone, data with no status, one
+///          byte making two packets, the group and its range
+/// scale    Min-Center-Max at its ends and its centre, rising over every value
+/// trans    note on and off, CC, pitch bend, program change with a bank, the bank's LSB, RPN and
+///          NRPN gathered, a CC 38 alone, a change of kind, CC 6 held (M25), zero extension (M19)
 /// play     a chain's call split at each packet against the same calls split by hand, bit for bit;
-///          late packets; two queues merged by stamp; a handler writing a control from its frame
+///          late packets, falling stamps, a packet due at the call's length; two queues; a stereo
+///          key; a planar chain's channels; a fixed extent written in place and returning nothing
 //
 // Copyright 2026 Timothy Place
 

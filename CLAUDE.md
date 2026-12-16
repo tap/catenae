@@ -750,7 +750,13 @@ moved. Earlier text in this file, `PLAN.md` and `docs/` keeps the old homes (`de
 is last, they are still built and tested here. Its plan is `docs/design/breakout.md`, a draft for the
 maintainer's choices (its Q1 to Q12) over two spikes (`docs/sketches/breakout/`, throwaway
 evidence: the dynamics lifted out with no name of `detail`, and carried whole into `catedyn::`
-with their batteries passing); nothing is moved to catedyn until he has chosen.
+with their batteries passing); nothing is moved to catedyn until he has chosen. Reading an
+assessment of its first draft the same day he chose six things, the plan's E4 to E9: catedyn is to
+grow (a noise gate, a multiband compressor, a ducker and a broadcast chain on its roadmap, the
+plan's section 8); the proof is separate from the removal, his decision between them; catenae's
+tooling is not made a surface, and catedyn uses it from a checkout at its pin; the key keeps a
+client inside catenae, a keyed stage among the examples; the gate is written new in catedyn as
+part of the work; and the plan is audited before its second pull request is written.
 
 ## How to work here
 

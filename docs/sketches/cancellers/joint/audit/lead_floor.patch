@@ -1,0 +1,27 @@
+--- a/include/catenae/canceller.h
++++ b/include/catenae/canceller.h
+@@ -716,6 +716,12 @@
+                              const complex_type* e, real a2, real q, const real* discount) noexcept {
+         constexpr std::size_t k_n = Refs * (Refs - 1) / 2;
+         real* const           den = ws.denominator.data();
++#if defined(CATENAE_EXPLORE_JOINT_FLOOR)
++        std::array<real, Hop + 1> floor_at{}; // the audit's lead: each bin's floor, before any term
++        for (std::size_t k = 0; k <= Hop; ++k) {
++            floor_at[k] = den[k];
++        }
++#endif
+         for (std::size_t r = 0; r < Refs; ++r) {
+             for (std::size_t p = 0; p < Parts; ++p) {
+                 detail::canceller_predict(variance + (r * Parts + p) * k_bins, den, spectrum(on, r, p),
+@@ -784,6 +790,11 @@
+                         xi[s] += -(cv.re * ui[r]) - cv.im * ur[r];
+                     }
+                 }
++#if defined(CATENAE_EXPLORE_JOINT_FLOOR)
++                if (den[k] < floor_at[k]) {
++                    den[k] = floor_at[k]; // D held to its floor
++                }
++#endif
+                 const real inv = real(1) / den[k];
+                 const real er  = e[k].re;
+                 const real ei  = edge ? real(0) : e[k].im;

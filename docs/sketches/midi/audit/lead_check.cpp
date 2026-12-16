@@ -10,6 +10,8 @@
 //   build-midi-audit/lead_check backwards          a buffer begun late: two stamps that fall, and play()
 //   build-midi-audit/lead_check fine               an RPN, then a CC 38 alone
 //   build-midi-audit/lead_check held               an NRPN by CC 6 alone, three values
+//   build-midi-audit/lead_check twice              the input group of the oscillator example's chains
+//                                                  at twice the rate, which play() refuses above 1
 //
 // Copyright 2026 Timothy Place
 
@@ -24,6 +26,7 @@
 #include "ducking.h"
 #include "lfo_sweep.h"
 #include "midi_sketch.h"
+#include "voice.h"
 
 CATENAE_BEGIN_NAMESPACE
 void check_failed(check code) noexcept {
@@ -174,6 +177,13 @@ int main(int argc, char** argv) {
     if (std::strcmp(c, "held") == 0) {
         std::printf("NRPN 1 8, CC 6 = 10, 20, 30, no CC 38:\n");
         print_translated({0xB0, 99, 1, 98, 8, 6, 10, 6, 20, 6, 30});
+        return 0;
+    }
+    if (std::strcmp(c, "twice") == 0) {
+        std::printf("example::twice input_group %zu, example::twice_iir input_group %zu, the voice %zu\n",
+                    static_cast<std::size_t>(decltype(example::twice)::input_group),
+                    static_cast<std::size_t>(decltype(example::twice_iir)::input_group),
+                    static_cast<std::size_t>(voice_t::input_group));
         return 0;
     }
     std::printf("lead_check: name a case (see the file's opening comment)\n");

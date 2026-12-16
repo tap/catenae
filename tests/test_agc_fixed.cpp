@@ -1312,6 +1312,7 @@ namespace {
         EXPECT_LE(rel, 3.24e-6);
         EXPECT_LE(units, 0.51); // half a unit of rounding, and the polynomial's own error toward -40 dB
         EXPECT_LE(coarse, 5.45);
+        EXPECT_NEAR(coarse, 5.44, 0.005); // the requirement's figure, reached, to its last digit
         std::printf("[ measured ] agc fixed point: the gain applied within %.3g dB of 2^g from -40 dB to the most, "
                     "%.3f units below; from -168 to -167 dB up to %.2f dB above it\n",
                     rel, units, coarse);

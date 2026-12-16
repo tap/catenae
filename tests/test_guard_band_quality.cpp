@@ -570,7 +570,10 @@ namespace {
     TYPED_TEST(guard_band_quality_fixed_formats, QuantizedLinearTablesAttainTheirStatedStopbands) {
         constexpr std::array<double, 6> q15_stopband = {-89.2, -70.35, -72.3, -70.6, -70.85, -69.15};
         constexpr std::array<double, 6> q15_ripple   = {0.0090, 0.0099, 0.0097, 0.0097, 0.0126, 0.0149};
-        std::size_t                     at           = 0;
+        // At transparent, orders 7 and 11, the ripple the requirement quotes, to its last digit, on
+        // a host over 16,385 points of the passband.
+        constexpr std::array<double, 2> q15_ripple_quoted = {0.0125, 0.0148};
+        std::size_t                     at                = 0;
         m::for_each_guard_setting([&](auto s) {
             using setting = decltype(s);
             using fir     = typename setting::template filter<TypeParam, guard_phase::linear>;
@@ -602,6 +605,11 @@ namespace {
                     EXPECT_LE(attained, -setting::attenuation_db) << setting::name << ": the tier, in Q15";
                     EXPECT_LE(ripple, 0.01) << setting::name;
                 }
+#if !defined(CATENAE_TEST_EMULATED)
+                else {
+                    EXPECT_NEAR(ripple, q15_ripple_quoted[at - 4], 0.00005) << setting::name;
+                }
+#endif
             }
             else {
                 EXPECT_LE(attained, -setting::attenuation_db) << setting::name;
@@ -611,6 +619,7 @@ namespace {
         });
         static_cast<void>(q15_stopband);
         static_cast<void>(q15_ripple);
+        static_cast<void>(q15_ripple_quoted);
     }
 
 } // namespace

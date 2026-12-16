@@ -216,6 +216,17 @@ namespace {
     constexpr double ramp_reciprocal_bound = 1.2;
     constexpr double ideal_limit_db        = -76.0;
 
+#if !defined(CATENAE_TEST_EMULATED)
+    /// The requirement's range for the stage against the model of its words, in dB of 1 to a
+    /// tenth, from its lowest to its highest, and what rounding to the sample's last bit gives.
+    template <typename S>
+    constexpr std::array<double, 3> words_range() {
+        return std::is_same<S, q15>::value   ? std::array<double, 3>{-101.1, -100.1, -101.1}
+               : std::is_same<S, q31>::value ? std::array<double, 3>{-197.5, -197.4, -197.4}
+                                             : std::array<double, 3>{-173.4, -173.3, -173.3};
+    }
+#endif
+
     /// The stage against the model of its own words, in dB of 1: within half a dB of what
     /// rounding to the sample's last bit alone gives where the states hold 24 bits below it, and
     /// within 1.5 dB in q15, whose 10 bits show at a sharp low corner (1.0 dB at 1e-4 and Q 30).
@@ -797,10 +808,11 @@ namespace {
             const char* what = svf_reference::name_of(k.r);
             std::printf("  %-10s Q %-6g %4g dB: from %-7g below it a miss of %lld and a rest of %lld\n", what, k.q,
                         k.gain_db, lowest, static_cast<long long>(miss), static_cast<long long>(rest));
-            EXPECT_GT(lowest, 0.0) << what;
-            EXPECT_LE(lowest, k.lowest) << what << ", Q " << k.q;
-            EXPECT_LE(miss, k.miss) << what << ", Q " << k.q;
-            EXPECT_LE(rest, k.rest) << what << ", Q " << k.q;
+            // The card's lowest corner, and below it the most each kind misses by and rests at,
+            // whose largest over each of the requirement's groups is its figure.
+            EXPECT_EQ(lowest, k.lowest) << what << ", Q " << k.q;
+            EXPECT_EQ(miss, k.miss) << what << ", Q " << k.q;
+            EXPECT_EQ(rest, k.rest) << what << ", Q " << k.q;
         }
     }
 #endif
@@ -977,10 +989,18 @@ namespace {
         return reach;
     }
 
+    /// The nearest a design came to its states' limit: its reach in full scales, its corner and Q.
+    struct nearest_reach {
+        double reach  = 0.0;
+        double corner = 0.0;
+        double q      = 0.0;
+    };
+
     /// Each design S's from_spec() accepts at the edge of its set, at one section, driven by its own
-    /// worst input, keeps its states within the limit; it prints how near they come.
+    /// worst input, keeps its states within the limit; it prints how near they come, and returns
+    /// the nearest.
     template <typename S>
-    void holds_its_worst_input() {
+    nearest_reach holds_its_worst_input() {
         using sample = S;
 #if defined(CATENAE_TEST_EMULATED)
         const std::vector<double> corners = {0.45, 0.49};
@@ -990,15 +1010,23 @@ namespace {
         std::printf("%s: the largest state on the worst input of the largest Q accepted at one section:\n",
                     format_name<sample>());
         std::printf("  corner   Q      reached (full scales)   of %g\n", limit_scales<sample>);
+        nearest_reach nearest;
         for (const double f : corners) {
             const double edge = largest_q<sample>(svf_response::lowpass, f);
-            ASSERT_GT(edge, 0.0) << f;
+            EXPECT_GT(edge, 0.0) << f;
             const auto d = catenae::svf_design<sample, 1>::from_spec(spec<sample>(svf_response::lowpass, f, edge));
-            ASSERT_TRUE(d.has_value());
+            if (!(edge > 0.0) || !d.has_value()) {
+                ADD_FAILURE() << format_name<sample>() << " at " << f << ": no design at the edge";
+                continue;
+            }
             const double reach = worst_input_reach(*d);
             std::printf("  %-8g %-6g %10.3f              %.4f\n", f, edge, reach, reach / limit_scales<sample>);
             EXPECT_LT(reach, limit_scales<sample>) << format_name<sample>() << " at " << f << ", Q " << edge;
+            if (reach > nearest.reach) {
+                nearest = {reach, f, edge};
+            }
         }
+        return nearest;
     }
 
     // Each design from_spec() accepts at the edge of the accepted set keeps its states within the
@@ -1006,8 +1034,23 @@ namespace {
     //
     // @relation(CAT-SVF-DESIGN-027, scope=function)
     TEST(svf_fixed, NoAcceptedDesignSaturatesOnItsWorstInput) {
-        holds_its_worst_input<q31>();
-        holds_its_worst_input<q15>();
+        const nearest_reach in_q31 = holds_its_worst_input<q31>();
+        const nearest_reach in_q15 = holds_its_worst_input<q15>();
+        // The requirement's figures, each to its last digit: in q15 44.2 full scales, 0.983 of the
+        // limit, a low-pass at 0.49 and Q 1, which every leg runs; in q31 176.2, 0.979 of it, a
+        // low-pass at 0.3 and Q 80, which the emulated legs do not.
+        EXPECT_NEAR(in_q15.reach, 44.2, 0.05);
+        EXPECT_NEAR(in_q15.reach / limit_scales<q15>, 0.983, 0.0005);
+        EXPECT_NEAR(in_q15.corner, 0.49, 1e-12);
+        EXPECT_NEAR(in_q15.q, 1.0, 1e-12);
+#if !defined(CATENAE_TEST_EMULATED)
+        EXPECT_NEAR(in_q31.reach, 176.2, 0.05);
+        EXPECT_NEAR(in_q31.reach / limit_scales<q31>, 0.979, 0.0005);
+        EXPECT_NEAR(in_q31.corner, 0.3, 1e-12);
+        EXPECT_NEAR(in_q31.q, 80.0, 1e-12);
+#else
+        static_cast<void>(in_q31);
+#endif
     }
 
     // --- The stage contract ------------------------------------------------------------------
@@ -1396,6 +1439,13 @@ namespace {
                     total, ramps, worst, above, steps, total - steps);
         EXPECT_EQ(above, 0U);
         EXPECT_LE(worst, ramp_reciprocal_bound);
+#if !defined(CATENAE_TEST_EMULATED)
+        // The requirement's figures: 1.163 at worst, to its last digit, over 2,574,435 frames of
+        // 300 ramps, 2,567,346 of which took the two steps.
+        EXPECT_NEAR(worst, 1.163, 0.0005);
+        EXPECT_EQ(total, 2574435U);
+        EXPECT_EQ(steps, 2567346U);
+#endif
     }
 
     // --- Saturation --------------------------------------------------------------------------
@@ -1609,8 +1659,17 @@ namespace {
             const double db = 20.0 * std::log10(e.first);
             std::printf("  %-10s %-8g Q %-6g %6.1f\n", svf_reference::name_of(c.r), c.f, c.q, db);
             worst = std::max(worst, db);
+#if !defined(CATENAE_TEST_EMULATED)
+            // The requirement's range for the format, each case within it to its tenth.
+            EXPECT_GE(db, words_range<sample>()[0] - 0.05) << svf_reference::name_of(c.r) << " at " << c.f;
+            EXPECT_LE(db, words_range<sample>()[1] + 0.05) << svf_reference::name_of(c.r) << " at " << c.f;
+#endif
         }
         EXPECT_LE(worst, word_floor<sample>()) << format_name<sample>();
+#if !defined(CATENAE_TEST_EMULATED)
+        // What rounding alone gives, the requirement's figure to its tenth.
+        EXPECT_NEAR(rounding, words_range<sample>()[2], 0.05) << format_name<sample>();
+#endif
     }
 
     // In fixed point the stage against the ideal design, the card's row in double with its exact

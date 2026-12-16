@@ -351,18 +351,27 @@ namespace {
         const std::size_t runs    = 2 * periods.size();
         std::size_t       cycling = 0;
         float             largest = 0.0f;
+        float             of_high = 0.0f; // the Butterworth's own largest
         for (const std::size_t period : periods) {
-            for (const float left : {left_after_the_tail(high, period), left_after_the_tail(notch, period)}) {
+            const float at_high = left_after_the_tail(high, period);
+            of_high             = at_high > of_high ? at_high : of_high;
+            for (const float left : {at_high, left_after_the_tail(notch, period)}) {
                 EXPECT_LE(left, bound) << "period " << period;
                 cycling += left > 0.0f ? 1u : 0u;
                 largest = left > largest ? left : largest;
             }
         }
-        std::printf("after the tail under %s: %u of %u runs still moving, the largest %.2f smallest normals\n",
+        std::printf("after the tail under %s: %u of %u runs still moving, the largest %.2f smallest normals, the "
+                    "Butterworth's %.3f\n",
                     flushed ? "flush-to-zero" : "gradual underflow", static_cast<unsigned>(cycling),
-                    static_cast<unsigned>(runs), static_cast<double>(largest));
+                    static_cast<unsigned>(runs), static_cast<double>(largest), static_cast<double>(of_high));
         if constexpr (flushed) {
             EXPECT_GT(cycling, 0u);
+#if !defined(CATENAE_TEST_EMULATED)
+            // The requirement's figure on a host, to its tenth: the Butterworth of order 16 at 0.45
+            // holds 51.5 smallest normals.
+            EXPECT_NEAR(of_high, 51.5f, 0.05f);
+#endif
         }
     }
 
@@ -382,11 +391,16 @@ namespace {
         measure(butterworth_at<float, 4>(0.0003));
 #if !defined(CATENAE_TEST_EMULATED)
         measure(butterworth_at<float, 8>(0.4999));
+        // The requirement's figures on a host, to their hundredth: 1.85, 1.54 and 7.55 times the residue.
+        const std::array<float, 3> quoted = {1.85f, 1.54f, 7.55f};
 #endif
         for (std::size_t k = 0; k < times.size(); ++k) {
             if constexpr (flushed) {
                 EXPECT_GT(times[k], 1.0f) << "design " << k;
                 EXPECT_LE(times[k], 16.0f) << "design " << k;
+#if !defined(CATENAE_TEST_EMULATED)
+                EXPECT_NEAR(times[k], quoted[k], 0.005f) << "design " << k;
+#endif
             }
             else {
                 EXPECT_LE(times[k], 1.0f) << "design " << k;

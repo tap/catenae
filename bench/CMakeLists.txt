@@ -340,6 +340,11 @@ foreach(_kind IN ITEMS octaves_f32:0 octaves_q7_24:1 offset_q7_24:2)
     catenae_add_icount(${_kname} icount/octaves_main.cpp DEFINITIONS CATENAE_OCTAVES_KIND=${_kid})
 endforeach()
 
+# The prewhitened canceller (D66): the speech cascade and the plain predictor alone, the Kalman core
+# at hop 64, whose difference is the pitch search's cost (docs/design/cancellers.md 10.1).
+catenae_add_icount(canceller_speech_f32 icount/canceller_main.cpp DEFINITIONS CATENAE_CANCELLER_KIND=0)
+catenae_add_icount(canceller_lpc_f32 icount/canceller_main.cpp DEFINITIONS CATENAE_CANCELLER_KIND=1)
+
 # The oscillator (D62): each shape free, under a frequency control and synced to a phasor, at 440
 # and 7040 Hz of 48 kHz, stereo in float; and the saw at twice the rate into down2.
 set(_catenae_oscillator_kinds)

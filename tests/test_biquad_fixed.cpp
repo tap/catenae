@@ -540,18 +540,24 @@ namespace {
     // @relation(CAT-BIQUAD-007, scope=function)
     TEST(biquad_fixed, Q15sFloorByOrderAndCutoffIsTheCards) {
         // At half scale over 200,000 frames (20,000 under an emulator), each floor against the
-        // bound the requirement states; the run prints what it measured.
+        // bound the requirement states; the run prints what it measured. On a host, over the
+        // battery's 200,000 frames, each is also the figure the requirement gives it, to its tenth.
         const std::size_t n      = k_frames;
-        const auto        report = [](const char* what, double db, double bound) {
-            std::printf("[ measured ] q15 %s: %.2f dBFS, the bound %.1f\n", what, db, bound);
+        const auto        report = [](const char* what, double db, double bound, double quoted) {
+            std::printf("[ measured ] q15 %s: %.3f dBFS, the bound %.1f\n", what, db, bound);
             EXPECT_LT(db, bound) << what;
+#if !defined(CATENAE_TEST_EMULATED)
+            EXPECT_NEAR(db, quoted, 0.05) << what;
+#else
+            static_cast<void>(quoted);
+#endif
         };
-        report("order 2 at 0.01", floor_db(butterworth_at<catenae::q15, 2>(0.01), 0.5, n), -100.5);
-        report("order 16 at 0.01", floor_db(butterworth_at<catenae::q15, 16>(0.01), 0.5, n), -100.0);
-        report("order 2 at 2e-3", floor_db(butterworth_at<catenae::q15, 2>(2e-3), 0.5, n), -99.5);
-        report("order 16 at 2e-3", floor_db(butterworth_at<catenae::q15, 16>(2e-3), 0.5, n), -82.5);
-        report("order 2 at 1e-3", floor_db(butterworth_at<catenae::q15, 2>(1e-3), 0.5, n), -93.0);
-        report("order 16 at 1e-3", floor_db(butterworth_at<catenae::q15, 16>(1e-3), 0.5, n), -71.0);
+        report("order 2 at 0.01", floor_db(butterworth_at<catenae::q15, 2>(0.01), 0.5, n), -100.5, -101.1);
+        report("order 16 at 0.01", floor_db(butterworth_at<catenae::q15, 16>(0.01), 0.5, n), -100.0, -100.7);
+        report("order 2 at 2e-3", floor_db(butterworth_at<catenae::q15, 2>(2e-3), 0.5, n), -99.5, -100.1);
+        report("order 16 at 2e-3", floor_db(butterworth_at<catenae::q15, 16>(2e-3), 0.5, n), -82.5, -83.8);
+        report("order 2 at 1e-3", floor_db(butterworth_at<catenae::q15, 2>(1e-3), 0.5, n), -93.0, -93.6);
+        report("order 16 at 1e-3", floor_db(butterworth_at<catenae::q15, 16>(1e-3), 0.5, n), -71.0, -71.2);
     }
 
     /// S's stage of `design` driven 5,000 frames by half-scale noise or a full-scale square, then
@@ -638,8 +644,9 @@ namespace {
             }
         }
         EXPECT_TRUE(silent);
-        EXPECT_GT(peak, 0); // the cycle, pinned: a change that drains it is a change to the kernel
-        EXPECT_LE(peak, 256);
+        // The cycle, pinned at the requirement's 201 LSB: a change that drains it or moves it is a
+        // change to the kernel.
+        EXPECT_EQ(peak, 201);
     }
 
     // A q15 peak of +6 dB and Q 500 at 0.005, its pole so close to the circle that the cycle in its
@@ -788,9 +795,10 @@ namespace {
         std::printf("a full-scale square at a low-pass's resonance, Q 3.9 at 0.05: the last joint asked for %.2f "
                     "full scales; %u of 4000 frames of the wrong sign in q15, %u in q31\n",
                     q15.second, static_cast<unsigned>(q15.first), static_cast<unsigned>(q31.first));
-        EXPECT_GT(q15.second, 4.0);
-        EXPECT_LT(q15.second, 8.0);
-        EXPECT_GT(q15.first, 400u); // unchecked; saturating, none (SaturatingTheOverloadsKeepsTheirSign)
+        // The requirement's figures: 4.96 full scales asked for, to its hundredth, and 725 frames of
+        // 4,000 of the wrong sign, unchecked; saturating, none (SaturatingTheOverloadsKeepsTheirSign).
+        EXPECT_NEAR(q15.second, 4.96, 0.005);
+        EXPECT_EQ(q15.first, 725u);
         EXPECT_EQ(q31.first, 0u);
     }
 
@@ -857,6 +865,13 @@ namespace {
         EXPECT_LT(q15.steady, 4.0);
         EXPECT_GE(q15.opposite, 300u); // 400 on the host: input rounding moves it a little
         EXPECT_EQ(q31.opposite, 0u);
+#if !defined(CATENAE_TEST_EMULATED)
+        // The requirement's figures, on a host: 4.167 and 3.979 full scales, to the last digit, and
+        // 400 of the last 4,000 frames of the wrong sign.
+        EXPECT_NEAR(q15.first, 4.167, 0.0005);
+        EXPECT_NEAR(q15.steady, 3.979, 0.0005);
+        EXPECT_EQ(q15.opposite, 400u);
+#endif
     }
 
     // Saturating, the three overloads keep their sign: the square at the resonance and the
@@ -875,6 +890,11 @@ namespace {
         EXPECT_EQ(on31.opposite, 0u);
         EXPECT_LT(on15.error, 1e-4);
         EXPECT_LT(on31.error, 1e-8);
+#if !defined(CATENAE_TEST_EMULATED)
+        // The figures the requirement gives as measured, on a host, to their last digit.
+        EXPECT_NEAR(on15.error, 3.05e-5, 0.005e-5);
+        EXPECT_NEAR(on31.error, 4.66e-10, 0.005e-10);
+#endif
         // Unchecked, the q15 sine does not come back.
         EXPECT_GT(sine_switched_on<catenae::q15>().error, 0.5);
     }
@@ -917,10 +937,12 @@ namespace {
         std::printf("[ measured ] saturating, the matched input's last joint: q15 %.6f full scales for %.4f; q31 "
                     "%.6f for %.4f\n",
                     q15.first, q15.second, q31.first, q31.second);
+        // The requirement's figures, to their hundredth: q15's joint ends at 3.94 full scales and
+        // q31's reaches the 4.17 asked for.
         EXPECT_GT(q15.second, 4.1);
-        EXPECT_GT(q15.first, 3.9);
-        EXPECT_LT(q15.first, 4.0);
+        EXPECT_NEAR(q15.first, 3.94, 0.005);
         EXPECT_NEAR(q31.first, q31.second, 1e-6);
+        EXPECT_NEAR(q31.first, 4.17, 0.005);
     }
 
     /// A stage of `a` under a full-scale sine at `f`, given `b` at frame 4,000: the largest
@@ -983,19 +1005,24 @@ namespace {
     TEST(biquad_fixed, ARedesignUnderALiveSignalCanLeaveTheOutputWrong) {
         const auto q15 = three_redesigns<catenae::q15>();
         const auto q31 = three_redesigns<catenae::q31>();
-        // Unchecked, a wrapped low-pass holds its rail; saturating, it comes back to the design.
+        // Unchecked, a wrapped low-pass holds its rail, a full scale away as the requirement says;
+        // saturating, it comes back to the design.
         EXPECT_GT(q15[0], 0.9);
+        EXPECT_LT(q15[0], 1.5);
         EXPECT_GT(q31[0], 0.9);
+        EXPECT_LT(q31[0], 1.5);
         EXPECT_LT(q15[1], 1e-3);
         EXPECT_LT(q31[1], 1e-6);
-        // Either way, the peak holds the sine inverted, about 2 full scales from the design.
-        EXPECT_GT(q15[2], 1.9);
-        EXPECT_GT(q15[3], 1.9);
-        EXPECT_GT(q31[2], 1.9);
-        EXPECT_GT(q31[3], 1.9);
-        // And in q15 a redesign that unchecked comes back from, saturating does not.
+        // Either way, the peak holds the sine inverted, two full scales from the design.
+        for (const double away : {q15[2], q15[3], q31[2], q31[3]}) {
+            EXPECT_GT(away, 1.9);
+            EXPECT_LT(away, 2.5);
+        }
+        // And in q15 a redesign that unchecked comes back from, saturating does not: two full
+        // scales away.
         EXPECT_LT(q15[4], 1e-3);
         EXPECT_GT(q15[5], 1.9);
+        EXPECT_LT(q15[5], 2.5);
     }
 
     /// S's two arithmetics over `design` driven by half-scale noise: whether their outputs and
@@ -1129,10 +1156,20 @@ namespace {
             }
             return dev;
         };
-        const double low = catenae::min_frequency<TypeParam>;
-        const bool   q15 = std::is_same<TypeParam, catenae::q15>::value;
-        EXPECT_LT(worst(butterworth_at<TypeParam, 2>(low), butterworth_at<double, 2>(low), low), q15 ? 3e-4 : 0.007);
-        EXPECT_LT(worst(butterworth_at<TypeParam, 16>(low), butterworth_at<double, 16>(low), low), q15 ? 5e-4 : 0.05);
+        const double low     = catenae::min_frequency<TypeParam>;
+        const bool   q15     = std::is_same<TypeParam, catenae::q15>::value;
+        const double two     = worst(butterworth_at<TypeParam, 2>(low), butterworth_at<double, 2>(low), low);
+        const double sixteen = worst(butterworth_at<TypeParam, 16>(low), butterworth_at<double, 16>(low), low);
+        std::printf("[ measured ] the rounded design at %g: %.5f dB at order 2, %.5f at order 16\n", low, two, sixteen);
+        EXPECT_LT(two, q15 ? 3e-4 : 0.007);
+        EXPECT_LT(sixteen, q15 ? 5e-4 : 0.05);
+#if !defined(CATENAE_TEST_EMULATED)
+        // In q31 and Q4.27 the requirement's two figures, to their last digit, on a host.
+        if (!q15) {
+            EXPECT_NEAR(two, 0.0060, 0.00005);
+            EXPECT_NEAR(sixteen, 0.0448, 0.00005);
+        }
+#endif
     }
 
     /// S's stage of `design` driven by 0.9 of full scale, constant or alternating in sign, for

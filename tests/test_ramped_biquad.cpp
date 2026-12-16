@@ -763,6 +763,18 @@ namespace {
         EXPECT_LT(over_4800.from_one, 0.023);
         // And it is not none.
         EXPECT_GT(over_4800.from_one, 0.015);
+#if !defined(CATENAE_TEST_EMULATED)
+        // The requirement's figures on a host, each to its last digit: 0.59, 0.24, 0.091 and 0.020
+        // from 1, and steps of 0.56, 0.035, 0.0060 and 0.00075.
+        EXPECT_NEAR(jumped.from_one, 0.59, 0.005);
+        EXPECT_NEAR(over_48.from_one, 0.24, 0.005);
+        EXPECT_NEAR(over_480.from_one, 0.091, 0.0005);
+        EXPECT_NEAR(over_4800.from_one, 0.020, 0.0005);
+        EXPECT_NEAR(jumped.step, 0.56, 0.005);
+        EXPECT_NEAR(over_48.step, 0.035, 0.0005);
+        EXPECT_NEAR(over_480.step, 0.0060, 0.00005);
+        EXPECT_NEAR(over_4800.step, 0.00075, 0.000005);
+#endif
     }
 
     /// One row's largest gain, in dB, and where it is, in cycles per frame, over 16,384 frequencies
@@ -900,6 +912,16 @@ namespace {
         EXPECT_LT(std::max(ramped_sections, ramped_cascade), 256.0);
         EXPECT_GT(ramped_sections, own);           // the rows between two filters can be louder than either
         EXPECT_GT(ramped_cascade, jumped_cascade); // and a ramp louder than the jump it replaces, on the same noise
+#if !defined(CATENAE_TEST_EMULATED)
+        // The requirement's figures on a host, over every length, each to its last digit: the
+        // filters' own 4.3, the Butterworth's 84 through its ramp and 4.8 after its jump, and the
+        // single sections' 23 through a ramp and 21 after a jump.
+        EXPECT_NEAR(own, 4.3, 0.05);
+        EXPECT_NEAR(ramped_cascade, 84.0, 0.5);
+        EXPECT_NEAR(jumped_cascade, 4.8, 0.05);
+        EXPECT_NEAR(ramped_sections, 23.0, 0.5);
+        EXPECT_NEAR(jumped_sections, 21.0, 0.5);
+#endif
     }
 
     // @relation(CAT-RAMPED-BIQUAD-015, scope=function)

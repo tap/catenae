@@ -127,7 +127,8 @@ namespace {
 
     // A deviation of 1/997 takes the phase through every row of the fast and balanced banks over
     // 1,024 frames. The ripple is the rows' sums' departure from 1 (CAT-ASYNC-BANK-002), measured
-    // on x86-64 (GCC 13, contraction off) and pinned at twice.
+    // on x86-64 (GCC 13, contraction off) and bounded at twice; the figures the requirement quotes
+    // are held to their last digit below.
     // @relation(CAT-ASYNC-BANK-002, CAT-ASYNC-RESAMPLER-003, scope=function)
     TEST(async_resampler, AConstantComesOutWithinTheRipple) {
         const double r[]   = {constant_ripple<catenae::async_fast, float>(0.5),
@@ -140,9 +141,30 @@ namespace {
                               constant_ripple<catenae::async_balanced, catenae::q31>(0.5)};
         const double pin[] = {3.7e-6, 3.7e-6, 9.8e-4, 3.7e-6, 2.4e-7, 2.4e-9, 1.1e-3, 2.8e-8};
         for (std::size_t i = 0; i < 8; ++i) {
-            std::printf("[ measured ] ripple %u: %.3g\n", static_cast<unsigned>(i), r[i]);
+            std::printf("[ measured ] ripple %u: %.4g\n", static_cast<unsigned>(i), r[i]);
             EXPECT_LE(r[i], pin[i]) << i;
         }
+        // The requirement's q15 and q31 figures are exact on every leg, a count of the format's LSBs:
+        // q15's 16 and 18 (4.9e-4 and 5.5e-4 of full scale), q31's 3,930 and 30 (1.8e-6 and 1.4e-8).
+        const double q15_lsb = 32768.0;
+        const double q31_lsb = 2147483648.0;
+        std::printf("[ measured ] ripple in LSBs: q15 %.0f and %.0f, q31 %.0f and %.0f\n", r[2] * q15_lsb,
+                    r[6] * q15_lsb, r[3] * q31_lsb, r[7] * q31_lsb);
+        EXPECT_EQ(r[2] * q15_lsb, 16.0);
+        EXPECT_EQ(r[6] * q15_lsb, 18.0);
+        EXPECT_EQ(r[3] * q31_lsb, 3930.0);
+        EXPECT_EQ(r[7] * q31_lsb, 30.0);
+        EXPECT_NEAR(r[2], 4.9e-4, 0.05e-4);
+        EXPECT_NEAR(r[6], 5.5e-4, 0.05e-4);
+        EXPECT_NEAR(r[3], 1.8e-6, 0.05e-6);
+        EXPECT_NEAR(r[7], 1.4e-8, 0.05e-8);
+#if !defined(CATENAE_TEST_EMULATED)
+        // The float and double figures on a host, each to its last digit: double's 1.8e-6 and
+        // 1.2e-9, and the balanced bank's 1.2e-7 in float.
+        EXPECT_NEAR(r[1], 1.8e-6, 0.05e-6);
+        EXPECT_NEAR(r[4], 1.2e-7, 0.05e-7);
+        EXPECT_NEAR(r[5], 1.2e-9, 0.05e-9);
+#endif
     }
 
 } // namespace

@@ -66,24 +66,60 @@ namespace detail {
 
     /// The frames past the longest time a line holds: the read's reach.
     template <delay_read Read>
-    inline constexpr std::uint32_t delay_reach = Read == delay_read::truncated ? 1u
-                                                 : Read == delay_read::linear  ? 2u
-                                                                               : 3u;
+    inline constexpr std::uint32_t k_delay_reach = Read == delay_read::truncated ? 1u
+                                                   : Read == delay_read::linear  ? 2u
+                                                                                 : 3u;
 
     /// The least whole time a read takes: Hermite's first point is a frame later than its time.
     template <delay_read Read>
-    inline constexpr std::uint32_t delay_least = Read == delay_read::hermite ? 1u : 0u;
+    inline constexpr std::uint32_t k_delay_least = Read == delay_read::hermite ? 1u : 0u;
 
     /// The weights a read applies.
     template <delay_read Read>
-    inline constexpr std::size_t delay_taps = Read == delay_read::truncated ? 1u
-                                              : Read == delay_read::linear  ? 2u
-                                                                            : 4u;
+    inline constexpr std::size_t k_delay_taps = Read == delay_read::truncated ? 1u
+                                                : Read == delay_read::linear  ? 2u
+                                                                              : 4u;
 
     /// cos(pi i / 16) for i = 0 to 24: the read's group delay is stated at pi i / 16, i = 0 to 8,
     /// over the weights' offsets 0 to 3.
     template <typename S>
-    inline constexpr S delay_cosine[25] = {S(1.0),
+    inline constexpr S k_delay_cosine[25] = {S(1.0),
+                                             S(0.98078528040323043),
+                                             S(0.92387953251128674),
+                                             S(0.83146961230254524),
+                                             S(0.70710678118654752),
+                                             S(0.55557023301960218),
+                                             S(0.38268343236508977),
+                                             S(0.19509032201612826),
+                                             S(0.0),
+                                             S(-0.19509032201612826),
+                                             S(-0.38268343236508977),
+                                             S(-0.55557023301960218),
+                                             S(-0.70710678118654752),
+                                             S(-0.83146961230254524),
+                                             S(-0.92387953251128674),
+                                             S(-0.98078528040323043),
+                                             S(-1.0),
+                                             S(-0.98078528040323043),
+                                             S(-0.92387953251128674),
+                                             S(-0.83146961230254524),
+                                             S(-0.70710678118654752),
+                                             S(-0.55557023301960218),
+                                             S(-0.38268343236508977),
+                                             S(-0.19509032201612826),
+                                             S(0.0)};
+
+    /// sin(pi i / 16) for i = 0 to 24.
+    template <typename S>
+    inline constexpr S k_delay_sine[25] = {S(0.0),
+                                           S(0.19509032201612826),
+                                           S(0.38268343236508977),
+                                           S(0.55557023301960218),
+                                           S(0.70710678118654752),
+                                           S(0.83146961230254524),
+                                           S(0.92387953251128674),
+                                           S(0.98078528040323043),
+                                           S(1.0),
                                            S(0.98078528040323043),
                                            S(0.92387953251128674),
                                            S(0.83146961230254524),
@@ -99,43 +135,7 @@ namespace detail {
                                            S(-0.83146961230254524),
                                            S(-0.92387953251128674),
                                            S(-0.98078528040323043),
-                                           S(-1.0),
-                                           S(-0.98078528040323043),
-                                           S(-0.92387953251128674),
-                                           S(-0.83146961230254524),
-                                           S(-0.70710678118654752),
-                                           S(-0.55557023301960218),
-                                           S(-0.38268343236508977),
-                                           S(-0.19509032201612826),
-                                           S(0.0)};
-
-    /// sin(pi i / 16) for i = 0 to 24.
-    template <typename S>
-    inline constexpr S delay_sine[25] = {S(0.0),
-                                         S(0.19509032201612826),
-                                         S(0.38268343236508977),
-                                         S(0.55557023301960218),
-                                         S(0.70710678118654752),
-                                         S(0.83146961230254524),
-                                         S(0.92387953251128674),
-                                         S(0.98078528040323043),
-                                         S(1.0),
-                                         S(0.98078528040323043),
-                                         S(0.92387953251128674),
-                                         S(0.83146961230254524),
-                                         S(0.70710678118654752),
-                                         S(0.55557023301960218),
-                                         S(0.38268343236508977),
-                                         S(0.19509032201612826),
-                                         S(0.0),
-                                         S(-0.19509032201612826),
-                                         S(-0.38268343236508977),
-                                         S(-0.55557023301960218),
-                                         S(-0.70710678118654752),
-                                         S(-0.83146961230254524),
-                                         S(-0.92387953251128674),
-                                         S(-0.98078528040323043),
-                                         S(-1.0)};
+                                           S(-1.0)};
 
 } // namespace detail
 
@@ -173,9 +173,9 @@ struct delay_line_spec {
 /// One read: its whole frames, its fraction and its weights, oldest frame first.
 template <typename S, delay_read Read>
 struct delay_line_read {
-    std::uint32_t                           frames;   ///< the whole frames
-    S                                       fraction; ///< the fraction of a frame
-    std::array<S, detail::delay_taps<Read>> weights;  ///< over the oldest frame read and those after it
+    std::uint32_t                             frames;   ///< the whole frames
+    S                                         fraction; ///< the fraction of a frame
+    std::array<S, detail::k_delay_taps<Read>> weights;  ///< over the oldest frame read and those after it
 };
 
 
@@ -196,8 +196,8 @@ class delay_line_design {
         if (!(f >= S{0} && f < S{1}) || (Read == delay_read::truncated && f > S{0})) {
             return unexpected(status::invalid_argument);
         }
-        if (spec.frames < detail::delay_least<Read> || spec.frames > spec.longest_frames
-            || spec.longest_frames > 0xFFFFFFFFu - detail::delay_reach<Read>) {
+        if (spec.frames < detail::k_delay_least<Read> || spec.frames > spec.longest_frames
+            || spec.longest_frames > 0xFFFFFFFFu - detail::k_delay_reach<Read>) {
             return unexpected(status::out_of_range);
         }
         delay_line_design d;
@@ -270,7 +270,7 @@ class delay_line_design {
             return S{0};
         }
         else {
-            constexpr std::size_t p     = detail::delay_taps<Read>;
+            constexpr std::size_t p     = detail::k_delay_taps<Read>;
             constexpr S           shift = Read == delay_read::hermite ? S{1} : S{0};
             S                     most  = S{0};
             for (std::size_t i = 0; i <= 8u; ++i) {
@@ -280,8 +280,8 @@ class delay_line_design {
                 S di = S{0};
                 for (std::size_t j = 0; j < p; ++j) {
                     const std::size_t m = p - 1u - j;
-                    const S           c = detail::delay_cosine<S>[i * m];
-                    const S           s = detail::delay_sine<S>[i * m];
+                    const S           c = detail::k_delay_cosine<S>[i * m];
+                    const S           s = detail::k_delay_sine<S>[i * m];
                     dr += r.weights[j] * c;
                     di -= r.weights[j] * s;
                     nr += static_cast<S>(m) * r.weights[j] * c;
@@ -317,11 +317,11 @@ class delay_line : public one_to_one {
     using value_type = storage_t<S>;
     using read_type  = delay_line_read<S, Read>;
 
-    static constexpr std::uint32_t reach = detail::delay_reach<Read>;
-    static constexpr std::size_t   taps  = detail::delay_taps<Read>;
+    static constexpr std::uint32_t k_reach = detail::k_delay_reach<Read>;
+    static constexpr std::size_t   k_taps  = detail::k_delay_taps<Read>;
 
     /// The frames from the oldest frame a read takes to its time.
-    static constexpr std::uint32_t lead = taps == 4u ? 2u : static_cast<std::uint32_t>(taps - 1u);
+    static constexpr std::uint32_t k_lead = k_taps == 4u ? 2u : static_cast<std::uint32_t>(k_taps - 1u);
 
   public:
     using backing_value = value_type;   ///< the line's values
@@ -375,7 +375,7 @@ class delay_line : public one_to_one {
 
     /// Every read the line holds: the longest time and the read's reach.
     std::size_t tail_frames() const noexcept {
-        return static_cast<std::size_t>(m_design.longest_frames()) + reach;
+        return static_cast<std::size_t>(m_design.longest_frames()) + k_reach;
     }
 
     /// The exact tail: the configuration sees neither a fade its state runs nor a design that waits.
@@ -390,7 +390,7 @@ class delay_line : public one_to_one {
 
     /// The values one state's line holds, or the largest `std::size_t` where that passes it.
     constexpr std::size_t backing_size() const noexcept {
-        const std::size_t frames = static_cast<std::size_t>(m_design.longest_frames()) + reach;
+        const std::size_t frames = static_cast<std::size_t>(m_design.longest_frames()) + k_reach;
         return frames > SIZE_MAX / Ch ? SIZE_MAX : frames * Ch;
     }
 
@@ -402,7 +402,7 @@ class delay_line : public one_to_one {
         }
         st          = state{};
         st.line     = line.data();
-        st.length   = m_design.longest_frames() + reach;
+        st.length   = m_design.longest_frames() + k_reach;
         st.reads[0] = clamped(st, m_design.read());
     }
 
@@ -440,8 +440,8 @@ class delay_line : public one_to_one {
   private:
     /// A read whose time passes the line the state holds reads at its longest.
     static read_type clamped(const state& st, read_type r) noexcept {
-        if (r.frames > st.length - reach) {
-            r.frames = st.length - reach;
+        if (r.frames > st.length - k_reach) {
+            r.frames = st.length - k_reach;
         }
         return r;
     }
@@ -491,21 +491,21 @@ class delay_line : public one_to_one {
     static CATENAE_ALWAYS_INLINE S read_at(const state& st, const read_type& r, std::uint32_t w,
                                            std::size_t c) noexcept {
         const std::uint32_t length = st.length;
-        const std::uint32_t back   = r.frames + lead;
+        const std::uint32_t back   = r.frames + k_lead;
         std::uint32_t       b      = w >= back ? w - back : w + (length - back); // the oldest frame read
         const value_type*   x      = st.line;
-        if constexpr (taps == 1u) {
+        if constexpr (k_taps == 1u) {
             return x[(b * Ch) + c];
         }
         else {
             S y = S{0};
-            if (b + taps <= length) {
-                for (std::size_t j = 0; j < taps; ++j) {
+            if (b + k_taps <= length) {
+                for (std::size_t j = 0; j < k_taps; ++j) {
                     y += r.weights[j] * x[((b + j) * Ch) + c];
                 }
             }
             else {
-                for (std::size_t j = 0; j < taps; ++j) {
+                for (std::size_t j = 0; j < k_taps; ++j) {
                     y += r.weights[j] * x[(b * Ch) + c];
                     b = b + 1u == length ? 0u : b + 1u;
                 }

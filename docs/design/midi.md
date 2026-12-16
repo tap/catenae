@@ -2,7 +2,8 @@
 
 # The MIDI queue: its design
 
-**Status: a draft, of 2026-12-16, filled in over a sketch the same day.** This is the design of
+**Status: a draft, of 2026-12-16, filled in over a sketch the same day, its four questions
+answered the same day (M18 to M21).** This is the design of
 the queue that carries MIDI from a UART, and from any other source, in Universal MIDI Packets. It
 carries them from the thread or interrupt that receives them to the thread that runs a chain,
 where each packet is applied at an exact frame. D61 left it to a design and a decision of its own
@@ -10,11 +11,12 @@ where each packet is applied at an exact frame. D61 left it to a design and a de
 section 13 lists it among the deferred designs.
 
 Section 1 is what the maintainer settled with the author on 2026-12-16: M1 to M9 before anything
-was written, and M10 to M17, his answers the same day to the eight questions the outline put.
+was written, M10 to M17, his answers the same day to the eight questions the outline put, and M18
+to M21, his answers to the four that filling it in raised.
 Sections 2 to 8 are the design, each choice he made marked with its row, as (M6). Section 9 puts
 the questions that filling it in raised, section 10 says what the draft decides that no answer
 covers, and sections 11 to 13 the pull requests, what would stop the work, and what this design
-has not done. Once he has answered section 9, it is audited as `control.md` and `key.md` were,
+has not done. With section 9 answered, it is audited as `control.md` and `key.md` were,
 and then he decides it as one decision of `PLAN.md` section 1, numbered when it lands, a part of
 CC. Where this document and `PLAN.md` disagree, `PLAN.md` is right; where it and `control.md`
 disagree, that document is right, since its contract is built and this is not.
@@ -65,6 +67,15 @@ printed by `python3 docs/sketches/midi/table.py`.
 | M15 | The helper refuses a chain of a fixed extent, whose count of frames is its type's: such a call does not compile, with a message of its own, since a packet at an exact frame needs a chain that takes any count of frames (Q6). |
 | M16 | The example's handler takes a controller's 32 bits to a q31 control on [0, 1) by its top 31 bits, and pitch bend's to a signed q31 word on [-1, 1) by flipping its top bit, and the page states the rule. The library gives no mapping (M1, Q7). |
 | M17 | The C ABI gains a ninth kind of row, a chain driven by a queue and a handler given as a C function, so the helper itself is reached from C, beside the queue's and the parser's functions. The notebook plays the example's voice from a stored byte stream through it (Q8). |
+
+**On 2026-12-16, the draft's questions:**
+
+| | Settled |
+|---|---|
+| M18 | The helper refuses a chain whose `input_group` is above 1, which takes its input in groups of frames and so cannot be cut at a packet's frame, with a message of its own. A buffer of fixed extent, its count of frames in its type, it takes by viewing its frames as a span of dynamic extent and splits as any other. This replaces M15's wording (9.1). |
+| M19 | The translation takes an RPN whose index, its LSB, is 0 to 31 (pitch bend range, the tunings) from 14 bits to 32 by zero extension, as M2-115-U's 4.1 says, and every other value by Min-Center-Max; the card names both documents and where they differ (9.2). |
+| M20 | A bank select stays current after a program change carries it, until a new CC 0 or 32, so later program changes carry it too, as MIDI 1.0's p. 13 says single program changes select within the bank (9.3). |
+| M21 | The bare-metal test points VTOR at a vector table of its own in RAM, so the startup stays as it is, and on the AN505 and AN547 installs its receive handler on both the documented receive line and the transmit line, with a comment naming QEMU's commit 5a558be9, so it runs on CI's QEMU 8.2.2 and on one with the fix (9.4). |
 
 
 ## 2. Scope, sources, and what the work changes
@@ -129,7 +140,7 @@ No contract header changes. The work adds headers: `catenae/queue.h` (the queue,
 parser and the translation, M11, M14), and `catenae/play.h` (the helper, M1); a contract page,
 `docs/contracts/queue.md` (M10); requirements in `requirements/queue.sdoc`, `frame_clock.sdoc`,
 `midi.sdoc` and `play.sdoc`; a battery in an image of its own and a bare-metal test beside the
-timer interrupt's (M6); and the C ABI's ninth kind of row (M17). The names are the draft's
+timer interrupt's (M6, M21); and the C ABI's ninth kind of row (M17). The names are the draft's
 (section 10). It rewords the charter, D19 with D44, AOU-001, `control.md` 4.4 and `PLAN.md`
 sections 6, 7.5 and 13 (section 8).
 
@@ -404,12 +415,13 @@ sixteen channels, the parameter number being gathered, the latest CC 6, and the 
 - **Pitch bend** (D.3.6): its two bytes, LSB first, made 14 bits and then 32, centre 0x2000 to
   0x80000000.
 - **Bank select and program change** (D.3.4): CC 0 and 32 are held and not sent; a program change
-  carries the held bank with its Bank Valid bit set, or 0 and zeros where none has come.
+  carries the held bank with its Bank Valid bit set, or 0 and zeros where none has come. The bank
+  stays current for later program changes until a new CC 0 or 32 (M20).
 - **RPN and NRPN** (D.3.3): CC 6, 98, 99, 100 and 101 are held and not sent alone, nor is a CC 38
   alone. A message is sent on a CC 38 (its value the LSB), on a later CC 6, or on a CC 98 to 101
   that starts a new number (each of the last two with an LSB of 0, which MIDI 1.0's p. 12 gives a
   new MSB), and only where the number is whole, both its bytes of one kind (101 and 100, or 99 and
-  98), and not the null function 7F 7F. The value is 14 bits taken to 32.
+  98), and not the null function 7F 7F. The value is 14 bits taken to 32 (5.3).
 
 `S/host_check` checks each against the documents' own numbers: D.1's 10 to 0x1400 and 87 to
 0xAEBA (16 bits), M2-115-U's 70 to 0x8C30C30C and 96 to 0xC1041041 (32 bits), D.1.3's code run on
@@ -426,9 +438,14 @@ writes it as D.1.3's code does, a shift and a repeat (`scale_up`), and its resul
 documents' printed ones above.
 
 M2-115-U, which D.1 names as authoritative, says a translator uses zero extension, a shift alone,
-for an RPN whose index is 0 to 31 (its 4.1: pitch bend range, tunings); but its 1.3 defers to
-M2-104-UM's own rules where they are special, and D.3.3 says only "upscaled 14 -> 32 bit". The
-sketch uses Min-Center-Max for every RPN. Which the library uses is 9.2.
+for an RPN whose index, its LSB, is 0 to 31 (its 4.1: pitch bend range, the tunings); but its 1.3
+defers to M2-104-UM's own rules where they are special, and D.3.3 says only "upscaled 14 -> 32
+bit", so each document defers to the other. The two agree at and below the centre, where
+Min-Center-Max shifts alone, and differ above it, from 64 semitones of pitch bend range, where
+Min-Center-Max repeats bits below the cents. The translation uses zero extension there and
+Min-Center-Max for every other value, the card naming both documents (M19). `S/host_check` sends
+a pitch bend range of 127 semitones (0x3F80) by RPN 0 0, the same value by RPN index 32 and by an
+NRPN, the first shifted and the other two by Min-Center-Max, and the two results differ.
 
 ### 5.4 The group
 
@@ -450,11 +467,11 @@ bend, an RPN, clocks inside messages and a short SysEx:
 | Parse a byte, mean | 40.3 | 42.0 | 40.3 | 40.9 |
 | Parse a byte, worst | 101 | 105 | 103 | 95 |
 | Parse a byte of a long SysEx, mean | 32.8 | 33.5 | 36.0 | 32.8 |
-| Translate a packet, mean | 70.6 | 72.9 | 70.6 | 70.9 |
-| Translate a packet, worst | 115 | 117 | 115 | 116 |
+| Translate a packet, mean | 71.8 | 72.5 | 71.8 | 69.7 |
+| Translate a packet, worst | 120 | 120 | 120 | 123 |
 | Stamp | 59 | 65 | 58 | 57 |
 | A byte: parse, translate, stamp, push, mean | 69.8 | 70.4 | 68.8 | 68.5 |
-| A byte: parse, translate, stamp, push, worst | 181 | 181 | 174 | 173 |
+| A byte: parse, translate, stamp, push, worst | 176 | 176 | 173 | 172 |
 
 A byte comes every 320 µs at most, 8,000 cycles of the boards' 25 MHz, so the worst path is a
 small part of the interrupt's time, and nothing in it is floating point (the soft-float key
@@ -505,15 +522,14 @@ handler, pops the packet, and goes on; after the last, it runs the rest of the c
 packets at one frame make one split, the handler called for each in turn. There is one call of
 the chain in the helper's source, so the chain is compiled once.
 
-A packet at an exact frame needs a chain that can be cut at any frame. M15 refuses a chain or a
-call of a fixed extent; writing it out found that the two are not the same thing (9.1). What
-cannot be cut at any frame is a chain whose `input_group` is above 1, which takes its input in
-groups of frames; a buffer of fixed extent (CAT-CHAIN-015) is a property of the call, and its
-frames can be viewed as a span of dynamic extent. The sketch refuses both, each with a message of
-its own.
+A packet at an exact frame needs a chain that can be cut at any frame. The helper refuses a chain
+whose `input_group` is above 1, which takes its input in groups of frames, with a message of its
+own; a buffer of fixed extent (CAT-CHAIN-015), whose count of frames is in its type, it views as a
+span of dynamic extent and splits as any other (M18, which replaces M15's wording: writing it out
+found that the call's extent was not what stood in the way).
 
 `S/host_check` plays 11 packets from two queues through a chain of `gain<float, 2>` and the LFO
-example's `svf` (its cutoff a control), the handler setting the gain's design at each controller
+example's `svf` (its cutoff a control), every other call of a fixed extent, the handler setting the gain's design at each controller
 and writing the cutoff control from a note's frame on, against the same calls split by hand at the
 same frames: the same bits. The counted workloads compare the same way on every key (6.7).
 
@@ -595,13 +611,13 @@ dropped, 0 late" (M4F, M4 in soft float, M33, M55).
 Writing it found four things the library's test must carry:
 
 - **The vector table.** `platform/cortexm_startup.c` has the 16 core vectors and no external
-  interrupt's. The sketch copies a table into RAM and points VTOR at it; the test needs that or
-  the startup's table extended (9.4).
+  interrupt's. The test points VTOR at a table of its own in RAM, as the sketch does, and the
+  startup stays as it is (M21).
 - **QEMU 8.2.2 swaps the receive and transmit interrupts** of the AN505 and AN547's UARTs, so the
   receive interrupt arrives on the documented transmit line (33 on the M33, 34 on the M55). It
   was fixed in QEMU 9.1.0 and 8.2.7 (commit 5a558be9, 2024-08-01); Ubuntu 24.04's 8.2.2, which CI
-  installs, does not have it. The sketch installs its handler on both lines, which is right on
-  either QEMU (9.4).
+  installs, does not have it. The test installs its handler on both lines on those two boards,
+  with a comment naming the commit, which is right on either QEMU (M21).
 - **The order of the clear.** QEMU's model takes the next byte as soon as the data register is
   read, so a handler that reads and then clears the interrupt can clear the next byte's and lose
   it; the sketch's first form stopped after 128 bytes. The handler clears first, then reads while
@@ -658,32 +674,16 @@ against their frames; the guide's page, after *A key*, is written by a spawned a
 
 ## 9. Questions for the maintainer
 
-Writing the design out raised four.
+None is open. Writing the design out raised four, answered on 2026-12-16 by M18 to M21:
 
-**9.1 What M15 refuses.** M15 refuses a chain or a call of a fixed extent. What cannot be split at
-a packet's frame is a chain whose `input_group` is above 1; a buffer of fixed extent is a call's,
-and the helper could view its frames as a span of dynamic extent and split it. Recommended: refuse
-a chain whose `input_group` is above 1, with a message of its own, and take a buffer of fixed
-extent by viewing it; or refuse both, as the sketch does.
-
-**9.2 The scaling of an RPN of index 0 to 31.** M2-115-U says zero extension; M2-104-UM's D.3.3
-says "upscaled", and each document defers to the other where they differ (5.3). For pitch bend
-range, zero extension of 0x0100 (2 semitones, 0 cents) puts the semitones in the top 7 bits as
-7.4.7.1 reads them, and so does Min-Center-Max, which shifts alone at and below the centre; they
-differ above it, from 64 semitones, where Min-Center-Max repeats bits below the cents.
-Recommended: zero extension for an RPN of index 0 to 31, Min-Center-Max for every other value, as
-M2-115-U's 4.1 says, the card naming both documents.
-
-**9.3 A bank after a program change.** D.3.4 says a program change carries "the current valid Bank
-Select values" and does not say whether one is consumed; MIDI 1.0's p. 13 says single program
-changes after a bank switch select programs in that bank. Recommended: the bank stays current
-until a new CC 0 or 32, as the sketch does.
-
-**9.4 The bare-metal test's two workarounds.** The UART's receive interrupt needs an external vector
-the startup does not have, and QEMU 8.2.2 delivers the receive interrupt of the AN505 and AN547 on
-the transmit line (7.1). Recommended: the test points VTOR at a table of its own in RAM, so the
-startup stays as it is, and installs its handler on both lines on those two boards, with a comment
-naming the QEMU commit, so it runs on CI's QEMU and on a fixed one.
+- **9.1 What M15 refuses.** What cannot be split at a packet's frame is a chain whose
+  `input_group` is above 1; a buffer of fixed extent is a call's, and can be viewed as a span of
+  dynamic extent. Answered by M18.
+- **9.2 The scaling of an RPN of index 0 to 31**, on which M2-115-U and M2-104-UM each defer to
+  the other (5.3). Answered by M19.
+- **9.3 A bank after a program change**, which D.3.4 does not say. Answered by M20.
+- **9.4 The bare-metal test's two workarounds**, the startup's missing external vectors and QEMU
+  8.2.2's swapped interrupts (7.1). Answered by M21.
 
 
 ## 10. What the draft decides that no answer covers
@@ -712,7 +712,7 @@ chain that holds the chain that makes its control (M9):
 1. **The queue.** `catenae/queue.h`, its contract page, its requirements, its battery under two
    threads and the sanitizer, D19 with D44 and AOU-001 reworded.
 2. **The frame clock, the parser and the translation.** `frame_clock.h` and `midi.h`, their
-   batteries in the image `catenae_tests_midi`, the bare-metal UART test (M6, 9.4), the ratchet's
+   batteries in the image `catenae_tests_midi`, the bare-metal UART test (M6, M21), the ratchet's
    producer rows.
 3. **The helper.** `play.h`, its battery against splits by hand, its refusals as compile-fail
    cases, its ratchet rows.
@@ -726,7 +726,7 @@ chain that holds the chain that makes its control (M9):
   operations (`compiler.h`): the work stops and reports it.
 - A key on which a byte's worst path through the interrupt passes what a byte's 320 µs allows at
   that core's clock: the card states the limit and the work reports it.
-- A QEMU on CI that delivers neither line of 9.4: the bare-metal test is reported, not skipped.
+- A QEMU on CI that delivers neither line of M21: the bare-metal test is reported, not skipped.
 
 
 ## 13. What this design has not done

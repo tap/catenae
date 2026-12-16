@@ -1904,6 +1904,30 @@ The model is a coder's threshold, the most noise that is inaudible, and not a li
 Morgan, Hall and Benesty made: by it the half-wave is not inaudible on tonal material at any factor
 measured, and the factor an application chooses trades that against the suppression above.*
 
+*The subband measurement (10.2) is a sketch, `docs/sketches/cancellers/subband/`: each hop of 256
+frames at 16 kHz one STFT of segment N carries the reference and the microphone, and in each bin alone
+a Kalman canceller of ceil((1024 + N - 1) / 256) taps, Avargel and Cohen's band-to-band filter with no
+crossband filter, predicts the echo, the suppressor's rule acting on the same frames. On single talk
+over MuTap's two rooms it reaches the library's depth only with long segments: over 25 to 30 s the
+library's canceller holds 41.7 to 42.7 dB of suppression, the subband canceller 15.0 to 18.3 dB at N
+= 512, 39.3 to 40.4 at 1,024 and 42.0 to 42.5 at 2,048. On the coloured reference its misalignment
+stays above the library's, -34.8 and -35.9 dB at 1,024 and -30.3 and -30.7 at 2,048 against -37.7
+and -38.7, what crosses between bands left out, as Avargel and Cohen bound it. In double talk the
+one transform's resolution holds the two talkers apart: on P.501's AM-FM pair at -1.7 dBPa the send's
+worst band is attenuated by 0.36, 0.03 and 0.00 dB at the three segments against the library chain's
+2.00, and the canceller holds 25.4, 37.3 and 46.6 dB of suppression against 12.8; under a near end
+that overlaps the far end in frequency, the composite source, 17.9, 21.4 and 16.7 dB against 3.2 (5.0
+with the rescues off). With a quiet near end, at -25.7 dBPa, its worst band's echo loss is 20.6, 28.4
+and 38.9 dB against the library chain's 37.8. It pays in latency: its send is 256, 768 and 1,792
+frames late, the library chain's 256, and its residual as late, the library canceller's on time. A hop
+costs it 229,537, 532,978 and 1,355,356 instructions on x86-64 against the library chain's 1,501,659,
+though it runs a second inverse transform for its measurement alone (`run.sh` counts them under
+callgrind). It decides nothing; it is the evidence 10.2 asked for, for or against an STFT-domain stage
+the maintainer may want. At a segment of 1,024 frames it holds single talk's suppression within 3 dB
+of the library's and is transparent in double talk where the library's chain is not, but its echo
+loss with a quiet near end is 9.4 dB less and its send 32 ms later at 16 kHz; at 2,048 its echo loss
+is the library's and its send 96 ms later.*
+
 ### 12.9 The harness and the pages
 
 The ratchet's scenarios (the core, the speech and warped cascades, the guard, the loop, the

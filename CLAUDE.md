@@ -626,6 +626,10 @@ measured by Johnston's masking model (`tests/support/catenae_test/masking.h`, CA
 coder's threshold and not a listening test. Its battery is `tests/test_half_wave_decorrelator.cpp` in
 `catenae_tests_canceller`, with one compile-fail case (`half_wave_decorrelator_format`); its requirements
 `requirements/half_wave_decorrelator.sdoc`.
+And the subband measurement is recorded, a sketch (`docs/sketches/cancellers/subband/`, its `run.sh`): per bin of one
+STFT at the library's hop a Kalman canceller of a few taps and the suppressor's rule, measured against the library's
+chain; it decides nothing, the evidence for or against an STFT-domain stage the maintainer may want. With it the
+ninth is written, and what is left of CX is its tenth, the harness and the pages.
 The three numbers of the design's 11.5 were measured on 2026-12-10 (MuTap's `pem_afc` `double`
 line on the M33 bisected to libgcc's soft-float subtraction, which misrounds at an exponent
 difference of 33; MuTap's battery on the hosted runner, 3,818 s serially; its bare-metal selection
@@ -1128,8 +1132,8 @@ asynchronous converter's banks, `src/async_bank_*.cpp`, `tablegen.AsyncBanksAreT
 junction, mailbox and analyzer contract pages, the glossary, the card and requirement conventions),
 `requirements/` the StrictDoc documents of the requirements, `docs/design/` the design documents
 a stage is written from (`svf.md`, `fft_lengths.md`; `control.md`, D61's, its first part built;
-`oscillator.md`, its fourth step's, D62's; `key.md`, the key's, D65's; `cancellers.md`, D66's, its
-first seven parts built; and `joint_update.md`, its coupled core's, built),
+`oscillator.md`, its fourth step's, D62's; `key.md`, the key's, D65's; `cancellers.md`, D66's, every
+part but its last built; and `joint_update.md`, its coupled core's, built),
 `docs/assumptions.md` (AOU-nnn) and `docs/deviations.md` (DEV-nnn); `.github/workflows/` CI
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).
 `docs/sketches/config-state/` is still throwaway evidence for the plan: none of the above

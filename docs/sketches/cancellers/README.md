@@ -245,3 +245,30 @@ python3 docs/sketches/cancellers/pitch/paired.py before.txt after.txt
 `before.txt` is the same run at the change's parent, `afd4027`. On 2026-12-16, on x86-64 Linux with
 GCC 13.3.0, the run took 22 min 35 s on four threads before the change (82 min 38 s of processor
 time) and 9 min 56 s after it (35 min 37 s), and the script printed what the design's 12.8 quotes.
+
+## `subband/`
+
+The design's 10.2, recorded in its 12.8: a subband canceller over catenae's `stft` and `istft`,
+measured against the library's chain. Each hop of 256 frames at 16 kHz the reference and the
+microphone pass one `stft<double, N, 256, 2>`, N of 512, 1,024 or 2,048 (`sub512` to `sub2048`); in
+each bin alone a canceller of ceil((1024 + N - 1) / 256) taps, Avargel and Cohen's band-to-band filter
+with no crossband filter, updated by the library's Kalman rule in its diagonal form at the echo
+preset's numbers for this hop, and the residual suppressor's rule on the same frames, each bin's gain
+applied before the inverse. The library's chain is `canceller<double, 1, 1, 256, 4>` into
+`residual_suppressor<double, 1, 1, 256, 8>` at their echo presets (`library`), and the same with the
+canceller's rescues off (`norescue`). The sketch has no comfort noise, receive guard, latch or rescue.
+It prints each processor's latency; single talk on the bare canceller over MuTap's cabin and studio at
+16 kHz (their first 1,024 taps, G.168's path), on white noise and on P.501's shaped composite source
+at -16 dBm0, the suppression at 2 to 5 s and 25 to 30 s and the misalignment frozen after 30 s; the
+chain converged on the composite source and then 8 s of P.501's AM-FM pair as
+`tests/test_itu_doubletalk.cpp` runs it, the send's attenuation with the near end at -1.7 dBPa, the
+echo loss with it at -25.7 and the canceller's suppression in each; the canceller under the
+double-talk composite source of another seed at -1.7 dBPa; and, under callgrind, each processor's
+instructions a hop.
+
+```sh
+docs/sketches/cancellers/subband/run.sh build [work-dir]
+```
+
+`build` is a Release tree of this checkout. On 2026-12-16, on x86-64 Linux with GCC 13.3.0 and
+valgrind 3.22, it printed what the design's 12.8 quotes.

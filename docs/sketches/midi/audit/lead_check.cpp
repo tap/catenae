@@ -1,6 +1,7 @@
 // Throwaway (docs/sketches/midi/audit): the lead's checks of the MIDI design audit's major findings,
-// over the sketch's header as it stands. One case a run, by its name; a failed check prints its code
-// and exits with 100 + the code, so a case that a check stops is seen as a status.
+// over the sketch's header as it was audited (as_audited/midi_sketch.h, from 7fb7268). One case a
+// run, by its name; a failed check prints its code and exits with 100 + the code, so a case that a
+// check stops is seen as a status.
 //
 //   build-midi-audit/lead_check boundary_control   play() over a control of 32 values for 64 frames
 //   build-midi-audit/lead_check boundary_frames    play() over 129 values of a stereo input

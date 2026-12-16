@@ -133,13 +133,13 @@ int main() {
     std::uint64_t hash = k_fnv_basis;
     const sketch::byte_parser parser{};
     const sketch::translator  translator{};
-    const sketch::frame_clock clock{sketch::make_frame_clock(3125u, 6u, k_frames)};
+    const sketch::frame_clock clock{sketch::frame_clock::from_spec({3125u, 6u, k_frames}).value()};
     const sketch::midi_queue<k_cap> q{};
     s_voice.reset(s_memory.state);
 #if MIDI_KIND == 14
-    sketch::sources<k_cap, 2> src{&clock, &s_clock, {&s_q0, &s_q1}, 0u};
+    sketch::sources<k_cap, k_cap> src{&clock, &s_clock, {&s_q0, &s_q1}, 0u};
 #else
-    sketch::sources<k_cap, 1> src{&clock, &s_clock, {&s_q0}, 0u};
+    sketch::sources<k_cap> src{&clock, &s_clock, {&s_q0}, 0u};
 #endif
     static_cast<void>(src);
     auto sink = [&](const sketch::packet& p) { mix_in(hash, p.words[0]); mix_in(hash, p.words[1]); };

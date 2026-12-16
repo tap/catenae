@@ -16,7 +16,7 @@
 namespace {
 
 void clock_reach(const char* what, std::uint32_t numerator, std::uint32_t denominator) {
-    const sketch::frame_clock_design d = sketch::make_frame_clock(numerator, denominator, 64u);
+    const sketch::frame_clock_design d = sketch::frame_clock_design::from_spec({numerator, denominator, 64u}).value();
     const sketch::frame_clock        clock{d};
     // A wrong frame can only come where the exact quotient is just below a whole number: at the last
     // tick of each frame. The first such tick the multiply alone converts wrong bounds its reach;

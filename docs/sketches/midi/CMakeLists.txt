@@ -19,12 +19,17 @@ set(_includes "${CMAKE_CURRENT_LIST_DIR}" "${MIDI_CATENAE_ROOT}/examples" "${MID
 
 if(NOT CMAKE_CROSSCOMPILING)
     find_package(Threads REQUIRED)
-    foreach(_program host_check queue_threads measure)
+    foreach(_program host_check queue_threads clock_threads measure)
         add_executable(${_program} ${_program}.cpp)
         target_include_directories(${_program} PRIVATE ${_includes})
         target_link_libraries(${_program} PRIVATE catenae::catenae catenae::trap_handler Threads::Threads)
         target_compile_options(${_program} PRIVATE -ffp-contract=off -fno-exceptions -fno-rtti)
     endforeach()
+    # Its own check handler, which exits with 100 + the code, each case in a child (trap_check.cpp).
+    add_executable(trap_check trap_check.cpp)
+    target_include_directories(trap_check PRIVATE ${_includes})
+    target_link_libraries(trap_check PRIVATE catenae::catenae)
+    target_compile_options(trap_check PRIVATE -ffp-contract=off -fno-exceptions -fno-rtti)
 endif()
 
 if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/midi_main.cpp")

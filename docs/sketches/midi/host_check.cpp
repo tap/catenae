@@ -18,7 +18,10 @@
 #include <cstring>
 #include <vector>
 
+#include "catenae/compressor.h"
 #include "catenae/gain.h"
+#include "catenae/interleave.h"
+#include "ducking.h"
 #include "lfo_sweep.h"
 #include "midi_sketch.h"
 
@@ -93,7 +96,7 @@ void queue_checks() {
 
 void clock_checks() {
     // 25 MHz at 48 kHz: 3125 ticks in 6 frames.
-    const sketch::frame_clock clock{sketch::make_frame_clock(3125u, 6u, 64u)};
+    const sketch::frame_clock clock{sketch::frame_clock::from_spec({3125u, 6u, 64u}).value()};
     sketch::frame_clock_state st{};
     check(clock.stamp(st, 12345u) == 0u, "clock: before any buffer a stamp is 0");
     clock.begin(st, 1000000u);
@@ -119,6 +122,45 @@ void clock_checks() {
     sketch::frame_clock_state wst{};
     clock.begin(wst, 0xFFFFFF00u);
     check(clock.stamp(wst, 0x00000100u) == (0x200u * 6u) / 3125u, "clock: a reading past the counter's wrap");
+    clock.end(wst, 64u);
+    clock.begin(wst, 0xFFFFFF00u + 33334u); // the second buffer begins past the counter's wrap
+    check(clock.stamp(wst, 0xFFFFFF00u + 33334u + 5209u) == 64u + 10u,
+          "clock: across the counter's wrap, a reading 10 frames into the buffer its frame");
+
+    // The count of buffers skips 0, which is no buffer yet: from 2^32 - 1 to 2, its slots still
+    // alternating, so a stamp after 2^32 buffers is its reading's frame.
+    sketch::frame_clock_state cst{};
+    cst.published  = 0xFFFFFFFEu;
+    cst.next_frame = 0x12345600u;
+    clock.begin(cst, 0u);
+    clock.end(cst, 64u);
+    clock.begin(cst, 33334u);
+    check(cst.published == 2u && clock.stamp(cst, 33334u + 5209u) == 0x12345600u + 64u + 10u &&
+              clock.stamp(cst, 33333u) == 0x12345600u + 63u,
+          "clock: its count skips 0 after 2^32 buffers, and a stamp is still its reading's frame");
+
+    // Far from the buffer's start, where the multiply alone is not exact (25 MHz at 44.1 kHz,
+    // exact to 197 frames): every reading against floor(since x denominator / numerator).
+    const sketch::frame_clock slow{sketch::frame_clock::from_spec({250000u, 441u, 64u}).value()};
+    sketch::frame_clock_state sst{};
+    slow.begin(sst, 7u);
+    bool far = true;
+    for (std::uint64_t since = 0; since < 0x80000000u; since += 104729u) {
+        const auto want = static_cast<std::uint32_t>(since * 441u / 250000u);
+        far = far && slow.stamp(sst, static_cast<std::uint32_t>(7u + since)) == want;
+    }
+    check(far, "clock: exact far from the buffer's start, where the multiply alone is not (25 MHz at 44.1 kHz)");
+
+    // What from_spec refuses: a ratio or a latency of 0, and a tick no shorter than a frame.
+    using sketch::frame_clock;
+    check(frame_clock::from_spec({3125u, 0u, 64u}).error() == catenae::status::invalid_argument &&
+              frame_clock::from_spec({3125u, 6u, 0u}).error() == catenae::status::invalid_argument &&
+              frame_clock::from_spec({0u, 6u, 64u}).error() == catenae::status::invalid_argument &&
+              frame_clock::from_spec({32768u, 48000u, 64u}).error() == catenae::status::unsupported &&
+              frame_clock::from_spec({6u, 6u, 64u}).error() == catenae::status::unsupported &&
+              frame_clock::from_spec(sketch::frame_clock_spec{}.with_ticks_numerator(125u).with_ticks_denominator(6u)
+                                         .with_latency_frames(64u)).has_value(),
+          "clock: from_spec refuses a ratio or latency of 0 and a counter no faster than the frames");
 }
 
 void parser_checks() {
@@ -173,6 +215,22 @@ void parser_checks() {
     // The group from the design.
     auto i = parse(V{0x90, 60, 100}, 5u);
     check(words_are(i, W{{0x25903C64u, 0}}), "parser: the group its design names");
+    // MIDI 1.0's system messages, each by its rule (pp. 5 to 6, 27 to 30, A-2).
+    check(parse(V{0xF9, 0xFD}).empty(), "parser: F9 and FD, undefined real-time, dropped");
+    check(words_are(parse(V{0xFE}), W{{0x10FE0000u, 0}}), "parser: FE, active sensing, sent");
+    check(words_are(parse(V{0xF1, 0x23, 0x45}), W{{0x10F12300u, 0}}), "parser: F1 takes one data byte, the next has no status");
+    check(words_are(parse(V{0xF3, 0x05}), W{{0x10F30500u, 0}}), "parser: F3 takes one data byte");
+    check(words_are(parse(V{0xF6}), W{{0x10F60000u, 0}}), "parser: F6, tune request, sent");
+    check(words_are(parse(V{0x90, 60, 100, 0xF5, 62, 90}), W{{0x20903C64u, 0}}), "parser: F5 ignored, running status cleared");
+    check(words_are(parse(V{0xF0, 1, 2, 0xF0, 3, 0xF7}), W{{0x30020102u, 0}, {0x30010300u, 0}}),
+          "parser: an F0 inside SysEx ends it and starts another");
+    // One byte can complete two packets: an F6 ends a SysEx and is a tune request of its own.
+    check(words_are(parse(V{0xF0, 0x01, 0xF6}), W{{0x30010100u, 0}, {0x10F60000u, 0}}),
+          "parser: one byte, two packets (a SysEx's end and F6)");
+    check(!sketch::byte_parser::from_spec({16u}).has_value() &&
+              sketch::byte_parser::from_spec({16u}).error() == catenae::status::out_of_range &&
+              sketch::byte_parser::from_spec(sketch::byte_parser_design{}.with_group(15u)).has_value(),
+          "parser: a group above 15 refused");
 }
 
 void scale_checks() {
@@ -197,8 +255,8 @@ void scale_checks() {
                 scale_up(1, 7, 16), scale_up(65, 7, 16), scale_up(100, 7, 16), scale_up(126, 7, 16));
 }
 
-std::vector<sketch::packet> translate(const std::vector<std::uint8_t>& bytes) {
-    const sketch::byte_parser   parser{};
+std::vector<sketch::packet> translate(const std::vector<std::uint8_t>& bytes, std::uint32_t group = 0u) {
+    const sketch::byte_parser   parser{{group}};
     const sketch::translator    tr{};
     sketch::byte_parser_state   ps{};
     sketch::translator_state    ts{};
@@ -250,6 +308,28 @@ void translation_checks() {
           "trans: the specification's examples, 10 to 0x1400 in 16 bits, 70 and 96 in 32");
     auto g = translate(V{0xF0, 1, 2, 0xF7});
     check(g.size() == 1 && g[0].message_type() == 3u, "trans: SysEx passes as it is");
+    check(words_are(translate(V{0x80, 60, 64}), W{{0x40803C00u, 0x80000000u}}), "trans: note off keeps its velocity, 7 bits to 16");
+    check(words_are(translate(V{0x90, 60, 100}, 5u), W{{0x45903C00u, sketch::scale_up(100, 7, 16) << 16}}),
+          "trans: the packet's group kept");
+    // M20: the bank stays current for a later program change; a new CC 0 sets its LSB to 0 (p. 12).
+    check(words_are(translate(V{0xB0, 0, 5, 32, 3, 0xC0, 12, 13}), W{{0x40C00001u, 0x0C000503u}, {0x40C00001u, 0x0D000503u}}),
+          "trans: a bank stays current for later program changes (M20)");
+    check(words_are(translate(V{0xB0, 0, 1, 32, 5, 0xC0, 7, 0xB0, 0, 2, 0xC0, 8}),
+                    W{{0x40C00001u, 0x07000105u}, {0x40C00001u, 0x08000200u}}),
+          "trans: a new bank MSB sets its LSB to 0");
+    // M25 and MIDI 1.0's p. 12: a CC 6 stays valid until the number changes, so a CC 38 alone is a
+    // fine adjustment and is sent; after a new number, with no CC 6 for it, a CC 38 sends nothing.
+    check(words_are(translate(V{0xB0, 101, 0, 100, 0, 6, 2, 38, 0, 38, 50}),
+                    W{{0x40200000u, 0x04000000u}, {0x40200000u, ((2u << 7) | 50u) << 18}}),
+          "trans: a CC 38 alone is a fine adjustment of the CC 6 held, and is sent");
+    check(words_are(translate(V{0xB0, 101, 0, 100, 0, 6, 2, 38, 0, 101, 0, 100, 1, 38, 5}), W{{0x40200000u, 0x04000000u}}),
+          "trans: after a new number a CC 38 with no CC 6 for it sends nothing");
+    check(translate(V{0xB0, 101, 0, 98, 5, 6, 64, 38, 0}).empty(),
+          "trans: a change of kind drops the half-gathered number");
+    // The Limit: a CC 6 that no CC 38 follows is sent with the next CC 6, CC 38 or number.
+    check(words_are(translate(V{0xB0, 99, 1, 98, 8, 6, 10, 6, 20, 6, 30}),
+                    W{{0x40300108u, sketch::scale_up(10u << 7, 14, 32)}, {0x40300108u, sketch::scale_up(20u << 7, 14, 32)}}),
+          "trans: CC 6 alone, three values: two sent, the last held (a Limit, M25)");
     if (!words_are(e, W{{0x40200000u, 0x80000000u}})) {
         dump(e);
     }
@@ -327,11 +407,11 @@ void play_checks() {
     voice_t                       chain = make_voice();
     static catenae::memory_of<voice_t> m{};
     chain.reset(m.state);
-    const sketch::frame_clock      clock{sketch::make_frame_clock(3125u, 6u, k_frames)};
+    const sketch::frame_clock      clock{sketch::frame_clock::from_spec({3125u, 6u, k_frames}).value()};
     sketch::frame_clock_state      cst{};
     static sketch::midi_queue<k_cap>::state q0{}, q1{};
     const sketch::midi_queue<k_cap> q{};
-    sketch::sources<k_cap, 2>      src{&clock, &cst, {&q0, &q1}, 0u};
+    sketch::sources<k_cap, k_cap>      src{&clock, &cst, {&q0, &q1}, 0u};
     std::vector<float>             cutoff(k_frames, 0.1f);
     std::vector<float>             out_play(calls * k_frames * 2);
     for (std::size_t call = 0; call < calls; ++call) {
@@ -406,7 +486,7 @@ void play_checks() {
     lc.reset(lm.state);
     sketch::frame_clock_state  lcst{};
     static sketch::midi_queue<k_cap>::state lq{};
-    sketch::sources<k_cap, 1>  lsrc{&clock, &lcst, {&lq}, 0u};
+    sketch::sources<k_cap>  lsrc{&clock, &lcst, {&lq}, 0u};
     std::vector<float>         lcut(k_frames, 0.1f);
     std::vector<float>         lout(k_frames * 2);
     std::size_t                seen_at = 999;
@@ -420,6 +500,155 @@ void play_checks() {
                      catenae::control<example::lfo_filter_t, catenae::unit::frequency>(lcut));
     }
     check(lsrc.late == 1u && seen_at == 0u, "play: a packet whose frame has passed at frame 0, counted late");
+
+    // Due at the call's length is not due in it: frame 0 of the next call, not late (6.2).
+    {
+        voice_t                            dc = make_voice();
+        static catenae::memory_of<voice_t> dm{};
+        dc.reset(dm.state);
+        sketch::frame_clock_state               dcst{};
+        static sketch::midi_queue<k_cap>::state dq{};
+        sketch::sources<k_cap>                  dsrc{&clock, &dcst, {&dq}, 0u};
+        q.push(dq, sketch::stamped{cc(0x40000000u), 0u}); // due at frame 64, the second call's first
+        std::size_t seen_call = 99, seen_frame = 99;
+        for (std::size_t call = 0; call < 2; ++call) {
+            sketch::play(dc, dm.state, dm.workspace, catenae::span<const float>(in).subspan(0, k_frames * 2),
+                         catenae::span<float>(lout), dsrc, static_cast<std::uint32_t>(call * k_frames * 3125u / 6u),
+                         [&](const sketch::packet&, std::size_t f) { seen_call = call; seen_frame = f; },
+                         catenae::control<example::lfo_filter_t, catenae::unit::frequency>(lcut));
+        }
+        check(seen_call == 1u && seen_frame == 0u && dsrc.late == 0u,
+              "play: a packet due at the call's length is the next call's frame 0, not late");
+    }
+
+    // A stamp below the one before it (a call begun late, 4.5): applied where the call stands, late.
+    {
+        voice_t                            fc = make_voice();
+        static catenae::memory_of<voice_t> fm{};
+        fc.reset(fm.state);
+        sketch::frame_clock_state               fcst{};
+        static sketch::midi_queue<k_cap>::state fq{};
+        sketch::sources<k_cap>                  fsrc{&clock, &fcst, {&fq}, 0u};
+        q.push(fq, sketch::stamped{cc(0x40000000u), 35u}); // frame 35 of the second call
+        q.push(fq, sketch::stamped{cc(0x20000000u), 1u});  // frame 1, behind it in the queue
+        std::vector<std::size_t> frames;
+        for (std::size_t call = 0; call < 2; ++call) {
+            sketch::play(fc, fm.state, fm.workspace, catenae::span<const float>(in).subspan(0, k_frames * 2),
+                         catenae::span<float>(lout), fsrc, static_cast<std::uint32_t>(call * k_frames * 3125u / 6u),
+                         [&](const sketch::packet&, std::size_t f) { frames.push_back(f); },
+                         catenae::control<example::lfo_filter_t, catenae::unit::frequency>(lcut));
+        }
+        check(frames.size() == 2 && frames[0] == 35u && frames[1] == 35u && fsrc.late == 1u,
+              "play: a stamp below the one before it is applied where the call stands, counted late");
+    }
+}
+
+/// A stereo key cut by its two values a frame (M23): a keyed compressor played with a packet at
+/// frame 10 that sets its design, against the same call split by hand.
+void keyed_checks() {
+    using ducker_t = catenae::compressor<float, 2, catenae::detect::key<2>>;
+    auto          chain = catenae::chain(ducker_t{example::duck_design});
+    auto          ref   = chain;
+    using chain_t       = decltype(chain);
+    static catenae::memory_of<chain_t> m{}, rm{};
+    chain.reset(m.state);
+    ref.reset(rm.state);
+    const auto in  = input(k_frames);
+    auto       key = input(2 * k_frames);
+    key.resize(k_frames * 2);
+    std::vector<float> out(k_frames * 2), rout(k_frames * 2);
+    const sketch::frame_clock               clock{sketch::frame_clock::from_spec({2u, 1u, k_frames}).value()};
+    static sketch::frame_clock_state        cst{};
+    static sketch::midi_queue<k_cap>::state q0{};
+    const sketch::midi_queue<k_cap>         q{};
+    sketch::sources<k_cap>                  src{&clock, &cst, {&q0}, 0u};
+    const auto louder = example::duck_design;
+    q.push(q0, sketch::stamped{cc(0u), static_cast<std::uint32_t>(10u - k_frames)}); // frame 10
+    sketch::play(chain, m.state, m.workspace, in, out, src, 0u,
+                 [&](const sketch::packet&, std::size_t) { catenae::apply_design<0>(chain, louder); },
+                 catenae::key<ducker_t>(catenae::span<const float>(key)));
+    static_cast<void>(ref.process(rm, catenae::span<const float>(in).subspan(0, 20), catenae::span<float>(rout).subspan(0, 20),
+                                  catenae::key<ducker_t>(catenae::span<const float>(key).subspan(0, 20))));
+    catenae::apply_design<0>(ref, louder);
+    static_cast<void>(ref.process(rm, catenae::span<const float>(in).subspan(20), catenae::span<float>(rout).subspan(20),
+                                  catenae::key<ducker_t>(catenae::span<const float>(key).subspan(20))));
+    check(std::memcmp(out.data(), rout.data(), out.size() * sizeof(float)) == 0,
+          "play: a stereo key cut by its two values a frame, bit for bit the call split by hand");
+}
+
+struct ignore {
+    void operator()(const sketch::packet&, std::size_t) const noexcept {}
+};
+
+/// What play takes and returns (M23): containers, a planar chain's channels in the caller's own
+/// containers, an output std::array written in place, and nothing returned for a fixed extent.
+void entry_checks() {
+    // A planar chain: interleave, a gain, deinterleave.
+    auto chain = catenae::interleave<float, 2>{} | catenae::gain<float, 2>{catenae::gain_design<float>{1.0f, 0}} |
+                 catenae::deinterleave<float, 2>{};
+    auto ref   = chain;
+    using chain_t = decltype(chain);
+    static catenae::memory_of<chain_t> m{}, rm{};
+    chain.reset(m.state);
+    ref.reset(rm.state);
+    std::array<std::vector<float>, 2> in{input(k_frames / 2), input(k_frames / 2)};
+    in[0].resize(k_frames);
+    in[1].resize(k_frames);
+    std::array<std::vector<float>, 2> out{std::vector<float>(k_frames), std::vector<float>(k_frames)};
+    std::array<std::vector<float>, 2> rout = out;
+    const sketch::frame_clock               clock{sketch::frame_clock::from_spec({2u, 1u, k_frames}).value()};
+    static sketch::frame_clock_state        cst{};
+    static sketch::midi_queue<k_cap>::state q0{};
+    const sketch::midi_queue<k_cap>         q{};
+    sketch::sources<k_cap>                  src{&clock, &cst, {&q0}, 0u};
+    q.push(q0, sketch::stamped{cc(0u), static_cast<std::uint32_t>(24u - k_frames)}); // frame 24
+    const auto half = catenae::gain_design<float>{0.5f, 0};
+    const std::size_t written = sketch::play(chain, m.state, m.workspace, in, out, src, 0u,
+                                             [&](const sketch::packet&, std::size_t) { catenae::apply_design<1>(chain, half); });
+    std::array<std::vector<float>, 2> in_a{std::vector<float>(in[0].begin(), in[0].begin() + 24),
+                                           std::vector<float>(in[1].begin(), in[1].begin() + 24)};
+    std::array<std::vector<float>, 2> in_b{std::vector<float>(in[0].begin() + 24, in[0].end()),
+                                           std::vector<float>(in[1].begin() + 24, in[1].end())};
+    std::array<std::vector<float>, 2> out_a{std::vector<float>(24), std::vector<float>(24)};
+    std::array<std::vector<float>, 2> out_b{std::vector<float>(k_frames - 24), std::vector<float>(k_frames - 24)};
+    static_cast<void>(ref.process(rm, in_a, out_a));
+    catenae::apply_design<1>(ref, half);
+    static_cast<void>(ref.process(rm, in_b, out_b));
+    bool same = written == k_frames;
+    for (std::size_t c = 0; c < 2; ++c) {
+        std::copy(out_a[c].begin(), out_a[c].end(), rout[c].begin());
+        std::copy(out_b[c].begin(), out_b[c].end(), rout[c].begin() + 24);
+        same = same && std::memcmp(out[c].data(), rout[c].data(), k_frames * sizeof(float)) == 0;
+    }
+    check(same, "play: a planar chain's channels in the caller's own containers, bit for bit the call split by hand");
+
+    // An interleaved chain given a std::vector in and an lvalue std::array out of a fixed extent:
+    // nothing returned, the array written in place.
+    voice_t                            vc = make_voice();
+    static catenae::memory_of<voice_t> vm{};
+    vc.reset(vm.state);
+    static sketch::frame_clock_state        vcst{};
+    static sketch::midi_queue<k_cap>::state vq{};
+    sketch::sources<k_cap>                  vsrc{&clock, &vcst, {&vq}, 0u};
+    const std::vector<float>         vin = input(k_frames);
+    std::array<float, k_frames * 2>  vout{};
+    std::vector<float>               vcut(k_frames, 0.2f);
+    std::array<float, k_frames * 2> fixed_in{};
+    std::copy(vin.begin(), vin.end(), fixed_in.begin());
+    static_assert(std::is_void<decltype(sketch::play(vc, vm.state, vm.workspace, fixed_in, vout, vsrc, 0u, ignore{},
+                                                     catenae::control<example::lfo_filter_t, catenae::unit::frequency>(vcut)))>::value,
+                  "a fixed extent through a frame-synchronous chain returns nothing");
+    sketch::play(vc, vm.state, vm.workspace, fixed_in, vout, vsrc, 0u, [](const sketch::packet&, std::size_t) {},
+                 catenae::control<example::lfo_filter_t, catenae::unit::frequency>(vcut));
+    const std::size_t from_vector = sketch::play(vc, vm.state, vm.workspace, vin, vout, vsrc, 0u,
+                                                 [](const sketch::packet&, std::size_t) {},
+                                                 catenae::control<example::lfo_filter_t, catenae::unit::frequency>(vcut));
+    bool written_in_place = false;
+    for (const float v : vout) {
+        written_in_place = written_in_place || v != 0.0f;
+    }
+    check(written_in_place && from_vector == k_frames,
+          "play: a fixed extent returns nothing and writes the caller's array in place; a vector returns the frames");
 }
 
 } // namespace
@@ -431,6 +660,8 @@ int main() {
     scale_checks();
     translation_checks();
     play_checks();
+    keyed_checks();
+    entry_checks();
     std::printf("host_check: %d of %d passed\n", s_passed, s_passed + s_failed);
     return s_failed == 0 ? 0 : 1;
 }

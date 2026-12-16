@@ -23,6 +23,7 @@
 #define MIDI_SKETCH_H
 
 #include <array>
+#include <tuple>
 #include <cstddef>
 #include <cstdint>
 #include <type_traits>
@@ -30,7 +31,10 @@
 
 #include "catenae/chain.h"
 #include "catenae/compiler.h"
+#include "catenae/expected.h"
 #include "catenae/span.h"
+#include "catenae/with.h"
+#include "catenae/detail/views.h"
 
 namespace sketch {
 
@@ -94,32 +98,59 @@ class queue {
 // ---------------------------------------------------------------------------------------------
 // The frame clock (section 4)
 
-/// What the clock is told: the counter's ticks in a frame as a ratio of integers, numerator over
-/// denominator (25 MHz at 48 kHz is 3125 / 6), and the latency a packet is applied after its stamp,
-/// one buffer (S22). `from_spec` makes the multiplier a producer converts by.
-struct frame_clock_design {
+/// What the clock is asked for: the counter's ticks in a frame as a ratio of integers, numerator
+/// over denominator (25 MHz at 48 kHz is 3125 / 6), and the latency a packet is applied after its
+/// stamp, the largest call's frames (S22, M24). A spec, with a setter for each member (CAT-STAGE-015).
+struct frame_clock_spec {
     std::uint32_t ticks_numerator;   ///< ticks in `ticks_denominator` frames
     std::uint32_t ticks_denominator;
-    std::uint32_t latency_frames;    ///< a buffer
-    std::uint32_t frames_per_tick_q32; ///< ceil(2^32 denominator / numerator), the producer's multiplier
+    std::uint32_t latency_frames;    ///< the largest call's frames
+
+    constexpr frame_clock_spec with_ticks_numerator(std::uint32_t value) const noexcept {
+        return catenae::with(*this, &frame_clock_spec::ticks_numerator, value);
+    }
+
+    constexpr frame_clock_spec with_ticks_denominator(std::uint32_t value) const noexcept {
+        return catenae::with(*this, &frame_clock_spec::ticks_denominator, value);
+    }
+
+    constexpr frame_clock_spec with_latency_frames(std::uint32_t value) const noexcept {
+        return catenae::with(*this, &frame_clock_spec::latency_frames, value);
+    }
 };
 
-/// A tick is shorter than a frame: `numerator` is above `denominator`, and so the multiplier fits.
-constexpr frame_clock_design make_frame_clock(std::uint32_t numerator, std::uint32_t denominator,
-                                              std::uint32_t latency_frames) noexcept {
-    return numerator <= denominator
-               ? frame_clock_design{0u, 0u, 0u, 0u}
-               : frame_clock_design{numerator, denominator, latency_frames,
-                                    static_cast<std::uint32_t>(((static_cast<std::uint64_t>(denominator) << 32) +
-                                                                numerator - 1u) /
-                                                               numerator)};
-}
+/// The spec and the multiplier a producer converts by, made by `from_spec`.
+struct frame_clock_design {
+    std::uint32_t ticks_numerator;
+    std::uint32_t ticks_denominator;
+    std::uint32_t latency_frames;
+    std::uint32_t frames_per_tick_q32; ///< ceil(2^32 denominator / numerator), the producer's multiplier
 
-/// The clock's shared words. The audio side writes the slot the latest buffer does not name, then
-/// publishes its index; the producer reads the index, then the slot it names. On one core, where
-/// the producer is an interrupt, the audio side cannot run while it reads, and the slot is whole;
-/// on two, the audio side may begin to rewrite that slot once it has published the next index, so
-/// a producer reads the index again and reads again if it moved at all, a seqlock of two slots.
+    /// Refuses a ratio or a latency of 0 (`invalid_argument`), and a tick no shorter than a frame
+    /// (`unsupported`): the multiplier fits 32 bits only for a counter faster than the frame rate.
+    static constexpr catenae::expected<frame_clock_design, catenae::status> from_spec(
+        const frame_clock_spec& spec) noexcept {
+        if (spec.ticks_numerator == 0u || spec.ticks_denominator == 0u || spec.latency_frames == 0u) {
+            return catenae::unexpected<catenae::status>(catenae::status::invalid_argument);
+        }
+        if (spec.ticks_numerator <= spec.ticks_denominator) {
+            return catenae::unexpected<catenae::status>(catenae::status::unsupported);
+        }
+        return frame_clock_design{
+            spec.ticks_numerator, spec.ticks_denominator, spec.latency_frames,
+            static_cast<std::uint32_t>(
+                ((static_cast<std::uint64_t>(spec.ticks_denominator) << 32) + spec.ticks_numerator - 1u) /
+                spec.ticks_numerator)};
+    }
+};
+
+/// The clock's shared words, the audio side's alone to write; any number of producers read them
+/// (M22). The audio side writes the slot the latest buffer does not name, then publishes its index;
+/// a producer reads the index, then the slot it names, then the index again, and reads again if it
+/// moved at all: a seqlock of two slots, lock-free and not wait-free. Wherever the audio side can
+/// run while a producer reads (another core, or an interrupt of higher priority than the
+/// producer's), it may begin to rewrite that slot once it has published the next index, which the
+/// second read sees.
 /// The slot's words are written with release and read with acquire, so a producer that reads a
 /// word of a rewrite has seen the index that came before it: no fence, which the thread sanitizer
 /// does not model.
@@ -132,8 +163,19 @@ struct frame_clock_state {
 
 class frame_clock {
   public:
+    using design_type = frame_clock_design;
+
     explicit constexpr frame_clock(const frame_clock_design& d) noexcept
     : m_design(d) {}
+
+    /// The clock of a spec, or the designer's status.
+    static constexpr catenae::expected<frame_clock, catenae::status> from_spec(const frame_clock_spec& spec) noexcept {
+        const auto d = frame_clock_design::from_spec(spec);
+        if (!d.has_value()) {
+            return catenae::unexpected<catenae::status>(d.error());
+        }
+        return frame_clock(d.value());
+    }
 
     const frame_clock_design& design() const noexcept {
         return m_design;
@@ -142,7 +184,10 @@ class frame_clock {
     /// The audio side, at a buffer's start: `ticks` is the counter when the buffer began. Returns
     /// the buffer's first frame.
     std::uint32_t begin(frame_clock_state& st, std::uint32_t ticks) const noexcept {
-        const std::uint32_t n    = cd::atomic_load_relaxed(st.published) + 1u;
+        // The count skips 0, which is no buffer yet: from 2^32 - 1 it goes to 2, so its low bit
+        // still alternates and names the slot the latest does not.
+        const std::uint32_t next = cd::atomic_load_relaxed(st.published) + 1u;
+        const std::uint32_t n    = next == 0u ? 2u : next;
         const std::uint32_t slot = n & 1u;
         // Released, so a producer that acquires either word has seen the index published last
         // time, and sees that it moved when it reads it again.
@@ -250,6 +295,10 @@ using midi_queue = queue<stamped, Capacity>;
 /// as type 2, SysEx as type 3 in pieces of up to six bytes. `Emit` is called with each packet.
 struct byte_parser_design {
     std::uint32_t group; ///< 0 to 15, the first by default (M14)
+
+    constexpr byte_parser_design with_group(std::uint32_t value) const noexcept {
+        return catenae::with(*this, &byte_parser_design::group, value);
+    }
 };
 
 struct byte_parser_state {
@@ -265,8 +314,19 @@ struct byte_parser_state {
 
 class byte_parser {
   public:
+    using design_type = byte_parser_design;
+
     explicit constexpr byte_parser(byte_parser_design d = {0u}) noexcept
-    : m_group(d.group << 24) {}
+    : m_group((d.group & 0xFu) << 24) {}
+
+    /// The parser of a group, or `out_of_range` above 15: a packet's group is four bits, and a
+    /// larger one would reach its message type.
+    static constexpr catenae::expected<byte_parser, catenae::status> from_spec(const byte_parser_design& d) noexcept {
+        if (d.group > 15u) {
+            return catenae::unexpected<catenae::status>(catenae::status::out_of_range);
+        }
+        return byte_parser(d);
+    }
 
     template <typename Emit>
     void feed(byte_parser_state& st, std::uint8_t b, Emit&& emit) const noexcept {
@@ -416,6 +476,7 @@ struct translator_state {
         std::uint8_t param_kind; ///< 0 none, 1 registered (101, 100), 2 assignable (99, 98)
         std::uint8_t param_have; ///< bit 0 the number's MSB has come, bit 1 its LSB
         std::uint8_t data_msb;   ///< the latest CC 6
+        std::uint8_t data_valid; ///< 1 once a CC 6 has come for this number, until the number changes
         std::uint8_t data_held;  ///< 1 while a CC 6 has come that no message has carried yet
         std::uint8_t bank_msb;
         std::uint8_t bank_lsb;
@@ -495,9 +556,11 @@ class translator {
     }
 
     /// D.3.3: CC 6, 98, 99, 100 and 101 are held; an RPN or NRPN is sent on a CC 38, on a later
-    /// CC 6, or on a new CC 98 to 101 that ends the last; none of the six is sent alone. CC 0 and
-    /// 32 are held for a program change (D.3.4). Every other controller is sent as itself, a
-    /// 14-bit pair as two (D.3.3).
+    /// CC 6, or on a new CC 98 to 101 that ends the last. A CC 6 stays valid until the number
+    /// changes, so a CC 38 alone is a fine adjustment of it and is sent (MIDI 1.0 p. 12, its rule 6
+    /// on p. 17). A CC 6 that no CC 38 follows is held until the next of those, without bound, a
+    /// Limit (M25). CC 0 and 32 are held for a program change (D.3.4), a new CC 0 setting the LSB to
+    /// 0 (p. 12). Every other controller is sent as itself, a 14-bit pair as two (D.3.3).
     template <typename Emit>
     static void control_change(translator_state::channel& ch, std::uint32_t out0, std::uint32_t index,
                                std::uint32_t value, Emit& emit) noexcept {
@@ -505,6 +568,7 @@ class translator {
         switch (index) {
             case 0u:
                 ch.bank_msb   = v;
+                ch.bank_lsb   = 0u; // an MSB sets the LSB to zero (MIDI 1.0 p. 12)
                 ch.bank_valid = 1u;
                 return;
             case 32u:
@@ -519,6 +583,7 @@ class translator {
                     send_parameter(ch, out0, 0u, emit); // the last one has ended, its LSB 0
                     ch.data_held = 0u;
                 }
+                ch.data_valid = 0u; // a new number: its CC 6 is to come
                 const std::uint8_t kind = index >= 100u ? 1u : 2u;
                 if (kind != ch.param_kind) {
                     ch.param_have = 0u;
@@ -538,12 +603,13 @@ class translator {
                 if (ch.data_held != 0u) {
                     send_parameter(ch, out0, 0u, emit); // a subsequent CC 6
                 }
-                ch.data_msb  = v;
-                ch.data_held = 1u;
+                ch.data_msb   = v;
+                ch.data_valid = 1u;
+                ch.data_held  = 1u;
                 return;
             case 38u:
-                if (ch.data_held != 0u) {
-                    send_parameter(ch, out0, value, emit);
+                if (ch.data_valid != 0u) {
+                    send_parameter(ch, out0, value, emit); // with the CC 6 held, or alone: a fine adjustment
                     ch.data_held = 0u;
                 }
                 return;
@@ -558,96 +624,213 @@ class translator {
 // ---------------------------------------------------------------------------------------------
 // The helper (section 6)
 
-/// The consumer's side of the sources a call drains: the frame clock and up to `N` queues.
-template <std::size_t Capacity, std::size_t N>
+/// The consumer's side of the sources a call drains: the frame clock and one queue of each
+/// capacity named, each of its own (M29).
+template <std::size_t... Capacities>
 struct sources {
-    const frame_clock*                                    clock;
-    frame_clock_state*                                    clock_state;
-    std::array<typename midi_queue<Capacity>::state*, N> queues;
-    std::uint32_t                                         late; ///< packets applied after their frame
+    const frame_clock*                                        clock;
+    frame_clock_state*                                        clock_state;
+    std::tuple<typename midi_queue<Capacities>::state*...> queues;
+    std::uint32_t                                             late; ///< packets applied after their frame
 };
+
+/// The draft's code for a call longer than the clock's latency (M24): a boundary code the library's
+/// `check` does not have yet, beside `key_length`.
+inline constexpr catenae::check call_above_latency = static_cast<catenae::check>(12);
 
 namespace detail {
 
-    /// A buffer of any extent as one of dynamic extent, so a call of a fixed extent is split as
-    /// any other (M18).
+    /// Whether a caller's buffer is of a fixed extent: a `std::array` of values or a span of one.
+    template <typename T>
+    struct fixed_extent : std::false_type {};
+
+    template <typename V, std::size_t N>
+    struct fixed_extent<std::array<V, N>> : std::bool_constant<std::is_arithmetic<V>::value> {
+        static constexpr std::size_t values = N;
+    };
+
     template <typename V, std::size_t E>
-    catenae::span<V> as_dynamic(catenae::span<V, E> s) noexcept {
-        return catenae::span<V>(s.data(), s.size());
+    struct fixed_extent<catenae::span<V, E>> : std::bool_constant<E != catenae::dynamic_extent> {
+        static constexpr std::size_t values = E;
+    };
+
+    /// The caller's input as the chain's input view, of dynamic extent (M18, M23): what converts
+    /// to it, or a planar chain's channels in the caller's own containers (CAT-CHAIN-019).
+    template <typename Chain, typename In>
+    typename Chain::input_port::input_view in_view_of(const In& in) noexcept {
+        using views = cd::views<typename Chain::input_port>;
+        if constexpr (std::is_convertible<const In&, typename Chain::input_port::input_view>::value) {
+            return typename Chain::input_port::input_view(in);
+        }
+        else {
+            return views::in_of_channels(in);
+        }
     }
 
-    /// A piece of a control: the same stage and unit, a dynamic extent.
-    template <typename Stage, typename Unit, typename V, std::size_t E>
+    /// The caller's output the same way; an lvalue is written in place, never copied.
+    template <typename Chain, typename Out>
+    typename Chain::output_port::output_view out_view_of(Out& out) noexcept {
+        using views = cd::views<typename Chain::output_port>;
+        if constexpr (std::is_convertible<Out&, typename Chain::output_port::output_view>::value) {
+            return typename Chain::output_port::output_view(out);
+        }
+        else {
+            return views::out_of_channels(out);
+        }
+    }
+
+    /// The values a frame of a control (1) or a key (its channels), as the chain counts them.
+    template <typename Chain, typename C>
+    constexpr std::size_t width() noexcept {
+        return cd::is_key_view<C>::value
+                   ? cd::call_facts<catenae::dynamic_extent, typename Chain::controls, C>::template k_width<C>
+                   : 1u;
+    }
+
+    /// A control or a key checked as the chain's entry checks it, by the chain's own codes.
+    template <typename Chain, typename C>
+    void check_length(const C& c, std::size_t frames) noexcept {
+        cd::check_always(c.values().size() == frames * width<Chain, C>(),
+                         cd::is_key_view<C>::value ? catenae::check::key_length : catenae::check::control_length);
+    }
+
+    /// A piece of a control or a key, `n` frames from frame `at`, each frame its width's values.
+    template <typename Chain, typename Stage, typename Unit, typename V, std::size_t E>
     auto piece(const catenae::control_view<Stage, Unit, V, E>& c, std::size_t at, std::size_t n) noexcept {
-        return catenae::control_view<Stage, Unit, V, catenae::dynamic_extent>(c.values().subspan(at, n));
+        using view_t        = catenae::control_view<Stage, Unit, V, E>;
+        constexpr std::size_t w = width<Chain, view_t>();
+        return catenae::control_view<Stage, Unit, V, catenae::dynamic_extent>(c.values().subspan(at * w, n * w));
+    }
+
+    /// The queue of index `I`'s front, its frame in the call and whether it is late, folded into the
+    /// earliest so far; the lower index first at one frame (6.4).
+    template <std::size_t I, std::size_t... Caps>
+    void scan(sources<Caps...>& src, std::uint32_t first, std::uint32_t latency, std::size_t frames, std::size_t done,
+              std::size_t& which, std::size_t& at, bool& late) noexcept {
+        constexpr std::size_t caps[] = {Caps...};
+        const midi_queue<caps[I]> q{};
+        const stamped* s = q.front(*std::get<I>(src.queues));
+        if (s == nullptr) {
+            return;
+        }
+        const auto d = static_cast<std::int32_t>(s->stamp + latency - first);
+        if (d >= static_cast<std::int32_t>(frames)) {
+            return; // due at or after the call's end
+        }
+        // A frame already passed, before the call or before where it has reached, is applied where
+        // the call stands and counted late (M8): a stamp can fall below the one before it, a call
+        // having begun late (4.5).
+        const bool        passed = d < static_cast<std::int32_t>(done);
+        const std::size_t f      = passed ? done : static_cast<std::size_t>(d);
+        if (which == sizeof...(Caps) || f < at) {
+            which = I;
+            at    = f;
+            late  = passed;
+        }
+    }
+
+    template <std::size_t... Caps, std::size_t... Is>
+    void earliest(sources<Caps...>& src, std::uint32_t first, std::uint32_t latency, std::size_t frames,
+                  std::size_t done, std::size_t& which, std::size_t& at, bool& late,
+                  std::index_sequence<Is...>) noexcept {
+        (scan<Is>(src, first, latency, frames, done, which, at, late), ...);
+    }
+
+    template <std::size_t I, std::size_t... Caps, typename Handle>
+    void take(sources<Caps...>& src, std::size_t which, std::size_t at, Handle& handle) noexcept {
+        if constexpr (I < sizeof...(Caps)) {
+            if (which == I) {
+                constexpr std::size_t caps[] = {Caps...};
+                const midi_queue<caps[I]> q{};
+                const stamped* s = q.front(*std::get<I>(src.queues));
+                handle(s->what, at);
+                q.pop(*std::get<I>(src.queues));
+                return;
+            }
+            take<I + 1>(src, which, at, handle);
+        }
+    }
+
+    /// The call, checked once at its entry as the chain's `process` checks it (M23), then split.
+    template <typename Chain, typename State, typename Workspace, std::size_t... Caps, typename Handle,
+              typename... Cs>
+    std::size_t split(const Chain& chain, State& st, Workspace& ws, typename Chain::input_port::input_view in,
+                      typename Chain::output_port::output_view out, sources<Caps...>& src, std::uint32_t ticks, Handle& handle,
+                      const Cs&... cs) noexcept {
+        using in_views  = cd::views<typename Chain::input_port>;
+        using out_views = cd::views<typename Chain::output_port>;
+        cd::check_always(in_views::whole(in), catenae::check::input_not_whole_frames);
+        const std::size_t frames = in_views::frames(in);
+        (check_length<Chain>(cs, frames), ...);
+        cd::check_always(out_views::frames(out) >= Chain::max_outputs_for(frames), catenae::check::output_too_small);
+        const frame_clock&  clock   = *src.clock;
+        const std::uint32_t latency = clock.design().latency_frames;
+        cd::check_always(frames <= latency, call_above_latency);
+        const std::uint32_t first = clock.begin(*src.clock_state, ticks);
+        constexpr std::size_t n_queues = sizeof...(Caps);
+        std::size_t done    = 0;
+        std::size_t written = 0;
+        for (;;) {
+            std::size_t which = n_queues;
+            std::size_t at    = frames;
+            bool        late  = false;
+            earliest(src, first, latency, frames, done, which, at, late, std::index_sequence_for<decltype(Caps)...>{});
+            if (at > done) {
+                const std::size_t n = at - done;
+                // The chain's trusted run over each piece: the whole call was checked above.
+                written += chain.process(st, ws, in_views::slice(in, done, n),
+                                         out_views::slice(out, written, out_views::frames(out) - written),
+                                         piece<Chain>(cs, done, n)...);
+                done = at;
+            }
+            if (which == n_queues) {
+                break;
+            }
+            src.late += late ? 1u : 0u;
+            take<0>(src, which, at, handle);
+        }
+        clock.end(*src.clock_state, static_cast<std::uint32_t>(frames));
+        return written;
     }
 
 } // namespace detail
 
-/// A chain's call over `in`'s frames, split at each packet due in it; `handle(packet, frame)` is
-/// called between the pieces, `frame` the packet's within the call. `ticks` is the counter when
-/// the buffer began; `in` and `out` are spans of any extent. Due: a packet whose stamp and latency
-/// fall before the call's last frame; one
-/// already past is applied at frame 0 and counted late. Two queues are merged by stamp, the lower
-/// index first at one frame. Returns the frames written.
-template <typename Chain, typename State, typename Workspace, typename In, typename Out, std::size_t Capacity,
-          std::size_t N, typename Handle, typename... Cs>
-std::size_t play(const Chain& chain, State& st, Workspace& ws, In in_buffer, Out out_buffer, sources<Capacity, N>& src,
-                 std::uint32_t ticks, Handle&& handle, const Cs&... cs) noexcept {
+/// A chain's call split at each packet due in it; `handle(packet, frame)` is called between the
+/// pieces, `frame` the packet's within the call. It takes, checks and returns what the chain's
+/// `process` does (M23): its input and output as `process` takes them, containers and a planar
+/// chain's channels among them, viewed as of dynamic extent (M18); the whole call checked once at
+/// its entry by the chain's own codes, and a call longer than the clock's latency refused (M24);
+/// each control and key cut by its own values a frame; and nothing returned where `process` returns
+/// nothing, a fixed extent through a frame-synchronous chain (CAT-CHAIN-015), else the frames
+/// written. `ticks` is the counter when the buffer began. Due: a packet whose stamp and latency
+/// fall at or before the call's last frame; one whose frame has passed, before the call or before
+/// where it has reached, is applied where the call stands and counted late. The handler does not
+/// touch the queues, which the helper alone drains.
+template <typename Chain, typename State, typename Workspace, typename In, typename Out, std::size_t... Caps,
+          typename Handle, typename... Cs>
+decltype(auto) play(const Chain& chain, State& st, Workspace& ws, const In& in, Out&& out, sources<Caps...>& src,
+                    std::uint32_t ticks, Handle&& handle, const Cs&... cs) noexcept {
     static_assert(Chain::input_group == 1,
                   "sketch: play splits a call at a packet's frame, so its chain must take any count of frames: a "
                   "chain whose input_group is above 1 cannot be played (M18)");
-    const auto in  = detail::as_dynamic(in_buffer);
-    const auto out = detail::as_dynamic(out_buffer);
-    using in_port               = typename Chain::input_port;
-    using out_port              = typename Chain::output_port;
-    constexpr std::size_t in_ch  = in_port::channels;
-    constexpr std::size_t out_ch = out_port::channels;
-    const std::size_t   frames  = in.size() / in_ch;
-    const frame_clock&  clock   = *src.clock;
-    const std::uint32_t first   = clock.begin(*src.clock_state, ticks);
-    const std::uint32_t latency = clock.design().latency_frames;
-    const midi_queue<Capacity> q{};
-    std::size_t done    = 0;
-    std::size_t written = 0;
-    for (;;) {
-        // The earliest due packet across the queues, the lower index first at one frame; with
-        // none, the call's end.
-        std::size_t   which = N;
-        std::uint32_t at    = static_cast<std::uint32_t>(frames);
-        bool          late  = false;
-        for (std::size_t i = 0; i < N; ++i) {
-            const stamped* s = q.front(*src.queues[i]);
-            if (s == nullptr) {
-                continue;
-            }
-            const auto d = static_cast<std::int32_t>(s->stamp + latency - first);
-            if (d >= static_cast<std::int32_t>(frames)) {
-                continue;
-            }
-            const std::uint32_t f = d < 0 ? 0u : static_cast<std::uint32_t>(d);
-            if (which == N || f < at) {
-                which = i;
-                at    = f;
-                late  = d < 0;
-            }
-        }
-        if (at > done) {
-            const std::size_t n = at - done;
-            written += chain.process(st, ws, in.subspan(done * in_ch, n * in_ch), out.subspan(written * out_ch),
-                                     detail::piece(cs, done, n)...);
-            done = at;
-        }
-        if (which == N) {
-            break;
-        }
-        const stamped* s = q.front(*src.queues[which]);
-        src.late += late ? 1u : 0u;
-        handle(s->what, static_cast<std::size_t>(at));
-        q.pop(*src.queues[which]);
+    using out_t = std::remove_reference_t<Out>;
+    constexpr bool fixed = detail::fixed_extent<std::remove_const_t<In>>::value
+                           && detail::fixed_extent<std::remove_const_t<out_t>>::value;
+    if constexpr (fixed) {
+        // Every size checked by the compiler, as the chain's fixed entry checks it.
+        constexpr std::size_t n_in  = detail::fixed_extent<std::remove_const_t<In>>::values;
+        constexpr std::size_t n_out = detail::fixed_extent<std::remove_const_t<out_t>>::values;
+        static_assert(n_in % Chain::input_port::values_per_frame == 0, "sketch: a fixed input of whole frames");
+        static_assert(n_out >= Chain::max_outputs_for(n_in / Chain::input_port::values_per_frame)
+                                   * Chain::output_port::values_per_frame,
+                      "sketch: a fixed output with room for what the input writes");
+        static_cast<void>(detail::split(chain, st, ws, detail::in_view_of<Chain>(in), detail::out_view_of<Chain>(out),
+                                        src, ticks, handle, cs...));
     }
-    clock.end(*src.clock_state, static_cast<std::uint32_t>(frames));
-    return written;
+    else {
+        return detail::split(chain, st, ws, detail::in_view_of<Chain>(in), detail::out_view_of<Chain>(out), src,
+                             ticks, handle, cs...);
+    }
 }
 
 } // namespace sketch

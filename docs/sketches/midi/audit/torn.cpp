@@ -2,7 +2,7 @@
 // read. The audio side begins and ends buffers of 64 frames in a tight loop, each 128 ticks of a
 // counter at twice the frame rate later; a producer thread reads the counter and stamps it in a tight
 // loop, and counts the stamps that are not its reading's frame (now / 2 - 64, modulo 2^31). Built
-// twice: torn over the sketch's header, torn_first_form over a copy whose reader takes a slot when
+// twice: torn over the sketch's header as audited, torn_first_form over a copy whose reader takes a slot when
 // published - n < 2, the form the sketch had first.
 //
 //   build-midi-audit/torn              wrong 0

@@ -71,7 +71,7 @@ constexpr std::size_t k_cap    = 128;
 
 const sketch::byte_parser             s_parser{};
 const sketch::translator              s_translator{};
-const sketch::frame_clock             s_clock{sketch::make_frame_clock(3125u, 6u, k_frames)};
+const sketch::frame_clock             s_clock{sketch::frame_clock::from_spec({3125u, 6u, k_frames}).value()};
 const sketch::midi_queue<k_cap>       s_q{};
 sketch::byte_parser_state             s_parser_state{};
 sketch::translator_state              s_translator_state{};
@@ -144,7 +144,7 @@ int main() {
         }
     }
 
-    sketch::sources<k_cap, 1>       src{&s_clock, &s_clock_state, {&s_queue}, 0u};
+    sketch::sources<k_cap>       src{&s_clock, &s_clock_state, {&s_queue}, 0u};
     std::array<float, k_frames * 2> in{};
     std::array<float, k_frames * 2> out{};
     std::array<float, k_frames>     cutoff{};

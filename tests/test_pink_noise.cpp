@@ -266,6 +266,9 @@ namespace {
         const auto moves = [&](double crest, double most, double least) {
             const std::vector<double> clipped = octave_powers(crest, levels);
             const double              top     = 10.0 * std::log10(clipped[0] / at_12[0]);
+            if (least >= 0.0) { // at 9 dB, where the requirement quotes the largest move alone
+                EXPECT_NEAR(top, most, 0.005) << "the requirement's figure at 9 dB, reached, to its last digit";
+            }
             for (std::size_t k = 0; k < levels; ++k) {
                 const double change = 10.0 * std::log10(clipped[k] / at_12[k]);
                 EXPECT_LE(change, most) << crest << " dB, octave " << k;

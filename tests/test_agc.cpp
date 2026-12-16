@@ -729,6 +729,11 @@ namespace {
                 far = std::max(far, settled_off<sample>(slow, level, static_cast<std::size_t>(60.0 * integration)));
             }
             EXPECT_LE(far, (std::is_same<sample, double>::value ? 1e-9 : 3e-7 * integration + 1e-5)) << integration;
+            if (std::is_same<sample, float>::value) {
+                // The requirement's figures in float, to their last digit.
+                EXPECT_NEAR(far, integration < 10000.0 ? 0.0019 : 0.027, integration < 10000.0 ? 0.00005 : 0.0005)
+                    << integration;
+            }
             std::printf("[ measured ] agc %s, the static line at an integration of %.0f frames: %.3g dB at worst\n",
                         sizeof(sample) == 4 ? "float" : "double", integration, far);
         }
@@ -862,6 +867,9 @@ namespace {
 #ifndef CATENAE_TEST_EMULATED // a minute at 48 kHz: the hosted legs' test
         const double second = largest_rise<sample>(microphone(), -8.0, -44.0, 30 * 48000, 30 * 48000, 48000);
         EXPECT_LE(second, 36.0 * -std::expm1(-48000.0 / 150000.0) + 1e-5);
+        // The requirement's figures, to their last digit: the bound, and the fastest second's rise.
+        EXPECT_NEAR(36.0 * -std::expm1(-48000.0 / 150000.0), 9.86, 0.005);
+        EXPECT_NEAR(second, 7.80, 0.005);
         std::printf("[ measured ] agc %s at the microphone's times: %.2f dB in a second at most (bound %.2f)\n",
                     sizeof(sample) == 4 ? "float" : "double", second, 36.0 * -std::expm1(-48000.0 / 150000.0));
 #endif
@@ -1280,7 +1288,7 @@ namespace {
         }
         r.run_all(x, 4800);
         const double out = level_of<sample>(x, 30 * 48000);
-        EXPECT_NEAR(out, -20.0, 0.05);
+        EXPECT_NEAR(out, -20.02, 0.005); // the requirement's figure, to its last digit
         std::printf("[ measured ] agc %s: steady noise 10 dB above the gate leaves at %.3f dB, the target -20\n",
                     name_of<sample>(), out);
     }
@@ -1302,8 +1310,11 @@ namespace {
         }
         const double ten = out[0] - out[1];
         const double two = out[0] - out[2];
-        EXPECT_NEAR(ten, 0.92, 0.1);
-        EXPECT_NEAR(two, 3.81, 0.1);
+        // The requirement's figures, to their last digit, in float and double; q31 reads 0.91 and
+        // 3.80, held as before.
+        const double digit = std::is_floating_point<sample>::value ? 0.005 : 0.1;
+        EXPECT_NEAR(ten, 0.92, digit);
+        EXPECT_NEAR(two, 3.81, digit);
         std::printf("[ measured ] agc %s: bursts 30 dB above the gate leave at %.2f dB; 10 dB above, %.2f dB under "
                     "that; 2 dB above, %.2f dB under\n",
                     name_of<sample>(), out[0], ten, two);
@@ -1326,12 +1337,14 @@ namespace {
             r.run_all(x, 4800);
             under[k++] = -20.0 - level_of<sample>(x, 60 * 48000);
         }
-        EXPECT_NEAR(under[0], 1.69, 0.05);
-        EXPECT_NEAR(under[1], 0.36, 0.05);
+        // The requirement's figures, to their last digit.
+        EXPECT_NEAR(under[0], 1.7, 0.05);
+        EXPECT_NEAR(under[1], 0.4, 0.05);
         std::printf("[ measured ] agc %s: noise modulated at 1 Hz settles %.2f dB under the target, at 8 Hz %.2f dB\n",
                     name_of<sample>(), under[0], under[1]);
         // Tones: the ripple of a sine's square biases the settled gain down, the more the lower.
-        for (const double hz : {50.0, 100.0, 1000.0}) {
+        for (const auto& tone : {std::array<double, 2>{50.0, 0.023}, {100.0, 0.012}, {1000.0, 0.001}}) {
+            const double                     hz = tone[0];
             running<catenae::agc<sample, 1>> r(*catenae::agc<sample, 1>::from_spec(microphone()));
             std::vector<word_of<sample>>     x(60 * 48000);
             for (std::size_t i = 0; i < x.size(); ++i) {
@@ -1341,6 +1354,7 @@ namespace {
             const double off = -20.0 - level_of<sample>(x, 50 * 48000);
             EXPECT_GE(off, 0.0) << hz;
             EXPECT_LT(off, 0.03) << hz;
+            EXPECT_NEAR(off, tone[1], 0.0005) << hz; // the requirement's figure, to its last digit
             std::printf("[ measured ] agc %s: a %.0f Hz tone settles %.3f dB under the target\n", name_of<sample>(), hz,
                         off);
         }
@@ -1372,7 +1386,7 @@ namespace {
             }
         }
         EXPECT_NEAR(first, 18.0, 0.01);
-        EXPECT_NEAR(static_cast<double>(within), 26781.0, 100.0);
+        EXPECT_EQ(within, 26781); // the requirement's count
         std::printf("[ measured ] agc %s: an onset of 20 dB is %.2f dB over the target, within 3 dB after %ld frames\n",
                     name_of<sample>(), first, within);
     }
@@ -1412,9 +1426,11 @@ namespace {
             frames[kind_of] = t3;
             share[kind_of]  = static_cast<double>(moved) / static_cast<double>(x.size());
         }
-        EXPECT_NEAR(static_cast<double>(frames[0]), 247244.0, 2400.0);
-        EXPECT_NEAR(static_cast<double>(frames[1]), 428531.0, 4800.0);
+        // The requirement's counts, and its share to its last digit.
+        EXPECT_EQ(frames[0], 247244);
+        EXPECT_EQ(frames[1], 428531);
         EXPECT_LT(share[1], 0.5);
+        EXPECT_NEAR(share[1], 0.42, 0.005);
         std::printf("[ measured ] agc %s from reset: steady noise within 3 dB after %ld frames, bursts after %ld, the "
                     "gain having moved on %.2f of the bursts' frames\n",
                     name_of<sample>(), frames[0], frames[1], share[1]);
@@ -1572,12 +1588,36 @@ namespace {
                     in[2 * i]     = static_cast<float>(scale * x[i]);
                     in[2 * i + 1] = in[2 * i];
                 }
+                if (which == 1 && k == 2) {
+                    // The bursts fed at -16 LUFS: their largest sample, and the samples q31 clips
+                    // where they enter, the requirement's figure and count.
+                    double peak    = 0.0;
+                    long   clipped = 0;
+                    for (const float v : in) {
+                        const double exact = static_cast<double>(v);
+                        peak               = std::max(peak, std::fabs(exact));
+                        clipped += std::fabs(value_of<catenae::q31>(to<catenae::q31>(exact)) - exact) > 0x1p-31 ? 1 : 0;
+                    }
+                    std::printf("[ measured ] agc, the example's programme: the bursts fed at -16 LUFS reach %.3f of "
+                                "full scale, %ld samples past it\n",
+                                peak, clipped);
+                    EXPECT_NEAR(peak, 1.23, 0.005);
+                    EXPECT_EQ(clipped, 610);
+                }
                 for (const bool q31 : {false, true}) {
                     const double off = integrated_lufs(leveled(in, q31), from) + 23.0;
                     std::printf("[ measured ] agc, the example's programme in %s: material %d fed at %.0f LUFS "
                                 "(%.2f) leaves %+.2f LU off the target\n",
                                 q31 ? "q31" : "float", which, fed[k], integrated_lufs(in, from), off);
                     EXPECT_NEAR(off, pins[k][which], 0.05) << which << " at " << fed[k] << (q31 ? " in q31" : "");
+                    // The requirement's figures to their last digit: float's, and q31's for the bursts
+                    // fed at -16 LUFS.
+                    if (!q31) {
+                        EXPECT_NEAR(off, pins[k][which], 0.005) << which << " at " << fed[k];
+                    }
+                    else if (which == 1 && k == 2) {
+                        EXPECT_NEAR(off, 3.03, 0.005);
+                    }
                     low[k]  = std::min(low[k], off);
                     high[k] = std::max(high[k], off);
                 }

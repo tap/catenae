@@ -725,8 +725,12 @@ namespace {
         the_ceiling_holds<TypeParam, 1>(worst);
         the_ceiling_holds<TypeParam, 7>(worst);
         the_ceiling_holds<TypeParam, 64>(worst);
-        // Measured: see the bound. The hold absorbs log's and exp's rounding, never a reduction.
+        // The hold absorbs log's and exp's rounding, never a reduction: the bound is the promise,
+        // and in the battery the last hold moves no sample, as the requirement says.
         EXPECT_LE(worst, 4) << worst;
+#if !defined(CATENAE_TEST_EMULATED)
+        EXPECT_EQ(worst, 0);
+#endif
     }
 
     // @relation(CAT-LIMITER-003, scope=function)

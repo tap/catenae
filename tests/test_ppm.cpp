@@ -393,6 +393,13 @@ namespace {
         const double slack = std::is_same<format, catenae::q4_27>::value ? 0.03 : 0.002;
         EXPECT_LT(fall, -24.0);
         EXPECT_GT(fall, -24.0 - slack);
+        // The requirement's figures, to their last digit.
+        if (std::is_same<format, catenae::q4_27>::value) {
+            EXPECT_NEAR(-24.0 - fall, 0.024, 0.0005);
+        }
+        else {
+            EXPECT_NEAR(-24.0 - fall, 0.0014, 0.00005);
+        }
     }
 
     // @relation(CAT-PPM-003, CAT-PPM-007, scope=function)

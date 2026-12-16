@@ -232,6 +232,14 @@ void translation_checks() {
     auto i = translate(V{0xB0, 101, 0, 100, 1, 6, 64, 101, 0, 100, 2, 6, 1, 38, 0});
     check(words_are(i, W{{0x40200001u, 0x80000000u}, {0x40200002u, sketch::scale_up(1u << 7, 14, 32)}}),
           "trans: a new number sends the one held");
+    // M19: an RPN of index 0 to 31 by zero extension, any other value by Min-Center-Max. Pitch
+    // bend range of 127 semitones, 0 cents: 0x3F80 shifted, where Min-Center-Max fills below.
+    auto z = translate(V{0xB0, 101, 0, 100, 0, 6, 0x7F, 38, 0, 101, 0, 100, 32, 6, 0x7F, 38, 0,
+                         99, 0, 98, 0, 6, 0x7F, 38, 0});
+    check(words_are(z, W{{0x40200000u, 0x3F80u << 18}, {0x40200020u, sketch::scale_up(0x3F80u, 14, 32)},
+                         {0x40300000u, sketch::scale_up(0x3F80u, 14, 32)}}) &&
+              (0x3F80u << 18) != sketch::scale_up(0x3F80u, 14, 32),
+          "trans: an RPN of index 0 to 31 zero-extended; index 32 and an NRPN by Min-Center-Max");
     auto j = translate(V{0xB0, 38, 5, 6, 64, 0xB1, 101, 0x7F, 100, 0x7F, 6, 1, 38, 1});
     check(j.empty(), "trans: CC 6 and 38 with no number, and the null function, send nothing");
     auto k = translate(V{0xB0, 7, 100, 39, 50});
@@ -334,6 +342,15 @@ void play_checks() {
         }
         std::fill(cutoff.begin(), cutoff.end(), cutoff.back());
         const auto ticks = static_cast<std::uint32_t>(call * k_frames * 3125u / 6u);
+        if (call % 2u == 1u) {
+            // A call of a fixed extent, its buffers' frames in their type: played as any other (M18).
+            sketch::play(chain, m.state, m.workspace,
+                         catenae::span<const float, k_frames * 2>(in.data() + call * k_frames * 2, k_frames * 2),
+                         catenae::span<float, k_frames * 2>(out_play.data() + call * k_frames * 2, k_frames * 2), src,
+                         ticks, actions{&chain, &cutoff},
+                         catenae::control<example::lfo_filter_t, catenae::unit::frequency>(cutoff));
+            continue;
+        }
         sketch::play(chain, m.state, m.workspace, catenae::span<const float>(in).subspan(call * k_frames * 2, k_frames * 2),
                      catenae::span<float>(out_play).subspan(call * k_frames * 2, k_frames * 2), src, ticks,
                      actions{&chain, &cutoff},
@@ -380,7 +397,7 @@ void play_checks() {
                                           catenae::span<const float>(rcut).subspan(done, k_frames - done))));
     }
     check(std::memcmp(out_play.data(), out_ref.data(), out_play.size() * sizeof(float)) == 0,
-          "play: eleven packets over two queues, bit for bit the calls split by hand");
+          "play: eleven packets over two queues, every other call of a fixed extent, bit for bit the calls split by hand");
     check(src.late == 0u && q.front(q0) == nullptr && q.front(q1) == nullptr, "play: none late, both queues drained");
 
     // Late: a packet pushed after its frame has passed is applied at frame 0 of the next call, counted.

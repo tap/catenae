@@ -15,7 +15,7 @@
 /// - `translator`: those packets into the MIDI 2.0 protocol (message type 4) by M2-104-UM's
 ///   Appendix D.3 (S23).
 /// - `play`: a chain's call split at each packet due in it, the handler called between the pieces
-///   (M1, M4, M8, M15).
+///   (M1, M4, M8, M18).
 //
 // Copyright 2026 Timothy Place
 
@@ -487,8 +487,11 @@ class translator {
         }
         const std::uint32_t op  = ch.param_kind == 1u ? 0x2u : 0x3u;
         const std::uint32_t v14 = (static_cast<std::uint32_t>(ch.data_msb) << 7) | lsb;
+        // M19: an RPN whose index (its LSB) is 0 to 31 by zero extension, M2-115-U's 4.1; every
+        // other value by Min-Center-Max.
+        const std::uint32_t v32 = (ch.param_kind == 1u && ch.param_lsb < 32u) ? v14 << 18 : scale_up(v14, 14, 32);
         emit(packet{{(out0 & ~0x00F00000u) | (op << 20) | (static_cast<std::uint32_t>(ch.param_msb) << 8) | ch.param_lsb,
-                     scale_up(v14, 14, 32), 0u, 0u}});
+                     v32, 0u, 0u}});
     }
 
     /// D.3.3: CC 6, 98, 99, 100 and 101 are held; an RPN or NRPN is sent on a CC 38, on a later
@@ -566,11 +569,12 @@ struct sources {
 
 namespace detail {
 
-    template <typename T>
-    struct is_dynamic : std::false_type {};
-
-    template <typename V>
-    struct is_dynamic<catenae::span<V, catenae::dynamic_extent>> : std::true_type {};
+    /// A buffer of any extent as one of dynamic extent, so a call of a fixed extent is split as
+    /// any other (M18).
+    template <typename V, std::size_t E>
+    catenae::span<V> as_dynamic(catenae::span<V, E> s) noexcept {
+        return catenae::span<V>(s.data(), s.size());
+    }
 
     /// A piece of a control: the same stage and unit, a dynamic extent.
     template <typename Stage, typename Unit, typename V, std::size_t E>
@@ -582,18 +586,19 @@ namespace detail {
 
 /// A chain's call over `in`'s frames, split at each packet due in it; `handle(packet, frame)` is
 /// called between the pieces, `frame` the packet's within the call. `ticks` is the counter when
-/// the buffer began. Due: a packet whose stamp and latency fall before the call's last frame; one
+/// the buffer began; `in` and `out` are spans of any extent. Due: a packet whose stamp and latency
+/// fall before the call's last frame; one
 /// already past is applied at frame 0 and counted late. Two queues are merged by stamp, the lower
 /// index first at one frame. Returns the frames written.
 template <typename Chain, typename State, typename Workspace, typename In, typename Out, std::size_t Capacity,
           std::size_t N, typename Handle, typename... Cs>
-std::size_t play(const Chain& chain, State& st, Workspace& ws, In in, Out out, sources<Capacity, N>& src,
+std::size_t play(const Chain& chain, State& st, Workspace& ws, In in_buffer, Out out_buffer, sources<Capacity, N>& src,
                  std::uint32_t ticks, Handle&& handle, const Cs&... cs) noexcept {
-    static_assert(detail::is_dynamic<In>::value && detail::is_dynamic<Out>::value,
-                  "sketch: play takes buffers of dynamic extent; a call of a fixed extent cannot be split at a packet's "
-                  "frame (M15)");
     static_assert(Chain::input_group == 1,
-                  "sketch: play splits a call at any frame, so its chain must take any count of frames (input_group 1)");
+                  "sketch: play splits a call at a packet's frame, so its chain must take any count of frames: a "
+                  "chain whose input_group is above 1 cannot be played (M18)");
+    const auto in  = detail::as_dynamic(in_buffer);
+    const auto out = detail::as_dynamic(out_buffer);
     using in_port               = typename Chain::input_port;
     using out_port              = typename Chain::output_port;
     constexpr std::size_t in_ch  = in_port::channels;

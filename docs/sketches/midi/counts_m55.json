@@ -20,8 +20,8 @@
  "parse_translate_push": {
   "checksum": "0ca0d9202cc286ab",
   "mean": 68.535,
-  "text": 30408,
-  "worst": 173
+  "text": 30504,
+  "worst": 172
  },
  "stamp": {
   "checksum": "64a37f8f12b7deed",
@@ -31,9 +31,9 @@
  },
  "translate": {
   "checksum": "52ca5484ec21248b",
-  "mean": 70.93,
-  "text": 29192,
-  "worst": 116
+  "mean": 69.65,
+  "text": 29232,
+  "worst": 123
  },
  "voice": {
   "checksum": "7d9ac7b88cb8032c",

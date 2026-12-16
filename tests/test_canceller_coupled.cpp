@@ -177,8 +177,13 @@ namespace {
     }
 
 
-    /// Four seconds of a held note and then speech through a path: whether the coupled core over
-    /// the live reference, a second silent beside it first or second, gave `kalman` alone's
+    /// The scene's length: four seconds where the long checks run, one on the other legs, where
+    /// the soft-float M4 took 822 s for four in `float` and `double` and its image's limit is 1,200.
+    constexpr double k_identity_seconds = CATENAE_TEST_CANCELLER_LONG ? 4.0 : 1.0;
+
+
+    /// A held note and then speech through a path, half the scene each: whether the coupled core
+    /// over the live reference, a second silent beside it first or second, gave `kalman` alone's
     /// residual and estimate, bit for bit.
     template <typename S>
     bool silent_reference_is_kalman(bool novelty, bool guard) {
@@ -195,8 +200,8 @@ namespace {
         std::array<double, k_hop>          x{};
         std::array<double, k_hop>          y{};
         const std::array<double, k_hop>    zero{};
-        const auto                         hops = static_cast<std::size_t>(4.0 * k_rate / static_cast<double>(k_hop));
-        bool                               same = true;
+        const auto hops = static_cast<std::size_t>(k_identity_seconds * k_rate / static_cast<double>(k_hop));
+        bool       same = true;
         for (std::size_t blk = 0; blk < hops; ++blk) {
             source& talking = blk < hops / 2 ? held : speech;
             for (std::size_t i = 0; i < k_hop; ++i) {

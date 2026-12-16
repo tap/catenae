@@ -77,6 +77,14 @@ Ubuntu 24.04, CodeLinaro's clang 22.1.8 for Hexagon with Ubuntu's `libc++1` besi
 `qemu-hexagon` 8.2.2 built from QEMU's source with plugins, the host's programs by GCC 13.3 on
 x86-64, CMake 3.28.3. The counts are instructions (packets on Hexagon) between
 `tools/probe/call_marker.h`'s markers, the mean over 200 calls of 64 frames, and the worst call.
+The stage was made a chain's stage after the counts (its base, its latency and tail, `is_stage`);
+the M4F was counted again after that change and its record was the same, `.text` included.
+
+The library's battery over `backing.patch`, built from a clean tree with the patch as committed:
+2166 tests, 2166 passed, the compile-fail cases and link tests among them. `harness_check`
+passes its three tests, and fails all three over a copy of the stage whose reset leaves the
+backing as it found it, each check reporting that a state reset over garbage and one reset over
+zero write different output: the harness's driver fills the backing as it fills the state.
 
 
 ## What the sketch found

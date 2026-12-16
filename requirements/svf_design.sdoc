@@ -388,3 +388,20 @@ is not under half the sample's last bit for most designs in q15, whose states ho
 it; this one bounds the rests the battery sees below q15's lowest corners, at most 19 of the
 sample's last bit (CAT-SVF-030), by a few times.
 <<<
+
+[REQUIREMENT]
+UID: CAT-SVF-DESIGN-031
+TITLE: The product a design is made with
+KIND: Promise
+WHEN: >>>
+A fixed-point design's ``a2`` is derived from its ``g`` word and its ``a1``, by ``from_spec()`` or
+``from_table()``, or on a ramp's frame, over the words of CAT-SVF-DESIGN-029.
+<<<
+THEN: >>>
+It is ``g a1`` rounded to the nearest of Q1.30's last bit, a half rounding up: ``g a1`` lies at
+most half that bit below ``a2`` and less than half above it.
+<<<
+RATIONALE: >>>
+A product of 63 bits at most, a half added and a shift: rounding to nearest halves the bias a floor
+would leave, and the stage's distance from the ideal design (CAT-SVF-023) is measured with it.
+<<<

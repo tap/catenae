@@ -55,7 +55,7 @@
 /// | Contraction | `from_spec()` is compiled with it off; `from_table()` derives `a1` under its caller's flags        |
 /// | Limits      | a cascade's other responses; a morph's level between stops; a boost's latency; long tails          |
 ///
-/// Its requirements, @reqref{CAT-SVF-DESIGN-001} to @reqref{CAT-SVF-DESIGN-030}, are in
+/// Its requirements, @reqref{CAT-SVF-DESIGN-001} to @reqref{CAT-SVF-DESIGN-031}, are in
 /// `requirements/svf_design.sdoc`, its limits
 /// @reqref{CAT-SVF-DESIGN-006}, @reqref{CAT-SVF-DESIGN-008}, @reqref{CAT-SVF-DESIGN-016},
 /// @reqref{CAT-SVF-DESIGN-022} and @reqref{CAT-SVF-DESIGN-028}.

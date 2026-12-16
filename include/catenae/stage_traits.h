@@ -11,9 +11,11 @@
 /// zeroed when the stage rests at zero and by its `reset` otherwise, whatever the storage held. A
 /// stage opts in by specialising `is_stage<T>`, which a chain asks of each member. A stage's
 /// `controls` lists its control ports, or the entries of the stages it holds; a stage with none
-/// takes none, the one member whose absence is read, as an empty list. A stage with controls has
-/// a `run` that takes each control's view after `out` and a held form, `run_held`, and no `run`
-/// of four arguments.
+/// takes none, the one member whose absence is read, as an empty list. Its `key_port`, a second
+/// audio signal it reads and does not output, is folded first into the list the traits publish,
+/// so a stage takes at most one key, interleaved and in its own sample type. A stage with a key or
+/// controls has a `run` that takes the key's view and then each control's after `out` and a held
+/// form, `run_held`, and no `run` of four arguments.
 ///
 /// | Contract |                                                                                              |
 /// |----------|----------------------------------------------------------------------------------------------|
@@ -25,9 +27,10 @@
 /// | Derived  | `is_frame_synchronous`, never declared; `outputs_from_rest(n)`, n L/M at an input group of 1 |
 /// | Opt-in   | `is_stage<T>`, specialised by the stage's author; the traits do not require it               |
 /// | Controls | `controls`, a `control_list`; `run` with each view after `out`, `run_held`, no `run` of four |
+/// | Key      | `key_port`, a `port<S, K>` of the input's storage, interleaved; first in the published list  |
 ///
 /// The stage contract's requirements, from @reqref{CAT-STAGE-001}, are in `requirements/stage.sdoc`;
-/// what a stage with controls declares is @reqref{CAT-STAGE-020}.
+/// what a stage with a key or controls declares is @reqref{CAT-STAGE-020}.
 //
 // Copyright 2026 Timothy Place
 
@@ -119,6 +122,10 @@ namespace detail {
     template <typename Stage, typename Port>
     struct is_control_at<control_at<Stage, Port>> : std::bool_constant<is_control_port<Port>::value> {};
 
+    /// A member's key, which a holder publishes as it publishes a member's control.
+    template <typename Stage, typename Port>
+    struct is_control_at<control_at<Stage, keyed<Port>>> : std::true_type {};
+
     /// What a stage's `controls` is: a list of its ports (a stage that runs), of entries (a
     /// holder), or neither; and the list of entries `stage_traits` publishes for it.
     template <typename T, typename Declared>
@@ -183,6 +190,55 @@ namespace detail {
     struct units_differ<control_list<control_at<S0, P0>, control_at<St, P>...>>
     : std::bool_constant<(!std::is_same<typename P0::unit_type, typename P::unit_type>::value && ...)
                          && units_differ<control_list<control_at<St, P>...>>::value> {};
+
+    template <typename T>
+    using key_port_op = typename T::key_port;
+
+    /// What a stage's `key_port` is: a `port<S, K>`, and interleaved.
+    template <typename P>
+    struct key_port_facts {
+        static constexpr bool k_audio       = false;
+        static constexpr bool k_interleaved = false;
+        using value_type                    = void;
+    };
+
+    template <typename S, std::size_t Ch, layout L>
+    struct key_port_facts<port<S, Ch, L>> {
+        static constexpr bool k_audio       = true;
+        static constexpr bool k_interleaved = L == layout::interleaved;
+        using value_type                    = storage_t<S>;
+    };
+
+    /// What a key is compared with: the storage of a stage's input's samples, a spectrum's parts.
+    template <typename P>
+    struct sample_storage {
+        using type = typename P::value_type;
+    };
+
+    template <typename S, std::size_t Ch, std::size_t Bins>
+    struct sample_storage<spectrum<S, Ch, Bins>> {
+        using type = storage_t<S>;
+    };
+
+    /// A stage's list with its key first, where it declares one that is a key.
+    template <typename T, typename Key, typename List, bool Keyed>
+    struct with_key {
+        using type = List;
+    };
+
+    template <typename T, typename Key, typename... Es>
+    struct with_key<T, Key, control_list<Es...>, true> {
+        using type = control_list<control_at<T, keyed<Key>>, Es...>;
+    };
+
+    /// How many of a list's entries are keys.
+    template <typename List>
+    struct keys_in : std::integral_constant<std::size_t, 0> {};
+
+    template <typename... St, typename... P>
+    struct keys_in<control_list<control_at<St, P>...>>
+    : std::integral_constant<std::size_t, (std::size_t{0} + ...
+                                           + (std::is_same<typename P::unit_type, key_kind>::value ? 1u : 0u))> {};
 
 } // namespace detail
 
@@ -365,21 +421,32 @@ struct stage_traits {
   private:
     using declared_controls = typename detail::detector<control_list<>, void, detail::controls_op, T>::type;
     using publishing        = detail::published<T, declared_controls>;
+    using declared_key      = detail::detected_t<detail::key_port_op, T>;
+    using key_facts         = detail::key_port_facts<declared_key>;
+    static constexpr bool k_declares_key = detail::k_is_detected<detail::key_port_op, T>;
+    static constexpr bool k_folds_key =
+        k_declares_key && !publishing::k_holder && key_facts::k_audio && key_facts::k_interleaved;
 
   public:
-    /// The controls the stage takes, each an entry `control_at<Stage, Port>`: for a stage that
-    /// runs, its own ports, the stage itself in each; for a holder, its members' entries. A stage
-    /// with no `controls` member takes none, the one member whose absence says something.
-    using controls = typename publishing::type;
+    /// The entries the stage takes after `out`, each `control_at<Stage, Port>`: for a stage that
+    /// runs, its key first, `keyed<key_port>`, then its own control ports, the stage itself in
+    /// each; for a holder, its members' entries. A stage with neither a `key_port` nor a
+    /// `controls` member takes none, the two members whose absence says something.
+    using controls = typename detail::with_key<T, declared_key, typename publishing::type, k_folds_key>::type;
 
-    /// Whether it takes a control.
-    static constexpr bool has_controls = controls::size != 0;
+    /// Whether it takes a key: its own, or a member's that it carries.
+    static constexpr bool has_key = detail::keys_in<controls>::value != 0;
+
+    /// Whether it takes a control besides a key.
+    static constexpr bool has_controls = controls::size != detail::keys_in<controls>::value;
 
     /// Whether its list is its members' entries, which a holder publishes, and not its own ports.
     static constexpr bool publishes_members = publishing::k_holder;
 
   private:
-    static constexpr bool k_ports = is_port<input_port>::value && is_port<output_port>::value;
+    static constexpr bool k_entries  = controls::size != 0;                     // a key or a control
+    static constexpr bool k_runs_own = publishing::k_running || k_declares_key; // its own, not a member's
+    static constexpr bool k_ports    = is_port<input_port>::value && is_port<output_port>::value;
     static constexpr bool k_storage =
         detail::k_is_detected<detail::state_op, T> && detail::k_is_detected<detail::workspace_op, T>;
     // Both ways to rest are looked for, so that exactly one is declared (DEV-014).
@@ -443,29 +510,39 @@ struct stage_traits {
     static_assert(publishing::k_list,
                   "catenae: a stage's controls is a control_list: of its control ports, or of control_at entries "
                   "where it holds stages");
+    static_assert(!k_declares_key || !publishing::k_holder,
+                  "catenae: a stage that holds stages publishes their keys and declares no key_port");
+    static_assert(!k_declares_key || key_facts::k_audio,
+                  "catenae: a stage's key_port is a port<S, K>: audio it reads and does not output");
+    static_assert(!k_declares_key || !key_facts::k_audio || key_facts::k_interleaved,
+                  "catenae: a key is interleaved, port<S, K>; a planar key is refused");
     static_assert(
-        !(k_ports && k_storage) || has_controls || !publishing::k_list
+        !k_declares_key || !key_facts::k_audio || !is_port<input_port>::value
+            || std::is_same<typename key_facts::value_type, typename detail::sample_storage<input_port>::type>::value,
+        "catenae: a key is in its stage's own sample type: convert it in the chain that makes it");
+    static_assert(
+        !(k_ports && k_storage) || k_entries || k_declares_key || !publishing::k_list
             || detail::k_is_detected_exact<std::size_t, detail::run_op, T, state, workspace,
                                            typename input_port::input_view, typename output_port::output_view>,
         "catenae: a stage declares std::size_t run(state&, workspace&, input_view, output_view) "
         "const noexcept");
-    static_assert(!(k_ports && k_storage) || !has_controls
+    static_assert(!(k_ports && k_storage) || !k_entries
                       || detail::runs_with<T, state, workspace, typename input_port::input_view,
                                            typename output_port::output_view, controls>::value,
-                  "catenae: a stage with controls declares std::size_t run(state&, workspace&, input_view, "
-                  "output_view, each control's input_view) const noexcept");
+                  "catenae: a stage with a key or controls declares std::size_t run(state&, workspace&, input_view, "
+                  "output_view, its key's input_view, then each control's) const noexcept");
     static_assert(
-        !(k_ports && k_storage) || !has_controls
+        !(k_ports && k_storage) || !k_entries
             || detail::k_is_detected_exact<std::size_t, detail::run_held_op, T, state, workspace,
                                            typename input_port::input_view, typename output_port::output_view>,
-        "catenae: a stage with controls declares std::size_t run_held(state&, workspace&, input_view, "
+        "catenae: a stage with a key or controls declares std::size_t run_held(state&, workspace&, input_view, "
         "output_view) const noexcept");
-    static_assert(!(k_ports && k_storage) || !has_controls
+    static_assert(!(k_ports && k_storage) || !k_entries
                       || !detail::k_is_detected<detail::run_of_four_op, T, state, workspace,
                                                 typename input_port::input_view, typename output_port::output_view>,
-                  "catenae: a stage with controls has no run of four arguments: its held form is run_held");
-    static_assert(!publishing::k_running || detail::input_group_of<T>::value == 1,
-                  "catenae: a stage that takes a control is frame-synchronous, input_group 1");
+                  "catenae: a stage with a key or controls has no run of four arguments: its held form is run_held");
+    static_assert(!k_runs_own || detail::input_group_of<T>::value == 1,
+                  "catenae: a stage that takes a key or a control is frame-synchronous, input_group 1");
     static_assert(!publishing::k_running || detail::units_differ<controls>::value,
                   "catenae: a stage's controls are each of a unit of its own");
     static_assert(!k_storage || detail::k_is_detected_exact<std::size_t, detail::outputs_for_op, T, state>,

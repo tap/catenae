@@ -3,7 +3,7 @@
 // A stage with a control between an STFT and its inverse: the STFT is not frame-synchronous.
 // Ahead of the STFT it compiles.
 // @relation(CAT-CONTROL-005, scope=line)
-// Expect: catenae: a stage that takes a control follows only frame-synchronous stages of ratio 1
+// Expect: catenae: a stage that takes a control or a key follows only frame-synchronous stages of ratio 1
 
 #include "catenae/stft.h"
 #include "cf_control.h"

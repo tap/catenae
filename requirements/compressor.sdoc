@@ -104,3 +104,129 @@ is the one-pole's instant path, its value the target itself, and a ratio of 1 is
 any level, so neither meets the product of 0 and an infinity, which would be a NaN and then the
 detector's state.
 <<<
+
+[REQUIREMENT]
+UID: CAT-COMPRESSOR-008
+TITLE: A filtered level
+KIND: Promise
+WHEN: The stage is ``compressor<S, Ch, detect::input<F>, Chunk>``.
+THEN: >>>
+Each frame's level is the log of the largest magnitude of F's output for the frame, at least 2^-32
+(in fixed point that output's Q4.27 bits), and the gain computer, the detector and the gain are
+CAT-COMPRESSOR-001's. Where F changes nothing the output is the unfiltered stage's, bit for bit, in
+float, double, q15 and Q4.27.
+<<<
+
+[REQUIREMENT]
+UID: CAT-COMPRESSOR-009
+TITLE: A de-esser
+KIND: Promise
+WHEN: >>>
+Stereo speech, a vowel (a 180 Hz sawtooth's first twelve harmonics, a peak of 0.216) and a
+sibilant (white noise through a band-pass at 7 kHz, Q 2) a quarter of a second each, through a
+compressor of threshold -30 dB, ratio 4, knee 6 dB, attack 48 frames and release 2,400, in float,
+double, q15 or q31, detecting its input or its copy through a high-pass at 5 kHz, Q 0.7071.
+<<<
+THEN: >>>
+Detecting its input it takes more than 11.5 dB off the vowel and 7 dB off the sibilant; through
+the high-pass less than 1.5 dB off the vowel and more than 6 dB off the sibilant.
+<<<
+RATIONALE: >>>
+Each is cut by its own level: what the filter does is stop the vowel being compressed, the
+high-pass 15 dB down at its twelfth harmonic, and it does not deepen the sibilant's cut.
+<<<
+
+[REQUIREMENT]
+UID: CAT-COMPRESSOR-010
+TITLE: A filter's latency
+KIND: Limit
+WHEN: The detector's filter has a latency of L frames.
+THEN: >>>
+The detection is late by L frames: the reduction at each frame is the unfiltered stage's over the
+input delayed by L, and the audio is not delayed.
+<<<
+RATIONALE: >>>
+``detect::input<F>`` cannot be realigned by a delay ahead of the stage, which delays the audio and
+its detection alike.
+<<<
+
+[REQUIREMENT]
+UID: CAT-COMPRESSOR-011
+TITLE: q31's copy
+KIND: Limit
+WHEN: A q31 stage has a filter.
+THEN: >>>
+Its level is taken of the Q4.27 copy, four bits shorter: within 0.0001 dB of the level of the
+sample's own bits at -60 dBFS and 0.0066 dB at -100 dBFS. Below -100 dBFS its level is not its own
+bits'.
+<<<
+RATIONALE: >>>
+The copy is ``convert``'s, the signed value rounded half up, so a negative sample's magnitude
+rounds down at a tie.
+<<<
+
+[REQUIREMENT]
+UID: CAT-COMPRESSOR-012
+TITLE: Q4.27 above full scale through a filter
+KIND: Limit
+WHEN: A Q4.27 stage's filter takes its output past the word's rail of 16.
+THEN: >>>
+The filter's output, and so the level, is held at the rail: +18 dBFS through a boost of 12 dB reads
+5.98 dB low, and the stage reduces by three quarters of that less than float does at ratio 4.
+<<<
+
+[REQUIREMENT]
+UID: CAT-COMPRESSOR-013
+TITLE: A keyed compressor
+KIND: Promise
+WHEN: The stage is ``compressor<S, Ch, detect::key<K>, Chunk>`` or ``detect::key<K, F>``.
+THEN: >>>
+Its reduction is taken of the key, and multiplies the input. Given its input as its key it is
+``compressor<S, Ch>``, or ``detect::input<F>``'s stage, bit for bit; given a mono key of the
+sample of each frame of greater magnitude it is the stage given a stereo key of the frame.
+<<<
+
+[REQUIREMENT]
+UID: CAT-COMPRESSOR-014
+TITLE: A silent key
+KIND: Limit
+WHEN: A keyed compressor's key is silent, given as zeros or by ``run_held``.
+THEN: >>>
+Its reduction releases to 0 and its gain to its make-up: a ducker fed no key does not duck.
+<<<
+
+[REQUIREMENT]
+UID: CAT-COMPRESSOR-015
+TITLE: A key out of time
+KIND: Limit
+WHEN: >>>
+A key comes late against its audio: a kick ducking a bass, the kick in the audio too, through a
+compressor of threshold -30 dB and ratio 20 with no knee, attack 48 frames and release 4,800.
+<<<
+THEN: >>>
+The kick's peak over its first 20 ms passes more than 3 dB above its peak with the key in time
+when the key is 16 frames late (4.26 dB measured), and more than 10 dB at 64 frames (11.33 dB).
+<<<
+RATIONALE: >>>
+The chain does not delay a key: a latency ahead of the stage is the caller's to match, read from
+``latency_before<T>()``. A key early by a latency the audio passes and it does not ducks before
+the onset, as a look-ahead would.
+<<<
+
+[REQUIREMENT]
+UID: CAT-COMPRESSOR-016
+TITLE: A flush behind a matched latency
+KIND: Limit
+WHEN: >>>
+A keyed compressor behind a latency its key was matched to, by ``latency_before<T>()``, is
+flushed: a hit of 200 frames at -6 dBFS 250 frames before the input's end, behind a delay of 300,
+ducked by a compressor of threshold -40 dB and ratio 8.
+<<<
+THEN: >>>
+The hit comes out in the flush detected against silence: within 0.5 dB of its level, where given
+its key's last frames by ``process`` it is ducked more than 3 dB (4.31 dB measured).
+<<<
+RATIONALE: >>>
+The key's last frames are in the caller's delay when the input ends, and a flush has no key: a
+caller who wants the tail detected gives it by ``process`` and not ``flush``.
+<<<

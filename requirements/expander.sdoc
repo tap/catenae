@@ -105,3 +105,97 @@ RATIONALE: >>>
 A gate has no slope across its step: a level is at or above the knee's top or below it, and the
 rounding of the level and of the design's numbers decides which.
 <<<
+
+[REQUIREMENT]
+UID: CAT-EXPANDER-009
+TITLE: A filtered level
+KIND: Promise
+WHEN: The stage is ``expander<S, Ch, detect::input<F>, Chunk>``.
+THEN: >>>
+Each frame's level is the log of the largest magnitude of F's output for the frame, at least 2^-32
+(in fixed point that output's Q4.27 bits), and the gain computer, the detector and the gain are
+CAT-EXPANDER-001's. Where F changes nothing the output is the unfiltered stage's, bit for bit, in
+float, double, q15 and Q4.27.
+<<<
+
+[REQUIREMENT]
+UID: CAT-EXPANDER-010
+TITLE: A filter's latency
+KIND: Limit
+WHEN: The detector's filter has a latency of L frames.
+THEN: >>>
+The detection is late by L frames: the reduction at each frame is the unfiltered stage's over the
+input delayed by L, and the audio is not delayed.
+<<<
+
+[REQUIREMENT]
+UID: CAT-EXPANDER-011
+TITLE: q31's copy
+KIND: Limit
+WHEN: A q31 stage has a filter.
+THEN: >>>
+Its level is taken of the Q4.27 copy, four bits shorter: within 0.0001 dB of the level of the
+sample's own bits at -60 dBFS and 0.0066 dB at -100 dBFS. Below -100 dBFS its level is not its own
+bits'.
+<<<
+
+[REQUIREMENT]
+UID: CAT-EXPANDER-012
+TITLE: Q4.27 above full scale through a filter
+KIND: Limit
+WHEN: A Q4.27 stage's filter takes its output past the word's rail of 16.
+THEN: >>>
+The filter's output, and so the level, is held at the rail: +18 dBFS through a boost of 12 dB reads
+5.98 dB low, and below its threshold the stage cuts (R - 1) times that more than float does.
+<<<
+
+[REQUIREMENT]
+UID: CAT-EXPANDER-013
+TITLE: A keyed expander
+KIND: Promise
+WHEN: The stage is ``expander<S, Ch, detect::key<K>, Chunk>`` or ``detect::key<K, F>``.
+THEN: >>>
+Its reduction is taken of the key, and multiplies the input. Given its input as its key it is
+``expander<S, Ch>``, or ``detect::input<F>``'s stage, bit for bit; given a mono key of the
+sample of each frame of greater magnitude it is the stage given a stereo key of the frame.
+<<<
+
+[REQUIREMENT]
+UID: CAT-EXPANDER-014
+TITLE: A silent key
+KIND: Limit
+WHEN: A keyed expander's key is silent, given as zeros or by ``run_held``.
+THEN: >>>
+It attenuates by its range: a keyed gate fed no key shuts, which mutes its audio only where the
+range is that deep.
+<<<
+
+[REQUIREMENT]
+UID: CAT-EXPANDER-015
+TITLE: A flush behind a matched latency
+KIND: Limit
+WHEN: >>>
+A keyed gate behind a latency its key was matched to, by ``latency_before<T>()``, is flushed: a
+hit of 200 frames at -6 dBFS 250 frames before the input's end, behind a delay of 300, gating at
+-40 dB with a range of 60 dB.
+<<<
+THEN: >>>
+The hit comes out in the flush held at the range, more than 50 dB down (60 dB measured), where
+given its key's last frames by ``process`` the gate passes it less than 6 dB down (2.16 dB).
+<<<
+RATIONALE: >>>
+The key's last frames are in the caller's delay when the input ends, and a flush has no key.
+<<<
+
+[REQUIREMENT]
+UID: CAT-EXPANDER-016
+TITLE: Open and at rest, its input
+KIND: Promise
+WHEN: An expander, keyed or not, is open and at rest, y at 0.
+THEN: >>>
+The frame is the input, copied and not multiplied, so its bits are the input's in every format.
+<<<
+RATIONALE: >>>
+Unity is exact in each format's gain, so the copy changes no bit the multiply would have kept; a
+NaN y, which is not at or below 0, still goes the multiply's way.
+<<<

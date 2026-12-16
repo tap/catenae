@@ -67,6 +67,7 @@ class parallel {
     static_assert(traits_a::is_frame_synchronous && traits_b::is_frame_synchronous,
                   "catenae: parallel<>'s arms are frame-synchronous: wrap a bursting arm in steady<>");
     static_assert(traits_a::rate_ratio == traits_b::rate_ratio, "catenae: parallel<>'s arms run at one ratio");
+    static_assert(!stage_traits<A>::has_key && !stage_traits<B>::has_key, "catenae: parallel<> carries no key");
     static_assert(!stage_traits<A>::has_controls && !stage_traits<B>::has_controls,
                   "catenae: parallel<> carries no control: give the stage the branches' channels");
     static_assert(std::is_same<typename a_in::format, typename b_in::format>::value

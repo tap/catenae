@@ -326,7 +326,8 @@ catenae_add_gtest_executable(catenae_tests_control
         test_control.cpp
         test_control_harness.cpp
         test_control_holders.cpp
-        test_generator_controls.cpp)
+        test_generator_controls.cpp
+        test_key.cpp)
 target_include_directories(catenae_tests_control PRIVATE support fixtures)
 
 # The units' stages (D61): octaves_to_frequency and the log domain's exp2 to q31 against their
@@ -384,6 +385,16 @@ catenae_add_gtest_executable(catenae_tests_agc
         test_agc_design.cpp
         test_agc_fixed.cpp)
 target_include_directories(catenae_tests_agc PRIVATE support fixtures ../examples)
+
+# What a dynamics stage takes its level of (D65's detector): the detect forms in compressor,
+# expander and agc. An image of its own, as the leveler's is.
+catenae_add_gtest_executable(catenae_tests_detect
+    SOURCES
+        support/catenae_test/check_trap.cpp
+        support/catenae_test/floating_point.cpp
+        test_detect.cpp
+        test_keyed_dynamics.cpp)
+target_include_directories(catenae_tests_detect PRIVATE support fixtures ../examples)
 
 # The recursive converters (C7's third part): the half-bands, their cascades and the guard band
 # filter, their contracts and their references. An image of their own, as the references are.

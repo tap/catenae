@@ -404,7 +404,7 @@ gate, for 240 s.
 <<<
 THEN: >>>
 Over the last 120 s they settle under where the same bursts 30 dB above the gate settle, by 0.92
-and 3.81 dB.
+and 3.81 dB in float and double, and by 0.91 and 3.80 dB in q31.
 <<<
 RATIONALE: >>>
 Near the gate only the louder syllables open it: the gain moves while the mean is high, toward

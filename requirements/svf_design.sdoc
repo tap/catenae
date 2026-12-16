@@ -36,7 +36,12 @@ KIND: Promise
 WHEN: ``from_spec()`` designs one of the eight responses the cookbook has.
 THEN: >>>
 The row, as a biquad, is ``biquad_design``'s five coefficients at the same frequency, Q and gain,
-within 5.3e-16 of each (the band-pass is ``bandpass_skirt``, the bell ``peaking``).
+within 1e-12 of each (the band-pass is ``bandpass_skirt``, the bell ``peaking``).
+<<<
+RATIONALE: >>>
+The two designers reach the coefficients by different arithmetic, so they differ at double's
+rounding, and by the host's maths library: measured 5.3e-16 under Linux GCC 13 and 5.8e-16 under
+AppleClang (``svf_design.TheCookbooksEightAreItsCoefficients`` prints it).
 <<<
 
 [REQUIREMENT]
@@ -45,8 +50,13 @@ TITLE: Beside biquad, on noise
 KIND: Promise
 WHEN: ``svf`` and ``biquad`` run one cookbook design on noise.
 THEN: >>>
-They agree: the least SNR of one against the other is 91.1 dB in float and 259.1 dB in double,
-over the eight responses at three frequencies, three Qs and gains of -12 and +12 dB.
+They agree: the least SNR of one against the other is 91.1 dB in float and at least 220 dB in
+double, over the eight responses at three frequencies, three Qs and gains of -12 and +12 dB.
+<<<
+RATIONALE: >>>
+In float a biquad's coefficients at 0.01 of the rate are the looser side. Double's figure is the
+two stages' rounding and differs by host: measured 259.1 dB under Linux GCC 13 and 259.2 dB under
+AppleClang (``svf_design_formats.OnNoiseItIsTheBiquadOfTheSameDesign`` prints it).
 <<<
 
 [REQUIREMENT]

@@ -177,9 +177,14 @@ namespace {
     }
 
 
-    /// The scene's length: four seconds where the long checks run, one on the other legs, where
-    /// the soft-float M4 took 822 s for four in `float` and `double` and its image's limit is 1,200.
-    constexpr double k_identity_seconds = CATENAE_TEST_CANCELLER_LONG ? 4.0 : 1.0;
+    // The scene's length: four seconds on the hosts, one under an emulator, where four took the
+    // soft-float M4 822 s of its image's 1,200 and the M55, whose image runs near its limit, 73 to
+    // 126 s.
+#if defined(CATENAE_TEST_EMULATED)
+    constexpr double k_identity_seconds = 1.0;
+#else
+    constexpr double k_identity_seconds = 4.0;
+#endif
 
 
     /// A held note and then speech through a path, half the scene each: whether the coupled core

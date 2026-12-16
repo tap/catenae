@@ -1659,8 +1659,8 @@ far end (O6) follows its measurement.*
   (`canceller_coupled_three_references`, `canceller_guard_coupled`).*
 - *One reference, and a reference silent since reset first or second, are `kalman` bit for bit in
   `float` and `double`, with the discount and the narrowband guard on and off, over four seconds on
-  the host and the M55 and one on the legs without the long checks, where four took the soft-float
-  M4 822 s of its image's 1,200 (CAT-CANCELLER-060). Every row of the design's 5.2, the stereo far end, is the library's to the
+  the hosts and one under an emulator, where four took the soft-float M4 822 s of its image's 1,200
+  and the M55, whose image runs near its limit, 73 to 126 s (CAT-CANCELLER-060). Every row of the design's 5.2, the stereo far end, is the library's to the
   digit, on the host and on the M55, where it takes 275 s; the M55's canceller image already takes
   803 to 891 s on CI against a limit of 1,200 (run 49677514739), so by 12.4's T the stereo far end,
   the two far ends and the alike scenes run on the hosts alone (`./build/tests/catenae_tests_canceller

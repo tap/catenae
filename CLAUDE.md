@@ -506,6 +506,17 @@ he took the record's eight choices as recommended (M22 to M29), and the design a
 revised by them (`docs/audits/2026-12-16-midi-design-response.md`). He decided it the same day:
 it is D69, *The MIDI queue*, numbered when it lands (D66 is main's, D67 and D68 another branch's),
 its four pull requests in CC's row after the key's, the queue first.
+Its first part is written: the queue. `queue<T, Capacity>` (`catenae/queue.h`) carries every item,
+in order, from one thread to one other, a push into a full queue dropping its item and counting it;
+it is a configuration, empty, and a state, a ring and three 32-bit words empty when all zero, its
+item trivially copyable and trivially default constructible and holding no view, its capacity a
+power of two at most 2^31. Its contract page is `docs/contracts/queue.md` (`PLAN.md` 6.5), its
+requirements `requirements/queue.sdoc` (CAT-QUEUE-003 its memory orders, Lamport's argument); its
+battery an image of its own, `catenae_tests_midi` (`tests/test_queue.cpp`, a million items between
+two threads, each weakened order caught by the thread sanitizer), with the timer interrupt's
+bare-metal test pushing into one too and four compile-fail cases (`queue_*`); its ratchet row
+`queue_push_take` (`bench/icount/queue_main.cpp`). The rule reads "a junction, a mailbox, or a
+queue" until the frame clock's part adds "and its frame clock".
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design
@@ -867,7 +878,7 @@ reaches no segmented stage.
   `output_quantum`); nothing is inferred from a missing member (D35, D10).
 - Run-time checks exist only where a caller's buffers enter (the *boundary* level, always
   on); the library's own promises are checked at the *audit* level, a build option (D27).
-- Two threads meet only through a junction or a mailbox, one thread per side (D19, D44).
+- Two threads meet only through a junction, a mailbox, or a queue, one thread per side (D19, D44, D69).
 - `float` is the default profile and accumulates in `float`; `double` is the golden model;
   fixed point is a tag over raw integers. A stage is `<name><S, ...>`, the sample type first
   and always written; no name stands for a format (D24, D36, D29).

@@ -235,6 +235,17 @@ catenae_add_test_image(catenae_tests_oscillator
         test_phasor.cpp)
 target_include_directories(catenae_tests_oscillator PRIVATE support fixtures)
 
+# The MIDI queue (D69): the queue, on the host and between two threads, which the thread
+# sanitizer's leg and the arm64 leg run. An image of its own, as the oscillator's is.
+catenae_add_test_image(catenae_tests_midi
+    SOURCES
+        test_queue.cpp)
+target_include_directories(catenae_tests_midi PRIVATE support fixtures)
+if(Threads_FOUND)
+    target_compile_definitions(catenae_tests_midi PRIVATE CATENAE_TEST_THREADS)
+    target_link_libraries(catenae_tests_midi PRIVATE Threads::Threads)
+endif()
+
 
 # The FFT at the lengths 2^k times 3, 5 or 15 (CM): their transforms, bits, tables and limit, the
 # windows at those lengths with every window's pins, and the STFT at the segments 960, 480, 320

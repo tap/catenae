@@ -32,7 +32,6 @@
 #ifndef CATENAE_DITHER_H
 #define CATENAE_DITHER_H
 
-#include "catenae/detail/shift.h"
 #include "catenae/stage.h"
 
 CATENAE_BEGIN_NAMESPACE
@@ -126,10 +125,9 @@ class dither : public one_to_one_immediate {
         else {
             // Two uniforms of 2^24 steps of an LSB; an LSB is 2^-(Bits - 1), so a step is
             // 2^-(23 + Bits). Every value is exact: |a - b| < 2^24.
-            constexpr value_type step =
-                value_type{1} / static_cast<value_type>(detail::shift_left(std::int64_t{1}, 23 + Bits));
-            const auto a = static_cast<std::int32_t>(next(generator) >> 8);
-            const auto b = static_cast<std::int32_t>(next(generator) >> 8);
+            constexpr value_type step = value_type{1} / static_cast<value_type>(shift_left(std::int64_t{1}, 23 + Bits));
+            const auto           a    = static_cast<std::int32_t>(next(generator) >> 8);
+            const auto           b    = static_cast<std::int32_t>(next(generator) >> 8);
             return x + static_cast<value_type>(a - b) * step;
         }
     }

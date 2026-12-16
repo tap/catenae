@@ -24,7 +24,7 @@
 /// in q31 (Bench run 46196851470), 14,103, 12,204 and 14,193 instructions, with 484, 380 and 508 B.
 ///
 /// In q15, q31 and Q4.27 the numbers are int32s: levels, knees and make-up in bits as Q7.24 (the
-/// integer log domain, `detail/log_domain.h`), the compressor's slope 1 - 1/R in Q1.30, the
+/// integer log domain, `log_domain.h`), the compressor's slope 1 - 1/R in Q1.30, the
 /// expander's R - 1 in Q16.16 (32,768 or more, or an infinite ratio, a gate), each knee's 1 / (2W)
 /// as a 31-bit mantissa and a shift, each time constant's coefficient in Q0.31 with its complement
 /// 2^31 less it, and the limiter's ceiling in the sample's own units, rounded down. Levels are read
@@ -57,8 +57,8 @@
 #include <type_traits>
 
 #include "catenae/check.h"
-#include "catenae/detail/log_domain.h"
 #include "catenae/expected.h"
+#include "catenae/log_domain.h"
 #include "catenae/namespace.h"
 #include "catenae/sample_format.h"
 #include "catenae/with.h"
@@ -264,7 +264,7 @@ namespace detail {
     inline constexpr std::int32_t k_dynamics_fixed_half_bound = 278663526;
 
     /// 4 bits in Q7.24 (+24.08 dB): the make-up gain Q4.27 cannot apply.
-    inline constexpr std::int32_t k_dynamics_fixed_makeup = 4 * k_log_one;
+    inline constexpr std::int32_t k_dynamics_fixed_makeup = 4 * one_q7_24;
 
     /// A gate's slope: R - 1 at its largest.
     inline constexpr std::int32_t k_dynamics_gate = 2147483647;
@@ -352,7 +352,7 @@ namespace detail {
     constexpr bool fixed_knee(std::int32_t half, std::int32_t inverse, std::int32_t shift) noexcept {
         const bool hard = half == 0 && inverse == 0;
         return hard
-               || (half > 0 && half <= k_dynamics_fixed_half_bound && inverse >= k_log_one * 64 && shift >= 0
+               || (half > 0 && half <= k_dynamics_fixed_half_bound && inverse >= one_q7_24 * 64 && shift >= 0
                    && shift <= 31);
     }
 
@@ -363,7 +363,7 @@ namespace detail {
 
     constexpr bool valid_fixed(const compressor_numbers<std::int32_t>& n, std::int32_t) noexcept {
         return fixed_level(n.threshold) && fixed_knee(n.half_knee, n.knee_inverse, n.knee_shift)
-               && n.threshold - n.half_knee >= k_dynamics_fixed_lowest && n.above >= 0 && n.above <= k_log_one * 64
+               && n.threshold - n.half_knee >= k_dynamics_fixed_lowest && n.above >= 0 && n.above <= one_q7_24 * 64
                && n.makeup >= -k_dynamics_fixed_bound && n.makeup < k_dynamics_fixed_makeup && fixed_pole(n.attack)
                && fixed_pole(n.release);
     }

@@ -48,12 +48,12 @@
 
 #include "catenae/analyzer_traits.h"
 #include "catenae/detail/meter.h"
-#include "catenae/detail/shift.h"
 #include "catenae/made.h"
 #include "catenae/namespace.h"
 #include "catenae/port.h"
 #include "catenae/ppm_design.h"
 #include "catenae/sample_format.h"
+#include "catenae/shift.h"
 #include "catenae/span.h"
 
 CATENAE_BEGIN_NAMESPACE
@@ -178,14 +178,14 @@ class ppm_meter {
     static level_type fixed_step(level_type y, value_type x, level_type attack, level_type release) noexcept {
         level_type a = detail::meter_magnitude<S>(x);
         if constexpr (std::is_same<S, q15>::value) {
-            a = detail::shift_left(a, 16); // Q0.15 -> Q0.31
+            a = shift_left(a, 16); // Q0.15 -> Q0.31
         }
         if (a > y) {
             const std::int64_t rise = static_cast<std::int64_t>(attack) * (static_cast<std::int64_t>(a) - y);
-            return static_cast<level_type>(y + detail::shift_right(rise, 31)); // at most a
+            return static_cast<level_type>(y + shift_right(rise, 31)); // at most a
         }
         return static_cast<level_type>(
-            detail::shift_right(static_cast<std::int64_t>(y) * static_cast<std::int64_t>(release), 31));
+            shift_right(static_cast<std::int64_t>(y) * static_cast<std::int64_t>(release), 31));
     }
 
     static constexpr bool k_fixed = format_traits<S>::is_fixed_point;

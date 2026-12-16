@@ -306,3 +306,22 @@ With CAT-STAGE-012 it makes an event exact: a host that wants one at frame k spl
 k, and the result does not depend on the host's buffer size. The generic harness checks it with
 the frames either side divided into one call and calls of 96, 1, 7 and 64.
 <<<
+
+[REQUIREMENT]
+UID: CAT-STAGE-024
+TITLE: A stage that another holds
+KIND: Promise
+WHEN: >>>
+A stage, in the library or outside it, declares the stage it holds as a member of type
+``catenae::held_t<T>``.
+<<<
+THEN: >>>
+The member's type is ``T`` where ``T`` is a stage's own type. Where ``T`` is const or volatile,
+as ``decltype`` gives of a constant, the holder does not compile, with the one message a chain, a
+``parallel`` and a ``steady`` give (@reqref{CAT-CHAIN-017}).
+<<<
+RATIONALE: >>>
+The traits read a const type as the type, so a holder written with one would otherwise compile
+and hold a member it cannot assign. It is public so that a stage outside the library that holds
+another, a detector and its filter, refuses the const type as the library's holders do.
+<<<

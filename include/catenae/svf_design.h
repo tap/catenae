@@ -317,7 +317,7 @@ class svf_design {
         for (std::size_t s = 0; s < Sections; ++s) {
             ok = ok && accepted(rows[s], derived[s]);
         }
-        detail::check_always(ok, check::table_rejected);
+        check_always(ok, check::table_rejected);
         return svf_design(rows, derived, numbers, ramp_frames);
     }
 
@@ -343,7 +343,7 @@ class svf_design {
 
     /// A copy with this ramp, at most 2^24 frames: a longer one reaches the handler.
     constexpr svf_design with_ramp_frames(std::uint32_t value) const noexcept {
-        detail::check_always(value <= detail::k_svf_max_ramp_frames, check::table_rejected);
+        check_always(value <= detail::k_svf_max_ramp_frames, check::table_rejected);
         return svf_design(m_rows, m_derived, m_numbers, value);
     }
 

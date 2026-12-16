@@ -1,6 +1,6 @@
 /// @file test_octaves_to_frequency.cpp
 /// @brief `octaves_to_frequency` (include/catenae/octaves_to_frequency.h) and the log domain's
-/// `exp2_q31` (include/catenae/detail/log_domain.h): 2^o against its exact value in each format,
+/// `exp2_q31` (include/catenae/log_domain.h): 2^o against its exact value in each format,
 /// its ends, its order, and the stage's contract.
 //
 // Copyright 2026 Timothy Place
@@ -24,7 +24,7 @@
 #include <gtest/gtest.h>
 
 #include "catenae/detail/control_tables.h"
-#include "catenae/detail/log_domain.h"
+#include "catenae/log_domain.h"
 #include "catenae/octaves_to_frequency.h"
 #include "catenae_test/harness.h"
 
@@ -157,35 +157,35 @@ namespace {
         std::size_t falls = 0;
         for (std::int64_t o = -1; o >= -34LL * k_one; o -= (o >= -k_one ? k_top_stride : k_word_stride)) {
             const auto         e     = static_cast<std::int32_t>(o);
-            const std::int32_t got   = cd::exp2_q31(e);
+            const std::int32_t got   = catenae::exp2_q31(e);
             const double       exact = std::exp2(static_cast<double>(e) / 16777216.0) * 2147483648.0;
             worst                    = std::max(worst, std::fabs(static_cast<double>(got) - exact));
-            falls += got > cd::exp2_q31(e + 1) ? 1u : 0u;
+            falls += got > catenae::exp2_q31(e + 1) ? 1u : 0u;
         }
         EXPECT_LE(worst, 16.0) << "within 16 of q31's last bit";
         EXPECT_EQ(falls, 0u) << "it never falls as o rises";
         // The stage is the function.
         for (const std::int32_t o :
              std::array<std::int32_t, 4>{{-1, -k_one, -3 * k_one - 5000000, -12 * k_one - 12345}}) {
-            EXPECT_EQ(octaves_to_frequency<q7_24>::value(o), cd::exp2_q31(o));
+            EXPECT_EQ(octaves_to_frequency<q7_24>::value(o), catenae::exp2_q31(o));
         }
     }
 
 
     // @relation(CAT-LOG-DOMAIN-004, CAT-OCTAVES-001, scope=function)
     TEST(octaves_to_frequency, Q7_24HasItsEnds) {
-        EXPECT_EQ(cd::exp2_q31(0), k_max31) << "Nyquist is not a word: one step below it";
-        EXPECT_EQ(cd::exp2_q31(1), k_max31);
-        EXPECT_EQ(cd::exp2_q31(k_max31), k_max31);
-        EXPECT_EQ(cd::exp2_q31(-1), 2147483546) << "one word below 0";
-        EXPECT_EQ(cd::exp2_q31(-k_one), 1073741824) << "a quarter of the rate, exactly";
-        EXPECT_EQ(cd::exp2_q31(-31 * k_one), 1) << "q31's one step";
-        EXPECT_EQ(cd::exp2_q31(-32 * k_one), 1) << "half a step, rounded up";
-        EXPECT_EQ(cd::exp2_q31(-32 * k_one - 1), 0);
-        EXPECT_EQ(cd::exp2_q31(-33 * k_one), 0);
-        EXPECT_EQ(cd::exp2_q31(std::numeric_limits<std::int32_t>::min()), 0);
+        EXPECT_EQ(catenae::exp2_q31(0), k_max31) << "Nyquist is not a word: one step below it";
+        EXPECT_EQ(catenae::exp2_q31(1), k_max31);
+        EXPECT_EQ(catenae::exp2_q31(k_max31), k_max31);
+        EXPECT_EQ(catenae::exp2_q31(-1), 2147483546) << "one word below 0";
+        EXPECT_EQ(catenae::exp2_q31(-k_one), 1073741824) << "a quarter of the rate, exactly";
+        EXPECT_EQ(catenae::exp2_q31(-31 * k_one), 1) << "q31's one step";
+        EXPECT_EQ(catenae::exp2_q31(-32 * k_one), 1) << "half a step, rounded up";
+        EXPECT_EQ(catenae::exp2_q31(-32 * k_one - 1), 0);
+        EXPECT_EQ(catenae::exp2_q31(-33 * k_one), 0);
+        EXPECT_EQ(catenae::exp2_q31(std::numeric_limits<std::int32_t>::min()), 0);
         for (int n = 0; n <= 30; ++n) {
-            EXPECT_EQ(cd::exp2_q31(-(n + 1) * k_one), std::int32_t{1} << (30 - n)) << "a whole octave is exact";
+            EXPECT_EQ(catenae::exp2_q31(-(n + 1) * k_one), std::int32_t{1} << (30 - n)) << "a whole octave is exact";
         }
     }
 

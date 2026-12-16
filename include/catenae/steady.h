@@ -161,11 +161,11 @@ class steady {
             const std::size_t made =
                 m_inner.run(st.inner, ws.inner, in_views::slice(in, done, n),
                             out_views::out_of(ws.burst.data(), k_burst, k_burst), cs.subspan(done * w[K], n * w[K])...);
-            detail::check_audit(made <= k_burst, check::outputs_exceeded);
+            check_audit(made <= k_burst, check::outputs_exceeded);
             // Never further ahead than the lead, so the burst fits; never further behind
             // than the shortfall the FIFO was primed with, so it holds the n frames owed.
-            detail::check_audit(st.held + made <= k_capacity, check::fifo_over);
-            detail::check_audit(st.held + made >= n, check::fifo_short);
+            check_audit(st.held + made <= k_capacity, check::fifo_over);
+            check_audit(st.held + made >= n, check::fifo_short);
             put(st, ws, made);
             take(st, out, done, n);
             done += n;
@@ -184,9 +184,9 @@ class steady {
             const std::size_t n    = std::min(k_piece, frames - done);
             const std::size_t made = m_inner.run_held(st.inner, ws.inner, in_views::slice(in, done, n),
                                                       out_views::out_of(ws.burst.data(), k_burst, k_burst));
-            detail::check_audit(made <= k_burst, check::outputs_exceeded);
-            detail::check_audit(st.held + made <= k_capacity, check::fifo_over);
-            detail::check_audit(st.held + made >= n, check::fifo_short);
+            check_audit(made <= k_burst, check::outputs_exceeded);
+            check_audit(st.held + made <= k_capacity, check::fifo_over);
+            check_audit(st.held + made >= n, check::fifo_short);
             put(st, ws, made);
             take(st, out, done, n);
             done += n;
@@ -279,7 +279,7 @@ class steady {
         st.held = static_cast<std::uint32_t>(st.held - n);
     }
 
-    detail::held_t<Config> m_inner; // the configuration: all this holds
+    held_t<Config> m_inner; // the configuration: all this holds
 };
 
 

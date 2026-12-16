@@ -24,8 +24,8 @@ CATENAE_END_NAMESPACE
 
 
 int main(int argc, char**) {
-    catenae::detail::check_always(argc < 0, catenae::check::invariant); // fails: argc is at least 0
-    std::printf("CATENAE_RAN_ON\n");                                    // what the trap prevents
+    catenae::check_always(argc < 0, catenae::check::invariant); // fails: argc is at least 0
+    std::printf("CATENAE_RAN_ON\n");                            // what the trap prevents
     std::fflush(stdout);
     return 0;
 }

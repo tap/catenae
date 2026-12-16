@@ -34,10 +34,10 @@
 #include <cstdint>
 
 #include "catenae/check.h"
-#include "catenae/detail/shift.h"
 #include "catenae/fft.h"
 #include "catenae/namespace.h"
 #include "catenae/sample_format.h"
+#include "catenae/shift.h"
 #include "fft_backends.h"
 
 #if CATENAE_FFT_F32 == CATENAE_FFT_CMSIS || CATENAE_FFT_Q15 == CATENAE_FFT_CMSIS || CATENAE_FFT_Q31 == CATENAE_FFT_CMSIS

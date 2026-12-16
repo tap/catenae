@@ -109,9 +109,9 @@ class handoff {
     /// The producer's thread, and only it: up to `Push` frames. Returns the frames kept;
     /// the rest, the newest, are dropped and counted as one overrun.
     [[nodiscard]] std::size_t push(state& st, span<const value_type> in) const noexcept {
-        detail::check_always(in.size() % Ch == 0, check::input_not_whole_frames);
+        check_always(in.size() % Ch == 0, check::input_not_whole_frames);
         const std::size_t asked = in.size() / Ch;
-        detail::check_always(asked <= Push, check::push_too_large);
+        check_always(asked <= Push, check::push_too_large);
         const std::uint32_t head  = detail::atomic_load_relaxed(st.head);
         const std::uint32_t tail  = detail::atomic_load_acquire(st.tail);
         const std::size_t   room  = Capacity - static_cast<std::size_t>(head - tail);
@@ -127,9 +127,9 @@ class handoff {
     /// The consumer's thread, and only it: up to `Target` frames. Always fills `out`;
     /// what it could not supply is silence. Returns the real frames.
     [[nodiscard]] std::size_t pull(state& st, span<value_type> out) const noexcept {
-        detail::check_always(out.size() % Ch == 0, check::input_not_whole_frames);
+        check_always(out.size() % Ch == 0, check::input_not_whole_frames);
         const std::size_t want = out.size() / Ch;
-        detail::check_always(want <= Target, check::pull_too_large);
+        check_always(want <= Target, check::pull_too_large);
         std::uint32_t       tail = detail::atomic_load_relaxed(st.tail);
         const std::uint32_t head = detail::atomic_load_acquire(st.head);
         std::uint32_t       fill = head - tail;

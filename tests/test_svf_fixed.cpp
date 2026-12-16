@@ -726,7 +726,7 @@ namespace {
     /// `(m0 + m2) x`, rounded as the kernel rounds and saturated to the sample.
     inline raw_t<q15> q15_at_rest(const catenae::svf_design<q15, 1>& d, raw_t<q15> x) {
         const std::int64_t sum = (static_cast<std::int64_t>(d.rows()[0][2]) + d.rows()[0][4]) * x;
-        const std::int64_t y   = catenae::detail::shift_right(sum + (std::int64_t{1} << 25), 26);
+        const std::int64_t y   = catenae::shift_right(sum + (std::int64_t{1} << 25), 26);
         return static_cast<raw_t<q15>>(std::min<std::int64_t>(32767, std::max<std::int64_t>(-32768, y)));
     }
 

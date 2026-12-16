@@ -13,8 +13,8 @@
 #include <gtest/gtest.h>
 
 #include "catenae/chain.h"
-#include "catenae/detail/shift.h"
 #include "catenae/pack.h"
+#include "catenae/shift.h"
 #include "catenae/unpack.h"
 #include "catenae_test/check_trap.h"
 #include "catenae_test/harness.h"
@@ -79,7 +79,7 @@ namespace {
         // A value with zero below its top 24 bits comes back as it went.
         std::vector<std::int32_t> at24(in.size());
         for (std::size_t i = 0; i < in.size(); ++i) {
-            at24[i] = catenae::detail::shift_left(catenae::detail::shift_right(in[i], 8), 8);
+            at24[i] = catenae::shift_left(catenae::shift_right(in[i], 8), 8);
         }
         EXPECT_EQ(through_the_wire<wire::s24le_in32_msb>(at24), at24);
         EXPECT_EQ(through_the_wire<wire::s24be_packed>(at24), at24);

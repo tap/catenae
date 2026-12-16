@@ -1,5 +1,5 @@
 /// @file test_convert_shift.cpp
-/// @brief The integer helpers' contract (catenae/narrow.h and catenae/detail/shift.h).
+/// @brief The integer helpers' contract (catenae/narrow.h and catenae/shift.h).
 //
 // Copyright 2026 Timothy Place
 
@@ -8,15 +8,15 @@
 
 #include <gtest/gtest.h>
 
-#include "catenae/detail/shift.h"
 #include "catenae/narrow.h"
+#include "catenae/shift.h"
 #include "catenae_test/check_trap.h"
 
 namespace {
 
     using catenae::narrow;
-    using catenae::detail::shift_left;
-    using catenae::detail::shift_right;
+    using catenae::shift_left;
+    using catenae::shift_right;
 
     /// floor(v / 2^bits) by division, which C++ defines as truncation toward zero.
     std::int64_t floor_divided(std::int64_t v, int bits) {

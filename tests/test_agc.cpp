@@ -113,10 +113,10 @@ namespace {
     /// comparison as if it were 0.
     template <typename T>
     bool subnormal(T x) {
-        using fields = catenae::detail::ieee_fields<T>;
+        using fields = catenae::ieee_fields<T>;
         typename fields::bits b;
         std::memcpy(&b, &x, sizeof b);
-        return (b & fields::k_exponent) == 0 && (b & fields::k_magnitude) != 0;
+        return (b & fields::exponent) == 0 && (b & fields::magnitude) != 0;
     }
 
     /// The requirements' equations, CAT-AGC-001 to 006 and 009, written again.

@@ -547,7 +547,7 @@ and their count after the state (status 12, `CATENAE_C_BACKING_LENGTH`) and `_ba
 writing each size, and its section `capi/slapback.cpp`, the slapback and the delay alone in each
 read made from frames (CAT-CAPI-009); the bridge's `reset` takes the caller's own array for a
 backing. The notebook `notebooks/slapback.ipynb` measures the reads' responses and the fade's comb
-on the stage; the guide's page, A line the caller owns, follows A key.
+on the stage; the guide's page, A line the caller owns, follows Ducking and de-essing.
 **CD**, a feedback delay (D68, decided on 2026-12-16), follows CL: `feedback_delay<S, Ch, Read,
 Loop, Chunk, Control>`, a delay whose line is a backing, whose repeats return through a stage the
 caller names (its default `dc_blocker`), and whose read point glides to a new time, so the pitch

@@ -6,14 +6,15 @@
 audited the same day (`docs/audits/2026-12-16-echo-design.md`, 9 major findings among 43) and
 revised by the maintainer's seven choices on that record (E17 to E23) and by every finding
 (`docs/audits/2026-12-16-echo-design-response.md` says what was done for each), the stage named
-`feedback_delay` by E24. Decided on 2026-12-16: it is D67, *A feedback delay*, numbered when it
-lands, its work the milestone CD. Nothing in the library has changed.** This is the design M9 of D66
+`feedback_delay` by E24. Decided on 2026-12-16: it is D68, *A feedback delay*, numbered when it
+lands (D66 being CB's, the dynamics' breakout, which reached `main` first, and D67 storage the
+caller supplies), its work the milestone CD. Nothing in the library has changed.** This is the design M9 of D67
 asked for next (`docs/design/caller_storage.md`): the feedback delay, a delay whose repeats come back
 through a feedback loop, and whose read point moves when its time changes, so the pitch bends as
-a tape loop's does. By M20 of D66 it also carries the delay's time at signal rate, which
-`PLAN.md` section 13 defers. It stands on D66's backing: the feedback delay's line is storage the caller
+a tape loop's does. By M20 of D67 it also carries the delay's time at signal rate, which
+`PLAN.md` section 13 defers. It stands on D67's backing: the feedback delay's line is storage the caller
 supplies. The trial's delay (`trial/taptools/delay_line.h`, TapTools' `delay::line`) is its
-evidence, and goes when it lands (D66's M16), and with it the whole of `trial/` (E22).
+evidence, and goes when it lands (D67's M16), and with it the whole of `trial/` (E22).
 
 Section 1 is what the maintainer settled on 2026-12-16, E1 to E24. Sections 2 to 8 are the
 design, each choice the maintainer made marked with its row, as (E3), and each correction the
@@ -22,7 +23,7 @@ the design decides that no answer covers, and sections 11 to 13 the pull request
 the work, and what this design has not done. Where this document and `PLAN.md`
 disagree, `PLAN.md` is right.
 
-It is written over `main` at `893ec57` with D66 decided and none of its pull requests landed, so
+It is written over `main` at `893ec57` with D67 decided and none of its pull requests landed, so
 the stage it designs stands on a contract not yet built. The sketch as it was audited, at
 `084bdb5`, is kept as `docs/sketches/echo/audit/echo_sketch_as_audited.h` for the audit's lead
 program; the sketch beside it is revised. Its numbers come from a throwaway sketch,
@@ -66,7 +67,7 @@ words, and where they say *echo* the stage is `feedback_delay`, its default loop
 | E19 | Subnormals are stated as the library's other recursive stages state them: under the host's flush-to-zero (AOU-008) the loop's state falls to 0; with it off the residue and the cost are stated per setting, and the battery runs the residue under both. (Q3) |
 | E20 | N7 stands: one arithmetic at every value. The card states that a non-finite input leaves the output non-finite until a reset, at any mix and any feedback, 0 included, and the battery pins it. (Q4) |
 | E21 | `unit::frames` has its fixed-point format now: Q23.8 in an `int32_t`, 8,388,607 frames (2.9 minutes at 48 kHz) to 1/256 of a frame, so CAT-UNIT-001 and 002 hold of it as of the other four. *The maintainer's own choice over the recommendation, which was to reword the two requirements and choose the format in the fixed-point part.* (Q5) |
-| E22 | `trial/` goes whole in the first pull request, with its build option, its check directories, its style step and its rows in `NOTICE.md`; T1 to T14 move to a page of their own, `docs/trial.md`, beside `docs/fit.md`, which D61, D62 and D66 then cite. (Q6) |
+| E22 | `trial/` goes whole in the first pull request, with its build option, its check directories, its style step and its rows in `NOTICE.md`; T1 to T14 move to a page of their own, `docs/trial.md`, beside `docs/fit.md`, which D61, D62 and D67 then cite. (Q6) |
 | E23 | N6 stands: the default loop's R is 0.999 at every rate, the echo needing no rate (E5). The card states the corner (7.6 Hz at 48 kHz, 30.6 Hz at 192 kHz) and the loss a repeat at 20 and 40 Hz at 48 and 192 kHz; a host at a high rate names a loop stage of its own. (Q7) |
 | E24 | The stage is `feedback_delay<S, Ch, Read, Loop, Chunk, Control>`, with `feedback_delay_spec`, `feedback_delay_design` and `feedback_delay_control`, beside `delay` and `delay_line`: an echo is a higher abstraction than the stage, which is the mechanism, and the tape-loop echo is the example built from it. Its default loop stage is `dc_blocker<S, Ch>`, a stage of the library, R fixed by E23. *The maintainer's own choice, over E12.* |
 
@@ -76,7 +77,7 @@ words, and where they say *echo* the stage is `feedback_delay`, its default loop
 
 In:
 
-- `feedback_delay<S, Ch, Read, Loop, Chunk>` (E12), a delay with feedback whose line is a backing (D66),
+- `feedback_delay<S, Ch, Read, Loop, Chunk>` (E12), a delay with feedback whose line is a backing (D67),
   in `float` and `double` (E15): its glide (section 4), its loop stage (section 5), its feedback
   and its mix (section 6);
 - its time at signal rate, a control of a new unit, `unit::frames` (E5, E6; section 7);
@@ -101,7 +102,7 @@ Out, each named where it is deferred:
 
 ### 2.2 Sources
 
-- The interpolated reads, and D66: `docs/design/caller_storage.md` 2.2 and 4.3 (Keys' cubic at
+- The interpolated reads, and D67: `docs/design/caller_storage.md` 2.2 and 4.3 (Keys' cubic at
   a = -1/2 for Hermite, linear as first-order Lagrange). The feedback delay reads exactly as `delay_line`
   reads (E9), by the same weights.
 - A delay line read at a moving point, the pitch it bends and the interpolation it needs: J.
@@ -125,7 +126,7 @@ Out, each named where it is deferred:
   Mathematics of Computation 22, 1968), as CT's third-band designer's is.
 - TapTools' delay as the trial carries it, for the comparison's model (E14, E18): its arithmetic
   is the model's, its provenance in `NOTICE.md` with the trial's commit.
-- The library itself: D66's backing and `delay_line` (`docs/design/caller_storage.md`), D61's
+- The library itself: D67's backing and `delay_line` (`docs/design/caller_storage.md`), D61's
   controls and `svf`'s cutoff at signal rate (a control taken each frame, clamped to a range, a
   NaN its lowest end), D65's detector (a stage the caller names, held by value and run a chunk at
   a time), D50's workspace and D54's 512 bytes following what a stage holds.
@@ -136,8 +137,8 @@ Dattorro, Ogata, Lawson, or Rice and Usow (the audit's note 42; section 13).
 
 ### 2.3 What this decision rewords
 
-The feedback delay is a stage with a backing (D66), a design, a loop stage held by value as a detector's
-filter is (D65), and in its controlled form a control of a new unit (D61). It needs D66's first
+The feedback delay is a stage with a backing (D67), a design, a loop stage held by value as a detector's
+filter is (D65), and in its controlled form a control of a new unit (D61). It needs D67's first
 pull request, the contract, and `delay_line`'s reads; it lands after `delay_line` (section 11).
 What it rewords (the audit's finding 9), each in the pull request that changes what it describes:
 
@@ -147,24 +148,24 @@ What it rewords (the audit's finding 9), each in the pull request that changes w
   of it unchanged. `unit.h`'s card and the table of units on `docs/contracts/control.md` gain its
   row. `sample_format.h` gains the named format `q23_8`, as it has `q7_24` for octaves, with its
   row in `sample_format.sdoc`.
-- **`PLAN.md` section 13.** `delay_line`'s time at signal rate waited on the feedback delay (D66's Q4). It is
+- **`PLAN.md` section 13.** `delay_line`'s time at signal rate waited on the feedback delay (D67's Q4). It is
   the feedback delay's controlled form; `delay_line`'s own stays out, its crossfade not being a thing a
   control at every frame can drive (section 2.1).
 - **The glossary.** *Unit*: five, frames among them. *Mix*: a third sense, the feedback delay's one value
   from dry to wet at equal power, beside the `mix` stage and its matrix. *Holder*: the feedback delay holds
   its loop stage. *Chunk*: besides a chain's, the frames a stage runs a stage it holds at a time,
   the feedback delay's `Chunk` as a detector's is.
-- **The refusal lists of D61, D65 and D66.** The loop stage is a new holder: it refuses a stage
+- **The refusal lists of D61, D65 and D67.** The loop stage is a new holder: it refuses a stage
   with a control, a key or a backing, and a generator, each in its own words, as a detector's
   filter does (section 5.1).
 - **The C ABI (D45).** The controlled feedback delay is the first row that is both a chain with a backing
-  (D66's kind) and a chain whose stage takes a control (D61's seventh kind): a kind of row of its
+  (D67's kind) and a chain whose stage takes a control (D61's seventh kind): a kind of row of its
   own, the backing's values and count at its init and each control's after `written` at each call.
 - **The trial (E22).** `trial/` goes whole in the first pull request: `CATENAE_BUILD_TRIAL` and its
   configure check, `trial` in `scripts/check_detail.py`'s directories, the trial's words in the
   step of `style.yml` that runs it, its rows in `NOTICE.md`, and `CLAUDE.md`'s paragraph on CG's
   second part. T1 to T14, and the trial's record of how each was decided, move to `docs/trial.md`
-  beside `docs/fit.md`; D61, D62 and D66, which cite them, cite that page.
+  beside `docs/fit.md`; D61, D62 and D67, which cite them, cite that page.
 - **`PLAN.md` section 10.** The work gets a milestone row of its own when it is decided, its pull
   requests section 11's.
 
@@ -190,13 +191,13 @@ setters (CAT-STAGE-015):
 |---|---|
 | `frames` | the time's whole frames, a `std::uint32_t` |
 | `fraction` | its fraction of a frame, in `S`, on [0, 1); 0 at the longest; a truncated read reads at the whole frames and drops it |
-| `longest_frames` | the longest whole time the design's states are bound for (D66's M17) |
+| `longest_frames` | the longest whole time the design's states are bound for (D67's M17) |
 | `glide_frames` | the frames the read point takes to come within 1 % of a new time (E1), reached on frame `glide_frames + 1`, the first frame not moving (finding 18); 0 jumps, on the frame the design is taken, a glide running included (N13) |
 | `feedback` | the repeats' gain, on (-1, 1) (E3) |
 | `mix` | 0, the dry signal, to 1, the repeats, at equal power (E4) |
 | `ramp_frames` | the frames the feedback and the mix take to reach a new value; 0 jumps |
 
-The spec is in frames and in the stage's type, as `delay_line_spec` is (D66's D3), so a `float`
+The spec is in frames and in the stage's type, as `delay_line_spec` is (D67's D3), so a `float`
 image that designs a feedback delay at run time links no software double: the designer's exponential and
 logarithm (sections 3.4 and 4.2) are the format's. The sketch's designer computes them in
 `double`, so that is not yet shown (section 13). `from_spec` refuses, each with its status:
@@ -216,10 +217,10 @@ a truncated read's fraction NaN: refused, 1: refused".
 
 ### 3.2 Its line, its state and its workspace
 
-The line is the backing (D66): `(longest_frames + span) * Ch` values, `span` (the sketch's
+The line is the backing (D67): `(longest_frames + span) * Ch` values, `span` (the sketch's
 `line_reach`) 0, 1 or 2 for a truncated, linear or Hermite read, the frames a read takes past its
-whole time toward the past. D66's *reach* counts the frame `delay_line` writes before it reads as
-well, so it is one more; this document says *span* for the feedback delay's and keeps *reach* for D66's
+whole time toward the past. D67's *reach* counts the frame `delay_line` writes before it reads as
+well, so it is one more; this document says *span* for the feedback delay's and keeps *reach* for D67's
 (finding 33). The feedback delay's line is one frame shorter than `delay_line`'s, being read first
 (section 3.3). `backing_size()` saturates at `SIZE_MAX` as `delay_line`'s does.
 
@@ -329,7 +330,7 @@ both, and the battery runs the residue under each setting.
 
 ### 3.5 Holders
 
-The feedback delay is a stage with a backing, so D66's holders carry or refuse it as they carry or refuse
+The feedback delay is a stage with a backing, so D67's holders carry or refuse it as they carry or refuse
 `delay_line`: `named`, `steady` and `parallel` carry it, the rest refuse. Its controlled form is a
 stage with a control (D61), so where a holder refuses a control it refuses that form. The feedback delay is
 itself a holder of its loop stage (section 5.1), and `holds_view` and `is_chain` follow it.
@@ -672,7 +673,7 @@ The worst call of each kind, a frame (`table 3`):
 What each row measures, and no more (the audit's finding 32):
 
 - At rest the feedback delay costs 108.2 instructions a stereo frame on the M4F against `delay_line`'s 70.8
-  (D66's 4.7). The DC blocker costs 14.3 over a copy stage there, 16.1 on the M33 and 12.2 on the
+  (D67's 4.7). The DC blocker costs 14.3 over a copy stage there, 16.1 on the M33 and 12.2 on the
   M55; on Hexagon the copy stage costs 4.0 more than the blocker. So the row with a copy stage
   bounds what the loop costs, not the blocker alone; the rest of the difference is the write of the
   feedback and the mix.
@@ -680,7 +681,7 @@ What each row measures, and no more (the audit's finding 32):
   to the range), and its worst call is within 0.5 % of its mean (180.2 against 179.4).
 - The trial's delay, evaluating `cos` and `sin` from the maths library and a modulo on every frame,
   costs 6.32 times the feedback delay at rest on the M4F and 8.34 times on Hexagon. Its row runs a mix of 50 %
-  and a feedback of 0.5, so it is not D66's row of the same delay (323.2 on the M4F, a mix of 0);
+  and a feedback of 0.5, so it is not D67's row of the same delay (323.2 on the M4F, a mix of 0);
   on Hexagon the two count the same, clang calling `cosf` and `sinf` on every frame ahead of the
   mix's tests.
 - The chunk moves the cost by a few instructions either way and the bits not at all.
@@ -700,7 +701,7 @@ bytes (`table 4`, from the same counts' runs; finding 31):
 
 ### 8.2 Fixed point
 
-A later part (E15): q15, q31 and Q4.27. It is new numeric design, as D66's section 5 says of
+A later part (E15): q15, q31 and Q4.27. It is new numeric design, as D67's section 5 says of
 `delay_line`'s, and more: a moving interpolated read, a recursion through a loop stage whose
 format may differ, and a mix whose polynomial runs in integers. The control's format is chosen,
 Q23.8 (E21, section 7.1), and the glide already runs on a signed Q32.32 word (section 4.1), so the
@@ -799,7 +800,7 @@ are made (`docs/audits/2026-12-16-echo-design-response.md`). E24 named the stage
 
 ## 11. Pull requests
 
-After D66's first two, the contract and `delay_line`:
+After D67's first two, the contract and `delay_line`:
 
 1. **The feedback delay in `float` and `double`.** `unit::frames`, the named format `q23_8` and their rows
    (section 2.3); the stage, its designer, the DC blocker and the controlled form; the mix's rows
@@ -812,7 +813,7 @@ After D66's first two, the contract and `delay_line`:
 
 ## 12. What would stop the work
 
-- D66's contract or `delay_line` landing in a form the feedback delay cannot stand on: the feedback delay waits for them,
+- D67's contract or `delay_line` landing in a form the feedback delay cannot stand on: the feedback delay waits for them,
   and its design is revised by what they are.
 - The comparison with the trial's delay passing its tolerance in the library where the sketch's did
   not: the tolerance goes back to the maintainer with the numbers, before `trial/` goes.
@@ -822,7 +823,7 @@ After D66's first two, the contract and `delay_line`:
 
 ## 13. What this design has not done
 
-- The sketch calls the stage directly: no chain holds it, so neither D66's reset with a backing nor
+- The sketch calls the stage directly: no chain holds it, so neither D67's reset with a backing nor
   D61's control entry was run over it, and neither `unit::frames` nor `q23_8` is patched into the
   library. The controlled form's `run_held` is written and measured (`measure 9`).
 - A chain as the loop stage and a `mix` exchanging channels were not built in the revised sketch

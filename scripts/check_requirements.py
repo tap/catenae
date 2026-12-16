@@ -10,7 +10,8 @@ A requirement is a `[REQUIREMENT]` of a StrictDoc document (requirements/*.sdoc)
 `UID: CAT-<AREA>-<nnn>`, a WHEN and a THEN. A test cites it with a marker in the comment
 directly above it, `// @relation(CAT-GAIN-001, scope=function)`, which StrictDoc reads. A test
 is any GoogleTest TEST, TEST_F, TEST_P, TYPED_TEST or TYPED_TEST_P under tests/, and each source
-of the compile-fail battery and the link tests (tests/compile_fail/*.cpp, tests/link/*.cpp),
+of the compile-fail battery and the link tests (tests/compile_fail/*.cpp, tests/link/*.cpp, and
+the outside project's, tests/consumer/compile_fail/*.cpp and tests/consumer/link/*.cpp),
 whose marker, of `scope=line`, stands in its opening comment: StrictDoc reads a `scope=file`
 marker only from a file's first comment line, which is the banner's.
 
@@ -41,7 +42,8 @@ TEST = re.compile(r"^\s*(TEST|TEST_F|TEST_P|TYPED_TEST|TYPED_TEST_P)\s*\(\s*(\w+
 FIELD = re.compile(r"^([A-Z][A-Z_]*):\s*(.*)$")
 
 # Where a test is a whole source file: its opening comment cites, and its name is its stem.
-FILE_TESTS = {"tests/compile_fail": "compile_fail", "tests/link": "link"}
+FILE_TESTS = {"tests/compile_fail": "compile_fail", "tests/link": "link",
+              "tests/consumer/compile_fail": "compile_fail", "tests/consumer/link": "link"}
 PAGES = "docs/contracts"
 DOCUMENTS = "requirements"
 REQUIRED_FIELDS = ("WHEN", "THEN")

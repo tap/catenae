@@ -36,7 +36,7 @@ CATENAE_BEGIN_NAMESPACE
 
 /// `Stage`, which a chain finds by the type `Name` (`channel_strip.stage<Name>()`).
 template <typename Name, typename Stage>
-class named : public detail::held_t<Stage> {
+class named : public held_t<Stage> {
     static_assert(is_stage<Stage>::value, "catenae: named<Name, Stage> names a stage");
 
   public:

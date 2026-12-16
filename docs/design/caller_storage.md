@@ -2,7 +2,8 @@
 
 # Storage the caller supplies, and a delay set at run time: its design
 
-**Status: decided on 2026-12-16, as D66, numbered when it lands; its work is the milestone CB,
+**Status: decided on 2026-12-16, as D67, numbered when it lands (D66 being CB's, the dynamics'
+breakout, which reached `main` first); its work is the milestone CL,
 whose row in `PLAN.md` lists its pull requests. It was revised the same day by the maintainer's
 choices on its audit (M17 to M25) and by every finding of that audit, its numbers measured again
 on its sketch. Nothing in the library has changed yet.** This is the design that answers the trial's T5 (`trial/README.md`): a

@@ -177,6 +177,11 @@ namespace {
         // and 1.6e-5 in float. Another maths library rounds tan otherwise, so each bound has room.
         EXPECT_LE(worst_row, is_double<sample> ? 4e-15 : 2e-6);
         EXPECT_LE(worst_output, is_double<sample> ? 1e-8 : 5e-4);
+#if !defined(CATENAE_TEST_EMULATED)
+        // The requirement's figures, each to its last digit.
+        EXPECT_NEAR(worst_row, is_double<sample> ? 8.7e-16 : 8.5e-8, is_double<sample> ? 0.05e-16 : 0.05e-8);
+        EXPECT_NEAR(worst_output, is_double<sample> ? 3.4e-12 : 1.6e-5, is_double<sample> ? 0.05e-12 : 0.05e-5);
+#endif
     }
 
     catenae::biquad_response cookbook_of(svf_response r) {
@@ -229,7 +234,9 @@ namespace {
             }
         }
         std::printf("the cookbook's eight: a row as a biquad is biquad_design's within %.2e\n", worst);
-        EXPECT_LE(worst, 1e-12); // measured 5.3e-16 on the hosted Linux leg
+        EXPECT_LE(worst, 1e-12);
+        // Not held to a digit: at double's rounding the hosts differ by their maths libraries,
+        // 5.3e-16 under Linux GCC and 5.8e-16 under AppleClang.
     }
 
     /// Lowers `worst` to the SNR in dB, on `in`, of the svf of a cookbook design against the
@@ -294,6 +301,13 @@ namespace {
         // Measured on the hosted Linux leg: 259.1 dB in double, 91.1 dB in float, where a float
         // biquad's coefficients at 0.01 of the rate are the looser side.
         EXPECT_GE(worst, is_double<sample> ? 220.0 : 70.0);
+#if !defined(CATENAE_TEST_EMULATED)
+        // The requirement's figure in float, to its last digit. Double's is not held to one: it
+        // is the two stages' rounding, 259.1 dB under Linux GCC and 259.2 dB under AppleClang.
+        if (!is_double<sample>) {
+            EXPECT_NEAR(worst, 91.1, 0.05);
+        }
+#endif
     }
 
     /// The gain in dB of a design at `f`, by a sine through its stage and a least-squares fit.
@@ -428,6 +442,20 @@ namespace {
                                made4<double>(spec<double>(svf_response::lowpass, 0.01, 1.0, 0.0, 0.0, 1.0)).rows()));
         EXPECT_FALSE(same_bytes(made4<double>(spec<double>(svf_response::lowpass, 0.01, 1.0, 0.0, 0.0, 0.9743)).rows(),
                                 made4<double>(spec<double>(svf_response::lowpass, 0.01, 1.0, 0.0, 0.0, 1.0)).rows()));
+#if !defined(CATENAE_TEST_EMULATED)
+        // The requirement's two resonances, each to its last digit: the same rows half a digit
+        // above it, others half a digit below.
+        EXPECT_TRUE(same_bytes(made2<double>(spec<double>(svf_response::lowpass, 0.01, 1.0, 0.0, 0.0, 0.986935)).rows(),
+                               made2<double>(spec<double>(svf_response::lowpass, 0.01, 1.0, 0.0, 0.0, 1.0)).rows()));
+        EXPECT_FALSE(
+            same_bytes(made2<double>(spec<double>(svf_response::lowpass, 0.01, 1.0, 0.0, 0.0, 0.986925)).rows(),
+                       made2<double>(spec<double>(svf_response::lowpass, 0.01, 1.0, 0.0, 0.0, 1.0)).rows()));
+        EXPECT_TRUE(same_bytes(made4<double>(spec<double>(svf_response::lowpass, 0.01, 1.0, 0.0, 0.0, 0.974375)).rows(),
+                               made4<double>(spec<double>(svf_response::lowpass, 0.01, 1.0, 0.0, 0.0, 1.0)).rows()));
+        EXPECT_FALSE(
+            same_bytes(made4<double>(spec<double>(svf_response::lowpass, 0.01, 1.0, 0.0, 0.0, 0.974365)).rows(),
+                       made4<double>(spec<double>(svf_response::lowpass, 0.01, 1.0, 0.0, 0.0, 1.0)).rows()));
+#endif
     }
 
     // The morph: at each stop the named response's mixes, between two their linear blend.
@@ -762,6 +790,14 @@ namespace {
         // rounding of a1 beside a damping as small as k a2 at the lowest corner.
         EXPECT_LE(worst, is_double<sample> ? 2e-9 : 0.03);
         EXPECT_LE(apart, is_double<sample> ? 1e-15 : 1e-6);
+#if !defined(CATENAE_TEST_EMULATED)
+        // The requirement's figures, each to its last digit: 1.73 % over its 8,982 float designs,
+        // and 5.0e-10 in double.
+        EXPECT_NEAR(worst, is_double<sample> ? 5.0e-10 : 1.73e-2, is_double<sample> ? 0.05e-10 : 0.005e-2);
+        if (!is_double<sample>) {
+            EXPECT_EQ(designs, 8982U);
+        }
+#endif
     }
 
     // A float design's row is the double design's.
@@ -801,6 +837,11 @@ namespace {
         // exp in float round otherwise, so each bound has room.
         EXPECT_LE(worst_g, 2e-6);
         EXPECT_LE(worst, 2e-6);
+#if !defined(CATENAE_TEST_EMULATED)
+        // The requirement's figures, each to its last digit.
+        EXPECT_NEAR(worst_g, 1.7e-7, 0.05e-7);
+        EXPECT_NEAR(worst, 6.9e-8, 0.05e-8);
+#endif
     }
 
     // A float design is made in float: the spec, the designer's request and the rows are
@@ -878,6 +919,15 @@ namespace {
         std::printf("%s: over %u designs the nominal latency is the phase's slope at its reference within %.1e\n",
                     is_double<sample> ? "double" : "float", static_cast<unsigned>(designs), worst);
         EXPECT_LE(worst, 2e-4);
+#if !defined(CATENAE_TEST_EMULATED)
+        // The requirement's figure, 2.2e-7, is float's to its last digit and bounds double's.
+        if (is_double<sample>) {
+            EXPECT_LE(worst, 2.25e-7);
+        }
+        else {
+            EXPECT_NEAR(worst, 2.2e-7, 0.05e-7);
+        }
+#endif
         // The card's step: 22.523 frames just before a morph's reference changes, 22.501 just after.
         EXPECT_NEAR(static_cast<double>(
                         made<sample>(spec<sample>(svf_response::morph, 0.01, butter, 0.0, 0.5)).latency().nominal),
@@ -989,6 +1039,11 @@ namespace {
         // dense search is the one that misses the band's edge.
         EXPECT_LE(under, 0.025 + margin);
         EXPECT_LE(over, 0.02 + margin);
+#if !defined(CATENAE_TEST_EMULATED)
+        // The requirement's figures, each to its last digit.
+        EXPECT_NEAR(under, 0.0192, 0.00005);
+        EXPECT_NEAR(over, 0.0047, 0.00005);
+#endif
         // A sharp band-pass, whose band lies between two of the grid's points: the points the
         // design knows and the band's edges find its deviation, which the grid alone would not.
         for (const double f : frequencies) {
@@ -1036,7 +1091,10 @@ namespace {
         }
         std::printf("a float design's latency against the double design's of the same numbers: within %.2e of it\n",
                     worst);
-        EXPECT_LE(worst, 5e-4); // measured 1.3e-5 on the hosted Linux leg
+        EXPECT_LE(worst, 5e-4);
+#if !defined(CATENAE_TEST_EMULATED)
+        EXPECT_NEAR(worst, 1.3e-5, 0.05e-5); // the requirement's figure, to its last digit
+#endif
         // A high-pass of four sections at 0.01: 145.887 frames both ways, and 59.039 of two.
         const auto f4 = made4<float>(spec<float>(svf_response::highpass, 0.01));
         const auto d4 = made4<double>(spec<double>(svf_response::highpass, 0.01));
@@ -1044,6 +1102,11 @@ namespace {
         EXPECT_NEAR(static_cast<double>(d4.latency().deviation), 145.887, 0.01);
         EXPECT_NEAR(static_cast<double>(made2<float>(spec<float>(svf_response::highpass, 0.01)).latency().deviation),
                     59.039, 0.01);
+#if !defined(CATENAE_TEST_EMULATED)
+        // The requirement's 145.887 frames both ways, to its last digit.
+        EXPECT_NEAR(static_cast<double>(f4.latency().deviation), 145.887, 0.0005);
+        EXPECT_NEAR(static_cast<double>(d4.latency().deviation), 145.887, 0.0005);
+#endif
     }
 
     template <typename S>
@@ -1124,6 +1187,11 @@ namespace {
         EXPECT_LE(most_practical, 1.75);
         EXPECT_GE(least_practical, 1.0);
         EXPECT_LE(most_exact, is_double<sample> ? 1.3 : 1.1);
+#if !defined(CATENAE_TEST_EMULATED)
+        // The requirement's figures, each to its last digit.
+        EXPECT_NEAR(most_practical, is_double<sample> ? 1.591 : 1.593, 0.0005);
+        EXPECT_NEAR(most_exact, is_double<sample> ? 1.169 : 1.028, 0.0005);
+#endif
     }
 
     // The exact tail holds with the thread's flush-to-zero on and with it off. At audit the
@@ -1418,6 +1486,12 @@ namespace {
         const std::vector<double> bounds = {static_cast<double>(catenae::svf_min_frequency<sample>),
                                             static_cast<double>(catenae::svf_max_frequency<sample>)};
 #endif
+        // The requirement's figures at the lowest and the highest bound, each to its last digit:
+        // in float the step's 0.00051 dB at worst and the tone's SNR, in double the SNR.
+        const std::array<double, 2> quoted_snr =
+            is_double<sample> ? std::array<double, 2>{274.3, 182.3} : std::array<double, 2>{122.1, 75.4};
+        double      settled_worst = 0.0;
+        std::size_t i             = 0;
         for (const double f : bounds) {
             const auto d = made<sample>(spec<sample>(svf_response::lowpass, f));
             // The corner the design was made at is the one its type holds.
@@ -1432,10 +1506,17 @@ namespace {
             std::printf("%s, a low-pass at %.5g of the rate: a step of 0, -40 and -80 dBFS settles within %.5f dB; a "
                         "tone at the corner is %.4f dB, its SNR %.1f dB\n",
                         is_double<sample> ? "double" : "float", at, settled, gain, snr);
-            EXPECT_LE(settled, is_double<sample> ? 1e-9 : 0.001);
-            EXPECT_NEAR(gain, -3.0103, is_double<sample> ? 1e-4 : 0.01);
+            EXPECT_LE(settled, is_double<sample> ? 1e-9 : 0.000515);
+            EXPECT_NEAR(gain, is_double<sample> ? -3.0103 : -3.01, is_double<sample> ? 0.00005 : 0.005);
             EXPECT_GE(snr, is_double<sample> ? 150.0 : 60.0);
+            EXPECT_NEAR(snr, quoted_snr[i], 0.05) << at;
+            settled_worst = std::max(settled_worst, settled);
+            ++i;
         }
+        if (!bounds.empty() && !is_double<sample>) {
+            EXPECT_NEAR(settled_worst, 0.00051, 0.000005);
+        }
+        static_cast<void>(quoted_snr);
     }
 
 } // namespace

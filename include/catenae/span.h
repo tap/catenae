@@ -142,7 +142,7 @@ class span {
     /// The `count` elements from `from`.
     constexpr span(pointer from, size_type count) noexcept
     : m_storage(from, count) {
-        detail::check_audit(Extent == dynamic_extent || count == Extent, check::index_out_of_range);
+        check_audit(Extent == dynamic_extent || count == Extent, check::index_out_of_range);
     }
 
     /// The elements from `from` up to `to`. A template, so that a count of 0 is a count
@@ -209,7 +209,7 @@ class span {
     template <std::size_t Count>
     constexpr span<T, Count> first() const noexcept {
         static_assert(Extent == dynamic_extent || Count <= Extent, "catenae: first<Count> beyond the extent");
-        detail::check_audit(Count <= size(), check::index_out_of_range);
+        check_audit(Count <= size(), check::index_out_of_range);
         return span<T, Count>(data(), Count);
     }
 
@@ -217,7 +217,7 @@ class span {
     template <std::size_t Count>
     constexpr span<T, Count> last() const noexcept {
         static_assert(Extent == dynamic_extent || Count <= Extent, "catenae: last<Count> beyond the extent");
-        detail::check_audit(Count <= size(), check::index_out_of_range);
+        check_audit(Count <= size(), check::index_out_of_range);
         return span<T, Count>(data() + (size() - Count), Count);
     }
 
@@ -227,28 +227,28 @@ class span {
         static_assert(Extent == dynamic_extent || Offset <= Extent, "catenae: subspan<Offset> beyond the extent");
         static_assert(Extent == dynamic_extent || Count == dynamic_extent || Count <= Extent - Offset,
                       "catenae: subspan<Offset, Count> beyond the extent");
-        detail::check_audit(Offset <= size() && (Count == dynamic_extent || Count <= size() - Offset),
-                            check::index_out_of_range);
+        check_audit(Offset <= size() && (Count == dynamic_extent || Count <= size() - Offset),
+                    check::index_out_of_range);
         return span<T, detail::subspan_extent<Extent, Offset, Count>::value>(
             data() + Offset, Count == dynamic_extent ? size() - Offset : Count);
     }
 
     /// The first `count` elements.
     constexpr span<T> first(size_type count) const noexcept {
-        detail::check_audit(count <= size(), check::index_out_of_range);
+        check_audit(count <= size(), check::index_out_of_range);
         return span<T>(data(), count);
     }
 
     /// The last `count` elements.
     constexpr span<T> last(size_type count) const noexcept {
-        detail::check_audit(count <= size(), check::index_out_of_range);
+        check_audit(count <= size(), check::index_out_of_range);
         return span<T>(data() + (size() - count), count);
     }
 
     /// `count` elements from `offset` (to the end when `count` is `dynamic_extent`).
     constexpr span<T> subspan(size_type offset, size_type count = dynamic_extent) const noexcept {
-        detail::check_audit(offset <= size() && (count == dynamic_extent || count <= size() - offset),
-                            check::index_out_of_range);
+        check_audit(offset <= size() && (count == dynamic_extent || count <= size() - offset),
+                    check::index_out_of_range);
         return span<T>(data() + offset, count == dynamic_extent ? size() - offset : count);
     }
 
@@ -269,19 +269,19 @@ class span {
 
     /// The element at `index`.
     constexpr reference operator[](size_type index) const noexcept {
-        detail::check_audit(index < size(), check::index_out_of_range);
+        check_audit(index < size(), check::index_out_of_range);
         return data()[index];
     }
 
     /// The first element.
     constexpr reference front() const noexcept {
-        detail::check_audit(!empty(), check::index_out_of_range);
+        check_audit(!empty(), check::index_out_of_range);
         return data()[0];
     }
 
     /// The last element.
     constexpr reference back() const noexcept {
-        detail::check_audit(!empty(), check::index_out_of_range);
+        check_audit(!empty(), check::index_out_of_range);
         return data()[size() - 1];
     }
 

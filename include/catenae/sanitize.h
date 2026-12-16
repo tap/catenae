@@ -34,34 +34,6 @@
 CATENAE_BEGIN_NAMESPACE
 
 
-namespace detail {
-
-    /// The bits of an IEEE 754 binary32 or binary64 value, and its exponent field and
-    /// magnitude within them.
-    template <typename S>
-    struct ieee_fields;
-
-    template <>
-    struct ieee_fields<float> {
-        using bits                        = std::uint32_t;
-        static constexpr bits k_exponent  = 0x7F800000u;
-        static constexpr bits k_magnitude = 0x7FFFFFFFu;
-    };
-
-    template <>
-    struct ieee_fields<double> {
-        using bits                        = std::uint64_t;
-        static constexpr bits k_exponent  = 0x7FF0000000000000u;
-        static constexpr bits k_magnitude = 0x7FFFFFFFFFFFFFFFu;
-    };
-
-    static_assert(sizeof(float) == 4 && sizeof(double) == 8 && std::numeric_limits<float>::is_iec559
-                      && std::numeric_limits<double>::is_iec559,
-                  "catenae: float and double are IEEE 754 binary32 and binary64");
-
-} // namespace detail
-
-
 /// Every NaN, infinity and subnormal of a `port<S, Ch>` replaced with zero.
 template <typename S, std::size_t Ch>
 class sanitize : public one_to_one_immediate {
@@ -99,9 +71,9 @@ class sanitize : public one_to_one_immediate {
     }
 
   private:
-    using bits_t                        = typename detail::ieee_fields<S>::bits;
-    static constexpr bits_t k_exponent  = detail::ieee_fields<S>::k_exponent;
-    static constexpr bits_t k_magnitude = detail::ieee_fields<S>::k_magnitude;
+    using bits_t                        = typename ieee_fields<S>::bits;
+    static constexpr bits_t k_exponent  = ieee_fields<S>::exponent;
+    static constexpr bits_t k_magnitude = ieee_fields<S>::magnitude;
 };
 
 

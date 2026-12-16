@@ -81,7 +81,7 @@ class table_view {
 
     /// The value at `i`; past the table is an audit check.
     constexpr const T& operator[](std::size_t i) const noexcept {
-        detail::check_audit(i < N, check::index_out_of_range);
+        check_audit(i < N, check::index_out_of_range);
         return m_values[i];
     }
 

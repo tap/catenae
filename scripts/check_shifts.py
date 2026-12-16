@@ -18,7 +18,7 @@ import sys
 import checks_common as common
 
 # The one helper's header, relative to the root: its own shifts are the raw ones it wraps.
-HELPERS: list[str] = ["include/catenae/detail/shift.h"]
+HELPERS: list[str] = ["include/catenae/shift.h"]
 
 SHIFT = ('binaryOperator(hasAnyOperatorName("<<", ">>", "<<=", ">>="), hasType(isSignedInteger()), '
          'isExpansionInFileMatching("{files}")).bind("raw_signed_shift")')

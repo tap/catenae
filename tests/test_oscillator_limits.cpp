@@ -189,6 +189,24 @@ namespace {
             worst                = std::max(worst, std::fabs(db(got) - db(formula)));
         }
         EXPECT_LT(worst, 0.001) << "dB from the formula, at the worst harmonic";
+        // The requirement's figures, to their last digit: the droop's error, the harmonics nearest
+        // 5, 10, 16 and 20 kHz, and the formula at those frequencies.
+        if (sizeof(sample) == sizeof(float)) {
+            EXPECT_NEAR(worst, 4.2e-9, 0.05e-9);
+        }
+        else {
+            EXPECT_NEAR(worst, 1.3e-11, 0.05e-11);
+        }
+        constexpr std::array<long, 4>   nearest  = {11, 22, 36, 45};
+        constexpr std::array<double, 4> harmonic = {-0.29, -1.18, -3.23, -5.17};
+        constexpr std::array<double, 4> hz       = {5000.0, 10000.0, 16000.0, 20000.0};
+        constexpr std::array<double, 4> formula  = {-0.31, -1.26, -3.30, -5.28};
+        for (std::size_t i = 0; i < nearest.size(); ++i) {
+            const double ideal = 2.0 / (k_pi * static_cast<double>(nearest[i]));
+            EXPECT_NEAR(db(mag[static_cast<std::size_t>(nearest[i] * k)] / ideal), harmonic[i], 0.005) << nearest[i];
+            const double at = hz[i] / 48000.0;
+            EXPECT_NEAR(db(std::pow(std::sin(k_pi * at) / (k_pi * at), 2.0)), formula[i], 0.005) << at;
+        }
         std::printf("[ measure ] %s: a saw's harmonics below 20 kHz, the droop within %.2e dB of sinc^2 at worst; "
                     "the harmonics nearest 5, 10, 16 and 20 kHz",
                     name_of<sample>(), worst);
@@ -197,9 +215,6 @@ namespace {
             std::printf(" %.2f", db(mag[static_cast<std::size_t>(m * k)] / ideal));
         }
         std::printf(" dB\n");
-        // The formula at the card's frequencies.
-        const double at16 = 16000.0 / 48000.0;
-        EXPECT_NEAR(db(std::pow(std::sin(k_pi * at16) / (k_pi * at16), 2.0)), -3.30, 0.005);
     }
 
 
@@ -306,6 +321,11 @@ namespace {
             }
             EXPECT_LE(most_fir, r.fir_limit) << r.what;
             EXPECT_LE(most_iir, r.iir_limit) << r.what;
+#if !defined(CATENAE_TEST_EMULATED)
+            if (r.shape == oscillator_shape::saw) {
+                EXPECT_NEAR(most_fir, 1.13, 0.005) << "the requirement's figure for a saw through down2, reached";
+            }
+#endif
             std::printf("[ measure ] %s: the chain at twice the rate, %d designs, a %s: largest %.4f into down2, "
                         "%.4f into iir_down2\n",
                         name_of<sample>(), designs, r.what, most_fir, most_iir);
@@ -429,11 +449,14 @@ namespace {
         double stage = 0.0; // the stage's sample against the clamp of the kernel's
         std::printf("[ measure ] %s: a synced sine, the largest sample before the clamp less 1, every frequency within",
                     name_of<sample>());
-        for (const double c : {0.125, 0.25, 0.5, 1.0}) {
+        for (const auto& quoted :
+             {std::array<double, 2>{0.125, 0.0085}, {0.25, 0.0337}, {0.5, 0.1288}, {1.0, 0.4480}}) {
+            const double c      = quoted[0];
             const double w      = k_pi * c;
             const double closed = std::sqrt(1.0 + w * w / 9.0) - 1.0;
-            double       any    = 0.0;
-            double       zero   = 0.0;
+            EXPECT_NEAR(closed, quoted[1], 0.00005) << "the requirement's figure, " << c;
+            double any  = 0.0;
+            double zero = 0.0;
             for (int direction = 0; direction < 2; ++direction) {
                 const double f = (direction == 0 ? 1.0 : -1.0) * (0.5 * c - 1.0 / 4294967296.0);
                 for (int i = 0; i < grid; ++i) {
@@ -465,6 +488,11 @@ namespace {
             if (c <= 0.5) {
                 EXPECT_LE(zero, 1e-12) << "a design of phase 0 within half of Nyquist, " << c;
             }
+#if !defined(CATENAE_TEST_EMULATED)
+            else {
+                EXPECT_NEAR(zero, 0.2928, 0.00005) << "the requirement's figure for a design of phase 0 at Nyquist";
+            }
+#endif
             std::printf(" %.3g of Nyquist %.4f, the grid %.4f, phase 0 %.4f (closed form %.4f);", c, reached, any, zero,
                         closed);
         }
@@ -527,6 +555,9 @@ namespace {
         std::printf("[ measure ] %s: a synced oscillator following a phasor, its largest difference %.3f of the "
                     "step's share of %g words\n",
                     name_of<sample>(), worst, words);
+#if !defined(CATENAE_TEST_EMULATED)
+        EXPECT_NEAR(worst, sizeof(sample) == sizeof(float) ? 0.982 : 1.155, 0.0005) << "the requirement's figure";
+#endif
     }
 
 } // namespace

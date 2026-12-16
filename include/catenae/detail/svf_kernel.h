@@ -38,9 +38,9 @@
 
 #include "catenae/check.h"
 #include "catenae/detail/iir_fixed.h"
-#include "catenae/detail/shift.h"
 #include "catenae/namespace.h"
 #include "catenae/sample_format.h"
+#include "catenae/shift.h"
 
 CATENAE_BEGIN_NAMESPACE
 

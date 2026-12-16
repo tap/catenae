@@ -79,7 +79,6 @@
 #include "catenae/compiler.h"
 #include "catenae/detail/bits.h"
 #include "catenae/detail/svf_kernel.h"
-#include "catenae/sanitize.h"
 #include "catenae/stage.h"
 #include "catenae/svf_controlled_design.h"
 #include "catenae/svf_design.h"
@@ -155,9 +154,9 @@ class svf : public one_to_one {
     /// Every frame through the sections, ramping when the design has changed.
     std::size_t run(state& st, workspace&, span<const value_type> in, span<value_type> out) const noexcept {
         if constexpr (detail::k_audit_level) {
-            detail::check_audit(out.size() >= in.size(), check::index_out_of_range);
+            check_audit(out.size() >= in.size(), check::index_out_of_range);
             if constexpr (!k_fixed) {
-                detail::check_audit(detail::flush_to_zero_as_stated<value_type>(), check::flush_to_zero);
+                check_audit(detail::flush_to_zero_as_stated<value_type>(), check::flush_to_zero);
             }
         }
         const std::size_t frames = in.size() / Ch;
@@ -256,7 +255,7 @@ class svf : public one_to_one {
             constexpr std::int64_t        most  = std::numeric_limits<value_type>::max();
             constexpr std::int64_t        least = std::numeric_limits<value_type>::min();
             constexpr std::int64_t        joint = detail::k_svf_joint_limit<state_type>;
-            state_type                    v     = detail::shift_left(static_cast<state_type>(x), below);
+            state_type                    v     = shift_left(static_cast<state_type>(x), below);
             detail::svf_sum_t<state_type> sum{};
             for (std::size_t s = 0; s < Sections; ++s) {
                 sum = detail::svf_frame(rows[s], derived[s], ic[s], v);
@@ -436,7 +435,7 @@ class svf<S, Ch, Sections, svf_control::frequency> : public one_to_one {
                     span<const control_type> frequency) const noexcept {
         const std::size_t frames = in.size() / Ch;
         if constexpr (detail::k_audit_level) {
-            detail::check_audit(frequency.size() >= frames, check::index_out_of_range);
+            check_audit(frequency.size() >= frames, check::index_out_of_range);
         }
         const control_type* const values = frequency.data();
         return frames_of(st, in, out, [values](std::size_t f) noexcept { return values[f]; });
@@ -476,10 +475,10 @@ class svf<S, Ch, Sections, svf_control::frequency> : public one_to_one {
     /// lowest; one below the lowest; one above the highest.
     static control_type clamped(control_type c, control_type low, control_type high) noexcept {
         if constexpr (!k_fixed) {
-            using fields = detail::ieee_fields<control_type>;
+            using fields = ieee_fields<control_type>;
             typename fields::bits bits;
             std::memcpy(&bits, &c, sizeof bits); // a bit cast (DEV-006)
-            if ((bits & fields::k_magnitude) > fields::k_exponent) {
+            if ((bits & fields::magnitude) > fields::exponent) {
                 return low;
             }
         }
@@ -531,8 +530,8 @@ class svf<S, Ch, Sections, svf_control::frequency> : public one_to_one {
     /// The factor with the state's frames of ramp left.
     static factor_type ramp_factor(const state& st) noexcept {
         if constexpr (k_fixed) {
-            return static_cast<factor_type>(
-                st.factor - detail::shift_right(st.factor_by * static_cast<std::int64_t>(st.remaining), 30));
+            return static_cast<factor_type>(st.factor
+                                            - shift_right(st.factor_by * static_cast<std::int64_t>(st.remaining), 30));
         }
         else {
             return st.remaining == 0 ? st.factor : st.factor - st.factor_by * static_cast<factor_type>(st.remaining);
@@ -548,7 +547,7 @@ class svf<S, Ch, Sections, svf_control::frequency> : public one_to_one {
             constexpr std::int64_t        most  = std::numeric_limits<value_type>::max();
             constexpr std::int64_t        least = std::numeric_limits<value_type>::min();
             constexpr std::int64_t        joint = detail::k_svf_joint_limit<state_type>;
-            state_type                    v     = detail::shift_left(static_cast<state_type>(x), below);
+            state_type                    v     = shift_left(static_cast<state_type>(x), below);
             detail::svf_sum_t<state_type> sum{};
             for (std::size_t s = 0; s < Sections; ++s) {
                 sum = detail::svf_frame(rows[s], derived[s], ic[s], v);
@@ -667,9 +666,9 @@ class svf<S, Ch, Sections, svf_control::frequency> : public one_to_one {
     template <typename Control>
     std::size_t frames_of(state& st, span<const value_type> in, span<value_type> out, Control control) const noexcept {
         if constexpr (detail::k_audit_level) {
-            detail::check_audit(out.size() >= in.size(), check::index_out_of_range);
+            check_audit(out.size() >= in.size(), check::index_out_of_range);
             if constexpr (!k_fixed) {
-                detail::check_audit(detail::flush_to_zero_as_stated<value_type>(), check::flush_to_zero);
+                check_audit(detail::flush_to_zero_as_stated<value_type>(), check::flush_to_zero);
             }
         }
         const std::size_t frames = in.size() / Ch;

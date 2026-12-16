@@ -30,6 +30,7 @@
 #include "catenae_test/check_trap.h"
 #include "catenae_test/harness.h"
 #include "detect_support.h"
+#include "ducking.h"
 #include "dynamics_tables.h"
 
 namespace {
@@ -522,6 +523,29 @@ namespace {
             run_over(example::deesser_t::from_spec(spec, catenae::biquad<float, 2>(example::deesser_highpass)).value(),
                      xf, 2, 3)));
     }
+
+    // @relation(CAT-COMPRESSOR-013, scope=function)
+    TEST(detect, TheDucksTableIsWhatFromSpecGives) {
+        // examples/ducking.h's duck: from from_spec() on the hosted Linux leg, bit for bit; within a
+        // float ulp wherever another libm rounds the double design otherwise.
+        const compressor_spec spec{-40.0, 8.0, 6.0, 480.0, 14400.0, 0.0};
+        const auto            c = compressor_design<float>::from_spec(spec);
+        ASSERT_TRUE(c.has_value());
+        const auto& ct = example::duck_design.numbers();
+        const auto& cm = c->numbers();
+        for (const auto& [table, made] : {std::pair<float, float>{ct.threshold, cm.threshold},
+                                          {ct.half_knee, cm.half_knee},
+                                          {ct.above, cm.above},
+                                          {ct.knee_scale, cm.knee_scale},
+                                          {ct.makeup, cm.makeup},
+                                          {ct.attack, cm.attack},
+                                          {ct.attack_complement, cm.attack_complement},
+                                          {ct.release, cm.release},
+                                          {ct.release_complement, cm.release_complement}}) {
+            EXPECT_TRUE(within_ulps(made, table, 1)) << table << " " << made;
+        }
+    }
+
 
     template <typename T>
     class detect_agc_formats : public ::testing::Test {};

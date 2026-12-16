@@ -207,13 +207,13 @@ class iir_thirdband {
     std::size_t run(state& st, workspace&, span<const value_type> in, span<value_type> out) const noexcept {
         const std::size_t frames = in.size() / Ch;
         if constexpr (detail::k_audit_level) {
-            detail::check_audit(out.size() >= outputs_for(st, frames) * Ch, check::index_out_of_range);
-            detail::check_audit(st.dphase < k_down, check::invariant);
+            check_audit(out.size() >= outputs_for(st, frames) * Ch, check::index_out_of_range);
+            check_audit(st.dphase < k_down, check::invariant);
             for (std::size_t r = 0; r < 3; ++r) {
-                detail::check_audit(st.at[r] == 0 || st.at[r] < k_ring[r], check::invariant);
+                check_audit(st.at[r] == 0 || st.at[r] < k_ring[r], check::invariant);
             }
             if constexpr (!k_fixed) {
-                detail::check_audit(detail::flush_to_zero_as_stated<value_type>(), check::flush_to_zero);
+                check_audit(detail::flush_to_zero_as_stated<value_type>(), check::flush_to_zero);
             }
         }
         if constexpr (k_is_decimator) {

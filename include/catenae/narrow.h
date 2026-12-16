@@ -67,8 +67,8 @@ constexpr To narrow(From from) noexcept {
     else {
         const auto to = static_cast<To>(from);
         // Same value, and same sign: the round trip and the comparison with zero.
-        detail::check_audit(static_cast<From>(to) == from && detail::is_negative(to) == detail::is_negative(from),
-                            check::invariant);
+        check_audit(static_cast<From>(to) == from && detail::is_negative(to) == detail::is_negative(from),
+                    check::invariant);
         return to;
     }
 }

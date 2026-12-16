@@ -120,7 +120,7 @@ constexpr ratio operator+(ratio a, ratio b) noexcept {
 
 /// a - b, reduced; it must not be below zero.
 constexpr ratio operator-(ratio a, ratio b) noexcept {
-    detail::check_audit(!(a < b), check::invariant);
+    check_audit(!(a < b), check::invariant);
     return detail::reduce64(std::uint64_t{a.up} * b.down - std::uint64_t{b.up} * a.down,
                             std::uint64_t{a.down} * b.down);
 }

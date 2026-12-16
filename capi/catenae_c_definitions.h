@@ -295,6 +295,67 @@ namespace catenae_c_detail {
         return CATENAE_C_OK;
     }
 
+    /// A chain whose stage takes a key: process's checks, then the key's, then each control's, then
+    /// the entry's call. A key whose count is not the call's frames times its values a frame is
+    /// CATENAE_C_KEY_LENGTH, a null pointer with values CATENAE_C_NULL.
+    template <typename E, std::size_t KeyValues, typename K, typename... Controls>
+    catenae_c_status process_keyed(const void* configuration_p, std::size_t configuration_size, void* state_p,
+                                   std::size_t state_size, void* workspace_p, std::size_t workspace_size,
+                                   const void* in, std::size_t in_values, void* out, std::size_t out_values,
+                                   std::size_t* written, const K* key, std::size_t key_values,
+                                   const Controls&... controls) noexcept {
+        using T                          = typename E::type;
+        using in_value                   = typename T::input_port::value_type;
+        using out_value                  = typename T::output_port::value_type;
+        constexpr std::size_t     in_ch  = T::input_port::values_per_frame;
+        constexpr std::size_t     out_ch = T::output_port::values_per_frame;
+        const T*                  c      = nullptr;
+        catenae::state_of<T>*     st     = nullptr;
+        catenae::workspace_of<T>* ws     = nullptr;
+        catenae_c_status          r      = configuration(configuration_p, configuration_size, c);
+        if (r == CATENAE_C_OK) {
+            r = storage(state_p, state_size, st);
+        }
+        if (r == CATENAE_C_OK) {
+            r = storage(workspace_p, workspace_size, ws);
+        }
+        if (r != CATENAE_C_OK) {
+            return r;
+        }
+        if ((in == nullptr && in_values != 0) || (out == nullptr && out_values != 0) || written == nullptr
+            || (key == nullptr && key_values != 0)) {
+            return CATENAE_C_NULL;
+        }
+        if (in_values % in_ch != 0) {
+            return CATENAE_C_NOT_WHOLE_FRAMES;
+        }
+        const std::size_t frames = in_values / in_ch;
+        if (key_values != frames * KeyValues) {
+            return CATENAE_C_KEY_LENGTH;
+        }
+        r = controls_checked(frames, controls...);
+        if (r != CATENAE_C_OK) {
+            return r;
+        }
+        if (out_values / out_ch < c->outputs_for(*st, frames)) {
+            return CATENAE_C_OUTPUT_TOO_SMALL;
+        }
+        const catenae::span<const in_value> in_view(static_cast<const in_value*>(in), in_values);
+        const catenae::span<out_value>      out_view(static_cast<out_value*>(out), out_values);
+        *written = E::call(*c, *st, *ws, in_view, out_view, key, key_values, controls...) * out_ch;
+        return CATENAE_C_OK;
+    }
+
+    /// Whether a keyed entry's key is its manifest row's: the key port of the stage it enters.
+    template <typename E, typename Key, std::size_t KeyValues>
+    constexpr bool key_row() noexcept {
+        using port = typename E::key_stage::key_port;
+        static_assert(std::is_same<c_value_t<typename port::value_type>, Key>::value,
+                      "catenae_c: a key's type is its manifest row's");
+        static_assert(port::values_per_frame == KeyValues, "catenae_c: a key's values a frame are its manifest row's");
+        return true;
+    }
+
     /// Whether a chain entry's types and sizes are its manifest row's.
     template <typename E, typename In, std::size_t InValues, typename Out, std::size_t OutValues, std::size_t Ccap,
               std::size_t Calign, std::size_t Scap, std::size_t Salign, std::size_t Wcap, std::size_t Walign>
@@ -542,6 +603,43 @@ namespace catenae_c_detail {
             out_values, written, CATENAE_C_UNWRAP control_args);                                                       \
     }
 
+/// The functions of one row of a chain whose stage takes a key: an X row's, its process taking the
+/// key and then each control.
+#define CATENAE_C_DEFINE_KEYED(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign, wcap, walign,     \
+                               share, key_type, key_vpf, inputs, input_args)                                           \
+    static_assert(catenae_c_detail::chain_row<catenae_c_types::name, in_type, in_vpf, out_type, out_vpf, ccap, calign, \
+                                              scap, salign, wcap, walign>(),                                           \
+                  #name);                                                                                              \
+    static_assert(catenae_c_detail::key_row<catenae_c_types::name, key_type, key_vpf>(), #name);                       \
+    static_assert(std::is_same<catenae::workspace_of<catenae_c_types::name::type>,                                     \
+                               catenae::workspace_of<catenae_c_types::share::type>>::value,                            \
+                  "catenae_c: " #name " shares a workspace only with an entry of its workspace type");                 \
+    void catenae_c_##name##_layout(catenae_c_layout* layout) {                                                         \
+        catenae_c_detail::chain_layout<catenae_c_types::name>(layout);                                                 \
+    }                                                                                                                  \
+    catenae_c_status catenae_c_##name##_configuration_copy(void* dst, size_t dst_size) {                               \
+        return catenae_c_detail::configuration_copy<catenae_c_types::name>(dst, dst_size);                             \
+    }                                                                                                                  \
+    catenae_c_status catenae_c_##name##_init(const void* configuration, size_t configuration_size, void* state,        \
+                                             size_t state_size) {                                                      \
+        return catenae_c_detail::chain_init<catenae_c_types::name>(configuration, configuration_size, state,           \
+                                                                   state_size);                                        \
+    }                                                                                                                  \
+    catenae_c_status catenae_c_##name##_outputs_for(const void* configuration, size_t configuration_size,              \
+                                                    const void* state, size_t state_size, size_t frames,               \
+                                                    size_t* outputs) {                                                 \
+        return catenae_c_detail::outputs_for<catenae_c_types::name>(configuration, configuration_size, state,          \
+                                                                    state_size, frames, outputs);                      \
+    }                                                                                                                  \
+    catenae_c_status catenae_c_##name##_process(const void* configuration, size_t configuration_size, void* state,     \
+                                                size_t state_size, void* workspace, size_t workspace_size,             \
+                                                const in_type* in, size_t in_values, out_type* out, size_t out_values, \
+                                                size_t* written, CATENAE_C_UNWRAP inputs) {                            \
+        return catenae_c_detail::process_keyed<catenae_c_types::name, key_vpf>(                                        \
+            configuration, configuration_size, state, state_size, workspace, workspace_size, in, in_values, out,       \
+            out_values, written, CATENAE_C_UNWRAP input_args);                                                         \
+    }
+
 /// The functions of one junction row, and the checks that its entry is the row's.
 #define CATENAE_C_DEFINE_JUNCTION(name, value_type, vpf, ccap, calign, scap, salign, rcap, ralign)                     \
     static_assert(catenae_c_detail::junction_row<catenae_c_types::name, value_type, vpf, ccap, calign, scap, salign,   \
@@ -629,6 +727,6 @@ namespace catenae_c_detail {
 /// Every row of a notebook's section.
 #define CATENAE_C_DEFINE_SECTION(section)                                                                              \
     section(CATENAE_C_DEFINE_CHAIN, CATENAE_C_DEFINE_JUNCTION, CATENAE_C_DEFINE_MAKER, CATENAE_C_DEFINE_DESIGN,        \
-            CATENAE_C_DEFINE_SETTER, CATENAE_C_DEFINE_READER, CATENAE_C_DEFINE_CONTROLLED)
+            CATENAE_C_DEFINE_SETTER, CATENAE_C_DEFINE_READER, CATENAE_C_DEFINE_CONTROLLED, CATENAE_C_DEFINE_KEYED)
 
 #endif // CATENAE_CAPI_CATENAE_C_DEFINITIONS_H

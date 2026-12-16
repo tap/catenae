@@ -107,19 +107,19 @@ class [[nodiscard]] expected {
 
     /// The value; a check in every build when there is none.
     constexpr const T& value() const& noexcept {
-        detail::check_always(m_has_value, check::expected_empty);
+        check_always(m_has_value, check::expected_empty);
         return m_value;
     }
 
     /// The value; a check in every build when there is none.
     constexpr T& value() & noexcept {
-        detail::check_always(m_has_value, check::expected_empty);
+        check_always(m_has_value, check::expected_empty);
         return m_value;
     }
 
     /// A copy of the value, from an expected about to end, so nothing refers into it.
     constexpr T value() && noexcept {
-        detail::check_always(m_has_value, check::expected_empty);
+        check_always(m_has_value, check::expected_empty);
         return m_value;
     }
 
@@ -135,7 +135,7 @@ class [[nodiscard]] expected {
 
     /// A copy of the value, as value() of an expected about to end.
     constexpr T operator*() && noexcept {
-        detail::check_always(m_has_value, check::expected_empty);
+        check_always(m_has_value, check::expected_empty);
         return m_value;
     }
 
@@ -151,13 +151,13 @@ class [[nodiscard]] expected {
 
     /// Why there is no value; a check in every build when there is one.
     constexpr const E& error() const& noexcept {
-        detail::check_always(!m_has_value, check::expected_not_error);
+        check_always(!m_has_value, check::expected_not_error);
         return m_error;
     }
 
     /// A copy of why there is no value, from an expected about to end.
     constexpr E error() && noexcept {
-        detail::check_always(!m_has_value, check::expected_not_error);
+        check_always(!m_has_value, check::expected_not_error);
         return m_error;
     }
 

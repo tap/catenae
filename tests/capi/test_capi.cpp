@@ -31,6 +31,7 @@
 #include "catenae/svf_design.h"
 #include "catenae_c.h"
 #include "channel_strip.h"
+#include "ducking.h"
 #include "leveling.h"
 #include "lfo_sweep.h"
 #include "test_signals.h"
@@ -99,8 +100,12 @@ namespace {
 #define CATENAE_C_TEST_CONTROLLED(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign, wcap, walign,  \
                                   share, controls, control_args)                                                       \
     CATENAE_C_TEST_CHAIN(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign, wcap, walign, share)
+#define CATENAE_C_TEST_KEYED(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign, wcap, walign,       \
+                             share, key_type, key_vpf, inputs, input_args)                                             \
+    CATENAE_C_TEST_CHAIN(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign, wcap, walign, share)
         CATENAE_C_MANIFEST(CATENAE_C_TEST_CHAIN, CATENAE_C_TEST_JUNCTION, CATENAE_C_SKIP, CATENAE_C_TEST_DESIGN,
-                           CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_TEST_CONTROLLED)
+                           CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_TEST_CONTROLLED, CATENAE_C_TEST_KEYED)
+#undef CATENAE_C_TEST_KEYED
 #undef CATENAE_C_TEST_CONTROLLED
 #undef CATENAE_C_TEST_CHAIN
 #undef CATENAE_C_TEST_JUNCTION
@@ -127,7 +132,7 @@ namespace {
 #define CATENAE_C_NAMES_READER(name, reader, value_type, count) v.push_back("catenae_c_" #name "_" #reader);
         CATENAE_C_MANIFEST(CATENAE_C_NAMES_CHAIN, CATENAE_C_NAMES_JUNCTION, CATENAE_C_NAMES_MAKER,
                            CATENAE_C_NAMES_DESIGN, CATENAE_C_NAMES_SETTER, CATENAE_C_NAMES_READER,
-                           CATENAE_C_NAMES_CHAIN)
+                           CATENAE_C_NAMES_CHAIN, CATENAE_C_NAMES_CHAIN)
 #undef CATENAE_C_NAMES_CHAIN
 #undef CATENAE_C_NAMES_JUNCTION
 #undef CATENAE_C_NAMES_MAKER
@@ -149,10 +154,10 @@ namespace {
         std::size_t        rows    = 0;
         while (std::getline(lines, line)) {
             ++rows;
-            entries +=
-                line.rfind("chain ", 0) == 0 || line.rfind("junction ", 0) == 0 || line.rfind("controlled ", 0) == 0
-                    ? 1u
-                    : 0u;
+            entries += line.rfind("chain ", 0) == 0 || line.rfind("junction ", 0) == 0
+                               || line.rfind("controlled ", 0) == 0 || line.rfind("keyed ", 0) == 0
+                           ? 1u
+                           : 0u;
         }
         EXPECT_EQ(catenae_c_entries(), entries);
         EXPECT_GT(rows, entries);
@@ -277,6 +282,28 @@ namespace {
         }
     };
 
+    /// The example's music bus, whose stage takes the voice as its key, its storage the layout's.
+    struct ducking_memory {
+        catenae_c_layout         l{};
+        std::unique_ptr<storage> configuration;
+        std::unique_ptr<storage> state;
+        std::unique_ptr<storage> workspace;
+
+        ducking_memory() {
+            catenae_c_ducking_layout(&l);
+            configuration = std::make_unique<storage>(l.configuration_size, l.configuration_align);
+            state         = std::make_unique<storage>(l.state_size, l.state_align);
+            workspace     = std::make_unique<storage>(l.workspace_size, l.workspace_align);
+        }
+
+        catenae_c_status process(const float* in, std::size_t in_values, float* out, std::size_t out_values,
+                                 std::size_t* written, const float* key, std::size_t key_values) {
+            return catenae_c_ducking_process(configuration->get(), l.configuration_size, state->get(), l.state_size,
+                                             workspace->get(), l.workspace_size, in, in_values, out, out_values,
+                                             written, key, key_values);
+        }
+    };
+
     /// The thread flushing subnormals as the build states, and as it was again when the scope ends.
     struct flushing_as_built {
         int was = catenae_c_set_flush_to_zero(CATENAE_FLUSH_TO_ZERO ? 1 : 0);
@@ -358,6 +385,83 @@ namespace {
                       CATENAE_C_OK);
             ASSERT_EQ(written, got.size());
             ASSERT_EQ(std::memcmp(got.data(), want.data(), got.size() * sizeof(float)), 0) << call;
+        }
+    }
+
+    // A key whose count is not the call's frames times its values a frame is CATENAE_C_KEY_LENGTH,
+    // and a null key with values CATENAE_C_NULL, before the chain is called: the C++ boundary's
+    // check of a key's length is never reached from C.
+    //
+    // @relation(CAT-CAPI-001, CAT-CAPI-005, scope=function)
+    TEST(capi, AKeyThatIsNotTheCallsFramesIsAStatus) {
+        const flushing_as_built flushing;
+        EXPECT_EQ(CATENAE_C_KEY_LENGTH, 11);
+        EXPECT_EQ(catenae_c_ducking_key_values_per_frame, 1);
+        ducking_memory m;
+        const auto&    l = m.l;
+        ASSERT_EQ(catenae_c_ducking_configuration_copy(m.configuration->get(), l.configuration_size), CATENAE_C_OK);
+        ASSERT_EQ(catenae_c_ducking_init(m.configuration->get(), l.configuration_size, m.state->get(), l.state_size),
+                  CATENAE_C_OK);
+        std::array<float, 2 * 64> in{};
+        std::array<float, 2 * 64> out{};
+        std::array<float, 128>    key{};
+        std::size_t               written = 99;
+        EXPECT_EQ(m.process(in.data(), in.size(), out.data(), out.size(), &written, key.data(), 63),
+                  CATENAE_C_KEY_LENGTH);
+        EXPECT_EQ(m.process(in.data(), in.size(), out.data(), out.size(), &written, key.data(), 128),
+                  CATENAE_C_KEY_LENGTH); // the music's values, not the key's
+        EXPECT_EQ(m.process(in.data(), in.size(), out.data(), out.size(), &written, nullptr, 64), CATENAE_C_NULL);
+        EXPECT_EQ(written, 99u);
+        EXPECT_EQ(m.process(in.data(), 0, out.data(), out.size(), &written, nullptr, 0), CATENAE_C_OK);
+        EXPECT_EQ(written, 0u);
+        EXPECT_EQ(m.process(in.data(), in.size(), out.data(), out.size(), &written, key.data(), 64), CATENAE_C_OK);
+        EXPECT_EQ(written, out.size());
+    }
+
+    // A keyed entry is the example's chain given the same key, bit for bit; and one made from the
+    // example's spec is the example's.
+    //
+    // @relation(CAT-CAPI-006, scope=function)
+    TEST(capi, AKeyedEntryIsItsChainBitForBit) {
+        const flushing_as_built flushing;
+        ducking_memory          shipped;
+        ducking_memory          made;
+        const auto&             l = shipped.l;
+        ASSERT_EQ(catenae_c_ducking_configuration_copy(shipped.configuration->get(), l.configuration_size),
+                  CATENAE_C_OK);
+        ASSERT_EQ(catenae_c_ducking_make(made.configuration->get(), l.configuration_size, -40.0, 8.0, 6.0, 480.0,
+                                         14400.0, 0.0),
+                  CATENAE_C_OK);
+        for (ducking_memory* m : {&shipped, &made}) {
+            ASSERT_EQ(
+                catenae_c_ducking_init(m->configuration->get(), l.configuration_size, m->state->get(), l.state_size),
+                CATENAE_C_OK);
+        }
+        const auto bus = example::music_bus;
+        auto       mem = std::make_unique<catenae::memory_of<decltype(bus)>>();
+        bus.reset(mem->state);
+        std::uint32_t seed = 21;
+        for (int call = 0; call < 64; ++call) {
+            std::vector<float> in(2 * 64);
+            std::vector<float> key(64);
+            for (float& v : in) {
+                seed = seed * 1664525u + 1013904223u;
+                v    = static_cast<float>(seed >> 8) / 33554432.0f - 0.25f;
+            }
+            for (float& v : key) {
+                seed = seed * 1664525u + 1013904223u;
+                v    = (call / 16) % 2 == 0 ? static_cast<float>(seed >> 8) / 16777216.0f - 0.5f : 0.0f;
+            }
+            std::vector<float> want(in.size());
+            ASSERT_EQ(bus.process(*mem, in, want, catenae::key<example::ducker_t>(key)), 64u);
+            for (ducking_memory* m : {&shipped, &made}) {
+                std::vector<float> got(in.size());
+                std::size_t        written = 0;
+                ASSERT_EQ(m->process(in.data(), in.size(), got.data(), got.size(), &written, key.data(), key.size()),
+                          CATENAE_C_OK);
+                ASSERT_EQ(written, got.size());
+                ASSERT_EQ(std::memcmp(got.data(), want.data(), got.size() * sizeof(float)), 0) << call;
+            }
         }
     }
 
@@ -873,6 +977,31 @@ namespace {
         }
     };
 
+    /// A keyed entry's process as a chain entry's: its key filled for the call's frames times its
+    /// values a frame, then its controls, each from a sequence of its own.
+    template <std::size_t InValues, std::size_t KeyValues, typename Sig, Sig F>
+    struct with_key;
+
+    template <std::size_t InValues, std::size_t KeyValues, typename In, typename Out, typename K, typename... Rest,
+              catenae_c_status (*F)(const void*, std::size_t, void*, std::size_t, void*, std::size_t, const In*,
+                                    std::size_t, Out*, std::size_t, std::size_t*, const K*, std::size_t, Rest...)>
+    struct with_key<InValues, KeyValues,
+                    catenae_c_status (*)(const void*, std::size_t, void*, std::size_t, void*, std::size_t, const In*,
+                                         std::size_t, Out*, std::size_t, std::size_t*, const K*, std::size_t, Rest...),
+                    F> {
+        static catenae_c_status call(const void* c, std::size_t cs, void* s, std::size_t ss, void* w, std::size_t ws,
+                                     const In* in, std::size_t in_values, Out* out, std::size_t out_values,
+                                     std::size_t* written) {
+            std::uint32_t     seed   = 13;
+            const std::size_t frames = in_values / InValues;
+            std::vector<K>    key(frames * KeyValues);
+            fill(key, seed);
+            const K* const at = key.data();
+            return control_values<Rest...>::apply(frames, seed, F, c, cs, s, ss, w, ws, in, in_values, out, out_values,
+                                                  written, at, key.size());
+        }
+    };
+
     template <typename V>
     struct junction_entry {
         void (*layout)(catenae_c_layout*);
@@ -964,17 +1093,27 @@ namespace {
             catenae_c_##name##_outputs_for,                                                                            \
             with_controls<in_vpf, decltype(&catenae_c_##name##_process), &catenae_c_##name##_process>::call},          \
         held[#name]);
+#define CATENAE_C_TEST_RUN_KEYED(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign, wcap, walign,   \
+                                 share, key_type, key_vpf, inputs, input_args)                                         \
+    run_chain<in_type, in_vpf, out_type, out_vpf>(                                                                     \
+        #name,                                                                                                         \
+        chain_entry<in_type, out_type>{                                                                                \
+            catenae_c_##name##_layout, catenae_c_##name##_configuration_copy, catenae_c_##name##_init,                 \
+            catenae_c_##name##_outputs_for,                                                                            \
+            with_key<in_vpf, key_vpf, decltype(&catenae_c_##name##_process), &catenae_c_##name##_process>::call},      \
+        held[#name]);
         CATENAE_C_MANIFEST(CATENAE_C_TEST_RUN_CHAIN, CATENAE_C_TEST_RUN_JUNCTION, CATENAE_C_SKIP, CATENAE_C_SKIP,
-                           CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_TEST_RUN_CONTROLLED)
+                           CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_TEST_RUN_CONTROLLED, CATENAE_C_TEST_RUN_KEYED)
         std::size_t rows = 0;
         CATENAE_C_MANIFEST(CATENAE_C_TEST_COUNT, CATENAE_C_TEST_COUNT, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP,
-                           CATENAE_C_SKIP, CATENAE_C_TEST_COUNT)
+                           CATENAE_C_SKIP, CATENAE_C_TEST_COUNT, CATENAE_C_TEST_COUNT)
         EXPECT_EQ(held.size(), rows); // each entry's name its own
         CATENAE_C_MANIFEST(CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP,
-                           CATENAE_C_TEST_READ, CATENAE_C_SKIP)
+                           CATENAE_C_TEST_READ, CATENAE_C_SKIP, CATENAE_C_SKIP)
 #undef CATENAE_C_TEST_RUN_CHAIN
 #undef CATENAE_C_TEST_RUN_JUNCTION
 #undef CATENAE_C_TEST_RUN_CONTROLLED
+#undef CATENAE_C_TEST_RUN_KEYED
 #undef CATENAE_C_TEST_COUNT
 #undef CATENAE_C_TEST_READ
     }

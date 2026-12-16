@@ -474,6 +474,7 @@ add_subdirectory(layout)
 
 # --- The size and stack probes -----------------------------------------------------------
 function(catenae_add_probe set source)
+    set_property(GLOBAL APPEND PROPERTY CATENAE_PROBES ${set})
     set(_size catenae_probe_${set})
     add_executable(${_size} ${source})
     target_compile_definitions(${_size} PRIVATE CATENAE_PROBE_STACK=0)
@@ -555,7 +556,10 @@ catenae_add_probe(svf_control probe/svf_control_probe.cpp)
 # D62's: a voice, a synced saw under a frequency control from a phasor, and a free pulse, in
 # float, their designs constants.
 catenae_add_probe(oscillator probe/oscillator_probe.cpp)
-foreach(_probe IN ITEMS rational iir bridge iir_thirdband svf_float_designer svf svf_control)
+# D65's: examples/ducking.h's voice, de-essed through a high-pass, and the music ducked by it, its
+# key, in float, their designs the example's tables.
+catenae_add_probe(key probe/key_probe.cpp)
+foreach(_probe IN ITEMS rational iir bridge iir_thirdband svf_float_designer svf svf_control key)
     target_include_directories(catenae_probe_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
     target_include_directories(catenae_stack_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
     target_link_libraries(catenae_probe_${_probe} PRIVATE catenae::trap_handler) # as the workloads above
@@ -574,7 +578,7 @@ foreach(_probe IN ITEMS catenae_probe_strip catenae_stack_strip catenae_probe_re
     target_include_directories(${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
 endforeach()
 
-# --- The link-stage gate (D36) -----------------------------------------------------------
+# --- The link-stage gates (D36, D22) -----------------------------------------------------
 # The gate is scripts/link_gate.py over a named probe image, one per float stage family: C1's,
 # catenae_probe_c1, and C2's, catenae_probe_c2, each of which must pass on every Arm leg. The gate also proves
 # itself on two fixtures on every Arm leg: an image of float arithmetic passes,
@@ -674,6 +678,9 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
     add_test(NAME link_gate.SvfControlImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_svf_control>)
+    add_test(NAME link_gate.KeyImageHasNoSoftwareDouble
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
+                     $<TARGET_FILE:catenae_probe_key>)
     # CAT-OSCILLATOR-017: a float voice whose designs are constants links no software double; an
     # oscillator whose design is made at run time links what realises its frequency, where double
     # is software.
@@ -698,6 +705,22 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
                  COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                          $<TARGET_FILE:catenae_probe_fft_set>)
     endif()
+    # The second gate, no heap: no object of the compiled core and no probe's translation unit
+    # references an allocator, read from the symbols each leaves undefined (scripts/link_gate.py
+    # --allocators). The strawman of the guide's "Where memory lives", the strip as a desktop
+    # program writes it, one object on the heap, is the gate's own proof: it must be refused.
+    get_property(_probes GLOBAL PROPERTY CATENAE_PROBES)
+    list(REMOVE_ITEM _probes strip_object)
+    set(_probe_objects)
+    foreach(_probe IN LISTS _probes)
+        list(APPEND _probe_objects $<TARGET_OBJECTS:catenae_probe_${_probe}>)
+    endforeach()
+    add_test(NAME link_gate.CoreAndProbesReferenceNoAllocator
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py --allocators
+                     --nm ${CMAKE_NM} $<TARGET_FILE:catenae> $<TARGET_OBJECTS:catenae_trap_handler> ${_probe_objects})
+    add_test(NAME link_gate.TheHeapStrawmanIsRefused
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py --allocators --expect-refusal
+                     --nm ${CMAKE_NM} $<TARGET_OBJECTS:catenae_probe_strip_object>)
     if(CATENAE_HARDWARE_DOUBLE)
         add_test(NAME link_gate.HardwareDoubleIsInvisible
                  COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py

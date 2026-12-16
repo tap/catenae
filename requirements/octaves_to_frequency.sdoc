@@ -19,7 +19,7 @@ TITLE: Q7.24
 KIND: Promise
 WHEN: ``octaves_to_frequency<q7_24>`` reads an o in Q7.24.
 THEN: >>>
-It writes ``exp2_q31(o)`` (``detail/log_domain.h``), a frequency in q31: within 16 of q31's last
+It writes ``exp2_q31(o)`` (``log_domain.h``), a frequency in q31: within 16 of q31's last
 bit of 2^o over every word of the 34 octaves below Nyquist; 2^30, a quarter of the rate, at
 -1 octave; 1 at -31 and -32 octaves and 0 below; and q31's largest word, one step below Nyquist,
 at 0 octaves and above.

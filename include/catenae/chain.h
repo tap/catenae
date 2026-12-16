@@ -1074,16 +1074,16 @@ class chain_body {
     [[nodiscard]] std::size_t process(state& st, workspace& ws, in_view_t in, out_view_t out,
                                       const Cs&... cs) const noexcept {
         if constexpr (!k_has_controls && sizeof...(Cs) == 0) {
-            detail::check_always(in_views::whole(in), check::input_not_whole_frames);
+            check_always(in_views::whole(in), check::input_not_whole_frames);
             const std::size_t frames = in_views::frames(in);
-            detail::check_always(out_views::frames(out) >= outputs_for(st, frames), check::output_too_small);
+            check_always(out_views::frames(out) >= outputs_for(st, frames), check::output_too_small);
             return enter(st, ws, in, out, frames);
         }
         else if constexpr (accepts<dynamic_extent, Cs...>()) {
-            detail::check_always(in_views::whole(in), check::input_not_whole_frames);
+            check_always(in_views::whole(in), check::input_not_whole_frames);
             const std::size_t frames = in_views::frames(in);
             (check_length<Cs>(cs, frames), ...);
-            detail::check_always(out_views::frames(out) >= outputs_for(st, frames), check::output_too_small);
+            check_always(out_views::frames(out) >= outputs_for(st, frames), check::output_too_small);
             return enter_with(st, ws, in, out, frames, cs...);
         }
         else {
@@ -1204,7 +1204,7 @@ class chain_body {
     /// segmented stage fills). It is finished when flush_remaining is 0.
     [[nodiscard]] std::size_t flush(state& st, workspace& ws, out_view_t out,
                                     tail which = tail::practical) const noexcept {
-        detail::check_always(out_views::frames(out) >= max_outputs_for(1), check::flush_output_too_small);
+        check_always(out_views::frames(out) >= max_outputs_for(1), check::flush_output_too_small);
         return drain(st, ws, out, which);
     }
 
@@ -1305,7 +1305,7 @@ class chain_body {
         if constexpr (!k_has_controls && sizeof...(Cs) == 0) {
             // enter()'s work written out, not called: a call with no control is as deep as
             // before controls, which GCC's inlining on the M55 counts.
-            detail::check_audit(st.ready == k_ready, check::state_not_reset);
+            check_audit(st.ready == k_ready, check::state_not_reset);
             if constexpr (frames > 0) {
                 st.flushed = 0; // new input: a later flush starts its tail again
             }
@@ -1326,10 +1326,10 @@ class chain_body {
     static void check_length(const C& c, std::size_t frames) noexcept {
         if constexpr (detail::is_key_view<C>::value) {
             using facts = detail::call_facts<dynamic_extent, controls, C>;
-            detail::check_always(c.values().size() == frames * facts::template k_width<C>, check::key_length);
+            check_always(c.values().size() == frames * facts::template k_width<C>, check::key_length);
         }
         else {
-            detail::check_always(c.values().size() == frames, check::control_length);
+            check_always(c.values().size() == frames, check::control_length);
         }
     }
 
@@ -1356,8 +1356,8 @@ class chain_body {
     template <typename... Cs>
     std::size_t enter_with(state& st, workspace& ws, in_view_t in, out_view_t out, std::size_t frames,
                            const Cs&... cs) const noexcept {
-        detail::check_audit(st.ready == k_ready, check::state_not_reset);
-        (detail::check_audit(apart_from_output(cs, out), check::buffers_overlap), ...);
+        check_audit(st.ready == k_ready, check::state_not_reset);
+        (check_audit(apart_from_output(cs, out), check::buffers_overlap), ...);
         if (frames > 0) {
             st.flushed = 0; // new input: a later flush starts its tail again
         }
@@ -1380,7 +1380,7 @@ class chain_body {
     }
 
     std::size_t enter(state& st, workspace& ws, in_view_t in, out_view_t out, std::size_t frames) const noexcept {
-        detail::check_audit(st.ready == k_ready, check::state_not_reset);
+        check_audit(st.ready == k_ready, check::state_not_reset);
         if (frames > 0) {
             st.flushed = 0; // new input: a later flush starts its tail again
         }
@@ -1388,7 +1388,7 @@ class chain_body {
     }
 
     std::size_t drain(state& st, workspace& ws, out_view_t out, tail which) const noexcept {
-        detail::check_audit(st.ready == k_ready, check::state_not_reset);
+        check_audit(st.ready == k_ready, check::state_not_reset);
         std::fill(ws.zeros.begin(), ws.zeros.end(), in_value{});
         const std::size_t total = which == tail::exact ? tail_frames() : practical_tail_frames();
         const std::size_t room  = out_views::frames(out);
@@ -1436,14 +1436,14 @@ class chain_body {
             constexpr std::size_t cap    = plan::k_bounds[plan::k_buffers.owner[plan::k_buffers.slot[I]]];
             auto&                 buffer = detail::pack_at<plan::k_buffers.slot[I]>::get(ws.buffers);
             const std::size_t made = configuration.run(mine, work, in, out_views_t<I>::out_of(buffer.data(), cap, cap));
-            detail::check_audit(made <= stage_t<I>::max_outputs_for(arriving), check::outputs_exceeded);
+            check_audit(made <= stage_t<I>::max_outputs_for(arriving), check::outputs_exceeded);
             return step<I + 1>(st, ws, out_views_t<I>::in_of(buffer.data(), cap, made), out, at);
         }
         else {
             // The writer into the caller's output; an in-place stage after it over that output.
             const std::size_t room = I == plan::k_writer ? out_views::frames(out) - at : arriving;
             const std::size_t made = configuration.run(mine, work, in, out_views::slice(out, at, room));
-            detail::check_audit(made <= stage_t<I>::max_outputs_for(arriving), check::outputs_exceeded);
+            check_audit(made <= stage_t<I>::max_outputs_for(arriving), check::outputs_exceeded);
             if constexpr (I + 1 < k_count) {
                 return step<I + 1>(st, ws, out_views::as_in(out_views::slice(out, at, made)), out, at);
             }
@@ -1498,13 +1498,13 @@ class chain_body {
             auto&                 buffer = detail::pack_at<plan::k_buffers.slot[I]>::get(ws.buffers);
             const std::size_t     made =
                 call<I>(st, ws, in, out_views_t<I>::out_of(buffer.data(), cap, cap), cs, done, entries);
-            detail::check_audit(made <= stage_t<I>::max_outputs_for(arriving), check::outputs_exceeded);
+            check_audit(made <= stage_t<I>::max_outputs_for(arriving), check::outputs_exceeded);
             return step_with<I + 1>(st, ws, out_views_t<I>::in_of(buffer.data(), cap, made), out, at, cs, done);
         }
         else {
             const std::size_t room = I == plan::k_writer ? out_views::frames(out) - at : arriving;
             const std::size_t made = call<I>(st, ws, in, out_views::slice(out, at, room), cs, done, entries);
-            detail::check_audit(made <= stage_t<I>::max_outputs_for(arriving), check::outputs_exceeded);
+            check_audit(made <= stage_t<I>::max_outputs_for(arriving), check::outputs_exceeded);
             if constexpr (I + 1 < k_count) {
                 return step_with<I + 1>(st, ws, out_views::as_in(out_views::slice(out, at, made)), out, at, cs, done);
             }

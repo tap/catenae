@@ -492,7 +492,7 @@ class fft_plan {
                       "catenae: a q15 forward takes its scratch: forward(frame, scratch)");
         static_assert(!traits::k_scratch,
                       "catenae: this build's FFT back end takes its scratch: forward(frame, scratch)");
-        detail::check_always(frame.size() == fft_bins(m_size), check::fft_frame_size);
+        check_always(frame.size() == fft_bins(m_size), check::fft_frame_size);
         run_forward_any(frame.data());
     }
 
@@ -500,8 +500,8 @@ class fft_plan {
     /// it overwrites (none where the engine takes none); scratch of any other size fails
     /// `check::fft_scratch_size`. The same call on every engine.
     void forward(span<complex_type> frame, span<scratch_type> scratch) const noexcept {
-        detail::check_always(frame.size() == fft_bins(m_size), check::fft_frame_size);
-        detail::check_always(scratch.size() == fft_scratch_size<S>(m_size), check::fft_scratch_size);
+        check_always(frame.size() == fft_bins(m_size), check::fft_frame_size);
+        check_always(scratch.size() == fft_scratch_size<S>(m_size), check::fft_scratch_size);
         if constexpr (traits::k_scratch) {
             run_forward(frame.data(), scratch.data());
         }
@@ -518,7 +518,7 @@ class fft_plan {
         static_assert(!traits::k_q15, "catenae: a q15 spectrum is for analysis only: it has no inverse (D38)");
         static_assert(!traits::k_scratch,
                       "catenae: this build's FFT back end takes its scratch: inverse(frame, scratch)");
-        detail::check_always(frame.size() == fft_bins(m_size), check::fft_frame_size);
+        check_always(frame.size() == fft_bins(m_size), check::fft_frame_size);
         return run_inverse_any(frame.data());
     }
 
@@ -526,8 +526,8 @@ class fft_plan {
     /// overwrites; scratch of any other size fails `check::fft_scratch_size`. @return e.
     [[nodiscard]] int inverse(span<complex_type> frame, span<scratch_type> scratch) const noexcept {
         static_assert(!traits::k_q15, "catenae: a q15 spectrum is for analysis only: it has no inverse (D38)");
-        detail::check_always(frame.size() == fft_bins(m_size), check::fft_frame_size);
-        detail::check_always(scratch.size() == fft_scratch_size<S>(m_size), check::fft_scratch_size);
+        check_always(frame.size() == fft_bins(m_size), check::fft_frame_size);
+        check_always(scratch.size() == fft_scratch_size<S>(m_size), check::fft_scratch_size);
         if constexpr (traits::k_scratch) {
             return run_inverse(frame.data(), scratch.data());
         }
@@ -727,7 +727,7 @@ class fft_fixed_plan {
     template <std::size_t E>
     static void check_frame_extent(std::size_t size) noexcept {
         if constexpr (E == dynamic_extent) {
-            detail::check_always(size == bins, check::fft_frame_size);
+            check_always(size == bins, check::fft_frame_size);
         }
         else {
             static_cast<void>(size);
@@ -740,7 +740,7 @@ class fft_fixed_plan {
     template <std::size_t ES>
     static void check_scratch_extent(std::size_t size) noexcept {
         if constexpr (ES == dynamic_extent) {
-            detail::check_always(size == scratch_size, check::fft_scratch_size);
+            check_always(size == scratch_size, check::fft_scratch_size);
         }
         else {
             static_cast<void>(size);

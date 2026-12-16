@@ -265,8 +265,8 @@ class bridge {
         const std::size_t frames = in.size() / Ch;
         const std::size_t total  = outputs_for(st, frames);
         if constexpr (detail::k_audit_level) {
-            detail::check_audit(out.size() >= total * Ch, check::index_out_of_range);
-            detail::check_audit(st.pos < k_up && st.end >= k_row_len && st.end <= k_cap, check::invariant);
+            check_audit(out.size() >= total * Ch, check::index_out_of_range);
+            check_audit(st.pos < k_up && st.end >= k_row_len && st.end <= k_cap, check::invariant);
         }
         const value_type* x   = in.data();
         value_type*       y   = out.data();

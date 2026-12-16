@@ -159,8 +159,9 @@ namespace {
         EXPECT_NEAR(r[3], 1.8e-6, 0.05e-6);
         EXPECT_NEAR(r[7], 1.4e-8, 0.05e-8);
 #if !defined(CATENAE_TEST_EMULATED)
-        // The float and double figures on a host, each to its last digit: double's 1.8e-6 and
-        // 1.2e-9, and the balanced bank's 1.2e-7 in float.
+        // The float and double figures on a host, each to its last digit: the fast bank's 1.85e-6
+        // in float, double's 1.8e-6 and 1.2e-9, and the balanced bank's 1.2e-7 in float.
+        EXPECT_NEAR(r[0], 1.85e-6, 0.005e-6);
         EXPECT_NEAR(r[1], 1.8e-6, 0.05e-6);
         EXPECT_NEAR(r[4], 1.2e-7, 0.05e-7);
         EXPECT_NEAR(r[5], 1.2e-9, 0.05e-9);

@@ -1,6 +1,6 @@
 // Throwaway (docs/sketches/caller_storage/audit): the lead's checks of the stage findings of the
-// audit of 2026-12-16 (docs/audits/2026-12-16-caller-storage-design.md), over the sketch's
-// delay_line_sketch.h alone (no patch). On the host, from the repository's root:
+// audit of 2026-12-16 (docs/audits/2026-12-16-caller-storage-design.md), over the sketch's stage
+// as audited, delay_line_sketch_as_audited.h beside it (no patch). On the host, from the repository's root:
 //
 //   g++ -std=c++17 -O2 -ffp-contract=off -fno-exceptions -fno-rtti
 //       -I docs/sketches/caller_storage -I include -I $BUILD/catenae/generated/include
@@ -21,7 +21,7 @@
 #include <cstring>
 #include <vector>
 
-#include "delay_line_sketch.h"
+#include "delay_line_sketch_as_audited.h"
 
 CATENAE_BEGIN_NAMESPACE
 

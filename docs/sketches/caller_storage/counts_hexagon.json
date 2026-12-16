@@ -6,64 +6,64 @@
   "worst": 264
  },
  "hermite_fade2": {
-  "checksum": "a19539bace9d7509",
-  "mean": 3511.31,
-  "text": 36636,
-  "worst": 3529
+  "checksum": "cb86168f2ff8b9c1",
+  "mean": 3645.31,
+  "text": 38332,
+  "worst": 3663
  },
  "hermite_fade3": {
-  "checksum": "4fb2437fdd8f92b4",
-  "mean": 6783.02,
-  "text": 36732,
-  "worst": 6796
+  "checksum": "829b99a0810c39be",
+  "mean": 6789.03,
+  "text": 38492,
+  "worst": 6801
  },
  "hermite_fade3_mono": {
-  "checksum": "a7596c3b9a94e365",
-  "mean": 2937.36,
-  "text": 35932,
-  "worst": 2952
+  "checksum": "ba7b41543529686e",
+  "mean": 2941.345,
+  "text": 37468,
+  "worst": 2956
  },
  "hermite_horner_rest": {
   "checksum": "e081a94c59afbfba",
-  "mean": 1738.0,
-  "text": 34108,
-  "worst": 1738
+  "mean": 2290.0,
+  "text": 40124,
+  "worst": 2290
  },
  "hermite_rest": {
   "checksum": "2f2e4ddecc43f3ab",
-  "mean": 1641.105,
-  "text": 36604,
-  "worst": 1655
+  "mean": 1642.105,
+  "text": 38204,
+  "worst": 1656
  },
  "hermite_rest_mono": {
   "checksum": "89f6a8a66a7714cb",
-  "mean": 1068.075,
-  "text": 35836,
-  "worst": 1078
+  "mean": 1069.075,
+  "text": 37212,
+  "worst": 1079
  },
  "linear_fade2": {
-  "checksum": "68bdd58df951e145",
-  "mean": 2287.06,
-  "text": 35676,
-  "worst": 2291
+  "checksum": "fee695aec7131dbf",
+  "mean": 2355.065,
+  "text": 37852,
+  "worst": 2360
  },
  "linear_fade3": {
-  "checksum": "3b16092d726ad472",
-  "mean": 3378.105,
-  "text": 35772,
-  "worst": 3387
+  "checksum": "07738f202b1d6160",
+  "mean": 3383.105,
+  "text": 37948,
+  "worst": 3392
  },
  "linear_rest": {
   "checksum": "06ca0b91b2e88443",
   "mean": 1193.0,
-  "text": 35676,
+  "text": 37788,
   "worst": 1193
  },
  "reset_2s": {
   "checksum": "cbf29ce484222325",
-  "mean": 600162.0,
-  "text": 31644,
-  "worst": 600162
+  "mean": 600171.0,
+  "text": 32572,
+  "worst": 600171
  },
  "trial_delay": {
   "checksum": "ebec1d0b9973c557",
@@ -72,21 +72,21 @@
   "worst": 29228
  },
  "trunc_fade2": {
-  "checksum": "f3a2c6461980bdef",
-  "mean": 1416.0,
-  "text": 35580,
-  "worst": 1516
+  "checksum": "3f423cec73eafa40",
+  "mean": 1379.0,
+  "text": 36284,
+  "worst": 1454
  },
  "trunc_fade3": {
-  "checksum": "25f10543dc9cdcc4",
-  "mean": 1775.04,
-  "text": 35644,
-  "worst": 1783
+  "checksum": "3579d6155f074373",
+  "mean": 1868.04,
+  "text": 36380,
+  "worst": 1876
  },
  "trunc_rest": {
   "checksum": "3fa09ea7d6f3acc5",
   "mean": 618.975,
-  "text": 35548,
+  "text": 36252,
   "worst": 739
  }
 }

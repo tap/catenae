@@ -17,7 +17,8 @@
 //    9  hermite_rest_mono    kind 4, one channel
 //   10  hermite_fade3_mono   kind 6, one channel
 //   11  trial_delay          the trial's delay_line<float, 2, 9600>, Hermite, no feedback, all wet
-//   12  hermite_horner_rest  kind 4 with each frame's read in the Horner form, TapTools'
+//   12  hermite_horner_rest  kind 4 with each frame's read in the Horner form, TapTools',
+//                            from the fraction (CS_HORNER_READ in the stage)
 //   13  reset_2s             one call: the reset of a stereo backing of 2 s at 48 kHz, Hermite's
 //   14  linear_fade3         linear, three reads
 //   15  trunc_fade3          truncated, three reads
@@ -82,44 +83,12 @@ namespace {
         }
     }
 
-#if CS_KIND == 12
-    /// Kind 4's stage with each read evaluated in the Horner form, every frame, from its fraction.
-    struct horner {
-        std::array<float, (9600 + 3) * 2> line{};
-        std::uint32_t                     write = 0;
-        static constexpr std::uint32_t    L     = 9603;
-
-        void run(const float* in, float* out, std::size_t n, std::uint32_t d, float f) {
-            for (std::size_t i = 0; i < n; ++i) {
-                const std::uint32_t w = write;
-                line[w * 2]     = in[i * 2];
-                line[w * 2 + 1] = in[i * 2 + 1];
-                write           = w + 1 == L ? 0 : w + 1;
-                std::uint32_t b = w >= d + 2 ? w - (d + 2) : w + L - (d + 2);
-                for (std::size_t c = 0; c < 2; ++c) {
-                    float p[4];
-                    std::uint32_t j = b;
-                    for (float& v : p) {
-                        v = line[j * 2 + c];
-                        j = j + 1 == L ? 0 : j + 1;
-                    }
-                    const float p2 = p[0], p1 = p[1], p0 = p[2], pm1 = p[3];
-                    const float c1 = 0.5f * (p1 - pm1);
-                    const float c2 = pm1 - 2.5f * p0 + 2.0f * p1 - 0.5f * p2;
-                    const float c3 = 0.5f * (p2 - pm1) + 1.5f * (p0 - p1);
-                    out[i * 2 + c] = ((c3 * f + c2) * f + c1) * f + p0;
-                }
-            }
-        }
-    };
-    CATENAE_CONSTINIT horner s_horner{};
-#endif
 
 } // namespace
 
 #if CS_KIND == 13
 CATENAE_CONSTINIT float s_backing[(96000 + 3) * 2];
-#elif CS_KIND != 1 && CS_KIND != 11 && CS_KIND != 12
+#elif CS_KIND != 1 && CS_KIND != 11
 CATENAE_CONSTINIT float s_backing[(9600 + 3) * k_ch];
 #endif
 
@@ -140,7 +109,6 @@ int main() {
     static Stage::state st{};
     no_workspace ws{};
     stage.reset(st);
-#elif CS_KIND == 12
 #else
     using Stage  = sketch::delay_line<float, k_ch, k_read>;
     using Design = Stage::design_type;
@@ -176,11 +144,7 @@ int main() {
     for (int call = 0; call < k_calls; ++call) {
         fill();
         catenae_call_begin();
-#if CS_KIND == 12
-        s_horner.run(s_in.data(), s_out.data(), k_frames, 4800, 0.37f);
-#else
         stage.run(st, ws, span<const float>(s_in), span<float>(s_out));
-#endif
         catenae_call_end();
         for (const float v : s_out) {
             mix_in(hash, v);

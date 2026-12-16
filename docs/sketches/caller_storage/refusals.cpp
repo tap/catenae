@@ -7,7 +7,13 @@
 #include <array>
 #include <vector>
 
+#include "catenae/agc.h"
+#include "catenae/compressor.h"
+#include "catenae/emit.h"
+#include "catenae/fed_by.h"
+#include "catenae/feeding.h"
 #include "catenae/gain.h"
+#include "catenae/handoff.h"
 #include "catenae/named.h"
 #include "catenae/oversample.h"
 #include "catenae/planar_section.h"
@@ -48,7 +54,22 @@ const auto k_design = sketch::delay_line_design<float, delay_read::hermite>::fro
 
 struct slap {};
 
-} // namespace
+/// A generator that declares a backing, which no generator may.
+struct backed_generator {
+    using output_port   = port<float, 1>;
+    using backing_value = float;
+    struct state {
+        float* line;
+    };
+    void generate(state&, output_port::output_view) const noexcept {
+    }
+    void reset(state& st, span<float> b) const noexcept {
+        st.line = b.data();
+    }
+    std::size_t backing_size() const noexcept {
+        return 8;
+    }
+};
 
 #if CASE == 12
 template <>
@@ -138,10 +159,15 @@ struct backed<16> : one_to_one_immediate {
 };
 #endif
 
+} // namespace
+
 namespace catenae {
 
     template <int Mistake>
     struct is_stage<backed<Mistake>> : std::true_type {};
+
+    template <>
+    struct is_generator<backed_generator> : std::true_type {};
 
 } // namespace catenae
 
@@ -194,6 +220,29 @@ int main() {
 #elif CASE == 16 // a stage whose reset takes a span of another type than its backing_value
     const auto b = chain(backed<16>{});
     static_cast<void>(b);
+#elif CASE == 17 // a backing that is no container: one value
+    float one = 0.0f;
+    c.reset(m.state, backing<H2>(one));
+#elif CASE == 18 // a backing that is no container: a pointer
+    c.reset(m.state, backing<H2>(line.data()));
+#elif CASE == 19 // agc's weighting with a backing
+    using leveler = agc<float, 1, H1>;
+    static_assert(sizeof(leveler) > 0);
+#elif CASE == 20 // a detector's filter with a backing
+    using ducked = compressor<float, 1, detect::input<H1>>;
+    static_assert(sizeof(ducked) > 0);
+#elif CASE == 21 // feeding a chain with a backing
+    const auto one_line = chain(H2(k_design));
+    auto       f = &feeding<handoff<float, 2, 1024, 320, 64>, decltype(one_line)>;
+    static_cast<void>(f);
+#elif CASE == 22 // fed_by a chain with a backing
+    fed_by_memory<decltype(chain(H1(k_design)))> fm{};
+    static_cast<void>(fm);
+#elif CASE == 23 // a generator with a backing, in emit
+    const auto e = chain(emit<1, backed_generator>(backed_generator{}));
+    static_cast<void>(e);
+#elif CASE == 24 // the trusted reset with a backing missing
+    c.reset_backings(m.state);
 #endif
     return 0;
 }

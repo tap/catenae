@@ -10,6 +10,7 @@
 //   parallel  a delay on one arm of parallel<..., align::by_caller>, a gain on the other
 //   nested    a chain holding a named chain that holds the delay
 //   flush     a flush after the input: the tail the chain reports, through the delay
+//   sizes     each backing sized from the chain's backing_sizes(), through a name and steady<>
 //
 // Copyright 2026 Timothy Place
 
@@ -213,6 +214,22 @@ int main() {
         }
         std::printf("    flush: tail_frames %zu, written %zu, frames not zero %zu\n", tail, written, loud);
         expect(tail == 1003 && loud == 4, "flush: tail 1000 + 3, the impulse's four weighted frames");
+    }
+    {
+        // The audit's finding 13 (M22): the caller sizes each backing from the chain alone.
+        const auto d2 = design_of<float, 2, delay_read::hermite>::from_spec({100, 0.5f, 333, 16}).value();
+        const auto c  = gain<float, 2>(0.5f, 0) | name<slap>(H2(a)) | steady<named<echo, H2>>(name<echo>(H2(d2)));
+        const auto sizes = c.backing_sizes();
+        std::vector<float> s0(sizes[0]);
+        std::vector<float> s1(sizes[1]);
+        memory_of<decltype(c)> m{};
+        c.reset(m.state, backing<echo>(s1), backing<slap>(s0));
+        std::vector<float> in(x2.begin(), x2.begin() + 128);
+        std::vector<float> out(in.size());
+        static_cast<void>(c.process(m, span<const float>(in), span<float>(out)));
+        std::printf("    sizes: %zu and %zu values\n", sizes[0], sizes[1]);
+        expect(sizes.size() == 2 && sizes[0] == H2(a).backing_size() && sizes[1] == H2(d2).backing_size(),
+               "sizes: backing_sizes() in the list's order, through a name and steady<>");
     }
     std::printf("CHAIN_CHECK %s\n", g_failures == 0 ? "ok" : "FAILED");
     return g_failures == 0 ? 0 : 1;

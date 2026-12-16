@@ -7,9 +7,10 @@
 /// A read at d whole frames and a fraction f is the input d + f frames ago. The line is written
 /// before it is read, so a truncated or linear read reaches d = 0 and Hermite's d = 1. Each read
 /// is a fixed filter of 1, 2 or 4 weights the designer computes from f once (the design's D1),
-/// applied oldest frame first. A change of time is a crossfade (M7), linear (M11); a design set
-/// while one runs is faded in against the running blend at once (M10); one set while three
-/// reads run waits for the third fade to end (M15).
+/// applied oldest frame first. A change of time is a crossfade (M7), linear (M11), written
+/// a + g(b - a) and exactly b on its last frame (M24); a design set while one runs is faded in
+/// against the running blend at once (M10); one set while three reads run waits for the third
+/// fade to end, and is taken on the frame it ends (M15).
 //
 // Copyright 2026 Timothy Place
 
@@ -17,6 +18,7 @@
 #define CATENAE_SKETCH_DELAY_LINE_SKETCH_H
 
 #include <cmath>
+#include <cstdint>
 
 #include "catenae/expected.h"
 #include "catenae/stage.h"
@@ -77,6 +79,63 @@ namespace sketch {
         return r;
     }
 
+    /// cos(pi i / 16) and sin(pi i / 16) for i = 0 to 24: the stated points of a read's group
+    /// delay are pi i / 16 for i = 0 to 8, to half of Nyquist, at the taps' offsets 0 to 3.
+    template <typename S>
+    struct sixteenths {
+        static constexpr S cosine[25] = {
+            S(1.0),                  S(0.98078528040323043),  S(0.92387953251128674),  S(0.83146961230254524),
+            S(0.70710678118654752),  S(0.55557023301960218),  S(0.38268343236508977),  S(0.19509032201612826),
+            S(0.0),                  S(-0.19509032201612826), S(-0.38268343236508977), S(-0.55557023301960218),
+            S(-0.70710678118654752), S(-0.83146961230254524), S(-0.92387953251128674), S(-0.98078528040323043),
+            S(-1.0),                 S(-0.98078528040323043), S(-0.92387953251128674), S(-0.83146961230254524),
+            S(-0.70710678118654752), S(-0.55557023301960218), S(-0.38268343236508977), S(-0.19509032201612826),
+            S(0.0)};
+        static constexpr S sine[25] = {
+            S(0.0),                  S(0.19509032201612826),  S(0.38268343236508977),  S(0.55557023301960218),
+            S(0.70710678118654752),  S(0.83146961230254524),  S(0.92387953251128674),  S(0.98078528040323043),
+            S(1.0),                  S(0.98078528040323043),  S(0.92387953251128674),  S(0.83146961230254524),
+            S(0.70710678118654752),  S(0.55557023301960218),  S(0.38268343236508977),  S(0.19509032201612826),
+            S(0.0),                  S(-0.19509032201612826), S(-0.38268343236508977), S(-0.55557023301960218),
+            S(-0.70710678118654752), S(-0.83146961230254524), S(-0.92387953251128674), S(-0.98078528040323043),
+            S(-1.0)};
+    };
+
+    /// The largest departure of a read's group delay from its time, over the stated points to half
+    /// of Nyquist (M25). The weights' offsets are m = taps - 1 - j frames after the oldest frame
+    /// read; at each point the group delay is Re(sum m w e^(-i w m) / sum w e^(-i w m)).
+    template <typename S, delay_read Read>
+    S deviation_of(const delay_read_weights<S, Read>& r) noexcept {
+        if constexpr (Read == delay_read::truncated) {
+            return S(0);
+        }
+        else {
+            constexpr std::size_t p     = taps<Read>;
+            // the oldest frame read is back = d + 2 (Hermite) or d + 1 (linear) frames ago, so the
+            // group delay is back - (p - 1) + Re(N / D), and its departure from d + f is
+            // Re(N / D) - offset - f, the offset 1 for Hermite and 0 for linear.
+            constexpr S           shift = Read == delay_read::hermite ? S(1) : S(0);
+            S                     most  = S(0);
+            for (std::size_t i = 0; i <= 8; ++i) {
+                S nr = S(0), ni = S(0), dr = S(0), di = S(0);
+                for (std::size_t j = 0; j < p; ++j) {
+                    const std::size_t m = p - 1 - j;
+                    const S           c = sixteenths<S>::cosine[i * m];
+                    const S           s = sixteenths<S>::sine[i * m];
+                    dr += r.w[j] * c;
+                    di -= r.w[j] * s;
+                    nr += static_cast<S>(m) * r.w[j] * c;
+                    ni -= static_cast<S>(m) * r.w[j] * s;
+                }
+                const S tau = (nr * dr + ni * di) / (dr * dr + di * di);
+                const S dep = tau - shift - r.fraction;
+                const S mag = dep < S(0) ? -dep : dep;
+                most        = mag > most ? mag : most;
+            }
+            return most;
+        }
+    }
+
     /// A delay's design: its read, its longest, its fade.
     template <typename S, delay_read Read>
     class delay_line_design {
@@ -97,6 +156,7 @@ namespace sketch {
             d.m_longest = spec.longest_frames;
             d.m_fade    = spec.fade_frames;
             d.m_inverse = spec.fade_frames == 0 ? S(0) : S(1) / static_cast<S>(spec.fade_frames);
+            d.m_deviation = deviation_of<S, Read>(d.m_read);
             return d;
         }
 
@@ -116,6 +176,11 @@ namespace sketch {
             return m_inverse;
         }
 
+        /// The group delay's largest departure from the time, to half of Nyquist (M25).
+        constexpr S deviation() const noexcept {
+            return m_deviation;
+        }
+
       private:
         delay_line_design() noexcept = default;
 
@@ -123,6 +188,7 @@ namespace sketch {
         std::uint32_t m_longest{};
         std::uint32_t m_fade{};
         S             m_inverse{};
+        S             m_deviation{};
     };
 
     /// The delay, its line in the caller's backing.
@@ -168,10 +234,12 @@ namespace sketch {
             m_design = design;
         }
 
-        /// The design's time, nominal; a crossfade's output has no single latency (a Limit).
+        /// The design's time, nominal, with its read's deviation to half of Nyquist (M25); a
+        /// crossfade's output has no single latency (a Limit).
         catenae::stage_latency latency() const noexcept {
             const read_type& r = m_design.read();
-            return {static_cast<float>(r.frames) + static_cast<float>(r.fraction), 0.0f};
+            return {static_cast<float>(r.frames) + static_cast<float>(r.fraction),
+                    static_cast<float>(m_design.deviation())};
         }
 
         /// Every read the line can hold: the longest time and the read's reach.
@@ -179,9 +247,10 @@ namespace sketch {
             return static_cast<std::size_t>(m_design.longest_frames()) + reach<Read>;
         }
 
-        /// The design's time, its reach and a fade.
+        /// The exact tail (M19): the configuration cannot see an older fade its state runs, or a
+        /// design that waits (M15), so only the line's length covers every read.
         std::size_t practical_tail_frames() const noexcept {
-            return static_cast<std::size_t>(m_design.read().frames) + reach<Read> + m_design.fade_frames();
+            return tail_frames();
         }
 
         /// A delay adds nothing to a silence.
@@ -189,9 +258,11 @@ namespace sketch {
             return 0.0f;
         }
 
-        /// The values one state needs.
+        /// The values one state needs; the largest std::size_t where that passes it, which no
+        /// memory holds, so the chain's boundary check refuses it (a 32-bit target's wrap).
         std::size_t backing_size() const noexcept {
-            return (static_cast<std::size_t>(m_design.longest_frames()) + reach<Read>) * Ch;
+            const std::size_t frames = static_cast<std::size_t>(m_design.longest_frames()) + reach<Read>;
+            return frames > SIZE_MAX / Ch ? SIZE_MAX : frames * Ch;
         }
 
         /// Binds `backing` and brings the state to rest. The caller's length check is the chain's
@@ -230,6 +301,7 @@ namespace sketch {
                     if (st.k == st.fade) {
                         st.reads[0] = st.reads[st.phase == two_reads ? 1 : 2];
                         st.phase    = at_rest;
+                        take_design(st); // a design that waited (M15) starts on this frame
                     }
                 }
             }
@@ -249,7 +321,9 @@ namespace sketch {
             return a.frames == b.frames && a.fraction == b.fraction;
         }
 
-        /// At the top of a call: start a fade where the design's time is not the latest read's.
+        /// At the top of a call, and where a fade ends: start a fade where the design's time is
+        /// not the latest read's. A design whose time is the latest read's starts nothing, its
+        /// fade's length included.
         void take_design(state& st) const noexcept {
             const read_type next = clamped(st, m_design.read());
             const std::uint32_t fade = m_design.fade_frames();
@@ -294,6 +368,22 @@ namespace sketch {
             if constexpr (taps<Read> == 1) {
                 return static_cast<S>(x[b * Ch + c]);
             }
+#ifdef CS_HORNER_READ
+            else if constexpr (taps<Read> == 4) {
+                // The workload hermite_horner_rest alone: the same read in the Horner form TapTools
+                // evaluates, from the fraction, every frame (the audit's finding 36).
+                S p[4];
+                for (S& v : p) {
+                    v = x[b * Ch + c];
+                    b = b + 1 == L ? 0 : b + 1;
+                }
+                const S f  = r.fraction;
+                const S c1 = S(0.5) * (p[1] - p[3]);
+                const S c2 = p[3] - S(2.5) * p[2] + S(2) * p[1] - S(0.5) * p[0];
+                const S c3 = S(0.5) * (p[0] - p[3]) + S(1.5) * (p[2] - p[1]);
+                return ((c3 * f + c2) * f + c1) * f + p[2];
+            }
+#endif
             else {
                 S y = S(0);
                 if (b + taps<Read> <= L) {
@@ -330,36 +420,54 @@ namespace sketch {
             }
         }
 
+        /// Two reads: a + g (b - a), g = k (1/L), and b itself on the fade's last frame.
         static void fade2(state& st, const value_type* in, value_type* out, std::size_t n) noexcept {
-            const read_type a = st.reads[0];
-            const read_type b = st.reads[1];
-            for (std::size_t f = 0; f < n; ++f) {
+            const read_type   a     = st.reads[0];
+            const read_type   b     = st.reads[1];
+            const std::size_t inner = st.k + n == st.fade ? n - 1 : n;
+            for (std::size_t f = 0; f < inner; ++f) {
                 const std::uint32_t w = write_frame(st, in + f * Ch);
                 st.k += 1;
-                const S g = st.k == st.fade ? S(1) : static_cast<S>(st.k) * st.inverse;
+                const S g = static_cast<S>(st.k) * st.inverse;
                 for (std::size_t c = 0; c < Ch; ++c) {
-                    const S ya       = read_at(st, a, w, c);
-                    const S yb       = read_at(st, b, w, c);
-                    out[f * Ch + c]  = (S(1) - g) * ya + g * yb; // exactly yb on the fade's last frame
+                    const S ya      = read_at(st, a, w, c);
+                    const S yb      = read_at(st, b, w, c);
+                    out[f * Ch + c] = ya + g * (yb - ya);
+                }
+            }
+            if (inner < n) {
+                const std::uint32_t w = write_frame(st, in + inner * Ch);
+                st.k += 1;
+                for (std::size_t c = 0; c < Ch; ++c) {
+                    out[inner * Ch + c] = read_at(st, b, w, c);
                 }
             }
         }
 
+        /// Three reads: the blend held at h, a + h (b - a), faded to c the same way.
         static void fade3(state& st, const value_type* in, value_type* out, std::size_t n) noexcept {
-            const read_type a = st.reads[0];
-            const read_type b = st.reads[1];
-            const read_type c3 = st.reads[2];
-            const S         h = st.held;
-            for (std::size_t f = 0; f < n; ++f) {
+            const read_type   a     = st.reads[0];
+            const read_type   b     = st.reads[1];
+            const read_type   c3    = st.reads[2];
+            const S           h     = st.held;
+            const std::size_t inner = st.k + n == st.fade ? n - 1 : n;
+            for (std::size_t f = 0; f < inner; ++f) {
                 const std::uint32_t w = write_frame(st, in + f * Ch);
                 st.k += 1;
-                const S g = st.k == st.fade ? S(1) : static_cast<S>(st.k) * st.inverse;
+                const S g = static_cast<S>(st.k) * st.inverse;
                 for (std::size_t c = 0; c < Ch; ++c) {
-                    const S ya       = read_at(st, a, w, c);
-                    const S yb       = read_at(st, b, w, c);
-                    const S yc       = read_at(st, c3, w, c);
-                    const S blend    = (S(1) - h) * ya + h * yb;
-                    out[f * Ch + c]  = (S(1) - g) * blend + g * yc;
+                    const S ya      = read_at(st, a, w, c);
+                    const S yb      = read_at(st, b, w, c);
+                    const S yc      = read_at(st, c3, w, c);
+                    const S blend   = ya + h * (yb - ya);
+                    out[f * Ch + c] = blend + g * (yc - blend);
+                }
+            }
+            if (inner < n) {
+                const std::uint32_t w = write_frame(st, in + inner * Ch);
+                st.k += 1;
+                for (std::size_t c = 0; c < Ch; ++c) {
+                    out[inner * Ch + c] = read_at(st, c3, w, c);
                 }
             }
         }

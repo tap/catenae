@@ -1,12 +1,15 @@
 /// @file host_check.cpp
 /// Throwaway (docs/sketches/caller_storage): the sketch's delay against a model written again
 /// from docs/design/caller_storage.md section 4 in long double, over the whole input history
-/// and no ring, and its truncated read against the library's `delay` bit for bit. Prints each
-/// case's largest difference and exits 1 if one passes its bound.
+/// and no ring, and its truncated read against the library's `delay` bit for bit; then the same
+/// designs at the same frames under two splits of the caller's calls, and a constant through
+/// fades (the audit's finding 4 and M24). Prints each case's result and exits 1 if one fails.
 //
 // Copyright 2026 Timothy Place
 
+#include <algorithm>
 #include <cstdio>
+#include <cstring>
 #include <vector>
 
 #include "catenae/delay.h"
@@ -35,6 +38,8 @@ namespace {
             long double   f;
         };
         r_t           r[3]{};
+        r_t           cur{};
+        std::uint32_t cur_len = 0;
         int           phase = 0;
         std::uint32_t k = 0, fade = 0;
         long double   held = 0;
@@ -82,6 +87,8 @@ namespace {
         }
 
         void run(r_t design, std::uint32_t len, const float* in, std::size_t frames, std::vector<long double>& out) {
+            cur     = design;
+            cur_len = len;
             take(design, len);
             for (std::size_t f = 0; f < frames; ++f) {
                 const std::size_t n = x.size() / k_ch;
@@ -92,15 +99,15 @@ namespace {
                     const long double a = value(r[0], n, c);
                     long double y = a;
                     if (phase == 1) {
-                        y = (1 - g) * a + g * value(r[1], n, c);
+                        y = a + g * (value(r[1], n, c) - a);
                     }
                     else if (phase == 2) {
-                        const long double blend = (1 - held) * a + held * value(r[1], n, c);
-                        y = (1 - g) * blend + g * value(r[2], n, c);
+                        const long double blend = a + held * (value(r[1], n, c) - a);
+                        y = blend + g * (value(r[2], n, c) - blend);
                     }
                     out.push_back(y);
                 }
-                if (phase != 0 && k == fade) { r[0] = r[phase]; phase = 0; }
+                if (phase != 0 && k == fade) { r[0] = r[phase]; phase = 0; take(cur, cur_len); } // M15 on its frame
             }
         }
     };
@@ -198,7 +205,82 @@ namespace {
             t.run(ts, ws, catenae::span<const float>(in.data(), in.size()), catenae::span<float>(b.data(), b.size()));
             for (std::size_t i = 0; i < a.size(); ++i) differ += std::memcmp(&a[i], &b[i], sizeof(float)) != 0;
         }
-        std::printf("%-44s %zu values differ from the truncated read %s\n", "Hermite at a fraction of 0", differ, differ == 0 ? "ok" : "FAILED");
+        std::printf("%-44s %zu values differ from the truncated read %s\n", "Hermite at 0, finite input other than -0", differ, differ == 0 ? "ok" : "FAILED");
+        return differ == 0 ? 0 : 1;
+    }
+
+    /// The same input and the same designs at the same frames, the stage run in calls of 37 and
+    /// in calls of random length (0 to 80 frames, cut also where a design is set): the bits must
+    /// be the same, a fade spanning calls and M15's wait included.
+    template <delay_read Read>
+    int split_is_bit_exact(const char* name, std::vector<step> steps, std::uint32_t longest) {
+        using stage_t  = sketch::delay_line<float, k_ch, Read>;
+        using design_t = typename stage_t::design_type;
+        constexpr std::size_t k_frames = 6000;
+        std::vector<float>    in(k_frames * k_ch);
+        for (auto& v : in) v = noise();
+        auto once = [&](bool random) {
+            stage_t stage(design_t::from_spec({steps[0].frames, steps[0].fraction, longest, steps[0].fade}).value());
+            std::vector<float> backing(stage.backing_size());
+            typename stage_t::state st{};
+            catenae::no_workspace   ws{};
+            stage.reset(st, catenae::span<float>(backing.data(), backing.size()));
+            std::vector<float> out(in.size());
+            std::uint32_t      cut  = 3u;
+            std::size_t        at   = 0;
+            std::size_t        next = 1;
+            while (at < k_frames) {
+                if (next < steps.size() && steps[next].at * 37 == at) {
+                    const step& s = steps[next++];
+                    stage.set_design(design_t::from_spec({s.frames, s.fraction, longest, s.fade}).value());
+                }
+                std::size_t n = 37;
+                if (random) {
+                    cut = cut * 1664525u + 1013904223u;
+                    n   = (cut >> 8) % 81;
+                }
+                const std::size_t stop = next < steps.size() ? steps[next].at * 37 : k_frames;
+                n                      = std::min(n, std::min(stop, k_frames) - at);
+                stage.run(st, ws, catenae::span<const float>(in.data() + at * k_ch, n * k_ch),
+                          catenae::span<float>(out.data() + at * k_ch, n * k_ch));
+                at += n;
+            }
+            return out;
+        };
+        const auto  a      = once(false);
+        const auto  b      = once(true);
+        std::size_t differ = 0;
+        for (std::size_t i = 0; i < a.size(); ++i) differ += std::memcmp(&a[i], &b[i], sizeof(float)) != 0;
+        std::printf("%-44s %zu values differ between two splits %s\n", name, differ, differ == 0 ? "ok" : "FAILED");
+        return differ == 0 ? 0 : 1;
+    }
+
+    /// A constant through truncated reads' fades and a third read is the constant, every frame
+    /// once the line holds it (M24's form).
+    int constant_passes_crossfade() {
+        using stage_t  = sketch::delay_line<float, k_ch, delay_read::truncated>;
+        using design_t = stage_t::design_type;
+        stage_t stage(design_t::from_spec({100, 0.0f, 400, 0}).value());
+        std::vector<float> backing(stage.backing_size());
+        stage_t::state st{};
+        catenae::no_workspace ws{};
+        stage.reset(st, catenae::span<float>(backing.data(), backing.size()));
+        const float        k = 0.3f;
+        std::vector<float> in(64 * k_ch, k), out(in.size());
+        std::size_t        differ = 0;
+        const std::uint32_t times[] = {37, 399, 5, 250, 0, 123};
+        for (int call = 0; call < 600; ++call) {
+            if (call >= 8 && call % 7 == 0) {
+                const std::uint32_t t = times[(call / 7) % 6];
+                stage.set_design(design_t::from_spec({t, 0.0f, 400, 1001}).value());
+            }
+            stage.run(st, ws, catenae::span<const float>(in.data(), in.size()), catenae::span<float>(out.data(), out.size()));
+            if (call >= 8) {
+                for (const float v : out) differ += std::memcmp(&v, &k, sizeof(float)) != 0;
+            }
+        }
+        std::printf("%-44s %zu values not the constant %s\n", "a constant through fades and third reads", differ,
+                    differ == 0 ? "ok" : "FAILED");
         return differ == 0 ? 0 : 1;
     }
 
@@ -220,6 +302,13 @@ int main() {
     failed += compare<delay_read::linear>("linear, a fade of 0 jumps", {{0, 100, 0.37f, 0}, {30, 130, 0.8f, 0}}, 400, fb);
     failed += compare<delay_read::truncated>("truncated, fades and a third read",
                                              {{0, 100, 0.0f, 256}, {30, 0, 0.0f, 256}, {33, 399, 0.0f, 64}}, 400, fb);
+    failed += split_is_bit_exact<delay_read::hermite>("Hermite, any split, M15 included",
+                                                      {{0, 100, 0.37f, 256}, {30, 130, 0.8f, 512}, {33, 7, 0.25f, 512}, {36, 390, 0.5f, 100}, {60, 12, 0.5f, 333}},
+                                                      400);
+    failed += split_is_bit_exact<delay_read::linear>("linear, any split, M15 included",
+                                                     {{0, 100, 0.37f, 50}, {2, 130, 0.8f, 600}, {5, 7, 0.25f, 77}, {6, 390, 0.5f, 100}},
+                                                     400);
+    failed += constant_passes_crossfade();
     std::printf("HOST_CHECK %s\n", failed == 0 ? "ok" : "FAILED");
     return failed == 0 ? 0 : 1;
 }

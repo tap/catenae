@@ -1169,6 +1169,54 @@ namespace {
         EXPECT_EQ(damped, count + 4);
     }
 
+    /// Whether `a2` is `g a1` rounded to the nearest of Q1.30's last bit, a half up: the exact
+    /// product at most half a bit below `a2` times 2^26 and less than half above it.
+    inline bool rounded_half_up(std::int32_t g, std::uint32_t a1, std::int32_t a2) {
+        const std::uint64_t product = static_cast<std::uint64_t>(g) * a1;
+        const std::uint64_t scaled  = static_cast<std::uint64_t>(a2) << 26u;
+        const std::uint64_t half    = std::uint64_t{1} << 25u;
+        return scaled <= product + half && product < scaled + half;
+    }
+
+    // The a2 a design is made with, and a ramp's frame computes, is g a1 rounded to the nearest
+    // of its last bit, a half up: over random words and the range's corners, and at products
+    // exactly half a bit and a little either side of it, where a floor would differ.
+    //
+    // @relation(CAT-SVF-DESIGN-031, scope=function)
+    TEST(svf_fixed, TheProductIsRoundedHalfUp) {
+        catenae_test::signal noise(0x6a09e667u);
+#if defined(CATENAE_TEST_EMULATED)
+        const int count = 5000;
+#else
+        const int count = 100000;
+#endif
+        int  rounded = 0;
+        auto one     = [&](std::int32_t g, std::int32_t k) {
+            const auto pair = catenae::detail::svf_derived(g, k);
+            rounded += rounded_half_up(g, static_cast<std::uint32_t>(pair[0]), pair[1]) ? 1 : 0;
+        };
+        for (const double g : {least_g, most_word}) {
+            for (const double k : {least_k, most_word}) {
+                one(static_cast<std::int32_t>(g), static_cast<std::int32_t>(k));
+            }
+        }
+        for (int i = 0; i < count; ++i) {
+            one(log_uniform(noise, least_g, most_word), log_uniform(noise, least_k, most_word));
+        }
+        EXPECT_EQ(rounded, count + 4);
+
+        // g is 2^15 and a1 an odd multiple of 2^10, so g a1 is an odd multiple of half a bit.
+        for (const std::uint32_t a1 : {1025u << 10u, 524287u << 10u, 1048575u << 10u}) {
+            const std::int32_t  g      = 32768;
+            const std::uint64_t halves = (static_cast<std::uint64_t>(g) * a1) >> 25u;
+            const auto          up     = static_cast<std::int32_t>((halves + 1u) / 2u);
+            EXPECT_EQ(catenae::detail::svf_a2(g, a1), up) << a1;
+            EXPECT_EQ(catenae::detail::svf_a2(g, a1 - 1u), up - 1) << a1;
+            EXPECT_EQ(catenae::detail::svf_a2(g, a1 + 1u), up) << a1;
+            EXPECT_TRUE(rounded_half_up(g, a1, catenae::detail::svf_a2(g, a1))) << a1;
+        }
+    }
+
     // --- The ramp ----------------------------------------------------------------------------
 
     /// 10.7's law, written again: a step of 30 fraction bits toward zero, and a word its goal
@@ -1449,32 +1497,53 @@ namespace {
 
     // --- Error -------------------------------------------------------------------------------
 
-    /// A design of the error tables: a response at a corner and a Q, a gain where it reads one.
+    /// A design of the error tables: a response at a corner and a Q, a gain where it reads one,
+    /// and what the card quotes for its error against the ideal design, in dB of 1 to a tenth:
+    /// a figure of its own, the two ends the same, or the range it gives from 0.01 of the rate.
     struct case_of {
         svf_response r;
         double       f;
         double       q;
         double       gain_db;
+        double       low_db;
+        double       high_db;
     };
 
+    /// A case the card quotes no figure for is held to the limit alone.
+    constexpr double unquoted_db = -1000.0;
+
+    /// The card's range from 0.01 of the rate: q15's its output's rounding, the others' wider.
+    template <typename S>
+    constexpr std::array<double, 2> quoted_range() {
+        return std::is_same<S, q15>::value ? std::array<double, 2>{-101.1, -101.0}
+                                           : std::array<double, 2>{-168.3, -135.4};
+    }
+
     /// The cases: from the lowest corner to 0.4 of the rate, resonant ones among them; q15's
-    /// sharpest at Q 20 and 30, the most its set takes, where the others' are at 50 and 100.
+    /// sharpest at Q 20 and 30, the most its set takes, where the others' are at 50 and 100. An
+    /// emulated leg runs two others, which the card does not quote.
     template <typename S>
     std::vector<case_of> error_cases() {
 #if defined(CATENAE_TEST_EMULATED)
-        return {{svf_response::lowpass, 0.01, 0.7071, 0.0}, {svf_response::peak, 0.1, 20.0, 0.0}};
+        return {{svf_response::lowpass, 0.01, 0.7071, 0.0, unquoted_db, ideal_limit_db},
+                {svf_response::peak, 0.1, 20.0, 0.0, unquoted_db, ideal_limit_db}};
 #else
-        constexpr bool narrow = std::is_same<S, q15>::value;
-        return {{svf_response::lowpass, 1e-4, 0.7071, 0.0},
-                {svf_response::lowpass, 1e-4, narrow ? 20.0 : 50.0, 0.0},
-                {svf_response::lowpass, 1e-4, narrow ? 30.0 : 100.0, 0.0},
-                {svf_response::lowpass, 1e-3, narrow ? 30.0 : 100.0, 0.0},
-                {svf_response::bandpass, 1e-3, 4.0, 0.0},
-                {svf_response::peak, 0.01, 20.0, 0.0},
-                {svf_response::highpass, 0.1, 0.5, 0.0},
-                {svf_response::notch, 0.1, 10.0, 0.0},
-                {svf_response::bell, 0.25, 2.0, 12.0},
-                {svf_response::lowpass, 0.4, 0.7071, 0.0}};
+        constexpr auto   lo     = quoted_range<S>()[0];
+        constexpr auto   hi     = quoted_range<S>()[1];
+        constexpr bool   narrow = std::is_same<S, q15>::value;
+        constexpr double at_20  = narrow ? -81.3 : -77.8;
+        constexpr double at_30  = narrow ? -80.2 : -76.6;
+        constexpr double at_e3  = narrow ? -89.7 : -86.8;
+        return {{svf_response::lowpass, 1e-4, 0.7071, 0.0, unquoted_db, ideal_limit_db},
+                {svf_response::lowpass, 1e-4, narrow ? 20.0 : 50.0, 0.0, at_20, at_20},
+                {svf_response::lowpass, 1e-4, narrow ? 30.0 : 100.0, 0.0, at_30, at_30},
+                {svf_response::lowpass, 1e-3, narrow ? 30.0 : 100.0, 0.0, at_e3, at_e3},
+                {svf_response::bandpass, 1e-3, 4.0, 0.0, unquoted_db, ideal_limit_db},
+                {svf_response::peak, 0.01, 20.0, 0.0, lo, hi},
+                {svf_response::highpass, 0.1, 0.5, 0.0, lo, hi},
+                {svf_response::notch, 0.1, 10.0, 0.0, lo, hi},
+                {svf_response::bell, 0.25, 2.0, 12.0, lo, hi},
+                {svf_response::lowpass, 0.4, 0.7071, 0.0, lo, hi}};
 #endif
     }
 
@@ -1551,7 +1620,8 @@ namespace {
 
     // In fixed point the stage against the ideal design, the card's row in double with its exact
     // a1 and a2, differs by what its words hold: it prints, for each case, the error in dB of 1
-    // for a tone whose ideal output is half of 1, and the worst of them is the card's figure.
+    // for a tone whose ideal output is half of 1, each the card's figure to its tenth where it
+    // quotes one, and the worst of them under the limit.
     //
     // @relation(CAT-SVF-023, scope=function)
     TYPED_TEST(svf_fixed_formats, AgainstTheIdealDesignTheErrorIsTheWords) {
@@ -1564,6 +1634,8 @@ namespace {
                 error_against(d, ideal_of(c.r, c.f, c.q, c.gain_db), tone_for<sample>(c, frames_for(c)), settle_for(c));
             const double db = 20.0 * std::log10(e.first);
             std::printf("  %-10s %-8g Q %-6g %6.1f\n", svf_reference::name_of(c.r), c.f, c.q, db);
+            EXPECT_GE(db, c.low_db - 0.05) << svf_reference::name_of(c.r) << " at " << c.f << ", Q " << c.q;
+            EXPECT_LE(db, c.high_db + 0.05) << svf_reference::name_of(c.r) << " at " << c.f << ", Q " << c.q;
             worst = std::max(worst, db);
         }
         EXPECT_LE(worst, ideal_limit_db) << format_name<sample>();

@@ -564,7 +564,18 @@ shifted alike and two apart, each stable gain with the canceller adapting and he
 the design's stop on several feeds, the feeds apart below one feed's stable gain on music and the held
 note; the maintainer chose the design's U the same day, as recommended: the diagonal form stands, 12.7
 goes on, and a joint update across the references is designed within CX before 12.8, the echo side's
-stereo far end following its measurement. The design's 12.6 gives the figures.
+stereo far end following its measurement. The design's 12.6 gives the figures. The joint update is
+designed in `docs/design/joint_update.md` (the maintainer's J1 to J8 of 2026-12-16, over a throwaway
+sketch, `docs/sketches/cancellers/joint/`: a patch over the library, its drivers and their counts on
+the M55 and the M4F). It was audited the same day (`docs/audits/2026-12-16-joint-update-design.md`,
+12 major findings among 49; the lead's checks are `docs/sketches/cancellers/joint/audit/`), he took
+the record's seven choices as recommended (J9 to J15), and the design and its sketch are revised by
+them (`docs/audits/2026-12-16-joint-update-design-response.md`). He decided it the same day: a core
+of its own, `coupled_kalman`, Kalman's covariance coupled between two references in each bin and
+partition, its covariance clamped to its bound and its innovation's power held to its floor on the
+audio path, a guard and three references refused, built in 12.6's second part, which amends D66; the
+NLMS core's counterpart designed and not built (J8); and O6, the echo side's stereo far end,
+decided in 12.8 over it.
 Its seventh is written too: `residual_suppressor<S, Refs, Mics, Hop, AnalysisBlocks>`
 (`catenae/residual_suppressor.h`, `catenae/residual_suppressor_design.h`, the kernel
 `catenae/detail/suppressor_kernel.h`, `src/residual_suppressor.cpp`, the designer
@@ -1088,8 +1099,8 @@ asynchronous converter's banks, `src/async_bank_*.cpp`, `tablegen.AsyncBanksAreT
 junction, mailbox and analyzer contract pages, the glossary, the card and requirement conventions),
 `requirements/` the StrictDoc documents of the requirements, `docs/design/` the design documents
 a stage is written from (`svf.md`, `fft_lengths.md`; `control.md`, D61's, its first part built;
-`oscillator.md`, its fourth step's, D62's; `key.md`, the key's, D65's; and `cancellers.md`, D66's, its
-first seven parts built),
+`oscillator.md`, its fourth step's, D62's; `key.md`, the key's, D65's; `cancellers.md`, D66's, its
+first seven parts built; and `joint_update.md`, its coupled update's),
 `docs/assumptions.md` (AOU-nnn) and `docs/deviations.md` (DEV-nnn); `.github/workflows/` CI
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).
 `docs/sketches/config-state/` is still throwaway evidence for the plan: none of the above

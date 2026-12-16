@@ -2,7 +2,7 @@
 
 # A coupled update across references: its design
 
-**Status: audited and revised, of 2026-12-16; not yet decided.** It was drafted the same day over a
+**Status: decided on 2026-12-16.** It was drafted the same day over a
 sketch, and the maintainer answered its questions the same day (section 11: J1 to J3, J5 and J6 as
 recommended; J4, that the NLMS core's counterpart is designed within CX, his own choice over the
 recommendation; J7, that it is designed in the draft before the audit; and J8, once it was measured,
@@ -12,7 +12,8 @@ as recommended: none of its forms is built in CX). It was audited the same day
 `joint_as_audited.patch`). The maintainer made that record's seven choices the same day, each as
 recommended (J9 to J15), and the design and its sketch are revised by them and by every finding
 (`docs/audits/2026-12-16-joint-update-design-response.md` says what was done for each). No question
-is open.
+is open, and the maintainer decided the design as revised the same day: by J5 it is built in 12.6's
+second part (section 10), and by J13 it amends D66 when that pull request lands.
 
 This is the design of a *coupled update*: a Kalman canceller's covariance coupled between its
 references, so that each reference's gain takes the others into account; and of the NLMS core's

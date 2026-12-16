@@ -1838,7 +1838,9 @@ after he had made the audit's choices; O1's proposal was the one the control des
 2026-12-10, D66 in `PLAN.md` section 1, numbered when it lands, with CX's row in section 10. Two
 things wait on something else: O5 on counsel, and O6 on the joint update's measurement, the joint
 update (O7) being designed within CX before 12.8 by U below, the choice of 12.6's stop, made on
-2026-12-12. And 11.5
+2026-12-12. It is designed in `docs/design/joint_update.md`, which the maintainer decided on
+2026-12-16: a core of its own, `coupled_kalman`, built in 12.6's second part, which amends D66 when
+it lands, and O6 decided in 12.8 over it. And 11.5
 reached two stops of section 15 on 2026-12-10, whose choices, P and Q below, the maintainer made the
 same day as recommended: one row of `double` bits cannot be had on the soft-double legs, libgcc's
 subtraction there misrounding at an exponent difference of 33 (9.3), and MuTap's long checks do not
@@ -1942,7 +1944,7 @@ Each is a place to stop and report, not to redesign in passing.
   feed's on music and 1.1 and 7.2 on the held note, the shifts alone holding more; on speech, and with
   the feeds shifted alike on every material, they hold, and no change of the mix howls (12.6). The
   maintainer chose (c) of section 14's U the same day: the joint update is designed within CX before
-  12.8.*
+  12.8. It is `docs/design/joint_update.md`, decided on 2026-12-16.*
 - **A back-end leg fails a limit** (9.2): an adaptive recursion over CMSIS-DSP's or vDSP's transform
   misses a claim group's limit that catenae's own engine meets, as vDSP did for MuTap.
 - **The claims do not fit their job** as 11.5 measures them, split and in parallel. Then the

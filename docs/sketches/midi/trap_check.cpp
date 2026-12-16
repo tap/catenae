@@ -9,7 +9,11 @@
 /// short_key       a stereo key of 127 values for 64 frames    key_length, 11
 /// small_output    an output of 126 values for 64 frames       output_too_small, 2
 /// above_latency   a call of 64 frames, the clock's latency 32 the draft's code 12 (M24)
-/// whole           each of them right                          no check
+/// whole           each of them right                          no check: the handler runs, 50
+/// whole_keyed     the keyed call right                        no check: the handler runs, 50
+///
+/// Each call carries a packet due at frame 10 whose handler exits with 50, so a check made after
+/// the call's first piece, the packet handled, shows as 50 and not as its code.
 //
 // Copyright 2026 Timothy Place
 
@@ -40,9 +44,20 @@ constexpr std::size_t k_cap = 16;
 using voice_t  = decltype(catenae::gain<float, 2>{catenae::gain_design<float>{1.0f, 32}} | example::lfo_filter);
 using ducker_t = catenae::compressor<float, 2, catenae::detect::key<2>>;
 
-struct ignore {
-    void operator()(const sketch::packet&, std::size_t) const noexcept {}
+/// The handler of a call that should trap at its entry: a packet due at frame 10 reaches it only
+/// if the call ran its first piece before checking the rest, and then the child exits with 50.
+struct handled_first {
+    void operator()(const sketch::packet&, std::size_t) const noexcept {
+        std::fflush(stdout);
+        std::_Exit(50);
+    }
 };
+
+/// The packet due at frame 10 of the first buffer, the clock's latency `latency`.
+template <std::size_t Cap>
+void push_packet(const sketch::midi_queue<Cap>& q, typename sketch::midi_queue<Cap>::state& s, std::uint32_t latency) {
+    q.push(s, sketch::stamped{sketch::packet{{0x40B00000u, 0u, 0u, 0u}}, static_cast<std::uint32_t>(10u - latency)});
+}
 
 /// The voice by play over `in_values` of input, `out_values` of output and a control of
 /// `control_values`, the clock's latency `latency`.
@@ -55,7 +70,8 @@ void voice(std::size_t in_values, std::size_t out_values, std::size_t control_va
     static sketch::frame_clock_state        cst{};
     static sketch::midi_queue<k_cap>::state q0{};
     sketch::sources<k_cap>                  src{&clock, &cst, {&q0}, 0u};
-    static_cast<void>(sketch::play(chain, m.state, m.workspace, in, out, src, 0u, ignore{},
+    push_packet(sketch::midi_queue<k_cap>{}, q0, latency);
+    static_cast<void>(sketch::play(chain, m.state, m.workspace, in, out, src, 0u, handled_first{},
                                    catenae::control<example::lfo_filter_t, catenae::unit::frequency>(cut)));
 }
 
@@ -68,7 +84,8 @@ void keyed(std::size_t key_values) {
     static sketch::frame_clock_state        cst{};
     static sketch::midi_queue<k_cap>::state q0{};
     sketch::sources<k_cap>                  src{&clock, &cst, {&q0}, 0u};
-    static_cast<void>(sketch::play(chain, m.state, m.workspace, in, out, src, 0u, ignore{},
+    push_packet(sketch::midi_queue<k_cap>{}, q0, 64u);
+    static_cast<void>(sketch::play(chain, m.state, m.workspace, in, out, src, 0u, handled_first{},
                                    catenae::key<ducker_t>(catenae::span<const float>(key))));
 }
 
@@ -85,11 +102,8 @@ const trial k_trials[] = {
     {"short_key", [] { keyed(127); }, 111},
     {"small_output", [] { voice(128, 126, 64, 64); }, 102},
     {"above_latency", [] { voice(128, 128, 64, 32); }, 112},
-    {"whole", [] {
-         voice(128, 128, 64, 64);
-         keyed(128);
-     },
-     0},
+    {"whole", [] { voice(128, 128, 64, 64); }, 50},
+    {"whole_keyed", [] { keyed(128); }, 50},
 };
 
 } // namespace

@@ -6,9 +6,12 @@
 /// over a thousand buffers whatever the machine's load. Every item taken is the next the producer
 /// kept (each carries the producer's count of those kept before it), and those kept and those
 /// dropped add to a million. The counter runs two ticks a frame and each buffer begins at tick 2
-/// (frame + 64), so a stamp is floor(reading / 2) - 64 whichever buffer it is reckoned from, a
-/// reading taken before the latest buffer began among them: a frame read from one buffer and a
-/// tick from another would show.
+/// (frame + 64), so a stamp is floor(reading / 2) - 64, modulo 2^31 once the counter wraps,
+/// whichever buffer it is reckoned from, a reading taken before the latest buffer began among
+/// them: a frame read from one buffer and a tick from another would show. The consumer waits when
+/// it is four million buffers (2^29 ticks) past the last the producer waited for, so a reading
+/// stays within the 2^31 ticks of the latest buffer that `stamp` asks, however the threads are
+/// scheduled; loaded, the consumer runs past 2^32 ticks many times.
 //
 // Copyright 2026 Timothy Place
 
@@ -32,6 +35,7 @@ sketch::queue<item, 64>::state s_queue{};
 sketch::frame_clock_state      s_clock{};
 std::uint32_t                  s_ticks; // a counter both read: the producer's items, the consumer's buffers
 std::uint32_t                  s_buffers; // the consumer's count of buffers, which paces the producer
+std::uint32_t                  s_seen;    // the last of them the producer waited for, which paces the consumer
 
 } // namespace
 
@@ -57,10 +61,11 @@ int main() {
                 }
                 paced += now_buffers - seen > 0u ? 1u : 0u;
                 seen = now_buffers;
+                cd::atomic_store_release(s_seen, seen);
             }
             const std::uint32_t now   = cd::atomic_load_relaxed(s_ticks) + (i % 128u);
             const std::uint32_t stamp = clock.stamp(s_clock, now);
-            exact                     = exact && stamp == (now >> 1) - 64u;
+            exact                     = exact && ((stamp - ((now >> 1) - 64u)) & 0x7FFFFFFFu) == 0u;
             if (q.push(s_queue, item{kept, stamp})) {
                 ++kept;
             }
@@ -70,6 +75,9 @@ int main() {
     bool          ordered = true;
     std::uint32_t buffers = 0;
     for (;;) {
+        while (buffers - cd::atomic_load_acquire(s_seen) > 4000000u) {
+            std::this_thread::yield(); // the producer far behind: let it run
+        }
         const std::uint32_t now = cd::atomic_load_relaxed(s_ticks) + 128u;
         cd::atomic_store_relaxed(s_ticks, now);
         clock.begin(s_clock, now);

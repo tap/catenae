@@ -119,28 +119,30 @@ struct frame_clock_spec {
     }
 };
 
-/// The spec and the multiplier a producer converts by, made by `from_spec`.
+/// The spec and what a producer converts by, made by `from_spec`. With the denominator d = q n + r
+/// (n the numerator), a tick is q whole frames and r / n of one: 0 and r = d for a counter faster
+/// than the frames (25 MHz at 48 kHz), 48 and 0 for a millisecond's counter at 48 kHz.
 struct frame_clock_design {
     std::uint32_t ticks_numerator;
     std::uint32_t ticks_denominator;
     std::uint32_t latency_frames;
-    std::uint32_t frames_per_tick_q32; ///< ceil(2^32 denominator / numerator), the producer's multiplier
+    std::uint32_t whole_frames_per_tick; ///< q = floor(denominator / numerator)
+    std::uint32_t fraction_numerator;    ///< r = denominator mod numerator
+    std::uint32_t frames_per_tick_q32;   ///< ceil(2^32 r / numerator), the fraction's multiplier
 
-    /// Refuses a ratio or a latency of 0 (`invalid_argument`), and a tick no shorter than a frame
-    /// (`unsupported`): the multiplier fits 32 bits only for a counter faster than the frame rate.
+    /// Refuses a ratio or a latency of 0 (`invalid_argument`). Any other ratio of 32-bit integers
+    /// is taken, a counter slower than the frames among them (a 32.768 kHz RTC, a millisecond).
     static constexpr catenae::expected<frame_clock_design, catenae::status> from_spec(
         const frame_clock_spec& spec) noexcept {
         if (spec.ticks_numerator == 0u || spec.ticks_denominator == 0u || spec.latency_frames == 0u) {
             return catenae::unexpected<catenae::status>(catenae::status::invalid_argument);
         }
-        if (spec.ticks_numerator <= spec.ticks_denominator) {
-            return catenae::unexpected<catenae::status>(catenae::status::unsupported);
-        }
+        const std::uint32_t r = spec.ticks_denominator % spec.ticks_numerator;
         return frame_clock_design{
             spec.ticks_numerator, spec.ticks_denominator, spec.latency_frames,
-            static_cast<std::uint32_t>(
-                ((static_cast<std::uint64_t>(spec.ticks_denominator) << 32) + spec.ticks_numerator - 1u) /
-                spec.ticks_numerator)};
+            spec.ticks_denominator / spec.ticks_numerator, r,
+            static_cast<std::uint32_t>(((static_cast<std::uint64_t>(r) << 32) + spec.ticks_numerator - 1u) /
+                                       spec.ticks_numerator)};
     }
 };
 
@@ -202,27 +204,34 @@ class frame_clock {
         st.next_frame += frames;
     }
 
-    /// The frames in `since` ticks, floor(since denominator / numerator) exactly: the multiply by the
-    /// ceiling's multiplier is that or one more (its error is below 2^-32 a tick, so below a frame
-    /// over 2^32 ticks), and one more is told by a product of the integers and taken back.
-    std::uint32_t frames_since(std::uint32_t since) const noexcept {
-        std::uint32_t frames = static_cast<std::uint32_t>(
+    /// floor(since r / numerator) exactly: the multiply by the ceiling's multiplier is that or one
+    /// more (its error is below 2^-32 a tick, so below a frame over 2^32 ticks), and one more is
+    /// told by a product of the integers and taken back.
+    std::uint32_t fraction_since(std::uint32_t since) const noexcept {
+        const std::uint32_t r      = m_design.fraction_numerator;
+        std::uint32_t       frames = static_cast<std::uint32_t>(
             (static_cast<std::uint64_t>(since) * m_design.frames_per_tick_q32) >> 32);
-        if (static_cast<std::uint64_t>(frames) * m_design.ticks_numerator >
-            static_cast<std::uint64_t>(since) * m_design.ticks_denominator) {
+        if (static_cast<std::uint64_t>(frames) * m_design.ticks_numerator > static_cast<std::uint64_t>(since) * r) {
             frames -= 1u;
         }
         return frames;
     }
 
-    /// ceil(ticks denominator / numerator): the frames a reading `ticks` before a buffer's start
-    /// lies behind it.
+    /// The frames in `since` ticks, floor(since denominator / numerator) modulo 2^32: since q whole
+    /// frames, and the fraction's.
+    std::uint32_t frames_since(std::uint32_t since) const noexcept {
+        return since * m_design.whole_frames_per_tick + fraction_since(since);
+    }
+
+    /// ceil(ticks denominator / numerator) modulo 2^32: the frames a reading `ticks` before a
+    /// buffer's start lies behind it.
     std::uint32_t frames_until(std::uint32_t ticks) const noexcept {
-        const std::uint32_t frames = frames_since(ticks);
-        return static_cast<std::uint64_t>(frames) * m_design.ticks_numerator <
-                       static_cast<std::uint64_t>(ticks) * m_design.ticks_denominator
-                   ? frames + 1u
-                   : frames;
+        const std::uint32_t r     = m_design.fraction_numerator;
+        const std::uint32_t frac  = fraction_since(ticks);
+        const std::uint32_t whole = ticks * m_design.whole_frames_per_tick;
+        return static_cast<std::uint64_t>(frac) * m_design.ticks_numerator < static_cast<std::uint64_t>(ticks) * r
+                   ? whole + frac + 1u
+                   : whole + frac;
     }
 
     /// A producer: the frame the counter's reading `ticks` falls in, a reading within 2^31 ticks

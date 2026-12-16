@@ -151,16 +151,37 @@ void clock_checks() {
     }
     check(far, "clock: exact far from the buffer's start, where the multiply alone is not (25 MHz at 44.1 kHz)");
 
-    // What from_spec refuses: a ratio or a latency of 0, and a tick no shorter than a frame.
+    // What from_spec refuses: a ratio or a latency of 0, and nothing else.
     using sketch::frame_clock;
     check(frame_clock::from_spec({3125u, 0u, 64u}).error() == catenae::status::invalid_argument &&
               frame_clock::from_spec({3125u, 6u, 0u}).error() == catenae::status::invalid_argument &&
               frame_clock::from_spec({0u, 6u, 64u}).error() == catenae::status::invalid_argument &&
-              frame_clock::from_spec({32768u, 48000u, 64u}).error() == catenae::status::unsupported &&
-              frame_clock::from_spec({6u, 6u, 64u}).error() == catenae::status::unsupported &&
               frame_clock::from_spec(sketch::frame_clock_spec{}.with_ticks_numerator(125u).with_ticks_denominator(6u)
                                          .with_latency_frames(64u)).has_value(),
-          "clock: from_spec refuses a ratio or latency of 0 and a counter no faster than the frames");
+          "clock: from_spec refuses a ratio or latency of 0");
+
+    // A counter slower than the frames, and one of a tick a frame: each stamp against floor
+    // arithmetic in 64 bits, ahead of the buffer's start and behind it, over 2^31 ticks either way.
+    struct ratio_case {
+        std::uint32_t n, d;
+    };
+    bool slow_exact = true;
+    for (const ratio_case rc : {ratio_case{1000u, 48000u}, ratio_case{32768u, 48000u}, ratio_case{32768u, 44100u},
+                                ratio_case{6u, 6u}, ratio_case{1u, 1u}, ratio_case{3u, 4294967291u},
+                                ratio_case{4294967291u, 4294967279u}}) {
+        const frame_clock c{frame_clock::from_spec({rc.n, rc.d, 64u}).value()};
+        sketch::frame_clock_state cs{};
+        c.begin(cs, 1000u);
+        for (std::uint64_t since = 0; since < 0x80000000u; since += 7919u) {
+            const auto ahead  = static_cast<std::uint32_t>(since * rc.d / rc.n);
+            const auto behind = static_cast<std::uint32_t>(0u - static_cast<std::uint32_t>((since * rc.d + rc.n - 1u) / rc.n));
+            slow_exact = slow_exact && c.stamp(cs, static_cast<std::uint32_t>(1000u + since)) == ahead;
+            if (since != 0u) {
+                slow_exact = slow_exact && c.stamp(cs, static_cast<std::uint32_t>(1000u - since)) == behind;
+            }
+        }
+    }
+    check(slow_exact, "clock: a counter slower than the frames (1 kHz, an RTC) and one of a tick a frame, exact either way");
 }
 
 void parser_checks() {

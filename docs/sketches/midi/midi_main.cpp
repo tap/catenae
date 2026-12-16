@@ -27,6 +27,11 @@
 //   18  voice_split1_noop     kind 11, no design set: the split's own price
 //   19  voice_split4_noop     kind 12's
 //   20  voice_split16_noop    kind 13's
+//   21  stamp_behind          the stamp of a reading taken before the latest buffer began, which
+//                             counts the frames back by `frames_until`
+//   22  parse_two_push        kind 4 over F0 01 F6 repeated, so every third byte, F6, ends a
+//                             SysEx and is a message of its own: two packets translated, stamped
+//                             and pushed by one byte, the receive interrupt's worst
 //
 // Copyright 2026 Timothy Place
 
@@ -145,6 +150,11 @@ int main() {
     auto sink = [&](const sketch::packet& p) { mix_in(hash, p.words[0]); mix_in(hash, p.words[1]); };
 #if MIDI_KIND == 1 || MIDI_KIND == 3 || MIDI_KIND == 4
     const auto bytes = mixed_stream();
+#elif MIDI_KIND == 22
+    std::array<std::uint8_t, k_calls> bytes{};
+    for (std::size_t i = 0; i < bytes.size(); ++i) {
+        bytes[i] = i % 3u == 0u ? 0xF0u : i % 3u == 1u ? 0x01u : 0xF6u;
+    }
 #elif MIDI_KIND == 2
     const auto bytes = sysex_stream();
 #endif
@@ -162,8 +172,10 @@ int main() {
         }
     }
 #endif
-#if MIDI_KIND == 4 || MIDI_KIND == 5
+#if MIDI_KIND == 4 || MIDI_KIND == 5 || MIDI_KIND == 22
     clock.begin(s_clock, 1000u);
+#elif MIDI_KIND == 21
+    clock.begin(s_clock, 1000000u);
 #endif
     for (int call = 0; call < k_calls; ++call) {
         fill(call);
@@ -180,7 +192,7 @@ int main() {
         parser.feed(s_parser, bytes[static_cast<std::size_t>(call)], sink);
 #elif MIDI_KIND == 3
         translator.feed(s_translator, packets[static_cast<std::size_t>(call)], sink);
-#elif MIDI_KIND == 4
+#elif MIDI_KIND == 4 || MIDI_KIND == 22
         parser.feed(s_parser, bytes[static_cast<std::size_t>(call)], [&](const sketch::packet& p) {
             translator.feed(s_translator, p, [&](const sketch::packet& t) {
                 const std::uint32_t at = clock.stamp(s_clock, 2000u + static_cast<std::uint32_t>(call) * 521u);
@@ -189,6 +201,8 @@ int main() {
         });
 #elif MIDI_KIND == 5
         mix_in(hash, clock.stamp(s_clock, 2000u + static_cast<std::uint32_t>(call) * 521u));
+#elif MIDI_KIND == 21
+        mix_in(hash, clock.stamp(s_clock, 1000000u - 1u - static_cast<std::uint32_t>(call) * 521u));
 #elif MIDI_KIND == 6
         static_cast<void>(s_voice.process(s_memory, s_in, s_out,
                                           catenae::control<example::lfo_filter_t, catenae::unit::frequency>(s_cutoff)));
@@ -207,7 +221,7 @@ int main() {
         sketch::play(s_voice, s_memory.state, s_memory.workspace, catenae::span<const float>(s_in),
                      catenae::span<float>(s_out), src, 0u, [](const sketch::packet& p, std::size_t) { set_level(p.words[1]); },
                      catenae::control<example::lfo_filter_t, catenae::unit::frequency>(s_cutoff));
-#elif (MIDI_KIND >= 11 && MIDI_KIND <= 13) || MIDI_KIND >= 18
+#elif (MIDI_KIND >= 11 && MIDI_KIND <= 13) || (MIDI_KIND >= 18 && MIDI_KIND <= 20)
         std::size_t done = 0;
         for (std::size_t i = 0; i <= k_at.size(); ++i) {
             const std::size_t at = i < k_at.size() ? k_at[i] : k_frames;
@@ -227,7 +241,7 @@ int main() {
         }
 #endif
         catenae_call_end();
-#if MIDI_KIND == 4
+#if MIDI_KIND == 4 || MIDI_KIND == 22
         while (const sketch::stamped* s = q.front(s_q0)) {
             mix_in(hash, s->what.words[0]);
             mix_in(hash, s->what.words[1]);
@@ -235,7 +249,7 @@ int main() {
             q.pop(s_q0);
         }
 #endif
-#if MIDI_KIND >= 6
+#if MIDI_KIND >= 6 && MIDI_KIND <= 20
         for (const float v : s_out) {
             std::uint32_t bits;
             static_assert(sizeof bits == sizeof v, "a float is 32 bits");

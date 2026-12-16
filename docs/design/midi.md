@@ -3,8 +3,10 @@
 # The MIDI queue: its design
 
 **Status: a draft, of 2026-12-16, filled in over a sketch the same day, its four questions
-answered the same day (M18 to M21), audited the same day and the audit's eight choices made (M22
-to M29); it is not yet revised by them.** This is the design of
+answered the same day (M18 to M21), audited the same day (`docs/audits/2026-12-16-midi-design.md`,
+50 findings, 12 major), and revised by the audit's eight choices, M22 to M29, and by every
+finding (`docs/audits/2026-12-16-midi-design-response.md` says what was done for each).** This is
+the design of
 the queue that carries MIDI from a UART, and from any other source, in Universal MIDI Packets. It
 carries them from the thread or interrupt that receives them to the thread that runs a chain,
 where each packet is applied at an exact frame. D61 left it to a design and a decision of its own
@@ -18,30 +20,38 @@ audit's record (`docs/audits/2026-12-16-midi-design.md`).
 Sections 2 to 8 are the design, each choice he made marked with its row, as (M6). Section 9 puts
 the questions that filling it in raised, section 10 says what the draft decides that no answer
 covers, and sections 11 to 13 the pull requests, what would stop the work, and what this design
-has not done. With section 9 answered, it is audited as `control.md` and `key.md` were,
-and then he decides it as one decision of `PLAN.md` section 1, numbered when it lands, a part of
-CC. Where this document and `PLAN.md` disagree, `PLAN.md` is right; where it and `control.md`
-disagree, that document is right, since its contract is built and this is not.
+has not done. With section 9 answered and the audit's choices made, he decides it as one decision
+of `PLAN.md` section 1, numbered when it lands, a part of CC. Where this document and `PLAN.md`
+disagree, `PLAN.md` is right. Where it and `control.md` disagree, `control.md` is right on the
+contract it built (the control port, the call, the held form), and this document on the queue,
+its producers and its type, where M4 and M12 amend S11's "the same queue" (M27).
 
 Each number here comes from the throwaway sketch `docs/sketches/midi/` (its `README.md` lists its
 files and the commands), built against `main` at `eeb3dd9` with no patch to the library, and is
-quoted with the command that prints it. `S` below is the sketch's build directory, made by the
+quoted with the command that prints it. The sketch as it was audited is kept in
+`docs/sketches/midi/audit/as_audited/`, where the audit's own checks build it. `S` below is the sketch's build directory, made by the
 README's first two commands; a key's counts are in `counts_<key>.json`, written by `count.py` and
 printed by `python3 docs/sketches/midi/table.py`.
 
 
 ## 1. What was settled
 
-**By D61**, and carried here unchanged:
+**By D61**, its rows quoted from `docs/design/control.md` word for word (M27):
 
 | | Settled |
 |---|---|
-| S3 | MIDI from a UART is part of the plan, a later part of CC. |
-| S11 | The queue carries Universal MIDI Packets, MIDI 2.0's format (M2-104-UM). A UART carries MIDI 1.0's byte stream, so its parser turns those bytes into packets; USB MIDI 2.0, a network session or a host's own packets enter the same kind of queue. A packet is 32 to 128 bits, so a queue of fixed capacity holds any message, SysEx in 64-bit pieces. |
-| S22, S43 | A packet is applied at its stamp and one buffer exactly, which splits the call: no jitter, and a buffer's latency. |
-| S23 | A MIDI 1.0 message is translated into the MIDI 2.0 protocol on arrival, by M2-104-UM's Appendix D.3, so every stage reads one protocol. |
-| S72 | That exactness holds for a stage with only frame-synchronous stages of ratio 1 ahead of it. Behind any other it is a Limit: the event is early by up to the shortfall ahead. This document says what that does to a voice so placed. |
-| 8.2 | The queue is ordered, of a fixed capacity, and never waits. Until it is full it loses nothing; when it is full it drops the packet that arrives and counts it. |
+| S3 | MIDI from a UART is part of the plan, as a later milestone of this work (section 8). |
+| S11 | The MIDI queue carries Universal MIDI Packets, MIDI 2.0's format (M2-104-UM). A UART carries MIDI 1.0's byte stream (M2-104-UM defines no transport of its own, and names 5-pin DIN only as a MIDI 1.0 byte-stream port), so its parser turns those bytes into packets; USB MIDI 2.0, a network session or a host's own packets enter the same queue. A packet is 32 to 128 bits, so a queue of fixed capacity holds any message, SysEx in 64-bit pieces. |
+| S22 | A MIDI packet from the UART is applied one block after its stamp (Q9): no jitter, and a block's latency, 64 frames being 1.33 ms at 48 kHz. *S43: at its stamp and a block exactly, which splits the call.* *S72 bears on a voice behind a stage that bursts or changes rate.* |
+| S23 | A MIDI 1.0 message from the UART is translated into the MIDI 2.0 protocol on arrival, by M2-104-UM's rules (Q10), so every stage reads one protocol, its controllers and pitch bend 32-bit values that a q31 control takes without loss. |
+| S43 | S22 stands as settled, no jitter (Q29): a packet is applied at its stamp and a block, which splits the call, and the MIDI part carries the split's price. |
+| S72 | S2's exactness is stated for a stage with only frame-synchronous stages of ratio 1 ahead of it, which is 3.6's condition (Q46). Behind a stage that bursts or changes rate it is a Limit: the event is early by up to the shortfall ahead. The MIDI part's document says what that does to a voice so placed (4.2). |
+| 8.2 | "A primitive beside the mailbox: ordered, of a fixed capacity, never waiting. Until it is full it loses nothing; when it is full it drops the packet that arrives and counts it. What it carries is a Universal MIDI Packet (S11), whatever the source." |
+
+M4 and M12 amend S11's "the same queue": each source has a queue of its own, of any type, and the
+helper merges them (M27). S23's "without loss" holds for a MIDI 1.0 source's 7 and 14 bits, and
+a MIDI 2.0 source's 32 lose their lowest in a q31 control (6.6). Where these rows say a block,
+this document says a buffer (D64).
 
 **On 2026-12-16:**
 

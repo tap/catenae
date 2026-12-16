@@ -60,6 +60,7 @@
 #include "catenae/gain.h"
 #include "catenae/generator_traits.h"
 #include "catenae/guard_band.h"
+#include "catenae/half_wave_decorrelator.h"
 #include "catenae/handoff.h"
 #include "catenae/howl_detector.h"
 #include "catenae/howl_guard.h"

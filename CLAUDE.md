@@ -618,6 +618,14 @@ of its own since, and the loop's figures moved by its bisection's steps, both wa
 seeds by `docs/sketches/cancellers/pitch/paired.py`; by the maintainer's choice of 2026-12-16 four of 7.7's
 gates are restated at what the battery prints, and the requirements carry the transform's figures where
 12.3 to 12.6 give the direct search's.
+The echo side's stereo far end is built too, over the coupled core (O6, by J3): `half_wave_decorrelator<S, Ch>`
+(`catenae/half_wave_decorrelator.h`), Benesty, Morgan and Sondhi's half-wave nonlinearity as a stage of no memory
+in `float` and `double`, the positive half on its even channels and the negative on its odd, put before the
+loudspeakers, through which the coupled core finds a stereo far end's paths (CAT-CANCELLER-065); its audibility
+measured by Johnston's masking model (`tests/support/catenae_test/masking.h`, CAT-HALF-WAVE-DECORRELATOR-004), a
+coder's threshold and not a listening test. Its battery is `tests/test_half_wave_decorrelator.cpp` in
+`catenae_tests_canceller`, with one compile-fail case (`half_wave_decorrelator_format`); its requirements
+`requirements/half_wave_decorrelator.sdoc`.
 The three numbers of the design's 11.5 were measured on 2026-12-10 (MuTap's `pem_afc` `double`
 line on the M33 bisected to libgcc's soft-float subtraction, which misrounds at an exponent
 difference of 33; MuTap's battery on the hosted runner, 3,818 s serially; its bare-metal selection

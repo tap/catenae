@@ -432,6 +432,7 @@ catenae_add_gtest_executable(catenae_tests_canceller
         test_canceller_prewhitening.cpp
         test_canceller_references.cpp
         test_canceller_rooms.cpp
+        test_half_wave_decorrelator.cpp
         test_prewhitening.cpp)
 target_include_directories(catenae_tests_canceller PRIVATE support fixtures)
 

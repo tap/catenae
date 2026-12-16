@@ -1881,6 +1881,29 @@ transform search stands and the four gates are restated at what the battery prin
 own sensitivity, both ways. The figures 12.3 to 12.6 give were measured with the direct search; the
 requirements carry the transform's.*
 
+*The echo side's stereo far end (O6) is built over the coupled core, by the maintainer's J3.
+`half_wave_decorrelator<S, Ch>` (`catenae/half_wave_decorrelator.h`) is Benesty, Morgan and Sondhi's
+nonlinearity as a stage of no memory in `float` and `double`, the positive half-wave added on its even
+channels and the negative on its odd, its factor a its design's; an application puts it before its
+loudspeakers, and the canceller's references are its output. Over 12.6's stereo far end, one talker
+through two far-room paths moving at 15 s, the echo preset in `float` at 16 kHz, it lets the coupled
+core find the paths the diagonal form loses suppression to: their misalignment ends at -13.1 and
+-16.1 dB at a = 0.1, -20.9 and -23.2 at 0.2, -27.1 and -29.4 at 0.3 and -34.5 and -37.5 at 0.5, each
+at least 3 dB under the Kalman core's, and the least suppression over 25 to 30 s is 45, 47, 50 and 54
+dB against the Kalman core's 39, 37, 35 and 35 (CAT-CANCELLER-065; `canceller_coupled.AStereoFarEnd`,
+on the hosts). Its corpus pin, written by hand at 12.6's second part, is the stage's bit for bit.
+Whether what it adds is heard is measured, by the maintainer's choice of 2026-12-16, with Johnston's
+masking model over Scharf's critical bands (`tests/support/catenae_test/masking.h`, whose own check
+holds a masked noise, a tone and the threshold in quiet): at an RMS of -20 dB of full scale, P.501's
+composite source at 16 kHz stays inside the threshold to a = 0.2 and passes it by 1.2 dB in 3 frames
+of 38 at 0.3; at 48 kHz it passes it in 5 frames of 53 already at 0.1; and a chord and the closed
+loop's speech-like and voiced near ends pass it in every frame at every factor, by 11.2 to 27.8 dB,
+the added harmonics falling where a strong component's own spread does not reach
+(CAT-HALF-WAVE-DECORRELATOR-004; `half_wave_decorrelator.ItsAudibilityByJohnstonsModel` prints them).
+The model is a coder's threshold, the most noise that is inaudible, and not a listening test, which
+Morgan, Hall and Benesty made: by it the half-wave is not inaudible on tonal material at any factor
+measured, and the factor an application chooses trades that against the suppression above.*
+
 ### 12.9 The harness and the pages
 
 The ratchet's scenarios (the core, the speech and warped cascades, the guard, the loop, the

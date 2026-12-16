@@ -89,7 +89,7 @@ namespace catenae_test {
         inline constexpr canceller_pin pin_aec_chain{"aec_chain", 0x4ec7f6b0afc4a5f4ull, 0xc8f32ae3a09cbab0ull};
 
         /// catenae's own: the coupled Kalman core of two references at MuTap's aec_chain_preset,
-        /// the corpus's far end through the half-wave nonlinearity at 0.5 as its references.
+        /// the corpus's far end through half_wave_decorrelator at 0.5 as its references.
         inline constexpr canceller_pin pin_coupled{"coupled_kalman", 0xa4c74e011f9338f6ull, 0x424882a422b05e5aull};
 
     } // namespace cancellers

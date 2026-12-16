@@ -1219,8 +1219,8 @@ WHEN: >>>
 The echo preset in ``float`` at 16 kHz, a hop of 128 frames and eight partitions, of two references
 and one microphone, the paths 960 taps, runs 30 s of one talker's speech or white noise through two
 far-room paths of 96 taps, the talker moving at 15 s, each reference as it is or through Benesty,
-Morgan and Sondhi's half-wave nonlinearity at a factor a, the first's positive half and the second's
-negative, by the Kalman core and by the coupled core.
+Morgan and Sondhi's half-wave nonlinearity at a factor a (``half_wave_decorrelator``), the first's
+positive half and the second's negative, by the Kalman core and by the coupled core.
 <<<
 THEN: >>>
 As they are, the coupled core's paths end at -4.6 and -7.2 dB of misalignment on speech and -3.9 and
@@ -1237,8 +1237,8 @@ One talker's references are correlated and the paths not unique (CAT-CANCELLER-0
 nonlinearity makes them unique (Benesty, Morgan and Sondhi, IEEE Trans. Speech and Audio Processing
 6(2), 1998). The Kalman core then identifies them better but cancels less than without it; the
 coupled core identifies them further and holds more suppression than either, and after the move
-keeps what the far-end room does not change. How much of the nonlinearity is audible is the echo
-side's measurement, not this one's.
+keeps what the far-end room does not change. How much of the nonlinearity is audible is
+CAT-HALF-WAVE-DECORRELATOR-004's measurement, not this one's.
 <<<
 
 [REQUIREMENT]

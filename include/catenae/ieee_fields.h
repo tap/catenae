@@ -40,6 +40,7 @@ template <typename S>
 struct ieee_fields;
 
 
+/// float, IEEE 754 binary32: its bits, its exponent field and its magnitude.
 template <>
 struct ieee_fields<float> {
     using bits                      = std::uint32_t; ///< what holds a float's bits
@@ -48,6 +49,7 @@ struct ieee_fields<float> {
 };
 
 
+/// double, IEEE 754 binary64: its bits, its exponent field and its magnitude.
 template <>
 struct ieee_fields<double> {
     using bits                      = std::uint64_t;       ///< what holds a double's bits

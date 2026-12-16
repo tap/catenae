@@ -1,5 +1,5 @@
 /// @file test_convert_shift.cpp
-/// @brief The integer helpers' contract (catenae/narrow.h and catenae/detail/shift.h).
+/// @brief The integer helpers' contract (catenae/narrow.h and catenae/shift.h).
 //
 // Copyright 2026 Timothy Place
 

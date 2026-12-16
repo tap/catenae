@@ -16,7 +16,8 @@
 /// bit for bit. Each polynomial interpolates its function at the Chebyshev points on [0, 1]
 /// (Trefethen, "Approximation Theory and Approximation Practice", SIAM, 2013), and `tools/tablegen`
 /// writes them into `log_domain_tables.h`. It is integers only, 32 x 32 to 64-bit products and
-/// shifts, with no FPU and no libm, and it assumes of its caller v >= 1 and e below 4 bits.
+/// shifts, with no FPU and no libm. Of its caller it asks v >= 1 and e below 4 bits: a v of 0,
+/// which has no leading one, reads as v = 1 does, and an e of 4 bits or more is an audit check.
 ///
 /// | Contract    |                                                                                         |
 /// |-------------|-----------------------------------------------------------------------------------------|
@@ -27,10 +28,11 @@
 /// | exp2 to q31 | `exp2_q31(e)`, any e in Q7.24, to q31; 0 below -32, the largest word at and above 0    |
 /// | Apply       | `apply_q4_27(x, g)`: one rounding, half up, saturated; at unity the sample, bit for bit |
 /// | Polynomials | `log_domain_tables.h`, which `tools/tablegen` writes                                    |
-/// | Accuracy    | the battery's (`test_log_domain.cpp`): log2 over its range, exp2 relative to its value  |
+/// | Accuracy    | log2 within 1.01 of Q7.24's last bit; exp2 within half of Q4.27's and 7e-9 of its value |
+/// | Outside it  | v = 0 reads as v = 1; an e of 4 bits or more is an audit check; samples to 32 bits      |
 /// | Arithmetic  | integers only: 32 x 32 to 64-bit products and shifts, no FPU, no libm                   |
 ///
-/// Its requirements, @reqref{CAT-LOG-DOMAIN-001} to @reqref{CAT-LOG-DOMAIN-005}, are in
+/// Its requirements, @reqref{CAT-LOG-DOMAIN-001} to @reqref{CAT-LOG-DOMAIN-008}, are in
 /// `requirements/log_domain.sdoc`.
 //
 // Copyright 2026 Timothy Place
@@ -42,7 +44,9 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <type_traits>
 
+#include "catenae/check.h"
 #include "catenae/detail/log_domain_tables.h"
 #include "catenae/namespace.h"
 #include "catenae/narrow.h"
@@ -80,7 +84,7 @@ inline constexpr std::int32_t one_q7_24 = shift_left(std::int32_t{1}, detail::k_
 inline constexpr std::int32_t one_q4_27 = shift_left(std::int32_t{1}, detail::k_gain_frac_bits);
 
 
-/// The leading zeros of v, which is not 0: a binary search, five steps.
+/// The leading zeros of v: a binary search, five steps. At v = 0 it is 31, as at v = 1.
 constexpr int leading_zeros(std::uint32_t v) noexcept {
     int n = 0;
     if (v <= 0x0000FFFFu) {
@@ -106,7 +110,7 @@ constexpr int leading_zeros(std::uint32_t v) noexcept {
 }
 
 
-/// log2(v) in Q7.24, for v >= 1.
+/// log2(v) in Q7.24, for v >= 1; at v = 0 it is 0, as at v = 1.
 constexpr std::int32_t log2_q7_24(std::uint32_t v) noexcept {
     const int           z = leading_zeros(v);
     const std::uint32_t m = v << static_cast<unsigned>(z); // the leading one at bit 31
@@ -120,8 +124,9 @@ constexpr std::int32_t log2_q7_24(std::uint32_t v) noexcept {
 }
 
 
-/// 2^e in Q4.27, for e in Q7.24 below 4 bits; 0 below 2^-28.
+/// 2^e in Q4.27, for e in Q7.24 below 4 bits, which the audit level checks; 0 below 2^-28.
 constexpr std::int32_t exp2_q4_27(std::int32_t e) noexcept {
+    check_audit(e < 4 * one_q7_24, check::invariant);
     const std::int32_t n = shift_right(e, detail::k_log_frac_bits); // floor(e)
     // The fraction, in Q0.32.
     const std::int64_t f    = static_cast<std::int64_t>(e - shift_left(n, detail::k_log_frac_bits)) * 256;
@@ -162,9 +167,11 @@ constexpr std::int32_t exp2_q31(std::int32_t e) noexcept {
 }
 
 
-/// x times a Q4.27 gain, rounded once half up and saturated to T.
+/// x times a Q4.27 gain, rounded once half up and saturated to T, a signed sample of 32 bits at most.
 template <typename T>
 constexpr T apply_q4_27(T x, std::int32_t g) noexcept {
+    static_assert(std::is_integral<T>::value && std::is_signed<T>::value && sizeof(T) <= sizeof(std::int32_t),
+                  "catenae: apply_q4_27 takes a signed integer sample of 32 bits at most");
     constexpr auto     lo = static_cast<std::int64_t>(std::numeric_limits<T>::min());
     constexpr auto     hi = static_cast<std::int64_t>(std::numeric_limits<T>::max());
     const std::int64_t p  = static_cast<std::int64_t>(x) * g;

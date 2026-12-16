@@ -18,7 +18,10 @@ UID: CAT-LOG-DOMAIN-001
 TITLE: log2
 KIND: Promise
 WHEN: ``log2_q7_24(v)``, for every v from 1 to 2^32 - 1.
-THEN: It is log2(v) in Q7.24 within the battery's bound, and exactly k x 2^24 at v = 2^k.
+THEN: >>>
+It is log2(v) in Q7.24 within the bound CAT-LOG-DOMAIN-006 states, and exactly k x 2^24 at
+v = 2^k.
+<<<
 RATIONALE: >>>
 The whole part is v's leading zeros, and the fraction a polynomial in the 31 bits below its
 leading one, rounded once, half up, to Q7.24; at a power of two those bits are 0.
@@ -30,7 +33,7 @@ TITLE: exp2
 KIND: Promise
 WHEN: ``exp2_q4_27(e)``, for every e in Q7.24 below 4 bits.
 THEN: >>>
-It is 2^e in Q4.27 within the battery's bound relative to its value, exactly 2^27 at e = 0, and
+It is 2^e in Q4.27 within the bound CAT-LOG-DOMAIN-007 states, exactly 2^27 at e = 0, and
 0 where 2^e is below 2^-28: at e = -28 bits it is 1, and a step of Q7.24 below that, 0.
 <<<
 RATIONALE: >>>
@@ -85,4 +88,50 @@ RATIONALE: >>>
 The domain is public, with the four functions above, so that a fixed-point stage outside the
 library holds a level in bits and a gain in Q4.27 as the library's own do, and reaches the same
 bits. Its polynomials and their Horner step stay the library's own.
+<<<
+
+[REQUIREMENT]
+UID: CAT-LOG-DOMAIN-006
+TITLE: log2's error
+KIND: Limit
+WHEN: ``log2_q7_24(v)``, for any v from 1 to 2^32 - 1.
+THEN: It differs from log2(v) by at most 1.01 of Q7.24's last bit: 6.0e-8 bits, 3.6e-7 dB.
+RATIONALE: >>>
+The polynomial's error and the floor of each of its products come to just over one rounding of
+Q7.24. A stage outside the library that computes a level by it needs the number, so it is stated
+here and not left to the battery.
+<<<
+
+[REQUIREMENT]
+UID: CAT-LOG-DOMAIN-007
+TITLE: exp2's error
+KIND: Limit
+WHEN: ``exp2_q4_27(e)``, for any e in Q7.24 from -28 bits to just below 4 bits.
+THEN: >>>
+It differs from 2^e by at most half of Q4.27's last bit, its one rounding, and 7e-9 of 2^e, its
+polynomial.
+<<<
+RATIONALE: >>>
+A gain an outside stage applies is this function's, so its error is stated as the stage's card
+will need it: an absolute part that is the format's and a relative part that is the method's.
+<<<
+
+[REQUIREMENT]
+UID: CAT-LOG-DOMAIN-008
+TITLE: Outside the domain
+KIND: Promise
+WHEN: >>>
+``leading_zeros(0)`` or ``log2_q7_24(0)`` is called; ``exp2_q4_27(e)`` is called with an e of 4
+bits or more; or ``apply_q4_27`` is given a sample that is not a signed integer of 32 bits at
+most.
+<<<
+THEN: >>>
+A v of 0 reads as v = 1 does: ``leading_zeros`` is 31 and ``log2_q7_24`` is 0. An e of 4 bits or
+more, whose 2^e no Q4.27 word holds, is a failed check at the audit level, and in a boundary build
+the caller's to prevent. The sample's type is refused when the call is compiled.
+<<<
+RATIONALE: >>>
+While the domain was the library's own, its callers kept inside it and the header assumed so.
+Public, each edge is stated, checked or refused: a zero costs nothing to define, the exponent's
+check costs a boundary build nothing, and a 64-bit sample would overflow the product.
 <<<

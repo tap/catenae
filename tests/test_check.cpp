@@ -86,6 +86,15 @@ namespace {
         }
     }
 
+    // The condition is an argument: a boundary build drops the test, not the expression.
+    // @relation(CAT-CHECK-007, scope=function)
+    TEST(check, AnAuditChecksConditionIsEvaluatedAtEitherLevel) {
+        int evaluated = 0;
+        CATENAE_EXPECT_NO_CHECK(catenae::check_audit((++evaluated, true), check::invariant));
+        CATENAE_EXPECT_NO_CHECK(catenae::check_always((++evaluated, true), check::invariant));
+        EXPECT_EQ(evaluated, 2);
+    }
+
     // The numbers an integrator's handler switches on.
     // @relation(CAT-CHECK-005, scope=function)
     TEST(check, CodesAreStableNumbers) {

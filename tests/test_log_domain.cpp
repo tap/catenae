@@ -13,6 +13,7 @@
 #include <gtest/gtest.h>
 
 #include "catenae/log_domain.h"
+#include "catenae_test/check_trap.h"
 
 namespace {
 
@@ -37,7 +38,7 @@ namespace {
         return std::fabs(static_cast<double>(catenae::log2_q7_24(v)) - std::log2(static_cast<double>(v)) * k_q7_24);
     }
 
-    // @relation(CAT-LOG-DOMAIN-001, scope=function)
+    // @relation(CAT-LOG-DOMAIN-001, CAT-LOG-DOMAIN-006, scope=function)
     TEST(log_domain, Log2IsWithinAnLsbOfQ7_24Everywhere) {
         // Measured: 1.001 LSB (5.97e-8 bits, 3.6e-7 dB) at worst, every v below 2^16 and the top
         // octave every 997th value, with two million draws; the bound is that, rounded up.
@@ -62,7 +63,7 @@ namespace {
         }
     }
 
-    // @relation(CAT-LOG-DOMAIN-002, scope=function)
+    // @relation(CAT-LOG-DOMAIN-002, CAT-LOG-DOMAIN-007, scope=function)
     TEST(log_domain, Exp2IsWithinHalfAnLsbAndItsPolynomial) {
         // Measured: |g - 2^e| at most 1/2 LSB of Q4.27 (its rounding) plus 6.68e-9 of 2^e (the
         // polynomial), from -28 bits to 4 bits, every 37th step.
@@ -86,6 +87,19 @@ namespace {
         // The largest it is asked for, just below 4 bits, is just below 16: inside an int32.
         EXPECT_LT(catenae::exp2_q4_27(4 * catenae::one_q7_24 - 1), std::numeric_limits<std::int32_t>::max());
         EXPECT_GT(catenae::exp2_q4_27(4 * catenae::one_q7_24 - 1), 16 * (catenae::one_q4_27 - 1) - 2048);
+    }
+
+    // @relation(CAT-LOG-DOMAIN-008, scope=function)
+    TEST(log_domain, AZeroReadsAsOneAndAnExponentOfFourBitsIsAnAuditCheck) {
+        static_assert(catenae::leading_zeros(0u) == 31 && catenae::leading_zeros(1u) == 31, "0 as 1");
+        static_assert(catenae::log2_q7_24(0u) == 0 && catenae::log2_q7_24(1u) == 0, "0 as 1");
+        EXPECT_EQ(catenae::leading_zeros(0u), 31);
+        EXPECT_EQ(catenae::log2_q7_24(0u), 0);
+        CATENAE_EXPECT_NO_CHECK(static_cast<void>(catenae::exp2_q4_27(4 * catenae::one_q7_24 - 1)));
+        if constexpr (CATENAE_CHECKS == CATENAE_CHECKS_AUDIT) {
+            CATENAE_EXPECT_CHECK(catenae::check::invariant,
+                                 static_cast<void>(catenae::exp2_q4_27(4 * catenae::one_q7_24)));
+        }
     }
 
     // @relation(CAT-LOG-DOMAIN-003, scope=function)

@@ -2,17 +2,18 @@
 /// @brief The checks: their codes, the one handler, and the two levels.
 ///
 /// A check is of one of two levels. A boundary check stands where a caller's buffers enter the
-/// library and runs in every build; an audit check, of the library's own promises and the
-/// host's, runs only when the build's level is audit (`CATENAE_CHECKS`) and costs nothing
-/// otherwise. A failed check calls `check_failed` with its code, one byte of `enum class check`,
-/// so no strings are kept in ROM. The handler is the integrator's to define: it is where their
-/// system enters its safe state, and the library defines none, so an image without one does not
-/// link. It assumes the handler does not return; every check traps behind its call all the
-/// same, so a handler that does is stopped there. The handler's name carries the check level,
-/// so a file built at one level does not link against a handler built at the other. A trapping
-/// handler ships apart, as `catenae::trap_handler`. Every check is one of two functions,
-/// `check_always(ok, code)` and `check_audit(ok, code)`, which a stage outside the library writes
-/// its own in.
+/// library and runs in every build; an audit check, of a library's own promises and the
+/// host's, is tested only when the build's level is audit (`CATENAE_CHECKS`): in a boundary
+/// build its test is not compiled, and what is left is its condition, an argument evaluated
+/// like any other, so a condition with an effect has it at either level. A failed check calls
+/// `check_failed` with its code, one byte of `enum class check`, so no strings are kept in ROM.
+/// The handler is the integrator's to define: it is where their system enters its safe state,
+/// and the library defines none, so an image without one does not link. It assumes the handler
+/// does not return; every check traps behind its call all the same, so a handler that does is
+/// stopped there. The handler's name carries the check level, so a file built at one level does
+/// not link against a handler built at the other. A trapping handler ships apart, as
+/// `catenae::trap_handler`. Every check is one of two functions, `check_always(ok, code)` and
+/// `check_audit(ok, code)`, which a stage outside the library writes its own in.
 ///
 /// | Contract |                                                                             |
 /// |----------|-----------------------------------------------------------------------------|
@@ -58,9 +59,9 @@ enum class check : std::uint8_t {
     expected_empty     = 32, ///< value(), operator* or operator-> of an expected with none
     expected_not_error = 33, ///< error() of an expected that holds a value
     table_rejected     = 34, ///< a table met at run time that its design's check refuses
-    // Audit: the library's own promises, and the host's.
+    // Audit: a library's own promises, catenae's or one written on it, and the host's.
     index_out_of_range = 64, ///< an index or a subrange outside its span
-    invariant          = 65, ///< an invariant of the library's own state
+    invariant          = 65, ///< an invariant of a library's own state
     outputs_exceeded   = 66, ///< a stage wrote more than its max_outputs_for
     state_not_reset    = 67, ///< a chain's state used before its reset
     fifo_short         = 68, ///< steady<>'s FIFO ran short
@@ -101,7 +102,8 @@ CATENAE_ALWAYS_INLINE constexpr void check_always(bool ok, check code) noexcept 
 }
 
 
-/// A check at the audit level only: `check_always` there, and nothing in a boundary build.
+/// A check at the audit level only: `check_always` there, and no test in a boundary build. `ok`
+/// is an argument, so its expression is evaluated in either.
 CATENAE_ALWAYS_INLINE constexpr void check_audit(bool ok, check code) noexcept {
     if constexpr (detail::k_audit_level) {
         if (!ok) {

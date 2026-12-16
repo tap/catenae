@@ -102,7 +102,8 @@ or at run time.
 THEN: >>>
 Where ``ok`` is true nothing happens, at either level. Where it is false ``check_always`` is a
 failed check in every build, and ``check_audit`` is one at the audit level and nothing in a
-boundary build.
+boundary build. ``ok`` is an argument of either: its expression is evaluated at both levels, so an
+effect it has happens at both, and only the test of its value is the audit level's.
 <<<
 RATIONALE: >>>
 Every check of the library is one of these two. They are public so that a stage outside the

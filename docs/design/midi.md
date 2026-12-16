@@ -2,23 +2,28 @@
 
 # The MIDI queue: its design
 
-**An outline.** This is the shape of the design of the UART's MIDI queue. D61 left it to a design
-and a decision of its own (`docs/design/control.md`, S3, S11, S22, S23, S42, S43 and S72, and its
-section 8.2), and `PLAN.md` section 13 lists it among the deferred designs. What it carries is
-MIDI from a UART and from any other source, in Universal MIDI Packets. It carries them from the
-thread or interrupt that receives them to the thread that runs a chain, where each packet is
-applied at an exact frame.
+**Status: a draft, of 2026-12-16, filled in over a sketch the same day.** This is the design of
+the queue that carries MIDI from a UART, and from any other source, in Universal MIDI Packets. It
+carries them from the thread or interrupt that receives them to the thread that runs a chain,
+where each packet is applied at an exact frame. D61 left it to a design and a decision of its own
+(`docs/design/control.md`, S3, S11, S22, S23, S42, S43 and S72, and its section 8.2), and `PLAN.md`
+section 13 lists it among the deferred designs.
 
-Section 1 is what the maintainer settled with the author on 2026-12-16, before anything was
-written, beside what D61 had already settled: M1 to M9 before the outline, and M10 to M17, his
-answers the same day to the eight questions it put. Sections 2 to 8 list what each will say once
-filled in, and section 9 has no question open. He reads this outline before it is
-filled in. Once filled in, it is audited as `control.md` and `key.md` were, and then he decides it
-as one decision of `PLAN.md` section 1, numbered when it lands, a part of CC. Where this document
-and `PLAN.md` disagree, `PLAN.md` is right.
+Section 1 is what the maintainer settled with the author on 2026-12-16: M1 to M9 before anything
+was written, and M10 to M17, his answers the same day to the eight questions the outline put.
+Sections 2 to 8 are the design, each choice he made marked with its row, as (M6). Section 9 puts
+the questions that filling it in raised, section 10 says what the draft decides that no answer
+covers, and sections 11 to 13 the pull requests, what would stop the work, and what this design
+has not done. Once he has answered section 9, it is audited as `control.md` and `key.md` were,
+and then he decides it as one decision of `PLAN.md` section 1, numbered when it lands, a part of
+CC. Where this document and `PLAN.md` disagree, `PLAN.md` is right; where it and `control.md`
+disagree, that document is right, since its contract is built and this is not.
 
-Each number the filled document quotes will come from a throwaway sketch, `docs/sketches/midi/`,
-and be quoted with the command that prints it. This outline quotes none.
+Each number here comes from the throwaway sketch `docs/sketches/midi/` (its `README.md` lists its
+files and the commands), built against `main` at `eeb3dd9` with no patch to the library, and is
+quoted with the command that prints it. `S` below is the sketch's build directory, made by the
+README's first two commands; a key's counts are in `counts_<key>.json`, written by `count.py` and
+printed by `python3 docs/sketches/midi/table.py`.
 
 
 ## 1. What was settled
@@ -62,144 +67,676 @@ and be quoted with the command that prints it. This outline quotes none.
 | M17 | The C ABI gains a ninth kind of row, a chain driven by a queue and a handler given as a C function, so the helper itself is reached from C, beside the queue's and the parser's functions. The notebook plays the example's voice from a stored byte stream through it (Q8). |
 
 
-## 2. Scope and sources
+## 2. Scope, sources, and what the work changes
+
+### 2.1 Scope
 
 **In.** The queue (section 3), the frame clock (section 4), the parser and the translation
-(section 5), and the helper (section 6). What the plan says that this decision rewords
-(section 8). And the harness's rows, an example, the C ABI's section, a notebook and a guide
-page, as for every milestone (section 7).
+(section 5), the helper (section 6), and the harness's rows, an example, the C ABI's section, a
+notebook and a guide page, as for every milestone (section 7). What the plan says that this
+decision rewords (section 8).
 
 **Later, each by a design of its own.** Sending (M3). A stage, or a generator, that reads MIDI
 itself, and mappings from messages to controls (M1). An envelope generator, which the example
-does without (M5). Polyphony and voice allocation.
+does without (M5). Polyphony and voice allocation. A timeout on a held CC 6 (5.2).
 
 **Out.** MIDI-CI and UMP stream messages (M7). A queue with more than one producer (M4). A
-packet inside a call, which D61 keeps out: the helper splits the call instead.
+packet inside a call, which D61 keeps out: the helper splits the call instead. M2-104-UM's
+jitter-reduction timestamps (its 4.1 and 7.2.2): they are negotiated by stream messages, which
+M7 leaves out, and its 4.1.1 lets a translator make its own from the time of reception, which the
+frame clock does.
 
-**Sources.** Each is read before it is cited, and one that is not read is not cited. Read for
-`control.md`:
+### 2.2 Sources
+
+Each was read on 2026-12-16 at the place cited. A page is the document's own printed number.
+
+- MIDI Manufacturers Association, *MIDI 1.0 Detailed Specification*, document version 4.2.1,
+  revised February 1996 (the 1996 revision, the newest the MIDI Association lists): the
+  interface's 31.25 kbaud, ten bits a byte, 320 µs a byte (p. 1); status and data bytes, running
+  status, a status byte that cuts a message short, unimplemented and undefined status, and data
+  bytes with no status (pp. 3 to 6); the running status buffer (A-1, A-2); system common and EOX
+  (pp. 27 to 29); system real-time, "inserted anywhere ... even between bytes of a message"
+  (p. 30); a Note On of velocity 0 (p. 10); the 14-bit controllers (p. 12); bank select (p. 13);
+  RPN and NRPN (p. 17); pitch bend (p. 19). It is also the electrical specification's rate, which
+  `control.md` meant to read separately: the rate is on its p. 1.
 - MIDI Association and AMEI, M2-104-UM, *Universal MIDI Packet (UMP) Format and MIDI 2.0
-  Protocol*, version 1.1.1 (2023-07-19): the packet's sizes by message type (2.1.4), SysEx in
-  64-bit packets (7.7), the jitter-reduction timestamps (7.2.2, 4.1.1), and Appendix D.3's
-  translation.
+  Protocol*, version 1.1.2 (published 2023-11-10). Version 1.1.1, which `control.md` read, is no
+  longer served; 1.1.2 is the later one, and its Table 1 names its changes, among them D.3.1. Read:
+  a packet's words by its message type (2.1, 2.1.4, Table 4); the group in each packet's first
+  word (2.1.2, Appendix F); the layouts of message types 1 to 4 (7.3, 7.4, 7.6, 7.7, Tables 27 to
+  30); SysEx 7 in 64-bit packets, a real-time message allowed between them (7.7, 7.7.1); the
+  receiver's rule to ignore CC 0, 6, 32, 38 and 98 to 101 (7.4.6); and Appendix D's translation
+  (D.1 to D.3, pp. 94 to 107), with D.1.3's Min-Center-Max code and its printed examples.
+- MIDI Association and AMEI, M2-115-U, *MIDI 2.0 Bit Scaling and Resolution*, version 1.0.1, which
+  M2-104-UM's D.1 names as authoritative on a discrepancy: its tables of the same scaling (3.3.3)
+  and its zero extension for RPN indexes 0 to 31 (4.1), on which the two documents disagree (9.2).
+- Arm, *Cortex-M System Design Kit Technical Reference Manual* r1p1, DDI 0479 revision D, the APB
+  UART (its Table 4.7, the registers; its one-byte receive buffer and shift register; BAUDDIV and
+  INTCLEAR). QEMU's model cites revision C, which was not reachable.
+- QEMU at its master of 2026-12-16 and at v8.2.2, the version Ubuntu 24.04 ships and CI installs:
+  `hw/arm/mps2.c`, `hw/arm/mps2-tz.c`, `hw/char/cmsdk-apb-uart.c`, `chardev/`, and
+  `qemu-options.hx`; and Arm's application notes AN386, AN505 and AN547 for the boards' UART bases
+  and interrupt numbers, which agree with QEMU's master (section 7.1 says where v8.2.2 does not).
+- L. Lamport, "Specifying Concurrent Program Modules", *ACM TOPLAS* 5(2), April 1983, pp. 190 to
+  222, DOI 10.1145/69624.357207: the queue of section 3.4 and its Fig. 6 (p. 205), a ring and two
+  counters with no lock, one invocation of each subroutine at a time (3.1, p. 196). The paper does
+  not use the words "single producer"; that its queue is one is read from 3.1.
 
-To be read:
-- MIDI Association, *MIDI 1.0 Detailed Specification*: the byte stream the parser reads (running
-  status, real-time bytes inside a message, SysEx, undefined status bytes), which `control.md`
-  names and did not read.
-- MIDI Association, the MIDI 1.0 electrical specification: the UART's 31,250 baud, and so how
-  many bytes can arrive in one buffer.
-- Arm, *CMSDK APB UART* in the Cortex-M System Design Kit's technical reference manual: the
-  registers the battery's driver reads (M6).
-- QEMU's documentation of the MPS2 boards and their UART: how a file reaches the receive
-  interrupt.
-- L. Lamport, "Specifying Concurrent Program Modules", ACM TOPLAS 5(2), 1983: the queue of one
-  producer and one consumer that needs no lock, the form the queue's correctness argument takes.
+### 2.3 What the work changes
+
+No contract header changes. The work adds headers: `catenae/queue.h` (the queue, M10, M12),
+`catenae/frame_clock.h` (M2, M13), `catenae/midi.h` (the packet, the MIDI queue's slot, the
+parser and the translation, M11, M14), and `catenae/play.h` (the helper, M1); a contract page,
+`docs/contracts/queue.md` (M10); requirements in `requirements/queue.sdoc`, `frame_clock.sdoc`,
+`midi.sdoc` and `play.sdoc`; a battery in an image of its own and a bare-metal test beside the
+timer interrupt's (M6); and the C ABI's ninth kind of row (M17). The names are the draft's
+(section 10). It rewords the charter, D19 with D44, AOU-001, `control.md` 4.4 and `PLAN.md`
+sections 6, 7.5 and 13 (section 8).
 
 
 ## 3. The queue
 
-1. **What it is.** `queue<T, Capacity>`, a third primitive beside the mailbox and the junction
-   (M10, M12), its contract page `docs/contracts/queue.md`. Its configuration, its state in
-   `.bss` with no start-up code, and its two sides, each owned by one thread (M4). Its capacity,
-   in the type, and what it must be (a power of two or any count).
-2. **The MIDI queue.** A use of it: a slot of four words and a stamp (M11), capacity in packets,
-   and the bytes it costs at the capacities the example and the battery use.
-3. **An event from another thread.** `control.md` 4.4's case, a queue of a caller's own events,
-   which the helper takes as it takes packets (M12).
-4. **The producer's side.** What a push costs, that it never waits, and what it does when the
-   queue is full: drops the arriving packet and counts it (8.2).
-5. **The consumer's side.** Draining the packets due before a frame, in order, and the counts of
-   packets dropped and late (M8), and how a caller reads and clears them.
-6. **Its correctness.** The order of its reads and writes, as acquire and release on plain words
-   (D19), and on a single core with the producer an interrupt (AOU-001's deployment). The
-   thread sanitizer's battery, and the bare-metal one (M6).
+### 3.1 What it is
+
+`queue<T, Capacity>` is a third primitive beside the mailbox and the junction, with a contract
+page of its own (M10). It carries any trivially copyable `T` (M12) from one producer to one
+consumer (M4), keeps every item in order until it is full, never waits on either side, and drops
+and counts the item that arrives when it is full (8.2). It joins no chain, so it is not a
+junction; it keeps every item, so it is not a mailbox, which keeps the newest.
+
+As every configuration is (D34, D50), the queue is a small constant, here empty, and its state a
+plain aggregate in `.bss`:
+
+```cpp
+template <typename T, std::size_t Capacity>
+class queue {
+  public:
+    struct state {
+        std::array<T, Capacity> ring;
+        std::uint32_t           head;    // the producer's count of items pushed
+        std::uint32_t           tail;    // the consumer's count of items taken
+        std::uint32_t           dropped; // the producer's count of items dropped, full
+    };
+    bool     push(state&, const T&) const noexcept; // the producer's
+    const T* front(state&) const noexcept;          // the consumer's: the oldest, or null
+    void     pop(state&) const noexcept;            // the consumer's, after front gave one
+    std::uint32_t dropped(state&) const noexcept;   // either side
+};
+```
+
+All zero is empty, so a static queue needs no start-up code and no reset (D49: `rests_at_zero`).
+`Capacity` is a power of two, at most 2^31, so that a count taken modulo 2^32 is also one modulo
+the capacity, and an item's slot is its count's low bits: Lamport's Fig. 6 with HEAD and TAIL as
+"integers modulo 2m" (p. 205), here modulo 2^32. A capacity that is not a power of two does not
+compile, with a message of its own.
+
+### 3.2 The MIDI queue
+
+`midi_queue<Capacity>` is `queue<stamped, Capacity>`, a slot four words of a packet and the stamp
+the frame clock gave it, 20 bytes whatever the packet's size (M11). Its capacity is counted in
+packets; no packet is cut by the ring's wrap. A SysEx of 40 bytes is seven packets of type 3.
+
+| | Bytes | Printed by |
+|---|--:|---|
+| A slot | 20 | `S/measure`, "sizes" |
+| The queue of 8 | 172 | the same |
+| The queue of 32 | 652 | the same |
+| The parser's state | 14 | the same |
+| The translation's state | 144 | the same |
+| The frame clock's state | 24 | the same |
+
+How many a UART can need: a byte takes 320 µs (MIDI 1.0, p. 1), a packet at least one byte (a
+real-time message), and a packet waits in the queue from the buffer it arrives in to the end of
+the next one's call (section 6.2), so a UART's queue holds at most the bytes of two buffers.
+`S/measure`'s "bytes" lines give the most that end in a window:
+
+| Window | At 44.1 kHz | At 48 kHz | At 96 kHz |
+|---|--:|--:|--:|
+| 64 frames | 5 | 5 | 3 |
+| 128 frames | 10 | 9 | 5 |
+| 256 frames | 19 | 17 | 9 |
+| 512 frames | 37 | 34 | 17 |
+
+So two buffers of 64 frames at 48 kHz hold at most 9 bytes, and a queue of 16 serves a UART there
+with room for the audio thread to be a buffer late; two of 256 frames at 44.1 kHz hold 37 bytes, and need a queue of 64. The example's queue is
+32. A queue fed by USB or a host (section 5.6) is sized by its source.
+
+### 3.3 An event from another thread
+
+`control.md` 4.4 left an event from another thread to this decision: it needs a queue that keeps
+every event in order until it is full, which the mailbox is not. The general queue is that queue
+(M12): a control thread pushes its own events, and the helper (section 6) takes a queue of any `T`
+whose item has a stamp, so a caller's events are applied at their frames as packets are. The
+sketch's helper takes the MIDI queue alone; that it takes any stamped item is the draft's
+(section 10).
+
+### 3.4 The producer's side
+
+`push` reads its own `head` and the consumer's `tail` (acquire), and if `head - tail` is the
+capacity it adds one to `dropped` and returns false; otherwise it writes the item to slot
+`head mod Capacity` and publishes `head + 1` (release). It never waits and never loops. In the
+UART's receive interrupt it is part of the path a byte takes, counted in section 5.5.
+
+### 3.5 The consumer's side
+
+`front` reads its own `tail` and the producer's `head` (acquire), and gives the oldest item or
+null; `pop` publishes `tail + 1` (release). The consumer takes items in order and only from the
+front: an item that is not yet due holds those behind it, which keeps the order (M8). `dropped` is
+the producer's word and the consumer reads it; nothing clears it, so a caller that wants a rate
+reads it twice and subtracts, which a wrap of 2^32 leaves right. The count of packets applied
+late is the consumer's, kept beside the queues by the helper (section 6.2).
+
+### 3.6 Its correctness
+
+The argument is Lamport's for Fig. 6. One invocation of each side at a time (his 3.1); the
+producer writes only `ring[head]`, `head` and `dropped`, the consumer only `tail`; the producer
+writes a slot only while `head - tail` is below the capacity, so the slot is not one the consumer
+can read; it publishes `head` with release after the slot, and the consumer reads `head` with
+acquire before the slot, so a slot it reads is whole; the same holds the other way for `tail`, so
+a slot the producer rewrites is one the consumer has finished with. The words are plain 32-bit
+words through the library's atomic operations (`catenae/compiler.h`), as `handoff`'s are (D19). On
+one core, with the producer an interrupt, the interrupt runs whole between two of the consumer's
+instructions, which is the case the orders above cover; that deployment is AOU-001's, reworded
+(section 8).
+
+Tested: `S/host_check`'s queue cases (order, a full queue's drop and count, the counts' wrap
+through 2^32), and `S/queue_threads`, a million items from one thread into a queue of 64 while
+another drains it, every item taken the next the producer kept and the kept and the dropped
+adding to a million, built under GCC 13's thread sanitizer too (README; it reports nothing). On
+the bare-metal boards, the UART's receive interrupt pushes and the main loop drains (section 7.1).
 
 
 ## 4. The frame clock
 
-1. **What the audio side publishes.** Each buffer's first frame and the counter's reading when
-   it began, written so that a producer never reads one buffer's frame with another's time.
-2. **What the producer reads.** The counter, on a packet's arrival, and the clock's conversion
-   into a frame: from the latest buffer's start, by the ratio of ticks to a frame its design
-   states as integers (M13), and how the division is done in an interrupt.
-3. **The counter.** Its width and its wrap, and what the caller names (a cycle counter, a
-   timer, a host's monotonic clock).
-4. **The stamp's error.** How far a stamp can be from the frame the packet arrived in: the
-   counter's resolution, a buffer that began late, and the stated ratio's error over one buffer
-   (M13). Stated as a Limit and pinned by a test.
-5. **Its latency.** One buffer exactly (S22): the frame a packet is applied at is its stamp plus
-   the buffer's length, and so never before the buffer that holds it has begun.
+### 4.1 What it is
+
+A packet's stamp is the frame it arrived in (M2). The audio side publishes each buffer's first
+frame and the reading of a counter the caller names when that buffer began; a producer reads the
+same counter when a packet arrives, and the clock turns the reading into a frame by the ratio of
+ticks to frames its design states as integers (M13). Its design:
+
+```cpp
+struct frame_clock_design {
+    std::uint32_t ticks_numerator;     // ticks in ticks_denominator frames: 25 MHz at 48 kHz is 3125 / 6
+    std::uint32_t ticks_denominator;
+    std::uint32_t latency_frames;      // the largest call's frames (4.6)
+    std::uint32_t frames_per_tick_q32; // ceil(2^32 denominator / numerator), made by from_spec
+};
+```
+
+A tick is shorter than a frame (the numerator above the denominator), so the multiplier fits 32
+bits; a design that is not is refused by `from_spec`. A 1 MHz timer at 48 kHz is 125 / 6.
+
+Its state is 24 bytes: two slots of a frame and a reading, the count of buffers published, whose
+low bit names the slot of the latest, and the audio side's next frame. All zero is no buffer
+published yet, and a stamp then is 0.
+
+### 4.2 The two sides
+
+The audio side's `begin(ticks)`, at a buffer's start, writes the slot the latest buffer does not
+name, with release, then publishes the count plus one, with release; `end(frames)` adds the
+buffer's frames to its next frame. The helper calls both (section 6).
+
+A producer's `stamp(ticks)` reads the count (acquire), the slot it names (acquire), and the count
+again, and uses the slot only if the count has not moved; otherwise it reads again. On one core,
+where the producer is an interrupt, the audio side cannot run while it reads, so it reads once.
+On two, the audio side rewrites a slot two buffers after it was published, and it begins to only
+after it has published the buffer in between: so a producer that read a slot's word of that
+rewrite (a release store, read by an acquire load) has seen the count move. It is a seqlock of two
+slots, ordered by release and acquire on the words themselves and no fence, which the thread
+sanitizer does not model (GCC's `-Wtsan` warns at a fence).
+
+Writing it out found the sketch's first form wrong: it read the count again with a plain check
+that it had moved by less than two, which accepts a slot the audio side has begun to rewrite once
+it has published the buffer in between. Neither test caught it: the window is a producer stalled
+across a whole buffer between two reads, which `queue_threads` does not reach (with the first
+form put back, five runs pass; README). Its correctness rests on the argument above, which the
+audit should read again.
+
+### 4.3 The conversion
+
+The frames since a buffer began are floor(since × denominator / numerator). The producer
+multiplies by the ceiling's multiplier, which gives that or one more (the multiplier's error is
+below 2^-32 a tick, so below one frame over 2^32 ticks), and tells one more by comparing two
+products of the integers, `frames × numerator > since × denominator`, taking one back. So a stamp
+is exact over the counter's whole range, with no division. `S/measure`'s "clock" lines check it
+at every frame's last tick and first over 2^32 ticks, and give how far the multiply alone would
+have been exact:
+
+| Counter and rate | The multiply alone exact to | Corrected, exact over 2^32 ticks |
+|---|--:|---|
+| 25 MHz at 48 kHz | 3,335 frames, 52 buffers of 64 | yes |
+| 25 MHz at 44.1 kHz | 197 frames, 3 buffers | yes |
+| 150 MHz at 48 kHz | 946 frames, 15 buffers | yes |
+| 168 MHz at 44.1 kHz | 170 frames, 3 buffers | yes |
+| 480 MHz at 48 kHz | 159 frames, 2 buffers | yes |
+| 1 MHz timer at 48 kHz | 2,082,413 frames | yes |
+
+The correction costs a stamp 10 instructions on the M4F, 59 against 49 (`stamp` in
+`counts_m4f.json`; 65, 58 and 57 on the M4 in soft float, the M33 and the M55).
+
+A reading taken before the latest buffer began, which a producer can stamp after the audio side
+has published that buffer, would make `since` wrap to nearly 2^32 and the packet due some hours
+later. The clock takes a `since` of 2^31 or more as a reading that far behind the buffer's start,
+and stamps it ceil(behind × denominator / numerator) frames before that buffer's first frame, by
+the same correction. `S/host_check` stamps readings 1, 520 and 521 ticks behind (frames 63, 63 and
+62 at 3125 / 6), and `queue_threads` stamps readings from a counter the audio side may have passed,
+every stamp checked against its reading's frame.
+
+### 4.4 The counter
+
+The counter is the caller's, 32 bits, its wrap taken by the subtraction: a reading must be within
+2^31 ticks of the latest buffer's start either way, 4.47 s at 480 MHz and 35.8 minutes for a
+1 MHz timer. A cycle counter (DWT's on a Cortex-M), a timer or a host's monotonic clock in some
+unit is named by the caller; the clock reads nothing itself. `S/host_check` stamps across the
+counter's wrap.
+
+### 4.5 The stamp's error
+
+A stamp is the frame the reading falls in, exactly (4.3). What stands between that frame and the
+moment a message was sent is outside the clock and is stated as a Limit on its card:
+
+- **The wire.** A UART's message is stamped when its last byte arrives: a Note On of three bytes
+  ends 960 µs after it began (MIDI 1.0, p. 1), 46 frames at 48 kHz, and a running status's two
+  bytes 640 µs. A real-time byte inside it comes out first (5.1). This is the wire's, and the same
+  for every receiver.
+- **The interrupt's latency.** A byte is read when its interrupt runs, and the stamp is taken
+  then.
+- **The buffer's start.** The audio side's reading is taken when its call begins, not when its
+  first frame is heard; a call that begins late by d ticks moves every stamp of that buffer d
+  ticks early, relative to the frames.
+- **The ratio.** The stated ratio is the counter's and the audio clock's nominal rates. Where
+  their clocks differ by a part in 10^4, a stamp moves by 0.0064 frames over a buffer of 64,
+  because only the time since the latest buffer's start is converted (M13).
+
+### 4.6 Its latency
+
+A packet is applied at its stamp plus `latency_frames` (S22). With buffers of one size,
+`latency_frames` is that size, and a packet stamped during buffer k falls in buffer k + 1, at the
+same offset. A host whose calls vary in size states the largest, and its packets come later than
+a buffer by the difference. A packet whose frame has passed when the helper drains it is late
+(M8, 6.2): it can be, where the producer was held between the stamp and the push for longer than
+the latency, or a call was shorter than the one before by more than the slack.
 
 
 ## 5. The parser and the translation
 
-1. **The byte stream.** MIDI 1.0's status and data bytes, running status, a real-time byte
-   inside a message, a status byte that cuts a message short, undefined status bytes, and SysEx,
-   cut into 64-bit packets of up to six bytes (M2-104-UM 7.7). Each as a state of the parser.
-2. **The translation** (S23, Appendix D.3): a velocity from 7 bits to 16, a controller from 7 to
-   32, pitch bend from 14 to 32, a Note On of velocity 0 as a Note Off, RPN and NRPN gathered
-   from their four controllers into one message, the pair of controllers that make a 14-bit value
-   not merged ("should not be merged"), and bank select held until a program change carries it.
-   The scaling Appendix D.3 gives, measured against its own examples.
-3. **The group.** The parser's design names the group its packets carry, the first by default
-   (M14).
-4. **Where it runs.** On arrival (S23), so in the producer, often an interrupt: what one byte
-   costs there at its worst, counted on the Cortex-M keys.
-5. **A source of packets.** USB MIDI 2.0, a network session or a host's own packets enter a
-   queue of their own (M4), without the parser; whether a MIDI 1.0 protocol packet among them is
-   translated as the UART's are.
+### 5.1 The byte stream
+
+`byte_parser` turns MIDI 1.0's bytes into packets of the MIDI 1.0 protocol: message type 1 for
+system common and real-time, 2 for channel voice, 3 for SysEx, the group its design names (M14,
+5.4). `feed(state, byte, emit)` calls `emit` with each packet it completes. Its state is 14 bytes.
+The rules, each from MIDI 1.0's pages:
+
+- **Real-time**, F8 and above, is sent at once wherever it comes, inside another message or
+  inside SysEx, which it leaves as it was (p. 30; M2-104-UM 7.7.1 allows a real-time packet
+  between SysEx packets). F9 and FD are undefined and dropped (p. 6).
+- **A channel status**, 80 to EF, starts a message and is the running status (p. 5): its data
+  bytes follow, one for C0 and D0, two for the rest, and further data bytes under it start the
+  next message.
+- **A status byte that comes before a message is complete** cuts it short, and the part is
+  dropped (p. 5, "STATUS BYTES").
+- **System common**, F1 to F6, clears running status (A-2, rule 3): F1 and F3 take one data byte,
+  F2 two, F6 none. F4 and F5 are undefined and dropped (p. 6), and clear running status too
+  (section 10).
+- **SysEx**, from F0 to F7 or to any status byte but real-time (p. 29), is sent in packets of up
+  to six bytes, the F0 and F7 discarded (M2-104-UM D.3.7): complete, start, continue and end, the
+  last held until the SysEx ends so that it can be marked an end. An F7 with no SysEx open is
+  dropped.
+- **A data byte with no status** to run is dropped (p. 6, "DATA BYTES").
+
+`S/host_check` checks each rule: running status, a clock inside a note, a status cutting a
+message, F2's two bytes clearing running status, F4 ignored, SysEx of 0 to 13 bytes, a clock
+inside SysEx, a SysEx ended by a status byte, a stray F7 and stray data, and the group. The UART battery (section 7.1) runs a stream of 380 bytes
+through it on each board, the packets compared with the same stream parsed on the main loop.
+
+### 5.2 The translation
+
+`translator` turns a packet of type 2 into the MIDI 2.0 protocol's type 4, by M2-104-UM's Appendix
+D.3 (S23), and passes any other type through. Its state is 144 bytes: for each of a group's
+sixteen channels, the parameter number being gathered, the latest CC 6, and the bank.
+
+- **Note On and Note Off** (D.3.1): the velocity from 7 bits to 16 by D.1.3, a Note On of
+  velocity 0 a Note Off of velocity 0x8000, attribute type and value 0.
+- **Poly pressure, a controller's value and channel pressure** (D.3.2, D.3.3, D.3.5): 7 bits to
+  32. A 14-bit controller, an MSB of 1 to 31 and its LSB of 33 to 63, stays two messages, as D.3.3
+  says it "should".
+- **Pitch bend** (D.3.6): its two bytes, LSB first, made 14 bits and then 32, centre 0x2000 to
+  0x80000000.
+- **Bank select and program change** (D.3.4): CC 0 and 32 are held and not sent; a program change
+  carries the held bank with its Bank Valid bit set, or 0 and zeros where none has come.
+- **RPN and NRPN** (D.3.3): CC 6, 98, 99, 100 and 101 are held and not sent alone, nor is a CC 38
+  alone. A message is sent on a CC 38 (its value the LSB), on a later CC 6, or on a CC 98 to 101
+  that starts a new number (each of the last two with an LSB of 0, which MIDI 1.0's p. 12 gives a
+  new MSB), and only where the number is whole, both its bytes of one kind (101 and 100, or 99 and
+  98), and not the null function 7F 7F. The value is 14 bits taken to 32.
+
+`S/host_check` checks each against the documents' own numbers: D.1's 10 to 0x1400 and 87 to
+0xAEBA (16 bits), M2-115-U's 70 to 0x8C30C30C and 96 to 0xC1041041 (32 bits), D.1.3's code run on
+14 bits (0x2001 to 0x80040020, 0x3FFF to 0xFFFFFFFF), the scaling rising over every input; a
+note, a Note On of 0, a controller, pitch bend at its centre and top, a program change with a
+bank, an RPN and an NRPN by CC 38, a later CC 6 and a new number each sending the one held, the
+null function and stray CC 6 and 38 sending nothing, and a 14-bit pair staying two.
+
+### 5.3 The scaling
+
+D.1.3's Min-Center-Max: a value at or below the centre is shifted up; above it, the bits below
+the top one are repeated to fill the bits below, so the largest value is the largest. The sketch
+writes it as D.1.3's code does, a shift and a repeat (`scale_up`), and its results are the
+documents' printed ones above.
+
+M2-115-U, which D.1 names as authoritative, says a translator uses zero extension, a shift alone,
+for an RPN whose index is 0 to 31 (its 4.1: pitch bend range, tunings); but its 1.3 defers to
+M2-104-UM's own rules where they are special, and D.3.3 says only "upscaled 14 -> 32 bit". The
+sketch uses Min-Center-Max for every RPN. Which the library uses is 9.2.
+
+### 5.4 The group
+
+A packet's group, its first word's bits 24 to 27, is the parser's design's, the first by default
+(M14). Two UARTs, each with a parser of its own group and a queue of its own, stay apart when the
+helper merges them, and a handler reads the group from the packet. The translation keeps the
+group, and its state is one group's; a caller with two parsers has two translations.
+
+### 5.5 Where it runs
+
+On arrival (S23): in the producer, which for a UART is its receive interrupt. Per byte, the
+interrupt reads it, parses it, translates and stamps each packet it completes, and pushes it.
+`midi_main.cpp`'s workloads count each piece on its own and the whole path (`count.py`;
+`table.py` prints them), over a mixed stream of notes under running status, controllers, pitch
+bend, an RPN, clocks inside messages and a short SysEx:
+
+| Instructions | M4F | M4, soft float | M33 | M55 |
+|---|--:|--:|--:|--:|
+| Parse a byte, mean | 40.3 | 42.0 | 40.3 | 40.9 |
+| Parse a byte, worst | 101 | 105 | 103 | 95 |
+| Parse a byte of a long SysEx, mean | 32.8 | 33.5 | 36.0 | 32.8 |
+| Translate a packet, mean | 70.6 | 72.9 | 70.6 | 70.9 |
+| Translate a packet, worst | 115 | 117 | 115 | 116 |
+| Stamp | 59 | 65 | 58 | 57 |
+| A byte: parse, translate, stamp, push, mean | 69.8 | 70.4 | 68.8 | 68.5 |
+| A byte: parse, translate, stamp, push, worst | 181 | 181 | 174 | 173 |
+
+A byte comes every 320 µs at most, 8,000 cycles of the boards' 25 MHz, so the worst path is a
+small part of the interrupt's time, and nothing in it is floating point (the soft-float key
+counts the same within 7). The UART's receive buffer holds one byte while the shift register
+takes the next (DDI 0479, Figure 4.5), so the interrupt must read a byte within a byte's time,
+320 µs, of its arrival, or the next is overrun; that is the caller's interrupt's priority, stated
+on the card.
+
+### 5.6 Other sources of packets
+
+USB MIDI 2.0, a network session or a host's own packets enter a queue of their own (M4), stamped
+by the same clock, without the parser. A packet of type 2 among them is translated as the UART's
+are where the caller runs the translation over it; the translation takes a packet, so it serves
+any source. The helper merges such a queue with a UART's by stamp (6.4).
 
 
 ## 6. The helper
 
-1. **Its form.** What it takes: the chain, its state and workspace, the call's input, output,
-   controls and key, one or more queues (M4), and the handler. What the handler receives: the
-   packet and its frame, between the pieces of the call.
-2. **What is due.** The packets whose frame falls in this call, a late one at the first frame
-   (M8); those beyond it left in the queue for the next call.
-3. **The split.** The call cut at each due packet's frame, the controls and the key cut with the
-   audio, every piece a call of the chain; several packets at one frame, one split. A chain of a
-   fixed extent is refused, with a message of its own (M15).
-4. **Two queues.** Merged by stamp; at one frame, by a stated order.
-5. **Where it is exact.** S72: behind a stage that bursts or changes rate, the event is early by
-   up to the shortfall ahead. What that does to a voice so placed, measured.
-6. **A controller's value.** The example's handler takes a controller's top 31 bits, a q31
-   control on [0, 1), and pitch bend's 32 bits with the top one flipped, a signed q31 word on
-   [-1, 1) (M16; `control.md`'s finding 64). What each keeps and loses of the value, stated.
-7. **Its price.** Each split is 4.3's call; what a packet costs the audio thread, parsed and
-   translated elsewhere, counted on the keys.
+### 6.1 Its form
+
+```cpp
+template <typename Chain, typename State, typename Workspace, typename In, typename Out,
+          std::size_t Capacity, std::size_t N, typename Handle, typename... Controls>
+std::size_t play(const Chain& chain, State& st, Workspace& ws, In in, Out out,
+                 sources<Capacity, N>& src, std::uint32_t ticks, Handle&& handle,
+                 const Controls&... controls) noexcept;
+```
+
+`sources` names the frame clock, its state, and the consumer's side of up to N queues, with the
+count of packets applied late. `ticks` is the counter's reading when this buffer began; the
+helper publishes it to the clock (4.2). `handle(packet, frame)` is called between the pieces of
+the call, `frame` the packet's within it, on the audio thread: what a packet does (retune, set a
+design, write a control from its frame on) is the handler's (M1). The controls, and a key where
+the chain takes one, are the chain's own call's (D61, D65), cut with the audio. It returns the
+frames written.
+
+### 6.2 What is due
+
+A packet is due in this call if its stamp plus the latency falls before the call's last frame. Its
+frame in the call is that less the call's first frame; one whose frame has passed is applied at
+frame 0 and counted late (M8). One not yet due stays at the front of its queue, holding those
+behind it, for a later call.
+
+### 6.3 The split
+
+The helper runs the chain from where it has reached to the next due packet's frame, calls the
+handler, pops the packet, and goes on; after the last, it runs the rest of the call. Several
+packets at one frame make one split, the handler called for each in turn. There is one call of
+the chain in the helper's source, so the chain is compiled once.
+
+A packet at an exact frame needs a chain that can be cut at any frame. M15 refuses a chain or a
+call of a fixed extent; writing it out found that the two are not the same thing (9.1). What
+cannot be cut at any frame is a chain whose `input_group` is above 1, which takes its input in
+groups of frames; a buffer of fixed extent (CAT-CHAIN-015) is a property of the call, and its
+frames can be viewed as a span of dynamic extent. The sketch refuses both, each with a message of
+its own.
+
+`S/host_check` plays 11 packets from two queues through a chain of `gain<float, 2>` and the LFO
+example's `svf` (its cutoff a control), the handler setting the gain's design at each controller
+and writing the cutoff control from a note's frame on, against the same calls split by hand at the
+same frames: the same bits. The counted workloads compare the same way on every key (6.7).
+
+### 6.4 Two queues
+
+The helper looks at the front of each queue and takes the earliest due packet; at one frame, the
+queue of the lower index first (section 10). Each queue's own order is kept, since only fronts are
+taken. `S/host_check` merges two queues of interleaved stamps, and applies a packet pushed after its
+frame has passed at frame 0, counted late.
+
+### 6.5 Where it is exact
+
+S72: a packet is applied at its frame exactly for a stage with only frame-synchronous stages of
+ratio 1 ahead of it, since every stage gives the same bits however its input is cut into calls.
+Behind a stage that bursts or changes rate, the split moves the event by up to the shortfall
+ahead, and it is a Limit on the card. The example's voice is oscillator, filter and gain, all
+frame-synchronous and of ratio 1, so a note lands on its frame.
+
+### 6.6 A controller's value
+
+The example's handler takes a controller's 32 bits to a q31 control on [0, 1) by its top 31 bits,
+and pitch bend's to a signed q31 word on [-1, 1) by flipping its top bit (M16; `control.md`'s
+finding 64). The first keeps every bit a MIDI 1.0 controller had (7 bits, or 14 as a pair stays
+two, 5.2) and all but the lowest of a MIDI 2.0 one; the second keeps every bit and puts the centre
+0x80000000 at 0. The page states both, and the library gives no mapping (M1).
+
+### 6.7 Its price
+
+The voice of the workloads is `gain<float, 2>` then `svf<float, 2, 1, frequency>`, a call of 64
+frames. The rows "nothing set" have a handler that does nothing, so the difference to a split by
+hand is the helper's own; the rows "a gain set" set the gain's design at each packet, which starts
+its ramp, and are given for their bits, which equal the hand split's on every key at 1, 4 and 16
+packets (`table.py`'s last line). Instructions, from `table.py`:
+
+| A call of 64 frames | M4F | M4, soft float | M33 | M55 |
+|---|--:|--:|--:|--:|
+| The voice, `process()` | 4,786 | 154,995 | 4,662 | 4,974 |
+| By `play()`, no packet | 4,946 | 155,495 | 4,822 | 5,147 |
+| By `play()`, two empty queues | 4,958 | 155,506 | 4,838 | 5,169 |
+| 1 packet, split by hand | 5,158 | 155,746 | 5,032 | 5,587 |
+| 1 packet, by `play()` | 5,254 | 155,842 | 5,137 | 5,474 |
+| 4 packets, split by hand | 5,922 | 156,676 | 5,818 | 6,280 |
+| 4 packets, by `play()` | 6,178 | 156,897 | 6,076 | 6,455 |
+| 16 packets, split by hand | 9,730 | 160,899 | 9,726 | 9,807 |
+| 16 packets, by `play()` | 10,617 | 161,682 | 10,508 | 10,385 |
+
+| Derived | M4F | M4, soft float | M33 | M55 |
+|---|--:|--:|--:|--:|
+| `play()`'s own, no packet | 160 | 500 | 160 | 173 |
+| A split's own, 1 a call | 372 | 751 | 370 | 613 |
+| A split's own, 16 a call, each | 309 | 369 | 316 | 302 |
+| `play()` beyond the split, each packet, at 4 | 64 | 55 | 64 | 44 |
+| `play()` beyond the split, each packet, at 16 | 55 | 49 | 49 | 36 |
+| `.text`, `play()` over the hand split, 1 packet (bytes) | 448 | 576 | 400 | 232 |
+
+A split is `control.md` 4.3's call, there about 381 on the M4F, here 284 to 372; the helper adds
+160 a call and 55 to 96 a packet on the M4F beside it: the clock's publishing, each queue's front,
+the subtraction that finds a packet's frame, and the late count. At one packet the M55 counts the helper 113 below the hand split, where the
+compiler inlined the two differently. The helper is the same on every core within the tables.
 
 
 ## 7. The harness, the C ABI and the pages
 
-1. **The battery.** The parser over the MIDI 1.0 specification's cases, byte by byte; the
-   translation against Appendix D.3's examples; the queue on the host with two threads under the
-   thread sanitizer, and the frame clock with a simulated counter; the helper's split against the
-   same packets applied by hand at the same frames, bit for bit; and on the bare-metal legs bytes
-   through the emulated UART's receive interrupt (M6). In an image of its own.
-2. **The ratchet and the probes.** The parser's cost a byte, the translation's a message, and the
-   helper's a packet on the audio thread; a probe set and its link gate.
-3. **The C ABI.** A ninth kind of row, a chain driven by a queue and a handler given as a C
-   function (M17), with the queue's and the parser's functions; its status codes, and what a
-   handler may and may not do.
-4. **An example**, its notebook and the guide's page (D53): the voice of M5, played by a stored
-   byte stream.
+### 7.1 The battery
+
+In an image of its own, `catenae_tests_midi`, the parser over MIDI 1.0's cases byte by byte, the
+translation against the documents' numbers, the queue and the frame clock on the host and under
+two threads (the thread sanitizer's leg runs them), and the helper against the same packets
+applied by hand at the same frames, bit for bit, as `S/host_check` and `S/queue_threads` do.
+
+On the bare-metal legs, beside the timer interrupt's test (M6): `uart_main.cpp` enables the
+board's first CMSDK UART's receive interrupt, which parses, translates, stamps and pushes each
+byte; the main loop runs the voice by `play` and logs each packet, then compares the log with the
+same stream parsed on the main loop. QEMU feeds it a file through a character device
+(`uart.sh`: `-chardev file,id=midi,path=...,input-path=midi_stream.bin -serial chardev:midi`).
+On each board, `docs/sketches/midi/uart.sh KEY S-KEY` prints "380 bytes, 92 packets of 92, 0
+dropped, 0 late" (M4F, M4 in soft float, M33, M55).
+
+Writing it found four things the library's test must carry:
+
+- **The vector table.** `platform/cortexm_startup.c` has the 16 core vectors and no external
+  interrupt's. The sketch copies a table into RAM and points VTOR at it; the test needs that or
+  the startup's table extended (9.4).
+- **QEMU 8.2.2 swaps the receive and transmit interrupts** of the AN505 and AN547's UARTs, so the
+  receive interrupt arrives on the documented transmit line (33 on the M33, 34 on the M55). It
+  was fixed in QEMU 9.1.0 and 8.2.7 (commit 5a558be9, 2024-08-01); Ubuntu 24.04's 8.2.2, which CI
+  installs, does not have it. The sketch installs its handler on both lines, which is right on
+  either QEMU (9.4).
+- **The order of the clear.** QEMU's model takes the next byte as soon as the data register is
+  read, so a handler that reads and then clears the interrupt can clear the next byte's and lose
+  it; the sketch's first form stopped after 128 bytes. The handler clears first, then reads while
+  the receive buffer is full (DDI 0479: INTCLEAR's bit 1, STATE's bit 1). On the hardware a
+  byte arriving between a read and a clear would be lost the same way, so the test's handler is
+  the example a reader's driver follows.
+- **No pacing.** QEMU's model ignores BAUDDIV and hands a byte as soon as the buffer is empty, so
+  the test checks what arrives and in what order, not its timing; the timing is the counts' (5.5)
+  and the frame clock's tests'.
+
+### 7.2 The ratchet and the probes
+
+The ratchet's rows are the workloads above that a change would move: a byte through the
+interrupt's path (`midi_isr_f32`, the mixed stream), a translation, a stamp, and the voice by
+`play()` with none, 1 and 16 packets beside its hand split (`midi_play*`); a probe set `midi`, the
+voice played from a queue, with its link gate, which holds it to no software double. Their
+baselines and ceilings are a Bench run's, copied from its artifacts.
+
+### 7.3 The C ABI
+
+A ninth kind of row (M17): a chain driven by a queue and a handler given as a C function, so the
+helper itself is reached from C, beside the queue's push, the parser's feed and the translation's.
+The handler is `void (*)(void* user, const uint32_t words[4], size_t frame)`; it runs on the audio
+thread inside the call and may set a design through the section's own functions or write a
+control's values from its frame on, and nothing else. The status codes are the existing ones; a
+queue's drops and the late count are read by functions of their own.
+
+### 7.4 The example, its notebook and the guide's page
+
+The voice of M5: a note's number and pitch bend to octaves (`offset` of the note's octaves from a
+reference, pitch bend's word by a range, through `octaves_to_frequency`) as the oscillator's
+frequency control; a controller to `svf`'s cutoff as a control (6.6); and the level opened and
+closed by the handler setting a ramped `gain`'s design at Note On and Note Off. It needs no new
+stage. The notebook plays it from a stored byte stream through the C ABI (M17) and draws the notes
+against their frames; the guide's page, after *A key*, is written by a spawned agent (D53).
 
 
 ## 8. What this decision rewords
 
-- `PLAN.md` section 2, the charter: its list gains the queue beside the mailboxes.
-- D19 with D44 (two threads meet only through a junction or a mailbox), which `control.md` S42
-  leaves to this decision: they meet through a queue too (M10).
-- `control.md` 4.4, an event from another thread, which the general queue answers (M12).
-- `PLAN.md` section 7.5, the C ABI's kinds of row, which gains a ninth (M17).
-- AOU-001, the single-core deployment, where an interrupt is the producer.
-- D61's sentence that the MIDI queue is left to a design and a decision of its own, and section
-  13's entry for it.
+- **The charter** (`PLAN.md` section 2): its list gains queues beside mailboxes, and MIDI's input
+  (the parser, the translation and the helper) beside the junctions.
+- **D19 with D44**: two threads meet only through a junction, a mailbox, or a queue (M10). D44's
+  mailbox keeps the newest; the queue keeps every item until it is full. `control.md` S42 left
+  this to this decision.
+- **AOU-001**, one thread per side of a junction or a mailbox: or a queue, and on one core the
+  producer may be an interrupt, which runs whole between two of the other side's instructions.
+- **`control.md` 4.4**, an event from another thread, which the general queue answers (M12, 3.3).
+- **`PLAN.md` section 6** gains a section on queues, as 6.3 is on mailboxes, the contract page's
+  summary.
+- **`PLAN.md` section 7.5**, the C ABI's kinds of row, gains a ninth (M17).
+- **D61's sentence** that the MIDI queue is left to a design and a decision of its own, and
+  section 13's entry for it, which this decision closes.
 
 
 ## 9. Questions for the maintainer
 
-None is open. The outline's eight, Q1 to Q8, are answered by M10 to M17. Writing the design out
-will raise others, which are put here as they arise.
+Writing the design out raised four.
+
+**9.1 What M15 refuses.** M15 refuses a chain or a call of a fixed extent. What cannot be split at
+a packet's frame is a chain whose `input_group` is above 1; a buffer of fixed extent is a call's,
+and the helper could view its frames as a span of dynamic extent and split it. Recommended: refuse
+a chain whose `input_group` is above 1, with a message of its own, and take a buffer of fixed
+extent by viewing it; or refuse both, as the sketch does.
+
+**9.2 The scaling of an RPN of index 0 to 31.** M2-115-U says zero extension; M2-104-UM's D.3.3
+says "upscaled", and each document defers to the other where they differ (5.3). For pitch bend
+range, zero extension of 0x0100 (2 semitones, 0 cents) puts the semitones in the top 7 bits as
+7.4.7.1 reads them, and so does Min-Center-Max, which shifts alone at and below the centre; they
+differ above it, from 64 semitones, where Min-Center-Max repeats bits below the cents.
+Recommended: zero extension for an RPN of index 0 to 31, Min-Center-Max for every other value, as
+M2-115-U's 4.1 says, the card naming both documents.
+
+**9.3 A bank after a program change.** D.3.4 says a program change carries "the current valid Bank
+Select values" and does not say whether one is consumed; MIDI 1.0's p. 13 says single program
+changes after a bank switch select programs in that bank. Recommended: the bank stays current
+until a new CC 0 or 32, as the sketch does.
+
+**9.4 The bare-metal test's two workarounds.** The UART's receive interrupt needs an external vector
+the startup does not have, and QEMU 8.2.2 delivers the receive interrupt of the AN505 and AN547 on
+the transmit line (7.1). Recommended: the test points VTOR at a table of its own in RAM, so the
+startup stays as it is, and installs its handler on both lines on those two boards, with a comment
+naming the QEMU commit, so it runs on CI's QEMU and on a fixed one.
+
+
+## 10. What the draft decides that no answer covers
+
+- The names: `queue.h`, `frame_clock.h`, `midi.h`, `play.h`, `play`, `sources`, `stamped`,
+  `midi_queue`, `byte_parser`, `translator`.
+- A queue's capacity is a power of two, at most 2^31 (3.1).
+- `dropped` is the producer's and is never cleared; the late count is the consumer's (3.5).
+- The clock's seqlock of two slots by release and acquire, no fence (4.2); the conversion's
+  correction (4.3); a reading before the latest buffer's start stamped behind it (4.3).
+- F9 and FD dropped; F4 and F5 dropped and clearing running status, as system common does; an F7
+  with no SysEx dropped (5.1).
+- A real-time byte inside SysEx is sent at once, before the SysEx's later packets (5.1).
+- A RPN or NRPN sent without a CC 38 takes an LSB of 0; a number whose two bytes are of different
+  kinds is not whole and sends nothing; a CC 38 with no CC 6 held sends nothing (5.2).
+- The translation's state is one group's (5.4).
+- At one frame, the lower queue's packet first (6.4).
+- The helper takes any queue whose item has a stamp (3.3); the sketch's takes the MIDI queue.
+
+
+## 11. Pull requests
+
+Each with its battery, requirements and ratchet rows, in CC's row after the key's and before the
+chain that holds the chain that makes its control (M9):
+
+1. **The queue.** `catenae/queue.h`, its contract page, its requirements, its battery under two
+   threads and the sanitizer, D19 with D44 and AOU-001 reworded.
+2. **The frame clock, the parser and the translation.** `frame_clock.h` and `midi.h`, their
+   batteries in the image `catenae_tests_midi`, the bare-metal UART test (M6, 9.4), the ratchet's
+   producer rows.
+3. **The helper.** `play.h`, its battery against splits by hand, its refusals as compile-fail
+   cases, its ratchet rows.
+4. **The harness and the pages.** The probe set `midi` and its link gate, the example, the C ABI's
+   ninth kind and its section, the notebook, the guide's page, and section 8's rewordings.
+
+
+## 12. What would stop the work
+
+- A core on which the queue's or the clock's orders cannot be had from the library's atomic
+  operations (`compiler.h`): the work stops and reports it.
+- A key on which a byte's worst path through the interrupt passes what a byte's 320 µs allows at
+  that core's clock: the card states the limit and the work reports it.
+- A QEMU on CI that delivers neither line of 9.4: the bare-metal test is reported, not skipped.
+
+
+## 13. What this design has not done
+
+- It has not run on hardware, nor at MIDI's rate: QEMU hands bytes as fast as they are read
+  (7.1).
+- It has not counted Hexagon: its toolchain is not in the sketch's container, and the UART is the
+  Cortex-M boards'.
+- The thread test does not reach the clock's torn read (4.2); its correctness is the argument's.
+- It has not read the MIDI 1.0 electrical specification as a document of its own; the rate it
+  uses is the Detailed Specification's p. 1.
+- It has not tried USB MIDI 2.0 or a network session (5.6).
+- It uses no jitter-reduction timestamps (2.1).

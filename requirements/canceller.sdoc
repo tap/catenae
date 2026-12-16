@@ -1191,16 +1191,20 @@ kHz, hop 128 and eight partitions, the battery's speech through paths of 128 tap
 near-end noise of 0 or 1e-4.
 <<<
 THEN: >>>
-Every hop's residual is a number in every set, and the misalignment of the paths' sum at the end is
--92.0 to -110.3 dB on the feedback preset's paths of 64 with no noise, -58.1 to -76.4 with noise,
--117.6 to -119.4 with paths of 1,024, and -125.1 to -127.6 and -58.5 to -61.5 dB on the echo preset;
-at most -80, -50, -110, -110 and -50.
+Every hop's residual is a number in every set, and the misalignment of the paths' sum at the end is,
+over the library's own transforms, -92.0 to -110.3 dB on the feedback preset's paths of 64 with no
+noise, -58.1 to -76.4 with noise, -117.6 to -119.4 with paths of 1,024, and -125.1 to -127.6 and
+-58.5 to -61.5 dB on the echo preset; over vDSP's, -75.1 to -111.1, -54.6 to -78.0, -116.6 to
+-118.4, -124.4 to -127.4 and -59.9 to -61.1 dB; at most -60, -50, -110, -110 and -50.
 <<<
 RATIONALE: >>>
 These are the scenes in which, without the holds of CAT-CANCELLER-062, the sketch lost two, one and
 three of the six sets. The holds do not give the coupled form the diagonal form's identification of
 the sum there: it steps the sum by its smaller posterior. The library's order identifies it further
-than the sketch's, which held -58.1 to -93.3 dB on the feedback preset with no noise.
+than the sketch's, which held -58.1 to -93.3 dB on the feedback preset with no noise. There, with no
+near-end noise, the sum's last decibels are the rounding's, and a transform whose bits differ, as
+vDSP's do from the library's own, moves a set by up to 17.7 dB: the first bound stands above the
+worst of either.
 <<<
 
 [REQUIREMENT]

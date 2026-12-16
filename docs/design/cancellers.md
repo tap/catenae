@@ -1671,8 +1671,10 @@ far end (O6) follows its measurement.*
   and the library's order identifies the sum further than the sketch's: -92.0 to -110.3 dB on the
   feedback preset's paths of 64 with no noise (the sketch -58.1 to -93.3), -58.1 to -76.4 with noise
   (-54.1 to -77.4), -117.6 to -119.4 with paths of 1,024 (-117.7 to -119.3), and on the echo preset
-  -125.1 to -127.6 with no noise (-67.5 to -116.6) and -58.5 to -61.5 with it (-55.6 to -58.4)
-  (CAT-CANCELLER-064).*
+  -125.1 to -127.6 with no noise (-67.5 to -116.6) and -58.5 to -61.5 with it (-55.6 to -58.4).
+  Over vDSP's transforms, on the macOS leg whose `float` FFT is Apple's, the first row is -75.1 to
+  -111.1 dB: with no near-end noise its last decibels are the rounding's, so its bound is -60, above
+  both (CAT-CANCELLER-064; pull request 119's first run, job 153491688587).*
 - *7.7's rows over the coupled core, its three claims 300 s on up to four threads
   (`./build-claims/tests/catenae_tests_feedback_claims --gtest_filter='*Coupled*'`): on speech every
   median is the design's 5.1 (apart +22.39 and +22.03, alike +20.95 and +22.03), and on music apart

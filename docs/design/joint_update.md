@@ -337,7 +337,7 @@ bins past their holds, and the coupled form's sum is identified further: -92.0 t
 feedback preset with no noise, -58.1 to -76.4 with it, -117.6 to -119.4 with paths of 1,024, and on
 the echo preset -125.1 to -127.6 with no noise and -58.5 to -61.5 with it
 (`./build/tests/catenae_tests_canceller --gtest_filter='canceller_coupled.AlikeReferencesInFloat'`;
-CAT-CANCELLER-064).*
+CAT-CANCELLER-064). Over vDSP's transforms the first is -75.1 to -111.1 dB, the rounding's.*
 
 The battery takes these scenes in `float`, on both presets, as Limits: every set finite and the
 sum's misalignment stated, beside the counts of section 9. Two remedies the audit named were not

@@ -678,6 +678,34 @@ class canceller {
         std::copy(f, f + k_bins, wp);
     }
 
+    /// The coupled update of two references, after each one's own prediction: each partition's
+    /// covariance predicted, the innovation's power held to its floor, both corrected in turn, and
+    /// the gradient constrained after every correction.
+    template <std::size_t Parts>
+    static void coupled_update(const pair& on, workspace& ws, complex_type* w, real* variance, const real* noise,
+                               real a2, const real* discount, const canceller_numbers<real>& n,
+                               complex_type* covariance) noexcept {
+        static_assert(Refs == 2, "the coupled update is of two references");
+        const complex_type* const e   = ws.error.data();
+        real* const               den = ws.denominator.data();
+        for (std::size_t p = 0; p < Parts; ++p) {
+            detail::canceller_coupled_predict(covariance + p * k_bins, den, spectrum(on, 0, p), spectrum(on, 1, p), Hop,
+                                              a2);
+        }
+        detail::canceller_hold_floor(den, noise, e, Hop, n);
+        for (std::size_t p = 0; p < Parts; ++p) {
+            detail::canceller_coupled_correct(w + p * k_bins, w + (Parts + p) * k_bins, variance + p * k_bins,
+                                              variance + (Parts + p) * k_bins, covariance + p * k_bins, den,
+                                              spectrum(on, 0, p), spectrum(on, 1, p), e, discount,
+                                              discount != nullptr ? discount + k_bins : nullptr, Hop);
+        }
+        if (n.constrained) { // each partition's own, so after every correction as between them
+            for (std::size_t c = 0; c < Refs * Parts; ++c) {
+                constrain(ws, w + c * k_bins);
+            }
+        }
+    }
+
     /// One Kalman filter of `Parts` partitions per reference over a pair: the estimate, the
     /// residual, and, where it adapts, its update, its gain discounted where `discount` is given;
     /// `Coupled`, the update of two references coupled by each partition's `covariance`.
@@ -703,24 +731,7 @@ class canceller {
             }
         }
         if constexpr (Coupled) {
-            static_assert(Refs == 2, "the coupled update is of two references");
-            real* const den = ws.denominator.data();
-            for (std::size_t p = 0; p < Parts; ++p) {
-                detail::canceller_coupled_predict(covariance + p * k_bins, den, spectrum(on, 0, p), spectrum(on, 1, p),
-                                                  Hop, a2);
-            }
-            detail::canceller_hold_floor(den, noise, e, Hop, n);
-            for (std::size_t p = 0; p < Parts; ++p) {
-                detail::canceller_coupled_correct(w + p * k_bins, w + (Parts + p) * k_bins, variance + p * k_bins,
-                                                  variance + (Parts + p) * k_bins, covariance + p * k_bins, den,
-                                                  spectrum(on, 0, p), spectrum(on, 1, p), e, discount,
-                                                  discount != nullptr ? discount + k_bins : nullptr, Hop);
-            }
-            if (n.constrained) { // each partition's own, so after every correction as between them
-                for (std::size_t c = 0; c < Refs * Parts; ++c) {
-                    constrain(ws, w + c * k_bins);
-                }
-            }
+            coupled_update<Parts>(on, ws, w, variance, noise, a2, discount, n, covariance);
             detail::canceller_smooth_noise(noise, e, Hop, n.noise_smoothing);
             return e[0].re;
         }

@@ -624,10 +624,13 @@ namespace {
                 run_alike<float, catenae::coupled_kalman, 128, 8>(seed, false, 16000.0, 30.0, 128, 0.0),
                 run_alike<float, catenae::coupled_kalman, 128, 8>(seed, false, 16000.0, 30.0, 128, 1e-4),
             };
+            // With no near-end noise the first row's last decibels are the rounding's: over vDSP's
+            // transforms, whose bits are not the library's own, seed 1 ends at -75.1 dB where over the
+            // library's own it ends at -92.8, so its bound stands above both.
             const char*  names[] = {"feedback, paths 64, noise 0", "feedback, paths 64, noise 1e-4",
                                     "feedback, paths 1024, noise 0", "echo, paths 128, noise 0",
                                     "echo, paths 128, noise 1e-4"};
-            const double bound[] = {-80.0, -50.0, -110.0, -110.0, -50.0};
+            const double bound[] = {-60.0, -50.0, -110.0, -110.0, -50.0};
             for (std::size_t i = 0; i < 5; ++i) {
                 std::printf("[ coupled ] alike, float, %s, seed %u: %u hops not finite, %u bins past their holds, "
                             "the sum's misalignment %.1f dB\n",

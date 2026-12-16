@@ -9,13 +9,16 @@
 // built at audit.
 // @relation(CAT-ABI-003, CAT-OUTSIDE-003, scope=line)
 
-#include <cstdlib>
+#include <cstdint>
 
 #include "outside/trim.h"
 
-// The handler an image defines: at audit the outside library's check references it.
-void catenae::check_failed(catenae::check) noexcept {
-    std::abort();
+// The handler an image defines: at audit the outside library's check references it. The probe
+// is linked and never run, and every check traps behind its handler, so this one returns, as
+// catenae's own probe of a handler that returns does (a body that stops would be one Clang asks
+// to mark as not returning, where its declaration cannot be).
+void catenae::check_failed(catenae::check code) noexcept {
+    static_cast<void>(code);
 }
 
 

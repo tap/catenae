@@ -82,10 +82,13 @@ namespace detail {
         using type = T;
     };
 
-    template <typename T>
-    using held_t = typename held<T>::type;
-
 } // namespace detail
+
+
+/// A stage as another holds it: `T` itself, and a refusal where `T` is the const type `decltype`
+/// gives a constant. What holds a stage declares its member as `held_t<T>`.
+template <typename T>
+using held_t = typename detail::held<T>::type;
 
 
 /// The controls a stage takes. A stage that runs declares its control ports, in the order its

@@ -256,7 +256,7 @@ namespace {
         case 2:
             return static_cast<std::int32_t>(r.next<std::uint32_t>() % 2001u) - 1000;
         default:
-            return cd::shift_right(r.next<std::int32_t>(), static_cast<int>(r.next<std::uint32_t>() % 31u));
+            return catenae::shift_right(r.next<std::int32_t>(), static_cast<int>(r.next<std::uint32_t>() % 31u));
         }
     }
 
@@ -266,14 +266,14 @@ namespace {
         const auto v  = static_cast<std::int64_t>((hi << 32u) | r.next<std::uint32_t>());
         switch (mode % 4u) {
         case 0:
-            return cd::shift_right(v, 1);
+            return catenae::shift_right(v, 1);
         case 1:
             return (hi & 1u) != 0u ? std::numeric_limits<std::int64_t>::max()
                                    : std::numeric_limits<std::int64_t>::min();
         case 2:
             return static_cast<std::int64_t>(hi % 20001u) - 10000;
         default:
-            return cd::shift_right(v, static_cast<int>(hi % 63u));
+            return catenae::shift_right(v, static_cast<int>(hi % 63u));
         }
     }
 
@@ -289,7 +289,7 @@ namespace {
 
     /// The Q15 output's reference, in 64 bits.
     std::int64_t q15_output(std::int64_t y, int k) {
-        const std::int64_t q = cd::shift_right(y + (std::int64_t{1} << (13 - k)), 14 - k);
+        const std::int64_t q = catenae::shift_right(y + (std::int64_t{1} << (13 - k)), 14 - k);
         return q > 32767 ? 32767 : (q < -32768 ? -32768 : q);
     }
 

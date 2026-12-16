@@ -10,7 +10,9 @@
 /// link. It assumes the handler does not return; every check traps behind its call all the
 /// same, so a handler that does is stopped there. The handler's name carries the check level,
 /// so a file built at one level does not link against a handler built at the other. A trapping
-/// handler ships apart, as `catenae::trap_handler`.
+/// handler ships apart, as `catenae::trap_handler`. Every check is one of two functions,
+/// `check_always(ok, code)` and `check_audit(ok, code)`, which a stage outside the library writes
+/// its own in.
 ///
 /// | Contract |                                                                             |
 /// |----------|-----------------------------------------------------------------------------|
@@ -18,9 +20,10 @@
 /// | Handler  | `check_failed(check)`, the integrator's, not here; it must not return       |
 /// | Trap     | every check traps behind the handler, so one that returns stops there       |
 /// | Codes    | `enum class check`, one byte: no strings in ROM                             |
+/// | Writing  | `check_always(ok, code)` in every build, `check_audit(ok, code)` at audit   |
 /// | Default  | a trapping handler ships apart, as `catenae::trap_handler` (`src/handler/`) |
 ///
-/// Its requirements, @reqref{CAT-CHECK-001} to @reqref{CAT-CHECK-006}, are in
+/// Its requirements, @reqref{CAT-CHECK-001} to @reqref{CAT-CHECK-007}, are in
 /// `requirements/check.sdoc`.
 //
 // Copyright 2026 Timothy Place
@@ -87,27 +90,29 @@ namespace detail {
         CATENAE_TRAP();
     }
 
-    /// A check in every build.
-    CATENAE_ALWAYS_INLINE constexpr void check_always(bool ok, check code) noexcept {
-        if (!ok) {
-            check_failed_then_trap(code);
-        }
-    }
-
-    /// A check at the audit level only.
-    CATENAE_ALWAYS_INLINE constexpr void check_audit(bool ok, check code) noexcept {
-        if constexpr (k_audit_level) {
-            if (!ok) {
-                check_failed_then_trap(code);
-            }
-        }
-        else {
-            static_cast<void>(ok);
-            static_cast<void>(code);
-        }
-    }
-
 } // namespace detail
+
+
+/// A check in every build: where `ok` is false, the handler with `code`, and the trap behind it.
+CATENAE_ALWAYS_INLINE constexpr void check_always(bool ok, check code) noexcept {
+    if (!ok) {
+        detail::check_failed_then_trap(code);
+    }
+}
+
+
+/// A check at the audit level only: `check_always` there, and nothing in a boundary build.
+CATENAE_ALWAYS_INLINE constexpr void check_audit(bool ok, check code) noexcept {
+    if constexpr (detail::k_audit_level) {
+        if (!ok) {
+            detail::check_failed_then_trap(code);
+        }
+    }
+    else {
+        static_cast<void>(ok);
+        static_cast<void>(code);
+    }
+}
 
 
 CATENAE_END_NAMESPACE

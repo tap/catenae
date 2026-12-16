@@ -40,7 +40,7 @@
 
 #include "catenae/compiler.h"
 #include "catenae/detail/bits.h"
-#include "catenae/detail/log_domain.h"
+#include "catenae/log_domain.h"
 #include "catenae/stage.h"
 
 CATENAE_BEGIN_NAMESPACE
@@ -170,8 +170,8 @@ class gain : public one_to_one_immediate {
         value_type* const       to     = out.data();
         // The loops index raw pointers, which span's audit check no longer sees, and tell
         // the compiler the two buffers are one or apart: both are checked here at audit.
-        detail::check_audit(out.size() >= in.size(), check::index_out_of_range);
-        detail::check_audit(one_or_apart(from, to, in.size()), check::buffers_overlap);
+        check_audit(out.size() >= in.size(), check::index_out_of_range);
+        check_audit(one_or_apart(from, to, in.size()), check::buffers_overlap);
         std::size_t frame = 0;
         for (; frame < frames && st.remaining > 0; ++frame) {
             --st.remaining;
@@ -230,7 +230,7 @@ class gain : public one_to_one_immediate {
     /// A sample times a level: in fixed point one rounding, half up, and saturation.
     static constexpr value_type times(value_type x, level_type level) noexcept {
         if constexpr (k_is_fixed) {
-            return detail::apply_q4_27(x, level);
+            return apply_q4_27(x, level);
         }
         else {
             return x * level;

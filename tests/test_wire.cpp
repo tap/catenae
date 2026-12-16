@@ -11,7 +11,7 @@
 
 #include <gtest/gtest.h>
 
-#include "catenae/detail/shift.h"
+#include "catenae/shift.h"
 #include "catenae/wire.h"
 
 namespace {
@@ -36,10 +36,10 @@ namespace {
     std::vector<std::int32_t> q31_of_24_bit_values() {
         std::vector<std::int32_t> values;
         for (std::int32_t v = -0x800000; v <= 0x7FFFFF; v += k_stride) {
-            values.push_back(catenae::detail::shift_left(v, 8));
+            values.push_back(catenae::shift_left(v, 8));
         }
         for (const std::int32_t v : {-0x800000, -1, 0, 1, 0x7FFFFF}) {
-            values.push_back(catenae::detail::shift_left(v, 8));
+            values.push_back(catenae::shift_left(v, 8));
         }
         return values;
     }
@@ -204,10 +204,10 @@ namespace {
             wire_pack<wire::s24le_in32_lsb>(&q, out.data(), 1);
             std::int32_t back = 0;
             wire_unpack<wire::s24le_in32_lsb>(out.data(), &back, 1);
-            return catenae::detail::shift_right(back, 8); // the 24-bit value written
+            return catenae::shift_right(back, 8); // the 24-bit value written
         };
         for (std::int32_t k = -0x800000; k < 0x7FFFFF; k += k_stride) {
-            const std::int32_t at = catenae::detail::shift_left(k, 8);
+            const std::int32_t at = catenae::shift_left(k, 8);
             ASSERT_EQ(packed(at + 0x7F), k) << k;     // below half an LSB: down
             ASSERT_EQ(packed(at + 0x80), k + 1) << k; // half: up
             ASSERT_EQ(packed(at + 0xFF), k + 1) << k;

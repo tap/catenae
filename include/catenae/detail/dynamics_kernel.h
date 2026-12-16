@@ -26,11 +26,11 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "catenae/detail/log_domain.h"
-#include "catenae/detail/shift.h"
 #include "catenae/dynamics_design.h"
+#include "catenae/log_domain.h"
 #include "catenae/namespace.h"
 #include "catenae/narrow.h"
+#include "catenae/shift.h"
 
 CATENAE_BEGIN_NAMESPACE
 
@@ -114,7 +114,7 @@ namespace detail {
     }
 
     /// The level of silence in fixed point: -32 bits, the floating floor's 2^-32.
-    inline constexpr std::int32_t k_dynamics_fixed_floor = -32 * k_log_one;
+    inline constexpr std::int32_t k_dynamics_fixed_floor = -32 * one_q7_24;
 
     /// The level of a fixed-point frame, bits in Q7.24 against full scale: log2 of its largest
     /// magnitude less the format's `F` fraction bits, the channels linked; silence's floor.
@@ -126,7 +126,7 @@ namespace detail {
             const auto         a = static_cast<std::uint32_t>(v < 0 ? -v : v);
             peak                 = a > peak ? a : peak;
         }
-        return peak == 0 ? k_dynamics_fixed_floor : log2_q7_24(peak) - F * k_log_one;
+        return peak == 0 ? k_dynamics_fixed_floor : log2_q7_24(peak) - F * one_q7_24;
     }
 
     /// t^2 / (2W) in Q7.24 for t in Q7.24 with |t| at most W: t / (2W) in Q0.31 from the knee's

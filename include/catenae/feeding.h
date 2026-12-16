@@ -83,7 +83,7 @@ template <typename Junction, typename Chain>
                   "catenae: one chunk of the chain writes more frames than the junction's largest push: give the "
                   "chain a smaller chunk (with_chunk) or the junction a larger push");
     constexpr std::size_t cap = feeding_scratch<std::remove_cv_t<Chain>>::largest_push;
-    detail::check_always(in_views::whole(in), check::input_not_whole_frames);
+    check_always(in_views::whole(in), check::input_not_whole_frames);
     const std::size_t frames = in_views::frames(in);
     std::size_t       kept   = 0;
     for (std::size_t done = 0; done < frames; done += Chain::chunk) {

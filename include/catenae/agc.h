@@ -67,7 +67,6 @@
 #include "catenae/convert.h"
 #include "catenae/detail/dynamics_kernel.h"
 #include "catenae/detect.h"
-#include "catenae/sanitize.h"
 #include "catenae/stage.h"
 
 CATENAE_BEGIN_NAMESPACE
@@ -272,7 +271,7 @@ namespace detail {
     bool agc_finite(T x) noexcept {
         typename ieee_fields<T>::bits bits;
         std::memcpy(&bits, &x, sizeof bits); // a bit cast (DEV-006)
-        return (bits & ieee_fields<T>::k_exponent) != ieee_fields<T>::k_exponent;
+        return (bits & ieee_fields<T>::exponent) != ieee_fields<T>::exponent;
     }
 
     /// The detector's five values, as locals while a call runs.
@@ -358,7 +357,7 @@ namespace detail {
             return x;
         }
         else {
-            return converter<S, q4_27>{}(x);
+            return convert<S, q4_27, 1>::value(x);
         }
     }
 
@@ -399,11 +398,11 @@ namespace detail {
         const auto high = static_cast<std::uint32_t>(m >> 32u);
         if (high != 0u) {
             const int z = leading_zeros(high);
-            return log2_q7_24(static_cast<std::uint32_t>(m >> static_cast<unsigned>(32 - z))) + (32 - z) * k_log_one;
+            return log2_q7_24(static_cast<std::uint32_t>(m >> static_cast<unsigned>(32 - z))) + (32 - z) * one_q7_24;
         }
         const auto low = static_cast<std::uint32_t>(m);
         const int  z   = leading_zeros(low);
-        return log2_q7_24(low << static_cast<unsigned>(z)) - z * k_log_one;
+        return log2_q7_24(low << static_cast<unsigned>(z)) - z * one_q7_24;
     }
 
     /// The gain's step with its carry e: g + floor((a (d - g) + e) / 2^32), a = 2^32 - k, taken as
@@ -427,7 +426,7 @@ namespace detail {
         }
         // The level in bits of amplitude, (log2(m) - P) / 2, floored; the gain asked for within
         // the limits.
-        const std::int32_t level = shift_right(agc_log2(v.mean) - k_agc_power_bits<Ch> * k_log_one, 1);
+        const std::int32_t level = shift_right(agc_log2(v.mean) - k_agc_power_bits<Ch> * one_q7_24, 1);
         const std::int32_t asked = smaller(larger(n.target - level, n.min_gain), n.max_gain);
         agc_gain_step(v.gain, v.carry, asked, asked < v.gain ? n.attack_coefficient : n.release_coefficient);
         v.applied = exp2_q4_27(v.gain);
@@ -557,7 +556,7 @@ class agc : public detail::detect_key<typename detail::detect_key_of<S, Ch, Form
             st.mean_carry     = 0u;
             st.gain           = 0;
             st.carry          = 0u;
-            st.applied        = detail::k_gain_one;
+            st.applied        = one_q4_27;
         }
         else {
             st.envelope = value_type{0};
@@ -576,8 +575,8 @@ class agc : public detail::detect_key<typename detail::detect_key_of<S, Ch, Form
     std::size_t run(state& st, workspace& ws, span<const value_type> in, span<value_type> out) const noexcept {
         // The loops index raw pointers, which span's audit check no longer sees: both are
         // checked here at audit.
-        detail::check_audit(out.size() >= in.size(), check::index_out_of_range);
-        detail::check_audit(one_or_apart(in.data(), out.data(), in.size()), check::buffers_overlap);
+        check_audit(out.size() >= in.size(), check::index_out_of_range);
+        check_audit(one_or_apart(in.data(), out.data(), in.size()), check::buffers_overlap);
         return work(st, ws, in, out, in.data());
     }
 
@@ -585,17 +584,17 @@ class agc : public detail::detect_key<typename detail::detect_key_of<S, Ch, Form
     template <bool B = k_is_keyed, std::enable_if_t<B, int> = 0>
     std::size_t run(state& st, workspace& ws, span<const value_type> in, span<value_type> out,
                     span<const value_type> key) const noexcept {
-        detail::check_audit(out.size() >= in.size(), check::index_out_of_range);
-        detail::check_audit(one_or_apart(in.data(), out.data(), in.size()), check::buffers_overlap);
-        detail::check_audit(key.size() >= in.size() / Ch * k_detected, check::index_out_of_range);
+        check_audit(out.size() >= in.size(), check::index_out_of_range);
+        check_audit(one_or_apart(in.data(), out.data(), in.size()), check::buffers_overlap);
+        check_audit(key.size() >= in.size() / Ch * k_detected, check::index_out_of_range);
         return work(st, ws, in, out, key.data());
     }
 
     /// Every frame times its gain, the key silent: a flush.
     template <bool B = k_is_keyed, std::enable_if_t<B, int> = 0>
     std::size_t run_held(state& st, workspace& ws, span<const value_type> in, span<value_type> out) const noexcept {
-        detail::check_audit(out.size() >= in.size(), check::index_out_of_range);
-        detail::check_audit(one_or_apart(in.data(), out.data(), in.size()), check::buffers_overlap);
+        check_audit(out.size() >= in.size(), check::index_out_of_range);
+        check_audit(one_or_apart(in.data(), out.data(), in.size()), check::buffers_overlap);
         return work(st, ws, in, out, nullptr);
     }
 
@@ -645,7 +644,7 @@ class agc : public detail::detect_key<typename detail::detect_key_of<S, Ch, Form
                 const std::size_t written =
                     m_held.weighting.run(st.weighting, ws.inner, span<const value_type>(source, piece * k_detected),
                                          span<value_type>(ws.weighted.data(), piece * k_detected));
-                detail::check_audit(written == piece, check::invariant);
+                check_audit(written == piece, check::invariant);
                 // The piece's copy is whole before any of its frames is written, so in place the
                 // weighting never reads a frame the gain has touched.
                 for (std::size_t f = 0; f < piece; ++f) {
@@ -708,7 +707,7 @@ class agc : public detail::detect_key<typename detail::detect_key_of<S, Ch, Form
     /// Frame `f` of `from` times the gain `applied`, into `to`.
     static void apply_fixed(const value_type* from, value_type* to, std::size_t f, std::int32_t applied) noexcept {
         for (std::size_t c = 0; c < Ch; ++c) {
-            to[f * Ch + c] = detail::apply_q4_27(from[f * Ch + c], applied);
+            to[f * Ch + c] = apply_q4_27(from[f * Ch + c], applied);
         }
     }
 
@@ -726,7 +725,7 @@ class agc : public detail::detect_key<typename detail::detect_key_of<S, Ch, Form
             std::int32_t* const copy = ws.weighted.data();
             for (std::size_t done = 0; done < frames; done += Chunk) {
                 const std::size_t piece = std::min(Chunk, frames - done);
-                detail::check_audit(weigh_fixed(st, ws, detected, done, piece) == piece, check::invariant);
+                check_audit(weigh_fixed(st, ws, detected, done, piece) == piece, check::invariant);
                 for (std::size_t f = 0; f < piece; ++f) {
                     detail::agc_step_fixed(detail::agc_power_fixed<q4_27, k_detected>(copy + f * k_detected, n.weights),
                                            n, v);

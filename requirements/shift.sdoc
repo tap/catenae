@@ -8,7 +8,7 @@ IMPORT_FROM_FILE: catenae.sgra
 
 [TEXT]
 STATEMENT: >>>
-What the shifts (``include/catenae/detail/shift.h``) promise: the one helper every shift of a
+What the shifts (``include/catenae/shift.h``) promise: the one helper every shift of a
 signed value goes through, defined on every compiler.
 <<<
 
@@ -28,5 +28,6 @@ RATIONALE: >>>
 In C++17 a right shift of a negative value is implementation-defined and a left shift of one is
 undefined. These define both on every compiler, ``shift_right`` as the arithmetic shift two's
 complement hardware performs, and a script rejects a raw shift of a signed value anywhere else in
-the library.
+the library. They are public, ``catenae::shift_left`` and ``catenae::shift_right``, so that a
+fixed-point stage outside the library shifts as the library does.
 <<<

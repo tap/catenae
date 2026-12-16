@@ -240,7 +240,7 @@ namespace detail {
             return x;
         }
         else {
-            return converter<S, q4_27>{}(x);
+            return convert<S, q4_27, 1>::value(x);
         }
     }
 

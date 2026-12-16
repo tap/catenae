@@ -420,7 +420,7 @@ class async_bank_design : public async_bank_geometry<Phases, Taps> {
     /// reaches the handler.
     static constexpr async_bank_design
     from_table(const table_view<coefficient_type, geometry::table_size>& table) noexcept {
-        detail::check_always(detail::async_table_ok(table.data(), Phases, Taps), check::table_rejected);
+        check_always(detail::async_table_ok(table.data(), Phases, Taps), check::table_rejected);
         return async_bank_design(table);
     }
 

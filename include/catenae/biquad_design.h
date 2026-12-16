@@ -52,10 +52,10 @@
 #include "catenae/detail/biquad_kernel.h"
 #include "catenae/detail/iir_fixed.h"
 #include "catenae/detail/recursive_tail.h"
-#include "catenae/detail/shift.h"
 #include "catenae/expected.h"
 #include "catenae/namespace.h"
 #include "catenae/sample_format.h"
+#include "catenae/shift.h"
 #include "catenae/span.h"
 #include "catenae/stage_traits.h"
 #include "catenae/with.h"
@@ -175,7 +175,7 @@ namespace detail {
                    && below_one_plus(-r[3], r[4]);
         }
         else {
-            constexpr std::int64_t one = detail::shift_left(std::int64_t{1}, 30);
+            constexpr std::int64_t one = shift_left(std::int64_t{1}, 30);
             const std::int64_t     a1  = r[3];
             const std::int64_t     a2  = r[4];
             return a2 < one && a2 > -one && a1 < one + a2 && -a1 < one + a2;
@@ -393,11 +393,11 @@ class biquad_design : public detail::biquad_gain_shift<format_traits<S>::is_fixe
     /// constant; at run time it reaches the handler.
     static constexpr biquad_design from_table(const table_type& rows, const biquad_numbers& numbers,
                                               int gain_shift = 0) noexcept {
-        detail::check_always(detail::stable_table(rows) && detail::finite_number(numbers.nominal_latency)
-                                 && detail::finite_number(numbers.latency_deviation)
-                                 && detail::finite_number(numbers.flush_residue) && gain_shift >= 0
-                                 && gain_shift <= (k_fixed ? detail::k_max_gain_shift : 0),
-                             check::table_rejected);
+        check_always(detail::stable_table(rows) && detail::finite_number(numbers.nominal_latency)
+                         && detail::finite_number(numbers.latency_deviation)
+                         && detail::finite_number(numbers.flush_residue) && gain_shift >= 0
+                         && gain_shift <= (k_fixed ? detail::k_max_gain_shift : 0),
+                     check::table_rejected);
         return biquad_design(rows, numbers, gain_shift);
     }
 

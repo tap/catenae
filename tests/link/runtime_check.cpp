@@ -8,6 +8,6 @@
 #include "catenae/check.h"
 
 int main(int argc, char**) {
-    catenae::detail::check_always(argc >= 0, catenae::check::invariant);
+    catenae::check_always(argc >= 0, catenae::check::invariant);
     return 0;
 }

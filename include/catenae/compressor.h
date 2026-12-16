@@ -23,7 +23,7 @@
 /// In q15, q31 and Q4.27 the same equations run in integers, with no FPU and no libm: the level is
 /// log2 of the largest magnitude in bits as Q7.24 against full scale (silence -32 bits), each
 /// one-pole is y += (2^31 - alpha)(x - y) / 2^31 floored, toward less reduction, and the gain
-/// 2^(M - y) is the integer log domain's Q4.27 (`detail/log_domain.h`), each sample one rounding of
+/// 2^(M - y) is the integer log domain's Q4.27 (`log_domain.h`), each sample one rounding of
 /// its product, saturated. Below the knee with no make-up the output is the input, bit for bit. It
 /// assumes a finite input: a caller who cannot vouch for its input puts `sanitize` before it.
 ///
@@ -173,7 +173,7 @@ class compressor : public detail::detect_rest<!detail::k_detect_is_filtered<Dete
     /// Every frame times its gain, its level the input's.
     template <bool B = k_is_keyed, std::enable_if_t<!B, int> = 0>
     std::size_t run(state& st, workspace& ws, span<const value_type> in, span<value_type> out) const noexcept {
-        detail::check_audit(out.size() >= in.size(), check::index_out_of_range);
+        check_audit(out.size() >= in.size(), check::index_out_of_range);
         return work(st, ws, in, out, in.data());
     }
 
@@ -181,15 +181,15 @@ class compressor : public detail::detect_rest<!detail::k_detect_is_filtered<Dete
     template <bool B = k_is_keyed, std::enable_if_t<B, int> = 0>
     std::size_t run(state& st, workspace& ws, span<const value_type> in, span<value_type> out,
                     span<const value_type> key) const noexcept {
-        detail::check_audit(out.size() >= in.size(), check::index_out_of_range);
-        detail::check_audit(key.size() >= in.size() / Ch * k_detected, check::index_out_of_range);
+        check_audit(out.size() >= in.size(), check::index_out_of_range);
+        check_audit(key.size() >= in.size() / Ch * k_detected, check::index_out_of_range);
         return work(st, ws, in, out, key.data());
     }
 
     /// Every frame times its gain, the key silent: a flush.
     template <bool B = k_is_keyed, std::enable_if_t<B, int> = 0>
     std::size_t run_held(state& st, workspace& ws, span<const value_type> in, span<value_type> out) const noexcept {
-        detail::check_audit(out.size() >= in.size(), check::index_out_of_range);
+        check_audit(out.size() >= in.size(), check::index_out_of_range);
         return work(st, ws, in, out, nullptr);
     }
 
@@ -220,9 +220,9 @@ class compressor : public detail::detect_rest<!detail::k_detect_is_filtered<Dete
                       value_type* to) noexcept {
         detail::detect_rise(r, held, y, n);
         if constexpr (k_is_fixed) {
-            const std::int32_t g = detail::exp2_q4_27(n.makeup - y);
+            const std::int32_t g = exp2_q4_27(n.makeup - y);
             for (std::size_t c = 0; c < Ch; ++c) {
-                to[c] = detail::apply_q4_27(from[c], g);
+                to[c] = apply_q4_27(from[c], g);
             }
         }
         else {

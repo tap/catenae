@@ -1,5 +1,5 @@
 /// @file test_log_domain.cpp
-/// @brief The integer log domain (detail/log_domain.h): log2 and exp2 against double over their
+/// @brief The integer log domain (log_domain.h): log2 and exp2 against double over their
 /// ranges, the points where they are exact, and a Q4.27 gain applied to a sample.
 //
 // Copyright 2026 Timothy Place
@@ -12,11 +12,9 @@
 
 #include <gtest/gtest.h>
 
-#include "catenae/detail/log_domain.h"
+#include "catenae/log_domain.h"
 
 namespace {
-
-    namespace cd = catenae::detail;
 
     /// Under an emulator the sweeps stride: a point of either costs a libm call in double.
 #if defined(CATENAE_TEST_EMULATED)
@@ -36,7 +34,7 @@ namespace {
 
     /// |log2_q7_24(v) - log2(v)| in LSBs of Q7.24.
     double log2_error(std::uint32_t v) {
-        return std::fabs(static_cast<double>(cd::log2_q7_24(v)) - std::log2(static_cast<double>(v)) * k_q7_24);
+        return std::fabs(static_cast<double>(catenae::log2_q7_24(v)) - std::log2(static_cast<double>(v)) * k_q7_24);
     }
 
     // @relation(CAT-LOG-DOMAIN-001, scope=function)
@@ -60,7 +58,7 @@ namespace {
     // @relation(CAT-LOG-DOMAIN-001, scope=function)
     TEST(log_domain, APowerOfTwosLog2IsExact) {
         for (int k = 0; k < 32; ++k) {
-            EXPECT_EQ(cd::log2_q7_24(std::uint32_t{1} << static_cast<unsigned>(k)), k * cd::k_log_one) << k;
+            EXPECT_EQ(catenae::log2_q7_24(std::uint32_t{1} << static_cast<unsigned>(k)), k * catenae::one_q7_24) << k;
         }
     }
 
@@ -69,8 +67,8 @@ namespace {
         // Measured: |g - 2^e| at most 1/2 LSB of Q4.27 (its rounding) plus 6.68e-9 of 2^e (the
         // polynomial), from -28 bits to 4 bits, every 37th step.
         double worst = 0.0;
-        for (std::int64_t e = -28LL * cd::k_log_one; e < 4LL * cd::k_log_one; e += k_exp_stride) {
-            const double got  = cd::exp2_q4_27(static_cast<std::int32_t>(e));
+        for (std::int64_t e = -28LL * catenae::one_q7_24; e < 4LL * catenae::one_q7_24; e += k_exp_stride) {
+            const double got  = catenae::exp2_q4_27(static_cast<std::int32_t>(e));
             const double want = std::exp2(static_cast<double>(e) / k_q7_24) * k_q4_27;
             worst             = std::fmax(worst, (std::fabs(got - want) - 0.5) / want);
         }
@@ -79,15 +77,15 @@ namespace {
 
     // @relation(CAT-LOG-DOMAIN-002, scope=function)
     TEST(log_domain, Exp2IsExactAtUnityAndZeroBelowItsFloor) {
-        EXPECT_EQ(cd::exp2_q4_27(0), cd::k_gain_one);
-        EXPECT_EQ(cd::exp2_q4_27(-cd::k_log_one), cd::k_gain_one / 2);
-        EXPECT_EQ(cd::exp2_q4_27(3 * cd::k_log_one), 8 * cd::k_gain_one);
-        EXPECT_EQ(cd::exp2_q4_27(-28 * cd::k_log_one), 1); // 2^-28 is half an LSB, rounded up
-        EXPECT_EQ(cd::exp2_q4_27(-28 * cd::k_log_one - 1), 0);
-        EXPECT_EQ(cd::exp2_q4_27(-128 * cd::k_log_one), 0);
+        EXPECT_EQ(catenae::exp2_q4_27(0), catenae::one_q4_27);
+        EXPECT_EQ(catenae::exp2_q4_27(-catenae::one_q7_24), catenae::one_q4_27 / 2);
+        EXPECT_EQ(catenae::exp2_q4_27(3 * catenae::one_q7_24), 8 * catenae::one_q4_27);
+        EXPECT_EQ(catenae::exp2_q4_27(-28 * catenae::one_q7_24), 1); // 2^-28 is half an LSB, rounded up
+        EXPECT_EQ(catenae::exp2_q4_27(-28 * catenae::one_q7_24 - 1), 0);
+        EXPECT_EQ(catenae::exp2_q4_27(-128 * catenae::one_q7_24), 0);
         // The largest it is asked for, just below 4 bits, is just below 16: inside an int32.
-        EXPECT_LT(cd::exp2_q4_27(4 * cd::k_log_one - 1), std::numeric_limits<std::int32_t>::max());
-        EXPECT_GT(cd::exp2_q4_27(4 * cd::k_log_one - 1), 16 * (cd::k_gain_one - 1) - 2048);
+        EXPECT_LT(catenae::exp2_q4_27(4 * catenae::one_q7_24 - 1), std::numeric_limits<std::int32_t>::max());
+        EXPECT_GT(catenae::exp2_q4_27(4 * catenae::one_q7_24 - 1), 16 * (catenae::one_q4_27 - 1) - 2048);
     }
 
     // @relation(CAT-LOG-DOMAIN-003, scope=function)
@@ -100,32 +98,46 @@ namespace {
                                                   std::numeric_limits<std::int32_t>::max(),
                                                   std::numeric_limits<std::int32_t>::min()};
         for (const std::int32_t x : wide) {
-            EXPECT_EQ(cd::apply_q4_27(x, cd::k_gain_one), x);
+            EXPECT_EQ(catenae::apply_q4_27(x, catenae::one_q4_27), x);
         }
         for (const std::int16_t x : {std::int16_t{0}, std::int16_t{-1}, std::int16_t{32767}, std::int16_t{-32768}}) {
-            EXPECT_EQ(cd::apply_q4_27(x, cd::k_gain_one), x);
+            EXPECT_EQ(catenae::apply_q4_27(x, catenae::one_q4_27), x);
         }
         // One half rounds half up: 3 / 2 to 2, -3 / 2 to -1.
-        EXPECT_EQ(cd::apply_q4_27(std::int32_t{3}, cd::k_gain_one / 2), 2);
-        EXPECT_EQ(cd::apply_q4_27(std::int32_t{-3}, cd::k_gain_one / 2), -1);
+        EXPECT_EQ(catenae::apply_q4_27(std::int32_t{3}, catenae::one_q4_27 / 2), 2);
+        EXPECT_EQ(catenae::apply_q4_27(std::int32_t{-3}, catenae::one_q4_27 / 2), -1);
         // Twice full scale saturates, either way, in either type.
-        EXPECT_EQ(cd::apply_q4_27(std::numeric_limits<std::int32_t>::max(), 2 * cd::k_gain_one),
+        EXPECT_EQ(catenae::apply_q4_27(std::numeric_limits<std::int32_t>::max(), 2 * catenae::one_q4_27),
                   std::numeric_limits<std::int32_t>::max());
-        EXPECT_EQ(cd::apply_q4_27(std::numeric_limits<std::int32_t>::min(), 2 * cd::k_gain_one),
+        EXPECT_EQ(catenae::apply_q4_27(std::numeric_limits<std::int32_t>::min(), 2 * catenae::one_q4_27),
                   std::numeric_limits<std::int32_t>::min());
-        EXPECT_EQ(cd::apply_q4_27(std::int16_t{20000}, 2 * cd::k_gain_one), std::int16_t{32767});
-        EXPECT_EQ(cd::apply_q4_27(std::int16_t{-20000}, -2 * cd::k_gain_one), std::int16_t{32767});
-        EXPECT_EQ(cd::apply_q4_27(std::int16_t{20000}, -2 * cd::k_gain_one), std::int16_t{-32768});
+        EXPECT_EQ(catenae::apply_q4_27(std::int16_t{20000}, 2 * catenae::one_q4_27), std::int16_t{32767});
+        EXPECT_EQ(catenae::apply_q4_27(std::int16_t{-20000}, -2 * catenae::one_q4_27), std::int16_t{32767});
+        EXPECT_EQ(catenae::apply_q4_27(std::int16_t{20000}, -2 * catenae::one_q4_27), std::int16_t{-32768});
     }
 
     // @relation(CAT-LOG-DOMAIN-001, scope=function)
     TEST(log_domain, LeadingZerosOfEveryBit) {
         for (unsigned k = 0; k < 32; ++k) {
-            EXPECT_EQ(cd::leading_zeros(std::uint32_t{1} << k), 31 - static_cast<int>(k));
-            EXPECT_EQ(cd::leading_zeros((std::uint32_t{1} << k) | 1u), 31 - static_cast<int>(k));
+            EXPECT_EQ(catenae::leading_zeros(std::uint32_t{1} << k), 31 - static_cast<int>(k));
+            EXPECT_EQ(catenae::leading_zeros((std::uint32_t{1} << k) | 1u), 31 - static_cast<int>(k));
         }
-        static_assert(cd::leading_zeros(1u) == 31 && cd::leading_zeros(0xFFFFFFFFu) == 0, "constexpr");
-        static_assert(cd::log2_q7_24(1u) == 0 && cd::exp2_q4_27(0) == cd::k_gain_one, "both are constexpr");
+        static_assert(catenae::leading_zeros(1u) == 31 && catenae::leading_zeros(0xFFFFFFFFu) == 0, "constexpr");
+        static_assert(catenae::log2_q7_24(1u) == 0 && catenae::exp2_q4_27(0) == catenae::one_q4_27,
+                      "both are constexpr");
+    }
+
+    // The domain's public constants: one bit of level, and a gain of 1.
+    // @relation(CAT-LOG-DOMAIN-005, scope=function)
+    TEST(log_domain, TheTwoOnesAreABitOfLevelAndAGainOfOne) {
+        static_assert(catenae::one_q7_24 == 16777216 && catenae::one_q4_27 == 134217728, "2^24 and 2^27");
+        EXPECT_EQ(catenae::log2_q7_24(2u), catenae::one_q7_24);
+        EXPECT_EQ(catenae::exp2_q4_27(0), catenae::one_q4_27);
+        EXPECT_EQ(catenae::exp2_q4_27(catenae::one_q7_24), 2 * catenae::one_q4_27);
+        EXPECT_EQ(catenae::apply_q4_27(std::int32_t{12345}, catenae::one_q4_27), 12345);
+        EXPECT_EQ(catenae::leading_zeros(1u), 31);
+        EXPECT_EQ(catenae::leading_zeros(0x80000000u), 0);
+        EXPECT_EQ(catenae::leading_zeros(0xFFFFFFFFu), 0);
     }
 
 } // namespace

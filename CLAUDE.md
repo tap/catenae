@@ -730,6 +730,24 @@ built as they are elsewhere, every workload prints the checksum it printed with 
 `hexagon` records, with the guide's Hexagon rows, are Bench run 47820068078's, the fixed-point
 state-variable filter's, which reached main beside it, Bench run 47861319082's, and the
 leveler's in fixed point Bench run 47907675227's.
+**CB**, the dynamics' breakout (D66, the maintainer's choices of 2026-12-16), is under way:
+`compressor`, `limiter`, `expander` and `agc`, with `detect` and everything of theirs, move to
+`tap/catedyn`, a library of its own in namespace `catedyn::`, started fresh, its `NOTICE.md` naming
+the commit of catenae each file came from. A spike found the stages reaching for twelve names of
+`catenae::detail`, and its first part makes them public here, the seam: `check_always` and
+`check_audit` are `catenae::`'s (`check.h`, CAT-CHECK-007), so library code writes them
+unqualified; the shifts are `catenae/shift.h`, `catenae::shift_left` and `shift_right` (the choice
+of 2026-12-03 that kept them in `detail` is replaced); the integer log domain is
+`catenae/log_domain.h` (`log2_q7_24`, `exp2_q4_27`, `exp2_q31`, `apply_q4_27`, `leading_zeros`, and
+its ones `one_q7_24` and `one_q4_27`, which were `k_log_one` and `k_gain_one`; its polynomials and
+Horner step stay in `detail`, CAT-LOG-DOMAIN-005); `held_t` is `catenae::`'s (`stage_traits.h`,
+CAT-STAGE-024, with the compile-fail case `held_const_stage`); and `ieee_fields` is
+`catenae/ieee_fields.h`, its members `exponent` and `magnitude` (CAT-IEEE-FIELDS-001), out of
+`sanitize.h`. A value converted was public already (`convert<From, To, Ch>::value`), and `agc` and
+`detect` call it. `catenae/stage.h` brings `shift.h` and `ieee_fields.h`. No bit of any output
+moved. Earlier text in this file, `PLAN.md` and `docs/` keeps the old homes (`detail/shift.h`,
+`detail/log_domain.h`, `detail::check_audit`); new text uses these. Until the stages leave, which
+is last, they are still built and tested here. What is not yet chosen is in D66's row.
 
 ## How to work here
 

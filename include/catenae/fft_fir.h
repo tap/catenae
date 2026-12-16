@@ -149,8 +149,8 @@ class fft_fir {
     std::size_t run(state& st, workspace& ws, span<const value_type> in, span<value_type> out) const noexcept {
         const std::size_t frames = in.size() / Ch;
         if constexpr (detail::k_audit_level) {
-            detail::check_audit(st.count < Hop, check::invariant);
-            detail::check_audit(out.size() >= outputs_for(st, frames) * Ch, check::index_out_of_range);
+            check_audit(st.count < Hop, check::invariant);
+            check_audit(out.size() >= outputs_for(st, frames) * Ch, check::index_out_of_range);
         }
         const value_type* from    = in.data();
         value_type* const to      = out.data();
@@ -266,7 +266,7 @@ class fft_fir {
             else {
                 detail::fft_fir_product(f, m_design.data(), Hop + 1);
                 const int e = inverse(plan, ws); // 2/N, so 2^-e, is in the spectrum
-                detail::check_audit(e == 1, check::invariant);
+                check_audit(e == 1, check::invariant);
                 for (std::size_t n = 0; n < half; ++n) { // the segment's last Hop samples
                     to[2 * n * Ch + c]       = f[half + n].re;
                     to[(2 * n + 1) * Ch + c] = f[half + n].im;

@@ -140,7 +140,7 @@ class planar_section {
                 const std::size_t w =
                     m_mono.run(st.channels[c], ws.mono, span<const in_value>(ws.in.data() + c * k_piece, n),
                                span<out_value>(ws.out.data() + c * k_most, k_most));
-                detail::check_audit(c == 0 || w == written, check::invariant);
+                check_audit(c == 0 || w == written, check::invariant);
                 written = w;
             }
             for (std::size_t c = 0; c < Ch; ++c) {

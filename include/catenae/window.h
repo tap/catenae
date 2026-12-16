@@ -311,7 +311,7 @@ class window_design {
     /// A window from the caller's table of w[0] to w[N/2], checked: a table that fails does
     /// not initialise a constant; at run time it reaches the handler.
     static constexpr window_design from_table(const table_type& half) noexcept {
-        detail::check_always(detail::valid_window(half), check::table_rejected);
+        check_always(detail::valid_window(half), check::table_rejected);
         return window_design(half);
     }
 

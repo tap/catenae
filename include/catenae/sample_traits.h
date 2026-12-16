@@ -31,9 +31,9 @@
 #include <limits>
 #include <type_traits>
 
-#include "catenae/detail/shift.h"
 #include "catenae/namespace.h"
 #include "catenae/narrow.h"
+#include "catenae/shift.h"
 
 CATENAE_BEGIN_NAMESPACE
 
@@ -125,7 +125,7 @@ struct sample_traits<std::int16_t> {
                   "catenae: the Q15 ladder is Q0.15 x Q1.14 = Q29, to Q15 by a 14-bit shift");
 
     /// Q1.14 units per 1.0.
-    static constexpr double coeff_scale    = static_cast<double>(detail::shift_left(std::int64_t{1}, coeff_frac_bits));
+    static constexpr double coeff_scale    = static_cast<double>(shift_left(std::int64_t{1}, coeff_frac_bits));
     static constexpr bool   is_fixed_point = true; ///< whether the storage is an integer
 
     /// A designed coefficient in Q1.14, rounded and saturated.
@@ -141,7 +141,7 @@ struct sample_traits<std::int16_t> {
     /// Q29 to Q15, round half up, saturated.
     static constexpr std::int16_t finalize(accum acc) noexcept {
         return clamp_sat<std::int16_t>(
-            detail::shift_right(acc + detail::shift_left(std::int64_t{1}, finalize_shift - 1), finalize_shift));
+            shift_right(acc + shift_left(std::int64_t{1}, finalize_shift - 1), finalize_shift));
     }
 
     /// The sample of silence.
@@ -171,7 +171,7 @@ struct sample_traits<std::int32_t> {
                   "catenae: the Q31 ladder is Q0.31 x Q1.30 = Q61 >> 16 = Q45, to Q31 by a 14-bit shift");
 
     /// Q1.30 units per 1.0.
-    static constexpr double coeff_scale    = static_cast<double>(detail::shift_left(std::int64_t{1}, coeff_frac_bits));
+    static constexpr double coeff_scale    = static_cast<double>(shift_left(std::int64_t{1}, coeff_frac_bits));
     static constexpr bool   is_fixed_point = true; ///< whether the storage is an integer
 
     /// A designed coefficient in Q1.30, rounded and saturated.
@@ -181,13 +181,13 @@ struct sample_traits<std::int32_t> {
 
     /// acc + (x c >> 16): the Q61 product in Q45.
     static constexpr accum mac(accum acc, std::int32_t x, coeff c) noexcept {
-        return acc + detail::shift_right(static_cast<std::int64_t>(x) * c, accum_pre_shift);
+        return acc + shift_right(static_cast<std::int64_t>(x) * c, accum_pre_shift);
     }
 
     /// Q45 to Q31, round half up, saturated.
     static constexpr std::int32_t finalize(accum acc) noexcept {
         return clamp_sat<std::int32_t>(
-            detail::shift_right(acc + detail::shift_left(std::int64_t{1}, finalize_shift - 1), finalize_shift));
+            shift_right(acc + shift_left(std::int64_t{1}, finalize_shift - 1), finalize_shift));
     }
 
     /// The sample of silence.
@@ -236,15 +236,15 @@ constexpr S finalize_divided(typename sample_traits<S>::accum acc) noexcept {
                 }
                 return n;
             }();
-            return clamp_sat<S>(detail::shift_right(acc + detail::shift_left(std::int64_t{1}, f + k - 1), f + k));
+            return clamp_sat<S>(shift_right(acc + shift_left(std::int64_t{1}, f + k - 1), f + k));
         }
         else if constexpr (std::is_same<S, std::int16_t>::value) {
             constexpr int          s = 26;
-            constexpr std::int64_t c = (detail::shift_left(std::int64_t{1}, s) + Divisor / 2) / Divisor;
-            return clamp_sat<S>(detail::shift_right(acc * c + detail::shift_left(std::int64_t{1}, f + s - 1), f + s));
+            constexpr std::int64_t c = (shift_left(std::int64_t{1}, s) + Divisor / 2) / Divisor;
+            return clamp_sat<S>(shift_right(acc * c + shift_left(std::int64_t{1}, f + s - 1), f + s));
         }
         else {
-            constexpr std::int64_t den = detail::shift_left(static_cast<std::int64_t>(Divisor), f);
+            constexpr std::int64_t den = shift_left(static_cast<std::int64_t>(Divisor), f);
             const std::int64_t     num = acc + den / 2;
             std::int64_t           q   = num / den; // truncates toward zero
             if (num % den != 0 && num < 0) {

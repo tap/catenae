@@ -1559,6 +1559,24 @@ namespace {
         return out;
     }
 
+    /// The bursts fed at -16 LUFS: their largest sample, and the samples q31 clips where they
+    /// enter, the requirement's figure and count.
+    void expect_the_bursts_clip_in_q31(const std::vector<float>& in) {
+        double peak    = 0.0;
+        long   clipped = 0;
+        for (const float v : in) {
+            const double exact = static_cast<double>(v);
+            peak               = std::max(peak, std::fabs(exact));
+            clipped += std::fabs(value_of<catenae::q31>(to<catenae::q31>(exact)) - exact) > 0x1p-31 ? 1 : 0;
+        }
+        std::printf("[ measured ] agc, the example's programme: the bursts fed at -16 LUFS reach %.3f of "
+                    "full scale, %ld samples past it\n",
+                    peak, clipped);
+        EXPECT_NEAR(peak, 1.23, 0.005);
+        EXPECT_EQ(clipped, 610);
+    }
+
+
     // @relation(CAT-AGC-041, scope=function)
     TEST(agc, AProgrammesMaterialsComeOutAtTheirOwnLoudness) {
         // The programme's strip over four materials of 120 s each, fed at -30, -23 and -16 LUFS:
@@ -1589,20 +1607,7 @@ namespace {
                     in[2 * i + 1] = in[2 * i];
                 }
                 if (which == 1 && k == 2) {
-                    // The bursts fed at -16 LUFS: their largest sample, and the samples q31 clips
-                    // where they enter, the requirement's figure and count.
-                    double peak    = 0.0;
-                    long   clipped = 0;
-                    for (const float v : in) {
-                        const double exact = static_cast<double>(v);
-                        peak               = std::max(peak, std::fabs(exact));
-                        clipped += std::fabs(value_of<catenae::q31>(to<catenae::q31>(exact)) - exact) > 0x1p-31 ? 1 : 0;
-                    }
-                    std::printf("[ measured ] agc, the example's programme: the bursts fed at -16 LUFS reach %.3f of "
-                                "full scale, %ld samples past it\n",
-                                peak, clipped);
-                    EXPECT_NEAR(peak, 1.23, 0.005);
-                    EXPECT_EQ(clipped, 610);
+                    expect_the_bursts_clip_in_q31(in);
                 }
                 for (const bool q31 : {false, true}) {
                     const double off = integrated_lufs(leveled(in, q31), from) + 23.0;
@@ -1612,12 +1617,9 @@ namespace {
                     EXPECT_NEAR(off, pins[k][which], 0.05) << which << " at " << fed[k] << (q31 ? " in q31" : "");
                     // The requirement's figures to their last digit: float's, and q31's for the bursts
                     // fed at -16 LUFS.
-                    if (!q31) {
-                        EXPECT_NEAR(off, pins[k][which], 0.005) << which << " at " << fed[k];
-                    }
-                    else if (which == 1 && k == 2) {
-                        EXPECT_NEAR(off, 3.03, 0.005);
-                    }
+                    const bool   bursts_loud = which == 1 && k == 2;
+                    const double digit       = (!q31 || bursts_loud) ? 0.005 : 0.05;
+                    EXPECT_NEAR(off, (q31 && bursts_loud) ? 3.03 : pins[k][which], digit) << which << " at " << fed[k];
                     low[k]  = std::min(low[k], off);
                     high[k] = std::max(high[k], off);
                 }

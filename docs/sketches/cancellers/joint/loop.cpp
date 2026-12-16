@@ -1,11 +1,13 @@
 // The joint update's measurement against the design's 7.7: the several-feeds loop of
-// tests/support/cancellers/feeds_loop.h, the Kalman core behind the speech prewhitening at 48 kHz,
-// hop 64 and 16 partitions, in both rooms, on the three materials and the three scenes (one feed,
-// two alike at +2 Hz, two apart at +2 and -2 Hz), over the claim's five seed sets, as
-// tests/test_feedback_feeds.cpp runs it. Built by run.sh against the library as it is (the diagonal
-// form) and against joint.patch's copy (the joint form and its variants); it prints each value and
-// each median as that test does, a "[ joint ]" line, and the covariances that passed the product of
-// their two variances. Throwaway evidence: nothing in the library builds on it.
+// tests/support/cancellers/feeds_loop.h, the Kalman core (or, under CATENAE_EXPLORE_CORE_NLMS, the
+// NLMS core, its normalizer summed, each reference's own or coupled, smoothed or floored) behind
+// the speech prewhitening at 48 kHz, hop 64 and 16 partitions, in both rooms, on the three
+// materials and the three scenes (one feed, two alike at +2 Hz, two apart at +2 and -2 Hz), over
+// the claim's five seed sets, as tests/test_feedback_feeds.cpp runs it. Built by run.sh against the
+// library as it is (the diagonal form) and against joint.patch's copy (the joint form and its
+// variants); it prints each value and each median as that test does, a "[ joint ]" line, and the
+// covariances that passed the product of their two variances. Throwaway evidence: nothing in the
+// library builds on it.
 //
 // Copyright 2026 Timothy Place
 #include <algorithm>
@@ -24,7 +26,19 @@ namespace cn = catenae_test::cancellers;
 
 namespace {
 
-#if defined(CATENAE_EXPLORE_JOINT_FULL_PROCESS)
+#if defined(CATENAE_EXPLORE_CORE_NLMS) && defined(CATENAE_EXPLORE_NLMS_COUPLED) && defined(CATENAE_EXPLORE_NLMS_FLOORED)
+    constexpr const char* k_arm = "nlms, coupled, floored";
+#elif defined(CATENAE_EXPLORE_CORE_NLMS) && defined(CATENAE_EXPLORE_NLMS_COUPLED) && defined(CATENAE_EXPLORE_NLMS_SMOOTHED)
+    constexpr const char* k_arm = "nlms, coupled, smoothed";
+#elif defined(CATENAE_EXPLORE_CORE_NLMS) && defined(CATENAE_EXPLORE_NLMS_OWN) && defined(CATENAE_EXPLORE_NLMS_SMOOTHED)
+    constexpr const char* k_arm = "nlms, own power, smoothed";
+#elif defined(CATENAE_EXPLORE_CORE_NLMS) && defined(CATENAE_EXPLORE_NLMS_COUPLED)
+    constexpr const char* k_arm = "nlms, coupled";
+#elif defined(CATENAE_EXPLORE_CORE_NLMS) && defined(CATENAE_EXPLORE_NLMS_OWN)
+    constexpr const char* k_arm = "nlms, own power";
+#elif defined(CATENAE_EXPLORE_CORE_NLMS)
+    constexpr const char* k_arm = "nlms";
+#elif defined(CATENAE_EXPLORE_JOINT_FULL_PROCESS)
     constexpr const char* k_arm = "joint, full process noise";
 #elif defined(CATENAE_EXPLORE_JOINT_CLAMP)
     constexpr const char* k_arm = "joint, clamped";
@@ -32,6 +46,12 @@ namespace {
     constexpr const char* k_arm = "joint";
 #else
     constexpr const char* k_arm = "diagonal";
+#endif
+
+#if defined(CATENAE_EXPLORE_CORE_NLMS)
+    using core_t = catenae::nlms;
+#else
+    using core_t = catenae::kalman;
 #endif
 
     const std::vector<cn::feeds_scene> k_scenes{cn::feeds_one, cn::feeds_equal, cn::feeds_apart};
@@ -77,7 +97,7 @@ namespace {
             const std::size_t set   = job % sets;
             const std::size_t scene = (job / sets) % k_scenes.size();
             const std::size_t room  = job / (sets * k_scenes.size());
-            r[room][scene][set]     = cn::feeds_run<catenae::kalman>(
+            r[room][scene][set]     = cn::feeds_run<core_t>(
                 rooms[room], k_scenes[scene], material, cn::seed_in_set(7, static_cast<unsigned>(set)), changes);
         });
         for (std::size_t room = 0; room < rooms.size(); ++room) {

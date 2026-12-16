@@ -128,21 +128,32 @@ Li and Shang's submatrix-diagonal form in MuTap's convention), with two variants
 `CATENAE_EXPLORE_JOINT_FULL_PROCESS`, the process noise coupled too, and
 `CATENAE_EXPLORE_JOINT_CLAMP`, each covariance held to the product of its two variances; and
 `CATENAE_EXPLORE_JOINT_CHECKS`, which counts the covariances that pass that product and which the
-counted images leave out. Three drivers run over it:
+counted images leave out. For the NLMS core (the design's section 7) it adds at two references a
+cross-power between them in the state and an update normalized by it: under
+`CATENAE_EXPLORE_NLMS_COUPLED` each bin's 2 by 2 cross-power matrix, with the core's regularization
+on its diagonal, inverted (Buchner, Benesty and Kellermann's multichannel FDAF as Buchner and Spors
+review it), and under `CATENAE_EXPLORE_NLMS_OWN` each reference's own power; either smoothed as the
+core's power is or, under `CATENAE_EXPLORE_NLMS_SMOOTHED`, over three filter lengths with a third of
+the step. Three drivers run over it, each over the Kalman core or, under
+`CATENAE_EXPLORE_CORE_NLMS`, the NLMS core:
 
-- `loop.cpp`, the design's 7.7 as `tests/test_feedback_feeds.cpp` runs it: the feedback preset
-  behind the speech cascade at 48 kHz, hop 64 and 16 partitions, both of MuTap's rooms, the three
-  materials, one feed against two alike at +2 Hz and two apart at +2 and -2 Hz, five seed sets;
-- `stereo.cpp`, open loop on the echo preset in `float` at 16 kHz, hop 128 and eight partitions, as
-  `tests/test_canceller_references.cpp` runs it: one talker through two far-room paths, moving at
-  15 s, as it is and through Benesty, Morgan and Sondhi's half-wave nonlinearity at a factor of 0.1
-  to 0.5; the two far ends of their own; and each preset's state and workspace in bytes;
+- `loop.cpp`, the design's 7.7 as `tests/test_feedback_feeds.cpp` runs it: the core's feedback
+  preset behind the speech cascade at 48 kHz, hop 64 and 16 partitions, both of MuTap's rooms, the
+  three materials, one feed against two alike at +2 Hz and two apart at +2 and -2 Hz, five seed sets;
+- `stereo.cpp`, open loop in `float` at 16 kHz, hop 128 and eight partitions, as
+  `tests/test_canceller_references.cpp` runs it, on the Kalman core's echo preset or the NLMS core's
+  defaults: one talker through two far-room paths, moving at 15 s, as it is and through Benesty,
+  Morgan and Sondhi's half-wave nonlinearity at a factor of 0.1 to 0.5; the two far ends of their
+  own; and each preset's state and workspace in bytes (the scenes of the Kalman core's statistics
+  are its alone);
 - `count_main.cpp`, the cost: a canceller of one or two references in `float` at each preset, 400
-  hops counted under QEMU between `tools/probe/call_marker.h`'s markers, built by `CMakeLists.txt`.
+  hops counted under QEMU between `tools/probe/call_marker.h`'s markers, built by `CMakeLists.txt`,
+  for each core and for each core's coupled form at two references.
 
-`run.sh` builds the first two against the library (the arm `diagonal`) and against the patched copy
-(`joint`, `full` and `clamp`), and `table.py` makes the design's tables from what they print and
-from the counts:
+`run.sh` builds the first two against the library (the arms `diagonal` and `nlms`) and against the
+patched copy (`joint`, `full` and `clamp` over the Kalman core; `nlms-own`, `nlms-coupled`,
+`nlms-own-s`, `nlms-coupled-s` and `nlms-coupled-f` over the NLMS core), and `table.py` prints,
+from what they print and from the counts, every number the design's tables lay out:
 
 ```sh
 W=$(mktemp -d)
@@ -150,6 +161,14 @@ docs/sketches/cancellers/joint/run.sh build $W "diagonal joint" loop > $W/loop.t
 docs/sketches/cancellers/joint/run.sh build $W "full" loop > $W/loop_full.txt          # 6 min 13 s
 docs/sketches/cancellers/joint/run.sh build $W "diagonal joint full clamp" stereo > $W/stereo.txt
 python3 docs/sketches/cancellers/joint/table.py $W/loop.txt $W/loop_full.txt $W/stereo.txt
+
+docs/sketches/cancellers/joint/run.sh build $W "nlms nlms-own nlms-coupled" loop > $W/loop_nlms.txt  # 17 min 57 s
+docs/sketches/cancellers/joint/run.sh build $W "nlms-own-s nlms-coupled-s" loop > $W/loop_nlms_s.txt # 13 min 11 s
+docs/sketches/cancellers/joint/run.sh build $W "nlms-coupled-f" loop > $W/loop_nlms_f.txt              # 5 min 48 s
+docs/sketches/cancellers/joint/run.sh build $W "nlms nlms-own nlms-coupled nlms-own-s nlms-coupled-s nlms-coupled-f" \
+    stereo > $W/stereo_nlms.txt
+python3 docs/sketches/cancellers/joint/table.py $W/loop_nlms.txt $W/loop_nlms_s.txt $W/loop_nlms_f.txt \
+    $W/stereo_nlms.txt
 
 cmake -S docs/sketches/cancellers/joint -B build-joint-m55 -DCMAKE_BUILD_TYPE=Release \
       -DCMAKE_TOOLCHAIN_FILE=$PWD/cmake/arm-cortex-m55-mps3.cmake -DJOINT_PATCHED_INCLUDE=$W/patched/include
@@ -164,7 +183,9 @@ handler objects); the M4F's tree takes `cmake/arm-cortex-m4-mps2.cmake` and `-DC
 and the plugin is the ratchet's, built from `tools/qemu_insn_plugin` (`bench/README.md`). On
 2026-12-16, on x86-64 Linux with GCC 13.3.0, and for the counts arm-none-eabi-gcc 13.2.1 and QEMU
 8.2.2, the loop's two arms took 12 min 23 s on four threads, its full arm 6 min 13 s, the stereo
-driver's four arms 3 min 3 s, and each key's count under 30 s. `counts_m55.json` and
+driver's four arms 3 min 3 s; the NLMS core's loops the times beside their commands, its stereo
+driver's six arms 3 min 45 s; and the counts 1 min 10 s on the M55 and 46 s on the M4F, each
+printing the records below again to the last digit. `counts_m55.json` and
 `counts_m4f.json` are what `icount.py` recorded; their checksums are each key's own, the diagonal
 form's differing between the keys as the joint form's do, since the designs are made by
 `from_spec()` and not given as tables. What they printed, and what was chosen of it, is the design's

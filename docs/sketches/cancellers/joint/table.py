@@ -11,35 +11,43 @@ loop, each scene's stable gain and the paths' and the sum's misalignment by arm,
 rises and recoveries, and the covariance checks; for the stereo driver, each scene's paths at 30 s,
 the suppression before and after the move, the time to come back within 3 dB of the level before
 it, and the lifts; and for the counts, each image's instructions a hop and a second of audio and
-the joint form's over the diagonal form's. Throwaway evidence: nothing in the library builds on it.
+each coupled form's over the library's form at two references (the joint Kalman form's over the
+diagonal form's, the coupled NLMS form's over the NLMS core's). Throwaway evidence: nothing in the
+library builds on it.
 """
 import json
 import re
 import sys
 
 LINE = re.compile(r"^\[ joint \] (.*)$")
-MEDIAN = re.compile(r"^(?P<arm>diagonal|joint(?:, full process noise|, clamped)?), (?P<room>cabin|mt5\+mt9), "
+# The arms, the longest name of each family first so that a shorter one does not take its prefix.
+ARM = (r"(?P<arm>diagonal|joint, full process noise|joint, clamped|joint|nlms, coupled, floored|nlms, coupled, smoothed|"
+       r"nlms, own power, smoothed|nlms, coupled|nlms, own power|nlms)")
+MEDIAN = re.compile(r"^" + ARM + r", (?P<room>cabin|mt5\+mt9), "
                     r"(?P<material>speech|music|voiced), (?P<scene>[^,]+), (?P<what>[^:]+(?:: [^:]+)?): "
                     r"(?P<values>[-+0-9. ]+); median (?P<median>[-+0-9.]+)$")
-HOWL = re.compile(r"^(?P<arm>diagonal|joint, full process noise|joint, clamped|joint), (?P<room>cabin|mt5\+mt9), (?P<material>\w+), (?P<scene>.+): a mix change howled in "
+HOWL = re.compile(r"^" + ARM + r", (?P<room>cabin|mt5\+mt9), (?P<material>\w+), (?P<scene>.+): a mix change howled in "
                   r"(?P<n>\d+) of (?P<of>\d+) sets$")
-CHECKS = re.compile(r"^(?P<arm>diagonal|joint, full process noise|joint, clamped|joint), (?P<what>.+): covariances past the product of their variances: (?P<n>\d+) of "
+CHECKS = re.compile(r"^" + ARM + r", (?P<what>.+): covariances past the product of their variances: (?P<n>\d+) of "
                     r"(?P<of>\d+)$")
-STEREO = re.compile(r"^(?P<arm>diagonal|joint, full process noise|joint, clamped|joint), (?P<scene>[^:]+): paths at 15 s (?P<p0m>\S+) (?P<p1m>\S+) dB, at 30 s (?P<p0>\S+) "
+STEREO = re.compile(r"^" + ARM + r", (?P<scene>[^:]+): paths at 15 s (?P<p0m>\S+) (?P<p1m>\S+) dB, at 30 s (?P<p0>\S+) "
                     r"(?P<p1>\S+); suppression, least over 10-15 s (?P<before>\S+) dB, after the move (?P<after>\S+), "
                     r"least over 25-30 s (?P<end>\S+);(?: lifts (?P<lifts>\d+), (?P<latched>[\w ]+);)? per 0.5 s: "
                     r"(?P<each>[-0-9 ]+)$")
-SIZES = re.compile(r"^(?P<arm>diagonal|joint, full process noise|joint, clamped|joint), the state and workspace in bytes, (?P<rest>.+)$")
+SIZES = re.compile(r"^" + ARM + r", the state and workspace in bytes, (?P<rest>.+)$")
 # Each counted kind: its preset, hops a second and references (count_main.cpp).
 KINDS = {"echo": ("the echo preset, 16 kHz, hop 128, 8 partitions", 125.0),
          "feedback": ("the feedback preset behind the speech cascade, 48 kHz, hop 64, 16 partitions", 750.0)}
-ARMS = ["diagonal", "joint", "joint, full process noise", "joint, clamped"]
+ARMS = ["diagonal", "joint", "joint, full process noise", "joint, clamped", "nlms", "nlms, own power",
+        "nlms, coupled", "nlms, own power, smoothed", "nlms, coupled, smoothed", "nlms, coupled, floored"]
 SCENES = ["one feed at +2 Hz", "two feeds at +2 Hz", "two feeds at +2 and -2 Hz"]
 
 
 def short(arm):
     return {"diagonal": "diagonal", "joint": "joint", "joint, full process noise": "full",
-            "joint, clamped": "clamped"}[arm]
+            "joint, clamped": "clamped", "nlms": "nlms", "nlms, own power": "nlms, own",
+            "nlms, coupled": "nlms, coupled", "nlms, own power, smoothed": "nlms, own, smoothed",
+            "nlms, coupled, smoothed": "nlms, coupled, smoothed", "nlms, coupled, floored": "nlms, coupled, floored"}[arm]
 
 
 def main(paths):
@@ -135,18 +143,20 @@ def main(paths):
 
     for key, images in counts.items():
         print(f"## {key}: instructions a hop, the mean over 400 hops, and millions a second of audio")
-        print("| preset | references | form | a hop | millions a second | over the diagonal form |")
+        print("| preset | references | form | a hop | millions a second | over the library's form |")
         print("|---|---|---|---|---|---|")
         for kind, (preset, rate) in KINDS.items():
-            for name in (f"{kind}1_diagonal", f"{kind}2_diagonal", f"{kind}2_joint"):
+            for name in (f"{kind}1_diagonal", f"{kind}2_diagonal", f"{kind}2_joint", f"{kind}1_nlms",
+                         f"{kind}2_nlms", f"{kind}2_nlms_coupled"):
                 if name not in images:
                     continue
                 hop = images[name]["insns"] / 400.0
                 refs = name[len(kind)]
-                form = name.split("_")[1]
+                form = name.split("_", 1)[1]
                 over = ""
-                if form == "joint":
-                    base = images[f"{kind}2_diagonal"]["insns"] / 400.0
+                base = {"joint": "diagonal", "nlms_coupled": "nlms"}.get(form)
+                if base is not None:
+                    base = images[f"{kind}2_{base}"]["insns"] / 400.0
                     over = f"+{hop - base:,.0f} ({100.0 * (hop / base - 1.0):+.1f} %)"
                 print(f"| {preset} | {refs} | {form} | {hop:,.0f} | {hop * rate / 1e6:,.1f} | {over} |")
         print()

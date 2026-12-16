@@ -2,14 +2,18 @@
 
 # A joint update across references: its design
 
-**Status: a draft, of 2026-12-16, over a sketch the same day. It is not audited and not decided;
-section 10 holds its questions for the maintainer.** This is the design of a *joint update*: a
-Kalman canceller's covariance coupled between its references, so that each reference's gain takes
-the others into account. It is the maintainer's U of `docs/design/cancellers.md` section 14, (c),
-chosen on 2026-12-15 at 12.6's stop: the diagonal form stands, 12.7 goes on, and a joint update
-(O7) is designed within CX before 12.8, whose stereo far end on the echo side (O6) follows its
-measurement. Where this document and `cancellers.md` disagree, `cancellers.md` is right: it is
-CX's decision, D66, and this is a draft within it. No header has changed.
+**Status: a draft, of 2026-12-16, over a sketch the same day. The maintainer answered its questions
+the same day (section 11: J1 to J3, J5 and J6 as recommended; J4, that the NLMS core's counterpart
+is designed within CX, his own choice over the recommendation, and J7, that it is designed in this
+draft before the audit). The counterpart was sketched and measured the same day (section 7), and its
+question, J8, is open. It is not yet audited and not decided.** This is the design of a *joint
+update*: a Kalman canceller's covariance coupled between its references, so that each reference's
+gain takes the others into account, and of the NLMS core's counterpart. It is the maintainer's U of
+`docs/design/cancellers.md` section 14, (c), chosen on 2026-12-15 at 12.6's stop: the diagonal form
+stands, 12.7 goes on, and a joint update (O7) is designed within CX before 12.8, whose stereo far
+end on the echo side (O6) follows its measurement. Where this document and `cancellers.md` disagree,
+`cancellers.md` is right: it is CX's decision, D66, and this is a draft within it. No header has
+changed.
 
 It is written over the branch `AEC` at `8a4f4f9`, 12.7 and V's correction merged. Each number comes
 from a throwaway sketch, `docs/sketches/cancellers/joint/`, whose section of
@@ -19,15 +23,15 @@ in parentheses is the run that prints the number beside it:
 
 | Written | The run |
 |---|---|
-| (loop) | `run.sh build $W "diagonal joint" loop` and `run.sh build $W full loop`: 7.7's rows, five seed sets |
-| (stereo) | `run.sh build $W "diagonal joint full clamp" stereo`: open loop on the echo preset |
+| (loop) | `run.sh build $W "diagonal joint" loop` and `run.sh build $W full loop`: 7.7's rows, five seed sets; over the NLMS core `run.sh build $W "nlms nlms-own nlms-coupled" loop`, `"nlms-own-s nlms-coupled-s"` and `nlms-coupled-f` |
+| (stereo) | `run.sh build $W "diagonal joint full clamp" stereo`: open loop on the echo preset; over the NLMS core `run.sh build $W "nlms nlms-own nlms-coupled nlms-own-s nlms-coupled-s nlms-coupled-f" stereo`, at its defaults |
 | (count) | `CMakeLists.txt`'s images under QEMU, `scripts/icount.py --report-only`, on the M55 and the M4F (`counts_m55.json`, `counts_m4f.json`) |
 
 The sketch's *arms*: `diagonal` is the library as it is; `joint` the update of section 3; `full`
 the same with its process noise coupled too (3.4); `clamped` the joint arm with each covariance held
-to the product of its two variances (3.4). In this document the *diagonal form* is 5.5's, each
-partition's variance its own, and the *joint form* this one; a *pair* is two references of one
-microphone's filter.
+to the product of its two variances (3.4); the NLMS core's arms are section 7's. In this document
+the *diagonal form* is 5.5's, each partition's variance its own, and the *joint form* this one; a
+*pair* is two references of one microphone's filter.
 
 
 ## 1. What it is for
@@ -52,7 +56,11 @@ The answer, in short (section 5): on the loop it recovers part of the loss apart
 the gain alike; on a stereo far end with the decorrelator it identifies the paths 3 to 19 dB better
 than the diagonal form does, the more as the nonlinearity's factor grows, and by 30 s holds 6 to 22
 dB more suppression, where the diagonal form with the decorrelator holds less suppression than
-without it. So it decides O6, and not the loop's rows.
+without it. So it decides O6, and not the loop's rows. For the NLMS core (section 7) no coupled
+normalizer the sketch ran holds every row: the inverse of each hop's cross-power diverges where the
+references are nearly alike, one smoothed after the multidelay filter howls on speech in the loop,
+and one bounded between them holds the least suppression of the three open loop and lost two of five
+sets in one loop row.
 
 
 ## 2. Sources
@@ -70,6 +78,15 @@ Read in full for this design:
   lower than the diagonal form's and its echo return loss enhancement slightly below it, and the
   full form "computationally inefficient and also has a poor convergence behavior". The joint form of
   section 3 is its submatrix-diagonal form in MuTap's convention.
+- H. Buchner, S. Spors, "A general derivation of wave-domain adaptive filtering and application to
+  acoustic echo cancellation", Asilomar Conference on Signals, Systems and Computers, 2008 (the venue
+  as the University of Rostock's copy files it). Its section 3 reviews Buchner, Benesty and
+  Kellermann's generic multichannel FDAF (its eqs. 10 to 13, after their chapter "Multichannel
+  frequency-domain adaptive algorithms with application to acoustic echo cancellation", in J. Benesty
+  and Y. Huang (eds.), Adaptive Signal Processing, Springer, 2003): recursive least squares in the
+  frequency domain, S smoothed by a forgetting factor and the gain `(1 - lambda) S^-1 X^H`; with
+  G1 = I/2 S is inverted bin by bin (the extended multidelay filter), and dropping the partitions'
+  correlations leaves the multidelay filter. Section 7's coupled NLMS forms are written from it.
 
 Read in part:
 
@@ -90,17 +107,24 @@ Known from their abstracts and from Zhu et al.'s account, not read:
   filtering: efficient realization and application to hands-free speech communication", Signal
   Processing 85(3), 2005, pp. 549-570, doi:10.1016/j.sigpro.2004.07.029: the multichannel FDAF
   derived from recursive least squares, each bin normalized by the inverse of its references'
-  cross-power matrix, the NLMS core's counterpart (section 7.6).
+  cross-power matrix, the NLMS core's counterpart (section 7).
 
 And for the decorrelator, as `cancellers.md` section 1 lists it: J. Benesty, D. R. Morgan, M. M.
 Sondhi, IEEE Trans. Speech Audio Process. 6(2), 1998, its half-wave nonlinearity
 `x0 + a (x0 + |x0|) / 2` and `x1 + a (x1 - |x1|) / 2`.
 
+Two US patents, US 7,310,425 B1 and US 7,693,291 B2 (J. Benesty, D. R. Morgan, "Multi-channel
+frequency-domain adaptive filter method and apparatus", Lucent and then Agere, priority 1999-12-28),
+describe a multichannel echo canceller whose filters a frequency-domain recursive least-squares
+update estimates. Their Google Patents pages, read on 2026-12-16, give their status as "Expired -
+Lifetime", anticipated to expire on 2019-12-28, and "Expired - Fee Related, expires 2020-08-28".
+Their claims were not read in full.
+
 **A correction to `cancellers.md`.** Its section 1 cites "the multichannel Kalman form MuTap's
 prior-art note lists (S. Malik, G. Enzner, IEEE TASLP 20(7), 2012)". That paper, "State-space
 frequency-domain adaptive filtering for nonlinear acoustic echo cancellation", TASLP 20(7), 2012,
 pp. 2065-2079, is the nonlinear (Hammerstein) form, one reference. The multichannel form is their
-letter above. The pull request of section 9 corrects the citation in `cancellers.md` sections 1 and
+letter above. The pull request of section 10 corrects the citation in `cancellers.md` sections 1 and
 5.5 and in U's row, and says which of the two MuTap's note lists.
 
 
@@ -144,7 +168,7 @@ diagonal of its own. Every covariance therefore holds `|P_rs|^2 <= P_rr P_ss` bu
   from 0 and downdated by 0: they stay 0, every `y_r` is 0, and the other references' update is the
   one-reference update over them, as 5.5's is (CAT-CANCELLER-051). The sketch's arithmetic is
   mathematically that and not the same bits (it forms `x_r / D` where the library forms `P_rr / D`
-  first); section 8 orders the library's so that it is the same bits.
+  first); section 9 orders the library's so that it is the same bits.
 - **References uncorrelated in a bin.** The covariance stays near 0 where their spectra are
   independent, and the update near the diagonal form's: the two far ends of section 5.3.
 
@@ -162,7 +186,7 @@ diagonal of its own. Every covariance therefore holds `|P_rs|^2 <= P_rr P_ss` bu
   never acted. Over the loop's runs no covariance passed the product of its variances, 0 of
   2,083,388,320 tested in the joint arm and 0 of 2,110,354,480 in the full arm (loop), nor over the
   stereo runs, 0 of 38,955,936 in each (stereo), all in `float`; the clamped arm prints the joint
-  arm's numbers to the digit (stereo). It is not in the design (section 8).
+  arm's numbers to the digit (stereo). It is not in the design (section 9).
 - **Coupling across partitions**, the full form, was not tried: Zhu et al. found it costly and
   slower to converge, and its state is R Partitions by R Partitions per bin.
 
@@ -307,7 +331,8 @@ pair at two references. In bytes, the state at two references (the workspace doe
 
 8,256 and 8,320 bytes in `float`, 16,512 and 16,640 in `double`: half of what the filter itself holds
 at two references. The sketch's state at one reference holds 8 bytes more in `float` and 16 in
-`double`, a placeholder the library would not have. The design, a configuration, does not change, nor its 512 bytes.
+`double`, a placeholder the library would not have. The design, a configuration, does not change,
+nor its 512 bytes.
 
 **Instructions.** One microphone in `float`, the mean over 400 hops of independent noises on the
 references (count):
@@ -320,7 +345,7 @@ references (count):
 | M4F | feedback, 48 kHz, hop 64 | 3,587,255 | 3,857,830 | 3,941,288 | 83,458 (+2.2 %) |
 
 About 80 to 96 instructions a partition and bin for the pair, the sketch's code and not the library's
-(its loops stride over partitions and gather each bin's references; section 8). At the echo preset
+(its loops stride over partitions and gather each bin's references; section 9). At the echo preset
 the joint form at two references is 85.3 million instructions a second of audio on the M55 against
 the diagonal form's 73.2; at the feedback preset, 2,601.1 million against 2,533.3, the speech
 cascade's own cost is most of a hop.
@@ -328,47 +353,271 @@ More references than two were not counted: the pairs grow as R (R - 1) / 2 and t
 R (R - 1).
 
 
-## 7. Its type
+## 7. The NLMS core's counterpart
 
-### 7.1 A core of its own
+By the maintainer's J4 and J7 (section 11) the NLMS core's counterpart is designed here, sketched
+and measured before the audit, so that one audit reads both coupled cores. The sketch's arms over
+the NLMS core: `nlms` is the library as it is; `coupled` and `own` the two normalizers of 7.2, each
+smoothed as the library's power is; `coupled, smoothed` and `own, smoothed` the same over three
+filter lengths with a third of the step; and `coupled, floored` the smoothed matrix with each hop's
+own added (7.2). The pair's code runs at two references alone, so at one reference, and with one feed
+in the loop, every arm is the library. In this section `library` is the arm `nlms`.
+
+### 7.1 The library's normalizer
+
+`nlms` (`cancellers.md` 5.3 and 5.5, MuTap's `fdaf`) steps every reference's partitions by one
+factor in each bin: `W_rp = W_rp + mu conj(U_rp) E / (Pi + eps)`, where `Pi` is the regressor power
+summed over the references and the partitions, `sum over r, p of |U_rp|^2`, smoothed by
+`power_smoothing` (0 in both presets, so the power of this hop), `eps = regularization +
+relative_regularization * Pi's mean over the bins`, and `mu` is 0.5. Over several references `Pi`
+is the trace of each bin's cross-power matrix, `S_rs = sum over p of conj(U_rp) U_sp`. Like the
+diagonal Kalman form, it is the one-reference form where one reference is silent and otherwise
+ignores the pair's correlation. For two references alike it steps their common direction as one
+reference's form does; for two uncorrelated references of equal power it steps each by half of what
+it would alone.
+
+### 7.2 The update
+
+Buchner, Benesty and Kellermann's generic multichannel FDAF, as Buchner and Spors review it (their
+eqs. 10 to 13), is recursive least squares in the frequency domain: `S(m) = lambda S(m - 1) + (1 -
+lambda) X^H(m) G1 X(m)`, the gain `K(m) = (1 - lambda) S^-1(m) X^H(m)`, and the filter `H(m) = H(m -
+1) + G3 K(m) E(m)`, with a step mu in their Fig. 3. With G1 = I/2, which "provides a very good
+approximation for sufficiently large N", S is block-diagonal and is inverted bin by bin over the
+references' and the partitions' cross-powers (the extended multidelay filter); dropping the
+partitions' correlations leaves the multidelay filter, an R by R matrix per partition and bin. The
+sketch takes two forms of it and a third of its own, at two references, in MuTap's convention as
+the library's spectra are (the edge bins real), each with the library's `eps` on S's diagonal and its
+constraint:
+
+- **Instantaneous** (`coupled`): S summed over the partitions as above and smoothed by
+  `power_smoothing`, so with the presets this hop's alone, and `W_rp = W_rp + mu sum over s of
+  M_rs conj(U_sp) E`, where `M = (S + eps I)^-1`: the library's normalizer with its trace replaced by
+  the matrix. At two references `M = [[S_11 + eps, -S_01], [-conj(S_01), S_00 + eps]] / det`, with
+  `det = G + eps (S_00 + S_11) + eps^2` and G the Gram determinant `S_00 S_11 - |S_01|^2`, held at 0
+  or above.
+- **Smoothed** (`coupled, smoothed`): eqs. 10 and 11 under the multidelay filter's approximation,
+  each partition's S taken as the partitions' mean, smoothed with `lambda = 1 - 1 / (3 Partitions)`,
+  three filter lengths, and so stepped by `mu (1 - lambda) Partitions = mu / 3` against the sum. The
+  three filter lengths are the sketch's choice, not the paper's, and no other was run.
+- **Floored** (`coupled, floored`): the smoothed form's matrix, three times the smoothed S, with this
+  hop's S added, at the whole step: `M = (3 S_smoothed + S + eps I)^-1`. It is the sketch's own and
+  not the paper's, tried after the smoothed form howled in the loop (7.3), to restore the bound that
+  the multidelay filter's approximation loses (below).
+- **Each reference's own power** (`own`, `own, smoothed`): S's off-diagonal dropped, each reference
+  normalized by its own power, a control that tells the coupling from the change of the trace.
+
+**What it reduces to.** At a silent reference `S_11` and `S_01` are 0, `M_00` is `1 / (S_00 + eps)`,
+and the instantaneous form's step on the other reference is the library's, mathematically and not
+the same bits (the sketch forms `(S_11 + eps) / det`). The smoothed forms at a silent reference are
+a one-reference form of their own, and not the library's. Where S is diagonal, two references of
+equal power uncorrelated in the bin, the coupled forms step each as it would alone, the
+instantaneous form twice the library's step. For two alike the gradient lies along their common
+direction, an eigenvector of S, and the instantaneous form steps it as the library does. For two
+nearly alike, as a stereo far end is in each bin and two feeds shifted 4 Hz apart are over a hop, S
+is nearly singular, and what of the gradient lies along its weaker eigenvector is stepped by `mu /
+(lambda_min + eps)`, where `lambda_min` is that eigenvector's value: up to `mu / eps`.
+
+**The bound.** In a bin, the library's step against the error is `mu Pi / (Pi + eps)`, never more
+than mu, and the instantaneous form's `mu tr(M S)`, never more than mu times the rank of S, two at
+most. In eqs. 10 and 11 the current block enters S with the weight `1 - lambda`, and with S over
+every partition's cross-powers (the extended multidelay filter) a block's step is at most mu. The
+multidelay filter's approximation drops the partitions' correlations, and one smoothed S, no less
+than `1 - lambda` times this hop's, then serves every partition: a hop whose power rises fast is
+stepped by up to `mu (1 - lambda) Partitions / (1 - lambda)` times the rank, Partitions times the
+instantaneous form's bound, eight times at the echo preset and sixteen at the feedback preset. A
+speech onset after a pause, which the smoothed power has forgotten, is such a hop. The floored
+form's matrix is no less than this hop's, so its bound is the instantaneous form's.
+
+### 7.3 What it measured
+
+**A stereo far end, open loop.** 5.2's scene on the NLMS core's defaults (`canceller_spec<float, 2, 1,
+nlms>::defaults(16000)`), the same columns (stereo):
+
+| far end | form | paths at 30 s, dB | 10 to 15 s | after the move | back, s | 25 to 30 s |
+|---|---|---|---|---|---|---|
+| speech | library | -4.1, -6.5 | 48 | 12 | 6.5 | 48 |
+| speech | coupled | +0.9, +1.4 | 45 | 3 | 7.5 | 43 |
+| speech | coupled, smoothed | -3.3, -5.6 | 38 | 8 | 4.0 | 43 |
+| speech | coupled, floored | -0.3, -1.2 | 35 | 0 | 5.0 | 38 |
+| white noise | library | -4.0, -6.2 | 53 | 11 | 9.0 | 51 |
+| white noise | coupled | -0.1, -0.3 | 52 | 7 | 12.0 | 47 |
+| white noise | coupled, smoothed | -4.6, -8.2 | 46 | 10 | 7.0 | 48 |
+| white noise | coupled, floored | -1.5, -3.7 | 38 | 4 | 6.5 | 38 |
+| speech, a = 0.1 | library | -6.6, -8.8 | 37 | 12 | 2.0 | 37 |
+| speech, a = 0.1 | coupled | -4.5, -5.8 | 35 | 5 | 2.5 | 38 |
+| speech, a = 0.1 | coupled, smoothed | -6.2, -9.3 | 33 | 9 | 2.5 | 39 |
+| speech, a = 0.1 | coupled, floored | -3.4, -5.6 | 31 | 1 | 4.0 | 34 |
+| speech, a = 0.2 | library | -9.1, -10.8 | 34 | 12 | 1.5 | 33 |
+| speech, a = 0.2 | coupled | -10.8, -11.8 | 34 | 9 | 2.0 | 39 |
+| speech, a = 0.2 | coupled, smoothed | -10.4, -15.0 | 31 | 11 | 2.5 | 39 |
+| speech, a = 0.2 | coupled, floored | -7.1, -10.0 | 30 | 3 | 4.0 | 36 |
+| speech, a = 0.3 | library | -10.8, -11.9 | 33 | 13 | 1.5 | 31 |
+| speech, a = 0.3 | coupled | -18.1, -19.0 | 35 | 13 | 1.5 | 43 |
+| speech, a = 0.3 | coupled, smoothed | -14.1, -20.0 | 30 | 13 | 2.0 | 41 |
+| speech, a = 0.3 | coupled, floored | -10.7, -13.5 | 29 | 5 | 3.5 | 37 |
+| speech, a = 0.5 | library | -13.4, -13.6 | 31 | 13 | 1.5 | 29 |
+| speech, a = 0.5 | coupled | -33.8, -35.7 | 38 | 22 | 1.5 | 54 |
+| speech, a = 0.5 | coupled, smoothed | -20.5, -28.0 | 31 | 18 | 1.5 | 45 |
+| speech, a = 0.5 | coupled, floored | -17.3, -20.1 | 30 | 9 | 3.0 | 40 |
+| white noise, a = 0.5 | library | -14.1, -14.1 | 24 | 15 | 1.0 | 29 |
+| white noise, a = 0.5 | coupled | -69.8, -73.8 | 51 | 51 | 0.5 | 83 |
+| white noise, a = 0.5 | coupled, smoothed | -37.9, -49.7 | 35 | 30 | 1.0 | 56 |
+| white noise, a = 0.5 | coupled, floored | -34.9, -43.7 | 32 | 25 | 1.5 | 52 |
+
+- **Without a decorrelator** no coupled form identifies the paths as the library does: the
+  instantaneous form's are above 0 dB on speech at 30 s and the floored form's -0.3 and -1.2 dB, and
+  each holds less over 10 to 15 s (45, 38 and 35 dB on speech against the library's 48).
+- **With it**, the instantaneous form identifies the paths better as a grows, below the library at
+  0.1 and above it from 0.2: at 0.5 to -33.8 and -35.7 dB on speech and -69.8 and -73.8 on white
+  noise, holding 54 and 83 dB by 30 s against the library's 29: on speech within 1.8 dB of the Kalman
+  joint form's paths and its 54 dB, on white noise past them (5.2: -34.5 and -37.5 dB, 54; -46.0 and
+  -49.5, 62). The smoothed form identifies them better than the library from 0.2 (-20.5 and -28.0 dB
+  at 0.5) and by 30 s holds 39 to 45 dB on speech against 29 to 37, but over 10 to 15 s 3 to 4 dB less
+  than the library at 0.1 to 0.3, and as much at 0.5. The floored form stands below the smoothed form
+  in every row of the table.
+- **Each reference's own power** (stereo, the arms `own` and `own, smoothed`): the instantaneous one
+  within 2 dB of the library on speech with or without a decorrelator, and on white noise without
+  one losing the paths (-0.4 and -2.7 dB) and its suppression after the move (33 dB by 30 s, never
+  back within 3 dB); the smoothed one below the library in every row of the scene. What the coupled
+  forms gain with a decorrelator is the coupling's, not a reference's own normalization's.
+
+**Two far ends of their own** (stereo): the speech path, with the held note on the other reference,
+is identified to -13.5 and -14.2 dB by the instantaneous form, the speech second or first, -14.1
+and -14.5 by the floored form, and -8.5 and -8.7 by the smoothed form, against the library's -10.6
+in both, and the suppression by 30 s is 41 and 37, 42 and 37, and 38 and 33 dB against 37 and 32.
+Where S is diagonal the coupled forms step each reference as it would alone (7.2), and the smoothed
+form a third as far as the instantaneous one.
+
+**Several feeds in the loop** (loop): 5.1's rows on the NLMS core's feedback preset behind the speech
+cascade (its `feedback(48000, 64)`, 16 partitions, in `double`), the stable gain adapting in dB over
+the room's open limit, the median of five seed sets. One feed is the library in
+every arm, and so is every gain held at 0 (loop). A gain of -6.00 is the bisection's floor: the loop
+howled at every gain it tried, and the filter's misalignment was not a number.
+
+| material | room | one feed | two feeds | library | own | coupled | own, smoothed | coupled, smoothed | coupled, floored |
+|---|---|---|---|---|---|---|---|---|---|
+| speech | cabin | +16.28 | alike | +16.28 | +15.56 | +16.28 | -6.00 | -6.00 | +20.23 |
+| speech | cabin | +16.28 | apart | +13.41 | +13.05 | -6.00 | -6.00 | -6.00 | +12.69 |
+| speech | mt5+mt9 | +15.92 | alike | +15.92 | +15.92 | +15.92 | -6.00 | -6.00 | +20.23 |
+| speech | mt5+mt9 | +15.92 | apart | +13.41 | +12.69 | -6.00 | -6.00 | -6.00 | +12.33 |
+| music | cabin | +14.12 | alike | +12.69 | +12.69 | +15.20 | +9.09 | +17.00 | +18.08 |
+| music | cabin | +14.12 | apart | +6.58 | +5.86 | -6.00 | +9.45 | +13.41 | +13.05 |
+| music | mt5+mt9 | +13.05 | alike | +14.84 | +14.48 | +14.48 | -6.00 | +19.16 | +18.08 |
+| music | mt5+mt9 | +13.05 | apart | +6.22 | +5.86 | -6.00 | -6.00 | +13.41 | +11.25 |
+| held note | cabin | +10.89 | alike | +8.38 | +10.17 | +10.17 | -6.00 | +11.25 | +11.25 |
+| held note | cabin | +10.89 | apart | +6.22 | +5.50 | -6.00 | -6.00 | +9.09 | +4.78 |
+| held note | mt5+mt9 | +10.17 | alike | +9.81 | +12.33 | +9.45 | -6.00 | +11.25 | +8.73 |
+| held note | mt5+mt9 | +10.17 | apart | +6.58 | +5.50 | -6.00 | -6.00 | +9.45 | +6.58 |
+
+- **The instantaneous form** holds the library's gains alike within a grain, equal on speech, and
+  above them on music and the held note in the cabin (+15.20 dB against +12.69, +10.17 against +8.38).
+  Apart it howls in every row and every set, and a change of the monitor mix howled in 5 of 5 sets:
+  two feeds 4 Hz apart are nearly alike over a hop (7.2).
+- **The smoothed form** recovers apart what the library loses on music and the held note: +13.41 dB
+  on music in both rooms, 0.7 dB below one feed in the cabin and 0.4 above it in mt5+mt9, where the
+  library stands 7.5 and 6.8 below; the held note +9.09 and +9.45 against one feed's +10.89 and +10.17
+  and the library's +6.22 and +6.58. Alike it stands 2.9 and 6.1 dB above one feed on music and 0.4
+  and 1.1 above on the held note. On speech it howls in all four rows of two feeds, alike and apart,
+  and a change of the monitor mix howled in 5 of 5 sets. Each reference's own smoothed power howls on
+  speech too, and in 6 of the 8 rows of music and the held note: the smoothing howls, not the
+  coupling, as the bound of 7.2 says a speech onset can make it.
+- **The floored form** holds every row but one. Alike it stands 4.0 and 4.3 dB above one feed on
+  speech, 4.0 and 5.0 on music, and on the held note 0.4 above in the cabin and 1.4 below in mt5+mt9.
+  Apart it stands 0.7 and 1.1 dB below the library on speech, recovers music to 1.1 and 1.8 below one
+  feed, and holds the held note at the library's +6.58 in mt5+mt9 and 1.4 below it in the cabin, where
+  2 of the 5 sets howled at every gain. A change of the monitor mix raises the feedback more than in
+  the library, up to +8.64 dB against +2.87, back within 0.4 s and howling in no set.
+- **Each reference's own power**, instantaneous, stands 0.4 to 1.1 dB below the library apart; alike
+  it holds the held note higher (+10.17 and +12.33 dB against +8.38 and +9.81), and a change of the
+  monitor mix up raises the feedback by +8.74 and +11.51 dB against +1.51 and +2.87: the common
+  direction is stepped twice (7.1).
+
+**Against the Kalman joint form.** Its step against the error in a bin, `sum over p of U^T P conj(U)
+/ D`, is below 1 by construction, `D` holding that sum and the noise floor, however nearly alike the
+references are and however fast their power rises; it needed no smoothing and no floor, and held
+every row of 5.1 and 5.2. The NLMS counterparts trade one unbounded step for another: the
+instantaneous form's where the references are nearly alike, the smoothed form's where their power
+rises fast, and the floored form, bounded in both, is the slowest of them open loop, its matrix at
+rest about four times S.
+
+### 7.4 What it costs
+
+**Memory.** The pair's cross-power: the sketch holds three complex values a bin for each ring, the
+two powers in complex words, so its state at two references holds 3,096 bytes more at the echo preset
+in `float` (64,616 against 61,520) and 1,560 at the feedback preset (87,960 against 86,400), and 6,192
+and 3,120 in `double` (stereo). A library would hold the two powers as reals, four words a bin and
+not six. At one reference the sketch's state holds 8 bytes more in `float` and 16 in `double`, a
+placeholder. The workspace does not change.
+
+**Instructions.** The instantaneous form, as section 6 counts the joint form (count):
+
+| key | preset | one reference | two, library | two, coupled | the coupled form's more |
+|---|---|---|---|---|---|
+| M55 | echo, 16 kHz, hop 128 | 240,398 | 458,868 | 545,838 | 86,970 (+19.0 %) |
+| M55 | feedback, 48 kHz, hop 64 | 3,180,468 | 3,398,740 | 3,489,811 | 91,071 (+2.7 %) |
+| M4F | echo, 16 kHz, hop 128 | 308,495 | 589,028 | 642,728 | 53,700 (+9.1 %) |
+| M4F | feedback, 48 kHz, hop 64 | 3,614,362 | 3,911,314 | 3,965,771 | 54,457 (+1.4 %) |
+
+About 52 to 88 instructions a partition and bin, the sketch's code. The smoothed form runs the same
+loops with other constants and the floored form sums each bin's cross-power a second time; neither was
+counted.
+
+### 7.5 What the draft proposes
+
+No coupled NLMS form the sketch ran holds every row. The instantaneous form diverges with two feeds
+apart and on a stereo far end without a decorrelator; the smoothed form howls on speech in the loop;
+the floored form, which holds the loop but in one row, identifies a stereo far end without a
+decorrelator to -0.3 and -1.2 dB against the library's -4.1 and -6.5, and with one less well than
+the smoothed form. The draft proposes that none is built in CX (section 11, J8): this section stands
+as J4's record, the NLMS core's several-reference rows of 12.6 stand as its Limits, and a stereo far
+end with a decorrelator takes `coupled_kalman` (J3). Were one wanted, what would be sketched next is
+the extended multidelay filter, S over every partition's cross-powers, whose own form bounds a
+block's step (7.2), at an inverse of R Partitions by R Partitions per bin (16 by 16 at the echo
+preset, 32 by 32 at the feedback preset), or the smoothing's length and the floor's weight measured
+rather than chosen.
+
+
+## 8. Its type
+
+### 8.1 A core of its own
 
 The draft proposes the joint form as a third core beside `kalman` and `nlms`, chosen in the type,
 `canceller<S, Refs, Mics, Hop, Partitions, coupled_kalman, ...>`, the diagonal form staying
-`kalman` (section 10, J1 and J2). The covariance changes the state's size, so it is a choice of the
+`kalman` (section 11, J1 and J2). The covariance changes the state's size, so it is a choice of the
 type and not of the design. A core of its own keeps the diagonal form where it holds more, with two
 feeds alike (5.1), and gives the joint form where it holds more, a stereo far end with a decorrelator
 (5.2) and two feeds apart.
 
-### 7.2 Its spec, design and presets
+### 8.2 Its spec, design and presets
 
 `coupled_kalman`'s spec is `kalman`'s: the same fields, defaults and presets (`echo(rate)`,
 `feedback(rate, hop)`), its designer the same, its design the same numbers. In `canceller.h` it is a
 Kalman core wherever `kalman` is (the latch, the rescues, the novelty discount, the guard, the
 prewhitening), and differs only in the update of section 3 and the state's covariances.
 
-### 7.3 One reference
+### 8.3 One reference
 
 At `Refs = 1` it is accepted and is `kalman` bit for bit, there being no pair, so code generic over
 the count of references needs no case. Its state then holds no covariance.
 
-### 7.4 Prewhitening and the guard
+### 8.4 Prewhitening and the guard
 
 Either composes as with `kalman`: the joint update runs on the prewhitened pair where the core
 adapts on it (12.3), as the loop's rows ran it (5.1), and the guard's and the rescue's shadows stay
 diagonal (section 4).
 
-### 7.5 Fixed point
+### 8.5 Fixed point
 
 Refused, as every canceller's arithmetic is (D66).
 
-### 7.6 The NLMS core
+### 8.6 The NLMS core
 
-Not coupled in this design. Its several-reference rows identify no path, one feed or two (12.6),
-and its counterpart, Buchner, Benesty and Kellermann's normalization by each bin's cross-power
-matrix inverted, is a design of its own with an R by R inverse per bin (section 10, J4).
+`coupled_kalman` is a Kalman core alone, and the NLMS core keeps its normalizer. The NLMS core's
+counterpart is section 7's, and the draft proposes that none of its forms is built in CX (7.5,
+section 11, J8).
 
 
-## 8. The library's arithmetic
+## 9. The library's arithmetic
 
 - **Order.** Each reference's own terms are computed as `canceller_predict` and `canceller_correct`
   compute them, the variance's gain `P_rr / D` first, and each pair's terms added after them, a pair
@@ -387,10 +636,10 @@ matrix inverted, is a design of its own with an R by R inverse per bin (section 
   `double` line where the target's `double` rounds correctly (P).
 
 
-## 9. Its pull request
+## 10. Its pull request
 
 The draft proposes it as 12.6's second part: a pull request into `AEC` after V's correction and
-before 12.8, its section in `cancellers.md` 12.6's (section 10, J5). It carries:
+before 12.8, its section in `cancellers.md` 12.6's (section 11, J5). It carries:
 
 - `coupled_kalman` (`canceller_design.h`), the covariances in the state and the update in
   `canceller.h`, its kernels in `src/canceller.cpp`; 5.3 and 5.5 of `cancellers.md` amended, and
@@ -404,12 +653,33 @@ before 12.8, its section in `cancellers.md` 12.6's (section 10, J5). It carries:
   `feeds_run<coupled_kalman>`, each material a canary in `catenae_tests_feedback` and a claim in
   `catenae_tests_feedback_claims`; its pins;
 - the link gate's canceller probe running the joint core (`bench/probe/canceller_probe.cpp`);
-- the half-wave nonlinearity is not part of it: it is 12.8's, with its audibility (O6).
+- the half-wave nonlinearity is not part of it: it is 12.8's, with its audibility (O6);
+- nor is a coupled NLMS core, which the draft proposes is not built (7.5, J8).
 
 Its ratchet rows and ceilings are 12.9's, as the other cores' are.
 
 
-## 10. Questions for the maintainer
+## 11. Questions for the maintainer
+
+The maintainer's answers of 2026-12-16:
+
+| | Answer |
+|---|---|
+| J1 | (a), a core of its own, the diagonal form staying `kalman` |
+| J2 | `coupled_kalman` |
+| J3 | (a), O6 in 12.8 over the joint core, with the half-wave decorrelator and its audibility measured |
+| J4 | (b), the NLMS core's counterpart designed and measured within CX: his own choice over the recommendation |
+| J5 | (a), 12.6's second part |
+| J6 | Yes, audited before he decides it |
+| J7 | The NLMS counterpart is designed in this draft, sketched and measured before the audit, so that one audit reads both coupled cores |
+
+One question is open, from section 7:
+
+| | Question | Recommended |
+|---|---|---|
+| J8 | The NLMS core's counterpart: (a) none of section 7's forms built in CX, the section standing as J4's record and the NLMS core's several-reference rows of 12.6 as its Limits; (b) the floored form built as a core of its own, `coupled_nlms`, its loop row on the held note apart and its stereo rows without a decorrelator stated as Limits; (c) a further form sketched before the audit: the extended multidelay filter, or the smoothing's length and the floor's weight measured | (a): no form holds every row (7.5), and a stereo far end with a decorrelator has `coupled_kalman` (J3), which held every row; (b) would ship a core that howled in two of five sets of one of 7.7's rows and holds the least suppression of the three open loop, and (c)'s extended multidelay filter inverts a matrix of 16 by 16 to 32 by 32 per bin |
+
+J7 was asked after J4's answer. The questions as they were put:
 
 | | Question | Recommended |
 |---|---|---|
@@ -419,21 +689,22 @@ Its ratchet rows and ceilings are 12.9's, as the other cores' are.
 | J4 | The NLMS core's counterpart (Buchner, Benesty and Kellermann): (a) not in CX, its several-reference rows standing as its Limits; (b) designed and measured within CX | (a): the presets are the Kalman core's, the counterpart needs an R by R inverse per bin and a design of its own, and nothing in CX waits on it |
 | J5 | Where it lands: (a) 12.6's second part, a pull request before 12.8, `cancellers.md` 12.6 gaining its record and CX's row a tenth pull request; (b) a section 12.10 landing before 12.8; (c) folded into 12.8 | (a): 12.6 reached the stop it answers, and no reference to 12.8 or 12.9 in the tests and the records moves |
 | J6 | Whether this draft is audited before he decides it, as `cancellers.md` was | Yes, the audit's lead checking the sketch's equations against Zhu et al.'s and the rows against their runs, the response revising it, as the other designs were |
+| J7 | Where the NLMS counterpart is designed: (a) in this draft, before the audit; (b) a document of its own after this one is decided | (a): one audit reads both coupled cores |
 
 
-## 11. What the draft decides that no answer covers
+## 12. What the draft decides that no answer covers
 
 - The process noise is each reference's own (3.4); the covariance is predicted by A^2 alone.
 - The discount is the least of the references' in each bin (section 4).
 - The shadows stay diagonal; a lift leaves the covariances; a reset clears them (section 4).
-- No clamp and no audit check; the battery counts (section 8).
-- At one reference `coupled_kalman` is accepted and is `kalman` (7.3).
+- No clamp and no audit check; the battery counts (section 9).
+- At one reference `coupled_kalman` is accepted and is `kalman` (8.3).
 - The partitions and the microphones are not coupled (3.1).
 
 
-## 12. What would stop the work
+## 13. What would stop the work
 
-- **One reference or a silent reference cannot be `kalman`'s bits** in the order of section 8 on
+- **One reference or a silent reference cannot be `kalman`'s bits** in the order of section 9 on
   some leg. Then the identity is a Limit within a stated bound, and the maintainer chooses.
 - **A covariance passes its bound** in the battery on some leg, in `float` or `double`. Then a clamp
   (3.4) is designed in and its cost counted, and the maintainer chooses.
@@ -444,15 +715,19 @@ Its ratchet rows and ceilings are 12.9's, as the other cores' are.
   did in the sketch (5.1).
 
 
-## 13. What this design has not done
+## 14. What this design has not done
 
 - The full form, coupled across partitions, was not tried (3.4); nor the discount by the square root
   of the two discounts' product, nor clearing the covariances at a lift (section 4).
 - More references than two were not measured or counted (section 6); 7.7's rows are two feeds.
-- The NLMS counterpart was not sketched (7.6).
+- The NLMS counterpart's smoothing was run over three filter lengths alone and the floored form's
+  weight at 3 alone; neither the extended multidelay filter nor a regularization relative to the
+  trace was tried, and only the instantaneous form was counted (section 7).
 - The half-wave nonlinearity's audibility was not measured, and no other decorrelator was tried: that
   is 12.8's (O6).
 - The loop was not run with a decorrelator, only the shifts 7.7 names.
 - Hexagon, the M4 without an FPU and the M33 were not counted.
 - Zhu et al.'s and Jung et al.'s own scenes were not reproduced; Malik and Enzner's letter, Malik and
-  Benesty's paper and Buchner, Benesty and Kellermann's were not read.
+  Benesty's paper and Buchner, Benesty and Kellermann's chapter and paper were not read, the coupled
+  NLMS forms being written from Buchner and Spors's account; the two patents' claims were not read in
+  full.

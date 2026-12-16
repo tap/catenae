@@ -1,8 +1,9 @@
-// The joint update's cost: a Kalman canceller of one or two references and one microphone in
-// float, its hops counted under QEMU as scripts/icount.py --report-only counts a workload that
+// The joint update's cost: a Kalman canceller (or, under COUNT_NLMS, an NLMS canceller) of one or
+// two references and one microphone in float, its hops counted under QEMU as scripts/icount.py --report-only counts a workload that
 // declares its brackets. COUNT_KIND 1 and 2 are the feedback preset behind the speech prewhitening
 // at 48 kHz, hop 64 and 16 partitions, of one and of two references; 3 and 4 the echo preset at
-// 16 kHz, hop 128 and 8 partitions, its novelty discount and narrowband guard on. Each runs 200
+// 16 kHz, hop 128 and 8 partitions, its novelty discount and narrowband guard on (the NLMS core's
+// defaults there). Each runs 200
 // hops of independent noises on the references, the microphone their sum through two short paths,
 // and then counts 400 more, a bracket each. Built by CMakeLists.txt against the library (the
 // diagonal form) and against joint.patch's copy. Throwaway evidence: nothing in the library builds
@@ -21,12 +22,18 @@
 
 namespace {
 
+#if defined(COUNT_NLMS)
+    using core_t = catenae::nlms;
+#else
+    using core_t = catenae::kalman;
+#endif
+
 #if COUNT_KIND == 1 || COUNT_KIND == 2
     constexpr std::size_t k_refs  = COUNT_KIND == 1 ? 1 : 2;
     constexpr std::size_t k_hop   = 64;
     constexpr std::size_t k_parts = 16;
     constexpr float       k_rate  = 48000.0f;
-    using stage_t = catenae::canceller<float, k_refs, 1, k_hop, k_parts, catenae::kalman,
+    using stage_t = catenae::canceller<float, k_refs, 1, k_hop, k_parts, core_t,
                                        catenae::speech_prewhitening<float, 16, 400, 1024>, catenae::no_guard, 0>;
 
     stage_t made() {
@@ -37,10 +44,14 @@ namespace {
     constexpr std::size_t k_hop   = 128;
     constexpr std::size_t k_parts = 8;
     constexpr float       k_rate  = 16000.0f;
-    using stage_t                 = catenae::canceller<float, k_refs, 1, k_hop, k_parts, catenae::kalman>;
+    using stage_t                 = catenae::canceller<float, k_refs, 1, k_hop, k_parts, core_t>;
 
     stage_t made() {
+#if defined(COUNT_NLMS)
+        return stage_t::from_spec(stage_t::spec_type::defaults(k_rate)).value();
+#else
         return stage_t::from_spec(stage_t::spec_type::echo(k_rate)).value();
+#endif
     }
 #endif
 

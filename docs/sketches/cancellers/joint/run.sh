@@ -7,7 +7,9 @@
 #
 # build-dir is a configured and built tree of this checkout (default build), for its generated
 # config, its GoogleTest, the battery's handler and the library; work-dir defaults to a new
-# temporary directory; arms defaults to "diagonal joint full clamp", drivers to "loop stereo".
+# temporary directory; arms defaults to "diagonal joint full clamp nlms nlms-own nlms-coupled
+# nlms-own-s nlms-coupled-s nlms-coupled-f" (the Kalman core's four, then the NLMS core's six),
+# drivers to "loop stereo".
 #
 # Copyright 2026 Timothy Place
 
@@ -16,7 +18,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../../../.." && pwd)
 build=$(cd "${1:-$root/build}" && pwd)
 work=${2:-$(mktemp -d)}
-arms=${3:-diagonal joint full clamp}
+arms=${3:-diagonal joint full clamp nlms nlms-own nlms-coupled nlms-own-s nlms-coupled-s nlms-coupled-f}
 drivers=${4:-loop stereo}
 mkdir -p "$work/patched"
 rm -rf "$work/patched/include"
@@ -35,6 +37,12 @@ for driver in $drivers; do
             joint) include="$work/patched/include"; define="-DCATENAE_EXPLORE_JOINT -DCATENAE_EXPLORE_JOINT_CHECKS" ;;
             full) include="$work/patched/include"; define="-DCATENAE_EXPLORE_JOINT -DCATENAE_EXPLORE_JOINT_CHECKS -DCATENAE_EXPLORE_JOINT_FULL_PROCESS" ;;
             clamp) include="$work/patched/include"; define="-DCATENAE_EXPLORE_JOINT -DCATENAE_EXPLORE_JOINT_CHECKS -DCATENAE_EXPLORE_JOINT_CLAMP" ;;
+            nlms) include="$root/include"; define="-DCATENAE_EXPLORE_CORE_NLMS" ;;
+            nlms-own) include="$work/patched/include"; define="-DCATENAE_EXPLORE_CORE_NLMS -DCATENAE_EXPLORE_NLMS_OWN" ;;
+            nlms-coupled) include="$work/patched/include"; define="-DCATENAE_EXPLORE_CORE_NLMS -DCATENAE_EXPLORE_NLMS_COUPLED" ;;
+            nlms-own-s) include="$work/patched/include"; define="-DCATENAE_EXPLORE_CORE_NLMS -DCATENAE_EXPLORE_NLMS_OWN -DCATENAE_EXPLORE_NLMS_SMOOTHED" ;;
+            nlms-coupled-s) include="$work/patched/include"; define="-DCATENAE_EXPLORE_CORE_NLMS -DCATENAE_EXPLORE_NLMS_COUPLED -DCATENAE_EXPLORE_NLMS_SMOOTHED" ;;
+            nlms-coupled-f) include="$work/patched/include"; define="-DCATENAE_EXPLORE_CORE_NLMS -DCATENAE_EXPLORE_NLMS_COUPLED -DCATENAE_EXPLORE_NLMS_SMOOTHED -DCATENAE_EXPLORE_NLMS_FLOORED" ;;
             *) echo "run.sh: no arm $arm" >&2; exit 2 ;;
         esac
         c++ $common $define -DCATENAE_TEST_CLAIMS=1 -I "$root/tests/support" -I "$root/tests/fixtures" -I "$gen" \

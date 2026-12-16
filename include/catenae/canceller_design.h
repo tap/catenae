@@ -76,6 +76,11 @@ CATENAE_BEGIN_NAMESPACE
 /// uncertainty, with no step size.
 struct kalman {};
 
+/// The coupled Kalman core: the Kalman core with each partition's covariance coupled between two
+/// references in each bin, so that each reference's gain takes the other's into account. Its
+/// spec, numbers and designer are `kalman`'s; at one reference it is `kalman`.
+struct coupled_kalman {};
+
 /// The NLMS core: a normalized step in each bin, controlled by the IPC and a transient gate.
 struct nlms {};
 
@@ -102,6 +107,28 @@ struct no_guard {};
 
 
 namespace detail {
+
+    /// Whether a core is a Kalman core, `kalman` or `coupled_kalman`: the two differ in their
+    /// state and their update alone.
+    template <typename Core>
+    struct canceller_is_kalman : std::false_type {};
+
+    template <>
+    struct canceller_is_kalman<kalman> : std::true_type {};
+
+    template <>
+    struct canceller_is_kalman<coupled_kalman> : std::true_type {};
+
+    /// The core whose spec, numbers and request a core takes: `kalman`'s for either Kalman core.
+    template <typename Core>
+    struct canceller_spec_core {
+        using type = Core;
+    };
+
+    template <>
+    struct canceller_spec_core<coupled_kalman> {
+        using type = kalman;
+    };
 
     /// What a canceller's designer works in and its numbers are held in: double for a double
     /// stage, float for every other.
@@ -978,13 +1005,17 @@ template <typename S, std::size_t Refs, std::size_t Mics, std::size_t Hop, typen
 class canceller_design : private detail::canceller_guard_part<Guard> {
     using prewhitening_traits           = detail::prewhitening_traits<Prewhitening>;
     using guard_part                    = detail::canceller_guard_part<Guard>;
+    using spec_core                     = typename detail::canceller_spec_core<Core>::type;
     static constexpr bool k_prewhitened = prewhitening_traits::k_kind != detail::prewhitening_kind::none;
     static constexpr bool k_guarded     = detail::canceller_guard_traits<Guard>::k_guarded;
+    static constexpr bool k_kalman      = detail::canceller_is_kalman<Core>::value;
 
     static_assert(std::is_same<S, float>::value || std::is_same<S, double>::value || std::is_same<S, q31>::value,
                   "catenae: a canceller is float or double; at q31 its contract compiles and its arithmetic does not");
-    static_assert(std::is_same<Core, kalman>::value || std::is_same<Core, nlms>::value,
+    static_assert(k_kalman || std::is_same<Core, nlms>::value,
                   "catenae: a canceller's core is the Kalman filter's or NLMS's");
+    static_assert(!std::is_same<Core, coupled_kalman>::value || Refs <= 2,
+                  "catenae: coupled_kalman takes two references at most");
     static_assert(!k_prewhitened || std::is_same<typename prewhitening_traits::sample, S>::value,
                   "catenae: a canceller's prewhitening is of its own format");
     static_assert(!k_prewhitened || prewhitening_traits::k_order >= 1,
@@ -1001,9 +1032,9 @@ class canceller_design : private detail::canceller_guard_part<Guard> {
     static_assert(Refs >= 1 && Mics >= 1, "catenae: a canceller has a reference and a microphone at least");
 
   public:
-    using real         = detail::canceller_real_t<S>;                              ///< its numbers' type
-    using numbers_type = canceller_numbers<real, Core>;                            ///< the numbers
-    using spec_type    = canceller_spec<S, Refs, Mics, Core, Prewhitening, Guard>; ///< what from_spec() takes
+    using real         = detail::canceller_real_t<S>;                                   ///< its numbers' type
+    using numbers_type = canceller_numbers<real, spec_core>;                            ///< the numbers
+    using spec_type    = canceller_spec<S, Refs, Mics, spec_core, Prewhitening, Guard>; ///< what from_spec() takes
 
     /// The prewhitening's numbers, or nothing without it.
     using prewhitening_type          = std::conditional_t<k_prewhitened, prewhitening_numbers<real>, no_prewhitening>;
@@ -1148,7 +1179,7 @@ class canceller_design : private detail::canceller_guard_part<Guard> {
     /// Whether the core's numbers compose with prewhitening: no rescue, which MuTap never ran on a
     /// prewhitened canceller.
     static constexpr bool composes(const numbers_type& numbers) noexcept {
-        if constexpr (std::is_same<Core, kalman>::value) {
+        if constexpr (k_kalman) {
             return !(numbers.rescue_drop_ratio > real(0));
         }
         else {
@@ -1188,7 +1219,7 @@ class canceller_design : private detail::canceller_guard_part<Guard> {
 
     /// What the designer is asked for `spec` at this hop and these references.
     static auto request(const spec_type& spec) noexcept {
-        if constexpr (std::is_same<Core, kalman>::value) {
+        if constexpr (k_kalman) {
             return detail::canceller_request<real, kalman>{spec.sample_rate,
                                                            spec.calibration_hop,
                                                            spec.adapt,

@@ -241,7 +241,8 @@ class canceller {
     static constexpr std::size_t k_cells   = Refs * Partitions; // a microphone's filter's partitions
     static constexpr std::size_t k_shadows = Refs * ShadowPartitions;
     static constexpr std::size_t k_scratch = fft_scratch_size<real>(2 * Hop);
-    static constexpr bool        k_kalman  = std::is_same<Core, kalman>::value; // else NLMS
+    static constexpr bool        k_kalman  = detail::canceller_is_kalman<Core>::value; // else NLMS
+    static constexpr bool        k_coupled = std::is_same<Core, coupled_kalman>::value && Refs >= 2;
 
     // The prewhitening: its kind and storage. With it each microphone adapts on a ring of its
     // own, so a statistic of the ring the core reads is kept per microphone.
@@ -265,7 +266,8 @@ class canceller {
     static constexpr std::size_t k_shadow_noise = k_kalman && ShadowPartitions > 0 ? Mics* k_bins : 1;
     static constexpr std::size_t k_power        = k_kalman ? 1 : k_rings * k_bins;
     static constexpr std::size_t k_spectra      = k_kalman ? 1 : k_rings * k_cells * k_bins;
-    static constexpr std::size_t k_cross        = k_kalman ? 1 : Mics * k_cells * k_bins;
+    static constexpr std::size_t k_coupling     = k_coupled ? Mics * Partitions * k_bins : 1;
+    static constexpr std::size_t k_cross        = k_kalman ? k_coupling : Mics * k_cells * k_bins;
     static constexpr std::size_t k_white_ring   = k_whitened ? Mics * k_cells * k_bins : 1;
     static constexpr std::size_t k_white_last   = k_whitened ? Mics * Refs * Hop : 1;
     static constexpr std::size_t k_analysis     = k_whitened ? Mics * k_window : 1;
@@ -304,7 +306,7 @@ class canceller {
         std::array<real, k_shadow_noise>       shadow_noise; ///< their near-end spectra
         std::array<real, k_power>              power;        ///< NLMS: each bin's regressor power, smoothed
         std::array<real, k_spectra>            spectra;      ///< NLMS: each reference's and lag's |U|^2, smoothed
-        std::array<complex_type, k_cross>      cross;        ///< NLMS: each microphone's conj(U) E, likewise
+        std::array<complex_type, k_cross>      cross;        ///< NLMS: conj(U) E, likewise; coupled: P_01
         std::array<complex_type, k_white_ring> whitened;     ///< prewhitened: each microphone's ring, as `ring`
         std::array<real, k_white_last>         white_last;   ///< its references' last prewhitened hops
         std::array<real, k_analysis>           analysis;     ///< each microphone's window of its residual
@@ -669,12 +671,14 @@ class canceller {
     }
 
     /// One Kalman filter of `Parts` partitions per reference over a pair: the estimate, the
-    /// residual, and, where it adapts, its update, its gain discounted where `discount` is given.
+    /// residual, and, where it adapts, its update, its gain discounted where `discount` is given;
+    /// `Coupled`, the update of two references coupled by each partition's `covariance`.
     /// @return the error spectrum's DC, or the residual's power where it does not adapt, for the
     /// non-finite test.
-    template <std::size_t Parts>
+    template <std::size_t Parts, bool Coupled = false>
     static real filter_hop(const pair& on, workspace& ws, complex_type* w, real* variance, real* noise, real transition,
-                           bool adapting, const real* discount, const canceller_numbers<real>& n) noexcept {
+                           bool adapting, const real* discount, const canceller_numbers<real>& n,
+                           complex_type* covariance = nullptr) noexcept {
         estimate<Parts>(on, ws, w);
         if (!adapting) {
             return detail::canceller_energy(ws.residual.data(), Hop);
@@ -689,6 +693,28 @@ class canceller {
                 detail::canceller_predict(variance + (r * Parts + p) * k_bins, ws.denominator.data(),
                                           spectrum(on, r, p), w + (r * Parts + p) * k_bins, Hop, a2, q);
             }
+        }
+        if constexpr (Coupled) {
+            static_assert(Refs == 2, "the coupled update is of two references");
+            real* const den = ws.denominator.data();
+            for (std::size_t p = 0; p < Parts; ++p) {
+                detail::canceller_coupled_predict(covariance + p * k_bins, den, spectrum(on, 0, p), spectrum(on, 1, p),
+                                                  Hop, a2);
+            }
+            detail::canceller_hold_floor(den, noise, e, Hop, n);
+            for (std::size_t p = 0; p < Parts; ++p) {
+                detail::canceller_coupled_correct(w + p * k_bins, w + (Parts + p) * k_bins, variance + p * k_bins,
+                                                  variance + (Parts + p) * k_bins, covariance + p * k_bins, den,
+                                                  spectrum(on, 0, p), spectrum(on, 1, p), e, discount,
+                                                  discount != nullptr ? discount + k_bins : nullptr, Hop);
+            }
+            if (n.constrained) { // each partition's own, so after every correction as between them
+                for (std::size_t c = 0; c < Refs * Parts; ++c) {
+                    constrain(ws, w + c * k_bins);
+                }
+            }
+            detail::canceller_smooth_noise(noise, e, Hop, n.noise_smoothing);
+            return e[0].re;
         }
         for (std::size_t r = 0; r < Refs; ++r) {
             for (std::size_t p = 0; p < Parts; ++p) {
@@ -896,6 +922,19 @@ class canceller {
         return frozen;
     }
 
+    /// Microphone m's covariances between its two references, one partition after another, for
+    /// the coupled core; none for another.
+    static complex_type* covariance(state& st, std::size_t m) noexcept {
+        if constexpr (k_coupled) {
+            return st.cross.data() + m * Partitions * k_bins;
+        }
+        else {
+            static_cast<void>(st);
+            static_cast<void>(m);
+            return nullptr;
+        }
+    }
+
     /// Ring q's discount, where the novelty discount runs; none elsewhere.
     const real* discount(const state& st, std::size_t q) const noexcept {
         const canceller_numbers<real>& n = m_design.numbers();
@@ -921,9 +960,9 @@ class canceller {
         if constexpr (k_kalman) {
             const canceller_numbers<real>& n = m_design.numbers();
             static_cast<void>(mean);
-            tested = filter_hop<Partitions>(raw(st, m), ws, st.filter.data() + m * k_cells * k_bins,
-                                            st.variance.data() + m * k_cells * k_bins, st.noise.data() + m * k_bins,
-                                            n.transition, !frozen, discount(st, 0), n);
+            tested = filter_hop<Partitions, k_coupled>(
+                raw(st, m), ws, st.filter.data() + m * k_cells * k_bins, st.variance.data() + m * k_cells * k_bins,
+                st.noise.data() + m * k_bins, n.transition, !frozen, discount(st, 0), n, covariance(st, m));
         }
         else {
             tested = nlms_hop(st, ws, raw(st, m), 0, m, !frozen, mean);
@@ -1004,9 +1043,9 @@ class canceller {
         if constexpr (k_kalman) {
             const canceller_numbers<real>& n      = m_design.numbers();
             const bool                     frozen = kalman_gates(st, on, m);
-            const real                     tested = filter_hop<Partitions>(
+            const real                     tested = filter_hop<Partitions, k_coupled>(
                 on, ws, st.filter.data() + m * k_cells * k_bins, st.variance.data() + m * k_cells * k_bins,
-                st.noise.data() + m * k_bins, n.transition, !frozen, discount(st, m), n);
+                st.noise.data() + m * k_bins, n.transition, !frozen, discount(st, m), n, covariance(st, m));
             if constexpr (k_guarded) {
                 guard_shadow(st, ws, m, on);
             }

@@ -1,7 +1,8 @@
 #!/bin/sh
 # The audit's lead checks (docs/audits/2026-12-16-joint-update-design.md): builds each program here
-# against the library (the diagonal form) and against joint.patch's copy (the joint form), as
-# ../run.sh builds its drivers, runs each, and prints its "[ lead ]" lines.
+# against the library (the diagonal form) and against a copy patched as the sketch was audited
+# (joint_as_audited.patch, joint.patch at 3987675: the joint form), as ../run.sh builds its drivers,
+# runs each, and prints its "[ lead ]" lines.
 #
 #   docs/sketches/cancellers/joint/audit/run.sh [build-dir] [work-dir] [programs] [arms]
 #
@@ -9,9 +10,9 @@
 # work-dir defaults to a new temporary directory; programs defaults to every lead_*.cpp here. A
 # program's arms are its "// Arms:" line, by default the diagonal form and the joint: joint_checks is
 # the joint form counting the covariances past the product of their variances, and joint_clamp the
-# same holding each to that product (joint.patch's CATENAE_EXPLORE_JOINT_CHECKS and _CLAMP);
+# same holding each to that product (that patch's CATENAE_EXPLORE_JOINT_CHECKS and _CLAMP);
 # joint_floor counts and holds the innovation's power to its floor (lead_floor.patch, applied after
-# joint.patch), and joint_floor_clamp does both. A fourth argument names the arms to run instead.
+# it), and joint_floor_clamp does both. A fourth argument names the arms to run instead.
 #
 # Copyright 2026 Timothy Place
 
@@ -24,7 +25,7 @@ programs=${3:-$(cd "$here" && ls lead_*.cpp | sed 's/\.cpp$//')}
 mkdir -p "$work/patched"
 rm -rf "$work/patched/include"
 cp -R "$root/include" "$work/patched/"
-(cd "$work/patched" && patch -s -p1 < "$here/../joint.patch" && patch -s -p1 < "$here/lead_floor.patch")
+(cd "$work/patched" && patch -s -p1 < "$here/joint_as_audited.patch" && patch -s -p1 < "$here/lead_floor.patch")
 
 common="-O3 -DNDEBUG -std=c++17 -fno-exceptions -fno-rtti -ffp-contract=off"
 gen="$build/generated/include"

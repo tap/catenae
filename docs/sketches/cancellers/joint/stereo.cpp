@@ -1,4 +1,4 @@
-// The joint update open loop, for the echo side's stereo far end (the design's O6): a Kalman
+// The coupled update open loop, for the echo side's stereo far end (the design's O6): a Kalman
 // canceller of two references and one microphone, the echo preset in float at 16 kHz, a hop of 128
 // frames and eight partitions (or, under CATENAE_EXPLORE_CORE_NLMS, the NLMS core at its defaults
 // there, its normalizer summed, each reference's own or coupled, smoothed or floored), as
@@ -6,11 +6,12 @@
 // far-room paths of 96 taps, who moves at 15 s, with the references as they are and through
 // Benesty, Morgan and Sondhi's half-wave nonlinearity at a factor alpha, x0 + alpha (x0 + |x0|) / 2
 // and x1 + alpha (x1 - |x1|) / 2 (IEEE Trans. Speech Audio Process. 6(2), 1998); and the battery's
-// two talkers, a held note on one reference and speech on the other, under the preset and with the
-// discount alone. Built by run.sh against the library and against joint.patch's copy; it prints
-// each path's misalignment at 15 s and at 30 s, the suppression around the move and the rescues'
-// lifts, a "[ joint ]" line, and each preset's state and workspace in bytes. Throwaway evidence:
-// nothing in the library builds on it.
+// two talkers, a held note on one reference and speech on the other, under the preset, with the
+// discount alone and with neither statistic, in either order. Built by run.sh against the library and
+// against joint.patch's copy under each arm of arm.h; it prints each path's misalignment at 15 s and
+// at 30 s, the suppression around the move and the rescues' lifts, a "[ joint ]" line, the counts
+// of the coupled arms, and each preset's state and workspace in bytes. Throwaway evidence: nothing in
+// the library builds on it.
 //
 // Copyright 2026 Timothy Place
 #include <algorithm>
@@ -29,33 +30,12 @@
 #include "cancellers/battery.h"
 #include "cancellers/echo_scenario.h"
 #include "cancellers/rooms.h"
+#include "arm.h"
 #include "catenae/canceller.h"
 
 namespace cn = catenae_test::cancellers;
 
 namespace {
-
-#if defined(CATENAE_EXPLORE_CORE_NLMS) && defined(CATENAE_EXPLORE_NLMS_COUPLED) && defined(CATENAE_EXPLORE_NLMS_FLOORED)
-    constexpr const char* k_arm = "nlms, coupled, floored";
-#elif defined(CATENAE_EXPLORE_CORE_NLMS) && defined(CATENAE_EXPLORE_NLMS_COUPLED) && defined(CATENAE_EXPLORE_NLMS_SMOOTHED)
-    constexpr const char* k_arm = "nlms, coupled, smoothed";
-#elif defined(CATENAE_EXPLORE_CORE_NLMS) && defined(CATENAE_EXPLORE_NLMS_OWN) && defined(CATENAE_EXPLORE_NLMS_SMOOTHED)
-    constexpr const char* k_arm = "nlms, own power, smoothed";
-#elif defined(CATENAE_EXPLORE_CORE_NLMS) && defined(CATENAE_EXPLORE_NLMS_COUPLED)
-    constexpr const char* k_arm = "nlms, coupled";
-#elif defined(CATENAE_EXPLORE_CORE_NLMS) && defined(CATENAE_EXPLORE_NLMS_OWN)
-    constexpr const char* k_arm = "nlms, own power";
-#elif defined(CATENAE_EXPLORE_CORE_NLMS)
-    constexpr const char* k_arm = "nlms";
-#elif defined(CATENAE_EXPLORE_JOINT_FULL_PROCESS)
-    constexpr const char* k_arm = "joint, full process noise";
-#elif defined(CATENAE_EXPLORE_JOINT_CLAMP)
-    constexpr const char* k_arm = "joint, clamped";
-#elif defined(CATENAE_EXPLORE_JOINT)
-    constexpr const char* k_arm = "joint";
-#else
-    constexpr const char* k_arm = "diagonal";
-#endif
 
     constexpr std::size_t k_hop  = 128;
     constexpr std::size_t parts  = 8;
@@ -270,8 +250,10 @@ namespace {
         }
         std::printf("\n");
 #if defined(CATENAE_EXPLORE_JOINT_CHECKS)
-        std::printf("[ joint ] %s, %s: covariances past the product of their variances: %llu of %llu\n", k_arm,
-                    s.name, catenae::detail::joint_breaks.exchange(0), catenae::detail::joint_checks.exchange(0));
+        std::printf("[ joint ] %s, %s: covariances past the product of their variances: %llu of %llu; the "
+                    "innovation's power below its floor: %llu of %llu\n", k_arm,
+                    s.name, catenae::detail::joint_breaks.exchange(0), catenae::detail::joint_checks.exchange(0),
+                    catenae::detail::joint_below.exchange(0), catenae::detail::joint_bins.exchange(0));
 #endif
         std::fflush(stdout);
     }
@@ -323,6 +305,7 @@ namespace {
             {"held note + speech, the discount alone", talker::held, talker::speech, false, 0.0, true, false},
             {"speech + held note, the discount alone", talker::speech, talker::held, false, 0.0, true, false},
             {"held note + speech, neither statistic", talker::held, talker::speech, false, 0.0, false, false},
+            {"speech + held note, neither statistic", talker::speech, talker::held, false, 0.0, false, false},
         };
         for (const scene& s : scenes) {
 #if defined(CATENAE_EXPLORE_CORE_NLMS)

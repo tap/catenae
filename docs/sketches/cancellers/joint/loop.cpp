@@ -1,13 +1,13 @@
-// The joint update's measurement against the design's 7.7: the several-feeds loop of
+// The coupled update's measurement against the design's 7.7: the several-feeds loop of
 // tests/support/cancellers/feeds_loop.h, the Kalman core (or, under CATENAE_EXPLORE_CORE_NLMS, the
 // NLMS core, its normalizer summed, each reference's own or coupled, smoothed or floored) behind
 // the speech prewhitening at 48 kHz, hop 64 and 16 partitions, in both rooms, on the three
 // materials and the three scenes (one feed, two alike at +2 Hz, two apart at +2 and -2 Hz), over
 // the claim's five seed sets, as tests/test_feedback_feeds.cpp runs it. Built by run.sh against the
-// library as it is (the diagonal form) and against joint.patch's copy (the joint form and its
-// variants); it prints each value and each median as that test does, a "[ joint ]" line, and the
-// covariances that passed the product of their two variances. Throwaway evidence: nothing in the
-// library builds on it.
+// library as it is (the diagonal form) and against joint.patch's copy (the coupled form and its
+// variants, arm.h); it prints each value and each median as that test does, a "[ joint ]" line, and
+// the coupled arms' counts: the covariances past the product of their two variances, and the
+// innovations' powers below their floor. Throwaway evidence: nothing in the library builds on it.
 //
 // Copyright 2026 Timothy Place
 #include <algorithm>
@@ -20,33 +20,12 @@
 
 #include <gtest/gtest.h>
 
+#include "arm.h"
 #include "cancellers/feeds_loop.h"
 
 namespace cn = catenae_test::cancellers;
 
 namespace {
-
-#if defined(CATENAE_EXPLORE_CORE_NLMS) && defined(CATENAE_EXPLORE_NLMS_COUPLED) && defined(CATENAE_EXPLORE_NLMS_FLOORED)
-    constexpr const char* k_arm = "nlms, coupled, floored";
-#elif defined(CATENAE_EXPLORE_CORE_NLMS) && defined(CATENAE_EXPLORE_NLMS_COUPLED) && defined(CATENAE_EXPLORE_NLMS_SMOOTHED)
-    constexpr const char* k_arm = "nlms, coupled, smoothed";
-#elif defined(CATENAE_EXPLORE_CORE_NLMS) && defined(CATENAE_EXPLORE_NLMS_OWN) && defined(CATENAE_EXPLORE_NLMS_SMOOTHED)
-    constexpr const char* k_arm = "nlms, own power, smoothed";
-#elif defined(CATENAE_EXPLORE_CORE_NLMS) && defined(CATENAE_EXPLORE_NLMS_COUPLED)
-    constexpr const char* k_arm = "nlms, coupled";
-#elif defined(CATENAE_EXPLORE_CORE_NLMS) && defined(CATENAE_EXPLORE_NLMS_OWN)
-    constexpr const char* k_arm = "nlms, own power";
-#elif defined(CATENAE_EXPLORE_CORE_NLMS)
-    constexpr const char* k_arm = "nlms";
-#elif defined(CATENAE_EXPLORE_JOINT_FULL_PROCESS)
-    constexpr const char* k_arm = "joint, full process noise";
-#elif defined(CATENAE_EXPLORE_JOINT_CLAMP)
-    constexpr const char* k_arm = "joint, clamped";
-#elif defined(CATENAE_EXPLORE_JOINT)
-    constexpr const char* k_arm = "joint";
-#else
-    constexpr const char* k_arm = "diagonal";
-#endif
 
 #if defined(CATENAE_EXPLORE_CORE_NLMS)
     using core_t = catenae::nlms;
@@ -129,9 +108,11 @@ namespace {
             }
         }
 #if defined(CATENAE_EXPLORE_JOINT_CHECKS)
-        std::printf("[ joint ] %s, %s: covariances past the product of their variances: %llu of %llu\n", k_arm,
+        std::printf("[ joint ] %s, %s: covariances past the product of their variances: %llu of %llu; the "
+                    "innovation's power below its floor: %llu of %llu\n", k_arm,
                     cn::howl_material_name(material), catenae::detail::joint_breaks.exchange(0),
-                    catenae::detail::joint_checks.exchange(0));
+                    catenae::detail::joint_checks.exchange(0), catenae::detail::joint_below.exchange(0),
+                    catenae::detail::joint_bins.exchange(0));
 #endif
         std::fflush(stdout);
     }

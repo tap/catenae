@@ -10,21 +10,23 @@
  #include "catenae/detail/canceller_kernel.h"
  #include "catenae/detail/prewhitening_kernel.h"
  #include "catenae/fft.h"
-@@ -79,6 +82,13 @@
+@@ -79,6 +82,15 @@
  
  CATENAE_BEGIN_NAMESPACE
  
 +#if defined(CATENAE_EXPLORE_JOINT_CHECKS)
 +namespace detail {
 +    inline std::atomic<unsigned long long> joint_checks{0}; ///< exploration: covariances tested
-+    inline std::atomic<unsigned long long> joint_breaks{0}; ///< those past the diagonal's product
++    inline std::atomic<unsigned long long> joint_breaks{0}; ///< those past the product of their variances
++    inline std::atomic<unsigned long long> joint_bins{0};   ///< innovations' powers tested
++    inline std::atomic<unsigned long long> joint_below{0};  ///< those below their floor
 +} // namespace detail
 +#endif
 +
  
  /// One microphone's reading. A core's own members are 0 or false under the other.
  template <typename T>
-@@ -272,6 +282,17 @@
+@@ -272,6 +284,17 @@
      static constexpr std::size_t k_history      = k_whitened ? Mics * k_streams * k_order : 1;
      static constexpr std::size_t k_pitch_ring   = k_speech ? Mics * k_streams * k_lag : 1;
      static constexpr std::size_t k_pitch_at     = k_speech ? Mics * k_streams : 1;
@@ -42,7 +44,7 @@
      using whitening_type =
          std::conditional_t<k_whitened,
                             detail::canceller_whitening<real, Hop, k_order + 1, (k_speech || k_warped) ? k_window : 1,
-@@ -295,6 +316,12 @@
+@@ -295,6 +318,12 @@
          std::array<complex_type, k_cells * k_bins>        ring;     ///< each reference's spectra, by slot
          std::array<complex_type, Mics * k_cells * k_bins> filter;   ///< W: microphone, reference, partition, bin
          std::array<real, k_variance>                      variance; ///< Kalman: P, likewise
@@ -55,7 +57,7 @@
          std::array<real, Mics * k_bins>     noise; ///< each microphone's near-end spectrum, or NLMS's error spectrum
          std::array<complex_type, k_novelty> coherence; ///< Kalman: the discount's numerator
          std::array<real, k_novelty>         magnitude; ///< its denominator
-@@ -362,6 +389,12 @@
+@@ -362,6 +391,12 @@
          std::fill(st.power.begin(), st.power.end(), real(0));
          std::fill(st.spectra.begin(), st.spectra.end(), real(0));
          std::fill(st.cross.begin(), st.cross.end(), complex_type{real(0), real(0)});
@@ -68,31 +70,43 @@
          std::fill(st.whitened.begin(), st.whitened.end(), complex_type{real(0), real(0)});
          std::fill(st.white_last.begin(), st.white_last.end(), real(0));
          std::fill(st.analysis.begin(), st.analysis.end(), real(0));
-@@ -668,13 +701,146 @@
+@@ -668,13 +703,231 @@
          std::copy(f, f + k_bins, wp);
      }
  
 +#if defined(CATENAE_EXPLORE_JOINT)
 +    /// Exploration: the Kalman update with each partition's covariance coupled across the
 +    /// references, P an R x R Hermitian matrix in each bin, its diagonal the library's variances and
-+    /// above it the pairs' covariances (Zhu, Yang, Li and Shang 2021, the submatrix-diagonal form, in
-+    /// MuTap's convention: the innovation's power without the factor 1/2, the downdate with it).
-+    /// The process noise is each reference's own, (1 - A^2) |W_r|^2, unless
-+    /// CATENAE_EXPLORE_JOINT_FULL_PROCESS adds (1 - A^2) W_r conj(W_s) between them; the discount is
-+    /// the least of the references' in each bin. CATENAE_EXPLORE_JOINT_CLAMP holds |P_rs|^2 to at most
-+    /// P_rr P_ss, and CATENAE_EXPLORE_JOINT_CHECKS counts the covariances past it, which the counted
-+    /// images leave out. Bins 0 and Hop are real.
++    /// above it the covariances (Zhu, Yang, Li and Shang 2021, the submatrix-diagonal form after Malik
++    /// and Enzner 2011, in MuTap's convention: the innovation's power without the factor 1/2, the
++    /// downdate with it). The process noise is each reference's own, (1 - A^2) |W_r|^2, unless
++    /// CATENAE_EXPLORE_JOINT_FULL_PROCESS adds (1 - A^2) W_r conj(W_s) between them.
++    /// CATENAE_EXPLORE_JOINT_CLAMP holds each |P_rs|^2 to at most P_rr P_ss after its downdate, and
++    /// CATENAE_EXPLORE_JOINT_FLOOR holds the innovation's power D to at least its floor, formed again
++    /// from the noise and the error as canceller_floor forms it; the design's form has both.
++    /// CATENAE_EXPLORE_JOINT_UNCOUPLED never writes a covariance, so the update is the diagonal form
++    /// in this order of arithmetic. The discount is the least of the references' in each bin, or
++    /// under CATENAE_EXPLORE_JOINT_DISCOUNT_MEAN their mean weighted by each reference's power as its
++    /// discount measures it (the discount's denominator, `weight`), a reference of weight 0 taking no
++    /// part, or under CATENAE_EXPLORE_JOINT_DISCOUNT_OWN (uncoupled alone) each variance's own.
++    /// CATENAE_EXPLORE_JOINT_CHECKS counts the covariances past the product of their variances, one
++    /// not a number or a negative variance among them, and the innovations' powers below their
++    /// floor, before the floor holds them; the counted images leave it out. Bins 0 and Hop are real.
 +    template <std::size_t Parts>
 +    static void joint_update(const pair& on, workspace& ws, complex_type* w, real* variance, complex_type* cov,
-+                             const complex_type* e, real a2, real q, const real* discount) noexcept {
-+        constexpr std::size_t k_n = Refs * (Refs - 1) / 2;
-+        real* const           den = ws.denominator.data();
++                             const complex_type* e, real a2, real q, const real* discount, const real* weight,
++                             const real* noise, const canceller_numbers<real>& n) noexcept {
++#if defined(CATENAE_EXPLORE_JOINT_DISCOUNT_OWN) && !defined(CATENAE_EXPLORE_JOINT_UNCOUPLED)
++#error "each variance its own discount leaves P positive semidefinite only uncoupled"
++#endif
++        real* const den = ws.denominator.data();
 +        for (std::size_t r = 0; r < Refs; ++r) {
 +            for (std::size_t p = 0; p < Parts; ++p) {
 +                detail::canceller_predict(variance + (r * Parts + p) * k_bins, den, spectrum(on, r, p),
 +                                          w + (r * Parts + p) * k_bins, Hop, a2, q);
 +            }
 +        }
++#if !defined(CATENAE_EXPLORE_JOINT_UNCOUPLED)
 +        for (std::size_t p = 0; p < Parts; ++p) {
 +            std::size_t c = 0;
 +            for (std::size_t r = 0; r < Refs; ++r) {
@@ -128,7 +142,32 @@
 +                    }
 +                }
 +            }
-+            static_cast<void>(k_n);
++        }
++#else
++        static_cast<void>(cov);
++#endif
++        for (std::size_t k = 0; k <= Hop; ++k) {
++            // D's floor, as canceller_floor forms it: the near-end noise, or the error's power where it
++            // passes the transient floor, and the regularization.
++            const bool edge = k == 0 || k == Hop;
++            const real er   = e[k].re;
++            const real ei   = edge ? real(0) : e[k].im;
++            const real inst = edge ? er * er : er * er + ei * ei;
++            const real psi  = (inst > n.transient_floor * noise[k] && n.transient_floor > real(0)) ? inst : noise[k];
++            const real fl   = psi + n.regularization;
++#if defined(CATENAE_EXPLORE_JOINT_CHECKS)
++            detail::joint_bins.fetch_add(1, std::memory_order_relaxed);
++            if (!(den[k] >= fl)) {
++                detail::joint_below.fetch_add(1, std::memory_order_relaxed);
++            }
++#endif
++#if defined(CATENAE_EXPLORE_JOINT_FLOOR)
++            if (!(den[k] >= fl)) {
++                den[k] = fl; // D held to its floor
++            }
++#else
++            static_cast<void>(fl);
++#endif
 +        }
 +        for (std::size_t p = 0; p < Parts; ++p) {
 +            for (std::size_t k = 0; k <= Hop; ++k) {
@@ -145,6 +184,7 @@
 +                    xr[r]                = d * ur[r]; // d conj(u_r)
 +                    xi[r]                = -(d * ui[r]);
 +                }
++#if !defined(CATENAE_EXPLORE_JOINT_UNCOUPLED)
 +                std::size_t c = 0;
 +                for (std::size_t r = 0; r < Refs; ++r) {
 +                    for (std::size_t s = r + 1; s < Refs; ++s, ++c) {
@@ -155,14 +195,45 @@
 +                        xi[s] += -(cv.re * ui[r]) - cv.im * ur[r];
 +                    }
 +                }
++#endif
 +                const real inv = real(1) / den[k];
 +                const real er  = e[k].re;
 +                const real ei  = edge ? real(0) : e[k].im;
-+                real       nu  = real(1);
++                std::array<real, Refs> nu{};
++                nu.fill(real(1));
 +                if (discount != nullptr) {
++#if defined(CATENAE_EXPLORE_JOINT_DISCOUNT_OWN)
 +                    for (std::size_t r = 0; r < Refs; ++r) {
-+                        nu = std::min(nu, discount[r * k_bins + k]);
++                        nu[r] = discount[r * k_bins + k];
 +                    }
++                    static_cast<void>(weight);
++#elif defined(CATENAE_EXPLORE_JOINT_DISCOUNT_MEAN)
++                    // A reference of weight 0, silent since reset, takes no part, so where one alone
++                    // has weight its discount is taken as it is and a silent reference keeps the
++                    // other's bits.
++                    real        sum   = real(0);
++                    real        total = real(0);
++                    std::size_t heard = 0;
++                    std::size_t last  = 0;
++                    for (std::size_t r = 0; r < Refs; ++r) {
++                        const real wt = weight[r * k_bins + k];
++                        if (wt > real(0)) {
++                            sum += wt * discount[r * k_bins + k];
++                            total += wt;
++                            ++heard;
++                            last = r;
++                        }
++                    }
++                    const real m = heard == 1 ? discount[last * k_bins + k] : heard == 0 ? real(1) : sum / total;
++                    nu.fill(m);
++#else
++                    real m = real(1);
++                    for (std::size_t r = 0; r < Refs; ++r) {
++                        m = std::min(m, discount[r * k_bins + k]);
++                    }
++                    nu.fill(m);
++                    static_cast<void>(weight);
++#endif
 +                }
 +                for (std::size_t r = 0; r < Refs; ++r) {
 +                    complex_type& wk = w[(r * Parts + p) * k_bins + k];
@@ -171,11 +242,13 @@
 +                        wk.im += inv * (xr[r] * ei + xi[r] * er);
 +                    }
 +                }
-+                const real h = real(0.5) * nu * inv;
 +                for (std::size_t r = 0; r < Refs; ++r) {
++                    const real h = real(0.5) * nu[r] * inv;
 +                    variance[(r * Parts + p) * k_bins + k] -= h * (xr[r] * xr[r] + xi[r] * xi[r]);
 +                }
-+                c = 0;
++#if !defined(CATENAE_EXPLORE_JOINT_UNCOUPLED)
++                const real h = real(0.5) * nu[0] * inv; // coupled, every reference's discount is one
++                c            = 0;
 +                for (std::size_t r = 0; r < Refs; ++r) {
 +                    for (std::size_t s = r + 1; s < Refs; ++s, ++c) {
 +                        complex_type& cv = cov[(c * Parts + p) * k_bins + k];
@@ -183,24 +256,38 @@
 +                        if (!edge) {
 +                            cv.im -= h * (xi[r] * xr[s] - xr[r] * xi[s]);
 +                        }
-+#if defined(CATENAE_EXPLORE_JOINT_CHECKS)
 +                        const real dr = variance[(r * Parts + p) * k_bins + k];
 +                        const real ds = variance[(s * Parts + p) * k_bins + k];
 +                        const real m2 = cv.re * cv.re + cv.im * cv.im;
++#if defined(CATENAE_EXPLORE_JOINT_CHECKS)
 +                        detail::joint_checks.fetch_add(1, std::memory_order_relaxed);
-+                        if (m2 > dr * ds) {
++                        if (!(m2 <= dr * ds) || dr < real(0) || ds < real(0)) {
 +                            detail::joint_breaks.fetch_add(1, std::memory_order_relaxed);
++                        }
++#endif
 +#if defined(CATENAE_EXPLORE_JOINT_CLAMP)
++                        if (m2 > dr * ds) {
 +                            const real scale = std::sqrt(dr * ds / m2);
 +                            cv.re *= scale;
 +                            cv.im *= scale;
-+#endif
 +                        }
++#else
++                        static_cast<void>(m2);
++                        static_cast<void>(dr);
++                        static_cast<void>(ds);
 +#endif
 +                    }
 +                }
++#endif
 +            }
 +        }
++    }
++
++    /// Exploration: ring q's discount's denominator, each reference's power in a bin as its discount
++    /// measures it, where the discount runs; none elsewhere.
++    const real* discount_weight(const state& st, std::size_t q) const noexcept {
++        const canceller_numbers<real>& n = m_design.numbers();
++        return Partitions >= 2 && n.novelty_smoothing > real(0) ? st.magnitude.data() + q * Refs * k_bins : nullptr;
 +    }
 +#endif
 +
@@ -212,18 +299,18 @@
      static real filter_hop(const pair& on, workspace& ws, complex_type* w, real* variance, real* noise, real transition,
 -                           bool adapting, const real* discount, const canceller_numbers<real>& n) noexcept {
 +                           bool adapting, const real* discount, const canceller_numbers<real>& n,
-+                           complex_type* covariance = nullptr) noexcept {
++                           complex_type* covariance = nullptr, const real* weight = nullptr) noexcept {
          estimate<Parts>(on, ws, w);
          if (!adapting) {
              return detail::canceller_energy(ws.residual.data(), Hop);
-@@ -684,6 +850,22 @@
+@@ -684,6 +937,23 @@
          const real                a2 = transition * transition;
          const real                q  = real(1) - a2;
          detail::canceller_floor(ws.denominator.data(), noise, e, Hop, n);
 +#if defined(CATENAE_EXPLORE_JOINT)
 +        if constexpr (Refs >= 2) {
 +            if (covariance != nullptr) {
-+                joint_update<Parts>(on, ws, w, variance, covariance, e, a2, q, discount);
++                joint_update<Parts>(on, ws, w, variance, covariance, e, a2, q, discount, weight, noise, n);
 +                for (std::size_t c = 0; c < Refs * Parts; ++c) {
 +                    if (n.constrained) {
 +                        constrain(ws, w + c * k_bins);
@@ -235,11 +322,12 @@
 +        }
 +#else
 +        static_cast<void>(covariance);
++        static_cast<void>(weight);
 +#endif
          for (std::size_t r = 0; r < Refs; ++r) {
              for (std::size_t p = 0; p < Parts; ++p) {
                  detail::canceller_predict(variance + (r * Parts + p) * k_bins, ws.denominator.data(),
-@@ -716,6 +898,39 @@
+@@ -716,6 +986,39 @@
              detail::canceller_nlms_norm(norm, on.ring + cell * k_bins, Hop);
          }
          const real mean = detail::canceller_nlms_power(st.power.data() + q * k_bins, norm, Hop, n.power_smoothing);
@@ -279,7 +367,7 @@
          for (std::size_t r = 0; r < Refs; ++r) {
              for (std::size_t p = 0; p < Partitions; ++p) {
                  detail::canceller_nlms_auto(st.spectra.data() + (q * k_cells + r * Partitions + p) * k_bins,
-@@ -755,6 +970,12 @@
+@@ -755,6 +1058,12 @@
          if (c.transient || c.ipc < n.ipc_freeze_threshold) { // the statistics went on; the filter holds
              return e[0].re;
          }
@@ -292,7 +380,7 @@
          detail::canceller_nlms_factor(ws.denominator.data(), st.power.data() + q * k_bins, Hop, n, c.ipc, mean);
          for (std::size_t r = 0; r < Refs; ++r) {
              for (std::size_t p = 0; p < Partitions; ++p) {
-@@ -768,6 +989,103 @@
+@@ -768,6 +1077,103 @@
          return e[0].re;
      }
  
@@ -396,27 +484,28 @@
      /// A segment, the hop before and this one, `stride` apart, into a ring's slot, transformed;
      /// this hop then becomes the one before.
      static void segment(complex_type* u, real* before, const real* now, std::size_t stride, workspace& ws) noexcept {
-@@ -923,7 +1241,11 @@
+@@ -923,7 +1329,12 @@
              static_cast<void>(mean);
              tested = filter_hop<Partitions>(raw(st, m), ws, st.filter.data() + m * k_cells * k_bins,
                                              st.variance.data() + m * k_cells * k_bins, st.noise.data() + m * k_bins,
 -                                            n.transition, !frozen, discount(st, 0), n);
 +                                            n.transition, !frozen, discount(st, 0), n
 +#if defined(CATENAE_EXPLORE_JOINT)
-+                                            , st.covariance.data() + m * k_pairs * Partitions * k_bins
++                                            , st.covariance.data() + m * k_pairs * Partitions * k_bins,
++                                            discount_weight(st, 0)
 +#endif
 +            );
          }
          else {
              tested = nlms_hop(st, ws, raw(st, m), 0, m, !frozen, mean);
-@@ -1006,7 +1328,11 @@
+@@ -1006,7 +1417,11 @@
              const bool                     frozen = kalman_gates(st, on, m);
              const real                     tested = filter_hop<Partitions>(
                  on, ws, st.filter.data() + m * k_cells * k_bins, st.variance.data() + m * k_cells * k_bins,
 -                st.noise.data() + m * k_bins, n.transition, !frozen, discount(st, m), n);
 +                st.noise.data() + m * k_bins, n.transition, !frozen, discount(st, m), n
 +#if defined(CATENAE_EXPLORE_JOINT)
-+                , st.covariance.data() + m * k_pairs * Partitions * k_bins
++                , st.covariance.data() + m * k_pairs * Partitions * k_bins, discount_weight(st, m)
 +#endif
 +            );
              if constexpr (k_guarded) {

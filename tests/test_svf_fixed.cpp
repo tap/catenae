@@ -1512,13 +1512,6 @@ namespace {
     /// A case the card quotes no figure for is held to the limit alone.
     constexpr double unquoted_db = -1000.0;
 
-    /// The card's range from 0.01 of the rate: q15's its output's rounding, the others' wider.
-    template <typename S>
-    constexpr std::array<double, 2> quoted_range() {
-        return std::is_same<S, q15>::value ? std::array<double, 2>{-101.1, -101.0}
-                                           : std::array<double, 2>{-168.3, -135.4};
-    }
-
     /// The cases: from the lowest corner to 0.4 of the rate, resonant ones among them; q15's
     /// sharpest at Q 20 and 30, the most its set takes, where the others' are at 50 and 100. An
     /// emulated leg runs two others, which the card does not quote.
@@ -1528,9 +1521,11 @@ namespace {
         return {{svf_response::lowpass, 0.01, 0.7071, 0.0, unquoted_db, ideal_limit_db},
                 {svf_response::peak, 0.1, 20.0, 0.0, unquoted_db, ideal_limit_db}};
 #else
-        constexpr auto   lo     = quoted_range<S>()[0];
-        constexpr auto   hi     = quoted_range<S>()[1];
+        // From 0.01 of the rate the card gives a range: q15's its output's rounding, the others'
+        // wider.
         constexpr bool   narrow = std::is_same<S, q15>::value;
+        constexpr double lo     = narrow ? -101.1 : -168.3;
+        constexpr double hi     = narrow ? -101.0 : -135.4;
         constexpr double at_20  = narrow ? -81.3 : -77.8;
         constexpr double at_30  = narrow ? -80.2 : -76.6;
         constexpr double at_e3  = narrow ? -89.7 : -86.8;

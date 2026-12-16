@@ -924,7 +924,11 @@ build tree. The library defines no `check_failed`: an image links `catenae::trap
 or `catenae_trap_handler` (waf), or its own; the battery's is `tests/support/catenae_test/`. A
 compile-fail case (`tests/compile_fail/`) is a source with an `// Expect: ` regex that CTest
 builds and must see fail, its control (the case without its defect) in the ordinary build; the
-link tests (`tests/link/`) build the core and the handler again at both levels. Both are CMake's,
+link tests (`tests/link/`) build the core and the handler again at both levels, and scan them and
+a probe (`tests/support/no_heap_probe.cpp`) for an allocator (`link.no_heap.<level>`,
+`scripts/link_gate.py --allocators`; on the bench's Arm images
+`link_gate.CoreAndProbesReferenceNoAllocator`); the scan cites no requirement, none yet stating
+the promise. Both are CMake's,
 and run on every CMake leg; waf compiles the controls.
 
 **What CI runs** (PLAN.md section 8: the combinations are written down). A leg runs `boundary`

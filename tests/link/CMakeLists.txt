@@ -2,7 +2,8 @@
 #
 # The link tests of PLAN.md section 3.4. The compiled core and the trapping handler are built
 # again here in three configurations: each check level with the default FFT back ends, and
-# boundary with every FFT left out (`fftnone`). Five probes:
+# boundary with every FFT left out (`fftnone`). Five probes, and a sixth whose objects are scanned
+# (no heap, below):
 #
 #   calls_core         calls catenae::version(): the compiled core
 #   runtime_check      holds a check of a run-time value: references check_failed
@@ -116,6 +117,39 @@ if(NOT CMAKE_CROSSCOMPILING)
             LABELS link RESOURCE_LOCK catenae_build_tree TIMEOUT 300)
     endforeach()
 endif()
+
+# No heap: at each level a probe (tests/support/no_heap_probe.cpp) is built against that level's
+# core and handler, and the scan (scripts/link_gate.py --allocators) reads what the core's
+# archive, the handler's object and the probe's object leave undefined. An allocator among them
+# fails the test; the C library's own start-up, which the executable links, is not read. MSVC's
+# objects are read by its linker's /dump, every other toolchain's by its nm. The probe's source
+# stands in tests/support/ and not here: a source of this directory is a test the trace holds to
+# citing a requirement, and no requirement yet states this promise.
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+if(MSVC)
+    set(_catenae_link_reader --dumpbin)
+    set(_catenae_link_tool "${CMAKE_LINKER}")
+else()
+    set(_catenae_link_reader --nm)
+    set(_catenae_link_tool "${CMAKE_NM}")
+endif()
+foreach(_level IN LISTS _catenae_link_levels)
+    set(_target catenae_link_no_heap_${_level})
+    add_executable(${_target} EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/support/no_heap_probe.cpp")
+    target_include_directories(${_target} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/${_level}/include"
+                                                  "${PROJECT_SOURCE_DIR}/include")
+    target_link_libraries(${_target} PRIVATE catenae_test_warnings catenae_no_exceptions
+                                             catenae_link_core_${_level} catenae_link_handler_${_level})
+    file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/no_heap_${_level}_$<CONFIG>.txt"
+         CONTENT "$<TARGET_FILE:catenae_link_core_${_level}>\n$<JOIN:$<TARGET_OBJECTS:catenae_link_handler_${_level}>,\n>\n$<JOIN:$<TARGET_OBJECTS:${_target}>,\n>\n")
+    add_test(NAME link.no_heap.${_level}
+             COMMAND "${CMAKE_COMMAND}" -DBUILD_DIR=${PROJECT_BINARY_DIR} -DTARGET=${_target} -DCONFIG=$<CONFIG>
+                     "-DLIST=${CMAKE_CURRENT_BINARY_DIR}/no_heap_${_level}_$<CONFIG>.txt"
+                     -DPYTHON=${Python3_EXECUTABLE} -DSCRIPT=${PROJECT_SOURCE_DIR}/scripts/link_gate.py
+                     -DREADER=${_catenae_link_reader} "-DTOOL=${_catenae_link_tool}"
+                     -P "${PROJECT_SOURCE_DIR}/tests/support/expect_no_heap.cmake")
+    set_tests_properties(link.no_heap.${_level} PROPERTIES LABELS link RESOURCE_LOCK catenae_build_tree TIMEOUT 300)
+endforeach()
 
 # Across the FFT choices: what is not a transform does not carry them, and links either way.
 catenae_link_case(calls_core fftnone fftnone "")

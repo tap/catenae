@@ -575,7 +575,8 @@ of its own, `coupled_kalman`, Kalman's covariance coupled between two references
 partition, its covariance clamped to its bound and its innovation's power held to its floor on the
 audio path, a guard and three references refused, built in 12.6's second part, which amends D66; the
 NLMS core's counterpart designed and not built (J8); and O6, the echo side's stereo far end,
-decided in 12.8 over it.
+decided in 12.8 over it. Malik and Enzner's letter, the form's origin, could not be reached, and by
+his J16 of the same day the form stands on Zhu et al.'s account, which writes it out.
 Its seventh is written too: `residual_suppressor<S, Refs, Mics, Hop, AnalysisBlocks>`
 (`catenae/residual_suppressor.h`, `catenae/residual_suppressor_design.h`, the kernel
 `catenae/detail/suppressor_kernel.h`, `src/residual_suppressor.cpp`, the designer

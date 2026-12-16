@@ -104,9 +104,11 @@ approximation, which section 3 is, are S. Malik and G. Enzner's: "Recursive Baye
 multichannel acoustic echo cancellation", IEEE Signal Process. Lett. 18(11), 2011, pp. 619-622,
 doi:10.1109/LSP.2011.2166385. Zhu et al. write "We adopt the approximation [14]", and Jung et al.
 "Our approach is based on [20]", each citing that letter. It was not read: neither the draft nor the
-audit reached it. By `cancellers.md` section 1's rule, that a source new to the design is read
-before the part that rests on it is written, it is read before 12.6's second part (section 10); if
-it cannot be reached, or gives a form other than section 3's, that is a stop (section 13).
+audit reached it, and on 2026-12-16, before 12.6's second part, it could not be reached (IEEE Xplore
+and Semantic Scholar refused it, and neither its authors' publication lists in Oldenburg and Bochum
+nor the latter's page on the state-space FDAF, which cites it, offers a copy). That is section 13's
+first stop, and by the maintainer's J16 section 3 stands on Zhu et al.'s account: their (21) is the
+form's written source, and the letter is cited as its origin, as they cite it, and not read.
 
 Read in full for this design:
 
@@ -952,8 +954,9 @@ counterpart is section 7's, and by J8 none of its forms is built in CX (7.5, sec
 ## 10. Its pull request
 
 By J5 it is 12.6's second part: a pull request into `AEC` after V's correction and before 12.8, its
-section in `cancellers.md` 12.6's. Malik and Enzner's letter is read before it is written (section
-2). It carries:
+section in `cancellers.md` 12.6's. Malik and Enzner's letter, which was to be read before it was
+written, could not be reached, and by J16 section 3 stands on Zhu et al.'s account (section 2). It
+carries:
 
 - **The core.** `coupled_kalman` (`canceller_design.h`), the trait that maps a core to its spec's
   and the trait that a core is a Kalman core, asked in each place 8.2 lists; the covariances in a
@@ -1015,10 +1018,14 @@ The maintainer's answers of 2026-12-16:
 | J13 | (a), the decision that accepts this design amends D66, each place changed in the pull request that lands the core (section 10) |
 | J14 | (a), two references at most, more refused with a message of their own and a compile-fail case (8.1) |
 | J15 | (a), the covariances in a base of the state chosen by the core, empty otherwise (8.3) |
+| J16 | (a), section 3 stands on Zhu et al.'s account: their (21) is the form's written source, and the letter it adopts is cited as its origin and not read (section 2, section 13's first stop) |
 
 J7 was asked after J4's answer, and J8 after section 7 was measured. J9 to J15 are the audit's
 choices, put in its record's last section with the lead's recommendations, and answered there as
-recommended. The questions J1 to J8 as they were put (J3's figures are speech's by 30 s, 5.2):
+recommended. J16 was asked after the design was decided, when the letter could not be reached
+(section 13), and answered as recommended: (a) section 3 standing on Zhu et al.'s account, every
+equation the core uses being in a paper read in full; (b) the maintainer sending the letter, to be
+read before the core is written; (c) the pull request held until it is obtained. The questions J1 to J8 as they were put (J3's figures are speech's by 30 s, 5.2):
 
 | | Question | Recommended |
 |---|---|---|
@@ -1052,7 +1059,9 @@ recommended. The questions J1 to J8 as they were put (J3's figures are speech's 
 ## 13. What would stop the work
 
 - **Malik and Enzner's letter cannot be reached**, or the form it gives differs from section 3's.
-  Then the maintainer chooses whether section 3 stands on Zhu et al.'s account.
+  Then the maintainer chooses whether section 3 stands on Zhu et al.'s account. *Reached on
+  2026-12-16, the letter not reached (section 2); the maintainer chose the same day that section 3
+  stands on Zhu et al.'s account (J16).*
 - **One reference or a silent reference cannot be `kalman`'s bits** in the order of section 9 on
   some leg. Then the identity is a Limit within a stated bound, and the maintainer chooses.
 - **The holds do not keep the coupled form finite** on some leg: an alike scene in `float` not

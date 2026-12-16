@@ -774,8 +774,20 @@ corrections from the audit are made: an audit check's condition is an argument, 
 either level (CAT-CHECK-007); the log domain's accuracy is stated (CAT-LOG-DOMAIN-006 and 007)
 and its edges are stated, checked or refused (CAT-LOG-DOMAIN-008: a zero reads as one, an
 exponent of 4 bits or more is an audit check, and `apply_q4_27` takes a signed sample of 32 bits
-at most). Nothing is written to catedyn until he has made its `main`; the plan's own questions
-(its section 7) are still his.
+at most). The plan's own questions he answered the same day too (its E23 to E34, nine as
+recommended), and none is open. The seam's spellings stand. The statement of the line and the
+rule that catenae names no outside library are the plan's section 2, as written. catedyn builds
+against a checkout of catenae at a pinned commit, found beside it (`../catenae`) or named by a
+cache variable, with no submodule and no `FetchContent`, his own choice; an including project's
+own catenae target wins, and configure stops off the pin unless told not to. There are two
+guides. catedyn's requirements are `CDY-`, their numbers kept while the carry script runs and
+closed up once at the removal, his own choice. The proof comes before C9's freeze; the removal
+may fall either side. catenae's CI does not build catedyn. catedyn has its own `PLAN.md`,
+`CLAUDE.md` and workflows, adopts catenae's rules by name, builds with CMake alone and runs
+every leg; its licence is as catenae's, none. Its roadmap runs the gate, the broadcast chain,
+the ducker, the multiband compressor, his own choice. Its `main` is seeded, by his permission
+for that one push, with a `README.md` and a `NOTICE.md` alone (`ca412f1`); everything else
+reaches it by pull request, and until the removal its carried files are the script's output.
 
 ## How to work here
 

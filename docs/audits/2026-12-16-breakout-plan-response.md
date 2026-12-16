@@ -125,3 +125,6 @@ seam's eleven names and their spellings (Q1 is still his to confirm). The findin
 F7 and F10 as they were stated. The plan's own Q1 to Q3 and Q5 to Q12, still open, each with
 its recommendation. And what the audit found sound: the dynamics build, pass and print the same
 bits outside catenae on its public surface.
+
+The plan's own questions were answered later the same day, and the plan holds the answers (its
+E23 to E34): the spellings stand, and none of Q1 to Q12 is open.

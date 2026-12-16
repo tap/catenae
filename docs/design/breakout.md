@@ -2,16 +2,16 @@
 
 # The dynamics in a library of their own: the plan
 
-**Status: a draft, of 2026-12-16, audited that day and revised by the maintainer's thirteen
-choices of the audit's record (section 1, E10 to E22). Section 1 is decided; section 7 is still
-open.** It plans CB (`PLAN.md` section 10): `compressor`, `limiter`, `expander` and `agc`, with
-`detect` and everything of theirs, leaving catenae for `tap/catedyn`. The work has two purposes,
-the maintainer's: a catenae that is more focused, and a proof that a library outside catenae can
-be written on its contracts. Section 2 is the statement that draws the line, section 3 applies it
+**Status: of 2026-12-16, audited that day, revised by the maintainer's thirteen choices of the
+audit's record (section 1, E10 to E22) and then by his answers to its own questions (E23 to
+E34). Section 1 is decided, and no question is open.** It plans CB (`PLAN.md` section 10):
+`compressor`, `limiter`, `expander` and `agc`, with `detect` and everything of theirs, leaving
+catenae for `tap/catedyn`. The work has two purposes, the maintainer's: a catenae that is more
+focused, and a proof that a library outside catenae can be written on its contracts. Section 2 is the statement that draws the line, section 3 applies it
 to every component the dynamics touch, section 4 says what the spikes and the audit found a
 library outside needs, section 5 is the pull requests and section 6 what shows the work is done.
-Section 7 is what is open, each question with a recommendation, section 8 catedyn's roadmap and
-section 9 what this plan has not done. Where this document and `PLAN.md` disagree, `PLAN.md` is
+Section 7 is what was open and where each answer is, section 8 catedyn's roadmap and section 9
+what this plan has not done. Where this document and `PLAN.md` disagree, `PLAN.md` is
 right.
 
 It is written over `main` at `893ec57` with the seam applied. Each number comes from
@@ -31,6 +31,9 @@ mentioned to be put on its roadmap." The first revision read four more rows out 
 of each he confirmed E4 alone. E5 to E8 are withdrawn, and E13, E16, E19 and E11 are what he
 chose in their place. E9, that the plan is audited before its second pull request, is done. E10
 to E22 are his choices of the audit's record, its Q13 to Q25 in that order, twelve as recommended.
+E23 to E34 are his answers to this plan's own questions (section 7), asked of him one by one the
+same day. Nine are as recommended. E26, E28 and E34 are his own choices over the recommendation,
+each made after he asked what the other ways cost.
 
 | | |
 |---|---|
@@ -51,6 +54,18 @@ to E22 are his choices of the audit's record, its Q13 to Q25 in that order, twel
 | E20 | **catenae's copy is the source while there are two.** Until the removal, catedyn's copy of the carried files is a script's output from catenae at the pin, made again when the pin moves and never edited by hand. A fix is made in catenae. |
 | E21 | **The same cost is measured exactly, in one job.** catedyn's Bench builds catenae's rows at the pin and its own with one toolchain and compares counts and checksums exactly. |
 | E22 | **The line's second test, and the four together.** "A stage that measures a level, of its input or of a key, computes a gain from that level and applies it belongs outside." `limiter` and `agc` leave with `compressor` and `expander`, his recorded choice where the two tests disagree. |
+| E23 | **The seam's spellings stand**: `one_q7_24` and `one_q4_27`, `ieee_fields<S>` with `bits`, `exponent` and `magnitude`, `held_t`, and the headers `catenae/shift.h`, `log_domain.h` and `ieee_fields.h`. |
+| E24 | **The statement of the line** is section 2's, in its words, recorded in D66. The charter (`PLAN.md` section 2) keeps its own words. |
+| E25 | **catenae names no outside library**: section 2's rule 7, in its words. |
+| E26 | **catedyn builds against a checkout of catenae, at a pin.** No submodule and no `FetchContent`. The checkout is found beside catedyn (`../catenae`) or named by a cache variable; where the including project already has catenae's target, that one is used and no other is looked for; the commit is one file in catedyn, and configure stops when the checkout is not at it, with one option that turns the check off for work on both and for the nightly. A script fetches catenae at the pin, as catenae's own fetch CMSIS-DSP and Hexagon's toolchain. His own choice: the recommendation was `FetchContent` beside the checkout, and a submodule was weighed (D3 speaks of DspTap and SampleRateTap, and forbids catedyn nothing). One root then serves the library, CB2's functions and CB4's tools (F10). |
+| E27 | **Two guides.** catedyn's has Dynamics, Leveling and keyed dynamics, and opens by pointing at catenae's for the contracts. catenae's Fixed point example and page are rewritten around what stays, in CB9. |
+| E28 | **The requirements are `CDY-`, their numbers kept while the script runs and closed up once at the removal.** `CAT-COMPRESSOR-013` is `CDY-COMPRESSOR-013` by a rule of the carry script. When the script is retired the gaps are closed by hand, once, and `NOTICE.md` lists each identifier that moved. Today that is one gap: there is no `CAT-AGC-031`, so `AGC-032` to `070` each move down by one. A carried test that cites a requirement of catenae's that stays keeps its `CAT-` citation. His own choice over numbers kept for good. |
+| E29 | **The proof comes before C9's freeze, whole**: the seam and CB2 add to the public surface, and the proof is the test of that surface. What CB2 offers for tests is outside the freeze (E17). The removal may fall either side. |
+| E30 | **catenae's CI does not build catedyn.** catedyn's nightly builds against catenae's `main` beside its pin and reports; a break found there is raised in catenae. |
+| E31 | **catedyn's own files and rules.** Its own `CLAUDE.md`, `PLAN.md` (section 8 its roadmap), `.clang-format`, `.clang-tidy` and workflows; CMake alone until waf is asked for; the legs of section 6, all of them from the seed. Its `PLAN.md` adopts catenae's rules by name or says which it does not. |
+| E32 | **catedyn's `main` is seeded with two files**, by his permission for that one push: `README.md` and `NOTICE.md` alone, commit `ca412f1` of `tap/catedyn`, its default branch. Everything after it arrives by pull request. |
+| E33 | **The licence is as catenae's**: none chosen, no identifier, no licence file. |
+| E34 | **The roadmap's order**: the gate, then the broadcast chain, then the ducker, then the multiband compressor (section 8). His own choice over the ducker second. |
 
 E3 is written, on this branch, and is the first of section 5's pull requests. Over `893ec57` the
 dynamics name twelve things of `detail` (`lift --list`); eleven are now public and the twelfth,
@@ -58,7 +73,7 @@ dynamics name twelve things of `detail` (`lift --list`); eleven are now public a
 public already. With that they build outside catenae naming none (`lift --public`: "seam: none").
 The names that changed chose their public spellings (`one_q7_24`, `one_q4_27`, `ieee_fields`'
 `exponent` and `magnitude`, the headers `shift.h`, `log_domain.h` and `ieee_fields.h`): those
-spellings are the change's, and Q1 asks for them.
+spellings are the change's, and E23 accepts them.
 
 ### 1.1 What the repository buys, and what it costs (E14)
 
@@ -79,7 +94,7 @@ catenae (3.3). The audit's record has a reviewer's estimate of the CI (its note 
 ## 2. The line
 
 The maintainer brought a note to this plan that draws the line by what a component is for, not
-by how hard it is. In catenae's words it would read (Q2 asks for the statement):
+by how hard it is. In catenae's words it reads (E24):
 
 > catenae provides the fundamental operations of audio signal processing and the means of
 > composing them: what a portable, deterministic, real-time system is built from. A library of
@@ -104,7 +119,7 @@ For `limiter` and `agc` the two tests disagree: an output path wants both whatev
 and each is a level, a gain computer and a gain. By E22 they go, with the other two, because the
 four share one kernel, one detector and one designer.
 
-Seven rules follow. The first six are the note's; the seventh is this plan's (Q2 asks for it).
+Seven rules follow. The first six are the note's; the seventh is this plan's (E25).
 
 1. **Fundamental is not simple.** A transform, a filter, a change of rate, a measurement, a
    gain, a delay belong in catenae however hard they are to write, because every application
@@ -220,7 +235,7 @@ of them is promised to an author.
 |---|---|---|
 | F8 | **Five source checks fail on a second tree.** `check_guards.py` writes in the prefix `CATENAE_` and the directory `include/catenae/`; `check_layout.py` the namespace macros' names; `check_umbrella.py` the umbrella's path; `check_detail.py` the directories it reads (`examples`, `bench`, `trial`), so it cannot be asked of a library; `check_requirements.py` the prefix `CAT-`, and it has no way to find a requirement of catenae's that a test of catedyn's cites. `scripts/tidy.sh` takes no root, and needs catenae's `.clang-tidy` beside the tree. `check_links.py` takes the built site and no root. | `checks scripts` |
 | F9 | **The C ABI and the notebooks' bridge are catenae's own.** `capi/catenae_c.h:174` expands one manifest; `notebooks/catenae_py.py:146` opens one library by name; `scripts/notebooks.py:37` and `scripts/build_site.sh:17` fix their root. After the decision (E16). | `checks workshop` |
-| F10 | **The cross targets are in catenae's tree.** A toolchain file is read before CMake can fetch anything, so a library that takes catenae by `FetchContent` cannot name `cmake/arm-cortex-m4-mps2.cmake` from it, nor the board's start-up under `platform/`. A checkout beside catedyn serves (Q3). | `cmake/`, `platform/` |
+| F10 | **The cross targets are in catenae's tree.** A toolchain file is read before CMake can fetch anything, so a library that takes catenae by `FetchContent` cannot name `cmake/arm-cortex-m4-mps2.cmake` from it, nor the board's start-up under `platform/`. A checkout beside catedyn serves, and by E26 it is how catedyn takes catenae. | `cmake/`, `platform/` |
 | F11 | **The harness is catenae's own.** `scripts/icount.py:52` gates the prefix `catenae_icount_` alone; `scripts/ceilings.py` holds the probe sets and their calls as a table (`:63`), the core's archive (`:186`), its call graphs (`:468`), the probes' roots (`:87`) and the record's page; the functions that build a workload and a probe are `bench/CMakeLists.txt`'s. The ratchet's part is E16's first pull request; the ceilings' waits. | `checks workshop` |
 
 What the spikes and the audit did not try is section 9.
@@ -238,7 +253,7 @@ dynamics are built and tested in catenae, and catenae's copy is the source (E20)
 | CB2 | catenae | **What the build offers an author** (F3 to F6, E15, E17). `CATENAE_CHECKS_NAMESPACE`, the level's word, and `namespace.h`'s sentence that the macros are catenae's and the word is anyone's. A target for the test support; the function that makes a test image on each leg, with its `main` for bare metal; the flags' targets; the compile-fail and link cases as functions in `cmake/` that take the calling project's directories. Each stated public and provisional on its page. Proved inside catenae by a small project that consumes it as an outside library would (`tests/consumer/`: one stage in another namespace opened by a level-named macro of its own, its test through the generic harness, one compile-fail case, and a link test that its object at one level does not link into an image at the other), which CTest configures and builds, so that the surface is tested without catenae naming catedyn (rule 7). |
 | CB3 | catenae | **The key's last part, catenae's half** (E19, L8): the generic harness's checks of a key; the keyed example with its battery, its page and its notebook; the C ABI's eighth kind of row, with the example as its section; the probe set `key` over the example, with its ceilings and link gate. CC's row is amended in it. |
 | CB4 | catenae | **The workshop takes a second tree, and the dynamics are made ready to carry** (E16, E20, F8, F11). Each source check reads a tree's names from one small file at the tree's root: its guard prefix and include directory, its namespace macros, its umbrella, the directories held to the public surface, its requirements' prefix, and the checkout in which a cited requirement of catenae's is found. `icount.py` gates the prefix it is given. And what the script cannot carry is mended here: the two `detail` names in the dynamics' tests (F7), the fixture `short_writer` moved into the one test that uses it, and whatever else of F2's list is better changed in catenae than taught to the script. |
-| CB5 | catedyn | **The seed** (E20, E11). A carry script, written for the purpose over the sketch's, with a `--check` that CI runs: the library, its batteries, its 32 compile-fail cases and the examples' table headers, which the batteries and the rows include (`checks order`), are its output from catenae at the pin, and nothing of them is edited by hand. Written by hand: the build over catenae's targets, the namespace's macros over `CATENAE_CHECKS_NAMESPACE` with `using catenae::operator\|;`, the requirements under their own prefix (Q6) and their trace, a K-weighting table and a flush-to-zero helper for the examples' headers, `NOTICE.md`, the tree's file for the source checks, and CI on catedyn's legs (section 6) against catenae at the pin, with a nightly against catenae's `main` (Q8). And the composition test: a compressor of two bands from `mix`, `parallel`, the cookbook's sections and `catedyn::compressor`, the split flat and each band on its curve. No `catenae/detail/` header and no `catenae::detail` name anywhere in it. |
+| CB5 | catedyn | **The seed** (E20, E11). A carry script, written for the purpose over the sketch's, with a `--check` that CI runs: the library, its batteries, its 32 compile-fail cases and the examples' table headers, which the batteries and the rows include (`checks order`), are its output from catenae at the pin, and nothing of them is edited by hand. Written by hand: the build over catenae's targets, taken from a checkout at the pin (E26: the pin's file `catenae.pin`, the checkout at `../catenae` or where `CATEDYN_CATENAE_ROOT` says, the including project's own target used where it has one, configure stopping off the pin unless told not to, and `scripts/fetch_catenae.sh`), the namespace's macros over `CATENAE_CHECKS_NAMESPACE` with `using catenae::operator\|;`, the requirements as `CDY-` with their numbers kept (E28) and their trace, a K-weighting table and a flush-to-zero helper for the examples' headers, `NOTICE.md`, the tree's file for the source checks, and CI on catedyn's legs (section 6) against catenae at the pin, with a nightly against catenae's `main` (E30). And the composition test: a compressor of two bands from `mix`, `parallel`, the cookbook's sections and `catedyn::compressor`, the split flat and each band on its curve. No `catenae/detail/` header and no `catenae::detail` name anywhere in it. |
 | CB6 | catedyn | **The rows** (E21): the three workloads carried by the script, built in one Bench job beside catenae's at the pin with one toolchain, counts and checksums compared exactly (`scripts/icount.py --record`, then `--compare-json`) on each key for the rows the key has. A difference of one instruction is a finding. |
 | G | catedyn | **The gate** (E11), by catedyn's first design: a design document from the literature, its audit, the maintainer's decision, then its pull requests, the first its stage and battery in `float`. It is written by hand and wholly outside catenae; what it needs of catenae and cannot reach is a finding, recorded in section 4 and mended in catenae in general terms. |
 
@@ -250,8 +265,9 @@ same bits and the same cost (section 6), and what keeping two repositories in st
 has been like. By E13 the stages are expected to leave, and the decision is the way out if the
 proof failed:
 
-- **The stages leave** (5.3). catedyn's copy becomes the source: the script is retired, and
-  `NOTICE.md` names the pin its files were last made from.
+- **The stages leave** (5.3). catedyn's copy becomes the source: the script is retired,
+  `NOTICE.md` names the pin its files were last made from, and the requirements' numbers are
+  closed up once, `NOTICE.md` listing each that moved (E28).
 - **The removal is stopped.** catedyn gives up its carried copies and keeps what composes
   catenae's public stages (a compressor of bands, a broadcast chain); a gate's hysteresis is
   then `expander`'s to gain, in catenae. Nothing was lost in catenae, which was the source
@@ -262,13 +278,13 @@ proof failed:
 | | Where | What |
 |---|---|---|
 | CB7 | catenae | **The workshop's second part** (E16, F9, F11): the ceilings and the link gate take a second tree's probes and record, the C ABI a second manifest, and the notebooks' bridge and the site's build a second root. Each is a finding when it is tried, and still promised to no one. |
-| CB8 | catedyn | **The pages and the probes**: the examples' programs, the C ABI's sections and the notebooks, the guide's Dynamics and Leveling, the Fixed point page's section on the dynamics, ducking, the de-esser and Leveling in the `detect` form (E19), and the probe sets with their ceilings and link gates, from a Bench run of catedyn's own. |
+| CB8 | catedyn | **The pages and the probes**: the examples' programs, the C ABI's sections and the notebooks, catedyn's own guide (E27) with Dynamics and Leveling, the Fixed point page's section on the dynamics, ducking, the de-esser and Leveling in the `detect` form (E19), and the probe sets with their ceilings and link gates, from a Bench run of catedyn's own. |
 | CB9 | catenae | **The removal**: 3.1's files and rows go; 3.3's L2 to L8 are done, the Fixed point example and its test in this pull request; the probe set `dynamics_fixed` is split and catenae's half measured again; D66's amended rows change their words (E18); `PLAN.md`, `CLAUDE.md`, `NOTICE.md`, `wscript` and `scripts/ceilings.py` say so; the umbrella, the amalgamation and `capi/exports.txt` shrink. |
 
 ## 6. What shows it is done
 
 *catedyn's legs* are Linux GCC 13 and Clang 18, MSVC, AppleClang, ASan with UBSan, the four
-Cortex-M legs and Hexagon, at both levels (Q9 may change the list). The first five tests are
+Cortex-M legs and Hexagon, at both levels (E31). The first five tests are
 the proof's, judged by the maintainer at 5.2; the sixth is the removal's.
 
 1. **No private name.** `scripts/check_detail.py`, given catedyn's tree and told by its file to
@@ -295,41 +311,45 @@ the proof's, judged by the maintainer at 5.2; the sixth is the removal's.
    (`src/pink_noise_design.cpp:11`), the decisions, audits and designs that record what
    happened, and `bench/README.md`'s record of runs that were made.
 
-## 7. What is open
+## 7. What was open
 
-Q4 and the second half of Q12 are settled (E19, E12), and Q2's second test (E22).
+Nothing is. The maintainer answered each of this plan's questions on 2026-12-16, and section 1
+holds the answers in full. Q4, the second half of Q12 and Q2's second test were settled by the
+audit's choices before that.
 
-| | Question | Recommendation |
+| | Question | Answer |
 |---|---|---|
-| Q1 | The seam's public spellings: `one_q7_24` and `one_q4_27` (were `k_log_one`, `k_gain_one`), `ieee_fields<S>` with `bits`, `exponent` and `magnitude`, `held_t`, and the headers `catenae/shift.h`, `log_domain.h` and `ieee_fields.h`. | As written. They are named as `q7_24` and `q4_27` are, and public constants take no `k_`. No lens of the audit objected. |
-| Q2 | Section 2: the statement, and rule 7. | Both, recorded in D66 when chosen. |
-| Q3 | How catedyn takes catenae. | A full commit pinned in one file. `FetchContent` for a reader who clones catedyn alone; a checkout beside it, named by a cache variable, for CI and for work on both, which E16 and F10 need, with a check that the checkout is at the pin. No submodule: catenae has none. The audit built a consumer both ways. |
-| Q5 | The guide: one or two, and the Fixed point page (L2). | Two. catedyn's has Dynamics, Leveling and keyed dynamics, and opens by pointing at catenae's for the contracts. catenae's Fixed point example and page are rewritten around what stays, in CB9. |
-| Q6 | The requirements' identifiers in catedyn. | `CDY-` with each number kept (`CAT-COMPRESSOR-013` becomes `CDY-COMPRESSOR-013`), a rule of the carry script, so `NOTICE.md` maps them by one rule and an old citation is still found. A carried test that cites a requirement of catenae's that stays keeps the `CAT-` citation, found in the checkout (CB4). |
-| Q7 | Where CB stands to C9's freeze. | The proof (5.1) before it, whole: the seam and CB2 add to the public surface, and the proof is the test of that surface. By E17 what CB2 offers for tests is outside the freeze. The removal may fall either side. |
-| Q8 | Whether catenae's CI builds catedyn. | No, for its cost: a second battery on every pull request of catenae's, from the same 20 jobs. catedyn's nightly builds against catenae's `main` beside its pin, and reports; a break found there is raised in catenae. Rule 7 would allow a job of catenae's that reports and is required by nothing, if he wants one. |
-| Q9 | catedyn's own files, builds and rules. | Its own `CLAUDE.md`, `PLAN.md` (with section 8 as its roadmap), `.clang-format`, `.clang-tidy` and workflows; CMake alone until waf is asked for; the legs of section 6. Its `PLAN.md` adopts catenae's rules by name (C++17 on one path, no exceptions, RTTI or heap, the naming, the warning sets as errors, a requirement for each promise, the guide's chapters by their own process) or says which it does not. |
-| Q10 | catedyn's first commit. The repository is empty, and the first branch pushed to it becomes its default. | The maintainer makes `main` (or says it may be seeded with a first commit of `README.md` and `NOTICE.md` alone), and CB5 arrives by a pull request to it. |
-| Q11 | The licence. | As catenae's (D33): none chosen, no identifier, the banner alone. |
-| Q12 | The roadmap's order after the gate. | Section 8's order. |
+| Q1 | The seam's public spellings. | E23: they stand. |
+| Q2 | Section 2's statement, its second test, and rule 7. | E24, E22 and E25: each as written. |
+| Q3 | How catedyn takes catenae. | E26: a checkout at a pin, found beside it; no submodule, no `FetchContent`. His own choice. |
+| Q4 | The key's last part. | E19: split, catenae's half now. |
+| Q5 | The guide: one or two, and the Fixed point page. | E27: two. |
+| Q6 | The requirements' identifiers in catedyn. | E28: `CDY-`, numbers kept while the script runs, closed up at the removal. His own choice. |
+| Q7 | Where CB stands to C9's freeze. | E29: the proof before it. |
+| Q8 | Whether catenae's CI builds catedyn. | E30: no; catedyn's nightly. |
+| Q9 | catedyn's own files, builds and rules. | E31: its own files, catenae's rules by name, CMake, every leg. |
+| Q10 | catedyn's first commit. | E32: `main` seeded with `README.md` and `NOTICE.md`, `ca412f1`. |
+| Q11 | The licence. | E33: as catenae's, none chosen. |
+| Q12 | The roadmap's order, and a band split. | E34: the gate, the broadcast chain, the ducker, the multiband compressor. E12: no split is asked of catenae. |
 
 ## 8. catedyn's roadmap
 
-The maintainer put these four on it (E4). None is designed: each is a line here, and gets a
-design and a decision of its own in catedyn, as a stage does in catenae. The third column is
-what each would show of the architecture that the carried stages do not; the fourth is what it
-is expected to ask of catenae, to be found out and not assumed.
+The maintainer put these four on it (E4), in this order (E34). None is designed: each is a line
+here, and gets a design and a decision of its own in catedyn, as a stage does in catenae. The
+third column is what each would show of the architecture that the carried stages do not; the
+fourth is what it is expected to ask of catenae, to be found out and not assumed.
 
 | | What | What it shows | What it may ask of catenae |
 |---|---|---|---|
 | 1 | **A noise gate.** `expander` at a ratio of infinity is a gate already, with its range, its hold and its key (`expander.h`: "at a ratio of infinity a gate, with a range and a hold"). What a gate of its own adds is hysteresis, two thresholds. Part of this work (E11). | A stage taken through the whole method outside catenae: a design, an audit, a decision, a designer, fixed point, a key. It shares catedyn's kernel and detector, so it tries little of catenae's surface that the carried stages did not, and is not claimed to. | Unknown, and perhaps nothing. |
-| 2 | **A ducker.** A gain that a key takes down by a set depth: a voice over music. `compressor` under `detect::key<K>` ducks already; a ducker states the depth and the hold a ducker is asked for. | Whether a second stage shares catedyn's kernel and detector as the four do (rule 5), and the key's contract from a stage not designed with it. | Nothing expected. |
-| 3 | **A multiband compressor.** A band split, a compressor a band, and their sum. Two bands compose today from catenae's holders (F13), and the seed tests it (E11). | Rule 6 and the holders: how many bands, a split that sums flat, each band's design, the whole a chain catedyn ships. | A key in a band: `parallel` refuses one, by D65. Asked when the design needs it (E12). |
-| 4 | **A broadcast chain.** A high-pass, the leveler, a compressor and the look-ahead limiter, as one named thing with its designs. `examples/leveling.h`'s two strips are its nearest relatives. | Rule 6: how a library ships a chain, which is a type the caller writes, with the designs that make it what it is. | Perhaps nothing: catenae ships chains by name already, as alias templates over a chain's type (`rational_chain.h:144`). |
+| 2 | **A broadcast chain.** A high-pass, the leveler, a compressor and the look-ahead limiter, as one named thing with its designs. `examples/leveling.h`'s two strips are its nearest relatives. | Rule 6: how a library ships a chain, which is a type the caller writes, with the designs that make it what it is. | Perhaps nothing: catenae ships chains by name already, as alias templates over a chain's type (`rational_chain.h:144`). |
+| 3 | **A ducker.** A gain that a key takes down by a set depth: a voice over music. `compressor` under `detect::key<K>` ducks already; a ducker states the depth and the hold a ducker is asked for. | Whether a second stage shares catedyn's kernel and detector as the four do (rule 5), and the key's contract from a stage not designed with it. | Nothing expected. |
+| 4 | **A multiband compressor.** A band split, a compressor a band, and their sum. Two bands compose today from catenae's holders (F13), and the seed tests it (E11). | Rule 6 and the holders: how many bands, a split that sums flat, each band's design, the whole a chain catedyn ships. | A key in a band: `parallel` refuses one, by D65. Asked when the design needs it (E12). |
 
 ## 9. What this plan has not done
 
-- catedyn is untouched: nothing has been written or pushed there.
+- catedyn holds its first commit alone (E32, `ca412f1`: `README.md` and `NOTICE.md`). No code
+  has been written or pushed there.
 - The seam and its corrections are verified on x86-64 Linux with GCC 13 at `boundary` (the
   whole battery), and the tests of the files the corrections touch at `audit`, with the source
   checks. Clang's and MSVC's builds, waf, the cross legs and the site were not run here; CI
@@ -339,7 +359,8 @@ is expected to ask of catenae, to be found out and not assumed.
   compile-fail cases, and ported eight rows of the ratchet. Nothing carried the C ABI or the
   notebooks, and nothing ran on a leg that is not x86-64 Linux.
 - `add_subdirectory` and `FetchContent` were tried by the audit with a small consumer, not with
-  catedyn.
+  catedyn. E26's way is the first of them, over a checkout; its pin's check and its fetch
+  script are not written.
 - No cost was measured under QEMU. Section 6's third test is CB6's.
 - F9 and F11 say where the ceilings, the manifest and the bridge are written to catenae's
   names; none was changed or pointed at a second tree.

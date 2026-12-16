@@ -22,6 +22,11 @@ if(NOT CMAKE_CROSSCOMPILING)
     target_include_directories(measure PRIVATE ${_includes})
     target_link_libraries(measure PRIVATE catenae::catenae catenae::trap_handler)
     target_compile_options(measure PRIVATE -ffp-contract=off)
+    # The audit's lead program (audit/lead.cpp), over the sketch as audited.
+    add_executable(lead audit/lead.cpp)
+    target_include_directories(lead PRIVATE ${_includes})
+    target_link_libraries(lead PRIVATE catenae::catenae catenae::trap_handler)
+    target_compile_options(lead PRIVATE -ffp-contract=off)
 endif()
 
 # The counted workloads, one image a kind (echo_main.cpp lists them).

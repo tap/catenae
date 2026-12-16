@@ -150,9 +150,10 @@ the example's four chains, a tone in `float` and `double` and white noise), the 
 (`notebooks/test_signals.ipynb`) measures the page's numbers and draws its figure, the clip's tilt,
 and the ratchet has five rows (`tone_f32`, `noise_f32`, `pink_noise_f32`, `pilot_f32` and
 `callmax_design_pink_noise`, `bench/icount/generators_main.cpp`), the probe set `generators` and
-`link_gate.GeneratorsImageHasNoSoftwareDouble`, Bench run 47980779055's. What CG leaves open is
-the maintainer's: T5, the one decision of the trial's that neither D61 nor D62 made (D62 closed
-T8 and decided T14, the two helpers public in a change of their own).
+`link_gate.GeneratorsImageHasNoSoftwareDouble`, Bench run 47980779055's. T5, the one decision of
+the trial's that neither D61 nor D62 made (D62 closed T8 and decided T14, the two helpers public
+in a change of their own), is decided too: D66, *Storage the caller supplies*, numbered when it
+lands, its work the milestone CB, below.
 
 **CT**, recursive stages by 3 (D57, the maintainer's choices of 2026-12-04, numbered after the
 ramped biquad's D56 reached main first), follows CG: a
@@ -483,6 +484,19 @@ CAT-EXPANDER-013 to 016 and CAT-AGC-068 to 070; the ratchet's rows the keyed com
 and leveler in `float` and q31, the compressor in q15, the unkeyed `expander_q31` and the strip
 with its compressor keyed (`dynamics_main.cpp`, `agc_main.cpp`), their baselines Bench run
 49009343411's.
+**CB**, storage the caller supplies (D66, decided on 2026-12-16), answers T5: a *backing*, storage the
+caller supplies for one state, which the state views, bound at the chain's reset by
+`backing<Stage>(values)`, and its first user `delay_line<S, Ch, Read>`, a delay whose time and
+longest time are numbers of its design, its read truncated, linear or Hermite, a change of time a
+crossfade of two reads. Its design is `docs/design/caller_storage.md` (the maintainer's M1 to
+M25), over a throwaway sketch (`docs/sketches/caller_storage/`: the stage, a patch of the contract
+through the library's chain, and their counts on five keys); it was audited the same day
+(`docs/audits/2026-12-16-caller-storage-design.md`, 10 major findings among 63; the lead's
+checks are `docs/sketches/caller_storage/audit/`), the maintainer took the record's nine choices
+as recommended (M17 to M25), and the design and its sketch are revised by them
+(`docs/audits/2026-12-16-caller-storage-design-response.md`). Its four pull requests are in CB's
+row, the contract first. The echo, a delay with feedback whose time scrubs as a tape loop does,
+is the next design, and the delay's time at signal rate is its.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design

@@ -2,9 +2,10 @@
 
 # Storage the caller supplies, and a delay set at run time: its design
 
-**Status: revised on 2026-12-16 by the maintainer's choices on its audit (M17 to M25) and by every
-finding of that audit, its numbers measured again on its sketch the same day. Nothing in the
-library has changed.** This is the design that answers the trial's T5 (`trial/README.md`): a
+**Status: decided on 2026-12-16, as D66, numbered when it lands; its work is the milestone CB,
+whose row in `PLAN.md` lists its pull requests. It was revised the same day by the maintainer's
+choices on its audit (M17 to M25) and by every finding of that audit, its numbers measured again
+on its sketch. Nothing in the library has changed yet.** This is the design that answers the trial's T5 (`trial/README.md`): a
 delay's longest time is a template argument, `MaxFrames`, and the first effect ported, TapTools'
 delay, needs it not to be. `PLAN.md` section 13 defers "a delay whose length is set at run time"
 under D43, and "a delay's time at signal rate, which waits on the delay whose length is set at run
@@ -40,7 +41,7 @@ audit's record (its Q1 to Q9), each taken as recommended.
 | M5 | `float` and `double` first; q15, q31 and Q4.27 a later part, an interpolated read in fixed point being new numeric design (D47). |
 | M6 | How it reads between frames is a template argument: truncated (whole frames, a copy), linear, and 4-point, 3rd-order Hermite (Laakso, Välimäki, Karjalainen and Laine, 1996), Hermite the default. (The audit found the Hermite read's weights to be Keys' cubic convolution at a = -1/2; section 2.2 cites it.) |
 | M7 | A change of time is a crossfade of two reads, the old time and the new read together and crossfaded over the design's length: no pitch bend while it runs. *The maintainer's own choice over the recommendation, which was a glide of the read point.* |
-| M8 | The design goes as the oscillator's and the key's did: this document over a sketch counted on the Cortex-M keys and Hexagon, an audit, the maintainer's choices on its record, then the decision, numbered when it lands, and its work as pull requests. |
+| M8 | The design goes as the oscillator's and the key's did: this document over a sketch counted on the Cortex-M keys and Hexagon, an audit, the maintainer's choices on its record, then the decision, numbered when it lands (D66), and its work as pull requests. |
 | M9 | The delay has no feedback: its output is its input, late, and its card says that an echo that repeats cannot be built from it, a chain having no cycles. The echo is the next design, begun as soon as this one is done, and when its time changes it will scrub as a tape loop does, its pitch moving with the read point. |
 | M10 | A design set while a crossfade runs is faded in at once: the running crossfade's blend is held as one side and the new time faded in, three reads while it lasts. *The maintainer's own choice over the recommendation, which was to take the new design up when the running fade ends.* |
 | M11 | The crossfade is linear, its two gains summing to 1. |

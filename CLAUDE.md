@@ -627,8 +627,8 @@ time a control of `unit::frames`. Its battery is an image of its own, `catenae_t
 (`feedback_delay_*`); its requirements are `requirements/dc_blocker.sdoc`, `feedback_delay.sdoc` and
 `feedback_delay_tables.sdoc`; its ratchet rows `bench/icount/feedback_delay_main.cpp`'s, the probe
 set `feedback_delay` with `link_gate.FeedbackDelayImageHasNoSoftwareDouble`, their baselines and
-ceilings to be copied from the first Bench run that measures them. Its battery found that a
-`glide_frames` changed mid-glide can carry the read point past its range, which reads hold to it
+ceilings Bench run 50179671259's. Its battery found that a `glide_frames` changed mid-glide can
+carry the read point past its range, which reads hold to it
 (CAT-FEEDBACK-DELAY-008); the design's 4.3 says so of a fixed glide alone.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of

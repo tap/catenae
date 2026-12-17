@@ -16,6 +16,23 @@ namespace {
 
     constexpr saw_t k_saw{catenae::oscillator_design<float>{}.with_amplitude(0.25f)};
 
+    /// A generator with no design: a constant level.
+    struct plain {
+        using output_port = catenae::port<float, 2>;
+        struct state {};
+        static constexpr bool rests_at_zero = true;
+        void generate(state&, catenae::span<float> out) const noexcept {
+            for (auto& x : out) {
+                x = 0.5f;
+            }
+        }
+    };
+
+    template <typename T, typename = void>
+    struct has_design : std::false_type {};
+    template <typename T>
+    struct has_design<T, std::void_t<typename T::design_type>> : std::true_type {};
+
     int failures = 0;
 
     void expect(bool ok, const char* what) {
@@ -38,6 +55,9 @@ namespace {
     }
 
 } // namespace
+
+template <>
+struct catenae::is_generator<plain> : std::true_type {};
 
 int main() {
     const std::size_t  frames = 4800;
@@ -80,6 +100,26 @@ int main() {
     expect(two.stage<catenae::emit<2, tone_t>>().generator().design().frequency
                != two.stage<catenae::overlay<2, tone_t>>().generator().design().frequency,
            "an emit and an overlay of one generator type are each found by their own type");
+
+    // 6. A holder takes its design from what it holds: apply_design<generator>() retunes it.
+    static_assert(std::is_same<emit_t::design_type, saw_t::design_type>::value);
+    static_assert(std::is_constructible<emit_t, const saw_t::design_type&>::value);
+    static_assert(sizeof(emit_t) == sizeof(saw_t) && sizeof(catenae::overlay<2, saw_t>) == sizeof(saw_t));
+    static_assert(!has_design<catenae::emit<2, plain>>::value, "a generator with no design gives its emit none");
+    auto       retuned = catenae::chain(catenae::emit{tone_t{440.0 / 48000.0, 0.1f}});
+    const auto higher  = retuned.stage<tone_t>().design().with_frequency(880.0 / 48000.0);
+    catenae::apply_design<tone_t>(retuned, higher);
+    expect(same(render(retuned, 480), render(catenae::chain(catenae::emit{tone_t{higher}}), 480)),
+           "apply_design<generator>() is the generator's set_design()");
+    expect(same(render(retuned, 480), render(catenae::chain(catenae::emit<2, tone_t>{higher}), 480)),
+           "and an emit made from a design is the emit of the generator made from it");
+
+    // 7. A tap answers to its analyzer's type.
+    using meter_t   = catenae::peak_meter<float, 2, 480>;
+    const auto seen = catenae::gain<float, 2>{0.5f, 0} | catenae::tap{meter_t{}};
+    static_assert(std::is_same<decltype(seen.stage<meter_t>()), const catenae::tap<2, meter_t>&>::value);
+    static_assert(sizeof(catenae::tap<2, meter_t>) == sizeof(meter_t));
+    expect(&seen.stage<meter_t>() == &seen.stage<1>(), "stage<analyzer>() is the tap that holds it");
 
     std::printf("%d failed\n", failures);
     return failures == 0 ? 0 : 1;

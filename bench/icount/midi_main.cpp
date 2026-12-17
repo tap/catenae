@@ -16,8 +16,8 @@
 //    2  midi_isr_two_f32   the same over F0 01 F6, 36 bytes a round: every third byte, F6, ends a
 //                          SysEx and is a message of its own, two packets from one byte, the
 //                          interrupt's worst
-//    3  midi_translate     the mixed stream's 2,000 packets of the MIDI 1.0 protocol, parsed before
-//                          the count, each translated and what it becomes folded
+//    3  midi_translate     2,000 packets of the MIDI 1.0 protocol, the mixed stream's channel voice
+//                          messages from a table, each translated and what it becomes folded
 //    4  midi_stamp         2,000 stamps of readings within the latest buffer, 16 ticks apart
 //    5  midi_stamp_behind  2,000 stamps of readings taken before the latest buffer began, which
 //                          count the frames back by the ceiling
@@ -46,9 +46,12 @@ namespace {
 
     constexpr std::uint64_t k_fnv_basis = 14695981039346656037ull;
     constexpr std::uint64_t k_fnv_prime = 1099511628211ull;
-    constexpr std::size_t   k_round     = 36;
-    constexpr std::size_t   k_calls     = 2000;
     constexpr std::uint32_t k_frames    = 64;
+#if CATENAE_MIDI_KIND <= 2
+    constexpr std::size_t k_round = 36;
+#else
+    constexpr std::size_t k_calls = 2000;
+#endif
 
 
     /// `hash` with `word` folded in, FNV-1a-64 a word at a time and not a byte: one multiply, so
@@ -58,10 +61,12 @@ namespace {
     }
 
 
+#if CATENAE_MIDI_KIND == 1
     /// The mixed stream's round.
     constexpr std::array<std::uint8_t, k_round> k_mixed = {
         0x90, 60, 100, 0xF8, 64, 90, 67, 0, 0xB0, 74,   64,   0xE0, 0x00, 0x40, 0xF8, 0x7F, 0x7F, 0xB0,
         101,  0,  100, 0,    6,  2,  38, 0, 0xF0, 0x7E, 0x7F, 0x09, 0x01, 0xF7, 0x80, 60,   64,   0xF8};
+#endif
 
 
 #if CATENAE_MIDI_KIND == 2
@@ -87,26 +92,18 @@ namespace {
 #if CATENAE_MIDI_KIND <= 3
     CATENAE_CONSTINIT catenae::translator_state s_translator{};
 #endif
-    CATENAE_CONSTINIT std::array<catenae::packet, k_calls> s_packets{};
 
 
-    /// The mixed stream's packets of the MIDI 1.0 protocol, parsed outside the count.
-    void parse_packets() noexcept {
-        const catenae::byte_parser parser{};
-        catenae::byte_parser_state st{};
-        std::size_t                count = 0;
-        while (count < s_packets.size()) {
-            for (const std::uint8_t b : k_mixed) {
-                parser.feed(st, b, [&](const catenae::packet& p) {
-                    if (count < s_packets.size() && p.message_type() == 2u) {
-                        s_packets[count++] = p;
-                    }
-                });
-            }
-        }
-    }
+#if CATENAE_MIDI_KIND == 3
+    /// The mixed stream's channel voice messages as the parser makes them, packets of type 2 in
+    /// group 0: three notes under running status, a controller, pitch bend twice, an RPN and its value
+    /// (CC 101, 100, 6 and 38), and a Note Off.
+    constexpr std::array<std::uint32_t, 11> k_messages = {0x20903C64u, 0x2090405Au, 0x20904300u, 0x20B04A40u,
+                                                          0x20E00040u, 0x20E07F7Fu, 0x20B06500u, 0x20B06400u,
+                                                          0x20B00602u, 0x20B02600u, 0x20803C40u};
 
 
+#endif
 #if CATENAE_MIDI_KIND <= 2
     constexpr int k_rounds = 100;
 
@@ -148,8 +145,9 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
 #elif CATENAE_MIDI_KIND == 3
     const catenae::translator translator{};
     std::uint64_t             hash = k_fnv_basis;
-    for (const catenae::packet& p : s_packets) {
-        catenae::packet out{};
+    for (std::size_t i = 0; i < k_calls; ++i) {
+        const catenae::packet p{{k_messages[i % k_messages.size()], 0u, 0u, 0u}};
+        catenae::packet       out{};
         if (translator.translate(s_translator, p, out)) {
             hash = fold(fold(hash, out.words[0]), out.words[1]);
         }
@@ -172,7 +170,6 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
 
 
 int main() {
-    parse_packets();
     // A buffer of 64 frames from frame 64000, its first tick 1,000,000: 33,333.3 ticks long, so
     // kind 4's readings are within it, every 16 ticks, and kind 5's up to 31 buffers before it.
     static_cast<void>(k_clock.begin(s_clock, 1000000u));

@@ -219,8 +219,13 @@ jobs:
     # UBSan then took up to 41 (run 46538849170). With the recursive stages by 3 and their two
     # images TSan took 66 and ASan and UBSan ran out of 75 in the second level's tests, on a
     # runner where a test ran up to 1.65 times as long as in a run without them (run 47521691431
-    # beside 47524787918: 37 minutes a level against 20). The job has half as much again.
-    timeout-minutes: 115
+    # beside 47524787918: 37 minutes a level against 20). With the cancellers' images a level took
+    # 58 minutes under ASan and UBSan, 34 to build and 23 to test, half the tests' time the
+    # cancellers' (run 50058217310, whose second level ran out of 115 with 5 of 2,835 tests left),
+    # 66 in another run, and 61 under TSan, whose second level ran out of 115 at 2,695 of 2,836
+    # (run 50058221885); without them both levels took 54 (run 50031313917). The job has half as
+    # much again of two levels of 66.
+    timeout-minutes: 200
     strategy:
       fail-fast: false
       matrix:

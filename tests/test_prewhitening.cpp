@@ -354,6 +354,7 @@ namespace {
 
     // ------------------------------------------- the search by transform against the direct sums
 
+#if !defined(CATENAE_TEST_EMULATED)
     /// What the two searches decided over a material's windows of 1024, the direct search on the
     /// residual the transform's wrote.
     struct pitch_tally {
@@ -463,7 +464,6 @@ namespace {
             << "voiced on 0.5 % at most of the windows it does not";
     }
 
-#if !defined(CATENAE_TEST_EMULATED)
     // @relation(CAT-PREWHITENING-KERNEL-006, scope=function)
     TEST(prewhitening_search, AgreesWithTheDirectSumsInDouble) {
         expect_pitch_criteria<double>("double", 1000);

@@ -22,14 +22,14 @@
 //    5  midi_stamp_behind  2,000 stamps of readings taken before the latest buffer began, which
 //                          count the frames back by the ceiling
 //
-// The rows are named `_f32` where the design names them so: the path is integers alone.
+// The rows are named `_f32` where the design names them so: the path is integers alone. Each
+// value is folded into the checksum a word at a time, so the fold is a few instructions a call.
 
 #include <array>
 #include <cinttypes>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
-#include <cstring>
 
 #include "call_marker.h"
 #include "catenae/catenae.h"
@@ -51,16 +51,10 @@ namespace {
     constexpr std::uint32_t k_frames    = 64;
 
 
-    /// `hash` with `value`'s bytes folded in, FNV-1a-64.
-    template <typename T>
-    std::uint64_t fold(std::uint64_t hash, T value) noexcept {
-        std::array<unsigned char, sizeof(T)> bytes{};
-        std::memcpy(bytes.data(), &value, sizeof(T));
-        for (const unsigned char b : bytes) {
-            hash ^= b;
-            hash *= k_fnv_prime;
-        }
-        return hash;
+    /// `hash` with `word` folded in, FNV-1a-64 a word at a time and not a byte: one multiply, so
+    /// that each row is mostly the call it counts.
+    std::uint64_t fold(std::uint64_t hash, std::uint32_t word) noexcept {
+        return (hash ^ word) * k_fnv_prime;
     }
 
 

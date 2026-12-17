@@ -171,7 +171,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
 
 int main() {
     // A buffer of 64 frames from frame 64000, its first tick 1,000,000: 33,333.3 ticks long, so
-    // kind 4's readings are within it, every 16 ticks, and kind 5's up to 31 buffers before it.
+    // kind 4's readings are within it, every 16 ticks, and kind 5's to 31.2 buffers before it.
     static_cast<void>(k_clock.begin(s_clock, 1000000u));
     const std::uint64_t hash = catenae_host_counted();
     const auto          high = static_cast<std::uint32_t>(hash / 4294967296ull);

@@ -966,6 +966,10 @@ of the dynamics (66 files in all), catedyn's `bench/CMakeLists.txt` builds their
 its Bench job builds catenae's rows of the same names at the pin with the same toolchain on each of the six keys,
 records them with `icount.py --report-only --record` and gates catedyn's with `--compare-json`, a difference of one
 instruction or a checksum a finding; on the host the 21 rows are equal.
+The proof is whole, and the maintainer decided on 2026-12-17 that the stages leave (the plan's E36): the removal's
+three parts follow, the workshop's second part here, catedyn's pages and probes, then the removal. What the gate found in
+the carried code (F14, a fixed-point release whose first step floors to 0, and F15, the ratchet's comment) is catedyn's,
+mended there once its copy is the source (E37); until then catenae's copy is not changed for them.
 **CN**, Getting started (D70, the maintainer's choices of 2026-12-17 over the spike
 `docs/sketches/getting-started/`, its findings G1 to G11), is under way: a fourth document beside
 the guide, five pages of at most 600 words each that take a newcomer from nothing to a sound

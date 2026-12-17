@@ -10,7 +10,8 @@
 /// `ceil(max_shortfall) + ceil(max_lead) + max_outputs_for(64)` frames. The configuration still
 /// does a burst's work in the call that completes it. A stage with a control ahead of the
 /// configuration's segmented stage is carried: `steady` publishes the configuration's controls and
-/// hands each the frames of each piece it runs.
+/// hands each the frames of each piece it runs. A stage with a backing is carried too: `steady`
+/// publishes the configuration's backings and `backing_sizes()`, and its trusted reset gives each.
 ///
 /// | Contract   |                                                                                          |
 /// |------------|------------------------------------------------------------------------------------------|
@@ -23,10 +24,12 @@
 /// | Tail       | the configuration's, the priming and the lead rounded up; its residue                    |
 /// | Formats    | the configuration's                                                                      |
 /// | Controls   | the configuration's, carried to a stage ahead of its segmented stage                     |
+/// | Backings   | the configuration's, `backing_sizes()` and each given at the chain's reset               |
 /// | Limits     | it evens out the frames, not the work                                                    |
 ///
 /// Its requirements, @reqref{CAT-STEADY-001} to @reqref{CAT-STEADY-006}, are in
-/// `requirements/steady.sdoc`, its limit @reqref{CAT-STEADY-005}.
+/// `requirements/steady.sdoc`, its limit @reqref{CAT-STEADY-005}; what it carries of a backing is
+/// @reqref{CAT-CHAIN-031}.
 //
 // Copyright 2026 Timothy Place
 
@@ -130,10 +133,25 @@ class steady {
 
     /// The configuration at rest, and the FIFO holding the priming as silence.
     void reset(state& st) const noexcept {
-        inner_traits::reset(m_inner, st.inner);
+        reset_backings(st); // the trusted reset with none: what holds no backing takes none
+    }
+
+    /// The configuration's backings, each with the stage it backs.
+    using backings = typename inner_traits::backings;
+
+    /// The trusted reset with every backing of its chain's: the configuration takes the views that
+    /// name its stages, and the FIFO holds the priming as silence.
+    template <typename... Bs>
+    void reset_backings(state& st, const Bs&... bs) const noexcept {
+        detail::reset_member(m_inner, st.inner, bs...);
         std::fill(st.fifo.begin(), st.fifo.end(), out_value{});
         st.read = 0;
         st.held = static_cast<std::uint32_t>(k_primed);
+    }
+
+    /// Each backing's size, in the order of `backings`.
+    auto backing_sizes() const noexcept {
+        return detail::backing_sizes_of(m_inner);
     }
 
     /// The configuration's controls, each with the stage it drives: a stage ahead of the

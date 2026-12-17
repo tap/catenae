@@ -24,3 +24,6 @@ level (PLAN.md section 8). An identifier is never reused.
 | AOU-015 | vDSP's transforms may share one FFT setup from any number of threads at once: a setup is only read once it is made. | no |
 | AOU-016 | The compiler does not reassociate floating-point arithmetic (no `-ffast-math`, `-fassociative-math` or `/fp:fast`) where `agc` is compiled: the carry that lets a slow gain arrive is a compensated sum, which reassociation removes, and the gain then stalls short of where it is going. | no |
 | AOU-017 | An event is applied to a stage's state between calls of `process`, on the thread that runs the chain, and not between the calls of a `flush`. | no |
+| AOU-018 | A state whose stage takes a backing is not copied to make a second instance: a copy views the same values, and running both corrupts both. A second instance is a second state reset with a backing of its own. | no |
+| AOU-019 | A backing lives, and nothing else uses it, from the reset that binds it until its state is reset again or is no longer run. | no |
+| AOU-020 | A backing is not a call's `in` or `out`, another backing of the chain, or the chain's state. | at audit, by the chain's reset and its entries, `check::buffers_overlap` (CAT-CHAIN-029) |

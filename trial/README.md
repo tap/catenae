@@ -199,6 +199,9 @@ For the maintainer to decide. None was worked around by changing a contract.
 2. Events (T1) and control inputs (T2), which are one question from two sides. Decided on
    2026-12-09 as D61, *Controls and events* (`docs/design/control.md`).
 3. Storage the caller supplies for a state (T5), which is section 13's run-time delay.
+   Decided on 2026-12-16 as D67, *Storage the caller supplies* (`docs/design/caller_storage.md`):
+   a state views a *backing* the caller gives at the chain's reset, and `delay_line` is its first
+   user, with the time and the longest time numbers of its design.
 4. Whether `convert` learns `double`, so that the golden model can join a chain (T8).
    Closed on 2026-12-10 with D62: `convert` stays among `float` and the fixed formats, and
    `double` stays the golden model, compared with the other formats by a battery and kept out

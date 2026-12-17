@@ -77,6 +77,7 @@ template <typename Junction, typename Chain>
     using out_views = detail::views<out_port>;
     static_assert(traits::opted_in, "catenae: feeding pushes into a junction, which opts in through is_junction");
     static_assert(!stage_traits<std::remove_cv_t<Chain>>::has_key, "catenae: feeding<> carries no key");
+    static_assert(!stage_traits<std::remove_cv_t<Chain>>::has_backing, "catenae: feeding<> carries no backing");
     static_assert(!stage_traits<std::remove_cv_t<Chain>>::has_controls, "catenae: feeding<> carries no control");
     static_assert(joint<0, out_port, typename traits::sink_port>::value, "the chain's output is the sink port");
     static_assert(feeding_scratch<std::remove_cv_t<Chain>>::largest_push <= traits::largest_push,

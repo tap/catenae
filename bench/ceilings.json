@@ -3558,8 +3558,8 @@
     },
     "echo": {
       "code.process": {
-        "ceiling": 15680,
-        "recorded": 15210
+        "ceiling": 15936,
+        "recorded": 15458
       },
       "code.reset": {
         "ceiling": 1152,
@@ -3594,16 +3594,16 @@
         "recorded": 13452
       },
       "image.text": {
-        "ceiling": 24064,
-        "recorded": 23312
+        "ceiling": 24320,
+        "recorded": 23560
       },
       "stack.process.measured": {
-        "ceiling": 680,
-        "recorded": 656
+        "ceiling": 904,
+        "recorded": 872
       },
       "stack.process.static": {
-        "ceiling": 696,
-        "recorded": 672
+        "ceiling": 920,
+        "recorded": 888
       },
       "stack.reset.measured": {
         "ceiling": 120,
@@ -3634,8 +3634,8 @@
         "recorded": 16
       },
       "unit.text": {
-        "ceiling": 4544,
-        "recorded": 4400
+        "ceiling": 4800,
+        "recorded": 4648
       }
     },
     "feedback": {
@@ -7380,8 +7380,8 @@
     },
     "echo": {
       "code.process": {
-        "ceiling": 20032,
-        "recorded": 19436
+        "ceiling": 20288,
+        "recorded": 19686
       },
       "code.reset": {
         "ceiling": 1856,
@@ -7416,16 +7416,16 @@
         "recorded": 13460
       },
       "image.text": {
-        "ceiling": 28352,
-        "recorded": 27480
+        "ceiling": 28608,
+        "recorded": 27736
       },
       "stack.process.measured": {
-        "ceiling": 776,
-        "recorded": 752
+        "ceiling": 1000,
+        "recorded": 968
       },
       "stack.process.static": {
-        "ceiling": 776,
-        "recorded": 752
+        "ceiling": 1000,
+        "recorded": 968
       },
       "stack.reset.measured": {
         "ceiling": 136,
@@ -7456,8 +7456,8 @@
         "recorded": 16
       },
       "unit.text": {
-        "ceiling": 4416,
-        "recorded": 4252
+        "ceiling": 4672,
+        "recorded": 4502
       }
     },
     "feedback": {
@@ -11202,8 +11202,8 @@
     },
     "echo": {
       "code.process": {
-        "ceiling": 15744,
-        "recorded": 15240
+        "ceiling": 16000,
+        "recorded": 15480
       },
       "code.reset": {
         "ceiling": 1152,
@@ -11238,16 +11238,16 @@
         "recorded": 13452
       },
       "image.text": {
-        "ceiling": 24192,
-        "recorded": 23448
+        "ceiling": 24448,
+        "recorded": 23704
       },
       "stack.process.measured": {
-        "ceiling": 680,
-        "recorded": 656
+        "ceiling": 904,
+        "recorded": 872
       },
       "stack.process.static": {
-        "ceiling": 696,
-        "recorded": 672
+        "ceiling": 920,
+        "recorded": 888
       },
       "stack.reset.measured": {
         "ceiling": 120,
@@ -11278,8 +11278,8 @@
         "recorded": 16
       },
       "unit.text": {
-        "ceiling": 4544,
-        "recorded": 4400
+        "ceiling": 4800,
+        "recorded": 4640
       }
     },
     "feedback": {
@@ -15024,8 +15024,8 @@
     },
     "echo": {
       "code.process": {
-        "ceiling": 15936,
-        "recorded": 15418
+        "ceiling": 16192,
+        "recorded": 15674
       },
       "code.reset": {
         "ceiling": 1152,
@@ -15060,16 +15060,16 @@
         "recorded": 13452
       },
       "image.text": {
-        "ceiling": 24320,
-        "recorded": 23560
+        "ceiling": 24576,
+        "recorded": 23816
       },
       "stack.process.measured": {
-        "ceiling": 680,
-        "recorded": 656
+        "ceiling": 904,
+        "recorded": 872
       },
       "stack.process.static": {
-        "ceiling": 696,
-        "recorded": 672
+        "ceiling": 920,
+        "recorded": 888
       },
       "stack.reset.measured": {
         "ceiling": 136,
@@ -15100,8 +15100,8 @@
         "recorded": 16
       },
       "unit.text": {
-        "ceiling": 4672,
-        "recorded": 4488
+        "ceiling": 4928,
+        "recorded": 4744
       }
     },
     "feedback": {

@@ -759,7 +759,7 @@ Its tenth is written too: the harness and the pages. The ratchet's 17 scenarios 
 `bench/icount/cancellers_main.cpp`'s, their baselines Bench run 49956456973's (MuTap's claims 125 to 127 measured
 again on catenae's keys, in `bench/README.md`, "The cancellers"); the probe sets `canceller`, `echo` and `feedback`,
 with `link_gate.CancellerImageHasNoSoftwareDouble`, `EchoImageHasNoSoftwareDouble` and
-`FeedbackImageHasNoSoftwareDouble`, their ceilings Bench run 49963432980's, the canceller's call by the coupled core
+`FeedbackImageHasNoSoftwareDouble`, their ceilings Bench run 49963432980's and the echo set's on the Arm keys 50046575045's, the canceller's call by the coupled core
 a figure of its own; `bench.yml` gives a key 90 minutes. `examples/echo.h` and `.cpp` are a call at 16 kHz through
 the canceller and the suppressor behind it, and `examples/feedback.h` and `.cpp` the guarded loop at 48 kHz, a
 soundcheck's thresholds written back into the guard, the Kalman core's transient floor on (by the maintainer's

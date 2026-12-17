@@ -2070,9 +2070,10 @@ canceller, its shadow, detector and policy, 378,800 and 97,431. The probe sets `
 designer and each core, the coupled one at two references), `echo` (the example's echo path) and
 `feedback` (its guarded loop with the soundcheck's events) hold their `float` images to no software
 double (`link_gate.CancellerImageHasNoSoftwareDouble`, `EchoImageHasNoSoftwareDouble` and
-`FeedbackImageHasNoSoftwareDouble`), and their ceilings are Bench run 49963432980's. Measuring them
-found two faults in `scripts/ceilings.py`'s static stack bound, a branch into the middle of another
-routine charged nothing and `sb` and `sl` read as floating-point registers, each mended with a test;
+`FeedbackImageHasNoSoftwareDouble`), and their ceilings are Bench run 49963432980's, the echo set's
+on the Arm keys Bench run 50046575045's after `main`'s merge. Measuring them found two faults in
+`scripts/ceilings.py`'s static stack bound, a branch into the middle of another routine charged
+nothing and `sb` and `sl` read as floating-point registers, each mended with a test;
 and on `m4-softfp` the canceller's painted stack, 920 bytes, passed its static bound, 912, its two
 calls under one figure and the bound taken from the first's root alone, so the coupled core's call is
 a figure of its own, `process_coupled`. `bench.yml` gives a key 90 minutes: Hexagon passed 45 with

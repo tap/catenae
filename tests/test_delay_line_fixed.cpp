@@ -525,20 +525,31 @@ namespace {
     }
 
 
+    /// The format's whole, 1.0: Q4.27's one, and q15's and q31's largest word.
+    template <typename S>
+    constexpr storage_t<S> whole_of() noexcept {
+        if constexpr (std::is_same<S, q4_27>::value) {
+            return std::int32_t{1} << 27;
+        }
+        else {
+            return std::numeric_limits<storage_t<S>>::max();
+        }
+    }
+
+
     // @relation(CAT-DELAY-LINE-028, scope=function)
     TYPED_TEST(delay_line_fixed, HermitesOvershootSaturatesInQ15AndQ31) {
         using format = TypeParam;
         using word   = storage_t<format>;
         // -1, 1, 1, -1 of the format's whole, oldest first, read at a half: 1.25.
-        const word hi =
-            std::is_same<format, q4_27>::value ? word(std::int32_t{1} << 27) : std::numeric_limits<word>::max();
+        const word        hi = whole_of<format>();
         const word        lo = static_cast<word>(-hi);
         std::vector<word> in{lo, hi, hi, lo, hi, lo, lo, hi, 0, 0, 0, 0};
         const auto        out = run_line<delay_line<format, 1>>({{0, 1, 0.5, 0}}, 4, in, calls_of_37);
         // A time of 1 frame reads frames n - 3 to n: frame 3 reads -1, 1, 1, -1 and frame 7 the negation.
-        if (std::is_same<format, q4_27>::value) {
-            EXPECT_EQ(out[3], word(5 * (std::int32_t{1} << 25))); // 1.25: Q4.27 has the headroom
-            EXPECT_EQ(out[7], word(-5 * (std::int32_t{1} << 25)));
+        if constexpr (std::is_same<format, q4_27>::value) {
+            EXPECT_EQ(out[3], 5 * (std::int32_t{1} << 25)); // 1.25: Q4.27 has the headroom
+            EXPECT_EQ(out[7], -5 * (std::int32_t{1} << 25));
         }
         else {
             EXPECT_EQ(out[3], std::numeric_limits<word>::max());

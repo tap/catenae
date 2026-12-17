@@ -1,10 +1,11 @@
 # Getting started: a spike
 
-**Status: explored 2026-12-16, against the library at `66bfcfc`. Nothing is decided. Everything in
-this directory is throwaway evidence, as the other sketches are: no library file changed, and
-nothing is copied from it unread.** The maintainer listened to `bassline.wav` the same day and
-said it sounds great. The live step has not reached a speaker: the machine it was written on has
-no sound card.
+**Status: explored 2026-12-16, against the library at `66bfcfc`. The maintainer decided on it the
+next day, in six rounds of questions: `PLAN.md`'s *Getting started*, and its milestone CN.
+Everything in this directory is throwaway evidence, as the other sketches are: no library file
+changed, and nothing is copied from it unread.** The maintainer listened to `bassline.wav` on
+2026-12-16 and said it sounds great. The live step has not reached a speaker: the machine it was
+written on has no sound card.
 
 ## 1. The question
 
@@ -40,7 +41,7 @@ From this directory, with GCC 13.3.0 and CMake 3.28.3 on x86-64 Linux:
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release          # fetches miniaudio 0.11.22
 cmake --build build -j8
-cd build && ./first_sound && ./bassline && ./same_sound && ./defaults && ./count_callbacks
+cd build && ./first_sound && ./bassline && ./same_sound && ./same_sound_file_scope && ./defaults && ./count_callbacks
 ./live_miniaudio                                         # plays until Enter
 
 cmake -S . -B build-rtaudio -DCMAKE_BUILD_TYPE=Release -DLIVE_MINIAUDIO=OFF -DLIVE_RTAUDIO=ON
@@ -93,6 +94,12 @@ to 1024 frames against the file one call wrote. A newcomer's fear in moving to a
 the sound changes with the buffer, is one the library answers by its contract, and the page can
 show it.
 
+**G10. With no class, step 3 is shorter and the same bits.** `bassline_file_scope.h` holds the
+synth as `const auto synth = make_synth();` at file scope, its memory beside it, and a function
+`render()`: 57 lines against the class's 65 (`wc -l bassline_file_scope.h bassline.h`), with no
+`decltype` of a call. `./same_sound_file_scope` prints "the same bits". It was written on
+2026-12-17, to give the question G8 raises a second answer that had been compiled.
+
 ## 5. RtAudio and miniaudio
 
 The device's file is 32 lines with either, and the synth does not know which is behind it.
@@ -112,5 +119,5 @@ RtAudio has none to stand in. Neither was built on macOS or Windows.
 
 ## 6. What is not here
 
-A decision. Whether there is a fourth document, which device library it names, whether a gate is
-the reader's stage or the library's, and what G3 to G6 ask of the library are the maintainer's.
+A decision: those are `PLAN.md`'s. And the echo's page, which is to use the library's
+`feedback_delay` and so has no program here.

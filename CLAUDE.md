@@ -516,8 +516,25 @@ requirements `requirements/queue.sdoc` (CAT-QUEUE-003 its memory orders, Lamport
 battery an image of its own, `catenae_tests_midi` (`tests/test_queue.cpp`, a million items between
 two threads, each weakened order caught by the thread sanitizer), with the timer interrupt's
 bare-metal test pushing into one too and four compile-fail cases (`queue_*`); its ratchet row
-`queue_push_take` (`bench/icount/queue_main.cpp`). The rule reads "a junction, a mailbox, or a
-queue" until the frame clock's part adds "and its frame clock".
+`queue_push_take` (`bench/icount/queue_main.cpp`).
+Its second part is written too: the frame clock, the parser and the translation, each compiled in
+`catenae`. `frame_clock` (`catenae/frame_clock.h`, `src/frame_clock.cpp`) stamps a counter's
+reading with the frame it falls in, exactly over the counter's range by a ratio of ticks to frames
+in integers, the fraction by a multiply and no division; the audio side alone publishes each
+buffer (`begin`, `end`) through two slots and a count, and any number of producers read them by
+release and acquire, again where the count moved (CAT-FRAME-CLOCK-004). `byte_parser` turns MIDI
+1.0's bytes into packets of types 1 to 3 by MIDI 1.0's rules, and `translator` the channel voice
+messages into the MIDI 2.0 protocol's by M2-104-UM's D.3 (`catenae/midi.h`, `src/midi.cpp`: `parse`
+and `translate` compiled, `feed` the header's over them; the group refused above 15 with
+`invalid_argument`). The clock has its section of `docs/contracts/queue.md`; the requirements are
+`frame_clock.sdoc` and `midi.sdoc`, AOU-021 and 022 new; the battery is `tests/test_frame_clock.cpp`
+(every frame's edge over 2^32 ticks at six ratios, a torn read read again under two threads) and
+`tests/test_midi.cpp` in `catenae_tests_midi`; on the Cortex-M legs two images of their own,
+`catenae_midi_uart` and `catenae_midi_uart_small` (`tests/bare_metal/uart.cpp`), take a stream of 380
+bytes through the board's UART under QEMU, its receive interrupt parsing, translating, stamping
+and pushing, the main loop draining a buffer at a time without the helper; and the ratchet's five
+producer rows are `bench/icount/midi_main.cpp`'s (`midi_isr_f32`, `midi_isr_two_f32`,
+`midi_translate`, `midi_stamp`, `midi_stamp_behind`).
 **CL**, storage the caller supplies (D67, decided on 2026-12-16), answers T5: a *backing*, storage the
 caller supplies for one state, which the state views, bound at the chain's reset by
 `backing<Stage>(values)`, and its first user `delay_line<S, Ch, Read>`, a delay whose time and

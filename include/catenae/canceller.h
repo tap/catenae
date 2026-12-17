@@ -610,7 +610,8 @@ class canceller {
         int e = 0;
         if constexpr (k_hop_scratch > 0) {
             e = plan.inverse(
-                ws.frame, span<typename fft_plan<real>::scratch_type, k_hop_scratch>(ws.scratch.data(), k_hop_scratch));
+                span<complex_type, k_bins>(frame, k_bins),
+                span<typename fft_plan<real>::scratch_type, k_hop_scratch>(ws.scratch.data(), k_hop_scratch));
         }
         else {
             e = plan.inverse(ws.frame);

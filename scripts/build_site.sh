@@ -8,13 +8,17 @@
 #
 #   scripts/build_site.sh        # needs mdbook (v0.4.40, as CI pins it), doxygen and strictdoc
 #                                # (tools/strictdoc/requirements.txt) on PATH
+#   scripts/build_site.sh DIR    # another tree's site, into DIR/build-docs/site: its requirements
+#                                # (DIR/requirements, its own strictdoc_config.py), its reference
+#                                # (DIR/docs/Doxyfile) and its guide (DIR/guide), by this tree's scripts
 #
 # With CATENAE_TESTS naming the battery's images, separated by spaces or lines (one, as
 # build/tests/catenae_tests, or all, as build/tests/catenae_test_images.txt lists them), the tests
 # that cite a requirement of requirements/*.sdoc run first, each image into a report of its own,
 # and each requirement's page lists their results.
 set -euo pipefail
-cd "$(dirname "${BASH_SOURCE[0]}")/.."
+repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "${1:-$repo}"
 
 rm -rf build-docs
 mkdir -p build-docs
@@ -25,7 +29,7 @@ mkdir -p build-docs
 inputs=(requirements)
 if [[ -n "${CATENAE_TESTS:-}" ]]; then
     mkdir -p build-docs/reports
-    filter="$(python3 scripts/check_requirements.py --gtest-filter)"
+    filter="$(python3 "$repo/scripts/check_requirements.py" --root . --gtest-filter)"
     for image in $CATENAE_TESTS; do
         # An image that holds no citing test writes no report.
         cited=$("$image" --gtest_filter="$filter" --gtest_list_tests | grep -c '^  ' || true)
@@ -62,5 +66,5 @@ cp -r build-docs/guide/. build-docs/site/
 cp -r build-docs/html/. build-docs/site/api/ 2>/dev/null || { mkdir -p build-docs/site/api && cp -r build-docs/html/. build-docs/site/api/; }
 mkdir -p build-docs/site/requirements
 cp -r build-docs/strictdoc/html/. build-docs/site/requirements/
-python3 scripts/check_links.py build-docs/site
+python3 "$repo/scripts/check_links.py" build-docs/site
 echo "site: build-docs/site ($(find build-docs/site -name '*.html' | wc -l) pages)"

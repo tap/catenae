@@ -970,6 +970,16 @@ The proof is whole, and the maintainer decided on 2026-12-17 that the stages lea
 three parts follow, the workshop's second part here, catedyn's pages and probes, then the removal. What the gate found in
 the carried code (F14, a fixed-point release whose first step floors to 0, and F15, the ratchet's comment) is catedyn's,
 mended there once its copy is the source (E37); until then catenae's copy is not changed for them.
+Its seventh part is written too, the workshop's second part. The probe sets, their calls, the probes' prefix and
+roots' namespace, the core's libraries, the record and its page are `workshop.toml`'s `[ceilings]`, and
+`scripts/ceilings.py measure` and `docs` take `--root`; `link_gate.py` needed nothing. The C ABI's names are pasted
+under a prefix, `catenae_c_` for catenae's (`capi/catenae_c_abi.h`, `catenae_c_entries.h`), and `catenae_c.cpp`
+compiles the library's five functions for another manifest by `CATENAE_C_HEADER` and three more macros; catenae's
+exports did not move. `notebooks/catenae_py.py` loads a library by its path and prefix, `scripts/notebooks.py` runs
+another tree's notebooks with `--root` and `scripts/build_site.sh DIR` builds another tree's site. The consumer's
+project proves them: its probe set `trim`, measured by its own `workshop.toml` on the Cortex-M legs
+(`outside.ProbesAreMeasured`, `outside.ProbeHasNoSoftwareDouble`), and its shared target `outside_c` under the
+prefix `outside_c_`, run from C11 and through the bridge (`outside.ItsCAbiRunsFromC`, `outside.ItsCAbiRunsFromPython`).
 **CN**, Getting started (D70, the maintainer's choices of 2026-12-17 over the spike
 `docs/sketches/getting-started/`, its findings G1 to G11), is under way: a fourth document beside
 the guide, five pages of at most 600 words each that take a newcomer from nothing to a sound

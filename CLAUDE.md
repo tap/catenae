@@ -987,6 +987,40 @@ of the dynamics (66 files in all), catedyn's `bench/CMakeLists.txt` builds their
 its Bench job builds catenae's rows of the same names at the pin with the same toolchain on each of the six keys,
 records them with `icount.py --report-only --record` and gates catedyn's with `--compare-json`, a difference of one
 instruction or a checksum a finding; on the host the 21 rows are equal.
+**CN**, Getting started (D70, the maintainer's choices of 2026-12-17 over the spike
+`docs/sketches/getting-started/`, its findings G1 to G11), is under way: a fourth document beside
+the guide, five pages of at most 600 words each that take a newcomer from nothing to a sound
+(a first sound, a bass line, the same in a host's callback, the library's `feedback_delay`, a
+stage of the reader's own, a VCA), written by D53's rule, over a `tutorial/` project that opens
+a sound card through RtAudio; before C9, which waits for all of it. `gain` takes no control (G7,
+chosen and withdrawn the same day). Its first part is written: a generator's type names what
+holds it (G3), by a design note of its own, `docs/design/generator_name.md`, over a throwaway
+sketch (`docs/sketches/generator-name/`), read by two reviewers, the second the revision
+(`docs/audits/2026-12-17-generator-name-design.md`, 4 major findings among 9, then 2 among 8),
+and decided the same day (its N1 to N8 and R2 to R10, then R11 and R12). An `emit`, an `overlay` and a `tap` with
+no name answer to the type of what they hold: `stage<G>()`, `stage_state<G>()`,
+`apply_design<G>()`, `latency_before<G>()` and a call's `control<G, Unit>(values)` find the
+holder, the published entry still the holder's own, so no chain's type moves
+(CAT-EMIT-005, CAT-OVERLAY-005, CAT-TAP-005). A type finds one stage or is refused, and none
+is preferred (R11 and R12, the maintainer's choices on reading the pull request, in place of
+R9's "a type or a name first"): `stage<T>()`, `stage_state<T>()`, `apply_design<T>()` and
+`latency_before<T>()` do not compile where `T` is the type or the name of one stage and a holder
+with no name beside it holds a `T`, nor does a lookup that would find a holder where a call's
+control or key of `T` reaches another stage, each message saying to name the holder
+(CAT-CHAIN-016, CAT-CHAIN-023). The first refuses lookups that compile on `main`; a name hides what
+its stage holds (CAT-NAMED-002). One type or name finds one stage with a control or a key, by
+every type a stage answers to, where no order can be given (CAT-CONTROL-004): two holders with
+no name over one controlled generator type, such a holder beside a controlled stage named by its
+generator's type, and a controlled stage named by another's whole type, which the library let
+through, are refused, each remedied by a name. And a holder takes its held thing's design, whole
+or not at all (CAT-EMIT-006, CAT-OVERLAY-006, CAT-TAP-006): made from exactly its
+`design_type`, at the default seed, with the held thing's `design()` and `set_design()`. The
+mechanism is private, specialisations in `detail` for the library's three holders (`holds_a`,
+`entry_key`, `held_design` in `chain.h`); a holder written outside is given a name. Its battery
+is `tests/test_held_type.cpp` in `catenae_tests_control`, with sixteen compile-fail cases
+(`held_type_*`, `control_stage_named_by_a_named_type`, `chain_latency_before_none`), the six that
+pinned the reworded messages' openings now pinning their new words too. The examples, the bench and the
+C ABI that name an emit keep their names; the first code in the short form is Getting started's.
 
 ## How to work here
 

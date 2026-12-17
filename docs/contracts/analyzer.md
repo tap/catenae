@@ -4,7 +4,10 @@
 
 An analyzer reads a signal and writes nothing: a meter, a pitch tracker (D11).
 `tap<Ch, Analyzer>` is the stage that holds one and passes its input through; `tap{analyzer}`
-deduces the channel count from the analyzer's port. Its results
+deduces the channel count from the analyzer's port. A chain finds a tap with no name by its
+analyzer's type, `channel_strip.stage<meter_t>()` (@reqref{CAT-TAP-005}), and a tap has its
+analyzer's design where the analyzer has one whole, so `apply_design<meter_t>(chain, design)`
+is the analyzer's `set_design(design)` (@reqref{CAT-TAP-006}). Its results
 are read on the chain's thread and leave it through a mailbox. `analyzer_traits<T>`
 (`catenae/analyzer_traits.h`) reads the members below and fails with one `static_assert` for
 each that is missing or ill-typed (@reqref{CAT-ANALYZER-001}); an analyzer opts in through

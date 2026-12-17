@@ -51,21 +51,29 @@ WHEN: A stage with a control is held by a chain, a chain of its own chunk, ``nam
 THEN: >>>
 What holds it publishes the stage's entries as ``control_at<Stage, Port>``, ``Stage`` the type or
 the name the stage is found by, and a chain publishes its members' entries in order; the call
-names each control by that type or name and its unit, through every holder that carries.
+names each control by that type or name, or by its generator's type where the stage is an
+``emit`` or an ``overlay`` with no name, and by its unit, through every holder that carries.
 <<<
 
 [REQUIREMENT]
 UID: CAT-CONTROL-004
 TITLE: One type or name in its chain
 KIND: Promise
-WHEN: A chain's type is formed whose published entries name one type or name twice.
+WHEN: >>>
+A chain's type is formed in which one type or name finds two stages with a control or a key: two
+of one type or of one name, a stage named by another's whole type, two ``emit`` or ``overlay``
+stages with no name over one generator type, or one of those beside a stage named by its
+generator's type.
+<<<
 THEN: >>>
 It does not compile: "catenae: a stage with a control or a key has one type or name in its
-chain". A second stage of one type is given a name of its own with ``named``.
+chain, and an emit or an overlay its generator's type too: give one of the two a name of its
+own (catenae/named.h)".
 <<<
 RATIONALE: >>>
-A call names a control and a key by its stage, so two stages under one name would be one name
-for two controls or two keys.
+A call names a control and a key by its stage and is matched against every entry of the chain
+at once, so a type or a name that found two stages would be one argument for two controls or
+two keys. No order can be given among them, as one is among a chain's members.
 <<<
 
 [REQUIREMENT]

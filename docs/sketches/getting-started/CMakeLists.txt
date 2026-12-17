@@ -10,7 +10,7 @@ set(CATENAE_SOURCE ${CMAKE_CURRENT_SOURCE_DIR}/../../.. CACHE PATH "The catenae 
 add_subdirectory(${CATENAE_SOURCE} catenae)
 
 # The steps that write a file, the check that step 3 is step 2's bits, and a probe of a spec's defaults.
-foreach(step first_sound bassline same_sound)
+foreach(step first_sound bassline same_sound same_sound_file_scope bassline_vca)
     add_executable(${step} ${step}.cpp)
     target_link_libraries(${step} PRIVATE catenae::catenae catenae::trap_handler)
 endforeach()

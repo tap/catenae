@@ -58,7 +58,50 @@ one ``run`` of four arguments, and holds only its generator.
 <<<
 RATIONALE: >>>
 A generator is not a stage that ``named`` could take, so the stage that holds it carries its
-controls, and a chain names each by that stage's type or a name on it. Each form is chosen by
+controls, and a chain names each by that stage's type, by a name on it or, where it has none,
+by the generator's type (CAT-EMIT-005). Each form is chosen by
 the list's type, not by ``enable_if``, so an emit of a generator with no control is the type it
 was before controls.
+<<<
+
+[REQUIREMENT]
+UID: CAT-EMIT-005
+TITLE: Found by what it holds
+KIND: Promise
+WHEN: >>>
+A chain holds an ``emit`` with no name over a generator of type ``G``, and ``G`` is named
+by ``stage<G>()``, ``stage_state<G>(state)``, ``apply_design<G>()``, ``latency_before<G>()`` or
+a call's ``control<G, Unit>(values)``.
+<<<
+THEN: >>>
+Each finds what the emit's own type, ``emit<Ch, G>``, finds: the same member, the
+same part of a state, and the same control, bit for bit. ``generator()`` reaches the ``G``. The
+published entry is still ``control_at<emit<Ch, G>, Port>``, so no chain's type moves.
+A named emit answers to its name and to its own type, and not to ``G``. Where another stage of
+the chain is of type ``G`` or named ``G``, or a call's control of ``G`` reaches another stage,
+the four lookups by ``G`` are refused and none is preferred (CAT-CHAIN-016, CAT-CHAIN-023).
+<<<
+RATIONALE: >>>
+``emit{generator}`` deduces a type its caller never wrote; the generator's type is the one
+the caller did write.
+<<<
+
+[REQUIREMENT]
+UID: CAT-EMIT-006
+TITLE: Its generator's design
+KIND: Promise
+WHEN: An ``emit`` holds a generator.
+THEN: >>>
+Where the generator names a ``design_type``, is made from one, returns it from ``design()`` and
+takes it in a ``set_design()`` that returns nothing, neither able to fail, the emit names
+that ``design_type``; is made from one, given as exactly that type and by no conversion, and
+then holds the generator its own constructor makes from that design alone, at its default seed
+where it has one; and has a ``design()`` and a ``set_design()`` that are the generator's,
+neither able to fail and neither askable of another type. Where any part is missing the emit
+has none of the four.
+<<<
+RATIONALE: >>>
+So ``apply_design<G>(chain, design)`` is the generator's ``set_design(design)``, and the emit
+has one design to change as what it holds has. The constructor takes the design's own type so
+that it never competes with a constructor of the generator's own.
 <<<

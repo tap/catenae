@@ -9,6 +9,10 @@
 /// generator's controls are the overlay's own: its `run` takes each control's view after `out` and
 /// gives each chunk its part of every one, and its `run_held`, which a flush runs, calls
 /// `generate_held`. An overlay of a generator with no control has neither, and no `controls`.
+/// With no name on it, an overlay answers to its generator's type `G` as to its own: `stage<G>()`
+/// reaches it, and `control<G, Unit>(values)` is its control. Where the generator has the whole of
+/// a design's surface the overlay has it too: made from that design alone it holds the generator
+/// so made, at its default seed where it has one, and its `set_design()` is the generator's.
 ///
 /// | Contract   |                                                                              |
 /// |------------|------------------------------------------------------------------------------|
@@ -16,13 +20,15 @@
 /// | Controls   | the generator's, as its own, each chunk given its part of each               |
 /// | Ratio      | 1:1, in place, input group 1                                                 |
 /// | Configured | the generator, a trivially copyable constant; `generator()` reaches it       |
+/// | Found by   | its type, a name on it, or with no name its generator's type                 |
+/// | Design     | the generator's `design_type`, `design()` and `set_design()`, or none        |
 /// | State      | the generator's; `reset` is the generator's, or zero where it rests at zero  |
 /// | Workspace  | `Chunk` generated frames, 64 unless given: a call is taken a chunk at a time |
 /// | Latency    | exactly 0                                                                    |
 /// | Tail       | 0 frames: the generator's signal is not a response to the input              |
 /// | Formats    | the generator's; in a fixed format the sum saturates at the format's limits  |
 ///
-/// Its requirements, @reqref{CAT-OVERLAY-001} to @reqref{CAT-OVERLAY-004}, are in
+/// Its requirements, @reqref{CAT-OVERLAY-001} to @reqref{CAT-OVERLAY-006}, are in
 /// `requirements/overlay.sdoc`.
 //
 // Copyright 2026 Timothy Place
@@ -58,7 +64,7 @@ namespace detail {
 
     /// What every overlay has, whatever its generator's controls: all but its run.
     template <std::size_t Ch, typename Generator, std::size_t Chunk>
-    class overlay_core : public one_to_one_immediate {
+    class overlay_core : public held_design<Generator, one_to_one_immediate> {
       protected:
         using traits = generator_traits<Generator>;
         static_assert(traits::opted_in, "catenae: an overlay holds a generator: one that specialises is_generator");
@@ -88,6 +94,14 @@ namespace detail {
         constexpr overlay_core() noexcept
         : m_generator(Generator{}) {}
 
+        /// An overlay over the generator a design makes, where the generator has the whole of a design's
+        /// surface: the generator as its own constructor makes it from that design alone, so at its default
+        /// seed where it has one. The design is given as its own type, with no conversion.
+        template <typename D, std::enable_if_t<is_design_of<D, Generator>::value, int> = 0>
+        explicit constexpr overlay_core(const D& design) noexcept(
+            std::is_nothrow_constructible<Generator, const D&>::value)
+        : m_generator(Generator(design)) {}
+
         /// The generator.
         constexpr const Generator& generator() const noexcept {
             return m_generator;
@@ -96,6 +110,21 @@ namespace detail {
         /// The generator, to change between calls.
         constexpr Generator& generator() noexcept {
             return m_generator;
+        }
+
+        /// The generator's design, where it has the whole of a design's surface.
+        template <typename G                                                                               = Generator,
+                  std::enable_if_t<std::is_same<G, Generator>::value && has_design_surface<G>::value, int> = 0>
+        constexpr decltype(auto) design() const noexcept {
+            return m_generator.design();
+        }
+
+        /// A new design for the generator, where it has that surface: the generator's own `set_design()`, which
+        /// keeps what its design does not hold, a seed among them. Between calls only.
+        template <typename G                                                                               = Generator,
+                  std::enable_if_t<std::is_same<G, Generator>::value && has_design_surface<G>::value, int> = 0>
+        constexpr void set_design(const typename G::design_type& design) noexcept {
+            m_generator.set_design(design);
         }
 
         /// At rest as the generator is: its own reset, or zero where it rests at zero.
@@ -209,6 +238,21 @@ overlay(const Generator&) -> overlay<generator_traits<Generator>::output_port::c
 
 template <std::size_t Ch, typename Generator, std::size_t Chunk>
 struct is_stage<overlay<Ch, Generator, Chunk>> : std::true_type {};
+
+
+namespace detail {
+
+    /// A chain finds an overlay by its generator's type too.
+    template <std::size_t Ch, typename Generator, std::size_t Chunk>
+    struct holds_a<Generator, overlay<Ch, Generator, Chunk>> : std::true_type {};
+
+    /// And an overlay's controls are found by it.
+    template <std::size_t Ch, typename Generator, std::size_t Chunk>
+    struct entry_key<overlay<Ch, Generator, Chunk>> {
+        using type = Generator;
+    };
+
+} // namespace detail
 
 
 CATENAE_END_NAMESPACE

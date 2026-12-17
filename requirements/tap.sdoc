@@ -48,3 +48,42 @@ THEN: >>>
 ``Ch`` is deduced from the analyzer's port, as ``emit{generator}`` deduces it from its
 generator's.
 <<<
+
+[REQUIREMENT]
+UID: CAT-TAP-005
+TITLE: Found by what it holds
+KIND: Promise
+WHEN: >>>
+A chain holds a ``tap`` with no name over an analyzer of type ``A``, and ``A`` is named by
+``stage<A>()``, ``stage_state<A>(state)``, ``apply_design<A>()`` or ``latency_before<A>()``.
+<<<
+THEN: >>>
+Each finds what the tap's own type, ``tap<Ch, A>``, finds: the same member and the same part of
+a state. ``analyzer()`` reaches the ``A``. A named tap answers to its name and to its own type,
+and not to ``A``. Where another stage of the chain is named ``A``, or a call's control or key of
+``A`` reaches another stage, the lookups by ``A`` are refused and none is preferred
+(CAT-CHAIN-016, CAT-CHAIN-023).
+<<<
+RATIONALE: >>>
+``tap{analyzer}`` deduces a type its caller never wrote; the analyzer's type is the one the
+caller did write.
+<<<
+
+[REQUIREMENT]
+UID: CAT-TAP-006
+TITLE: Its analyzer's design
+KIND: Promise
+WHEN: A ``tap`` holds an analyzer.
+THEN: >>>
+Where the analyzer names a ``design_type``, is made from one, returns it from ``design()`` and
+takes it in a ``set_design()`` that returns nothing, neither able to fail, the tap names that
+``design_type``; is made from one, given as exactly that type and by no conversion, and then
+holds the analyzer its own constructor makes from that design alone; and has a ``design()`` and
+a ``set_design()`` that are the analyzer's, neither able to fail and neither askable of another
+type. Where any part is missing the tap has none of the four: a tap of a meter whose
+``design_type`` is another stage's, the loudness meter's, has none.
+<<<
+RATIONALE: >>>
+So ``apply_design<A>(chain, design)`` is the analyzer's ``set_design(design)``, and the tap has
+one design to change as what it holds has.
+<<<

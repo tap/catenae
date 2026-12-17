@@ -3,7 +3,7 @@
 // A stage asked for through the namespace's function by a type the chain has none of: the
 // member's message.
 // @relation(CAT-CHAIN-020, scope=line)
-// Expect: catenae: stage<T>\(\): this chain has no stage of type T
+// Expect: catenae: stage<T>\(\): this chain has no stage of type T, none named T, and no emit.*that holds a T
 
 #include "catenae/delay.h"
 #include "catenae/gain.h"

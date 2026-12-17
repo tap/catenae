@@ -2,7 +2,7 @@
 //
 // Two stages of a chain with one name: a name is asked for one stage.
 // @relation(CAT-NAMED-002, scope=line)
-// Expect: catenae: stage<T>\(\): this chain has more than one stage of type T
+// Expect: catenae: stage<T>\(\): this chain has more than one stage of type T, named T or holding a T: reach it by
 
 #include "catenae/chain.h"
 #include "catenae/gain.h"

@@ -206,9 +206,27 @@ TITLE: A stage by type
 KIND: Promise
 WHEN: ``stage<T>()`` or ``stage_state<T>(state)`` is called.
 THEN: >>>
-They reach the one stage of type ``T`` and its part of a state, the ones ``stage<I>()`` and
-``stage_state<I>(state)`` reach at its position; in a chain with no stage of type ``T``, or with
-more than one, they do not compile, each with its message.
+They reach the one stage that answers to ``T`` and its part of a state, the ones ``stage<I>()``
+and ``stage_state<I>(state)`` reach at its position. A stage of type ``T`` or named ``T``
+answers; in a chain with neither, an ``emit``, an ``overlay`` or a ``tap`` with no name that
+holds a ``T`` answers. Where none answers they do not compile, "catenae: stage<T>(): this
+chain has no stage of type T, none named T, and no emit, overlay or tap without a name that
+holds a T"; nor where more than one does, "catenae: stage<T>(): this chain has more than one
+stage of type T, named T or holding a T: reach it by position, or give each a name
+(catenae/named.h)". Where one stage is of type ``T`` or named ``T`` and a holder with no name
+holds a ``T``, neither is preferred and they do not compile, "catenae: stage<T>(): T is the
+type or the name of one stage of this chain, and an emit, overlay or tap without a name holds
+a T: give the holder a name (catenae/named.h)". And where a call's control or key of ``T``
+reaches a stage that is not the holder, the holder is not found by what it holds: "catenae:
+stage<T>(): an emit, overlay or tap without a name holds a T, and a control or a key named T
+reaches another stage of this chain: give the holder a name (catenae/named.h)". Each refusal
+is printed alone.
+<<<
+RATIONALE: >>>
+One type is one stage, to a lookup and to a call. Were a name preferred to what a holder
+holds, a name given later beside a holder would take, unseen, the lookups that found the
+holder; refused, the same edit is an error that says its remedy. The rule reads the chain's
+own members, so a chain with no holder of a ``T`` among them is as it was.
 <<<
 
 [REQUIREMENT]
@@ -274,8 +292,9 @@ THEN: >>>
 ``stage<I>(chain)`` and ``stage<T>(chain)`` give the stage ``chain.stage<I>()`` and
 ``chain.stage<T>()`` give, the same object, const from a const chain and in a constant
 expression from a constant one; ``apply_design<I>(chain, design)`` and
-``apply_design<T>(chain, design)`` are that stage's ``set_design(design)``. A ``T`` that no stage
-answers to, or that two do, does not compile, with the member's message.
+``apply_design<T>(chain, design)`` are that stage's ``set_design(design)``: of an ``emit``, an
+``overlay`` or a ``tap`` found by what it holds, the held thing's. A ``T`` that the member
+refuses does not compile, with the member's message.
 <<<
 RATIONALE: >>>
 Where a chain's type depends on a template parameter the member is written
@@ -320,11 +339,23 @@ One message, the first, names what to change; the rest would follow from it.
 UID: CAT-CHAIN-023
 TITLE: The latency before a stage
 KIND: Promise
-WHEN: ``latency_before<T>()`` is called on a chain, ``T`` the type or the name of a stage in it.
+WHEN: ``latency_before<T>()`` is called on a chain.
 THEN: >>>
-It is the latency of the stages ahead of that stage, summed as ``latency()`` is: of the stages
-ahead of the holder that holds it and of those ahead of it inside, through chains, chains of
-their own chunk, ``named`` and ``steady``. A ``T`` no stage answers to does not compile.
+It is the latency of the stages ahead of the stage ``T`` finds, summed as ``latency()`` is: of
+the stages ahead of the holder that holds it and of those ahead of it inside, through chains,
+chains of their own chunk, ``named`` and ``steady``. ``T`` is asked, in order, of the chain's
+direct members of type ``T`` or named ``T``; of the stages with a control that answer to ``T``,
+through every holder that carries one; and of the direct members with no name that hold a
+``T``. A ``T`` none of them answers to does not compile. Nor does a ``T`` that is the type or
+the name of one direct member where another, with no name, holds a ``T``: "catenae:
+latency_before<T>(): T is the type or the name of one stage of this chain, and an emit,
+overlay or tap without a name holds a T: give the holder a name (catenae/named.h)", printed
+alone, by the chain asked or by the chain of a holder it asks.
+<<<
+RATIONALE: >>>
+The three are asked in the order the first two were before a holder answered to what it holds,
+and the stage found is the one ``stage<T>()`` finds or a call's control reaches. What
+``stage<T>()`` refuses for finding a stage two ways, this refuses too.
 <<<
 
 [REQUIREMENT]

@@ -23,6 +23,7 @@
 #include "catenae/biquad_design.h"
 #include "catenae/compressor.h"
 #include "catenae/dynamics_design.h"
+#include "catenae/emit.h"
 #include "catenae/expander.h"
 #include "catenae/fft.h"
 #include "catenae/fft_fir.h"
@@ -32,9 +33,12 @@
 #include "catenae/impulse_train.h"
 #include "catenae/limiter.h"
 #include "catenae/loudness_design.h"
+#include "catenae/loudness_meter.h"
 #include "catenae/made.h"
 #include "catenae/mix.h"
 #include "catenae/noise.h"
+#include "catenae/overlay.h"
+#include "catenae/peak_meter.h"
 #include "catenae/pink_noise.h"
 #include "catenae/ppm_design.h"
 #include "catenae/ppm_meter.h"
@@ -195,6 +199,17 @@ namespace {
                           catenae::svf<double, 1, 4>, catenae::svf<catenae::q31, 1>, catenae::agc<float, 2>,
                           catenae::agc<double, 1, catenae::biquad<double, 1, 2>>, catenae::agc<catenae::q31, 2>>,
                       "the designed stages");
+        // What holds a generator or an analyzer that has the surface has it too, and with part of
+        // one or none, none.
+        static_assert(
+            all_have_the_surface<catenae::emit<1, catenae::tone<float, 1>>, catenae::emit<2, catenae::noise<double, 2>>,
+                                 catenae::overlay<1, catenae::impulse_train<float, 1>>,
+                                 catenae::overlay<1, catenae::pink_noise<float, 1>, 32>,
+                                 catenae::tap<2, catenae::ppm_meter<float, 2, 48>>>,
+            "the holders");
+        static_assert(!has_design_surface<catenae::tap<2, catenae::peak_meter<float, 2, 48>>>::value
+                          && !has_design_surface<catenae::tap<2, catenae::loudness_meter<float, 2, 480, 10>>>::value,
+                      "a tap of a meter with no design of its own to change");
         // One piece of generic code moves a parameter of any of them.
         catenae::gain<float, 2> fader{1.0f, 96};
         catenae::tone<float, 1> pilot{0.25, 0.5f};

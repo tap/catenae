@@ -548,6 +548,16 @@ writing each size, and its section `capi/slapback.cpp`, the slapback and the del
 read made from frames (CAT-CAPI-009); the bridge's `reset` takes the caller's own array for a
 backing. The notebook `notebooks/slapback.ipynb` measures the reads' responses and the fade's comb
 on the stage; the guide's page, A line the caller owns, follows Ducking and de-essing.
+Its fourth part is written too: fixed point, by the design's section 5 and the maintainer's choices
+of 2026-12-17 (M26 to M29). In q15, q31 and Q4.27 a spec's `fraction` is a `std::uint32_t`
+counting 2^-32 frames and the designer works in integers alone; the weights are Q1.30, the largest
+adjusted so they sum to 1 exactly; a read's products are summed exactly in an `int64`, faded there
+with the gain `floor(k 2^32 / L)`, carried by quotient and remainder, and rounded once, half up,
+and saturated. Its battery is `tests/test_delay_line_fixed.cpp` in `catenae_tests_delay_line`, bit
+for bit against a model written again from the requirements, its floors against `double` 0.5001,
+6 and 1 of the last bit (CAT-DELAY-LINE-024 to 028); the model the choices were measured on is
+`docs/sketches/delay_line_fixed/model.py`, throwaway evidence. Its ratchet rows are
+`delay_line_hermite_*_q31`, `_q15` and `callmax_design_delay_line_q31`.
 **CD**, a feedback delay (D68, decided on 2026-12-16), follows CL: `feedback_delay<S, Ch, Read,
 Loop, Chunk, Control>`, a delay whose line is a backing, whose repeats return through a stage the
 caller names (its default `dc_blocker`), and whose read point glides to a new time, so the pitch

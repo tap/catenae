@@ -737,10 +737,12 @@ class delay_line : public one_to_one {
         }
     }
 
-    /// The oldest frame read `r` takes with the frame just written at `w`.
-    static CATENAE_ALWAYS_INLINE std::uint32_t oldest(const state& st, const read_type& r, std::uint32_t w) noexcept {
+    /// The oldest frame read `r` takes with the frame just written at `w`, in a line of `length`
+    /// frames: the caller's copy of it, which the frame's writes do not make the compiler load again.
+    static CATENAE_ALWAYS_INLINE std::uint32_t oldest(std::uint32_t length, const read_type& r,
+                                                      std::uint32_t w) noexcept {
         const std::uint32_t back = r.frames + k_lead;
-        return w >= back ? w - back : w + (st.length - back);
+        return w >= back ? w - back : w + (length - back);
     }
 
     /// Read `r` of channel `c` with the frame just written at `w`: in fixed point its exact sum in
@@ -748,7 +750,7 @@ class delay_line : public one_to_one {
     static CATENAE_ALWAYS_INLINE acc_type read_at(const state& st, const read_type& r, std::uint32_t w,
                                                   std::size_t c) noexcept {
         const std::uint32_t length = st.length;
-        std::uint32_t       b      = oldest(st, r, w);
+        std::uint32_t       b      = oldest(length, r, w);
         const value_type*   x      = st.line;
         if constexpr (k_taps == 1u) {
             if constexpr (k_fixed) {
@@ -791,7 +793,7 @@ class delay_line : public one_to_one {
             const std::uint32_t w = write_frame(st, in + (f * Ch));
             for (std::size_t c = 0; c < Ch; ++c) {
                 if constexpr (k_fixed && k_taps == 1u) {
-                    out[(f * Ch) + c] = st.line[(oldest(st, r, w) * Ch) + c]; // a copy
+                    out[(f * Ch) + c] = st.line[(oldest(st.length, r, w) * Ch) + c]; // a copy
                 }
                 else {
                     out[(f * Ch) + c] = output(read_at(st, r, w, c));

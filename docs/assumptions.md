@@ -7,7 +7,7 @@ level (PLAN.md section 8). An identifier is never reused.
 
 | Assumption | What the integrator ensures | Checked |
 |---|---|---|
-| AOU-001 | One thread per side of a junction or a mailbox. | no |
+| AOU-001 | One thread per side of a junction, a mailbox or a queue. On one core an interrupt counts as a thread, and runs whole between two of the other side's instructions where it preempts them. | no |
 | AOU-002 | A state is reset before its first `process`, and afterwards only between calls, on the thread that runs the chain. | at audit, `check::state_not_reset` (from C1) |
 | AOU-003 | A workspace is used by one thread at a time. | no |
 | AOU-004 | A posted value owns what it refers to. | where its type says it holds a view (`holds_view`): a mailbox of it does not compile (CAT-MAILBOX-004) |

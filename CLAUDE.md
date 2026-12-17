@@ -496,6 +496,28 @@ count after `written` and then each control (status 11, `CATENAE_C_KEY_LENGTH`),
 de-esser with its filter and without; the guide's page, A key, follows A filter an LFO sweeps
 (K29), and the Leveling page says the `detect` form. The probe set `key` with
 `link_gate.KeyImageHasNoSoftwareDouble`, its ceilings Bench run 49667298123's.
+The MIDI queue, which carries Universal MIDI Packets from a UART or any other source to the
+thread that runs a chain, each applied at an exact frame, is designed in `docs/design/midi.md`:
+the maintainer's M1 to M21 of 2026-12-16, over a throwaway sketch (`docs/sketches/midi/`: the
+queue, the frame clock, the parser, the translation into the MIDI 2.0 protocol and the helper
+`play`, their checks, a mutation runner, the counts on four cores and a UART's receive interrupt
+under QEMU). It was audited the same day (`docs/audits/2026-12-16-midi-design.md`, 12 major
+findings among 50; the lead's checks are `docs/sketches/midi/audit/`, over the sketch as audited),
+he took the record's eight choices as recommended (M22 to M29), and the design and its sketch are
+revised by them (`docs/audits/2026-12-16-midi-design-response.md`). He decided it the same day:
+it is D69, *The MIDI queue*, numbered when it lands (D66 to D68 are main's),
+its four pull requests in CC's row after the key's, the queue first.
+Its first part is written: the queue. `queue<T, Capacity>` (`catenae/queue.h`) carries every item,
+in order, from one thread to one other, a push into a full queue dropping its item and counting it;
+it is a configuration, empty, and a state, a ring and three 32-bit words empty when all zero, its
+item trivially copyable and trivially default constructible and holding no view, its capacity a
+power of two at most 2^31. Its contract page is `docs/contracts/queue.md` (`PLAN.md` 6.5), its
+requirements `requirements/queue.sdoc` (CAT-QUEUE-003 its memory orders, Lamport's argument); its
+battery an image of its own, `catenae_tests_midi` (`tests/test_queue.cpp`, a million items between
+two threads, each weakened order caught by the thread sanitizer), with the timer interrupt's
+bare-metal test pushing into one too and four compile-fail cases (`queue_*`); its ratchet row
+`queue_push_take` (`bench/icount/queue_main.cpp`). The rule reads "a junction, a mailbox, or a
+queue" until the frame clock's part adds "and its frame clock".
 **CL**, storage the caller supplies (D67, decided on 2026-12-16), answers T5: a *backing*, storage the
 caller supplies for one state, which the state views, bound at the chain's reset by
 `backing<Stage>(values)`, and its first user `delay_line<S, Ch, Read>`, a delay whose time and
@@ -1143,7 +1165,7 @@ read as catenae's, and `icount.py` gates the prefix it is given. The dynamics' t
   `output_quantum`); nothing is inferred from a missing member (D35, D10).
 - Run-time checks exist only where a caller's buffers enter (the *boundary* level, always
   on); the library's own promises are checked at the *audit* level, a build option (D27).
-- Two threads meet only through a junction or a mailbox, one thread per side (D19, D44).
+- Two threads meet only through a junction, a mailbox, or a queue, one thread per side (D19, D44, D69).
 - `float` is the default profile and accumulates in `float`; `double` is the golden model;
   fixed point is a tag over raw integers. A stage is `<name><S, ...>`, the sample type first
   and always written; no name stands for a format (D24, D36, D29).
@@ -1352,9 +1374,9 @@ asynchronous converter's banks, `src/async_bank_*.cpp`, `tablegen.AsyncBanksAreT
 junction, mailbox and analyzer contract pages, the glossary, the card and requirement conventions),
 `requirements/` the StrictDoc documents of the requirements, `docs/design/` the design documents
 a stage is written from (`svf.md`, `fft_lengths.md`; `control.md`, D61's, its first part built;
-`oscillator.md`, its fourth step's, D62's; `key.md`, the key's, D65's; `breakout.md`, CB's plan;
-`caller_storage.md`, D67's; `feedback_delay.md`, D68's; `cancellers.md`, D70's, every part built; and
-`joint_update.md`, its coupled core's, built),
+`oscillator.md`, its fourth step's, D62's; `key.md`, the key's, D65's; `midi.md`, the MIDI queue's, D69's;
+`breakout.md`, CB's plan; `caller_storage.md`, D67's; `feedback_delay.md`, D68's; `cancellers.md`, D70's,
+every part built; and `joint_update.md`, its coupled core's, built),
 `docs/assumptions.md` (AOU-nnn) and `docs/deviations.md` (DEV-nnn); `.github/workflows/` CI
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).
 `docs/sketches/config-state/` is still throwaway evidence for the plan: none of the above

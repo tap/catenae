@@ -1554,6 +1554,7 @@ ctest --test-dir build-size -L link_gate
 | `baselines.json`: `canceller_speech_f32` and `canceller_lpc_f32`, every key | Bench run [49922167558](https://github.com/tap/catenae/actions/runs/49922167558) at `12756f0`, 2026-12-16 (`workflow_dispatch` on `ccr-9a58574d-i0s8qp`): its `measured-<key>.json` artifacts, the counts copied. The prewhitened canceller's first counts, the pitch search by transform's; each checksum one on every key but the M55, whose are its own. Every other count within the tolerance of its record, the records kept, every figure within its ceiling, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key. Bench run [49896289411](https://github.com/tap/catenae/actions/runs/49896289411) at `afd4027`, which brought the scenarios, counted them over the direct search they replace and failed on their want of a record alone; its counts are the section's "before" |
 | `baselines.json`: the cancellers' 17 scenarios, `canceller_echo_48k_f32` to `feedback_loop_64_f32`, every key | Bench run [49956456973](https://github.com/tap/catenae/actions/runs/49956456973) at `2e1923c`, 2026-12-17 (`workflow_dispatch` on `ccr-9a58574d-i0s8qp`): its `measured-<key>.json` artifacts, the counts copied, and `hexagon`'s from its job's log, the job having passed the limit of 45 minutes while it built the probes, before it uploaded them. Every other count within the tolerance of its record, the records kept, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key with the probe sets `canceller`, `echo` and `feedback`, which have no ceilings yet; on `m4-softfp` the canceller's probe painted 920 B under a static bound of 912, its two calls under one figure and the bound's root the first's alone, so the call by the coupled core became a figure of its own |
 | `ceilings.json`: the probe sets `canceller`, `echo` and `feedback`, every key but `host` | Bench run [49963432980](https://github.com/tap/catenae/actions/runs/49963432980) at `101b1ba`, 2026-12-17 (`workflow_dispatch` on `ccr-9a58574d-i0s8qp`): its `ceilings-measured-<key>.json` artifacts, the ceilings computed by `scripts/ceilings.py`'s rule. The three probes' first figures, which failed that run's gate for want of a ceiling and nothing else: the canceller's designer and its three cores, the call by the coupled core a figure of its own, `process_coupled` (on `m4-softfp` its painted stack 920 B under a static bound of 936, and `process`'s 896 under 912); the example's echo path; and its guarded loop with the soundcheck's events. Figures of other probe sets that differed from their records, by 64 B at most on the Arm keys and by 160 B at most on `hexagon` (its `svf_float_designer` `image.text`, 27,092 to 26,932 B), all stood within their ceilings and keep their records. The cancellers' 17 scenarios counted their records exactly on every key, every other count within the tolerance of its record, the records kept, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.CancellerImageHasNoSoftwareDouble`, `link_gate.EchoImageHasNoSoftwareDouble` and `link_gate.FeedbackImageHasNoSoftwareDouble` among its tests. `hexagon` took 43 minutes, under `bench.yml`'s limit of 90. The commits after it change the notebooks, the guide and the records, nothing the probes build |
+| `baselines.json`: `queue_push_take`, every key | Bench run [49922774191](https://github.com/tap/catenae/actions/runs/49922774191) at `85fb6b2`, 2026-12-16 (`workflow_dispatch` on `cc-queue`): its `measured-<key>.json` artifacts, the counts copied. The queue's first figures. Every other count and checksum equal on every key to Bench run [49901763417](https://github.com/tap/catenae/actions/runs/49901763417)'s at `main`'s `66bfcfc`, the same day, so the queue costs nothing where it is not built. Each key's gate failed for want of this row's baseline alone; every key counted C++20 and C++23 equal to C++17, the ceilings held, and the link-stage gate passed on each Arm key |
 
 That run's toolchains, from its "Toolchain versions" steps: `arm-none-eabi-gcc` 13.2.1
 (Ubuntu's `gcc-arm-none-eabi` 15:13.2.rel1-2) and `qemu-system-arm` 8.2.2 for the Arm keys;
@@ -2534,6 +2535,28 @@ time and faded to. On the M33 its state is 112 bytes, its call takes 216 bytes o
 and 172 painted, and its code is 2,228 bytes for the call, 374 for the reset and 488 for the
 design. The link-stage gate finds no software `double` in the image on any Arm key
 (`link_gate.DelayLineImageHasNoSoftwareDouble`).
+
+### The queue
+
+`queue_push_take` runs 1000 rounds through a `queue<slot, 32>` whose item is a MIDI queue's slot,
+four words and a stamp, 20 bytes (`bench/icount/queue_main.cpp`): each round pushes 16 items and
+then takes every item the queue holds, and every 50th pushes 40, so that the queue fills and drops
+8. That is 16,480 pushes, 160 of them dropped, and 16,320 items taken, each folded into a checksum,
+`f682684070c84c89` on every key, with the count of drops at the end. From Bench run
+[49922774191](https://github.com/tap/catenae/actions/runs/49922774191).
+
+| Key | `queue_push_take` | A push, its take and its fold |
+|---|--:|--:|
+| `m4-softfp` | 1,455,231 | 88.3 |
+| `m4f` | 1,455,242 | 88.3 |
+| `m33` | 1,387,326 | 84.2 |
+| `m55` | 1,390,652 | 84.4 |
+| `hexagon` | 608,173 packets | 36.9 packets |
+| `host` | 1,116,033 | 67.7 |
+
+The last column is the count over the pushes: the item's making and the checksum's fold, eight
+bytes through FNV-1a, are most of it. The soft-float M4 counts what the M4F does within 11
+instructions a run, the queue being integers alone.
 
 ### The FFT FIR
 

@@ -62,7 +62,7 @@ Its span is 0, 1 or 2 frames for a truncated, linear or Hermite read and its lea
 or ``Chunk + 1`` for Hermite; its glide's decay is 1 - 2a, a = 1 - exp(-6.638352067993813 / G),
 within two of the format's epsilon, and its pull a^2 within 2a epsilon and four of its own
 roundings, rounded so that (1 - decay)^2 - 4 pull is not negative, both 0 for G = 0; its repeats
-are ceil(log(1e-6 (1 - |feedback|)) / log |feedback|), 0 at a feedback of 0; its gains at rest are
+are ceil(log(1e-6 (1 - \|feedback\|)) / log \|feedback\|), 0 at a feedback of 0; its gains at rest are
 c(mix) and c(1 - mix), 1 and 0 exactly at the mix's ends; its inverse ramp 1 / ``ramp_frames``, or 0.
 <<<
 

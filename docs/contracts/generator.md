@@ -69,14 +69,34 @@ neither has a `controls` member or a second form.
 | `emit<Ch, Generator>` | The generator's frames, one for each frame that arrives. The input is counted and never read: it is the generator's clock. |
 | `overlay<Ch, Generator, Chunk>` | The input plus the generator's frames: a pilot tone, a noise floor, a test signal under a programme. Saturating in a fixed format. Each chunk of its workspace is given its part of every control. |
 
-At the call a control is named by the stage that holds the generator, by its type or by a name
-on it, `named` and `emit` being stages:
+At the call a control is named by the generator's own type, which finds the `emit` or the
+`overlay` that holds it (@reqref{CAT-EMIT-005}, @reqref{CAT-OVERLAY-005}):
 
 ```cpp
-constexpr auto voice = chain(name<lead>(emit{generator}));
+constexpr auto voice = chain(emit{generator_t{}});
 
-voice.process(memory, buffer, buffer, control<lead, unit::level>(levels));
+voice.process(memory, buffer, buffer, control<generator_t, unit::level>(levels));
 ```
+
+`voice.stage<generator_t>()` is that `emit`, whose `generator()` is the generator, and
+`stage_state<generator_t>(state)` its state; the holder's own type, `emit<Ch, generator_t>`,
+finds the same stage. A name hides what its stage holds: `name<lead>(emit{generator})` answers
+to `lead` and not to the generator's type, which is how two voices of one generator type are
+told apart, `control<lead, unit::level>(levels)` driving the one. Two holders with no name over
+one generator type that takes a control do not form a chain, nor does such a holder beside a
+controlled stage named by its generator's type (@reqref{CAT-CONTROL-004}): one of the two is
+given a name. Among a chain's members a stage of that type or of that name comes first, so a
+holder is found by what it holds only where the chain has neither (@reqref{CAT-CHAIN-016}).
+
+A holder has its generator's design, whole or not at all (@reqref{CAT-EMIT-006},
+@reqref{CAT-OVERLAY-006}). Where the generator names a `design_type`, is made from one, returns
+it from `design()` and takes it in a `set_design()` that returns nothing, neither able to fail,
+the holder names that `design_type` and has the two members, which are the generator's, so
+`apply_design<generator_t>(chain, design)` gives the generator a design. It is made from one
+too, `emit<2, tone<float, 2>>{design}`, the design given as its own type and by no conversion,
+and then holds the generator that design alone makes: a `noise` or a `pink_noise` at its
+default seed, where `set_design()` keeps the seed a generator has. A generator with part of the
+surface, or none, gives its holder none of it.
 
 A chain that an `emit` heads has nothing ahead of it, so the rule of where a control may enter
 holds there by having nothing to check.

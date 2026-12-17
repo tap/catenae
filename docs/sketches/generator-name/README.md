@@ -4,8 +4,10 @@
 
 **Status: throwaway evidence for `docs/design/generator_name.md`, written 2026-12-17 against the
 library at `b81cc52` and revised the same day by the maintainer's answers and two reviews
-(`docs/audits/2026-12-17-generator-name-design.md`). No library file changed, and nothing is
-copied from it unread.** It asks whether a control, or `stage<T>()`, that names the type of what
+(`docs/audits/2026-12-17-generator-name-design.md`). The design was decided that day and the
+change is in the library since, written from the patch here with its cards, requirements and
+tests; the sketch stays as the evidence the note and the record cite, and its commands apply
+the patch to the library as it was before, at `a88d238`.** It asks whether a control, or `stage<T>()`, that names the type of what
 an `emit`, an `overlay` or a `tap` holds can find that holder, what that costs, and what it
 refuses.
 
@@ -24,8 +26,9 @@ refuses.
 GCC 13.3.0, Clang 18 and CMake 3.28.3 on x86-64 Linux.
 
 ```sh
-# A checkout with the patch applied.
-git worktree add --detach /tmp/generator-name HEAD
+# A checkout with the patch applied, and one of the library as it was.
+git worktree add --detach /tmp/generator-name a88d238
+git worktree add --detach /tmp/generator-before a88d238
 git -C /tmp/generator-name apply "$PWD/docs/sketches/generator-name/generator_name.patch"
 
 # The checks: nine lines of "ok" and "0 failed"; the pairs; the constructors picked.
@@ -38,10 +41,10 @@ build-generator-name/design_conversion
 
 # The refusals, with the change and as the library is (the build holds the generated config.h).
 docs/sketches/generator-name/refusals.sh /tmp/generator-name build-generator-name
-docs/sketches/generator-name/refusals.sh . build-generator-name
+docs/sketches/generator-name/refusals.sh /tmp/generator-before build-generator-name
 
 # The 42 shapes, each with the change and as the library is.
-docs/sketches/generator-name/shapes.sh /tmp/generator-name . build-generator-name
+docs/sketches/generator-name/shapes.sh /tmp/generator-name /tmp/generator-before build-generator-name
 
 # Clang, at each standard: no error.
 for std in 17 20 23; do

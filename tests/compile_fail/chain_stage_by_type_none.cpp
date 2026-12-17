@@ -2,7 +2,7 @@
 //
 // A stage asked for by a type the chain has none of.
 // @relation(CAT-CHAIN-016, scope=line)
-// Expect: catenae: stage<T>\(\): this chain has no stage of type T
+// Expect: catenae: stage<T>\(\): this chain has no stage of type T, none named T, and no emit.*that holds a T
 
 #include "catenae/delay.h"
 #include "catenae/gain.h"

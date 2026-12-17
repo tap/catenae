@@ -2,16 +2,16 @@
 
 # A generator's type names what holds it: a design note
 
-**Status: a draft of 2026-12-17 over a sketch of the same day, revised the same day by the
-maintainer's answers to it (section 1) and by two reviewers' findings, the second a reader of
-the revision alone (`docs/audits/2026-12-17-generator-name-design.md`: 4 major among 9, then 2
-among 8, each answered there). Not yet decided: section 8 lists what the revisions decided that
-no answer covers, for the maintainer to keep or strike.** `PLAN.md`'s *Getting started* chose
+**Status: decided by the maintainer on 2026-12-17. A draft of that day over a sketch of the
+same day, it was revised by his answers to it (section 1) and by two reviewers' findings, the
+second a reader of the revision alone (`docs/audits/2026-12-17-generator-name-design.md`: 4
+major among 9, then 2 among 8, each answered there); he then kept every row of section 8, what
+the revisions decided that no answer covered, and decided the design.** `PLAN.md`'s *Getting
+started* chose
 that a control, or `stage<T>()`, that names a generator's type finds the `emit` or `overlay`
 that holds it, "by a short design of its own first, since it changes D61's rule of which stage
-a control names". This is that design. The decision it belongs to is that row of `PLAN.md`;
-D61's row and the pages it amends keep their words until the pull request that changes the
-headers.
+a control names". This is that design. The decision it belongs to is that row of `PLAN.md`,
+and the change is written as section 7 lists it.
 
 It is written over the library at `b81cc52`. Each fact comes from a throwaway sketch,
 `docs/sketches/generator-name/`, whose `README.md` gives every command in full. A name in
@@ -37,7 +37,8 @@ ways; (`clash_pairs`) and (`design_conversion`) are that reviewer's programs, bu
 | N8 | Every chain that compiles today in which one type would find two controlled stages is refused, the review having found N5's to be one kind among several (section 5, rows 1, 9, 11 and 12). A fifth kind he accepted, in `latency_before<T>()`, is no longer refused: by R9 its answer does not move. |
 
 He asked for one reviewer before deciding, then for a second reader of the revision, and for
-the change to be written on the branch once the note is settled.
+the change to be written on the branch once the note is settled. With the second review
+answered he kept section 8's rows, R2 to R10, each as written, and decided the design.
 
 ## 2. What stood in the way
 
@@ -281,7 +282,7 @@ with their cards. It brings:
   its message); CAT-NAMED-002 and CAT-NAMED-004 (a
   name hides the held type); CAT-STAGE-014's WHEN, which speaks of a stage or a generator and
   gains a holder of one.
-- **Tests.** In `tests/test_generator_controls.cpp` and the analyzers' image, `host_check`'s
+- **Tests.** In `tests/test_held_type.cpp`, in the control contract's image, `host_check`'s
   facts, written for the battery; `tests/test_designs.cpp` gains the three holders in its rows
   of what has a design's surface, and holders of things with part of one (no `set_design()`, a
   `design()` of another type, one that can fail) that have none; the second review's shapes
@@ -306,7 +307,7 @@ does; the pull request's Bench run is the proof.
 
 ## 8. What the revisions decided that no answer covers
 
-Each is in the patch. The maintainer keeps or strikes each.
+Each is in the patch. The maintainer kept each, as written, on 2026-12-17.
 
 | | Decided | Why |
 |---|---|---|

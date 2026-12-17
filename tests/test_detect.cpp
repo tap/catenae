@@ -23,6 +23,7 @@
 #include "catenae/biquad.h"
 #include "catenae/chain.h"
 #include "catenae/compressor.h"
+#include "catenae/convert.h"
 #include "catenae/delay.h"
 #include "catenae/detect.h"
 #include "catenae/expander.h"
@@ -394,7 +395,7 @@ namespace {
         // The copy is convert's bits.
         for (const std::int32_t x : {0, 7, 8, -8, -9, 1000003, -1000003, 2147483647, -2147483647 - 1}) {
             EXPECT_EQ(catenae::detail::detect_copy<catenae::q31>(x),
-                      (catenae::detail::converter<catenae::q31, catenae::q4_27>{}(x)));
+                      (catenae::convert<catenae::q31, catenae::q4_27, 1>::value(x)));
         }
         // Through the stage: a filter that changes nothing moves q31's output, and the detector
         // stays within the bound's reduction wherever the level is at or above -100 dBFS.

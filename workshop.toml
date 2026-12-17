@@ -1,0 +1,23 @@
+# Copyright 2026 Timothy Place
+#
+# What catenae's workshop reads of this tree: the names its source checks are written in. A
+# second tree, a library written on catenae, holds a file of its own at its root and is checked
+# by the same scripts (docs/design/breakout.md, E16). The workshop is catenae's, promised to no
+# one.
+
+[headers]
+guard_prefix = "CATENAE_"                # check_guards.py: CATENAE_<PATH>_<FILE>_H,
+include_dir = "include/catenae"          # its path taken under this directory
+umbrella = "include/catenae/catenae.h"   # check_umbrella.py: every header of include_dir, once
+namespace_prefix = "CATENAE_"            # check_layout.py: CATENAE_BEGIN_NAMESPACE and the like
+
+[public_surface]
+# check_detail.py: the code held to catenae's public surface, and the guide's pages.
+dirs = ["examples", "bench", "trial", "tests/consumer"]
+guide = "guide/src"
+
+[requirements]
+# check_requirements.py: the prefix of this tree's own requirements (CAT-<AREA>-<nnn>). A tree
+# whose tests also cite another's lists each prefix and the checkout that declares it:
+#   cited = [{ prefix = "CAT", checkout = "../catenae" }]
+prefix = "CAT"

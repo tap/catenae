@@ -16,7 +16,9 @@
              namespace and before the one that closes it; other declarations there are one
              blank line apart at most
 
-A raw string literal is never changed: what a generator writes is its own text.
+The namespace macros are named by the tree's workshop.toml (CATENAE_BEGIN_NAMESPACE and the
+like, under its prefix CATENAE_). A raw string literal is never changed: what a generator writes
+is its own text.
 """
 import argparse
 import difflib
@@ -32,7 +34,14 @@ COPYRIGHT = "// Copyright 2026 Timothy Place"
 RAW_OPEN = re.compile(r'R"([A-Za-z_]*)\(')
 NAMESPACE_OPEN = re.compile(r"^\s*(inline\s+)?namespace(\s+[\w:]+)?\s*\{$")
 NAMESPACE_CLOSE = re.compile(r"^\s*\}\s*// namespace\b")
-MARKER = re.compile(r'^(CATENAE_(BEGIN|END)(_[A-Z]+)?_NAMESPACE|extern "C" \{)$')
+
+
+def marker(prefix: str) -> re.Pattern:
+    """A namespace macro of the tree's prefix, or extern "C"'s opening."""
+    return re.compile(rf'^({re.escape(prefix)}(BEGIN|END)(_[A-Z]+)?_NAMESPACE|extern "C" \{{)$')
+
+
+MARKER = marker(common.Tree(common.REPO).namespace_prefix)  # catenae's, until main() reads the tree's
 ACCESS = ("public:", "protected:", "private:")
 
 
@@ -265,6 +274,8 @@ def main() -> int:
     ap.add_argument("--fix", action="store_true", help="rewrite each file to the layout")
     args = ap.parse_args()
     root = args.root.resolve()
+    global MARKER
+    MARKER = marker(common.Tree(root).namespace_prefix)
     files = common.source_files(root, dirs=LAYOUT_DIRS, suffixes=(".h", ".cpp"))
     failures, rewritten = [], 0
     for path in files:

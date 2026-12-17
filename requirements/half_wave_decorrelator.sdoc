@@ -24,8 +24,8 @@ TITLE: The nonlinearity
 KIND: Promise
 WHEN: A sample x of channel c passes a ``half_wave_decorrelator<S, Ch>`` whose design's factor is a.
 THEN: >>>
-It is x + h (x + |x|) where c is even and x + h (x - |x|) where c is odd, h = a / 2 formed once
-from the design and each operation of the expression rounded once in S, |x| the sign bit cleared:
+It is x + h (x + \|x\|) where c is even and x + h (x - \|x\|) where c is odd, h = a / 2 formed once
+from the design and each operation of the expression rounded once in S, \|x\| the sign bit cleared:
 at a = 0.5 in ``float`` the battery's own ``x + 0.25f * (x + std::fabs(x))``, bit for bit. A zero of
 either sign gives a zero, and a = 0 passes x.
 <<<
@@ -108,8 +108,8 @@ WHEN: >>>
 A signal runs through a decorrelator of factor a; or a sample is not a number, or an infinity.
 <<<
 THEN: >>>
-The added part's mean is a / 2 of the mean of x + |x| on an even channel and of x - |x| on an odd, so
-on a signal of zero mean a / 2 of the mean of |x| and its opposite. A sample not a number stays one;
+The added part's mean is a / 2 of the mean of x + \|x\| on an even channel and of x - \|x\| on an odd, so
+on a signal of zero mean a / 2 of the mean of \|x\| and its opposite. A sample not a number stays one;
 an infinity through its own sign's half-wave keeps its sign, and through the other's is not a number,
 the infinity less itself.
 <<<

@@ -445,6 +445,7 @@ catenae_add_gtest_executable(catenae_tests_feedback
         support/catenae_test/check_trap.cpp
         support/catenae_test/floating_point.cpp
         test_canceller_decorrelation.cpp
+        test_feedback_example.cpp
         test_feedback_feeds.cpp
         test_feedback_loop.cpp
         test_frequency_shifter.cpp
@@ -453,7 +454,7 @@ catenae_add_gtest_executable(catenae_tests_feedback
         test_howl_guard_loop.cpp
         test_howl_guard_statistics.cpp
         test_reverb_plate.cpp)
-target_include_directories(catenae_tests_feedback PRIVATE support fixtures)
+target_include_directories(catenae_tests_feedback PRIVATE support fixtures ../examples)
 
 # The residual suppressor behind the canceller: its stage, its design, MuTap's two lines and its
 # guard. An image of its own.
@@ -461,6 +462,7 @@ catenae_add_gtest_executable(catenae_tests_suppressor
     SOURCES
         support/catenae_test/check_trap.cpp
         support/catenae_test/floating_point.cpp
+        test_echo_example.cpp
         test_g168.cpp
         test_itu_doubletalk.cpp
         test_itu_dynamics.cpp
@@ -470,7 +472,7 @@ catenae_add_gtest_executable(catenae_tests_suppressor
         test_residual_suppressor.cpp
         test_residual_suppressor_design.cpp
         test_suppressor_chain.cpp)
-target_include_directories(catenae_tests_suppressor PRIVATE support fixtures)
+target_include_directories(catenae_tests_suppressor PRIVATE support fixtures ../examples)
 
 # The cancellers' claims (CATENAE_BUILD_CLAIMS, the claims job alone): each a median over seed sets,
 # or an ITU or G.168 row at 48 and 16 kHz, built from the same sources as the canaries with

@@ -345,6 +345,22 @@ endforeach()
 catenae_add_icount(canceller_speech_f32 icount/canceller_main.cpp DEFINITIONS CATENAE_CANCELLER_KIND=0)
 catenae_add_icount(canceller_lpc_f32 icount/canceller_main.cpp DEFINITIONS CATENAE_CANCELLER_KIND=1)
 
+# The cancellers (D66, docs/design/cancellers.md 12.9): the echo side's canceller, suppressor and
+# chain at 48 and 16 kHz, the NLMS and coupled cores, and the feedback canceller on the speech cascade
+# and the warped predictor, its detector and its guard at hops of 256 and 64, and the loop, each design
+# a constant of examples/echo_tables.h or examples/feedback_tables.h.
+foreach(_kind IN ITEMS canceller_echo_48k_f32:0 canceller_echo_16k_f32:1 canceller_nlms_48k_f32:2
+                       canceller_coupled_48k_f32:3 suppressor_48k_f32:4 suppressor_16k_f32:5 echo_chain_48k_f32:6
+                       echo_chain_16k_f32:7 afc_speech_256_f32:8 afc_speech_64_f32:9 afc_warped_256_f32:10
+                       afc_warped_64_f32:11 howl_detector_256_f32:12 howl_detector_64_f32:13 afc_guard_256_f32:14
+                       afc_guard_64_f32:15 feedback_loop_64_f32:16)
+    string(REPLACE ":" ";" _parts "${_kind}")
+    list(GET _parts 0 _kname)
+    list(GET _parts 1 _kid)
+    catenae_add_icount(${_kname} icount/cancellers_main.cpp DEFINITIONS CATENAE_CANCELLERS_KIND=${_kid})
+    target_include_directories(catenae_icount_${_kname} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
+endforeach()
+
 # The oscillator (D62): each shape free, under a frequency control and synced to a phasor, at 440
 # and 7040 Hz of 48 kHz, stereo in float; and the saw at twice the rate into down2.
 set(_catenae_oscillator_kinds)
@@ -551,9 +567,12 @@ catenae_add_probe(svf_float_designer probe/svf_float_designer_probe.cpp)
 # through a mailbox and ramped to: the gate's image of the audio path, with no designer.
 catenae_add_probe(svf probe/svf_probe.cpp)
 # CX's: the canceller's designer, which works in float, and the stage running what it made, by
-# either core. The gate's image alone until the canceller's ratchet and ceilings are recorded (its
-# design's 12.9).
+# each core.
 catenae_add_probe(canceller probe/canceller_probe.cpp)
+# And the two sides' audio paths from the examples' tables: the echo side's canceller and
+# suppressor at 16 kHz, and the feedback side's guarded canceller in a loop with its soundcheck.
+catenae_add_probe(echo probe/echo_probe.cpp)
+catenae_add_probe(feedback probe/feedback_probe.cpp)
 # CC's: a tone made a control of octaves by gain and offset and taken to a frequency, in float.
 catenae_add_probe(octaves probe/octaves_probe.cpp)
 # And the filter whose cutoff is that control, examples/lfo_sweep.h's from its table.
@@ -561,7 +580,8 @@ catenae_add_probe(svf_control probe/svf_control_probe.cpp)
 # D62's: a voice, a synced saw under a frequency control from a phasor, and a free pulse, in
 # float, their designs constants.
 catenae_add_probe(oscillator probe/oscillator_probe.cpp)
-foreach(_probe IN ITEMS rational iir bridge iir_thirdband svf_float_designer svf svf_control canceller)
+foreach(_probe IN ITEMS rational iir bridge iir_thirdband svf_float_designer svf svf_control canceller echo
+                       feedback)
     target_include_directories(catenae_probe_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
     target_include_directories(catenae_stack_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
     target_link_libraries(catenae_probe_${_probe} PRIVATE catenae::trap_handler) # as the workloads above
@@ -677,6 +697,12 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
     add_test(NAME link_gate.CancellerImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_canceller>)
+    add_test(NAME link_gate.EchoImageHasNoSoftwareDouble
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
+                     $<TARGET_FILE:catenae_probe_echo>)
+    add_test(NAME link_gate.FeedbackImageHasNoSoftwareDouble
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
+                     $<TARGET_FILE:catenae_probe_feedback>)
     add_test(NAME link_gate.OctavesImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_octaves>)

@@ -5,7 +5,7 @@
 The one glossary (PLAN.md section 11.2, rule 6). Every page uses these words in these senses,
 and the guide prints the same rows. The contracts the words belong to are @ref stage_contract,
 @ref chain_contract, @ref control_contract, @ref generator_contract, @ref analyzer_contract,
-@ref junction_contract and @ref mailbox_contract.
+@ref junction_contract, @ref mailbox_contract and @ref queue_contract.
 
 <!-- ANCHOR: words -->
 ## A signal
@@ -92,6 +92,7 @@ and the guide prints the same rows. The contracts the words belong to are @ref s
 | **holder** | A stage that holds other stages and runs them: a chain, `steady`, `parallel`, `planar_section`, `oversample`, `named`, `emit` and `overlay` of a generator, an `agc` of its weighting. A holder that *carries* a control, a key or a backing publishes those of what it holds; one that does not refuses a stage with one. |
 | **junction** | Where two call sites meet, one thread each side, their clocks shared or independent. |
 | **mailbox** | A value carried from one thread to another, the latest replacing the last (D44). |
+| **queue** | Every item carried, in order, from one thread to another, an item that arrives when it is full dropped and counted (D69). |
 
 ## The transform domain
 

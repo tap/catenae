@@ -3,7 +3,7 @@
 """The requirements trace (PLAN.md sections 8 and 11.2): every requirement is cited by a test,
 and every test cites one.
 
-    scripts/check_requirements.py [--root DIR] [--trace FILE]
+    scripts/check_requirements.py [--root DIR] [--checkout PREFIX=DIR] [--trace FILE]
     scripts/check_requirements.py [--root DIR] --gtest-filter
 
 A requirement is a `[REQUIREMENT]` of a StrictDoc document (requirements/*.sdoc), with its
@@ -25,6 +25,12 @@ sources (include/, src/) or on a contract's page (docs/contracts/*.md), whose re
 belongs in a document. --trace writes the trace as a Markdown table; --gtest-filter prints the
 GoogleTest filter that runs the tests with markers, whose report StrictDoc joins to the
 requirements (scripts/build_site.sh).
+
+The prefix, CAT for catenae, is the tree's workshop.toml's. A library written on catenae has a
+prefix of its own, and its tests may cite catenae's requirements too (a test through the generic
+harness cites the stage contract's): its file lists each other prefix with the checkout whose
+documents declare it, and --checkout names another. A requirement of another checkout must be
+declared there; whether a test of its own cites it is that checkout's trace's to say.
 """
 import argparse
 import pathlib
@@ -33,11 +39,13 @@ import sys
 
 import checks_common as common
 
-IDENT = r"CAT-[A-Z][A-Z0-9]*(?:-[A-Z][A-Z0-9]*)*-\d{3}"
-RETIRED = re.compile(r"@req\{(" + IDENT + r")\}")
-CITED = re.compile(r"\b(" + IDENT + r")\b")
+
+def ident_pattern(prefixes: list[str]) -> str:
+    """An identifier of one of the prefixes: CAT-<AREA>-<nnn>, its area of one or more words."""
+    return "(?:" + "|".join(re.escape(p) for p in prefixes) + r")-[A-Z][A-Z0-9]*(?:-[A-Z][A-Z0-9]*)*-\d{3}"
+
+
 MARKER = re.compile(r"@relation\(([^)]*)\)")
-REQREF = re.compile(r"@reqref\{(" + IDENT + r")\}")  # a malformed one fails Doxygen's build
 TEST = re.compile(r"^\s*(TEST|TEST_F|TEST_P|TYPED_TEST|TYPED_TEST_P)\s*\(\s*(\w+)\s*,\s*(\w+)")
 FIELD = re.compile(r"^([A-Z][A-Z_]*):\s*(.*)$")
 
@@ -57,7 +65,7 @@ def declaring_files(root: pathlib.Path) -> list[pathlib.Path]:
     return common.source_files(root, common.LIBRARY_DIRS) + pages(root)
 
 
-def documents(root: pathlib.Path) -> tuple[dict[str, str], list[str]]:
+def documents(root: pathlib.Path, prefix: str) -> tuple[dict[str, str], list[str]]:
     """The requirements of the StrictDoc documents: identifier to where its UID stands."""
     declared, failures = {}, []
     folder = root / DOCUMENTS
@@ -81,8 +89,8 @@ def documents(root: pathlib.Path) -> tuple[dict[str, str], list[str]]:
                 in_text = m.group(2).strip() == ">>>"
         for node in (n for n in nodes if n["requirement"]):
             ident = node["uid"]
-            if not re.fullmatch(IDENT, ident):
-                failures.append(f"{rel}:{node['opened']}: a requirement without a UID of the form CAT-<AREA>-<nnn>")
+            if not re.fullmatch(ident_pattern([prefix]), ident):
+                failures.append(f"{rel}:{node['opened']}: a requirement without a UID of the form {prefix}-<AREA>-<nnn>")
                 continue
             where = f"{rel}:{node['fields']['UID']}"
             for name in REQUIRED_FIELDS:
@@ -95,13 +103,13 @@ def documents(root: pathlib.Path) -> tuple[dict[str, str], list[str]]:
     return declared, failures
 
 
-def retired(root: pathlib.Path) -> list[str]:
-    """Each @req{...} left in catenae's headers, sources and contract pages."""
-    failures = []
+def retired(root: pathlib.Path, prefixes: list[str]) -> list[str]:
+    """Each @req{...} left in the tree's headers, sources and contract pages."""
+    failures, pattern = [], re.compile(r"@req\{(" + ident_pattern(prefixes) + r")\}")
     for path in declaring_files(root):
         rel = path.relative_to(root).as_posix()
         for number, line in enumerate(path.read_text().splitlines(), 1):
-            for ident in RETIRED.findall(line):
+            for ident in pattern.findall(line):
                 failures.append(f"{rel}:{number}: @req{{{ident}}} is retired: the requirement belongs in {DOCUMENTS}/*.sdoc, "
                                 f"linked with @reqref{{{ident}}}")
     return failures
@@ -116,6 +124,8 @@ def parse_marker(text: str) -> tuple[list[str], str]:
 
 class Test:
     """A test: where it stands, its GoogleTest name, its macro, and what its comment cites."""
+
+    CITED = re.compile("")  # an identifier of any prefix the tree knows, set by main()
 
     def __init__(self, where: str, macro: str, suite: str, name: str):
         self.where, self.macro, self.suite, self.name = where, macro, suite, name
@@ -134,7 +144,7 @@ class Test:
             self.markers += idents
             self.scopes.append(scope)
             line = line[:m.start()] + line[m.end():]
-        self.prose += CITED.findall(line)
+        self.prose += Test.CITED.findall(line)
 
 
 def tests(root: pathlib.Path) -> tuple[list[Test], list[str], list[str]]:
@@ -187,45 +197,68 @@ def gtest_pattern(test: Test) -> str:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--root", type=pathlib.Path, default=common.REPO)
+    ap.add_argument("--checkout", action="append", default=[], metavar="PREFIX=DIR",
+                    help="the checkout whose documents declare another prefix a test cites")
     ap.add_argument("--trace", type=pathlib.Path, help="write the trace here as a Markdown table")
     ap.add_argument("--gtest-filter", action="store_true",
                     help="print the GoogleTest filter that runs the tests with markers, and check nothing")
     args = ap.parse_args()
     root = args.root.resolve()
+    checkouts = {}
+    for given in args.checkout:
+        prefix, _, where = given.partition("=")
+        if not prefix or not where:
+            raise SystemExit(f"--checkout {given}: give PREFIX=DIR")
+        checkouts[prefix] = pathlib.Path(where)
+    tree = common.Tree(root, checkouts)
+    prefixes = [tree.requirement_prefix, *sorted(tree.cited)]
+    Test.CITED = re.compile(r"\b(" + ident_pattern(prefixes) + r")\b")
     found, stray, unread = tests(root)
     if args.gtest_filter:
         print(":".join(sorted({gtest_pattern(t) for t in found if t.markers and t.macro != "FILE"})))
         return 0
-    declared, failures = documents(root)
-    failures += retired(root)
+    declared, failures = documents(root, tree.requirement_prefix)
+    failures += retired(root, prefixes)
+    # Another checkout's requirements, which a test here may cite and need not.
+    elsewhere: dict[str, str] = {}
+    for prefix, checkout in sorted(tree.cited.items()):
+        if not (checkout / DOCUMENTS).is_dir():
+            failures.append(f"{checkout}: no {DOCUMENTS}/ to declare {prefix}- (name the checkout with --checkout {prefix}=DIR)")
+            continue
+        theirs, _ = documents(checkout, prefix)
+        elsewhere.update(theirs)
     cited_by: dict[str, list[str]] = {ident: [] for ident in declared}
     failures += [f"{where}: an @relation marker that stands above no test" for where in stray]
     failures += [f"{where}: StrictDoc reads one marker, on the line directly above a test: name every "
-                 "identifier in it, // @relation(CAT-A, CAT-B, scope=function)" for where in unread]
+                 f"identifier in it, // @relation({tree.requirement_prefix}-A, {tree.requirement_prefix}-B, scope=function)"
+                 for where in unread]
     for test in found:
         where, name = test.where, test.label
         scope = "line" if test.macro == "FILE" else "function"
         if not test.prose and not test.markers:
             failures.append(f"{where}: {name} cites no requirement (put its marker above it: "
-                            f"// @relation(CAT-..., scope={scope}))")
+                            f"// @relation({tree.requirement_prefix}-..., scope={scope}))")
         for wrong in sorted(set(s for s in test.scopes if s != scope)):
             failures.append(f"{where}: {name} has a marker of scope '{wrong}', where its scope is '{scope}'")
         for ident in test.markers:
+            if ident in elsewhere:
+                continue
             if ident not in declared:
                 failures.append(f"{where}: {name} has a marker for {ident}, which no {DOCUMENTS}/*.sdoc declares")
             elif name not in cited_by[ident]:
                 cited_by[ident].append(name)
         for ident in test.prose:
-            if ident not in declared:
+            if ident not in declared and ident not in elsewhere:
                 failures.append(f"{where}: {name} names {ident}, which no {DOCUMENTS}/*.sdoc declares")
             elif ident not in test.markers:
                 failures.append(f"{where}: {name} names {ident} in its comment but not by a marker: "
                                 f"// @relation({ident}, scope={scope})")
+    reqref = re.compile(r"@reqref\{(" + ident_pattern(prefixes) + r")\}")  # a malformed one fails Doxygen's build
     for path in common.source_files(root, common.CODE_DIRS) + pages(root):
         rel = path.relative_to(root).as_posix()
         for number, line in enumerate(path.read_text().splitlines(), 1):
-            for ident in REQREF.findall(line):
-                if ident not in declared:
+            for ident in reqref.findall(line):
+                if ident not in declared and ident not in elsewhere:
                     failures.append(f"{rel}:{number}: @reqref{{{ident}}} links to no requirement of {DOCUMENTS}/*.sdoc")
     for ident, names in sorted(cited_by.items()):
         if not names:

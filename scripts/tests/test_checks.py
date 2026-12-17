@@ -302,6 +302,126 @@ class Links(Tree):
                            "src.html#suite.Test (no anchor #suite.Test)", "2 broken")
 
 
+class Icount(Tree):
+    """The ratchet over a second prefix, its counts given by a valgrind that stands in."""
+
+    def setUp(self):
+        super().setUp()
+        tools = self.root / "tools"
+        write(tools, {"valgrind": "#!/bin/sh\necho 'CATENAE_ICOUNT_DONE ok=1 checksum=c0ffee'\necho 'Collected : 1000' >&2\n"})
+        (tools / "valgrind").chmod(0o755)
+        for name in ("catedyn_icount_duck", "catenae_icount_gain"):
+            write(self.root, {f"build/{name}": "#!/bin/sh\n"})
+            (self.root / "build" / name).chmod(0o755)
+        self.env = dict(os.environ, PATH=f"{tools}{os.pathsep}{os.environ['PATH']}")
+
+    def icount(self, baselines: dict) -> subprocess.CompletedProcess:
+        (self.root / "baselines.json").write_text(json.dumps(baselines))
+        return subprocess.run([sys.executable, str(SCRIPTS / "icount.py"), "--key", "host", "--build-dir",
+                               str(self.root / "build"), "--prefix", "catedyn_icount_", "--baselines",
+                               str(self.root / "baselines.json")], capture_output=True, text=True, env=self.env)
+
+    def test_another_prefix_is_gated_against_its_baselines(self):
+        proc = self.icount({"host": {"duck": 1000}})
+        self.assertPasses(proc)
+        self.assertIn("duck", proc.stdout)
+        self.assertNotIn("gain", proc.stdout)
+        proc = self.icount({"host": {"duck": 2000}})
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        self.assertIn("duck", proc.stdout)
+
+
+class SecondTree(Tree):
+    """A library written on catenae: its names are its workshop.toml's, and each source check
+    reads them."""
+
+    FILE = """
+        [headers]
+        guard_prefix = "CATEDYN_"
+        include_dir = "include/catedyn"
+        umbrella = "include/catedyn/catedyn.h"
+        namespace_prefix = "CATEDYN_"
+
+        [public_surface]
+        dirs = ["include", "tests", "examples"]
+
+        [requirements]
+        prefix = "CDY"
+        cited = [{ prefix = "CAT", checkout = "../catenae" }]
+        """
+    SDOC = """
+        [DOCUMENT]
+        TITLE: area
+
+        [REQUIREMENT]
+        UID: {uid}
+        TITLE: One
+        WHEN: Always.
+        THEN: It holds.
+        """
+
+    def setUp(self):
+        super().setUp()
+        self.catenae = self.root / "catenae"
+        self.tree = self.root / "catedyn"
+        write(self.catenae, {"requirements/stage.sdoc": self.SDOC.replace("{uid}", "CAT-STAGE-009")})
+        write(self.tree, {"workshop.toml": self.FILE,
+                          "requirements/duck.sdoc": self.SDOC.replace("{uid}", "CDY-DUCK-001"),
+                          "include/catedyn/catedyn.h": "#ifndef CATEDYN_CATEDYN_H\n#define CATEDYN_CATEDYN_H\n"
+                                                       '#include "catedyn/duck.h"\n#endif // CATEDYN_CATEDYN_H\n',
+                          "include/catedyn/duck.h": "#ifndef CATEDYN_DUCK_H\n#define CATEDYN_DUCK_H\n"
+                                                    '#include "catenae/stage.h"\n'
+                                                    "/// Its requirement, @reqref{CDY-DUCK-001}, and the stage's, "
+                                                    "@reqref{CAT-STAGE-009}.\n"
+                                                    "CATEDYN_BEGIN_NAMESPACE\n\n\nint duck();\n\n\n"
+                                                    "CATEDYN_END_NAMESPACE\n#endif // CATEDYN_DUCK_H\n",
+                          "tests/test_duck.cpp": "// @relation(CDY-DUCK-001, CAT-STAGE-009, scope=function)\n"
+                                                 "TEST(duck, Ducks) {}\n"})
+
+    def checks(self, *names: str) -> None:
+        for name in names:
+            self.assertPasses(run(f"check_{name}.py", "--root", str(self.tree)))
+
+    def test_a_second_tree_passes_by_its_own_names(self):
+        self.checks("guards", "umbrella", "layout", "detail", "requirements")
+
+    def test_its_guards_umbrella_and_macros_are_its_own(self):
+        write(self.tree, {"include/catedyn/wrong.h": "#ifndef CATENAE_WRONG_H\n#define CATENAE_WRONG_H\n"
+                                                     "#endif // CATENAE_WRONG_H\n",
+                          "include/catedyn/spaced.h": "#ifndef CATEDYN_SPACED_H\n#define CATEDYN_SPACED_H\n"
+                                                      "CATEDYN_BEGIN_NAMESPACE\nint f() {\n    return 0;\n}\n"
+                                                      "CATEDYN_END_NAMESPACE\n#endif // CATEDYN_SPACED_H\n"})
+        self.assertRefuses(run("check_guards.py", "--root", str(self.tree)),
+                           "include/catedyn/wrong.h: does not open with #ifndef CATEDYN_WRONG_H")
+        self.assertRefuses(run("check_umbrella.py", "--root", str(self.tree)),
+                           "include/catedyn/catedyn.h: does not include catedyn/spaced.h",
+                           "does not include catedyn/wrong.h")
+        self.assertRefuses(run("check_layout.py", "--root", str(self.tree)), "include/catedyn/spaced.h:4")
+
+    def test_its_library_and_tests_are_held_to_catenaes_public_surface(self):
+        write(self.tree, {"tests/test_duck.cpp": '#include "catenae/detail/bits.h"\n'
+                                                 "// @relation(CDY-DUCK-001, scope=function)\nTEST(duck, Ducks) {}\n",
+                          "include/catedyn/open.h": "CATENAE_BEGIN_NAMESPACE\nCATENAE_END_NAMESPACE\n"})
+        self.assertRefuses(run("check_detail.py", "--root", str(self.tree)),
+                           "tests/test_duck.cpp:1: includes a header under catenae/detail/",
+                           "include/catedyn/open.h:1: opens catenae's namespace with the library's macros")
+
+    def test_a_requirement_of_catenaes_is_found_in_its_checkout(self):
+        write(self.tree, {"tests/test_duck.cpp": "// @relation(CDY-DUCK-001, CAT-STAGE-010, scope=function)\n"
+                                                 "TEST(duck, Ducks) {}\n"})
+        self.assertRefuses(run("check_requirements.py", "--root", str(self.tree)),
+                           "duck.Ducks has a marker for CAT-STAGE-010, which no requirements/*.sdoc declares")
+        moved = self.root / "elsewhere"
+        self.catenae.rename(moved)
+        self.assertRefuses(run("check_requirements.py", "--root", str(self.tree)), "no requirements/ to declare CAT-")
+        write(moved, {"requirements/more.sdoc": self.SDOC.replace("{uid}", "CAT-STAGE-010")})
+        self.assertPasses(run("check_requirements.py", "--root", str(self.tree), "--checkout", f"CAT={moved}"))
+
+    def test_its_own_requirements_must_be_cited_and_catenaes_need_not_be(self):
+        write(self.tree, {"tests/test_duck.cpp": "// @relation(CAT-STAGE-009, scope=function)\nTEST(duck, Ducks) {}\n"})
+        self.assertRefuses(run("check_requirements.py", "--root", str(self.tree)), "CDY-DUCK-001 is cited by no test")
+
+
 class Budgets(Tree):
     def test_each_budget_is_enforced(self):
         write(self.root, {"README.md": "word " * 1000,

@@ -134,7 +134,7 @@ namespace {
         b.st.phase           = one::two_reads;
         b.st.done            = 16777214u;
         b.st.fade            = 16777300u;
-        b.st.inverse         = 1.0f / 16777300.0f;
+        b.st.gain.inverse    = 1.0f / 16777300.0f;
         b.st.reads[0]        = b.stage.design().read();
         b.st.reads[0].frames = 5;                                  // the frames before the reset: 0
         b.st.reads[1]        = b.stage.design().read();            // the frame just written: 1

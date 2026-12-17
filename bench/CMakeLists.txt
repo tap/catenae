@@ -386,12 +386,14 @@ catenae_add_icount(callmax_design_agc icount/dynamics_design_main.cpp DEFINITION
 catenae_add_icount(callmax_design_q31_agc icount/dynamics_design_main.cpp
                    DEFINITIONS CATENAE_DYNAMICS_DESIGN=3 CATENAE_DYNAMICS_T=catenae::q31)
 
-# The delay line (CL): each read at rest and in a fade, stereo float, Hermite's in three reads, its
-# line a backing, whose length the reset checks, so each links the handler; and what its designer's
-# from_spec() costs (QEMU keys only).
+# The delay line (CL): each read at rest and in a fade, stereo float, Hermite's in three reads, and
+# Hermite's in q31 and q15, its line a backing, whose length the reset checks, so each links the
+# handler; and what its designer's from_spec() costs in float and in q31 (QEMU keys only).
 foreach(_kind IN ITEMS delay_line_truncated_f32:0 delay_line_linear_f32:1 delay_line_hermite_f32:2
                        delay_line_truncated_fade_f32:3 delay_line_linear_fade_f32:4 delay_line_hermite_fade_f32:5
-                       delay_line_hermite_three_f32:6 callmax_design_delay_line:7)
+                       delay_line_hermite_three_f32:6 callmax_design_delay_line:7
+                       delay_line_hermite_q31:8 delay_line_hermite_fade_q31:9 delay_line_hermite_three_q31:10
+                       delay_line_hermite_q15:11 delay_line_hermite_fade_q15:12 callmax_design_delay_line_q31:13)
     string(REPLACE ":" ";" _parts "${_kind}")
     list(GET _parts 0 _kname)
     list(GET _parts 1 _kid)

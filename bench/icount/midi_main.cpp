@@ -18,7 +18,7 @@
 //                          interrupt's worst
 //    3  midi_translate     the mixed stream's 2,000 packets of the MIDI 1.0 protocol, parsed before
 //                          the count, each translated and what it becomes folded
-//    4  midi_stamp         2,000 stamps of readings within the latest buffer
+//    4  midi_stamp         2,000 stamps of readings within the latest buffer, 16 ticks apart
 //    5  midi_stamp_behind  2,000 stamps of readings taken before the latest buffer began, which
 //                          count the frames back by the ceiling
 //
@@ -47,7 +47,6 @@ namespace {
     constexpr std::uint64_t k_fnv_basis = 14695981039346656037ull;
     constexpr std::uint64_t k_fnv_prime = 1099511628211ull;
     constexpr std::size_t   k_round     = 36;
-    constexpr int           k_rounds    = 100;
     constexpr std::size_t   k_calls     = 2000;
     constexpr std::uint32_t k_frames    = 64;
 
@@ -71,6 +70,7 @@ namespace {
         101,  0,  100, 0,    6,  2,  38, 0, 0xF0, 0x7E, 0x7F, 0x09, 0x01, 0xF7, 0x80, 60,   64,   0xF8};
 
 
+#if CATENAE_MIDI_KIND == 2
     /// F0 01 F6, twelve times.
     constexpr std::array<std::uint8_t, k_round> two_round() noexcept {
         std::array<std::uint8_t, k_round> out{};
@@ -79,6 +79,7 @@ namespace {
         }
         return out;
     }
+#endif
 
     using queue_t = catenae::midi_queue<64>;
 
@@ -113,13 +114,16 @@ namespace {
 
 
 #if CATENAE_MIDI_KIND <= 2
+    constexpr int k_rounds = 100;
+
+
     /// The interrupt's path over `round`, `k_rounds` times, the queue drained after each.
     std::uint64_t isr(const std::array<std::uint8_t, k_round>& round) noexcept {
         const catenae::byte_parser parser{};
         const catenae::translator  translator{};
         const queue_t              q{};
         std::uint64_t              hash    = k_fnv_basis;
-        std::uint32_t              reading = 2000u;
+        std::uint32_t              reading = 1000000u;
         for (int r = 0; r < k_rounds; ++r) {
             for (const std::uint8_t b : round) {
                 reading += 521u;
@@ -161,7 +165,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
     std::uint64_t hash = k_fnv_basis;
     for (std::uint32_t i = 0; i < k_calls; ++i) {
 #if CATENAE_MIDI_KIND == 4
-        hash = fold(hash, k_clock.stamp(s_clock, 1000000u + i * 17u));
+        hash = fold(hash, k_clock.stamp(s_clock, 1000000u + i * 16u));
 #else
         hash = fold(hash, k_clock.stamp(s_clock, 1000000u - 1u - i * 521u));
 #endif
@@ -176,7 +180,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
 int main() {
     parse_packets();
     // A buffer of 64 frames from frame 64000, its first tick 1,000,000: 33,333.3 ticks long, so
-    // kind 4's readings are within it and kind 5's up to 31 buffers before it.
+    // kind 4's readings are within it, every 16 ticks, and kind 5's up to 31 buffers before it.
     static_cast<void>(k_clock.begin(s_clock, 1000000u));
     const std::uint64_t hash = catenae_host_counted();
     const auto          high = static_cast<std::uint32_t>(hash / 4294967296ull);

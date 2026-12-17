@@ -569,6 +569,45 @@ class PretendArgs(unittest.TestCase):
 
 
 
+class RuntimeDepths(unittest.TestCase):
+    """The disassembly's bound for the runtime's routines: sb and sl are core registers, and a
+    branch into another routine's body, as libgcc's __gesf2 takes into __cmpsf2's after its first
+    instruction, charges that routine from its start."""
+    DISASSEMBLY = textwrap.dedent("""
+        00008000 <__gesf2>:
+            8000:	mov.w	ip, #4294967295
+            8004:	b.n	800c <__cmpsf2+0x4>
+        00008008 <__cmpsf2>:
+            8008:	mov.w	ip, #1
+            800c:	str.w	ip, [sp, #-4]!
+            8010:	beq.n	8018 <__cmpsf2+0x10>
+            8014:	add	sp, #4
+            8018:	bx	lr
+        00008100 <saver>:
+            8100:	stmdb	sp!, {r4, r5, r6, r7, r8, sb, sl, fp, lr}
+            8104:	vpush	{d8-d9}
+            8108:	vpush	{s20}
+            810c:	bl	8000 <__gesf2>
+    """)
+    SYMBOLS = "00008000 T __gesf2\n00008008 T __cmpsf2\n00008100 T saver\n"
+
+    def test_core_registers_and_a_branch_into_a_body(self):
+        sys.path.insert(0, str(SCRIPTS))
+        import ceilings
+        from unittest import mock
+
+        def run(args, **kwargs):
+            out = self.SYMBOLS if args[0].endswith("nm") else self.DISASSEMBLY
+            return subprocess.CompletedProcess(args, 0, stdout=out, stderr="")
+
+        with mock.patch.object(ceilings.subprocess, "run", side_effect=run):
+            by_name, _ = ceilings.runtime_depths("image")
+        self.assertEqual(ceilings.count_regs("r4, sb, sl, fp, lr"), (5, 0))
+        self.assertEqual(by_name("__cmpsf2"), 4)
+        self.assertEqual(by_name("__gesf2"), 4)
+        self.assertEqual(by_name("saver"), 9 * 4 + 2 * 8 + 8 + 4)
+
+
 class ProseOnly(Tree):
     """ci.yml's first job: a change to prose alone is skipped, anything else runs, and a change
     git cannot list runs."""

@@ -66,7 +66,9 @@ jobs:
     # Pinned image: the counts follow the image's toolchain packages, so a run must not
     # straddle an image rollout unnoticed; the versions step records them.
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    # bench/README.md ("The cancellers") records each key's time with the cancellers' scenarios:
+    # Hexagon passed 45 minutes, and one runner took twice another's for the same steps.
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:

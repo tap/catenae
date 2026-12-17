@@ -1435,6 +1435,7 @@ ctest --test-dir build-size -L link_gate
 | `ceilings.json`: the probe set `key`, every key but `host` | Bench run [49667298123](https://github.com/tap/catenae/actions/runs/49667298123) at `24a3428`, 2026-12-15 (`workflow_dispatch` on `cc-key-pages`): its `ceilings-measured-<key>.json` artifacts, the ceilings computed by `scripts/ceilings.py`'s rule. The probe of the voice-over's two chains, the voice and the music it ducks, its first figures, which failed that run's gate for want of a record and are recorded as measured. Figures of other probe sets that differed from their records, by a few bytes each (the largest Hexagon's `svf_float_designer` `unit.text`, 2,000 to 1,852 B, and `svf_control`'s, 3,068 to 3,196 B), all stood within their ceilings and keep their records. Every count within the tolerance of its record, the records kept, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.KeyImageHasNoSoftwareDouble` among its tests. The commits after it change the notebook, the guide, the plan and these records, nothing the probe builds |
 | `ceilings.json`: the probe set `key`, every key but `host` | Bench run [49879716563](https://github.com/tap/catenae/actions/runs/49879716563) at `c18851d`, 2026-12-16 (`workflow_dispatch` on `claude/intelligent-cerf-d0lgxi`): its `ceilings-measured-<key>.json` artifacts, the ceilings computed by `scripts/ceilings.py`'s rule. The probe taken over to the ring modulator's two chains, the low-pass ahead of it and the key's delay, which failed that run's gate on the voice-over's records and are recorded as measured, `sizeof.configuration` in place of `sizeof.design`. Figures of other probe sets that differed from their records, by a few bytes each (the largest Hexagon's `svf_float_designer` `unit.text`, 2,000 to 1,852 B, and `svf_control`'s, 3,068 to 3,196 B, as in the run before), all stood within their ceilings and keep their records. Every count within the tolerance of its record, the records kept, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.KeyImageHasNoSoftwareDouble` among its tests. The commit after it changes the notebook, the guide and the plan, nothing the probe builds |
 | `baselines.json`: `canceller_speech_f32` and `canceller_lpc_f32`, every key | Bench run [49922167558](https://github.com/tap/catenae/actions/runs/49922167558) at `12756f0`, 2026-12-16 (`workflow_dispatch` on `ccr-9a58574d-i0s8qp`): its `measured-<key>.json` artifacts, the counts copied. The prewhitened canceller's first counts, the pitch search by transform's; each checksum one on every key but the M55, whose are its own. Every other count within the tolerance of its record, the records kept, every figure within its ceiling, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key. Bench run [49896289411](https://github.com/tap/catenae/actions/runs/49896289411) at `afd4027`, which brought the scenarios, counted them over the direct search they replace and failed on their want of a record alone; its counts are the section's "before" |
+| `baselines.json`: the cancellers' 17 scenarios, `canceller_echo_48k_f32` to `feedback_loop_64_f32`, every key | Bench run [49956456973](https://github.com/tap/catenae/actions/runs/49956456973) at `2e1923c`, 2026-12-17 (`workflow_dispatch` on `ccr-9a58574d-i0s8qp`): its `measured-<key>.json` artifacts, the counts copied, and `hexagon`'s from its job's log, the job having passed the limit of 45 minutes while it built the probes, before it uploaded them. Every other count within the tolerance of its record, the records kept, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key with the probe sets `canceller`, `echo` and `feedback`, which have no ceilings yet; on `m4-softfp` the canceller's probe painted 920 B under a static bound of 912, its two calls under one figure and the bound's root the first's alone, so the call by the coupled core became a figure of its own |
 
 That run's toolchains, from its "Toolchain versions" steps: `arm-none-eabi-gcc` 13.2.1
 (Ubuntu's `gcc-arm-none-eabi` 15:13.2.rel1-2) and `qemu-system-arm` 8.2.2 for the Arm keys;
@@ -2288,6 +2289,92 @@ search by transform:
 On the M33 a hop of the plain predictor's canceller costs 237,908 instructions and the search
 388,784 more, where the direct search cost 3,168,685. The M55's `canceller_lpc_f32` checksum was its
 own before the search changed, so what sets it apart is not the search.
+
+### The cancellers
+
+`bench/icount/cancellers_main.cpp`'s 17 scenarios run the echo side's Kalman canceller at 48 and
+16 kHz (hop 256, eight and four partitions), its NLMS and coupled cores, the residual suppressor and
+the two as a chain, the feedback core on the speech cascade and on the warped predictor at hops of
+256 (eight partitions) and 64 (sixteen), the howl guard's detector alone in a tap, the speech cascade
+under the guard, and the guarded canceller at 64 in a feedback loop. Each design is a constant of
+`examples/echo_tables.h` or `examples/feedback_tables.h`; each runs 8192 frames, 32 hops of 256 or
+128 of 64, over MuTap's ratchet's corpus (its `bench/icount/icount_main.cpp` at `c6ce7a7`), and the
+source's comment gives the shapes. From Bench run
+[49956456973](https://github.com/tap/catenae/actions/runs/49956456973), `hexagon`'s from its job's
+log; every key counted C++20 and C++23 equal to C++17. Hexagon's column counts packets.
+
+| Scenario | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` | `host` |
+|---|--:|--:|--:|--:|--:|--:|
+| `canceller_echo_48k_f32` | 487,961,483 | 25,829,017 | 25,771,737 | 21,270,978 | 12,608,026 | 21,706,152 |
+| `canceller_echo_16k_f32` | 334,447,222 | 17,510,019 | 17,466,917 | 14,486,826 | 8,340,617 | 14,884,000 |
+| `canceller_nlms_48k_f32` | 396,835,136 | 21,415,970 | 21,385,542 | 16,763,864 | 10,682,959 | 18,356,481 |
+| `canceller_coupled_48k_f32` | 1,152,404,728 | 55,461,632 | 55,387,714 | 47,239,251 | 28,547,429 | 56,483,523 |
+| `suppressor_48k_f32` | 546,595,245 | 29,470,743 | 29,225,679 | 28,368,098 | 13,619,395 | 30,034,009 |
+| `suppressor_16k_f32` | 551,528,669 | 29,495,174 | 29,248,860 | 28,391,279 | 13,626,341 | 30,052,068 |
+| `echo_chain_48k_f32` | 1,035,526,140 | 54,690,474 | 54,368,566 | 49,015,617 | 25,838,694 | 51,028,267 |
+| `echo_chain_16k_f32` | 884,051,204 | 46,465,284 | 46,160,365 | 42,328,351 | 21,654,457 | 44,303,280 |
+| `afc_speech_256_f32` | 697,527,015 | 41,621,291 | 41,569,422 | 34,699,730 | 16,842,015 | 35,054,510 |
+| `afc_speech_64_f32` | 1,685,974,651 | 104,624,023 | 104,483,014 | 88,005,193 | 40,486,782 | 86,076,147 |
+| `afc_warped_256_f32` | 624,647,587 | 32,124,075 | 32,099,587 | 26,473,375 | 15,916,091 | 29,382,160 |
+| `afc_warped_64_f32` | 1,265,825,003 | 64,483,305 | 64,452,562 | 53,385,633 | 35,874,210 | 59,975,213 |
+| `howl_detector_256_f32` | 136,317,167 | 7,310,856 | 7,315,096 | 7,308,470 | 4,504,493 | 7,590,136 |
+| `howl_detector_64_f32` | 139,902,330 | 8,069,916 | 8,059,804 | 8,062,688 | 4,788,683 | 8,109,255 |
+| `afc_guard_256_f32` | 948,628,508 | 54,959,466 | 54,883,612 | 46,821,323 | 24,156,771 | 47,391,245 |
+| `afc_guard_64_f32` | 1,924,864,228 | 118,303,781 | 118,134,674 | 100,476,353 | 48,040,338 | 98,233,065 |
+| `feedback_loop_64_f32` | 1,919,661,540 | 118,796,477 | 118,593,497 | 100,903,819 | 48,313,473 | 98,517,615 |
+
+Each folds every hop's first and last output into a checksum: the soft-float M4 and the host print
+one, the M4F and the M33 another; the M55 prints its own but for the suppressor and the detector,
+where it prints the M4F's, and Hexagon the M4F's but for the loop.
+
+| Scenario | `m4-softfp`, `host` | `m4f`, `m33` | `m55` | `hexagon` |
+|---|---|---|---|---|
+| `canceller_echo_48k_f32` | `16badb10a6e173e8` | `de6b4004039576b9` | `84d6aa73364b2965` | as `m4f` |
+| `canceller_echo_16k_f32` | `b002ad00aa5153be` | `a7939c0c0ab5bc4e` | `f91626a106f3c137` | as `m4f` |
+| `canceller_nlms_48k_f32` | `ae966c8e537fa689` | `9a3c8aa9d4fa68ca` | `1e78b0f56cacc2ed` | as `m4f` |
+| `canceller_coupled_48k_f32` | `da1dc2676a3cc4c3` | `e97441078ab15489` | `5ad3c56d3de54ce2` | as `m4f` |
+| `suppressor_48k_f32` | `fc5254cf73fb8c14` | `8c152ea1f32f9528` | as `m4f` | as `m4f` |
+| `suppressor_16k_f32` | `b3d8a6db92a74df3` | `5dc66bd0e7174ec5` | as `m4f` | as `m4f` |
+| `echo_chain_48k_f32` | `ad702b67f301750e` | `32fc1df553668125` | `a2cb19a785636983` | as `m4f` |
+| `echo_chain_16k_f32` | `25556f3c803c2202` | `b37d9534a30ebe67` | `a183c3b452505c67` | as `m4f` |
+| `afc_speech_256_f32` | `8ce11d2acb5618fb` | `8c14d8f8452b1c7a` | `361cef59d477f96b` | as `m4f` |
+| `afc_speech_64_f32` | `61da0431edba93eb` | `05b6e5c0fa007c73` | `b18f9290a439145a` | as `m4f` |
+| `afc_warped_256_f32` | `909fb4e7f2feaa83` | `2165ed9f29e44d12` | `15bbe2f8eec6c72f` | as `m4f` |
+| `afc_warped_64_f32` | `3e509cebb730fe08` | `22a1c671a62c63ea` | `27ab567c21351d64` | as `m4f` |
+| `howl_detector_256_f32` | `9d8c9e10f772b475` | `8d9f66df1dbe6e88` | as `m4f` | as `m4f` |
+| `howl_detector_64_f32` | `6bfbde97663f6077` | `7a8a802d3f0c9e61` | as `m4f` | as `m4f` |
+| `afc_guard_256_f32` | `09655a2f6df83cd2` | `cba2afec8ec55a92` | `c9d51bfcba03336b` | as `m4f` |
+| `afc_guard_64_f32` | `8097dc4aa19f7713` | `b5f14fd78fdedd72` | `2023d2992ee64dfb` | as `m4f` |
+| `feedback_loop_64_f32` | `05884e4fb1112085` | `b9d5c5933310fd7b` | `a130ced8a43ec4b6` | `4b0843f45c19fe1b` |
+
+MuTap's ratchet gave three ratios (its claims 125 to 127), measured again here. Its feedback core on
+the speech cascade cost 12.8, 5.7 and 3.6 times its Kalman canceller at 48 kHz on the M55, the M33
+and Hexagon, at the same geometry, hop 256 by eight partitions: catenae's, `afc_speech_256_f32`
+against `canceller_echo_48k_f32`, is 1.63, 1.61 and 1.34, the pitch search by transform (the
+cancellers' design, 12.8) the difference. Its warped predictor, with a shadow of two partitions, cost
+2.3, 2.0 and 1.9 times; catenae's runs a shadow only under the guard, so `afc_warped_256_f32` has
+none, 1.24, 1.25 and 1.26 times. Its guard alone, at a constant verdict, cost 274,327 instructions a
+hop of 256 on the M55 and 79,091 a hop of 64, its scenario's count over 400 hops with the setup;
+catenae's detector alone, `howl_detector_256_f32` and `_64_f32` over 32 and 128 hops with the setup,
+costs 228,390 and 62,990 there, and the guard in the canceller, its shadow of two partitions,
+detector and policy, the guard's scenario less the speech cascade's over the same hops, 378,800 and
+97,431.
+
+| Key | Speech cascade at 256 | Warped at 256 | Detector a hop of 256 | Of 64 | Guard in the canceller, a hop of 256 | Of 64 |
+|---|--:|--:|--:|--:|--:|--:|
+| `m4-softfp` | 1.43 | 1.28 | 4,259,911 | 1,092,987 | 7,846,922 | 1,866,325 |
+| `m4f` | 1.61 | 1.24 | 228,464 | 63,046 | 416,818 | 106,873 |
+| `m33` | 1.61 | 1.25 | 228,597 | 62,967 | 416,068 | 106,654 |
+| `m55` | 1.63 | 1.24 | 228,390 | 62,990 | 378,800 | 97,431 |
+| `hexagon` | 1.34 | 1.26 | 140,765 | 37,412 | 228,586 | 59,012 |
+| `host` | 1.61 | 1.35 | 237,192 | 63,354 | 385,523 | 94,976 |
+
+A key's time grew with these scenarios: in Bench run
+[49956456973](https://github.com/tap/catenae/actions/runs/49956456973) `host` took 11 minutes, `m55`
+16, `m4f` 21, `m33` and `m4-softfp` 22 and a half, and `hexagon` passed the limit of 45 while it
+built the probes, its build of the workloads at three standards 30 of them; and the same steps took
+twice as long on one runner as on another (`m4-softfp`'s 43 minutes in Bench run
+[49943162892](https://github.com/tap/catenae/actions/runs/49943162892)). `bench.yml` gives a key 90.
 
 ### The FFT FIR
 

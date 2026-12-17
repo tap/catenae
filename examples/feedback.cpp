@@ -150,14 +150,55 @@ namespace {
         return 10.0 * std::log10(power);
     }
 
+    /// The loop's surroundings: the room, the talker, the microphone's own noise and the feeds' last
+    /// frames, frame n at n % k_room.
+    struct scene {
+        std::array<float, k_room> room;
+        talker                    voice{draw{2u}};
+        draw                      hiss{13u};
+        std::array<float, k_room> fed{};
+
+        /// The microphone over call `call`'s hop: the talker into `source`, and with it its own noise
+        /// at -70 dBFS RMS and the room's copy of the feeds already played into `microphone`; the
+        /// room is 192 frames late, past the hop.
+        void hear(std::size_t call, std::array<float, k_hop>& source, std::array<float, k_hop>& microphone) noexcept {
+            for (std::size_t f = 0; f < k_hop; ++f) {
+                const std::size_t n = call * k_hop + f;
+                source[f]           = voice();
+                float echo          = 0.0f;
+                for (std::size_t k = 192; k < k_room; ++k) {
+                    echo += room[k] * fed[(n + k_room - k) % k_room];
+                }
+                microphone[f] = source[f] + echo + 0.000548f * hiss(); // 0.000548 / sqrt(3): -70 dBFS
+            }
+        }
+    };
+
+    /// The end of the soundcheck, its thresholds written back into the guard's design; false where
+    /// it sampled nothing or a threshold is not finite.
+    bool end_soundcheck() noexcept {
+        // ANCHOR: thresholds
+        canceller().end_soundcheck(canceller_state());
+        const auto check = example::feedback_canceller::reading(canceller_state()).microphones[0].guard.soundcheck;
+        if (check.hops > 0) {
+            const auto guard = canceller().design().guard().with_thresholds(0, check.d_db, check.a_db);
+            canceller().set_design(canceller().design().with_guard(guard));
+        }
+        // ANCHOR_END: thresholds
+        std::printf("the soundcheck sampled %u hops: D at %.1f dB and A' at %.1f dB, written back\n",
+                    static_cast<unsigned>(check.hops), static_cast<double>(check.d_db),
+                    static_cast<double>(check.a_db));
+        return check.hops > 0 && std::isfinite(check.d_db) && std::isfinite(check.a_db);
+    }
+
 } // namespace
 
 
 int main() {
     bool ok = true;
     s_feedback.reset(s_memory.state);
-    const std::array<float, k_room> room    = make_room();
-    const double                    peak_db = room_peak_db(room);
+    scene        around{make_room()};
+    const double peak_db = room_peak_db(around.room);
     std::printf("the room's largest gain is %+.1f dB: alone, the loop rings past %+.1f dB\n", peak_db, -peak_db);
 
     // Thirteen seconds of the talker into a microphone whose own noise is at -70 dBFS RMS: seven at
@@ -166,16 +207,13 @@ int main() {
     const float below = static_cast<float>(std::pow(10.0, (-peak_db - 6.0) / 20.0));
     const float above = static_cast<float>(std::pow(10.0, (-peak_db + 6.0) / 20.0));
     set_gain(below);
-    talker                    voice{draw{2u}};
-    draw                      hiss{13u};
-    std::array<float, k_room> fed{}; // the feeds' last frames, frame n at n % k_room
-    std::array<float, k_hop>  microphone{};
-    std::array<float, k_hop>  feed{};
-    std::array<float, k_hop>  source{};
-    double                    feed_power   = 0.0;
-    double                    source_power = 0.0;
-    bool                      finite       = true;
-    constexpr std::size_t     calls        = 13 * k_rate / k_hop;
+    std::array<float, k_hop> microphone{};
+    std::array<float, k_hop> feed{};
+    std::array<float, k_hop> source{};
+    double                   feed_power   = 0.0;
+    double                   source_power = 0.0;
+    bool                     finite       = true;
+    constexpr std::size_t    calls        = 13 * k_rate / k_hop;
     for (std::size_t call = 0; call < calls; ++call) {
         const double t = static_cast<double>(call * k_hop) / static_cast<double>(k_rate);
         if (call == k_rate / k_hop) {
@@ -184,37 +222,17 @@ int main() {
             // ANCHOR_END: soundcheck
         }
         if (call == 4 * k_rate / k_hop) {
-            // ANCHOR: thresholds
-            canceller().end_soundcheck(canceller_state());
-            const auto check = example::feedback_canceller::reading(canceller_state()).microphones[0].guard.soundcheck;
-            if (check.hops > 0) {
-                const auto guard = canceller().design().guard().with_thresholds(0, check.d_db, check.a_db);
-                canceller().set_design(canceller().design().with_guard(guard));
-            }
-            // ANCHOR_END: thresholds
-            std::printf("the soundcheck sampled %u hops: D at %.1f dB and A' at %.1f dB, written back\n",
-                        static_cast<unsigned>(check.hops), static_cast<double>(check.d_db),
-                        static_cast<double>(check.a_db));
-            ok = ok && check.hops > 0 && std::isfinite(check.d_db) && std::isfinite(check.a_db);
+            const bool sampled = end_soundcheck();
+            ok                 = ok && sampled;
         }
         if (call == 7 * k_rate / k_hop) {
             set_gain(above);
         }
-        // The microphone hears the talker, its own noise and the room's copy of the feeds already
-        // played: the room is 192 frames late, past this call's hop.
-        for (std::size_t f = 0; f < k_hop; ++f) {
-            const std::size_t n = call * k_hop + f;
-            source[f]           = voice();
-            float echo          = 0.0f;
-            for (std::size_t k = 192; k < k_room; ++k) {
-                echo += room[k] * fed[(n + k_room - k) % k_room];
-            }
-            microphone[f] = source[f] + echo + 0.000548f * hiss(); // 0.000548 / sqrt(3): -70 dBFS
-        }
+        around.hear(call, source, microphone);
         callback(microphone, feed);
         for (std::size_t f = 0; f < k_hop; ++f) {
-            fed[(call * k_hop + f) % k_room] = feed[f];
-            finite                           = finite && std::isfinite(feed[f]);
+            around.fed[(call * k_hop + f) % k_room] = feed[f];
+            finite                                  = finite && std::isfinite(feed[f]);
             if (t >= 10.0) {
                 // The last three seconds: the feed against the talker at the system's gain.
                 feed_power += static_cast<double>(feed[f]) * static_cast<double>(feed[f]);

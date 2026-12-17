@@ -41,7 +41,7 @@ From this directory, with GCC 13.3.0 and CMake 3.28.3 on x86-64 Linux:
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release          # fetches miniaudio 0.11.22
 cmake --build build -j8
-cd build && ./first_sound && ./bassline && ./same_sound && ./same_sound_file_scope && ./defaults && ./count_callbacks
+cd build && ./first_sound && ./bassline && ./bassline_vca && ./same_sound && ./same_sound_file_scope && ./defaults && ./count_callbacks
 ./live_miniaudio                                         # plays until Enter
 
 cmake -S . -B build-rtaudio -DCMAKE_BUILD_TYPE=Release -DLIVE_MINIAUDIO=OFF -DLIVE_RTAUDIO=ON
@@ -99,6 +99,19 @@ synth as `const auto synth = make_synth();` at file scope, its memory beside it,
 `render()`: 57 lines against the class's 65 (`wc -l bassline_file_scope.h bassline.h`), with no
 `decltype` of a call. `./same_sound_file_scope` prints "the same bits". It was written on
 2026-12-17, to give the question G8 raises a second answer that had been compiled.
+
+**G11. A stage of the reader's own, a VCA, is 41 lines and compiled the first time.** The maintainer
+withdrew `gain`'s level control on 2026-12-17 (a level as a control is for a library built on this
+one, or for the guide's example) and asked whether it is a subject for these pages. `vca.h` is
+that stage, written as a newcomer would after reading one: its ports, a control of `unit::level`,
+a state of one float that rests at zero, so it writes no `reset`, and its two forms of the work.
+`bassline_vca.cpp` is step 2 with it after the filter and a third control, each note up in 2 ms
+and down over 30 ms. It built with no error and no warning, and in `bassline_vca.wav` the 25 ms
+between notes are zeros, the peak -4.4 dB (`./bassline_vca`, then the file read with numpy: the
+largest sample in frames 4900 to 5990 of each of the 64 steps is 0.0). Each of six things left
+out (the `is_stage` line, `run_held`, `rests_at_zero`, `is_in_place`, `workspace`, the base) is
+refused in words that name what is missing, tried one at a time with `g++ -fsyntax-only`. Of the
+41 lines about 12 are the work; the rest is what the contract asks a stage to say.
 
 ## 5. RtAudio and miniaudio
 

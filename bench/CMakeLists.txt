@@ -343,6 +343,10 @@ foreach(_kind IN ITEMS octaves_f32:0 octaves_q7_24:1 offset_q7_24:2)
     catenae_add_icount(${_kname} icount/octaves_main.cpp DEFINITIONS CATENAE_OCTAVES_KIND=${_kid})
 endforeach()
 
+# The queue (D69): items the size of a MIDI queue's slot pushed and taken, the queue filling
+# every 50th round.
+catenae_add_icount(queue_push_take icount/queue_main.cpp)
+
 # The oscillator (D62): each shape free, under a frequency control and synced to a phasor, at 440
 # and 7040 Hz of 48 kHz, stereo in float; and the saw at twice the rate into down2.
 set(_catenae_oscillator_kinds)

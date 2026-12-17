@@ -13,6 +13,7 @@ The contracts a type of yours meets, their members documented once:
 - @ref control_contract, what a stage with a control declares, the call that carries it, and events
 - @ref junction_contract
 - @ref mailbox_contract
+- @ref queue_contract, every item in order from one thread to another
 - @ref analyzer_contract
 - @ref generator_contract
 - @ref c_abi_contract, how something that is not C++ runs a chain

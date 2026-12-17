@@ -17,8 +17,8 @@
 
 #include "analyzer_support.h"
 #include "catenae/chain.h"
-#include "catenae/detail/shift.h"
 #include "catenae/fft.h"
+#include "catenae/shift.h"
 #include "catenae/steady.h"
 #include "catenae/stft.h"
 #include "catenae/window.h"
@@ -168,7 +168,7 @@ namespace {
     I rounded_product(I x, I w) {
         const int          f    = sizeof(I) == 2u ? 15 : 31;
         const std::int64_t half = sizeof(I) == 2u ? 16384 : 1073741824;
-        return static_cast<I>(catenae::detail::shift_right(std::int64_t{x} * std::int64_t{w} + half, f));
+        return static_cast<I>(catenae::shift_right(std::int64_t{x} * std::int64_t{w} + half, f));
     }
 
     /// The forward of each hop's window in a fixed format, written out.

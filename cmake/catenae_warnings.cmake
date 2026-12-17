@@ -9,6 +9,11 @@
 #                             the library-only flags (GCC's per-function frame limit)
 #   catenae_test_warnings     test, example and bench code: the above less what the test
 #                             framework needs off (Clang)
+#
+# Each is offered to a project that builds catenae, for its own targets, as catenae::warnings,
+# catenae::library_warnings and catenae::test_warnings: public and provisional, like the test
+# support (cmake/catenae_testing.cmake). CATENAE_WERROR makes their warnings errors; it is on where
+# catenae is the project being built, and off where it is consumed unless the consumer sets it.
 
 # Reads one flag file: a flag per line, `#` comments and blank lines ignored.
 function(catenae_read_flags file out)
@@ -69,3 +74,7 @@ target_compile_options(catenae_library_warnings INTERFACE
 add_library(catenae_test_warnings INTERFACE)
 target_compile_options(catenae_test_warnings INTERFACE
     "$<$<COMPILE_LANGUAGE:CXX>:${_catenae_set};${_catenae_test_set};${_catenae_werror_flags}>")
+
+add_library(catenae::warnings ALIAS catenae_warnings)
+add_library(catenae::library_warnings ALIAS catenae_library_warnings)
+add_library(catenae::test_warnings ALIAS catenae_test_warnings)

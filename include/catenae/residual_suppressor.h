@@ -253,8 +253,8 @@ class residual_suppressor {
                       "catenae: a residual suppressor's arithmetic is float or double");
         const std::size_t frames = in.size() / k_in;
         if constexpr (detail::k_audit_level) {
-            detail::check_audit(st.count < Hop, check::invariant);
-            detail::check_audit(out.size() >= outputs_for(st, frames) * Mics, check::index_out_of_range);
+            check_audit(st.count < Hop, check::invariant);
+            check_audit(out.size() >= outputs_for(st, frames) * Mics, check::index_out_of_range);
         }
         const value_type* from    = in.data();
         value_type* const to      = out.data();
@@ -375,7 +375,7 @@ class residual_suppressor {
             static_cast<void>(ws);
             e = plan.inverse(bins);
         }
-        detail::check_audit(e == 1, check::invariant);
+        check_audit(e == 1, check::invariant);
         static_cast<void>(e);
         for (std::size_t i = 0; i < k_n / 2; ++i) {
             frame[i].re *= k_scale;

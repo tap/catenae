@@ -276,10 +276,13 @@ foreach(_kind IN ITEMS overdrive:0 up2_f32:1 down2_f32:2 up2_q15:3 down2_q15:4 u
 endforeach()
 
 # The dynamics family (C3): each stage of examples/dynamics_tables.h alone and the strip, in
-# float; the de-esser in float and q31 (D65's detector); and what one dynamics from_spec() costs,
-# the worst single call (QEMU keys only).
+# float; the de-esser in float and q31 (D65's detector); the keyed stages, a compressor keyed by one
+# channel and by two, an expander keyed and not, in float, q31 and q15, and the strip with its
+# compressor keyed; and what one dynamics from_spec() costs, the worst single call (QEMU keys only).
 foreach(_kind IN ITEMS compressor_f32:0 expander_f32:1 limiter_f32:2 dynamics:3 dynamics_q31:4 deesser_f32:5
-                       deesser_q31:6)
+                       deesser_q31:6 compressor_key1_f32:7 compressor_key2_f32:8 expander_key1_f32:9
+                       compressor_key1_q31:10 compressor_key2_q31:11 expander_q31:12 expander_key1_q31:13
+                       compressor_key1_q15:14 dynamics_keyed:15)
     string(REPLACE ":" ";" _parts "${_kind}")
     list(GET _parts 0 _kname)
     list(GET _parts 1 _kid)
@@ -340,12 +343,12 @@ foreach(_kind IN ITEMS octaves_f32:0 octaves_q7_24:1 offset_q7_24:2)
     catenae_add_icount(${_kname} icount/octaves_main.cpp DEFINITIONS CATENAE_OCTAVES_KIND=${_kid})
 endforeach()
 
-# The prewhitened canceller (D66): the speech cascade and the plain predictor alone, the Kalman core
+# The prewhitened canceller (D67): the speech cascade and the plain predictor alone, the Kalman core
 # at hop 64, whose difference is the pitch search's cost (docs/design/cancellers.md 10.1).
 catenae_add_icount(canceller_speech_f32 icount/canceller_main.cpp DEFINITIONS CATENAE_CANCELLER_KIND=0)
 catenae_add_icount(canceller_lpc_f32 icount/canceller_main.cpp DEFINITIONS CATENAE_CANCELLER_KIND=1)
 
-# The cancellers (D66, docs/design/cancellers.md 12.9): the echo side's canceller, suppressor and
+# The cancellers (D67, docs/design/cancellers.md 12.9): the echo side's canceller, suppressor and
 # chain at 48 and 16 kHz, the NLMS and coupled cores, and the feedback canceller on the speech cascade
 # and the warped predictor, its detector and its guard at hops of 256 and 64, and the loop, each design
 # a constant of examples/echo_tables.h or examples/feedback_tables.h.
@@ -387,9 +390,9 @@ foreach(_kind IN LISTS _catenae_oscillator_kinds)
 endforeach()
 
 # The leveler (D59): agc<float, 2> unweighted and K-weighted, at examples/leveling_tables.h's
-# programme, and agc<q31, 1> at its microphone's; and what its from_spec() costs, the worst single
-# call, in float and in q31 (QEMU keys only).
-foreach(_kind IN ITEMS agc_f32:0 agc_k_f32:1 agc_q31:2)
+# programme, agc<q31, 1> at its microphone's, a stereo leveler keyed by a mono key in float and
+# q31; and what its from_spec() costs, the worst single call, in float and in q31 (QEMU keys only).
+foreach(_kind IN ITEMS agc_f32:0 agc_k_f32:1 agc_q31:2 agc_key1_f32:3 agc_key1_q31:4)
     string(REPLACE ":" ";" _parts "${_kind}")
     list(GET _parts 0 _kname)
     list(GET _parts 1 _kid)
@@ -492,6 +495,7 @@ add_subdirectory(layout)
 
 # --- The size and stack probes -----------------------------------------------------------
 function(catenae_add_probe set source)
+    set_property(GLOBAL APPEND PROPERTY CATENAE_PROBES ${set})
     set(_size catenae_probe_${set})
     add_executable(${_size} ${source})
     target_compile_definitions(${_size} PRIVATE CATENAE_PROBE_STACK=0)
@@ -580,8 +584,11 @@ catenae_add_probe(svf_control probe/svf_control_probe.cpp)
 # D62's: a voice, a synced saw under a frequency control from a phasor, and a free pulse, in
 # float, their designs constants.
 catenae_add_probe(oscillator probe/oscillator_probe.cpp)
-foreach(_probe IN ITEMS rational iir bridge iir_thirdband svf_float_designer svf svf_control canceller echo
-                       feedback)
+# D65's, the key: examples/ring_modulator.h's chains, the key delayed and the input band-limited
+# and multiplied by it, a stage of the reader's own, in float, its low-pass the example's table.
+catenae_add_probe(key probe/key_probe.cpp)
+foreach(_probe IN ITEMS rational iir bridge iir_thirdband svf_float_designer svf svf_control key canceller
+                       echo feedback)
     target_include_directories(catenae_probe_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
     target_include_directories(catenae_stack_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
     target_link_libraries(catenae_probe_${_probe} PRIVATE catenae::trap_handler) # as the workloads above
@@ -600,7 +607,7 @@ foreach(_probe IN ITEMS catenae_probe_strip catenae_stack_strip catenae_probe_re
     target_include_directories(${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
 endforeach()
 
-# --- The link-stage gate (D36) -----------------------------------------------------------
+# --- The link-stage gates (D36, D22) -----------------------------------------------------
 # The gate is scripts/link_gate.py over a named probe image, one per float stage family: C1's,
 # catenae_probe_c1, and C2's, catenae_probe_c2, each of which must pass on every Arm leg. The gate also proves
 # itself on two fixtures on every Arm leg: an image of float arithmetic passes,
@@ -709,6 +716,9 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
     add_test(NAME link_gate.SvfControlImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_svf_control>)
+    add_test(NAME link_gate.KeyImageHasNoSoftwareDouble
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
+                     $<TARGET_FILE:catenae_probe_key>)
     # CAT-OSCILLATOR-017: a float voice whose designs are constants links no software double; an
     # oscillator whose design is made at run time links what realises its frequency, where double
     # is software.
@@ -733,6 +743,22 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
                  COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                          $<TARGET_FILE:catenae_probe_fft_set>)
     endif()
+    # The second gate, no heap: no object of the compiled core and no probe's translation unit
+    # references an allocator, read from the symbols each leaves undefined (scripts/link_gate.py
+    # --allocators). The strawman of the guide's "Where memory lives", the strip as a desktop
+    # program writes it, one object on the heap, is the gate's own proof: it must be refused.
+    get_property(_probes GLOBAL PROPERTY CATENAE_PROBES)
+    list(REMOVE_ITEM _probes strip_object)
+    set(_probe_objects)
+    foreach(_probe IN LISTS _probes)
+        list(APPEND _probe_objects $<TARGET_OBJECTS:catenae_probe_${_probe}>)
+    endforeach()
+    add_test(NAME link_gate.CoreAndProbesReferenceNoAllocator
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py --allocators
+                     --nm ${CMAKE_NM} $<TARGET_FILE:catenae> $<TARGET_OBJECTS:catenae_trap_handler> ${_probe_objects})
+    add_test(NAME link_gate.TheHeapStrawmanIsRefused
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py --allocators --expect-refusal
+                     --nm ${CMAKE_NM} $<TARGET_OBJECTS:catenae_probe_strip_object>)
     if(CATENAE_HARDWARE_DOUBLE)
         add_test(NAME link_gate.HardwareDoubleIsInvisible
                  COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py

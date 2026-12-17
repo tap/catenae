@@ -7,7 +7,9 @@ drives every channel of its stage (D61). It is a real number in a stated unit th
 same in every format, and absolute: the parameter itself, a cutoff, and not a modulation about
 the design's. A design is what a stage is configured by, a value set between calls; a control
 is what moves within a call. An event is what neither can say: that something happened, a
-trigger or a note that begins. The words are the @ref glossary "glossary"'s.
+trigger or a note that begins. A key is a second audio signal a stage reads and does not output,
+a ducker's voice or a gate's kick: it rides the control's way through a chain, and differs where
+the section on it says (D65). The words are the @ref glossary "glossary"'s.
 
 ## The port and its units
 
@@ -37,7 +39,7 @@ two forms of its work (@reqref{CAT-STAGE-020}):
 |---|---|
 | `controls` | `control_list<control_port<...>...>`, in the order `run` takes their views. A stage with no `controls` member takes none: the one member whose absence is read, as an empty list. A stage that declares an empty list takes none too, and has the `run` of four arguments one with no member has. |
 | `run(state&, workspace&, in, out, c...) const noexcept` | The work, with each control's view after `out`, one value for each frame of `in`. |
-| `run_held(state&, workspace&, in, out) const noexcept` | The work with every control held at its last value, or its rest value before any frame: the bits `run` gives with each control repeating it (@reqref{CAT-STAGE-021}). What a flush runs. |
+| `run_held(state&, workspace&, in, out) const noexcept` | The work with every control held at its last value, or its rest value before any frame, and a key silent: the bits `run` gives with each control repeating it and the key zeros (@reqref{CAT-STAGE-021}). What a flush runs. |
 
 It has no `run` of four arguments, so a holder written before controls does not compile around
 it (@reqref{CAT-CONTROL-006}). A stage that runs takes a control only at input group 1, and its
@@ -65,7 +67,7 @@ before them.
 
 What one name would have given is a call that reads the same on every stage, for a test or a
 wrapper that does not care which it holds. Such code asks `stage_traits<T>::has_controls` and
-calls the form it means. A parameter that is to stay fixed is not a held call either: where a
+calls the form it means, or asks `has_key` of a stage with a key. A parameter that is to stay fixed is not a held call either: where a
 stage has a type without the control, that type is the one, and its `run` takes four arguments.
 
 ## What a holder publishes, and the call
@@ -106,6 +108,38 @@ ahead has delayed: `latency_before<T>()` is the latency of the stages ahead of `
 | `emit` | holds a generator and not a stage: a generator's controls are its own, its `run` passing their views to `generate` and its `run_held` calling `generate_held` (@reqref{CAT-EMIT-004}) |
 | `overlay` | the same, each chunk of its workspace given its part of every control (@reqref{CAT-OVERLAY-004}) |
 
+## A key
+
+A stage that reads a key declares `key_port`, a `port<S, K>` beside its input and output ports:
+K interleaved channels, in a format whose storage is its input's, so a Q4.27 key to a q31 stage
+compiles (@reqref{CAT-CONTROL-012}). The traits fold it first into the list they publish, as
+`control_at<Stage, keyed<port<S, K>>>` (@reqref{CAT-PORT-005}), so every holder that carries a
+control carries a key, and the chain's call finds it as it finds a control. `has_key` says
+whether a stage takes one, `has_controls` whether it takes a control besides. Its `run` takes
+the key's view after `out` and before the controls', and its `run_held` reads the key as
+silence (@reqref{CAT-STAGE-020}, @reqref{CAT-STAGE-021}).
+
+```cpp
+channel_strip.process(memory, in, out, key<duck>(voice));
+channel_strip.process(memory, in, out, control<cutoff, unit::frequency>(sweep), key<duck>(voice));
+```
+
+`key<Stage>(values)` names the stage by its type or its name and stands anywhere among the
+controls. It holds the input's frames times K values, checked at the boundary after the input's
+frames and before the output's room with a code of its own, `check::key_length`
+(@reqref{CAT-CONTROL-013}); the chain hands it to its stage a chunk at a time, K values a frame,
+and `steady` a piece at a time. A call whose key is not the chain's prints one refusal, in a
+key's words where the controls pass (@reqref{CAT-CONTROL-014}). A key enters by a control's
+rule, and the chain does not delay it: a latency ahead is the caller's to match, by
+`latency_before<T>()`.
+
+A flush has no input and so no key: it runs a keyed stage by `run_held`, its key silence, and
+keeps no zeros of its own (@reqref{CAT-CONTROL-015}). A caller who wants the key's last frames
+read gives them by `process`. The holders of the table above carry or refuse a key as they do a
+control, each that refuses with a message of its own ("catenae: parallel<> carries no key"); a
+detector's filter refuses one too, and a generator that declares `key_port` does not compile:
+what drives it from a signal is a control (@reqref{CAT-CONTROL-016}).
+
 ## Events
 
 An event is a member function of a stage's configuration that acts on its state: `const
@@ -128,9 +162,10 @@ up to the shortfall ahead of it (@reqref{CAT-CONTROL-011}, a limit).
 
 ## Requirements
 
-The control contract's requirements, @reqref{CAT-CONTROL-001} to @reqref{CAT-CONTROL-011}, are
+The control contract's requirements, @reqref{CAT-CONTROL-001} to @reqref{CAT-CONTROL-016}, are
 in `requirements/control.sdoc`, its limit @reqref{CAT-CONTROL-011}; the units' in
 `requirements/unit.sdoc`. The generic harness (`tests/support/catenae_test/harness.h`) drives a
-stage with controls through each of its checks, and checks five things of a control's own and
-one of an event's, each proven on a fixture broken in the one way it exists to find
+stage with a key or controls through each of its checks, a key's every channel given its
+function's value a frame and silent in its held comparison, and checks five things of a control's
+own and one of an event's, each proven on a fixture broken in the one way it exists to find
 (`tests/fixtures/catenae_fixtures/controlled.h`, @reqref{CAT-CONTROL-009}).

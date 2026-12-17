@@ -31,7 +31,6 @@
 #ifndef CATENAE_CONVERT_H
 #define CATENAE_CONVERT_H
 
-#include "catenae/detail/shift.h"
 #include "catenae/stage.h"
 
 CATENAE_BEGIN_NAMESPACE

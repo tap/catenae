@@ -12,15 +12,13 @@
 
 #include <gtest/gtest.h>
 
-#include "catenae/detail/log_domain.h"
 #include "catenae/gain.h"
+#include "catenae/log_domain.h"
 #include "catenae/mix.h"
 #include "catenae/sample_traits.h"
 #include "catenae_test/harness.h"
 
 namespace {
-
-    namespace cd = catenae::detail;
 
     template <typename T>
     class gain_mix_formats : public ::testing::Test {};
@@ -71,7 +69,7 @@ namespace {
     TYPED_TEST(gain_mix_formats, AGainAtUnityIsItsInputBitForBit) {
         using raw    = catenae::storage_t<TypeParam>;
         using gain_t = catenae::gain<TypeParam, 2>;
-        const gain_t     g{cd::k_gain_one, 64};
+        const gain_t     g{catenae::one_q4_27, 64};
         std::vector<raw> in = catenae_test::input_for<gain_t>(1000, 3);
         in[0]               = std::numeric_limits<raw>::min();
         in[1]               = std::numeric_limits<raw>::max();

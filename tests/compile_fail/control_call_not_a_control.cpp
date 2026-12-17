@@ -2,7 +2,7 @@
 //
 // A control's values given bare, without control<Stage, Unit>(values) to say whose they are.
 // @relation(CAT-CHAIN-022, scope=line)
-// Expect: catenae: a control is given as control<Stage, Unit>\(values\)
+// Expect: catenae: a control is given as control<Stage, Unit>\(values\), a key as key<Stage>\(values\)
 
 #include <array>
 #include <cstddef>

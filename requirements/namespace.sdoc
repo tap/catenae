@@ -40,3 +40,25 @@ THEN: >>>
 It does not link: the transforms, and each class that holds one, are declared in a second inline
 namespace named for the FFT back end of each of the four (``fft_own_own_own_own``).
 <<<
+
+[REQUIREMENT]
+UID: CAT-ABI-003
+TITLE: The check level's word, for a library written on catenae
+KIND: Promise
+WHEN: >>>
+A library outside catenae declares its own names inside an inline namespace named
+``CATENAE_CHECKS_NAMESPACE``, and an object of it built at one check level is linked into an
+image built at the other.
+<<<
+THEN: >>>
+``CATENAE_CHECKS_NAMESPACE`` is ``boundary`` or ``audit``, the word of catenae's own inline
+namespace at the build's level, and the object does not link: a name of its library is missing,
+the level in that name.
+<<<
+RATIONALE: >>>
+A function of a library outside catenae that takes and returns no type of catenae's carries no
+word of catenae's in its name, so without the word it is one symbol at both levels, and an object
+built at boundary links into an image built at audit and runs its audit checks unchecked. The
+macros that open catenae's namespace are catenae's own; the word is what a library needs to do as
+catenae does.
+<<<

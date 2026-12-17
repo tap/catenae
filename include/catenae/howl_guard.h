@@ -49,10 +49,10 @@
 #include <cmath>
 #include <cstring>
 
-#include "catenae/detail/log_domain.h"
-#include "catenae/detail/shift.h"
 #include "catenae/expected.h"
 #include "catenae/howl_detector.h"
+#include "catenae/log_domain.h"
+#include "catenae/shift.h"
 #include "catenae/stage.h"
 
 CATENAE_BEGIN_NAMESPACE
@@ -700,7 +700,7 @@ class howl_guard {
     /// A guard from its numbers and its detector, checked: a table that fails does not initialise
     /// a constant; at run time it reaches the handler. Each microphone at the policy's thresholds.
     static constexpr howl_guard from_table(const numbers_type& numbers, const Detector& detector) noexcept {
-        detail::check_always(detail::guard_valid(numbers), check::table_rejected);
+        check_always(detail::guard_valid(numbers), check::table_rejected);
         return howl_guard(numbers, detector);
     }
 

@@ -34,8 +34,8 @@
 #include "catenae/detail/biquad_kernel.h"
 #include "catenae/detail/iir_fixed.h"
 #include "catenae/detail/recursive_tail.h"
-#include "catenae/detail/shift.h"
 #include "catenae/sample_traits.h"
+#include "catenae/shift.h"
 #include "iir_design.h"
 #include "iir_thirdband_design.h"
 
@@ -162,18 +162,18 @@ namespace catenae_tablegen {
     /// state a Q2.29 int32 (DspTap's iir_traits<int16_t>::allpass1).
     inline std::int32_t allpass1_q15_step(std::int32_t u, std::int32_t a) noexcept {
         const std::int64_t p = static_cast<std::int64_t>(a) * (std::int64_t{0} - u);
-        return static_cast<std::int32_t>(catenae::detail::shift_right(p, 31));
+        return static_cast<std::int32_t>(catenae::shift_right(p, 31));
     }
 
     /// The same in Q31, the state a Q2.60 int64 and the 96-bit product exact (mul_q31_floor).
     inline std::int64_t allpass1_q31_step(std::int64_t u, std::int32_t a) noexcept {
         const std::int64_t d  = std::int64_t{0} - u;
-        const std::int64_t dh = catenae::detail::shift_right(d, 32);
+        const std::int64_t dh = catenae::shift_right(d, 32);
         const auto         dl = static_cast<std::int64_t>(static_cast<std::uint64_t>(d) & 0xffffffffu);
         const std::int64_t ph = static_cast<std::int64_t>(a) * dh;
         const std::int64_t pl = static_cast<std::int64_t>(a) * dl;
         return catenae::detail::twos_complement<std::int64_t>(
-            (static_cast<std::uint64_t>(ph) << 1u) + static_cast<std::uint64_t>(catenae::detail::shift_right(pl, 31)));
+            (static_cast<std::uint64_t>(ph) << 1u) + static_cast<std::uint64_t>(catenae::shift_right(pl, 31)));
     }
 
     /// A one-multiplier section's longest zero-input decay to an exactly zero state from the

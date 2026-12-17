@@ -40,7 +40,6 @@
 #ifndef CATENAE_STFT_H
 #define CATENAE_STFT_H
 
-#include "catenae/detail/shift.h"
 #include "catenae/fft.h"
 #include "catenae/stage.h"
 #include "catenae/window.h"
@@ -232,8 +231,8 @@ class stft {
     std::size_t run(state& st, workspace& ws, span<const value_type> in, span<complex_type> out) const noexcept {
         const std::size_t frames = in.size() / Ch;
         if constexpr (detail::k_audit_level) {
-            detail::check_audit(st.count < Hop, check::invariant);
-            detail::check_audit(out.size() >= outputs_for(st, frames) * Ch * bins, check::index_out_of_range);
+            check_audit(st.count < Hop, check::invariant);
+            check_audit(out.size() >= outputs_for(st, frames) * Ch * bins, check::index_out_of_range);
         }
         const value_type* from    = in.data();
         std::size_t       count   = st.count;
@@ -420,7 +419,7 @@ class istft {
     std::size_t run(state& st, workspace& ws, span<const complex_type> in, span<value_type> out) const noexcept {
         const std::size_t frames = in.size() / (Ch * bins);
         if constexpr (detail::k_audit_level) {
-            detail::check_audit(out.size() >= frames * Hop * Ch, check::index_out_of_range);
+            check_audit(out.size() >= frames * Hop * Ch, check::index_out_of_range);
         }
         for (std::size_t k = 0; k < frames; ++k) {
             frame(st, ws, in.data() + k * Ch * bins, out.data() + k * Hop * Ch);
@@ -512,7 +511,7 @@ class istft {
                 }
             }
             else {
-                detail::check_audit(e == 1, check::invariant); // 2/N, so 2^-e, is in the divisor
+                check_audit(e == 1, check::invariant); // 2/N, so 2^-e, is in the divisor
                 for (std::size_t n = 0; n < N / 4; ++n) {
                     a[2 * n] += f[n].re * w[2 * n];
                     a[2 * n + 1] += f[n].im * w[2 * n + 1];

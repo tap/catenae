@@ -42,7 +42,7 @@ THEN: >>>
 At 0 the phase stays at 0: each output frame is row 0 against the newest ``Taps`` input frames,
 the frames advancing one for one, exactly. A constant input comes out within the ripple of the
 row sums, measured at half scale through every phase of the fast and balanced banks: float
-1.9e-6 and 1.2e-7, double 1.8e-6 and 1.2e-9, q15 4.9e-4 and 5.5e-4 (16 and 18 LSBs: Q15 blend
+1.85e-6 and 1.2e-7, double 1.8e-6 and 1.2e-9, q15 4.9e-4 and 5.5e-4 (16 and 18 LSBs: Q15 blend
 fractions), q31 1.8e-6 and 1.4e-8 of full scale (``ctest -R AConstantComesOut -V``, x86-64,
 GCC 13, contraction off).
 <<<

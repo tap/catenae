@@ -427,8 +427,8 @@ class canceller {
         static_assert(!format_traits<S>::is_fixed_point, "catenae: a canceller's arithmetic is float or double");
         const std::size_t frames = in.size() / k_in;
         if constexpr (detail::k_audit_level) {
-            detail::check_audit(st.count < Hop, check::invariant);
-            detail::check_audit(out.size() >= outputs_for(st, frames) * k_out, check::index_out_of_range);
+            check_audit(st.count < Hop, check::invariant);
+            check_audit(out.size() >= outputs_for(st, frames) * k_out, check::index_out_of_range);
         }
         const value_type* from    = in.data();
         value_type* const to      = out.data();
@@ -562,7 +562,7 @@ class canceller {
     /// fails `check::path_out_of_range`.
     static void path(const state& st, workspace& ws, std::size_t mic, std::size_t ref, span<value_type> out) noexcept {
         static_assert(!format_traits<S>::is_fixed_point, "catenae: a canceller's arithmetic is float or double");
-        detail::check_always(mic < Mics && ref < Refs && out.size() == Partitions * Hop, check::path_out_of_range);
+        check_always(mic < Mics && ref < Refs && out.size() == Partitions * Hop, check::path_out_of_range);
         for (std::size_t p = 0; p < Partitions; ++p) {
             const complex_type* w = st.filter.data() + ((mic * Refs + ref) * Partitions + p) * k_bins;
             std::copy(w, w + k_bins, ws.frame.data());
@@ -615,7 +615,7 @@ class canceller {
         else {
             e = plan.inverse(ws.frame);
         }
-        detail::check_audit(e == 1, check::invariant);
+        check_audit(e == 1, check::invariant);
         static_cast<void>(e);
         for (std::size_t n = 0; n < Hop; ++n) {
             frame[n].re *= k_scale;

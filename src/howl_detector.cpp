@@ -19,7 +19,7 @@
 #include <cmath>
 #include <cstring>
 
-#include "catenae/detail/log_domain.h"
+#include "catenae/log_domain.h"
 #include "catenae/octaves_to_frequency.h"
 #include "catenae/svf_controlled_design.h"
 

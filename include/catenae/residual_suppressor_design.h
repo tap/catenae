@@ -400,7 +400,7 @@ class residual_suppressor_design {
     /// A design from its numbers, checked: a table that fails does not initialise a constant; at
     /// run time it reaches the handler.
     static constexpr residual_suppressor_design from_table(const numbers_type& numbers) noexcept {
-        detail::check_always(detail::suppressor_valid(numbers, segment, Hop), check::table_rejected);
+        check_always(detail::suppressor_valid(numbers, segment, Hop), check::table_rejected);
         return residual_suppressor_design(numbers);
     }
 

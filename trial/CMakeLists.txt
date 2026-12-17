@@ -17,8 +17,7 @@ if(CATENAE_BARE_METAL)
     add_compile_definitions(GTEST_HAS_POSIX_RE=0 GTEST_HAS_STREAM_REDIRECTION=0 GTEST_HAS_FILE_SYSTEM=0)
 endif()
 
-catenae_add_gtest_executable(catenae_trial_tests
-    SOURCES ${_catenae_trial_tests} ${PROJECT_SOURCE_DIR}/tests/support/catenae_test/check_trap.cpp LABELS trial)
+catenae_add_test_image(catenae_trial_tests SOURCES ${_catenae_trial_tests} LABELS trial)
 # The trial's headers are included as "trial/taptools/...": TapTools' own are <taptools/...>.
 target_include_directories(catenae_trial_tests PRIVATE ${PROJECT_SOURCE_DIR} ${PROJECT_SOURCE_DIR}/tests/support
                                                         ${PROJECT_SOURCE_DIR}/tests/fixtures)

@@ -265,7 +265,7 @@ class feedback_loop {
     : m_design(design)
     , m_canceller(canceller)
     , m_forward(forward) {
-        detail::check_always(design.delay <= MaxDelay, check::table_rejected);
+        check_always(design.delay <= MaxDelay, check::table_rejected);
     }
 
     /// The loop of `spec` around `canceller` and `forward`, the loop period written into the
@@ -302,7 +302,7 @@ class feedback_loop {
     /// calls. A delay past `MaxDelay` fails `check::table_rejected`. Opening the loop freezes the
     /// canceller where it is; closing it resumes it there.
     void set_design(const design_type& design) noexcept {
-        detail::check_always(design.delay <= MaxDelay, check::table_rejected);
+        check_always(design.delay <= MaxDelay, check::table_rejected);
         m_design = design;
         write_period();
     }
@@ -383,7 +383,7 @@ class feedback_loop {
                 hop(st, ws);
                 st.count = 0;
             }
-            detail::check_audit(st.held >= n, check::fifo_short);
+            check_audit(st.held >= n, check::fifo_short);
             take(st, out.data() + done * k_refs, n);
             done += n;
         }
@@ -441,7 +441,7 @@ class feedback_loop {
         cancel(st, ws);
         const std::size_t made =
             m_forward.run(st.forward, ws.forward, span<const value_type>(ws.between), span<value_type>(ws.feeds));
-        detail::check_audit(made == k_hop, check::invariant);
+        check_audit(made == k_hop, check::invariant);
         duck(st, ws);
         add_aux(st, ws);
         put(st, ws);
@@ -471,7 +471,7 @@ class feedback_loop {
         if (m_design.closed) {
             const std::size_t made = m_canceller.run(st.canceller, ws.canceller, span<const value_type>(ws.into),
                                                      span<value_type>(ws.between));
-            detail::check_audit(made == k_hop, check::invariant);
+            check_audit(made == k_hop, check::invariant);
             return;
         }
         constexpr std::size_t wide = k_refs + k_mics;
@@ -531,7 +531,7 @@ class feedback_loop {
 
     /// The hop's feeds into the FIFO after the frames it holds, and into the ring.
     static void put(state& st, const workspace& ws) noexcept {
-        detail::check_audit(st.held + k_hop <= k_fifo, check::fifo_over);
+        check_audit(st.held + k_hop <= k_fifo, check::fifo_over);
         std::size_t at = (std::size_t{st.read} + st.held) % k_fifo;
         std::size_t to = st.head;
         for (std::size_t k = 0; k < k_hop; ++k) {
@@ -559,9 +559,9 @@ class feedback_loop {
         st.held = static_cast<std::uint32_t>(st.held - n);
     }
 
-    design_type               m_design;    // the delay, the aux's mix, closed
-    detail::held_t<Canceller> m_canceller; // the canceller
-    detail::held_t<Forward>   m_forward;   // the forward chain
+    design_type       m_design;    // the delay, the aux's mix, closed
+    held_t<Canceller> m_canceller; // the canceller
+    held_t<Forward>   m_forward;   // the forward chain
 };
 
 

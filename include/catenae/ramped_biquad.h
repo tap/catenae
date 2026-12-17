@@ -222,9 +222,9 @@ class ramped_biquad : public one_to_one {
     /// Every frame through the sections, their rows ramping when the filter has changed.
     std::size_t run(state& st, workspace&, span<const value_type> in, span<value_type> out) const noexcept {
         if constexpr (detail::k_audit_level) {
-            detail::check_audit(out.size() >= in.size(), check::index_out_of_range);
+            check_audit(out.size() >= in.size(), check::index_out_of_range);
             if constexpr (!k_fixed) {
-                detail::check_audit(detail::flush_to_zero_as_stated<value_type>(), check::flush_to_zero);
+                check_audit(detail::flush_to_zero_as_stated<value_type>(), check::flush_to_zero);
             }
         }
         const table_type& rows = m_design.filter.table();
@@ -336,7 +336,7 @@ class ramped_biquad : public one_to_one {
             for (std::size_t s = 0; s < Sections; ++s) {
                 for (std::size_t j = 0; j < 5; ++j) {
                     const std::int64_t difference = std::int64_t{target[s][j]} - std::int64_t{st.current[s][j]};
-                    st.step[s][j] = detail::shift_left(difference, 30) / static_cast<std::int64_t>(length);
+                    st.step[s][j]                 = shift_left(difference, 30) / static_cast<std::int64_t>(length);
                 }
             }
         }
@@ -420,7 +420,7 @@ class ramped_biquad : public one_to_one {
         const auto to_go = static_cast<std::int64_t>(left);
         for (std::size_t s = 0; s < Sections; ++s) {
             for (std::size_t j = 0; j < 5; ++j) {
-                const std::int64_t back = detail::shift_right(step[s][j] * to_go, 30);
+                const std::int64_t back = shift_right(step[s][j] * to_go, 30);
                 rows[s][j]              = narrow<std::int32_t>(std::int64_t{target[s][j]} - back);
             }
         }
@@ -433,9 +433,8 @@ class ramped_biquad : public one_to_one {
             return;
         }
         for (std::size_t j = 0; j < 3; ++j) {
-            const std::int64_t c = rows[Sections - 1][j];
-            rows[Sections - 1][j] =
-                narrow<std::int32_t>(detail::shift_right(c + detail::shift_left(std::int64_t{1}, by - 1), by));
+            const std::int64_t c  = rows[Sections - 1][j];
+            rows[Sections - 1][j] = narrow<std::int32_t>(shift_right(c + shift_left(std::int64_t{1}, by - 1), by));
         }
     }
 
@@ -463,13 +462,13 @@ class ramped_biquad : public one_to_one {
     static joint scaled_up(joint v, int by) noexcept {
         using unsigned_joint = std::make_unsigned_t<joint>;
         if constexpr (k_saturating) {
-            if (v > detail::shift_right(std::numeric_limits<joint>::max(), by)) {
+            if (v > shift_right(std::numeric_limits<joint>::max(), by)) {
                 return std::numeric_limits<joint>::max();
             }
-            if (v < detail::shift_right(std::numeric_limits<joint>::min(), by)) {
+            if (v < shift_right(std::numeric_limits<joint>::min(), by)) {
                 return std::numeric_limits<joint>::min();
             }
-            return detail::shift_left(v, by);
+            return shift_left(v, by);
         }
         else {
             return detail::twos_complement<joint>(

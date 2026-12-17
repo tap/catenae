@@ -309,7 +309,8 @@ It does not compile, and only the first of these that fails prints: the chain ta
 control not given as ``control<Stage, Unit>(values)``; one that names no controlled stage of the
 chain; a unit its stage does not take; a control given twice; a control the call does not give;
 values that are not a contiguous container of the port's sample type; a fixed control whose
-length is not the buffer's frames.
+length is not the buffer's frames. A call's key is asked each after the controls, in a key's
+words (CAT-CONTROL-014).
 <<<
 RATIONALE: >>>
 One message, the first, names what to change; the rest would follow from it.
@@ -330,12 +331,12 @@ their own chunk, ``named`` and ``steady``. A ``T`` no stage answers to does not 
 UID: CAT-CHAIN-024
 TITLE: A control over the output
 KIND: Promise
-WHEN: At the audit level, a call's control shares memory with its output.
+WHEN: At the audit level, a call's control or key shares memory with its output.
 THEN: >>>
 The check ``check::buffers_overlap`` fails; at the boundary level nothing is checked.
 <<<
 RATIONALE: >>>
-The chain writes the output before a later stage reads its control, so a control in the output
-would be read after it was written over. That is a promise of the caller's, which an audit build
+The chain writes the output before a later stage reads its control or its key, so either in the
+output would be read after it was written over. That is a promise of the caller's, which an audit build
 checks.
 <<<

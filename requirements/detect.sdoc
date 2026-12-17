@@ -11,7 +11,8 @@ STATEMENT: >>>
 What a dynamics stage's ``Detect`` (``include/catenae/detect.h``) promises: what ``compressor``
 and ``expander`` take their level of, the input itself (``detect::input<>``) or a copy of it that
 a filter, a stage the dynamics stage holds, has filtered (``detect::input<F>``), ``Chunk`` frames
-at a time. ``agc`` takes the same forms as a second spelling of its weighting (CAT-AGC-067).
+at a time, or a second signal the stage reads and does not output, its key (``detect::key<K>``),
+or a filter's copy of the key (``detect::key<K, F>``). ``agc`` takes the same forms as a second spelling of its weighting (CAT-AGC-067).
 <<<
 
 [REQUIREMENT]
@@ -100,4 +101,39 @@ WHEN: A filtered stage's ``holds_view`` or ``is_chain`` is read.
 THEN: >>>
 Each is its filter's: a stage over a filter that holds a view holds one, and a stage around a chain
 is held as a chain is, its configuration not bounded.
+<<<
+
+[REQUIREMENT]
+UID: CAT-DETECT-007
+TITLE: A key
+KIND: Promise
+WHEN: A stage's ``Detect`` is ``detect::key<K>`` or ``detect::key<K, F>``.
+THEN: >>>
+The stage declares ``key_port``, ``port<S, K>`` interleaved, and takes a key after ``out`` in its
+``run``; its level is taken of the key, or of F's copy of it, as it is of the input in the other
+forms, K channels linked by their largest, and the gain multiplies the input. K is its own: a mono
+key of a stereo stage, or one of more channels than the audio. A key that is the input gives the
+input form's stage, bit for bit, filtered or not; F reads and writes ``port<S, K>``
+(``port<q4_27, K>`` in fixed point) and its latency delays the detection. Unfiltered, its state is
+the detector's alone and it has no workspace. ``detect::key<0>`` does not compile: "catenae: a
+detector's key has at least one channel".
+<<<
+RATIONALE: >>>
+A key enters the level computation where the input did, so a stage keyed by its own input is the
+stage it was, and a key of the larger sample of each frame keeps that sample's sign and level.
+<<<
+
+[REQUIREMENT]
+UID: CAT-DETECT-008
+TITLE: A keyed stage held
+KIND: Promise
+WHEN: A keyed stage runs held, by ``run_held`` or in a chain's flush.
+THEN: >>>
+It is the stage run over a key of zeros, bit for bit: unfiltered, each frame is detected at
+silence's level and nothing is read; filtered, F is fed zeros, so its ring is still detected. A
+filter that does not run in place, in a floating format or Q4.27, has a chunk of zeros of the
+stage's own in the workspace.
+<<<
+RATIONALE: >>>
+A flush has no input, so it has no key; the key is not held at its last level.
 <<<

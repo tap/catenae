@@ -34,7 +34,8 @@ WHEN: A boundary check or an audit check is built at either level.
 THEN: >>>
 A boundary check runs in every build; an audit check runs only when the build's level is audit,
 and costs nothing otherwise. A control's length is a boundary check, ``check::control_length``,
-code 10, and that it does not overlap the output an audit check, ``check::buffers_overlap``.
+code 10, a key's another, ``check::key_length``, code 11, and that either does not overlap the
+output an audit check, ``check::buffers_overlap``.
 <<<
 RATIONALE: >>>
 A boundary check stands where a caller's buffers enter the library. An audit check is of the
@@ -87,4 +88,27 @@ RATIONALE: >>>
 The handler must not return, and the library cannot see that it does not. It is not declared
 ``[[noreturn]]``, a promise a compiler builds on; the trap behind its call stops a handler that
 returns there, instead of letting the program run on.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CHECK-007
+TITLE: A check an author writes
+KIND: Promise
+WHEN: >>>
+Code in the library or outside it calls ``catenae::check_always(ok, code)`` or
+``catenae::check_audit(ok, code)`` with a code of ``enum class check``, in a constant expression
+or at run time.
+<<<
+THEN: >>>
+Where ``ok`` is true nothing happens, at either level. Where it is false ``check_always`` is a
+failed check in every build, and ``check_audit`` is one at the audit level and nothing in a
+boundary build. ``ok`` is an argument of either: its expression is evaluated at both levels, so an
+effect it has happens at both, and only the test of its value is the audit level's.
+<<<
+RATIONALE: >>>
+Every check of the library is one of these two. They are public so that a stage outside the
+library checks as the library does, its caller's buffers by ``check_always`` and its own promises
+by ``check_audit``, with the library's codes (``check::invariant`` for a promise of its own state,
+``check::table_rejected`` for a table), and so that its failed check reaches the integrator's one
+handler.
 <<<

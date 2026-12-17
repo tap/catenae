@@ -158,7 +158,7 @@ class ppm_design {
     /// A design from its numbers, checked. A table that fails does not initialise a
     /// constant; at run time it reaches the handler.
     static constexpr ppm_design from_table(const numbers_type& numbers) noexcept {
-        detail::check_always(detail::valid_ppm(numbers), check::table_rejected);
+        check_always(detail::valid_ppm(numbers), check::table_rejected);
         return ppm_design(numbers);
     }
 

@@ -1,0 +1,35 @@
+[DOCUMENT]
+TITLE: ieee_fields
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``ieee_fields`` (``include/catenae/ieee_fields.h``) promises: where a float's and a double's
+exponent and magnitude lie in its bits, so that a value's class is told by its bits.
+<<<
+
+[REQUIREMENT]
+UID: CAT-IEEE-FIELDS-001
+TITLE: A value's class by its bits
+KIND: Promise
+WHEN: >>>
+``catenae::ieee_fields<S>`` is named for ``float`` or for ``double``, and b is the bits of a value
+x of that type, read into an ``ieee_fields<S>::bits``.
+<<<
+THEN: >>>
+``bits`` is the unsigned integer type of S's size. x is an infinity or a NaN exactly where
+``(b & exponent) == exponent``, a NaN exactly where ``(b & magnitude) > exponent``, and a subnormal
+exactly where ``(b & exponent) == 0`` and ``(b & magnitude) != 0``, whatever the compiler's flags
+and the thread's floating-point settings. A host whose ``float`` and ``double`` are not IEEE 754
+binary32 and binary64 does not compile.
+<<<
+RATIONALE: >>>
+A compiler told that no value is a NaN removes a comparison that asks, and a thread that flushes
+subnormals to zero answers one for a subnormal as for zero; a test of the bits is neither's to
+change. It is public so that a stage outside the library tells a value's class as ``sanitize``
+and the library's other stages do.
+<<<

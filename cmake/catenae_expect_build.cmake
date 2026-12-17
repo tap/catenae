@@ -1,17 +1,17 @@
 # Copyright 2026 Timothy Place
 #
-# Builds one target of this build tree and judges the result: the compile-fail battery and the
-# link tests (tests/compile_fail, tests/link) run through it from CTest.
+# Builds one target of a build tree and judges the result: the compile-fail cases and the link
+# cases of cmake/catenae_testing.cmake run through it from CTest, catenae's own and a consumer's.
 #
 #   cmake -DBUILD_DIR=<tree> -DTARGET=<target> [-DCONFIG=<config>]
-#         (-DEXPECT_SUCCESS=ON | -DEXPECT_REGEX=<regex> | -DEXPECT_FILE=<source>) -P expect_build.cmake
+#         (-DEXPECT_SUCCESS=ON | -DEXPECT_REGEX=<regex> | -DEXPECT_FILE=<source>) -P catenae_expect_build.cmake
 #
 # EXPECT_SUCCESS: the target must build. Otherwise it must fail, and its output must match
 # EXPECT_REGEX, or the regex on the "// Expect: " line of EXPECT_FILE: a failure for any other
 # reason is a failure of the test, with the output printed.
 foreach(_required BUILD_DIR TARGET)
     if(NOT DEFINED ${_required})
-        message(FATAL_ERROR "expect_build.cmake: ${_required} is required")
+        message(FATAL_ERROR "catenae_expect_build.cmake: ${_required} is required")
     endif()
 endforeach()
 if(DEFINED EXPECT_FILE)

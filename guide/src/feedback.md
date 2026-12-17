@@ -11,9 +11,9 @@ turned up past the limit. This page builds one for a talker at 48 kHz.
 
 ## What you would naturally write
 
-You would write what an echo canceller is: an adaptive filter whose reference is the
-loudspeaker's feed, which learns the path from the feed to the microphone and subtracts
-its estimate. catenae can say that, a `canceller` with its `nlms` core and nothing else,
+You would write the canceller of [Echo](echo.md), an adaptive filter whose reference is
+the loudspeaker's feed, which learns the path from the feed to the microphone and
+subtracts its estimate. catenae can say that, a `canceller` with its `nlms` core and nothing else,
 and the notebook measures it in a loop.
 
 One thing is easy not to think of. An echo canceller's reference comes from a far end.

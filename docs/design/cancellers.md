@@ -1940,6 +1940,151 @@ notebooks re-written over catenae's C ABI and re-measured), the guide's chapters
 (each by a Fable-model agent, D53), `NOTICE.md`'s rows for every carried file, `bench.yml`'s time
 per key with the new scenarios measured, and MuTap's retirement (13).
 
+*The examples are written. `examples/echo.h` and `echo.cpp` run the canceller and the residual
+suppressor behind it over a call at 16 kHz, its far end alone, then both ends talking, then the near
+end alone, with the same path at 48 kHz and each canceller alone; `examples/feedback.h` and
+`feedback.cpp` close the guarded loop at 48 kHz in hops of 64 frames over a room, run a soundcheck,
+write its thresholds back into the guard, drive the loop past the room's limit and clear the guard.
+A notebook drives the guard's commands, so by the maintainer's choice of 2026-12-16 the C ABI has a
+kind of row for an event, `E(name, event)`, an event sent to the entry's state between calls
+(CAT-CAPI-009). It is the ninth kind: the key's, which `key.md`'s K19 calls the eighth, reached
+`AEC` first. The sections are `capi/echo.cpp`, the example's four chains with their readings and the
+path's estimate, and `capi/feedback.cpp`, the example's loop with its gain, the guard's thresholds,
+its reading and its three events, bare cancellers at a hop of 64 frames and 4 partitions made from
+numbers for MuTap's notebook, and the loops of a talker who pauses.*
+
+*Writing the feedback example found the loop thrown off by a talker who pauses. Each core's
+feedback preset is MuTap's `pem_afc_preset`, which leaves the core's protection against a jump in
+the near end off: the Kalman core's transient floor, the NLMS core's IPC step scaling and transient
+gate. In a pause the microphone holds its own noise and the loop's residue, the core adapts on it,
+and the talker's return throws the filter off. Closed at 20 dB under a room's limit, a white talker
+at -26 dBFS RMS in syllables of 250 ms and gaps of 150 ms over the microphone's noise at -70 dBFS
+RMS, the Kalman core's feed stands 68.7 dB over the talker at the gain over the last 3 s and the
+NLMS core's is not finite; without the gaps the Kalman core's is +0.0 dB
+(`tests/test_feedback_pauses.cpp`, on the hosts; `docs/sketches/cancellers/pauses/run.sh` prints
+the scene over three rooms and two gains). The Kalman core's floor at 4 holds it at +0.0 dB and the
+NLMS core's gates at +0.4, and the floor costs 8.44 dB of stable gain on CAT-CANCELLER-040's tonal
+near end, its median over five seed sets falling from +7.19 to -1.25 dB. By the maintainer's choice
+of 2026-12-17 the presets stay MuTap's, so the guard's rows, the several feeds' and the claims keep
+their figures: CAT-FEEDBACK-LOOP-023 states the limit, the examples' spec turns the floor on at 4,
+and the Feedback page says why.*
+
+*And the soundcheck only suggests. Left at the guard policy's own thresholds, its verdict never
+holds on the example's room, and the guard arms for all 13 s of the example, the system 30 dB down;
+written back, the verdict holds and the guard opens at 5.5 s (`notebooks/feedback.ipynb`, "The
+example's loop"). The example writes them back through the guard's design, and the page says so.*
+
+*`notebooks/feedback.ipynb` is MuTap's `afc_demo` written again over catenae's C ABI: its rooms, its
+sources, its loop and its bisection, measured in `float` where MuTap's classes ran in `double` with
+the direct pitch search. Each figure is asserted against the page's from the notebook's own run,
+none against MuTap's. What MuTap's notebook printed at `c6ce7a7`, its figures' labels among it
+(`git show c6ce7a7:notebooks/afc_demo.ipynb` in MuTap), against what catenae's prints (`python3
+scripts/notebooks.py execute feedback`), in dB but for the IPC and a burst's loudest hop:*
+
+| Figure | MuTap | catenae |
+|---|--:|--:|
+| The howl's onset past the room's limit | +2.0 | +2.0 |
+| Added stable gain behind the speech cascade: white, speech envelope, tonal, voiced | +9.7, +11.7, +11.4, +4.8 | +9.7, +11.7, +9.7, +3.9 |
+| The same, the NLMS core alone | +7.4, -3.0, -8.5, -2.2 | +7.4, -1.6, -12.0, -12.0 |
+| The same, the Kalman core behind the speech cascade | +19.2, +18.6, +6.8, +9.1 | +19.2, +18.6, +4.8, +8.8 |
+| Music in rooms A, B and C: warped, the IPC's step scaling | +9.1, +7.8, +10.6 | +10.0, +14.7, +10.3 |
+| The same, warped with plain steps | +4.7, +2.5, below -15 | +8.1, +6.9, +6.6 |
+| The same, the speech cascade | +3.4, +6.3, +6.9 | +0.3, +4.7, +6.6 |
+| Warped with the step scaling on the speech envelope | +15.3 | +15.3 |
+| The mean IPC in the tonal loop, alone and behind the speech cascade | 0.78, 0.10 | 0.74, 0.07 |
+| A burst's loudest hop: NLMS, gated, Kalman, Kalman with its floor at 8 | 71,240, 157.5, 31,995, 60.6 | 46,716.6, 46.6, 23,091.9, 9.5 |
+| The loop cut open, single talk and double talk: NLMS alone | +51.3, +3.8 | +51.3, +3.8 |
+| The same: NLMS gated; behind the speech cascade; Kalman behind it | +38.0, +19.1; +20.3, +5.6; +22.2, +14.1 | +38.0, +19.1; +20.1, +5.6; +21.5, +14.3 |
+
+*The white and speech-envelope rows behind the cascade, the howl's onset, the warped predictor on
+the speech envelope and the open loop's NLMS rows give MuTap's figures; the rest moved, both ways,
+as 12.8's paired comparison found the loop's figures moving by the loop's own sensitivity. Every
+burst's loudest hop is lower, in MuTap's order. Two of MuTap's conclusions do not hold here: the
+NLMS core alone howls on the tonal and voiced sources at every gain searched, -12 dB the search's
+lower end, where MuTap's figure gave -8.5 and -2.2; and in room C the warped predictor with plain
+steps holds +6.6 dB where MuTap's howled below its search's floor of -15, so the step scaling is no
+longer what keeps that room stable, though it is still the best of the three in every room.*
+
+*`notebooks/echo.ipynb` measures the example's call, its reading, its send's delay and each entry's
+memory, and then is MuTap's `itu_compliance` written again over the C ABI on the example's chains at
+48 and 16 kHz, measured in `float` where MuTap's ran `double`: the steady state, convergence against
+the clock, G.168's tests carried onto an acoustic path (2B, 2C, 3A, 3B, 9A and 9B, and the path change
+on the canceller alone), double talk, comfort noise, a path that moves, P.1110's Annex E and the delay,
+and G.167 run and reported. Each row's scene is the battery's, its signals and meters written again
+in numpy, and each figure is the battery's float row to the hundredth
+(`build-claims/tests/catenae_tests_echo_claims` prints them as "[ itu ]" lines). The example's tables
+are `from_spec()` of `itu_chain.h`'s specs, so the rows run the battery's geometry. Not carried: G.168's
+rows that run the chain with its comfort noise off (2A, the path change with the NLP, 3C, 4, 5A, 5B, 6,
+7 and 12), since no entry has it off; the canceller with its rescue off; and the receive side, which the
+chain leaves alone. It re-executes in 65 s (`time python3 scripts/notebooks.py check echo`), where
+MuTap's notebook re-ran its battery live in some 6 minutes (MuTap's claim 103).*
+
+*Against what MuTap's notebook printed at `c6ce7a7`, every row meets its requirement at both rates
+here as there, and most figures are MuTap's or within a few tenths of a decibel. Four moved further.
+The path change, carried on the canceller alone where MuTap ran its chain with the NLP, loses 12.1 and
+41.3 dB in its first and second seconds at 48 kHz and 13.2 and 35.9 at 16, its residual -88.5 and
+-103.9 dBm0, where MuTap's chain gave 12.7 and 46.1, 14.0 and 49.2, and -95.9 and -123.3. Test 3B's
+residual at 16 kHz is -60.3 dBm0 where MuTap's was -67.0, a rescue firing in and after the double talk,
+under the bound of -38.3. The stability at 48 kHz is 3.00 dB where MuTap's table gave 2.7, which the
+battery puts to `float`'s rounding (MuTap measured 2.72 to 3.57 over seeds). And G.167's loss in
+double talk, read over time with the room as it is, 10 dB louder and 10 dB quieter, settles at 23.5,
+22.3 and 22.9 dB, within 1.14 dB of each other, where MuTap's settled at 23.3, 21.6 and 3.9: the
+quieter room's fall does not reproduce. The delay each way is 10.65 and 31.94 ms where MuTap's table
+gave 10.7 and 32.0, two hops, since a frame here waits a hop less one frame. MuTap's four targets
+missed (stability at 16 kHz, the 0.6 s point, the hangover at 16 kHz, pumping) are missed here too, and
+two more: the transfer function's constancy at both rates, 2.76 and 1.56 dB against 1.5, and the path
+that moves at 16 kHz, -55.6 dBm0(A) against -58.*
+
+*Writing the Echo page found the example's canceller lifted once in a room that never changes, and the
+lift a false alarm. The latch asks that the estimate carry more than 0.9 of the microphone's power for
+20 hops, and an estimate that overshoots carries more than all of it, so at 16 kHz it is set at hop 45,
+0.72 s, the hop's ratio 21.43. The lift at hop 77, 1.23 s, is the shadow rescue's, not the drop
+rescue's, whose count stays at 0 while the far end talks alone: the shadow, two partitions to the
+filter's four, converges first, its smoothed residual power 53.81 times under the main filter's at
+1.02 s, and stands under half of it for the 18 hops of far end its hold is at this hop and rate. Held
+off, the main filter passes the shadow as soon, by 1.54 s, and the residual is 38.1 dB under the echo
+from 2 s to 4 s where with the lift it is 36.7 (`docs/sketches/cancellers/rescue/run.sh`). The rule is
+MuTap's chain's, carried in 12.1; CAT-CANCELLER-059 holds no lift where nothing changes on the rows it
+names, and the example's call, from reset on a talker in syllables, is not among them. Nothing was
+changed: `notebooks/echo.ipynb`
+asserts the latch's time and the lift's, and the page says the lift does not mean the room changed.
+Whether a shadow should be heard before the main filter has first converged is the maintainer's
+question.*
+
+*And `steady` does not take the echo path: a stage is in place only with one port type, an input
+group of 1 and as many outputs as inputs, and this chain takes two values a frame and writes one
+(the assertion's words). A host whose buffers are of another length than the hop gathers its frames
+into hops itself, and the page says so.*
+
+*The harness is written. The ratchet's 17 scenarios (`bench/icount/cancellers_main.cpp`) run the
+examples' tables over MuTap's ratchet's corpus, their baselines Bench run 49956456973's, and
+`bench/README.md`'s "The cancellers" gives their counts and checksums on the six keys. Claim 122,
+MuTap's ratchet, is replaced by them, and claims 125 to 127 are measured again: the feedback core on
+the speech cascade costs 1.63, 1.61 and 1.34 times the Kalman canceller at 48 kHz on the M55, the M33
+and Hexagon, at MuTap's geometry, where MuTap's cost 12.8, 5.7 and 3.6, the pitch search by transform
+(12.8) the difference; the warped predictor 1.24, 1.25 and 1.26 times, with no shadow, where MuTap's
+with one cost 2.3, 2.0 and 1.9; and the guard's detector alone 228,390 instructions a hop of 256 on
+the M55 and 62,990 a hop of 64, where MuTap's guard alone cost 274,327 and 79,091, the guard in the
+canceller, its shadow, detector and policy, 378,800 and 97,431. The probe sets `canceller` (the
+designer and each core, the coupled one at two references), `echo` (the example's echo path) and
+`feedback` (its guarded loop with the soundcheck's events) hold their `float` images to no software
+double (`link_gate.CancellerImageHasNoSoftwareDouble`, `EchoImageHasNoSoftwareDouble` and
+`FeedbackImageHasNoSoftwareDouble`), and their ceilings are Bench run 49963432980's. Measuring them
+found two faults in `scripts/ceilings.py`'s static stack bound, a branch into the middle of another
+routine charged nothing and `sb` and `sl` read as floating-point registers, each mended with a test;
+and on `m4-softfp` the canceller's painted stack, 920 bytes, passed its static bound, 912, its two
+calls under one figure and the bound taken from the first's root alone, so the coupled core's call is
+a figure of its own, `process_coupled`. `bench.yml` gives a key 90 minutes: Hexagon passed 45 with
+these scenarios, and the same steps took twice as long on one runner as on another
+(`bench/README.md`, "The cancellers").*
+
+*The guide's chapters are written, each by an agent on the Fable model (D53): Echo
+(`guide/src/echo.md`), around `examples/echo.cpp`, its numbers the notebook's assertions and the
+example's lines, after The transform domain; and Feedback (`guide/src/feedback.md`), around
+`examples/feedback.cpp`, after it. The glossary gains *speech cascade*, *transient floor* and *room's
+limit* with Feedback, and *far end*, *send*, *double talk*, *residual suppressor*, *comfort noise* and
+*return loss* with Echo.*
+
 
 ## 13. MuTap's retirement
 

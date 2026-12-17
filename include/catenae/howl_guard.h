@@ -337,8 +337,8 @@ struct howl_guard_reading {
     howl_guard_mode          mode;        ///< its mode
     T                        gain_db;     ///< its gain at the end of the last hop
     T                        level_db;    ///< the restore level after strikes, 0 or below
-    T                        uncertainty; ///< the last hop's A'
-    T                        shadow;      ///< the last hop's D
+    T                        uncertainty; ///< the last hop's A', a power ratio
+    T                        shadow;      ///< the last hop's D, a power ratio
     std::uint32_t            strikes;     ///< strikes standing
     std::uint32_t            trips;       ///< trips applied since reset
     std::uint32_t            ducks;       ///< entries into ducked

@@ -666,7 +666,23 @@ coder's threshold and not a listening test. Its battery is `tests/test_half_wave
 And the subband measurement is recorded, a sketch (`docs/sketches/cancellers/subband/`, its `run.sh`): per bin of one
 STFT at the library's hop a Kalman canceller of a few taps and the suppressor's rule, measured against the library's
 chain; it decides nothing, the evidence for or against an STFT-domain stage the maintainer may want. With it the
-ninth is written, and what is left of CX is its tenth, the harness and the pages.
+ninth is written.
+Its tenth is written too: the harness and the pages. The ratchet's 17 scenarios are
+`bench/icount/cancellers_main.cpp`'s, their baselines Bench run 49956456973's (MuTap's claims 125 to 127 measured
+again on catenae's keys, in `bench/README.md`, "The cancellers"); the probe sets `canceller`, `echo` and `feedback`,
+with `link_gate.CancellerImageHasNoSoftwareDouble`, `EchoImageHasNoSoftwareDouble` and
+`FeedbackImageHasNoSoftwareDouble`, their ceilings Bench run 49963432980's, the canceller's call by the coupled core
+a figure of its own; `bench.yml` gives a key 90 minutes. `examples/echo.h` and `.cpp` are a call at 16 kHz through
+the canceller and the suppressor behind it, and `examples/feedback.h` and `.cpp` the guarded loop at 48 kHz, a
+soundcheck's thresholds written back into the guard, the Kalman core's transient floor on (by the maintainer's
+choice of 2026-12-17 the feedback presets stay MuTap's, which a talker who pauses throws off,
+CAT-FEEDBACK-LOOP-023). The C ABI has a ninth kind of row, `E(name, event)`, an event sent to an entry's state
+between calls, and its sections `capi/echo.cpp` and `capi/feedback.cpp`; the notebooks `notebooks/echo.ipynb` and
+`notebooks/feedback.ipynb` are MuTap's `itu_compliance` and `afc_demo` written again over the C ABI and measured
+again in `float`; and the guide's pages Echo and Feedback follow The transform domain. The design's 12.9 compares
+each notebook's figures with MuTap's and records what the pages found, among it the example's shadow rescue lifting
+once in a room that never changes (`docs/sketches/cancellers/rescue/`). MuTap's retirement is the maintainer's
+decision, the design's section 13.
 The three numbers of the design's 11.5 were measured on 2026-12-10 (MuTap's `pem_afc` `double`
 line on the M33 bisected to libgcc's soft-float subtraction, which misrounds at an exponent
 difference of 33; MuTap's battery on the hosted runner, 3,818 s serially; its bare-metal selection
@@ -1264,7 +1280,7 @@ junction, mailbox and analyzer contract pages, the glossary, the card and requir
 `requirements/` the StrictDoc documents of the requirements, `docs/design/` the design documents
 a stage is written from (`svf.md`, `fft_lengths.md`; `control.md`, D61's, its first part built;
 `oscillator.md`, its fourth step's, D62's; `key.md`, the key's, D65's; `cancellers.md`, D67's, every
-part but its last built; `joint_update.md`, its coupled core's, built; and `breakout.md`, CB's plan),
+part built; `joint_update.md`, its coupled core's, built; and `breakout.md`, CB's plan),
 `docs/assumptions.md` (AOU-nnn) and `docs/deviations.md` (DEV-nnn); `.github/workflows/` CI
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).
 `docs/sketches/config-state/` is still throwaway evidence for the plan: none of the above

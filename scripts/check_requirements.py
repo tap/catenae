@@ -137,10 +137,11 @@ class Test:
         self.prose += CITED.findall(line)
 
 
-def tests(root: pathlib.Path) -> tuple[list[Test], list[str]]:
-    """Every test, with what the comment block directly above it cites; and the markers that
-    stand above no test."""
-    found, stray = [], []
+def tests(root: pathlib.Path) -> tuple[list[Test], list[str], list[str]]:
+    """Every test, with what the comment block directly above it cites; the markers that stand
+    above no test; and the tests whose markers StrictDoc would not read, since it reads a test's
+    one marker on the comment line directly above it and skips any other."""
+    found, stray, unread = [], [], []
     for path in common.source_files(root, ("tests",), (".cpp", ".h")):
         rel = path.relative_to(root).as_posix()
         lines = path.read_text().splitlines()
@@ -164,9 +165,12 @@ def tests(root: pathlib.Path) -> tuple[list[Test], list[str]]:
                     test.read(lines[j])
                     read.add(j)
                     j -= 1
+                marked = [k for k in range(j + 1, i) if MARKER.search(lines[k])]
+                if marked and marked != [i - 1]:
+                    unread.append(f"{rel}:{i + 1}")
                 found.append(test)
         stray += [f"{rel}:{i + 1}" for i, line in enumerate(lines) if MARKER.search(line) and i not in read]
-    return found, stray
+    return found, stray, unread
 
 
 def gtest_pattern(test: Test) -> str:
@@ -188,7 +192,7 @@ def main() -> int:
                     help="print the GoogleTest filter that runs the tests with markers, and check nothing")
     args = ap.parse_args()
     root = args.root.resolve()
-    found, stray = tests(root)
+    found, stray, unread = tests(root)
     if args.gtest_filter:
         print(":".join(sorted({gtest_pattern(t) for t in found if t.markers and t.macro != "FILE"})))
         return 0
@@ -196,6 +200,8 @@ def main() -> int:
     failures += retired(root)
     cited_by: dict[str, list[str]] = {ident: [] for ident in declared}
     failures += [f"{where}: an @relation marker that stands above no test" for where in stray]
+    failures += [f"{where}: StrictDoc reads one marker, on the line directly above a test: name every "
+                 "identifier in it, // @relation(CAT-A, CAT-B, scope=function)" for where in unread]
     for test in found:
         where, name = test.where, test.label
         scope = "line" if test.macro == "FILE" else "function"

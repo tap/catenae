@@ -15,22 +15,26 @@
 /// audio signal it reads and does not output, is folded first into the list the traits publish,
 /// so a stage takes at most one key, interleaved and in its own sample type. A stage with a key or
 /// controls has a `run` that takes the key's view and then each control's after `out` and a held
-/// form, `run_held`, and no `run` of four arguments.
+/// form, `run_held`, and no `run` of four arguments. A stage whose state views storage its caller
+/// supplies, a *backing*, declares `backing_value` and `backing_size()` and rests by a `reset` that
+/// takes the backing, and the traits publish its entry, or a holder's members', as `backings`.
 ///
 /// | Contract |                                                                                              |
 /// |----------|----------------------------------------------------------------------------------------------|
 /// | Members  | the stage contract's table, on its page (`docs/contracts/stage.md`)                          |
 /// | Checks   | one `static_assert`, with one fixed message, per missing or ill-typed member                 |
-/// | Rest     | `reset(state&) const noexcept` or `rests_at_zero = true`, exactly one                        |
+/// | Rest     | `reset(state&)` or `rests_at_zero = true`, exactly one; neither with a backing               |
 /// | Plain    | state and workspace: plain aggregates, no constructor, no default member initialiser         |
 /// | Size     | a configuration is trivially copyable, and at most 512 bytes unless it is a chain            |
 /// | Derived  | `is_frame_synchronous`, never declared; `outputs_from_rest(n)`, n L/M at an input group of 1 |
 /// | Opt-in   | `is_stage<T>`, specialised by the stage's author; the traits do not require it               |
 /// | Controls | `controls`, a `control_list`; `run` with each view after `out`, `run_held`, no `run` of four |
 /// | Key      | `key_port`, a `port<S, K>` of the input's storage, interleaved; first in the published list  |
+/// | Backing  | `backing_value`, `backing_size()`, `reset(state&, span<backing_value>) const noexcept`       |
 ///
 /// The stage contract's requirements, from @reqref{CAT-STAGE-001}, are in `requirements/stage.sdoc`;
-/// what a stage with a key or controls declares is @reqref{CAT-STAGE-020}.
+/// what a stage with a key or controls declares is @reqref{CAT-STAGE-020}, and one with a backing
+/// @reqref{CAT-STAGE-025}.
 //
 // Copyright 2026 Timothy Place
 
@@ -49,6 +53,7 @@
 #include "catenae/narrow.h"
 #include "catenae/port.h"
 #include "catenae/ratio.h"
+#include "catenae/span.h"
 
 CATENAE_BEGIN_NAMESPACE
 
@@ -106,6 +111,68 @@ struct control_at {
     using stage_type = Stage; ///< the stage it drives
     using port_type  = Port;  ///< its port: its unit and its format
 };
+
+
+/// The backings a stage takes: its own, one entry, or a holder's members', each a `backing_at`.
+template <typename... Entries>
+struct backing_list {
+    static constexpr std::size_t size = sizeof...(Entries); ///< how many
+};
+
+
+/// An entry of a list: `Stage`'s backing of `Value`s, `Stage` the stage that declares it, or the
+/// `named` stage it is.
+template <typename Stage, typename Value>
+struct backing_at {
+    using stage_type = Stage; ///< the stage it backs
+    using value_type = Value; ///< one of its values
+};
+
+
+namespace detail {
+
+    template <typename T>
+    using backing_value_op = typename T::backing_value;
+    template <typename T>
+    using backings_op = typename T::backings;
+    template <typename T>
+    using backing_size_op = decltype(std::declval<const T&>().backing_size());
+    template <typename T, typename S, typename V>
+    using backed_reset_op =
+        std::enable_if_t<noexcept(std::declval<const T&>().reset(std::declval<S&>(), std::declval<span<V>>())),
+                         decltype(std::declval<const T&>().reset(std::declval<S&>(), std::declval<span<V>>()))>;
+
+    /// The list a stage publishes: its own backing's entry, a holder's members', or none.
+    template <typename T, bool Own = k_is_detected<backing_value_op, T>, bool Holds = k_is_detected<backings_op, T>>
+    struct backings_of {
+        using type = backing_list<>;
+    };
+
+    template <typename T>
+    struct backings_of<T, true, false> {
+        using type = backing_list<backing_at<T, typename T::backing_value>>;
+    };
+
+    template <typename T, bool Own>
+    struct backings_of<T, Own, true> {
+        using type = typename T::backings;
+    };
+
+    template <typename... Lists>
+    struct concat_backings {
+        using type = backing_list<>;
+    };
+
+    template <typename... Es>
+    struct concat_backings<backing_list<Es...>> {
+        using type = backing_list<Es...>;
+    };
+
+    template <typename... As, typename... Bs, typename... Rest>
+    struct concat_backings<backing_list<As...>, backing_list<Bs...>, Rest...>
+    : concat_backings<backing_list<As..., Bs...>, Rest...> {};
+
+} // namespace detail
 
 
 namespace detail {
@@ -455,8 +522,20 @@ struct stage_traits {
     // Both ways to rest are looked for, so that exactly one is declared (DEV-014).
     static constexpr bool k_has_reset     = detail::k_is_detected_exact<void, detail::reset_op, T, state>;
     static constexpr bool k_declares_rest = detail::k_is_detected_exact<const bool, detail::rests_at_zero_op, T>;
+    // A backing of its own: the stage declares backing_value and is not a holder.
+    static constexpr bool k_own_backing =
+        detail::k_is_detected<detail::backing_value_op, T> && !detail::k_is_detected<detail::backings_op, T>;
 
   public:
+    /// The backings it takes: its own, or its members' where it holds stages.
+    using backings = typename detail::backings_of<T>::type;
+
+    /// Whether it takes a backing, its own or a member's: its reset then takes each.
+    static constexpr bool has_backing = backings::size != 0;
+
+    /// Whether the backing it takes is its own.
+    static constexpr bool owns_backing = k_own_backing;
+
     static_assert(std::is_class<T>::value, "catenae: a stage is a class: its configuration");
     static_assert(detail::k_is_detected<detail::input_port_op, T>,
                   "catenae: a stage declares input_port, the port type it reads");
@@ -481,10 +560,21 @@ struct stage_traits {
     static_assert(!detail::k_is_detected<detail::workspace_op, T> || detail::k_is_plain_storage<workspace>,
                   "catenae: a stage's workspace is a plain aggregate: trivially copyable, standard-layout, "
                   "with no constructor and no default member initialisers");
-    static_assert(!detail::k_is_detected<detail::state_op, T>
+    static_assert(!detail::k_is_detected<detail::state_op, T> || k_own_backing
                       || (k_has_reset != k_declares_rest && (!k_declares_rest || detail::rests_at_zero_of<T>::value)),
                   "catenae: a stage writes reset(state&) const noexcept, or declares rests_at_zero = true: "
                   "exactly one");
+    static_assert(!detail::k_is_detected<detail::state_op, T> || !k_own_backing || (!k_has_reset && !k_declares_rest),
+                  "catenae: a stage with a backing has neither reset(state&) nor rests_at_zero: its reset takes "
+                  "the backing");
+    static_assert(
+        !detail::k_is_detected<detail::state_op, T> || !k_own_backing
+            || detail::k_is_detected_exact<void, detail::backed_reset_op, T, state,
+                                           typename detail::detector<int, void, detail::backing_value_op, T>::type>,
+        "catenae: a stage with a backing declares void reset(state&, span<backing_value>) const noexcept");
+    static_assert(!k_own_backing || detail::k_is_detected_exact<std::size_t, detail::backing_size_op, T>,
+                  "catenae: a stage with a backing declares std::size_t backing_size() const noexcept, the values "
+                  "one state needs");
     static_assert(detail::k_is_detected_exact<const std::size_t, detail::input_group_op, T>,
                   "catenae: a stage declares static constexpr std::size_t input_group");
     static_assert(detail::input_group_of<T>::value >= 1, "catenae: a stage's input_group is at least 1");
@@ -599,11 +689,13 @@ struct stage_traits {
 
     /// Brings a state to rest in place: the stage's reset, or zero when it rests at zero.
     static void reset(const T& configuration, state& st) noexcept {
+        static_assert(!has_backing, "catenae: a stage with a backing is reset with it: its chain's "
+                                    "reset(state&, backing<Stage>(values)...)");
         if constexpr (k_declares_rest) {
             static_cast<void>(configuration);
             std::memset(&st, 0, sizeof(state)); // the memset behind rests_at_zero (DEV-006)
         }
-        else {
+        else if constexpr (!has_backing) {
             configuration.reset(st);
         }
     }

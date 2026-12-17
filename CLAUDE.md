@@ -550,7 +550,8 @@ new, and `docs/contracts/queue.md` has its section; its battery is `tests/test_p
 now plays a voice by `play`, its handler logging each packet and opening the gain at a note, every
 packet at frame 0 of the buffer after its stamp's and none late; and the ratchet's six rows are
 `bench/icount/midi_play_main.cpp`'s (`midi_play_process_f32`, `midi_play_none_f32`,
-`midi_play_1_f32`, `midi_play_split_1_f32`, `midi_play_16_f32`, `midi_play_split_16_f32`).
+`midi_play_1_f32`, `midi_play_split_1_f32`, `midi_play_16_f32`, `midi_play_split_16_f32`), their
+baselines Bench run 50158465272's, each `play` row's checksum its split's on every key.
 **CL**, storage the caller supplies (D67, decided on 2026-12-16), answers T5: a *backing*, storage the
 caller supplies for one state, which the state views, bound at the chain's reset by
 `backing<Stage>(values)`, and its first user `delay_line<S, Ch, Read>`, a delay whose time and

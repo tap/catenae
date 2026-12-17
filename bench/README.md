@@ -1466,6 +1466,7 @@ ctest --test-dir build-size -L link_gate
 | `ceilings.json`: the probe set `key`, every key but `host` | Bench run [49667298123](https://github.com/tap/catenae/actions/runs/49667298123) at `24a3428`, 2026-12-15 (`workflow_dispatch` on `cc-key-pages`): its `ceilings-measured-<key>.json` artifacts, the ceilings computed by `scripts/ceilings.py`'s rule. The probe of the voice-over's two chains, the voice and the music it ducks, its first figures, which failed that run's gate for want of a record and are recorded as measured. Figures of other probe sets that differed from their records, by a few bytes each (the largest Hexagon's `svf_float_designer` `unit.text`, 2,000 to 1,852 B, and `svf_control`'s, 3,068 to 3,196 B), all stood within their ceilings and keep their records. Every count within the tolerance of its record, the records kept, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.KeyImageHasNoSoftwareDouble` among its tests. The commits after it change the notebook, the guide, the plan and these records, nothing the probe builds |
 | `ceilings.json`: the probe set `key`, every key but `host` | Bench run [49879716563](https://github.com/tap/catenae/actions/runs/49879716563) at `c18851d`, 2026-12-16 (`workflow_dispatch` on `claude/intelligent-cerf-d0lgxi`): its `ceilings-measured-<key>.json` artifacts, the ceilings computed by `scripts/ceilings.py`'s rule. The probe taken over to the ring modulator's two chains, the low-pass ahead of it and the key's delay, which failed that run's gate on the voice-over's records and are recorded as measured, `sizeof.configuration` in place of `sizeof.design`. Figures of other probe sets that differed from their records, by a few bytes each (the largest Hexagon's `svf_float_designer` `unit.text`, 2,000 to 1,852 B, and `svf_control`'s, 3,068 to 3,196 B, as in the run before), all stood within their ceilings and keep their records. Every count within the tolerance of its record, the records kept, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.KeyImageHasNoSoftwareDouble` among its tests. The commit after it changes the notebook, the guide and the plan, nothing the probe builds |
 | `baselines.json`: `queue_push_take`, every key | Bench run [49922774191](https://github.com/tap/catenae/actions/runs/49922774191) at `85fb6b2`, 2026-12-16 (`workflow_dispatch` on `cc-queue`): its `measured-<key>.json` artifacts, the counts copied. The queue's first figures. Every other count and checksum equal on every key to Bench run [49901763417](https://github.com/tap/catenae/actions/runs/49901763417)'s at `main`'s `66bfcfc`, the same day, so the queue costs nothing where it is not built. Each key's gate failed for want of this row's baseline alone; every key counted C++20 and C++23 equal to C++17, the ceilings held, and the link-stage gate passed on each Arm key |
+| `baselines.json`: `midi_isr_f32`, `midi_isr_two_f32`, `midi_translate`, `midi_stamp` and `midi_stamp_behind`, every key | Bench run [50065026959](https://github.com/tap/catenae/actions/runs/50065026959) at `4493918`, 2026-12-17 (`workflow_dispatch` on `cc-frame-clock`): its `measured-<key>.json` artifacts, the counts copied. The MIDI queue's producer side, its first figures. Every other count and checksum equal on every key to Bench run [50032410150](https://github.com/tap/catenae/actions/runs/50032410150)'s at `main`'s `f80764e`, the same day. Each key's gate failed for want of these rows' baselines alone; every key counted C++20 and C++23 equal to C++17, the ceilings held, and the link-stage gate passed on each Arm key |
 
 That run's toolchains, from its "Toolchain versions" steps: `arm-none-eabi-gcc` 13.2.1
 (Ubuntu's `gcc-arm-none-eabi` 15:13.2.rel1-2) and `qemu-system-arm` 8.2.2 for the Arm keys;
@@ -2366,6 +2367,43 @@ then takes every item the queue holds, and every 50th pushes 40, so that the que
 The last column is the count over the pushes: the item's making and the checksum's fold, eight
 bytes through FNV-1a, are most of it. The soft-float M4 counts what the M4F does within 11
 instructions a run, the queue being integers alone.
+
+### The MIDI queue's producer
+
+`bench/icount/midi_main.cpp` counts what a UART's receive interrupt and a producer on another
+thread do, each a call into the compiled core (`src/midi.cpp`, `src/frame_clock.cpp`), the clock
+3125 ticks in 6 frames and its latest buffer begun at tick 1,000,000:
+
+- `midi_isr_f32`: 100 rounds of a mixed stream of 36 bytes (notes under running status, a
+  controller, pitch bend, an RPN and its value, clocks inside messages and a short SysEx), each byte
+  parsed and each packet it completes translated, stamped and pushed into a `midi_queue<64>`, the
+  queue drained after each round and every item folded into the checksum.
+- `midi_isr_two_f32`: the same over F0 01 F6, where every third byte ends a SysEx and is a message of
+  its own, two packets from one byte, the interrupt's worst.
+- `midi_translate`: 2,000 packets of the MIDI 1.0 protocol, the mixed stream's eleven channel voice
+  messages from a table, each translated into the MIDI 2.0 protocol's.
+- `midi_stamp`: 2,000 readings within the latest buffer, 16 ticks apart, each stamped.
+- `midi_stamp_behind`: 2,000 readings taken before the latest buffer began, 521 ticks apart, to
+  31.2 buffers back, each stamped by counting the frames back.
+
+The checksums, the same on every key: `47ed66833650b01c`, `30030e69005f4101`, `eb1d70e67f9a5b15`,
+`47d46f8101bb6abe` and `754c1b4edc64e1e5`. From Bench run
+[50065026959](https://github.com/tap/catenae/actions/runs/50065026959).
+
+| Key | `midi_isr_f32` | `midi_isr_two_f32` | `midi_translate` | `midi_stamp` | `midi_stamp_behind` | A byte, mixed | A byte, F0 01 F6 | A translation | A stamp | A stamp behind |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| `m4-softfp` | 361,285 | 484,958 | 148,997 | 95,582 | 107,505 | 100.4 | 134.7 | 74.5 | 47.8 | 53.8 |
+| `m4f` | 361,296 | 484,971 | 149,008 | 95,595 | 107,516 | 100.4 | 134.7 | 74.5 | 47.8 | 53.8 |
+| `m33` | 357,101 | 472,905 | 146,643 | 91,632 | 103,521 | 99.2 | 131.4 | 73.3 | 45.8 | 51.8 |
+| `m55` | 357,903 | 480,108 | 145,191 | 91,635 | 103,524 | 99.4 | 133.4 | 72.6 | 45.8 | 51.8 |
+| `hexagon` | 178,638 packets | 235,541 packets | 70,105 packets | 54,251 packets | 62,035 packets | 49.6 packets | 65.4 packets | 35.1 packets | 27.1 packets | 31.0 packets |
+| `host` | 436,535 | 515,242 | 191,828 | 90,018 | 100,018 | 121.3 | 143.1 | 95.9 | 45.0 | 50.0 |
+
+The last five columns are each count over its calls, 3,600 bytes or 2,000 packets and stamps, with
+the checksum's fold, one multiply a word, in them, and on the QEMU keys the run's start-up and its
+printing too, which count the whole run; on the host callgrind counts `catenae_host_counted()` alone.
+A byte's figure carries its share of the queue's push, its take and the drain's fold. The two M4
+keys count the same within 13 instructions a run, the path being integers alone.
 
 ### The FFT FIR
 

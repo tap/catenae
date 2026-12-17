@@ -346,6 +346,15 @@ endforeach()
 # The queue (D69): items the size of a MIDI queue's slot pushed and taken, the queue filling
 # every 50th round.
 catenae_add_icount(queue_push_take icount/queue_main.cpp)
+# The MIDI queue's producer side (D69): a byte through a receive interrupt's path, over the mixed
+# stream and over F0 01 F6, a translation, a stamp and a stamp behind the latest buffer, each a call
+# into the compiled core.
+foreach(_kind IN ITEMS midi_isr_f32:1 midi_isr_two_f32:2 midi_translate:3 midi_stamp:4 midi_stamp_behind:5)
+    string(REPLACE ":" ";" _parts "${_kind}")
+    list(GET _parts 0 _kname)
+    list(GET _parts 1 _kid)
+    catenae_add_icount(${_kname} icount/midi_main.cpp DEFINITIONS CATENAE_MIDI_KIND=${_kid})
+endforeach()
 
 # The oscillator (D62): each shape free, under a frequency control and synced to a phasor, at 440
 # and 7040 Hz of 48 kHz, stereo in float; and the saw at twice the rate into down2.

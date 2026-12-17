@@ -54,7 +54,7 @@ namespace {
 
     /// The counter's reading where a buffer of k_frames, the `call`th, began.
     std::uint32_t ticks_of(std::size_t call) {
-        return static_cast<std::uint32_t>(call * k_frames * k_n / k_d);
+        return static_cast<std::uint32_t>(std::uint64_t{call} * k_frames * k_n / k_d);
     }
 
     std::vector<float> noise(std::size_t values) {
@@ -225,7 +225,7 @@ namespace {
         EXPECT_EQ(q.front(q0), nullptr);
         EXPECT_EQ(q.front(q1), nullptr);
         // play published each buffer: the first tick of the frame after the last is that frame.
-        const auto after = static_cast<std::uint32_t>(((calls * k_frames * k_n) + k_d - 1u) / k_d);
+        const auto after = static_cast<std::uint32_t>(((std::uint64_t{calls} * k_frames * k_n) + k_d - 1u) / k_d);
         EXPECT_EQ(clock.stamp(cst, after), calls * k_frames);
         EXPECT_EQ(clock.stamp(cst, after - 1u), (calls * k_frames) - 1u);
     }

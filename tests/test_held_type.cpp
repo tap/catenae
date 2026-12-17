@@ -352,39 +352,69 @@ namespace {
 
 
     // @relation(CAT-CHAIN-016, CAT-CHAIN-023, CAT-CONTROL-003, scope=function)
-    TEST(held_type, ATypeOrANameComesFirst) {
-        // A stage named by a held type, beside the holder with no name: the name is found, as it
-        // was before a holder answered to what it holds.
+    TEST(held_type, ATypeFindsOneStageOrIsRefused) {
+        // A stage named by a held type, beside the holder with no name: the type would find one by
+        // its name and the other by what it holds, so it finds neither (the compile-fail battery).
+        // The chain is still a chain, each of the two reached by position, and a control, which
+        // only the named stage takes, still reaches it.
         constexpr auto metered = catenae::tap{meter_t{}} | catenae::name<meter_t>(swept_t{});
-        static_assert(std::is_same<decltype(metered.stage<meter_t>()), const catenae::named<meter_t, swept_t>&>::value,
+        static_assert(std::is_same<decltype(metered.stage<0>()), const catenae::tap<2, meter_t>&>::value, "the tap");
+        static_assert(std::is_same<decltype(metered.stage<1>()), const catenae::named<meter_t, swept_t>&>::value,
                       "the stage named by the analyzer's type");
-        EXPECT_EQ(static_cast<const void*>(&metered.stage<meter_t>()), static_cast<const void*>(&metered.stage<1>()));
         const std::vector<float> level(16, 2.0f);
         const auto               scaled = render(metered, 16, 1.0f, catenae::control<meter_t, unit::level>(level));
         ASSERT_EQ(scaled.size(), 32u);
         EXPECT_EQ(scaled[0], 0.0f); // swept is a frame late
         EXPECT_EQ(scaled[2], 2.0f);
 
-        constexpr auto counted = catenae::emit{counter_t{}} | catenae::name<counter_t>(delay7_t{});
-        static_assert(
-            std::is_same<decltype(counted.stage<counter_t>()), const catenae::named<counter_t, delay7_t>&>::value,
-            "the stage named by the generator's type");
+        // The remedy, a name for the holder: then the type finds the stage it names, and the
+        // holder answers to its own name alone.
+        constexpr auto probed = catenae::name<first>(catenae::tap{meter_t{}}) | catenae::name<meter_t>(swept_t{});
+        static_assert(std::is_same<decltype(probed.stage<meter_t>()), const catenae::named<meter_t, swept_t>&>::value,
+                      "the stage named by the analyzer's type");
+        EXPECT_EQ(static_cast<const void*>(&probed.stage<meter_t>()), static_cast<const void*>(&probed.stage<1>()));
+        EXPECT_EQ(static_cast<const void*>(&probed.stage<first>()), static_cast<const void*>(&probed.stage<0>()));
+        EXPECT_EQ(render(probed, 16, 1.0f, catenae::control<meter_t, unit::level>(level)), scaled);
 
-        // latency_before<T>() gives what it gave: a direct member of the type or the name first.
-        constexpr auto ahead = delay3_t{} | catenae::emit{counter_t{}} | catenae::name<counter_t>(delay7_t{});
+        constexpr auto ahead =
+            delay3_t{} | catenae::name<first>(catenae::emit{counter_t{}}) | catenae::name<counter_t>(delay7_t{});
         EXPECT_EQ(ahead.latency_before<counter_t>().nominal, 3.0f);
+        EXPECT_EQ(ahead.latency_before<first>().nominal, 3.0f);
+        EXPECT_EQ(static_cast<const void*>(&ahead.stage<counter_t>()), static_cast<const void*>(&ahead.stage<2>()));
+
+        // A holder inside a holder is not among the outer chain's members, so the outer chain asks
+        // the inner one, where the same rule holds: with the tap named, the stage named by its
+        // analyzer's type is 7 + 3 frames in.
+        constexpr auto inner = delay7_t{}
+                               | catenae::with_chunk<4>(catenae::name<first>(catenae::tap{meter_t{}}) | delay3_t{}
+                                                        | catenae::name<meter_t>(swept_t{}));
+        EXPECT_EQ(inner.latency_before<meter_t>().nominal, 10.0f);
+
+        // A direct member of the type, and a stage with a control named by it inside a holder: the
+        // member is the one a lookup finds, as it was.
         constexpr auto direct = delay3_t{} | catenae::with_chunk<4>(delay7_t{} | catenae::name<delay3_t>(swept_t{}));
         EXPECT_EQ(direct.latency_before<delay3_t>().nominal, 0.0f);
+        EXPECT_EQ(static_cast<const void*>(&direct.stage<delay3_t>()), static_cast<const void*>(&direct.stage<0>()));
 
-        // Then a stage with a control, through the holders that carry it, ahead of a holder of T.
-        constexpr auto inner =
-            delay7_t{}
-            | catenae::with_chunk<4>(catenae::tap{meter_t{}} | delay3_t{} | catenae::name<meter_t>(swept_t{}));
-        EXPECT_EQ(inner.latency_before<meter_t>().nominal, 10.0f);
+        // A holder with no name, and a stage with a control named by what it holds inside another
+        // holder: a call's control reaches that stage, and so does latency_before<T>(), as they
+        // did; the holder is not found by what it holds (the compile-fail battery), so the type is
+        // one stage to all three. Named, the holder is found by its name.
         constexpr auto beside =
             catenae::emit{counter_t{}} | catenae::with_chunk<64>(delay7_t{} | catenae::name<counter_t>(swept_t{}));
         EXPECT_EQ(beside.latency_before<counter_t>().nominal, 7.0f);
-        EXPECT_EQ(&beside.stage<counter_t>(), &beside.stage<0>()); // among the members, the emit alone answers
+        const auto     swept_alone = render(beside, 16, 0.0f, catenae::control<counter_t, unit::level>(level));
+        constexpr auto sourced     = catenae::name<first>(catenae::emit{counter_t{}})
+                                 | catenae::with_chunk<64>(delay7_t{} | catenae::name<counter_t>(swept_t{}));
+        EXPECT_EQ(sourced.latency_before<counter_t>().nominal, 7.0f);
+        EXPECT_EQ(sourced.latency_before<first>().nominal, 0.0f);
+        EXPECT_EQ(static_cast<const void*>(&sourced.stage<first>()), static_cast<const void*>(&sourced.stage<0>()));
+        EXPECT_EQ(render(sourced, 16, 0.0f, catenae::control<counter_t, unit::level>(level)), swept_alone);
+
+        // A holder that takes the control itself is the stage the call reaches, and is found.
+        constexpr auto own = delay3_t{} | catenae::emit{leveled_t{}} | delay7_t{};
+        EXPECT_EQ(static_cast<const void*>(&own.stage<leveled_t>()), static_cast<const void*>(&own.stage<1>()));
+        EXPECT_EQ(own.latency_before<leveled_t>().nominal, 3.0f);
     }
 
 

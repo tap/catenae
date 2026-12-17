@@ -33,6 +33,8 @@ They reach the one stage of the chain named ``Name`` and its part of a state, th
 position reaches, so two stages of one type are each reached by a name; a name two stages share
 does not compile. A name hides what its stage holds: a named ``emit``, ``overlay`` or ``tap``
 answers to its name and to its own whole type, and not to the type of its generator or analyzer.
+A name that is the type a holder with no name in the same chain holds finds neither, and does
+not compile (CAT-CHAIN-016).
 <<<
 
 [REQUIREMENT]

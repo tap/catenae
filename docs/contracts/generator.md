@@ -85,8 +85,10 @@ to `lead` and not to the generator's type, which is how two voices of one genera
 told apart, `control<lead, unit::level>(levels)` driving the one. Two holders with no name over
 one generator type that takes a control do not form a chain, nor does such a holder beside a
 controlled stage named by its generator's type (@reqref{CAT-CONTROL-004}): one of the two is
-given a name. Among a chain's members a stage of that type or of that name comes first, so a
-holder is found by what it holds only where the chain has neither (@reqref{CAT-CHAIN-016}).
+given a name. Among a chain's members a holder is found by what it holds where no stage is of
+that type or of that name. Where one is, a lookup by the type finds neither and does not
+compile, and its message says to give the holder a name; so does one where a call's control of
+that type reaches another stage (@reqref{CAT-CHAIN-016}).
 
 A holder has its generator's design, whole or not at all (@reqref{CAT-EMIT-006},
 @reqref{CAT-OVERLAY-006}). Where the generator names a `design_type`, is made from one, returns

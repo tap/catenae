@@ -79,7 +79,7 @@ finding 2). The others are described here and were not kept.
 
 | | Finding | Major | What was done |
 |---|---|---|---|
-| 1 | **The list of what compiles today and is refused was still incomplete.** Any stage *named by a held type*, beside the unnamed holder of that type, made `stage<T>()` and `latency_before<T>()` ambiguous, so lookups that compile today were refused: `tap{meter} \| name<meter_t>(swept{})` asked for `stage<meter_t>()`, and the like for an `emit`. And the refusal added to `latency_before<T>()` for the first review's finding 2 reached a chain with no holder in it at all, whose answer would not have moved. | yes | **A type or a name comes first** (the note's 4.1): among a chain's members a held type finds its unnamed holder only where no stage has that type or name, and `latency_before<T>()` asks in an order that keeps every answer it gave (4.4), its refusal gone. Over the reviewer's 42 shapes, with the change and without: 26 the same, 12 newly compile, 4 refused in other words, none newly refused and none with another answer (`shapes.sh`). What is still newly refused is a chain in which one type finds two *controlled* stages, where no order can be given, a call's control being matched against every entry at once (4.3, and section 5's rule). This goes beyond what the reviewer proposed, which was to correct the list; it is put to the maintainer as R9. |
+| 1 | **The list of what compiles today and is refused was still incomplete.** Any stage *named by a held type*, beside the unnamed holder of that type, made `stage<T>()` and `latency_before<T>()` ambiguous, so lookups that compile today were refused: `tap{meter} \| name<meter_t>(swept{})` asked for `stage<meter_t>()`, and the like for an `emit`. And the refusal added to `latency_before<T>()` for the first review's finding 2 reached a chain with no holder in it at all, whose answer would not have moved. | yes | **A type or a name comes first** (the note's 4.1): among a chain's members a held type finds its unnamed holder only where no stage has that type or name, and `latency_before<T>()` asks in an order that keeps every answer it gave (4.4), its refusal gone. Over the reviewer's 42 shapes, with the change and without: 26 the same, 12 newly compile, 4 refused in other words, none newly refused and none with another answer (`shapes.sh`). What is still newly refused is a chain in which one type finds two *controlled* stages, where no order can be given, a call's control being matched against every entry at once (4.3, and section 5's rule). This goes beyond what the reviewer proposed, which was to correct the list; it is put to the maintainer as R9. He kept it, and then replaced it: see "What the pull request's review changed", below. |
 | 2 | **The design constructor could take over an existing construction.** Its parameter took a conversion to the design, and a standard conversion to the design beats a user conversion to the generator: for a generator whose design is an `int` and which is made from an `int` or a `double`, neither explicit, `emit<1, g>(5.0)` picked another constructor with the patch, and `emit<1, g>{5.0}` became a narrowing error. No generator in the tree is so made. | yes, by the letter | The constructor takes exactly `design_type`, deduced, with no conversion (4.2, R2). `design_conversion.cpp` prints `2 2 2 1` with the change and without. |
 | 3 | The refusal that `emit{saw} \| overlay{saw}` prints was not reworded: "a stage with a control or a key has one type or name in its chain", of two stages of different types and no names. | | Reworded (4.5, R7): it adds "and an emit or an overlay its generator's type too: give one of the two a name of its own (catenae/named.h)". It opens as it did. |
 | 4 | "Whole or not at all" could be bypassed by naming the member's template argument: `emit<1, g_half>{}.design<g_other>()` compiled. | | The argument is the held type and nothing else (4.2, R8). The reviewer's program that showed it no longer compiles. |
@@ -129,3 +129,42 @@ over it: the sketch's `host_check`, `refusals.sh`, `shapes.sh`, `clash_pairs` an
 `design_conversion`, whose outputs the sketch's `README.md` prints; `host_check.cpp` under Clang
 18 at C++17, 20 and 23; and the library's whole battery under GCC 13, built with no warning: 2,277 tests of 2,277
 passed.
+
+## What the pull request's review changed
+
+The change was written by the second revision and opened as pull request 137. Another session,
+reviewing the open pull requests, put a case against R9, the answer to the second review's
+finding 1, and the maintainer chose by it the same day (the note's R11 and R12).
+
+**The case.** By R9 a name comes first. So a name given later, beside a holder that lookups
+already found by what it holds, takes those lookups unseen: `emit{tone}` with
+`apply_design<tone_t>(chain, design)`, then a second voice added as
+`name<tone_t>(overlay{tone})`, and the call still compiles and tunes the other voice. The
+session proposed a refusal in place of the order, with a patch of 18 lines.
+
+**The author's reading of it**, which the maintainer asked for before choosing. The rule is the
+better one: nowhere else among a chain's members does one come ahead of another unasked, and
+what R9 bought, that no lookup which compiles today is refused, is worth little before the
+freeze with no such chain in the tree. Recommending R9, the author had weighed that above the
+hazard, the wrong way round. The patch as proposed was tried on a copy of the branch under GCC
+13, a syntax-only compile of `tests/test_held_type.cpp`, and three things were found in it:
+
+| | Found | What was done |
+|---|---|---|
+| 1 | It refused four of that test's shapes where its author counted three: the one asked through a holder, `latency_before<T>()` of a chain whose inner chain has the tap and the stage named by its analyzer's type, is refused inside that chain. | Kept, as the same rule one chain down, and counted: the note's section 5, row 14, and a compile-fail case of its own. |
+| 2 | `latency_before<T>()` printed two refusals, its own and `stage<T>()`'s. | Each prints alone: `latency_before<T>()` asks the question before it asks for the member, and where two stages are of type `T` or named `T` beside a holder the older "more than one" is what is said. |
+| 3 | One chain was left in which `T` is two stages: an `emit` of a generator with no control, beside a chain that holds a controlled stage named by the generator's type. `stage<T>()` found the emit, and a call's control and `latency_before<T>()` the other. | The holder is not found by what it holds there (R12, the maintainer's choice with R11). It refuses nothing that compiles today. |
+
+One order is left as the library has it and is not this change's: a direct member of type `T`
+is found ahead of a controlled stage named `T` inside a holder, which a call's control reaches
+(the note's 4.4). No holder of a `T` is in such a chain.
+
+**What it costs.** Over the second reviewer's 42 shapes, the branch against the library as it
+is: 22 the same, 12 newly compile, 4 refused in other words, 4 newly refused (shapes 21, 22, 23
+and 40, each a stage named by a held type beside the holder of it with no name) and none with
+another answer (`shapes.sh`, by the command in the sketch's `README.md`). The first reviewer's
+search found no such name in the tree.
+
+**Run over it.** The library's whole battery under GCC 13, and the changed test with the five
+new compile-fail cases and their controls under Clang 18, as the pull request reports them.
+R11 and R12 have had no reader but their author.

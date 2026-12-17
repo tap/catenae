@@ -78,8 +78,9 @@ the type or the name the stage is found by, and a chain its members' entries in 
 type too, its entry still its own (@reqref{CAT-EMIT-005}). One type or name finds one stage
 with a control in the whole chain (@reqref{CAT-CONTROL-004}): a second of one type is given a
 name with `named` (@reqref{CAT-NAMED-004}), and so is one of two holders of one generator type,
-or a stage named by a type that finds another. No order is given among them as one is among a
-chain's members, a call's control being matched against every entry at once. The chain's call
+or a stage named by a type that finds another. A call's control is matched against every entry
+at once, so the chain's type is refused; among a chain's members with no control it is the
+lookup by such a type that is (@reqref{CAT-CHAIN-016}). The chain's call
 takes each control after `out`, named by its stage and its unit, in any order:
 
 ```cpp

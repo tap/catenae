@@ -60,7 +60,9 @@ A chain holds a ``tap`` with no name over an analyzer of type ``A``, and ``A`` i
 THEN: >>>
 Each finds what the tap's own type, ``tap<Ch, A>``, finds: the same member and the same part of
 a state. ``analyzer()`` reaches the ``A``. A named tap answers to its name and to its own type,
-and not to ``A``.
+and not to ``A``. Where another stage of the chain is named ``A``, or a call's control or key of
+``A`` reaches another stage, the lookups by ``A`` are refused and none is preferred
+(CAT-CHAIN-016, CAT-CHAIN-023).
 <<<
 RATIONALE: >>>
 ``tap{analyzer}`` deduces a type its caller never wrote; the analyzer's type is the one the

@@ -229,14 +229,24 @@ namespace detail {
         return (std::size_t{0} + ... + (is_or_named<T, Ts>::value ? std::size_t{1} : std::size_t{0}));
     }
 
-    /// How many of `Ts` answer to `T`: those of type `T` or named `T`, and only where there is none
-    /// of them, those that hold a `T`. A type or a name comes first, so no lookup that found a stage
-    /// before a holder answered to what it holds finds another.
+    /// How many of `Ts` have no name and hold a `T`.
+    template <typename T, typename... Ts>
+    constexpr std::size_t count_holding() noexcept {
+        return (std::size_t{0} + ... + (holds_a<T, Ts>::value ? std::size_t{1} : std::size_t{0}));
+    }
+
+    /// Whether `T` finds one of `Ts` by its type or name and another by what it holds. Such a lookup
+    /// is refused and neither is preferred, so a name given beside a holder never takes from it,
+    /// unseen, the lookups that found it. More than one by type or name is `answering`'s to refuse.
+    template <typename T, typename... Ts>
+    inline constexpr bool k_found_two_ways = count_by_name<T, Ts...>() == 1 && count_holding<T, Ts...>() != 0;
+
+    /// How many of `Ts` answer to `T`: those of type `T` or named `T`, or where there is none of
+    /// them, those that hold a `T`.
     template <typename T, typename... Ts>
     constexpr std::size_t count_among() noexcept {
         const std::size_t by_name = count_by_name<T, Ts...>();
-        return by_name != 0 ? by_name
-                            : (std::size_t{0} + ... + (holds_a<T, Ts>::value ? std::size_t{1} : std::size_t{0}));
+        return by_name != 0 ? by_name : count_holding<T, Ts...>();
     }
 
     /// Where the first of `Ts` that answers to `T` is, as `count_among` counts them:
@@ -252,10 +262,16 @@ namespace detail {
         return i;
     }
 
-    /// The one of a chain's members that answers to `T`: where it is, and its type.
-    template <typename T, typename... Ts>
+    /// The one of a chain's members that answers to `T`: where it is, and its type. `Carrying` is
+    /// the member whose controls or key a call's `T` reaches, `sizeof...(Ts)` where there is none:
+    /// a holder is not found by what it holds where that is another member, so `T` is one stage to
+    /// a lookup and to a call. Each refusal prints alone.
+    template <typename T, std::size_t Carrying, typename... Ts>
     struct answering {
         static constexpr std::size_t k_count = count_among<T, Ts...>();
+        static_assert(!k_found_two_ways<T, Ts...>,
+                      "catenae: stage<T>(): T is the type or the name of one stage of this chain, and an emit, "
+                      "overlay or tap without a name holds a T: give the holder a name (catenae/named.h)");
         static_assert(k_count != 0, "catenae: stage<T>(): this chain has no stage of type T, none named T, and "
                                     "no emit, overlay or tap without a name that holds a T");
         static_assert(k_count <= 1, "catenae: stage<T>(): this chain has more than one stage of type T, named T "
@@ -264,10 +280,12 @@ namespace detail {
         /// Its position; the first member's where the assertions above have fired.
         static constexpr std::size_t k_index = k_count == 1 ? first_among<T, Ts...>() : 0;
         using type                           = std::tuple_element_t<k_index, std::tuple<Ts...>>;
-    };
 
-    template <typename T, typename... Ts>
-    using answering_t = typename answering<T, Ts...>::type;
+        static constexpr bool k_held = k_count == 1 && count_by_name<T, Ts...>() == 0;
+        static_assert(!k_held || Carrying == sizeof...(Ts) || Carrying == k_index,
+                      "catenae: stage<T>(): an emit, overlay or tap without a name holds a T, and a control or a "
+                      "key named T reaches another stage of this chain: give the holder a name (catenae/named.h)");
+    };
 
     /// A chain's member, admitted with catenae's own message before its traits are read.
     template <typename S>
@@ -1164,6 +1182,15 @@ class chain_body {
     static constexpr std::size_t  k_leaf_count                         = plan::k_leaves.size();
     static constexpr detail::pace k_pace = detail::composed_pace(plan::k_leaves.data(), k_leaf_count, 1);
 
+    /// The member whose controls or key a call's `T` reaches, through every holder that carries
+    /// one: `k_count` where there is none.
+    template <typename T>
+    static constexpr std::size_t k_carrying = detail::member_answering<T, controls, k_count>(k_control_at);
+
+    /// The one member that answers to `T`, or the refusal that says why none does.
+    template <typename T>
+    using found = detail::answering<T, k_carrying<T>, Stages...>;
+
   public:
     /// L/M: the product of the stages' ratios.
     static constexpr ratio rate_ratio = reduce(detail::composed_rate(plan::k_leaves.data(), k_leaf_count));
@@ -1261,31 +1288,32 @@ class chain_body {
     }
 
     /// The configuration of the one stage that answers to `T`: of type `T`, named `T`, or with no
-    /// name and holding a `T`
-    /// (`catenae/named.h`): `channel_strip.stage<gain<float, 2>>()`. A chain with two stages of one type
-    /// reaches them by position, or by a name each.
+    /// name and holding a `T` (`catenae/named.h`): `channel_strip.stage<gain<float, 2>>()`. A chain
+    /// with two stages of one type reaches them by position, or by a name each. One of type `T` or
+    /// named `T` beside a holder of a `T` with no name is refused, neither preferred, as is such a
+    /// holder where a call's control or key of `T` reaches another stage: the holder takes a name.
     template <typename T>
-    constexpr const detail::answering_t<T, Stages...>& stage() const noexcept {
-        return detail::pack_at<detail::answering<T, Stages...>::k_index>::get(m_stages);
+    constexpr const typename found<T>::type& stage() const noexcept {
+        return detail::pack_at<found<T>::k_index>::get(m_stages);
     }
 
     /// The configuration of the one stage that answers to `T`, to change a parameter
     /// between calls.
     template <typename T>
-    constexpr detail::answering_t<T, Stages...>& stage() noexcept {
-        return detail::pack_at<detail::answering<T, Stages...>::k_index>::get(m_stages);
+    constexpr typename found<T>::type& stage() noexcept {
+        return detail::pack_at<found<T>::k_index>::get(m_stages);
     }
 
     /// The part of a state that belongs to the one stage that answers to `T`.
     template <typename T>
-    static constexpr const state_of<detail::answering_t<T, Stages...>>& stage_state(const state& st) noexcept {
-        return detail::pack_at<detail::answering<T, Stages...>::k_index>::get(st.stages);
+    static constexpr const state_of<typename found<T>::type>& stage_state(const state& st) noexcept {
+        return detail::pack_at<found<T>::k_index>::get(st.stages);
     }
 
     /// The part of a state that belongs to the one stage that answers to `T`.
     template <typename T>
-    static constexpr state_of<detail::answering_t<T, Stages...>>& stage_state(state& st) noexcept {
-        return detail::pack_at<detail::answering<T, Stages...>::k_index>::get(st.stages);
+    static constexpr state_of<typename found<T>::type>& stage_state(state& st) noexcept {
+        return detail::pack_at<found<T>::k_index>::get(st.stages);
     }
 
     /// Each stage resets its own part, in place, and the state is ready. Before the first
@@ -1358,13 +1386,21 @@ class chain_body {
 
     /// The latency of the stages ahead of the stage `T`, in frames of the rate it runs at: a
     /// direct member of type `T` or named `T`; or a stage with a control, found through every
-    /// holder that carries one; or a direct member that holds a `T`, each asked in that order. A sum made at run time,
-    /// as `latency()` is (CAT-CHAIN-023).
+    /// holder that carries one; or a direct member that holds a `T`, each asked in that order.
+    /// Refused, as `stage<T>()` is, where one direct member is of type `T` or named `T` and another
+    /// with no name holds a `T`. A sum made at run time, as `latency()` is (CAT-CHAIN-023).
     template <typename T>
     stage_latency latency_before() const noexcept {
-        constexpr std::size_t entry = detail::member_answering<T, controls, k_count>(k_control_at);
-        if constexpr (detail::count_by_name<T, Stages...>() != 0) {
-            constexpr std::size_t at = detail::answering<T, Stages...>::k_index;
+        constexpr std::size_t entry = k_carrying<T>;
+        if constexpr (detail::k_found_two_ways<T, Stages...>) {
+            static_assert(!detail::k_found_two_ways<T, Stages...>,
+                          "catenae: latency_before<T>(): T is the type or the name of one stage of this chain, "
+                          "and an emit, overlay or tap without a name holds a T: give the holder a name "
+                          "(catenae/named.h)");
+            return {};
+        }
+        else if constexpr (detail::count_by_name<T, Stages...>() != 0) {
+            constexpr std::size_t at = found<T>::k_index;
             return latency_ahead<at>();
         }
         else if constexpr (entry < k_count) {
@@ -1373,7 +1409,7 @@ class chain_body {
             return {ahead.nominal + own.nominal, ahead.deviation + own.deviation};
         }
         else if constexpr (detail::count_among<T, Stages...>() != 0) {
-            constexpr std::size_t at = detail::answering<T, Stages...>::k_index;
+            constexpr std::size_t at = found<T>::k_index;
             return latency_ahead<at>();
         }
         else {

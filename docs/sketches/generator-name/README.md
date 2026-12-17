@@ -133,6 +133,29 @@ The battery over the patch, under GCC 13.3.0: built with no warning, and CTest's
 100% tests passed, 0 tests failed out of 2277
 ```
 
+## After R11 and R12
+
+The maintainer replaced R9 on reading the pull request (the note's section 8). R11 and R12 are
+in the library and not in the patch here, which stays the design as R9 had it, so what is
+printed above is R9's. The 42 shapes were run again over the branch's own checkout, at the
+commit that brings this section, against the library as `main` has it (`7e5dbab`, whose headers
+are `a88d238`'s):
+
+```sh
+git worktree add --detach /tmp/generator-main 7e5dbab
+docs/sketches/generator-name/shapes.sh "$PWD" /tmp/generator-main build-generator-name
+```
+
+```
+case 21 is newly refused: REFUSED: catenae: stage<T>(): T is the type or the name of one stage of this chain, and an emit, overlay or tap without a name holds a T: give the holder a name (catenae/named.h)
+case 22 is newly refused: REFUSED: catenae: stage<T>(): T is the type or the name of one stage of this chain, and an emit, overlay or tap without a name holds a T: give the holder a name (catenae/named.h)
+case 23 is newly refused: REFUSED: catenae: latency_before<T>(): T is the type or the name of one stage of this chain, and an emit, overlay or tap without a name holds a T: give the holder a name (catenae/named.h)
+case 40 is newly refused: REFUSED: catenae: latency_before<T>(): T is the type or the name of one stage of this chain, and an emit, overlay or tap without a name holds a T: give the holder a name (catenae/named.h)
+22 the same, 12 newly compile, 4 refused in other words, 4 newly refused, 0 give another answer
+```
+
+`host_check`, `refusals.sh`, `clash_pairs` and `design_conversion` were not run again.
+
 ## What is not here
 
 The requirements, the battery's own tests and the pages: those are the pull request's. MSVC

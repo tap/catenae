@@ -5,17 +5,19 @@
 ///
 /// The board's first CMSDK APB UART is fed `midi_stream.bin` through QEMU's character device. Its
 /// receive interrupt reads each byte, parses it, translates each packet into the MIDI 2.0
-/// protocol, stamps it by the frame clock and pushes it. The main loop publishes a buffer on the
-/// clock, drains the queue into a log and counts the buffer's frames. At the end the log is
-/// compared with the same bytes parsed and translated on the main loop. The program prints the
-/// interrupts taken, the most bytes one read, the most packets the queue held and the overruns,
-/// and ends its line with "ok" or "FAIL".
+/// protocol, stamps it by the frame clock and pushes it. The main loop is the audio side. At the
+/// end the log is compared with the same bytes parsed and translated on the main loop. The program
+/// prints the interrupts taken, the most bytes one read, the most packets the queue held and the
+/// overruns, and ends its line with "ok" or "FAIL".
 ///
 /// The counter is the main loop's, advanced a buffer at a time, so each stamp is the first frame
-/// of the buffer whose reading the interrupt read. `catenae_midi_uart` has a queue of 128: nothing
-/// is dropped and every packet is logged in order. `catenae_midi_uart_small`
-/// (`CATENAE_MIDI_UART_SMALL`) has a queue of 4 and waits longer after each buffer, so
-/// the queue fills: the log is the expected packets in order with as many left out as were dropped.
+/// of the buffer whose reading the interrupt read. `catenae_midi_uart` has a queue of 128 and
+/// plays a voice, a ramped gain and the LFO example's filter, by `play` a buffer at a time, its
+/// handler logging each packet and setting the gain at a note: nothing is dropped or late, every
+/// packet is logged in order, each at frame 0 of the buffer after its stamp's. `catenae_midi_uart_small`
+/// (`CATENAE_MIDI_UART_SMALL`) has a queue of 4, drains it without `play`, a buffer's `begin` and
+/// `end` around the drain, and waits longer after each buffer, so the queue fills: the log is the
+/// expected packets in order with as many left out as were dropped.
 //
 // Copyright 2026 Timothy Place
 
@@ -29,6 +31,11 @@
 #include "catenae/frame_clock.h"
 #include "catenae/midi.h"
 #include "midi_stream.h"
+#if !defined(CATENAE_MIDI_UART_SMALL)
+#include "catenae/gain.h"
+#include "catenae/play.h"
+#include "lfo_sweep.h"
+#endif
 
 namespace {
 
@@ -212,6 +219,38 @@ namespace {
         return true;
     }
 
+#if !defined(CATENAE_MIDI_UART_SMALL)
+    using voice_gain = catenae::gain<float, 2>;
+    using voice_t    = decltype(voice_gain{catenae::gain_design<float>{0.0f, 32}} | example::lfo_filter);
+
+    voice_t                     s_voice = voice_gain{catenae::gain_design<float>{0.0f, 32}} | example::lfo_filter;
+    catenae::memory_of<voice_t> s_memory;
+
+    /// What the handler was given: each packet, stamped with the absolute frame `play` gave it.
+    struct voice_log {
+        std::array<catenae::stamped, 128>* log;
+        std::size_t*                       logged;
+        std::uint32_t                      first; ///< the buffer's first frame
+        std::uint32_t                      notes; ///< Note Ons that opened the gain
+    };
+
+    /// A Note On opens the voice's gain and a Note Off closes it, from the packet's frame on;
+    /// each packet is logged at its frame.
+    void handle(voice_log& v, const catenae::packet& p, std::size_t frame) noexcept {
+        if (*v.logged < v.log->size()) {
+            (*v.log)[*v.logged] = catenae::stamped{p, v.first + static_cast<std::uint32_t>(frame)};
+            ++*v.logged;
+        }
+        const bool          voice  = (p.words[0] >> 28u) == 4u; // the MIDI 2.0 channel voice messages
+        const std::uint32_t status = (p.words[0] >> 20u) & 0xFu;
+        if (voice && (status == 0x9u || status == 0x8u)) {
+            const float level = status == 0x9u ? 1.0f : 0.0f;
+            v.notes += status == 0x9u ? 1u : 0u;
+            catenae::apply_design<voice_gain>(s_voice, catenae::gain_design<float>{level, 32});
+        }
+    }
+#endif
+
     /// Each stamp the first frame of a buffer, never below the one before.
     bool stamps_whole(const std::array<catenae::stamped, 128>& log, std::size_t logged) noexcept {
         std::uint32_t last = 0;
@@ -234,11 +273,23 @@ int main() {
     std::size_t                       logged  = 0;
     std::uint32_t                     buffers = 0;
     const queue_t                     q{};
+#if !defined(CATENAE_MIDI_UART_SMALL)
+    s_voice.reset(s_memory.state);
+    catenae::sources<k_capacity>     src{&k_clock, &s_clock, {&s_queue}, 0u};
+    std::array<float, k_frames * 2u> in{};
+    std::array<float, k_frames * 2u> out{};
+    std::array<float, k_frames>      cutoff{};
+    in.fill(0.25f);
+    cutoff.fill(0.1f);
+    voice_log voice{&log, &logged, 0u, 0u};
+    bool      sounded = false; // a frame of the voice's output not 0
+#endif
     // Until every byte is read and every packet logged or dropped.
     while (buffers < 1000000u
            && (catenae::detail::atomic_load_relaxed(s_bytes) < midi_stream.size()
                || logged + q.dropped(s_queue) < want.count)) {
         const std::uint32_t now = catenae::detail::atomic_load_relaxed(s_now);
+#if defined(CATENAE_MIDI_UART_SMALL)
         k_clock.begin(s_clock, now);
         for (const catenae::stamped* s = q.front(s_queue); s != nullptr; s = q.front(s_queue)) {
             if (logged < log.size()) {
@@ -248,6 +299,16 @@ int main() {
             q.pop(s_queue);
         }
         k_clock.end(s_clock, k_frames);
+#else
+        voice.first = buffers * k_frames;
+        catenae::play(
+            s_voice, s_memory, in, out, src, now,
+            [&](const catenae::packet& p, std::size_t frame) { handle(voice, p, frame); },
+            catenae::control<example::lfo_filter_t, catenae::unit::frequency>(cutoff));
+        for (const float v : out) {
+            sounded = sounded || v > 0.0f || v < 0.0f;
+        }
+#endif
         // A wait while bytes come: QEMU hands the UART a byte between the guest's instructions, so
         // a loop with nothing in it would publish its buffers before the first arrived.
         for (volatile std::uint32_t spin = 0; spin < k_wait; spin = spin + 1u) {
@@ -258,16 +319,20 @@ int main() {
     const std::uint32_t dropped = q.dropped(s_queue);
     const bool          ordered = in_order(log, logged, want, dropped);
 #if defined(CATENAE_MIDI_UART_SMALL)
-    const bool ok =
+    const std::uint32_t late = 0u;
+    const bool          ok =
         ordered && dropped > 0u && s_most_held == k_capacity && stamps_whole(log, logged) && s_overruns == 0u;
 #else
-    const bool ok = ordered && dropped == 0u && stamps_whole(log, logged) && s_overruns == 0u;
+    // Each packet logged at frame 0 of a buffer, so at its stamp plus a buffer: none late.
+    const std::uint32_t late = src.late;
+    const bool ok = ordered && dropped == 0u && late == 0u && stamps_whole(log, logged) && voice.notes > 0u && sounded
+                    && s_overruns == 0u;
 #endif
-    std::printf("%s: %" PRIu32 " bytes, %u packets of %u, %" PRIu32 " dropped, %" PRIu32 " buffers; %" PRIu32
-                " interrupts, at most %" PRIu32 " bytes in one, at most %" PRIu32 " packets held of %u, %" PRIu32
-                " overruns: %s\n",
-                k_name, s_bytes, static_cast<unsigned>(logged), static_cast<unsigned>(want.count), dropped, buffers,
-                s_interrupts, s_most_bytes, s_most_held, static_cast<unsigned>(k_capacity), s_overruns,
+    std::printf("%s: %" PRIu32 " bytes, %u packets of %u, %" PRIu32 " dropped, %" PRIu32 " late, %" PRIu32
+                " buffers; %" PRIu32 " interrupts, at most %" PRIu32 " bytes in one, at most %" PRIu32
+                " packets held of %u, %" PRIu32 " overruns: %s\n",
+                k_name, s_bytes, static_cast<unsigned>(logged), static_cast<unsigned>(want.count), dropped, late,
+                buffers, s_interrupts, s_most_bytes, s_most_held, static_cast<unsigned>(k_capacity), s_overruns,
                 ok ? "ok" : "FAIL");
     return ok ? 0 : 1;
 }

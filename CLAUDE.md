@@ -535,6 +535,22 @@ bytes through the board's UART under QEMU, its receive interrupt parsing, transl
 and pushing, the main loop draining a buffer at a time without the helper; and the ratchet's five
 producer rows are `bench/icount/midi_main.cpp`'s (`midi_isr_f32`, `midi_isr_two_f32`,
 `midi_translate`, `midi_stamp`, `midi_stamp_behind`).
+Its third part is written too: the helper. `play` (`catenae/play.h`) takes a chain's call as `process`
+takes it, with its `sources` (`sources_of<Queues...>`, any queue whose item has a `stamp` and a
+`what`; `sources<Capacities...>` for MIDI queues) and the counter's reading, publishes the buffer
+to the clock and runs the chain up to each due item's frame, calling the caller's handler between
+the pieces, bit for bit the same calls split by hand; it checks the whole call once at its entry by
+the chain's codes and refuses one longer than the clock's latency with `check::call_above_latency`,
+code 13 (D67's backing took 12 first, so the C ABI's row is the tenth kind); an item whose frame
+has passed is applied where the call stands and counted in `sources::late`; a chain whose
+`input_group` is above 1 does not compile. Its requirements are `requirements/play.sdoc`
+(CAT-PLAY-001 to 008, 008 the Limit at f R behind an integer rate), AOU-010 reworded and AOU-023
+new, and `docs/contracts/queue.md` has its section; its battery is `tests/test_play.cpp` in
+`catenae_tests_midi`, with the compile-fail case `play_input_group_above_one`; `catenae_midi_uart`
+now plays a voice by `play`, its handler logging each packet and opening the gain at a note, every
+packet at frame 0 of the buffer after its stamp's and none late; and the ratchet's six rows are
+`bench/icount/midi_play_main.cpp`'s (`midi_play_process_f32`, `midi_play_none_f32`,
+`midi_play_1_f32`, `midi_play_split_1_f32`, `midi_play_16_f32`, `midi_play_split_16_f32`).
 **CL**, storage the caller supplies (D67, decided on 2026-12-16), answers T5: a *backing*, storage the
 caller supplies for one state, which the state views, bound at the chain's reset by
 `backing<Stage>(values)`, and its first user `delay_line<S, Ch, Read>`, a delay whose time and

@@ -2405,6 +2405,24 @@ printing too, which count the whole run; on the host callgrind counts `catenae_h
 A byte's figure carries its share of the queue's push, its take and the drain's fold. The two M4
 keys count the same within 13 instructions a run, the path being integers alone.
 
+### The helper
+
+`bench/icount/midi_play_main.cpp` counts `play`, which splits a chain's call at each packet due in
+it. The voice is a ramped `gain<float, 2>` then the LFO example's `svf<float, 2, 1, frequency>`,
+its cutoff a control that moves each call, run for 200 calls of 64 frames of stereo float noise;
+where a call has packets, each is a controller pushed into a `midi_queue<32>` before the call,
+stamped a buffer before its frame, and the handler sets the gain's level from its value:
+
+- `midi_play_process_f32`: the voice by `process()`, no queue.
+- `midi_play_none_f32`: by `play()`, one queue, no packet: the clock published and the entry's
+  checks over `process()`, the same checksum.
+- `midi_play_1_f32` and `midi_play_split_1_f32`: one packet a call at frame 32, by `play()` and by
+  hand, the packet taken from the queue at its frame and the call cut there: the same checksum.
+- `midi_play_16_f32` and `midi_play_split_16_f32`: sixteen a call, every fourth frame from 2.
+
+The hand split pushes and takes the same packets, so a row's excess over its split is the helper's
+own: the clock, the checks, each queue's front, the frame's subtraction and the late count.
+
 ### The FFT FIR
 
 `fft_fir_f32` runs the long filter of `examples/long_filter.h`, the 255-tap low-pass at 0.1 by

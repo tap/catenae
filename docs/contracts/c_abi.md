@@ -26,6 +26,7 @@ a number is a maker, and a design into a table is a design function with the cal
 | `D(name, maker, table and scratch capacities, (parameters), (arguments))` | a configuration made into the caller's table | `_<maker>_layout`, `_<maker>` |
 | `P(name, parameter, type)` | a parameter set between calls | `_set_<parameter>` |
 | `R(name, reader, type, count)` | values read from the entry's state | `_<reader>` |
+| `E(name, event)` | an event sent to the entry's state between calls | `_<event>` |
 
 Every name begins `catenae_c_<name>`. A chain's capacities are its configuration's, state's and
 workspace's, each a size and an alignment; a junction's are its configuration's, state's and
@@ -65,6 +66,11 @@ does not.
   `keyed <name> <in> <values> <out> <values> <key> <values> (<key and controls>)`; the header
   gives its key's values a frame as `catenae_c_<name>_key_values_per_frame`. **`_push`** and **`_pull`** take at most the junction's
   largest, one thread each (D19, @reqref{CAT-CAPI-008}).
+- **An `E` row's `_<event>`** takes the configuration and the state, checked as `_init`'s are,
+  and calls the entry's event on the state, as its stage's event is called between calls: it
+  acts from the next frame the stage runs, and the entry's output and readings after it are the
+  C++ chain's after the same event, bit for bit (@reqref{CAT-CAPI-009}). Which stage it reaches
+  is the definitions file's; `catenae_c_manifest()` describes the row as `event <name> <event>`.
 - **A wrong call is a status, never the handler**, since a notebook kernel must survive it
   (@reqref{CAT-CAPI-005}); the statuses are these (@reqref{CAT-CAPI-001}).
 

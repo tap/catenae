@@ -32,6 +32,7 @@
 #include "catenae_c.h"
 #include "channel_strip.h"
 #include "ducking.h"
+#include "feedback.h"
 #include "leveling.h"
 #include "lfo_sweep.h"
 #include "ring_modulator.h"
@@ -105,7 +106,8 @@ namespace {
                              share, key_type, key_vpf, inputs, input_args)                                             \
     CATENAE_C_TEST_CHAIN(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign, wcap, walign, share)
         CATENAE_C_MANIFEST(CATENAE_C_TEST_CHAIN, CATENAE_C_TEST_JUNCTION, CATENAE_C_SKIP, CATENAE_C_TEST_DESIGN,
-                           CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_TEST_CONTROLLED, CATENAE_C_TEST_KEYED)
+                           CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_TEST_CONTROLLED, CATENAE_C_TEST_KEYED,
+                           CATENAE_C_SKIP)
 #undef CATENAE_C_TEST_KEYED
 #undef CATENAE_C_TEST_CONTROLLED
 #undef CATENAE_C_TEST_CHAIN
@@ -131,15 +133,17 @@ namespace {
     v.push_back("catenae_c_" #name "_" #maker "_layout");
 #define CATENAE_C_NAMES_SETTER(name, parameter, value_type) v.push_back("catenae_c_" #name "_set_" #parameter);
 #define CATENAE_C_NAMES_READER(name, reader, value_type, count) v.push_back("catenae_c_" #name "_" #reader);
+#define CATENAE_C_NAMES_EVENT(name, event) v.push_back("catenae_c_" #name "_" #event);
         CATENAE_C_MANIFEST(CATENAE_C_NAMES_CHAIN, CATENAE_C_NAMES_JUNCTION, CATENAE_C_NAMES_MAKER,
                            CATENAE_C_NAMES_DESIGN, CATENAE_C_NAMES_SETTER, CATENAE_C_NAMES_READER,
-                           CATENAE_C_NAMES_CHAIN, CATENAE_C_NAMES_CHAIN)
+                           CATENAE_C_NAMES_CHAIN, CATENAE_C_NAMES_CHAIN, CATENAE_C_NAMES_EVENT)
 #undef CATENAE_C_NAMES_CHAIN
 #undef CATENAE_C_NAMES_JUNCTION
 #undef CATENAE_C_NAMES_MAKER
 #undef CATENAE_C_NAMES_DESIGN
 #undef CATENAE_C_NAMES_SETTER
 #undef CATENAE_C_NAMES_READER
+#undef CATENAE_C_NAMES_EVENT
         std::sort(v.begin(), v.end());
         return v;
     }
@@ -578,6 +582,85 @@ namespace {
             chain.process(s_memory, in, direct);
             ASSERT_EQ(std::memcmp(via_c.data(), direct.data(), sizeof via_c), 0) << call;
         }
+    }
+
+    // @relation(CAT-CAPI-009, scope=function)
+    TEST(capi, AnEventIsItsStagesEventBitForBit) {
+        // The feedback example's loop over a microphone of white noise, through the C ABI and
+        // directly: a soundcheck begun after 50 calls and ended after 300, its thresholds written
+        // back, the guard cleared after 350; the same feed every call, and the same guard reading.
+        catenae_c_layout l{};
+        catenae_c_feedback_layout(&l);
+        storage configuration(l.configuration_size, l.configuration_align);
+        storage state(l.state_size, l.state_align);
+        storage workspace(l.workspace_size, l.workspace_align);
+        void*   c = configuration.get();
+        void*   s = state.get();
+        ASSERT_EQ(catenae_c_feedback_configuration_copy(c, l.configuration_size), CATENAE_C_OK);
+        ASSERT_EQ(catenae_c_feedback_set_gain(c, l.configuration_size, 0.25f), CATENAE_C_OK);
+        ASSERT_EQ(catenae_c_feedback_init(c, l.configuration_size, s, l.state_size), CATENAE_C_OK);
+        using loop_t = example::loop_t;
+        auto chain   = example::feedback;
+        chain.stage<loop_t>().forward().set_design(example::forward_at(0.25f).design());
+        static catenae::memory_of<example::feedback_t> s_memory{};
+        chain.reset(s_memory.state);
+        auto& canceller    = chain.stage<loop_t>().canceller();
+        auto  direct_state = [&]() -> auto& {
+            return loop_t::canceller_state(chain.stage_state<loop_t>(s_memory.state));
+        };
+        std::uint32_t seed = 11;
+        for (int call = 0; call < 400; ++call) {
+            if (call == 50) {
+                ASSERT_EQ(catenae_c_feedback_begin_soundcheck(c, l.configuration_size, s, l.state_size), CATENAE_C_OK);
+                canceller.begin_soundcheck(direct_state());
+            }
+            if (call == 300) {
+                ASSERT_EQ(catenae_c_feedback_end_soundcheck(c, l.configuration_size, s, l.state_size), CATENAE_C_OK);
+                canceller.end_soundcheck(direct_state());
+                const auto check = example::feedback_canceller::reading(direct_state()).microphones[0].guard.soundcheck;
+                ASSERT_GT(check.hops, 0u);
+                ASSERT_EQ(catenae_c_feedback_set_d_threshold(c, l.configuration_size, check.d_db), CATENAE_C_OK);
+                ASSERT_EQ(catenae_c_feedback_set_a_threshold(c, l.configuration_size, check.a_db), CATENAE_C_OK);
+                canceller.set_design(canceller.design().with_guard(
+                    canceller.design().guard().with_thresholds(0, check.d_db, check.a_db)));
+            }
+            if (call == 350) {
+                ASSERT_EQ(catenae_c_feedback_clear(c, l.configuration_size, s, l.state_size), CATENAE_C_OK);
+                canceller.clear(direct_state());
+            }
+            std::array<float, 64> in{};
+            for (float& v : in) {
+                seed = seed * 1664525u + 1013904223u;
+                v    = static_cast<float>(seed >> 8) / 16777216.0f - 0.5f;
+            }
+            std::array<float, 64> via_c{};
+            std::array<float, 64> direct{};
+            std::size_t           written = 0;
+            ASSERT_EQ(catenae_c_feedback_process(c, l.configuration_size, s, l.state_size, workspace.get(),
+                                                 l.workspace_size, in.data(), in.size(), via_c.data(), via_c.size(),
+                                                 &written),
+                      CATENAE_C_OK);
+            ASSERT_EQ(written, via_c.size());
+            chain.process(s_memory, in, direct);
+            ASSERT_EQ(std::memcmp(via_c.data(), direct.data(), sizeof via_c), 0) << call;
+        }
+        std::array<float, 13> guard{};
+        ASSERT_EQ(catenae_c_feedback_guard(c, l.configuration_size, s, l.state_size, guard.data(), guard.size()),
+                  CATENAE_C_OK);
+        const auto  r = example::feedback_canceller::reading(direct_state());
+        const auto& g = r.microphones[0].guard;
+        EXPECT_EQ(guard[0], static_cast<float>(g.mode));
+        EXPECT_EQ(std::memcmp(&guard[1], &g.gain_db, sizeof(float)), 0);
+        EXPECT_EQ(guard[4], static_cast<float>(g.trips));
+        EXPECT_EQ(guard[9], static_cast<float>(g.soundcheck.hops));
+        EXPECT_EQ(std::memcmp(&guard[10], &g.soundcheck.d_db, sizeof(float)), 0);
+        EXPECT_EQ(std::memcmp(&guard[11], &g.soundcheck.a_db, sizeof(float)), 0);
+        EXPECT_EQ(guard[3], 0.0f); // cleared: no strike
+        // A configuration or a state that is not the entry's is a status, as at _init.
+        EXPECT_EQ(catenae_c_feedback_clear(c, l.configuration_size - 1, s, l.state_size), CATENAE_C_WRONG_SIZE);
+        EXPECT_EQ(catenae_c_feedback_clear(c, l.configuration_size, s, l.state_size - 1), CATENAE_C_WRONG_SIZE);
+        EXPECT_EQ(catenae_c_feedback_clear(c, l.configuration_size, nullptr, l.state_size), CATENAE_C_NULL);
+        EXPECT_EQ(catenae_c_feedback_clear(nullptr, l.configuration_size, s, l.state_size), CATENAE_C_NULL);
     }
 
     // @relation(CAT-CAPI-006, scope=function)
@@ -1167,6 +1250,20 @@ namespace {
             EXPECT_TRUE(none_nan(values.data(), values.size())) << #name "_" #reader;                                  \
         }                                                                                                              \
     }
+#define CATENAE_C_TEST_EVENT(name, event)                                                                              \
+    {                                                                                                                  \
+        const auto found = held.find(#name);                                                                           \
+        if (found == held.end() || !found->second.configuration || !found->second.state) {                             \
+            ADD_FAILURE() << #name "_" #event " is sent to an entry that did not run";                                 \
+        }                                                                                                              \
+        else {                                                                                                         \
+            held_entry& e = found->second;                                                                             \
+            EXPECT_EQ(catenae_c_##name##_##event(e.configuration->get(), e.l.configuration_size, e.state->get(),       \
+                                                 e.l.state_size),                                                      \
+                      CATENAE_C_OK)                                                                                    \
+                << #name "_" #event;                                                                                   \
+        }                                                                                                              \
+    }
 #define CATENAE_C_TEST_RUN_CONTROLLED(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign, wcap,      \
                                       walign, share, controls, control_args)                                           \
     run_chain<in_type, in_vpf, out_type, out_vpf>(                                                                     \
@@ -1186,19 +1283,23 @@ namespace {
             with_key<in_vpf, key_vpf, decltype(&catenae_c_##name##_process), &catenae_c_##name##_process>::call},      \
         held[#name]);
         CATENAE_C_MANIFEST(CATENAE_C_TEST_RUN_CHAIN, CATENAE_C_TEST_RUN_JUNCTION, CATENAE_C_SKIP, CATENAE_C_SKIP,
-                           CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_TEST_RUN_CONTROLLED, CATENAE_C_TEST_RUN_KEYED)
+                           CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_TEST_RUN_CONTROLLED, CATENAE_C_TEST_RUN_KEYED,
+                           CATENAE_C_SKIP)
         std::size_t rows = 0;
         CATENAE_C_MANIFEST(CATENAE_C_TEST_COUNT, CATENAE_C_TEST_COUNT, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP,
-                           CATENAE_C_SKIP, CATENAE_C_TEST_COUNT, CATENAE_C_TEST_COUNT)
+                           CATENAE_C_SKIP, CATENAE_C_TEST_COUNT, CATENAE_C_TEST_COUNT, CATENAE_C_SKIP)
         EXPECT_EQ(held.size(), rows); // each entry's name its own
         CATENAE_C_MANIFEST(CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP,
-                           CATENAE_C_TEST_READ, CATENAE_C_SKIP, CATENAE_C_SKIP)
+                           CATENAE_C_TEST_READ, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP)
+        CATENAE_C_MANIFEST(CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP,
+                           CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_TEST_EVENT)
 #undef CATENAE_C_TEST_RUN_CHAIN
 #undef CATENAE_C_TEST_RUN_JUNCTION
 #undef CATENAE_C_TEST_RUN_CONTROLLED
 #undef CATENAE_C_TEST_RUN_KEYED
 #undef CATENAE_C_TEST_COUNT
 #undef CATENAE_C_TEST_READ
+#undef CATENAE_C_TEST_EVENT
     }
 
 } // namespace

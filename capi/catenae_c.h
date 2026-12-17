@@ -67,6 +67,9 @@
  *                                                   a parameter, between calls
  *   catenae_c_<name>_<reader>(configuration, size, state, size, out, count)
  *                                                   an analyzer's result, copied out
+ *   catenae_c_<name>_<event>(configuration, size, state, size)
+ *                                                   an event, between calls: acts on the state
+ *                                                   from the next frame its stage runs
  *
  * Every function that takes storage returns a status: a wrong size or pointer from a C or Python
  * caller is a status, never the library's check handler (a notebook kernel survives it).
@@ -187,7 +190,7 @@ typedef struct catenae_c_design_layout {
     enum { catenae_c_##name##_key_values_per_frame = key_vpf };
 CATENAE_C_MANIFEST(CATENAE_C_CHAIN_CAPACITIES, CATENAE_C_JUNCTION_CAPACITIES, CATENAE_C_SKIP,
                    CATENAE_C_DESIGN_CAPACITIES, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_CONTROLLED_CAPACITIES,
-                   CATENAE_C_KEYED_CAPACITIES)
+                   CATENAE_C_KEYED_CAPACITIES, CATENAE_C_SKIP)
 #undef CATENAE_C_KEYED_CAPACITIES
 #undef CATENAE_C_CONTROLLED_CAPACITIES
 #undef CATENAE_C_CHAIN_CAPACITIES
@@ -271,9 +274,13 @@ CATENAE_C_MANIFEST(CATENAE_C_CHAIN_CAPACITIES, CATENAE_C_JUNCTION_CAPACITIES, CA
     CATENAE_C_API catenae_c_status catenae_c_##name##_##reader(const void* configuration, size_t configuration_size,   \
                                                                const void* state, size_t state_size, value_type* out,  \
                                                                size_t out_count);
+#define CATENAE_C_DECLARE_EVENT(name, event)                                                                           \
+    CATENAE_C_API catenae_c_status catenae_c_##name##_##event(const void* configuration, size_t configuration_size,    \
+                                                              void* state, size_t state_size);
 CATENAE_C_MANIFEST(CATENAE_C_DECLARE_CHAIN, CATENAE_C_DECLARE_JUNCTION, CATENAE_C_DECLARE_MAKER,
                    CATENAE_C_DECLARE_DESIGN, CATENAE_C_DECLARE_SETTER, CATENAE_C_DECLARE_READER,
-                   CATENAE_C_DECLARE_CONTROLLED, CATENAE_C_DECLARE_KEYED)
+                   CATENAE_C_DECLARE_CONTROLLED, CATENAE_C_DECLARE_KEYED, CATENAE_C_DECLARE_EVENT)
+#undef CATENAE_C_DECLARE_EVENT
 #undef CATENAE_C_DECLARE_KEYED
 #undef CATENAE_C_DECLARE_CONTROLLED
 #undef CATENAE_C_DECLARE_CHAIN
@@ -294,7 +301,8 @@ CATENAE_C_MANIFEST(CATENAE_C_DECLARE_CHAIN, CATENAE_C_DECLARE_JUNCTION, CATENAE_
  *   reader <name> <reader> <value type> <count>
  *   controlled <name> <in type> <in values a frame> <out type> <out values a frame> (<control declarations>)
  *   keyed <name> <in type> <in values a frame> <out type> <out values a frame> <key type> <key values a frame>
- *         (<key and control declarations>) */
+ *         (<key and control declarations>)
+ *   event <name> <event> */
 CATENAE_C_API const char* catenae_c_manifest(void);
 /* This build: its version and configuration (its check level and FFT back ends), and whether
  * it was built for hosts that flush subnormal results to zero, as "catenae 0.0.0 boundary_own_own_own_own ftz=1". */

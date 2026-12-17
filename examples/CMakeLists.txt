@@ -81,6 +81,19 @@ if(NOT CATENAE_BARE_METAL)
     endif()
 endif()
 
+# Echo and Feedback: seconds of a call and of a loop at 16 and 48 kHz, every hop adapted; hosted only,
+# as Two clocks is, since under emulation a soft-float core takes many minutes over them. The bare-metal
+# legs run the cancellers in their batteries. Under Hexagon's QEMU they have the emulated battery's 600 s.
+if(NOT CATENAE_BARE_METAL)
+    foreach(_example echo feedback)
+        catenae_add_example(${_example})
+        target_include_directories(catenae_example_${_example} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+        if(CMAKE_CROSSCOMPILING)
+            set_tests_properties(example.${_example} PROPERTIES TIMEOUT 600)
+        endif()
+    endforeach()
+endif()
+
 # Threads and clocks: a mailbox and a junction across threads, on a host that has them.
 if(NOT CATENAE_BARE_METAL)
     find_package(Threads QUIET)

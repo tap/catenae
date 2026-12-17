@@ -69,7 +69,8 @@ namespace {
         EXPECT_EQ(table.counts, made.counts) << name;
     }
 
-    /// The canceller of hop `Hop` and guard `G` on the warped predictor: the warped numbers' spec.
+    /// The canceller of hop `Hop` and guard `G` on the warped predictor: the warped numbers' spec, its
+    /// transient floor at 4 as the example's.
     template <std::size_t Hop, typename G>
     using warped_canceller =
         catenae::canceller<float, 1, 1, Hop, Hop == 64 ? 16 : 8, catenae::kalman, example::warped, G>;
@@ -80,9 +81,11 @@ namespace {
         const auto d64  = example::feedback_canceller::design_type::from_spec(example::feedback_spec);
         const auto d256 = example::feedback_canceller_256::design_type::from_spec(example::feedback_256_spec);
         const auto w64  = warped_canceller<64, example::guard_64>::design_type::from_spec(
-            warped_canceller<64, example::guard_64>::spec_type::feedback(example::feedback_rate, 64));
+            warped_canceller<64, example::guard_64>::spec_type::feedback(example::feedback_rate, 64)
+                .with_transient_floor(4.0f));
         const auto w256 = warped_canceller<256, example::guard_256>::design_type::from_spec(
-            warped_canceller<256, example::guard_256>::spec_type::feedback(example::feedback_rate, 256));
+            warped_canceller<256, example::guard_256>::spec_type::feedback(example::feedback_rate, 256)
+                .with_transient_floor(4.0f));
         ASSERT_TRUE(d64.has_value() && d256.has_value() && w64.has_value() && w256.has_value());
         expect_table(list(example::core_numbers), list(d64->numbers()), "core at 64");
         expect_table(list(example::core_numbers), list(d256->numbers()), "core at 256");

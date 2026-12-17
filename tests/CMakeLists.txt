@@ -301,6 +301,7 @@ catenae_add_test_image(catenae_tests_feedback
         test_feedback_example.cpp
         test_feedback_feeds.cpp
         test_feedback_loop.cpp
+        test_feedback_pauses.cpp
         test_frequency_shifter.cpp
         test_howl_detector.cpp
         test_howl_guard.cpp

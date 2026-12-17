@@ -49,24 +49,27 @@ namespace example {
     // ANCHOR: spec
     /// The feedback preset at 48 kHz and hop 64: the Kalman core with A 0.9995 a hop and an
     /// initial uncertainty of 1, no rescue; the speech cascade at its defaults; the guard at its
-    /// preset, its detector fitted to the rate and the hop.
+    /// preset, its detector fitted to the rate and the hop. Its transient floor is turned on at 4:
+    /// a bin whose error passes 4 times its noise estimate takes the error as its noise, so a
+    /// talker who starts again out of a pause in a quiet room does not throw the filter off. The
+    /// preset leaves it off, and on such a talker a loop under it diverges.
     inline constexpr feedback_canceller::spec_type feedback_spec =
-        feedback_canceller::spec_type::feedback(feedback_rate, 64);
+        feedback_canceller::spec_type::feedback(feedback_rate, 64).with_transient_floor(4.0f);
     // ANCHOR_END: spec
 
-    /// The feedback preset at hop 256.
+    /// The feedback preset at hop 256, its transient floor at 4 too.
     inline constexpr feedback_canceller_256::spec_type feedback_256_spec =
-        feedback_canceller_256::spec_type::feedback(feedback_rate, 256);
+        feedback_canceller_256::spec_type::feedback(feedback_rate, 256).with_transient_floor(4.0f);
 
 
     /// from_spec(feedback_spec)'s core, and from_spec(feedback_256_spec)'s: the preset gives its
-    /// core's numbers per hop at every hop.
+    /// core's numbers per hop at every hop, and the floor is a ratio, the same at both.
     inline constexpr catenae::canceller_numbers<float> core_numbers{0x1.ffbe76p-1f,
                                                                     0x1.ccccccp-1f,
                                                                     0x1p+0f,
                                                                     0x1p+0f,
                                                                     0x1.197998p-40f,
-                                                                    0x0p+0f,
+                                                                    0x1p+2f,
                                                                     0x0p+0f,
                                                                     0x0p+0f,
                                                                     0x0p+0f,
@@ -88,7 +91,7 @@ namespace example {
     inline constexpr catenae::prewhitening_numbers<float> speech_numbers{
         16u, 0x1.a36e2ep-14f, 1024u, 32u, 400u, 0x1.ccccccp-1f, 0x1.333334p-2f, 0x0p+0f};
 
-    /// The warped predictor's, from the same presets with `warped`: each section's coefficient 0.5.
+    /// The warped predictor's, from the same specs with `warped`: each section's coefficient 0.5.
     inline constexpr catenae::prewhitening_numbers<float> warped_numbers{16u, 0x1.a36e2ep-14f, 1024u,   0u,
                                                                          0u,  0x0p+0f,         0x0p+0f, 0x1p-1f};
 

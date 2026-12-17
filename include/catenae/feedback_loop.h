@@ -20,7 +20,9 @@
 /// `afc_chain.h`, carried at c6ce7a7 (NOTICE.md), its bus gain after the whole of `Forward`. Several
 /// feeds are several references: shifted alike they are one signal, whose sum the canceller finds and
 /// not each path, and shifted apart they hold less than one feed on music and a held note, the
-/// coupled Kalman core recovering part of it on the held note.
+/// coupled Kalman core recovering part of it on the held note. Each core's feedback preset leaves its
+/// protection against a jump in the near end off, so a talker who pauses into a quiet microphone
+/// throws the loop off under its limit; the Kalman core's transient floor or the NLMS core's gates hold it.
 ///
 /// | Contract   |                                                                                         |
 /// |------------|-----------------------------------------------------------------------------------------|
@@ -39,11 +41,12 @@
 /// | Refuses    | `invalid_argument`: a rate not above 0, a delay not finite or below 0; `out_of_range`:  |
 /// |            | a delay past `MaxDelay`; a table's delay past it, `check::table_rejected`               |
 /// | Formats    | the canceller's, float and double                                                       |
-/// | Limits     | the direct path's alignment, two microphones, a plate, a shift's place, several feeds   |
+/// | Limits     | the direct path's alignment, two microphones, a plate, a shift's place, several feeds,  |
+/// |            | a talker who pauses                                                                     |
 ///
-/// Its requirements, @reqref{CAT-FEEDBACK-LOOP-001} to @reqref{CAT-FEEDBACK-LOOP-022}, are in
+/// Its requirements, @reqref{CAT-FEEDBACK-LOOP-001} to @reqref{CAT-FEEDBACK-LOOP-023}, are in
 /// `requirements/feedback_loop.sdoc`, its limits @reqref{CAT-FEEDBACK-LOOP-009} to
-/// @reqref{CAT-FEEDBACK-LOOP-022}.
+/// @reqref{CAT-FEEDBACK-LOOP-023}.
 //
 // Copyright 2026 Timothy Place
 

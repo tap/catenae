@@ -431,3 +431,34 @@ adding 6.1 and 8.6 dB less than with one feed. Most of music's loss apart is the
 approximation's. Alike, its posterior for the feeds' sum is smaller than the Kalman core's and it
 steps the sum less: on the held note it holds 1.1 and 2.5 dB under the Kalman core.
 <<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-LOOP-023
+TITLE: A talker who pauses
+KIND: Limit
+WHEN: >>>
+Each core behind the speech cascade, 16 partitions of 64 frames at 48 kHz, closes the loop at 20 dB
+under the limit of a room of 1100 frames through the loudspeaker's band, the loop's delay 95 frames
+past a hop, for 8 s: a white talker at -26 dBFS RMS in syllables of 250 ms and gaps of 150 ms into a
+microphone whose own noise is white at -70 dBFS RMS. The Kalman core runs at its feedback preset,
+the talker with its gaps and without them, and with its transient floor at 4; the NLMS core at its
+feedback preset, and with its IPC step scaling and its transient gate at 4. And the tonal near end
+of CAT-CANCELLER-040 runs with the Kalman core's transient floor at 4, in each seed set.
+<<<
+THEN: >>>
+Over the last 3 s, against the talker at the gain, the Kalman core's feed stands at +68.7 dB at its
+preset with the gaps and at +0.0 without them, and at +0.0 with its floor; the NLMS core's feed is not
+finite at its preset, and at +0.4 dB with its gates. The floor of 4 costs 8.44 dB of stable gain on
+the tonal near end, a median of +7.19 to -1.25 (-1.56 to -0.62). The battery holds the presets past
+20 dB or not finite, each held run under 1 dB, and the cost over 2 dB.
+<<<
+RATIONALE: >>>
+Both feedback presets are MuTap's ``pem_afc_preset``, which leaves each core's protection against a
+jump in the near end off, and they stay so, so the guard's rows, the several feeds' and the claims
+keep their figures. In a pause the microphone holds only its own noise and the loop's residue, and
+each core adapts on it; when the talker starts again the jump throws the filter off and the loop
+diverges, 20 dB under its limit. The floor and the gates stop that, and cost what CAT-CANCELLER-040
+measures on a tonal near end, where they cannot tell the loop ringing up from a jump. The feedback
+example turns the floor on. The sketch ``docs/sketches/cancellers/pauses/`` gives the scene over three
+rooms and two gains.
+<<<

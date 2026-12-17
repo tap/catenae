@@ -15,6 +15,7 @@ was misused raises CatenaeError, and a design's refusal comes back by name.
     y = swept.process(x, block=64, cutoff=c)
     ringed = lib.chain("modulated")      # a chain whose stage takes a key: frames x its values
     y = ringed.process(x, block=64, key=k)
+    loop.send("begin_soundcheck")        # an event, between calls
 
 CATENAE_C_LIBRARY names another build of the shared target.
 """
@@ -163,6 +164,7 @@ class Library:
         self.designs = {}
         self.setters = {}
         self.readers = {}
+        self.events = {}
         for kind, name, rest in self.rows:
             if kind == "chain":
                 it, iv, ot, ov = rest.split()
@@ -190,6 +192,8 @@ class Library:
                 self.chains[name] = (it, int(iv), ot, int(ov))
                 self.keys[name] = (kt, int(kv))
                 self.controls[name] = _controls(declarations)  # the key first, as `key`
+            elif kind == "event":
+                self.events.setdefault(name, []).append(rest)
             else:
                 raise CatenaeError(f"catenae_c_manifest: a line of kind {kind!r}", -1)
         # The battery's host setting: subnormal results flushed where the build says so.
@@ -212,7 +216,7 @@ class Library:
 
 
 class _Entry:
-    """What a chain and a junction share: their storage, makers, setters and readers."""
+    """What a chain and a junction share: their storage, makers, setters, readers and events."""
 
     def __init__(self, lib: Library, name: str):
         self.lib = lib
@@ -279,6 +283,12 @@ class _Entry:
         """A parameter, between calls."""
         vt = self.lib.setters[self.name][parameter]
         self._check(f"set_{parameter}", self.call(f"set_{parameter}", *self._storage(self.configuration), TYPES[vt][0](value)))
+
+    def send(self, event: str) -> None:
+        """An event, between calls: it acts on the state from the next frame its stage runs."""
+        if event not in self.lib.events.get(self.name, []):
+            raise TypeError(f"{self.name} takes the events {self.lib.events.get(self.name, [])}, given {event!r}")
+        self._check(event, self.call(event, *self._cs()))
 
     def read(self, reader: str) -> np.ndarray:
         """`count` values of the entry's state, as its reader gives them."""

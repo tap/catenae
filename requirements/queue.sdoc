@@ -1,0 +1,116 @@
+[DOCUMENT]
+TITLE: queue
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``queue`` (``include/catenae/queue.h``) promises: every item, in order, from one thread to
+one other, a push into a full queue dropping its item and counting it, and nobody waiting.
+<<<
+
+[REQUIREMENT]
+UID: CAT-QUEUE-001
+TITLE: Every item, in order
+KIND: Promise
+WHEN: One thread pushes items and another takes them, the queue never full.
+THEN: >>>
+``front`` gives the oldest item not yet taken, and the same one until ``pop``; it gives null when
+every item pushed has been taken. Items are taken in the order they were pushed, each once, and
+none is lost. A state that is all zero is empty, so a static queue needs no reset and no start-up
+code. Neither side waits.
+<<<
+
+[REQUIREMENT]
+UID: CAT-QUEUE-002
+TITLE: A full queue
+KIND: Promise
+WHEN: A push finds ``Capacity`` items not yet taken.
+THEN: >>>
+It writes no slot, adds one to the count of items dropped and returns false; the items already
+held are taken as they were, in order. A push that finds room keeps its item and returns true.
+``dropped`` reads the count from either thread, and nothing clears it.
+<<<
+RATIONALE: >>>
+The producer may be an interrupt, which cannot wait for the consumer, and the item that arrives
+is the one it can drop without touching what the consumer may be reading. The count is the
+producer's alone, never cleared, so a reader on the other thread takes a rate as the difference
+of two readings and never races a clear.
+<<<
+
+[REQUIREMENT]
+UID: CAT-QUEUE-003
+TITLE: Memory orders
+KIND: Promise
+WHEN: A push and a take run on two threads at once.
+THEN: >>>
+The producer writes the item into its slot and then stores its count of items with release; the
+consumer loads that count with acquire before it reads the slot, so a slot it reads is whole. The
+consumer stores its count of items taken with release after it has read the slot, and the
+producer loads it with acquire before it writes, so a slot it writes is one the consumer has
+finished with. The producer writes a slot only while fewer than ``Capacity`` items are held, so
+never the slot the consumer reads. Each side loads its own count, and the producer its count of
+drops, relaxed: each word has one writer. On MSVC each operation is an interlocked intrinsic, a
+full barrier. A million items between two threads arrive in order, none torn, under the thread
+sanitizer's leg as well as natively, and a timer interrupt pushes against the main loop on the
+bare-metal legs.
+<<<
+RATIONALE: >>>
+It is the argument for the queue of L. Lamport, "Specifying Concurrent Program Modules", ACM
+TOPLAS 5(2), 1983, section 3.4 and its Fig. 6: a ring and two counts with no lock, one invocation
+of each side at a time. Where its PUT waits while the ring is full, a push drops, and the branch
+that drops writes no slot, so the argument holds for it. On one core with the producer an
+interrupt, the interrupt runs whole between two of the consumer's instructions, a case these
+orders cover.
+<<<
+
+[REQUIREMENT]
+UID: CAT-QUEUE-004
+TITLE: The counts wrap
+KIND: Promise
+WHEN: More than 2^32 items have been pushed, taken or dropped.
+THEN: >>>
+Each count is taken modulo 2^32 and the queue behaves as it did before the wrap: the items held
+are the difference of the two counts, and an item's slot is its count's low bits.
+<<<
+RATIONALE: >>>
+A capacity that is a power of two, at most 2^31, divides 2^32, so a count modulo 2^32 is also
+one modulo the capacity, and the difference of two counts within 2^31 of each other is the true
+difference.
+<<<
+
+[REQUIREMENT]
+UID: CAT-QUEUE-005
+TITLE: What it refuses
+KIND: Promise
+WHEN: >>>
+``Capacity`` is zero, is not a power of two or is above 2^31, or ``T`` is not trivially copyable,
+is not trivially default constructible, or holds a view (``holds_view<T>`` is true).
+<<<
+THEN: The queue does not compile, each with a message of its own.
+RATIONALE: >>>
+The capacity's rule is CAT-QUEUE-004's. A state that holds the ring is plain storage, empty when
+all zero, only when its item is; and an item that holds a view would hand the race it refers to
+back to the two threads, as a mailbox's value would.
+<<<
+
+[REQUIREMENT]
+UID: CAT-QUEUE-006
+TITLE: An item that refers to storage
+KIND: Limit
+WHEN: >>>
+``T`` refers to storage it does not own, through a pointer, and does not say so:
+``holds_view<T>`` is false.
+<<<
+THEN: >>>
+A queue of it compiles and carries the reference, not the storage: a write to that storage after
+the push is what the consumer reads, and between two threads it is a race the compiler cannot
+see.
+<<<
+RATIONALE: >>>
+Whether an item owns what it refers to is not in its type unless the type says so through
+``holds_view``, so a queue assumes that an item owns everything it refers to.
+<<<

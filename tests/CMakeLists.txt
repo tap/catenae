@@ -238,6 +238,17 @@ catenae_add_test_image(catenae_tests_oscillator
         test_phasor.cpp)
 target_include_directories(catenae_tests_oscillator PRIVATE support fixtures)
 
+# The MIDI queue (D69): the queue, on the host and between two threads, which the thread
+# sanitizer's leg and the arm64 leg run. An image of its own, as the oscillator's is.
+catenae_add_test_image(catenae_tests_midi
+    SOURCES
+        test_queue.cpp)
+target_include_directories(catenae_tests_midi PRIVATE support fixtures)
+if(Threads_FOUND)
+    target_compile_definitions(catenae_tests_midi PRIVATE CATENAE_TEST_THREADS)
+    target_link_libraries(catenae_tests_midi PRIVATE Threads::Threads)
+endif()
+
 # The delay line (CL): its designer, each read against its definition in long double, the fade and
 # a design set while one runs under any split and chunk, its backing's checks, the generic harness
 # over it and its holders, and the limits its card states, each measured on its output. An image

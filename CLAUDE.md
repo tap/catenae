@@ -630,6 +630,16 @@ set `feedback_delay` with `link_gate.FeedbackDelayImageHasNoSoftwareDouble`, the
 ceilings Bench run 50179671259's. Its battery found that a `glide_frames` changed mid-glide can
 carry the read point past its range, which reads hold to it
 (CAT-FEEDBACK-DELAY-008); the design's 4.3 says so of a fixed glide alone.
+Its second part is written too: the pages. `examples/tape_echo.h` and `.cpp`, a tape-loop echo whose time a
+host turns as a knob between calls, its repeats darkened by a `svf` low-pass at 3 kHz in its loop, its line two
+seconds at 48 kHz bound at the reset; and beside it a chorus and a flanger, `feedback_delay_control::frames` each,
+an LFO's chain (`emit` of a `tone`, `gain`, `offset`) making the time every frame, the flanger's chunk 8 so that
+its least time is 9 frames. The C ABI has a tenth kind of row, `BK`, a chain that holds a backing and whose stage
+takes a control, `_init` taking each backing and `_process` each control after `written` (CAT-CAPI-010), and its
+section `capi/tape_echo.cpp`, the echo, the chorus and the flanger with their LFOs, and the feedback delay alone,
+made from frames, and controlled in each read. The notebook `notebooks/tape_echo.ipynb` measures the repeats
+through the loop, the mix's power, the glide's path and pitch, a moving read and its fold, and the flanger's comb
+against its formula; the guide's page, A tape-loop echo, follows A line the caller owns.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design

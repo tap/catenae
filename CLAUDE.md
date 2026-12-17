@@ -897,6 +897,13 @@ it; the notebook is `notebooks/key.ipynb`; the guide's page A key (`guide/src/ke
 modulator's, and the voice-over is the page Ducking and de-essing after it, with its notebook and
 its section, until it leaves. The probe set `key` is the ring modulator's chains,
 `link_gate.KeyImageHasNoSoftwareDouble` with it, its ceilings Bench run 49879716563's.
+Its fourth part is written too: the workshop takes a second tree. `workshop.toml` at the root names
+the tree's guard prefix, include directory, umbrella, namespace macros' prefix, the code held to
+catenae's public surface and its requirements' prefix, with each other prefix its tests cite and the
+checkout that declares it; `check_guards.py`, `check_umbrella.py`, `check_layout.py`,
+`check_detail.py` and `check_requirements.py` (`--checkout PREFIX=DIR`) read it, a tree without one
+read as catenae's, and `icount.py` gates the prefix it is given. The dynamics' tests name no
+`catenae::detail` and include no fixture of catenae's (`short_writer` is `test_agc.cpp`'s).
 
 ## How to work here
 

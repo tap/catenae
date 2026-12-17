@@ -4,11 +4,12 @@
 
     scripts/check_guards.py [--root DIR]
 
-Every header of catenae's own code opens with `#ifndef G` and `#define G` before any other
-directive or code, closes with `#endif // G`, and never says `#pragma once`. G is
-CATENAE_<PATH>_<FILE>_H, spelled from the header's path under include/catenae/
+Every header of the tree's own code opens with `#ifndef G` and `#define G` before any other
+directive or code, closes with `#endif // G`, and never says `#pragma once`. G is the tree's
+prefix and <PATH>_<FILE>_H, spelled from the header's path under its include directory
 (catenae/detail/cx_math.h is CATENAE_DETAIL_CX_MATH_H) or, for a header outside it, from the
-root (tools/probe/stack_meter.h is CATENAE_TOOLS_PROBE_STACK_METER_H).
+root (tools/probe/stack_meter.h is CATENAE_TOOLS_PROBE_STACK_METER_H). The prefix and the
+directory are the tree's workshop.toml's.
 """
 import argparse
 import pathlib
@@ -18,9 +19,10 @@ import sys
 import checks_common as common
 
 
-def expected_guard(rel: str) -> str:
-    path = rel[len("include/catenae/"):] if rel.startswith("include/catenae/") else rel
-    return "CATENAE_" + re.sub(r"[^A-Za-z0-9]", "_", path).upper()
+def expected_guard(rel: str, tree: common.Tree) -> str:
+    under = tree.include_dir + "/"
+    path = rel[len(under):] if rel.startswith(under) else rel
+    return tree.guard_prefix + re.sub(r"[^A-Za-z0-9]", "_", path).upper()
 
 
 def code_lines(text: str) -> list[tuple[int, str]]:
@@ -43,9 +45,9 @@ def code_lines(text: str) -> list[tuple[int, str]]:
     return out
 
 
-def check(path: pathlib.Path, rel: str) -> list[str]:
+def check(path: pathlib.Path, rel: str, tree: common.Tree) -> list[str]:
     text = path.read_text()
-    guard = expected_guard(rel)
+    guard = expected_guard(rel, tree)
     problems = []
     if re.search(r"^\s*#\s*pragma\s+once\b", text, re.M):
         problems.append("uses #pragma once (D40: an include guard instead)")
@@ -64,10 +66,11 @@ def main() -> int:
     ap.add_argument("--root", type=pathlib.Path, default=common.REPO)
     args = ap.parse_args()
     root = args.root.resolve()
+    tree = common.Tree(root)
     headers = common.source_files(root, suffixes=(".h",))
     failures = []
     for path in headers:
-        failures += check(path, path.relative_to(root).as_posix())
+        failures += check(path, path.relative_to(root).as_posix(), tree)
     return common.report(failures, f"D40: {len(headers)} header(s), each with its include guard.")
 
 

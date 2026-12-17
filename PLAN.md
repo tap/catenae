@@ -68,10 +68,10 @@ Every decision in section 1 is the maintainer's, settled on or before 2026-11-25
 | D9 | One latency report per stage and one flush contract: a tail and a stated residue. Flushing is resumable: a call fills the buffer it is given, which holds at least one burst, and the flush is finished when `flush_remaining` is 0. |
 | D10 | Capabilities are published constants read through `stage_traits<T>`, and nothing is inferred from a member that is missing: a stage that rests at zero says so (D49). A type opts in as a stage by specialising `is_stage<T>`. Three exceptions are stated as such: a stage with no `controls` member takes no control (D61), one with no `key_port` member takes no key (D65), and one with no `backing_value` member takes no backing (D67). |
 | D27 | **Checks.** Joints inside a chain are proven at compile time and cost nothing at run time. A run-time *boundary* check exists only where the caller's buffers enter (`process`, `flush`, `push`, `pull`, `feeding`, `fed_by`), is written once from the traits, and is on in every build; with fixed-size blocks it is compile-time too, except that an entry that takes a control or a key checks its length once at run time (D61, D65), and a reset that takes a backing checks each one's length (D67). An *audit* check, on the library's own promises, is an explicit build option; it also checks that a control or a key given to a chain's entry does not overlap the output, and a chain with a backing records each one's size and place at its reset, checks the size against its stage's design on every call, and checks that no backing overlaps another, the state or a call's buffers (D67). The level is part of an inline namespace that the handler's name carries too, so a file with a run-time check or a call into the compiled core does not link against another level. |
-| D19 | A *junction* is a first-class concept with its own contract, for the place where two threads or two clocks meet. Like a stage it is a configuration and a state, and its state is plain storage: the words its two sides share are plain 32-bit words read and written through atomic operations, not `std::atomic` members, so a static one has no start-up code at any standard. The asynchronous converter is one. A chain never contains one. Two threads meet only through a junction, a mailbox, or a queue (D44, D69); the queue is a configuration and a state as a junction is, and joins no chain. |
+| D19 | A *junction* is a first-class concept with its own contract, for the place where two threads or two clocks meet. Like a stage it is a configuration and a state, and its state is plain storage: the words its two sides share are plain 32-bit words read and written through atomic operations, not `std::atomic` members, so a static one has no start-up code at any standard. The asynchronous converter is one. A chain never contains one. Two threads meet only through a junction, a mailbox, or a queue and its frame clock (D44, D69); the queue and the clock are configurations and states as a junction is, and join no chain. |
 | D51 | `handoff` has a fill policy stated as numbers: a target fill; silence until the ring holds it; on the pull that starts paying out, the oldest frames above the target discarded; filling again after an underrun; the newest frames dropped on an overrun. So a pull that starts, or starts again, sees exactly the target whichever side began first and however early, and the target is the nominal latency. The target is at least the largest pull plus the largest push, less a number that divides every push and every pull (1 when their sizes vary); the library asserts it wherever it makes the pull itself. Every junction has a consumer-side `restart` beside the at-rest `reset`. Its requirements are CAT-HANDOFF-001 to CAT-HANDOFF-016 (`requirements/handoff.sdoc`). |
 | D52 | The exact pull makes at most one pull on its junction per request, and none when its holdover covers the request, because a junction may clock a servo or a fill policy from its pulls. The largest request is a template argument that sizes the staging and fixes the largest pull, which is published. A two-step pull (declare the request, then take it in pieces) would need no staging and is deferred. |
-| D44 | A *mailbox* carries one value between two threads: one poster, one taker, the newest wins, nobody waits. A new configuration reaches the audio thread this way and a reading leaves it. A posted value owns everything it refers to. A change takes effect at the next call after it is collected; whether it is smoothed is the stage's matter. A *queue* carries every item, in order, from one producer to one consumer, never waiting, and drops and counts an item that arrives when it is full (D69). |
+| D44 | A *mailbox* carries one value between two threads: one poster, one taker, the newest wins, nobody waits. A new configuration reaches the audio thread this way and a reading leaves it. A posted value owns everything it refers to. A change takes effect at the next call after it is collected; whether it is smoothed is the stage's matter. A *queue* carries every item, in order, from one producer to one consumer, never waiting, and drops and counts an item that arrives when it is full; a frame clock beside it stamps an item from any number of producers, which read it while the audio side alone writes it, lock-free and not wait-free (D69). |
 | D11 | Read-only analysis is a sibling `analyzer` concept; `tap<Ch, Analyzer>` puts one in a chain and passes the audio through. |
 | D43 | `parallel<ChainA, ChainB>` runs two chains on two groups of one port's channels with their latencies aligned. Both arms are frame-synchronous, their ratios match, and each has an exact latency that is a whole number of frames and a constant of its type (all asserted), so the aligning delay is sized by the types. An arm with a designed recursive filter has no such latency, and that pair is written `parallel<A, B, align::by_caller>`: the same two arms with only frame-synchrony and equal ratios asserted, no delay inserted and no exact latency reported, in which the caller places a `delay` in an arm by hand. A form that re-aligns at run time is deferred. A stage with two audio inputs stays out of the charter. A stage with a key is not one: it reads a second signal and outputs only its input (D65). Either arm may hold a stage with a backing, which `parallel` carries (D67). |
 | D55 | **Generators.** *Proposed 2026-12-02, on the audit of 2026-12-01 (finding 39) and the maintainer's word that a concept be made. Accepted 2026-12-09 with D61, as he had settled that its shape and D61's amendment of it would be decided together (`docs/design/control.md`, S24). The amendment's shape was decided with D62 on 2026-12-10 (`docs/design/oscillator.md`, section 3), and the words below, section 6.4, the contract page and the header were reworded, from the list in the control design's 8.3 and the oscillator design's 2.3, in D62's first pull request, which made it.* A *generator* is a sibling concept of a stage and an analyzer, for what writes a signal and reads no audio: a configuration and a plain state (D34, D49) with an output port, `generate(state&, out) const noexcept` that fills exactly the frames it is given room for, and no input port, ratio, latency or tail, since nothing arrives for it to trail. It may declare control ports (D61), its `controls`, each of a unit of its own: then it has two forms, `generate(state&, out, controls...)` and `generate_held(state&, out)`, the held one what a flush runs, and no `generate` of two arguments, and a control's rest is its own to say, from its design. It opts in through `is_generator<T>` and is read through `generator_traits<T>`. Two stages put one in a chain, both 1:1 and in place, each carrying its generator's controls as its own: `emit<Ch, Generator>` writes one generated frame for each frame that arrives, the input its clock and never read, so a chain it heads is run over the buffer it fills; `inject<Ch, Generator>` adds the generator's frames to the audio passing through, each block given its part of every control. The chain's contract does not change. The library's test signals are generators: `tone`, `noise`, `pink_noise` at a set RMS and crest factor, and `impulse_train`, in `float` and `double` first (D47: a fixed-point generator is new design, a milestone of its own for every generator by D62). An oscillator whose pitch is a signal is a generator with a control port (D62), and a voice is triggered by an event (D61). |
@@ -719,7 +719,7 @@ later, outside the charter, a jitter buffer.
 
 `handoff`'s configuration is its template arguments, so its object is empty.
 
-**Cores.** A junction, a mailbox and a queue need lock-free 32-bit atomic operations (asserted):
+**Cores.** A junction, a mailbox, a queue and a frame clock need lock-free 32-bit atomic operations (asserted):
 ARMv7-M, ARMv8-M, Hexagon and the hosted targets have them. ARMv6-M has no exclusive access
 and is out of scope until a consumer needs it, and then through one port hook the integrator
 supplies. Each shared word is a word of its own, and a counter with one writer is a load and
@@ -791,9 +791,10 @@ thread posts back the generation it now runs through a second mailbox, and the c
 thread reuses a table's storage only after seeing a later generation acknowledged.
 
 **Assumptions of use.** A junction, a mailbox and a queue each assume one thread per side,
-where an interrupt handler counts as a thread. A violation is a data race no check can see, so
-each is verified under the thread sanitizer, on real weakly ordered hardware, and on a
-bare-metal leg where a timer interrupt is the poster and the producer (section 7.3).
+where an interrupt handler counts as a thread, and a frame clock one writer and any number of
+readers. A violation is a data race no check can see, so each is verified under the thread
+sanitizer, on real weakly ordered hardware, and on a bare-metal leg where a timer interrupt is
+the poster and the producer, and a UART's receive interrupt a queue's producer (section 7.3).
 
 ### 6.4 Generators (D55)
 
@@ -855,6 +856,21 @@ a slot and the consumer its own with release after it reads one, each loading th
 acquire. Where Lamport's producer waits for room, a push drops its item, and the branch that
 drops writes no slot. Its words are plain 32-bit words through the library's atomic operations,
 as a junction's are. One thread per side is its assumption of use, as a mailbox's is.
+
+A *frame clock* (`catenae/frame_clock.h`, the same page) stamps an item with the frame it arrived
+in. The audio side alone writes it: `begin(ticks)` as a buffer begins publishes the buffer's first
+frame with the reading of a counter the caller names, and `end(frames)` counts its frames. Any
+number of producers read it: `stamp(ticks)` turns a reading into its frame by the ratio of ticks to
+frames its spec states as two integers, floor(since d / n) after the latest buffer's start, exact
+over the counter's 2^32 ticks with no division, and a reading taken before that start is a frame of
+the buffer before. Its state is 24 bytes, two slots and a count of buffers published that names the
+latest, read as a seqlock by release and acquire on the words themselves: a producer reads the
+count, the slot and the count again, and reads again only while a buffer is published under it, so
+it is lock-free and not wait-free. A packet is applied `latency_frames` after its stamp. One writer
+and a reading within 2^31 ticks of the latest buffer's start are its assumptions of use. MIDI's
+packets come from `catenae/midi.h`: `byte_parser` turns MIDI 1.0's bytes into Universal MIDI
+Packets and `translator` the MIDI 1.0 protocol's channel voice into the MIDI 2.0 protocol's, each
+compiled once and run where the bytes arrive.
 
 ## 7. The build
 
@@ -958,11 +974,11 @@ Each set is `-Werror` (`/WX`) on every CI leg.
   deviation log, and CI counts them against it.
 - **Sanitizers.** One hosted leg runs the battery under the address and undefined-behaviour
   sanitizers at `-std=c++17` (a later standard defines shifts that C++17 does not). Every
-  junction, the mailbox and the queue run under the thread sanitizer, and under stress on real weakly
+  junction, the mailbox, the queue and the frame clock run under the thread sanitizer, and under stress on real weakly
   ordered hardware (an arm64 runner): x86 cannot reorder as Arm does and QEMU does not help
   with ordering. One bare-metal QEMU test makes a timer interrupt the poster and the
-  producer against the main loop, which is the single-core deployment the assumption of use
-  describes. A third hosted leg runs the battery under Clang's realtime sanitizer (Clang 20,
+  producer against the main loop, and another a UART's receive interrupt a queue's producer,
+  which is the single-core deployment the assumption of use describes. A third hosted leg runs the battery under Clang's realtime sanitizer (Clang 20,
   `-DCATENAE_REALTIME_SANITIZER=ON`): the generic harness makes each stage's `run` and the
   junctions', the mailbox's and the queue's tests their audio-side calls through a test function marked
   nonblocking, and the sanitizer stops at any allocation, lock or blocking system call they
@@ -1068,7 +1084,8 @@ takes it from there. catenae is built so that this is possible and cheap.
   case, and the contract calls them that.
 - An assumptions-of-use register (`docs/assumptions.md`, each with an identifier): what the
   library requires of its integrator and cannot check, or checks only at the `audit` level.
-  One thread per side of a junction, a mailbox or a queue; a state is reset before its first
+  One thread per side of a junction, a mailbox or a queue, and one writer of a frame clock; a
+  state is reset before its first
   `process`, and afterwards only between calls on the thread that runs the chain; a
   workspace is used by one thread at a time; a posted value owns what it refers to; a
   junction's configuration does not change while either side runs; a caller that pushes
@@ -1086,7 +1103,7 @@ takes it from there. catenae is built so that this is possible and cheap.
   implicit conversions that `span` and `expected` need to have the standard's interface;
   the placement new and `std::launder` in the mailbox; the two members `stage_traits` looks
   for in order to insist that a stage declares exactly one way to rest.
-- Each junction, the mailbox and the queue carries a requirement that states its memory orders and the
+- Each junction, the mailbox, the queue and the frame clock carries a requirement that states its memory orders and the
   argument for them, since the guidelines say nothing a reviewer could check them against.
 - A complexity ceiling per function, kernels included; each requirement states its equivalence
   classes and boundary values; a change to a contract header or a kernel is reviewed with a

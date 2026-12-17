@@ -961,7 +961,8 @@ read as catenae's, and `icount.py` gates the prefix it is given. The dynamics' t
   `output_quantum`); nothing is inferred from a missing member (D35, D10).
 - Run-time checks exist only where a caller's buffers enter (the *boundary* level, always
   on); the library's own promises are checked at the *audit* level, a build option (D27).
-- Two threads meet only through a junction, a mailbox, or a queue, one thread per side (D19, D44, D69).
+- Two threads meet only through a junction, a mailbox, or a queue and its frame clock, one thread per
+  side, the clock's producers any number (D19, D44, D69).
 - `float` is the default profile and accumulates in `float`; `double` is the golden model;
   fixed point is a tag over raw integers. A stage is `<name><S, ...>`, the sample type first
   and always written; no name stands for a format (D24, D36, D29).

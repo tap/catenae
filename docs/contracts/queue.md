@@ -3,7 +3,7 @@
 <!-- Copyright 2026 Timothy Place -->
 
 A queue carries every item, in order, from one thread to one other: one producer, one consumer,
-neither ever waiting (D44, D69). It is how a stream of events reaches the thread that runs a
+neither ever waiting (D44, D69), and its frame clock stamps each with the frame it arrived in. It is how a stream of events reaches the thread that runs a
 chain when every event matters: MIDI's packets from a receive interrupt, a control thread's
 notes. Where a mailbox carries a state, the newest value replacing one never taken, a queue keeps
 each item until the consumer takes it, and when it is full it drops the item that arrives and
@@ -46,6 +46,50 @@ so the order is kept. Sizing the queue is the integrator's: a queue fed by a UAR
 that can arrive between two drains, and one fed by a host or a USB source what that source can
 send in that time.
 
+## The frame clock
+
+A *frame clock* is the queue's companion: it stamps an item with the frame it arrived in, so the
+audio thread can apply it there (D69). `catenae::frame_clock` (`catenae/frame_clock.h`) is the one
+clock; its card is on [its header's page](frame__clock_8h.html), and its requirements,
+@reqref{CAT-FRAME-CLOCK-001} to @reqref{CAT-FRAME-CLOCK-008}, are in `requirements/frame_clock.sdoc`.
+Its sides and its conversion are compiled once (`src/frame_clock.cpp`).
+
+| Member | Meaning |
+|---|---|
+| `frame_clock_spec` | The counter's ticks in frames as two integers, `ticks_numerator` ticks in `ticks_denominator` frames (25 MHz at 48 kHz is 3125 in 6, a 1 MHz timer 125 in 6), and `latency_frames`, the frames after its stamp an item is applied, at least the largest call's. A `with_` setter for each. |
+| `frame_clock_design` | The spec, and with d = q n + r what a producer converts by: q, r and the multiplier ceil(2^32 r / n). `from_spec` refuses a 0 anywhere (`invalid_argument`) and takes any other ratio, a counter slower than the frames among them. |
+| `frame_clock` | The configuration: its design, `from_spec(spec)`, `design()` and `latency_frames()`, each a constant expression where the spec is one. |
+| `frame_clock_state` | 24 bytes: two slots of a buffer's first frame and the counter's reading when it began, the count of buffers published, whose low bit names the latest's slot, and the audio side's next frame. All zero is no buffer yet. |
+| `begin(state, ticks) noexcept` | The audio side, and only it, as a buffer begins: publishes the buffer with the counter's reading and returns its first frame. |
+| `end(state, frames) noexcept` | The audio side, after the buffer: its frames counted. |
+| `stamp(state, ticks) noexcept` | Any producer, on any thread: the frame its reading falls in, 0 before any buffer. |
+| `frames_since(ticks)`, `frames_until(ticks)` | floor(ticks d / n) and ceil(ticks d / n), modulo 2^32: the conversion `stamp` makes either side of a buffer's start. |
+
+The frames since a buffer began are floor(since d / n), which with d = q n + r is since q plus
+floor(since r / n). A producer takes the second by multiplying by the ceiling's multiplier, which
+gives that or one more, and tells one more by comparing two products of the integers, so a stamp
+is exact over the counter's whole range and divides nothing (CAT-FRAME-CLOCK-005). A reading taken
+before the latest buffer began, which a producer can stamp after the audio side has published
+that buffer, is read as behind it: a `since` of 2^31 or more is stamped ceil(behind d / n) frames
+before the buffer's first (CAT-FRAME-CLOCK-006). The count of buffers skips 0 when it wraps, from
+2^32 - 1 to 2, so it never reads as no buffer again (CAT-FRAME-CLOCK-003).
+
+The audio side alone writes the state, and any number of producers read it. `begin` writes the
+slot the latest buffer does not name, each word with release, then publishes the count with
+release; `stamp` loads the count with acquire, the slot it names with acquire and the count again,
+and uses the slot only if the count has not moved. The audio side rewrites a slot two buffers
+after it was published, and begins to only after it has published the buffer in between, so a
+producer that read a word of that rewrite has seen the count move. It is a seqlock of two slots
+ordered by release and acquire on the words themselves and no fence, which the thread sanitizer
+does not model; it is lock-free and not wait-free, reading again only while a buffer is published under
+it. Where the producer interrupts the audio side on one core, it reads once (CAT-FRAME-CLOCK-004).
+
+What lies between a stamp and the moment a message was sent is outside the clock and is its
+Limit (CAT-FRAME-CLOCK-008): the wire (a UART's message is read at its last byte), the interrupt's
+latency, a call that begins late, which moves its buffer's stamps early so that a stamp can fall
+below the one before, and the two clocks' nominal ratio, converted only from the latest buffer's
+start.
+
 ## What the compiler cannot check
 
 - **One thread per side** (AOU-001), where an interrupt handler counts as a thread. Two producers,
@@ -55,6 +99,14 @@ send in that time.
   thread sanitizer and natively on an arm64 runner, with each memory order made weaker reported
   by the sanitizer, and a timer interrupt as the producer against the main loop on the bare-metal
   Cortex-M legs (`tests/test_queue.cpp`, `tests/bare_metal/interrupt.cpp`).
+- **One writer of a frame clock** (AOU-001): the audio side alone calls `begin` and `end`. Any
+  number of producers stamp; where the audio side is an interrupt of higher priority than a
+  producer, the producer reads again. The torn read, a buffer published while a producer makes its
+  three reads, is reached by a test that publishes buffers in a tight loop against a thread that
+  stamps in another, each stamp checked against its reading's frame, under the thread sanitizer
+  and natively (`tests/test_frame_clock.cpp`).
+- **A reading within 2^31 ticks of the latest buffer's start** (AOU-021), either way: 4.47 s at
+  480 MHz, 35.8 minutes for a 1 MHz timer. The counter is the caller's; the clock reads none.
 - **An item owns what it refers to** (AOU-004, CAT-QUEUE-006). A pointer inside an item hands the
   race back to its two threads. A type that holds a view says so by specialising `holds_view`
   (`catenae/table_view.h`), and the queue refuses it; a raw pointer says nothing, so it stays the

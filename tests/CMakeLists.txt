@@ -242,7 +242,9 @@ target_include_directories(catenae_tests_oscillator PRIVATE support fixtures)
 # sanitizer's leg and the arm64 leg run. An image of its own, as the oscillator's is.
 catenae_add_test_image(catenae_tests_midi
     SOURCES
-        test_queue.cpp)
+        test_queue.cpp
+        test_frame_clock.cpp
+        test_midi.cpp)
 target_include_directories(catenae_tests_midi PRIVATE support fixtures)
 if(Threads_FOUND)
     target_compile_definitions(catenae_tests_midi PRIVATE CATENAE_TEST_THREADS)

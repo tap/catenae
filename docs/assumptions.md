@@ -7,7 +7,7 @@ level (PLAN.md section 8). An identifier is never reused.
 
 | Assumption | What the integrator ensures | Checked |
 |---|---|---|
-| AOU-001 | One thread per side of a junction, a mailbox or a queue. On one core an interrupt counts as a thread, and runs whole between two of the other side's instructions where it preempts them. | no |
+| AOU-001 | One thread per side of a junction, a mailbox or a queue; one writer of a frame clock and any number of readers. On one core an interrupt counts as a thread, and runs whole between two of the other side's instructions where it preempts them; where the audio side is the interrupt of higher priority, a frame clock's reader reads again. | no |
 | AOU-002 | A state is reset before its first `process`, and afterwards only between calls, on the thread that runs the chain. | at audit, `check::state_not_reset` (from C1) |
 | AOU-003 | A workspace is used by one thread at a time. | no |
 | AOU-004 | A posted value owns what it refers to. | where its type says it holds a view (`holds_view`): a mailbox of it does not compile (CAT-MAILBOX-004) |
@@ -27,3 +27,5 @@ level (PLAN.md section 8). An identifier is never reused.
 | AOU-018 | A state whose stage takes a backing is not copied to make a second instance: a copy views the same values, and running both corrupts both. A second instance is a second state reset with a backing of its own. | no |
 | AOU-019 | A backing lives, and nothing else uses it, from the reset that binds it until its state is reset again or is no longer run. | no |
 | AOU-020 | A backing is not a call's `in` or `out`, another backing of the chain, or the chain's state. | at audit, by the chain's reset and its entries, `check::buffers_overlap` (CAT-CHAIN-029) |
+| AOU-021 | A frame clock's producer stamps a reading within 2^31 ticks of the latest buffer's start, either way: 4.47 s at 480 MHz, 35.8 minutes for a 1 MHz timer. | no |
+| AOU-022 | A UART's receive interrupt that feeds a byte parser reads each byte within a byte's time of its arrival, 316.8 µs at MIDI's rate less 1 %, or the next byte overruns it. | no; the UART's overrun bit, which the bare-metal test reads |

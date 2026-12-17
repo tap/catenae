@@ -1,0 +1,192 @@
+[DOCUMENT]
+TITLE: midi
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``midi.h`` (``include/catenae/midi.h``) promises: the packet and the MIDI queue's slot,
+``byte_parser``, MIDI 1.0's bytes to packets of the MIDI 1.0 protocol by The Complete MIDI 1.0
+Detailed Specification, and ``translator``, those packets to the MIDI 2.0 protocol by M2-104-UM's
+Appendix D.3.
+<<<
+
+[REQUIREMENT]
+UID: CAT-MIDI-001
+TITLE: Packets and the slot
+KIND: Promise
+WHEN: A packet is read, or a parser is given a byte.
+THEN: >>>
+A packet's message type is its first word's top four bits and its group the next four, and
+``packet_words`` gives the words of each message type, M2-104-UM's Table 4; the words a packet does
+not use are zero. ``parse`` writes the packets a byte completes, in order, and returns how many,
+at most two, and ``feed`` calls a function with each. A slot of the MIDI queue, a packet and its
+stamp, is 20 bytes whatever the packet's size; the parser's state is 14 bytes and the
+translation's 160, each plain storage at rest all zero.
+<<<
+RATIONALE: >>>
+One byte completes two packets only where an F6 ends a SysEx: the SysEx's end and the tune
+request.
+<<<
+
+[REQUIREMENT]
+UID: CAT-MIDI-002
+TITLE: Channel messages and running status
+KIND: Promise
+WHEN: The parser is given a channel status, 80 to EF, and data bytes.
+THEN: >>>
+The status starts a message and is the running status: its data bytes follow, one for C0 and D0
+and two for the rest, and further data bytes under it start the next message, each a packet of
+message type 2. A status that comes before a message is complete cuts it short, and the part is
+dropped. A data byte with no status to run is dropped, and so is an F7 with no SysEx open.
+<<<
+RATIONALE: >>>
+MIDI 1.0, p. 5 (status bytes, running status) and p. 6 (data bytes).
+<<<
+
+[REQUIREMENT]
+UID: CAT-MIDI-003
+TITLE: Real-time
+KIND: Promise
+WHEN: The parser is given a byte of F8 or above.
+THEN: >>>
+It is sent at once as a packet of message type 1, wherever it comes, inside another message or
+inside SysEx, which it leaves as it was, and it leaves running status. F9 and FD are undefined and
+dropped. FF, System Reset, is sent as any real-time message and leaves the parser's and the
+translation's state.
+<<<
+RATIONALE: >>>
+MIDI 1.0, pp. 5, 6 and 30, and Appendix A-2's rule 4; M2-104-UM 7.7.1 allows a real-time packet
+between SysEx packets. What p. 33 asks of a receiver at a System Reset is its handler's.
+<<<
+
+[REQUIREMENT]
+UID: CAT-MIDI-004
+TITLE: System common
+KIND: Promise
+WHEN: The parser is given a status of F1 to F7 outside SysEx.
+THEN: >>>
+It clears running status. F1 and F3 take one data byte and F2 two, each then a packet of message
+type 1; F6 is sent at once; F4 and F5 are undefined and dropped, and F7 is dropped. Data bytes
+after a complete system common message have no status to run.
+<<<
+RATIONALE: MIDI 1.0, pp. 6 and 26, and Appendix A-2's rule 3.
+
+[REQUIREMENT]
+UID: CAT-MIDI-005
+TITLE: SysEx
+KIND: Promise
+WHEN: The parser is given an F0, data bytes and an end.
+THEN: >>>
+The bytes between the F0 and the end are sent as packets of message type 3 of up to six bytes
+each, the F0 and the end discarded: one alone as complete; otherwise a start, continues and an
+end, the last held until the SysEx ends so that it can be marked one. The SysEx ends at an F7 or
+at any status byte but real-time, which is then taken as itself; an F0 ends it and starts another.
+<<<
+RATIONALE: MIDI 1.0, pp. 26 and 29; M2-104-UM D.3.7.
+
+[REQUIREMENT]
+UID: CAT-MIDI-006
+TITLE: The group
+KIND: Promise
+WHEN: A parser is made from its design.
+THEN: >>>
+Every packet it sends carries the design's group in bits 24 to 27 of its first word, the first
+group by default. ``byte_parser::from_spec`` refuses a group above 15 with ``invalid_argument``.
+The translation keeps the group, and its state is one group's.
+<<<
+RATIONALE: >>>
+A group of 16 would reach the message type: it sent 30903C40, a SysEx's type, for a note.
+<<<
+
+[REQUIREMENT]
+UID: CAT-MIDI-007
+TITLE: The translation's messages
+KIND: Promise
+WHEN: The translation is given a packet.
+THEN: >>>
+A packet of message type 2 becomes one of type 4 with its group, opcode and channel, by
+M2-104-UM D.3: Note On and Note Off their velocity from 7 bits to 16, a Note On of velocity 0 a
+Note Off of velocity 0x8000, attribute 0 (D.3.1); poly pressure, a controller's value and
+channel pressure 7 bits to 32 (D.3.2, D.3.3, D.3.5), a 14-bit controller's MSB and LSB staying
+two messages; pitch bend its two bytes, LSB first, 14 bits to 32 (D.3.6). A packet of type 2 that
+is no channel voice message gives nothing, and a packet of any other type passes as it is.
+<<<
+
+[REQUIREMENT]
+UID: CAT-MIDI-008
+TITLE: The scaling
+KIND: Promise
+WHEN: A value is taken from fewer bits to more by ``min_center_max``.
+THEN: >>>
+A value at or below the centre is shifted up; above it, the bits below its top one are repeated to
+fill the bits below, so the largest value is the largest and the scaling rises with every value.
+It gives the documents' numbers: 10 to 0x1400 and 87 to 0xAEBA in 16 bits (M2-104-UM D.1), 70 to
+0x8C30C30C and 96 to 0xC1041041 in 32 (M2-115-U), and 0x2001 to 0x80040020 and 0x3FFF to
+0xFFFFFFFF from 14 bits.
+<<<
+RATIONALE: It is D.1.3's Min-Center-Max, written as its code is, a shift and a repeat.
+
+[REQUIREMENT]
+UID: CAT-MIDI-009
+TITLE: Bank select and program change
+KIND: Promise
+WHEN: The translation is given CC 0, CC 32 or a program change on a channel.
+THEN: >>>
+CC 0 and 32 are held and not sent. A program change carries the bank held with its Bank Valid bit
+set, or 0 and zeros where none has come. The bank stays current for later program changes until a
+new CC 0 or 32, and a new CC 0 sets the held LSB to 0.
+<<<
+RATIONALE: M2-104-UM D.3.4; MIDI 1.0, p. 12, of any MSB.
+
+[REQUIREMENT]
+UID: CAT-MIDI-010
+TITLE: RPN and NRPN
+KIND: Promise
+WHEN: The translation is given CC 6, 38 or 98 to 101 on a channel.
+THEN: >>>
+CC 6 and 98 to 101 are held and not sent alone. A registered or assignable controller message is
+sent on a CC 38, its value's LSB, on a later CC 6, or on a CC 98 to 101 that starts a new number
+(each of the last two with an LSB of 0), and only where the number is whole, both its bytes of one
+kind (101 and 100, or 99 and 98), and not the null function 7F 7F. A CC 6 stays valid until the
+number changes, so a CC 38 alone after it sends the message again with the held MSB; a CC 38 with
+no valid CC 6 sends nothing, and a change of kind drops the half-gathered number.
+<<<
+RATIONALE: >>>
+M2-104-UM D.3.3; MIDI 1.0, p. 12 (a CC 38 a fine adjustment, a new MSB's LSB 0) and p. 17's rule
+6 (a new number clears the value).
+<<<
+
+[REQUIREMENT]
+UID: CAT-MIDI-011
+TITLE: An RPN of index 0 to 31
+KIND: Promise
+WHEN: An RPN whose index, its LSB, is 0 to 31 is sent.
+THEN: >>>
+Its 14-bit value is taken to 32 bits by zero extension, a shift alone; every other registered or
+assignable controller's value by Min-Center-Max. RPN 0 1's 0x3FFF is FFFC0000.
+<<<
+RATIONALE: >>>
+M2-115-U 4.1 says a translator uses zero extension for those RPNs, and its 1.3 defers to
+M2-104-UM, whose D.3.3 says only that the value is upscaled; each defers to the other, and the
+two agree at and below the centre. Where they differ is heard on RPN 0 1, fine tuning, 14 bits
+about a centre.
+<<<
+
+[REQUIREMENT]
+UID: CAT-MIDI-012
+TITLE: A CC 6 with no CC 38
+KIND: Limit
+WHEN: A data entry is sent by CC 6 alone, with no CC 38 after it.
+THEN: >>>
+The value is held, and goes out with the next CC 6, CC 38 or new number: a slider moved by CC 6
+alone sends each value one message late, and its last value not until another comes, without
+bound.
+<<<
+RATIONALE: >>>
+D.3.3 allows the CC 6 to be held until its CC 38; a timeout would send it sooner, and is left for
+later.
+<<<

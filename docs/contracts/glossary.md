@@ -122,6 +122,10 @@ and the guide prints the same rows. The contracts the words belong to are @ref s
 | **junction** | Where two call sites meet, one thread each side, their clocks shared or independent. |
 | **mailbox** | A value carried from one thread to another, the latest replacing the last (D44). |
 | **queue** | Every item carried, in order, from one thread to another, an item that arrives when it is full dropped and counted (D69). |
+| **frame clock** | The queue's companion: the audio side publishes each buffer's first frame and a counter's reading when it began, and any number of producers turn a reading into its frame (D69). |
+| **stamp** | The frame an item arrived in, as the frame clock gives it from the counter's reading. |
+| **packet** | A Universal MIDI Packet, one to four 32-bit words, its message type and its group in the first word's top byte. |
+| **group** | Of a packet, one of its sixteen groups, bits 24 to 27 of its first word; not a stage's *input group*. |
 
 ## The transform domain
 

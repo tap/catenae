@@ -1,0 +1,144 @@
+[DOCUMENT]
+TITLE: frame_clock
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``frame_clock`` (``include/catenae/frame_clock.h``) promises: the frame a counter's reading
+falls in, published by the audio side and read by any number of producers on other threads.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FRAME-CLOCK-001
+TITLE: Its spec and design
+KIND: Promise
+WHEN: ``frame_clock::from_spec`` or ``frame_clock_design::from_spec`` is given a spec.
+THEN: >>>
+A numerator, a denominator or a latency of 0 is refused with ``invalid_argument``; any other ratio
+of 32-bit integers is taken, a counter faster than the frames, one of a tick a frame and one
+slower among them. The design holds the spec's three numbers, q = floor(d / n), r = d mod n and
+ceil(2^32 r / n), n the numerator and d the denominator, and ``latency_frames()`` gives the
+spec's latency. Each is a constant expression where the spec is one, and the spec has a ``with_``
+setter for each member.
+<<<
+RATIONALE: >>>
+A ratio of integers states a counter and a rate exactly, 25 MHz at 48 kHz as 3125 ticks in 6
+frames, where a rate in floating point would drift; a ratio with a 0 converts nothing.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FRAME-CLOCK-002
+TITLE: The audio side
+KIND: Promise
+WHEN: The audio side calls ``begin(ticks)`` as a buffer begins and ``end(frames)`` after it.
+THEN: >>>
+``begin`` publishes the buffer's first frame, the sum of the frames every ``end`` before it
+counted, with the counter's reading ``ticks``, and returns that frame; ``end`` adds the buffer's
+frames. Only the audio side writes the state, and it never waits.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FRAME-CLOCK-003
+TITLE: No buffer yet, and the count's wrap
+KIND: Promise
+WHEN: The state is all zero, or 2^32 or more buffers have been published.
+THEN: >>>
+All zero is no buffer published, and a stamp is then 0, so a static clock needs no reset and no
+start-up code. The count of buffers published skips 0 when it wraps, from 2^32 - 1 to 2, so it
+never reads as no buffer again and its low bit still alternates between the two slots.
+<<<
+RATIONALE: >>>
+2^32 buffers of 64 frames at 48 kHz are 66.3 days, a run a device makes.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FRAME-CLOCK-004
+TITLE: Memory orders
+KIND: Promise
+WHEN: A producer stamps while the audio side publishes buffers, on another core or interrupting it.
+THEN: >>>
+The audio side writes the slot the latest buffer does not name, each word with release, then
+publishes the count of buffers with release. A producer loads the count with acquire, the slot it
+names with acquire and the count again, and uses the slot only if the count has not moved;
+otherwise it reads again. So a stamp is never made of a frame from one buffer and a reading from
+another, and a producer never waits on a lock: it reads again only while the audio side publishes.
+Where the producer interrupts the audio side on one core, it reads once. Readings stamped from
+another thread while buffers are published in a tight loop are each their reading's frame, under
+the thread sanitizer's leg as well as natively.
+<<<
+RATIONALE: >>>
+It is a seqlock of two slots, ordered by release and acquire on the words themselves and no
+fence. The audio side rewrites a slot two buffers after it was published, and begins to only
+after it has published the buffer in between; a producer that read a word of that rewrite, a
+release store read by an acquire load, has seen the count move, and its second read sees it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FRAME-CLOCK-005
+TITLE: The stamp
+KIND: Promise
+WHEN: A producer calls ``stamp(ticks)`` with a reading within 2^31 ticks after the latest buffer's start.
+THEN: >>>
+It returns that buffer's first frame plus floor(since d / n), ``since`` the ticks from the
+buffer's start, modulo 2^32: the frame the reading falls in. The conversion is exact for every
+``since`` below 2^32, ``frames_since`` giving it alone, and divides nothing: since q, and the
+fraction by the multiplier with a comparison of two products that takes back the one frame too
+many the multiply can give.
+<<<
+RATIONALE: >>>
+The multiply alone is exact only near the buffer's start, 197 frames for 25 MHz at 44.1 kHz; the
+correction makes it exact over the counter's range at the cost of a few instructions, and a
+division is a call on a core without one.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FRAME-CLOCK-006
+TITLE: A reading behind the latest buffer
+KIND: Promise
+WHEN: >>>
+A producer stamps a reading taken before the latest buffer began, which the audio side published
+between the reading and the stamp: ``since`` is 2^31 or more.
+<<<
+THEN: >>>
+It returns that buffer's first frame less ceil(behind d / n), ``behind`` the ticks the reading
+lies before the buffer's start, modulo 2^32: the frame of the buffer before that the reading falls
+in. ``frames_until`` gives the ceiling alone.
+<<<
+RATIONALE: >>>
+Taken as ahead, such a reading would wrap to nearly 2^32 ticks, and its packet would be due some
+hours later.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FRAME-CLOCK-007
+TITLE: The counter
+KIND: Promise
+WHEN: The counter the caller names wraps through 2^32 between two readings or two buffers.
+THEN: >>>
+A stamp is the same as if it had not: the ticks since a buffer's start are a difference modulo
+2^32. The clock reads no counter itself.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FRAME-CLOCK-008
+TITLE: The stamp's error
+KIND: Limit
+WHEN: A packet's stamp is compared with the moment its message was sent.
+THEN: >>>
+A stamp is its reading's frame exactly, but the reading is not the moment the message was sent:
+a UART's message is read when its last byte arrives (a Note On of three bytes 960 µs after it
+began, 46 frames at 48 kHz) and when its interrupt runs; the audio side's reading is taken when
+its call begins, so a call that begins late by d ticks moves every stamp of that buffer d ticks
+early relative to the frames, and a stamp can fall below the one before it; and the ratio is the
+two clocks' nominal rates, so where they differ by a part in 10^4 a stamp moves by 0.0064 frames
+over a buffer of 64.
+<<<
+RATIONALE: >>>
+Each is outside the clock: the wire's and the receiver's, the host's scheduling and the two
+crystals'. Only the time since the latest buffer's start is converted, so the ratio's error does
+not grow beyond a buffer.
+<<<

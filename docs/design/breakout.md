@@ -244,7 +244,8 @@ of them is promised to an author.
 The gate's design (catedyn's `docs/design/gate.md`, decided as catedyn's Y12) stands on the carried
 expander, and its audit (catedyn's `docs/audits/2026-12-17-gate-design.md`, findings 5 and 33) found
 two things in catenae's code, which the gate cannot mend from outside: the carried files are
-catenae's. Neither is mended here yet.
+catenae's. Neither is mended here yet. The gate's sketch, which shows both, goes with its last pull
+request; its paths below are read at catedyn's `876cc06`.
 
 | | Finding | Shown by |
 |---|---|---|

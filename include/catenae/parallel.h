@@ -7,7 +7,8 @@
 /// (`align::by_type`, the default), each arm's exact latency is a whole number of frames, and a
 /// fixed delay the types size holds back the arm that is ahead by the difference. Aligned by the
 /// caller (`align::by_caller`), for an arm with no exact latency such as a designed recursive
-/// filter, it inserts no delay, and the caller places a `delay` in an arm by hand.
+/// filter, it inserts no delay, and the caller places a `delay` in an arm by hand. An arm's
+/// backings are carried: `parallel` publishes A's and then B's, and `backing_sizes()` in that order.
 ///
 /// | Contract   |                                                                                                   |
 /// |------------|---------------------------------------------------------------------------------------------------|
@@ -19,9 +20,10 @@
 /// | Latency    | `by_type`: the larger arm's, exactly; `by_caller`: not exact, the later arm's nominal             |
 /// | Tail       | each arm's with the frames the delay on its output holds, the larger; the larger residue          |
 /// | Formats    | the arms', one on each side                                                                       |
+/// | Backings   | A's and then B's, with `backing_sizes()`; each given at the chain's reset                         |
 ///
 /// Its requirements, @reqref{CAT-PARALLEL-001} to @reqref{CAT-PARALLEL-005}, are in
-/// `requirements/parallel.sdoc`.
+/// `requirements/parallel.sdoc`; what it carries of a backing is @reqref{CAT-CHAIN-031}.
 //
 // Copyright 2026 Timothy Place
 
@@ -181,12 +183,27 @@ class parallel {
 
     /// Each arm at rest, and the delay's line silent.
     void reset(state& st) const noexcept {
-        traits_a::reset(m_a, st.a);
-        traits_b::reset(m_b, st.b);
+        reset_backings(st); // the trusted reset with none: what holds no backing takes none
+    }
+
+    /// The arms' backings, each with the stage it backs.
+    using backings = typename detail::concat_backings<typename traits_a::backings, typename traits_b::backings>::type;
+
+    /// The trusted reset with every backing of its chain's: each arm takes the views that name its
+    /// stages, and the delay's line is silent.
+    template <typename... Bs>
+    void reset_backings(state& st, const Bs&... bs) const noexcept {
+        detail::reset_member(m_a, st.a, bs...);
+        detail::reset_member(m_b, st.b, bs...);
         if constexpr (k_delay > 0) {
             std::fill(st.line.values.begin(), st.line.values.end(), out_value{});
         }
         st.write = 0;
+    }
+
+    /// Each backing's size, the first arm's and then the second's, in the order of `backings`.
+    auto backing_sizes() const noexcept {
+        return detail::join_sizes(detail::backing_sizes_of(m_a), detail::backing_sizes_of(m_b));
     }
 
     /// A chunk at a time: each arm on its channels, the one ahead delayed, both written out.

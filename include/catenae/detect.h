@@ -173,6 +173,7 @@ namespace detail {
         static_assert(!format_traits<S>::is_fixed_point || std::is_same<S, q4_27>::value || traits::is_in_place,
                       "catenae: in q15 and q31 a detector's filter runs in place over the detector's Q4.27 copy");
         static_assert(!traits::has_key, "catenae: a detector's filter takes no key");
+        static_assert(!traits::has_backing, "catenae: a detector's filter takes no backing");
         static_assert(!traits::has_controls, "catenae: a detector's filter takes no control");
         using type = void;
     };

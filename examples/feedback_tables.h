@@ -8,7 +8,7 @@
 // The numbers were printed in hexadecimal, so that every bit is written, by from_spec() on the
 // hosted Linux leg's build (GCC 13, glibc's exp, log and pow), from the specs beside them; the
 // battery checks each table against from_spec() of its spec on every leg (test_feedback_example.cpp,
-// TheExampleTablesAreWhatFromSpecGives). Nothing here runs a designer: an image of these tables
+// the tests TheExample...WhatFromSpecGives). Nothing here runs a designer: an image of these tables
 // links no software double. The guard's counts are in hops: at 48 kHz a hop of 64 frames is
 // 1.33 ms, one of 256 is 5.33 ms.
 

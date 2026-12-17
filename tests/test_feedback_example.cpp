@@ -75,9 +75,8 @@ namespace {
     using warped_canceller =
         catenae::canceller<float, 1, 1, Hop, Hop == 64 ? 16 : 8, catenae::kalman, example::warped, G>;
 
-    // @relation(CAT-CANCELLER-DESIGN-010, CAT-CANCELLER-DESIGN-012, CAT-CANCELLER-DESIGN-016, scope=function)
-    // @relation(CAT-HOWL-GUARD-017, CAT-HOWL-DETECTOR-012, scope=function)
-    TEST(feedback_example, TheExampleTablesAreWhatFromSpecGives) {
+    // @relation(CAT-CANCELLER-DESIGN-010, CAT-CANCELLER-DESIGN-012, scope=function)
+    TEST(feedback_example, TheExampleCancellerTablesAreWhatFromSpecGives) {
         const auto d64  = example::feedback_canceller::design_type::from_spec(example::feedback_spec);
         const auto d256 = example::feedback_canceller_256::design_type::from_spec(example::feedback_256_spec);
         const auto w64  = warped_canceller<64, example::guard_64>::design_type::from_spec(
@@ -94,14 +93,23 @@ namespace {
         expect_table(list(example::speech_numbers), list(d256->prewhitening()), "speech at 256");
         expect_table(list(example::warped_numbers), list(w64->prewhitening()), "warped at 64");
         expect_table(list(example::warped_numbers), list(w256->prewhitening()), "warped at 256");
+        // The constant design is the tables'.
+        expect_table(list(example::core_numbers), list(example::feedback_design.numbers()), "the design at 64");
+    }
+
+
+    // @relation(CAT-CANCELLER-DESIGN-016, CAT-HOWL-GUARD-017, CAT-HOWL-DETECTOR-012, scope=function)
+    TEST(feedback_example, TheExampleGuardTablesAreWhatFromSpecGives) {
+        const auto d64  = example::feedback_canceller::design_type::from_spec(example::feedback_spec);
+        const auto d256 = example::feedback_canceller_256::design_type::from_spec(example::feedback_256_spec);
+        ASSERT_TRUE(d64.has_value() && d256.has_value());
         expect_table(list(example::guard_64_numbers), list(d64->guard().numbers()), "guard at 64");
         expect_table(list(example::guard_256_numbers), list(d256->guard().numbers()), "guard at 256");
         expect_table(list(example::detector_64_numbers), list(d64->guard().detector().design().numbers()),
                      "detector at 64");
         expect_table(list(example::detector_256_numbers), list(d256->guard().detector().design().numbers()),
                      "detector at 256");
-        // The constant designs are the tables'.
-        expect_table(list(example::core_numbers), list(example::feedback_design.numbers()), "the design at 64");
+        // The constant design's guard is the table's.
         expect_table(list(example::guard_256_numbers), list(example::feedback_256_design.guard().numbers()),
                      "the design's guard at 256");
     }

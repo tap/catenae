@@ -14,8 +14,13 @@ import re
 import shutil
 import subprocess
 import sys
+import tomllib
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
+
+# A tree's names, which the checks are written in: catenae's are its own file at the root, and a
+# second tree's are its file (docs/design/breakout.md, E16).
+WORKSHOP = "workshop.toml"
 
 # Never checked: the sketch is throwaway evidence for PLAN.md, the fixtures are deliberately
 # wrong, and build trees are not source.
@@ -24,6 +29,38 @@ EXCLUDED = ("docs/sketches/", "scripts/tests/fixtures/", "build", ".git/", "_dep
 # The directories catenae's own C and C++ code lives in.
 CODE_DIRS = ("include", "src", "tests", "examples", "bench", "tools", "platform")
 LIBRARY_DIRS = ("include", "src")
+
+
+class Tree:
+    """What a tree's workshop.toml says. A tree with no such file is read by catenae's, so the
+    battery's small trees are catenae's by default."""
+
+    def __init__(self, root: pathlib.Path, checkouts: dict[str, pathlib.Path] | None = None):
+        self.root = root
+        own = root / WORKSHOP
+        path = own if own.is_file() else REPO / WORKSHOP
+        with path.open("rb") as f:
+            data = tomllib.load(f)
+        headers, surface, reqs = data["headers"], data["public_surface"], data["requirements"]
+        self.guard_prefix: str = headers["guard_prefix"]
+        self.include_dir: str = headers["include_dir"].rstrip("/")
+        self.umbrella: str = headers["umbrella"]
+        self.namespace_prefix: str = headers["namespace_prefix"]
+        self.public_dirs: tuple[str, ...] = tuple(surface["dirs"])
+        self.guide: str = surface.get("guide", "")
+        self.requirement_prefix: str = reqs["prefix"]
+        # Each other prefix a test may cite, with the checkout whose requirements declare it:
+        # the file's, relative to its tree, unless the caller names another.
+        self.cited: dict[str, pathlib.Path] = {}
+        for entry in reqs.get("cited", []):
+            self.cited[entry["prefix"]] = (path.parent / entry["checkout"]).resolve()
+        for prefix, where in (checkouts or {}).items():
+            self.cited[prefix] = where.resolve()
+
+    @property
+    def include_path(self) -> str:
+        """The path a header of the include directory is included by: catenae for include/catenae."""
+        return self.include_dir.split("/", 1)[1] if self.include_dir.startswith("include/") else self.include_dir
 
 
 def excluded(rel: str) -> bool:

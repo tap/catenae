@@ -5,9 +5,10 @@
 This is the design of milestone CX: adaptive cancellation of the path from a reference to a
 microphone. It covers echo, where the reference is the far end, and feedback, where it is the
 loudspeaker feed the system itself plays. It is carried from MuTap and redesigned so the pieces
-compose as catenae's stages do. Its decision is D67 of `PLAN.md` section 1 (D62 until the
-oscillator's took that number on `main`, D65 until the key's did, and D66 until the dynamics'
-breakout's did), *CX's decision* below,
+compose as catenae's stages do. Its decision is D70 of `PLAN.md` section 1 (D62 until the
+oscillator's took that number on `main`, D65 until the key's did, D66 until the dynamics'
+breakout's did, and D67 until storage the caller supplies did; D68 and D69 are taken or claimed
+by others), *CX's decision* below,
 numbered when it lands, which the maintainer accepted on 2026-12-10 with CX's row in section 10.
 The draft called the milestone CC and its decision D60: D60 went to the FFT's lengths on
 2026-12-08, and D61 and the name CC to the control input and events on 2026-12-09, so this work is
@@ -1947,8 +1948,8 @@ end alone, with the same path at 48 kHz and each canceller alone; `examples/feed
 write its thresholds back into the guard, drive the loop past the room's limit and clear the guard.
 A notebook drives the guard's commands, so by the maintainer's choice of 2026-12-16 the C ABI has a
 kind of row for an event, `E(name, event)`, an event sent to the entry's state between calls
-(CAT-CAPI-009). It is the ninth kind: the key's, which `key.md`'s K19 calls the eighth, reached
-`AEC` first. The sections are `capi/echo.cpp`, the example's four chains with their readings and the
+(CAT-CAPI-010). It is the tenth kind: the key's, which `key.md`'s K19 calls the eighth, reached
+`AEC` first, and the backing's, the ninth, reached `main` first. The sections are `capi/echo.cpp`, the example's four chains with their readings and the
 path's estimate, and `capi/feedback.cpp`, the example's loop with its gain, the guard's thresholds,
 its reading and its three events, bare cancellers at a hop of 64 frames and 4 partitions made from
 numbers for MuTap's notebook, and the loops of a talker who pauses.*
@@ -2142,11 +2143,11 @@ after he had made the audit's choices; O1's proposal was the one the control des
 | O9 | The decision's text and number | As below, numbered when it lands (D60 went to the FFT's lengths on 2026-12-08, D61 to the control input on 2026-12-09); the charter's "In" list gains adaptive cancellation and the loop. Its sentence on events and controls rests on D61, which was made first |
 
 **What is still open.** The decision is accepted: the maintainer accepted the text below on
-2026-12-10, D67 in `PLAN.md` section 1, numbered when it lands, with CX's row in section 10. Two
+2026-12-10, D70 in `PLAN.md` section 1, numbered when it lands, with CX's row in section 10. Two
 things wait on something else: O5 on counsel, and O6 on 12.8, the joint update (O7) having been
 designed within CX before 12.8 by U below, the choice of 12.6's stop, made on 2026-12-12. It is
 designed in `docs/design/joint_update.md`, which the maintainer decided on 2026-12-16: a core of its
-own, `coupled_kalman`, built in 12.6's second part, which amends D67 (the decision's text below
+own, `coupled_kalman`, built in 12.6's second part, which amends D70 (the decision's text below
 carries it), and O6 decided in 12.8 over it. And 11.5
 reached two stops of section 15 on 2026-12-10, whose choices, P and Q below, the maintainer made the
 same day as recommended: one row of `double` bits cannot be had on the soft-double legs, libgcc's
@@ -2189,7 +2190,7 @@ recorded there.
 |---|---|---|
 | V | The designers work in the stage's type (12.1, I), and in `float` the ratio of a hop of 256 at 16 kHz to the calibration hop is 3.0000002, so a count of hops rescaled by it and truncated falls a hop short where MuTap's preset, in `double`, gets 3: the canceller's rescue hold is 7 hops and its cooldown 124, where MuTap's are 8 and 125, and 3C lifts five times where MuTap's chain fires four; the near-end smoothing and the gain's release, factors, stand 2 ulps and 1 below MuTap's, the format's own, since the spec holds 0.9 and 0.85 in `float`. (a) Keep them: a time is what `float` makes of it, stated in 12.7 as measured; (b) in `float` alone, take a count whose quotient lies within 64 units in the last place below a whole number as that number, as the prewhitening's window already takes MuTap's slack under its ceiling, in both designers, which gives MuTap's 8 and 125 and moves no number at 48 kHz or in `double`; (c) form the ratio in `double`, which a `float` design may not link | (b), a change of its own after 12.7: given MuTap's two counts, 3C lifts four times as MuTap's chain fires and its peak is MuTap's (`preset_numbers.sh`; `WHOLE=1 itu_rows.sh` since the change, `NUMBERS=counts` before it); the counts are a hop short only because a whole number of hops was computed through a ratio `float` cannot hold, which (b) states and bounds. (a) leaves a design whose times differ from the same spec's in `double` by a hop, and (c) breaks the link gate |
 
-**CX's decision, accepted 2026-12-10, D67.** Adaptive cancellation is in the charter. `canceller<S,
+**CX's decision, accepted 2026-12-10, D70.** Adaptive cancellation is in the charter. `canceller<S,
 Refs, Mics, Block, Partitions, Core, Prewhitening, Guard, ShadowPartitions>` cancels the paths from
 its reference channels to its microphone channels by a partitioned-block frequency-domain adaptive
 filter, with its update rule (`kalman`, the diagonal Kalman filter; `coupled_kalman`, the same with

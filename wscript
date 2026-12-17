@@ -285,6 +285,7 @@ def build(bld):
         "print_version": ["examples/print_version.cpp"],
         "rate_within_a_family": ["examples/rate_within_a_family.cpp"],
         "ring_modulator": ["examples/ring_modulator.cpp"],
+        "slapback": ["examples/slapback.cpp"],
         "stages_and_chains": ["examples/stages_and_chains.cpp"],
         "test_signals": ["examples/test_signals.cpp"],
         "threads_and_clocks": ["examples/threads_and_clocks.cpp"],

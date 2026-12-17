@@ -49,7 +49,9 @@ A stage declares how its state comes to rest, ``reset(state&) const noexcept`` o
 THEN: >>>
 It declares exactly one: neither, both, or ``rests_at_zero = false`` fails to compile.
 ``stage_traits<T>::reset`` zeroes the state of one that rests at zero and calls the other's
-``reset``, whatever the storage held.
+``reset``, whatever the storage held. A stage with a backing declares neither and comes to rest
+by the reset that takes it (CAT-STAGE-025); ``stage_traits<T>::reset`` of a stage that takes a
+backing, its own or a member's, does not compile.
 <<<
 RATIONALE: >>>
 A stage whose rest is all zero is zeroed in place; one whose rest depends on its configuration
@@ -324,4 +326,39 @@ RATIONALE: >>>
 The traits read a const type as the type, so a holder written with one would otherwise compile
 and hold a member it cannot assign. It is public so that a stage outside the library that holds
 another, a detector and its filter, refuses the const type as the library's holders do.
+<<<
+
+[REQUIREMENT]
+UID: CAT-STAGE-025
+TITLE: What a stage with a backing declares
+KIND: Promise
+WHEN: A stage declares ``backing_value``, the type of one value of storage its caller supplies.
+THEN: >>>
+It declares ``std::size_t backing_size() const noexcept``, the values one state needs as its
+design asks them, and ``void reset(state&, span<backing_value>) const noexcept``, which binds its
+state to the values and brings them to rest, and neither ``reset(state&)`` nor
+``rests_at_zero``. ``stage_traits<T>`` publishes ``backings``, a ``backing_list`` of one
+``backing_at<T, backing_value>``, ``has_backing`` and ``owns_backing`` true. A stage that holds
+stages publishes its members' entries as ``backings`` and has ``has_backing`` true and
+``owns_backing`` false; any other stage has an empty list. Each refusal has its own message.
+<<<
+RATIONALE: >>>
+A backing is storage whose length comes from the design, a delay's longest time, which no type
+holds. Its reset takes the values so that no state can be rested without them, and an empty line
+is at rest only when its values are written, which zero storage of the state cannot do.
+<<<
+
+[REQUIREMENT]
+UID: CAT-STAGE-026
+TITLE: Reset over any backing
+KIND: Promise
+WHEN: A stage with a backing is reset over a state and a backing that each hold any bytes.
+THEN: >>>
+Its output is the same bits as after a reset over zero bytes; the generic harness's driver fills
+each backing as it fills the state, sized from the stage's ``backing_size()`` or a holder's
+``backing_sizes()``, and runs every check of a stage over a stage with a backing.
+<<<
+RATIONALE: >>>
+It is CAT-STAGE-003's promise for storage the state does not hold: a reset that binds a line and
+leaves its values would play what the line held before.
 <<<

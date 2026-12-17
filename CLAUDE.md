@@ -150,9 +150,10 @@ the example's four chains, a tone in `float` and `double` and white noise), the 
 (`notebooks/test_signals.ipynb`) measures the page's numbers and draws its figure, the clip's tilt,
 and the ratchet has five rows (`tone_f32`, `noise_f32`, `pink_noise_f32`, `pilot_f32` and
 `callmax_design_pink_noise`, `bench/icount/generators_main.cpp`), the probe set `generators` and
-`link_gate.GeneratorsImageHasNoSoftwareDouble`, Bench run 47980779055's. What CG leaves open is
-the maintainer's: T5, the one decision of the trial's that neither D61 nor D62 made (D62 closed
-T8 and decided T14, the two helpers public in a change of their own).
+`link_gate.GeneratorsImageHasNoSoftwareDouble`, Bench run 47980779055's. T5, the one decision of
+the trial's that neither D61 nor D62 made (D62 closed T8 and decided T14, the two helpers public
+in a change of their own), is decided too: D67, *Storage the caller supplies*, numbered when it
+lands, its work the milestone CL, below.
 
 **CT**, recursive stages by 3 (D57, the maintainer's choices of 2026-12-04, numbered after the
 ramped biquad's D56 reached main first), follows CG: a
@@ -495,8 +496,73 @@ count after `written` and then each control (status 11, `CATENAE_C_KEY_LENGTH`),
 de-esser with its filter and without; the guide's page, A key, follows A filter an LFO sweeps
 (K29), and the Leveling page says the `detect` form. The probe set `key` with
 `link_gate.KeyImageHasNoSoftwareDouble`, its ceilings Bench run 49667298123's.
-**CX**, adaptive cancellation (D67, accepted 2026-12-10, numbered when it lands; it was proposed
-as D60 and its milestone as CC, and then as D62, as D65 and as D66, and each went first to other work), carries
+**CL**, storage the caller supplies (D67, decided on 2026-12-16), answers T5: a *backing*, storage the
+caller supplies for one state, which the state views, bound at the chain's reset by
+`backing<Stage>(values)`, and its first user `delay_line<S, Ch, Read>`, a delay whose time and
+longest time are numbers of its design, its read truncated, linear or Hermite, a change of time a
+crossfade of two reads. Its design is `docs/design/caller_storage.md` (the maintainer's M1 to
+M25), over a throwaway sketch (`docs/sketches/caller_storage/`: the stage, a patch of the contract
+through the library's chain, and their counts on five keys); it was audited the same day
+(`docs/audits/2026-12-16-caller-storage-design.md`, 10 major findings among 63; the lead's
+checks are `docs/sketches/caller_storage/audit/`), the maintainer took the record's nine choices
+as recommended (M17 to M25), and the design and its sketch are revised by them
+(`docs/audits/2026-12-16-caller-storage-design-response.md`). Its four pull requests are in CL's
+row, the contract first.
+Its first part is written: the contract. A stage declares `backing_value`, `backing_size()` and
+`reset(state&, span<backing_value>)`, and neither `reset(state&)` nor `rests_at_zero`; the traits
+publish `backings` (`backing_list<backing_at<Stage, Value>...>`), `has_backing` and
+`owns_backing` (`stage_traits.h`), and `stage_traits<T>::reset` refuses such a stage. A chain that
+holds one is reset only with each, `reset(state, backing<Stage>(values)...)` in any order, nine
+refusals each printing alone, its length checked at the boundary (`check::backing_length`, code
+12); at the audit level its state records each backing's size and place, every call and flush
+checks the sizes against the designs (`check::backing_changed`, code 73), and the reset and the
+entries refuse a backing over another, the state or a call's buffers (`check::buffers_overlap`)
+(`chain.h`). `named`, `steady` and `parallel` carry one, each with `backing_sizes()` and a
+trusted `reset_backings`; `planar_section`, `oversample`, `agc`'s weighting, a detector's filter,
+`feeding`, `fed_by` and a generator refuse one. The generic harness's driver gives each backing
+the test's byte, and is no longer copied. Its battery is `tests/test_backing.cpp` in
+`catenae_tests_control`, over `tests/fixtures/catenae_fixtures/backed.h` (a delay of whole
+frames, and its twin whose reset leaves its line as it was), with 25 compile-fail cases
+(`backing_*`, `generator_backing`, over `cf_backing.h`); its requirements are CAT-STAGE-025 and
+026 and CAT-CHAIN-025 to 031, and the stage and chain contract pages have their sections.
+Its second part is written too: `delay_line<S, Ch, Read>` in `float` and `double`
+(`catenae/delay_line.h`), its design `delay_line_design<S, Read>` made in the stage's own type
+from a `delay_line_spec<S>` in frames, constant or at run time; its reads truncated, linear or
+Hermite (Keys' cubic at a = -1/2), each a fixed filter of 1, 2 or 4 weights, and a change of time
+a linear fade, a third read against the held blend, a fourth design waiting for the third fade's
+frame. Its battery is an image of its own, `catenae_tests_delay_line` (`tests/test_delay_line.cpp`
+and `test_delay_line_limits.cpp`, over `tests/delay_line_support.h`: a model in long double over
+the whole input and no ring, Keys' kernel factored so that it holds where long double is double);
+its requirements `requirements/delay_line.sdoc`, CAT-DELAY-LINE-001 to 023, its limits 014 to 023;
+the ratchet's eight rows `bench/icount/delay_line_main.cpp`'s, the probe set `delay_line` with
+`link_gate.DelayLineImageHasNoSoftwareDouble`, their baselines and ceilings to be copied from the
+first Bench run that measures them. US 5,781,461, the prior art the design's section 11 named,
+ended in 2016 at the latest (the design's 2.2).
+Its third part is written too: the pages. `examples/slapback.h` and `.cpp`, a slapback in a dry
+and wet pair (a `mix` to four channels, `parallel` by the caller of the dry `gain` and the delay,
+a `mix` to two) whose design a host makes in milliseconds at a rate it learns at run time, its
+line two seconds at that rate, sized from `backing_sizes()` and bound at the reset. The C ABI has
+a ninth kind of row, `B`, a chain that holds a backing, its `_init` taking each backing's values
+and their count after the state (status 12, `CATENAE_C_BACKING_LENGTH`) and `_backing_sizes`
+writing each size, and its section `capi/slapback.cpp`, the slapback and the delay alone in each
+read made from frames (CAT-CAPI-009); the bridge's `reset` takes the caller's own array for a
+backing. The notebook `notebooks/slapback.ipynb` measures the reads' responses and the fade's comb
+on the stage; the guide's page, A line the caller owns, follows Ducking and de-essing.
+**CD**, a feedback delay (D68, decided on 2026-12-16), follows CL: `feedback_delay<S, Ch, Read,
+Loop, Chunk, Control>`, a delay whose line is a backing, whose repeats return through a stage the
+caller names (its default `dc_blocker`), and whose read point glides to a new time, so the pitch
+bends as a tape loop's does; its time at signal rate a control of a fifth unit, `unit::frames`
+(Q23.8, `q23_8`, in fixed point). *Echo* is the example's word: the tape-loop echo built from it.
+Its design is `docs/design/feedback_delay.md` (the maintainer's E1 to E24), over a throwaway
+sketch (`docs/sketches/echo/`: the stage, its measurements and its counts on five keys); it was
+audited the same day (`docs/audits/2026-12-16-echo-design.md`, 9 major findings among 43; the
+lead's program is `docs/sketches/echo/audit/`), the maintainer made the record's seven choices
+(E17 to E23, six as recommended, E21 the maintainer's own), the design and its sketch are revised
+by them (`docs/audits/2026-12-16-echo-design-response.md`), and E24 named the stage. Its three
+pull requests are in CD's row, the stage in `float` and `double` first, with which `trial/` goes.
+**CX**, adaptive cancellation (D70, accepted 2026-12-10, numbered when it lands; it was proposed
+as D60 and its milestone as CC, and then as D62, as D65, as D66 and as D67, and each went first to other work, and
+D68 and D69 are taken or claimed by others), carries
 MuTap's echo and feedback cancellers at `c6ce7a7`, redesigned so they compose as stages:
 `canceller<S, Refs, Mics, Block, Partitions, Core, Prewhitening, Guard, ShadowPartitions>`, a
 partitioned-block frequency-domain adaptive filter with its update rule, prewhitening and howl
@@ -610,7 +676,7 @@ the record's seven choices as recommended (J9 to J15), and the design and its sk
 them (`docs/audits/2026-12-16-joint-update-design-response.md`). He decided it the same day: a core
 of its own, `coupled_kalman`, Kalman's covariance coupled between two references in each bin and
 partition, its covariance clamped to its bound and its innovation's power held to its floor on the
-audio path, a guard and three references refused, built in 12.6's second part, which amends D67; the
+audio path, a guard and three references refused, built in 12.6's second part, which amends D70; the
 NLMS core's counterpart designed and not built (J8); and O6, the echo side's stereo far end,
 decided in 12.8 over it. Malik and Enzner's letter, the form's origin, could not be reached, and by
 his J16 of the same day the form stands on Zhu et al.'s account, which writes it out. 12.6's second
@@ -676,7 +742,7 @@ a figure of its own; `bench.yml` gives a key 90 minutes. `examples/echo.h` and `
 the canceller and the suppressor behind it, and `examples/feedback.h` and `.cpp` the guarded loop at 48 kHz, a
 soundcheck's thresholds written back into the guard, the Kalman core's transient floor on (by the maintainer's
 choice of 2026-12-17 the feedback presets stay MuTap's, which a talker who pauses throws off,
-CAT-FEEDBACK-LOOP-023). The C ABI has a ninth kind of row, `E(name, event)`, an event sent to an entry's state
+CAT-FEEDBACK-LOOP-023). The C ABI has a tenth kind of row, `E(name, event)`, an event sent to an entry's state
 between calls, and its sections `capi/echo.cpp` and `capi/feedback.cpp`; the notebooks `notebooks/echo.ipynb` and
 `notebooks/feedback.ipynb` are MuTap's `itu_compliance` and `afc_demo` written again over the C ABI and measured
 again in `float`; and the guide's pages Echo and Feedback follow The transform domain. The design's 12.9 compares
@@ -1035,6 +1101,13 @@ it; the notebook is `notebooks/key.ipynb`; the guide's page A key (`guide/src/ke
 modulator's, and the voice-over is the page Ducking and de-essing after it, with its notebook and
 its section, until it leaves. The probe set `key` is the ring modulator's chains,
 `link_gate.KeyImageHasNoSoftwareDouble` with it, its ceilings Bench run 49879716563's.
+Its fourth part is written too: the workshop takes a second tree. `workshop.toml` at the root names
+the tree's guard prefix, include directory, umbrella, namespace macros' prefix, the code held to
+catenae's public surface and its requirements' prefix, with each other prefix its tests cite and the
+checkout that declares it; `check_guards.py`, `check_umbrella.py`, `check_layout.py`,
+`check_detail.py` and `check_requirements.py` (`--checkout PREFIX=DIR`) read it, a tree without one
+read as catenae's, and `icount.py` gates the prefix it is given. The dynamics' tests name no
+`catenae::detail` and include no fixture of catenae's (`short_writer` is `test_agc.cpp`'s).
 
 ## How to work here
 
@@ -1279,8 +1352,9 @@ asynchronous converter's banks, `src/async_bank_*.cpp`, `tablegen.AsyncBanksAreT
 junction, mailbox and analyzer contract pages, the glossary, the card and requirement conventions),
 `requirements/` the StrictDoc documents of the requirements, `docs/design/` the design documents
 a stage is written from (`svf.md`, `fft_lengths.md`; `control.md`, D61's, its first part built;
-`oscillator.md`, its fourth step's, D62's; `key.md`, the key's, D65's; `cancellers.md`, D67's, every
-part built; `joint_update.md`, its coupled core's, built; and `breakout.md`, CB's plan),
+`oscillator.md`, its fourth step's, D62's; `key.md`, the key's, D65's; `breakout.md`, CB's plan;
+`caller_storage.md`, D67's; `feedback_delay.md`, D68's; `cancellers.md`, D70's, every part built; and
+`joint_update.md`, its coupled core's, built),
 `docs/assumptions.md` (AOU-nnn) and `docs/deviations.md` (DEV-nnn); `.github/workflows/` CI
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).
 `docs/sketches/config-state/` is still throwaway evidence for the plan: none of the above

@@ -112,6 +112,7 @@ template <typename Chain>
 struct fed_by_memory {
     using output_port = typename Chain::output_port; ///< the chain's output, the request's port
     static_assert(!stage_traits<Chain>::has_key, "catenae: fed_by<> carries no key");
+    static_assert(!stage_traits<Chain>::has_backing, "catenae: fed_by<> carries no backing");
     static_assert(!stage_traits<Chain>::has_controls, "catenae: fed_by<> carries no control");
     static_assert(!detail::k_is_planar<output_port>,
                   "catenae: fed_by writes an interleaved port; a planar one arrives with a junction that has one");

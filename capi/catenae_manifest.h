@@ -6,7 +6,7 @@
  *
  * Plain C, macros only, so both the C header (catenae_c.h) and the C++ definitions
  * (capi/<notebook>.cpp) expand it, with no generator and no step that reads a built object. Each
- * notebook has one section, CATENAE_C_<NOTEBOOK>(X, J, M, D, P, R, K, Y, E), whose rows are of nine kinds:
+ * notebook has one section, CATENAE_C_<NOTEBOOK>(X, J, M, D, P, R, K, Y, B, E), whose rows are of ten kinds:
  *
  *   X(name, in type, in values a frame, out type, out values a frame,
  *     configuration capacity, alignment, state capacity, alignment, workspace capacity,
@@ -40,6 +40,12 @@
  *         own arguments, the key as a pointer to its values, interleaved, and their count, which
  *         must be the call's frames times the key's values a frame; then each control as a K row
  *         has them. The stage the key enters is the definitions file's.
+ *   B(name, in type, in values a frame, out type, out values a frame, <the X row's six capacities>,
+ *     shares workspace with, (backing declarations), (backing names))
+ *         a chain that holds a backing, storage the caller supplies: an X row whose init takes,
+ *         after the state, each backing as a pointer to its values and their count, in the order
+ *         of the chain's backings, each at least what _backing_sizes writes for it; the stage
+ *         each backs is the definitions file's.
  *   E(name, event)
  *         an event of entry `name`, sent between calls: the entry's `event` acts on its state, as a
  *         stage's event does, from the next frame its stage runs.
@@ -56,12 +62,12 @@
 /* clang-format off */
 
 /* notebooks/audio_callback.ipynb: the Butterworth strip of guide/src/audio_callback.md. */
-#define CATENAE_C_AUDIO_CALLBACK(X, J, M, D, P, R, K, Y, E)                                               \
+#define CATENAE_C_AUDIO_CALLBACK(X, J, M, D, P, R, K, Y, B, E)                                               \
     X(lowpass, float, 2, float, 2, 128, 16, 64, 16, 576, 16, lowpass)                               \
     M(lowpass, make, (double cutoff), (cutoff))
 
 /* notebooks/what_arithmetic_costs.ipynb: the 63-tap low-pass of examples/arithmetic_costs.cpp. */
-#define CATENAE_C_WHAT_ARITHMETIC_COSTS(X, J, M, D, P, R, K, Y, E)                                        \
+#define CATENAE_C_WHAT_ARITHMETIC_COSTS(X, J, M, D, P, R, K, Y, B, E)                                        \
     X(fir_double, double, 1, double, 1, 512, 16, 1024, 16, 576, 16, fir_double)                \
     X(fir_float, float, 1, float, 1, 256, 16, 576, 16, 320, 16, fir_float)                    \
     X(fir_q15, float, 1, float, 1, 192, 16, 320, 16, 448, 16, fir_q15)                        \
@@ -69,12 +75,12 @@
     X(fir_q4_27, float, 1, float, 1, 320, 16, 576, 16, 576, 16, fir_q4_27)
 
 /* notebooks/stages_and_chains.ipynb: the strip of examples/channel_strip.h. */
-#define CATENAE_C_STAGES_AND_CHAINS(X, J, M, D, P, R, K, Y, E)                                            \
+#define CATENAE_C_STAGES_AND_CHAINS(X, J, M, D, P, R, K, Y, B, E)                                            \
     X(strip, float, 2, float, 2, 64, 16, 320, 16, 576, 16, strip)                            \
     P(strip, level, float)
 
 /* notebooks/rate_and_latency.ipynb: the overdrive of examples/overdrive.cpp and its half-bands. */
-#define CATENAE_C_RATE_AND_LATENCY(X, J, M, D, P, R, K, Y, E)                                             \
+#define CATENAE_C_RATE_AND_LATENCY(X, J, M, D, P, R, K, Y, B, E)                                             \
     X(overdrive, float, 2, float, 2, 64, 16, 3904, 16, 4672, 16, overdrive)                    \
     X(soft_clip, float, 2, float, 2, 64, 16, 64, 16, 576, 16, soft_clip)                    \
     X(overdrive_bare, float, 2, float, 2, 64, 16, 3904, 16, 4672, 16, overdrive_bare)          \
@@ -85,7 +91,7 @@
     X(up2_inner, float, 1, float, 1, 64, 16, 320, 16, 320, 16, up2_inner)
 
 /* notebooks/bursts_and_buffering.ipynb: the block region of examples/bursts_and_buffering.cpp. */
-#define CATENAE_C_BURSTS_AND_BUFFERING(X, J, M, D, P, R, K, Y, E) \
+#define CATENAE_C_BURSTS_AND_BUFFERING(X, J, M, D, P, R, K, Y, B, E) \
     X(region, float, 1, float, 1, 64, 16, 576, 16, 320, 16, region) \
     X(smooth, float, 1, float, 1, 64, 16, 1600, 16, 832, 16, smooth) \
     J(region_feed, float, 1, 64, 16, 6464, 16, 64, 16) \
@@ -93,14 +99,14 @@
     R(region_feed, fill, uint32_t, 1)
 
 /* notebooks/edges.ipynb: the byte paths of examples/edges.cpp. */
-#define CATENAE_C_EDGES(X, J, M, D, P, R, K, Y, E) \
+#define CATENAE_C_EDGES(X, J, M, D, P, R, K, Y, B, E) \
     X(edge_path, uint8_t, 8, uint8_t, 6, 64, 16, 64, 16, 2112, 16, edge_path) \
     X(to_sixteen, float, 2, uint8_t, 2, 64, 16, 64, 16, 1472, 16, to_sixteen) \
     X(undithered, float, 2, uint8_t, 2, 64, 16, 64, 16, 1472, 16, undithered) \
     X(swap24, uint8_t, 3, uint8_t, 3, 64, 16, 64, 16, 512, 16, swap24)
 
 /* notebooks/dynamics.ipynb: the compressor, limiter and expander of examples/dynamics.cpp. */
-#define CATENAE_C_DYNAMICS(X, J, M, D, P, R, K, Y, E) \
+#define CATENAE_C_DYNAMICS(X, J, M, D, P, R, K, Y, B, E) \
     X(bus_compressor, float, 2, float, 2, 64, 16, 64, 16, 576, 16, bus_compressor) \
     X(unlinked, float, 2, float, 2, 128, 16, 64, 16, 1600, 16, unlinked) \
     X(fast_compressor, float, 2, float, 2, 64, 16, 64, 16, 576, 16, fast_compressor) \
@@ -115,7 +121,7 @@
 
 /* notebooks/leveling.ipynb: the two strips of examples/leveling.h, and each leveler alone; the
    microphone's strip and leveler in q31, their gains read as amplitudes. */
-#define CATENAE_C_LEVELING(X, J, M, D, P, R, K, Y, E) \
+#define CATENAE_C_LEVELING(X, J, M, D, P, R, K, Y, B, E) \
     X(microphone, float, 1, float, 1, 128, 16, 896, 16, 320, 16, microphone) \
     X(microphone_leveler, float, 1, float, 1, 64, 16, 64, 16, 320, 16, microphone_leveler) \
     X(programme, float, 2, float, 2, 128, 16, 1088, 16, 1088, 16, programme) \
@@ -138,7 +144,7 @@
 /* notebooks/test_signals.ipynb: the four chains of examples/test_signals.h, the source's design
    made from its RMS and crest factor and its clip read back; a tone in float and in double and a
    white noise, each alone and made from numbers. */
-#define CATENAE_C_TEST_SIGNALS(X, J, M, D, P, R, K, Y, E) \
+#define CATENAE_C_TEST_SIGNALS(X, J, M, D, P, R, K, Y, B, E) \
     X(pink_source, float, 2, float, 2, 64, 16, 128, 16, 576, 16, pink_source) \
     X(pilot, float, 2, float, 2, 64, 16, 64, 16, 1088, 16, pilot) \
     X(click, float, 2, float, 2, 64, 16, 320, 16, 576, 16, click) \
@@ -155,7 +161,7 @@
 /* notebooks/filter_sweep.ipynb: the filter of examples/filter_sweep.h, one section of the state-variable
    filter in float and double made from any response and reading the row it is going to, four
    sections in float, and biquad's order-2 Butterworth beside them. */
-#define CATENAE_C_FILTER_SWEEP(X, J, M, D, P, R, K, Y, E) \
+#define CATENAE_C_FILTER_SWEEP(X, J, M, D, P, R, K, Y, B, E) \
     X(sweep, float, 2, float, 2, 128, 16, 128, 16, 576, 16, sweep) \
     X(svf_float, float, 1, float, 1, 128, 16, 128, 16, 320, 16, svf_float) \
     X(svf_double, double, 1, double, 1, 128, 16, 192, 16, 576, 16, svf_double) \
@@ -172,7 +178,7 @@
     R(svf_double, row, double, 5)
 
 /* notebooks/long_filters.ipynb: the 255-tap low-pass of examples/long_filter.h. */
-#define CATENAE_C_LONG_FILTERS(X, J, M, D, P, R, K, Y, E) \
+#define CATENAE_C_LONG_FILTERS(X, J, M, D, P, R, K, Y, B, E) \
     X(long_direct, float, 2, float, 2, 64, 16, 4096, 16, 576, 16, long_direct) \
     X(long_blocks, float, 2, float, 2, 64, 16, 4160, 16, 2624, 16, long_blocks) \
     X(long_filter, float, 2, float, 2, 64, 16, 8256, 16, 4672, 16, long_filter) \
@@ -182,23 +188,23 @@
     R(long_blocks_q31, taps, int32_t, 255)
 
 /* notebooks/one_channel_many.ipynb: the planar strip of examples/planar.cpp. */
-#define CATENAE_C_ONE_CHANNEL_MANY(X, J, M, D, P, R, K, Y, E) \
+#define CATENAE_C_ONE_CHANNEL_MANY(X, J, M, D, P, R, K, Y, B, E) \
     X(six_from_mono, float, 6, float, 6, 64, 16, 960, 16, 4928, 16, six_from_mono) \
     X(six_interleaved, float, 6, float, 6, 64, 16, 832, 16, 1600, 16, six_interleaved)
 
 /* notebooks/writing_a_stage.ipynb: the difference stage of examples/difference.h. */
-#define CATENAE_C_WRITING_A_STAGE(X, J, M, D, P, R, K, Y, E) \
+#define CATENAE_C_WRITING_A_STAGE(X, J, M, D, P, R, K, Y, B, E) \
     X(difference_chain, float, 2, float, 2, 64, 16, 64, 16, 576, 16, difference_chain)
 
 /* notebooks/writing_a_controlled_stage.ipynb: the amplifier of examples/amplifier.h, whose level is a
    control, in examples/tremolo.h's chain behind a gain of 1/2, and the chain that makes its level. */
-#define CATENAE_C_WRITING_A_CONTROLLED_STAGE(X, J, M, D, P, R, K, Y, E) \
+#define CATENAE_C_WRITING_A_CONTROLLED_STAGE(X, J, M, D, P, R, K, Y, B, E) \
     X(depth, float, 1, float, 1, 64, 16, 64, 16, 320, 16, depth) \
     K(tremolo, float, 2, float, 2, 64, 16, 64, 16, 576, 16, tremolo, \
       (const float* level, size_t level_values), (level, level_values))
 
 /* notebooks/meters.ipynb: the bus meters of examples/meters.h, and the EBU PPM read every frame. */
-#define CATENAE_C_METERS(X, J, M, D, P, R, K, Y, E) \
+#define CATENAE_C_METERS(X, J, M, D, P, R, K, Y, B, E) \
     X(bus_meters, float, 2, float, 2, 64, 16, 2240, 16, 576, 16, bus_meters) \
     X(ppm_meter, float, 2, float, 2, 64, 16, 64, 16, 576, 16, ppm_meter) \
     X(ppm_meter_q31, int32_t, 2, int32_t, 2, 64, 16, 64, 16, 576, 16, ppm_meter_q31) \
@@ -207,7 +213,7 @@
     R(ppm_meter_q31, level, float, 2)
 
 /* notebooks/loudness.ipynb: the programme meters of examples/loudness.h and the K-weighting. */
-#define CATENAE_C_LOUDNESS(X, J, M, D, P, R, K, Y, E) \
+#define CATENAE_C_LOUDNESS(X, J, M, D, P, R, K, Y, B, E) \
     X(programme_meters, float, 2, float, 2, 128, 16, 5312, 16, 576, 16, programme_meters) \
     X(k_weighting, double, 1, double, 1, 128, 16, 64, 16, 576, 16, k_weighting) \
     M(k_weighting, make, (double rate), (rate)) \
@@ -216,7 +222,7 @@
 
 /* notebooks/transform_domain.ipynb: the spectral gate's region of examples/spectral_gate.h, and the STFT pair
    at 512 by three hops and at 960 by two in float and double, under a named window or Kaiser's. */
-#define CATENAE_C_TRANSFORM_DOMAIN(X, J, M, D, P, R, K, Y, E) \
+#define CATENAE_C_TRANSFORM_DOMAIN(X, J, M, D, P, R, K, Y, B, E) \
     X(gate, float, 1, float, 1, 64, 16, 5696, 16, 4416, 16, gate) \
     X(denoise, float, 1, float, 1, 64, 16, 6720, 16, 5184, 16, denoise) \
     X(pair_256, float, 1, float, 1, 64, 16, 5184, 16, 4416, 16, pair_256) \
@@ -252,7 +258,7 @@
 
 /* notebooks/fixed_point.ipynb: the codec path of examples/fixed_point.h in q31 and in float, and one
    high-pass section in float, q15 and q31 made at any frequency, beside its double model. */
-#define CATENAE_C_FIXED_POINT(X, J, M, D, P, R, K, Y, E) \
+#define CATENAE_C_FIXED_POINT(X, J, M, D, P, R, K, Y, B, E) \
     X(codec_path_q31, uint8_t, 8, uint8_t, 8, 192, 16, 1152, 16, 1088, 16, codec_path_q31) \
     X(codec_path, uint8_t, 8, uint8_t, 8, 192, 16, 1088, 16, 2112, 16, codec_path) \
     X(highpass, float, 1, float, 1, 64, 16, 64, 16, 320, 16, highpass) \
@@ -271,7 +277,7 @@
    each at economy in double, Q15 and Q31, the 2/3 stage, the chain by 4, the guard band filter, the
    monitor paths of examples/rate_within_a_family.h; and the recursive stage up by 3 the same way, with the
    example's codec paths to 16 kHz and to 8 kHz. */
-#define CATENAE_C_RATE_WITHIN_A_FAMILY(X, J, M, D, P, R, K, Y, E) \
+#define CATENAE_C_RATE_WITHIN_A_FAMILY(X, J, M, D, P, R, K, Y, B, E) \
     X(up2_super_economy, float, 1, float, 1, 64, 16, 384, 16, 320, 16, up2_super_economy) \
     X(up2_economy, float, 1, float, 1, 64, 16, 384, 16, 320, 16, up2_economy) \
     X(up2_balanced, float, 1, float, 1, 64, 16, 384, 16, 320, 16, up2_balanced) \
@@ -306,7 +312,7 @@
 
 /* notebooks/between_44k1_and_48k.ipynb: bridge to 48 kHz at the four profiles and at economy in double, Q15
    and Q31, to 44.1 kHz at economy, and the chain to 96 kHz of examples/between_44k1_and_48k.h. */
-#define CATENAE_C_BETWEEN_44K1_AND_48K(X, J, M, D, P, R, K, Y, E) \
+#define CATENAE_C_BETWEEN_44K1_AND_48K(X, J, M, D, P, R, K, Y, B, E) \
     X(to_48k_super_economy, float, 1, float, 1, 64, 16, 448, 16, 320, 16, to_48k_super_economy) \
     X(to_48k_economy, float, 1, float, 1, 64, 16, 448, 16, 320, 16, to_48k_economy) \
     X(to_48k_balanced, float, 1, float, 1, 64, 16, 512, 16, 320, 16, to_48k_balanced) \
@@ -319,7 +325,7 @@
 
 /* notebooks/two_clocks.ipynb: the ring and the asynchronous converter of examples/two_clocks.cpp, the
    converter in float and q15, their reports read as words and numbers. */
-#define CATENAE_C_TWO_CLOCKS(X, J, M, D, P, R, K, Y, E) \
+#define CATENAE_C_TWO_CLOCKS(X, J, M, D, P, R, K, Y, B, E) \
     J(ring, float, 2, 64, 16, 8256, 16, 64, 16) \
     J(converter, float, 2, 64, 16, 9152, 16, 64, 16) \
     J(converter_q15, int16_t, 2, 64, 16, 4672, 16, 64, 16) \
@@ -331,7 +337,7 @@
 
 /* notebooks/lfo_sweep.ipynb: the filter of examples/lfo_sweep.h, whose cutoff is a control, in float and
    in q31, each made over any range from numbers, and the LFO that makes its control in float. */
-#define CATENAE_C_LFO_SWEEP(X, J, M, D, P, R, K, Y, E) \
+#define CATENAE_C_LFO_SWEEP(X, J, M, D, P, R, K, Y, B, E) \
     X(lfo, float, 1, float, 1, 64, 16, 64, 16, 576, 16, lfo) \
     K(lfo_sweep, float, 2, float, 2, 128, 16, 128, 16, 576, 16, lfo_sweep, \
       (const float* cutoff, size_t cutoff_values), (cutoff, cutoff_values)) \
@@ -347,7 +353,7 @@
    amplitude, phase and width, the shape numbered as oscillator_shape lists them): the modulator and the carrier
    under its frequency control, the sync source and the synced oscillator under its phase, the saw at twice the
    rate into down2 and into iir_down2; and a free oscillator at the base rate. */
-#define CATENAE_C_VOICE(X, J, M, D, P, R, K, Y, E) \
+#define CATENAE_C_VOICE(X, J, M, D, P, R, K, Y, B, E) \
     X(modulator, float, 1, float, 1, 64, 16, 64, 16, 320, 16, modulator) \
     K(fm_voice, float, 2, float, 2, 64, 16, 64, 16, 576, 16, fm_voice, \
       (const float* frequency, size_t frequency_values), (frequency, frequency_values)) \
@@ -373,7 +379,7 @@
 /* notebooks/ducking.ipynb: the chains of examples/ducking.h, the voice's and the music's, the music's keyed by
    the voice and its duck made from numbers too; and the voice's de-esser alone, with its high-pass and
    without. */
-#define CATENAE_C_DUCKING(X, J, M, D, P, R, K, Y, E) \
+#define CATENAE_C_DUCKING(X, J, M, D, P, R, K, Y, B, E) \
     X(voice, float, 1, float, 1, 192, 16, 896, 16, 576, 16, voice) \
     X(deesser, float, 1, float, 1, 128, 16, 64, 16, 576, 16, deesser) \
     X(deesser_unfiltered, float, 1, float, 1, 64, 16, 64, 16, 576, 16, deesser_unfiltered) \
@@ -385,17 +391,41 @@
 
 /* notebooks/key.ipynb: the chains of examples/ring_modulator.h, the input's behind its low-pass keyed by the
    key, the ring modulator alone, and the key's delay. */
-#define CATENAE_C_KEY(X, J, M, D, P, R, K, Y, E) \
+#define CATENAE_C_KEY(X, J, M, D, P, R, K, Y, B, E) \
     Y(modulated, float, 2, float, 2, 256, 16, 1024, 16, 576, 16, modulated, float, 1, \
       (const float* key, size_t key_values), (key, key_values)) \
     Y(modulator_alone, float, 2, float, 2, 64, 16, 64, 16, 576, 16, modulator_alone, float, 1, \
       (const float* key, size_t key_values), (key, key_values)) \
     X(key_delayed, float, 1, float, 1, 64, 16, 192, 16, 320, 16, key_delayed)
 
+/* notebooks/slapback.ipynb: the slapback of examples/slapback.h, its line the caller's, and the
+ * delay line alone in each of its reads, mono. */
+#define CATENAE_C_SLAPBACK(X, J, M, D, P, R, K, Y, B, E) \
+    B(slapback, float, 2, float, 2, 128, 16, 384, 16, 3648, 16, slapback, \
+      (float* line, size_t line_values), (line, line_values)) \
+    M(slapback, make, (double rate, double time_ms, double wet), (rate, time_ms, wet)) \
+    P(slapback, time_frames, double) \
+    P(slapback, wet, float) \
+    B(line_truncated, float, 1, float, 1, 64, 16, 192, 16, 320, 16, line_truncated, \
+      (float* line, size_t line_values), (line, line_values)) \
+    M(line_truncated, make, (double frames, double longest_frames, double fade_frames), \
+      (frames, longest_frames, fade_frames)) \
+    P(line_truncated, time_frames, double) \
+    B(line_linear, float, 1, float, 1, 64, 16, 192, 16, 320, 16, line_linear, \
+      (float* line, size_t line_values), (line, line_values)) \
+    M(line_linear, make, (double frames, double longest_frames, double fade_frames), \
+      (frames, longest_frames, fade_frames)) \
+    P(line_linear, time_frames, double) \
+    B(line_hermite, float, 1, float, 1, 64, 16, 192, 16, 320, 16, line_hermite, \
+      (float* line, size_t line_values), (line, line_values)) \
+    M(line_hermite, make, (double frames, double longest_frames, double fade_frames), \
+      (frames, longest_frames, fade_frames)) \
+    P(line_hermite, time_frames, double)
+
 /* notebooks/echo.ipynb: the chains of examples/echo.h, the far end and the microphone in and the send out, at
    16 kHz and at 48 kHz, and each canceller alone, the far end, the residual and the estimate out; each with
    what its stages report and the canceller's estimate of the path. */
-#define CATENAE_C_ECHO(X, J, M, D, P, R, K, Y, E) \
+#define CATENAE_C_ECHO(X, J, M, D, P, R, K, Y, B, E) \
     X(echo_path, float, 2, float, 1, 192, 16, 100736, 16, 35392, 16, echo_path) \
     X(echo_path_48k, float, 2, float, 1, 192, 16, 121280, 16, 35392, 16, echo_path_48k) \
     X(echo_canceller, float, 2, float, 3, 128, 16, 36160, 16, 7744, 16, echo_canceller) \
@@ -415,7 +445,7 @@
    events; bare cancellers at a hop of 64 frames and 4 partitions, the reference and the microphone in and the
    reference, the residual and the estimate out, each made from numbers; and the loops of a talker who pauses,
    each core made from numbers. */
-#define CATENAE_C_FEEDBACK(X, J, M, D, P, R, K, Y, E) \
+#define CATENAE_C_FEEDBACK(X, J, M, D, P, R, K, Y, B, E) \
     X(feedback, float, 1, float, 1, 384, 16, 62400, 16, 16640, 16, feedback) \
     X(naive, float, 2, float, 3, 64, 16, 8768, 16, 2368, 16, naive) \
     X(pem, float, 2, float, 3, 128, 16, 18496, 16, 15360, 16, pem) \
@@ -448,33 +478,34 @@
 /* clang-format on */
 
 /* Every section. */
-#define CATENAE_C_MANIFEST(X, J, M, D, P, R, K, Y, E)                                                                     \
-    CATENAE_C_AUDIO_CALLBACK(X, J, M, D, P, R, K, Y, E)                                                                   \
-    CATENAE_C_WHAT_ARITHMETIC_COSTS(X, J, M, D, P, R, K, Y, E)                                                            \
-    CATENAE_C_STAGES_AND_CHAINS(X, J, M, D, P, R, K, Y, E)                                                                \
-    CATENAE_C_RATE_AND_LATENCY(X, J, M, D, P, R, K, Y, E)                                                                 \
-    CATENAE_C_BURSTS_AND_BUFFERING(X, J, M, D, P, R, K, Y, E)                                                             \
-    CATENAE_C_EDGES(X, J, M, D, P, R, K, Y, E)                                                                            \
-    CATENAE_C_DYNAMICS(X, J, M, D, P, R, K, Y, E)                                                                         \
-    CATENAE_C_LEVELING(X, J, M, D, P, R, K, Y, E)                                                                         \
-    CATENAE_C_TEST_SIGNALS(X, J, M, D, P, R, K, Y, E)                                                                     \
-    CATENAE_C_FILTER_SWEEP(X, J, M, D, P, R, K, Y, E)                                                                     \
-    CATENAE_C_LONG_FILTERS(X, J, M, D, P, R, K, Y, E)                                                                     \
-    CATENAE_C_ONE_CHANNEL_MANY(X, J, M, D, P, R, K, Y, E)                                                                 \
-    CATENAE_C_WRITING_A_STAGE(X, J, M, D, P, R, K, Y, E)                                                                  \
-    CATENAE_C_WRITING_A_CONTROLLED_STAGE(X, J, M, D, P, R, K, Y, E)                                                       \
-    CATENAE_C_METERS(X, J, M, D, P, R, K, Y, E)                                                                           \
-    CATENAE_C_LOUDNESS(X, J, M, D, P, R, K, Y, E)                                                                         \
-    CATENAE_C_TRANSFORM_DOMAIN(X, J, M, D, P, R, K, Y, E)                                                                 \
-    CATENAE_C_FIXED_POINT(X, J, M, D, P, R, K, Y, E)                                                                      \
-    CATENAE_C_RATE_WITHIN_A_FAMILY(X, J, M, D, P, R, K, Y, E)                                                             \
-    CATENAE_C_BETWEEN_44K1_AND_48K(X, J, M, D, P, R, K, Y, E)                                                             \
-    CATENAE_C_TWO_CLOCKS(X, J, M, D, P, R, K, Y, E)                                                                       \
-    CATENAE_C_LFO_SWEEP(X, J, M, D, P, R, K, Y, E)                                                                        \
-    CATENAE_C_VOICE(X, J, M, D, P, R, K, Y, E)                                                                            \
-    CATENAE_C_DUCKING(X, J, M, D, P, R, K, Y, E)                                                                          \
-    CATENAE_C_KEY(X, J, M, D, P, R, K, Y, E)                                                                              \
-    CATENAE_C_ECHO(X, J, M, D, P, R, K, Y, E)                                                                             \
-    CATENAE_C_FEEDBACK(X, J, M, D, P, R, K, Y, E)
+#define CATENAE_C_MANIFEST(X, J, M, D, P, R, K, Y, B, E)                                                               \
+    CATENAE_C_AUDIO_CALLBACK(X, J, M, D, P, R, K, Y, B, E)                                                             \
+    CATENAE_C_WHAT_ARITHMETIC_COSTS(X, J, M, D, P, R, K, Y, B, E)                                                      \
+    CATENAE_C_STAGES_AND_CHAINS(X, J, M, D, P, R, K, Y, B, E)                                                          \
+    CATENAE_C_RATE_AND_LATENCY(X, J, M, D, P, R, K, Y, B, E)                                                           \
+    CATENAE_C_BURSTS_AND_BUFFERING(X, J, M, D, P, R, K, Y, B, E)                                                       \
+    CATENAE_C_EDGES(X, J, M, D, P, R, K, Y, B, E)                                                                      \
+    CATENAE_C_DYNAMICS(X, J, M, D, P, R, K, Y, B, E)                                                                   \
+    CATENAE_C_LEVELING(X, J, M, D, P, R, K, Y, B, E)                                                                   \
+    CATENAE_C_TEST_SIGNALS(X, J, M, D, P, R, K, Y, B, E)                                                               \
+    CATENAE_C_FILTER_SWEEP(X, J, M, D, P, R, K, Y, B, E)                                                               \
+    CATENAE_C_LONG_FILTERS(X, J, M, D, P, R, K, Y, B, E)                                                               \
+    CATENAE_C_ONE_CHANNEL_MANY(X, J, M, D, P, R, K, Y, B, E)                                                           \
+    CATENAE_C_WRITING_A_STAGE(X, J, M, D, P, R, K, Y, B, E)                                                            \
+    CATENAE_C_WRITING_A_CONTROLLED_STAGE(X, J, M, D, P, R, K, Y, B, E)                                                 \
+    CATENAE_C_METERS(X, J, M, D, P, R, K, Y, B, E)                                                                     \
+    CATENAE_C_LOUDNESS(X, J, M, D, P, R, K, Y, B, E)                                                                   \
+    CATENAE_C_TRANSFORM_DOMAIN(X, J, M, D, P, R, K, Y, B, E)                                                           \
+    CATENAE_C_FIXED_POINT(X, J, M, D, P, R, K, Y, B, E)                                                                \
+    CATENAE_C_RATE_WITHIN_A_FAMILY(X, J, M, D, P, R, K, Y, B, E)                                                       \
+    CATENAE_C_BETWEEN_44K1_AND_48K(X, J, M, D, P, R, K, Y, B, E)                                                       \
+    CATENAE_C_TWO_CLOCKS(X, J, M, D, P, R, K, Y, B, E)                                                                 \
+    CATENAE_C_LFO_SWEEP(X, J, M, D, P, R, K, Y, B, E)                                                                  \
+    CATENAE_C_VOICE(X, J, M, D, P, R, K, Y, B, E)                                                                      \
+    CATENAE_C_DUCKING(X, J, M, D, P, R, K, Y, B, E)                                                                    \
+    CATENAE_C_KEY(X, J, M, D, P, R, K, Y, B, E)                                                                        \
+    CATENAE_C_SLAPBACK(X, J, M, D, P, R, K, Y, B, E)                                                                   \
+    CATENAE_C_ECHO(X, J, M, D, P, R, K, Y, B, E)                                                                       \
+    CATENAE_C_FEEDBACK(X, J, M, D, P, R, K, Y, B, E)
 
 #endif /* CATENAE_CAPI_CATENAE_MANIFEST_H */

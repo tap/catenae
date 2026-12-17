@@ -18,6 +18,11 @@ pages, this fails on
 A comment may name a detail header (a probe says what it measures), and so may the guide's
 prose. The battery and the tools are not read here: a test may reach an internal to pin it, and
 the table generators write the library's own headers.
+
+The directories and the guide are the tree's workshop.toml's, so a library written on catenae
+can hold all its code to catenae's public surface: its library, its tests, its examples and its
+bench, which is stricter than catenae holds its own. The rules are catenae's surface whatever
+the tree.
 """
 import argparse
 import pathlib
@@ -25,9 +30,6 @@ import re
 import sys
 
 import checks_common as common
-
-CODE_DIRS = ("examples", "bench", "trial", "tests/consumer")
-GUIDE = "guide/src"
 
 RULES = (
     (re.compile(r'#\s*include\s*[<"]catenae/detail/'), "includes a header under catenae/detail/"),
@@ -65,11 +67,13 @@ def main() -> int:
     ap.add_argument("--root", type=pathlib.Path, default=common.REPO)
     args = ap.parse_args()
     root = args.root.resolve()
+    tree = common.Tree(root)
     failures: list[str] = []
-    sources = common.source_files(root, dirs=CODE_DIRS)
+    sources = common.source_files(root, dirs=tree.public_dirs)
     for path in sources:
         failures += check_source(path.read_text(encoding="utf-8"), path.relative_to(root).as_posix())
-    pages = sorted((root / GUIDE).rglob("*.md")) if (root / GUIDE).is_dir() else []
+    guide = root / tree.guide if tree.guide else None
+    pages = sorted(guide.rglob("*.md")) if guide and guide.is_dir() else []
     for path in pages:
         failures += check_page(path.read_text(encoding="utf-8"), path.relative_to(root).as_posix())
     return common.report(failures, f"{len(sources)} source(s) and {len(pages)} page(s) of the guide: none reaches "

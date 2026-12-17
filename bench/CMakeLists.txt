@@ -343,12 +343,12 @@ foreach(_kind IN ITEMS octaves_f32:0 octaves_q7_24:1 offset_q7_24:2)
     catenae_add_icount(${_kname} icount/octaves_main.cpp DEFINITIONS CATENAE_OCTAVES_KIND=${_kid})
 endforeach()
 
-# The prewhitened canceller (D67): the speech cascade and the plain predictor alone, the Kalman core
+# The prewhitened canceller (D70): the speech cascade and the plain predictor alone, the Kalman core
 # at hop 64, whose difference is the pitch search's cost (docs/design/cancellers.md 10.1).
 catenae_add_icount(canceller_speech_f32 icount/canceller_main.cpp DEFINITIONS CATENAE_CANCELLER_KIND=0)
 catenae_add_icount(canceller_lpc_f32 icount/canceller_main.cpp DEFINITIONS CATENAE_CANCELLER_KIND=1)
 
-# The cancellers (D67, docs/design/cancellers.md 12.9): the echo side's canceller, suppressor and
+# The cancellers (D70, docs/design/cancellers.md 12.9): the echo side's canceller, suppressor and
 # chain at 48 and 16 kHz, the NLMS and coupled cores, and the feedback canceller on the speech cascade
 # and the warped predictor, its detector and its guard at hops of 256 and 64, and the loop, each design
 # a constant of examples/echo_tables.h or examples/feedback_tables.h.
@@ -402,6 +402,19 @@ endforeach()
 catenae_add_icount(callmax_design_agc icount/dynamics_design_main.cpp DEFINITIONS CATENAE_DYNAMICS_DESIGN=3)
 catenae_add_icount(callmax_design_q31_agc icount/dynamics_design_main.cpp
                    DEFINITIONS CATENAE_DYNAMICS_DESIGN=3 CATENAE_DYNAMICS_T=catenae::q31)
+
+# The delay line (CL): each read at rest and in a fade, stereo float, Hermite's in three reads, its
+# line a backing, whose length the reset checks, so each links the handler; and what its designer's
+# from_spec() costs (QEMU keys only).
+foreach(_kind IN ITEMS delay_line_truncated_f32:0 delay_line_linear_f32:1 delay_line_hermite_f32:2
+                       delay_line_truncated_fade_f32:3 delay_line_linear_fade_f32:4 delay_line_hermite_fade_f32:5
+                       delay_line_hermite_three_f32:6 callmax_design_delay_line:7)
+    string(REPLACE ":" ";" _parts "${_kind}")
+    list(GET _parts 0 _kname)
+    list(GET _parts 1 _kid)
+    catenae_add_icount(${_kname} icount/delay_line_main.cpp DEFINITIONS CATENAE_DELAY_LINE_KIND=${_kid})
+    target_link_libraries(catenae_icount_${_kname} PRIVATE catenae::trap_handler)
+endforeach()
 
 # The FFT FIR (C4): the 255-tap low-pass of examples/long_filter.h by fast convolution in a
 # callback, the same taps frame by frame, the worst single callback, and what the spectrum's
@@ -587,6 +600,12 @@ catenae_add_probe(oscillator probe/oscillator_probe.cpp)
 # D65's, the key: examples/ring_modulator.h's chains, the key delayed and the input band-limited
 # and multiplied by it, a stage of the reader's own, in float, its low-pass the example's table.
 catenae_add_probe(key probe/key_probe.cpp)
+# D67's: a stereo Hermite delay line, its line a backing in static storage, its design made at run
+# time in float and faded to. Its reset checks the backing's length at the boundary, so it links the
+# handler.
+catenae_add_probe(delay_line probe/delay_line_probe.cpp)
+target_link_libraries(catenae_probe_delay_line PRIVATE catenae::trap_handler)
+target_link_libraries(catenae_stack_delay_line PRIVATE catenae::trap_handler)
 foreach(_probe IN ITEMS rational iir bridge iir_thirdband svf_float_designer svf svf_control key canceller
                        echo feedback)
     target_include_directories(catenae_probe_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
@@ -719,6 +738,9 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
     add_test(NAME link_gate.KeyImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_key>)
+    add_test(NAME link_gate.DelayLineImageHasNoSoftwareDouble
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
+                     $<TARGET_FILE:catenae_probe_delay_line>)
     # CAT-OSCILLATOR-017: a float voice whose designs are constants links no software double; an
     # oscillator whose design is made at run time links what realises its frequency, where double
     # is software.

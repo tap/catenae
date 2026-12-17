@@ -55,7 +55,8 @@ enum class check : std::uint8_t {
     fft_backend_setup      = 9,  ///< an FFT back end that could not make its setup (vDSP's, at load)
     control_length         = 10, ///< a control that is not one value for each frame of the input
     key_length             = 11, ///< a key that is not its channels' values for each frame of the input
-    path_out_of_range      = 12, ///< a canceller's path of a channel it lacks, or out not its taps
+    backing_length         = 12, ///< a backing shorter than its stage's backing_size()
+    path_out_of_range      = 13, ///< a canceller's path of a channel it lacks, or out not its taps
     // Preconditions of the vocabulary, in every build.
     expected_empty     = 32, ///< value(), operator* or operator-> of an expected with none
     expected_not_error = 33, ///< error() of an expected that holds a value
@@ -69,7 +70,8 @@ enum class check : std::uint8_t {
     fifo_over          = 69, ///< steady<>'s FIFO ran over
     pull_above_staging = 70, ///< a pull larger than fed_by's staging
     flush_to_zero      = 71, ///< the host's flush-to-zero setting is not the build's
-    buffers_overlap    = 72, ///< a stage's in and out that overlap without being one buffer
+    buffers_overlap    = 72, ///< buffers that overlap where they must be apart, or a stage's in and out not one buffer
+    backing_changed    = 73, ///< a design whose backing_size() is not what its state was bound with
 };
 
 

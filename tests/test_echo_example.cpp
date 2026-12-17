@@ -65,20 +65,30 @@ namespace {
     }
 
     // @relation(CAT-CANCELLER-DESIGN-001, CAT-CANCELLER-DESIGN-006, CAT-CANCELLER-DESIGN-007, scope=function)
-    // @relation(CAT-CANCELLER-DESIGN-008, CAT-RESIDUAL-SUPPRESSOR-DESIGN-001, scope=function)
-    // @relation(CAT-RESIDUAL-SUPPRESSOR-DESIGN-005, CAT-RESIDUAL-SUPPRESSOR-DESIGN-006, scope=function)
-    TEST(echo_example, TheExampleTablesAreWhatFromSpecGives) {
+    TEST(echo_example, TheExampleCancellerTablesAreWhatFromSpecGives) {
         const auto c48 = example::echo_canceller_48k::design_type::from_spec(example::canceller_48k_spec);
         const auto c16 = example::echo_canceller_16k::design_type::from_spec(example::canceller_16k_spec);
-        const auto s48 = example::echo_suppressor::design_type::from_spec(example::suppressor_48k_spec);
-        const auto s16 = example::echo_suppressor::design_type::from_spec(example::suppressor_16k_spec);
-        const auto n48 = example::echo_nlms_48k::design_type::from_spec(example::nlms_48k_spec);
-        ASSERT_TRUE(c48.has_value() && c16.has_value() && s48.has_value() && s16.has_value() && n48.has_value());
+        ASSERT_TRUE(c48.has_value() && c16.has_value());
         expect_table(list(example::canceller_48k.numbers()), list(c48->numbers()), "canceller_48k");
         expect_table(list(example::canceller_16k.numbers()), list(c16->numbers()), "canceller_16k");
+    }
+
+
+    // @relation(CAT-CANCELLER-DESIGN-006, CAT-CANCELLER-DESIGN-007, CAT-CANCELLER-DESIGN-008, scope=function)
+    TEST(echo_example, TheExampleNlmsTableIsWhatFromSpecGives) {
+        const auto n48 = example::echo_nlms_48k::design_type::from_spec(example::nlms_48k_spec);
+        ASSERT_TRUE(n48.has_value());
+        expect_table(list(example::nlms_48k.numbers()), list(n48->numbers()), "nlms_48k");
+    }
+
+
+    // @relation(CAT-RESIDUAL-SUPPRESSOR-DESIGN-001, CAT-RESIDUAL-SUPPRESSOR-DESIGN-005, scope=function)
+    TEST(echo_example, TheExampleSuppressorTablesAreWhatFromSpecGives) {
+        const auto s48 = example::echo_suppressor::design_type::from_spec(example::suppressor_48k_spec);
+        const auto s16 = example::echo_suppressor::design_type::from_spec(example::suppressor_16k_spec);
+        ASSERT_TRUE(s48.has_value() && s16.has_value());
         expect_table(list(example::suppressor_48k.numbers()), list(s48->numbers()), "suppressor_48k");
         expect_table(list(example::suppressor_16k.numbers()), list(s16->numbers()), "suppressor_16k");
-        expect_table(list(example::nlms_48k.numbers()), list(n48->numbers()), "nlms_48k");
     }
 
 } // namespace

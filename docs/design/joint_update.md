@@ -13,8 +13,8 @@ as recommended: none of its forms is built in CX). It was audited the same day
 recommended (J9 to J15), and the design and its sketch are revised by them and by every finding
 (`docs/audits/2026-12-16-joint-update-design-response.md` says what was done for each). No question
 is open, and the maintainer decided the design as revised the same day: by J5 it is built in 12.6's
-second part (section 10), and by J13 it amends D67 (D66 until the dynamics' breakout took that number
-on `main`) when that pull request lands.
+second part (section 10), and by J13 it amends D70 (D66 until the dynamics' breakout took that number
+on `main`, and D67 until storage the caller supplies took that one) when that pull request lands.
 
 This is the design of a *coupled update*: a Kalman canceller's covariance coupled between its
 references, so that each reference's gain takes the others into account; and of the NLMS core's
@@ -24,7 +24,7 @@ form stands, 12.7 goes on, and a joint update across the references (O7) is desi
 before 12.8, whose stereo far end on the echo side (O6) follows its measurement. It is called
 *coupled* here, as its core is (J2), since *joint* has two senses in the glossary already; the file
 keeps U's word in its name. Where this document and `cancellers.md` disagree, `cancellers.md` is
-right: it is CX's decision, D67, and this is a design within it, which by J13 amends D67 when it
+right: it is CX's decision, D70, and this is a design within it, which by J13 amends D70 when it
 lands. No header has changed.
 
 It is written over the branch `AEC` at `8a4f4f9`, 12.7 and V's correction merged. Each number comes
@@ -935,7 +935,7 @@ refuses a guard over `coupled_kalman`, and the card says why (section 4).
 
 ### 8.5 Fixed point
 
-Refused, by the assertions that refuse every core at q31 (D67).
+Refused, by the assertions that refuse every core at q31 (D70).
 
 ### 8.6 The NLMS core
 
@@ -986,7 +986,7 @@ carries:
   and the trait that a core is a Kalman core, asked in each place 8.2 lists; the covariances in the
   state's `cross` (J17, where J15 had a base of the state chosen by the core), and the update with its holds in `canceller.h`, its
   kernels in `src/canceller.cpp`; three references refused (J14).
-- **Its words.** D67 amended by J13: in `PLAN.md`, D67's three update rules (`kalman`,
+- **Its words.** D70 amended by J13: in `PLAN.md`, D70's three update rules (`kalman`,
   `coupled_kalman`, `nlms`), and its CX row's and `CLAUDE.md`'s ten pull requests; in
   `cancellers.md`, section 13's rules, choice L's count and section 12's following, 5.3 and 5.5
   amended (5.5's diagonal form an approximation for uncorrelated references, 3.3), section 1's
@@ -1039,7 +1039,7 @@ The maintainer's answers of 2026-12-16:
 | J10 | (a), the guard refused: its assertion stays `kalman`'s, CAT-CANCELLER-046 unchanged, and the card says why (section 4, 8.4) |
 | J11 | (b), the discounts' mean weighted by the references' powers sketched, to take the least's place if it held every row at least as well; it did not, and the least stays (section 4) |
 | J12 | (a), `kalman`'s spec, a trait mapping the core to the spec's (8.2) |
-| J13 | (a), the decision that accepts this design amends D67, each place changed in the pull request that lands the core (section 10) |
+| J13 | (a), the decision that accepts this design amends D70, each place changed in the pull request that lands the core (section 10) |
 | J14 | (a), two references at most, more refused with a message of their own and a compile-fail case (8.1) |
 | J15 | (a), the covariances in a base of the state chosen by the core, empty otherwise (8.3) |
 | J16 | (a), section 3 stands on Zhu et al.'s account: their (21) is the form's written source, and the letter it adopts is cited as its origin and not read (section 2, section 13's first stop) |

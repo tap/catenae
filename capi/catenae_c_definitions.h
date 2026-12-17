@@ -30,6 +30,7 @@
 #ifndef CATENAE_CAPI_CATENAE_C_DEFINITIONS_H
 #define CATENAE_CAPI_CATENAE_C_DEFINITIONS_H
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <new>
@@ -359,6 +360,84 @@ namespace catenae_c_detail {
         return true;
     }
 
+    /// Whether the backings a row's init takes, each a pointer and a count, are the chain's in
+    /// order: as many, each pointer to its backing's values.
+    template <typename List, typename... Args>
+    struct backings_match : std::false_type {};
+
+    template <>
+    struct backings_match<catenae::backing_list<>> : std::true_type {};
+
+    template <typename Entry, typename... Entries, typename V, typename... Rest>
+    struct backings_match<catenae::backing_list<Entry, Entries...>, V*, std::size_t, Rest...>
+    : std::integral_constant<bool, std::is_same<c_value_t<typename Entry::value_type>, V>::value
+                                       && backings_match<catenae::backing_list<Entries...>, Rest...>::value> {};
+
+    /// Each backing's pointer and count against the size its configuration gives it: a null
+    /// pointer with values CATENAE_C_NULL, fewer values than its size CATENAE_C_BACKING_LENGTH.
+    template <std::size_t N>
+    catenae_c_status backings_checked(const std::array<std::size_t, N>&, std::size_t) noexcept {
+        return CATENAE_C_OK;
+    }
+
+    template <std::size_t N, typename V, typename... Rest>
+    catenae_c_status backings_checked(const std::array<std::size_t, N>& sizes, std::size_t i, V* values,
+                                      std::size_t count, Rest... rest) noexcept {
+        if (values == nullptr && count != 0) {
+            return CATENAE_C_NULL;
+        }
+        if (count < sizes[i]) {
+            return CATENAE_C_BACKING_LENGTH;
+        }
+        return backings_checked(sizes, i + 1, rest...);
+    }
+
+    /// A chain that holds a backing: the configuration and state checked, then each backing
+    /// against its size, then the entry's reset over them.
+    template <typename E, typename... Backings>
+    catenae_c_status init_backed(const void* configuration_p, std::size_t configuration_size, void* state_p,
+                                 std::size_t state_size, Backings... backings) noexcept {
+        using T = typename E::type;
+        static_assert(backings_match<typename catenae::stage_traits<T>::backings, Backings...>::value,
+                      "catenae_c: a backed row's init takes each of its chain's backings, in order");
+        const T*              c  = nullptr;
+        catenae::state_of<T>* st = nullptr;
+        catenae_c_status      r  = configuration(configuration_p, configuration_size, c);
+        if (r == CATENAE_C_OK) {
+            r = storage(state_p, state_size, st);
+        }
+        if (r == CATENAE_C_OK) {
+            r = backings_checked(c->backing_sizes(), 0, backings...);
+        }
+        if (r == CATENAE_C_OK) {
+            E::reset(*c, *st, backings...);
+        }
+        return r;
+    }
+
+    /// Each backing's size for a configuration, as many as the chain has.
+    template <typename E>
+    catenae_c_status backing_sizes(const void* configuration_p, std::size_t configuration_size, std::size_t* sizes,
+                                   std::size_t count) noexcept {
+        using T                = typename E::type;
+        const T*         c     = nullptr;
+        catenae_c_status r     = configuration(configuration_p, configuration_size, c);
+        constexpr auto   total = catenae::stage_traits<T>::backings::size;
+        if (r == CATENAE_C_OK && sizes == nullptr && count != 0) {
+            r = CATENAE_C_NULL;
+        }
+        if (r == CATENAE_C_OK && count != total) {
+            r = CATENAE_C_WRONG_SIZE;
+        }
+        if (r == CATENAE_C_OK) {
+            const auto each = c->backing_sizes();
+            for (std::size_t i = 0; i < total; ++i) {
+                sizes[i] = each[i];
+            }
+        }
+        return r;
+    }
+
     /// Whether a chain entry's types and sizes are its manifest row's.
     template <typename E, typename In, std::size_t InValues, typename Out, std::size_t OutValues, std::size_t Ccap,
               std::size_t Calign, std::size_t Scap, std::size_t Salign, std::size_t Wcap, std::size_t Walign>
@@ -660,6 +739,47 @@ namespace catenae_c_detail {
             out_values, written, CATENAE_C_UNWRAP input_args);                                                         \
     }
 
+/// The functions of one row of a chain that holds a backing: an X row's, its init taking each
+/// backing, and the backings' sizes.
+#define CATENAE_C_DEFINE_BACKED(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign, wcap, walign,    \
+                                share, backings, backing_args)                                                         \
+    static_assert(catenae_c_detail::chain_row<catenae_c_types::name, in_type, in_vpf, out_type, out_vpf, ccap, calign, \
+                                              scap, salign, wcap, walign>(),                                           \
+                  #name);                                                                                              \
+    static_assert(std::is_same<catenae::workspace_of<catenae_c_types::name::type>,                                     \
+                               catenae::workspace_of<catenae_c_types::share::type>>::value,                            \
+                  "catenae_c: " #name " shares a workspace only with an entry of its workspace type");                 \
+    void catenae_c_##name##_layout(catenae_c_layout* layout) {                                                         \
+        catenae_c_detail::chain_layout<catenae_c_types::name>(layout);                                                 \
+    }                                                                                                                  \
+    catenae_c_status catenae_c_##name##_configuration_copy(void* dst, size_t dst_size) {                               \
+        return catenae_c_detail::configuration_copy<catenae_c_types::name>(dst, dst_size);                             \
+    }                                                                                                                  \
+    catenae_c_status catenae_c_##name##_init(const void* configuration, size_t configuration_size, void* state,        \
+                                             size_t state_size, CATENAE_C_UNWRAP backings) {                           \
+        return catenae_c_detail::init_backed<catenae_c_types::name>(configuration, configuration_size, state,          \
+                                                                    state_size, CATENAE_C_UNWRAP backing_args);        \
+    }                                                                                                                  \
+    catenae_c_status catenae_c_##name##_outputs_for(const void* configuration, size_t configuration_size,              \
+                                                    const void* state, size_t state_size, size_t frames,               \
+                                                    size_t* outputs) {                                                 \
+        return catenae_c_detail::outputs_for<catenae_c_types::name>(configuration, configuration_size, state,          \
+                                                                    state_size, frames, outputs);                      \
+    }                                                                                                                  \
+    catenae_c_status catenae_c_##name##_process(const void* configuration, size_t configuration_size, void* state,     \
+                                                size_t state_size, void* workspace, size_t workspace_size,             \
+                                                const in_type* in, size_t in_values, out_type* out, size_t out_values, \
+                                                size_t* written) {                                                     \
+        return catenae_c_detail::process<catenae_c_types::name>(configuration, configuration_size, state, state_size,  \
+                                                                workspace, workspace_size, in, in_values, out,         \
+                                                                out_values, written);                                  \
+    }                                                                                                                  \
+    catenae_c_status catenae_c_##name##_backing_sizes(const void* configuration, size_t configuration_size,            \
+                                                      size_t* sizes, size_t count) {                                   \
+        return catenae_c_detail::backing_sizes<catenae_c_types::name>(configuration, configuration_size, sizes,        \
+                                                                      count);                                          \
+    }
+
 /// The functions of one junction row, and the checks that its entry is the row's.
 #define CATENAE_C_DEFINE_JUNCTION(name, value_type, vpf, ccap, calign, scap, salign, rcap, ralign)                     \
     static_assert(catenae_c_detail::junction_row<catenae_c_types::name, value_type, vpf, ccap, calign, scap, salign,   \
@@ -756,6 +876,6 @@ namespace catenae_c_detail {
 #define CATENAE_C_DEFINE_SECTION(section)                                                                              \
     section(CATENAE_C_DEFINE_CHAIN, CATENAE_C_DEFINE_JUNCTION, CATENAE_C_DEFINE_MAKER, CATENAE_C_DEFINE_DESIGN,        \
             CATENAE_C_DEFINE_SETTER, CATENAE_C_DEFINE_READER, CATENAE_C_DEFINE_CONTROLLED, CATENAE_C_DEFINE_KEYED,     \
-            CATENAE_C_DEFINE_EVENT)
+            CATENAE_C_DEFINE_BACKED, CATENAE_C_DEFINE_EVENT)
 
 #endif // CATENAE_CAPI_CATENAE_C_DEFINITIONS_H

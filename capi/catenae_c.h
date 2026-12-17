@@ -46,6 +46,20 @@
  *                                                   the key's values interleaved, its values a
  *                                                   frame times the call's frames
  *
+ * For a chain that holds a backing `name`, storage the caller supplies (D67), the same five, its
+ * init taking each backing after the state, and one more:
+ *
+ *   catenae_c_<name>_init(configuration, size, state, size, backing, backing_values, ...)
+ *                                                   reset over each backing, in the order of the
+ *                                                   chain's, each at least the values
+ *                                                   _backing_sizes gives it and aligned for them;
+ *                                                   the state views them until its next init, so
+ *                                                   the caller keeps them alive and uses them for
+ *                                                   nothing else while it runs
+ *   catenae_c_<name>_backing_sizes(configuration, size, sizes, count)
+ *                                                   each backing's values for this configuration,
+ *                                                   a size known only at run time
+ *
  * For a junction `name`, run by push on one thread and pull on another (D19):
  *
  *   catenae_c_<name>_layout, _configuration_copy, _init as above, and
@@ -112,6 +126,7 @@ typedef int catenae_c_status;
 #define CATENAE_C_TOO_LONG 9         /* a push or pull longer than the junction takes */
 #define CATENAE_C_CONTROL_LENGTH 10  /* a control whose count is not the call's frames */
 #define CATENAE_C_KEY_LENGTH 11      /* a key whose count is not the call's frames times its values a frame */
+#define CATENAE_C_BACKING_LENGTH 12  /* a backing shorter than its configuration's backing size */
 
 /* An entry's sizes and alignments on this target: a chain's workspace, a junction's report. */
 typedef struct catenae_c_layout {
@@ -188,9 +203,14 @@ typedef struct catenae_c_design_layout {
     CATENAE_C_CHAIN_CAPACITIES(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign, wcap, walign,     \
                                share)                                                                                  \
     enum { catenae_c_##name##_key_values_per_frame = key_vpf };
+#define CATENAE_C_BACKED_CAPACITIES(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign, wcap,        \
+                                    walign, share, backings, backing_args)                                             \
+    CATENAE_C_CHAIN_CAPACITIES(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign, wcap, walign,     \
+                               share)
 CATENAE_C_MANIFEST(CATENAE_C_CHAIN_CAPACITIES, CATENAE_C_JUNCTION_CAPACITIES, CATENAE_C_SKIP,
                    CATENAE_C_DESIGN_CAPACITIES, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_CONTROLLED_CAPACITIES,
-                   CATENAE_C_KEYED_CAPACITIES, CATENAE_C_SKIP)
+                   CATENAE_C_KEYED_CAPACITIES, CATENAE_C_BACKED_CAPACITIES, CATENAE_C_SKIP)
+#undef CATENAE_C_BACKED_CAPACITIES
 #undef CATENAE_C_KEYED_CAPACITIES
 #undef CATENAE_C_CONTROLLED_CAPACITIES
 #undef CATENAE_C_CHAIN_CAPACITIES
@@ -245,6 +265,21 @@ CATENAE_C_MANIFEST(CATENAE_C_CHAIN_CAPACITIES, CATENAE_C_JUNCTION_CAPACITIES, CA
                                 share, key_type, key_vpf, inputs, input_args)                                          \
     CATENAE_C_DECLARE_CONTROLLED(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign, wcap, walign,   \
                                  share, inputs, input_args)
+#define CATENAE_C_DECLARE_BACKED(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign, wcap, walign,   \
+                                 share, backings, backing_args)                                                        \
+    CATENAE_C_API void             catenae_c_##name##_layout(catenae_c_layout* layout);                                \
+    CATENAE_C_API catenae_c_status catenae_c_##name##_configuration_copy(void* dst, size_t dst_size);                  \
+    CATENAE_C_API catenae_c_status catenae_c_##name##_init(const void* configuration, size_t configuration_size,       \
+                                                           void* state, size_t state_size, CATENAE_C_UNWRAP backings); \
+    CATENAE_C_API catenae_c_status catenae_c_##name##_outputs_for(const void* configuration,                           \
+                                                                  size_t configuration_size, const void* state,        \
+                                                                  size_t state_size, size_t frames, size_t* outputs);  \
+    CATENAE_C_API catenae_c_status catenae_c_##name##_process(                                                         \
+        const void* configuration, size_t configuration_size, void* state, size_t state_size, void* workspace,         \
+        size_t workspace_size, const in_type* in, size_t in_values, out_type* out, size_t out_values,                  \
+        size_t* written);                                                                                              \
+    CATENAE_C_API catenae_c_status catenae_c_##name##_backing_sizes(                                                   \
+        const void* configuration, size_t configuration_size, size_t* sizes, size_t count);
 #define CATENAE_C_DECLARE_JUNCTION(name, value_type, vpf, ccap, calign, scap, salign, rcap, ralign)                    \
     CATENAE_C_API void             catenae_c_##name##_layout(catenae_c_layout* layout);                                \
     CATENAE_C_API catenae_c_status catenae_c_##name##_configuration_copy(void* dst, size_t dst_size);                  \
@@ -279,8 +314,10 @@ CATENAE_C_MANIFEST(CATENAE_C_CHAIN_CAPACITIES, CATENAE_C_JUNCTION_CAPACITIES, CA
                                                               void* state, size_t state_size);
 CATENAE_C_MANIFEST(CATENAE_C_DECLARE_CHAIN, CATENAE_C_DECLARE_JUNCTION, CATENAE_C_DECLARE_MAKER,
                    CATENAE_C_DECLARE_DESIGN, CATENAE_C_DECLARE_SETTER, CATENAE_C_DECLARE_READER,
-                   CATENAE_C_DECLARE_CONTROLLED, CATENAE_C_DECLARE_KEYED, CATENAE_C_DECLARE_EVENT)
+                   CATENAE_C_DECLARE_CONTROLLED, CATENAE_C_DECLARE_KEYED, CATENAE_C_DECLARE_BACKED,
+                   CATENAE_C_DECLARE_EVENT)
 #undef CATENAE_C_DECLARE_EVENT
+#undef CATENAE_C_DECLARE_BACKED
 #undef CATENAE_C_DECLARE_KEYED
 #undef CATENAE_C_DECLARE_CONTROLLED
 #undef CATENAE_C_DECLARE_CHAIN
@@ -302,6 +339,7 @@ CATENAE_C_MANIFEST(CATENAE_C_DECLARE_CHAIN, CATENAE_C_DECLARE_JUNCTION, CATENAE_
  *   controlled <name> <in type> <in values a frame> <out type> <out values a frame> (<control declarations>)
  *   keyed <name> <in type> <in values a frame> <out type> <out values a frame> <key type> <key values a frame>
  *         (<key and control declarations>)
+ *   backed <name> <in type> <in values a frame> <out type> <out values a frame> (<backing declarations>)
  *   event <name> <event> */
 CATENAE_C_API const char* catenae_c_manifest(void);
 /* This build: its version and configuration (its check level and FFT back ends), and whether

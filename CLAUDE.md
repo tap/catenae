@@ -926,6 +926,14 @@ checkout that declares it; `check_guards.py`, `check_umbrella.py`, `check_layout
 `check_detail.py` and `check_requirements.py` (`--checkout PREFIX=DIR`) read it, a tree without one
 read as catenae's, and `icount.py` gates the prefix it is given. The dynamics' tests name no
 `catenae::detail` and include no fixture of catenae's (`short_writer` is `test_agc.cpp`'s).
+Its fifth part is written too, in catedyn, on its branch: the seed. `scripts/carry.py` carries 63 files from
+catenae at the commit `catenae.pin` names (the dynamics' headers, kernel and designer, their batteries, 34
+compile-fail cases, the table headers and the requirement documents, each requirement `CDY-` with its number
+kept), its `--check` in catedyn's CI; catedyn builds over a checkout at the pin (`../catenae` or
+`CATEDYN_CATENAE_ROOT`, `scripts/fetch_catenae.sh`), with three images, four link cases, a compressor of two bands
+composed from `mix`, `parallel`, the cookbook's sections and `catedyn::compressor`, and every leg at both levels,
+with a nightly against catenae's `main`. catenae's source checks read it by its `workshop.toml`. Nothing of it is
+catenae's to build.
 
 ## How to work here
 

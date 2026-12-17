@@ -443,8 +443,9 @@ namespace {
             total.add(t);
         }
         const std::vector<double> css = cn::itu::make_css_at(cn::itu::css_config{}, 48000.0);
-        const std::vector<T>      css_t(css.begin(), css.end());
-        const pitch_tally         t = tally_windows(css_t, 64, most * 4);
+        std::vector<T>            css_t(css.size());
+        std::transform(css.begin(), css.end(), css_t.begin(), [](double x) { return static_cast<T>(x); });
+        const pitch_tally t = tally_windows(css_t, 64, most * 4);
         print_tally(format, "P.501 CSS", t);
         total.add(t);
         print_tally(format, "all", total);

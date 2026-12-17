@@ -944,6 +944,11 @@ kept), its `--check` in catedyn's CI; catedyn builds over a checkout at the pin 
 composed from `mix`, `parallel`, the cookbook's sections and `catedyn::compressor`, and every leg at both levels,
 with a nightly against catenae's `main`. catenae's source checks read it by its `workshop.toml`. Nothing of it is
 catenae's to build.
+Its sixth part is written too, in catedyn, on its branch: the rows. The carry takes the ratchet's three workloads
+of the dynamics (66 files in all), catedyn's `bench/CMakeLists.txt` builds their 29 rows as `catedyn_icount_`, and
+its Bench job builds catenae's rows of the same names at the pin with the same toolchain on each of the six keys,
+records them with `icount.py --report-only --record` and gates catedyn's with `--compare-json`, a difference of one
+instruction or a checksum a finding; on the host the 21 rows are equal.
 
 ## How to work here
 

@@ -837,12 +837,23 @@ a subdirectory: a stage `outside::trim` in a namespace opened with the word, its
 generic harness, a compile-fail case and four link cases, its object at one level refused by an
 image at the other. CTest configures, builds and tests it with the build's toolchain and choices
 (`consumer.BuildsAndPassesItsTests`, `-L consumer`), and the trace and `check_detail.py` read it.
-catenae's keyed example is to be a ring modulator (the plan's E35, the maintainer's choice of
+catenae's keyed example is a ring modulator (the plan's E35, the maintainer's choice of
 2026-12-16): the ducking example is built on `compressor` and leaves with the stages, with the
-de-esser and Leveling in the `detect` form, and a stage of the reader's own that multiplies its
-input by its key takes over the page A key, its notebook, the C ABI's eighth kind of row and the
-probe set `key` (CB3). A cross-synthesis of transforms waits for a design of its own, since a key
-reaches no segmented stage.
+de-esser and Leveling in the `detect` form. A cross-synthesis of transforms waits for a design of
+its own, since a key reaches no segmented stage.
+Its third part is written too: the key's last part, catenae's half. `examples/ring_modulator.h` is
+a stage of the reader's own, `ring_modulator<Ch>`, a stereo input times a mono key, frame by frame,
+its held form silence; the example's chains put `fir_tables.h`'s low-pass ahead of it
+(`modulated`), so the sums with the key stay under Nyquist, and delay the key by the low-pass's 31
+frames (`key_path`), which `latency_before<T>()` reads. `examples/ring_modulator.cpp` runs them;
+its battery, `examples/ring_modulator_battery.cpp`, is in the main image beside the amplifier's
+(the generic tests and the key checks of the harness, a steady key against `gain` bit for bit, the
+card's tests and the chains'). The C ABI's section is `capi/key.cpp` (`modulated` and
+`modulator_alone`, rows of the eighth kind, and `key_delayed`), and its key-length test runs over
+it; the notebook is `notebooks/key.ipynb`; the guide's page A key (`guide/src/key.md`) is the ring
+modulator's, and the voice-over is the page Ducking and de-essing after it, with its notebook and
+its section, until it leaves. The probe set `key` is the ring modulator's chains,
+`link_gate.KeyImageHasNoSoftwareDouble` with it, its ceilings Bench run 49879716563's.
 
 ## How to work here
 
@@ -1060,8 +1071,8 @@ export of the guide's figures into `guide/src/figures/<notebook>/` (PLAN.md sect
 notebook is its page's measurement record and the source of its figures, each chapter at least
 one); `tests/` the battery, with `tests/fixtures/` (the fixture stages, junction and
 analyzer) and `tests/support/` (the check trap and the generic harness every stage runs);
-`examples/` what the guide includes (its strip, two stages of the reader's own, the second with a
-control, each with its battery,
+`examples/` what the guide includes (its strip, three stages of the reader's own, the second with a
+control and the third with a key, each with its battery,
 the run-time graph the guide measures the chain against, a block stage bare and in
 `steady<>`, whose trace `scripts/figure_steady.py` draws `guide/src/figures/steady.svg` from, a
 CTest check failing when the committed figure is not what they draw, and a mailbox and a

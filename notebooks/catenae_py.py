@@ -13,8 +13,8 @@ was misused raises CatenaeError, and a design's refusal comes back by name.
     lowpass.make(0.02)                   # "ok", or the design's reason ("out_of_range")
     swept = lib.chain("lfo_sweep")       # a chain with controls: each a value a frame
     y = swept.process(x, block=64, cutoff=c)
-    music = lib.chain("ducking")         # a chain whose stage takes a key: frames x its values
-    y = music.process(x, block=64, key=voice)
+    ringed = lib.chain("modulated")      # a chain whose stage takes a key: frames x its values
+    y = ringed.process(x, block=64, key=k)
 
 CATENAE_C_LIBRARY names another build of the shared target.
 """

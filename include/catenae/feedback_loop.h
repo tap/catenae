@@ -11,12 +11,13 @@
 /// writing the feeds; scales them by the canceller's howl guard's bus gain, where it has one; mixes
 /// in the aux channels by the design's `mix_design`; and writes the feeds out and into the ring. It
 /// is frame-synchronous, a FIFO primed with B - 1 frames of silence, as `steady` makes a
-/// segmented stage. Its design's `closed` opens the loop: then the canceller is frozen and bypassed, `Forward`
-/// reading silence as the references, each microphone as its residual and no estimate, and the loop
-/// is `Forward` behind a delay, whose tail it reports; a closed loop runs on its own model of the
-/// room with its microphones silent, so a caller opens it before a flush. `from_spec()` takes the delay in
-/// seconds and writes the loop period, B + d frames and `Forward`'s nominal latency, into the
-/// canceller's design for its guard's detector; `set_design()` writes it again. MuTap's
+/// segmented stage. Its design's `closed` set false opens the loop: then the canceller is frozen
+/// and bypassed, `Forward` reading silence as the references, each microphone as its residual and
+/// no estimate, and the loop is `Forward` behind a delay, whose tail it reports; a closed loop runs
+/// on its own model of the room with its microphones silent, so a caller opens it before a flush.
+/// `from_spec()` takes the delay in seconds and writes the loop period, B + d frames and
+/// `Forward`'s nominal latency, into the canceller's design for its guard's detector;
+/// `set_design()` writes it again. MuTap's
 /// `afc_chain.h`, carried at c6ce7a7 (NOTICE.md), its bus gain after the whole of `Forward`. Several
 /// feeds are several references: shifted alike they are one signal, whose sum the canceller finds and
 /// not each path, and shifted apart they hold less than one feed on music and a held note, the

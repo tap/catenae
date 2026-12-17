@@ -24,6 +24,7 @@
 - [Loudness and true peak](loudness.md)
 - [Test signals](test_signals.md)
 - [The transform domain](transform_domain.md)
+- [Feedback](feedback.md)
 - [Changing the rate within a family](rate_within_a_family.md)
 - [Between 44.1 and 48 kHz](between_44k1_and_48k.md)
 - [Fixed point](fixed_point.md)

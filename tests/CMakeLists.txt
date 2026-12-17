@@ -242,11 +242,49 @@ target_include_directories(catenae_tests_oscillator PRIVATE support fixtures)
 # sanitizer's leg and the arm64 leg run. An image of its own, as the oscillator's is.
 catenae_add_test_image(catenae_tests_midi
     SOURCES
-        test_queue.cpp)
+        test_queue.cpp
+        test_frame_clock.cpp
+        test_midi.cpp)
 target_include_directories(catenae_tests_midi PRIVATE support fixtures)
 if(Threads_FOUND)
     target_compile_definitions(catenae_tests_midi PRIVATE CATENAE_TEST_THREADS)
     target_link_libraries(catenae_tests_midi PRIVATE Threads::Threads)
+endif()
+# On a bare-metal leg the board's first UART's receive interrupt is the MIDI queue's producer
+# (PLAN.md 7.3): it parses, translates, stamps and pushes each byte QEMU feeds it through a
+# character device, and the main loop drains the queue. Two images of their own, each one CTest
+# test judged on the line it prints: a queue of 128, and one of 4 that a slow drain fills.
+if(CATENAE_BARE_METAL)
+    find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    set(_midi_stream_dir "${CMAKE_CURRENT_BINARY_DIR}/midi_stream")
+    file(MAKE_DIRECTORY "${_midi_stream_dir}")
+    add_custom_command(OUTPUT "${_midi_stream_dir}/midi_stream.h" "${_midi_stream_dir}/midi_stream.bin"
+                       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/bare_metal/make_midi_stream.py"
+                               "${_midi_stream_dir}"
+                       DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/bare_metal/make_midi_stream.py"
+                       COMMENT "The MIDI stream the UART is fed")
+    list(GET CMAKE_CROSSCOMPILING_EMULATOR 0 _midi_qemu)
+    list(GET CMAKE_CROSSCOMPILING_EMULATOR 2 _midi_machine)
+    foreach(_uart catenae_midi_uart catenae_midi_uart_small)
+        add_executable(${_uart} bare_metal/uart.cpp "${_midi_stream_dir}/midi_stream.h")
+        target_include_directories(${_uart} PRIVATE "${_midi_stream_dir}")
+        target_link_libraries(${_uart} PRIVATE catenae::catenae catenae::trap_handler catenae_test_warnings
+                                               catenae_contraction)
+        if(_midi_machine STREQUAL "mps2-an505")
+            target_compile_definitions(${_uart} PRIVATE CATENAE_MIDI_BOARD_AN505)
+        elseif(_midi_machine STREQUAL "mps3-an547")
+            target_compile_definitions(${_uart} PRIVATE CATENAE_MIDI_BOARD_AN547)
+        endif()
+        add_test(NAME ${_uart}_emulated
+                 COMMAND "${_midi_qemu}" -M ${_midi_machine} -display none -monitor none -semihosting
+                         -chardev "file,id=midi,path=${CMAKE_CURRENT_BINARY_DIR}/${_uart}.serial,input-path=${_midi_stream_dir}/midi_stream.bin"
+                         -serial chardev:midi -kernel $<TARGET_FILE:${_uart}>)
+        set_tests_properties(${_uart}_emulated PROPERTIES
+            PASS_REGULAR_EXPRESSION "${_uart}: .* overruns: ok"
+            FAIL_REGULAR_EXPRESSION "FAIL;CATENAE_TESTS_FAULT"
+            TIMEOUT 300)
+    endforeach()
+    target_compile_definitions(catenae_midi_uart_small PRIVATE CATENAE_MIDI_UART_SMALL)
 endif()
 
 # The delay line (CL): its designer, each read against its definition in long double, the fade and
@@ -256,6 +294,7 @@ endif()
 catenae_add_test_image(catenae_tests_delay_line
     SOURCES
         test_delay_line.cpp
+        test_delay_line_fixed.cpp
         test_delay_line_limits.cpp)
 target_include_directories(catenae_tests_delay_line PRIVATE support fixtures)
 

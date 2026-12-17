@@ -272,3 +272,40 @@ docs/sketches/cancellers/subband/run.sh build [work-dir]
 
 `build` is a Release tree of this checkout. On 2026-12-16, on x86-64 Linux with GCC 13.3.0 and
 valgrind 3.22, it printed what the design's 12.8 quotes.
+
+## `pauses/`
+
+The design's 12.9: a talker who pauses, in the closed loop of the feedback example's geometry (one
+microphone at 48 kHz in hops of 64 frames, a room of 1,100 frames through the battery's loudspeaker
+band), under each core's feedback preset, MuTap's `pem_afc_preset`, and with its protection against
+a jump in the near end on: the Kalman core's transient floor at 4, the NLMS core's IPC step scaling
+and transient gate at 4. A white talker at -26 dBFS RMS in syllables of 250 ms and gaps of 150 ms,
+or without the gaps, over the microphone's noise at -70 dBFS RMS or none, the loop 20 dB under the
+room's limit from reset for 8 s, or 6 dB under it and then 6 dB over it; each line is the feed's
+power over its last 3 s against the talker's times the gain, near 0 dB where the loop holds.
+
+```sh
+docs/sketches/cancellers/pauses/run.sh [build-dir]
+```
+
+`build-dir` is a Release tree of this checkout (`build` by default). On 2026-12-17, on x86-64 Linux
+with GCC 13.3.0, it printed what the design's 12.9 quotes over three rooms and two gains.
+
+## `rescue/`
+
+The design's 12.9: the guide's echo example, its canceller alone traced hop by hop, then again with
+the shadow rescue held off (its hold past the call). `patch.py` writes the two copies of
+`examples/echo.cpp` into a directory of the script's own; each prints, at every 16th hop and around
+the latch and the lift, the last hop's explained ratio, the latch, the two rescues' counts, the lifts
+and the main filter's smoothed residual power over the shadow's, and then the example's own lines,
+whose residual below the echo over 2 to 4 s is the canceller alone's.
+
+```sh
+docs/sketches/cancellers/rescue/run.sh [build-dir]
+```
+
+On 2026-12-17, on x86-64 Linux with GCC 13.3.0, catenae at `4db2712`, it printed the latch at hop
+45 (0.72 s, the explained ratio 21.43), the main residual 53.81 times the shadow's at 1.02 s, the
+shadow rescue's lift at hop 77 (1.23 s) with the drop rescue's count at 0 while the far end talks alone, the main filter
+under the shadow from 1.54 s either way, and the residual 36.7 dB below the echo with the lift and
+38.1 without it.

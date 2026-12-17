@@ -113,12 +113,12 @@ the canceller's.
 A canceller is also read, between calls. Its *explained ratio* is the estimate's power
 over the microphone's in the last hop: 0.999 after 3.84 s, inside a syllable of the far
 end. It *latches* when that ratio has held above 0.9 for 20 hops, which is how a host
-knows it has converged. A latched canceller can *rescue* itself: when its estimate
-explains more than the microphone holds, the path it learned is gone, and it lifts its
-uncertainty once so that it learns again. An estimate that overshoots also explains more
-than all of the microphone, so here the latch is set by 0.72 s, before the filter has
-converged, and the rescue lifts it once by 1.23 s, which ends the overshoot. The room
-never changed.
+knows it has converged. An overshooting estimate explains more than the microphone
+holds, so here it latches by 0.72 s, before the filter has converged. A latched
+canceller can *rescue* itself, lifting its uncertainty once to learn again: when its
+estimate carries over twice the microphone's power, or a shorter *shadow* filter leaves
+under half the main filter's residual. The shadow converges first and lifts it at
+1.23 s, which costs 1.4 dB of cancellation. The room never changed.
 
 ### What the suppressor adds
 

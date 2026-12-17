@@ -145,7 +145,8 @@ struct generator_traits {
     static_assert(!k_state || detail::k_is_plain_storage<state>,
                   "catenae: a generator's state is a plain aggregate: trivially copyable, standard-layout, "
                   "with no constructor and no default member initialisers");
-    static_assert(!k_state
+    static_assert(!detail::k_is_detected<detail::backing_value_op, T>, "catenae: a generator takes no backing");
+    static_assert(!k_state || detail::k_is_detected<detail::backing_value_op, T>
                       || (k_has_reset != k_declares_rest && (!k_declares_rest || detail::rests_at_zero_of<T>::value)),
                   "catenae: a generator writes reset(state&) const noexcept, or declares rests_at_zero = "
                   "true: exactly one");

@@ -137,6 +137,49 @@ namespace catenae_test {
             {std::is_same<typename P::unit_type, catenae::key_kind>::value..., false}};
     };
 
+    /// A stage's backings, in its list's order: one vector of each entry's values, filled with the
+    /// test's byte and sized by the stage's `backing_sizes()` (a holder) or `backing_size()` (its
+    /// own), and the reset that gives each to the stage that names it.
+    template <typename List>
+    struct backing_store {
+        template <typename Stage, typename State>
+        void reset(const Stage& configuration, State& st, unsigned char) {
+            catenae::stage_traits<Stage>::reset(configuration, st);
+        }
+    };
+
+    template <typename... Es>
+    struct backing_store<catenae::backing_list<Es...>> {
+        std::tuple<std::vector<typename Es::value_type>...> values;
+
+        template <typename Stage, typename State>
+        void reset(const Stage& configuration, State& st, unsigned char fill) {
+            if constexpr (sizeof...(Es) == 0) {
+                static_cast<void>(fill);
+                catenae::stage_traits<Stage>::reset(configuration, st);
+            }
+            else {
+                const auto sizes = catenae::detail::backing_sizes_of(configuration);
+                reset_at(configuration, st, fill, sizes, std::index_sequence_for<Es...>{});
+            }
+        }
+
+      private:
+        template <typename Stage, typename State, typename Sizes, std::size_t... I>
+        void reset_at(const Stage& configuration, State& st, unsigned char fill, const Sizes& sizes,
+                      std::index_sequence<I...>) {
+            ((std::get<I>(values).assign(sizes[I], typename Es::value_type{}),
+              std::memset(std::get<I>(values).data(), fill, sizes[I] * sizeof(typename Es::value_type))),
+             ...);
+            if constexpr (catenae::stage_traits<Stage>::owns_backing) {
+                configuration.reset(st, catenae::span<typename Es::value_type...>(std::get<I>(values)...));
+            }
+            else {
+                configuration.reset_backings(st, catenae::backing<typename Es::stage_type>(std::get<I>(values))...);
+            }
+        }
+    };
+
     /// One stage, its memory, and the counts it has written: what each test drives. A stage with
     /// a key or controls is driven with `Signals`, each entry's value at a frame of the input its
     /// function's at that frame's index, a key's on each of its channels.
@@ -161,8 +204,13 @@ namespace catenae_test {
                           "a stage with a key or controls is driven with one signal for each, signals(...)");
             std::memset(&m_state, fill, sizeof(state));
             std::memset(&m_workspace, fill, sizeof(workspace));
-            traits::reset(m_configuration, m_state);
+            // Each backing filled as the state is: the reset brings it to rest, a stage's own or
+            // every one a holder's members take.
+            m_backings.reset(m_configuration, m_state, fill);
         }
+
+        driver(const driver&)            = delete; // a state that views a backing is not copied
+        driver& operator=(const driver&) = delete;
 
         const state& current() const noexcept {
             return m_state;
@@ -249,12 +297,13 @@ namespace catenae_test {
             using type = std::tuple<std::vector<V>...>;
         };
 
-        Stage                               m_configuration;
-        Signals                             m_signals;
-        state                               m_state;
-        workspace                           m_workspace;
-        std::vector<out_value>              m_scratch;
-        typename vectors_of<controls>::type m_values;
+        Stage                                    m_configuration;
+        Signals                                  m_signals;
+        state                                    m_state;
+        workspace                                m_workspace;
+        std::vector<out_value>                   m_scratch;
+        backing_store<typename traits::backings> m_backings; ///< every backing the stage takes
+        typename vectors_of<controls>::type      m_values;
     };
 
     /// Input of `frames` frames for a stage.

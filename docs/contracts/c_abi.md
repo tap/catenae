@@ -21,6 +21,7 @@ a number is a maker, and a design into a table is a design function with the cal
 | `X(name, in, in values a frame, out, out values a frame, capacities, share)` | a chain | `_layout`, `_configuration_copy`, `_init`, `_outputs_for`, `_process` |
 | `K(name, in, in values a frame, out, out values a frame, capacities, share, (controls), (names))` | a chain whose stage takes a control | `_layout`, `_configuration_copy`, `_init`, `_outputs_for`, `_process` |
 | `Y(name, in, in values a frame, out, out values a frame, capacities, share, key, key values a frame, (key and controls), (names))` | a chain whose stage takes a key | `_layout`, `_configuration_copy`, `_init`, `_outputs_for`, `_process` |
+| `B(name, in, in values a frame, out, out values a frame, capacities, share, (backings), (names))` | a chain that holds a backing | `_layout`, `_configuration_copy`, `_init`, `_outputs_for`, `_process`, `_backing_sizes` |
 | `J(name, value, values a frame, capacities)` | a junction | `_layout`, `_configuration_copy`, `_init`, `_push`, `_pull`, `_report` |
 | `M(name, maker, (parameters), (arguments))` | a configuration made from numbers | `_<maker>` |
 | `D(name, maker, table and scratch capacities, (parameters), (arguments))` | a configuration made into the caller's table | `_<maker>_layout`, `_<maker>` |
@@ -63,7 +64,13 @@ does not.
   frame is `CATENAE_C_KEY_LENGTH`, checked before the controls and the output's room. The stage
   the key enters is the definitions file's, and `catenae_c_manifest()` describes the row as
   `keyed <name> <in> <values> <out> <values> <key> <values> (<key and controls>)`; the header
-  gives its key's values a frame as `catenae_c_<name>_key_values_per_frame`. **`_push`** and **`_pull`** take at most the junction's
+  gives its key's values a frame as `catenae_c_<name>_key_values_per_frame`. A `B` row's `_init` takes each
+  backing after the state, a pointer and its count of values, in the order of the chain's
+  backings: one shorter than its configuration's size is `CATENAE_C_BACKING_LENGTH`, a null
+  pointer with values `CATENAE_C_NULL`, and the line is the caller's until the next `_init`.
+  `_backing_sizes` writes each size for a configuration, so a caller allocates after it makes
+  one; `catenae_c_manifest()` describes the row as `backed <name> <in> <values> <out> <values>
+  (<backings>)`. **`_push`** and **`_pull`** take at most the junction's
   largest, one thread each (D19, @reqref{CAT-CAPI-008}).
 - **A wrong call is a status, never the handler**, since a notebook kernel must survive it
   (@reqref{CAT-CAPI-005}); the statuses are these (@reqref{CAT-CAPI-001}).
@@ -82,6 +89,7 @@ does not.
 | `CATENAE_C_TOO_LONG` | 9 | a push or pull past the junction's largest |
 | `CATENAE_C_CONTROL_LENGTH` | 10 | a control whose count is not the call's frames |
 | `CATENAE_C_KEY_LENGTH` | 11 | a key whose count is not the call's frames times its values a frame |
+| `CATENAE_C_BACKING_LENGTH` | 12 | a backing shorter than its configuration's backing size |
 
 ## The shared target
 
@@ -91,7 +99,7 @@ default handler and exports the manifest's functions and nothing else: a version
 Linux, an exported-symbol pattern on macOS, `__declspec(dllexport)` on Windows.
 `capi/exports.txt` lists them, and changes in the same change as a row (@reqref{CAT-CAPI-003}).
 
-The C ABI's requirements, @reqref{CAT-CAPI-001} to @reqref{CAT-CAPI-008}, are in
+The C ABI's requirements, @reqref{CAT-CAPI-001} to @reqref{CAT-CAPI-009}, are in
 `requirements/c_abi.sdoc`, and `tests/capi/` pins them.
 
 ## The notebooks

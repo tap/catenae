@@ -131,8 +131,9 @@ namespace detail {
             return in_view(v);
         }
 
-        /// Whether an output shares no byte with `bytes` bytes from `values`.
-        static bool apart(out_view v, const void* values, std::size_t bytes) noexcept {
+        /// Whether an input or an output shares no byte with `bytes` bytes from `values`.
+        template <typename View>
+        static bool apart(const View& v, const void* values, std::size_t bytes) noexcept {
             return bytes_apart(v.data(), v.size() * sizeof(value_type), values, bytes);
         }
     };
@@ -208,8 +209,9 @@ namespace detail {
             return part;
         }
 
-        /// Whether no channel of an output shares a byte with `bytes` bytes from `values`.
-        static bool apart(out_view v, const void* values, std::size_t bytes) noexcept {
+        /// Whether no channel of an input or an output shares a byte with `bytes` bytes from `values`.
+        template <typename View>
+        static bool apart(const View& v, const void* values, std::size_t bytes) noexcept {
             for (const auto& channel : v) {
                 if (!bytes_apart(channel.data(), channel.size() * sizeof(value_type), values, bytes)) {
                     return false;

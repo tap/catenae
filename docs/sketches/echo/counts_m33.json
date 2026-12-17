@@ -1,0 +1,86 @@
+{
+ "echo_control": {
+  "checksum": "b7ab1b1c35d0c328",
+  "mean": 8579.395,
+  "text": 39600,
+  "worst": 8655
+ },
+ "echo_control_trunc": {
+  "checksum": "6246542fbff56af4",
+  "mean": 5177.01,
+  "text": 38960,
+  "worst": 5179
+ },
+ "echo_glide": {
+  "checksum": "aa5af832b3b67495",
+  "mean": 11569.315,
+  "text": 40928,
+  "worst": 11620
+ },
+ "echo_glide_mono": {
+  "checksum": "c759589e4129c8f0",
+  "mean": 9402.09,
+  "text": 40512,
+  "worst": 9419
+ },
+ "echo_no_loop": {
+  "checksum": "839058b284b815f8",
+  "mean": 5963.345,
+  "text": 40592,
+  "worst": 6007
+ },
+ "echo_ramp": {
+  "checksum": "2c0fc4b0d98ebbf5",
+  "mean": 9313.435,
+  "text": 40928,
+  "worst": 9357
+ },
+ "echo_rest": {
+  "checksum": "93e8f4783c410fdf",
+  "mean": 6992.31,
+  "text": 40776,
+  "worst": 7032
+ },
+ "echo_rest_chunk64": {
+  "checksum": "93e8f4783c410fdf",
+  "mean": 6864.325,
+  "text": 40584,
+  "worst": 6906
+ },
+ "echo_rest_chunk8": {
+  "checksum": "93e8f4783c410fdf",
+  "mean": 6621.305,
+  "text": 41928,
+  "worst": 6661
+ },
+ "echo_rest_linear": {
+  "checksum": "6003e472bcf0bfa9",
+  "mean": 5637.025,
+  "text": 40208,
+  "worst": 5640
+ },
+ "echo_rest_mono": {
+  "checksum": "e2063b760813f97c",
+  "mean": 3818.17,
+  "text": 40432,
+  "worst": 3876
+ },
+ "echo_rest_trunc": {
+  "checksum": "e33b2ee2267acd92",
+  "mean": 4238.005,
+  "text": 39624,
+  "worst": 4239
+ },
+ "echo_svf": {
+  "checksum": "6d7787c74b7d3792",
+  "mean": 8641.33,
+  "text": 56448,
+  "worst": 8683
+ },
+ "trial_echo": {
+  "checksum": "a06584ea68b4dc47",
+  "mean": 39021.855,
+  "text": 38432,
+  "worst": 39183
+ }
+}

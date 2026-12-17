@@ -1,0 +1,52 @@
+diff --git a/include/catenae/emit.h b/include/catenae/emit.h
+index 2f17e0b..1077fd6 100644
+--- a/include/catenae/emit.h
++++ b/include/catenae/emit.h
+@@ -171,6 +171,21 @@ template <std::size_t Ch, typename Generator>
+ struct is_stage<emit<Ch, Generator>> : std::true_type {};
+ 
+ 
++namespace detail {
++
++    /// A chain finds an emit by its generator's type too.
++    template <std::size_t Ch, typename Generator>
++    struct answers_to<Generator, emit<Ch, Generator>> : std::true_type {};
++
++    /// And an emit's controls are found by it.
++    template <std::size_t Ch, typename Generator>
++    struct entry_key<emit<Ch, Generator>> {
++        using type = Generator;
++    };
++
++} // namespace detail
++
++
+ CATENAE_END_NAMESPACE
+ 
+ #endif // CATENAE_EMIT_H
+diff --git a/include/catenae/overlay.h b/include/catenae/overlay.h
+index 68312e7..fbe34c1 100644
+--- a/include/catenae/overlay.h
++++ b/include/catenae/overlay.h
+@@ -211,6 +211,21 @@ template <std::size_t Ch, typename Generator, std::size_t Chunk>
+ struct is_stage<overlay<Ch, Generator, Chunk>> : std::true_type {};
+ 
+ 
++namespace detail {
++
++    /// A chain finds an overlay by its generator's type too.
++    template <std::size_t Ch, typename Generator, std::size_t Chunk>
++    struct answers_to<Generator, overlay<Ch, Generator, Chunk>> : std::true_type {};
++
++    /// And an overlay's controls are found by it.
++    template <std::size_t Ch, typename Generator, std::size_t Chunk>
++    struct entry_key<overlay<Ch, Generator, Chunk>> {
++        using type = Generator;
++    };
++
++} // namespace detail
++
++
+ CATENAE_END_NAMESPACE
+ 
+ #endif // CATENAE_OVERLAY_H

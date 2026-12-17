@@ -1837,8 +1837,8 @@ pull entry for a chain that changes the rate after an `emit` (D55).
 `live_rtaudio` (2026-12-17), which built and exited for want of a device where it was written,
 so RtAudio's callback has run nowhere and the choice of it stands on the build alone; neither
 library the spike tried was built on macOS or Windows. The design note for a generator's type
-naming its `emit`, which is unwritten. And what is taken up first, `gain`'s level control having
-been withdrawn.
+naming its `emit` is written, `docs/design/generator_name.md`, the first work taken up once
+`gain`'s level control was withdrawn; it is a draft, and its six questions are his.
 
 **The control input** this section held until 2026-12-09 is decided, as D61: a port of its own
 for a control at signal rate, given at the chain's call and allowed only where every stage

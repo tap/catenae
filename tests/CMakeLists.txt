@@ -155,6 +155,7 @@ target_include_directories(catenae_tests_generators PRIVATE support fixtures)
 catenae_add_test_image(catenae_tests_surface
     SOURCES
         test_designs.cpp
+        test_frequency.cpp
         test_named.cpp
         test_one_to_one.cpp)
 target_include_directories(catenae_tests_surface PRIVATE support fixtures)

@@ -738,6 +738,10 @@ jobs:
       # what tools/tablegen/control_rows.h holds.
       - name: The controls' rows are their generator's output
         run: '"$RUNNER_TEMP/notebooks/bin/python" tools/reference/make_control_tables.py --check'
+      # The feedback delay's mix rows (D68): fitted again in mpmath in the same environment, about
+      # four minutes, and compared with what tools/tablegen/feedback_delay_rows.h holds.
+      - name: The feedback delay's mix rows are their generator's output
+        run: '"$RUNNER_TEMP/notebooks/bin/python" tools/reference/make_feedback_delay_rows.py --check'
 
   # Statement and branch coverage of the compiled core and of each instantiation the battery
   # makes (PLAN.md section 8), on the configuration that ships (optimised, boundary level):

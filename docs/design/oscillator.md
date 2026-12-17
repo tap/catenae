@@ -13,7 +13,7 @@ sync*, numbered when it lands. Nothing of it is in the library yet.** This is
 the design of the fourth step of the work on controls and events (D61, `docs/design/control.md`
 section 10): the amendment by which a generator may declare control ports (D55 as accepted with
 D61), and the first generator written for it, an oscillator whose frequency is a signal and
-which a second oscillator can restart. The trial found the need (`trial/README.md`, T2 and T3),
+which a second oscillator can restart. The trial found the need (`docs/trial.md`, T2 and T3),
 and D61's 8.3 says what this step has to design and to measure. Its pull requests are section
 9's, the first of them the amendment.
 

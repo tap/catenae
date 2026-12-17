@@ -299,6 +299,20 @@ catenae_add_test_image(catenae_tests_delay_line
 target_include_directories(catenae_tests_delay_line PRIVATE support fixtures)
 
 
+# The feedback delay (CD): its contract, the DC blocker its loop takes by default, its limits, and
+# TapTools' delay as a model in double. An image of its own, as the delay line's is. Two tests need
+# more than a bare-metal board holds or its emulator runs in time: a glide of 2^24 frames, and a
+# float line past 2^24 frames, 64 MiB.
+catenae_add_test_image(catenae_tests_feedback_delay
+    SOURCES
+        test_dc_blocker.cpp
+        test_feedback_delay.cpp
+        test_feedback_delay_limits.cpp
+    MAIN_FILTER
+        "*-*.AGlideOfTwoToThe24FramesEnds:feedback_delay.AFloatControlPastTwoToThe24ReadsInsideItsLine")
+target_include_directories(catenae_tests_feedback_delay PRIVATE support fixtures)
+
+
 # The FFT at the lengths 2^k times 3, 5 or 15 (CM): their transforms, bits, tables and limit, the
 # windows at those lengths with every window's pins, and the STFT at the segments 960, 480, 320
 # and 1920. An image of its own: catenae_tests has passed the M55's 2 MB of code three times. Its
@@ -539,6 +553,15 @@ if(NOT CMAKE_CROSSCOMPILING AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
              COMMAND "${CMAKE_COMMAND}" -DGENERATOR=$<TARGET_FILE:catenae_tablegen_control>
                      "-DCOMMITTED=${PROJECT_SOURCE_DIR}/include/catenae/detail/control_tables.h"
                      "-DWORK=${CMAKE_CURRENT_BINARY_DIR}" -P "${PROJECT_SOURCE_DIR}/tools/tablegen/check_control.cmake")
+    # The feedback delay's equal-power mix: committed rows a Python generator fits in mpmath
+    # (tools/reference/make_feedback_delay_rows.py), carried into the header and printed exactly.
+    add_executable(catenae_tablegen_feedback_delay "${PROJECT_SOURCE_DIR}/tools/tablegen/feedback_delay_tables.cpp")
+    target_link_libraries(catenae_tablegen_feedback_delay PRIVATE catenae_test_warnings catenae_contraction)
+    add_test(NAME tablegen.FeedbackDelayTablesAreTheGeneratorsOutput
+             COMMAND "${CMAKE_COMMAND}" -DGENERATOR=$<TARGET_FILE:catenae_tablegen_feedback_delay>
+                     "-DCOMMITTED=${PROJECT_SOURCE_DIR}/include/catenae/detail/feedback_delay_tables.h"
+                     "-DWORK=${CMAKE_CURRENT_BINARY_DIR}"
+                     -P "${PROJECT_SOURCE_DIR}/tools/tablegen/check_feedback_delay.cmake")
 endif()
 
 # What must not compile (tests/compile_fail) and what must and must not link (tests/link).

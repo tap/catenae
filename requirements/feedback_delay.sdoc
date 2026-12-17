@@ -1,0 +1,330 @@
+[DOCUMENT]
+TITLE: feedback_delay
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``feedback_delay`` (``include/catenae/feedback_delay.h``) promises: a delay whose repeats
+return through a stage the caller names, its line in a backing the caller supplies, and whose read
+point glides to a new time, so that the pitch of its repeats bends as a tape loop's does; its time
+at signal rate a control of ``unit::frames``; and what it leaves, measured.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-DELAY-001
+TITLE: A call
+KIND: Promise
+WHEN: >>>
+``feedback_delay<S, Ch, Read, Loop, Chunk, Control>``, ``S`` ``float`` or ``double`` and ``Chunk``
+at least 1, runs over any input.
+<<<
+THEN: >>>
+A chunk of at most ``Chunk`` frames at a time, each frame reads the line at its read point, the loop
+stage runs over the chunk's reads, and each frame then writes its input plus the feedback times the
+loop's output into the line and outputs c(mix) times its input plus c(1 - mix) times its read: an
+impulse through a loop of unity gain comes back at the time and at each multiple of it, the k-th
+repeat the feedback to the k - 1, exactly, at the least time too; at a mix of 0 the output is the
+input, bit for bit. A fixed-point ``S`` or a ``Chunk`` of 0 does not compile.
+<<<
+RATIONALE: >>>
+The line is read before it is written, so the repeats are the read before the loop stage, as
+TapTools' are, and the loop shapes only what is written back (the design's N1 and N2).
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-DELAY-002
+TITLE: The designer's refusals
+KIND: Promise
+WHEN: ``feedback_delay_design<S, Read, Chunk>::from_spec()`` is given a ``feedback_delay_spec<S>``.
+THEN: >>>
+It returns ``invalid_argument`` for a fraction outside [0, 1), at every read, a feedback outside
+(-1, 1), a mix outside [0, 1], or any of them not a number; and ``out_of_range`` for a glide or a
+ramp past 2^24 frames, a ``longest_frames`` past 2^31 - 1 less the read's span, a time below the
+least (``Chunk``, and a frame more for Hermite) or past ``longest_frames``, or a time of
+``longest_frames`` with a fraction. A truncated read drops a valid fraction.
+<<<
+RATIONALE: >>>
+The read point is a signed Q32.32 word, so the line's frames fit in its 31 bits of whole frames;
+a time of the longest with a fraction would read past the line (the design's N14 and N15).
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-DELAY-003
+TITLE: The design's numbers
+KIND: Promise
+WHEN: A design is made.
+THEN: >>>
+Its span is 0, 1 or 2 frames for a truncated, linear or Hermite read and its least time ``Chunk``,
+or ``Chunk + 1`` for Hermite; its glide's decay is 1 - 2a, a = 1 - exp(-6.638352067993813 / G),
+within two of the format's epsilon, and its pull a^2 within 2a epsilon and four of its own
+roundings, rounded so that (1 - decay)^2 - 4 pull is not negative, both 0 for G = 0; its repeats
+are ceil(log(1e-6 (1 - |feedback|)) / log |feedback|), 0 at a feedback of 0; its gains at rest are
+c(mix) and c(1 - mix), 1 and 0 exactly at the mix's ends; its inverse ramp 1 / ``ramp_frames``, or 0.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-DELAY-004
+TITLE: The line, the reset and the stage contract
+KIND: Promise
+WHEN: Its ``backing_size()`` is read, it is reset over a backing that holds any bytes, and it runs.
+THEN: >>>
+``backing_size()`` is ``(longest_frames + span) x Ch`` values; the reset sets every value of the
+line to zero, resets the loop stage and brings the read point, the feedback and the mix to rest at
+the design's, so that what follows is the same bits as from a fresh state. Its ``from_spec()``
+returns the stage of the designer's design or the status, with a default loop stage or a given one.
+It meets the stage contract alone and inside a chain, ``steady``, ``named`` and ``parallel``, and
+``holds_view`` and ``is_chain`` are its loop stage's.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-DELAY-005
+TITLE: The reads at rest
+KIND: Promise
+WHEN: The stage is at rest at a time of d frames and a fraction f, at a feedback of 0 and a mix of 1.
+THEN: >>>
+Each output is the read's definition at d + f: the input d frames back for a truncated read, the
+two frames about d + f weighted 1 - f and f for a linear one, Keys' cubic at a = -1/2 over four
+frames for Hermite, within 2e-7 in ``float`` and 4e-16 in ``double`` of the definition in long double
+over inputs on [-0.5, 0.5].
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-DELAY-006
+TITLE: The glide
+KIND: Promise
+WHEN: A design with a new time is set, its ``glide_frames`` G above 0.
+THEN: >>>
+The read point steps as P' = P + v, v' = (1 - 2a) v - a^2 (P - T), P a signed Q32.32 word and each
+step rounded away from zero; up to 4,800 frames, in either format and either way, it is first within
+1 % of the jump on frame G + 1; it passes the time by no more than 1e-6 of the jump; it ends on the
+time's own word, its error and speed under 2^-20 frames; a glide of 2^24 frames ends, either way.
+<<<
+RATIONALE: >>>
+The continuous system reaches 1 % at w t = 6.6384; its first frame does not move, its speed being 0.
+Longer glides reach 1 % within a frame of G + 1 in ``double`` and within CAT-FEEDBACK-DELAY-024's
+bound in ``float``.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-DELAY-007
+TITLE: A new time mid-glide, and a jump
+KIND: Promise
+WHEN: A new time is set while a glide runs, or a design whose ``glide_frames`` is 0 is set.
+THEN: >>>
+A new time is glided to from where the read point is, at the speed it has: the next frame steps by
+that speed. A glide of 0 jumps on the frame its design is taken, a glide running included.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-DELAY-008
+TITLE: The read held to its range
+KIND: Promise
+WHEN: New times are set at random at one glide, the least and the longest among them, or with a new glide each time.
+THEN: >>>
+At one glide the read point stays within a frame of the least time and the longest; with a glide's
+length changed while it runs the point can pass them, and every frame is still read within them:
+the read is held to the least time and the longest on every frame.
+<<<
+RATIONALE: >>>
+With its poles real and positive a glide's position is a weighted average, every weight
+non-negative, of where it started and the times it was sent to; a step's rounding, or a speed carried
+into a slower glide, is what the hold is for (the design's N5).
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-DELAY-009
+TITLE: The ramps
+KIND: Promise
+WHEN: A design with a new feedback or mix is set, its ``ramp_frames`` L.
+THEN: >>>
+Over L frames each takes the goal less the frames left times the step, (goal - now) / L, the mix's
+gains c of that value each frame; on the ramp's last frame each is its goal, exactly; a new goal
+mid-ramp ramps from where each was. A ``ramp_frames`` of 0 jumps.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-DELAY-010
+TITLE: The mix
+KIND: Promise
+WHEN: The mix's gain c is evaluated as the stage evaluates it.
+THEN: >>>
+c(0) is 1 and c(1) is 0 exactly; c(x)^2 + c(1 - x)^2 is 1 within 3.60e-7 over every ``float`` on
+[0, 1] and within 6.7e-16 over 2^22 random ``double``s; c is cos(pi x / 2) within 1.53e-7 and
+2.8e-16; c falls as x rises, but once in ``float``, by one ulp at x = 0.486167.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-DELAY-011
+TITLE: Chunks and splits
+KIND: Promise
+WHEN: One input runs through the stage at chunks of 1, 8, 32, 64 and 199 frames, a time above each, or in calls of any size.
+THEN: >>>
+The output is the same bits, at rest, in a glide and in a ramp.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-DELAY-012
+TITLE: The loop stage
+KIND: Promise
+WHEN: A loop stage is named.
+THEN: >>>
+It runs over each chunk's reads into the workspace, its state in the stage's and its workspace in
+the stage's, and the stage's reset resets it; a loop of a chain, or of a stage with a workspace of its
+own, is the same bits as the stages it runs. A loop stage that is a generator, not a stage, reads or
+writes another port, is not 1:1 or not frame-synchronous, or takes a key, a backing or a control
+does not compile, each with its own message.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-DELAY-013
+TITLE: Its latency and its tails
+KIND: Promise
+WHEN: Its latency, tails and residue are read.
+THEN: >>>
+Its latency is nominal 0 and not exact. ``tail_frames()`` is (longest + 1 + the loop stage's tail)
+(repeats + 1) + span and its practical tail the same without the loop stage's tail, each the
+largest ``std::size_t`` where it passes it: 325,822 and 22,024 frames at a longest of 1,000 and a
+feedback of 0.5 over the DC blocker. Its residue is 1e-6.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-DELAY-014
+TITLE: Its residue
+KIND: Promise
+WHEN: >>>
+A full-scale tone at 0.01 cycles a sample is built up in phase with the repeats of a time of 1,000
+frames at a feedback of 0.5, 0.9 or 0.99, then silence follows, the thread's flush-to-zero on or off.
+<<<
+THEN: >>>
+After its practical tail the output is within its residue, 1e-6.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-DELAY-015
+TITLE: The controlled form
+KIND: Promise
+WHEN: >>>
+``feedback_delay<..., feedback_delay_control::frames>`` is given a control of ``unit::frames``, one
+value a frame for every channel.
+<<<
+THEN: >>>
+Each frame reads at its control's time, with no glide: under a control that does not move it is the
+stage at that time at rest, bit for bit; a control below the least time is the least, above the
+longest the longest, and one not a number the least, its whole frames held again in integers so that
+a ``float`` longest past 2^24 frames is read inside its line; ``run_held`` reads at the last control
+given, or the design's time before any; a chain gives it its control. It meets the stage contract
+under a moving control.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-DELAY-016
+TITLE: TapTools' delay
+KIND: Promise
+WHEN: >>>
+Stereo noise for half of 3,000 calls of 64 frames, then its repeats, run through the stage and
+through TapTools' delay carried as a model in ``double`` (``tests/feedback_delay_support.h``), at
+times of 100.6, 1,790.88, 4,800.375 and 7,205.904 frames, feedbacks of 0, 0.5, 0.9 and 0.99, mixes of
+0.7 and 1, Hermite and truncated; and the controlled form under an LFO of 0.5 Hz at 48 kHz between
+200 and 600 frames at feedbacks of 0.5 and 0.9.
+<<<
+THEN: >>>
+The largest difference is within 1e-5 of the model's peak in ``float`` and 1e-11 in ``double``.
+<<<
+RATIONALE: >>>
+The differences are the read's form, weights against TapTools' Horner form, and the mix's, the fit
+against cos and sin, carried around the loop (the design's E14 and E18).
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-DELAY-017
+TITLE: The pitch a glide bends
+KIND: Limit
+WHEN: A glide of 1,000 frames over G frames, either way.
+THEN: >>>
+Its largest speed is K jump / G, K 2.70043 at G = 5, 2.42349 at 10, 2.46459 at 20, 2.44117 at 50,
+2.44299 at 100, 2.44213 at 480 and 2.44211 at 4,800, within 6e-6 in ``double`` and 2e-5 in
+``float``, whose words are rounded; reading at a point moving at v frames a frame plays the line at
+1 - v times its speed.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-DELAY-018
+TITLE: A lengthening glide that reverses
+KIND: Limit
+WHEN: A glide toward a longer time.
+THEN: >>>
+One of at least 100 frames and 2.443 times its jump, or of at least 5 frames and 2.71 times it,
+never reads backward, its speed never above 1; one shorter can: 1,000 frames over 2,440, 41 over 100
+and 1,000 over 1,000 do.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-DELAY-019
+TITLE: A moving read folds
+KIND: Limit
+WHEN: A tone is read at a playing speed s by the time control.
+THEN: >>>
+What the line holds above 0.5/s cycles a sample folds: a tone of 0.2 at 2.6 lands at 0.48 and at
+4.0 at 0.2, one of 0.05 at 13.2 at 0.34, each with 99 % of the output's power there and the output
+within 0.25 dB of the input's power; one of 0.03 at 13.2 does not fold.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-DELAY-020
+TITLE: The practical tail is outlasted
+KIND: Limit
+WHEN: An impulse into a ``double`` stage over the DC blocker, a mix of 1 and the time the longest.
+THEN: >>>
+Its output's last frame above 1e-6 is frame 3,695 at 33 frames and +0.5, 8,194 at -0.5, 10,586 at
+-0.9, 8,381 at 100 frames and -0.5 and 9,201 at 400 and -0.5, past the practical tail where the
+feedback is negative; at 1,000 frames and ±0.5 or ±0.9 the practical tail holds; a delay of 1,000
+frames in the loop outlasts it at 4,800 frames and 0.5. ``tail_frames()`` covers each.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-DELAY-021
+TITLE: A loop's latency, and its gain above 1
+KIND: Limit
+WHEN: A loop stage delays, or its gain passes 1.
+THEN: >>>
+A loop stage's latency adds to each repeat's period: over a delay of 50 frames at a time of 100 the
+repeats come at 100, 250, 400 and 550 frames. A loop of gain 1.5 at a feedback of 0.9 grows past a
+million times its input by ``tail_frames()``: the card states no tail for a loop whose gain passes 1.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-DELAY-022
+TITLE: A value that is not finite
+KIND: Limit
+WHEN: A NaN enters a stage of 4,800 frames at feedbacks of 0 and 0.5 and mixes of 0 and 0.5.
+THEN: >>>
+The output is not finite on its frame and on every frame from its second period on, until the stage
+is reset; after a reset it is finite.
+<<<
+RATIONALE: >>>
+One arithmetic at every value, no test on a call (the design's N7): 0 times NaN is NaN.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-DELAY-023
+TITLE: Subnormals
+KIND: Limit
+WHEN: A stereo ``float`` stage of 480 frames at a feedback of 0.5 after a burst, the thread not flushing to zero.
+THEN: >>>
+The default loop's state settles on a subnormal; with flush-to-zero on it falls to zero.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-DELAY-024
+TITLE: A float time and a float glide
+KIND: Limit
+WHEN: A ``float`` control near 2^16 frames, and a ``float`` glide of up to 2^20 frames.
+THEN: >>>
+A ``float`` time resolves to its ulp, 2^-7 frames from 2^16 frames: a control half an ulp past is
+the control itself, one an ulp past is not. A ``float`` glide reaches 1 % within G times 2.3e-9 of
+G + 1 frames, and a frame, of where ``double``'s does, itself within a frame of G + 1.
+<<<

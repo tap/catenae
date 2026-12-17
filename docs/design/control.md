@@ -6,7 +6,7 @@
 two audits and the maintainer's answers to each. Nothing of it is built.** This is the design of
 a *control*, a signal a stage reads beside its audio, and of *events*, the things a design
 cannot say happened. `PLAN.md` section 13 left the control input open, and the trial found the
-need for both (`trial/README.md`, T1 and T2). The first stage to use them is `svf`, whose cutoff
+need for both (`docs/trial.md`, T1 and T2). The first stage to use them is `svf`, whose cutoff
 at signal rate waits on them (`docs/design/svf.md` 14.4).
 
 Section 1 is what the maintainer settled with the author: on 2026-12-08, before anything was

@@ -28,7 +28,7 @@ import sys
 
 import checks_common as common
 
-LAYOUT_DIRS = common.CODE_DIRS + ("capi", "trial")
+LAYOUT_DIRS = common.CODE_DIRS + ("capi",)
 COPYRIGHT = "// Copyright 2026 Timothy Place"
 
 RAW_OPEN = re.compile(r'R"([A-Za-z_]*)\(')

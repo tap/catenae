@@ -119,7 +119,8 @@ struct wire_port {
 template <typename Format, typename Unit>
 struct control_port {
     static_assert(is_unit<Unit>::value,
-                  "catenae: a control's unit is one of unit::frequency, unit::octaves, unit::level and unit::phase");
+                  "catenae: a control's unit is one of unit::frequency, unit::octaves, unit::level, unit::phase "
+                  "and unit::frames");
     static_assert(std::is_same<Format, float>::value || std::is_same<Format, double>::value
                       || std::is_same<Format, typename detail::unit_format<Unit>::type>::value,
                   "catenae: a control port carries float, double or its unit's own fixed-point format");

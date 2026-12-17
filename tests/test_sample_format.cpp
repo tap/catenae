@@ -66,8 +66,11 @@ namespace {
         static_assert(std::is_same<catenae::q31, fixed<std::int32_t, 31>>::value, "q31");
         static_assert(std::is_same<catenae::q4_27, fixed<std::int32_t, 27>>::value, "Q4.27");
         static_assert(std::is_same<catenae::q7_24, fixed<std::int32_t, 24>>::value, "Q7.24");
+        static_assert(std::is_same<catenae::q23_8, fixed<std::int32_t, 8>>::value, "Q23.8");
         EXPECT_EQ(format_traits<catenae::q7_24>::fraction_bits, 24);
         EXPECT_EQ(format_traits<catenae::q7_24>::integer_bits, 7);
+        EXPECT_EQ(format_traits<catenae::q23_8>::fraction_bits, 8);
+        EXPECT_EQ(format_traits<catenae::q23_8>::integer_bits, 23);
     }
 
     // @relation(CAT-FORMAT-003, scope=function)

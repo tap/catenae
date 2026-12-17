@@ -2346,6 +2346,26 @@ and 172 painted, and its code is 2,228 bytes for the call, 374 for the reset and
 design. The link-stage gate finds no software `double` in the image on any Arm key
 (`link_gate.DelayLineImageHasNoSoftwareDouble`).
 
+### The feedback delay
+
+`feedback_delay_main.cpp` runs 1000 buffers of 64 frames of stereo float noise through a chain of
+one `feedback_delay<float, 2, Read>`, its line a backing of 9600 frames and its read's span, at a
+time of 4800 frames and 0.37 (a truncated read takes the whole frame), a glide of 4800 frames, a
+feedback of 0.5 and a mix of 0.5, over the DC blocker at a chunk of 32: each read at rest
+(`feedback_delay_<read>_f32`), Hermite's in a glide from 9000 frames to 1000 over 48,000, set
+before the first buffer and running at the last (`_glide_`), in a ramp of the feedback to 0.8 and
+the mix to 0.9 over 100,000 frames (`_ramp_`), with its time a control, a triangle of integers from
+4700 to 4900 frames (`_control_`), and with `svf`'s low-pass at 0.1 cycles a sample in the loop at
+a chunk of 8 (`_svf_`). Its designs are made at run time by the compiled designer, inside the
+count. `callmax_design_feedback_delay` is the worst single call of `feedback_delay_design<float,
+hermite, 32>::from_spec()` over glides of 0, 1, 480, 4800 and 2^24 frames. Each scenario folds the
+first and last values written each buffer into a checksum. The counts, the probe's figures and
+their ceilings are copied from the first Bench run that measures them.
+
+The probe `feedback_delay` holds a stereo Hermite feedback delay over its DC blocker, its backing
+in `.bss`, its first design made at run time and a second glided to. The link-stage gate finds no
+software `double` in the image on any Arm key (`link_gate.FeedbackDelayImageHasNoSoftwareDouble`).
+
 ### The queue
 
 `queue_push_take` runs 1000 rounds through a `queue<slot, 32>` whose item is a MIDI queue's slot,

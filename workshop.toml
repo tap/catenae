@@ -13,7 +13,7 @@ namespace_prefix = "CATENAE_"            # check_layout.py: CATENAE_BEGIN_NAMESP
 
 [public_surface]
 # check_detail.py: the code held to catenae's public surface, and the guide's pages.
-dirs = ["examples", "bench", "trial", "tests/consumer"]
+dirs = ["examples", "bench", "tests/consumer"]
 guide = "guide/src"
 
 [requirements]

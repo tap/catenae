@@ -7,8 +7,9 @@
 // MuTap's `residual_suppressor::process_block` (`include/mutap/postfilter.h`), its three passes in
 // the branching form x86-64 builds, and its chain's receive tracker and guard (`aec_chain`'s
 // `track_receive_activity` and `apply_guard`), at c6ce7a7 (NOTICE.md), each expression as MuTap
-// writes it, so that the suppressor's bits are MuTap's own. Compiled at contraction off, as the
-// core is.
+// writes it; its window is catenae's periodic Hann and its fill `noise`'s draw, where MuTap's were
+// its symmetric Hann and its own scaling of the word, so its bits are no longer MuTap's
+// (docs/design/cancellers.md 12.8). Compiled at contraction off, as the core is.
 
 #include <cmath>
 #include <cstddef>
@@ -16,6 +17,7 @@
 #include <limits>
 
 #include "catenae/detail/suppressor_kernel.h"
+#include "catenae/detail/xorshift.h"
 
 // Under GCC the loops are kept scalar, as the canceller's are: GCC 13 vectorizes a complex product
 // for the Cortex-M55 into MVE's VCMUL and VCMLA, whose accumulation is fused though the core is
@@ -33,13 +35,11 @@ namespace detail {
 
     namespace {
 
-        /// MuTap's noise source: xorshift32's next word as a value in [-1, 1].
+        /// The fill's next draw, as `noise` draws: the generator's top 24 bits centred, inside
+        /// (-1, 1), its mean exactly 0 and every value exact in `float`.
         template <typename T>
         T next_noise(std::uint32_t& x) noexcept {
-            x ^= x << 13;
-            x ^= x >> 17;
-            x ^= x << 5;
-            return T(2) * (static_cast<T>(x) / T(4294967296.0)) - T(1);
+            return static_cast<T>(xorshift32_centred(x)) * static_cast<T>(k_xorshift_unit);
         }
 
         /// Value i of the n held in a frame.
@@ -68,12 +68,14 @@ namespace detail {
                                                      complex<T>* plain, complex<T>* mic, complex<T>* echo,
                                                      std::size_t n) noexcept {
         for (std::size_t i = 0; i < n / 2; ++i) {
-            const std::size_t a = 2 * i;
-            const std::size_t b = 2 * i + 1;
-            plain[i]            = {residual[a], residual[b]};
+            const std::size_t a  = 2 * i;
+            const std::size_t b  = 2 * i + 1;
+            const T           wa = a <= n / 2 ? window[a] : window[n - a]; // the half, mirrored
+            const T           wb = b <= n / 2 ? window[b] : window[n - b];
+            plain[i]             = {residual[a], residual[b]};
             // d = e + yhat reconstructs the microphone, the discriminator's left-hand signal.
-            mic[i]  = {window[a] * (residual[a] + estimate[a]), window[b] * (residual[b] + estimate[b])};
-            echo[i] = {window[a] * estimate[a], window[b] * estimate[b]};
+            mic[i]  = {wa * (residual[a] + estimate[a]), wb * (residual[b] + estimate[b])};
+            echo[i] = {wa * estimate[a], wb * estimate[b]};
         }
         plain[n / 2] = {T(0), T(0)};
         mic[n / 2]   = {T(0), T(0)};

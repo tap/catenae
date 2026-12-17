@@ -122,9 +122,9 @@ class biquad : public one_to_one {
     /// Every frame through the sections.
     std::size_t run(state& st, workspace&, span<const value_type> in, span<value_type> out) const noexcept {
         if constexpr (detail::k_audit_level) {
-            detail::check_audit(out.size() >= in.size(), check::index_out_of_range);
+            check_audit(out.size() >= in.size(), check::index_out_of_range);
             if constexpr (!k_fixed) {
-                detail::check_audit(detail::flush_to_zero_as_stated<value_type>(), check::flush_to_zero);
+                check_audit(detail::flush_to_zero_as_stated<value_type>(), check::flush_to_zero);
             }
         }
         const std::size_t frames = in.size() / Ch;

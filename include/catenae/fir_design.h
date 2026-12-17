@@ -448,7 +448,7 @@ class fir_design : private detail::fir_stored_latency<Phase> {
     static constexpr fir_design from_table(const table_holder& taps) noexcept {
         static_assert(Phase == fir_phase::linear,
                       "catenae: an fir_any_design's table states its latency: from_table(taps, latency)");
-        detail::check_always(detail::fir_table_ok<coefficient_type, Taps>(taps.data(), true), check::table_rejected);
+        check_always(detail::fir_table_ok<coefficient_type, Taps>(taps.data(), true), check::table_rejected);
         return fir_design(taps, made_latency());
     }
 
@@ -457,10 +457,10 @@ class fir_design : private detail::fir_stored_latency<Phase> {
     static constexpr fir_design from_table(const table_holder& taps, stage_latency latency) noexcept {
         static_assert(Phase == fir_phase::any,
                       "catenae: a linear-phase design's latency is its type's: from_table(taps)");
-        detail::check_always(detail::fir_table_ok<coefficient_type, Taps>(taps.data(), false) && latency.nominal >= 0.0f
-                                 && latency.deviation >= 0.0f && latency.nominal <= std::numeric_limits<float>::max()
-                                 && latency.deviation <= std::numeric_limits<float>::max(),
-                             check::table_rejected);
+        check_always(detail::fir_table_ok<coefficient_type, Taps>(taps.data(), false) && latency.nominal >= 0.0f
+                         && latency.deviation >= 0.0f && latency.nominal <= std::numeric_limits<float>::max()
+                         && latency.deviation <= std::numeric_limits<float>::max(),
+                     check::table_rejected);
         return fir_design(taps, latency);
     }
 

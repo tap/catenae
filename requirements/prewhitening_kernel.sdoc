@@ -11,8 +11,10 @@ STATEMENT: >>>
 What the canceller's prewhitening kernel (``include/catenae/detail/prewhitening_kernel.h``,
 compiled in ``src/prewhitening.cpp``) promises: a model of a window of the residual by linear
 prediction, plain or warped, the pitch search behind the plain model, and the filters that whiten
-a stream by them. MuTap's ``lpc.h`` is carried at c6ce7a7 (``NOTICE.md``). The numbers quoted are
-the ones the battery prints on the hosted Linux leg (GCC 13, glibc),
+a stream by them. MuTap's ``lpc.h`` is carried at c6ce7a7 (``NOTICE.md``), but for the pitch search,
+which is catenae's own: the cross term by transforms (``include/catenae/detail/pitch_search.h``),
+the two powers by prefix and suffix sums, with MuTap's direct sums kept in the battery as its oracle.
+The numbers quoted are the ones the battery prints on the hosted Linux leg (GCC 13, glibc),
 ``build/tests/catenae_tests_canceller``.
 <<<
 
@@ -105,4 +107,30 @@ different arithmetic; ``float``'s coefficients are ``double``'s within 1e-2. The
 RATIONALE: >>>
 Warping the frequency axis by allpass sections gives a low order the resolution a music near end's
 low partials need; at 0 the sections are delays and the model the plain one.
+<<<
+
+[REQUIREMENT]
+UID: CAT-PREWHITENING-KERNEL-006
+TITLE: The pitch search by transform
+KIND: Limit
+WHEN: >>>
+The search by transform and MuTap's direct sums, the battery's oracle, each run at order 16 over
+windows of 1,024 frames a hop of 64 apart, lags 32 to 400, on voiced material of periods 64, 101,
+160, 233 and 379, clean and with white noise at 20, 14, 10, 7 and 3 dB, on music, on a speech-like
+autoregression, on a tone, on white noise, and on P.501's composite source signal at 48 kHz: 9,229
+windows, 2,731 of them voiced by the direct sums.
+<<<
+THEN: >>>
+In ``double`` the two voice the same 2,731 windows at the same lag and voice no other. In ``float``
+the transform voices 2,728 of the direct sums' 2,731 at their lag, 99.89 %, its three misses one at
+period 233 and 14 dB and two in the composite source, and two of the other 6,498 windows, 0.031 %,
+both in the composite source. The battery holds each format to the same voicing on at least 99 %
+of the voiced windows, the lag within one, and to false voicing on at most 0.5 % of the others.
+<<<
+RATIONALE: >>>
+The cross term at every lag is the residual's autocorrelation, which one transform of the residual
+padded past the longest lag gives at once, the residual starting from rest. In ``float`` its error is
+relative to the zero lag, the window's power, so a lag's normalized correlation moves by about the
+format's epsilon, and a window at the voicing threshold can fall either way. The criteria are
+MuTap's own for the same change.
 <<<

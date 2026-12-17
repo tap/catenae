@@ -3,7 +3,7 @@
 // A steady region whose stage with a control is after its segmented stage: the inner chain is
 // formed first, and refused by the rule.
 // @relation(CAT-STEADY-006, scope=line)
-// Expect: catenae: a stage that takes a control follows only frame-synchronous stages of ratio 1
+// Expect: catenae: a stage that takes a control or a key follows only frame-synchronous stages of ratio 1
 
 #include "catenae/steady.h"
 #include "catenae_fixtures/controlled.h"

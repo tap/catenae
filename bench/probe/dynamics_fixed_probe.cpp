@@ -6,7 +6,7 @@
 // Copyright 2026 Timothy Place
 //
 // Every design is a table, so no designer is reachable: the audio path is the integer log
-// domain (catenae/detail/log_domain.h) and the stages' headers, and the gate
+// domain (catenae/log_domain.h) and the stages' headers, and the gate
 // (scripts/link_gate.py) finds no software-double or double-libm routine in it. What the
 // dynamics' from_spec() costs is the designers_fixed probe's.
 

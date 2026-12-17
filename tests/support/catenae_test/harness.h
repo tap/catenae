@@ -18,15 +18,15 @@
 //                            counting, and the law of section 3.2 for every divisor of the group
 //   splitting_is_bit_exact    any split into calls of one input gives bit-identical output
 //
-// A stage with controls is driven with them: each check takes the signals the test gives, one
-// function from a frame's index to each control's value (`signals(...)`), so every check above
-// runs such a stage as a chain will. Five more are its own (docs/design/control.md 3.11), and
-// one is an event's (4.2):
+// A stage with a key or controls is driven with them: each check takes the signals the test
+// gives, one function from a frame's index to each entry's value (`signals(...)`, a key's every
+// channel given its function's value), so every check above runs such a stage as a chain will.
+// Five more are its own (docs/design/control.md 3.11), and one is an event's (4.2):
 //
 //   steady_control_is_its_design   a control that does not move against a stage the test makes
 //                                  for that value, within a bound the test gives
 //   held_is_run_repeating          run_held is run with every control repeating its last value,
-//                                  or its rest value before any frame
+//                                  or its rest value before any frame, and every key silent
 //   wild_control_is_clamped        a control outside its range, or not a number: the output is
 //                                  finite, and is the output for the control clamped
 //   events_are_exact_at_a_split    an event applied after frame k, the call split there, gives
@@ -122,9 +122,67 @@ namespace catenae_test {
         using type = std::tuple<typename P::value_type...>;
     };
 
+    /// Each entry's values a frame and whether it is a key, in a stage's list's order: a key
+    /// reads its channels' values a frame, and is silent in a held run.
+    template <typename List>
+    struct entry_shape {
+        static constexpr std::array<std::size_t, 1> widths = {{1}};
+        static constexpr std::array<bool, 1>        keys   = {{false}};
+    };
+
+    template <typename... St, typename... P>
+    struct entry_shape<catenae::control_list<catenae::control_at<St, P>...>> {
+        static constexpr std::array<std::size_t, sizeof...(P) + 1> widths = {{P::values_per_frame..., 1}};
+        static constexpr std::array<bool, sizeof...(P) + 1>        keys   = {
+            {std::is_same<typename P::unit_type, catenae::key_kind>::value..., false}};
+    };
+
+    /// A stage's backings, in its list's order: one vector of each entry's values, filled with the
+    /// test's byte and sized by the stage's `backing_sizes()` (a holder) or `backing_size()` (its
+    /// own), and the reset that gives each to the stage that names it.
+    template <typename List>
+    struct backing_store {
+        template <typename Stage, typename State>
+        void reset(const Stage& configuration, State& st, unsigned char) {
+            catenae::stage_traits<Stage>::reset(configuration, st);
+        }
+    };
+
+    template <typename... Es>
+    struct backing_store<catenae::backing_list<Es...>> {
+        std::tuple<std::vector<typename Es::value_type>...> values;
+
+        template <typename Stage, typename State>
+        void reset(const Stage& configuration, State& st, unsigned char fill) {
+            if constexpr (sizeof...(Es) == 0) {
+                static_cast<void>(fill);
+                catenae::stage_traits<Stage>::reset(configuration, st);
+            }
+            else {
+                const auto sizes = catenae::detail::backing_sizes_of(configuration);
+                reset_at(configuration, st, fill, sizes, std::index_sequence_for<Es...>{});
+            }
+        }
+
+      private:
+        template <typename Stage, typename State, typename Sizes, std::size_t... I>
+        void reset_at(const Stage& configuration, State& st, unsigned char fill, const Sizes& sizes,
+                      std::index_sequence<I...>) {
+            ((std::get<I>(values).assign(sizes[I], typename Es::value_type{}),
+              std::memset(std::get<I>(values).data(), fill, sizes[I] * sizeof(typename Es::value_type))),
+             ...);
+            if constexpr (catenae::stage_traits<Stage>::owns_backing) {
+                configuration.reset(st, catenae::span<typename Es::value_type...>(std::get<I>(values)...));
+            }
+            else {
+                configuration.reset_backings(st, catenae::backing<typename Es::stage_type>(std::get<I>(values))...);
+            }
+        }
+    };
+
     /// One stage, its memory, and the counts it has written: what each test drives. A stage with
-    /// controls is driven with `Signals`, each control's value at a frame of the input its
-    /// function's at that frame's index.
+    /// a key or controls is driven with `Signals`, each entry's value at a frame of the input its
+    /// function's at that frame's index, a key's on each of its channels.
     template <typename Stage, typename Signals = no_controls>
     class driver {
       public:
@@ -143,11 +201,16 @@ namespace catenae_test {
         : m_configuration(configuration)
         , m_signals(sig) {
             static_assert(std::tuple_size<decltype(sig.functions)>::value == k_controls,
-                          "a stage with controls is driven with one signal for each, signals(...)");
+                          "a stage with a key or controls is driven with one signal for each, signals(...)");
             std::memset(&m_state, fill, sizeof(state));
             std::memset(&m_workspace, fill, sizeof(workspace));
-            traits::reset(m_configuration, m_state);
+            // Each backing filled as the state is: the reset brings it to rest, a stage's own or
+            // every one a holder's members take.
+            m_backings.reset(m_configuration, m_state, fill);
         }
+
+        driver(const driver&)            = delete; // a state that views a backing is not copied
+        driver& operator=(const driver&) = delete;
 
         const state& current() const noexcept {
             return m_state;
@@ -208,10 +271,13 @@ namespace catenae_test {
 
         template <std::size_t K>
         void fill_one(std::size_t from, std::size_t n) {
-            auto& values = std::get<K>(m_values);
-            values.resize(n);
+            constexpr std::size_t w      = entry_shape<typename traits::controls>::widths[K];
+            auto&                 values = std::get<K>(m_values);
+            values.resize(n * w);
             for (std::size_t f = 0; f < n; ++f) {
-                values[f] = std::get<K>(m_signals.functions)(from + f);
+                for (std::size_t c = 0; c < w; ++c) {
+                    values[(f * w) + c] = std::get<K>(m_signals.functions)(from + f);
+                }
             }
         }
 
@@ -231,12 +297,13 @@ namespace catenae_test {
             using type = std::tuple<std::vector<V>...>;
         };
 
-        Stage                               m_configuration;
-        Signals                             m_signals;
-        state                               m_state;
-        workspace                           m_workspace;
-        std::vector<out_value>              m_scratch;
-        typename vectors_of<controls>::type m_values;
+        Stage                                    m_configuration;
+        Signals                                  m_signals;
+        state                                    m_state;
+        workspace                                m_workspace;
+        std::vector<out_value>                   m_scratch;
+        backing_store<typename traits::backings> m_backings; ///< every backing the stage takes
+        typename vectors_of<controls>::type      m_values;
     };
 
     /// Input of `frames` frames for a stage.
@@ -526,16 +593,6 @@ namespace catenae_test {
         return ::testing::AssertionSuccess();
     }
 
-    /// The signals `sig` with each function read at `index(i)` in place of frame i.
-    template <typename Index, typename... F>
-    auto reindexed(const control_signals<F...>& sig, Index index) {
-        return std::apply(
-            [index](const F&... functions) {
-                return signals([functions, index](std::size_t i) { return functions(index(i)); }...);
-            },
-            sig.functions);
-    }
-
     /// The signals `sig` with each value passed through its control's function of `limit`.
     template <typename... F, typename... L>
     auto limited(const control_signals<F...>& sig, const std::tuple<L...>& limit) {
@@ -599,9 +656,24 @@ namespace catenae_test {
         return ::testing::AssertionSuccess();
     }
 
+    /// The signals `sig` held after k frames, as a held run takes them: a control repeating its
+    /// value at frame k - 1, a key silent.
+    template <typename Stage, typename... F, std::size_t... J>
+    auto held_after(const control_signals<F...>& sig, std::size_t k, std::index_sequence<J...>) {
+        using shape = entry_shape<typename catenae::stage_traits<Stage>::controls>;
+        return signals([f = std::get<J>(sig.functions), k](std::size_t i) {
+            if constexpr (shape::keys[J]) {
+                return i < k ? f(i) : decltype(f(i)){};
+            }
+            else {
+                return f(i < k ? i : k - 1);
+            }
+        }...);
+    }
+
     /// The held form: from reset, run_held is run with each control at its rest value (the
-    /// constant signals `rest`); after k frames of `moving`, it is run with each control at its
-    /// value at frame k - 1.
+    /// constant signals `rest`, a key's 0); after k frames of `moving`, it is run with each
+    /// control at its value at frame k - 1 and each key silent.
     template <typename Stage, typename Signals, typename Rest>
     ::testing::AssertionResult held_is_run_repeating(const Stage& configuration, const Signals& moving,
                                                      const Rest& rest, std::size_t frames = 600) {
@@ -617,7 +689,8 @@ namespace catenae_test {
             }
         }
         for (const std::size_t k : {std::size_t{1}, frames / 3, frames - 1}) {
-            const auto last = reindexed(moving, [k](std::size_t i) { return i < k ? i : k - 1; });
+            const auto last = held_after<Stage>(
+                moving, k, std::make_index_sequence<std::tuple_size<decltype(moving.functions)>::value>{});
             std::vector<typename driver<Stage>::out_value> held, repeated;
             driver<Stage, Signals>                         h(configuration, 0, moving);
             driver<Stage, decltype(last)>                  r(configuration, 0, last);
@@ -627,7 +700,9 @@ namespace catenae_test {
             r.run(in, k, frames - k, repeated);
             if (!bit_equal(held, repeated)) {
                 return ::testing::AssertionFailure()
-                       << "after " << k << " frames, run_held is not run with every control repeating its last value";
+                       << "after " << k
+                       << " frames, run_held is not run with every control repeating its last value and every "
+                          "key silent";
             }
         }
         return ::testing::AssertionSuccess();

@@ -25,7 +25,8 @@ the 4001 points i / 4000 of [0, 1].
 RATIONALE: >>>
 The interpolant at the Chebyshev points is within 0.08 of 2^-53 before its coefficients are
 rounded, and each rounding to a double adds its part; the generator measures both at 60 digits
-and the battery measures the second again in double-double from the header itself. What the
+and the battery measures the second again in double-double from the header itself, 0.2703
+(``control_tables.TheDoubleQuotientIsTwoToTheFWithinItsBound``). What the
 stage's own roundings add is its requirement's, not the table's.
 <<<
 
@@ -50,6 +51,8 @@ float's rounding of each is what leaves 4.3e-8; Q2.30's words leave 2.1e-9. Degr
 2.9e-17 and 4.1e-17 after its doubles. The generator measures each at 60 digits over the 4001
 points; the battery measures the float and Q2.30 tables again against R in ``long double``,
 within about 1e-12 of itself near u = 1, and the double table in double-double where R is known
-exactly, since no target's own tangent reads 1e-17. What the stage's roundings and its division add
+exactly, since no target's own tangent reads 1e-17; it measures 4.23e-8 in float's table, and
+3.9e-17 in double's at its five points
+(``control_tables.TheTangentQuotientsAreRWithinTheirBounds``). What the stage's roundings and its division add
 is the stage's requirement, not the table's.
 <<<

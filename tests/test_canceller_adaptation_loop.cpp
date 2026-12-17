@@ -112,7 +112,7 @@ namespace {
     // Prewhitening collapses the pseudo-correlation between the loop's signal and the near end that
     // biases the naive update (Gil-Cacho et al.'s headline, in the loop). MuTap measured a median
     // of 0.82 on the raw pair (0.72 to 0.87) and 0.08 prewhitened (0.05 to 0.08); this test prints
-    // 0.82 and 0.07.
+    // 0.82 and 0.06.
     // @relation(CAT-CANCELLER-036, scope=function)
     TEST(canceller_adaptation_loop, PemPrewhiteningReducesIpc) {
         const auto          path = cn::test_room<double>(true);
@@ -132,10 +132,11 @@ namespace {
     // The claim: a burst of +20 dB over 50 hops blows up the loop ungated and the gated loop
     // contains it. MuTap's comment quotes an ungated worst hop RMS of 27,076 in double and 30,248
     // in float, gated 60.59 and 67.53, the gated path moved by 1.23 and 1.55 dB, and the gated loop
-    // under 1000 in 5 of 5 sets in either format, which it printed and did not assert. This test
-    // prints 38,575 and 26,888 ungated, 60.59 and 65.17 gated, moved by 1.23 and 0.70 dB, in 5 of 5
-    // sets: the gated double medians are MuTap's, the rest its code's on this host, as the canary's.
-    // The count is held too.
+    // under 1000 in 5 of 5 sets in either format, which it printed and did not assert. Its code at
+    // c6ce7a7 gives here 38,575 and 26,888 ungated, 60.59 and 65.17 gated, moved by 1.23 and 0.70 dB,
+    // in 5 of 5 sets, the gated double medians MuTap's; this test, its pitch searched by transform,
+    // 39,745 and 34,775, 60.59 and 65.18, moved by 1.23 and 0.90 dB, in 5 of 5 sets. The count is held
+    // too.
     template <typename Sample>
     void gating_contains_near_end_burst() {
         using sample             = Sample;
@@ -169,8 +170,10 @@ namespace {
 
     // The canary, on the raw room, set 0, the thresholds MuTap's canary has always had. Its comment
     // quotes an ungated worst RMS of 32,551 in float and 56,318 in double, gated 26.25 and 25.02, the
-    // path moved by -0.56 and +0.37 dB, measured on another host: its code at c6ce7a7 gives here what
-    // this canary prints, 64,636.26 and 59,978.95, gated 29.85 and 25.02, moved by +0.23 and +0.37.
+    // path moved by -0.56 and +0.37 dB, measured on another host: its code at c6ce7a7 gives here
+    // 64,636.26 and 59,978.95, gated 29.85 and 25.02, moved by +0.23 and +0.37, and this canary, its
+    // pitch searched by transform, 68,328.57 and 65,885.71, gated 29.85 and 25.02, moved by +0.55 and
+    // +0.37.
     template <typename Sample>
     void gating_contains_near_end_burst() {
         using sample      = Sample;

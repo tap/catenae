@@ -1,135 +1,18 @@
 # Copyright 2026 Timothy Place
 #
-# The battery, GoogleTest 1.14 at a pinned commit. Two modes, one registration helper, carried
-# from DspTap's tests/CMakeLists.txt (NOTICE.md).
-#
-# Hosted (default): each test executable links GTest::gtest_main and its tests are registered
-# one by one through gtest_discover_tests (under the toolchain's emulator on Hexagon).
-#
-# CATENAE_BARE_METAL (set by the four cmake/arm-cortex-*.cmake toolchains): one-shot mode for
-# Cortex-M under qemu-system-arm. There is no argv on the target and semihosting does not
-# reliably propagate exit codes, so each test executable gets tests/bare_metal_main.cpp as its
-# main, runs its whole selection in one process, and is registered as ONE CTest test judged on
-# the text it prints: PASS on "CATENAE_TESTS_COMPLETE rc=0 ...", FAIL on any gtest
-# "[  FAILED  ]" line or on the "CATENAE_TESTS_FAULT" marker platform/cortexm_startup.c
-# prints from a fault handler before exiting.
-#
-#   catenae_add_gtest_executable(<target>
-#       SOURCES <src>...
-#       [MAIN_FILTER <gtest filter>]
-#       [LABELS <label>...])
-#
-# MAIN_FILTER is a gtest filter applied only in bare-metal mode, default "*": everything
-# compiled into the binary runs on the target. It is NEGATIVE by policy ("*-suite.Test"): a
-# positive filter would silently drop every suite added later. A skipped test fails the run on
-# the target (bare_metal_main.cpp): exclude it by name instead.
-include(FetchContent)
-include(GoogleTest)
-
-if(NOT CATENAE_BARE_METAL)
-    find_package(Threads QUIET)
-endif()
-if(NOT Threads_FOUND)
-    set(gtest_disable_pthreads ON CACHE BOOL "" FORCE)
-endif()
-if(CATENAE_BARE_METAL)
-    # Value-checked feature macros only: GTEST_HAS_DEATH_TEST is tested with #ifdef in gtest
-    # 1.14, so it must stay undefined (no GTEST_OS_* is detected on bare metal).
-    add_compile_definitions(GTEST_HAS_POSIX_RE=0 GTEST_HAS_STREAM_REDIRECTION=0 GTEST_HAS_FILE_SYSTEM=0)
-endif()
-
-# Third-party headers are system headers (PLAN.md section 7.3): SYSTEM keeps the warning sets
-# on catenae's code and off GoogleTest's.
-FetchContent_Declare(
-    googletest
-    GIT_REPOSITORY https://github.com/google/googletest.git
-    # Commit pin, not the movable tag: DspTap's pin, v1.14.0.
-    GIT_TAG f8d7d77c06936315286eb55f8de22cd23c188571 # v1.14.0
-    SYSTEM)
-set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
-set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
-set(BUILD_GMOCK OFF CACHE BOOL "" FORCE)
-FetchContent_MakeAvailable(googletest)
-
-function(catenae_add_gtest_executable target)
-    cmake_parse_arguments(PARSE_ARGV 1 arg "" "MAIN_FILTER" "SOURCES;LABELS")
-    if(arg_UNPARSED_ARGUMENTS)
-        message(FATAL_ERROR "catenae_add_gtest_executable(${target}): unknown arguments '${arg_UNPARSED_ARGUMENTS}'")
-    endif()
-    if(NOT arg_SOURCES)
-        message(FATAL_ERROR "catenae_add_gtest_executable(${target}): SOURCES is required")
-    endif()
-    add_executable(${target} ${arg_SOURCES})
-    # The battery pins the numeric contracts at contraction off (PLAN.md section 4): the
-    # compiled core is built so, and the header templates are tested so; a consumer's own
-    # flags are its own, and each card says what they can move.
-    target_link_libraries(${target} PRIVATE catenae::catenae catenae_test_warnings catenae_contraction)
-    # MSVC's object format holds 65,279 sections unless told otherwise (C1128), and a typed
-    # battery over many chain types passes that: test_iir_composition.cpp did, once it read each
-    # double chain's residue as well as each float one's.
-    if(MSVC)
-        target_compile_options(${target} PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:/bigobj>")
-    endif()
-    # Under an emulator (the QEMU legs, Hexagon) an exhaustive sweep that takes a second natively
-    # takes minutes: a test may stride through it there, and says so where it does.
-    if(CMAKE_CROSSCOMPILING)
-        target_compile_definitions(${target} PRIVATE CATENAE_TEST_EMULATED=1)
-    endif()
-    if(CATENAE_BARE_METAL)
-        target_sources(${target} PRIVATE ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/bare_metal_main.cpp)
-        target_link_libraries(${target} PRIVATE GTest::gtest)
-        if(arg_MAIN_FILTER)
-            target_compile_definitions(${target} PRIVATE "CATENAE_BARE_METAL_FILTER=\"${arg_MAIN_FILTER}\"")
-        endif()
-        # CTest prepends CMAKE_CROSSCOMPILING_EMULATOR (the toolchain's qemu line) to a
-        # target-name COMMAND. A fault exits in seconds through the marker. CI runs four images
-        # at once, and the soft-float M4's slowest, the svf image, then takes 500 s or more.
-        add_test(NAME ${target}_emulated COMMAND ${target})
-        set_tests_properties(${target}_emulated PROPERTIES
-            PASS_REGULAR_EXPRESSION "CATENAE_TESTS_COMPLETE rc=0 "
-            FAIL_REGULAR_EXPRESSION "\\[  FAILED  \\];CATENAE_TESTS_FAULT"
-            TIMEOUT 1200)
-        if(arg_LABELS)
-            set_tests_properties(${target}_emulated PROPERTIES LABELS "${arg_LABELS}")
-        endif()
-    else()
-        target_link_libraries(${target} PRIVATE GTest::gtest_main)
-        # A claims image runs in the claims job alone, so the site does not run it.
-        if(NOT "claims" IN_LIST arg_LABELS)
-            set_property(GLOBAL APPEND PROPERTY CATENAE_TEST_IMAGES ${target})
-        endif()
-        # A claim's limit is 900 s: the longest ran 193 s four at a time on a host of four
-        # processors, and the claims job's runner took up to 1.43 times as long on 12.3's
-        # (docs/design/cancellers.md 12.4). A build under a sanitizer gives every test that limit:
-        # reverb_plate.WholeBusShiftHoldsMoreRunawayThanDryOnly takes 25.4 s natively, took 259.6 s
-        # under TSan four at a time (run 49005095280) and passed 300 s beside several feeds' rows
-        # (run 49031520026).
-        if("claims" IN_LIST arg_LABELS OR CMAKE_CXX_FLAGS MATCHES "-fsanitize=" OR CATENAE_REALTIME_SANITIZER)
-            set(_props TIMEOUT 900)
-        else()
-            set(_props TIMEOUT 300)
-        endif()
-        if(arg_LABELS)
-            list(APPEND _props LABELS "${arg_LABELS}")
-        endif()
-        # A claims image's tests have the names of the canceller image's canaries, built from the
-        # same sources: a prefix keeps them apart, since CTest keeps the first test of a name.
-        set(_prefix "")
-        if("claims" IN_LIST arg_LABELS)
-            set(_prefix "claims.")
-        endif()
-        gtest_discover_tests(${target} DISCOVERY_TIMEOUT 120 TEST_PREFIX "${_prefix}" PROPERTIES ${_props})
-    endif()
-endfunction()
+# The battery, GoogleTest 1.14 at a pinned commit, each image made by catenae_add_test_image() of
+# cmake/catenae_testing.cmake, the test support catenae offers a project that builds it: hosted,
+# an image's tests are registered one by one; on the bare-metal legs, each image is one CTest test
+# judged on what it prints. The registration helper was carried from DspTap's tests/CMakeLists.txt
+# (NOTICE.md). Each image takes the generic harness, the check trap and the instruments from
+# catenae::test_support.
 
 # The battery. Adding a source here puts its suites on every leg, the QEMU legs included; the
 # MAIN_FILTER (none yet) is the list of what an emulated leg builds and does not run, each entry a
 # budget decision written next to it. A test an emulated leg does not build at all is compiled out
 # in its own file under CATENAE_TEST_EMULATED, its reason written there.
-catenae_add_gtest_executable(catenae_tests
+catenae_add_test_image(catenae_tests
     SOURCES
-        support/catenae_test/check_trap.cpp
-        support/catenae_test/floating_point.cpp
         test_analysis.cpp
         test_biquad.cpp
         test_biquad_design.cpp
@@ -157,6 +40,7 @@ catenae_add_gtest_executable(catenae_tests
         test_fir_design.cpp
         test_fir_kernel.cpp
         test_fwd.cpp
+        test_namespace.cpp
         test_fwd_alone.cpp
         test_gain.cpp
         test_gain_mix_fixed.cpp
@@ -187,10 +71,12 @@ catenae_add_gtest_executable(catenae_tests
         test_version.cpp
         test_window.cpp
         test_wire.cpp
-        # The guide's stages of its own (examples/difference.h, examples/amplifier.h) and the
-        # spectral gate of PLAN.md 9.5 (examples/spectral_gate.h): their batteries run with this one.
+        # The guide's stages of its own (examples/difference.h, examples/amplifier.h,
+        # examples/ring_modulator.h) and the spectral gate of PLAN.md 9.5 (examples/spectral_gate.h):
+        # their batteries run with this one.
         ../examples/amplifier_battery.cpp
         ../examples/difference_battery.cpp
+        ../examples/ring_modulator_battery.cpp
         ../examples/spectral_gate_battery.cpp)
 # On a bare-metal leg a timer interrupt is one side of a mailbox and a junction (PLAN.md 7.3).
 if(CATENAE_BARE_METAL)
@@ -220,10 +106,8 @@ target_compile_definitions(catenae_tests PRIVATE
 # The converters' references (C7): their pins' fingerprints and scipy's vectors, every stage
 # of each in every format they pin. An image of their own, on every leg as the battery is: with
 # the battery they pass the M55's 2 MB of code and 512 KB of ITCM, and Hexagon's 8 MB branch reach.
-catenae_add_gtest_executable(catenae_tests_reference
+catenae_add_test_image(catenae_tests_reference
     SOURCES
-        support/catenae_test/check_trap.cpp
-        support/catenae_test/floating_point.cpp
         test_rational_reference_balanced.cpp
         test_rational_reference_economy.cpp
         test_rational_reference_super_economy.cpp
@@ -240,10 +124,8 @@ target_include_directories(catenae_tests_reference PRIVATE support fixtures)
 # coverage matrix's tone battery, the low-band round trip, the formats' floors, saturation and
 # non-finite input, carried from SampleRateTap's batteries. An image of its own, as the references
 # are: the reference image is near the M55's code limit.
-catenae_add_gtest_executable(catenae_tests_rational_quality
+catenae_add_test_image(catenae_tests_rational_quality
     SOURCES
-        support/catenae_test/check_trap.cpp
-        support/catenae_test/floating_point.cpp
         test_rational_fixed_point.cpp
         test_rational_latency_and_gain.cpp
         test_rational_low_band.cpp
@@ -257,10 +139,8 @@ target_include_directories(catenae_tests_rational_quality PRIVATE support fixtur
 
 # The generators (CG): the contract, the stages that hold one, and the test signals. An image
 # of their own, as the references are, so that the battery's stays within the M55's.
-catenae_add_gtest_executable(catenae_tests_generators
+catenae_add_test_image(catenae_tests_generators
     SOURCES
-        support/catenae_test/check_trap.cpp
-        support/catenae_test/floating_point.cpp
         test_emit.cpp
         test_generator_traits.cpp
         test_impulse_train.cpp
@@ -272,10 +152,8 @@ target_include_directories(catenae_tests_generators PRIVATE support fixtures)
 # What the review of ergonomics added (2026-12-03): the one surface for parameters, the base a
 # frame-by-frame stage names, and a stage found by a name. An image of their own, as the
 # generators are: with them the battery's passed the M55's 2 MB of code at the audit level.
-catenae_add_gtest_executable(catenae_tests_surface
+catenae_add_test_image(catenae_tests_surface
     SOURCES
-        support/catenae_test/check_trap.cpp
-        support/catenae_test/floating_point.cpp
         test_designs.cpp
         test_named.cpp
         test_one_to_one.cpp)
@@ -284,10 +162,8 @@ target_include_directories(catenae_tests_surface PRIVATE support fixtures)
 # The ramped biquad in every format: its float and double battery and its fixed-point one. An
 # image of their own, as the analyzers are: with the fixed-point battery the battery's passed the
 # M55's 2 MB of code at the audit level.
-catenae_add_gtest_executable(catenae_tests_ramped_biquad
+catenae_add_test_image(catenae_tests_ramped_biquad
     SOURCES
-        support/catenae_test/check_trap.cpp
-        support/catenae_test/floating_point.cpp
         test_ramped_biquad.cpp
         test_ramped_biquad_fixed.cpp)
 # test_ramped_biquad.cpp reads the examples' low-pass table (examples/lowpass_table.h).
@@ -296,10 +172,8 @@ target_include_directories(catenae_tests_ramped_biquad PRIVATE support fixtures 
 # The analyzers (C5): the contract, `tap`, the meters, the correlations, true peak and loudness.
 # An image of their own, as the generators are, so that the battery's keeps room in the M55's
 # 2 MB of code at the audit level.
-catenae_add_gtest_executable(catenae_tests_analyzers
+catenae_add_test_image(catenae_tests_analyzers
     SOURCES
-        support/catenae_test/check_trap.cpp
-        support/catenae_test/floating_point.cpp
         test_analyzer_traits.cpp
         test_correlation.cpp
         test_loudness.cpp
@@ -312,10 +186,8 @@ target_include_directories(catenae_tests_analyzers PRIVATE support fixtures ../e
 
 # The state-variable filter (CS): its designs and the stage, with the reference its battery holds
 # them against (svf_reference.h). An image of their own, as the analyzers are.
-catenae_add_gtest_executable(catenae_tests_svf
+catenae_add_test_image(catenae_tests_svf
     SOURCES
-        support/catenae_test/check_trap.cpp
-        support/catenae_test/floating_point.cpp
         test_svf.cpp
         test_svf_design.cpp
         test_svf_fixed.cpp)
@@ -325,10 +197,8 @@ target_include_directories(catenae_tests_svf PRIVATE support fixtures ../example
 # The state-variable filter whose cutoff is a control (D61): its design over a range, the stage
 # under a control at rest and moving, and the count's promise. An image of its own: with the
 # filter's battery the image passed 1,200 s under QEMU on the soft-float M4 on a slow runner.
-catenae_add_gtest_executable(catenae_tests_svf_control
+catenae_add_test_image(catenae_tests_svf_control
     SOURCES
-        support/catenae_test/check_trap.cpp
-        support/catenae_test/floating_point.cpp
         test_svf_control.cpp)
 # test_svf_control.cpp reads the example's filter (examples/lfo_sweep.h).
 target_include_directories(catenae_tests_svf_control PRIVATE support fixtures ../examples)
@@ -336,25 +206,23 @@ target_include_directories(catenae_tests_svf_control PRIVATE support fixtures ..
 # The control input (CC): the control port, a stage's controls, the chain's entries that pass
 # them, the holders that carry or refuse them, a generator's controls and the emit and overlay that
 # carry them, events, and the harness's checks of each, each failing on a fixture broken in its own
-# way. An image of its own: the battery's is at the M55's
-# 2 MB of code at the audit level.
-catenae_add_gtest_executable(catenae_tests_control
+# way; and a stage's backing (CL), the chain's reset that binds it and the holders that carry it. An
+# image of its own: the battery's is at the M55's 2 MB of code at the audit level.
+catenae_add_test_image(catenae_tests_control
     SOURCES
-        support/catenae_test/check_trap.cpp
-        support/catenae_test/floating_point.cpp
+        test_backing.cpp
         test_control.cpp
         test_control_harness.cpp
         test_control_holders.cpp
-        test_generator_controls.cpp)
+        test_generator_controls.cpp
+        test_key.cpp)
 target_include_directories(catenae_tests_control PRIVATE support fixtures)
 
 # The units' stages (D61): octaves_to_frequency and the log domain's exp2 to q31 against their
 # exact values, offset, and gain and convert in Q7.24, with the chains that make a control of
 # octaves. An image of its own, as the control contract's is.
-catenae_add_gtest_executable(catenae_tests_units
+catenae_add_test_image(catenae_tests_units
     SOURCES
-        support/catenae_test/check_trap.cpp
-        support/catenae_test/floating_point.cpp
         test_octaves_to_frequency.cpp
         test_offset.cpp
         test_units_q7_24.cpp)
@@ -363,14 +231,33 @@ target_include_directories(catenae_tests_units PRIVATE support fixtures)
 # The oscillator and the phasor (D62): the shapes, the kernel against the shape's path through a
 # triangle, the controls, the pins and the limits measured on their output. An image of its own,
 # as the units' stages are.
-catenae_add_gtest_executable(catenae_tests_oscillator
+catenae_add_test_image(catenae_tests_oscillator
     SOURCES
-        support/catenae_test/check_trap.cpp
-        support/catenae_test/floating_point.cpp
         test_oscillator.cpp
         test_oscillator_limits.cpp
         test_phasor.cpp)
 target_include_directories(catenae_tests_oscillator PRIVATE support fixtures)
+
+# The MIDI queue (D69): the queue, on the host and between two threads, which the thread
+# sanitizer's leg and the arm64 leg run. An image of its own, as the oscillator's is.
+catenae_add_test_image(catenae_tests_midi
+    SOURCES
+        test_queue.cpp)
+target_include_directories(catenae_tests_midi PRIVATE support fixtures)
+if(Threads_FOUND)
+    target_compile_definitions(catenae_tests_midi PRIVATE CATENAE_TEST_THREADS)
+    target_link_libraries(catenae_tests_midi PRIVATE Threads::Threads)
+endif()
+
+# The delay line (CL): its designer, each read against its definition in long double, the fade and
+# a design set while one runs under any split and chunk, its backing's checks, the generic harness
+# over it and its holders, and the limits its card states, each measured on its output. An image
+# of its own, as the oscillator's is.
+catenae_add_test_image(catenae_tests_delay_line
+    SOURCES
+        test_delay_line.cpp
+        test_delay_line_limits.cpp)
+target_include_directories(catenae_tests_delay_line PRIVATE support fixtures)
 
 
 # The FFT at the lengths 2^k times 3, 5 or 15 (CM): their transforms, bits, tables and limit, the
@@ -379,10 +266,8 @@ target_include_directories(catenae_tests_oscillator PRIVATE support fixtures)
 # lengths end where the battery's do: 2^20 hosted, 65536 under Hexagon's emulator, and on a
 # bare-metal leg 960 in both formats and 1920 in float, whose frames, tables and windows its RAM
 # and flash hold.
-catenae_add_gtest_executable(catenae_tests_fft_lengths
+catenae_add_test_image(catenae_tests_fft_lengths
     SOURCES
-        support/catenae_test/check_trap.cpp
-        support/catenae_test/floating_point.cpp
         test_fft_lengths.cpp
         test_stft_lengths.cpp
         test_window_lengths.cpp)
@@ -395,10 +280,8 @@ endif()
 
 # agc, the leveler: its equations, its design and its limits. An image of its own: catenae_tests
 # passed the M55's 2 MB of code at the audit level by 900 bytes.
-catenae_add_gtest_executable(catenae_tests_agc
+catenae_add_test_image(catenae_tests_agc
     SOURCES
-        support/catenae_test/check_trap.cpp
-        support/catenae_test/floating_point.cpp
         test_agc.cpp
         test_agc_design.cpp
         test_agc_fixed.cpp)
@@ -406,11 +289,13 @@ target_include_directories(catenae_tests_agc PRIVATE support fixtures ../example
 
 # The canceller: its stage, MuTap's lines, its bare core, its latch and rescues, and its design,
 # over the cancellers' harness (support/cancellers) and rooms (fixtures/rooms). An image of its
-# own, as each stage's since the M55's 2 MB of code was passed.
-catenae_add_gtest_executable(catenae_tests_canceller
+# own, as each stage's since the M55's 2 MB of code was passed. Its limit under an emulator is
+# 1,800 s: the M55 ran it in 803 to 891 s (run 49677514739) and 778 s (job 153648156924), and a
+# runner that ran its tests 1.57 times as long timed it out at 1,200 with 1,183 s done over 161 of
+# them (job 153618835478).
+catenae_add_test_image(catenae_tests_canceller
+    EMULATED_TIMEOUT 1800
     SOURCES
-        support/catenae_test/check_trap.cpp
-        support/catenae_test/floating_point.cpp
         test_canceller.cpp
         test_canceller_adaptation_loop.cpp
         test_canceller_closed_loop.cpp
@@ -424,6 +309,7 @@ catenae_add_gtest_executable(catenae_tests_canceller
         test_canceller_prewhitening.cpp
         test_canceller_references.cpp
         test_canceller_rooms.cpp
+        test_half_wave_decorrelator.cpp
         test_prewhitening.cpp)
 target_include_directories(catenae_tests_canceller PRIVATE support fixtures)
 
@@ -431,27 +317,26 @@ target_include_directories(catenae_tests_canceller PRIVATE support fixtures)
 # the battery (support/cancellers/howl_detector.h), the guarded canceller's statistics, the plate the
 # battery writes from Dattorro's paper, the frequency shifter, a shift in the loop and several feeds. An
 # image of its own.
-catenae_add_gtest_executable(catenae_tests_feedback
+catenae_add_test_image(catenae_tests_feedback
     SOURCES
-        support/catenae_test/check_trap.cpp
-        support/catenae_test/floating_point.cpp
         test_canceller_decorrelation.cpp
+        test_feedback_example.cpp
         test_feedback_feeds.cpp
         test_feedback_loop.cpp
+        test_feedback_pauses.cpp
         test_frequency_shifter.cpp
         test_howl_detector.cpp
         test_howl_guard.cpp
         test_howl_guard_loop.cpp
         test_howl_guard_statistics.cpp
         test_reverb_plate.cpp)
-target_include_directories(catenae_tests_feedback PRIVATE support fixtures)
+target_include_directories(catenae_tests_feedback PRIVATE support fixtures ../examples)
 
 # The residual suppressor behind the canceller: its stage, its design, MuTap's two lines and its
 # guard. An image of its own.
-catenae_add_gtest_executable(catenae_tests_suppressor
+catenae_add_test_image(catenae_tests_suppressor
     SOURCES
-        support/catenae_test/check_trap.cpp
-        support/catenae_test/floating_point.cpp
+        test_echo_example.cpp
         test_g168.cpp
         test_itu_doubletalk.cpp
         test_itu_dynamics.cpp
@@ -461,17 +346,15 @@ catenae_add_gtest_executable(catenae_tests_suppressor
         test_residual_suppressor.cpp
         test_residual_suppressor_design.cpp
         test_suppressor_chain.cpp)
-target_include_directories(catenae_tests_suppressor PRIVATE support fixtures)
+target_include_directories(catenae_tests_suppressor PRIVATE support fixtures ../examples)
 
 # The cancellers' claims (CATENAE_BUILD_CLAIMS, the claims job alone): each a median over seed sets,
 # or an ITU or G.168 row at 48 and 16 kHz, built from the same sources as the canaries with
 # CATENAE_TEST_CLAIMS defined. The feedback claims are the closed loop's, the echo claims the open
 # loop's and the suppressor's chain's.
 if(CATENAE_BUILD_CLAIMS)
-    catenae_add_gtest_executable(catenae_tests_feedback_claims
+    catenae_add_test_image(catenae_tests_feedback_claims
         SOURCES
-            support/catenae_test/check_trap.cpp
-            support/catenae_test/floating_point.cpp
             test_canceller_adaptation_loop.cpp
             test_canceller_closed_loop.cpp
             test_canceller_decorrelation.cpp
@@ -483,43 +366,44 @@ if(CATENAE_BUILD_CLAIMS)
             test_howl_guard_loop.cpp
             test_howl_guard_statistics.cpp
             test_reverb_plate.cpp
-        LABELS claims)
+        LABELS claims
+        TIMEOUT 900
+        TEST_PREFIX claims.
+        NOT_ON_SITE)
     target_include_directories(catenae_tests_feedback_claims PRIVATE support fixtures)
     target_compile_definitions(catenae_tests_feedback_claims PRIVATE CATENAE_TEST_CLAIMS=1)
     # The plate's, the shift's and the feeds' claims run their seed sets on up to four threads.
     if(Threads_FOUND)
         target_link_libraries(catenae_tests_feedback_claims PRIVATE Threads::Threads)
     endif()
-    catenae_add_gtest_executable(catenae_tests_echo_claims
+    catenae_add_test_image(catenae_tests_echo_claims
         SOURCES
-            support/catenae_test/check_trap.cpp
-            support/catenae_test/floating_point.cpp
             test_canceller_echo.cpp
             test_canceller_preset.cpp
             test_g168.cpp
             test_itu_doubletalk.cpp
             test_itu_dynamics.cpp
             test_itu_echo.cpp
-        LABELS claims)
+        LABELS claims
+        TIMEOUT 900
+        TEST_PREFIX claims.
+        NOT_ON_SITE)
     target_include_directories(catenae_tests_echo_claims PRIVATE support fixtures)
     target_compile_definitions(catenae_tests_echo_claims PRIVATE CATENAE_TEST_CLAIMS=1)
 endif()
 
 # What a dynamics stage takes its level of (D65's detector): the detect forms in compressor,
 # expander and agc. An image of its own, as the leveler's is.
-catenae_add_gtest_executable(catenae_tests_detect
+catenae_add_test_image(catenae_tests_detect
     SOURCES
-        support/catenae_test/check_trap.cpp
-        support/catenae_test/floating_point.cpp
-        test_detect.cpp)
+        test_detect.cpp
+        test_keyed_dynamics.cpp)
 target_include_directories(catenae_tests_detect PRIVATE support fixtures ../examples)
 
 # The recursive converters (C7's third part): the half-bands, their cascades and the guard band
 # filter, their contracts and their references. An image of their own, as the references are.
-catenae_add_gtest_executable(catenae_tests_iir
+catenae_add_test_image(catenae_tests_iir
     SOURCES
-        support/catenae_test/check_trap.cpp
-        support/catenae_test/floating_point.cpp
         test_guard_band.cpp
         test_guard_band_reference.cpp
         test_iir_chain_reference_balanced.cpp
@@ -536,10 +420,8 @@ target_include_directories(catenae_tests_iir PRIVATE support fixtures)
 # What the recursive converters do with a signal, measured on their own output: the stopbands,
 # aliases and images, the round trip, full-scale drives in the fixed formats and non-finite input
 # (SampleRateTap's own tests of them, carried). An image of its own, beside the references.
-catenae_add_gtest_executable(catenae_tests_iir_quality
+catenae_add_test_image(catenae_tests_iir_quality
     SOURCES
-        support/catenae_test/check_trap.cpp
-        support/catenae_test/floating_point.cpp
         test_guard_band_limits.cpp
         test_guard_band_quality.cpp
         test_guard_band_saturation.cpp
@@ -552,10 +434,8 @@ target_include_directories(catenae_tests_iir_quality PRIVATE support fixtures)
 
 # CT: the recursive stage by 3, its contract, its pins and its references, and what it does with
 # a signal. An image of its own, as the half-band's are, for the M55's code and ITCM.
-catenae_add_gtest_executable(catenae_tests_iir_thirdband
+catenae_add_test_image(catenae_tests_iir_thirdband
     SOURCES
-        support/catenae_test/check_trap.cpp
-        support/catenae_test/floating_point.cpp
         test_iir_thirdband.cpp
         test_iir_thirdband_flush_to_zero.cpp
         test_iir_thirdband_non_finite.cpp
@@ -568,10 +448,8 @@ target_include_directories(catenae_tests_iir_thirdband PRIVATE support fixtures)
 # CT: the recursive cascades with a stage by 3 (iir_cascade.h): the chains they are, the 48 by 6,
 # 12 and 24 against their pins in five formats, and what folds onto a passband. An image of its
 # own, as the stage's is, for the M55's code and ITCM.
-catenae_add_gtest_executable(catenae_tests_iir_cascade
+catenae_add_test_image(catenae_tests_iir_cascade
     SOURCES
-        support/catenae_test/check_trap.cpp
-        support/catenae_test/floating_point.cpp
         test_iir_cascade.cpp
         test_iir_cascade_reference_balanced.cpp
         test_iir_cascade_reference_economy.cpp
@@ -583,10 +461,8 @@ target_include_directories(catenae_tests_iir_cascade PRIVATE support fixtures)
 # matrix's chains through it. Two images of their own, as the references are: the 360 chains in
 # five formats are 1.7 MB of the M55's code alone, so the chains at balanced and transparent run
 # in the second.
-catenae_add_gtest_executable(catenae_tests_bridge
+catenae_add_test_image(catenae_tests_bridge
     SOURCES
-        support/catenae_test/check_trap.cpp
-        support/catenae_test/floating_point.cpp
         test_bridge.cpp
         test_bridge_chain_reference_economy.cpp
         test_bridge_chain_reference_super_economy.cpp
@@ -603,10 +479,8 @@ catenae_add_gtest_executable(catenae_tests_bridge
         test_bridge_saturation.cpp
         test_bridge_scipy.cpp)
 target_include_directories(catenae_tests_bridge PRIVATE support fixtures)
-catenae_add_gtest_executable(catenae_tests_bridge_chains
+catenae_add_test_image(catenae_tests_bridge_chains
     SOURCES
-        support/catenae_test/check_trap.cpp
-        support/catenae_test/floating_point.cpp
         test_bridge_chain_reference_balanced.cpp
         test_bridge_chain_reference_transparent.cpp)
 target_include_directories(catenae_tests_bridge_chains PRIVATE support fixtures)
@@ -614,10 +488,8 @@ target_include_directories(catenae_tests_bridge_chains PRIVATE support fixtures)
 # The asynchronous converter (C8): its banks and resampler against their pins, in images of
 # their own, on every leg as the battery is. The two large banks' tables (1 MB in four formats)
 # are an image apart from the two small ones', so that each fits the M55's 2 MB of code.
-catenae_add_gtest_executable(catenae_tests_async
+catenae_add_test_image(catenae_tests_async
     SOURCES
-        support/catenae_test/check_trap.cpp
-        support/catenae_test/floating_point.cpp
         test_async.cpp
         test_async_balanced.cpp
         test_async_bank.cpp
@@ -633,10 +505,8 @@ endif()
 if(CATENAE_BARE_METAL)
     target_sources(catenae_tests_async PRIVATE bare_metal/interrupt_async.cpp)
 endif()
-catenae_add_gtest_executable(catenae_tests_async_banks
+catenae_add_test_image(catenae_tests_async_banks
     SOURCES
-        support/catenae_test/check_trap.cpp
-        support/catenae_test/floating_point.cpp
         test_async_program.cpp
         test_async_transparent.cpp)
 target_include_directories(catenae_tests_async_banks PRIVATE support fixtures)
@@ -644,10 +514,8 @@ target_include_directories(catenae_tests_async_banks PRIVATE support fixtures)
 # across the band, a program-weighted comb, its banks' responses, a drifting clock, slips, full
 # scale and non-finite input. An image apart: the hosted legs link all four banks into it, and
 # the emulated ones, where the long runs are compiled out, only the two small ones.
-catenae_add_gtest_executable(catenae_tests_async_quality
+catenae_add_test_image(catenae_tests_async_quality
     SOURCES
-        support/catenae_test/check_trap.cpp
-        support/catenae_test/floating_point.cpp
         test_async_bank_response.cpp
         test_async_channels.cpp
         test_async_lifecycle.cpp
@@ -737,22 +605,48 @@ if(NOT CMAKE_CROSSCOMPILING AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
              COMMAND "${CMAKE_COMMAND}" -DGENERATOR=$<TARGET_FILE:catenae_tablegen_control>
                      "-DCOMMITTED=${PROJECT_SOURCE_DIR}/include/catenae/detail/control_tables.h"
                      "-DWORK=${CMAKE_CURRENT_BINARY_DIR}" -P "${PROJECT_SOURCE_DIR}/tools/tablegen/check_control.cmake")
-    # The residual suppressor's windows: MuTap's symmetric Hann in glibc's cos and cosf, so the file
-    # is compared on x86-64 Linux alone, where MuTap's fingerprint lines were recorded.
-    add_executable(catenae_tablegen_suppressor_windows "${PROJECT_SOURCE_DIR}/tools/tablegen/suppressor_windows.cpp")
-    target_link_libraries(catenae_tablegen_suppressor_windows PRIVATE catenae_test_warnings catenae_contraction)
-    if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$")
-        add_test(NAME tablegen.SuppressorWindowsAreTheGeneratorsOutput
-                 COMMAND "${CMAKE_COMMAND}" -DGENERATOR=$<TARGET_FILE:catenae_tablegen_suppressor_windows>
-                         "-DCOMMITTED=${PROJECT_SOURCE_DIR}/src/suppressor_windows.cpp"
-                         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}"
-                         -P "${PROJECT_SOURCE_DIR}/tools/tablegen/check_suppressor_windows.cmake")
-    endif()
 endif()
 
 # What must not compile (tests/compile_fail) and what must and must not link (tests/link).
 add_subdirectory(compile_fail)
 add_subdirectory(link)
+
+# A library written on catenae, as one outside it would be (tests/consumer): a project of its own
+# that adds this checkout as a subdirectory and tests itself with the test support. CTest
+# configures it, builds it and runs its tests, with this build's toolchain and choices and the
+# GoogleTest this build fetched. Coverage and the realtime sanitizer are not passed on: their
+# options instrument catenae's own directory alone, so the outside image would link sanitized
+# objects without the sanitizer's runtime.
+set(_catenae_consumer_options "-DCATENAE_ROOT=${PROJECT_SOURCE_DIR}")
+if(googletest_SOURCE_DIR)
+    list(APPEND _catenae_consumer_options "-DFETCHCONTENT_SOURCE_DIR_GOOGLETEST=${googletest_SOURCE_DIR}")
+endif()
+foreach(_var IN ITEMS CMAKE_TOOLCHAIN_FILE CMAKE_BUILD_TYPE CMAKE_C_COMPILER CMAKE_CXX_COMPILER CMAKE_CXX_FLAGS
+                      CMAKE_EXE_LINKER_FLAGS CMAKE_CXX_COMPILER_LAUNCHER CATENAE_CXX_STANDARD CATENAE_CHECKS
+                      CATENAE_FLUSH_TO_ZERO CATENAE_FFT_F32 CATENAE_FFT_F64 CATENAE_FFT_Q15 CATENAE_FFT_Q31
+                      CATENAE_CMSIS_DSP_SOURCE CATENAE_CMSIS_CORE CATENAE_M4_FPU CATENAE_AMALGAMATION HELIUM
+                      FASTBUILD HEXAGON_TOOLCHAIN_ROOT)
+    if(DEFINED CACHE{${_var}} AND NOT "$CACHE{${_var}}" STREQUAL "")
+        list(APPEND _catenae_consumer_options "-D${_var}=$CACHE{${_var}}")
+    endif()
+endforeach()
+set(_catenae_consumer_generator --build-generator "${CMAKE_GENERATOR}")
+if(CMAKE_GENERATOR_PLATFORM)
+    list(APPEND _catenae_consumer_generator --build-generator-platform "${CMAKE_GENERATOR_PLATFORM}")
+endif()
+if(CMAKE_GENERATOR_TOOLSET)
+    list(APPEND _catenae_consumer_generator --build-generator-toolset "${CMAKE_GENERATOR_TOOLSET}")
+endif()
+if(CMAKE_MAKE_PROGRAM)
+    list(APPEND _catenae_consumer_generator --build-makeprogram "${CMAKE_MAKE_PROGRAM}")
+endif()
+add_test(NAME consumer.BuildsAndPassesItsTests
+         COMMAND "${CMAKE_CTEST_COMMAND}" --build-and-test "${CMAKE_CURRENT_SOURCE_DIR}/consumer"
+                 "${CMAKE_CURRENT_BINARY_DIR}/consumer" ${_catenae_consumer_generator} --build-config $<CONFIG>
+                 --build-options ${_catenae_consumer_options}
+                 --test-command "${CMAKE_CTEST_COMMAND}" --output-on-failure -C $<CONFIG>)
+set_tests_properties(consumer.BuildsAndPassesItsTests PROPERTIES
+    LABELS consumer TIMEOUT 2400 PROCESSORS 4 ENVIRONMENT "CMAKE_BUILD_PARALLEL_LEVEL=4")
 
 # The README's quick start is compiled (PLAN.md section 11.2, rule 7): its first ```cpp block,
 # under the test warning set, on every leg.

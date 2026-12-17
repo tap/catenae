@@ -52,7 +52,6 @@
 #include "catenae/check.h"
 #include "catenae/compiler.h"
 #include "catenae/detail/async_resampler.h"
-#include "catenae/detail/shift.h"
 #include "catenae/expected.h"
 #include "catenae/fwd.h"
 #include "catenae/junction_traits.h"
@@ -61,6 +60,7 @@
 #include "catenae/ratio.h"
 #include "catenae/sample_format.h"
 #include "catenae/sample_traits.h"
+#include "catenae/shift.h"
 #include "catenae/span.h"
 
 CATENAE_BEGIN_NAMESPACE
@@ -252,9 +252,9 @@ class async {
     /// The producer's thread, and only it: up to `Push` frames. Returns the frames kept;
     /// the rest, the newest, are dropped and counted as one overrun.
     [[nodiscard]] std::size_t push(state& st, span<const value_type> in) const noexcept {
-        detail::check_always(in.size() % Ch == 0, check::input_not_whole_frames);
+        check_always(in.size() % Ch == 0, check::input_not_whole_frames);
         const std::size_t asked = in.size() / Ch;
-        detail::check_always(asked <= Push, check::push_too_large);
+        check_always(asked <= Push, check::push_too_large);
         const std::uint32_t head  = detail::atomic_load_relaxed(st.head);
         const std::uint32_t tail  = detail::atomic_load_acquire(st.tail);
         const std::size_t   room  = Capacity - static_cast<std::size_t>(head - tail);
@@ -270,9 +270,9 @@ class async {
     /// The consumer's thread, and only it: exactly `out`, up to `largest_pull` frames.
     /// Silence while filling and after an underrun. Returns the frames made from input.
     [[nodiscard]] std::size_t pull(state& st, span<value_type> out) const noexcept {
-        detail::check_always(out.size() % Ch == 0, check::input_not_whole_frames);
+        check_always(out.size() % Ch == 0, check::input_not_whole_frames);
         const std::size_t frames = out.size() / Ch;
-        detail::check_always(frames <= largest_pull, check::pull_too_large);
+        check_always(frames <= largest_pull, check::pull_too_large);
         std::uint32_t backlog = backlog_of(st);
         if (st.running == 0u) {
             if (backlog < Target + Bank::taps) {

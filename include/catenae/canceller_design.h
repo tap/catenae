@@ -1071,7 +1071,7 @@ class canceller_design : private detail::canceller_guard_part<Guard> {
     static constexpr canceller_design from_table(const numbers_type& numbers) noexcept {
         static_assert(!k_prewhitened, "catenae: a prewhitened canceller's table gives its prewhitening's numbers too");
         static_assert(!k_guarded, "catenae: a guarded canceller's table gives its guard too");
-        detail::check_always(detail::canceller_valid(numbers), check::table_rejected);
+        check_always(detail::canceller_valid(numbers), check::table_rejected);
         return canceller_design(numbers, prewhitening_type{}, guard_part{});
     }
 
@@ -1081,8 +1081,7 @@ class canceller_design : private detail::canceller_guard_part<Guard> {
     static constexpr canceller_design from_table(const numbers_type& numbers, const G& howl) noexcept {
         static_assert(!k_prewhitened, "catenae: a prewhitened canceller's table gives its prewhitening's numbers too");
         static_assert(k_guarded && std::is_same<G, Guard>::value, "catenae: a table's guard is the canceller's");
-        detail::check_always(detail::canceller_valid(numbers) && !(numbers.rescue_drop_ratio > real(0)),
-                             check::table_rejected);
+        check_always(detail::canceller_valid(numbers) && !(numbers.rescue_drop_ratio > real(0)), check::table_rejected);
         return canceller_design(numbers, prewhitening_type{}, guard_part{howl});
     }
 
@@ -1092,7 +1091,7 @@ class canceller_design : private detail::canceller_guard_part<Guard> {
                                                  const prewhitening_type& prewhitening) noexcept {
         static_assert(k_prewhitened, "catenae: a canceller without prewhitening has no prewhitening numbers");
         static_assert(!k_guarded, "catenae: a guarded canceller's table gives its guard too");
-        detail::check_always(whitened_valid(numbers, prewhitening), check::table_rejected);
+        check_always(whitened_valid(numbers, prewhitening), check::table_rejected);
         return canceller_design(numbers, prewhitening, guard_part{});
     }
 
@@ -1102,7 +1101,7 @@ class canceller_design : private detail::canceller_guard_part<Guard> {
                                                  const G& howl) noexcept {
         static_assert(k_prewhitened, "catenae: a canceller without prewhitening has no prewhitening numbers");
         static_assert(k_guarded && std::is_same<G, Guard>::value, "catenae: a table's guard is the canceller's");
-        detail::check_always(whitened_valid(numbers, prewhitening), check::table_rejected);
+        check_always(whitened_valid(numbers, prewhitening), check::table_rejected);
         return canceller_design(numbers, prewhitening, guard_part{howl});
     }
 

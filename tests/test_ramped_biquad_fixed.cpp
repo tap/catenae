@@ -702,12 +702,16 @@ namespace {
                     "ramps of 0, 48, 480 and 4,800 frames\n",
                     q15[0], q15[1], q15[2], q15[3], q15[4], q15[5], q15[6], q15[7], q31[0], q31[1], q31[2], q31[3],
                     q31[4], q31[5], q31[6], q31[7]);
+        long most = 0;
         for (std::size_t k = 0; k < 8; ++k) {
             EXPECT_EQ(q15[k], 0) << k;
-            EXPECT_LE(q31[k], 128) << k;
+            most = std::max(most, q31[k]);
         }
         EXPECT_EQ(q31[0], 0);
         EXPECT_EQ(q31[1], 0);
+        // The requirement's figure: at most 102 LSB in q31, through the ramp of 4,800 frames.
+        EXPECT_EQ(most, 102);
+        EXPECT_EQ(q31[6], 102);
     }
 
     /// Whether a ramp from `a` to `b` leaves every joint in its word under `in`: the unchecked and
@@ -811,6 +815,12 @@ namespace {
         EXPECT_EQ(q31.first, 0u);
         EXPECT_LT(q15.second, 3.6);
         EXPECT_LT(q31.second, 3.6);
+#if !defined(CATENAE_TEST_EMULATED)
+        // The requirement's figures, to their hundredth, at the hosted lengths of 48 and 4,800 frames
+        // (an emulated leg runs 480 alone): the largest joint 3.14 full scales in q15 and 2.94 in q31.
+        EXPECT_NEAR(q15.second, 3.14, 0.005);
+        EXPECT_NEAR(q31.second, 2.94, 0.005);
+#endif
     }
 
     /// A ramp from `a` to `b` over 480 frames at frame 4,000 of a full-scale sine at `f`: the
@@ -862,12 +872,16 @@ namespace {
                     "and %.3f; a band-pass of Q 20 at 0.45 to a +11 dB peak at 0.01 under a sine at 0.1, q15 %.3f "
                     "and %.3f, q31 %.3f and %.3f\n",
                     q15[0], q15[1], q31[0], q31[1], q15[2], q15[3], q31[2], q31[3]);
+        // The requirement's figures: the Butterworth's a full scale away unchecked, and the
+        // band-pass's 1.96 full scales, to its hundredth, in both formats and both arithmetics.
         EXPECT_GT(q15[0], 0.9);
+        EXPECT_LT(q15[0], 1.5);
         EXPECT_GT(q31[0], 0.9);
+        EXPECT_LT(q31[0], 1.5);
         EXPECT_LT(q15[1], 1e-3);
         EXPECT_LT(q31[1], 1e-6);
         for (const double away : {q15[2], q15[3], q31[2], q31[3]}) {
-            EXPECT_GT(away, 1.9);
+            EXPECT_NEAR(away, 1.96, 0.005);
         }
     }
 

@@ -225,3 +225,87 @@ sketch as it was audited, which `audit/joint_as_audited.patch` keeps: `audit/run
 patch, whose arms are named `joint` where the revised patch's are `coupled`. The check of the readings
 runs over the revised patch too, by the last command above, and labels its coupled arm `joint`; it
 prints what it printed as audited, since the holds do not act there.
+
+## `pitch/`
+
+The design's 12.8, the pitch search by transform (its 10.1): what the change does to the loop.
+`paired.py` pairs two runs of the feedback claims image on one host, its five seed sets the same
+in each, as MuTap's audit asks a change to the loop to be compared: every stable gain it prints,
+seed by seed, then the guard's A' on a held note and D's largest before a swap.
+
+```sh
+cmake -S . -B build-claims -DCMAKE_BUILD_TYPE=Release -DCATENAE_BUILD_CLAIMS=ON
+cmake --build build-claims -j 4 --target catenae_tests_feedback_claims
+for i in 0 1 2 3; do
+  GTEST_TOTAL_SHARDS=4 GTEST_SHARD_INDEX=$i build-claims/tests/catenae_tests_feedback_claims > after.$i.txt &
+done; wait; cat after.?.txt > after.txt
+python3 docs/sketches/cancellers/pitch/paired.py before.txt after.txt
+```
+
+`before.txt` is the same run at the change's parent, `afd4027`. On 2026-12-16, on x86-64 Linux with
+GCC 13.3.0, the run took 22 min 35 s on four threads before the change (82 min 38 s of processor
+time) and 9 min 56 s after it (35 min 37 s), and the script printed what the design's 12.8 quotes.
+
+## `subband/`
+
+The design's 10.2, recorded in its 12.8: a subband canceller over catenae's `stft` and `istft`,
+measured against the library's chain. Each hop of 256 frames at 16 kHz the reference and the
+microphone pass one `stft<double, N, 256, 2>`, N of 512, 1,024 or 2,048 (`sub512` to `sub2048`); in
+each bin alone a canceller of ceil((1024 + N - 1) / 256) taps, Avargel and Cohen's band-to-band filter
+with no crossband filter, updated by the library's Kalman rule in its diagonal form at the echo
+preset's numbers for this hop, and the residual suppressor's rule on the same frames, each bin's gain
+applied before the inverse. The library's chain is `canceller<double, 1, 1, 256, 4>` into
+`residual_suppressor<double, 1, 1, 256, 8>` at their echo presets (`library`), and the same with the
+canceller's rescues off (`norescue`). The sketch has no comfort noise, receive guard, latch or rescue.
+It prints each processor's latency; single talk on the bare canceller over MuTap's cabin and studio at
+16 kHz (their first 1,024 taps, G.168's path), on white noise and on P.501's shaped composite source
+at -16 dBm0, the suppression at 2 to 5 s and 25 to 30 s and the misalignment frozen after 30 s; the
+chain converged on the composite source and then 8 s of P.501's AM-FM pair as
+`tests/test_itu_doubletalk.cpp` runs it, the send's attenuation with the near end at -1.7 dBPa, the
+echo loss with it at -25.7 and the canceller's suppression in each; the canceller under the
+double-talk composite source of another seed at -1.7 dBPa; and, under callgrind, each processor's
+instructions a hop.
+
+```sh
+docs/sketches/cancellers/subband/run.sh build [work-dir]
+```
+
+`build` is a Release tree of this checkout. On 2026-12-16, on x86-64 Linux with GCC 13.3.0 and
+valgrind 3.22, it printed what the design's 12.8 quotes.
+
+## `pauses/`
+
+The design's 12.9: a talker who pauses, in the closed loop of the feedback example's geometry (one
+microphone at 48 kHz in hops of 64 frames, a room of 1,100 frames through the battery's loudspeaker
+band), under each core's feedback preset, MuTap's `pem_afc_preset`, and with its protection against
+a jump in the near end on: the Kalman core's transient floor at 4, the NLMS core's IPC step scaling
+and transient gate at 4. A white talker at -26 dBFS RMS in syllables of 250 ms and gaps of 150 ms,
+or without the gaps, over the microphone's noise at -70 dBFS RMS or none, the loop 20 dB under the
+room's limit from reset for 8 s, or 6 dB under it and then 6 dB over it; each line is the feed's
+power over its last 3 s against the talker's times the gain, near 0 dB where the loop holds.
+
+```sh
+docs/sketches/cancellers/pauses/run.sh [build-dir]
+```
+
+`build-dir` is a Release tree of this checkout (`build` by default). On 2026-12-17, on x86-64 Linux
+with GCC 13.3.0, it printed what the design's 12.9 quotes over three rooms and two gains.
+
+## `rescue/`
+
+The design's 12.9: the guide's echo example, its canceller alone traced hop by hop, then again with
+the shadow rescue held off (its hold past the call). `patch.py` writes the two copies of
+`examples/echo.cpp` into a directory of the script's own; each prints, at every 16th hop and around
+the latch and the lift, the last hop's explained ratio, the latch, the two rescues' counts, the lifts
+and the main filter's smoothed residual power over the shadow's, and then the example's own lines,
+whose residual below the echo over 2 to 4 s is the canceller alone's.
+
+```sh
+docs/sketches/cancellers/rescue/run.sh [build-dir]
+```
+
+On 2026-12-17, on x86-64 Linux with GCC 13.3.0, catenae at `4db2712`, it printed the latch at hop
+45 (0.72 s, the explained ratio 21.43), the main residual 53.81 times the shadow's at 1.02 s, the
+shadow rescue's lift at hop 77 (1.23 s) with the drop rescue's count at 0 while the far end talks alone, the main filter
+under the shadow from 1.54 s either way, and the residual 36.7 dB below the echo with the lift and
+38.1 without it.

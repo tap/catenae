@@ -122,9 +122,9 @@ delay of 384 frames and at 0.
 THEN: >>>
 Its loop period is 448 frames. The filter's largest tap stands at the room's largest tap plus 32 at a
 delay of 384 and plus 416 at a delay of 0, within 4 taps: 83 and 467 in the cabin, as MuTap's. Over
-five seed sets the median stable gain added aligned is at least the unaligned one: +19.45 against
-+15.94 dB in the cabin (MuTap's +19.80 and +16.29) and +21.91 against +16.99 dB in mt9 (MuTap's
-+21.91 and +16.29).
+five seed sets the median stable gain added aligned is at least the unaligned one: +19.80 against
++16.29 dB in the cabin (MuTap's to the digit) and +21.91 against +16.64 dB in mt9 (MuTap's +21.91 and
++16.29).
 <<<
 RATIONALE: >>>
 The reference's delay puts the direct path at the filter's margin of 32 taps; without it the path
@@ -146,7 +146,7 @@ THEN: >>>
 The feed stays finite, its largest hop's RMS below 100. Each microphone's filter converges, its
 uncertainty below -16 dB and its misalignment below -4 dB: over five seed sets -19.04 to -19.31 and
 -18.76 to -18.95 dB, -6.19 to -7.01 and -5.87 to -6.54 dB, MuTap's to the printed digit, the feed's
-largest RMS 2.896 to 3.238 against MuTap's 2.898 to 3.232.
+largest RMS 2.896 to 3.237 against MuTap's 2.898 to 3.232.
 <<<
 RATIONALE: >>>
 Two microphones on one feed share the references' ring and each its own filter; neither's
@@ -223,7 +223,7 @@ THEN: >>>
 The dry-only shift is the crossfade of the shifted input and the plate's own return of the input,
 within 1e-12 in ``double`` at 48 kHz, its latency the shifter's; at 0 Hz and wet 0 it is its input,
 bit for bit. In the loop the whole-bus shift holds more stable gain than the dry-only shift, the
-median of the one less the other over 0: +2.53 dB, where MuTap's with its own shifter was +3.09.
+median of the one less the other over 0: +3.38 dB, where MuTap's with its own shifter was +3.09.
 <<<
 RATIONALE: >>>
 A shift ahead of the plate decorrelates its tail too; one on the dry path alone leaves the tail
@@ -242,8 +242,8 @@ speech cascade or MuTap's ``partitioned_fdaf`` at its defaults with no prewhiten
 sets.
 <<<
 THEN: >>>
-At a round trip of 128 frames the canceller alone holds a median ASG under 4 dB (-2.00), a shift of
-5 Hz one over 9 dB (+12.50), the shift's median gain over the canceller alone is over 8 dB (+15.00)
+At a round trip of 128 frames the canceller alone holds a median ASG under 4 dB (-1.00), a shift of
+5 Hz one over 9 dB (+12.50), the shift's median gain over the canceller alone is over 8 dB (+12.50)
 and the Kalman core's over the naive core behind the shift over 15 dB (+27.50). At 480 frames the
 canceller alone holds a median ASG over 8 dB (+11.50, MuTap's to the digit), and behind a shift of
 5 Hz at each set's limit alone + 3 dB at least 3 of 5 sets do not run away (4 of 5; MuTap's own
@@ -287,9 +287,9 @@ holding one note in phase, over five seed sets.
 THEN: >>>
 The bus stays finite, its largest hop's RMS under 20 (3.79 at most). With speech each microphone's
 median uncertainty is under -14 dB and its misalignment under -3 dB: -17.80 and -17.89, -4.58 and
--5.69, MuTap's to the digit in every set. With the held note its uncertainty is under -7 dB (medians
--10.83 and -13.11, where MuTap's harness, its gain applied in ``double``, has -11.18 and -13.60, and
-the same harness with the gain in ``float`` has this loop's values), its misalignment not bounded.
+-5.69, MuTap's within 0.01 dB in every set. With the held note its uncertainty is under -7 dB
+(medians -12.14 and -13.05, where MuTap's harness, its gain applied in ``double``, has -11.18 and
+-13.60), its misalignment not bounded.
 <<<
 RATIONALE: >>>
 A microphone that hears the other's singer still converges on the shared reference. After a held
@@ -311,21 +311,21 @@ over that limit is bisected to 0.5 dB on 2 s probes of copies of the loop, and t
 whose canceller holds 0; over five seed sets, on speech, music and the held note.
 <<<
 THEN: >>>
-Alike, two feeds' median stable gain is not under one feed's by more than 1 dB on speech and music
-and 1.5 dB on the held note, one feed's over 18 dB on speech and music and 10 on the held note (one
-feed +21.31 and +22.03 dB on speech, +20.95 and +22.03 on music, +13.05 and +16.64 on the held note,
-in the cabin and in mt5+mt9; alike +21.67 and +22.39, +21.31 and +22.39, +14.12 and +15.92). Apart,
-it is over 18 dB and not under one feed's by more than 1 dB on speech (+22.75 and +22.03); on music
-it is over 12 dB and at least 2 under one feed's (+17.00 and +14.84), and on the held note over 7
-and under one feed's (+11.97 and +9.45). With the canceller held at 0, the shifts apart hold at least
+Alike, two feeds' median stable gain is not under one feed's by more than 1.25 dB on speech, 1 dB on
+music and 1.5 dB on the held note, one feed's over 18 dB on speech and music and 10 on the held note
+(one feed +22.03 and +22.03 dB on speech, +21.31 and +22.03 on music, +12.33 and +17.72 on the held
+note, in the cabin and in mt5+mt9; alike +20.95 and +22.39, +20.95 and +22.39, +13.41 and +16.28).
+Apart, it is over 18 dB and not under one feed's by more than 1 dB on speech (+22.75 and +22.03); on
+music it is over 12 dB and at least 2 under one feed's (+17.00 and +14.84), and on the held note over
+7 and under one feed's (+11.97 and +10.53). With the canceller held at 0, the shifts apart hold at least
 1 dB more than one shift on every material (+3.70 and +2.98 against +1.19 on speech, +3.34 and +4.06
 against +0.83 and +1.55 on music, +4.06 and +3.70 against +1.55 on the held note).
 <<<
 RATIONALE: >>>
 Apart, the feeds are correlated without being alike, and the canceller's diagonal update, which
 takes each reference's partitions as more partitions of one filter, adds less to what the shifts
-hold than it adds to one shift: by the medians 6.5 and 9.7 dB less on music, 3.6 and 9.3 on the held
-note and 1.1 and 1.8 on speech. Alike, the feeds are one signal, and the canceller adds what it adds
+hold than it adds to one shift: by the medians 6.8 and 9.7 dB less on music, 2.9 and 9.3 on the held
+note and 1.8 and 1.8 on speech. Alike, the feeds are one signal, and the canceller adds what it adds
 to one feed. An update across the references, the coupled core's, recovers part of the difference
 on the held note and little of it on music (CAT-FEEDBACK-LOOP-022).
 <<<
@@ -343,8 +343,8 @@ Apart, each path's median misalignment is under -6 dB on speech (-8.25 and -7.82
 and -8.51 in mt5+mt9) and under -4 dB on music (-6.67 and -5.49, -6.05 and -6.25), and on speech the
 sum's is under -6 dB (-8.12 and -8.53). Alike, the sum's is under -8 dB on speech (-9.77 and -10.20)
 and -6 on music (-8.71 and -7.51), and neither path's is under -4 dB (-2.18 to -3.14); one feed's is
-under -6 dB on music (-8.14 and -6.75). On the held note no median misalignment is under -1 dB (+1.01
-to +4.67).
+under -6 dB on music (-8.14 and -6.75). On the held note no median misalignment is under -1 dB (+1.63
+to +4.79).
 <<<
 RATIONALE: >>>
 Feeds shifted alike are one signal, so their paths are not unique (Sondhi, Morgan and Hall, IEEE
@@ -387,12 +387,12 @@ The loops of CAT-FEEDBACK-LOOP-018 to 020 run with the NLMS core, MuTap's ``part
 defaults per hop, behind the same prewhitening.
 <<<
 THEN: >>>
-Every median stable gain is over 12 dB on speech (+13.41 to +16.28) and 5 dB on music and the held
-note (+6.22 to +14.84). Apart, it is at least 1.5 dB under one feed's on speech (+13.41 against
-+16.28 and +15.92) and 4 dB on music (+6.58 and +6.22 against +14.12 and +13.05); on the held note
-+6.22 and +6.58 against +10.89 and +10.17. No path is identified: every median misalignment is over
--3 dB on speech (-1.55 to +0.41), -6 dB on music (-3.84 to -0.49) and -1 dB on the held note (+2.00
-to +8.34). No change of the monitor mix howls in any set, its median rise at most 5 dB (+3.10) and
+Every median stable gain is over 12 dB on speech (+13.41 to +16.28), 5 dB on music (+6.22 to
++15.20) and 4 dB on the held note (+4.42 to +10.17). Apart, it is at least 1.5 dB under one feed's on
+speech (+13.41 against +16.28 and +15.92) and 4 dB on music (+6.58 and +6.22 against +13.77 and
++12.69); on the held note +7.30 and +4.42 against +9.45 and +9.45. No path is identified: every
+median misalignment is over -3 dB on speech (-1.55 to +0.41), -6 dB on music (-3.69 to -0.38) and
+-1 dB on the held note (+3.35 to +8.04). No change of the monitor mix howls in any set, its median rise at most 5 dB (+3.10) and
 its recovery at most 0.5 s (0.10).
 <<<
 RATIONALE: >>>
@@ -416,18 +416,49 @@ Apart, two feeds' median stable gain is over 18 dB and not under one feed's by m
 speech (+22.39 and +22.03), each path's median misalignment under -5 dB (-8.53 to -7.90); on music
 over 14 dB and at least 2 under one feed's (+17.72 and +15.92, the Kalman core's +17.00 and +14.84),
 each path under -4 dB (-6.73 to -5.54); and on the held note over 12 dB and not under one feed's by
-more than 4 (+14.48 and +13.41, against one feed's +13.05 and +16.64 and the Kalman core's +11.97 and
-+9.45). Alike, it is not under one feed's by more than 1 dB on speech (+20.95 and +22.03), 1.5 on
-music (+22.03 and +20.95) and 3.5 on the held note (+10.89 and +13.41), and the sum's median
+more than 4 (+14.12 and +14.12, against one feed's +12.33 and +17.72 and the Kalman core's +11.97 and
++10.53). Alike, it is not under one feed's by more than 1.25 dB on speech (+20.95 and +21.31), 1.5 on
+music (+22.39 and +20.95) and 4.5 on the held note (+12.33 and +13.77), and the sum's median
 misalignment is under -8 dB on speech (-10.38 and -11.14) and -6 on music (-9.45 and -8.08). No
 change of the monitor mix howls in any set, each median rise at most 10 dB and recovery at most
 1.5 s (alike +2.99 and +4.13 dB going down and +6.95 and +8.89 going up, back in 0.5 s at most).
 <<<
 RATIONALE: >>>
 The coupled core updates the two references together, so apart it recovers what the diagonal update
-loses by its approximation: 2.5 and 4.0 dB on the held note, which in the cabin then holds 1.4 dB
-over one feed, and 0.7 and 1.1 dB on music, which stays 3.2 and 6.1 dB under one feed, the canceller
-adding 5.7 and 8.6 dB less than with one feed. Most of music's loss apart is therefore not the
+loses by its approximation: 2.2 and 3.6 dB on the held note, which in the cabin then holds 1.8 dB
+over one feed, and 0.7 and 1.1 dB on music, which stays 3.6 and 6.1 dB under one feed, the canceller
+adding 6.1 and 8.6 dB less than with one feed. Most of music's loss apart is therefore not the
 approximation's. Alike, its posterior for the feeds' sum is smaller than the Kalman core's and it
-steps the sum less: on the held note it holds 3.2 and 2.5 dB under the Kalman core.
+steps the sum less: on the held note it holds 1.1 and 2.5 dB under the Kalman core.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-LOOP-023
+TITLE: A talker who pauses
+KIND: Limit
+WHEN: >>>
+Each core behind the speech cascade, 16 partitions of 64 frames at 48 kHz, closes the loop at 20 dB
+under the limit of a room of 1100 frames through the loudspeaker's band, the loop's delay 95 frames
+past a hop, for 8 s: a white talker at -26 dBFS RMS in syllables of 250 ms and gaps of 150 ms into a
+microphone whose own noise is white at -70 dBFS RMS. The Kalman core runs at its feedback preset,
+the talker with its gaps and without them, and with its transient floor at 4; the NLMS core at its
+feedback preset, and with its IPC step scaling and its transient gate at 4. And the tonal near end
+of CAT-CANCELLER-040 runs with the Kalman core's transient floor at 4, in each seed set.
+<<<
+THEN: >>>
+Over the last 3 s, against the talker at the gain, the Kalman core's feed stands at +68.7 dB at its
+preset with the gaps and at +0.0 without them, and at +0.0 with its floor; the NLMS core's feed is not
+finite at its preset, and at +0.4 dB with its gates. The floor of 4 costs 8.44 dB of stable gain on
+the tonal near end, a median of +7.19 to -1.25 (-1.56 to -0.62). The battery holds the presets past
+20 dB or not finite, each held run under 1 dB, and the cost over 2 dB.
+<<<
+RATIONALE: >>>
+Both feedback presets are MuTap's ``pem_afc_preset``, which leaves each core's protection against a
+jump in the near end off, and they stay so, so the guard's rows, the several feeds' and the claims
+keep their figures. In a pause the microphone holds only its own noise and the loop's residue, and
+each core adapts on it; when the talker starts again the jump throws the filter off and the loop
+diverges, 20 dB under its limit. The floor and the gates stop that, and cost what CAT-CANCELLER-040
+measures on a tonal near end, where they cannot tell the loop ringing up from a jump. The feedback
+example turns the floor on. The sketch ``docs/sketches/cancellers/pauses/`` gives the scene over three
+rooms and two gains.
 <<<

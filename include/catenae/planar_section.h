@@ -60,6 +60,9 @@ class planar_section {
     static_assert(Ch >= 1, "catenae: a planar_section has at least one channel");
     static_assert(detail::mono_audio<mono_in>::value && detail::mono_audio<mono_out>::value,
                   "catenae: a planar_section runs mono stages: one channel of time-domain audio in and out");
+    static_assert(!mono_traits::has_key, "catenae: planar_section<> carries no key");
+    static_assert(!mono_traits::has_backing, "catenae: planar_section<> carries no backing: one backing<Stage> "
+                                             "cannot bind the Ch states it resets");
     static_assert(!mono_traits::has_controls,
                   "catenae: planar_section<> carries no control: give the stage the port's channels");
 
@@ -139,7 +142,7 @@ class planar_section {
                 const std::size_t w =
                     m_mono.run(st.channels[c], ws.mono, span<const in_value>(ws.in.data() + c * k_piece, n),
                                span<out_value>(ws.out.data() + c * k_most, k_most));
-                detail::check_audit(c == 0 || w == written, check::invariant);
+                check_audit(c == 0 || w == written, check::invariant);
                 written = w;
             }
             for (std::size_t c = 0; c < Ch; ++c) {

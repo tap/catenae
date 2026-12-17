@@ -111,6 +111,8 @@ namespace detail {
 template <typename Chain>
 struct fed_by_memory {
     using output_port = typename Chain::output_port; ///< the chain's output, the request's port
+    static_assert(!stage_traits<Chain>::has_key, "catenae: fed_by<> carries no key");
+    static_assert(!stage_traits<Chain>::has_backing, "catenae: fed_by<> carries no backing");
     static_assert(!stage_traits<Chain>::has_controls, "catenae: fed_by<> carries no control");
     static_assert(!detail::k_is_planar<output_port>,
                   "catenae: fed_by writes an interleaved port; a planar one arrives with a junction that has one");
@@ -214,9 +216,9 @@ template <typename Junction, typename Chain, std::size_t MaxRequest>
     static_assert(traits::serves(scratch::largest_pull, 1),
                   "catenae: the junction does not serve this pull side: its target is below the largest pull "
                   "plus its largest push, less one");
-    detail::check_always(out.size() % width == 0, check::input_not_whole_frames);
+    check_always(out.size() % width == 0, check::input_not_whole_frames);
     const std::size_t want = out.size() / width;
-    detail::check_always(want <= MaxRequest, check::request_too_large);
+    check_always(want <= MaxRequest, check::request_too_large);
 
     // The holdover first: a request it covers makes no pull. It never holds more than its
     // own room, which bounding `held` by it tells the compiler too: inlined, GCC 13 cannot
@@ -228,7 +230,7 @@ template <typename Junction, typename Chain, std::size_t MaxRequest>
 
     // One pull of exactly the frames the rest of the request needs.
     const std::size_t n = chain.frames_needed(st.chain, want - done);
-    detail::check_audit(n <= scratch::largest_pull, check::pull_above_staging);
+    check_audit(n <= scratch::largest_pull, check::pull_above_staging);
     const std::size_t real =
         junction.pull(junction_state, in_views::out_of(ws.staging.data(), scratch::largest_pull, n));
     st.starved += n - real;
@@ -246,10 +248,10 @@ template <typename Junction, typename Chain, std::size_t MaxRequest>
     std::copy(ws.made.begin(), ws.made.begin() + static_cast<std::ptrdiff_t>(taken * width),
               out.begin() + static_cast<std::ptrdiff_t>(done * width));
     st.held = made - taken; // the overshoot waits for the next request
-    detail::check_audit(st.held <= fed_by_memory<Chain>::holdover_frames, check::invariant);
+    check_audit(st.held <= fed_by_memory<Chain>::holdover_frames, check::invariant);
     std::copy(ws.made.begin() + static_cast<std::ptrdiff_t>(taken * width),
               ws.made.begin() + static_cast<std::ptrdiff_t>(made * width), st.holdover.begin());
-    detail::check_audit(done + taken == want, check::invariant);
+    check_audit(done + taken == want, check::invariant);
     return want;
 }
 
@@ -263,9 +265,9 @@ template <typename Chain, std::size_t MaxRequest>
                                 tail                                          which = tail::practical) noexcept {
     constexpr std::size_t width = Chain::output_port::values_per_frame;
     constexpr std::size_t burst = Chain::max_outputs_for(1);
-    detail::check_always(out.size() % width == 0, check::input_not_whole_frames);
+    check_always(out.size() % width == 0, check::input_not_whole_frames);
     const std::size_t want = out.size() / width;
-    detail::check_always(want >= burst, check::flush_output_too_small);
+    check_always(want >= burst, check::flush_output_too_small);
     const std::size_t done = detail::from_holdover(st, out, want);
     if (st.held != 0 || want - done < burst) {
         return done; // the holdover filled it, or what is left cannot take a burst

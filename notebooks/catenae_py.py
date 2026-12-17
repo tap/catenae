@@ -13,6 +13,9 @@ was misused raises CatenaeError, and a design's refusal comes back by name.
     lowpass.make(0.02)                   # "ok", or the design's reason ("out_of_range")
     swept = lib.chain("lfo_sweep")       # a chain with controls: each a value a frame
     y = swept.process(x, block=64, cutoff=c)
+    ringed = lib.chain("modulated")      # a chain whose stage takes a key: frames x its values
+    y = ringed.process(x, block=64, key=k)
+    loop.send("begin_soundcheck")        # an event, between calls
 
 CATENAE_C_LIBRARY names another build of the shared target.
 """
@@ -57,6 +60,8 @@ STATUS = {
     8: "null",
     9: "too_long",
     10: "control_length",
+    11: "key_length",
+    12: "backing_length",
 }
 DESIGN_REASONS = {"invalid_argument", "out_of_range", "unsupported"}
 
@@ -120,6 +125,18 @@ def _controls(declarations: str) -> list[tuple[str, str]]:
     return controls
 
 
+def _backings(declarations: str) -> list[tuple[str, str]]:
+    """'(float* line, size_t line_values)' as [('line', 'float')]: each backing a pointer to values
+    the caller supplies and their count, in order."""
+    declared = _parameters(declarations)
+    backings = []
+    for (pointer, name), (count, _) in zip(declared[0::2], declared[1::2], strict=True):
+        if not (pointer.endswith("*") and not pointer.startswith("const ") and count == "size_t"):
+            raise CatenaeError(f"catenae_c_manifest: a backing declared as {pointer} {name}, {count}", -1)
+        backings.append((name, pointer[:-1].strip()))
+    return backings
+
+
 def library_path() -> pathlib.Path:
     """The shared target: CATENAE_C_LIBRARY, or this tree's build/capi, built here if missing."""
     named = os.environ.get("CATENAE_C_LIBRARY")
@@ -153,12 +170,15 @@ class Library:
         self.build = self.c.catenae_c_build().decode()
         self.rows = [line.split(" ", 2) for line in self.c.catenae_c_manifest().decode().splitlines() if line]
         self.chains = {}
-        self.controls = {}  # a chain with controls: its controls' names and value types, in order
+        self.controls = {}  # a chain with controls or a key: their names and value types, in order
+        self.keys = {}  # a chain whose stage takes a key: the key's value type and values a frame
+        self.backings = {}  # a chain that holds a backing: each backing's name and value type, in order
         self.junctions = {}
         self.makers = {}
         self.designs = {}
         self.setters = {}
         self.readers = {}
+        self.events = {}
         for kind, name, rest in self.rows:
             if kind == "chain":
                 it, iv, ot, ov = rest.split()
@@ -181,6 +201,17 @@ class Library:
                 it, iv, ot, ov, declarations = rest.split(" ", 4)
                 self.chains[name] = (it, int(iv), ot, int(ov))
                 self.controls[name] = _controls(declarations)
+            elif kind == "keyed":
+                it, iv, ot, ov, kt, kv, declarations = rest.split(" ", 6)
+                self.chains[name] = (it, int(iv), ot, int(ov))
+                self.keys[name] = (kt, int(kv))
+                self.controls[name] = _controls(declarations)  # the key first, as `key`
+            elif kind == "backed":
+                it, iv, ot, ov, declarations = rest.split(" ", 4)
+                self.chains[name] = (it, int(iv), ot, int(ov))
+                self.backings[name] = _backings(declarations)
+            elif kind == "event":
+                self.events.setdefault(name, []).append(rest)
             else:
                 raise CatenaeError(f"catenae_c_manifest: a line of kind {kind!r}", -1)
         # The battery's host setting: subnormal results flushed where the build says so.
@@ -203,7 +234,7 @@ class Library:
 
 
 class _Entry:
-    """What a chain and a junction share: their storage, makers, setters and readers."""
+    """What a chain and a junction share: their storage, makers, setters, readers and events."""
 
     def __init__(self, lib: Library, name: str):
         self.lib = lib
@@ -214,6 +245,7 @@ class _Entry:
         self.configuration = _aligned(layout.configuration_size, layout.configuration_align)
         self.state = _aligned(layout.state_size, layout.state_align)
         self.tables = []  # the tables configurations view, kept alive as long as the entry
+        self.lines = {}  # the backings the state views, by name, kept alive until the next reset
         self._check("configuration_copy", self.call("configuration_copy", *self._storage(self.configuration)))
         self.reset()
 
@@ -233,9 +265,40 @@ class _Entry:
     def _cs(self):
         return (*self._storage(self.configuration), *self._storage(self.state))
 
-    def reset(self) -> None:
-        """init: the configuration resets the state (D49)."""
-        self._check("init", self.call("init", *self._cs()))
+    def backing_sizes(self) -> list[int]:
+        """Each backing's values for this configuration, in order."""
+        declared = self.lib.backings.get(self.name, [])
+        sizes = (ctypes.c_size_t * max(len(declared), 1))()
+        self._check(
+            "backing_sizes",
+            self.call("backing_sizes", *self._storage(self.configuration), sizes, ctypes.c_size_t(len(declared))),
+        )
+        return [sizes[i] for i in range(len(declared))]
+
+    def reset(self, **given: np.ndarray) -> None:
+        """init: the configuration resets the state (D49); a chain that holds a backing over the
+        caller's array for each backing it names, of the backing's value type, and new storage of
+        each backing's size for the rest, which this entry keeps until the next reset."""
+        declared = self.lib.backings.get(self.name)
+        if declared is None:
+            if given:
+                raise TypeError(f"{self.name} holds no backing")
+            self._check("init", self.call("init", *self._cs()))
+            return
+        unknown = set(given) - {name for name, _ in declared}
+        if unknown:
+            raise TypeError(f"{self.name} has no backing {', '.join(sorted(unknown))}")
+        lines = {}
+        for (name, vt), size in zip(declared, self.backing_sizes(), strict=True):
+            line = given.get(name)
+            if line is None:
+                line = np.zeros(size, dtype=TYPES[vt][1])
+            elif line.dtype != TYPES[vt][1] or not line.flags.c_contiguous:
+                raise TypeError(f"{self.name}'s {name} takes a contiguous array of {np.dtype(TYPES[vt][1])}")
+            lines[name] = line
+        extra = [a for name, _ in declared for a in (_pointer(lines[name]), ctypes.c_size_t(lines[name].size))]
+        self._check("init", self.call("init", *self._cs(), *extra))
+        self.lines = lines
 
     def make(self, *args, maker: str = "make") -> str:
         """A configuration made from numbers in place of this one: "ok", or the design's reason."""
@@ -270,6 +333,12 @@ class _Entry:
         """A parameter, between calls."""
         vt = self.lib.setters[self.name][parameter]
         self._check(f"set_{parameter}", self.call(f"set_{parameter}", *self._storage(self.configuration), TYPES[vt][0](value)))
+
+    def send(self, event: str) -> None:
+        """An event, between calls: it acts on the state from the next frame its stage runs."""
+        if event not in self.lib.events.get(self.name, []):
+            raise TypeError(f"{self.name} takes the events {self.lib.events.get(self.name, [])}, given {event!r}")
+        self._check(event, self.call(event, *self._cs()))
 
     def read(self, reader: str) -> np.ndarray:
         """`count` values of the entry's state, as its reader gives them."""
@@ -324,7 +393,8 @@ class Chain(_Entry):
     def process(self, frames, block: int | None = None, **controls) -> np.ndarray:
         """The chain over `frames` (frames x in values, or one value a frame), in calls of
         `block` frames (one call when None), its output as frames x out values. A chain with
-        controls is given each by its name, one value a frame."""
+        controls is given each by its name, one value a frame; a chain whose stage takes a key
+        is given it as `key`, frames x its values a frame."""
         x = np.asarray(frames, dtype=TYPES[self.in_type][1]).reshape(-1, self.in_values)
         if block is None:
             return self.call_once(x, **controls)

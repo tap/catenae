@@ -11,16 +11,19 @@
 /// writing the feeds; scales them by the canceller's howl guard's bus gain, where it has one; mixes
 /// in the aux channels by the design's `mix_design`; and writes the feeds out and into the ring. It
 /// is frame-synchronous, a FIFO primed with B - 1 frames of silence, as `steady` makes a
-/// segmented stage. Its design's `closed` opens the loop: then the canceller is frozen and bypassed, `Forward`
-/// reading silence as the references, each microphone as its residual and no estimate, and the loop
-/// is `Forward` behind a delay, whose tail it reports; a closed loop runs on its own model of the
-/// room with its microphones silent, so a caller opens it before a flush. `from_spec()` takes the delay in
-/// seconds and writes the loop period, B + d frames and `Forward`'s nominal latency, into the
-/// canceller's design for its guard's detector; `set_design()` writes it again. MuTap's
+/// segmented stage. Its design's `closed` set false opens the loop: then the canceller is frozen
+/// and bypassed, `Forward` reading silence as the references, each microphone as its residual and
+/// no estimate, and the loop is `Forward` behind a delay, whose tail it reports; a closed loop runs
+/// on its own model of the room with its microphones silent, so a caller opens it before a flush.
+/// `from_spec()` takes the delay in seconds and writes the loop period, B + d frames and
+/// `Forward`'s nominal latency, into the canceller's design for its guard's detector;
+/// `set_design()` writes it again. MuTap's
 /// `afc_chain.h`, carried at c6ce7a7 (NOTICE.md), its bus gain after the whole of `Forward`. Several
 /// feeds are several references: shifted alike they are one signal, whose sum the canceller finds and
 /// not each path, and shifted apart they hold less than one feed on music and a held note, the
-/// coupled Kalman core recovering part of it on the held note.
+/// coupled Kalman core recovering part of it on the held note. Each core's feedback preset leaves its
+/// protection against a jump in the near end off, so a talker who pauses into a quiet microphone
+/// throws the loop off under its limit; the Kalman core's transient floor or the NLMS core's gates hold it.
 ///
 /// | Contract   |                                                                                         |
 /// |------------|-----------------------------------------------------------------------------------------|
@@ -39,11 +42,12 @@
 /// | Refuses    | `invalid_argument`: a rate not above 0, a delay not finite or below 0; `out_of_range`:  |
 /// |            | a delay past `MaxDelay`; a table's delay past it, `check::table_rejected`               |
 /// | Formats    | the canceller's, float and double                                                       |
-/// | Limits     | the direct path's alignment, two microphones, a plate, a shift's place, several feeds   |
+/// | Limits     | the direct path's alignment, two microphones, a plate, a shift's place, several feeds,  |
+/// |            | a talker who pauses                                                                     |
 ///
-/// Its requirements, @reqref{CAT-FEEDBACK-LOOP-001} to @reqref{CAT-FEEDBACK-LOOP-022}, are in
+/// Its requirements, @reqref{CAT-FEEDBACK-LOOP-001} to @reqref{CAT-FEEDBACK-LOOP-023}, are in
 /// `requirements/feedback_loop.sdoc`, its limits @reqref{CAT-FEEDBACK-LOOP-009} to
-/// @reqref{CAT-FEEDBACK-LOOP-022}.
+/// @reqref{CAT-FEEDBACK-LOOP-023}.
 //
 // Copyright 2026 Timothy Place
 
@@ -265,7 +269,7 @@ class feedback_loop {
     : m_design(design)
     , m_canceller(canceller)
     , m_forward(forward) {
-        detail::check_always(design.delay <= MaxDelay, check::table_rejected);
+        check_always(design.delay <= MaxDelay, check::table_rejected);
     }
 
     /// The loop of `spec` around `canceller` and `forward`, the loop period written into the
@@ -302,7 +306,7 @@ class feedback_loop {
     /// calls. A delay past `MaxDelay` fails `check::table_rejected`. Opening the loop freezes the
     /// canceller where it is; closing it resumes it there.
     void set_design(const design_type& design) noexcept {
-        detail::check_always(design.delay <= MaxDelay, check::table_rejected);
+        check_always(design.delay <= MaxDelay, check::table_rejected);
         m_design = design;
         write_period();
     }
@@ -383,7 +387,7 @@ class feedback_loop {
                 hop(st, ws);
                 st.count = 0;
             }
-            detail::check_audit(st.held >= n, check::fifo_short);
+            check_audit(st.held >= n, check::fifo_short);
             take(st, out.data() + done * k_refs, n);
             done += n;
         }
@@ -441,7 +445,7 @@ class feedback_loop {
         cancel(st, ws);
         const std::size_t made =
             m_forward.run(st.forward, ws.forward, span<const value_type>(ws.between), span<value_type>(ws.feeds));
-        detail::check_audit(made == k_hop, check::invariant);
+        check_audit(made == k_hop, check::invariant);
         duck(st, ws);
         add_aux(st, ws);
         put(st, ws);
@@ -471,7 +475,7 @@ class feedback_loop {
         if (m_design.closed) {
             const std::size_t made = m_canceller.run(st.canceller, ws.canceller, span<const value_type>(ws.into),
                                                      span<value_type>(ws.between));
-            detail::check_audit(made == k_hop, check::invariant);
+            check_audit(made == k_hop, check::invariant);
             return;
         }
         constexpr std::size_t wide = k_refs + k_mics;
@@ -531,7 +535,7 @@ class feedback_loop {
 
     /// The hop's feeds into the FIFO after the frames it holds, and into the ring.
     static void put(state& st, const workspace& ws) noexcept {
-        detail::check_audit(st.held + k_hop <= k_fifo, check::fifo_over);
+        check_audit(st.held + k_hop <= k_fifo, check::fifo_over);
         std::size_t at = (std::size_t{st.read} + st.held) % k_fifo;
         std::size_t to = st.head;
         for (std::size_t k = 0; k < k_hop; ++k) {
@@ -559,9 +563,9 @@ class feedback_loop {
         st.held = static_cast<std::uint32_t>(st.held - n);
     }
 
-    design_type               m_design;    // the delay, the aux's mix, closed
-    detail::held_t<Canceller> m_canceller; // the canceller
-    detail::held_t<Forward>   m_forward;   // the forward chain
+    design_type       m_design;    // the delay, the aux's mix, closed
+    held_t<Canceller> m_canceller; // the canceller
+    held_t<Forward>   m_forward;   // the forward chain
 };
 
 

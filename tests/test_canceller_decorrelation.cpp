@@ -200,13 +200,14 @@ namespace {
     // +6.00 and -1.50 dB alone (median -1.50), from another host; its code at c6ce7a7 gives here
     // -2.00, -2.50, -1.50, +0.00 and -2.00 (median -2.00), and behind its own shifter +13.50, +14.00,
     // +12.50, +12.50 and +15.50 (median +13.50), the shift less the canceller alone a median of
-    // +15.50 and the Kalman less the naive +27.50 (its comment's +28.50). The claim measured the
-    // canceller alone at MuTap's values to the digit, and behind the library's shifter +14.50,
-    // +12.50, +12.50, +10.50 and +15.00 (median +12.50), the shift less the canceller alone +15.00
-    // and the Kalman less the naive +27.50. The claim's gates are MuTap's: a median ASG under 4 dB
-    // alone and over 9 behind the shift, the shift's median gain over the canceller's alone over 8
-    // and the Kalman's over the naive's over 15. The canary, set 2, gates the same on its one value:
-    // -2.00, +14.50, +16.50 and +29.50.
+    // +15.50 and the Kalman less the naive +27.50 (its comment's +28.50). The claim, its pitch
+    // searched by transform, measures the canceller alone at +3.00, +1.00, -1.00, -2.00 and -2.00
+    // (median -1.00), and behind the library's shifter +14.50, +12.50, +12.50, +10.50 and +15.00
+    // (median +12.50), the shift less the canceller alone +12.50 and the Kalman less the naive
+    // +27.50. The claim's gates are MuTap's: a median ASG under 4 dB alone and over 9 behind the
+    // shift, the shift's median gain over the canceller's alone over 8 and the Kalman's over the
+    // naive's over 15. The canary, set 2, gates the same on its one value: +3.00, +14.50, +11.50 and
+    // +29.50.
     // @relation(CAT-FEEDBACK-LOOP-015, scope=function)
     TEST(canceller_decorrelation, LowLatencyRowShiftRescuesTheHeldNote) {
         const auto          path = cn::reverb_room("cabin");

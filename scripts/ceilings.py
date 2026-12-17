@@ -81,7 +81,9 @@ PROBES = {"version": ["version"], "strip": ["reset", "process"], "strip_object":
           "bridge": ["reset", "up", "down"], "iir_thirdband": ["reset", "process"],
           "svf_float_designer": ["reset", "make", "process"], "svf": ["reset", "post", "process"],
           "octaves": ["reset", "process"], "svf_control": ["reset", "process"],
-          "oscillator": ["reset", "voice", "free"]}
+          "oscillator": ["reset", "voice", "free"], "canceller": ["reset", "make", "process", "process_coupled"],
+          "echo": ["reset", "process"], "feedback": ["reset", "process", "soundcheck"],
+          "key": ["reset", "process"], "delay_line": ["reset", "make", "process"]}
 # A call's root, catenae_probe::probe_<call>, as a mangled name or a call graph's title: anchored,
 # so a static constructor whose name embeds the root's (_GLOBAL__sub_I_...) is not taken for it.
 ROOT = r"(?:^|:)_ZN13catenae_probe\d+probe_{call}E"
@@ -91,7 +93,7 @@ ROOT = r"(?:^|:)_ZN13catenae_probe\d+probe_{call}E"
 UNBOUNDED_STARTUP = {"strip_object": "operator new calls the new-handler through a pointer"}
 # The probe sets that call the compiled core (the rest are header templates alone).
 CALLS_CORE = {"version", "c2", "fft", "fft_set", "fft_fixed", "designers", "designers_fixed", "denoise", "async",
-              "svf_float_designer"}
+              "svf_float_designer", "canceller", "echo", "feedback"}
 # The keys, as the ratchet names them, and their QEMU machines (Arm) or none (Hexagon).
 KEYS = {"m4-softfp": "mps2-an386", "m4f": "mps2-an386", "m33": "mps2-an505", "m55": "mps3-an547",
         "hexagon": None}
@@ -247,9 +249,10 @@ def count_regs(reglist: str) -> tuple[int, int]:
         item = item.strip()
         lo, _, hi = item.partition("-")
         n = int(hi[1:]) - int(lo[1:]) + 1 if hi else 1
-        if lo.startswith("d"):
+        # sb, sl and sp are r9, r10 and r13, core registers; an s with a number is a VFP single.
+        if re.fullmatch(r"d\d+", lo):
             vfp += n
-        elif lo.startswith("s"):
+        elif re.fullmatch(r"s\d+", lo):
             vfp += n / 2
         else:
             core += n
@@ -327,10 +330,13 @@ def runtime_depths(binary: str):
                 f["frame"] += int(m.group(1))
         elif mnem.startswith("blx") and not re.search(r"<", ops):
             f["unbounded"].append(f"{mnem} {ops}")
-        elif re.match(r"^b[a-z]*(\.[wn])?$", mnem) and re.match(r"^[0-9a-f]+ <[^+>]+>$", ops):
-            target = int(ops.split()[0], 16)
-            if target != cur:
-                f["calls"].add(target)
+        elif re.match(r"^b[a-z]*(\.[wn])?$", mnem) and (
+                branch := re.match(r"^([0-9a-f]+) <([^+>]+)(?:\+0x([0-9a-f]+))?>$", ops)):
+            # A branch into another routine's body, as libgcc's __gesf2 takes into __cmpsf2's
+            # after its first instruction, is charged that routine from its start: the bound
+            # only errs high. A branch within the routine is no call.
+            if branch.group(2) != f["name"]:
+                f["calls"].add(int(branch.group(1), 16) - int(branch.group(3) or "0", 16))
     memo, active = {}, set()
 
     def depth(addr):

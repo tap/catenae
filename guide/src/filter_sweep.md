@@ -114,7 +114,7 @@ calls. A design that arrives during a ramp is ramped to from where the filter is
 
 **With no input, no sequence of designs makes it louder.** The battery gives a silent
 filter a new design at every frame for 40,000 frames. The energy in its states grows by
-at most 1.9e-7 of itself in `float`, the rounding of its own arithmetic, and not at all
+at most 1.95e-7 of itself in `float`, the rounding of its own arithmetic, and not at all
 in `double` (CAT-SVF-013).
 
 **Its gain at DC is exact.** Settled on a constant, the form's low-pass node is the

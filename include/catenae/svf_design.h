@@ -55,7 +55,7 @@
 /// | Contraction | `from_spec()` is compiled with it off; `from_table()` derives `a1` under its caller's flags        |
 /// | Limits      | a cascade's other responses; a morph's level between stops; a boost's latency; long tails          |
 ///
-/// Its requirements, @reqref{CAT-SVF-DESIGN-001} to @reqref{CAT-SVF-DESIGN-030}, are in
+/// Its requirements, @reqref{CAT-SVF-DESIGN-001} to @reqref{CAT-SVF-DESIGN-031}, are in
 /// `requirements/svf_design.sdoc`, its limits
 /// @reqref{CAT-SVF-DESIGN-006}, @reqref{CAT-SVF-DESIGN-008}, @reqref{CAT-SVF-DESIGN-016},
 /// @reqref{CAT-SVF-DESIGN-022} and @reqref{CAT-SVF-DESIGN-028}.
@@ -317,7 +317,7 @@ class svf_design {
         for (std::size_t s = 0; s < Sections; ++s) {
             ok = ok && accepted(rows[s], derived[s]);
         }
-        detail::check_always(ok, check::table_rejected);
+        check_always(ok, check::table_rejected);
         return svf_design(rows, derived, numbers, ramp_frames);
     }
 
@@ -343,7 +343,7 @@ class svf_design {
 
     /// A copy with this ramp, at most 2^24 frames: a longer one reaches the handler.
     constexpr svf_design with_ramp_frames(std::uint32_t value) const noexcept {
-        detail::check_always(value <= detail::k_svf_max_ramp_frames, check::table_rejected);
+        check_always(value <= detail::k_svf_max_ramp_frames, check::table_rejected);
         return svf_design(m_rows, m_derived, m_numbers, value);
     }
 

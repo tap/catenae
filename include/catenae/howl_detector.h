@@ -367,7 +367,7 @@ class howl_detector_design {
     /// A design from its numbers, checked: a table that fails does not initialise a constant; at
     /// run time it reaches the handler.
     static constexpr howl_detector_design from_table(const numbers_type& numbers) noexcept {
-        detail::check_always(detail::howl_valid(numbers), check::table_rejected);
+        check_always(detail::howl_valid(numbers), check::table_rejected);
         return howl_detector_design(numbers);
     }
 
@@ -462,7 +462,7 @@ class howl_detector {
 
     /// A detector from a table, checked: its numbers, its hop and its window.
     static constexpr howl_detector from_table(const numbers_type& numbers) noexcept {
-        detail::check_always(numbers.hop == Hop && numbers.slots <= Slots, check::table_rejected);
+        check_always(numbers.hop == Hop && numbers.slots <= Slots, check::table_rejected);
         return howl_detector(design_type::from_table(numbers));
     }
 

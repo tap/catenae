@@ -132,13 +132,13 @@ int main() {
     bool              made    = false;
     const std::size_t reset   = catenae_probe::high_water([] { catenae_probe::probe_reset(); });
     const std::size_t make    = catenae_probe::high_water([&made] { made = catenae_probe::probe_make(16000.0f); });
-    const std::size_t process = catenae_probe::high_water([&] {
-        catenae_probe::probe_process(in, out);
-        catenae_probe::probe_process_coupled(coupled_in, coupled_out);
-    });
+    const std::size_t process = catenae_probe::high_water([&] { catenae_probe::probe_process(in, out); });
+    const std::size_t process_coupled =
+        catenae_probe::high_water([&] { catenae_probe::probe_process_coupled(coupled_in, coupled_out); });
     std::printf("CATENAE_STACK reset %lu\n", static_cast<unsigned long>(reset));
     std::printf("CATENAE_STACK make %lu\n", static_cast<unsigned long>(make));
     std::printf("CATENAE_STACK process %lu\n", static_cast<unsigned long>(process));
+    std::printf("CATENAE_STACK process_coupled %lu\n", static_cast<unsigned long>(process_coupled));
     const std::size_t state     = sizeof(catenae_probe::canceller::state);
     const std::size_t workspace = sizeof(catenae_probe::canceller::workspace);
     const std::size_t design    = sizeof(catenae_probe::canceller::design_type);
@@ -146,7 +146,7 @@ int main() {
     std::printf("CATENAE_SIZEOF workspace %lu\n", static_cast<unsigned long>(workspace));
     std::printf("CATENAE_SIZEOF design %lu\n", static_cast<unsigned long>(design));
     const bool ok = made && reset < catenae_probe::paint_bytes && make < catenae_probe::paint_bytes
-                    && process < catenae_probe::paint_bytes;
+                    && process < catenae_probe::paint_bytes && process_coupled < catenae_probe::paint_bytes;
     std::printf("CATENAE_PROBE_DONE ok=%d\n", ok ? 1 : 0);
 #else
     catenae_probe::probe_reset();

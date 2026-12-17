@@ -46,8 +46,9 @@ namespace {
 
     // The tonal near end with the Kalman core and no adaptation control. MuTap's comment quotes a
     // median of +7.19 dB in double (+5.00 to +11.56) and +7.19 in float (+3.12 to +10.00); its code
-    // at c6ce7a7 gives here, as this test does, the double's and +6.25 in float (+4.06 to +8.44),
-    // against the NLMS core's +7.08 and +8.52 (test_canceller_pem.cpp).
+    // at c6ce7a7 gives here the double's and +6.25 in float (+4.06 to +8.44); this test, its pitch
+    // searched by transform, the double's and +6.25 (+3.44 to +8.44), against the NLMS core's +7.95
+    // and +6.50 (test_canceller_pem.cpp).
     template <typename Sample>
     void pem_adds_stable_gain_on_tonal() {
         using sample             = Sample;
@@ -178,19 +179,24 @@ namespace {
     // What the floor costs: it cannot tell a burst from the loop ringing up, so it holds the
     // re-convergence that buys stable gain on the tonal near end. MuTap's header quotes a cost of
     // about 2 to 6 dB that no test measured; this one measures it at the floor of 8, 6.25 dB, the
-    // median falling from +7.19 to +0.94, and holds it over the header's lower end.
-    // @relation(CAT-CANCELLER-040, scope=function)
+    // median falling from +7.19 to +0.94, and at the floor of 4 the feedback example turns on,
+    // 8.44 dB, to -1.25, and holds each over the header's lower end.
+    // @relation(CAT-CANCELLER-040, CAT-FEEDBACK-LOOP-023, scope=function)
     TEST(canceller_kalman_loop, TransientFloorCostsTonalGain) {
         const auto          path = cn::test_room<double>(true);
         std::vector<double> off;
-        std::vector<double> on;
+        std::vector<double> at_4;
+        std::vector<double> at_8;
         for (unsigned set = 0; set < cn::claim_seed_sets; ++set) {
             off.push_back(cn::asg_of(cn::kalman_pem_dut<double>(), path, set, tonal<double>()));
-            on.push_back(cn::asg_of(cn::kalman_pem_dut<double>(8.0), path, set, tonal<double>()));
+            at_4.push_back(cn::asg_of(cn::kalman_pem_dut<double>(4.0), path, set, tonal<double>()));
+            at_8.push_back(cn::asg_of(cn::kalman_pem_dut<double>(8.0), path, set, tonal<double>()));
         }
         cn::print_values("tonal, kalman, floor off, ASG dB", off);
-        cn::print_values("tonal, kalman, floor 8, ASG dB", on);
-        EXPECT_GT(cn::median(off) - cn::median(on), 2.0);
+        cn::print_values("tonal, kalman, floor 4, ASG dB", at_4);
+        cn::print_values("tonal, kalman, floor 8, ASG dB", at_8);
+        EXPECT_GT(cn::median(off) - cn::median(at_4), 2.0);
+        EXPECT_GT(cn::median(off) - cn::median(at_8), 2.0);
     }
 
 #else // the canary

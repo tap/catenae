@@ -23,12 +23,15 @@
 #include "catenae/biquad.h"
 #include "catenae/chain.h"
 #include "catenae/compressor.h"
+#include "catenae/convert.h"
 #include "catenae/delay.h"
 #include "catenae/detect.h"
 #include "catenae/expander.h"
 #include "catenae/gain.h"
 #include "catenae_test/check_trap.h"
 #include "catenae_test/harness.h"
+#include "detect_support.h"
+#include "ducking.h"
 #include "dynamics_tables.h"
 
 namespace {
@@ -41,49 +44,19 @@ namespace {
     using catenae::expander_spec;
     namespace detect = catenae::detect;
 
-    constexpr double k_pi   = 3.14159265358979323846;
-    constexpr double k_rate = 48000.0;
-
-    template <typename S>
-    using raw = catenae::storage_t<S>;
-
-    /// A filter that changes nothing, in place.
-    template <typename S, std::size_t Ch>
-    struct pass : catenae::one_to_one_immediate {
-        using input_port                    = catenae::port<S, Ch>;
-        using output_port                   = catenae::port<S, Ch>;
-        static constexpr bool is_in_place   = true;
-        static constexpr bool rests_at_zero = true;
-        struct state {};
-        using workspace = catenae::no_workspace;
-
-        std::size_t run(state&, workspace&, catenae::span<const raw<S>> in, catenae::span<raw<S>> out) const noexcept {
-            std::copy(in.begin(), in.end(), out.begin());
-            return in.size() / Ch;
-        }
-    };
-
-    /// A filter that exchanges a frame's first and last channels, not in place: it changes no
-    /// frame's largest magnitude.
-    template <typename S, std::size_t Ch>
-    struct exchange : catenae::one_to_one_immediate {
-        using input_port                    = catenae::port<S, Ch>;
-        using output_port                   = catenae::port<S, Ch>;
-        static constexpr bool is_in_place   = false;
-        static constexpr bool rests_at_zero = true;
-        struct state {};
-        using workspace = catenae::no_workspace;
-
-        std::size_t run(state&, workspace&, catenae::span<const raw<S>> in, catenae::span<raw<S>> out) const noexcept {
-            const std::size_t frames = in.size() / Ch;
-            for (std::size_t f = 0; f < frames; ++f) {
-                for (std::size_t c = 0; c < Ch; ++c) {
-                    out[f * Ch + c] = in[f * Ch + (Ch - 1 - c)];
-                }
-            }
-            return frames;
-        }
-    };
+    using detect_test::deesser_spec;
+    using detect_test::detected_t;
+    using detect_test::exchange;
+    using detect_test::gate_spec;
+    using detect_test::in_format;
+    using detect_test::in_full_scales;
+    using detect_test::k_pi;
+    using detect_test::k_rate;
+    using detect_test::pass;
+    using detect_test::programme;
+    using detect_test::raw;
+    using detect_test::reductions;
+    using detect_test::run_over;
 
     /// A filter that holds a view, as a long FIR's design does.
     struct viewing : pass<float, 2> {};
@@ -92,117 +65,12 @@ namespace {
 
 
 template <>
-struct catenae::is_stage<pass<float, 2>> : std::true_type {};
-template <>
-struct catenae::is_stage<pass<double, 2>> : std::true_type {};
-template <>
-struct catenae::is_stage<pass<catenae::q4_27, 2>> : std::true_type {};
-template <>
-struct catenae::is_stage<pass<catenae::q4_27, 1>> : std::true_type {};
-template <>
-struct catenae::is_stage<exchange<float, 2>> : std::true_type {};
-template <>
-struct catenae::is_stage<exchange<double, 2>> : std::true_type {};
-template <>
-struct catenae::is_stage<exchange<catenae::q4_27, 2>> : std::true_type {};
-template <>
 struct catenae::is_stage<viewing> : std::true_type {};
 template <>
 struct catenae::holds_view<viewing> : std::true_type {};
 
 
 namespace {
-
-    /// What a filter runs over: the sample where it floats, Q4.27 in fixed point.
-    template <typename S>
-    using detected_t = std::conditional_t<catenae::format_traits<S>::is_fixed_point, catenae::q4_27, S>;
-
-    /// v (full scale 1) in S, rounded and saturated.
-    template <typename S>
-    raw<S> in_format(double v) {
-        if constexpr (catenae::format_traits<S>::is_fixed_point) {
-            const double scale = std::ldexp(1.0, catenae::format_traits<S>::fraction_bits);
-            const double lo    = static_cast<double>(std::numeric_limits<raw<S>>::min());
-            const double hi    = static_cast<double>(std::numeric_limits<raw<S>>::max());
-            return static_cast<raw<S>>(std::min(hi, std::max(lo, std::round(v * scale))));
-        }
-        else {
-            return static_cast<raw<S>>(v);
-        }
-    }
-
-    /// x in full scales.
-    template <typename S>
-    double in_full_scales(raw<S> x) {
-        if constexpr (catenae::format_traits<S>::is_fixed_point) {
-            return std::ldexp(static_cast<double>(x), -catenae::format_traits<S>::fraction_bits);
-        }
-        else {
-            return static_cast<double>(x);
-        }
-    }
-
-    /// A stereo programme: bursts of noise at falling and rising levels, the channels unlike, with
-    /// the format's most negative word and its largest among them.
-    template <typename S>
-    std::vector<raw<S>> programme(std::size_t frames, std::uint32_t seed) {
-        std::mt19937                           gen(seed);
-        std::uniform_real_distribution<double> u(-1.0, 1.0);
-        const double                           levels[] = {-6.0, -40.0, -18.0, -70.0, -3.0, -30.0, -110.0, -12.0};
-        std::vector<raw<S>>                    x(frames * 2);
-        for (std::size_t f = 0; f < frames; ++f) {
-            const double a = std::pow(10.0, levels[(f / 700) % 8] / 20.0);
-            x[2 * f]       = in_format<S>(a * u(gen));
-            x[2 * f + 1]   = in_format<S>(0.5 * a * u(gen));
-        }
-        x[2 * 333]     = std::numeric_limits<raw<S>>::lowest();
-        x[2 * 334 + 1] = std::numeric_limits<raw<S>>::max();
-        return x;
-    }
-
-    /// `stage` from reset over `x`, `Ch` channels, in calls of the sizes `seed` draws, in place or not.
-    template <typename Stage, typename V>
-    std::vector<V> run_over(const Stage& stage, const std::vector<V>& x, std::size_t ch, std::uint32_t seed,
-                            bool in_place = false) {
-        using traits = catenae::stage_traits<Stage>;
-        auto st      = std::make_unique<typename traits::state>();
-        auto ws      = std::make_unique<typename traits::workspace>();
-        traits::reset(stage, *st);
-        std::vector<V> y  = in_place ? x : std::vector<V>(x.size(), V{});
-        std::size_t    at = 0;
-        for (const std::size_t n : catenae_test::splits(x.size() / ch, 211, seed)) {
-            const V* from = (in_place ? y.data() : x.data()) + at * ch;
-            static_cast<void>(stage.run(*st, *ws, catenae::span<const V>(from, n * ch),
-                                        catenae::span<V>(y.data() + at * ch, n * ch)));
-            at += n;
-        }
-        return y;
-    }
-
-    /// The reductions a stage's detector holds after each frame, from reset, a frame a call.
-    template <typename Stage, typename V>
-    std::vector<double> reductions(const Stage& stage, const std::vector<V>& x, std::size_t ch) {
-        using traits = catenae::stage_traits<Stage>;
-        auto st      = std::make_unique<typename traits::state>();
-        auto ws      = std::make_unique<typename traits::workspace>();
-        traits::reset(stage, *st);
-        std::vector<V>      y(ch);
-        std::vector<double> r;
-        for (std::size_t f = 0; f < x.size() / ch; ++f) {
-            static_cast<void>(
-                stage.run(*st, *ws, catenae::span<const V>(x.data() + f * ch, ch), catenae::span<V>(y.data(), ch)));
-            r.push_back(static_cast<double>(st->reduced));
-        }
-        return r;
-    }
-
-    compressor_spec deesser_spec() {
-        return compressor_spec{-30.0, 4.0, 6.0, 48.0, 2400.0, 0.0};
-    }
-
-    expander_spec gate_spec() {
-        return expander_spec{-45.0, 3.0, 6.0, 40.0, 24.0, 480u, 2400.0};
-    }
 
     template <typename T>
     class detect_formats : public ::testing::Test {};
@@ -527,7 +395,7 @@ namespace {
         // The copy is convert's bits.
         for (const std::int32_t x : {0, 7, 8, -8, -9, 1000003, -1000003, 2147483647, -2147483647 - 1}) {
             EXPECT_EQ(catenae::detail::detect_copy<catenae::q31>(x),
-                      (catenae::detail::converter<catenae::q31, catenae::q4_27>{}(x)));
+                      (catenae::convert<catenae::q31, catenae::q4_27, 1>::value(x)));
         }
         // Through the stage: a filter that changes nothing moves q31's output, and the detector
         // stays within the bound's reduction wherever the level is at or above -100 dBFS.
@@ -656,6 +524,29 @@ namespace {
             run_over(example::deesser_t::from_spec(spec, catenae::biquad<float, 2>(example::deesser_highpass)).value(),
                      xf, 2, 3)));
     }
+
+    // @relation(CAT-COMPRESSOR-013, scope=function)
+    TEST(detect, TheDucksTableIsWhatFromSpecGives) {
+        // examples/ducking.h's duck: from from_spec() on the hosted Linux leg, bit for bit; within a
+        // float ulp wherever another libm rounds the double design otherwise.
+        const compressor_spec spec{-40.0, 8.0, 6.0, 480.0, 14400.0, 0.0};
+        const auto            c = compressor_design<float>::from_spec(spec);
+        ASSERT_TRUE(c.has_value());
+        const auto& ct = example::duck_design.numbers();
+        const auto& cm = c->numbers();
+        for (const auto& [table, made] : {std::pair<float, float>{ct.threshold, cm.threshold},
+                                          {ct.half_knee, cm.half_knee},
+                                          {ct.above, cm.above},
+                                          {ct.knee_scale, cm.knee_scale},
+                                          {ct.makeup, cm.makeup},
+                                          {ct.attack, cm.attack},
+                                          {ct.attack_complement, cm.attack_complement},
+                                          {ct.release, cm.release},
+                                          {ct.release_complement, cm.release_complement}}) {
+            EXPECT_TRUE(within_ulps(made, table, 1)) << table << " " << made;
+        }
+    }
+
 
     template <typename T>
     class detect_agc_formats : public ::testing::Test {};

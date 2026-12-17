@@ -150,9 +150,10 @@ the example's four chains, a tone in `float` and `double` and white noise), the 
 (`notebooks/test_signals.ipynb`) measures the page's numbers and draws its figure, the clip's tilt,
 and the ratchet has five rows (`tone_f32`, `noise_f32`, `pink_noise_f32`, `pilot_f32` and
 `callmax_design_pink_noise`, `bench/icount/generators_main.cpp`), the probe set `generators` and
-`link_gate.GeneratorsImageHasNoSoftwareDouble`, Bench run 47980779055's. What CG leaves open is
-the maintainer's: T5, the one decision of the trial's that neither D61 nor D62 made (D62 closed
-T8 and decided T14, the two helpers public in a change of their own).
+`link_gate.GeneratorsImageHasNoSoftwareDouble`, Bench run 47980779055's. T5, the one decision of
+the trial's that neither D61 nor D62 made (D62 closed T8 and decided T14, the two helpers public
+in a change of their own), is decided too: D67, *Storage the caller supplies*, numbered when it
+lands, its work the milestone CL, below.
 
 **CT**, recursive stages by 3 (D57, the maintainer's choices of 2026-12-04, numbered after the
 ramped biquad's D56 reached main first), follows CG: a
@@ -458,8 +459,132 @@ with the same bits. Its battery is an image of its own, `catenae_tests_detect` (
 its limits), with eleven compile-fail cases (`detect_*`, `control_in_detect_filter`); its
 requirements `requirements/detect.sdoc` and rows in the three stages'; the ratchet's de-esser
 (`deesser_f32`, `deesser_q31`) runs `examples/dynamics_tables.h`'s tables.
-**CX**, adaptive cancellation (D66, accepted 2026-12-10, numbered when it lands; it was proposed
-as D60 and its milestone as CC, and then as D62 and as D65, and each went first to other work), carries
+Its second part is written too: the key's port. A stage declares `key_port`, a `port<S, K>`
+interleaved in its input's storage, and the traits fold it first into the list they publish as
+`control_at<Stage, keyed<port<S, K>>>` (`port.h`); `has_key` says whether a stage takes one and
+`has_controls` whether it takes a control besides, and its `run` takes the key after `out` and
+before the controls. The chain takes `key<Stage>(values)` among the controls, its refusals asked
+after the controls' and printed in a key's words, its length checked at the boundary
+(`check::key_length`, code 11), handed on a chunk at a time and through `steady`; a flush runs a
+keyed stage held, its key silent. `parallel`, `planar_section`, `agc`'s weighting, `feeding`,
+`fed_by`, a detector's filter and a generator refuse one. Its battery is `tests/test_key.cpp` in
+`catenae_tests_control`, over `tests/fixtures/catenae_fixtures/keyed.h`, with 26 compile-fail cases
+(`key_*`, over `cf_key.h`); its requirements are CAT-CONTROL-012 to 016 and CAT-PORT-005, and
+`docs/contracts/control.md` has its section.
+Its third part is written too: the keyed stages. `compressor`, `expander` and `agc` take
+`detect::key<K>` and `detect::key<K, F>` in every format each has: the stage declares `key_port`,
+`port<S, K>`, its level the key's or a filter's copy of it, and given its input as its key it is
+the stage it was, bit for bit; held, in a flush, its key is silence, a filter fed zeros (from a
+chunk of the stage's own in the workspace where the filter does not run in place); a keyed
+leveler's design is `agc_design<S, K>`; and the expander copies its input open and at rest (K34).
+Its battery is `tests/test_keyed_dynamics.cpp` in `catenae_tests_detect`, over
+`tests/detect_support.h`, which `test_detect.cpp` shares, with four compile-fail cases
+(`detect_key_*`, `agc_key_*`); its requirements CAT-DETECT-007 and 008, CAT-COMPRESSOR-013 to 016,
+CAT-EXPANDER-013 to 016 and CAT-AGC-068 to 070; the ratchet's rows the keyed compressor, expander
+and leveler in `float` and q31, the compressor in q15, the unkeyed `expander_q31` and the strip
+with its compressor keyed (`dynamics_main.cpp`, `agc_main.cpp`), their baselines Bench run
+49009343411's.
+Its fourth part is written too: the harness and the pages. `examples/ducking.h` and `.cpp`, a
+voice-over: the voice, its rumble cut, de-essed (`detect::input<biquad<float, 1>>`) and held under
+a ceiling 48 frames ahead, is the mono key of a compressor on the stereo music, which a
+`delay<float, 2, 48>` aligns with it (`latency_before<T>()` says so; the design spoke of a
+high-pass, whose delay is a fraction of a frame), the duck's design a table that `test_detect.cpp`
+checks against `from_spec()`; `examples/leveling.h`'s programme leveler in the `detect` form (K37).
+The C ABI has an eighth kind of row, `Y`, a chain whose stage takes a key, its values and their
+count after `written` and then each control (status 11, `CATENAE_C_KEY_LENGTH`), and its section
+`capi/ducking.cpp`; the notebook `notebooks/ducking.ipynb` draws the duck against the voice and the
+de-esser with its filter and without; the guide's page, A key, follows A filter an LFO sweeps
+(K29), and the Leveling page says the `detect` form. The probe set `key` with
+`link_gate.KeyImageHasNoSoftwareDouble`, its ceilings Bench run 49667298123's.
+The MIDI queue, which carries Universal MIDI Packets from a UART or any other source to the
+thread that runs a chain, each applied at an exact frame, is designed in `docs/design/midi.md`:
+the maintainer's M1 to M21 of 2026-12-16, over a throwaway sketch (`docs/sketches/midi/`: the
+queue, the frame clock, the parser, the translation into the MIDI 2.0 protocol and the helper
+`play`, their checks, a mutation runner, the counts on four cores and a UART's receive interrupt
+under QEMU). It was audited the same day (`docs/audits/2026-12-16-midi-design.md`, 12 major
+findings among 50; the lead's checks are `docs/sketches/midi/audit/`, over the sketch as audited),
+he took the record's eight choices as recommended (M22 to M29), and the design and its sketch are
+revised by them (`docs/audits/2026-12-16-midi-design-response.md`). He decided it the same day:
+it is D69, *The MIDI queue*, numbered when it lands (D66 to D68 are main's),
+its four pull requests in CC's row after the key's, the queue first.
+Its first part is written: the queue. `queue<T, Capacity>` (`catenae/queue.h`) carries every item,
+in order, from one thread to one other, a push into a full queue dropping its item and counting it;
+it is a configuration, empty, and a state, a ring and three 32-bit words empty when all zero, its
+item trivially copyable and trivially default constructible and holding no view, its capacity a
+power of two at most 2^31. Its contract page is `docs/contracts/queue.md` (`PLAN.md` 6.5), its
+requirements `requirements/queue.sdoc` (CAT-QUEUE-003 its memory orders, Lamport's argument); its
+battery an image of its own, `catenae_tests_midi` (`tests/test_queue.cpp`, a million items between
+two threads, each weakened order caught by the thread sanitizer), with the timer interrupt's
+bare-metal test pushing into one too and four compile-fail cases (`queue_*`); its ratchet row
+`queue_push_take` (`bench/icount/queue_main.cpp`). The rule reads "a junction, a mailbox, or a
+queue" until the frame clock's part adds "and its frame clock".
+**CL**, storage the caller supplies (D67, decided on 2026-12-16), answers T5: a *backing*, storage the
+caller supplies for one state, which the state views, bound at the chain's reset by
+`backing<Stage>(values)`, and its first user `delay_line<S, Ch, Read>`, a delay whose time and
+longest time are numbers of its design, its read truncated, linear or Hermite, a change of time a
+crossfade of two reads. Its design is `docs/design/caller_storage.md` (the maintainer's M1 to
+M25), over a throwaway sketch (`docs/sketches/caller_storage/`: the stage, a patch of the contract
+through the library's chain, and their counts on five keys); it was audited the same day
+(`docs/audits/2026-12-16-caller-storage-design.md`, 10 major findings among 63; the lead's
+checks are `docs/sketches/caller_storage/audit/`), the maintainer took the record's nine choices
+as recommended (M17 to M25), and the design and its sketch are revised by them
+(`docs/audits/2026-12-16-caller-storage-design-response.md`). Its four pull requests are in CL's
+row, the contract first.
+Its first part is written: the contract. A stage declares `backing_value`, `backing_size()` and
+`reset(state&, span<backing_value>)`, and neither `reset(state&)` nor `rests_at_zero`; the traits
+publish `backings` (`backing_list<backing_at<Stage, Value>...>`), `has_backing` and
+`owns_backing` (`stage_traits.h`), and `stage_traits<T>::reset` refuses such a stage. A chain that
+holds one is reset only with each, `reset(state, backing<Stage>(values)...)` in any order, nine
+refusals each printing alone, its length checked at the boundary (`check::backing_length`, code
+12); at the audit level its state records each backing's size and place, every call and flush
+checks the sizes against the designs (`check::backing_changed`, code 73), and the reset and the
+entries refuse a backing over another, the state or a call's buffers (`check::buffers_overlap`)
+(`chain.h`). `named`, `steady` and `parallel` carry one, each with `backing_sizes()` and a
+trusted `reset_backings`; `planar_section`, `oversample`, `agc`'s weighting, a detector's filter,
+`feeding`, `fed_by` and a generator refuse one. The generic harness's driver gives each backing
+the test's byte, and is no longer copied. Its battery is `tests/test_backing.cpp` in
+`catenae_tests_control`, over `tests/fixtures/catenae_fixtures/backed.h` (a delay of whole
+frames, and its twin whose reset leaves its line as it was), with 25 compile-fail cases
+(`backing_*`, `generator_backing`, over `cf_backing.h`); its requirements are CAT-STAGE-025 and
+026 and CAT-CHAIN-025 to 031, and the stage and chain contract pages have their sections.
+Its second part is written too: `delay_line<S, Ch, Read>` in `float` and `double`
+(`catenae/delay_line.h`), its design `delay_line_design<S, Read>` made in the stage's own type
+from a `delay_line_spec<S>` in frames, constant or at run time; its reads truncated, linear or
+Hermite (Keys' cubic at a = -1/2), each a fixed filter of 1, 2 or 4 weights, and a change of time
+a linear fade, a third read against the held blend, a fourth design waiting for the third fade's
+frame. Its battery is an image of its own, `catenae_tests_delay_line` (`tests/test_delay_line.cpp`
+and `test_delay_line_limits.cpp`, over `tests/delay_line_support.h`: a model in long double over
+the whole input and no ring, Keys' kernel factored so that it holds where long double is double);
+its requirements `requirements/delay_line.sdoc`, CAT-DELAY-LINE-001 to 023, its limits 014 to 023;
+the ratchet's eight rows `bench/icount/delay_line_main.cpp`'s, the probe set `delay_line` with
+`link_gate.DelayLineImageHasNoSoftwareDouble`, their baselines and ceilings to be copied from the
+first Bench run that measures them. US 5,781,461, the prior art the design's section 11 named,
+ended in 2016 at the latest (the design's 2.2).
+Its third part is written too: the pages. `examples/slapback.h` and `.cpp`, a slapback in a dry
+and wet pair (a `mix` to four channels, `parallel` by the caller of the dry `gain` and the delay,
+a `mix` to two) whose design a host makes in milliseconds at a rate it learns at run time, its
+line two seconds at that rate, sized from `backing_sizes()` and bound at the reset. The C ABI has
+a ninth kind of row, `B`, a chain that holds a backing, its `_init` taking each backing's values
+and their count after the state (status 12, `CATENAE_C_BACKING_LENGTH`) and `_backing_sizes`
+writing each size, and its section `capi/slapback.cpp`, the slapback and the delay alone in each
+read made from frames (CAT-CAPI-009); the bridge's `reset` takes the caller's own array for a
+backing. The notebook `notebooks/slapback.ipynb` measures the reads' responses and the fade's comb
+on the stage; the guide's page, A line the caller owns, follows Ducking and de-essing.
+**CD**, a feedback delay (D68, decided on 2026-12-16), follows CL: `feedback_delay<S, Ch, Read,
+Loop, Chunk, Control>`, a delay whose line is a backing, whose repeats return through a stage the
+caller names (its default `dc_blocker`), and whose read point glides to a new time, so the pitch
+bends as a tape loop's does; its time at signal rate a control of a fifth unit, `unit::frames`
+(Q23.8, `q23_8`, in fixed point). *Echo* is the example's word: the tape-loop echo built from it.
+Its design is `docs/design/feedback_delay.md` (the maintainer's E1 to E24), over a throwaway
+sketch (`docs/sketches/echo/`: the stage, its measurements and its counts on five keys); it was
+audited the same day (`docs/audits/2026-12-16-echo-design.md`, 9 major findings among 43; the
+lead's program is `docs/sketches/echo/audit/`), the maintainer made the record's seven choices
+(E17 to E23, six as recommended, E21 the maintainer's own), the design and its sketch are revised
+by them (`docs/audits/2026-12-16-echo-design-response.md`), and E24 named the stage. Its three
+pull requests are in CD's row, the stage in `float` and `double` first, with which `trial/` goes.
+**CX**, adaptive cancellation (D70, accepted 2026-12-10, numbered when it lands; it was proposed
+as D60 and its milestone as CC, and then as D62, as D65, as D66 and as D67, and each went first to other work, and
+D68 and D69 are taken or claimed by others), carries
 MuTap's echo and feedback cancellers at `c6ce7a7`, redesigned so they compose as stages:
 `canceller<S, Refs, Mics, Block, Partitions, Core, Prewhitening, Guard, ShadowPartitions>`, a
 partitioned-block frequency-domain adaptive filter with its update rule, prewhitening and howl
@@ -573,7 +698,7 @@ the record's seven choices as recommended (J9 to J15), and the design and its sk
 them (`docs/audits/2026-12-16-joint-update-design-response.md`). He decided it the same day: a core
 of its own, `coupled_kalman`, Kalman's covariance coupled between two references in each bin and
 partition, its covariance clamped to its bound and its innovation's power held to its floor on the
-audio path, a guard and three references refused, built in 12.6's second part, which amends D66; the
+audio path, a guard and three references refused, built in 12.6's second part, which amends D70; the
 NLMS core's counterpart designed and not built (J8); and O6, the echo side's stereo far end,
 decided in 12.8 over it. Malik and Enzner's letter, the form's origin, could not be reached, and by
 his J16 of the same day the form stands on Zhu et al.'s account, which writes it out. 12.6's second
@@ -592,9 +717,9 @@ Its seventh is written too: `residual_suppressor<S, Refs, Mics, Hop, AnalysisBlo
 (`catenae/residual_suppressor.h`, `catenae/residual_suppressor_design.h`, the kernel
 `catenae/detail/suppressor_kernel.h`, `src/residual_suppressor.cpp`, the designer
 `src/residual_suppressor_design.cpp`), MuTap's postfilter as a segmented stage behind the canceller,
-its receive guard latched on its own explained ratio, its windows MuTap's symmetric Hann, which the
-table generator writes into `src/suppressor_windows.cpp` (`tablegen.SuppressorWindowsAreTheGeneratorsOutput`);
-MuTap's `postfilter` and `aec_chain` lines are matched bit for bit. Its battery is an image of its own,
+its receive guard latched on its own explained ratio; MuTap's `postfilter` and `aec_chain` lines were matched
+bit for bit, and since 12.8 its window is catenae's periodic Hann and its fill `noise`'s draw, the two lines
+pins of its own. Its battery is an image of its own,
 `catenae_tests_suppressor`, with MuTap's chain rows (`tests/test_suppressor_chain.cpp`) and its ITU and
 G.168-adapted suites carried over `tests/support/cancellers/itu_signals.h`, `itu_levels.h` and
 `itu_chain.h`, each row a canary there at 16 kHz and a claim in `catenae_tests_echo_claims` at 48 and
@@ -609,6 +734,43 @@ figures beside what MuTap's code prints on the same host (`docs/sketches/cancell
 In `float` at 16 kHz the designers' ratio of the hops is 3.0000002, so by the maintainer's V of 2026-12-15,
 a change of its own after 12.7, a `float` count whose quotient lies within 64 units in its last place
 below a whole number is that number, and the counts are MuTap's preset's (`preset_numbers.sh`).
+Of its ninth, the explorations (the design's 12.8), the pitch search by transform is written: a window's
+cross terms at every lag are the autocorrelation of its residual, one real transform of the window padded
+past the longest lag (`detail/pitch_search.h`, `src/prewhitening.cpp`), MuTap's direct sums the battery's
+oracle (`tests/support/cancellers/direct_pitch.h`), the two agreeing on MuTap's criteria for the change
+(CAT-PREWHITENING-KERNEL-006) and the search 8.15 times cheaper on the M33. MuTap's `pem_afc` line is a pin
+of its own since, and the loop's figures moved by its bisection's steps, both ways, paired over the same
+seeds by `docs/sketches/cancellers/pitch/paired.py`; by the maintainer's choice of 2026-12-16 four of 7.7's
+gates are restated at what the battery prints, and the requirements carry the transform's figures where
+12.3 to 12.6 give the direct search's.
+The echo side's stereo far end is built too, over the coupled core (O6, by J3): `half_wave_decorrelator<S, Ch>`
+(`catenae/half_wave_decorrelator.h`), Benesty, Morgan and Sondhi's half-wave nonlinearity as a stage of no memory
+in `float` and `double`, the positive half on its even channels and the negative on its odd, put before the
+loudspeakers, through which the coupled core finds a stereo far end's paths (CAT-CANCELLER-065); its audibility
+measured by Johnston's masking model (`tests/support/catenae_test/masking.h`, CAT-HALF-WAVE-DECORRELATOR-004), a
+coder's threshold and not a listening test. Its battery is `tests/test_half_wave_decorrelator.cpp` in
+`catenae_tests_canceller`, with one compile-fail case (`half_wave_decorrelator_format`); its requirements
+`requirements/half_wave_decorrelator.sdoc`.
+And the subband measurement is recorded, a sketch (`docs/sketches/cancellers/subband/`, its `run.sh`): per bin of one
+STFT at the library's hop a Kalman canceller of a few taps and the suppressor's rule, measured against the library's
+chain; it decides nothing, the evidence for or against an STFT-domain stage the maintainer may want. With it the
+ninth is written.
+Its tenth is written too: the harness and the pages. The ratchet's 17 scenarios are
+`bench/icount/cancellers_main.cpp`'s, their baselines Bench run 49956456973's (MuTap's claims 125 to 127 measured
+again on catenae's keys, in `bench/README.md`, "The cancellers"); the probe sets `canceller`, `echo` and `feedback`,
+with `link_gate.CancellerImageHasNoSoftwareDouble`, `EchoImageHasNoSoftwareDouble` and
+`FeedbackImageHasNoSoftwareDouble`, their ceilings Bench run 49963432980's and the echo set's on the Arm keys 50046575045's, the canceller's call by the coupled core
+a figure of its own; `bench.yml` gives a key 90 minutes. `examples/echo.h` and `.cpp` are a call at 16 kHz through
+the canceller and the suppressor behind it, and `examples/feedback.h` and `.cpp` the guarded loop at 48 kHz, a
+soundcheck's thresholds written back into the guard, the Kalman core's transient floor on (by the maintainer's
+choice of 2026-12-17 the feedback presets stay MuTap's, which a talker who pauses throws off,
+CAT-FEEDBACK-LOOP-023). The C ABI has a tenth kind of row, `E(name, event)`, an event sent to an entry's state
+between calls, and its sections `capi/echo.cpp` and `capi/feedback.cpp`; the notebooks `notebooks/echo.ipynb` and
+`notebooks/feedback.ipynb` are MuTap's `itu_compliance` and `afc_demo` written again over the C ABI and measured
+again in `float`; and the guide's pages Echo and Feedback follow The transform domain. The design's 12.9 compares
+each notebook's figures with MuTap's and records what the pages found, among it the example's shadow rescue lifting
+once in a room that never changes (`docs/sketches/cancellers/rescue/`). MuTap's retirement is the maintainer's
+decision, the design's section 13.
 The three numbers of the design's 11.5 were measured on 2026-12-10 (MuTap's `pem_afc` `double`
 line on the M33 bisected to libgcc's soft-float subtraction, which misrounds at an exponent
 difference of 33; MuTap's battery on the hosted runner, 3,818 s serially; its bare-metal selection
@@ -871,6 +1033,103 @@ built as they are elsewhere, every workload prints the checksum it printed with 
 `hexagon` records, with the guide's Hexagon rows, are Bench run 47820068078's, the fixed-point
 state-variable filter's, which reached main beside it, Bench run 47861319082's, and the
 leveler's in fixed point Bench run 47907675227's.
+**CB**, the dynamics' breakout (D66, the maintainer's choices of 2026-12-16), is under way:
+`compressor`, `limiter`, `expander` and `agc`, with `detect` and everything of theirs, move to
+`tap/catedyn`, a library of its own in namespace `catedyn::`, started fresh, its `NOTICE.md` naming
+the commit of catenae each file came from. A spike found the stages reaching for twelve names of
+`catenae::detail`, and its first part makes them public here, the seam: `check_always` and
+`check_audit` are `catenae::`'s (`check.h`, CAT-CHECK-007), so library code writes them
+unqualified; the shifts are `catenae/shift.h`, `catenae::shift_left` and `shift_right` (the choice
+of 2026-12-03 that kept them in `detail` is replaced); the integer log domain is
+`catenae/log_domain.h` (`log2_q7_24`, `exp2_q4_27`, `exp2_q31`, `apply_q4_27`, `leading_zeros`, and
+its ones `one_q7_24` and `one_q4_27`, which were `k_log_one` and `k_gain_one`; its polynomials and
+Horner step stay in `detail`, CAT-LOG-DOMAIN-005); `held_t` is `catenae::`'s (`stage_traits.h`,
+CAT-STAGE-024, with the compile-fail case `held_const_stage`); and `ieee_fields` is
+`catenae/ieee_fields.h`, its members `exponent` and `magnitude` (CAT-IEEE-FIELDS-001), out of
+`sanitize.h`. A value converted was public already (`convert<From, To, Ch>::value`), and `agc` and
+`detect` call it. `catenae/stage.h` brings `shift.h` and `ieee_fields.h`. No bit of any output
+moved. Earlier text in this file, `PLAN.md` and `docs/` keeps the old homes (`detail/shift.h`,
+`detail/log_domain.h`, `detail::check_audit`); new text uses these. Until the stages leave, which
+is last, they are still built and tested here. Its plan is `docs/design/breakout.md`, over two
+spikes (`docs/sketches/breakout/`, throwaway evidence: the dynamics lifted out with no name of `detail`, and carried whole into `catedyn::`
+with their batteries passing). It was audited the same day
+(`docs/audits/2026-12-16-breakout-plan.md`, 17 major findings among 46; the lead's checks are
+`docs/sketches/breakout/audit/checks.sh`): the spikes held, and what did not was around them.
+The maintainer answered the record's thirteen questions the same day, twelve as recommended,
+and the plan and the seam are revised by them (`docs/audits/2026-12-16-breakout-plan-response.md`).
+They are the plan's E10 to E22. Of what an earlier revision had worded as his he confirmed one
+thing, that catedyn is to grow (a noise gate, a multiband compressor, a ducker and a broadcast
+chain on its roadmap); the rest he chose afresh. `tap/catedyn` stays. The line: a stage that
+measures a level, of its input or of a key, computes a gain from it and applies it belongs
+outside, and `limiter` and `agc` go with the other two. The decision after the proof is a way out
+if the proof fails, not a fork. The check level reaches a library outside by a public word,
+`CATENAE_CHECKS_NAMESPACE` (CB's second pull request), spelled into an inline namespace of that
+library's own, since a function outside carries no level in its name and two levels would link
+silently. The test support is offered public and provisional, outside C9's freeze. catenae's
+source checks and ratchet are taught a second tree's names and stay its workshop, promised to no
+one. While there are two copies catenae's is the source and catedyn's a script's output at the
+pin, never edited by hand; cost is compared exactly, in one job. The gate, `expander`'s sibling
+with hysteresis, gets catedyn's first design, and the seed's battery composes a compressor of
+two bands. No band split is asked of catenae. The key's fourth pull request is split, catenae's
+half (the harness's checks of a key, a keyed example with its page and notebook, the C ABI's
+eighth kind of row, the probe set `key`) taken up ahead of the MIDI queue. The seam's
+corrections from the audit are made: an audit check's condition is an argument, evaluated at
+either level (CAT-CHECK-007); the log domain's accuracy is stated (CAT-LOG-DOMAIN-006 and 007)
+and its edges are stated, checked or refused (CAT-LOG-DOMAIN-008: a zero reads as one, an
+exponent of 4 bits or more is an audit check, and `apply_q4_27` takes a signed sample of 32 bits
+at most). The plan's own questions he answered the same day too (its E23 to E34, nine as
+recommended), and none is open. The seam's spellings stand. The statement of the line and the
+rule that catenae names no outside library are the plan's section 2, as written. catedyn builds
+against a checkout of catenae at a pinned commit, found beside it (`../catenae`) or named by a
+cache variable, with no submodule and no `FetchContent`, his own choice; an including project's
+own catenae target wins, and configure stops off the pin unless told not to. There are two
+guides. catedyn's requirements are `CDY-`, their numbers kept while the carry script runs and
+closed up once at the removal, his own choice. The proof comes before C9's freeze; the removal
+may fall either side. catenae's CI does not build catedyn. catedyn has its own `PLAN.md`,
+`CLAUDE.md` and workflows, adopts catenae's rules by name, builds with CMake alone and runs
+every leg; its licence is as catenae's, none. Its roadmap runs the gate, the broadcast chain,
+the ducker, the multiband compressor, his own choice. Its `main` is seeded, by his permission
+for that one push, with a `README.md` and a `NOTICE.md` alone (`ca412f1`); everything else
+reaches it by pull request, and until the removal its carried files are the script's output.
+Its second part is written too: what the build offers an author, public and provisional
+(`docs/contracts/outside.md`, `requirements/outside.sdoc`). `CATENAE_CHECKS_NAMESPACE` is the level's
+word, `boundary` or `audit` (CAT-ABI-003), where the private `CATENAE_DETAIL_NAMESPACE_LEVEL` was.
+`CATENAE_TEST_SUPPORT`, on wherever the battery is built, includes `cmake/catenae_testing.cmake`:
+the targets `catenae::test_support` (the generic harness and the instruments) and
+`catenae::check_trap` (the battery's `check_failed`), and the functions `catenae_add_test_image`
+(the battery's registration helper, moved there and renamed, its `OWN_HANDLER` for an image with a
+handler of its own, as the C ABI's), `catenae_add_compile_fail_cases` and `catenae_add_link_case`,
+which take the calling project's directories; the link cores and their headers at each level are
+made there, their `config.h` under the build's `testing/`. The flags and the warning sets have
+`catenae::` aliases. `tests/consumer/` is a project of its own, `outside`, that adds this checkout as
+a subdirectory: a stage `outside::trim` in a namespace opened with the word, its battery through the
+generic harness, a compile-fail case and four link cases, its object at one level refused by an
+image at the other. CTest configures, builds and tests it with the build's toolchain and choices
+(`consumer.BuildsAndPassesItsTests`, `-L consumer`), and the trace and `check_detail.py` read it.
+catenae's keyed example is a ring modulator (the plan's E35, the maintainer's choice of
+2026-12-16): the ducking example is built on `compressor` and leaves with the stages, with the
+de-esser and Leveling in the `detect` form. A cross-synthesis of transforms waits for a design of
+its own, since a key reaches no segmented stage.
+Its third part is written too: the key's last part, catenae's half. `examples/ring_modulator.h` is
+a stage of the reader's own, `ring_modulator<Ch>`, a stereo input times a mono key, frame by frame,
+its held form silence; the example's chains put `fir_tables.h`'s low-pass ahead of it
+(`modulated`), so the sums with the key stay under Nyquist, and delay the key by the low-pass's 31
+frames (`key_path`), which `latency_before<T>()` reads. `examples/ring_modulator.cpp` runs them;
+its battery, `examples/ring_modulator_battery.cpp`, is in the main image beside the amplifier's
+(the generic tests and the key checks of the harness, a steady key against `gain` bit for bit, the
+card's tests and the chains'). The C ABI's section is `capi/key.cpp` (`modulated` and
+`modulator_alone`, rows of the eighth kind, and `key_delayed`), and its key-length test runs over
+it; the notebook is `notebooks/key.ipynb`; the guide's page A key (`guide/src/key.md`) is the ring
+modulator's, and the voice-over is the page Ducking and de-essing after it, with its notebook and
+its section, until it leaves. The probe set `key` is the ring modulator's chains,
+`link_gate.KeyImageHasNoSoftwareDouble` with it, its ceilings Bench run 49879716563's.
+Its fourth part is written too: the workshop takes a second tree. `workshop.toml` at the root names
+the tree's guard prefix, include directory, umbrella, namespace macros' prefix, the code held to
+catenae's public surface and its requirements' prefix, with each other prefix its tests cite and the
+checkout that declares it; `check_guards.py`, `check_umbrella.py`, `check_layout.py`,
+`check_detail.py` and `check_requirements.py` (`--checkout PREFIX=DIR`) read it, a tree without one
+read as catenae's, and `icount.py` gates the prefix it is given. The dynamics' tests name no
+`catenae::detail` and include no fixture of catenae's (`short_writer` is `test_agc.cpp`'s).
 
 ## How to work here
 
@@ -906,7 +1165,7 @@ leveler's in fixed point Bench run 47907675227's.
   `output_quantum`); nothing is inferred from a missing member (D35, D10).
 - Run-time checks exist only where a caller's buffers enter (the *boundary* level, always
   on); the library's own promises are checked at the *audit* level, a build option (D27).
-- Two threads meet only through a junction or a mailbox, one thread per side (D19, D44).
+- Two threads meet only through a junction, a mailbox, or a queue, one thread per side (D19, D44, D69).
 - `float` is the default profile and accumulates in `float`; `double` is the golden model;
   fixed point is a tag over raw integers. A stage is `<name><S, ...>`, the sample type first
   and always written; no name stands for a format (D24, D36, D29).
@@ -996,7 +1255,11 @@ build tree. The library defines no `check_failed`: an image links `catenae::trap
 or `catenae_trap_handler` (waf), or its own; the battery's is `tests/support/catenae_test/`. A
 compile-fail case (`tests/compile_fail/`) is a source with an `// Expect: ` regex that CTest
 builds and must see fail, its control (the case without its defect) in the ordinary build; the
-link tests (`tests/link/`) build the core and the handler again at both levels. Both are CMake's,
+link tests (`tests/link/`) build the core and the handler again at both levels, and scan them and
+a probe (`tests/support/no_heap_probe.cpp`) for an allocator (`link.no_heap.<level>`,
+`scripts/link_gate.py --allocators`; on the bench's Arm images
+`link_gate.CoreAndProbesReferenceNoAllocator`); the scan cites no requirement, none yet stating
+the promise. Both are CMake's,
 and run on every CMake leg; waf compiles the controls.
 
 **What CI runs** (PLAN.md section 8: the combinations are written down). A leg runs `boundary`
@@ -1087,8 +1350,8 @@ export of the guide's figures into `guide/src/figures/<notebook>/` (PLAN.md sect
 notebook is its page's measurement record and the source of its figures, each chapter at least
 one); `tests/` the battery, with `tests/fixtures/` (the fixture stages, junction and
 analyzer) and `tests/support/` (the check trap and the generic harness every stage runs);
-`examples/` what the guide includes (its strip, two stages of the reader's own, the second with a
-control, each with its battery,
+`examples/` what the guide includes (its strip, three stages of the reader's own, the second with a
+control and the third with a key, each with its battery,
 the run-time graph the guide measures the chain against, a block stage bare and in
 `steady<>`, whose trace `scripts/figure_steady.py` draws `guide/src/figures/steady.svg` from, a
 CTest check failing when the committed figure is not what they draw, and a mailbox and a
@@ -1111,8 +1374,9 @@ asynchronous converter's banks, `src/async_bank_*.cpp`, `tablegen.AsyncBanksAreT
 junction, mailbox and analyzer contract pages, the glossary, the card and requirement conventions),
 `requirements/` the StrictDoc documents of the requirements, `docs/design/` the design documents
 a stage is written from (`svf.md`, `fft_lengths.md`; `control.md`, D61's, its first part built;
-`oscillator.md`, its fourth step's, D62's; `key.md`, the key's, D65's; `cancellers.md`, D66's, its
-first seven parts built; and `joint_update.md`, its coupled core's, built),
+`oscillator.md`, its fourth step's, D62's; `key.md`, the key's, D65's; `midi.md`, the MIDI queue's, D69's;
+`breakout.md`, CB's plan; `caller_storage.md`, D67's; `feedback_delay.md`, D68's; `cancellers.md`, D70's,
+every part built; and `joint_update.md`, its coupled core's, built),
 `docs/assumptions.md` (AOU-nnn) and `docs/deviations.md` (DEV-nnn); `.github/workflows/` CI
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).
 `docs/sketches/config-state/` is still throwaway evidence for the plan: none of the above

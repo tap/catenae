@@ -213,9 +213,9 @@ class frequency_shifter : public one_to_one {
     /// Every frame shifted, or copied at a shift of 0.
     std::size_t run(state& st, workspace&, span<const S> in, span<S> out) const noexcept {
         if constexpr (detail::k_audit_level) {
-            detail::check_audit(out.size() >= in.size(), check::index_out_of_range);
-            detail::check_audit(st.since < renormalization_frames && st.parity < 2, check::invariant);
-            detail::check_audit(detail::flush_to_zero_as_stated<S>(), check::flush_to_zero);
+            check_audit(out.size() >= in.size(), check::index_out_of_range);
+            check_audit(st.since < renormalization_frames && st.parity < 2, check::invariant);
+            check_audit(detail::flush_to_zero_as_stated<S>(), check::flush_to_zero);
         }
         const std::size_t frames = in.size() / Ch;
         if (m_design.bypasses()) {

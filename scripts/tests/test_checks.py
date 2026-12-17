@@ -222,6 +222,10 @@ class Requirements(Tree):
                                          "TEST(r, None) {}\n"
                                          "// Verifies CAT-AREA-009.\nTYPED_TEST(r, Dangling) {}\n"
                                          "void g() {\n    // @relation(CAT-DOC-001, scope=function)\n    h();\n}\n"
+                                         "// @relation(CAT-DOC-001, scope=function)\n"
+                                         "// @relation(CAT-DOC-002, scope=function)\nTEST(r, Stacked) {}\n"
+                                         "// @relation(CAT-DOC-001, scope=function)\n// Prose under it.\n"
+                                         "TEST(r, Under) {}\n"
                                          "#if A\n// @relation(CAT-DOC-001, scope=function)\nTEST(r, Twice) {}\n"
                                          "#else\n// @relation(CAT-DOC-001, scope=function)\nTEST(r, Twice) {}\n#endif\n",
                           "tests/link/probe.cpp": "// A probe.\nint main() {}\n// @relation(CAT-DOC-001, scope=line)\n",
@@ -236,12 +240,57 @@ class Requirements(Tree):
                            "link.probe cites no requirement",
                            "compile_fail.old has a marker of scope 'file', where its scope is 'line'",
                            "tests/t.cpp:9: an @relation marker that stands above no test",
-                           "tests/t.cpp:17: r.Twice is defined again (first at tests/t.cpp:14)",
+                           "tests/t.cpp:14: StrictDoc reads one marker, on the line directly above a test",
+                           "tests/t.cpp:17: StrictDoc reads one marker, on the line directly above a test",
+                           "tests/t.cpp:23: r.Twice is defined again (first at tests/t.cpp:20)",
                            "tests/link/probe.cpp:3: an @relation marker that stands above no test",
                            "@reqref{CAT-DOC-009} links to no requirement of requirements/*.sdoc",
                            "include/catenae/r.h:3: @req{CAT-AREA-001} is retired",
                            "docs/contracts/area.md:3: @req{CAT-AREA-002} is retired",
                            "CAT-DOC-003 is cited by no test")
+
+
+class Allocators(Tree):
+    """link_gate.py --allocators, its reader stood in for by a script that prints what each
+    "object" (a text file here) lists, as nm -u or MSVC's link /dump /symbols prints it."""
+    REFUSED = ["malloc", "_malloc", "calloc", "realloc", "free", "aligned_alloc", "_Znwm", "_Znam", "_ZdlPv",
+               "_ZdlPvm", "_ZdaPv", "_ZnwmSt11align_val_t", "__Znwm", "??2@YAPEAX_K@Z", "??3@YAXPEAX@Z",
+               "??_U@YAPEAX_K@Z", "??_V@YAXPEAX@Z"]
+    PASSED = ["_ZnwmPv", "_ZnamPv", "_ZdlPvS_", "_ZdaPvS_", "??2@YAPEAX_KPEAX@Z", "??3@YAXPEAX0@Z", "freeze",
+              "memcpy", "mallocx", "_ZN7catenae3newE", "__cxa_guard_acquire"]
+
+    def reader(self, name: str, text: str) -> str:
+        path = self.root / name
+        path.write_text(f"#!{sys.executable}\nimport sys\nprint(open(sys.argv[-1]).read(), end='')\n")
+        path.chmod(0o755)
+        return str(path)
+
+    @unittest.skipIf(os.name == "nt", "the stand-in reader is a script with a #! line")
+    def test_each_allocator_is_refused_and_placement_new_is_not(self):
+        nm = self.reader("nm", "")
+        write(self.root, {"refused.o": "".join(f"                 U {s}\n" for s in self.REFUSED),
+                          "passed.a": "member.o:\n" + "".join(f"                 U {s}\n" for s in self.PASSED)})
+        refused, passed = str(self.root / "refused.o"), str(self.root / "passed.a")
+        proc = run("link_gate.py", "--allocators", "--nm", nm, refused, passed)
+        self.assertRefuses(proc, f"{refused}: REFUSED, {len(self.REFUSED)} allocator(s) referenced",
+                           f"{passed}: passes, no allocator referenced")
+        self.assertPasses(run("link_gate.py", "--allocators", "--nm", nm, passed))
+        self.assertPasses(run("link_gate.py", "--allocators", "--expect-refusal", "--nm", nm, refused))
+        self.assertRefuses(run("link_gate.py", "--allocators", "--expect-refusal", "--nm", nm, refused, passed))
+
+    @unittest.skipIf(os.name == "nt", "the stand-in reader is a script with a #! line")
+    def test_msvc_symbols_are_read_from_its_undefined_externals(self):
+        linker = self.reader("link", "")
+        write(self.root, {"x.obj": "008 00000000 UNDEF  notype ()    External     | ??2@YAPEAX_K@Z (void * __cdecl "
+                                   "operator new(unsigned __int64))\n"
+                                   "009 00000000 SECT3  notype ()    External     | ?f@@YAPEAHXZ (int * __cdecl f(void))\n"
+                                   "00A 00000000 UNDEF  notype       Static       | malloc\n",
+                          "y.obj": "00B 00000000 SECT3  notype ()    External     | ??2@YAPEAX_K@Z (void * __cdecl "
+                                   "operator new(unsigned __int64))\n"
+                                   "00C 00000000 UNDEF  notype ()    External     | ??2@YAPEAX_KPEAX@Z (placement)\n"})
+        x, y = str(self.root / "x.obj"), str(self.root / "y.obj")
+        self.assertRefuses(run("link_gate.py", "--allocators", "--dumpbin", linker, x, y),
+                           f"{x}: REFUSED, 1 allocator(s) referenced: ??2@YAPEAX_K@Z", f"{y}: passes")
 
 
 class Links(Tree):
@@ -254,6 +303,126 @@ class Links(Tree):
         self.assertRefuses(run("check_links.py", str(self.root / "site")),
                            "src.html#suite.Other#3#9 (no anchor #suite.Other#3#9)",
                            "src.html#suite.Test (no anchor #suite.Test)", "2 broken")
+
+
+class Icount(Tree):
+    """The ratchet over a second prefix, its counts given by a valgrind that stands in."""
+
+    def setUp(self):
+        super().setUp()
+        tools = self.root / "tools"
+        write(tools, {"valgrind": "#!/bin/sh\necho 'CATENAE_ICOUNT_DONE ok=1 checksum=c0ffee'\necho 'Collected : 1000' >&2\n"})
+        (tools / "valgrind").chmod(0o755)
+        for name in ("catedyn_icount_duck", "catenae_icount_gain"):
+            write(self.root, {f"build/{name}": "#!/bin/sh\n"})
+            (self.root / "build" / name).chmod(0o755)
+        self.env = dict(os.environ, PATH=f"{tools}{os.pathsep}{os.environ['PATH']}")
+
+    def icount(self, baselines: dict) -> subprocess.CompletedProcess:
+        (self.root / "baselines.json").write_text(json.dumps(baselines))
+        return subprocess.run([sys.executable, str(SCRIPTS / "icount.py"), "--key", "host", "--build-dir",
+                               str(self.root / "build"), "--prefix", "catedyn_icount_", "--baselines",
+                               str(self.root / "baselines.json")], capture_output=True, text=True, env=self.env)
+
+    def test_another_prefix_is_gated_against_its_baselines(self):
+        proc = self.icount({"host": {"duck": 1000}})
+        self.assertPasses(proc)
+        self.assertIn("duck", proc.stdout)
+        self.assertNotIn("gain", proc.stdout)
+        proc = self.icount({"host": {"duck": 2000}})
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        self.assertIn("duck", proc.stdout)
+
+
+class SecondTree(Tree):
+    """A library written on catenae: its names are its workshop.toml's, and each source check
+    reads them."""
+
+    FILE = """
+        [headers]
+        guard_prefix = "CATEDYN_"
+        include_dir = "include/catedyn"
+        umbrella = "include/catedyn/catedyn.h"
+        namespace_prefix = "CATEDYN_"
+
+        [public_surface]
+        dirs = ["include", "tests", "examples"]
+
+        [requirements]
+        prefix = "CDY"
+        cited = [{ prefix = "CAT", checkout = "../catenae" }]
+        """
+    SDOC = """
+        [DOCUMENT]
+        TITLE: area
+
+        [REQUIREMENT]
+        UID: {uid}
+        TITLE: One
+        WHEN: Always.
+        THEN: It holds.
+        """
+
+    def setUp(self):
+        super().setUp()
+        self.catenae = self.root / "catenae"
+        self.tree = self.root / "catedyn"
+        write(self.catenae, {"requirements/stage.sdoc": self.SDOC.replace("{uid}", "CAT-STAGE-009")})
+        write(self.tree, {"workshop.toml": self.FILE,
+                          "requirements/duck.sdoc": self.SDOC.replace("{uid}", "CDY-DUCK-001"),
+                          "include/catedyn/catedyn.h": "#ifndef CATEDYN_CATEDYN_H\n#define CATEDYN_CATEDYN_H\n"
+                                                       '#include "catedyn/duck.h"\n#endif // CATEDYN_CATEDYN_H\n',
+                          "include/catedyn/duck.h": "#ifndef CATEDYN_DUCK_H\n#define CATEDYN_DUCK_H\n"
+                                                    '#include "catenae/stage.h"\n'
+                                                    "/// Its requirement, @reqref{CDY-DUCK-001}, and the stage's, "
+                                                    "@reqref{CAT-STAGE-009}.\n"
+                                                    "CATEDYN_BEGIN_NAMESPACE\n\n\nint duck();\n\n\n"
+                                                    "CATEDYN_END_NAMESPACE\n#endif // CATEDYN_DUCK_H\n",
+                          "tests/test_duck.cpp": "// @relation(CDY-DUCK-001, CAT-STAGE-009, scope=function)\n"
+                                                 "TEST(duck, Ducks) {}\n"})
+
+    def checks(self, *names: str) -> None:
+        for name in names:
+            self.assertPasses(run(f"check_{name}.py", "--root", str(self.tree)))
+
+    def test_a_second_tree_passes_by_its_own_names(self):
+        self.checks("guards", "umbrella", "layout", "detail", "requirements")
+
+    def test_its_guards_umbrella_and_macros_are_its_own(self):
+        write(self.tree, {"include/catedyn/wrong.h": "#ifndef CATENAE_WRONG_H\n#define CATENAE_WRONG_H\n"
+                                                     "#endif // CATENAE_WRONG_H\n",
+                          "include/catedyn/spaced.h": "#ifndef CATEDYN_SPACED_H\n#define CATEDYN_SPACED_H\n"
+                                                      "CATEDYN_BEGIN_NAMESPACE\nint f() {\n    return 0;\n}\n"
+                                                      "CATEDYN_END_NAMESPACE\n#endif // CATEDYN_SPACED_H\n"})
+        self.assertRefuses(run("check_guards.py", "--root", str(self.tree)),
+                           "include/catedyn/wrong.h: does not open with #ifndef CATEDYN_WRONG_H")
+        self.assertRefuses(run("check_umbrella.py", "--root", str(self.tree)),
+                           "include/catedyn/catedyn.h: does not include catedyn/spaced.h",
+                           "does not include catedyn/wrong.h")
+        self.assertRefuses(run("check_layout.py", "--root", str(self.tree)), "include/catedyn/spaced.h:4")
+
+    def test_its_library_and_tests_are_held_to_catenaes_public_surface(self):
+        write(self.tree, {"tests/test_duck.cpp": '#include "catenae/detail/bits.h"\n'
+                                                 "// @relation(CDY-DUCK-001, scope=function)\nTEST(duck, Ducks) {}\n",
+                          "include/catedyn/open.h": "CATENAE_BEGIN_NAMESPACE\nCATENAE_END_NAMESPACE\n"})
+        self.assertRefuses(run("check_detail.py", "--root", str(self.tree)),
+                           "tests/test_duck.cpp:1: includes a header under catenae/detail/",
+                           "include/catedyn/open.h:1: opens catenae's namespace with the library's macros")
+
+    def test_a_requirement_of_catenaes_is_found_in_its_checkout(self):
+        write(self.tree, {"tests/test_duck.cpp": "// @relation(CDY-DUCK-001, CAT-STAGE-010, scope=function)\n"
+                                                 "TEST(duck, Ducks) {}\n"})
+        self.assertRefuses(run("check_requirements.py", "--root", str(self.tree)),
+                           "duck.Ducks has a marker for CAT-STAGE-010, which no requirements/*.sdoc declares")
+        moved = self.root / "elsewhere"
+        self.catenae.rename(moved)
+        self.assertRefuses(run("check_requirements.py", "--root", str(self.tree)), "no requirements/ to declare CAT-")
+        write(moved, {"requirements/more.sdoc": self.SDOC.replace("{uid}", "CAT-STAGE-010")})
+        self.assertPasses(run("check_requirements.py", "--root", str(self.tree), "--checkout", f"CAT={moved}"))
+
+    def test_its_own_requirements_must_be_cited_and_catenaes_need_not_be(self):
+        write(self.tree, {"tests/test_duck.cpp": "// @relation(CAT-STAGE-009, scope=function)\nTEST(duck, Ducks) {}\n"})
+        self.assertRefuses(run("check_requirements.py", "--root", str(self.tree)), "CDY-DUCK-001 is cited by no test")
 
 
 class Budgets(Tree):
@@ -431,12 +600,12 @@ class Detail(Tree):
                                              "auto x = mine_detail::step(); // catenae::detail::narrow would not do\n",
                           "guide/src/page.md": "The level is in `include/catenae/namespace.h`, behind CATENAE_BEGIN_NAMESPACE.\n"
                                                "```cpp\n#include \"catenae/gain.h\"\n```\n",
-                          "tests/test_x.cpp": '#include "catenae/detail/shift.h"\n'
+                          "tests/test_x.cpp": '#include "catenae/detail/bits.h"\n'
                                               "auto y = catenae::detail::narrow<int>(1L);\n"})
         self.assertPasses(run("check_detail.py", "--root", str(self.root)))
 
     def test_a_detail_include_a_detail_name_and_the_inline_namespace_are_refused(self):
-        write(self.root, {"bench/icount/a_main.cpp": '#include "catenae/detail/shift.h"\n'
+        write(self.root, {"bench/icount/a_main.cpp": '#include "catenae/detail/bits.h"\n'
                                                      "auto v = catenae::detail::narrow<short>(1);\n",
                           "trial/kernel.h": "#include \"catenae/stage.h\"\nCATENAE_BEGIN_NAMESPACE\nCATENAE_END_NAMESPACE\n",
                           "guide/src/page.md": "Prose.\n```cpp\nusing namespace catenae::detail;\n```\n"})
@@ -524,6 +693,45 @@ class PretendArgs(unittest.TestCase):
             area = ceilings.pretend_args("image")
         self.assertEqual(area, {"split_span": 8, "variadic": 12})
 
+
+
+class RuntimeDepths(unittest.TestCase):
+    """The disassembly's bound for the runtime's routines: sb and sl are core registers, and a
+    branch into another routine's body, as libgcc's __gesf2 takes into __cmpsf2's after its first
+    instruction, charges that routine from its start."""
+    DISASSEMBLY = textwrap.dedent("""
+        00008000 <__gesf2>:
+            8000:	mov.w	ip, #4294967295
+            8004:	b.n	800c <__cmpsf2+0x4>
+        00008008 <__cmpsf2>:
+            8008:	mov.w	ip, #1
+            800c:	str.w	ip, [sp, #-4]!
+            8010:	beq.n	8018 <__cmpsf2+0x10>
+            8014:	add	sp, #4
+            8018:	bx	lr
+        00008100 <saver>:
+            8100:	stmdb	sp!, {r4, r5, r6, r7, r8, sb, sl, fp, lr}
+            8104:	vpush	{d8-d9}
+            8108:	vpush	{s20}
+            810c:	bl	8000 <__gesf2>
+    """)
+    SYMBOLS = "00008000 T __gesf2\n00008008 T __cmpsf2\n00008100 T saver\n"
+
+    def test_core_registers_and_a_branch_into_a_body(self):
+        sys.path.insert(0, str(SCRIPTS))
+        import ceilings
+        from unittest import mock
+
+        def run(args, **kwargs):
+            out = self.SYMBOLS if args[0].endswith("nm") else self.DISASSEMBLY
+            return subprocess.CompletedProcess(args, 0, stdout=out, stderr="")
+
+        with mock.patch.object(ceilings.subprocess, "run", side_effect=run):
+            by_name, _ = ceilings.runtime_depths("image")
+        self.assertEqual(ceilings.count_regs("r4, sb, sl, fp, lr"), (5, 0))
+        self.assertEqual(by_name("__cmpsf2"), 4)
+        self.assertEqual(by_name("__gesf2"), 4)
+        self.assertEqual(by_name("saver"), 9 * 4 + 2 * 8 + 8 + 4)
 
 
 class ProseOnly(Tree):

@@ -1,14 +1,15 @@
 /// @file test_canceller_prewhitening.cpp
 /// @brief The prewhitened canceller (include/catenae/canceller.h): the stage with each policy and
-/// either core, MuTap's `pem_afc` lines, each microphone its own model, a held filter, and a
+/// either core, the `pem_afc` lines, each microphone its own model, a held filter, and a
 /// non-finite sample.
 //
 // Copyright 2026 Timothy Place
 //
 // MuTap's `pem_afc` (include/mutap/pem_afc.h at c6ce7a7, NOTICE.md) is a canceller that cancels on
 // the raw pair and adapts on the pair a model of its residual prewhitens; its lines are matched bit
-// for bit, its designs given as the tables they ran. Which leg runs a check, and where a pin holds,
-// is tests/support/cancellers/battery.h's.
+// for bit, its designs given as the tables they ran, but its residual scene's, which is catenae's own
+// since the pitch search went by transform (docs/design/cancellers.md 12.8). Which leg runs a check, and where a pin
+// holds, is tests/support/cancellers/battery.h's.
 
 #include <cmath>
 #include <cstddef>
@@ -267,11 +268,11 @@ namespace {
     // ------------------------------------------------------------------------- MuTap's lines
 
 #if CATENAE_TEST_CANCELLER_LINES // MuTap's lines: Hexagon and the M55's legs run them under QEMU
-    // MuTap's committed `pem_afc` line, its residual alone, and the corpus through `pem_afc` on the
-    // Kalman core behind the speech cascade, on the NLMS core behind the plain predictor, and on the
-    // Kalman core behind the warped predictor.
+    // The `pem_afc` line, its residual alone, catenae's own since the pitch search went by transform,
+    // and MuTap's lines of the corpus through `pem_afc` on the Kalman core behind the speech cascade,
+    // on the NLMS core behind the plain predictor, and on the Kalman core behind the warped predictor.
     // @relation(CAT-CANCELLER-029, scope=function)
-    TYPED_TEST(canceller_prewhitening_formats, MutapsPemAfcLines) {
+    TYPED_TEST(canceller_prewhitening_formats, ItWritesItsPrewhitenedLines) {
         using sample = TypeParam;
         {
             using stage_t = catenae::canceller<sample, 1, 1, 256, 8, nlms, cn::speech_whitening<sample>>;

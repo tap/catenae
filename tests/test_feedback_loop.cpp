@@ -1626,12 +1626,13 @@ namespace {
     // estimate carries the closed loop's bias and not the room. The gates are MuTap's: the bus finite
     // and its largest RMS under 20, and each microphone's median uncertainty under -14 dB and
     // misalignment under -3 for speech, its uncertainty under -7 for the unison pair. The claim
-    // measured speech at MuTap's values to the digit in every set, the bus at 3.79 at most; and the
-    // unison pair's uncertainty -14.83 to -10.14 dB (medians -10.83 and -13.11), the bus at 3.14 at
-    // most, its misalignment +7.68 to +15.47. MuTap's harness applies the forward gain in double,
-    // where the loop's gain stage multiplies in float; with its gain in float MuTap's harness gives
-    // this loop's unison values in set 0 (-10.83 and -12.88 dB, +12.67 and +9.26), so the held note,
-    // locked in phase at both microphones, moves with the gain's last bit, as speech does not.
+    // measures speech within 0.01 dB of MuTap's values in every set, the bus at 3.79 at most; and the
+    // unison pair's uncertainty -14.26 to -10.13 dB (medians -12.14 and -13.05), the bus at 3.14 at
+    // most, its misalignment +7.54 to +15.28. MuTap's harness applies the forward gain in double,
+    // where the loop's gain stage multiplies in float; with its gain in float MuTap's harness gave
+    // this loop's unison values in set 0 before the pitch search by transform (-10.83 and -12.88 dB,
+    // +12.67 and +9.26), so the held note, locked in phase at both microphones, moves with the gain's
+    // last bit and with the prewhitening's, as speech does not.
     // @relation(CAT-FEEDBACK-LOOP-017, scope=function)
     TEST(feedback_loop_closed, TwoMicsConvergeThroughLeakage) {
         const unsigned                        sets  = CATENAE_TEST_CANCELLER_CLAIMS ? cn::claim_seed_sets : 1u;

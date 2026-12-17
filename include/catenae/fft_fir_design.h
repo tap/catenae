@@ -197,7 +197,7 @@ class fft_fir_design : private detail::fir_stored_latency<Phase> {
     static constexpr fft_fir_design from_table(const table_view<bin_type, bins>& spectrum) noexcept {
         static_assert(Phase == fir_phase::linear,
                       "catenae: an FFT FIR of any taps states its latency: from_table(spectrum, latency)");
-        detail::check_always(detail::fft_fir_table_ok<value_type, bins>(spectrum.data()), check::table_rejected);
+        check_always(detail::fft_fir_table_ok<value_type, bins>(spectrum.data()), check::table_rejected);
         return fft_fir_design(spectrum, made_latency());
     }
 
@@ -207,10 +207,10 @@ class fft_fir_design : private detail::fir_stored_latency<Phase> {
                                                stage_latency                     latency) noexcept {
         static_assert(Phase == fir_phase::any,
                       "catenae: a linear-phase FFT FIR's latency is its type's: from_table(spectrum)");
-        detail::check_always(detail::fft_fir_table_ok<value_type, bins>(spectrum.data()) && latency.nominal >= 0.0f
-                                 && latency.deviation >= 0.0f && latency.nominal <= std::numeric_limits<float>::max()
-                                 && latency.deviation <= std::numeric_limits<float>::max(),
-                             check::table_rejected);
+        check_always(detail::fft_fir_table_ok<value_type, bins>(spectrum.data()) && latency.nominal >= 0.0f
+                         && latency.deviation >= 0.0f && latency.nominal <= std::numeric_limits<float>::max()
+                         && latency.deviation <= std::numeric_limits<float>::max(),
+                     check::table_rejected);
         return fft_fir_design(spectrum, latency);
     }
 

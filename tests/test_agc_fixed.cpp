@@ -233,7 +233,7 @@ namespace {
         }
         const u32 top = place >= 31 ? static_cast<u32>(m >> static_cast<unsigned>(place - 31))
                                     : static_cast<u32>(m << static_cast<unsigned>(31 - place));
-        return static_cast<i64>(catenae::detail::log2_q7_24(top)) + static_cast<i64>(place - 31) * k_one;
+        return static_cast<i64>(catenae::log2_q7_24(top)) + static_cast<i64>(place - 31) * k_one;
     }
 
     /// The model of one stage over `Ch` channels.
@@ -285,7 +285,7 @@ namespace {
             ++moved;
             const i32 d = asked(m);
             g           = gain_step(g, e, d, d < g ? n.attack_coefficient : n.release_coefficient);
-            a           = catenae::detail::exp2_q4_27(g);
+            a           = catenae::exp2_q4_27(g);
         }
     };
 
@@ -807,7 +807,7 @@ namespace {
         running<stage_t> r(*stage_t::from_spec(instant_means(attack, release)));
         model<1>         md{r.stage.design().numbers()};
         r.st.gain             = from;
-        r.st.applied          = catenae::detail::exp2_q4_27(from);
+        r.st.applied          = catenae::exp2_q4_27(from);
         word<S>      v        = raw<S>(amp(level_db));
         const i32    c        = copy_of<S>(v);
         const i32    d        = md.asked(md.power(&c));
@@ -917,7 +917,7 @@ namespace {
         running<stage_t> r(*stage_t::from_spec(instant_means(12000.0, 150000.0)));
         const auto&      n = r.stage.design().numbers();
         r.st.gain          = n.min_gain;
-        r.st.applied       = catenae::detail::exp2_q4_27(n.min_gain);
+        r.st.applied       = catenae::exp2_q4_27(n.min_gain);
         std::vector<word<sample>> x(48000);
         for (std::size_t f = 0; f < x.size(); ++f) {
             x[f] = raw<sample>((f & 1u) != 0 ? amp(-49.0) : -amp(-49.0)); // asks for +29 dB, held at +24
@@ -1294,7 +1294,7 @@ namespace {
         double    units  = 0.0;
         double    coarse = 0.0;
         for (i32 g = most - 1; g > muted - 4 * k_one; g -= 997) {
-            const i32    a     = catenae::detail::exp2_q4_27(g);
+            const i32    a     = catenae::exp2_q4_27(g);
             const double exact = std::ldexp(std::exp2(static_cast<double>(g) / k_one), 27);
             if (g >= forty) {
                 rel = std::max(rel, std::fabs(20.0 * std::log10(static_cast<double>(a) / exact)));
@@ -1312,6 +1312,7 @@ namespace {
         EXPECT_LE(rel, 3.24e-6);
         EXPECT_LE(units, 0.51); // half a unit of rounding, and the polynomial's own error toward -40 dB
         EXPECT_LE(coarse, 5.45);
+        EXPECT_NEAR(coarse, 5.44, 0.005); // the requirement's figure, reached, to its last digit
         std::printf("[ measured ] agc fixed point: the gain applied within %.3g dB of 2^g from -40 dB to the most, "
                     "%.3f units below; from -168 to -167 dB up to %.2f dB above it\n",
                     rel, units, coarse);

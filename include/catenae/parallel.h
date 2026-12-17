@@ -7,7 +7,8 @@
 /// (`align::by_type`, the default), each arm's exact latency is a whole number of frames, and a
 /// fixed delay the types size holds back the arm that is ahead by the difference. Aligned by the
 /// caller (`align::by_caller`), for an arm with no exact latency such as a designed recursive
-/// filter, it inserts no delay, and the caller places a `delay` in an arm by hand.
+/// filter, it inserts no delay, and the caller places a `delay` in an arm by hand. An arm's
+/// backings are carried: `parallel` publishes A's and then B's, and `backing_sizes()` in that order.
 ///
 /// | Contract   |                                                                                                   |
 /// |------------|---------------------------------------------------------------------------------------------------|
@@ -19,9 +20,10 @@
 /// | Latency    | `by_type`: the larger arm's, exactly; `by_caller`: not exact, the later arm's nominal             |
 /// | Tail       | each arm's with the frames the delay on its output holds, the larger; the larger residue          |
 /// | Formats    | the arms', one on each side                                                                       |
+/// | Backings   | A's and then B's, with `backing_sizes()`; each given at the chain's reset                         |
 ///
 /// Its requirements, @reqref{CAT-PARALLEL-001} to @reqref{CAT-PARALLEL-005}, are in
-/// `requirements/parallel.sdoc`.
+/// `requirements/parallel.sdoc`; what it carries of a backing is @reqref{CAT-CHAIN-031}.
 //
 // Copyright 2026 Timothy Place
 
@@ -67,6 +69,7 @@ class parallel {
     static_assert(traits_a::is_frame_synchronous && traits_b::is_frame_synchronous,
                   "catenae: parallel<>'s arms are frame-synchronous: wrap a bursting arm in steady<>");
     static_assert(traits_a::rate_ratio == traits_b::rate_ratio, "catenae: parallel<>'s arms run at one ratio");
+    static_assert(!stage_traits<A>::has_key && !stage_traits<B>::has_key, "catenae: parallel<> carries no key");
     static_assert(!stage_traits<A>::has_controls && !stage_traits<B>::has_controls,
                   "catenae: parallel<> carries no control: give the stage the branches' channels");
     static_assert(std::is_same<typename a_in::format, typename b_in::format>::value
@@ -180,12 +183,27 @@ class parallel {
 
     /// Each arm at rest, and the delay's line silent.
     void reset(state& st) const noexcept {
-        traits_a::reset(m_a, st.a);
-        traits_b::reset(m_b, st.b);
+        reset_backings(st); // the trusted reset with none: what holds no backing takes none
+    }
+
+    /// The arms' backings, each with the stage it backs.
+    using backings = typename detail::concat_backings<typename traits_a::backings, typename traits_b::backings>::type;
+
+    /// The trusted reset with every backing of its chain's: each arm takes the views that name its
+    /// stages, and the delay's line is silent.
+    template <typename... Bs>
+    void reset_backings(state& st, const Bs&... bs) const noexcept {
+        detail::reset_member(m_a, st.a, bs...);
+        detail::reset_member(m_b, st.b, bs...);
         if constexpr (k_delay > 0) {
             std::fill(st.line.values.begin(), st.line.values.end(), out_value{});
         }
         st.write = 0;
+    }
+
+    /// Each backing's size, the first arm's and then the second's, in the order of `backings`.
+    auto backing_sizes() const noexcept {
+        return detail::join_sizes(detail::backing_sizes_of(m_a), detail::backing_sizes_of(m_b));
     }
 
     /// A chunk at a time: each arm on its channels, the one ahead delayed, both written out.
@@ -203,7 +221,7 @@ class parallel {
             const std::size_t     made_b = m_b.run(st.b, ws.b, b_in_views::in_of(ws.b_in.data(), k_piece, n),
                                                    b_out_views::out_of(ws.b_out.data(), cap, cap));
             // Frame-synchronous arms write n L frames, every call (the traits' promise).
-            detail::check_audit(made_a == n * k_up && made_b == n * k_up, check::invariant);
+            check_audit(made_a == n * k_up && made_b == n * k_up, check::invariant);
             if constexpr (k_delay > 0) {
                 delay_ahead(st, k_delays_a ? ws.a_out.data() : ws.b_out.data(), n * k_up);
             }
@@ -321,8 +339,8 @@ class parallel {
         return ta > tb ? ta : tb;
     }
 
-    detail::held_t<A> m_a; // the arms: all this holds
-    detail::held_t<B> m_b;
+    held_t<A> m_a; // the arms: all this holds
+    held_t<B> m_b;
 };
 
 

@@ -878,10 +878,10 @@ namespace {
     // +13.34 (median +15.03), whole-bus less dry-only +3.94, +3.09, +7.59, +0.84 and +2.53 (median
     // +3.09). The claim gates that median over 0, as MuTap's does; the canary is set 2's two
     // topologies alone, the whole-bus above the dry-only. The claim's sets run on up to four threads.
-    // Over the library's shifter and the battery's plate the claim measured a whole-bus ASG of
-    // +18.97, +19.25, +19.25, +20.66 and +19.25 dB (median +19.25), the dry-only +16.44, +17.00,
-    // +17.28, +14.47 and +15.88 (median +16.44), whole-bus less dry-only +2.53, +2.25, +1.97, +6.19
-    // and +3.38 (median +2.53); the canary, set 2, +18.97 and +16.44 over the exact limit.
+    // Over the library's shifter and the battery's plate the claim measures a whole-bus ASG of
+    // +18.97, +20.38, +19.25, +20.66 and +19.25 dB (median +19.25), the dry-only +16.44, +17.00,
+    // +17.28, +14.47 and +15.88 (median +16.44), whole-bus less dry-only +2.53, +3.38, +1.97, +6.19
+    // and +3.38 (median +3.38); the canary, set 2, +18.97 and +16.44 over the exact limit.
     // @relation(CAT-FEEDBACK-LOOP-014, scope=function)
     TEST(reverb_plate, WholeBusShiftHoldsMoreRunawayThanDryOnly) {
         constexpr bool           all   = CATENAE_TEST_CANCELLER_CLAIMS != 0;

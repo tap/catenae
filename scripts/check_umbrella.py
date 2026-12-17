@@ -7,6 +7,7 @@
 Every header directly under include/catenae/, the umbrella itself apart, is included by
 include/catenae/catenae.h as "catenae/<name>.h"; the umbrella includes nothing else, and
 nothing twice. So a header added to the library is added to the umbrella in the same change.
+The directory and the umbrella are the tree's workshop.toml's.
 """
 import argparse
 import collections
@@ -16,31 +17,31 @@ import sys
 
 import checks_common as common
 
-UMBRELLA = "include/catenae/catenae.h"
-
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--root", type=pathlib.Path, default=common.REPO)
     args = ap.parse_args()
     root = args.root.resolve()
-    umbrella = root / UMBRELLA
+    tree = common.Tree(root)
+    where, inc = tree.umbrella, tree.include_path
+    umbrella = root / where
     if not umbrella.is_file():
-        return common.report([f"{UMBRELLA}: missing"], "")
-    public = {p.name for p in (root / "include/catenae").glob("*.h")} - {"catenae.h"}
+        return common.report([f"{where}: missing"], "")
+    public = {p.name for p in (root / tree.include_dir).glob("*.h")} - {umbrella.name}
     lines = [line.strip() for line in umbrella.read_text().splitlines() if line.strip().startswith("#include")]
     named = collections.Counter()
     failures = []
     for line in lines:
-        match = re.fullmatch(r'#include "catenae/([A-Za-z0-9_]+\.h)"', line)
+        match = re.fullmatch(rf'#include "{re.escape(inc)}/([A-Za-z0-9_]+\.h)"', line)
         if not match:
-            failures.append(f"{UMBRELLA}: includes something that is not a public header: {line}")
+            failures.append(f"{where}: includes something that is not a public header: {line}")
         else:
             named[match.group(1)] += 1
-    failures += [f"{UMBRELLA}: does not include catenae/{name}" for name in sorted(public - set(named))]
-    failures += [f"{UMBRELLA}: includes catenae/{name}, which is not in include/catenae/"
+    failures += [f"{where}: does not include {inc}/{name}" for name in sorted(public - set(named))]
+    failures += [f"{where}: includes {inc}/{name}, which is not in {tree.include_dir}/"
                  for name in sorted(set(named) - public)]
-    failures += [f"{UMBRELLA}: includes catenae/{name} {count} times" for name, count in sorted(named.items())
+    failures += [f"{where}: includes {inc}/{name} {count} times" for name, count in sorted(named.items())
                  if count > 1]
     return common.report(failures, f"The umbrella includes each of the {len(public)} public header(s), once.")
 

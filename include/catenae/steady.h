@@ -10,7 +10,8 @@
 /// `ceil(max_shortfall) + ceil(max_lead) + max_outputs_for(64)` frames. The configuration still
 /// does a burst's work in the call that completes it. A stage with a control ahead of the
 /// configuration's segmented stage is carried: `steady` publishes the configuration's controls and
-/// hands each the frames of each piece it runs.
+/// hands each the frames of each piece it runs. A stage with a backing is carried too: `steady`
+/// publishes the configuration's backings and `backing_sizes()`, and its trusted reset gives each.
 ///
 /// | Contract   |                                                                                          |
 /// |------------|------------------------------------------------------------------------------------------|
@@ -23,10 +24,12 @@
 /// | Tail       | the configuration's, the priming and the lead rounded up; its residue                    |
 /// | Formats    | the configuration's                                                                      |
 /// | Controls   | the configuration's, carried to a stage ahead of its segmented stage                     |
+/// | Backings   | the configuration's, `backing_sizes()` and each given at the chain's reset               |
 /// | Limits     | it evens out the frames, not the work                                                    |
 ///
 /// Its requirements, @reqref{CAT-STEADY-001} to @reqref{CAT-STEADY-006}, are in
-/// `requirements/steady.sdoc`, its limit @reqref{CAT-STEADY-005}.
+/// `requirements/steady.sdoc`, its limit @reqref{CAT-STEADY-005}; what it carries of a backing is
+/// @reqref{CAT-CHAIN-031}.
 //
 // Copyright 2026 Timothy Place
 
@@ -130,10 +133,25 @@ class steady {
 
     /// The configuration at rest, and the FIFO holding the priming as silence.
     void reset(state& st) const noexcept {
-        inner_traits::reset(m_inner, st.inner);
+        reset_backings(st); // the trusted reset with none: what holds no backing takes none
+    }
+
+    /// The configuration's backings, each with the stage it backs.
+    using backings = typename inner_traits::backings;
+
+    /// The trusted reset with every backing of its chain's: the configuration takes the views that
+    /// name its stages, and the FIFO holds the priming as silence.
+    template <typename... Bs>
+    void reset_backings(state& st, const Bs&... bs) const noexcept {
+        detail::reset_member(m_inner, st.inner, bs...);
         std::fill(st.fifo.begin(), st.fifo.end(), out_value{});
         st.read = 0;
         st.held = static_cast<std::uint32_t>(k_primed);
+    }
+
+    /// Each backing's size, in the order of `backings`.
+    auto backing_sizes() const noexcept {
+        return detail::backing_sizes_of(m_inner);
     }
 
     /// The configuration's controls, each with the stage it drives: a stage ahead of the
@@ -141,22 +159,31 @@ class steady {
     using controls = typename inner_traits::controls;
 
     /// The configuration a piece at a time; what it writes joins the FIFO, and as many
-    /// frames as came in leave it. Each control is handed the frames its piece is.
+    /// frames as came in leave it. Each control and a key are handed the frames its piece is.
     template <typename... Cs, std::enable_if_t<detail::k_spans_are<controls, Cs...>, int> = 0>
     std::size_t run(state& st, workspace& ws, typename input_port::input_view in, typename output_port::output_view out,
                     Cs... cs) const noexcept {
+        return run_pieces(st, ws, in, out, std::index_sequence_for<Cs...>{}, cs...);
+    }
+
+  private:
+    template <std::size_t... K, typename... Cs>
+    std::size_t run_pieces(state& st, workspace& ws, typename input_port::input_view in,
+                           typename output_port::output_view out, std::index_sequence<K...>, Cs... cs) const noexcept {
+        constexpr auto    w      = detail::entry_widths<controls>::k_value; // a key's channels a frame
         const std::size_t frames = in_views::frames(in);
-        std::size_t       done   = 0;
+        static_cast<void>(w);
+        std::size_t done = 0;
         while (done < frames) {
             const std::size_t n = std::min(k_piece, frames - done);
             const std::size_t made =
                 m_inner.run(st.inner, ws.inner, in_views::slice(in, done, n),
-                            out_views::out_of(ws.burst.data(), k_burst, k_burst), cs.subspan(done, n)...);
-            detail::check_audit(made <= k_burst, check::outputs_exceeded);
+                            out_views::out_of(ws.burst.data(), k_burst, k_burst), cs.subspan(done * w[K], n * w[K])...);
+            check_audit(made <= k_burst, check::outputs_exceeded);
             // Never further ahead than the lead, so the burst fits; never further behind
             // than the shortfall the FIFO was primed with, so it holds the n frames owed.
-            detail::check_audit(st.held + made <= k_capacity, check::fifo_over);
-            detail::check_audit(st.held + made >= n, check::fifo_short);
+            check_audit(st.held + made <= k_capacity, check::fifo_over);
+            check_audit(st.held + made >= n, check::fifo_short);
             put(st, ws, made);
             take(st, out, done, n);
             done += n;
@@ -164,8 +191,9 @@ class steady {
         return frames;
     }
 
-    /// The same with every control held: what a flush runs.
-    template <bool Has = inner_traits::has_controls, std::enable_if_t<Has, int> = 0>
+  public:
+    /// The same with every control held and a key silent: what a flush runs.
+    template <bool Has = inner_traits::has_key || inner_traits::has_controls, std::enable_if_t<Has, int> = 0>
     std::size_t run_held(state& st, workspace& ws, typename input_port::input_view in,
                          typename output_port::output_view out) const noexcept {
         const std::size_t frames = in_views::frames(in);
@@ -174,9 +202,9 @@ class steady {
             const std::size_t n    = std::min(k_piece, frames - done);
             const std::size_t made = m_inner.run_held(st.inner, ws.inner, in_views::slice(in, done, n),
                                                       out_views::out_of(ws.burst.data(), k_burst, k_burst));
-            detail::check_audit(made <= k_burst, check::outputs_exceeded);
-            detail::check_audit(st.held + made <= k_capacity, check::fifo_over);
-            detail::check_audit(st.held + made >= n, check::fifo_short);
+            check_audit(made <= k_burst, check::outputs_exceeded);
+            check_audit(st.held + made <= k_capacity, check::fifo_over);
+            check_audit(st.held + made >= n, check::fifo_short);
             put(st, ws, made);
             take(st, out, done, n);
             done += n;
@@ -269,7 +297,7 @@ class steady {
         st.held = static_cast<std::uint32_t>(st.held - n);
     }
 
-    detail::held_t<Config> m_inner; // the configuration: all this holds
+    held_t<Config> m_inner; // the configuration: all this holds
 };
 
 

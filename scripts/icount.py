@@ -6,7 +6,7 @@ Carried from SampleRateTap's scripts/icount.py (NOTICE.md), with DspTap's keys a
 --record; the markers and names are catenae's.
 
   icount.py --key KEY --build-dir DIR [--plugin LIB] [--baselines FILE] [--tolerance 0.03]
-            [--update] [--record FILE] [--compare-json FILE]
+            [--update] [--record FILE] [--compare-json FILE] [--prefix catenae_icount_]
   icount.py --key KEY --build-dir DIR [--plugin LIB] --prefix catenae_layout_ --report-only
             [--record FILE]
 
@@ -16,7 +16,9 @@ under valgrind's callgrind). Every catenae_icount_* binary in DIR is a scenario,
 rest of its name, and its count is gated two-sided against bench/baselines.json: a regression
 beyond the tolerance fails, an improvement beyond it fails too (the baseline must be
 re-recorded so the gate stays tight), and so do a scenario with no baseline and a baseline
-with no binary. --update rewrites the key's entry to exactly the measured scenarios.
+with no binary. --update rewrites the key's entry to exactly the measured scenarios. --prefix
+gates the binaries of another prefix the same way, against the baselines it is given: a library
+written on catenae counts its own workloads with this script (docs/design/breakout.md, E16).
 
 What a count is. Under QEMU, the whole run's executed instructions, start-up included; for a
 callmax_* scenario, the most executed between one pair of tools/probe/call_marker.h's markers
@@ -214,7 +216,7 @@ def main() -> int:
     ap.add_argument("--update", action="store_true")
     ap.add_argument("--record", help="write the measured counts and checksums here, whatever the verdict")
     ap.add_argument("--compare-json", help="gate exactly against a --record file instead of the baselines")
-    ap.add_argument("--prefix", default=PREFIX, help="the binaries to count (default: the ratchet's)")
+    ap.add_argument("--prefix", default=PREFIX, help="the binaries to count and gate (default: the ratchet's)")
     ap.add_argument("--report-only", action="store_true",
                     help="count and print, with planar / interleaved per pair; gate nothing")
     args = ap.parse_args()
@@ -225,8 +227,6 @@ def main() -> int:
 
     if args.report_only and (args.update or args.compare_json):
         raise SystemExit("--report-only gates nothing: it takes neither --update nor --compare-json")
-    if not args.report_only and args.prefix != PREFIX:
-        raise SystemExit(f"only {PREFIX}* is gated; another --prefix needs --report-only")
 
     binaries = sorted(b for b in glob.glob(os.path.join(args.build_dir, "**", args.prefix + "*"), recursive=True)
                       if os.path.isfile(b) and os.access(b, os.X_OK))
@@ -254,7 +254,7 @@ def main() -> int:
 
     failures, measured = [], {}
     for binary in binaries:
-        scenario = os.path.basename(binary)[len(PREFIX):]
+        scenario = os.path.basename(binary)[len(args.prefix):]
         count, checksum = measure(args.key, args.plugin, binary, scenario.startswith(CALL_MAX_PREFIX))
         measured[scenario] = {"insns": count, "checksum": checksum}
         recorded = base.get(scenario)

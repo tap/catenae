@@ -443,8 +443,8 @@ class resample {
     std::size_t run(state& st, workspace&, span<const value_type> in, span<value_type> out) const noexcept {
         const std::size_t frames = in.size() / Ch;
         if constexpr (detail::k_audit_level) {
-            detail::check_audit(out.size() >= outputs_for(st, frames) * Ch, check::index_out_of_range);
-            detail::check_audit(st.pos < k_up && st.dphase < k_down, check::invariant);
+            check_audit(out.size() >= outputs_for(st, frames) * Ch, check::index_out_of_range);
+            check_audit(st.pos < k_up && st.dphase < k_down, check::invariant);
         }
         std::size_t       produced = 0;
         const value_type* x        = in.data();

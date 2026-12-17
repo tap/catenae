@@ -346,6 +346,15 @@ namespace {
             }
         }
         ::testing::Test::RecordProperty("worst_untouched", std::to_string(seen));
+#if !defined(CATENAE_TEST_EMULATED)
+        // The requirement's figures, to their last digit; double's where the reference resolves it.
+        if (sizeof(sample) == sizeof(float)) {
+            EXPECT_NEAR(seen, 3.153e-7, 0.0005e-7);
+        }
+        else if (LDBL_MANT_DIG > DBL_MANT_DIG) {
+            EXPECT_NEAR(seen, 4.923e-16, 0.0005e-16);
+        }
+#endif
         std::printf("[ measure ] %s: the worst sample against the path through the triangle, away from a restart, "
                     "%.3e of the amplitude\n",
                     sizeof(sample) == 4 ? "float" : "double", seen);
@@ -527,6 +536,9 @@ namespace {
         }
         if (sizeof(sample) == sizeof(double)) {
             EXPECT_EQ(unlike, 0) << "in double the controlled type rests at the free one's increment";
+        }
+        else {
+            EXPECT_EQ(unlike, 8154) << "the requirement's count in float";
         }
         // A controlled oscillator and phasor of a constant design are constants, their rest made
         // in a constant expression.

@@ -65,3 +65,18 @@ A chain that makes a control is a chain of plain mono stages, a gain or an offse
 its output joins a control port; a control's unit in its type proves that a frequency goes only
 where one is taken.
 <<<
+
+[REQUIREMENT]
+UID: CAT-PORT-005
+TITLE: A key's entry
+KIND: Promise
+WHEN: ``keyed<Port>`` is named for a stage's ``key_port``, ``port<S, K>``.
+THEN: >>>
+It is the key as an entry of the stage's list: audio, ``Port``'s format and storage, K channels
+and K values a frame, read as a span of the storage, its unit ``key_kind``, a tag never made,
+which no control's unit is.
+<<<
+RATIONALE: >>>
+An entry is what a chain's call finds by its stage and its unit; a key's tag finds it beside the
+controls and tells it from them, and its K values a frame are what the chain slices.
+<<<

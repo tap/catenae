@@ -15,11 +15,14 @@
 //       void* scratch, std::size_t scratch_size, parameters...) noexcept;                (D rows)
 //   static void set_<parameter>(type&, value) noexcept;                                 (P rows)
 //   static void <reader>(const type&, const catenae::state_of<type>&, value*) noexcept;  (R rows)
+//   static void <event>(const type&, catenae::state_of<type>&) noexcept;                (E rows)
 //   static std::size_t call(const type&, catenae::state_of<type>&, catenae::workspace_of<type>&,
 //       in span, out span, control, control_values...) noexcept;                       (K rows)
 //
 // A K row's call gives each control, its values already checked, to the stage it drives with its
-// unit, as control<Stage, Unit>(values); its count is the call's frames.
+// unit, as control<Stage, Unit>(values); its count is the call's frames. An E row's event reaches
+// its stage through the chain and each holder, as a C++ caller's does, and calls the stage's event
+// on that stage's part of the state.
 //
 // then expands its section with the CATENAE_C_DEFINE_ macros below. Each check is a status, and
 // the library's own checks then hold, so its handler is never reached from C.
@@ -27,6 +30,7 @@
 #ifndef CATENAE_CAPI_CATENAE_C_DEFINITIONS_H
 #define CATENAE_CAPI_CATENAE_C_DEFINITIONS_H
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <new>
@@ -295,6 +299,145 @@ namespace catenae_c_detail {
         return CATENAE_C_OK;
     }
 
+    /// A chain whose stage takes a key: process's checks, then the key's, then each control's, then
+    /// the entry's call. A key whose count is not the call's frames times its values a frame is
+    /// CATENAE_C_KEY_LENGTH, a null pointer with values CATENAE_C_NULL.
+    template <typename E, std::size_t KeyValues, typename K, typename... Controls>
+    catenae_c_status process_keyed(const void* configuration_p, std::size_t configuration_size, void* state_p,
+                                   std::size_t state_size, void* workspace_p, std::size_t workspace_size,
+                                   const void* in, std::size_t in_values, void* out, std::size_t out_values,
+                                   std::size_t* written, const K* key, std::size_t key_values,
+                                   const Controls&... controls) noexcept {
+        using T                          = typename E::type;
+        using in_value                   = typename T::input_port::value_type;
+        using out_value                  = typename T::output_port::value_type;
+        constexpr std::size_t     in_ch  = T::input_port::values_per_frame;
+        constexpr std::size_t     out_ch = T::output_port::values_per_frame;
+        const T*                  c      = nullptr;
+        catenae::state_of<T>*     st     = nullptr;
+        catenae::workspace_of<T>* ws     = nullptr;
+        catenae_c_status          r      = configuration(configuration_p, configuration_size, c);
+        if (r == CATENAE_C_OK) {
+            r = storage(state_p, state_size, st);
+        }
+        if (r == CATENAE_C_OK) {
+            r = storage(workspace_p, workspace_size, ws);
+        }
+        if (r != CATENAE_C_OK) {
+            return r;
+        }
+        if ((in == nullptr && in_values != 0) || (out == nullptr && out_values != 0) || written == nullptr
+            || (key == nullptr && key_values != 0)) {
+            return CATENAE_C_NULL;
+        }
+        if (in_values % in_ch != 0) {
+            return CATENAE_C_NOT_WHOLE_FRAMES;
+        }
+        const std::size_t frames = in_values / in_ch;
+        if (key_values != frames * KeyValues) {
+            return CATENAE_C_KEY_LENGTH;
+        }
+        r = controls_checked(frames, controls...);
+        if (r != CATENAE_C_OK) {
+            return r;
+        }
+        if (out_values / out_ch < c->outputs_for(*st, frames)) {
+            return CATENAE_C_OUTPUT_TOO_SMALL;
+        }
+        const catenae::span<const in_value> in_view(static_cast<const in_value*>(in), in_values);
+        const catenae::span<out_value>      out_view(static_cast<out_value*>(out), out_values);
+        *written = E::call(*c, *st, *ws, in_view, out_view, key, key_values, controls...) * out_ch;
+        return CATENAE_C_OK;
+    }
+
+    /// Whether a keyed entry's key is its manifest row's: the key port of the stage it enters.
+    template <typename E, typename Key, std::size_t KeyValues>
+    constexpr bool key_row() noexcept {
+        using port = typename E::key_stage::key_port;
+        static_assert(std::is_same<c_value_t<typename port::value_type>, Key>::value,
+                      "catenae_c: a key's type is its manifest row's");
+        static_assert(port::values_per_frame == KeyValues, "catenae_c: a key's values a frame are its manifest row's");
+        return true;
+    }
+
+    /// Whether the backings a row's init takes, each a pointer and a count, are the chain's in
+    /// order: as many, each pointer to its backing's values.
+    template <typename List, typename... Args>
+    struct backings_match : std::false_type {};
+
+    template <>
+    struct backings_match<catenae::backing_list<>> : std::true_type {};
+
+    template <typename Entry, typename... Entries, typename V, typename... Rest>
+    struct backings_match<catenae::backing_list<Entry, Entries...>, V*, std::size_t, Rest...>
+    : std::integral_constant<bool, std::is_same<c_value_t<typename Entry::value_type>, V>::value
+                                       && backings_match<catenae::backing_list<Entries...>, Rest...>::value> {};
+
+    /// Each backing's pointer and count against the size its configuration gives it: a null
+    /// pointer with values CATENAE_C_NULL, fewer values than its size CATENAE_C_BACKING_LENGTH.
+    template <std::size_t N>
+    catenae_c_status backings_checked(const std::array<std::size_t, N>&, std::size_t) noexcept {
+        return CATENAE_C_OK;
+    }
+
+    template <std::size_t N, typename V, typename... Rest>
+    catenae_c_status backings_checked(const std::array<std::size_t, N>& sizes, std::size_t i, V* values,
+                                      std::size_t count, Rest... rest) noexcept {
+        if (values == nullptr && count != 0) {
+            return CATENAE_C_NULL;
+        }
+        if (count < sizes[i]) {
+            return CATENAE_C_BACKING_LENGTH;
+        }
+        return backings_checked(sizes, i + 1, rest...);
+    }
+
+    /// A chain that holds a backing: the configuration and state checked, then each backing
+    /// against its size, then the entry's reset over them.
+    template <typename E, typename... Backings>
+    catenae_c_status init_backed(const void* configuration_p, std::size_t configuration_size, void* state_p,
+                                 std::size_t state_size, Backings... backings) noexcept {
+        using T = typename E::type;
+        static_assert(backings_match<typename catenae::stage_traits<T>::backings, Backings...>::value,
+                      "catenae_c: a backed row's init takes each of its chain's backings, in order");
+        const T*              c  = nullptr;
+        catenae::state_of<T>* st = nullptr;
+        catenae_c_status      r  = configuration(configuration_p, configuration_size, c);
+        if (r == CATENAE_C_OK) {
+            r = storage(state_p, state_size, st);
+        }
+        if (r == CATENAE_C_OK) {
+            r = backings_checked(c->backing_sizes(), 0, backings...);
+        }
+        if (r == CATENAE_C_OK) {
+            E::reset(*c, *st, backings...);
+        }
+        return r;
+    }
+
+    /// Each backing's size for a configuration, as many as the chain has.
+    template <typename E>
+    catenae_c_status backing_sizes(const void* configuration_p, std::size_t configuration_size, std::size_t* sizes,
+                                   std::size_t count) noexcept {
+        using T                = typename E::type;
+        const T*         c     = nullptr;
+        catenae_c_status r     = configuration(configuration_p, configuration_size, c);
+        constexpr auto   total = catenae::stage_traits<T>::backings::size;
+        if (r == CATENAE_C_OK && sizes == nullptr && count != 0) {
+            r = CATENAE_C_NULL;
+        }
+        if (r == CATENAE_C_OK && count != total) {
+            r = CATENAE_C_WRONG_SIZE;
+        }
+        if (r == CATENAE_C_OK) {
+            const auto each = c->backing_sizes();
+            for (std::size_t i = 0; i < total; ++i) {
+                sizes[i] = each[i];
+            }
+        }
+        return r;
+    }
+
     /// Whether a chain entry's types and sizes are its manifest row's.
     template <typename E, typename In, std::size_t InValues, typename Out, std::size_t OutValues, std::size_t Ccap,
               std::size_t Calign, std::size_t Scap, std::size_t Salign, std::size_t Wcap, std::size_t Walign>
@@ -458,6 +601,23 @@ namespace catenae_c_detail {
         return r;
     }
 
+    /// An event: the configuration and the state checked, then the entry's event on the state.
+    template <typename E, void (*Event)(const typename E::type&, catenae::state_of<typename E::type>&) noexcept>
+    catenae_c_status send(const void* configuration_p, std::size_t configuration_size, void* state_p,
+                          std::size_t state_size) noexcept {
+        using T                  = typename E::type;
+        const T*              c  = nullptr;
+        catenae::state_of<T>* st = nullptr;
+        catenae_c_status      r  = configuration(configuration_p, configuration_size, c);
+        if (r == CATENAE_C_OK) {
+            r = storage(state_p, state_size, st);
+        }
+        if (r == CATENAE_C_OK) {
+            Event(*c, *st);
+        }
+        return r;
+    }
+
     /// Whether a table design's caller storage is its layout's: present, as large, as aligned.
     inline catenae_c_status design_storage(const catenae_c_design_layout& layout, const void* table,
                                            std::size_t table_size, const void* scratch,
@@ -540,6 +700,84 @@ namespace catenae_c_detail {
         return catenae_c_detail::process_controlled<catenae_c_types::name>(                                            \
             configuration, configuration_size, state, state_size, workspace, workspace_size, in, in_values, out,       \
             out_values, written, CATENAE_C_UNWRAP control_args);                                                       \
+    }
+
+/// The functions of one row of a chain whose stage takes a key: an X row's, its process taking the
+/// key and then each control.
+#define CATENAE_C_DEFINE_KEYED(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign, wcap, walign,     \
+                               share, key_type, key_vpf, inputs, input_args)                                           \
+    static_assert(catenae_c_detail::chain_row<catenae_c_types::name, in_type, in_vpf, out_type, out_vpf, ccap, calign, \
+                                              scap, salign, wcap, walign>(),                                           \
+                  #name);                                                                                              \
+    static_assert(catenae_c_detail::key_row<catenae_c_types::name, key_type, key_vpf>(), #name);                       \
+    static_assert(std::is_same<catenae::workspace_of<catenae_c_types::name::type>,                                     \
+                               catenae::workspace_of<catenae_c_types::share::type>>::value,                            \
+                  "catenae_c: " #name " shares a workspace only with an entry of its workspace type");                 \
+    void catenae_c_##name##_layout(catenae_c_layout* layout) {                                                         \
+        catenae_c_detail::chain_layout<catenae_c_types::name>(layout);                                                 \
+    }                                                                                                                  \
+    catenae_c_status catenae_c_##name##_configuration_copy(void* dst, size_t dst_size) {                               \
+        return catenae_c_detail::configuration_copy<catenae_c_types::name>(dst, dst_size);                             \
+    }                                                                                                                  \
+    catenae_c_status catenae_c_##name##_init(const void* configuration, size_t configuration_size, void* state,        \
+                                             size_t state_size) {                                                      \
+        return catenae_c_detail::chain_init<catenae_c_types::name>(configuration, configuration_size, state,           \
+                                                                   state_size);                                        \
+    }                                                                                                                  \
+    catenae_c_status catenae_c_##name##_outputs_for(const void* configuration, size_t configuration_size,              \
+                                                    const void* state, size_t state_size, size_t frames,               \
+                                                    size_t* outputs) {                                                 \
+        return catenae_c_detail::outputs_for<catenae_c_types::name>(configuration, configuration_size, state,          \
+                                                                    state_size, frames, outputs);                      \
+    }                                                                                                                  \
+    catenae_c_status catenae_c_##name##_process(const void* configuration, size_t configuration_size, void* state,     \
+                                                size_t state_size, void* workspace, size_t workspace_size,             \
+                                                const in_type* in, size_t in_values, out_type* out, size_t out_values, \
+                                                size_t* written, CATENAE_C_UNWRAP inputs) {                            \
+        return catenae_c_detail::process_keyed<catenae_c_types::name, key_vpf>(                                        \
+            configuration, configuration_size, state, state_size, workspace, workspace_size, in, in_values, out,       \
+            out_values, written, CATENAE_C_UNWRAP input_args);                                                         \
+    }
+
+/// The functions of one row of a chain that holds a backing: an X row's, its init taking each
+/// backing, and the backings' sizes.
+#define CATENAE_C_DEFINE_BACKED(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign, wcap, walign,    \
+                                share, backings, backing_args)                                                         \
+    static_assert(catenae_c_detail::chain_row<catenae_c_types::name, in_type, in_vpf, out_type, out_vpf, ccap, calign, \
+                                              scap, salign, wcap, walign>(),                                           \
+                  #name);                                                                                              \
+    static_assert(std::is_same<catenae::workspace_of<catenae_c_types::name::type>,                                     \
+                               catenae::workspace_of<catenae_c_types::share::type>>::value,                            \
+                  "catenae_c: " #name " shares a workspace only with an entry of its workspace type");                 \
+    void catenae_c_##name##_layout(catenae_c_layout* layout) {                                                         \
+        catenae_c_detail::chain_layout<catenae_c_types::name>(layout);                                                 \
+    }                                                                                                                  \
+    catenae_c_status catenae_c_##name##_configuration_copy(void* dst, size_t dst_size) {                               \
+        return catenae_c_detail::configuration_copy<catenae_c_types::name>(dst, dst_size);                             \
+    }                                                                                                                  \
+    catenae_c_status catenae_c_##name##_init(const void* configuration, size_t configuration_size, void* state,        \
+                                             size_t state_size, CATENAE_C_UNWRAP backings) {                           \
+        return catenae_c_detail::init_backed<catenae_c_types::name>(configuration, configuration_size, state,          \
+                                                                    state_size, CATENAE_C_UNWRAP backing_args);        \
+    }                                                                                                                  \
+    catenae_c_status catenae_c_##name##_outputs_for(const void* configuration, size_t configuration_size,              \
+                                                    const void* state, size_t state_size, size_t frames,               \
+                                                    size_t* outputs) {                                                 \
+        return catenae_c_detail::outputs_for<catenae_c_types::name>(configuration, configuration_size, state,          \
+                                                                    state_size, frames, outputs);                      \
+    }                                                                                                                  \
+    catenae_c_status catenae_c_##name##_process(const void* configuration, size_t configuration_size, void* state,     \
+                                                size_t state_size, void* workspace, size_t workspace_size,             \
+                                                const in_type* in, size_t in_values, out_type* out, size_t out_values, \
+                                                size_t* written) {                                                     \
+        return catenae_c_detail::process<catenae_c_types::name>(configuration, configuration_size, state, state_size,  \
+                                                                workspace, workspace_size, in, in_values, out,         \
+                                                                out_values, written);                                  \
+    }                                                                                                                  \
+    catenae_c_status catenae_c_##name##_backing_sizes(const void* configuration, size_t configuration_size,            \
+                                                      size_t* sizes, size_t count) {                                   \
+        return catenae_c_detail::backing_sizes<catenae_c_types::name>(configuration, configuration_size, sizes,        \
+                                                                      count);                                          \
     }
 
 /// The functions of one junction row, and the checks that its entry is the row's.
@@ -626,9 +864,18 @@ namespace catenae_c_detail {
             configuration, configuration_size, state, state_size, out, out_count);                                     \
     }
 
+/// An event sent to the entry's state.
+#define CATENAE_C_DEFINE_EVENT(name, event)                                                                            \
+    catenae_c_status catenae_c_##name##_##event(const void* configuration, size_t configuration_size, void* state,     \
+                                                size_t state_size) {                                                   \
+        return catenae_c_detail::send<catenae_c_types::name, &catenae_c_types::name::event>(                           \
+            configuration, configuration_size, state, state_size);                                                     \
+    }
+
 /// Every row of a notebook's section.
 #define CATENAE_C_DEFINE_SECTION(section)                                                                              \
     section(CATENAE_C_DEFINE_CHAIN, CATENAE_C_DEFINE_JUNCTION, CATENAE_C_DEFINE_MAKER, CATENAE_C_DEFINE_DESIGN,        \
-            CATENAE_C_DEFINE_SETTER, CATENAE_C_DEFINE_READER, CATENAE_C_DEFINE_CONTROLLED)
+            CATENAE_C_DEFINE_SETTER, CATENAE_C_DEFINE_READER, CATENAE_C_DEFINE_CONTROLLED, CATENAE_C_DEFINE_KEYED,     \
+            CATENAE_C_DEFINE_BACKED, CATENAE_C_DEFINE_EVENT)
 
 #endif // CATENAE_CAPI_CATENAE_C_DEFINITIONS_H

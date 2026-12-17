@@ -18,10 +18,10 @@
 #include "catenae/chain.h"
 #include "catenae/delay.h"
 #include "catenae/detail/fir_kernel.h"
-#include "catenae/detail/shift.h"
 #include "catenae/fir.h"
 #include "catenae/gain.h"
 #include "catenae/parallel.h"
+#include "catenae/shift.h"
 #include "catenae_test/harness.h"
 #include "fir_tables.h"
 
@@ -322,10 +322,9 @@ namespace {
             double       ideal   = 0.0;
             for (std::size_t k = 0; k < Taps; ++k) {
                 const std::int64_t p = static_cast<std::int64_t>(x[i - k]) * d.table()[k];
-                kept += catenae::detail::shift_right(p, traits::accum_pre_shift);
-                dropped += p
-                           - catenae::detail::shift_left(catenae::detail::shift_right(p, traits::accum_pre_shift),
-                                                         traits::accum_pre_shift);
+                kept += catenae::shift_right(p, traits::accum_pre_shift);
+                dropped +=
+                    p - catenae::shift_left(catenae::shift_right(p, traits::accum_pre_shift), traits::accum_pre_shift);
                 ideal += dd.table()[k] * (static_cast<double>(x[i - k]) / lsb);
             }
             const double exact =

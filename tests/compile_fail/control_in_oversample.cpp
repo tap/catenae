@@ -3,7 +3,7 @@
 // A stage with a control inside oversample: it runs behind an up2, at a rate that is not the
 // call's.
 // @relation(CAT-OVERSAMPLE-004, CAT-CONTROL-008, scope=line)
-// Expect: catenae: a stage that takes a control follows only frame-synchronous stages of ratio 1
+// Expect: catenae: a stage that takes a control or a key follows only frame-synchronous stages of ratio 1
 
 #include "catenae/gain.h"
 #include "catenae/oversample.h"

@@ -5,7 +5,7 @@
 The one glossary (PLAN.md section 11.2, rule 6). Every page uses these words in these senses,
 and the guide prints the same rows. The contracts the words belong to are @ref stage_contract,
 @ref chain_contract, @ref control_contract, @ref generator_contract, @ref analyzer_contract,
-@ref junction_contract and @ref mailbox_contract.
+@ref junction_contract, @ref mailbox_contract and @ref queue_contract.
 
 <!-- ANCHOR: words -->
 ## A signal
@@ -23,7 +23,8 @@ and the guide prints the same rows. The contracts the words belong to are @ref s
 | **control** | A signal a stage reads beside its audio, through a *control port*: one channel, one value a frame, which drives every channel of its stage, in a stated *unit* (D61). Apart from this sense, a compile-fail case's *control* is the case without its defect, and a *control thread* is the thread that posts a design, as `filter_sweep`'s does. |
 | **unit** | What a control's number means, a type of `catenae::unit`: a frequency, a fraction of Nyquist; octaves about Nyquist; a level, a linear factor; a phase, in half-cycles. |
 | **event** | What a design, being a value, cannot say: that something happened, a trigger or a note that begins. A member of a stage that acts on its state between calls, on the thread that runs the chain. |
-| **held form** | A stage's `run_held`, beside its `run`: the work with each control held at the value its last frame had, or at its rest value before any frame. A flush runs it, and a holder that carries a control calls it in a `run_held` of its own. |
+| **key** | A second audio signal a stage reads and does not output, a ducker's voice or a gate's kick: its `key_port`, `port<S, K>`, given at the chain's call as `key<Stage>(values)`, K values a frame, and silent in a flush (D65). Apart from this sense, the bench's *keys* are the six targets `bench.yml` counts on, which the design documents call cores. |
+| **held form** | A stage's `run_held`, beside its `run`: the work with each control held at the value its last frame had, or at its rest value before any frame, and a key silent. A flush runs it, and a holder that carries a control or a key calls it in a `run_held` of its own. |
 | **format** | The type a sample is held in, and its scale: `float`, `double`, or a fixed-point tag over an integer (`q15`, `q31`, `q4_27`, and `q7_24`, a control of octaves). Also *sample format*. A control's format is its stage's in `float` and `double`, and its unit's own in fixed point. |
 | **wire format** | How samples sit in bytes outside a chain: their width, their packing and their byte order (`catenae::wire`). Only `unpack` reads one and only `pack` writes one (D8). |
 | **native format** | The sample format a wire format unpacks to and packs from: `q15` for 16-bit, `q31` for 24- and 32-bit (D29). |
@@ -40,9 +41,12 @@ and the guide prints the same rows. The contracts the words belong to are @ref s
 |---|---|
 | **stage** | A unit of processing, read through `stage_traits`: a configuration, with a state and a workspace beside it. The object a caller writes is the configuration. |
 | **configuration** | A stage's parameters: a small, trivially copyable constant, at most 512 bytes (D34, D54). |
-| **state** | What one instance of a stage remembers between calls: plain storage, apart from the configuration. All zero is "not yet reset". |
+| **state** | What one instance of a stage remembers between calls: plain storage, apart from the configuration, or a view of its backing. All zero is "not yet reset". |
+| **backing** | Storage the caller supplies for one state, whose size its stage's design gives, a delay's line: `backing_size()` values of its `backing_value`, given at the chain's reset as `backing<Stage>(values)` (D67). Apart from this sense, a setter *backs* the member it sets (`with.h`), and an FFT's *back end* is the engine a build chooses for it. |
+| **read** | Of a delay line, where its output is taken from: a time of whole frames and a fraction, by its read between frames, truncated, linear or Hermite, a fixed filter of 1, 2 or 4 weights its designer computes once (D67). |
+| **fade** | Of a delay line, its way from one read to a new one over `fade_frames`, linear, frame k of L writing `a + k (1/L) (b - a)` and the new read itself on the last (D67). A fade moves the output between two reads; a ramp (`svf`, `ramped_biquad`) moves a stage's numbers to a new design's. |
 | **workspace** | What one call needs and nothing keeps: plain storage, never reset (D50). |
-| **reset** | Bringing a state to rest, in place: zeroed when the stage rests at zero, by its `reset` otherwise (D49). |
+| **reset** | Bringing a state to rest, in place: zeroed when the stage rests at zero, by its `reset` otherwise (D49), and with its backing where it takes one (D67). |
 | **design** | What a stage is configured by: the value of its `design_type`, which it is made from, `design()` returns and `set_design()` replaces. Where the parameters are themselves what the stage runs on, the design is those (`gain_design`: a level and a ramp). Where they are computed, it is the coefficients a designer made. |
 | **spec** | What a caller asks a designer for, in the caller's units: a cutoff in Hz, a threshold in dB. An aggregate, with a `with_<member>()` for each member. |
 | **designer** | What makes a design from a spec: a static `from_spec()`, run once, outside the audio path, which returns the design or a `status`. Given a range too, it makes a design that holds over every value of a control in the range (`svf_controlled_design`), or refuses the range. |
@@ -79,10 +83,20 @@ and the guide prints the same rows. The contracts the words belong to are @ref s
 | **rescue** | A lift of a latched canceller's uncertainty to its prior, once, so that it learns again: when its estimate holds more than its microphone for a hold of hops (the *drop* rescue), or when its *shadow*, a short filter beside it that learns faster, cancels better for a hold (the *shadow* rescue). |
 | **core** | A canceller's update rule, a type it is formed with: `kalman`, whose gain is each bin's own from its uncertainty; `coupled_kalman`, the same over two references coupled; or `nlms`, a normalized step. |
 | **coupled** | Of a canceller's two references, updated together: its *coupled* core holds, in each bin of each partition, the covariance between the two references' filter values beside their variances, so that what one reference's filter has learned moves the other's gain. The *diagonal* form, the `kalman` core's over several references, holds the variances alone and takes the references' partitions as more partitions of one filter. |
+| **decorrelator** | A stage that adds to each of a canceller's references a part of its own, so that references one far end feeds are no longer alike and a canceller of them can find each path: `half_wave_decorrelator`, Benesty, Morgan and Sondhi's half-wave nonlinearity, the positive half on the even channels and the negative on the odd. Whether what it adds is heard is a measurement, the battery's masking model's. |
 | **IPC** | NLMS's reading of how much of its error the references still explain: the error's smoothed coherence with them, corrected for the coherence independent signals show by chance, from 0 to 1. Near 1 while the filter is far from its path; near 0 once it has learned it, or while a near end talks over it. |
 | **transient gate** | NLMS's hold of a hop whose error power is past a ratio of its smoothed power before it, a near end's burst that the IPC's smoothing has not yet seen. |
 | **near end** | What a microphone hears that no reference explains: the talker in the room, or what a feedback loop's forward path amplifies. A canceller's residual is its estimate of it. |
+| **far end** | The other party of a call: what the loudspeaker plays, a canceller's reference. Told from the *near end*, what the microphone hears that is not its echo. |
+| **send** | What a call returns to its far end: a residual suppressor's output, one channel a microphone, the near end without the far end's echo. |
+| **double talk** | The time both ends of a call talk, when a microphone holds the far end's echo and the near end together. |
+| **residual suppressor** | A stage behind a canceller that takes down what its residual still holds of the echo, by a gain in each bin from the canceller's estimate: `residual_suppressor`, a segmented stage, whose output is the send. |
+| **comfort noise** | Noise a residual suppressor writes into a bin its gains cut below the noise floor it tracks in the residual, at that floor, so that the send's noise does not come and go with the far end. |
+| **return loss** | How far below the far end's signal its echo comes back, in dB: a room's, at the microphone, or a canceller's or a path's, at its residual or its send. |
 | **prewhitening** | A canceller's model of its near end, fitted each hop by linear prediction of its residual's last window, by which its references and its microphone are filtered before its core adapts on them, so that a coloured near end correlated with the references through a loop does not bias what the core learns. The canceller cancels with the raw pair. |
+| **speech cascade** | `speech_prewhitening`: a prewhitening whose model is a linear predictor and, behind it, a pitch tap at the lag its search finds, for a voice. The *warped predictor*, `warped_prewhitening`, is a predictor over allpass sections, its resolution in the bass, for music. |
+| **transient floor** | The Kalman core's hold against a jump in the near end, a ratio in its spec, 0 for off: a bin whose error passes that many times its noise estimate takes the error as its noise, so its gain falls. The feedback preset leaves it off; it costs stable gain on steady tones. |
+| **room's limit** | The gain of a feedback loop's forward path at which the loop's gain reaches 1 at the frequency where the room's path is loudest: the reciprocal of that path's largest response. With no canceller the loop howls past it. The *bound* of *stable gain*. |
 | **stable gain** | How far a feedback loop's gain can rise, in dB over the bound its open loop's largest response sets, before the loop howls; a canceller's *added* stable gain is that with it in the loop. |
 | **howl** | A tone that a feedback loop's gain at or past 1 sustains, rising each time round the loop. A *howl detector* says each hop whether a microphone's signal holds one: a band whose level rises by about the same each loop period, or a hop's power at a ceiling or over the programme's level. |
 | **howl guard** | A canceller's policy that holds a gain on each microphone's residual, set by how far the canceller has converged and by a howl detector over the residual: *arming*, low, from reset until the canceller's verdict holds, then *open*; on a *trip*, the detector's catch, *ducked* under that gain by a set depth, held, then *released* by a ramp. A trip soon after opening is a *strike*, each lowering the gain it opens to, and enough of them *latch* the microphone. The deepest duck among the microphones is the *bus gain* a feedback loop applies to its feeds. |
@@ -104,9 +118,10 @@ and the guide prints the same rows. The contracts the words belong to are @ref s
 | **restart** | A synced oscillator's phase set back to its design's, where its sync source rises through 0, at that rise's fraction of a frame: its step and the turn of its slope there are corrected as an edge's. |
 | **analyzer** | What reads a signal and writes none: a configuration and a state with an input port, and results read between calls (D11). `tap` puts one in a chain. |
 | **tap** | The stage that holds an analyzer and passes its input through unchanged. Apart from that stage, a filter's *taps* are its coefficients. |
-| **holder** | A stage that holds other stages and runs them: a chain, `steady`, `parallel`, `planar_section`, `oversample`, `named`, `emit` and `overlay` of a generator, an `agc` of its weighting. A holder that *carries* a control publishes the controls of what it holds; one that does not refuses a stage with one. |
+| **holder** | A stage that holds other stages and runs them: a chain, `steady`, `parallel`, `planar_section`, `oversample`, `named`, `emit` and `overlay` of a generator, an `agc` of its weighting. A holder that *carries* a control, a key or a backing publishes those of what it holds; one that does not refuses a stage with one. |
 | **junction** | Where two call sites meet, one thread each side, their clocks shared or independent. |
 | **mailbox** | A value carried from one thread to another, the latest replacing the last (D44). |
+| **queue** | Every item carried, in order, from one thread to another, an item that arrives when it is full dropped and counted (D69). |
 
 ## The transform domain
 

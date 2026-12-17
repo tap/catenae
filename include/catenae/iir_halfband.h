@@ -196,10 +196,10 @@ class iir_halfband {
     std::size_t run(state& st, workspace&, span<const value_type> in, span<value_type> out) const noexcept {
         const std::size_t frames = in.size() / Ch;
         if constexpr (detail::k_audit_level) {
-            detail::check_audit(out.size() >= outputs_for(st, frames) * Ch, check::index_out_of_range);
-            detail::check_audit(st.dphase < k_down && (k_delay == 0 || st.at < k_delay), check::invariant);
+            check_audit(out.size() >= outputs_for(st, frames) * Ch, check::index_out_of_range);
+            check_audit(st.dphase < k_down && (k_delay == 0 || st.at < k_delay), check::invariant);
             if constexpr (!k_fixed) {
-                detail::check_audit(detail::flush_to_zero_as_stated<value_type>(), check::flush_to_zero);
+                check_audit(detail::flush_to_zero_as_stated<value_type>(), check::flush_to_zero);
             }
         }
         if constexpr (k_is_decimator) {

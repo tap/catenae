@@ -16,6 +16,7 @@
 #include "catenae/biquad.h"
 #include "catenae/chain.h"
 #include "catenae/convert.h"
+#include "catenae/detect.h"
 #include "catenae/limiter.h"
 #include "catenae/ratio.h"
 #include "catenae/sample_format.h"
@@ -51,9 +52,9 @@ namespace example {
 
     // ANCHOR: programme_strip
     /// The programme: its level K-weighted, so it is a loudness, brought toward -23 LUFS, then the
-    /// same ceiling. The K-weighting runs over the leveler's copy of the input and nowhere else:
-    /// what leaves is the programme times one gain.
-    using programme_agc_t = catenae::agc<float, 2, catenae::biquad<float, 2, 2>>;
+    /// same ceiling. The leveler detects its input through the K-weighting, which runs over its copy
+    /// of the input and nowhere else: what leaves is the programme times one gain.
+    using programme_agc_t = catenae::agc<float, 2, catenae::detect::input<catenae::biquad<float, 2, 2>>>;
 
     inline constexpr auto programme_strip =
         programme_agc_t{programme_design, catenae::biquad<float, 2, 2>{k_weighting_48k}}

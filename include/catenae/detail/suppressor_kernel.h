@@ -46,8 +46,8 @@ namespace detail {
     };
 
     /// One microphone's analysis frames: its residual's segment as it is, the microphone's
-    /// (residual plus estimate) and the estimate's under the window, each n values held in a frame
-    /// of n/2 + 1 bins, the last zeroed.
+    /// (residual plus estimate) and the estimate's under the periodic window whose n/2 + 1 values
+    /// w[0] to w[n/2] `window` holds, each n values held in a frame of n/2 + 1 bins, the last zeroed.
     template <typename T>
     void suppressor_frames(const T* window, const T* residual, const T* estimate, complex<T>* plain, complex<T>* mic,
                            complex<T>* echo, std::size_t n) noexcept;

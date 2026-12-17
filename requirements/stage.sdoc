@@ -49,7 +49,9 @@ A stage declares how its state comes to rest, ``reset(state&) const noexcept`` o
 THEN: >>>
 It declares exactly one: neither, both, or ``rests_at_zero = false`` fails to compile.
 ``stage_traits<T>::reset`` zeroes the state of one that rests at zero and calls the other's
-``reset``, whatever the storage held.
+``reset``, whatever the storage held. A stage with a backing declares neither and comes to rest
+by the reset that takes it (CAT-STAGE-025); ``stage_traits<T>::reset`` of a stage that takes a
+backing, its own or a member's, does not compile.
 <<<
 RATIONALE: >>>
 A stage whose rest is all zero is zeroed in place; one whose rest depends on its configuration
@@ -241,22 +243,23 @@ it. The tests drive each stage at or near full scale, run its tail, and read the
 
 [REQUIREMENT]
 UID: CAT-STAGE-020
-TITLE: What a stage with controls declares
+TITLE: What a stage with a key or controls declares
 KIND: Promise
-WHEN: A stage declares ``controls``.
+WHEN: A stage declares ``key_port`` or ``controls``.
 THEN: >>>
-It is a ``control_list`` of the stage's control ports, or, in a stage that holds stages, of
-``control_at`` entries; the traits read a stage's ports as ``control_at<Stage, Port>``. A stage
-with controls declares ``std::size_t run(state&, workspace&, in, out, ...)`` with each control's
-view after ``out``, in its list's order, and ``std::size_t run_held(state&, workspace&, in,
-out)``, each ``const noexcept``, and no ``run`` of four arguments. A stage that runs, and is not a
-holder, takes a control only at input group 1, and its controls are each of a unit of its own.
-A stage whose list is empty takes no control, and declares the ``run`` of four arguments as a stage
-with no ``controls`` member does. Each refusal has its own message.
+``controls`` is a ``control_list`` of the stage's control ports, or, in a stage that holds stages,
+of ``control_at`` entries; the traits read a stage's ports as ``control_at<Stage, Port>``, its key
+first (CAT-CONTROL-012). A stage with a key or controls declares ``std::size_t run(state&,
+workspace&, in, out, ...)`` with its key's view and then each control's after ``out``, in its
+list's order, and ``std::size_t run_held(state&, workspace&, in, out)``, each ``const noexcept``,
+and no ``run`` of four arguments. A stage that runs, and is not a holder, takes a key or a control
+only at input group 1, and its controls are each of a unit of its own. A stage that declares
+neither ``key_port`` nor a list with an entry takes neither, and declares the ``run`` of four
+arguments as a stage with no ``controls`` member does. Each refusal has its own message.
 <<<
 RATIONALE: >>>
-A stage with a control and a ``run`` of four arguments would let a holder that knows nothing of
-controls call it and drop the control. A control is one value a frame, so a stage that reads its
+A stage with a control or a key and a ``run`` of four arguments would let a holder that knows
+nothing of them call it and drop what it takes. A control is one value a frame, so a stage that reads its
 input in groups would read a group's values at one time; a call names a control by its stage and
 its unit, so two of one unit in a stage would be one name.
 <<<
@@ -265,13 +268,14 @@ its unit, so two of one unit in a stage would be one name.
 UID: CAT-STAGE-021
 TITLE: The held form is run repeating
 KIND: Promise
-WHEN: A stage with controls is run by ``run_held``.
+WHEN: A stage with a key or controls is run by ``run_held``.
 THEN: >>>
 It writes the bits ``run`` writes with every control repeating its last value, or, before any
-frame since its reset, its rest value.
+frame since its reset, its rest value, and its key silent.
 <<<
 RATIONALE: >>>
-A flush runs a stage this way (CAT-CONTROL-007), and its tail is a steady stage's. Defined by
+A flush runs a stage this way (CAT-CONTROL-007, CAT-CONTROL-015), and its tail is a steady
+stage's. Defined by
 ``run``, the held form cannot take a shorter road to its coefficients than the controlled one; the
 generic harness checks it.
 <<<
@@ -303,4 +307,58 @@ RATIONALE: >>>
 With CAT-STAGE-012 it makes an event exact: a host that wants one at frame k splits its call at
 k, and the result does not depend on the host's buffer size. The generic harness checks it with
 the frames either side divided into one call and calls of 96, 1, 7 and 64.
+<<<
+
+[REQUIREMENT]
+UID: CAT-STAGE-024
+TITLE: A stage that another holds
+KIND: Promise
+WHEN: >>>
+A stage, in the library or outside it, declares the stage it holds as a member of type
+``catenae::held_t<T>``.
+<<<
+THEN: >>>
+The member's type is ``T`` where ``T`` is a stage's own type. Where ``T`` is const or volatile,
+as ``decltype`` gives of a constant, the holder does not compile, with the one message a chain, a
+``parallel`` and a ``steady`` give (@reqref{CAT-CHAIN-017}).
+<<<
+RATIONALE: >>>
+The traits read a const type as the type, so a holder written with one would otherwise compile
+and hold a member it cannot assign. It is public so that a stage outside the library that holds
+another, a detector and its filter, refuses the const type as the library's holders do.
+<<<
+
+[REQUIREMENT]
+UID: CAT-STAGE-025
+TITLE: What a stage with a backing declares
+KIND: Promise
+WHEN: A stage declares ``backing_value``, the type of one value of storage its caller supplies.
+THEN: >>>
+It declares ``std::size_t backing_size() const noexcept``, the values one state needs as its
+design asks them, and ``void reset(state&, span<backing_value>) const noexcept``, which binds its
+state to the values and brings them to rest, and neither ``reset(state&)`` nor
+``rests_at_zero``. ``stage_traits<T>`` publishes ``backings``, a ``backing_list`` of one
+``backing_at<T, backing_value>``, ``has_backing`` and ``owns_backing`` true. A stage that holds
+stages publishes its members' entries as ``backings`` and has ``has_backing`` true and
+``owns_backing`` false; any other stage has an empty list. Each refusal has its own message.
+<<<
+RATIONALE: >>>
+A backing is storage whose length comes from the design, a delay's longest time, which no type
+holds. Its reset takes the values so that no state can be rested without them, and an empty line
+is at rest only when its values are written, which zero storage of the state cannot do.
+<<<
+
+[REQUIREMENT]
+UID: CAT-STAGE-026
+TITLE: Reset over any backing
+KIND: Promise
+WHEN: A stage with a backing is reset over a state and a backing that each hold any bytes.
+THEN: >>>
+Its output is the same bits as after a reset over zero bytes; the generic harness's driver fills
+each backing as it fills the state, sized from the stage's ``backing_size()`` or a holder's
+``backing_sizes()``, and runs every check of a stage over a stage with a backing.
+<<<
+RATIONALE: >>>
+It is CAT-STAGE-003's promise for storage the state does not hold: a reset that binds a line and
+leaves its values would play what the line held before.
 <<<

@@ -20,9 +20,10 @@
 /// | Made     | by the stage's constructors, from a stage (`trim{stage}`), or by `name<Name>(stage)`, deduced       |
 /// | Size     | the stage's: the name adds no byte to a configuration, a state or a workspace, and no instruction   |
 /// | Controls | its stage's, each entry carrying the name, so a call names a control by `Name`                      |
+/// | Backing  | its stage's, its entry carrying the name, so a reset names it `backing<Name>(values)`               |
 ///
 /// Its requirements, @reqref{CAT-NAMED-001} to @reqref{CAT-NAMED-004}, are in
-/// `requirements/named.sdoc`.
+/// `requirements/named.sdoc`; what it carries of a backing is @reqref{CAT-CHAIN-031}.
 //
 // Copyright 2026 Timothy Place
 
@@ -36,7 +37,7 @@ CATENAE_BEGIN_NAMESPACE
 
 /// `Stage`, which a chain finds by the type `Name` (`channel_strip.stage<Name>()`).
 template <typename Name, typename Stage>
-class named : public detail::held_t<Stage> {
+class named : public held_t<Stage> {
     static_assert(is_stage<Stage>::value, "catenae: named<Name, Stage> names a stage");
 
   public:

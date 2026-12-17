@@ -49,10 +49,10 @@
 #include <cmath>
 #include <cstring>
 
-#include "catenae/detail/log_domain.h"
-#include "catenae/detail/shift.h"
 #include "catenae/expected.h"
 #include "catenae/howl_detector.h"
+#include "catenae/log_domain.h"
+#include "catenae/shift.h"
 #include "catenae/stage.h"
 
 CATENAE_BEGIN_NAMESPACE
@@ -337,8 +337,8 @@ struct howl_guard_reading {
     howl_guard_mode          mode;        ///< its mode
     T                        gain_db;     ///< its gain at the end of the last hop
     T                        level_db;    ///< the restore level after strikes, 0 or below
-    T                        uncertainty; ///< the last hop's A'
-    T                        shadow;      ///< the last hop's D
+    T                        uncertainty; ///< the last hop's A', a power ratio
+    T                        shadow;      ///< the last hop's D, a power ratio
     std::uint32_t            strikes;     ///< strikes standing
     std::uint32_t            trips;       ///< trips applied since reset
     std::uint32_t            ducks;       ///< entries into ducked
@@ -700,7 +700,7 @@ class howl_guard {
     /// A guard from its numbers and its detector, checked: a table that fails does not initialise
     /// a constant; at run time it reaches the handler. Each microphone at the policy's thresholds.
     static constexpr howl_guard from_table(const numbers_type& numbers, const Detector& detector) noexcept {
-        detail::check_always(detail::guard_valid(numbers), check::table_rejected);
+        check_always(detail::guard_valid(numbers), check::table_rejected);
         return howl_guard(numbers, detector);
     }
 

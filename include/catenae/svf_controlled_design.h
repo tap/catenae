@@ -60,9 +60,9 @@
 
 #include "catenae/check.h"
 #include "catenae/detail/control_tables.h"
-#include "catenae/detail/log_domain.h"
 #include "catenae/detail/svf_kernel.h"
 #include "catenae/expected.h"
+#include "catenae/log_domain.h"
 #include "catenae/namespace.h"
 #include "catenae/port.h"
 #include "catenae/sample_format.h"
@@ -292,7 +292,7 @@ class svf_controlled_design {
                  && detail::svf_finite(factor) && lowest > control_type{0} && lowest <= rest && rest <= highest
                  && highest < control_type{1} && factor > control_type{0};
         }
-        detail::check_always(ok, check::table_rejected);
+        check_always(ok, check::table_rejected);
         return svf_controlled_design(inner, lowest, highest, rest, factor, numbers);
     }
 

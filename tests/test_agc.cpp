@@ -26,14 +26,86 @@
 #include "catenae/agc.h"
 #include "catenae/biquad.h"
 #include "catenae/chain.h"
+#include "catenae/config.h"
 #include "catenae/gain.h"
 #include "catenae/loudness_design.h"
 #include "catenae/loudness_meter.h"
 #include "catenae/mix.h"
-#include "catenae_fixtures/stages.h"
+#include "catenae/one_to_one.h"
+#include "catenae/table_view.h"
 #include "catenae_test/check_trap.h"
 #include "catenae_test/harness.h"
 #include "leveling.h"
+
+namespace {
+
+    /// A 1:1 stage that copies its input and returns one frame fewer than it read: its count
+    /// breaks its own contract, so that a leveler weighted by it can be seen to check.
+    template <std::size_t Ch>
+    class short_writer : public catenae::one_to_one_immediate {
+      public:
+        using input_port                    = catenae::port<float, Ch>;
+        using output_port                   = catenae::port<float, Ch>;
+        static constexpr bool is_in_place   = true;
+        static constexpr bool rests_at_zero = true;
+
+        struct state {};
+
+        using workspace = catenae::no_workspace;
+
+        std::size_t run(state&, workspace&, catenae::span<const float> in, catenae::span<float> out) const noexcept {
+            for (std::size_t i = 0; i < in.size(); ++i) {
+                out[i] = in[i];
+            }
+            const std::size_t frames = in.size() / Ch;
+            return frames == 0 ? 0 : frames - 1;
+        }
+    };
+
+    /// A 1:1 stage, channel c times level c of a table it holds by view: a weighting that says
+    /// it holds one.
+    template <std::size_t Ch>
+    class viewing_gain : public catenae::one_to_one_immediate {
+      public:
+        using input_port                    = catenae::port<float, Ch>;
+        using output_port                   = catenae::port<float, Ch>;
+        static constexpr bool is_in_place   = true;
+        static constexpr bool rests_at_zero = true;
+
+        struct state {};
+
+        using workspace = catenae::no_workspace;
+
+        explicit constexpr viewing_gain(catenae::table_view<float, Ch> levels) noexcept
+        : m_levels(levels) {}
+
+        std::size_t run(state&, workspace&, catenae::span<const float> in, catenae::span<float> out) const noexcept {
+            for (std::size_t i = 0; i < in.size(); ++i) {
+                out[i] = in[i] * m_levels[i % Ch];
+            }
+            return in.size() / Ch;
+        }
+
+      private:
+        catenae::table_view<float, Ch> m_levels;
+    };
+
+} // namespace
+
+
+namespace catenae {
+
+    template <std::size_t Ch>
+    struct is_stage<short_writer<Ch>> : std::true_type {};
+
+    template <std::size_t Ch>
+    struct is_stage<viewing_gain<Ch>> : std::true_type {};
+
+    template <std::size_t Ch>
+    struct holds_view<viewing_gain<Ch>> : std::true_type {};
+
+} // namespace catenae
+
 
 namespace {
 
@@ -113,10 +185,10 @@ namespace {
     /// comparison as if it were 0.
     template <typename T>
     bool subnormal(T x) {
-        using fields = catenae::detail::ieee_fields<T>;
+        using fields = catenae::ieee_fields<T>;
         typename fields::bits b;
         std::memcpy(&b, &x, sizeof b);
-        return (b & fields::k_exponent) == 0 && (b & fields::k_magnitude) != 0;
+        return (b & fields::exponent) == 0 && (b & fields::magnitude) != 0;
     }
 
     /// The requirements' equations, CAT-AGC-001 to 006 and 009, written again.
@@ -729,6 +801,11 @@ namespace {
                 far = std::max(far, settled_off<sample>(slow, level, static_cast<std::size_t>(60.0 * integration)));
             }
             EXPECT_LE(far, (std::is_same<sample, double>::value ? 1e-9 : 3e-7 * integration + 1e-5)) << integration;
+            if (std::is_same<sample, float>::value) {
+                // The requirement's figures in float, to their last digit.
+                EXPECT_NEAR(far, integration < 10000.0 ? 0.0019 : 0.027, integration < 10000.0 ? 0.00005 : 0.0005)
+                    << integration;
+            }
             std::printf("[ measured ] agc %s, the static line at an integration of %.0f frames: %.3g dB at worst\n",
                         sizeof(sample) == 4 ? "float" : "double", integration, far);
         }
@@ -862,6 +939,9 @@ namespace {
 #ifndef CATENAE_TEST_EMULATED // a minute at 48 kHz: the hosted legs' test
         const double second = largest_rise<sample>(microphone(), -8.0, -44.0, 30 * 48000, 30 * 48000, 48000);
         EXPECT_LE(second, 36.0 * -std::expm1(-48000.0 / 150000.0) + 1e-5);
+        // The requirement's figures, to their last digit: the bound, and the fastest second's rise.
+        EXPECT_NEAR(36.0 * -std::expm1(-48000.0 / 150000.0), 9.86, 0.005);
+        EXPECT_NEAR(second, 7.80, 0.005);
         std::printf("[ measured ] agc %s at the microphone's times: %.2f dB in a second at most (bound %.2f)\n",
                     sizeof(sample) == 4 ? "float" : "double", second, 36.0 * -std::expm1(-48000.0 / 150000.0));
 #endif
@@ -1045,12 +1125,12 @@ namespace {
         EXPECT_EQ(stage->run(st, ws, catenae::span<const float>(buffer.data(), 32),
                              catenae::span<float>(buffer.data() + 32, 32)),
                   16u);
-        using broken_t = catenae::agc<float, 2, catenae_fixtures::short_writer<2>>;
-        const broken_t               broken(stage->design(), catenae_fixtures::short_writer<2>{});
+        using broken_t = catenae::agc<float, 2, short_writer<2>>;
+        const broken_t               broken(stage->design(), short_writer<2>{});
         typename broken_t::state     bst;
         typename broken_t::workspace bws{};
         broken.reset(bst);
-        if constexpr (catenae::detail::k_audit_level) {
+        if constexpr (CATENAE_CHECKS == CATENAE_CHECKS_AUDIT) {
             CATENAE_EXPECT_CHECK(catenae::check::index_out_of_range,
                                  static_cast<void>(stage->run(st, ws, catenae::span<const float>(buffer.data(), 32),
                                                               catenae::span<float>(buffer.data() + 32, 16))));
@@ -1094,7 +1174,7 @@ namespace {
         EXPECT_FALSE((catenae::is_chain<catenae::agc<float, 2>>::value));
         EXPECT_FALSE((catenae::holds_view<catenae::agc<float, 2, bq>>::value));
         EXPECT_FALSE((catenae::is_chain<catenae::agc<float, 2, bq>>::value));
-        using viewing = catenae_fixtures::table_gain<2>;
+        using viewing = viewing_gain<2>;
         EXPECT_TRUE((catenae::holds_view<catenae::agc<float, 2, viewing>>::value));
         EXPECT_FALSE((catenae::is_chain<catenae::agc<float, 2, viewing>>::value));
         const auto strip      = catenae::chain(k_weighting_stereo<float>()) | catenae::gain<float, 2>{1.0f, 0};
@@ -1280,7 +1360,7 @@ namespace {
         }
         r.run_all(x, 4800);
         const double out = level_of<sample>(x, 30 * 48000);
-        EXPECT_NEAR(out, -20.0, 0.05);
+        EXPECT_NEAR(out, -20.02, 0.005); // the requirement's figure, to its last digit
         std::printf("[ measured ] agc %s: steady noise 10 dB above the gate leaves at %.3f dB, the target -20\n",
                     name_of<sample>(), out);
     }
@@ -1302,8 +1382,11 @@ namespace {
         }
         const double ten = out[0] - out[1];
         const double two = out[0] - out[2];
-        EXPECT_NEAR(ten, 0.92, 0.1);
-        EXPECT_NEAR(two, 3.81, 0.1);
+        // The requirement's figures, to their last digit: 0.92 and 3.81 in float and double, 0.91
+        // and 3.80 in q31.
+        const bool floating = std::is_floating_point<sample>::value;
+        EXPECT_NEAR(ten, floating ? 0.92 : 0.91, 0.005);
+        EXPECT_NEAR(two, floating ? 3.81 : 3.80, 0.005);
         std::printf("[ measured ] agc %s: bursts 30 dB above the gate leave at %.2f dB; 10 dB above, %.2f dB under "
                     "that; 2 dB above, %.2f dB under\n",
                     name_of<sample>(), out[0], ten, two);
@@ -1326,12 +1409,14 @@ namespace {
             r.run_all(x, 4800);
             under[k++] = -20.0 - level_of<sample>(x, 60 * 48000);
         }
-        EXPECT_NEAR(under[0], 1.69, 0.05);
-        EXPECT_NEAR(under[1], 0.36, 0.05);
+        // The requirement's figures, to their last digit.
+        EXPECT_NEAR(under[0], 1.7, 0.05);
+        EXPECT_NEAR(under[1], 0.4, 0.05);
         std::printf("[ measured ] agc %s: noise modulated at 1 Hz settles %.2f dB under the target, at 8 Hz %.2f dB\n",
                     name_of<sample>(), under[0], under[1]);
         // Tones: the ripple of a sine's square biases the settled gain down, the more the lower.
-        for (const double hz : {50.0, 100.0, 1000.0}) {
+        for (const auto& tone : {std::array<double, 2>{50.0, 0.023}, {100.0, 0.012}, {1000.0, 0.001}}) {
+            const double                     hz = tone[0];
             running<catenae::agc<sample, 1>> r(*catenae::agc<sample, 1>::from_spec(microphone()));
             std::vector<word_of<sample>>     x(60 * 48000);
             for (std::size_t i = 0; i < x.size(); ++i) {
@@ -1341,6 +1426,7 @@ namespace {
             const double off = -20.0 - level_of<sample>(x, 50 * 48000);
             EXPECT_GE(off, 0.0) << hz;
             EXPECT_LT(off, 0.03) << hz;
+            EXPECT_NEAR(off, tone[1], 0.0005) << hz; // the requirement's figure, to its last digit
             std::printf("[ measured ] agc %s: a %.0f Hz tone settles %.3f dB under the target\n", name_of<sample>(), hz,
                         off);
         }
@@ -1372,7 +1458,7 @@ namespace {
             }
         }
         EXPECT_NEAR(first, 18.0, 0.01);
-        EXPECT_NEAR(static_cast<double>(within), 26781.0, 100.0);
+        EXPECT_EQ(within, 26781); // the requirement's count
         std::printf("[ measured ] agc %s: an onset of 20 dB is %.2f dB over the target, within 3 dB after %ld frames\n",
                     name_of<sample>(), first, within);
     }
@@ -1412,9 +1498,11 @@ namespace {
             frames[kind_of] = t3;
             share[kind_of]  = static_cast<double>(moved) / static_cast<double>(x.size());
         }
-        EXPECT_NEAR(static_cast<double>(frames[0]), 247244.0, 2400.0);
-        EXPECT_NEAR(static_cast<double>(frames[1]), 428531.0, 4800.0);
+        // The requirement's counts, and its share to its last digit.
+        EXPECT_EQ(frames[0], 247244);
+        EXPECT_EQ(frames[1], 428531);
         EXPECT_LT(share[1], 0.5);
+        EXPECT_NEAR(share[1], 0.42, 0.005);
         std::printf("[ measured ] agc %s from reset: steady noise within 3 dB after %ld frames, bursts after %ld, the "
                     "gain having moved on %.2f of the bursts' frames\n",
                     name_of<sample>(), frames[0], frames[1], share[1]);
@@ -1543,6 +1631,24 @@ namespace {
         return out;
     }
 
+    /// The bursts fed at -16 LUFS: their largest sample, and the samples q31 clips where they
+    /// enter, the requirement's figure and count.
+    void expect_the_bursts_clip_in_q31(const std::vector<float>& in) {
+        double peak    = 0.0;
+        long   clipped = 0;
+        for (const float v : in) {
+            const double exact = static_cast<double>(v);
+            peak               = std::max(peak, std::fabs(exact));
+            clipped += std::fabs(value_of<catenae::q31>(to<catenae::q31>(exact)) - exact) > 0x1p-31 ? 1 : 0;
+        }
+        std::printf("[ measured ] agc, the example's programme: the bursts fed at -16 LUFS reach %.3f of "
+                    "full scale, %ld samples past it\n",
+                    peak, clipped);
+        EXPECT_NEAR(peak, 1.23, 0.005);
+        EXPECT_EQ(clipped, 610);
+    }
+
+
     // @relation(CAT-AGC-041, scope=function)
     TEST(agc, AProgrammesMaterialsComeOutAtTheirOwnLoudness) {
         // The programme's strip over four materials of 120 s each, fed at -30, -23 and -16 LUFS:
@@ -1572,12 +1678,20 @@ namespace {
                     in[2 * i]     = static_cast<float>(scale * x[i]);
                     in[2 * i + 1] = in[2 * i];
                 }
+                if (which == 1 && k == 2) {
+                    expect_the_bursts_clip_in_q31(in);
+                }
                 for (const bool q31 : {false, true}) {
                     const double off = integrated_lufs(leveled(in, q31), from) + 23.0;
                     std::printf("[ measured ] agc, the example's programme in %s: material %d fed at %.0f LUFS "
                                 "(%.2f) leaves %+.2f LU off the target\n",
                                 q31 ? "q31" : "float", which, fed[k], integrated_lufs(in, from), off);
                     EXPECT_NEAR(off, pins[k][which], 0.05) << which << " at " << fed[k] << (q31 ? " in q31" : "");
+                    // The requirement's figures to their last digit: float's, and q31's for the bursts
+                    // fed at -16 LUFS.
+                    const bool   bursts_loud = which == 1 && k == 2;
+                    const double digit       = (!q31 || bursts_loud) ? 0.005 : 0.05;
+                    EXPECT_NEAR(off, (q31 && bursts_loud) ? 3.03 : pins[k][which], digit) << which << " at " << fed[k];
                     low[k]  = std::min(low[k], off);
                     high[k] = std::max(high[k], off);
                 }

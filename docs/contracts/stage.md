@@ -11,8 +11,12 @@ nowhere else (PLAN.md section 11.2, rule 2). The words are the @ref glossary "gl
 
 A header that defines a stage includes `catenae/stage.h`, which brings what this page names:
 the chain (so that `a | b` composes the stage), the ports, the ratio, the span, these traits,
-the sample formats and their datapaths (`sample_traits`), the checks, the three conversions to
-an integer type (`narrow`, `round_sat` and `clamp_sat`, `catenae/narrow.h`), `table_view` and the
+the sample formats and their datapaths (`sample_traits`), the checks and the two functions each
+is written in (`check_always` and `check_audit`, @reqref{CAT-CHECK-007}), the three conversions to
+an integer type (`narrow`, `round_sat` and `clamp_sat`, `catenae/narrow.h`), the shifts of a signed
+value (`shift_left` and `shift_right`, `catenae/shift.h`), a float's fields in its bits
+(`ieee_fields`, `catenae/ieee_fields.h`), `held_t`, what a stage that holds another declares it as
+(@reqref{CAT-STAGE-024}), `table_view` and the
 macros that open and close catenae's namespace, and the standard headers a stage commonly names
 (`<algorithm>`, `<array>`, `<cstddef>`, `<cstdint>`, `<cstring>`, `<limits>`, `<type_traits>`,
 `<utility>`), so it lists none of those itself; one that calls the maths library includes
@@ -25,7 +29,7 @@ public header.
 | `rate_ratio` | `static constexpr ratio`: L/M, reduced, neither term 0 (@reqref{CAT-STAGE-006}). |
 | `state` | Everything one instance remembers. Plain storage: trivially copyable, standard-layout, trivially default constructible, an aggregate. All zero is "not yet reset" (D49, @reqref{CAT-STAGE-002}). |
 | `workspace` | What one call needs and nothing keeps; `no_workspace` for none (D50). Plain storage, never reset. |
-| `reset(state&) const noexcept` or `rests_at_zero = true` | How the state comes to rest: exactly one (@reqref{CAT-STAGE-003}). A stage whose rest is all zero declares `rests_at_zero` and is zeroed in place; one whose rest depends on its configuration writes `reset`. |
+| `reset(state&) const noexcept` or `rests_at_zero = true` | How the state comes to rest: exactly one (@reqref{CAT-STAGE-003}). A stage whose rest is all zero declares `rests_at_zero` and is zeroed in place; one whose rest depends on its configuration writes `reset`. A stage with a backing has neither, and rests by the reset below. |
 | `input_group` | `static constexpr std::size_t`: with N frames in since reset and O(N) out, the smallest n with O(kn) = kn L/M for every k. 1 for a stage that keeps pace frame by frame, M for a decimator, the hop for a segmented stage. |
 | `max_shortfall`, `max_lead` | `static constexpr ratio`: the most output frames by which O(N) trails N L/M, and runs ahead of it, over every N from reset. |
 | `output_quantum` | `static constexpr std::size_t`: every call's output count is a multiple of it. |
@@ -41,6 +45,7 @@ public header.
 | `tail_frames()`, `practical_tail_frames()`, `flush_residue()` | Zero input frames after which the output is silence within the residue (@reqref{CAT-STAGE-019}), and the frames to -120 dB re full scale. |
 | `from_spec(...)` | `static`, on a stage whose design a designer makes: the designer's spec and any other arguments in, `expected<stage, status>` out. `compressor<float, 2>::from_spec(spec)` is the compressor of `compressor_design<float>::from_spec(spec)`, or that designer's status. Outside the audio path, as the designer is (@reqref{CAT-STAGE-017}). |
 | `design_type`, `design()`, `set_design(const design_type&)` | A stage whose parameters can change names what it is configured with, is made from one, returns it and takes a new one, between calls and never during one. Neither can fail and neither is synchronised. A stage with nothing to change has none of the three (@reqref{CAT-STAGE-014}). |
+| `backing_value`, `backing_size()`, `reset(state&, span<backing_value>) const noexcept` | A stage whose state views storage its caller supplies, a backing (below), declares the type of one value, the values one state needs as its design asks them, and the reset that binds its state to them and brings them to rest. A stage with no `backing_value` takes none (@reqref{CAT-STAGE-025}). |
 
 `stage_traits<T>` derives `is_frame_synchronous`, which is `input_group == 1`: every call of
 n frames writes exactly n L/M. A stage never declares it (D35); a chain carries its own,
@@ -98,6 +103,22 @@ calls (@reqref{CAT-STAGE-023}); a stage with a control computes what it determin
 for every channel (@reqref{CAT-STAGE-022}). The @ref control_contract "control contract" says
 where an event acts in a chain.
 
+**A backing.** Some storage has a length that only the design gives: a delay's line, sized by
+its longest time. A stage whose state needs such storage does not hold it; the caller supplies it,
+a *backing*, and the state views it (D67). The stage declares `backing_value`, `backing_size()`,
+the values one state needs, a member of the configuration since it comes from the design, and
+`reset(state&, span<backing_value>)`, which writes the view into the state and brings the values
+to rest, a delay's to zero, at a cost of the backing's length once, off the audio path. It has
+neither `reset(state&)` nor `rests_at_zero`, so no state of it rests without its backing.
+`stage_traits` publishes `backings`, a `backing_list` of one `backing_at<Stage, backing_value>`,
+with `has_backing` and `owns_backing`; a stage that holds stages publishes its members' entries.
+The state is still plain storage, all zero still "not yet reset", but a copy of it views the same
+values: a second instance is a second state reset with a backing of its own (AOU-018), and a
+backing lives and serves nothing else while its state runs (AOU-019). The generic harness fills
+each backing as it fills the state, so a reset that leaves its values as they were is found
+(@reqref{CAT-STAGE-026}). The @ref chain_contract "chain contract" says how a chain is reset with
+each.
+
 **The law.** When frames reach a stage in whole multiples of q, it trails or leads by at most
 its `max_shortfall` or `max_lead` scaled by (group - gcd(q, group)) / (group - 1), and by
 nothing when q is a whole number of groups (PLAN.md section 3.2, @reqref{CAT-STAGE-010}).
@@ -112,4 +133,6 @@ counts (@reqref{CAT-STAGE-009}), the arrival numbers (@reqref{CAT-STAGE-010}), a
 bytes (@reqref{CAT-STAGE-011}) and any split into calls (@reqref{CAT-STAGE-012}). Each test proves
 itself on the fixture stages and on a stage broken in the one way it exists to find
 (`tests/test_harness.cpp`). A stage with controls is driven with them through each, and the
-control contract's checks are its own (@reqref{CAT-CONTROL-009}).
+control contract's checks are its own (@reqref{CAT-CONTROL-009}). A stage with a backing is driven with one of
+its `backing_size()` values, or a holder's `backing_sizes()`, filled as the state is
+(@reqref{CAT-STAGE-026}).

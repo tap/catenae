@@ -32,6 +32,7 @@
 #include "cancellers/echo_scenario.h"
 #include "cancellers/rooms.h"
 #include "catenae/canceller.h"
+#include "catenae/half_wave_decorrelator.h"
 
 namespace {
 
@@ -269,28 +270,37 @@ namespace {
 
 #if CATENAE_TEST_CANCELLER_LINES // the pins: Hexagon and the M55's legs run them under QEMU
     /// The corpus through a canceller of two references, its far end through Benesty, Morgan and
-    /// Sondhi's half-wave nonlinearity at 0.5, x + (x + |x|) / 4 and x + (x - |x|) / 4, and its
-    /// microphone as it is: its pin over the residual and the estimate, hop by hop.
+    /// Sondhi's half-wave nonlinearity at 0.5, the library's `half_wave_decorrelator`, x + (x + |x|) / 4
+    /// and x + (x - |x|) / 4, and its microphone as it is: its pin over the residual and the estimate,
+    /// hop by hop.
     template <typename C>
     std::uint64_t coupled_line(const C& c) {
-        using sample                  = cn::value_of<C>;
-        constexpr std::size_t     hop = C::input_group;
-        cn::memory<C>             m(c);
-        cn::corpus_source<sample> src(cn::scene::corpus);
-        cn::fingerprint           fp;
-        std::vector<sample>       in(3 * hop);
-        std::vector<sample>       out(4 * hop);
-        std::vector<sample>       e(hop);
-        std::vector<sample>       est(hop);
-        const sample              quarter = sample(0.25);
+        using sample                         = cn::value_of<C>;
+        using decorrelator                   = catenae::half_wave_decorrelator<sample, 2>;
+        constexpr std::size_t            hop = C::input_group;
+        cn::memory<C>                    m(c);
+        cn::corpus_source<sample>        src(cn::scene::corpus);
+        cn::fingerprint                  fp;
+        std::vector<sample>              in(3 * hop);
+        std::vector<sample>              out(4 * hop);
+        std::vector<sample>              e(hop);
+        std::vector<sample>              est(hop);
+        std::vector<sample>              pair(2 * hop);
+        const decorrelator               half_wave{sample(0.5)};
+        typename decorrelator::state     none{};
+        typename decorrelator::workspace nothing{};
         for (std::size_t blk = 0; blk < cn::corpus_hops; ++blk) {
             src.generate(blk);
             for (std::size_t at = 0; at < cn::corpus_hop; at += hop) {
                 for (std::size_t i = 0; i < hop; ++i) {
-                    const sample x = src.x()[at + i];
-                    in[3 * i]      = x + quarter * (x + std::fabs(x));
-                    in[3 * i + 1]  = x + quarter * (x - std::fabs(x));
-                    in[3 * i + 2]  = src.y()[at + i];
+                    pair[2 * i]     = src.x()[at + i];
+                    pair[2 * i + 1] = src.x()[at + i];
+                }
+                static_cast<void>(half_wave.run(none, nothing, pair, pair));
+                for (std::size_t i = 0; i < hop; ++i) {
+                    in[3 * i]     = pair[2 * i];
+                    in[3 * i + 1] = pair[2 * i + 1];
+                    in[3 * i + 2] = src.y()[at + i];
                 }
                 EXPECT_EQ(c.run(*m.state, *m.workspace, in, out), hop);
                 for (std::size_t i = 0; i < hop; ++i) {
@@ -373,7 +383,8 @@ namespace {
     /// The references battery's scene over 30 s: two references and one microphone, each path 960
     /// taps; a far end of one talker through two far-room paths of 96 taps, who moves at 15 s, or
     /// of two talkers; each reference through Benesty, Morgan and Sondhi's half-wave nonlinearity at
-    /// a factor `alpha`, x0 + alpha (x0 + |x0|) / 2 and x1 + alpha (x1 - |x1|) / 2.
+    /// a factor `alpha`, x0 + alpha (x0 + |x0|) / 2 and x1 + alpha (x1 - |x1|) / 2, by the library's
+    /// `half_wave_decorrelator`.
     struct far_end {
         talker a;
         talker b;
@@ -392,27 +403,31 @@ namespace {
 
     template <typename Core>
     far_end_result run_far_end(const far_end& s, bool novelty, bool guard) {
-        dut<float, 2, Core>       d(echo<float, 2, Core>(novelty, guard));
-        const std::vector<double> f0 = cn::random_decaying_rir<double>(taps - 64, 31);
-        const std::vector<double> f1 = cn::random_decaying_rir<double>(taps - 64, 32);
-        fir                       p0(f0);
-        fir                       p1(f1);
-        fir                       g0(unit(cn::random_decaying_rir<double>(96, 41)));
-        fir                       g1(unit(cn::random_decaying_rir<double>(96, 42)));
-        source                    a(s.a, 7);
-        source                    b(s.b, 8);
-        std::mt19937              noise_gen(9);
-        cn::normal<double>        noise(0.0, 1.0);
-        std::array<double, k_hop> x0{};
-        std::array<double, k_hop> x1{};
-        std::array<double, k_hop> echo_part{};
-        std::array<double, k_hop> y{};
-        const auto                hops     = static_cast<std::size_t>(30.0 * k_rate / static_cast<double>(k_hop));
-        const auto                move     = static_cast<std::size_t>(15.0 * k_rate / static_cast<double>(k_hop));
-        const auto                half     = static_cast<std::size_t>(0.5 * k_rate / static_cast<double>(k_hop));
-        double                    echo_sum = 0.0;
-        double                    left_sum = 0.0;
-        far_end_result            res;
+        dut<float, 2, Core>                                   d(echo<float, 2, Core>(novelty, guard));
+        const std::vector<double>                             f0 = cn::random_decaying_rir<double>(taps - 64, 31);
+        const std::vector<double>                             f1 = cn::random_decaying_rir<double>(taps - 64, 32);
+        fir                                                   p0(f0);
+        fir                                                   p1(f1);
+        fir                                                   g0(unit(cn::random_decaying_rir<double>(96, 41)));
+        fir                                                   g1(unit(cn::random_decaying_rir<double>(96, 42)));
+        source                                                a(s.a, 7);
+        source                                                b(s.b, 8);
+        std::mt19937                                          noise_gen(9);
+        cn::normal<double>                                    noise(0.0, 1.0);
+        std::array<double, k_hop>                             x0{};
+        std::array<double, k_hop>                             x1{};
+        std::array<double, k_hop>                             echo_part{};
+        std::array<double, k_hop>                             y{};
+        std::array<double, 2 * k_hop>                         pair{};
+        const catenae::half_wave_decorrelator<double, 2>      half_wave{s.alpha};
+        catenae::half_wave_decorrelator<double, 2>::state     none{};
+        catenae::half_wave_decorrelator<double, 2>::workspace nothing{};
+        const auto     hops     = static_cast<std::size_t>(30.0 * k_rate / static_cast<double>(k_hop));
+        const auto     move     = static_cast<std::size_t>(15.0 * k_rate / static_cast<double>(k_hop));
+        const auto     half     = static_cast<std::size_t>(0.5 * k_rate / static_cast<double>(k_hop));
+        double         echo_sum = 0.0;
+        double         left_sum = 0.0;
+        far_end_result res;
         for (std::size_t blk = 0; blk < hops; ++blk) {
             if (blk == move && s.stereo) {
                 g1 = fir(unit(cn::random_decaying_rir<double>(96, 43)));
@@ -420,17 +435,21 @@ namespace {
             for (std::size_t i = 0; i < k_hop; ++i) {
                 const double va = a.next();
                 if (s.stereo) {
-                    x0[i] = g0.step(va) + 1e-3 * noise(noise_gen);
-                    x1[i] = g1.step(va) + 1e-3 * noise(noise_gen);
+                    pair[2 * i]     = g0.step(va) + 1e-3 * noise(noise_gen);
+                    pair[2 * i + 1] = g1.step(va) + 1e-3 * noise(noise_gen);
                 }
                 else {
-                    x0[i] = va;
-                    x1[i] = b.next();
+                    pair[2 * i]     = va;
+                    pair[2 * i + 1] = b.next();
                 }
-                x0[i] += s.alpha * 0.5 * (x0[i] + std::fabs(x0[i]));
-                x1[i] += s.alpha * 0.5 * (x1[i] - std::fabs(x1[i]));
+                y[i] = 1e-4 * noise(noise_gen); // the near end's noise, drawn in its turn
+            }
+            static_cast<void>(half_wave.run(none, nothing, pair, pair));
+            for (std::size_t i = 0; i < k_hop; ++i) {
+                x0[i]        = pair[2 * i];
+                x1[i]        = pair[2 * i + 1];
                 echo_part[i] = p0.step(x0[i]) + p1.step(x1[i]);
-                y[i]         = echo_part[i] + 1e-4 * noise(noise_gen);
+                y[i]         = echo_part[i] + y[i];
             }
             d.run({x0.data(), x1.data()}, y.data());
             res.broken += broken<float, k_hop, parts>(*d.st, std::is_same<Core, catenae::coupled_kalman>::value);

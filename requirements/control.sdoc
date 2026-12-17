@@ -9,8 +9,8 @@ IMPORT_FROM_FILE: catenae.sgra
 [TEXT]
 STATEMENT: >>>
 What the control contract (``docs/contracts/control.md``) promises across the headers it spans:
-a control a chain's call carries to the stage it drives, the holders that carry or refuse it, and
-an event applied between calls.
+a control a chain's call carries to the stage it drives, a key it carries to the stage that reads
+it, the holders that carry or refuse each, and an event applied between calls.
 <<<
 
 [REQUIREMENT]
@@ -60,12 +60,12 @@ TITLE: One type or name in its chain
 KIND: Promise
 WHEN: A chain's type is formed whose published entries name one type or name twice.
 THEN: >>>
-It does not compile: "catenae: a stage with a control has one type or name in its chain". A
-second stage of one type is given a name of its own with ``named``.
+It does not compile: "catenae: a stage with a control or a key has one type or name in its
+chain". A second stage of one type is given a name of its own with ``named``.
 <<<
 RATIONALE: >>>
-A call names a control by its stage, so two stages under one name would be one name for two
-controls.
+A call names a control and a key by its stage, so two stages under one name would be one name
+for two controls or two keys.
 <<<
 
 [REQUIREMENT]
@@ -73,14 +73,14 @@ UID: CAT-CONTROL-005
 TITLE: Where a control may enter
 KIND: Promise
 WHEN: >>>
-A chain's type is formed in which a stage with a control has ahead of it, anywhere in the
+A chain's type is formed in which a stage with a control or a key has ahead of it, anywhere in the
 chain's leaves through chains, chains of their own chunk and ``named``, a stage that is not
 frame-synchronous or not of ratio 1.
 <<<
 THEN: >>>
-It does not compile: "catenae: a stage that takes a control follows only frame-synchronous
-stages of ratio 1". Where every stage ahead is both, each step hands the stage the call's own
-frames, and the control's frame n is its frame n.
+It does not compile: "catenae: a stage that takes a control or a key follows only
+frame-synchronous stages of ratio 1". Where every stage ahead is both, each step hands the stage
+the call's own frames, and the control's or the key's frame n is its frame n.
 <<<
 RATIONALE: >>>
 A stage behind a segmented stage runs the call's frames in other bursts, and one behind an ``up2``
@@ -134,14 +134,18 @@ a copy's a chunk of its own at a time, a pull's, or a canceller's whole hops beh
 UID: CAT-CONTROL-009
 TITLE: The harness drives a control
 KIND: Promise
-WHEN: The generic harness runs a stage with controls, given a function of a frame's index for each.
+WHEN: >>>
+The generic harness runs a stage with a key or controls, given a function of a frame's index for
+each.
+<<<
 THEN: >>>
-Every check it makes of a stage runs the stage with them, and five are a control's own: any split
-into calls with controls that move every frame, a control that does not move against the stage the
-test makes for its value, the held form against ``run`` repeating the last value, a control out
-of range or not a number against the control clamped, and a reset over garbage; and one is an
-event's, the split (CAT-STAGE-023). Each fails on a fixture broken in the one way it exists to
-find.
+Every check it makes of a stage runs the stage with them, a key's every channel given its
+function's value a frame, and five are a control's own: any split into calls with controls that
+move every frame, a control that does not move against the stage the test makes for its value, the
+held form against ``run`` repeating the last value with every key silent, a control out of range
+or not a number against the control clamped, and a reset over garbage; and one is an event's, the
+split (CAT-STAGE-023). Each fails on a fixture broken in the one way it exists to find, a key held
+at its last frame among them.
 <<<
 
 [REQUIREMENT]
@@ -184,4 +188,96 @@ RATIONALE: >>>
 A segmented stage holds frames back, so the next frame the event's stage runs is the start of a
 burst still held. Where every stage ahead is frame-synchronous and of ratio 1 the event acts at
 frame k exactly.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CONTROL-012
+TITLE: A key is a second signal
+KIND: Promise
+WHEN: A stage declares ``key_port``.
+THEN: >>>
+It reads a second audio signal it does not output, its key: ``port<S, K>``, K interleaved channels
+in a format whose storage is its input's, so a Q4.27 key to a q31 stage compiles. The traits
+publish it as the first entry of the stage's list, ``control_at<Stage, keyed<port<S, K>>>``, ahead
+of any control; ``has_key`` says whether a stage takes one and ``has_controls`` whether it takes a
+control besides. A stage takes at most one key. A ``key_port`` that is not a port of audio, a
+planar key, a key of another storage and a holder that declares one do not compile, each with
+its own message.
+<<<
+RATIONALE: >>>
+A key is audio, the port the library has, so a ducker's voice or a gate's kick needs no port of
+its own; folded into the list, it passes through every holder that carries a control. A key is one
+buffer of interleaved frames as a control is one of values, and a conversion is a stage in the
+chain that makes it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CONTROL-013
+TITLE: A key is the call's
+KIND: Promise
+WHEN: ``process`` is called on a chain that holds a stage with a key.
+THEN: >>>
+It takes the key after ``out`` as ``key<Stage>(values)``, ``Stage`` the type or the name of the
+stage, ``values`` a contiguous container of its sample type, in any order among the controls, and
+hands the stage its key's K values a frame for the frames it runs, a chunk at a time, through
+``steady`` a piece at a time. In every build it checks, after the input's frames and before the
+output's room, that the key holds the input's frames times K values (``check::key_length``). A
+fixed extent's key whose length is in its type is checked when it compiles.
+<<<
+RATIONALE: >>>
+A key's length is the call's, which no type holds; its code is its own so a caller tells it from
+a control's. The chain does not delay a key: a latency ahead is the caller's to match, read from
+``latency_before<T>()`` (CAT-CONTROL-002).
+<<<
+
+[REQUIREMENT]
+UID: CAT-CONTROL-014
+TITLE: A call's key, refused in a key's words
+KIND: Promise
+WHEN: A call's key is not the chain's.
+THEN: >>>
+It does not compile, each of the call's refusals asked of the controls and then of the key, so
+the one message printed is in a key's words where the controls pass: "this chain takes no key";
+"a key names no one keyed stage of this chain", where it names no stage or one that takes no key;
+"a key is given twice"; "a stage of this chain takes a key the call does not give"; "a key's
+values are a contiguous container of its stage's sample type"; "a key's length is the buffer's
+frames times its channels". A key or a control given bare prints "a control is given as
+control<Stage, Unit>(values), a key as key<Stage>(values)".
+<<<
+RATIONALE: >>>
+One message, the first, names what to change, and names it as the caller wrote it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CONTROL-015
+TITLE: A flush is silence to a key
+KIND: Promise
+WHEN: A chain that holds a stage with a key is flushed.
+THEN: >>>
+The flush takes no key and runs that stage by ``run_held``, which reads its key as silence: the
+stage's ``run`` over a key of zeros, every control held as CAT-CONTROL-007 has it. The chain keeps
+no buffer of zeros for it.
+<<<
+RATIONALE: >>>
+A flush has no input, so it has no key. Held at its last level, a key would keep a ducker ducked
+through a tail its signal is not in. A caller who wants a key's last frames read gives them
+itself, by ``process`` and not ``flush``.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CONTROL-016
+TITLE: The holders of a key
+KIND: Promise
+WHEN: A stage with a key is held by a holder, or a generator declares ``key_port``.
+THEN: >>>
+A chain, a chain of its own chunk, ``named`` and ``steady``, ahead of its segmented stage, carry
+it and publish its entry. ``parallel``, ``planar_section``, an ``agc``'s weighting, ``feeding``,
+``fed_by`` and a detector's filter do not compile, each with its own message ("catenae:
+parallel<> carries no key", and so on); ``oversample`` and a stage between an STFT and its
+inverse do not compile by CAT-CONTROL-005; a generator does not compile: "catenae: a generator
+takes no key: what drives it from a signal is a control".
+<<<
+RATIONALE: >>>
+Each that refuses runs what it holds over frames that are not the call's, as it does a control's;
+a generator has no input for a key to line up with.
 <<<

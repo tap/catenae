@@ -68,6 +68,7 @@ namespace detail {
         static_assert(Factor == 2 || Factor == 4, "catenae: oversample is by 2 or by 4");
         using traits = stage_traits<Stage>;
         static_assert(traits::opted_in, "catenae: oversample runs a stage");
+        static_assert(!traits::has_backing, "catenae: oversample runs no stage with a backing");
         static_assert(traits::rate_ratio == (ratio{1, 1}) && traits::is_frame_synchronous,
                       "catenae: oversample's stage is 1:1 and frame-synchronous");
         static_assert(std::is_same<typename traits::input_port, typename traits::output_port>::value,

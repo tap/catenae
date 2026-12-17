@@ -2,7 +2,7 @@
 //
 // A stage with a control behind a stage that bursts: its frames would not be the call's.
 // @relation(CAT-CONTROL-005, scope=line)
-// Expect: catenae: a stage that takes a control follows only frame-synchronous stages of ratio 1
+// Expect: catenae: a stage that takes a control or a key follows only frame-synchronous stages of ratio 1
 
 #include "catenae/chain.h"
 #include "catenae_fixtures/controlled.h"

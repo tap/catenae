@@ -1,0 +1,119 @@
+[DOCUMENT]
+TITLE: half_wave_decorrelator
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``half_wave_decorrelator`` (``include/catenae/half_wave_decorrelator.h``) promises: Benesty,
+Morgan and Sondhi's half-wave nonlinearity on each channel of a port, the positive half on the even
+channels and the negative on the odd, so that a canceller of two references fed by one far end can
+tell their paths apart (IEEE Trans. Speech Audio Process. 6(2):156-165, 1998). What it does for the
+canceller is CAT-CANCELLER-065's figures; its audibility is measured here by the battery's masking
+model, Johnston's (``tests/support/catenae_test/masking.h``). The numbers quoted are the ones the
+battery prints on the hosted Linux leg (GCC 13, glibc), ``build/tests/catenae_tests_canceller
+--gtest_filter='half_wave*'``.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HALF-WAVE-DECORRELATOR-001
+TITLE: The nonlinearity
+KIND: Promise
+WHEN: A sample x of channel c passes a ``half_wave_decorrelator<S, Ch>`` whose design's factor is a.
+THEN: >>>
+It is x + h (x + \|x\|) where c is even and x + h (x - \|x\|) where c is odd, h = a / 2 formed once
+from the design and each operation of the expression rounded once in S, \|x\| the sign bit cleared:
+at a = 0.5 in ``float`` the battery's own ``x + 0.25f * (x + std::fabs(x))``, bit for bit. A zero of
+either sign gives a zero, and a = 0 passes x.
+<<<
+RATIONALE: >>>
+The paper's pair is the positive half-wave on one feed and the negative on the other; with more
+channels they alternate. Formed in the paper's own expression, its bits are those the canceller's
+battery fed its references before the stage existed.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HALF-WAVE-DECORRELATOR-002
+TITLE: The design
+KIND: Promise
+WHEN: >>>
+A decorrelator is made from a factor or from a ``half_wave_decorrelator_design<S>``, and a design is
+set.
+<<<
+THEN: >>>
+``design()`` returns the design it was made from or last given, ``with_a()`` changes the factor
+alone, and a design set between calls is taken from the next frame, at once, with no ramp.
+<<<
+RATIONALE: >>>
+It is configured as every stage whose parameters can change is, by one design and its setter.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HALF-WAVE-DECORRELATOR-003
+TITLE: A stage of no memory
+KIND: Promise
+WHEN: A decorrelator runs in any split into calls, in place or from one buffer to another.
+THEN: >>>
+Its output is the same, bit for bit, whatever the split; it has no state, latency or tail, and it
+takes only ``float`` and ``double``.
+<<<
+RATIONALE: >>>
+Each sample's output reads that sample, its channel's parity and the design alone. Its formats are
+the canceller's.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HALF-WAVE-DECORRELATOR-004
+TITLE: Its audibility, by Johnston's masking model
+KIND: Limit
+WHEN: >>>
+Each material at an RMS of -20 dB of full scale passes the decorrelator at a = 0.1, 0.2, 0.3 and 0.5,
+and Johnston's model scores what it added against the material in frames of 2,048 at 48 kHz and
+1,024 at 16 kHz, hop half a frame, over Scharf's critical bands, its threshold in quiet set so that a
+4 kHz sine of 2^-15 of full scale is at it; a frame counts within 40 dB of the loudest. The materials
+are P.501's composite source signal at 48 and 16 kHz, an A major chord at 48 kHz, and the closed loop's
+speech-like and voiced near ends at 16 kHz.
+<<<
+THEN: >>>
+On the positive half-wave the frames past 0 dB of noise to mask, and the largest ratio, at the four
+factors, are: the composite source at 48 kHz 5, 9, 12 and 35 of 53, 4.8, 10.5, 13.8 and 17.7 dB, in the
+band of 3,700 to 4,400 Hz; at 16 kHz 0, 0, 3 and 4 of 38, -7.8, -2.1, 1.2 and 5.1 dB, in 6,400 to 7,700
+Hz; the chord every one of its 467 frames, 11.2, 16.9, 20.1 and 24.4 dB; the speech-like near end every
+one of 311, 15.5, 21.1, 24.2 and 27.8 dB, and the voiced every one of 311, 13.5, 19.4, 22.5 and 26.0 dB,
+each in 3,700 to 4,400 Hz. The negative half-wave's counts are within a frame of them and its largest
+ratios within 0.6 dB, but the voiced near end's at 0.5, 27.4 dB. The battery holds each count within
+2 frames and each ratio within 0.5 dB, the negative half-wave's ratios within 1.5 dB of the
+positive's; its check of the model holds a noise 20 dB under a noise masked in every frame, 20 dB
+under a tone past 0 dB in every frame, and the 4 kHz sine of 2^-15 at its band's threshold within
+0.01 dB.
+<<<
+RATIONALE: >>>
+By the model the half-wave is not inaudible: the masking of a tone is 14.5 + i dB below its spread
+spectrum in band i, so on tonal material at any factor measured the added harmonics pass it, and on
+a speech-like spectrum they pass it where a strong resonance's second harmonic falls in a band its own
+spread does not reach. On the composite source at 16 kHz it is inside the threshold to 0.2. The model
+is a coder's threshold, the most noise that is inaudible, and no listening test: Morgan, Hall and
+Benesty measured the nonlinearities by listening (IEEE Trans. Speech Audio Process. 9(6):686-696,
+2001), and these figures do not stand in for theirs.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HALF-WAVE-DECORRELATOR-005
+TITLE: The added part's mean, and a sample not finite
+KIND: Limit
+WHEN: >>>
+A signal runs through a decorrelator of factor a; or a sample is not a number, or an infinity.
+<<<
+THEN: >>>
+The added part's mean is a / 2 of the mean of x + \|x\| on an even channel and of x - \|x\| on an odd, so
+on a signal of zero mean a / 2 of the mean of \|x\| and its opposite. A sample not a number stays one;
+an infinity through its own sign's half-wave keeps its sign, and through the other's is not a number,
+the infinity less itself.
+<<<
+RATIONALE: >>>
+A half-wave is not zero on average, so each feed gains a mean of its own, which a loudspeaker does not
+play and a canceller's first bin follows. The infinity's case is the expression's own arithmetic.
+<<<

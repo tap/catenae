@@ -377,7 +377,7 @@ class delay_line_design {
     static constexpr read_type fixed_weights_of(std::uint32_t frames, std::uint32_t q) noexcept {
         read_type r{frames, q, {}};
         if constexpr (Read == delay_read::truncated) {
-            r.weights[0] = std::int32_t{1} << 30;
+            r.weights[0] = std::int32_t{0x40000000}; // 1 in Q1.30
         }
         else if constexpr (Read == delay_read::linear) {
             const std::uint32_t w0 = static_cast<std::uint32_t>((std::uint64_t{q} + 2u) >> 2u);
@@ -400,7 +400,7 @@ class delay_line_design {
                     most = j;
                 }
             }
-            r.weights[most] = narrow<std::int32_t>(r.weights[most] + ((std::int64_t{1} << 30) - sum));
+            r.weights[most] = narrow<std::int32_t>(r.weights[most] + (std::int64_t{0x40000000} - sum));
         }
         return r;
     }
@@ -449,7 +449,7 @@ class delay_line_design {
     /// quotient in Q28 with 28 bits of its divisor, and the result in 2^-32 frames.
     static constexpr std::uint32_t fixed_deviation_of(const read_type& r) noexcept {
         constexpr std::size_t  p     = detail::k_delay_taps<Read>;
-        constexpr std::int64_t shift = Read == delay_read::hermite ? std::int64_t{1} << 28 : 0;
+        constexpr std::int64_t shift = Read == delay_read::hermite ? std::int64_t{0x10000000} : 0;
         const std::int64_t     at    = shift + narrow<std::int64_t>(r.fraction >> 4u);
         std::int64_t           most  = 0;
         for (std::size_t i = 0; i <= 8u; ++i) {
@@ -477,7 +477,7 @@ class delay_line_design {
             const std::int64_t size = away < 0 ? -away : away;
             most                    = size > most ? size : most;
         }
-        return most >= (std::int64_t{1} << 28) ? 0xFFFFFFFFu : narrow<std::uint32_t>(shift_left(most, 4));
+        return most >= std::int64_t{0x10000000} ? 0xFFFFFFFFu : narrow<std::uint32_t>(shift_left(most, 4));
     }
 
     delay_line_spec<S> m_spec{};
@@ -730,7 +730,7 @@ class delay_line : public one_to_one {
     /// A sum as the output: itself, or rounded half up by 30 bits and saturated to the word.
     static CATENAE_ALWAYS_INLINE value_type output(acc_type y) noexcept {
         if constexpr (k_fixed) {
-            return clamp_sat<value_type>(shift_right(y + (std::int64_t{1} << 29), 30));
+            return clamp_sat<value_type>(shift_right(y + std::int64_t{0x20000000}, 30));
         }
         else {
             return y;

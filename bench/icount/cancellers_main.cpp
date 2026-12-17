@@ -76,6 +76,7 @@ namespace {
                                       ? std::size_t{64}
                                       : std::size_t{256};
 
+#if CATENAE_CANCELLERS_KIND >= 8 && CATENAE_CANCELLERS_KIND <= 11
     using catenae::kalman;
     using catenae::no_guard;
 
@@ -83,11 +84,13 @@ namespace {
     template <std::size_t Hop, typename Whitening>
     using afc = catenae::canceller<float, 1, 1, Hop, Hop == 64 ? 16 : 8, kalman, Whitening, no_guard, 0>;
 
-    /// The feedback core under no guard from the feedback tables.
+    /// The feedback core under no guard from the feedback tables (in the four cascades' kinds alone,
+    /// so that no other kind holds an unused template).
     template <typename C>
     constexpr C afc_of(const catenae::prewhitening_numbers<float>& whitening) noexcept {
         return C{C::design_type::from_table(example::core_numbers, whitening)};
     }
+#endif
 
     /// The loop's forward chain: a gain of 0.5 on the residual.
     using forward_t = catenae::mix<float, 3, 1>;

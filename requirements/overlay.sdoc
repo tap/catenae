@@ -56,3 +56,46 @@ whether or not ``Chunk`` divides the call; its ``run_held`` calls ``generate_hel
 chunk; it has no ``run`` of four arguments. Without controls it has no ``controls`` member and
 one ``run`` of four arguments.
 <<<
+
+[REQUIREMENT]
+UID: CAT-OVERLAY-005
+TITLE: Found by what it holds
+KIND: Promise
+WHEN: >>>
+A chain holds an ``overlay`` with no name over a generator of type ``G``, and ``G`` is named
+by ``stage<G>()``, ``stage_state<G>(state)``, ``apply_design<G>()``, ``latency_before<G>()`` or
+a call's ``control<G, Unit>(values)``.
+<<<
+THEN: >>>
+Each finds what the overlay's own type, ``overlay<Ch, G, Chunk>``, finds: the same member, the
+same part of a state, and the same control, bit for bit. ``generator()`` reaches the ``G``. The
+published entry is still ``control_at<overlay<Ch, G, Chunk>, Port>``, so no chain's type moves.
+A named overlay answers to its name and to its own type, and not to ``G``. Where another stage
+of the chain is of type ``G`` or named ``G``, or a call's control of ``G`` reaches another
+stage, the four lookups by ``G`` are refused and none is preferred (CAT-CHAIN-016,
+CAT-CHAIN-023).
+<<<
+RATIONALE: >>>
+``overlay{generator}`` deduces a type its caller never wrote; the generator's type is the one
+the caller did write.
+<<<
+
+[REQUIREMENT]
+UID: CAT-OVERLAY-006
+TITLE: Its generator's design
+KIND: Promise
+WHEN: An ``overlay`` holds a generator.
+THEN: >>>
+Where the generator names a ``design_type``, is made from one, returns it from ``design()`` and
+takes it in a ``set_design()`` that returns nothing, neither able to fail, the overlay names
+that ``design_type``; is made from one, given as exactly that type and by no conversion, and
+then holds the generator its own constructor makes from that design alone, at its default seed
+where it has one; and has a ``design()`` and a ``set_design()`` that are the generator's,
+neither able to fail and neither askable of another type. Where any part is missing the overlay
+has none of the four.
+<<<
+RATIONALE: >>>
+So ``apply_design<G>(chain, design)`` is the generator's ``set_design(design)``, and the overlay
+has one design to change as what it holds has. The constructor takes the design's own type so
+that it never competes with a constructor of the generator's own.
+<<<

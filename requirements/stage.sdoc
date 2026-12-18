@@ -180,7 +180,10 @@ write, and ``fed_by`` sizes its one pull from the exact count.
 UID: CAT-STAGE-014
 TITLE: One design to change
 KIND: Promise
-WHEN: A stage or a generator has parameters that can change.
+WHEN: >>>
+A stage, a generator or an analyzer has parameters that can change, or a stage holds a generator
+or an analyzer that has: an ``emit``, an ``overlay``, a ``tap``.
+<<<
 THEN: >>>
 It names a ``design_type``, is constructible from one (together with the stage it holds, where it
 holds one: an ``agc`` and its weighting), returns it from ``design()`` and takes it in

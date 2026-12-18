@@ -1,0 +1,481 @@
+diff --git a/include/catenae/chain.h b/include/catenae/chain.h
+index 011fe25..19fdcb0 100644
+--- a/include/catenae/chain.h
++++ b/include/catenae/chain.h
+@@ -167,25 +167,85 @@ namespace detail {
+         using type = std::tuple_element_t<I, std::tuple<Ts...>>;
+     };
+ 
+-    /// Whether a chain's member is what `stage<T>()` asks for: of type `T`, or named `T`
++    /// Whether `Member` holds a `T` and has no name: an `emit` or an `overlay` of a generator of
++    /// type `T`, a `tap` of an analyzer of type `T`, each by a specialisation in its own header.
++    template <typename T, typename Member>
++    struct holds_a : std::false_type {};
++
++    /// Whether a chain's member is of type `T` or named `T`: what a lookup asks first
+     /// (CAT-CHAIN-016, CAT-NAMED-002).
+     template <typename T, typename Member>
+-    struct answers_to : std::is_same<T, Member> {};
++    struct is_or_named : std::is_same<T, Member> {};
+ 
+     template <typename T, typename Stage>
+-    struct answers_to<T, named<T, Stage>> : std::true_type {};
++    struct is_or_named<T, named<T, Stage>> : std::true_type {};
++
++    /// Whether `T` finds a member at all: by its type, by its name, or by what it holds.
++    template <typename T, typename Member>
++    struct answers_to : std::bool_constant<is_or_named<T, Member>::value || holds_a<T, Member>::value> {};
++
++    /// Whether `Held`, what a holder holds, has the whole of a design's surface: it names a
++    /// `design_type`, is made from one, returns it from `design()` and takes it in `set_design()`,
++    /// which returns nothing, neither of which can fail (CAT-STAGE-014).
++    template <typename Held, typename = void>
++    struct has_design_surface : std::false_type {};
++
++    template <typename Held>
++    struct has_design_surface<
++        Held,
++        std::void_t<typename Held::design_type, decltype(std::declval<const Held&>().design()),
++                    decltype(std::declval<Held&>().set_design(std::declval<const typename Held::design_type&>()))>>
++    : std::bool_constant<
++          std::is_same<std::decay_t<decltype(std::declval<const Held&>().design())>, typename Held::design_type>::value
++          && std::is_void<decltype(std::declval<Held&>().set_design(
++              std::declval<const typename Held::design_type&>()))>::value
++          && noexcept(std::declval<const Held&>().design())
++          && noexcept(std::declval<Held&>().set_design(std::declval<const typename Held::design_type&>()))
++          && std::is_constructible<Held, const typename Held::design_type&>::value> {};
++
++    /// Whether `D` is exactly the design of a `Held` that has the surface: what a holder's
++    /// constructor from a design takes, so that no conversion to a design competes with a
++    /// constructor of the held thing's own.
++    template <typename D, typename Held, bool = has_design_surface<Held>::value>
++    struct is_design_of : std::false_type {};
++
++    template <typename D, typename Held>
++    struct is_design_of<D, Held, true> : std::is_same<D, typename Held::design_type> {};
++
++    /// What a holder takes from what it holds, over `Base`: its `design_type`, where it has the
++    /// whole surface. A base and not a second one beside `Base`, so that the holder stays as empty
++    /// as `Base` is.
++    template <typename Held, typename Base, bool = has_design_surface<Held>::value>
++    struct held_design : Base {};
++
++    template <typename Held, typename Base>
++    struct held_design<Held, Base, true> : Base {
++        using design_type = typename Held::design_type; ///< what it holds is configured with
++    };
++
++    /// How many of `Ts` are of type `T` or named `T`.
++    template <typename T, typename... Ts>
++    constexpr std::size_t count_by_name() noexcept {
++        return (std::size_t{0} + ... + (is_or_named<T, Ts>::value ? std::size_t{1} : std::size_t{0}));
++    }
+ 
+-    /// How many of `Ts` answer to `T`.
++    /// How many of `Ts` answer to `T`: those of type `T` or named `T`, and only where there is none
++    /// of them, those that hold a `T`. A type or a name comes first, so no lookup that found a stage
++    /// before a holder answered to what it holds finds another.
+     template <typename T, typename... Ts>
+     constexpr std::size_t count_among() noexcept {
+-        return (std::size_t{0} + ... + (answers_to<T, Ts>::value ? std::size_t{1} : std::size_t{0}));
++        const std::size_t by_name = count_by_name<T, Ts...>();
++        return by_name != 0 ? by_name
++                            : (std::size_t{0} + ... + (holds_a<T, Ts>::value ? std::size_t{1} : std::size_t{0}));
+     }
+ 
+-    /// Where the first of `Ts` that answers to `T` is: `sizeof...(Ts)` when there is none.
++    /// Where the first of `Ts` that answers to `T` is, as `count_among` counts them:
++    /// `sizeof...(Ts)` when there is none.
+     template <typename T, typename... Ts>
+     constexpr std::size_t first_among() noexcept {
+-        const bool  same[] = {answers_to<T, Ts>::value...};
+-        std::size_t i      = 0;
++        const bool  by_name = count_by_name<T, Ts...>() != 0;
++        const bool  same[]  = {(by_name ? is_or_named<T, Ts>::value : holds_a<T, Ts>::value)...};
++        std::size_t i       = 0;
+         while (i < sizeof...(Ts) && !same[i]) {
+             ++i;
+         }
+@@ -196,9 +256,10 @@ namespace detail {
+     template <typename T, typename... Ts>
+     struct answering {
+         static constexpr std::size_t k_count = count_among<T, Ts...>();
+-        static_assert(k_count != 0, "catenae: stage<T>(): this chain has no stage of type T, and none named T");
+-        static_assert(k_count <= 1, "catenae: stage<T>(): this chain has more than one stage of type T: reach it "
+-                                    "by position, or give each a name (catenae/named.h)");
++        static_assert(k_count != 0, "catenae: stage<T>(): this chain has no stage of type T, none named T, and "
++                                    "no emit, overlay or tap without a name that holds a T");
++        static_assert(k_count <= 1, "catenae: stage<T>(): this chain has more than one stage of type T, named T "
++                                    "or holding a T: reach it by position, or give each a name (catenae/named.h)");
+ 
+         /// Its position; the first member's where the assertions above have fired.
+         static constexpr std::size_t k_index = k_count == 1 ? first_among<T, Ts...>() : 0;
+@@ -496,7 +557,8 @@ namespace detail {
+     template <typename List, typename... Cs>
+     inline constexpr bool k_spans_are = std::is_same<typename entry_views<List>::type, view_list<Cs...>>::value;
+ 
+-    /// What an entry is found by: the name of a named stage, the stage's type otherwise.
++    /// What an entry is found by besides its stage's own type: the name of a named stage, the type
++    /// of what an `emit` or an `overlay` holds, and for any other stage nothing more.
+     template <typename Stage>
+     struct entry_key {
+         using type = Stage;
+@@ -507,13 +569,20 @@ namespace detail {
+         using type = Name;
+     };
+ 
+-    /// Whether two entries are one stage's control twice, or two stages under one type or name.
++    /// Whether one type finds both of two stages: either's own type or its key answers for the
++    /// other.
++    template <typename SA, typename SB>
++    inline constexpr bool k_found_alike =
++        answers_to<SA, SB>::value || answers_to<SB, SA>::value || answers_to<typename entry_key<SA>::type, SB>::value
++        || answers_to<typename entry_key<SB>::type, SA>::value;
++
++    /// Whether two entries are one stage's control twice, or two stages that one type or name finds.
+     template <typename A, typename B>
+     struct entries_clash : std::false_type {};
+ 
+     template <typename SA, typename PA, typename SB, typename PB>
+     struct entries_clash<control_at<SA, PA>, control_at<SB, PB>>
+-    : std::bool_constant<std::is_same<typename entry_key<SA>::type, typename entry_key<SB>::type>::value
++    : std::bool_constant<k_found_alike<SA, SB>
+                          && (!std::is_same<SA, SB>::value
+                              || std::is_same<typename PA::unit_type, typename PB::unit_type>::value)> {};
+ 
+@@ -665,9 +734,9 @@ class control_view<Stage, Unit, void, Extent> {
+ };
+ 
+ 
+-/// A control for the stage of type or name `Stage`, in `Unit`: a view of `values`, any container
+-/// a span views, one value for each frame of the call's input.
+-/// `channel_strip.process(memory, in, out, control<cutoff, unit::frequency>(sweep))`.
++/// A control for the stage that answers to `Stage`, by its type, its name or what it holds, in `Unit`: a view of
++/// `values`, any container a span views, one value for each frame of the call's input. `channel_strip.process(memory,
++/// in, out, control<cutoff, unit::frequency>(sweep))`.
+ template <typename Stage, typename Unit, typename C>
+ constexpr auto control(const C& values) noexcept {
+     using facts = detail::control_values<C>;
+@@ -683,7 +752,7 @@ constexpr auto control(const C& values) noexcept {
+ }
+ 
+ 
+-/// A key for the stage of type or name `Stage`: a view of `values`, any container a span views,
++/// A key for the stage that answers to `Stage`: a view of `values`, any container a span views,
+ /// its channels' values interleaved for each frame of the call's input.
+ /// `channel_strip.process(memory, in, out, key<duck>(voice))`.
+ template <typename Stage, typename C>
+@@ -1079,7 +1148,8 @@ class chain_body {
+     /// end, through every holder that carries one (CAT-CONTROL-003).
+     using controls = typename detail::concat_controls<typename stage_traits<Stages>::controls...>::type;
+     static_assert(detail::entries_distinct<controls>::value,
+-                  "catenae: a stage with a control or a key has one type or name in its chain");
++                  "catenae: a stage with a control or a key has one type or name in its chain, and an emit or an "
++                  "overlay its generator's type too: give one of the two a name of its own (catenae/named.h)");
+ 
+   private:
+     static constexpr bool k_has_controls                               = controls::size != 0;
+@@ -1190,7 +1260,8 @@ class chain_body {
+         return detail::pack_at<I>::get(st.stages);
+     }
+ 
+-    /// The configuration of the one stage of type `T`, or of the one named `T`
++    /// The configuration of the one stage that answers to `T`: of type `T`, named `T`, or with no
++    /// name and holding a `T`
+     /// (`catenae/named.h`): `channel_strip.stage<gain<float, 2>>()`. A chain with two stages of one type
+     /// reaches them by position, or by a name each.
+     template <typename T>
+@@ -1198,20 +1269,20 @@ class chain_body {
+         return detail::pack_at<detail::answering<T, Stages...>::k_index>::get(m_stages);
+     }
+ 
+-    /// The configuration of the one stage of type `T` or named `T`, to change a parameter
++    /// The configuration of the one stage that answers to `T`, to change a parameter
+     /// between calls.
+     template <typename T>
+     constexpr detail::answering_t<T, Stages...>& stage() noexcept {
+         return detail::pack_at<detail::answering<T, Stages...>::k_index>::get(m_stages);
+     }
+ 
+-    /// The part of a state that belongs to the one stage of type `T` or named `T`.
++    /// The part of a state that belongs to the one stage that answers to `T`.
+     template <typename T>
+     static constexpr const state_of<detail::answering_t<T, Stages...>>& stage_state(const state& st) noexcept {
+         return detail::pack_at<detail::answering<T, Stages...>::k_index>::get(st.stages);
+     }
+ 
+-    /// The part of a state that belongs to the one stage of type `T` or named `T`.
++    /// The part of a state that belongs to the one stage that answers to `T`.
+     template <typename T>
+     static constexpr state_of<detail::answering_t<T, Stages...>>& stage_state(state& st) noexcept {
+         return detail::pack_at<detail::answering<T, Stages...>::k_index>::get(st.stages);
+@@ -1286,23 +1357,31 @@ class chain_body {
+     }
+ 
+     /// The latency of the stages ahead of the stage `T`, in frames of the rate it runs at: a
+-    /// stage with a control, found through every holder that carries one, or any other stage
+-    /// among the chain's direct members, as `stage<T>()` finds it. A sum made at run time, as
+-    /// `latency()` is (CAT-CHAIN-023).
++    /// direct member of type `T` or named `T`; or a stage with a control, found through every
++    /// holder that carries one; or a direct member that holds a `T`, each asked in that order. A sum made at run time,
++    /// as `latency()` is (CAT-CHAIN-023).
+     template <typename T>
+     stage_latency latency_before() const noexcept {
+-        if constexpr (detail::count_among<T, Stages...>() != 0) {
++        constexpr std::size_t entry = detail::member_answering<T, controls, k_count>(k_control_at);
++        if constexpr (detail::count_by_name<T, Stages...>() != 0) {
+             constexpr std::size_t at = detail::answering<T, Stages...>::k_index;
+             return latency_ahead<at>();
+         }
+-        else {
+-            constexpr std::size_t at = detail::member_answering<T, controls, k_count>(k_control_at);
+-            static_assert(at < k_count, "catenae: latency_before<T>(): this chain has no stage of type T, and "
+-                                        "none named T, among its members or its controls");
+-            const stage_latency ahead = latency_ahead<(at < k_count ? at : 0)>();
+-            const stage_latency own   = inner_latency_before<T, (at < k_count ? at : 0)>();
++        else if constexpr (entry < k_count) {
++            const stage_latency ahead = latency_ahead<entry>();
++            const stage_latency own   = inner_latency_before<T, entry>();
+             return {ahead.nominal + own.nominal, ahead.deviation + own.deviation};
+         }
++        else if constexpr (detail::count_among<T, Stages...>() != 0) {
++            constexpr std::size_t at = detail::answering<T, Stages...>::k_index;
++            return latency_ahead<at>();
++        }
++        else {
++            static_assert(detail::count_among<T, Stages...>() != 0,
++                          "catenae: latency_before<T>(): this chain has no stage of type T, none named T and no "
++                          "emit, overlay or tap without a name that holds a T, among its members or its controls");
++            return {};
++        }
+     }
+ 
+     /// Zero input frames after which the output is silence within each stage's residue:
+@@ -2085,7 +2164,7 @@ constexpr auto& stage(Chain& c) noexcept {
+ }
+ 
+ 
+-/// The one stage of type `T` or named `T`, the one `c.stage<T>()` reaches, const from a const
++/// The one stage that answers to `T`, the one `c.stage<T>()` reaches, const from a const
+ /// chain: `stage<fader>(m_chain)` (CAT-CHAIN-020).
+ template <typename T, typename Chain>
+ constexpr auto& stage(Chain& c) noexcept {
+@@ -2101,7 +2180,7 @@ constexpr void apply_design(Chain& c, const Design& design) noexcept {
+ }
+ 
+ 
+-/// Gives the one stage of type `T` or named `T` a design, between calls:
++/// Gives the one stage that answers to `T` a design, between calls:
+ /// `apply_design<fader>(m_chain, design)` (CAT-CHAIN-020).
+ template <typename T, typename Chain, typename Design>
+ constexpr void apply_design(Chain& c, const Design& design) noexcept {
+diff --git a/include/catenae/emit.h b/include/catenae/emit.h
+index 2f17e0b..dfbeec3 100644
+--- a/include/catenae/emit.h
++++ b/include/catenae/emit.h
+@@ -41,7 +41,7 @@ namespace detail {
+ 
+     /// What every emit has, whatever its generator's controls: all but its run.
+     template <std::size_t Ch, typename Generator>
+-    class emit_core : public one_to_one_immediate {
++    class emit_core : public held_design<Generator, one_to_one_immediate> {
+       protected:
+         using traits = generator_traits<Generator>;
+         static_assert(traits::opted_in, "catenae: an emit holds a generator: one that specialises is_generator");
+@@ -66,6 +66,14 @@ namespace detail {
+         constexpr emit_core() noexcept
+         : m_generator(Generator{}) {}
+ 
++        /// An emit over the generator a design makes, where the generator has the whole of a design's
++        /// surface: the generator as its own constructor makes it from that design alone, so at its default
++        /// seed where it has one. The design is given as its own type, with no conversion.
++        template <typename D, std::enable_if_t<is_design_of<D, Generator>::value, int> = 0>
++        explicit constexpr emit_core(const D& design) noexcept(
++            std::is_nothrow_constructible<Generator, const D&>::value)
++        : m_generator(Generator(design)) {}
++
+         /// The generator.
+         constexpr const Generator& generator() const noexcept {
+             return m_generator;
+@@ -76,6 +84,21 @@ namespace detail {
+             return m_generator;
+         }
+ 
++        /// The generator's design, where it has the whole of a design's surface.
++        template <typename G                                                                               = Generator,
++                  std::enable_if_t<std::is_same<G, Generator>::value && has_design_surface<G>::value, int> = 0>
++        constexpr decltype(auto) design() const noexcept {
++            return m_generator.design();
++        }
++
++        /// A new design for the generator, where it has that surface: the generator's own `set_design()`, which
++        /// keeps what its design does not hold, a seed among them. Between calls only.
++        template <typename G                                                                               = Generator,
++                  std::enable_if_t<std::is_same<G, Generator>::value && has_design_surface<G>::value, int> = 0>
++        constexpr void set_design(const typename G::design_type& design) noexcept {
++            m_generator.set_design(design);
++        }
++
+         /// At rest as the generator is: its own reset, or zero where it rests at zero.
+         void reset(state& st) const noexcept {
+             if constexpr (traits::rests_at_zero) {
+@@ -171,6 +194,21 @@ template <std::size_t Ch, typename Generator>
+ struct is_stage<emit<Ch, Generator>> : std::true_type {};
+ 
+ 
++namespace detail {
++
++    /// A chain finds an emit by its generator's type too.
++    template <std::size_t Ch, typename Generator>
++    struct holds_a<Generator, emit<Ch, Generator>> : std::true_type {};
++
++    /// And an emit's controls are found by it.
++    template <std::size_t Ch, typename Generator>
++    struct entry_key<emit<Ch, Generator>> {
++        using type = Generator;
++    };
++
++} // namespace detail
++
++
+ CATENAE_END_NAMESPACE
+ 
+ #endif // CATENAE_EMIT_H
+diff --git a/include/catenae/overlay.h b/include/catenae/overlay.h
+index 68312e7..e960332 100644
+--- a/include/catenae/overlay.h
++++ b/include/catenae/overlay.h
+@@ -58,7 +58,7 @@ namespace detail {
+ 
+     /// What every overlay has, whatever its generator's controls: all but its run.
+     template <std::size_t Ch, typename Generator, std::size_t Chunk>
+-    class overlay_core : public one_to_one_immediate {
++    class overlay_core : public held_design<Generator, one_to_one_immediate> {
+       protected:
+         using traits = generator_traits<Generator>;
+         static_assert(traits::opted_in, "catenae: an overlay holds a generator: one that specialises is_generator");
+@@ -88,6 +88,14 @@ namespace detail {
+         constexpr overlay_core() noexcept
+         : m_generator(Generator{}) {}
+ 
++        /// An overlay over the generator a design makes, where the generator has the whole of a design's
++        /// surface: the generator as its own constructor makes it from that design alone, so at its default
++        /// seed where it has one. The design is given as its own type, with no conversion.
++        template <typename D, std::enable_if_t<is_design_of<D, Generator>::value, int> = 0>
++        explicit constexpr overlay_core(const D& design) noexcept(
++            std::is_nothrow_constructible<Generator, const D&>::value)
++        : m_generator(Generator(design)) {}
++
+         /// The generator.
+         constexpr const Generator& generator() const noexcept {
+             return m_generator;
+@@ -98,6 +106,21 @@ namespace detail {
+             return m_generator;
+         }
+ 
++        /// The generator's design, where it has the whole of a design's surface.
++        template <typename G                                                                               = Generator,
++                  std::enable_if_t<std::is_same<G, Generator>::value && has_design_surface<G>::value, int> = 0>
++        constexpr decltype(auto) design() const noexcept {
++            return m_generator.design();
++        }
++
++        /// A new design for the generator, where it has that surface: the generator's own `set_design()`, which
++        /// keeps what its design does not hold, a seed among them. Between calls only.
++        template <typename G                                                                               = Generator,
++                  std::enable_if_t<std::is_same<G, Generator>::value && has_design_surface<G>::value, int> = 0>
++        constexpr void set_design(const typename G::design_type& design) noexcept {
++            m_generator.set_design(design);
++        }
++
+         /// At rest as the generator is: its own reset, or zero where it rests at zero.
+         void reset(state& st) const noexcept {
+             if constexpr (traits::rests_at_zero) {
+@@ -211,6 +234,21 @@ template <std::size_t Ch, typename Generator, std::size_t Chunk>
+ struct is_stage<overlay<Ch, Generator, Chunk>> : std::true_type {};
+ 
+ 
++namespace detail {
++
++    /// A chain finds an overlay by its generator's type too.
++    template <std::size_t Ch, typename Generator, std::size_t Chunk>
++    struct holds_a<Generator, overlay<Ch, Generator, Chunk>> : std::true_type {};
++
++    /// And an overlay's controls are found by it.
++    template <std::size_t Ch, typename Generator, std::size_t Chunk>
++    struct entry_key<overlay<Ch, Generator, Chunk>> {
++        using type = Generator;
++    };
++
++} // namespace detail
++
++
+ CATENAE_END_NAMESPACE
+ 
+ #endif // CATENAE_OVERLAY_H
+diff --git a/include/catenae/tap.h b/include/catenae/tap.h
+index 417feb8..f213eb8 100644
+--- a/include/catenae/tap.h
++++ b/include/catenae/tap.h
+@@ -36,7 +36,7 @@ CATENAE_BEGIN_NAMESPACE
+ 
+ /// An analyzer over a `Ch`-channel port in a chain: the input passes through.
+ template <std::size_t Ch, typename Analyzer>
+-class tap : public one_to_one_immediate {
++class tap : public detail::held_design<Analyzer, one_to_one_immediate> {
+     using traits = analyzer_traits<Analyzer>;
+     static_assert(traits::opted_in, "catenae: a tap holds an analyzer: one that specialises is_analyzer");
+     using port_type = typename traits::input_port;
+@@ -63,6 +63,13 @@ class tap : public one_to_one_immediate {
+     constexpr tap() noexcept
+     : m_analyzer(Analyzer{}) {}
+ 
++    /// A tap over the analyzer a design makes, where the analyzer has the whole of a design's
++    /// surface: the analyzer as its own constructor makes it from that design alone, so at its default
++    /// seed where it has one. The design is given as its own type, with no conversion.
++    template <typename D, std::enable_if_t<detail::is_design_of<D, Analyzer>::value, int> = 0>
++    explicit constexpr tap(const D& design) noexcept(std::is_nothrow_constructible<Analyzer, const D&>::value)
++    : m_analyzer(Analyzer(design)) {}
++
+     /// The analyzer.
+     constexpr const Analyzer& analyzer() const noexcept {
+         return m_analyzer;
+@@ -73,6 +80,21 @@ class tap : public one_to_one_immediate {
+         return m_analyzer;
+     }
+ 
++    /// The analyzer's design, where it has the whole of a design's surface.
++    template <typename A = Analyzer,
++              std::enable_if_t<std::is_same<A, Analyzer>::value && detail::has_design_surface<A>::value, int> = 0>
++    constexpr decltype(auto) design() const noexcept {
++        return m_analyzer.design();
++    }
++
++    /// A new design for the analyzer, where it has that surface: the analyzer's own `set_design()`, which
++    /// keeps what its design does not hold, a seed among them. Between calls only.
++    template <typename A = Analyzer,
++              std::enable_if_t<std::is_same<A, Analyzer>::value && detail::has_design_surface<A>::value, int> = 0>
++    constexpr void set_design(const typename A::design_type& design) noexcept {
++        m_analyzer.set_design(design);
++    }
++
+     /// At rest as the analyzer is: its own reset, or zero where it rests at zero.
+     void reset(state& st) const noexcept {
+         if constexpr (traits::rests_at_zero) {
+@@ -115,6 +137,16 @@ template <std::size_t Ch, typename Analyzer>
+ struct is_stage<tap<Ch, Analyzer>> : std::true_type {};
+ 
+ 
++namespace detail {
++
++    /// A chain finds a tap by its analyzer's type too. A tap has no control, so no control is
++    /// found by it: an analyzer that took one would need its `entry_key` here, as an emit has.
++    template <std::size_t Ch, typename Analyzer>
++    struct holds_a<Analyzer, tap<Ch, Analyzer>> : std::true_type {};
++
++} // namespace detail
++
++
+ CATENAE_END_NAMESPACE
+ 
+ #endif // CATENAE_TAP_H

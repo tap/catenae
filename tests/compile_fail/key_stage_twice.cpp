@@ -3,7 +3,7 @@
 // A chain that holds one keyed stage twice, under one type: a key names its stage by its type
 // or its name. Naming one compiles.
 // @relation(CAT-CONTROL-004, scope=line)
-// Expect: catenae: a stage with a control or a key has one type or name in its chain
+// Expect: catenae: a stage with a control or a key has one type or name in its chain, and an emit.*a name of its own
 
 #include "catenae/named.h"
 #include "catenae_fixtures/keyed.h"

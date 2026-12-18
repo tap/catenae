@@ -25,9 +25,9 @@
 
 namespace {
 
-    constexpr std::size_t frames = 64;
-    using stereo                 = std::array<float, frames * 2>;
-    using control                = std::array<float, frames>;
+    constexpr std::size_t callback_frames = 64;
+    using stereo                          = std::array<float, callback_frames * 2>;
+    using control                         = std::array<float, callback_frames>;
 
     // ANCHOR: memory
     /// The voice and the two chains that make its controls, copies whose designs the handler sets;
@@ -77,8 +77,8 @@ namespace {
     /// The controls from `frame` to the call's end: the bend and the controller held there, through
     /// the chains that make the carrier's frequency and the filter's cutoff.
     void controls_from(std::size_t frame) noexcept {
-        const std::size_t count = frames - frame;
-        for (std::size_t i = frame; i < frames; ++i) {
+        const std::size_t count = callback_frames - frame;
+        for (std::size_t i = frame; i < callback_frames; ++i) {
             s_held.bend_in[i]       = s_held.bend;
             s_held.brightness_in[i] = s_held.brightness;
         }
@@ -182,7 +182,7 @@ int main() {
 
     // Each callback: the bytes that arrived while the one before ran, then this one. A byte's
     // reading is 1000 ticks a frame, so the clock stamps it with its frame.
-    constexpr std::size_t calls = 60000 / frames + 1;
+    constexpr std::size_t calls = 60000 / callback_frames + 1;
     stereo                out{};
     std::size_t           next      = 0;
     bool                  sounded   = false;
@@ -190,7 +190,7 @@ int main() {
     std::array<double, 8> pitches{};
     std::size_t           heard = 0;
     for (std::size_t call = 0; call < calls; ++call) {
-        s_first = static_cast<std::uint32_t>(call * frames);
+        s_first = static_cast<std::uint32_t>(call * callback_frames);
         while (next < example::midi_phrase.size() && example::midi_phrase[next].frame < s_first) {
             receive(example::midi_phrase[next].value, example::midi_phrase[next].frame * 1000u);
             ++next;
@@ -199,7 +199,7 @@ int main() {
         for (const float v : out) {
             sounded = sounded || std::fabs(v) > 0.0f;
         }
-        const double hz = static_cast<double>(s_held.frequency[frames - 1]) * 24000.0;
+        const double hz = static_cast<double>(s_held.frequency[callback_frames - 1]) * 24000.0;
         if (std::fabs(hz - last_freq) > 0.01 && heard < pitches.size() && s_held.note >= 0) {
             pitches[heard++] = hz;
         }
@@ -208,7 +208,7 @@ int main() {
 
     // Each message applied 64 frames, a callback, after the frame of its last byte.
     std::printf("A voice from MIDI: 1.25 s of a phrase of %zu bytes, a callback of %zu frames\n\n",
-                example::midi_phrase.size(), frames);
+                example::midi_phrase.size(), callback_frames);
     std::printf("  %-11s  %8s  %8s  %6s\n", "message", "last byte", "applied", "after");
     std::array<std::uint32_t, 64> ends{};
     std::size_t                   messages = 0;

@@ -33,7 +33,7 @@ and without its FPU, the M33, the M55 and Hexagon (E16). A number below names th
 section that prints it: `measure 2` is section 2 of `measure`'s output, `table 1` the first table
 of `table.py`'s, `fit_mix` the fit's.
 
-## 1. What was settled on 2026-12-16
+## 1. What was settled on 2026-12-16 and 2026-12-18
 
 The maintainer answered sixteen questions in four rounds before anything was written, fifteen as
 recommended. One is the maintainer's own over the recommendation: E4. E17 to E23 are the seven
@@ -42,7 +42,9 @@ same day, six as recommended; E21, that `unit::frames` has its fixed-point forma
 maintainer's own over the recommendation. This document is revised by them. E24, the stage's name,
 the maintainer chose the same day on reading the revision, over E12: the rows above it keep their
 words, and where they say *echo* the stage is `feedback_delay`, its default loop stage
-`dc_blocker`; *echo* is now the example's word, the tape-loop echo a caller builds from it.
+`dc_blocker`; *echo* is now the example's word, the tape-loop echo a caller builds from it. E25 to
+E27, the fixed-point part's three (section 8.2), the maintainer chose on 2026-12-18, each as
+recommended.
 
 | Row | What was settled |
 |---|---|
@@ -70,6 +72,9 @@ words, and where they say *echo* the stage is `feedback_delay`, its default loop
 | E22 | `trial/` goes whole in the first pull request, with its build option, its check directories, its style step and its rows in `NOTICE.md`; T1 to T14 move to a page of their own, `docs/trial.md`, beside `docs/fit.md`, which D61, D62 and D67 then cite. (Q6) |
 | E23 | N6 stands: the default loop's R is 0.999 at every rate, the echo needing no rate (E5). The card states the corner (7.6 Hz at 48 kHz, 30.6 Hz at 192 kHz) and the loss a repeat at 20 and 40 Hz at 48 and 192 kHz; a host at a high rate names a loop stage of its own. (Q7) |
 | E24 | The stage is `feedback_delay<S, Ch, Read, Loop, Chunk, Control>`, with `feedback_delay_spec`, `feedback_delay_design` and `feedback_delay_control`, beside `delay` and `delay_line`: an echo is a higher abstraction than the stage, which is the mechanism, and the tape-loop echo is the example built from it. Its default loop stage is `dc_blocker<S, Ch>`, a stage of the library, R fixed by E23. *The maintainer's own choice, over E12.* |
+| E25 | In fixed point the feedback's product is truncated toward zero, so every setting measured comes to rest, its floor up to 16.4 dB above a saved remainder's at a feedback of 0.99 (section 8.2.3). |
+| E26 | In fixed point the spec's feedback and mix are Q1.30 in an `int32_t`, `delay_line`'s weights' format (section 8.2.1). |
+| E27 | In fixed point the glide's speed is one `int64` whose fraction the design sets by its length, ending up to 0.7 % sooner than `double`'s (section 8.2.5). |
 
 ## 2. Scope, sources, and what the work changes
 
@@ -707,7 +712,7 @@ A later part (E15): q15, q31 and Q4.27. It is new numeric design, as D67's secti
 `delay_line`'s, and more: a moving interpolated read, a recursion through a loop stage, a glide and
 a mix whose arithmetic runs in integers, and a designer with no floating point. The control's format
 is chosen, Q23.8 (E21, section 7.1), and the glide already runs on a signed Q32.32 word (section
-4.1), so this part chooses the rest over those. Written on 2026-12-18; its questions are section 9's.
+4.1), so this part chooses the rest over those. Written on 2026-12-18; its three questions, section 9's, are E25 to E27.
 The numbers below are the model's, `docs/sketches/feedback_delay_fixed/model.py` (throwaway
 evidence, as `delay_line`'s is), in exact integers against the same stage in `double` with the same
 words; each table names the mode that prints it, `python3 model.py MODE`.
@@ -947,7 +952,8 @@ as in `float`, and saturates in the line where `float` would grow.
 E1 to E16 answered the outline's sixteen; E17 to E23 answered the audit's seven
 (`docs/audits/2026-12-16-echo-design.md`, Q1 to Q7), and the corrections it owed without a choice
 are made (`docs/audits/2026-12-16-echo-design-response.md`). E24 named the stage. The fixed-point
-part (section 8.2) asks three, numbered E25 to E27 when answered:
+part (section 8.2) asked three, which the maintainer answered on 2026-12-18, each as
+recommended (section 1):
 
 - **E25, the repeats' rounding** (8.2.3). The feedback's product truncated toward zero, so every
   setting measured comes to rest, at a cost of up to 16.4 dB of floor at a feedback of 0.99

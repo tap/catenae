@@ -669,7 +669,8 @@ section of the fixed biquad kernel. Its battery is `tests/test_feedback_delay_fi
 (CAT-FEEDBACK-DELAY-025 to 035, CAT-DC-BLOCKER-006 and 007, CAT-FEEDBACK-DELAY-TABLES-002); the model the
 choices were measured on is `docs/sketches/feedback_delay_fixed/model.py`, throwaway evidence. Its ratchet rows
 are `feedback_delay_*_q31`, `_q15` and `callmax_design_feedback_delay_q31`, and its probe set
-`feedback_delay_fixed` with `link_gate.FeedbackDelayFixedImageHasNoSoftwareDouble`.
+`feedback_delay_fixed` with `link_gate.FeedbackDelayFixedImageHasNoSoftwareDouble`, their baselines and
+ceilings Bench run 50288154457's.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design

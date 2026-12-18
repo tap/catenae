@@ -704,10 +704,192 @@ bytes (`table 4`, from the same counts' runs; finding 31):
 ### 8.2 Fixed point
 
 A later part (E15): q15, q31 and Q4.27. It is new numeric design, as D67's section 5 says of
-`delay_line`'s, and more: a moving interpolated read, a recursion through a loop stage whose
-format may differ, and a mix whose polynomial runs in integers. The control's format is chosen,
-Q23.8 (E21, section 7.1), and the glide already runs on a signed Q32.32 word (section 4.1), so the
-part chooses the read's and the loop's arithmetic over those.
+`delay_line`'s, and more: a moving interpolated read, a recursion through a loop stage, a glide and
+a mix whose arithmetic runs in integers, and a designer with no floating point. The control's format
+is chosen, Q23.8 (E21, section 7.1), and the glide already runs on a signed Q32.32 word (section
+4.1), so this part chooses the rest over those. Written on 2026-12-18; its questions are section 9's.
+The numbers below are the model's, `docs/sketches/feedback_delay_fixed/model.py` (throwaway
+evidence, as `delay_line`'s is), in exact integers against the same stage in `double` with the same
+words; each table names the mode that prints it, `python3 model.py MODE`.
+
+#### 8.2.1 The spec and the design's words
+
+In q15, q31 and Q4.27 a spec's `fraction` is a `std::uint32_t` counting 2^-32 frames, as
+`delay_line`'s (M26), and its `feedback` and `mix` are `std::int32_t` in Q1.30, the format of
+`delay_line`'s weights (M28): a feedback on (-2^30, 2^30), a mix on [0, 2^30]. The designer refuses
+what `float`'s refuses, and a `longest_frames` past Q23.8's 8,388,607 frames (section 7.1). Q1.30
+holds a feedback to 2^-30, so 1 - 2^-30, whose repeats number 3.7e10, is the largest; the sample's
+own format would hold q15's to 2^-15, where 0.99997 is the largest and the steps between feedbacks
+near 1 are coarse. Q4.27, `gain`'s level, would take 3 bits from it for a headroom a feedback
+on (-1, 1) and a mix on [0, 1] never use. The design holds the glide's one word (8.2.5) and the
+mix's two gains in Q1.30; it is made in integers alone, the same bits on every target, so a
+fixed-point image links no `float` for it.
+
+#### 8.2.2 The line, the read and the write
+
+The line holds the stage's words, as in `float`. Each read is `delay_line`'s fixed read (D67
+section 5.2): the Q1.30 weights at the read's fraction, made in integers (M27), the products summed
+exactly in an `int64`, rounded once, half up, and saturated to the word. A read that moves makes
+its weights each frame from the low 32 bits of the read point, as `float`'s does. The loop stage
+runs in the stage's format over the reads (section 5.1), so in q31 `svf<q31, Ch>` may be the loop.
+Each frame written is the input plus the feedback's product (8.2.3), saturated to the word: in q15
+and q31 repeats that build past full scale clip in the line, as an input does; Q4.27 has 16 full
+scales. The output is `dry x + wet read`, the two products summed exactly in an `int64` and rounded
+once, half up, and saturated. q31 and Q4.27 are one kernel, their words the same.
+
+#### 8.2.3 The repeats' rounding
+
+The feedback's product, Q1.30 times the loop stage's word, is rounded once to the word. That
+rounding is inside a recursion, so it decides both the noise the repeats gather and whether the line
+comes to rest when the input stops. Three roundings were measured, each behind the read's half up:
+toward zero (*truncated*), half up, and toward zero with the remainder carried to the next frame
+(*saved*, error feedback). At rest, noise at -12 dBFS (-30 dBFS at a feedback of 0.99) through 331
+frames and 0.37 at a mix of 0.5, the DC blocker in the loop, Hermite reads, the error's rms against
+`double` in dB re 1.0 (`loop`; a word's own rounding is -101.1 dB in q15, -197.4 in q31 and -173.3
+in Q4.27):
+
+| Format | Feedback | Truncated | Saved |
+|---|--:|--:|--:|
+| q15 | 0.9 | -86.4 | -94.4 |
+| q15 | -0.9 | -86.5 | -94.4 |
+| q15 | 0.99 | -73.9 | -90.3 |
+| q31 | 0.9 | -175.6 | -177.5 |
+| q31 | -0.9 | -171.7 | -172.4 |
+| q31 | 0.99 | -169.5 | -180.0 |
+| Q4.27 | 0.9 | -158.3 | -166.3 |
+| Q4.27 | -0.9 | -158.2 | -165.8 |
+| Q4.27 | 0.99 | -146.2 | -162.4 |
+
+A rounding in a loop is amplified by the loop's noise gain, 1/(1 - f^2) for a feedback f, so a
+truncation's bias costs most near 1: 16.4 dB in q15 and 16.2 in Q4.27 at 0.99. Saving the remainder
+cancels the bias. But it does not let the line rest. 150 settings drawn at random (the format, the
+read, a time of 1 to 400 frames, a feedback of 0.5 to 1 - 2^-5 in size and either sign, a mix,
+a burst of noise at -40 to -3 dBFS), then silence until the line and the DC blocker's state are all
+zero (`search`, `search_saved`):
+
+| Rounding | At rest within 2,000,000 frames | The latest, of its `tail_frames()` |
+|---|--:|--:|
+| Truncated | 150 of 150 | 0.091 |
+| Saved | 86 of 150 | 0.093 |
+| Saved, the read truncated too | 127 of 150 | 0.093 |
+
+Those that do not rest cycle at 1 to 24 of the word's last bits, the remainder and the DC blocker's
+state carrying an orbit no input feeds: every one of the 23 left with the read truncated too has a
+truncated read, whose single weight is exact, so the saved remainder alone sustains it. Half up
+rests at a feedback of 0.5 and cycles at ±0.9 and 0.99 in every format and read measured, at 3 to 5
+of the last bit at ±0.9 and 23 to 50 at 0.99, the dead band 0.5 / (1 - |f|) (`residue`). Truncated
+toward zero, the product never exceeds the exact one in size, as each section of the fixed biquad
+kernel truncates its state toward zero against limit cycles (Jackson 1969, 1970, as
+`detail/iir_fixed.h` cites); the stage cannot prove it at rest, the read
+rounding half up and the loop stage being the caller's, so it is measured and pinned, a Limit of the
+card. **E25** chooses between them (section 9). A line of twice the word, which would take the floors
+to the format's in either rounding, doubles the backing and was not modelled.
+
+#### 8.2.4 The DC blocker
+
+`dc_blocker<S, Ch>` gains the three formats as one section of the fixed biquad kernel
+(`detail/iir_fixed.h`), not a kernel of its own: b0 = -b1 = (1 + R)/2 and a1 = -R in Q2.30, rounded
+once (1073204953 and -1072668082), b2 = a2 = 0, its joints the kernel's (q15's Q2.29, q31's and
+Q4.27's Q2.60), each section's sum truncated toward zero and its output rounded half up and
+saturated. A step to full scale and back, against `double` at R itself (`dc`): q15 within 0.530 of
+the last bit, -105.7 dB rms; q31 and Q4.27 within 130 of it, -157.2 and -133.1 dB, which is R's own
+rounding to Q2.30, 1.6e-10, over the step's 13,809 frames (against `double` with the stored words
+both are within 0.5). Each comes to rest, q15 10,880 frames after the step ends, q31 and Q4.27
+22,023. Its tail stays 13,809 frames, the count `float`'s states, and the card says the fixed
+formats' rest is measured.
+
+#### 8.2.5 The glide
+
+The read point stays a signed Q32.32 word, stepped by its speed rounded away from zero, and the
+glide ends where its error and its speed are under 2^-20 frames, as in `float` (section 4.1). In
+integers the two words d = 1 - 2a and p = a^2 become one, a, held as a 32-bit mantissa m in
+[2^31, 2^32) and a shift s, a = m 2^-(32 + s), and the speed steps as
+
+    v' = v - a (2 v + a e),
+
+which is (1 - 2a) v - a^2 e with the double pole exact, so the rounding that section 4.2 makes to
+keep `float`'s poles real is not needed. Each product of a is a 32-bit by 64-bit product, rounded
+once, half up. The speed is one `int64` whose fraction the design chooses, 32 + sigma bits with
+sigma = floor(log2 G) - 4 from -4 at a glide of one frame: a glide's largest speed, 2.4421 times its
+jump over G (section 4.3), stays in the word for any jump within a line of 2^32 frames, and a long
+glide keeps the bits its pull needs. Against `double`'s glide at the same G (`glide_scaled`):
+
+| Glide | Jump | 1 % on frame, fixed and `double` | Ends on, fixed and `double` | Largest difference, frames | Overshoot |
+|--:|---|--:|--:|--:|--:|
+| 1 | 900 to 100 | 2, 2 | 5, 5 | 1.05e-7 | 0 |
+| 20 | 100 to 900 | 21, 21 | 73, 73 | 3.47e-8 | 0 |
+| 480 | 3000 to 2000 | 481, 481 | 1,734, 1,734 | 7.15e-8 | 0 |
+| 4800 | 4800 to 9600 | 4,801, 4,801 | 18,397, 18,404 | 9.61e-7 | 0 |
+| 48000 | 4800 to 9600 | 48,001, 48,001 | 176,556, 177,411 | 1.35e-6 | 0 |
+| 2^20 | 1000 to 2000 | 1,048,569, 1,048,569 | 3,166,634, 3,188,675 | 6.59e-6 | 0 |
+| 1 | 1 to 4e9 | 4, 4 | 9, 9 | 0.518 | 0 |
+| 4800 | 4e9 to 1 | 4,801, 4,801 | 28,564, 28,569 | 0.149 | 0 |
+
+The speed used at most 42 of its bits over the first six rows and 62 over the jumps of 4e9 frames,
+whose paths differ from `double`'s by 1.3e-10 of the jump. A glide ends up to 0.7 % sooner, its
+pull's last steps rounded; none overshoots. Kept in 96 bits instead, the speed's fraction 64 bits at
+every G, the glide ends on `double`'s frame at every row but 2^20 (`glide`): a word and a half more
+state and two more products a frame for what the end's threshold does not see. Held as v / a in
+Q32.32 instead (`glide_w`), it stalls near its end, where a (2 v / a + e) falls under that word's
+last bit: a glide of 2^20 frames had not ended after six times its length.
+
+The designer makes a in integers: x = 6.6384 / G as Q0.64 halved k times until under 2^-4, by one
+division of a 64-bit constant; 1 - exp(-x) by its series, each product the high word of 64 by 64
+bits; then k times b = b (2 - b), which is 1 - (1 - b)^2, so b becomes 1 - exp(-6.6384 / G) with no
+cancellation. Rounded to m and s, it is the word mpmath's value rounds to at every G from 1 to 4096
+and at 4,000 drawn from there to 2^24 and both ends (`designer`: 8,098 glides, no mantissa
+differs).
+
+#### 8.2.6 The mix
+
+c(x) = (1 - u)(1 + u r(u)), u = x^2, as in `float` and `double`, so c(0) = 1 and c(1) = 0 exactly:
+x and c in Q1.30, r's rows in Q0.31, u rounded to Q1.30, Horner's rule in an `int64` with each
+product rounded half up, c rounded once. Over every 2^-14 of x, the largest error of c against
+cos(pi x / 2) and of the power against 1, in Q1.30's last bit (`mix`, its rows a least-squares fit
+in numpy; the library's would be Lawson's from the generator in mpmath, beside `float`'s and
+`double`'s, E7):
+
+| Rows of r | Error of c | Error of the power |
+|--:|--:|--:|
+| 3 | 93.2 | 134.1 |
+| 4 | 1.19 | 2.82 |
+| 5 | 0.99 | 2.28 |
+
+Five rows hold c to its last bit, and the fixed formats take five, a row of `int32_t` in
+`detail/feedback_delay_tables.h`. At rest the two gains are the design's, as in `float`; a ramp
+evaluates c twice a frame.
+
+#### 8.2.7 The ramps
+
+A new feedback or mix ramps linearly over `ramp_frames`, its value `now + floor((goal - now) k /
+L)` at frame k of L, carried by quotient and remainder, an add and a compare, and exactly the goal
+on the last frame, as `delay_line`'s fade is (M24): a step of `(goal - now) / L` added would drift
+by up to L units.
+
+#### 8.2.8 The tail
+
+The tail is `float`'s formula (section 3.4) with the count of repeats made in integers as a bound:
+the numerator log2(1e6) + log2(1 / (1 - f)) rounded up, the denominator log2(1 / f) rounded down,
+each by the bit-by-bit logarithm of a normalised word, a square a bit (Knuth, TAOCP vol. 1, 1.2.2,
+exercise 25), and
+within 2^-4 of a feedback of 1 the denominator by its series, -ln(1 - d) = d + d^2/2 + ...,
+divided by ln 2 rounded up, so it keeps its relative precision; the quotient of two 32-bit
+mantissas rounded up. Over 6,008 feedbacks, the edges among them, the count is never below the
+exact one and is equal to it in 6,006; the two others are 5 and 28 above, at 2^30 - 2 and 2^30 - 1,
+whose counts are 1.8e10 and 3.7e10 (`repeats`).
+
+#### 8.2.9 The controlled form
+
+A control of `unit::frames` is Q23.8 in fixed point (E21): its whole frames the read point's,
+its 8 bits of fraction the top of the read's 32. A value is held to the least time and the longest,
+in integers, so the clamp's rounding that section 7.2 handles in `float` does not arise.
+
+#### 8.2.10 What it does not do
+
+No C ABI row, example or notebook takes a fixed-point feedback delay in this part, as none took
+`delay_line`'s (D67 section 5). The design's costs were not counted on the five keys: the ratchet's
+rows count them when the stage lands. A loop stage of gain above 1 in fixed point is the caller's,
+as in `float`, and saturates in the line where `float` would grow.
 
 ### 8.3 The harness, the C ABI and the pages
 
@@ -762,9 +944,21 @@ part chooses the read's and the loop's arithmetic over those.
 
 ## 9. Questions for the maintainer
 
-None is open. E1 to E16 answered the outline's sixteen; E17 to E23 answered the audit's seven
+E1 to E16 answered the outline's sixteen; E17 to E23 answered the audit's seven
 (`docs/audits/2026-12-16-echo-design.md`, Q1 to Q7), and the corrections it owed without a choice
-are made (`docs/audits/2026-12-16-echo-design-response.md`). E24 named the stage.
+are made (`docs/audits/2026-12-16-echo-design-response.md`). E24 named the stage. The fixed-point
+part (section 8.2) asks three, numbered E25 to E27 when answered:
+
+- **E25, the repeats' rounding** (8.2.3). The feedback's product truncated toward zero, so every
+  setting measured comes to rest, at a cost of up to 16.4 dB of floor at a feedback of 0.99
+  (recommended); or its remainder saved, the floors within 1 to 3 dB of a single rounding's but 64
+  of 150 settings cycling at 1 to 24 of the last bit for ever.
+- **E26, the feedback's and the mix's format** (8.2.1). Q1.30 in an `int32_t`, `delay_line`'s
+  weights' (recommended); Q4.27, `gain`'s level; or the sample's own format.
+- **E27, the glide's speed** (8.2.5). One `int64` whose fraction the design sets by G, ending up to
+  0.7 % sooner than `double` and differing from its path by under 1e-5 frames (recommended); or 96
+  bits at every G, ending on `double`'s frame, a word and a half of state and two more products a
+  frame.
 
 ## 10. What the design decides that no answer covers
 
@@ -799,6 +993,19 @@ are made (`docs/audits/2026-12-16-echo-design-response.md`). E24 named the stage
 - **N14.** A truncated read drops a valid fraction: the designer accepts one in [0, 1) and reads
   at the whole frames (section 3.1; finding 19).
 - **N15.** A time of `longest_frames` takes no fraction (section 3.1; finding 3).
+- **N16.** In fixed point a spec's `fraction` is a `std::uint32_t` of 2^-32 frames, as
+  `delay_line`'s (M26), and its `longest_frames` is held to Q23.8's 8,388,607 frames (8.2.1).
+- **N17.** The fixed read is `delay_line`'s, bit for bit; the line holds the stage's words and the
+  write saturates to them (8.2.2).
+- **N18.** `dc_blocker` in fixed point is one section of the fixed biquad kernel, its coefficients
+  Q2.30, so it rests as that kernel's sections do (8.2.4).
+- **N19.** The glide's two words are one in fixed point, a, made in integers, its double pole exact
+  (8.2.5).
+- **N20.** The mix's fixed rows are five, in Q0.31, from the generator in mpmath beside `float`'s
+  and `double`'s (8.2.6).
+- **N21.** The fixed ramps are exact by quotient and remainder, as `delay_line`'s fade (8.2.7).
+- **N22.** The fixed tail's count of repeats is a bound made in integers, never below the exact
+  count (8.2.8).
 
 ## 11. Pull requests
 
@@ -811,7 +1018,10 @@ After D67's first two, the contract and `delay_line`:
    requirements; the ratchet's rows and the probe; `trial/` removed whole and `docs/trial.md`
    written (E22); and the work's row in `PLAN.md` section 10.
 2. **The pages.** The example, the C ABI's section, the notebook and the guide's page.
-3. **Fixed point**, by a design of its own (section 8.2).
+3. **Fixed point** (section 8.2): the stage and `dc_blocker` in q15, q31 and Q4.27, the integer
+   designer, the mix's fixed rows from the generator, a battery bit for bit against a model written
+   again from the requirements with its floors as Limits, the requirements, and the ratchet's rows
+   and probe.
 
 ## 12. What would stop the work
 

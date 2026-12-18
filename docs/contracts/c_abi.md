@@ -103,6 +103,12 @@ default handler and exports the manifest's functions and nothing else: a version
 Linux, an exported-symbol pattern on macOS, `__declspec(dllexport)` on Windows.
 `capi/exports.txt` lists them, and changes in the same change as a row (@reqref{CAT-CAPI-003}).
 
+The header and the definitions paste each name under a prefix, `catenae_c_` for catenae's:
+`capi/catenae_c_abi.h` holds what every such header needs and `capi/catenae_c_entries.h` expands a
+manifest under the prefix it is given. That is how the consumer's project, `tests/consumer/`, makes a
+shared target of its own from a manifest of its own, run from C and through the notebooks' bridge. It
+is catenae's workshop and promised to no one: the promises above are catenae's rows alone.
+
 The C ABI's requirements, @reqref{CAT-CAPI-001} to @reqref{CAT-CAPI-010}, are in
 `requirements/c_abi.sdoc`, and `tests/capi/` pins them.
 

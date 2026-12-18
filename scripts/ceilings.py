@@ -6,17 +6,19 @@ Carried from SampleRateTap's scripts/ceilings.py (NOTICE.md): the map and call-g
 the disassembly bound for the runtime's routines and the ceiling rule are its; the figures
 are the ones C0a names, and the probe sets are catenae's.
 
-    ceilings.py measure --key KEY --build-dir DIR [--ceilings FILE] [--record FILE] [--update]
-    ceilings.py docs [--check]
+    ceilings.py measure --key KEY --build-dir DIR [--root DIR] [--ceilings FILE] [--record FILE] [--update]
+    ceilings.py docs [--root DIR] [--check]
 
-Measures every probe set of tools/../bench (PROBES below) in a MinSizeRel build tree and gates
-each figure against bench/ceilings.json, one-sided: a figure above its ceiling fails, one below
+Measures every probe set a tree's workshop.toml names (its [ceilings] section: the probe sets and
+their calls, the probes' prefix and roots' namespace, the compiled libraries, the record and its
+page; catenae's by default, or the tree --root names) in a MinSizeRel build tree and gates
+each figure against the record, bench/ceilings.json for catenae, one-sided: a figure above its ceiling fails, one below
 passes (a ceiling is a bound, not a pin). Per key and probe set:
 
-  image.text, .rodata,   the output sections of the size probe (catenae_probe_<set>), as
+  image.text, .rodata,   the output sections of the size probe (<prefix>_probe_<set>), as
   .data, .bss            `size -A` gives them: the whole image, runtime included
-  core.text, .rodata,    the input sections the link kept from the compiled core's archive
-  .data, .bss            members (libcatenae.a), from the link map
+  core.text, .rodata,    the input sections the link kept from the compiled libraries' archive
+  .data, .bss            members (libcatenae.a for catenae), from the link map
   unit.text, .rodata,    the same from the probe's own translation unit, which holds the
   .data, .bss            header templates it instantiates, beside its harness (main, the root)
   startup.functions      how many start-up functions (.init_array, .preinit_array entries)
@@ -28,7 +30,7 @@ passes (a ceiling is a bound, not a pin). Per key and probe set:
                          -fcallgraph-info=su: each function's frame summed along the deepest
                          chain, the runtime's precompiled routines bounded from their
                          disassembly (Arm keys)
-  stack.<call>.measured  the high-water the stack probe (catenae_stack_<set>) paints and reads
+  stack.<call>.measured  the high-water the stack probe (<prefix>_stack_<set>) paints and reads
                          under qemu-system-arm (tools/probe/stack_meter.h): the path taken
   code.<call>            the bytes of code the call can reach: the stack image's symbol sizes of
                          every function on its call graph from probe_<call>, the root (which
@@ -43,7 +45,7 @@ passes (a ceiling is a bound, not a pin). Per key and probe set:
 64 bytes for sizes and of 8 (the AAPCS stack alignment) for stack, and 0 for 0 (a count of
 start-up functions is a count: its ceiling is itself). --record writes the measured figures
 as JSON whatever the verdict, so a run that fails still hands back the numbers. `docs`
-rewrites the table between the ceilings markers in bench/README.md; --check fails if that
+rewrites the table between the ceilings markers in the record's page, bench/README.md for catenae; --check fails if that
 would change it.
 """
 import argparse
@@ -56,43 +58,53 @@ import re
 import shutil
 import subprocess
 import sys
+import tomllib
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
-# The probe sets (bench/CMakeLists.txt, catenae_add_probe) and each one's calls: the stack
-# probe prints CATENAE_STACK <call> <bytes> and roots each call at catenae_probe::probe_<call>.
-PROBES = {"version": ["version"], "strip": ["reset", "process"], "strip_object": ["process"],
-          "c1": ["reset", "process"], "c2": ["reset", "process"], "fft": ["forward", "inverse", "make"],
-          "fft_set": ["forward", "inverse"],
-          "fft_fixed": ["forward_q31", "inverse_q31", "forward_q15", "make_q31"],
-          "recursive": ["reset", "process"],
-          "recursive_fixed": ["reset", "process_q31", "process_q15", "ppm_q31", "loudness_q31"],
-          "designers_fixed": ["cookbook_q31", "butterworth_16_q31", "k_weighting_q31", "ppm_q31", "compressor_q31",
-                              "limiter_q31", "expander_q31", "agc_q31"],
-          "dynamics_fixed": ["reset", "process_q31", "gain_q31", "mix_q31"],
-          "fir": ["reset", "process"], "overdrive": ["reset", "process"],
-          "designers": ["cookbook", "butterworth_2", "butterworth_4", "butterworth_8", "butterworth_16", "fir_63",
-                        "fir_q15_255", "fir_1023", "compressor", "limiter", "expander", "fft_fir_255", "ppm",
-                        "k_weighting", "svf", "svf_double", "agc", "pink_noise"],
-          "dynamics": ["reset", "process"], "agc": ["reset", "microphone", "programme"],
-          "agc_fixed": ["reset", "microphone_q31"], "generators": ["reset", "source", "pilot"],
-          "fft_fir": ["reset", "process"], "meters": ["reset", "process"],
-          "loudness": ["reset", "process"], "denoise": ["reset", "process"], "async": ["push", "pull"],
-          "rational": ["reset", "up2", "two_thirds", "up_by4"], "iir": ["reset", "process"],
-          "bridge": ["reset", "up", "down"], "iir_thirdband": ["reset", "process"],
-          "svf_float_designer": ["reset", "make", "process"], "svf": ["reset", "post", "process"],
-          "octaves": ["reset", "process"], "svf_control": ["reset", "process"],
-          "oscillator": ["reset", "voice", "free"], "key": ["reset", "process"],
-          "delay_line": ["reset", "make", "process"], "feedback_delay": ["reset", "make", "process"]}
-# A call's root, catenae_probe::probe_<call>, as a mangled name or a call graph's title: anchored,
-# so a static constructor whose name embeds the root's (_GLOBAL__sub_I_...) is not taken for it.
-ROOT = r"(?:^|:)_ZN13catenae_probe\d+probe_{call}E"
-# The probe sets whose start-up may have no static stack bound, and why: the guide's strawman,
-# whose constructor calls operator new, which calls the new-handler through a pointer. Any other
-# probe whose start-up cannot be bounded fails.
-UNBOUNDED_STARTUP = {"strip_object": "operator new calls the new-handler through a pointer"}
-# The probe sets that call the compiled core (the rest are header templates alone).
-CALLS_CORE = {"version", "c2", "fft", "fft_set", "fft_fixed", "designers", "designers_fixed", "denoise", "async",
-              "svf_float_designer", "feedback_delay"}
+
+
+class Probes:
+    """What a tree's workshop.toml says of its probes (its [ceilings] section)."""
+
+    def __init__(self, root: pathlib.Path):
+        with (root / "workshop.toml").open("rb") as f:
+            c = tomllib.load(f).get("ceilings")
+        if c is None:
+            raise SystemExit(f"{root}: its workshop.toml has no [ceilings] section")
+        self.root = root
+        self.prefix: str = c["prefix"]
+        # Each probe set and its calls: the stack probe prints CATENAE_STACK <call> <bytes> and roots
+        # each call at <root_namespace>::probe_<call>.
+        self.sets: dict[str, list[str]] = {name: list(calls) for name, calls in c["probes"].items()}
+        namespace = c["root_namespace"]
+        # A call's root as a mangled name or a call graph's title: anchored, so a static constructor
+        # whose name embeds the root's (_GLOBAL__sub_I_...) is not taken for it.
+        self.root_pattern = rf"(?:^|:)_ZN{len(namespace)}{namespace}\d+probe_{{call}}E"
+        self.libraries: list[str] = list(c["libraries"])
+        self.calls_core: set[str] = set(c.get("calls_core", []))
+        self.unbounded_startup: dict[str, str] = dict(c.get("unbounded_startup", {}))
+        self.record = root / c["record"]
+        # The page its table is written into, where the tree publishes one.
+        self.readme = root / c["readme"] if "readme" in c else None
+
+    def size_probe(self, probe_set: str) -> str:
+        return f"{self.prefix}_probe_{probe_set}"
+
+    def stack_probe(self, probe_set: str) -> str:
+        return f"{self.prefix}_stack_{probe_set}"
+
+
+# catenae's, until main() reads the tree it is given.
+CONF: Probes | None = None
+
+
+def conf() -> Probes:
+    global CONF
+    if CONF is None:
+        CONF = Probes(REPO)
+    return CONF
+
+
 # The keys, as the ratchet names them, and their QEMU machines (Arm) or none (Hexagon).
 KEYS = {"m4-softfp": "mps2-an386", "m4f": "mps2-an386", "m33": "mps2-an505", "m55": "mps3-an547",
         "hexagon": None}
@@ -184,7 +196,7 @@ def kind(section: str) -> str | None:
 
 
 def origin_of(origin: str, probe: str) -> str | None:
-    if "libcatenae.a" in origin:
+    if any(f"lib{name}.a" in origin for name in conf().libraries):
         return "core"
     if f"{probe}.dir" in origin:
         return "unit"
@@ -206,7 +218,7 @@ def measure_sizes(key: str, probe: str, binary: str) -> dict[str, int]:
         if k:
             parts[part][k] += size
     # Every probe's unit holds its main; a probe that calls the compiled core must find it too.
-    if parts["unit"]["text"] == 0 or (probe.removeprefix("catenae_probe_") in CALLS_CORE and parts["core"]["text"] == 0):
+    if parts["unit"]["text"] == 0 or (probe.removeprefix(f"{conf().prefix}_probe_") in conf().calls_core and parts["core"]["text"] == 0):
         raise SystemExit(f"{binary}.map: no input from the core or the probe's unit; the map format moved?")
     for part, sizes in parts.items():
         fig.update({f"{part}.{s}": sizes[s] for s in SECTIONS})
@@ -382,7 +394,7 @@ def code_bytes(binary: str, call: str) -> tuple[int, int]:
             addr = int(parts[0], 16) & ~1
             sizes[addr] = max(sizes.get(addr, 0), int(parts[1], 16))
             names.setdefault(parts[3], addr)
-    roots = [a for n, a in names.items() if re.search(ROOT.format(call=call), n)]
+    roots = [a for n, a in names.items() if re.search(conf().root_pattern.format(call=call), n)]
     if len(roots) != 1:
         raise SystemExit(f"{binary}: expected one root for {call}, found {len(roots)}")
     dis = subprocess.run(["arm-none-eabi-objdump", "-d", "--no-show-raw-insn", binary], check=True,
@@ -460,7 +472,7 @@ def startup_stack(size_binary: str, by_addr) -> tuple[int, list[str]]:
 
 
 def measure_stack(key: str, build_dir: str, probe_set: str, size_binary: str) -> dict[str, int]:
-    name = f"catenae_stack_{probe_set}"
+    name = conf().stack_probe(probe_set)
     binary = find_binary(build_dir, name)
     proc = subprocess.run(["qemu-system-arm", "-M", KEYS[key], "-nographic", "-semihosting", "-kernel", binary],
                           capture_output=True, text=True, timeout=600)
@@ -470,7 +482,8 @@ def measure_stack(key: str, build_dir: str, probe_set: str, size_binary: str) ->
         raise SystemExit(f"{binary}: the probe did not complete cleanly")
     painted = {m.group(1): int(m.group(2)) for m in re.finditer(r"CATENAE_STACK (\w+) (\d+)", out)}
     graphs = glob.glob(os.path.join(build_dir, "**", f"{name}.dir", "**", "*.ci"), recursive=True)
-    graphs += glob.glob(os.path.join(build_dir, "**", "catenae.dir", "**", "*.ci"), recursive=True)
+    for library in conf().libraries:
+        graphs += glob.glob(os.path.join(build_dir, "**", f"{library}.dir", "**", "*.ci"), recursive=True)
     if not any(f"{name}.dir" in g for g in graphs):
         raise SystemExit(f"no call graph for {name} (built with GCC's -fcallgraph-info=su?)")
     frames, externals, edges = parse_callgraphs(graphs)
@@ -479,8 +492,8 @@ def measure_stack(key: str, build_dir: str, probe_set: str, size_binary: str) ->
         frames[title] += area.get(title.rsplit(":", 1)[-1], 0)
     by_name, by_addr = runtime_depths(binary)
     fig = {}
-    for call in PROBES[probe_set]:
-        roots = [t for t in frames if re.search(ROOT.format(call=call), t)]
+    for call in conf().sets[probe_set]:
+        roots = [t for t in frames if re.search(conf().root_pattern.format(call=call), t)]
         if not roots or call not in painted:
             raise SystemExit(f"{name}: no root or no painted figure for {call}")
         bound, reached = max(worst_path(frames, externals, edges, r, by_name) for r in roots)
@@ -505,21 +518,22 @@ def measure_stack(key: str, build_dir: str, probe_set: str, size_binary: str) ->
     try:
         deepest, names = startup_stack(size_binary, size_by_addr)
     except SystemExit as unbounded:
-        if probe_set not in UNBOUNDED_STARTUP:
+        if probe_set not in conf().unbounded_startup:
             raise
         # The strawman's start-up has no bound to record; that it has none is the finding.
-        print(f"catenae_probe_{probe_set} start-up: no static bound ({UNBOUNDED_STARTUP[probe_set]}): {unbounded}")
+        print(f"{conf().size_probe(probe_set)} start-up: no static bound "
+              f"({conf().unbounded_startup[probe_set]}): {unbounded}")
         return fig
     fig["startup.stack"] = deepest
-    print(f"catenae_probe_{probe_set} start-up: {len(names)} function(s) ({', '.join(names) or 'none'}), "
+    print(f"{conf().size_probe(probe_set)} start-up: {len(names)} function(s) ({', '.join(names) or 'none'}), "
           f"deepest static path {deepest} B")
     return fig
 
 
 def measure(key: str, build_dir: str) -> dict[str, dict[str, int]]:
     measured = {}
-    for probe_set in PROBES:
-        probe = f"catenae_probe_{probe_set}"
+    for probe_set in conf().sets:
+        probe = conf().size_probe(probe_set)
         binary = find_binary(build_dir, probe)
         fig = measure_sizes(key, probe, binary)
         if KEYS[key] is not None:
@@ -571,7 +585,7 @@ def cmd_measure(args) -> int:
 
 def render(doc: dict) -> str:
     rows = []
-    for probe_set in PROBES:
+    for probe_set in conf().sets:
         figures = sorted({f for key in doc.values() for f in key.get(probe_set, {})},
                          key=lambda f: (["image", "core", "unit", "sizeof", "startup", "heap", "stack", "code"].index(f.split(".")[0]), f))
         keys = [k for k in KEYS if probe_set in doc.get(k, {})]
@@ -593,7 +607,9 @@ def render(doc: dict) -> str:
 
 def cmd_docs(args) -> int:
     doc = json.loads(pathlib.Path(args.ceilings).read_text())
-    readme = REPO / "bench" / "README.md"
+    readme = conf().readme
+    if readme is None:
+        raise SystemExit(f"{conf().root}: its workshop.toml names no page for the table (readme)")
     text = readme.read_text()
     if BEGIN not in text or END not in text:
         raise SystemExit(f"{readme}: no ceilings markers")
@@ -604,7 +620,9 @@ def cmd_docs(args) -> int:
         if new != text:
             print(f"{readme}: the ceilings table is stale; run scripts/ceilings.py docs")
             return 1
-        print(f"{readme}: the ceilings table matches bench/ceilings.json")
+        record = pathlib.Path(args.ceilings).resolve()
+        shown = record.relative_to(conf().root) if record.is_relative_to(conf().root) else record
+        print(f"{readme}: the ceilings table matches {shown}")
         return 0
     readme.write_text(new)
     return 0
@@ -616,13 +634,18 @@ def main() -> int:
     m = sub.add_parser("measure")
     m.add_argument("--key", required=True, choices=sorted(KEYS))
     m.add_argument("--build-dir", required=True)
-    m.add_argument("--ceilings", default=str(REPO / "bench" / "ceilings.json"))
+    m.add_argument("--root", default=str(REPO), help="the tree whose workshop.toml names the probes")
+    m.add_argument("--ceilings", help="the record (the tree's, by default)")
     m.add_argument("--record", help="write the measured figures here as JSON, whatever the verdict")
     m.add_argument("--update", action="store_true")
     d = sub.add_parser("docs")
-    d.add_argument("--ceilings", default=str(REPO / "bench" / "ceilings.json"))
+    d.add_argument("--root", default=str(REPO), help="the tree whose workshop.toml names the probes")
+    d.add_argument("--ceilings", help="the record (the tree's, by default)")
     d.add_argument("--check", action="store_true")
     args = ap.parse_args()
+    global CONF
+    CONF = Probes(pathlib.Path(args.root).resolve())
+    args.ceilings = args.ceilings or str(CONF.record)
     return cmd_measure(args) if args.cmd == "measure" else cmd_docs(args)
 
 

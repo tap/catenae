@@ -282,6 +282,7 @@ def build(bld):
         "planar": ["examples/planar.cpp"],
         "dynamics": ["examples/dynamics.cpp"],
         "ducking": ["examples/ducking.cpp"],
+        "midi_voice": ["examples/midi_voice.cpp"],
         "print_version": ["examples/print_version.cpp"],
         "rate_within_a_family": ["examples/rate_within_a_family.cpp"],
         "ring_modulator": ["examples/ring_modulator.cpp"],

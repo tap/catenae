@@ -867,8 +867,8 @@ call and pays this price (8.2).
 ### 4.4 Not here
 
 An event from another thread. It needs a queue that keeps every event in order until it is
-full, which the mailbox is not: it keeps only the newest value (D44). That is 8.2's, and by S42
-a design and a decision of its own.
+full, which the mailbox is not: it keeps only the newest value (D44). D69 answers it: a
+`queue<T, Capacity>` of the caller's stamped events, played by the helper (M12).
 
 
 ## 5. Units, and octaves to a frequency

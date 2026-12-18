@@ -34,7 +34,7 @@ namespace {
     // An event sent through its entry acts on the state as the same event does on the C++ chain:
     // the output after it is the chain's, bit for bit, and it is the output the event makes, the
     // line's held frame gone. A configuration or a state that is not the entry's is a status.
-    // @relation(CAT-CAPI-011, scope=function)
+    // @relation(CAT-CAPI-012, scope=function)
     TEST(outside_capi, AnEventIsItsChainsEvent) {
         catenae_c_layout layout{};
         outside_c_delayed_layout(&layout);

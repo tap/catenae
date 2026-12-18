@@ -15,6 +15,9 @@ was misused raises CatenaeError, and a design's refusal comes back by name.
     y = swept.process(x, block=64, cutoff=c)
     ringed = lib.chain("modulated")      # a chain whose stage takes a key: frames x its values
     y = ringed.process(x, block=64, key=k)
+    voice = lib.play("midi_voice", 1000, 1, 64)  # a chain played from a MIDI queue
+    voice.feed(b"\x90\x45\x70", ticks)  # the producer's bytes, stamped at a counter's reading
+    y = voice.call_once(x, ticks, handle, frequency=f, cutoff=c)  # handle(words, frame) at each packet
     entry.send("clear")                  # an event, between calls, of an entry that has one
 
 CATENAE_C_LIBRARY names another build of the shared target. A library of another tree whose
@@ -65,6 +68,7 @@ STATUS = {
     10: "control_length",
     11: "key_length",
     12: "backing_length",
+    13: "call_above_latency",
 }
 DESIGN_REASONS = {"invalid_argument", "out_of_range", "unsupported"}
 
@@ -175,6 +179,7 @@ class Library:
         self.controls = {}  # a chain with controls or a key: their names and value types, in order
         self.keys = {}  # a chain whose stage takes a key: the key's value type and values a frame
         self.backings = {}  # a chain that holds a backing, with controls or not: each backing's name and value type
+        self.played = {}  # a chain played from a MIDI queue: its queue's capacity
         self.junctions = {}
         self.makers = {}
         self.designs = {}
@@ -218,6 +223,11 @@ class Library:
                 self.chains[name] = (it, int(iv), ot, int(ov))
                 self.backings[name] = _backings(backings + ")")
                 self.controls[name] = _controls("(" + controls)
+            elif kind == "played":
+                it, iv, ot, ov, capacity, declarations = rest.split(" ", 5)
+                self.chains[name] = (it, int(iv), ot, int(ov))
+                self.played[name] = int(capacity)
+                self.controls[name] = _controls(declarations)
             elif kind == "event":
                 self.events.setdefault(name, []).append(rest)
             else:
@@ -236,6 +246,9 @@ class Library:
 
     def junction(self, name: str) -> "Junction":
         return Junction(self, name)
+
+    def play(self, name: str, ticks_numerator: int, ticks_denominator: int, latency_frames: int) -> "Played":
+        return Played(self, name, ticks_numerator, ticks_denominator, latency_frames)
 
     def __repr__(self) -> str:
         return f"<{self.build}: {len(self.chains)} chains, {len(self.junctions)} junctions, {self.path.name}>"
@@ -374,6 +387,10 @@ class Chain(_Entry):
     def call_once(self, frames: np.ndarray, **controls) -> np.ndarray:
         """One call of process: `frames` (frames x in values) in, each control's values for those
         frames by its name, what it writes out."""
+        return self._process(frames, [], **controls)
+
+    def _process(self, frames: np.ndarray, before: list, **controls) -> np.ndarray:
+        """process with `before` between `written` and the controls."""
         x = np.ascontiguousarray(frames, dtype=TYPES[self.in_type][1]).reshape(-1)
         n = x.size // self.in_values
         out = np.zeros(self.outputs_for(n) * self.out_values, dtype=TYPES[self.out_type][1])
@@ -394,6 +411,7 @@ class Chain(_Entry):
                 _pointer(out),
                 ctypes.c_size_t(out.size),
                 ctypes.byref(written),
+                *before,
                 *extra,
             ),
         )
@@ -412,6 +430,61 @@ class Chain(_Entry):
             for i in range(0, len(x), block)
         ]
         return np.concatenate(parts) if parts else np.zeros((0, self.out_values), dtype=TYPES[self.out_type][1])
+
+
+# What a played chain's process calls at each packet due: its user pointer, the packet's four
+# words, and the frame of the call it is applied at.
+_HANDLER = ctypes.CFUNCTYPE(None, ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t)
+
+
+class Played(Chain):
+    """A chain played from a MIDI queue: a producer feeds bytes or pushes packets, each stamped at a
+    counter's reading, and each call of process runs the chain up to each due packet's frame and
+    calls the handler there, which may set the configuration's parameters for what follows."""
+
+    def __init__(self, lib: Library, name: str, ticks_numerator: int, ticks_denominator: int, latency_frames: int):
+        self.clock = (ticks_numerator, ticks_denominator, latency_frames)
+        self.capacity = lib.played[name]
+        super().__init__(lib, name)
+
+    def reset(self, **given: np.ndarray) -> None:
+        """init: the chain reset, the queue emptied and the frame clock made from its spec."""
+        if given:
+            raise TypeError(f"{self.name} holds no backing")
+        self._check("init", self.call("init", *self._cs(), *(ctypes.c_uint32(v) for v in self.clock)))
+
+    def feed(self, data: bytes, ticks: int) -> None:
+        """MIDI 1.0's bytes, parsed and translated, each packet stamped at `ticks` and pushed."""
+        held = np.frombuffer(bytes(data), dtype=np.uint8)
+        self._check("feed", self.call("feed", *self._cs(), _pointer(held), ctypes.c_size_t(held.size), ctypes.c_uint32(ticks)))
+
+    def push(self, words, ticks: int) -> None:
+        """A packet of four words, translated where it is MIDI 1.0's, stamped at `ticks` and pushed."""
+        held = (ctypes.c_uint32 * 4)(*words)
+        self._check("push", self.call("push", *self._cs(), held, ctypes.c_uint32(ticks)))
+
+    def _count(self, which: str) -> int:
+        n = ctypes.c_uint32()
+        self._check(which, self.call(which, *self._storage(self.state), ctypes.byref(n)))
+        return n.value
+
+    def dropped(self) -> int:
+        """The packets the queue had no room for."""
+        return self._count("dropped")
+
+    def late(self) -> int:
+        """The packets applied after their frame had passed."""
+        return self._count("late")
+
+    def call_once(self, frames: np.ndarray, ticks: int = 0, handle=None, **controls) -> np.ndarray:
+        """One call of process at the counter's reading `ticks`: `handle(words, frame)` at each
+        packet due, then the controls as a chain's."""
+        def called(_user, words, frame):
+            if handle is not None:
+                handle(tuple(words[i] for i in range(4)), frame)
+
+        handler = _HANDLER(called)
+        return self._process(frames, [ctypes.c_uint32(ticks), handler, ctypes.c_void_p(None)], **controls)
 
 
 class Junction(_Entry):

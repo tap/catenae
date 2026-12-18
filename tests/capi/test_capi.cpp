@@ -17,6 +17,7 @@
 #include <sstream>
 #include <string>
 #include <type_traits>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -26,7 +27,11 @@
 #include "catenae/chain.h"
 #include "catenae/config.h"
 #include "catenae/expected.h"
+#include "catenae/frame_clock.h"
+#include "catenae/midi.h"
 #include "catenae/namespace.h"
+#include "catenae/play.h"
+#include "catenae/queue.h"
 #include "catenae/svf.h"
 #include "catenae/svf_design.h"
 #include "catenae_c.h"
@@ -34,6 +39,7 @@
 #include "ducking.h"
 #include "leveling.h"
 #include "lfo_sweep.h"
+#include "midi_voice.h"
 #include "ring_modulator.h"
 #include "slapback.h"
 #include "tape_echo.h"
@@ -112,9 +118,14 @@ namespace {
 #define CATENAE_C_TEST_BACKED_CONTROLLED(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign, wcap,   \
                                          walign, share, backings, backing_args, controls, control_args)                \
     CATENAE_C_TEST_CHAIN(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign, wcap, walign, share)
+#define CATENAE_C_TEST_PLAYED(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign, wcap, walign,      \
+                              share, capacity, controls, control_args)                                                 \
+    CATENAE_C_TEST_CHAIN(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign, wcap, walign, share)
         CATENAE_C_MANIFEST(CATENAE_C_TEST_CHAIN, CATENAE_C_TEST_JUNCTION, CATENAE_C_SKIP, CATENAE_C_TEST_DESIGN,
                            CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_TEST_CONTROLLED, CATENAE_C_TEST_KEYED,
-                           CATENAE_C_TEST_BACKED, CATENAE_C_TEST_BACKED_CONTROLLED, CATENAE_C_SKIP)
+                           CATENAE_C_TEST_BACKED, CATENAE_C_TEST_BACKED_CONTROLLED, CATENAE_C_TEST_PLAYED,
+                           CATENAE_C_SKIP)
+#undef CATENAE_C_TEST_PLAYED
 #undef CATENAE_C_TEST_BACKED_CONTROLLED
 #undef CATENAE_C_TEST_BACKED
 #undef CATENAE_C_TEST_KEYED
@@ -140,6 +151,11 @@ namespace {
     for (const char* f : {"_layout", "_configuration_copy", "_init", "_outputs_for", "_process", "_backing_sizes"}) {  \
         v.push_back(std::string("catenae_c_" #name) + f);                                                              \
     }
+#define CATENAE_C_NAMES_PLAYED(name, ...)                                                                              \
+    for (const char* f : {"_layout", "_configuration_copy", "_init", "_outputs_for", "_process", "_feed", "_push",     \
+                          "_dropped", "_late"}) {                                                                      \
+        v.push_back(std::string("catenae_c_" #name) + f);                                                              \
+    }
 #define CATENAE_C_NAMES_MAKER(name, maker, params, args) v.push_back("catenae_c_" #name "_" #maker);
 #define CATENAE_C_NAMES_DESIGN(name, maker, ...)                                                                       \
     v.push_back("catenae_c_" #name "_" #maker);                                                                        \
@@ -150,11 +166,12 @@ namespace {
         CATENAE_C_MANIFEST(CATENAE_C_NAMES_CHAIN, CATENAE_C_NAMES_JUNCTION, CATENAE_C_NAMES_MAKER,
                            CATENAE_C_NAMES_DESIGN, CATENAE_C_NAMES_SETTER, CATENAE_C_NAMES_READER,
                            CATENAE_C_NAMES_CHAIN, CATENAE_C_NAMES_CHAIN, CATENAE_C_NAMES_BACKED, CATENAE_C_NAMES_BACKED,
-                           CATENAE_C_NAMES_EVENT)
+                           CATENAE_C_NAMES_PLAYED, CATENAE_C_NAMES_EVENT)
 // catenae's own manifest has no event: the macro is named here, so it is not unused without one.
 #if defined(CATENAE_C_NAMES_EVENT)
 #endif
 #undef CATENAE_C_NAMES_EVENT
+#undef CATENAE_C_NAMES_PLAYED
 #undef CATENAE_C_NAMES_BACKED
 #undef CATENAE_C_NAMES_CHAIN
 #undef CATENAE_C_NAMES_JUNCTION
@@ -180,6 +197,7 @@ namespace {
             entries += line.rfind("chain ", 0) == 0 || line.rfind("junction ", 0) == 0
                                || line.rfind("controlled ", 0) == 0 || line.rfind("keyed ", 0) == 0
                                || line.rfind("backed ", 0) == 0 || line.rfind("backed_controlled ", 0) == 0
+                               || line.rfind("played ", 0) == 0
                            ? 1u
                            : 0u;
         }
@@ -912,6 +930,169 @@ namespace {
         }
     }
 
+    /// What a played entry's handler is handed: the packet's first word and the frame within the
+    /// call, and the configuration whose level a Note On opens.
+    struct played_log {
+        void*                                              configuration = nullptr;
+        std::size_t                                        size          = 0;
+        std::vector<std::pair<std::uint32_t, std::size_t>> heard;
+    };
+
+    /// A Note On's level, its velocity's 16 bits over 65536; a Note Off's, zero; else none.
+    bool level_of(std::uint32_t w0, std::uint32_t w1, float& level) {
+        const std::uint32_t status = (w0 >> 20) & 0xfu;
+        if ((w0 >> 28) != 4u || (status != 0x9u && status != 0x8u)) {
+            return false;
+        }
+        level = status == 0x9u ? static_cast<float>(w1 >> 16) / 65536.0f : 0.0f;
+        return true;
+    }
+
+    void played_handler(void* user, const std::uint32_t words[4], std::size_t frame) {
+        auto* log = static_cast<played_log*>(user);
+        log->heard.emplace_back(words[0], frame);
+        float level = 0.0f;
+        if (level_of(words[0], words[1], level)) {
+            static_cast<void>(catenae_c_midi_voice_set_level(log->configuration, log->size, level));
+        }
+    }
+
+    // A played entry refuses what play refuses: a clock it cannot make, a call longer than the
+    // clock's latency, and no handler; a producer's bytes or packet absent are NULL.
+    //
+    // @relation(CAT-CAPI-011, scope=function)
+    TEST(capi, APlayedCallLongerThanItsClocksLatencyIsAStatus) {
+        const flushing_as_built flushing;
+        entry_memory            voice(catenae_c_midi_voice_layout);
+        const auto&             l = voice.l;
+        void*                   c = voice.configuration->get();
+        void*                   s = voice.state->get();
+        ASSERT_EQ(catenae_c_midi_voice_configuration_copy(c, l.configuration_size), CATENAE_C_OK);
+        EXPECT_EQ(catenae_c_midi_voice_init(c, l.configuration_size, s, l.state_size, 1, 0, 64),
+                  CATENAE_C_INVALID_ARGUMENT);
+        ASSERT_EQ(catenae_c_midi_voice_init(c, l.configuration_size, s, l.state_size, 1, 1, 64), CATENAE_C_OK);
+        const std::vector<float> silence(2 * 65);
+        std::vector<float>       frequency(65, 0.02f);
+        std::vector<float>       cutoff(65, 0.1f);
+        std::vector<float>       out(2 * 65);
+        std::size_t              written = 0;
+        played_log               log{c, l.configuration_size, {}};
+        EXPECT_EQ(catenae_c_midi_voice_process(c, l.configuration_size, s, l.state_size, voice.workspace->get(),
+                                               l.workspace_size, silence.data(), 2 * 65, out.data(), out.size(),
+                                               &written, 0, &played_handler, &log, frequency.data(), 65, cutoff.data(),
+                                               65),
+                  CATENAE_C_CALL_ABOVE_LATENCY);
+        EXPECT_EQ(catenae_c_midi_voice_process(c, l.configuration_size, s, l.state_size, voice.workspace->get(),
+                                               l.workspace_size, silence.data(), 2 * 64, out.data(), out.size(),
+                                               &written, 0, nullptr, &log, frequency.data(), 64, cutoff.data(), 64),
+                  CATENAE_C_NULL);
+        EXPECT_EQ(catenae_c_midi_voice_process(c, l.configuration_size, s, l.state_size, voice.workspace->get(),
+                                               l.workspace_size, silence.data(), 2 * 64, out.data(), out.size(),
+                                               &written, 0, &played_handler, &log, frequency.data(), 64, cutoff.data(),
+                                               64),
+                  CATENAE_C_OK);
+        EXPECT_EQ(written, out.size() - 2);
+        EXPECT_EQ(catenae_c_midi_voice_feed(c, l.configuration_size, s, l.state_size, nullptr, 1, 0), CATENAE_C_NULL);
+        EXPECT_EQ(catenae_c_midi_voice_push(c, l.configuration_size, s, l.state_size, nullptr, 0), CATENAE_C_NULL);
+        std::uint32_t count = 1;
+        EXPECT_EQ(catenae_c_midi_voice_dropped(s, l.state_size, nullptr), CATENAE_C_NULL);
+        ASSERT_EQ(catenae_c_midi_voice_dropped(s, l.state_size, &count), CATENAE_C_OK);
+        EXPECT_EQ(count, 0u);
+        EXPECT_TRUE(log.heard.empty());
+    }
+
+    // The voice played from the example's phrase through the C ABI is the voice played by `play`
+    // from a queue of its own, bit for bit: the same packets at the same frames, each Note On
+    // opening the level through the section's setter as the C++ handler opens it through the
+    // chain's, none dropped and none late. A packet pushed whole is translated where it is MIDI
+    // 1.0's and heard where it is due.
+    //
+    // @relation(CAT-CAPI-006, CAT-CAPI-011, scope=function)
+    TEST(capi, APlayedEntryIsItsChainPlayedBitForBit) {
+        const flushing_as_built flushing;
+        entry_memory            voice(catenae_c_midi_voice_layout);
+        const auto&             l = voice.l;
+        void*                   c = voice.configuration->get();
+        void*                   s = voice.state->get();
+        ASSERT_EQ(catenae_c_midi_voice_configuration_copy(c, l.configuration_size), CATENAE_C_OK);
+        ASSERT_EQ(catenae_c_midi_voice_init(c, l.configuration_size, s, l.state_size, 1000, 1, 64), CATENAE_C_OK);
+        played_log log{c, l.configuration_size, {}};
+
+        auto path = example::midi_voice;
+        auto mem  = std::make_unique<catenae::memory_of<example::midi_voice_t>>();
+        path.reset(mem->state);
+        const catenae::frame_clock                         clock{example::midi_clock};
+        catenae::frame_clock_state                         clock_state{};
+        catenae::midi_queue<64>::state                     queue{};
+        catenae::byte_parser_state                         parser{};
+        catenae::translator_state                          translator{};
+        catenae::sources<64>                               src{&clock, &clock_state, {&queue}, 0u};
+        std::vector<std::pair<std::uint32_t, std::size_t>> heard;
+        const auto                                         push = [&](const catenae::packet& p, std::uint32_t ticks) {
+            catenae::translator{}.feed(translator, p, [&](const catenae::packet& q) {
+                static_cast<void>(
+                    catenae::midi_queue<64>{}.push(queue, catenae::stamped{q, clock.stamp(clock_state, ticks)}));
+            });
+        };
+        const auto handle = [&](const catenae::packet& p, std::size_t frame) {
+            heard.emplace_back(p.words[0], frame);
+            float level = 0.0f;
+            if (level_of(p.words[0], p.words[1], level)) {
+                catenae::apply_design<example::midi_level>(path, catenae::gain_design<float>{level, 96});
+            }
+        };
+
+        // A Note On of A5 pushed whole at frame 640, a MIDI 1.0 packet the entry translates.
+        const std::array<std::uint32_t, 4> pushed{0x20907860u, 0u, 0u, 0u};
+        const std::uint32_t                pushed_at = 640;
+        const std::vector<float>           silence(2 * 64);
+        const std::vector<float>           frequency(64, 440.0f / 24000.0f);
+        const std::vector<float>           cutoff(64, 0.1f);
+        std::size_t                        next = 0;
+        for (std::uint32_t call = 0; call < 940; ++call) {
+            const std::uint32_t first = call * 64u;
+            while (next < example::midi_phrase.size() && example::midi_phrase[next].frame < first) {
+                const example::midi_byte& b = example::midi_phrase[next++];
+                ASSERT_EQ(
+                    catenae_c_midi_voice_feed(c, l.configuration_size, s, l.state_size, &b.value, 1, b.frame * 1000u),
+                    CATENAE_C_OK);
+                catenae::byte_parser{}.feed(parser, b.value,
+                                            [&](const catenae::packet& p) { push(p, b.frame * 1000u); });
+            }
+            if (first == pushed_at + 64u) {
+                ASSERT_EQ(catenae_c_midi_voice_push(c, l.configuration_size, s, l.state_size, pushed.data(),
+                                                    pushed_at * 1000u),
+                          CATENAE_C_OK);
+                push(catenae::packet{pushed}, pushed_at * 1000u);
+            }
+            std::vector<float> got(2 * 64);
+            std::vector<float> want(2 * 64);
+            std::size_t        written = 0;
+            ASSERT_EQ(catenae_c_midi_voice_process(c, l.configuration_size, s, l.state_size, voice.workspace->get(),
+                                                   l.workspace_size, silence.data(), silence.size(), got.data(),
+                                                   got.size(), &written, first * 1000u, &played_handler, &log,
+                                                   frequency.data(), frequency.size(), cutoff.data(), cutoff.size()),
+                      CATENAE_C_OK)
+                << call;
+            ASSERT_EQ(written, got.size()) << call;
+            ASSERT_EQ(catenae::play(path, *mem, silence, want, src, first * 1000u, handle,
+                                    catenae::control<example::midi_carrier, catenae::unit::frequency>(frequency),
+                                    catenae::control<example::lfo_filter_t, catenae::unit::frequency>(cutoff)),
+                      64u);
+            ASSERT_EQ(std::memcmp(got.data(), want.data(), got.size() * sizeof(float)), 0) << call;
+        }
+        EXPECT_EQ(log.heard, heard);
+        EXPECT_EQ(heard.size(), 23u);         // the phrase's 22 and the one pushed
+        EXPECT_EQ(heard.front().second, 48u); // the controller's last byte at frame 432, heard 64 frames on
+        std::uint32_t count = 1;
+        ASSERT_EQ(catenae_c_midi_voice_dropped(s, l.state_size, &count), CATENAE_C_OK);
+        EXPECT_EQ(count, 0u);
+        count = 1;
+        ASSERT_EQ(catenae_c_midi_voice_late(s, l.state_size, &count), CATENAE_C_OK);
+        EXPECT_EQ(count, 0u);
+        EXPECT_EQ(src.late, 0u);
+    }
+
     // @relation(CAT-CAPI-006, scope=function)
     TEST(capi, AnEntryIsItsChainBitForBit) {
         strip_memory m;
@@ -1473,6 +1654,49 @@ namespace {
         }
     };
 
+    /// A played entry's init as a plain one: a frame clock of one tick a frame, 64 frames behind.
+    template <typename Init, Init F>
+    struct with_clock;
+
+    template <catenae_c_status (*F)(const void*, std::size_t, void*, std::size_t, std::uint32_t, std::uint32_t,
+                                    std::uint32_t)>
+    struct with_clock<catenae_c_status (*)(const void*, std::size_t, void*, std::size_t, std::uint32_t, std::uint32_t,
+                                           std::uint32_t),
+                      F> {
+        static catenae_c_status init(const void* c, std::size_t cs, void* s, std::size_t ss) {
+            return F(c, cs, s, ss, 1, 1, 64);
+        }
+    };
+
+    /// A played entry's process as a chain entry's: the counter at the call's first frame, a
+    /// handler that does nothing, and its controls filled from a sequence of their own.
+    template <std::size_t InValues, typename Sig, Sig F>
+    struct with_handler;
+
+    template <std::size_t InValues, typename In, typename Out, typename... Rest,
+              catenae_c_status (*F)(const void*, std::size_t, void*, std::size_t, void*, std::size_t, const In*,
+                                    std::size_t, Out*, std::size_t, std::size_t*, std::uint32_t, catenae_c_handler,
+                                    void*, Rest...)>
+    struct with_handler<InValues,
+                        catenae_c_status (*)(const void*, std::size_t, void*, std::size_t, void*, std::size_t,
+                                             const In*, std::size_t, Out*, std::size_t, std::size_t*, std::uint32_t,
+                                             catenae_c_handler, void*, Rest...),
+                        F> {
+        static void ignore(void*, const std::uint32_t*, std::size_t) {}
+
+        static catenae_c_status call(const void* c, std::size_t cs, void* s, std::size_t ss, void* w, std::size_t ws,
+                                     const In* in, std::size_t in_values, Out* out, std::size_t out_values,
+                                     std::size_t* written) {
+            static std::uint32_t ticks  = 0;
+            std::uint32_t        seed   = 17;
+            const std::size_t    frames = in_values / InValues;
+            const std::uint32_t  at     = ticks;
+            ticks += static_cast<std::uint32_t>(frames);
+            return control_values<Rest...>::apply(frames, seed, F, c, cs, s, ss, w, ws, in, in_values, out, out_values,
+                                                  written, at, &ignore, nullptr);
+        }
+    };
+
     template <typename V>
     struct junction_entry {
         void (*layout)(catenae_c_layout*);
@@ -1593,17 +1817,29 @@ namespace {
             catenae_c_##name##_outputs_for,                                                                            \
             with_controls<in_vpf, decltype(&catenae_c_##name##_process), &catenae_c_##name##_process>::call},          \
         held[#name]);
+#define CATENAE_C_TEST_RUN_PLAYED(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign, wcap, walign,  \
+                                  share, capacity, controls, control_args)                                             \
+    run_chain<in_type, in_vpf, out_type, out_vpf>(                                                                     \
+        #name,                                                                                                         \
+        chain_entry<in_type, out_type>{                                                                                \
+            catenae_c_##name##_layout, catenae_c_##name##_configuration_copy,                                          \
+            with_clock<decltype(&catenae_c_##name##_init), &catenae_c_##name##_init>::init,                            \
+            catenae_c_##name##_outputs_for,                                                                            \
+            with_handler<in_vpf, decltype(&catenae_c_##name##_process), &catenae_c_##name##_process>::call},           \
+        held[#name]);
         CATENAE_C_MANIFEST(CATENAE_C_TEST_RUN_CHAIN, CATENAE_C_TEST_RUN_JUNCTION, CATENAE_C_SKIP, CATENAE_C_SKIP,
                            CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_TEST_RUN_CONTROLLED, CATENAE_C_TEST_RUN_KEYED,
-                           CATENAE_C_TEST_RUN_BACKED, CATENAE_C_TEST_RUN_BACKED_CONTROLLED, CATENAE_C_SKIP)
+                           CATENAE_C_TEST_RUN_BACKED, CATENAE_C_TEST_RUN_BACKED_CONTROLLED, CATENAE_C_TEST_RUN_PLAYED,
+                           CATENAE_C_SKIP)
         std::size_t rows = 0;
         CATENAE_C_MANIFEST(CATENAE_C_TEST_COUNT, CATENAE_C_TEST_COUNT, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP,
                            CATENAE_C_SKIP, CATENAE_C_TEST_COUNT, CATENAE_C_TEST_COUNT, CATENAE_C_TEST_COUNT,
-                           CATENAE_C_TEST_COUNT, CATENAE_C_SKIP)
+                           CATENAE_C_TEST_COUNT, CATENAE_C_TEST_COUNT, CATENAE_C_SKIP)
         EXPECT_EQ(held.size(), rows); // each entry's name its own
         CATENAE_C_MANIFEST(CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP,
                            CATENAE_C_TEST_READ, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP,
-                           CATENAE_C_SKIP)
+                           CATENAE_C_SKIP, CATENAE_C_SKIP)
+#undef CATENAE_C_TEST_RUN_PLAYED
 #undef CATENAE_C_TEST_RUN_BACKED_CONTROLLED
 #undef CATENAE_C_TEST_RUN_BACKED
 #undef CATENAE_C_TEST_RUN_CHAIN

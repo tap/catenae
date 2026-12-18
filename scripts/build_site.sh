@@ -9,8 +9,9 @@
 #   scripts/build_site.sh        # needs mdbook (v0.4.40, as CI pins it), doxygen and strictdoc
 #                                # (tools/strictdoc/requirements.txt) on PATH
 #   scripts/build_site.sh DIR    # another tree's site, into DIR/build-docs/site: its requirements
-#                                # (DIR/requirements, its own strictdoc_config.py), its reference
-#                                # (DIR/docs/Doxyfile) and its guide (DIR/guide), by this tree's scripts
+#                                # (DIR/requirements, its own strictdoc_config.py, with those of each
+#                                # tree its workshop.toml cites), its reference (DIR/docs/Doxyfile)
+#                                # and its guide (DIR/guide), by this tree's scripts
 #
 # With CATENAE_TESTS naming the battery's images, separated by spaces or lines (one, as
 # build/tests/catenae_tests, or all, as build/tests/catenae_test_images.txt lists them), the tests
@@ -27,6 +28,24 @@ mkdir -p build-docs
 # The report is an input of its own, outside requirements/, which StrictDoc reads apart from the
 # repository's .gitignore (requirements/strictdoc_config.py).
 inputs=(requirements)
+# A tree whose tests cite another tree's requirements (its workshop.toml's [requirements] cited, each
+# with the checkout that declares it) carries that tree's documents and grammar, copied into a folder
+# of their own under build-docs/cited/, named for the checkout: StrictDoc refuses a marker whose
+# requirement it has not read, and two inputs named requirements would share one folder of pages.
+if [[ -f workshop.toml ]]; then
+    while IFS= read -r checkout; do
+        cited="build-docs/cited/$(basename "$checkout")"
+        mkdir -p "$cited"
+        cp "$checkout"/requirements/*.sdoc "$checkout"/requirements/*.sgra "$cited/"
+    done < <(python3 -c '
+import pathlib, sys, tomllib
+root = pathlib.Path(".").resolve()
+for cited in tomllib.loads(pathlib.Path("workshop.toml").read_text()).get("requirements", {}).get("cited", []):
+    print((root / cited["checkout"]).resolve())')
+    if [[ -d build-docs/cited ]]; then
+        inputs+=(build-docs/cited)
+    fi
+fi
 if [[ -n "${CATENAE_TESTS:-}" ]]; then
     mkdir -p build-docs/reports
     filter="$(python3 "$repo/scripts/check_requirements.py" --root . --gtest-filter)"
@@ -66,5 +85,7 @@ cp -r build-docs/guide/. build-docs/site/
 cp -r build-docs/html/. build-docs/site/api/ 2>/dev/null || { mkdir -p build-docs/site/api && cp -r build-docs/html/. build-docs/site/api/; }
 mkdir -p build-docs/site/requirements
 cp -r build-docs/strictdoc/html/. build-docs/site/requirements/
-python3 "$repo/scripts/check_links.py" build-docs/site
+# A site-absolute link is read against the path the guide says the site is served from.
+base="$(python3 -c 'import tomllib; print(tomllib.load(open("guide/book.toml", "rb"))["output"]["html"]["site-url"])')"
+python3 "$repo/scripts/check_links.py" build-docs/site --base "$base"
 echo "site: build-docs/site ($(find build-docs/site -name '*.html' | wc -l) pages)"

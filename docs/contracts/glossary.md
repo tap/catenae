@@ -99,6 +99,8 @@ and the guide prints the same rows. The contracts the words belong to are @ref s
 | **stamp** | The frame an item arrived in, as the frame clock gives it from the counter's reading. |
 | **packet** | A Universal MIDI Packet, one to four 32-bit words, its message type and its group in the first word's top byte. |
 | **group** | Of a packet, one of its sixteen groups, bits 24 to 27 of its first word; not a stage's *input group*. |
+| **handler** | Of `play`, the caller's function called between the pieces of a chain's call, given an item and its frame; not the check handler, `check_failed`, which a failed check calls. |
+| **late** | Of an item, applied after its frame: `play` reached it when its frame had passed, applied it where the call stood and counted it. |
 
 ## The transform domain
 

@@ -1,0 +1,151 @@
+[DOCUMENT]
+TITLE: play
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``play`` (``include/catenae/play.h``) promises: a chain's call split at each item due in it
+from its queues, the caller's handler called between the pieces on the audio thread.
+<<<
+
+[REQUIREMENT]
+UID: CAT-PLAY-001
+TITLE: What it takes and returns
+KIND: Promise
+WHEN: ``play`` is called with a chain, its state and workspace or its memory, an input, an output, its ``sources``, the counter's reading and a handler, and the controls and the key the chain takes.
+THEN: >>>
+It takes the input and the output as the chain's ``process`` takes them, a span of either extent,
+a container, a built-in array or a planar chain's channels in the caller's own containers, and
+writes the output in place; it takes each control and the key as ``process`` does, in any order,
+and refuses at compile time what ``process`` refuses, with ``process``'s message alone. It returns
+what ``process`` returns for the same arguments: nothing for a buffer of fixed extent in and out
+through a frame-synchronous chain, otherwise the frames written.
+<<<
+RATIONALE: >>>
+A caller moves a chain's call to ``play`` by adding its sources, its reading and its handler,
+and changes nothing else.
+<<<
+
+[REQUIREMENT]
+UID: CAT-PLAY-002
+TITLE: Its checks, at its entry
+KIND: Promise
+WHEN: ``play`` is called.
+THEN: >>>
+Before any piece of the chain runs and before any item is taken, it checks the whole call by the
+chain's own codes, in every build: an input of whole frames (``check::input_not_whole_frames``),
+each control's length (``check::control_length``) and the key's (``check::key_length``), each by
+its own values a frame, and the output's room (``check::output_too_small``); at the audit level,
+that no control or key overlaps the output (``check::buffers_overlap``). A call of more frames
+than the frame clock's ``latency_frames`` is refused with ``check::call_above_latency``, code 13.
+A buffer of fixed extent in and out is checked by the compiler, as the chain's fixed entry is.
+<<<
+RATIONALE: >>>
+A check after the first piece would leave a call half run and an item handled. A packet is
+applied ``latency_frames`` after its stamp, so a call longer than the latency would find a packet
+due before its stamp had arrived.
+<<<
+
+[REQUIREMENT]
+UID: CAT-PLAY-003
+TITLE: What is due, and where
+KIND: Promise
+WHEN: ``play`` is called for a buffer of n frames whose counter's reading at its start is ``ticks``.
+THEN: >>>
+It publishes the buffer to the frame clock, ``begin(ticks)`` before any piece and ``end(n)``
+after the last. An item at the front of a queue is due in the call when its stamp plus the clock's
+latency, counted from the buffer's first frame, is below n; its frame within the call is that
+count. One due at n or later stays at the front of its queue, holding those behind it, for a
+later call; one due at n exactly is the next call's frame 0. A call of no frames publishes its
+buffer and applies only what is late.
+<<<
+RATIONALE: >>>
+A packet stamped during one buffer falls in the next at the same offset, so the packets of a
+buffer are spaced as they arrived.
+<<<
+
+[REQUIREMENT]
+UID: CAT-PLAY-004
+TITLE: An item whose frame has passed
+KIND: Promise
+WHEN: An item's frame is before the call's first frame, or before the frame the call has reached.
+THEN: >>>
+It is applied at the frame the call has reached, frame 0 before any piece, and ``sources::late``
+is increased by one. A stamp below the one before it in its queue, as a call that began late
+gives, is such an item.
+<<<
+RATIONALE: >>>
+A frame that has been written cannot be written again; applying the item at once keeps every
+item and its order, and the count says how often it happened. The count is the consumer's, read
+on the audio thread.
+<<<
+
+[REQUIREMENT]
+UID: CAT-PLAY-005
+TITLE: The order, and the queues it takes
+KIND: Promise
+WHEN: Items are due in a call from one queue or several.
+THEN: >>>
+Items are applied in the order of their frames; at one frame, the queue of the lower index in
+``sources`` first, late items among them; each queue's own order is kept, since only fronts are
+taken. Several items at one frame are handled in turn with no piece of the chain between them.
+``sources<Capacities...>`` holds MIDI queues, each of its own capacity; ``sources_of<Queues...>``
+holds any ``queue<T, Capacity>`` whose item has a ``stamp`` and a ``what``, and the handler is
+given the item's ``what``.
+<<<
+RATIONALE: >>>
+A control thread's own events are applied at their frames as packets are, from a queue of their
+own beside the MIDI queues.
+<<<
+
+[REQUIREMENT]
+UID: CAT-PLAY-006
+TITLE: The handler between the pieces
+KIND: Promise
+WHEN: An item is due at frame f of the call.
+THEN: >>>
+The chain has run the call's frames before f, each control and the key cut by its own values a
+frame, when ``handle(what, f)`` is called on the calling thread; then the item is taken from its
+queue, and the chain runs on from f. The output is bit for bit the same calls split by hand at
+the same frames with the same handler called between them. ``play`` neither allocates nor waits.
+<<<
+RATIONALE: >>>
+What an item does is the caller's: a design set in the handler is set between two of the chain's
+calls, and a control written from f on is read from f on.
+<<<
+
+[REQUIREMENT]
+UID: CAT-PLAY-007
+TITLE: A chain that cannot be cut at any frame
+KIND: Promise
+WHEN: ``play`` is given a chain whose ``input_group`` is above 1.
+THEN: >>>
+It does not compile, with a message of its own that prints alone.
+<<<
+RATIONALE: >>>
+Such a chain takes its input a group of frames at a time, so a piece cut at an item's frame is
+not one it takes; its caller gives it its items at a buffer's start, or at a multiple of its
+group, by splitting by hand.
+<<<
+
+[REQUIREMENT]
+UID: CAT-PLAY-008
+TITLE: Where an item lands
+KIND: Limit
+WHEN: An item at frame f of a call acts on a stage of the chain.
+THEN: >>>
+It acts at that stage's frame f R, R the rate ahead of the stage, an integer, the chain's input
+group 1: at frame f exactly where every stage ahead is frame-synchronous and of ratio 1, and at
+f R behind ``up2``, ``up3``, ``up2 | down2``, a segmented stage inside ``steady`` and an ``up2``
+ahead of a segmented stage of 2 or of one inside ``steady``, at every frame of buffers of 64, 37
+and 1 frames. Where R is not an integer, or a segmented stage ahead of it writes later than it
+reads, the frame is not stated.
+<<<
+RATIONALE: >>>
+With an input group of 1 every stage ahead receives f R frames for the call's f and writes them
+whole, and a segmented stage inside ``steady`` declares no shortfall to the chain.
+<<<

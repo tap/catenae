@@ -355,6 +355,17 @@ foreach(_kind IN ITEMS midi_isr_f32:1 midi_isr_two_f32:2 midi_translate:3 midi_s
     list(GET _parts 1 _kid)
     catenae_add_icount(${_kname} icount/midi_main.cpp DEFINITIONS CATENAE_MIDI_KIND=${_kid})
 endforeach()
+# The helper (D69): the voice, a ramped gain and the LFO example's filter, played from a MIDI queue
+# with none, 1 and 16 packets a call, beside the voice's process() and the same calls split by hand.
+foreach(_kind IN ITEMS midi_play_process_f32:1 midi_play_none_f32:2 midi_play_1_f32:3 midi_play_split_1_f32:4
+                       midi_play_16_f32:5 midi_play_split_16_f32:6)
+    string(REPLACE ":" ";" _parts "${_kind}")
+    list(GET _parts 0 _kname)
+    list(GET _parts 1 _kid)
+    catenae_add_icount(${_kname} icount/midi_play_main.cpp DEFINITIONS CATENAE_MIDI_PLAY_KIND=${_kid})
+    target_include_directories(catenae_icount_${_kname} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
+    target_link_libraries(catenae_icount_${_kname} PRIVATE catenae::trap_handler)
+endforeach()
 
 # The oscillator (D62): each shape free, under a frequency control and synced to a phasor, at 440
 # and 7040 Hz of 48 kHz, stereo in float; and the saw at twice the rate into down2.

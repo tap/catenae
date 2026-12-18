@@ -246,8 +246,9 @@ catenae_add_test_image(catenae_tests_midi
     SOURCES
         test_queue.cpp
         test_frame_clock.cpp
-        test_midi.cpp)
-target_include_directories(catenae_tests_midi PRIVATE support fixtures)
+        test_midi.cpp
+        test_play.cpp)
+target_include_directories(catenae_tests_midi PRIVATE support fixtures ../examples)
 if(Threads_FOUND)
     target_compile_definitions(catenae_tests_midi PRIVATE CATENAE_TEST_THREADS)
     target_link_libraries(catenae_tests_midi PRIVATE Threads::Threads)
@@ -268,8 +269,12 @@ if(CATENAE_BARE_METAL)
     list(GET CMAKE_CROSSCOMPILING_EMULATOR 0 _midi_qemu)
     list(GET CMAKE_CROSSCOMPILING_EMULATOR 2 _midi_machine)
     foreach(_uart catenae_midi_uart catenae_midi_uart_small)
-        add_executable(${_uart} bare_metal/uart.cpp "${_midi_stream_dir}/midi_stream.h")
-        target_include_directories(${_uart} PRIVATE "${_midi_stream_dir}")
+        # The battery's floating_point.cpp applies the build's flush-to-zero at start-up, which the
+        # voice's chain checks at the audit level.
+        add_executable(${_uart} bare_metal/uart.cpp "${_midi_stream_dir}/midi_stream.h"
+                                support/catenae_test/floating_point.cpp)
+        target_include_directories(${_uart} PRIVATE "${_midi_stream_dir}" "${CMAKE_CURRENT_SOURCE_DIR}/../examples"
+                                                    "${CMAKE_CURRENT_SOURCE_DIR}/support")
         target_link_libraries(${_uart} PRIVATE catenae::catenae catenae::trap_handler catenae_test_warnings
                                                catenae_contraction)
         if(_midi_machine STREQUAL "mps2-an505")

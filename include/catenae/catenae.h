@@ -96,6 +96,7 @@
 #include "catenae/phasor.h"
 #include "catenae/pink_noise.h"
 #include "catenae/planar_section.h"
+#include "catenae/play.h"
 #include "catenae/port.h"
 #include "catenae/ppm_design.h"
 #include "catenae/ppm_meter.h"

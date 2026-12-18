@@ -90,6 +90,33 @@ latency, a call that begins late, which moves its buffer's stamps early so that 
 below the one before, and the two clocks' nominal ratio, converted only from the latest buffer's
 start.
 
+## Playing a chain from queues
+
+`play` (`catenae/play.h`) is how the audio thread applies what the queues carry: it takes a
+chain's call as the chain's `process` takes it, with the call's *sources* (the frame clock, its
+state and the consumer's side of each queue) and the counter's reading when the buffer began. It
+publishes the buffer to the clock, runs the chain up to the frame the earliest due item falls on,
+calls the caller's *handler*, `handle(what, frame)`, takes the item and goes on, and runs the
+rest after the last; its output is bit for bit the same calls split by hand at the same frames.
+Its card is on [its header's page](play_8h.html), and its requirements, @reqref{CAT-PLAY-001} to
+@reqref{CAT-PLAY-008}, are in `requirements/play.sdoc`.
+
+| Member | Meaning |
+|---|---|
+| `sources_of<Queues...>` | The clock, its state, a pointer to each queue's state and `late`, the count of items applied after their frame, the consumer's, read on the audio thread. Each queue is a `queue<T, Capacity>` whose `T` has a `stamp` and a `what`. |
+| `sources<Capacities...>` | `sources_of` over MIDI queues, each of its own capacity. |
+| `play(chain, state, workspace, in, out, sources, ticks, handle, controls...)` | The chain's call, split at each due item. Also with the chain's `memory` in place of the state and the workspace. Returns what `process` returns. |
+
+An item is due when its stamp plus the clock's latency, counted from the buffer's first frame,
+falls inside the call; its frame within the call is that count. One due at the call's length is
+the next call's first frame. One whose frame has passed, before the call or before the frame the
+helper has reached, is applied where the call stands and counted late, a stamp below the one
+before it among them. At one frame the lower queue in `sources` goes first; each queue's order is
+kept, since only fronts are taken. The whole call is checked once, at its entry, by the chain's
+own codes, and a call longer than the clock's latency is refused with `call_above_latency`, code
+13, so no item can be due before its stamp arrived. A chain whose `input_group` is above 1 takes
+its input a group of frames at a time, cannot be cut at an item's frame, and does not compile.
+
 ## What the compiler cannot check
 
 - **One thread per side** (AOU-001), where an interrupt handler counts as a thread. Two producers,
@@ -111,3 +138,10 @@ start.
   race back to its two threads. A type that holds a view says so by specialising `holds_view`
   (`catenae/table_view.h`), and the queue refuses it; a raw pointer says nothing, so it stays the
   integrator's to keep out.
+
+- **A handler that leaves the queues alone** (AOU-023). `play` holds the front it read across a
+  piece of the call: a handler that takes from a queue, pushes into one as its consumer, or calls
+  `play` again on the same sources is a race with the helper no check can see. A handler sets a
+  design between two of the chain's calls (AOU-010) and writes a control's values from its frame
+  on; one audio thread runs `play` over a set of sources, and a stamp stands within 2^31 frames of
+  the call that takes it.

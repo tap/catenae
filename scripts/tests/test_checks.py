@@ -607,13 +607,13 @@ class Detail(Tree):
     def test_a_detail_include_a_detail_name_and_the_inline_namespace_are_refused(self):
         write(self.root, {"bench/icount/a_main.cpp": '#include "catenae/detail/bits.h"\n'
                                                      "auto v = catenae::detail::narrow<short>(1);\n",
-                          "trial/kernel.h": "#include \"catenae/stage.h\"\nCATENAE_BEGIN_NAMESPACE\nCATENAE_END_NAMESPACE\n",
+                          "examples/kernel.h": "#include \"catenae/stage.h\"\nCATENAE_BEGIN_NAMESPACE\nCATENAE_END_NAMESPACE\n",
                           "guide/src/page.md": "Prose.\n```cpp\nusing namespace catenae::detail;\n```\n"})
         self.assertRefuses(run("check_detail.py", "--root", str(self.root)),
                            "bench/icount/a_main.cpp:1: includes a header under catenae/detail/",
                            "bench/icount/a_main.cpp:2: names catenae::detail",
-                           "trial/kernel.h:2: opens catenae's namespace with the library's macros",
-                           "trial/kernel.h:3: opens catenae's namespace with the library's macros",
+                           "examples/kernel.h:2: opens catenae's namespace with the library's macros",
+                           "examples/kernel.h:3: opens catenae's namespace with the library's macros",
                            "guide/src/page.md:3: names catenae::detail", "5 finding(s).")
 
 
@@ -843,7 +843,8 @@ class Workflows(unittest.TestCase):
         for key, job in jobs.items():
             with self.subTest(job=key):
                 self.assertEqual(self.needs(job), ["changes"])
-                which = "hosted" if key == "hosted" else "legs"
+                which = ("hosted" if key == "hosted" else
+                         "measures" if key in ("notebooks", "coverage") else "legs")
                 self.assertIn(f"    if: needs.changes.outputs.{which} == 'true'\n", job)
         self.assertIn("include: ${{ fromJSON(needs.changes.outputs.matrix) }}", jobs["hosted"])
 
@@ -859,9 +860,10 @@ class Workflows(unittest.TestCase):
 
 
 class CiScope(unittest.TestCase):
-    """What a run of ci.yml builds: a pull request's legs at C++17 with the audit level and waf on
-    a few, a push to main's at C++17 with everything, the nightly's hosted legs at C++20 and 23,
-    and a run on demand the kind it names."""
+    """What a run of ci.yml builds: a pull request's legs at C++17 with the audit level on a few
+    and waf on one, a push to main's the same with waf on every hosted leg, the nightly's hosted
+    legs at C++20 and 23 and its sweep of the audit level on the rest, and a run on demand the
+    kind it names."""
 
     def setUp(self):
         sys.path.insert(0, str(SCRIPTS))
@@ -872,34 +874,58 @@ class CiScope(unittest.TestCase):
         out = self.scope.scope(event, like, code, 1_000_000.0 - age, 1_000_000.0)
         return dict(out, matrix=json.loads(out["matrix"]))
 
-    def legs(self, out: dict) -> list[tuple[str, str, bool, bool, bool]]:
-        return [(leg["compiler"], leg["std"], leg["audit"], leg["waf"], leg["waf_audit"])
-                for leg in out["matrix"]]
+    def legs(self, out: dict) -> list[tuple[str, str, str, bool]]:
+        return [(leg["compiler"], leg["std"], leg["levels"], leg["waf"]) for leg in out["matrix"]]
 
-    def test_a_pull_request_builds_cxx17_with_audit_and_waf_on_a_few(self):
+    def flags(self, out: dict) -> tuple[str, ...]:
+        return tuple(out[k] for k in ("hosted", "legs", "measures", "sweep", "waf"))
+
+    def test_a_pull_request_builds_cxx17_with_audit_on_a_few_and_waf_on_one(self):
         out = self.run_("pull_request")
-        self.assertEqual((out["hosted"], out["legs"], out["full"]), ("true", "true", "false"))
-        self.assertEqual(self.legs(out), [("gcc", "17", True, True, True), ("clang", "17", True, False, False),
-                                          ("apple", "17", False, False, False),
-                                          ("msvc", "17", False, False, False)])
+        self.assertEqual(self.flags(out), ("true", "true", "true", "false", "false"))
+        self.assertEqual(self.legs(out), [("gcc", "17", "boundary audit", True),
+                                          ("clang", "17", "boundary audit", False),
+                                          ("apple", "17", "boundary", False),
+                                          ("msvc", "17", "boundary audit", False)])
 
-    def test_a_push_to_main_builds_cxx17_with_everything_but_msvc_s_waf_audit_level(self):
+    def test_a_push_to_main_builds_a_pull_request_s_levels_with_waf_everywhere(self):
         out = self.run_("push")
-        self.assertEqual((out["hosted"], out["legs"], out["full"]), ("true", "true", "true"))
-        self.assertEqual(self.legs(out), [(c, "17", True, True, c != "msvc")
-                                          for c in ("gcc", "clang", "apple", "msvc")])
+        self.assertEqual(self.flags(out), ("true", "true", "true", "false", "true"))
+        self.assertEqual(self.legs(out), [("gcc", "17", "boundary audit", True),
+                                          ("clang", "17", "boundary audit", True),
+                                          ("apple", "17", "boundary", True),
+                                          ("msvc", "17", "boundary audit", True)])
 
-    def test_the_nightly_builds_the_later_standards_on_the_hosted_legs_alone(self):
+    def test_the_nightly_builds_the_later_standards_and_sweeps_the_audit_level(self):
         out = self.run_("schedule")
-        self.assertEqual((out["hosted"], out["legs"], out["full"]), ("true", "false", "true"))
-        self.assertEqual(self.legs(out), [(c, s, True, True, c != "msvc") for s in ("20", "23")
-                                          for c in ("gcc", "clang", "msvc")])
+        self.assertEqual(self.flags(out), ("true", "true", "false", "true", "true"))
+        self.assertEqual(self.legs(out), [(c, s, "boundary audit", True) for s in ("20", "23")
+                                          for c in ("gcc", "clang", "msvc")]
+                         + [("apple", "17", "audit", True)])
+
+    def test_msvc_s_waf_builds_the_boundary_level_alone(self):
+        def waf(kind: str) -> list[tuple[str, str, str]]:
+            return [(leg["compiler"], leg["std"], leg["waf_levels"]) for leg in self.run_(kind)["matrix"]]
+        self.assertEqual(waf("push"), [("gcc", "17", "boundary audit"), ("clang", "17", "boundary audit"),
+                                       ("apple", "17", "boundary"), ("msvc", "17", "boundary")])
+        self.assertEqual(waf("schedule"), [(c, s, "boundary" if c == "msvc" else "boundary audit")
+                                           for s in ("20", "23") for c in ("gcc", "clang", "msvc")]
+                         + [("apple", "17", "audit")])
+
+    def test_every_hosted_leg_builds_each_level_in_some_run(self):
+        for compiler in ("gcc", "clang", "apple", "msvc"):
+            with self.subTest(compiler=compiler):
+                levels = {level for kind in ("push", "schedule")
+                          for leg in self.run_(kind)["matrix"] if leg["compiler"] == compiler
+                          and leg["std"] == "17" for level in leg["levels"].split()}
+                self.assertEqual(levels, {"boundary", "audit"})
 
     def test_the_nightly_is_skipped_when_main_has_not_moved_for_a_day(self):
         self.assertEqual(self.run_("schedule", age=25 * 3600)["hosted"], "true")
-        self.assertEqual(self.run_("schedule", age=27 * 3600)["hosted"], "false")
+        stale = self.run_("schedule", age=27 * 3600)
+        self.assertEqual((stale["hosted"], stale["legs"]), ("false", "false"))
         out = self.scope.scope("schedule", "", True, None, 1_000_000.0)
-        self.assertEqual(out["hosted"], "false")
+        self.assertEqual((out["hosted"], out["legs"]), ("false", "false"))
         self.assertEqual(self.run_("workflow_dispatch", "schedule", age=30 * 86400)["hosted"], "true")
 
     def test_a_run_on_demand_is_a_pull_request_s_unless_it_names_another(self):
@@ -912,14 +938,15 @@ class CiScope(unittest.TestCase):
         for event in ("pull_request", "push", "schedule"):
             with self.subTest(event=event):
                 out = self.run_(event, code=False)
-                self.assertEqual((out["hosted"], out["legs"]), ("false", "false"))
+                self.assertEqual((out["hosted"], out["legs"], out["measures"]),
+                                 ("false", "false", "false"))
 
     def test_it_prints_each_output_for_github(self):
         done = subprocess.run([sys.executable, str(SCRIPTS / "ci_scope.py"), "--event", "push",
                                "--code", "true"], capture_output=True, text=True)
         self.assertEqual(done.returncode, 0, done.stderr)
         keys = [line.split("=", 1)[0] for line in done.stdout.splitlines()]
-        self.assertEqual(keys, ["hosted", "legs", "full", "matrix"])
+        self.assertEqual(keys, ["hosted", "legs", "measures", "sweep", "waf", "matrix"])
 
 
 if __name__ == "__main__":

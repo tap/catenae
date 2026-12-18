@@ -171,7 +171,7 @@ class Library:
         self.chains = {}
         self.controls = {}  # a chain with controls or a key: their names and value types, in order
         self.keys = {}  # a chain whose stage takes a key: the key's value type and values a frame
-        self.backings = {}  # a chain that holds a backing: each backing's name and value type, in order
+        self.backings = {}  # a chain that holds a backing, with controls or not: each backing's name and value type
         self.junctions = {}
         self.makers = {}
         self.designs = {}
@@ -208,6 +208,12 @@ class Library:
                 it, iv, ot, ov, declarations = rest.split(" ", 4)
                 self.chains[name] = (it, int(iv), ot, int(ov))
                 self.backings[name] = _backings(declarations)
+            elif kind == "backed_controlled":
+                it, iv, ot, ov, declarations = rest.split(" ", 4)
+                backings, controls = declarations.split(") (", 1)
+                self.chains[name] = (it, int(iv), ot, int(ov))
+                self.backings[name] = _backings(backings + ")")
+                self.controls[name] = _controls("(" + controls)
             else:
                 raise CatenaeError(f"catenae_c_manifest: a line of kind {kind!r}", -1)
         # The battery's host setting: subnormal results flushed where the build says so.

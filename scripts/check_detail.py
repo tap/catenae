@@ -4,9 +4,9 @@
 
     scripts/check_detail.py [--root DIR]
 
-The examples, the guide, the bench and the trial are code a consumer reads as a model, so each
+The examples, the guide and the bench are code a consumer reads as a model, so each
 is written as a consumer writes: against the public headers and the public names alone. In the
-C and C++ sources under examples/, bench/, trial/ and tests/consumer/ (the project that
+C and C++ sources under examples/, bench/ and tests/consumer/ (the project that
 consumes catenae as an outside library would), and in the fenced code of the guide's
 pages, this fails on
 

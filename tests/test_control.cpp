@@ -56,8 +56,9 @@ namespace {
     // @relation(CAT-UNIT-001, scope=function)
     TEST(control, EachUnitHasItsFormat) {
         static_assert(catenae::is_unit<unit::frequency>::value && catenae::is_unit<unit::octaves>::value
-                          && catenae::is_unit<unit::level>::value && catenae::is_unit<unit::phase>::value,
-                      "the four units");
+                          && catenae::is_unit<unit::level>::value && catenae::is_unit<unit::phase>::value
+                          && catenae::is_unit<unit::frames>::value,
+                      "the five units");
         static_assert(!catenae::is_unit<float>::value, "and nothing else");
         static_assert(std::is_same<catenae::control_format_t<catenae::q31, unit::frequency>, catenae::q31>::value,
                       "a frequency is q31");
@@ -68,6 +69,9 @@ namespace {
                       "a level is Q4.27");
         static_assert(std::is_same<catenae::control_format_t<catenae::q4_27, unit::phase>, catenae::q31>::value,
                       "a phase is q31");
+        static_assert(
+            std::is_same<catenae::control_format_t<catenae::q15, unit::frames>, catenae::fixed<std::int32_t, 8>>::value,
+            "frames are Q23.8, whatever the stage's fixed-point format");
     }
 
 

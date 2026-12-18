@@ -111,7 +111,8 @@ namespace {
         EXPECT_EQ(static_cast<int>(check::control_length), 10);
         EXPECT_EQ(static_cast<int>(check::key_length), 11);
         EXPECT_EQ(static_cast<int>(check::backing_length), 12);
-        EXPECT_EQ(static_cast<int>(check::argument_out_of_range), 13);
+        EXPECT_EQ(static_cast<int>(check::call_above_latency), 13);
+        EXPECT_EQ(static_cast<int>(check::argument_out_of_range), 14);
         EXPECT_EQ(static_cast<int>(check::expected_empty), 32);
         EXPECT_EQ(static_cast<int>(check::expected_not_error), 33);
         EXPECT_EQ(static_cast<int>(check::table_rejected), 34);

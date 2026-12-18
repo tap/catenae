@@ -1,0 +1,78 @@
+[DOCUMENT]
+TITLE: dc_blocker
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``dc_blocker`` (``include/catenae/dc_blocker.h``) promises: a zero at DC and a pole at
+R = 0.999, its gain 1 at Nyquist, the feedback delay's default loop stage; and what it leaves,
+measured.
+<<<
+
+[REQUIREMENT]
+UID: CAT-DC-BLOCKER-001
+TITLE: Its recursion
+KIND: Promise
+WHEN: ``dc_blocker<S, Ch>``, ``S`` ``float`` or ``double``, runs over any input, in place or not.
+THEN: >>>
+Each frame of each channel is y = (1 + R)/2 (x - x1) + R y1, R = S(0.999) and (1 + R)/2 computed in
+``S`` as (1 + R) times 0.5, x1 and y1 the channel's last input and output; at rest both are zero. It
+meets the stage contract.
+<<<
+RATIONALE: >>>
+The form of TapTools' delay's loop, so that the feedback delay compared with that delay differs by
+its read and its mix alone (CAT-FEEDBACK-DELAY-016). It needs no rate: R is the same at every rate
+(the decision's E23).
+<<<
+
+[REQUIREMENT]
+UID: CAT-DC-BLOCKER-002
+TITLE: Its response and its latency
+KIND: Promise
+WHEN: Its response and its ``latency()`` are read.
+THEN: >>>
+Its response is 0 at DC and 1 at Nyquist; its corner, where it is 3 dB below Nyquist's gain, is at
+cos w = 2R/(1 + R^2), 1.5923e-4 cycles a sample. Its latency is not exact: nominal the group delay at
+Nyquist, (1 - R)/(2(1 + R)) = 2.5013e-4 frames, and its deviation R/(1 - R^2) = 499.75 frames, the
+group delay at the corner less the nominal.
+<<<
+
+[REQUIREMENT]
+UID: CAT-DC-BLOCKER-003
+TITLE: Its tail and residue
+KIND: Promise
+WHEN: A step of full scale is followed by silence.
+THEN: >>>
+After ``tail_frames()``, 13,809 frames, ceil(ln 1e-6 / ln 0.999), its output is within its residue,
+1e-6; its practical tail is the same.
+<<<
+
+[REQUIREMENT]
+UID: CAT-DC-BLOCKER-004
+TITLE: Its corner moves with the rate
+KIND: Limit
+WHEN: A host runs it at 48 kHz and at 192 kHz.
+THEN: >>>
+Its corner is 7.643 Hz and 30.573 Hz; a tone loses -0.592 dB at 20 Hz and -0.156 dB at 40 Hz at
+48 kHz, -5.233 dB and -1.998 dB at 192 kHz, by its response, and the stage's own output at 20 Hz at
+48 kHz loses -0.592 dB within 0.002 dB. A host that wants a lower corner names a loop stage of its
+own.
+<<<
+
+[REQUIREMENT]
+UID: CAT-DC-BLOCKER-005
+TITLE: A subnormal state
+KIND: Limit
+WHEN: Its input stops, the thread not flushing to zero.
+THEN: >>>
+Its last output settles on a subnormal and stays there, frame after frame; with flush-to-zero on it
+falls to zero.
+<<<
+RATIONALE: >>>
+R y1 rounds to y1 once y1 is a few subnormal steps: the recursion has a fixed point there. Under the
+host's flush-to-zero (AOU-008) the state is zero.
+<<<

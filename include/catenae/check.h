@@ -56,7 +56,8 @@ enum class check : std::uint8_t {
     control_length         = 10, ///< a control that is not one value for each frame of the input
     key_length             = 11, ///< a key that is not its channels' values for each frame of the input
     backing_length         = 12, ///< a backing shorter than its stage's backing_size()
-    argument_out_of_range  = 13, ///< an argument to a stage's own function outside what the stage holds
+    call_above_latency     = 13, ///< a call played from queues longer than its frame clock's latency
+    argument_out_of_range  = 14, ///< an argument to a stage's own function outside what the stage holds
     // Preconditions of the vocabulary, in every build.
     expected_empty     = 32, ///< value(), operator* or operator-> of an expected with none
     expected_not_error = 33, ///< error() of an expected that holds a value

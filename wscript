@@ -287,6 +287,7 @@ def build(bld):
         "ring_modulator": ["examples/ring_modulator.cpp"],
         "slapback": ["examples/slapback.cpp"],
         "stages_and_chains": ["examples/stages_and_chains.cpp"],
+        "tape_echo": ["examples/tape_echo.cpp"],
         "test_signals": ["examples/test_signals.cpp"],
         "threads_and_clocks": ["examples/threads_and_clocks.cpp"],
         "two_clocks": ["examples/two_clocks.cpp"],

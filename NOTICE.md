@@ -15,7 +15,7 @@ record is where its origin lives.
 | SampleRateTap (`tap/SampleRateTap`), its print edition | `4e120231bc8caafbd4fcd341b7d0dc73dcd1b0ad` (origin/main, 2026-11-25), `book/print/` alone | MIT, below |
 | DspTap (`tap/DspTap`), SampleRateTap's submodule pin | `4b30a02a15c25568b9931ab6385012fa147dc835` (2026-11-23) | MIT, below |
 | DspTap's spike branch (`tap/DspTap`, `ccr-ef01ff18-nxz8n4`) | `ec9b248072b5381aec2d724533186de6b50e7d2f` (2026-11-21), `include/tap/dsp/fft_fir.h` alone (PLAN.md section 12) | MIT, below |
-| TapTools (`tap/TapTools`) | `a2b22609cc8e4787c00c34d06cf6423d6c12e0a0` (origin/main, 2026-11-25), for the trial (`trial/`, PLAN.md section 10, CG) and two ideas of the state-variable filter (CS) | MIT, below |
+| TapTools (`tap/TapTools`) | `a2b22609cc8e4787c00c34d06cf6423d6c12e0a0` (origin/main, 2026-11-25), for the trial (`trial/`, PLAN.md section 10, CG, removed with CD's first pull request: its last commit on `main` is `681de78`, its findings `docs/trial.md`), two ideas of the state-variable filter (CS), the feedback delay's model and its DC blocker's form (CD) | MIT, below |
 | MuTap (`tap/MuTap`) | `c6ce7a7f6c10e269fde1d65cb0a9afcaf2461be7` (2026-10-14), for the frequency shifter | MIT, below |
 
 Some of DspTap's files came to it from MuTap and SampleRateTap under the same license; their
@@ -138,12 +138,16 @@ Two choices of the state-variable filter are carried as ideas, not as code: noth
 | `src/svf_design.cpp` (two or four sections) | `include/taptools/svf.h` (`butterworth_q`, `update_shape`) | That two or four sections take the Butterworth Qs of their order, the sharpest last, and the resonance moves the last section's `k` alone, to `k (1 - resonance)` with a floor of 1/100; here a bell or a shelf at more than one section is refused, where TapTools runs it at one (`docs/design/svf.md` 3.2) |
 | `src/svf_design.cpp` (the morph) | `include/taptools/svf.h` (`morph_mix`) | That one position walks five stops, low-pass, band-pass, high-pass, notch and low-pass again, blending two neighbours linearly; here the walk is the designer's, made once into the design's mixes and never on the audio path (`docs/design/svf.md` 3.3) |
 
-The trial's files below are throwaway: nothing under `include/` or `src/` includes them.
+The feedback delay's battery compares the stage with TapTools' delay, carried as a model in
+`double` in its test support, by way of the trial's two files (`trial/taptools/delay_line.h` and
+`ramp.h` at `c3590f8`, which carried `include/taptools/delay.h` at `a2b2260` bit for bit in
+`double`). Nothing under `include/` or `src/` includes it. One choice of the DC blocker is carried
+as an idea, its normalization; the blocker itself is written from the literature its header cites.
 
-| Here | There | What changed |
+| Here | There | What is carried |
 |---|---|---|
-| `trial/taptools/ramp.h` | `include/taptools/svf.h` (`ramp`, `ramp_to`, `tick_ramps`), `delay.h` (`ramp`) | The ramp as a plain state and three functions over it; the target is the design's, so a stage's `run` starts a ramp where the two differ; `==` written as two comparisons for `-Wfloat-equal` |
-| `trial/taptools/delay_line.h` | `include/taptools/delay.h` (`delay_buffer`, `line`) | The line as a catenae stage, its longest delay a template argument and its buffer in the state; the arithmetic unchanged (bit for bit in `double`); `multitap` left out |
+| `tests/feedback_delay_support.h` (`taptools_delay`) | `include/taptools/delay.h` (`delay_buffer`, `line`, `ramp`) | The line's arithmetic in `double`: the Hermite read in its Horner form, the truncated read, the DC blocker and its flush of small values, the equal-power mix by `cos` and `sin` with its two ends, and the ramp of the time; the line a vector of the longest time and four frames, its longest a number and not a type; `multitap` left out |
+| `include/catenae/dc_blocker.h` (its normalization) | `include/taptools/delay.h` (the DC blocker in `line`) | That the blocker's pole is 0.999 at every rate and its gain (1 + R)/2, 1 at Nyquist |
 
 ## Carried from MuTap at `c6ce7a7`
 

@@ -16,8 +16,9 @@
 /// handler logging each packet and setting the gain at a note: nothing is dropped or late, every
 /// packet is logged in order, each at frame 0 of the buffer after its stamp's. `catenae_midi_uart_small`
 /// (`CATENAE_MIDI_UART_SMALL`) has a queue of 4, drains it without `play`, a buffer's `begin` and
-/// `end` around the drain, and waits longer after each buffer, so the queue fills: the log is the
-/// expected packets in order with as many left out as were dropped.
+/// `end` around the drain, waits before its first drain until the queue has dropped a packet and
+/// longer after each buffer: the log is the expected packets in order with as many left out as
+/// were dropped.
 //
 // Copyright 2026 Timothy Place
 
@@ -290,6 +291,12 @@ int main() {
                || logged + q.dropped(s_queue) < want.count)) {
         const std::uint32_t now = catenae::detail::atomic_load_relaxed(s_now);
 #if defined(CATENAE_MIDI_UART_SMALL)
+        // Before the first drain, until the queue has dropped a packet or every byte is read: how
+        // many bytes QEMU hands the UART during a wait depends on the host's load, so a wait alone
+        // does not make the queue overflow.
+        while (buffers == 0u && q.dropped(s_queue) == 0u
+               && catenae::detail::atomic_load_relaxed(s_bytes) < midi_stream.size()) {
+        }
         k_clock.begin(s_clock, now);
         for (const catenae::stamped* s = q.front(s_queue); s != nullptr; s = q.front(s_queue)) {
             if (logged < log.size()) {

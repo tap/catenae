@@ -187,8 +187,9 @@ namespace detail {
     template <typename S>
     using feedback_real_t = std::conditional_t<k_feedback_fixed<S>, float, S>;
 
-    /// A fixed-point ramp's running values and the remainders it carries: nothing in float and
-    /// double, whose ramp is the goal less its frames left times its step.
+    /// A fixed-point ramp's running values and the remainders it carries, and the scale its glide's
+    /// speed is held at: nothing in float and double, whose ramp is the goal less its frames left
+    /// times its step and whose speed is in frames a frame.
     template <typename S, bool = k_feedback_fixed<S>>
     struct feedback_carry {};
 
@@ -201,7 +202,27 @@ namespace detail {
         std::uint32_t fb_carry;  ///< k (goal - start) mod L for the feedback
         std::uint32_t mix_carry; ///< the same for the mix
         std::uint32_t frames;    ///< L
+        std::int32_t  sigma;     ///< the speed's fraction is 32 + sigma bits: the design's it last stepped by
     };
+
+    /// The most a speed taken to a wider scale holds: 2^61, so twice it and a pull stay in the word.
+    inline constexpr std::uint64_t k_feedback_most_speed = std::uint64_t{1} << 61u;
+
+    /// A speed of 32 + `from` bits of fraction at 32 + `to`: its word times 2^(to - from), rounded
+    /// toward zero where the scale narrows and held to 2^61 in magnitude where it widens.
+    constexpr std::int64_t feedback_speed_at(std::int64_t v, std::int32_t from, std::int32_t to) noexcept {
+        const std::uint64_t mag =
+            v < 0 ? std::uint64_t{0} - static_cast<std::uint64_t>(v) : static_cast<std::uint64_t>(v);
+        std::uint64_t out = 0;
+        if (to >= from) {
+            const auto bits = static_cast<unsigned>(to - from);
+            out             = mag > (k_feedback_most_speed >> bits) ? k_feedback_most_speed : mag << bits;
+        }
+        else {
+            out = mag >> static_cast<unsigned>(from - to);
+        }
+        return v < 0 ? -static_cast<std::int64_t>(out) : static_cast<std::int64_t>(out);
+    }
 
     /// `v` / 2^`bits` rounded half up.
     CATENAE_ALWAYS_INLINE constexpr std::int64_t feedback_round(std::int64_t v, int bits) noexcept {
@@ -636,7 +657,7 @@ class feedback_delay : public detail::feedback_delay_base<S, Control> {
         gain_type                  dry;       ///< the input's gain at rest
         gain_type                  wet;       ///< the repeats' gain at rest
         control_type               held;      ///< the last control, or the design's time
-        detail::feedback_carry<S>  carry;     ///< a fixed-point ramp's values and remainders
+        detail::feedback_carry<S>  carry;     ///< a fixed-point ramp's values and the speed's scale
         typename loop_parts::state loop;      ///< the loop stage's
     };
 
@@ -839,10 +860,18 @@ class feedback_delay : public detail::feedback_delay_base<S, Control> {
         }
     }
 
-    /// At the top of a call: a new time starts a glide from where the read point is, a new
-    /// feedback or mix a ramp from where each is.
+    /// At the top of a call: a new time starts a glide from where the read point is, at the speed
+    /// it has, which a fixed-point state takes to the new glide's scale; a new feedback or mix
+    /// starts a ramp from where each is.
     void take_design(state& st) const noexcept {
         if constexpr (!k_controlled) {
+            if constexpr (k_fixed) {
+                const std::int32_t sigma = m_design.glide().sigma;
+                if (sigma != st.carry.sigma) {
+                    st.speed       = detail::feedback_speed_at(st.speed, st.carry.sigma, sigma);
+                    st.carry.sigma = sigma;
+                }
+            }
             read_type           next = m_design.read();
             const std::uint32_t most = st.length - k_span;
             if (next.frames > most) {

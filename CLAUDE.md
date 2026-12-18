@@ -662,8 +662,8 @@ Its third part is written too: fixed point, by the design's 8.2 and the maintain
 its longest time at most 8,388,607 frames, and the designer works in integers alone (the glide's word from w t in
 Q3.61, the count of repeats a bound by bit-by-bit logarithms); a read's products are summed exactly and rounded
 once half up, the repeats rounded toward zero so a line comes to rest, the glide's speed one `int64` at 32 + sigma
-bits, the ramps by quotient and remainder, the mix five rows in Q0.31 from the generator, and `dc_blocker` one
-section of the fixed biquad kernel. Its battery is `tests/test_feedback_delay_fixed.cpp` in
+bits, taken to the new scale where a design of another sigma is taken up, the ramps by quotient and remainder,
+the mix five rows in Q0.31 from the generator, and `dc_blocker` one section of the fixed biquad kernel. Its battery is `tests/test_feedback_delay_fixed.cpp` in
 `catenae_tests_feedback_delay`, bit for bit against a model written again from the requirements
 (`tests/feedback_delay_fixed_support.h`), its floor, its rest and its glide against `double` Limits
 (CAT-FEEDBACK-DELAY-025 to 035, CAT-DC-BLOCKER-006 and 007, CAT-FEEDBACK-DELAY-TABLES-002); the model the

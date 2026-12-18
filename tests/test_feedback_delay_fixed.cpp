@@ -281,6 +281,122 @@ namespace {
         }
     }
 
+    /// A glide of `from` frames, 900 to 6000 frames, given a length of `to` after `after` frames:
+    /// the stage against its model, and the read point's next step against the speed it had.
+    template <typename S>
+    void speed_is_kept(std::uint32_t from, std::uint32_t to, std::size_t after) {
+        using stage                        = feedback_delay<S, 1, delay_read::linear, dc_blocker<S, 1>, 16>;
+        auto                            sp = spec<S>(900, 0.25, 9000, from, 0.5, 0.5, 0);
+        runner<stage>                   r(made<stage>(sp));
+        model<S, 1, delay_read::linear> m(settings_of(r.stage.design()), stage::design_type::least_frames);
+        const auto                      in   = words<S>(200u + after + 1u + 3000u, 11u, 0.5);
+        std::size_t                     at   = 0;
+        const auto                      call = [&](std::size_t frames) {
+            ASSERT_LE(at + frames, in.size());
+            const std::vector<storage_t<S>> part(in.begin() + static_cast<std::ptrdiff_t>(at),
+                                                                      in.begin() + static_cast<std::ptrdiff_t>(at + frames));
+            std::vector<storage_t<S>>       got(frames);
+            r.run(part.data(), got.data(), frames, 1);
+            EXPECT_EQ(first_difference(got, m.run(part)), frames) << from << " to " << to << " at " << at;
+            EXPECT_EQ(r.st->position, m.position()) << from << " to " << to << " at " << at;
+            EXPECT_EQ(r.st->speed, m.speed()) << from << " to " << to << " at " << at;
+            EXPECT_EQ(r.st->gliding != 0u, m.gliding());
+            at += frames;
+        };
+        const auto redesign = [&](const feedback_delay_spec<S>& next) {
+            sp = next;
+            r.stage.set_design(design_of<stage>(sp));
+            m.set(settings_of(r.stage.design()));
+        };
+        call(200);
+        redesign(sp.with_frames(6000));
+        call(after);
+        ASSERT_NE(r.st->gliding, 0u) << "the glide of " << from << " still runs";
+        const std::int64_t point = r.st->position;
+        const std::int64_t speed = r.st->speed;
+        const int          sigma = r.stage.design().glide().sigma;
+        ASSERT_EQ(r.st->carry.sigma, sigma);
+        ASSERT_LT(std::fabs(static_cast<double>(speed)), 9007199254740992.0) << "exact in a double";
+        redesign(sp.with_glide_frames(to));
+        call(1);
+        const int next = r.stage.design().glide().sigma;
+        ASSERT_NE(next, sigma) << "the two lengths are of two scales";
+        EXPECT_EQ(r.st->carry.sigma, next);
+        // The step is the speed it had, in 2^-32 frames: less what the narrower word drops, under
+        // one of its last bits, and the step's rounding away from zero, under 2^-32 frames.
+        const double had   = std::ldexp(static_cast<double>(speed), -sigma);
+        const double step  = static_cast<double>(r.st->position - point);
+        const double bound = 1.0 + std::ldexp(1.0, next < 0 ? -next : 0);
+        EXPECT_LE(std::fabs(step - had), bound) << from << " to " << to << ": " << step << " against " << had;
+        EXPECT_GT(std::fabs(had), 4294967296.0 / 64.0) << "a speed a factor of two would show";
+        call(3000);
+    }
+
+    // A glide's new length, set while it runs, keeps the speed the read point has: its word is
+    // taken to the new length's scale, toward zero where the scale narrows, so the next step is
+    // the speed the glide had, in frames a frame, and not that speed times a power of two.
+    //
+    // @relation(CAT-FEEDBACK-DELAY-027, scope=function)
+    TYPED_TEST(feedback_delay_fixed, ARunningGlideKeepsItsSpeedAtANewLength) {
+        using sample = TypeParam;
+        speed_is_kept<sample>(20u, 4800u, 9u);     // sigma 0 to 8
+        speed_is_kept<sample>(4800u, 20u, 2000u);  // 8 to 0
+        speed_is_kept<sample>(1u, 480u, 1u);       // -4 to 4, the speed the whole jump a frame
+        speed_is_kept<sample>(480u, 1u, 200u);     // 4 to -4
+        speed_is_kept<sample>(5u, 100000u, 3u);    // -2 to 12
+        speed_is_kept<sample>(100000u, 5u, 2500u); // 12 to -2
+    }
+
+    // A speed too large for the wider word is held to 2^61 of it: a jump of 8,000 frames at a glide
+    // of one frame, 7,979 frames a frame after its first, given a glide of 2^24 frames, whose word
+    // holds under 2,048 frames a frame. The read point then runs past the line at 512 frames a
+    // frame, every read held to the longest time, and a glide of one frame brings it back.
+    //
+    // @relation(CAT-FEEDBACK-DELAY-027, CAT-FEEDBACK-DELAY-008, scope=function)
+    TYPED_TEST(feedback_delay_fixed, ASpeedPastTheWiderWordIsHeld) {
+        using sample = TypeParam;
+        using stage  = feedback_delay<sample, 1, delay_read::hermite, dc_blocker<sample, 1>, 16>;
+        auto                                  sp = spec<sample>(900, 0.0, 9000, 1, 0.5, 0.5, 0);
+        runner<stage>                         r(made<stage>(sp));
+        model<sample, 1, delay_read::hermite> m(settings_of(r.stage.design()), stage::design_type::least_frames);
+        const auto                            in   = words<sample>(6000u, 13u, 0.5);
+        std::size_t                           at   = 0;
+        const auto                            call = [&](std::size_t frames) {
+            ASSERT_LE(at + frames, in.size());
+            const std::vector<storage_t<sample>> part(in.begin() + static_cast<std::ptrdiff_t>(at),
+                                                                                 in.begin() + static_cast<std::ptrdiff_t>(at + frames));
+            std::vector<storage_t<sample>>       got(frames);
+            r.run(part.data(), got.data(), frames, 1);
+            EXPECT_EQ(first_difference(got, m.run(part)), frames) << "at " << at;
+            EXPECT_EQ(r.st->position, m.position()) << "at " << at;
+            EXPECT_EQ(r.st->speed, m.speed()) << "at " << at;
+            at += frames;
+        };
+        const auto redesign = [&](const feedback_delay_spec<sample>& next) {
+            sp = next;
+            r.stage.set_design(design_of<stage>(sp));
+            m.set(settings_of(r.stage.design()));
+        };
+        call(100);
+        redesign(sp.with_frames(8900));
+        call(1);
+        EXPECT_GT(r.st->speed, std::int64_t{7900} << 28u) << "the jump a frame, at 28 bits";
+        redesign(sp.with_glide_frames(1u << 24u));
+        call(1);
+        EXPECT_EQ(r.st->carry.sigma, 20);
+        EXPECT_LE(r.st->speed, std::int64_t{1} << 61u);
+        EXPECT_GT(r.st->speed, (std::int64_t{1} << 61u) - (std::int64_t{1} << 42u)) << "held, and a step slower";
+        call(3000);
+        EXPECT_GT(r.st->position, std::int64_t{1000000} << 32u) << "past the line";
+        redesign(sp.with_frames(2000).with_glide_frames(1)); // back: 2^61 at 52 bits is 512 frames a frame at 28
+        call(1);
+        EXPECT_EQ(r.st->carry.sigma, -4);
+        call(40);
+        EXPECT_EQ(r.st->gliding, 0u);
+        EXPECT_EQ(r.st->position, std::int64_t{2000} << 32u);
+        call(500);
+    }
+
     // A new feedback or mix ramps over ramp_frames, its value at frame k of L now + floor((goal -
     // now) k / L), the goal on the last frame; a new one during a ramp ramps from where it is.
     //

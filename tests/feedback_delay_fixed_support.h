@@ -242,6 +242,11 @@ namespace feedback_delay_fixed_support {
             return m_position;
         }
 
+        /// The speed's word, its fraction 32 + the last design's sigma bits.
+        std::int64_t speed() const {
+            return m_speed;
+        }
+
         bool gliding() const {
             return m_gliding;
         }
@@ -273,14 +278,32 @@ namespace feedback_delay_fixed_support {
             }
         }
 
-        /// At the top of a call: a new time glides (or jumps where the glide is 0), a new feedback
-        /// or mix ramps from where each is.
+        /// The speed, of 32 + `from` bits of fraction, at 32 + `to`: the quotient toward zero where
+        /// the scale narrows, the product held to 2^61 in magnitude where it widens.
+        static std::int64_t speed_at(std::int64_t v, int from, int to) {
+            const std::int64_t most = std::int64_t{1} << 61u;
+            if (to < from) {
+                return v / (std::int64_t{1} << static_cast<unsigned>(from - to));
+            }
+            const wide product = mul(v, std::int64_t{1} << static_cast<unsigned>(to - from));
+            const wide size    = negative(product) ? negate(product) : product;
+            if (size.hi != 0u || size.lo > static_cast<std::uint64_t>(most)) {
+                return negative(product) ? -most : most;
+            }
+            return static_cast<std::int64_t>(product.lo);
+        }
+
+        /// At the top of a call: the speed is taken to the new glide's scale, a new time glides (or
+        /// jumps where the glide is 0), a new feedback or mix ramps from where each is.
         void take() {
             if (!m_has_next) {
                 return;
             }
-            m_has_next              = false;
-            const settings&    next = m_next;
+            m_has_next           = false;
+            const settings& next = m_next;
+            if (next.sigma != m_set.sigma) {
+                m_speed = speed_at(m_speed, m_set.sigma, next.sigma);
+            }
             const std::int64_t goal = goal_of(next);
             if (goal != m_goal) {
                 m_goal    = goal;

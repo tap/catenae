@@ -818,7 +818,14 @@ keep `float`'s poles real is not needed. Each product of a is a 32-bit by 64-bit
 once, half up. The speed is one `int64` whose fraction the design chooses, 32 + sigma bits with
 sigma = floor(log2 G) - 4 from -4 at a glide of one frame: a glide's largest speed, 2.4421 times its
 jump over G (section 4.3), stays in the word for any jump within a line of 2^32 frames, and a long
-glide keeps the bits its pull needs. Against `double`'s glide at the same G (`glide_scaled`):
+glide keeps the bits its pull needs. The state records the sigma its speed is held at, and a design
+of another sigma, taken up at the top of a call, takes the word to its scale: times 2^(sigma' -
+sigma), toward zero where the scale narrows and held to 2^61 in magnitude where it widens, so that
+twice the speed and the pull stay in the word. A glide's new length therefore keeps the speed, in
+frames a frame, as `float`'s does. The stage as first built left the word as it was, and a new
+length while a glide ran multiplied the speed by 2^(sigma - sigma'); the audit of the line's design
+(2026-12-18) found it, and the battery now changes a running glide's length across scales both
+ways. Against `double`'s glide at the same G (`glide_scaled`):
 
 | Glide | Jump | 1 % on frame, fixed and `double` | Ends on, fixed and `double` | Largest difference, frames | Overshoot |
 |--:|---|--:|--:|--:|--:|

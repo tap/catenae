@@ -585,7 +585,7 @@ namespace {
             return catenae::detail::svf_times_factor(catenae::detail::svf_fit_g_q26(c), factor) / 67108864.0;
         }
         else {
-            return static_cast<double>(catenae::detail::svf_fit_g(c) * factor);
+            return static_cast<double>(catenae::svf_fit_g(c) * factor);
         }
     }
 
@@ -852,7 +852,7 @@ namespace {
             for (std::uint32_t bits = first; bits <= last; bits += stride) {
                 float c;
                 std::memcpy(&c, &bits, sizeof c);
-                const float  g    = catenae::detail::svf_fit_g(c);
+                const float  g    = catenae::svf_fit_g(c);
                 const auto   d    = catenae::detail::svf_derived(g, k);
                 const float  half = svf_reference::half_damping(g, d[0], d[1]);
                 const double off  = static_cast<double>(half) / static_cast<double>(k * d[1]) - 1.0;
@@ -1430,9 +1430,13 @@ namespace {
     // c in q31: within 0.59 of its last bit up to a quarter of the rate and 19.4 above, 9.2e-9 of
     // `g`, never falling from a word to the next. In double, where long double holds the tangent
     // to 2^-63, over 2,000,000 doubles from 2e-5 to 0.99998: within 4.4 of 2^-53. It prints each.
+    // The fit in float and double is the public `svf_fit_g`, usable in a constant expression.
     //
-    // @relation(CAT-SVF-CONTROLLED-DESIGN-009, scope=function)
+    // @relation(CAT-SVF-CONTROLLED-DESIGN-009, CAT-SVF-CONTROLLED-DESIGN-010, scope=function)
     TEST(svf_control, TheFitIsTheTangentWithinItsError) {
+        // The fit is public and a constant expression: tan(pi / 8) is 0.41421356.
+        constexpr float eighth = catenae::svf_fit_g(0.25f);
+        static_assert(eighth > 0.414213f && eighth < 0.414214f, "the fit at a quarter of Nyquist");
 #if defined(CATENAE_TEST_EMULATED)
         const std::uint32_t float_stride = 65537, word_stride = 1048573, doubles = 2000;
 #else
@@ -1447,7 +1451,7 @@ namespace {
             float c;
             std::memcpy(&c, &bits, sizeof c);
             const long double t = tan_half_pi(static_cast<long double>(c));
-            const long double g = static_cast<long double>(catenae::detail::svf_fit_g(c));
+            const long double g = static_cast<long double>(catenae::svf_fit_g(c));
             worst_float         = std::max(worst_float, static_cast<double>(std::fabs(g / t - 1.0L)) * 16777216.0);
             if (last - bits < float_stride) {
                 break;
@@ -1501,7 +1505,7 @@ namespace {
                 const double c =
                     i % 2 == 0 ? 2e-5 * std::pow(0.99998 / 2e-5, u) : 1.0 - 2e-5 * std::pow((1.0 - 2e-5) / 2e-5, u);
                 const long double t = tan_half_pi(static_cast<long double>(c));
-                const long double g = static_cast<long double>(catenae::detail::svf_fit_g(c));
+                const long double g = static_cast<long double>(catenae::svf_fit_g(c));
                 worst_double =
                     std::max(worst_double, static_cast<double>(std::fabs(g / t - 1.0L)) * 9007199254740992.0);
             }

@@ -1013,7 +1013,9 @@ CAT-IIR-TABLES-004. The seam: `catenae/xorshift.h` is public (CAT-XORSHIFT-001 t
 and `pink_noise` drawing from it with no bit moved; `check::argument_out_of_range` is code 13; the
 FFT back ends' word is public, `CATENAE_FFT_NAMESPACE` (CAT-ABI-004), where the private
 `CATENAE_DETAIL_NAMESPACE_FFT` was, `tests/consumer/` holding a function in it that does not link
-for other back ends, by `catenae_add_link_core`; and `catenae_add_test_image` takes `TIMEOUT`,
+for other back ends, by `catenae_add_link_core`; the controlled filter's tangent is public,
+`svf_fit_g` (`svf_controlled_design.h`, CAT-SVF-CONTROLLED-DESIGN-010), no bit moved; and
+`catenae_add_test_image` takes `TIMEOUT`,
 `EMULATED_TIMEOUT`, `TEST_PREFIX` and `NOT_ON_SITE`, which `tests/consumer/` uses and checks. Three tools were mended with them: the trace refuses a
 test defined twice, the ceilings' bound of the runtime's routines charges a branch into another
 routine's body to that routine and counts `sb` and `sl` as core registers, and the site runs its

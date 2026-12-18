@@ -15,11 +15,14 @@
 //       void* scratch, std::size_t scratch_size, parameters...) noexcept;                (D rows)
 //   static void set_<parameter>(type&, value) noexcept;                                 (P rows)
 //   static void <reader>(const type&, const catenae::state_of<type>&, value*) noexcept;  (R rows)
+//   static void <event>(const type&, catenae::state_of<type>&) noexcept;                (E rows)
 //   static std::size_t call(const type&, catenae::state_of<type>&, catenae::workspace_of<type>&,
 //       in span, out span, control, control_values...) noexcept;                       (K rows)
 //
 // A K row's call gives each control, its values already checked, to the stage it drives with its
-// unit, as control<Stage, Unit>(values); its count is the call's frames.
+// unit, as control<Stage, Unit>(values); its count is the call's frames. An E row's event reaches
+// its stage through the chain and each holder, as a C++ caller's does, and calls the stage's event
+// on that stage's part of the state.
 //
 // then expands its section with the CATENAE_C_DEFINE_ macros below. Each check is a status, and
 // the library's own checks then hold, so its handler is never reached from C.
@@ -605,6 +608,23 @@ namespace catenae_c_detail {
         return r;
     }
 
+    /// An event: the configuration and the state checked, then the entry's event on the state.
+    template <typename E, void (*Event)(const typename E::type&, catenae::state_of<typename E::type>&) noexcept>
+    catenae_c_status send(const void* configuration_p, std::size_t configuration_size, void* state_p,
+                          std::size_t state_size) noexcept {
+        using T                  = typename E::type;
+        const T*              c  = nullptr;
+        catenae::state_of<T>* st = nullptr;
+        catenae_c_status      r  = configuration(configuration_p, configuration_size, c);
+        if (r == CATENAE_C_OK) {
+            r = storage(state_p, state_size, st);
+        }
+        if (r == CATENAE_C_OK) {
+            Event(*c, *st);
+        }
+        return r;
+    }
+
     /// Whether a table design's caller storage is its layout's: present, as large, as aligned.
     inline catenae_c_status design_storage(const catenae_c_design_layout& layout, const void* table,
                                            std::size_t table_size, const void* scratch,
@@ -895,10 +915,18 @@ namespace catenae_c_detail {
             configuration, configuration_size, state, state_size, out, out_count);                                     \
     }
 
+/// An event sent to the entry's state.
+#define CATENAE_C_DEFINE_EVENT(name, event)                                                                            \
+    catenae_c_status CATENAE_C_CAT(CATENAE_C_PREFIX, name##_##event)(                                                  \
+        const void* configuration, size_t configuration_size, void* state, size_t state_size) {                        \
+        return catenae_c_detail::send<catenae_c_types::name, &catenae_c_types::name::event>(                           \
+            configuration, configuration_size, state, state_size);                                                     \
+    }
+
 /// Every row of a notebook's section.
 #define CATENAE_C_DEFINE_SECTION(section)                                                                              \
     section(CATENAE_C_DEFINE_CHAIN, CATENAE_C_DEFINE_JUNCTION, CATENAE_C_DEFINE_MAKER, CATENAE_C_DEFINE_DESIGN,        \
             CATENAE_C_DEFINE_SETTER, CATENAE_C_DEFINE_READER, CATENAE_C_DEFINE_CONTROLLED, CATENAE_C_DEFINE_KEYED,     \
-            CATENAE_C_DEFINE_BACKED, CATENAE_C_DEFINE_BACKED_CONTROLLED)
+            CATENAE_C_DEFINE_BACKED, CATENAE_C_DEFINE_BACKED_CONTROLLED, CATENAE_C_DEFINE_EVENT)
 
 #endif // CATENAE_CAPI_CATENAE_C_DEFINITIONS_H

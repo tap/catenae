@@ -114,7 +114,7 @@ namespace {
     CATENAE_C_TEST_CHAIN(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign, wcap, walign, share)
         CATENAE_C_MANIFEST(CATENAE_C_TEST_CHAIN, CATENAE_C_TEST_JUNCTION, CATENAE_C_SKIP, CATENAE_C_TEST_DESIGN,
                            CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_TEST_CONTROLLED, CATENAE_C_TEST_KEYED,
-                           CATENAE_C_TEST_BACKED, CATENAE_C_TEST_BACKED_CONTROLLED)
+                           CATENAE_C_TEST_BACKED, CATENAE_C_TEST_BACKED_CONTROLLED, CATENAE_C_SKIP)
 #undef CATENAE_C_TEST_BACKED_CONTROLLED
 #undef CATENAE_C_TEST_BACKED
 #undef CATENAE_C_TEST_KEYED
@@ -146,9 +146,15 @@ namespace {
     v.push_back("catenae_c_" #name "_" #maker "_layout");
 #define CATENAE_C_NAMES_SETTER(name, parameter, value_type) v.push_back("catenae_c_" #name "_set_" #parameter);
 #define CATENAE_C_NAMES_READER(name, reader, value_type, count) v.push_back("catenae_c_" #name "_" #reader);
+#define CATENAE_C_NAMES_EVENT(name, event) v.push_back("catenae_c_" #name "_" #event);
         CATENAE_C_MANIFEST(CATENAE_C_NAMES_CHAIN, CATENAE_C_NAMES_JUNCTION, CATENAE_C_NAMES_MAKER,
                            CATENAE_C_NAMES_DESIGN, CATENAE_C_NAMES_SETTER, CATENAE_C_NAMES_READER,
-                           CATENAE_C_NAMES_CHAIN, CATENAE_C_NAMES_CHAIN, CATENAE_C_NAMES_BACKED, CATENAE_C_NAMES_BACKED)
+                           CATENAE_C_NAMES_CHAIN, CATENAE_C_NAMES_CHAIN, CATENAE_C_NAMES_BACKED, CATENAE_C_NAMES_BACKED,
+                           CATENAE_C_NAMES_EVENT)
+// catenae's own manifest has no event: the macro is named here, so it is not unused without one.
+#if defined(CATENAE_C_NAMES_EVENT)
+#endif
+#undef CATENAE_C_NAMES_EVENT
 #undef CATENAE_C_NAMES_BACKED
 #undef CATENAE_C_NAMES_CHAIN
 #undef CATENAE_C_NAMES_JUNCTION
@@ -1589,14 +1595,15 @@ namespace {
         held[#name]);
         CATENAE_C_MANIFEST(CATENAE_C_TEST_RUN_CHAIN, CATENAE_C_TEST_RUN_JUNCTION, CATENAE_C_SKIP, CATENAE_C_SKIP,
                            CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_TEST_RUN_CONTROLLED, CATENAE_C_TEST_RUN_KEYED,
-                           CATENAE_C_TEST_RUN_BACKED, CATENAE_C_TEST_RUN_BACKED_CONTROLLED)
+                           CATENAE_C_TEST_RUN_BACKED, CATENAE_C_TEST_RUN_BACKED_CONTROLLED, CATENAE_C_SKIP)
         std::size_t rows = 0;
         CATENAE_C_MANIFEST(CATENAE_C_TEST_COUNT, CATENAE_C_TEST_COUNT, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP,
                            CATENAE_C_SKIP, CATENAE_C_TEST_COUNT, CATENAE_C_TEST_COUNT, CATENAE_C_TEST_COUNT,
-                           CATENAE_C_TEST_COUNT)
+                           CATENAE_C_TEST_COUNT, CATENAE_C_SKIP)
         EXPECT_EQ(held.size(), rows); // each entry's name its own
         CATENAE_C_MANIFEST(CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP,
-                           CATENAE_C_TEST_READ, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP)
+                           CATENAE_C_TEST_READ, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP,
+                           CATENAE_C_SKIP)
 #undef CATENAE_C_TEST_RUN_BACKED_CONTROLLED
 #undef CATENAE_C_TEST_RUN_BACKED
 #undef CATENAE_C_TEST_RUN_CHAIN

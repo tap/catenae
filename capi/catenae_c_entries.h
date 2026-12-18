@@ -6,7 +6,7 @@
  * Copyright 2026 Timothy Place
  *
  *   CATENAE_C_PREFIX         the prefix of every name: catenae_c_ for catenae's own
- *   CATENAE_C_THIS_MANIFEST  the manifest, a macro of the ten kinds of row (catenae_manifest.h)
+ *   CATENAE_C_THIS_MANIFEST  the manifest, a macro of the eleven kinds of row (catenae_manifest.h)
  *
  * catenae_c.h is the first such header. A second library's header includes catenae_c_abi.h and its
  * own manifest, defines the two, includes this, and undefines them; its definitions file
@@ -71,7 +71,8 @@ extern "C" {
                                share)
 CATENAE_C_THIS_MANIFEST(CATENAE_C_CHAIN_CAPACITIES, CATENAE_C_JUNCTION_CAPACITIES, CATENAE_C_SKIP,
                         CATENAE_C_DESIGN_CAPACITIES, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_CONTROLLED_CAPACITIES,
-                        CATENAE_C_KEYED_CAPACITIES, CATENAE_C_BACKED_CAPACITIES, CATENAE_C_BACKED_CONTROLLED_CAPACITIES)
+                        CATENAE_C_KEYED_CAPACITIES, CATENAE_C_BACKED_CAPACITIES, CATENAE_C_BACKED_CONTROLLED_CAPACITIES,
+                        CATENAE_C_SKIP)
 #undef CATENAE_C_BACKED_CONTROLLED_CAPACITIES
 #undef CATENAE_C_BACKED_CAPACITIES
 #undef CATENAE_C_KEYED_CAPACITIES
@@ -178,10 +179,14 @@ CATENAE_C_THIS_MANIFEST(CATENAE_C_CHAIN_CAPACITIES, CATENAE_C_JUNCTION_CAPACITIE
     CATENAE_C_API catenae_c_status CATENAE_C_CAT(CATENAE_C_PREFIX, name##_##reader)(                                   \
         const void* configuration, size_t configuration_size, const void* state, size_t state_size, value_type* out,   \
         size_t out_count);
+#define CATENAE_C_DECLARE_EVENT(name, event)                                                                           \
+    CATENAE_C_API catenae_c_status CATENAE_C_CAT(CATENAE_C_PREFIX, name##_##event)(                                    \
+        const void* configuration, size_t configuration_size, void* state, size_t state_size);
 CATENAE_C_THIS_MANIFEST(CATENAE_C_DECLARE_CHAIN, CATENAE_C_DECLARE_JUNCTION, CATENAE_C_DECLARE_MAKER,
                         CATENAE_C_DECLARE_DESIGN, CATENAE_C_DECLARE_SETTER, CATENAE_C_DECLARE_READER,
                         CATENAE_C_DECLARE_CONTROLLED, CATENAE_C_DECLARE_KEYED, CATENAE_C_DECLARE_BACKED,
-                        CATENAE_C_DECLARE_BACKED_CONTROLLED)
+                        CATENAE_C_DECLARE_BACKED_CONTROLLED, CATENAE_C_DECLARE_EVENT)
+#undef CATENAE_C_DECLARE_EVENT
 #undef CATENAE_C_DECLARE_BACKED_CONTROLLED
 #undef CATENAE_C_DECLARE_BACKED
 #undef CATENAE_C_DECLARE_KEYED
@@ -208,7 +213,8 @@ CATENAE_C_THIS_MANIFEST(CATENAE_C_DECLARE_CHAIN, CATENAE_C_DECLARE_JUNCTION, CAT
  *         (<key and control declarations>)
  *   backed <name> <in type> <in values a frame> <out type> <out values a frame> (<backing declarations>)
  *   backed_controlled <name> <in type> <in values a frame> <out type> <out values a frame>
- *         (<backing declarations>) (<control declarations>) */
+ *         (<backing declarations>) (<control declarations>)
+ *   event <name> <event> */
 CATENAE_C_API const char* CATENAE_C_CAT(CATENAE_C_PREFIX, manifest)(void);
 /* This build: its version and configuration (its check level and FFT back ends), and whether
  * it was built for hosts that flush subnormal results to zero, as "catenae 0.0.0 boundary_own_own_own_own ftz=1". */

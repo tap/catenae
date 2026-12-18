@@ -59,12 +59,13 @@ namespace {
 #define CATENAE_C_DESCRIBE_BACKED_CONTROLLED(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign,     \
                                              wcap, walign, share, backings, backing_args, controls, control_args)      \
     "backed_controlled " #name " " #in_type " " #in_vpf " " #out_type " " #out_vpf " " #backings " " #controls "\n"
+#define CATENAE_C_DESCRIBE_EVENT(name, event) "event " #name " " #event "\n"
 
     /// One line for each row of the manifest.
     constexpr const char* k_manifest = "" CATENAE_C_THIS_MANIFEST(
         CATENAE_C_DESCRIBE_CHAIN, CATENAE_C_DESCRIBE_JUNCTION, CATENAE_C_DESCRIBE_MAKER, CATENAE_C_DESCRIBE_DESIGN,
         CATENAE_C_DESCRIBE_SETTER, CATENAE_C_DESCRIBE_READER, CATENAE_C_DESCRIBE_CONTROLLED, CATENAE_C_DESCRIBE_KEYED,
-        CATENAE_C_DESCRIBE_BACKED, CATENAE_C_DESCRIBE_BACKED_CONTROLLED);
+        CATENAE_C_DESCRIBE_BACKED, CATENAE_C_DESCRIBE_BACKED_CONTROLLED, CATENAE_C_DESCRIBE_EVENT);
 
 #ifdef CATENAE_C_LIBRARY_NAME
 #define CATENAE_C_BUILD_NAME CATENAE_C_LIBRARY_NAME " on catenae "
@@ -91,23 +92,24 @@ namespace {
     /// The chains, with controls, a key, a backing, a backing and controls or none of them, and junctions.
     constexpr std::size_t k_entries = 0 CATENAE_C_THIS_MANIFEST(
         CATENAE_C_COUNT_ENTRY, CATENAE_C_COUNT_ENTRY, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP,
-        CATENAE_C_COUNT_ENTRY, CATENAE_C_COUNT_ENTRY, CATENAE_C_COUNT_ENTRY, CATENAE_C_COUNT_ENTRY);
+        CATENAE_C_COUNT_ENTRY, CATENAE_C_COUNT_ENTRY, CATENAE_C_COUNT_ENTRY, CATENAE_C_COUNT_ENTRY, CATENAE_C_SKIP);
 
     /// Every exported function: each row's, and this file's five.
     constexpr std::size_t k_functions = 5 CATENAE_C_THIS_MANIFEST(
         CATENAE_C_COUNT_CHAIN, CATENAE_C_COUNT_JUNCTION, CATENAE_C_COUNT_ONE, CATENAE_C_COUNT_DESIGN,
         CATENAE_C_COUNT_ONE, CATENAE_C_COUNT_ONE, CATENAE_C_COUNT_CHAIN, CATENAE_C_COUNT_CHAIN, CATENAE_C_COUNT_BACKED,
-        CATENAE_C_COUNT_BACKED);
+        CATENAE_C_COUNT_BACKED, CATENAE_C_COUNT_ONE);
 
 // A manifest need not hold every kind of row: each kind's description and count is named here too,
-// so a library whose manifest lacks a kind (the consumer's holds chains and makers alone) leaves none
-// of these unused.
+// so a library whose manifest lacks a kind (the consumer's holds chains, a maker and an event alone)
+// leaves none of these unused.
 #if defined(CATENAE_C_DESCRIBE_CHAIN) && defined(CATENAE_C_DESCRIBE_JUNCTION) && defined(CATENAE_C_DESCRIBE_MAKER)     \
     && defined(CATENAE_C_DESCRIBE_DESIGN) && defined(CATENAE_C_DESCRIBE_SETTER) && defined(CATENAE_C_DESCRIBE_READER)  \
     && defined(CATENAE_C_DESCRIBE_CONTROLLED) && defined(CATENAE_C_DESCRIBE_KEYED)                                     \
     && defined(CATENAE_C_DESCRIBE_BACKED) && defined(CATENAE_C_DESCRIBE_BACKED_CONTROLLED)                             \
-    && defined(CATENAE_C_COUNT_ENTRY) && defined(CATENAE_C_COUNT_CHAIN) && defined(CATENAE_C_COUNT_JUNCTION)           \
-    && defined(CATENAE_C_COUNT_BACKED) && defined(CATENAE_C_COUNT_ONE) && defined(CATENAE_C_COUNT_DESIGN)
+    && defined(CATENAE_C_DESCRIBE_EVENT) && defined(CATENAE_C_COUNT_ENTRY) && defined(CATENAE_C_COUNT_CHAIN)           \
+    && defined(CATENAE_C_COUNT_JUNCTION) && defined(CATENAE_C_COUNT_BACKED) && defined(CATENAE_C_COUNT_ONE)            \
+    && defined(CATENAE_C_COUNT_DESIGN)
 #endif
 
 } // namespace

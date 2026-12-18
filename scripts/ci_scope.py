@@ -11,18 +11,20 @@ names, a pull request's unless it names another:
   pull_request  every leg at C++17 and the boundary level; the audit level on the legs that run
                 it on every run (AUDITED, and in ci.yml the ASan and UBSan leg and the
                 Cortex-M55), and waf on Linux GCC alone.
-  push          a push to main: as a pull request, and waf on every hosted leg.
+  push          a push to main: as a pull request, and waf on every hosted leg, MSVC's at the
+                boundary level alone.
   schedule      the nightly: the hosted legs but macOS at C++20 and 23, each at both levels and
-                with waf; and the sweep, the audit level alone at C++17 on every other leg whose
-                audit no run before it builds (macOS here, the rest in ci.yml). It builds when
-                main has a commit from the last RECENT seconds, and is skipped otherwise.
+                with waf, MSVC's at the boundary level alone; and the sweep, the audit level
+                alone at C++17 on every other leg whose audit no run before it builds (macOS
+                here, the rest in ci.yml). It builds when main has a commit from the last RECENT
+                seconds, and is skipped otherwise.
 
 It prints, for $GITHUB_OUTPUT: `hosted` and `legs`, whether the hosted job and the other legs
 build, and `measures`, whether the notebooks and coverage do (each false when `--code` is, a
 change to prose alone); `sweep`, whether the other legs build the audit level alone, the
 nightly's; `waf`, whether macOS with vDSP builds with waf too, as every hosted leg does on a push
-and in the nightly; and `matrix`, the hosted job's legs as JSON, each with its standard, its levels and
-whether it runs waf.
+and in the nightly; and `matrix`, the hosted job's legs as JSON, each with its standard, its
+levels, whether it runs waf and waf's levels.
 """
 import argparse
 import json
@@ -45,6 +47,11 @@ HOSTED = (
 AUDITED = ("gcc", "clang", "msvc")
 WAF = ("gcc",)
 
+# The hosted legs whose waf builds the boundary level alone where the leg runs both: MSVC, whose
+# job took 115 minutes in run 50136047256, waf's audit level some 22 of them. waf's audit level is
+# CMake's audit level built again by the same compiler, which the leg runs.
+WAF_BOUNDARY = ("msvc",)
+
 # How recent a commit to main the nightly builds for: a day, and two hours for a late start.
 RECENT = 26 * 3600
 
@@ -57,21 +64,25 @@ def kind(event: str, like: str) -> str:
     return event if event in KINDS else "pull_request"
 
 
+def leg_at(leg: dict[str, str], std: str, levels: str, waf: bool) -> dict[str, object]:
+    """A hosted leg at a standard and its levels, whether it runs waf, and waf's levels."""
+    waf_levels = "boundary" if leg["compiler"] in WAF_BOUNDARY and "boundary" in levels.split() else levels
+    return dict(leg, std=std, levels=levels, waf=waf, waf_levels=waf_levels)
+
+
 def scope(event: str, like: str, code: bool, committed: float | None, now: float) -> dict[str, str]:
     """The outputs for a run."""
     k = kind(event, like)
     if k == "schedule":
         fresh = event != "schedule" or (committed is not None and now - committed <= RECENT)
         builds = code and fresh
-        matrix = [dict(leg, std=std, levels="boundary audit", waf=True)
+        matrix = [leg_at(leg, std, "boundary audit", True)
                   for std in ("20", "23") for leg in HOSTED if leg["compiler"] != "apple"]
-        matrix += [dict(leg, std="17", levels="audit", waf=True)
-                   for leg in HOSTED if leg["compiler"] not in AUDITED]
+        matrix += [leg_at(leg, "17", "audit", True) for leg in HOSTED if leg["compiler"] not in AUDITED]
         hosted, others, measures, sweep, waf = builds, builds, False, True, True
     else:
-        matrix = [dict(leg, std="17",
-                       levels="boundary audit" if leg["compiler"] in AUDITED else "boundary",
-                       waf=k == "push" or leg["compiler"] in WAF)
+        matrix = [leg_at(leg, "17", "boundary audit" if leg["compiler"] in AUDITED else "boundary",
+                         k == "push" or leg["compiler"] in WAF)
                   for leg in HOSTED]
         hosted = others = measures = code
         sweep, waf = False, k == "push"

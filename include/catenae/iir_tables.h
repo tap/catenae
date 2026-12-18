@@ -1,20 +1,23 @@
 /// @file iir_tables.h
-/// @brief The recursive designs the stages by 2 and by 3 and the guard band filter run, as constants.
+/// @brief The recursive designs of the stages by 2 and by 3, the guard band filter and the frequency shifter.
 ///
 /// The table generator, tools/tablegen/iir_tables.cpp, writes this header, which is never edited by hand:
 /// `nonlinear_halfband_design`, `near_linear_halfband_design`, `nonlinear_thirdband_design` and
 /// `near_linear_thirdband_design`, each `<A, PassNum, PassDen, Divisor>`, and `guard_band_cheby2_design`,
 /// `guard_band_fir_design` and `guard_band_fir_q15_design`, each `<A, PassNum, PassDen, Order>`, each keyed
 /// by its numbers: the profile's attenuation A and passband PassNum / PassDen, then a design divisor or an
-/// order. The nonlinear half-bands are Gazsi's closed form (1985) as DspTap rewrites it (iir_design.h at
-/// 4b30a02), which the generator computes over DspTap's libm-free math, both carried into tools/tablegen. The
-/// nonlinear third-bands, three paths, have no closed form: the generator's own designer
-/// (tools/tablegen/iir_thirdband_design.h) fits them by least squares on the stopband 1/3 +- f_pass,
-/// reweighted toward equal ripple in fixed counts (Lawson), over the same math, and keeps the fewest sections
-/// that hold A + 1 dB. The near-linear third-bands are committed rows of catenae's own
-/// (tools/reference/make_iir_thirdband_rows.py): path 0 a delay and two allpass paths in second-order
-/// sections, the fewest multiplies and then the least delay that hold A + 1 dB. The Chebyshev II designs are
-/// the bilinear prototype with DspTap's committed L-infinity gains (all 1) applied.
+/// order; and `hilbert_pair_design`, the frequency shifter's one pair. The nonlinear half-bands are Gazsi's
+/// closed form (1985) as DspTap rewrites it (iir_design.h at 4b30a02), which the generator computes over
+/// DspTap's libm-free math, both carried into tools/tablegen. The nonlinear third-bands, three paths, have no
+/// closed form: the generator's own designer (tools/tablegen/iir_thirdband_design.h) fits them by least
+/// squares on the stopband 1/3 +- f_pass, reweighted toward equal ripple in fixed counts (Lawson), over the
+/// same math, and keeps the fewest sections that hold A + 1 dB. The near-linear third-bands are committed
+/// rows of catenae's own (tools/reference/make_iir_thirdband_rows.py): path 0 a delay and two allpass paths
+/// in second-order sections, the fewest multiplies and then the least delay that hold A + 1 dB. The Chebyshev
+/// II designs are the bilinear prototype with DspTap's committed L-infinity gains (all 1) applied. The
+/// frequency shifter's pair is Gazsi's half-band of order 17 at a band edge of 20/44100, its paths rotated by
+/// a quarter of the rate, A(z^2) to A(-z^2), which makes them an allpass Hilbert pair (Regalia, Mitra and
+/// Vaidyanathan 1988).
 ///
 /// | Contract   |                                                                                                   |
 /// |------------|---------------------------------------------------------------------------------------------------|
@@ -25,11 +28,12 @@
 /// | Three-path | reweighted least squares on the stopband, in fixed counts: the fewest sections that hold A + 1 dB |
 /// | Near by 3  | catenae's committed rows: the fewest multiplies, then the least delay, that hold A + 1 dB         |
 /// | Chebyshev  | the bilinear prototype, each section at unity DC gain, ordered by pole radius                     |
+/// | Hilbert    | the shifter's pair: the half-band of order 17 at 20/44100, rotated by a quarter of the rate       |
 /// | Carried    | the near-linear half-bands and the FIRs: DspTap's committed rows (NOTICE.md)                      |
 /// | Keys       | only what the generator wrote exists; any other key does not compile                              |
 /// | Values     | in hexadecimal: every bit                                                                         |
 ///
-/// Its requirements, @reqref{CAT-IIR-TABLES-001} to @reqref{CAT-IIR-TABLES-003}, are in
+/// Its requirements, @reqref{CAT-IIR-TABLES-001} to @reqref{CAT-IIR-TABLES-004}, are in
 /// `requirements/iir_tables.sdoc`.
 //
 // Copyright 2026 Timothy Place
@@ -3844,6 +3848,53 @@ struct guard_band_fir_q15_design<70, 19, 48, 7> {
         0x1.3dde9b3e83c4ep-11,  // h[58]
         -0x1.0735aa9d25527p-12, // h[59]
     }};
+};
+
+
+// ---- The frequency shifter's analytic pair: a half-band rotated by a quarter of the rate ----
+
+/// Gazsi's half-band of order 17 at a band edge of 20/44100, rotated by a quarter of the rate.
+struct hilbert_pair_design {
+    /// N, odd.
+    static constexpr int order = 17;
+
+    /// (N - 1) / 2: a section a coefficient.
+    static constexpr std::size_t count = 8;
+
+    /// The band's lower edge in cycles per frame: the pair is in quadrature from it to 1/2 less it.
+    static constexpr double band_edge = 0x1.db8b6f9266dd5p-12;
+
+    /// The half-band's closed-form attenuation: a tone's image is this far down across the band.
+    static constexpr double stopband_db = 0x1.6209120c754cep+5;
+
+    /// Ascending: even indices path 0's sections, the in-phase output; odd indices path 1's.
+    static constexpr std::array<double, 8> coefficients = {{
+        0x1.4b51f55c283e8p-3, // a[0]
+        0x1.eaf29ca7bc7acp-2, // a[1]
+        0x1.77548b7dc185fp-1, // a[2]
+        0x1.c0a2fff3db94ep-1, // a[3]
+        0x1.e4069f28a4ef1p-1, // a[4]
+        0x1.f4054deb8323dp-1, // a[5]
+        0x1.fb2ffd977f16ep-1, // a[6]
+        0x1.feb83decf79d3p-1, // a[7]
+    }};
+
+    /// The mean of the two paths' group delays at a quarter of the rate, in frames.
+    static constexpr double group_delay_quarter = 0x1.d6d88c1957d16p+0;
+
+    /// Its largest stray over the band, in frames.
+    static constexpr double deviation = 0x1.a815d54de2cb2p+8;
+
+    /// Path frames to an exactly zero state, in float and double.
+    static constexpr std::array<std::size_t, 2> flush_path = {{70327, 566436}};
+
+    /// Without flush-to-zero, the most a joint or an output holds after the flush window, in the
+    /// format's smallest steps: each path's rounding bound, summed, and a step for the rotation.
+    static constexpr double residue_steps = 0x1.5ep+8;
+
+    /// Path frames after which any input within full scale leaves each path within 10^-6 / sqrt 2
+    /// of it, so that a rotation of the two is 120 dB below.
+    static constexpr std::size_t practical_path = 6037;
 };
 
 

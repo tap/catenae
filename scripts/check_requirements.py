@@ -19,12 +19,14 @@ Failures: a requirement declared twice; one without a WHEN or a THEN; one no tes
 that cites none; a requirement named in a test's comment but not by its marker; a marker, or an
 identifier named in a test's comment, that no document declares (StrictDoc reads markers only,
 and fails on an identifier it does not know); a marker that stands above no test or has the
-wrong scope; an `@reqref{...}`, the link a header or a page makes to a requirement, to an
-identifier no document declares; and the retired form, `@req{...}` in catenae's own headers or
-sources (include/, src/) or on a contract's page (docs/contracts/*.md), whose requirement
-belongs in a document. --trace writes the trace as a Markdown table; --gtest-filter prints the
-GoogleTest filter that runs the tests with markers, whose report StrictDoc joins to the
-requirements (scripts/build_site.sh).
+wrong scope; a test defined twice, as a build's two branches might define it (StrictDoc joins a
+test's report to its one definition, and fails on two: a test whose body differs by build calls
+a helper each branch defines); an `@reqref{...}`, the link a header or a page makes to a
+requirement, to an identifier no document declares; and the retired form, `@req{...}` in
+catenae's own headers or sources (include/, src/) or on a contract's page (docs/contracts/*.md),
+whose requirement belongs in a document. --trace writes the trace as a Markdown table;
+--gtest-filter prints the GoogleTest filter that runs the tests with markers, whose report
+StrictDoc joins to the requirements (scripts/build_site.sh).
 
 The prefix, CAT for catenae, is the tree's workshop.toml's. A library written on catenae has a
 prefix of its own, and its tests may cite catenae's requirements too (a test through the generic
@@ -229,6 +231,14 @@ def main() -> int:
         elsewhere.update(theirs)
     cited_by: dict[str, list[str]] = {ident: [] for ident in declared}
     failures += [f"{where}: an @relation marker that stands above no test" for where in stray]
+    defined: dict[tuple[str, str, str], str] = {}
+    for test in found:
+        if test.macro != "FILE":
+            first = defined.setdefault((test.macro, test.suite, test.name), test.where)
+            if first != test.where:
+                failures.append(f"{test.where}: {test.label} is defined again (first at {first}); StrictDoc "
+                                f"joins a report to one definition, so define it once and call a helper each "
+                                f"build defines")
     failures += [f"{where}: StrictDoc reads one marker, on the line directly above a test: name every "
                  f"identifier in it, // @relation({tree.requirement_prefix}-A, {tree.requirement_prefix}-B, scope=function)"
                  for where in unread]

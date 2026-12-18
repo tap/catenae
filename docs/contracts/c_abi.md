@@ -22,6 +22,7 @@ a number is a maker, and a design into a table is a design function with the cal
 | `K(name, in, in values a frame, out, out values a frame, capacities, share, (controls), (names))` | a chain whose stage takes a control | `_layout`, `_configuration_copy`, `_init`, `_outputs_for`, `_process` |
 | `Y(name, in, in values a frame, out, out values a frame, capacities, share, key, key values a frame, (key and controls), (names))` | a chain whose stage takes a key | `_layout`, `_configuration_copy`, `_init`, `_outputs_for`, `_process` |
 | `B(name, in, in values a frame, out, out values a frame, capacities, share, (backings), (names))` | a chain that holds a backing | `_layout`, `_configuration_copy`, `_init`, `_outputs_for`, `_process`, `_backing_sizes` |
+| `BK(name, in, in values a frame, out, out values a frame, capacities, share, (backings), (names), (controls), (names))` | a chain that holds a backing and whose stage takes a control | `_layout`, `_configuration_copy`, `_init`, `_outputs_for`, `_process`, `_backing_sizes` |
 | `J(name, value, values a frame, capacities)` | a junction | `_layout`, `_configuration_copy`, `_init`, `_push`, `_pull`, `_report` |
 | `M(name, maker, (parameters), (arguments))` | a configuration made from numbers | `_<maker>` |
 | `D(name, maker, table and scratch capacities, (parameters), (arguments))` | a configuration made into the caller's table | `_<maker>_layout`, `_<maker>` |
@@ -70,7 +71,10 @@ does not.
   pointer with values `CATENAE_C_NULL`, and the line is the caller's until the next `_init`.
   `_backing_sizes` writes each size for a configuration, so a caller allocates after it makes
   one; `catenae_c_manifest()` describes the row as `backed <name> <in> <values> <out> <values>
-  (<backings>)`. **`_push`** and **`_pull`** take at most the junction's
+  (<backings>)`. A `BK` row's `_init` and `_backing_sizes` are a `B` row's and its `_process` a
+  `K` row's, each control checked as a `K` row checks it (@reqref{CAT-CAPI-010}), and
+  `catenae_c_manifest()` describes it as `backed_controlled <name> <in> <values> <out> <values>
+  (<backings>) (<controls>)`. **`_push`** and **`_pull`** take at most the junction's
   largest, one thread each (D19, @reqref{CAT-CAPI-008}).
 - **A wrong call is a status, never the handler**, since a notebook kernel must survive it
   (@reqref{CAT-CAPI-005}); the statuses are these (@reqref{CAT-CAPI-001}).
@@ -99,7 +103,7 @@ default handler and exports the manifest's functions and nothing else: a version
 Linux, an exported-symbol pattern on macOS, `__declspec(dllexport)` on Windows.
 `capi/exports.txt` lists them, and changes in the same change as a row (@reqref{CAT-CAPI-003}).
 
-The C ABI's requirements, @reqref{CAT-CAPI-001} to @reqref{CAT-CAPI-009}, are in
+The C ABI's requirements, @reqref{CAT-CAPI-001} to @reqref{CAT-CAPI-010}, are in
 `requirements/c_abi.sdoc`, and `tests/capi/` pins them.
 
 ## The notebooks

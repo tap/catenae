@@ -18,7 +18,6 @@ option(CATENAE_BUILD_BENCH "Build the ratchet's workloads, the size probes and t
 option(CATENAE_COVERAGE "Instrument every target for Clang's source-based coverage" OFF)
 option(CATENAE_REALTIME_SANITIZER "Build with Clang's realtime sanitizer, the battery's audio-path calls checked" OFF)
 option(CATENAE_AMALGAMATION "Build the compiled core from the amalgamated catenae.cpp (scripts/amalgamate.py)" OFF)
-option(CATENAE_BUILD_TRIAL "Build the TapTools trial's throwaway stages and their tests (trial/, PLAN.md CG)" OFF)
 # The test support (cmake/catenae_testing.cmake): what the battery is built with, offered to a
 # project that builds catenae, public and provisional. The battery needs it.
 option(CATENAE_TEST_SUPPORT "Offer catenae's test support: catenae::test_support and the functions that make test images and cases"
@@ -228,10 +227,4 @@ if(CATENAE_BUILD_BENCH)
 endif()
 if(CATENAE_BUILD_CAPI)
     add_subdirectory(capi)
-endif()
-if(CATENAE_BUILD_TRIAL)
-    if(NOT CATENAE_BUILD_TESTS)
-        message(FATAL_ERROR "CATENAE_BUILD_TRIAL needs CATENAE_BUILD_TESTS: the trial's tests use the battery's harness")
-    endif()
-    add_subdirectory(trial)
 endif()

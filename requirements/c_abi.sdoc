@@ -48,7 +48,7 @@ KIND: Promise
 WHEN: The shared target ``catenae_c`` is built.
 THEN: >>>
 It exports exactly the manifest's functions: five for each chain, with controls, a key or neither, six for
-each chain that holds a backing and for each junction, one for each maker, setter and reader, two for each design, and the five of
+each chain that holds a backing, with controls or without, and for each junction, one for each maker, setter and reader, two for each design, and the five of
 ``catenae_c.cpp``.
 ``catenae_c_functions()`` and ``catenae_c_entries()`` count them, and ``capi/exports.txt`` lists
 them (on Linux the battery reads the library's dynamic symbols,
@@ -117,4 +117,19 @@ same order, each at least its size; the state views them until its next ``_init`
 RATIONALE: >>>
 A line's length is a number of its design, known only once the configuration is made, so its size
 is asked of the configuration and the caller supplies the storage, which a C caller can keep alive.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CAPI-010
+TITLE: A chain that holds a backing and whose stage takes a control
+KIND: Promise
+WHEN: An entry whose chain holds a backing and whose stage takes a control is initialised or called.
+THEN: >>>
+``_init`` and ``_backing_sizes`` are those of an entry whose chain holds a backing, and ``_process``
+that of an entry whose stage takes a control: each control after ``written``, a pointer and its
+count, whose count is the call's frames or the call returns ``CATENAE_C_CONTROL_LENGTH``.
+<<<
+RATIONALE: >>>
+A feedback delay's line is the caller's and its time can be a control, so one entry needs both,
+each checked as the entry that has it alone checks it.
 <<<

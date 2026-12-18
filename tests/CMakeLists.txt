@@ -247,8 +247,9 @@ catenae_add_test_image(catenae_tests_midi
     SOURCES
         test_queue.cpp
         test_frame_clock.cpp
-        test_midi.cpp)
-target_include_directories(catenae_tests_midi PRIVATE support fixtures)
+        test_midi.cpp
+        test_play.cpp)
+target_include_directories(catenae_tests_midi PRIVATE support fixtures ../examples)
 if(Threads_FOUND)
     target_compile_definitions(catenae_tests_midi PRIVATE CATENAE_TEST_THREADS)
     target_link_libraries(catenae_tests_midi PRIVATE Threads::Threads)
@@ -269,8 +270,12 @@ if(CATENAE_BARE_METAL)
     list(GET CMAKE_CROSSCOMPILING_EMULATOR 0 _midi_qemu)
     list(GET CMAKE_CROSSCOMPILING_EMULATOR 2 _midi_machine)
     foreach(_uart catenae_midi_uart catenae_midi_uart_small)
-        add_executable(${_uart} bare_metal/uart.cpp "${_midi_stream_dir}/midi_stream.h")
-        target_include_directories(${_uart} PRIVATE "${_midi_stream_dir}")
+        # The battery's floating_point.cpp applies the build's flush-to-zero at start-up, which the
+        # voice's chain checks at the audit level.
+        add_executable(${_uart} bare_metal/uart.cpp "${_midi_stream_dir}/midi_stream.h"
+                                support/catenae_test/floating_point.cpp)
+        target_include_directories(${_uart} PRIVATE "${_midi_stream_dir}" "${CMAKE_CURRENT_SOURCE_DIR}/../examples"
+                                                    "${CMAKE_CURRENT_SOURCE_DIR}/support")
         target_link_libraries(${_uart} PRIVATE catenae::catenae catenae::trap_handler catenae_test_warnings
                                                catenae_contraction)
         if(_midi_machine STREQUAL "mps2-an505")
@@ -300,6 +305,20 @@ catenae_add_test_image(catenae_tests_delay_line
         test_delay_line_fixed.cpp
         test_delay_line_limits.cpp)
 target_include_directories(catenae_tests_delay_line PRIVATE support fixtures)
+
+
+# The feedback delay (CD): its contract, the DC blocker its loop takes by default, its limits, and
+# TapTools' delay as a model in double. An image of its own, as the delay line's is. Two tests need
+# more than a bare-metal board holds or its emulator runs in time: a glide of 2^24 frames, and a
+# float line past 2^24 frames, 64 MiB.
+catenae_add_test_image(catenae_tests_feedback_delay
+    SOURCES
+        test_dc_blocker.cpp
+        test_feedback_delay.cpp
+        test_feedback_delay_limits.cpp
+    MAIN_FILTER
+        "*-*.AGlideOfTwoToThe24FramesEnds:feedback_delay.AFloatControlPastTwoToThe24ReadsInsideItsLine")
+target_include_directories(catenae_tests_feedback_delay PRIVATE support fixtures)
 
 
 # The FFT at the lengths 2^k times 3, 5 or 15 (CM): their transforms, bits, tables and limit, the
@@ -542,6 +561,15 @@ if(NOT CMAKE_CROSSCOMPILING AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
              COMMAND "${CMAKE_COMMAND}" -DGENERATOR=$<TARGET_FILE:catenae_tablegen_control>
                      "-DCOMMITTED=${PROJECT_SOURCE_DIR}/include/catenae/detail/control_tables.h"
                      "-DWORK=${CMAKE_CURRENT_BINARY_DIR}" -P "${PROJECT_SOURCE_DIR}/tools/tablegen/check_control.cmake")
+    # The feedback delay's equal-power mix: committed rows a Python generator fits in mpmath
+    # (tools/reference/make_feedback_delay_rows.py), carried into the header and printed exactly.
+    add_executable(catenae_tablegen_feedback_delay "${PROJECT_SOURCE_DIR}/tools/tablegen/feedback_delay_tables.cpp")
+    target_link_libraries(catenae_tablegen_feedback_delay PRIVATE catenae_test_warnings catenae_contraction)
+    add_test(NAME tablegen.FeedbackDelayTablesAreTheGeneratorsOutput
+             COMMAND "${CMAKE_COMMAND}" -DGENERATOR=$<TARGET_FILE:catenae_tablegen_feedback_delay>
+                     "-DCOMMITTED=${PROJECT_SOURCE_DIR}/include/catenae/detail/feedback_delay_tables.h"
+                     "-DWORK=${CMAKE_CURRENT_BINARY_DIR}"
+                     -P "${PROJECT_SOURCE_DIR}/tools/tablegen/check_feedback_delay.cmake")
 endif()
 
 # What must not compile (tests/compile_fail) and what must and must not link (tests/link).

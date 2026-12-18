@@ -94,7 +94,7 @@ jobs:
       - name: The umbrella header includes every public header
         if: ${{ !cancelled() }}
         run: python3 scripts/check_umbrella.py
-      - name: The examples, the guide, the bench and the trial use the public surface alone
+      - name: The examples, the guide and the bench use the public surface alone
         if: ${{ !cancelled() }}
         run: python3 scripts/check_detail.py
       - name: What holds a transform is in the FFT namespace (CAT-ABI-002)

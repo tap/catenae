@@ -140,11 +140,10 @@ the stages `emit` and `inject` that put a generator in a chain, the contract pag
 (`docs/contracts/generator.md`), and the test signals `tone`, `noise`, `pink_noise` (at a set RMS
 and crest factor, its designer in `src/pink_noise_design.cpp`) and `impulse_train`, in `float` and
 `double`, with the guide's Test signals around `examples/test_signals.cpp`. Its second part is
-`trial/`: one of TapTools' kernels (`delay`; its `svf` went when CS's landed, its `vco` when D62's
-oscillator did) as a throwaway stage on catenae's contracts, built with
-`-DCATENAE_BUILD_TRIAL=ON` (`-L trial`), compared with TapTools' own kernel where
-`-DCATENAE_TRIAL_TAPTOOLS=` names a checkout, the three kernels' findings (T1 to T14) in
-`trial/README.md` for the maintainer to decide. Its third part is done too: the example's chains are
+`trial/`: three of TapTools' kernels as throwaway stages on catenae's contracts, compared with
+TapTools' own; its `svf` went when CS's landed, its `vco` when D62's oscillator did and its `delay`,
+with the directory, when CD's feedback delay did (E22). Its findings, T1 to T14, each decided or
+answered, are `docs/trial.md`, which names `681de78` as the last commit that holds the trial. Its third part is done too: the example's chains are
 constants in `examples/test_signals.h`, the C ABI has a section for them (`capi/test_signals.cpp`:
 the example's four chains, a tone in `float` and `double` and white noise), the notebook
 (`notebooks/test_signals.ipynb`) measures the page's numbers and draws its figure, the clip's tilt,
@@ -535,6 +534,23 @@ bytes through the board's UART under QEMU, its receive interrupt parsing, transl
 and pushing, the main loop draining a buffer at a time without the helper; and the ratchet's five
 producer rows are `bench/icount/midi_main.cpp`'s (`midi_isr_f32`, `midi_isr_two_f32`,
 `midi_translate`, `midi_stamp`, `midi_stamp_behind`).
+Its third part is written too: the helper. `play` (`catenae/play.h`) takes a chain's call as `process`
+takes it, with its `sources` (`sources_of<Queues...>`, any queue whose item has a `stamp` and a
+`what`; `sources<Capacities...>` for MIDI queues) and the counter's reading, publishes the buffer
+to the clock and runs the chain up to each due item's frame, calling the caller's handler between
+the pieces, bit for bit the same calls split by hand; it checks the whole call once at its entry by
+the chain's codes and refuses one longer than the clock's latency with `check::call_above_latency`,
+code 13 (D67's backing took 12 first, so the C ABI's row is the tenth kind); an item whose frame
+has passed is applied where the call stands and counted in `sources::late`; a chain whose
+`input_group` is above 1 does not compile. Its requirements are `requirements/play.sdoc`
+(CAT-PLAY-001 to 008, 008 the Limit at f R behind an integer rate), AOU-010 reworded and AOU-023
+new, and `docs/contracts/queue.md` has its section; its battery is `tests/test_play.cpp` in
+`catenae_tests_midi`, with the compile-fail case `play_input_group_above_one`; `catenae_midi_uart`
+now plays a voice by `play`, its handler logging each packet and opening the gain at a note, every
+packet at frame 0 of the buffer after its stamp's and none late; and the ratchet's six rows are
+`bench/icount/midi_play_main.cpp`'s (`midi_play_process_f32`, `midi_play_none_f32`,
+`midi_play_1_f32`, `midi_play_split_1_f32`, `midi_play_16_f32`, `midi_play_split_16_f32`), their
+baselines Bench run 50158465272's, each `play` row's checksum its split's on every key.
 **CL**, storage the caller supplies (D67, decided on 2026-12-16), answers T5: a *backing*, storage the
 caller supplies for one state, which the state views, bound at the chain's reset by
 `backing<Stage>(values)`, and its first user `delay_line<S, Ch, Read>`, a delay whose time and
@@ -609,6 +625,38 @@ lead's program is `docs/sketches/echo/audit/`), the maintainer made the record's
 (E17 to E23, six as recommended, E21 the maintainer's own), the design and its sketch are revised
 by them (`docs/audits/2026-12-16-echo-design-response.md`), and E24 named the stage. Its three
 pull requests are in CD's row, the stage in `float` and `double` first, with which `trial/` goes.
+Its first part is written: the stage in `float` and `double`. `unit::frames` is the fifth unit and
+`q23_8` a named format (`unit.h`, `sample_format.h`); `catenae/dc_blocker.h` is the default loop
+stage, a zero at DC and a pole at 0.999, its gain 1 at Nyquist; `catenae/feedback_delay.h` is the
+stage, its design `feedback_delay_design<S, Read, Chunk>` made in its own type by the compiled
+designer (`src/feedback_delay_design.cpp`: the glide's two words and the tail's count of repeats),
+its line a backing of `longest_frames` and the read's span, its reads `delay_line`'s weights
+(`detail::delay_float_weights`, factored out with no bit moving), a glide a critically damped
+second-order step on a signed Q32.32 read point, its feedback and mix ramped, the mix an
+equal-power fit whose rows `tools/reference/make_feedback_delay_rows.py` writes in mpmath
+(`tools/tablegen/feedback_delay_rows.h`, CI's `--check`, about four minutes) and
+`tools/tablegen/feedback_delay_tables.cpp` carries into `detail/feedback_delay_tables.h`
+(`tablegen.FeedbackDelayTablesAreTheGeneratorsOutput`); and `feedback_delay_control::frames`, its
+time a control of `unit::frames`. Its battery is an image of its own, `catenae_tests_feedback_delay`
+(`tests/test_dc_blocker.cpp`, `test_feedback_delay.cpp`, `test_feedback_delay_limits.cpp`, over
+`tests/feedback_delay_support.h`, which holds TapTools' delay as a model in `double`, compared within
+1e-5 of the peak in `float` and 1e-11 in `double`), with eleven compile-fail cases
+(`feedback_delay_*`); its requirements are `requirements/dc_blocker.sdoc`, `feedback_delay.sdoc` and
+`feedback_delay_tables.sdoc`; its ratchet rows `bench/icount/feedback_delay_main.cpp`'s, the probe
+set `feedback_delay` with `link_gate.FeedbackDelayImageHasNoSoftwareDouble`, their baselines and
+ceilings Bench run 50179671259's. Its battery found that a `glide_frames` changed mid-glide can
+carry the read point past its range, which reads hold to it
+(CAT-FEEDBACK-DELAY-008); the design's 4.3 says so of a fixed glide alone.
+Its second part is written too: the pages. `examples/tape_echo.h` and `.cpp`, a tape-loop echo whose time a
+host turns as a knob between calls, its repeats darkened by a `svf` low-pass at 3 kHz in its loop, its line two
+seconds at 48 kHz bound at the reset; and beside it a chorus and a flanger, `feedback_delay_control::frames` each,
+an LFO's chain (`emit` of a `tone`, `gain`, `offset`) making the time every frame, the flanger's chunk 8 so that
+its least time is 9 frames. The C ABI has a tenth kind of row, `BK`, a chain that holds a backing and whose stage
+takes a control, `_init` taking each backing and `_process` each control after `written` (CAT-CAPI-010), and its
+section `capi/tape_echo.cpp`, the echo, the chorus and the flanger with their LFOs, and the feedback delay alone,
+made from frames, and controlled in each read. The notebook `notebooks/tape_echo.ipynb` measures the repeats
+through the loop, the mix's power, the glide's path and pitch, a moving read and its fold, and the flanger's comb
+against its formula; the guide's page, A tape-loop echo, follows A line the caller owns.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design
@@ -701,7 +749,7 @@ conversion is the one commit `.git-blame-ignore-revs` lists. The inline namespac
 level alone (`catenae::boundary::gain`), and the FFT back ends are a second inline namespace,
 `CATENAE_BEGIN_FFT_NAMESPACE`, around the transforms and the classes that hold one, where a
 header's `detail` opens it inside `detail` and a trait is specialised after it closes
-(`scripts/check_fft_namespace.py`). And the examples, the guide, the bench and the trial are held
+(`scripts/check_fft_namespace.py`). And the examples, the guide and the bench are held
 to the public surface: no `catenae/detail/` header, no `catenae::detail` name and neither macro
 (`scripts/check_detail.py`); a trait is specialised in plain `namespace catenae`.
 Then two more, the maintainer's choices of 2026-12-03 (PLAN.md 3.3, "One surface for
@@ -772,7 +820,7 @@ tables, and the guide prints the same rows as its Glossary page. A length or a t
 in frames, never in samples; the N frames a transform reads are its *segment*; a *design* is what
 a stage is configured by, a *spec* what a *designer* is asked for; and *profile* has the two
 senses its row tells apart, a format's and a converter's quality tier. A new word gets its row
-in the change that brings it. The examples and the trial are written in the
+in the change that brings it. The examples are written in the
 shortest forms the library has: `catenae/stage.h` alone in a stage's header, a stage found by
 its name or its type, the stage's own `from_spec()`, a container passed where a span is taken, and no
 wrapper or cast the library does not ask for; an example that changes keeps to them. The
@@ -1088,7 +1136,6 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release            # -DCATENAE_CXX_STANDA
 cmake --build build                                       # -DCATENAE_CHECKS=audit,
                                                           # -DCATENAE_FLUSH_TO_ZERO=off
 ctest --test-dir build --output-on-failure                # -L compile_fail, -L '^link$' for those
-                                                          # -DCATENAE_BUILD_TRIAL=ON, -L trial: CG's
 
 python3 waf configure --std=17 --gtest=/path/to/googletest   # waf from waf.io; GoogleTest at
 python3 waf build --alltests                                 # f8d7d77 (v1.14.0); --checks=audit
@@ -1101,7 +1148,7 @@ python3 scripts/check_guards.py                              # D40
 python3 scripts/check_layout.py                              # STYLE.md 2: blank lines, the banner (--fix makes them)
 python3 scripts/check_slots.py                               # CAT-MAILBOX-003, DEV-013
 python3 scripts/check_umbrella.py                            # catenae/catenae.h names every public header
-python3 scripts/check_detail.py                              # no catenae::detail in examples, guide, bench or trial
+python3 scripts/check_detail.py                              # no catenae::detail in examples, guide or bench
 python3 scripts/check_fft_namespace.py                       # CAT-ABI-002: what holds a transform says so
 python3 scripts/check_suppressions.py                        # D31, against docs/deviations.md
 python3 scripts/check_requirements.py                        # the trace: requirements/*.sdoc and the markers
@@ -1118,6 +1165,7 @@ python3 tools/reference/make_iir_vectors.py --check         # the recursive stag
 python3 tools/reference/make_bridge_vectors.py --check      # bridge's scipy reference
 python3 tools/reference/make_iir_thirdband_rows.py --check  # the near-linear third-bands' rows (six minutes)
 python3 tools/reference/make_control_tables.py --check      # the controls' rows (mpmath)
+python3 tools/reference/make_feedback_delay_rows.py --check # the feedback delay's mix (mpmath, four minutes)
 ```
 
 The four bare-metal legs: `-DCMAKE_TOOLCHAIN_FILE=cmake/arm-cortex-m4-mps2.cmake` (with
@@ -1147,23 +1195,25 @@ and run on every CMake leg; waf compiles the controls.
 and, where the table says so, `audit` after it in the same job, the battery, the compile-fail
 cases, the link tests and the header checks each time, CTest four tests at a time (coverage's
 one at a time); the measurements are of the shipping level, `boundary`. What a run builds is its
-kind's (`scripts/ci_scope.py`, the maintainer's choices of 2026-12-10): a pull request runs every
-leg at C++17 and `boundary`, `audit` too on the legs whose row says so, and waf on Linux GCC 13
-alone; a push to main runs every leg at C++17 and both levels, waf on every hosted leg; the
-nightly (12:17 UTC, when main has a commit from the last day) runs GCC, Clang and MSVC at C++20
-and 23, both levels and waf, and nothing else.
+kind's (`scripts/ci_scope.py`, the maintainer's choices of 2026-12-10 and, for the audit level,
+2026-12-18): a pull request runs every leg at C++17 and `boundary`, `audit` too on the five legs
+whose row says "every run", and waf on Linux GCC 13 alone; a push to main runs the same, with waf
+on every hosted leg; the nightly (12:17 UTC, when main has a commit from the last day) runs GCC,
+Clang and MSVC at C++20 and 23, both levels and waf, and its sweep, every other leg at C++17 and
+`audit` alone (macOS and macOS with vDSP with waf too), and builds no notebook, no coverage, and
+nothing on the ASan and UBSan leg or the M55.
 
 | Leg | Compiler | C++ | Build | Levels |
 |---|---|---|---|---|
-| Linux GCC 13, Linux Clang 18 | each | 17; 20 and 23 nightly | CMake and waf (a pull request: waf on GCC alone), Release | both, a pull request too |
-| Windows MSVC | MSVC | 17; 20 and 23 nightly | CMake and waf (a pull request: CMake), Release | both (a pull request: boundary) |
-| macOS AppleClang | AppleClang | 17 | CMake and waf (a pull request: CMake), Release | both (a pull request: boundary) |
-| ASan + UBSan; TSan; RTSan | Clang 18; RTSan Clang 20 (`-DCATENAE_REALTIME_SANITIZER=ON`) | 17 | CMake, RelWithDebInfo | both (a pull request: ASan + UBSan both, TSan and RTSan boundary) |
-| Linux arm64, native and under TSan, a job each | the runner's GCC | 17 | CMake | both (a pull request: boundary) |
-| Cortex-M4 (soft float), M4F, M33, M55, under qemu-system-arm | arm-none-eabi-gcc | 17 | CMake, MinSizeRel (-Os, --gc-sections) | both (a pull request: the M55 both, the others boundary) |
-| The FFT back ends: the M55 with CMSIS-DSP (float, q15, q31 on Helium) and the M33 (q15, q31), under qemu-system-arm; macOS with vDSP (float, double) | arm-none-eabi-gcc; AppleClang | 17 | CMake, MinSizeRel; CMake and waf (a pull request: CMake), Release | both (a pull request: boundary) |
-| Hexagon, under qemu-hexagon | CodeLinaro clang 22 | 17 | CMake, Release | both (a pull request: boundary) |
-| The amalgamation | GCC 13 | 17 | CMake over `catenae.cpp`, and the compiler alone | both (a pull request: boundary) |
+| Linux GCC 13, Linux Clang 18 | each | 17; 20 and 23 nightly | CMake and waf (a pull request: waf on GCC alone), Release | both, every run |
+| Windows MSVC | MSVC | 17; 20 and 23 nightly | CMake and waf (a pull request: CMake), Release | both, every run |
+| macOS AppleClang | AppleClang | 17 | CMake and waf (a pull request: CMake), Release | boundary; audit nightly |
+| ASan + UBSan; TSan; RTSan | Clang 18; RTSan Clang 20 (`-DCATENAE_REALTIME_SANITIZER=ON`) | 17 | CMake, RelWithDebInfo | ASan + UBSan both, every run; TSan and RTSan boundary, audit nightly |
+| Linux arm64, native and under TSan, a job each | the runner's GCC | 17 | CMake | boundary; audit nightly |
+| Cortex-M4 (soft float), M4F, M33, M55, under qemu-system-arm | arm-none-eabi-gcc | 17 | CMake, MinSizeRel (-Os, --gc-sections) | the M55 both, every run; the others boundary, audit nightly |
+| The FFT back ends: the M55 with CMSIS-DSP (float, q15, q31 on Helium) and the M33 (q15, q31), under qemu-system-arm; macOS with vDSP (float, double) | arm-none-eabi-gcc; AppleClang | 17 | CMake, MinSizeRel; CMake and waf (a pull request: CMake), Release | boundary; audit nightly |
+| Hexagon, under qemu-hexagon | CodeLinaro clang 22 | 17 | CMake, Release | boundary; audit nightly |
+| The amalgamation | GCC 13 | 17 | CMake over `catenae.cpp`, and the compiler alone | boundary; audit nightly |
 | The notebooks, re-executed in `notebooks/requirements.txt`'s environment, and the scipy reference written again | GCC 13, Python 3.12 | 17 | CMake, Release, the shared target | boundary |
 | Coverage | Clang 18 | 17 | CMake, Release | boundary |
 | The ratchet and the ceilings (`bench.yml`, six keys) | each key's | 17, 20, 23 (counts); 17 (sizes) | Release; MinSizeRel | boundary |
@@ -1178,10 +1228,15 @@ names `push` or `schedule`, a second one on a branch cancelling the first (in al
 workflows). The account runs 20 jobs at once, and from 2026-12-08 to 12-10 its jobs kept 16.9
 runners busy on average: a run on demand at all three standards was some 1,400 runner-minutes, a pull
 request's 930, of which 368 were CTest one test at a time and 125 waf (run 48487242358). D2 is
-checked by the nightly, and by `bench.yml`, whose workloads compile at all three on every run. A
-change that should see every leg at both levels before it merges (a milestone's last pull
-request, a change to the checks or to a leg) runs `ci.yml` on demand with `like: push`, and one
-that should see C++20 and 23 with `like: schedule`.
+checked by the nightly, and by `bench.yml`, whose workloads compile at all three on every run.
+On 2026-12-18 the maintainer kept `audit` on every run on the five legs that had each caught what
+`boundary` does not (a compiler's front end: GCC 13, Clang 18 and MSVC, whose failure alone had
+reached main; the M55's flush-to-zero and 2 MB of code; the checks under the sanitizers) and
+moved the rest to the nightly's sweep, some 320 of a push's 1,090 job-minutes (run
+50136047256). A change that should see every leg at both levels, or C++20 and 23, before it
+merges (a milestone's last pull request, a change to the checks or to a leg) runs `ci.yml` on
+demand with `like: schedule` beside its pull request's own run, and one that should see waf on
+every hosted leg with `like: push`.
 A change to prose alone builds and measures nothing (the maintainer's choice of 2026-12-05): when
 every file a push or a pull request changes is `PLAN.md`, `CLAUDE.md`, `NOTICE.md`, `STYLE.md`,
 under `docs/` or a page of `guide/src/`, `ci.yml`'s first job, `changes`
@@ -1238,15 +1293,18 @@ CTest check failing when the committed figure is not what they draw, and a mailb
 under the thread sanitizer, by a check that passes only on its report); `tests/bare_metal/`
 what only the Cortex-M legs build (a timer interrupt as the mailbox's poster and the
 junction's producer); `docs/fit.md` CF's findings (its skeletons, `fit/`, were removed on
-2026-12-03, C7 and C8 having replaced them); `bench/` the harness's workloads
+2026-12-03, C7 and C8 having replaced them) and `docs/trial.md` the trial's (`trial/`, removed
+with CD's first part); `bench/` the harness's workloads
 and records; `cmake/` and `platform/` the targets; `tools/warnings/` the warning sets, read by
 both builds; `tools/tablegen/` the table generators, whose outputs
 `include/catenae/nyquist_tables.h`, `examples/fft_fir_tables.h` and
 `include/catenae/detail/log_domain_tables.h`, `include/catenae/iir_tables.h`,
-`include/catenae/bridge_tables.h` and `include/catenae/detail/control_tables.h` are and CTest checks
+`include/catenae/bridge_tables.h`, `include/catenae/detail/control_tables.h` and
+`include/catenae/detail/feedback_delay_tables.h` are and CTest checks
 (`tablegen.TablesAreTheGeneratorsOutput`, `tablegen.FftFirTablesAreTheGeneratorsOutput`,
 `tablegen.LogDomainTablesAreTheGeneratorsOutput`, `tablegen.IirTablesAreTheGeneratorsOutput`,
-`tablegen.BridgeTablesAreTheGeneratorsOutput`, `tablegen.ControlTablesAreTheGeneratorsOutput`; the
+`tablegen.BridgeTablesAreTheGeneratorsOutput`, `tablegen.ControlTablesAreTheGeneratorsOutput`,
+`tablegen.FeedbackDelayTablesAreTheGeneratorsOutput`; the
 asynchronous converter's banks, `src/async_bank_*.cpp`, `tablegen.AsyncBanksAreTheGeneratorsOutput`);
 `tools/reference/` the generators of the converters' scipy references; `scripts/` the checks and the harness; `guide/` the mdBook source (`guide/print/` its print edition) and
 `docs/Doxyfile` the reference's, over the headers and `docs/contracts/` (the stage, chain,

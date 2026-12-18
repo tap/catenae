@@ -19,12 +19,12 @@ TITLE: The statuses
 KIND: Promise
 WHEN: A call of the C ABI returns a status.
 THEN: >>>
-``CATENAE_C_OK`` is 0, statuses 1 to 4 are ``catenae::status``'s values, and 5 to 12 are the C
+``CATENAE_C_OK`` is 0, statuses 1 to 4 are ``catenae::status``'s values, and 5 to 13 are the C
 ABI's own: 1 ``CATENAE_C_INVALID_ARGUMENT``, 2 ``CATENAE_C_OUT_OF_RANGE``, 3
 ``CATENAE_C_UNSUPPORTED``, 4 ``CATENAE_C_WRONG_SIZE``, 5 ``CATENAE_C_MISALIGNED``, 6
 ``CATENAE_C_NOT_WHOLE_FRAMES``, 7 ``CATENAE_C_OUTPUT_TOO_SMALL``, 8 ``CATENAE_C_NULL``, 9
-``CATENAE_C_TOO_LONG``, 10 ``CATENAE_C_CONTROL_LENGTH``, 11 ``CATENAE_C_KEY_LENGTH`` and 12
-``CATENAE_C_BACKING_LENGTH``.
+``CATENAE_C_TOO_LONG``, 10 ``CATENAE_C_CONTROL_LENGTH``, 11 ``CATENAE_C_KEY_LENGTH``, 12
+``CATENAE_C_BACKING_LENGTH`` and 13 ``CATENAE_C_CALL_ABOVE_LATENCY``.
 <<<
 
 [REQUIREMENT]
@@ -132,4 +132,27 @@ count, whose count is the call's frames or the call returns ``CATENAE_C_CONTROL_
 RATIONALE: >>>
 A feedback delay's line is the caller's and its time can be a control, so one entry needs both,
 each checked as the entry that has it alone checks it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CAPI-011
+TITLE: A chain played from a MIDI queue
+KIND: Promise
+WHEN: An entry whose chain is played from a MIDI queue is initialised, fed or called.
+THEN: >>>
+``_init`` takes the frame clock's spec after the state, its ticks' numerator and denominator and
+its latency in frames, and returns the status ``frame_clock_design::from_spec`` gives a spec it
+refuses. ``_feed`` parses MIDI 1.0's bytes, translates each packet into the MIDI 2.0 protocol,
+stamps it at the counter's reading given and pushes it; ``_push`` does the same with a packet of
+four words. ``_process`` is ``play``: after ``written`` it takes the counter's reading, the handler
+and its user pointer, then each control as a controlled entry's, and calls the handler with each
+due packet's words at the frame of the call where the chain stands, the C++ chain played from a
+queue of its own bit for bit; a null handler is ``CATENAE_C_NULL`` and a call longer than the
+clock's latency ``CATENAE_C_CALL_ABOVE_LATENCY``. ``_dropped`` and ``_late`` read the packets the
+queue had no room for and those applied after their frame had passed.
+<<<
+RATIONALE: >>>
+A notebook plays a voice from a phrase as a host would, its producer and its audio side on one
+thread in turn, so the clock, the queue and the parser are held beside the chain's state, and the
+handler sets the configuration's parameters through the section's setters.
 <<<

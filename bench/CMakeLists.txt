@@ -611,6 +611,10 @@ catenae_add_probe(oscillator probe/oscillator_probe.cpp)
 # D65's, the key: examples/ring_modulator.h's chains, the key delayed and the input band-limited
 # and multiplied by it, a stage of the reader's own, in float, its low-pass the example's table.
 catenae_add_probe(key probe/key_probe.cpp)
+# D69's: examples/midi_voice.h's voice played from a queue by `play`, its handler setting the level
+# and the pitch and writing the controls, and the producer's byte parsed, translated, stamped and
+# pushed, in float, every design a constant.
+catenae_add_probe(midi probe/midi_probe.cpp)
 # D67's: a stereo Hermite delay line, its line a backing in static storage, its design made at run
 # time in float and faded to. Its reset checks the backing's length at the boundary, so it links the
 # handler.
@@ -620,7 +624,7 @@ target_link_libraries(catenae_stack_delay_line PRIVATE catenae::trap_handler)
 catenae_add_probe(feedback_delay probe/feedback_delay_probe.cpp)
 target_link_libraries(catenae_probe_feedback_delay PRIVATE catenae::trap_handler)
 target_link_libraries(catenae_stack_feedback_delay PRIVATE catenae::trap_handler)
-foreach(_probe IN ITEMS rational iir bridge iir_thirdband svf_float_designer svf svf_control key)
+foreach(_probe IN ITEMS rational iir bridge iir_thirdband svf_float_designer svf svf_control key midi)
     target_include_directories(catenae_probe_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
     target_include_directories(catenae_stack_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
     target_link_libraries(catenae_probe_${_probe} PRIVATE catenae::trap_handler) # as the workloads above
@@ -742,6 +746,9 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
     add_test(NAME link_gate.KeyImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_key>)
+    add_test(NAME link_gate.MidiImageHasNoSoftwareDouble
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
+                     $<TARGET_FILE:catenae_probe_midi>)
     add_test(NAME link_gate.DelayLineImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_delay_line>)

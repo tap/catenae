@@ -63,6 +63,39 @@
  * For a chain that holds a backing and whose stage takes a control (D68), those six, its init
  * a backed chain's and its process a controlled chain's.
  *
+ * For a chain played from a MIDI queue `name` (D69), whose state holds the frame clock, the queue,
+ * the parser's and the translation's states and the late count beside the chain's, the same
+ * five, its init and process these, and four more:
+ *
+ *   catenae_c_<name>_init(configuration, size, state, size, ticks_numerator, ticks_denominator,
+ *                         latency_frames)
+ *                                                   reset, the queue emptied and the frame clock
+ *                                                   made from its spec, or its from_spec() status
+ *   catenae_c_<name>_process(configuration, size, state, size, workspace, size,
+ *                            in, in_values, out, out_values, written, ticks, handler, user,
+ *                            control, control_values...)
+ *                                                   `play` on the audio thread: the buffer
+ *                                                   published at the counter's reading `ticks`,
+ *                                                   the chain run up to each due packet's frame
+ *                                                   and handler(user, words, frame) called there;
+ *                                                   a call longer than the clock's latency is
+ *                                                   CATENAE_C_CALL_ABOVE_LATENCY
+ *   catenae_c_<name>_feed(configuration, size, state, size, bytes, count, ticks)
+ *                                                   the producer's: MIDI 1.0's bytes parsed,
+ *                                                   translated into the MIDI 2.0 protocol, each
+ *                                                   packet stamped at `ticks` and pushed
+ *   catenae_c_<name>_push(configuration, size, state, size, words, ticks)
+ *                                                   the producer's: a packet translated where it is
+ *                                                   MIDI 1.0's channel voice, stamped and pushed
+ *   catenae_c_<name>_dropped(state, size, count)    the packets the queue had no room for
+ *   catenae_c_<name>_late(state, size, count)       the packets applied after their frame, read on
+ *                                                   the audio thread
+ *
+ * The handler runs on the audio thread inside process. It may set a design through the
+ * section's own setters, its user pointer giving it the configuration, and write a control's
+ * values from its frame on; it does not call _feed, _push or this row's _process, and does
+ * nothing else that waits. One thread is the producer of _feed and _push.
+ *
  * For a junction `name`, run by push on one thread and pull on another (D19):
  *
  *   catenae_c_<name>_layout, _configuration_copy, _init as above, and
@@ -114,19 +147,25 @@ extern "C" {
 /* What a call returns. The first four are catenae::status's (catenae/expected.h): a from_spec() that
  * cannot meet its arguments returns its own reason. */
 typedef int catenae_c_status;
-#define CATENAE_C_OK 0               /* done */
-#define CATENAE_C_INVALID_ARGUMENT 1 /* from_spec(): an argument no design can be made from */
-#define CATENAE_C_OUT_OF_RANGE 2     /* from_spec(): an argument outside the range the design supports */
-#define CATENAE_C_UNSUPPORTED 3      /* from_spec(): a combination the build or the format does not provide */
-#define CATENAE_C_WRONG_SIZE 4       /* a size is not the entry's on this target and build */
-#define CATENAE_C_MISALIGNED 5       /* storage is not aligned as the entry needs */
-#define CATENAE_C_NOT_WHOLE_FRAMES 6 /* values that are not a whole number of frames */
-#define CATENAE_C_OUTPUT_TOO_SMALL 7 /* the output cannot hold what the call writes */
-#define CATENAE_C_NULL 8             /* a pointer is null where values or storage are needed */
-#define CATENAE_C_TOO_LONG 9         /* a push or pull longer than the junction takes */
-#define CATENAE_C_CONTROL_LENGTH 10  /* a control whose count is not the call's frames */
-#define CATENAE_C_KEY_LENGTH 11      /* a key whose count is not the call's frames times its values a frame */
-#define CATENAE_C_BACKING_LENGTH 12  /* a backing shorter than its configuration's backing size */
+#define CATENAE_C_OK 0                  /* done */
+#define CATENAE_C_INVALID_ARGUMENT 1    /* from_spec(): an argument no design can be made from */
+#define CATENAE_C_OUT_OF_RANGE 2        /* from_spec(): an argument outside the range the design supports */
+#define CATENAE_C_UNSUPPORTED 3         /* from_spec(): a combination the build or the format does not provide */
+#define CATENAE_C_WRONG_SIZE 4          /* a size is not the entry's on this target and build */
+#define CATENAE_C_MISALIGNED 5          /* storage is not aligned as the entry needs */
+#define CATENAE_C_NOT_WHOLE_FRAMES 6    /* values that are not a whole number of frames */
+#define CATENAE_C_OUTPUT_TOO_SMALL 7    /* the output cannot hold what the call writes */
+#define CATENAE_C_NULL 8                /* a pointer is null where values or storage are needed */
+#define CATENAE_C_TOO_LONG 9            /* a push or pull longer than the junction takes */
+#define CATENAE_C_CONTROL_LENGTH 10     /* a control whose count is not the call's frames */
+#define CATENAE_C_KEY_LENGTH 11         /* a key whose count is not the call's frames times its values a frame */
+#define CATENAE_C_BACKING_LENGTH 12     /* a backing shorter than its configuration's backing size */
+#define CATENAE_C_CALL_ABOVE_LATENCY 13 /* a played call longer than its frame clock's latency */
+
+/* What a played chain's process calls at each packet due in the call: its user pointer, the
+ * packet's four words, the first first, and the frame of the call it falls on. */
+typedef void (*catenae_c_handler)(void* user, const uint32_t words[4], size_t frame);
+
 
 /* An entry's sizes and alignments on this target: a chain's workspace, a junction's report. */
 typedef struct catenae_c_layout {
@@ -211,9 +250,16 @@ typedef struct catenae_c_design_layout {
                                                wcap, walign, share, backings, backing_args, controls, control_args)    \
     CATENAE_C_CHAIN_CAPACITIES(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign, wcap, walign,     \
                                share)
+#define CATENAE_C_PLAYED_CAPACITIES(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign, wcap,        \
+                                    walign, share, capacity, controls, control_args)                                   \
+    CATENAE_C_CHAIN_CAPACITIES(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign, wcap, walign,     \
+                               share)                                                                                  \
+    enum { catenae_c_##name##_queue_capacity = capacity };
 CATENAE_C_MANIFEST(CATENAE_C_CHAIN_CAPACITIES, CATENAE_C_JUNCTION_CAPACITIES, CATENAE_C_SKIP,
                    CATENAE_C_DESIGN_CAPACITIES, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_CONTROLLED_CAPACITIES,
-                   CATENAE_C_KEYED_CAPACITIES, CATENAE_C_BACKED_CAPACITIES, CATENAE_C_BACKED_CONTROLLED_CAPACITIES)
+                   CATENAE_C_KEYED_CAPACITIES, CATENAE_C_BACKED_CAPACITIES, CATENAE_C_BACKED_CONTROLLED_CAPACITIES,
+                   CATENAE_C_PLAYED_CAPACITIES)
+#undef CATENAE_C_PLAYED_CAPACITIES
 #undef CATENAE_C_BACKED_CONTROLLED_CAPACITIES
 #undef CATENAE_C_BACKED_CAPACITIES
 #undef CATENAE_C_KEYED_CAPACITIES
@@ -300,6 +346,28 @@ CATENAE_C_MANIFEST(CATENAE_C_CHAIN_CAPACITIES, CATENAE_C_JUNCTION_CAPACITIES, CA
         CATENAE_C_UNWRAP controls);                                                                                    \
     CATENAE_C_API catenae_c_status catenae_c_##name##_backing_sizes(                                                   \
         const void* configuration, size_t configuration_size, size_t* sizes, size_t count);
+#define CATENAE_C_DECLARE_PLAYED(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign, wcap, walign,   \
+                                 share, capacity, controls, control_args)                                              \
+    CATENAE_C_API void             catenae_c_##name##_layout(catenae_c_layout* layout);                                \
+    CATENAE_C_API catenae_c_status catenae_c_##name##_configuration_copy(void* dst, size_t dst_size);                  \
+    CATENAE_C_API catenae_c_status catenae_c_##name##_init(const void* configuration, size_t configuration_size,       \
+                                                           void* state, size_t state_size, uint32_t ticks_numerator,   \
+                                                           uint32_t ticks_denominator, uint32_t latency_frames);       \
+    CATENAE_C_API catenae_c_status catenae_c_##name##_outputs_for(const void* configuration,                           \
+                                                                  size_t configuration_size, const void* state,        \
+                                                                  size_t state_size, size_t frames, size_t* outputs);  \
+    CATENAE_C_API catenae_c_status catenae_c_##name##_process(                                                         \
+        const void* configuration, size_t configuration_size, void* state, size_t state_size, void* workspace,         \
+        size_t workspace_size, const in_type* in, size_t in_values, out_type* out, size_t out_values, size_t* written, \
+        uint32_t ticks, catenae_c_handler handler, void* user, CATENAE_C_UNWRAP controls);                             \
+    CATENAE_C_API catenae_c_status catenae_c_##name##_feed(const void* configuration, size_t configuration_size,       \
+                                                           void* state, size_t state_size, const uint8_t* bytes,       \
+                                                           size_t count, uint32_t ticks);                              \
+    CATENAE_C_API catenae_c_status catenae_c_##name##_push(const void* configuration, size_t configuration_size,       \
+                                                           void* state, size_t state_size, const uint32_t words[4],    \
+                                                           uint32_t ticks);                                            \
+    CATENAE_C_API catenae_c_status catenae_c_##name##_dropped(void* state, size_t state_size, uint32_t* count);        \
+    CATENAE_C_API catenae_c_status catenae_c_##name##_late(void* state, size_t state_size, uint32_t* count);
 #define CATENAE_C_DECLARE_JUNCTION(name, value_type, vpf, ccap, calign, scap, salign, rcap, ralign)                    \
     CATENAE_C_API void             catenae_c_##name##_layout(catenae_c_layout* layout);                                \
     CATENAE_C_API catenae_c_status catenae_c_##name##_configuration_copy(void* dst, size_t dst_size);                  \
@@ -332,7 +400,8 @@ CATENAE_C_MANIFEST(CATENAE_C_CHAIN_CAPACITIES, CATENAE_C_JUNCTION_CAPACITIES, CA
 CATENAE_C_MANIFEST(CATENAE_C_DECLARE_CHAIN, CATENAE_C_DECLARE_JUNCTION, CATENAE_C_DECLARE_MAKER,
                    CATENAE_C_DECLARE_DESIGN, CATENAE_C_DECLARE_SETTER, CATENAE_C_DECLARE_READER,
                    CATENAE_C_DECLARE_CONTROLLED, CATENAE_C_DECLARE_KEYED, CATENAE_C_DECLARE_BACKED,
-                   CATENAE_C_DECLARE_BACKED_CONTROLLED)
+                   CATENAE_C_DECLARE_BACKED_CONTROLLED, CATENAE_C_DECLARE_PLAYED)
+#undef CATENAE_C_DECLARE_PLAYED
 #undef CATENAE_C_DECLARE_BACKED_CONTROLLED
 #undef CATENAE_C_DECLARE_BACKED
 #undef CATENAE_C_DECLARE_KEYED
@@ -358,7 +427,9 @@ CATENAE_C_MANIFEST(CATENAE_C_DECLARE_CHAIN, CATENAE_C_DECLARE_JUNCTION, CATENAE_
  *         (<key and control declarations>)
  *   backed <name> <in type> <in values a frame> <out type> <out values a frame> (<backing declarations>)
  *   backed_controlled <name> <in type> <in values a frame> <out type> <out values a frame>
- *         (<backing declarations>) (<control declarations>) */
+ *         (<backing declarations>) (<control declarations>)
+ *   played <name> <in type> <in values a frame> <out type> <out values a frame> <queue capacity>
+ *         (<control declarations>) */
 CATENAE_C_API const char* catenae_c_manifest(void);
 /* This build: its version and configuration (its check level and FFT back ends), and whether
  * it was built for hosts that flush subnormal results to zero, as "catenae 0.0.0 boundary_own_own_own_own ftz=1". */

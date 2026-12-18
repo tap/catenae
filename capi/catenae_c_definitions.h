@@ -17,6 +17,10 @@
 //   static void <reader>(const type&, const catenae::state_of<type>&, value*) noexcept;  (R rows)
 //   static std::size_t call(const type&, catenae::state_of<type>&, catenae::workspace_of<type>&,
 //       in span, out span, control, control_values...) noexcept;                       (K rows)
+//   template <typename Sources, typename Handle>
+//   static std::size_t play(const type&, catenae::state_of<type>&, catenae::workspace_of<type>&,
+//       in span, out span, Sources&, ticks, const Handle&, control, control_values...) noexcept;
+//                                                                                        (Q rows)
 //
 // A K row's call gives each control, its values already checked, to the stage it drives with its
 // unit, as control<Stage, Unit>(values); its count is the call's frames.
@@ -35,6 +39,9 @@
 
 #include "catenae/chain.h"
 #include "catenae/expected.h"
+#include "catenae/frame_clock.h"
+#include "catenae/midi.h"
+#include "catenae/play.h"
 #include "catenae/span.h"
 #include "catenae_c.h"
 
@@ -609,6 +616,242 @@ namespace catenae_c_detail {
         return r;
     }
 
+    // Chains played from a MIDI queue.
+
+    /// A played row's state: the chain's, and beside it the frame clock's design and state, the
+    /// queue, the parser's and the translation's states, and the packets applied late.
+    template <typename T, std::size_t Capacity>
+    struct played_state {
+        catenae::state_of<T>                          chain;       ///< the chain's
+        catenae::frame_clock_design                   clock;       ///< the frame clock's design, made at init
+        catenae::frame_clock_state                    clock_state; ///< the clock's shared words
+        typename catenae::midi_queue<Capacity>::state queue;       ///< the queue's
+        catenae::byte_parser_state                    parser;      ///< the producer's parser's
+        catenae::translator_state                     translator;  ///< the producer's translation's
+        std::uint32_t                                 late;        ///< packets applied after their frame
+    };
+
+    template <typename E, std::size_t Capacity>
+    using played_state_of = played_state<typename E::type, Capacity>;
+
+    template <typename E, std::size_t Capacity>
+    void played_layout(catenae_c_layout* layout) noexcept {
+        using T = typename E::type;
+        using S = played_state_of<E, Capacity>;
+        if (layout != nullptr) {
+            *layout = catenae_c_layout{sizeof(T),
+                                       alignof(T),
+                                       sizeof(S),
+                                       alignof(S),
+                                       sizeof(catenae::workspace_of<T>),
+                                       alignof(catenae::workspace_of<T>),
+                                       0,
+                                       0};
+        }
+    }
+
+    /// The configuration and a played state, checked.
+    template <typename E, std::size_t Capacity>
+    catenae_c_status played_storage(const void* configuration_p, std::size_t configuration_size, void* state_p,
+                                    std::size_t state_size, const typename E::type*& c,
+                                    played_state_of<E, Capacity>*& st) noexcept {
+        catenae_c_status r = configuration(configuration_p, configuration_size, c);
+        if (r == CATENAE_C_OK) {
+            r = storage(state_p, state_size, st);
+        }
+        return r;
+    }
+
+    /// Reset: the chain's state, the queue emptied, and the frame clock made from its spec, or the
+    /// spec's from_spec() status.
+    template <typename E, std::size_t Capacity>
+    catenae_c_status played_init(const void* configuration_p, std::size_t configuration_size, void* state_p,
+                                 std::size_t state_size, std::uint32_t ticks_numerator, std::uint32_t ticks_denominator,
+                                 std::uint32_t latency_frames) noexcept {
+        const typename E::type*       c  = nullptr;
+        played_state_of<E, Capacity>* st = nullptr;
+        const catenae_c_status        r =
+            played_storage<E, Capacity>(configuration_p, configuration_size, state_p, state_size, c, st);
+        if (r != CATENAE_C_OK) {
+            return r;
+        }
+        const auto clock = catenae::frame_clock_design::from_spec(
+            catenae::frame_clock_spec{ticks_numerator, ticks_denominator, latency_frames});
+        if (!clock) {
+            return static_cast<catenae_c_status>(clock.error());
+        }
+        c->reset(st->chain);
+        st->clock       = *clock;
+        st->clock_state = catenae::frame_clock_state{};
+        st->queue       = typename catenae::midi_queue<Capacity>::state{};
+        st->parser      = catenae::byte_parser_state{};
+        st->translator  = catenae::translator_state{};
+        st->late        = 0u;
+        return CATENAE_C_OK;
+    }
+
+    template <typename E, std::size_t Capacity>
+    catenae_c_status played_outputs_for(const void* configuration_p, std::size_t configuration_size,
+                                        const void* state_p, std::size_t state_size, std::size_t frames,
+                                        std::size_t* outputs) noexcept {
+        using T                                = typename E::type;
+        const T*                            c  = nullptr;
+        const played_state_of<E, Capacity>* st = nullptr;
+        catenae_c_status                    r  = configuration(configuration_p, configuration_size, c);
+        if (r == CATENAE_C_OK) {
+            r = storage(state_p, state_size, st);
+        }
+        if (r == CATENAE_C_OK && outputs == nullptr) {
+            r = CATENAE_C_NULL;
+        }
+        if (r == CATENAE_C_OK) {
+            *outputs = c->outputs_for(st->chain, frames);
+        }
+        return r;
+    }
+
+    /// `play`: process's checks, then each control's, then a call longer than the clock's latency
+    /// refused, then the entry's call with the handler.
+    template <typename E, std::size_t Capacity, typename... Controls>
+    catenae_c_status played_process(const void* configuration_p, std::size_t configuration_size, void* state_p,
+                                    std::size_t state_size, void* workspace_p, std::size_t workspace_size,
+                                    const void* in, std::size_t in_values, void* out, std::size_t out_values,
+                                    std::size_t* written, std::uint32_t ticks, catenae_c_handler handler, void* user,
+                                    const Controls&... controls) noexcept {
+        using T                              = typename E::type;
+        using in_value                       = typename T::input_port::value_type;
+        using out_value                      = typename T::output_port::value_type;
+        constexpr std::size_t         in_ch  = T::input_port::values_per_frame;
+        constexpr std::size_t         out_ch = T::output_port::values_per_frame;
+        const T*                      c      = nullptr;
+        played_state_of<E, Capacity>* st     = nullptr;
+        catenae::workspace_of<T>*     ws     = nullptr;
+        catenae_c_status              r =
+            played_storage<E, Capacity>(configuration_p, configuration_size, state_p, state_size, c, st);
+        if (r == CATENAE_C_OK) {
+            r = storage(workspace_p, workspace_size, ws);
+        }
+        if (r != CATENAE_C_OK) {
+            return r;
+        }
+        if ((in == nullptr && in_values != 0) || (out == nullptr && out_values != 0) || written == nullptr
+            || handler == nullptr) {
+            return CATENAE_C_NULL;
+        }
+        if (in_values % in_ch != 0) {
+            return CATENAE_C_NOT_WHOLE_FRAMES;
+        }
+        const std::size_t frames = in_values / in_ch;
+        r                        = controls_checked(frames, controls...);
+        if (r != CATENAE_C_OK) {
+            return r;
+        }
+        if (out_values / out_ch < c->outputs_for(st->chain, frames)) {
+            return CATENAE_C_OUTPUT_TOO_SMALL;
+        }
+        if (frames > st->clock.latency_frames) {
+            return CATENAE_C_CALL_ABOVE_LATENCY;
+        }
+        const catenae::frame_clock          clock{st->clock};
+        catenae::sources<Capacity>          src{&clock, &st->clock_state, {&st->queue}, 0u};
+        const catenae::span<const in_value> in_view(static_cast<const in_value*>(in), in_values);
+        const catenae::span<out_value>      out_view(static_cast<out_value*>(out), out_values);
+        const auto                          handle = [handler, user](const catenae::packet& p, std::size_t frame) {
+            handler(user, p.words.data(), frame);
+        };
+        *written = E::play(*c, st->chain, *ws, in_view, out_view, src, ticks, handle, controls...) * out_ch;
+        st->late += src.late;
+        return CATENAE_C_OK;
+    }
+
+    /// One packet translated where it is MIDI 1.0's channel voice, stamped at `ticks` and pushed; a
+    /// packet the queue has no room for is dropped and counted.
+    template <std::size_t Capacity, typename S>
+    void stamp_and_push(S& st, const catenae::packet& p, std::uint32_t ticks) noexcept {
+        const catenae::frame_clock clock{st.clock};
+        catenae::translator{}.feed(st.translator, p, [&st, &clock, ticks](const catenae::packet& q) {
+            static_cast<void>(catenae::midi_queue<Capacity>{}.push(
+                st.queue, catenae::stamped{q, clock.stamp(st.clock_state, ticks)}));
+        });
+    }
+
+    /// The producer's: each byte parsed, each packet translated, stamped at `ticks` and pushed.
+    template <typename E, std::size_t Capacity>
+    catenae_c_status played_feed(const void* configuration_p, std::size_t configuration_size, void* state_p,
+                                 std::size_t state_size, const std::uint8_t* bytes, std::size_t count,
+                                 std::uint32_t ticks) noexcept {
+        const typename E::type*       c  = nullptr;
+        played_state_of<E, Capacity>* st = nullptr;
+        const catenae_c_status        r =
+            played_storage<E, Capacity>(configuration_p, configuration_size, state_p, state_size, c, st);
+        if (r != CATENAE_C_OK) {
+            return r;
+        }
+        if (bytes == nullptr && count != 0) {
+            return CATENAE_C_NULL;
+        }
+        for (std::size_t i = 0; i < count; ++i) {
+            catenae::byte_parser{}.feed(st->parser, bytes[i], [st, ticks](const catenae::packet& p) {
+                stamp_and_push<Capacity>(*st, p, ticks);
+            });
+        }
+        return CATENAE_C_OK;
+    }
+
+    /// The producer's: a packet's four words, translated, stamped at `ticks` and pushed.
+    template <typename E, std::size_t Capacity>
+    catenae_c_status played_push(const void* configuration_p, std::size_t configuration_size, void* state_p,
+                                 std::size_t state_size, const std::uint32_t* words, std::uint32_t ticks) noexcept {
+        const typename E::type*       c  = nullptr;
+        played_state_of<E, Capacity>* st = nullptr;
+        const catenae_c_status        r =
+            played_storage<E, Capacity>(configuration_p, configuration_size, state_p, state_size, c, st);
+        if (r != CATENAE_C_OK) {
+            return r;
+        }
+        if (words == nullptr) {
+            return CATENAE_C_NULL;
+        }
+        stamp_and_push<Capacity>(*st, catenae::packet{{words[0], words[1], words[2], words[3]}}, ticks);
+        return CATENAE_C_OK;
+    }
+
+    /// The queue's count of packets dropped, or of packets applied late.
+    template <typename E, std::size_t Capacity, bool Late>
+    catenae_c_status played_count(void* state_p, std::size_t state_size, std::uint32_t* count) noexcept {
+        played_state_of<E, Capacity>* st = nullptr;
+        const catenae_c_status        r  = storage(state_p, state_size, st);
+        if (r != CATENAE_C_OK) {
+            return r;
+        }
+        if (count == nullptr) {
+            return CATENAE_C_NULL;
+        }
+        *count = Late ? st->late : catenae::midi_queue<Capacity>{}.dropped(st->queue);
+        return CATENAE_C_OK;
+    }
+
+    /// Whether a played entry's types and sizes are its manifest row's.
+    template <typename E, typename In, std::size_t InValues, typename Out, std::size_t OutValues, std::size_t Ccap,
+              std::size_t Calign, std::size_t Scap, std::size_t Salign, std::size_t Wcap, std::size_t Walign,
+              std::size_t Capacity>
+    constexpr bool played_row() noexcept {
+        using T = typename E::type;
+        using S = played_state_of<E, Capacity>;
+        static_assert(std::is_same<c_value_t<typename T::input_port::value_type>, In>::value
+                          && std::is_same<c_value_t<typename T::output_port::value_type>, Out>::value,
+                      "catenae_c: a played chain's types are its manifest row's");
+        static_assert(T::input_port::values_per_frame == InValues && T::output_port::values_per_frame == OutValues,
+                      "catenae_c: a played chain's values a frame are its manifest row's");
+        static_assert(sizeof(T) <= Ccap && alignof(T) <= Calign,
+                      "catenae_c: a configuration fits its manifest capacity and alignment");
+        static_assert(sizeof(S) <= Scap && alignof(S) <= Salign,
+                      "catenae_c: a played state fits its manifest capacity and alignment");
+        static_assert(sizeof(catenae::workspace_of<T>) <= Wcap && alignof(catenae::workspace_of<T>) <= Walign,
+                      "catenae_c: a workspace fits its manifest capacity and alignment");
+        return true;
+    }
+
 } // namespace catenae_c_detail
 
 
@@ -801,6 +1044,60 @@ namespace catenae_c_detail {
                                                                       count);                                          \
     }
 
+/// The functions of one row of a chain played from a MIDI queue: an X row's, its init taking the
+/// frame clock's spec and its process `play`, and the producer's feed and push, the queue's
+/// dropped count and the late count.
+#define CATENAE_C_DEFINE_PLAYED(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign, wcap, walign,    \
+                                share, capacity, controls, control_args)                                               \
+    static_assert(catenae_c_detail::played_row<catenae_c_types::name, in_type, in_vpf, out_type, out_vpf, ccap,        \
+                                               calign, scap, salign, wcap, walign, capacity>(),                        \
+                  #name);                                                                                              \
+    static_assert(std::is_same<catenae::workspace_of<catenae_c_types::name::type>,                                     \
+                               catenae::workspace_of<catenae_c_types::share::type>>::value,                            \
+                  "catenae_c: " #name " shares a workspace only with an entry of its workspace type");                 \
+    void catenae_c_##name##_layout(catenae_c_layout* layout) {                                                         \
+        catenae_c_detail::played_layout<catenae_c_types::name, capacity>(layout);                                      \
+    }                                                                                                                  \
+    catenae_c_status catenae_c_##name##_configuration_copy(void* dst, size_t dst_size) {                               \
+        return catenae_c_detail::configuration_copy<catenae_c_types::name>(dst, dst_size);                             \
+    }                                                                                                                  \
+    catenae_c_status catenae_c_##name##_init(const void* configuration, size_t configuration_size, void* state,        \
+                                             size_t state_size, uint32_t ticks_numerator, uint32_t ticks_denominator,  \
+                                             uint32_t latency_frames) {                                                \
+        return catenae_c_detail::played_init<catenae_c_types::name, capacity>(                                         \
+            configuration, configuration_size, state, state_size, ticks_numerator, ticks_denominator, latency_frames); \
+    }                                                                                                                  \
+    catenae_c_status catenae_c_##name##_outputs_for(const void* configuration, size_t configuration_size,              \
+                                                    const void* state, size_t state_size, size_t frames,               \
+                                                    size_t* outputs) {                                                 \
+        return catenae_c_detail::played_outputs_for<catenae_c_types::name, capacity>(                                  \
+            configuration, configuration_size, state, state_size, frames, outputs);                                    \
+    }                                                                                                                  \
+    catenae_c_status catenae_c_##name##_process(                                                                       \
+        const void* configuration, size_t configuration_size, void* state, size_t state_size, void* workspace,         \
+        size_t workspace_size, const in_type* in, size_t in_values, out_type* out, size_t out_values, size_t* written, \
+        uint32_t ticks, catenae_c_handler handler, void* user, CATENAE_C_UNWRAP controls) {                            \
+        return catenae_c_detail::played_process<catenae_c_types::name, capacity>(                                      \
+            configuration, configuration_size, state, state_size, workspace, workspace_size, in, in_values, out,       \
+            out_values, written, ticks, handler, user, CATENAE_C_UNWRAP control_args);                                 \
+    }                                                                                                                  \
+    catenae_c_status catenae_c_##name##_feed(const void* configuration, size_t configuration_size, void* state,        \
+                                             size_t state_size, const uint8_t* bytes, size_t count, uint32_t ticks) {  \
+        return catenae_c_detail::played_feed<catenae_c_types::name, capacity>(configuration, configuration_size,       \
+                                                                              state, state_size, bytes, count, ticks); \
+    }                                                                                                                  \
+    catenae_c_status catenae_c_##name##_push(const void* configuration, size_t configuration_size, void* state,        \
+                                             size_t state_size, const uint32_t words[4], uint32_t ticks) {             \
+        return catenae_c_detail::played_push<catenae_c_types::name, capacity>(configuration, configuration_size,       \
+                                                                              state, state_size, words, ticks);        \
+    }                                                                                                                  \
+    catenae_c_status catenae_c_##name##_dropped(void* state, size_t state_size, uint32_t* count) {                     \
+        return catenae_c_detail::played_count<catenae_c_types::name, capacity, false>(state, state_size, count);       \
+    }                                                                                                                  \
+    catenae_c_status catenae_c_##name##_late(void* state, size_t state_size, uint32_t* count) {                        \
+        return catenae_c_detail::played_count<catenae_c_types::name, capacity, true>(state, state_size, count);        \
+    }
+
 /// The functions of one junction row, and the checks that its entry is the row's.
 #define CATENAE_C_DEFINE_JUNCTION(name, value_type, vpf, ccap, calign, scap, salign, rcap, ralign)                     \
     static_assert(catenae_c_detail::junction_row<catenae_c_types::name, value_type, vpf, ccap, calign, scap, salign,   \
@@ -889,6 +1186,6 @@ namespace catenae_c_detail {
 #define CATENAE_C_DEFINE_SECTION(section)                                                                              \
     section(CATENAE_C_DEFINE_CHAIN, CATENAE_C_DEFINE_JUNCTION, CATENAE_C_DEFINE_MAKER, CATENAE_C_DEFINE_DESIGN,        \
             CATENAE_C_DEFINE_SETTER, CATENAE_C_DEFINE_READER, CATENAE_C_DEFINE_CONTROLLED, CATENAE_C_DEFINE_KEYED,     \
-            CATENAE_C_DEFINE_BACKED, CATENAE_C_DEFINE_BACKED_CONTROLLED)
+            CATENAE_C_DEFINE_BACKED, CATENAE_C_DEFINE_BACKED_CONTROLLED, CATENAE_C_DEFINE_PLAYED)
 
 #endif // CATENAE_CAPI_CATENAE_C_DEFINITIONS_H

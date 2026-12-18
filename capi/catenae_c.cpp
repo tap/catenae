@@ -46,12 +46,15 @@ namespace {
 #define CATENAE_C_DESCRIBE_BACKED_CONTROLLED(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign,     \
                                              wcap, walign, share, backings, backing_args, controls, control_args)      \
     "backed_controlled " #name " " #in_type " " #in_vpf " " #out_type " " #out_vpf " " #backings " " #controls "\n"
+#define CATENAE_C_DESCRIBE_PLAYED(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign, wcap, walign,  \
+                                  share, capacity, controls, control_args)                                             \
+    "played " #name " " #in_type " " #in_vpf " " #out_type " " #out_vpf " " #capacity " " #controls "\n"
 
     /// One line for each row of the manifest.
     constexpr const char* k_manifest = "" CATENAE_C_MANIFEST(
         CATENAE_C_DESCRIBE_CHAIN, CATENAE_C_DESCRIBE_JUNCTION, CATENAE_C_DESCRIBE_MAKER, CATENAE_C_DESCRIBE_DESIGN,
         CATENAE_C_DESCRIBE_SETTER, CATENAE_C_DESCRIBE_READER, CATENAE_C_DESCRIBE_CONTROLLED, CATENAE_C_DESCRIBE_KEYED,
-        CATENAE_C_DESCRIBE_BACKED, CATENAE_C_DESCRIBE_BACKED_CONTROLLED);
+        CATENAE_C_DESCRIBE_BACKED, CATENAE_C_DESCRIBE_BACKED_CONTROLLED, CATENAE_C_DESCRIBE_PLAYED);
 
     constexpr const char* k_build = "catenae " CATENAE_C_STRINGIFY(CATENAE_VERSION_MAJOR) "." CATENAE_C_STRINGIFY(
         CATENAE_VERSION_MINOR) "." CATENAE_C_STRINGIFY(CATENAE_VERSION_PATCH) " " CATENAE_C_STRINGIFY(CATENAE_CONFIGURATION)
@@ -65,19 +68,22 @@ namespace {
 #define CATENAE_C_COUNT_CHAIN(...) +5
 #define CATENAE_C_COUNT_JUNCTION(...) +6
 #define CATENAE_C_COUNT_BACKED(...) +6
+#define CATENAE_C_COUNT_PLAYED(...) +9
 #define CATENAE_C_COUNT_ONE(...) +1
 #define CATENAE_C_COUNT_DESIGN(...) +2
 
-    /// The chains, with controls, a key, a backing, a backing and controls or none of them, and junctions.
-    constexpr std::size_t k_entries = 0 CATENAE_C_MANIFEST(
-        CATENAE_C_COUNT_ENTRY, CATENAE_C_COUNT_ENTRY, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP,
-        CATENAE_C_COUNT_ENTRY, CATENAE_C_COUNT_ENTRY, CATENAE_C_COUNT_ENTRY, CATENAE_C_COUNT_ENTRY);
+    /// The chains, with controls, a key, a backing, a backing and controls, played or none of them, and
+    /// junctions.
+    constexpr std::size_t k_entries =
+        0 CATENAE_C_MANIFEST(CATENAE_C_COUNT_ENTRY, CATENAE_C_COUNT_ENTRY, CATENAE_C_SKIP, CATENAE_C_SKIP,
+                             CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_COUNT_ENTRY, CATENAE_C_COUNT_ENTRY,
+                             CATENAE_C_COUNT_ENTRY, CATENAE_C_COUNT_ENTRY, CATENAE_C_COUNT_ENTRY);
 
     /// Every exported function: each row's, and this file's five.
-    constexpr std::size_t k_functions =
-        5 CATENAE_C_MANIFEST(CATENAE_C_COUNT_CHAIN, CATENAE_C_COUNT_JUNCTION, CATENAE_C_COUNT_ONE,
-                             CATENAE_C_COUNT_DESIGN, CATENAE_C_COUNT_ONE, CATENAE_C_COUNT_ONE, CATENAE_C_COUNT_CHAIN,
-                             CATENAE_C_COUNT_CHAIN, CATENAE_C_COUNT_BACKED, CATENAE_C_COUNT_BACKED);
+    constexpr std::size_t k_functions = 5 CATENAE_C_MANIFEST(
+        CATENAE_C_COUNT_CHAIN, CATENAE_C_COUNT_JUNCTION, CATENAE_C_COUNT_ONE, CATENAE_C_COUNT_DESIGN,
+        CATENAE_C_COUNT_ONE, CATENAE_C_COUNT_ONE, CATENAE_C_COUNT_CHAIN, CATENAE_C_COUNT_CHAIN, CATENAE_C_COUNT_BACKED,
+        CATENAE_C_COUNT_BACKED, CATENAE_C_COUNT_PLAYED);
 
 } // namespace
 

@@ -956,10 +956,11 @@ namespace {
     //
     // @relation(CAT-CAPI-011, scope=function)
     TEST(capi, APlayedCallLongerThanItsClocksLatencyIsAStatus) {
-        entry_memory voice(catenae_c_midi_voice_layout);
-        const auto&  l = voice.l;
-        void*        c = voice.configuration->get();
-        void*        s = voice.state->get();
+        const flushing_as_built flushing;
+        entry_memory            voice(catenae_c_midi_voice_layout);
+        const auto&             l = voice.l;
+        void*                   c = voice.configuration->get();
+        void*                   s = voice.state->get();
         ASSERT_EQ(catenae_c_midi_voice_configuration_copy(c, l.configuration_size), CATENAE_C_OK);
         EXPECT_EQ(catenae_c_midi_voice_init(c, l.configuration_size, s, l.state_size, 1, 0, 64),
                   CATENAE_C_INVALID_ARGUMENT);

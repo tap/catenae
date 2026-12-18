@@ -85,13 +85,41 @@ namespace {
         EXPECT_EQ(ones->numbers().weights[0], sample{1});
         EXPECT_EQ(ones->numbers().weights[1], sample{1});
         EXPECT_EQ(ones->numbers().attack_step, sample{1});
-        // agc_spec{} is made: a gate at 0 dB, both limits 0 and every time instant.
-        const auto nothing = design::from_spec(agc_spec{});
+        // A spec of zeros is made: a gate at 0 dB, both limits 0 and every time instant.
+        const auto nothing = design::from_spec(agc_spec{0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0});
         ASSERT_TRUE(nothing.has_value());
         EXPECT_EQ(nothing->numbers().gate, sample{1});
         EXPECT_EQ(nothing->numbers().max_gain, sample{0});
         EXPECT_EQ(nothing->numbers().min_gain, sample{0});
         EXPECT_EQ(nothing->numbers().mean_step, sample{1});
+    }
+
+    // @relation(CAT-AGC-DESIGN-009, scope=function)
+    TYPED_TEST(agc_design_formats, ASpecHasUsableDefaults) {
+        using design = catenae::agc_design<TypeParam, 2>;
+        constexpr agc_spec d{};
+        constexpr auto     same = [](double a, double b) { return !(a < b) && !(a > b); };
+        static_assert(same(d.target_db, -20.0) && same(d.max_gain_db, 24.0) && same(d.min_gain_db, -12.0)
+                          && same(d.gate_db, -50.0) && same(d.integration_frames, 9600.0) && same(d.gate_frames, 480.0)
+                          && same(d.attack_frames, 12000.0) && same(d.release_frames, 150000.0)
+                          && same(d.reference_db, 0.0) && std::is_aggregate<agc_spec>::value,
+                      "agc_spec: a microphone's leveler at 48 kHz");
+        const auto made = design::from_spec(agc_spec{});
+        const auto by_place =
+            design::from_spec(agc_spec{-20.0, 24.0, -12.0, -50.0, 9600.0, 480.0, 12000.0, 150000.0, 0.0});
+        ASSERT_TRUE(made.has_value());
+        ASSERT_TRUE(by_place.has_value());
+        const auto& n = made->numbers();
+        const auto& m = by_place->numbers();
+        EXPECT_TRUE(same_bits(n.target, m.target) && same_bits(n.gate, m.gate) && same_bits(n.max_gain, m.max_gain)
+                    && same_bits(n.min_gain, m.min_gain) && same_bits(n.mean_step, m.mean_step)
+                    && same_bits(n.gate_step, m.gate_step) && same_bits(n.attack_step, m.attack_step)
+                    && same_bits(n.release_step, m.release_step) && same_bits(n.weights, m.weights));
+        EXPECT_GT(n.max_gain, TypeParam{0}) << "a leveler, whose gain moves";
+        // What the defaults are for: a spec that names only what differs.
+        const auto programme = design::from_spec(agc_spec{}.with_target_db(-23.0).with_reference_db(-0.691));
+        ASSERT_TRUE(programme.has_value());
+        EXPECT_TRUE(same_bits(programme->numbers().mean_step, n.mean_step));
     }
 
     // @relation(CAT-AGC-DESIGN-002, scope=function)

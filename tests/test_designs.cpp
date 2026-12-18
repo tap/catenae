@@ -526,7 +526,7 @@ namespace {
                       "delay_line_spec: 100 ms in one second");
         constexpr catenae::feedback_delay_spec<float> echo{};
         static_assert(echo.frames == 12000 && same(echo.fraction, 0.0f) && echo.longest_frames == 48000
-                          && echo.glide_frames == 0 && same(echo.feedback, 0.5f) && same(echo.mix, 0.5f)
+                          && echo.glide_frames == 0 && same(echo.feedback, 0.8f) && same(echo.mix, 0.5f)
                           && echo.ramp_frames == 0,
                       "feedback_delay_spec: an echo of 250 ms");
         static_assert(catenae::fft_spec{}.length == 1024, "fft_spec");

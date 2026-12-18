@@ -168,7 +168,7 @@ namespace {
         }
         {
             using agc_t     = catenae::agc<float, 2, env>;
-            const auto made = agc_t::from_spec(catenae::agc_spec{}, env{});
+            const auto made = agc_t::from_spec(catenae::agc_spec{0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0}, env{});
             ASSERT_TRUE(made.has_value());
             const auto strip = catenae::chain(*made);
             auto       m     = std::make_unique<catenae::memory_of<decltype(strip)>>();

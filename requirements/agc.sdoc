@@ -919,6 +919,24 @@ coefficient, a step in (0, 2^32].
 <<<
 
 [REQUIREMENT]
+UID: CAT-AGC-DESIGN-009
+TITLE: A spec's defaults
+KIND: Promise
+WHEN: An ``agc_spec`` is written with no member given, or with some of them by name.
+THEN: >>>
+Each member not given has the value the header states, and ``from_spec()`` makes a design from
+the spec with none given in every format. It is a microphone's leveler: toward -20 dB, raised by
+24 dB at most and lowered by 12, its gate at -50 dB, its integration 9,600 frames, its gate's
+envelope 480, its attack 12,000 and its release 150,000, its reference 0. The times are 200 ms,
+10 ms, 250 ms and 3.125 s at a rate of 48 kHz.
+<<<
+RATIONALE: >>>
+A spec then says only what differs, a target and a reference for a programme. Every member was
+zero, a stage that does nothing, until the other specs took defaults that make what their names
+say; a spec of zeros is still written by position.
+<<<
+
+[REQUIREMENT]
 UID: CAT-AGC-066
 TITLE: A weighting takes no control
 KIND: Promise

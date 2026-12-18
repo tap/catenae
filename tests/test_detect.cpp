@@ -571,7 +571,7 @@ namespace {
                       "the same state");
         const bq   hp(*catenae::biquad_design<detected>::from_spec(
             catenae::biquad_spec{catenae::biquad_response::highpass, 200.0 / k_rate, 0.7071, 0.0}));
-        const auto spec = catenae::agc_spec{}.with_gate_frames(480.0).with_integration_frames(2400.0);
+        const auto spec = catenae::agc_spec{0.0, 0.0, 0.0, 0.0, 2400.0, 480.0, 0.0, 0.0, 0.0};
         const auto a    = catenae::agc<sample, 2, bq>::from_spec(spec, hp);
         const auto b    = catenae::agc<sample, 2, detect::input<bq>>::from_spec(spec, hp);
         const auto c    = catenae::agc<sample, 2>::from_spec(spec);

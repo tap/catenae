@@ -32,7 +32,7 @@
 /// | Cost       | `from_spec()`, on the caller's stack, outside the audio path: a few `exp` and `expm1`    |
 /// | Formats    | float, double, q15, q31 and Q4.27                                                        |
 ///
-/// Its requirements, @reqref{CAT-AGC-DESIGN-001} to @reqref{CAT-AGC-DESIGN-008}, are in
+/// Its requirements, @reqref{CAT-AGC-DESIGN-001} to @reqref{CAT-AGC-DESIGN-009}, are in
 /// `requirements/agc.sdoc`.
 //
 // Copyright 2026 Timothy Place
@@ -56,18 +56,19 @@
 CATENAE_BEGIN_NAMESPACE
 
 
-/// What an agc is designed from. `agc_spec{}` is a stage that does nothing: a gate at 0 dB, both
-/// limits 0 and every time instant.
+/// What an agc is designed from. `agc_spec{}` is a microphone's leveler at a rate of 48 kHz: toward
+/// -20 dB, raised by 24 dB at most and lowered by 12, the gain moving at or above -50 dB; the mean
+/// over 200 ms, the gate's envelope over 10 ms, the gain falling in 250 ms and rising in 3.125 s.
 struct agc_spec {
-    double target_db;          ///< the level the output is brought toward, dB re full scale
-    double max_gain_db;        ///< the most it raises, 0 or above
-    double min_gain_db;        ///< the most it lowers, 0 or below
-    double gate_db;            ///< the gain moves only while the level is at or above this
-    double integration_frames; ///< the mean's time constant, frames
-    double gate_frames;        ///< the envelope's time constant, frames
-    double attack_frames;      ///< the gain's time constant when it falls, frames
-    double release_frames;     ///< the gain's time constant when it rises, frames
-    double reference_db;       ///< added to every level: 0, or -0.691 for levels in LUFS
+    double target_db          = -20.0;    ///< the level the output is brought toward, dB re full scale
+    double max_gain_db        = 24.0;     ///< the most it raises, 0 or above
+    double min_gain_db        = -12.0;    ///< the most it lowers, 0 or below
+    double gate_db            = -50.0;    ///< the gain moves only while the level is at or above this
+    double integration_frames = 9600.0;   ///< the mean's time constant, frames
+    double gate_frames        = 480.0;    ///< the envelope's time constant, frames
+    double attack_frames      = 12000.0;  ///< the gain's time constant when it falls, frames
+    double release_frames     = 150000.0; ///< the gain's time constant when it rises, frames
+    double reference_db       = 0.0;      ///< added to every level: 0, or -0.691 for levels in LUFS
 
     /// A copy with this `target_db`.
     constexpr agc_spec with_target_db(double value) const noexcept {

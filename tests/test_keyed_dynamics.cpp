@@ -72,7 +72,7 @@ namespace {
 
     /// A leveler's spec whose gate a programme's bursts pass and whose gain moves within a second.
     agc_spec moving_agc_spec() {
-        return agc_spec{}.with_gate_frames(480.0).with_integration_frames(2400.0);
+        return agc_spec{0.0, 0.0, 0.0, 0.0, 2400.0, 480.0, 0.0, 0.0, 0.0};
     }
 
     /// Each stereo frame's sample of larger magnitude, its sign kept: a mono key with the frame's level.

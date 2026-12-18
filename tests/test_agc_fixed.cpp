@@ -1070,6 +1070,29 @@ namespace {
 
     // ---- The design ----
 
+    // @relation(CAT-AGC-DESIGN-009, scope=function)
+    TYPED_TEST(agc_fixed, ASpecWithNoMemberGivenIsMade) {
+        using design    = catenae::agc_design<TypeParam, 2>;
+        const auto made = design::from_spec(agc_spec{});
+        const auto by_place =
+            design::from_spec(agc_spec{-20.0, 24.0, -12.0, -50.0, 9600.0, 480.0, 12000.0, 150000.0, 0.0});
+        ASSERT_TRUE(made.has_value());
+        ASSERT_TRUE(by_place.has_value());
+        const auto& n = made->numbers();
+        const auto& m = by_place->numbers();
+        EXPECT_EQ(n.target, m.target);
+        EXPECT_EQ(n.gate, m.gate);
+        EXPECT_EQ(n.max_gain, m.max_gain);
+        EXPECT_EQ(n.min_gain, m.min_gain);
+        EXPECT_EQ(n.mean_coefficient, m.mean_coefficient);
+        EXPECT_EQ(n.gate_coefficient, m.gate_coefficient);
+        EXPECT_EQ(n.attack_coefficient, m.attack_coefficient);
+        EXPECT_EQ(n.release_coefficient, m.release_coefficient);
+        EXPECT_EQ(n.weights, m.weights);
+        EXPECT_GT(n.max_gain, 0) << "a leveler, whose gain moves";
+        EXPECT_TRUE((catenae::agc<TypeParam, 2>::from_spec(agc_spec{}).has_value()));
+    }
+
     // @relation(CAT-AGC-DESIGN-006, scope=function)
     TYPED_TEST(agc_fixed, TheNumbersAreTheSpecsRoundedOnce) {
         using sample        = TypeParam;

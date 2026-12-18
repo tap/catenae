@@ -1,4 +1,4 @@
-/// @file detect.h
+/// @file detector.h
 /// @brief Member detection for the traits: whether an expression or a type is well-formed.
 //
 // Copyright 2026 Timothy Place
@@ -7,8 +7,8 @@
 // missing member fails with its own static_assert and never with a cascade of template errors:
 // every query is well-formed whether or not the member exists.
 
-#ifndef CATENAE_DETAIL_DETECT_H
-#define CATENAE_DETAIL_DETECT_H
+#ifndef CATENAE_DETAIL_DETECTOR_H
+#define CATENAE_DETAIL_DETECTOR_H
 
 #include <type_traits>
 
@@ -51,4 +51,4 @@ namespace detail {
 
 CATENAE_END_NAMESPACE
 
-#endif // CATENAE_DETAIL_DETECT_H
+#endif // CATENAE_DETAIL_DETECTOR_H

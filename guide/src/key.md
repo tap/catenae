@@ -205,8 +205,10 @@ chain does not compile.
 **One key to a stage.** A stage declares one `key_port`, in its own sample type and
 interleaved.
 
-The library's own keyed stages are on [Ducking and de-essing](ducking.md). The rules a
-key keeps are on [the control contract's page](api/control_contract.html), and the
-words are in the [glossary](glossary.md).
+The keyed dynamics stages, a compressor that ducks one signal under another and a
+de-esser, are [catedyn](https://github.com/tap/catedyn)'s, a library of its own written
+on catenae. The rules a key keeps are on
+[the control contract's page](api/control_contract.html), and the words are in the
+[glossary](glossary.md).
 
 [Its notebook](https://github.com/tap/catenae/blob/main/notebooks/key.ipynb) measures this page's numbers again, on the shipping code.

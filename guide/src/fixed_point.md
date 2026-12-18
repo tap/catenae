@@ -3,14 +3,14 @@
 # Fixed point
 
 When does fixed point pay, and what does it give up? On a core without a floating-point
-unit it is the only fast arithmetic: about eleven times cheaper than emulated `float` for
-the same channel strip. On a core with one it costs a little more than `float`, and buys
+unit it is the only fast arithmetic: about four times cheaper than emulated `float` for
+the same codec path. On a core with one it costs more than `float`, and buys
 precision in recursions near the unit circle and the same bits on every target. Its
 formats have limits `from_spec()` states: q15 cannot make a 20 Hz high-pass at 48 kHz.
 
 The example is a codec's path: stereo words of 24 bits in, a 20 Hz high-pass against
-rumble, the channel strip of [Dynamics](dynamics.md) (an expander, a compressor and a
-look-ahead limiter), and words of 24 bits out. [What arithmetic
+rumble, a `gain` that trims the level by half, and words of 24 bits out. Beside it, a
+corner written in octaves becomes a frequency. [What arithmetic
 costs](what_arithmetic_costs.md) has the Q formats, which this page takes as read.
 
 ## What you would naturally write
@@ -21,32 +21,30 @@ codec's integers become `float` on the way in and integers on the way out.
 
 If that proved slow, you would convert the filter by hand: design the high-pass in
 `float`, multiply its five coefficients by a power of two, round them to integers, and
-shift each product back down. The dynamics would keep `logf` and `expf`: a level in
-decibels is a logarithm, and an integer's is not obvious.
+shift each product back down. A corner set in octaves would keep `log2f` and `exp2f`:
+an octave is a logarithm, and an integer's is not obvious.
 
 ## What it costs on the target
 
-**Emulated float is slow.** The harness runs the dynamics channel strip in `float` and in
-q31: stereo, 1000 buffers of 64 frames, 128,000 samples. The counts are instructions
+**Emulated float is slow.** The harness runs the codec path in `float` and in
+q31: stereo, 1000 callbacks of 64 frames, 128,000 samples. The counts are instructions
 executed, on Hexagon packets.
 
-| Key | `dynamics` (float) | `dynamics_q31` |
+| Key | `codec_path_f32` | `codec_path_q31` |
 |---|--:|--:|
-| `m4-softfp` | 510,812,898 | 46,920,596 |
-| `m4f` | 41,814,042 | 46,921,607 |
-| `m33` | 41,866,374 | 47,067,406 |
-| `m55` | 28,863,894 | 50,679,011 |
-| [`hexagon`](https://github.com/tap/catenae/actions/runs/47820068078) | 62,317,567 | 25,347,677 |
+| `m4-softfp` | 112,214,666 | 27,790,257 |
+| `m4f` | 15,559,906 | 28,300,267 |
+| `m33` | 15,687,911 | 29,441,273 |
+| `m55` | 14,126,601 | 27,563,276 |
+| `hexagon` | 6,250,135 packets | 7,946,906 packets |
 
-On the M4 without an FPU, `float` costs 10.9 times q31, and on Hexagon 2.5 times: 487
-packets a sample against 198. Where there is an FPU the order turns. On the M33, q31
-costs 1.12 times `float`, 368 instructions a sample against 327, and on the M55, whose
-`logf` and `expf` take the double path in hardware, 1.76 times.
+On the M4 without an FPU, `float` costs 4.04 times q31: 877 instructions a sample
+against 217. Where there is an FPU the order turns. q31 costs 1.82 times `float` on the
+M4F, 1.88 times on the M33, 230 instructions a sample against 123, and 1.95 times on the
+M55. On Hexagon it costs 1.27 times: 62 packets a sample against 49.
 
 Both columns are
-[bench run 46196851470](https://github.com/tap/catenae/actions/runs/46196851470)'s, and
-Hexagon's row, with clang 22.1.8,
-[bench run 47820068078](https://github.com/tap/catenae/actions/runs/47820068078)'s,
+[bench run 50377860390](https://github.com/tap/catenae/actions/runs/50377860390)'s,
 recorded in `bench/README.md`. This reproduces the soft-float M4's row;
 [Measuring](measuring.md) explains the script and the plugin.
 
@@ -73,8 +71,10 @@ and the first filter has thrown some away.
 `from_spec()` returns `out_of_range`, 20 Hz being below q15's lowest frequency. By hand,
 the filter's distance from the design is its author's to measure.
 
-**The bits are the target's.** `logf` and `expf` belong to the runtime, so the `float`
-channel strip's output differs between C libraries, and no constant pins it.
+**The bits are the target's.** In that run the `float` path's words hash to
+`9cc03c65f8484a7b` on the host and the M4 without an FPU, and to `d84ae7ddb7178b9c` on
+the M4F, the M33, the M55 and Hexagon. No one constant pins them. The q31 path's words hash to
+`3bdfb9f845137b45` on every key.
 
 ## What catenae does instead
 
@@ -177,16 +177,26 @@ semitone or an octave) no joint left its word (`AnAdjustmentKeepsEveryJointInIts
 Between unlike filters one can, and the output can stay wrong
 (`BetweenUnlikeFiltersAJointCanLeaveItsWordAndStayWrong`).
 
-### The dynamics need no libm
+### A frequency from octaves needs no libm
 
-In fixed point the compressor, the limiter and the expander work in an integer log
-domain. A level is in bits, not decibels, held as Q7.24, and `log2` and `exp2` are
-polynomials over integers. Nothing calls `logf` or uses the FPU. The designs
-are tables of integers that `from_spec()` wrote:
+A corner in octaves below Nyquist is a level in bits, held as Q7.24, and its frequency
+is 2 to that power. In fixed point both ways are the integer log domain's: `log2` and
+`exp2` are polynomials over integers. Nothing calls `exp2f` or uses the FPU.
+`octaves_to_frequency` in Q7.24 writes a fraction of Nyquist in q31:
 
 ```cpp
-{{#include ../../examples/dynamics_tables.h:q31}}
+{{#include ../../examples/fixed_point.h:octaves}}
 ```
+
+The example takes three corners in hertz to octaves with `log2_q7_24`, and back:
+
+```cpp
+{{#include ../../examples/fixed_point.cpp:corners}}
+```
+
+The stage's card promises 2^o within 16 of q31's last bit. Over 1025 words, every 64th
+of an octave from 16 octaves below Nyquist to 0, the notebook measures 9.9 of that bit
+at worst, 1.3 rms, and 1.42e-05 of the value at worst.
 
 ### The callback, and the same bits everywhere
 
@@ -194,21 +204,25 @@ are tables of integers that `from_spec()` wrote:
 {{#include ../../examples/fixed_point.cpp:callback}}
 ```
 
-The q31 path is integers end to end: unpack, the biquad, the three dynamics
-stages, pack. So its bits do not depend on the target. The example runs half a
-second of a programme through the callback, and checks the words' hash
-against one constant on every CI leg, and against the saturating path's.
+The q31 path is integers end to end: unpack, the biquad, the gain, pack. So its bits
+do not depend on the target. The example runs half a second of a programme through the
+callback, and checks the words' hash against one constant, and against the saturating
+path's.
 
 ```text
 the 20 Hz high-pass in q15: out_of_range
 its arithmetic against a double model of its rows: float -82.6 dBFS rms, q31 -197.5
-the codec path in q31, half a second: checksum efe576c4f7672b97, every target's
-the same path, saturating: checksum efe576c4f7672b97, the same
+the codec path in q31, half a second: checksum ae1c5c0d379258ca, every target's
+the same path, saturating: checksum ae1c5c0d379258ca, the same
+   20 Hz from octaves: 1789570 of q31, +0.3 of its last bit from 2 f / 48000
+ 1000 Hz from octaves: 89478483 of q31, -2.3 of its last bit from 2 f / 48000
+10000 Hz from octaves: 894784851 of q31, -2.3 of its last bit from 2 f / 48000
+the corners' words: checksum 393d01125cb16ec3, every target's
 CATENAE_EXAMPLE_DONE ok=1
 ```
 
-This is the hosted Linux build's output under GCC 13, and the Cortex-M4's without an FPU
-and the Cortex-M33's under QEMU, line for line.
+This is the hosted Linux build's output under GCC 13. The two checksums are constants
+the example checks, and CI runs it on every leg.
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
@@ -218,21 +232,22 @@ build/examples/catenae_example_fixed_point
 
 ### What was given up
 
-- **Speed where there is an FPU.** q31 costs more than `float` on the M33 and the M55,
-  chosen there for its floor or bits, not speed.
+- **Speed where there is an FPU.** q31 costs more than `float` on the M4F, the M33, the
+  M55 and Hexagon, chosen there for its floor or bits, not speed.
 - **q15's low end.** Nothing below 1e-3 of the rate: the 20 Hz high-pass needs q31.
 - **Float's words.** The two paths are two roundings of the same designs: over the
-  example's programme the notebook finds 47,525 of 48,000 words different, by at most
-  1,144 LSB of the 24 bits. A test that pins one path does not pin the other.
+  example's programme the notebook finds 47,510 of 48,000 words different, by at most
+  727 LSB of the 24 bits. A test that pins one path does not pin the other.
 - **A flag.** The format is in every type along the path: changing it edits each stage
   and each table, and the designs are made again.
 
 The cards: [`biquad.h`](api/biquad_8h.html),
 [`ramped_biquad.h`](api/ramped__biquad_8h.html),
 [`biquad_design.h`](api/biquad__design_8h.html),
-[`dynamics_design.h`](api/dynamics__design_8h.html),
+[`octaves_to_frequency.h`](api/octaves__to__frequency_8h.html),
+[`log_domain.h`](api/log__domain_8h.html),
 [`narrow.h`](api/narrow_8h.html) and [`sample_format.h`](api/sample__format_8h.html).
 
 [Its notebook](https://github.com/tap/catenae/blob/main/notebooks/fixed_point.ipynb)
 measures again, on the shipping code, what `from_spec()` refuses, each format's floor at 20 Hz
-and by frequency, and the codec path's bits.
+and by frequency, the codec path's bits, and the octaves' error.

@@ -377,8 +377,8 @@ THEN: >>>
 The read point P, a signed Q32.32 word, and its speed v, an ``int64`` of 32 + sigma bits of
 fraction, sigma = floor(log2 G) - 4, step each frame as P' = P + v, v rounded away from zero to
 P's bits, and v' = v - a(2v + a e), e = P - T, each product of a rounded half up, a the design's
-word; the glide ends, P on T, on the frame where |e| was under 2^-20 frames and |v| under 2^-20
-frames a frame. A G of 0 jumps, a glide running included; a new time set while a glide runs is
+word; the glide ends, P on T, on the frame where e was under 2^-20 frames in magnitude and v under
+2^-20 frames a frame. A G of 0 jumps, a glide running included; a new time set while a glide runs is
 glided to from where P is, at the speed it has.
 <<<
 RATIONALE: >>>
@@ -441,8 +441,8 @@ TITLE: The count of repeats in integers
 KIND: Promise
 WHEN: The designer makes a fixed design of feedback f.
 THEN: >>>
-The count of repeats is never under ceil(log(1e-6 (1 - |f|)) / log |f|), above it by no more than
-3e-9 of it near |f| = 1, 0 for a feedback of 0, and the same for f and -f.
+With m the magnitude of f, the count of repeats is never under ceil(log(1e-6 (1 - m)) / log m),
+above it by no more than 3e-9 of it near m = 1, 0 for a feedback of 0, and the same for f and -f.
 <<<
 
 [REQUIREMENT]

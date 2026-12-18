@@ -296,17 +296,20 @@ def dc_alone():
 # rounded away from zero to Q32.32, as float's does. A glide ends where |e| and |v| are under 2^-20
 # frames. The double stage's glide is the library's: decay 1 - 2a and pull a^2 from exp in double.
 
-K_GLIDE = 6.6384
+# w t, the root of (1 + y) e^(-y) = 0.01, to 30 digits: the float designer's 6.638352067993813 and the
+# integer designer's Q3.61 constant are both this, rounded once. The design's text names it 6.6384.
+W_T = "6.63835206799381226937123940502"
+K_GLIDE = float(W_T)
 END32 = 1 << 12       # 2^-20 frames in Q32.32
 END64 = 1 << 44       # 2^-20 frames in Q32.64
 FASTEST64 = 1 << 95   # 2^31 frames a frame in Q32.64
 
 
 def a_exact(glide):
-    """a = 1 - exp(-6.6384 / G), exactly enough: mpmath at 60 digits."""
+    """a = 1 - exp(-w t / G), exactly enough: mpmath at 60 digits."""
     import mpmath
     mpmath.mp.dps = 60
-    return 1 - mpmath.exp(-mpmath.mpf("6.6384") / glide)
+    return 1 - mpmath.exp(-mpmath.mpf(W_T) / glide)
 
 
 def a_word(glide):
@@ -491,8 +494,8 @@ def glide_scaled():
 
 # --- The glide's word made in integers ---------------------------------------------------------------
 #
-# a = 1 - exp(-x), x = 6.6384 / G, made with no floating point: x' = x / 2^k, k the fewest halvings
-# that put x' under 2^-4, as Q0.64 by one division of a 64-bit constant (6.6384 in Q3.61, so x' is
+# a = 1 - exp(-x), x = w t / G, made with no floating point: x' = x / 2^k, k the fewest halvings
+# that put x' under 2^-4, as Q0.64 by one division of a 64-bit constant (w t in Q3.61, so x' is
 # that over G 2^(k - 3)); b = 1 - exp(-x') by its series x' - x'^2/2 + x'^3/6 - ..., each product
 # the high word of 64 by 64 bits, until a term is 0; then k times b = b (2 - b), which is
 # 1 - (1 - b)^2, so b becomes 1 - exp(-x) with no cancellation. Rounded to m and s as a_word's.
@@ -500,7 +503,7 @@ def glide_scaled():
 def c_q61():
     import mpmath
     mpmath.mp.dps = 60
-    return int(mpmath.floor(mpmath.mpf("6.6384") * 2 ** 61 + mpmath.mpf("0.5")))
+    return int(mpmath.floor(mpmath.mpf(W_T) * 2 ** 61 + mpmath.mpf("0.5")))
 
 
 def mulhi(a, b):

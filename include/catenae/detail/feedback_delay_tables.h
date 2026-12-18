@@ -11,7 +11,9 @@
 /// |----------|------------------------------------------------------------------------------------|
 /// | Float    | `k_mix_quotient_f32`, r of three coefficients, r[0] first                          |
 /// | Double   | `k_mix_quotient_f64`, r of seven                                                   |
+/// | Fixed    | `k_mix_quotient_q31`, r of five in Q0.31, for q15, q31 and Q4.27                   |
 /// | Error    | c within 6.14e-8 of the cosine by `float`'s rows and 6.3e-18 by `double`'s, exactly |
+/// |          | and 1.83e-11 by the fixed rows, before Q1.30's own rounding                        |
 /// | Rows     | `tools/tablegen/feedback_delay_rows.h`, which `make_feedback_delay_rows.py --check` |
 /// |          | holds                                                                              |
 ///
@@ -29,6 +31,7 @@
 #define CATENAE_DETAIL_FEEDBACK_DELAY_TABLES_H
 
 #include <array>
+#include <cstdint>
 
 #include "catenae/namespace.h"
 
@@ -53,6 +56,15 @@ namespace detail {
         -4.647641797683735e-07,  // r[4]
         6.3189289510931737e-09,  // r[5]
         -6.3317790671534067e-11, // r[6]
+    }};
+
+    /// r, r[0] first, in Q0.31, for q15, q31 and Q4.27.
+    inline constexpr std::array<std::int32_t, 5> k_mix_quotient_q31 = {{
+        -501868110, // r[0]
+        42883008,   // r[1]
+        -1920961,   // r[2]
+        53093,      // r[3]
+        -965,       // r[4]
     }};
 
 } // namespace detail

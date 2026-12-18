@@ -799,8 +799,9 @@ Q4.27's Q2.60), each section's sum truncated toward zero and its output rounded 
 saturated. A step to full scale and back, against `double` at R itself (`dc`): q15 within 0.530 of
 the last bit, -105.7 dB rms; q31 and Q4.27 within 130 of it, -157.2 and -133.1 dB, which is R's own
 rounding to Q2.30, 1.6e-10, over the step's 13,809 frames (against `double` with the stored words
-both are within 0.5). Each comes to rest, q15 10,880 frames after the step ends, q31 and Q4.27
-22,023. Its tail stays 13,809 frames, the count `float`'s states, and the card says the fixed
+both are within 0.5). Each comes to rest, its output and its state zero, q15 13,618 frames after
+the step ends, q31 and Q4.27 35,094 (the library's battery, `catenae_tests_feedback_delay
+--gtest_filter='dc_blocker_fixed_limits.*'`, CAT-DC-BLOCKER-007). Its tail stays 13,809 frames, the count `float`'s states, and the card says the fixed
 formats' rest is measured.
 
 #### 8.2.5 The glide
@@ -821,29 +822,31 @@ glide keeps the bits its pull needs. Against `double`'s glide at the same G (`gl
 
 | Glide | Jump | 1 % on frame, fixed and `double` | Ends on, fixed and `double` | Largest difference, frames | Overshoot |
 |--:|---|--:|--:|--:|--:|
-| 1 | 900 to 100 | 2, 2 | 5, 5 | 1.05e-7 | 0 |
-| 20 | 100 to 900 | 21, 21 | 73, 73 | 3.47e-8 | 0 |
-| 480 | 3000 to 2000 | 481, 481 | 1,734, 1,734 | 7.15e-8 | 0 |
-| 4800 | 4800 to 9600 | 4,801, 4,801 | 18,397, 18,404 | 9.61e-7 | 0 |
-| 48000 | 4800 to 9600 | 48,001, 48,001 | 176,556, 177,411 | 1.35e-6 | 0 |
-| 2^20 | 1000 to 2000 | 1,048,569, 1,048,569 | 3,166,634, 3,188,675 | 6.59e-6 | 0 |
-| 1 | 1 to 4e9 | 4, 4 | 9, 9 | 0.518 | 0 |
-| 4800 | 4e9 to 1 | 4,801, 4,801 | 28,564, 28,569 | 0.149 | 0 |
+| 1 | 900 to 100 | 2, 2 | 5, 5 | 7.87e-8 | 0 |
+| 20 | 100 to 900 | 21, 21 | 73, 73 | 2.79e-9 | 0 |
+| 480 | 3000 to 2000 | 481, 481 | 1,734, 1,734 | 5.26e-8 | 0 |
+| 4800 | 4800 to 9600 | 4,801, 4,801 | 18,399, 18,404 | 9.58e-7 | 0 |
+| 48000 | 4800 to 9600 | 48,001, 48,001 | 176,556, 177,412 | 1.35e-6 | 0 |
+| 2^20 | 1000 to 2000 | 1,048,576, 1,048,576 | 3,166,655, 3,188,697 | 6.59e-6 | 0 |
+| 1 | 1 to 4e9 | 4, 4 | 9, 9 | 0.390 | 0 |
+| 4800 | 4e9 to 1 | 4,801, 4,801 | 28,565, 28,569 | 0.0407 | 0 |
 
-The speed used at most 42 of its bits over the first six rows and 62 over the jumps of 4e9 frames,
-whose paths differ from `double`'s by 1.3e-10 of the jump. A glide ends up to 0.7 % sooner, its
+Both glides take w t as the root of (1 + y) e^(-y) = 0.01, 6.638352067993812..., which `float`'s
+designer takes too and this document writes 6.6384. The speed used at most 42 of its bits over the
+first six rows and 62 over the jumps of 4e9 frames, whose paths differ from `double`'s by 1.1e-10
+of the jump. A glide ends up to 0.7 % sooner, its
 pull's last steps rounded; none overshoots. Kept in 96 bits instead, the speed's fraction 64 bits at
 every G, the glide ends on `double`'s frame at every row but 2^20 (`glide`): a word and a half more
 state and two more products a frame for what the end's threshold does not see. Held as v / a in
 Q32.32 instead (`glide_w`), it stalls near its end, where a (2 v / a + e) falls under that word's
 last bit: a glide of 2^20 frames had not ended after six times its length.
 
-The designer makes a in integers: x = 6.6384 / G as Q0.64 halved k times until under 2^-4, by one
-division of a 64-bit constant; 1 - exp(-x) by its series, each product the high word of 64 by 64
-bits; then k times b = b (2 - b), which is 1 - (1 - b)^2, so b becomes 1 - exp(-6.6384 / G) with no
+The designer makes a in integers: x = w t / G as Q0.64 halved k times until under 2^-4, by one
+division of a 64-bit constant, w t in Q3.61; 1 - exp(-x) by its series, each product the high word of 64 by 64
+bits; then k times b = b (2 - b), which is 1 - (1 - b)^2, so b becomes 1 - exp(-w t / G) with no
 cancellation. Rounded to m and s, it is the word mpmath's value rounds to at every G from 1 to 4096
-and at 4,000 drawn from there to 2^24 and both ends (`designer`: 8,098 glides, no mantissa
-differs).
+and at all but one of 4,000 drawn from there to 2^24 and both ends, and that one, 15,269,478, is one
+of its last bit above (`designer`: 8,098 glides).
 
 #### 8.2.6 The mix
 
@@ -861,7 +864,10 @@ in numpy; the library's would be Lawson's from the generator in mpmath, beside `
 | 5 | 0.99 | 2.28 |
 
 Five rows hold c to its last bit, and the fixed formats take five, a row of `int32_t` in
-`detail/feedback_delay_tables.h`. At rest the two gains are the design's, as in `float`; a ramp
+`detail/feedback_delay_tables.h`. The library's rows are Lawson's, which the generator fits in
+mpmath for the largest error of c and not its sum of squares: with them c is within 1.302 of the
+last bit and the power within 3.007, over every 2^-16 of x (`catenae_tests_feedback_delay
+--gtest_filter='feedback_delay_fixed_mix.*'`, CAT-FEEDBACK-DELAY-029). At rest the two gains are the design's, as in `float`; a ramp
 evaluates c twice a frame.
 
 #### 8.2.7 The ramps
@@ -881,7 +887,11 @@ within 2^-4 of a feedback of 1 the denominator by its series, -ln(1 - d) = d + d
 divided by ln 2 rounded up, so it keeps its relative precision; the quotient of two 32-bit
 mantissas rounded up. Over 6,008 feedbacks, the edges among them, the count is never below the
 exact one and is equal to it in 6,006; the two others are 5 and 28 above, at 2^30 - 2 and 2^30 - 1,
-whose counts are 1.8e10 and 3.7e10 (`repeats`).
+whose counts are 1.8e10 and 3.7e10 (`repeats`). The library's designer, over 4,224 feedbacks with
+every one from 2^30 - 64 to 2^30 - 1, is never below the exact count and is above it at 40 of them,
+all near 1, by at most 2.43e-9 of the count (`catenae_tests_feedback_delay
+--gtest_filter='feedback_delay_fixed_designer.TheCount*'`, CAT-FEEDBACK-DELAY-032): a tail longer by
+under a frame in 4e8.
 
 #### 8.2.9 The controlled form
 

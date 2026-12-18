@@ -412,10 +412,14 @@ endforeach()
 
 # The feedback delay (CD): each read at rest, a glide, a ramp and the time a control, stereo float
 # over the DC blocker, and Hermite's with svf's low-pass in the loop at a chunk of 8, its line a
-# backing, so each links the handler; and the worst call of its designer (QEMU keys only).
+# backing, so each links the handler; the worst call of its designer (QEMU keys only); and in q31
+# Hermite's at rest, the glide, the ramp, the control and the designer, in q15 Hermite's and the glide.
 foreach(_kind IN ITEMS feedback_delay_truncated_f32:0 feedback_delay_linear_f32:1 feedback_delay_hermite_f32:2
                        feedback_delay_glide_f32:3 feedback_delay_ramp_f32:4 feedback_delay_control_f32:5
-                       feedback_delay_svf_f32:6 callmax_design_feedback_delay:7)
+                       feedback_delay_svf_f32:6 callmax_design_feedback_delay:7
+                       feedback_delay_hermite_q31:8 feedback_delay_glide_q31:9 feedback_delay_ramp_q31:10
+                       feedback_delay_control_q31:11 feedback_delay_hermite_q15:12 feedback_delay_glide_q15:13
+                       callmax_design_feedback_delay_q31:14)
     string(REPLACE ":" ";" _parts "${_kind}")
     list(GET _parts 0 _kname)
     list(GET _parts 1 _kid)
@@ -609,6 +613,10 @@ target_link_libraries(catenae_stack_delay_line PRIVATE catenae::trap_handler)
 catenae_add_probe(feedback_delay probe/feedback_delay_probe.cpp)
 target_link_libraries(catenae_probe_feedback_delay PRIVATE catenae::trap_handler)
 target_link_libraries(catenae_stack_feedback_delay PRIVATE catenae::trap_handler)
+# D68's in fixed point: the same in q31, its design made at run time in integers.
+catenae_add_probe(feedback_delay_fixed probe/feedback_delay_fixed_probe.cpp)
+target_link_libraries(catenae_probe_feedback_delay_fixed PRIVATE catenae::trap_handler)
+target_link_libraries(catenae_stack_feedback_delay_fixed PRIVATE catenae::trap_handler)
 foreach(_probe IN ITEMS rational iir bridge iir_thirdband svf_float_designer svf svf_control key)
     target_include_directories(catenae_probe_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
     target_include_directories(catenae_stack_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
@@ -737,6 +745,9 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
     add_test(NAME link_gate.FeedbackDelayImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_feedback_delay>)
+    add_test(NAME link_gate.FeedbackDelayFixedImageHasNoSoftwareDouble
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
+                     $<TARGET_FILE:catenae_probe_feedback_delay_fixed>)
     # CAT-OSCILLATOR-017: a float voice whose designs are constants links no software double; an
     # oscillator whose design is made at run time links what realises its frequency, where double
     # is software.

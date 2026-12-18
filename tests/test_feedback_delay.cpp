@@ -437,7 +437,7 @@ namespace {
         using sample = TypeParam;
         for (const std::uint32_t g : {5u, 10u, 20u, 50u, 100u, 480u, 4800u}) {
             for (const auto& jump :
-                 {std::pair<std::uint32_t, std::uint32_t>{2000, 3000}, {3000, 2000}, {500, 501}, {501, 500}}) {
+                 {std::pair<std::uint32_t, std::uint32_t>{2000u, 3000u}, {3000u, 2000u}, {500u, 501u}, {501u, 500u}}) {
                 const auto        p    = glide_of<sample>(jump.first, jump.second, g);
                 const long double to   = jump.second;
                 const long double size = std::fabs(to - static_cast<long double>(jump.first));
@@ -469,7 +469,7 @@ namespace {
         const auto make = [](std::uint32_t t) {
             return design_of<stage>(spec<sample>(t, 0.0, 1000, 1u << 24u, 0.0, 1.0, 0));
         };
-        for (const auto& jump : {std::pair<std::uint32_t, std::uint32_t>{100, 900}, {900, 100}}) {
+        for (const auto& jump : {std::pair<std::uint32_t, std::uint32_t>{100u, 900u}, {900u, 100u}}) {
             runner<stage>       r(stage(make(jump.first), unity<sample>(sample{1}, 0)));
             std::vector<sample> in(4096, sample{0}), out(4096);
             r.stage.set_design(make(jump.second));

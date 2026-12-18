@@ -111,8 +111,9 @@ namespace {
     //
     // @relation(CAT-FEEDBACK-DELAY-017, scope=function)
     TEST(feedback_delay_limits, AGlidesLargestSpeedIsKJumpOverItsFrames) {
-        const std::vector<std::pair<std::uint32_t, double>> k = {
-            {5, 2.70043}, {10, 2.42349}, {20, 2.46459}, {50, 2.44117}, {100, 2.44299}, {480, 2.44213}, {4800, 2.44211}};
+        const std::vector<std::pair<std::uint32_t, double>> k = {{5u, 2.70043},   {10u, 2.42349},  {20u, 2.46459},
+                                                                 {50u, 2.44117},  {100u, 2.44299}, {480u, 2.44213},
+                                                                 {4800u, 2.44211}};
         for (const auto& row : k) {
             const double f =
                 static_cast<double>(fastest(glide_points<float>(2000, 3000, row.first))) * row.first / 1000.0;
@@ -132,14 +133,17 @@ namespace {
     //
     // @relation(CAT-FEEDBACK-DELAY-018, scope=function)
     TEST(feedback_delay_limits, ALengtheningGlideOfKTimesItsJumpNeverReadsBackward) {
-        for (const auto& never :
-             {std::pair<std::uint32_t, std::uint32_t>{1000, 2443}, {40, 100}, {100, 271}, {1, 5}, {2000, 4886}}) {
+        for (const auto& never : {std::pair<std::uint32_t, std::uint32_t>{1000u, 2443u},
+                                  {40u, 100u},
+                                  {100u, 271u},
+                                  {1u, 5u},
+                                  {2000u, 4886u}}) {
             EXPECT_LE(fastest(glide_points<double>(2000, 2000 + never.first, never.second)), 1.0L)
                 << never.first << " over " << never.second;
             EXPECT_LE(fastest(glide_points<float>(2000, 2000 + never.first, never.second)), 1.0L)
                 << never.first << " over " << never.second;
         }
-        for (const auto& does : {std::pair<std::uint32_t, std::uint32_t>{1000, 2440}, {41, 100}, {1000, 1000}}) {
+        for (const auto& does : {std::pair<std::uint32_t, std::uint32_t>{1000u, 2440u}, {41u, 100u}, {1000u, 1000u}}) {
             EXPECT_GT(fastest(glide_points<double>(2000, 2000 + does.first, does.second)), 1.0L)
                 << does.first << " over " << does.second;
         }

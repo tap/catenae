@@ -1048,6 +1048,27 @@ is `tests/test_held_type.cpp` in `catenae_tests_control`, with sixteen compile-f
 (`held_type_*`, `control_stage_named_by_a_named_type`, `chain_latency_before_none`), the six that
 pinned the reworded messages' openings now pinning their new words too. The examples, the bench and the
 C ABI that name an emit keep their names; the first code in the short form is Getting started's.
+**The cancellers** (D71, the maintainer's choices of 2026-12-18, numbered when it lands): MuTap's
+echo and feedback cancellers, built as stages on the branch `AEC` (CX, its design
+`docs/design/cancellers.md` there), move once from its head `4a3c42d` to `tap/cat-af`, a library
+of their own written on catenae as catedyn is, in namespace `cat_af::`; `AEC` does not merge into
+`main` and stays as the record. `frequency_shifter<S, Ch>` (`catenae/frequency_shifter.h`,
+`src/frequency_shifter.cpp`) stays: MuTap's structure over a Hilbert pair the table generator
+designs (`hilbert_pair_design` in `iir_tables.h`, a half-band rotated by a quarter of the rate
+after Regalia, Mitra and Vaidyanathan), its battery an image of its own,
+`catenae_tests_frequency_shifter`, its requirements `requirements/frequency_shifter.sdoc` and
+CAT-IIR-TABLES-004. The seam: `catenae/xorshift.h` is public (CAT-XORSHIFT-001 to 003), `noise`
+and `pink_noise` drawing from it with no bit moved; `check::argument_out_of_range` is code 14 (the
+MIDI helper's `call_above_latency` took 13 first); the FFT back ends' word is public,
+`CATENAE_FFT_NAMESPACE` (CAT-ABI-004), where the private
+`CATENAE_DETAIL_NAMESPACE_FFT` was, `tests/consumer/` holding a function in it that does not link
+for other back ends, by `catenae_add_link_core`; the controlled filter's tangent is public,
+`svf_fit_g` (`svf_controlled_design.h`, CAT-SVF-CONTROLLED-DESIGN-010), no bit moved; and
+`catenae_add_test_image` takes `TIMEOUT`,
+`EMULATED_TIMEOUT`, `TEST_PREFIX` and `NOT_ON_SITE`, which `tests/consumer/` uses and checks. Three tools were mended with them: the trace refuses a
+test defined twice, the ceilings' bound of the runtime's routines charges a branch into another
+routine's body to that routine and counts `sb` and `sl` as core registers, and the site runs its
+images four at a time (`CATENAE_SITE_JOBS`).
 
 ## How to work here
 
@@ -1195,7 +1216,7 @@ nothing on the ASan and UBSan leg or the M55.
 | Leg | Compiler | C++ | Build | Levels |
 |---|---|---|---|---|
 | Linux GCC 13, Linux Clang 18 | each | 17; 20 and 23 nightly | CMake and waf (a pull request: waf on GCC alone), Release | both, every run |
-| Windows MSVC | MSVC | 17; 20 and 23 nightly | CMake and waf (a pull request: CMake), Release | both, every run |
+| Windows MSVC | MSVC | 17; 20 and 23 nightly | CMake and waf (a pull request: CMake), Release | both, every run; waf `boundary` alone |
 | macOS AppleClang | AppleClang | 17 | CMake and waf (a pull request: CMake), Release | boundary; audit nightly |
 | ASan + UBSan; TSan; RTSan | Clang 18; RTSan Clang 20 (`-DCATENAE_REALTIME_SANITIZER=ON`) | 17 | CMake, RelWithDebInfo | ASan + UBSan both, every run; TSan and RTSan boundary, audit nightly |
 | Linux arm64, native and under TSan, a job each | the runner's GCC | 17 | CMake | boundary; audit nightly |
@@ -1210,6 +1231,9 @@ nothing on the ASan and UBSan leg or the M55.
 macOS builds C++17 alone (the maintainer's choice of 2026-12-04): its three standards in one job
 had passed two hours, hosted macOS runners are scarce, and C++20 and 23 are built by GCC, Clang
 and MSVC.
+MSVC's waf builds `boundary` alone (the maintainer's choice of 2026-12-18): in run 50136047256 its
+job took 115 minutes, CMake 36 at each level and waf 43 at both, and waf's `audit` is CMake's
+`audit` built again by the same compiler (`scripts/ci_scope.py`, `WAF_BOUNDARY`).
 A pull request built C++17 alone on the Linux and Windows legs from 2026-12-05, and a push to
 main all three. On 2026-12-10 the maintainer made the rest of a pull request's scope above, moved
 C++20 and 23 to the nightly, and made a run on demand a pull request's unless its `like` input

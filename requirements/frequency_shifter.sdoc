@@ -1,0 +1,162 @@
+[DOCUMENT]
+TITLE: frequency_shifter
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``frequency_shifter`` (``include/catenae/frequency_shifter.h``) promises: every partial moved by a
+set number of hertz, one sideband, by an analytic pair of allpass chains and a rotating oscillator, the
+decorrelation a feedback canceller puts in its loop.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FREQUENCY-SHIFTER-001
+TITLE: The shift
+KIND: Promise
+WHEN: >>>
+A partial at f, from 20/44100 of the rate to half the rate less it, passes a
+``frequency_shifter<S, Ch>`` designed with a shift s other than 0.
+<<<
+THEN: >>>
+The output holds it at f + s at a gain within 0.0002 dB of 1, its image at f - s at least 44.24 dB
+below it and the partial at f at least 110 dB below it; the pair's response holds the image at least
+44.24 dB down at every frequency of the band, the least at its edges.
+<<<
+RATIONALE: >>>
+The pair is the half-band of order 17 at 20/44100 with its paths rotated by a quarter of the rate, so
+its quadrature error is the half-band's stopband ripple, 44.2544 dB in its closed form; the sections'
+coefficients rounded to the format leave 44.2464 dB in float and 44.2468 in double at the edges.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FREQUENCY-SHIFTER-002
+TITLE: A shift of 0
+KIND: Promise
+WHEN: A ``frequency_shifter`` is designed with a shift of 0, or one is set between calls.
+THEN: >>>
+Its output is its input bit for bit, in place or from one buffer to another, and its latency is
+exactly 0; the paths run beneath it, so after a switch its joints are those of a shifter that never
+stopped, and the oscillator holds its phase.
+<<<
+RATIONALE: >>>
+A canceller switches its decorrelation off and on without a reset, and a shift of 0 that changed its
+input would put a filter in the loop that nothing asked for.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FREQUENCY-SHIFTER-003
+TITLE: The oscillator
+KIND: Promise
+WHEN: >>>
+A ``frequency_shifter`` runs in any split into calls, on any count of channels, with a design set
+between calls, in float for ten minutes at 48 kHz.
+<<<
+THEN: >>>
+A new shift is taken from the next frame with the oscillator's phase kept; its Newton step falls every
+64 frames counted from reset, so any split gives the same bits; every channel is shifted alike by one
+oscillator; and in float a tone's level drifts by less than 1e-5 dB over ten minutes.
+<<<
+RATIONALE: >>>
+A rotation by a fixed step is four multiplies a frame and drifts from unit magnitude by its rounding
+alone, which one Newton step toward 1 every 64 frames holds; counting from reset rather than from the
+call keeps the bits independent of how the caller cuts its buffers.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FREQUENCY-SHIFTER-004
+TITLE: What the designer refuses
+KIND: Promise
+WHEN: ``frequency_shifter_design<S>::from_spec()`` or the stage's ``from_spec()`` is given a spec.
+THEN: >>>
+A rate that is not finite or not above 0 is refused as ``invalid_argument``, and a shift that is not
+finite or is half the rate or more in magnitude as ``out_of_range``; any other spec is made, its step
+in S.
+<<<
+RATIONALE: >>>
+A shift of half the rate or more aliases onto another, and the step's cosine and sine are taken once,
+outside the audio path, so a spec that cannot give them is refused there.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FREQUENCY-SHIFTER-005
+TITLE: Its delay
+KIND: Promise
+WHEN: The latency of a ``frequency_shifter`` with a shift other than 0 is read, or a tone's delay through it is measured.
+THEN: >>>
+``latency()`` is not exact: its nominal value is the paths' mean group delay at a quarter of the rate,
+1.84 frames, and its deviation their mean's largest stray over the band, 424.1 frames; a tone's delay
+at f, from the phase of its shifted partial, is that mean at f, within 0.01 ms at 100, 200, 300 and
+1000 Hz at 48 and 16 kHz.
+<<<
+RATIONALE: >>>
+The shifted partial is re cos - im sin, so its phase follows the mean of the two paths' phases; the
+pair is allpass and its delay grows toward the band's lower edge, where a feedback loop's period meets
+it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FREQUENCY-SHIFTER-006
+TITLE: Its tail and residue
+KIND: Promise
+WHEN: >>>
+A ``frequency_shifter`` that has run full-scale input runs ``tail_frames()`` or
+``practical_tail_frames()`` zero frames.
+<<<
+THEN: >>>
+After ``tail_frames()``, twice the paths' flush window and 2, every joint and output is within
+``flush_residue()``: exactly 0 where subnormals flush, else 350 of the format's smallest steps. After
+``practical_tail_frames()``, twice the paths' practical window and 2, every output is within 1e-6 of
+full scale.
+<<<
+RATIONALE: >>>
+The generator runs each path's impulse response at each format to where its state flushes, and sums
+its magnitude's tail to where what is left of any full-scale drive is 120 dB down; each parity's
+paths see every other frame, and path 1's latch adds one.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FREQUENCY-SHIFTER-007
+TITLE: float tracks double
+KIND: Promise
+WHEN: Ten seconds of full-band noise at 48 kHz pass a float and a double shifter, the shift changed from +5 to -3 Hz halfway.
+THEN: >>>
+The float output is within 2e-4 of the double output at every frame, and the difference's power is
+more than 90 dB below the output's.
+<<<
+RATIONALE: >>>
+The sections and the oscillator run in S; float's rounding through four sections a path and the
+rotation is the whole of the difference.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FREQUENCY-SHIFTER-008
+TITLE: Below the band the image returns
+KIND: Limit
+WHEN: A partial below 20/44100 of the rate, or above half the rate less it, passes a shifter.
+THEN: >>>
+The pair leaves quadrature, and the image is as far down as the pair's response says and no further:
+a tone at 10 Hz at 48 kHz shifted 5 Hz has its image 15.27 dB down.
+<<<
+RATIONALE: >>>
+Any allpass pair of finite order is in quadrature over a band that stops short of 0 and of Nyquist; a
+feedback canceller's loudspeaker path passes little there.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FREQUENCY-SHIFTER-009
+TITLE: A switch to or from 0 steps
+KIND: Limit
+WHEN: A shift of 0 is set while a signal runs shifted, or a shift other than 0 while it runs at 0.
+THEN: >>>
+The output steps in one frame between the shifted, delayed signal and the input: a 1 kHz tone at 48
+kHz, which moves by at most 0.1316 between frames while shifted, moves by 1.1552 across a switch to
+0 and by 1.2749 across one back.
+<<<
+RATIONALE: >>>
+The bypass has neither the paths' delay nor the rotation, so nothing joins the two outputs; a
+caller who wants a smooth switch fades between them.
+<<<

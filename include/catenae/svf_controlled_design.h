@@ -22,7 +22,8 @@
 /// the latency nominal at the rest corner and its deviation widened to cover the design at each of
 /// the range's two ends, two points to the octave and the corner at which the row's `g` is 1, and
 /// the tails and the residue the largest there. Those points miss what lies between them, by the
-/// limits below. `from_table()` checks a design's words as `from_spec()` would hold them.
+/// limits below. `from_table()` checks a design's words as `from_spec()` would hold them. The fit
+/// is anyone's, `svf_fit_g(c)` in `float` and `double`: a tangent with no maths library.
 ///
 /// `from_spec()` over a range runs on the caller's stack and outside the audio path, and the count is
 /// most of it. On the Cortex-M33 (Bench run 48650692988) its worst call among a low-pass at one and
@@ -43,10 +44,11 @@
 /// | Numbers    | the latency at rest, widened over the points; the largest tails and residue there   |
 /// | Rejects    | the spec's own; `out_of_range` for a range outside the bounds or not holding it     |
 /// | Table      | `from_table(design, lowest, highest, rest, factor, numbers)`; `check::table_rejected` |
+/// | Fit        | `svf_fit_g(c)`, public: the row's `g` of a control in `float` and `double`          |
 /// | Limits     | a shelf's range; what the points miss; what a ranged `from_spec()` costs            |
 ///
 /// Its requirements, @reqref{CAT-SVF-CONTROLLED-DESIGN-001} to
-/// @reqref{CAT-SVF-CONTROLLED-DESIGN-009}, are in `requirements/svf_controlled_design.sdoc`.
+/// @reqref{CAT-SVF-CONTROLLED-DESIGN-010}, are in `requirements/svf_controlled_design.sdoc`.
 //
 // Copyright 2026 Timothy Place
 
@@ -127,18 +129,27 @@ namespace detail {
         static constexpr const std::array<double, 11>& k_quotient = k_tan_quotient_f64;
     };
 
-    /// `g = tan(pi c / 2)` of a fraction of Nyquist c inside the clamp, by the fit:
-    /// `c R(c^2) / ((1 - c)(1 + c))`, R by Horner, one division.
-    template <typename T>
-    constexpr T svf_fit_g(T c) noexcept {
-        const auto& r   = svf_fit_table<T>::k_quotient;
-        const T     u   = c * c;
-        T           acc = r[r.size() - 1];
-        for (std::size_t i = r.size() - 1; i-- > 0;) {
-            acc = r[i] + acc * u;
-        }
-        return (c * acc) / ((T{1} - c) * (T{1} + c));
+} // namespace detail
+
+
+/// `g = tan(pi c / 2)` of a fraction of Nyquist c inside the clamp, in `float` or `double`: the fit
+/// a controlled filter's row takes, `c R(c^2) / ((1 - c)(1 + c))`, R by Horner, one division and
+/// no maths library, in a constant expression too.
+template <typename T>
+constexpr T svf_fit_g(T c) noexcept {
+    static_assert(std::is_same<T, float>::value || std::is_same<T, double>::value,
+                  "catenae: svf_fit_g<T> is float's or double's");
+    const auto& r   = detail::svf_fit_table<T>::k_quotient;
+    const T     u   = c * c;
+    T           acc = r[r.size() - 1];
+    for (std::size_t i = r.size() - 1; i-- > 0;) {
+        acc = r[i] + acc * u;
     }
+    return (c * acc) / ((T{1} - c) * (T{1} + c));
+}
+
+
+namespace detail {
 
     /// The fit in integers: `g` in Q5.26 of c in q31, between 2^15 and the clamp's highest word.
     /// u = c^2 floored to Q0.32, R by Horner in Q2.30 with each product floored, c R floored by

@@ -21,6 +21,7 @@ void reset_it(std::vector<float>& line) noexcept {
 #ifdef CATENAE_CF_CONTROL
     c.reset_backings(m.state, catenae::backing<lag_t>(line));
 #else
+    static_cast<void>(line);
     c.reset_backings(m.state);
 #endif
 }

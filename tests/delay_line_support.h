@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <cstring>
 #include <memory>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -181,11 +182,23 @@ namespace delay_line_support {
     };
 
 
-    /// The design of `s` at `longest`; the battery asks only for designs that can be made.
+    /// A fraction on [0, 1) as a fixed-point design's Q0.32 word, its bits below 2^-32 dropped.
+    inline std::uint32_t word_of(double fraction) {
+        return static_cast<std::uint32_t>(std::ldexp(fraction, 32));
+    }
+
+
+    /// The design of `s` at `longest`, its fraction a word in fixed point; the battery asks only
+    /// for designs that can be made.
     template <typename Design>
     Design design_of(const step& s, std::uint32_t longest) {
-        using sample = decltype(std::declval<typename Design::read_type>().fraction);
-        return *Design::from_spec({s.frames, static_cast<sample>(s.fraction), longest, s.fade});
+        using fraction = typename Design::fraction_type;
+        if constexpr (std::is_integral<fraction>::value) {
+            return *Design::from_spec({s.frames, word_of(s.fraction), longest, s.fade});
+        }
+        else {
+            return *Design::from_spec({s.frames, static_cast<fraction>(s.fraction), longest, s.fade});
+        }
     }
 
 

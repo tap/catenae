@@ -276,3 +276,86 @@ THEN: >>>
 It comes out once, as the read's weights, and never again: an echo that repeats cannot be built from
 it, a chain having no cycles.
 <<<
+
+[REQUIREMENT]
+UID: CAT-DELAY-LINE-024
+TITLE: The designer in fixed point
+KIND: Promise
+WHEN: ``delay_line_design<S, Read>::from_spec()`` is given a ``delay_line_spec<S>`` in q15, q31 or Q4.27.
+THEN: >>>
+Its ``fraction`` is a ``std::uint32_t`` ``q`` counting 2^-32 frames, and a truncated read's must be 0
+(``invalid_argument``); the times are refused as in ``float``. The design is made in integers, in a
+constant expression or at run time, with no floating-point arithmetic. The weights are Q1.30: a
+linear read's ``floor((q + 2) / 4)`` and 2^30 less it, oldest first; Hermite's from ``f2`` and ``f3``,
+``q``'s square and cube in Q0.32, each ``floor((x + 2^31) / 2^32)`` of the product before it, each
+weight's double in 2^-32 (``f3 - f2``, ``q + 4 f2 - 3 f3``, ``2^33 - 5 f2 + 3 f3`` and
+``2 f2 - q - f3``) taken to ``floor((t + 4) / 8)``, and the largest in magnitude, the first of equals,
+given what the four lack of 2^30, so they sum to exactly 1. ``inverse_fade()`` is
+``floor(2^32 / L)`` and ``inverse_fade_remainder()`` ``2^32 mod L``, both 0 where ``L`` is 0 or 1;
+``deviation()`` is in 2^-32 frames, computed in integers from the weights at the points ``float``'s
+is, within 2^-24 frames of ``double``'s at the same fraction.
+<<<
+RATIONALE: >>>
+A design in integers is the same bits on every target and links no ``float``. Made in ``float`` and
+quantized, Hermite's weights were measured 38 dB worse in q31 and 24 dB worse in Q4.27
+(``python3 docs/sketches/delay_line_fixed/model.py``).
+<<<
+
+[REQUIREMENT]
+UID: CAT-DELAY-LINE-025
+TITLE: A read in fixed point
+KIND: Promise
+WHEN: A read in q15, q31 or Q4.27.
+THEN: >>>
+Its products of the Q1.30 weights and the words are summed exactly in 64 bits, a truncated read's
+sum the word times 2^30, and the output is ``floor((sum + 2^29) / 2^30)``, rounded half up once,
+saturated to the word. At rest a truncated read is a copy, the fixed ``delay`` bit for bit, and
+Hermite's at a fraction of 0 is the same bits for every input. A constant passes every read
+unchanged, the weights summing to 1 exactly.
+<<<
+RATIONALE: >>>
+Q1.30 weights in q15 too, where ``sample_traits``' Q1.14 measured 3.887 of its last bits with
+Hermite; four products of at most 2^61 each, the weights' magnitudes summing to at most 5/4, stay
+under 2^63.
+<<<
+
+[REQUIREMENT]
+UID: CAT-DELAY-LINE-026
+TITLE: A fade in fixed point
+KIND: Promise
+WHEN: A fade, or three reads, in q15, q31 or Q4.27.
+THEN: >>>
+Frame k of a fade of L frames has the gain ``g = floor(k 2^32 / L)`` exactly, carried from frame to
+frame by quotient and remainder, and writes the rounding of ``a + floor(g (b - a) / 2^32)``, ``a``
+and ``b`` the two reads' exact sums; the last frame writes ``b``'s. In three reads the blend
+``a + floor(h (b - a) / 2^32)`` of the sums, ``h`` the gain the second had, is faded to the third
+the same way, and rounded once. A constant passes every fade unchanged, and the output is the same
+under any split.
+<<<
+RATIONALE: >>>
+A gain of ``k floor(2^32 / L)`` drifts by up to ``k``, 10,853 of q31's last bits at 48,000 frames;
+rounding each read before the fade clipped a Hermite read past the rail there, 1,059 of q15's last
+bits (``python3 docs/sketches/delay_line_fixed/model.py``).
+<<<
+
+[REQUIREMENT]
+UID: CAT-DELAY-LINE-027
+TITLE: The floor in fixed point
+KIND: Limit
+WHEN: Noise to 0.89 of full scale, at rest at seven fractions and through fades in two and three reads, against the same delay in ``double``.
+THEN: >>>
+Where the ``double`` read is inside the word, the output is within 0.5001, 6 and 1 of the last bit in
+q15, q31 and Q4.27, measured 0.500, 4.275 and 0.681. q15's and Q4.27's are their rounding with the
+weights' 2^-31; q31's is its weights': each within 2 of Q1.30's last bit of Keys' value (1.739
+measured), up to a bit of a full-scale word apiece.
+<<<
+
+[REQUIREMENT]
+UID: CAT-DELAY-LINE-028
+TITLE: The overshoot saturates
+KIND: Limit
+WHEN: Hermite's read at a half over -1, 1, 1, -1 of full scale, oldest first, and its negation.
+THEN: >>>
+q15 and q31 saturate at their largest and least words, keeping the sign; Q4.27 reads 1.25 and
+-1.25, inside its 16 full scales.
+<<<

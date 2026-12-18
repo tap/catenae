@@ -31,7 +31,9 @@ that prints it.
 M1 to M8 were answered before anything was written, M9 to M12 to the questions the first eight
 raised, and M13 to M16 to the four the draft put to the maintainer, each as recommended. Two are the
 maintainer's own over the recommendation: M7 and M10. M17 to M25 are the nine choices of the
-audit's record (its Q1 to Q9), each taken as recommended.
+audit's record (its Q1 to Q9), each taken as recommended. M26 to M29, the fixed-point part's
+(section 5), were answered on 2026-12-17 over the model `docs/sketches/delay_line_fixed/model.py`,
+each as recommended.
 
 | Row | What was settled |
 |---|---|
@@ -60,6 +62,10 @@ audit's record (its Q1 to Q9), each taken as recommended.
 | M23 | Hermite at a fraction of 0 is claimed equal to the truncated read only for finite input other than -0; the kernel stays one. |
 | M24 | The crossfade is written `a + g·(b - a)`, with `g = k·(1/L)` stated as the form and exactly `b` on the fade's last frame. A constant passes a crossfade unchanged. |
 | M25 | The designer reports the latency's deviation as the largest departure of the read's group delay from the nominal, over stated points up to half of Nyquist; the card states the band, and that above it the departure is larger. |
+| M26 | In q15, q31 and Q4.27 a spec's `fraction` is a `std::uint32_t` counting 2^-32 frames (Q0.32): the designer works in integers alone, links no `float`, and makes the same weights on every target. |
+| M27 | A fixed-point read's weights are made by integer arithmetic from that fraction and rounded once to Q1.30, the largest adjusted so they sum to exactly 1.0. A design made in `float` was measured 38 dB worse in q31 and 24 dB worse in Q4.27. |
+| M28 | Every fixed format's weights are Q1.30 and its products are summed exactly in an `int64`, q15's too, where section 5's first wording named `sample_traits`' Q1.14: q15 reaches its own rounding floor. |
+| M29 | A fixed-point fade rounds once: the reads' sums are faded where they stand and the result is rounded and saturated, so a Hermite read past the rail is clipped only at the output. |
 
 ## 2. Scope, sources, and what the work changes
 
@@ -527,15 +533,75 @@ The M4 is the M4 with no FPU, whose `float` is software.
 
 ## 5. Fixed point
 
-A later part (M5). D47 puts fixed point in a stage's first version where the stage is a copy, as
-`delay` is, and a truncated `delay_line` at rest is a copy; but its crossfade multiplies, and a
-linear or Hermite read is a filter, so the stage as a whole is new numeric design and D47's later
-clause holds. A truncated read is a copy in every format today. A linear or Hermite read in q15,
-q31 or Q4.27 is a fixed filter of two or four weights whose sum is 1, so it takes the FIR kernel's
-form: weights in the coefficient format of `sample_traits`, one rounding, saturating at the rail
-where Hermite's overshoot passes full scale. The crossfade in fixed point is `a + g·(b - a)` with
-`g` in Q0.32, exact at its last frame. Its design is the later part's, with its own measured floor
-against `double`.
+A later part (M5), its design this section's, its choices M26 to M29. D47 puts fixed point in a
+stage's first version where the stage is a copy, as `delay` is, and a truncated `delay_line` at rest
+is a copy; but its crossfade multiplies, and a linear or Hermite read is a filter, so the stage as a
+whole is new numeric design and D47's later clause holds. The numbers below are the model's,
+`docs/sketches/delay_line_fixed/model.py` (`python3 docs/sketches/delay_line_fixed/model.py` for the
+choices it weighed, with `chosen` for the design as chosen), in exact integers against `double` at
+the same fraction, over 64 fractions drawn at random and 4096 frames of noise each.
+
+### 5.1 The fraction and the weights
+
+In q15, q31 and Q4.27 a spec's `fraction` is a `std::uint32_t`, `q`, counting 2^-32 frames (M26),
+and a truncated read's must be 0. The designer works in 64-bit integers: `f = q`, `f2` and `f3` its
+square and cube in Q0.32, each rounded half up from the product before it, and each weight's double
+in units of 2^-32 from Keys' polynomials (section 4.3), rounded once half up to Q1.30 (a shift of 3);
+the largest in magnitude takes what the four lack of 2^30, so they sum to exactly 1.0 (M27). A
+linear read's weights are `(q + 2) >> 2` and 2^30 less it. The design is the same bits on every
+target and links no `float`; a design made in `float` instead was measured 38 dB worse in q31
+(-149.8 against -187.7 dB rms) and 24 dB worse in Q4.27. The deviation (M25) is computed in integers too, at
+the same points from the Q1.30 weights and tables of the cosine and sine in Q1.30, its quotient in
+Q28, and is stated in 2^-32 frames, within 2^-24 frames of `double`'s at the same fraction.
+
+### 5.2 The reads
+
+Every fixed format's weights are Q1.30 (M28). A read's products are summed exactly in an `int64`:
+q15's as Q45, q31's as Q61 and Q4.27's as Q57, Hermite's weights summing to at most 1.25 in
+magnitude, so four products stay under 2^63. The sum is rounded once, half up, by 30 bits, and
+saturated to the word. A constant passes a read unchanged, its weights summing to 1.0 exactly, and a
+truncated read is the fixed `delay` bit for bit. At rest, noise to -1 dBFS (1.0 in Q4.27):
+
+| Format | Read | Largest error | rms, dB re 1.0 |
+|---|---|--:|--:|
+| q15 | linear, Hermite | 0.500 LSB | -101.1 |
+| q31 | linear | 2.224 LSB | -191.9 |
+| q31 | Hermite | 5.335 LSB | -187.7 |
+| Q4.27 | linear | 0.605 LSB | -173.3 |
+| Q4.27 | Hermite | 0.807 LSB | -173.2 |
+
+A word's own rounding, 1/sqrt(12) of its last bit, is -101.1 dB in q15, -197.4 in q31 and -173.4
+in Q4.27, so q15 and Q4.27 reach it. q31's floor is its weights': each is within 2^-31 of Keys' value, up to a bit of a full-scale
+sample, and at -6 dBFS the error falls to 3.277 LSB and -191.8 dB. Hermite overshoots by up to 5/4
+(section 4.6): in q15 and q31, 103 of the 262,144 frames at -1 dBFS pass the rail and are saturated
+there; Q4.27 has the headroom.
+`sample_traits`' Q1.14 for q15, as this section first said, gave 3.887 LSB and -92.4 dB with
+Hermite (M28).
+
+### 5.3 The fade
+
+The fade's gain is Q0.32, `g = floor(k 2^32 / L)` at frame `k` of `L`, carried from frame to frame
+by its quotient and remainder, an add and a compare, and exactly `b` on the last frame as in `float`
+(M24). `k floor(2^32 / L)` instead drifts by up to `k` units: 10,853 LSB of q31 at `L` of 48,000.
+The fade works on the reads' sums (M29): `a + floor(g (b - a) / 2^32)`, the product split at 32
+bits so that it stays in 64, then the one rounding and saturation of section 5.2; three reads hold
+the blend's sum the same way. Rounding each read first instead clips a Hermite read that passes the
+rail before the fade: 1,059 LSB of q15 (-70.5 dB rms) at -1 dBFS. Faded once, Hermite to the
+truncated read at -1 dBFS:
+
+| Format | `L` | Largest error over `k` = 1, `L`/3, `L`/2, `L` - 1 | rms, dB re 1.0 |
+|---|--:|--:|--:|
+| q15 | 1000, 48000 | 0.500 LSB | -101.0 to -102.8 |
+| q31 | 1000, 48000 | 4.431 LSB | -188.5 to -196.7 |
+| Q4.27 | 1000, 48000 | 0.670 LSB | -173.2 to -173.3 |
+
+### 5.4 What it keeps
+
+The state's gain and its remainder replace `float`'s reciprocal, the design holds the quotient and
+remainder of 2^32 by `fade_frames`, and q31 and Q4.27 are one kernel, their words the same. A fade
+longer than 2^32 - 1 frames is the spec's limit already. Its floors are pinned by the battery
+against `double` as Limits, and its bits by a model in the battery written again from the
+requirements.
 
 ## 6. The harness, the C ABI and the pages
 
@@ -647,7 +713,7 @@ M17 to M25.
    its own, its requirements, the ratchet's rows and the probe.
 3. **The pages.** The example, the C ABI's section and its new kind of row, the notebook and the
    guide's page.
-4. **Fixed point.** q15, q31 and Q4.27, by a design of section 5's.
+4. **Fixed point.** q15, q31 and Q4.27, by section 5's design (M26 to M29).
 
 ## 11. What would stop the work
 

@@ -846,12 +846,19 @@ namespace detail {
     /// `size` asks or as the view holds, if fewer.
     template <typename List, std::size_t I, typename... Bs>
     backing_place place_of(std::size_t size, const Bs&... bs) noexcept {
-        using entry                  = typename backing_entry<I, List>::type;
-        constexpr std::size_t at     = backing_position<entry, Bs...>();
-        const auto            given  = packed(bs...);
-        const auto            values = pack_at<at>::get(given).values();
-        const std::size_t     used   = values.size() < size ? values.size() : size;
-        return {values.data(), used * sizeof(typename entry::value_type)};
+        using entry              = typename backing_entry<I, List>::type;
+        constexpr std::size_t at = backing_position<entry, Bs...>();
+        if constexpr (at < sizeof...(Bs)) {
+            const auto        given  = packed(bs...);
+            const auto        values = pack_at<at>::get(given).values();
+            const std::size_t used   = values.size() < size ? values.size() : size;
+            return {values.data(), used * sizeof(typename entry::value_type)};
+        }
+        else {
+            // A backing not given: the member's reset refuses it with its own message.
+            static_cast<void>(size);
+            return {nullptr, 0};
+        }
     }
 
     /// One member brought to rest: with the view that names it where it owns a backing, its

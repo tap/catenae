@@ -60,6 +60,9 @@
  *                                                   each backing's values for this configuration,
  *                                                   a size known only at run time
  *
+ * For a chain that holds a backing and whose stage takes a control (D68), those six, its init
+ * a backed chain's and its process a controlled chain's.
+ *
  * For a junction `name`, run by push on one thread and pull on another (D19):
  *
  *   catenae_c_<name>_layout, _configuration_copy, _init as above, and

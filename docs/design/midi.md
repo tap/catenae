@@ -79,7 +79,7 @@ this document says a buffer (D64).
 | M14 | The parser's design names the group its packets carry, the first by default, so two UARTs merged by the helper stay apart (Q5). |
 | M15 | The helper refuses a chain of a fixed extent, whose count of frames is its type's: such a call does not compile, with a message of its own, since a packet at an exact frame needs a chain that takes any count of frames (Q6). |
 | M16 | The example's handler takes a controller's 32 bits to a q31 control on [0, 1) by its top 31 bits, and pitch bend's to a signed q31 word on [-1, 1) by flipping its top bit, and the page states the rule. The library gives no mapping (M1, Q7). |
-| M17 | The C ABI gains a ninth kind of row, a chain driven by a queue and a handler given as a C function, so the helper itself is reached from C, beside the queue's and the parser's functions. The notebook plays the example's voice from a stored byte stream through it (Q8). |
+| M17 | The C ABI gains a ninth kind of row (the tenth, D67's backing having taken the ninth first), a chain driven by a queue and a handler given as a C function, so the helper itself is reached from C, beside the queue's and the parser's functions. The notebook plays the example's voice from a stored byte stream through it (Q8). |
 
 **On 2026-12-16, the draft's questions:**
 
@@ -170,8 +170,10 @@ Each was read on 2026-12-16 at the place cited. A page is the document's own pri
 
 ### 2.3 What the work changes
 
-One contract header gains a value: `catenae/check.h`'s code 12, `call_above_latency` (M24), in
-the helper's pull request, as D61's and D65's work gave it 10 and 11. The work adds headers:
+One contract header gains a value: `catenae/check.h`'s code 13, `call_above_latency` (M24), in
+the helper's pull request, as D61's and D65's work gave it 10 and 11 and D67's 12. The design was
+written as code 12 and the C ABI's ninth kind of row; D67's backing reached main first and took
+both, so this work's are code 13 and the tenth kind, the maintainer's choice of 2026-12-17. The work adds headers:
 `catenae/queue.h` (the queue, M10, M12), `catenae/frame_clock.h` (M2, M13), `catenae/midi.h` (the
 packet, the MIDI queue's slot, the parser and the translation, M11, M14), and `catenae/play.h`
 (the helper, M1). By D4 the templates are headers, the queue and the helper, and the rest is
@@ -182,7 +184,7 @@ contract page, `docs/contracts/queue.md`, holds the queue and, as its companion,
 (M10, M22). Requirements are in `requirements/queue.sdoc`, `frame_clock.sdoc`, `midi.sdoc` and
 `play.sdoc`, among them the memory orders' requirement of the queue's and of the clock's, each
 with its argument (M22). A battery is in an image of its own, with a bare-metal test beside the
-timer interrupt's (M6, M21, M28), and the C ABI gains its ninth kind of row (M17). The names are
+timer interrupt's (M6, M21, M28), and the C ABI gains its tenth kind of row (M17). The names are
 the draft's (section 10). What the plan says that the work makes false is reworded, each passage
 in the pull request named for it (section 8).
 
@@ -455,7 +457,7 @@ A packet is applied at its stamp plus `latency_frames` (S22). With buffers of on
 `latency_frames` is that size, and a packet stamped during buffer k falls in buffer k + 1, at the
 same offset. A host whose calls vary in size states the largest, and its packets come later than
 a buffer by the difference. A call longer than `latency_frames` is refused at the helper's entry
-by a boundary check of its own code, 12 (M24), so the latency is at least every call.
+by a boundary check of its own code, 13 (M24), so the latency is at least every call.
 
 A packet whose frame has passed when the helper reaches it is late (M8, 6.2). With the latency at
 least every call, that happens for three reasons: a producer held between the stamp and the push
@@ -653,7 +655,7 @@ It takes, checks and returns what `process` does (M23):
 - **Its checks** run once at its entry over the whole call, before any piece is cut, with the
   chain's own codes: the input a whole number of frames (1), each control's length (10) and the
   key's (11), each by its own values a frame, and the output's room (2), with the audit level's
-  overlaps; and a call longer than the clock's `latency_frames`, code 12 (M24). A buffer of fixed
+  overlaps; and a call longer than the clock's `latency_frames`, code 13 (M24). A buffer of fixed
   extent, input and output, is checked by the compiler, as the chain's fixed entry is.
 - **Each view is cut by its own values a frame**: a control by one, a key by its channels, the
   audio by its port's.
@@ -862,13 +864,13 @@ copied from its artifacts.
 
 ### 7.3 The C ABI
 
-A ninth kind of row (M17): a chain driven by a queue and a handler given as a C function, so the
+A tenth kind of row (M17): a chain driven by a queue and a handler given as a C function, so the
 helper itself is reached from C, beside the queue's push, the parser's feed and the translation's.
 The handler is `void (*)(void* user, const uint32_t words[4], size_t frame)`; it runs on the audio
 thread inside the call and may set a design through the section's own functions or write a
 control's values from its frame on, and nothing else: it does not push, pop or read the queues
 through the section's functions, and it does not call the row's `_process` again. The status
-codes are the existing ones and code 12 for a call longer than the latency
+codes are the existing ones and code 13 for a call longer than the latency
 (`CATENAE_C_CALL_ABOVE_LATENCY`); a queue's drops and the late count are read by functions of
 their own, the late count on the audio thread.
 
@@ -931,13 +933,13 @@ second adds "and its frame clock".
   producer" gains "and another a UART's receive interrupt a queue's producer"; and "the
   junctions' and the mailbox's tests their audio-side calls" becomes "the junctions', the
   mailbox's and the queue's tests their audio-side calls".
-- **`PLAN.md` 7.5, the C ABI**, fourth pull request. After the eighth kind: "A ninth came with the
+- **`PLAN.md` 7.5, the C ABI**, fourth pull request. After the ninth kind: "A tenth came with the
   MIDI queue (D69): a chain driven by queues and a handler given as a C function, the
   helper reached from C, a call longer than the frame clock's latency the status
-  `CATENAE_C_CALL_ABOVE_LATENCY` (12)."
+  `CATENAE_C_CALL_ABOVE_LATENCY` (13)."
 - **`docs/contracts/c_abi.md` and `requirements/c_abi.sdoc`**, fourth pull request. The page gains,
-  after the `Y` row's description, the ninth kind's: its `_process`, its handler and what the
-  handler may do, and its status 12; the requirements gain one for it.
+  after the `B` row's description, the tenth kind's: its `_process`, its handler and what the
+  handler may do, and its status 13; the requirements gain one for it.
 - **`PLAN.md` section 8, the register**, first pull request. "One thread per side of a junction or
   a mailbox" becomes "One thread per side of a junction, a mailbox or a queue, and one writer of a
   frame clock". "Each junction and the mailbox carries a requirement that states its memory orders
@@ -980,7 +982,7 @@ second adds "and its frame clock".
 - **`PLAN.md` section 13**. "the UART's MIDI queue, which D61 leaves to a design and a decision of
   its own;" is struck in the fourth pull request, and the list gains "sending MIDI, a timeout on
   a held CC 6, and a stage that reads MIDI (D69);".
-- **`check.h`**, third pull request: `call_above_latency`, code 12, beside `key_length` (2.3).
+- **`check.h`**, third pull request: `call_above_latency`, code 13, beside `backing_length` (2.3).
 
 
 ## 9. Questions for the maintainer
@@ -1021,7 +1023,7 @@ audit put eight, answered the same day by M22 to M29:
 - The translation's state is one group's (5.4).
 - At one frame, the lower queue's packet first, late packets among them (6.4).
 - The helper takes any queue whose item has a stamp (3.3); the sketch's takes MIDI queues.
-- The C handler's signature and what it may do, the ninth kind's functions and status 12 (7.3).
+- The C handler's signature and what it may do, the tenth kind's functions and status 13 (7.3).
 
 F9 and FD dropped and F4 and F5 dropped and clearing running status are MIDI 1.0's own (p. 6 and
 A-2's rule 3), not the draft's.
@@ -1042,11 +1044,11 @@ named for it:
    orders' requirement (M22), their batteries in the image `catenae_tests_midi` with the torn
    read's test, the bare-metal UART test draining without the helper (M6, M21, M28), the
    ratchet's producer rows counted across the call, and the clock added to the rule's words.
-3. **The helper.** `play.h` and `check.h`'s code 12, its battery against splits by hand and its
+3. **The helper.** `play.h` and `check.h`'s code 13, its battery against splits by hand and its
    refusals at the entry, its refusal of M18 as a compile-fail case, the UART test playing the
    voice (M28), its ratchet rows, AOU-010 and the assumptions it brings.
 4. **The harness and the pages.** The probe set `midi` and its link gate, the example, the C ABI's
-   ninth kind and its section, the notebook, the guide's page and Threads and clocks' rewording,
+   tenth kind and its section, the notebook, the guide's page and Threads and clocks' rewording,
    and the rest of section 8.
 
 

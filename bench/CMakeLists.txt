@@ -356,6 +356,17 @@ foreach(_kind IN ITEMS midi_isr_f32:1 midi_isr_two_f32:2 midi_translate:3 midi_s
     list(GET _parts 1 _kid)
     catenae_add_icount(${_kname} icount/midi_main.cpp DEFINITIONS CATENAE_MIDI_KIND=${_kid})
 endforeach()
+# The helper (D69): the voice, a ramped gain and the LFO example's filter, played from a MIDI queue
+# with none, 1 and 16 packets a call, beside the voice's process() and the same calls split by hand.
+foreach(_kind IN ITEMS midi_play_process_f32:1 midi_play_none_f32:2 midi_play_1_f32:3 midi_play_split_1_f32:4
+                       midi_play_16_f32:5 midi_play_split_16_f32:6)
+    string(REPLACE ":" ";" _parts "${_kind}")
+    list(GET _parts 0 _kname)
+    list(GET _parts 1 _kid)
+    catenae_add_icount(${_kname} icount/midi_play_main.cpp DEFINITIONS CATENAE_MIDI_PLAY_KIND=${_kid})
+    target_include_directories(catenae_icount_${_kname} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
+    target_link_libraries(catenae_icount_${_kname} PRIVATE catenae::trap_handler)
+endforeach()
 
 # The oscillator (D62): each shape free, under a frequency control and synced to a phasor, at 440
 # and 7040 Hz of 48 kHz, stereo in float; and the saw at twice the rate into down2.
@@ -408,6 +419,19 @@ foreach(_kind IN ITEMS delay_line_truncated_f32:0 delay_line_linear_f32:1 delay_
     list(GET _parts 0 _kname)
     list(GET _parts 1 _kid)
     catenae_add_icount(${_kname} icount/delay_line_main.cpp DEFINITIONS CATENAE_DELAY_LINE_KIND=${_kid})
+    target_link_libraries(catenae_icount_${_kname} PRIVATE catenae::trap_handler)
+endforeach()
+
+# The feedback delay (CD): each read at rest, a glide, a ramp and the time a control, stereo float
+# over the DC blocker, and Hermite's with svf's low-pass in the loop at a chunk of 8, its line a
+# backing, so each links the handler; and the worst call of its designer (QEMU keys only).
+foreach(_kind IN ITEMS feedback_delay_truncated_f32:0 feedback_delay_linear_f32:1 feedback_delay_hermite_f32:2
+                       feedback_delay_glide_f32:3 feedback_delay_ramp_f32:4 feedback_delay_control_f32:5
+                       feedback_delay_svf_f32:6 callmax_design_feedback_delay:7)
+    string(REPLACE ":" ";" _parts "${_kind}")
+    list(GET _parts 0 _kname)
+    list(GET _parts 1 _kid)
+    catenae_add_icount(${_kname} icount/feedback_delay_main.cpp DEFINITIONS CATENAE_FEEDBACK_DELAY_KIND=${_kid})
     target_link_libraries(catenae_icount_${_kname} PRIVATE catenae::trap_handler)
 endforeach()
 
@@ -594,6 +618,9 @@ catenae_add_probe(key probe/key_probe.cpp)
 catenae_add_probe(delay_line probe/delay_line_probe.cpp)
 target_link_libraries(catenae_probe_delay_line PRIVATE catenae::trap_handler)
 target_link_libraries(catenae_stack_delay_line PRIVATE catenae::trap_handler)
+catenae_add_probe(feedback_delay probe/feedback_delay_probe.cpp)
+target_link_libraries(catenae_probe_feedback_delay PRIVATE catenae::trap_handler)
+target_link_libraries(catenae_stack_feedback_delay PRIVATE catenae::trap_handler)
 foreach(_probe IN ITEMS rational iir bridge iir_thirdband svf_float_designer svf svf_control key)
     target_include_directories(catenae_probe_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
     target_include_directories(catenae_stack_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
@@ -719,6 +746,9 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
     add_test(NAME link_gate.DelayLineImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_delay_line>)
+    add_test(NAME link_gate.FeedbackDelayImageHasNoSoftwareDouble
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
+                     $<TARGET_FILE:catenae_probe_feedback_delay>)
     # CAT-OSCILLATOR-017: a float voice whose designs are constants links no software double; an
     # oscillator whose design is made at run time links what realises its frequency, where double
     # is software.

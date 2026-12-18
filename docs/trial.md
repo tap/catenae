@@ -1,16 +1,21 @@
 <!-- Copyright 2026 Timothy Place -->
 
-# trial: TapTools' delay on catenae's contracts (PLAN.md section 10, CG)
+# The TapTools trial's findings (PLAN.md section 10, CG)
 
 The audit of 2026-12-01 (finding 41) advised against a whole fork of TapTools and for a trial
 of three kernels, each chosen because it forces a design catenae had left open: `svf` (a
 signal-rate control, many parameters), `delay` (a length set at run time) and `vco` (a
-source). One is here, `delay`, as a throwaway skeleton in the manner of CF's (`docs/fit.md`).
-The `svf` was removed when the library's own state-variable filter landed (D58,
-`docs/design/svf.md`), and the `vco` when the library's oscillator did (D62,
-`docs/design/oscillator.md`), each written from the literature and not from the trial; what
-they found is kept below. Nothing under `include/` or `src/` includes the trial. Built only with `-DCATENAE_BUILD_TRIAL=ON` (which needs
-the battery), into one GoogleTest target labelled `trial`:
+source). Each was written as a throwaway skeleton on catenae's contracts, in the manner of CF's
+(`docs/fit.md`), in a directory of its own, `trial/`. The `svf` was removed when the library's
+own state-variable filter landed (D58, `docs/design/svf.md`), the `vco` when the library's
+oscillator did (D62, `docs/design/oscillator.md`), and the `delay`, with the directory, when the
+feedback delay did (D68, `docs/design/feedback_delay.md`), each written from the literature and
+not from the trial. This page is what the trial found: the record behind D61, D62 and D67.
+
+The skeletons and their tests are in the history: `681de78` is the last commit on `main` that
+holds `trial/`, with the delay alone, and every command below is run there, configured with
+`-DCATENAE_BUILD_TRIAL=ON` (which needed the battery), into one GoogleTest target labelled
+`trial`:
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCATENAE_BUILD_TRIAL=ON
@@ -18,8 +23,8 @@ cmake --build build
 ctest --test-dir build -L trial --output-on-failure
 ```
 
-With a TapTools checkout the build also compares the stage with TapTools' own kernel,
-sample for sample (`taptools/compare_with_taptools.cpp`, at C++20, which TapTools needs):
+With a TapTools checkout that build also compared the stage with TapTools' own kernel, sample
+for sample (`trial/taptools/compare_with_taptools.cpp`, at C++20, which TapTools needs):
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCATENAE_BUILD_TRIAL=ON \
@@ -27,18 +32,21 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCATENAE_BUILD_TRIAL=ON \
 cmake --build build --target catenae_trial_compare && build/trial/catenae_trial_compare
 ```
 
-CI does not build the trial: it is a record, and the comparison needs a checkout CI does not
-have. What was carried from where is in `NOTICE.md` (TapTools at `a2b2260`).
+CI never built the trial: it was a record, and the comparison needed a checkout CI does not
+have. What was carried from where was in `NOTICE.md` (TapTools at `a2b2260`). The delay's
+arithmetic is carried on, as a model in `double`, in the feedback delay's test support
+(`tests/feedback_delay_support.h`), whose battery compares the stage with it
+(CAT-FEEDBACK-DELAY-016); `NOTICE.md` records that.
 
-| File | What it is | TapTools' | Lines |
+| File | What it was | TapTools' | Lines |
 |---|---|---|--:|
-| `taptools/ramp.h` | the kernels' parameter ramp as a plain state | the `ramp` in each kernel | 90 |
-| `taptools/delay_line.h` | the delay line: Hermite or truncated, feedback through a DC blocker, equal-power mix, with and without a signal-rate time | `delay.h`'s `line`, 419 lines with `multitap` | 287 |
-| `taptools/test_taptools.cpp` | the battery: the generic harness on the delay and its own numbers | | 2 tests |
-| `taptools/compare_with_taptools.cpp` | the comparison with TapTools | | 5 scenarios |
+| `trial/taptools/ramp.h` | the kernels' parameter ramp as a plain state | the `ramp` in each kernel | 90 |
+| `trial/taptools/delay_line.h` | the delay line: Hermite or truncated, feedback through a DC blocker, equal-power mix, with and without a signal-rate time | `delay.h`'s `line`, 419 lines with `multitap` | 287 |
+| `trial/taptools/test_taptools.cpp` | the battery: the generic harness on the delay and its own numbers | | 2 tests |
+| `trial/taptools/compare_with_taptools.cpp` | the comparison with TapTools | | 5 scenarios |
 
 Left out by decision of the trial, and not because it would not fit: `multitap`. While the
-oscillator was here, its sixteen presets (T7) and `process_at` were left out too.
+oscillator was there, its sixteen presets (T7) and `process_at` were left out too.
 
 ## What was measured
 
@@ -52,7 +60,7 @@ imperfection, and with FM and sync, at three rates) went with the `vco`; in `dou
 bit for bit, and in `float` its largest distance was 2.9e-4 to 0.44. What is left:
 
 ```
-build/trial/catenae_trial_compare | tail -1
+build/trial/catenae_trial_compare | tail -1   # at 681de78
 CATENAE_TRIAL_COMPARE scenarios_failing=0
 ```
 
@@ -70,7 +78,7 @@ Sizes on x86-64 (`sizeof`): a 4,800-frame mono `delay_line`'s state is 19,276; t
 - **Each kernel was a stage, or a generator, with no change to a contract.** The generic
   harness passed on all of them unchanged (reset from garbage storage, exact counts, the
   arrival numbers, bit-identity under any split into calls), and in `double` each was TapTools'
-  output bit for bit, as the delay still is.
+  output bit for bit, as the delay was to its removal.
 - **Targets are the configuration and ramps are the state.** TapTools keeps a parameter's
   target and its ramp in one object. Here a design holds the targets (D34) and the state the
   ramps; `run` compares the two before its first frame and starts a ramp where they differ, so
@@ -93,7 +101,8 @@ Sizes on x86-64 (`sizeof`): a 4,800-frame mono `delay_line`'s state is 19,276; t
 
 ## Findings
 
-For the maintainer to decide. None was worked around by changing a contract.
+Each was the maintainer's to decide, and each is decided or answered below. None was worked
+around by changing a contract.
 
 - **T1. A setter is an event in TapTools and a value here.** TapTools' `set_param`, called
   again with the same target while a ramp runs, starts the ramp again from where it is. A
@@ -164,7 +173,7 @@ For the maintainer to decide. None was worked around by changing a contract.
   parameters. The trial kept it, for the output's sake, while the `vco` was here. It is
   harmless, and it is TapTools' to know about.
 - **T11. TapTools flushes small values itself** (`anti_denormal`, each frame); catenae leaves
-  that to the host's flush-to-zero (AOU-008). The trial keeps the flush, for the bits. The
+  that to the host's flush-to-zero (AOU-008). The trial kept the flush, for the bits; the feedback delay's DC blocker flushes nothing. The
   library's `svf` flushes nothing: its exact tail is counted to the level at which the host's
   flush-to-zero can hold its states.
 - **T12. Fanning out repeats the coefficient work.** One mono configuration over N states
@@ -181,7 +190,7 @@ For the maintainer to decide. None was worked around by changing a contract.
   Each of the library's specs has a `with_<member>()` for each member, and each stage whose
   design a designer makes has a static `from_spec()` (CAT-STAGE-015, CAT-STAGE-017), through
   `catenae/detail/with.h` and `catenae/detail/made.h`. Both are `detail`, which the trial is
-  held out of (`scripts/check_detail.py`), as any outside author is. So `delay_params` has no
+  was held out of (`scripts/check_detail.py`), as any outside author is. So `delay_params` has no
   setters, nor had the `vco`'s `vco_params`, and their defaults are positional lists (the
   filter's were seven unnamed numbers), and a caller writes
   `delay_line<float, 2, 4800>{*delay_design<float>::from_spec(p, rate)}` where the library's stages

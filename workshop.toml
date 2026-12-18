@@ -13,7 +13,7 @@ namespace_prefix = "CATENAE_"            # check_layout.py: CATENAE_BEGIN_NAMESP
 
 [public_surface]
 # check_detail.py: the code held to catenae's public surface, and the guide's pages.
-dirs = ["examples", "bench", "trial", "tests/consumer"]
+dirs = ["examples", "bench", "tests/consumer"]
 guide = "guide/src"
 
 [requirements]
@@ -34,7 +34,7 @@ record = "bench/ceilings.json"
 readme = "bench/README.md"
 # The probe sets that call a compiled library (the rest are header templates alone): their core
 # figures must not be empty.
-calls_core = ["version", "c2", "fft", "fft_set", "fft_fixed", "designers_fixed", "designers", "denoise", "async", "svf_float_designer"]
+calls_core = ["version", "c2", "fft", "fft_set", "fft_fixed", "designers_fixed", "designers", "denoise", "async", "svf_float_designer", "feedback_delay"]
 
 # The probe sets whose start-up may have no static stack bound, and why. Any other fails.
 [ceilings.unbounded_startup]
@@ -78,3 +78,4 @@ svf_control = ["reset", "process"]
 oscillator = ["reset", "voice", "free"]
 key = ["reset", "process"]
 delay_line = ["reset", "make", "process"]
+feedback_delay = ["reset", "make", "process"]

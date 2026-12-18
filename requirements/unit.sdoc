@@ -8,27 +8,29 @@ IMPORT_FROM_FILE: catenae.sgra
 
 [TEXT]
 STATEMENT: >>>
-What ``unit.h`` (``include/catenae/unit.h``) promises: the four units a control carries, each a
+What ``unit.h`` (``include/catenae/unit.h``) promises: the five units a control carries, each a
 type, and the format a control of each unit has beside a stage of each sample type.
 <<<
 
 [REQUIREMENT]
 UID: CAT-UNIT-001
-TITLE: Four units, each a type
+TITLE: Five units, each a type
 KIND: Promise
 WHEN: A control port names its unit, or ``is_unit<T>`` is asked of a type.
 THEN: >>>
-The unit is one of four tags of namespace ``unit``: ``frequency``, a fraction of Nyquist;
-``octaves``, the base-2 logarithm of that fraction; ``level``, a linear factor; and ``phase``,
-half-cycles on [-1, 1), wrapping. ``is_unit`` holds of those four and of nothing else. In fixed
-point each has a format of its own, whatever the format of the stage's audio: q31 for a frequency
-and a phase, Q7.24 (``fixed<std::int32_t, 24>``) for octaves, Q4.27 for a level.
+The unit is one of five tags of namespace ``unit``: ``frequency``, a fraction of Nyquist;
+``octaves``, the base-2 logarithm of that fraction; ``level``, a linear factor; ``phase``,
+half-cycles on [-1, 1), wrapping; and ``frames``, a time in frames, fractional. ``is_unit`` holds
+of those five and of nothing else. In fixed point each has a format of its own, whatever the
+format of the stage's audio: q31 for a frequency and a phase, Q7.24 (``fixed<std::int32_t, 24>``)
+for octaves, Q4.27 for a level and Q23.8 (``fixed<std::int32_t, 8>``) for frames.
 <<<
 RATIONALE: >>>
 A unit that is a type lets a chain's type prove that a frequency goes only where one is taken. A
 frequency is q31 in a q15 stage too, since q15's step is 0.73 Hz at 48 kHz, 2.9 cents at 440 Hz
 and 62 cents at 20 Hz (``docs/design/control.md`` 5.1), where q31's is under a thousandth of a
-cent.
+cent. A time in frames needs no rate: a feedback delay's read point is one, and Q23.8 holds
+8,388,607 frames, 2.9 minutes at 48 kHz, to 1/256 of a frame.
 <<<
 
 [REQUIREMENT]

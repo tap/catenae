@@ -449,7 +449,7 @@ a step and for the control, which can ask for any value (section 7.2).
 E9 asked whether a read point moving toward a shorter time aliases. The sketch reads a tone the line
 holds at a constant playing speed s = 1 - v, its time given each frame by the control, and compares
 each output with the tone read exactly at that point (`measure 3`, SNR in dB, `double`; `float`
-the same to 0.2 dB):
+the same to 0.2 dB, and the stage in `float` to 0.26 dB, `notebooks/tape_echo.ipynb`):
 
 | Read | Tone (cycles a sample) | Played at 0.531 | 0.909 | 1, fraction 0.5 | 1.127 | 1.472 | 1.963 |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -481,18 +481,20 @@ its exact read being sampled at the same moving points and folding the same way 
 |---:|---:|---:|---:|---:|---:|
 | 0.20 | 1.963 | 0.393 | (no fold) | -0.2 dB | 99.9 % |
 | 0.20 | 2.6 | 0.520 | 0.480 | -0.2 dB | 100.0 % |
-| 0.20 | 4.0 | 0.800 | 0.200 | -0.2 dB | 100.0 % |
+| 0.20 | 4.0 | 0.800 | 0.200 | -0.2 dB (0.0 dB from a whole frame) | 100.0 % |
 | 0.20 | 13.2 | 2.640 | 0.360 | -0.2 dB | 99.9 % |
 | 0.05 | 13.2 | 0.660 | 0.340 | 0.0 dB | 100.0 % |
 | 0.03 | 13.2 | 0.396 | (no fold) | 0.0 dB | 100.0 % |
 
-(The audit's lead measured 47 % at 13.2; that measurement held its read at the longest for part of
-its window, and is the lead's error, not the stage's.) So the Limit E9 asks for is a band: at a
-playing speed s the line's content above 0.5/s cycles a sample folds, and below it the table's error
-holds. A glide shortening by a jump J over G frames reaches s = 1 + K J / G, so its band is stated
-from the jump and the glide: halving 4800 frames over 4800 folds what is above 0.225 cycles a sample
-(10.8 kHz at 48 kHz), over 480 frames what is above 0.038 (1.8 kHz). A control's band is its own
-speed's. A band-limited read would remove the fold and is not designed here (section 13).
+At a whole speed the fraction never moves: the stage, its read starting on a whole frame, loses
+nothing at 4.0 (`notebooks/tape_echo.ipynb`). (The audit's lead measured 47 % at 13.2; that
+measurement held its read at the longest for part of its window, and is the lead's error, not the
+stage's.) So the Limit E9 asks for is a band: at a playing speed s the line's content above 0.5/s
+cycles a sample folds, and below it the table's error holds. A glide shortening by a jump J over G
+frames reaches s = 1 + K J / G, so its band is stated from the jump and the glide: halving 4800
+frames over 4800 folds what is above 0.225 cycles a sample (10.8 kHz at 48 kHz), over 480 frames
+what is above 0.038 (1.8 kHz). A control's band is its own speed's. A band-limited read would remove
+the fold and is not designed here (section 13).
 
 ## 5. The loop
 

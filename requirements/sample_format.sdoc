@@ -54,13 +54,16 @@ padding between.
 UID: CAT-FORMAT-004
 TITLE: The named formats
 KIND: Promise
-WHEN: One of the names ``q15``, ``q31``, ``q4_27`` and ``q7_24`` is written.
+WHEN: One of the names ``q15``, ``q31``, ``q4_27``, ``q7_24`` and ``q23_8`` is written.
 THEN: >>>
-It is ``fixed<std::int16_t, 15>``, ``fixed<std::int32_t, 31>``, ``fixed<std::int32_t, 27>`` or
-``fixed<std::int32_t, 24>``, in that order: ``q7_24`` is a sign, 7 integer and 24 fraction bits,
-the format of octaves and of the log domain's bits.
+It is ``fixed<std::int16_t, 15>``, ``fixed<std::int32_t, 31>``, ``fixed<std::int32_t, 27>``,
+``fixed<std::int32_t, 24>`` or ``fixed<std::int32_t, 8>``, in that order: ``q7_24`` is a sign, 7
+integer and 24 fraction bits, the format of octaves and of the log domain's bits, and ``q23_8`` a
+sign, 23 integer and 8 fraction bits, the format of a time in frames.
 <<<
 RATIONALE: >>>
 A name is the format itself and not a format of its own, so a stage of ``q7_24`` is a stage of
-``fixed<std::int32_t, 24>`` and a control of octaves in fixed point is that format by name.
+``fixed<std::int32_t, 24>`` and a control of octaves in fixed point is that format by name, as a
+control of frames is ``q23_8``: 8,388,607 frames and 255/256, 2.9 minutes at 48 kHz, to 1/256 of a
+frame.
 <<<

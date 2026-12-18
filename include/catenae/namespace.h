@@ -11,24 +11,26 @@
 /// Inside catenae's namespace those declare between `CATENAE_BEGIN_FFT_NAMESPACE` and
 /// `CATENAE_END_FFT_NAMESPACE`, a second inline namespace named for the four back ends, `own`,
 /// `cmsis`, `vdsp` or `none` each; what such a header keeps in `detail` opens it inside `detail`.
-/// Nothing else carries those words. The macros are the library's own; the level's word is
-/// anyone's, `CATENAE_CHECKS_NAMESPACE`, so a library written on catenae opens an inline namespace
-/// of its own with it, and its compiled functions, which take no type of catenae's, are refused
-/// at the other level as catenae's are. A consumer reads every name as `catenae::name`,
-/// specialises a trait in plain `namespace catenae { ... }`, and forward-declares a catenae name
-/// only through `catenae/fwd.h`.
+/// Nothing else of catenae's carries those words. The macros are the library's own; the two words
+/// are anyone's, `CATENAE_CHECKS_NAMESPACE` and `CATENAE_FFT_NAMESPACE`, so a library written on
+/// catenae opens inline namespaces of its own with them: its compiled functions, which take no
+/// type of catenae's, are refused at the other level as catenae's are, and what of it holds a
+/// transform, or answers by one, is refused at other back ends. A consumer reads every name as
+/// `catenae::name`, specialises a trait in plain `namespace catenae { ... }`, and forward-declares
+/// a catenae name only through `catenae/fwd.h`.
 ///
 /// | Contract  |                                                                                               |
 /// |-----------|-----------------------------------------------------------------------------------------------|
 /// | Level     | `catenae::boundary` or `catenae::audit`, around every declaration                             |
 /// | Its word  | `CATENAE_CHECKS_NAMESPACE`, `boundary` or `audit`: anyone's, to name a namespace              |
 /// | FFT       | `fft_` and four words, each `own`, `cmsis`, `vdsp` or `none`: float's, double's, q15's, q31's |
+/// | Its word  | `CATENAE_FFT_NAMESPACE`, `fft_own_own_own_own` and the like: anyone's, to name a namespace    |
 /// | Inside it | the transforms, and the classes that hold one: `fft.h`, `window.h`, `stft.h`, `fft_fir*.h`    |
 /// | Macros    | `CATENAE_BEGIN_NAMESPACE`, `CATENAE_END_NAMESPACE`, and the `_FFT_` pair inside them          |
 /// | Build     | `CATENAE_CONFIGURATION`: the level and the four back ends, `boundary_own_own_own_own`         |
 /// | Consumer  | every name as `catenae::name`; a trait specialised in plain `namespace catenae`               |
 ///
-/// Its requirements, @reqref{CAT-ABI-001} to @reqref{CAT-ABI-003}, are in
+/// Its requirements, @reqref{CAT-ABI-001} to @reqref{CAT-ABI-004}, are in
 /// `requirements/namespace.sdoc`.
 //
 // Copyright 2026 Timothy Place
@@ -119,8 +121,11 @@
 #define CATENAE_DETAIL_NAMESPACE_JOIN2(l, a, b, c, d) l##_##a##_##b##_##c##_##d
 /// Expands its arguments, then pastes them with CATENAE_DETAIL_NAMESPACE_JOIN2.
 #define CATENAE_DETAIL_NAMESPACE_JOIN(l, a, b, c, d) CATENAE_DETAIL_NAMESPACE_JOIN2(l, a, b, c, d)
-/// The inline namespace of the transforms: `fft`, then the four back ends.
-#define CATENAE_DETAIL_NAMESPACE_FFT                                                                                   \
+/// The FFT back ends as a word of a namespace, `fft` and then float's, double's, q15's and q31's
+/// (`fft_own_own_own_own`): the inline namespace of catenae's transforms, and one a library written
+/// on catenae opens inside its own around what of it holds a transform or answers by one, so that
+/// its code built for one choice of back ends does not link into an image built for another.
+#define CATENAE_FFT_NAMESPACE                                                                                          \
     CATENAE_DETAIL_NAMESPACE_JOIN(fft, CATENAE_DETAIL_NAMESPACE_F32, CATENAE_DETAIL_NAMESPACE_F64,                     \
                                   CATENAE_DETAIL_NAMESPACE_Q15, CATENAE_DETAIL_NAMESPACE_Q31)
 
@@ -145,7 +150,7 @@
     }
 
 /// Inside catenae's namespace, or its `detail`, opens the inline namespace of the FFT back ends.
-#define CATENAE_BEGIN_FFT_NAMESPACE inline namespace CATENAE_DETAIL_NAMESPACE_FFT {
+#define CATENAE_BEGIN_FFT_NAMESPACE inline namespace CATENAE_FFT_NAMESPACE {
 /// Closes what CATENAE_BEGIN_FFT_NAMESPACE opened.
 #define CATENAE_END_FFT_NAMESPACE }
 

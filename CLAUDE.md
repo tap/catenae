@@ -1010,9 +1010,11 @@ designs (`hilbert_pair_design` in `iir_tables.h`, a half-band rotated by a quart
 after Regalia, Mitra and Vaidyanathan), its battery an image of its own,
 `catenae_tests_frequency_shifter`, its requirements `requirements/frequency_shifter.sdoc` and
 CAT-IIR-TABLES-004. The seam: `catenae/xorshift.h` is public (CAT-XORSHIFT-001 to 003), `noise`
-and `pink_noise` drawing from it with no bit moved; `check::argument_out_of_range` is code 13; and
-`catenae_add_test_image` takes `TIMEOUT`, `EMULATED_TIMEOUT`, `TEST_PREFIX` and `NOT_ON_SITE`,
-which `tests/consumer/` uses and checks. Three tools were mended with them: the trace refuses a
+and `pink_noise` drawing from it with no bit moved; `check::argument_out_of_range` is code 13; the
+FFT back ends' word is public, `CATENAE_FFT_NAMESPACE` (CAT-ABI-004), where the private
+`CATENAE_DETAIL_NAMESPACE_FFT` was, `tests/consumer/` holding a function in it that does not link
+for other back ends, by `catenae_add_link_core`; and `catenae_add_test_image` takes `TIMEOUT`,
+`EMULATED_TIMEOUT`, `TEST_PREFIX` and `NOT_ON_SITE`, which `tests/consumer/` uses and checks. Three tools were mended with them: the trace refuses a
 test defined twice, the ceilings' bound of the runtime's routines charges a branch into another
 routine's body to that routine and counts `sb` and `sl` as core registers, and the site runs its
 images four at a time (`CATENAE_SITE_JOBS`).

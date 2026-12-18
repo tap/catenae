@@ -5,9 +5,11 @@
 # (cmake/catenae_testing.cmake). catenae's battery configures, builds and tests it
 # (tests/CMakeLists.txt, consumer.BuildsAndPassesItsTests), so that the offer is tried as such a
 # library meets it without catenae naming one. It holds one stage in a namespace of its own, opened
-# with the check level's word; its battery on an image catenae_add_test_image() makes; one
-# compile-fail case; and link cases that show its compiled function, which takes no type of
-# catenae's, built at one level does not link into an image built at the other.
+# with the check level's word, and a function that answers by a transform in a second, opened with
+# the FFT back ends'; its battery on an image catenae_add_test_image() makes; one compile-fail case;
+# and link cases that show its compiled functions, which take no type of catenae's, built at one
+# level, or for one choice of back ends, do not link into an image built at the other or for
+# another.
 cmake_minimum_required(VERSION 3.25)
 project(outside LANGUAGES CXX)
 
@@ -39,7 +41,7 @@ enable_testing()
 add_library(outside_headers INTERFACE)
 target_include_directories(outside_headers INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/include")
 
-add_library(outside STATIC src/trim.cpp)
+add_library(outside STATIC src/spectrum.cpp src/trim.cpp)
 target_link_libraries(outside PUBLIC catenae::catenae outside_headers PRIVATE catenae::library_warnings
                                                                               catenae::contraction)
 
@@ -68,7 +70,7 @@ catenae_add_compile_fail_cases(outside DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/co
 
 # What must and must not link: its compiled function at each level, into a probe at each level.
 foreach(_level IN ITEMS boundary audit)
-    add_library(outside_at_${_level} OBJECT EXCLUDE_FROM_ALL src/trim.cpp)
+    add_library(outside_at_${_level} OBJECT EXCLUDE_FROM_ALL src/spectrum.cpp src/trim.cpp)
     target_link_libraries(outside_at_${_level} PRIVATE catenae_link_headers_${_level} outside_headers
                                                        catenae::library_warnings)
 endforeach()
@@ -85,3 +87,22 @@ foreach(_object IN ITEMS boundary audit)
                               NAME link.outside.${_object}_into_${_image})
     endforeach()
 endforeach()
+
+# And across the FFT back ends: its answer by a transform, built with the build's, into a probe built
+# with the build's or with every one left out. The second is refused, the probe's back ends in the
+# missing name; a build whose back ends are none already has nothing to tell apart.
+list(SUBLIST CATENAE_TESTING_CONFIGURATION 0 4 _fft)
+if(NOT _fft STREQUAL "CATENAE_FFT_NONE;CATENAE_FFT_NONE;CATENAE_FFT_NONE;CATENAE_FFT_NONE")
+    catenae_add_link_core(outside_fftnone LEVEL boundary FFT_NONE)
+    foreach(_image IN ITEMS boundary outside_fftnone)
+        set(_expect)
+        if(_image STREQUAL "outside_fftnone")
+            set(_word fft_none_none_none_none)
+            set(_expect EXPECT "outside::boundary::${_word}::spectrum_scratch|spectrum_scratch@${_word}@boundary@outside")
+        endif()
+        catenae_add_link_case(outside_link_spectrum_into_${_image}
+                              SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/link/calls_spectrum_word.cpp" LEVEL ${_image}
+                              LINK_LIBRARIES outside_headers outside_at_boundary ${_expect}
+                              NAME link.outside.spectrum_into_${_image})
+    endforeach()
+endif()

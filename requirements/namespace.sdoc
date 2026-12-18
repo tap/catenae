@@ -62,3 +62,26 @@ built at boundary links into an image built at audit and runs its audit checks u
 macros that open catenae's namespace are catenae's own; the word is what a library needs to do as
 catenae does.
 <<<
+
+[REQUIREMENT]
+UID: CAT-ABI-004
+TITLE: The FFT back ends' word, for a library written on catenae
+KIND: Promise
+WHEN: >>>
+A library outside catenae declares what of it holds a transform, or answers by one, inside an
+inline namespace named ``CATENAE_FFT_NAMESPACE``, and an object of it built for one choice of FFT
+back ends is linked into an image built for another.
+<<<
+THEN: >>>
+``CATENAE_FFT_NAMESPACE`` is ``fft_`` and the back ends of float, double, q15 and q31, the word of
+the inline namespace catenae's own transforms are in, and the object does not link: a name of its
+library is missing, the back ends in that name.
+<<<
+RATIONALE: >>>
+A class outside catenae that holds a transform, or a compiled function whose answer is a
+transform's, such as the scratch a back end asks for, carries no word of catenae's in its name
+unless it takes a type of catenae's, so without the word it is one symbol under every back end,
+and code built for one links into an image built for another and runs against the wrong layout.
+The macros that open catenae's FFT namespace are catenae's own; the word is what a library needs
+to do as catenae does.
+<<<

@@ -674,7 +674,9 @@ namespace {
 
     // c(0) = 1 and c(1) = 0 exactly; the power c(x)^2 + c(1 - x)^2 is 1 within 3.60e-7 in float
     // over every float on [0, 1], and within 6.7e-16 in double; c is the cosine within 1.53e-7 and
-    // 2.8e-16, and falls, but once in float by an ulp.
+    // 2.8e-16, and falls, but once in float by an ulp. double's two are measured against long
+    // double, so they are checked where long double is wider than double: where it is double, the
+    // reference is libm's cosine in double, a few ulps from the truth itself (3.3e-16 on macOS arm64).
     //
     // @relation(CAT-FEEDBACK-DELAY-010, CAT-FEEDBACK-DELAY-TABLES-001, scope=function)
     TEST(feedback_delay_mix, ItIsAtEqualPowerWithinItsBound) {
@@ -710,25 +712,27 @@ namespace {
         EXPECT_EQ(static_cast<double>(feedback_mix_gain(0.486166954f))
                       - static_cast<double>(feedback_mix_gain(0.486166924f)),
                   static_cast<double>(std::nextafter(0.722303271f, 1.0f) - 0.722303271f));
-        std::uint64_t seed    = 5u;
-        double        power_d = 0.0, cosine_d = 0.0;
+        if constexpr (std::numeric_limits<long double>::digits >= 64) {
+            std::uint64_t seed    = 5u;
+            double        power_d = 0.0, cosine_d = 0.0;
 #if defined(CATENAE_TEST_EMULATED)
-        constexpr std::uint32_t draws = 1u << 14u;
+            constexpr std::uint32_t draws = 1u << 14u;
 #else
-        constexpr std::uint32_t draws = 1u << 22u;
+            constexpr std::uint32_t draws = 1u << 22u;
 #endif
-        for (std::uint32_t k = 0; k < draws; ++k) {
-            seed           = (seed * 6364136223846793005ull) + 1442695040888963407ull;
-            const double x = static_cast<double>(seed >> 11u) * (1.0 / 9007199254740992.0);
-            const auto   c = static_cast<long double>(feedback_mix_gain(x));
-            const auto   s = static_cast<long double>(feedback_mix_gain(1.0 - x));
-            power_d        = std::max(power_d, static_cast<double>(std::fabs((c * c) + (s * s) - 1.0L)));
-            cosine_d =
-                std::max(cosine_d, static_cast<double>(std::fabs(
-                                       c - std::cos(3.14159265358979323846264L * 0.5L * static_cast<long double>(x)))));
+            for (std::uint32_t k = 0; k < draws; ++k) {
+                seed           = (seed * 6364136223846793005ull) + 1442695040888963407ull;
+                const double x = static_cast<double>(seed >> 11u) * (1.0 / 9007199254740992.0);
+                const auto   c = static_cast<long double>(feedback_mix_gain(x));
+                const auto   s = static_cast<long double>(feedback_mix_gain(1.0 - x));
+                power_d        = std::max(power_d, static_cast<double>(std::fabs((c * c) + (s * s) - 1.0L)));
+                cosine_d       = std::max(
+                    cosine_d, static_cast<double>(std::fabs(
+                                  c - std::cos(3.14159265358979323846264L * 0.5L * static_cast<long double>(x)))));
+            }
+            EXPECT_LE(power_d, 6.7e-16);
+            EXPECT_LE(cosine_d, 2.8e-16);
         }
-        EXPECT_LE(power_d, 6.7e-16);
-        EXPECT_LE(cosine_d, 2.8e-16);
     }
 
 

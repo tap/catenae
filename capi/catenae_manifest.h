@@ -429,32 +429,32 @@
  * each one's time; and the feedback delay alone, mono, read by Hermite's cubic and made from frames, and its time a
  * control in each read. */
 #define CATENAE_C_TAPE_ECHO(X, J, M, D, P, R, K, Y, B, BK) \
-    B(tape_echo, float, 2, float, 2, 192, 16, 192, 16, 1088, 16, tape_echo, \
+    B(tape_echo, float, 2, float, 2, 192, 16, 256, 16, 1088, 16, tape_echo, \
       (float* line, size_t line_values), (line, line_values)) \
     M(tape_echo, make, (double time_ms, double feedback, double mix), (time_ms, feedback, mix)) \
     P(tape_echo, time_ms, double) \
-    BK(chorus, float, 2, float, 2, 128, 16, 128, 16, 1088, 16, chorus, \
+    BK(chorus, float, 2, float, 2, 128, 16, 192, 16, 1088, 16, chorus, \
        (float* line, size_t line_values), (line, line_values), (const float* time, size_t time_values), \
        (time, time_values)) \
     X(chorus_lfo, float, 1, float, 1, 64, 16, 64, 16, 320, 16, chorus_lfo) \
-    BK(flanger, float, 2, float, 2, 128, 16, 128, 16, 704, 16, flanger, \
+    BK(flanger, float, 2, float, 2, 128, 16, 192, 16, 704, 16, flanger, \
        (float* line, size_t line_values), (line, line_values), (const float* time, size_t time_values), \
        (time, time_values)) \
     X(flanger_lfo, float, 1, float, 1, 64, 16, 64, 16, 320, 16, flanger_lfo) \
-    B(feedback_delay, float, 1, float, 1, 128, 16, 128, 16, 576, 16, feedback_delay, \
+    B(feedback_delay, float, 1, float, 1, 128, 16, 192, 16, 576, 16, feedback_delay, \
       (float* line, size_t line_values), (line, line_values)) \
     M(feedback_delay, make, (double frames, double longest_frames, double glide_frames, double feedback, \
       double mix, double ramp_frames), (frames, longest_frames, glide_frames, feedback, mix, ramp_frames)) \
     P(feedback_delay, time_frames, double) \
-    BK(controlled_truncated, float, 1, float, 1, 128, 16, 128, 16, 576, 16, controlled_truncated, \
+    BK(controlled_truncated, float, 1, float, 1, 128, 16, 192, 16, 576, 16, controlled_truncated, \
        (float* line, size_t line_values), (line, line_values), (const float* time, size_t time_values), \
        (time, time_values)) \
     M(controlled_truncated, make, (double longest_frames, double feedback, double mix), (longest_frames, feedback, mix)) \
-    BK(controlled_linear, float, 1, float, 1, 128, 16, 128, 16, 576, 16, controlled_linear, \
+    BK(controlled_linear, float, 1, float, 1, 128, 16, 192, 16, 576, 16, controlled_linear, \
        (float* line, size_t line_values), (line, line_values), (const float* time, size_t time_values), \
        (time, time_values)) \
     M(controlled_linear, make, (double longest_frames, double feedback, double mix), (longest_frames, feedback, mix)) \
-    BK(controlled_hermite, float, 1, float, 1, 128, 16, 128, 16, 576, 16, controlled_hermite, \
+    BK(controlled_hermite, float, 1, float, 1, 128, 16, 192, 16, 576, 16, controlled_hermite, \
        (float* line, size_t line_values), (line, line_values), (const float* time, size_t time_values), \
        (time, time_values)) \
     M(controlled_hermite, make, (double longest_frames, double feedback, double mix), (longest_frames, feedback, mix))

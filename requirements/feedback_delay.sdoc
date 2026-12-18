@@ -154,7 +154,8 @@ WHEN: The mix's gain c is evaluated as the stage evaluates it.
 THEN: >>>
 c(0) is 1 and c(1) is 0 exactly; c(x)^2 + c(1 - x)^2 is 1 within 3.60e-7 over every ``float`` on
 [0, 1] and within 6.7e-16 over 2^22 random ``double``s; c is cos(pi x / 2) within 1.53e-7 and
-2.8e-16; c falls as x rises, but once in ``float``, by one ulp at x = 0.486167.
+2.8e-16; c falls as x rises, but once in ``float``, by one ulp at x = 0.486167. ``double``'s two
+bounds are measured against ``long double``, where it is wider than ``double``.
 <<<
 
 [REQUIREMENT]

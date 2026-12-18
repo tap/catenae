@@ -31,6 +31,12 @@ of sample type `S` (@reqref{CAT-UNIT-002}). A control port joins one of its own 
 port of one interleaved channel in its format into it, and it into such a port, so a chain of
 mono stages makes a control.
 
+A design and a spec take a frequency in another unit, cycles per sample, f / fs, half the
+control's number, and either compiles where the other is meant. Each is made from hertz by the
+function named for it, `fraction_of_nyquist(hertz, rate)` for a control's value in `float` and
+`double` and `cycles_per_sample(hertz, rate)` for a design's (`catenae/frequency.h`,
+@reqref{CAT-FREQUENCY-001}, @reqref{CAT-FREQUENCY-002}).
+
 ## What a stage declares
 
 A stage that takes controls lists its control ports as `controls`, a `control_list`, and has

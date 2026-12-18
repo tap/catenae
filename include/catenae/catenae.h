@@ -56,6 +56,7 @@
 #include "catenae/fir.h"
 #include "catenae/fir_design.h"
 #include "catenae/frame_clock.h"
+#include "catenae/frequency.h"
 #include "catenae/frequency_shifter.h"
 #include "catenae/fwd.h"
 #include "catenae/gain.h"

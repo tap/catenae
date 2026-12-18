@@ -16,7 +16,7 @@ level (PLAN.md section 8). An identifier is never reused.
 | AOU-007 | `in` and `out` do not overlap; a stage that `is_in_place` may also be given one buffer as both. A control given to a chain's call does not overlap `out`. | at audit, in `gain` and `agc`, whose loops rely on it, and for a control at a chain's entry (`check::buffers_overlap`) |
 | AOU-008 | The host's flush-to-zero setting is the one the build states (`CATENAE_FLUSH_TO_ZERO`, on by default). | at audit, by every recursive stage's `run`, `check::flush_to_zero` |
 | AOU-009 | `check_failed` does not return. | every check traps behind its call: a handler that returns stops the program there (CAT-CHECK-006) |
-| AOU-010 | A setter is called between calls, never during one. | no |
+| AOU-010 | A setter is called between calls, never during one. A handler `play` calls is between two of the chain's calls, and may set a design. | no |
 | AOU-011 | The amalgamation is built with floating-point contraction off. | no |
 | AOU-012 | The amalgamation is built with the compiler's constant-evaluation limit raised for the FFT's tables where its default is short: Clang `-fconstexpr-steps=2000000000`, MSVC `/constexpr:steps2000000000` (GCC's defaults suffice). | the compiler: a table it cannot finish does not compile |
 | AOU-013 | The storage a run-time FFT plan is made into outlives the plan and is not written while the plan is in use. | no |
@@ -29,3 +29,4 @@ level (PLAN.md section 8). An identifier is never reused.
 | AOU-020 | A backing is not a call's `in` or `out`, another backing of the chain, or the chain's state. | at audit, by the chain's reset and its entries, `check::buffers_overlap` (CAT-CHAIN-029) |
 | AOU-021 | A frame clock's producer stamps a reading within 2^31 ticks of the latest buffer's start, either way: 4.47 s at 480 MHz, 35.8 minutes for a 1 MHz timer. | no |
 | AOU-022 | A UART's receive interrupt that feeds a byte parser reads each byte within a byte's time of its arrival, 316.8 µs at MIDI's rate less 1 %, or the next byte overruns it. | no; the UART's overrun bit, which the bare-metal test reads |
+| AOU-023 | A handler that `play` calls takes no item from a queue of its sources, pushes into none as its consumer, and calls `play` again on none of them; one audio thread runs `play` over a set of sources; and an item's stamp stands within 2^31 frames of the call that takes it. | no |

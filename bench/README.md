@@ -1497,6 +1497,7 @@ ctest --test-dir build-size -L link_gate
 | `ceilings.json`: the probe set `key`, every key but `host` | Bench run [49879716563](https://github.com/tap/catenae/actions/runs/49879716563) at `c18851d`, 2026-12-16 (`workflow_dispatch` on `claude/intelligent-cerf-d0lgxi`): its `ceilings-measured-<key>.json` artifacts, the ceilings computed by `scripts/ceilings.py`'s rule. The probe taken over to the ring modulator's two chains, the low-pass ahead of it and the key's delay, which failed that run's gate on the voice-over's records and are recorded as measured, `sizeof.configuration` in place of `sizeof.design`. Figures of other probe sets that differed from their records, by a few bytes each (the largest Hexagon's `svf_float_designer` `unit.text`, 2,000 to 1,852 B, and `svf_control`'s, 3,068 to 3,196 B, as in the run before), all stood within their ceilings and keep their records. Every count within the tolerance of its record, the records kept, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.KeyImageHasNoSoftwareDouble` among its tests. The commit after it changes the notebook, the guide and the plan, nothing the probe builds |
 | `baselines.json`: `queue_push_take`, every key | Bench run [49922774191](https://github.com/tap/catenae/actions/runs/49922774191) at `85fb6b2`, 2026-12-16 (`workflow_dispatch` on `cc-queue`): its `measured-<key>.json` artifacts, the counts copied. The queue's first figures. Every other count and checksum equal on every key to Bench run [49901763417](https://github.com/tap/catenae/actions/runs/49901763417)'s at `main`'s `66bfcfc`, the same day, so the queue costs nothing where it is not built. Each key's gate failed for want of this row's baseline alone; every key counted C++20 and C++23 equal to C++17, the ceilings held, and the link-stage gate passed on each Arm key |
 | `baselines.json`: `midi_isr_f32`, `midi_isr_two_f32`, `midi_translate`, `midi_stamp` and `midi_stamp_behind`, every key | Bench run [50065026959](https://github.com/tap/catenae/actions/runs/50065026959) at `4493918`, 2026-12-17 (`workflow_dispatch` on `cc-frame-clock`): its `measured-<key>.json` artifacts, the counts copied. The MIDI queue's producer side, its first figures. Every other count and checksum equal on every key to Bench run [50032410150](https://github.com/tap/catenae/actions/runs/50032410150)'s at `main`'s `f80764e`, the same day. Each key's gate failed for want of these rows' baselines alone; every key counted C++20 and C++23 equal to C++17, the ceilings held, and the link-stage gate passed on each Arm key |
+| `baselines.json`: `midi_play_process_f32`, `midi_play_none_f32`, `midi_play_1_f32`, `midi_play_split_1_f32`, `midi_play_16_f32` and `midi_play_split_16_f32`, every key | Bench run [50158465272](https://github.com/tap/catenae/actions/runs/50158465272) at `e5a6db3`, 2026-12-17 (`workflow_dispatch` on `cc-midi-play`): its `measured-<key>.json` artifacts, the counts copied. The helper, its first figures. Every other count and checksum equal on every key to Bench run [50136047379](https://github.com/tap/catenae/actions/runs/50136047379)'s at `main`'s `681de78`, the same day. Each key's gate failed for want of these rows' baselines alone; every key counted C++20 and C++23 equal to C++17, the ceilings held, and the link-stage gate passed on each Arm key |
 
 That run's toolchains, from its "Toolchain versions" steps: `arm-none-eabi-gcc` 13.2.1
 (Ubuntu's `gcc-arm-none-eabi` 15:13.2.rel1-2) and `qemu-system-arm` 8.2.2 for the Arm keys;
@@ -2478,6 +2479,48 @@ the checksum's fold, one multiply a word, in them, and on the QEMU keys the run'
 printing too, which count the whole run; on the host callgrind counts `catenae_host_counted()` alone.
 A byte's figure carries its share of the queue's push, its take and the drain's fold. The two M4
 keys count the same within 13 instructions a run, the path being integers alone.
+
+### The helper
+
+`bench/icount/midi_play_main.cpp` counts `play`, which splits a chain's call at each packet due in
+it. The voice is a ramped `gain<float, 2>` then the LFO example's `svf<float, 2, 1, frequency>`,
+its cutoff a control that moves each call, run for 200 calls of 64 frames of stereo float noise;
+where a call has packets, each is a controller pushed into a `midi_queue<32>` before the call,
+stamped a buffer before its frame, and the handler sets the gain's level from its value:
+
+- `midi_play_process_f32`: the voice by `process()`, no queue.
+- `midi_play_none_f32`: by `play()`, one queue, no packet: the clock published and the entry's
+  checks over `process()`, the same checksum.
+- `midi_play_1_f32` and `midi_play_split_1_f32`: one packet a call at frame 32, by `play()` and by
+  hand, the packet taken from the queue at its frame and the call cut there: the same checksum.
+- `midi_play_16_f32` and `midi_play_split_16_f32`: sixteen a call, every fourth frame from 2.
+
+The hand split pushes and takes the same packets, so a row's excess over its split is the helper's
+own: the clock, the checks, each queue's front, the frame's subtraction and the late count.
+
+Each `play` row's checksum is its split's on every key, and `midi_play_none_f32`'s is
+`midi_play_process_f32`'s: `43b75d70ef0d287b`, `756db69d98f7f499` and `0b9a99857f063e3e` (none or
+no packet, 1, 16) on the host and the soft-float M4, `abe8968c73f93e7d`, `1cdd38e07459e4a2` and
+`d3a141460fc005f9` on the M4F, the M33, the M55 and Hexagon, whose floating-point units fuse a
+multiply and an add. From Bench run
+[50158465272](https://github.com/tap/catenae/actions/runs/50158465272).
+
+| Key | `process_f32` | `none_f32` | `1_f32` | `split_1_f32` | `16_f32` | `split_16_f32` | No packet, over `process()`, a call | 1 packet, over the split, a call | 16 packets, over the split, a call | Fitted: a call | Fitted: a packet |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| `m4-softfp` | 34,218,627 | 34,268,826 | 35,318,270 | 35,301,072 | 38,036,104 | 37,973,304 | 251.0 | 86.0 | 314.0 | 70.8 | 15.2 |
+| `m4f` | 1,501,788 | 1,566,180 | 1,717,780 | 1,694,784 | 2,820,065 | 2,765,064 | 322.0 | 115.0 | 275.0 | 104.3 | 10.7 |
+| `m33` | 1,477,794 | 1,539,985 | 1,691,785 | 1,669,587 | 2,793,903 | 2,740,299 | 311.0 | 111.0 | 268.0 | 100.5 | 10.5 |
+| `m55` | 1,502,791 | 1,504,791 | 1,683,191 | 1,653,991 | 2,835,092 | 2,774,897 | 10.0 | 146.0 | 301.0 | 135.7 | 10.3 |
+| `hexagon` | 1,093,878 packets | 1,101,474 packets | 1,285,873 packets | 1,273,675 packets | 3,529,691 packets | 3,495,290 packets | 38.0 packets | 61.0 packets | 172.0 packets | 53.6 packets | 7.4 packets |
+| `host` | 1,812,863 | 1,849,088 | 2,006,688 | 1,966,682 | 2,924,078 | 2,877,468 | 181.1 | 200.0 | 233.1 | 197.8 | 2.2 |
+
+Each derived column is a difference of two rows over the 200 calls. The fit takes the excess over
+the split at 1 and 16 packets as a cost a call and a cost a packet, the two not to be added to the
+columns before them. The split takes each packet from the queue as `play` does, so a packet's
+front and pop are in both and its cost is the helper's own few instructions, where the design's
+sketch (`docs/design/midi.md` 6.7) counted a split without the queue. The first derived column is
+`play` with no packet against an unsplit `process()`, the clock's publishing and the entry's
+checks; on the M55 the compiler inlined the two alike.
 
 ### The FFT FIR
 

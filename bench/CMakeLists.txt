@@ -5,7 +5,8 @@
 #   catenae_icount_<scenario>   the instruction-count ratchet's workloads, one binary per
 #                               scenario (bare-metal targets have no argv), counted under QEMU
 #                               or callgrind by scripts/icount.py against baselines.json
-#   catenae_probe_<set>         the size probes, linked with a map (scripts/ceilings.py)
+#   catenae_probe_<set>         the size probes, linked with a map (scripts/ceilings.py), the
+#                               sets and their calls workshop.toml's [ceilings.probes]
 #   catenae_stack_<set>         the stack probes (scripts/ceilings.py)
 #   catenae_gate_<fixture>      the link-stage gate's own fixtures, on the Arm legs
 #                               (scripts/link_gate.py)

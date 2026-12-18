@@ -59,7 +59,9 @@ scripts/icount.py --key host --build-dir build-host
 A probe set is two images of one workload (`bench/probe/`), built MinSizeRel as the QEMU
 test legs build: `catenae_probe_<set>`, linked with a map, and `catenae_stack_<set>`, which
 paints the stack below each call and reads how deep it went. Each call an application makes
-is rooted at a noinline `catenae_probe::probe_<call>`. The sets:
+is rooted at a noinline `catenae_probe::probe_<call>`. The sets and their calls are
+`workshop.toml`'s `[ceilings.probes]`, which `scripts/ceilings.py` reads; a second tree's are its own
+`workshop.toml`'s (`ceilings.py measure --root DIR`). The sets:
 
 | Set | What it is | Calls |
 |---|---|---|
@@ -102,8 +104,8 @@ is rooted at a noinline `catenae_probe::probe_<call>`. The sets:
   which no section of the image shows (Arm keys).
 
 `strip_object`'s start-up has no static stack bound, since `operator new` calls the
-new-handler through a pointer; the script says so for that set alone and records no start-up
-stack for it. Any other probe whose start-up cannot be bounded fails.
+new-handler through a pointer; `workshop.toml` says so for that set alone
+(`[ceilings.unbounded_startup]`) and the script records no start-up stack for it. Any other probe whose start-up cannot be bounded fails.
 
 Each figure has a ceiling, one-sided: the recorded figure plus 3 %, rounded up to 64 bytes for
 sizes and 8 for stack (SampleRateTap's rule); a count of start-up functions, and any figure of

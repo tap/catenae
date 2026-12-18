@@ -695,6 +695,64 @@ class PretendArgs(unittest.TestCase):
 
 
 
+class Ceilings(Tree):
+    """A tree's probes are what its workshop.toml's [ceilings] section names: catenae's, or a second
+    tree's, its record and page its own."""
+    SECOND = """
+        [ceilings]
+        prefix = "outside"
+        root_namespace = "outside_probe"
+        libraries = ["outside", "catenae"]
+        record = "ceilings.json"
+        calls_core = ["trim"]
+
+        [ceilings.probes]
+        trim = ["reset", "process"]
+    """
+
+    def probes(self, root):
+        sys.path.insert(0, str(SCRIPTS))
+        import ceilings
+        return ceilings.Probes(root)
+
+    def test_catenae_s_probes_are_its_own(self):
+        probes = self.probes(SCRIPTS.parent)
+        self.assertEqual(probes.prefix, "catenae")
+        self.assertEqual(probes.size_probe("key"), "catenae_probe_key")
+        self.assertEqual(probes.stack_probe("key"), "catenae_stack_key")
+        self.assertEqual(probes.record, SCRIPTS.parent / "bench" / "ceilings.json")
+        self.assertIn("version", probes.calls_core)
+        recorded = json.loads(probes.record.read_text())
+        for key, sets in recorded.items():  # each key's figures, by the probe set they measure
+            self.assertTrue(sets, key)
+            self.assertLessEqual(set(sets), set(probes.sets), key)
+
+    def test_a_second_tree_names_its_probes_roots_libraries_and_record(self):
+        write(self.root, {"workshop.toml": self.SECOND})
+        probes = self.probes(self.root)
+        self.assertEqual(probes.size_probe("trim"), "outside_probe_trim")
+        self.assertEqual(probes.stack_probe("trim"), "outside_stack_trim")
+        self.assertEqual(probes.sets, {"trim": ["reset", "process"]})
+        self.assertEqual(probes.libraries, ["outside", "catenae"])
+        self.assertEqual(probes.record, self.root / "ceilings.json")
+        self.assertIsNone(probes.readme)
+        root = probes.root_pattern.format(call="process")
+        self.assertRegex("_ZN13outside_probe13probe_processEv", root)
+        self.assertRegex("probe.cpp:_ZN13outside_probe13probe_processEv", root)
+        self.assertNotRegex("_GLOBAL__sub_I__ZN13outside_probe13probe_processEv", root)
+        self.assertNotRegex("_ZN14catenae_probe13probe_processEv", root)
+
+    def test_a_tree_with_no_section_or_no_page_is_refused_by_name(self):
+        write(self.root, {"workshop.toml": "[tree]\n"})
+        proc = run("ceilings.py", "docs", "--root", str(self.root))
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("no [ceilings] section", proc.stderr)
+        write(self.root, {"workshop.toml": self.SECOND, "ceilings.json": "{}"})
+        proc = run("ceilings.py", "docs", "--root", str(self.root))
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("names no page for the table", proc.stderr)
+
+
 class RuntimeDepths(unittest.TestCase):
     """The disassembly's bound for the runtime's routines: sb and sl are core registers, and a
     branch into another routine's body, as libgcc's __gesf2 takes into __cmpsf2's after its first

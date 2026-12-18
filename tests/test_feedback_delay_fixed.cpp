@@ -236,9 +236,10 @@ namespace {
         stage                            s  = made<stage>(sp);
         runner<stage>                    r(s);
         model<S, 1, delay_read::hermite> m(settings_of(s.design()), stage::design_type::least_frames);
-        const auto                       in   = words<S>(30000, 7u, 0.5);
+        const auto                       in   = words<S>(3500u + (12u * glide), 7u, 0.5); // what the calls take
         std::size_t                      at   = 0;
         const auto                       call = [&](std::size_t frames) {
+            ASSERT_LE(at + frames, in.size()) << "glide " << glide;
             const std::vector<storage_t<S>> part(in.begin() + static_cast<std::ptrdiff_t>(at),
                                                                        in.begin() + static_cast<std::ptrdiff_t>(at + frames));
             std::vector<storage_t<S>>       got(frames);

@@ -169,3 +169,21 @@ RATIONALE: >>>
 From degree 5 in ``float`` the rounding of the products and the division is nearly all the
 error; a word of Q5.26 above a quarter is a small part of ``g``.
 <<<
+
+[REQUIREMENT]
+UID: CAT-SVF-CONTROLLED-DESIGN-010
+TITLE: The fit, for anyone
+KIND: Promise
+WHEN: >>>
+Code in catenae or written on it takes ``g = tan(pi c / 2)`` of a fraction of Nyquist c in
+``float`` or ``double`` as the controlled filter's row takes it.
+<<<
+THEN: >>>
+``svf_fit_g(c)`` is that fit, ``c R(c^2) / ((1 - c)(1 + c))`` over the tangent's quotients in the
+format, within CAT-SVF-CONTROLLED-DESIGN-009's error of the tangent; it calls no maths library and
+is a constant expression.
+<<<
+RATIONALE: >>>
+A band-pass's coefficients made at reset ask for a tangent, and a stage that calls no maths
+library there takes the fit the filter already has, so the two compute the same words.
+<<<

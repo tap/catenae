@@ -42,7 +42,6 @@
 #include <cstdint>
 #include <type_traits>
 
-#include "catenae/detail/xorshift.h"
 #include "catenae/expected.h"
 #include "catenae/generator_traits.h"
 #include "catenae/made.h"
@@ -50,6 +49,7 @@
 #include "catenae/port.h"
 #include "catenae/span.h"
 #include "catenae/with.h"
+#include "catenae/xorshift.h"
 
 CATENAE_BEGIN_NAMESPACE
 
@@ -315,7 +315,7 @@ class pink_noise {
     /// Each channel's sequence at its start and its sections empty.
     void reset(state& st) const noexcept {
         for (std::size_t c = 0; c < Ch; ++c) {
-            st.word[c] = detail::xorshift32_start(m_seed, c);
+            st.word[c] = xorshift32_start(m_seed, c);
             for (std::size_t k = 0; k < sections; ++k) {
                 st.history[c][k] = S{0};
             }
@@ -331,7 +331,7 @@ class pink_noise {
             std::uint32_t           word    = st.word[c];
             std::array<S, sections> history = st.history[c];
             for (std::size_t frame = 0; frame < frames; ++frame) {
-                S x = static_cast<S>(detail::xorshift32_centred(word)) * static_cast<S>(detail::k_xorshift_unit);
+                S x = static_cast<S>(xorshift32_centred(word)) * static_cast<S>(xorshift_unit);
                 for (std::size_t k = 0; k < sections; ++k) {
                     const S y  = x + history[k];
                     history[k] = k_poles[k] * y - k_zeros[k] * x;

@@ -83,7 +83,8 @@ add_library(catenae::check_trap ALIAS catenae_check_trap)
 target_link_libraries(catenae_check_trap PUBLIC catenae_test_support PRIVATE catenae_test_warnings catenae_contraction)
 
 # catenae_add_test_image(<target> SOURCES <src>... [OWN_HANDLER] [MAIN_FILTER <gtest filter>]
-#                        [LABELS <label>...])
+#                        [LABELS <label>...] [TIMEOUT <s>] [EMULATED_TIMEOUT <s>]
+#                        [TEST_PREFIX <prefix>] [NOT_ON_SITE])
 #
 # An executable of GoogleTest tests over catenae, catenae::test_support and catenae::check_trap,
 # built with contraction off and the test warning set, as catenae's battery is. OWN_HANDLER
@@ -99,8 +100,14 @@ target_link_libraries(catenae_check_trap PUBLIC catenae_test_support PRIVATE cat
 # ("*-suite.Test"): a positive filter would silently drop every suite added later. A skipped test
 # fails the run on the target: exclude it by name instead. Under an emulator the image is built
 # with CATENAE_TEST_EMULATED, so a test may stride through a sweep and say where it does.
+#
+# TIMEOUT is each hosted test's limit, 300 s by default, EMULATED_TIMEOUT the bare-metal image's,
+# 1,200 s by default. TEST_PREFIX goes before each hosted test's name, for an image built from
+# another's sources (CTest keeps the first test of a name), and NOT_ON_SITE keeps the image off the
+# list the site runs (the CATENAE_TEST_IMAGES property).
 function(catenae_add_test_image target)
-    cmake_parse_arguments(PARSE_ARGV 1 arg "OWN_HANDLER" "MAIN_FILTER" "SOURCES;LABELS")
+    cmake_parse_arguments(PARSE_ARGV 1 arg "OWN_HANDLER;NOT_ON_SITE" "MAIN_FILTER;TIMEOUT;EMULATED_TIMEOUT;TEST_PREFIX"
+                          "SOURCES;LABELS")
     if(arg_UNPARSED_ARGUMENTS)
         message(FATAL_ERROR "catenae_add_test_image(${target}): unknown arguments '${arg_UNPARSED_ARGUMENTS}'")
     endif()
@@ -135,23 +142,32 @@ function(catenae_add_test_image target)
         endif()
         # CTest prepends CMAKE_CROSSCOMPILING_EMULATOR (the toolchain's qemu line) to a target-name
         # COMMAND. A fault exits in seconds through the marker. CI runs four images at once, and
-        # the soft-float M4's slowest then takes 500 s or more.
+        # the soft-float M4's slowest then takes 500 s or more. An image whose own runs come near
+        # the limit gives one of its own.
+        if(NOT arg_EMULATED_TIMEOUT)
+            set(arg_EMULATED_TIMEOUT 1200)
+        endif()
         add_test(NAME ${target}_emulated COMMAND ${target})
         set_tests_properties(${target}_emulated PROPERTIES
             PASS_REGULAR_EXPRESSION "CATENAE_TESTS_COMPLETE rc=0 "
             FAIL_REGULAR_EXPRESSION "\\[  FAILED  \\];CATENAE_TESTS_FAULT"
-            TIMEOUT 1200)
+            TIMEOUT ${arg_EMULATED_TIMEOUT})
         if(arg_LABELS)
             set_tests_properties(${target}_emulated PROPERTIES LABELS "${arg_LABELS}")
         endif()
     else()
         target_link_libraries(${target} PRIVATE GTest::gtest_main)
-        set_property(GLOBAL APPEND PROPERTY CATENAE_TEST_IMAGES ${target})
-        set(_props TIMEOUT 300)
+        if(NOT arg_NOT_ON_SITE)
+            set_property(GLOBAL APPEND PROPERTY CATENAE_TEST_IMAGES ${target})
+        endif()
+        if(NOT arg_TIMEOUT)
+            set(arg_TIMEOUT 300)
+        endif()
+        set(_props TIMEOUT ${arg_TIMEOUT})
         if(arg_LABELS)
             list(APPEND _props LABELS "${arg_LABELS}")
         endif()
-        gtest_discover_tests(${target} DISCOVERY_TIMEOUT 120 PROPERTIES ${_props})
+        gtest_discover_tests(${target} DISCOVERY_TIMEOUT 120 TEST_PREFIX "${arg_TEST_PREFIX}" PROPERTIES ${_props})
     endif()
 endfunction()
 

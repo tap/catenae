@@ -1063,6 +1063,17 @@ is `tests/test_held_type.cpp` in `catenae_tests_control`, with sixteen compile-f
 (`held_type_*`, `control_stage_named_by_a_named_type`, `chain_latency_before_none`), the six that
 pinned the reworded messages' openings now pinning their new words too. The examples, the bench and the
 C ABI that name an emit keep their names; the first code in the short form is Getting started's.
+Its second part is written too: the two frequency helpers (G4). `catenae/frequency.h` has
+`cycles_per_sample(hertz, rate)`, what a design or a spec takes, and
+`fraction_of_nyquist(hertz, rate)`, what a control of `unit::frequency` takes, each `constexpr`
+and one division in the type `hertz` is written in, `float` or `double`, which is the type it
+returns; the rate is any arithmetic type, converted inside; an integer `hertz` and a rate that is
+not a number are refused, each message alone; neither checks a range, and neither makes a
+control's q31. The header is the umbrella's and not `catenae/stage.h`'s. Its requirements are
+`requirements/frequency.sdoc` (CAT-FREQUENCY-001 to 003), its tests `tests/test_frequency.cpp` in
+`catenae_tests_surface`, with three compile-fail cases (`frequency_*`), and the glossary has the
+two units' row. The examples and the guide keep the quotients they have; the first code that
+calls the helpers is Getting started's.
 **The cancellers** (D71, the maintainer's choices of 2026-12-18, numbered when it lands): MuTap's
 echo and feedback cancellers, built as stages on the branch `AEC` (CX, its design
 `docs/design/cancellers.md` there), move once from its head `4a3c42d` to `tap/cat-af`, a library

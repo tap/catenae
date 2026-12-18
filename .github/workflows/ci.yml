@@ -576,13 +576,16 @@ jobs:
   # With the recursive stages by 3 and their two images the job took 52 minutes (run
   # 47571717897), and main without them took 68 on another runner (run 47594729276). On a slower
   # runner the two together took 39 for the boundary level, 28 building and 12 testing, and ran
-  # out of 75 in the second level's build (run 47605933346): it has 120.
+  # out of 75 in the second level's build (run 47605933346): it had 120. Main took 58 and 59
+  # minutes for the two levels (run 50161803862), and with the frequency shifter's image beside the
+  # rest the boundary level took 64 and the job ran out of 120 in the second (run 50222129998): it
+  # has 150.
   hexagon:
     needs: changes
     if: needs.changes.outputs.legs == 'true'
     name: Hexagon (QEMU)
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 150
     env:
       HEXAGON_TOOLCHAIN_URL: https://artifacts.codelinaro.org/artifactory/codelinaro-toolchain-for-hexagon/22.1.8/clang+llvm-22.1.8-cross-hexagon-unknown-linux-musl.tar.zst
       HEXAGON_TOOLCHAIN_SHA256: "bda9462a5eee4357d217341042b26c18b0d57d31ad21875e67e1286e7223a6c9"

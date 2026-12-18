@@ -145,7 +145,9 @@ jobs:
     # 46502404703) and macOS 68 (run 46538849170). With the converters' quality images macOS
     # took 116 minutes and MSVC at C++23 105 (run 47267253268), and macOS then ran out of 120 in
     # its waf builds (run 47317860605): macOS now builds one standard, and for MSVC the job has
-    # half as much again.
+    # half as much again. MSVC's waf builds the boundary level alone (scripts/ci_scope.py): in run
+    # 50136047256 its job took 115 minutes, CMake 36 at each level and waf 43 at both, of which
+    # its audit level was some 22, CMake's audit level built again by the same compiler.
     timeout-minutes: 180
     strategy:
       fail-fast: false
@@ -191,12 +193,12 @@ jobs:
           git -C "$RUNNER_TEMP/googletest" checkout -q FETCH_HEAD
 
       # Windows' python3 can be the Store's stub; its python is the runner's interpreter. The
-      # leg's levels, as CMake's.
+      # leg's levels, as CMake's, but MSVC's boundary level alone.
       - name: Configure, build and test (waf)
         if: matrix.waf
         shell: bash
         env:
-          LEVELS: ${{ matrix.levels }}
+          LEVELS: ${{ matrix.waf_levels }}
         run: |
           if [ -n "${{ matrix.cxx }}" ]; then export CXX="${{ matrix.cxx }}"; fi
           py=python3

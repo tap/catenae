@@ -36,9 +36,12 @@ A boundary check runs in every build; an audit check runs only when the build's 
 and costs nothing otherwise. A control's length is a boundary check, ``check::control_length``,
 code 10, a key's another, ``check::key_length``, code 11, a backing's another,
 ``check::backing_length``, code 12, a call that ``play`` takes longer than its frame clock's
-latency another, ``check::call_above_latency``, code 13, and that either of the first two does not overlap the output
-an audit check, ``check::buffers_overlap``. A design that asks a backing of another size than its
-state was bound with is an audit check, ``check::backing_changed``, code 73.
+latency another, ``check::call_above_latency``, code 13, and an argument to a function of a
+stage's own besides its run that names what the stage does not hold (a channel it lacks, a buffer
+of another length than it states) another, ``check::argument_out_of_range``, code 14. That either
+of the first two does not overlap the output is an audit check, ``check::buffers_overlap``. A design
+that asks a backing of another size than its state was bound with is an audit check,
+``check::backing_changed``, code 73.
 <<<
 RATIONALE: >>>
 A boundary check stands where a caller's buffers enter the library. An audit check is of the

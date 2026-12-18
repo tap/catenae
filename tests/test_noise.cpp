@@ -15,6 +15,7 @@
 #include "catenae/dither.h"
 #include "catenae/noise.h"
 #include "catenae/pink_noise.h"
+#include "catenae/xorshift.h"
 #include "catenae_test/bit_matrix.h"
 #include "generator_support.h"
 
@@ -160,8 +161,7 @@ namespace {
             for (std::size_t b = a + 1; b < seeds.size(); ++b) {
                 for (std::size_t i = 0; i < 64; ++i) {
                     for (std::size_t j = 0; j < 64; ++j) {
-                        ASSERT_NE(catenae::detail::xorshift32_start(seeds[a], i),
-                                  catenae::detail::xorshift32_start(seeds[b], j))
+                        ASSERT_NE(catenae::xorshift32_start(seeds[a], i), catenae::xorshift32_start(seeds[b], j))
                             << a << " channel " << i << ", " << b << " channel " << j;
                     }
                 }

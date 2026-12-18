@@ -491,7 +491,7 @@ class svf<S, Ch, Sections, svf_control::frequency> : public one_to_one {
             return detail::svf_times_factor(detail::svf_fit_g_q26(c), factor);
         }
         else {
-            return detail::svf_fit_g(c) * factor;
+            return svf_fit_g(c) * factor;
         }
     }
 

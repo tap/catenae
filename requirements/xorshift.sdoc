@@ -1,0 +1,64 @@
+[DOCUMENT]
+TITLE: xorshift
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``xorshift`` (``include/catenae/xorshift.h``) promises: Marsaglia's xorshift32, the source of
+uniform words the library's generators draw from, a step, a start for each channel and a draw of
+24 bits centred on zero.
+<<<
+
+[REQUIREMENT]
+UID: CAT-XORSHIFT-001
+TITLE: The step
+KIND: Promise
+WHEN: ``catenae::xorshift32_next(x)`` is called on a word x, at run time or in a constant expression.
+THEN: >>>
+x becomes x ^ (x << 13), then that word ^ (its >> 17), then that word ^ (its << 5), each modulo
+2^32, and the call returns it: from 1 the first three words are 270369, 67634689 and 2647435461,
+and from 2463534242 the first is 723471715. From any word but 0 it reaches every non-zero 32-bit
+word once in 2^32 - 1 steps, and never 0.
+<<<
+RATIONALE: >>>
+It is Marsaglia's generator with the triple 13, 17, 5 ("Xorshift RNGs", J. Stat. Softw. 8(14),
+2003), whose step, a map linear in the bits, has the full period 2^32 - 1. It is integers alone,
+so a draw is the same on every target. It is public so that a stage outside the library draws
+noise as ``noise`` and ``pink_noise`` do.
+<<<
+
+[REQUIREMENT]
+UID: CAT-XORSHIFT-002
+TITLE: A channel's start
+KIND: Promise
+WHEN: ``catenae::xorshift32_start(seed, channel)`` is asked for any seed and channel.
+THEN: >>>
+It is seed + 0x9E3779B9 x channel modulo 2^32 (``xorshift_spread``, 2^32 over the golden ratio),
+or ``xorshift_spread`` where that is 0: never 0.
+<<<
+RATIONALE: >>>
+xorshift cannot leave 0, so no channel may start there; channels of one seed spaced by 2^32 over
+the golden ratio start at distinct words for any count of channels a stage can have.
+<<<
+
+[REQUIREMENT]
+UID: CAT-XORSHIFT-003
+TITLE: A centred draw
+KIND: Promise
+WHEN: ``catenae::xorshift32_centred(x)`` is called on a non-zero word x.
+THEN: >>>
+It takes one step and returns 2 t - (2^24 - 1), where t is the new word's top 24 bits: an odd
+integer from -(2^24 - 1) to 2^24 - 1, the 2^24 values symmetric about 0. Over the period each comes
+256 times but -(2^24 - 1), which comes 255. Times ``xorshift_unit``, 2^-24, it is exact in ``float``
+and inside (-1, 1).
+<<<
+RATIONALE: >>>
+The top bits are the generator's best. Doubling and centring them puts the values symmetrically
+about zero with no bias toward either sign; the one value short over the period is the word 0's,
+which the generator never reaches. An integer below 2^24 in magnitude is exact in a ``float``'s 24
+bits of significand.
+<<<

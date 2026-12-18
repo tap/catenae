@@ -12,7 +12,8 @@
 # With CATENAE_TESTS naming the battery's images, separated by spaces or lines (one, as
 # build/tests/catenae_tests, or all, as build/tests/catenae_test_images.txt lists them), the tests
 # that cite a requirement of requirements/*.sdoc run first, each image into a report of its own,
-# and each requirement's page lists their results.
+# and each requirement's page lists their results. The images run CATENAE_SITE_JOBS at a time (4,
+# as CI's CTest runs its tests), and one that fails fails the build.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
@@ -26,13 +27,23 @@ inputs=(requirements)
 if [[ -n "${CATENAE_TESTS:-}" ]]; then
     mkdir -p build-docs/reports
     filter="$(python3 scripts/check_requirements.py --gtest-filter)"
+    jobs="${CATENAE_SITE_JOBS:-4}"
+    running=()
     for image in $CATENAE_TESTS; do
         # An image that holds no citing test writes no report.
         cited=$("$image" --gtest_filter="$filter" --gtest_list_tests | grep -c '^  ' || true)
         if [[ "$cited" -gt 0 ]]; then
             "$image" --gtest_filter="$filter" \
-                --gtest_output=xml:"build-docs/reports/$(basename "$image").gtest.junit.xml" >/dev/null
+                --gtest_output=xml:"build-docs/reports/$(basename "$image").gtest.junit.xml" >/dev/null &
+            running+=("$!")
+            if [[ "${#running[@]}" -ge "$jobs" ]]; then
+                wait "${running[0]}" # the oldest; its status fails the build under set -e
+                running=("${running[@]:1}")
+            fi
         fi
+    done
+    for pid in "${running[@]+"${running[@]}"}"; do
+        wait "$pid"
     done
     inputs+=(build-docs/reports)
 fi

@@ -227,6 +227,34 @@ struct delay_line_read {
 };
 
 
+namespace detail {
+
+    /// The weights of a read at `frames` whole frames and a fraction `f` in `float` or `double`,
+    /// oldest frame first; Hermite's over x[n-d-2] to x[n-d+1]. A feedback delay reads by them too.
+    template <typename S, delay_read Read>
+    constexpr delay_line_read<S, Read> delay_float_weights(std::uint32_t frames, S f) noexcept {
+        delay_line_read<S, Read> r{frames, f > S{0} ? f : S{0}, {}}; // -0 is the fraction 0, so it starts no fade
+        if constexpr (Read == delay_read::truncated) {
+            r.weights[0] = S{1};
+        }
+        else if constexpr (Read == delay_read::linear) {
+            r.weights[0] = f;        // x[n-d-1]
+            r.weights[1] = S{1} - f; // x[n-d]
+        }
+        else {
+            const S f2   = f * f;
+            const S f3   = f2 * f;
+            r.weights[0] = (S(-0.5) * f2) + (S(0.5) * f3);             // x[n-d-2]
+            r.weights[1] = (S(0.5) * f) + (S(2) * f2) - (S(1.5) * f3); // x[n-d-1]
+            r.weights[2] = S{1} - (S(2.5) * f2) + (S(1.5) * f3);       // x[n-d]
+            r.weights[3] = (S(-0.5) * f) + f2 - (S(0.5) * f3);         // x[n-d+1]
+        }
+        return r;
+    }
+
+} // namespace detail
+
+
 /// A delay line's design: its read, its longest time and its fade, made by `from_spec()`.
 template <typename S, delay_read Read>
 class delay_line_design {
@@ -352,23 +380,7 @@ class delay_line_design {
     }
 
     static constexpr read_type float_weights_of(std::uint32_t frames, S f) noexcept {
-        read_type r{frames, f > S{0} ? f : S{0}, {}}; // -0 is the fraction 0, so it starts no fade
-        if constexpr (Read == delay_read::truncated) {
-            r.weights[0] = S{1};
-        }
-        else if constexpr (Read == delay_read::linear) {
-            r.weights[0] = f;        // x[n-d-1]
-            r.weights[1] = S{1} - f; // x[n-d]
-        }
-        else {
-            const S f2   = f * f;
-            const S f3   = f2 * f;
-            r.weights[0] = (S(-0.5) * f2) + (S(0.5) * f3);             // x[n-d-2]
-            r.weights[1] = (S(0.5) * f) + (S(2) * f2) - (S(1.5) * f3); // x[n-d-1]
-            r.weights[2] = S{1} - (S(2.5) * f2) + (S(1.5) * f3);       // x[n-d]
-            r.weights[3] = (S(-0.5) * f) + f2 - (S(0.5) * f3);         // x[n-d+1]
-        }
-        return r;
+        return detail::delay_float_weights<S, Read>(frames, f);
     }
 
     /// The same weights in Q1.30 from `q` / 2^32 in 64-bit integers: f^2 and f^3 in Q0.32 each

@@ -604,13 +604,13 @@ class Detail(Tree):
     def test_a_detail_include_a_detail_name_and_the_inline_namespace_are_refused(self):
         write(self.root, {"bench/icount/a_main.cpp": '#include "catenae/detail/bits.h"\n'
                                                      "auto v = catenae::detail::narrow<short>(1);\n",
-                          "trial/kernel.h": "#include \"catenae/stage.h\"\nCATENAE_BEGIN_NAMESPACE\nCATENAE_END_NAMESPACE\n",
+                          "examples/kernel.h": "#include \"catenae/stage.h\"\nCATENAE_BEGIN_NAMESPACE\nCATENAE_END_NAMESPACE\n",
                           "guide/src/page.md": "Prose.\n```cpp\nusing namespace catenae::detail;\n```\n"})
         self.assertRefuses(run("check_detail.py", "--root", str(self.root)),
                            "bench/icount/a_main.cpp:1: includes a header under catenae/detail/",
                            "bench/icount/a_main.cpp:2: names catenae::detail",
-                           "trial/kernel.h:2: opens catenae's namespace with the library's macros",
-                           "trial/kernel.h:3: opens catenae's namespace with the library's macros",
+                           "examples/kernel.h:2: opens catenae's namespace with the library's macros",
+                           "examples/kernel.h:3: opens catenae's namespace with the library's macros",
                            "guide/src/page.md:3: names catenae::detail", "5 finding(s).")
 
 

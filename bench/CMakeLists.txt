@@ -410,6 +410,19 @@ foreach(_kind IN ITEMS delay_line_truncated_f32:0 delay_line_linear_f32:1 delay_
     target_link_libraries(catenae_icount_${_kname} PRIVATE catenae::trap_handler)
 endforeach()
 
+# The feedback delay (CD): each read at rest, a glide, a ramp and the time a control, stereo float
+# over the DC blocker, and Hermite's with svf's low-pass in the loop at a chunk of 8, its line a
+# backing, so each links the handler; and the worst call of its designer (QEMU keys only).
+foreach(_kind IN ITEMS feedback_delay_truncated_f32:0 feedback_delay_linear_f32:1 feedback_delay_hermite_f32:2
+                       feedback_delay_glide_f32:3 feedback_delay_ramp_f32:4 feedback_delay_control_f32:5
+                       feedback_delay_svf_f32:6 callmax_design_feedback_delay:7)
+    string(REPLACE ":" ";" _parts "${_kind}")
+    list(GET _parts 0 _kname)
+    list(GET _parts 1 _kid)
+    catenae_add_icount(${_kname} icount/feedback_delay_main.cpp DEFINITIONS CATENAE_FEEDBACK_DELAY_KIND=${_kid})
+    target_link_libraries(catenae_icount_${_kname} PRIVATE catenae::trap_handler)
+endforeach()
+
 # The FFT FIR (C4): the 255-tap low-pass of examples/long_filter.h by fast convolution in a
 # callback, the same taps frame by frame, the worst single callback, and what the spectrum's
 # from_spec() costs (QEMU keys only for the last two).
@@ -593,6 +606,9 @@ catenae_add_probe(key probe/key_probe.cpp)
 catenae_add_probe(delay_line probe/delay_line_probe.cpp)
 target_link_libraries(catenae_probe_delay_line PRIVATE catenae::trap_handler)
 target_link_libraries(catenae_stack_delay_line PRIVATE catenae::trap_handler)
+catenae_add_probe(feedback_delay probe/feedback_delay_probe.cpp)
+target_link_libraries(catenae_probe_feedback_delay PRIVATE catenae::trap_handler)
+target_link_libraries(catenae_stack_feedback_delay PRIVATE catenae::trap_handler)
 foreach(_probe IN ITEMS rational iir bridge iir_thirdband svf_float_designer svf svf_control key)
     target_include_directories(catenae_probe_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
     target_include_directories(catenae_stack_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
@@ -718,6 +734,9 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
     add_test(NAME link_gate.DelayLineImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_delay_line>)
+    add_test(NAME link_gate.FeedbackDelayImageHasNoSoftwareDouble
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
+                     $<TARGET_FILE:catenae_probe_feedback_delay>)
     # CAT-OSCILLATOR-017: a float voice whose designs are constants links no software double; an
     # oscillator whose design is made at run time links what realises its frequency, where double
     # is software.

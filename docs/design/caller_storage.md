@@ -6,7 +6,7 @@
 breakout, which reached `main` first); its work is the milestone CL,
 whose row in `PLAN.md` lists its pull requests. It was revised the same day by the maintainer's
 choices on its audit (M17 to M25) and by every finding of that audit, its numbers measured again
-on its sketch. Nothing in the library has changed yet.** This is the design that answers the trial's T5 (`trial/README.md`): a
+on its sketch. Nothing in the library has changed yet.** This is the design that answers the trial's T5 (`docs/trial.md`): a
 delay's longest time is a template argument, `MaxFrames`, and the first effect ported, TapTools'
 delay, needs it not to be. `PLAN.md` section 13 defers "a delay whose length is set at run time"
 under D43, and "a delay's time at signal rate, which waits on the delay whose length is set at run

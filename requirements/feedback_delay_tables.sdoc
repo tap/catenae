@@ -1,0 +1,37 @@
+[DOCUMENT]
+TITLE: feedback_delay_tables
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``feedback_delay_tables.h`` (``include/catenae/detail/feedback_delay_tables.h``) promises: the
+feedback delay's equal-power mix as constants that ``tools/tablegen`` writes from committed rows and
+nobody edits by hand.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-DELAY-TABLES-001
+TITLE: The mix's quotient
+KIND: Promise
+WHEN: >>>
+A quotient r the generator wrote for c(x) = (1 - u)(1 + u r(u)), u = x^2, is read:
+``k_mix_quotient_f32``, of three coefficients, or ``k_mix_quotient_f64``, of seven.
+<<<
+THEN: >>>
+c, summed from the coefficients as written, is within 6.14e-8 of cos(pi x / 2) by ``float``'s rows
+and within 6.3e-18 by ``double``'s at the 4001 points i / 4000 of [0, 1]; c(0) is 1 and c(1) is 0
+in any format.
+<<<
+RATIONALE: >>>
+r is fitted by Lawson's reweighted least squares in mpmath at 40 digits
+(``tools/reference/make_feedback_delay_rows.py``): float's fit is within 5.98e-8 before its
+coefficients are rounded and 6.14e-8 after, double's within 4.49e-18 and 6.3e-18. The battery sums
+float's rows in double and double's in long double where it is wider than double
+(``feedback_delay_tables.TheRowsAreTheCosineWithinTheirBounds``); the stage's own roundings are its
+requirement's (CAT-FEEDBACK-DELAY-010), not the table's. The factor 1 - u makes the ends exact, so a
+mix of 0 is the input and a mix of 1 the repeats.
+<<<

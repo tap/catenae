@@ -60,6 +60,9 @@
  *                                                   each backing's values for this configuration,
  *                                                   a size known only at run time
  *
+ * For a chain that holds a backing and whose stage takes a control (D68), those six, its init
+ * a backed chain's and its process a controlled chain's.
+ *
  * For a junction `name`, run by push on one thread and pull on another (D19):
  *
  *   catenae_c_<name>_layout, _configuration_copy, _init as above, and
@@ -204,9 +207,14 @@ typedef struct catenae_c_design_layout {
                                     walign, share, backings, backing_args)                                             \
     CATENAE_C_CHAIN_CAPACITIES(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign, wcap, walign,     \
                                share)
+#define CATENAE_C_BACKED_CONTROLLED_CAPACITIES(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign,   \
+                                               wcap, walign, share, backings, backing_args, controls, control_args)    \
+    CATENAE_C_CHAIN_CAPACITIES(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign, wcap, walign,     \
+                               share)
 CATENAE_C_MANIFEST(CATENAE_C_CHAIN_CAPACITIES, CATENAE_C_JUNCTION_CAPACITIES, CATENAE_C_SKIP,
                    CATENAE_C_DESIGN_CAPACITIES, CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_CONTROLLED_CAPACITIES,
-                   CATENAE_C_KEYED_CAPACITIES, CATENAE_C_BACKED_CAPACITIES)
+                   CATENAE_C_KEYED_CAPACITIES, CATENAE_C_BACKED_CAPACITIES, CATENAE_C_BACKED_CONTROLLED_CAPACITIES)
+#undef CATENAE_C_BACKED_CONTROLLED_CAPACITIES
 #undef CATENAE_C_BACKED_CAPACITIES
 #undef CATENAE_C_KEYED_CAPACITIES
 #undef CATENAE_C_CONTROLLED_CAPACITIES
@@ -277,6 +285,21 @@ CATENAE_C_MANIFEST(CATENAE_C_CHAIN_CAPACITIES, CATENAE_C_JUNCTION_CAPACITIES, CA
         size_t* written);                                                                                              \
     CATENAE_C_API catenae_c_status catenae_c_##name##_backing_sizes(                                                   \
         const void* configuration, size_t configuration_size, size_t* sizes, size_t count);
+#define CATENAE_C_DECLARE_BACKED_CONTROLLED(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign,      \
+                                            wcap, walign, share, backings, backing_args, controls, control_args)       \
+    CATENAE_C_API void             catenae_c_##name##_layout(catenae_c_layout* layout);                                \
+    CATENAE_C_API catenae_c_status catenae_c_##name##_configuration_copy(void* dst, size_t dst_size);                  \
+    CATENAE_C_API catenae_c_status catenae_c_##name##_init(const void* configuration, size_t configuration_size,       \
+                                                           void* state, size_t state_size, CATENAE_C_UNWRAP backings); \
+    CATENAE_C_API catenae_c_status catenae_c_##name##_outputs_for(const void* configuration,                           \
+                                                                  size_t configuration_size, const void* state,        \
+                                                                  size_t state_size, size_t frames, size_t* outputs);  \
+    CATENAE_C_API catenae_c_status catenae_c_##name##_process(                                                         \
+        const void* configuration, size_t configuration_size, void* state, size_t state_size, void* workspace,         \
+        size_t workspace_size, const in_type* in, size_t in_values, out_type* out, size_t out_values, size_t* written, \
+        CATENAE_C_UNWRAP controls);                                                                                    \
+    CATENAE_C_API catenae_c_status catenae_c_##name##_backing_sizes(                                                   \
+        const void* configuration, size_t configuration_size, size_t* sizes, size_t count);
 #define CATENAE_C_DECLARE_JUNCTION(name, value_type, vpf, ccap, calign, scap, salign, rcap, ralign)                    \
     CATENAE_C_API void             catenae_c_##name##_layout(catenae_c_layout* layout);                                \
     CATENAE_C_API catenae_c_status catenae_c_##name##_configuration_copy(void* dst, size_t dst_size);                  \
@@ -308,7 +331,9 @@ CATENAE_C_MANIFEST(CATENAE_C_CHAIN_CAPACITIES, CATENAE_C_JUNCTION_CAPACITIES, CA
                                                                size_t out_count);
 CATENAE_C_MANIFEST(CATENAE_C_DECLARE_CHAIN, CATENAE_C_DECLARE_JUNCTION, CATENAE_C_DECLARE_MAKER,
                    CATENAE_C_DECLARE_DESIGN, CATENAE_C_DECLARE_SETTER, CATENAE_C_DECLARE_READER,
-                   CATENAE_C_DECLARE_CONTROLLED, CATENAE_C_DECLARE_KEYED, CATENAE_C_DECLARE_BACKED)
+                   CATENAE_C_DECLARE_CONTROLLED, CATENAE_C_DECLARE_KEYED, CATENAE_C_DECLARE_BACKED,
+                   CATENAE_C_DECLARE_BACKED_CONTROLLED)
+#undef CATENAE_C_DECLARE_BACKED_CONTROLLED
 #undef CATENAE_C_DECLARE_BACKED
 #undef CATENAE_C_DECLARE_KEYED
 #undef CATENAE_C_DECLARE_CONTROLLED
@@ -331,7 +356,9 @@ CATENAE_C_MANIFEST(CATENAE_C_DECLARE_CHAIN, CATENAE_C_DECLARE_JUNCTION, CATENAE_
  *   controlled <name> <in type> <in values a frame> <out type> <out values a frame> (<control declarations>)
  *   keyed <name> <in type> <in values a frame> <out type> <out values a frame> <key type> <key values a frame>
  *         (<key and control declarations>)
- *   backed <name> <in type> <in values a frame> <out type> <out values a frame> (<backing declarations>) */
+ *   backed <name> <in type> <in values a frame> <out type> <out values a frame> (<backing declarations>)
+ *   backed_controlled <name> <in type> <in values a frame> <out type> <out values a frame>
+ *         (<backing declarations>) (<control declarations>) */
 CATENAE_C_API const char* catenae_c_manifest(void);
 /* This build: its version and configuration (its check level and FFT back ends), and whether
  * it was built for hosts that flush subnormal results to zero, as "catenae 0.0.0 boundary_own_own_own_own ftz=1". */

@@ -23,6 +23,7 @@ chain's type proves that a frequency goes only where one is taken.
 | `unit::octaves` | log2 of that fraction, 0 at Nyquist | Q7.24, `fixed<std::int32_t, 24>` |
 | `unit::level` | a linear factor, signed | Q4.27 |
 | `unit::phase` | half-cycles on [-1, 1), wrapping | q31 |
+| `unit::frames` | a time in frames, fractional, needing no rate | Q23.8, `fixed<std::int32_t, 8>` |
 
 A control's format is its stage's in `float` and `double`, and the unit's own in fixed point,
 whatever the format of the stage's audio: `control_port_for<S, Unit>` names the port for a stage

@@ -57,7 +57,7 @@ Dekker's: T. J. Dekker, "A floating-point technique for extending the available 
 records them: how a resonance is spread over two or four sections (section 3.2), and the morph
 (section 3.3). The trial's `svf.h` is not ported: its kernel calls `tan` and `pow` on the audio
 path, ramps in hertz and decibels, and has no latency or tail. Its findings (T4, T8, T11 and T14
-of `trial/README.md`) are what this design answers.
+of `docs/trial.md`) are what this design answers.
 
 
 ## 2. The filter

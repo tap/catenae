@@ -43,7 +43,14 @@
 #include "catenae/midi.h"
 #include "catenae/play.h"
 #include "catenae/span.h"
+#include "catenae_c_abi.h"
+
+// A second library's definitions file includes its own header and defines CATENAE_C_PREFIX, its
+// prefix, before this one; catenae's own files define neither, and are catenae's.
+#ifndef CATENAE_C_PREFIX
 #include "catenae_c.h"
+#define CATENAE_C_PREFIX catenae_c_
+#endif
 
 namespace catenae_c_detail {
 
@@ -864,27 +871,27 @@ namespace catenae_c_detail {
     static_assert(std::is_same<catenae::workspace_of<catenae_c_types::name::type>,                                     \
                                catenae::workspace_of<catenae_c_types::share::type>>::value,                            \
                   "catenae_c: " #name " shares a workspace only with an entry of its workspace type");                 \
-    void catenae_c_##name##_layout(catenae_c_layout* layout) {                                                         \
+    void CATENAE_C_CAT(CATENAE_C_PREFIX, name##_layout)(catenae_c_layout * layout) {                                   \
         catenae_c_detail::chain_layout<catenae_c_types::name>(layout);                                                 \
     }                                                                                                                  \
-    catenae_c_status catenae_c_##name##_configuration_copy(void* dst, size_t dst_size) {                               \
+    catenae_c_status CATENAE_C_CAT(CATENAE_C_PREFIX, name##_configuration_copy)(void* dst, size_t dst_size) {          \
         return catenae_c_detail::configuration_copy<catenae_c_types::name>(dst, dst_size);                             \
     }                                                                                                                  \
-    catenae_c_status catenae_c_##name##_init(const void* configuration, size_t configuration_size, void* state,        \
-                                             size_t state_size) {                                                      \
+    catenae_c_status CATENAE_C_CAT(CATENAE_C_PREFIX, name##_init)(                                                     \
+        const void* configuration, size_t configuration_size, void* state, size_t state_size) {                        \
         return catenae_c_detail::chain_init<catenae_c_types::name>(configuration, configuration_size, state,           \
                                                                    state_size);                                        \
     }                                                                                                                  \
-    catenae_c_status catenae_c_##name##_outputs_for(const void* configuration, size_t configuration_size,              \
-                                                    const void* state, size_t state_size, size_t frames,               \
-                                                    size_t* outputs) {                                                 \
+    catenae_c_status CATENAE_C_CAT(CATENAE_C_PREFIX, name##_outputs_for)(                                              \
+        const void* configuration, size_t configuration_size, const void* state, size_t state_size, size_t frames,     \
+        size_t* outputs) {                                                                                             \
         return catenae_c_detail::outputs_for<catenae_c_types::name>(configuration, configuration_size, state,          \
                                                                     state_size, frames, outputs);                      \
     }                                                                                                                  \
-    catenae_c_status catenae_c_##name##_process(const void* configuration, size_t configuration_size, void* state,     \
-                                                size_t state_size, void* workspace, size_t workspace_size,             \
-                                                const in_type* in, size_t in_values, out_type* out, size_t out_values, \
-                                                size_t* written) {                                                     \
+    catenae_c_status CATENAE_C_CAT(CATENAE_C_PREFIX, name##_process)(                                                  \
+        const void* configuration, size_t configuration_size, void* state, size_t state_size, void* workspace,         \
+        size_t workspace_size, const in_type* in, size_t in_values, out_type* out, size_t out_values,                  \
+        size_t* written) {                                                                                             \
         return catenae_c_detail::process<catenae_c_types::name>(configuration, configuration_size, state, state_size,  \
                                                                 workspace, workspace_size, in, in_values, out,         \
                                                                 out_values, written);                                  \
@@ -899,27 +906,27 @@ namespace catenae_c_detail {
     static_assert(std::is_same<catenae::workspace_of<catenae_c_types::name::type>,                                     \
                                catenae::workspace_of<catenae_c_types::share::type>>::value,                            \
                   "catenae_c: " #name " shares a workspace only with an entry of its workspace type");                 \
-    void catenae_c_##name##_layout(catenae_c_layout* layout) {                                                         \
+    void CATENAE_C_CAT(CATENAE_C_PREFIX, name##_layout)(catenae_c_layout * layout) {                                   \
         catenae_c_detail::chain_layout<catenae_c_types::name>(layout);                                                 \
     }                                                                                                                  \
-    catenae_c_status catenae_c_##name##_configuration_copy(void* dst, size_t dst_size) {                               \
+    catenae_c_status CATENAE_C_CAT(CATENAE_C_PREFIX, name##_configuration_copy)(void* dst, size_t dst_size) {          \
         return catenae_c_detail::configuration_copy<catenae_c_types::name>(dst, dst_size);                             \
     }                                                                                                                  \
-    catenae_c_status catenae_c_##name##_init(const void* configuration, size_t configuration_size, void* state,        \
-                                             size_t state_size) {                                                      \
+    catenae_c_status CATENAE_C_CAT(CATENAE_C_PREFIX, name##_init)(                                                     \
+        const void* configuration, size_t configuration_size, void* state, size_t state_size) {                        \
         return catenae_c_detail::chain_init<catenae_c_types::name>(configuration, configuration_size, state,           \
                                                                    state_size);                                        \
     }                                                                                                                  \
-    catenae_c_status catenae_c_##name##_outputs_for(const void* configuration, size_t configuration_size,              \
-                                                    const void* state, size_t state_size, size_t frames,               \
-                                                    size_t* outputs) {                                                 \
+    catenae_c_status CATENAE_C_CAT(CATENAE_C_PREFIX, name##_outputs_for)(                                              \
+        const void* configuration, size_t configuration_size, const void* state, size_t state_size, size_t frames,     \
+        size_t* outputs) {                                                                                             \
         return catenae_c_detail::outputs_for<catenae_c_types::name>(configuration, configuration_size, state,          \
                                                                     state_size, frames, outputs);                      \
     }                                                                                                                  \
-    catenae_c_status catenae_c_##name##_process(const void* configuration, size_t configuration_size, void* state,     \
-                                                size_t state_size, void* workspace, size_t workspace_size,             \
-                                                const in_type* in, size_t in_values, out_type* out, size_t out_values, \
-                                                size_t* written, CATENAE_C_UNWRAP controls) {                          \
+    catenae_c_status CATENAE_C_CAT(CATENAE_C_PREFIX, name##_process)(                                                  \
+        const void* configuration, size_t configuration_size, void* state, size_t state_size, void* workspace,         \
+        size_t workspace_size, const in_type* in, size_t in_values, out_type* out, size_t out_values, size_t* written, \
+        CATENAE_C_UNWRAP controls) {                                                                                   \
         return catenae_c_detail::process_controlled<catenae_c_types::name>(                                            \
             configuration, configuration_size, state, state_size, workspace, workspace_size, in, in_values, out,       \
             out_values, written, CATENAE_C_UNWRAP control_args);                                                       \
@@ -936,27 +943,27 @@ namespace catenae_c_detail {
     static_assert(std::is_same<catenae::workspace_of<catenae_c_types::name::type>,                                     \
                                catenae::workspace_of<catenae_c_types::share::type>>::value,                            \
                   "catenae_c: " #name " shares a workspace only with an entry of its workspace type");                 \
-    void catenae_c_##name##_layout(catenae_c_layout* layout) {                                                         \
+    void CATENAE_C_CAT(CATENAE_C_PREFIX, name##_layout)(catenae_c_layout * layout) {                                   \
         catenae_c_detail::chain_layout<catenae_c_types::name>(layout);                                                 \
     }                                                                                                                  \
-    catenae_c_status catenae_c_##name##_configuration_copy(void* dst, size_t dst_size) {                               \
+    catenae_c_status CATENAE_C_CAT(CATENAE_C_PREFIX, name##_configuration_copy)(void* dst, size_t dst_size) {          \
         return catenae_c_detail::configuration_copy<catenae_c_types::name>(dst, dst_size);                             \
     }                                                                                                                  \
-    catenae_c_status catenae_c_##name##_init(const void* configuration, size_t configuration_size, void* state,        \
-                                             size_t state_size) {                                                      \
+    catenae_c_status CATENAE_C_CAT(CATENAE_C_PREFIX, name##_init)(                                                     \
+        const void* configuration, size_t configuration_size, void* state, size_t state_size) {                        \
         return catenae_c_detail::chain_init<catenae_c_types::name>(configuration, configuration_size, state,           \
                                                                    state_size);                                        \
     }                                                                                                                  \
-    catenae_c_status catenae_c_##name##_outputs_for(const void* configuration, size_t configuration_size,              \
-                                                    const void* state, size_t state_size, size_t frames,               \
-                                                    size_t* outputs) {                                                 \
+    catenae_c_status CATENAE_C_CAT(CATENAE_C_PREFIX, name##_outputs_for)(                                              \
+        const void* configuration, size_t configuration_size, const void* state, size_t state_size, size_t frames,     \
+        size_t* outputs) {                                                                                             \
         return catenae_c_detail::outputs_for<catenae_c_types::name>(configuration, configuration_size, state,          \
                                                                     state_size, frames, outputs);                      \
     }                                                                                                                  \
-    catenae_c_status catenae_c_##name##_process(const void* configuration, size_t configuration_size, void* state,     \
-                                                size_t state_size, void* workspace, size_t workspace_size,             \
-                                                const in_type* in, size_t in_values, out_type* out, size_t out_values, \
-                                                size_t* written, CATENAE_C_UNWRAP inputs) {                            \
+    catenae_c_status CATENAE_C_CAT(CATENAE_C_PREFIX, name##_process)(                                                  \
+        const void* configuration, size_t configuration_size, void* state, size_t state_size, void* workspace,         \
+        size_t workspace_size, const in_type* in, size_t in_values, out_type* out, size_t out_values, size_t* written, \
+        CATENAE_C_UNWRAP inputs) {                                                                                     \
         return catenae_c_detail::process_keyed<catenae_c_types::name, key_vpf>(                                        \
             configuration, configuration_size, state, state_size, workspace, workspace_size, in, in_values, out,       \
             out_values, written, CATENAE_C_UNWRAP input_args);                                                         \
@@ -972,33 +979,34 @@ namespace catenae_c_detail {
     static_assert(std::is_same<catenae::workspace_of<catenae_c_types::name::type>,                                     \
                                catenae::workspace_of<catenae_c_types::share::type>>::value,                            \
                   "catenae_c: " #name " shares a workspace only with an entry of its workspace type");                 \
-    void catenae_c_##name##_layout(catenae_c_layout* layout) {                                                         \
+    void CATENAE_C_CAT(CATENAE_C_PREFIX, name##_layout)(catenae_c_layout * layout) {                                   \
         catenae_c_detail::chain_layout<catenae_c_types::name>(layout);                                                 \
     }                                                                                                                  \
-    catenae_c_status catenae_c_##name##_configuration_copy(void* dst, size_t dst_size) {                               \
+    catenae_c_status CATENAE_C_CAT(CATENAE_C_PREFIX, name##_configuration_copy)(void* dst, size_t dst_size) {          \
         return catenae_c_detail::configuration_copy<catenae_c_types::name>(dst, dst_size);                             \
     }                                                                                                                  \
-    catenae_c_status catenae_c_##name##_init(const void* configuration, size_t configuration_size, void* state,        \
-                                             size_t state_size, CATENAE_C_UNWRAP backings) {                           \
+    catenae_c_status CATENAE_C_CAT(CATENAE_C_PREFIX, name##_init)(const void* configuration,                           \
+                                                                  size_t configuration_size, void* state,              \
+                                                                  size_t state_size, CATENAE_C_UNWRAP backings) {      \
         return catenae_c_detail::init_backed<catenae_c_types::name>(configuration, configuration_size, state,          \
                                                                     state_size, CATENAE_C_UNWRAP backing_args);        \
     }                                                                                                                  \
-    catenae_c_status catenae_c_##name##_outputs_for(const void* configuration, size_t configuration_size,              \
-                                                    const void* state, size_t state_size, size_t frames,               \
-                                                    size_t* outputs) {                                                 \
+    catenae_c_status CATENAE_C_CAT(CATENAE_C_PREFIX, name##_outputs_for)(                                              \
+        const void* configuration, size_t configuration_size, const void* state, size_t state_size, size_t frames,     \
+        size_t* outputs) {                                                                                             \
         return catenae_c_detail::outputs_for<catenae_c_types::name>(configuration, configuration_size, state,          \
                                                                     state_size, frames, outputs);                      \
     }                                                                                                                  \
-    catenae_c_status catenae_c_##name##_process(const void* configuration, size_t configuration_size, void* state,     \
-                                                size_t state_size, void* workspace, size_t workspace_size,             \
-                                                const in_type* in, size_t in_values, out_type* out, size_t out_values, \
-                                                size_t* written) {                                                     \
+    catenae_c_status CATENAE_C_CAT(CATENAE_C_PREFIX, name##_process)(                                                  \
+        const void* configuration, size_t configuration_size, void* state, size_t state_size, void* workspace,         \
+        size_t workspace_size, const in_type* in, size_t in_values, out_type* out, size_t out_values,                  \
+        size_t* written) {                                                                                             \
         return catenae_c_detail::process<catenae_c_types::name>(configuration, configuration_size, state, state_size,  \
                                                                 workspace, workspace_size, in, in_values, out,         \
                                                                 out_values, written);                                  \
     }                                                                                                                  \
-    catenae_c_status catenae_c_##name##_backing_sizes(const void* configuration, size_t configuration_size,            \
-                                                      size_t* sizes, size_t count) {                                   \
+    catenae_c_status CATENAE_C_CAT(CATENAE_C_PREFIX, name##_backing_sizes)(                                            \
+        const void* configuration, size_t configuration_size, size_t* sizes, size_t count) {                           \
         return catenae_c_detail::backing_sizes<catenae_c_types::name>(configuration, configuration_size, sizes,        \
                                                                       count);                                          \
     }
@@ -1013,33 +1021,34 @@ namespace catenae_c_detail {
     static_assert(std::is_same<catenae::workspace_of<catenae_c_types::name::type>,                                     \
                                catenae::workspace_of<catenae_c_types::share::type>>::value,                            \
                   "catenae_c: " #name " shares a workspace only with an entry of its workspace type");                 \
-    void catenae_c_##name##_layout(catenae_c_layout* layout) {                                                         \
+    void CATENAE_C_CAT(CATENAE_C_PREFIX, name##_layout)(catenae_c_layout * layout) {                                   \
         catenae_c_detail::chain_layout<catenae_c_types::name>(layout);                                                 \
     }                                                                                                                  \
-    catenae_c_status catenae_c_##name##_configuration_copy(void* dst, size_t dst_size) {                               \
+    catenae_c_status CATENAE_C_CAT(CATENAE_C_PREFIX, name##_configuration_copy)(void* dst, size_t dst_size) {          \
         return catenae_c_detail::configuration_copy<catenae_c_types::name>(dst, dst_size);                             \
     }                                                                                                                  \
-    catenae_c_status catenae_c_##name##_init(const void* configuration, size_t configuration_size, void* state,        \
-                                             size_t state_size, CATENAE_C_UNWRAP backings) {                           \
+    catenae_c_status CATENAE_C_CAT(CATENAE_C_PREFIX, name##_init)(const void* configuration,                           \
+                                                                  size_t configuration_size, void* state,              \
+                                                                  size_t state_size, CATENAE_C_UNWRAP backings) {      \
         return catenae_c_detail::init_backed<catenae_c_types::name>(configuration, configuration_size, state,          \
                                                                     state_size, CATENAE_C_UNWRAP backing_args);        \
     }                                                                                                                  \
-    catenae_c_status catenae_c_##name##_outputs_for(const void* configuration, size_t configuration_size,              \
-                                                    const void* state, size_t state_size, size_t frames,               \
-                                                    size_t* outputs) {                                                 \
+    catenae_c_status CATENAE_C_CAT(CATENAE_C_PREFIX, name##_outputs_for)(                                              \
+        const void* configuration, size_t configuration_size, const void* state, size_t state_size, size_t frames,     \
+        size_t* outputs) {                                                                                             \
         return catenae_c_detail::outputs_for<catenae_c_types::name>(configuration, configuration_size, state,          \
                                                                     state_size, frames, outputs);                      \
     }                                                                                                                  \
-    catenae_c_status catenae_c_##name##_process(const void* configuration, size_t configuration_size, void* state,     \
-                                                size_t state_size, void* workspace, size_t workspace_size,             \
-                                                const in_type* in, size_t in_values, out_type* out, size_t out_values, \
-                                                size_t* written, CATENAE_C_UNWRAP controls) {                          \
+    catenae_c_status CATENAE_C_CAT(CATENAE_C_PREFIX, name##_process)(                                                  \
+        const void* configuration, size_t configuration_size, void* state, size_t state_size, void* workspace,         \
+        size_t workspace_size, const in_type* in, size_t in_values, out_type* out, size_t out_values, size_t* written, \
+        CATENAE_C_UNWRAP controls) {                                                                                   \
         return catenae_c_detail::process_controlled<catenae_c_types::name>(                                            \
             configuration, configuration_size, state, state_size, workspace, workspace_size, in, in_values, out,       \
             out_values, written, CATENAE_C_UNWRAP control_args);                                                       \
     }                                                                                                                  \
-    catenae_c_status catenae_c_##name##_backing_sizes(const void* configuration, size_t configuration_size,            \
-                                                      size_t* sizes, size_t count) {                                   \
+    catenae_c_status CATENAE_C_CAT(CATENAE_C_PREFIX, name##_backing_sizes)(                                            \
+        const void* configuration, size_t configuration_size, size_t* sizes, size_t count) {                           \
         return catenae_c_detail::backing_sizes<catenae_c_types::name>(configuration, configuration_size, sizes,        \
                                                                       count);                                          \
     }
@@ -1055,25 +1064,25 @@ namespace catenae_c_detail {
     static_assert(std::is_same<catenae::workspace_of<catenae_c_types::name::type>,                                     \
                                catenae::workspace_of<catenae_c_types::share::type>>::value,                            \
                   "catenae_c: " #name " shares a workspace only with an entry of its workspace type");                 \
-    void catenae_c_##name##_layout(catenae_c_layout* layout) {                                                         \
+    void CATENAE_C_CAT(CATENAE_C_PREFIX, name##_layout)(catenae_c_layout * layout) {                                   \
         catenae_c_detail::played_layout<catenae_c_types::name, capacity>(layout);                                      \
     }                                                                                                                  \
-    catenae_c_status catenae_c_##name##_configuration_copy(void* dst, size_t dst_size) {                               \
+    catenae_c_status CATENAE_C_CAT(CATENAE_C_PREFIX, name##_configuration_copy)(void* dst, size_t dst_size) {          \
         return catenae_c_detail::configuration_copy<catenae_c_types::name>(dst, dst_size);                             \
     }                                                                                                                  \
-    catenae_c_status catenae_c_##name##_init(const void* configuration, size_t configuration_size, void* state,        \
-                                             size_t state_size, uint32_t ticks_numerator, uint32_t ticks_denominator,  \
-                                             uint32_t latency_frames) {                                                \
+    catenae_c_status CATENAE_C_CAT(CATENAE_C_PREFIX, name##_init)(                                                     \
+        const void* configuration, size_t configuration_size, void* state, size_t state_size,                          \
+        uint32_t ticks_numerator, uint32_t ticks_denominator, uint32_t latency_frames) {                               \
         return catenae_c_detail::played_init<catenae_c_types::name, capacity>(                                         \
             configuration, configuration_size, state, state_size, ticks_numerator, ticks_denominator, latency_frames); \
     }                                                                                                                  \
-    catenae_c_status catenae_c_##name##_outputs_for(const void* configuration, size_t configuration_size,              \
-                                                    const void* state, size_t state_size, size_t frames,               \
-                                                    size_t* outputs) {                                                 \
+    catenae_c_status CATENAE_C_CAT(CATENAE_C_PREFIX, name##_outputs_for)(                                              \
+        const void* configuration, size_t configuration_size, const void* state, size_t state_size, size_t frames,     \
+        size_t* outputs) {                                                                                             \
         return catenae_c_detail::played_outputs_for<catenae_c_types::name, capacity>(                                  \
             configuration, configuration_size, state, state_size, frames, outputs);                                    \
     }                                                                                                                  \
-    catenae_c_status catenae_c_##name##_process(                                                                       \
+    catenae_c_status CATENAE_C_CAT(CATENAE_C_PREFIX, name##_process)(                                                  \
         const void* configuration, size_t configuration_size, void* state, size_t state_size, void* workspace,         \
         size_t workspace_size, const in_type* in, size_t in_values, out_type* out, size_t out_values, size_t* written, \
         uint32_t ticks, catenae_c_handler handler, void* user, CATENAE_C_UNWRAP controls) {                            \
@@ -1081,20 +1090,23 @@ namespace catenae_c_detail {
             configuration, configuration_size, state, state_size, workspace, workspace_size, in, in_values, out,       \
             out_values, written, ticks, handler, user, CATENAE_C_UNWRAP control_args);                                 \
     }                                                                                                                  \
-    catenae_c_status catenae_c_##name##_feed(const void* configuration, size_t configuration_size, void* state,        \
-                                             size_t state_size, const uint8_t* bytes, size_t count, uint32_t ticks) {  \
+    catenae_c_status CATENAE_C_CAT(CATENAE_C_PREFIX, name##_feed)(                                                     \
+        const void* configuration, size_t configuration_size, void* state, size_t state_size, const uint8_t* bytes,    \
+        size_t count, uint32_t ticks) {                                                                                \
         return catenae_c_detail::played_feed<catenae_c_types::name, capacity>(configuration, configuration_size,       \
                                                                               state, state_size, bytes, count, ticks); \
     }                                                                                                                  \
-    catenae_c_status catenae_c_##name##_push(const void* configuration, size_t configuration_size, void* state,        \
-                                             size_t state_size, const uint32_t words[4], uint32_t ticks) {             \
+    catenae_c_status CATENAE_C_CAT(CATENAE_C_PREFIX,                                                                   \
+                                   name##_push)(const void* configuration, size_t configuration_size, void* state,     \
+                                                size_t state_size, const uint32_t words[4], uint32_t ticks) {          \
         return catenae_c_detail::played_push<catenae_c_types::name, capacity>(configuration, configuration_size,       \
                                                                               state, state_size, words, ticks);        \
     }                                                                                                                  \
-    catenae_c_status catenae_c_##name##_dropped(void* state, size_t state_size, uint32_t* count) {                     \
+    catenae_c_status CATENAE_C_CAT(CATENAE_C_PREFIX, name##_dropped)(void* state, size_t state_size,                   \
+                                                                     uint32_t* count) {                                \
         return catenae_c_detail::played_count<catenae_c_types::name, capacity, false>(state, state_size, count);       \
     }                                                                                                                  \
-    catenae_c_status catenae_c_##name##_late(void* state, size_t state_size, uint32_t* count) {                        \
+    catenae_c_status CATENAE_C_CAT(CATENAE_C_PREFIX, name##_late)(void* state, size_t state_size, uint32_t* count) {   \
         return catenae_c_detail::played_count<catenae_c_types::name, capacity, true>(state, state_size, count);        \
     }
 
@@ -1103,39 +1115,40 @@ namespace catenae_c_detail {
     static_assert(catenae_c_detail::junction_row<catenae_c_types::name, value_type, vpf, ccap, calign, scap, salign,   \
                                                  rcap, ralign>(),                                                      \
                   #name);                                                                                              \
-    void catenae_c_##name##_layout(catenae_c_layout* layout) {                                                         \
+    void CATENAE_C_CAT(CATENAE_C_PREFIX, name##_layout)(catenae_c_layout * layout) {                                   \
         catenae_c_detail::junction_layout<catenae_c_types::name>(layout);                                              \
     }                                                                                                                  \
-    catenae_c_status catenae_c_##name##_configuration_copy(void* dst, size_t dst_size) {                               \
+    catenae_c_status CATENAE_C_CAT(CATENAE_C_PREFIX, name##_configuration_copy)(void* dst, size_t dst_size) {          \
         return catenae_c_detail::configuration_copy<catenae_c_types::name>(dst, dst_size);                             \
     }                                                                                                                  \
-    catenae_c_status catenae_c_##name##_init(const void* configuration, size_t configuration_size, void* state,        \
-                                             size_t state_size) {                                                      \
+    catenae_c_status CATENAE_C_CAT(CATENAE_C_PREFIX, name##_init)(                                                     \
+        const void* configuration, size_t configuration_size, void* state, size_t state_size) {                        \
         return catenae_c_detail::chain_init<catenae_c_types::name>(configuration, configuration_size, state,           \
                                                                    state_size);                                        \
     }                                                                                                                  \
-    catenae_c_status catenae_c_##name##_push(const void* configuration, size_t configuration_size, void* state,        \
-                                             size_t state_size, const value_type* in, size_t in_values,                \
-                                             size_t* accepted) {                                                       \
+    catenae_c_status CATENAE_C_CAT(CATENAE_C_PREFIX, name##_push)(                                                     \
+        const void* configuration, size_t configuration_size, void* state, size_t state_size, const value_type* in,    \
+        size_t in_values, size_t* accepted) {                                                                          \
         return catenae_c_detail::push<catenae_c_types::name>(configuration, configuration_size, state, state_size, in, \
                                                              in_values, accepted);                                     \
     }                                                                                                                  \
-    catenae_c_status catenae_c_##name##_pull(const void* configuration, size_t configuration_size, void* state,        \
-                                             size_t state_size, value_type* out, size_t out_values, size_t* real) {    \
+    catenae_c_status CATENAE_C_CAT(CATENAE_C_PREFIX,                                                                   \
+                                   name##_pull)(const void* configuration, size_t configuration_size, void* state,     \
+                                                size_t state_size, value_type* out, size_t out_values, size_t* real) { \
         return catenae_c_detail::pull<catenae_c_types::name>(configuration, configuration_size, state, state_size,     \
                                                              out, out_values, real);                                   \
     }                                                                                                                  \
-    catenae_c_status catenae_c_##name##_report(const void* configuration, size_t configuration_size,                   \
-                                               const void* state, size_t state_size, void* report,                     \
-                                               size_t report_size) {                                                   \
+    catenae_c_status CATENAE_C_CAT(CATENAE_C_PREFIX, name##_report)(                                                   \
+        const void* configuration, size_t configuration_size, const void* state, size_t state_size, void* report,      \
+        size_t report_size) {                                                                                          \
         return catenae_c_detail::report<catenae_c_types::name>(configuration, configuration_size, state, state_size,   \
                                                                report, report_size);                                   \
     }
 
 /// A configuration made from numbers, in the caller's storage.
 #define CATENAE_C_DEFINE_MAKER(name, maker, params, args)                                                              \
-    catenae_c_status catenae_c_##name##_##maker(void* configuration, size_t configuration_size,                        \
-                                                CATENAE_C_UNWRAP params) {                                             \
+    catenae_c_status CATENAE_C_CAT(CATENAE_C_PREFIX, name##_##maker)(void* configuration, size_t configuration_size,   \
+                                                                     CATENAE_C_UNWRAP params) {                        \
         return catenae_c_detail::emplace(configuration, configuration_size,                                            \
                                          catenae_c_types::name::maker(CATENAE_C_UNWRAP args));                         \
     }
@@ -1147,14 +1160,14 @@ namespace catenae_c_detail {
                       && catenae_c_types::name::maker##_layout().scratch_size <= (wcap)                                \
                       && catenae_c_types::name::maker##_layout().scratch_align <= (walign),                            \
                   "catenae_c: " #name "'s " #maker " table and scratch fit their manifest capacities");                \
-    void catenae_c_##name##_##maker##_layout(catenae_c_design_layout* layout) {                                        \
+    void CATENAE_C_CAT(CATENAE_C_PREFIX, name##_##maker##_layout)(catenae_c_design_layout * layout) {                  \
         if (layout != nullptr) {                                                                                       \
             *layout = catenae_c_types::name::maker##_layout();                                                         \
         }                                                                                                              \
     }                                                                                                                  \
-    catenae_c_status catenae_c_##name##_##maker(void* table, size_t table_size, void* scratch, size_t scratch_size,    \
-                                                void* configuration, size_t configuration_size,                        \
-                                                CATENAE_C_UNWRAP params) {                                             \
+    catenae_c_status CATENAE_C_CAT(CATENAE_C_PREFIX, name##_##maker)(                                                  \
+        void* table, size_t table_size, void* scratch, size_t scratch_size, void* configuration,                       \
+        size_t configuration_size, CATENAE_C_UNWRAP params) {                                                          \
         const catenae_c_status checked = catenae_c_detail::design_storage(catenae_c_types::name::maker##_layout(),     \
                                                                           table, table_size, scratch, scratch_size);   \
         if (checked != CATENAE_C_OK) {                                                                                 \
@@ -1167,17 +1180,17 @@ namespace catenae_c_detail {
 
 /// A parameter, set between calls.
 #define CATENAE_C_DEFINE_SETTER(name, parameter, value_type)                                                           \
-    catenae_c_status catenae_c_##name##_set_##parameter(void* configuration, size_t configuration_size,                \
-                                                        value_type value) {                                            \
+    catenae_c_status CATENAE_C_CAT(CATENAE_C_PREFIX, name##_set_##parameter)(                                          \
+        void* configuration, size_t configuration_size, value_type value) {                                            \
         return catenae_c_detail::set<catenae_c_types::name, value_type, &catenae_c_types::name::set_##parameter>(      \
             configuration, configuration_size, value);                                                                 \
     }
 
 /// A result read from the entry's state.
 #define CATENAE_C_DEFINE_READER(name, reader, value_type, count)                                                       \
-    catenae_c_status catenae_c_##name##_##reader(const void* configuration, size_t configuration_size,                 \
-                                                 const void* state, size_t state_size, value_type* out,                \
-                                                 size_t out_count) {                                                   \
+    catenae_c_status CATENAE_C_CAT(CATENAE_C_PREFIX, name##_##reader)(                                                 \
+        const void* configuration, size_t configuration_size, const void* state, size_t state_size, value_type* out,   \
+        size_t out_count) {                                                                                            \
         return catenae_c_detail::read<catenae_c_types::name, value_type, count, &catenae_c_types::name::reader>(       \
             configuration, configuration_size, state, state_size, out, out_count);                                     \
     }

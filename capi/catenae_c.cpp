@@ -3,8 +3,21 @@
 /// the build, and the host's flush-to-zero.
 //
 // Copyright 2026 Timothy Place
+//
+// catenae's by default. A second library written on catenae compiles this file over its own
+// manifest, naming four macros: CATENAE_C_HEADER, its header (a string); CATENAE_C_LIBRARY_PREFIX,
+// its prefix; CATENAE_C_LIBRARY_MANIFEST, its manifest's macro; and CATENAE_C_LIBRARY_NAME, its
+// name (a string), which its build string gives before catenae's.
 
+#ifdef CATENAE_C_HEADER
+#include CATENAE_C_HEADER
+#define CATENAE_C_PREFIX CATENAE_C_LIBRARY_PREFIX
+#define CATENAE_C_THIS_MANIFEST CATENAE_C_LIBRARY_MANIFEST
+#else
 #include "catenae_c.h"
+#define CATENAE_C_PREFIX catenae_c_
+#define CATENAE_C_THIS_MANIFEST CATENAE_C_MANIFEST
+#endif
 
 #include <cstddef>
 #include <cstdint>
@@ -51,17 +64,24 @@ namespace {
     "played " #name " " #in_type " " #in_vpf " " #out_type " " #out_vpf " " #capacity " " #controls "\n"
 
     /// One line for each row of the manifest.
-    constexpr const char* k_manifest = "" CATENAE_C_MANIFEST(
+    constexpr const char* k_manifest = "" CATENAE_C_THIS_MANIFEST(
         CATENAE_C_DESCRIBE_CHAIN, CATENAE_C_DESCRIBE_JUNCTION, CATENAE_C_DESCRIBE_MAKER, CATENAE_C_DESCRIBE_DESIGN,
         CATENAE_C_DESCRIBE_SETTER, CATENAE_C_DESCRIBE_READER, CATENAE_C_DESCRIBE_CONTROLLED, CATENAE_C_DESCRIBE_KEYED,
         CATENAE_C_DESCRIBE_BACKED, CATENAE_C_DESCRIBE_BACKED_CONTROLLED, CATENAE_C_DESCRIBE_PLAYED);
 
-    constexpr const char* k_build = "catenae " CATENAE_C_STRINGIFY(CATENAE_VERSION_MAJOR) "." CATENAE_C_STRINGIFY(
-        CATENAE_VERSION_MINOR) "." CATENAE_C_STRINGIFY(CATENAE_VERSION_PATCH) " " CATENAE_C_STRINGIFY(CATENAE_CONFIGURATION)
-#if CATENAE_FLUSH_TO_ZERO
-        " ftz=1";
+#ifdef CATENAE_C_LIBRARY_NAME
+#define CATENAE_C_BUILD_NAME CATENAE_C_LIBRARY_NAME " on catenae "
 #else
-        " ftz=0";
+#define CATENAE_C_BUILD_NAME "catenae "
+#endif
+
+    constexpr const char* k_build = CATENAE_C_BUILD_NAME
+        CATENAE_C_STRINGIFY(CATENAE_VERSION_MAJOR) "." CATENAE_C_STRINGIFY(CATENAE_VERSION_MINOR) "." CATENAE_C_STRINGIFY(
+            CATENAE_VERSION_PATCH) " " CATENAE_C_STRINGIFY(CATENAE_CONFIGURATION)
+#if CATENAE_FLUSH_TO_ZERO
+            " ftz=1";
+#else
+            " ftz=0";
 #endif
 
 #define CATENAE_C_COUNT_ENTRY(...) +1
@@ -75,40 +95,52 @@ namespace {
     /// The chains, with controls, a key, a backing, a backing and controls, played or none of them, and
     /// junctions.
     constexpr std::size_t k_entries =
-        0 CATENAE_C_MANIFEST(CATENAE_C_COUNT_ENTRY, CATENAE_C_COUNT_ENTRY, CATENAE_C_SKIP, CATENAE_C_SKIP,
-                             CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_COUNT_ENTRY, CATENAE_C_COUNT_ENTRY,
-                             CATENAE_C_COUNT_ENTRY, CATENAE_C_COUNT_ENTRY, CATENAE_C_COUNT_ENTRY);
+        0 CATENAE_C_THIS_MANIFEST(CATENAE_C_COUNT_ENTRY, CATENAE_C_COUNT_ENTRY, CATENAE_C_SKIP, CATENAE_C_SKIP,
+                                  CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_COUNT_ENTRY, CATENAE_C_COUNT_ENTRY,
+                                  CATENAE_C_COUNT_ENTRY, CATENAE_C_COUNT_ENTRY, CATENAE_C_COUNT_ENTRY);
 
     /// Every exported function: each row's, and this file's five.
-    constexpr std::size_t k_functions = 5 CATENAE_C_MANIFEST(
+    constexpr std::size_t k_functions = 5 CATENAE_C_THIS_MANIFEST(
         CATENAE_C_COUNT_CHAIN, CATENAE_C_COUNT_JUNCTION, CATENAE_C_COUNT_ONE, CATENAE_C_COUNT_DESIGN,
         CATENAE_C_COUNT_ONE, CATENAE_C_COUNT_ONE, CATENAE_C_COUNT_CHAIN, CATENAE_C_COUNT_CHAIN, CATENAE_C_COUNT_BACKED,
         CATENAE_C_COUNT_BACKED, CATENAE_C_COUNT_PLAYED);
 
+// A manifest need not hold every kind of row: each kind's description and count is named here too,
+// so a library whose manifest lacks a kind (the consumer's holds chains and makers alone) leaves none
+// of these unused.
+#if defined(CATENAE_C_DESCRIBE_CHAIN) && defined(CATENAE_C_DESCRIBE_JUNCTION) && defined(CATENAE_C_DESCRIBE_MAKER)     \
+    && defined(CATENAE_C_DESCRIBE_DESIGN) && defined(CATENAE_C_DESCRIBE_SETTER) && defined(CATENAE_C_DESCRIBE_READER)  \
+    && defined(CATENAE_C_DESCRIBE_CONTROLLED) && defined(CATENAE_C_DESCRIBE_KEYED)                                     \
+    && defined(CATENAE_C_DESCRIBE_BACKED) && defined(CATENAE_C_DESCRIBE_BACKED_CONTROLLED)                             \
+    && defined(CATENAE_C_DESCRIBE_PLAYED) && defined(CATENAE_C_COUNT_ENTRY) && defined(CATENAE_C_COUNT_CHAIN)          \
+    && defined(CATENAE_C_COUNT_JUNCTION) && defined(CATENAE_C_COUNT_BACKED) && defined(CATENAE_C_COUNT_PLAYED)         \
+    && defined(CATENAE_C_COUNT_ONE) && defined(CATENAE_C_COUNT_DESIGN)
+#endif
+
 } // namespace
 
 
-const char* catenae_c_manifest(void) {
+const char* CATENAE_C_CAT(CATENAE_C_PREFIX, manifest)(void) {
     return k_manifest;
 }
 
 
-const char* catenae_c_build(void) {
+const char* CATENAE_C_CAT(CATENAE_C_PREFIX, build)(void) {
     return k_build;
 }
 
 
-size_t catenae_c_entries(void) {
+size_t CATENAE_C_CAT(CATENAE_C_PREFIX, entries)(void) {
     return k_entries;
 }
 
 
-size_t catenae_c_functions(void) {
+size_t CATENAE_C_CAT(CATENAE_C_PREFIX, functions)(void) {
     return k_functions;
 }
 
 
-int catenae_c_set_flush_to_zero(int on) {
+int CATENAE_C_CAT(CATENAE_C_PREFIX, set_flush_to_zero)(int on) {
     namespace d              = catenae::detail;
     const std::uint64_t bits = d::k_flush_to_zero_bits;
     const std::uint64_t was  = d::floating_point_control();

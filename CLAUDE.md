@@ -1032,6 +1032,21 @@ of the dynamics (66 files in all), catedyn's `bench/CMakeLists.txt` builds their
 its Bench job builds catenae's rows of the same names at the pin with the same toolchain on each of the six keys,
 records them with `icount.py --report-only --record` and gates catedyn's with `--compare-json`, a difference of one
 instruction or a checksum a finding; on the host the 21 rows are equal.
+The proof is whole, and the maintainer decided on 2026-12-17 that the stages leave (the plan's E36): the removal's
+three parts follow, the workshop's second part here, catedyn's pages and probes, then the removal. What the gate found in
+the carried code (F14, a fixed-point release whose first step floors to 0, and F15, the ratchet's comment) is catedyn's,
+mended there once its copy is the source (E37); until then catenae's copy is not changed for them.
+Its seventh part is written too, the workshop's second part. The probe sets, their calls, the probes' prefix and
+roots' namespace, the core's libraries, the record and its page are `workshop.toml`'s `[ceilings]`, and
+`scripts/ceilings.py measure` and `docs` take `--root`; `link_gate.py` needed nothing. The C ABI's names are pasted
+under a prefix, `catenae_c_` for catenae's (`capi/catenae_c_abi.h`, `catenae_c_entries.h`), and `catenae_c.cpp`
+compiles the library's five functions for another manifest by `CATENAE_C_HEADER` and three more macros; catenae's
+exports did not move. `notebooks/catenae_py.py` loads a library by its path and prefix, `scripts/notebooks.py` runs
+another tree's notebooks with `--root` and `scripts/build_site.sh DIR` builds another tree's site, the requirements
+of each tree its `workshop.toml` cites beside its own and its links read against its guide's `site-url`. The consumer's
+project proves them: its probe set `trim`, measured by its own `workshop.toml` on the Cortex-M legs
+(`outside.ProbesAreMeasured`, `outside.ProbeHasNoSoftwareDouble`), and its shared target `outside_c` under the
+prefix `outside_c_`, run from C11 and through the bridge (`outside.ItsCAbiRunsFromC`, `outside.ItsCAbiRunsFromPython`).
 **CN**, Getting started (D70, the maintainer's choices of 2026-12-17 over the spike
 `docs/sketches/getting-started/`, its findings G1 to G11), is under way: a fourth document beside
 the guide, five pages of at most 600 words each that take a newcomer from nothing to a sound
@@ -1066,6 +1081,38 @@ is `tests/test_held_type.cpp` in `catenae_tests_control`, with sixteen compile-f
 (`held_type_*`, `control_stage_named_by_a_named_type`, `chain_latency_before_none`), the six that
 pinned the reworded messages' openings now pinning their new words too. The examples, the bench and the
 C ABI that name an emit keep their names; the first code in the short form is Getting started's.
+Its second part is written too: the two frequency helpers (G4). `catenae/frequency.h` has
+`cycles_per_sample(hertz, rate)`, what a design or a spec takes, and
+`fraction_of_nyquist(hertz, rate)`, what a control of `unit::frequency` takes, each `constexpr`
+and one division in the type `hertz` is written in, `float` or `double`, which is the type it
+returns; the rate is any arithmetic type, converted inside; an integer `hertz` and a rate that is
+not a number are refused, each message alone; neither checks a range, and neither makes a
+control's q31. The header is the umbrella's and not `catenae/stage.h`'s. Its requirements are
+`requirements/frequency.sdoc` (CAT-FREQUENCY-001 to 003), its tests `tests/test_frequency.cpp` in
+`catenae_tests_surface`, with three compile-fail cases (`frequency_*`), and the glossary has the
+two units' row. The examples and the guide keep the quotients they have; the first code that
+calls the helpers is Getting started's.
+**The cancellers** (D71, the maintainer's choices of 2026-12-18, numbered when it lands): MuTap's
+echo and feedback cancellers, built as stages on the branch `AEC` (CX, its design
+`docs/design/cancellers.md` there), move once from its head `4a3c42d` to `tap/cat-af`, a library
+of their own written on catenae as catedyn is, in namespace `cat_af::`; `AEC` does not merge into
+`main` and stays as the record. `frequency_shifter<S, Ch>` (`catenae/frequency_shifter.h`,
+`src/frequency_shifter.cpp`) stays: MuTap's structure over a Hilbert pair the table generator
+designs (`hilbert_pair_design` in `iir_tables.h`, a half-band rotated by a quarter of the rate
+after Regalia, Mitra and Vaidyanathan), its battery an image of its own,
+`catenae_tests_frequency_shifter`, its requirements `requirements/frequency_shifter.sdoc` and
+CAT-IIR-TABLES-004. The seam: `catenae/xorshift.h` is public (CAT-XORSHIFT-001 to 003), `noise`
+and `pink_noise` drawing from it with no bit moved; `check::argument_out_of_range` is code 14 (the
+MIDI helper's `call_above_latency` took 13 first); the FFT back ends' word is public,
+`CATENAE_FFT_NAMESPACE` (CAT-ABI-004), where the private
+`CATENAE_DETAIL_NAMESPACE_FFT` was, `tests/consumer/` holding a function in it that does not link
+for other back ends, by `catenae_add_link_core`; the controlled filter's tangent is public,
+`svf_fit_g` (`svf_controlled_design.h`, CAT-SVF-CONTROLLED-DESIGN-010), no bit moved; and
+`catenae_add_test_image` takes `TIMEOUT`,
+`EMULATED_TIMEOUT`, `TEST_PREFIX` and `NOT_ON_SITE`, which `tests/consumer/` uses and checks. Three tools were mended with them: the trace refuses a
+test defined twice, the ceilings' bound of the runtime's routines charges a branch into another
+routine's body to that routine and counts `sb` and `sl` as core registers, and the site runs its
+images four at a time (`CATENAE_SITE_JOBS`).
 
 ## How to work here
 
@@ -1213,7 +1260,7 @@ nothing on the ASan and UBSan leg or the M55.
 | Leg | Compiler | C++ | Build | Levels |
 |---|---|---|---|---|
 | Linux GCC 13, Linux Clang 18 | each | 17; 20 and 23 nightly | CMake and waf (a pull request: waf on GCC alone), Release | both, every run |
-| Windows MSVC | MSVC | 17; 20 and 23 nightly | CMake and waf (a pull request: CMake), Release | both, every run |
+| Windows MSVC | MSVC | 17; 20 and 23 nightly | CMake and waf (a pull request: CMake), Release | both, every run; waf `boundary` alone |
 | macOS AppleClang | AppleClang | 17 | CMake and waf (a pull request: CMake), Release | boundary; audit nightly |
 | ASan + UBSan; TSan; RTSan | Clang 18; RTSan Clang 20 (`-DCATENAE_REALTIME_SANITIZER=ON`) | 17 | CMake, RelWithDebInfo | ASan + UBSan both, every run; TSan and RTSan boundary, audit nightly |
 | Linux arm64, native and under TSan, a job each | the runner's GCC | 17 | CMake | boundary; audit nightly |
@@ -1228,6 +1275,9 @@ nothing on the ASan and UBSan leg or the M55.
 macOS builds C++17 alone (the maintainer's choice of 2026-12-04): its three standards in one job
 had passed two hours, hosted macOS runners are scarce, and C++20 and 23 are built by GCC, Clang
 and MSVC.
+MSVC's waf builds `boundary` alone (the maintainer's choice of 2026-12-18): in run 50136047256 its
+job took 115 minutes, CMake 36 at each level and waf 43 at both, and waf's `audit` is CMake's
+`audit` built again by the same compiler (`scripts/ci_scope.py`, `WAF_BOUNDARY`).
 A pull request built C++17 alone on the Linux and Windows legs from 2026-12-05, and a push to
 main all three. On 2026-12-10 the maintainer made the rest of a pull request's scope above, moved
 C++20 and 23 to the nightly, and made a run on demand a pull request's unless its `like` input

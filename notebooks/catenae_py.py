@@ -19,7 +19,9 @@ was misused raises CatenaeError, and a design's refusal comes back by name.
     voice.feed(b"\x90\x45\x70", ticks)  # the producer's bytes, stamped at a counter's reading
     y = voice.call_once(x, ticks, handle, frequency=f, cutoff=c)  # handle(words, frame) at each packet
 
-CATENAE_C_LIBRARY names another build of the shared target.
+CATENAE_C_LIBRARY names another build of the shared target. A library of another tree whose
+C ABI is made by catenae's definitions under a prefix of its own is loaded by its path and that
+prefix, load(path, prefix="outside_c_"), and bound the same way.
 """
 from __future__ import annotations
 
@@ -41,6 +43,7 @@ TYPES = {
     "double": (ctypes.c_double, np.float64),
     "int16_t": (ctypes.c_int16, np.int16),
     "int32_t": (ctypes.c_int32, np.int32),
+    "int64_t": (ctypes.c_int64, np.int64),
     "uint8_t": (ctypes.c_uint8, np.uint8),
     "uint32_t": (ctypes.c_uint32, np.uint32),
     "uint64_t": (ctypes.c_uint64, np.uint64),
@@ -123,7 +126,7 @@ def _controls(declarations: str) -> list[tuple[str, str]]:
     controls = []
     for (pointer, name), (count, _) in zip(declared[0::2], declared[1::2], strict=True):
         if not (pointer.startswith("const ") and pointer.endswith("*") and count == "size_t"):
-            raise CatenaeError(f"catenae_c_manifest: a control declared as {pointer} {name}, {count}", -1)
+            raise CatenaeError(f"the manifest: a control declared as {pointer} {name}, {count}", -1)
         controls.append((name, pointer[len("const ") : -1].strip()))
     return controls
 
@@ -135,7 +138,7 @@ def _backings(declarations: str) -> list[tuple[str, str]]:
     backings = []
     for (pointer, name), (count, _) in zip(declared[0::2], declared[1::2], strict=True):
         if not (pointer.endswith("*") and not pointer.startswith("const ") and count == "size_t"):
-            raise CatenaeError(f"catenae_c_manifest: a backing declared as {pointer} {name}, {count}", -1)
+            raise CatenaeError(f"the manifest: a backing declared as {pointer} {name}, {count}", -1)
         backings.append((name, pointer[:-1].strip()))
     return backings
 
@@ -160,18 +163,17 @@ def library_path() -> pathlib.Path:
 class Library:
     """The shared target, its entries bound from its own description of them."""
 
-    def __init__(self, path: os.PathLike | str | None = None):
+    def __init__(self, path: os.PathLike | str | None = None, prefix: str = "catenae_c_"):
         self.path = pathlib.Path(path) if path else library_path()
+        self.prefix = prefix
         self.c = ctypes.CDLL(str(self.path))
-        for fn, restype in (("catenae_c_manifest", ctypes.c_char_p), ("catenae_c_build", ctypes.c_char_p)):
-            getattr(self.c, fn).restype = restype
-            getattr(self.c, fn).argtypes = []
-        self.c.catenae_c_entries.restype = ctypes.c_size_t
-        self.c.catenae_c_functions.restype = ctypes.c_size_t
-        self.c.catenae_c_set_flush_to_zero.restype = ctypes.c_int
-        self.c.catenae_c_set_flush_to_zero.argtypes = [ctypes.c_int]
-        self.build = self.c.catenae_c_build().decode()
-        self.rows = [line.split(" ", 2) for line in self.c.catenae_c_manifest().decode().splitlines() if line]
+        self.function(f"{prefix}manifest", ctypes.c_char_p, [])
+        self.function(f"{prefix}build", ctypes.c_char_p, [])
+        self.function(f"{prefix}entries", ctypes.c_size_t, [])
+        self.function(f"{prefix}functions", ctypes.c_size_t, [])
+        self.function(f"{prefix}set_flush_to_zero", ctypes.c_int, [ctypes.c_int])
+        self.build = getattr(self.c, f"{prefix}build")().decode()
+        self.rows = [line.split(" ", 2) for line in getattr(self.c, f"{prefix}manifest")().decode().splitlines() if line]
         self.chains = {}
         self.controls = {}  # a chain with controls or a key: their names and value types, in order
         self.keys = {}  # a chain whose stage takes a key: the key's value type and values a frame
@@ -225,9 +227,9 @@ class Library:
                 self.played[name] = int(capacity)
                 self.controls[name] = _controls(declarations)
             else:
-                raise CatenaeError(f"catenae_c_manifest: a line of kind {kind!r}", -1)
+                raise CatenaeError(f"{prefix}manifest: a line of kind {kind!r}", -1)
         # The battery's host setting: subnormal results flushed where the build says so.
-        self.c.catenae_c_set_flush_to_zero(1 if self.build.endswith("ftz=1") else 0)
+        getattr(self.c, f"{prefix}set_flush_to_zero")(1 if self.build.endswith("ftz=1") else 0)
 
     def function(self, name: str, restype, argtypes):
         f = getattr(self.c, name)
@@ -255,7 +257,7 @@ class _Entry:
         self.lib = lib
         self.name = name
         layout = _Layout()
-        lib.function(f"catenae_c_{name}_layout", None, [ctypes.POINTER(_Layout)])(ctypes.byref(layout))
+        lib.function(f"{self.lib.prefix}{name}_layout", None, [ctypes.POINTER(_Layout)])(ctypes.byref(layout))
         self.layout = {f: getattr(layout, f) for f, _ in _Layout._fields_}
         self.configuration = _aligned(layout.configuration_size, layout.configuration_align)
         self.state = _aligned(layout.state_size, layout.state_align)
@@ -265,7 +267,7 @@ class _Entry:
         self.reset()
 
     def call(self, suffix: str, *args):
-        f = getattr(self.lib.c, f"catenae_c_{self.name}_{suffix}")
+        f = getattr(self.lib.c, f"{self.lib.prefix}{self.name}_{suffix}")
         f.restype = ctypes.c_int
         return f(*args)
 
@@ -275,7 +277,7 @@ class _Entry:
 
     def _check(self, call: str, status: int) -> None:
         if status != 0:
-            raise CatenaeError(f"catenae_c_{self.name}_{call}", status)
+            raise CatenaeError(f"{self.lib.prefix}{self.name}_{call}", status)
 
     def _cs(self):
         return (*self._storage(self.configuration), *self._storage(self.state))
@@ -329,7 +331,7 @@ class _Entry:
         """A table design made into storage this entry keeps: "ok", or the design's reason."""
         declared = self.lib.designs[self.name][maker]
         layout = _DesignLayout()
-        self.lib.function(f"catenae_c_{self.name}_{maker}_layout", None, [ctypes.POINTER(_DesignLayout)])(
+        self.lib.function(f"{self.lib.prefix}{self.name}_{maker}_layout", None, [ctypes.POINTER(_DesignLayout)])(
             ctypes.byref(layout)
         )
         table = _aligned(layout.table_size, layout.table_align)
@@ -513,16 +515,16 @@ def bounded(label: str, measured: float, page: float, fmt: str = "{:.2f}") -> No
 _loaded: Library | None = None
 
 
-def load(path: os.PathLike | str | None = None) -> Library:
-    """The shared target, loaded once."""
+def load(path: os.PathLike | str | None = None, prefix: str = "catenae_c_") -> Library:
+    """The shared target, loaded once; another library's by its path and the prefix of its names."""
     global _loaded
     if _loaded is None or path is not None:
-        _loaded = Library(path)
+        _loaded = Library(path, prefix)
     return _loaded
 
 
 if __name__ == "__main__":
-    lib = load(sys.argv[1] if len(sys.argv) > 1 else None)
+    lib = load(sys.argv[1] if len(sys.argv) > 1 else None, *sys.argv[2:3])
     print(lib)
     for kind, name, rest in lib.rows:
         print(f"  {kind:9} {name:24} {rest}")

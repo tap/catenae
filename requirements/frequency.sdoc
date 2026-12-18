@@ -1,0 +1,84 @@
+[DOCUMENT]
+TITLE: frequency
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``cycles_per_sample`` and ``fraction_of_nyquist`` (``include/catenae/frequency.h``) promise: a
+frequency in hertz, at a sample rate in hertz, in each of the two units the library takes a
+frequency in.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FREQUENCY-001
+TITLE: Hertz as cycles per sample
+KIND: Promise
+WHEN: >>>
+``catenae::cycles_per_sample(hertz, rate)`` is called with ``hertz`` a ``float`` or a ``double``
+and ``rate`` of any arithmetic type.
+<<<
+THEN: >>>
+It returns ``hertz / static_cast<T>(rate)``, T being ``hertz``'s type: the result is a T, the
+division is T's and is the only rounding, so the result has the bits of the quotient written out
+in T. It is 1/2 where ``hertz`` is half the rate. It is ``constexpr`` and ``noexcept``, calls no
+function of the maths library, and checks neither argument.
+<<<
+RATIONALE: >>>
+A design and a spec take a frequency in cycles per sample, and a control takes a fraction of
+Nyquist, twice that: either number compiles where the other is meant, and sounds an octave off.
+A function named by what it returns says which is written. Its result is in ``hertz``'s type so
+that a ``float`` spec is given a ``float`` made with no ``double`` arithmetic, software on a core
+with a single-precision unit, and so that it is the quotient a caller wrote before, bit for bit.
+The range is not its to check: the design, the spec or the designer that takes the result says
+what it accepts.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FREQUENCY-002
+TITLE: Hertz as a fraction of Nyquist
+KIND: Promise
+WHEN: >>>
+``catenae::fraction_of_nyquist(hertz, rate)`` is called with ``hertz`` a ``float`` or a ``double``
+and ``rate`` of any arithmetic type.
+<<<
+THEN: >>>
+It returns ``(hertz + hertz) / static_cast<T>(rate)``, T being ``hertz``'s type: the result is a
+T, what a control of ``unit::frequency`` takes in ``float`` and ``double``, 1 where ``hertz`` is
+half the rate. The doubling is exact wherever it is finite, so the division is the only rounding,
+and the result is twice ``cycles_per_sample(hertz, rate)`` exactly wherever it is finite and
+neither is subnormal.
+It is ``constexpr`` and ``noexcept``, calls no function of the maths library, and checks neither
+argument.
+<<<
+RATIONALE: >>>
+``unit::frequency`` is c = 2 f / fs. Doubling the frequency and not halving the rate keeps the one
+rounding a division by the rate itself, so the two functions agree to the bit about one
+frequency. A stage that takes the control clamps it to its own range; the function has none to
+check against.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FREQUENCY-003
+TITLE: What the two take
+KIND: Promise
+WHEN: >>>
+``catenae::cycles_per_sample`` or ``catenae::fraction_of_nyquist`` is called.
+<<<
+THEN: >>>
+A ``rate`` of any arithmetic type, an ``unsigned`` or a ``double`` a host hands over among them,
+is converted to ``hertz``'s type inside the function, and the call raises no warning under the
+library's warning sets. A call whose ``hertz`` is of any type but ``float`` and ``double``, an
+integer type among them, does not compile, and one whose ``rate`` is not of an arithmetic type
+does not compile, each with a message that names the function and says what it takes, and no
+other.
+<<<
+RATIONALE: >>>
+A host reports its rate as an integer or as a double, and a call that had to cast it would be
+written wrongly as often as the quotient was. A frequency of an integer type is refused because
+the result's type is ``hertz``'s: 440 over 48000 in integers is 0, and a result silently made a
+``double`` would cost a ``float`` program the arithmetic the function exists to spare it.
+<<<

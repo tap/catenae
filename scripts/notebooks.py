@@ -18,6 +18,11 @@ file and byte for byte. The environment is notebooks/requirements.txt's, with th
 are drawn in, Inter (Ubuntu 24.04's fonts-inter), and the shared target the one CATENAE_C_LIBRARY
 names, or build/capi's. Without Inter matplotlib draws in another font, whose text's extents move
 every figure's layout, so neither command runs.
+
+With --root DIR the notebooks are another tree's, DIR/notebooks, and its figures DIR/guide/src/figures:
+a library whose C ABI catenae's definitions make under a prefix of its own, its notebooks importing
+catenae_py and figures from this tree's notebooks/, which the kernel's path is given, and loading
+their library by its path and prefix (catenae_py.load).
 """
 from __future__ import annotations
 
@@ -34,10 +39,13 @@ import tempfile
 import nbformat
 from nbclient import NotebookClient
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
+REPO = pathlib.Path(__file__).resolve().parents[1]
+TIMEOUT = 600
+
+# The tree whose notebooks run: this one, or the one --root names (set in main).
+ROOT = REPO
 NOTEBOOKS = ROOT / "notebooks"
 FIGURES = ROOT / "guide" / "src" / "figures"
-TIMEOUT = 600
 
 
 def notebooks(names: list[str]) -> list[pathlib.Path]:
@@ -52,14 +60,21 @@ def notebooks(names: list[str]) -> list[pathlib.Path]:
 
 
 def execute(nb, figures: pathlib.Path):
-    """Executes the notebook with its exported figures written under `figures`."""
+    """Executes the notebook with its exported figures written under `figures`, the bridge and the
+    figures' module on its path."""
+    saved = os.environ.get("PYTHONPATH")
     os.environ["CATENAE_FIGURES"] = str(figures)
+    os.environ["PYTHONPATH"] = os.pathsep.join([str(REPO / "notebooks")] + ([saved] if saved else []))
     try:
         client = NotebookClient(nb, timeout=TIMEOUT, kernel_name="python3",
                                 resources={"metadata": {"path": str(NOTEBOOKS)}})
         client.execute()
     finally:
         del os.environ["CATENAE_FIGURES"]
+        if saved is None:
+            del os.environ["PYTHONPATH"]
+        else:
+            os.environ["PYTHONPATH"] = saved
     return nb
 
 
@@ -146,7 +161,13 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=("execute", "check"))
     parser.add_argument("names", nargs="*")
+    parser.add_argument("--root", type=pathlib.Path, default=REPO,
+                        help="the tree whose notebooks run (default: this one)")
     args = parser.parse_args()
+    global ROOT, NOTEBOOKS, FIGURES
+    ROOT = args.root.resolve()
+    NOTEBOOKS = ROOT / "notebooks"
+    FIGURES = ROOT / "guide" / "src" / "figures"
     if not has_inter():
         print("the figures are drawn in Inter, which matplotlib does not find: install it "
               "(on Ubuntu, apt-get install fonts-inter)", file=sys.stderr)

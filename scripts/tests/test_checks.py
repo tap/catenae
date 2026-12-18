@@ -225,7 +225,9 @@ class Requirements(Tree):
                                          "// @relation(CAT-DOC-001, scope=function)\n"
                                          "// @relation(CAT-DOC-002, scope=function)\nTEST(r, Stacked) {}\n"
                                          "// @relation(CAT-DOC-001, scope=function)\n// Prose under it.\n"
-                                         "TEST(r, Under) {}\n",
+                                         "TEST(r, Under) {}\n"
+                                         "#if A\n// @relation(CAT-DOC-001, scope=function)\nTEST(r, Twice) {}\n"
+                                         "#else\n// @relation(CAT-DOC-001, scope=function)\nTEST(r, Twice) {}\n#endif\n",
                           "tests/link/probe.cpp": "// A probe.\nint main() {}\n// @relation(CAT-DOC-001, scope=line)\n",
                           "tests/compile_fail/old.cpp": "// A case.\n// @relation(CAT-DOC-001, scope=file)\n"})
         self.assertRefuses(run("check_requirements.py", "--root", str(self.root)),
@@ -240,6 +242,7 @@ class Requirements(Tree):
                            "tests/t.cpp:9: an @relation marker that stands above no test",
                            "tests/t.cpp:14: StrictDoc reads one marker, on the line directly above a test",
                            "tests/t.cpp:17: StrictDoc reads one marker, on the line directly above a test",
+                           "tests/t.cpp:23: r.Twice is defined again (first at tests/t.cpp:20)",
                            "tests/link/probe.cpp:3: an @relation marker that stands above no test",
                            "@reqref{CAT-DOC-009} links to no requirement of requirements/*.sdoc",
                            "include/catenae/r.h:3: @req{CAT-AREA-001} is retired",
@@ -692,6 +695,103 @@ class PretendArgs(unittest.TestCase):
 
 
 
+class Ceilings(Tree):
+    """A tree's probes are what its workshop.toml's [ceilings] section names: catenae's, or a second
+    tree's, its record and page its own."""
+    SECOND = """
+        [ceilings]
+        prefix = "outside"
+        root_namespace = "outside_probe"
+        libraries = ["outside", "catenae"]
+        record = "ceilings.json"
+        calls_core = ["trim"]
+
+        [ceilings.probes]
+        trim = ["reset", "process"]
+    """
+
+    def probes(self, root):
+        sys.path.insert(0, str(SCRIPTS))
+        import ceilings
+        return ceilings.Probes(root)
+
+    def test_catenae_s_probes_are_its_own(self):
+        probes = self.probes(SCRIPTS.parent)
+        self.assertEqual(probes.prefix, "catenae")
+        self.assertEqual(probes.size_probe("key"), "catenae_probe_key")
+        self.assertEqual(probes.stack_probe("key"), "catenae_stack_key")
+        self.assertEqual(probes.record, SCRIPTS.parent / "bench" / "ceilings.json")
+        self.assertIn("version", probes.calls_core)
+        recorded = json.loads(probes.record.read_text())
+        for key, sets in recorded.items():  # each key's figures, by the probe set they measure
+            self.assertTrue(sets, key)
+            self.assertLessEqual(set(sets), set(probes.sets), key)
+
+    def test_a_second_tree_names_its_probes_roots_libraries_and_record(self):
+        write(self.root, {"workshop.toml": self.SECOND})
+        probes = self.probes(self.root)
+        self.assertEqual(probes.size_probe("trim"), "outside_probe_trim")
+        self.assertEqual(probes.stack_probe("trim"), "outside_stack_trim")
+        self.assertEqual(probes.sets, {"trim": ["reset", "process"]})
+        self.assertEqual(probes.libraries, ["outside", "catenae"])
+        self.assertEqual(probes.record, self.root / "ceilings.json")
+        self.assertIsNone(probes.readme)
+        root = probes.root_pattern.format(call="process")
+        self.assertRegex("_ZN13outside_probe13probe_processEv", root)
+        self.assertRegex("probe.cpp:_ZN13outside_probe13probe_processEv", root)
+        self.assertNotRegex("_GLOBAL__sub_I__ZN13outside_probe13probe_processEv", root)
+        self.assertNotRegex("_ZN14catenae_probe13probe_processEv", root)
+
+    def test_a_tree_with_no_section_or_no_page_is_refused_by_name(self):
+        write(self.root, {"workshop.toml": "[tree]\n"})
+        proc = run("ceilings.py", "docs", "--root", str(self.root))
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("no [ceilings] section", proc.stderr)
+        write(self.root, {"workshop.toml": self.SECOND, "ceilings.json": "{}"})
+        proc = run("ceilings.py", "docs", "--root", str(self.root))
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("names no page for the table", proc.stderr)
+
+
+class RuntimeDepths(unittest.TestCase):
+    """The disassembly's bound for the runtime's routines: sb and sl are core registers, and a
+    branch into another routine's body, as libgcc's __gesf2 takes into __cmpsf2's after its first
+    instruction, charges that routine from its start."""
+    DISASSEMBLY = textwrap.dedent("""
+        00008000 <__gesf2>:
+            8000:	mov.w	ip, #4294967295
+            8004:	b.n	800c <__cmpsf2+0x4>
+        00008008 <__cmpsf2>:
+            8008:	mov.w	ip, #1
+            800c:	str.w	ip, [sp, #-4]!
+            8010:	beq.n	8018 <__cmpsf2+0x10>
+            8014:	add	sp, #4
+            8018:	bx	lr
+        00008100 <saver>:
+            8100:	stmdb	sp!, {r4, r5, r6, r7, r8, sb, sl, fp, lr}
+            8104:	vpush	{d8-d9}
+            8108:	vpush	{s20}
+            810c:	bl	8000 <__gesf2>
+    """)
+    SYMBOLS = "00008000 T __gesf2\n00008008 T __cmpsf2\n00008100 T saver\n"
+
+    def test_core_registers_and_a_branch_into_a_body(self):
+        sys.path.insert(0, str(SCRIPTS))
+        import ceilings
+        from unittest import mock
+
+        def run(args, **kwargs):
+            out = self.SYMBOLS if args[0].endswith("nm") else self.DISASSEMBLY
+            return subprocess.CompletedProcess(args, 0, stdout=out, stderr="")
+
+        with mock.patch.object(ceilings.subprocess, "run", side_effect=run):
+            by_name, _ = ceilings.runtime_depths("image")
+        self.assertEqual(ceilings.count_regs("r4, sb, sl, fp, lr"), (5, 0))
+        self.assertEqual(by_name("__cmpsf2"), 4)
+        self.assertEqual(by_name("__gesf2"), 4)
+        self.assertEqual(by_name("saver"), 9 * 4 + 2 * 8 + 8 + 4)
+
+
 class ProseOnly(Tree):
     """ci.yml's first job: a change to prose alone is skipped, anything else runs, and a change
     git cannot list runs."""
@@ -860,6 +960,15 @@ class CiScope(unittest.TestCase):
         self.assertEqual(self.legs(out), [(c, s, "boundary audit", True) for s in ("20", "23")
                                           for c in ("gcc", "clang", "msvc")]
                          + [("apple", "17", "audit", True)])
+
+    def test_msvc_s_waf_builds_the_boundary_level_alone(self):
+        def waf(kind: str) -> list[tuple[str, str, str]]:
+            return [(leg["compiler"], leg["std"], leg["waf_levels"]) for leg in self.run_(kind)["matrix"]]
+        self.assertEqual(waf("push"), [("gcc", "17", "boundary audit"), ("clang", "17", "boundary audit"),
+                                       ("apple", "17", "boundary"), ("msvc", "17", "boundary")])
+        self.assertEqual(waf("schedule"), [(c, s, "boundary" if c == "msvc" else "boundary audit")
+                                           for s in ("20", "23") for c in ("gcc", "clang", "msvc")]
+                         + [("apple", "17", "audit")])
 
     def test_every_hosted_leg_builds_each_level_in_some_run(self):
         for compiler in ("gcc", "clang", "apple", "msvc"):

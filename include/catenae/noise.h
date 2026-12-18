@@ -30,12 +30,12 @@
 #include <cstdint>
 #include <type_traits>
 
-#include "catenae/detail/xorshift.h"
 #include "catenae/generator_traits.h"
 #include "catenae/namespace.h"
 #include "catenae/port.h"
 #include "catenae/span.h"
 #include "catenae/with.h"
+#include "catenae/xorshift.h"
 
 CATENAE_BEGIN_NAMESPACE
 
@@ -70,7 +70,7 @@ class noise {
 
     /// Noise inside (-`amplitude`, `amplitude`), its sequence started from `seed`.
     explicit constexpr noise(S amplitude = S{1}, std::uint32_t seed = k_default_seed) noexcept
-    : m_scale(amplitude * static_cast<S>(detail::k_xorshift_unit))
+    : m_scale(amplitude * static_cast<S>(xorshift_unit))
     , m_design{amplitude}
     , m_seed(seed) {}
 
@@ -86,7 +86,7 @@ class noise {
     /// A new design, between calls; the sequence carries on.
     constexpr void set_design(const design_type& design) noexcept {
         m_design = design;
-        m_scale  = design.amplitude * static_cast<S>(detail::k_xorshift_unit);
+        m_scale  = design.amplitude * static_cast<S>(xorshift_unit);
     }
 
     /// The amplitude: the bound no sample reaches.
@@ -102,7 +102,7 @@ class noise {
     /// Each channel's sequence at its start.
     void reset(state& st) const noexcept {
         for (std::size_t c = 0; c < Ch; ++c) {
-            st.word[c] = detail::xorshift32_start(m_seed, c);
+            st.word[c] = xorshift32_start(m_seed, c);
         }
     }
 
@@ -111,7 +111,7 @@ class noise {
         const std::size_t frames = out.size() / Ch;
         for (std::size_t frame = 0; frame < frames; ++frame) {
             for (std::size_t c = 0; c < Ch; ++c) {
-                out[frame * Ch + c] = static_cast<S>(detail::xorshift32_centred(st.word[c])) * m_scale;
+                out[frame * Ch + c] = static_cast<S>(xorshift32_centred(st.word[c])) * m_scale;
             }
         }
     }

@@ -146,7 +146,8 @@ catenae_add_test_image(catenae_tests_generators
         test_impulse_train.cpp
         test_noise.cpp
         test_pink_noise.cpp
-        test_tone.cpp)
+        test_tone.cpp
+        test_xorshift.cpp)
 target_include_directories(catenae_tests_generators PRIVATE support fixtures)
 
 # What the review of ergonomics added (2026-12-03): the one surface for parameters, the base a
@@ -155,6 +156,7 @@ target_include_directories(catenae_tests_generators PRIVATE support fixtures)
 catenae_add_test_image(catenae_tests_surface
     SOURCES
         test_designs.cpp
+        test_frequency.cpp
         test_named.cpp
         test_one_to_one.cpp)
 target_include_directories(catenae_tests_surface PRIVATE support fixtures)
@@ -304,6 +306,14 @@ catenae_add_test_image(catenae_tests_delay_line
         test_delay_line_fixed.cpp
         test_delay_line_limits.cpp)
 target_include_directories(catenae_tests_delay_line PRIVATE support fixtures)
+
+# The frequency shifter: the shift, its image and its pair's band, the oscillator's phase and
+# magnitude, the bypass at 0 and a design set between calls, against the pair's own response. An
+# image of its own, as the other stages' since the battery passed the M55's 2 MB of code.
+catenae_add_test_image(catenae_tests_frequency_shifter
+    SOURCES
+        test_frequency_shifter.cpp)
+target_include_directories(catenae_tests_frequency_shifter PRIVATE support fixtures)
 
 
 # The feedback delay (CD): its contract, the DC blocker its loop takes by default, its limits, and

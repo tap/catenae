@@ -21,3 +21,62 @@ guide = "guide/src"
 # whose tests also cite another's lists each prefix and the checkout that declares it:
 #   cited = [{ prefix = "CAT", checkout = "../catenae" }]
 prefix = "CAT"
+
+[ceilings]
+# scripts/ceilings.py: the size and stack probes this tree builds, <prefix>_probe_<set> and
+# <prefix>_stack_<set>, each call's root <root_namespace>::probe_<call>; the compiled libraries whose
+# archives (lib<name>.a) a probe's core figures count and whose call graphs (<name>.dir) its stack
+# bound walks; the record of ceilings and the page its table is written into.
+prefix = "catenae"
+root_namespace = "catenae_probe"
+libraries = ["catenae"]
+record = "bench/ceilings.json"
+readme = "bench/README.md"
+# The probe sets that call a compiled library (the rest are header templates alone): their core
+# figures must not be empty.
+calls_core = ["version", "c2", "fft", "fft_set", "fft_fixed", "designers_fixed", "designers", "denoise", "async", "svf_float_designer", "feedback_delay", "midi"]
+
+# The probe sets whose start-up may have no static stack bound, and why. Any other fails.
+[ceilings.unbounded_startup]
+strip_object = "operator new calls the new-handler through a pointer"
+
+# Each probe set and its calls, in the order the page's table lists them: the stack probe prints
+# CATENAE_STACK <call> <bytes> for each.
+[ceilings.probes]
+version = ["version"]
+strip = ["reset", "process"]
+strip_object = ["process"]
+c1 = ["reset", "process"]
+c2 = ["reset", "process"]
+fft = ["forward", "inverse", "make"]
+fft_set = ["forward", "inverse"]
+fft_fixed = ["forward_q31", "inverse_q31", "forward_q15", "make_q31"]
+recursive = ["reset", "process"]
+recursive_fixed = ["reset", "process_q31", "process_q15", "ppm_q31", "loudness_q31"]
+designers_fixed = ["cookbook_q31", "butterworth_16_q31", "k_weighting_q31", "ppm_q31", "compressor_q31", "limiter_q31", "expander_q31", "agc_q31"]
+dynamics_fixed = ["reset", "process_q31", "gain_q31", "mix_q31"]
+fir = ["reset", "process"]
+overdrive = ["reset", "process"]
+designers = ["cookbook", "butterworth_2", "butterworth_4", "butterworth_8", "butterworth_16", "fir_63", "fir_q15_255", "fir_1023", "compressor", "limiter", "expander", "fft_fir_255", "ppm", "k_weighting", "svf", "svf_double", "agc", "pink_noise"]
+dynamics = ["reset", "process"]
+agc = ["reset", "microphone", "programme"]
+agc_fixed = ["reset", "microphone_q31"]
+generators = ["reset", "source", "pilot"]
+fft_fir = ["reset", "process"]
+meters = ["reset", "process"]
+loudness = ["reset", "process"]
+denoise = ["reset", "process"]
+async = ["push", "pull"]
+rational = ["reset", "up2", "two_thirds", "up_by4"]
+iir = ["reset", "process"]
+bridge = ["reset", "up", "down"]
+iir_thirdband = ["reset", "process"]
+svf_float_designer = ["reset", "make", "process"]
+svf = ["reset", "post", "process"]
+octaves = ["reset", "process"]
+svf_control = ["reset", "process"]
+oscillator = ["reset", "voice", "free"]
+key = ["reset", "process"]
+midi = ["reset", "receive", "process"]
+delay_line = ["reset", "make", "process"]
+feedback_delay = ["reset", "make", "process"]

@@ -95,6 +95,17 @@ namespace {
         CATENAE_C_COUNT_CHAIN, CATENAE_C_COUNT_JUNCTION, CATENAE_C_COUNT_ONE, CATENAE_C_COUNT_DESIGN,
         CATENAE_C_COUNT_ONE, CATENAE_C_COUNT_ONE, CATENAE_C_COUNT_CHAIN, CATENAE_C_COUNT_CHAIN, CATENAE_C_COUNT_BACKED);
 
+// A manifest need not hold every kind of row: each kind's description and count is named here too,
+// so a library whose manifest lacks a kind (the consumer's holds chains and makers alone) leaves none
+// of these unused.
+#if defined(CATENAE_C_DESCRIBE_CHAIN) && defined(CATENAE_C_DESCRIBE_JUNCTION) && defined(CATENAE_C_DESCRIBE_MAKER)     \
+    && defined(CATENAE_C_DESCRIBE_DESIGN) && defined(CATENAE_C_DESCRIBE_SETTER) && defined(CATENAE_C_DESCRIBE_READER)  \
+    && defined(CATENAE_C_DESCRIBE_CONTROLLED) && defined(CATENAE_C_DESCRIBE_KEYED)                                     \
+    && defined(CATENAE_C_DESCRIBE_BACKED) && defined(CATENAE_C_COUNT_ENTRY) && defined(CATENAE_C_COUNT_CHAIN)          \
+    && defined(CATENAE_C_COUNT_JUNCTION) && defined(CATENAE_C_COUNT_BACKED) && defined(CATENAE_C_COUNT_ONE)            \
+    && defined(CATENAE_C_COUNT_DESIGN)
+#endif
+
 } // namespace
 
 

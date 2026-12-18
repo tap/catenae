@@ -63,6 +63,39 @@
  * For a chain that holds a backing and whose stage takes a control (D68), those six, its init
  * a backed chain's and its process a controlled chain's.
  *
+ * For a chain played from a MIDI queue `name` (D69), whose state holds the frame clock, the queue,
+ * the parser's and the translation's states and the late count beside the chain's, the same
+ * five, its init and process these, and four more:
+ *
+ *   catenae_c_<name>_init(configuration, size, state, size, ticks_numerator, ticks_denominator,
+ *                         latency_frames)
+ *                                                   reset, the queue emptied and the frame clock
+ *                                                   made from its spec, or its from_spec() status
+ *   catenae_c_<name>_process(configuration, size, state, size, workspace, size,
+ *                            in, in_values, out, out_values, written, ticks, handler, user,
+ *                            control, control_values...)
+ *                                                   `play` on the audio thread: the buffer
+ *                                                   published at the counter's reading `ticks`,
+ *                                                   the chain run up to each due packet's frame
+ *                                                   and handler(user, words, frame) called there;
+ *                                                   a call longer than the clock's latency is
+ *                                                   CATENAE_C_CALL_ABOVE_LATENCY
+ *   catenae_c_<name>_feed(configuration, size, state, size, bytes, count, ticks)
+ *                                                   the producer's: MIDI 1.0's bytes parsed,
+ *                                                   translated into the MIDI 2.0 protocol, each
+ *                                                   packet stamped at `ticks` and pushed
+ *   catenae_c_<name>_push(configuration, size, state, size, words, ticks)
+ *                                                   the producer's: a packet translated where it is
+ *                                                   MIDI 1.0's channel voice, stamped and pushed
+ *   catenae_c_<name>_dropped(state, size, count)    the packets the queue had no room for
+ *   catenae_c_<name>_late(state, size, count)       the packets applied after their frame, read on
+ *                                                   the audio thread
+ *
+ * The handler runs on the audio thread inside process. It may set a design through the
+ * section's own setters, its user pointer giving it the configuration, and write a control's
+ * values from its frame on; it does not call _feed, _push or this row's _process, and does
+ * nothing else that waits. One thread is the producer of _feed and _push.
+ *
  * For a junction `name`, run by push on one thread and pull on another (D19):
  *
  *   catenae_c_<name>_layout, _configuration_copy, _init as above, and

@@ -233,6 +233,7 @@ namespace {
         std::size_t*                       logged;
         std::uint32_t                      first; ///< the buffer's first frame
         std::uint32_t                      notes; ///< Note Ons that opened the gain
+        bool                               open;  ///< the gain's last note a Note On
     };
 
     /// A Note On opens the voice's gain and a Note Off closes it, from the packet's frame on;
@@ -247,6 +248,7 @@ namespace {
         if (voice && (status == 0x9u || status == 0x8u)) {
             const float level = status == 0x9u ? 1.0f : 0.0f;
             v.notes += status == 0x9u ? 1u : 0u;
+            v.open = status == 0x9u;
             catenae::apply_design<voice_gain>(s_voice, catenae::gain_design<float>{level, 32});
         }
     }
@@ -282,8 +284,12 @@ int main() {
     std::array<float, k_frames>      cutoff{};
     in.fill(0.25f);
     cutoff.fill(0.1f);
-    voice_log voice{&log, &logged, 0u, 0u};
+    voice_log voice{&log, &logged, 0u, 0u, false};
     bool      sounded = false; // a frame of the voice's output not 0
+    // A buffer that ended with the gain open, its Note On at frame 0 and its ramp 32 frames: the
+    // voice sounds in it. QEMU under load can hand every byte over in one interrupt, every Note On
+    // and Note Off then landing at frame 0 of one buffer, and the voice is then rightly silent.
+    bool opened = false;
 #endif
     // Until every byte is read and every packet logged or dropped.
     while (buffers < 1000000u
@@ -315,6 +321,7 @@ int main() {
         for (const float v : out) {
             sounded = sounded || v > 0.0f || v < 0.0f;
         }
+        opened = opened || voice.open;
 #endif
         // A wait while bytes come: QEMU hands the UART a byte between the guest's instructions, so
         // a loop with nothing in it would publish its buffers before the first arrived.
@@ -332,8 +339,8 @@ int main() {
 #else
     // Each packet logged at frame 0 of a buffer, so at its stamp plus a buffer: none late.
     const std::uint32_t late = src.late;
-    const bool ok = ordered && dropped == 0u && late == 0u && stamps_whole(log, logged) && voice.notes > 0u && sounded
-                    && s_overruns == 0u;
+    const bool          ok   = ordered && dropped == 0u && late == 0u && stamps_whole(log, logged) && voice.notes > 0u
+                    && sounded == opened && s_overruns == 0u;
 #endif
     std::printf("%s: %" PRIu32 " bytes, %u packets of %u, %" PRIu32 " dropped, %" PRIu32 " late, %" PRIu32
                 " buffers; %" PRIu32 " interrupts, at most %" PRIu32 " bytes in one, at most %" PRIu32

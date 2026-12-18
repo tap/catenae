@@ -35,7 +35,7 @@ readme = "bench/README.md"
 # The probe sets that call a compiled library (the rest are header templates alone): their core
 # figures must not be empty.
 calls_core = ["version", "c2", "fft", "fft_set", "fft_fixed", "designers_fixed", "designers", "denoise", "async", "svf_float_designer", "feedback_delay",
-              "feedback_delay_fixed"]
+              "feedback_delay_fixed", "midi"]
 
 # The probe sets whose start-up may have no static stack bound, and why. Any other fails.
 [ceilings.unbounded_startup]
@@ -78,6 +78,7 @@ octaves = ["reset", "process"]
 svf_control = ["reset", "process"]
 oscillator = ["reset", "voice", "free"]
 key = ["reset", "process"]
+midi = ["reset", "receive", "process"]
 delay_line = ["reset", "make", "process"]
 feedback_delay = ["reset", "make", "process"]
 feedback_delay_fixed = ["reset", "make", "process"]

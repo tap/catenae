@@ -173,7 +173,8 @@ Each was read on 2026-12-16 at the place cited. A page is the document's own pri
 One contract header gains a value: `catenae/check.h`'s code 13, `call_above_latency` (M24), in
 the helper's pull request, as D61's and D65's work gave it 10 and 11 and D67's 12. The design was
 written as code 12 and the C ABI's ninth kind of row; D67's backing reached main first and took
-both, so this work's are code 13 and the tenth kind, the maintainer's choice of 2026-12-17. The work adds headers:
+both, so this work's are code 13 and the next kind free, the maintainer's choice of 2026-12-17;
+D68's feedback delay then took the tenth, so the row is the eleventh. The work adds headers:
 `catenae/queue.h` (the queue, M10, M12), `catenae/frame_clock.h` (M2, M13), `catenae/midi.h` (the
 packet, the MIDI queue's slot, the parser and the translation, M11, M14), and `catenae/play.h`
 (the helper, M1). By D4 the templates are headers, the queue and the helper, and the rest is
@@ -184,7 +185,7 @@ contract page, `docs/contracts/queue.md`, holds the queue and, as its companion,
 (M10, M22). Requirements are in `requirements/queue.sdoc`, `frame_clock.sdoc`, `midi.sdoc` and
 `play.sdoc`, among them the memory orders' requirement of the queue's and of the clock's, each
 with its argument (M22). A battery is in an image of its own, with a bare-metal test beside the
-timer interrupt's (M6, M21, M28), and the C ABI gains its tenth kind of row (M17). The names are
+timer interrupt's (M6, M21, M28), and the C ABI gains its eleventh kind of row (M17). The names are
 the draft's (section 10). What the plan says that the work makes false is reworded, each passage
 in the pull request named for it (section 8).
 
@@ -864,7 +865,7 @@ copied from its artifacts.
 
 ### 7.3 The C ABI
 
-A tenth kind of row (M17): a chain driven by a queue and a handler given as a C function, so the
+An eleventh kind of row (M17): a chain driven by a queue and a handler given as a C function, so the
 helper itself is reached from C, beside the queue's push, the parser's feed and the translation's.
 The handler is `void (*)(void* user, const uint32_t words[4], size_t frame)`; it runs on the audio
 thread inside the call and may set a design through the section's own functions or write a
@@ -881,7 +882,8 @@ reference, pitch bend's word by a range, through `octaves_to_frequency`) as the 
 frequency control; a controller to `svf`'s cutoff as a control (6.6); and the level opened and
 closed by the handler setting a ramped `gain`'s design at Note On and Note Off. It needs no new
 stage. The notebook plays it from a stored byte stream through the C ABI (M17) and draws the notes
-against their frames; the guide's page, after *A key*, is written by a spawned agent (D53), and
+against their frames; the guide's page, after *A key* (placed after *A voice*, which landed since),
+is written by a spawned agent (D53), and
 says how a voice M18 refuses is given its packets (6.5).
 
 
@@ -933,12 +935,12 @@ second adds "and its frame clock".
   producer" gains "and another a UART's receive interrupt a queue's producer"; and "the
   junctions' and the mailbox's tests their audio-side calls" becomes "the junctions', the
   mailbox's and the queue's tests their audio-side calls".
-- **`PLAN.md` 7.5, the C ABI**, fourth pull request. After the ninth kind: "A tenth came with the
+- **`PLAN.md` 7.5, the C ABI**, fourth pull request. After the tenth kind: "An eleventh came with the
   MIDI queue (D69): a chain driven by queues and a handler given as a C function, the
   helper reached from C, a call longer than the frame clock's latency the status
   `CATENAE_C_CALL_ABOVE_LATENCY` (13)."
 - **`docs/contracts/c_abi.md` and `requirements/c_abi.sdoc`**, fourth pull request. The page gains,
-  after the `B` row's description, the tenth kind's: its `_process`, its handler and what the
+  after the `BK` row's description, the eleventh kind's: its `_process`, its handler and what the
   handler may do, and its status 13; the requirements gain one for it.
 - **`PLAN.md` section 8, the register**, first pull request. "One thread per side of a junction or
   a mailbox" becomes "One thread per side of a junction, a mailbox or a queue, and one writer of a
@@ -1023,7 +1025,7 @@ audit put eight, answered the same day by M22 to M29:
 - The translation's state is one group's (5.4).
 - At one frame, the lower queue's packet first, late packets among them (6.4).
 - The helper takes any queue whose item has a stamp (3.3); the sketch's takes MIDI queues.
-- The C handler's signature and what it may do, the tenth kind's functions and status 13 (7.3).
+- The C handler's signature and what it may do, the eleventh kind's functions and status 13 (7.3).
 
 F9 and FD dropped and F4 and F5 dropped and clearing running status are MIDI 1.0's own (p. 6 and
 A-2's rule 3), not the draft's.
@@ -1048,7 +1050,7 @@ named for it:
    refusals at the entry, its refusal of M18 as a compile-fail case, the UART test playing the
    voice (M28), its ratchet rows, AOU-010 and the assumptions it brings.
 4. **The harness and the pages.** The probe set `midi` and its link gate, the example, the C ABI's
-   tenth kind and its section, the notebook, the guide's page and Threads and clocks' rewording,
+   eleventh kind and its section, the notebook, the guide's page and Threads and clocks' rewording,
    and the rest of section 8.
 
 

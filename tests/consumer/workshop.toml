@@ -1,0 +1,15 @@
+# Copyright 2026 Timothy Place
+#
+# What catenae's workshop reads of this project when it is measured as a second tree: its size and
+# stack probes (scripts/ceilings.py --root). Its sources are checked as catenae's own, by the root's
+# file; the workshop is catenae's, promised to no one.
+
+[ceilings]
+prefix = "outside"
+root_namespace = "outside_probe"
+libraries = ["outside", "catenae"]
+record = "ceilings.json"
+calls_core = ["trim"]
+
+[ceilings.probes]
+trim = ["reset", "process"]

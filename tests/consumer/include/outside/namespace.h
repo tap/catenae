@@ -5,8 +5,10 @@
 //
 // A library written on catenae as one outside it would be (tests/consumer/CMakeLists.txt). Its
 // names are in an inline namespace named for catenae's check level, so an object of it built at
-// one level does not link into an image built at the other, as catenae's own do not: catenae's
-// macros that open its namespace are catenae's, and the level's word is anyone's.
+// one level does not link into an image built at the other, as catenae's own do not; and what of
+// it answers by a transform is in a second, named for catenae's FFT back ends, so it does not link
+// into an image built for others. catenae's macros that open its namespaces are catenae's, and
+// the two words are anyone's.
 
 #ifndef CATENAE_TESTS_CONSUMER_INCLUDE_OUTSIDE_NAMESPACE_H
 #define CATENAE_TESTS_CONSUMER_INCLUDE_OUTSIDE_NAMESPACE_H
@@ -23,6 +25,11 @@
 #define OUTSIDE_END_NAMESPACE                                                                                          \
     }                                                                                                                  \
     }
+
+/// Inside the outside library's namespace, opens the inline namespace of catenae's FFT back ends.
+#define OUTSIDE_BEGIN_FFT_NAMESPACE inline namespace CATENAE_FFT_NAMESPACE {
+/// Closes what OUTSIDE_BEGIN_FFT_NAMESPACE opened.
+#define OUTSIDE_END_FFT_NAMESPACE }
 
 namespace outside {
 

@@ -16,9 +16,9 @@
 #include <gtest/gtest.h>
 
 #include "catenae/chain.h"
-#include "catenae/detail/xorshift.h"
 #include "catenae/pink_noise.h"
 #include "catenae/resample.h"
+#include "catenae/xorshift.h"
 #include "generator_support.h"
 
 namespace {
@@ -124,12 +124,12 @@ namespace {
             EXPECT_NE(generator_test::run(generator{*made, 78u}, frames), out);
             // The reference: each section in direct form, y = x - zero x1 + pole y1, in long double.
             for (std::size_t c = 0; c < 2; ++c) {
-                std::uint32_t                             word = catenae::detail::xorshift32_start(77u, c);
+                std::uint32_t                             word = catenae::xorshift32_start(77u, c);
                 std::array<long double, design::sections> x1{};
                 std::array<long double, design::sections> y1{};
                 const auto                                peak = static_cast<long double>(made->peak());
                 for (std::size_t n = 0; n < frames; ++n) {
-                    long double x = static_cast<long double>(catenae::detail::xorshift32_centred(word)) / 16777216.0L;
+                    long double x = static_cast<long double>(catenae::xorshift32_centred(word)) / 16777216.0L;
                     for (std::size_t k = 0; k < design::sections; ++k) {
                         const long double y = x - static_cast<long double>(design::zeros[k]) * x1[k]
                                               + static_cast<long double>(design::poles[k]) * y1[k];

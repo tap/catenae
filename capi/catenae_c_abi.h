@@ -33,19 +33,25 @@ extern "C" {
 /* What a call returns. The first four are catenae::status's (catenae/expected.h): a from_spec() that
  * cannot meet its arguments returns its own reason. */
 typedef int catenae_c_status;
-#define CATENAE_C_OK 0               /* done */
-#define CATENAE_C_INVALID_ARGUMENT 1 /* from_spec(): an argument no design can be made from */
-#define CATENAE_C_OUT_OF_RANGE 2     /* from_spec(): an argument outside the range the design supports */
-#define CATENAE_C_UNSUPPORTED 3      /* from_spec(): a combination the build or the format does not provide */
-#define CATENAE_C_WRONG_SIZE 4       /* a size is not the entry's on this target and build */
-#define CATENAE_C_MISALIGNED 5       /* storage is not aligned as the entry needs */
-#define CATENAE_C_NOT_WHOLE_FRAMES 6 /* values that are not a whole number of frames */
-#define CATENAE_C_OUTPUT_TOO_SMALL 7 /* the output cannot hold what the call writes */
-#define CATENAE_C_NULL 8             /* a pointer is null where values or storage are needed */
-#define CATENAE_C_TOO_LONG 9         /* a push or pull longer than the junction takes */
-#define CATENAE_C_CONTROL_LENGTH 10  /* a control whose count is not the call's frames */
-#define CATENAE_C_KEY_LENGTH 11      /* a key whose count is not the call's frames times its values a frame */
-#define CATENAE_C_BACKING_LENGTH 12  /* a backing shorter than its configuration's backing size */
+#define CATENAE_C_OK 0                  /* done */
+#define CATENAE_C_INVALID_ARGUMENT 1    /* from_spec(): an argument no design can be made from */
+#define CATENAE_C_OUT_OF_RANGE 2        /* from_spec(): an argument outside the range the design supports */
+#define CATENAE_C_UNSUPPORTED 3         /* from_spec(): a combination the build or the format does not provide */
+#define CATENAE_C_WRONG_SIZE 4          /* a size is not the entry's on this target and build */
+#define CATENAE_C_MISALIGNED 5          /* storage is not aligned as the entry needs */
+#define CATENAE_C_NOT_WHOLE_FRAMES 6    /* values that are not a whole number of frames */
+#define CATENAE_C_OUTPUT_TOO_SMALL 7    /* the output cannot hold what the call writes */
+#define CATENAE_C_NULL 8                /* a pointer is null where values or storage are needed */
+#define CATENAE_C_TOO_LONG 9            /* a push or pull longer than the junction takes */
+#define CATENAE_C_CONTROL_LENGTH 10     /* a control whose count is not the call's frames */
+#define CATENAE_C_KEY_LENGTH 11         /* a key whose count is not the call's frames times its values a frame */
+#define CATENAE_C_BACKING_LENGTH 12     /* a backing shorter than its configuration's backing size */
+#define CATENAE_C_CALL_ABOVE_LATENCY 13 /* a played call longer than its frame clock's latency */
+
+/* What a played chain's process calls at each packet due in the call: its user pointer, the
+ * packet's four words, the first first, and the frame of the call it falls on. */
+typedef void (*catenae_c_handler)(void* user, const uint32_t words[4], size_t frame);
+
 
 /* An entry's sizes and alignments on this target: a chain's workspace, a junction's report. */
 typedef struct catenae_c_layout {

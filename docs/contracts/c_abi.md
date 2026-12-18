@@ -23,6 +23,7 @@ a number is a maker, and a design into a table is a design function with the cal
 | `Y(name, in, in values a frame, out, out values a frame, capacities, share, key, key values a frame, (key and controls), (names))` | a chain whose stage takes a key | `_layout`, `_configuration_copy`, `_init`, `_outputs_for`, `_process` |
 | `B(name, in, in values a frame, out, out values a frame, capacities, share, (backings), (names))` | a chain that holds a backing | `_layout`, `_configuration_copy`, `_init`, `_outputs_for`, `_process`, `_backing_sizes` |
 | `BK(name, in, in values a frame, out, out values a frame, capacities, share, (backings), (names), (controls), (names))` | a chain that holds a backing and whose stage takes a control | `_layout`, `_configuration_copy`, `_init`, `_outputs_for`, `_process`, `_backing_sizes` |
+| `Q(name, in, in values a frame, out, out values a frame, capacities, share, queue capacity, (controls), (names))` | a chain played from a MIDI queue | `_layout`, `_configuration_copy`, `_init`, `_outputs_for`, `_process`, `_feed`, `_push`, `_dropped`, `_late` |
 | `J(name, value, values a frame, capacities)` | a junction | `_layout`, `_configuration_copy`, `_init`, `_push`, `_pull`, `_report` |
 | `M(name, maker, (parameters), (arguments))` | a configuration made from numbers | `_<maker>` |
 | `D(name, maker, table and scratch capacities, (parameters), (arguments))` | a configuration made into the caller's table | `_<maker>_layout`, `_<maker>` |
@@ -74,8 +75,20 @@ does not.
   (<backings>)`. A `BK` row's `_init` and `_backing_sizes` are a `B` row's and its `_process` a
   `K` row's, each control checked as a `K` row checks it (@reqref{CAT-CAPI-010}), and
   `catenae_c_manifest()` describes it as `backed_controlled <name> <in> <values> <out> <values>
-  (<backings>) (<controls>)`. **`_push`** and **`_pull`** take at most the junction's
-  largest, one thread each (D19, @reqref{CAT-CAPI-008}).
+  (<backings>) (<controls>)`. A `Q` row's state holds the frame clock, the queue, the parser's
+  and the translation's states and a count of packets applied late beside the chain's, so its
+  `_init` takes the clock's spec after the state (ticks' numerator and denominator, latency in
+  frames) and returns `from_spec()`'s status for one it refuses. `_feed` takes MIDI 1.0's bytes
+  and `_push` a packet of four words, each stamped at the counter's reading given, and
+  `_process` is `play`: after `written` the counter's reading, a `catenae_c_handler` and its
+  user pointer, then each control as a `K` row's. The handler is called with each due packet's
+  words at its frame within the call, and may set a parameter through the section's setters
+  and write a control's values from its frame on; a null handler is `CATENAE_C_NULL` and a call
+  longer than the clock's latency `CATENAE_C_CALL_ABOVE_LATENCY` (@reqref{CAT-CAPI-011}).
+  `_dropped` and `_late` read the two counts, and `catenae_c_manifest()` describes the row as
+  `played <name> <in> <values> <out> <values> <queue capacity> (<controls>)`. **`_push`** and
+  **`_pull`** take at most the junction's largest, one thread each (D19,
+  @reqref{CAT-CAPI-008}).
 - **A wrong call is a status, never the handler**, since a notebook kernel must survive it
   (@reqref{CAT-CAPI-005}); the statuses are these (@reqref{CAT-CAPI-001}).
 
@@ -94,6 +107,7 @@ does not.
 | `CATENAE_C_CONTROL_LENGTH` | 10 | a control whose count is not the call's frames |
 | `CATENAE_C_KEY_LENGTH` | 11 | a key whose count is not the call's frames times its values a frame |
 | `CATENAE_C_BACKING_LENGTH` | 12 | a backing shorter than its configuration's backing size |
+| `CATENAE_C_CALL_ABOVE_LATENCY` | 13 | a played call longer than its frame clock's latency |
 
 ## The shared target
 

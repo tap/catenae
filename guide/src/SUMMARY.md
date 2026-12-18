@@ -20,6 +20,7 @@
 - [A line the caller owns](slapback.md)
 - [A tape-loop echo](tape_echo.md)
 - [A voice](voice.md)
+- [A voice from MIDI](midi_voice.md)
 - [Long filters](long_filters.md)
 - [One channel, many](one_channel_many.md)
 - [Meters](meters.md)

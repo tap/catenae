@@ -1167,23 +1167,25 @@ and run on every CMake leg; waf compiles the controls.
 and, where the table says so, `audit` after it in the same job, the battery, the compile-fail
 cases, the link tests and the header checks each time, CTest four tests at a time (coverage's
 one at a time); the measurements are of the shipping level, `boundary`. What a run builds is its
-kind's (`scripts/ci_scope.py`, the maintainer's choices of 2026-12-10): a pull request runs every
-leg at C++17 and `boundary`, `audit` too on the legs whose row says so, and waf on Linux GCC 13
-alone; a push to main runs every leg at C++17 and both levels, waf on every hosted leg; the
-nightly (12:17 UTC, when main has a commit from the last day) runs GCC, Clang and MSVC at C++20
-and 23, both levels and waf, and nothing else.
+kind's (`scripts/ci_scope.py`, the maintainer's choices of 2026-12-10 and, for the audit level,
+2026-12-18): a pull request runs every leg at C++17 and `boundary`, `audit` too on the five legs
+whose row says "every run", and waf on Linux GCC 13 alone; a push to main runs the same, with waf
+on every hosted leg; the nightly (12:17 UTC, when main has a commit from the last day) runs GCC,
+Clang and MSVC at C++20 and 23, both levels and waf, and its sweep, every other leg at C++17 and
+`audit` alone (macOS and macOS with vDSP with waf too), and builds no notebook, no coverage, and
+nothing on the ASan and UBSan leg or the M55.
 
 | Leg | Compiler | C++ | Build | Levels |
 |---|---|---|---|---|
-| Linux GCC 13, Linux Clang 18 | each | 17; 20 and 23 nightly | CMake and waf (a pull request: waf on GCC alone), Release | both, a pull request too |
-| Windows MSVC | MSVC | 17; 20 and 23 nightly | CMake and waf (a pull request: CMake), Release | both (a pull request: boundary) |
-| macOS AppleClang | AppleClang | 17 | CMake and waf (a pull request: CMake), Release | both (a pull request: boundary) |
-| ASan + UBSan; TSan; RTSan | Clang 18; RTSan Clang 20 (`-DCATENAE_REALTIME_SANITIZER=ON`) | 17 | CMake, RelWithDebInfo | both (a pull request: ASan + UBSan both, TSan and RTSan boundary) |
-| Linux arm64, native and under TSan, a job each | the runner's GCC | 17 | CMake | both (a pull request: boundary) |
-| Cortex-M4 (soft float), M4F, M33, M55, under qemu-system-arm | arm-none-eabi-gcc | 17 | CMake, MinSizeRel (-Os, --gc-sections) | both (a pull request: the M55 both, the others boundary) |
-| The FFT back ends: the M55 with CMSIS-DSP (float, q15, q31 on Helium) and the M33 (q15, q31), under qemu-system-arm; macOS with vDSP (float, double) | arm-none-eabi-gcc; AppleClang | 17 | CMake, MinSizeRel; CMake and waf (a pull request: CMake), Release | both (a pull request: boundary) |
-| Hexagon, under qemu-hexagon | CodeLinaro clang 22 | 17 | CMake, Release | both (a pull request: boundary) |
-| The amalgamation | GCC 13 | 17 | CMake over `catenae.cpp`, and the compiler alone | both (a pull request: boundary) |
+| Linux GCC 13, Linux Clang 18 | each | 17; 20 and 23 nightly | CMake and waf (a pull request: waf on GCC alone), Release | both, every run |
+| Windows MSVC | MSVC | 17; 20 and 23 nightly | CMake and waf (a pull request: CMake), Release | both, every run |
+| macOS AppleClang | AppleClang | 17 | CMake and waf (a pull request: CMake), Release | boundary; audit nightly |
+| ASan + UBSan; TSan; RTSan | Clang 18; RTSan Clang 20 (`-DCATENAE_REALTIME_SANITIZER=ON`) | 17 | CMake, RelWithDebInfo | ASan + UBSan both, every run; TSan and RTSan boundary, audit nightly |
+| Linux arm64, native and under TSan, a job each | the runner's GCC | 17 | CMake | boundary; audit nightly |
+| Cortex-M4 (soft float), M4F, M33, M55, under qemu-system-arm | arm-none-eabi-gcc | 17 | CMake, MinSizeRel (-Os, --gc-sections) | the M55 both, every run; the others boundary, audit nightly |
+| The FFT back ends: the M55 with CMSIS-DSP (float, q15, q31 on Helium) and the M33 (q15, q31), under qemu-system-arm; macOS with vDSP (float, double) | arm-none-eabi-gcc; AppleClang | 17 | CMake, MinSizeRel; CMake and waf (a pull request: CMake), Release | boundary; audit nightly |
+| Hexagon, under qemu-hexagon | CodeLinaro clang 22 | 17 | CMake, Release | boundary; audit nightly |
+| The amalgamation | GCC 13 | 17 | CMake over `catenae.cpp`, and the compiler alone | boundary; audit nightly |
 | The notebooks, re-executed in `notebooks/requirements.txt`'s environment, and the scipy reference written again | GCC 13, Python 3.12 | 17 | CMake, Release, the shared target | boundary |
 | Coverage | Clang 18 | 17 | CMake, Release | boundary |
 | The ratchet and the ceilings (`bench.yml`, six keys) | each key's | 17, 20, 23 (counts); 17 (sizes) | Release; MinSizeRel | boundary |
@@ -1198,10 +1200,15 @@ names `push` or `schedule`, a second one on a branch cancelling the first (in al
 workflows). The account runs 20 jobs at once, and from 2026-12-08 to 12-10 its jobs kept 16.9
 runners busy on average: a run on demand at all three standards was some 1,400 runner-minutes, a pull
 request's 930, of which 368 were CTest one test at a time and 125 waf (run 48487242358). D2 is
-checked by the nightly, and by `bench.yml`, whose workloads compile at all three on every run. A
-change that should see every leg at both levels before it merges (a milestone's last pull
-request, a change to the checks or to a leg) runs `ci.yml` on demand with `like: push`, and one
-that should see C++20 and 23 with `like: schedule`.
+checked by the nightly, and by `bench.yml`, whose workloads compile at all three on every run.
+On 2026-12-18 the maintainer kept `audit` on every run on the five legs that had each caught what
+`boundary` does not (a compiler's front end: GCC 13, Clang 18 and MSVC, whose failure alone had
+reached main; the M55's flush-to-zero and 2 MB of code; the checks under the sanitizers) and
+moved the rest to the nightly's sweep, some 320 of a push's 1,090 job-minutes (run
+50136047256). A change that should see every leg at both levels, or C++20 and 23, before it
+merges (a milestone's last pull request, a change to the checks or to a leg) runs `ci.yml` on
+demand with `like: schedule` beside its pull request's own run, and one that should see waf on
+every hosted leg with `like: push`.
 A change to prose alone builds and measures nothing (the maintainer's choice of 2026-12-05): when
 every file a push or a pull request changes is `PLAN.md`, `CLAUDE.md`, `NOTICE.md`, `STYLE.md`,
 under `docs/` or a page of `guide/src/`, `ci.yml`'s first job, `changes`

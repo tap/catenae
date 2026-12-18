@@ -5,21 +5,31 @@
 # ci.yml (NOTICE.md): the bare-metal legs, the cached Arm toolchain, the pinned Hexagon
 # toolchain, the sanitizer and arm64 legs are theirs. catenae builds -fno-exceptions -fno-rtti
 # everywhere (D21), so there is no second set of legs for that. The battery runs at both check
-# levels, boundary and then audit, in the same job (PLAN.md section 8: "the battery runs at both
-# check levels"): on a push to main every leg runs both, and on a pull request every leg runs
-# boundary and four run audit too (the maintainer's choice of 2026-12-10, below); coverage and
+# levels (PLAN.md section 8: "the battery runs at both check levels"): every leg runs boundary on
+# every run, five run audit after it in the same job, and every other leg runs audit in the
+# nightly's sweep (the maintainer's choices of 2026-12-10 and 2026-12-18, below); coverage and
 # the ratchet measure the shipping one, boundary. CTest runs four tests at a time on every leg
 # but coverage's. CLAUDE.md lists the combinations.
 name: CI
 
 # A push runs for main only; a branch gets CI through its pull request (or on demand). What a
-# run builds is its kind's (scripts/ci_scope.py, the maintainer's choices of 2026-12-10):
+# run builds is its kind's (scripts/ci_scope.py, the maintainer's choices of 2026-12-10 and, for
+# the audit level, 2026-12-18):
 #
-#   a pull request  every leg at C++17 and boundary; audit on Linux GCC 13 and Clang 18, the
+#   a pull request  every leg at C++17 and boundary; audit on Linux GCC 13, Clang 18 and MSVC, the
 #                   ASan and UBSan leg and the Cortex-M55, and waf on Linux GCC 13 alone;
-#   a push to main  every leg at C++17 and both levels, waf on every hosted leg;
-#   the nightly     GCC, Clang and MSVC at C++20 and 23 (D2), both levels and waf, nothing else,
-#                   when main has a commit from the last day.
+#   a push to main  the same, and waf on every hosted leg;
+#   the nightly     GCC, Clang and MSVC at C++20 and 23 (D2), both levels and waf; and the sweep,
+#                   every other leg at C++17 and audit alone (macOS with waf too); when main has
+#                   a commit from the last day.
+#
+# The five legs that run audit on every run are each a way it has caught what boundary does not:
+# a compiler's front end (GCC, Clang and MSVC; MSVC's alone reached main, failing for ten hours,
+# runs 49954874355 and 50031313917, fixed by b28cfd93), a target that flushes subnormals and the
+# board's 2 MB of code (the M55, 43a3ed76), and the checks' own code under the sanitizers. The
+# others are the same compilers' families on other targets or under other tools, and their audit
+# was some 320 of a push's 1,090 job-minutes (run 50136047256, a step that built both levels
+# counted half to each).
 #
 # A run on demand is a pull request's unless its `like` input names another kind, and a second
 # one on the same branch cancels the first, as a pull request's next push does. The account runs
@@ -73,9 +83,10 @@ env:
 jobs:
   # Whether the change is to prose alone, and what the run builds (above). A pull request is
   # checked out as its merge commit with its first parent beside it; a push fetches the commit it
-  # follows. `hosted` says whether the hosted job builds and `legs` whether the others do, each
-  # false for a change to prose alone; `full` whether every leg runs the audit level; `matrix`
-  # the hosted job's legs.
+  # follows. `hosted` says whether the hosted job builds, `legs` whether the other legs do and
+  # `measures` whether the notebooks and coverage do, each false for a change to prose alone;
+  # `sweep` whether the other legs build the audit level alone, the nightly's; `waf` whether
+  # macOS with vDSP builds with waf too; `matrix` the hosted job's legs.
   changes:
     name: What the change touches
     runs-on: ubuntu-24.04
@@ -84,7 +95,9 @@ jobs:
       code: ${{ steps.list.outputs.code }}
       hosted: ${{ steps.scope.outputs.hosted }}
       legs: ${{ steps.scope.outputs.legs }}
-      full: ${{ steps.scope.outputs.full }}
+      measures: ${{ steps.scope.outputs.measures }}
+      sweep: ${{ steps.scope.outputs.sweep }}
+      waf: ${{ steps.scope.outputs.waf }}
       matrix: ${{ steps.scope.outputs.matrix }}
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
@@ -109,7 +122,7 @@ jobs:
   # Hosted GCC, Clang and MSVC at C++17, 20 and 23 (D2: the same files at each) and Apple at
   # C++17, every warning an error. Each leg builds and runs the battery with CMake and, where its
   # kind of run says so, again with waf, and both compile each public header alone (a consumer's
-  # view). The legs, each with its standard and whether it runs the audit level and waf, are
+  # view). The legs, each with its standard, its levels and whether it runs waf, are
   # scripts/ci_scope.py's. macOS built all three standards in one job until 2026-12-04, when that
   # job passed two hours: hosted macOS runners are scarce, and C++20 and 23 are built by three
   # other compilers, Clang among them (the maintainer's choice).
@@ -150,6 +163,7 @@ jobs:
           cmake --version | head -1
 
       - name: Configure, build and test (CMake, boundary)
+        if: contains(matrix.levels, 'boundary')
         shell: bash
         run: |
           if [ -n "${{ matrix.cxx }}" ]; then export CXX="${{ matrix.cxx }}"; fi
@@ -158,7 +172,7 @@ jobs:
           ctest --test-dir build-boundary -C Release ${{ env.CTEST_COMMON }}
 
       - name: Configure, build and test (CMake, audit)
-        if: matrix.audit
+        if: contains(matrix.levels, 'audit')
         shell: bash
         run: |
           if [ -n "${{ matrix.cxx }}" ]; then export CXX="${{ matrix.cxx }}"; fi
@@ -177,12 +191,12 @@ jobs:
           git -C "$RUNNER_TEMP/googletest" checkout -q FETCH_HEAD
 
       # Windows' python3 can be the Store's stub; its python is the runner's interpreter. The
-      # audit level where the leg runs it.
+      # leg's levels, as CMake's.
       - name: Configure, build and test (waf)
         if: matrix.waf
         shell: bash
         env:
-          LEVELS: ${{ matrix.audit && 'boundary audit' || 'boundary' }}
+          LEVELS: ${{ matrix.levels }}
         run: |
           if [ -n "${{ matrix.cxx }}" ]; then export CXX="${{ matrix.cxx }}"; fi
           py=python3
@@ -197,11 +211,12 @@ jobs:
   # The address and undefined-behaviour sanitizers at C++17 (a later standard defines shifts
   # that C++17 does not), and the thread sanitizer, which every junction and the mailbox run
   # under from C1; until then it runs the battery as it stands.
-  # On a pull request the ASan and UBSan leg runs the audit level too, the checks' own code under
-  # the sanitizers. The realtime sanitizer (Clang 20, from the runner's own archive) runs the
+  # The ASan and UBSan leg runs the audit level on every run, the checks' own code under the
+  # sanitizers. The realtime sanitizer (Clang 20, from the runner's own archive) runs the
   # battery's audio-path calls, each through catenae_test::on_audio_path, and stops at any
-  # allocation, lock or blocking system call they reach; a pull request runs its boundary level, as
-  # TSan's.
+  # allocation, lock or blocking system call they reach; its audit level, as TSan's, is the
+  # nightly's sweep, and the nightly builds nothing on the ASan and UBSan leg. A leg's `audit` is
+  # `every` where every run builds that level and `nightly` where the sweep alone does.
   sanitizers:
     needs: changes
     if: needs.changes.outputs.legs == 'true'
@@ -224,21 +239,21 @@ jobs:
             runtime: libclang-rt-18-dev
             flags: -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer
             options: ''
-            audit: true
+            audit: every
           - name: TSan, C++17
             cc: cc
             cxx: clang++-18
             runtime: libclang-rt-18-dev
             flags: -fsanitize=thread
             options: ''
-            audit: false
+            audit: nightly
           - name: RTSan, C++17
             cc: clang-20
             cxx: clang++-20
             runtime: clang-20 libclang-rt-20-dev
             flags: ''
             options: -DCATENAE_REALTIME_SANITIZER=ON
-            audit: false
+            audit: nightly
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
 
@@ -251,6 +266,7 @@ jobs:
         run: sudo sysctl vm.mmap_rnd_bits=28
 
       - name: Configure, build and test (boundary)
+        if: needs.changes.outputs.sweep != 'true'
         env:
           CC: ${{ matrix.cc }}
           CXX: ${{ matrix.cxx }}
@@ -265,7 +281,7 @@ jobs:
           ctest --test-dir build-boundary ${{ env.CTEST_COMMON }}
 
       - name: Configure, build and test (audit)
-        if: needs.changes.outputs.full == 'true' || matrix.audit
+        if: matrix.audit == (needs.changes.outputs.sweep == 'true' && 'nightly' || 'every')
         env:
           CC: ${{ matrix.cc }}
           CXX: ${{ matrix.cxx }}
@@ -306,15 +322,16 @@ jobs:
           - name: TSan
             tree: tsan
             minutes: 100
+    # Boundary on every run, audit in the nightly's sweep alone.
     env:
-      LEVELS: ${{ needs.changes.outputs.full == 'true' && 'boundary audit' || 'boundary' }}
+      LEVELS: ${{ needs.changes.outputs.sweep == 'true' && 'audit' || 'boundary' }}
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
 
       - name: Compiler
         run: g++ --version | head -1
 
-      - name: Configure, build and test (boundary, then audit)
+      - name: Configure, build and test
         if: matrix.tree == 'native'
         run: |
           for level in $LEVELS; do
@@ -329,7 +346,7 @@ jobs:
         if: matrix.tree == 'tsan'
         run: sudo sysctl vm.mmap_rnd_bits=28
 
-      - name: Configure, build and test under TSan (boundary, then audit)
+      - name: Configure, build and test under TSan
         if: matrix.tree == 'tsan'
         env:
           TSAN_OPTIONS: halt_on_error=1
@@ -347,8 +364,9 @@ jobs:
   # (tests/CMakeLists.txt): the M4 soft-float and M4F on mps2-an386, the M33 on mps2-an505 and
   # the M55 on mps3-an547, built as an embedded consumer builds, -Os with --gc-sections. The
   # image is pinned so the toolchain under the recorded sizes does not move without a diff
-  # here; the "Toolchain versions" step is the drift detector. On a pull request the M55 runs the
-  # audit level too: there its images come nearest to the board's 2 MB of code.
+  # here; the "Toolchain versions" step is the drift detector. The M55 runs the audit level on
+  # every run: there its images come nearest to the board's 2 MB of code. The others' audit level
+  # is the nightly's sweep, and the nightly builds nothing on the M55 (`audit` as the sanitizers').
   # CTest runs four images at a time, one emulator each: serially the battery was some 33 of the
   # M33's 47 minutes, both levels (run 48487242358).
   cortex-m:
@@ -371,19 +389,19 @@ jobs:
           - name: Cortex-M4, soft float
             toolchain: cmake/arm-cortex-m4-mps2.cmake
             extra: -DCATENAE_M4_FPU=OFF
-            audit: false
+            audit: nightly
           - name: Cortex-M4F
             toolchain: cmake/arm-cortex-m4-mps2.cmake
             extra: -DCATENAE_M4_FPU=ON
-            audit: false
+            audit: nightly
           - name: Cortex-M33
             toolchain: cmake/arm-cortex-m33-mps2.cmake
             extra: ""
-            audit: false
+            audit: nightly
           - name: Cortex-M55
             toolchain: cmake/arm-cortex-m55-mps3.cmake
             extra: ""
-            audit: true
+            audit: every
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
 
@@ -412,6 +430,7 @@ jobs:
 
       # The link tests of PLAN.md section 3.4 run here, at -Os with --gc-sections.
       - name: Configure, build and test under emulation (boundary)
+        if: needs.changes.outputs.sweep != 'true'
         run: |
           cmake -S . -B build-boundary -DCMAKE_BUILD_TYPE=MinSizeRel -DCATENAE_CHECKS=boundary \
             -DCMAKE_TOOLCHAIN_FILE=${{ matrix.toolchain }} ${{ matrix.extra }}
@@ -419,7 +438,7 @@ jobs:
           ctest --test-dir build-boundary --no-tests=error --parallel 4 -V
 
       - name: Configure, build and test under emulation (audit)
-        if: needs.changes.outputs.full == 'true' || matrix.audit
+        if: matrix.audit == (needs.changes.outputs.sweep == 'true' && 'nightly' || 'every')
         run: |
           cmake -S . -B build-audit -DCMAKE_BUILD_TYPE=MinSizeRel -DCATENAE_CHECKS=audit \
             -DCMAKE_TOOLCHAIN_FILE=${{ matrix.toolchain }} ${{ matrix.extra }}
@@ -429,8 +448,8 @@ jobs:
   # The FFT back ends of D28 (PLAN.md section 7.2), each on the leg that has its hardware: CMSIS-DSP
   # on the M55, Helium (float, q15 and q31), and on the M33, scalar (q15 and q31), fetched at a
   # pinned release (scripts/fetch_cmsis.sh) and added as its own CMake target; vDSP on the macOS
-  # runner (float and double). The whole battery runs over each, at both check levels on a push
-  # to main and at boundary on a pull request: the own engines' batteries take the formats left
+  # runner (float and double). The whole battery runs over each, at boundary on every run and at
+  # audit in the nightly's sweep: the own engines' batteries take the formats left
   # to them, and tests/test_fft_backend.cpp holds the back end's to the contract
   # (catenae_test/fft_engines.h).
   cortex-m-cmsis:
@@ -482,6 +501,7 @@ jobs:
         run: scripts/fetch_cmsis.sh "$RUNNER_TEMP/cmsis" | tail -2 >> "$GITHUB_OUTPUT"
 
       - name: Configure, build and test under emulation (boundary)
+        if: needs.changes.outputs.sweep != 'true'
         run: |
           cmake -S . -B build-boundary -DCMAKE_BUILD_TYPE=MinSizeRel -DCATENAE_CHECKS=boundary \
             -DCMAKE_TOOLCHAIN_FILE=${{ matrix.toolchain }} ${{ matrix.backends }} -DFASTBUILD=ON \
@@ -491,7 +511,7 @@ jobs:
           ctest --test-dir build-boundary --no-tests=error --parallel 4 -V
 
       - name: Configure, build and test under emulation (audit)
-        if: needs.changes.outputs.full == 'true'
+        if: needs.changes.outputs.sweep == 'true'
         run: |
           cmake -S . -B build-audit -DCMAKE_BUILD_TYPE=MinSizeRel -DCATENAE_CHECKS=audit \
             -DCMAKE_TOOLCHAIN_FILE=${{ matrix.toolchain }} ${{ matrix.backends }} -DFASTBUILD=ON \
@@ -508,10 +528,11 @@ jobs:
     # With the recursive stages by 3 the job took 50 minutes on main (run 47646752275). On a
     # slower runner its two CMake levels took 42 and waf's boundary level 13, and it ran out of 60
     # in waf's audit level (run 47654160786): it has 100. On a pull request it builds the
-    # boundary level with CMake alone.
+    # boundary level with CMake alone, on a push to main with waf too, and in the nightly's sweep
+    # the audit level with both.
     timeout-minutes: 100
     env:
-      LEVELS: ${{ needs.changes.outputs.full == 'true' && 'boundary audit' || 'boundary' }}
+      LEVELS: ${{ needs.changes.outputs.sweep == 'true' && 'audit' || 'boundary' }}
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
 
@@ -521,7 +542,7 @@ jobs:
           cmake --version | head -1
           sw_vers
 
-      - name: Configure, build and test (CMake, boundary then audit)
+      - name: Configure, build and test (CMake)
         run: |
           for level in $LEVELS; do
             echo "::group::CMake, $level"
@@ -541,7 +562,7 @@ jobs:
           done
 
       - name: Fetch waf and GoogleTest (pinned)
-        if: needs.changes.outputs.full == 'true'
+        if: needs.changes.outputs.waf == 'true'
         run: |
           curl -sfLo waf "$WAF_URL"
           echo "$WAF_SHA256  waf" | shasum -a 256 -c -
@@ -549,8 +570,8 @@ jobs:
           git -C "$RUNNER_TEMP/googletest" fetch -q --depth 1 https://github.com/google/googletest.git "$GTEST_COMMIT"
           git -C "$RUNNER_TEMP/googletest" checkout -q FETCH_HEAD
 
-      - name: Configure, build and test (waf, boundary then audit)
-        if: needs.changes.outputs.full == 'true'
+      - name: Configure, build and test (waf)
+        if: needs.changes.outputs.waf == 'true'
         run: |
           for level in $LEVELS; do
             echo "::group::waf, $level"
@@ -608,6 +629,7 @@ jobs:
           qemu-hexagon --version | head -1
 
       - name: Configure, build and test under emulation (boundary)
+        if: needs.changes.outputs.sweep != 'true'
         run: |
           cmake -S . -B build-boundary -DCMAKE_BUILD_TYPE=Release -DCATENAE_CHECKS=boundary \
             -DCMAKE_TOOLCHAIN_FILE=cmake/hexagon-linux-musl.cmake
@@ -615,7 +637,7 @@ jobs:
           ctest --test-dir build-boundary ${{ env.CTEST_COMMON }}
 
       - name: Configure, build and test under emulation (audit)
-        if: needs.changes.outputs.full == 'true'
+        if: needs.changes.outputs.sweep == 'true'
         run: |
           cmake -S . -B build-audit -DCMAKE_BUILD_TYPE=Release -DCATENAE_CHECKS=audit \
             -DCMAKE_TOOLCHAIN_FILE=cmake/hexagon-linux-musl.cmake
@@ -666,10 +688,11 @@ jobs:
           ./consumer | tee consumer.txt
           grep -q "CATENAE_C_CONSUMER ok=1" consumer.txt
 
-      - name: The battery against the amalgamation (boundary, then audit)
+      # Boundary on every run, audit in the nightly's sweep alone.
+      - name: The battery against the amalgamation
         env:
           CXX: g++-13
-          LEVELS: ${{ needs.changes.outputs.full == 'true' && 'boundary audit' || 'boundary' }}
+          LEVELS: ${{ needs.changes.outputs.sweep == 'true' && 'audit' || 'boundary' }}
         run: |
           for level in $LEVELS; do
             echo "::group::$level"
@@ -691,7 +714,7 @@ jobs:
   # runner's Python; a failed assertion, or any text that is not what is committed, fails it.
   notebooks:
     needs: changes
-    if: needs.changes.outputs.legs == 'true'
+    if: needs.changes.outputs.measures == 'true'
     name: Notebooks (Linux GCC 13, Python 3.12)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -748,7 +771,7 @@ jobs:
   # measured and reported, never gated.
   coverage:
     needs: changes
-    if: needs.changes.outputs.legs == 'true'
+    if: needs.changes.outputs.measures == 'true'
     name: Coverage (Clang 18, Release)
     runs-on: ubuntu-24.04
     # With the converters' quality images the job took 17 minutes (run 47267253268), and on a
@@ -786,8 +809,8 @@ jobs:
           if-no-files-found: error
 
   # The one check `main` requires of this workflow: every job the run builds passed, and every
-  # other was skipped (all of them for a change to prose alone, all but the hosted job for the
-  # nightly). The scripts' battery holds `needs` to every other job here.
+  # other was skipped (all of them for a change to prose alone, the notebooks and coverage for
+  # the nightly). The scripts' battery holds `needs` to every other job here.
   gate:
     name: CI gate
     if: always()
@@ -801,12 +824,15 @@ jobs:
           NEEDS: ${{ toJSON(needs) }}
           HOSTED: ${{ needs.changes.outputs.hosted }}
           LEGS: ${{ needs.changes.outputs.legs }}
+          MEASURES: ${{ needs.changes.outputs.measures }}
         run: |
           echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
           test "$(echo "$NEEDS" | jq -r '.changes.result')" = success
-          bad=$(echo "$NEEDS" | jq -r --arg hosted "$HOSTED" --arg legs "$LEGS" '
+          bad=$(echo "$NEEDS" | jq -r --arg hosted "$HOSTED" --arg legs "$LEGS" --arg measures "$MEASURES" '
             to_entries[] | select(.key != "changes")
-            | (if .key == "hosted" then $hosted else $legs end) as $builds
+            | (if .key == "hosted" then $hosted
+               elif .key == "notebooks" or .key == "coverage" then $measures
+               else $legs end) as $builds
             | select(.value.result != (if $builds == "true" then "success" else "skipped" end))
             | "\(.key): \(.value.result)"')
           if [ -n "$bad" ]; then echo "not as the run asks:" $bad; exit 1; fi

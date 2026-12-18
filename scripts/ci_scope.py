@@ -11,15 +11,15 @@ another:
   pull_request  every leg at C++17 and the boundary level; the audit level on the legs AUDITED
                 names, and waf on Linux GCC alone.
   push          a push to main: every leg at C++17, each at both levels, every hosted leg with
-                waf too.
+                waf too, MSVC's at the boundary level alone.
   schedule      the nightly: the hosted legs but macOS at C++20 and 23, each at both levels and
-                with waf, and nothing else. It builds when main has a commit from the last
-                RECENT seconds, and is skipped otherwise.
+                with waf, MSVC's at the boundary level alone, and nothing else. It builds when
+                main has a commit from the last RECENT seconds, and is skipped otherwise.
 
 It prints, for $GITHUB_OUTPUT: `hosted` and `legs`, whether the hosted job and the other jobs
 build (each false when `--code` is, a change to prose alone); `full`, whether every leg runs the
 audit level; and `matrix`, the hosted job's legs as JSON, each with its standard and whether it
-runs the audit level and waf.
+runs the audit level, waf, and waf's audit level.
 """
 import argparse
 import json
@@ -42,6 +42,11 @@ HOSTED = (
 AUDITED = ("gcc", "clang")
 WAF = ("gcc",)
 
+# The hosted legs whose waf builds the boundary level alone where the leg runs both: MSVC, whose
+# job took 115 minutes in run 50136047256, waf's audit level some 22 of them. waf's audit level is
+# CMake's audit level built again by the same compiler, which the other legs run.
+WAF_BOUNDARY = ("msvc",)
+
 # How recent a commit to main the nightly builds for: a day, and two hours for a late start.
 RECENT = 26 * 3600
 
@@ -52,6 +57,14 @@ def kind(event: str, like: str) -> str:
     if event == "workflow_dispatch":
         return like if like in KINDS else "pull_request"
     return event if event in KINDS else "pull_request"
+
+
+def hosted_leg(leg: dict[str, str], std: str, full: bool) -> dict[str, object]:
+    """A hosted leg at a standard: whether it runs the audit level, waf, and waf's audit level."""
+    audit = full or leg["compiler"] in AUDITED
+    waf = full or leg["compiler"] in WAF
+    return dict(leg, std=std, audit=audit, waf=waf,
+                waf_audit=audit and waf and leg["compiler"] not in WAF_BOUNDARY)
 
 
 def scope(event: str, like: str, code: bool, committed: float | None, now: float) -> dict[str, str]:
@@ -66,9 +79,7 @@ def scope(event: str, like: str, code: bool, committed: float | None, now: float
     else:
         legs, standards = list(HOSTED), ("17",)
         hosted = others = code
-    matrix = [dict(leg, std=std, audit=full or leg["compiler"] in AUDITED,
-                   waf=full or leg["compiler"] in WAF)
-              for std in standards for leg in legs]
+    matrix = [hosted_leg(leg, std, full) for std in standards for leg in legs]
     return {
         "hosted": "true" if hosted else "false",
         "legs": "true" if others else "false",

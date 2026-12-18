@@ -16,6 +16,7 @@ record is where its origin lives.
 | DspTap (`tap/DspTap`), SampleRateTap's submodule pin | `4b30a02a15c25568b9931ab6385012fa147dc835` (2026-11-23) | MIT, below |
 | DspTap's spike branch (`tap/DspTap`, `ccr-ef01ff18-nxz8n4`) | `ec9b248072b5381aec2d724533186de6b50e7d2f` (2026-11-21), `include/tap/dsp/fft_fir.h` alone (PLAN.md section 12) | MIT, below |
 | TapTools (`tap/TapTools`) | `a2b22609cc8e4787c00c34d06cf6423d6c12e0a0` (origin/main, 2026-11-25), for the trial (`trial/`, PLAN.md section 10, CG) and two ideas of the state-variable filter (CS) | MIT, below |
+| MuTap (`tap/MuTap`) | `c6ce7a7f6c10e269fde1d65cb0a9afcaf2461be7` (2026-10-14), for the frequency shifter | MIT, below |
 
 Some of DspTap's files came to it from MuTap and SampleRateTap under the same license; their
 own records (DspTap's `platform/README.md` and file headers) give that chain.
@@ -144,6 +145,16 @@ The trial's files below are throwaway: nothing under `include/` or `src/` includ
 | `trial/taptools/ramp.h` | `include/taptools/svf.h` (`ramp`, `ramp_to`, `tick_ramps`), `delay.h` (`ramp`) | The ramp as a plain state and three functions over it; the target is the design's, so a stage's `run` starts a ramp where the two differ; `==` written as two comparisons for `-Wfloat-equal` |
 | `trial/taptools/delay_line.h` | `include/taptools/delay.h` (`delay_buffer`, `line`) | The line as a catenae stage, its longest delay a template argument and its buffer in the state; the arithmetic unchanged (bit for bit in `double`); `multitap` left out |
 
+## Carried from MuTap at `c6ce7a7`
+
+The frequency shifter's structure is MuTap's; its coefficients are not, and its battery carries
+MuTap's scenes.
+
+| Here | There | What changed |
+|---|---|---|
+| `include/catenae/frequency_shifter.h`, `src/frequency_shifter.cpp` | `include/mutap/frequency_shifter.h` (`frequency_shifter`: the two allpass chains in z^-2 and path 1's latch, the oscillator's rotation by a fixed step, its renormalization every 64 frames by a Newton step, the bypass at 0, the spec's defaults and refusals) | The coefficients are not carried: the pair is the generator's half-band of order 17 at 20/44100 rotated by a quarter of the rate (`iir_tables.h`), a design near MuTap's (their squares differ by 1.5e-7 to 1.2e-4 of each), with the same floor to 0.01 dB; each section y = a (x + y[n-2]) - x[n-2] in S; the step's cosine and sine taken in S; latency, tails and residue stated |
+| `tests/test_frequency_shifter.cpp` | `tests/test_frequency_shifter.cpp` | MuTap's scenes on the stage, each over a Hann-windowed second; MuTap's figures, from Niemitalo's coefficients, quoted beside the generator's pair's and not pinned; the split's row the generic harness's; the pair's response over the band, the oscillator's phase and clock, the tail and the two limits are new |
+
 ## Fetched at build time, never kept here
 
 - GoogleTest v1.14.0 (commit `f8d7d77c06936315286eb55f8de22cd23c188571`, BSD-3-Clause), the
@@ -188,3 +199,5 @@ contributors`.
 
 TapTools: the same text, with `Copyright (c) 2002-2026 Timothy Place and the TapTools
 contributors`.
+
+MuTap: the same text, with `Copyright (c) 2026 MuTap contributors`.

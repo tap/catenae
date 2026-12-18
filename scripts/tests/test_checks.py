@@ -225,7 +225,9 @@ class Requirements(Tree):
                                          "// @relation(CAT-DOC-001, scope=function)\n"
                                          "// @relation(CAT-DOC-002, scope=function)\nTEST(r, Stacked) {}\n"
                                          "// @relation(CAT-DOC-001, scope=function)\n// Prose under it.\n"
-                                         "TEST(r, Under) {}\n",
+                                         "TEST(r, Under) {}\n"
+                                         "#if A\n// @relation(CAT-DOC-001, scope=function)\nTEST(r, Twice) {}\n"
+                                         "#else\n// @relation(CAT-DOC-001, scope=function)\nTEST(r, Twice) {}\n#endif\n",
                           "tests/link/probe.cpp": "// A probe.\nint main() {}\n// @relation(CAT-DOC-001, scope=line)\n",
                           "tests/compile_fail/old.cpp": "// A case.\n// @relation(CAT-DOC-001, scope=file)\n"})
         self.assertRefuses(run("check_requirements.py", "--root", str(self.root)),
@@ -240,6 +242,7 @@ class Requirements(Tree):
                            "tests/t.cpp:9: an @relation marker that stands above no test",
                            "tests/t.cpp:14: StrictDoc reads one marker, on the line directly above a test",
                            "tests/t.cpp:17: StrictDoc reads one marker, on the line directly above a test",
+                           "tests/t.cpp:23: r.Twice is defined again (first at tests/t.cpp:20)",
                            "tests/link/probe.cpp:3: an @relation marker that stands above no test",
                            "@reqref{CAT-DOC-009} links to no requirement of requirements/*.sdoc",
                            "include/catenae/r.h:3: @req{CAT-AREA-001} is retired",
@@ -692,6 +695,45 @@ class PretendArgs(unittest.TestCase):
 
 
 
+class RuntimeDepths(unittest.TestCase):
+    """The disassembly's bound for the runtime's routines: sb and sl are core registers, and a
+    branch into another routine's body, as libgcc's __gesf2 takes into __cmpsf2's after its first
+    instruction, charges that routine from its start."""
+    DISASSEMBLY = textwrap.dedent("""
+        00008000 <__gesf2>:
+            8000:	mov.w	ip, #4294967295
+            8004:	b.n	800c <__cmpsf2+0x4>
+        00008008 <__cmpsf2>:
+            8008:	mov.w	ip, #1
+            800c:	str.w	ip, [sp, #-4]!
+            8010:	beq.n	8018 <__cmpsf2+0x10>
+            8014:	add	sp, #4
+            8018:	bx	lr
+        00008100 <saver>:
+            8100:	stmdb	sp!, {r4, r5, r6, r7, r8, sb, sl, fp, lr}
+            8104:	vpush	{d8-d9}
+            8108:	vpush	{s20}
+            810c:	bl	8000 <__gesf2>
+    """)
+    SYMBOLS = "00008000 T __gesf2\n00008008 T __cmpsf2\n00008100 T saver\n"
+
+    def test_core_registers_and_a_branch_into_a_body(self):
+        sys.path.insert(0, str(SCRIPTS))
+        import ceilings
+        from unittest import mock
+
+        def run(args, **kwargs):
+            out = self.SYMBOLS if args[0].endswith("nm") else self.DISASSEMBLY
+            return subprocess.CompletedProcess(args, 0, stdout=out, stderr="")
+
+        with mock.patch.object(ceilings.subprocess, "run", side_effect=run):
+            by_name, _ = ceilings.runtime_depths("image")
+        self.assertEqual(ceilings.count_regs("r4, sb, sl, fp, lr"), (5, 0))
+        self.assertEqual(by_name("__cmpsf2"), 4)
+        self.assertEqual(by_name("__gesf2"), 4)
+        self.assertEqual(by_name("saver"), 9 * 4 + 2 * 8 + 8 + 4)
+
+
 class ProseOnly(Tree):
     """ci.yml's first job: a change to prose alone is skipped, anything else runs, and a change
     git cannot list runs."""
@@ -830,24 +872,27 @@ class CiScope(unittest.TestCase):
         out = self.scope.scope(event, like, code, 1_000_000.0 - age, 1_000_000.0)
         return dict(out, matrix=json.loads(out["matrix"]))
 
-    def legs(self, out: dict) -> list[tuple[str, str, bool, bool]]:
-        return [(leg["compiler"], leg["std"], leg["audit"], leg["waf"]) for leg in out["matrix"]]
+    def legs(self, out: dict) -> list[tuple[str, str, bool, bool, bool]]:
+        return [(leg["compiler"], leg["std"], leg["audit"], leg["waf"], leg["waf_audit"])
+                for leg in out["matrix"]]
 
     def test_a_pull_request_builds_cxx17_with_audit_and_waf_on_a_few(self):
         out = self.run_("pull_request")
         self.assertEqual((out["hosted"], out["legs"], out["full"]), ("true", "true", "false"))
-        self.assertEqual(self.legs(out), [("gcc", "17", True, True), ("clang", "17", True, False),
-                                          ("apple", "17", False, False), ("msvc", "17", False, False)])
+        self.assertEqual(self.legs(out), [("gcc", "17", True, True, True), ("clang", "17", True, False, False),
+                                          ("apple", "17", False, False, False),
+                                          ("msvc", "17", False, False, False)])
 
-    def test_a_push_to_main_builds_cxx17_with_everything(self):
+    def test_a_push_to_main_builds_cxx17_with_everything_but_msvc_s_waf_audit_level(self):
         out = self.run_("push")
         self.assertEqual((out["hosted"], out["legs"], out["full"]), ("true", "true", "true"))
-        self.assertEqual(self.legs(out), [(c, "17", True, True) for c in ("gcc", "clang", "apple", "msvc")])
+        self.assertEqual(self.legs(out), [(c, "17", True, True, c != "msvc")
+                                          for c in ("gcc", "clang", "apple", "msvc")])
 
     def test_the_nightly_builds_the_later_standards_on_the_hosted_legs_alone(self):
         out = self.run_("schedule")
         self.assertEqual((out["hosted"], out["legs"], out["full"]), ("true", "false", "true"))
-        self.assertEqual(self.legs(out), [(c, s, True, True) for s in ("20", "23")
+        self.assertEqual(self.legs(out), [(c, s, True, True, c != "msvc") for s in ("20", "23")
                                           for c in ("gcc", "clang", "msvc")])
 
     def test_the_nightly_is_skipped_when_main_has_not_moved_for_a_day(self):

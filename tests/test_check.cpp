@@ -110,6 +110,8 @@ namespace {
         EXPECT_EQ(static_cast<int>(check::fft_backend_setup), 9);
         EXPECT_EQ(static_cast<int>(check::control_length), 10);
         EXPECT_EQ(static_cast<int>(check::key_length), 11);
+        EXPECT_EQ(static_cast<int>(check::backing_length), 12);
+        EXPECT_EQ(static_cast<int>(check::argument_out_of_range), 13);
         EXPECT_EQ(static_cast<int>(check::expected_empty), 32);
         EXPECT_EQ(static_cast<int>(check::expected_not_error), 33);
         EXPECT_EQ(static_cast<int>(check::table_rejected), 34);
@@ -122,6 +124,7 @@ namespace {
         EXPECT_EQ(static_cast<int>(check::pull_above_staging), 70);
         EXPECT_EQ(static_cast<int>(check::flush_to_zero), 71);
         EXPECT_EQ(static_cast<int>(check::buffers_overlap), 72);
+        EXPECT_EQ(static_cast<int>(check::backing_changed), 73);
     }
 
 } // namespace

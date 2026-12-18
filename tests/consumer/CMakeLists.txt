@@ -47,6 +47,22 @@ target_link_libraries(outside PUBLIC catenae::catenae outside_headers PRIVATE ca
 catenae_add_test_image(outside_tests SOURCES tests/test_trim.cpp)
 target_link_libraries(outside_tests PRIVATE outside)
 
+# The battery again, as an image built from another's sources is: its tests under a prefix, with a
+# limit of their own, and off the list of images the site runs. On a hosted target CTest is asked
+# for its tests (check_options.cmake): the prefixed ones carry the limit, the others 300 s.
+catenae_add_test_image(outside_tests_again SOURCES tests/test_trim.cpp TEST_PREFIX again. TIMEOUT 120
+                       EMULATED_TIMEOUT 600 NOT_ON_SITE)
+target_link_libraries(outside_tests_again PRIVATE outside)
+get_property(_images GLOBAL PROPERTY CATENAE_TEST_IMAGES)
+if(NOT "outside_tests" IN_LIST _images OR "outside_tests_again" IN_LIST _images)
+    message(FATAL_ERROR "the site's list is '${_images}': outside_tests on it, outside_tests_again not")
+endif()
+if(NOT CMAKE_CROSSCOMPILING)
+    add_test(NAME outside.AnImageTakesItsPrefixAndLimit
+             COMMAND "${CMAKE_COMMAND}" -DCTEST=${CMAKE_CTEST_COMMAND} -DCONFIG=$<CONFIG>
+                     -DBUILD_DIR=${CMAKE_CURRENT_BINARY_DIR} -P "${CMAKE_CURRENT_SOURCE_DIR}/check_options.cmake")
+endif()
+
 # What must not compile.
 catenae_add_compile_fail_cases(outside DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/compile_fail" LINK_LIBRARIES outside)
 

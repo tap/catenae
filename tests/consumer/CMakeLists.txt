@@ -56,7 +56,12 @@ catenae_add_test_image(outside_tests_again SOURCES tests/test_trim.cpp TEST_PREF
                        EMULATED_TIMEOUT 600 NOT_ON_SITE)
 target_link_libraries(outside_tests_again PRIVATE outside)
 get_property(_images GLOBAL PROPERTY CATENAE_TEST_IMAGES)
-if(NOT "outside_tests" IN_LIST _images OR "outside_tests_again" IN_LIST _images)
+if(CATENAE_BARE_METAL)
+    # A bare-metal image runs once under QEMU, and the site lists none.
+    if(NOT "${_images}" STREQUAL "")
+        message(FATAL_ERROR "the site's list is '${_images}' on a bare-metal target, where it lists none")
+    endif()
+elseif(NOT "outside_tests" IN_LIST _images OR "outside_tests_again" IN_LIST _images)
     message(FATAL_ERROR "the site's list is '${_images}': outside_tests on it, outside_tests_again not")
 endif()
 if(NOT CMAKE_CROSSCOMPILING)

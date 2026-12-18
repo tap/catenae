@@ -105,6 +105,21 @@ namespace {
         return y;
     }
 
+
+    /// x shifted as `shifted` shifts it, its frames from `from` on alone kept: a measurement past its
+    /// settling holds no more than it reads, as two seconds in double need on the M55, whose heap is 2 MB.
+    template <typename S>
+    std::vector<S> shifted_from(const std::vector<S>& x, double fs, double shift, std::size_t from) {
+        running<S>        r(made<S>(fs, shift));
+        std::array<S, 64> discard{};
+        for (std::size_t i = 0; i < from; i += discard.size()) {
+            r.run(x.data() + i, discard.data(), std::min(discard.size(), from - i));
+        }
+        std::vector<S> y(x.size() - from);
+        r.run(x.data() + from, y.data(), y.size());
+        return y;
+    }
+
     /// Uniform noise in [-1, 1), MuTap's 64-bit LCG: the same stream on every target.
     class lcg_noise {
       public:
@@ -487,9 +502,8 @@ namespace {
         const double fs     = 48000.0;
         const auto   settle = static_cast<std::size_t>(fs);
         const auto   x      = tone<sample>(10.0, fs, settle + static_cast<std::size_t>(fs));
-        const auto   y      = shifted(x, fs, 5.0);
-        const double rej =
-            20.0 * std::log10(std::abs(dft_at(y, settle, 15.0, fs)) / std::abs(dft_at(y, settle, 5.0, fs)));
+        const auto   y      = shifted_from(x, fs, 5.0, settle); // the second measured, from its frame 0
+        const double rej    = 20.0 * std::log10(std::abs(dft_at(y, 0, 15.0, fs)) / std::abs(dft_at(y, 0, 5.0, fs)));
         std::printf("[ shifter ] 10 Hz at 48 kHz, shifted 5 Hz: the image %.2f dB down (the response's %.2f)\n", rej,
                     response_rejection_db<sample>(10.0 / fs));
         EXPECT_NEAR(rej, response_rejection_db<sample>(10.0 / fs), 0.5);

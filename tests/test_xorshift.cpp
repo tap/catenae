@@ -81,7 +81,7 @@ namespace {
         constexpr std::uint32_t seed = 0u - catenae::xorshift_spread;
         static_assert(seed == 1640531527u, "the seed one spread short of 2^32");
         static_assert(catenae::xorshift32_start(seed, 1) == catenae::xorshift_spread, "not 0");
-        for (std::uint32_t s : {0u, 1u, seed, 0xFFFFFFFFu}) {
+        for (const std::uint32_t s : std::array<std::uint32_t, 4>{0u, 1u, seed, 0xFFFFFFFFu}) {
             for (std::size_t c = 0; c < 64; ++c) {
                 EXPECT_NE(catenae::xorshift32_start(s, c), 0u) << s << " channel " << c;
             }

@@ -44,7 +44,7 @@
 /// | Fixed point | int32s: levels in bits as Q7.24, slopes in Q1.30 and Q16.16, coefficients in Q0.31               |
 /// | Formats     | float, double, q15, q31 and Q4.27                                                                |
 ///
-/// Its requirements, @reqref{CAT-DYNAMICS-DESIGN-001} to @reqref{CAT-DYNAMICS-DESIGN-004}, are in
+/// Its requirements, @reqref{CAT-DYNAMICS-DESIGN-001} to @reqref{CAT-DYNAMICS-DESIGN-005}, are in
 /// `requirements/dynamics_design.sdoc`.
 //
 // Copyright 2026 Timothy Place
@@ -66,14 +66,15 @@
 CATENAE_BEGIN_NAMESPACE
 
 
-/// What a compressor is designed from.
+/// What a compressor is designed from. `compressor_spec{}` is 4:1 above -18 dB with a hard knee and
+/// no make-up, its times 10 ms and 100 ms at a rate of 48 kHz.
 struct compressor_spec {
-    double threshold_db;   ///< T, dB re full scale
-    double ratio;          ///< R, 1 to infinity (infinity: a limiter's slope)
-    double knee_db;        ///< W, 0 for a hard knee
-    double attack_frames;  ///< the attack's time constant, frames
-    double release_frames; ///< the release's time constant, frames
-    double makeup_db;      ///< M, applied after the reduction
+    double threshold_db   = -18.0;  ///< T, dB re full scale
+    double ratio          = 4.0;    ///< R, 1 to infinity (infinity: a limiter's slope)
+    double knee_db        = 0.0;    ///< W, 0 for a hard knee
+    double attack_frames  = 480.0;  ///< the attack's time constant, frames
+    double release_frames = 4800.0; ///< the release's time constant, frames
+    double makeup_db      = 0.0;    ///< M, applied after the reduction
 
     /// A copy with this `threshold_db`.
     constexpr compressor_spec with_threshold_db(double value) const noexcept {
@@ -107,10 +108,11 @@ struct compressor_spec {
 };
 
 
-/// What a look-ahead limiter is designed from.
+/// What a look-ahead limiter is designed from. `limiter_spec{}` is a ceiling of -1 dB, its release
+/// 50 ms at a rate of 48 kHz.
 struct limiter_spec {
-    double threshold_db;   ///< the ceiling, dB re full scale
-    double release_frames; ///< the release's time constant, frames
+    double threshold_db   = -1.0;   ///< the ceiling, dB re full scale
+    double release_frames = 2400.0; ///< the release's time constant, frames
 
     /// A copy with this `threshold_db`.
     constexpr limiter_spec with_threshold_db(double value) const noexcept {
@@ -124,15 +126,16 @@ struct limiter_spec {
 };
 
 
-/// What an expander is designed from.
+/// What an expander is designed from. `expander_spec{}` is 2:1 below -50 dB with a hard knee, at
+/// most 40 dB, with no hold, its times 1 ms and 100 ms at a rate of 48 kHz.
 struct expander_spec {
-    double        threshold_db;   ///< T, dB re full scale: below it the level is expanded
-    double        ratio;          ///< R, 1 to infinity (infinity: a gate)
-    double        knee_db;        ///< W, 0 for a hard knee
-    double        range_db;       ///< the most it cuts, dB, above 0
-    double        attack_frames;  ///< the opening's time constant, frames
-    std::uint32_t hold_frames;    ///< frames it stays open after the level falls
-    double        release_frames; ///< the closing's time constant, frames
+    double        threshold_db   = -50.0;  ///< T, dB re full scale: below it the level is expanded
+    double        ratio          = 2.0;    ///< R, 1 to infinity (infinity: a gate)
+    double        knee_db        = 0.0;    ///< W, 0 for a hard knee
+    double        range_db       = 40.0;   ///< the most it cuts, dB, above 0
+    double        attack_frames  = 48.0;   ///< the opening's time constant, frames
+    std::uint32_t hold_frames    = 0;      ///< frames it stays open after the level falls
+    double        release_frames = 4800.0; ///< the closing's time constant, frames
 
     /// A copy with this `threshold_db`.
     constexpr expander_spec with_threshold_db(double value) const noexcept {

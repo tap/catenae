@@ -365,3 +365,23 @@ RATIONALE: >>>
 It is CAT-STAGE-003's promise for storage the state does not hold: a reset that binds a line and
 leaves its values would play what the line held before.
 <<<
+
+[REQUIREMENT]
+UID: CAT-STAGE-027
+TITLE: A spec's defaults
+KIND: Promise
+WHEN: A spec is written with no member given, ``Spec{}``, or with some of them by name.
+THEN: >>>
+Each member not given has the value its header states, and the designer makes a design from the
+spec with none given, in every format the stage has, but for the K-weighting in q15, which
+refuses its default's rate as its card says and whose meter filters as q31. A frequency, a time and a rate among the
+defaults are a conventional value at 48 kHz: 1 kHz, 1/48 of a cycle per sample; 10 ms, 480
+frames. A member whose zero means none (a ramp, a fade, a glide, a hold, a knee, a gain in dB)
+is zero. A spec is still an aggregate, and one written by position names every member.
+<<<
+RATIONALE: >>>
+A newcomer's first spec names the two members they came for, and a member left at zero, a Q or
+a longest time, was refused with a code alone. With defaults that make the thing its name says,
+a spec says only what differs. The rate has to be someone's: 48 kHz is the rate the examples
+and the guide run at, and the header says so beside each value.
+<<<

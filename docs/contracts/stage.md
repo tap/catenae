@@ -88,7 +88,10 @@ audio path); what is only a few numbers is an aggregate of them (`gain_design<S>
 that takes its design (`gain<float, 2>{1.0f, 96}`). A spec, and a design that is an aggregate,
 has one `with_<member>()` for each member, which returns a copy with that member replaced
 (@reqref{CAT-STAGE-015}), so a spec is written by name and stays a constant:
-`compressor_spec{}.with_threshold_db(-18.0).with_ratio(4.0)`. Both are still aggregates, so a
+`compressor_spec{}.with_threshold_db(-24.0).with_ratio(8.0)`. A member a spec does not name has
+the default its header states, and the designer makes a design from a spec that names none
+(@reqref{CAT-STAGE-027}): a frequency, a time or a rate among the defaults is a conventional value
+at 48 kHz, and a member whose zero means none is zero. Both are still aggregates, so a
 table of them is still written by position. Each setter is a line of `with(*this, &Spec::member,
 value)` (`catenae/with.h`, @reqref{CAT-WITH-001}), the member alone naming the value's type, so
 `with` takes what the setter takes (@reqref{CAT-WITH-002}); and each `from_spec()` a line of

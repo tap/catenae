@@ -48,11 +48,12 @@ CATENAE_BEGIN_NAMESPACE
 
 
 /// What a frame clock is asked for: the counter's ticks in `ticks_denominator` frames, and the
-/// frames a packet is applied after its stamp.
+/// frames a packet is applied after its stamp. `frame_clock_spec{}` is a counter of microseconds
+/// at a rate of 48 kHz, 125 ticks in 6 frames, and calls of at most 1024 frames.
 struct frame_clock_spec {
-    std::uint32_t ticks_numerator;   ///< ticks in `ticks_denominator` frames: 3125 for 25 MHz at 48 kHz
-    std::uint32_t ticks_denominator; ///< frames in `ticks_numerator` ticks: 6 for 25 MHz at 48 kHz
-    std::uint32_t latency_frames;    ///< the frames after its stamp a packet is applied, the largest call's
+    std::uint32_t ticks_numerator   = 125;  ///< ticks in `ticks_denominator` frames: 3125 for 25 MHz at 48 kHz
+    std::uint32_t ticks_denominator = 6;    ///< frames in `ticks_numerator` ticks: 6 for 25 MHz at 48 kHz
+    std::uint32_t latency_frames    = 1024; ///< the frames after its stamp a packet is applied, the largest call's
 
     /// A copy with this `ticks_numerator`.
     constexpr frame_clock_spec with_ticks_numerator(std::uint32_t value) const noexcept {

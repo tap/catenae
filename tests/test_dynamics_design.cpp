@@ -141,6 +141,46 @@ namespace {
         EXPECT_EQ(et.hold, e->numbers().hold);
     }
 
+    /// Whether two doubles are one value, without a comparison for equality.
+    constexpr bool same(double a, double b) noexcept {
+        return !(a < b) && !(a > b);
+    }
+
+    /// The three specs with no member given, through their designers in `S`.
+    template <typename S>
+    void default_specs_are_made() {
+        EXPECT_TRUE(catenae::compressor_design<S>::from_spec(catenae::compressor_spec{}).has_value());
+        EXPECT_TRUE(catenae::limiter_design<S>::from_spec(catenae::limiter_spec{}).has_value());
+        EXPECT_TRUE(catenae::expander_design<S>::from_spec(catenae::expander_spec{}).has_value());
+    }
+
+    // @relation(CAT-DYNAMICS-DESIGN-005, scope=function)
+    TEST(dynamics_design, ASpecHasUsableDefaults) {
+        constexpr catenae::compressor_spec c{};
+        static_assert(same(c.threshold_db, -18.0) && same(c.ratio, 4.0) && same(c.knee_db, 0.0)
+                          && same(c.attack_frames, 480.0) && same(c.release_frames, 4800.0) && same(c.makeup_db, 0.0),
+                      "compressor_spec: 4:1 above -18 dB, 10 ms and 100 ms at 48 kHz");
+        constexpr catenae::limiter_spec l{};
+        static_assert(same(l.threshold_db, -1.0) && same(l.release_frames, 2400.0),
+                      "limiter_spec: a ceiling of -1 dB, 50 ms at 48 kHz");
+        constexpr catenae::expander_spec e{};
+        static_assert(same(e.threshold_db, -50.0) && same(e.ratio, 2.0) && same(e.knee_db, 0.0)
+                          && same(e.range_db, 40.0) && same(e.attack_frames, 48.0) && e.hold_frames == 0
+                          && same(e.release_frames, 4800.0),
+                      "expander_spec: 2:1 below -50 dB, 1 ms and 100 ms at 48 kHz");
+        default_specs_are_made<float>();
+        default_specs_are_made<double>();
+        default_specs_are_made<catenae::q15>();
+        default_specs_are_made<catenae::q31>();
+        default_specs_are_made<catenae::q4_27>();
+
+        // What the defaults are for: a spec that names only what differs.
+        constexpr catenae::compressor_spec named = catenae::compressor_spec{}.with_threshold_db(-24.0);
+        static_assert(same(named.threshold_db, -24.0) && same(named.ratio, 4.0) && same(named.release_frames, 4800.0),
+                      "the rest as the header states");
+        EXPECT_TRUE(catenae::compressor_design<float>::from_spec(named).has_value());
+    }
+
     // @relation(CAT-DYNAMICS-DESIGN-002, scope=function)
     TYPED_TEST(dynamics_design_formats, MakeRejectsWhatItsCardNames) {
         using cd             = catenae::compressor_design<TypeParam>;

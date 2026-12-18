@@ -103,8 +103,11 @@ namespace example {
     /// glide: the time stands for the range's middle, and the control is held to the least time,
     /// 33 frames, and the longest, 1,152.
     inline catenae::expected<chorus_t, catenae::status> chorus() noexcept {
-        return chorus_t::from_spec(
-            catenae::feedback_delay_spec<float>{}.with_frames(960).with_longest_frames(1152).with_mix(0.5f));
+        return chorus_t::from_spec(catenae::feedback_delay_spec<float>{}
+                                       .with_frames(960)
+                                       .with_longest_frames(1152)
+                                       .with_feedback(0.0f)
+                                       .with_mix(0.5f));
     }
     // ANCHOR_END: chorus
 

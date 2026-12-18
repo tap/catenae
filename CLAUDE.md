@@ -1059,6 +1059,20 @@ control's q31. The header is the umbrella's and not `catenae/stage.h`'s. Its req
 `catenae_tests_surface`, with three compile-fail cases (`frequency_*`), and the glossary has the
 two units' row. The examples and the guide keep the quotients they have; the first code that
 calls the helpers is Getting started's.
+Its third part is written too: a spec's defaults and a status in words (G5). Eighteen specs'
+members have defaults in their headers, as `async_servo_spec`'s had: `Spec{}` is made by its
+designer in every format the stage has and is what its name says, a frequency, a time or a rate
+among its values a conventional one at 48 kHz (1 kHz as 1/48 of a cycle per sample, 10 ms as 480
+frames; the maintainer's choice of 2026-12-18), each spec's comment saying what it is, and a
+member whose zero means none (a ramp, a fade, a glide, a hold, a knee, a gain in dB) still zero
+(CAT-STAGE-027, pinned by `tests/test_designs.cpp`; the dynamics' three in
+CAT-DYNAMICS-DESIGN-005 and `tests/test_dynamics_design.cpp`, which leave with them).
+`agc_spec{}` stays the stage that does nothing, the maintainer's choice of 2026-12-06, and
+`svf_control_range`'s zero stays the spec's own corner. `status_words(status)` (`expected.h`,
+CAT-EXPECTED-007) is a status's name and what it means, a string constant for a program to print,
+"not a status" for a byte that is no code's. A new spec gets defaults by the same rule, and a
+spec written by position still names every member. The one place that leaned on a default's zero,
+the chorus of `examples/tape_echo.h`, names its feedback.
 
 ## How to work here
 

@@ -224,15 +224,17 @@ namespace detail {
 
 
 /// What a feedback delay is designed from, in frames and in the stage's type.
+/// `feedback_delay_spec<S>{}` is an echo of 250 ms in a line of one second at a rate of 48 kHz, its
+/// repeats at a half and its mix equal, a new time or value reached at once.
 template <typename S>
 struct feedback_delay_spec {
-    std::uint32_t frames         = 0;    ///< the time's whole frames
-    S             fraction       = S{0}; ///< its fraction of a frame, on [0, 1); 0 at the longest
-    std::uint32_t longest_frames = 0;    ///< the longest whole time its states are bound for
-    std::uint32_t glide_frames   = 0;    ///< frames to come within 1 % of a new time; 0 jumps
-    S             feedback       = S{0}; ///< the repeats' gain, on (-1, 1)
-    S             mix            = S{0}; ///< 0, the input, to 1, the repeats, at equal power
-    std::uint32_t ramp_frames    = 0;    ///< frames the feedback and the mix take to a new value; 0 jumps
+    std::uint32_t frames         = 12000;               ///< the time's whole frames
+    S             fraction       = S{0};                ///< its fraction of a frame, on [0, 1); 0 at the longest
+    std::uint32_t longest_frames = 48000;               ///< the longest whole time its states are bound for
+    std::uint32_t glide_frames   = 0;                   ///< frames to come within 1 % of a new time; 0 jumps
+    S             feedback       = static_cast<S>(0.5); ///< the repeats' gain, on (-1, 1)
+    S             mix            = static_cast<S>(0.5); ///< 0, the input, to 1, the repeats, at equal power
+    std::uint32_t ramp_frames    = 0;                   ///< frames the feedback and mix take to a new value; 0 jumps
 
     /// A copy with these `frames`.
     constexpr feedback_delay_spec with_frames(std::uint32_t value) const noexcept {

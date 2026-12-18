@@ -81,3 +81,25 @@ make-up gain of 4 bits or more and a ceiling below an LSB: a make-up of 24.08 dB
 24.09 dB refused, and a threshold 0.01 dB above the LSB's level is made and one 0.01 dB below it
 refused.
 <<<
+
+[REQUIREMENT]
+UID: CAT-DYNAMICS-DESIGN-005
+TITLE: A spec's defaults
+KIND: Promise
+WHEN: >>>
+A ``compressor_spec``, a ``limiter_spec`` or an ``expander_spec`` is written with no member given,
+or with some of them by name.
+<<<
+THEN: >>>
+Each member not given has the value the header states, and ``from_spec()`` makes a design from
+the spec with none given in every format. The compressor is 4:1 above -18 dB with a hard knee and
+no make-up, its attack 480 frames and its release 4,800; the limiter a ceiling of -1 dB, its
+release 2,400 frames; the expander 2:1 below -50 dB with a hard knee, at most 40 dB, with no
+hold, its attack 48 frames and its release 4,800. The times are 10 ms, 100 ms, 50 ms and 1 ms at
+a rate of 48 kHz.
+<<<
+RATIONALE: >>>
+A spec then says only what differs: a threshold and a ratio make a compressor, where the times
+left at zero made one whose gain follows every sample. The rate has to be someone's, and 48 kHz
+is the examples'.
+<<<

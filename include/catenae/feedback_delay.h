@@ -1054,8 +1054,24 @@ class feedback_delay : public detail::feedback_delay_base<S, Control> {
         }
     }
 
+    /// A two's complement word as the signed value it spells.
+    static constexpr std::int64_t signed_of(std::uint64_t u) noexcept {
+        return u <= std::uint64_t{0x7FFFFFFFFFFFFFFFu} ? static_cast<std::int64_t>(u)
+                                                       : -static_cast<std::int64_t>(~u) - 1;
+    }
+
+    /// `p` moved by `size`, down or up, and held to its word: [-2^31, 2^31) frames.
+    static CATENAE_ALWAYS_INLINE constexpr std::int64_t moved(std::int64_t p, std::uint64_t size, bool down) noexcept {
+        constexpr std::uint64_t top = std::uint64_t{0x7FFFFFFFFFFFFFFFu};
+        const auto              u   = static_cast<std::uint64_t>(p);
+        if (down) {
+            return size > u + (top + 1u) ? signed_of(top + 1u) : signed_of(u - size);
+        }
+        return size > top - u ? signed_of(top) : signed_of(u + size);
+    }
+
     /// One step of the glide from its error `e`: the position by the speed, as Q32.32 rounded away
-    /// from zero, then the speed; the end where both are under 2^-20 frames.
+    /// from zero and held to its word, then the speed; the end where both are under 2^-20 frames.
     static CATENAE_ALWAYS_INLINE void step(state& st, real e, real decay, real pull) noexcept {
         const real v             = st.speed;
         const bool down          = v < real{0};
@@ -1065,9 +1081,8 @@ class feedback_delay : public detail::feedback_delay_base<S, Control> {
         const real          s    = (m - static_cast<real>(k)) * k_two_32; // exact: m - k, and a power of two
         const auto          u    = static_cast<std::uint32_t>(s);
         const std::uint64_t size = (std::uint64_t{k} << 32u) + u + (static_cast<real>(u) < s ? 1u : 0u);
-        st.position =
-            down ? st.position - static_cast<std::int64_t>(size) : st.position + static_cast<std::int64_t>(size);
-        st.speed = (decay * v) - (pull * e);
+        st.position              = moved(st.position, size, down);
+        st.speed                 = (decay * v) - (pull * e);
         if (e < k_end && e > -k_end && v < k_end && v > -k_end) {
             st.position = st.goal;
             st.speed    = real{0};

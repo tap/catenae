@@ -128,7 +128,9 @@ WHEN: New times are set at random at one glide, the least and the longest among 
 THEN: >>>
 At one glide the read point stays within a frame of the least time and the longest; with a glide's
 length changed while it runs the point can pass them, and every frame is still read within them:
-the read is held to the least time and the longest on every frame.
+the read is held to the least time and the longest on every frame. In ``float`` and ``double`` a
+speed carried into a much slower glide can take the point to the end of its word, 2^31 frames either
+way, where it is held and from which the glide brings it back; it never wraps.
 <<<
 RATIONALE: >>>
 With its poles real and positive a glide's position is a weighted average, every weight

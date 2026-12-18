@@ -56,8 +56,7 @@ reset refuses backings that overlap each other or the state, and each call and f
 overlaps its input or output, `check::buffers_overlap` (@reqref{CAT-CHAIN-029}, AOU-020).
 
 `named`, `steady` and `parallel` carry a backing, publish its entry and give it at the reset;
-`planar_section`, `oversample`, an `agc`'s weighting, a detector's filter, `feeding`, `fed_by` and a
-generator refuse one, each with its own message (@reqref{CAT-CHAIN-031}). The caller sizes every
+`planar_section`, `oversample`, `feeding`, `fed_by` and a generator refuse one, each with its own message (@reqref{CAT-CHAIN-031}). The caller sizes every
 backing from the chain alone, through `backing_sizes()`.
 
 ## Requirements

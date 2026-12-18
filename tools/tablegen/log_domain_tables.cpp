@@ -1,6 +1,6 @@
 /// @file log_domain_tables.cpp
 /// @brief The integer log domain's generator (PLAN.md 3.3, 12): writes the two polynomials the
-/// fixed-point dynamics' log2 and exp2 evaluate, as Q2.30 constants.
+/// integer log domain's log2 and exp2 evaluate, as Q2.30 constants.
 //
 // Copyright 2026 Timothy Place
 //

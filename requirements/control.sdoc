@@ -125,12 +125,12 @@ UID: CAT-CONTROL-008
 TITLE: The holders that refuse
 KIND: Promise
 WHEN: >>>
-A stage with a control is held by ``parallel``, ``planar_section``, ``oversample``, an ``agc``'s
-weighting, ``feeding`` or ``fed_by``.
+A stage with a control is held by ``parallel``, ``planar_section``, ``oversample``, ``feeding``
+or ``fed_by``.
 <<<
 THEN: >>>
 It does not compile, each with its own message (CAT-PARALLEL-005, CAT-PLANAR-004,
-CAT-AGC-066, CAT-FEEDING-003, CAT-FED-BY-006) or, for ``oversample``, by CAT-CONTROL-005.
+CAT-FEEDING-003, CAT-FED-BY-006) or, for ``oversample``, by CAT-CONTROL-005.
 <<<
 RATIONALE: >>>
 Each runs what it holds over frames that are not the call's: another channel's, another rate's,
@@ -168,8 +168,8 @@ It takes effect from the next frame the stage runs. The stage and its state are 
 each holder in turn: a chain's ``stage<T>()`` and ``stage_state<T>()``, ``steady``'s ``inner()``
 and its state's ``inner``, ``parallel``'s ``arm<0>()`` and its state's ``a``, ``planar_section``'s
 ``mono()`` and each of its state's ``channels``, ``oversample``'s ``inner()`` and its state as a
-chain's, ``emit``'s and ``overlay``'s ``generator()`` and their state, which is the generator's, and
-``agc``'s ``weighting()`` and its state's ``weighting``.
+chain's, and ``emit``'s and ``overlay``'s ``generator()`` and their state, which is the
+generator's.
 <<<
 RATIONALE: >>>
 A design is a value: setting the same one again changes nothing. A trigger, a note that begins
@@ -277,9 +277,9 @@ KIND: Promise
 WHEN: A stage with a key is held by a holder, or a generator declares ``key_port``.
 THEN: >>>
 A chain, a chain of its own chunk, ``named`` and ``steady``, ahead of its segmented stage, carry
-it and publish its entry. ``parallel``, ``planar_section``, an ``agc``'s weighting, ``feeding``,
-``fed_by`` and a detector's filter do not compile, each with its own message ("catenae:
-parallel<> carries no key", and so on); ``oversample`` and a stage between an STFT and its
+it and publish its entry. ``parallel``, ``planar_section``, ``feeding`` and ``fed_by`` do not
+compile, each with its own message ("catenae: parallel<> carries no key", and so on);
+``oversample`` and a stage between an STFT and its
 inverse do not compile by CAT-CONTROL-005; a generator does not compile: "catenae: a generator
 takes no key: what drives it from a signal is a control".
 <<<

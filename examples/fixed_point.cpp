@@ -1,7 +1,8 @@
 /// @file fixed_point.cpp
 /// @brief The codec path of examples/fixed_point.h in a callback, wrapping and saturating; what
-/// q15 refuses; and each format's arithmetic in the path's 20 Hz high-pass against a double model
-/// of its own coefficients (guide: Fixed point).
+/// q15 refuses; each format's arithmetic in the path's 20 Hz high-pass against a double model of
+/// its own coefficients; and three corners taken from octaves to frequencies in integers alone
+/// (guide: Fixed point).
 //
 // Copyright 2026 Timothy Place
 
@@ -18,6 +19,7 @@
 #include "catenae/chain.h"
 #include "catenae/compiler.h"
 #include "catenae/expected.h"
+#include "catenae/log_domain.h"
 #include "catenae/sample_format.h"
 #include "flush_to_zero.h"
 
@@ -145,6 +147,24 @@ namespace {
         return hash;
     }
 
+    // ANCHOR: corners
+    /// Three corners at 48 kHz, each a frequency in hertz: as octaves below Nyquist, o = log2(2 f) -
+    /// log2(48000) by the log domain's log2, and back to a fraction of Nyquist by the stage.
+    constexpr std::array<std::uint32_t, 3> k_corners_hz = {{20u, 1000u, 10000u}};
+
+    std::array<std::int32_t, 3> corners_q31() noexcept {
+        std::array<std::int32_t, 3> octaves{};
+        for (std::size_t i = 0; i < octaves.size(); ++i) {
+            octaves[i] = catenae::log2_q7_24(2u * k_corners_hz[i]) - catenae::log2_q7_24(48000u);
+        }
+        std::array<std::int32_t, 3>                       frequency{};
+        static catenae::memory_of<example::octaves_q31_t> s_octaves{};
+        example::octaves_q31.reset(s_octaves.state);
+        example::octaves_q31.process(s_octaves, octaves, frequency);
+        return frequency;
+    }
+    // ANCHOR_END: corners
+
 } // namespace
 
 
@@ -172,7 +192,7 @@ int main() {
     // bits on every target, so one constant.
     codec_path_q31.reset(s_path.state);
     const std::uint64_t hash = programme_hash(codec_callback);
-    const bool          same = hash == 0xefe576c4f7672b97ull;
+    const bool          same = hash == 0xae1c5c0d379258caull;
     std::printf("the codec path in q31, half a second: checksum %016llx%s\n", static_cast<unsigned long long>(hash),
                 same ? ", every target's" : "");
 
@@ -184,8 +204,25 @@ int main() {
     std::printf("the same path, saturating: checksum %016llx%s\n", static_cast<unsigned long long>(saturating),
                 saturating == hash ? ", the same" : "");
 
-    const bool ok =
-        refused && float_floor > -90.0 && float_floor < -75.0 && q31_floor < -196.0 && same && saturating == hash;
+    // Three corners from octaves to frequencies, in integers: their words against 2 f / 48000 in
+    // q31, and hashed.
+    const std::array<std::int32_t, 3> corners = corners_q31();
+    double                            worst   = 0.0;
+    std::uint64_t                     words   = k_fnv_basis;
+    for (std::size_t i = 0; i < corners.size(); ++i) {
+        const double exact = 2.0 * static_cast<double>(k_corners_hz[i]) / 48000.0 * 2147483648.0;
+        const double off   = static_cast<double>(corners[i]) - exact;
+        worst              = std::fabs(off) > worst ? std::fabs(off) : worst;
+        words              = (words ^ static_cast<std::uint32_t>(corners[i])) * k_fnv_prime;
+        std::printf("%5u Hz from octaves: %d of q31, %+.1f of its last bit from 2 f / 48000\n",
+                    static_cast<unsigned>(k_corners_hz[i]), static_cast<int>(corners[i]), off);
+    }
+    const bool corners_same = words == 0x393d01125cb16ec3ull;
+    std::printf("the corners' words: checksum %016llx%s\n", static_cast<unsigned long long>(words),
+                corners_same ? ", every target's" : "");
+
+    const bool ok = refused && float_floor > -90.0 && float_floor < -75.0 && q31_floor < -196.0 && same
+                    && saturating == hash && worst < 16.0 && corners_same;
     std::printf("CATENAE_EXAMPLE_DONE ok=%d\n", ok ? 1 : 0);
     return ok ? 0 : 1;
 }

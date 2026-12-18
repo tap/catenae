@@ -1,7 +1,8 @@
 /// @file fixed_point.cpp
 /// @brief The C ABI's section for notebooks/fixed_point.ipynb: examples/fixed_point.h's codec
-/// path in q31 and in float, and one high-pass section in float, q15 and q31, each made at any
-/// frequency and read back as its rows, beside a double model made from given rows.
+/// path in q31 and in float, its octaves taken to a frequency in q31, and one high-pass section in
+/// float, q15 and q31, each made at any frequency and read back as its rows, beside a double model
+/// made from given rows.
 //
 // Copyright 2026 Timothy Place
 
@@ -73,6 +74,14 @@ namespace catenae_c_types {
 
         static type shipped() noexcept {
             return example::codec_path;
+        }
+    };
+
+    struct octaves_q31 {
+        using type = example::octaves_q31_t;
+
+        static type shipped() noexcept {
+            return example::octaves_q31;
         }
     };
 

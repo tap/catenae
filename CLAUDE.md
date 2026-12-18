@@ -565,8 +565,8 @@ the battery plays the phrase through it bit for bit against `play`. The notebook
 `notebooks/midi_voice.ipynb` plays the phrase with a handler in Python and draws it, and the same
 phrase taken at each callback's start, 4 to 64 frames late; the guide's page, A voice from MIDI,
 follows A voice, and Threads and clocks names the queue. The probe set `midi`, the voice played from
-a queue and the producer's side, with `link_gate.MidiImageHasNoSoftwareDouble`, its ceilings to be
-copied from the first Bench run that measures them; and the rest of `midi.md`'s section 8 (the
+a queue and the producer's side, with `link_gate.MidiImageHasNoSoftwareDouble`, its ceilings Bench run
+50293038462's; and the rest of `midi.md`'s section 8 (the
 charter, the opening line, `PLAN.md` 7.5, 11.2's rule 6, 11.3's table, D61's sentence, CC's row,
 section 13 and `control.md` 4.4).
 **CL**, storage the caller supplies (D67, decided on 2026-12-16), answers T5: a *backing*, storage the

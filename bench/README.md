@@ -512,16 +512,16 @@ Probe `designers`: each cell is the recorded figure / its ceiling, in bytes (sta
 |---|--:|--:|--:|--:|--:|
 | `image.bss` | 15,372 / 15,872 | 15,372 / 15,872 | 15,372 / 15,872 | 15,372 / 15,872 | 14,644 / 15,104 |
 | `image.data` | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 4 / 64 |
-| `image.rodata` | 7,280 / 7,552 | 7,272 / 7,552 | 7,272 / 7,552 | 16,320 / 16,832 | 17,360 / 17,920 |
-| `image.text` | 76,632 / 78,976 | 75,352 / 77,632 | 75,084 / 77,376 | 53,284 / 54,912 | 97,560 / 100,544 |
+| `image.rodata` | 7,368 / 7,616 | 7,360 / 7,616 | 7,360 / 7,616 | 16,408 / 16,960 | 17,360 / 17,920 |
+| `image.text` | 76,952 / 79,296 | 75,672 / 77,952 | 75,372 / 77,696 | 53,564 / 55,232 | 97,592 / 100,544 |
 | `core.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `core.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `core.rodata` | 4,448 / 4,608 | 4,448 / 4,608 | 4,448 / 4,608 | 4,448 / 4,608 | 4,284 / 4,416 |
 | `core.text` | 26,628 / 27,456 | 26,810 / 27,648 | 26,790 / 27,648 | 19,968 / 20,608 | 35,616 / 36,736 |
 | `unit.bss` | 14,356 / 14,848 | 14,356 / 14,848 | 14,356 / 14,848 | 14,356 / 14,848 | 14,356 / 14,848 |
 | `unit.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 4 / 64 |
-| `unit.rodata` | 1,132 / 1,216 | 1,132 / 1,216 | 1,132 / 1,216 | 1,132 / 1,216 | 1,020 / 1,088 |
-| `unit.text` | 9,094 / 9,408 | 9,046 / 9,344 | 9,046 / 9,344 | 7,956 / 8,256 | 12,572 / 12,992 |
+| `unit.rodata` | 1,220 / 1,280 | 1,220 / 1,280 | 1,220 / 1,280 | 1,220 / 1,280 | 1,020 / 1,088 |
+| `unit.text` | 9,378 / 9,664 | 9,330 / 9,664 | 9,330 / 9,664 | 8,240 / 8,512 | 12,604 / 12,992 |
 | `startup.functions` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `startup.stack` | 12 / 16 | 12 / 16 | 12 / 16 | 12 / 16 |  |
 | `stack.butterworth_16.measured` | 22,000 / 22,664 | 22,000 / 22,664 | 22,000 / 22,664 | 21,800 / 22,456 |  |
@@ -548,10 +548,10 @@ Probe `designers`: each cell is the recorded figure / its ceiling, in bytes (sta
 | `stack.pink_noise.static` | 304 / 320 | 296 / 312 | 296 / 312 | 256 / 264 |  |
 | `stack.ppm.measured` | 400 / 416 | 416 / 432 | 424 / 440 | 296 / 312 |  |
 | `stack.ppm.static` | 1,100 / 1,136 | 1,100 / 1,136 | 1,100 / 1,136 | 948 / 984 |  |
-| `stack.svf.measured` | 800 / 824 | 800 / 824 | 800 / 824 | 800 / 824 |  |
-| `stack.svf.static` | 944 / 976 | 880 / 912 | 880 / 912 | 880 / 912 |  |
-| `stack.svf_double.measured` | 1,360 / 1,408 | 1,456 / 1,504 | 1,456 / 1,504 | 1,344 / 1,392 |  |
-| `stack.svf_double.static` | 1,556 / 1,608 | 1,540 / 1,592 | 1,540 / 1,592 | 1,444 / 1,488 |  |
+| `stack.svf.measured` | 1,128 / 1,168 | 1,128 / 1,168 | 1,128 / 1,168 | 1,128 / 1,168 |  |
+| `stack.svf.static` | 1,272 / 1,312 | 1,208 / 1,248 | 1,208 / 1,248 | 1,208 / 1,248 |  |
+| `stack.svf_double.measured` | 1,944 / 2,008 | 2,040 / 2,104 | 2,040 / 2,104 | 1,928 / 1,992 |  |
+| `stack.svf_double.static` | 2,140 / 2,208 | 2,124 / 2,192 | 2,124 / 2,192 | 2,028 / 2,096 |  |
 | `code.butterworth_16` | 17,612 / 18,176 | 17,322 / 17,856 | 17,322 / 17,856 | 9,416 / 9,728 |  |
 | `code.butterworth_2` | 17,386 / 17,920 | 17,088 / 17,664 | 17,160 / 17,728 | 9,072 / 9,408 |  |
 | `code.butterworth_4` | 17,568 / 18,112 | 17,258 / 17,792 | 17,258 / 17,792 | 9,360 / 9,664 |  |
@@ -564,8 +564,8 @@ Probe `designers`: each cell is the recorded figure / its ceiling, in bytes (sta
 | `code.k_weighting` | 20,144 / 20,800 | 19,890 / 20,544 | 19,862 / 20,480 | 10,798 / 11,136 |  |
 | `code.pink_noise` | 6,942 / 7,168 | 7,250 / 7,488 | 7,230 / 7,488 | 2,382 / 2,496 |  |
 | `code.ppm` | 13,138 / 13,568 | 13,502 / 13,952 | 13,526 / 13,952 | 6,686 / 6,912 |  |
-| `code.svf` | 13,834 / 14,272 | 10,374 / 10,688 | 10,236 / 10,560 | 9,582 / 9,920 |  |
-| `code.svf_double` | 19,870 / 20,480 | 20,550 / 21,184 | 20,534 / 21,184 | 10,952 / 11,328 |  |
+| `code.svf` | 14,274 / 14,720 | 10,814 / 11,200 | 10,604 / 10,944 | 9,950 / 10,304 |  |
+| `code.svf_double` | 20,330 / 20,992 | 21,010 / 21,696 | 20,922 / 21,568 | 11,340 / 11,712 |  |
 
 Probe `generators`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
 
@@ -1445,6 +1445,7 @@ ctest --test-dir build-size -L link_gate
 | `baselines.json`: `midi_isr_f32`, `midi_isr_two_f32`, `midi_translate`, `midi_stamp` and `midi_stamp_behind`, every key | Bench run [50065026959](https://github.com/tap/catenae/actions/runs/50065026959) at `4493918`, 2026-12-17 (`workflow_dispatch` on `cc-frame-clock`): its `measured-<key>.json` artifacts, the counts copied. The MIDI queue's producer side, its first figures. Every other count and checksum equal on every key to Bench run [50032410150](https://github.com/tap/catenae/actions/runs/50032410150)'s at `main`'s `f80764e`, the same day. Each key's gate failed for want of these rows' baselines alone; every key counted C++20 and C++23 equal to C++17, the ceilings held, and the link-stage gate passed on each Arm key |
 | `baselines.json`: `midi_play_process_f32`, `midi_play_none_f32`, `midi_play_1_f32`, `midi_play_split_1_f32`, `midi_play_16_f32` and `midi_play_split_16_f32`, every key | Bench run [50158465272](https://github.com/tap/catenae/actions/runs/50158465272) at `e5a6db3`, 2026-12-17 (`workflow_dispatch` on `cc-midi-play`): its `measured-<key>.json` artifacts, the counts copied. The helper, its first figures. Every other count and checksum equal on every key to Bench run [50136047379](https://github.com/tap/catenae/actions/runs/50136047379)'s at `main`'s `681de78`, the same day. Each key's gate failed for want of these rows' baselines alone; every key counted C++20 and C++23 equal to C++17, the ceilings held, and the link-stage gate passed on each Arm key |
 | `baselines.json`: `codec_path_f32` and `codec_path_q31`, every key; `ceilings.json`: the probe set `gain_fixed`, and the probe sets `designers` and `designers_fixed` measured again, every key but `host` | Bench run [50377860390](https://github.com/tap/catenae/actions/runs/50377860390) at `2ad2c5d`, 2026-12-18 (`workflow_dispatch` on `claude/intelligent-cerf-d0lgxi`): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The removal of the dynamics: the codec path's first figures, the q31 gain and mix's probe that the dynamics' fixed-point probe left, and the designers' probes without the dynamics' designers. Every other count is within its baseline's margin, as at `fdbd0bb` before it. |
+| `ceilings.json`: the probe set `designers`, every key but `host` | Bench run [50440547929](https://github.com/tap/catenae/actions/runs/50440547929) at `883b0b4`, 2026-12-19 (the run of pull request 150): its `ceilings-measured-<key>.json` artifacts, each figure of the set that differed from its record copied and its ceiling computed by `scripts/ceilings.py`'s rule. That change gives `svf_spec`'s members defaults, and with them, whatever their values, GCC at `-Os` keeps `svf_design<S, 4>::from_spec` out of line in the probe where it inlined it before. The probe asks only whether a design was made, so inlined, the design's copy was dropped; out of line it is made. The designer is as it was (`svf_designed` is 1,404 B on the soft-float M4 before and after, by `arm-none-eabi-nm -S -C` over `catenae_stack_designers` built at `294a956` and at `883b0b4`), and the probe's `svf` and `svf_double` calls take 328 to 584 B more stack painted (on the M33 800 to 1,128 B in float and 1,456 to 2,040 B in double) and reach 368 to 460 B more code, the unit's `.rodata` 88 B more, the two specs. The run's gate failed on those figures on the four Cortex-M keys; Hexagon's two figures moved by 32 B and passed. A caller that keeps its design pays less than the probe's figures moved by: the `svf_float_designer` probe, which sets the design it makes, measured 60 B more code for `make` on the M33 in the same run (10,584 to 10,644) and 4 B less stack static, inside its ceilings and not recorded again. Every count within its baseline's margin |
 
 That run's toolchains, from its "Toolchain versions" steps: `arm-none-eabi-gcc` 13.2.1
 (Ubuntu's `gcc-arm-none-eabi` 15:13.2.rel1-2) and `qemu-system-arm` 8.2.2 for the Arm keys;
@@ -1692,15 +1693,18 @@ at resonance 0.9, and a bell and a morph of one. The worst is the low-pass of fo
 tan(pi f) within 1e-5 of it, and folds what `make()` returned into its checksum,
 `b7572bb5e60f1ccf` in float and `29ca2edea842d874` in double on every key: the Arm keys'
 newlib and Hexagon's musl made the same words. The stack is the `designers` probe's, four
-sections at 0.05 (`bench/probe/designers_probe.cpp`), static then painted, in bytes. All from
-Bench run [47618714793](https://github.com/tap/catenae/actions/runs/47618714793). The M4F and
+sections at 0.05 (`bench/probe/designers_probe.cpp`), static then painted, in bytes. The counts
+are Bench run [47618714793](https://github.com/tap/catenae/actions/runs/47618714793)'s and the
+stack Bench run [50440547929](https://github.com/tap/catenae/actions/runs/50440547929)'s, the
+design made out of line (884 / 800 and 1,516 / 1,424 in the first run, where the probe's
+compiler dropped the design it did not read). The M4F and
 M33 compute double in software, as the soft-float M4 computes both; the M55 has both in
 hardware.
 
 | `make()` | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` | stack, `m33` |
 |---|--:|--:|--:|--:|--:|--:|
-| float | 855,987 | 50,172 | 50,008 | 51,066 | 37,159 packets | 884 / 800 |
-| double | 1,626,137 | 1,626,013 | 1,625,288 | 47,938 | 125,041 packets | 1,516 / 1,424 |
+| float | 855,987 | 50,172 | 50,008 | 51,066 | 37,159 packets | 1,208 / 1,128 |
+| double | 1,626,137 | 1,626,013 | 1,625,288 | 47,938 | 125,041 packets | 2,124 / 2,040 |
 
 On the M33 the mean of the fifteen is 25,598 instructions in float and 772,281 in double, and
 the worst is 564 and 17 times fewer than `biquad_design`'s cookbook section (28,189,561, the

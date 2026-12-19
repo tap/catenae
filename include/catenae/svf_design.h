@@ -37,8 +37,8 @@
 ///
 /// `from_spec()` runs on the caller's stack. On the Cortex-M33 its worst call (Bench run 47618714793),
 /// a low-pass of four sections at 0.2, is 50,008 instructions in float and 1,625,288 in double,
-/// which that core computes in software; four sections take 884 B of stack in float and 1,516 B in
-/// double. `biquad_design`'s cookbook section takes 28.2 M there.
+/// which that core computes in software; four sections take 1,208 B of stack in float and 2,124 B in
+/// double (Bench run 50440547929). `biquad_design`'s cookbook section takes 28.2 M there.
 ///
 /// | Contract    |                                                                                                    |
 /// |-------------|----------------------------------------------------------------------------------------------------|

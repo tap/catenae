@@ -1138,7 +1138,9 @@ day in place of the stage that does nothing (`PLAN.md` section 13 has the values
 CAT-EXPECTED-007) is a status's name and what it means, a string constant for a program to print,
 "not a status" for a byte that is no code's. A new spec gets defaults by the same rule, and a
 spec written by position still names every member. The one place that leaned on a default's zero,
-the chorus of `examples/tape_echo.h`, names its feedback.
+the chorus of `examples/tape_echo.h`, names its feedback. With defaults on `svf_spec`, whatever their
+values, GCC at `-Os` keeps `from_spec` out of line in the `designers` probe, which reads no design:
+its `svf` figures, the designer unchanged, are Bench run 50440547929's (`bench/README.md`).
 **The cancellers** (D71, the maintainer's choices of 2026-12-18, numbered when it lands): MuTap's
 echo and feedback cancellers, built as stages on the branch `AEC` (CX, its design
 `docs/design/cancellers.md` there), move once from its head `4a3c42d` to `tap/cat-af`, a library

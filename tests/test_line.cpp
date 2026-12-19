@@ -55,12 +55,12 @@ namespace {
     storage_t<S> value_of(sequence& s) {
         const std::uint32_t u = s.next();
         if constexpr (k_fixed<S>) {
-            using V = storage_t<S>;
-            if constexpr (sizeof(V) == 2u) {
-                return static_cast<V>(static_cast<std::int32_t>(u >> 16u) - 32768);
+            using stored = storage_t<S>;
+            if constexpr (sizeof(stored) == 2u) {
+                return static_cast<stored>(static_cast<std::int32_t>(u >> 16u) - 32768);
             }
             else {
-                return static_cast<V>(static_cast<std::int64_t>(u) - 2147483648LL);
+                return static_cast<stored>(static_cast<std::int64_t>(u) - 2147483648LL);
             }
         }
         else {
@@ -85,9 +85,9 @@ namespace {
     template <typename S, delay_read Read>
     storage_t<S> model(const std::vector<storage_t<S>>& h, std::int64_t at, const catenae::delay_line_read<S, Read>& r,
                        std::size_t c) {
-        using V                = storage_t<S>;
+        using stored           = storage_t<S>;
         const std::int64_t old = at - std::int64_t{r.frames} - std::int64_t{delay_read_before<Read>};
-        const auto x = [&](std::int64_t p) { return p < 0 ? V{0} : h[(static_cast<std::size_t>(p) * k_ch) + c]; };
+        const auto x = [&](std::int64_t p) { return p < 0 ? stored{0} : h[(static_cast<std::size_t>(p) * k_ch) + c]; };
         if constexpr (Read == delay_read::truncated) {
             return x(old);
         }
@@ -97,9 +97,9 @@ namespace {
                 y += std::int64_t{r.weights[j]} * x(old + static_cast<std::int64_t>(j));
             }
             const std::int64_t q  = (y + 0x20000000) >> 30; // floor: the battery's compilers shift arithmetically
-            const auto         lo = std::int64_t{std::numeric_limits<V>::min()};
-            const auto         hi = std::int64_t{std::numeric_limits<V>::max()};
-            return static_cast<V>(q < lo ? lo : (q > hi ? hi : q));
+            const auto         lo = std::int64_t{std::numeric_limits<stored>::min()};
+            const auto         hi = std::int64_t{std::numeric_limits<stored>::max()};
+            return static_cast<stored>(q < lo ? lo : (q > hi ? hi : q));
         }
         else {
             S y = S{0};
@@ -115,17 +115,17 @@ namespace {
     /// time between the two ends. Returns the reads compared.
     template <typename S, delay_read Read>
     std::size_t every_read(std::uint32_t seed) {
-        using V          = storage_t<S>;
+        using stored     = storage_t<S>;
         std::size_t done = 0;
         sequence    s{seed};
         for (std::uint32_t length = 1; length <= 12u; ++length) {
-            std::vector<V>         backing(length * k_ch + 3u, V{1}); // three values past the line stay
+            std::vector<stored>    backing(length * k_ch + 3u, stored{1}); // three values past the line stay
             catenae::line<S, k_ch> ln{};
-            std::vector<V>         h;
-            ln.bind(catenae::span<V>(backing.data(), backing.size()), length);
+            std::vector<stored>    h;
+            ln.bind(catenae::span<stored>(backing.data(), backing.size()), length);
             for (std::uint32_t t = 1; t <= (2u * length) + 3u; ++t) {
-                V frame[k_ch];
-                for (V& v : frame) {
+                stored frame[k_ch];
+                for (stored& v : frame) {
                     v = value_of<S>(s);
                     h.push_back(v);
                 }
@@ -143,7 +143,7 @@ namespace {
                     for (std::uint32_t d = least; d <= most; ++d) {
                         const auto r = read_of<S, Read>(d, s);
                         for (std::size_t c = 0; c < k_ch; ++c) {
-                            const V want = model<S, Read>(h, newest + ahead, r, c);
+                            const stored want = model<S, Read>(h, newest + ahead, r, c);
                             EXPECT_TRUE(same(ln.read(r, from, c), want))
                                 << "length " << length << ", frame " << t << ", ahead " << ahead << ", frames " << d;
                             EXPECT_TRUE(same(ln.rounded(ln.sum(r, from, c)), want));
@@ -153,7 +153,7 @@ namespace {
                 }
             }
             for (std::size_t i = length * k_ch; i < backing.size(); ++i) {
-                EXPECT_TRUE(same(backing[i], V{1})); // nothing past the line is written
+                EXPECT_TRUE(same(backing[i], stored{1})); // nothing past the line is written
             }
         }
         return done;
@@ -174,13 +174,14 @@ namespace {
 
     // @relation(CAT-LINE-001, scope=function)
     TYPED_TEST(line_typed, ItIsAnAggregateOfThreeWords) {
-        using S  = TypeParam;
-        using ln = catenae::line<S, k_ch>;
+        using sample = TypeParam;
+        using ln     = catenae::line<sample, k_ch>;
         static_assert(std::is_aggregate<ln>::value, "an aggregate");
         static_assert(std::is_trivially_copyable<ln>::value, "trivially copyable");
-        static_assert(std::is_same<typename ln::value_type, storage_t<S>>::value, "its values are the format's");
-        static_assert(std::is_same<typename ln::sum_type, std::conditional_t<k_fixed<S>, std::int64_t, S>>::value,
-                      "its sum is the format's or an int64");
+        static_assert(std::is_same<typename ln::value_type, storage_t<sample>>::value, "its values are the format's");
+        static_assert(
+            std::is_same<typename ln::sum_type, std::conditional_t<k_fixed<sample>, std::int64_t, sample>>::value,
+            "its sum is the format's or an int64");
         EXPECT_EQ(sizeof(ln), sizeof(void*) == 4u ? 12u : 16u);
         const ln zero{};
         EXPECT_EQ(zero.values, nullptr);
@@ -191,33 +192,33 @@ namespace {
 
     // @relation(CAT-LINE-002, scope=function)
     TYPED_TEST(line_typed, BindingEmptiesTheFramesItViews) {
-        using S = TypeParam;
-        using V = storage_t<S>;
-        std::vector<V>         backing(7u * k_ch + 2u, V{3});
-        catenae::line<S, k_ch> ln{};
+        using sample = TypeParam;
+        using stored = storage_t<sample>;
+        std::vector<stored>         backing(7u * k_ch + 2u, stored{3});
+        catenae::line<sample, k_ch> ln{};
         ln.write = 5u;
-        ln.bind(catenae::span<V>(backing.data(), backing.size()), 7u);
+        ln.bind(catenae::span<stored>(backing.data(), backing.size()), 7u);
         EXPECT_EQ(ln.values, backing.data());
         EXPECT_EQ(ln.length, 7u);
         EXPECT_EQ(ln.write, 0u);
         for (std::size_t i = 0; i < backing.size(); ++i) {
-            EXPECT_TRUE(same(backing[i], i < 7u * k_ch ? V{0} : V{3})) << i;
+            EXPECT_TRUE(same(backing[i], i < 7u * k_ch ? stored{0} : stored{3})) << i;
         }
-        EXPECT_EQ((catenae::line<S, k_ch>::values_for(7u)), 7u * k_ch);
-        EXPECT_EQ((catenae::line<S, 3>::values_for(SIZE_MAX / 3u + 1u)), SIZE_MAX);
-        EXPECT_EQ((catenae::line<S, 3>::values_for(SIZE_MAX / 3u)), (SIZE_MAX / 3u) * 3u);
+        EXPECT_EQ((catenae::line<sample, k_ch>::values_for(7u)), 7u * k_ch);
+        EXPECT_EQ((catenae::line<sample, 3>::values_for(SIZE_MAX / 3u + 1u)), SIZE_MAX);
+        EXPECT_EQ((catenae::line<sample, 3>::values_for(SIZE_MAX / 3u)), (SIZE_MAX / 3u) * 3u);
     }
 
 
     // @relation(CAT-LINE-003, scope=function)
     TYPED_TEST(line_typed, APushWritesAtWriteAndStepsAroundTheEnd) {
-        using S = TypeParam;
-        using V = storage_t<S>;
-        std::vector<V>         backing(3u * k_ch);
-        catenae::line<S, k_ch> ln{};
-        ln.bind(catenae::span<V>(backing.data(), backing.size()), 3u);
+        using sample = TypeParam;
+        using stored = storage_t<sample>;
+        std::vector<stored>         backing(3u * k_ch);
+        catenae::line<sample, k_ch> ln{};
+        ln.bind(catenae::span<stored>(backing.data(), backing.size()), 3u);
         for (std::uint32_t t = 0; t < 7u; ++t) {
-            const V             frame[k_ch] = {static_cast<V>(t + 1u), static_cast<V>(t + 11u)};
+            const stored        frame[k_ch] = {static_cast<stored>(t + 1u), static_cast<stored>(t + 11u)};
             const std::uint32_t w           = ln.write;
             EXPECT_EQ(ln.push(frame), w);
             EXPECT_EQ(w, t % 3u);
@@ -236,7 +237,7 @@ namespace {
 
     // @relation(CAT-LINE-004, CAT-LINE-005, CAT-LINE-006, scope=function)
     TYPED_TEST(line_typed, EveryReadItHoldsIsTheModelsFromEveryFrame) {
-        using S = TypeParam;
+        using sample = TypeParam;
         static_assert(delay_read_points<delay_read::truncated> == 1u && delay_read_points<delay_read::linear> == 2u
                           && delay_read_points<delay_read::hermite> == 4u,
                       "the points");
@@ -246,9 +247,30 @@ namespace {
         static_assert(delay_read_after<delay_read::truncated> == 0u && delay_read_after<delay_read::linear> == 0u
                           && delay_read_after<delay_read::hermite> == 1u,
                       "the frames after");
-        EXPECT_EQ((every_read<S, delay_read::truncated>(11u)), k_reads_truncated);
-        EXPECT_EQ((every_read<S, delay_read::linear>(12u)), k_reads_linear);
-        EXPECT_EQ((every_read<S, delay_read::hermite>(13u)), k_reads_hermite);
+        EXPECT_EQ((every_read<sample, delay_read::truncated>(11u)), k_reads_truncated);
+        EXPECT_EQ((every_read<sample, delay_read::linear>(12u)), k_reads_linear);
+        EXPECT_EQ((every_read<sample, delay_read::hermite>(13u)), k_reads_hermite);
+    }
+
+
+    template <typename S>
+    void one_past_each_end_at(const catenae::line<S, k_ch>& ln, std::uint32_t length, std::uint32_t t,
+                              std::int32_t ahead) {
+        using stored              = storage_t<S>;
+        const auto          from  = static_cast<std::uint32_t>((std::int64_t{t} - 1 + ahead) % length);
+        const std::uint32_t most  = catenae::line_most_frames<delay_read::truncated>(length, ahead);
+        const std::uint32_t least = catenae::line_least_frames<delay_read::truncated>(ahead);
+        // Past the most: still inside the backing where most + 1 <= length.
+        if (most + 1u <= length) {
+            const catenae::delay_line_read<S, delay_read::truncated> r{most + 1u, {}, {k_fixed<S> ? 0 : 1}};
+            const auto want = static_cast<stored>(static_cast<std::int64_t>(t) + ahead - (most + 1u));
+            EXPECT_FALSE(same(ln.read(r, from, 0), want)) << length << ' ' << t << ' ' << ahead;
+        }
+        if (least > 0u) {
+            const catenae::delay_line_read<S, delay_read::truncated> r{least - 1u, {}, {k_fixed<S> ? 0 : 1}};
+            const auto want = static_cast<stored>(static_cast<std::int64_t>(t) + ahead - (least - 1u));
+            EXPECT_FALSE(same(ln.read(r, from, 0), want)) << length << ' ' << t << ' ' << ahead;
+        }
     }
 
 
@@ -256,33 +278,19 @@ namespace {
     /// input holds a value of its own, so the truncated read names the frame it took.
     template <typename S>
     void one_past_each_end() {
-        using V = storage_t<S>;
+        using stored = storage_t<S>;
         for (std::uint32_t length = 2; length <= 9u; ++length) {
-            std::vector<V>         backing(length * k_ch);
+            std::vector<stored>    backing(length * k_ch);
             catenae::line<S, k_ch> ln{};
-            ln.bind(catenae::span<V>(backing.data(), backing.size()), length);
+            ln.bind(catenae::span<stored>(backing.data(), backing.size()), length);
             for (std::uint32_t t = 1; t <= 2u * length; ++t) {
-                const V frame[k_ch] = {static_cast<V>(t), static_cast<V>(1000u + t)};
+                const stored frame[k_ch] = {static_cast<stored>(t), static_cast<stored>(1000u + t)};
                 static_cast<void>(ln.push(frame));
                 if (t < length) {
                     continue; // the line is full from here on, so every frame it holds is the input's
                 }
                 for (std::int32_t ahead = -static_cast<std::int32_t>(length - 1u); ahead <= 1; ++ahead) {
-                    const auto          from  = static_cast<std::uint32_t>((std::int64_t{t} - 1 + ahead) % length);
-                    const std::uint32_t most  = catenae::line_most_frames<delay_read::truncated>(length, ahead);
-                    const std::uint32_t least = catenae::line_least_frames<delay_read::truncated>(ahead);
-                    // Past the most: still inside the backing where most + 1 <= length.
-                    if (most + 1u <= length) {
-                        const catenae::delay_line_read<S, delay_read::truncated> r{most + 1u, {}, {k_fixed<S> ? 0 : 1}};
-                        const auto want = static_cast<V>(static_cast<std::int64_t>(t) + ahead - (most + 1u));
-                        EXPECT_FALSE(same(ln.read(r, from, 0), want)) << length << ' ' << t << ' ' << ahead;
-                    }
-                    if (least > 0u) {
-                        const catenae::delay_line_read<S, delay_read::truncated> r{
-                            least - 1u, {}, {k_fixed<S> ? 0 : 1}};
-                        const auto want = static_cast<V>(static_cast<std::int64_t>(t) + ahead - (least - 1u));
-                        EXPECT_FALSE(same(ln.read(r, from, 0), want)) << length << ' ' << t << ' ' << ahead;
-                    }
+                    one_past_each_end_at(ln, length, t, ahead);
                 }
             }
         }
@@ -407,30 +415,30 @@ namespace {
 
     // @relation(CAT-LINE-003, CAT-LINE-005, scope=function)
     TYPED_TEST(line_typed, ALineNotPushedReadsTheSameAgain) {
-        using S = TypeParam;
-        using V = storage_t<S>;
-        std::vector<V>         backing(9u * k_ch);
-        catenae::line<S, k_ch> ln{};
-        ln.bind(catenae::span<V>(backing.data(), backing.size()), 9u);
+        using sample = TypeParam;
+        using stored = storage_t<sample>;
+        std::vector<stored>         backing(9u * k_ch);
+        catenae::line<sample, k_ch> ln{};
+        ln.bind(catenae::span<stored>(backing.data(), backing.size()), 9u);
         sequence s{21u};
         for (int i = 0; i < 13; ++i) {
-            V frame[k_ch];
-            for (V& v : frame) {
-                v = value_of<S>(s);
+            stored frame[k_ch];
+            for (stored& v : frame) {
+                v = value_of<sample>(s);
             }
             static_cast<void>(ln.push(frame));
         }
         const std::uint32_t write = ln.write;
-        std::vector<V>      first;
+        std::vector<stored> first;
         // A point that moves over the frozen line, from the newest frame back, at every fraction.
         for (int pass = 0; pass < 2; ++pass) {
             sequence      f{77u};
             std::uint32_t at = ln.before(ln.write);
             std::size_t   n  = 0;
             for (std::uint32_t d = 1; d <= 6u; ++d) {
-                const auto r = read_of<S, delay_read::hermite>(d, f);
+                const auto r = read_of<sample, delay_read::hermite>(d, f);
                 for (std::size_t c = 0; c < k_ch; ++c) {
-                    const V v = ln.read(r, at, c);
+                    const stored v = ln.read(r, at, c);
                     if (pass == 0) {
                         first.push_back(v);
                     }
@@ -448,38 +456,39 @@ namespace {
 
     // @relation(CAT-LINE-005, scope=function)
     TYPED_TEST(line_typed, TheSumIsRoundedOnceHalfUpAndSaturated) {
-        using S = TypeParam;
-        using V = storage_t<S>;
-        using L = catenae::line<S, 1>;
-        if constexpr (k_fixed<S>) {
-            EXPECT_EQ(L::rounded(std::int64_t{0x20000000}), V{1});                // +1/2 up
-            EXPECT_EQ(L::rounded(std::int64_t{0x1FFFFFFF}), V{0});                // under a half
-            EXPECT_EQ(L::rounded(-std::int64_t{0x20000000}), V{0});               // -1/2 up
-            EXPECT_EQ(L::rounded(-std::int64_t{0x20000001}), static_cast<V>(-1)); // past -1/2
-            EXPECT_EQ(L::rounded(std::int64_t{1} << 62), std::numeric_limits<V>::max());
-            EXPECT_EQ(L::rounded(-(std::int64_t{1} << 62)), std::numeric_limits<V>::min());
+        using sample    = TypeParam;
+        using stored    = storage_t<sample>;
+        using line_type = catenae::line<sample, 1>;
+        if constexpr (k_fixed<sample>) {
+            EXPECT_EQ(line_type::rounded(std::int64_t{0x20000000}), stored{1});                // +1/2 up
+            EXPECT_EQ(line_type::rounded(std::int64_t{0x1FFFFFFF}), stored{0});                // under a half
+            EXPECT_EQ(line_type::rounded(-std::int64_t{0x20000000}), stored{0});               // -1/2 up
+            EXPECT_EQ(line_type::rounded(-std::int64_t{0x20000001}), static_cast<stored>(-1)); // past -1/2
+            EXPECT_EQ(line_type::rounded(std::int64_t{1} << 62), std::numeric_limits<stored>::max());
+            EXPECT_EQ(line_type::rounded(-(std::int64_t{1} << 62)), std::numeric_limits<stored>::min());
             // A linear read of two full-scale frames whose weights sum past 1 saturates.
-            std::vector<V> backing(2);
-            L              ln{};
-            ln.bind(catenae::span<V>(backing.data(), backing.size()), 2u);
-            const V top = std::numeric_limits<V>::max();
+            std::vector<stored> backing(2);
+            line_type           ln{};
+            ln.bind(catenae::span<stored>(backing.data(), backing.size()), 2u);
+            const stored top = std::numeric_limits<stored>::max();
             static_cast<void>(ln.push(&top));
             static_cast<void>(ln.push(&top));
-            const catenae::delay_line_read<S, delay_read::linear> r{0u, 0u, {0x30000000, 0x30000000}}; // 3/4 each
+            const catenae::delay_line_read<sample, delay_read::linear> r{0u, 0u, {0x30000000, 0x30000000}}; // 3/4 each
             EXPECT_EQ(ln.sum(r, 1u, 0), (std::int64_t{0x60000000} * top));
             EXPECT_EQ(ln.read(r, 1u, 0), top);
         }
         else {
-            EXPECT_TRUE(same(L::rounded(S(0.375)), S(0.375)));
-            std::vector<V> backing(2);
-            L              ln{};
-            ln.bind(catenae::span<V>(backing.data(), backing.size()), 2u);
-            const V a = S(0.5);
-            const V b = S(-0.25);
+            EXPECT_TRUE(same(line_type::rounded(sample(0.375)), sample(0.375)));
+            std::vector<stored> backing(2);
+            line_type           ln{};
+            ln.bind(catenae::span<stored>(backing.data(), backing.size()), 2u);
+            const stored a = sample(0.5);
+            const stored b = sample(-0.25);
             static_cast<void>(ln.push(&a));
             static_cast<void>(ln.push(&b));
-            const catenae::delay_line_read<S, delay_read::linear> r{0u, S(0.25), {S(0.25), S(0.75)}};
-            EXPECT_TRUE(same(ln.read(r, 1u, 0), static_cast<S>((S(0.25) * a) + (S(0.75) * b))));
+            const catenae::delay_line_read<sample, delay_read::linear> r{
+                0u, sample(0.25), {sample(0.25), sample(0.75)}};
+            EXPECT_TRUE(same(ln.read(r, 1u, 0), static_cast<sample>((sample(0.25) * a) + (sample(0.75) * b))));
         }
     }
 
@@ -525,19 +534,19 @@ namespace {
 
     // @relation(CAT-LINE-010, scope=function)
     TYPED_TEST(line_typed, AReadOfTheWholeLineFromTheFramePushedIsThatFrame) {
-        using S = TypeParam;
-        using V = storage_t<S>;
-        std::vector<V>      backing(5u);
-        catenae::line<S, 1> ln{};
-        ln.bind(catenae::span<V>(backing.data(), backing.size()), 5u);
+        using sample = TypeParam;
+        using stored = storage_t<sample>;
+        std::vector<stored>      backing(5u);
+        catenae::line<sample, 1> ln{};
+        ln.bind(catenae::span<stored>(backing.data(), backing.size()), 5u);
         for (std::uint32_t t = 1; t <= 7u; ++t) {
-            const auto          v = static_cast<V>(t);
+            const auto          v = static_cast<stored>(t);
             const std::uint32_t w = ln.push(&v);
             // `length - delay_read_before` frames back from the frame pushed is past the most, and
             // inside the backing, so no level checks it: it reads the frame just pushed.
-            const catenae::delay_line_read<S, delay_read::truncated> r{5u, {}, {k_fixed<S> ? 0 : 1}};
+            const catenae::delay_line_read<sample, delay_read::truncated> r{5u, {}, {k_fixed<sample> ? 0 : 1}};
             EXPECT_GT(r.frames, (catenae::line_most_frames<delay_read::truncated>(5u, 0)));
-            V got{};
+            stored got{};
             CATENAE_EXPECT_NO_CHECK(got = ln.read(r, w, 0));
             EXPECT_TRUE(same(got, v));
         }

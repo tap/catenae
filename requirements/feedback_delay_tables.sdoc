@@ -35,3 +35,19 @@ float's rows in double and double's in long double where it is wider than double
 requirement's (CAT-FEEDBACK-DELAY-010), not the table's. The factor 1 - u makes the ends exact, so a
 mix of 0 is the input and a mix of 1 the repeats.
 <<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-DELAY-TABLES-002
+TITLE: The mix's quotient in fixed point
+KIND: Promise
+WHEN: ``k_mix_quotient_q31``, five coefficients in Q0.31, is read.
+THEN: >>>
+They are the generator's fit of r for c(x) = (1 - u)(1 + u r(u)) in integers, within 8.94e-13 of the
+cosine before they are rounded and 1.83e-11 after, summed exactly; the stage's own
+roundings, Horner's rule in Q1.30, are its requirement's (CAT-FEEDBACK-DELAY-029).
+<<<
+RATIONALE: >>>
+Fitted by the same Lawson's reweighted least squares in mpmath as the floating rows
+(``tools/reference/make_feedback_delay_rows.py``), its rows rounded to Q0.31 and its error after
+the rounding summed exactly; the battery measures the gain the stage computes from them.
+<<<

@@ -675,6 +675,21 @@ section `capi/tape_echo.cpp`, the echo, the chorus and the flanger with their LF
 made from frames, and controlled in each read. The notebook `notebooks/tape_echo.ipynb` measures the repeats
 through the loop, the mix's power, the glide's path and pitch, a moving read and its fold, and the flanger's comb
 against its formula; the guide's page, A tape-loop echo, follows A line the caller owns.
+Its third part is written too: fixed point, by the design's 8.2 and the maintainer's choices of 2026-12-17
+(E25 to E27). In q15, q31 and Q4.27 a spec's fraction counts 2^-32 frames and its feedback and mix are Q1.30,
+its longest time at most 8,388,607 frames, and the designer works in integers alone (the glide's word from w t in
+Q3.61, the count of repeats a bound by bit-by-bit logarithms); a read's products are summed exactly and rounded
+once half up, the repeats rounded toward zero so a line comes to rest, the glide's speed one `int64` at 32 + sigma
+bits, taken to the new scale where a design of another sigma is taken up, the ramps by quotient and remainder,
+the mix five rows in Q0.31 from the generator, and `dc_blocker` one section of the fixed biquad kernel. Its battery is `tests/test_feedback_delay_fixed.cpp` in
+`catenae_tests_feedback_delay`, bit for bit against a model written again from the requirements
+(`tests/feedback_delay_fixed_support.h`), its floor, its rest and its glide against `double` Limits
+(CAT-FEEDBACK-DELAY-025 to 035, CAT-DC-BLOCKER-006 and 007, CAT-FEEDBACK-DELAY-TABLES-002); the model the
+choices were measured on is `docs/sketches/feedback_delay_fixed/model.py`, throwaway evidence. Its ratchet rows
+are `feedback_delay_*_q31`, `_q15` and `callmax_design_feedback_delay_q31`, and its probe set
+`feedback_delay_fixed` with `link_gate.FeedbackDelayFixedImageHasNoSoftwareDouble`, their baselines
+Bench run 50288154457's and the probe's ceilings, recorded again with the speed's rescale where a design is
+taken up, Bench run 50335598205's.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design

@@ -11,6 +11,8 @@
 #ifndef CATENAE_TOOLS_TABLEGEN_FEEDBACK_DELAY_ROWS_H
 #define CATENAE_TOOLS_TABLEGEN_FEEDBACK_DELAY_ROWS_H
 
+#include <cstdint>
+
 namespace catenae_tablegen {
 
     /// r, r[0] first: cos(pi x / 2) ~ (1 - u)(1 + u r(u)), u = x^2, 3 coefficients by Lawson's
@@ -32,6 +34,17 @@ namespace catenae_tablegen {
         -4.647641797683735e-07, // r[4]: -4.6476417976837350333e-7
         6.318928951093174e-09,  // r[5]: 6.3189289510931739365e-9
         -6.331779067153407e-11, // r[6]: -6.3317790671534063744e-11
+    };
+
+    /// r, r[0] first, 5 coefficients made the same way and each rounded once, half up, to Q0.31
+    /// for q15, q31 and Q4.27. c is within 8.94e-13 of the cosine before the rounding and
+    /// 1.83e-11 after it, exactly.
+    inline constexpr std::int32_t mix_quotient_q31[5] = {
+        -501868110, // r[0]: -0.23370055008127100591
+        42883008,   // r[1]: 0.019968956764317162899
+        -1920961,   // r[2]: -0.00089451724064867415249
+        53093,      // r[3]: 0.000024723125438726130065
+        -965,       // r[4]: -4.4922512539550493198e-7
     };
 
 } // namespace catenae_tablegen

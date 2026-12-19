@@ -8,11 +8,12 @@
 //
 // writes include/catenae/detail/feedback_delay_tables.h. The rows are made by
 // tools/reference/make_feedback_delay_rows.py, in mpmath, each coefficient rounded once; this prints
-// each double with 17 significant digits and each float with 9, which read back as the same value,
-// and computes nothing. CTest runs it on the hosted Linux legs and fails when the committed header
-// is not what it writes (tablegen.FeedbackDelayTablesAreTheGeneratorsOutput).
+// each double with 17 significant digits, each float with 9, which read back as the same value, and
+// each Q0.31 row as its integer, and computes nothing. CTest runs it on the hosted Linux legs and fails when the
+// committed header is not what it writes (tablegen.FeedbackDelayTablesAreTheGeneratorsOutput).
 
 #include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <iterator>
 #include <string>
@@ -32,6 +33,13 @@ namespace {
     std::string text(float v) {
         char s[40];
         std::snprintf(s, sizeof s, "%.9gf,", static_cast<double>(v));
+        return s;
+    }
+
+
+    std::string text(std::int32_t v) {
+        char s[40];
+        std::snprintf(s, sizeof s, "%ld,", static_cast<long>(v));
         return s;
     }
 
@@ -68,7 +76,9 @@ namespace {
 /// |----------|------------------------------------------------------------------------------------|
 /// | Float    | `k_mix_quotient_f32`, r of three coefficients, r[0] first                          |
 /// | Double   | `k_mix_quotient_f64`, r of seven                                                   |
+/// | Fixed    | `k_mix_quotient_q31`, r of five in Q0.31, for q15, q31 and Q4.27                   |
 /// | Error    | c within 6.14e-8 of the cosine by `float`'s rows and 6.3e-18 by `double`'s, exactly |
+/// |          | and 1.83e-11 by the fixed rows, before Q1.30's own rounding                        |
 /// | Rows     | `tools/tablegen/feedback_delay_rows.h`, which `make_feedback_delay_rows.py --check` |
 /// |          | holds                                                                              |
 ///
@@ -86,6 +96,7 @@ namespace {
 #define CATENAE_DETAIL_FEEDBACK_DELAY_TABLES_H
 
 #include <array>
+#include <cstdint>
 
 #include "catenae/namespace.h"
 
@@ -104,6 +115,12 @@ namespace detail {
     inline constexpr std::array<double, 7> k_mix_quotient_f64 = {{
 )";
 
+    const char* const k_q31 = R"(    }};
+
+    /// r, r[0] first, in Q0.31, for q15, q31 and Q4.27.
+    inline constexpr std::array<std::int32_t, 5> k_mix_quotient_q31 = {{
+)";
+
     const char* const k_tail = R"(    }};
 
 } // namespace detail
@@ -116,6 +133,7 @@ CATENAE_END_NAMESPACE
 
     static_assert(std::size(catenae_tablegen::mix_quotient_f32) == 3, "the header's float array has three");
     static_assert(std::size(catenae_tablegen::mix_quotient_f64) == 7, "the header's double array has seven");
+    static_assert(std::size(catenae_tablegen::mix_quotient_q31) == 5, "the header's Q0.31 array has five");
 
 } // namespace
 
@@ -126,7 +144,8 @@ int main(int argc, char** argv) {
         return 2;
     }
     const std::string header = std::string(k_head) + lines(catenae_tablegen::mix_quotient_f32, "r") + k_f64
-                               + lines(catenae_tablegen::mix_quotient_f64, "r") + k_tail;
+                               + lines(catenae_tablegen::mix_quotient_f64, "r") + k_q31
+                               + lines(catenae_tablegen::mix_quotient_q31, "r") + k_tail;
     std::FILE* const out = std::fopen(argv[1], "wb");
     if (out == nullptr) {
         std::fprintf(stderr, "catenae_tablegen_feedback_delay: cannot write %s\n", argv[1]);

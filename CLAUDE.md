@@ -713,8 +713,9 @@ its battery `tests/test_line.cpp` in `catenae_tests_delay_line`, every read the 
 model in every format; the cards' "reach" and "span" are `delay_read_before<Read>`; and the outside
 project has a second stage, `outside::scrub`, which reads back through its own frames, frozen or
 not. GCC 13 warned of an array bound at `-O3` in that stage, where it sees the backing's size, in
-the read's branch around the line's end, so the branch is two loops in the same order, no bit
-moving, a form the design's sketch did not count. Its rows and ceilings come from its first Bench
+the read's branch around the line's end, so that branch steps by a less-than where the sketch's
+compared for equality, no bit moving. Two loops in its place had silenced it too, and cost the
+host 22 % on `feedback_delay_control_f32`. Its rows and ceilings come from its first Bench
 run (the design's section 9, item 14).
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of

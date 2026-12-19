@@ -308,13 +308,11 @@ struct line {
                 }
             }
             else {
-                // Around the end: the frames before it, then from frame 0, in the same order.
-                std::size_t j = 0;
-                for (; j < points && b + j < n; ++j) {
-                    y += static_cast<sum_type>(r.weights[j]) * x[((b + j) * Ch) + c];
-                }
-                for (std::size_t k = 0; j < points; ++j, ++k) {
-                    y += static_cast<sum_type>(r.weights[j]) * x[(k * Ch) + c];
+                // Around the end, stepped by a less-than: GCC 13 at -O3 warns of an array bound on an
+                // equality's path where it sees a constant backing's size.
+                for (std::size_t j = 0; j < points; ++j) {
+                    y += static_cast<sum_type>(r.weights[j]) * x[(b * Ch) + c];
+                    b = b + 1u < n ? b + 1u : 0u;
                 }
             }
             return y;

@@ -616,6 +616,57 @@ namespace {
         EXPECT_LE(read_high, static_cast<double>(longest) + 1e-6);
     }
 
+    // A glide of one frame over 48,000 leaves a speed of thousands of frames a frame. Carried into
+    // a glide of 2^20 frames, whose pull is small, it walks the read point to the end of its word,
+    // 2^31 frames, in under 80,000 frames. The point is held there and does not wrap, and every
+    // frame is still read within the range.
+    //
+    // @relation(CAT-FEEDBACK-DELAY-008, scope=function)
+    TYPED_TEST(feedback_delay_typed, TheReadPointIsHeldToItsWord) {
+        using sample                  = TypeParam;
+        using stage                   = feedback_delay<sample, 1, delay_read::hermite, unity<sample>>;
+        constexpr std::uint32_t least = 33, longest = 48100;
+        constexpr std::size_t   call = 64;
+        runner<stage> r(made<stage>(spec<sample>(100, 0.0, longest, 1, 0.0, 1.0, 0), unity<sample>(sample{1}, 0)));
+        std::vector<sample> in(call), out(call);
+        std::size_t         index = 0; // the input is its frame's index, exact in float to 2^24
+        long double         low = 1e12L, high = 0.0L;
+        double              read_low = 1e12, read_high = 0.0;
+        const auto          run = [&](std::size_t frames) {
+            for (std::size_t f = 0; f < frames; ++f) {
+                in[f] = static_cast<sample>(index + f);
+            }
+            r.run(in.data(), out.data(), frames, 1);
+            for (std::size_t f = 0; f < frames; ++f) {
+                const double time = static_cast<double>(index + f) - static_cast<double>(out[f]);
+                read_low          = std::min(read_low, time);
+                read_high         = std::max(read_high, time);
+            }
+            index += frames;
+            low  = std::min(low, r.position());
+            high = std::max(high, r.position());
+        };
+        for (int n = 0; n < 800; ++n) { // 51,200 frames: the line holds the input past its longest time
+            run(call);
+        }
+        read_low  = 1e12; // from here every read is of the input
+        read_high = 0.0;
+        r.stage.set_design(design_of<stage>(spec<sample>(longest, 0.0, longest, 1, 0.0, 1.0, 0)));
+        run(1);
+        r.stage.set_design(design_of<stage>(spec<sample>(48000, 0.0, longest, 1u << 20u, 0.0, 1.0, 0)));
+        bool held = false;
+        for (int n = 0; n < 1250; ++n) { // 80,000 frames
+            run(call);
+            held = held || r.st->position == std::numeric_limits<std::int64_t>::max();
+        }
+        EXPECT_TRUE(held) << "the point reached " << static_cast<double>(high) << " frames";
+        EXPECT_EQ(r.st->position, std::numeric_limits<std::int64_t>::max()) << "and stays at the end of its word";
+        EXPECT_GE(low, 99.0L) << "the point never wraps";
+        // Within a frame in float, whose input passes 2^16 here: Hermite's weights times the index.
+        EXPECT_GE(read_low, static_cast<double>(least) - 1.0);
+        EXPECT_LE(read_high, static_cast<double>(longest) + 1.0);
+    }
+
 
     // --- The ramps and the mix ----------------------------------------------------------------
 

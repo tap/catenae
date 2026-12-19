@@ -66,6 +66,7 @@
 #include "catenae/impulse_train.h"
 #include "catenae/interleave.h"
 #include "catenae/junction_traits.h"
+#include "catenae/line.h"
 #include "catenae/log_domain.h"
 #include "catenae/loudness_design.h"
 #include "catenae/loudness_meter.h"

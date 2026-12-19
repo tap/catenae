@@ -49,12 +49,12 @@
 CATENAE_BEGIN_NAMESPACE
 
 
-/// What a peak programme meter is designed from.
+/// What a peak programme meter is designed from. `ppm_spec{}` is `ebu_ppm(48000.0)`.
 struct ppm_spec {
-    double sample_rate_hz; ///< the rate the meter runs at
-    double integration_ms; ///< the 5 kHz burst that reads 2 dB below its steady reading
-    double return_db;      ///< the fall, dB ...
-    double return_ms;      ///< ... in this time, at a constant rate in dB
+    double sample_rate_hz = 48000.0; ///< the rate the meter runs at
+    double integration_ms = 10.0;    ///< the 5 kHz burst that reads 2 dB below its steady reading
+    double return_db      = 24.0;    ///< the fall, dB ...
+    double return_ms      = 2800.0;  ///< ... in this time, at a constant rate in dB
 
     /// A copy with this `sample_rate_hz`.
     constexpr ppm_spec with_sample_rate_hz(double value) const noexcept {

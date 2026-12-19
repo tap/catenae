@@ -152,14 +152,15 @@ namespace detail {
 } // namespace detail
 
 
-/// What a delay line is designed from, in frames and in the stage's type.
+/// What a delay line is designed from, in frames and in the stage's type. `delay_line_spec<S>{}`
+/// is 100 ms in a line of one second at a rate of 48 kHz, a new time reached with no fade.
 template <typename S>
 struct delay_line_spec {
     using fraction_type = detail::delay_fraction_t<S>; ///< the format, or Q0.32 in fixed point
 
-    std::uint32_t frames         = 0;                ///< the time's whole frames
+    std::uint32_t frames         = 4800;             ///< the time's whole frames
     fraction_type fraction       = fraction_type{0}; ///< its fraction of a frame, on [0, 1); 0 for a truncated read
-    std::uint32_t longest_frames = 0;                ///< the longest whole time its states are bound for
+    std::uint32_t longest_frames = 48000;            ///< the longest whole time its states are bound for
     std::uint32_t fade_frames    = 0;                ///< how long a fade to a new time lasts; 0 jumps
 
     /// A copy with these `frames`.

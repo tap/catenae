@@ -71,10 +71,11 @@ enum class fir_phase : std::uint8_t {
 };
 
 
-/// A low-pass: unity below `cutoff`, cycles per sample, its half-amplitude point.
+/// A low-pass: unity below `cutoff`, cycles per sample, its half-amplitude point. `fir_lowpass{}`
+/// is at 1 kHz at a rate of 48 kHz, its stopband 60 dB down.
 struct fir_lowpass {
-    double cutoff;         ///< the edge, in (0, 1/2)
-    double attenuation_db; ///< the stopband's depth, which sets the window's beta
+    double cutoff         = 1.0 / 48.0; ///< the edge, in (0, 1/2)
+    double attenuation_db = 60.0;       ///< the stopband's depth, which sets the window's beta
 
     /// A copy with this `cutoff`.
     constexpr fir_lowpass with_cutoff(double value) const noexcept {
@@ -88,10 +89,11 @@ struct fir_lowpass {
 };
 
 
-/// A high-pass: unity above `cutoff`.
+/// A high-pass: unity above `cutoff`. `fir_highpass{}` is at 1 kHz at a rate of 48 kHz, its
+/// stopband 60 dB down.
 struct fir_highpass {
-    double cutoff;         ///< the edge, in (0, 1/2)
-    double attenuation_db; ///< the stopband's depth
+    double cutoff         = 1.0 / 48.0; ///< the edge, in (0, 1/2)
+    double attenuation_db = 60.0;       ///< the stopband's depth
 
     /// A copy with this `cutoff`.
     constexpr fir_highpass with_cutoff(double value) const noexcept {
@@ -105,11 +107,12 @@ struct fir_highpass {
 };
 
 
-/// A band-pass: unity from `low` to `high`.
+/// A band-pass: unity from `low` to `high`. `fir_bandpass{}` is 1 kHz to 4 kHz at a rate of
+/// 48 kHz, its stopbands 60 dB down.
 struct fir_bandpass {
-    double low;            ///< the lower edge
-    double high;           ///< the upper edge, above `low` and below 1/2
-    double attenuation_db; ///< the stopbands' depth
+    double low            = 1.0 / 48.0; ///< the lower edge
+    double high           = 1.0 / 12.0; ///< the upper edge, above `low` and below 1/2
+    double attenuation_db = 60.0;       ///< the stopbands' depth
 
     /// A copy with this `low`.
     constexpr fir_bandpass with_low(double value) const noexcept {
@@ -128,11 +131,12 @@ struct fir_bandpass {
 };
 
 
-/// A band-stop: zero from `low` to `high`, unity outside.
+/// A band-stop: zero from `low` to `high`, unity outside. `fir_bandstop{}` is 1 kHz to 4 kHz at a
+/// rate of 48 kHz, its stopband 60 dB down.
 struct fir_bandstop {
-    double low;            ///< the lower edge
-    double high;           ///< the upper edge, above `low` and below 1/2
-    double attenuation_db; ///< the stopband's depth
+    double low            = 1.0 / 48.0; ///< the lower edge
+    double high           = 1.0 / 12.0; ///< the upper edge, above `low` and below 1/2
+    double attenuation_db = 60.0;       ///< the stopband's depth
 
     /// A copy with this `low`.
     constexpr fir_bandstop with_low(double value) const noexcept {

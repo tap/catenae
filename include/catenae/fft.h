@@ -315,9 +315,9 @@ namespace detail {
 } // namespace detail
 
 
-/// What a plan made at run time is asked for: its length.
+/// What a plan made at run time is asked for: its length. `fft_spec{}` is 1024.
 struct fft_spec {
-    std::size_t length; ///< N, a length `fft_accepts`
+    std::size_t length = 1024; ///< N, a length `fft_accepts`
 
     /// A copy with this `length`.
     constexpr fft_spec with_length(std::size_t value) const noexcept {

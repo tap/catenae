@@ -120,7 +120,13 @@ values: a second instance is a second state reset with a backing of its own (AOU
 backing lives and serves nothing else while its state runs (AOU-019). The generic harness fills
 each backing as it fills the state, so a reset that leaves its values as they were is found
 (@reqref{CAT-STAGE-026}). The @ref chain_contract "chain contract" says how a chain is reset with
-each.
+each. A stage that keeps frames on its backing keeps them as a *line*, `line<S, Ch>`
+(`catenae/line.h`): the frames, their count and the write point, the newest frame written over the
+oldest, read at any time it holds through a fixed filter of one, two or four weights
+(@reqref{CAT-LINE-001}, @reqref{CAT-LINE-005}). `delay_line` and `feedback_delay` keep theirs so.
+The line checks its indices at the audit level alone; a stage holds each time it reads to the
+line, between `line_least_frames` and `line_most_frames` (@reqref{CAT-LINE-006}), or reads outside
+its backing (AOU-024).
 
 **The law.** When frames reach a stage in whole multiples of q, it trails or leads by at most
 its `max_shortfall` or `max_lead` scaled by (group - gcd(q, group)) / (group - 1), and by

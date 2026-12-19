@@ -301,7 +301,8 @@ catenae_add_test_image(catenae_tests_delay_line
     SOURCES
         test_delay_line.cpp
         test_delay_line_fixed.cpp
-        test_delay_line_limits.cpp)
+        test_delay_line_limits.cpp
+        test_line.cpp)
 target_include_directories(catenae_tests_delay_line PRIVATE support fixtures)
 
 # The frequency shifter: the shift, its image and its pair's band, the oscillator's phase and

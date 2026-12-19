@@ -12,9 +12,9 @@
 #include <gtest/gtest.h>
 
 #include "catenae/biquad.h"
-#include "catenae/compressor.h"
 #include "catenae/delay.h"
 #include "catenae/gain.h"
+#include "catenae/mix.h"
 #include "catenae/sanitize.h"
 #include "catenae/stage.h"
 #include "catenae_test/harness.h"
@@ -186,13 +186,13 @@ namespace {
         static_assert(std::is_empty<negate<2>>::value && sizeof(late) == sizeof(float), "a stage is its members");
         static_assert(std::is_trivially_copyable<late>::value && std::is_standard_layout<late>::value,
                       "and still a plain constant");
-        // The library's own: a gain is its design, a compressor its design, a delay nothing.
+        // The library's own: a gain is its design, a mix its design, a delay nothing.
         static_assert(std::is_base_of<catenae::one_to_one_immediate, catenae::gain<float, 2>>::value
                           && sizeof(catenae::gain<float, 2>) == sizeof(catenae::gain_design<float>),
                       "gain");
-        static_assert(std::is_base_of<catenae::one_to_one_immediate, catenae::compressor<float, 2>>::value
-                          && sizeof(catenae::compressor<float, 2>) == sizeof(catenae::compressor_design<float>),
-                      "compressor");
+        static_assert(std::is_base_of<catenae::one_to_one_immediate, catenae::mix<float, 2, 2>>::value
+                          && sizeof(catenae::mix<float, 2, 2>) == sizeof(catenae::mix_design<float, 2, 2>),
+                      "mix");
         static_assert(std::is_base_of<catenae::one_to_one, catenae::delay<float, 2, 32>>::value
                           && std::is_empty<catenae::delay<float, 2, 32>>::value
                           && std::is_empty<catenae::sanitize<float, 2>>::value,

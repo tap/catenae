@@ -8,9 +8,8 @@ IMPORT_FROM_FILE: catenae.sgra
 
 [TEXT]
 STATEMENT: >>>
-What the integer log domain of the fixed-point dynamics (``include/catenae/log_domain.h``)
-promises: log2 and exp2 in bits held as Q7.24, and a sample times a gain in Q4.27, in integers
-alone.
+What the integer log domain (``include/catenae/log_domain.h``) promises: log2 and exp2 in bits
+held as Q7.24, and a sample times a gain in Q4.27, in integers alone.
 <<<
 
 [REQUIREMENT]

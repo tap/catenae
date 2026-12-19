@@ -6,8 +6,8 @@ Guidance for Claude Code when working in this repository.
 
 **catenae**: Chainable Audio Transforms for Embedded, Native & Accelerated Environments. A
 C++17 library of audio processing *stages*, the *chain* that composes them, the *junctions*
-that join chains across threads and clocks, and the *mailboxes* that carry a value between
-threads.
+that join chains across threads and clocks, the *mailboxes* that carry a value between
+threads, and the *queues* that carry every item.
 
 `PLAN.md` is the specification. Its milestones (section 10) are done in order, C0a, C0b, C1,
 CF, then C2 to C9. **C0a** (the builds, CI, the warning sets, the scripts and the harness) and
@@ -540,7 +540,7 @@ takes it, with its `sources` (`sources_of<Queues...>`, any queue whose item has 
 to the clock and runs the chain up to each due item's frame, calling the caller's handler between
 the pieces, bit for bit the same calls split by hand; it checks the whole call once at its entry by
 the chain's codes and refuses one longer than the clock's latency with `check::call_above_latency`,
-code 13 (D67's backing took 12 first, so the C ABI's row is the tenth kind); an item whose frame
+code 13 (D67's backing took 12 first); an item whose frame
 has passed is applied where the call stands and counted in `sources::late`; a chain whose
 `input_group` is above 1 does not compile. Its requirements are `requirements/play.sdoc`
 (CAT-PLAY-001 to 008, 008 the Limit at f R behind an integer rate), AOU-010 reworded and AOU-023
@@ -551,6 +551,24 @@ packet at frame 0 of the buffer after its stamp's and none late; and the ratchet
 `bench/icount/midi_play_main.cpp`'s (`midi_play_process_f32`, `midi_play_none_f32`,
 `midi_play_1_f32`, `midi_play_split_1_f32`, `midi_play_16_f32`, `midi_play_split_16_f32`), their
 baselines Bench run 50158465272's, each `play` row's checksum its split's on every key.
+Its fourth part is written too: the harness and the pages. `examples/midi_voice.h` and `.cpp`, a voice
+played from a phrase of 58 MIDI 1.0 bytes, each byte parsed, translated, stamped and pushed as it
+arrives and each callback of 64 frames played by `play`, whose handler opens a ramped `gain` at a Note
+On, sets the pitch's `offset` and writes the frequency and cutoff controls from the packet's frame on
+through two chains: every message lands 64 frames after its last byte. The C ABI has an eleventh kind
+of row, `Q`, a chain played from a MIDI queue (CD's `BK` took the tenth): its state holds the frame
+clock, the queue, the parser's and the translation's states and a late count beside the chain's, its
+`_init` taking the clock's spec, `_feed` and `_push` the producer's, `_process` `play` with a
+`catenae_c_handler` and its user pointer before the controls, `_dropped` and `_late` the counts
+(CAT-CAPI-011, status 13, `CATENAE_C_CALL_ABOVE_LATENCY`); its section is `capi/midi_voice.cpp`, and
+the battery plays the phrase through it bit for bit against `play`. The notebook
+`notebooks/midi_voice.ipynb` plays the phrase with a handler in Python and draws it, and the same
+phrase taken at each callback's start, 4 to 64 frames late; the guide's page, A voice from MIDI,
+follows A voice, and Threads and clocks names the queue. The probe set `midi`, the voice played from
+a queue and the producer's side, with `link_gate.MidiImageHasNoSoftwareDouble`, its ceilings Bench run
+50293038462's; and the rest of `midi.md`'s section 8 (the
+charter, the opening line, `PLAN.md` 7.5, 11.2's rule 6, 11.3's table, D61's sentence, CC's row,
+section 13 and `control.md` 4.4).
 **CL**, storage the caller supplies (D67, decided on 2026-12-16), answers T5: a *backing*, storage the
 caller supplies for one state, which the state views, bound at the chain's reset by
 `backing<Stage>(values)`, and its first user `delay_line<S, Ch, Read>`, a delay whose time and
@@ -657,6 +675,21 @@ section `capi/tape_echo.cpp`, the echo, the chorus and the flanger with their LF
 made from frames, and controlled in each read. The notebook `notebooks/tape_echo.ipynb` measures the repeats
 through the loop, the mix's power, the glide's path and pitch, a moving read and its fold, and the flanger's comb
 against its formula; the guide's page, A tape-loop echo, follows A line the caller owns.
+Its third part is written too: fixed point, by the design's 8.2 and the maintainer's choices of 2026-12-17
+(E25 to E27). In q15, q31 and Q4.27 a spec's fraction counts 2^-32 frames and its feedback and mix are Q1.30,
+its longest time at most 8,388,607 frames, and the designer works in integers alone (the glide's word from w t in
+Q3.61, the count of repeats a bound by bit-by-bit logarithms); a read's products are summed exactly and rounded
+once half up, the repeats rounded toward zero so a line comes to rest, the glide's speed one `int64` at 32 + sigma
+bits, taken to the new scale where a design of another sigma is taken up, the ramps by quotient and remainder,
+the mix five rows in Q0.31 from the generator, and `dc_blocker` one section of the fixed biquad kernel. Its battery is `tests/test_feedback_delay_fixed.cpp` in
+`catenae_tests_feedback_delay`, bit for bit against a model written again from the requirements
+(`tests/feedback_delay_fixed_support.h`), its floor, its rest and its glide against `double` Limits
+(CAT-FEEDBACK-DELAY-025 to 035, CAT-DC-BLOCKER-006 and 007, CAT-FEEDBACK-DELAY-TABLES-002); the model the
+choices were measured on is `docs/sketches/feedback_delay_fixed/model.py`, throwaway evidence. Its ratchet rows
+are `feedback_delay_*_q31`, `_q15` and `callmax_design_feedback_delay_q31`, and its probe set
+`feedback_delay_fixed` with `link_gate.FeedbackDelayFixedImageHasNoSoftwareDouble`, their baselines
+Bench run 50288154457's and the probe's ceilings, recorded again with the speed's rescale where a design is
+taken up, Bench run 50335598205's.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design
@@ -684,7 +717,8 @@ beside the float ones); the C ABI's q31 rows, the notebook's section, the harnes
 (`agc_q31`, `callmax_design_q31_agc`, the probe set `agc_fixed` and
 `link_gate.AgcFixedImageHasNoSoftwareDouble`, Bench run 47747251111's) and the guide's pages. The
 leveler is done; its design and its models stand at `e35c621` (`docs/designs/agc.md`,
-`docs/sketches/agc/`), where its audits in `docs/audits/` find them.
+`docs/sketches/agc/`), where its audits in `docs/audits/` find them. By D66 it left the library with
+the dynamics on 2026-12-18 (CB's eighth part, below); `fdbd0bb` is the last commit of `main` that holds it.
 **CM**, FFT lengths beyond powers of two (D60, accepted 2026-12-08), is done, before C9 (the maintainer's choice), in two pull requests, 62 and 64: STFT segments of 480 and 960 frames, 10 and 20 ms at 48 kHz, and
 160 and 320, the same at 16 kHz, the own floating engines taking N = 2^k f with f one of 1, 3, 5 and
 15, a multiple of 8, beside the powers of two, whose bits do not move, in place and with no scratch,
@@ -920,8 +954,8 @@ CAT-STAGE-024, with the compile-fail case `held_const_stage`); and `ieee_fields`
 `sanitize.h`. A value converted was public already (`convert<From, To, Ch>::value`), and `agc` and
 `detect` call it. `catenae/stage.h` brings `shift.h` and `ieee_fields.h`. No bit of any output
 moved. Earlier text in this file, `PLAN.md` and `docs/` keeps the old homes (`detail/shift.h`,
-`detail/log_domain.h`, `detail::check_audit`); new text uses these. Until the stages leave, which
-is last, they are still built and tested here. Its plan is `docs/design/breakout.md`, over two
+`detail/log_domain.h`, `detail::check_audit`); new text uses these. The stages left in its eighth
+part, below, and the text above that describes them is the record of what was built here. Its plan is `docs/design/breakout.md`, over two
 spikes (`docs/sketches/breakout/`, throwaway evidence: the dynamics lifted out with no name of `detail`, and carried whole into `catedyn::`
 with their batteries passing). It was audited the same day
 (`docs/audits/2026-12-16-breakout-plan.md`, 17 major findings among 46; the lead's checks are
@@ -1029,6 +1063,21 @@ of each tree its `workshop.toml` cites beside its own and its links read against
 project proves them: its probe set `trim`, measured by its own `workshop.toml` on the Cortex-M legs
 (`outside.ProbesAreMeasured`, `outside.ProbeHasNoSoftwareDouble`), and its shared target `outside_c` under the
 prefix `outside_c_`, run from C11 and through the bridge (`outside.ItsCAbiRunsFromC`, `outside.ItsCAbiRunsFromPython`).
+Its eighth part is written too: the removal. `compressor`, `limiter`, `expander`, `agc` and `detect`, with their
+designs, kernel, designer, batteries, compile-fail cases, requirements, examples, guide pages, notebooks, C ABI
+sections, ratchet rows and probe sets, are gone from catenae (the plan's 3.1); `fdbd0bb` is the last commit of `main`
+that holds them, and catedyn's copy is their source. What stayed and named them is reworded (the plan's 3.3): the
+Fixed point example's codec path is the unpack, the 20 Hz high-pass, a trim of 0.5 in Q4.27 and the pack, in q31 and
+in float, with three corners taken from octaves to frequencies by the log domain's `log2_q7_24` and
+`octaves_to_frequency` in q7_24 (`examples/fixed_point.h`, `.cpp`), the C ABI's row `octaves_q31` beside the path's
+and the notebook measuring both; the ratchet's rows `codec_path_q31` and `codec_path_f32`
+(`bench/icount/codec_path_main.cpp`) count the path; the probe set `dynamics_fixed` is `gain_fixed`, the q31 gain
+and the mid/side mix, with `link_gate.GainFixedImageHasNoSoftwareDouble`; the designers' probes hold no dynamics
+(the two rows' baselines and the three sets' ceilings Bench run 50377860390's);
+the tests, requirements and contract pages that took a dynamics stage as an example take one that stays (a fixture
+`weighted` in `test_designs.cpp` for a design that holds a stage), and AOU-016 is withdrawn, its number not used
+again. The traits' private header of member detection is `detail/detector.h`. D66's amended rows say what happened. What the names still match is listed, each with its reason, in
+`docs/design/breakout_names.md` (the plan's rule 7), with the search that finds nothing else.
 **CN**, Getting started (D70, the maintainer's choices of 2026-12-17 over the spike
 `docs/sketches/getting-started/`, its findings G1 to G11), is under way: a fourth document beside
 the guide, five pages of at most 600 words each that take a newcomer from nothing to a sound
@@ -1074,17 +1123,17 @@ control's q31. The header is the umbrella's and not `catenae/stage.h`'s. Its req
 `catenae_tests_surface`, with three compile-fail cases (`frequency_*`), and the glossary has the
 two units' row. The examples and the guide keep the quotients they have; the first code that
 calls the helpers is Getting started's.
-Its third part is written too: a spec's defaults and a status in words (G5). Nineteen specs'
+Its third part is written too: a spec's defaults and a status in words (G5). Fifteen specs'
 members have defaults in their headers, as `async_servo_spec`'s had: `Spec{}` is made by its
 designer in every format the stage has and is what its name says, a frequency, a time or a rate
 among its values a conventional one at 48 kHz (1 kHz as 1/48 of a cycle per sample, 10 ms as 480
 frames; the maintainer's choice of 2026-12-18), each spec's comment saying what it is, and a
 member whose zero means none (a ramp, a fade, a glide, a hold, a knee, a gain in dB) still zero
-(CAT-STAGE-027, pinned by `tests/test_designs.cpp`; the dynamics' three in
-CAT-DYNAMICS-DESIGN-005 and `tests/test_dynamics_design.cpp`, which leave with them).
-The maintainer read the values on 2026-12-18 and changed two: the echo's repeats are at 0.8, and
-`agc_spec{}` is a microphone's leveler (CAT-AGC-DESIGN-009), where his choice of 2026-12-06 had
-left it the stage that does nothing; a spec of zeros is written by position.
+(CAT-STAGE-027, pinned by `tests/test_designs.cpp`). The maintainer read the values on
+2026-12-18 and set the echo's repeats at 0.8, in Q1.30 the nearest word. The dynamics left for
+catedyn before this landed, so their four specs' defaults are catedyn's to take: the three the
+change had written, and `agc_spec{}` as a microphone's leveler, the maintainer's choice the same
+day in place of the stage that does nothing (`PLAN.md` section 13 has the values).
 `svf_control_range`'s zero stays the spec's own corner. `status_words(status)` (`expected.h`,
 CAT-EXPECTED-007) is a status's name and what it means, a string constant for a program to print,
 "not a status" for a byte that is no code's. A new spec gets defaults by the same rule, and a
@@ -1110,7 +1159,11 @@ for other back ends, by `catenae_add_link_core`; the controlled filter's tangent
 `EMULATED_TIMEOUT`, `TEST_PREFIX` and `NOT_ON_SITE`, which `tests/consumer/` uses and checks. Three tools were mended with them: the trace refuses a
 test defined twice, the ceilings' bound of the runtime's routines charges a branch into another
 routine's body to that routine and counts `sb` and `sl` as core registers, and the site runs its
-images four at a time (`CATENAE_SITE_JOBS`).
+images four at a time (`CATENAE_SITE_JOBS`). Then the C ABI took a twelfth kind of row, `E`, an
+entry's event sent to its state between calls (CAT-CAPI-012, `send()` in the bridge), which the
+cancellers' feedback notebook drives as a host does; catenae's own manifest has none, and the
+consumer's project's `delayed` pins it from C, from Python and against its chain
+(`tests/consumer/tests/test_capi.cpp`). Every manifest's sections take one more argument, `E`, after the MIDI queue's `Q`.
 
 ## How to work here
 

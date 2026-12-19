@@ -115,7 +115,7 @@ ahead has delayed: `latency_before<T>()` is the latency of the stages ahead of `
 | a chain, `with_chunk<N>(...)`, `named` | carried |
 | `steady` | carried to a stage ahead of its segmented stage (@reqref{CAT-STEADY-006}); at or after it, refused by the rule |
 | `oversample`, an STFT region | refused by the rule (@reqref{CAT-OVERSAMPLE-004}) |
-| `parallel`, `planar_section`, `agc`'s weighting, `feeding`, `fed_by` | refused, each with its own message (@reqref{CAT-CONTROL-008}) |
+| `parallel`, `planar_section`, `feeding`, `fed_by` | refused, each with its own message (@reqref{CAT-CONTROL-008}) |
 | `emit` | holds a generator and not a stage: a generator's controls are its own, its `run` passing their views to `generate` and its `run_held` calling `generate_held` (@reqref{CAT-EMIT-004}) |
 | `overlay` | the same, each chunk of its workspace given its part of every control (@reqref{CAT-OVERLAY-004}) |
 
@@ -147,8 +147,8 @@ rule, and the chain does not delay it: a latency ahead is the caller's to match,
 A flush has no input and so no key: it runs a keyed stage by `run_held`, its key silence, and
 keeps no zeros of its own (@reqref{CAT-CONTROL-015}). A caller who wants the key's last frames
 read gives them by `process`. The holders of the table above carry or refuse a key as they do a
-control, each that refuses with a message of its own ("catenae: parallel<> carries no key"); a
-detector's filter refuses one too, and a generator that declares `key_port` does not compile:
+control, each that refuses with a message of its own ("catenae: parallel<> carries no key"), and
+a generator that declares `key_port` does not compile:
 what drives it from a signal is a control (@reqref{CAT-CONTROL-016}).
 
 ## Events
@@ -163,7 +163,7 @@ channel_strip.stage<envelope>().trigger(channel_strip.stage_state<envelope>(memo
 ```
 
 A stage inside a holder is reached through each holder in turn, by `inner()`, `arm<0>()`,
-`mono()`, `generator()` or `weighting()` and the holder's part of the state
+`mono()` or `generator()` and the holder's part of the state
 (@reqref{CAT-CONTROL-010}). Applied after frame k, the call split there, an event gives the same
 bits however the frames either side are divided into calls (@reqref{CAT-STAGE-023}), so a host
 that wants one at frame k splits its call at k. It acts at frame k of the chain's input where

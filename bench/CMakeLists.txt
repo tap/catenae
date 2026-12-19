@@ -276,32 +276,17 @@ foreach(_kind IN ITEMS overdrive:0 up2_f32:1 down2_f32:2 up2_q15:3 down2_q15:4 u
     target_include_directories(catenae_icount_${_kname} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
 endforeach()
 
-# The dynamics family (C3): each stage of examples/dynamics_tables.h alone and the strip, in
-# float; the de-esser in float and q31 (D65's detector); the keyed stages, a compressor keyed by one
-# channel and by two, an expander keyed and not, in float, q31 and q15, and the strip with its
-# compressor keyed; and what one dynamics from_spec() costs, the worst single call (QEMU keys only).
-foreach(_kind IN ITEMS compressor_f32:0 expander_f32:1 limiter_f32:2 dynamics:3 dynamics_q31:4 deesser_f32:5
-                       deesser_q31:6 compressor_key1_f32:7 compressor_key2_f32:8 expander_key1_f32:9
-                       compressor_key1_q31:10 compressor_key2_q31:11 expander_q31:12 expander_key1_q31:13
-                       compressor_key1_q15:14 dynamics_keyed:15)
+# C6's: gain and mix in q31, each ramping when it changes.
+catenae_add_icount(gain_mix_q31 icount/gain_mix_main.cpp)
+# The guide's Fixed point: its codec path, a 20 Hz high-pass and a gain between 24-bit words, in q31
+# and in float.
+foreach(_kind IN ITEMS codec_path_q31:0 codec_path_f32:1)
     string(REPLACE ":" ";" _parts "${_kind}")
     list(GET _parts 0 _kname)
     list(GET _parts 1 _kid)
-    catenae_add_icount(${_kname} icount/dynamics_main.cpp DEFINITIONS CATENAE_DYNAMICS_KIND=${_kid})
+    catenae_add_icount(${_kname} icount/codec_path_main.cpp DEFINITIONS CATENAE_CODEC_PATH_KIND=${_kid})
     target_include_directories(catenae_icount_${_kname} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
 endforeach()
-foreach(_design IN ITEMS compressor:0 limiter:1 expander:2)
-    string(REPLACE ":" ";" _parts "${_design}")
-    list(GET _parts 0 _dname)
-    list(GET _parts 1 _did)
-    catenae_add_icount(callmax_design_${_dname} icount/dynamics_design_main.cpp
-                       DEFINITIONS CATENAE_DYNAMICS_DESIGN=${_did})
-    # C6's: the same designs in q31, converted to the fixed-point numbers.
-    catenae_add_icount(callmax_design_q31_${_dname} icount/dynamics_design_main.cpp
-                       DEFINITIONS CATENAE_DYNAMICS_DESIGN=${_did} CATENAE_DYNAMICS_T=catenae::q31)
-endforeach()
-# C6's: gain and mix in q31, each ramping when it changes.
-catenae_add_icount(gain_mix_q31 icount/gain_mix_main.cpp)
 # The generators (D55): a tone, white noise and pink noise at the head of a chain, and
 # examples/test_signals.h's pilot under a programme, in float; and what the pink noise's from_spec()
 # costs, the worst single call (guide: Test signals).
@@ -393,20 +378,6 @@ foreach(_kind IN LISTS _catenae_oscillator_kinds)
     target_link_libraries(catenae_icount_${_kname} PRIVATE catenae::trap_handler)
 endforeach()
 
-# The leveler (D59): agc<float, 2> unweighted and K-weighted, at examples/leveling_tables.h's
-# programme, agc<q31, 1> at its microphone's, a stereo leveler keyed by a mono key in float and
-# q31; and what its from_spec() costs, the worst single call, in float and in q31 (QEMU keys only).
-foreach(_kind IN ITEMS agc_f32:0 agc_k_f32:1 agc_q31:2 agc_key1_f32:3 agc_key1_q31:4)
-    string(REPLACE ":" ";" _parts "${_kind}")
-    list(GET _parts 0 _kname)
-    list(GET _parts 1 _kid)
-    catenae_add_icount(${_kname} icount/agc_main.cpp DEFINITIONS CATENAE_AGC_KIND=${_kid})
-    target_include_directories(catenae_icount_${_kname} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
-endforeach()
-catenae_add_icount(callmax_design_agc icount/dynamics_design_main.cpp DEFINITIONS CATENAE_DYNAMICS_DESIGN=3)
-catenae_add_icount(callmax_design_q31_agc icount/dynamics_design_main.cpp
-                   DEFINITIONS CATENAE_DYNAMICS_DESIGN=3 CATENAE_DYNAMICS_T=catenae::q31)
-
 # The delay line (CL): each read at rest and in a fade, stereo float, Hermite's in three reads, and
 # Hermite's in q31 and q15, its line a backing, whose length the reset checks, so each links the
 # handler; and what its designer's from_spec() costs in float and in q31 (QEMU keys only).
@@ -424,10 +395,14 @@ endforeach()
 
 # The feedback delay (CD): each read at rest, a glide, a ramp and the time a control, stereo float
 # over the DC blocker, and Hermite's with svf's low-pass in the loop at a chunk of 8, its line a
-# backing, so each links the handler; and the worst call of its designer (QEMU keys only).
+# backing, so each links the handler; the worst call of its designer (QEMU keys only); and in q31
+# Hermite's at rest, the glide, the ramp, the control and the designer, in q15 Hermite's and the glide.
 foreach(_kind IN ITEMS feedback_delay_truncated_f32:0 feedback_delay_linear_f32:1 feedback_delay_hermite_f32:2
                        feedback_delay_glide_f32:3 feedback_delay_ramp_f32:4 feedback_delay_control_f32:5
-                       feedback_delay_svf_f32:6 callmax_design_feedback_delay:7)
+                       feedback_delay_svf_f32:6 callmax_design_feedback_delay:7
+                       feedback_delay_hermite_q31:8 feedback_delay_glide_q31:9 feedback_delay_ramp_q31:10
+                       feedback_delay_control_q31:11 feedback_delay_hermite_q15:12 feedback_delay_glide_q15:13
+                       callmax_design_feedback_delay_q31:14)
     string(REPLACE ":" ";" _parts "${_kind}")
     list(GET _parts 0 _kname)
     list(GET _parts 1 _kid)
@@ -565,15 +540,10 @@ catenae_add_probe(recursive probe/recursive_probe.cpp)
 # C6's: the fixed-point recursion from its tables, the gate's image; and its designers' cost.
 catenae_add_probe(recursive_fixed probe/recursive_fixed_probe.cpp)
 catenae_add_probe(designers_fixed probe/designers_fixed_probe.cpp)
-# C6's: gain, mix and the dynamics in fixed point from their tables, the gate's image.
-catenae_add_probe(dynamics_fixed probe/dynamics_fixed_probe.cpp)
+# C6's: gain and mix in fixed point, the gate's image.
+catenae_add_probe(gain_fixed probe/gain_fixed_probe.cpp)
 catenae_add_probe(fir probe/fir_probe.cpp)
 catenae_add_probe(overdrive probe/overdrive_probe.cpp)
-catenae_add_probe(dynamics probe/dynamics_probe.cpp)
-# The leveler's (D59): the two strips of examples/leveling.h, from tables, the gate's image; and
-# the microphone's strip in q31, its arithmetic Q4.27's, the fixed-point image.
-catenae_add_probe(agc probe/agc_probe.cpp)
-catenae_add_probe(agc_fixed probe/agc_fixed_probe.cpp)
 # The generators' (D55): examples/test_signals.h's source and pilot, the gate's image.
 catenae_add_probe(generators probe/generators_probe.cpp)
 catenae_add_probe(fft_fir probe/fft_fir_probe.cpp)
@@ -612,6 +582,10 @@ catenae_add_probe(oscillator probe/oscillator_probe.cpp)
 # D65's, the key: examples/ring_modulator.h's chains, the key delayed and the input band-limited
 # and multiplied by it, a stage of the reader's own, in float, its low-pass the example's table.
 catenae_add_probe(key probe/key_probe.cpp)
+# D69's: examples/midi_voice.h's voice played from a queue by `play`, its handler setting the level
+# and the pitch and writing the controls, and the producer's byte parsed, translated, stamped and
+# pushed, in float, every design a constant.
+catenae_add_probe(midi probe/midi_probe.cpp)
 # D67's: a stereo Hermite delay line, its line a backing in static storage, its design made at run
 # time in float and faded to. Its reset checks the backing's length at the boundary, so it links the
 # handler.
@@ -621,7 +595,11 @@ target_link_libraries(catenae_stack_delay_line PRIVATE catenae::trap_handler)
 catenae_add_probe(feedback_delay probe/feedback_delay_probe.cpp)
 target_link_libraries(catenae_probe_feedback_delay PRIVATE catenae::trap_handler)
 target_link_libraries(catenae_stack_feedback_delay PRIVATE catenae::trap_handler)
-foreach(_probe IN ITEMS rational iir bridge iir_thirdband svf_float_designer svf svf_control key)
+# D68's in fixed point: the same in q31, its design made at run time in integers.
+catenae_add_probe(feedback_delay_fixed probe/feedback_delay_fixed_probe.cpp)
+target_link_libraries(catenae_probe_feedback_delay_fixed PRIVATE catenae::trap_handler)
+target_link_libraries(catenae_stack_feedback_delay_fixed PRIVATE catenae::trap_handler)
+foreach(_probe IN ITEMS rational iir bridge iir_thirdband svf_float_designer svf svf_control key midi)
     target_include_directories(catenae_probe_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
     target_include_directories(catenae_stack_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
     target_link_libraries(catenae_probe_${_probe} PRIVATE catenae::trap_handler) # as the workloads above
@@ -630,11 +608,9 @@ endforeach()
 foreach(_probe IN ITEMS catenae_probe_strip catenae_stack_strip catenae_probe_recursive catenae_stack_recursive
                         catenae_probe_recursive_fixed catenae_stack_recursive_fixed
                         catenae_probe_fir catenae_stack_fir catenae_probe_overdrive catenae_stack_overdrive
-                        catenae_probe_dynamics catenae_stack_dynamics catenae_probe_dynamics_fixed
-                        catenae_stack_dynamics_fixed catenae_probe_fft_fir catenae_stack_fft_fir
+                        catenae_probe_fft_fir catenae_stack_fft_fir
                         catenae_probe_designers catenae_stack_designers catenae_probe_meters catenae_stack_meters
                         catenae_probe_loudness catenae_stack_loudness catenae_probe_denoise catenae_stack_denoise
-                        catenae_probe_agc catenae_stack_agc catenae_probe_agc_fixed catenae_stack_agc_fixed
                         catenae_probe_generators catenae_stack_generators
                         catenae_probe_designers_fixed catenae_stack_designers_fixed)
     target_include_directories(${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
@@ -686,21 +662,12 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
     add_test(NAME link_gate.OverdriveImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_overdrive>)
-    add_test(NAME link_gate.DynamicsImageHasNoSoftwareDouble
-             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
-                     $<TARGET_FILE:catenae_probe_dynamics>)
-    add_test(NAME link_gate.AgcImageHasNoSoftwareDouble
-             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
-                     $<TARGET_FILE:catenae_probe_agc>)
-    add_test(NAME link_gate.AgcFixedImageHasNoSoftwareDouble
-             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
-                     $<TARGET_FILE:catenae_probe_agc_fixed>)
     add_test(NAME link_gate.GeneratorsImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_generators>)
-    add_test(NAME link_gate.DynamicsFixedImageHasNoSoftwareDouble
+    add_test(NAME link_gate.GainFixedImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
-                     $<TARGET_FILE:catenae_probe_dynamics_fixed>)
+                     $<TARGET_FILE:catenae_probe_gain_fixed>)
     add_test(NAME link_gate.FftFirImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_fft_fir>)
@@ -743,12 +710,18 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
     add_test(NAME link_gate.KeyImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_key>)
+    add_test(NAME link_gate.MidiImageHasNoSoftwareDouble
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
+                     $<TARGET_FILE:catenae_probe_midi>)
     add_test(NAME link_gate.DelayLineImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_delay_line>)
     add_test(NAME link_gate.FeedbackDelayImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_feedback_delay>)
+    add_test(NAME link_gate.FeedbackDelayFixedImageHasNoSoftwareDouble
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
+                     $<TARGET_FILE:catenae_probe_feedback_delay_fixed>)
     # CAT-OSCILLATOR-017: a float voice whose designs are constants links no software double; an
     # oscillator whose design is made at run time links what realises its frequency, where double
     # is software.

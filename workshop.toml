@@ -34,7 +34,8 @@ record = "bench/ceilings.json"
 readme = "bench/README.md"
 # The probe sets that call a compiled library (the rest are header templates alone): their core
 # figures must not be empty.
-calls_core = ["version", "c2", "fft", "fft_set", "fft_fixed", "designers_fixed", "designers", "denoise", "async", "svf_float_designer", "feedback_delay"]
+calls_core = ["version", "c2", "fft", "fft_set", "fft_fixed", "designers_fixed", "designers", "denoise", "async", "svf_float_designer", "feedback_delay",
+              "feedback_delay_fixed", "midi"]
 
 # The probe sets whose start-up may have no static stack bound, and why. Any other fails.
 [ceilings.unbounded_startup]
@@ -53,14 +54,11 @@ fft_set = ["forward", "inverse"]
 fft_fixed = ["forward_q31", "inverse_q31", "forward_q15", "make_q31"]
 recursive = ["reset", "process"]
 recursive_fixed = ["reset", "process_q31", "process_q15", "ppm_q31", "loudness_q31"]
-designers_fixed = ["cookbook_q31", "butterworth_16_q31", "k_weighting_q31", "ppm_q31", "compressor_q31", "limiter_q31", "expander_q31", "agc_q31"]
-dynamics_fixed = ["reset", "process_q31", "gain_q31", "mix_q31"]
+designers_fixed = ["cookbook_q31", "butterworth_16_q31", "k_weighting_q31", "ppm_q31"]
+gain_fixed = ["reset", "gain_q31", "mix_q31"]
 fir = ["reset", "process"]
 overdrive = ["reset", "process"]
-designers = ["cookbook", "butterworth_2", "butterworth_4", "butterworth_8", "butterworth_16", "fir_63", "fir_q15_255", "fir_1023", "compressor", "limiter", "expander", "fft_fir_255", "ppm", "k_weighting", "svf", "svf_double", "agc", "pink_noise"]
-dynamics = ["reset", "process"]
-agc = ["reset", "microphone", "programme"]
-agc_fixed = ["reset", "microphone_q31"]
+designers = ["cookbook", "butterworth_2", "butterworth_4", "butterworth_8", "butterworth_16", "fir_63", "fir_q15_255", "fir_1023", "fft_fir_255", "ppm", "k_weighting", "svf", "svf_double", "pink_noise"]
 generators = ["reset", "source", "pilot"]
 fft_fir = ["reset", "process"]
 meters = ["reset", "process"]
@@ -77,5 +75,7 @@ octaves = ["reset", "process"]
 svf_control = ["reset", "process"]
 oscillator = ["reset", "voice", "free"]
 key = ["reset", "process"]
+midi = ["reset", "receive", "process"]
 delay_line = ["reset", "make", "process"]
 feedback_delay = ["reset", "make", "process"]
+feedback_delay_fixed = ["reset", "make", "process"]

@@ -51,7 +51,7 @@ is in the guide today. Each one shows a constraint:
 - **Measuring.** A cost that is not measured is not known.
 - **Writing a stage.** The contract a stage keeps, and the tests that hold it to it.
 
-The contents list other pages between these. Each takes one subject, such as dynamics,
+The contents list other pages between these. Each takes one subject, such as filters,
 meters or the converters.
 
 ## Every listing is compiled

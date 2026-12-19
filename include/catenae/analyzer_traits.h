@@ -28,7 +28,7 @@
 #include <type_traits>
 #include <utility>
 
-#include "catenae/detail/detect.h"
+#include "catenae/detail/detector.h"
 #include "catenae/namespace.h"
 #include "catenae/port.h"
 #include "catenae/stage_traits.h"

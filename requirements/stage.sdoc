@@ -185,8 +185,8 @@ A stage, a generator or an analyzer has parameters that can change, or a stage h
 or an analyzer that has: an ``emit``, an ``overlay``, a ``tap``.
 <<<
 THEN: >>>
-It names a ``design_type``, is constructible from one (together with the stage it holds, where it
-holds one: an ``agc`` and its weighting), returns it from ``design()`` and takes it in
+It names a ``design_type``, is constructible from one (together with the stage it holds by
+value, where it holds one, and from no less), returns it from ``design()`` and takes it in
 ``set_design()``, both ``noexcept``.
 <<<
 RATIONALE: So one piece of generic code changes a parameter of any of them.
@@ -328,7 +328,7 @@ as ``decltype`` gives of a constant, the holder does not compile, with the one m
 RATIONALE: >>>
 The traits read a const type as the type, so a holder written with one would otherwise compile
 and hold a member it cannot assign. It is public so that a stage outside the library that holds
-another, a detector and its filter, refuses the const type as the library's holders do.
+another refuses the const type as the library's holders do.
 <<<
 
 [REQUIREMENT]

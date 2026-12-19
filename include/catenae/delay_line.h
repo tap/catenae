@@ -253,6 +253,49 @@ namespace detail {
         return r;
     }
 
+
+    /// A Q1.30 weight's size.
+    constexpr std::int64_t delay_weight_size(std::int32_t w) noexcept {
+        return w < 0 ? -std::int64_t{w} : std::int64_t{w};
+    }
+
+
+    /// The weights of a read at `frames` whole frames and `q` / 2^32 in q15, q31 or Q4.27, in Q1.30
+    /// from 64-bit integers: f^2 and f^3 in Q0.32 each rounded half up, each weight's double in 2^-32
+    /// rounded once half up, and the largest (the first of equals) taking what the others leave of
+    /// 1, so they sum to 1 exactly. A feedback delay reads by them too.
+    template <typename S, delay_read Read>
+    constexpr delay_line_read<S, Read> delay_fixed_weights(std::uint32_t frames, std::uint32_t q) noexcept {
+        delay_line_read<S, Read> r{frames, q, {}};
+        if constexpr (Read == delay_read::truncated) {
+            r.weights[0] = std::int32_t{0x40000000}; // 1 in Q1.30
+        }
+        else if constexpr (Read == delay_read::linear) {
+            const std::uint32_t w0 = static_cast<std::uint32_t>((std::uint64_t{q} + 2u) >> 2u);
+            r.weights[0]           = narrow<std::int32_t>(w0);                             // x[n-d-1]
+            r.weights[1]           = narrow<std::int32_t>((std::uint32_t{1} << 30u) - w0); // x[n-d]
+        }
+        else {
+            const std::uint64_t one = std::uint64_t{1} << 32u;
+            const auto          f1  = narrow<std::int64_t>(std::uint64_t{q});
+            const auto          f2  = narrow<std::int64_t>(((std::uint64_t{q} * q) + (one >> 1u)) >> 32u);
+            const auto          f3  = narrow<std::int64_t>(((static_cast<std::uint64_t>(f2) * q) + (one >> 1u)) >> 32u);
+            const std::int64_t  two[4] = {-f2 + f3, f1 + (4 * f2) - (3 * f3),
+                                          narrow<std::int64_t>(2u * one) - (5 * f2) + (3 * f3), -f1 + (2 * f2) - f3};
+            std::int64_t        sum    = 0;
+            std::size_t         most   = 0;
+            for (std::size_t j = 0; j < 4u; ++j) {
+                r.weights[j] = narrow<std::int32_t>(shift_right<std::int64_t>(two[j] + 4, 3));
+                sum += r.weights[j];
+                if (delay_weight_size(r.weights[j]) > delay_weight_size(r.weights[most])) {
+                    most = j;
+                }
+            }
+            r.weights[most] = narrow<std::int32_t>(r.weights[most] + (std::int64_t{0x40000000} - sum));
+        }
+        return r;
+    }
+
 } // namespace detail
 
 
@@ -384,42 +427,9 @@ class delay_line_design {
         return detail::delay_float_weights<S, Read>(frames, f);
     }
 
-    /// The same weights in Q1.30 from `q` / 2^32 in 64-bit integers: f^2 and f^3 in Q0.32 each
-    /// rounded half up, each weight's double in 2^-32 rounded once half up, and the largest (the
-    /// first of equals) taking what the others leave of 1, so they sum to 1 exactly.
+    /// The same weights in Q1.30 from `q` / 2^32: `detail::delay_fixed_weights`.
     static constexpr read_type fixed_weights_of(std::uint32_t frames, std::uint32_t q) noexcept {
-        read_type r{frames, q, {}};
-        if constexpr (Read == delay_read::truncated) {
-            r.weights[0] = std::int32_t{0x40000000}; // 1 in Q1.30
-        }
-        else if constexpr (Read == delay_read::linear) {
-            const std::uint32_t w0 = static_cast<std::uint32_t>((std::uint64_t{q} + 2u) >> 2u);
-            r.weights[0]           = narrow<std::int32_t>(w0);                             // x[n-d-1]
-            r.weights[1]           = narrow<std::int32_t>((std::uint32_t{1} << 30u) - w0); // x[n-d]
-        }
-        else {
-            const std::uint64_t one = std::uint64_t{1} << 32u;
-            const auto          f1  = narrow<std::int64_t>(std::uint64_t{q});
-            const auto          f2  = narrow<std::int64_t>(((std::uint64_t{q} * q) + (one >> 1u)) >> 32u);
-            const auto          f3  = narrow<std::int64_t>(((static_cast<std::uint64_t>(f2) * q) + (one >> 1u)) >> 32u);
-            const std::int64_t  two[4] = {-f2 + f3, f1 + (4 * f2) - (3 * f3),
-                                          narrow<std::int64_t>(2u * one) - (5 * f2) + (3 * f3), -f1 + (2 * f2) - f3};
-            std::int64_t        sum    = 0;
-            std::size_t         most   = 0;
-            for (std::size_t j = 0; j < 4u; ++j) {
-                r.weights[j] = narrow<std::int32_t>(shift_right<std::int64_t>(two[j] + 4, 3));
-                sum += r.weights[j];
-                if (magnitude(r.weights[j]) > magnitude(r.weights[most])) {
-                    most = j;
-                }
-            }
-            r.weights[most] = narrow<std::int32_t>(r.weights[most] + (std::int64_t{0x40000000} - sum));
-        }
-        return r;
-    }
-
-    static constexpr std::int64_t magnitude(std::int32_t w) noexcept {
-        return w < 0 ? -std::int64_t{w} : std::int64_t{w};
+        return detail::delay_fixed_weights<S, Read>(frames, q);
     }
 
     /// The group delay at each stated point is Re(sum m w e^(-i w m) / sum w e^(-i w m)), m the

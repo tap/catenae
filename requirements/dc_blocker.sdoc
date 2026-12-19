@@ -76,3 +76,39 @@ RATIONALE: >>>
 R y1 rounds to y1 once y1 is a few subnormal steps: the recursion has a fixed point there. Under the
 host's flush-to-zero (AOU-008) the state is zero.
 <<<
+
+[REQUIREMENT]
+UID: CAT-DC-BLOCKER-006
+TITLE: Its recursion in fixed point
+KIND: Promise
+WHEN: ``dc_blocker<S, Ch>``, ``S`` ``q15``, ``q31`` or ``q4_27``, runs over any input, in place or not.
+THEN: >>>
+Each frame of each channel is one section of the fixed biquad kernel, its words in Q2.30: b0 =
+1073204953, b1 = -b0 and a1's negation 1072668082, R and (1 + R)/2 each rounded once. The input is
+taken to the kernel's joint, b0 v + b1 v1 + R y1 summed exactly and rounded toward zero, and the
+output rounded half up and saturated to the format; at rest the state is zero. It meets the stage
+contract.
+<<<
+RATIONALE: >>>
+The kernel the library's recursive filters run in fixed point, so the blocker adds no arithmetic of
+its own; its words are the float stage's R and (1 + R)/2 at Q2.30, the format the kernel's
+coefficients take.
+<<<
+
+[REQUIREMENT]
+UID: CAT-DC-BLOCKER-007
+TITLE: A step in fixed point
+KIND: Limit
+WHEN: A step to full scale for 2,000 frames and back to 0, in each fixed format, against ``double`` at R.
+THEN: >>>
+Its output differs from ``double``'s by up to 0.531 of ``q15``'s last bit and 131 of ``q31``'s and
+``q4_27``'s, and its output and state are zero 13,618 frames after the step ends in ``q15`` and
+35,094 in ``q31`` and ``q4_27``, past ``tail_frames()`` in the wider words, whose last bit is far
+below the residue.
+<<<
+RATIONALE: >>>
+R and (1 + R)/2 rounded once to Q2.30 move the pole and the gain by under 2^-31; the difference is
+largest where the step's response is, and q31's last bit is 2^-31 of full scale. The state comes to
+rest because the joint is rounded toward zero: R y1 shrinks by at least one step a frame once it is
+small.
+<<<

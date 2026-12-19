@@ -138,6 +138,15 @@ if(NOT CMAKE_CROSSCOMPILING)
     endif()
     add_test(NAME outside.ItsCAbiRunsFromC COMMAND outside_c_consumer)
     set_tests_properties(outside.ItsCAbiRunsFromC PROPERTIES PASS_REGULAR_EXPRESSION "OUTSIDE_C ok=1")
+    # Its entries against its own chains, run beside the shared target, so with a handler of its own.
+    catenae_add_test_image(outside_capi_tests SOURCES tests/test_capi.cpp OWN_HANDLER)
+    target_link_libraries(outside_capi_tests PRIVATE outside_c outside catenae::trap_handler)
+    target_compile_definitions(outside_capi_tests PRIVATE CATENAE_C_USING_SHARED)
+    if(WIN32)
+        # Its tests find the DLL beside them: discovery runs them at build time.
+        add_custom_command(TARGET outside_capi_tests PRE_LINK COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+                           "$<TARGET_FILE:outside_c>" "$<TARGET_FILE_DIR:outside_capi_tests>")
+    endif()
     # And through catenae's notebook bridge, where a Python with numpy is found and the target is
     # not built with a sanitizer, whose runtime a Python does not load first.
     find_package(Python3 COMPONENTS Interpreter)

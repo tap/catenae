@@ -13,7 +13,6 @@
 
 #include <gtest/gtest.h>
 
-#include "catenae/agc.h"
 #include "catenae/chain.h"
 #include "catenae/emit.h"
 #include "catenae/gain.h"
@@ -165,17 +164,6 @@ namespace {
             strip.stage<overlay_t>().generator().jump(strip.stage_state<overlay_t>(m->state));
             EXPECT_EQ(strip.stage_state<emit_t>(m->state).next, 100.0f) << "inside emit: its state is the generator's";
             EXPECT_EQ(strip.stage_state<overlay_t>(m->state).next, 100.0f) << "inside overlay";
-        }
-        {
-            using agc_t     = catenae::agc<float, 2, env>;
-            const auto made = agc_t::from_spec(catenae::agc_spec{0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0}, env{});
-            ASSERT_TRUE(made.has_value());
-            const auto strip = catenae::chain(*made);
-            auto       m     = std::make_unique<catenae::memory_of<decltype(strip)>>();
-            strip.reset(m->state);
-            auto& agc_state = strip.stage_state<agc_t>(m->state);
-            strip.stage<agc_t>().weighting().trigger(agc_state.weighting);
-            EXPECT_EQ(agc_state.weighting.level, 1.0f) << "agc's weighting";
         }
     }
 

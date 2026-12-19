@@ -56,10 +56,11 @@ namespace feedback_delay_support {
                                         catenae::span<value>(out, frames * ch)));
         }
 
-        void run(const value* in, value* out, const value* time, std::size_t frames, std::size_t ch) {
+        void run(const value* in, value* out, const typename Stage::control_type* time, std::size_t frames,
+                 std::size_t ch) {
             static_cast<void>(stage.run(*st, *ws, catenae::span<const value>(in, frames * ch),
                                         catenae::span<value>(out, frames * ch),
-                                        catenae::span<const value>(time, frames)));
+                                        catenae::span<const typename Stage::control_type>(time, frames)));
         }
 
         void run_held(const value* in, value* out, std::size_t frames, std::size_t ch) {

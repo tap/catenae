@@ -47,7 +47,7 @@
 #include <type_traits>
 #include <utility>
 
-#include "catenae/detail/detect.h"
+#include "catenae/detail/detector.h"
 #include "catenae/fwd.h"
 #include "catenae/namespace.h"
 #include "catenae/narrow.h"

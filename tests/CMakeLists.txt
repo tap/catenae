@@ -26,9 +26,6 @@ catenae_add_test_image(catenae_tests
         test_convert_shift.cpp
         test_delay.cpp
         test_dither.cpp
-        test_dynamics.cpp
-        test_dynamics_design.cpp
-        test_dynamics_fixed.cpp
         test_expected.cpp
         test_feeding.cpp
         test_fft.cpp
@@ -317,16 +314,18 @@ target_include_directories(catenae_tests_frequency_shifter PRIVATE support fixtu
 
 
 # The feedback delay (CD): its contract, the DC blocker its loop takes by default, its limits, and
-# TapTools' delay as a model in double. An image of its own, as the delay line's is. Two tests need
-# more than a bare-metal board holds or its emulator runs in time: a glide of 2^24 frames, and a
-# float line past 2^24 frames, 64 MiB.
+# TapTools' delay as a model in double, and its fixed point bit for bit against a model written again
+# from the requirements. An image of its own, as the delay line's is. Three tests need more than a
+# bare-metal board holds or its emulator runs in time: a glide of 2^24 frames, a float line past 2^24
+# frames, 64 MiB, and 150 lines run until they rest.
 catenae_add_test_image(catenae_tests_feedback_delay
     SOURCES
         test_dc_blocker.cpp
         test_feedback_delay.cpp
+        test_feedback_delay_fixed.cpp
         test_feedback_delay_limits.cpp
     MAIN_FILTER
-        "*-*.AGlideOfTwoToThe24FramesEnds:feedback_delay.AFloatControlPastTwoToThe24ReadsInsideItsLine")
+        "*-*.AGlideOfTwoToThe24FramesEnds:feedback_delay.AFloatControlPastTwoToThe24ReadsInsideItsLine:feedback_delay_fixed_limits.TheLineComesToRestAfterItsInputStops")
 target_include_directories(catenae_tests_feedback_delay PRIVATE support fixtures)
 
 
@@ -347,23 +346,6 @@ if(CATENAE_BARE_METAL)
 elseif(CMAKE_CROSSCOMPILING)
     target_compile_definitions(catenae_tests_fft_lengths PRIVATE CATENAE_TEST_MAX_FFT_N=65536)
 endif()
-
-# agc, the leveler: its equations, its design and its limits. An image of its own: catenae_tests
-# passed the M55's 2 MB of code at the audit level by 900 bytes.
-catenae_add_test_image(catenae_tests_agc
-    SOURCES
-        test_agc.cpp
-        test_agc_design.cpp
-        test_agc_fixed.cpp)
-target_include_directories(catenae_tests_agc PRIVATE support fixtures ../examples)
-
-# What a dynamics stage takes its level of (D65's detector): the detect forms in compressor,
-# expander and agc. An image of its own, as the leveler's is.
-catenae_add_test_image(catenae_tests_detect
-    SOURCES
-        test_detect.cpp
-        test_keyed_dynamics.cpp)
-target_include_directories(catenae_tests_detect PRIVATE support fixtures ../examples)
 
 # The recursive converters (C7's third part): the half-bands, their cascades and the guard band
 # filter, their contracts and their references. An image of their own, as the references are.

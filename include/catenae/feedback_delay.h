@@ -1062,12 +1062,11 @@ class feedback_delay : public detail::feedback_delay_base<S, Control> {
 
     /// `p` moved by `size`, down or up, and held to its word: [-2^31, 2^31) frames.
     static CATENAE_ALWAYS_INLINE constexpr std::int64_t moved(std::int64_t p, std::uint64_t size, bool down) noexcept {
-        constexpr std::uint64_t top = std::uint64_t{0x7FFFFFFFFFFFFFFFu};
-        const auto              u   = static_cast<std::uint64_t>(p);
-        if (down) {
-            return size > u + (top + 1u) ? signed_of(top + 1u) : signed_of(u - size);
-        }
-        return size > top - u ? signed_of(top) : signed_of(u + size);
+        constexpr std::uint64_t top  = std::uint64_t{0x7FFFFFFFFFFFFFFFu};
+        const auto              u    = static_cast<std::uint64_t>(p);
+        const std::uint64_t     room = down ? u + (top + 1u) : top - u; // the frames to the word's end
+        const std::uint64_t     by   = size < room ? size : room;
+        return signed_of(down ? u - by : u + by);
     }
 
     /// One step of the glide from its error `e`: the position by the speed, as Q32.32 rounded away

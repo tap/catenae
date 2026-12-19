@@ -628,19 +628,23 @@ class delay_line : public one_to_one {
         }
     }
 
+    /// At rest the read runs on a copy of the line, its next frame written back: through the
+    /// state, Hexagon's clang loads the line's length again after every frame's stores.
     static void rest(state& st, const value_type* in, value_type* out, std::size_t n) noexcept {
-        const read_type r = st.reads[0];
+        const read_type r  = st.reads[0];
+        line_type       ln = st.line;
         for (std::size_t f = 0; f < n; ++f) {
-            const std::uint32_t w = st.line.push(in + (f * Ch));
+            const std::uint32_t w = ln.push(in + (f * Ch));
             for (std::size_t c = 0; c < Ch; ++c) {
                 if constexpr (k_fixed && k_taps == 1u) {
-                    out[(f * Ch) + c] = st.line.read(r, w, c); // a copy
+                    out[(f * Ch) + c] = ln.read(r, w, c); // a copy
                 }
                 else {
-                    out[(f * Ch) + c] = line_type::rounded(st.line.sum(r, w, c));
+                    out[(f * Ch) + c] = line_type::rounded(ln.sum(r, w, c));
                 }
             }
         }
+        st.line.write = ln.write;
     }
 
     /// Two reads: `a + g (b - a)`, `g = k (1/L)`, and `b` itself on the fade's last frame.

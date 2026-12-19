@@ -715,8 +715,11 @@ project has a second stage, `outside::scrub`, which reads back through its own f
 not. GCC 13 warned of an array bound at `-O3` in that stage, where it sees the backing's size, in
 the read's branch around the line's end, so that branch steps by a less-than where the sketch's
 compared for equality, no bit moving. Two loops in its place had silenced it too, and cost the
-host 22 % on `feedback_delay_control_f32`. Its rows and ceilings come from its first Bench
-run (the design's section 9, item 14).
+host 22 % on `feedback_delay_control_f32`. Through its state Hexagon's clang loaded the line's
+length again after every frame's stores, and `delay_line_truncated_f32` rose 5.79 % (Bench run
+50464406597), the design's section 11 stop; so `delay_line` at rest reads through a copy of its
+line, as the card allows, its next frame written back, no bit moving. Its rows and ceilings come
+from its Bench run (the design's section 9, item 14).
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design

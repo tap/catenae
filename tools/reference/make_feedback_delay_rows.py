@@ -21,7 +21,8 @@ in fixed counts, so nothing a host's libm or long double rounds enters the coeff
 is rounded once to the nearest float or double: the rows are the same text on any host, and
 --check compares them as text.
 
-r has three coefficients for `float` and seven for `double` (docs/design/feedback_delay.md 6.2).
+r has three coefficients for `float`, seven for `double` (docs/design/feedback_delay.md 6.2) and
+five for q15, q31 and Q4.27, each of those rounded once, half up, to Q0.31 in an int32 (8.2.6).
 Each row's comment is the coefficient at 20 digits before that rounding, and the header states c's
 largest error against the cosine over the points, exact, before the rounding and after it.
 
@@ -45,6 +46,7 @@ POINTS = 4001
 ITERATIONS = 400
 COUNT_F32 = 3
 COUNT_F64 = 7
+COUNT_Q31 = 5
 
 
 def points():
@@ -110,6 +112,11 @@ def float32_text(v):
     raise AssertionError(v)
 
 
+def to_q31(v):
+    """v in Q0.31, rounded once, half up: floor(v 2^31 + 1/2)."""
+    return int(mp.floor(v * 2 ** 31 + mp.mpf(1) / 2))
+
+
 def aligned(values, texts, name):
     """One row a value, its comment the exact coefficient at 20 digits, aligned as clang-format aligns them."""
     width = max(len(t) + 1 for t in texts)
@@ -121,6 +128,10 @@ def render():
     rows = points()
     narrow = fit(COUNT_F32, rows)
     wide = fit(COUNT_F64, rows)
+    fixed = fit(COUNT_Q31, rows)
+    q31 = [to_q31(v) for v in fixed]
+    e5 = largest_error(fixed, rows)
+    e_q31 = largest_error([mp.mpf(v) / 2 ** 31 for v in q31], rows)
     f32 = [to_float32(v) for v in narrow]
     f64 = [float(v) for v in wide]
     e3, e7 = largest_error(narrow, rows), largest_error(wide, rows)
@@ -140,6 +151,8 @@ def render():
         "#ifndef CATENAE_TOOLS_TABLEGEN_FEEDBACK_DELAY_ROWS_H",
         "#define CATENAE_TOOLS_TABLEGEN_FEEDBACK_DELAY_ROWS_H",
         "",
+        "#include <cstdint>",
+        "",
         "namespace catenae_tablegen {",
         "",
         f"    /// r, r[0] first: cos(pi x / 2) ~ (1 - u)(1 + u r(u)), u = x^2, {COUNT_F32} coefficients by Lawson's",
@@ -153,6 +166,13 @@ def render():
         f"    /// within {mp.nstr(e7, 3)} of the cosine before the rounding and {mp.nstr(e_f64, 3)} after it, exactly.",
         f"    inline constexpr double mix_quotient_f64[{COUNT_F64}] = {{",
         *aligned(wide, [repr(v) for v in f64], "r"),
+        "    };",
+        "",
+        f"    /// r, r[0] first, {COUNT_Q31} coefficients made the same way and each rounded once, half up, to Q0.31",
+        f"    /// for q15, q31 and Q4.27. c is within {mp.nstr(e5, 3)} of the cosine before the rounding and",
+        f"    /// {mp.nstr(e_q31, 3)} after it, exactly.",
+        f"    inline constexpr std::int32_t mix_quotient_q31[{COUNT_Q31}] = {{",
+        *aligned(fixed, [str(v) for v in q31], "r"),
         "    };",
         "",
         "} // namespace catenae_tablegen",

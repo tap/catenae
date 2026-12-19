@@ -279,6 +279,7 @@ def build(bld):
         "meters": ["examples/meters.cpp"],
         "overdrive": ["examples/overdrive.cpp"],
         "planar": ["examples/planar.cpp"],
+        "midi_voice": ["examples/midi_voice.cpp"],
         "print_version": ["examples/print_version.cpp"],
         "rate_within_a_family": ["examples/rate_within_a_family.cpp"],
         "ring_modulator": ["examples/ring_modulator.cpp"],

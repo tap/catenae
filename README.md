@@ -7,9 +7,9 @@
 **C**hainable **A**udio **T**ransforms for **E**mbedded, **N**ative & **A**ccelerated **E**nvironments.
 
 A C++17 library of audio processing *stages*, the *chain* that composes them, the
-*junctions* that join chains across threads and clocks, and the *mailboxes* that carry a
-value between threads. No heap, no exceptions, no RTTI; every contract is stated as numbers
-and pinned by a test.
+*junctions* that join chains across threads and clocks, the *mailboxes* that carry a value
+between threads, and the *queues* that carry every item. No heap, no exceptions, no RTTI;
+each contract a number a test pins.
 
 **Status: the chain, its first stages, the first junction and the mailbox.** The builds, CI
 on every target, the measurement harness and the contracts are in place, and a chain of

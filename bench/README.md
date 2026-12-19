@@ -1016,6 +1016,36 @@ Probe `key`: each cell is the recorded figure / its ceiling, in bytes (start-up 
 | `code.process` | 1,336 / 1,408 | 570 / 640 | 574 / 640 | 570 / 640 |  |
 | `code.reset` | 222 / 256 | 222 / 256 | 222 / 256 | 222 / 256 |  |
 
+Probe `midi`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
+
+| figure | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` |
+|---|--:|--:|--:|--:|--:|
+| `image.bss` | 4,280 / 4,416 | 4,280 / 4,416 | 4,280 / 4,416 | 4,280 / 4,416 | 3,548 / 3,712 |
+| `image.data` | 2,596 / 2,688 | 2,596 / 2,688 | 2,596 / 2,688 | 2,596 / 2,688 | 1,228 / 1,280 |
+| `image.rodata` | 212 / 256 | 212 / 256 | 212 / 256 | 212 / 256 | 675 / 704 |
+| `image.text` | 16,216 / 16,704 | 14,424 / 14,912 | 14,244 / 14,720 | 14,356 / 14,848 | 18,112 / 18,688 |
+| `core.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.rodata` | 24 / 64 | 24 / 64 | 24 / 64 | 24 / 64 | 52 / 64 |
+| `core.text` | 1,288 / 1,344 | 1,288 / 1,344 | 1,282 / 1,344 | 1,298 / 1,344 | 1,860 / 1,920 |
+| `unit.bss` | 3,258 / 3,392 | 3,258 / 3,392 | 3,258 / 3,392 | 3,258 / 3,392 | 3,258 / 3,392 |
+| `unit.data` | 1,224 / 1,280 | 1,224 / 1,280 | 1,224 / 1,280 | 1,224 / 1,280 | 1,224 / 1,280 |
+| `unit.rodata` | 100 / 128 | 100 / 128 | 100 / 128 | 100 / 128 | 612 / 640 |
+| `unit.text` | 5,932 / 6,144 | 5,620 / 5,824 | 5,596 / 5,824 | 5,690 / 5,888 | 8,688 / 8,960 |
+| `sizeof.configuration` | 160 / 192 | 160 / 192 | 160 / 192 | 160 / 192 |  |
+| `sizeof.state` | 160 / 192 | 160 / 192 | 160 / 192 | 160 / 192 |  |
+| `startup.functions` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `startup.stack` | 12 / 16 | 12 / 16 | 12 / 16 | 12 / 16 |  |
+| `stack.process.measured` | 368 / 384 | 344 / 360 | 344 / 360 | 336 / 352 |  |
+| `stack.process.static` | 416 / 432 | 392 / 408 | 392 / 408 | 392 / 408 |  |
+| `stack.receive.measured` | 168 / 176 | 168 / 176 | 168 / 176 | 168 / 176 |  |
+| `stack.receive.static` | 216 / 224 | 216 / 224 | 216 / 224 | 216 / 224 |  |
+| `stack.reset.measured` | 48 / 56 | 44 / 48 | 48 / 56 | 48 / 56 |  |
+| `stack.reset.static` | 48 / 56 | 44 / 48 | 48 / 56 | 48 / 56 |  |
+| `code.process` | 7,436 / 7,680 | 5,400 / 5,568 | 5,384 / 5,568 | 5,478 / 5,696 |  |
+| `code.receive` | 1,416 / 1,472 | 1,416 / 1,472 | 1,404 / 1,472 | 1,420 / 1,472 |  |
+| `code.reset` | 1,916 / 1,984 | 506 / 576 | 506 / 576 | 514 / 576 |  |
+
 Probe `delay_line`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
 
 | figure | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` |
@@ -1073,6 +1103,35 @@ Probe `feedback_delay`: each cell is the recorded figure / its ceiling, in bytes
 | `code.make` | 5,244 / 5,440 | 3,006 / 3,136 | 2,630 / 2,752 | 2,290 / 2,368 |  |
 | `code.process` | 3,720 / 3,840 | 2,066 / 2,176 | 2,064 / 2,176 | 2,078 / 2,176 |  |
 | `code.reset` | 1,202 / 1,280 | 408 / 448 | 412 / 448 | 412 / 448 |  |
+
+Probe `feedback_delay_fixed`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
+
+| figure | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` |
+|---|--:|--:|--:|--:|--:|
+| `image.bss` | 98,240 / 101,248 | 98,240 / 101,248 | 98,240 / 101,248 | 98,240 / 101,248 | 97,508 / 100,480 |
+| `image.data` | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 4 / 64 |
+| `image.rodata` | 116 / 128 | 116 / 128 | 116 / 128 | 116 / 128 | 31 / 64 |
+| `image.text` | 14,360 / 14,848 | 14,424 / 14,912 | 14,292 / 14,784 | 14,100 / 14,528 | 14,004 / 14,464 |
+| `core.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.rodata` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.text` | 1,568 / 1,664 | 1,568 / 1,664 | 1,566 / 1,664 | 1,330 / 1,408 | 1,352 / 1,408 |
+| `unit.bss` | 97,224 / 100,160 | 97,224 / 100,160 | 97,224 / 100,160 | 97,224 / 100,160 | 97,224 / 100,160 |
+| `unit.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `unit.rodata` | 28 / 64 | 28 / 64 | 28 / 64 | 28 / 64 | 20 / 64 |
+| `unit.text` | 4,114 / 4,288 | 4,136 / 4,288 | 4,140 / 4,288 | 4,188 / 4,352 | 5,168 / 5,376 |
+| `sizeof.state` | 176 / 192 | 176 / 192 | 176 / 192 | 176 / 192 |  |
+| `startup.functions` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `startup.stack` | 12 / 16 | 12 / 16 | 12 / 16 | 12 / 16 |  |
+| `stack.make.measured` | 420 / 440 | 420 / 440 | 420 / 440 | 412 / 432 |  |
+| `stack.make.static` | 420 / 440 | 420 / 440 | 420 / 440 | 412 / 432 |  |
+| `stack.process.measured` | 292 / 304 | 308 / 320 | 312 / 328 | 336 / 352 |  |
+| `stack.process.static` | 292 / 304 | 308 / 320 | 312 / 328 | 336 / 352 |  |
+| `stack.reset.measured` | 76 / 80 | 76 / 80 | 80 / 88 | 80 / 88 |  |
+| `stack.reset.static` | 76 / 80 | 76 / 80 | 80 / 88 | 80 / 88 |  |
+| `code.make` | 3,396 / 3,520 | 3,396 / 3,520 | 3,388 / 3,520 | 3,178 / 3,328 |  |
+| `code.process` | 4,226 / 4,416 | 4,248 / 4,416 | 4,314 / 4,480 | 4,360 / 4,544 |  |
+| `code.reset` | 382 / 448 | 382 / 448 | 384 / 448 | 384 / 448 |  |
 <!-- ceilings:end -->
 
 ## The layout benchmark (informational, never a gate)
@@ -1366,6 +1425,9 @@ ctest --test-dir build-size -L link_gate
 | `baselines.json`: the seven `delay_line_*_f32` scenarios, every key, and `callmax_design_delay_line`, every key but `host`; `ceilings.json`: the probe set `delay_line`, every key but `host` | Bench run [49925911262](https://github.com/tap/catenae/actions/runs/49925911262) at `3c418d5`, 2026-12-16 (the run of pull request 122): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The delay line's first counts and figures, which failed that run's gate for want of a record and are recorded as measured. Every other count within the tolerance of its record, the records kept (the largest the host's `dynamics` at -2.66 %), every other figure within its ceiling, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.DelayLineImageHasNoSoftwareDouble` among its tests |
 | `baselines.json`: `delay_line_hermite_q31`, `_fade_q31`, `_three_q31`, `delay_line_hermite_q15` and `_fade_q15`, every key, and `callmax_design_delay_line_q31`, every key but `host`; `hexagon`'s `delay_line_truncated_f32` and `delay_line_truncated_fade_f32` | Bench run [50058974174](https://github.com/tap/catenae/actions/runs/50058974174) at `9f067d9`, 2026-12-17 (the run of pull request 126): its `measured-<key>.json` artifacts, the counts copied. The delay line's first fixed-point counts, which failed that run's gate for want of a record and are recorded as measured, and Hexagon's two truncated rows, which the read's length taken from its caller improved by 21.67 % and 22.83 % beyond the tolerance and are recorded again. Every other count within the tolerance of its record, the records kept (the largest the host's `dynamics` at -2.66 %), every figure within its ceiling, and C++20 and C++23 counted equal to C++17 on every key |
 | `baselines.json`: the seven `feedback_delay_*_f32` scenarios, every key, and `callmax_design_feedback_delay`, every key but `host`; `ceilings.json`: the probe set `feedback_delay`, every key but `host` | Bench run [50179671259](https://github.com/tap/catenae/actions/runs/50179671259) at `be13447`, 2026-12-17 (the run of pull request 141): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The feedback delay's first counts and figures, which failed that run's gate for want of a record and are recorded as measured. Every other count within the tolerance of its record, the records kept (the largest the host's `dynamics` at -2.66 %), every other figure within its ceiling, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.FeedbackDelayImageHasNoSoftwareDouble` among its tests |
+| `baselines.json`: `feedback_delay_hermite_q31`, `_glide_q31`, `_ramp_q31`, `_control_q31`, `feedback_delay_hermite_q15` and `_glide_q15`, every key, and `callmax_design_feedback_delay_q31`, every key but `host`; `hexagon`'s `feedback_delay_truncated_f32`, `_linear_f32`, `_hermite_f32`, `_glide_f32`, `_ramp_f32` and `_control_f32`, and the host's `feedback_delay_control_f32`; `ceilings.json`: the probe set `feedback_delay_fixed`, every key but `host` | Bench run [50288154457](https://github.com/tap/catenae/actions/runs/50288154457) at `1504dd7`, 2026-12-18 (the run of pull request 146): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The feedback delay's first fixed-point counts and figures, which failed that run's gate for want of a record and are recorded as measured, and the float rows that the reads' helpers improved beyond the tolerance, every checksum as before, recorded again: Hexagon's by 4.39 % (the glide) to 10.85 % (truncated), the host's control by 5.39 %. Every other count within the tolerance of its record, the records kept (the largest the host's `dynamics` at -2.66 %), every other figure within its ceiling, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.FeedbackDelayFixedImageHasNoSoftwareDouble` among its tests |
+| `ceilings.json`: the probe set `feedback_delay_fixed`, every key but `host` | Bench run [50335598205](https://github.com/tap/catenae/actions/runs/50335598205) at `9f0203a`, 2026-12-18 (the run of pull request 146): its `ceilings-measured-<key>.json` artifacts, the figures copied and the ceilings computed by `scripts/ceilings.py`'s rule. That commit takes a running glide's speed to the new glide's scale where a fixed-point design is taken up, outside the frame's loop, which adds 142 to 146 bytes to the call's code on the four Cortex-M keys and 100 to the unit's `.text` on `hexagon`. It took `code.process` past its ceiling on `m4-softfp` (4,226 against 4,224) and on `m55` (4,360 against 4,352), and `unit.text` on `m4-softfp` (4,114 against 4,096), which failed that run's gate on those two keys; the set's `code.process`, `unit.text` and `image.text` are recorded again on every key (`hexagon` has no `code.process`), its other figures as they were. Every count within the tolerance of its record on every key, the records kept (the largest the host's `dynamics` at -2.66 % and `hexagon`'s `feedback_delay_svf_f32` at -2.65 %), and every other figure within its ceiling |
+| `ceilings.json`: the probe set `midi`, every key but `host` | Bench run [50293038462](https://github.com/tap/catenae/actions/runs/50293038462) at `96b3cc0`, 2026-12-18 (`workflow_dispatch` on `cc-midi-pages`): its `ceilings-measured-<key>.json` artifacts, the ceilings computed by `scripts/ceilings.py`'s rule. The voice played from a MIDI queue and the producer's side, its first figures, which failed that run's gate for want of a record and nothing else, and are recorded as measured. Every count within the tolerance of its record, the records kept, every figure of another probe set within its ceiling, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.MidiImageHasNoSoftwareDouble` among its tests. The commits after it change the notebook, the guide, the plan, the example's name for its callback's length and the UART test, nothing the probe builds |
 | `ceilings.json`: `hexagon`'s probe set `svf` | Bench run [47960778983](https://github.com/tap/catenae/actions/runs/47960778983) at `d5cf264`, 2026-12-08 (the run of pull request 61 after main's merge): its `ceilings-measured-hexagon.json`, the figures copied and the ceilings computed by `scripts/ceilings.py`'s rule. The probe set came measured with clang 19.1.5 (Bench run 47857373010); main's merge moved the key to clang 22.1.8 (pull request 60), with which `image.text` is 9,036 B where it was 9,028 and `image.rodata` 63 B where it was 88, the set's other figures and both ceilings unchanged. Every count within the tolerance of its record, the records kept, every other figure within its ceiling, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key |
 | `baselines.json`: `tone_f32`, `noise_f32`, `pink_noise_f32` and `pilot_f32`, every key, and `callmax_design_pink_noise`, every key but `host`; `ceilings.json`: the probe set `generators`, and the `designers` probe's figures, every key but `host` | Bench run [47980779055](https://github.com/tap/catenae/actions/runs/47980779055) at `61494f1`, 2026-12-08 (`workflow_dispatch` on `ccr-ccd245b7-spjknc`): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The generators' first figures; the `designers` probe gained pink noise's `make()`, so its image, core and unit figures rose (on the M33 `core.text` from 28,212 to 28,876 B and `image.text` from 73,980 to 78,708 B) and are recorded as measured, its other calls' figures moving by at most 44 B. Every other count within the tolerance of its record, the records kept (the largest the host's `async_f32` at +2.29 %, as on `main`); every figure of another probe set within its ceiling, `svf_float_designer`'s moving by at most 160 B and its records kept; C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.GeneratorsImageHasNoSoftwareDouble` among its tests. The commits after it change the guide, the notebooks' style and font, CI's notebooks job and these records, nothing the bench builds |
 | `baselines.json`: `fft_f32_960` and `fft_f32_1024`, every key; `ceilings.json`: the probe set `fft_set`, and the `fft` probe's figures, every key but `host` | Bench run [47986160689](https://github.com/tap/catenae/actions/runs/47986160689) at `e7662e3`, 2026-12-08 (the run of pull request 62): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The first counts at 960 and 1024, each with one checksum on every key, 960 at 1.13 (`m4-softfp`) to 1.49 (`hexagon`) times 1024 per N log2 N; the `fft` probe's `make()` builds the mixed lengths' tables too, so its code, core, image and stack figures rose (on the M33 `code.make` from 2,388 to 3,968 B and its static stack from 540 to 828 B) and are recorded as measured. Every other count within the tolerance of its record, the records kept (the largest the host's `async_f32` at +2.29 %, as on `main`); every figure of another probe set within its ceiling, the `fft_fixed` probe's `make_q31` among them once `ba34f7f` took the division out of a power of two's trigonometry (Bench run 47961073548 had counted it at 2,762 B of code and 620 B of stack on the M4F, against ceilings of 2,048 and 608); C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key. The commits after it change these records, the pages that quote them and the coverage job's time limit, nothing the bench builds |
@@ -2101,17 +2163,20 @@ glide and the control print one checksum where the compiler fuses a `float` mult
 the M33, the M55 and Hexagon) and another where it does not (the soft-float M4 and the host);
 Hermite's read at rest, the ramp and the low-pass in the loop print a third on Hexagon; and the
 designer prints one on the five QEMU keys. From Bench run
-[50179671259](https://github.com/tap/catenae/actions/runs/50179671259); every key counted C++20
+[50179671259](https://github.com/tap/catenae/actions/runs/50179671259), but for Hexagon's six rows
+without the low-pass and the host's control, which the reads' helpers lowered beyond the tolerance
+with no checksum moving and which are Bench run
+[50288154457](https://github.com/tap/catenae/actions/runs/50288154457)'s; every key counted C++20
 and C++23 equal to C++17. Hexagon's column counts packets.
 
 | Scenario | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` | `host` |
 |---|--:|--:|--:|--:|--:|--:|
-| `feedback_delay_truncated_f32` | 69,848,558 | 5,624,856 | 5,621,817 | 5,264,786 | 2,192,616 | 6,005,916 |
-| `feedback_delay_linear_f32` | 88,427,266 | 6,467,918 | 6,466,895 | 6,235,845 | 2,450,642 | 7,108,964 |
-| `feedback_delay_hermite_f32` | 110,194,230 | 6,918,562 | 6,918,541 | 6,625,457 | 2,932,739 | 7,888,460 |
-| `feedback_delay_glide_f32` | 191,850,875 | 14,397,046 | 14,394,996 | 14,103,863 | 5,446,453 | 13,486,790 |
-| `feedback_delay_ramp_f32` | 179,084,977 | 9,481,135 | 9,481,085 | 9,195,929 | 3,876,680 | 10,824,840 |
-| `feedback_delay_control_f32` | 166,971,799 | 10,424,744 | 10,488,678 | 9,681,608 | 4,011,079 | 11,157,512 |
+| `feedback_delay_truncated_f32` | 69,848,558 | 5,624,856 | 5,621,817 | 5,264,786 | 1,954,617 | 6,005,916 |
+| `feedback_delay_linear_f32` | 88,427,266 | 6,467,918 | 6,466,895 | 6,235,845 | 2,210,639 | 7,108,964 |
+| `feedback_delay_hermite_f32` | 110,194,230 | 6,918,562 | 6,918,541 | 6,625,457 | 2,693,737 | 7,888,460 |
+| `feedback_delay_glide_f32` | 191,850,875 | 14,397,046 | 14,394,996 | 14,103,863 | 5,207,454 | 13,486,790 |
+| `feedback_delay_ramp_f32` | 179,084,977 | 9,481,135 | 9,481,085 | 9,195,929 | 3,589,679 | 10,824,840 |
+| `feedback_delay_control_f32` | 166,971,799 | 10,424,744 | 10,488,678 | 9,681,608 | 3,773,078 | 10,556,497 |
 | `feedback_delay_svf_f32` | 158,773,592 | 8,863,838 | 8,879,727 | 8,650,917 | 9,083,056 | 10,230,385 |
 | `callmax_design_feedback_delay` | 5,440 | 480 | 440 | 383 | 859 | |
 
@@ -2119,13 +2184,40 @@ A run writes 64,000 stereo frames. On the M33 a frame at rest costs 87.8 instruc
 truncated read, 101.0 with a linear one and 108.1 with Hermite's; Hermite's in a glide 224.9, in a
 ramp 148.1, with its time a control 163.9, and with the low-pass in the loop at a chunk of 8 138.7.
 On the soft-float M4 a frame costs 1,091.4 (truncated, at rest) to 2,997.7 (the glide), and on
-Hexagon 34.3 to 141.9 packets, the low-pass's the most there.
+Hexagon 30.5 to 141.9 packets, the low-pass's the most there.
+
+The same scenarios run in q31 (`feedback_delay_<scenario>_q31`: Hermite's at rest, its fraction
+0.37 as a Q0.32 word, the glide, the ramp and the time a control, its triangle in Q23.8) and in
+q15 (Hermite's at rest and the glide), the noise, the feedback and the mix their formats' words;
+`callmax_design_feedback_delay_q31` is the designer's worst call in integers over the same glides.
+Each prints one checksum on every key. From Bench run
+[50288154457](https://github.com/tap/catenae/actions/runs/50288154457); every key counted C++20
+and C++23 equal to C++17. Hexagon's column counts packets.
+
+| Scenario | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` | `host` |
+|---|--:|--:|--:|--:|--:|--:|
+| `feedback_delay_hermite_q31` | 21,649,046 | 21,714,038 | 21,779,526 | 22,732,035 | 6,821,673 | 16,429,386 |
+| `feedback_delay_hermite_q15` | 15,769,072 | 15,834,086 | 15,704,599 | 16,528,271 | 5,451,322 | 13,237,185 |
+| `feedback_delay_glide_q31` | 46,915,486 | 47,294,478 | 47,424,385 | 47,894,407 | 11,391,952 | 29,598,982 |
+| `feedback_delay_glide_q15` | 40,428,649 | 40,949,635 | 41,185,546 | 41,657,898 | 10,135,545 | 26,417,340 |
+| `feedback_delay_ramp_q31` | 34,763,121 | 35,082,110 | 35,145,924 | 36,520,830 | 10,638,573 | 23,064,037 |
+| `feedback_delay_control_q31` | 29,664,950 | 29,991,028 | 30,065,094 | 31,866,453 | 9,965,040 | 22,736,202 |
+| `callmax_design_feedback_delay_q31` | 3,806 | 3,802 | 4,298 | 3,734 | 3,227 | |
+
+On the M33 a frame of Hermite's read at rest costs 340.3 instructions in q31 and 245.4 in q15,
+against 108.1 in `float`; in a glide 741.0 and 643.5, in a ramp 549.2 and with its time a control
+469.8 in q31. The soft-float M4 counts within 2 % of the M33, and Hexagon 85.2 to 178.0 packets.
 
 The probe `feedback_delay` holds a stereo Hermite feedback delay over its DC blocker, its backing
 in `.bss`, its first design made at run time and a second glided to. On the M33 its state is 128
 bytes, its call takes 240 bytes of stack static and painted, and its code is 2,064 bytes for the
 call, 412 for the reset and 2,630 for the design. The link-stage gate finds no software `double`
 in the image on any Arm key (`link_gate.FeedbackDelayImageHasNoSoftwareDouble`).
+
+The probe `feedback_delay_fixed` is the same in q31. On the M33 its state is 176 bytes, its call
+takes 312 bytes of stack static and painted, and its code is 4,314 bytes for the call, 384 for the
+reset and 3,388 for the design. The link-stage gate finds no software `double` in the image on any
+Arm key (`link_gate.FeedbackDelayFixedImageHasNoSoftwareDouble`).
 
 ### The queue
 

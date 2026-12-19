@@ -28,7 +28,8 @@ stage runs over the chunk's reads, and each frame then writes its input plus the
 loop's output into the line and outputs c(mix) times its input plus c(1 - mix) times its read: an
 impulse through a loop of unity gain comes back at the time and at each multiple of it, the k-th
 repeat the feedback to the k - 1, exactly, at the least time too; at a mix of 0 the output is the
-input, bit for bit. A fixed-point ``S`` or a ``Chunk`` of 0 does not compile.
+input, bit for bit. An ``S`` other than these and ``q15``, ``q31`` and ``q4_27``
+(CAT-FEEDBACK-DELAY-026), or a ``Chunk`` of 0, does not compile.
 <<<
 RATIONALE: >>>
 The line is read before it is written, so the repeats are the read before the loop stage, as
@@ -328,4 +329,157 @@ THEN: >>>
 A ``float`` time resolves to its ulp, 2^-7 frames from 2^16 frames: a control half an ulp past is
 the control itself, one an ulp past is not. A ``float`` glide reaches 1 % within G times 2.3e-9 of
 G + 1 frames, and a frame, of where ``double``'s does, itself within a frame of G + 1.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-DELAY-025
+TITLE: Its spec and design in fixed point
+KIND: Promise
+WHEN: A ``feedback_delay_spec<S>`` is made, ``S`` ``q15``, ``q31`` or ``q4_27``, and its design asked of ``from_spec()``.
+THEN: >>>
+Its ``fraction`` is a ``std::uint32_t`` counting 2^-32 frames and its ``feedback`` and ``mix`` are
+``std::int32_t`` in Q1.30. The designer refuses a feedback of 1 or -1 or past, a mix outside [0,
+2^30] and a longest time past 8,388,607 frames, Q23.8's, with ``invalid_argument``, and makes every
+word in integers: the glide's word (CAT-FEEDBACK-DELAY-031), c(mix) and c(1 - mix) in Q1.30
+(CAT-FEEDBACK-DELAY-029), the count of repeats (CAT-FEEDBACK-DELAY-032), and ``time()`` in Q23.8, its
+frames and the fraction's top 8 bits. The stage's control is a ``std::int32_t`` in Q23.8.
+<<<
+RATIONALE: >>>
+A target where ``double`` is software links none to design or run the stage, as ``delay_line``'s
+fixed formats do; a fraction of 32 bits is the read point's own (the design's 8.2).
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-DELAY-026
+TITLE: A frame in fixed point
+KIND: Promise
+WHEN: A fixed-point stage runs over any input, the read point at rest or moving.
+THEN: >>>
+Each frame reads the line by ``delay_line``'s Q1.30 weights at the read point's fraction, their
+products summed exactly in an ``int64`` and rounded once, half up, to the format and saturated; the
+loop stage runs over the chunk's reads; the line takes the input plus the feedback times the loop's
+output, the product rounded toward zero by 30 bits and the sum saturated; and the output is the
+input times c(mix) plus the read times c(1 - mix), summed exactly, rounded once half up by 30 bits
+and saturated. It meets the stage contract, alone and in its controlled form.
+<<<
+RATIONALE: >>>
+One rounding a quantity, at the point it is stored or output. The repeats are rounded toward zero so
+that a line whose input stops comes to rest (CAT-FEEDBACK-DELAY-034), the maintainer's choice of
+rounding (the design's E25).
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-DELAY-027
+TITLE: A glide in integers
+KIND: Promise
+WHEN: A fixed-point stage is given a new time between calls, its ``glide_frames`` G above 0.
+THEN: >>>
+The read point P, a signed Q32.32 word, and its speed v, an ``int64`` of 32 + sigma bits of
+fraction, sigma = floor(log2 G) - 4, step each frame as P' = P + v, v rounded away from zero to
+P's bits, and v' = v - a(2v + a e), e = P - T, each product of a rounded half up, a the design's
+word; the glide ends, P on T, on the frame where e was under 2^-20 frames in magnitude and v under
+2^-20 frames a frame. A G of 0 jumps, a glide running included; a new time set while a glide runs is
+glided to from where P is, at the speed it has. A design whose G is of another sigma, sigma', taken
+up at the top of a call, takes v to its scale: v times 2^(sigma' - sigma), rounded toward zero where
+sigma' is the lower, and held to 2^61 in magnitude where it is the higher, a speed past
+2^(29 - sigma') frames a frame.
+<<<
+RATIONALE: >>>
+The float stage's recursion (CAT-FEEDBACK-DELAY-006) in one word and integers: sigma keeps v's
+bits where G makes it small, and the end's test is the float stage's. A speed is frames a frame
+whatever word holds it, so a glide's new length does not multiply it by a power of two; at 2^61
+twice the speed and the pull stay in the word.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-DELAY-028
+TITLE: The ramps in integers
+KIND: Promise
+WHEN: A fixed-point stage is given a new feedback or mix between calls, ``ramp_frames`` L above 0.
+THEN: >>>
+On frame k of L the value is now + floor((goal - now) k / L), carried by quotient and remainder and
+exact on the last frame; a new value set during a ramp ramps from where it is; an L of 0 jumps.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-DELAY-029
+TITLE: The mix in fixed point
+KIND: Promise
+WHEN: The fixed stage's gain c(x) is computed, x a mix in Q1.30.
+THEN: >>>
+c(x) = (1 - u)(1 + u r(u)), u = x^2 rounded half up to Q1.30, r the five rows of
+``k_mix_quotient_q31`` by Horner's rule, each product rounded half up: c(0) is 2^30 and c(2^30) is 0
+exactly, and at every 2^-16 of x c is within 1.31 of Q1.30's last bit of cos(pi x / 2) and c(x)^2 +
+c(1 - x)^2 within 3.01 of it of 1.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-DELAY-030
+TITLE: The controlled form in fixed point
+KIND: Promise
+WHEN: ``feedback_delay<S, Ch, Read, Loop, Chunk, feedback_delay_control::frames>``, ``S`` fixed, runs with a control of ``unit::frames``.
+THEN: >>>
+The control is Q23.8: clamped in integers to the least time and the longest, times 256, its whole
+frames the read's and its 8 bits of fraction the top 8 of the read's 32. ``run_held`` reads at the
+last control given, or the design's ``time()`` before any.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-DELAY-031
+TITLE: The glide's word
+KIND: Promise
+WHEN: The designer makes a fixed design of ``glide_frames`` G.
+THEN: >>>
+Its word is a = 1 - exp(-w t / G), w t the root of (1 + y) e^(-y) = 0.01, held as a mantissa in
+[2^31, 2^32) and a shift, within one of the mantissa's last bit of a's value; sigma is floor(log2
+G) - 4; a G of 0 is zeros.
+<<<
+RATIONALE: >>>
+w t in Q3.61, x = w t / G and its exponential's complement in integers. By the design's model the
+word is a's value rounded to nearest at every G from 1 to 4,096 and at all but one of 4,000 drawn
+from there to 2^24, which is one of its last bit above (the design's 8.2.5).
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-DELAY-032
+TITLE: The count of repeats in integers
+KIND: Promise
+WHEN: The designer makes a fixed design of feedback f.
+THEN: >>>
+With m the magnitude of f, the count of repeats is never under ceil(log(1e-6 (1 - m)) / log m),
+above it by no more than 3e-9 of it near m = 1, 0 for a feedback of 0, and the same for f and -f.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-DELAY-033
+TITLE: The floor in fixed point
+KIND: Limit
+WHEN: Noise at -12 dBFS, or -30 at a feedback of 0.99, runs through the default loop at feedbacks of 0.9, -0.9 and 0.99, against the same in ``double``.
+THEN: >>>
+The difference stands at most -85, -171 and -156.5 dB of full scale in ``q15``, ``q31`` and
+``q4_27`` at 0.9 and -0.9, and -73, -168 and -145 at 0.99: the repeats' rounding amplified by the
+loop's noise gain.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-DELAY-034
+TITLE: A line comes to rest
+KIND: Limit
+WHEN: A burst of 500 frames enters, at 150 settings of time, fraction, feedback up to 1 - 2^-5, mix, level and read, then silence.
+THEN: >>>
+Every line and the default loop's state are zero within ``tail_frames()`` of the burst.
+<<<
+RATIONALE: >>>
+The repeats are rounded toward zero, so each pass through the loop shrinks a small value; a rounding
+half up could hold a value of a last bit forever at a feedback near 1.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-DELAY-035
+TITLE: A glide in integers against double
+KIND: Limit
+WHEN: Glides of 1, 20, 480 and 4,800 frames over jumps of 100 to 4,800 frames, in fixed point and in ``double``.
+THEN: >>>
+Each comes within 1 % of its jump on the frame ``double``'s does, ends on ``double``'s frame or up
+to 1 % sooner, never overshoots, and its read point is within 2e-6 frames of ``double``'s.
 <<<

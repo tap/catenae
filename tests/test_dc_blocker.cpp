@@ -9,6 +9,7 @@
 #include <complex>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <limits>
 #include <vector>
@@ -19,6 +20,7 @@
 #include "catenae_test/check_trap.h"
 #include "catenae_test/floating_point.h"
 #include "catenae_test/harness.h"
+#include "feedback_delay_fixed_support.h"
 
 namespace {
 
@@ -204,5 +206,113 @@ namespace {
             }
         }
     }
+
+    // --- Fixed point ----------------------------------------------------------------------------
+
+    template <typename S>
+    class dc_blocker_fixed : public ::testing::Test {};
+
+    using fixed_formats = ::testing::Types<catenae::q15, catenae::q31, catenae::q4_27>;
+    TYPED_TEST_SUITE(dc_blocker_fixed, fixed_formats, );
+
+    // In q15, q31 and Q4.27 each frame is one section of the fixed biquad kernel: the input taken to
+    // the kernel's joint, (1 + R)/2 (v - v1) + R y1 in Q2.30 summed exactly and rounded toward zero,
+    // the output rounded half up and saturated; its state at rest at zero; in place and over separate
+    // buffers alike, and the stage contract met.
+    //
+    // @relation(CAT-DC-BLOCKER-006, scope=function)
+    TYPED_TEST(dc_blocker_fixed, EachFrameIsOneSectionOfTheFixedKernel) {
+        using sample = TypeParam;
+        using word   = catenae::storage_t<sample>;
+        using stage  = dc_blocker<sample, 3>;
+        static_assert(catenae::stage_traits<stage>::opted_in && stage::rests_at_zero, "a stage at rest at zero");
+        static_assert(stage::normalization_q30 == 1073204953 && stage::pole_q30 == 1072668082, "rounded once");
+        const stage           b{};
+        typename stage::state st{};
+        catenae::no_workspace ws{};
+        std::vector<word>     in(3 * 3000), out(in.size());
+        std::uint32_t         seed = 3u;
+        for (std::size_t i = 0; i < in.size(); ++i) {
+            seed = (seed * 1664525u) + 1013904223u;
+            // Whole-word noise, then steps between the rails, which drive the output past them.
+            const std::int64_t lo = std::numeric_limits<word>::min(), hi = std::numeric_limits<word>::max();
+            if (i < 3 * 2000) {
+                in[i] = static_cast<word>(
+                    lo
+                    + static_cast<std::int64_t>((static_cast<std::uint64_t>(seed) * static_cast<std::uint64_t>(hi - lo))
+                                                >> 32u));
+            }
+            else {
+                in[i] = ((i / 3) / 50) % 2 == 0 ? static_cast<word>(hi) : static_cast<word>(lo);
+            }
+        }
+        EXPECT_EQ(b.run(st, ws, catenae::span<const word>(in), catenae::span<word>(out)), 3000u);
+        for (std::size_t c = 0; c < 3; ++c) {
+            feedback_delay_fixed_support::dc_model<sample> m;
+            for (std::size_t n = 0; n < 3000; ++n) {
+                ASSERT_EQ(out[(n * 3) + c], m.run(in[(n * 3) + c])) << c << " " << n;
+            }
+        }
+        typename stage::state again{};
+        std::vector<word>     inplace = in;
+        static_cast<void>(b.run(again, ws, catenae::span<const word>(inplace), catenae::span<word>(inplace)));
+        EXPECT_EQ(inplace, out);
+        EXPECT_TRUE(catenae_test::reset_ignores_storage(b, 1000));
+        EXPECT_TRUE(catenae_test::counts_are_exact(b, 2000));
+        EXPECT_TRUE(catenae_test::arrival_numbers_hold(b, false, 64));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(b, 1500));
+    }
+
+    /// A step to full scale for 2,000 frames and back to 0, against double at R itself: the largest
+    /// error in the format's last bit, and the frames after the step ends until its output and its
+    /// state are zero.
+    template <typename S>
+    void step_against_double(double& largest, std::size_t& rest) {
+        using word = catenae::storage_t<S>;
+        const dc_blocker<S, 1>           b{};
+        typename dc_blocker<S, 1>::state st{};
+        catenae::no_workspace            ws{};
+        const long double one = static_cast<long double>(std::int64_t{1} << catenae::format_traits<S>::fraction_bits);
+        const word        top = std::numeric_limits<word>::max();
+        long double       x1 = 0.0L, y1 = 0.0L;
+        largest = 0.0;
+        rest    = 0;
+        for (std::size_t n = 0; n < 60000; ++n) {
+            word x = n < 2000 ? top : word{0};
+            word y = 0;
+            static_cast<void>(b.run(st, ws, catenae::span<const word>(&x, 1), catenae::span<word>(&y, 1)));
+            const long double xd = static_cast<long double>(x) / one;
+            const long double yd = ((1.0L + k_r) / 2.0L * (xd - x1)) + (k_r * y1);
+            x1                   = xd;
+            y1                   = yd;
+            largest = std::max(largest, static_cast<double>(std::fabs((static_cast<long double>(y) / one) - yd) * one));
+            if (n >= 2000 && (y != 0 || st.y1[0] != 0)) {
+                rest = n + 1 - 2000;
+            }
+        }
+    }
+
+    // A limit: R and (1 + R)/2 rounded once to Q2.30 move a step's response from double's at R by
+    // up to 0.531 of q15's last bit and 131 of q31's and Q4.27's, and its output and state come to
+    // rest at zero 13,618 frames after the step ends in q15 and 35,094 in q31 and Q4.27.
+    //
+    // @relation(CAT-DC-BLOCKER-007, scope=function)
+    TEST(dc_blocker_fixed_limits, AStepFollowsDoubleAndItsStateComesToRest) {
+        double      e15 = 0.0, e31 = 0.0, e427 = 0.0;
+        std::size_t r15 = 0, r31 = 0, r427 = 0;
+        step_against_double<catenae::q15>(e15, r15);
+        step_against_double<catenae::q31>(e31, r31);
+        step_against_double<catenae::q4_27>(e427, r427);
+        std::printf("[ measured ] a step against double: q15 %.3f, q31 %.1f and Q4.27 %.1f of the last bit; at rest "
+                    "%zu, %zu and %zu frames after it ends\n",
+                    e15, e31, e427, r15, r31, r427);
+        EXPECT_LE(e15, 0.531);
+        EXPECT_LE(e31, 131.0);
+        EXPECT_LE(e427, 131.0);
+        EXPECT_EQ(r15, 13618u);
+        EXPECT_EQ(r31, 35094u);
+        EXPECT_EQ(r427, 35094u);
+    }
+
 
 } // namespace

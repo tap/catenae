@@ -6,8 +6,8 @@ Guidance for Claude Code when working in this repository.
 
 **catenae**: Chainable Audio Transforms for Embedded, Native & Accelerated Environments. A
 C++17 library of audio processing *stages*, the *chain* that composes them, the *junctions*
-that join chains across threads and clocks, and the *mailboxes* that carry a value between
-threads.
+that join chains across threads and clocks, the *mailboxes* that carry a value between
+threads, and the *queues* that carry every item.
 
 `PLAN.md` is the specification. Its milestones (section 10) are done in order, C0a, C0b, C1,
 CF, then C2 to C9. **C0a** (the builds, CI, the warning sets, the scripts and the harness) and
@@ -540,7 +540,7 @@ takes it, with its `sources` (`sources_of<Queues...>`, any queue whose item has 
 to the clock and runs the chain up to each due item's frame, calling the caller's handler between
 the pieces, bit for bit the same calls split by hand; it checks the whole call once at its entry by
 the chain's codes and refuses one longer than the clock's latency with `check::call_above_latency`,
-code 13 (D67's backing took 12 first, so the C ABI's row is the tenth kind); an item whose frame
+code 13 (D67's backing took 12 first); an item whose frame
 has passed is applied where the call stands and counted in `sources::late`; a chain whose
 `input_group` is above 1 does not compile. Its requirements are `requirements/play.sdoc`
 (CAT-PLAY-001 to 008, 008 the Limit at f R behind an integer rate), AOU-010 reworded and AOU-023
@@ -551,6 +551,24 @@ packet at frame 0 of the buffer after its stamp's and none late; and the ratchet
 `bench/icount/midi_play_main.cpp`'s (`midi_play_process_f32`, `midi_play_none_f32`,
 `midi_play_1_f32`, `midi_play_split_1_f32`, `midi_play_16_f32`, `midi_play_split_16_f32`), their
 baselines Bench run 50158465272's, each `play` row's checksum its split's on every key.
+Its fourth part is written too: the harness and the pages. `examples/midi_voice.h` and `.cpp`, a voice
+played from a phrase of 58 MIDI 1.0 bytes, each byte parsed, translated, stamped and pushed as it
+arrives and each callback of 64 frames played by `play`, whose handler opens a ramped `gain` at a Note
+On, sets the pitch's `offset` and writes the frequency and cutoff controls from the packet's frame on
+through two chains: every message lands 64 frames after its last byte. The C ABI has an eleventh kind
+of row, `Q`, a chain played from a MIDI queue (CD's `BK` took the tenth): its state holds the frame
+clock, the queue, the parser's and the translation's states and a late count beside the chain's, its
+`_init` taking the clock's spec, `_feed` and `_push` the producer's, `_process` `play` with a
+`catenae_c_handler` and its user pointer before the controls, `_dropped` and `_late` the counts
+(CAT-CAPI-011, status 13, `CATENAE_C_CALL_ABOVE_LATENCY`); its section is `capi/midi_voice.cpp`, and
+the battery plays the phrase through it bit for bit against `play`. The notebook
+`notebooks/midi_voice.ipynb` plays the phrase with a handler in Python and draws it, and the same
+phrase taken at each callback's start, 4 to 64 frames late; the guide's page, A voice from MIDI,
+follows A voice, and Threads and clocks names the queue. The probe set `midi`, the voice played from
+a queue and the producer's side, with `link_gate.MidiImageHasNoSoftwareDouble`, its ceilings Bench run
+50293038462's; and the rest of `midi.md`'s section 8 (the
+charter, the opening line, `PLAN.md` 7.5, 11.2's rule 6, 11.3's table, D61's sentence, CC's row,
+section 13 and `control.md` 4.4).
 **CL**, storage the caller supplies (D67, decided on 2026-12-16), answers T5: a *backing*, storage the
 caller supplies for one state, which the state views, bound at the chain's reset by
 `backing<Stage>(values)`, and its first user `delay_line<S, Ch, Read>`, a delay whose time and
@@ -657,6 +675,21 @@ section `capi/tape_echo.cpp`, the echo, the chorus and the flanger with their LF
 made from frames, and controlled in each read. The notebook `notebooks/tape_echo.ipynb` measures the repeats
 through the loop, the mix's power, the glide's path and pitch, a moving read and its fold, and the flanger's comb
 against its formula; the guide's page, A tape-loop echo, follows A line the caller owns.
+Its third part is written too: fixed point, by the design's 8.2 and the maintainer's choices of 2026-12-17
+(E25 to E27). In q15, q31 and Q4.27 a spec's fraction counts 2^-32 frames and its feedback and mix are Q1.30,
+its longest time at most 8,388,607 frames, and the designer works in integers alone (the glide's word from w t in
+Q3.61, the count of repeats a bound by bit-by-bit logarithms); a read's products are summed exactly and rounded
+once half up, the repeats rounded toward zero so a line comes to rest, the glide's speed one `int64` at 32 + sigma
+bits, taken to the new scale where a design of another sigma is taken up, the ramps by quotient and remainder,
+the mix five rows in Q0.31 from the generator, and `dc_blocker` one section of the fixed biquad kernel. Its battery is `tests/test_feedback_delay_fixed.cpp` in
+`catenae_tests_feedback_delay`, bit for bit against a model written again from the requirements
+(`tests/feedback_delay_fixed_support.h`), its floor, its rest and its glide against `double` Limits
+(CAT-FEEDBACK-DELAY-025 to 035, CAT-DC-BLOCKER-006 and 007, CAT-FEEDBACK-DELAY-TABLES-002); the model the
+choices were measured on is `docs/sketches/feedback_delay_fixed/model.py`, throwaway evidence. Its ratchet rows
+are `feedback_delay_*_q31`, `_q15` and `callmax_design_feedback_delay_q31`, and its probe set
+`feedback_delay_fixed` with `link_gate.FeedbackDelayFixedImageHasNoSoftwareDouble`, their baselines
+Bench run 50288154457's and the probe's ceilings, recorded again with the speed's rescale where a design is
+taken up, Bench run 50335598205's.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design
@@ -1110,7 +1143,11 @@ for other back ends, by `catenae_add_link_core`; the controlled filter's tangent
 `EMULATED_TIMEOUT`, `TEST_PREFIX` and `NOT_ON_SITE`, which `tests/consumer/` uses and checks. Three tools were mended with them: the trace refuses a
 test defined twice, the ceilings' bound of the runtime's routines charges a branch into another
 routine's body to that routine and counts `sb` and `sl` as core registers, and the site runs its
-images four at a time (`CATENAE_SITE_JOBS`).
+images four at a time (`CATENAE_SITE_JOBS`). Then the C ABI took a twelfth kind of row, `E`, an
+entry's event sent to its state between calls (CAT-CAPI-012, `send()` in the bridge), which the
+cancellers' feedback notebook drives as a host does; catenae's own manifest has none, and the
+consumer's project's `delayed` pins it from C, from Python and against its chain
+(`tests/consumer/tests/test_capi.cpp`). Every manifest's sections take one more argument, `E`, after the MIDI queue's `Q`.
 
 ## How to work here
 

@@ -48,7 +48,7 @@ KIND: Promise
 WHEN: The shared target ``catenae_c`` is built.
 THEN: >>>
 It exports exactly the manifest's functions: five for each chain, with controls, a key or neither, six for
-each chain that holds a backing, with controls or without, and for each junction, one for each maker, setter and reader, two for each design, and the five of
+each chain that holds a backing, with controls or without, and for each junction, one for each maker, setter, reader and event, two for each design, and the five of
 ``catenae_c.cpp``.
 ``catenae_c_functions()`` and ``catenae_c_entries()`` count them, and ``capi/exports.txt`` lists
 them (on Linux the battery reads the library's dynamic symbols,
@@ -155,4 +155,19 @@ RATIONALE: >>>
 A notebook plays a voice from a phrase as a host would, its producer and its audio side on one
 thread in turn, so the clock, the queue and the parser are held beside the chain's state, and the
 handler sets the configuration's parameters through the section's setters.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CAPI-012
+TITLE: An event
+KIND: Promise
+WHEN: An event is sent through its entry between calls.
+THEN: >>>
+It calls the entry's event on the state, after the configuration and the state are checked as
+``_init`` checks them: the entry's output after it is its C++ chain's after the same event, bit
+for bit, and a configuration or a state that is not the entry's is a status.
+<<<
+RATIONALE: >>>
+A host sends a stage's events between calls, a soundcheck begun or a line cleared, and a notebook
+that sends them as the host does measures what the host hears.
 <<<

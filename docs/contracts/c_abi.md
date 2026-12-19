@@ -29,6 +29,7 @@ a number is a maker, and a design into a table is a design function with the cal
 | `D(name, maker, table and scratch capacities, (parameters), (arguments))` | a configuration made into the caller's table | `_<maker>_layout`, `_<maker>` |
 | `P(name, parameter, type)` | a parameter set between calls | `_set_<parameter>` |
 | `R(name, reader, type, count)` | values read from the entry's state | `_<reader>` |
+| `E(name, event)` | an event sent to the entry's state between calls | `_<event>` |
 
 Every name begins `catenae_c_<name>`. A chain's capacities are its configuration's, state's and
 workspace's, each a size and an alignment; a junction's are its configuration's, state's and
@@ -89,6 +90,11 @@ does not.
   `played <name> <in> <values> <out> <values> <queue capacity> (<controls>)`. **`_push`** and
   **`_pull`** take at most the junction's largest, one thread each (D19,
   @reqref{CAT-CAPI-008}).
+- **An `E` row's `_<event>`** takes the configuration and the state, checked as `_init`'s are,
+  and calls the entry's event on the state, as its stage's event is called between calls: it
+  acts from the next frame the stage runs, and the entry's output after it is the C++ chain's
+  after the same event, bit for bit (@reqref{CAT-CAPI-012}). Which stage it reaches is the
+  definitions file's; `catenae_c_manifest()` describes the row as `event <name> <event>`.
 - **A wrong call is a status, never the handler**, since a notebook kernel must survive it
   (@reqref{CAT-CAPI-005}); the statuses are these (@reqref{CAT-CAPI-001}).
 
@@ -121,10 +127,12 @@ The header and the definitions paste each name under a prefix, `catenae_c_` for 
 `capi/catenae_c_abi.h` holds what every such header needs and `capi/catenae_c_entries.h` expands a
 manifest under the prefix it is given. That is how the consumer's project, `tests/consumer/`, makes a
 shared target of its own from a manifest of its own, run from C and through the notebooks' bridge. It
-is catenae's workshop and promised to no one: the promises above are catenae's rows alone.
+is catenae's workshop and promised to no one: the promises above are catenae's rows', and an `E`
+row's, of which catenae's own manifest has none, pinned on the consumer's `delayed`.
 
-The C ABI's requirements, @reqref{CAT-CAPI-001} to @reqref{CAT-CAPI-010}, are in
-`requirements/c_abi.sdoc`, and `tests/capi/` pins them.
+The C ABI's requirements, @reqref{CAT-CAPI-001} to @reqref{CAT-CAPI-012}, are in
+`requirements/c_abi.sdoc`; `tests/capi/` pins them, and the consumer's `tests/test_capi.cpp` the
+event's.
 
 ## The notebooks
 

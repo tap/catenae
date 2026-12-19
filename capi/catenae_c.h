@@ -117,6 +117,9 @@
  *                                                   a parameter, between calls
  *   catenae_c_<name>_<reader>(configuration, size, state, size, out, count)
  *                                                   an analyzer's result, copied out
+ *   catenae_c_<name>_<event>(configuration, size, state, size)
+ *                                                   an event, between calls: acts on the state
+ *                                                   from the next frame its stage runs
  *
  * Every function that takes storage returns a status: a wrong size or pointer from a C or Python
  * caller is a status, never the library's check handler (a notebook kernel survives it).

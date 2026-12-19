@@ -18,6 +18,7 @@ was misused raises CatenaeError, and a design's refusal comes back by name.
     voice = lib.play("midi_voice", 1000, 1, 64)  # a chain played from a MIDI queue
     voice.feed(b"\x90\x45\x70", ticks)  # the producer's bytes, stamped at a counter's reading
     y = voice.call_once(x, ticks, handle, frequency=f, cutoff=c)  # handle(words, frame) at each packet
+    entry.send("clear")                  # an event, between calls, of an entry that has one
 
 CATENAE_C_LIBRARY names another build of the shared target. A library of another tree whose
 C ABI is made by catenae's definitions under a prefix of its own is loaded by its path and that
@@ -184,6 +185,7 @@ class Library:
         self.designs = {}
         self.setters = {}
         self.readers = {}
+        self.events = {}  # an entry's events, by name, in order
         for kind, name, rest in self.rows:
             if kind == "chain":
                 it, iv, ot, ov = rest.split()
@@ -226,6 +228,8 @@ class Library:
                 self.chains[name] = (it, int(iv), ot, int(ov))
                 self.played[name] = int(capacity)
                 self.controls[name] = _controls(declarations)
+            elif kind == "event":
+                self.events.setdefault(name, []).append(rest)
             else:
                 raise CatenaeError(f"{prefix}manifest: a line of kind {kind!r}", -1)
         # The battery's host setting: subnormal results flushed where the build says so.
@@ -251,7 +255,7 @@ class Library:
 
 
 class _Entry:
-    """What a chain and a junction share: their storage, makers, setters and readers."""
+    """What a chain and a junction share: their storage, makers, setters, readers and events."""
 
     def __init__(self, lib: Library, name: str):
         self.lib = lib
@@ -350,6 +354,13 @@ class _Entry:
         """A parameter, between calls."""
         vt = self.lib.setters[self.name][parameter]
         self._check(f"set_{parameter}", self.call(f"set_{parameter}", *self._storage(self.configuration), TYPES[vt][0](value)))
+
+    def send(self, event: str) -> None:
+        """An event, between calls: it acts on the state from the next frame its stage runs."""
+        events = self.lib.events.get(self.name, [])
+        if event not in events:
+            raise TypeError(f"{self.name} takes the events {events}, given {event!r}")
+        self._check(event, self.call(event, *self._cs()))
 
     def read(self, reader: str) -> np.ndarray:
         """`count` values of the entry's state, as its reader gives them."""

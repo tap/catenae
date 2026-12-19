@@ -1127,7 +1127,11 @@ for other back ends, by `catenae_add_link_core`; the controlled filter's tangent
 `EMULATED_TIMEOUT`, `TEST_PREFIX` and `NOT_ON_SITE`, which `tests/consumer/` uses and checks. Three tools were mended with them: the trace refuses a
 test defined twice, the ceilings' bound of the runtime's routines charges a branch into another
 routine's body to that routine and counts `sb` and `sl` as core registers, and the site runs its
-images four at a time (`CATENAE_SITE_JOBS`).
+images four at a time (`CATENAE_SITE_JOBS`). Then the C ABI took a twelfth kind of row, `E`, an
+entry's event sent to its state between calls (CAT-CAPI-012, `send()` in the bridge), which the
+cancellers' feedback notebook drives as a host does; catenae's own manifest has none, and the
+consumer's project's `delayed` pins it from C, from Python and against its chain
+(`tests/consumer/tests/test_capi.cpp`). Every manifest's sections take one more argument, `E`, after the MIDI queue's `Q`.
 
 ## How to work here
 

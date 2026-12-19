@@ -483,9 +483,8 @@ THEN: >>>
 A chain, a chain of its own chunk, ``named``, ``steady`` and ``parallel`` carry it, publish its
 entry and give it its backing by their trusted reset, ``reset_backings(state&, backings...)``,
 which does not compile where a stage of theirs is given none. ``planar_section``,
-``oversample``, an ``agc``'s weighting, a detector's filter, ``feeding`` and ``fed_by`` do not
-compile, each with its own message ("catenae: planar_section<> carries no backing", and so on), and a
-generator does not compile: "catenae: a generator takes no backing".
+``oversample``, ``feeding`` and ``fed_by`` do not compile, each with its own message ("catenae:
+planar_section<> carries no backing", and so on), and a generator does not compile: "catenae: a generator takes no backing".
 <<<
 RATIONALE: >>>
 ``planar_section`` runs one configuration over a state a channel, which one backing cannot bind;

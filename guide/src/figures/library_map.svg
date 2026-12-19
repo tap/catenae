@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 414" role="img" aria-labelledby="t d" font-family="Inter, system-ui, -apple-system, 'Segoe UI', sans-serif">
 <!-- Copyright 2026 Timothy Place. Drawn by hand: guide/src/about.md. -->
 <title id="t">What catenae is made of, and the chapter for each part</title>
-<desc id="d">Three threads. On the audio callback, three stages, unpack, gain and biquad, are composed into a chain, one type whose joints are proven when it is formed (Stages and chains). The chain feeds a junction, where two call sites meet with one thread on each side: handoff on one clock, async across two (Threads and clocks, Two clocks). On the other side, another thread, perhaps on another clock, runs a second chain, limiter and pack. A control thread posts a new biquad design to a mailbox, which carries one value, the latest replacing the last, and the audio callback takes it for the biquad (Threads and clocks). Each stage is three things: its configuration, a constant that the caller writes; its state, what it remembers between calls; and its workspace, what one call needs and nothing keeps (Where memory lives).</desc>
+<desc id="d">Three threads. On the audio callback, three stages, unpack, gain and biquad, are composed into a chain, one type whose joints are proven when it is formed (Stages and chains). The chain feeds a junction, where two call sites meet with one thread on each side: handoff on one clock, async across two (Threads and clocks, Two clocks). On the other side, another thread, perhaps on another clock, runs a second chain, dither and pack. A control thread posts a new biquad design to a mailbox, which carries one value, the latest replacing the last, and the audio callback takes it for the biquad (Threads and clocks). Each stage is three things: its configuration, a constant that the caller writes; its state, what it remembers between calls; and its workspace, what one call needs and nothing keeps (Where memory lives).</desc>
 <defs>
   <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
     <path class="arrowhead" d="M0,0 L8,4 L0,8 z"/>
@@ -81,7 +81,7 @@
 <text class="head" x="486" y="166">ANOTHER THREAD</text>
 <rect class="chain" x="486" y="178" width="198" height="46" rx="5"/>
 <rect class="cell" x="494" y="186" width="82" height="30" rx="3"/>
-<text class="code" x="535" y="205" text-anchor="middle">limiter</text>
+<text class="code" x="535" y="205" text-anchor="middle">dither</text>
 <text class="bar" x="585" y="206" text-anchor="middle">|</text>
 <rect class="cell" x="594" y="186" width="82" height="30" rx="3"/>
 <text class="code" x="635" y="205" text-anchor="middle">pack</text>

@@ -43,7 +43,7 @@ public header.
 | `outputs_from_rest(n)` | `static constexpr`: exactly what the first n frames after reset write, O(n). Declared by a stage whose `input_group` is above 1, where `max_shortfall` and `max_lead` only bound the count; `stage_traits` derives n L/M for any other. `fed_by` sizes its one pull from it (CAT-FED-BY-003, @reqref{CAT-STAGE-013}). |
 | `latency()` | `stage_latency{nominal, deviation}` in output frames. |
 | `tail_frames()`, `practical_tail_frames()`, `flush_residue()` | Zero input frames after which the output is silence within the residue (@reqref{CAT-STAGE-019}), and the frames to -120 dB re full scale. |
-| `from_spec(...)` | `static`, on a stage whose design a designer makes: the designer's spec and any other arguments in, `expected<stage, status>` out. `compressor<float, 2>::from_spec(spec)` is the compressor of `compressor_design<float>::from_spec(spec)`, or that designer's status. Outside the audio path, as the designer is (@reqref{CAT-STAGE-017}). |
+| `from_spec(...)` | `static`, on a stage whose design a designer makes: the designer's spec and any other arguments in, `expected<stage, status>` out. `biquad<float, 2>::from_spec(spec)` is the biquad of `biquad_design<float>::from_spec(spec)`, or that designer's status. Outside the audio path, as the designer is (@reqref{CAT-STAGE-017}). |
 | `design_type`, `design()`, `set_design(const design_type&)` | A stage whose parameters can change names what it is configured with, is made from one, returns it and takes a new one, between calls and never during one. Neither can fail and neither is synchronised. A stage with nothing to change has none of the three (@reqref{CAT-STAGE-014}). |
 | `backing_value`, `backing_size()`, `reset(state&, span<backing_value>) const noexcept` | A stage whose state views storage its caller supplies, a backing (below), declares the type of one value, the values one state needs as its design asks them, and the reset that binds its state to them and brings them to rest. A stage with no `backing_value` takes none (@reqref{CAT-STAGE-025}). |
 
@@ -88,7 +88,7 @@ audio path); what is only a few numbers is an aggregate of them (`gain_design<S>
 that takes its design (`gain<float, 2>{1.0f, 96}`). A spec, and a design that is an aggregate,
 has one `with_<member>()` for each member, which returns a copy with that member replaced
 (@reqref{CAT-STAGE-015}), so a spec is written by name and stays a constant:
-`compressor_spec{}.with_threshold_db(-18.0).with_ratio(4.0)`. Both are still aggregates, so a
+`biquad_spec{}.with_frequency(0.01).with_q(0.7071)`. Both are still aggregates, so a
 table of them is still written by position. Each setter is a line of `with(*this, &Spec::member,
 value)` (`catenae/with.h`, @reqref{CAT-WITH-001}), the member alone naming the value's type, so
 `with` takes what the setter takes (@reqref{CAT-WITH-002}); and each `from_spec()` a line of

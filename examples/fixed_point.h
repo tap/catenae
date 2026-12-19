@@ -1,7 +1,7 @@
 /// @file fixed_point.h
 /// @brief A codec's path in q31 from end to end, with its sections wrapping and saturating, and
-/// the same path in float: a 20 Hz high-pass and the dynamics strip between the codec's 24-bit
-/// words (guide: Fixed point).
+/// the same path in float: a 20 Hz high-pass and a gain between the codec's 24-bit words; and a
+/// corner in octaves taken to a frequency in integers alone (guide: Fixed point).
 //
 // Copyright 2026 Timothy Place
 //
@@ -15,15 +15,18 @@
 #define CATENAE_EXAMPLES_FIXED_POINT_H
 
 
+#include <cstdint>
+
 #include "catenae/biquad.h"
 #include "catenae/biquad_design.h"
 #include "catenae/chain.h"
 #include "catenae/convert.h"
+#include "catenae/gain.h"
+#include "catenae/octaves_to_frequency.h"
 #include "catenae/pack.h"
 #include "catenae/sample_format.h"
 #include "catenae/unpack.h"
 #include "catenae/wire.h"
-#include "dynamics_tables.h"
 
 namespace example {
 
@@ -45,11 +48,14 @@ namespace example {
     namespace wire = catenae::wire;
 
     // ANCHOR: path_q31
+    /// The gain after the high-pass: one half, -6.02 dB, its level Q4.27's in q31.
+    inline constexpr std::int32_t trim_q31 = 67108864;
+
     /// A codec's stereo, 24 bits at the top of 32-bit words, in and out; between them the
-    /// rumble filter and the dynamics strip, every stage in q31.
-    inline constexpr auto codec_path_q31 = catenae::unpack<wire::s24le_in32_msb, 2>{}
-                                           | catenae::biquad<catenae::q31, 2, 1>{rumble_q31} | dynamics_strip_q31
-                                           | catenae::pack<wire::s24le_in32_msb, 2>{};
+    /// rumble filter and the gain, every stage in q31.
+    inline constexpr auto codec_path_q31 =
+        catenae::unpack<wire::s24le_in32_msb, 2>{} | catenae::biquad<catenae::q31, 2, 1>{rumble_q31}
+        | catenae::gain<catenae::q31, 2>{trim_q31, 0} | catenae::pack<wire::s24le_in32_msb, 2>{};
     using codec_path_q31_t = decltype(codec_path_q31);
     // ANCHOR_END: path_q31
 
@@ -58,8 +64,8 @@ namespace example {
     /// them. No joint of this path leaves its word, so its output is the same bits.
     inline constexpr auto codec_path_q31_saturating =
         catenae::unpack<wire::s24le_in32_msb, 2>{}
-        | catenae::biquad<catenae::q31, 2, 1, catenae::biquad_overflow::saturates>{rumble_q31} | dynamics_strip_q31
-        | catenae::pack<wire::s24le_in32_msb, 2>{};
+        | catenae::biquad<catenae::q31, 2, 1, catenae::biquad_overflow::saturates>{rumble_q31}
+        | catenae::gain<catenae::q31, 2>{trim_q31, 0} | catenae::pack<wire::s24le_in32_msb, 2>{};
     using codec_path_q31_saturating_t = decltype(codec_path_q31_saturating);
     // ANCHOR_END: path_q31_saturating
 
@@ -67,10 +73,17 @@ namespace example {
     /// The same path in float: the words converted in and out, the same designs as float tables.
     inline constexpr auto codec_path =
         catenae::unpack<wire::s24le_in32_msb, 2>{} | catenae::convert<catenae::q31, float, 2>{}
-        | catenae::biquad<float, 2, 1>{rumble} | dynamics_strip | catenae::convert<float, catenae::q31, 2>{}
-        | catenae::pack<wire::s24le_in32_msb, 2>{};
+        | catenae::biquad<float, 2, 1>{rumble} | catenae::gain<float, 2>{0.5f, 0}
+        | catenae::convert<float, catenae::q31, 2>{} | catenae::pack<wire::s24le_in32_msb, 2>{};
     using codec_path_t = decltype(codec_path);
     // ANCHOR_END: path_float
+
+    // ANCHOR: octaves
+    /// A control in octaves below Nyquist, Q7.24, taken to a frequency in q31, a fraction of
+    /// Nyquist, by the integer log domain's 2^o: no maths library and no floating-point unit.
+    inline constexpr auto octaves_q31 = catenae::chain(catenae::octaves_to_frequency<catenae::q7_24>{});
+    using octaves_q31_t               = decltype(octaves_q31);
+    // ANCHOR_END: octaves
 
 } // namespace example
 

@@ -11,17 +11,14 @@
 #include <cstdint>
 #include <type_traits>
 
-#include "catenae/agc.h"
 #include "catenae/analyzer_traits.h"
 #include "catenae/autocorrelation.h"
 #include "catenae/biquad.h"
 #include "catenae/chain.h"
-#include "catenae/compressor.h"
 #include "catenae/convert.h"
 #include "catenae/cross_correlation.h"
 #include "catenae/delay.h"
 #include "catenae/dither.h"
-#include "catenae/expander.h"
 #include "catenae/fft_fir.h"
 #include "catenae/fir.h"
 #include "catenae/gain.h"
@@ -32,7 +29,6 @@
 #include "catenae/iir_thirdband.h"
 #include "catenae/interleave.h"
 #include "catenae/junction_traits.h"
-#include "catenae/limiter.h"
 #include "catenae/loudness_meter.h"
 #include "catenae/map.h"
 #include "catenae/mix.h"
@@ -122,21 +118,12 @@ namespace {
     static_assert(contract<catenae::chain<catenae::fir<catenae::q31, 2, 31>, catenae::delay<catenae::q31, 2, 4>>>(),
                   "fir in a q31 chain");
     static_assert(contract<catenae::mix<catenae::q31, 2, 1>>(), "mix in q31, Q1.30 coefficients");
-    static_assert(contract<catenae::compressor<catenae::q31, 2>>(), "compressor in q31");
-    static_assert(contract<catenae::agc<catenae::q31, 2>>(), "agc in q31: its contract");
-    static_assert(contract<catenae::agc<catenae::q31, 2, catenae::biquad<catenae::q4_27, 2, 2>>>(),
-                  "agc in q31, its weighting over the detector's Q4.27");
-    static_assert(contract<catenae::expander<catenae::q31, 2>>(), "expander in q31");
-    static_assert(contract<catenae::limiter<catenae::q31, 2, 32>>(), "limiter in q31");
     static_assert(contract<catenae::fft_fir<catenae::q31, 2, 255>>(), "the FFT FIR in q31: its contract");
     static_assert(contract<catenae::steady<catenae::fft_fir<catenae::q31, 1, 31>>>(), "the FFT FIR in q31, steady");
     static_assert(contract<catenae::fft_fir<catenae::q4_27, 2, 255>>(), "the FFT FIR in Q4.27: q31's integers");
     static_assert(
         contract<catenae::planar_section<2, catenae::gain<catenae::q31, 1>, catenae::delay<catenae::q31, 1, 4>>>(),
         "planar_section in q31: its contract");
-    static_assert(
-        contract<catenae::chain<catenae::compressor<catenae::q31, 2>, catenae::limiter<catenae::q31, 2, 8>>>(),
-        "dynamics in a q31 chain");
     static_assert(contract<catenae::unpack<catenae::wire::s24le_packed, 2>>(), "unpack to q31");
     static_assert(contract<catenae::pack<catenae::wire::s32be, 2>>(), "pack from q31");
     static_assert(

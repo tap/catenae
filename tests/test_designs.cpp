@@ -16,22 +16,17 @@
 
 #include <gtest/gtest.h>
 
-#include "catenae/agc.h"
 #include "catenae/async_bank.h"
 #include "catenae/async_servo.h"
 #include "catenae/biquad.h"
 #include "catenae/biquad_design.h"
-#include "catenae/compressor.h"
-#include "catenae/dynamics_design.h"
 #include "catenae/emit.h"
-#include "catenae/expander.h"
 #include "catenae/fft.h"
 #include "catenae/fft_fir.h"
 #include "catenae/fir.h"
 #include "catenae/fir_design.h"
 #include "catenae/gain.h"
 #include "catenae/impulse_train.h"
-#include "catenae/limiter.h"
 #include "catenae/loudness_design.h"
 #include "catenae/loudness_meter.h"
 #include "catenae/made.h"
@@ -98,8 +93,8 @@ namespace designs_test {
         }
     };
 
-    /// A stage of the author's made from a design and a second argument, as an agc is from its
-    /// design and its weighting; its `from_spec()` is a line of `made`.
+    /// A stage of the author's made from a design and a second argument; its `from_spec()` is a
+    /// line of `made`.
     class echo {
       public:
         using design_type = echo_design;
@@ -126,6 +121,35 @@ namespace designs_test {
         std::uint32_t m_channels;
     };
 
+    /// A stage of the author's that holds another by value, the stage it weighs its input with:
+    /// made from its design together with that stage, and from no less.
+    template <typename Weighting>
+    class weighted {
+      public:
+        using design_type    = echo_design;
+        using weighting_type = Weighting;
+
+        constexpr weighted(const echo_design& design, const Weighting& weighting) noexcept
+        : m_design(design)
+        , m_weighting(weighting) {}
+
+        constexpr echo_design design() const noexcept {
+            return m_design;
+        }
+
+        constexpr void set_design(const echo_design& design) noexcept {
+            m_design = design;
+        }
+
+        constexpr const Weighting& weighting() const noexcept {
+            return m_weighting;
+        }
+
+      private:
+        echo_design                m_design;
+        catenae::held_t<Weighting> m_weighting;
+    };
+
 } // namespace designs_test
 
 
@@ -134,7 +158,7 @@ namespace {
     using designs_test::plain;
     using designs_test::read_only;
 
-    /// Whether T is made from its design: with the stage it holds where it holds one, an agc's
+    /// Whether T is made from its design: with the stage it holds where it holds one, its
     /// weighting, and from no less.
     template <typename T, typename = void>
     struct made_from_its_design : std::is_constructible<T, const typename T::design_type&> {};
@@ -191,14 +215,15 @@ namespace {
                                            catenae::impulse_train<double, 2>, catenae::pink_noise<float, 1>>,
                       "the generators");
         // The stages whose design a designer makes.
-        static_assert(all_have_the_surface<
-                          catenae::biquad<float, 2>, catenae::biquad<double, 1, 4>, catenae::ramped_biquad<float, 2>,
-                          catenae::ramped_biquad<double, 1, 4>, catenae::compressor<float, 2>,
-                          catenae::expander<float, 2>, catenae::limiter<float, 2, 32>, catenae::fir<float, 2, 63>,
-                          catenae::fft_fir<float, 1, 255>, catenae::ppm_meter<float, 2, 48>, catenae::svf<float, 2>,
-                          catenae::svf<double, 1, 4>, catenae::svf<catenae::q31, 1>, catenae::agc<float, 2>,
-                          catenae::agc<double, 1, catenae::biquad<double, 1, 2>>, catenae::agc<catenae::q31, 2>>,
+        static_assert(all_have_the_surface<catenae::biquad<float, 2>, catenae::biquad<double, 1, 4>,
+                                           catenae::ramped_biquad<float, 2>, catenae::ramped_biquad<double, 1, 4>,
+                                           catenae::fir<float, 2, 63>, catenae::fft_fir<float, 1, 255>,
+                                           catenae::ppm_meter<float, 2, 48>, catenae::svf<float, 2>,
+                                           catenae::svf<double, 1, 4>, catenae::svf<catenae::q31, 1>>,
                       "the designed stages");
+        // A stage that holds another by value is made from its design and that stage.
+        static_assert(has_design_surface<designs_test::weighted<catenae::biquad<double, 1, 2>>>::value,
+                      "a stage that holds its weighting");
         // What holds a generator or an analyzer that has the surface has it too, and with part of
         // one or none, none.
         static_assert(
@@ -226,36 +251,6 @@ namespace {
     // setter leaves the spec it is called on alone.
     // @relation(CAT-STAGE-015, scope=function)
     TEST(designs, ASpecIsWrittenByName) {
-        constexpr catenae::compressor_spec c = catenae::compressor_spec{}
-                                                   .with_threshold_db(-18.0)
-                                                   .with_ratio(4.0)
-                                                   .with_knee_db(6.0)
-                                                   .with_attack_frames(240.0)
-                                                   .with_release_frames(4800.0)
-                                                   .with_makeup_db(3.0);
-        static_assert(same(c.threshold_db, -18.0) && same(c.ratio, 4.0) && same(c.knee_db, 6.0)
-                          && same(c.attack_frames, 240.0) && same(c.release_frames, 4800.0) && same(c.makeup_db, 3.0),
-                      "compressor_spec");
-        constexpr catenae::compressor_spec louder = c.with_makeup_db(6.0);
-        static_assert(same(louder.makeup_db, 6.0) && same(louder.ratio, 4.0) && same(c.makeup_db, 3.0),
-                      "one member replaced, the rest and the original as they were");
-
-        constexpr catenae::limiter_spec l = catenae::limiter_spec{}.with_threshold_db(-1.0).with_release_frames(2400.0);
-        static_assert(same(l.threshold_db, -1.0) && same(l.release_frames, 2400.0), "limiter_spec");
-
-        constexpr catenae::expander_spec e = catenae::expander_spec{}
-                                                 .with_threshold_db(-50.0)
-                                                 .with_ratio(2.0)
-                                                 .with_knee_db(3.0)
-                                                 .with_range_db(40.0)
-                                                 .with_attack_frames(48.0)
-                                                 .with_hold_frames(480)
-                                                 .with_release_frames(9600.0);
-        static_assert(same(e.threshold_db, -50.0) && same(e.ratio, 2.0) && same(e.knee_db, 3.0)
-                          && same(e.range_db, 40.0) && same(e.attack_frames, 48.0) && e.hold_frames == 480
-                          && same(e.release_frames, 9600.0),
-                      "expander_spec");
-
         constexpr catenae::biquad_spec b = catenae::biquad_spec{}
                                                .with_response(catenae::biquad_response::peaking)
                                                .with_frequency(0.02)
@@ -281,27 +276,6 @@ namespace {
             {{{0.5f, 1.0f, 0.0f, 0.0f, 1.0f}, {0.5f, 0.5f, 0.0f, 0.0f, 1.0f}}}, {1.0f, 0.5f, 100, 20, 1e-30f});
         static_assert(two.ramp_frames() == 0 && two.with_ramp_frames(480).ramp_frames() == 480,
                       "svf_design, whose ramp is the one member a caller sets");
-
-        constexpr catenae::agc_spec a = catenae::agc_spec{}
-                                            .with_target_db(-20.0)
-                                            .with_max_gain_db(24.0)
-                                            .with_min_gain_db(-12.0)
-                                            .with_gate_db(-50.0)
-                                            .with_integration_frames(9600.0)
-                                            .with_gate_frames(480.0)
-                                            .with_attack_frames(12000.0)
-                                            .with_release_frames(150000.0)
-                                            .with_reference_db(-0.691);
-        constexpr catenae::agc_spec by_position{-20.0, 24.0, -12.0, -50.0, 9600.0, 480.0, 12000.0, 150000.0, -0.691};
-        static_assert(
-            same(a.target_db, by_position.target_db) && same(a.max_gain_db, by_position.max_gain_db)
-                && same(a.min_gain_db, by_position.min_gain_db) && same(a.gate_db, by_position.gate_db)
-                && same(a.integration_frames, by_position.integration_frames)
-                && same(a.gate_frames, by_position.gate_frames) && same(a.attack_frames, by_position.attack_frames)
-                && same(a.release_frames, by_position.release_frames) && same(a.reference_db, by_position.reference_db)
-                && same(a.with_gate_db(-40.0).gate_db, -40.0) && same(a.gate_db, -50.0)
-                && std::is_aggregate<catenae::agc_spec>::value,
-            "agc_spec");
 
         constexpr catenae::pink_noise_spec p = catenae::pink_noise_spec{}.with_rms(0.1).with_crest_db(6.0);
         static_assert(same(p.rms, 0.1) && same(p.crest_db, 6.0), "pink_noise_spec");
@@ -398,7 +372,7 @@ namespace {
                       "ramped_biquad_design");
         // What is not named is the type's default: a tone of amplitude 1 at phase 0.
         static_assert(same(static_cast<double>(catenae::tone_design<float>{}.amplitude), 1.0), "tone_design's rest");
-        EXPECT_TRUE(same(c.ratio, 4.0)); // the constants above are checked when this compiles
+        EXPECT_TRUE(swap.ramp_frames == 8); // the constants above are checked when this compiles
     }
 
     /// Whether two stages of one type write the same bits for the same 96 frames from rest.
@@ -458,13 +432,6 @@ namespace {
         const catenae::svf_spec<float> swept{catenae::svf_response::lowpass, 0.05f, 0.9f, 0.0f, 0.0f, 0.0f, 96};
         make_is_the_designers<catenae::svf<float, 2, 1>>(swept,
                                                          swept.with_frequency(std::numeric_limits<float>::quiet_NaN()));
-        const catenae::compressor_spec squeeze{-18.0, 4.0, 6.0, 48.0, 4800.0, 0.0};
-        make_is_the_designers<catenae::compressor<float, 2>>(squeeze, squeeze.with_ratio(nan));
-        make_is_the_designers<catenae::compressor<catenae::q15, 1>>(squeeze, squeeze.with_ratio(nan));
-        const catenae::expander_spec open{-40.0, 2.0, 6.0, 40.0, 48.0, 480u, 4800.0};
-        make_is_the_designers<catenae::expander<float, 2>>(open, open.with_ratio(nan));
-        const catenae::limiter_spec ceiling{-1.0, 4800.0};
-        make_is_the_designers<catenae::limiter<float, 2, 48>>(ceiling, ceiling.with_threshold_db(nan));
         const catenae::fir_lowpass low = catenae::fir_lowpass{}.with_cutoff(0.1).with_attenuation_db(60.0);
         make_is_the_designers<catenae::fir<float, 1, 31>>(low, low.with_cutoff(nan));
         make_is_the_designers<catenae::fir<catenae::q15, 2, 31>>(low, low.with_cutoff(0.75));

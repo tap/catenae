@@ -21,6 +21,14 @@ record is where its origin lives.
 Some of DspTap's files came to it from MuTap and SampleRateTap under the same license; their
 own records (DspTap's `platform/README.md` and file headers) give that chain.
 
+## Carried out
+
+The dynamics (`compressor`, `limiter`, `expander`, `agc` and `detect`, with their designs,
+kernel and designer, their battery, examples, pages, notebooks, C ABI sections and harness rows)
+were catenae's own work, and left it for `tap/catedyn` by D66: its `NOTICE.md` records the commit
+of catenae each file came from. They were removed here on 2026-12-18; the last commit of `main`
+that holds them is `fdbd0bb`.
+
 ## Carried from DspTap at `b26a7db`
 
 | Here | There | What changed |

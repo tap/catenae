@@ -13,7 +13,7 @@ level (PLAN.md section 8). An identifier is never reused.
 | AOU-004 | A posted value owns what it refers to. | where its type says it holds a view (`holds_view`): a mailbox of it does not compile (CAT-MAILBOX-004) |
 | AOU-005 | A junction's configuration does not change while either side runs. | no |
 | AOU-006 | A caller that pushes and pulls a `handoff` by hand in fixed blocks has checked `serves()` for them; `fed_by` asserts it where it makes the pull. | where catenae makes the pull |
-| AOU-007 | `in` and `out` do not overlap; a stage that `is_in_place` may also be given one buffer as both. A control given to a chain's call does not overlap `out`. | at audit, in `gain` and `agc`, whose loops rely on it, and for a control at a chain's entry (`check::buffers_overlap`) |
+| AOU-007 | `in` and `out` do not overlap; a stage that `is_in_place` may also be given one buffer as both. A control given to a chain's call does not overlap `out`. | at audit, in `gain`, whose loop relies on it, and for a control at a chain's entry (`check::buffers_overlap`) |
 | AOU-008 | The host's flush-to-zero setting is the one the build states (`CATENAE_FLUSH_TO_ZERO`, on by default). | at audit, by every recursive stage's `run`, `check::flush_to_zero` |
 | AOU-009 | `check_failed` does not return. | every check traps behind its call: a handler that returns stops the program there (CAT-CHECK-006) |
 | AOU-010 | A setter is called between calls, never during one. A handler `play` calls is between two of the chain's calls, and may set a design. | no |
@@ -22,7 +22,7 @@ level (PLAN.md section 8). An identifier is never reused.
 | AOU-013 | The storage a run-time FFT plan is made into outlives the plan and is not written while the plan is in use. | no |
 | AOU-014 | A build that gives a format to CMSIS-DSP (D28) links a CMSIS-DSP of the tested window, v1.18.0, built with the configuration macros its CMake target hands catenae's adapters. | the instance structures' sizes, when the adapters compile (`src/fft_cmsis.cpp`) |
 | AOU-015 | vDSP's transforms may share one FFT setup from any number of threads at once: a setup is only read once it is made. | no |
-| AOU-016 | The compiler does not reassociate floating-point arithmetic (no `-ffast-math`, `-fassociative-math` or `/fp:fast`) where `agc` is compiled: the carry that lets a slow gain arrive is a compensated sum, which reassociation removes, and the gain then stalls short of where it is going. | no |
+| AOU-016 | Withdrawn on 2026-12-18 with the stage it was stated for, which left the library; its number is not used again. | no |
 | AOU-017 | An event is applied to a stage's state between calls of `process`, on the thread that runs the chain, and not between the calls of a `flush`. | no |
 | AOU-018 | A state whose stage takes a backing is not copied to make a second instance: a copy views the same values, and running both corrupts both. A second instance is a second state reset with a backing of its own. | no |
 | AOU-019 | A backing lives, and nothing else uses it, from the reset that binds it until its state is reset again or is no longer run. | no |

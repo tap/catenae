@@ -717,7 +717,8 @@ beside the float ones); the C ABI's q31 rows, the notebook's section, the harnes
 (`agc_q31`, `callmax_design_q31_agc`, the probe set `agc_fixed` and
 `link_gate.AgcFixedImageHasNoSoftwareDouble`, Bench run 47747251111's) and the guide's pages. The
 leveler is done; its design and its models stand at `e35c621` (`docs/designs/agc.md`,
-`docs/sketches/agc/`), where its audits in `docs/audits/` find them.
+`docs/sketches/agc/`), where its audits in `docs/audits/` find them. By D66 it left the library with
+the dynamics on 2026-12-18 (CB's eighth part, below); `fdbd0bb` is the last commit of `main` that holds it.
 **CM**, FFT lengths beyond powers of two (D60, accepted 2026-12-08), is done, before C9 (the maintainer's choice), in two pull requests, 62 and 64: STFT segments of 480 and 960 frames, 10 and 20 ms at 48 kHz, and
 160 and 320, the same at 16 kHz, the own floating engines taking N = 2^k f with f one of 1, 3, 5 and
 15, a multiple of 8, beside the powers of two, whose bits do not move, in place and with no scratch,
@@ -953,8 +954,8 @@ CAT-STAGE-024, with the compile-fail case `held_const_stage`); and `ieee_fields`
 `sanitize.h`. A value converted was public already (`convert<From, To, Ch>::value`), and `agc` and
 `detect` call it. `catenae/stage.h` brings `shift.h` and `ieee_fields.h`. No bit of any output
 moved. Earlier text in this file, `PLAN.md` and `docs/` keeps the old homes (`detail/shift.h`,
-`detail/log_domain.h`, `detail::check_audit`); new text uses these. Until the stages leave, which
-is last, they are still built and tested here. Its plan is `docs/design/breakout.md`, over two
+`detail/log_domain.h`, `detail::check_audit`); new text uses these. The stages left in its eighth
+part, below, and the text above that describes them is the record of what was built here. Its plan is `docs/design/breakout.md`, over two
 spikes (`docs/sketches/breakout/`, throwaway evidence: the dynamics lifted out with no name of `detail`, and carried whole into `catedyn::`
 with their batteries passing). It was audited the same day
 (`docs/audits/2026-12-16-breakout-plan.md`, 17 major findings among 46; the lead's checks are
@@ -1062,6 +1063,21 @@ of each tree its `workshop.toml` cites beside its own and its links read against
 project proves them: its probe set `trim`, measured by its own `workshop.toml` on the Cortex-M legs
 (`outside.ProbesAreMeasured`, `outside.ProbeHasNoSoftwareDouble`), and its shared target `outside_c` under the
 prefix `outside_c_`, run from C11 and through the bridge (`outside.ItsCAbiRunsFromC`, `outside.ItsCAbiRunsFromPython`).
+Its eighth part is written too: the removal. `compressor`, `limiter`, `expander`, `agc` and `detect`, with their
+designs, kernel, designer, batteries, compile-fail cases, requirements, examples, guide pages, notebooks, C ABI
+sections, ratchet rows and probe sets, are gone from catenae (the plan's 3.1); `fdbd0bb` is the last commit of `main`
+that holds them, and catedyn's copy is their source. What stayed and named them is reworded (the plan's 3.3): the
+Fixed point example's codec path is the unpack, the 20 Hz high-pass, a trim of 0.5 in Q4.27 and the pack, in q31 and
+in float, with three corners taken from octaves to frequencies by the log domain's `log2_q7_24` and
+`octaves_to_frequency` in q7_24 (`examples/fixed_point.h`, `.cpp`), the C ABI's row `octaves_q31` beside the path's
+and the notebook measuring both; the ratchet's rows `codec_path_q31` and `codec_path_f32`
+(`bench/icount/codec_path_main.cpp`) count the path; the probe set `dynamics_fixed` is `gain_fixed`, the q31 gain
+and the mid/side mix, with `link_gate.GainFixedImageHasNoSoftwareDouble`; the designers' probes hold no dynamics
+(the two rows' baselines and the three sets' ceilings Bench run 50377860390's);
+the tests, requirements and contract pages that took a dynamics stage as an example take one that stays (a fixture
+`weighted` in `test_designs.cpp` for a design that holds a stage), and AOU-016 is withdrawn, its number not used
+again. The traits' private header of member detection is `detail/detector.h`. D66's amended rows say what happened. What the names still match is listed, each with its reason, in
+`docs/design/breakout_names.md` (the plan's rule 7), with the search that finds nothing else.
 **CN**, Getting started (D70, the maintainer's choices of 2026-12-17 over the spike
 `docs/sketches/getting-started/`, its findings G1 to G11), is under way: a fourth document beside
 the guide, five pages of at most 600 words each that take a newcomer from nothing to a sound

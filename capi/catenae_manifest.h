@@ -119,42 +119,6 @@
     X(undithered, float, 2, uint8_t, 2, 64, 16, 64, 16, 1472, 16, undithered) \
     X(swap24, uint8_t, 3, uint8_t, 3, 64, 16, 64, 16, 512, 16, swap24)
 
-/* notebooks/dynamics.ipynb: the compressor, limiter and expander of examples/dynamics.cpp. */
-#define CATENAE_C_DYNAMICS(X, J, M, D, P, R, K, Y, B, BK, Q, E) \
-    X(bus_compressor, float, 2, float, 2, 64, 16, 64, 16, 576, 16, bus_compressor) \
-    X(unlinked, float, 2, float, 2, 128, 16, 64, 16, 1600, 16, unlinked) \
-    X(fast_compressor, float, 2, float, 2, 64, 16, 64, 16, 576, 16, fast_compressor) \
-    X(ceiling_limiter, float, 2, float, 2, 64, 16, 1024, 16, 576, 16, ceiling_limiter) \
-    X(floor_gate, float, 2, float, 2, 64, 16, 64, 16, 576, 16, floor_gate) \
-    X(bus_compressor_f64, double, 2, double, 2, 128, 16, 64, 16, 1088, 16, bus_compressor_f64) \
-    X(ceiling_limiter_f64, double, 2, double, 2, 64, 16, 1408, 16, 1088, 16, ceiling_limiter_f64) \
-    X(floor_gate_f64, double, 2, double, 2, 128, 16, 64, 16, 1088, 16, floor_gate_f64) \
-    X(bus_compressor_q31, int32_t, 2, int32_t, 2, 64, 16, 64, 16, 576, 16, bus_compressor_q31) \
-    X(ceiling_limiter_q31, int32_t, 2, int32_t, 2, 64, 16, 1024, 16, 576, 16, ceiling_limiter_q31) \
-    X(floor_gate_q31, int32_t, 2, int32_t, 2, 64, 16, 64, 16, 576, 16, floor_gate_q31)
-
-/* notebooks/leveling.ipynb: the two strips of examples/leveling.h, and each leveler alone; the
-   microphone's strip and leveler in q31, their gains read as amplitudes. */
-#define CATENAE_C_LEVELING(X, J, M, D, P, R, K, Y, B, BK, Q, E) \
-    X(microphone, float, 1, float, 1, 128, 16, 896, 16, 320, 16, microphone) \
-    X(microphone_leveler, float, 1, float, 1, 64, 16, 64, 16, 320, 16, microphone_leveler) \
-    X(programme, float, 2, float, 2, 128, 16, 1088, 16, 1088, 16, programme) \
-    X(programme_leveler, float, 2, float, 2, 128, 16, 64, 16, 1088, 16, programme_leveler) \
-    X(microphone_q31, int32_t, 1, int32_t, 1, 128, 16, 960, 16, 576, 16, microphone_q31) \
-    X(microphone_leveler_q31, int32_t, 1, int32_t, 1, 64, 16, 64, 16, 320, 16, microphone_leveler_q31) \
-    M(microphone_leveler, make, (double target_db, double max_gain_db, double min_gain_db, double gate_db, \
-      double integration_frames, double gate_frames, double attack_frames, double release_frames), \
-      (target_db, max_gain_db, min_gain_db, gate_db, integration_frames, gate_frames, attack_frames, release_frames)) \
-    M(microphone_leveler_q31, make, (double target_db, double max_gain_db, double min_gain_db, double gate_db, \
-      double integration_frames, double gate_frames, double attack_frames, double release_frames), \
-      (target_db, max_gain_db, min_gain_db, gate_db, integration_frames, gate_frames, attack_frames, release_frames)) \
-    R(microphone, gain, float, 1) \
-    R(microphone_leveler, gain, float, 1) \
-    R(programme, gain, float, 1) \
-    R(programme_leveler, gain, float, 1) \
-    R(microphone_q31, gain, float, 1) \
-    R(microphone_leveler_q31, gain, float, 1)
-
 /* notebooks/test_signals.ipynb: the four chains of examples/test_signals.h, the source's design
    made from its RMS and crest factor and its clip read back; a tone in float and in double and a
    white noise, each alone and made from numbers. */
@@ -270,11 +234,12 @@
     D(pair_960_320, kaiser, 1984, 16, 0, 16, (double beta), (beta)) \
     D(pair_960_320_f64, kaiser, 3904, 16, 0, 16, (double beta), (beta))
 
-/* notebooks/fixed_point.ipynb: the codec path of examples/fixed_point.h in q31 and in float, and one
-   high-pass section in float, q15 and q31 made at any frequency, beside its double model. */
+/* notebooks/fixed_point.ipynb: the codec path of examples/fixed_point.h in q31 and in float, its
+   octaves taken to a frequency in q31, and one high-pass section in float, q15 and q31 made at any frequency, beside its double model. */
 #define CATENAE_C_FIXED_POINT(X, J, M, D, P, R, K, Y, B, BK, Q, E) \
-    X(codec_path_q31, uint8_t, 8, uint8_t, 8, 192, 16, 1152, 16, 1088, 16, codec_path_q31) \
-    X(codec_path, uint8_t, 8, uint8_t, 8, 192, 16, 1088, 16, 2112, 16, codec_path) \
+    X(codec_path_q31, uint8_t, 8, uint8_t, 8, 128, 16, 128, 16, 1088, 16, codec_path_q31) \
+    X(codec_path, uint8_t, 8, uint8_t, 8, 128, 16, 64, 16, 2112, 16, codec_path) \
+    X(octaves_q31, int32_t, 1, int32_t, 1, 64, 16, 64, 16, 320, 16, octaves_q31) \
     X(highpass, float, 1, float, 1, 64, 16, 64, 16, 320, 16, highpass) \
     X(highpass_q15, int16_t, 1, int16_t, 1, 64, 16, 64, 16, 192, 16, highpass_q15) \
     X(highpass_q31, int32_t, 1, int32_t, 1, 64, 16, 64, 16, 320, 16, highpass_q31) \
@@ -390,19 +355,6 @@
     M(free_voice, make, (int shape, double frequency, double amplitude, double phase, double width), \
       (shape, frequency, amplitude, phase, width))
 
-/* notebooks/ducking.ipynb: the chains of examples/ducking.h, the voice's and the music's, the music's keyed by
-   the voice and its duck made from numbers too; and the voice's de-esser alone, with its high-pass and
-   without. */
-#define CATENAE_C_DUCKING(X, J, M, D, P, R, K, Y, B, BK, Q, E) \
-    X(voice, float, 1, float, 1, 192, 16, 896, 16, 576, 16, voice) \
-    X(deesser, float, 1, float, 1, 128, 16, 64, 16, 576, 16, deesser) \
-    X(deesser_unfiltered, float, 1, float, 1, 64, 16, 64, 16, 576, 16, deesser_unfiltered) \
-    Y(ducking, float, 2, float, 2, 64, 16, 448, 16, 576, 16, ducking, float, 1, \
-      (const float* key, size_t key_values), (key, key_values)) \
-    M(ducking, make, (double threshold_db, double ratio, double knee_db, double attack_frames, \
-      double release_frames, double makeup_db), (threshold_db, ratio, knee_db, attack_frames, release_frames, \
-      makeup_db))
-
 /* notebooks/key.ipynb: the chains of examples/ring_modulator.h, the input's behind its low-pass keyed by the
    key, the ring modulator alone, and the key's delay. */
 #define CATENAE_C_KEY(X, J, M, D, P, R, K, Y, B, BK, Q, E) \
@@ -492,8 +444,6 @@
     CATENAE_C_RATE_AND_LATENCY(X, J, M, D, P, R, K, Y, B, BK, Q, E)                                                    \
     CATENAE_C_BURSTS_AND_BUFFERING(X, J, M, D, P, R, K, Y, B, BK, Q, E)                                                \
     CATENAE_C_EDGES(X, J, M, D, P, R, K, Y, B, BK, Q, E)                                                               \
-    CATENAE_C_DYNAMICS(X, J, M, D, P, R, K, Y, B, BK, Q, E)                                                            \
-    CATENAE_C_LEVELING(X, J, M, D, P, R, K, Y, B, BK, Q, E)                                                            \
     CATENAE_C_TEST_SIGNALS(X, J, M, D, P, R, K, Y, B, BK, Q, E)                                                        \
     CATENAE_C_FILTER_SWEEP(X, J, M, D, P, R, K, Y, B, BK, Q, E)                                                        \
     CATENAE_C_LONG_FILTERS(X, J, M, D, P, R, K, Y, B, BK, Q, E)                                                        \
@@ -509,7 +459,6 @@
     CATENAE_C_TWO_CLOCKS(X, J, M, D, P, R, K, Y, B, BK, Q, E)                                                          \
     CATENAE_C_LFO_SWEEP(X, J, M, D, P, R, K, Y, B, BK, Q, E)                                                           \
     CATENAE_C_VOICE(X, J, M, D, P, R, K, Y, B, BK, Q, E)                                                               \
-    CATENAE_C_DUCKING(X, J, M, D, P, R, K, Y, B, BK, Q, E)                                                             \
     CATENAE_C_KEY(X, J, M, D, P, R, K, Y, B, BK, Q, E)                                                                 \
     CATENAE_C_SLAPBACK(X, J, M, D, P, R, K, Y, B, BK, Q, E)                                                            \
     CATENAE_C_TAPE_ECHO(X, J, M, D, P, R, K, Y, B, BK, Q, E)                                                           \

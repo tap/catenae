@@ -9,7 +9,8 @@
 /// so nothing refers into it once it has gone. It holds trivially destructible types, a design
 /// or a status, so it is usable in a constant expression; `expected` and `status` are
 /// `[[nodiscard]]`, so a result is not dropped unread. A status is one byte, and its codes keep
-/// their numbers: a code is added with a new one.
+/// their numbers: a code is added with a new one. `status_words(status)` is a status in words, for a
+/// program to print when its design is refused.
 ///
 /// | Contract  |                                                                                         |
 /// |-----------|-----------------------------------------------------------------------------------------|
@@ -18,8 +19,9 @@
 /// | Differs   | an empty access is a check in every build, never a throw; one about to end gives a copy |
 /// | Types     | `T` and `E` trivially destructible (a design, a status), so it is `constexpr`           |
 /// | Discard   | `expected` and `status` are `[[nodiscard]]`                                             |
+/// | Words     | `status_words(status)`: a code's name and what it means, a string constant, never null  |
 ///
-/// Its requirements, @reqref{CAT-EXPECTED-001} to @reqref{CAT-EXPECTED-006}, are in
+/// Its requirements, @reqref{CAT-EXPECTED-001} to @reqref{CAT-EXPECTED-007}, are in
 /// `requirements/expected.sdoc`.
 //
 // Copyright 2026 Timothy Place
@@ -47,6 +49,23 @@ enum class status : std::uint8_t { // [[nodiscard]], on its first declaration (c
     unsupported      = 3,          ///< a combination the build, the format or the stage does not provide
     size_mismatch    = 4,          ///< storage of the wrong size or alignment (the C ABI)
 };
+
+
+/// The status in words, for a program to print: its code's name and what it means, a string
+/// constant. A byte that is no code's gives "not a status".
+constexpr const char* status_words(status why) noexcept {
+    switch (why) {
+    case status::invalid_argument:
+        return "invalid argument: an argument no design can be made from";
+    case status::out_of_range:
+        return "out of range: an argument outside the range the design supports";
+    case status::unsupported:
+        return "unsupported: a combination the build, the format or the stage does not provide";
+    case status::size_mismatch:
+        return "size mismatch: storage of the wrong size or alignment";
+    }
+    return "not a status";
+}
 
 
 /// The error an expected is made from.

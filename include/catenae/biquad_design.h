@@ -77,12 +77,13 @@ enum class biquad_response : std::uint8_t {
 };
 
 
-/// What the cookbook designs one section from.
+/// What the cookbook designs one section from. `biquad_spec{}` is a Butterworth low-pass at 1 kHz
+/// at a rate of 48 kHz.
 struct biquad_spec {
-    biquad_response response;  ///< which formula
-    double          frequency; ///< f0, in cycles per sample
-    double          q;         ///< Q, above 0 (the shelves take the cookbook's Q form too)
-    double          gain_db;   ///< peaking and shelving: the gain in dB; unread otherwise
+    biquad_response response  = biquad_response::lowpass; ///< which formula
+    double          frequency = 1.0 / 48.0;               ///< f0, in cycles per sample
+    double          q         = 0.7071067811865476;       ///< Q, above 0 (the shelves take the cookbook's Q form too)
+    double          gain_db   = 0.0;                      ///< peaking and shelving: the gain in dB; unread otherwise
 
     /// A copy with this `response`.
     constexpr biquad_spec with_response(biquad_response value) const noexcept {
@@ -489,9 +490,10 @@ class biquad_design : public detail::biquad_gain_shift<format_traits<S>::is_fixe
 };
 
 
-/// What a Butterworth low-pass is asked for: its cutoff.
+/// What a Butterworth low-pass is asked for: its cutoff. `butterworth_spec{}` is 1 kHz at a rate
+/// of 48 kHz.
 struct butterworth_spec {
-    double cutoff; ///< the -3 dB point, in cycles per sample
+    double cutoff = 1.0 / 48.0; ///< the -3 dB point, in cycles per sample
 
     /// A copy with this `cutoff`.
     constexpr butterworth_spec with_cutoff(double value) const noexcept {

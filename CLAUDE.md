@@ -1123,6 +1123,24 @@ control's q31. The header is the umbrella's and not `catenae/stage.h`'s. Its req
 `catenae_tests_surface`, with three compile-fail cases (`frequency_*`), and the glossary has the
 two units' row. The examples and the guide keep the quotients they have; the first code that
 calls the helpers is Getting started's.
+Its third part is written too: a spec's defaults and a status in words (G5). Fifteen specs'
+members have defaults in their headers, as `async_servo_spec`'s had: `Spec{}` is made by its
+designer in every format the stage has and is what its name says, a frequency, a time or a rate
+among its values a conventional one at 48 kHz (1 kHz as 1/48 of a cycle per sample, 10 ms as 480
+frames; the maintainer's choice of 2026-12-18), each spec's comment saying what it is, and a
+member whose zero means none (a ramp, a fade, a glide, a hold, a knee, a gain in dB) still zero
+(CAT-STAGE-027, pinned by `tests/test_designs.cpp`). The maintainer read the values on
+2026-12-18 and set the echo's repeats at 0.8, in Q1.30 the nearest word. The dynamics left for
+catedyn before this landed, so their four specs' defaults are catedyn's to take: the three the
+change had written, and `agc_spec{}` as a microphone's leveler, the maintainer's choice the same
+day in place of the stage that does nothing (`PLAN.md` section 13 has the values).
+`svf_control_range`'s zero stays the spec's own corner. `status_words(status)` (`expected.h`,
+CAT-EXPECTED-007) is a status's name and what it means, a string constant for a program to print,
+"not a status" for a byte that is no code's. A new spec gets defaults by the same rule, and a
+spec written by position still names every member. The one place that leaned on a default's zero,
+the chorus of `examples/tape_echo.h`, names its feedback. With defaults on `svf_spec`, whatever their
+values, GCC at `-Os` keeps `from_spec` out of line in the `designers` probe, which reads no design:
+its `svf` figures, the designer unchanged, are Bench run 50440547929's (`bench/README.md`).
 **The cancellers** (D71, the maintainer's choices of 2026-12-18, numbered when it lands): MuTap's
 echo and feedback cancellers, built as stages on the branch `AEC` (CX, its design
 `docs/design/cancellers.md` there), move once from its head `4a3c42d` to `tap/cat-af`, a library

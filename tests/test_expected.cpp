@@ -116,4 +116,45 @@ namespace {
         EXPECT_EQ(static_cast<int>(status::size_mismatch), 4);
     }
 
+    /// Whether `text` begins with `prefix`, in a constant expression.
+    constexpr bool begins(const char* text, const char* prefix) noexcept {
+        while (*prefix != '\0') {
+            if (*text++ != *prefix++) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // @relation(CAT-EXPECTED-007, scope=function)
+    TEST(expected, AStatusHasItsWords) {
+        using catenae::status_words;
+        static_assert(begins(status_words(status::invalid_argument), "invalid argument: "), "a constant, by its name");
+        static_assert(begins(status_words(status::out_of_range), "out of range: "), "each code its own");
+        static_assert(begins(status_words(status::unsupported), "unsupported: "), "each code its own");
+        static_assert(begins(status_words(status::size_mismatch), "size mismatch: "), "each code its own");
+        static_assert(noexcept(status_words(status::invalid_argument)), "and nothing that can fail");
+        EXPECT_STREQ(status_words(status::invalid_argument),
+                     "invalid argument: an argument no design can be made from");
+        EXPECT_STREQ(status_words(status::out_of_range),
+                     "out of range: an argument outside the range the design supports");
+        EXPECT_STREQ(status_words(status::unsupported),
+                     "unsupported: a combination the build, the format or the stage does not provide");
+        EXPECT_STREQ(status_words(status::size_mismatch), "size mismatch: storage of the wrong size or alignment");
+
+        // A byte that is no code's: every one of the 252 has words, and none a code's.
+        for (int byte = 0; byte < 256; ++byte) {
+            const char* const text = status_words(static_cast<status>(byte));
+            ASSERT_NE(text, nullptr);
+            if (byte < 1 || byte > 4) {
+                EXPECT_STREQ(text, "not a status") << byte;
+            }
+        }
+
+        // What it is for: a refused design says why.
+        const auto refused = from_spec(0);
+        ASSERT_FALSE(refused.has_value());
+        EXPECT_STREQ(status_words(refused.error()), status_words(status::invalid_argument));
+    }
+
 } // namespace

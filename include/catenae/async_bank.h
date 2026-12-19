@@ -59,11 +59,12 @@ CATENAE_BEGIN_NAMESPACE
 
 
 /// What a bank is designed from: its band edges as fractions of the rate, exactly.
+/// `async_bank_spec{}` is `async_balanced`'s.
 struct async_bank_spec {
-    ratio  passband;       ///< the edge of the flat band, above 0
-    ratio  stopband;       ///< the first image to suppress, above the passband, at most 1
-    double attenuation_db; ///< the prototype's stopband, which sets the window's beta
-    bool   image_zeros;    ///< zeros at every multiple of the rate (8 taps or more)
+    ratio  passband       = ratio{5, 12}; ///< the edge of the flat band, above 0
+    ratio  stopband       = ratio{7, 12}; ///< the first image to suppress, above the passband, at most 1
+    double attenuation_db = 120.0;        ///< the prototype's stopband, which sets the window's beta
+    bool   image_zeros    = true;         ///< zeros at every multiple of the rate (8 taps or more)
 
     /// A copy with this `passband`.
     constexpr async_bank_spec with_passband(ratio value) const noexcept {

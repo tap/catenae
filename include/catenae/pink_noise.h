@@ -54,10 +54,11 @@
 CATENAE_BEGIN_NAMESPACE
 
 
-/// What a pink noise is designed from.
+/// What a pink noise is designed from. `pink_noise_spec{}` is the default generator's: 0.1 RMS at
+/// a crest factor of 12 dB.
 struct pink_noise_spec {
-    double rms;      ///< the RMS level, full scale 1 (0.1 is -20 dB re full scale)
-    double crest_db; ///< the crest factor, peak over RMS, 3 to 12 dB
+    double rms      = 0.1;  ///< the RMS level, full scale 1 (0.1 is -20 dB re full scale)
+    double crest_db = 12.0; ///< the crest factor, peak over RMS, 3 to 12 dB
 
     /// A copy with this `rms`.
     constexpr pink_noise_spec with_rms(double value) const noexcept {

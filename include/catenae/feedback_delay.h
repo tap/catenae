@@ -122,6 +122,16 @@ namespace detail {
     template <typename S>
     using feedback_gain_t = std::conditional_t<k_feedback_fixed<S>, std::int32_t, S>;
 
+    /// A spec's default feedback, 0.8, in its type: in Q1.30 the nearest word.
+    template <typename S>
+    inline constexpr feedback_gain_t<S> k_default_feedback =
+        static_cast<feedback_gain_t<S>>(k_feedback_fixed<S> ? 858993459.0 : 0.8);
+
+    /// A spec's default mix, a half, in its type.
+    template <typename S>
+    inline constexpr feedback_gain_t<S> k_default_mix =
+        static_cast<feedback_gain_t<S>>(k_feedback_fixed<S> ? 536870912.0 : 0.5);
+
     /// A glide's one word in fixed point: a = mantissa 2^-shift, the mantissa in [2^31, 2^32), and
     /// the speed's fraction, 32 + sigma bits.
     struct feedback_delay_fixed_glide {
@@ -336,18 +346,20 @@ namespace detail {
 
 /// What a feedback delay is designed from, in frames and in the stage's type: in q15, q31 and Q4.27
 /// its fraction counts 2^-32 frames and its feedback and mix are Q1.30.
+/// `feedback_delay_spec<S>{}` is an echo of 250 ms in a line of one second at a rate of 48 kHz, its
+/// repeats at 0.8 and its mix equal, a new time or value reached at once.
 template <typename S>
 struct feedback_delay_spec {
     using fraction_type = detail::delay_fraction_t<S>; ///< the format, or Q0.32 in fixed point
     using gain_type     = detail::feedback_gain_t<S>;  ///< the format, or Q1.30 in fixed point
 
-    std::uint32_t frames         = 0;                ///< the time's whole frames
-    fraction_type fraction       = fraction_type{0}; ///< its fraction of a frame, on [0, 1); 0 at the longest
-    std::uint32_t longest_frames = 0;                ///< the longest whole time its states are bound for
-    std::uint32_t glide_frames   = 0;                ///< frames to come within 1 % of a new time; 0 jumps
-    gain_type     feedback       = gain_type{0};     ///< the repeats' gain, on (-1, 1)
-    gain_type     mix            = gain_type{0};     ///< 0, the input, to 1, the repeats, at equal power
-    std::uint32_t ramp_frames    = 0;                ///< frames the feedback and the mix take to a new value; 0 jumps
+    std::uint32_t frames         = 12000;                         ///< the time's whole frames
+    fraction_type fraction       = fraction_type{0};              ///< its fraction of a frame, on [0, 1); 0 at longest
+    std::uint32_t longest_frames = 48000;                         ///< the longest whole time its states are bound for
+    std::uint32_t glide_frames   = 0;                             ///< frames to come within 1 % of a new time; 0 jumps
+    gain_type     feedback       = detail::k_default_feedback<S>; ///< the repeats' gain, on (-1, 1)
+    gain_type     mix            = detail::k_default_mix<S>;      ///< 0, the input, to 1, the repeats, at equal power
+    std::uint32_t ramp_frames    = 0;                             ///< frames the feedback and the mix take; 0 jumps
 
     /// A copy with these `frames`.
     constexpr feedback_delay_spec with_frames(std::uint32_t value) const noexcept {

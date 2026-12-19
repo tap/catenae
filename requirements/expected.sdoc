@@ -86,3 +86,20 @@ RATIONALE: >>>
 A ``T&&`` into an expected about to end, bound to a reference, would refer into it after it has
 gone; a copy bound to a reference lives as long as the reference, so nothing refers into it.
 <<<
+
+[REQUIREMENT]
+UID: CAT-EXPECTED-007
+TITLE: A status in words
+KIND: Promise
+WHEN: A ``status`` is given to ``status_words()``.
+THEN: >>>
+It returns a string constant, in a constant expression, that names the code and says what it
+means, in the words ``expected.h`` gives each: for ``invalid_argument``, "invalid argument: an
+argument no design can be made from". A byte that is no code's gives "not a status", and it
+never returns a null pointer.
+<<<
+RATIONALE: >>>
+A program whose design was refused prints why and stops; given a number alone, its author opens
+the header to learn what 1 means. It names no member: a designer's card says which arguments
+give each code.
+<<<

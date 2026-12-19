@@ -20,11 +20,14 @@
 #include "catenae/async_servo.h"
 #include "catenae/biquad.h"
 #include "catenae/biquad_design.h"
+#include "catenae/delay_line.h"
 #include "catenae/emit.h"
+#include "catenae/feedback_delay.h"
 #include "catenae/fft.h"
 #include "catenae/fft_fir.h"
 #include "catenae/fir.h"
 #include "catenae/fir_design.h"
+#include "catenae/frame_clock.h"
 #include "catenae/gain.h"
 #include "catenae/impulse_train.h"
 #include "catenae/loudness_design.h"
@@ -421,6 +424,161 @@ namespace {
         const auto none = Stage::from_spec(bad);
         ASSERT_FALSE(none.has_value());
         EXPECT_EQ(none.error(), refused.error());
+    }
+
+    /// Each spec that every format has, with no member given, through its designer in `S`.
+    template <typename S>
+    void default_specs_are_made() {
+        EXPECT_TRUE((catenae::svf<S, 1, 1>::from_spec(catenae::svf_spec<S>{}).has_value()));
+        EXPECT_TRUE((catenae::svf<S, 1, 2>::from_spec(catenae::svf_spec<S>{}).has_value()));
+        EXPECT_TRUE((catenae::svf<S, 1, 4>::from_spec(catenae::svf_spec<S>{}).has_value()));
+        EXPECT_TRUE((catenae::biquad<S, 1, 1>::from_spec(catenae::biquad_spec{}).has_value()));
+        EXPECT_TRUE((catenae::butterworth_design<S, 2>::from_spec(catenae::butterworth_spec{}).has_value()));
+        EXPECT_TRUE((catenae::butterworth_design<S, 8>::from_spec(catenae::butterworth_spec{}).has_value()));
+        EXPECT_TRUE((catenae::butterworth_design<S, 16>::from_spec(catenae::butterworth_spec{}).has_value()));
+        EXPECT_TRUE((catenae::fir<S, 1, 31>::from_spec(catenae::fir_lowpass{}).has_value()));
+        EXPECT_TRUE((catenae::fir<S, 1, 31>::from_spec(catenae::fir_highpass{}).has_value()));
+        EXPECT_TRUE((catenae::fir<S, 1, 31>::from_spec(catenae::fir_bandpass{}).has_value()));
+        EXPECT_TRUE((catenae::fir<S, 1, 31>::from_spec(catenae::fir_bandstop{}).has_value()));
+        EXPECT_TRUE((catenae::ppm_meter<S, 1, 48>::from_spec(catenae::ppm_spec{}).has_value()));
+        using catenae::delay_read;
+        EXPECT_TRUE(
+            (catenae::delay_line<S, 1, delay_read::truncated>::from_spec(catenae::delay_line_spec<S>{}).has_value()));
+        EXPECT_TRUE(
+            (catenae::delay_line<S, 1, delay_read::linear>::from_spec(catenae::delay_line_spec<S>{}).has_value()));
+        EXPECT_TRUE(
+            (catenae::delay_line<S, 1, delay_read::hermite>::from_spec(catenae::delay_line_spec<S>{}).has_value()));
+    }
+
+    /// `fft_spec{}` through a plan made at run time in `S`.
+    template <typename S>
+    void default_fft_spec_is_made() {
+        std::vector<typename catenae::fft_plan<S>::value_type> workspace(catenae::fft_workspace_size<S>(1024));
+        EXPECT_TRUE((catenae::fft_plan<S>::from_spec(
+                         catenae::fft_spec{}, catenae::span<typename catenae::fft_plan<S>::value_type>(workspace))
+                         .has_value()));
+    }
+
+    // A spec with no member given has the values its header states, and its designer makes a design
+    // from it in every format the stage has; with some given by name, the rest are those values.
+    // @relation(CAT-STAGE-027, scope=function)
+    TEST(designs, ASpecHasUsableDefaults) {
+        constexpr catenae::svf_spec<float> s{};
+        static_assert(s.response == catenae::svf_response::lowpass && same(s.frequency, 1.0f / 48.0f)
+                          && same(s.q, 0.7071067811865476f) && same(s.resonance, 0.0f) && same(s.position, 0.0f)
+                          && same(s.gain_db, 0.0f) && s.ramp_frames == 0,
+                      "svf_spec: a Butterworth low-pass at 1 kHz");
+        constexpr catenae::svf_spec<double> sd{};
+        static_assert(same(sd.frequency, 1.0 / 48.0) && same(sd.q, 0.7071067811865476), "in the designer's type");
+        constexpr catenae::biquad_spec b{};
+        static_assert(b.response == catenae::biquad_response::lowpass && same(b.frequency, 1.0 / 48.0)
+                          && same(b.q, 0.7071067811865476) && same(b.gain_db, 0.0),
+                      "biquad_spec: the same");
+        static_assert(same(catenae::butterworth_spec{}.cutoff, 1.0 / 48.0), "butterworth_spec");
+        constexpr catenae::fir_lowpass  fl{};
+        constexpr catenae::fir_highpass fh{};
+        constexpr catenae::fir_bandpass fp{};
+        constexpr catenae::fir_bandstop fs{};
+        static_assert(same(fl.cutoff, 1.0 / 48.0) && same(fl.attenuation_db, 60.0) && same(fh.cutoff, 1.0 / 48.0)
+                          && same(fh.attenuation_db, 60.0),
+                      "fir_lowpass and fir_highpass");
+        static_assert(same(fp.low, 1.0 / 48.0) && same(fp.high, 1.0 / 12.0) && same(fp.attenuation_db, 60.0)
+                          && same(fs.low, 1.0 / 48.0) && same(fs.high, 1.0 / 12.0) && same(fs.attenuation_db, 60.0),
+                      "fir_bandpass and fir_bandstop: 1 kHz to 4 kHz");
+        constexpr catenae::async_bank_spec bank{};
+        static_assert(bank.passband == catenae::ratio{5, 12} && bank.stopband == catenae::ratio{7, 12}
+                          && same(bank.attenuation_db, 120.0) && bank.image_zeros,
+                      "async_bank_spec: the balanced bank's");
+        static_assert(same(bank.attenuation_db, catenae::async_balanced::spec.attenuation_db)
+                          && bank.passband == catenae::async_balanced::spec.passband
+                          && bank.stopband == catenae::async_balanced::spec.stopband
+                          && bank.image_zeros == catenae::async_balanced::spec.image_zeros,
+                      "which the ROM bank states");
+        constexpr catenae::delay_line_spec<float> line{};
+        static_assert(line.frames == 4800 && same(line.fraction, 0.0f) && line.longest_frames == 48000
+                          && line.fade_frames == 0,
+                      "delay_line_spec: 100 ms in one second");
+        constexpr catenae::feedback_delay_spec<float> echo{};
+        static_assert(echo.frames == 12000 && same(echo.fraction, 0.0f) && echo.longest_frames == 48000
+                          && echo.glide_frames == 0 && same(echo.feedback, 0.8f) && same(echo.mix, 0.5f)
+                          && echo.ramp_frames == 0,
+                      "feedback_delay_spec: an echo of 250 ms");
+        constexpr catenae::feedback_delay_spec<catenae::q31> echo_fixed{};
+        static_assert(echo_fixed.frames == 12000 && echo_fixed.fraction == 0u && echo_fixed.longest_frames == 48000
+                          && echo_fixed.feedback == 858993459 && echo_fixed.mix == 0x20000000,
+                      "in fixed point 0.8 and a half in Q1.30, 0.8 the nearest word");
+        static_assert(catenae::fft_spec{}.length == 1024, "fft_spec");
+        constexpr catenae::frame_clock_spec clock{};
+        static_assert(clock.ticks_numerator == 125 && clock.ticks_denominator == 6 && clock.latency_frames == 1024,
+                      "frame_clock_spec: microseconds at 48 kHz");
+        static_assert(same(catenae::loudness_spec{}.sample_rate_hz, 48000.0), "loudness_spec");
+        constexpr catenae::pink_noise_spec pink{};
+        static_assert(same(pink.rms, 0.1) && same(pink.crest_db, 12.0), "pink_noise_spec: the default generator's");
+        constexpr catenae::ppm_spec ppm{};
+        constexpr catenae::ppm_spec ebu = catenae::ebu_ppm(48000.0);
+        static_assert(same(ppm.sample_rate_hz, ebu.sample_rate_hz) && same(ppm.integration_ms, ebu.integration_ms)
+                          && same(ppm.return_db, ebu.return_db) && same(ppm.return_ms, ebu.return_ms),
+                      "ppm_spec: the EBU's meter at 48 kHz");
+
+        default_specs_are_made<float>();
+        default_specs_are_made<double>();
+        default_specs_are_made<catenae::q15>();
+        default_specs_are_made<catenae::q31>();
+        default_specs_are_made<catenae::q4_27>();
+        default_fft_spec_is_made<float>();
+        default_fft_spec_is_made<double>();
+        default_fft_spec_is_made<catenae::q15>();
+        default_fft_spec_is_made<catenae::q31>();
+
+        using catenae::delay_read;
+        EXPECT_TRUE((catenae::feedback_delay<float, 2>::from_spec(catenae::feedback_delay_spec<float>{}).has_value()));
+        EXPECT_TRUE(
+            (catenae::feedback_delay<double, 1, delay_read::linear>::from_spec(catenae::feedback_delay_spec<double>{})
+                 .has_value()));
+        EXPECT_TRUE((catenae::feedback_delay<catenae::q15, 2>::from_spec(catenae::feedback_delay_spec<catenae::q15>{})
+                         .has_value()));
+        EXPECT_TRUE((catenae::feedback_delay<catenae::q31, 2>::from_spec(catenae::feedback_delay_spec<catenae::q31>{})
+                         .has_value()));
+        EXPECT_TRUE((catenae::feedback_delay<catenae::q4_27, 1, delay_read::linear>::from_spec(
+                         catenae::feedback_delay_spec<catenae::q4_27>{})
+                         .has_value()));
+        EXPECT_TRUE((catenae::pink_noise<float, 1>::from_spec(catenae::pink_noise_spec{}).has_value()));
+        EXPECT_TRUE((catenae::pink_noise<double, 1>::from_spec(catenae::pink_noise_spec{}).has_value()));
+        EXPECT_TRUE(catenae::k_weighting_design<float>::from_spec(catenae::loudness_spec{}).has_value());
+        EXPECT_TRUE(catenae::k_weighting_design<double>::from_spec(catenae::loudness_spec{}).has_value());
+        EXPECT_TRUE(catenae::k_weighting_design<catenae::q31>::from_spec(catenae::loudness_spec{}).has_value());
+        EXPECT_TRUE(catenae::k_weighting_design<catenae::q4_27>::from_spec(catenae::loudness_spec{}).has_value());
+        EXPECT_FALSE(catenae::k_weighting_design<catenae::q15>::from_spec(catenae::loudness_spec{}).has_value())
+            << "the one exception: the K-weighting in q15 refuses 48 kHz, as its card says";
+        EXPECT_TRUE((catenae::loudness_meter<float, 2, 480, 10>::from_spec(catenae::loudness_spec{}).has_value()));
+        EXPECT_TRUE(
+            (catenae::loudness_meter<catenae::q15, 2, 480, 10>::from_spec(catenae::loudness_spec{}).has_value()))
+            << "whose meter filters as q31";
+        EXPECT_TRUE(catenae::frame_clock::from_spec(catenae::frame_clock_spec{}).has_value());
+        EXPECT_TRUE(catenae::async_servo::from_spec(catenae::async_servo_spec{}, 64u).has_value());
+
+        // The bank's spec through its designer at the balanced bank's own size.
+        using bank_design =
+            catenae::async_bank_design<float, catenae::async_balanced::phases, catenae::async_balanced::taps>;
+        std::vector<bank_design::coefficient_type> table((catenae::async_balanced::phases + 1)
+                                                         * catenae::async_balanced::taps);
+        std::vector<double>                        workspace(bank_design::workspace_size);
+        EXPECT_TRUE(bank_design::from_spec(
+                        catenae::async_bank_spec{},
+                        catenae::span<bank_design::coefficient_type, (catenae::async_balanced::phases + 1)
+                                                                         * catenae::async_balanced::taps>(table.data(),
+                                                                                                          table.size()),
+                        catenae::span<double, bank_design::workspace_size>(workspace.data(), workspace.size()))
+                        .has_value());
+
+        // What the defaults are for: a spec that names only what differs.
+        EXPECT_TRUE((catenae::svf<float, 2, 1>::from_spec(catenae::svf_spec<float>{}.with_frequency(700.0f / 48000.0f))
+                         .has_value()))
+            << "a corner and no Q";
+        EXPECT_TRUE((catenae::delay_line<float, 2, delay_read::linear>::from_spec(
+                         catenae::delay_line_spec<float>{}.with_frames(12000))
+                         .has_value()))
+            << "a time and no longest time";
     }
 
     // @relation(CAT-STAGE-017, scope=function)

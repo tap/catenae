@@ -37,8 +37,8 @@
 ///
 /// `from_spec()` runs on the caller's stack. On the Cortex-M33 its worst call (Bench run 47618714793),
 /// a low-pass of four sections at 0.2, is 50,008 instructions in float and 1,625,288 in double,
-/// which that core computes in software; four sections take 884 B of stack in float and 1,516 B in
-/// double. `biquad_design`'s cookbook section takes 28.2 M there.
+/// which that core computes in software; four sections take 1,208 B of stack in float and 2,124 B in
+/// double (Bench run 50440547929). `biquad_design`'s cookbook section takes 28.2 M there.
 ///
 /// | Contract    |                                                                                                    |
 /// |-------------|----------------------------------------------------------------------------------------------------|
@@ -98,18 +98,19 @@ enum class svf_response : std::uint8_t {
 
 
 /// What a design is made from. Its numbers are in the type the designer works in: double for a
-/// double stage, float for every other.
+/// double stage, float for every other. `svf_spec<S>{}` is a Butterworth low-pass at 1 kHz at a
+/// rate of 48 kHz, reached with no ramp.
 template <typename S>
 struct svf_spec {
     using real = detail::svf_real_t<S>; ///< the type the designer works in
 
-    svf_response  response;    ///< which of the ten
-    real          frequency;   ///< the corner, in cycles per sample
-    real          q;           ///< one section: its Q, 1/16 to 100; unread at two or four
-    real          resonance;   ///< two or four sections: 0 to 1; unread at one
-    real          position;    ///< morph: 0 to 1; unread otherwise
-    real          gain_db;     ///< bell and shelves: the gain in dB, -24 to +24; unread otherwise
-    std::uint32_t ramp_frames; ///< frames a stage takes to reach this design from another, at most 2^24
+    svf_response  response    = svf_response::lowpass;                 ///< which of the ten
+    real          frequency   = real{1} / real{48};                    ///< the corner, in cycles per sample
+    real          q           = static_cast<real>(0.7071067811865476); ///< one section: its Q, 1/16 to 100; else unread
+    real          resonance   = real{0};                               ///< two or four sections: 0 to 1; unread at one
+    real          position    = real{0};                               ///< morph: 0 to 1; unread otherwise
+    real          gain_db     = real{0}; ///< bell and shelves: dB, -24 to +24; unread otherwise
+    std::uint32_t ramp_frames = 0;       ///< frames a stage takes to reach it from another, at most 2^24
 
     /// A copy with this `response`.
     constexpr svf_spec with_response(svf_response value) const noexcept {

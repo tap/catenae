@@ -84,8 +84,9 @@ namespace detail {
 
 
 /// What the K-weighting and the loudness meter are asked for: the rate they run at.
+/// `loudness_spec{}` is 48 kHz.
 struct loudness_spec {
-    double sample_rate_hz; ///< frames per second
+    double sample_rate_hz = 48000.0; ///< frames per second
 
     /// A copy with this `sample_rate_hz`.
     constexpr loudness_spec with_sample_rate_hz(double value) const noexcept {

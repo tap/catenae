@@ -44,7 +44,7 @@ WHEN: ``feedback_delay_design<S, Read, Chunk>::from_spec()`` is given a ``feedba
 THEN: >>>
 It returns ``invalid_argument`` for a fraction outside [0, 1), at every read, a feedback outside
 (-1, 1), a mix outside [0, 1], or any of them not a number; and ``out_of_range`` for a glide or a
-ramp past 2^24 frames, a ``longest_frames`` past 2^31 - 1 less the read's span, a time below the
+ramp past 2^24 frames, a ``longest_frames`` past 2^31 - 1 less ``delay_read_before<Read>``, a time below the
 least (``Chunk``, and a frame more for Hermite) or past ``longest_frames``, or a time of
 ``longest_frames`` with a fraction. A truncated read drops a valid fraction.
 <<<
@@ -59,7 +59,7 @@ TITLE: The design's numbers
 KIND: Promise
 WHEN: A design is made.
 THEN: >>>
-Its span is 0, 1 or 2 frames for a truncated, linear or Hermite read and its least time ``Chunk``,
+Its ``span`` is ``delay_read_before<Read>``, 0, 1 or 2 frames for a truncated, linear or Hermite read, and its least time ``Chunk``,
 or ``Chunk + 1`` for Hermite; its glide's decay is 1 - 2a, a = 1 - exp(-6.638352067993813 / G),
 within two of the format's epsilon, and its pull a^2 within 2a epsilon and four of its own
 roundings, rounded so that (1 - decay)^2 - 4 pull is not negative, both 0 for G = 0; its repeats
@@ -73,7 +73,7 @@ TITLE: The line, the reset and the stage contract
 KIND: Promise
 WHEN: Its ``backing_size()`` is read, it is reset over a backing that holds any bytes, and it runs.
 THEN: >>>
-``backing_size()`` is ``(longest_frames + span) x Ch`` values; the reset sets every value of the
+``backing_size()`` is ``(longest_frames + delay_read_before<Read>) x Ch`` values, a ``line<S, Ch>``; the reset sets every value of the
 line to zero, resets the loop stage and brings the read point, the feedback and the mix to rest at
 the design's, so that what follows is the same bits as from a fresh state. Its ``from_spec()``
 returns the stage of the designer's design or the status, with a default loop stage or a given one.
@@ -190,7 +190,7 @@ KIND: Promise
 WHEN: Its latency, tails and residue are read.
 THEN: >>>
 Its latency is nominal 0 and not exact. ``tail_frames()`` is (longest + 1 + the loop stage's tail)
-(repeats + 1) + span and its practical tail the same without the loop stage's tail, each the
+(repeats + 1) + ``delay_read_before<Read>`` and its practical tail the same without the loop stage's tail, each the
 largest ``std::size_t`` where it passes it: 325,822 and 22,024 frames at a longest of 1,000 and a
 feedback of 0.5 over the DC blocker. Its residue is 1e-6.
 <<<

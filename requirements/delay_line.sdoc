@@ -22,7 +22,8 @@ THEN: >>>
 It makes the design, in a constant expression or at run time, or returns ``invalid_argument`` for a
 fraction outside [0, 1) or not a number, or other than 0 for a truncated read, and ``out_of_range``
 for a time below the read's least (1 frame for Hermite's, 0 for the others) or past
-``longest_frames``, or a ``longest_frames`` past 2^32 - 1 less the read's reach (1, 2 or 3 frames).
+``longest_frames``, or a ``longest_frames`` past ``delay_read_longest<Read>``, 2^32 - 2 less
+``delay_read_before<Read>`` (0, 1 or 2 frames).
 The stage's ``from_spec()`` returns the stage of that design or the status, and the spec has a
 ``with_`` setter for each member.
 <<<
@@ -37,13 +38,15 @@ TITLE: Its line
 KIND: Promise
 WHEN: Its ``backing_size()`` is read, and it is reset over a backing that holds any bytes.
 THEN: >>>
-``backing_size()`` is ``(longest_frames + reach) x Ch`` values, or ``SIZE_MAX`` where that passes
+``backing_size()`` is ``line_frames_for<Read>(longest_frames) x Ch`` values,
+``(longest_frames + delay_read_before<Read> + 1) x Ch``, or ``SIZE_MAX`` where that passes
 ``std::size_t``, which the chain's length check refuses; the reset sets every value of the line to
 zero, so the input before it is silence.
 <<<
 RATIONALE: >>>
-Each frame is written before it is read, so a time of the longest at Hermite's read reaches the
-longest plus 2 frames back; the reach is 1, 2 or 3.
+Each frame is written before it is read, so a time of the longest at Hermite's read takes the
+frame the longest plus 2 frames back; the line holds ``delay_read_before<Read> + 1`` frames, 1, 2 or
+3, past the longest.
 <<<
 
 [REQUIREMENT]
@@ -162,7 +165,7 @@ TITLE: Its tail
 KIND: Promise
 WHEN: Its tails are read and the chain is flushed.
 THEN: >>>
-``tail_frames()`` and ``practical_tail_frames()`` are ``longest_frames + reach``, and a flush writes
+``tail_frames()`` and ``practical_tail_frames()`` are ``longest_frames + delay_read_before<Read> + 1``, and a flush writes
 them; ``flush_residue()`` is 0.
 <<<
 RATIONALE: >>>

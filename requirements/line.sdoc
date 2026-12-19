@@ -1,0 +1,173 @@
+[DOCUMENT]
+TITLE: line
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``line<S, Ch>`` (``include/catenae/line.h``) promises: frames kept in a backing the caller
+supplies, the newest written over the oldest, and the reads of them at a time counted back from a
+frame the stage names; and what it leaves to the stage that keeps one.
+<<<
+
+[REQUIREMENT]
+UID: CAT-LINE-001
+TITLE: Its layout
+KIND: Promise
+WHEN: A ``line<S, Ch>`` is declared, in ``float``, ``double``, q15, q31 or Q4.27.
+THEN: >>>
+It is a trivially copyable aggregate of three members, ``values``, a pointer to the backing's
+``storage_t<S>`` values, ``length``, the frames it holds, and ``write``, the frame the next push
+writes, each a stage may read and assign: 12 bytes where a pointer is 32 bits and 16 where it is
+64. All zeros it views nothing. Its ``sum_type`` is ``S`` in ``float`` and ``double`` and
+``std::int64_t`` in fixed point.
+<<<
+RATIONALE: >>>
+A state holds it as a member and all-zero storage is a state not yet reset; a stage that computes
+each value it writes needs the three words themselves.
+<<<
+
+[REQUIREMENT]
+UID: CAT-LINE-002
+TITLE: Binding a backing
+KIND: Promise
+WHEN: ``bind(backing, frames)`` is called with ``frames`` of at least 1 and a backing of at least ``values_for(frames)`` values.
+THEN: >>>
+The line views the first ``frames x Ch`` values of the backing, sets each of them to zero, holds
+``length = frames`` and writes next at frame 0. ``values_for(frames)`` is ``frames x Ch``, or
+``SIZE_MAX`` where that passes ``std::size_t``.
+<<<
+
+[REQUIREMENT]
+UID: CAT-LINE-003
+TITLE: Writing and stepping
+KIND: Promise
+WHEN: ``push``, ``after``, ``before`` or ``frame`` is called on a bound line.
+THEN: >>>
+``push(frame)`` copies the frame's ``Ch`` values to frame ``write``, returns that index and steps
+``write`` to the next frame, 0 after the last. ``after(i)`` is the frame after ``i`` and
+``before(i)`` the frame before it, around the line, so ``before(write)`` is the newest frame held;
+``frame(i)`` is the address of frame ``i``'s first value. No member other than ``push`` changes
+``write``.
+<<<
+RATIONALE: >>>
+A stage that does not write, or writes what it computes, steps by ``after`` and stores ``write``
+when its chunk is done.
+<<<
+
+[REQUIREMENT]
+UID: CAT-LINE-004
+TITLE: The frames a read takes
+KIND: Promise
+WHEN: A read of ``frames`` whole frames is taken with ``sum`` or ``read``, counted back from frame ``from``.
+THEN: >>>
+It takes ``delay_read_points<Read>`` frames, 1, 2 or 4 for a truncated, linear or Hermite read,
+from ``from - frames - delay_read_before<Read>`` to ``from - frames + delay_read_after<Read>``
+around the line, ``delay_read_before`` being 0, 1 or 2 and ``delay_read_after`` 0, 0 or 1, its
+weights applied oldest frame first. A read counted forward from frame p at a fraction g in (0, 1)
+is the read at 0 frames and the fraction 1 - g counted back from ``after(p)``; at g = 0, and for a
+truncated read, it is the read at 0 frames counted back from p.
+<<<
+
+[REQUIREMENT]
+UID: CAT-LINE-005
+TITLE: The sum
+KIND: Promise
+WHEN: ``sum``, ``rounded`` or ``read`` is called on a bound line.
+THEN: >>>
+``sum`` is the exact sum of the weights' products with the frames' values: in ``float`` and
+``double`` in the format, in fixed point in an ``std::int64_t`` in Q1.30 of the value, a truncated
+read's the value times 2^30. ``rounded`` is the value itself in ``float`` and ``double`` and in
+fixed point ``floor((sum + 2^29) / 2^30)`` saturated to the word. ``read`` is ``rounded(sum)``, a
+truncated read's a copy of the value. ``delay_line`` and ``feedback_delay`` read by it, every
+output bit what it was before the line was public.
+<<<
+
+[REQUIREMENT]
+UID: CAT-LINE-006
+TITLE: The times a line holds
+KIND: Promise
+WHEN: A read's time is counted from a frame ``from`` that stands h frames after the newest frame held, h being 0 for the frame ``push`` returned, 1 for ``write`` and negative for an older frame.
+THEN: >>>
+Every frame it takes is a frame the line holds if and only if ``frames`` is at least
+``line_least_frames<Read>(h)``, ``max(0, delay_read_after<Read> + h)``, and at most
+``line_most_frames<Read>(length, h)``, ``length - 1 - delay_read_before<Read> + h``; and its
+arithmetic stays inside the backing if and only if ``frames + delay_read_before<Read> <= length``.
+<<<
+RATIONALE: >>>
+The first is the stage's to hold, since the line does not know which frame ``from`` is; the second
+is the memory's bound, which the audit level checks.
+<<<
+
+[REQUIREMENT]
+UID: CAT-LINE-007
+TITLE: A line's length for a longest time
+KIND: Promise
+WHEN: ``line_frames_for<Read>(longest)`` is called with ``longest`` at most ``delay_read_longest<Read>``.
+THEN: >>>
+It is ``longest + delay_read_before<Read> + 1``, the frames a line holds for reads to ``longest``
+frames counted from the frame pushed; ``delay_read_longest<Read>`` is 2^32 - 2 less
+``delay_read_before<Read>``, so the count fits 32 bits. It is a constant expression.
+<<<
+
+[REQUIREMENT]
+UID: CAT-LINE-008
+TITLE: The weights
+KIND: Promise
+WHEN: ``delay_weights<S, Read>(frames, fraction)`` is called, in a constant expression or at run time.
+THEN: >>>
+It is the read at ``frames`` and ``fraction``, its weights those CAT-DELAY-LINE-003 to 005 state
+from a fraction on [0, 1] in ``float`` and ``double`` and CAT-DELAY-LINE-025 states in Q1.30 from a
+Q0.32 fraction in fixed point, with no maths library. A fraction of exactly 1 in ``float`` or
+``double`` gives exact weights, (0, 1, 0, 0) for Hermite.
+<<<
+RATIONALE: >>>
+A stage whose read point moves makes its weights every frame; a Q0.32 fraction of 0xFFFFFFC0 or
+more is 1 as a ``float``.
+<<<
+
+[REQUIREMENT]
+UID: CAT-LINE-009
+TITLE: Its checks
+KIND: Promise
+WHEN: The build's check level is ``audit``, and a member is called outside its domain.
+THEN: >>>
+``check::index_out_of_range`` is raised by ``check_audit``: by ``sum`` and ``read`` where the line is
+not bound, ``from`` is not a frame of it, the channel is not one of ``Ch`` or ``frames +
+delay_read_before<Read>`` passes ``length``; by ``push`` where the line is not bound or ``write``
+is not a frame of it; by ``bind`` where ``frames`` is 0 or the backing holds fewer frames; by
+``after`` and ``before`` where the index is not a frame; by ``frame`` where the line is not bound
+or the index is not a frame; by ``line_frames_for`` past ``delay_read_longest<Read>``; and by
+``line_most_frames`` where the line is too short for the read at that h. At the ``boundary`` level
+none of them checks anything.
+<<<
+
+[REQUIREMENT]
+UID: CAT-LINE-010
+TITLE: What no check sees
+KIND: Limit
+WHEN: A stage reads at a time it has not held to ``line_least_frames`` and ``line_most_frames``.
+THEN: >>>
+A read across the write point of a line not written in step, and a read of ``length -
+delay_read_before<Read>`` frames counted from the frame just pushed, which returns that frame, are
+inside the backing, and neither level's checks see them. At the ``boundary`` level a time past the
+backing reads outside it.
+<<<
+RATIONALE: >>>
+The line does not know which frame ``from`` is. A clamp in each read would cost every read of
+every stage and still leave ``from``, the channel and a line not bound unchecked, so a stage holds
+a time where it enters.
+<<<
+
+[REQUIREMENT]
+UID: CAT-LINE-011
+TITLE: Weights a stage makes
+KIND: Limit
+WHEN: A stage fills a ``delay_line_read``'s weights itself, in fixed point.
+THEN: >>>
+The exact sum holds for Q1.30 weights whose magnitudes sum to at most 4 with a value of 32 bits;
+past that the ``std::int64_t`` sum can overflow. Weights from ``delay_weights`` sum to 1.
+<<<

@@ -1,0 +1,668 @@
+diff --git a/include/catenae/delay_line.h b/include/catenae/delay_line.h
+index 9a09a8d..2382fbd 100644
+--- a/include/catenae/delay_line.h
++++ b/include/catenae/delay_line.h
+@@ -65,23 +65,55 @@ CATENAE_BEGIN_NAMESPACE
+ enum class delay_read : std::uint8_t { truncated, linear, hermite };
+ 
+ 
+-namespace detail {
+-
+-    /// The frames past the longest time a line holds: the read's reach.
+-    template <delay_read Read>
+-    inline constexpr std::uint32_t k_delay_reach = Read == delay_read::truncated ? 1u
+-                                                   : Read == delay_read::linear  ? 2u
+-                                                                                 : 3u;
++/// The frames a read takes: its points.
++template <delay_read Read>
++inline constexpr std::size_t delay_read_points = Read == delay_read::truncated ? 1u
++                                                 : Read == delay_read::linear  ? 2u
++                                                                               : 4u;
++
++/// The frames a read takes that are older than its time.
++template <delay_read Read>
++inline constexpr std::uint32_t delay_read_before = Read == delay_read::truncated ? 0u
++                                                   : Read == delay_read::linear  ? 1u
++                                                                                 : 2u;
++
++/// The frames a read takes that are newer than its time: Hermite's last point.
++template <delay_read Read>
++inline constexpr std::uint32_t delay_read_after = Read == delay_read::hermite ? 1u : 0u;
++
++/// The longest whole time a line can be made for: past it `line_frames_for` does not fit 32 bits.
++template <delay_read Read>
++inline constexpr std::uint32_t delay_read_longest = 0xFFFFFFFEu - delay_read_before<Read>;
++
++
++/// The frames a line holds so that a read's time may be `longest` frames behind the newest frame
++/// it holds; `longest` is at most `delay_read_longest<Read>`.
++template <delay_read Read>
++constexpr std::uint32_t line_frames_for(std::uint32_t longest) noexcept {
++    check_audit(longest <= delay_read_longest<Read>, check::index_out_of_range);
++    return longest + delay_read_before<Read> + 1u;
++}
++
++/// The least whole time a read may have, its time counted from a frame `ahead` frames after the
++/// newest frame the line holds: 0 the frame last pushed, 1 the frame not yet written, negative
++/// an older frame.
++template <delay_read Read>
++constexpr std::uint32_t line_least_frames(std::int32_t ahead) noexcept {
++    const std::int64_t least = std::int64_t{delay_read_after<Read>} + ahead;
++    return least > 0 ? static_cast<std::uint32_t>(least) : 0u;
++}
++
++/// The most whole frames such a read may have in a line of `length` frames, which holds at least
++/// `1 + delay_read_before<Read> - ahead` frames.
++template <delay_read Read>
++constexpr std::uint32_t line_most_frames(std::uint32_t length, std::int32_t ahead) noexcept {
++    const auto under = static_cast<std::uint32_t>(std::int64_t{1} + delay_read_before<Read> - ahead);
++    check_audit(length >= under, check::index_out_of_range);
++    return length - under;
++}
+ 
+-    /// The least whole time a read takes: Hermite's first point is a frame later than its time.
+-    template <delay_read Read>
+-    inline constexpr std::uint32_t k_delay_least = Read == delay_read::hermite ? 1u : 0u;
+ 
+-    /// The weights a read applies.
+-    template <delay_read Read>
+-    inline constexpr std::size_t k_delay_taps = Read == delay_read::truncated ? 1u
+-                                                : Read == delay_read::linear  ? 2u
+-                                                                              : 4u;
++namespace detail {
+ 
+     /// cos(pi i / 16) for i = 0 to 24: the read's group delay is stated at pi i / 16, i = 0 to 8,
+     /// over the weights' offsets 0 to 3.
+@@ -221,9 +253,9 @@ struct delay_line_read {
+     using fraction_type = detail::delay_fraction_t<S>; ///< the format, or Q0.32 in fixed point
+     using weight_type   = detail::delay_weight_t<S>;   ///< the format, or Q1.30 in fixed point
+ 
+-    std::uint32_t                                       frames;   ///< the whole frames
+-    fraction_type                                       fraction; ///< the fraction of a frame
+-    std::array<weight_type, detail::k_delay_taps<Read>> weights;  ///< over the oldest frame read and those after it
++    std::uint32_t                                    frames;   ///< the whole frames
++    fraction_type                                    fraction; ///< the fraction of a frame
++    std::array<weight_type, delay_read_points<Read>> weights;  ///< over the oldest frame read and those after it
+ };
+ 
+ 
+@@ -298,6 +330,152 @@ namespace detail {
+ } // namespace detail
+ 
+ 
++/// The read at `frames` whole frames and a `fraction` of a frame: its weights, oldest frame
++/// first, in the format from a fraction on [0, 1], or in Q1.30 from a Q0.32 fraction in fixed
++/// point.
++template <typename S, delay_read Read>
++constexpr delay_line_read<S, Read> delay_weights(std::uint32_t frames, detail::delay_fraction_t<S> fraction) noexcept {
++    if constexpr (detail::k_delay_fixed<S>) {
++        return detail::delay_fixed_weights<S, Read>(frames, fraction);
++    }
++    else {
++        return detail::delay_float_weights<S, Read>(frames, fraction);
++    }
++}
++
++
++/// A line over a backing: the caller's values as frames in a circle, where the next is written,
++/// and the reads of it. A state holds one; all zeros, it views nothing. At the audit level each
++/// member checks what it indexes; at the boundary level none does, and a stage holds its times
++/// to `line_least_frames` and `line_most_frames`.
++template <typename S, std::size_t Ch>
++struct line {
++    using value_type = storage_t<S>;                                                  ///< a value of the line
++    using sum_type   = std::conditional_t<detail::k_delay_fixed<S>, std::int64_t, S>; ///< a read's exact sum
++
++    value_type*   values; ///< the backing, frame-interleaved; null until bound
++    std::uint32_t length; ///< the frames it holds
++    std::uint32_t write;  ///< the frame the next push writes
++
++    /// The values `frames` frames are, or the largest `std::size_t` where that passes it.
++    static constexpr std::size_t values_for(std::size_t frames) noexcept {
++        return frames > SIZE_MAX / Ch ? SIZE_MAX : frames * Ch;
++    }
++
++    /// Views the first `frames` frames of `backing`, empties them, and writes next at frame 0.
++    void bind(span<value_type> backing, std::uint32_t frames) noexcept {
++        const std::size_t size = values_for(frames);
++        check_audit(frames != 0u && size <= backing.size(), check::index_out_of_range);
++        value_type* const to = backing.data();
++        for (std::size_t i = 0; i < size; ++i) {
++            to[i] = value_type{};
++        }
++        values = to;
++        length = frames;
++        write  = 0u;
++    }
++
++    /// The frame after `index`, around the line's end.
++    CATENAE_ALWAYS_INLINE constexpr std::uint32_t after(std::uint32_t index) const noexcept {
++        check_audit(index < length, check::index_out_of_range);
++        return index + 1u == length ? 0u : index + 1u;
++    }
++
++    /// The frame before `index`, around the line's start: `before(write)` is the newest frame held.
++    CATENAE_ALWAYS_INLINE constexpr std::uint32_t before(std::uint32_t index) const noexcept {
++        check_audit(index < length, check::index_out_of_range);
++        return index == 0u ? length - 1u : index - 1u;
++    }
++
++    /// Frame `index`, its `Ch` values.
++    CATENAE_ALWAYS_INLINE value_type* frame(std::uint32_t index) const noexcept {
++        check_audit(values != nullptr && index < length, check::index_out_of_range);
++        return values + (static_cast<std::size_t>(index) * Ch);
++    }
++
++    /// Writes one frame and returns where; the next is written after it.
++    CATENAE_ALWAYS_INLINE std::uint32_t push(const value_type* in) noexcept {
++        const std::uint32_t w = write;
++        check_audit(values != nullptr && w < length, check::index_out_of_range);
++        for (std::size_t c = 0; c < Ch; ++c) {
++            values[(w * Ch) + c] = in[c];
++        }
++        write = w + 1u == length ? 0u : w + 1u;
++        return w;
++    }
++
++    /// Read `r` of channel `c`, its time counted back from frame `from`: the exact sum of its
++    /// weights' products, in fixed point in Q1.30 of the value.
++    template <delay_read Read>
++    CATENAE_ALWAYS_INLINE sum_type sum(const delay_line_read<S, Read>& r, std::uint32_t from,
++                                       std::size_t c) const noexcept {
++        constexpr std::size_t points = delay_read_points<Read>;
++        const std::uint32_t   n      = length;
++        check_audit(values != nullptr && from < n && c < Ch
++                        && r.frames <= n - delay_read_before<Read> && n >= delay_read_before<Read>,
++                    check::index_out_of_range);
++        std::uint32_t     b = oldest_in<Read>(n, from, r.frames);
++        const value_type* x = values;
++        if constexpr (points == 1u) {
++            if constexpr (detail::k_delay_fixed<S>) {
++                return shift_left(std::int64_t{x[(b * Ch) + c]}, 30);
++            }
++            else {
++                return x[(b * Ch) + c];
++            }
++        }
++        else {
++            sum_type y = sum_type{0};
++            if (b + points <= n) {
++                for (std::size_t j = 0; j < points; ++j) {
++                    y += static_cast<sum_type>(r.weights[j]) * x[((b + j) * Ch) + c];
++                }
++            }
++            else {
++                for (std::size_t j = 0; j < points; ++j) {
++                    y += static_cast<sum_type>(r.weights[j]) * x[(b * Ch) + c];
++                    b = b + 1u == n ? 0u : b + 1u;
++                }
++            }
++            return y;
++        }
++    }
++
++    /// A sum as a value: itself, or in fixed point rounded once, half up, by 30 bits and saturated.
++    static CATENAE_ALWAYS_INLINE value_type rounded(sum_type y) noexcept {
++        if constexpr (detail::k_delay_fixed<S>) {
++            return clamp_sat<value_type>(shift_right(y + std::int64_t{0x20000000}, 30));
++        }
++        else {
++            return y;
++        }
++    }
++
++    /// Read `r` of channel `c` as a value: a truncated read's a copy, any other's its sum rounded.
++    template <delay_read Read>
++    CATENAE_ALWAYS_INLINE value_type read(const delay_line_read<S, Read>& r, std::uint32_t from,
++                                          std::size_t c) const noexcept {
++        if constexpr (delay_read_points<Read> == 1u) {
++            check_audit(values != nullptr && from < length && c < Ch && r.frames <= length, check::index_out_of_range);
++            return values[(oldest_in<Read>(length, from, r.frames) * Ch) + c];
++        }
++        else {
++            return rounded(sum(r, from, c));
++        }
++    }
++
++  private:
++    /// The oldest frame a read takes whose time is `frames` frames before frame `from`, in a line
++    /// of `n` frames: the caller's copy of the length.
++    template <delay_read Read>
++    static CATENAE_ALWAYS_INLINE constexpr std::uint32_t oldest_in(std::uint32_t n, std::uint32_t from,
++                                                                   std::uint32_t frames) noexcept {
++        const std::uint32_t back = frames + delay_read_before<Read>;
++        return from >= back ? from - back : from + (n - back);
++    }
++};
++
++
+ /// A delay line's design: its read, its longest time and its fade, made by `from_spec()`.
+ template <typename S, delay_read Read>
+ class delay_line_design {
+@@ -326,8 +504,8 @@ class delay_line_design {
+         else if (!(f >= S{0} && f < S{1}) || (Read == delay_read::truncated && f > S{0})) {
+             return unexpected(status::invalid_argument);
+         }
+-        if (spec.frames < detail::k_delay_least<Read> || spec.frames > spec.longest_frames
+-            || spec.longest_frames > 0xFFFFFFFFu - detail::k_delay_reach<Read>) {
++        if (spec.frames < delay_read_after<Read> || spec.frames > spec.longest_frames
++            || spec.longest_frames > delay_read_longest<Read>) {
+             return unexpected(status::out_of_range);
+         }
+         const read_type read = weights_of(spec.frames, f);
+@@ -441,7 +619,7 @@ class delay_line_design {
+             return fixed_deviation_of(r);
+         }
+         else {
+-            constexpr std::size_t p     = detail::k_delay_taps<Read>;
++            constexpr std::size_t p     = delay_read_points<Read>;
+             constexpr S           shift = Read == delay_read::hermite ? S{1} : S{0};
+             S                     most  = S{0};
+             for (std::size_t i = 0; i <= 8u; ++i) {
+@@ -470,7 +648,7 @@ class delay_line_design {
+     /// The same in integers: the sums in Q60 of Q1.30 weights and tables, taken to Q29, the
+     /// quotient in Q28 with 28 bits of its divisor, and the result in 2^-32 frames.
+     static constexpr std::uint32_t fixed_deviation_of(const read_type& r) noexcept {
+-        constexpr std::size_t  p     = detail::k_delay_taps<Read>;
++        constexpr std::size_t  p     = delay_read_points<Read>;
+         constexpr std::int64_t shift = Read == delay_read::hermite ? std::int64_t{0x10000000} : 0;
+         const std::int64_t     at    = shift + narrow<std::int64_t>(r.fraction >> 4u);
+         std::int64_t           most  = 0;
+@@ -524,14 +702,12 @@ class delay_line : public one_to_one {
+     using read_type  = delay_line_read<S, Read>;
+     using gain_type  = typename design_type::gain_type;
+     using fade_type  = detail::delay_fade<S>;
+-    using acc_type   = std::conditional_t<detail::k_delay_fixed<S>, std::int64_t, S>; ///< a read's exact sum
++    using line_type  = line<S, Ch>;
++    using acc_type   = typename line_type::sum_type; ///< a read's exact sum
+ 
+     static constexpr bool          k_fixed = detail::k_delay_fixed<S>;
+-    static constexpr std::uint32_t k_reach = detail::k_delay_reach<Read>;
+-    static constexpr std::size_t   k_taps  = detail::k_delay_taps<Read>;
+-
+-    /// The frames from the oldest frame a read takes to its time.
+-    static constexpr std::uint32_t k_lead = k_taps == 4u ? 2u : static_cast<std::uint32_t>(k_taps - 1u);
++    static constexpr std::uint32_t k_reach = delay_read_before<Read> + 1u;
++    static constexpr std::size_t   k_taps  = delay_read_points<Read>;
+ 
+   public:
+     using backing_value = value_type;   ///< the line's values
+@@ -546,9 +722,7 @@ class delay_line : public one_to_one {
+ 
+     /// The line's view, where it is written, and the reads.
+     struct state {
+-        value_type*   line;     ///< the backing, frame-interleaved; null until reset
+-        std::uint32_t length;   ///< the frames it was bound with
+-        std::uint32_t write;    ///< the frame the next input is written to
++        line_type     line;     ///< the backing's view and the frame written next; null until reset
+         std::uint32_t phase;    ///< `at_rest`, `two_reads` or `three_reads`
+         std::uint32_t done;     ///< frames of the running fade written
+         std::uint32_t fade;     ///< its length
+@@ -605,13 +779,8 @@ class delay_line : public one_to_one {
+ 
+     /// Binds `line`, empties the values it holds and brings the state to rest at the design's time.
+     void reset(state& st, span<value_type> line) const noexcept {
+-        const std::size_t size = backing_size();
+-        for (std::size_t i = 0; i < size; ++i) {
+-            line[i] = value_type{};
+-        }
+-        st          = state{};
+-        st.line     = line.data();
+-        st.length   = m_design.longest_frames() + k_reach;
++        st = state{};
++        st.line.bind(line, line_frames_for<Read>(m_design.longest_frames()));
+         st.reads[0] = clamped(st, m_design.read());
+     }
+ 
+@@ -659,8 +828,9 @@ class delay_line : public one_to_one {
+ 
+     /// A read whose time passes the line the state holds reads at its longest.
+     static read_type clamped(const state& st, read_type r) noexcept {
+-        if (r.frames > st.length - k_reach) {
+-            r.frames = st.length - k_reach;
++        const std::uint32_t most = line_most_frames<Read>(st.line.length, 0);
++        if (r.frames > most) {
++            r.frames = most;
+         }
+         return r;
+     }
+@@ -749,76 +919,16 @@ class delay_line : public one_to_one {
+         }
+     }
+ 
+-    /// A sum as the output: itself, or rounded half up by 30 bits and saturated to the word.
+-    static CATENAE_ALWAYS_INLINE value_type output(acc_type y) noexcept {
+-        if constexpr (k_fixed) {
+-            return clamp_sat<value_type>(shift_right(y + std::int64_t{0x20000000}, 30));
+-        }
+-        else {
+-            return y;
+-        }
+-    }
+-
+-    /// The oldest frame read `r` takes with the frame just written at `w`, in a line of `length`
+-    /// frames: the caller's copy of it, which the frame's writes do not make the compiler load again.
+-    static CATENAE_ALWAYS_INLINE std::uint32_t oldest(std::uint32_t length, const read_type& r,
+-                                                      std::uint32_t w) noexcept {
+-        const std::uint32_t back = r.frames + k_lead;
+-        return w >= back ? w - back : w + (length - back);
+-    }
+-
+-    /// Read `r` of channel `c` with the frame just written at `w`: in fixed point its exact sum in
+-    /// Q1.30 of the sample, a truncated read's the value times 2^30.
+-    static CATENAE_ALWAYS_INLINE acc_type read_at(const state& st, const read_type& r, std::uint32_t w,
+-                                                  std::size_t c) noexcept {
+-        const std::uint32_t length = st.length;
+-        std::uint32_t       b      = oldest(length, r, w);
+-        const value_type*   x      = st.line;
+-        if constexpr (k_taps == 1u) {
+-            if constexpr (k_fixed) {
+-                return shift_left(std::int64_t{x[(b * Ch) + c]}, 30);
+-            }
+-            else {
+-                return x[(b * Ch) + c];
+-            }
+-        }
+-        else {
+-            acc_type y = acc_type{0};
+-            if (b + k_taps <= length) {
+-                for (std::size_t j = 0; j < k_taps; ++j) {
+-                    y += static_cast<acc_type>(r.weights[j]) * x[((b + j) * Ch) + c];
+-                }
+-            }
+-            else {
+-                for (std::size_t j = 0; j < k_taps; ++j) {
+-                    y += static_cast<acc_type>(r.weights[j]) * x[(b * Ch) + c];
+-                    b = b + 1u == length ? 0u : b + 1u;
+-                }
+-            }
+-            return y;
+-        }
+-    }
+-
+-    /// Writes one frame and returns where.
+-    static CATENAE_ALWAYS_INLINE std::uint32_t write_frame(state& st, const value_type* in) noexcept {
+-        const std::uint32_t w = st.write;
+-        for (std::size_t c = 0; c < Ch; ++c) {
+-            st.line[(w * Ch) + c] = in[c];
+-        }
+-        st.write = w + 1u == st.length ? 0u : w + 1u;
+-        return w;
+-    }
+-
+     static void rest(state& st, const value_type* in, value_type* out, std::size_t n) noexcept {
+         const read_type r = st.reads[0];
+         for (std::size_t f = 0; f < n; ++f) {
+-            const std::uint32_t w = write_frame(st, in + (f * Ch));
++            const std::uint32_t w = st.line.push(in + (f * Ch));
+             for (std::size_t c = 0; c < Ch; ++c) {
+                 if constexpr (k_fixed && k_taps == 1u) {
+-                    out[(f * Ch) + c] = st.line[(oldest(st.length, r, w) * Ch) + c]; // a copy
++                    out[(f * Ch) + c] = st.line.read(r, w, c); // a copy
+                 }
+                 else {
+-                    out[(f * Ch) + c] = output(read_at(st, r, w, c));
++                    out[(f * Ch) + c] = line_type::rounded(st.line.sum(r, w, c));
+                 }
+             }
+         }
+@@ -830,20 +940,20 @@ class delay_line : public one_to_one {
+         const read_type   b     = st.reads[1];
+         const std::size_t inner = st.done + n == st.fade ? n - 1u : n;
+         for (std::size_t f = 0; f < inner; ++f) {
+-            const std::uint32_t w = write_frame(st, in + (f * Ch));
++            const std::uint32_t w = st.line.push(in + (f * Ch));
+             st.done += 1u;
+             const gain_type g = next_gain(st);
+             for (std::size_t c = 0; c < Ch; ++c) {
+-                const acc_type ya = read_at(st, a, w, c);
+-                const acc_type yb = read_at(st, b, w, c);
+-                out[(f * Ch) + c] = output(toward(ya, yb, g));
++                const acc_type ya = st.line.sum(a, w, c);
++                const acc_type yb = st.line.sum(b, w, c);
++                out[(f * Ch) + c] = line_type::rounded(toward(ya, yb, g));
+             }
+         }
+         if (inner < n) {
+-            const std::uint32_t w = write_frame(st, in + (inner * Ch));
++            const std::uint32_t w = st.line.push(in + (inner * Ch));
+             st.done += 1u;
+             for (std::size_t c = 0; c < Ch; ++c) {
+-                out[(inner * Ch) + c] = output(read_at(st, b, w, c));
++                out[(inner * Ch) + c] = line_type::rounded(st.line.sum(b, w, c));
+             }
+         }
+     }
+@@ -856,22 +966,22 @@ class delay_line : public one_to_one {
+         const gain_type   h     = st.held;
+         const std::size_t inner = st.done + n == st.fade ? n - 1u : n;
+         for (std::size_t f = 0; f < inner; ++f) {
+-            const std::uint32_t w = write_frame(st, in + (f * Ch));
++            const std::uint32_t w = st.line.push(in + (f * Ch));
+             st.done += 1u;
+             const gain_type g = next_gain(st);
+             for (std::size_t c = 0; c < Ch; ++c) {
+-                const acc_type ya    = read_at(st, a, w, c);
+-                const acc_type yb    = read_at(st, b, w, c);
+-                const acc_type yz    = read_at(st, z, w, c);
++                const acc_type ya    = st.line.sum(a, w, c);
++                const acc_type yb    = st.line.sum(b, w, c);
++                const acc_type yz    = st.line.sum(z, w, c);
+                 const acc_type blend = toward(ya, yb, h);
+-                out[(f * Ch) + c]    = output(toward(blend, yz, g));
++                out[(f * Ch) + c]    = line_type::rounded(toward(blend, yz, g));
+             }
+         }
+         if (inner < n) {
+-            const std::uint32_t w = write_frame(st, in + (inner * Ch));
++            const std::uint32_t w = st.line.push(in + (inner * Ch));
+             st.done += 1u;
+             for (std::size_t c = 0; c < Ch; ++c) {
+-                out[(inner * Ch) + c] = output(read_at(st, z, w, c));
++                out[(inner * Ch) + c] = line_type::rounded(st.line.sum(z, w, c));
+             }
+         }
+     }
+diff --git a/include/catenae/feedback_delay.h b/include/catenae/feedback_delay.h
+index d4074cc..8509281 100644
+--- a/include/catenae/feedback_delay.h
++++ b/include/catenae/feedback_delay.h
+@@ -94,17 +94,9 @@ enum class feedback_delay_control : std::uint8_t {
+ 
+ namespace detail {
+ 
+-    /// The frames a read takes past its whole time toward the past: the line holds the longest time
+-    /// and this.
+-    template <delay_read Read>
+-    inline constexpr std::uint32_t k_feedback_span = Read == delay_read::truncated ? 0u
+-                                                     : Read == delay_read::linear  ? 1u
+-                                                                                   : 2u;
+-
+     /// The least whole time: a chunk's reads are taken before any of its frames is written.
+     template <delay_read Read, std::size_t Chunk>
+-    inline constexpr std::uint32_t k_feedback_least =
+-        static_cast<std::uint32_t>(Chunk) + (Read == delay_read::hermite ? 1u : 0u);
++    inline constexpr std::uint32_t k_feedback_least = line_least_frames<Read>(static_cast<std::int32_t>(Chunk));
+ 
+     /// A glide's two words: its decay, 1 - 2a, and its pull, a^2, rounded so the poles stay real.
+     template <typename S>
+@@ -405,7 +397,7 @@ class feedback_delay_design {
+     using time_type     = storage_t<control_format_t<S, unit::frames>>; ///< the format, or Q23.8
+ 
+     /// The read's span: the frames it takes past its whole time toward the past.
+-    static constexpr std::uint32_t span = detail::k_feedback_span<Read>;
++    static constexpr std::uint32_t span = delay_read_before<Read>;
+ 
+     /// The least whole time.
+     static constexpr std::uint32_t least_frames = detail::k_feedback_least<Read, Chunk>;
+@@ -611,9 +603,9 @@ class feedback_delay : public detail::feedback_delay_base<S, Control> {
+ 
+     static constexpr bool          k_fixed      = detail::k_feedback_fixed<S>;
+     static constexpr bool          k_controlled = Control == feedback_delay_control::frames;
+-    static constexpr std::uint32_t k_span       = detail::k_feedback_span<Read>;
++    static constexpr std::uint32_t k_span       = delay_read_before<Read>;
+     static constexpr std::uint32_t k_least      = detail::k_feedback_least<Read, Chunk>;
+-    static constexpr std::size_t   k_taps       = detail::k_delay_taps<Read>;
++    static constexpr std::size_t   k_taps       = delay_read_points<Read>;
+ 
+   public:
+     using input_port    = port<S, Ch>;                                  ///< what it reads
+@@ -640,9 +632,7 @@ class feedback_delay : public detail::feedback_delay_base<S, Control> {
+ 
+     /// The line's view, the read point and its glide, the ramps, the last control and the loop's.
+     struct state {
+-        value_type*                line;      ///< the backing, frame-interleaved; null until reset
+-        std::uint32_t              length;    ///< the frames it was bound with
+-        std::uint32_t              write;     ///< the frame the next input is written to
++        catenae::line<S, Ch>       line;      ///< the backing's view and the frame written next; null until reset
+         std::int64_t               position;  ///< the read point, Q32.32
+         std::int64_t               goal;      ///< the time it glides to, Q32.32
+         speed_type                 speed;     ///< frames a frame; in fixed point Q32.(32 + sigma)
+@@ -732,13 +722,8 @@ class feedback_delay : public detail::feedback_delay_base<S, Control> {
+     /// Binds `line`, empties it, resets the loop stage, and brings the state to rest at the
+     /// design's time, feedback and mix.
+     void reset(state& st, span<value_type> line) const noexcept {
+-        const std::size_t size = backing_size();
+-        for (std::size_t i = 0; i < size; ++i) {
+-            line[i] = value_type{};
+-        }
+-        st          = state{};
+-        st.line     = line.data();
+-        st.length   = m_design.longest_frames() + k_span;
++        st = state{};
++        st.line.bind(line, line_frames_for<Read>(m_design.longest_frames() - 1u));
+         st.target   = m_design.read();
+         st.position = position_of(st.target);
+         st.goal     = st.position;
+@@ -873,7 +858,7 @@ class feedback_delay : public detail::feedback_delay_base<S, Control> {
+                 }
+             }
+             read_type           next = m_design.read();
+-            const std::uint32_t most = st.length - k_span;
++            const std::uint32_t most = line_most_frames<Read>(st.line.length, 1);
+             if (next.frames > most) {
+                 next = weights_of(most, fraction_type{0});
+             }
+@@ -953,56 +938,18 @@ class feedback_delay : public detail::feedback_delay_base<S, Control> {
+         }
+     }
+ 
+-    /// Read `r` of channel `c` on the frame whose write index is `w`, not yet written: in fixed
+-    /// point the exact sum rounded once, half up, and saturated.
+-    static CATENAE_ALWAYS_INLINE value_type read_at(const state& st, const read_type& r, std::uint32_t w,
+-                                                    std::size_t c) noexcept {
+-        const std::uint32_t length = st.length;
+-        const std::uint32_t back   = r.frames + k_span;
+-        const std::uint32_t b      = w >= back ? w - back : w + (length - back); // the oldest frame read
+-        const value_type*   x      = st.line;
+-        if constexpr (k_taps == 1u) {
+-            return x[(b * Ch) + c];
+-        }
+-        else if constexpr (k_fixed) {
+-            return clamp_sat<value_type>(detail::feedback_round(tap_sum<std::int64_t>(x, r, b, length, c), 30));
+-        }
+-        else {
+-            return tap_sum<S>(x, r, b, length, c);
+-        }
+-    }
+-
+-    /// The read's taps of channel `c` from the frame `b` on, summed in `Acc`, around the line's end.
+-    template <typename Acc>
+-    static CATENAE_ALWAYS_INLINE Acc tap_sum(const value_type* x, const read_type& r, std::uint32_t b,
+-                                             std::uint32_t length, std::size_t c) noexcept {
+-        Acc y = Acc{0};
+-        if (b + k_taps <= length) {
+-            for (std::size_t j = 0; j < k_taps; ++j) {
+-                y += static_cast<Acc>(r.weights[j]) * x[((b + j) * Ch) + c];
+-            }
+-        }
+-        else {
+-            for (std::size_t j = 0; j < k_taps; ++j) {
+-                y += static_cast<Acc>(r.weights[j]) * x[(b * Ch) + c];
+-                b = b + 1u == length ? 0u : b + 1u;
+-            }
+-        }
+-        return y;
+-    }
+-
+     /// Each channel of frame `f` read at `r` into the workspace, and the write index `w` advanced.
+     static CATENAE_ALWAYS_INLINE void read_frame(const state& st, workspace& ws, const read_type& r, std::uint32_t& w,
+                                                  std::size_t f) noexcept {
+         for (std::size_t c = 0; c < Ch; ++c) {
+-            ws.read[(f * Ch) + c] = read_at(st, r, w, c);
++            ws.read[(f * Ch) + c] = st.line.read(r, w, c);
+         }
+-        w = w + 1u == st.length ? 0u : w + 1u;
++        w = st.line.after(w);
+     }
+ 
+     static void read_rest(const state& st, workspace& ws, std::size_t n) noexcept {
+         const read_type r = st.target;
+-        std::uint32_t   w = st.write;
++        std::uint32_t   w = st.line.write;
+         for (std::size_t f = 0; f < n; ++f) {
+             read_frame(st, ws, r, w, f);
+         }
+@@ -1021,8 +968,8 @@ class feedback_delay : public detail::feedback_delay_base<S, Control> {
+     }
+ 
+     void read_gliding(state& st, workspace& ws, std::size_t n) const noexcept {
+-        const std::uint32_t most = st.length - k_span;
+-        std::uint32_t       w    = st.write;
++        const std::uint32_t most = line_most_frames<Read>(st.line.length, 1);
++        std::uint32_t       w    = st.line.write;
+         if constexpr (k_fixed) {
+             const detail::feedback_delay_fixed_glide g = m_design.glide();
+             for (std::size_t f = 0; f < n; ++f) {
+@@ -1122,8 +1069,8 @@ class feedback_delay : public detail::feedback_delay_base<S, Control> {
+     /// again in integers, since in `float` the longest can round past the line. In fixed point the
+     /// control is Q23.8, held in integers.
+     static void read_controlled(const state& st, workspace& ws, const control_type* time, std::size_t n) noexcept {
+-        const std::uint32_t most_frames = st.length - k_span;
+-        std::uint32_t       w           = st.write;
++        const std::uint32_t most_frames = line_most_frames<Read>(st.line.length, 1);
++        std::uint32_t       w           = st.line.write;
+         for (std::size_t f = 0; f < n; ++f) {
+             read_frame(st, ws, read_of_control(time != nullptr ? time[f] : st.held, most_frames), w, f);
+         }
+@@ -1176,20 +1123,20 @@ class feedback_delay : public detail::feedback_delay_base<S, Control> {
+         const gain_type fb  = st.fb;
+         const gain_type dry = st.dry;
+         const gain_type wet = st.wet;
+-        std::uint32_t   w   = st.write;
++        std::uint32_t   w   = st.line.write;
+         for (std::size_t f = 0; f < n; ++f) {
+             for (std::size_t c = 0; c < Ch; ++c) {
+                 const std::size_t i = (f * Ch) + c;
+-                write_one(&st.line[(w * Ch) + c], &out[i], in[i], ws.read[i], ws.shaped[i], fb, dry, wet);
++                write_one(&st.line.values[(w * Ch) + c], &out[i], in[i], ws.read[i], ws.shaped[i], fb, dry, wet);
+             }
+-            w = w + 1u == st.length ? 0u : w + 1u;
++            w = st.line.after(w);
+         }
+-        st.write = w;
++        st.line.write = w;
+     }
+ 
+     static void write_ramp(state& st, const workspace& ws, const value_type* in, value_type* out,
+                            std::size_t n) noexcept {
+-        std::uint32_t w = st.write;
++        std::uint32_t w = st.line.write;
+         for (std::size_t f = 0; f < n; ++f) {
+             gain_type fb  = st.fb;
+             gain_type dry = st.dry;
+@@ -1214,11 +1161,11 @@ class feedback_delay : public detail::feedback_delay_base<S, Control> {
+             }
+             for (std::size_t c = 0; c < Ch; ++c) {
+                 const std::size_t i = (f * Ch) + c;
+-                write_one(&st.line[(w * Ch) + c], &out[i], in[i], ws.read[i], ws.shaped[i], fb, dry, wet);
++                write_one(&st.line.values[(w * Ch) + c], &out[i], in[i], ws.read[i], ws.shaped[i], fb, dry, wet);
+             }
+-            w = w + 1u == st.length ? 0u : w + 1u;
++            w = st.line.after(w);
+         }
+-        st.write = w;
++        st.line.write = w;
+     }
+ 
+     design_type  m_design;

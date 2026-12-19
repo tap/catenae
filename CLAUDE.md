@@ -690,6 +690,32 @@ are `feedback_delay_*_q31`, `_q15` and `callmax_design_feedback_delay_q31`, and 
 `feedback_delay_fixed` with `link_gate.FeedbackDelayFixedImageHasNoSoftwareDouble`, their baselines
 Bench run 50288154457's and the probe's ceilings, recorded again with the speed's rescale where a design is
 taken up, Bench run 50335598205's.
+**CH**, several reads of one line (D72, the maintainer's choices of 2026-12-18 and 2026-12-19 on issue
+130, numbered when it lands), follows CD: the line over a backing made public, and a multitap over it.
+Its design is `docs/design/taps.md` (the maintainer's H1 to H18), over a throwaway sketch
+(`docs/sketches/taps/`: a patch that makes the line public and moves both stages onto it, a multitap
+over it, and their counts in the ratchet's build on five keys); it was audited the same day
+(`docs/audits/2026-12-18-taps-design.md`, 8 major findings among 46), the maintainer took the
+record's nine choices as recommended (H9 to H17), the design and its sketch are revised by them
+(`docs/audits/2026-12-18-taps-design-response.md`), and H18 kept its section 9 as written. Ahead of
+it, and not its own, pull request 152 saturates `feedback_delay`'s read point in `float` and
+`double` (H12). Its four pull requests are in CH's row, the line first.
+Its first part is written: the line. `catenae/line.h` holds `line<S, Ch>`, an aggregate of the
+backing's pointer, its length and the frame written next, with `bind`, `push`, `after`, `before`,
+`frame`, `sum`, `read` and `rounded`, a read's time counted from a frame the stage names; beside it
+the read's numbers (`delay_read_points`, `delay_read_before`, `delay_read_after`,
+`delay_read_longest`), `line_frames_for`, `line_least_frames` and `line_most_frames`, and
+`delay_weights`, with `delay_read` and `delay_line_read` moved there. It checks its indices at the
+audit level alone; a stage holds each time to the line (AOU-024). `delay_line` and `feedback_delay`
+keep theirs as `line`s (`line_type`, since GCC refuses a member named as its type), every pin of
+both batteries the same bits. Its requirements are `requirements/line.sdoc` (CAT-LINE-001 to 011),
+its battery `tests/test_line.cpp` in `catenae_tests_delay_line`, every read the line holds against a
+model in every format; the cards' "reach" and "span" are `delay_read_before<Read>`; and the outside
+project has a second stage, `outside::scrub`, which reads back through its own frames, frozen or
+not. GCC 13 warned of an array bound at `-O3` in that stage, where it sees the backing's size, in
+the read's branch around the line's end, so the branch is two loops in the same order, no bit
+moving, a form the design's sketch did not count. Its rows and ceilings come from its first Bench
+run (the design's section 9, item 14).
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design
@@ -1404,7 +1430,7 @@ junction, mailbox and analyzer contract pages, the glossary, the card and requir
 `requirements/` the StrictDoc documents of the requirements, `docs/design/` the design documents
 a stage is written from (`svf.md`, `fft_lengths.md`; `control.md`, D61's, its first part built;
 `oscillator.md`, its fourth step's, D62's; `key.md`, the key's, D65's; `midi.md`, the MIDI queue's, D69's;
-`breakout.md`, CB's plan; `caller_storage.md`, D67's; `feedback_delay.md`, D68's),
+`breakout.md`, CB's plan; `caller_storage.md`, D67's; `feedback_delay.md`, D68's; `taps.md`, D72's),
 `docs/assumptions.md` (AOU-nnn) and `docs/deviations.md` (DEV-nnn); `.github/workflows/` CI
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).
 `docs/sketches/config-state/` is still throwaway evidence for the plan: none of the above

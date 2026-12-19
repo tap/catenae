@@ -1,0 +1,203 @@
+{
+ "delay_line": {
+  "core.bss": {
+   "measured": 0,
+   "recorded": 0,
+   "ceiling": 0
+  },
+  "core.data": {
+   "measured": 0,
+   "recorded": 0,
+   "ceiling": 0
+  },
+  "core.rodata": {
+   "measured": 0,
+   "recorded": 0,
+   "ceiling": 0
+  },
+  "core.text": {
+   "measured": 0,
+   "recorded": 0,
+   "ceiling": 0
+  },
+  "image.bss": {
+   "measured": 96940,
+   "recorded": 96940,
+   "ceiling": 99904
+  },
+  "image.data": {
+   "measured": 52,
+   "recorded": 52,
+   "ceiling": 64
+  },
+  "image.rodata": {
+   "measured": 215,
+   "recorded": 215,
+   "ceiling": 256
+  },
+  "image.text": {
+   "measured": 11084,
+   "recorded": 11084,
+   "ceiling": 11456
+  },
+  "startup.functions": {
+   "measured": 0,
+   "recorded": 0,
+   "ceiling": 0
+  },
+  "unit.bss": {
+   "measured": 96652,
+   "recorded": 96652,
+   "ceiling": 99584
+  },
+  "unit.data": {
+   "measured": 48,
+   "recorded": 48,
+   "ceiling": 64
+  },
+  "unit.rodata": {
+   "measured": 200,
+   "recorded": 200,
+   "ceiling": 256
+  },
+  "unit.text": {
+   "measured": 3784,
+   "recorded": 3784,
+   "ceiling": 3904
+  }
+ },
+ "feedback_delay": {
+  "core.bss": {
+   "measured": 0,
+   "recorded": 0,
+   "ceiling": 0
+  },
+  "core.data": {
+   "measured": 0,
+   "recorded": 0,
+   "ceiling": 0
+  },
+  "core.rodata": {
+   "measured": 0,
+   "recorded": 0,
+   "ceiling": 0
+  },
+  "core.text": {
+   "measured": 420,
+   "recorded": 420,
+   "ceiling": 448
+  },
+  "image.bss": {
+   "measured": 97460,
+   "recorded": 97460,
+   "ceiling": 100416
+  },
+  "image.data": {
+   "measured": 4,
+   "recorded": 4,
+   "ceiling": 64
+  },
+  "image.rodata": {
+   "measured": 304,
+   "recorded": 304,
+   "ceiling": 320
+  },
+  "image.text": {
+   "measured": 15724,
+   "recorded": 15756,
+   "ceiling": 16256
+  },
+  "startup.functions": {
+   "measured": 0,
+   "recorded": 0,
+   "ceiling": 0
+  },
+  "unit.bss": {
+   "measured": 97176,
+   "recorded": 97176,
+   "ceiling": 100096
+  },
+  "unit.data": {
+   "measured": 0,
+   "recorded": 0,
+   "ceiling": 0
+  },
+  "unit.rodata": {
+   "measured": 0,
+   "recorded": 0,
+   "ceiling": 0
+  },
+  "unit.text": {
+   "measured": 3752,
+   "recorded": 3796,
+   "ceiling": 3968
+  }
+ },
+ "feedback_delay_fixed": {
+  "core.bss": {
+   "measured": 0,
+   "recorded": 0,
+   "ceiling": 0
+  },
+  "core.data": {
+   "measured": 0,
+   "recorded": 0,
+   "ceiling": 0
+  },
+  "core.rodata": {
+   "measured": 0,
+   "recorded": 0,
+   "ceiling": 0
+  },
+  "core.text": {
+   "measured": 1352,
+   "recorded": 1352,
+   "ceiling": 1408
+  },
+  "image.bss": {
+   "measured": 97508,
+   "recorded": 97508,
+   "ceiling": 100480
+  },
+  "image.data": {
+   "measured": 4,
+   "recorded": 4,
+   "ceiling": 64
+  },
+  "image.rodata": {
+   "measured": 31,
+   "recorded": 31,
+   "ceiling": 64
+  },
+  "image.text": {
+   "measured": 14004,
+   "recorded": 13908,
+   "ceiling": 14336
+  },
+  "startup.functions": {
+   "measured": 0,
+   "recorded": 0,
+   "ceiling": 0
+  },
+  "unit.bss": {
+   "measured": 97224,
+   "recorded": 97224,
+   "ceiling": 100160
+  },
+  "unit.data": {
+   "measured": 0,
+   "recorded": 0,
+   "ceiling": 0
+  },
+  "unit.rodata": {
+   "measured": 20,
+   "recorded": 20,
+   "ceiling": 64
+  },
+  "unit.text": {
+   "measured": 5168,
+   "recorded": 5068,
+   "ceiling": 5248
+  }
+ }
+}

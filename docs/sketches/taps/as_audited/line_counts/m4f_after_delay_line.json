@@ -1,0 +1,52 @@
+{
+  "m4f": {
+    "_hermite_f32": {
+      "checksum": "9f59ab85cdd8783e",
+      "insns": 4636733
+    },
+    "_hermite_fade_f32": {
+      "checksum": "60ec0fc1b0056b75",
+      "insns": 9048267
+    },
+    "_hermite_fade_q15": {
+      "checksum": "f039d6411384effb",
+      "insns": 14085774
+    },
+    "_hermite_fade_q31": {
+      "checksum": "68233260ec5644bd",
+      "insns": 15530097
+    },
+    "_hermite_q15": {
+      "checksum": "b765b686bae2b8ad",
+      "insns": 6214525
+    },
+    "_hermite_q31": {
+      "checksum": "3bd03270afc7073f",
+      "insns": 6762782
+    },
+    "_hermite_three_f32": {
+      "checksum": "4e19a2f01fc35a9b",
+      "insns": 13862836
+    },
+    "_hermite_three_q31": {
+      "checksum": "5889457d26029163",
+      "insns": 21223976
+    },
+    "_linear_f32": {
+      "checksum": "e79c6da0f01b27af",
+      "insns": 4115087
+    },
+    "_linear_fade_f32": {
+      "checksum": "12abe12e3fa4588d",
+      "insns": 7119170
+    },
+    "_truncated_f32": {
+      "checksum": "dc13f1c97f5b1c4b",
+      "insns": 3430035
+    },
+    "_truncated_fade_f32": {
+      "checksum": "b180d9c17a48d9ee",
+      "insns": 4367057
+    }
+  }
+}

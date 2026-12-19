@@ -70,8 +70,8 @@ make targets under its own names; the trap and the harness are catenae's, built 
 ## The proof
 
 catenae's battery builds such a library as one outside it would be (`tests/consumer/`): a
-project of its own, `outside`, with one stage in a namespace opened by the level's word and a
-function that answers by a transform in a second opened by the back ends', its battery through
+project of its own, `outside`, with two stages in a namespace opened by the level's word, the
+second a scrub over catenae's `line` that reads back through its own frames, and a function that answers by a transform in a second opened by the back ends', its battery through
 the generic harness, one compile-fail case, and link cases showing that its compiled functions
 built at one level, or for one choice of back ends, do not link into an image built at the other
 or for another. CTest configures, builds and tests it as `consumer.BuildsAndPassesItsTests`, with

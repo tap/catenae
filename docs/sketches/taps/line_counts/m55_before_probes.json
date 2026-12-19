@@ -1,0 +1,368 @@
+{
+ "delay_line": {
+  "code.make": {
+   "measured": 492,
+   "recorded": 492,
+   "ceiling": 512
+  },
+  "code.process": {
+   "measured": 2188,
+   "recorded": 2188,
+   "ceiling": 2304
+  },
+  "code.reset": {
+   "measured": 374,
+   "recorded": 374,
+   "ceiling": 448
+  },
+  "core.bss": {
+   "measured": 0,
+   "recorded": 0,
+   "ceiling": 0
+  },
+  "core.data": {
+   "measured": 0,
+   "recorded": 0,
+   "ceiling": 0
+  },
+  "core.rodata": {
+   "measured": 0,
+   "recorded": 0,
+   "ceiling": 0
+  },
+  "core.text": {
+   "measured": 0,
+   "recorded": 0,
+   "ceiling": 0
+  },
+  "image.bss": {
+   "measured": 97668,
+   "recorded": 97668,
+   "ceiling": 100608
+  },
+  "image.data": {
+   "measured": 1420,
+   "recorded": 1420,
+   "ceiling": 1472
+  },
+  "image.rodata": {
+   "measured": 296,
+   "recorded": 296,
+   "ceiling": 320
+  },
+  "image.text": {
+   "measured": 10256,
+   "recorded": 10256,
+   "ceiling": 10624
+  },
+  "sizeof.state": {
+   "measured": 112,
+   "recorded": 112,
+   "ceiling": 128
+  },
+  "stack.make.measured": {
+   "measured": 180,
+   "recorded": 180,
+   "ceiling": 192
+  },
+  "stack.make.static": {
+   "measured": 180,
+   "recorded": 180,
+   "ceiling": 192
+  },
+  "stack.process.measured": {
+   "measured": 172,
+   "recorded": 172,
+   "ceiling": 184
+  },
+  "stack.process.static": {
+   "measured": 216,
+   "recorded": 216,
+   "ceiling": 224
+  },
+  "stack.reset.measured": {
+   "measured": 120,
+   "recorded": 120,
+   "ceiling": 128
+  },
+  "stack.reset.static": {
+   "measured": 120,
+   "recorded": 120,
+   "ceiling": 128
+  },
+  "startup.functions": {
+   "measured": 0,
+   "recorded": 0,
+   "ceiling": 0
+  },
+  "startup.stack": {
+   "measured": 12,
+   "recorded": 12,
+   "ceiling": 16
+  },
+  "unit.bss": {
+   "measured": 96652,
+   "recorded": 96652,
+   "ceiling": 99584
+  },
+  "unit.data": {
+   "measured": 48,
+   "recorded": 48,
+   "ceiling": 64
+  },
+  "unit.rodata": {
+   "measured": 208,
+   "recorded": 208,
+   "ceiling": 256
+  },
+  "unit.text": {
+   "measured": 2890,
+   "recorded": 2890,
+   "ceiling": 3008
+  }
+ },
+ "feedback_delay": {
+  "code.make": {
+   "measured": 2270,
+   "recorded": 2290,
+   "ceiling": 2368
+  },
+  "code.process": {
+   "measured": 2048,
+   "recorded": 2078,
+   "ceiling": 2176
+  },
+  "code.reset": {
+   "measured": 412,
+   "recorded": 412,
+   "ceiling": 448
+  },
+  "core.bss": {
+   "measured": 0,
+   "recorded": 0,
+   "ceiling": 0
+  },
+  "core.data": {
+   "measured": 0,
+   "recorded": 0,
+   "ceiling": 0
+  },
+  "core.rodata": {
+   "measured": 0,
+   "recorded": 0,
+   "ceiling": 0
+  },
+  "core.text": {
+   "measured": 376,
+   "recorded": 376,
+   "ceiling": 448
+  },
+  "image.bss": {
+   "measured": 98192,
+   "recorded": 98192,
+   "ceiling": 101184
+  },
+  "image.data": {
+   "measured": 1372,
+   "recorded": 1372,
+   "ceiling": 1472
+  },
+  "image.rodata": {
+   "measured": 388,
+   "recorded": 412,
+   "ceiling": 448
+  },
+  "image.text": {
+   "measured": 12348,
+   "recorded": 12400,
+   "ceiling": 12800
+  },
+  "sizeof.state": {
+   "measured": 128,
+   "recorded": 128,
+   "ceiling": 192
+  },
+  "stack.make.measured": {
+   "measured": 324,
+   "recorded": 324,
+   "ceiling": 336
+  },
+  "stack.make.static": {
+   "measured": 360,
+   "recorded": 360,
+   "ceiling": 376
+  },
+  "stack.process.measured": {
+   "measured": 244,
+   "recorded": 244,
+   "ceiling": 256
+  },
+  "stack.process.static": {
+   "measured": 248,
+   "recorded": 248,
+   "ceiling": 256
+  },
+  "stack.reset.measured": {
+   "measured": 80,
+   "recorded": 80,
+   "ceiling": 88
+  },
+  "stack.reset.static": {
+   "measured": 80,
+   "recorded": 80,
+   "ceiling": 88
+  },
+  "startup.functions": {
+   "measured": 0,
+   "recorded": 0,
+   "ceiling": 0
+  },
+  "startup.stack": {
+   "measured": 12,
+   "recorded": 12,
+   "ceiling": 16
+  },
+  "unit.bss": {
+   "measured": 97176,
+   "recorded": 97176,
+   "ceiling": 100096
+  },
+  "unit.data": {
+   "measured": 0,
+   "recorded": 0,
+   "ceiling": 0
+  },
+  "unit.rodata": {
+   "measured": 8,
+   "recorded": 32,
+   "ceiling": 64
+  },
+  "unit.text": {
+   "measured": 2720,
+   "recorded": 2772,
+   "ceiling": 2880
+  }
+ },
+ "feedback_delay_fixed": {
+  "code.make": {
+   "measured": 3178,
+   "recorded": 3178,
+   "ceiling": 3328
+  },
+  "code.process": {
+   "measured": 4360,
+   "recorded": 4214,
+   "ceiling": 4352
+  },
+  "code.reset": {
+   "measured": 384,
+   "recorded": 384,
+   "ceiling": 448
+  },
+  "core.bss": {
+   "measured": 0,
+   "recorded": 0,
+   "ceiling": 0
+  },
+  "core.data": {
+   "measured": 0,
+   "recorded": 0,
+   "ceiling": 0
+  },
+  "core.rodata": {
+   "measured": 0,
+   "recorded": 0,
+   "ceiling": 0
+  },
+  "core.text": {
+   "measured": 1330,
+   "recorded": 1330,
+   "ceiling": 1408
+  },
+  "image.bss": {
+   "measured": 98240,
+   "recorded": 98240,
+   "ceiling": 101248
+  },
+  "image.data": {
+   "measured": 1372,
+   "recorded": 1372,
+   "ceiling": 1472
+  },
+  "image.rodata": {
+   "measured": 116,
+   "recorded": 116,
+   "ceiling": 128
+  },
+  "image.text": {
+   "measured": 14100,
+   "recorded": 13956,
+   "ceiling": 14400
+  },
+  "sizeof.state": {
+   "measured": 176,
+   "recorded": 176,
+   "ceiling": 192
+  },
+  "stack.make.measured": {
+   "measured": 412,
+   "recorded": 412,
+   "ceiling": 432
+  },
+  "stack.make.static": {
+   "measured": 412,
+   "recorded": 412,
+   "ceiling": 432
+  },
+  "stack.process.measured": {
+   "measured": 336,
+   "recorded": 336,
+   "ceiling": 352
+  },
+  "stack.process.static": {
+   "measured": 336,
+   "recorded": 336,
+   "ceiling": 352
+  },
+  "stack.reset.measured": {
+   "measured": 80,
+   "recorded": 80,
+   "ceiling": 88
+  },
+  "stack.reset.static": {
+   "measured": 80,
+   "recorded": 80,
+   "ceiling": 88
+  },
+  "startup.functions": {
+   "measured": 0,
+   "recorded": 0,
+   "ceiling": 0
+  },
+  "startup.stack": {
+   "measured": 12,
+   "recorded": 12,
+   "ceiling": 16
+  },
+  "unit.bss": {
+   "measured": 97224,
+   "recorded": 97224,
+   "ceiling": 100160
+  },
+  "unit.data": {
+   "measured": 0,
+   "recorded": 0,
+   "ceiling": 0
+  },
+  "unit.rodata": {
+   "measured": 28,
+   "recorded": 28,
+   "ceiling": 64
+  },
+  "unit.text": {
+   "measured": 4188,
+   "recorded": 4042,
+   "ceiling": 4224
+  }
+ }
+}

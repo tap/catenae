@@ -720,6 +720,24 @@ length again after every frame's stores, and `delay_line_truncated_f32` rose 5.7
 50464406597), the design's section 11 stop; so `delay_line` at rest reads through a copy of its
 line, as the card allows, its next frame written back, no bit moving. Its rows and ceilings come
 from its Bench run (the design's section 9, item 14).
+Its second part is written too: the multitap in `float` and `double`. The glide is
+`detail/glide.h`'s, its two words made in `src/glide_design.cpp`, and `feedback_delay` glides by it
+with no bit moving. `multitap<S, Ch, Taps, Read, Chunk>` (`catenae/multitap.h`) reads one line at
+each of its taps' times, tap t's channel c the output's channel t Ch + c, its latency 0 and not
+exact, its tail the longest time and the read's frames before it; its design,
+`multitap_design<S, Taps, Read>`, is the spec and the glide's two words, at most 512 bytes (62
+taps in `float`, 30 in `double`), and only a tap whose time is new takes a design up, gliding to
+it or, at a glide of 0, jumping. A Hermite read writes a chunk of frames and then reads them tap
+by tap through one copy of the line; the sketch's second copy for each chunk counts no less on
+any key (the design's 3.6). A tap at rest is `delay_line`'s read bit for bit and a gliding tap's
+point `feedback_delay`'s. `steady` holds a multitap of one tap alone, since it runs its stage in
+place (CAT-MULTITAP-011). Its battery is an image of its own, `catenae_tests_multitap`
+(`tests/test_multitap.cpp`, `test_multitap_limits.cpp`, over `tests/multitap_support.h`), with four
+compile-fail cases (`multitap_*`); its requirements `requirements/multitap.sdoc` (CAT-MULTITAP-001
+to 018, its limits 012 to 018: a moving read's error, the fold, reading backward, the settling, the
+corner, `mix`'s dip, non-finite input); its ratchet rows `bench/icount/multitap_main.cpp`'s, the
+probe set `multitap` with `link_gate.MultitapImageHasNoSoftwareDouble`, their baselines and
+ceilings from its Bench run.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design

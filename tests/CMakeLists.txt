@@ -330,6 +330,20 @@ catenae_add_test_image(catenae_tests_feedback_delay
 target_include_directories(catenae_tests_feedback_delay PRIVATE support fixtures)
 
 
+# The multitap (CH): its designer, each tap at rest against the delay line, a gliding tap against
+# the feedback delay, the two orders against each other and against a read with no ring, the hold, its
+# tail, the generic harness over it and its holders, and the limits its card states. An image of its
+# own, as the delay line's is. One test runs a glide of 5.7 million frames a frame at a time, more
+# than an emulator runs in time.
+catenae_add_test_image(catenae_tests_multitap
+    SOURCES
+        test_multitap.cpp
+        test_multitap_limits.cpp
+    MAIN_FILTER
+        "*-multitap.ThePointsWordIsHeld")
+target_include_directories(catenae_tests_multitap PRIVATE support fixtures)
+
+
 # The FFT at the lengths 2^k times 3, 5 or 15 (CM): their transforms, bits, tables and limit, the
 # windows at those lengths with every window's pins, and the STFT at the segments 960, 480, 320
 # and 1920. An image of its own: catenae_tests has passed the M55's 2 MB of code three times. Its

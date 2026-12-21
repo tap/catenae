@@ -34,6 +34,7 @@
 #include "catenae/loudness_meter.h"
 #include "catenae/made.h"
 #include "catenae/mix.h"
+#include "catenae/multitap.h"
 #include "catenae/noise.h"
 #include "catenae/overlay.h"
 #include "catenae/peak_meter.h"
@@ -507,6 +508,10 @@ namespace {
         static_assert(echo_fixed.frames == 12000 && echo_fixed.fraction == 0u && echo_fixed.longest_frames == 48000
                           && echo_fixed.feedback == 858993459 && echo_fixed.mix == 0x20000000,
                       "in fixed point 0.8 and a half in Q1.30, 0.8 the nearest word");
+        constexpr catenae::multitap_spec<float, 4> taps{};
+        static_assert(taps.taps[0].frames == 4800 && taps.taps[3].frames == 19200 && same(taps.taps[2].fraction, 0.0f)
+                          && taps.longest_frames == 19200 && taps.glide_frames == 0,
+                      "multitap_spec: taps 100 ms apart, the longest the last");
         static_assert(catenae::fft_spec{}.length == 1024, "fft_spec");
         constexpr catenae::frame_clock_spec clock{};
         static_assert(clock.ticks_numerator == 125 && clock.ticks_denominator == 6 && clock.latency_frames == 1024,
@@ -541,6 +546,12 @@ namespace {
                          .has_value()));
         EXPECT_TRUE((catenae::feedback_delay<catenae::q4_27, 1, delay_read::linear>::from_spec(
                          catenae::feedback_delay_spec<catenae::q4_27>{})
+                         .has_value()));
+        EXPECT_TRUE((catenae::multitap<float, 2, 4>::from_spec(catenae::multitap_spec<float, 4>{}).has_value()));
+        EXPECT_TRUE(
+            (catenae::multitap<double, 1, 30, delay_read::truncated>::from_spec(catenae::multitap_spec<double, 30>{})
+                 .has_value()));
+        EXPECT_TRUE((catenae::multitap<float, 1, 62, delay_read::linear>::from_spec(catenae::multitap_spec<float, 62>{})
                          .has_value()));
         EXPECT_TRUE((catenae::pink_noise<float, 1>::from_spec(catenae::pink_noise_spec{}).has_value()));
         EXPECT_TRUE((catenae::pink_noise<double, 1>::from_spec(catenae::pink_noise_spec{}).has_value()));

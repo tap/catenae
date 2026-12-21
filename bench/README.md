@@ -1132,6 +1132,35 @@ Probe `feedback_delay_fixed`: each cell is the recorded figure / its ceiling, in
 | `code.make` | 3,396 / 3,520 | 3,396 / 3,520 | 3,388 / 3,520 | 3,178 / 3,328 |  |
 | `code.process` | 4,226 / 4,416 | 4,248 / 4,416 | 4,314 / 4,480 | 4,360 / 4,544 |  |
 | `code.reset` | 400 / 448 | 400 / 448 | 384 / 448 | 384 / 448 |  |
+
+Probe `multitap`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
+
+| figure | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` |
+|---|--:|--:|--:|--:|--:|
+| `image.bss` | 98,320 / 101,312 | 98,320 / 101,312 | 98,320 / 101,312 | 98,320 / 101,312 | 97,588 / 100,544 |
+| `image.data` | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 4 / 64 |
+| `image.rodata` | 160 / 192 | 160 / 192 | 160 / 192 | 160 / 192 | 11 / 64 |
+| `image.text` | 13,080 / 13,504 | 11,544 / 11,904 | 11,400 / 11,776 | 11,432 / 11,776 | 13,164 / 13,568 |
+| `core.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.rodata` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.text` | 312 / 384 | 220 / 256 | 220 / 256 | 220 / 256 | 244 / 256 |
+| `unit.bss` | 97,304 / 100,224 | 97,304 / 100,224 | 97,304 / 100,224 | 97,304 / 100,224 | 97,304 / 100,224 |
+| `unit.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `unit.rodata` | 72 / 128 | 72 / 128 | 72 / 128 | 72 / 128 | 0 / 0 |
+| `unit.text` | 2,592 / 2,688 | 2,398 / 2,496 | 2,390 / 2,496 | 2,406 / 2,496 | 3,200 / 3,328 |
+| `sizeof.state` | 256 / 320 | 256 / 320 | 256 / 320 | 256 / 320 |  |
+| `startup.functions` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `startup.stack` | 12 / 16 | 12 / 16 | 12 / 16 | 12 / 16 |  |
+| `stack.make.measured` | 320 / 336 | 268 / 280 | 268 / 280 | 268 / 280 |  |
+| `stack.make.static` | 352 / 368 | 304 / 320 | 304 / 320 | 304 / 320 |  |
+| `stack.process.measured` | 280 / 296 | 216 / 224 | 216 / 224 | 216 / 224 |  |
+| `stack.process.static` | 280 / 296 | 216 / 224 | 216 / 224 | 216 / 224 |  |
+| `stack.reset.measured` | 168 / 176 | 132 / 136 | 136 / 144 | 128 / 136 |  |
+| `stack.reset.static` | 168 / 176 | 132 / 136 | 136 / 144 | 128 / 136 |  |
+| `code.make` | 3,404 / 3,520 | 1,440 / 1,536 | 1,436 / 1,536 | 1,440 / 1,536 |  |
+| `code.process` | 3,260 / 3,392 | 1,712 / 1,792 | 1,704 / 1,792 | 1,712 / 1,792 |  |
+| `code.reset` | 1,900 / 1,984 | 576 / 640 | 572 / 640 | 576 / 640 |  |
 <!-- ceilings:end -->
 
 ## The layout benchmark (informational, never a gate)
@@ -1428,6 +1457,7 @@ ctest --test-dir build-size -L link_gate
 | `baselines.json`: `feedback_delay_hermite_q31`, `_glide_q31`, `_ramp_q31`, `_control_q31`, `feedback_delay_hermite_q15` and `_glide_q15`, every key, and `callmax_design_feedback_delay_q31`, every key but `host`; `hexagon`'s `feedback_delay_truncated_f32`, `_linear_f32`, `_hermite_f32`, `_glide_f32`, `_ramp_f32` and `_control_f32`, and the host's `feedback_delay_control_f32`; `ceilings.json`: the probe set `feedback_delay_fixed`, every key but `host` | Bench run [50288154457](https://github.com/tap/catenae/actions/runs/50288154457) at `1504dd7`, 2026-12-18 (the run of pull request 146): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The feedback delay's first fixed-point counts and figures, which failed that run's gate for want of a record and are recorded as measured, and the float rows that the reads' helpers improved beyond the tolerance, every checksum as before, recorded again: Hexagon's by 4.39 % (the glide) to 10.85 % (truncated), the host's control by 5.39 %. Every other count within the tolerance of its record, the records kept (the largest the host's `dynamics` at -2.66 %), every other figure within its ceiling, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.FeedbackDelayFixedImageHasNoSoftwareDouble` among its tests |
 | `ceilings.json`: the probe set `feedback_delay_fixed`, every key but `host` | Bench run [50335598205](https://github.com/tap/catenae/actions/runs/50335598205) at `9f0203a`, 2026-12-18 (the run of pull request 146): its `ceilings-measured-<key>.json` artifacts, the figures copied and the ceilings computed by `scripts/ceilings.py`'s rule. That commit takes a running glide's speed to the new glide's scale where a fixed-point design is taken up, outside the frame's loop, which adds 142 to 146 bytes to the call's code on the four Cortex-M keys and 100 to the unit's `.text` on `hexagon`. It took `code.process` past its ceiling on `m4-softfp` (4,226 against 4,224) and on `m55` (4,360 against 4,352), and `unit.text` on `m4-softfp` (4,114 against 4,096), which failed that run's gate on those two keys; the set's `code.process`, `unit.text` and `image.text` are recorded again on every key (`hexagon` has no `code.process`), its other figures as they were. Every count within the tolerance of its record on every key, the records kept (the largest the host's `dynamics` at -2.66 % and `hexagon`'s `feedback_delay_svf_f32` at -2.65 %), and every other figure within its ceiling |
 | `baselines.json`: the host's `delay_line_linear_f32`, `delay_line_hermite_f32`, `delay_line_hermite_fade_f32` and `delay_line_hermite_q31`; `m4f`'s `feedback_delay_glide_f32` and `feedback_delay_truncated_f32`; `m33`'s `feedback_delay_glide_f32`; `m55`'s `delay_line_hermite_q15`; `hexagon`'s `delay_line_hermite_fade_f32`, `delay_line_hermite_fade_q15`, `delay_line_hermite_q31`, `delay_line_hermite_three_f32` and `feedback_delay_truncated_f32`; `ceilings.json`: the probe sets `delay_line`, `feedback_delay` and `feedback_delay_fixed` on `m4-softfp` and `m4f` | Bench run [50467760194](https://github.com/tap/catenae/actions/runs/50467760194) at `b512398`, 2026-12-19 (the run of pull request 152): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The pull request holds the feedback delay's read point to its word in `float` and `double`, which raised the glide by 4.42 % on `m4f` and 3.99 % on `m33`, and moves both delays onto the public line, which lowered the other rows by 3.22 % (the host's Hermite fade) to 13.92 % (`hexagon`'s Hermite read in q31), every checksum on every key that of main's Bench run [50453807827](https://github.com/tap/catenae/actions/runs/50453807827); the rows are recorded again. On the two M4 keys the line took the reset's stack past its ceiling in the three probe sets (124 bytes against 120 for `delay_line`, 84 against 80 for the other two) and `delay_line`'s `code.reset` past its own (386 against 384), which failed that run's gate on those keys; the three sets are recorded again there, every figure. Every other count within the tolerance of its record, the records kept (the largest the host's `feedback_delay_glide_f32` at +2.88 % and `m55`'s at +2.86 %), every other figure within its ceiling, and C++20 and C++23 counted equal to C++17 on every key |
+| `baselines.json`: the seven `multitap_*_f32` scenarios, every key, and `callmax_design_multitap`, every key but `host`; `ceilings.json`: the probe set `multitap`, every key but `host` | Bench run [50843385032](https://github.com/tap/catenae/actions/runs/50843385032) at `292f993`, 2026-12-21 (the run of pull request 154): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The multitap's first counts and figures, which failed that run's gate for want of a record and are recorded as measured. Every other count within the tolerance of its record, the records kept (the largest the host's `feedback_delay_glide_f32` at +2.88 % and `m55`'s at +2.86 %), every other figure within its ceiling, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.MultitapImageHasNoSoftwareDouble` among its tests |
 | `ceilings.json`: the probe set `midi`, every key but `host` | Bench run [50293038462](https://github.com/tap/catenae/actions/runs/50293038462) at `96b3cc0`, 2026-12-18 (`workflow_dispatch` on `cc-midi-pages`): its `ceilings-measured-<key>.json` artifacts, the ceilings computed by `scripts/ceilings.py`'s rule. The voice played from a MIDI queue and the producer's side, its first figures, which failed that run's gate for want of a record and nothing else, and are recorded as measured. Every count within the tolerance of its record, the records kept, every figure of another probe set within its ceiling, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.MidiImageHasNoSoftwareDouble` among its tests. The commits after it change the notebook, the guide, the plan, the example's name for its callback's length and the UART test, nothing the probe builds |
 | `ceilings.json`: `hexagon`'s probe set `svf` | Bench run [47960778983](https://github.com/tap/catenae/actions/runs/47960778983) at `d5cf264`, 2026-12-08 (the run of pull request 61 after main's merge): its `ceilings-measured-hexagon.json`, the figures copied and the ceilings computed by `scripts/ceilings.py`'s rule. The probe set came measured with clang 19.1.5 (Bench run 47857373010); main's merge moved the key to clang 22.1.8 (pull request 60), with which `image.text` is 9,036 B where it was 9,028 and `image.rodata` 63 B where it was 88, the set's other figures and both ceilings unchanged. Every count within the tolerance of its record, the records kept, every other figure within its ceiling, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key |
 | `baselines.json`: `tone_f32`, `noise_f32`, `pink_noise_f32` and `pilot_f32`, every key, and `callmax_design_pink_noise`, every key but `host`; `ceilings.json`: the probe set `generators`, and the `designers` probe's figures, every key but `host` | Bench run [47980779055](https://github.com/tap/catenae/actions/runs/47980779055) at `61494f1`, 2026-12-08 (`workflow_dispatch` on `ccr-ccd245b7-spjknc`): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The generators' first figures; the `designers` probe gained pink noise's `make()`, so its image, core and unit figures rose (on the M33 `core.text` from 28,212 to 28,876 B and `image.text` from 73,980 to 78,708 B) and are recorded as measured, its other calls' figures moving by at most 44 B. Every other count within the tolerance of its record, the records kept (the largest the host's `async_f32` at +2.29 %, as on `main`); every figure of another probe set within its ceiling, `svf_float_designer`'s moving by at most 160 B and its records kept; C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.GeneratorsImageHasNoSoftwareDouble` among its tests. The commits after it change the guide, the notebooks' style and font, CI's notebooks job and these records, nothing the bench builds |
@@ -2233,6 +2263,47 @@ The probe `feedback_delay_fixed` is the same in q31. On the M33 its state is 176
 takes 312 bytes of stack static and painted, and its code is 4,314 bytes for the call, 384 for the
 reset and 3,388 for the design. The link-stage gate finds no software `double` in the image on any
 Arm key (`link_gate.FeedbackDelayFixedImageHasNoSoftwareDouble`).
+
+### The multitap
+
+`multitap_main.cpp` runs 1000 buffers of 64 frames of mono float noise through a chain of one
+`multitap<float, 1, 8, Read>`, its line a backing for a longest time of 9600 frames, tap t at
+560 (t + 1) frames and 0.37 (a truncated read takes the whole frame): every tap at rest in each read
+(`multitap_<read>_f32`), every tap gliding to 97 frames less over 48,000 frames, set before the
+first buffer and running at the last (`multitap_glide_<read>_f32`), and Hermite's with a design
+before every buffer that gives every tap a new time, 97 frames less and back, at the same glide
+(`multitap_retime_f32`). Its designs are made at run time by the compiled glide's designer, inside
+the count. `callmax_design_multitap` is the worst single call of `multitap_design<float, 8,
+hermite>::from_spec()` over glides of 0, 480, 4800, 48,000 and 2^20 frames. Each scenario folds the
+first and last values written each buffer into a checksum. The truncated reads print one checksum
+on every key, at rest and gliding. The linear and Hermite reads and the new times print one where
+the compiler fuses a `float` multiply-add (the M4F, the M33, the M55 and Hexagon) and another where
+it does not (the soft-float M4 and the host), and the designer prints one on the five QEMU keys.
+From Bench run [50843385032](https://github.com/tap/catenae/actions/runs/50843385032); every key
+counted C++20 and C++23 equal to C++17. Hexagon's column counts packets.
+
+| Scenario | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` | `host` |
+|---|--:|--:|--:|--:|--:|--:|
+| `multitap_truncated_f32` | 15,020,662 | 6,379,584 | 6,399,642 | 6,780,663 | 1,171,188 | 6,773,570 |
+| `multitap_linear_f32` | 91,718,026 | 12,028,826 | 12,018,851 | 11,814,885 | 4,202,125 | 12,610,163 |
+| `multitap_hermite_f32` | 183,157,339 | 14,001,985 | 14,000,020 | 14,430,058 | 7,371,538 | 17,310,326 |
+| `multitap_glide_truncated_f32` | 311,873,191 | 55,311,091 | 55,319,126 | 55,572,145 | 17,681,326 | 42,754,091 |
+| `multitap_glide_linear_f32` | 467,687,606 | 63,361,828 | 63,368,870 | 63,229,903 | 22,308,424 | 49,819,395 |
+| `multitap_glide_hermite_f32` | 860,179,364 | 73,964,962 | 73,971,014 | 73,889,067 | 27,291,950 | 67,405,854 |
+| `multitap_retime_f32` | 881,476,702 | 77,890,034 | 77,900,083 | 77,832,122 | 27,428,811 | 68,191,363 |
+| `callmax_design_multitap` | 2,486 | 294 | 301 | 301 | 261 | |
+
+A run reads 64,000 frames at eight taps. On the M33 a frame costs 100.0 instructions with every
+tap at rest and truncated, 187.8 linear and 218.8 Hermite, the last a chunk written and then read
+tap by tap through one copy of the line; with every tap gliding 864.4, 990.1 and 1,155.8; and
+Hermite's taking up new times every buffer 1,217.2. On the soft-float M4 a frame costs 234.7
+(truncated, at rest) to 13,773.1 (new times), and on Hexagon 18.3 to 428.6 packets.
+
+The probe `multitap` holds four stereo Hermite taps, their line a backing for a longest time of
+12,000 frames in `.bss`, their design made at run time with a glide of 480 frames. On the M33 its
+state is 256 bytes, its call takes 216 bytes of stack static and painted, and its code is 1,704
+bytes for the call, 572 for the reset and 1,436 for the design. The link-stage gate finds no
+software `double` in the image on any Arm key (`link_gate.MultitapImageHasNoSoftwareDouble`).
 
 ### The queue
 

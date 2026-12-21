@@ -176,7 +176,7 @@ namespace {
         const design half = *design::from_spec(ok.with_mix(one / 2));
         EXPECT_EQ(half.dry(), half.wet());
         EXPECT_EQ(half.dry(), static_cast<std::int32_t>(feedback_delay_fixed_support::mix_gain(one / 2)));
-        const auto g = catenae::detail::feedback_delay_glide_fixed(480u);
+        const auto g = catenae::detail::glide_fixed(480u);
         EXPECT_EQ(d.glide().mantissa, g.mantissa);
         EXPECT_EQ(d.glide().shift, g.shift);
         EXPECT_EQ(d.glide().sigma, 4);
@@ -575,7 +575,7 @@ namespace {
     //
     // @relation(CAT-FEEDBACK-DELAY-031, scope=function)
     TEST(feedback_delay_fixed_designer, TheGlidesWordIsAWithinItsLastBit) {
-        const auto zero = catenae::detail::feedback_delay_glide_fixed(0u);
+        const auto zero = catenae::detail::glide_fixed(0u);
         EXPECT_EQ(zero.mantissa, 0u);
         const long double          wt   = 6.63835206799381226937123940502L;
         double                     most = 0.0;
@@ -591,7 +591,7 @@ namespace {
         gs.push_back(1u << 24u);
         gs.push_back(15269478u);
         for (const std::uint32_t g : gs) {
-            const auto w = catenae::detail::feedback_delay_glide_fixed(g);
+            const auto w = catenae::detail::glide_fixed(g);
             ASSERT_GE(w.mantissa, 0x80000000u) << g;
             ASSERT_GE(w.shift, 32) << g;
             int top = 0;

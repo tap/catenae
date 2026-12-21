@@ -75,6 +75,7 @@
 #include "catenae/map.h"
 #include "catenae/midi.h"
 #include "catenae/mix.h"
+#include "catenae/multitap.h"
 #include "catenae/named.h"
 #include "catenae/namespace.h"
 #include "catenae/narrow.h"

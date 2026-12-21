@@ -79,6 +79,7 @@
 #include "catenae/delay_line.h"
 #include "catenae/detail/bits.h"
 #include "catenae/detail/feedback_delay_tables.h"
+#include "catenae/detail/glide.h"
 #include "catenae/generator_traits.h"
 #include "catenae/line.h"
 #include "catenae/stage.h"
@@ -99,13 +100,6 @@ namespace detail {
     template <delay_read Read, std::size_t Chunk>
     inline constexpr std::uint32_t k_feedback_least = line_least_frames<Read>(static_cast<std::int32_t>(Chunk));
 
-    /// A glide's two words: its decay, 1 - 2a, and its pull, a^2, rounded so the poles stay real.
-    template <typename S>
-    struct feedback_delay_glide {
-        S decay; ///< 1 - 2a
-        S pull;  ///< a^2, at most (1 - decay)^2 / 4
-    };
-
     /// Whether a feedback delay is in fixed point: its fraction Q0.32, its feedback, mix and gains
     /// Q1.30, its glide one word, its control Q23.8.
     template <typename S>
@@ -125,36 +119,9 @@ namespace detail {
     inline constexpr feedback_gain_t<S> k_default_mix =
         static_cast<feedback_gain_t<S>>(k_feedback_fixed<S> ? 536870912.0 : 0.5);
 
-    /// A glide's one word in fixed point: a = mantissa 2^-shift, the mantissa in [2^31, 2^32), and
-    /// the speed's fraction, 32 + sigma bits.
-    struct feedback_delay_fixed_glide {
-        std::uint32_t mantissa; ///< a's 32 bits, 0 for a glide of 0
-        std::int32_t  shift;    ///< a = mantissa 2^-shift, at least 32
-        std::int32_t  sigma;    ///< floor(log2 glide_frames) - 4
-    };
-
-    /// A glide's words: the decay and the pull in float and double, else the one word.
-    template <typename S>
-    using feedback_glide_t =
-        std::conditional_t<k_feedback_fixed<S>, feedback_delay_fixed_glide, feedback_delay_glide<S>>;
-
-    /// A glide's speed: the format, or a signed word whose fraction the glide's sigma states.
-    template <typename S>
-    using feedback_speed_t = std::conditional_t<k_feedback_fixed<S>, std::int64_t, S>;
-
-    /// The glide of `glide_frames` in integers: a = 1 - exp(-w t / `glide_frames`), w t the root of
-    /// (1 + y) e^(-y) = 0.01, rounded half up to its mantissa; zeros for 0, which jumps.
-    feedback_delay_fixed_glide feedback_delay_glide_fixed(std::uint32_t glide_frames) noexcept;
-
     /// The count of repeats of a Q1.30 `feedback` in integers, a bound never under
     /// ceil(log(1e-6 (1 - |f|)) / log |f|); 0 for a feedback of 0.
     std::uint64_t feedback_delay_repeats_fixed(std::int32_t feedback) noexcept;
-
-    /// The glide of `glide_frames` in `float` or `double`, its exponential the format's: a = 1 -
-    /// exp(-6.6384 / `glide_frames`), the decay rounded once and the pull rounded toward zero until
-    /// (1 - decay)^2 - 4 pull, taken exactly, is not negative; zeros for 0, which jumps.
-    feedback_delay_glide<float>  feedback_delay_glide_of(std::uint32_t glide_frames, float) noexcept;
-    feedback_delay_glide<double> feedback_delay_glide_of(std::uint32_t glide_frames, double) noexcept;
 
     /// ceil(log(1e-6 (1 - |feedback|)) / log |feedback|), in the format, 0 for a feedback of 0, the
     /// largest count where it passes one.
@@ -185,11 +152,6 @@ namespace detail {
         return (S{1} - u) * ((u * q) + S{1});
     }
 
-    /// The floating format a stage's glide and fraction are carried in: the format, or `float`
-    /// where it is a fixed-point tag, which no fixed path reads.
-    template <typename S>
-    using feedback_real_t = std::conditional_t<k_feedback_fixed<S>, float, S>;
-
     /// A fixed-point ramp's running values and the remainders it carries, and the scale its glide's
     /// speed is held at: nothing in float and double, whose ramp is the goal less its frames left
     /// times its step and whose speed is in frames a frame.
@@ -207,25 +169,6 @@ namespace detail {
         std::uint32_t frames;    ///< L
         std::int32_t  sigma;     ///< the speed's fraction is 32 + sigma bits: the design's it last stepped by
     };
-
-    /// The most a speed taken to a wider scale holds: 2^61, so twice it and a pull stay in the word.
-    inline constexpr std::uint64_t k_feedback_most_speed = std::uint64_t{1} << 61u;
-
-    /// A speed of 32 + `from` bits of fraction at 32 + `to`: its word times 2^(to - from), rounded
-    /// toward zero where the scale narrows and held to 2^61 in magnitude where it widens.
-    constexpr std::int64_t feedback_speed_at(std::int64_t v, std::int32_t from, std::int32_t to) noexcept {
-        const std::uint64_t mag =
-            v < 0 ? std::uint64_t{0} - static_cast<std::uint64_t>(v) : static_cast<std::uint64_t>(v);
-        std::uint64_t out = 0;
-        if (to >= from) {
-            const auto bits = static_cast<unsigned>(to - from);
-            out             = mag > (k_feedback_most_speed >> bits) ? k_feedback_most_speed : mag << bits;
-        }
-        else {
-            out = mag >> static_cast<unsigned>(from - to);
-        }
-        return v < 0 ? -static_cast<std::int64_t>(out) : static_cast<std::int64_t>(out);
-    }
 
     /// `v` / 2^`bits` rounded half up.
     CATENAE_ALWAYS_INLINE constexpr std::int64_t feedback_round(std::int64_t v, int bits) noexcept {
@@ -406,7 +349,7 @@ class feedback_delay_design {
     using read_type     = delay_line_read<S, Read>;                     ///< a read's frames and weights
     using fraction_type = detail::delay_fraction_t<S>;                  ///< the format, or Q0.32 in fixed point
     using gain_type     = detail::feedback_gain_t<S>;                   ///< the format, or Q1.30 in fixed point
-    using glide_type    = detail::feedback_glide_t<S>;                  ///< two words, or one in fixed point
+    using glide_type    = detail::glide_t<S>;                           ///< two words, or one in fixed point
     using time_type     = storage_t<control_format_t<S, unit::frames>>; ///< the format, or Q23.8
 
     /// The read's span, `delay_read_before<Read>`: the frames it takes past its whole time toward the past.
@@ -447,12 +390,12 @@ class feedback_delay_design {
         }
         if constexpr (k_fixed) {
             return feedback_delay_design(spec, detail::delay_fixed_weights<S, Read>(spec.frames, f),
-                                         detail::feedback_delay_glide_fixed(spec.glide_frames),
+                                         detail::glide_fixed(spec.glide_frames),
                                          detail::feedback_delay_repeats_fixed(spec.feedback));
         }
         else {
             return feedback_delay_design(spec, detail::delay_float_weights<S, Read>(spec.frames, f),
-                                         detail::feedback_delay_glide_of(spec.glide_frames, S{}),
+                                         detail::glide_of(spec.glide_frames, S{}),
                                          detail::feedback_delay_repeats(spec.feedback));
         }
     }
@@ -631,7 +574,7 @@ class feedback_delay : public detail::feedback_delay_base<S, Control> {
     using read_type     = delay_line_read<S, Read>;                     ///< a read's frames and weights
     using control_type  = storage_t<control_format_t<S, unit::frames>>; ///< a control's values
     using gain_type     = detail::feedback_gain_t<S>;                   ///< the format, or Q1.30
-    using speed_type    = detail::feedback_speed_t<S>;                  ///< the format, or a scaled word
+    using speed_type    = detail::glide_speed_t<S>;                     ///< the format, or a scaled word
 
     static constexpr bool  is_in_place       = true;
     static constexpr bool  has_exact_latency = false; ///< the input's 0, nominal: the repeats are the effect
@@ -739,7 +682,7 @@ class feedback_delay : public detail::feedback_delay_base<S, Control> {
         st = state{};
         st.line.bind(line, line_frames_for<Read>(m_design.longest_frames() - 1u));
         st.target   = m_design.read();
-        st.position = position_of(st.target);
+        st.position = point_of(st.target);
         st.goal     = st.position;
         st.held     = m_design.time();
         st.fb_goal  = m_design.feedback();
@@ -777,14 +720,7 @@ class feedback_delay : public detail::feedback_delay_base<S, Control> {
   private:
     using fraction_type = detail::delay_fraction_t<S>;
 
-    using real = detail::feedback_real_t<S>;
-
-    static constexpr real         k_two_32  = real(4294967296.0);
-    static constexpr real         k_two_m32 = real(1.0 / 4294967296.0);
-    static constexpr real         k_end     = real(1.0 / 1048576.0); // 2^-20 frames
-    static constexpr real         k_fastest = real(2147483648.0);    // 2^31 frames a frame
-    static constexpr std::int64_t k_end_q   = 4096;                  // 2^-20 frames in Q32.32
-    static constexpr std::int32_t k_one     = 0x40000000;            // 1 in Q1.30
+    static constexpr std::int32_t k_one = 0x40000000; // 1 in Q1.30
 
     void reset_loop(state& st) const noexcept {
         if constexpr (detail::k_feedback_loop_kind<Loop> == detail::feedback_loop_kind::stage) {
@@ -795,15 +731,9 @@ class feedback_delay : public detail::feedback_delay_base<S, Control> {
         }
     }
 
-    /// A time as Q32.32: its fraction, of the format, times 2^32 is exact and below 2^32.
-    static std::int64_t position_of(const read_type& r) noexcept {
-        if constexpr (k_fixed) {
-            return static_cast<std::int64_t>((std::uint64_t{r.frames} << 32u) | r.fraction);
-        }
-        else {
-            const auto q = static_cast<std::uint32_t>(r.fraction * k_two_32);
-            return static_cast<std::int64_t>((std::uint64_t{r.frames} << 32u) | q);
-        }
+    /// A read's time as Q32.32.
+    static std::int64_t point_of(const read_type& r) noexcept {
+        return detail::glide_point_of<S>(r.frames, r.fraction);
     }
 
     /// The weights of a read at `frames` and a fraction, made in the format.
@@ -867,7 +797,7 @@ class feedback_delay : public detail::feedback_delay_base<S, Control> {
             if constexpr (k_fixed) {
                 const std::int32_t sigma = m_design.glide().sigma;
                 if (sigma != st.carry.sigma) {
-                    st.speed       = detail::feedback_speed_at(st.speed, st.carry.sigma, sigma);
+                    st.speed       = detail::glide_speed_at(st.speed, st.carry.sigma, sigma);
                     st.carry.sigma = sigma;
                 }
             }
@@ -878,7 +808,7 @@ class feedback_delay : public detail::feedback_delay_base<S, Control> {
             }
             if (next.frames != st.target.frames || !detail::same_bits(next.fraction, st.target.fraction)) {
                 st.target  = next;
-                st.goal    = position_of(next);
+                st.goal    = point_of(next);
                 st.gliding = 1u;
             }
             if (m_design.glide_frames() == 0u && st.gliding != 0u) {
@@ -985,14 +915,14 @@ class feedback_delay : public detail::feedback_delay_base<S, Control> {
         const std::uint32_t most = line_most_frames<Read>(st.line.length, 1);
         std::uint32_t       w    = st.line.write;
         if constexpr (k_fixed) {
-            const detail::feedback_delay_fixed_glide g = m_design.glide();
+            const detail::glide_fixed_words g = m_design.glide();
             for (std::size_t f = 0; f < n; ++f) {
                 const std::int64_t whole = shift_right(st.position, 32);
                 const auto      low = static_cast<std::uint32_t>(static_cast<std::uint64_t>(st.position) & 0xFFFFFFFFu);
                 const read_type r   = st.gliding != 0u ? held_read(whole, low, most) : st.target;
                 read_frame(st, ws, r, w, f);
                 if (st.gliding != 0u) {
-                    step_fixed(st, st.position - st.goal, g);
+                    detail::glide_step_fixed(st.position, st.speed, st.gliding, st.goal, st.position - st.goal, g);
                 }
             }
         }
@@ -1006,89 +936,16 @@ class feedback_delay : public detail::feedback_delay_base<S, Control> {
                 const std::int64_t whole = shift_right(st.position, 32);
                 const S            q =
                     static_cast<S>(static_cast<std::uint32_t>(static_cast<std::uint64_t>(st.position) & 0xFFFFFFFFu));
-                const read_type r = st.gliding != 0u ? held_read(whole, q * k_two_m32, most) : st.target;
+                const read_type r =
+                    st.gliding != 0u ? held_read(whole, q * detail::k_glide_two_m32<S>, most) : st.target;
                 read_frame(st, ws, r, w, f);
                 if (st.gliding != 0u) {
-                    step(st, static_cast<S>(whole - goal_whole) + ((q - goal_fraction) * k_two_m32), decay, pull);
+                    detail::glide_step(st.position, st.speed, st.gliding, st.goal,
+                                       static_cast<S>(whole - goal_whole)
+                                           + ((q - goal_fraction) * detail::k_glide_two_m32<S>),
+                                       decay, pull);
                 }
             }
-        }
-    }
-
-    /// A two's complement word as the signed value it spells.
-    static constexpr std::int64_t signed_of(std::uint64_t u) noexcept {
-        return u <= std::uint64_t{0x7FFFFFFFFFFFFFFFu} ? static_cast<std::int64_t>(u)
-                                                       : -static_cast<std::int64_t>(~u) - 1;
-    }
-
-    /// `p` moved by `size`, down or up, and held to its word: [-2^31, 2^31) frames.
-    static CATENAE_ALWAYS_INLINE constexpr std::int64_t moved(std::int64_t p, std::uint64_t size, bool down) noexcept {
-        constexpr std::uint64_t top  = std::uint64_t{0x7FFFFFFFFFFFFFFFu};
-        const auto              u    = static_cast<std::uint64_t>(p);
-        const std::uint64_t     room = down ? u + (top + 1u) : top - u; // the frames to the word's end
-        const std::uint64_t     by   = size < room ? size : room;
-        return signed_of(down ? u - by : u + by);
-    }
-
-    /// One step of the glide from its error `e`: the position by the speed, as Q32.32 rounded away
-    /// from zero and held to its word, then the speed; the end where both are under 2^-20 frames.
-    static CATENAE_ALWAYS_INLINE void step(state& st, real e, real decay, real pull) noexcept {
-        const real v             = st.speed;
-        const bool down          = v < real{0};
-        real       m             = down ? -v : v;
-        m                        = m < k_fastest ? m : k_fastest;
-        const auto          k    = static_cast<std::uint32_t>(m);
-        const real          s    = (m - static_cast<real>(k)) * k_two_32; // exact: m - k, and a power of two
-        const auto          u    = static_cast<std::uint32_t>(s);
-        const std::uint64_t size = (std::uint64_t{k} << 32u) + u + (static_cast<real>(u) < s ? 1u : 0u);
-        st.position              = moved(st.position, size, down);
-        st.speed                 = (decay * v) - (pull * e);
-        if (e < k_end && e > -k_end && v < k_end && v > -k_end) {
-            st.position = st.goal;
-            st.speed    = real{0};
-            st.gliding  = 0u;
-        }
-    }
-
-    /// `m x / 2^bits` rounded half up, `bits` at least 32: the 96-bit product split at 32 bits.
-    static CATENAE_ALWAYS_INLINE std::int64_t times_a(std::uint32_t m, std::int64_t x, int bits) noexcept {
-        const std::int64_t  hi  = shift_right(x, 32);
-        const std::uint64_t lo  = (static_cast<std::uint64_t>(x) & 0xFFFFFFFFu) * m;
-        const std::int64_t  top = (hi * std::int64_t{m}) + static_cast<std::int64_t>(lo >> 32u); // m x / 2^32, floored
-        if (bits == 32) {
-            return top + ((lo & 0x80000000u) != 0u ? 1 : 0);
-        }
-        return shift_right<std::int64_t>(top + shift_left<std::int64_t>(1, bits - 33), bits - 32);
-    }
-
-    /// One step of the glide in integers from its error `e` in Q32.32: the position by the speed,
-    /// rounded away from zero, then v' = v - a (2 v + a e), each product of a rounded half up; the
-    /// end where both are under 2^-20 frames.
-    static CATENAE_ALWAYS_INLINE void step_fixed(state& st, std::int64_t e,
-                                                 const detail::feedback_delay_fixed_glide& g) noexcept {
-        const std::int64_t  v     = st.speed;
-        const int           sigma = g.sigma;
-        const std::uint64_t mag =
-            v < 0 ? std::uint64_t{0} - static_cast<std::uint64_t>(v) : static_cast<std::uint64_t>(v);
-        std::uint64_t size = 0;
-        if (sigma >= 0) {
-            const auto bits = static_cast<unsigned>(sigma);
-            size            = (mag + ((std::uint64_t{1} << bits) - 1u)) >> bits;
-        }
-        else {
-            const auto          bits = static_cast<unsigned>(-sigma);
-            const std::uint64_t most = (std::uint64_t{1} << (63u - bits)) - 1u; // under 2^31 frames a frame
-            size                     = (mag < most ? mag : most) << bits;
-        }
-        st.position =
-            v < 0 ? st.position - static_cast<std::int64_t>(size) : st.position + static_cast<std::int64_t>(size);
-        const bool ended = e < k_end_q && e > -k_end_q && mag < (std::uint64_t{1} << static_cast<unsigned>(12 + sigma));
-        const std::int64_t w = times_a(g.mantissa, e, g.shift - sigma);
-        st.speed             = v - times_a(g.mantissa, (2 * v) + w, g.shift);
-        if (ended) {
-            st.position = st.goal;
-            st.speed    = 0;
-            st.gliding  = 0u;
         }
     }
 

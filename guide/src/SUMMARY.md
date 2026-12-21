@@ -16,6 +16,7 @@
 - [A key](key.md)
 - [A line the caller owns](slapback.md)
 - [A tape-loop echo](tape_echo.md)
+- [Several reads of one line](multitap.md)
 - [A voice](voice.md)
 - [A voice from MIDI](midi_voice.md)
 - [Long filters](long_filters.md)
@@ -31,5 +32,6 @@
 - [Measuring](measuring.md)
 - [Writing a stage](writing_a_stage.md)
 - [Writing a controlled stage](writing_a_controlled_stage.md)
+- [A line of your own](freeze.md)
 
 [Glossary](glossary.md)

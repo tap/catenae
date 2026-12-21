@@ -2,6 +2,16 @@
 
 [About this guide](about.md)
 
+# Getting started
+
+- [A first sound](getting_started/first_sound.md)
+- [A bassline](getting_started/bassline.md)
+- [Through the sound card](getting_started/live.md)
+- [An echo](getting_started/echo.md)
+- [A stage of your own](getting_started/vca.md)
+
+# The guide
+
 - [Where memory lives](where_memory_lives.md)
 - [The audio callback](audio_callback.md)
 - [What arithmetic costs](what_arithmetic_costs.md)

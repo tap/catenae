@@ -8,6 +8,8 @@
   a guide page (guide/src/*.md)   at most 1,700 words, not counting its included listings
                                   ({{#include ...}} and the other mdBook directives) or any
                                   fenced code; SUMMARY.md, the table of contents, is not a page
+  a page of Getting started       at most 600 words, counted as a guide page's: its pages are
+    (guide/src/getting_started/)  the guide's book's first part (D70)
   a header comment                at most 72 lines: each run of consecutive `///` lines in a
                                   header of include/ (a card and its requirements, or a
                                   member's comment), not counting a bare `///`, which is spacing
@@ -23,6 +25,8 @@ import checks_common as common
 
 README_WORDS = 1000
 PAGE_WORDS = 1700
+GETTING_STARTED = "guide/src/getting_started/"
+GETTING_STARTED_WORDS = 600
 COMMENT_LINES = 72
 
 
@@ -74,9 +78,12 @@ def main() -> int:
             continue
         rel = page.relative_to(root).as_posix()
         n = words(prose(page.read_text()))
-        measured.append(f"{rel}: {n} of {PAGE_WORDS} words")
-        if n > PAGE_WORDS:
-            failures.append(f"{rel}: {n} words, above a guide page's budget of {PAGE_WORDS}")
+        budget, kind = PAGE_WORDS, "a guide page's"
+        if rel.startswith(GETTING_STARTED):
+            budget, kind = GETTING_STARTED_WORDS, "a page of Getting started's"
+        measured.append(f"{rel}: {n} of {budget} words")
+        if n > budget:
+            failures.append(f"{rel}: {n} words, above {kind} budget of {budget}")
 
     longest = (0, "")
     for header in common.source_files(root, ("include",), (".h",)):

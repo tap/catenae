@@ -619,6 +619,21 @@ add_test(NAME consumer.BuildsAndPassesItsTests
 set_tests_properties(consumer.BuildsAndPassesItsTests PROPERTIES
     LABELS consumer TIMEOUT 2400 PROCESSORS 4 ENVIRONMENT "CMAKE_BUILD_PARALLEL_LEVEL=4")
 
+# Getting started's programs (tutorial/), a project of their own as a reader's is: CTest builds them
+# with this build's toolchain and choices, under catenae's warnings as errors, and runs each step
+# that writes a file and the check that step 3's callbacks write step 2's file, bit for bit. The
+# step that opens a sound card is left out here: ci.yml compiles it on a push to main.
+set(_catenae_tutorial_options ${_catenae_consumer_options})
+list(FILTER _catenae_tutorial_options EXCLUDE REGEX "^-DFETCHCONTENT_SOURCE_DIR_GOOGLETEST=")
+list(APPEND _catenae_tutorial_options -DTUTORIAL_LIVE=OFF -DTUTORIAL_CHECKED=ON)
+add_test(NAME tutorial.BuildsAndSoundsTheSame
+         COMMAND "${CMAKE_CTEST_COMMAND}" --build-and-test "${PROJECT_SOURCE_DIR}/tutorial"
+                 "${CMAKE_CURRENT_BINARY_DIR}/tutorial" ${_catenae_consumer_generator} --build-config $<CONFIG>
+                 --build-options ${_catenae_tutorial_options}
+                 --test-command "${CMAKE_CTEST_COMMAND}" --output-on-failure -C $<CONFIG>)
+set_tests_properties(tutorial.BuildsAndSoundsTheSame PROPERTIES
+    LABELS tutorial TIMEOUT 2400 PROCESSORS 4 ENVIRONMENT "CMAKE_BUILD_PARALLEL_LEVEL=4")
+
 # The README's quick start is compiled (PLAN.md section 11.2, rule 7): its first ```cpp block,
 # under the test warning set, on every leg.
 file(READ "${PROJECT_SOURCE_DIR}/README.md" _catenae_readme)

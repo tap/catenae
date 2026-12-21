@@ -1189,6 +1189,19 @@ spec written by position still names every member. The one place that leaned on 
 the chorus of `examples/tape_echo.h`, names its feedback. With defaults on `svf_spec`, whatever their
 values, GCC at `-Os` keeps `from_spec` out of line in the `designers` probe, which reads no design:
 its `svf` figures, the designer unchanged, are Bench run 50440547929's (`bench/README.md`).
+Its fourth part is written too: `tutorial/` and the five pages. `tutorial/` is a project of its own
+that adds the checkout, as a reader's does: `first_sound.cpp`, `bassline.cpp`, `bassline.h` with
+`live.cpp` (RtAudio 6.0.1 fetched at its commit; `-DTUTORIAL_LIVE=OFF` leaves it out), `echo.cpp`
+(the bassline into `feedback_delay`, its line a `std::vector` bound at the reset) and `vca.h` with
+`bassline_vca.cpp`, each writing a WAV file by `wav.h`, and `same_sound.cpp`, the check that step 3's
+callbacks of 256, 1, 480, 63, 512, 1024 and 7 frames write step 2's file bit for bit. CTest builds it
+under the test warnings as errors and runs each step and the check (`tutorial.BuildsAndSoundsTheSame`,
+`-L tutorial`); the Cortex-M boards build the steps and run none, their 4 MB holding no step's sound
+past the first (`PLAN.md` section 13, open). `ci.yml`'s hosted job compiles `live.cpp` on a push to
+main on Linux GCC, macOS and MSVC (`scripts/ci_scope.py`'s `live`). The pages are
+`guide/src/getting_started/`, the guide's book's first part, 600 words each (`check_budgets.py`),
+written by D53's rule; the guide's About page points to them first. The chapter on a library built on
+catenae is catedyn's own Getting started (its Y16).
 **The cancellers** (D71, the maintainer's choices of 2026-12-18, numbered when it lands): MuTap's
 echo and feedback cancellers, built as stages on the branch `AEC` (CX, its design
 `docs/design/cancellers.md` there), move once from its head `4a3c42d` to `tap/cat-af`, a library
@@ -1442,7 +1455,7 @@ export of the guide's figures into `guide/src/figures/<notebook>/` (PLAN.md sect
 notebook is its page's measurement record and the source of its figures, each chapter at least
 one); `tests/` the battery, with `tests/fixtures/` (the fixture stages, junction and
 analyzer) and `tests/support/` (the check trap and the generic harness every stage runs);
-`examples/` what the guide includes (its strip, three stages of the reader's own, the second with a
+`tutorial/` Getting started's programs, a project of their own; `examples/` what the guide includes (its strip, three stages of the reader's own, the second with a
 control and the third with a key, each with its battery,
 the run-time graph the guide measures the chain against, a block stage bare and in
 `steady<>`, whose trace `scripts/figure_steady.py` draws `guide/src/figures/steady.svg` from, a

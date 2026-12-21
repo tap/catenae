@@ -43,8 +43,8 @@ namespace {
     using catenae::status;
     using catenae::tap_time;
     using multitap_support::design;
-    using multitap_support::differing;
     using multitap_support::noise;
+    using multitap_support::noise_source;
     using multitap_support::read_without_ring;
     using multitap_support::runner;
     using multitap_support::same;
@@ -214,7 +214,9 @@ namespace {
         }
     }
 
-    /// Eight taps at rest against eight delay lines of the same times, under calls of 0 to 80 frames.
+    /// Eight taps at rest against eight delay lines of the same times, under calls of 0 to 80 frames:
+    /// the stage run again for each tap beside that tap's line, call by call, so no target holds more
+    /// than a call's output.
     template <typename S, delay_read Read, std::size_t Ch>
     std::size_t rest_against_delay_line() {
         constexpr std::size_t         taps    = 8;
@@ -225,31 +227,31 @@ namespace {
         for (std::size_t t = 0; t < taps; ++t) {
             times[t] = {static_cast<std::uint32_t>((1100u * (t + 1u)) + 7u), f};
         }
-        times[0]         = {catenae::line_least_frames<Read>(0), f}; // the least time
-        times[7]         = {longest, S{0}};                          // the longest: no fraction there
-        using stage_type = multitap<S, Ch, taps, Read>;
-        runner<stage_type>   r(stage_type(design<S, taps, Read>(times, longest, 0)));
+        times[0]                = {catenae::line_least_frames<Read>(0), f}; // the least time
+        times[7]                = {longest, S{0}};                          // the longest: no fraction there
+        using stage_type        = multitap<S, Ch, taps, Read>;
+        using line_stage        = delay_line<S, Ch, Read>;
         const std::vector<S> in = noise<S>(frames * Ch);
-        std::vector<S>       out(frames * taps * Ch);
-        std::uint32_t        seed = 3u;
-        for (std::size_t at = 0; at < frames;) {
-            seed                = (seed * 1664525u) + 1013904223u;
-            const std::size_t n = std::min<std::size_t>((seed >> 8) % 81u, frames - at);
-            r.run(&in[at * Ch], &out[at * taps * Ch], n);
-            at += n;
-        }
-        std::size_t moved = 0;
+        std::vector<S>       out(80 * taps * Ch), lo(80 * Ch);
+        std::size_t          moved = 0;
         for (std::size_t t = 0; t < taps; ++t) {
-            using line_stage = delay_line<S, Ch, Read>;
+            runner<stage_type> r(stage_type(design<S, taps, Read>(times, longest, 0)));
             runner<line_stage> one(
                 line_stage(*delay_line_design<S, Read>::from_spec({times[t].frames, times[t].fraction, longest, 0})));
-            std::vector<S>        lo(frames * Ch);
-            catenae::no_workspace ws{};
-            static_cast<void>(one.stage.run(*one.st, ws, catenae::span<const S>(in), catenae::span<S>(lo)));
-            for (std::size_t n = 0; n < frames; ++n) {
-                for (std::size_t c = 0; c < Ch; ++c) {
-                    moved += same(lo[(n * Ch) + c], out[(n * taps * Ch) + (t * Ch) + c]) ? 0u : 1u;
+            std::uint32_t seed = 3u;
+            for (std::size_t at = 0; at < frames;) {
+                seed                = (seed * 1664525u) + 1013904223u;
+                const std::size_t n = std::min<std::size_t>((seed >> 8) % 81u, frames - at);
+                r.run(&in[at * Ch], out.data(), n);
+                catenae::no_workspace ws{};
+                static_cast<void>(one.stage.run(*one.st, ws, catenae::span<const S>(&in[at * Ch], n * Ch),
+                                                catenae::span<S>(lo.data(), n * Ch)));
+                for (std::size_t k = 0; k < n; ++k) {
+                    for (std::size_t c = 0; c < Ch; ++c) {
+                        moved += same(lo[(k * Ch) + c], out[(k * taps * Ch) + (t * Ch) + c]) ? 0u : 1u;
+                    }
                 }
+                at += n;
             }
         }
         return moved;
@@ -327,7 +329,7 @@ namespace {
         for (const std::uint32_t second : {48000u, 4800u, 0u}) {
             const auto beside = multitap_support::own_glide<float>(true, second);
             EXPECT_EQ(beside.rest0, alone.rest0) << second;
-            EXPECT_TRUE(beside.tap0 == alone.tap0) << second; // doubles from float values: no NaN
+            EXPECT_EQ(beside.tap0, alone.tap0) << second;
             EXPECT_EQ(beside.rest1, second == 48000u ? 170857u : (second == 4800u ? 17757u : 1u)) << second;
         }
         const auto alone_d = multitap_support::own_glide<double>(false, 0);
@@ -335,7 +337,7 @@ namespace {
         const auto beside_d = multitap_support::own_glide<double>(true, 48000);
         EXPECT_EQ(beside_d.rest0, 1892u);
         EXPECT_EQ(beside_d.rest1, 170818u);
-        EXPECT_TRUE(beside_d.tap0 == alone_d.tap0);
+        EXPECT_EQ(beside_d.tap0, alone_d.tap0);
         // A design taken up by a call of no frames counts: set back before the next call, the tap
         // glides back from where it is, which is where it was.
         using stage_type = multitap<float, 1, 2>;
@@ -381,20 +383,23 @@ namespace {
         };
         runner<stage_type>                        r(stage_type(design<S, 1, Read>({{{9000, f}}}, longest, 20000)));
         feedback_delay_support::runner<echo_type> e(echo_type(echo_design(9000)));
-        const std::vector<S>                      in = noise<S>(frames);
-        std::vector<S>                            a(frames), b(frames);
+        noise_source<S>                           source;
+        std::array<S, call>                       in{}, a{}, b{};
         moved = points = rested = 0;
         for (std::size_t at = 0; at + call <= frames; at += call) {
+            for (S& x : in) {
+                x = source.next();
+            }
             for (const std::uint32_t t : {1000u, 5000u}) {
                 if (at == (t == 1000u ? 64u * 100u : 64u * 300u)) {
                     r.stage.set_design(design<S, 1, Read>({{{t, f}}}, longest, 20000));
                     e.stage.set_design(echo_design(t));
                 }
             }
-            r.run(&in[at], &a[at], call);
-            e.run(&in[at], &b[at], call, 1);
+            r.run(in.data(), a.data(), call);
+            e.run(in.data(), b.data(), call, 1);
             points += r.st->taps[0].position == e.st->position ? 0u : 1u;
-            for (std::size_t n = at; n < at + call; ++n) {
+            for (std::size_t n = 0; n < call; ++n) {
                 moved += same(a[n], b[n]) ? 0u : 1u;
             }
             if (rested == 0 && at > 64u * 300u && r.st->taps[0].gliding == 0u) {
@@ -479,69 +484,106 @@ namespace {
         double        fraction;
     };
 
-    /// Eight stereo taps, three gliding twice, over 40,000 frames of noise in calls of 100.
+
+    /// Eight stereo taps, three gliding twice, over 40,000 frames of noise in calls of `call`, run a
+    /// block of 100 frames at a time so that two orders run side by side; where `held`, the design
+    /// is taken up by a call of no frames before each call of one frame, and the points read.
     template <typename S, delay_read Read, std::size_t Chunk>
-    std::vector<S> eight_stereo(std::vector<std::array<used, 8>>* points = nullptr, std::size_t call = 100) {
-        constexpr std::size_t         taps    = 8;
-        constexpr std::uint32_t       longest = 9600;
-        constexpr std::size_t         frames  = 40000;
-        const S                       f       = Read == delay_read::truncated ? S{0} : static_cast<S>(0.37);
-        std::array<tap_time<S>, taps> times{};
-        for (std::size_t t = 0; t < taps; ++t) {
-            times[t] = {static_cast<std::uint32_t>(1100u * (t + 1u)), f};
-        }
-        times[0].frames  = catenae::line_least_frames<Read>(0);
-        times[7]         = {longest, S{0}};
-        using stage_type = multitap<S, 2, taps, Read, Chunk>;
-        runner<stage_type>   r(stage_type(design<S, taps, Read>(times, longest, 5000)));
-        const std::vector<S> in = noise<S>(frames * 2);
-        std::vector<S>       out(frames * taps * 2);
-        for (std::size_t at = 0; at < frames; at += call) {
-            if (at == 3000u || at == 6000u) { // three taps to new times, the second while the first glide runs
-                times[2].frames += at == 3000u ? 2500u : 900u;
-                times[5].frames -= 1700u;
-                times[0].frames += 40u;
-                r.stage.set_design(design<S, taps, Read>(times, longest, 5000));
+    struct eight_stereo {
+        static constexpr std::size_t   taps    = 8;
+        static constexpr std::uint32_t longest = 9600;
+        using stage_type                       = multitap<S, 2, taps, Read, Chunk>;
+
+        std::array<tap_time<S>, taps> times;
+        runner<stage_type>            r;
+        std::size_t                   call;
+
+        static std::array<tap_time<S>, taps> first_times() {
+            const S                       f = Read == delay_read::truncated ? S{0} : static_cast<S>(0.37);
+            std::array<tap_time<S>, taps> t{};
+            for (std::size_t k = 0; k < taps; ++k) {
+                t[k] = {static_cast<std::uint32_t>(1100u * (k + 1u)), f};
             }
-            if (points != nullptr) {
-                r.run(nullptr, nullptr, 0); // the design taken up, by a call of no frames, before it is read
-                std::array<used, 8> p{};
-                for (std::size_t t = 0; t < taps; ++t) {
-                    const auto& tap = r.st->taps[t];
-                    p[t]            = {tap.position, tap.gliding != 0u, tap.target.frames,
-                                       static_cast<double>(tap.target.fraction)};
+            t[0].frames = catenae::line_least_frames<Read>(0);
+            t[7]        = {longest, S{0}};
+            return t;
+        }
+
+        explicit eight_stereo(std::size_t c)
+        : times(first_times())
+        , r(stage_type(design<S, taps, Read>(times, longest, 5000)))
+        , call(c) {}
+
+        /// Frames `at` to `at + 100` of `in` to `out`, 16 values a frame, and, where `p`, each frame's
+        /// points.
+        void block(const std::vector<S>& in, std::size_t at, S* out, std::array<used, 8>* p) {
+            for (std::size_t k = at; k < at + 100; k += call) {
+                if (k == 3000u || k == 6000u) { // three taps to new times, the second while the first glide runs
+                    times[2].frames += k == 3000u ? 2500u : 900u;
+                    times[5].frames -= 1700u;
+                    times[0].frames += 40u;
+                    r.stage.set_design(design<S, taps, Read>(times, longest, 5000));
                 }
-                points->push_back(p);
+                if (p != nullptr) {
+                    r.run(nullptr, nullptr, 0); // the design taken up, by a call of no frames, before it is read
+                    for (std::size_t t = 0; t < taps; ++t) {
+                        const auto& tap = r.st->taps[t];
+                        p[k - at][t]    = {tap.position, tap.gliding != 0u, tap.target.frames,
+                                           static_cast<double>(tap.target.fraction)};
+                    }
+                }
+                r.run(&in[k * 2], out + ((k - at) * taps * 2), call);
             }
-            r.run(&in[at * 2], &out[at * taps * 2], call);
         }
-        return out;
+    };
+
+
+    /// Frame `n` read where the stage read it, a gliding tap at its held point, with no ring.
+    template <typename S, delay_read Read>
+    void modelled_frame(const std::vector<S>& in, std::size_t n, const std::array<used, 8>& points, S* out) {
+        constexpr std::uint32_t least = catenae::line_least_frames<Read>(0);
+        for (std::size_t t = 0; t < 8; ++t) {
+            const used&   u = points[t];
+            std::uint32_t w = u.frames;
+            S             f = static_cast<S>(u.fraction);
+            if (u.gliding) {
+                const auto whole = catenae::shift_right(u.position, 32);
+                const S    q     = static_cast<S>(static_cast<std::uint32_t>(static_cast<std::uint64_t>(u.position)));
+                const bool under = whole < std::int64_t{least};
+                w                = under ? least : static_cast<std::uint32_t>(whole);
+                f                = under ? S{0} : q * catenae::detail::k_glide_two_m32<S>;
+            }
+            for (std::size_t c = 0; c < 2; ++c) {
+                out[(t * 2) + c] = read_without_ring<S, Read>(in, 2, c, static_cast<long>(n), w, f);
+            }
+        }
     }
 
-    /// The same frames read where the stage read them, a gliding tap at its held point, with no ring.
-    template <typename S, delay_read Read>
-    std::vector<S> eight_stereo_modelled(const std::vector<std::array<used, 8>>& points) {
-        const std::vector<S>    in = noise<S>(40000 * 2);
-        std::vector<S>          out(40000 * 16);
-        constexpr std::uint32_t least = catenae::line_least_frames<Read>(0);
-        for (std::size_t n = 0; n < points.size(); ++n) {
-            for (std::size_t t = 0; t < 8; ++t) {
-                const used&   u = points[n][t];
-                std::uint32_t w = u.frames;
-                S             f = static_cast<S>(u.fraction);
-                if (u.gliding) {
-                    const auto whole = catenae::shift_right(u.position, 32);
-                    const S    q = static_cast<S>(static_cast<std::uint32_t>(static_cast<std::uint64_t>(u.position)));
-                    const bool under = whole < std::int64_t{least};
-                    w                = under ? least : static_cast<std::uint32_t>(whole);
-                    f                = under ? S{0} : q * catenae::detail::k_glide_two_m32<S>;
-                }
-                for (std::size_t c = 0; c < 2; ++c) {
-                    out[(n * 16) + (t * 2) + c] = read_without_ring<S, Read>(in, 2, c, static_cast<long>(n), w, f);
+
+    /// Eight stereo taps in two orders side by side, `A` in calls of 100 and `B` of `call_b`: the
+    /// values that differ between them and, where `B` is held, B's values that differ from the model.
+    template <typename S, delay_read Read, std::size_t ChunkA, std::size_t ChunkB>
+    void two_orders(std::size_t call_b, bool held, std::size_t& apart, std::size_t& unlike_model) {
+        constexpr std::size_t            frames = 40000;
+        const std::vector<S>             in     = noise<S>(frames * 2);
+        eight_stereo<S, Read, ChunkA>    a(100);
+        eight_stereo<S, Read, ChunkB>    b(call_b);
+        std::vector<S>                   ya(100 * 16), yb(100 * 16), ym(16);
+        std::vector<std::array<used, 8>> points(100);
+        apart = unlike_model = 0;
+        for (std::size_t at = 0; at < frames; at += 100) {
+            a.block(in, at, ya.data(), nullptr);
+            b.block(in, at, yb.data(), held ? points.data() : nullptr);
+            for (std::size_t i = 0; i < ya.size(); ++i) {
+                apart += same(ya[i], yb[i]) ? 0u : 1u;
+            }
+            for (std::size_t k = 0; held && k < 100; ++k) {
+                modelled_frame<S, Read>(in, at + k, points[k], ym.data());
+                for (std::size_t i = 0; i < 16; ++i) {
+                    unlike_model += same(ym[i], yb[(k * 16) + i]) ? 0u : 1u;
                 }
             }
         }
-        return out;
     }
 
     // The two orders write the same values: tap by tap at a chunk of 64, 7 and 1 against each other,
@@ -550,24 +592,21 @@ namespace {
     //
     // @relation(CAT-MULTITAP-009, scope=function)
     TEST(multitap, TheTwoOrdersWriteTheSameValues) {
-        const auto h64 = eight_stereo<float, delay_read::hermite, 64>();
-        EXPECT_EQ(differing(h64, eight_stereo<float, delay_read::hermite, 7>()), 0u);
-        std::vector<std::array<used, 8>> points;
-        const auto                       h1 = eight_stereo<float, delay_read::hermite, 1>(&points, 1);
-        EXPECT_EQ(differing(h64, h1), 0u);
-        EXPECT_EQ(differing(h1, eight_stereo_modelled<float, delay_read::hermite>(points)), 0u);
-        const auto d64 = eight_stereo<double, delay_read::hermite, 64>();
-        points.clear();
-        const auto d1 = eight_stereo<double, delay_read::hermite, 1>(&points, 1);
-        EXPECT_EQ(differing(d64, d1), 0u);
-        EXPECT_EQ(differing(d1, eight_stereo_modelled<double, delay_read::hermite>(points)), 0u);
-        points.clear();
-        const auto t = eight_stereo<float, delay_read::truncated, 64>(&points, 1);
-        EXPECT_EQ(differing(t, eight_stereo_modelled<float, delay_read::truncated>(points)), 0u);
-        points.clear();
-        const auto l = eight_stereo<double, delay_read::linear, 64>(&points, 1);
-        EXPECT_EQ(differing(l, eight_stereo_modelled<double, delay_read::linear>(points)), 0u);
-        EXPECT_EQ(differing(l, eight_stereo<double, delay_read::linear, 5>()), 0u);
+        std::size_t apart = 0, unlike = 0;
+        two_orders<float, delay_read::hermite, 64, 7>(100, false, apart, unlike);
+        EXPECT_EQ(apart, 0u);
+        two_orders<float, delay_read::hermite, 64, 1>(1, true, apart, unlike);
+        EXPECT_EQ(apart, 0u);
+        EXPECT_EQ(unlike, 0u);
+        two_orders<double, delay_read::hermite, 64, 1>(1, true, apart, unlike);
+        EXPECT_EQ(apart, 0u);
+        EXPECT_EQ(unlike, 0u);
+        two_orders<float, delay_read::truncated, 64, 64>(1, true, apart, unlike);
+        EXPECT_EQ(apart, 0u);
+        EXPECT_EQ(unlike, 0u);
+        two_orders<double, delay_read::linear, 5, 64>(1, true, apart, unlike);
+        EXPECT_EQ(apart, 0u);
+        EXPECT_EQ(unlike, 0u);
     }
 
     /// The last frame of an impulse's output that is not silence, for a tap at `t` and `f`.

@@ -26,13 +26,26 @@ namespace multitap_support {
     using catenae::multitap_design;
     using catenae::tap_time;
 
-    /// `n` values on [-0.5, 0.5) from a linear congruential sequence of `seed`.
+    /// Values on [-0.5, 0.5) from a linear congruential sequence of `seed`, one at a time, so a test
+    /// that runs long holds none of them.
+    template <typename S>
+    struct noise_source {
+        std::uint32_t seed = 12345u;
+
+        S next() {
+            seed = (seed * 1664525u) + 1013904223u;
+            return static_cast<S>(((static_cast<double>(seed >> 8) * (1.0 / 8388608.0)) - 1.0) * 0.5);
+        }
+    };
+
+
+    /// `n` values of `noise_source`, from `seed`.
     template <typename S>
     std::vector<S> noise(std::size_t n, std::uint32_t seed = 12345u) {
-        std::vector<S> v(n);
+        noise_source<S> source{seed};
+        std::vector<S>  v(n);
         for (S& x : v) {
-            seed = (seed * 1664525u) + 1013904223u;
-            x    = static_cast<S>(((static_cast<double>(seed >> 8) * (1.0 / 8388608.0)) - 1.0) * 0.5);
+            x = source.next();
         }
         return v;
     }
@@ -42,16 +55,6 @@ namespace multitap_support {
     template <typename S>
     bool same(S a, S b) {
         return std::memcmp(&a, &b, sizeof(S)) == 0 || (std::isnan(a) && std::isnan(b));
-    }
-
-    /// The values of two buffers whose bits differ.
-    template <typename S>
-    std::size_t differing(const std::vector<S>& a, const std::vector<S>& b) {
-        std::size_t n = a.size() == b.size() ? 0u : 1u;
-        for (std::size_t i = 0; i < a.size() && i < b.size(); ++i) {
-            n += same(a[i], b[i]) ? 0u : 1u;
-        }
-        return n;
     }
 
     /// The design of `times` at `longest` and `glide`; the battery asks only for designs that can be
@@ -122,9 +125,9 @@ namespace multitap_support {
 
     /// What `own_glide` measures: when each tap rests after its change, and tap 0's values.
     struct glided {
-        std::size_t         rest0 = 0; ///< frames from tap 0's change to its rest
-        std::size_t         rest1 = 0; ///< frames from tap 1's change to its rest, or 0 where it has none
-        std::vector<double> tap0;      ///< tap 0's output
+        std::size_t   rest0 = 0; ///< frames from tap 0's change to its rest
+        std::size_t   rest1 = 0; ///< frames from tap 1's change to its rest, or 0 where it has none
+        std::uint64_t tap0  = 0; ///< tap 0's output, its values' bits by FNV-1a 64: no target holds them all
     };
 
     /// Two Hermite taps at 9,000 and 4,000 frames and 0.37; at frame 10,000 tap 0 glides to 1,000 at
@@ -137,12 +140,12 @@ namespace multitap_support {
         const auto make  = [&](std::uint32_t t0, std::uint32_t t1, std::uint32_t g) {
             return design<S, 2, delay_read::hermite>({{{t0, f}, {t1, f}}}, 9600, g);
         };
-        runner<stage_type>   r(stage_type(make(9000, 4000, 480)));
-        const std::size_t    frames = 300000;
-        const std::vector<S> in     = noise<S>(frames);
-        S                    out[2] = {S{0}, S{0}};
-        glided               g;
-        g.tap0.reserve(frames);
+        runner<stage_type> r(stage_type(make(9000, 4000, 480)));
+        const std::size_t  frames = 300000;
+        noise_source<S>    source;
+        S                  out[2] = {S{0}, S{0}};
+        glided             g;
+        g.tap0 = 14695981039346656037u;
         for (std::size_t n = 0; n < frames; ++n) {
             if (n == 10000u) {
                 r.stage.set_design(make(1000, 4000, 480));
@@ -150,8 +153,13 @@ namespace multitap_support {
             if (change && n == 10072u) {
                 r.stage.set_design(make(1000, 6000, second));
             }
-            r.run(&in[n], out, 1);
-            g.tap0.push_back(static_cast<double>(out[0]));
+            const S x = source.next();
+            r.run(&x, out, 1);
+            unsigned char bytes[sizeof(S)];
+            std::memcpy(bytes, &out[0], sizeof(S));
+            for (const unsigned char b : bytes) {
+                g.tap0 = (g.tap0 ^ b) * 1099511628211u;
+            }
             if (g.rest0 == 0 && n >= 10000u && r.st->taps[0].gliding == 0u) {
                 g.rest0 = n + 1 - 10000u;
             }

@@ -30,15 +30,14 @@ namespace {
     constexpr double k_pi = 3.14159265358979323846;
 
     /// One tap of `Read` at `from` frames, sent to `to` at `glide` frames on frame `at` of a tone of
-    /// `tone` cycles a frame, a frame a call until it rests: each frame's output and the point it was
-    /// read at, from frame `at`.
-    template <typename S, delay_read Read>
+    /// `tone` cycles a frame, a frame a call until it rests: from frame `at`, each frame's index from
+    /// `at`, output and the point it was read at, handed to `each` as they come, so no target holds
+    /// them all.
+    template <typename S, delay_read Read, typename Each>
     void glide_on_a_tone(std::uint32_t from, std::uint32_t to, std::uint32_t glide, std::uint32_t longest, double tone,
-                         std::size_t at, std::vector<double>& out, std::vector<long double>& points) {
+                         std::size_t at, Each&& each) {
         using stage_type = multitap<S, 1, 1, Read>;
         runner<stage_type> r(stage_type(design<S, 1, Read>({{{from, S{0}}}}, longest, glide)));
-        out.clear();
-        points.clear();
         for (std::size_t n = 0;; ++n) {
             if (n == at) {
                 r.stage.set_design(design<S, 1, Read>({{{to, S{0}}}}, longest, glide));
@@ -48,8 +47,7 @@ namespace {
             S                 y  = S{0};
             r.run(&in, &y, 1);
             if (n >= at) {
-                out.push_back(static_cast<double>(y));
-                points.push_back(p);
+                each(n - at, static_cast<double>(y), p);
                 if (r.st->taps[0].gliding == 0u) {
                     return;
                 }
@@ -57,25 +55,26 @@ namespace {
         }
     }
 
+
     /// Signal to error, in dB, of a tap gliding from 2,000 to 4,000 frames over 9,600 on a tone of
     /// `tone`, against the tone read exactly at each frame's point, over the frames it moves faster
     /// than 0.05 frames a frame.
     template <typename S, delay_read Read>
     double moving_read_snr(double tone) {
-        std::vector<double>      out;
-        std::vector<long double> points;
-        glide_on_a_tone<S, Read>(2000, 4000, 9600, 4100, tone, 5000, out, points);
-        double signal = 0.0, error = 0.0;
-        for (std::size_t k = 1; k < out.size(); ++k) {
-            if (std::fabs(points[k] - points[k - 1]) <= 0.05L) {
-                continue; // its approach, where the fraction barely moves, measures a fixed filter
+        double      signal = 0.0, error = 0.0;
+        long double before = 0.0L;
+        glide_on_a_tone<S, Read>(2000, 4000, 9600, 4100, tone, 5000, [&](std::size_t k, double y, long double p) {
+            const long double step = std::fabs(p - before);
+            before                 = p;
+            if (k == 0 || step <= 0.05L) {
+                return; // its approach, where the fraction barely moves, measures a fixed filter
             }
             const long double n    = static_cast<long double>(5000 + k);
             const double      want = static_cast<double>(
-                std::sin(2.0L * static_cast<long double>(k_pi) * static_cast<long double>(tone) * (n - points[k])));
+                std::sin(2.0L * static_cast<long double>(k_pi) * static_cast<long double>(tone) * (n - p)));
             signal += want * want;
-            error += (out[k] - want) * (out[k] - want);
-        }
+            error += (y - want) * (y - want);
+        });
         return 10.0 * std::log10(signal / error);
     }
 
@@ -109,22 +108,35 @@ namespace {
 
     /// A tone of `tone` read through a glide from 24,000 to 4,000 frames over 20,000, in the 256
     /// frames around its fastest: the playing speed there, and the fraction of the output's power at
-    /// the tone's alias f s folded into [0, 0.5].
+    /// the tone's alias f s folded into [0, 0.5]. The glide is run twice, to find its fastest frame
+    /// and then to keep the frames around it.
     void fold_at_fastest(double tone, double& speed, double& at_alias, double& alias) {
-        std::vector<double>      out;
-        std::vector<long double> points;
-        glide_on_a_tone<double, delay_read::hermite>(24000, 4000, 20000, 24100, tone, 30000, out, points);
         std::size_t fastest = 1;
-        for (std::size_t k = 1; k < points.size(); ++k) {
-            if (points[k - 1] - points[k] > points[fastest - 1] - points[fastest]) {
-                fastest = k;
-            }
-        }
-        const std::size_t first = fastest - 128;
-        speed                   = 1.0 + static_cast<double>((points[first] - points[first + 256]) / 256.0L);
-        const double played     = tone * speed;
-        alias                   = std::fabs(played - std::round(played));
-        at_alias                = fraction_at(&out[first], 256, alias);
+        long double most = 0.0L, before = 0.0L;
+        glide_on_a_tone<double, delay_read::hermite>(24000, 4000, 20000, 24100, tone, 30000,
+                                                     [&](std::size_t k, double, long double p) {
+                                                         if (k == 1 || (k > 1 && before - p > most)) {
+                                                             fastest = k;
+                                                             most    = before - p;
+                                                         }
+                                                         before = p;
+                                                     });
+        const std::size_t        first = fastest - 128;
+        std::vector<double>      out(256);
+        std::vector<long double> points(257);
+        glide_on_a_tone<double, delay_read::hermite>(24000, 4000, 20000, 24100, tone, 30000,
+                                                     [&](std::size_t k, double y, long double p) {
+                                                         if (k >= first && k <= first + 256) {
+                                                             points[k - first] = p;
+                                                         }
+                                                         if (k >= first && k < first + 256) {
+                                                             out[k - first] = y;
+                                                         }
+                                                     });
+        speed               = 1.0 + static_cast<double>((points[0] - points[256]) / 256.0L);
+        const double played = tone * speed;
+        alias               = std::fabs(played - std::round(played));
+        at_alias            = fraction_at(out.data(), 256, alias);
     }
 
     // A read moving at a playing speed s folds what the line holds above 0.5/s cycles a frame: a
@@ -146,13 +158,14 @@ namespace {
     /// The largest step of a glide's points, in frames a frame.
     template <typename S>
     long double fastest_step(std::uint32_t from, std::uint32_t to, std::uint32_t glide) {
-        std::vector<double>      out;
-        std::vector<long double> points;
-        glide_on_a_tone<S, delay_read::hermite>(from, to, glide, 10000, 0.0, 10000, out, points);
-        long double most = 0.0L;
-        for (std::size_t k = 1; k < points.size(); ++k) {
-            most = std::max(most, std::fabs(points[k] - points[k - 1]));
-        }
+        long double most = 0.0L, before = 0.0L;
+        glide_on_a_tone<S, delay_read::hermite>(from, to, glide, 10000, 0.0, 10000,
+                                                [&](std::size_t k, double, long double p) {
+                                                    if (k > 0) {
+                                                        most = std::max(most, std::fabs(p - before));
+                                                    }
+                                                    before = p;
+                                                });
         return most;
     }
 

@@ -40,11 +40,14 @@ namespace detail {
 
 
 /// `spec` with `member` replaced by `value`, every other member as it was; `value` converts to the
-/// member's type as the argument of the `with_<member>()` it backs does.
+/// member's type as the argument of the `with_<member>()` it backs does. `spec` is taken by
+/// reference and copied once: taken by value it would be copied in and out, and GCC for Arm keeps
+/// both copies of a spec of more than a few words wherever a setter runs at run time.
 template <typename Spec, typename T>
-constexpr Spec with(Spec spec, T Spec::*member, typename detail::with_value<T>::type value) noexcept {
-    spec.*member = value;
-    return spec;
+constexpr Spec with(const Spec& spec, T Spec::*member, typename detail::with_value<T>::type value) noexcept {
+    Spec copy    = spec;
+    copy.*member = value;
+    return copy;
 }
 
 

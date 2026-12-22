@@ -1,0 +1,25 @@
+x86_64-linux-gnu
+14.2.0
+-Iinclude -std=c++17 -Os -fno-exceptions -fno-rtti -ffreestanding -fno-pie -fno-stack-protector -ffunction-sections -fdata-sections -fstack-usage
+manual
+.text 21
+.eh_frame 44
+bench/word.cpp:6:17:bool probe(grin::boundary::byte*, std::size_t, grin::boundary::word)	8	static
+cursor
+.text 111
+.eh_frame 68
+bench/word.cpp:6:17:bool probe(grin::boundary::byte*, std::size_t, grin::boundary::word)	48	static
+src/foundation.cpp:23:12:grin::boundary::diagnostic grin::boundary::reader::read(grin::boundary::word&)	8	static
+src/foundation.cpp:36:12:grin::boundary::diagnostic grin::boundary::writer::write(grin::boundary::word)	8	static
+src/foundation.cpp:63:12:grin::boundary::diagnostic grin::boundary::writer::written(grin::boundary::bytes&) const	8	static
+x86_64-linux-gnu
+14.2.0
+-Iinclude -std=c++17 -Os -fno-exceptions -fno-rtti -ffreestanding -fno-pie -fno-stack-protector -ffunction-sections -fdata-sections -fstack-usage -flto
+manual
+.text 21
+.eh_frame 44
+cursor
+.text 32
+.eh_frame 44
+bench/word.cpp:6:17:probe	8	static
+bench/word.cpp:6:17:probe	8	static

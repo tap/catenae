@@ -216,6 +216,14 @@ def build(bld):
     if not env.CATENAE_GTEST:
         return
 
+    # Host battery only. Neither target links the audio library.
+    grin_level = "GRIN_AUDIT=" + ("1" if env.CATENAE_CHECKS == "audit" else "0")
+    bld.stlib(target="grin", source=["grin/src/foundation.cpp"],
+              includes=["grin/include"], export_includes=["grin/include"],
+              defines=[grin_level], cxxflags=warnings(env, "library"))
+    bld.program(target="grin_tests", features="cxx cxxprogram test",
+                source=["grin/tests/foundation.cpp"], use=["grin"], defines=[grin_level], cxxflags=warnings(env, "test"))
+
     # GoogleTest, as third-party code: built with no warning set, included as a system header.
     gtest = bld.root.find_dir(env.CATENAE_GTEST).find_dir("googletest")
     system = []

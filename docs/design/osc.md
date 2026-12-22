@@ -2,15 +2,20 @@
 
 # GRIN Reflects Interfaces Natively
 
-Draft for review, 22 December 2026. GRIN is a fresh implementation of OSC
+**S3 design accepted for incremental implementation, 22 December 2026.**
+S4 may begin. Target budgets require separate approval before S4 acceptance.
+The [post-audit decisions](osc/decisions.md#post-audit-acceptance) resolve the
+policy questions. Verification of each finding remains a stage gate.
+
+GRIN is a fresh implementation of OSC
 and a language for describing controllable systems. A single declaration can
 serve both sides of a conversation. A packet-only caller needs neither role.
-The work remains in the OSC branch. [PLAN.md](../../PLAN.md) governs. No
+The design lives on the OSC branch. [PLAN.md](../../PLAN.md) governs. No
 production code, contract or decision number changes.
 
 | Start here | Purpose |
 |---|---|
-| [O1–O106](osc/decisions.md) | Maintainer-approved direction and investigations |
+| [O1–O112](osc/decisions.md) | Maintainer-approved direction and investigations |
 | [Interface and transport design](osc/interfaces.md) | Grammar, ownership, endpoint states, queries, interoperability and second review amendments |
 | [Time and events](time-and-events.md) | Independent Catenae investigation under D69 |
 | [Measurements and reproduction](../sketches/osc/studies/README.md) | Host experiments, alternatives, limits and [MyST notebook](../sketches/osc/studies/study.md) |

@@ -149,3 +149,19 @@ not select its winner or attest implementation.
 | O104 | Keep provenance explicit and licensing pending maintainer approval. |
 | O105 | Deliver S0–S18 incrementally through separately verified PRs. |
 | O106 | Define scope boundaries and require measured justification for additions. |
+
+## Post-audit acceptance
+
+On 22 December 2026 the maintainer accepted the revised design for incremental
+implementation, including the [review responses](../../audits/grin-response.md)
+and the remaining experiments. S3 is accepted. This records a design decision
+only. The individual verification obligations remain with their delivery stages.
+
+| ID | Agreed direction |
+|---|---|
+| O107 | Reject ambiguous operations at compile time for static interfaces, at configuration for dynamic ones. Allow simple conventions only with disjoint contexts. |
+| O108 | Separate pending, committed and sealed scheduling. For unaligned windows budget two maximum calls plus wake, preparation, publication and uncertainty. Preserve D69 immediate delivery. Compare alternatives before selecting an implementation. |
+| O109 | Limit transactional admission to one execution authority. Reject cross-authority transactions before forwarding. Require explicit opt-in for best-effort distribution. |
+| O110 | Require established semantic compatibility for automatic writable binding. Indeterminate cases need migration or explicit application policy. Raw OSC stays independent. |
+| O111 | Retain minimal baselines for representative workloads. Compare linked helpers and measure incremental cost. Require a reason for overhead and avoid an arbitrary zero-overhead threshold. |
+| O112 | Begin S4 and establish initial target budgets there. Obtain maintainer approval of numerical ceilings before accepting S4. This refines O92 and moves the budget gate from S3 to S4. |

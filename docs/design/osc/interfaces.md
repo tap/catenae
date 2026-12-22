@@ -2,7 +2,7 @@
 
 # GRIN interfaces, endpoints and transport
 
-Proposed detailed semantics for the [register](decisions.md). Names in examples
+Accepted design semantics for the [register](decisions.md). Names in examples
 denote roles, not settled header spellings. The [wire study](../osc.md) defines
 the on-wire grammar. The registry name GRIN expands to **GRIN Reflects Interfaces
 Natively**. No compatibility aliases for OscTap. Keep packet use independent
@@ -175,7 +175,7 @@ Each bridge validates peer permissions, mapping generation, destination profile
 and capacity before forwarding. Use a static acyclic route graph, or a bounded
 hop count and duplicate cache in an agreed envelope. Strip only whole prefixes.
 Keep return mappings by peer, session and request with expiry. Preserve absolute
-time unless a declared translation applies. Reject cross-link atomic groups
+time unless a declared translation applies. Reject atomic groups spanning execution authorities even on one link
 before any send. Do not turn an untrusted peer's address argument into an
 arbitrary reply destination. Use platform authentication and protected links
 where required. Reject unauthorized operations before state change or disclosure.
@@ -217,5 +217,5 @@ two clean exports for byte identity and rebuild fixtures against the catalogue.
 - A rejected send transfers no token. On acceptance the adapter owns the
   token even at zero progress and retains every pending suffix. Forbid caller
   resubmission until the single terminal release on completion or abort.
-- Compare defaults and range policy too. Unknown semantic metadata yields
+- Compare defaults and range policy too. Automatic writable binding requires compatible semantics. Incompatible semantics block that binding. Unknown semantic metadata yields
   indeterminate compatibility and requires explicit migration or approval.

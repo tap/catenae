@@ -8,22 +8,22 @@ is exploratory. No budget is approved by this PR.
 
 | Stage | Positions | Deliverable and stop condition |
 |---|---|---|
-| S0 | O1–16, O87–106 | Scope, decision ledger and dependency direction. Reject implicit OSC 1.1 or compatibility claims. |
+| S0 | O1–16, O87–112 | Scope, decision ledger and dependency direction. Reject implicit OSC 1.1 or compatibility claims. |
 | S1 | O17–49, O87–93 | Formal grammar, resource equations, reference vectors and executable alternatives. Retain the smallest baseline. |
 | S2 | O94–100 | Audit by discipline and second review. Every major finding needs a disposition and test owner in the affected stage. |
-| S3 | O103–106 | Maintainer accepts revised contracts, remaining experiments and first budgets before production. |
-| S4 | O88–95, O102 | Vocabulary, status, traits, caller storage, check levels, ABI namespace and forbidden-symbol probes. |
-| S5 | O1–4, O37–41, O47 | Byte reader and writer. Test capacity at n−1, n and n+1, alignment, truncation, signed sizes and bit identity. |
+| S3 | O103–112 | Accepted on 22 December 2026. Revised contracts and investigation plan approved for incremental implementation. |
+| S4 | O88–95, O102, O111–112 | Vocabulary, status, traits, caller storage, bounded byte cursors, check levels, ABI namespace and forbidden-symbol probes. Compare minimal linked baselines. Stop before S4 acceptance for maintainer approval of initial target budgets. |
+| S5 | O1–4, O37–41, O47 | Build the OSC wire codec on the S4 cursors. Test capacity at n−1, n and n+1, alignment, truncation, signed sizes and bit identity. |
 | S6 | O5–6, O42–45, O48–49 | Prepared and dynamic construction. Compare iterative and bounded recursive walkers. Enforce whole-packet validation and compile-fail checks. |
 | S7 | O8, O17–25 | Interface descriptors, unit adapters and catalogue export. Test invalid ranges, duplicate paths and stale generations. |
 | S8 | O7, O46 | Matchers including sets, negation, ranges and alternatives. Verify bounded work and failures against an independent enumerator. |
-| S9 | O26–36 | Simultaneous endpoint roles. Verify session lifecycle, mixed-origin changes and absence of echo loops. |
-| S10 | O14, O50–67 | Separate time experiment. Compare frame traces with native D69 before any vocabulary change. |
+| S9 | O26–36, O107 | Simultaneous endpoint roles. Verify session lifecycle, mixed-origin changes and absence of echo loops. |
+| S10 | O14, O50–67, O108 | Separate time experiment. Compare frame traces with native D69 before any vocabulary change. |
 | S11 | O11, O55–65 | Run actual mixed chains, transactional swaps, dense arrivals, drift, reset, saturation, partition and real-time tests. |
 | S12 | O10, O68–70, O73–76 | Bounded framing, bytewise progression, CDC, UART, SPI, lwIP and shared-memory examples. Verify release after cancellation. |
 | S13 | O9, O71–72 | Hosted v4/v6 loopbacks, short reads and writes, connection churn and backpressure with platform adapters. |
-| S14 | O28–35, O77–78, O81–83 | Test authorization, retries, duplicate requests, partial admission, loss, session restart and incompatible bridge routes. |
-| S15 | O29, O79–80 | Browse and advertise, export and consume OSCQuery with an independent peer. Exercise loss and reconnection. |
+| S14 | O28–35, O77–78, O81–83, O109 | Test authorization, retries, duplicate requests, partial admission, loss, session restart and incompatible bridge routes. |
+| S15 | O29, O79–80, O110 | Browse and advertise, export and consume OSCQuery with an independent peer. Exercise loss and reconnection. |
 | S16 | O84–85, O101 | C ABI, reproducible export and bindings. Detect semantic breaks despite identical signatures. |
 | S17 | O86 | Simulate the reference application and replace one participant at a time. Require agreement with the simulated trace. |
 | S18 | O15, O89–106 | Breakout and packaging study. Build solely against public interfaces, compare dependency closure and costs, then seek repository and licensing decisions. |

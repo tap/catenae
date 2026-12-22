@@ -29,4 +29,6 @@ nm -u "$d/probe.o"
 if [ "$#" -gt 0 ]; then
     "$cxx" -std=c++17 -O2 -I"$1" reference.cpp -o "$d/ref"
     "$d/ref"
+else
+    echo "SKIP external OscTap comparison (supply checkout path)"
 fi

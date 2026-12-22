@@ -1,11 +1,25 @@
 <!-- Copyright 2026 Timothy Place -->
 
-# Open Sound Control at the edge of a chain
+# GRIN Reflects Interfaces Natively
 
-Proposal for review, 21 December 2026. No decision number. [PLAN.md](../../PLAN.md)
-governs, particularly D61 and D69. This study changes no contract. Start with the
-[experiment and measurements](../sketches/osc/README.md), then the
-[audit](../audits/2026-12-21-osc-design.md) and [response](../audits/2026-12-21-osc-design-response.md).
+Draft for review, 22 December 2026. GRIN is a fresh implementation of OSC
+and a language for describing controllable systems. A single declaration can
+serve both sides of a conversation. A packet-only caller needs neither role.
+The work remains in the OSC branch. [PLAN.md](../../PLAN.md) governs. No
+production code, contract or decision number changes.
+
+| Start here | Purpose |
+|---|---|
+| [O1–O106](osc/decisions.md) | Maintainer-approved direction and investigations |
+| [Interface and transport design](osc/interfaces.md) | Grammar, ownership, endpoint states, queries, interoperability and second review amendments |
+| [Time and events](time-and-events.md) | Independent Catenae investigation under D69 |
+| [Measurements and reproduction](../sketches/osc/studies/README.md) | Host experiments, alternatives, limits and [MyST notebook](../sketches/osc/studies/study.md) |
+| [Review ledger](../audits/grin-response.md) | Three independent audits, responses and remaining gates |
+| [Delivery](osc/delivery.md) | S0–S18, acceptance criteria and P0–P8 scalability matrix |
+
+Sections 1–4 describe the first [wire experiment](../sketches/osc/README.md)
+and its design implications. Section 5 records how the original experiment
+works. The revised contracts above supersede its provisional policies.
 
 ## 1. What should a caller be able to write?
 
@@ -114,7 +128,7 @@ Reject duplicate declarations during configuration. Validate finite values,
 units, ranges and channel ownership before producing typed controls. A raw
 float word alone grants no permission to change DSP state.
 
-## 5. From a bundle to an audio frame
+## 5. Original bundle experiment and provisional policy
 
 1. The producer owns a complete immutable packet. Validate the entire tree,
    then resolve routes into private storage. A late error publishes nothing.
@@ -154,23 +168,11 @@ float word alone grants no permission to change DSP state.
    one frame at a time for every partition of short buffers before proposing
    reuse of MIDI playback. No change to MIDI or queue semantics is assumed.
 
-## 6. Delivery plan and stops
+## 6. Review outcome
 
-| Work | Evidence required before promotion |
-|---|---|
-| O0–O1 scope and grammar | Review strict versus tolerant input, profile names and budgets with the maintainer. |
-| O2–O3 codec and schemas | Independent vectors for every tag and empty case, differential round trips, negative compilation, unchanged output on failure, bounded diagnostic offsets and sustained fuzzing. |
-| O4 bundles | Compare iterative and depth-limited recursive traversal for stack and work. Exercise equal dates, rollover and all-or-none capacity at each level. |
-| O5 dispatch | Compare matchers above, prove limits under expansion and measure template growth. |
-| O6 delivery | Exercise real queue and clock with drift, overload, concurrent producers on separate queues and reset. Compare sorted calendar, ordered FIFO and fixed heap on identical traces. |
-| O7 transports | Optional hosted UDP preserves datagram boundaries. Length-prefixed TCP reads a positive big-endian size before storage. Reject oversize before buffering, test every split, coalescing, disconnect, reconnect and backpressure. Keep serial framing separate. |
-| O8–O9 evidence and audit | Run hosted matrix and target harness, compare old and new throughput on equivalent work, check symbols and total call paths, repeat review independently. |
-| O10 implementation | Decide home, review public contracts and decision text, then separate codec, dispatch, delivery and hosted PRs with their own gates. |
-
-Stop if an input can spend unbounded work, outlive storage, partially publish
-a group, require a hidden allocator or silently alter a settled contract.
-Before accepting embedded feasibility set target flash, RAM, stack and deadline
-budgets. Measure Cortex-M0 first, then compare M4 and M33 on identical bytes,
-including 64-bit helper costs, byte swaps, alignment, full queues and late
-failures. Keep network time conversion off audio. No target budget or
-cross-target success is inferred from the hosted run.
+Keep the original [self-audit](../audits/2026-12-21-osc-design.md) and
+[response](../audits/2026-12-21-osc-design-response.md) for reproducibility.
+The flat demonstration bypasses arrival latency, rejects pre-anchor dates and
+uses separate callbacks. It does not implement the revised admission, clock
+or transaction contracts. Refer to the review ledger before reusing any
+sketch. Production acceptance remains a separate decision.

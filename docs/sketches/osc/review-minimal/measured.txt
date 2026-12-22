@@ -1,0 +1,20 @@
+g++ (Debian 14.2.0-19) 14.2.0
+x86_64-linux-gnu
+GNU size (GNU Binutils for Debian) 2.44
+profile flags variant text data bss undefined
+constant default manual 38 0 0 -
+constant default temporary 63 0 0 -
+constant default schema 49 0 0 -
+constant default surface 49 0 0 -
+constant -ffreestanding manual 59 0 0 -
+constant -ffreestanding temporary 99 0 0 memcpy
+constant -ffreestanding schema 91 0 0 memcpy
+constant -ffreestanding surface 91 0 0 memcpy
+changing default manual 42 0 0 -
+changing default temporary 67 0 0 -
+changing default schema 53 0 0 -
+changing default surface 53 0 0 -
+changing -ffreestanding manual 63 0 0 -
+changing -ffreestanding temporary 109 0 0 memcpy
+changing -ffreestanding schema 100 0 0 memcpy
+changing -ffreestanding surface 100 0 0 memcpy

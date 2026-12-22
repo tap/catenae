@@ -1,0 +1,45 @@
+g++ (Debian 14.2.0-19) 14.2.0
+x86_64
+view=16 message=48 workspace=96 group=48 calendar=392
+view=16 message=48 workspace=96 group=48 calendar=392
+view=16 message=48 workspace=96 group=48 calendar=392
+view=16 message=48 workspace=96 group=48 calendar=392
+accepted 5794 of 170496 prefix mutations
+probe.o  :
+section                                                       size   addr
+.group                                                           8      0
+.group                                                          12      0
+.text                                                          676      0
+.data                                                            0      0
+.bss                                                             0      0
+.text._ZN6sketch6decodeENS_4viewERNS_7messageE                 897      0
+.rodata._ZN6sketch8validateENS_4viewERNS_9workspaceE.str1.1      8      0
+.text._ZN6sketch8validateENS_4viewERNS_9workspaceE             419      0
+.rodata.str1.1                                                   6      0
+.rodata                                                         12      0
+.comment                                                        32      0
+.note.GNU-stack                                                  0      0
+.eh_frame                                                      416      0
+Total                                                         2486
+
+
+wire.h:86:13:bool sketch::decode(view, message&)	56	static
+wire.h:123:13:bool sketch::validate(view, workspace&)	96	static
+probe.cpp:5:6:bool fixed(sketch::byte*, sketch::size, float)	48	static
+probe.cpp:6:6:bool runtime(sketch::byte*, sketch::size, float, sketch::view)	64	static
+probe.cpp:16:6:sketch::word exact(sketch::view)	32	static
+probe.cpp:17:6:sketch::word general(sketch::view)	64	static
+probe.cpp:23:6:bool packet(sketch::view, sketch::workspace&)	8	static
+probe.cpp:24:6:bool schedule(sketch::calendar&, const sketch::group&)	8	static
+                 U memcmp
+                 U memcpy
+                 U memset
+ns/call                   min   median      max  checksum
+fixed write              7.37     7.59     8.54  2200000
+runtime write           10.77    11.59    12.66  2200000
+exact read               3.86     4.18     4.96  2590478336
+general read            12.37    13.10    15.65  2590478336
+32 elements            343.43   351.29   357.69  2200000
+bad final tag          350.24   366.08   397.20  0
+8 reverse inserts       67.84    69.39    74.07  957767904
+OscTap: 1024 pairs passed in both directions

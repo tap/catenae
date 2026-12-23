@@ -16,11 +16,21 @@
 /// chain's own entry's checks, made by its `check_call`, which at the audit level are also those
 /// of its state, its backings and its buffers' overlaps; then a call longer than the clock's
 /// latency is refused. The pieces run by the chain's `run_call`, which trusts that check for the
-/// caller's buffers. A packet lands on its frame exactly in a stage with only frame-synchronous
-/// stages of ratio 1 ahead of it, and on frame f R behind stages whose rate R ahead of it is an
-/// integer, the chain's input group 1. A chain whose input group is above 1 cannot be cut at any
-/// frame and does not compile. Any queue whose item has a `stamp`, a `std::uint32_t` as the frame
-/// clock gives one, and a `what` is played the same way, the handler given its `what`.
+/// caller's buffers and, at the audit level, makes the chain's checks of its state, its backings
+/// and a control over the output again for each piece, as a handler left them. A packet lands on
+/// its frame exactly in a stage with only frame-synchronous stages of ratio 1 ahead of it, and on
+/// frame f R behind stages whose rate R ahead of it is an integer, the chain's input group 1. A
+/// chain whose input group is above 1 cannot be cut at any frame and does not compile. Any queue
+/// whose item has a `stamp`, a `std::uint32_t` as the frame clock gives one, and a `what` is played
+/// the same way, the handler given its `what`.
+///
+/// An item is late, with no call longer than the latency, for one of four reasons: its producer
+/// was held between its reading and its push past its frame; its reading was taken just before a
+/// buffer began and it was pushed after that buffer's call looked at its queue; its stamp is below
+/// the one before it in its queue; or the audio side counted frames it missed, `end(state, missed)`
+/// after a stall, past the item's frame, so that no call held that frame and the item is applied
+/// where the call that resumes stands. Pushed before the call looks at its queue, in stamp order,
+/// with no frames counted past it, an item is on time.
 ///
 /// | Contract |                                                                                       |
 /// |----------|---------------------------------------------------------------------------------------|
@@ -28,7 +38,7 @@
 /// | Returns  | what `process` returns: nothing for a fixed extent through a frame-synchronous chain   |
 /// | Checks   | once, at its entry: the chain's `check_call`, then `call_above_latency` (13)           |
 /// | Due      | a stamp plus the latency at or before the call's last frame; its frame within the call |
-/// | Late     | a frame passed, by a late push too: applied where the call stands, counted in `late`  |
+/// | Late     | a frame passed, one of four reasons: applied where the call stands, counted in `late` |
 /// | Order    | by frame; at one frame the lower queue first; each queue's order kept                  |
 /// | Refuses  | a chain whose `input_group` is above 1; a stamp that is no `std::uint32_t`            |
 /// | Thread   | the audio thread: the consumer of every queue and the clock's writer                  |

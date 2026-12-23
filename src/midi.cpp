@@ -6,7 +6,9 @@
 // The parser follows MIDI 1.0's byte stream (The Complete MIDI 1.0 Detailed Specification, pp. 5
 // and 6 and Appendix A-2's rules, SysEx on pp. 26 to 30) and M2-104-UM's packets of types 1, 2
 // and 3 (D.3.7 for SysEx); the translation is M2-104-UM's Appendix D.3, with D.1.3's scaling and
-// M2-115-U 4.1's zero extension for an RPN of index 0 to 31.
+// M2-115-U 4.1's zero extension for an RPN of index 0 to 31. M2-104-UM is followed at version
+// 1.1.2, whose D.3.1 gives a Note On of velocity 0 a Note Off of velocity 0x8000 where version
+// 1.1.1's gave one of velocity 0; M2-115-U at version 1.0.1.
 
 #include "catenae/midi.h"
 
@@ -268,7 +270,7 @@ bool translator::translate(translator_state& st, const packet& in, packet& out) 
     case 0x8u: // note off (D.3.1)
         out = message(head | (0x8u << 20u) | (d0 << 8u), min_center_max(d1, 7u, 16u) << 16u);
         return true;
-    case 0x9u: // note on, velocity 0 a note off of velocity 0x8000 (D.3.1)
+    case 0x9u: // note on, velocity 0 a note off of velocity 0x8000 (D.3.1 of version 1.1.2)
         out = d1 == 0u ? message(head | (0x8u << 20u) | (d0 << 8u), 0x80000000u)
                        : message(head | (0x9u << 20u) | (d0 << 8u), min_center_max(d1, 7u, 16u) << 16u);
         return true;

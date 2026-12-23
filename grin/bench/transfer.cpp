@@ -4,6 +4,15 @@
 // The probes consume or emit exactly four contiguous words. Failure is atomic.
 extern "C" bool probe(grin::byte* data, std::size_t size, grin::word* words) noexcept;
 extern "C" bool probe(grin::byte* data, std::size_t size, grin::word* words) noexcept {
+#if defined(GRIN_BATCH)
+#if defined(GRIN_READ)
+    grin::reader bulk{{data, size}, 0};
+    return static_cast<bool>(bulk.read_words<4>(words));
+#else
+    grin::writer bulk{{data, size}, 0};
+    return static_cast<bool>(bulk.write_words<4>(words));
+#endif
+#else
     if (size < 16U || data == nullptr || words == nullptr) {
         return false;
     }
@@ -35,4 +44,5 @@ extern "C" bool probe(grin::byte* data, std::size_t size, grin::word* words) noe
 #endif
     }
     return true;
+#endif
 }

@@ -53,12 +53,49 @@ namespace grin {
             bytes                    source;
             std::size_t              position;
             [[nodiscard]] diagnostic read(word& out) noexcept;
+            template <std::size_t N>
+            [[nodiscard]] diagnostic read_words(word* out) noexcept {
+                static_assert(N > 0 && N <= 0x1fffffffU);
+                const auto start = position;
+                if (!out || start > source.size || (!source.data && source.size)) {
+                    return {status::invalid_storage, start};
+                }
+                if (source.size - start < 4U * N) {
+                    return {status::truncated, start};
+                }
+                for (std::size_t i = 0; i < N; ++i) {
+                    const auto* p = source.data + start + 4U * i;
+                    out[i]        = (word{p[0]} << 24U) | (word{p[1]} << 16U) | (word{p[2]} << 8U) | word{p[3]};
+                }
+                position += 4U * N;
+                return {status::ok, start};
+            }
         };
 
         struct writer {
             storage                  destination;
             std::size_t              position;
             [[nodiscard]] diagnostic write(word value) noexcept;
+            template <std::size_t N>
+            [[nodiscard]] diagnostic write_words(const word* in) noexcept {
+                static_assert(N > 0 && N <= 0x1fffffffU);
+                const auto start = position;
+                if (!in || start > destination.size || (!destination.data && destination.size)) {
+                    return {status::invalid_storage, start};
+                }
+                if (destination.size - start < 4U * N) {
+                    return {status::no_space, start};
+                }
+                for (std::size_t i = 0; i < N; ++i) {
+                    auto* p = destination.data + start + 4U * i;
+                    p[0]    = static_cast<byte>(in[i] >> 24U);
+                    p[1]    = static_cast<byte>(in[i] >> 16U);
+                    p[2]    = static_cast<byte>(in[i] >> 8U);
+                    p[3]    = static_cast<byte>(in[i]);
+                }
+                position += 4U * N;
+                return {status::ok, start};
+            }
             [[nodiscard]] diagnostic written(bytes& out) const noexcept;
         };
 

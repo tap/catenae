@@ -4,7 +4,11 @@
 
 The [register](decisions.md) gives direction. The following gates connect
 requirements to tests. Evidence from the [study](../../sketches/osc/studies/README.md)
-is exploratory. No budget is approved by this PR.
+is exploratory. The maintainer approved the first [host ceilings](../../../grin/README.md#approved-initial-ceilings--o112)
+for x86_64-linux-gnu GCC 14.2.0 at -Os, boundary, without LTO. The cursor
+limits for one write, four writes and four reads are 128, 192 and 192 linked
+text bytes, zero writable static bytes and no unresolved helpers. Continue
+implementation with embedded verification open. S4 acceptance remains pending.
 
 | Stage | Positions | Deliverable and stop condition |
 |---|---|---|

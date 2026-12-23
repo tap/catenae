@@ -31,9 +31,11 @@ for workload in word write4 read4; do
         word) source=bench/word.cpp ;;
         read4) mode=-DGRIN_READ ;;
     esac
-for kind in manual cursor; do
+for kind in manual cursor batch; do
+    if [ "$kind" = batch ] && [ "$workload" = word ]; then continue; fi
     define=
     if [ "$kind" = manual ]; then define=-DGRIN_MANUAL; fi
+    if [ "$kind" = batch ]; then define=-DGRIN_BATCH; fi
     "$cxx" $flags $define $mode -c "$source" -o "$d/$kind.o"
     "$cxx" $flags -nostdlib -static -Wl,--gc-sections,--build-id=none,-e,probe \
         "$d/$kind.o" "$d/core.o" -o "$d/$kind.elf"

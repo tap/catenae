@@ -27,7 +27,7 @@ for std in 17 20 23; do
     if "$cxx" -std=c++$std $flags -DGRIN_NEGATIVE -c tests/extent.cpp -o "$d/bad.o" 2>"$d/log"; then exit 1; fi
     grep -q 'GRIN field exceeds aligned OSC packet limit' "$d/log"
 done
-for define in -DGRIN_MANUAL -DGRIN_AUDIT=0; do
+for define in -DGRIN_MANUAL -DGRIN_AUDIT=0 -DGRIN_BATCH; do
     "$cxx" -std=c++17 $flags "$define" bench/word.cpp bench/check.cpp "$d/core0.o" -o "$d/probe"
     "$d/probe"
     for mode in -DGRIN_READ -DGRIN_WRITE; do

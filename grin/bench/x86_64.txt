@@ -23,6 +23,11 @@ static disassembly rows 59
 .eh_frame 92
 host code budget 163 / 192
 bench/transfer.cpp:6:17:bool probe(grin::boundary::byte*, std::size_t, grin::boundary::word*)	64	static
+write4 batch
+static disassembly rows 28
+.text 79
+.eh_frame 44
+bench/transfer.cpp:6:17:bool probe(grin::boundary::byte*, std::size_t, grin::boundary::word*)	8	static
 read4 manual
 static disassembly rows 19
 .text 47
@@ -34,6 +39,11 @@ static disassembly rows 60
 .eh_frame 92
 host code budget 168 / 192
 bench/transfer.cpp:6:17:bool probe(grin::boundary::byte*, std::size_t, grin::boundary::word*)	64	static
+read4 batch
+static disassembly rows 22
+.text 55
+.eh_frame 44
+bench/transfer.cpp:6:17:bool probe(grin::boundary::byte*, std::size_t, grin::boundary::word*)	8	static
 src/foundation.cpp:23:20:grin::boundary::diagnostic grin::boundary::reader::read(grin::boundary::word&)	8	static
 src/foundation.cpp:36:20:grin::boundary::diagnostic grin::boundary::writer::write(grin::boundary::word)	8	static
 src/foundation.cpp:63:20:grin::boundary::diagnostic grin::boundary::writer::written(grin::boundary::bytes&) const	8	static
@@ -60,6 +70,11 @@ static disassembly rows 21
 .text 53
 .eh_frame 44
 bench/transfer.cpp:6:17:probe	8	static
+write4 batch
+static disassembly rows 28
+.text 79
+.eh_frame 44
+bench/transfer.cpp:6:17:probe	8	static
 read4 manual
 static disassembly rows 19
 .text 47
@@ -68,5 +83,10 @@ bench/transfer.cpp:6:17:probe	8	static
 read4 cursor
 static disassembly rows 21
 .text 53
+.eh_frame 44
+bench/transfer.cpp:6:17:probe	8	static
+read4 batch
+static disassembly rows 22
+.text 55
 .eh_frame 44
 bench/transfer.cpp:6:17:probe	8	static

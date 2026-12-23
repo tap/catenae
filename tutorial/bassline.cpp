@@ -12,6 +12,7 @@
 
 #include <catenae/catenae.h>
 
+#include "flush_to_zero.h"
 #include "wav.h"
 
 // ANCHOR: types
@@ -40,6 +41,7 @@ int main() {
 
     catenae::memory_of<decltype(synth)> memory{};
     synth.reset(memory.state);
+    flush_subnormals_on_this_thread();
 
     // ANCHOR: tune
     // Sixteen sixteenth-notes at 120 beats a minute, as MIDI note numbers, played four times.

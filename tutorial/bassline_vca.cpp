@@ -12,6 +12,7 @@
 
 #include <catenae/catenae.h>
 
+#include "flush_to_zero.h"
 #include "vca.h"
 #include "wav.h"
 
@@ -38,6 +39,7 @@ int main() {
 
     catenae::memory_of<decltype(synth)> memory{};
     synth.reset(memory.state);
+    flush_subnormals_on_this_thread();
 
     const int         tune[16] = {33, 33, 45, 33, 36, 33, 45, 48, 33, 33, 45, 33, 31, 31, 43, 38};
     const std::size_t step     = 48000 / 8;

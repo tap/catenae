@@ -64,7 +64,7 @@ loop; in [A filter an LFO sweeps](../lfo_sweep.md) a second chain makes them.
 ## Hear it
 
 ```sh
-cmake --build build-tutorial
+cmake --build build-tutorial --config Release
 cd build-tutorial
 ./bassline
 ```

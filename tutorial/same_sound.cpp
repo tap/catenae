@@ -12,9 +12,11 @@
 #include <vector>
 
 #include "bassline.h"
+#include "flush_to_zero.h"
 
 int main() {
     synth.reset(memory.state);
+    flush_subnormals_on_this_thread();
 
     std::vector<float> sound(8 * 48000 * 2);
     const std::size_t  sizes[] = {256, 1, 480, 63, 512, 1024, 7};

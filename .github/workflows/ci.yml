@@ -185,7 +185,8 @@ jobs:
       # Getting started's step that opens a sound card (tutorial/live.cpp), compiled on a push to
       # main, once on each system (scripts/ci_scope.py): RtAudio fetched at its pinned release, on
       # Linux with ALSA's headers. Nothing plays, a runner having no sound card; the battery builds
-      # and runs every other step on every leg (tutorial.BuildsAndSoundsTheSame).
+      # every other step on every leg and runs each where it has the memory, on a Cortex-M board
+      # step 1 alone (tutorial.BuildsAndSoundsTheSame).
       - name: Compile Getting started's sound card step
         if: matrix.live
         shell: bash

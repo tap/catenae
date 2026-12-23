@@ -4,7 +4,7 @@
 # would. From the checkout's root:
 #
 #   cmake -S tutorial -B build-tutorial -DCMAKE_BUILD_TYPE=Release
-#   cmake --build build-tutorial
+#   cmake --build build-tutorial --config Release
 #   cd build-tutorial && ./first_sound
 #
 # Each step is one program that writes a WAV file, but step 3, which plays through the sound card
@@ -13,7 +13,9 @@
 cmake_minimum_required(VERSION 3.25)
 project(getting_started LANGUAGES CXX)
 
-set(CMAKE_CXX_STANDARD 17)
+# C++17 is all catenae asks. Its battery builds these at 20 and 23 too.
+set(CATENAE_CXX_STANDARD 17 CACHE STRING "C++ standard: 17, 20 or 23")
+set(CMAKE_CXX_STANDARD ${CATENAE_CXX_STANDARD})
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # catenae's own battery builds these programs under its warnings, as errors, and tests them
@@ -29,9 +31,11 @@ add_subdirectory("${CATENAE_ROOT}" catenae)
 # ANCHOR_END: catenae
 
 # ANCHOR: steps
+# catenae::contraction keeps the compiler from fusing a multiply and an add into one operation,
+# which rounds once where two round twice: without it two programs need not compute the same bits.
 foreach(step IN ITEMS first_sound bassline same_sound echo bassline_vca)
     add_executable(${step} ${step}.cpp)
-    target_link_libraries(${step} PRIVATE catenae::catenae catenae::trap_handler)
+    target_link_libraries(${step} PRIVATE catenae::catenae catenae::trap_handler catenae::contraction)
 endforeach()
 # ANCHOR_END: steps
 
@@ -45,20 +49,22 @@ if(TUTORIAL_LIVE)
                                  GIT_TAG b4f04903312e0e0efffbe77655172e0f060dc085) # 6.0.1
     FetchContent_MakeAvailable(rtaudio)
     add_executable(live live.cpp)
-    target_link_libraries(live PRIVATE catenae::catenae catenae::trap_handler rtaudio)
+    target_link_libraries(live PRIVATE catenae::catenae catenae::trap_handler catenae::contraction rtaudio)
 endif()
 # ANCHOR_END: live
 
 # What catenae's battery asks: each program builds clean under its warnings, and each step that
-# writes a file runs, the check after step 2. A Cortex-M board's 4 MB holds no step's sound: the
-# steps are built there and run where they have the memory.
+# writes a file runs, the check after step 2. A Cortex-M board runs step 1 alone: its sound is
+# 1.5 MB, and steps 2, 4 and 5 each ask for 6 MB or more, their sound and their controls, where
+# a board has 4 MB of data or 2. They are built there all the same.
 if(TUTORIAL_CHECKED)
     enable_testing()
     foreach(step IN ITEMS first_sound bassline same_sound echo bassline_vca)
         target_link_libraries(${step} PRIVATE catenae::test_warnings)
     endforeach()
+    add_test(NAME tutorial.first_sound COMMAND first_sound)
     if(NOT CATENAE_BARE_METAL)
-        foreach(step IN ITEMS first_sound bassline echo bassline_vca)
+        foreach(step IN ITEMS bassline echo bassline_vca)
             add_test(NAME tutorial.${step} COMMAND ${step})
         endforeach()
         add_test(NAME tutorial.same_sound COMMAND same_sound)

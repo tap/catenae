@@ -33,8 +33,9 @@ About a dozen lines are the work. The rest is what the stage tells a chain:
 - **`is_stage`**: what opts the type in. Nothing is a stage by accident.
 
 Leave out one the contract needs and the compiler says which, in words. Why each is asked for is
-[Writing a controlled stage](../writing_a_controlled_stage.md), which writes this same
-amplifier with its tests.
+[Writing a controlled stage](../writing_a_controlled_stage.md), which writes an
+amplifier like this one, with its tests; that one rests at a level of 1 and clamps its
+control to 0 to 1.
 
 Note what is absent: no base class with virtual functions, no registration, no
 allocation. The stage is a small constant, as the library's are.
@@ -66,7 +67,7 @@ The third control names your stage by its type, as the others name the library's
 ## Hear it
 
 ```sh
-cmake --build build-tutorial
+cmake --build build-tutorial --config Release
 cd build-tutorial
 ./bassline_vca
 ```

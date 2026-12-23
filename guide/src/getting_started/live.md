@@ -42,8 +42,9 @@ callback must not do, and why catenae's stages are built as they are because of 
 ```
 
 RtAudio opens the default output at 48 kHz, stereo, in floats, and calls `callback` on
-its own thread whenever it wants more. The callback calls `render`. `main` resets the
-state before the stream starts and then waits for Enter.
+its own thread whenever it wants more. The callback calls `render`, after the flush to
+zero of the first page: it is made here because the callback runs on RtAudio's thread,
+not `main`'s. `main` resets the state before the stream starts and then waits for Enter.
 
 RtAudio is not part of catenae, which depends on nothing. The tutorial's own CMake
 fetches it, at a pinned release:
@@ -79,8 +80,12 @@ with the last page's file, byte by byte.
 ./same_sound
 ```
 
-It prints `the same bits`. catenae's own tests run this check on every build, and hold
-every stage in the library to the same promise.
+It prints `the same bits`. Two programs agree to the bit because the build links
+`catenae::contraction`, which keeps the compiler from fusing a multiply and an add into
+one operation; a fused pair rounds differently, and each program may fuse different ones.
+catenae's own tests run this check wherever there is memory for eight seconds of sound,
+which leaves out the small boards, and hold every stage in the library to the same
+promise.
 
 So you can work in files, where a result can be compared and plotted, and move to a
 callback when the sound is right.

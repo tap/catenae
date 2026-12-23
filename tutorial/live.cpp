@@ -9,9 +9,11 @@
 #include <RtAudio.h>
 
 #include "bassline.h"
+#include "flush_to_zero.h"
 
 // RtAudio calls this whenever the sound card wants more: `frames` stereo frames into `out`.
 int callback(void* out, void*, unsigned int frames, double, RtAudioStreamStatus, void*) {
+    flush_subnormals_on_this_thread(); // this thread is RtAudio's, not main's: a register write each time
     render(static_cast<float*>(out), frames);
     return 0;
 }

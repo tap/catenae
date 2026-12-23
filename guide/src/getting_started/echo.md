@@ -55,7 +55,7 @@ unchanged: the echo takes no control, so the call does not mention it.
 ## Hear it
 
 ```sh
-cmake --build build-tutorial
+cmake --build build-tutorial --config Release
 cd build-tutorial
 ./echo
 ```

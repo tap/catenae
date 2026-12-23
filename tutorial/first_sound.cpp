@@ -10,6 +10,7 @@
 
 #include <catenae/catenae.h>
 
+#include "flush_to_zero.h"
 #include "wav.h"
 
 int main() {
@@ -28,6 +29,9 @@ int main() {
 
     catenae::memory_of<decltype(synth)> memory{};
     synth.reset(memory.state);
+
+    // Once on the thread that runs the chain: tiny results become zero, as catenae's build expects.
+    flush_subnormals_on_this_thread();
 
     std::vector<float> sound(4 * 48000 * 2);
     const std::size_t  written = synth.process(memory, sound, sound);

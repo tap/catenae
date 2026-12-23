@@ -11,6 +11,7 @@
 
 #include <catenae/catenae.h>
 
+#include "flush_to_zero.h"
 #include "wav.h"
 
 using saw_t    = catenae::oscillator<float, 2, catenae::oscillator_control::frequency>;
@@ -53,6 +54,7 @@ int main() {
     catenae::memory_of<decltype(synth)> memory{};
     synth.reset(memory.state, catenae::backing<echo_t>(line));
     // ANCHOR_END: line
+    flush_subnormals_on_this_thread();
 
     // Step 2's tune, unchanged.
     const int         tune[16] = {33, 33, 45, 33, 36, 33, 45, 48, 33, 33, 45, 33, 31, 31, 43, 38};

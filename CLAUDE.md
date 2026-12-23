@@ -759,7 +759,8 @@ the stage gives it its error from `detail::glide_error`, so no sum of it can lea
 (CAT-FEEDBACK-DELAY-036, with 008 and 027 reworded); the battery's model holds the same, and
 `tests/test_feedback_delay_fixed.cpp` runs the chain that carried the point past its word, both
 ways, and the step at its corners. No bit moves where the step was defined; its two ratchet rows
-that glide in fixed point are recorded again from that pull request's Bench run.
+that glide in fixed point and the probe set `feedback_delay_fixed` are recorded again from that pull
+request's Bench run, 51376635260, on every key but `hexagon`.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design

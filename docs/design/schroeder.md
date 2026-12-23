@@ -1,6 +1,8 @@
 <!-- Copyright 2026 Timothy Place -->
 
 # A Schroeder allpass and correlation over a finite window
+See the [feature branch implementation and measurements](../sketches/schroeder/RESULTS.md) for the selected realization and conservative drain policy.
+
 
 **Design direction accepted 2026-12-22.** [SA1–SA4](../../PLAN.md) record the
 maintainer's decisions. The [audit response](../audits/2026-12-22-schroeder-design-response.md)

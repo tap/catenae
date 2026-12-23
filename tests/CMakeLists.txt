@@ -25,6 +25,7 @@ catenae_add_test_image(catenae_tests
         test_convert.cpp
         test_convert_shift.cpp
         test_delay.cpp
+        test_schroeder_allpass.cpp
         test_dither.cpp
         test_expected.cpp
         test_feeding.cpp

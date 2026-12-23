@@ -1,0 +1,65 @@
+[DOCUMENT]
+TITLE: schroeder_allpass
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+The fixed section in ``include/catenae/schroeder_allpass.h`` has integer delay M.
+Reset the state before using a different design. A zero-input feedback cell
+below 2^-96 in magnitude is cleared to make the numerical drain finite.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SCHROEDER-001
+TITLE: One independent line per channel
+KIND: Promise
+WHEN: Whole interleaved frames arrive after reset in float or double.
+THEN: >>>
+The response from rest has g at zero, 1-g^2 at M and subsequent echoes
+multiplied by -g until numerical clearing. In place and split calls agree.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SCHROEDER-002
+TITLE: Group delay and silence
+KIND: Promise
+WHEN: A valid design sees full-scale bounded samples followed by zeros.
+THEN: >>>
+The nominal delay is the DC group delay. The deviation covers the band.
+For zero gain both tails equal M. Otherwise practical_tail_frames bounds
+the drain to 10^-6 and tail_frames bounds the drain to exactly zero.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SCHROEDER-003
+TITLE: Gain and frame counts
+KIND: Promise
+WHEN: The designer is called.
+THEN: >>>
+The default coefficient is +0.5. Nonfinite gains return invalid_argument.
+Gains with 1 - abs(g) below 64 machine epsilons or with a full tail above
+the unsigned 32-bit frame limit return out_of_range.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SCHROEDER-004
+TITLE: Peak excursions
+KIND: Limit
+WHEN: Two consecutive unit samples arrive from rest with M=1 and g=0.5.
+THEN: >>>
+The second output is 1.25. No scaling or clipping is applied.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SCHROEDER-005
+TITLE: Representable storage and delay
+KIND: Limit
+WHEN: The format is outside float and double, or M is outside 1 through floor((2^32 - 1) / 144).
+THEN: >>>
+The section fails to compile. The smallest nonzero gain budget reserves
+two visits per block and 72 blocks of M frames.
+<<<

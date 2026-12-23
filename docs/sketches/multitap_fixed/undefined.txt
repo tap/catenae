@@ -1,0 +1,265 @@
+# python3 docs/sketches/multitap_fixed/model.py scenarios undefined
+# Scenarios whose library step leaves int64: undefined in C++. For compose_wrapv, whose digests
+# the model's two's complement words are, and for compose_ubsan, which stops at the overflow.
+
+# runaway_up_q31_linear: the point reaches +2^31 frames and is held there; the library's step leaves int64 on 1 frames (the point) and 0 (the error)
+scenario runaway_up_q31_linear_library_frames
+format q31
+read linear
+step library
+order frames
+taps 1
+chunk 64
+longest 20000
+input 1077
+call 20065 0 1 0
+call 10 0 1 0
+call 1 1 20000 0
+call 308 2047 1 0
+call 1 1 20000 0
+call 309 2047 1 0
+call 1 1 20000 0
+call 7 127 1 0
+call 11 255 20000 0
+call 20 511 1 0
+call 36 1023 20000 0
+call 66 2047 1 0
+call 2500 4095 20000 0
+call 1500 64 10000 0
+end
+scenario runaway_up_q31_linear_library_chunks
+format q31
+read linear
+step library
+order chunks
+taps 1
+chunk 64
+longest 20000
+input 1077
+call 20065 0 1 0
+call 10 0 1 0
+call 1 1 20000 0
+call 308 2047 1 0
+call 1 1 20000 0
+call 309 2047 1 0
+call 1 1 20000 0
+call 7 127 1 0
+call 11 255 20000 0
+call 20 511 1 0
+call 36 1023 20000 0
+call 66 2047 1 0
+call 2500 4095 20000 0
+call 1500 64 10000 0
+end
+
+# runaway_down_q15_hermite: the point reaches -2^31 frames: the point and the error are held; the library's step leaves int64 on 1 frames (the point) and 0 (the error)
+scenario runaway_down_q15_hermite_library_frames
+format q15
+read hermite
+step library
+order frames
+taps 1
+chunk 7
+longest 20000
+input 1078
+call 20009 0 20000 0
+call 10 0 20000 0
+call 1 1 1 0
+call 308 2047 20000 0
+call 1 1 1 0
+call 309 2047 20000 0
+call 1 1 1 0
+call 7 127 20000 0
+call 11 255 1 0
+call 20 511 20000 0
+call 36 1023 1 0
+call 66 2047 20000 0
+call 2500 4095 1 0
+call 1500 64 9000 0
+end
+scenario runaway_down_q15_hermite_library_chunks
+format q15
+read hermite
+step library
+order chunks
+taps 1
+chunk 7
+longest 20000
+input 1078
+call 20009 0 20000 0
+call 10 0 20000 0
+call 1 1 1 0
+call 308 2047 20000 0
+call 1 1 1 0
+call 309 2047 20000 0
+call 1 1 1 0
+call 7 127 20000 0
+call 11 255 1 0
+call 20 511 20000 0
+call 36 1023 1 0
+call 66 2047 20000 0
+call 2500 4095 1 0
+call 1500 64 9000 0
+end
+
+# longest_up_q31_hermite: the multitap's longest: the point passes +2^31 frames and is held; the library's step leaves int64 on 2 frames (the point) and 5086 (the error)
+scenario longest_up_q31_hermite_library_frames
+format q31
+read hermite
+step library
+order frames
+taps 2
+chunk 64
+longest 2147483645
+input 1079
+call 64 0 1 0 40 2654435769
+call 1 1 2147483645 0 40 2654435769
+call 9500 2047 2147483644 0 40 2654435769
+call 1500 64 300 608135816 40 2654435769
+end
+scenario longest_up_q31_hermite_library_chunks
+format q31
+read hermite
+step library
+order chunks
+taps 2
+chunk 64
+longest 2147483645
+input 1079
+call 64 0 1 0 40 2654435769
+call 1 1 2147483645 0 40 2654435769
+call 9500 2047 2147483644 0 40 2654435769
+call 1500 64 300 608135816 40 2654435769
+end
+
+# longest_down_q15_linear: the multitap's longest: the error passes -2^31 frames and is held; the library's step leaves int64 on 1 frames (the point) and 5914 (the error)
+scenario longest_down_q15_linear_library_frames
+format q15
+read linear
+step library
+order frames
+taps 2
+chunk 7
+longest 2147483646
+input 1080
+call 50 0 500000000 0 9 3084996962
+call 1 1 0 0 9 3084996962
+call 6000 2047 2147483646 0 9 3084996962
+call 1500 64 200 123456789 9 3084996962
+end
+scenario longest_down_q15_linear_library_chunks
+format q15
+read linear
+step library
+order chunks
+taps 2
+chunk 7
+longest 2147483646
+input 1080
+call 50 0 500000000 0 9 3084996962
+call 1 1 0 0 9 3084996962
+call 6000 2047 2147483646 0 9 3084996962
+call 1500 64 200 123456789 9 3084996962
+end
+
+# fdrunaway_up_q31_hermite: a runaway chain at times the feedback delay's designer accepts; the library's step leaves int64 on 1 frames (the point) and 0 (the error)
+scenario fdrunaway_up_q31_hermite_library_frames
+format q31
+read hermite
+step library
+order frames
+taps 1
+chunk 64
+longest 20000
+input 2004
+call 20066 0 2 0
+call 10 0 2 0
+call 1 1 20000 0
+call 308 2047 2 0
+call 1 1 20000 0
+call 309 2047 2 0
+call 1 1 20000 0
+call 7 127 2 0
+call 11 255 20000 0
+call 20 511 2 0
+call 36 1023 20000 0
+call 66 2047 2 0
+call 2500 4095 20000 0
+call 1500 64 9000 0
+end
+scenario fdrunaway_up_q31_hermite_library_chunks
+format q31
+read hermite
+step library
+order chunks
+taps 1
+chunk 64
+longest 20000
+input 2004
+call 20066 0 2 0
+call 10 0 2 0
+call 1 1 20000 0
+call 308 2047 2 0
+call 1 1 20000 0
+call 309 2047 2 0
+call 1 1 20000 0
+call 7 127 2 0
+call 11 255 20000 0
+call 20 511 2 0
+call 36 1023 20000 0
+call 66 2047 2 0
+call 2500 4095 20000 0
+call 1500 64 9000 0
+end
+
+# fdrunaway_down_q4_27_hermite: a runaway chain at times the feedback delay's designer accepts; the library's step leaves int64 on 1 frames (the point) and 0 (the error)
+scenario fdrunaway_down_q4_27_hermite_library_frames
+format q4_27
+read hermite
+step library
+order frames
+taps 1
+chunk 64
+longest 20000
+input 2005
+call 20066 0 20000 0
+call 10 0 20000 0
+call 1 1 2 0
+call 308 2047 20000 0
+call 1 1 2 0
+call 309 2047 20000 0
+call 1 1 2 0
+call 7 127 20000 0
+call 11 255 2 0
+call 20 511 20000 0
+call 36 1023 2 0
+call 66 2047 20000 0
+call 2500 4095 2 0
+call 1500 64 9000 0
+end
+scenario fdrunaway_down_q4_27_hermite_library_chunks
+format q4_27
+read hermite
+step library
+order chunks
+taps 1
+chunk 64
+longest 20000
+input 2005
+call 20066 0 20000 0
+call 10 0 20000 0
+call 1 1 2 0
+call 308 2047 20000 0
+call 1 1 2 0
+call 309 2047 20000 0
+call 1 1 2 0
+call 7 127 20000 0
+call 11 255 2 0
+call 20 511 20000 0
+call 36 1023 2 0
+call 66 2047 20000 0
+call 2500 4095 2 0
+call 1500 64 9000 0
+end
+
+# 12 scenarios of 6 bases

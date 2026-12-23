@@ -74,11 +74,15 @@ load needs no order, and uses the slot only if the count is the one it first rea
 reads again. So a stamp is never made of a frame from one buffer and a reading from another, and
 a producer never waits on a lock: it reads again only while the audio side publishes. Where the
 producer interrupts the audio side on one core, it reads once. The three release stores and the
-three acquire loads are held by the argument below and by no test. What the battery shows is the
-reading again: readings stamped from another thread while buffers are published in a tight loop
-are each their reading's frame, natively and under the thread sanitizer's leg, in a run that
-counts the stamps made while the audio side ran beside them and, with two processors or more,
-fails unless they are a hundredth of the stamps it sets out to make.
+three acquire loads are held by the argument below and by no test that has been seen to fail for
+them. What the battery shows is the reading again: readings stamped from another thread while
+buffers are published in a tight loop are each their reading's frame, natively and under the
+thread sanitizer's leg, in a run that counts the stamps made while the audio side ran beside them
+and, with two processors or more, fails unless they are a hundredth of the stamps it sets out to
+make. On the Cortex-M legs an image in which the audio side is an interrupt and the reader the
+main loop (``tests/bare_metal/frame_clock_interrupt.cpp``) checks every stamp the same way, counts
+the turns of its loop in which the interrupt fell between two adjacent instructions, and fails
+unless 16 did.
 <<<
 RATIONALE: >>>
 It is a seqlock of two slots, ordered by release and acquire on the words themselves and no
@@ -95,12 +99,14 @@ an atomic word takes its value from the last store that happens before it or fro
 whatever the load's order, so it reads a later count than the first and the slot is not used, and
 nothing is read after it that it would have to carry. So each of the six orders is needed and a
 seventh is not. A later count is the first again only after the 2^32 - 2 buffers that bring it
-round, 66 days of buffers of 64 frames at 48 kHz, which no producer's two loads span. No test
-fails for the six orders made relaxed, natively or under the thread sanitizer: every word the two
-sides share is read and written by an atomic operation, so the sanitizer has no plain access to
-report, and on x86-64 an ordered load or store is the instruction a relaxed one is, which GCC 13
-emits in the same order either way, so no run of its code can differ. The queue differs, its ring
-being plain memory.
+round, 66 days of buffers of 64 frames at 48 kHz, which no producer's two loads span. On x86-64,
+where it was tried, no test fails for the six orders made relaxed, natively or under the thread
+sanitizer: every word the two sides share is read and written by an atomic operation, so the
+sanitizer has no plain access to report, and there an ordered load or store is the instruction a
+relaxed one is, which GCC 13 emits in the same order either way, so no run of its code can
+differ. On arm64 the ordered forms are other instructions (``ldar`` or ``ldapr``, and ``stlr``),
+and the battery has not been run there with them relaxed. The queue differs, its ring being plain
+memory.
 <<<
 
 [REQUIREMENT]
@@ -171,14 +177,14 @@ over a buffer of 64. A stall is the other half of a late call: while the audio s
 call, the buffer before the stall stays the latest, and a reading taken under it is stamped
 ahead of the frames the audio side has counted by as far into the stall as it was taken, up to
 the stall's length. Each such stamp is due that long, and the latency, after the audio resumes,
-and a stamp taken after the resume is below it. ``end(missed)`` with the frames the stall
-missed, before the next ``begin``, is the remedy: the next buffer's first frame then follows
-them, a stamp taken in the stall is the frame its reading fell in, and one whose latency has
-passed is late, applied as the audio resumes. With a timer of 1 MHz at 48 kHz and a stall of
-48,000 frames, a reading taken 24,000 frames into it is stamped 24,000 frames after the resume's
-first frame, and a reading 480 frames after the resume 23,520 frames below it; with the 48,000
-frames counted the first is stamped 24,000 frames before the resume's first frame and the second
-24,480 after the first.
+and a stamp taken less than that long after the resume is below it. ``end(missed)`` with the
+frames the stall missed, before the next ``begin``, is the remedy: the next buffer's first frame
+then follows them, a stamp taken in the stall is the frame its reading fell in, and one whose
+latency has passed is late, applied as the audio resumes. With a timer of 1 MHz at 48 kHz and a
+stall of 48,000 frames, a reading taken 24,000 frames into it is stamped 24,000 frames after the
+resume's first frame, and a reading 480 frames after the resume 23,520 frames below it; with the
+48,000 frames counted the first is stamped 24,000 frames before the resume's first frame and the
+second 24,480 after the first.
 <<<
 RATIONALE: >>>
 Each is outside the clock: the wire's and the receiver's, the host's scheduling and the two

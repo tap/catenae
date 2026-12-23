@@ -27,11 +27,13 @@
 // So each of the three release stores and the three acquire loads is needed, the count's pair by
 // 1 and each word's pair by 2, and a seventh order is not. A later count is the first again only
 // after the 2^32 - 2 buffers that bring it round, 66 days of buffers of 64 frames at 48 kHz,
-// which no producer's two loads span. No test fails for the six orders made relaxed: every shared
-// word is read and written by an atomic operation, so the thread sanitizer has no plain access
-// to report, and on x86-64 an ordered load or store is the instruction a relaxed one is, which
-// GCC 13 emits in the same order either way, so no run of its code can differ. They are held by
-// this argument; what the threaded tests show is in tests/test_frame_clock.cpp.
+// which no producer's two loads span. On x86-64, where it was tried, no test fails for the six
+// orders made relaxed, natively or under the thread sanitizer: every shared word is read and
+// written by an atomic operation, so the sanitizer has no plain access to report, and there an
+// ordered load or store is the instruction a relaxed one is, which GCC 13 emits in the same order
+// either way, so no run of its code can differ. On arm64 the ordered forms are other instructions
+// (`ldar` or `ldapr`, and `stlr`), and the battery has not been run there with them relaxed. They
+// are held by this argument; what the threaded tests show is in tests/test_frame_clock.cpp.
 
 #include "catenae/frame_clock.h"
 

@@ -8,7 +8,10 @@
 /// frame by the ratio of ticks to frames its spec states as two integers, 25 MHz at 48 kHz being
 /// 3125 ticks in 6 frames. A packet is applied `latency_frames` after its stamp, at least the
 /// largest call's frames and below 2^31: where a buffer is that many frames, one stamped during it
-/// and pushed before the next begins falls in the next at the same offset.
+/// and pushed before the next begins falls in the next at the same offset. The audio thread tells
+/// a packet that is due from one whose frame has passed where its stamp and the latency together
+/// stand less than 2^31 frames after the first frame of the call that takes it, or at most 2^31
+/// before it.
 /// It is the queue's companion and, as a queue is, a configuration and a state: the state is two
 /// slots, a count of buffers published that names the latest and the audio side's next frame, all
 /// zero before any buffer, when a stamp is 0. The audio side alone writes it and any number of

@@ -1,0 +1,40 @@
+# Copyright 2026 Timothy Place
+name: GRIN consumer
+on:
+  pull_request:
+    paths:
+      - grin/**
+      - include/catenae/**
+      - src/**
+      - CMakeLists.txt
+      - wscript
+      - .github/workflows/grin.yml
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  consume:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with:
+          path: catenae
+          persist-credentials: false
+      - name: Read the exact GRIN revision
+        id: pin
+        run: |
+          sha=$(cat catenae/grin/REVISION)
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with:
+          repository: tap/grin-osc
+          ref: ${{ steps.pin.outputs.sha }}
+          path: grin-osc
+          persist-credentials: false
+      - name: Build the pinned source and package consumers
+        working-directory: catenae
+        run: sh grin/check.sh "$GITHUB_WORKSPACE/grin-osc"

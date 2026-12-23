@@ -6,9 +6,9 @@
 
 The examples, the guide and the bench are code a consumer reads as a model, so each
 is written as a consumer writes: against the public headers and the public names alone. In the
-C and C++ sources under examples/, bench/ and tests/consumer/ (the project that
-consumes catenae as an outside library would), and in the fenced code of the guide's
-pages, this fails on
+C and C++ sources under examples/, bench/, tests/consumer/ (the project that
+consumes catenae as an outside library would) and tutorial/ (Getting started's programs), and in
+the fenced code of the guide's pages, this fails on
 
   - an #include of a header under catenae/detail/,
   - a name in catenae::detail,

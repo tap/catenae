@@ -6,7 +6,10 @@
 // Each case plays packets from queues through a chain and compares the output with the same
 // calls split by hand at the same frames, the same handler called between the pieces: the same
 // bits. The voice is a ramped gain and the LFO example's filter, whose cutoff is a control; the
-// keyed cases use the battery's `ducked` fixture, a stereo key and a level control.
+// keyed cases use the battery's `ducked` fixture, a stereo key and a level control. The cases of
+// the entry's checks, of a call of no frames, of the order of late items and of a producer on a
+// second thread play a mono gain, whose frames are not what they ask about: each expected frame,
+// count and stamp there is written out from the requirement, not read from `play`.
 
 #include <algorithm>
 #include <array>
@@ -16,6 +19,12 @@
 #include <type_traits>
 #include <vector>
 
+#if defined(CATENAE_TEST_THREADS)
+#include <atomic>
+#include <chrono>
+#include <thread>
+#endif
+
 #include <gtest/gtest.h>
 
 #include "catenae/gain.h"
@@ -24,6 +33,8 @@
 #include "catenae/play.h"
 #include "catenae/resample.h"
 #include "catenae/steady.h"
+#include "catenae_fixtures/backed.h"
+#include "catenae_fixtures/controlled.h"
 #include "catenae_fixtures/keyed.h"
 #include "catenae_test/audio_path.h"
 #include "catenae_test/check_trap.h"
@@ -230,7 +241,7 @@ namespace {
         EXPECT_EQ(clock.stamp(cst, after - 1u), (calls * k_frames) - 1u);
     }
 
-    // @relation(CAT-PLAY-004, scope=function)
+    // @relation(CAT-PLAY-004, CAT-PLAY-009, scope=function)
     TEST(play, APacketWhoseFrameHasPassedIsAppliedWhereTheCallStandsAndCounted) {
         const auto                       in    = noise(k_frames * 2);
         const auto                       clock = make_clock(k_n, k_d, k_frames);
@@ -536,9 +547,15 @@ namespace {
         catenae::sources<k_cap> src{&clock, &cst, {&qs}, 0u};
         EXPECT_TRUE(catenae::midi_queue<k_cap>{}.push(qs, stamped{cc(0u), 10u - latency}));
         int calls = 0;
+        // A buffer that began at tick 1000 would put a reading of 1020 ten frames into it.
+        const std::uint32_t unpublished = clock.stamp(cst, 1020u);
         CATENAE_EXPECT_CHECK(expected, static_cast<void>(catenae::play(
-                                           chain, m, in, out, src, 0u, counted{&calls},
+                                           chain, m, in, out, src, 1000u, counted{&calls},
                                            catenae::control<example::lfo_filter_t, catenae::unit::frequency>(cut))));
+        EXPECT_NE(unpublished, 10u);
+        EXPECT_EQ(clock.stamp(cst, 1020u), unpublished) << "the buffer was published before the check";
+        EXPECT_NE(catenae::midi_queue<k_cap>{}.front(qs), nullptr) << "the item was taken before the check";
+        EXPECT_EQ(src.late, 0u);
         return calls;
     }
 
@@ -550,6 +567,9 @@ namespace {
         EXPECT_EQ(voice_call(129, 128, 64, 64, check::input_not_whole_frames), 0);
         EXPECT_EQ(voice_call(128, 126, 64, 64, check::output_too_small), 0);
         EXPECT_EQ(voice_call(128, 128, 64, 32, check::call_above_latency), 0);
+        // One frame more than the latency is refused, and the latency itself is taken (the case
+        // below, and play.AWholeCallIsNotRefused).
+        EXPECT_EQ(voice_call(130, 130, 65, 64, check::call_above_latency), 0);
 
         // A stereo key of 127 values for 64 frames.
         auto                                       chain = catenae::chain(ducked_t{});
@@ -680,5 +700,562 @@ namespace {
         lands_at_f_r<2, 2>(catenae::up2<float, 1>{}
                            | catenae::steady<example::segmented_region<8>>{example::segmented_region<8>{}} | zero);
     }
+
+    /// A mono gain of a half, the chain of the cases that ask where and when, not what.
+    using mono_t = decltype(catenae::chain(catenae::gain<float, 1>{0.5f, 0}));
+
+    mono_t make_mono() {
+        return catenae::chain(catenae::gain<float, 1>{0.5f, 0});
+    }
+
+    // A counter of two ticks a frame and buffers of 64 frames. The first call begins at tick 0, so
+    // its frames are 0 to 63. An item whose frame, 54, has passed is then pushed, and a call of no
+    // frames begins at tick 140, six frames' ticks later than a buffer of 64 would: its buffer's
+    // first frame is 64, the frames published before it. The item is applied at frame 0 and
+    // counted, and a reading of 150, ten ticks into the published buffer, is frame 64 + 10 / 2.
+    // Reckoned from the first buffer it would be 150 / 2 = 75.
+    // @relation(CAT-PLAY-003, CAT-PLAY-004, scope=function)
+    TEST(play, ACallOfNoFramesPublishesItsBufferAndAppliesWhatIsLate) {
+        const mono_t                      chain = make_mono();
+        static catenae::memory_of<mono_t> m{};
+        m = catenae::memory_of<mono_t>{};
+        chain.reset(m.state);
+        const auto                    clock = make_clock(2u, 1u, 64u);
+        catenae::frame_clock_state    cst{};
+        catenae::midi_queue<4>::state qs{};
+        const catenae::midi_queue<4>  q{};
+        catenae::sources<4>           src{&clock, &cst, {&qs}, 0u};
+        const std::vector<float>      in(64, 1.0f);
+        std::vector<float>            out(64);
+        recorded                      got{};
+        EXPECT_EQ(catenae::play(chain, m, in, out, src, 0u, record{&got}), 64u);
+        ASSERT_TRUE(q.push(qs, stamped{cc(7u), 0u - 10u})); // due at frame 54, which has passed
+        const std::size_t written =
+            catenae::play(chain, m, catenae::span<const float>(), catenae::span<float>(), src, 140u, record{&got});
+        EXPECT_EQ(written, 0u);
+        ASSERT_EQ(got.count, 1u);
+        EXPECT_EQ(got.frames[0], 0u);
+        EXPECT_EQ(got.values[0], 7u);
+        EXPECT_EQ(src.late, 1u);
+        EXPECT_EQ(q.front(qs), nullptr);
+        constexpr std::uint32_t first = 64u; // the frames published before the empty buffer
+        EXPECT_EQ(clock.stamp(cst, 150u), first + ((150u - 140u) / 2u));
+        // The empty buffer counted no frame: the next begins at frame 64 too.
+        EXPECT_EQ(catenae::play(chain, m, in, out, src, 300u, record{&got}), 64u);
+        EXPECT_EQ(clock.stamp(cst, 320u), first + ((320u - 300u) / 2u));
+    }
+
+    /// What a call that must stop at its entry left behind: the handler's calls, whether its
+    /// item is still its queue's front, the late count, and whether its buffer was published.
+    struct stopped {
+        int           handled;
+        bool          kept;
+        std::uint32_t late;
+        bool          published;
+    };
+
+    using lag_t = catenae_fixtures::lagged<float, 1>;
+
+    enum class fault { none, never_reset, backing_changed, backing_over_input };
+
+    /// A delay over a backing and a gain, played with one of the chain's own audit faults and an
+    /// item due in the call (at frame 0, or at frame 10 for the backing over the input's frames
+    /// 50 to 58, which only a later piece would reach); a call of no frames has the item late.
+    /// `expected` is the code the call must stop with, or `check::none` for a call that runs.
+    stopped faulty_call(fault which, bool no_frames, bool stops, catenae::check expected) {
+        auto chain = lag_t{catenae_fixtures::lagged_design{4, 8}} | catenae::gain<float, 1>{0.5f, 0};
+        using c_t  = decltype(chain);
+        static catenae::memory_of<c_t> m{};
+        m = catenae::memory_of<c_t>{};
+        static std::array<float, 200> store{};
+        catenae::span<float>          line(store.data(), 9);
+        catenae::span<const float>    in(store.data() + 100, 64);
+        std::vector<float>            out(64, 0.0f);
+        std::uint32_t                 due = 0u;
+        switch (which) {
+        case fault::never_reset:
+            break; // nothing bound, nothing reset
+        case fault::backing_changed:
+            chain.reset(m.state, catenae::backing<lag_t>(line));
+            catenae::apply_design<lag_t>(chain, catenae_fixtures::lagged_design{4, 16}); // a longer line than bound
+            break;
+        case fault::backing_over_input:
+            line = catenae::span<float>(store.data() + 150, 9);
+            chain.reset(m.state, catenae::backing<lag_t>(line));
+            due = 10u;
+            break;
+        case fault::none:
+            chain.reset(m.state, catenae::backing<lag_t>(line));
+            break;
+        }
+        const auto                    clock = make_clock(1u, 1u, 64u);
+        catenae::frame_clock_state    cst{};
+        catenae::midi_queue<4>::state qs{};
+        const catenae::midi_queue<4>  q{};
+        catenae::sources<4>           src{&clock, &cst, {&qs}, 0u};
+        EXPECT_TRUE(q.push(qs, stamped{cc(0u), due - (no_frames ? 74u : 64u)}));
+        int calls = 0;
+        // A buffer that began at tick 1000 puts a reading of 1020 twenty frames into it, where
+        // the clock with no buffer puts it at frame 1020.
+        const std::uint32_t unpublished = clock.stamp(cst, 1020u);
+        const auto          call        = [&] {
+            if (no_frames) {
+                static_cast<void>(catenae::play(chain, m, catenae::span<const float>(), catenae::span<float>(), src,
+                                                                1000u, counted{&calls}));
+            }
+            else {
+                static_cast<void>(catenae::play(chain, m, in, out, src, 1000u, counted{&calls}));
+            }
+        };
+        if (stops) {
+            CATENAE_EXPECT_CHECK(expected, call());
+        }
+        else {
+            CATENAE_EXPECT_NO_CHECK(call());
+        }
+        return stopped{calls, q.front(qs) != nullptr, src.late, clock.stamp(cst, 1020u) != unpublished};
+    }
+
+    // The chain's own audit checks, made for the whole call before the buffer is published: the
+    // clock stamps a reading as it did, no handler has run, the item is still in its queue and
+    // nothing is counted late. Through `process` each of these calls stops with the same code.
+    // @relation(CAT-PLAY-002, scope=function)
+    TEST(play, TheChainsAuditChecksStopACallBeforeAnyHandlerRuns) {
+        using catenae::check;
+        if constexpr (catenae::detail::k_audit_level) {
+            for (const bool no_frames : {false, true}) {
+                const stopped reset = faulty_call(fault::never_reset, no_frames, true, check::state_not_reset);
+                EXPECT_EQ(reset.handled, 0);
+                EXPECT_TRUE(reset.kept);
+                EXPECT_EQ(reset.late, 0u);
+                EXPECT_FALSE(reset.published);
+                const stopped changed = faulty_call(fault::backing_changed, no_frames, true, check::backing_changed);
+                EXPECT_EQ(changed.handled, 0);
+                EXPECT_TRUE(changed.kept);
+                EXPECT_EQ(changed.late, 0u);
+                EXPECT_FALSE(changed.published);
+            }
+            const stopped over = faulty_call(fault::backing_over_input, false, true, check::buffers_overlap);
+            EXPECT_EQ(over.handled, 0);
+            EXPECT_TRUE(over.kept);
+            EXPECT_FALSE(over.published);
+        }
+        // The same calls with no fault: no check, the item handled and taken; late only where the
+        // call has no frame for it.
+        const stopped whole = faulty_call(fault::none, false, false, check::state_not_reset);
+        EXPECT_EQ(whole.handled, 1);
+        EXPECT_FALSE(whole.kept);
+        EXPECT_EQ(whole.late, 0u);
+        EXPECT_TRUE(whole.published);
+        const stopped none = faulty_call(fault::none, true, false, check::state_not_reset);
+        EXPECT_EQ(none.handled, 1);
+        EXPECT_FALSE(none.kept);
+        EXPECT_EQ(none.late, 1u);
+        EXPECT_TRUE(none.published);
+    }
+
+    // One array holds the control in its values 0 to 63 and the output in its values 36 to 99, and
+    // an item falls due at frame 30. The call overlaps as a whole and in neither piece: frames 0
+    // to 29 read the control's values 0 to 29 and write 36 to 65, and frames 30 to 63 read 30 to
+    // 63 and write 66 to 99. Only a check of the whole call, at the entry, sees it.
+    // @relation(CAT-PLAY-002, CAT-CHAIN-032, scope=function)
+    TEST(play, AControlOverTheOutputAsAWholeCallIsCaughtAtTheAuditLevel) {
+        using swept_t    = catenae_fixtures::swept<1>;
+        const auto chain = catenae::chain(swept_t{});
+        using c_t        = decltype(chain);
+        static catenae::memory_of<c_t> m{};
+        m = catenae::memory_of<c_t>{};
+        chain.reset(m.state);
+        const auto                       clock = make_clock(1u, 1u, 64u);
+        catenae::frame_clock_state       cst{};
+        catenae::midi_queue<4>::state    qs{};
+        const catenae::midi_queue<4>     q{};
+        catenae::sources<4>              src{&clock, &cst, {&qs}, 0u};
+        std::vector<float>               store(100, 0.25f);
+        std::vector<float>               apart(64, 0.25f);
+        const std::vector<float>         in(64, 0.5f);
+        const catenae::span<const float> over(store.data(), 64);
+        const catenae::span<float>       out(store.data() + 36, 64);
+        ASSERT_TRUE(q.push(qs, stamped{cc(0u), 30u - 64u}));
+        int calls = 0;
+        if constexpr (catenae::detail::k_audit_level) {
+            CATENAE_EXPECT_CHECK(
+                catenae::check::buffers_overlap,
+                static_cast<void>(catenae::play(chain, m, catenae::span<const float>(in), out, src, 0u, counted{&calls},
+                                                catenae::control<swept_t, catenae::unit::level>(over))));
+            EXPECT_EQ(calls, 0);
+            EXPECT_NE(q.front(qs), nullptr);
+        }
+        // A control apart from the output: no check, the item handled at its frame.
+        CATENAE_EXPECT_NO_CHECK(
+            static_cast<void>(catenae::play(chain, m, catenae::span<const float>(in), out, src, 0u, counted{&calls},
+                                            catenae::control<swept_t, catenae::unit::level>(apart))));
+        EXPECT_EQ(calls, 1);
+    }
+
+    /// A handler that stamps one reading of the counter each time it is called.
+    struct stamping {
+        const catenae::frame_clock*   clock;
+        catenae::frame_clock_state*   state;
+        std::uint32_t                 reading;
+        std::array<std::uint32_t, 2>* seen;
+        std::size_t*                  count;
+
+        void operator()(const packet&, std::size_t) const noexcept {
+            if (*count < seen->size()) {
+                (*seen)[*count] = clock->stamp(*state, reading);
+            }
+            ++*count;
+        }
+    };
+
+    // The second call begins at tick 140, where a buffer of 64 frames at two ticks a frame would
+    // begin at 128, so a reading of 150 tells the two buffers apart: frame 64 + 10 / 2 = 69 from
+    // the second's start, and 150 / 2 = 75 from the first's. The handler of an item at the call's
+    // frame 0, before any piece, and of one at frame 10, after the first, each stamp it.
+    // @relation(CAT-PLAY-003, scope=function)
+    TEST(play, TheBufferIsPublishedBeforeTheFirstPieceAndCountedAfterTheLast) {
+        const mono_t                      chain = make_mono();
+        static catenae::memory_of<mono_t> m{};
+        m = catenae::memory_of<mono_t>{};
+        chain.reset(m.state);
+        const auto                    clock = make_clock(2u, 1u, 64u);
+        catenae::frame_clock_state    cst{};
+        catenae::midi_queue<4>::state qs{};
+        const catenae::midi_queue<4>  q{};
+        catenae::sources<4>           src{&clock, &cst, {&qs}, 0u};
+        const std::vector<float>      in(64, 1.0f);
+        std::vector<float>            out(64);
+        EXPECT_EQ(catenae::play(chain, m, in, out, src, 0u, ignore{}), 64u);
+        ASSERT_TRUE(q.push(qs, stamped{cc(1u), 0u}));  // due at frame 64, the second call's first
+        ASSERT_TRUE(q.push(qs, stamped{cc(2u), 10u})); // due at frame 74, its frame 10
+        std::array<std::uint32_t, 2> seen{};
+        std::size_t                  count = 0;
+        EXPECT_EQ(catenae::play(chain, m, in, out, src, 140u, stamping{&clock, &cst, 150u, &seen, &count}), 64u);
+        ASSERT_EQ(count, 2u);
+        EXPECT_EQ(seen[0], 64u + ((150u - 140u) / 2u));
+        EXPECT_EQ(seen[1], 64u + ((150u - 140u) / 2u));
+        EXPECT_EQ(src.late, 0u);
+        // Its 64 frames counted after its last piece: the third buffer's first frame is 128.
+        EXPECT_EQ(catenae::play(chain, m, in, out, src, 300u, ignore{}), 64u);
+        EXPECT_EQ(clock.stamp(cst, 320u), 128u + ((320u - 300u) / 2u));
+    }
+
+    /// A handler that asks, each time, whether the packet it was given is its queue's front.
+    struct fronted {
+        const catenae::midi_queue<4>*  queue;
+        catenae::midi_queue<4>::state* state;
+        std::array<bool, 2>*           was_front;
+        std::size_t*                   count;
+
+        void operator()(const packet& p, std::size_t) const noexcept {
+            const stamped* front = queue->front(*state);
+            if (*count < was_front->size()) {
+                (*was_front)[*count] = front != nullptr && &front->what == &p;
+            }
+            ++*count;
+        }
+    };
+
+    // The handler reads the queue's own slot, which stays the consumer's until the item is
+    // taken: taken first, the slot would be the producer's to write while the handler read it.
+    // @relation(CAT-PLAY-006, scope=function)
+    TEST(play, AnItemIsItsQueuesFrontWhileItsHandlerRunsAndIsTakenAfter) {
+        const mono_t                      chain = make_mono();
+        static catenae::memory_of<mono_t> m{};
+        m = catenae::memory_of<mono_t>{};
+        chain.reset(m.state);
+        const auto                    clock = make_clock(2u, 1u, 64u);
+        catenae::frame_clock_state    cst{};
+        catenae::midi_queue<4>::state qs{};
+        const catenae::midi_queue<4>  q{};
+        catenae::sources<4>           src{&clock, &cst, {&qs}, 0u};
+        const std::vector<float>      in(64, 1.0f);
+        std::vector<float>            out(64);
+        ASSERT_TRUE(q.push(qs, stamped{cc(1u), 5u - 64u}));
+        ASSERT_TRUE(q.push(qs, stamped{cc(2u), 9u - 64u}));
+        std::array<bool, 2> was_front{};
+        std::size_t         count = 0;
+        EXPECT_EQ(catenae::play(chain, m, in, out, src, 0u, fronted{&q, &qs, &was_front, &count}), 64u);
+        ASSERT_EQ(count, 2u);
+        EXPECT_TRUE(was_front[0]);
+        EXPECT_TRUE(was_front[1]);
+        EXPECT_EQ(q.front(qs), nullptr);
+    }
+
+    // Queue 0 holds an item due at the call's frame 0, on time; queue 1 one whose frame, ten
+    // before the call, has passed. Both are applied at frame 0, the lower queue's first, and one
+    // is late: the count is the taken item's, not that of any front looked at.
+    // @relation(CAT-PLAY-004, CAT-PLAY-005, scope=function)
+    TEST(play, OneLateItemBesideAnItemOnTimeInAnotherQueueCountsOne) {
+        const mono_t                      chain = make_mono();
+        static catenae::memory_of<mono_t> m{};
+        m = catenae::memory_of<mono_t>{};
+        chain.reset(m.state);
+        const auto                    clock = make_clock(2u, 1u, 64u);
+        catenae::frame_clock_state    cst{};
+        catenae::midi_queue<4>::state q0{};
+        catenae::midi_queue<4>::state q1{};
+        const catenae::midi_queue<4>  q{};
+        catenae::sources<4, 4>        src{&clock, &cst, {&q0, &q1}, 0u};
+        const std::vector<float>      in(64, 1.0f);
+        std::vector<float>            out(64);
+        ASSERT_TRUE(q.push(q0, stamped{cc(1u), 0u - 64u})); // due at frame 0
+        ASSERT_TRUE(q.push(q1, stamped{cc(2u), 0u - 74u})); // due ten frames before the call
+        recorded got{};
+        EXPECT_EQ(catenae::play(chain, m, in, out, src, 0u, record{&got}), 64u);
+        ASSERT_EQ(got.count, 2u);
+        EXPECT_EQ(got.values[0], 1u);
+        EXPECT_EQ(got.values[1], 2u);
+        EXPECT_EQ(got.frames[0], 0u);
+        EXPECT_EQ(got.frames[1], 0u);
+        EXPECT_EQ(src.late, 1u);
+    }
+
+    // Both queues hold an item whose frame has passed, queue 1's the older by its stamp, and
+    // each a second one behind it. Late items are all at the frame the call has reached, so they
+    // are taken the lower queue first and not by stamp, each queue's own order kept.
+    // @relation(CAT-PLAY-005, scope=function)
+    TEST(play, LateItemsOfTwoQueuesAreTakenTheLowerQueueFirst) {
+        const mono_t                      chain = make_mono();
+        static catenae::memory_of<mono_t> m{};
+        m = catenae::memory_of<mono_t>{};
+        chain.reset(m.state);
+        const auto                    clock = make_clock(2u, 1u, 64u);
+        catenae::frame_clock_state    cst{};
+        catenae::midi_queue<4>::state q0{};
+        catenae::midi_queue<4>::state q1{};
+        const catenae::midi_queue<4>  q{};
+        catenae::sources<4, 4>        src{&clock, &cst, {&q0, &q1}, 0u};
+        const std::vector<float>      in(64, 1.0f);
+        std::vector<float>            out(64);
+        ASSERT_TRUE(q.push(q0, stamped{cc(1u), 0u - 70u})); // six frames before the call
+        ASSERT_TRUE(q.push(q0, stamped{cc(2u), 0u - 68u})); // four
+        ASSERT_TRUE(q.push(q1, stamped{cc(3u), 0u - 90u})); // twenty-six: older than both of queue 0's
+        ASSERT_TRUE(q.push(q1, stamped{cc(4u), 0u - 69u})); // five
+        recorded got{};
+        EXPECT_EQ(catenae::play(chain, m, in, out, src, 0u, record{&got}), 64u);
+        ASSERT_EQ(got.count, 4u);
+        for (std::size_t i = 0; i < 4; ++i) {
+            EXPECT_EQ(got.values[i], i + 1u) << "item " << i;
+            EXPECT_EQ(got.frames[i], 0u) << "item " << i;
+        }
+        EXPECT_EQ(src.late, 4u);
+    }
+
+    // The producer reads its counter in frame 61 of the first buffer and is held for three frames
+    // or more: the second call, frames 64 to 127, has looked at the queue and found it empty when
+    // the item is pushed. Its frame, 61 + 64 = 125, has passed when the third call finds it, so it
+    // is applied at that call's frame 0 and counted late, though no call is longer than the
+    // latency. Pushed before the second call looked, the same stamp is that call's frame 61.
+    // @relation(CAT-PLAY-009, scope=function)
+    TEST(play, AnItemPushedAfterItsCallLookedAtItsQueueIsLateInTheNextCall) {
+        for (const bool held : {true, false}) {
+            const mono_t                      chain = make_mono();
+            static catenae::memory_of<mono_t> m{};
+            m = catenae::memory_of<mono_t>{};
+            chain.reset(m.state);
+            const auto                    clock = make_clock(2u, 1u, 64u);
+            catenae::frame_clock_state    cst{};
+            catenae::midi_queue<4>::state qs{};
+            const catenae::midi_queue<4>  q{};
+            catenae::sources<4>           src{&clock, &cst, {&qs}, 0u};
+            const std::vector<float>      in(64, 1.0f);
+            std::vector<float>            out(64);
+            recorded                      got{};
+            EXPECT_EQ(catenae::play(chain, m, in, out, src, 0u, record{&got}), 64u);
+            const std::uint32_t stamp = clock.stamp(cst, (2u * 61u) + 1u);
+            ASSERT_EQ(stamp, 61u);
+            if (!held) {
+                ASSERT_TRUE(q.push(qs, stamped{cc(9u), stamp}));
+            }
+            EXPECT_EQ(catenae::play(chain, m, in, out, src, 128u, record{&got}), 64u);
+            if (held) {
+                EXPECT_EQ(got.count, 0u);
+                ASSERT_TRUE(q.push(qs, stamped{cc(9u), stamp}));
+            }
+            EXPECT_EQ(catenae::play(chain, m, in, out, src, 256u, record{&got}), 64u);
+            ASSERT_EQ(got.count, 1u);
+            EXPECT_EQ(got.values[0], 9u);
+            EXPECT_EQ(got.frames[0], held ? 0u : 61u);
+            EXPECT_EQ(src.late, held ? 1u : 0u);
+        }
+    }
+
+    // No queue: the call is the chain's own, bit for bit, and its buffer is still published. The
+    // battery's warning set compiles it, so a parameter named only in the fold over the queues
+    // is an error here.
+    // @relation(CAT-PLAY-003, CAT-PLAY-005, scope=function)
+    TEST(play, ACallWithNoQueueIsTheChainsCallAndPublishesItsBuffer) {
+        const mono_t                      chain = make_mono();
+        static catenae::memory_of<mono_t> m{};
+        static catenae::memory_of<mono_t> rm{};
+        m  = catenae::memory_of<mono_t>{};
+        rm = catenae::memory_of<mono_t>{};
+        chain.reset(m.state);
+        chain.reset(rm.state);
+        const auto                 clock = make_clock(2u, 1u, 64u);
+        catenae::frame_clock_state cst{};
+        catenae::sources_of<>      src{&clock, &cst, {}, 0u};
+        const std::vector<float>   in = noise(64);
+        std::vector<float>         out(64);
+        std::vector<float>         rout(64);
+        EXPECT_EQ(catenae::play(chain, m, in, out, src, 40u, ignore{}), 64u);
+        EXPECT_EQ(chain.process(rm, in, rout), 64u);
+        EXPECT_EQ(std::memcmp(out.data(), rout.data(), out.size() * sizeof(float)), 0);
+        EXPECT_EQ(clock.stamp(cst, 40u + (2u * 17u)), 17u);
+        EXPECT_EQ(src.late, 0u);
+    }
+
+    // A span of fixed extent in and a std::array out: `process` takes the pair as views and
+    // checks it as it runs, returning the frames; `play` returns what `process` does, and checks
+    // the two extents by the compiler (the compile-fail case play_fixed_mixed_output_too_small).
+    // @relation(CAT-PLAY-001, scope=function)
+    TEST(play, AFixedSpanAndAnArrayReturnTheFramesAsProcessDoes) {
+        voice_t                            chain = make_voice();
+        static catenae::memory_of<voice_t> m{};
+        m = catenae::memory_of<voice_t>{};
+        chain.reset(m.state);
+        const auto                               clock = make_clock(2u, 1u, k_frames);
+        catenae::frame_clock_state               cst{};
+        catenae::midi_queue<4>::state            qs{};
+        catenae::sources<4>                      src{&clock, &cst, {&qs}, 0u};
+        const std::vector<float>                 in = noise(k_frames * 2);
+        catenae::span<const float, k_frames * 2> fixed_in(in.data(), k_frames * 2);
+        std::array<float, k_frames * 2>          fixed_out{};
+        std::vector<float>                       cut(k_frames, 0.2f);
+        static_assert(std::is_same<decltype(chain.process(m, fixed_in, fixed_out, cutoff_t(cut))), std::size_t>::value,
+                      "process takes a fixed span and an array as views");
+        static_assert(
+            std::is_same<decltype(catenae::play(chain, m, fixed_in, fixed_out, src, 0u, ignore{}, cutoff_t(cut))),
+                         std::size_t>::value,
+            "play returns what process returns of the same arguments");
+        EXPECT_EQ(catenae::play(chain, m, fixed_in, fixed_out, src, 0u, ignore{}, cutoff_t(cut)), k_frames);
+    }
+
+#if defined(CATENAE_TEST_THREADS)
+    /// What the audio thread saw of the items a producer on another thread pushed.
+    struct heard {
+        std::uint32_t call;    ///< the buffer being played
+        std::uint32_t handled; ///< items handled
+        std::uint32_t skipped; ///< items whose number is not the one before's plus one
+        std::uint32_t early;   ///< items handled before their stamp plus the latency
+        std::uint32_t after;   ///< items handled after it
+        std::uint32_t cut;     ///< items handled at a frame other than a call's first
+        std::uint32_t last;    ///< the last item's number, counted from 1
+    };
+
+    struct hearing {
+        heard* into;
+
+        void operator()(const packet& p, std::size_t frame) const noexcept {
+            heard&              h      = *into;
+            const std::uint32_t number = p.words[1];
+            const std::uint32_t due    = p.words[2] + static_cast<std::uint32_t>(k_frames);
+            const std::uint32_t at =
+                (h.call * static_cast<std::uint32_t>(k_frames)) + static_cast<std::uint32_t>(frame);
+            const auto distance = static_cast<std::int32_t>(at - due);
+            h.skipped += number != h.last + 1u ? 1u : 0u;
+            h.early += distance < 0 ? 1u : 0u;
+            h.after += distance > 0 ? 1u : 0u;
+            h.cut += frame != 0 ? 1u : 0u;
+            h.last = number;
+            ++h.handled;
+        }
+    };
+
+    // The composition under two threads, which the thread sanitizer's leg runs: a producer reads
+    // the counter, stamps its reading from the clock and pushes, while the audio thread plays
+    // buffers of 64 frames, publishing each. The counter is the tick the audio thread's buffer
+    // began at, or the producer's last reading where that is later, and up to seven ticks on, so
+    // it never falls and stamps fall within a buffer as well as at its start. The producer pushes
+    // an item until the queue keeps it, reading and stamping again each time. For the first 2000
+    // items neither thread yields, so on several cores the two run at once; after them each yields
+    // where it has nothing to do, so one core hands over without waiting for a time slice.
+    // Whatever the interleaving: every item kept is handled once, in the order pushed; every push
+    // refused is counted dropped; none is handled before its stamp plus the latency; and those
+    // handled after it are the ones counted late.
+    // @relation(CAT-PLAY-004, CAT-PLAY-005, CAT-PLAY-006, scope=function)
+    TEST(play, AProducerOnAnotherThreadStampsAndPushesWhileTheCallsRun) {
+        constexpr std::uint32_t           k_items = 20000u;
+        constexpr std::uint32_t           k_free  = 2000u; // items for which neither thread yields
+        constexpr std::uint32_t           k_ticks = 2u * static_cast<std::uint32_t>(k_frames); // a buffer's ticks
+        const mono_t                      chain   = make_mono();
+        static catenae::memory_of<mono_t> m{};
+        m = catenae::memory_of<mono_t>{};
+        chain.reset(m.state);
+        const auto                            clock = make_clock(2u, 1u, static_cast<std::uint32_t>(k_frames));
+        static catenae::frame_clock_state     cst{};
+        static catenae::midi_queue<16>::state qs{};
+        cst = catenae::frame_clock_state{};
+        qs  = catenae::midi_queue<16>::state{};
+        const catenae::midi_queue<16> q{};
+        catenae::sources<16>          src{&clock, &cst, {&qs}, 0u};
+        const std::vector<float>      in(k_frames, 1.0f);
+        std::vector<float>            out(k_frames);
+        std::atomic<std::uint32_t>    began{0u}; // the tick the buffer being played began at
+        std::atomic<bool>             go{false};
+        std::atomic<bool>             finished{false};
+        std::atomic<bool>             stop{false}; // the audio side gave up: a failure, not a hang
+        std::uint32_t                 refused = 0; // the producer's own, read after it has joined
+        std::thread                   producer([&] {
+            while (!go.load()) {
+            }
+            std::uint32_t x       = 2463534242u;
+            std::uint32_t reading = 0u;
+            for (std::uint32_t i = 1; i <= k_items; ++i) {
+                for (;;) {
+                    x ^= x << 13u;
+                    x ^= x >> 17u;
+                    x ^= x << 5u;
+                    // A counter that never falls: the buffer's start where that is ahead of the
+                    // last reading (as a signed distance, so the counter may wrap), and up to
+                    // seven ticks on.
+                    const std::uint32_t start = began.load();
+                    reading = (static_cast<std::int32_t>(start - reading) > 0 ? start : reading) + (x % 8u);
+                    const std::uint32_t stamp = clock.stamp(cst, reading);
+                    if (q.push(qs, stamped{packet{{0x40B00700u, i, stamp, reading}}, stamp})) {
+                        break;
+                    }
+                    if (stop.load()) {
+                        return;
+                    }
+                    ++refused;
+                    if (i > k_free) {
+                        std::this_thread::yield();
+                    }
+                }
+            }
+            finished.store(true);
+        });
+        heard                         h{};
+        const auto                    deadline = std::chrono::steady_clock::now() + std::chrono::seconds(120);
+        go.store(true);
+        while (!finished.load() || q.front(qs) != nullptr) {
+            const std::uint32_t ticks = h.call * k_ticks;
+            began.store(ticks);
+            const std::size_t written = catenae::play(chain, m, in, out, src, ticks, hearing{&h});
+            ++h.call;
+            if (written != k_frames || ((h.call % 65536u) == 0u && std::chrono::steady_clock::now() > deadline)) {
+                stop.store(true); // an item no call finds due would keep both threads here
+                break;
+            }
+            if (h.last >= k_free && (h.call % 64u) == 0u && q.front(qs) == nullptr) {
+                std::this_thread::yield(); // on one core the producer runs now, not a time slice later
+            }
+        }
+        producer.join();
+        ASSERT_FALSE(stop.load()) << "a call wrote other than its frames, or the items were not all handled in time";
+        EXPECT_EQ(h.handled, k_items);
+        EXPECT_EQ(h.skipped, 0u);
+        EXPECT_EQ(q.dropped(qs), refused);
+        EXPECT_EQ(h.early, 0u);
+        EXPECT_EQ(h.after, src.late);
+        RecordProperty("calls", static_cast<int>(h.call));
+        RecordProperty("late", static_cast<int>(src.late));
+        RecordProperty("cut", static_cast<int>(h.cut));
+        RecordProperty("refused", static_cast<int>(refused));
+    }
+#endif
 
 } // namespace

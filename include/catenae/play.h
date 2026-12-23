@@ -11,27 +11,31 @@
 /// writes a control's values from its frame on. The handler does not touch the queues. At one
 /// frame the lower queue's packet comes first, each queue's own order kept; a packet whose frame
 /// has passed is applied where the call stands and counted late; one due at the call's length is
-/// the next call's. The whole call is checked once at its entry by the chain's own codes, before
-/// any piece runs, and a call longer than the clock's latency is refused. A packet lands on its
-/// frame exactly in a stage with only frame-synchronous stages of ratio 1 ahead of it, and on
-/// frame f R behind stages whose rate R ahead of it is an integer, the chain's input group 1. A
-/// chain whose input group is above 1 cannot be cut at any frame and does not compile. Any queue
-/// whose item has a `stamp` and a `what` is played the same way, the handler given its `what`.
+/// the next call's. The whole call is checked once at its entry, a call of no frames too, before
+/// the buffer is published, before any piece runs and before any item is handled or taken: the
+/// chain's own entry's checks, made by its `check_call`, which at the audit level are also those
+/// of its state, its backings and its buffers' overlaps; then a call longer than the clock's
+/// latency is refused. The pieces run by the chain's `run_call`, which trusts that check for the
+/// caller's buffers. A packet lands on its frame exactly in a stage with only frame-synchronous
+/// stages of ratio 1 ahead of it, and on frame f R behind stages whose rate R ahead of it is an
+/// integer, the chain's input group 1. A chain whose input group is above 1 cannot be cut at any
+/// frame and does not compile. Any queue whose item has a `stamp`, a `std::uint32_t` as the frame
+/// clock gives one, and a `what` is played the same way, the handler given its `what`.
 ///
 /// | Contract |                                                                                       |
 /// |----------|---------------------------------------------------------------------------------------|
 /// | Takes    | what the chain's `process` takes: views, containers, channels, controls and a key      |
 /// | Returns  | what `process` returns: nothing for a fixed extent through a frame-synchronous chain   |
-/// | Checks   | at its entry, the chain's codes, and `call_above_latency` (13) past the clock's latency |
+/// | Checks   | once, at its entry: the chain's `check_call`, then `call_above_latency` (13)           |
 /// | Due      | a stamp plus the latency at or before the call's last frame; its frame within the call |
-/// | Late     | a frame passed: applied where the call stands, counted in `sources::late`             |
+/// | Late     | a frame passed, by a late push too: applied where the call stands, counted in `late`  |
 /// | Order    | by frame; at one frame the lower queue first; each queue's order kept                  |
-/// | Refuses  | a chain whose `input_group` is above 1, at compile time                               |
+/// | Refuses  | a chain whose `input_group` is above 1; a stamp that is no `std::uint32_t`            |
 /// | Thread   | the audio thread: the consumer of every queue and the clock's writer                  |
 /// | Limits   | exact behind stages of ratio 1, at f R behind an integer rate R; a stamp's own error   |
 ///
-/// Its requirements, @reqref{CAT-PLAY-001} to @reqref{CAT-PLAY-008}, are in
-/// `requirements/play.sdoc`, its limit @reqref{CAT-PLAY-008}.
+/// Its requirements, @reqref{CAT-PLAY-001} to @reqref{CAT-PLAY-009}, are in
+/// `requirements/play.sdoc`, its limits @reqref{CAT-PLAY-008} and @reqref{CAT-PLAY-009}.
 //
 // Copyright 2026 Timothy Place
 
@@ -58,7 +62,7 @@ CATENAE_BEGIN_NAMESPACE
 
 /// The consumer's side of what a call drains: the frame clock, its state, each queue's state,
 /// and the count of items applied after their frame. Each queue is a `queue<T, Capacity>` whose
-/// item has a `stamp` and a `what`.
+/// item has a `stamp`, a `std::uint32_t`, and a `what`.
 template <typename... Queues>
 struct sources_of {
     const frame_clock*                     clock;       ///< the frame clock
@@ -95,6 +99,15 @@ namespace detail {
     struct play_extent<span<V, E>> : std::bool_constant<E != dynamic_extent> {
         static constexpr std::size_t k_values = E;
     };
+
+    /// Whether a queue's item is timed as the frame clock stamps one: its `stamp` a
+    /// `std::uint32_t`, which wraps where the clock's frames do.
+    template <typename Queue, typename = void>
+    struct play_stamped : std::false_type {};
+
+    template <typename Queue>
+    struct play_stamped<Queue, std::void_t<decltype(std::declval<typename Queue::value_type&>().stamp)>>
+    : std::is_same<decltype(std::declval<typename Queue::value_type&>().stamp), std::uint32_t> {};
 
     /// A caller's input as the chain's input view, of dynamic extent: what converts to one, or a
     /// planar chain's channels in the caller's own containers.
@@ -155,6 +168,15 @@ namespace detail {
     void play_earliest(sources_of<Queues...>& src, std::uint32_t first, std::uint32_t latency, std::size_t frames,
                        std::size_t done, std::size_t& which, std::size_t& at, bool& late,
                        std::index_sequence<Is...>) noexcept {
+        // With no queue the fold names nothing, so each parameter is named here.
+        static_cast<void>(src);
+        static_cast<void>(first);
+        static_cast<void>(latency);
+        static_cast<void>(frames);
+        static_cast<void>(done);
+        static_cast<void>(which);
+        static_cast<void>(at);
+        static_cast<void>(late);
         (play_scan<Is>(src, first, latency, frames, done, which, at, late), ...);
     }
 
@@ -202,23 +224,19 @@ namespace detail {
         return call_facts<dynamic_extent, typename Chain::controls, C>::template k_width<C>;
     }
 
-    /// The call checked once at its entry, as the chain's entry checks it, then split at each
-    /// item due in it.
+    /// The call checked once at its entry by the chain's own entry's checks, before the buffer is
+    /// published and before any item is handled, then split at each item due in it. The pieces
+    /// run by the chain's `run_call`: each is whole frames, its controls and key cut to its
+    /// length, and a chain of input group 1 writes a count of frames that is its type's, so the
+    /// whole call's room is the pieces' whatever a handler did between them.
     template <typename Chain, typename... Queues, typename Handle, typename... Cs>
     std::size_t play_split(const Chain& chain, typename Chain::state& st, typename Chain::workspace& ws,
                            typename Chain::input_port::input_view in, typename Chain::output_port::output_view out,
                            sources_of<Queues...>& src, std::uint32_t ticks, Handle& handle, const Cs&... cs) noexcept {
         using in_v  = views<typename Chain::input_port>;
         using out_v = views<typename Chain::output_port>;
-        check_always(in_v::whole(in), check::input_not_whole_frames);
-        const std::size_t frames = in_v::frames(in);
-        (check_always(cs.values().size() == frames * play_width<Chain, Cs>(),
-                      is_key_view<Cs>::value ? check::key_length : check::control_length),
-         ...);
-        check_always(out_v::frames(out) >= chain.outputs_for(st, frames), check::output_too_small);
-        (check_audit(out_v::apart(out, cs.values().data(), cs.values().size() * sizeof(cs.values()[0])),
-                     check::buffers_overlap),
-         ...);
+        chain.check_call(st, in, out, cs...);
+        const std::size_t   frames  = in_v::frames(in);
         const frame_clock&  clock   = *src.clock;
         const std::uint32_t latency = clock.latency_frames();
         check_always(frames <= latency, check::call_above_latency);
@@ -233,9 +251,9 @@ namespace detail {
             play_earliest(src, first, latency, frames, done, which, at, late, std::index_sequence_for<Queues...>{});
             if (at > done) {
                 const std::size_t n = at - done;
-                written += chain.process(st, ws, in_v::slice(in, done, n),
-                                         out_v::slice(out, written, out_v::frames(out) - written),
-                                         play_piece<play_width<Chain, Cs>()>(cs, done, n)...);
+                written += chain.run_call(st, ws, in_v::slice(in, done, n),
+                                          out_v::slice(out, written, out_v::frames(out) - written),
+                                          play_piece<play_width<Chain, Cs>()>(cs, done, n)...);
                 done = at;
             }
             if (which == n_queues) {
@@ -267,10 +285,13 @@ auto play(const Chain& chain, typename Chain::state& st, typename Chain::workspa
     static_assert(Chain::input_group == 1,
                   "catenae: play cuts a call at an item's frame, so its chain takes any count of frames: a chain "
                   "whose input_group is above 1 cannot be played; give it its items at a buffer's start");
+    constexpr bool stamps = (detail::play_stamped<Queues>::value && ...);
+    static_assert(stamps, "catenae: play times an item by its stamp, a frame of the frame clock's: each queue's "
+                          "item has a member stamp that is a std::uint32_t");
     constexpr bool        fixed = detail::play_extent<in_t>::value && detail::play_extent<out_t>::value;
     constexpr std::size_t frames_in =
         fixed ? detail::play_extent<in_t>::k_values / in_port::values_per_frame : dynamic_extent;
-    if constexpr (Chain::input_group != 1) {
+    if constexpr (Chain::input_group != 1 || !stamps) {
         static_cast<void>(chain);
         static_cast<void>(st);
         static_cast<void>(ws);

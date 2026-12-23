@@ -1067,7 +1067,11 @@ namespace {
         }
 
         catenae_c_status push(std::uint32_t word, std::uint32_t ticks) {
-            const std::array<std::uint32_t, 4> words{word, 0u, 0u, 0u};
+            return push_words(std::array<std::uint32_t, 4>{word, 0u, 0u, 0u}, ticks);
+        }
+
+        /// A packet pushed by its four words.
+        catenae_c_status push_words(const std::array<std::uint32_t, 4>& words, std::uint32_t ticks) {
             return catenae_c_midi_voice_push(c(), csize(), s(), ssize(), words.data(), ticks);
         }
 
@@ -1098,18 +1102,23 @@ namespace {
     /// word.
     using heard_packet = std::tuple<std::uint32_t, std::size_t, std::uint32_t>;
 
+    /// A packet's four words.
+    using packet_words = std::array<std::uint32_t, 4>;
+
     /// What a row's handler keeps: the row, whose level a note sets and whose late count it reads
-    /// as it runs, the call under way, and each packet it was handed.
+    /// as it runs, the call under way, and each packet it was handed, with its four words beside.
     struct voice_ear {
         played_voice*              row  = nullptr;
         std::uint32_t              call = 0;
         std::vector<heard_packet>  heard;
         std::vector<std::uint32_t> late_inside; ///< the row's late count, read at each packet
+        std::vector<packet_words>  words;       ///< each packet's four words, in `heard`'s order
     };
 
     void ear_handler(void* user, const std::uint32_t words[4], std::size_t frame) {
         auto* ear = static_cast<voice_ear*>(user);
         ear->heard.emplace_back(ear->call, frame, words[0]);
+        ear->words.push_back(packet_words{words[0], words[1], words[2], words[3]});
         ear->late_inside.push_back(ear->row->late());
         float level = 0.0f;
         if (level_of(words[0], words[1], level)) {
@@ -1155,7 +1164,7 @@ namespace {
     TEST(capi, APlayedEntryCountsWhatItDropsAndWhatItAppliesLate) {
         const flushing_as_built flushing;
         played_voice            row;
-        voice_ear               ear{&row, 0, {}, {}};
+        voice_ear               ear{&row, 0, {}, {}, {}};
         // A counter of one tick a frame, so a reading is a frame; calls of 64 frames, the latency.
         ASSERT_EQ(row.init(1, 1, 64), CATENAE_C_OK);
         EXPECT_EQ(row.dropped(), 0u);
@@ -1212,13 +1221,16 @@ namespace {
 
     // What `_push` queues: a MIDI 1.0 channel voice message translated, a packet of another type as
     // it is, and nothing, with a status of 0, for what the translation holds (a bank select) and
-    // for a type 2 packet that is no channel voice message, whose status is below Note Off's.
+    // for a type 2 packet that is no channel voice message, whose status is below Note Off's. A
+    // packet is its four words: `_push` queues each and the handler is handed each, which a packet
+    // of 128 bits and one of type 4 show, their four words all different. The Note On's four
+    // words are the translation's, and M2-104-UM's by hand.
     //
     // @relation(CAT-CAPI-011, scope=function)
     TEST(capi, APlayedEntryQueuesNothingForAPacketThatIsNoMessage) {
         const flushing_as_built flushing;
         played_voice            row;
-        voice_ear               ear{&row, 0, {}, {}};
+        voice_ear               ear{&row, 0, {}, {}, {}};
         ASSERT_EQ(row.init(1, 1, 64), CATENAE_C_OK);
         EXPECT_EQ(row.push(0x20103C64u, 0), CATENAE_C_OK); // type 2, a status of 1: no message
         EXPECT_EQ(row.push(0x20703C64u, 0), CATENAE_C_OK); // a status of 7
@@ -1228,14 +1240,30 @@ namespace {
         ASSERT_EQ(silent_call(row, ear, 64, 64), CATENAE_C_OK);
         EXPECT_TRUE(ear.heard.empty());
         EXPECT_EQ(row.dropped(), 0u);
-        EXPECT_EQ(row.push(0x10F80000u, 128), CATENAE_C_OK); // type 1, a timing clock: as it is
-        EXPECT_EQ(row.push(0x40903E00u, 128), CATENAE_C_OK); // type 4 already: as it is
-        EXPECT_EQ(row.push(0x20903C64u, 128), CATENAE_C_OK); // type 2, a Note On: translated
+        const packet_words data{0x50010203u, 0x04050607u, 0x08090A0Bu, 0x0C0D0E0Fu};   // type 5, 128 bits
+        const packet_words voiced{0x40913E00u, 0xC0000000u, 0x11111111u, 0x22222222u}; // type 4 already
+        EXPECT_EQ(row.push(0x10F80000u, 128), CATENAE_C_OK);  // type 1, a timing clock: as it is
+        EXPECT_EQ(row.push_words(data, 128), CATENAE_C_OK);   // its four words as they are
+        EXPECT_EQ(row.push_words(voiced, 128), CATENAE_C_OK); // and these
+        EXPECT_EQ(row.push(0x20903C64u, 128), CATENAE_C_OK);  // type 2, a Note On: translated
         ASSERT_EQ(silent_call(row, ear, 64, 128), CATENAE_C_OK);
         ASSERT_EQ(silent_call(row, ear, 64, 192), CATENAE_C_OK);
-        const std::vector<heard_packet> want{heard_packet(3u, 0u, 0x10F80000u), heard_packet(3u, 0u, 0x40903E00u),
+        const std::vector<heard_packet> want{heard_packet(3u, 0u, 0x10F80000u), heard_packet(3u, 0u, data[0]),
+                                             heard_packet(3u, 0u, voiced[0]),
                                              heard_packet(3u, 0u, translated_note(0x20903C64u))};
         EXPECT_EQ(ear.heard, want);
+        // The Note On of velocity 100 by hand (M2-104-UM, D.3.1): type 4 with the group, status,
+        // channel and note kept, then the velocity in 16 bits over an attribute of 0. Seven bits
+        // are scaled to 16 as M2-115-U scales them: 100 << 9 is 0xC800, and a value above the
+        // centre has its low six bits, 36, repeated below, 36 << 3 and then 36 >> 3, so the
+        // velocity is 0xC800 | 0x0120 | 0x0004. The library's translation gives the same words.
+        const packet_words        note_on{0x40903C00u, 0xC9240000u, 0u, 0u};
+        catenae::translator_state fresh{};
+        catenae::packet           translated{};
+        ASSERT_TRUE(catenae::translator{}.translate(fresh, catenae::packet{{0x20903C64u, 0u, 0u, 0u}}, translated));
+        EXPECT_EQ(translated.words, note_on);
+        const std::vector<packet_words> whole{packet_words{0x10F80000u, 0u, 0u, 0u}, data, voiced, note_on};
+        EXPECT_EQ(ear.words, whole);
         EXPECT_EQ(row.late(), 0u);
     }
 
@@ -1312,7 +1340,7 @@ namespace {
     /// whose outputs were not the same bits.
     struct voice_pair {
         played_voice row;
-        voice_ear    ear{&row, 0, {}, {}};
+        voice_ear    ear{&row, 0, {}, {}, {}};
         voice_twin   twin;
         long         first_difference = -1;
         bool         sounded          = false;
@@ -1412,7 +1440,7 @@ namespace {
         EXPECT_EQ(v.row.dropped(), 0u);
         {
             // The new clock's latency: a call of 64 frames is above it.
-            voice_ear none{&v.row, 0, {}, {}};
+            voice_ear none{&v.row, 0, {}, {}, {}};
             EXPECT_EQ(silent_call(v.row, none, 64, 0), CATENAE_C_CALL_ABOVE_LATENCY);
             EXPECT_TRUE(none.heard.empty());
         }
@@ -1440,7 +1468,7 @@ namespace {
     TEST(capi, APlayedEntrysWrongStorageAndBuffersAreEachAStatus) {
         const flushing_as_built flushing;
         played_voice            row;
-        voice_ear               ear{&row, 0, {}, {}};
+        voice_ear               ear{&row, 0, {}, {}, {}};
         const auto&             l = row.m.l;
         void* const             c = row.c();
         void* const             s = row.s();
@@ -1531,6 +1559,15 @@ namespace {
         EXPECT_EQ(call(odd_w.get(), wn, x, 128, y, 128, &written, &ear_handler, f, 64, q, 64), CATENAE_C_MISALIGNED);
         EXPECT_EQ(call(nullptr, wn, x, 128, y, 128, &written, &ear_handler, f, 64, q, 64), CATENAE_C_NULL);
         EXPECT_EQ(call(w, wn - 1, nullptr, 127, y, 128, &written, &ear_handler, f, 64, q, 64), CATENAE_C_WRONG_SIZE);
+        // A wrong configuration or state is named before a wrong workspace, whichever fault each has.
+        const auto stored = [&](const void* cp, std::size_t cn, void* sp, std::size_t sn, void* wp, std::size_t wsize) {
+            return catenae_c_midi_voice_process(cp, cn, sp, sn, wp, wsize, x, 128, y, 128, &written, 0, &ear_handler,
+                                                &ear, f, 64, q, 64);
+        };
+        EXPECT_EQ(stored(nullptr, l.configuration_size, s, l.state_size, w, wn - 1), CATENAE_C_NULL);
+        EXPECT_EQ(stored(c, l.configuration_size - 1, s, l.state_size, nullptr, wn), CATENAE_C_WRONG_SIZE);
+        EXPECT_EQ(stored(c, l.configuration_size, s, l.state_size - 1, nullptr, wn), CATENAE_C_WRONG_SIZE);
+        EXPECT_EQ(stored(c, l.configuration_size, nullptr, l.state_size, w, wn - 1), CATENAE_C_NULL);
         // A null buffer with values, a null count and a null handler, before the frames are counted.
         EXPECT_EQ(call(w, wn, nullptr, 127, y, 128, &written, &ear_handler, f, 64, q, 64), CATENAE_C_NULL);
         EXPECT_EQ(call(w, wn, x, 127, nullptr, 128, &written, &ear_handler, f, 64, q, 64), CATENAE_C_NULL);

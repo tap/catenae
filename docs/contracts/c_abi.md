@@ -126,10 +126,13 @@ does not.
 - **A wrong size or pointer is a status, and at the boundary level never the handler**, since
   a notebook kernel must survive it (@reqref{CAT-CAPI-005}). A library built at the audit level
   makes its own audit checks behind the statuses, for every kind of row, and a call that fails
-  one reaches the check handler: a control or a key that lies over the call's output, a backing
-  over the call's buffers, a state that was never initialised, a configuration whose backing's
-  size changed since `_init`. No status names these: a C caller keeps its buffers apart and its
-  state initialised. The statuses are these (@reqref{CAT-CAPI-001}).
+  one reaches the check handler. Among them: a control or a key that lies over the call's
+  output; a backing that lies over the call's buffers or, at `_init`, over the row's state; a
+  state that was never initialised; a configuration whose backing's size changed since `_init`;
+  and a call of a row that holds a recursive stage on a thread whose flush-to-zero is not the
+  build's (`catenae_c_set_flush_to_zero`). No status names these: a C caller keeps its buffers
+  and its backings apart, its state initialised and each thread's flush-to-zero as the build
+  states it. The statuses are these (@reqref{CAT-CAPI-001}).
 
 | Status | Value | Meaning |
 |---|--:|---|

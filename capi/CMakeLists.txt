@@ -72,4 +72,19 @@ if(NOT CMAKE_CROSSCOMPILING AND CATENAE_BUILD_TESTS)
                          "${PROJECT_SOURCE_DIR}/tests/capi/exports_check.cmake")
         set_tests_properties(capi.TheSharedTargetExportsTheManifest PROPERTIES LABELS capi)
     endif()
+    # The notebooks' bridge over the shared target, where it plays a chain from a MIDI queue: what it
+    # refuses before the C call, and what a handler raises. It runs where a Python with numpy is
+    # found and the target is not built with a sanitizer, whose runtime a Python does not load first.
+    find_package(Python3 COMPONENTS Interpreter)
+    if(Python3_FOUND AND NOT CMAKE_CXX_FLAGS MATCHES "-fsanitize" AND NOT CATENAE_REALTIME_SANITIZER)
+        execute_process(COMMAND ${Python3_EXECUTABLE} -c "import numpy" RESULT_VARIABLE _capi_numpy
+                        OUTPUT_QUIET ERROR_QUIET)
+        if(_capi_numpy EQUAL 0)
+            add_test(NAME capi.TheBridgePlaysAChainFromAMidiQueue
+                     COMMAND ${Python3_EXECUTABLE} "${PROJECT_SOURCE_DIR}/tests/capi/bridge.py"
+                             "${PROJECT_SOURCE_DIR}" $<TARGET_FILE:catenae_c>)
+            set_tests_properties(capi.TheBridgePlaysAChainFromAMidiQueue
+                                 PROPERTIES PASS_REGULAR_EXPRESSION "CATENAE_PY ok=1" LABELS capi)
+        endif()
+    endif()
 endif()

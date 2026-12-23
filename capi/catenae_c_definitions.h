@@ -29,7 +29,11 @@
 // on that stage's part of the state.
 //
 // then expands its section with the CATENAE_C_DEFINE_ macros below. Each check is a status, and
-// the library's own checks then hold, so its handler is never reached from C.
+// the library's boundary checks then hold, so at the boundary level its handler is never reached
+// from C. At the audit level the library's own audit checks are made behind them, for every kind
+// of row, and a call that fails one reaches the handler: a control or a key over the call's
+// output, a backing over the call's buffers, a state never initialised, a backing's size that its
+// configuration changed since its init. No status names them: a C caller keeps them.
 
 #ifndef CATENAE_CAPI_CATENAE_C_DEFINITIONS_H
 #define CATENAE_CAPI_CATENAE_C_DEFINITIONS_H
@@ -689,8 +693,10 @@ namespace catenae_c_detail {
         return r;
     }
 
-    /// Reset: the chain's state, the queue emptied, and the frame clock made from its spec, or the
-    /// spec's from_spec() status.
+    /// Reset: the chain's state, the queue emptied and its dropped count 0, the parser and the
+    /// translation at rest, the late count 0, and the frame clock made from its spec, no buffer yet
+    /// published. A spec from_spec() refuses is its status, returned before anything is reset: the
+    /// row is as it was.
     template <typename E, std::size_t Capacity>
     catenae_c_status played_init(const void* configuration_p, std::size_t configuration_size, void* state_p,
                                  std::size_t state_size, std::uint32_t ticks_numerator, std::uint32_t ticks_denominator,
@@ -737,8 +743,13 @@ namespace catenae_c_detail {
         return r;
     }
 
-    /// `play`: process's checks, then each control's, then a call longer than the clock's latency
-    /// refused, then the entry's call with the handler.
+    /// `play`: process's checks, a null handler with the null buffers, then each control's, the
+    /// output's room, and last a call longer than the clock's latency refused; then the entry's call
+    /// with the handler. A state never initialised has a latency of 0, so any call with frames is
+    /// refused there, which is all that is promised of one. The controls are passed on as the
+    /// caller's own pointers, so what the handler writes from its frame on is what the chain reads.
+    /// The late count moves after the call: read inside the handler, it does not yet count the
+    /// call's own.
     template <typename E, std::size_t Capacity, typename... Controls>
     catenae_c_status played_process(const void* configuration_p, std::size_t configuration_size, void* state_p,
                                     std::size_t state_size, void* workspace_p, std::size_t workspace_size,
@@ -792,7 +803,9 @@ namespace catenae_c_detail {
     }
 
     /// One packet translated where it is MIDI 1.0's channel voice, stamped at `ticks` and pushed; a
-    /// packet the queue has no room for is dropped and counted.
+    /// packet the queue has no room for is dropped and counted. The row's one translation holds one
+    /// group's state, so its MIDI 1.0 packets are of one group; what the translation holds or does
+    /// not pass (a type 2 packet that is no channel voice message) is queued nowhere.
     template <std::size_t Capacity, typename S>
     void stamp_and_push(S& st, const catenae::packet& p, std::uint32_t ticks) noexcept {
         const catenae::frame_clock clock{st.clock};
@@ -843,7 +856,8 @@ namespace catenae_c_detail {
         return CATENAE_C_OK;
     }
 
-    /// The queue's count of packets dropped, or of packets applied late.
+    /// The queue's count of packets dropped, which either thread may read, or of packets applied
+    /// late, a plain word the audio thread writes and reads.
     template <typename E, std::size_t Capacity, bool Late>
     catenae_c_status played_count(void* state_p, std::size_t state_size, std::uint32_t* count) noexcept {
         played_state_of<E, Capacity>* st = nullptr;

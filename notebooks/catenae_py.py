@@ -15,9 +15,10 @@ was misused raises CatenaeError, and a design's refusal comes back by name.
     y = swept.process(x, block=64, cutoff=c)
     ringed = lib.chain("modulated")      # a chain whose stage takes a key: frames x its values
     y = ringed.process(x, block=64, key=k)
-    voice = lib.play("midi_voice", 1000, 1, 64)  # a chain played from a MIDI queue
+    voice = lib.play("midi_voice", 1000, 1, 64)  # a chain played from a MIDI queue, by play() alone
     voice.feed(b"\x90\x45\x70", ticks)  # the producer's bytes, stamped at a counter's reading
-    y = voice.call_once(x, ticks, handle, frequency=f, cutoff=c)  # handle(words, frame) at each packet
+    y = voice.call_once(x, ticks, handle, frequency=f, cutoff=c)  # handle(words, frame) at each packet;
+                                         # what handle raises is raised here, after the call
     entry.send("clear")                  # an event, between calls, of an entry that has one
 
 CATENAE_C_LIBRARY names another build of the shared target. A library of another tree whose
@@ -27,6 +28,7 @@ prefix, load(path, prefix="outside_c_"), and bound the same way.
 from __future__ import annotations
 
 import ctypes
+import operator
 import os
 import pathlib
 import platform
@@ -242,12 +244,19 @@ class Library:
         return f
 
     def chain(self, name: str) -> "Chain":
+        if name in self.played:
+            raise TypeError(
+                f"{name} is a chain played from a MIDI queue, which takes a frame clock's spec: "
+                f"use lib.play({name!r}, ticks_numerator, ticks_denominator, latency_frames)"
+            )
         return Chain(self, name)
 
     def junction(self, name: str) -> "Junction":
         return Junction(self, name)
 
     def play(self, name: str, ticks_numerator: int, ticks_denominator: int, latency_frames: int) -> "Played":
+        if name not in self.played:
+            raise TypeError(f"{name} is not a chain played from a MIDI queue: use lib.chain({name!r})")
         return Played(self, name, ticks_numerator, ticks_denominator, latency_frames)
 
     def __repr__(self) -> str:
@@ -437,13 +446,32 @@ class Chain(_Entry):
 _HANDLER = ctypes.CFUNCTYPE(None, ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t)
 
 
+def _word(what: str, value) -> int:
+    """`value` as a 32-bit unsigned word, or the reason it is not one: ctypes would keep its low
+    32 bits and say nothing."""
+    try:
+        word = operator.index(value)
+    except TypeError:
+        raise TypeError(f"{what} is {value!r}, not an integer") from None
+    if not 0 <= word <= 0xFFFFFFFF:
+        raise ValueError(f"{what} is {word}, outside a 32-bit unsigned word (0 to 4294967295)")
+    return word
+
+
 class Played(Chain):
     """A chain played from a MIDI queue: a producer feeds bytes or pushes packets, each stamped at a
     counter's reading, and each call of process runs the chain up to each due packet's frame and
-    calls the handler there, which may set the configuration's parameters for what follows."""
+    calls the handler there, which may set the configuration's parameters for what follows.
+
+    A counter's reading is its 32 bits, which wrap as the counter does: a reading below 0 or past
+    them is refused, not wrapped here."""
 
     def __init__(self, lib: Library, name: str, ticks_numerator: int, ticks_denominator: int, latency_frames: int):
-        self.clock = (ticks_numerator, ticks_denominator, latency_frames)
+        self.clock = (
+            _word(f"{name}: the clock's ticks_numerator", ticks_numerator),
+            _word(f"{name}: the clock's ticks_denominator", ticks_denominator),
+            _word(f"{name}: the clock's latency_frames", latency_frames),
+        )
         self.capacity = lib.played[name]
         super().__init__(lib, name)
 
@@ -456,12 +484,14 @@ class Played(Chain):
     def feed(self, data: bytes, ticks: int) -> None:
         """MIDI 1.0's bytes, parsed and translated, each packet stamped at `ticks` and pushed."""
         held = np.frombuffer(bytes(data), dtype=np.uint8)
-        self._check("feed", self.call("feed", *self._cs(), _pointer(held), ctypes.c_size_t(held.size), ctypes.c_uint32(ticks)))
+        reading = ctypes.c_uint32(_word(f"{self.name}: the counter's reading", ticks))
+        self._check("feed", self.call("feed", *self._cs(), _pointer(held), ctypes.c_size_t(held.size), reading))
 
     def push(self, words, ticks: int) -> None:
         """A packet of four words, translated where it is MIDI 1.0's, stamped at `ticks` and pushed."""
-        held = (ctypes.c_uint32 * 4)(*words)
-        self._check("push", self.call("push", *self._cs(), held, ctypes.c_uint32(ticks)))
+        held = (ctypes.c_uint32 * 4)(*(_word(f"{self.name}: a packet's word", w) for w in words))
+        reading = ctypes.c_uint32(_word(f"{self.name}: the counter's reading", ticks))
+        self._check("push", self.call("push", *self._cs(), held, reading))
 
     def _count(self, which: str) -> int:
         n = ctypes.c_uint32()
@@ -476,15 +506,33 @@ class Played(Chain):
         """The packets applied after their frame had passed."""
         return self._count("late")
 
-    def call_once(self, frames: np.ndarray, ticks: int = 0, handle=None, **controls) -> np.ndarray:
-        """One call of process at the counter's reading `ticks`: `handle(words, frame)` at each
-        packet due, then the controls as a chain's."""
+    def call_once(self, frames: np.ndarray, ticks: int, handle=None, **controls) -> np.ndarray:
+        """One call of process at the counter's reading `ticks`, which every call names:
+        `handle(words, frame)` at each packet due, then the controls as a chain's. An exception
+        `handle` raises does not cross the C call: the first is kept, the call's later packets
+        are not handed to `handle`, and it is raised here when the call has returned."""
+        reading = ctypes.c_uint32(_word(f"{self.name}: the counter's reading", ticks))
+        raised = []
+
         def called(_user, words, frame):
-            if handle is not None:
-                handle(tuple(words[i] for i in range(4)), frame)
+            if handle is not None and not raised:
+                try:
+                    handle(tuple(words[i] for i in range(4)), frame)
+                except BaseException as error:  # kept, and raised below, a KeyboardInterrupt too
+                    raised.append(error)
 
         handler = _HANDLER(called)
-        return self._process(frames, [ctypes.c_uint32(ticks), handler, ctypes.c_void_p(None)], **controls)
+        out = self._process(frames, [reading, handler, ctypes.c_void_p(None)], **controls)
+        if raised:
+            raise raised[0]
+        return out
+
+    def process(self, frames, block: int | None = None, **controls) -> np.ndarray:
+        """Refused: a played chain is called a buffer at a time, each with its counter's reading."""
+        raise TypeError(
+            f"{self.name} is played from a MIDI queue, each call at its counter's reading: "
+            "use call_once(frames, ticks, handle, ...)"
+        )
 
 
 class Junction(_Entry):

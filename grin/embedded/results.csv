@@ -1,0 +1,113 @@
+cpu,target,audit,work,model,build,text,alloc,writable,undefined,helpers,success_hooks,success_stack,short_hooks,short_stack
+cortex_m0,thumb-freestanding-eabi,0,direct,cortex_m0,zig-0.13.0-Os,60,88,0,0,,81,16,13,16
+cortex_m0,thumb-freestanding-eabi,0,cursor,cortex_m0,zig-0.13.0-Os,64,92,0,0,,82,16,8,16
+cortex_m0,thumb-freestanding-eabi,0,prepared,cortex_m0,zig-0.13.0-Os,60,88,0,0,,81,16,13,16
+cortex_m0,thumb-freestanding-eabi,0,packet,cortex_m0,zig-0.13.0-Os,1154,1170,0,0,,400,248,263,240
+cortex_m0,thumb-freestanding-eabi,0,bundle,cortex_m0,zig-0.13.0-Os,1832,1856,0,0,__aeabi_memclr __aeabi_memclr4 __aeabi_memclr8 memset,1449,540,315,360
+cortex_m0,thumb-freestanding-eabi,0,slip,cortex_m0,zig-0.13.0-Os,738,754,0,0,__aeabi_memclr __aeabi_memclr4 memset,616,216,595,216
+cortex_m0,thumb-freestanding-eabi,0,spi,cortex_m0,zig-0.13.0-Os,142,158,0,0,,64,56,64,56
+cortex_m0,thumb-freestanding-eabi,1,direct,cortex_m0,zig-0.13.0-Os,60,88,0,0,,81,16,13,16
+cortex_m0,thumb-freestanding-eabi,1,cursor,cortex_m0,zig-0.13.0-Os,64,92,0,0,,82,16,8,16
+cortex_m0,thumb-freestanding-eabi,1,prepared,cortex_m0,zig-0.13.0-Os,60,88,0,0,,81,16,13,16
+cortex_m0,thumb-freestanding-eabi,1,packet,cortex_m0,zig-0.13.0-Os,1154,1170,0,0,,400,248,263,240
+cortex_m0,thumb-freestanding-eabi,1,bundle,cortex_m0,zig-0.13.0-Os,1832,1856,0,0,__aeabi_memclr __aeabi_memclr4 __aeabi_memclr8 memset,1449,540,315,360
+cortex_m0,thumb-freestanding-eabi,1,slip,cortex_m0,zig-0.13.0-Os,738,754,0,0,__aeabi_memclr __aeabi_memclr4 memset,616,216,595,216
+cortex_m0,thumb-freestanding-eabi,1,spi,cortex_m0,zig-0.13.0-Os,142,158,0,0,,64,56,64,56
+cortex_m0plus,thumb-freestanding-eabi,0,direct,cortex_m0,zig-0.13.0-Os,60,88,0,0,,81,16,13,16
+cortex_m0plus,thumb-freestanding-eabi,0,cursor,cortex_m0,zig-0.13.0-Os,64,92,0,0,,82,16,8,16
+cortex_m0plus,thumb-freestanding-eabi,0,prepared,cortex_m0,zig-0.13.0-Os,60,88,0,0,,81,16,13,16
+cortex_m0plus,thumb-freestanding-eabi,0,packet,cortex_m0,zig-0.13.0-Os,1154,1170,0,0,,400,248,263,240
+cortex_m0plus,thumb-freestanding-eabi,0,bundle,cortex_m0,zig-0.13.0-Os,1832,1856,0,0,__aeabi_memclr __aeabi_memclr4 __aeabi_memclr8 memset,1449,540,315,360
+cortex_m0plus,thumb-freestanding-eabi,0,slip,cortex_m0,zig-0.13.0-Os,738,754,0,0,__aeabi_memclr __aeabi_memclr4 memset,616,216,595,216
+cortex_m0plus,thumb-freestanding-eabi,0,spi,cortex_m0,zig-0.13.0-Os,142,158,0,0,,64,56,64,56
+cortex_m0plus,thumb-freestanding-eabi,1,direct,cortex_m0,zig-0.13.0-Os,60,88,0,0,,81,16,13,16
+cortex_m0plus,thumb-freestanding-eabi,1,cursor,cortex_m0,zig-0.13.0-Os,64,92,0,0,,82,16,8,16
+cortex_m0plus,thumb-freestanding-eabi,1,prepared,cortex_m0,zig-0.13.0-Os,60,88,0,0,,81,16,13,16
+cortex_m0plus,thumb-freestanding-eabi,1,packet,cortex_m0,zig-0.13.0-Os,1154,1170,0,0,,400,248,263,240
+cortex_m0plus,thumb-freestanding-eabi,1,bundle,cortex_m0,zig-0.13.0-Os,1832,1856,0,0,__aeabi_memclr __aeabi_memclr4 __aeabi_memclr8 memset,1449,540,315,360
+cortex_m0plus,thumb-freestanding-eabi,1,slip,cortex_m0,zig-0.13.0-Os,738,754,0,0,__aeabi_memclr __aeabi_memclr4 memset,616,216,595,216
+cortex_m0plus,thumb-freestanding-eabi,1,spi,cortex_m0,zig-0.13.0-Os,142,158,0,0,,64,56,64,56
+cortex_m4,thumb-freestanding-eabi,0,direct,cortex_m4,zig-0.13.0-Os,64,92,0,0,,80,8,12,0
+cortex_m4,thumb-freestanding-eabi,0,cursor,cortex_m4,zig-0.13.0-Os,66,94,0,0,,77,8,6,0
+cortex_m4,thumb-freestanding-eabi,0,prepared,cortex_m4,zig-0.13.0-Os,64,92,0,0,,80,8,12,0
+cortex_m4,thumb-freestanding-eabi,0,packet,cortex_m4,zig-0.13.0-Os,1098,1114,0,0,,305,232,206,232
+cortex_m4,thumb-freestanding-eabi,0,bundle,cortex_m4,zig-0.13.0-Os,1696,1720,0,0,__aeabi_memclr __aeabi_memclr4 __aeabi_memclr8 memset,1108,496,232,328
+cortex_m4,thumb-freestanding-eabi,0,slip,cortex_m4,zig-0.13.0-Os,766,782,0,0,__aeabi_memclr __aeabi_memclr4 memset,537,200,518,200
+cortex_m4,thumb-freestanding-eabi,0,spi,cortex_m4,zig-0.13.0-Os,144,160,0,0,,50,40,50,40
+cortex_m4,thumb-freestanding-eabi,1,direct,cortex_m4,zig-0.13.0-Os,64,92,0,0,,80,8,12,0
+cortex_m4,thumb-freestanding-eabi,1,cursor,cortex_m4,zig-0.13.0-Os,66,94,0,0,,77,8,6,0
+cortex_m4,thumb-freestanding-eabi,1,prepared,cortex_m4,zig-0.13.0-Os,64,92,0,0,,80,8,12,0
+cortex_m4,thumb-freestanding-eabi,1,packet,cortex_m4,zig-0.13.0-Os,1098,1114,0,0,,305,232,206,232
+cortex_m4,thumb-freestanding-eabi,1,bundle,cortex_m4,zig-0.13.0-Os,1696,1720,0,0,__aeabi_memclr __aeabi_memclr4 __aeabi_memclr8 memset,1108,496,232,328
+cortex_m4,thumb-freestanding-eabi,1,slip,cortex_m4,zig-0.13.0-Os,766,782,0,0,__aeabi_memclr __aeabi_memclr4 memset,537,200,518,200
+cortex_m4,thumb-freestanding-eabi,1,spi,cortex_m4,zig-0.13.0-Os,144,160,0,0,,50,40,50,40
+cortex_m4,thumb-freestanding-eabihf,0,direct,cortex_m4,zig-0.13.0-Os,64,92,0,0,,80,8,12,0
+cortex_m4,thumb-freestanding-eabihf,0,cursor,cortex_m4,zig-0.13.0-Os,66,94,0,0,,77,8,6,0
+cortex_m4,thumb-freestanding-eabihf,0,prepared,cortex_m4,zig-0.13.0-Os,64,92,0,0,,80,8,12,0
+cortex_m4,thumb-freestanding-eabihf,0,packet,cortex_m4,zig-0.13.0-Os,1098,1114,0,0,,305,232,206,232
+cortex_m4,thumb-freestanding-eabihf,0,bundle,cortex_m4,zig-0.13.0-Os,1696,1720,0,0,__aeabi_memclr __aeabi_memclr4 __aeabi_memclr8 memset,1108,496,232,328
+cortex_m4,thumb-freestanding-eabihf,0,slip,cortex_m4,zig-0.13.0-Os,766,782,0,0,__aeabi_memclr __aeabi_memclr4 memset,537,200,518,200
+cortex_m4,thumb-freestanding-eabihf,0,spi,cortex_m4,zig-0.13.0-Os,144,160,0,0,,50,40,50,40
+cortex_m4,thumb-freestanding-eabihf,1,direct,cortex_m4,zig-0.13.0-Os,64,92,0,0,,80,8,12,0
+cortex_m4,thumb-freestanding-eabihf,1,cursor,cortex_m4,zig-0.13.0-Os,66,94,0,0,,77,8,6,0
+cortex_m4,thumb-freestanding-eabihf,1,prepared,cortex_m4,zig-0.13.0-Os,64,92,0,0,,80,8,12,0
+cortex_m4,thumb-freestanding-eabihf,1,packet,cortex_m4,zig-0.13.0-Os,1098,1114,0,0,,305,232,206,232
+cortex_m4,thumb-freestanding-eabihf,1,bundle,cortex_m4,zig-0.13.0-Os,1696,1720,0,0,__aeabi_memclr __aeabi_memclr4 __aeabi_memclr8 memset,1108,496,232,328
+cortex_m4,thumb-freestanding-eabihf,1,slip,cortex_m4,zig-0.13.0-Os,766,782,0,0,__aeabi_memclr __aeabi_memclr4 memset,537,200,518,200
+cortex_m4,thumb-freestanding-eabihf,1,spi,cortex_m4,zig-0.13.0-Os,144,160,0,0,,50,40,50,40
+cortex_m33,thumb-freestanding-eabi,0,direct,cortex_m33,zig-0.13.0-Os,64,92,0,0,,80,8,12,0
+cortex_m33,thumb-freestanding-eabi,0,cursor,cortex_m33,zig-0.13.0-Os,66,94,0,0,,77,8,6,0
+cortex_m33,thumb-freestanding-eabi,0,prepared,cortex_m33,zig-0.13.0-Os,64,92,0,0,,80,8,12,0
+cortex_m33,thumb-freestanding-eabi,0,packet,cortex_m33,zig-0.13.0-Os,1098,1114,0,0,,305,232,206,232
+cortex_m33,thumb-freestanding-eabi,0,bundle,cortex_m33,zig-0.13.0-Os,1696,1720,0,0,__aeabi_memclr __aeabi_memclr4 __aeabi_memclr8 memset,1108,496,232,328
+cortex_m33,thumb-freestanding-eabi,0,slip,cortex_m33,zig-0.13.0-Os,766,782,0,0,__aeabi_memclr __aeabi_memclr4 memset,537,200,518,200
+cortex_m33,thumb-freestanding-eabi,0,spi,cortex_m33,zig-0.13.0-Os,144,160,0,0,,50,40,50,40
+cortex_m33,thumb-freestanding-eabi,1,direct,cortex_m33,zig-0.13.0-Os,64,92,0,0,,80,8,12,0
+cortex_m33,thumb-freestanding-eabi,1,cursor,cortex_m33,zig-0.13.0-Os,66,94,0,0,,77,8,6,0
+cortex_m33,thumb-freestanding-eabi,1,prepared,cortex_m33,zig-0.13.0-Os,64,92,0,0,,80,8,12,0
+cortex_m33,thumb-freestanding-eabi,1,packet,cortex_m33,zig-0.13.0-Os,1098,1114,0,0,,305,232,206,232
+cortex_m33,thumb-freestanding-eabi,1,bundle,cortex_m33,zig-0.13.0-Os,1696,1720,0,0,__aeabi_memclr __aeabi_memclr4 __aeabi_memclr8 memset,1108,496,232,328
+cortex_m33,thumb-freestanding-eabi,1,slip,cortex_m33,zig-0.13.0-Os,766,782,0,0,__aeabi_memclr __aeabi_memclr4 memset,537,200,518,200
+cortex_m33,thumb-freestanding-eabi,1,spi,cortex_m33,zig-0.13.0-Os,144,160,0,0,,50,40,50,40
+cortex_m55,thumb-freestanding-eabihf,0,direct,none,zig-0.13.0-Os,58,86,0,0,,NA,NA,NA,NA
+cortex_m55,thumb-freestanding-eabihf,0,cursor,none,zig-0.13.0-Os,64,92,0,0,,NA,NA,NA,NA
+cortex_m55,thumb-freestanding-eabihf,0,prepared,none,zig-0.13.0-Os,58,86,0,0,,NA,NA,NA,NA
+cortex_m55,thumb-freestanding-eabihf,0,packet,none,zig-0.13.0-Os,1094,1110,0,0,,NA,NA,NA,NA
+cortex_m55,thumb-freestanding-eabihf,0,bundle,none,zig-0.13.0-Os,1684,1708,0,0,__aeabi_memclr __aeabi_memclr4 __aeabi_memclr8 memset,NA,NA,NA,NA
+cortex_m55,thumb-freestanding-eabihf,0,slip,none,zig-0.13.0-Os,758,774,0,0,__aeabi_memclr __aeabi_memclr4 memset,NA,NA,NA,NA
+cortex_m55,thumb-freestanding-eabihf,0,spi,none,zig-0.13.0-Os,142,158,0,0,,NA,NA,NA,NA
+cortex_m55,thumb-freestanding-eabihf,1,direct,none,zig-0.13.0-Os,58,86,0,0,,NA,NA,NA,NA
+cortex_m55,thumb-freestanding-eabihf,1,cursor,none,zig-0.13.0-Os,64,92,0,0,,NA,NA,NA,NA
+cortex_m55,thumb-freestanding-eabihf,1,prepared,none,zig-0.13.0-Os,58,86,0,0,,NA,NA,NA,NA
+cortex_m55,thumb-freestanding-eabihf,1,packet,none,zig-0.13.0-Os,1094,1110,0,0,,NA,NA,NA,NA
+cortex_m55,thumb-freestanding-eabihf,1,bundle,none,zig-0.13.0-Os,1684,1708,0,0,__aeabi_memclr __aeabi_memclr4 __aeabi_memclr8 memset,NA,NA,NA,NA
+cortex_m55,thumb-freestanding-eabihf,1,slip,none,zig-0.13.0-Os,758,774,0,0,__aeabi_memclr __aeabi_memclr4 memset,NA,NA,NA,NA
+cortex_m55,thumb-freestanding-eabihf,1,spi,none,zig-0.13.0-Os,142,158,0,0,,NA,NA,NA,NA
+generic,aarch64-freestanding-none,0,direct,arm64,zig-0.13.0-Os,68,80,0,0,,72,0,7,0
+generic,aarch64-freestanding-none,0,cursor,arm64,zig-0.13.0-Os,228,240,0,0,,108,48,11,48
+generic,aarch64-freestanding-none,0,prepared,arm64,zig-0.13.0-Os,64,76,0,0,,71,0,6,0
+generic,aarch64-freestanding-none,0,packet,arm64,zig-0.13.0-Os,2224,2418,0,0,,429,304,216,304
+generic,aarch64-freestanding-none,0,bundle,arm64,zig-0.13.0-Os,2320,2394,0,0,,608,624,76,400
+generic,aarch64-freestanding-none,0,slip,arm64,zig-0.13.0-Os,1048,1048,0,0,,535,224,518,224
+generic,aarch64-freestanding-none,0,spi,arm64,zig-0.13.0-Os,192,192,0,0,,43,48,43,48
+generic,aarch64-freestanding-none,1,direct,arm64,zig-0.13.0-Os,68,80,0,0,,72,0,7,0
+generic,aarch64-freestanding-none,1,cursor,arm64,zig-0.13.0-Os,228,240,0,0,,108,48,11,48
+generic,aarch64-freestanding-none,1,prepared,arm64,zig-0.13.0-Os,64,76,0,0,,71,0,6,0
+generic,aarch64-freestanding-none,1,packet,arm64,zig-0.13.0-Os,2224,2418,0,0,,429,304,216,304
+generic,aarch64-freestanding-none,1,bundle,arm64,zig-0.13.0-Os,2320,2394,0,0,,608,624,76,400
+generic,aarch64-freestanding-none,1,slip,arm64,zig-0.13.0-Os,1048,1048,0,0,,535,224,518,224
+generic,aarch64-freestanding-none,1,spi,arm64,zig-0.13.0-Os,192,192,0,0,,43,48,43,48
+generic,aarch64_be-freestanding-none,0,direct,arm64,zig-0.13.0-Os,64,76,0,0,,71,0,7,0
+generic,aarch64_be-freestanding-none,0,cursor,arm64,zig-0.13.0-Os,232,244,0,0,,109,48,11,48
+generic,aarch64_be-freestanding-none,0,prepared,arm64,zig-0.13.0-Os,60,72,0,0,,70,0,6,0
+generic,aarch64_be-freestanding-none,0,packet,arm64,zig-0.13.0-Os,2256,2450,0,0,,440,304,220,304
+generic,aarch64_be-freestanding-none,0,bundle,arm64,zig-0.13.0-Os,2340,2414,0,0,,620,640,88,400
+generic,aarch64_be-freestanding-none,0,slip,arm64,zig-0.13.0-Os,1076,1076,0,0,,535,224,518,224
+generic,aarch64_be-freestanding-none,0,spi,arm64,zig-0.13.0-Os,188,188,0,0,,42,48,42,48
+generic,aarch64_be-freestanding-none,1,direct,arm64,zig-0.13.0-Os,64,76,0,0,,71,0,7,0
+generic,aarch64_be-freestanding-none,1,cursor,arm64,zig-0.13.0-Os,232,244,0,0,,109,48,11,48
+generic,aarch64_be-freestanding-none,1,prepared,arm64,zig-0.13.0-Os,60,72,0,0,,70,0,6,0
+generic,aarch64_be-freestanding-none,1,packet,arm64,zig-0.13.0-Os,2256,2450,0,0,,440,304,220,304
+generic,aarch64_be-freestanding-none,1,bundle,arm64,zig-0.13.0-Os,2340,2414,0,0,,620,640,88,400
+generic,aarch64_be-freestanding-none,1,slip,arm64,zig-0.13.0-Os,1076,1076,0,0,,535,224,518,224
+generic,aarch64_be-freestanding-none,1,spi,arm64,zig-0.13.0-Os,188,188,0,0,,42,48,42,48

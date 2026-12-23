@@ -569,6 +569,11 @@ a queue and the producer's side, with `link_gate.MidiImageHasNoSoftwareDouble`, 
 50293038462's; and the rest of `midi.md`'s section 8 (the
 charter, the opening line, `PLAN.md` 7.5, 11.2's rule 6, 11.3's table, D61's sentence, CC's row,
 section 13 and `control.md` 4.4).
+What was built was audited on 2026-12-22 and 23, at `2c88668e` (`docs/audits/2026-12-22-midi-implementation.md`,
+7 major findings among 52; the lead's checks are `docs/sketches/midi/audit-implementation/`). No wrong
+output was found at the shipping level. Six of the major findings are tests that cannot fail for the
+sentence they cite, and one is `play` making three of the chain's audit checks after a handler has run.
+The record's ten choices are the maintainer's, and nothing is changed until he makes them.
 **CL**, storage the caller supplies (D67, decided on 2026-12-16), answers T5: a *backing*, storage the
 caller supplies for one state, which the state views, bound at the chain's reset by
 `backing<Stage>(values)`, and its first user `delay_line<S, Ch, Read>`, a delay whose time and

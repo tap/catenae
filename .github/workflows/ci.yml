@@ -182,6 +182,20 @@ jobs:
           cmake --build build-audit --config Release -j 4
           ctest --test-dir build-audit -C Release ${{ env.CTEST_COMMON }}
 
+      # Getting started's step that opens a sound card (tutorial/live.cpp), compiled on a push to
+      # main, once on each system (scripts/ci_scope.py): RtAudio fetched at its pinned release, on
+      # Linux with ALSA's headers. Nothing plays, a runner having no sound card; the battery builds
+      # every other step on every leg and runs each where it has the memory, on a Cortex-M board
+      # step 1 alone (tutorial.BuildsAndSoundsTheSame).
+      - name: Compile Getting started's sound card step
+        if: matrix.live
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then scripts/apt_install.sh --no-install-recommends libasound2-dev; fi
+          if [ -n "${{ matrix.cxx }}" ]; then export CXX="${{ matrix.cxx }}"; fi
+          cmake -S tutorial -B build-tutorial -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-tutorial --config Release --target live -j 4
+
       - name: Fetch waf and GoogleTest (pinned)
         if: matrix.waf
         shell: bash

@@ -489,9 +489,36 @@ namespace {
         return feedback_delay_fixed_support::negative(x) ? x.hi == ~std::uint64_t{0} && high : x.hi == 0u && !high;
     }
 
+    /// Where one step at the scale `sigma` takes the point `p` at the speed `v`: `v` rounded away
+    /// from zero to the point's bits, at most 2^31 frames less the last bit of the speed's scale,
+    /// the sum formed in 128 bits and held to int64.
+    std::int64_t corner_point(int sigma, std::int64_t p, std::int64_t v) {
+        using feedback_delay_fixed_support::wide;
+        const std::uint64_t mag  = feedback_delay_fixed_support::magnitude(v);
+        std::uint64_t       size = 0;
+        if (sigma >= 0) {
+            const auto bits = static_cast<unsigned>(sigma);
+            size            = (mag >> bits) + ((mag & ((std::uint64_t{1} << bits) - 1u)) != 0u ? 1u : 0u);
+        }
+        else {
+            const std::int64_t  last  = std::int64_t{1} << static_cast<unsigned>(-sigma);
+            const std::uint64_t most  = (std::uint64_t{1} << 63u) - static_cast<std::uint64_t>(last);
+            const wide          exact = feedback_delay_fixed_support::mul(static_cast<std::int64_t>(mag), last);
+            size                      = exact.hi != 0u || exact.lo > most ? most : exact.lo;
+        }
+        const wide step  = {0u, size};
+        const wide moved = feedback_delay_fixed_support::add(feedback_delay_fixed_support::from(p),
+                                                             v < 0 ? feedback_delay_fixed_support::negate(step) : step);
+        if (fits(moved)) {
+            return static_cast<std::int64_t>(moved.lo);
+        }
+        return v < 0 ? std::numeric_limits<std::int64_t>::min() : std::numeric_limits<std::int64_t>::max();
+    }
+
     /// One step of `g` from the point `p`, the speed `v` and the time `goal`: whether the error is
     /// the difference held to int64, 2 v + a e and the new speed, formed in 128 bits, are inside
-    /// int64 before anything holds them, and the step's speed is the new speed held to 2^61.
+    /// int64 before anything holds them, and the step's point is the moved point held to its word
+    /// and its speed the new speed held to 2^61.
     bool corner_step_is_right(const catenae::detail::glide_fixed_words& g, std::int64_t p, std::int64_t goal,
                               std::int64_t v) {
         using feedback_delay_fixed_support::add;
@@ -515,14 +542,18 @@ namespace {
         std::uint32_t gliding  = 1u;
         catenae::detail::glide_step_fixed(position, speed, gliding, goal, e, g);
         const bool error_held = e == (fits(whole) ? static_cast<std::int64_t>(whole.lo) : bottom);
-        const bool stepped    = gliding != 0u ? speed == std::clamp(n, -most, most) : position == goal && speed == 0;
+        const bool stepped    = gliding != 0u
+                                    ? position == corner_point(g.sigma, p, v) && speed == std::clamp(n, -most, most)
+                                    : position == goal && speed == 0;
         return error_held && fits(sum) && fits(next) && stepped;
     }
 
     // The step at its corners: a speed of 2^61 either way, a point at either end of its word or
     // beside it, a time from 0 to 2^31 - 3 frames, at glides of every sigma. The error is the
     // difference held to int64; 2 v + a e and the new speed, formed in 128 bits, are inside int64
-    // before anything holds them, and the step's speed is the new speed held to 2^61.
+    // before anything holds them; the step's point is the point moved by the speed, rounded away
+    // from zero and at most 2^31 frames less the last bit of its scale, and held to its word, and
+    // its speed the new speed held to 2^61.
     //
     // @relation(CAT-FEEDBACK-DELAY-036, scope=function)
     TEST(feedback_delay_fixed_step, ItsSumsStayInsideTheWordAtItsCorners) {

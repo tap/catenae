@@ -17,6 +17,12 @@ They meet through a scenario format and through the cases of the model's search,
 compares them wherever they overlap. Three reviewers then read the whole of it, and it was revised
 by what they found: the last section lists each finding and what was done.
 
+This record stands at commit `cdc5837`, where it was measured: there the library's fixed step is as
+"Read this first" says, `held_step.patch` applies, and `measure.sh` and `keys.sh` write `out/`. The
+commit after it puts the held step in the library (the patch's `both` variant, H19 and H20), so on a
+later tree the patch does not apply, the policy this record calls the library's is the held step,
+and the overflow it reports at `glide.h:204:26` is gone.
+
 ## Read this first
 
 Section 5 says a gliding tap is `feedback_delay`'s point bit for bit and calls the step saturating.

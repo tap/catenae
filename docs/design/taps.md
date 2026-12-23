@@ -79,7 +79,7 @@ has what it measured), each answered as recommended.
 | H22 | The fixed-point multitap has a probe set of its own, `multitap_fixed`, with its link gate, as `feedback_delay`'s fixed point has. |
 | H23 | The corner of section 4.4 in fixed point, across widening sigmas, passes E27's 0.7 %: it is a Limit of the multitap's own, its measured rows pinned. |
 | H24 | The multitap states no floor of its own for a tap at rest: it pins that such a tap is `delay_line`'s read bit for bit. `delay_line`'s own requirement, which the model's input passes, is looked at apart. |
-| H25 | A gliding tap's distance from `double`'s is stated as a function of the jump, the larger of 2e-6 frames and half the jump times 2^-32, with the output's floor against the `double` read at the fixed tap's own point. |
+| H25 | A gliding tap's distance from `double`'s is stated as a function of the jump: over glides of 1 to 48,000 frames, which the model measured by the jump, the larger of 2e-6 frames and half the jump times 2^-32. A longer glide adds a term the jump does not carry (6.594e-06 frames at a glide of 1,048,576 over a jump of 1,000), which the fourth part measures before it states the limit. With it the output's floor against the `double` read at the fixed tap's own point. |
 
 ## 2. Scope, sources, and what the work changes
 
@@ -948,7 +948,8 @@ The model is `docs/sketches/multitap_fixed/` (throwaway evidence: a model in Pyt
 written from this section, the same arithmetic composed from the library's own headers, and the
 programs that hold one to the other; it was reviewed, and its `README.md` says what the review
 found). Every number here is in its `out/`, written by its `measure.sh` and, for the keys,
-`keys.sh`.
+`keys.sh`, on the tree at commit `cdc5837`, the last before the held step reached the library: on
+a later tree its patch of the step does not apply, the step being the library's.
 
 - **The two orders are the same bits**, so section 11's stop does not arise: 168 pairs of
   scenarios, 2,176,192 values a side, frame by frame against tap by tap a chunk at a time, 0
@@ -986,9 +987,12 @@ found). Every number here is in its `out/`, written by its `measure.sh` and, for
   past the 0.5001 and 6 that stage's requirement states (`out/model_floor_rest.txt`,
   `out/compose_worst.txt`). The multitap pins the parity and states no floor of its own.
 - **A gliding tap against `double`** (H25). Over glides of 1 to 4,800 frames and jumps to 4,800
-  the two points are within 9.6e-07 frames. The distance grows with the jump, up to 0.4201 of
-  the jump times 2^-32, which is 0.21 frames at the multitap's longest jump
-  (`out/model_floor_glide.txt`): the glide's word is a mantissa of 32 bits.
+  the two points are within 9.61e-07 frames. Over glides of 1 to 48,000 frames a distance past
+  2e-6 frames is at most 0.4201 of the jump times 2^-32, which is 0.21 frames at the multitap's
+  longest jump, the glide's word being a mantissa of 32 bits, and one under it at most 1.364e-06
+  frames (`out/model_floor_glide.txt`). A longer glide passes both: 1,048,576 frames over a jump
+  of 1,000 reaches 6.594e-06 frames, a term the jump does not carry, which the fourth part
+  measures across the glide's lengths before it states the limit.
 - **The corner across widening sigmas** (H23). A glide of 4,800 frames given one of 480,000
   some frames in comes to rest 1.32 % sooner than `double`'s (1,893,809 frames against
   1,919,051), and a glide of 1 frame given one of 1,048,576, whose speed is held to 2^61 where

@@ -100,6 +100,47 @@ namespace {
         return w;
     }
 
+    /// Bytes, and the packets they are to make through a parser and the translation, the first
+    /// two words of each, written out by hand.
+    struct made {
+        bytes in;  ///< MIDI 1.0's bytes, the first a status
+        words out; ///< what they make
+    };
+
+    /// `more` after `all`: its bytes after the bytes, and its packets after the packets.
+    void add(made& all, const made& more) {
+        all.in.insert(all.in.end(), more.in.begin(), more.in.end());
+        all.out.insert(all.out.end(), more.out.begin(), more.out.end());
+    }
+
+    /// A parser that feeds a MIDI queue of two, and the consumer's side of that queue as a handler
+    /// has it: each packet taken, and the queue's count of dropped items as the handler reads it
+    /// at that packet, while the packet is the front and before its pop.
+    struct queue_of_two {
+        byte_parser                   parser; ///< the producer's, of the first group
+        catenae::midi_queue<2>        q;      ///< the queue
+        byte_parser_state             ps;     ///< the parser's state
+        catenae::midi_queue<2>::state qs;     ///< the queue's
+        std::vector<packet>           taken;  ///< each packet the consumer took, in order
+        std::vector<std::uint32_t>    read;   ///< `dropped` read at each, while it was the front
+
+        /// The producer: each packet `in` makes is pushed, and dropped where the queue is full.
+        void push(const bytes& in) {
+            for (const std::uint8_t b : in) {
+                parser.feed(ps, b, [&](const packet& p) { static_cast<void>(q.push(qs, catenae::stamped{p, 0u})); });
+            }
+        }
+
+        /// The consumer: every packet the queue holds, the count read at each before its pop.
+        void take() {
+            for (const catenae::stamped* item = q.front(qs); item != nullptr; item = q.front(qs)) {
+                read.push_back(q.dropped(qs));
+                taken.push_back(item->what);
+                q.pop(qs);
+            }
+        }
+    };
+
     /// What `in` becomes through one translation and the state `st`, packet by packet.
     std::vector<packet> translate_packets(translator_state& st, const std::vector<packet>& in) {
         const translator    tr{};
@@ -278,8 +319,14 @@ namespace {
     TEST(byte_parser, TheGroupAndItsRange) {
         EXPECT_EQ(first_two(parse({0x90, 60, 100}, 5u)), (words{{0x25903C64u, 0}}));
         EXPECT_EQ(first_two(parse({0xF8, 0xF0, 1, 0xF7}, 15u)), (words{{0x1FF80000u, 0}, {0x3F010100u, 0}}));
-        EXPECT_EQ(byte_parser::from_spec({16u}).error(), catenae::status::invalid_argument);
-        EXPECT_EQ(byte_parser::from_spec({0xFFFFFFFFu}).error(), catenae::status::invalid_argument);
+        // A refusal is asked for as no value first: `error()` of a result that holds a value is a
+        // check that stops the image, where this test should fail by its name.
+        const auto sixteen = byte_parser::from_spec({16u});
+        ASSERT_FALSE(sixteen.has_value());
+        EXPECT_EQ(sixteen.error(), catenae::status::invalid_argument);
+        const auto largest = byte_parser::from_spec({0xFFFFFFFFu});
+        ASSERT_FALSE(largest.has_value());
+        EXPECT_EQ(largest.error(), catenae::status::invalid_argument);
         ASSERT_TRUE(byte_parser::from_spec(byte_parser_design{}.with_group(15u)).has_value());
         EXPECT_EQ(byte_parser::from_spec({15u})->design().group, 15u);
         EXPECT_EQ(byte_parser{}.design().group, 0u);
@@ -844,6 +891,22 @@ namespace {
         }
     }
 
+    // A Note On of velocity 0 is a Note Off of velocity 0x8000 with the Note On's own note, all
+    // seven bits of it, its channel and its group: 4g 8c nn 00 and 8000 0000 (D.3.1), for every
+    // note.
+    // @relation(CAT-MIDI-007, scope=function)
+    TEST(translator, ANoteOnOfVelocity0KeepsItsNote) {
+        EXPECT_EQ(first_two(translate({0x90, 0x7F, 0x00})), (words{{0x40807F00u, 0x80000000u}}));
+        EXPECT_EQ(first_two(translate({0x95, 0x48, 0x00}, 3u)), (words{{0x43854800u, 0x80000000u}}));
+        EXPECT_EQ(first_two(translate({0x9F, 0x40, 0x00, 0x55, 0x00, 0x2A, 0x00})), // under running status
+                  (words{{0x408F4000u, 0x80000000u}, {0x408F5500u, 0x80000000u}, {0x408F2A00u, 0x80000000u}}));
+        for (std::uint32_t note = 0; note < 128u; ++note) {
+            EXPECT_EQ(first_two(translate({0x9A, static_cast<std::uint8_t>(note), 0x00}, 15u)),
+                      (words{{0x4F8A0000u | (note << 8u), 0x80000000u}}))
+                << note;
+        }
+    }
+
     // Pressure, a controller and pitch bend above the centre, by hand, and pitch bend's LSB first.
     // @relation(CAT-MIDI-007, CAT-MIDI-008, scope=function)
     TEST(translator, PressureControllersAndPitchBendAboveTheCentre) {
@@ -1100,6 +1163,100 @@ namespace {
                   (words{{0x40200000u, 0x03FC0000u}}));
     }
 
+    // A new number of the other kind ends the message a CC 6 held as one of the same kind does.
+    // The two clauses meet there, and in this order: the value goes out under the number it was
+    // sent for, by that number's scaling, and then the change of kind drops that number, so the
+    // new kind has one byte and a data entry after it sends nothing until its other byte comes.
+    // @relation(CAT-MIDI-010, CAT-MIDI-012, scope=function)
+    TEST(translator, ANewNumberOfTheOtherKindSendsWhatACc6Held) {
+        // NRPN 1 8 and a CC 6 of 0x40: 0x2000, the centre, 0x80000000 scaled. Then an RPN's MSB.
+        EXPECT_EQ(first_two(translate({0xB0, 0x63, 0x01, 0x62, 0x08, 0x06, 0x40, 0x65, 0x00})),
+                  (words{{0x40300108u, 0x80000000u}}));
+        // RPN 0 1 and the same CC 6: 0x2000 << 18 zero extended. Then an NRPN's LSB.
+        EXPECT_EQ(first_two(translate({0xB0, 0x65, 0x00, 0x64, 0x01, 0x06, 0x40, 0x62, 0x08})),
+                  (words{{0x40200001u, 0x80000000u}}));
+        // The number is dropped after it is sent: a CC 6 and a CC 38 after the one byte of the new
+        // kind find no whole number, neither the new kind's nor one made with a byte from before.
+        EXPECT_EQ(first_two(translate({0xB0, 0x63, 0x01, 0x62, 0x08, 0x06, 0x40, 0x65, 0x00, 0x06, 0x05, 0x26, 0x00})),
+                  (words{{0x40300108u, 0x80000000u}}));
+        EXPECT_EQ(first_two(translate({0xB0, 0x65, 0x00, 0x64, 0x01, 0x06, 0x40, 0x62, 0x08, 0x06, 0x05, 0x26, 0x00})),
+                  (words{{0x40200001u, 0x80000000u}}));
+        // Each value by its own number's scaling, 7F and 00 being 0x3F80: FE03F01F scaled for the
+        // NRPN and FE000000 shifted for RPN 0 1. The new kind's number, once whole, is sent with
+        // its own value, and what was held is not sent again.
+        EXPECT_EQ(first_two(translate(
+                      {0xB0, 0x63, 0x01, 0x62, 0x08, 0x06, 0x7F, 0x65, 0x00, 0x64, 0x01, 0x06, 0x7F, 0x26, 0x7F})),
+                  (words{{0x40300108u, 0xFE03F01Fu}, {0x40200001u, 0xFFFC0000u}}));
+        EXPECT_EQ(first_two(translate(
+                      {0xB0, 0x65, 0x00, 0x64, 0x01, 0x06, 0x7F, 0x62, 0x08, 0x63, 0x01, 0x06, 0x7F, 0x26, 0x00})),
+                  (words{{0x40200001u, 0xFE000000u}, {0x40300108u, 0xFE03F01Fu}}));
+    }
+
+    // What comes between the parts of a gathered message leaves what is held: the half of a
+    // number, the whole number, a CC 6 and that it is still valid, and a bank's two bytes. Each
+    // message below is put between every two parts of RPN 0 1's messages and of a bank and its
+    // program changes, and is itself translated where it comes.
+    // @relation(CAT-MIDI-003, CAT-MIDI-009, CAT-MIDI-010, scope=function)
+    TEST(translator, WhatComesBetweenLeavesWhatIsHeld) {
+        const std::vector<made> between = {
+            {{0x90, 0x48, 0x40}, {{0x40904800u, 0x80000000u}}}, // a Note On
+            {{0x80, 0x48, 0x40}, {{0x40804800u, 0x80000000u}}}, // a Note Off
+            {{0x90, 0x48, 0x00}, {{0x40804800u, 0x80000000u}}}, // a Note On of velocity 0
+            {{0xA0, 0x48, 0x40}, {{0x40A04800u, 0x80000000u}}}, // poly pressure
+            {{0xB0, 0x07, 0x40}, {{0x40B00700u, 0x80000000u}}}, // a controller sent as itself
+            {{0xD0, 0x40}, {{0x40D00000u, 0x80000000u}}},       // channel pressure
+            {{0xE0, 0x00, 0x40}, {{0x40E00000u, 0x80000000u}}}, // pitch bend
+            {{0xC1, 0x05}, {{0x40C10000u, 0x05000000u}}},       // channel 1's program change
+            {{0xF8}, {{0x10F80000u, 0u}}},                      // the timing clock
+            {{0xFF}, {{0x10FF0000u, 0u}}},                      // System Reset
+            {{0xF2, 0x10, 0x20}, {{0x10F21020u, 0u}}},          // a system common message
+            {{0xF0, 0x01, 0xF7}, {{0x30010100u, 0u}}},          // a SysEx of one packet
+            // A SysEx of two packets; channel 1's bank, and its NRPN 5 6 with a value of 0x2000;
+            // and the channel's own bank, the one the program changes below carry.
+            {{0xF0, 1, 2, 3, 4, 5, 6, 7, 0xF7}, {{0x30160102u, 0x03040506u}, {0x30310700u, 0u}}},
+            {{0xB1, 0x00, 0x09, 0x20, 0x0A}, {}},
+            {{0xB1, 0x63, 0x05, 0x62, 0x06, 0x06, 0x40, 0x26, 0x00}, {{0x40310506u, 0x80000000u}}},
+            {{0xB0, 0x00, 0x05, 0x20, 0x03}, {}},
+        };
+        for (std::size_t i = 0; i < between.size(); ++i) {
+            // RPN 0 1 on channel 0. 7F and 7F are 0x3FFF and 7F and 00 are 0x3F80, each << 18.
+            made rpn{{0xB0, 0x65, 0x00}, {}};
+            add(rpn, between[i]);
+            add(rpn, {{0xB0, 0x64, 0x01}, {}});
+            add(rpn, between[i]);
+            add(rpn, {{0xB0, 0x06, 0x7F}, {}});
+            add(rpn, between[i]);
+            add(rpn, {{0xB0, 0x26, 0x7F}, {{0x40200001u, 0xFFFC0000u}}});
+            add(rpn, between[i]);
+            add(rpn, {{0xB0, 0x26, 0x00}, {{0x40200001u, 0xFE000000u}}}); // the CC 6 is still valid
+            add(rpn, between[i]);
+            add(rpn, {{0xB0, 0x06, 0x01}, {}});
+            add(rpn, between[i]);
+            add(rpn, {{0xB0, 0x06, 0x02}, {{0x40200001u, 0x02000000u}}}); // the CC 6 held: 01 and 00, 0x80 << 18
+            EXPECT_EQ(first_two(translate(rpn.in)), rpn.out) << i;
+            // A bank of 05 and 03, its program change and a later one.
+            made bank{{0xB0, 0x00, 0x05}, {}};
+            add(bank, between[i]);
+            add(bank, {{0xB0, 0x20, 0x03}, {}});
+            add(bank, between[i]);
+            add(bank, {{0xC0, 0x0C}, {{0x40C00001u, 0x0C000503u}}});
+            add(bank, between[i]);
+            add(bank, {{0xC0, 0x0D}, {{0x40C00001u, 0x0D000503u}}});
+            EXPECT_EQ(first_two(translate(bank.in)), bank.out) << i;
+        }
+        // The channel's own program change between the parts of an RPN, with no bank held.
+        EXPECT_EQ(first_two(translate({0xB0, 0x65, 0x00, 0x64, 0x01, 0x06, 0x7F, 0xC0, 0x05, 0xB0, 0x26, 0x7F})),
+                  (words{{0x40C00000u, 0x05000000u}, {0x40200001u, 0xFFFC0000u}}));
+        EXPECT_EQ(first_two(translate({0xB0, 0x65, 0x00, 0x64, 0x01, 0x06, 0x01, 0xC0, 0x05, 0xB0, 0x06, 0x02})),
+                  (words{{0x40C00000u, 0x05000000u}, {0x40200001u, 0x02000000u}}));
+        // A number, and a whole RPN message, between the parts of a bank and its program change.
+        EXPECT_EQ(first_two(translate({0xB0, 0x00, 0x05, 0x20, 0x03, 0x65, 0x00, 0x64, 0x01, 0xC0, 0x0C})),
+                  (words{{0x40C00001u, 0x0C000503u}}));
+        EXPECT_EQ(first_two(translate(
+                      {0xB0, 0x00, 0x05, 0x65, 0x00, 0x64, 0x01, 0x06, 0x40, 0x26, 0x00, 0x20, 0x03, 0xC0, 0x0C})),
+                  (words{{0x40200001u, 0x80000000u}, {0x40C00001u, 0x0C000503u}}));
+    }
+
     // What the assumption of one group guards. The translation does not read a packet's group:
     // through one state an RPN selected on group 0 is completed by the controllers of group 1,
     // and group 0's bank goes out with group 1's program change. A state for each group keeps
@@ -1139,36 +1296,59 @@ namespace {
     // consumer then takes two, and the second one's continue and end find room. What it takes is
     // a start, two continues and an end, well formed, whose bytes are the first one's first
     // twelve and the second one's last seven: neither message. Only the count of dropped items
-    // says so, read before the start and after the end.
+    // says so: it moved by two when the drops happened, before the consumer took the spliced
+    // start, so a handler reads it at each packet (CAT-QUEUE-008).
     // @relation(CAT-MIDI-013, scope=function)
     TEST(midi_queue, AFullQueueSplicesTwoSysEx) {
-        const byte_parser             parser{};
-        const catenae::midi_queue<2>  q{};
-        byte_parser_state             ps{};
-        catenae::midi_queue<2>::state qs{};
-        std::vector<packet>           taken;
-        const auto                    push = [&](const bytes& in) {
-            for (const std::uint8_t b : in) {
-                parser.feed(ps, b, [&](const packet& p) { static_cast<void>(q.push(qs, catenae::stamped{p, 0u})); });
-            }
-        };
-        const auto take = [&]() {
-            for (const catenae::stamped* item = q.front(qs); item != nullptr; item = q.front(qs)) {
-                taken.push_back(item->what);
-                q.pop(qs);
-            }
-        };
-        const std::uint32_t before = q.dropped(qs);
-        push({0xF0, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0xF7});
-        push({0xF0, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x47}); // the second one's start is complete here
-        take();
-        push({0x48, 0x49, 0x4A, 0x4B, 0x4C, 0x4D, 0xF7});
-        take();
-        EXPECT_EQ(first_two(taken), (words{{0x30160102u, 0x03040506u},    // the first one's start
-                                           {0x30260708u, 0x090A0B0Cu},    // and its continue
-                                           {0x30264748u, 0x494A4B4Cu},    // the second one's continue
-                                           {0x30314D00u, 0x00000000u}})); // and its end
-        EXPECT_EQ(q.dropped(qs) - before, 2u); // the first one's end and the second one's start
+        queue_of_two s{};
+        EXPECT_EQ(s.q.dropped(s.qs), 0u); // at rest, the 0 a handler's first reading is compared with
+        s.push({0xF0, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0xF7});
+        s.push({0xF0, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x47}); // the second one's start is complete here
+        s.take();
+        s.push({0x48, 0x49, 0x4A, 0x4B, 0x4C, 0x4D, 0xF7});
+        s.take();
+        EXPECT_EQ(first_two(s.taken), (words{{0x30160102u, 0x03040506u},    // the first one's start
+                                             {0x30260708u, 0x090A0B0Cu},    // and its continue
+                                             {0x30264748u, 0x494A4B4Cu},    // the second one's continue
+                                             {0x30314D00u, 0x00000000u}})); // and its end
+        // The handler's readings, one at each packet while it was the front. The first, at the
+        // spliced message's start, is not 0: the first one's end and the second one's start had
+        // both been dropped by then, and the message that starts at that packet is in doubt. Read
+        // at that start and again at its end the count is the same, so a handler that compared
+        // those two readings alone would keep the spliced message.
+        ASSERT_EQ(s.read.size(), 4u);
+        EXPECT_EQ(s.read[0], 2u);
+        EXPECT_EQ(s.read[3], s.read[0]);
+        EXPECT_EQ(s.read, (std::vector<std::uint32_t>{2u, 2u, 2u, 2u})); // and it moved at no later packet
+        EXPECT_EQ(s.q.dropped(s.qs), 2u);
+    }
+
+    // The count can move a packet before the spliced message's start. A whole SysEx of one packet
+    // and the next one's start fill the queue of two; that one's end and a third one's start are
+    // dropped; the third one's continue and end find room once the consumer has taken two. The
+    // handler sees the count move at the whole message's packet, the first it takes, and the
+    // spliced message starts at the packet after it: one of the `Capacity` - 1 taken after the
+    // packet at which the count moved, which is as far as the rule reaches. From that start to
+    // its end the count does not move again.
+    // @relation(CAT-MIDI-013, scope=function)
+    TEST(midi_queue, TheCountMovesAPacketBeforeTheSplicedSysExStarts) {
+        static_assert(catenae::midi_queue<2>::capacity == 2u, "one packet is the capacity less one");
+        queue_of_two s{};
+        s.push({0xF0, 0x11, 0xF7});                                     // a whole message, one packet
+        s.push({0xF0, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0xF7}); // a start, and an end that is dropped
+        s.push({0xF0, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x47});       // the third one's start, dropped too
+        s.take();
+        s.push({0x48, 0x49, 0x4A, 0x4B, 0x4C, 0x4D, 0xF7});
+        s.take();
+        EXPECT_EQ(first_two(s.taken), (words{{0x30011100u, 0x00000000u},    // the whole message
+                                             {0x30162122u, 0x23242526u},    // the second one's start
+                                             {0x30264748u, 0x494A4B4Cu},    // the third one's continue
+                                             {0x30314D00u, 0x00000000u}})); // and its end
+        ASSERT_EQ(s.read.size(), 4u);
+        EXPECT_EQ(s.read[0], 2u);        // compared with 0, the count moved at the whole message's packet
+        EXPECT_EQ(s.read[1], s.read[0]); // and not at the spliced message's start, the packet after it,
+        EXPECT_EQ(s.read[3], s.read[1]); // nor between that start and its end
+        EXPECT_EQ(s.read, (std::vector<std::uint32_t>{2u, 2u, 2u, 2u}));
     }
 
 } // namespace

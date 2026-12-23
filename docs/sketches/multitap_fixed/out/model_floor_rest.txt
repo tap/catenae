@@ -1,0 +1,43 @@
+# python3 docs/sketches/multitap_fixed/model.py floor-rest
+# A tap at rest against the same read in double on the same integer input: the largest error in
+# the last bit where the double read is inside the word. Noise uniform to 0.89 of the format's one,
+# 4000 frames a fraction and seed, three seeds. seven: CAT-DELAY-LINE-027's fractions, 0.013, 0.25,
+# 0.37, 0.5, 0.71, 0.9 and 0.9999. ends: 0, 1, 2^31 and 2^32 - 1 of 2^32. drawn: 200 drawn fractions.
+# The requirement states 0.5001, 6 and 1 of the last bit for q15, q31 and Q4.27 (measured there
+# 0.500, 4.275 and 0.681).
+format                     read           seven      ends     drawn   largest   stated
+q15                        truncated     0.0000    0.0000    0.0000    0.0000   0.5001
+q15                        linear        0.5000    0.5000    0.5000    0.5000   0.5001
+q15                        hermite       0.5000    0.5000    0.5000    0.5000   0.5001
+q31                        truncated     0.0000    0.0000    0.0000    0.0000   6.0000
+q31                        linear        2.2541    0.8877    2.2567    2.2567   6.0000
+q31                        hermite       4.1054    0.5000    5.9456    5.9456   6.0000
+q4_27                      truncated     0.0000    0.0000    0.0000    0.0000   1.0000
+q4_27                      linear        0.5878    0.5000    0.6053    0.6053   1.0000
+q4_27                      hermite       0.7079    0.5000    0.8050    0.8050   1.0000
+q4_27 to 0.89 of its word  truncated     0.0000    0.0000    0.0000    0.0000        -
+q4_27 to 0.89 of its word  linear        2.2541    0.8877    2.2567    2.2567        -
+q4_27 to 0.89 of its word  hermite       4.1054    0.5000    5.9456    5.9456        -
+# A truncated read is a copy: 0. Q4.27 driven to 0.89 of its word, 16 full scales, is q31's floor: the
+# words are as wide.
+# The bound on any input to 0.89 of full scale, over 200211 fractions (the columns' and 200,000 drawn, seed 12):
+# the weights' distances from the exact ones summed, in Q1.30's last bit, times the peak, and the half
+# bit of the read's one rounding.
+read        summed distance, bits    at q / 2^32          q15          q31        q4_27
+linear                     1.0000       55834574     0.500027       2.2800       0.6112
+hermite                    3.9396       45291376     0.500107       7.5126       0.9383
+# Hermite in q31 at that fraction, four frames of 0.89 of full scale signed as the distances: the read is -1910204486,
+# double's -1910204492.9330, inside the word: 6.9330 of the last bit apart, past the 6 that CAT-DELAY-LINE-027 states
+# of noise at its seven fractions. The largest one weight's distance there is 1.9698 bits (within 2).
+# What an input reaches of it, Hermite: at the 2 fractions of 40,001 whose summed distance is largest,
+# four frames each 0 to 127 under the peak, signed as the distances or against them, 250,000 draws a
+# fraction and sign (seed 13). The largest |fixed - exact read| in the last bit where the exact read is
+# inside the word, the same input against double's weights, and the input.
+format      bound    against exact   against double  at q / 2^32, the four frames
+q15      0.500107         0.500105         0.500105  45291376, [29044, 29049, -29096, 29158]
+q31      7.512571         7.512571         7.512571  45291376, [-1911260398, -1911260419, 1911260421, -1911260335]
+q4_27    0.938286         0.938282         0.938282  45291376, [-119453654, -119453682, 119453682, -119453673]
+# The bound is not passed, and an input comes within 0.000003 of the last bit of it in each format. So an
+# input reads past what CAT-DELAY-LINE-027 states where its row here is past it: 0.5001 in q15, 6 in
+# q31, 1 in Q4.27. `library rest` reads these inputs through the library's own delay_line in fixed
+# point and in double (agree.py).

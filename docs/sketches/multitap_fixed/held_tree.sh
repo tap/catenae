@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Copyright 2026 Timothy Place
+#
 # The held step applied to the library: feedback_delay's battery and the multitap's over a copy of
 # the tree with held_step.patch applied.
 #

@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Copyright 2026 Timothy Place
+#
 # Everything this sketch measures, in one run: builds compose into BIN, runs every mode of the model
 # and of the composition and the comparison of the two, and writes each output under out/.
 #

@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Copyright 2026 Timothy Place
+#
 # Builds compose, the fixed-point multitap composed over the library, into the directory given.
 #
 #   docs/sketches/multitap_fixed/build.sh OUT

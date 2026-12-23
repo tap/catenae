@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Copyright 2026 Timothy Place
+#
 # What the held step costs feedback_delay on the ratchet's five QEMU keys: the stage's fifteen
 # ratchet rows, built as the ratchet builds them (Release, the key's toolchain file) and counted by
 # scripts/icount.py --report-only, in HEAD's tree and in the four trees held_tree.sh makes.

@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Copyright 2026 Timothy Place
+#
 # What the held step costs catenae::feedback_delay gliding, in instructions, by callgrind.
 #
 #   docs/sketches/multitap_fixed/cost.sh BIN

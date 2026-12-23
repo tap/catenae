@@ -5,6 +5,7 @@
     waf configure --std=17 --gtest=/path/to/googletest   # --std 17, 20 or 23
     waf configure --checks=audit ...                      # the check level, boundary by default
     waf configure --flush-to-zero=off ...                 # the host's flush-to-zero setting, on by default
+    waf configure --grin-source-dir=/path/to/grin-osc     # optional GRIN integration without GoogleTest
     waf build                                             # the library, the checks, the battery
     waf build --alltests                                  # and run every test and example again
 
@@ -52,8 +53,10 @@ def options(opt):
                          % (name, ", ".join(choices)))
     group.add_option("--no-werror", action="store_true", default=False,
                      help="do not treat warnings as errors")
+    group.add_option("--grin-source-dir", action="store", default="",
+                     help="a local GRIN checkout for the clock, playback and mixed audio tests")
     group.add_option("--gtest", action="store", default="",
-                     help="a GoogleTest source tree (the pinned v1.14.0 commit); without it no tests are built")
+                     help="a GoogleTest source tree (the pinned v1.14.0 commit); for the main battery")
 
 
 def read_flags(ctx, name):
@@ -122,6 +125,14 @@ def configure(conf):
         conf.fatal("catenae: no warning set for compiler %r (tools/warnings/)" % name)
     if conf.options.no_werror:
         env.CATENAE_WERROR = []
+
+    env.CATENAE_GRIN_SOURCE_DIR = ""
+    if conf.options.grin_source_dir:
+        root = conf.root.find_dir(os.path.abspath(os.path.expanduser(conf.options.grin_source_dir)))
+        if root is None or not root.find_node("include/grin/osc.h") or not root.find_node("src/osc.cpp"):
+            conf.fatal("--grin-source-dir: %s is not a GRIN source tree" % conf.options.grin_source_dir)
+        env.CATENAE_GRIN_SOURCE_DIR = root.abspath()
+        conf.msg("GRIN source", env.CATENAE_GRIN_SOURCE_DIR)
 
     env.CATENAE_GTEST = ""
     if conf.options.gtest:
@@ -213,10 +224,13 @@ def build(bld):
     bld.objects(target="catenae_q31_traits", source=["tests/q31_traits.cpp"], includes=includes,
                 cxxflags=warnings(env, "test"))
 
+    if env.CATENAE_GRIN_SOURCE_DIR:
+        bld.recurse("grin")
     if not env.CATENAE_GTEST:
+        if env.CATENAE_GRIN_SOURCE_DIR:
+            bld.add_post_fun(waf_unit_test.summary)
+            bld.add_post_fun(fail_on_test_failure)
         return
-
-    bld.recurse("grin")
 
     # GoogleTest, as third-party code: built with no warning set, included as a system header.
     gtest = bld.root.find_dir(env.CATENAE_GTEST).find_dir("googletest")

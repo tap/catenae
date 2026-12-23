@@ -6,7 +6,7 @@ Run from a Linux x86-64 checkout with GCC, GNU binutils and the configured
 include directory containing catenae/config.h.
 
 ```sh
-sh grin/integration/rt/run.sh /absolute/path/to/generated/include
+sh grin/integration/rt/run.sh /absolute/path/to/generated/include /absolute/grin-osc
 ```
 
 The optional probe brackets the actual dsp.process call in the

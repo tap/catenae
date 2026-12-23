@@ -4,7 +4,7 @@
 
 The [register](decisions.md) gives direction. The following gates connect
 requirements to tests. Evidence from the [study](../../sketches/osc/studies/README.md)
-is exploratory. The maintainer approved the first [host ceilings](../../../grin/README.md#approved-initial-ceilings--o112)
+is exploratory. The maintainer approved the first [host ceilings](https://github.com/tap/grin-osc/blob/dfc59051795f0f697863a29783a65d23f14b90b9/README.md#approved-initial-ceilings--o112)
 for x86_64-linux-gnu GCC 14.2.0 at -Os, boundary, without LTO. The cursor
 limits for one write, four writes and four reads are 128, 192 and 192 linked
 text bytes, zero writable static bytes and no unresolved helpers. Continue
@@ -34,8 +34,8 @@ implementation with embedded verification open. S4 acceptance remains pending.
 
 ### Workloads and regression rules
 
-Current [performance report](../../../grin/bench/README.md) and
-[qualification limits](../../../grin/ACCEPTANCE.md). The results cover
+Current [performance report](https://github.com/tap/grin-osc/blob/dfc59051795f0f697863a29783a65d23f14b90b9/bench/README.md) and
+[qualification limits](https://github.com/tap/grin-osc/blob/dfc59051795f0f697863a29783a65d23f14b90b9/ACCEPTANCE.md). The results cover
 bounded workloads on the stated tools. Remaining requirements follow the table.
 
 | Profile | Increment | Implementation evidence |
@@ -96,7 +96,7 @@ Maintain separate release reports for C++ source, C ABI, wire, interface,
 behavior, resource ceilings and export schema. A compatible wire change can
 still require semantic migration. Preserve the authorship and provenance of
 independent implementations, public examples and test-only comparators.
-No OscTap source is vendored. Licensing remains pending. Keep the breakout
+No OscTap source is vendored. The GRIN distribution uses MIT. Catenae licensing remains pending. Keep the breakout
 trial reversible. The protocol and interface build without DSP, hosted
 adapters are optional and the Catenae bridge uses public contracts only.
 

@@ -211,27 +211,20 @@ if(CATENAE_BUILD_TESTS OR CATENAE_BUILD_EXAMPLES OR CATENAE_BUILD_BENCH)
 endif()
 if(CATENAE_BUILD_TESTS)
     add_subdirectory(tests)
-    # Exercise the independent GRIN library in hosted development builds only.
-    if(PROJECT_IS_TOP_LEVEL AND NOT CMAKE_CROSSCOMPILING)
-        set(GRIN_BUILD_TESTS ON)
-        if(CATENAE_CHECKS STREQUAL "audit")
-            set(GRIN_AUDIT ON)
-        else()
-            set(GRIN_AUDIT OFF)
-        endif()
-        add_subdirectory(grin)
-    elseif(PROJECT_IS_TOP_LEVEL AND CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux"
-           AND CMAKE_CXX_COMPILER MATCHES "arm-none-eabi-g[+][+]"
-           AND CATENAE_CHECKS STREQUAL "boundary")
-        # Use the installed GNU Arm tools for link-only GRIN probes. No firmware changes.
-        get_filename_component(_grin_bin "${CMAKE_CXX_COMPILER}" DIRECTORY)
-        foreach(_cpu cortex-m0 cortex-m4 cortex-m33 cortex-m55)
-            add_test(NAME grin_size_${_cpu}
-                COMMAND ${CMAKE_COMMAND} -E env "CROSS_COMPILE=${_grin_bin}/arm-none-eabi-"
-                    "CXX=${CMAKE_CXX_COMPILER}" "TARGET_FLAGS=-mcpu=${_cpu} -mthumb -mfloat-abi=soft"
-                    sh "${CMAKE_CURRENT_SOURCE_DIR}/grin/bench/measure.sh")
-        endforeach()
+endif()
+
+# Optional hosted integration. Neither normal DSP builds nor the GRIN tests fetch dependencies.
+set(CATENAE_GRIN_SOURCE_DIR "" CACHE PATH "An external GRIN checkout for the hosted integration tests")
+set(CATENAE_GRIN_INSTALL_DIR "" CACHE PATH "An installed GRIN prefix for the hosted integration tests")
+if(CATENAE_GRIN_SOURCE_DIR OR CATENAE_GRIN_INSTALL_DIR)
+    if(CATENAE_GRIN_SOURCE_DIR AND CATENAE_GRIN_INSTALL_DIR)
+        message(FATAL_ERROR "Select either CATENAE_GRIN_SOURCE_DIR or CATENAE_GRIN_INSTALL_DIR")
     endif()
+    if(NOT PROJECT_IS_TOP_LEVEL OR CMAKE_CROSSCOMPILING)
+        message(FATAL_ERROR "GRIN integration requires a native top-level Catenae build")
+    endif()
+    enable_testing()
+    add_subdirectory(grin)
 endif()
 if(CATENAE_BUILD_EXAMPLES)
     add_subdirectory(examples)

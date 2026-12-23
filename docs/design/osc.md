@@ -2,6 +2,9 @@
 
 # GRIN Reflects Interfaces Natively
 
+The original design record follows. For the standalone library and pinned
+consumer, see [GRIN integration](../../grin/README.md).
+
 **S3 design accepted for incremental implementation, 22 December 2026.**
 S4 may begin. Target budgets require separate approval before S4 acceptance.
 The [post-audit decisions](osc/decisions.md#post-audit-acceptance) resolve the

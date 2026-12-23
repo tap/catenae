@@ -1,17 +1,19 @@
 #!/bin/sh
 # Copyright 2026 Timothy Place
-# Linux GCC. First argument contains catenae/config.h from a configured build.
+# Linux GCC. Supply the generated include directory and the external GRIN checkout.
 set -eu
 generated=${1:?pass the absolute generated include directory}
+grin=${2:?pass the absolute GRIN source directory}
 cd "$(dirname "$0")/../.."
-root=${2:-$PWD}
+root=${3:-$PWD}
+test -f "$grin/include/grin/osc.h"
 test -f "$generated/catenae/config.h"
 d=$(mktemp -d)
 trap 'rm -rf "$d"' EXIT
 flags="-fno-rtti -fno-exceptions -ffp-contract=off -Werror $(sed 's/#.*//' tools/warnings/gcc.txt)"
 build() {
-    "${CXX:-g++}" $flags "$@" -Igrin/include -I"$generated" -I"$root/include" -I"$root/tests/support" \
-        grin/integration/system.cpp grin/src/*.cpp "$root/src/biquad_design.cpp" "$root/src/frame_clock.cpp" \
+    "${CXX:-g++}" $flags "$@" -I"$grin/include" -I"$generated" -I"$root/include" -I"$root/tests/support" \
+        grin/integration/system.cpp "$grin"/src/*.cpp "$root/src/biquad_design.cpp" "$root/src/frame_clock.cpp" \
         "$root/src/handler/trap.cpp" "$root/tests/support/catenae_test/floating_point.cpp" -o "$d/reference"
     "$d/reference"
 }

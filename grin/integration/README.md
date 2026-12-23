@@ -5,15 +5,16 @@
 This deterministic host experiment exercises S10, S11 and the software
 part of S17. It uses Catenae's public biquad, gain, frame clock, MIDI play
 and queue contracts. The portable GRIN library has no Catenae dependency.
-Build with the parent project's hosted tests enabled and run
+Configure [the optional GRIN consumer](../README.md) in `build-grin` and run
 
 ```sh
-cmake --build build --target grin_system
-ctest --test-dir build -R '^grin_system$' --output-on-failure
+cmake --build build-grin --target grin_system
+ctest --test-dir build-grin -R '^grin_system$' --output-on-failure
 ```
 
 For the separate Linux GCC battery pass the absolute include directory
-containing the configured catenae/config.h to sh grin/integration/run.sh.
+containing the configured catenae/config.h and the GRIN checkout to
+`sh grin/integration/run.sh /absolute/generated/include /absolute/grin-osc`.
 It tests C++17, 20 and 23 at both GRIN check levels, then ASan and UBSan.
 The Catenae configuration stays as supplied. The Catenae battery sets the
 floating-point environment in this test process.

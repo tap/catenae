@@ -3,8 +3,10 @@
 # Linux x86-64 GNU linker probe. First argument contains catenae/config.h.
 set -eu
 generated=${1:?pass the absolute generated include directory}
+grin=${2:?pass the absolute GRIN source directory}
 cd "$(dirname "$0")/../../.."
-root=${2:-$PWD}
+root=${3:-$PWD}
+test -f "$grin/include/grin/osc.h"
 test -f "$generated/catenae/config.h"
 cxx=${CXX:-g++}
 test "$("$cxx" -dumpmachine)" = x86_64-linux-gnu
@@ -22,8 +24,8 @@ expect_failure() {
     grep -Fx "render calls=1758 frames=16896 $2" "$d/out"
 }
 for level in 0 1; do
-    "$cxx" $flags -DGRIN_RENDER_PROBE -DGRIN_AUDIT=$level -Igrin/include -I"$generated" -I"$root/include" \
-        -I"$root/tests/support" grin/integration/system.cpp grin/src/*.cpp "$root/src/biquad_design.cpp" \
+    "$cxx" $flags -DGRIN_RENDER_PROBE -DGRIN_AUDIT=$level -I"$grin/include" -I"$generated" -I"$root/include" \
+        -I"$root/tests/support" grin/integration/system.cpp "$grin"/src/*.cpp "$root/src/biquad_design.cpp" \
         "$root/src/frame_clock.cpp" "$root/src/handler/trap.cpp" "$root/tests/support/catenae_test/floating_point.cpp" \
         "$d/probe.o" @"$d/wrap" -o "$d/system"
     echo "GRIN_AUDIT=$level"

@@ -27,7 +27,7 @@ not select its winner or attest implementation.
 | O12 | Prohibit dynamic allocation in the core. |
 | O13 | Inherit applicable Catenae embedded expectations. |
 | O14 | Investigate shared event machinery with MIDI and preserve its contract. |
-| O15 | Defer the repository decision until measured breakout. |
+| O15 | The measured breakout supports a separate GRIN library. See O103. |
 | O16 | Provide a declarative control language over a separately usable protocol. |
 
 ## Interfaces
@@ -145,8 +145,8 @@ not select its winner or attest implementation.
 | O100 | Use independent evidence-based reviews, dispositions and re-review significant revisions. |
 | O101 | Separate source, ABI, wire, semantic, behavioral, resource and export compatibility. |
 | O102 | Align builds and tools with Catenae and test forbidden dependencies. |
-| O103 | Study breakout against public interfaces before choosing ownership. |
-| O104 | Keep provenance explicit and licensing pending maintainer approval. |
+| O103 | GRIN owns the portable library. [Catenae](../../../grin/README.md) owns the optional DSP integration and pins a tested upstream revision. |
+| O104 | The maintainer selected MIT for GRIN. See [O104a–i](https://github.com/tap/grin-osc/blob/dfc59051795f0f697863a29783a65d23f14b90b9/docs/design/osc/decisions.md#licensing-and-provenance). Catenae licensing remains separate. |
 | O105 | Deliver S0–S18 incrementally through separately verified PRs. |
 | O106 | Define scope boundaries and require measured justification for additions. |
 

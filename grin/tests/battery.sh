@@ -12,7 +12,7 @@ suite() {
     for src in src/*.cpp; do
         "$cxx" $opts $library -c "$src" -o "$d/$(basename "$src" .cpp).o"
     done
-    for test in foundation osc interface events framing control; do
+    for test in foundation osc interface events framing control schema; do
         "$cxx" $opts "tests/$test.cpp" "$d"/*.o -o "$d/run"
         "$d/run"
     done
@@ -25,3 +25,6 @@ for std in 17 20 23; do
 done
 library=
 suite -std=c++17 -O1 -g -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all
+
+if "$cxx" $flags -std=c++17 -DGRIN_NEGATIVE -c tests/schema.cpp -o "$d/bad.o" 2>"$d/log"; then exit 1; fi
+grep -q 'GRIN signature mismatch' "$d/log"

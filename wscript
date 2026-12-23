@@ -222,7 +222,7 @@ def build(bld):
               includes=["grin/include"], export_includes=["grin/include"],
               defines=[grin_level], cxxflags=warnings(env, "library"))
     for name, source in (("tests", "foundation"), ("codec", "osc"), ("interface", "interface"),
-                         ("events", "events"), ("framing", "framing"), ("control", "control")):
+                         ("events", "events"), ("framing", "framing"), ("control", "control"), ("schema", "schema")):
         bld.program(target="grin_" + name, features="cxx cxxprogram test",
                     source=["grin/tests/" + source + ".cpp"], use=["grin"],
                     defines=[grin_level], cxxflags=warnings(env, "test"))

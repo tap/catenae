@@ -34,9 +34,9 @@ static disassembly rows 60
 .eh_frame 92
 host code budget 168 / 192
 bench/transfer.cpp:6:17:bool probe(grin::boundary::byte*, std::size_t, grin::boundary::word*)	64	static
-src/foundation.cpp:23:12:grin::boundary::diagnostic grin::boundary::reader::read(grin::boundary::word&)	8	static
-src/foundation.cpp:36:12:grin::boundary::diagnostic grin::boundary::writer::write(grin::boundary::word)	8	static
-src/foundation.cpp:63:12:grin::boundary::diagnostic grin::boundary::writer::written(grin::boundary::bytes&) const	8	static
+src/foundation.cpp:23:20:grin::boundary::diagnostic grin::boundary::reader::read(grin::boundary::word&)	8	static
+src/foundation.cpp:36:20:grin::boundary::diagnostic grin::boundary::writer::write(grin::boundary::word)	8	static
+src/foundation.cpp:63:20:grin::boundary::diagnostic grin::boundary::writer::written(grin::boundary::bytes&) const	8	static
 x86_64-linux-gnu
 14.2.0
 -Iinclude -std=c++17 -Os -fno-exceptions -fno-rtti -ffreestanding -fno-pie -fno-stack-protector -ffunction-sections -fdata-sections -fstack-usage -flto

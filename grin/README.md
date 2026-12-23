@@ -255,3 +255,46 @@ core component creates threads, sockets or timers.
 
 Run sh grin/tests/battery.sh for the combined six-program GCC matrix.
 The negative, interoperability, D69 and linked-probe checks are separate.
+
+## Typed methods and the versioned C boundary
+
+grin/schema.h provides a fixed-width method declaration, with exact C++17
+types for float, int32 and bool. Declare the path as a constexpr byte array
+including its terminator. The descriptor for bool advertises T and accepts
+both Boolean tags. Each encoding writes the actual T or F. name builds owned
+components and canonical decimal indices. Check literal on the final view.
+The method size includes terminators, padding and payload. Variable-length
+fields use the dynamic interface. See tests/schema.cpp for a complete example.
+
+GRIN_BUILD_C_API adds the optional grin_c static archive and a C11 test.
+capi/grin.h exposes version 1. It accepts eight encoding arguments, the
+default decoder limits and four active bundle levels. Views borrow input.
+Keep the argument iterator from a successful decode only. On failure discard
+the attempted result and retain the previous state. ABI layout follows the
+target C compiler. Link a single check level in a process.
+
+## Supplemental Thumb measurements
+
+Run python3 grin/bench/thumb.py with the three pinned Python packages named in
+the script. [Recorded probes](bench/thumb.csv) use Zig 0.13.0's Clang driver
+and bundled libc++ headers, Thumb freestanding EABI, -Os, linked through
+Zig ReleaseSmall with the probe entry retained. No hardware or GNU Arm
+ratchet is implied. Each image takes a deliberately unaligned byte address.
+The success path and a buffer one byte short are checked against independent
+little-endian words and big-endian wire bytes. Unicorn hooks report executed
+instruction callbacks and maximum observed stack displacement for each
+path, excluding exceptions, interrupts and the outer caller. These are not
+cycle estimates or worst-case stack proofs. M55 is link-only because that
+emulator has no M55 CPU model.
+
+| CPU | Cursor .text for word, write4, read4 | Largest observed SP displacement |
+|---|---|---:|
+| M0 | 92, 152, 162 | 56 |
+| M4 | 102, 160, 162 | 48 |
+| M33 | 102, 160, 162 | 48 |
+| M55 | 102, 158, 160 | unavailable |
+
+These are observations, not approved embedded ceilings. The M4 read4 trace
+took 151 instruction hooks compared with 38 for its manual baseline. Investigate
+inlining and the multiword path before recommending an embedded performance
+budget.

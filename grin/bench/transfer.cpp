@@ -18,8 +18,7 @@ extern "C" bool probe(grin::byte* data, std::size_t size, grin::word* words) noe
 #if defined(GRIN_MANUAL)
         auto* const p = data + i * 4U;
 #if defined(GRIN_READ)
-        words[i] = (grin::word{p[0]} << 24U) | (grin::word{p[1]} << 16U)
-                   | (grin::word{p[2]} << 8U) | grin::word{p[3]};
+        words[i] = (grin::word{p[0]} << 24U) | (grin::word{p[1]} << 16U) | (grin::word{p[2]} << 8U) | grin::word{p[3]};
 #else
         for (unsigned j = 0; j < 4U; ++j) {
             p[j] = static_cast<grin::byte>(words[i] >> (24U - 8U * j));

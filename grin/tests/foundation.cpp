@@ -1,9 +1,13 @@
 // Copyright 2026 Timothy Place
 #include "grin/foundation.h"
-#include "grin/foundation.h"
 
 // Tests are active even under NDEBUG.
-#define REQUIRE(condition) do { if (!(condition)) { return 1; } } while (false)
+#define REQUIRE(condition)                                                                                             \
+    do {                                                                                                               \
+        if (!(condition)) {                                                                                            \
+            return 1;                                                                                                  \
+        }                                                                                                              \
+    } while (false)
 
 int main() {
     using namespace grin;
@@ -14,8 +18,8 @@ int main() {
     static_assert(noexcept(writer{}.write(0U)));
     writer empty{};
     reader input{};
-    bytes prefix{};
-    word value = 91U;
+    bytes  prefix{};
+    word   value = 91U;
     REQUIRE(empty.written(prefix) && prefix.size == 0 && prefix.data == nullptr);
     REQUIRE(empty.write(1U).code == status::no_space);
     REQUIRE(input.read(value).code == status::truncated && value == 91U);
@@ -25,15 +29,15 @@ int main() {
         for (auto& item : buffer) {
             item = 0xa5U;
         }
-        writer output{{buffer + 1, n}, 0};
-        reader in{{buffer + 1, n}, 0};
-        constexpr word words[] = {0x01020304U, 0xff807f00U, 0xdeadbeefU};
+        writer         output{{buffer + 1, n}, 0};
+        reader         in{{buffer + 1, n}, 0};
+        constexpr word words[]    = {0x01020304U, 0xff807f00U, 0xdeadbeefU};
         constexpr byte expected[] = {1, 2, 3, 4, 255, 128, 127, 0};
         for (const auto bits : words) {
-            const auto start = output.position;
+            const auto start   = output.position;
             const auto written = output.write(bits);
             REQUIRE(written.offset == start);
-            value = 91U;
+            value           = 91U;
             const auto read = in.read(value);
             REQUIRE(read.offset == start);
             if (n - start < 4U) {
@@ -54,9 +58,9 @@ int main() {
     // Exercise every octet in each lane against independently extracted bytes.
     for (unsigned int lane = 0; lane < 4U; ++lane) {
         for (word octet = 0; octet < 256U; ++octet) {
-            byte raw[4]{};
+            byte       raw[4]{};
             const word bits = octet << ((3U - lane) * 8U);
-            writer single{{raw, 4}, 0};
+            writer     single{{raw, 4}, 0};
             REQUIRE(single.write(bits));
             for (unsigned int i = 0; i < 4U; ++i) {
                 REQUIRE(raw[i] == (i == lane ? octet : 0U));
@@ -65,7 +69,7 @@ int main() {
             REQUIRE(back.read(value) && value == bits);
         }
     }
-    byte sentinel = 17U;
+    byte   sentinel = 17U;
     writer invalid{{nullptr, 4}, 0};
     prefix = {&sentinel, 1};
     REQUIRE(invalid.write(0U).code == status::invalid_storage);

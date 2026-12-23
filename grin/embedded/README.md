@@ -140,7 +140,7 @@ in both byte orders. No application startup or interrupts are included.
 | Prefix followed by a checked cursor | 64 | 66 | 228 |
 | Prepared gain | 60 | 64 | 64 |
 | General encoder with the same gain | 1,154 | 1,098 | 2,224 |
-| Validate one immediate bundle | 1,832 | 1,696 | 2,320 |
+| Validate one immediate bundle | 1,832 | 1,696 | 2,288 |
 | SLIP stream with two escaped bytes | 738 | 766 | 1,048 |
 | SPI receive | 142 | 144 | 192 |
 
@@ -187,3 +187,10 @@ reserve a 16 KiB stack and a fixed 128 KiB linear memory. On Node.js
 manual and prepared encoder modules both occupied 214 bytes. Module
 size includes Wasm metadata and differs from ELF text size. The experiment
 does not measure browser timing or exercise an audio worklet.
+
+The AppleClang copy-elision warning exposed several return paths in the
+bundle walker. An explicit result copy kept the M0 at 1,832 bytes of code
+and 540 bytes observed stack. Rebuilding from the two fields instead cost
+1,864 and 548. The selected copy also changed AArch64 LE text from 2,320
+to 2,288 bytes. All prepared probe counts stayed unchanged. No general
+bundle budget is inferred.

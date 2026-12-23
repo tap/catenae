@@ -428,7 +428,7 @@ namespace grin {
                         time_tag parent, collector& sink) noexcept {
                 const auto checked = valid_root(root, w, bounds);
                 if (!checked) {
-                    return checked;
+                    return result(checked);
                 }
                 const auto floor = depth;
                 auto       b     = root;
@@ -438,7 +438,7 @@ namespace grin {
                     const auto  r      = b.data[0] == '#' ? enter(b, offset, w, depth, top.date)
                                                           : sink.collect(b, offset, bounds, depth, top.date, top.offset);
                     if (!r) {
-                        return r;
+                        return result(r);
                     }
                     while (depth > floor && !w.stack[depth - 1U].remaining.size) {
                         --depth;
@@ -448,7 +448,7 @@ namespace grin {
                     }
                     const auto next = child(root, w.stack[depth - 1U].remaining, b, left);
                     if (!next) {
-                        return next;
+                        return result(next);
                     }
                 }
             }
@@ -462,7 +462,7 @@ namespace grin {
             collector  measure_only{};
             const auto r = walk(packet, scratch, left, bounds, 0, immediate, measure_only);
             if (!r) {
-                return r;
+                return result(r);
             }
             if (measure_only.count > out.capacity) {
                 return {fault::no_space, measure_only.count};
@@ -473,7 +473,7 @@ namespace grin {
             if (filled) {
                 out.used = fill.count;
             }
-            return filled;
+            return result(filled);
         }
         result validate(bytes packet, workspace scratch, limits bounds) noexcept {
             auto      left = bounds.elements;

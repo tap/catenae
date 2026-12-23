@@ -100,14 +100,14 @@ namespace grin {
             return table;
         }
         template <std::size_t... N>
-        constexpr auto compose(const space<N>&... branches) noexcept {
+        constexpr space<(0U + ... + N)> compose(const space<N>&... branches) noexcept {
             space<(0U + ... + N)>        table{};
             [[maybe_unused]] std::size_t pos = 0;
             (table.add({}, branches, pos), ...);
             return table;
         }
         template <std::size_t A, std::size_t... N>
-        constexpr auto group(const char (&part)[A], const space<N>&... branches) noexcept {
+        constexpr space<(0U + ... + N)> group(const char (&part)[A], const space<N>&... branches) noexcept {
             space<(0U + ... + N)> table{};
             const auto            prefix     = name{}.child(part);
             table.complete                   = detail::literal_text(prefix.view());
@@ -116,7 +116,7 @@ namespace grin {
             return table;
         }
         template <std::size_t Count, std::size_t A, std::size_t N>
-        constexpr auto indexed(const char (&part)[A], word origin, const space<N>& branch) noexcept {
+        constexpr space<Count * N> indexed(const char (&part)[A], word origin, const space<N>& branch) noexcept {
             static_assert(Count <= 0xffffffffU && (!N || Count <= std::numeric_limits<std::size_t>::max() / N));
             space<Count * N> table{};
             const auto       prefix = name{}.child(part);

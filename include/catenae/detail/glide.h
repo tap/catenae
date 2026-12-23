@@ -80,7 +80,8 @@ namespace detail {
         }
     }
 
-    /// The most a speed taken to a wider scale holds: 2^61, so twice it and a pull stay in the word.
+    /// The most a fixed-point speed holds, taken to a wider scale or stepped: 2^61, so twice it and a
+    /// pull stay in the word.
     inline constexpr std::uint64_t k_glide_most_speed = std::uint64_t{1} << 61u;
 
     /// A speed of 32 + `from` bits of fraction at 32 + `to`: its word times 2^(to - from), rounded
@@ -181,9 +182,21 @@ namespace detail {
         return shift_right<std::int64_t>(top + shift_left<std::int64_t>(1, bits - 33), bits - 32);
     }
 
-    /// One step of the glide in integers from its error `e` in Q32.32: the position by the speed,
-    /// rounded away from zero, then v' = v - a (2 v + a e), each product of a rounded half up; the
-    /// end where both are under 2^-20 frames, which puts the point on its goal.
+    /// A point's error from its goal, in Q32.32 and held to its word. A goal is a time and never
+    /// negative, so the difference leaves the word only downward: a point more than 2^31 frames
+    /// under its goal has the word's least.
+    CATENAE_ALWAYS_INLINE constexpr std::int64_t glide_error(std::int64_t position, std::int64_t goal) noexcept {
+        check_audit(goal >= 0, check::invariant);
+        const std::int64_t floor = std::numeric_limits<std::int64_t>::min() + goal;
+        return (position < floor ? floor : position) - goal;
+    }
+
+    /// One step of the glide in integers from its error `e` in Q32.32, which `glide_error` gives:
+    /// the position by the speed, rounded away from zero and held to its word, then v' = v - a (2 v
+    /// + a e), each product of a rounded half up, held to 2^61 in magnitude; the end where both are
+    /// under 2^-20 frames, which puts the point on its goal. With a speed of at most 2^61 and an
+    /// error inside the word no sum here leaves int64: a 2^sigma is under 0.415, so |2 v + a e| is
+    /// under 2^62 + 0.415 2^63, and a is under 1.
     CATENAE_ALWAYS_INLINE void glide_step_fixed(std::int64_t& position, std::int64_t& speed, std::uint32_t& gliding,
                                                 std::int64_t goal, std::int64_t e,
                                                 const glide_fixed_words& g) noexcept {
@@ -201,11 +214,13 @@ namespace detail {
             const std::uint64_t most = (std::uint64_t{1} << (63u - bits)) - 1u; // under 2^31 frames a frame
             size                     = (mag < most ? mag : most) << bits;
         }
-        position = v < 0 ? position - static_cast<std::int64_t>(size) : position + static_cast<std::int64_t>(size);
+        position = glide_moved(position, size, v < 0);
         const bool ended =
             e < k_glide_end_q && e > -k_glide_end_q && mag < (std::uint64_t{1} << static_cast<unsigned>(12 + sigma));
-        const std::int64_t w = glide_times_a(g.mantissa, e, g.shift - sigma);
-        speed                = v - glide_times_a(g.mantissa, (2 * v) + w, g.shift);
+        const std::int64_t w    = glide_times_a(g.mantissa, e, g.shift - sigma);
+        const std::int64_t next = v - glide_times_a(g.mantissa, (2 * v) + w, g.shift);
+        constexpr auto     most = static_cast<std::int64_t>(k_glide_most_speed);
+        speed                   = next > most ? most : (next < -most ? -most : next);
         if (ended) {
             position = goal;
             speed    = 0;

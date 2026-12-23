@@ -397,6 +397,160 @@ namespace {
         call(500);
     }
 
+    /// A chain of designs that carries the read point to its word's end: a glide of one frame toward
+    /// the far end for a frame and one of 2,047 frames back until the point turns, twice, then
+    /// glides of 2^(sigma + 5) - 1 frames at rising sigma toward alternate ends, each taken up while
+    /// the speed is high. Every design is one the designer accepts, on a line of 20,000 frames.
+    struct retime {
+        bool          far;    ///< toward the end the chain did not start at
+        std::uint32_t glide;  ///< the design's glide_frames
+        std::size_t   frames; ///< the frames run with it
+    };
+
+    constexpr retime k_runaway[] = {{true, 1u, 1u},     {false, 2047u, 308u}, {true, 1u, 1u},      {false, 2047u, 309u},
+                                    {true, 1u, 1u},     {false, 127u, 7u},    {true, 255u, 11u},   {false, 511u, 20u},
+                                    {true, 1023u, 36u}, {false, 2047u, 66u},  {true, 4095u, 3000u}};
+
+    /// The chain from the least time (`up`) or from the longest, the stage against the model on
+    /// every call: the point reaches its word's end on the far side, is held there, and a glide of
+    /// one frame then brings it back to rest.
+    template <typename S, delay_read Read>
+    void runaway_is_held(bool up) {
+        using stage                     = feedback_delay<S, 1, Read, dc_blocker<S, 1>, 16>;
+        constexpr std::uint32_t longest = 20000u;
+        constexpr std::uint32_t least   = stage::design_type::least_frames;
+        constexpr std::int64_t  top     = std::numeric_limits<std::int64_t>::max();
+        constexpr std::int64_t  bottom  = std::numeric_limits<std::int64_t>::min();
+        const std::uint32_t     near    = up ? least : longest;
+        const std::uint32_t     far     = up ? longest : least;
+        auto                    sp      = spec<S>(near, 0.0, longest, 0, 0.5, 0.5, 0);
+        runner<stage>           r(made<stage>(sp));
+        model<S, 1, Read>       m(settings_of(r.stage.design()), least);
+        const auto              in       = words<S>(8000u, 29u, 0.5);
+        std::size_t             at       = 0;
+        std::size_t             at_end   = 0; // the frames the point stood at its word's end
+        std::size_t             mismatch = 0;
+        const auto              call     = [&](std::size_t frames) {
+            ASSERT_LE(at + frames, in.size());
+            const std::vector<storage_t<S>> part(in.begin() + static_cast<std::ptrdiff_t>(at),
+                                                                  in.begin() + static_cast<std::ptrdiff_t>(at + frames));
+            std::vector<storage_t<S>>       got(frames);
+            r.run(part.data(), got.data(), frames, 1);
+            mismatch += first_difference(got, m.run(part)) == frames ? 0u : 1u;
+            mismatch += r.st->position == m.position() && r.st->speed == m.speed() ? 0u : 1u;
+            at_end += r.st->position == (up ? top : bottom) ? frames : 0u;
+            at += frames;
+        };
+        const auto redesign = [&](const feedback_delay_spec<S>& next) {
+            sp = next;
+            r.stage.set_design(design_of<stage>(sp));
+            m.set(settings_of(r.stage.design()));
+        };
+        call(64);
+        for (const retime& step : k_runaway) {
+            redesign(sp.with_frames(step.far ? far : near).with_glide_frames(step.glide));
+            for (std::size_t f = 0; f < step.frames; ++f) {
+                call(1);
+            }
+        }
+        EXPECT_EQ(mismatch, 0u) << "the stage against the model, a frame a call";
+        EXPECT_GT(at_end, 100u) << "the point reaches its word's end and is held there";
+        EXPECT_LE(r.st->speed, std::int64_t{1} << 61u);
+        EXPECT_GE(r.st->speed, -(std::int64_t{1} << 61u));
+        redesign(sp.with_frames(2000).with_glide_frames(1));
+        for (std::size_t f = 0; f < 200u; ++f) {
+            call(1);
+        }
+        EXPECT_EQ(mismatch, 0u);
+        EXPECT_EQ(r.st->gliding, 0u) << "a glide of one frame brings it back";
+        EXPECT_EQ(r.st->position, std::int64_t{2000} << 32u);
+        call(500);
+        EXPECT_EQ(mismatch, 0u);
+    }
+
+    // A speed carried into slower and slower glides takes the read point to the end of its word,
+    // 2^31 frames either way, where it is held: the step that moves it saturates, the error from its
+    // goal is taken inside the word, and the speed stays within 2^61. The chain is eleven designs
+    // over 761 frames; without the hold the step's sum leaves int64 on the last of them, which the
+    // sanitizers' leg would stop at.
+    //
+    // @relation(CAT-FEEDBACK-DELAY-036, CAT-FEEDBACK-DELAY-008, scope=function)
+    TYPED_TEST(feedback_delay_fixed, AReadPointCarriedToItsWordsEndIsHeld) {
+        using sample = TypeParam;
+        runaway_is_held<sample, delay_read::linear>(true);
+        runaway_is_held<sample, delay_read::linear>(false);
+        runaway_is_held<sample, delay_read::hermite>(true);
+        runaway_is_held<sample, delay_read::truncated>(false);
+    }
+
+    /// Whether a 128-bit value is inside int64.
+    bool fits(feedback_delay_fixed_support::wide x) {
+        const bool high = (x.lo >> 63u) != 0u;
+        return feedback_delay_fixed_support::negative(x) ? x.hi == ~std::uint64_t{0} && high : x.hi == 0u && !high;
+    }
+
+    /// One step of `g` from the point `p`, the speed `v` and the time `goal`: whether the error is
+    /// the difference held to int64, 2 v + a e and the new speed, formed in 128 bits, are inside
+    /// int64 before anything holds them, and the step's speed is the new speed held to 2^61.
+    bool corner_step_is_right(const catenae::detail::glide_fixed_words& g, std::int64_t p, std::int64_t goal,
+                              std::int64_t v) {
+        using feedback_delay_fixed_support::add;
+        using feedback_delay_fixed_support::from;
+        using feedback_delay_fixed_support::half_up;
+        using feedback_delay_fixed_support::mul;
+        using feedback_delay_fixed_support::negate;
+        using feedback_delay_fixed_support::wide;
+        constexpr std::int64_t bottom = std::numeric_limits<std::int64_t>::min();
+        constexpr std::int64_t most   = std::int64_t{1} << 61u;
+        const wide             whole  = add(from(p), negate(from(goal)));
+        const std::int64_t     e      = catenae::detail::glide_error(p, goal);
+        const std::int64_t     w      = half_up(mul(g.mantissa, e), static_cast<unsigned>(g.shift - g.sigma));
+        const wide             sum    = add(add(from(v), from(v)), from(w));
+        const wide             pull =
+            from(half_up(mul(g.mantissa, static_cast<std::int64_t>(sum.lo)), static_cast<unsigned>(g.shift)));
+        const wide    next     = add(from(v), negate(pull));
+        const auto    n        = static_cast<std::int64_t>(next.lo);
+        std::int64_t  position = p;
+        std::int64_t  speed    = v;
+        std::uint32_t gliding  = 1u;
+        catenae::detail::glide_step_fixed(position, speed, gliding, goal, e, g);
+        const bool error_held = e == (fits(whole) ? static_cast<std::int64_t>(whole.lo) : bottom);
+        const bool stepped    = gliding != 0u ? speed == std::clamp(n, -most, most) : position == goal && speed == 0;
+        return error_held && fits(sum) && fits(next) && stepped;
+    }
+
+    // The step at its corners: a speed of 2^61 either way, a point at either end of its word or
+    // beside it, a time from 0 to 2^31 - 3 frames, at glides of every sigma. The error is the
+    // difference held to int64; 2 v + a e and the new speed, formed in 128 bits, are inside int64
+    // before anything holds them, and the step's speed is the new speed held to 2^61.
+    //
+    // @relation(CAT-FEEDBACK-DELAY-036, scope=function)
+    TEST(feedback_delay_fixed_step, ItsSumsStayInsideTheWordAtItsCorners) {
+        constexpr std::int64_t top    = std::numeric_limits<std::int64_t>::max();
+        constexpr std::int64_t bottom = std::numeric_limits<std::int64_t>::min();
+        constexpr std::int64_t most   = std::int64_t{1} << 61u;
+        const std::int64_t points[]   = {bottom,  bottom + 1, -(std::int64_t{1} << 32u), 0, std::int64_t{20000} << 32u,
+                                         top - 1, top};
+        const std::int64_t goals[]    = {0, std::int64_t{1} << 32u, std::int64_t{8388607} << 32u,
+                                         std::int64_t{2147483645} << 32u};
+        const std::int64_t speeds[]   = {-most, 1 - most, -1, 0, 1, most - 1, most};
+        std::size_t        steps      = 0;
+        std::size_t        wrong      = 0;
+        for (std::uint32_t glide = 1u; glide <= (1u << 24u); glide = glide < 64u ? glide + 1u : glide * 2u) {
+            const catenae::detail::glide_fixed_words g = catenae::detail::glide_fixed(glide);
+            for (const std::int64_t p : points) {
+                for (const std::int64_t goal : goals) {
+                    for (const std::int64_t v : speeds) {
+                        wrong += corner_step_is_right(g, p, goal, v) ? 0u : 1u;
+                        ++steps;
+                    }
+                }
+            }
+        }
+        EXPECT_EQ(wrong, 0u);
+        EXPECT_EQ(steps, 82u * 7u * 4u * 7u);
+    }
+
     // A new feedback or mix ramps over ramp_frames, its value at frame k of L now + floor((goal -
     // now) k / L), the goal on the last frame; a new one during a ramp ramps from where it is.
     //

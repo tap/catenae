@@ -39,9 +39,10 @@
 /// In q15, q31 and Q4.27 a spec's fraction counts 2^-32 frames, its feedback and mix are Q1.30, its
 /// longest time at most 8,388,607 frames, and the designer works in integers alone. A read's products
 /// are summed exactly and rounded once, half up; the repeats are rounded toward zero, so a line comes
-/// to rest; the glide's speed is held at 32 + sigma bits; the ramps step by quotient and remainder;
-/// a time control is Q23.8. Its floor against `double` is the repeats' rounding times the loop's noise
-/// gain, and a glide comes within 1 % on `double`'s frame and stays within 2e-6 frames of it.
+/// to rest; the glide's speed is held at 32 + sigma bits and to 2^61, its point and error to their
+/// words; the ramps step by quotient and remainder; a time control is Q23.8. Its floor against
+/// `double` is the repeats' rounding times the loop's noise gain, and a glide comes within 1 % on
+/// `double`'s frame and stays within 2e-6 frames of it.
 ///
 /// | Contract   |                                                                                       |
 /// |------------|---------------------------------------------------------------------------------------|
@@ -64,7 +65,7 @@
 /// It assumes that `in` and `out` are one buffer or do not overlap, that `set_design()` is called
 /// between calls of `run`, that a design's `longest_frames` is the one its states were bound with,
 /// and that the loop stage's gain is at most 1 where its tail is read. Its requirements,
-/// @reqref{CAT-FEEDBACK-DELAY-001} to @reqref{CAT-FEEDBACK-DELAY-035}, are in
+/// @reqref{CAT-FEEDBACK-DELAY-001} to @reqref{CAT-FEEDBACK-DELAY-036}, are in
 /// `requirements/feedback_delay.sdoc`, its limits @reqref{CAT-FEEDBACK-DELAY-017} to
 /// @reqref{CAT-FEEDBACK-DELAY-024} and @reqref{CAT-FEEDBACK-DELAY-033} to
 /// @reqref{CAT-FEEDBACK-DELAY-035}.
@@ -922,7 +923,8 @@ class feedback_delay : public detail::feedback_delay_base<S, Control> {
                 const read_type r   = st.gliding != 0u ? held_read(whole, low, most) : st.target;
                 read_frame(st, ws, r, w, f);
                 if (st.gliding != 0u) {
-                    detail::glide_step_fixed(st.position, st.speed, st.gliding, st.goal, st.position - st.goal, g);
+                    detail::glide_step_fixed(st.position, st.speed, st.gliding, st.goal,
+                                             detail::glide_error(st.position, st.goal), g);
                 }
             }
         }

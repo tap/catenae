@@ -855,6 +855,19 @@ cancellation. Rounded to m and s, it is the word mpmath's value rounds to at eve
 and at all but one of 4,000 drawn from there to 2^24 and both ends, and that one, 15,269,478, is one
 of its last bit above (`designer`: 8,098 glides).
 
+The step is held to its words (the maintainer's choices of 2026-12-23 on the fixed-point multitap's
+model, `docs/design/taps.md` H19 and H20). As first built the step added the speed to the point,
+and took the point's error from its time, in `int64` with nothing held, and a chain of designs of
+rising sigma, each taken up while the speed is high, carried the point past its word: eleven
+designs over 761 frames on a line of 20,000 frames, where the sum is undefined
+(`docs/sketches/multitap_fixed/`, whose `README.md` has the chain and the counts). Now the point is
+held to its word as `float`'s is (section 4.3), the error is the difference held to `int64`, which a
+time, never negative, lets it leave only downward, and the new speed is held to 2^61 as a speed
+taken to a wider scale is. From a speed within 2^61 and an error inside the word no sum of the step
+can leave `int64`, a 2^sigma being under 0.415, so the step is total with nothing to prove of the
+speed's path. No bit moves where the step was defined: no run of the battery or the model reaches
+the speed's hold.
+
 #### 8.2.6 The mix
 
 c(x) = (1 - u)(1 + u r(u)), u = x^2, as in `float` and `double`, so c(0) = 1 and c(1) = 0 exactly:

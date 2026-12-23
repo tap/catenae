@@ -263,7 +263,7 @@ namespace feedback_delay_fixed_support {
 
         /// The read at a point, held to the least time and the longest, a held one at no fraction.
         void held(std::int64_t p, std::uint32_t& whole, std::uint32_t& q) const {
-            const std::int64_t w = p >= 0 ? p / (std::int64_t{1} << 32) : -((-p + 0xFFFFFFFFll) / 0x100000000ll);
+            const std::int64_t w = p >= 0 ? p / (std::int64_t{1} << 32) : -1 - ((-1 - p) / (std::int64_t{1} << 32));
             if (w < std::int64_t{m_least}) {
                 whole = m_least;
                 q     = 0u;
@@ -363,11 +363,22 @@ namespace feedback_delay_fixed_support {
             }
         }
 
-        /// One step of the glide from where the read point is: P by v rounded away from zero,
-        /// then v' = v - a (2 v + a e), each product of a rounded half up; the end where the error
-        /// and the speed were both under 2^-20 frames.
+        /// `x` held to int64.
+        static std::int64_t in_word(wide x) {
+            constexpr std::int64_t least = std::numeric_limits<std::int64_t>::min();
+            constexpr std::int64_t most  = std::numeric_limits<std::int64_t>::max();
+            if (negative(x)) {
+                return x.hi != ~std::uint64_t{0} || (x.lo >> 63u) == 0u ? least : static_cast<std::int64_t>(x.lo);
+            }
+            return x.hi != 0u || (x.lo >> 63u) != 0u ? most : static_cast<std::int64_t>(x.lo);
+        }
+
+        /// One step of the glide from where the read point is: P by v rounded away from zero and
+        /// held to its word, then v' = v - a (2 v + a e), each product of a rounded half up, held to
+        /// 2^61 in magnitude, e the error held to its word; the end where the error and the speed
+        /// were both under 2^-20 frames.
         void step() {
-            const std::int64_t  e     = m_position - m_goal;
+            const std::int64_t  e     = in_word(add(from(m_position), negate(from(m_goal))));
             const std::int64_t  v     = m_speed;
             const int           sigma = m_set.sigma;
             const std::uint64_t mag   = magnitude(v);
@@ -377,12 +388,17 @@ namespace feedback_delay_fixed_support {
                 size                     = (mag / unit) + (mag % unit != 0u ? 1u : 0u);
             }
             else {
-                size = mag * (std::uint64_t{1} << static_cast<unsigned>(-sigma));
+                const auto          bits = static_cast<unsigned>(-sigma);
+                const std::uint64_t most = (std::uint64_t{1} << (63u - bits)) - 1u; // under 2^31 frames a frame
+                size                     = (mag < most ? mag : most) * (std::uint64_t{1} << bits);
             }
-            m_position += v < 0 ? -static_cast<std::int64_t>(size) : static_cast<std::int64_t>(size);
+            const wide moved = {0u, size}; // a size is under 2^63
+            m_position       = in_word(add(from(m_position), v < 0 ? negate(moved) : moved));
             const bool ended = e < 4096 && e > -4096 && mag < (std::uint64_t{1} << static_cast<unsigned>(12 + sigma));
-            const std::int64_t w = half_up(mul(m_set.mantissa, e), static_cast<unsigned>(m_set.shift - sigma));
-            m_speed              = v - half_up(mul(m_set.mantissa, (2 * v) + w), static_cast<unsigned>(m_set.shift));
+            const std::int64_t w    = half_up(mul(m_set.mantissa, e), static_cast<unsigned>(m_set.shift - sigma));
+            const std::int64_t most = std::int64_t{1} << 61u;
+            const std::int64_t next = v - half_up(mul(m_set.mantissa, (2 * v) + w), static_cast<unsigned>(m_set.shift));
+            m_speed                 = next > most ? most : (next < -most ? -most : next);
             if (ended) {
                 m_position = m_goal;
                 m_speed    = 0;

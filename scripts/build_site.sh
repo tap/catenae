@@ -3,11 +3,14 @@
 #
 # Builds the published site (D46): the guide (mdBook) at its root, the reference (Doxygen)
 # under api/ and the requirements (StrictDoc) under requirements/, into build-docs/site, with
-# every warning an error and every internal link checked. CI's docs job runs this and publishes
-# build-docs/site from main.
+# every warning an error and every internal link checked. Where the tree has print editions
+# (guide/print/build.sh, as catenae's has: the guide's PDF and Getting started's), they are built
+# too and put at the site's root, where the pages link to them. CI's docs job runs this and
+# publishes build-docs/site from main.
 #
 #   scripts/build_site.sh        # needs mdbook (v0.4.40, as CI pins it), doxygen and strictdoc
-#                                # (tools/strictdoc/requirements.txt) on PATH
+#                                # (tools/strictdoc/requirements.txt) on PATH, and for the print
+#                                # editions what guide/print/build.sh names (pandoc, typst, Inter)
 #   scripts/build_site.sh DIR    # another tree's site, into DIR/build-docs/site: its requirements
 #                                # (DIR/requirements, its own strictdoc_config.py, with those of each
 #                                # tree its workshop.toml cites), its reference (DIR/docs/Doxyfile)
@@ -90,9 +93,19 @@ if grep -qiE '\b(warn|warning|error)\b' build-docs/mdbook.log; then
     exit 1
 fi
 
-# One site: the guide at the root, the reference at /api/, the requirements at /requirements/.
+# The print editions, where the tree has them: PDFs of the same pages, built by mdBook again with
+# the print renderer, into build-docs/print.
+if [[ -x guide/print/build.sh ]]; then
+    guide/print/build.sh
+fi
+
+# One site: the guide at the root, the reference at /api/, the requirements at /requirements/,
+# and the PDFs at the root beside the guide's pages.
 mkdir -p build-docs/site
 cp -r build-docs/guide/. build-docs/site/
+if [[ -d build-docs/print ]]; then
+    cp build-docs/print/*.pdf build-docs/site/
+fi
 cp -r build-docs/html/. build-docs/site/api/ 2>/dev/null || { mkdir -p build-docs/site/api && cp -r build-docs/html/. build-docs/site/api/; }
 mkdir -p build-docs/site/requirements
 cp -r build-docs/strictdoc/html/. build-docs/site/requirements/

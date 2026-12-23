@@ -2,7 +2,8 @@
 
 This guide explains why catenae is shaped the way it is, how to use it, and how to write a
 stage for it. It is written for one reader: an experienced software engineer who has not
-worked on embedded hardware.
+worked on embedded hardware. The site also publishes
+[a PDF of this guide](catenae-guide.pdf).
 
 If that is you, some of catenae will look strange at first. It has no heap and no
 exceptions. What a stage is configured with, what it remembers and what a call needs are
@@ -12,7 +13,8 @@ you, and an embedded engineer meets every day.
 
 If you would rather hear something first, start with
 [Getting started](getting_started/first_sound.md): five short pages that take you from a
-clone to a bassline through your sound card. Come back here for the why.
+clone to a bassline through your sound card, with
+[a PDF of their own](catenae-getting-started.pdf). Come back here for the why.
 
 ## The shape of a chapter
 

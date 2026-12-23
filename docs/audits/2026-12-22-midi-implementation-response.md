@@ -54,6 +54,13 @@ The maintainer accepted each recommendation on 2026-12-23.
 - **The first corrected tree did not build on a Cortex-M.** One test's braced list mixed `unsigned`
   with newlib's `std::uint32_t`, an `unsigned long`, and two test bodies passed clang-tidy's limit
   of complexity. Both were found before anything was offered, and are mended.
+- **The two threads' test of `play` could stall.** Its counter took each refused push up to seven ticks
+  further with no end, so a producer that tried faster than the calls ran stamped items ever further
+  ahead, and none came due. CI's Hexagon leg met it once, at the test's limit of 120 s (run
+  [51430608154](https://github.com/tap/catenae/actions/runs/51430608154)), where the two runs before
+  took about a second or less. With 2 microseconds added to each call the old test stalled on Linux each time it
+  was tried. The counter now stays within the buffer being played, as a device's does; nothing in the
+  library was at fault or changed.
 - **What Q1 costs.** The callback that calls `play` got shorter by 46 to 54 bytes on the Cortex-M
   keys, and the ratchet's three `play` rows still rose on four keys of six: with no packet by 2.4 %
   on the M33, 2.3 % on the M4F, 1.2 % on the host and 0.1 % on the soft-float M4, where the M55 did

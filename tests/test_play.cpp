@@ -1400,15 +1400,22 @@ namespace {
         std::uint32_t                     refused;
     };
 
+    /// A buffer's ticks in the two threads' test, two to the frame.
+    constexpr std::uint32_t k_buffer_ticks = 2u * static_cast<std::uint32_t>(k_frames);
+
     /// One reading of the counter stamped and pushed as item `number`: whether the queue kept it.
-    /// The counter never falls: it is the buffer's start where that is ahead of the last reading
-    /// (as a signed distance, so the counter may wrap), and up to seven ticks on.
+    /// The counter never falls: it is up to seven ticks past the buffer's start, or past the last
+    /// reading where that is later (as a signed distance, so the counter may wrap), and never past
+    /// the last tick of the buffer being played. Without that end each refused push took the counter
+    /// further on, and a producer that tried faster than the calls ran stamped items ever further
+    /// ahead of them, none due.
     bool stamp_and_push(producing& p, std::uint32_t number) noexcept {
         p.x ^= p.x << 13u;
         p.x ^= p.x >> 17u;
         p.x ^= p.x << 5u;
         const std::uint32_t start = p.began->load();
-        p.reading                 = (static_cast<std::int32_t>(start - p.reading) > 0 ? start : p.reading) + (p.x % 8u);
+        const std::uint32_t from  = static_cast<std::int32_t>(p.reading - start) > 0 ? p.reading - start : 0u;
+        p.reading                 = start + std::min(from + (p.x % 8u), k_buffer_ticks - 1u);
         const std::uint32_t stamp = p.clock->stamp(*p.clock_state, p.reading);
         return catenae::midi_queue<16>{}.push(*p.queue_state,
                                               stamped{packet{{0x40B00700u, number, stamp, p.reading}}, stamp});
@@ -1443,10 +1450,11 @@ namespace {
 
     // The composition under two threads, which the thread sanitizer's leg runs: a producer reads
     // the counter, stamps its reading from the clock and pushes, while the audio thread plays
-    // buffers of 64 frames, publishing each. The counter is the tick the audio thread's buffer
-    // began at, or the producer's last reading where that is later, and up to seven ticks on, so
-    // it never falls and stamps fall within a buffer as well as at its start. The producer pushes
-    // an item until the queue keeps it, reading and stamping again each time. For the first 2000
+    // buffers of 64 frames, publishing each. The counter is up to seven ticks past the tick the
+    // audio thread's buffer began at, or past the producer's last reading where that is later, and
+    // within the buffer, so it never falls, stamps fall anywhere in a buffer, and an item is due
+    // in the buffer after the one it was read in, however fast the producer tries. It pushes an
+    // item until the queue keeps it, reading and stamping again each time. For the first 2000
     // items neither thread yields, so on several cores the two run at once; after them each yields
     // where it has nothing to do, so one core hands over without waiting for a time slice.
     // Whatever the interleaving: every item kept is handled once, in the order pushed; every push
@@ -1456,7 +1464,6 @@ namespace {
     TEST(play, AProducerOnAnotherThreadStampsAndPushesWhileTheCallsRun) {
         constexpr std::uint32_t           k_items = 20000u;
         constexpr std::uint32_t           k_free  = 2000u; // items for which neither thread yields
-        constexpr std::uint32_t           k_ticks = 2u * static_cast<std::uint32_t>(k_frames); // a buffer's ticks
         const mono_t                      chain   = make_mono();
         static catenae::memory_of<mono_t> m{};
         m = catenae::memory_of<mono_t>{};
@@ -1486,7 +1493,7 @@ namespace {
         const auto                    deadline = std::chrono::steady_clock::now() + std::chrono::seconds(120);
         go.store(true);
         while (!finished.load() || q.front(qs) != nullptr) {
-            const std::uint32_t ticks = h.call * k_ticks;
+            const std::uint32_t ticks = h.call * k_buffer_ticks;
             began.store(ticks);
             const std::size_t written = catenae::play(chain, m, in, out, src, ticks, hearing{&h});
             ++h.call;

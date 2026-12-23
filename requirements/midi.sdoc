@@ -10,8 +10,8 @@ IMPORT_FROM_FILE: catenae.sgra
 STATEMENT: >>>
 What ``midi.h`` (``include/catenae/midi.h``) promises: the packet and the MIDI queue's slot,
 ``byte_parser``, MIDI 1.0's bytes to packets of the MIDI 1.0 protocol by The Complete MIDI 1.0
-Detailed Specification, and ``translator``, those packets to the MIDI 2.0 protocol by M2-104-UM's
-Appendix D.3.
+Detailed Specification, and ``translator``, those packets to the MIDI 2.0 protocol by Appendix D.3
+of M2-104-UM version 1.1.2, with M2-115-U version 1.0.1 where the two differ on a scaling.
 <<<
 
 [REQUIREMENT]
@@ -95,11 +95,18 @@ KIND: Promise
 WHEN: A parser is made from its design.
 THEN: >>>
 Every packet it sends carries the design's group in bits 24 to 27 of its first word, the first
-group by default. ``byte_parser::from_spec`` refuses a group above 15 with ``invalid_argument``.
-The translation keeps the group, and its state is one group's.
+group by default. ``byte_parser::from_spec`` refuses a group above 15 with ``invalid_argument``,
+and the constructor takes the low four bits of its design's group, which ``design()`` then gives.
+The translation keeps a packet's group and does not read it: its state is one group's. Given the
+packets of two groups, one state completes on one group the RPN, the NRPN or the bank that the
+other half gathered; a state for each group keeps them apart.
 <<<
 RATIONALE: >>>
-A group of 16 would reach the message type: it sent 30903C40, a SysEx's type, for a note.
+A group of 16 would reach the message type: it sent 30903C40, a SysEx's type, for a note. That a
+caller whose packets are of several groups holds a translation's state for each is an assumption
+of use (AOU-025). The translation finds its state by the channel alone, 160 bytes for one group's
+sixteen channels; a state for sixteen groups would be 2,560 bytes for every caller, most of whom
+have one group.
 <<<
 
 [REQUIREMENT]
@@ -108,27 +115,42 @@ TITLE: The translation's messages
 KIND: Promise
 WHEN: The translation is given a packet.
 THEN: >>>
-A packet of message type 2 becomes one of type 4 with its group, opcode and channel, by
-M2-104-UM D.3: Note On and Note Off their velocity from 7 bits to 16, a Note On of velocity 0 a
-Note Off of velocity 0x8000, attribute 0 (D.3.1); poly pressure, a controller's value and
-channel pressure 7 bits to 32 (D.3.2, D.3.3, D.3.5), a 14-bit controller's MSB and LSB staying
-two messages; pitch bend its two bytes, LSB first, 14 bits to 32 (D.3.6). A packet of type 2 that
-is no channel voice message gives nothing, and a packet of any other type passes as it is.
+A packet of message type 2 becomes one of type 4 with its group, opcode and channel, by D.3 of
+M2-104-UM version 1.1.2: Note On and Note Off their velocity from 7 bits to 16, a Note On of
+velocity 0 a Note Off of velocity 0x8000, attribute 0 (D.3.1); poly pressure, a controller's
+value and channel pressure 7 bits to 32 (D.3.2, D.3.3, D.3.5), a 14-bit controller's MSB and LSB
+staying two messages; pitch bend its two bytes, LSB first, 14 bits to 32 (D.3.6). A packet of
+type 2 that is no channel voice message, its opcode 0 to 7 or 15, gives nothing, and a packet of
+any other type passes as it is, all four of its words. The translation reads seven bits of each
+data byte, and not the second data byte of a channel pressure or a program change: a top bit and
+those bytes, which a packet of the MIDI 1.0 protocol leaves zero, are not read.
+<<<
+RATIONALE: >>>
+The version is named because the versions differ on a message: D.3.1 of version 1.1.2 gives a
+Note On of velocity 0 a Note Off of velocity 0x8000, where version 1.1.1's gave one of velocity
+0.
 <<<
 
 [REQUIREMENT]
 UID: CAT-MIDI-008
 TITLE: The scaling
 KIND: Promise
-WHEN: A value is taken from fewer bits to more by ``min_center_max``.
+WHEN: A value is taken from 1 to 31 bits to as many or more, at most 32, by ``min_center_max``.
 THEN: >>>
-A value at or below the centre is shifted up; above it, the bits below its top one are repeated to
-fill the bits below, so the largest value is the largest and the scaling rises with every value.
-It gives the documents' numbers: 10 to 0x1400 and 87 to 0xAEBA in 16 bits (M2-104-UM D.1), 70 to
-0x8C30C30C and 96 to 0xC1041041 in 32 (M2-115-U), and 0x2001 to 0x80040020 and 0x3FFF to
-0xFFFFFFFF from 14 bits.
+From two bits or more, a value at or below the centre is shifted up; above it, the bits below its
+top one are repeated to fill the bits below, whether the bits added are more than those repeated
+or fewer. From one bit, 0 gives 0 and 1 gives every bit of the result set: 0xFFFF in 16 bits and
+0xFFFFFFFF in 32. So from any width the largest value is the largest and the scaling rises with
+every value. It gives the documents' numbers: 10 to 0x1400 and 87 to 0xAEBA in 16 bits (M2-104-UM
+D.1), 70 to 0x8C30C30C and 96 to 0xC1041041 in 32 (M2-115-U), and 0x2001 to 0x80040020 and 0x3FFF
+to 0xFFFFFFFF from 14 bits.
 <<<
-RATIONALE: It is D.1.3's Min-Center-Max, written as its code is, a shift and a repeat.
+RATIONALE: >>>
+It is D.1.3's Min-Center-Max, written as its code is, a shift and a repeat. D.1.3's code asks for
+a source of more than one bit, where its shift alone would give the largest value half scale,
+0x8000 in 16 bits. M2-115-U, which D.1 names as authoritative, gives one bit its rule in 3.3: a
+value of one is scaled to all bits set.
+<<<
 
 [REQUIREMENT]
 UID: CAT-MIDI-009
@@ -157,7 +179,13 @@ no valid CC 6 sends nothing, and a change of kind drops the half-gathered number
 <<<
 RATIONALE: >>>
 M2-104-UM D.3.3; MIDI 1.0, p. 12 (a CC 38 a fine adjustment, a new MSB's LSB 0) and p. 17's rule
-6 (a new number clears the value).
+6 (a new number clears the value). It is narrower than D.3.3 in one place. D.3.3 says a
+translation shall hold the latest values of CC 98 to 101. Here the latest two are held within a
+kind alone: a controller of the other kind starts a number of which neither byte has come, so a
+byte of the kind before is not kept across it, and a number whose two bytes are of different
+kinds sends nothing. A sender names a number by both its bytes (MIDI 1.0, p. 17), and a number
+made of one new byte and one from before another kind's selection is one it did not name: its
+value would reach a parameter nobody selected.
 <<<
 
 [REQUIREMENT]
@@ -189,4 +217,23 @@ bound.
 RATIONALE: >>>
 D.3.3 allows the CC 6 to be held until its CC 38; a timeout would send it sooner, and is left for
 later.
+<<<
+
+[REQUIREMENT]
+UID: CAT-MIDI-013
+TITLE: A SysEx spliced by a full queue
+KIND: Limit
+WHEN: A MIDI queue is full while a SysEx's packets are pushed into it.
+THEN: >>>
+Each packet of a SysEx is an item of its own, and the queue drops those that arrive while it is
+full. Where they are one SysEx's end and the next one's start, the consumer takes a start,
+continues and an end that are well formed and are neither message: the first one's opening bytes
+and then the second one's closing bytes. No packet shows it; the queue's ``dropped`` alone
+moved. A handler that gathers a SysEx reads ``dropped`` before its start and after its end, and
+discards the message where the count moved.
+<<<
+RATIONALE: >>>
+M2-104-UM 7.7 marks a packet a start, a continue or an end and numbers none, so a receiver cannot
+see that packets are missing between two it holds. The parser cannot hold a whole SysEx back in
+14 bytes of state, and the queue drops the arriving item so that neither side waits.
 <<<

@@ -18,10 +18,17 @@ if [ -s "$d/undefined" ]; then
     cat "$d/undefined"
     exit 1
 fi
+for workload in word write4 read4; do
+    source=bench/transfer.cpp
+    mode=
+    case "$workload" in
+        word) source=bench/word.cpp ;;
+        read4) mode=-DGRIN_READ ;;
+    esac
 for kind in manual cursor; do
     define=
     if [ "$kind" = manual ]; then define=-DGRIN_MANUAL; fi
-    "$cxx" $flags $define -c bench/word.cpp -o "$d/$kind.o"
+    "$cxx" $flags $define $mode -c "$source" -o "$d/$kind.o"
     "$cxx" $flags -nostdlib -static -Wl,--gc-sections,--build-id=none,-e,probe \
         "$d/$kind.o" "$d/core.o" -o "$d/$kind.elf"
     "${prefix}nm" "$d/$kind.elf" >"$d/symbols"
@@ -30,13 +37,16 @@ for kind in manual cursor; do
         cat "$d/symbols"
         exit 1
     fi
-    echo "$kind"
+    echo "$workload $kind"
+    "${prefix}objdump" -d "$d/$kind.elf" >"$d/disassembly"
+    awk '/^[[:space:]]*[0-9a-f]+:[[:space:]]+[0-9a-f]+[[:space:]]/ {n++} END {print "static disassembly rows",n+0}' "$d/disassembly"
     "${prefix}size" -A "$d/$kind.elf" >"$d/sections"
     awk '/^\.(text|rodata|data|bss|eh_frame|ARM.exidx|ARM.extab)/ {print $1,$2}
         /^\.(init_array|ctors)/ {exit 1}' "$d/sections"
     if [ -f "$d/$kind.su" ]; then cat "$d/$kind.su"; fi
+    for report in "$d"/*.ltrans*.su; do
+        if [ -f "$report" ]; then cat "$report"; rm "$report"; fi
+    done
+done
 done
 if [ -f "$d/core.su" ]; then cat "$d/core.su"; fi
-for report in "$d"/*.ltrans*.su; do
-    if [ -f "$report" ]; then cat "$report"; fi
-done

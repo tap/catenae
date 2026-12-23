@@ -109,5 +109,27 @@ not flash budgets, execution times or results for complete packets.
 
 **S4 stays open.** Collect linked results and instruction counts on the
 applicable targets, check full stack paths and both levels, extend the probes
-to read and multiword workloads, and review the proposed ceilings with the
+to complete packet workloads, and review the proposed ceilings with the
 maintainer before accepting S4. See the [delivery gates](../docs/design/osc/delivery.md).
+
+### S4 transfer probes
+
+The two transfer images each process four words from an unaligned-capable
+byte span. The host equivalence tests sweep capacities 0 through 17 with
+canaries and require atomic rejection of short input. The measurement script
+runs all three workloads. Static disassembly rows may include padding and
+literal data. They do not give dynamic instruction counts.
+
+| Transfer | Manual text | Cursor text | Manual LTO text | Cursor LTO text |
+|---|---:|---:|---:|---:|
+| Write four | 71 | 163 | 71 | 53 |
+| Read four | 47 | 168 | 47 | 53 |
+
+Values are bytes under the same host conditions as the one-word test.
+In the non-LTO host build the transfer probe reports 64 stack bytes and
+the called cursor function reports eight. Use 72 as a conservative sum for
+this call path, excluding the caller. Confirm call graphs on each target.
+The Linux GNU Arm boundary CTest configuration also registers link-only
+grin_size tests for Cortex-M0, M4, M33 and M55 using a software float ABI.
+These probe images are separate from the audio firmware. Target output and
+dynamic instruction counts remain outstanding. No ceiling is set by this run.

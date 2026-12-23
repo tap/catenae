@@ -1,25 +1,69 @@
 x86_64-linux-gnu
 14.2.0
 -Iinclude -std=c++17 -Os -fno-exceptions -fno-rtti -ffreestanding -fno-pie -fno-stack-protector -ffunction-sections -fdata-sections -fstack-usage
-manual
+word manual
+static disassembly rows 10
 .text 21
 .eh_frame 44
 bench/word.cpp:6:17:bool probe(grin::boundary::byte*, std::size_t, grin::boundary::word)	8	static
-cursor
+word cursor
+static disassembly rows 36
 .text 111
 .eh_frame 68
 bench/word.cpp:6:17:bool probe(grin::boundary::byte*, std::size_t, grin::boundary::word)	48	static
+write4 manual
+static disassembly rows 25
+.text 71
+.eh_frame 44
+bench/transfer.cpp:6:17:bool probe(grin::boundary::byte*, std::size_t, grin::boundary::word*)	8	static
+write4 cursor
+static disassembly rows 59
+.text 163
+.eh_frame 92
+bench/transfer.cpp:6:17:bool probe(grin::boundary::byte*, std::size_t, grin::boundary::word*)	64	static
+read4 manual
+static disassembly rows 19
+.text 47
+.eh_frame 44
+bench/transfer.cpp:6:17:bool probe(grin::boundary::byte*, std::size_t, grin::boundary::word*)	8	static
+read4 cursor
+static disassembly rows 60
+.text 168
+.eh_frame 92
+bench/transfer.cpp:6:17:bool probe(grin::boundary::byte*, std::size_t, grin::boundary::word*)	64	static
 src/foundation.cpp:23:12:grin::boundary::diagnostic grin::boundary::reader::read(grin::boundary::word&)	8	static
 src/foundation.cpp:36:12:grin::boundary::diagnostic grin::boundary::writer::write(grin::boundary::word)	8	static
 src/foundation.cpp:63:12:grin::boundary::diagnostic grin::boundary::writer::written(grin::boundary::bytes&) const	8	static
 x86_64-linux-gnu
 14.2.0
 -Iinclude -std=c++17 -Os -fno-exceptions -fno-rtti -ffreestanding -fno-pie -fno-stack-protector -ffunction-sections -fdata-sections -fstack-usage -flto
-manual
+word manual
+static disassembly rows 10
 .text 21
 .eh_frame 44
-cursor
+bench/word.cpp:6:17:probe	8	static
+word cursor
+static disassembly rows 14
 .text 32
 .eh_frame 44
 bench/word.cpp:6:17:probe	8	static
-bench/word.cpp:6:17:probe	8	static
+write4 manual
+static disassembly rows 25
+.text 71
+.eh_frame 44
+bench/transfer.cpp:6:17:probe	8	static
+write4 cursor
+static disassembly rows 21
+.text 53
+.eh_frame 44
+bench/transfer.cpp:6:17:probe	8	static
+read4 manual
+static disassembly rows 19
+.text 47
+.eh_frame 44
+bench/transfer.cpp:6:17:probe	8	static
+read4 cursor
+static disassembly rows 21
+.text 53
+.eh_frame 44
+bench/transfer.cpp:6:17:probe	8	static

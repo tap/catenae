@@ -220,6 +220,17 @@ if(CATENAE_BUILD_TESTS)
             set(GRIN_AUDIT OFF)
         endif()
         add_subdirectory(grin)
+    elseif(PROJECT_IS_TOP_LEVEL AND CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux"
+           AND CMAKE_CXX_COMPILER MATCHES "arm-none-eabi-g[+][+]"
+           AND CATENAE_CHECKS STREQUAL "boundary")
+        # Use the installed GNU Arm tools for link-only GRIN probes. No firmware changes.
+        get_filename_component(_grin_bin "${CMAKE_CXX_COMPILER}" DIRECTORY)
+        foreach(_cpu cortex-m0 cortex-m4 cortex-m33 cortex-m55)
+            add_test(NAME grin_size_${_cpu}
+                COMMAND ${CMAKE_COMMAND} -E env "CROSS_COMPILE=${_grin_bin}/arm-none-eabi-"
+                    "CXX=${CMAKE_CXX_COMPILER}" "TARGET_FLAGS=-mcpu=${_cpu} -mthumb -mfloat-abi=soft"
+                    sh "${CMAKE_CURRENT_SOURCE_DIR}/grin/bench/measure.sh")
+        endforeach()
     endif()
 endif()
 if(CATENAE_BUILD_EXAMPLES)

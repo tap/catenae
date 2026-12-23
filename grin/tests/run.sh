@@ -30,6 +30,10 @@ done
 for define in -DGRIN_MANUAL -DGRIN_AUDIT=0; do
     "$cxx" -std=c++17 $flags "$define" bench/word.cpp bench/check.cpp "$d/core0.o" -o "$d/probe"
     "$d/probe"
+    for mode in -DGRIN_READ -DGRIN_WRITE; do
+        "$cxx" -std=c++17 $flags "$define" "$mode" bench/transfer.cpp bench/transfer_test.cpp "$d/core0.o" -o "$d/transfer"
+        "$d/transfer"
+    done
 done
 "$cxx" -std=c++17 $flags -DGRIN_AUDIT=1 -O1 -g -no-pie -fsanitize=address,undefined \
     -fno-sanitize-recover=all src/foundation.cpp tests/foundation.cpp -o "$d/san"

@@ -264,6 +264,16 @@ last pull request; its paths below are read at catedyn's `876cc06`.
 | F14 | **A fixed-point expander whose release's first step floors to 0 never releases.** In q15, q31 and Q4.27 the release is a floored one-pole in Q7.24, so its first step from y1 = 0 toward the range is floor((2^31 - release) range / 2^31), which is 0 where the release, in frames, is at least about the range in steps of Q7.24: 2.787e5 frames at a range of 0.1 dB, 2.787e6 at 1 dB, 1.671e7 at 6 dB, 1.101e8 at 40 dB. y1 then stays at 0 and the expander cuts nothing, on silence too, where the float expander closes. `expander_design<S>::from_spec()` makes such a spec, refusing only a coefficient that rounds to 1, and the card does not state it. At a range of a few dB it needs a release of a minute, a setting a drum's gate can use. catedyn's gate refuses such a spec (its G15, in its fixed-point pull request). | catedyn's `docs/sketches/gate/audit/lead.cpp`, `build/lead stall`: "range 1.0 dB release 3e+06: open on 2000000 of 2000000 silent frames in q31, 0 in float"; `docs/sketches/gate/measure.txt`, measure 5 |
 | F15 | **The ratchet's comment on the dynamics' workload is false.** `bench/icount/dynamics_main.cpp` says its signal steps "so every detector attacks, holds and releases"; at the expander's hold of 2400 frames over steps of 512 the expander's rows never release. The counts are what they are; the comment misdescribes what they count. | catedyn's `docs/sketches/gate/audit/lead.cpp`, `build/lead workload` |
 
+### 4.4 What the broadcast chain found
+
+The broadcast chain's design (catedyn's `docs/design/broadcast.md`, decided as catedyn's Y17) holds
+a limiter's ceiling on Annex 2's interpolated points, read by catenae's `true_peak_meter`, and
+asks catenae for the interpolator itself (its 5.8). This is the one thing the chain needs of catenae.
+
+| | Finding | Shown by |
+|---|---|---|
+| F20 | **Annex 2's interpolator was the meter's `detail`.** The taps (`detail::k_true_peak_phases`, `detail::true_peak_taps<S>()`) and the type a point is summed in (`detail::true_peak_t<S>`) were held in `true_peak_meter.h`'s `detail`, and the dot of a row with 12 frames inside the meter's private `largest_point`. A stage outside the library could therefore not read the points the meter reads, bit for bit, without copying the table and its order of summing. Mended: `catenae/true_peak_interpolator.h` publishes `true_peak_interpolator<S>`, its `point_type`, its `taps` and `points(span<const storage_t<S>, 12>)` (CAT-TRUE-PEAK-INTERPOLATOR-001 to 004), and the meter calls it with no bit moved. | catedyn's `docs/sketches/broadcast/annex2.h`, which wrote the type out because catenae held it in its `detail`; `TheMeterReadsThroughIt` in `catenae_tests_analyzers` |
+
 What the spikes and the audit did not try is section 9.
 
 ## 5. The pull requests

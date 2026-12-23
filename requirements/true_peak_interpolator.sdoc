@@ -1,0 +1,74 @@
+[DOCUMENT]
+TITLE: true_peak_interpolator
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``true_peak_interpolator`` (``include/catenae/true_peak_interpolator.h``) promises: ITU-R
+BS.1770-4 Annex 2's interpolating filter, its taps and one frame's four points from its last 12
+frames, in every format, as ``true_peak_meter`` reads them.
+<<<
+
+[REQUIREMENT]
+UID: CAT-TRUE-PEAK-INTERPOLATOR-001
+TITLE: The taps
+KIND: Promise
+WHEN: ``true_peak_interpolator<S>::taps`` is read, at run time or in a constant expression, in any format.
+THEN: >>>
+Row k, tap j is the Annex's coefficient of phase k, position j, as printed: exactly that number in
+``float`` and ``double``, and that number times 2^13, an integer, in q15, q31 and Q4.27;
+``fraction_bits`` is 13.
+<<<
+RATIONALE: >>>
+The Annex's coefficients are multiples of 2^-13 below 1 in magnitude, so they are exact in either
+floating format, and their integers are what an exact sum in fixed point multiplies by.
+<<<
+
+[REQUIREMENT]
+UID: CAT-TRUE-PEAK-INTERPOLATOR-002
+TITLE: A point's type
+KIND: Promise
+WHEN: ``true_peak_interpolator<S>::point_type`` is named.
+THEN: >>>
+It is ``float`` for ``float`` and ``double`` for ``double``, ``std::int32_t`` for q15 and
+``std::int64_t`` for q31 and Q4.27; ``true_peak_meter<S, ...>::peak_type`` is the same type.
+<<<
+RATIONALE: >>>
+A fixed-point point is the sum of 12 products of a word and an integer of at most 7,964 in
+magnitude: from 16-bit words the largest, 2.023 x full scale, is below 2^30, and from 32-bit words
+below 2^46, so the two widths hold every sum exactly.
+<<<
+
+[REQUIREMENT]
+UID: CAT-TRUE-PEAK-INTERPOLATOR-003
+TITLE: A frame's four points
+KIND: Promise
+WHEN: ``points(last_12)`` is called with any 12 frames of a channel, oldest first, in any format.
+THEN: >>>
+Point k is row k of ``taps`` dotted with them, summed from zero in ``point_type`` in tap order, bit
+for bit: rounded as ``float`` or ``double`` rounds each step when S floats, and exact when it is
+fixed, at the format's extremes too. It takes no magnitude, so a NaN among the frames is a NaN
+point in ``float`` and ``double``.
+<<<
+RATIONALE: >>>
+The order of the sum is stated so that a stage outside the library reads the points the meter
+reads, bit for bit; what a non-finite point does to a peak is each caller's rule.
+<<<
+
+[REQUIREMENT]
+UID: CAT-TRUE-PEAK-INTERPOLATOR-004
+TITLE: The meter reads through it
+KIND: Promise
+WHEN: ``true_peak_meter<S, Ch, Hop, Window>`` runs over any input, in any format.
+THEN: >>>
+Each frame's largest magnitude is the largest magnitude of ``points`` of that channel's last 12
+frames, frames before reset zero, so each result is the window's largest of those, bit for bit.
+<<<
+RATIONALE: >>>
+The meter's interpolator is this one, made public with no bit moved, so a stage that limits a true
+peak and the meter that measures it read the same points.
+<<<

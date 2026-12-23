@@ -119,6 +119,7 @@
 #include "catenae/table_view.h"
 #include "catenae/tap.h"
 #include "catenae/tone.h"
+#include "catenae/true_peak_interpolator.h"
 #include "catenae/true_peak_meter.h"
 #include "catenae/unit.h"
 #include "catenae/unpack.h"

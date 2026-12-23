@@ -1136,6 +1136,10 @@ the tests, requirements and contract pages that took a dynamics stage as an exam
 `weighted` in `test_designs.cpp` for a design that holds a stage), and AOU-016 is withdrawn, its number not used
 again. The traits' private header of member detection is `detail/detector.h`. D66's amended rows say what happened. What the names still match is listed, each with its reason, in
 `docs/design/breakout_names.md` (the plan's rule 7), with the search that finds nothing else.
+And one thing since, which catedyn's broadcast chain asks (its Y17, the plan's F20): BS.1770-4 Annex 2's
+interpolator is public, `catenae/true_peak_interpolator.h`, `true_peak_interpolator<S>` with its `point_type`, its
+`taps` and `points` of a channel's last 12 frames (CAT-TRUE-PEAK-INTERPOLATOR-001 to 004), so a stage outside reads
+the points the meter reads; `true_peak_meter` calls it with no bit moved, its tests in `catenae_tests_analyzers`.
 **CN**, Getting started (D70, the maintainer's choices of 2026-12-17 over the spike
 `docs/sketches/getting-started/`, its findings G1 to G11), is under way: a fourth document beside
 the guide, five pages of at most 600 words each that take a newcomer from nothing to a sound

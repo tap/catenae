@@ -112,11 +112,8 @@ namespace {
     /// a constant input of 1, calling `between(call)` before each.
     template <typename Between>
     double least_power_db(const example::pattern_t& pattern, std::size_t calls, Between between) {
-        const std::array<float, 64> in = [] {
-            std::array<float, 64> a{};
-            a.fill(1.0f);
-            return a;
-        }();
+        std::array<float, 64> in{};
+        in.fill(1.0f);
         std::array<float, 64 * 2> out{};
         double                    least = 1.0e9;
         for (std::size_t call = 0; call < calls; ++call) {

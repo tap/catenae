@@ -116,7 +116,7 @@ namespace {
     // what -1 reads, bit for bit, where one turn a frame would leave the loop.
     // @relation(CAT-LINE-006, scope=function)
     TEST(freeze, ASpeedPastTheLoopStaysOnIt) {
-        const auto frozen_at = [](float speed) {
+        const auto frozen_at = [](float speed) -> std::vector<float> {
             rig<1> r{{8u, 4u, 1.0f, false}};
             static_cast<void>(r.run(ramp(20)));
             r.set(true, speed);

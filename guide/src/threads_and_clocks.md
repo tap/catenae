@@ -82,8 +82,9 @@ the race.
 Two threads meet in three places only: a *mailbox*, which carries one value, a
 *junction*, which carries frames, and a *queue*, which carries every item in order,
 with its *frame clock*, which stamps an item with the frame it arrived in. Each has
-exactly one thread on each side, and neither side ever waits. This page builds the
-first two; the queue is [A voice from MIDI](midi_voice.md)'s.
+exactly one thread on each side, the clock any number of producers, and neither side
+ever waits. This page builds the first two; the queue is
+[A voice from MIDI](midi_voice.md)'s.
 
 ![The mailbox: post and take each swap their own slot with the middle one. The junction: pushes of at most 64 frames into a ring of 1024, pulls of up to 256, a target of 320, a resync above 448.](figures/two_meetings.svg)
 

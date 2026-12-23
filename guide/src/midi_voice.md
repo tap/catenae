@@ -145,12 +145,10 @@ packet and goes on, and runs the rest after the last. The output is bit for bit 
 the same calls split by hand at the same frames.
 
 The whole call is checked once, as it enters, by the chain's own checks. A call longer
-than the clock's latency is refused with `check::call_above_latency`, so a packet
-pushed before the call that holds its frame looks at the queue lands on that frame.
-Three are still late, applied where the call stands and counted in the sources' `late`:
-one whose producer was held between its reading and its push, one stamped just before a
-buffer began and pushed after that buffer's call had looked, and one stamped below the
-one before it.
+than the clock's latency is refused with `check::call_above_latency`. So a packet lands
+on its frame when it was pushed in stamp order, before the call holding that frame
+looked at the queue, and the audio side has counted no missed frames past it. Any other
+is late: applied where the call stands and counted in the sources' `late`.
 
 ### What it measures
 
@@ -174,15 +172,15 @@ build/examples/catenae_example_midi_voice
 CATENAE_EXAMPLE_DONE ok=1
 ```
 
-Every one of the 22 messages is applied exactly 64 frames, 1.33 ms, after the frame its
-last byte arrived in, wherever that falls in a callback, none dropped and none late.
+Each of the 22 messages is applied exactly 64 frames, 1.33 ms, after its last byte's
+frame, wherever that falls in a callback, none dropped or late.
 
 ![The phrase over its 1.25 seconds: the voice's output, each note opening and closing, and the carrier's frequency the controls make, stepping through the notes and up the bend, against the frames each message's last byte arrived at.](figures/midi_voice/phrase.svg)
 
 The carrier follows the notes, A3, C4, E4 and A4, then the bend's four steps to two
-semitones above A4: the eight of the example's line. The notebook measures them
-through the C ABI with the phrase's last note too, A2 at 110.00 Hz, each within 0.018
-cents of equal temperament.
+semitones above A4: the eight of the example's line, within 0.018 cents of equal
+temperament. The notebook measures them through the C ABI with the phrase's last note
+too, A2 at 110.00 Hz, and holds the nine within a twentieth of a cent.
 
 ### What it costs
 
@@ -201,17 +199,18 @@ of the queue's drain. The numbers are from bench runs
 ### What was given up
 
 **A message is a latency late.** The latency is at least the longest call, so every
-message waits that long, here 1.33 ms. What was bought is that the wait is the same for
-each that is not late.
+message waits that long. What was bought is that the wait is the same for each that is
+not late.
 
 **The stamp is the last byte's.** A Note On of three bytes is stamped when its third
 arrives. The wire's time, the interrupt's latency and a callback that starts late are
 outside the clock, and its card states them as a limit. A stamp taken during a stall
 runs ahead of the frames the audio side has counted, unless it counts those it missed,
-the clock's `end(state, missed)`, before the next `play`.
+the clock's `end(state, missed)`, before the next `play`; a packet due in those frames
+is late.
 
-**It is exact for a chain of input group 1.** The voice here is frame-synchronous and
-of ratio 1, so a note lands on its frame. A chain whose input group is above 1 cannot
+**It is exact for a chain of input group 1.** The voice here is frame-synchronous, of
+ratio 1, so a note lands on its frame. A chain whose input group is above 1 cannot
 be cut at any frame: `play` does not compile around it. [A voice](voice.md)'s `twice`,
 the oscillator at twice the rate into `down2`, is one, its input group 2. Such a voice
 is given its packets by a split written by hand, at a buffer's start or at a multiple of

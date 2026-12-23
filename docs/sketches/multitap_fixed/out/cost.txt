@@ -1,0 +1,66 @@
+# docs/sketches/multitap_fixed/cost.sh BIN        (exit status 0)
+# g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0; valgrind-3.22.0
+
+1. The ratchet's rows (64,000 frames; callgrind's Ir inside catenae_host_counted, icount.py's environment):
+row                        build    instructions   of head    a frame  checksum
+feedback_delay_glide_q31   head        29741051    +0.00%      +0.00  1eeb339db18baf3e
+feedback_delay_glide_q31   held        31155051    +4.75%     +22.09  1eeb339db18baf3e  past 3 %
+feedback_delay_glide_q31   clamped     30892048    +3.87%     +17.98  1eeb339db18baf3e  past 3 %
+feedback_delay_glide_q31   speed       32110050    +7.97%     +37.02  1eeb339db18baf3e  past 3 %
+feedback_delay_glide_q31   both        31724048    +6.67%     +30.98  1eeb339db18baf3e  past 3 %
+  bench/baselines.json, host, feedback_delay_glide_q31: 29598982
+feedback_delay_glide_q15   head        26608566    +0.00%      +0.00  21d896cd585ab23c
+feedback_delay_glide_q15   held        28016557    +5.29%     +22.00  21d896cd585ab23c  past 3 %
+feedback_delay_glide_q15   clamped     27572563    +3.62%     +15.06  21d896cd585ab23c  past 3 %
+feedback_delay_glide_q15   speed       28847557    +8.41%     +34.98  21d896cd585ab23c  past 3 %
+feedback_delay_glide_q15   both        28406562    +6.76%     +28.09  21d896cd585ab23c  past 3 %
+  bench/baselines.json, host, feedback_delay_glide_q15: 26417340
+
+2. cost.cpp, long: instructions inside the 128,000 gliding frames (callgrind's Ir):
+format read             head        held  move alone error alone     clamped       speed        both  checksum
+q15    truncated    19061648    20763646    19589648    20109649    19983647    22033333    20751647  d741a0ec80c53b6f
+q15    linear       22112553    23682551    22624553    23160553    22890551    25022996    23658551  b93c6198a73ad3af
+q15    hermite      36746288    37652288    37130288    37258288    37268288    35926456    38036288  5c99bf1497f0b9ad
+q31    truncated    22485437    23623434    23001437    23657436    23243436    24481445    24279435  d02d3e99e5e54baa
+q31    linear       25946850    27998848    26590850    27118849    26974850    27492860    27734850  1b87ca3ea41ee162
+q31    hermite      40562372    41726372    40954372    41330372    41086372    39050396    41730372  a1bec5f98fc538d3
+q4_27  truncated    22485437    23623434    23001437    23657436    23243436    24481445    24279435  d02d3e99e5e54baa
+q4_27  linear       25946850    27998848    26590850    27118849    26974850    27492860    27734850  1b87ca3ea41ee162
+q4_27  hermite      40562372    41726372    40954372    41330372    41086372    39050396    41854372  a1bec5f98fc538d3
+
+   A frame, and what each build adds to the tree's (instructions a frame, and per cent):
+format read          head            held      move alone     error alone         clamped           speed            both
+q15    truncated   148.92  +13.30  +8.93%   +4.12  +2.77%   +8.19  +5.50%   +7.20  +4.84%  +23.22 +15.59%  +13.20  +8.87%
+q15    linear      172.75  +12.27  +7.10%   +4.00  +2.32%   +8.19  +4.74%   +6.08  +3.52%  +22.74 +13.16%  +12.08  +6.99%
+q15    hermite     287.08   +7.08  +2.47%   +3.00  +1.05%   +4.00  +1.39%   +4.08  +1.42%   -6.40  -2.23%  +10.08  +3.51%
+q31    truncated   175.67   +8.89  +5.06%   +4.03  +2.29%   +9.16  +5.21%   +5.92  +3.37%  +15.59  +8.88%  +14.02  +7.98%
+q31    linear      202.71  +16.03  +7.91%   +5.03  +2.48%   +9.16  +4.52%   +8.03  +3.96%  +12.08  +5.96%  +13.97  +6.89%
+q31    hermite     316.89   +9.09  +2.87%   +3.06  +0.97%   +6.00  +1.89%   +4.09  +1.29%  -11.81  -3.73%   +9.12  +2.88%
+q4_27  truncated   175.67   +8.89  +5.06%   +4.03  +2.29%   +9.16  +5.21%   +5.92  +3.37%  +15.59  +8.88%  +14.02  +7.98%
+q4_27  linear      202.71  +16.03  +7.91%   +5.03  +2.48%   +9.16  +4.52%   +8.03  +3.96%  +12.08  +5.96%  +13.97  +6.89%
+q4_27  hermite     316.89   +9.09  +2.87%   +3.06  +0.97%   +6.00  +1.89%   +4.09  +1.29%  -11.81  -3.73%  +10.09  +3.19%
+
+3. cost.cpp, short: instructions inside the 128,000 gliding frames (callgrind's Ir):
+format read             head        held  move alone error alone     clamped       speed        both  checksum
+q15    truncated    21581707    23325706    22221707    22781707    22653706    24747875    23421706  bbd28ce38e53a85d
+q15    linear       24692393    26020391    25204393    25668393    25508391    27960077    26276391  a35fd140982e2fa6
+q15    hermite      38724699    39668699    39108699    39236699    39284699    38760509    40052699  9cacf48c6a7fd11c
+q31    truncated    25132398    26476397    25660398    26140398    26108397    26956414    27036397  bca59fd36d718421
+q31    linear       28631367    30263367    29287367    29639367    29687367    30103384    30423367  ee004f5266e58c79
+q31    hermite      42455827    43655827    42871827    43223827    43015827    41735833    43671827  e2458b441f2d3da8
+q4_27  truncated    25132398    26476397    25660398    26140398    26108397    26956414    27036397  bca59fd36d718421
+q4_27  linear       28631367    30263367    29287367    29639367    29687367    30103384    30423367  ee004f5266e58c79
+q4_27  hermite      42455827    43655827    42871827    43223827    43015827    41735833    43783827  e2458b441f2d3da8
+
+   A frame, and what each build adds to the tree's (instructions a frame, and per cent):
+format read          head            held      move alone     error alone         clamped           speed            both
+q15    truncated   168.61  +13.62  +8.08%   +5.00  +2.97%   +9.38  +5.56%   +8.37  +4.97%  +24.74 +14.67%  +14.37  +8.53%
+q15    linear      192.91  +10.37  +5.38%   +4.00  +2.07%   +7.62  +3.95%   +6.37  +3.30%  +25.53 +13.23%  +12.37  +6.41%
+q15    hermite     302.54   +7.38  +2.44%   +3.00  +0.99%   +4.00  +1.32%   +4.38  +1.45%   +0.28  +0.09%  +10.38  +3.43%
+q31    truncated   196.35  +10.50  +5.35%   +4.12  +2.10%   +7.88  +4.01%   +7.62  +3.88%  +14.25  +7.26%  +14.87  +7.58%
+q31    linear      223.68  +12.75  +5.70%   +5.12  +2.29%   +7.88  +3.52%   +8.25  +3.69%  +11.50  +5.14%  +14.00  +6.26%
+q31    hermite     331.69   +9.38  +2.83%   +3.25  +0.98%   +6.00  +1.81%   +4.38  +1.32%   -5.62  -1.70%   +9.50  +2.86%
+q4_27  truncated   196.35  +10.50  +5.35%   +4.12  +2.10%   +7.88  +4.01%   +7.62  +3.88%  +14.25  +7.26%  +14.87  +7.58%
+q4_27  linear      223.68  +12.75  +5.70%   +5.12  +2.29%   +7.88  +3.52%   +8.25  +3.69%  +11.50  +5.14%  +14.00  +6.26%
+q4_27  hermite     331.69   +9.38  +2.83%   +3.25  +0.98%   +6.00  +1.81%   +4.38  +1.32%   -5.62  -1.70%  +10.38  +3.13%
+

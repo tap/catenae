@@ -128,9 +128,9 @@ WHEN: New times are set at random at one glide, the least and the longest among 
 THEN: >>>
 At one glide the read point stays within a frame of the least time and the longest; with a glide's
 length changed while it runs the point can pass them, and every frame is still read within them:
-the read is held to the least time and the longest on every frame. In ``float`` and ``double`` a
-speed carried into a much slower glide can take the point to the end of its word, 2^31 frames either
-way, where it is held and from which the glide brings it back; it never wraps.
+the read is held to the least time and the longest on every frame. A speed carried into a much
+slower glide can take the point to the end of its word, 2^31 frames either way, where it is held and
+from which the glide brings it back; it never wraps, in any format.
 <<<
 RATIONALE: >>>
 With its poles real and positive a glide's position is a weighted average, every weight
@@ -374,23 +374,43 @@ rounding (the design's E25).
 UID: CAT-FEEDBACK-DELAY-027
 TITLE: A glide in integers
 KIND: Promise
-WHEN: A fixed-point stage is given a new time between calls, its ``glide_frames`` G above 0.
+WHEN: >>>
+A fixed-point stage is given a new time between calls, its ``glide_frames`` G above 0, from rest or
+while a glide runs; among them a time 2^-20 frames or more from a read point at rest or crawling,
+and near enough that its pull rounds to 0: at most 1.42e-3 frames, at the longest glide.
+<<<
 THEN: >>>
 The read point P, a signed Q32.32 word, and its speed v, an ``int64`` of 32 + sigma bits of
 fraction, sigma = floor(log2 G) - 4, step each frame as P' = P + v, v rounded away from zero to
 P's bits, and v' = v - a(2v + a e), e = P - T, each product of a rounded half up, a the design's
-word; the glide ends, P on T, on the frame where e was under 2^-20 frames in magnitude and v under
-2^-20 frames a frame. A G of 0 jumps, a glide running included; a new time set while a glide runs is
+word, P', e and v' held as CAT-FEEDBACK-DELAY-036 says; the glide ends, P on T, on the frame where
+e was under 2^-20 frames in magnitude and v under 2^-20 frames a frame. A G of 0 jumps, a glide running included; a new time set while a glide runs is
 glided to from where P is, at the speed it has. A design whose G is of another sigma, sigma', taken
 up at the top of a call, takes v to its scale: v times 2^(sigma' - sigma), rounded toward zero where
 sigma' is the lower, and held to 2^61 in magnitude where it is the higher, a speed past
 2^(29 - sigma') frames a frame.
+Where v and v' are both 0 and the glide does not end on that frame, v' is instead one unit of its
+word toward T, and the point crawls to T, 2^-32 frames a frame; a step is changed so nowhere else.
+From rest that is a time from 2^-20 frames, 4,096 x 2^-32, to the farthest at which v' is 0, either
+way: there is one at a G of 13,593 to 16,383 frames and of 19,222 and more, and at no other, and it
+reaches 12,765 x 2^-32 frames at a G of 48,000 and 6,091,433 at 2^24 - 1, the farthest of any G. A
+glide of 48,000 frames from rest to a time 4,096 or 12,765 x 2^-32 frames away, either way, ends on
+frames 3 and 8,672, and to one 12,766 away, whose first speed is not 0, on frame 8,673; one of
+2^24 - 1 frames to a time 6,091,433 x 2^-32 frames away ends on frame 6,087,340; and a glide of
+48,000 frames over one frame, which rests on frame 112,043, given, 10, 1,000 or 3,000 frames before
+its rest, a time 4,096 x 2^-32 frames behind its point, ends 16,989, 16,709 and 15,067 frames
+later, its point at most 12,760 x 2^-32 frames past that time.
 <<<
 RATIONALE: >>>
 The float stage's recursion (CAT-FEEDBACK-DELAY-006) in one word and integers: sigma keeps v's
 bits where G makes it small, and the end's test is the float stage's. A speed is frames a frame
 whatever word holds it, so a glide's new length does not multiply it by a power of two; at 2^61
-twice the speed and the pull stay in the word.
+twice the speed and the pull stay in the word. From rest a time e away gives v' = -round(a
+round(a 2^sigma e)), which is 0 for e under about 0.5 / (a^2 2^sigma) of P's last bit; where that
+is 2^-20 frames or more the step gives back the state it was given, and the point would stand
+there, gliding, on every later frame, as would a point whose speed falls to 0 past a time set just
+behind it. One unit of v is the least speed its word has, and the speed a glide from just past the
+band ends at.
 <<<
 
 [REQUIREMENT]
@@ -482,6 +502,62 @@ TITLE: A glide in integers against double
 KIND: Limit
 WHEN: Glides of 1, 20, 480 and 4,800 frames over jumps of 100 to 4,800 frames, in fixed point and in ``double``.
 THEN: >>>
-Each comes within 1 % of its jump on the frame ``double``'s does, ends on ``double``'s frame or up
-to 1 % sooner, never overshoots, and its read point is within 2e-6 frames of ``double``'s.
+Each comes within 1 % of its jump on the frame ``double``'s does, ends on ``double``'s frame, the
+frame after it or up to 1 % sooner, never overshoots, and its read point is within 2e-6 frames of
+``double``'s. A glide of 480 frames from 4,900 to 5,000 frames ends on frame 1,562, ``double``'s on
+1,561.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-DELAY-036
+TITLE: The fixed step held to its words
+KIND: Promise
+WHEN: A fixed-point glide steps, from any read point of its word, any speed of at most 2^61 in magnitude and any time as its goal.
+THEN: >>>
+The step is taken at most 2^31 frames less the last bit of the speed's scale, and P' is held to its
+word, [-2^31, 2^31) frames; the error e is P - T held to ``int64``, so a point more than 2^31 frames
+under its time is pulled as from 2^31 frames under, at least 0.996 of the whole error at any time the
+stage has; and v' is held to 2^61 in magnitude. No sum of the step then leaves ``int64``: 2v + a e
+and v', formed whole, are inside it at every glide length, for every such point, speed and time.
+<<<
+RATIONALE: >>>
+A chain of designs of rising sigma, each taken up while the speed is high, carries the point to the
+end of its word: eleven designs over 761 frames on a line of 20,000 frames. Held there the stage
+reads at its longest time or its least, and the next glide brings the point back. A time is never
+negative, so the error leaves the word only downward. With the speed within 2^61 and a 2^sigma under
+0.415, twice the speed and the pull are under 2^62 + 0.415 2^63 with nothing to prove of the speed's
+path.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FEEDBACK-DELAY-037
+TITLE: A long glide in integers against double
+KIND: Limit
+WHEN: >>>
+Glides past those of CAT-FEEDBACK-DELAY-035, in ``q31`` and in ``double``: one of 480,000 frames
+over one frame, either way; one of 2^24 frames and one of 2^24 - 1 frames from 4,800 to 9,600
+frames, their read points read every 64 frames; and one of 48,000 frames over 28,772 x 2^-32
+frames, 6.7e-6 frames.
+<<<
+THEN: >>>
+The fixed glide rests on another frame than ``double``'s, sooner or later. The first comes within
+1 % of its jump on the frame ``double``'s does or the frame before and rests on frame 960,448, 2.7
+to 2.8 % sooner than ``double``'s, its read point within 7.5e-6 frames of ``double``'s. The second
+rests 0.7 to 0.8 % sooner, its read point within 1.1e-4 frames of ``double``'s and past 1e-4; the
+third, one frame shorter and a sigma lower, 2.0 to 2.1 % sooner, within 2.3e-4 frames and past
+2.2e-4. The fourth rests on frame 24,679, 52 to 53 % later than ``double``'s. None overshoots. Over
+its last frames the read point of the first and the third moves 2 x 2^-32 frames a frame, and that
+of the second and the fourth 1.
+<<<
+RATIONALE: >>>
+In every format the point's step is the speed rounded away from zero to 2^-32 frames, so a long
+glide ends in a crawl of whole units a frame, ``double``'s as well. In fixed point the step's change
+of speed, a(2v + a e), rounds to 0 wherever 2v + a e is under 0.5 / a of the speed's word, which for
+a long G, a being near 6.64 / G, is 1.2 to 2.4 x 2^-32 frames a frame by where G stands in its power
+of two; the speed then stands where it is. Nearing its time it stands at up to 0.25 / a, 0.6 to 1.2
+x 2^-32 frames a frame, above ``double``'s, and the point keeps 2 units a frame where ``double``'s
+has fallen to 1, most just under a power of two: it rests sooner. Leaving rest toward a time very
+near, it stands below what ``double``'s speed rises to, the point moving 1 unit a frame throughout
+where ``double``'s reaches 2: it rests later. These are four measured glides, and no bound.
+CAT-FEEDBACK-DELAY-035's bounds are of its own glides and jumps.
 <<<

@@ -1,0 +1,45 @@
+# keys.py: feedback_delay's ratchet rows over the held step, by key (keys.sh's counts)
+# held: held_step.patch; clamped: its error spelled as a clamp; speed: the new speed held
+# to 2^61 too; both: clamped and speed. A hexagon count is of packets.
+
+## m4-softfp
+row                                          HEAD                    held                 clamped                   speed                    both
+feedback_delay_glide_q15                 40628657        -13.22 %, -83.90         +5.85 %, +37.14        -11.33 %, -71.90        -12.11 %, -76.90
+feedback_delay_glide_q31                 47006602        -11.05 %, -81.19         +4.25 %, +31.25         -9.56 %, -70.19         -9.96 %, -73.12
+feedback_delay_hermite_q15               15774110                 -2.45 %                 +0.02 %                 -2.45 %                 -2.45 %
+feedback_delay_hermite_q31               21780012                 -3.07 %                 -1.15 %                 -3.07 %                 -3.07 %
+feedback_delay_ramp_q31                  34887090                 -2.08 %                 -0.26 %                 -2.08 %                 -2.08 %
+no variant moves: callmax_design_feedback_delay, callmax_design_feedback_delay_q31, feedback_delay_control_f32, feedback_delay_control_q31, feedback_delay_glide_f32, feedback_delay_hermite_f32, feedback_delay_linear_f32, feedback_delay_ramp_f32, feedback_delay_svf_f32, feedback_delay_truncated_f32
+
+## m4f
+row                                          HEAD                    held                 clamped                   speed                    both
+feedback_delay_glide_q15                 40949593        -12.64 %, -80.85         +5.65 %, +36.17        -10.45 %, -66.85        -11.39 %, -72.85
+feedback_delay_glide_q31                 47267546         -9.63 %, -71.11         +4.88 %, +36.02         -8.14 %, -60.11         -9.09 %, -67.11
+feedback_delay_hermite_q15               15773137                 -2.45 %                 +0.01 %                 -2.45 %                 -2.45 %
+feedback_delay_hermite_q31               21906983                 -1.28 %                 +0.01 %                 -1.28 %                 -1.28 %
+feedback_delay_ramp_q31                  35270060                 -1.69 %                 +0.64 %                 -1.69 %                 -1.69 %
+no variant moves: callmax_design_feedback_delay, callmax_design_feedback_delay_q31, feedback_delay_control_f32, feedback_delay_control_q31, feedback_delay_glide_f32, feedback_delay_hermite_f32, feedback_delay_linear_f32, feedback_delay_ramp_f32, feedback_delay_svf_f32, feedback_delay_truncated_f32
+
+## m33
+row                                          HEAD                    held                 clamped                   speed                    both
+feedback_delay_glide_q15                 41252596        -11.98 %, -77.24         +5.31 %, +34.22        -10.28 %, -66.24        -11.83 %, -76.24
+feedback_delay_glide_q31                 47411429         -8.41 %, -62.28         +5.55 %, +41.13         -6.92 %, -51.25         -7.85 %, -58.15
+feedback_delay_hermite_q15               15712637                 -2.05 %                 +0.00 %                 -2.05 %                 -2.05 %
+feedback_delay_hermite_q31               21524597                 +2.26 %                 +1.78 %                 +2.26 %                 +2.26 %
+feedback_delay_ramp_q31                  34895995                 +0.09 %                 +1.74 %                 +0.09 %                 +0.09 %
+no variant moves: callmax_design_feedback_delay, callmax_design_feedback_delay_q31, feedback_delay_control_f32, feedback_delay_control_q31, feedback_delay_glide_f32, feedback_delay_hermite_f32, feedback_delay_linear_f32, feedback_delay_ramp_f32, feedback_delay_svf_f32, feedback_delay_truncated_f32
+
+## m55
+row                                          HEAD                    held                 clamped                   speed                    both
+feedback_delay_glide_q15                 41734932        -11.50 %, -74.99         +5.66 %, +36.91         -9.66 %, -62.99        -10.75 %, -70.12
+feedback_delay_glide_q31                 47947596         -8.37 %, -62.68         +5.48 %, +41.08         -7.30 %, -54.71         -7.72 %, -57.83
+feedback_delay_hermite_q15               16477312                 -0.46 %                 +0.31 %                 -0.46 %                 -0.46 %
+feedback_delay_hermite_q31               22747039                 -1.13 %                 -0.85 %                 -1.13 %                 -1.13 %
+feedback_delay_ramp_q31                  36526835                 -2.38 %                 -0.53 %                 -2.38 %                 -2.38 %
+no variant moves: callmax_design_feedback_delay, callmax_design_feedback_delay_q31, feedback_delay_control_f32, feedback_delay_control_q31, feedback_delay_glide_f32, feedback_delay_hermite_f32, feedback_delay_linear_f32, feedback_delay_ramp_f32, feedback_delay_svf_f32, feedback_delay_truncated_f32
+
+## hexagon
+row                                          HEAD                    held                 clamped                   speed                    both
+feedback_delay_glide_q15                 10138519          +3.18 %, +5.03          +2.53 %, +4.00          +5.70 %, +9.03          +3.79 %, +6.00
+feedback_delay_glide_q31                 11522872          +3.33 %, +6.00          +1.67 %, +3.00          +4.44 %, +8.00          +3.33 %, +6.00
+no variant moves: callmax_design_feedback_delay, callmax_design_feedback_delay_q31, feedback_delay_control_f32, feedback_delay_control_q31, feedback_delay_glide_f32, feedback_delay_hermite_f32, feedback_delay_hermite_q15, feedback_delay_hermite_q31, feedback_delay_linear_f32, feedback_delay_ramp_f32, feedback_delay_ramp_q31, feedback_delay_svf_f32, feedback_delay_truncated_f32

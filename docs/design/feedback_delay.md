@@ -74,7 +74,7 @@ recommended.
 | E24 | The stage is `feedback_delay<S, Ch, Read, Loop, Chunk, Control>`, with `feedback_delay_spec`, `feedback_delay_design` and `feedback_delay_control`, beside `delay` and `delay_line`: an echo is a higher abstraction than the stage, which is the mechanism, and the tape-loop echo is the example built from it. Its default loop stage is `dc_blocker<S, Ch>`, a stage of the library, R fixed by E23. *The maintainer's own choice, over E12.* |
 | E25 | In fixed point the feedback's product is truncated toward zero, so every setting measured comes to rest, its floor up to 16.4 dB above a saved remainder's at a feedback of 0.99 (section 8.2.3). |
 | E26 | In fixed point the spec's feedback and mix are Q1.30 in an `int32_t`, `delay_line`'s weights' format (section 8.2.1). |
-| E27 | In fixed point the glide's speed is one `int64` whose fraction the design sets by its length, ending up to 0.7 % sooner than `double`'s (section 8.2.5). |
+| E27 | In fixed point the glide's speed is one `int64` whose fraction the design sets by its length, ending up to 0.7 % sooner than `double`'s (section 8.2.5). *Measured since at other glides and jumps, where the figure does not hold: section 8.2.5, CAT-FEEDBACK-DELAY-037.* |
 
 ## 2. Scope, sources, and what the work changes
 
@@ -854,6 +854,47 @@ bits; then k times b = b (2 - b), which is 1 - (1 - b)^2, so b becomes 1 - exp(-
 cancellation. Rounded to m and s, it is the word mpmath's value rounds to at every G from 1 to 4096
 and at all but one of 4,000 drawn from there to 2^24 and both ends, and that one, 15,269,478, is one
 of its last bit above (`designer`: 8,098 glides).
+
+The step is held to its words (the maintainer's choices of 2026-12-23 on the fixed-point multitap's
+model, `docs/design/taps.md` H19 and H20). As first built the step added the speed to the point,
+and took the point's error from its time, in `int64` with nothing held, and a chain of designs of
+rising sigma, each taken up while the speed is high, carried the point past its word: eleven
+designs over 761 frames on a line of 20,000 frames, where the sum is undefined
+(`docs/sketches/multitap_fixed/`, whose `README.md` has the chain and the counts). Now the point is
+held to its word as `float`'s is (section 4.3), the error is the difference held to `int64`, which a
+time, never negative, lets it leave only downward, and the new speed is held to 2^61 as a speed
+taken to a wider scale is. From a speed within 2^61 and an error inside the word no sum of the step
+can leave `int64`, a 2^sigma being under 0.415, so the step is total with nothing to prove of the
+speed's path. No bit moves where the step was defined: no run of the battery or the model reaches
+the speed's hold.
+
+A glide could also fail to end, a second finding of the same step that day (`docs/design/taps.md`
+H26 and section 5.1). From rest a time e away gives v' = -round(a round(a 2^sigma e)), which is 0
+where e is under about 0.5 / (a^2 2^sigma); where e is also 2^-20 frames or more the end's test
+fails too, and the step gave back the state it was given on every later frame: at a G of 48,000 a
+time 4,096 to 12,765 x 2^-32 frames away, at 2^24 - 1 to 6,091,433. Now a speed of 0 that would
+stay 0 short of the time is made one unit toward it, so the point crawls there, 2^-32 frames a
+frame, and the glide ends; the step changes nowhere else (CAT-FEEDBACK-DELAY-027;
+`catenae_tests_feedback_delay --gtest_filter='feedback_delay_fixed_step.*:feedback_delay_fixed_crawl.*:*AGlideFromWithinTheBandCrawlsToItsTime'`).
+The mend apart, a long glide ends in a crawl in every format: the point's step is the speed
+rounded away from zero to 2^-32 frames, in `float` and `double` as here. What is fixed point's own
+is that the step's change of speed, a(2v + a e), rounds to 0 wherever 2v + a e is under 0.5 / a of
+the speed's word, 1.2 to 2.4 x 2^-32 frames a frame at a long G, and the speed then stands where it
+is. Nearing its time it stands above `double`'s and the glide rests sooner; leaving rest toward a
+time very near it stands below what `double`'s rises to, and the glide rests later. So the table's
+figures are of its own glides and jumps, and past them the frame of rest parts from `double`'s
+either way. A glide of 480,000 frames over one frame, its last frames 2 x 2^-32 frames each, rests
+on frame 960,448 against `double`'s 987,974, 2.786 % sooner and at most 7.36e-6 frames apart. One
+of 2^24 frames from 4,800 to 9,600, its last frames 1 x 2^-32 frames each and its points read every
+64 frames, rests on 47,526,976 against 47,881,984, 0.741 % sooner and at most 1.07e-4 frames apart;
+one of 2^24 - 1 frames, a sigma lower and its last frames 2 x 2^-32 frames each, on 46,907,648,
+2.035 % sooner and 2.28e-4 frames apart. And a glide of 48,000 frames over 28,772 x 2^-32 frames
+moves 1 x 2^-32 frames a frame throughout and rests on frame 24,679 against `double`'s 16,170,
+52.6 % later. They are measured glides, and no bound
+(CAT-FEEDBACK-DELAY-037, `--gtest_filter='feedback_delay_fixed_limits.ALongGlidePartsFromDoubles'`).
+A glide of the table's own range can also end the frame after `double`'s, 480 frames from 4,900 to
+5,000 on frame 1,562 against 1,561, which CAT-FEEDBACK-DELAY-035 now says
+(`--gtest_filter='feedback_delay_fixed_limits.AGlideFollowsDoublesWithinItsBound'`).
 
 #### 8.2.6 The mix
 

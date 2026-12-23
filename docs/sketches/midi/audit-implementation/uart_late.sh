@@ -9,6 +9,10 @@
 # due ten buffers after its frame (640 frames added to its stamp). Each is run three times as
 # CTest runs it. The image prints "ok" for both.
 #
+# This is the script as audited: it builds the tests/bare_metal/uart.cpp of the tree at 4d50f86e.
+# Since the corrections that source is a GoogleTest test, linked with tests/bare_metal_main.cpp and
+# GoogleTest, neither of which the lines below name, so it is not run over the corrected tree.
+#
 #   cmake -S . -B build-midi-m4f -DCMAKE_TOOLCHAIN_FILE=cmake/arm-cortex-m4-mps2.cmake \
 #         -DCATENAE_M4_FPU=ON -DCMAKE_BUILD_TYPE=MinSizeRel
 #   cmake --build build-midi-m4f --target catenae_midi_uart

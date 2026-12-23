@@ -45,7 +45,7 @@ or `capi_counts` gives over the library and over the mutant, so that the mutant 
 behaviour.
 
 Nothing is changed in this record's change but the record and the lead's programs. The choices in
-the last section are the maintainer's.
+the section *What is the maintainer's* are his.
 
 ## Result
 
@@ -99,7 +99,7 @@ that no item can be due before its stamp arrived, and the design lists two ways 
 | note | 21 | recorded so the record is whole |
 
 No finding contradicts any of M1 to M29 as a decision. One is a departure of the code from M23
-(finding 1). Ten choices are the maintainer's (the last section).
+(finding 1). Ten choices are the maintainer's (*What is the maintainer's*, below).
 
 ## Major
 
@@ -117,8 +117,9 @@ repeats the boundary checks and one audit check, that no control or key lies ove
 has run and the item is taken when the check stops the call. A backing over the input's later
 frames is seen only by the piece that reaches them, after earlier pieces ran. A call of no frames
 calls the chain for nothing, so it applies its late item and returns where `process` of no frames
-stops. Two reviewers found it. CAT-PLAY-002's own list names none of the three codes, so its
-letter holds; M23's words, the header's and the rationale's do not.
+stops. Two reviewers found it. CAT-PLAY-002's own list names none of the three checks: it gives
+`buffers_overlap` for a control or a key over the output alone. So its letter holds; M23's words,
+the header's and the rationale's do not.
 
 *Lead (`entry reset process`):* "check 67". *Lead (`entry reset play`):* "play: handler called
 with 40903C00 at frame 0", then "check 67".
@@ -195,7 +196,7 @@ and the mutant give:
 |---|---|---|---|
 | a system common status keeps the part | 90 3C F1 05 | 15F10500 | 15F13C00 |
 | F9 and FD as statuses | 90 3C 64 F9 3E 5A | 25903C64 25903E5A | 25903C64 |
-| a long SysEx cut by a status marked complete | F0 01 to 07, 90 3C 64 | 35160102:03040506 35310700 25903C64 | 35160102:03040506 35010700 25903C64 |
+| a long SysEx cut by a status marked complete | F0 01 to 07, 90 3C 64 | 35160102:03040506 35310700:00000000 25903C64 | 35160102:03040506 35010700:00000000 25903C64 |
 | F3 runs | F3 05 06 | 15F30500 | 15F30500 15F30600 |
 | the tune request loses its group | F6 | 15F60000 | 10F60000 |
 
@@ -206,12 +207,12 @@ The control, a parser with no running status, fails 11 tests.
 
 - CAT-MIDI-007, "Note On and Note Off their velocity from 7 bits to 16": a Note Off is tried at
   velocities 64 and 10, at or below the centre, where Min-Center-Max is a shift. "A packet of any
-  other type passes as it is": the one packet tried has zero third and fourth words. A type 2
+  other type passes as it is": each of the four packets tried has zero third and fourth words. A type 2
   packet that is no channel voice message is tried for one opcode.
 - CAT-MIDI-010, "not the null function 7F 7F": tried for an RPN. An NRPN 7F 7F sent passes, and a
   number refused for either byte 7F passes.
-- CAT-MIDI-011, "an RPN whose index, its LSB, is 0 to 31": every RPN in the battery has an MSB of
-  0, so zero extension at MSB 0 alone passes. M2-115-U's 4.1 and the design's 5.3 (RP-049's 3D 00
+- CAT-MIDI-011, "an RPN whose index, its LSB, is 0 to 31": every RPN the battery sends a message for
+  has an MSB of 0, so zero extension at MSB 0 alone passes. M2-115-U's 4.1 and the design's 5.3 (RP-049's 3D 00
   to 08) say the LSB alone decides.
 - CAT-MIDI-008: the battery scales 7 to 16, 7 to 32 and 14 to 32 bits. The other branch
   (`midi.h:101`, where the bits added are fewer than the bits repeated) is never executed.
@@ -274,8 +275,8 @@ every packet falls due 640 frames, ten buffers, after its frame, three runs each
 "380 bytes, 92 packets of 92, 0 dropped, 0 late, 10341 buffers; 356 interrupts, at most 4 bytes in
 one, at most 8 packets held of 128, 0 overruns: ok". Over the late one: "380 bytes, 92 packets of
 92, 0 dropped, 0 late, 10199 buffers; 353 interrupts, at most 4 bytes in one, at most 37 packets
-held of 128, 0 overruns: ok". All six runs print "ok". The packets held, 37 to 48 against 8 to 10,
-are the only sign, and nothing asks about them.
+held of 128, 0 overruns: ok". All six runs print "ok". The packets held, 37 to 48 against 8 to 10
+in these runs, are the only sign, and nothing asks about them.
 
 Q9.
 
@@ -287,13 +288,13 @@ Q9.
 | 9 | `tests/test_frame_clock.cpp:221` | **The torn-read test is a likelihood.** It runs 20 million stamps natively and 2 million under the sanitizer, against the design's 4.2, "a hundred million stamps by default". It asserts that more than 1,000 buffers were published, which one core gives, and nothing about the threads overlapping. With the mutant its comment names (a count moved by one accepted) it passed 1 run in 53 with the shipped object on four cores, and every run with both threads on one core, natively and under either sanitizer. A clock with no second read at all is caught on one core. Four reviewers, with different rates on a loaded machine. A count of the stamps a buffer was published under, asserted above zero, would tell a run that could fail from one that could not. |
 | 10 | AOU-001, CAT-FRAME-CLOCK-004 | **No test runs the deployment in which the reader must read again on one core.** AOU-001: where the audio side is the interrupt of higher priority, a frame clock's reader reads again. Both bare-metal images make the producer the interrupt, and the threaded tests are not built on the Cortex-M legs. A reviewer's image with SysTick as the audio side passed with a clock that never reads again, under the emulator's command as CTest gives it, and failed only with `-accel tcg,one-insn-per-tb=on`: QEMU takes an interrupt between translation blocks, and the reader's two loads are in one. Q10. |
 | 11 | `docs/contracts/queue.md:117`, the guide's page, `frame_clock.h:9` | **"So no item can be due before its stamp arrived" has two exceptions the design lists.** With every call at most the latency an item can still be late: its producer held between the reading and the push, or a reading taken just before a buffer began and pushed after that buffer's call looked at its queues. The design's 4.6 gives three causes; the contract page names one, a stamp below the one before, and no requirement of `play` names the others. A reviewer ran a producer on a second thread: an item due in call 1 whose push came after call 1's scan is applied at frame 0 of call 2 and counted late. It is as decided; the words overclaim. Two reviewers. |
-| 12 | CAT-FRAME-CLOCK-008, `docs/contracts/queue.md`, the guide's page | **What a stall of the audio side does is not stated.** The Limit speaks of a call that begins late by d ticks moving that buffer's stamps early. The other half: stamps taken under the buffer before the stall run d ahead of the frames, so each is due d frames after the audio resumes, and being a front it holds every later item. A reviewer measured, after a stall of 1 s, an item that arrived 0.5 s into it handled 1.0 s after it arrived, and one that arrived 10 ms after the resume waiting 490 ms behind it. Counting the missed frames with `end(state, missed)` before the next call is the remedy the clock already has, and with it the first is handled as the audio resumes. No page names it. |
-| 13 | CAT-FRAME-CLOCK-001, `play.h:141`, AOU-023 | **`from_spec` takes a latency `play` cannot honour.** It refuses a latency of 0 alone, and the battery pins that 2^32 - 1 is taken. `play` reckons `stamp + latency - first` as a signed distance of 32 bits. From 2^31 - 1 frames an item is applied at frame 0 of the next call and counted late; at 2^32 - 1 it is applied one frame before its own stamp and not counted. 2^31 frames are 12.4 hours at 48 kHz. Two reviewers; the C ABI's `_init` takes the same. Q2. |
+| 12 | CAT-FRAME-CLOCK-008, `docs/contracts/queue.md`, the guide's page | **What a stall of the audio side does is not stated.** The Limit speaks of a call that begins late by d ticks moving that buffer's stamps early. The other half: stamps taken under the buffer before the stall run ahead of the frames by as far into the stall as they were taken, up to d, so each is due that long after the audio resumes, and being a front it holds every later item. A reviewer measured, after a stall of 1 s, an item that arrived 0.5 s into it handled 1.0 s after it arrived, and one that arrived 10 ms after the resume waiting 490 ms behind it. Counting the missed frames with `end(state, missed)` before the next call is the remedy the clock already has, and with it the first is handled as the audio resumes. No page names it. |
+| 13 | CAT-FRAME-CLOCK-001, `play.h:141`, AOU-023 | **`from_spec` takes a latency `play` cannot honour.** It refuses a latency of 0 alone, and the battery pins that 2^32 - 1 is taken. `play` reckons `stamp + latency - first` as a signed distance of 32 bits. An item is mistimed once the latency reaches 2^31 less its stamp's distance past the first frame of the call that takes it: with a stamp ten frames past it, a latency of 2^31 - 1 applies the item at frame 0 of that call and counts it late, and one of 2^32 - 1 applies it one frame before its own stamp and does not count it. 2^31 frames are 12.4 hours at 48 kHz. Two reviewers; the C ABI's `_init` takes the same. Q2. |
 | 14 | `frame_clock.h:27` | **The card's Behind row says the opposite of the code.** "A reading 2^31 ticks or more before the latest start". The code takes `since >= 2^31` as behind, and behind is 2^32 - since, so the row means a reading at most 2^31 ticks before the start. The requirement's words (CAT-FRAME-CLOCK-006, "since is 2^31 or more") are right. |
 | 15 | `tests/test_frame_clock.cpp:161` | **The clock at a reading exactly 2^31 from the buffer's start is untried.** Three mutants there pass: 2^31 taken as ahead, a frame's error at exactly 2^31 behind, and a wrong `frames_until(2^31)`. The multiplier's rounding, ceil against floor plus one where the numerator divides, is asserted nowhere; it moves a published number and no stamp. Two reviewers. The library is right at the boundary by the reference. |
 | 16 | CAT-PLAY-002 to 006 | **Five more promises of `play` that no test pins.** Mutants that pass all ten tests: the buffer published after the last piece and not before the first (CAT-PLAY-003); a call of the latency plus one frame taken (CAT-PLAY-002; the C ABI's case is answered by the C ABI's own comparison); the item taken before the handler is called (CAT-PLAY-006), which lets a producer overwrite the packet a handler reads; the late flag taken from any queue scanned, so one late item beside an item on time in another queue counts 2 (CAT-PLAY-004); and a late item of a higher queue ahead of a late item of a lower one (CAT-PLAY-005). Three reviewers. The library is right on each. |
 | 17 | CAT-PLAY-001, CAT-PLAY-002 | **`play`'s refusals at compile time, other than the input group's, have no compile-fail case.** With its two assertions of a fixed extent removed, a fixed output too small and a fixed input that is not whole frames compile; with its branch on the controls removed, a fixed control of the wrong length compiles. One case exists, `play_input_group_above_one`. |
-| 18 | CAT-PLAY-005, `play.h:141` | **`sources_of` takes an item whose stamp is of any type.** The requirement and the page say "whose item has a `stamp` and a `what`". An item with a `std::uint16_t` stamp compiles with no diagnostic from the library, is timed rightly for 65,536 frames, and from then on is applied at frame 0 of the call that takes it and counted late. The caller's own store of the clock's stamp into 16 bits is diagnosed unless cast. Q8. |
+| 18 | CAT-PLAY-005, `play.h:141` | **`sources_of` takes an item whose stamp is of any type.** The requirement and the header say "whose item has a `stamp` and a `what`", and the contract page the same of its `T`. An item with a `std::uint16_t` stamp compiles with no diagnostic from the library, is timed rightly for 65,536 frames, and from then on is applied at frame 0 of the call that takes it and counted late. The caller's own store of the clock's stamp into 16 bits is diagnosed unless cast. Q8. |
 | 19 | CAT-MIDI-008, `midi.h:85` | **`min_center_max` at one bit gives half scale.** The header gives the domain as 1 to 31 bits, "so the largest is the largest"; `min_center_max(1, 1, 16)` is 0x8000. D.1.3's code carries the precondition `srcBits > 1`, which the header dropped, and M2-115-U's 3.3, which D.1 names as authoritative, says a value of one scales to all bits set, 0xFFFF. Nothing in the library calls it at one bit. Q3. |
 | 20 | `midi.h`'s card, `docs/contracts/queue.md` | **A full queue can splice two SysEx into one well-formed message.** A SysEx is several items. When the items dropped are one message's end and the next one's start, the consumer takes a start, continues and an end with nothing between, well formed by M2-104-UM's 7.7, whose payload is neither message. Only `dropped` moved. No page says a handler that gathers SysEx reads `dropped` around it. |
 | 21 | CAT-MIDI-006, CAT-CAPI-011, `capi/catenae_c_definitions.h` | **One translation given two groups mixes them.** `translate` picks its state by the channel and never reads the group. "Its state is one group's" is worded as a property and is no assumption of use, and the design's 5.6 offers the translation to sources whose one stream carries sixteen groups. The C ABI makes it reachable with no translator in sight: a row has one state, `_feed` parses as group 0 into it, and `_push` translates a packet of any group through the same. An RPN selected on group 0 is completed by controllers on group 1. Two reviewers. Q4. |
@@ -357,8 +358,8 @@ Q9.
   and from C.
 - **The evidence.** The ratchet's twelve rows equal their baselines on the host and the artifacts'
   figures on the six keys. The notebook's printed numbers. The probe's ceilings as recorded. The
-  amalgamation and waf carry the two sources. The design's section 8, its 21 rewordings, each
-  present. The repository's own checks pass, and the reviewers left the working tree as it was.
+  amalgamation and waf carry the two sources. Each passage the design's section 8 rewords
+  is as it words it. The repository's own checks pass, and the reviewers left the working tree as it was.
 - **CI.** Green at `2c88668e`: the push's run 50870294564 and the nightly's 51056745802.
 
 ## Not checked

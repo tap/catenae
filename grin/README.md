@@ -3,7 +3,7 @@
 # GRIN Reflects Interfaces Natively
 
 S4 foundation and provisional S5–S6 codec under [O107–O112](../docs/design/osc/decisions.md#post-audit-acceptance).
-The core contains word cursors and a packet-only codec. The latter can be built independently of the cursor object file.
+The packet codec, dispatch and framing can be built independently.
 The directory is a source-build boundary for the O103 experiment. No repository
 or licensing choice is implied.
 
@@ -69,7 +69,7 @@ The shell runner includes compile-fail, link-fail, ASan/UBSan and linked size
 checks. In a traced sandbox use ASAN_OPTIONS=detect_leaks=0 when LeakSanitizer
 cannot run. The CMake test executable checks runtime contracts with NDEBUG too.
 For a standalone consumer add_subdirectory(grin) and link grin::grin. Or compile
-src/foundation.cpp and src/osc.cpp with include/ on the search path. Use -fno-exceptions and
+the required src/*.cpp files with include/ on the search path. Use -fno-exceptions and
 -fno-rtti and the same GRIN_AUDIT value (0 or 1) throughout the image.
 
 Catenae's hosted top-level CMake battery builds the independent target when
@@ -225,3 +225,33 @@ frame 94 in the same buffer. This is a single-thread functional test of an
 already prepared plan, not a live deadline guarantee. No changes to MIDI play.
 Pending cancellation, end-to-end admission, live drift and DSP timing gates
 remain in the separate investigation.
+
+## Endpoints and links · S9, S12 and S14 increments
+
+grin/control.h exposes separate host and watch storage. Use one serialized
+owner. Initialize a validated host target with session, revision zero and
+the declared default. Bind only explicitly authorized peers. Call write
+with a structurally decoded message. The scalar float profile rejects nonfinite
+wire bits before native conversion and explicitly rejects or clamps outliers.
+A write changes the accepted target. It does not confirm audio execution.
+Automatic binding requires compatible declarations. A missing unit is
+indeterminate. On a gap renew the watch with a fresh session-scoped ID and
+snapshot. Ignore old sessions or duplicate revisions. No retry is implicit.
+
+grin/framing.h consumes one datagram or a portion of a stream at a time.
+Value-initialize framer and set mode and scratch before use. Keep them fixed
+until reset. The datagram profile uses buffer.size as its limit and borrows
+the input. Reject a truncated datagram at the transport boundary. The stream
+profiles require separate writable storage. On packet or discard advance
+by consumed, process the borrowed result before the next call and submit
+any suffix. On more wait for input. Reset a closed length decoder only on a
+new connection. SLIP discards malformed frames through END. Frame boundaries
+alone do not validate a packet. Use validate or decode before dispatch.
+
+Frame output must be disjoint from input. The sole transmission owner retains
+the buffer on zero progress and consumes exactly the number of bytes sent.
+Release backing storage only once pending is empty or after abort. Neither
+core component creates threads, sockets or timers.
+
+Run sh grin/tests/battery.sh for the combined six-program GCC matrix.
+The negative, interoperability, D69 and linked-probe checks are separate.

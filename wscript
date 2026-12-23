@@ -218,20 +218,14 @@ def build(bld):
 
     # Host battery only. Neither target links the audio library.
     grin_level = "GRIN_AUDIT=" + ("1" if env.CATENAE_CHECKS == "audit" else "0")
-    bld.stlib(target="grin", source=["grin/src/interface.cpp", "grin/src/foundation.cpp", "grin/src/osc.cpp"],
+    bld.stlib(target="grin", source=["grin/src/framing.cpp", "grin/src/interface.cpp", "grin/src/foundation.cpp", "grin/src/osc.cpp"],
               includes=["grin/include"], export_includes=["grin/include"],
               defines=[grin_level], cxxflags=warnings(env, "library"))
-    bld.program(target="grin_tests", features="cxx cxxprogram test",
-                source=["grin/tests/foundation.cpp"], use=["grin"], defines=[grin_level], cxxflags=warnings(env, "test"))
-
-    bld.program(target="grin_codec", features="cxx cxxprogram test",
-                source=["grin/tests/osc.cpp"], use=["grin"], defines=[grin_level], cxxflags=warnings(env, "test"))
-
-    bld.program(target="grin_interface", features="cxx cxxprogram test",
-                source=["grin/tests/interface.cpp"], use=["grin"], defines=[grin_level], cxxflags=warnings(env, "test"))
-
-    bld.program(target="grin_events", features="cxx cxxprogram test",
-                source=["grin/tests/events.cpp"], use=["grin"], defines=[grin_level], cxxflags=warnings(env, "test"))
+    for name, source in (("tests", "foundation"), ("codec", "osc"), ("interface", "interface"),
+                         ("events", "events"), ("framing", "framing"), ("control", "control")):
+        bld.program(target="grin_" + name, features="cxx cxxprogram test",
+                    source=["grin/tests/" + source + ".cpp"], use=["grin"],
+                    defines=[grin_level], cxxflags=warnings(env, "test"))
 
     bld.program(target="grin_clock_test", features="cxx cxxprogram test",
                 source=["grin/tests/catenae.cpp"], use=["grin", "catenae", "catenae_trap_handler"],

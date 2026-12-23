@@ -141,8 +141,10 @@ Each was read on 2026-12-16 at the place cited. A page is the document's own pri
   electrical specification's rate, which `control.md` meant to read separately: the rate is on
   its p. 1.
 - MIDI Association and AMEI, M2-104-UM, *Universal MIDI Packet (UMP) Format and MIDI 2.0
-  Protocol*, version 1.1.2 (published 2023-11-10). Version 1.1.1, which `control.md` read, is no
-  longer served; 1.1.2 is the later one, and its Table 1 names its changes, among them D.3.1. Read:
+  Protocol*, version 1.1.2 (published 2023-11-10). Version 1.1.1, which `control.md` read, is the
+  earlier one; 1.1.2 is the one followed, and its Table 1 names its changes, among them D.3.1: a
+  Note On of velocity 0 becomes a Note Off of velocity 0x8000, where version 1.1.1's became one of
+  velocity 0. Read:
   a packet's words by its message type (2.1, 2.1.4, Table 4); the group in each packet's first
   word (2.1.2, Appendix F); the layouts of message types 1 to 4 (7.3, 7.4, 7.6, 7.7, Tables 27 to
   30); SysEx 7 in 64-bit packets, a real-time message allowed between them (7.7, 7.7.1); the
@@ -342,10 +344,11 @@ struct frame_clock_design {
 ```
 
 `frame_clock::from_spec(spec)` and `frame_clock_design::from_spec(spec)` refuse a numerator, a
-denominator or a latency of 0 (`invalid_argument`) and accept any other ratio: a tick shorter
-than a frame (a cycle counter, q = 0), one of a frame, or one longer (a 1 kHz host clock or a
-32.768 kHz RTC at 48 kHz, q of 48 or 1). The spec has the `with_` setters (CAT-STAGE-015) and
-`from_spec` takes it (CAT-STAGE-017). A 1 MHz timer at 48 kHz is 125 / 6.
+denominator or a latency of 0 and, since the audit of the implementation, a latency of 2^31 frames
+or more (`invalid_argument`), and accept any other ratio: a tick shorter than a frame (a cycle
+counter, q = 0), one of a frame, or one longer (a 1 kHz host clock or a 32.768 kHz RTC at 48 kHz, q
+of 48 or 1). The spec has the `with_` setters (CAT-STAGE-015) and `from_spec` takes it
+(CAT-STAGE-017). A 1 MHz timer at 48 kHz is 125 / 6.
 
 Its state is 24 bytes: two slots of a frame and a reading, the count of buffers published, whose
 low bit names the slot of the latest, and the audio side's next frame. All zero is no buffer
@@ -362,16 +365,17 @@ with release; `end(frames)` adds the buffer's frames to its next frame. The help
 (section 6).
 
 A producer's `stamp(ticks)` reads the count (acquire), the slot it names (acquire), and the count
-again, and uses the slot only if the count has not moved; otherwise it reads again. The audio side
-rewrites a slot two buffers after it was published, and begins to only after it has published the
-buffer in between: so a producer that read a word of that rewrite (a release store, read by an
-acquire load) has seen the count move. It is a seqlock of two slots, ordered by release and
-acquire on the words themselves and no fence, which the thread sanitizer does not model (GCC's
-`-Wtsan` warns at a fence). So `stamp` is lock-free and not wait-free: it reads again only while
-the audio side publishes. Where the producer interrupts the audio on one core, the audio side
-cannot run while it reads, and it reads once. Where the audio side can run while a producer reads,
-on another core or in an interrupt of higher priority than the producer's (an audio DMA's above
-the UART's), the loop is what makes it right, and it is right either way.
+again, relaxed, and uses the slot only if the count has not moved; otherwise it reads again. The
+audio side rewrites a slot two buffers after it was published, and begins to only after it has
+published the buffer in between: so a producer that read a word of that rewrite (a release store,
+read by an acquire load) has seen the count move. It is a seqlock of two slots, ordered by release
+and acquire on the words themselves and no fence, which the thread sanitizer does not model (GCC's
+`-Wtsan` warns at a fence). No test fails for the six orders made relaxed; they are held by the
+argument in CAT-FRAME-CLOCK-004's rationale. So `stamp` is lock-free and not wait-free: it reads
+again only while the audio side publishes. Where the producer interrupts the audio on one core, the
+audio side cannot run while it reads, and it reads once. Where the audio side can run while a
+producer reads, on another core or in an interrupt of higher priority than the producer's (an audio
+DMA's above the UART's), the loop is what makes it right, and it is right either way.
 
 The window the second read guards is a buffer published while a producer makes its three reads;
 it needs no stall, only buffers published as fast as stamps are taken. `S/clock_threads` publishes
@@ -387,6 +391,20 @@ where the machine is shared by other jobs the two threads may not run at once, s
 runs a hundred million beside `queue_threads`, which reached it too: its `seqlock_first_form` was
 caught by `queue_threads` in one full run and by the sanitizer's `queue_threads` in another, and
 `seqlock_no_recheck` by `clock_threads` each time (5.1).
+
+The battery's test (`frame_clock.ATornReadIsReadAgain`, `tests/test_frame_clock.cpp`) was written
+again after the audit of the implementation, which found that it asked nothing of the two threads
+overlapping: with both on one processor it passed over a clock whose second read accepted a count
+moved by one. It makes a hundred million stamps natively, two million under the thread sanitizer and
+twenty million under Hexagon's emulator, counts the stamps made while the audio side ran beside
+them, stamps on until those are a tenth of its count, for at most half a minute, and with two
+processors or more fails where they are under a hundredth. With `stamp`'s second read made to accept
+a count that had moved by one (`- count < 2u` for `== count` in `src/frame_clock.cpp`) it failed in
+5 of 5 native runs, by 1 to 3 wrong stamps among 1.3 to 2.5 million beside the audio side, each run
+its full half minute on a host of four processors at a load average of 12 to 18; with the six orders
+made relaxed all the clock's tests passed in 3 of 3 (`./build/tests/catenae_tests_midi
+--gtest_filter='frame_clock.*'` over each change, GCC 13, Release). So the test is a likelihood, as
+the sketch's was, and what it shows is the second read, not the orders.
 
 ### 4.3 The conversion
 

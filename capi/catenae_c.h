@@ -69,8 +69,11 @@
  *
  *   catenae_c_<name>_init(configuration, size, state, size, ticks_numerator, ticks_denominator,
  *                         latency_frames)
- *                                                   reset, the queue emptied and the frame clock
- *                                                   made from its spec, or its from_spec() status
+ *                                                   reset: the chain's state, the queue emptied, the
+ *                                                   parser and the translation at rest, both counts
+ *                                                   0, and the frame clock made from its spec, no
+ *                                                   buffer yet published; a spec from_spec()
+ *                                                   refuses is its status, and the row is as it was
  *   catenae_c_<name>_process(configuration, size, state, size, workspace, size,
  *                            in, in_values, out, out_values, written, ticks, handler, user,
  *                            control, control_values...)
@@ -78,23 +81,46 @@
  *                                                   published at the counter's reading `ticks`,
  *                                                   the chain run up to each due packet's frame
  *                                                   and handler(user, words, frame) called there;
- *                                                   a call longer than the clock's latency is
- *                                                   CATENAE_C_CALL_ABOVE_LATENCY
+ *                                                   a null handler is CATENAE_C_NULL, and a call
+ *                                                   longer than the clock's latency is
+ *                                                   CATENAE_C_CALL_ABOVE_LATENCY, the last of its
+ *                                                   checks
  *   catenae_c_<name>_feed(configuration, size, state, size, bytes, count, ticks)
- *                                                   the producer's: MIDI 1.0's bytes parsed,
- *                                                   translated into the MIDI 2.0 protocol, each
- *                                                   packet stamped at `ticks` and pushed
+ *                                                   the producer's: MIDI 1.0's bytes parsed as the
+ *                                                   first group's, translated into the MIDI 2.0
+ *                                                   protocol, each packet stamped at `ticks` and
+ *                                                   pushed; null bytes with a count are
+ *                                                   CATENAE_C_NULL
  *   catenae_c_<name>_push(configuration, size, state, size, words, ticks)
  *                                                   the producer's: a packet translated where it is
- *                                                   MIDI 1.0's channel voice, stamped and pushed
- *   catenae_c_<name>_dropped(state, size, count)    the packets the queue had no room for
- *   catenae_c_<name>_late(state, size, count)       the packets applied after their frame, read on
- *                                                   the audio thread
+ *                                                   MIDI 1.0's channel voice (type 2), stamped and
+ *                                                   pushed; null words are CATENAE_C_NULL
+ *   catenae_c_<name>_dropped(state, size, count)    the packets the queue had no room for since
+ *                                                   init, from either thread
+ *   catenae_c_<name>_late(state, size, count)       the packets applied after their frame since
+ *                                                   init, read on the audio thread
+ *
+ * A row is given its _init, and CATENAE_C_OK by it, before any other of its calls: nothing is
+ * promised of a row that was not, and no status names the mistake. _init runs while no other call
+ * of the row does. _process, _outputs_for and _late are the audio thread's, and so are the
+ * section's setters, between two calls of _process or inside the handler; _late is a plain count
+ * that _process writes, so another thread does not read it. One thread is the producer of _feed
+ * and _push. _dropped is safe from either thread.
  *
  * The handler runs on the audio thread inside process. It may set a design through the
  * section's own setters, its user pointer giving it the configuration, and write a control's
- * values from its frame on; it does not call _feed, _push or this row's _process, and does
- * nothing else that waits. One thread is the producer of _feed and _push.
+ * values from its frame on: process reads each control's values as the chain reaches them, not as
+ * the call enters. It does not call _feed, _push or this row's _process, and does nothing else
+ * that waits. Its words stand until it returns, when their place in the queue is the producer's
+ * again: a handler that keeps a packet copies it. _late read inside the handler does not yet count
+ * the packets the call in progress applies late: the count moves when _process returns.
+ *
+ * The row holds one translation, whose state is one group's. So the MIDI 1.0 packets given to
+ * _push are of one group, the group _feed parses as, the first: a controller of another group
+ * would complete an RPN the first selected. _push returns CATENAE_C_OK whether or not it queued a
+ * packet: the translation holds a bank select and the parts of an RPN or NRPN until the message
+ * they belong to is whole, and a packet of type 2 that is no channel voice message is queued
+ * nowhere.
  *
  * For a junction `name`, run by push on one thread and pull on another (D19):
  *
@@ -122,7 +148,12 @@
  *                                                   from the next frame its stage runs
  *
  * Every function that takes storage returns a status: a wrong size or pointer from a C or Python
- * caller is a status, never the library's check handler (a notebook kernel survives it).
+ * caller is a status, and at the boundary level never the library's check handler (a notebook
+ * kernel survives it). A library built at the audit level makes its own audit checks behind
+ * these, for every kind of row, and a call that fails one reaches the handler: a control or a key
+ * that lies over the call's output, a backing over the call's buffers, a state that was never
+ * initialised, a configuration whose backing's size changed since _init. No status names these: a
+ * C caller keeps them apart, and its state initialised.
  *
  * Its statuses, layouts and macros are catenae_c_abi.h's, and its entries' declarations
  * catenae_c_entries.h's over catenae_manifest.h under the prefix catenae_c_; a second library

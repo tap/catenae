@@ -54,11 +54,13 @@ The maintainer accepted each recommendation on 2026-12-23.
 - **The first corrected tree did not build on a Cortex-M.** One test's braced list mixed `unsigned`
   with newlib's `std::uint32_t`, an `unsigned long`, and two test bodies passed clang-tidy's limit
   of complexity. Both were found before anything was offered, and are mended.
-- **What Q1 costs.** With the pieces trusted, `play`'s own code is 13 instructions a call shorter on
-  the M33 and 16 on the host, and the ratchet's `play` rows still rose: GCC inlines the helper into
-  the workload's one function and allocates its registers another way, and the workload's own
-  checksum loop then loads its end address again at each value. The new
-  counts are not recorded yet: they come from this branch's Bench run.
+- **What Q1 costs.** The callback that calls `play` got shorter by 46 to 54 bytes on the Cortex-M
+  keys, and the ratchet's three `play` rows still rose on four keys of six: with no packet by 2.4 %
+  on the M33, 2.3 % on the M4F, 1.2 % on the host and 0.1 % on the soft-float M4, where the M55 did
+  not move and Hexagon fell 0.1 %. With no packet `play` on the M33 now stands 494 instructions a
+  call over `process`, where it stood 311. The compiler inlines the helper into the workload's one
+  function and allocates that function's own loops otherwise. No checksum moved. The counts and
+  their runs are in `bench/README.md`, "The helper".
 
 ## Major findings
 
@@ -129,9 +131,12 @@ The maintainer accepted each recommendation on 2026-12-23.
 
 ## What is left to the maintainer
 
-Neither blocks anything, and nothing was changed for either.
+None blocks anything, and nothing was changed for the first two.
 
 - Whether `pop` gets the audit check of note 34.
 - Whether the compile-fail judge learns a `// Refuse:` line, a message that must not print, which
   would pin that one broken condition prints one message (finding 28). The judge is offered to
   projects outside (`docs/contracts/outside.md`).
+- What the guide's page says of the helper's cost, 311.0, 100.5 and 10.5 instructions on the M33, is
+  the earlier run's. The new figures are 494.0, 278.9 and 6.1. The page is written by D53's agent,
+  which could not run when this was recorded, so the page is owed the change.

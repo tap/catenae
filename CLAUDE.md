@@ -558,7 +558,7 @@ now plays a voice by `play`, its counter SysTick, each packet handed over at its
 latency or later and counted late, the chain cut there; and the ratchet's six rows are
 `bench/icount/midi_play_main.cpp`'s (`midi_play_process_f32`, `midi_play_none_f32`,
 `midi_play_1_f32`, `midi_play_split_1_f32`, `midi_play_16_f32`, `midi_play_split_16_f32`), their
-baselines Bench run 50158465272's, each `play` row's checksum its split's on every key.
+baselines Bench run 50158465272's, the three `play` rows' 51348446614's, each `play` row's checksum its split's on every key.
 Its fourth part is written too: the harness and the pages. `examples/midi_voice.h` and `.cpp`, a voice
 played from a phrase of 58 MIDI 1.0 bytes, each byte parsed, translated, stamped and pushed as it
 arrives and each callback of 64 frames played by `play`, whose handler opens a ramped `gain` at a Note

@@ -1,0 +1,63 @@
+The held step, as a change to the library: a proposal, not applied to the tree.
+
+A unified diff against 45dd18d (the head of ch-fixed when it was made). It holds the fixed-point
+glide's two sums that leave the int64: the point's move, by detail::glide_moved, which the header
+had already and the float path's counterpart uses, and the error, by a new detail::glide_error.
+They leave it at the multitap's range under designs drawn at random, and inside feedback_delay's
+own range under a chain of designs of rising sigma (README.md).
+
+It changes what the shipped feedback_delay does in fixed point, on exactly the states where its step
+is undefined today: a caller reaches them with designs the designer accepts, and there a build that
+wraps reads from one point and the patched stage from another (out/agreement.txt, part 7). Wherever
+the step stays inside the int64 no bit of feedback_delay moves: out/held_tree.txt has its battery
+and the multitap's over a tree with this applied, out/compose_stages.txt the two steps against the
+stage, state by state, and out/agreement.txt the patched stage under the sanitizer beside the held
+tap. glide_error's goal must not be negative; both callers pass a time. Below the word's middle the
+held error is not the true one, which needs 65 bits: `model.py corner` measures the glide there
+against double's. Three variants are built and counted beside it (build.sh, held_tree.sh, cost.sh):
+`clamped`, the error spelled as a clamp; `speed`, the new speed held to 2^61 as well; `both`.
+
+  git apply --check docs/sketches/multitap_fixed/held_step.patch
+
+--- a/include/catenae/detail/glide.h
++++ b/include/catenae/detail/glide.h
+@@ -181,9 +181,16 @@
+         return shift_right<std::int64_t>(top + shift_left<std::int64_t>(1, bits - 33), bits - 32);
+     }
+ 
++    /// A point's error from its goal, in Q32.32 and held to its word. `goal` must not be negative (a time
++    /// never is; `least + goal` is formed): the difference then leaves the word only downward, to its least.
++    CATENAE_ALWAYS_INLINE constexpr std::int64_t glide_error(std::int64_t position, std::int64_t goal) noexcept {
++        constexpr std::int64_t least = std::numeric_limits<std::int64_t>::min();
++        return position < least + goal ? least : position - goal;
++    }
++
+     /// One step of the glide in integers from its error `e` in Q32.32: the position by the speed,
+-    /// rounded away from zero, then v' = v - a (2 v + a e), each product of a rounded half up; the
+-    /// end where both are under 2^-20 frames, which puts the point on its goal.
++    /// rounded away from zero and held to its word, then v' = v - a (2 v + a e), each product of a
++    /// rounded half up; the end where both are under 2^-20 frames, which puts the point on its goal.
+     CATENAE_ALWAYS_INLINE void glide_step_fixed(std::int64_t& position, std::int64_t& speed, std::uint32_t& gliding,
+                                                 std::int64_t goal, std::int64_t e,
+                                                 const glide_fixed_words& g) noexcept {
+@@ -201,7 +208,7 @@
+             const std::uint64_t most = (std::uint64_t{1} << (63u - bits)) - 1u; // under 2^31 frames a frame
+             size                     = (mag < most ? mag : most) << bits;
+         }
+-        position = v < 0 ? position - static_cast<std::int64_t>(size) : position + static_cast<std::int64_t>(size);
++        position = glide_moved(position, size, v < 0);
+         const bool ended =
+             e < k_glide_end_q && e > -k_glide_end_q && mag < (std::uint64_t{1} << static_cast<unsigned>(12 + sigma));
+         const std::int64_t w = glide_times_a(g.mantissa, e, g.shift - sigma);
+--- a/include/catenae/feedback_delay.h
++++ b/include/catenae/feedback_delay.h
+@@ -922,7 +922,8 @@
+                 const read_type r   = st.gliding != 0u ? held_read(whole, low, most) : st.target;
+                 read_frame(st, ws, r, w, f);
+                 if (st.gliding != 0u) {
+-                    detail::glide_step_fixed(st.position, st.speed, st.gliding, st.goal, st.position - st.goal, g);
++                    detail::glide_step_fixed(st.position, st.speed, st.gliding, st.goal,
++                                             detail::glide_error(st.position, st.goal), g);
+                 }
+             }
+         }

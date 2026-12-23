@@ -1,0 +1,189 @@
+# python3 docs/sketches/multitap_fixed/model.py coverage
+# What each scenario exercises, frame by frame; a base's four runs differ in order and step alone.
+# frames: frames run. glide: tap-frames gliding. live: of those, the ones whose value is not 0, a read
+# of input and not of the reset's zeros. sigmas: of the glides started. n/w/c: speeds taken to a
+# narrower scale, a wider one, and held to 2^61 there. n/w live: of those, the ones followed by a
+# gliding read that is not 0 before the glide ends or the tap is retimed. low/top: tap-frames read
+# held at the least time and at the line's most. sat: reads saturated. ends: glides ended, and of
+# those inside a chunk and not on its last frame. P/e: frames the held step held the point and the
+# error. vbits: the widest speed, in bits. eq: retimes at an equal sigma with a speed past 2^61.
+base (step)                              frames  glide   live sigmas         n/w/c    n/w live    low    top    sat ends    jumps P/e       vbits eq
+rest_q31_truncated (library)                400      0      0                0/0/0    0/0           0      0      0 0/0         0 0/0           0  0
+rest_q31_truncated (held)                   400      0      0                0/0/0    0/0           0      0      0 0/0         0 0/0           0  0
+rest_q31_linear (library)                   400      0      0                0/0/0    0/0           0      0      0 0/0         0 0/0           0  0
+rest_q31_linear (held)                      400      0      0                0/0/0    0/0           0      0      0 0/0         0 0/0           0  0
+rest_q31_hermite (library)                  400      0      0                0/0/0    0/0           0      0      0 0/0         0 0/0           0  0
+rest_q31_hermite (held)                     400      0      0                0/0/0    0/0           0      0      0 0/0         0 0/0           0  0
+rest_q15_truncated (library)                400      0      0                0/0/0    0/0           0      0      0 0/0         0 0/0           0  0
+rest_q15_truncated (held)                   400      0      0                0/0/0    0/0           0      0      0 0/0         0 0/0           0  0
+rest_q15_linear (library)                   400      0      0                0/0/0    0/0           0      0      0 0/0         0 0/0           0  0
+rest_q15_linear (held)                      400      0      0                0/0/0    0/0           0      0      0 0/0         0 0/0           0  0
+rest_q15_hermite (library)                  400      0      0                0/0/0    0/0           0      0      0 0/0         0 0/0           0  0
+rest_q15_hermite (held)                     400      0      0                0/0/0    0/0           0      0      0 0/0         0 0/0           0  0
+rest_q4_27_truncated (library)              400      0      0                0/0/0    0/0           0      0      0 0/0         0 0/0           0  0
+rest_q4_27_truncated (held)                 400      0      0                0/0/0    0/0           0      0      0 0/0         0 0/0           0  0
+rest_q4_27_linear (library)                 400      0      0                0/0/0    0/0           0      0      0 0/0         0 0/0           0  0
+rest_q4_27_linear (held)                    400      0      0                0/0/0    0/0           0      0      0 0/0         0 0/0           0  0
+rest_q4_27_hermite (library)                400      0      0                0/0/0    0/0           0      0      0 0/0         0 0/0           0  0
+rest_q4_27_hermite (held)                   400      0      0                0/0/0    0/0           0      0      0 0/0         0 0/0           0  0
+rest7_q31_truncated (library)               152      0      0                0/0/0    0/0           0      0      0 0/0         0 0/0           0  0
+rest7_q31_truncated (held)                  152      0      0                0/0/0    0/0           0      0      0 0/0         0 0/0           0  0
+rest7_q15_linear (library)                  152      0      0                0/0/0    0/0           0      0      0 0/0         0 0/0           0  0
+rest7_q15_linear (held)                     152      0      0                0/0/0    0/0           0      0      0 0/0         0 0/0           0  0
+rest7_q4_27_hermite (library)               152      0      0                0/0/0    0/0           0      0      2 0/0         0 0/0           0  0
+rest7_q4_27_hermite (held)                  152      0      0                0/0/0    0/0           0      0      2 0/0         0 0/0           0  0
+glide_q31_truncated (library)              7095   5830   5830 -3,0,4,5,8     1/1/0    1/1           0      0      0 3/3         2 0/0          41  0
+glide_q31_truncated (held)                 7095   5830   5830 -3,0,4,5,8     1/1/0    1/1           0      0      0 3/3         2 0/0          41  0
+glide_q31_linear (library)                 7096   5830   5830 -3,0,4,5,8     1/1/0    1/1           0      0      0 3/3         2 0/0          41  0
+glide_q31_linear (held)                    7096   5830   5830 -3,0,4,5,8     1/1/0    1/1           0      0      0 3/3         2 0/0          41  0
+glide_q31_hermite (library)                7097   5830   5830 -3,0,4,5,8     1/1/0    1/1           0      0    118 3/3         2 0/0          41  0
+glide_q31_hermite (held)                   7097   5830   5830 -3,0,4,5,8     1/1/0    1/1           0      0    118 3/3         2 0/0          41  0
+glide_q15_truncated (library)              7095   5830   5830 -3,0,4,5,8     1/1/0    1/1           0      0      0 3/3         2 0/0          41  0
+glide_q15_truncated (held)                 7095   5830   5830 -3,0,4,5,8     1/1/0    1/1           0      0      0 3/3         2 0/0          41  0
+glide_q15_linear (library)                 7096   5830   5830 -3,0,4,5,8     1/1/0    1/1           0      0      0 3/3         2 0/0          41  0
+glide_q15_linear (held)                    7096   5830   5830 -3,0,4,5,8     1/1/0    1/1           0      0      0 3/3         2 0/0          41  0
+glide_q15_hermite (library)                7097   5830   5830 -3,0,4,5,8     1/1/0    1/1           0      0    109 3/3         2 0/0          41  0
+glide_q15_hermite (held)                   7097   5830   5830 -3,0,4,5,8     1/1/0    1/1           0      0    109 3/3         2 0/0          41  0
+glide_q4_27_truncated (library)            7095   5830   5830 -3,0,4,5,8     1/1/0    1/1           0      0      0 3/3         2 0/0          41  0
+glide_q4_27_truncated (held)               7095   5830   5830 -3,0,4,5,8     1/1/0    1/1           0      0      0 3/3         2 0/0          41  0
+glide_q4_27_linear (library)               7096   5830   5830 -3,0,4,5,8     1/1/0    1/1           0      0      0 3/3         2 0/0          41  0
+glide_q4_27_linear (held)                  7096   5830   5830 -3,0,4,5,8     1/1/0    1/1           0      0      0 3/3         2 0/0          41  0
+glide_q4_27_hermite (library)              7097   5830   5830 -3,0,4,5,8     1/1/0    1/1           0      0    121 3/3         2 0/0          41  0
+glide_q4_27_hermite (held)                 7097   5830   5830 -3,0,4,5,8     1/1/0    1/1           0      0    121 3/3         2 0/0          41  0
+sigma-4_g1_q31_linear (library)            3220     12     12 -4             0/0/0    0/0           0      0      0 2/2         0 0/0          40  0
+sigma-4_g1_q31_linear (held)               3220     12     12 -4             0/0/0    0/0           0      0      0 2/2         0 0/0          40  0
+sigma-3_g2_q15_hermite (library)           3169     20     20 -3             0/0/0    0/0           0      0     40 2/2         0 0/0          41  0
+sigma-3_g2_q15_hermite (held)              3169     20     20 -3             0/0/0    0/0           0      0     40 2/2         0 0/0          41  0
+sigma-2_g5_q4_27_truncated (library)       3239     42     42 -2             0/0/0    0/0           0      0      0 2/2         0 0/0          41  0
+sigma-2_g5_q4_27_truncated (held)          3239     42     42 -2             0/0/0    0/0           0      0      0 2/2         0 0/0          41  0
+sigma-1_g9_q31_linear (library)            3203     72     72 -1             0/0/0    0/0           0      0      0 2/2         0 0/0          41  0
+sigma-1_g9_q31_linear (held)               3203     72     72 -1             0/0/0    0/0           0      0      0 2/2         0 0/0          41  0
+sigma0_g16_q15_hermite (library)           3296    124    124 0              0/0/0    0/0           0      0     42 2/2         0 0/0          41  0
+sigma0_g16_q15_hermite (held)              3296    124    124 0              0/0/0    0/0           0      0     42 2/2         0 0/0          41  0
+sigma0_g31_q4_27_truncated (library)       3312    237    237 0              0/0/0    0/0           0      0      0 2/1         0 0/0          40  0
+sigma0_g31_q4_27_truncated (held)          3312    237    237 0              0/0/0    0/0           0      0      0 2/1         0 0/0          40  0
+sigma1_g32_q31_linear (library)            3375    243    243 1              0/0/0    0/0           0      0      0 2/2         0 0/0          41  0
+sigma1_g32_q31_linear (held)               3375    243    243 1              0/0/0    0/0           0      0      0 2/2         0 0/0          41  0
+sigma2_g100_q15_hermite (library)          3659    753    753 2              0/0/0    0/0           0      0     53 2/1         0 0/0          40  0
+sigma2_g100_q15_hermite (held)             3659    753    753 2              0/0/0    0/0           0      0     53 2/1         0 0/0          40  0
+sigma3_g200_q4_27_truncated (library)      4214   1502   1502 3              0/0/0    0/0           0      0      0 2/2         0 0/0          40  0
+sigma3_g200_q4_27_truncated (held)         4214   1502   1502 3              0/0/0    0/0           0      0      0 2/2         0 0/0          40  0
+sigma4_g500_q31_linear (library)           5658   3749   3749 4              0/0/0    0/0           0      0      0 2/1         0 0/0          40  0
+sigma4_g500_q31_linear (held)              5658   3749   3749 4              0/0/0    0/0           0      0      0 2/1         0 0/0          40  0
+sigma5_g1000_q15_hermite (library)         8216   7486   7486 5              0/0/0    0/0           0      0    161 2/2         0 0/0          40  0
+sigma5_g1000_q15_hermite (held)            8216   7486   7486 5              0/0/0    0/0           0      0    161 2/2         0 0/0          40  0
+sigma6_g2000_q4_27_truncated (library)     9057  12000  12000 6              0/0/0    0/0           0      0      0 0/0         0 0/0          40  0
+sigma6_g2000_q4_27_truncated (held)        9057  12000  12000 6              0/0/0    0/0           0      0      0 0/0         0 0/0          40  0
+sigma7_g4000_q31_linear (library)          9115  12000  12000 7              0/0/0    0/0           0      0      0 0/0         0 0/0          40  0
+sigma7_g4000_q31_linear (held)             9115  12000  12000 7              0/0/0    0/0           0      0      0 0/0         0 0/0          40  0
+sigma8_g8000_q15_hermite (library)         9059  12000  12000 8              0/0/0    0/0           0      0    201 0/0         0 0/0          40  0
+sigma8_g8000_q15_hermite (held)            9059  12000  12000 8              0/0/0    0/0           0      0    201 0/0         0 0/0          40  0
+sigma9_g12000_q4_27_truncated (library)    9114  12000  12000 9              0/0/0    0/0           0      0      0 0/0         0 0/0          41  0
+sigma9_g12000_q4_27_truncated (held)       9114  12000  12000 9              0/0/0    0/0           0      0      0 0/0         0 0/0          41  0
+sigma10_g20000_q31_linear (library)        9058  12000  12000 10             0/0/0    0/0           0      0      0 0/0         0 0/0          41  0
+sigma10_g20000_q31_linear (held)           9058  12000  12000 10             0/0/0    0/0           0      0      0 0/0         0 0/0          41  0
+sigma11_g48000_q15_hermite (library)       9116  12000  12000 11             0/0/0    0/0           0      0    189 0/0         0 0/0          41  0
+sigma11_g48000_q15_hermite (held)          9116  12000  12000 11             0/0/0    0/0           0      0    189 0/0         0 0/0          41  0
+sigma12_g100000_q4_27_truncated (library)   9057  12000  12000 12             0/0/0    0/0           0      0      0 0/0         0 0/0          40  0
+sigma12_g100000_q4_27_truncated (held)     9057  12000  12000 12             0/0/0    0/0           0      0      0 0/0         0 0/0          40  0
+sigma13_g131072_q31_linear (library)       9115  12000  12000 13             0/0/0    0/0           0      0      0 0/0         0 0/0          40  0
+sigma13_g131072_q31_linear (held)          9115  12000  12000 13             0/0/0    0/0           0      0      0 0/0         0 0/0          40  0
+sigma14_g262144_q15_hermite (library)      9059  12000  11999 14             0/0/0    0/0           0      0    211 0/0         0 0/0          40  0
+sigma14_g262144_q15_hermite (held)         9059  12000  11999 14             0/0/0    0/0           0      0    211 0/0         0 0/0          40  0
+sigma15_g524288_q4_27_truncated (library)   9114  12000  12000 15             0/0/0    0/0           0      0      0 0/0         0 0/0          39  0
+sigma15_g524288_q4_27_truncated (held)     9114  12000  12000 15             0/0/0    0/0           0      0      0 0/0         0 0/0          39  0
+sigma16_g1048576_q31_linear (library)      9058  12000  12000 16             0/0/0    0/0           0      0      0 0/0         0 0/0          38  0
+sigma16_g1048576_q31_linear (held)         9058  12000  12000 16             0/0/0    0/0           0      0      0 0/0         0 0/0          38  0
+sigma17_g2097152_q15_hermite (library)     9116  12000  12000 17             0/0/0    0/0           0      0    215 0/0         0 0/0          37  0
+sigma17_g2097152_q15_hermite (held)        9116  12000  12000 17             0/0/0    0/0           0      0    215 0/0         0 0/0          37  0
+sigma18_g4194304_q4_27_truncated (library)   9057  12000  12000 18             0/0/0    0/0           0      0      0 0/0         0 0/0          36  0
+sigma18_g4194304_q4_27_truncated (held)    9057  12000  12000 18             0/0/0    0/0           0      0      0 0/0         0 0/0          36  0
+sigma19_g8388608_q31_linear (library)      9115  12000  12000 19             0/0/0    0/0           0      0      0 0/0         0 0/0          35  0
+sigma19_g8388608_q31_linear (held)         9115  12000  12000 19             0/0/0    0/0           0      0      0 0/0         0 0/0          35  0
+sigma20_g16777216_q15_hermite (library)    9059  12000  12000 20             0/0/0    0/0           0      0    182 0/0         0 0/0          34  0
+sigma20_g16777216_q15_hermite (held)       9059  12000  12000 20             0/0/0    0/0           0      0    182 0/0         0 0/0          34  0
+h11_narrow_a_q31_hermite (library)         7006    575    575 0,8            1/0/0    1/0           0      0     85 1/1         0 0/0          41  0
+h11_narrow_a_q31_hermite (held)            7006    575    575 0,8            1/0/0    1/0           0      0     85 1/1         0 0/0          41  0
+h11_narrow_b_q15_linear (library)          6905    705    705 -4,8           1/0/0    1/0           0      0      0 1/1         0 0/0          42  0
+h11_narrow_b_q15_linear (held)             6905    705    705 -4,8           1/0/0    1/0           0      0      0 1/1         0 0/0          42  0
+h11_narrow_c_q4_27_hermite (library)       9249   3034   3034 -1,12          1/0/0    1/0           0      0    155 1/1         0 0/0          40  0
+h11_narrow_c_q4_27_hermite (held)          9249   3034   3034 -1,12          1/0/0    1/0           0      0    155 1/1         0 0/0          40  0
+h11_narrow_d_q15_truncated (library)       6694    204    204 1,5            1/0/0    1/0           0      0      0 1/1         0 0/0          42  0
+h11_narrow_d_q15_truncated (held)          6694    204    204 1,5            1/0/0    1/0           0      0      0 1/1         0 0/0          42  0
+h11_wide_a_q31_hermite (library)          11108   2031   2031 -3,4           0/1/0    0/1         310      0    229 1/1         0 0/0          46  0
+h11_wide_a_q31_hermite (held)             11108   2031   2031 -3,4           0/1/0    0/1         310      0    229 1/1         0 0/0          46  0
+h11_wide_b_q15_linear (library)           12115   6010   6010 0,8            0/1/0    0/1           0   3609      0 0/0         0 0/0          48  0
+h11_wide_b_q15_linear (held)              12115   6010   6010 0,8            0/1/0    0/1           0   3609      0 0/0         0 0/0          48  0
+h11_wide_c_q31_linear (library)            6606    501    501 -4,18          0/1/1    0/1           0    497      0 0/0         0 0/0          62  0
+h11_wide_c_q31_linear (held)               6606    501    501 -4,18          0/1/1    0/1           0    497      0 0/0         0 0/0          62  0
+h11_wide_d_q4_27_truncated (library)      12050   6003   6003 -2,6           0/1/0    0/1        1810      0      0 0/0         0 0/0          48  0
+h11_wide_d_q4_27_truncated (held)         12050   6003   6003 -2,6           0/1/0    0/1        1810      0      0 0/0         0 0/0          48  0
+h11_sigma20_a_q31_hermite (library)        7910    664    664 -1,2,20        1/1/0    1/1           0      0    121 1/1         0 0/0          56  0
+h11_sigma20_a_q31_hermite (held)           7910    664    664 -1,2,20        1/1/0    1/1           0      0    121 1/1         0 0/0          56  0
+h11_sigma20_b_q15_linear (library)         6878    543    543 -3,2,20        1/1/0    1/1           0      0      0 1/1         0 0/0          54  0
+h11_sigma20_b_q15_linear (held)            6878    543    543 -3,2,20        1/1/0    1/1           0      0      0 1/1         0 0/0          54  0
+h11_sigma20_c_q4_27_truncated (library)   11004   4900   4900 8,20           1/1/0    1/1           0     48      0 0/0         0 0/0          53  0
+h11_sigma20_c_q4_27_truncated (held)      11004   4900   4900 8,20           1/1/0    1/1           0     48      0 0/0         0 0/0          53  0
+corner_low_q31_hermite (library)          19592  19415  18991 4,8            0/1/0    0/1        1520      2    119 1/1         0 0/0          45  0
+corner_low_q31_hermite (held)             19592  19415  18991 4,8            0/1/0    0/1        1520      2    119 1/1         0 0/0          45  0
+corner_low_q15_linear (library)            4535   3664   3580 2,5            0/1/0    0/1         307      0      0 1/1         0 0/0          42  0
+corner_low_q15_linear (held)               4535   3664   3580 2,5            0/1/0    0/1         307      0      0 1/1         0 0/0          42  0
+corner_high_q4_27_hermite (library)        4535   3664   2284 2,5            0/1/0    0/1           0    307     13 1/1         0 0/0          42  0
+corner_high_q4_27_hermite (held)           4535   3664   2284 2,5            0/1/0    0/1           0    307     13 1/1         0 0/0          42  0
+corner_high_q31_truncated (library)        3528   5193   3433 1,5            0/1/0    0/1           0    524      0 2/2         0 0/0          43  0
+corner_high_q31_truncated (held)           3528   5193   3433 1,5            0/1/0    0/1           0    524      0 2/2         0 0/0          43  0
+jump_q31_truncated (library)               2588    852    852 1,4            0/0/0    0/0           0      0      0 1/1         2 0/0          40  0
+jump_q31_truncated (held)                  2588    852    852 1,4            0/0/0    0/0           0      0      0 1/1         2 0/0          40  0
+jump_q15_linear (library)                  2589    852    852 1,4            0/0/0    0/0           0      0      0 1/1         2 0/0          40  0
+jump_q15_linear (held)                     2589    852    852 1,4            0/0/0    0/0           0      0      0 1/1         2 0/0          40  0
+jump_q4_27_hermite (library)               2590    852    852 1,4            0/0/0    0/0           0      0     78 1/1         2 0/0          40  0
+jump_q4_27_hermite (held)                  2590    852    852 1,4            0/0/0    0/0           0      0     78 1/1         2 0/0          40  0
+endmid_q31_truncated (library)              630     57     57 0              0/0/0    0/0           0      0      0 1/1         0 0/0          38  0
+endmid_q31_truncated (held)                 630     57     57 0              0/0/0    0/0           0      0      0 1/1         0 0/0          38  0
+endmid_q15_linear (library)                 688     57     57 0              0/0/0    0/0           0      0      0 1/1         0 0/0          38  0
+endmid_q15_linear (held)                    688     57     57 0              0/0/0    0/0           0      0      0 1/1         0 0/0          38  0
+endmid_q4_27_hermite (library)              632     57     57 0              0/0/0    0/0           0      0      7 1/1         0 0/0          38  0
+endmid_q4_27_hermite (held)                 632     57     57 0              0/0/0    0/0           0      0      7 1/1         0 0/0          38  0
+pastline_q31_truncated (library)           1534    736    736 0,3            1/0/0    1/0           0      0      0 1/1         1 0/0          38  0
+pastline_q31_truncated (held)              1534    736    736 0,3            1/0/0    1/0           0      0      0 1/1         1 0/0          38  0
+pastline_q15_linear (library)              1535    736    735 0,3            1/0/0    1/0           0      0      0 1/1         1 0/0          38  0
+pastline_q15_linear (held)                 1535    736    735 0,3            1/0/0    1/0           0      0      0 1/1         1 0/0          38  0
+pastline_q4_27_hermite (library)           1536    736    736 0,3            1/0/0    1/0           0      0     17 1/1         1 0/0          38  0
+pastline_q4_27_hermite (held)              1536    736    736 0,3            1/0/0    1/0           0      0     17 1/1         1 0/0          38  0
+saturate_q31_hermite (library)             3000    289    289 2              0/0/0    0/0           0      0     66 1/1         0 0/0          32  0
+saturate_q31_hermite (held)                3000    289    289 2              0/0/0    0/0           0      0     66 1/1         0 0/0          32  0
+saturate_q15_hermite (library)             3000    289    289 2              0/0/0    0/0           0      0     92 1/1         0 0/0          32  0
+saturate_q15_hermite (held)                3000    289    289 2              0/0/0    0/0           0      0     92 1/1         0 0/0          32  0
+saturate_q4_27_hermite (library)           3000    289    289 2              0/0/0    0/0           0      0     73 1/1         0 0/0          32  0
+saturate_q4_27_hermite (held)              3000    289    289 2              0/0/0    0/0           0      0     73 1/1         0 0/0          32  0
+zero_call_q31_hermite (library)            1287    180    180 1,2            0/0/0    0/0           0      0     19 2/1         0 0/0          38  0
+zero_call_q31_hermite (held)               1287    180    180 1,2            0/0/0    0/0           0      0     19 2/1         0 0/0          38  0
+taps61_q15_linear (library)                1130   1092   1092 2              0/0/0    0/0           0      0      0 5/5         0 0/0          39  0
+taps61_q15_linear (held)                   1130   1092   1092 2              0/0/0    0/0           0      0      0 5/5         0 0/0          39  0
+runaway_up_q31_linear (held)              24835   3619   3619 -4,2,3,4,5,6,7 3/8/1    3/8         310   3072      0 1/1         0 347/0        62  0
+runaway_down_q15_hermite (held)           24779   3619   3619 -4,2,3,4,5,6,7 3/8/1    3/8        3074    312      2 1/1         0 347/347      62  0
+longest_up_q31_hermite (held)             11065   9674    233 -4,2,6         0/1/1    0/1           0   3045    156 2/2         0 2215/0       62  0
+longest_down_q15_linear (held)             7551   6379    468 -4,2,6         1/1/1    1/1         241      0      0 1/0         0 0/241        62  0
+longest_rest_q4_27_hermite (library)        500    300    300 4              0/0/0    0/0           0      0      7 0/0         0 0/0          36  0
+longest_rest_q4_27_hermite (held)           500    300    300 4              0/0/0    0/0           0      0      7 0/0         0 0/0          36  0
+glide7_q31_hermite (library)               1281    399    399 -2,1,5         1/1/0    1/1           0      0     16 1/1         0 0/0          39  0
+glide7_q31_hermite (held)                  1281    399    399 -2,1,5         1/1/0    1/1           0      0     16 1/1         0 0/0          39  0
+glide7_q15_linear (library)                1280    399    399 -2,1,5         1/1/0    1/1           0      0      0 1/1         0 0/0          39  0
+glide7_q15_linear (held)                   1280    399    399 -2,1,5         1/1/0    1/1           0      0      0 1/1         0 0/0          39  0
+glide7_q4_27_truncated (library)           1279    399    399 -2,1,5         1/1/0    1/1           0      0      0 1/1         0 0/0          39  0
+glide7_q4_27_truncated (held)              1279    399    399 -2,1,5         1/1/0    1/1           0      0      0 1/1         0 0/0          39  0
+h10_keeps_q31_hermite (library)            5296   1808   1808 -2,4           0/0/0    0/0           0      0     87 2/2         0 0/0          41  0
+h10_keeps_q31_hermite (held)               5296   1808   1808 -2,4           0/0/0    0/0           0      0     87 2/2         0 0/0          41  0
+h10_keeps_q15_linear (library)             3838    852    852 1,9            0/0/0    0/0           0      0      0 1/1         0 0/0          41  0
+h10_keeps_q15_linear (held)                3838    852    852 1,9            0/0/0    0/0           0      0      0 1/1         0 0/0          41  0
+# 86 bases; sigmas started over all of them: [-4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+# Speeds taken to another scale in the middle of a glide, a base counted once: 29 narrower, 29 of them
+# followed by a gliding read that is not 0; 41 wider, 41 of them.
+#
+# Gliding tap-frames by read and sigma, a base counted once: all of them / those whose value is not 0.
+# sigma              -4          -3          -2          -1           0           1           2           3           4           5           6           7           8           9          10          11          12          13          14          15          16          17          18          19          20
+# truncated           -       81/81       62/62           -     606/606     392/384           -   2142/2142   5665/5665 17575/15823 18000/18000           -   1092/1092 12000/12000           -           - 12000/12000           -           - 12000/12000           -           - 12000/12000           -   4000/4000
+# linear          22/21       94/94       17/17       72/72     379/379     665/665   1881/1715     651/650   9434/9434 15985/15916    6683/924 14500/14500   6892/6892     700/700 12000/12000           -           - 12000/12000           -           - 12000/12000           -     500/500 12000/12000     500/500
+# hermite           4/4     103/103       38/38       38/38     568/568     449/449   2740/2578     651/651   9873/9801 23471/22106    9978/684   2500/2500 32035/31683           -           - 12000/12000   3000/3000           - 12000/11999           -           - 12000/12000           -           - 12300/12300
+# A read and sigma with gliding frames and none of input: none
+# Every base that glides reads input while it does.

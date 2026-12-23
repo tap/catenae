@@ -1082,6 +1082,58 @@ namespace {
         }
     }
 
+    // The frame an item falls due on is a signed distance of 32 bits: its stamp plus the latency,
+    // less the call's first frame. With a taken latency L, an item stamped k frames past the
+    // call's first frame is on time while k + L is under 2^31: here a later call's, left at its
+    // queue's front. At k + L of 2^31 the distance reads as 2^31 frames before the call, so the
+    // item is one whose frame has passed: applied at frame 0 and counted late. With the largest
+    // latency the clock takes that is a stamp one frame into the call. The same at a first frame
+    // the sum wraps past, and at one in the frames' upper half.
+    // @relation(CAT-PLAY-010, scope=function)
+    TEST(play, AStampPlusTheLatency2To31FramesPastTheCallsFirstFrameIsReadAsPassed) {
+        constexpr std::uint32_t k_half = 0x80000000u;
+        for (const std::uint32_t latency : {0x7FFFFFFFu, 0x40000000u, 64u}) {
+            for (const std::uint32_t first : {0u, 0xFFFFFFE0u, 0x7FFFFFF0u}) {
+                for (const bool past : {false, true}) {
+                    const mono_t                      chain = make_mono();
+                    static catenae::memory_of<mono_t> m{};
+                    m = catenae::memory_of<mono_t>{};
+                    chain.reset(m.state);
+                    const auto                    clock = make_clock(2u, 1u, latency);
+                    catenae::frame_clock_state    cst{};
+                    catenae::midi_queue<4>::state qs{};
+                    const catenae::midi_queue<4>  q{};
+                    catenae::sources<4>           src{&clock, &cst, {&qs}, 0u};
+                    const std::vector<float>      in(64, 1.0f);
+                    std::vector<float>            out(64);
+                    // The audio side counts `first` frames, so the call's first frame is `first`.
+                    static_cast<void>(clock.begin(cst, 0u));
+                    clock.end(cst, first);
+                    const std::uint32_t k = k_half - latency - (past ? 0u : 1u);
+                    ASSERT_TRUE(q.push(qs, stamped{cc(7u), first + k}));
+                    recorded got{};
+                    EXPECT_EQ(catenae::play(chain, m, in, out, src, 0u, record{&got}), 64u);
+                    EXPECT_EQ(clock.stamp(cst, 0u), first);
+                    SCOPED_TRACE(::testing::Message() << "latency " << latency << ", first frame " << first
+                                                      << ", stamped " << k << " frames past it");
+                    if (past) {
+                        ASSERT_EQ(got.count, 1u);
+                        EXPECT_EQ(got.values[0], 7u);
+                        EXPECT_EQ(got.frames[0], 0u);
+                        EXPECT_EQ(src.late, 1u);
+                        EXPECT_EQ(q.front(qs), nullptr);
+                    }
+                    else {
+                        EXPECT_EQ(got.count, 0u);
+                        EXPECT_EQ(src.late, 0u);
+                        ASSERT_NE(q.front(qs), nullptr);
+                        EXPECT_EQ(q.front(qs)->stamp, first + k);
+                    }
+                }
+            }
+        }
+    }
+
     // No queue: the call is the chain's own, bit for bit, and its buffer is still published. The
     // battery's warning set compiles it, so a parameter named only in the fold over the queues
     // is an error here.

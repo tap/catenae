@@ -192,3 +192,28 @@ The latency covers the longest call and not the producer's own delay between its
 push: ``play`` looks at a queue where the call stands and cannot wait for a push that has not
 come. The count says how often it happened.
 <<<
+
+[REQUIREMENT]
+UID: CAT-PLAY-010
+TITLE: The distance to a due frame is signed, of 32 bits
+KIND: Limit
+WHEN: An item at the front of a queue has a stamp that, with the clock's latency added, stands 2^31 frames or more past the first frame of the call that finds it, the frames counted modulo 2^32.
+THEN: >>>
+It is read as an item whose frame has passed: applied where the call stands and counted in
+``sources::late``, as one whose stamp plus the latency stands at most 2^31 frames before the
+call's first frame is, the two being one distance. One whose stamp plus the latency stands fewer
+than 2^31 frames past the call's first frame is on time, a later call's or due at its frame in
+this one. So with a latency of L frames an item is on time only while its stamp is fewer than
+2^31 - L frames past the call's first frame: with the largest latency the clock takes, 2^31 - 1,
+an item stamped at the call's first frame is on time and one stamped a frame later is late; with
+a latency of 64 the stamp may be 2^31 - 65 frames ahead. And an item whose stamp plus the latency
+stands more than 2^31 frames before the call's first frame reads as ahead of it, and stays at its
+queue's front, holding those behind it, until the frames come round.
+<<<
+RATIONALE: >>>
+A stamp and the clock's frames wrap at 2^32, so which of two frames is the earlier is known only
+by their difference, taken as a signed number of 32 bits: the item's due frame less the call's
+first. The clock refuses a latency of 2^31 frames or more, without which no stamp at all would be
+on time; it does not bound a stamp. At 48 kHz 2^31 frames are 12.4 hours, and a producer stamps
+readings near the latest buffer.
+<<<

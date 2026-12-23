@@ -69,8 +69,8 @@ catenae_add_test_image(catenae_tests
         test_window.cpp
         test_wire.cpp
         # The guide's stages of its own (examples/difference.h, examples/amplifier.h,
-        # examples/ring_modulator.h) and the spectral gate of PLAN.md 9.5 (examples/spectral_gate.h):
-        # their batteries run with this one.
+        # examples/ring_modulator.h) and the spectral gate of PLAN.md 9.5
+        # (examples/spectral_gate.h): their batteries run with this one.
         ../examples/amplifier_battery.cpp
         ../examples/difference_battery.cpp
         ../examples/ring_modulator_battery.cpp
@@ -295,15 +295,17 @@ endif()
 
 # The delay line (CL): its designer, each read against its definition in long double, the fade and
 # a design set while one runs under any split and chunk, its backing's checks, the generic harness
-# over it and its holders, and the limits its card states, each measured on its output. An image
-# of its own, as the oscillator's is.
+# over it and its holders, and the limits its card states, each measured on its output; the line,
+# and the guide's stage of its own over it (examples/freeze.h). An image of its own, as the
+# oscillator's is: the main image has passed the M55's 2 MB of code once.
 catenae_add_test_image(catenae_tests_delay_line
     SOURCES
         test_delay_line.cpp
         test_delay_line_fixed.cpp
         test_delay_line_limits.cpp
-        test_line.cpp)
-target_include_directories(catenae_tests_delay_line PRIVATE support fixtures)
+        test_line.cpp
+        ../examples/freeze_battery.cpp)
+target_include_directories(catenae_tests_delay_line PRIVATE support fixtures ../examples)
 
 # The frequency shifter: the shift, its image and its pair's band, the oscillator's phase and
 # magnitude, the bypass at 0 and a design set between calls, against the pair's own response. An

@@ -155,6 +155,10 @@ Seven rules follow. The first six are the note's; the seventh is this plan's (E2
 
 What remains is catenae, not a core: it is whole without the dynamics.
 
+The [Schroeder section proposal](schroeder.md) applies this distinction to phase.
+The fixed filter and the lagged sums have uses across subjects. Choosing a phase
+response from those measurements to control speech peaks belongs with the dynamics.
+
 ## 3. The line applied
 
 Counts are of lines unless a row says otherwise, by `wc -l` over the files named.

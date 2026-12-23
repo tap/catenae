@@ -110,6 +110,20 @@ Every decision in section 1 is the maintainer's, settled on or before 2026-11-25
 | D26 | CMake first; waf built in CI from C0a; a Zephyr module when a consumer needs it; one amalgamated source for anything else. |
 | D45 | The C ABI is a manifest: a list, fixed when the library is built, of named instantiations (a chain or a junction with its sample format, channel count, design types and capacities), each exported as C functions over storage the caller supplies, with its size and alignment as constants for the target. An instantiation's init is `reset` (D49). A design value that is a number enters through an exported `make()` that returns a status. Nothing is chosen at run time behind a handle. |
 
+### Schroeder section and buffered analysis
+
+The maintainer's decisions of 2026-12-22 are scoped to the
+[Schroeder design](docs/design/schroeder.md), after its
+[audit and response](docs/audits/2026-12-22-schroeder-design-response.md).
+They leave the streaming analyzer contract intact.
+
+| # | Decision |
+|---|---|
+| SA1 | Fix the positive integer delay in the type first. A separate caller-backed delay chosen at reset follows only with an independent use case and evidence. Preserve room for reverberation and diffusion. |
+| SA2 | Keep the section's coefficient fixed between resets. Plan a distinct normalized, energy-preserving modulated section at fixed delay. |
+| SA3 | Float and double first, with concurrent fixed-point feasibility. Target all five formats. Default to +0.5. Derive limits from numerical, latency and tail proofs. Preserve floating headroom and require explicit fixed saturation and eventual silence. |
+| SA4 | Investigate a separate finite-window operation now, including dense and selected compile-time lags. Investigate a shared correlation vocabulary and buffered operations as a first-class concept. Public adoption depends on evidence and architecture review. |
+
 ### Documentation
 
 | # | Decision |

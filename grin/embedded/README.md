@@ -194,3 +194,47 @@ and 540 bytes observed stack. Rebuilding from the two fields instead cost
 1,864 and 548. The selected copy also changed AArch64 LE text from 2,320
 to 2,288 bytes. All prepared probe counts stayed unchanged. No general
 bundle budget is inferred.
+
+## Cursor comparisons across architectures
+
+The expanded [transfer matrix](transfers.csv) reuses the host's
+[one word](../bench/word.cpp) and [four word](../bench/transfer.cpp)
+probes without modifying their ABI. The harness gives each probe a byte
+span at an odd address and a separate naturally aligned word array in
+the target's native byte order for the four-word operations. Canaries
+surround both spans. In every executed case a one-byte shortage leaves
+both spans unchanged. Compare the two builds from the repository root.
+
+```sh
+/tmp/grin-measure/bin/python grin/embedded/measure.py --transfers > /tmp/transfers.csv
+diff -u grin/embedded/transfers.csv /tmp/transfers.csv
+/tmp/grin-measure/bin/python grin/embedded/measure.py --transfers --wasm > /tmp/transfers_wasm.csv
+diff -u grin/embedded/transfers_wasm.csv /tmp/transfers_wasm.csv
+```
+
+Each cell gives linked text bytes for one write, four writes and four
+reads with boundary checks, Zig 0.13.0 and the options above. Batch
+processes only four-word transfers.
+
+| Target | Manual | Cursor | Batch write and read |
+|---|---|---|---|
+| M0 and M0+ | 42 / 66 / 66 | 92 / 152 / 162 | 114 / 122 |
+| M4 soft and hard float, M33 | 30 / 90 / 58 | 102 / 160 / 162 | 142 / 122 |
+| M55, link only | 24 / 70 / 54 | 102 / 158 / 160 | 142 / 118 |
+| AArch64 LE | 36 / 76 / 64 | 128 / 228 / 232 | 196 / 164 |
+| AArch64 BE | 32 / 76 / 52 | 128 / 220 / 224 | 196 / 156 |
+
+All 128 transfer images linked without writable static sections, runtime
+helpers or unresolved symbols. The emulator executed 112 images with both
+input lengths. The 16 M55 images are link evidence only. The audit build
+adds a read-back invariant to the single-word writer. On big-endian AArch64
+the cursor text for one write grew to 140 bytes and four writes to 232.
+The success path took two additional callbacks per word. Other measured
+transfer rows were identical across check levels. Use the batch operations
+for known contiguous groups when the compact code and reduced successful
+work justify a different failure offset. Keep host budgets target-specific.
+
+The [16 additional Wasm32 modules](transfers_wasm.csv) passed the same
+input and output checks on Node. Four writes occupied 411 module bytes
+through a cursor and 357 in a batch. Four reads occupied 409 and 346.
+The module sizes include runtime metadata and linear memory declarations.

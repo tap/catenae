@@ -1,0 +1,17 @@
+audit,work,module_bytes
+0,word_manual,146
+0,word_cursor,304
+0,write4_manual,191
+0,write4_cursor,411
+0,write4_batch,357
+0,read4_manual,180
+0,read4_cursor,409
+0,read4_batch,346
+1,word_manual,146
+1,word_cursor,304
+1,write4_manual,191
+1,write4_cursor,411
+1,write4_batch,357
+1,read4_manual,180
+1,read4_cursor,409
+1,read4_batch,346

@@ -2,21 +2,21 @@
 
 # A Schroeder allpass and correlation over a finite window
 
-**Proposal for review.** The first consumer is the
-[receive speech study in catedyn PR 10](https://github.com/tap/catedyn/pull/10).
-This document proposes no change to a settled decision, a shipped header or an
-existing reading. The [sketch](../sketches/schroeder/check.cpp) exercises the
-current analyzer and two mathematical realizations. It is disposable evidence.
+**Design direction accepted 2026-12-22.** [SA1–SA4](../../PLAN.md) record the
+maintainer's decisions. The [audit response](../audits/2026-12-22-schroeder-design-response.md)
+maps each finding to its disposition. The [sketch](../sketches/schroeder/check.cpp)
+is evidence. Public names, representation and numeric bounds still need implementation review.
+The fixed section stands on its own for reverberation and diffusion even if
+[catedyn #10](https://github.com/tap/catedyn/pull/10) ends without a processor.
 
-## 1. What needs deciding
+## 1. Scope
 
-| Question | Recommendation |
+| Question | Decision |
 | --- | --- |
-| What crosses the library boundary? | Add a fixed, integer-delay Schroeder section to catenae. Keep candidate generation, scoring, fades, peak policy and limiting in catedyn. |
-| What does a bank need? | One independent section per branch. The fixed banks need no analyzer. |
-| Does the dense search need an analyzer change? | No. Replay a buffered window from rest for a reference. Keep the existing streaming sums and their requirements unchanged. |
-| What might need extending? | Measure a selected-lag finite-window operation on buffered input against replay. Add it only if cost justifies a public surface. |
-| Can the coefficient or delay move in place? | Hold both constant from reset to reset. Evaluate normalized modulation separately. Delay changes require a different history. |
+| What belongs here? | General filtering and analysis. The consumer owns candidate ranking, activation, transitions and peak policy. |
+| What ships first? | One fixed-delay, reset-only section per branch. Fixed banks require no analyzer. |
+| What follows? | A separately designed modulated section at fixed delay. A caller-backed line selected at reset needs an independent justification. Neither permits moving taps on live state. |
+| What can be studied now? | A stateless finite-window calculation with explicit lags, cross-correlation reuse and a common buffered contract. Preserve reset and replay as the oracle. |
 
 [The breakout](breakout.md) records its gain test in E22. E2 names the namespace.
 The proposed revision of catedyn Y1 also admits phase chosen to control peaks.
@@ -37,7 +37,7 @@ auto made = section::from_spec(catenae::schroeder_allpass_spec<float>{}.with_gai
 - Template parameters are sample format S, channels Ch and delay M in frames.
   Require positive Ch and M. Check products and representability before sizing
   arrays, counts or latency. M is independent of caller block size. Support
-  float and double first. Propose +0.5 as the default, exactly representable
+  float and double first. Use +0.5 as the default, exactly representable
   and useful with either sign available. Apply CAT-STAGE-027 to every format.
 - Off the audio path return `expected<section, status>` from the designer.
   Require a finite stored gain with |g| < 1 and representable tail and latency
@@ -48,7 +48,11 @@ auto made = section::from_spec(catenae::schroeder_allpass_spec<float>{}.with_gai
 - D34, D49, D50 and D54 apply. The trivially copyable configuration holds the
   immutable validated design. Plain state holds independent channel histories
   and one frame cursor. Declare `rests_at_zero = true` and use the trait reset.
-  Use `no_workspace`. Do not swap a configuration onto live recursive state.
+  Use `no_workspace`. A gain change requires a fresh reset of each affected
+  state, including state embedded in a chain. No live `set_design()` on the
+  fixed section. Document this precondition at construction and use. Test
+  replacement with reset against a new instance. Investigate a stale-state
+  diagnostic at audit level without requiring per-sample checks.
 - Opt in via `is_stage`. One interleaved input and output port of the same
   format and width. Ratio 1:1, input group and output quantum one, maximum
   lead and shortfall zero. Consume and emit every frame, including a zero
@@ -96,6 +100,22 @@ would need normalization error bounds, a control contract and tests for each
 format. No realization makes changing a delay tap or fading two outputs
 energy-preserving in general.
 
+### Future modulation and backing
+
+Keep the normalized realization in a distinct stage. Study an angle
+parameterization g = sin θ, s = cos θ alongside direct normalization.
+Prove the balance of input, output and stored energy for changing gain,
+measure finite-precision drift, and bound permitted trajectories for decay.
+Orthogonality alone allows energy to remain trapped as |g| approaches one.
+Test control splits, sidebands and transition artifacts. Do not count the
+fixed form's gain-change witness as a supported modulation mode.
+
+If a consumer needs arbitrary integer delays, compare template dispatch with
+a D67 caller-backed variant. Validate capacity and delay before binding the
+line. Bind on reset, document backing lifetime and recompute latency and tail
+metadata for that design. A different delay starts a new history. This path
+and coefficient modulation are independent decisions.
+
 ### Arrival, group delay and tail
 
 Output production has no buffering delay. The phase still changes timing.
@@ -129,7 +149,15 @@ absolute error ε contributes at most ε/(1−a). Establish ε for the actual
 arithmetic and leave margin for the geometric term. Refuse unsupported designs.
 Do not infer exact silence from the real-valued bound.
 
-### Fixed point is a separate gate
+Before converting a computed echo count, bound q by the integer quotient
+of the supported frame limit and M. Use a comparison that cannot round that
+limit up. Reject nonfinite estimates and verify the rounded bound before
+forming the product. Exercise adjacent representable gains at each cutoff,
+including the next value below unity on 32- and 64-bit targets. Publish
+format-specific acceptance limits in StrictDoc. A consumer's 0.85 search
+cap has no standing in the general filter.
+
+### Concurrent fixed-point trial
 
 For Q15 input and saturated Q15 output histories the difference spans
 −65535 through 65535. At |g_word| ≤ 32767 the product fits signed 32 bits.
@@ -142,6 +170,16 @@ before accepting a fixed design. Separate overload behavior from tests of
 allpass fidelity. Repeat range analysis for q31 and Q4.27. On Cortex-M0
 measure both multiply cost and compiler helper calls, history traffic, code
 size, stack and the busiest callback on the intended part.
+
+Do not attenuate the input automatically. Floating output keeps excursions
+above unity. For q15, q31 and Q4.27, compare both recurrences with widened
+intermediates, guarded state and explicit saturation. Specify each rounding
+point and whether the clamped or guarded result feeds back. Count overloads
+separately from in-range error. Verify exact eventual silence under both
+signs and reject wrapping. Make the rail and limit-cycle witnesses in the
+[audit program](../sketches/schroeder/audit/lead.cpp) regression cases.
+Use the bank's true storage count, including separate input rings, until a
+shared implementation has been demonstrated.
 
 ## 3. Two meanings of a window
 
@@ -178,7 +216,7 @@ extremum and needs a neighbor to classify an endpoint. For complete parity
 replay through W−1 or explicitly request a second longer search. Keep
 peak picking, polarity, the fallback divisor and tie breaking in catedyn.
 
-### Conditional extension for selected lags
+### Buffered operation trial (SA4)
 
 Dense replay through K costs W(K+1) products per channel per decision, plus
 reset and reduction. At W = 320 and K = 112 that is 36,160. A finite
@@ -186,9 +224,10 @@ operation visiting only lags 0, 8, 12, 16, 24, 32, 48, 64, 80, 96 and 112
 takes sum(W−k) = 3,028 products. These are arithmetic counts, not cycle
 measurements. The dense search cannot discover omitted extrema from this list.
 
-If replay misses a measured deadline or memory budget, prototype a separate
-buffered operation in the same public analyzer family, provisionally
-`finite_autocorrelation<S, Ch, Hop, Window, Lags...>`. Keep the existing
+Prototype a separate operation over an existing buffer alongside replay.
+Compare a lag pack such as `lags<0, 8, 16, 32>` with `consecutive_lags<112>`
+(inclusive of zero and 112). These are sketch spellings. Separate the window
+length and optional reduction grouping from the caller's scheduling clock. Keep the existing
 template, result indexing, state layout and CAT-AUTOCORRELATION-001 through
 003 intact. Prefer this stateless operation over another stream state when
 the caller already holds the audio.
@@ -206,7 +245,27 @@ the caller already holds the audio.
   at identical semantics where applicable. Record total products, data moves,
   RAM, stack and time. A lower average can still miss the deadline. A caller
   needing resumable work should first trial partitioning the lag list.
-  If the fixed bank wins or replay fits, defer this extension.
+  Pin the reduction grouping in every comparison. A right neighbor at lag
+  113 is needed to test an isolated maximum at 112. Define plateau handling
+  downstream and include lag 319 for the full fallback at W = 320.
+
+### Is a buffered operation a first-class concept?
+
+Investigate this separately from the decision to provide a correlation kernel.
+Try a checked input view, caller-owned result, explicit extent, scratch size,
+alignment, overlap and lifetime rules. The operation consumes a complete
+buffer without retaining its history or prescribing an arrival clock.
+For cross-correlation, test two buffers, lag sign and direction, zero lag,
+unequal extents and negative lags before sharing a vocabulary. Preserve
+the existing analyzer's lag semantics. Test a second family such as windowing
+to see which contracts are common. Compare simple functions with a concept
+and report what new generic code the concept permits.
+
+For a host already holding decoded frames, timestamp availability, last
+input read and first output deadline. Measure incremental latency against
+the unchanged host and include scratch, copies and scheduling. No streaming
+stage may depend on a caller's block size to obtain future audio. Bring a
+separate proposal only if the experiments support a public abstraction.
 
 ## 4. Evidence and order of work
 
@@ -224,20 +283,18 @@ check handler. It tests the header, the distinction above, Q15 replay at
 both hops and ideal impulse samples and energy for two section realizations.
 It does not exercise a production allpass.
 
-1. Review the proposed surface, default, delay metadata and representation.
-   Benchmark both recurrences against the downstream storage estimate.
-2. Add float and double with StrictDoc promises and limits, public inclusion,
-   designer rejection cases, invalid template probes and stage trait tests.
-   Check arbitrary partitions, in-place stereo isolation, reset and wrap,
-   impulse signs, DC and Nyquist, spectral flatness, numerical phase slope,
-   full-scale adversarial history, both tails and both flush settings.
-3. Gate fixed formats on explicit arithmetic and residue proofs, saturation
-   cases, target counts and the normal CI matrix. Benchmark the separate
-   selected-lag trial only if justified. Require parity with replay at
-   startup, hop boundaries, falling levels, silence and full-scale extremes.
-4. After review and release, let catedyn advance its pin and repeat its
-   paired receive trials through the public API. Keep bank choice and product
-   latency acceptance downstream.
+### Experimental roadmap
+
+| Work | Evidence and exit |
+| --- | --- |
+| A. Section prototypes | Compare direct and single-line forms on identical input. Record history, configuration, stack, code size, busiest call and numerical error. Start C and D alongside A. |
+| B. Float and double | Settle stored bounds, reset and latency. Add public surface, StrictDoc promises and limits, invalid type and designer probes, partition and in-place tests, stereo reset, both gain signs, phase slope, spectrum and flush under both settings. Require the normal CI matrix before release. |
+| C. Fixed formats | Concurrent sketches for all three fixed formats. Measure M0 cost where hardware permits. Advance only after the range, overload and silence proofs and target regressions pass. |
+| D. Buffered trials | Compare continuous sums, replay and dense and selected finite windows. Cover silence, full rails, startup, hop edges, ties and split calls. Separate mathematical differences from cost. Report whether cross-correlation and another operation justify a common concept. |
+| E. Later designs | Review normalized modulation for reverberation and diffusion. Reopen caller backing only with a demonstrated use. No downstream fitted search is a prerequisite for A–D. |
+
+A downstream pin change belongs to a separate reviewed change after upstream
+release. Retain the audit record even if a proposed extension is declined.
 
 ## References
 

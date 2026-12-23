@@ -61,14 +61,29 @@ namespace grin {
         };
 
         struct level {
-            bytes    remaining;
-            time_tag date;
+            bytes       remaining;
+            time_tag    date;
+            std::size_t offset;
         };
         struct workspace {
             level*      stack;
             std::size_t depth;
         };
         // Caller-provided workspace bounds the entire active bundle path.
+        // Flatten to borrowed messages only after full validation. Retain the
+        // enclosing bundle offset because siblings may share the same date.
+        struct dated_message {
+            message     value;
+            time_tag    date;
+            std::size_t group;
+            std::size_t depth;
+        };
+        struct traversal {
+            dated_message* data;
+            std::size_t    capacity;
+            std::size_t    used;
+        };
+        [[nodiscard]] result inspect(bytes packet, workspace scratch, traversal& out, limits bounds = {}) noexcept;
         [[nodiscard]] result validate(bytes packet, workspace scratch, limits bounds = {}) noexcept;
         [[nodiscard]] result bundle(storage destination, time_tag date, const bytes* packets, std::size_t count,
                                     workspace scratch, bytes& out, limits bounds = {}) noexcept;

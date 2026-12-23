@@ -12,7 +12,7 @@ suite() {
     for src in src/*.cpp; do
         "$cxx" $opts $library -c "$src" -o "$d/$(basename "$src" .cpp).o"
     done
-    for test in foundation osc interface events framing control schema session stress; do
+    for test in foundation osc interface events framing control schema session stress space remote transaction adapt lookup; do
         "$cxx" $opts "tests/$test.cpp" "$d"/*.o -o "$d/run"
         "$d/run"
     done
@@ -32,3 +32,5 @@ for case_name in TOO_DEEP TOO_WIDE; do
     if "$cxx" $flags -std=c++17 -DGRIN_$case_name -c tests/schema.cpp -o "$d/bad.o" 2>"$d/log"; then exit 1; fi
     grep -Eq 'GRIN invalid (signature depth|repetition)' "$d/log"
 done
+if "$cxx" $flags -std=c++17 -DGRIN_NEGATIVE -c tests/space.cpp -o "$d/bad.o" 2>"$d/log"; then exit 1; fi
+grep -q 'GRIN invalid space' "$d/log"

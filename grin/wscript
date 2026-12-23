@@ -65,6 +65,11 @@ def build(bld):
         ("schema", "schema"),
         ("session", "session"),
         ("stress", "stress"),
+        ("space", "space"),
+        ("remote", "remote"),
+        ("transaction", "transaction"),
+        ("adapt", "adapt"),
+        ("lookup", "lookup"),
     ):
         bld.program(
             target="grin_" + name,

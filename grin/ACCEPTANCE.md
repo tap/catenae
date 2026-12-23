@@ -1,0 +1,87 @@
+<!-- Copyright 2026 Timothy Place -->
+
+# GRIN implementation evidence · 22 December 2026
+
+[Delivery gates](../docs/design/osc/delivery.md) ·
+[Decision register](../docs/design/osc/decisions.md) ·
+[Design review ledger](../docs/audits/grin-response.md)
+
+The design through S3 is accepted. This is an implementation candidate on
+OSC. Keep the host limits active and leave deployment and release open.
+The evidence below covers local runs. GitHub Actions and physical board
+reports are separate sources.
+
+## What was exercised
+
+| Stage | Executable evidence | Limit of the result |
+|---|---|---|
+| S4 | [Cursor checks](tests/run.sh), [ELF and WebAssembly](embedded/README.md) | 111/163/168 bytes against approved host limits 128/192/192. Prepared M0/M0+ and M4/M33 equal the manual text size. Embedded budgets remain a trial. |
+| S5–6 | [Codec](tests/codec.sh), [traversal](tests/transaction.cpp), [fuzzing](fuzz/README.md) | 1,024 pairs each against OscTap and python-osc. Four times 100,000 coverage-guided executions and four times 40,000 deterministic cases plus seeds. Tagged profile. No universal legacy, extension or OSC 1.1 compatibility claim. |
+| S7–8 | [Composite space](tests/space.cpp), [pattern oracle](tests/stress.cpp), [index](tests/lookup.cpp) | Owned registration, duplicate rejection, 84,568 short wildcard comparisons plus set, negation, range and alternative fixtures. The independent exhaustive oracle covers only a finite alphabet and length. |
+| S9 and S14 | [Remote](tests/remote.cpp), [session](tests/session.cpp), [admission](tests/transaction.cpp) | Transport-bound scalar operations with replay and expiry, gaps, collisions and whole-group rejection. External authentication, datagram identity and larger distributed policy remain application responsibilities. |
+| S10–11 | [Mixed chain and calendar](integration/README.md), [concurrent playback](tests/playback.cpp) | Two filter swaps, MIDI and panel ties with identical samples across 64 callback sizes. Two threads transferred 100,000 synthetic groups without a torn update or drop. Synthetic clocks, no live deadline proof. |
+| S12 | [Embedded links](embedded/verify.sh) | CDC, UART, SPI, lwIP-style buffer chains and shared memory tested with host drivers. DMA, cache behavior and interrupts require boards. |
+| S13 and S15 | [Hosted tests](hosted/test_hosted.py) | Ten tests including IPv4/IPv6, DNS-SD, backpressure, independent HTTP peers and WebSocket subscriptions. Scalar OSCQuery subset. Loopback only. |
+| S16 | [ABI](tests/capi.c), [generation](bindings/README.md) | C, TypeScript and Kotlin consumers passed. Rust syntax checked. A Linux parent test invokes rustc where installed. Native Rust execution remains unverified here. |
+| S17 | [Controller and serial test](devices/README.md), [Pico test](devices/pico/README.md) | Kotlin/JVM through a real TCP socket and pseudo-terminal to the board host passed. Android SDK, Pi 5 and Pico 2 W still need separate hardware runs. |
+| S18 | [Isolated builds](tests/breakout.sh), [P0–P8](bench/README.md) | Both package consumers link. Source pair is reproducible. Costs cover representative slices. Hardware cycles, full stack bounds and release decisions are outstanding. |
+
+The Linux x86-64 run used GCC 14.2, C++17/20/23, both check levels, CMake
+3.31.6 and waf 2.1.4. Isolated CMake passed 15 tests including C, isolated
+waf passed 14. A CMake harness with the required Catenae source and header
+closure passed 18 tests including the clock, concurrent playback and mixed
+chain. These counts exclude the optional Rust leg. Direct checks used
+ASan/UBSan with leak detection disabled under tracing and separate TSan
+runs. The hosted Clang 18 checks covered the GRIN core and test translation
+units. The newer Clang front end reproduced the AppleClang return warnings
+and checked the revised return paths locally. The GitHub matrix must be
+evaluated at its own revision.
+
+The combined [Linux release driver](tests/release.sh) requires a clean,
+pinned OscTap checkout and Catenae's generated include directory. It uses
+the installed C++ and embedded toolchains, Python dependencies documented
+per experiment, libFuzzer, Rust, Node, Kotlin, the Android SDK and Pico
+SDK. Missing legs are errors. Run the helper scripts individually for
+partial evidence. The combined release driver has not passed end to end
+in this environment. It builds local test images only, without signing,
+flashing, deployment or publication.
+
+## Implementation review and regressions
+
+Separate AI reviewers inspected the control, transport and scheduling code
+and supplied counterexamples. This is additional internal review. The
+original 25 design findings remain traceable in the design ledger.
+
+| Finding | Change and check |
+|---|---|
+| Unknown enum values bypassed dynamic configuration and operation checks | Reject invalid intent, role, unit, range and framing mode. Control, space and remote tests cover forged configuration. |
+| A copied ID source issued colliding requests | Make the session and remote owners noncopyable. Check distinct peer bindings with the same downstream ID. |
+| A first watch message could be mistaken for a change | Use /grin/snapshot for the initial reply. A premature update makes the subscription stale. |
+| Aliasing transaction scratch exposed rejected partial changes | Keep scratch and the per-message apply operation private. Reject messages spanning authorities or nested groups. |
+| A later filter design could overwrite a pending one | Carry coefficients with the committed payload and remove each swap independently to compare its first effective sample. Reconnect reads both fields at revision 2. |
+| An old cancellation token could name another window | Match epoch, window start and sequence. Exercise equal sequence numbers in different windows. |
+| A coroutine used as a permission predicate could be treated as true | Require explicit synchronous approval and test denial. WebSocket data must also match the requested path and tags. |
+| A new serial client could complete a stale frame or reuse an old session | Discard a partial frame before handshake and require a strictly increasing nonce. Reject controller-originated handshakes. |
+
+## Compatibility and release decisions
+
+| Surface | Current contract |
+|---|---|
+| C++ source | Provisional C++17 headers, borrowed descriptors, level-specific namespace. Rebuild all objects when changing levels. The bundle workspace now retains group offsets. |
+| C ABI | Optional v1, target C layout, fixed-width status codes and caller buffers. No cross-architecture binary portability guarantee. |
+| Wire | Tagged OSC and selected optional tags, bounded bundles, explicit transport framing. The /grin request and board handshake conventions are opt-in. |
+| Interface | Compare full paths, type, unit, range, default and policy before writable binding. Reject unknown or incompatible semantics. |
+| Behavior | Distinct snapshots, updates and accepted targets. A commit reserves work. An audio report establishes effective state. |
+| Resources | Enforce only approved configurations. Neither emulated instructions nor average lookup time establishes a live deadline. |
+| Export | Version 1 readable and writable float declarations. [Negative fixtures](bindings/check.py) detect semantic changes despite equal wire signatures. |
+
+**O103 recommendation.** Keep GRIN in Catenae as a separately buildable
+directory through board qualification. The standalone build, optional
+adapters and public-interface integration preserve a future split. A
+second repository would require a release owner, version policy and a
+cross-project compatibility matrix.
+
+**O104.** Licensing remains a maintainer decision. No separate license
+is granted here. No third-party implementation is vendored. Keep test
+comparators and external toolchains outside the product. Do not release
+until ownership, licensing and the outstanding delivery gates are resolved.

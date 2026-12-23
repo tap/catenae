@@ -14,12 +14,27 @@ namespace grin {
             constexpr bool allowed(std::size_t n) noexcept {
                 return n > 0 && n <= 0x7ffffffcU && n % 4U == 0;
             }
+            std::size_t framed_size(framing mode, bytes packet) noexcept {
+                std::size_t n = packet.size;
+                if (mode == framing::length) {
+                    n += 4U;
+                }
+                if (mode == framing::slip) {
+                    n += 2U;
+                    for (std::size_t i = 0; i < packet.size; ++i) {
+                        if (packet.data[i] == end_byte || packet.data[i] == esc) {
+                            ++n;
+                        }
+                    }
+                }
+                return n;
+            }
         } // namespace
         step framer::advance(bytes input) noexcept {
             if (closed) {
                 return {progress::closed, 0, {}};
             }
-            if (input.size && !input.data) {
+            if (mode > framing::slip || (input.size && !input.data)) {
                 return {progress::invalid, 0, {}};
             }
             if (mode == framing::datagram) {
@@ -31,28 +46,62 @@ namespace grin {
             if (!buffer.data || !buffer.size) {
                 return {progress::invalid, 0, {}};
             }
+            return mode == framing::length ? length_input(input) : slip_input(input);
+        }
+        step framer::length_input(bytes input) noexcept {
             for (std::size_t i = 0; i < input.size; ++i) {
-                byte c = input.data[i];
-                if (mode == framing::length) {
-                    if (header < 4) {
-                        expected = (expected << 8U) | c;
-                        ++header;
-                        if (header == 4 && (!allowed(expected) || expected > buffer.size)) {
-                            closed = true;
-                            return {progress::closed, i + 1U, {}};
-                        }
-                        continue;
-                    }
-                    buffer.data[used++] = c;
-                    if (used == expected) {
-                        const bytes b{buffer.data, used};
-                        used     = 0;
-                        expected = 0;
-                        header   = 0;
-                        return {progress::packet, i + 1U, b};
+                const byte c = input.data[i];
+                if (header < 4) {
+                    expected = (expected << 8U) | c;
+                    ++header;
+                    if (header == 4 && (!allowed(expected) || expected > buffer.size)) {
+                        closed = true;
+                        return {progress::closed, i + 1U, {}};
                     }
                     continue;
                 }
+                buffer.data[used++] = c;
+                if (used == expected) {
+                    const bytes b{buffer.data, used};
+                    used     = 0;
+                    expected = 0;
+                    header   = 0;
+                    return {progress::packet, i + 1U, b};
+                }
+            }
+            return {progress::more, input.size, {}};
+        }
+
+        void framer::slip_byte(byte c) noexcept {
+            if (dropping) {
+                return;
+            }
+            if (escape) {
+                escape = false;
+                if (c == escaped_end) {
+                    c = end_byte;
+                }
+                else if (c == escaped_esc) {
+                    c = esc;
+                }
+                else {
+                    dropping = true;
+                    return;
+                }
+            }
+            else if (c == esc) {
+                escape = true;
+                return;
+            }
+            if (used >= buffer.size) {
+                dropping = true;
+                return;
+            }
+            buffer.data[used++] = c;
+        }
+        step framer::slip_input(bytes input) noexcept {
+            for (std::size_t i = 0; i < input.size; ++i) {
+                const byte c = input.data[i];
                 if (c == end_byte) {
                     const auto n    = used;
                     const bool lost = dropping || escape || (n && !allowed(n));
@@ -67,54 +116,22 @@ namespace grin {
                     }
                     continue;
                 }
-                if (dropping) {
-                    continue;
-                }
-                if (escape) {
-                    escape = false;
-                    if (c == escaped_end) {
-                        c = end_byte;
-                    }
-                    else if (c == escaped_esc) {
-                        c = esc;
-                    }
-                    else {
-                        dropping = true;
-                        continue;
-                    }
-                }
-                else if (c == esc) {
-                    escape = true;
-                    continue;
-                }
-                if (used >= buffer.size) {
-                    dropping = true;
-                    continue;
-                }
-                buffer.data[used++] = c;
+                slip_byte(c);
             }
             return {progress::more, input.size, {}};
         }
 
         result frame(framing mode, bytes packet, storage output, bytes& out) noexcept {
+            if (mode > framing::slip) {
+                return {fault::unsupported, 0};
+            }
             if (!packet.data || (!output.data && output.size)) {
                 return {fault::invalid_storage, 0};
             }
             if (!allowed(packet.size)) {
                 return {fault::malformed, 0};
             }
-            std::size_t n = packet.size;
-            if (mode == framing::length) {
-                n += 4U;
-            }
-            if (mode == framing::slip) {
-                n += 2U;
-                for (std::size_t i = 0; i < packet.size; ++i) {
-                    if (packet.data[i] == end_byte || packet.data[i] == esc) {
-                        ++n;
-                    }
-                }
-            }
+            const auto n = framed_size(mode, packet);
             if (n > output.size) {
                 return {fault::no_space, n};
             }

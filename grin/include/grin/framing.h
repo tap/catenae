@@ -27,6 +27,11 @@ namespace grin {
             bool               dropping;
             bool               closed;
             [[nodiscard]] step advance(bytes input) noexcept;
+
+          private:
+            step length_input(bytes input) noexcept;
+            step slip_input(bytes input) noexcept;
+            void slip_byte(byte c) noexcept;
         };
         [[nodiscard]] result frame(framing mode, bytes packet, storage output, bytes& out) noexcept;
 

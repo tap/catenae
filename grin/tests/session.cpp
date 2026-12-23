@@ -20,11 +20,15 @@ int main() {
         message    m{};
         const auto count = std::strcmp(path, "/grin/unwatch") == 0 ? 1U : std::strcmp(path, "/grin/set") == 0 ? 3U : 2U;
         if (!encode({wire, sizeof wire}, {reinterpret_cast<const byte*>(path), std::strlen(path)}, args, count, packet)
-            || !decode(packet, m))
+            || !decode(packet, m)) {
             return outcome::malformed;
+        }
         return link.request(9, epoch, true, now, now + 10, space, node.hosts, m, {reply, capacity}, out);
     };
     CHECK(run("/grin/watch", 1, 0, 3, 128, 1) == outcome::ok);
+    message        first{};
+    constexpr byte initial[] = "/grin/snapshot";
+    CHECK(decode(out, first) && equal(first.path, {initial, sizeof(initial) - 1}));
     CHECK(run("/grin/set", 2, -6, 2, 128, 2) == outcome::denied);
     CHECK(run("/grin/set", 2, -6, 3, 1, 2) == outcome::no_space);
     CHECK(node.hosts[0].target.revision == 0);

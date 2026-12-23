@@ -73,6 +73,41 @@ namespace grin {
                 return true;
             }
 
+            bool matches_byte(byte c, byte actual) noexcept {
+                return c == '?' ? actual != '/' : actual == c;
+            }
+            bool transition(bytes p, std::size_t& i, bytes name, const positions& active, positions& next) noexcept {
+                const auto c = p.data[i++];
+
+                if (c == '*') {
+                    next = active;
+                    for (std::size_t j = 0; j < name.size; ++j) {
+                        if (next[j] && name.data[j] != '/') {
+                            next[j + 1U] = 1;
+                        }
+                    }
+                }
+                else if (c == '{') {
+                    return alternatives(p, i, name, active, next);
+                }
+                else if (c == '[') {
+                    return character_set(p, i, name, active, next);
+                }
+                else {
+                    if (c == '/' && (i == p.size || p.data[i] == '/')) {
+                        return false;
+                    }
+                    if (c != '?' && c != '/' && !plain(c)) {
+                        return false;
+                    }
+                    for (std::size_t j = 0; j < name.size; ++j) {
+                        if (active[j] && matches_byte(c, name.data[j])) {
+                            next[j + 1U] = 1;
+                        }
+                    }
+                }
+                return true;
+            }
             verdict match(bytes p, bytes name) noexcept {
                 if (!p.data || p.size < 2 || p.size > 64 || p.data[0] != '/' || name.size > 64) {
                     return verdict::invalid;
@@ -80,38 +115,9 @@ namespace grin {
                 positions active{};
                 active[0] = 1;
                 for (std::size_t i = 0; i < p.size;) {
-                    const auto c = p.data[i++];
-                    positions  next{};
-                    if (c == '*') {
-                        next = active;
-                        for (std::size_t j = 0; j < name.size; ++j) {
-                            if (next[j] && name.data[j] != '/') {
-                                next[j + 1U] = 1;
-                            }
-                        }
-                    }
-                    else if (c == '{') {
-                        if (!alternatives(p, i, name, active, next)) {
-                            return verdict::invalid;
-                        }
-                    }
-                    else if (c == '[') {
-                        if (!character_set(p, i, name, active, next)) {
-                            return verdict::invalid;
-                        }
-                    }
-                    else {
-                        if (c == '/' && (i == p.size || p.data[i] == '/')) {
-                            return verdict::invalid;
-                        }
-                        if (c != '?' && c != '/' && !plain(c)) {
-                            return verdict::invalid;
-                        }
-                        for (std::size_t j = 0; j < name.size; ++j) {
-                            if (active[j] && (c == '?' ? name.data[j] != '/' : name.data[j] == c)) {
-                                next[j + 1U] = 1;
-                            }
-                        }
+                    positions next{};
+                    if (!transition(p, i, name, active, next)) {
+                        return verdict::invalid;
                     }
                     active = next;
                 }
@@ -136,8 +142,13 @@ namespace grin {
                 constexpr byte prefix[] = "/grin";
                 return path.size >= 5 && equal({path.data, 5}, {prefix, 5}) && (path.size == 5 || path.data[5] == '/');
             }
+            bool selects(bytes path, bytes candidate, bool exact) noexcept {
+                if (exact) {
+                    return equal(path, candidate);
+                }
+                return !reserved(candidate) && match(path, candidate) == verdict::yes;
+            }
         } // namespace
-
         resolution resolve(const descriptor* nodes, std::size_t count, const message& m, matches& out) noexcept {
             if ((!nodes && count) || (!out.indices && out.capacity) || !valid_signature(m.tags)) {
                 return resolution::invalid;
@@ -150,8 +161,7 @@ namespace grin {
                 std::size_t used = 0;
                 for (std::size_t i = 0; i < count; ++i) {
                     const auto& entry = nodes[i];
-                    if (exact ? !equal(m.path, entry.path)
-                              : (reserved(entry.path) || match(m.path, entry.path) != verdict::yes)) {
+                    if (!selects(m.path, entry.path, exact)) {
                         continue;
                     }
                     if (!accepts(entry.signature, m.tags)) {

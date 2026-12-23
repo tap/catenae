@@ -26,8 +26,9 @@ namespace {
     constexpr forward commands{};
     constexpr reverse observations{};
     void              require(bool value) noexcept {
-        if (!value)
+        if (!value) {
             std::abort();
+        }
     }
     change target(word rev) noexcept {
         return {rev, 200U + rev % 12000U, rev % 256U, rev % 7U == 0};
@@ -53,8 +54,9 @@ namespace {
                     const auto frame = i + cursor;
                     require(same(live, frame < offset(before.revision + 1U) ? before : target(before.revision + 1U)));
                     const auto level = live.muted ? 0U : live.cutoff + live.resonance;
-                    if (level > result.peak)
+                    if (level > result.peak) {
                         result.peak = level;
+                    }
                     ++cursor;
                 }
             };
@@ -80,8 +82,9 @@ int main() {
         auto live = target(0);
         for (word rev = 1; rev <= count; ++rev) {
             const timeline::plan* p = nullptr;
-            while (!(p = commands.front(input)))
+            while (!(p = commands.front(input))) {
                 std::this_thread::yield();
+            }
             const auto result = render(*p, live, 1U + (rev / frames) % frames);
             commands.pop(input);
             require(observations.push(output, result));
@@ -112,8 +115,9 @@ int main() {
             observations.pop(output);
             ++received;
         }
-        else
+        else {
             std::this_thread::yield();
+        }
     }
     audio.join();
     require(!commands.dropped(input) && !observations.dropped(output));

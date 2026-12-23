@@ -1,0 +1,15 @@
+audit,work,module_bytes
+0,direct,214
+0,cursor,225
+0,prepared,214
+0,packet,2322
+0,bundle,3522
+0,slip,1691
+0,spi,369
+1,direct,214
+1,cursor,225
+1,prepared,214
+1,packet,2322
+1,bundle,3522
+1,slip,1691
+1,spi,369

@@ -53,15 +53,20 @@ int main() {
     grin::byte wire[scene::size]{};
     const ids  numbers{{1, 2}};
     const bank channels{pair{1.F, false}, pair{2.F, true}};
-    if (scene::write({wire, sizeof(wire) - 1}, out, numbers, channels))
+    if (scene::write({wire, sizeof(wire) - 1}, out, numbers, channels)) {
         return 6;
-    if (!scene::write({wire, sizeof wire}, out, numbers, channels) || out.size != sizeof wire || !grin::decode(out, m))
+    }
+    if (!scene::write({wire, sizeof wire}, out, numbers, channels) || out.size != sizeof wire
+        || !grin::decode(out, m)) {
         return 7;
+    }
     constexpr grin::byte actual[] = "ii[fFfT]";
     if (!grin::equal(m.tags, {actual, 8}) || m.payload.size != 16 || m.payload.data[3] != 1 || m.payload.data[7] != 2
-        || m.payload.data[12] != 64)
+        || m.payload.data[12] != 64) {
         return 8;
-    if (!grin::method<path>::write({wire, sizeof wire}, out) || out.size != 12)
+    }
+    if (!grin::method<path>::write({wire, sizeof wire}, out) || out.size != 12) {
         return 9;
+    }
     return 0;
 }

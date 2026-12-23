@@ -230,6 +230,13 @@ def build(bld):
     bld.program(target="grin_interface", features="cxx cxxprogram test",
                 source=["grin/tests/interface.cpp"], use=["grin"], defines=[grin_level], cxxflags=warnings(env, "test"))
 
+    bld.program(target="grin_events", features="cxx cxxprogram test",
+                source=["grin/tests/events.cpp"], use=["grin"], defines=[grin_level], cxxflags=warnings(env, "test"))
+
+    bld.program(target="grin_clock_test", features="cxx cxxprogram test",
+                source=["grin/tests/catenae.cpp"], use=["grin", "catenae", "catenae_trap_handler"],
+                defines=[grin_level], cxxflags=warnings(env, "test"))
+
     # GoogleTest, as third-party code: built with no warning set, included as a system header.
     gtest = bld.root.find_dir(env.CATENAE_GTEST).find_dir("googletest")
     system = []

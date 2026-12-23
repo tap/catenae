@@ -199,3 +199,29 @@ and lists of nonempty literal alternatives are supported. A wildcard cannot
 reach /grin or its descendants. Resolution does not imply authorization.
 Bound work by count times path length times pattern length, across two passes.
 Run sh grin/tests/components.sh to check both levels and duplicate rejection.
+
+## Committed event windows · S10–S11 investigation
+
+grin/events.h separates an arrival from a deadline. Absolute dates use a
+caller-synchronized mapping of one unambiguous NTP era, at most eight seconds
+from the anchor and an integer rate through 192 kHz. The caller verifies the
+clock quality. Late conversion reports the current frame. Apply the configured
+late policy before submission. Immediate uses D69 latency once and does not
+require a synchronized anchor.
+
+Value-initialize window, set pending.start and pending.frames before admission,
+and let exactly one owner commit complete, self-contained trivial payloads.
+Do not edit committed entries. Reserve downstream capacity and deadline budget
+before commitment. An urgent reservation is local to one window. The owner
+can seal once into separate storage and publish the immutable plan by value.
+Visit once for each adjacent, non-overlapping call on the consumer. A callback
+receives the within-call offset and one group. A stale epoch fails before any
+callback. The caller owns invalidation and quiescence across resets.
+
+tests/events.cpp checks 128 partitions, stable ties and reserved capacity.
+tests/catenae.cpp uses a real D69 frame clock and queue with synthetic ticks.
+It distinguishes an arrival at frame 3 plus 64 from an absolute deadline at
+frame 94 in the same buffer. This is a single-thread functional test of an
+already prepared plan, not a live deadline guarantee. No changes to MIDI play.
+Pending cancellation, end-to-end admission, live drift and DSP timing gates
+remain in the separate investigation.

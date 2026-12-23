@@ -1298,7 +1298,7 @@ namespace {
     // twelve and the second one's last seven: neither message. Only the count of dropped items
     // says so: it moved by two when the drops happened, before the consumer took the spliced
     // start, so a handler reads it at each packet (CAT-QUEUE-008).
-    // @relation(CAT-MIDI-013, scope=function)
+    // @relation(CAT-MIDI-013, CAT-QUEUE-008, scope=function)
     TEST(midi_queue, AFullQueueSplicesTwoSysEx) {
         queue_of_two s{};
         EXPECT_EQ(s.q.dropped(s.qs), 0u); // at rest, the 0 a handler's first reading is compared with
@@ -1330,7 +1330,7 @@ namespace {
     // spliced message starts at the packet after it: one of the `Capacity` - 1 taken after the
     // packet at which the count moved, which is as far as the rule reaches. From that start to
     // its end the count does not move again.
-    // @relation(CAT-MIDI-013, scope=function)
+    // @relation(CAT-MIDI-013, CAT-QUEUE-008, scope=function)
     TEST(midi_queue, TheCountMovesAPacketBeforeTheSplicedSysExStarts) {
         static_assert(catenae::midi_queue<2>::capacity == 2u, "one packet is the capacity less one");
         queue_of_two s{};

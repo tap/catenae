@@ -860,18 +860,17 @@ library's image's.
 The library's images were then rewritten to ask nothing of the pace (`tests/bare_metal/uart.cpp`,
 the counter SysTick; and a third image, `tests/bare_metal/frame_clock_interrupt.cpp`, in which
 SysTick's handler is the clock's audio side and the main loop its reader, run with
-`-accel tcg,one-insn-per-tb=on`). Their lines over five runs on each of the four boards and on the
-M55 at the audit level
-(`ctest --test-dir BUILD -R 'midi_uart|frame_clock_interrupt' -V --repeat until-fail:5` in each
-leg's tree, QEMU 8.2.2; the host's four cores had a load average of 10, other builds running beside
-it, so these are not an idle host's): `catenae_midi_uart` printed
-"380 bytes, 92 packets of 92, 0 dropped" in every run, with 13 to 81 packets on their frame, 11 to
-79 later and as many counted late, 0 early, and the voice from the frame its first open note was
-handed at, in 79 to 506 buffers and 4 to 377 interrupts, 3 to 366 bytes in one, at most 7 to 92
-packets held, in 0.4 to 1.0 s; `catenae_midi_uart_small` drained 4 to 29 of the 92, the fifth packet
-the first dropped and 0 differing in every run, in 1 to 9 buffers and 2 to 373 interrupts, in 0.1 to
-1.0 s; `catenae_frame_clock_interrupt` took 50,996 to 524,627 stamps, 0 wrong, over 618 to 3,917
-interrupts, 16 turns split between two adjacent instructions in every run, in 0.5 to 2.8 s.
+`-accel tcg,one-insn-per-tb=on`). Their lines over twenty runs on each of the four boards and on
+the M55 at the audit level, ten with nothing else running and ten beside four busy loops on the
+host's four cores (`ctest --test-dir BUILD -R 'midi_uart|frame_clock_interrupt' -V --repeat
+until-fail:10` in each leg's tree, QEMU 8.2.2), every run passing: `catenae_midi_uart` printed "380
+bytes, 92 packets of 92, 0 dropped; 0 stamps not their reading's frame", with 6 to 81 packets on
+their frame, 11 to 86 later and as many counted late, 0 of them for no cause, 0 early, and 0 handed
+over where the chain did not stand, in 14 to 504 buffers and 2 to 377 interrupts, 3 to 380 bytes in
+one, at most 8 to 92 packets held; `catenae_midi_uart_small` drained 4 to 56 of the 92, the fifth
+packet the first dropped and 0 differing in every run, in 1 to 43 buffers;
+`catenae_frame_clock_interrupt` took 39,965 to 1,153,406 stamps, 0 wrong, over 442 to 4,744
+interrupts, 16 turns split between two adjacent instructions in every run.
 
 Writing it found four things the library's test must carry:
 
@@ -894,8 +893,8 @@ Writing it found four things the library's test must carry:
 - **No pacing.** QEMU's model ignores BAUDDIV and hands a byte when the buffer is empty and its
   character device is read, so the test asks nothing of when a byte arrives: it checks what
   arrives, in what order and with what account, and, since the audit of the implementation, each
-  packet's frame against its own stamp; the stamp itself is the frame clock's tests', and a
-  byte's cost the counts' (5.5).
+  packet's frame against its own stamp and each stamp against its own reading; a byte's cost is
+  the counts' (5.5).
 
 ### 7.2 The ratchet and the probes
 

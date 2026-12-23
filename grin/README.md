@@ -7,6 +7,10 @@ The packet codec, dispatch and framing can be built independently.
 The directory is a source-build boundary for the O103 experiment. No repository
 or licensing choice is implied.
 
+[Implementation and acceptance](ACCEPTANCE.md) · [Performance](bench/README.md) ·
+[Hosted adapters](hosted/README.md) · [Embedded links](embedded/README.md) ·
+[Bindings](bindings/README.md) · [DSP](integration/README.md) · [Devices](devices/README.md)
+
 ## Use
 
 ```cpp
@@ -164,8 +168,8 @@ child without a clock. Resolve immediate before submission for that case.
 
 Run sh grin/tests/codec.sh /absolute/OscTap with the reference pinned in
 [the study](../docs/sketches/osc/studies/README.md). Omit the path only for
-a local run without interoperability. Full independent implementation vectors,
-target coverage, bounded fuzz campaigns and production acceptance remain open.
+a local run without interoperability. See [fuzzing](fuzz/README.md) and the independent python-osc check below.
+Extended-type interoperability and target acceptance remain open.
 
 ### Approved initial ceilings · O112
 
@@ -185,8 +189,8 @@ signature strings at compile time. A dynamic caller must validate the array
 with valid_space before use and keep it immutable while resolving. The current
 bounded profile supports paths through 64 bytes, signatures through 32 tags
 and four array levels. Two methods may not share a path. Method indices
-are local to the declaration. Metadata, indexed group generation and
-semantic compatibility remain separate obligations.
+are local to the declaration. See space.h for indexed group generation and
+control.h for scalar semantic compatibility.
 
 resolve takes a decoded message and an exclusive index span disjoint from
 the catalogue and packet. It validates first, then writes once per concrete
@@ -252,7 +256,7 @@ the buffer on zero progress and consumes exactly the number of bytes sent.
 Release backing storage only once pending is empty or after abort. Neither
 core component creates threads, sockets or timers.
 
-Run sh grin/tests/battery.sh for the combined nine-program GCC matrix.
+Run sh grin/tests/battery.sh for the combined fourteen-program GCC matrix.
 The negative, interoperability, D69 and linked-probe checks are separate.
 
 ## Typed methods and the versioned C boundary
@@ -327,7 +331,7 @@ ticks and an exclusive expiry. Retain gets and accepted writes through expiry,
 including their original result. Exact retries replay the result. Changed
 payloads conflict. An expired ID cannot repeat a side effect. All slots in use
 means busy. A response that cannot be encoded leaves state unchanged. Watch
-registers a snapshot and poll emits the latest revision after a change. A
+registers and sends /grin/snapshot. Poll emits /grin/update after a change. A
 repeated active watch returns the latest retained snapshot. A gap at the
 remote requires resynchronization. Unwatch succeeds with empty output.
 Call poll for each active subscription after each change with reserved output
@@ -362,11 +366,11 @@ WebSocket support. The JSON fixture describes the two initial controls.
 Export version 1 is experimental and covers this float profile only.
 
 An isolated copy of this directory builds with CMake and with waf 2.1.4
-using configure build --checks=audit --alltests. The former passed ten
-checks with the C boundary enabled and the latter passed nine C++ checks.
+using configure build --checks=audit --alltests. The former passed 15
+checks with the C boundary enabled and the latter passed 14 C++ checks.
 The optional Catenae clock test needs the parent tree. The direct warning
 scripts also read the parent warning lists. This verifies a source build
-without a dependency on the DSP library. Packaging, cross-platform certification
+without a dependency on the DSP library. Release packaging, cross-platform certification
 and a repository decision remain open.
 
 ## Composite methods and simultaneous playback
@@ -398,3 +402,75 @@ ctest --test-dir build -R '^grin_playback$' --output-on-failure
 
 Local direct runs passed GCC 14.2 in C++17, 20 and 23, with separate
 C++17 ASan/UBSan and TSan builds using -O1 -g -no-pie and -pthread.
+
+## Declarative spaces and admission
+
+```cpp
+#include "grin/space.h"
+using namespace grin;
+constexpr auto gain = leaf("gain", "f", operation::parameter, true, true, true);
+constexpr auto reset = leaf("reset", "", operation::invoke, false, true, false);
+constexpr auto mixer = indexed<16>("channel", 1, compose(gain, reset));
+constexpr declared<mixer> surface{};
+static_assert(surface.count == 32);
+```
+
+The final three arguments are readable, writable and observable. Compose
+preserves order, group adds one validated component and indexed expands
+from the explicit origin. A declaration owns names and signatures.
+Descriptors borrow that storage. Keep the declaration and any lookup alive
+and immutable through the last use. Use lookup<N> only with exactly N
+validated, unique nodes. Only literal searches use its index. Include
+adapt.h separately for exact int32 and binary32 conversion, periodic wrap
+or fold, a nonthrowing custom conversion and Hz to fraction of Nyquist.
+Periodic conversion uses double and fmod on the control owner. Validate
+precision over the application's numeric domain before enabling it.
+
+For dynamic registration, publish a complete node array to registry<N>
+under one owner. Acquire and release leases on that owner, synchronize
+reader handoffs and return every lease before destroying the registry.
+A retained generation can block reuse of its bank. Failure leaves the
+live catalogue unchanged. Replace sessions and pending bindings when
+the generation becomes incompatible. The owner checks compatibility
+and routes. Discovery grants no authority.
+
+inspect validates the entire immutable packet, counts messages and only
+then fills the caller's traversal array. Both workspace and destination
+must be disjoint from input and from each other. A no-space offset counts
+required dated_message slots. Keep one successful inspect result intact
+for transaction<N>::prepare. Only an individual root message or a single
+direct group is admitted. An empty nested bundle contributes no messages.
+Any nested message requires its own scheduling plan. Supply one authorized
+authority per destination, current state, a maximum expanded write count
+and a disjoint proposal. Failure never publishes or forwards. On success
+the caller checks the date and remaining downstream credits before a
+single publication. Retain the old generation until its last reader exits.
+
+## Controller and bridge
+
+remote<N> in remote.h owns N pending slots on one authenticated binding.
+Submit encodes a get, set or watch and returns a fresh ticket, leaving
+transport to the caller. Retain the original bytes for an exact retry.
+Receive accepts a decoded response only from that binding, checks the
+operation, path, revision and finite value, and produces an observation
+with a receipt tick. An early update or revision gap makes a watch stale.
+Unwatch and replace it with a fresh ID. A successful set means accepted
+target. Use a separate applied report to confirm execution.
+
+A reply_map owns a separate upstream ID sequence. Use it after downstream
+session validation and authorization. A colliding ID on another peer is a
+different ticket. Validate the expected response with the upstream remote
+before consuming a mapping. Expire routes on disconnect. Do not copy
+session owners, reuse epochs or infer a return address from an OSC string.
+
+## Standalone packaging
+
+The standalone CMake project installs headers, libraries and the grin
+package configuration into a chosen prefix. Use find_package(grin CONFIG)
+and link grin::grin or the optional grin::grin_c. A parent build does not
+install these targets. Run sh grin/tests/breakout.sh to build isolated C
+and C++ consumers, generate two byte-identical source pairs and compile
+the combined source in all six language and check configurations.
+Run python3 grin/tools/amalgamate.py with a fresh output directory and
+compile its grin.cpp once. Keep the generated grin.h separate from the
+C API include directory. Both expose the same base filename.

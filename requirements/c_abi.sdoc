@@ -81,15 +81,19 @@ null words or a null count.
 THEN: >>>
 Each is a status the call returns, and at the boundary level the library's check handler is not
 reached. At the audit level the library's own audit checks are made behind these statuses, for
-every kind of row, and a call that fails one reaches the handler: a control or a key that lies
-over the call's output, a backing over the call's buffers, a state never initialised, a backing's
-size that its configuration changed since ``_init``. No status names these.
+every kind of row, and a call that fails one reaches the handler. Among them: a control or a key
+that lies over the call's output; a backing that lies over the call's buffers or, at ``_init``,
+over the row's state; a state never initialised; a backing's size that its configuration changed
+since ``_init``; and a call of a row that holds a recursive stage on a thread whose flush-to-zero
+is not the build's. No status names these.
 <<<
 RATIONALE: >>>
 A wrong size or pointer is a status, and at the boundary level never the handler, since a notebook
 kernel must survive it. What the audit level checks behind the statuses is what the library
-promises itself of a caller that kept its buffers apart and its state initialised, and a C caller
-keeps them.
+promises itself of a caller that kept its buffers and its backings apart, its state initialised
+and its thread's flush-to-zero as the build states it, and a C caller keeps them. The list names
+the checks a caller's own storage and thread can fail; it is not every audit check the library
+makes.
 <<<
 
 [REQUIREMENT]

@@ -150,10 +150,13 @@
  * Every function that takes storage returns a status: a wrong size or pointer from a C or Python
  * caller is a status, and at the boundary level never the library's check handler (a notebook
  * kernel survives it). A library built at the audit level makes its own audit checks behind
- * these, for every kind of row, and a call that fails one reaches the handler: a control or a key
- * that lies over the call's output, a backing over the call's buffers, a state that was never
- * initialised, a configuration whose backing's size changed since _init. No status names these: a
- * C caller keeps them apart, and its state initialised.
+ * these, for every kind of row, and a call that fails one reaches the handler. Among them: a
+ * control or a key that lies over the call's output; a backing that lies over the call's buffers
+ * or, at _init, over the row's state; a state that was never initialised; a configuration whose
+ * backing's size changed since _init; and a call of a row that holds a recursive stage on a
+ * thread whose flush-to-zero is not the build's (catenae_c_set_flush_to_zero). No status names
+ * these: a C caller keeps its buffers and its backings apart, its state initialised and each
+ * thread's flush-to-zero as the build states it.
  *
  * Its statuses, layouts and macros are catenae_c_abi.h's, and its entries' declarations
  * catenae_c_entries.h's over catenae_manifest.h under the prefix catenae_c_; a second library

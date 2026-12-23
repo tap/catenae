@@ -73,8 +73,12 @@ if(NOT CMAKE_CROSSCOMPILING AND CATENAE_BUILD_TESTS)
         set_tests_properties(capi.TheSharedTargetExportsTheManifest PROPERTIES LABELS capi)
     endif()
     # The notebooks' bridge over the shared target, where it plays a chain from a MIDI queue: what it
-    # refuses before the C call, and what a handler raises. It runs where a Python with numpy is
-    # found and the target is not built with a sanitizer, whose runtime a Python does not load first.
+    # refuses before the C call, a packet's words and frame as the handler is handed them, and what
+    # a handler raises. It is registered where the Python that configures the build imports numpy
+    # and the target is not built with a sanitizer, whose runtime a Python does not load first.
+    # That is a developer's machine: no CI leg installs numpy for the Python that configures a
+    # build with tests, so CI runs the script itself in ci.yml's notebooks job, in the notebooks'
+    # environment, on every run that executes the notebooks.
     find_package(Python3 COMPONENTS Interpreter)
     if(Python3_FOUND AND NOT CMAKE_CXX_FLAGS MATCHES "-fsanitize" AND NOT CATENAE_REALTIME_SANITIZER)
         execute_process(COMMAND ${Python3_EXECUTABLE} -c "import numpy" RESULT_VARIABLE _capi_numpy

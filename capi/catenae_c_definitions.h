@@ -31,9 +31,11 @@
 // then expands its section with the CATENAE_C_DEFINE_ macros below. Each check is a status, and
 // the library's boundary checks then hold, so at the boundary level its handler is never reached
 // from C. At the audit level the library's own audit checks are made behind them, for every kind
-// of row, and a call that fails one reaches the handler: a control or a key over the call's
-// output, a backing over the call's buffers, a state never initialised, a backing's size that its
-// configuration changed since its init. No status names them: a C caller keeps them.
+// of row, and a call that fails one reaches the handler. Among them: a control or a key over the
+// call's output; a backing over the call's buffers or, at its init, over the row's state; a state
+// never initialised; a backing's size that its configuration changed since its init; and a call
+// of a row that holds a recursive stage on a thread whose flush-to-zero is not the build's. No
+// status names them: a C caller keeps them.
 
 #ifndef CATENAE_CAPI_CATENAE_C_DEFINITIONS_H
 #define CATENAE_CAPI_CATENAE_C_DEFINITIONS_H
@@ -745,8 +747,10 @@ namespace catenae_c_detail {
 
     /// `play`: process's checks, a null handler with the null buffers, then each control's, the
     /// output's room, and last a call longer than the clock's latency refused; then the entry's call
-    /// with the handler. A state never initialised has a latency of 0, so any call with frames is
-    /// refused there, which is all that is promised of one. The controls are passed on as the
+    /// with the handler. A state never initialised has a latency of 0, so a call with frames that
+    /// passes the earlier checks is refused there with CATENAE_C_CALL_ABOVE_LATENCY, at either
+    /// level. A call of no frames is not refused: at the audit level it reaches the handler by the
+    /// chain's check of its state. Nothing else is promised of one. The controls are passed on as the
     /// caller's own pointers, so what the handler writes from its frame on is what the chain reads.
     /// The late count moves after the call: read inside the handler, it does not yet count the
     /// call's own.

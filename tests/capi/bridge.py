@@ -1,9 +1,10 @@
 # Copyright 2026 Timothy Place
 """The notebooks' bridge over catenae's own library, where it plays a chain from a MIDI queue: what
 it refuses before the C call (a played row bound as a chain, a clock's spec or a reading that is
-not a 32-bit unsigned word, a call that names no reading), what a handler raises, raised when the
-C call has returned, and the two counts. capi.TheBridgePlaysAChainFromAMidiQueue passes when it
-prints its line.
+not a 32-bit unsigned word, a call that names no reading), a packet's four words pushed and handed
+to the handler at its frame within the call, what a handler raises, raised when the C call has
+returned, and the two counts. capi.TheBridgePlaysAChainFromAMidiQueue passes when it prints its
+line, and CI's notebooks job runs the script itself, in the notebooks' environment.
 
     python3 bridge.py CATENAE_ROOT LIBRARY
 """
@@ -66,6 +67,8 @@ check("a numerator that is no integer is refused",
       raises(TypeError, "ticks_numerator is 1000.0", lambda: lib.play("midi_voice", 1000.0, 1, FRAMES)))
 check("a denominator of 0 is the library's status",
       raises(catenae_py.CatenaeError, "invalid_argument", lambda: lib.play("midi_voice", 1, 0, FRAMES)))
+check("a latency of 2**31 frames is a word here, and the library's status",
+      raises(catenae_py.CatenaeError, "invalid_argument", lambda: lib.play("midi_voice", 1, 1, 2**31)))
 check("the largest word is a word", not raises(ValueError, "", lambda: lib.play("midi_voice", 0xFFFFFFFF, 1, FRAMES)))
 
 voice = lib.play("midi_voice", 1, 1, FRAMES)
@@ -85,20 +88,43 @@ check("a pushed word past 32 bits is refused",
       raises(ValueError, "word is 4294967296", lambda: voice.push((2**32, 0, 0, 0), 0)))
 check("nothing refused above reached the queue or the clock", voice.dropped() == 0 and voice.late() == 0)
 
-# A handler is handed each packet, and may set a parameter: the voice sounds.
+# A handler is handed each packet, and may set a parameter: the voice sounds. The packet is the
+# Note On translated (M2-104-UM, D.3.1): type 4, the note kept, and the velocity 100 in 16 bits,
+# 100 << 9 with its low six bits, 36, repeated below (36 << 3, then 36 >> 3): 0xC924.
 heard = []
 
 
 def opens(words, frame):
-    heard.append((words[0], frame))
+    heard.append((words, frame))
     voice.set("level", 0.5)
 
 
 voice.push((NOTE_ON, 0, 0, 0), 0)  # before any buffer: stamped 0, due at frame 64
 quiet = run(voice, 0, opens)
 loud = run(voice, 1, opens)
-check("a packet is handed to the handler at its frame", heard == [(0x40903C00, 0)])
+check("a MIDI 1.0 packet is handed to the handler translated, in the call where it is due",
+      heard == [((0x40903C00, 0xC9240000, 0, 0), 0)])
 check("the handler's setter is heard", not quiet.any() and bool(np.abs(loud).max() > 0.01))
+
+# A packet is its four words, pushed and handed over as they are, and its frame is where it falls
+# within the call: read ten frames into the buffer that begins at 64, it is due at frame 138, the
+# tenth of the call that begins at 128, and no frame of the call before.
+PACKET = (0x40903C00, 0xC0000000, 0x11111111, 0x22222222)  # a MIDI 2.0 Note On already
+whole = lib.play("midi_voice", 1, 1, FRAMES)
+kept = []
+
+
+def keeps(words, frame):
+    kept.append((words, frame))
+
+
+run(whole, 0, keeps)
+whole.push(PACKET, FRAMES + 10)
+run(whole, 1, keeps)
+early = list(kept)
+run(whole, 2, keeps)
+check("a packet's four words are handed to the handler at its frame within the call",
+      early == [] and kept == [(PACKET, 10)])
 
 # What a handler raises is raised by the call, after it: the first of a call's, the handler not
 # called again in that call, the packets taken all the same and the row whole for the next call.

@@ -2,8 +2,8 @@
 /// @brief `true_peak_meter`: each channel's largest magnitude interpolated four times, after BS.1770-4 Annex 2.
 ///
 /// A true-peak meter interpolates each channel four times by ITU-R BS.1770-4 Annex 2's order-48,
-/// four-phase FIR and takes the absolute value: the four rows of the Annex's table, each dotted
-/// with the channel's last 12 frames oldest first, are the four interpolated points of each frame.
+/// four-phase FIR, `true_peak_interpolator<S>`, and takes the absolute value: the four rows of the
+/// Annex's table, each dotted with the channel's last 12 frames oldest first, are the four points.
 /// It gives each channel's largest point over the last `Window` frames, a whole number of its
 /// `Hop`-frame hops, every hop; frames before reset count as silence. The same filter serves every
 /// rate, 4x of it: the Annex's 48 kHz filter, its ratio preferred at any rate. It applies no
@@ -60,53 +60,9 @@
 #include "catenae/port.h"
 #include "catenae/sample_format.h"
 #include "catenae/span.h"
+#include "catenae/true_peak_interpolator.h"
 
 CATENAE_BEGIN_NAMESPACE
-
-
-namespace detail {
-
-    /// BS.1770-4 Annex 2's order-48, 4-phase interpolating FIR, as published: phase by
-    /// phase, its twelve coefficients in the Annex's order, each the integer it is times
-    /// 2^-13 (0.0017089843750 is 14 x 2^-13).
-    inline constexpr std::array<std::array<std::int16_t, 12>, 4> k_true_peak_phases = {{
-        {{14, 90, -161, 272, -487, 1125, 7964, -838, 390, -218, 122, -68}},
-        {{-239, 240, -424, 730, -1364, 3810, 6388, -1641, 832, -477, 271, -155}},
-        {{-155, 271, -477, 832, -1641, 6388, 3810, -1364, 730, -424, 240, -239}},
-        {{-68, 122, -218, 390, -838, 7964, 1125, -487, 272, -161, 90, 14}},
-    }};
-
-    /// The bits the Annex's coefficients are fractions of.
-    inline constexpr int k_true_peak_fraction_bits = 13;
-
-    /// What an interpolated point is summed in, and a peak held in: the sample's own type
-    /// when it floats; for a fixed-point format an integer wide enough to hold the sum
-    /// exactly, 32 bits from 16-bit storage and 64 from 32-bit storage.
-    template <typename S>
-    using true_peak_t = std::conditional_t<!format_traits<S>::is_fixed_point, storage_t<S>,
-                                           std::conditional_t<sizeof(storage_t<S>) == 2, std::int32_t, std::int64_t>>;
-
-    /// The coefficients in the type a point is summed in: exactly the Annex's numbers for
-    /// a floating format, their integers for a fixed-point one.
-    template <typename S>
-    constexpr std::array<std::array<true_peak_t<S>, 12>, 4> true_peak_taps() noexcept {
-        using value = true_peak_t<S>;
-        std::array<std::array<value, 12>, 4> taps{};
-        for (std::size_t k = 0; k < 4; ++k) {
-            for (std::size_t j = 0; j < 12; ++j) {
-                if constexpr (std::is_floating_point<value>::value) {
-                    taps[k][j] =
-                        static_cast<value>(k_true_peak_phases[k][j]) * power_of_two<value>(-k_true_peak_fraction_bits);
-                }
-                else {
-                    taps[k][j] = static_cast<value>(k_true_peak_phases[k][j]);
-                }
-            }
-        }
-        return taps;
-    }
-
-} // namespace detail
 
 
 /// Each channel's largest interpolated magnitude over `Window` frames of a
@@ -116,19 +72,19 @@ class true_peak_meter {
     static_assert(Hop >= 1 && Window >= Hop && Window % Hop == 0,
                   "catenae: a meter's window is a whole number of its hops");
     static_assert(Window <= std::size_t{1} << 31u, "catenae: a meter's window is at most 2^31 frames");
-    static constexpr std::size_t k_hops    = Window / Hop;
-    static constexpr std::size_t k_taps    = 12;
-    static constexpr auto        k_weights = detail::true_peak_taps<S>();
+    static constexpr std::size_t k_hops = Window / Hop;
+    static constexpr std::size_t k_taps = 12;
+    using interpolator                  = true_peak_interpolator<S>;
 
   public:
-    using input_port                           = port<S, Ch>;               ///< what it reads
-    using value_type                           = storage_t<S>;              ///< a sample
-    using peak_type                            = detail::true_peak_t<S>;    ///< a point, and a peak
-    using result_type                          = std::array<peak_type, Ch>; ///< each channel's peak
-    using reading_type                         = detail::reading_t<S>;      ///< what a reading is in
-    static constexpr std::size_t hop_frames    = Hop;                       ///< a result every Hop frames
-    static constexpr std::size_t window_frames = Window;                    ///< over the last Window
-    static constexpr bool        rests_at_zero = true;                      ///< all zero is at rest
+    using input_port                           = port<S, Ch>;                       ///< what it reads
+    using value_type                           = storage_t<S>;                      ///< a sample
+    using peak_type                            = typename interpolator::point_type; ///< a point, and a peak
+    using result_type                          = std::array<peak_type, Ch>;         ///< each channel's peak
+    using reading_type                         = detail::reading_t<S>;              ///< what a reading is in
+    static constexpr std::size_t hop_frames    = Hop;                               ///< a result every Hop frames
+    static constexpr std::size_t window_frames = Window;                            ///< over the last Window
+    static constexpr bool        rests_at_zero = true;                              ///< all zero is at rest
 
     /// Each channel's last frames, each hop's peaks, the hop so far and the latest result.
     struct state {
@@ -182,7 +138,7 @@ class true_peak_meter {
     /// 20 log10 of a peak over full scale, in dB TP. Off the audio path.
     static reading_type dbtp(peak_type peak) noexcept {
         if constexpr (format_traits<S>::is_fixed_point) {
-            constexpr reading_type scale = detail::power_of_two<reading_type>(-detail::k_true_peak_fraction_bits);
+            constexpr reading_type scale = detail::power_of_two<reading_type>(-interpolator::fraction_bits);
             return detail::amplitude_db(detail::over_full_scale<S>(peak) * scale);
         }
         else {
@@ -197,7 +153,7 @@ class true_peak_meter {
         for (std::size_t k = 0; k < 4; ++k) {
             peak_type point = peak_type{};
             for (std::size_t m = 0; m < k_taps; ++m) {
-                point += k_weights[k][m] * static_cast<peak_type>(w[m]);
+                point += interpolator::taps[k][m] * static_cast<peak_type>(w[m]);
             }
             largest = detail::meter_larger(largest, magnitude(point));
         }

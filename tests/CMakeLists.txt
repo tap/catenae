@@ -180,7 +180,8 @@ catenae_add_test_image(catenae_tests_analyzers
         test_meters.cpp
         test_ppm.cpp
         test_tap.cpp
-        test_true_peak.cpp)
+        test_true_peak.cpp
+        test_true_peak_interpolator.cpp)
 # test_loudness.cpp and test_ppm.cpp read the examples' designs (examples/loudness.h, meters.h).
 target_include_directories(catenae_tests_analyzers PRIVATE support fixtures ../examples)
 

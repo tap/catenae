@@ -55,6 +55,13 @@ deadlines split the call before play, so native latency applies only to
 the arrivals. This simulation supplies synthetic ticks for each slice.
 It does not model a concurrent hardware timestamp reader.
 
+## Render interval
+
+The [Linux callback probe](rt/README.md) measured the calls to dsp.process
+in this trace. At each check level it recorded 1,758 calls and 16,896
+frames without a monitored allocation, release or lock. Three independent
+controls exercised the counters. Device timing remains open.
+
 ## Calendar limits
 
 One serialized authority owns the pending calendar. Every reset or

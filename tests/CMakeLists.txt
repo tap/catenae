@@ -240,8 +240,11 @@ catenae_add_test_image(catenae_tests_oscillator
 target_include_directories(catenae_tests_oscillator PRIVATE support fixtures)
 
 # The MIDI queue (D69): the queue, on the host and between two threads, which the thread
-# sanitizer's leg and the arm64 leg run. An image of its own, as the oscillator's is.
+# sanitizer's leg and the arm64 leg run. An image of its own, as the oscillator's is. Each hosted
+# test has 600 s: the frame clock's torn read, on a host that gives its two threads little time
+# together, stamps on for up to 300 s before it fails in its own words (test_frame_clock.cpp).
 catenae_add_test_image(catenae_tests_midi
+    TIMEOUT 600
     SOURCES
         test_queue.cpp
         test_frame_clock.cpp

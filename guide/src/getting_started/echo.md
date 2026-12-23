@@ -44,7 +44,7 @@ it, as a *backing*.
 one. The program makes a vector of that size and hands it over at the reset, named by the
 stage's type as a control is. From then on the echo's state views the vector, so the
 vector must live as long as the memory does. Forget the backing and the reset does not
-compile; pass one too small and the handler stops the program.
+compile; pass one too small and the handler stops the program at check 12, `backing_length`.
 
 Why the caller owns the line, and what that buys on a small machine, is
 [A line the caller owns](../slapback.md).

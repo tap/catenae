@@ -622,8 +622,9 @@ set_tests_properties(consumer.BuildsAndPassesItsTests PROPERTIES
 # Getting started's programs (tutorial/), a project of their own as a reader's is: CTest builds them
 # with this build's toolchain and choices, under catenae's warnings as errors, and runs each step
 # that writes a file and the check that step 3's callbacks write step 2's file, bit for bit; on a
-# Cortex-M board step 1 alone, the others asking for more memory than it has. The step that opens
-# a sound card is left out here: ci.yml compiles it on a push to main.
+# Cortex-M board step 1 alone, the others asking for more memory than it has. It runs a program
+# that breaks a rule too, and reads the failed check's code from what the tutorial's handler
+# prints. The step that opens a sound card is left out here: ci.yml compiles it on a push to main.
 set(_catenae_tutorial_options ${_catenae_consumer_options})
 list(FILTER _catenae_tutorial_options EXCLUDE REGEX "^-DFETCHCONTENT_SOURCE_DIR_GOOGLETEST=")
 list(APPEND _catenae_tutorial_options -DTUTORIAL_LIVE=OFF -DTUTORIAL_CHECKED=ON)

@@ -1193,17 +1193,21 @@ Its fourth part is written too: `tutorial/` and the five pages. `tutorial/` is a
 that adds the checkout, as a reader's does: `first_sound.cpp`, `bassline.cpp`, `bassline.h` with
 `live.cpp` (RtAudio 6.0.1 fetched at its commit; `-DTUTORIAL_LIVE=OFF` leaves it out), `echo.cpp`
 (the bassline into `feedback_delay`, its line a `std::vector` bound at the reset) and `vca.h` with
-`bassline_vca.cpp`, each writing a WAV file by `wav.h` and flushing subnormals on its thread by
-`flush_to_zero.h` (AOU-008: the audit level stops one that does not), and `same_sound.cpp`, the check that step 3's
+`bassline_vca.cpp`, each writing a WAV file by `wav.h`, flushing subnormals on its thread by
+`flush_to_zero.h` (AOU-008: the audit level stops one that does not) and linking the tutorial's own
+handler, `check_failed.cpp`, which prints the failed check's code and stops
+(`tutorial.a_failed_check_says_which`, over `short_output.cpp`, which no page shows), and `same_sound.cpp`, the check that step 3's
 callbacks of 256, 1, 480, 63, 512, 1024 and 7 frames write step 2's file bit for bit; the steps link
 `catenae::contraction`, without which two programs' bits differ where GCC fuses a multiply and an add.
 CTest builds it at the build's standard under the test warnings as errors and runs each step and the
 check (`tutorial.BuildsAndSoundsTheSame`, `-L tutorial`); the Cortex-M boards run step 1 and build the
-rest, 4 MB of data (the M55's 2) holding its 1.5 MB and no other step's 6 (`PLAN.md` section 13, open). `ci.yml`'s hosted job compiles `live.cpp` on a push to
+rest, 4 MB of data (the M55's 2) holding its 1.5 MB and no other step's 6, which stands (the
+maintainer's choice of 2026-12-23). `ci.yml`'s hosted job compiles `live.cpp` on a push to
 main on Linux GCC, macOS and MSVC (`scripts/ci_scope.py`'s `live`). The pages are
 `guide/src/getting_started/`, the guide's book's first part, 600 words each (`check_budgets.py`),
 written by D53's rule; the guide's About page points to them first, and the print edition leaves them
-out (`guide/print/backend.py`). The chapter on a library built on
+out (`guide/print/backend.py`): a PDF of their own follows, in a pull request after the pages' (the
+maintainer's choice of 2026-12-23; `PLAN.md` section 13 has what is open of it). The chapter on a library built on
 catenae is catedyn's own Getting started (its Y16).
 **The cancellers** (D71, the maintainer's choices of 2026-12-18, numbered when it lands): MuTap's
 echo and feedback cancellers, built as stages on the branch `AEC` (CX, its design

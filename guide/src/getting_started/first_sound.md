@@ -4,7 +4,8 @@
 
 These five pages take you from a checkout of catenae to sound: a filtered saw, a
 bassline, the bassline through your sound card, an echo, and a stage of your own. Each
-page is one program, in `tutorial/`, and ends with something to hear.
+page is one program, in `tutorial/`, and ends with something to hear. The site also
+publishes them as [a PDF](../catenae-getting-started.pdf).
 
 ## Build it
 
@@ -84,8 +85,8 @@ passes the same buffer twice. The call returns how many frames it wrote.
 
 ## Hear it
 
-`./first_sound` writes `first_sound.wav` beside it. Open the file in any player: a low,
+`./first_sound` writes `first_sound.wav` beside it. Play it: a low,
 buzzing A with a nasal edge. The edge is the filter's resonance
-at 700 Hz. Change the `700.0f` or the `4.0f`, build and run again, and hear it move.
+at 700 Hz. Change the `700.0f` or the `4.0f`, build, run, and hear it move.
 
 Next, [a tune](bassline.md).

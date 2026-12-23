@@ -1215,9 +1215,11 @@ rest, 4 MB of data (the M55's 2) holding its 1.5 MB and no other step's 6, which
 maintainer's choice of 2026-12-23). `ci.yml`'s hosted job compiles `live.cpp` on a push to
 main on Linux GCC, macOS and MSVC (`scripts/ci_scope.py`'s `live`). The pages are
 `guide/src/getting_started/`, the guide's book's first part, 600 words each (`check_budgets.py`),
-written by D53's rule; the guide's About page points to them first, and the print edition leaves them
-out (`guide/print/backend.py`): a PDF of their own follows, in a pull request after the pages' (the
-maintainer's choice of 2026-12-23; `PLAN.md` section 13 has what is open of it). The chapter on a library built on
+written by D53's rule; the guide's About page points to them first, and they have a print edition of
+their own (the maintainer's choices of 2026-12-23, D46 as it now reads): `guide/print/build.sh` sets two
+PDFs from the one book, `catenae-guide.pdf` and `catenae-getting-started.pdf`, `scripts/build_site.sh`
+builds both and puts them at the site's root, published with the site, and the About page and Getting
+started's first page link to them. The chapter on a library built on
 catenae is catedyn's own Getting started (its Y16).
 **The cancellers** (D71, the maintainer's choices of 2026-12-18, numbered when it lands): MuTap's
 echo and feedback cancellers, built as stages on the branch `AEC` (CX, its design
@@ -1338,8 +1340,8 @@ python3 scripts/check_fft_namespace.py                       # CAT-ABI-002: what
 python3 scripts/check_suppressions.py                        # D31, against docs/deviations.md
 python3 scripts/check_requirements.py                        # the trace: requirements/*.sdoc and the markers
 python3 scripts/check_budgets.py                             # the length budgets
-scripts/build_site.sh                                        # StrictDoc + Doxygen + mdBook, links checked
-guide/print/build.sh                                         # the guide's PDF, US Letter (pandoc 3.6.4, typst 0.13.1)
+scripts/build_site.sh                                        # StrictDoc + Doxygen + mdBook + the two PDFs, links checked
+guide/print/build.sh                                         # the two PDFs alone, US Letter (pandoc 3.6.4, typst 0.13.1)
 CATENAE_TESTS="$(cat build/tests/catenae_test_images.txt)" scripts/build_site.sh   # with every image's results
 pip install -r notebooks/requirements.txt                    # the notebooks' pinned environment,
 sudo apt-get install fonts-inter                             # the figures' font (Inter), then
@@ -1494,7 +1496,7 @@ both builds; `tools/tablegen/` the table generators, whose outputs
 `tablegen.BridgeTablesAreTheGeneratorsOutput`, `tablegen.ControlTablesAreTheGeneratorsOutput`,
 `tablegen.FeedbackDelayTablesAreTheGeneratorsOutput`; the
 asynchronous converter's banks, `src/async_bank_*.cpp`, `tablegen.AsyncBanksAreTheGeneratorsOutput`);
-`tools/reference/` the generators of the converters' scipy references; `scripts/` the checks and the harness; `guide/` the mdBook source (`guide/print/` its print edition) and
+`tools/reference/` the generators of the converters' scipy references; `scripts/` the checks and the harness; `guide/` the mdBook source (`guide/print/` its two print editions, the guide's and Getting started's) and
 `docs/Doxyfile` the reference's, over the headers and `docs/contracts/` (the stage, chain,
 junction, mailbox and analyzer contract pages, the glossary, the card and requirement conventions),
 `requirements/` the StrictDoc documents of the requirements, `docs/design/` the design documents

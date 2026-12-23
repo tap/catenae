@@ -3,10 +3,11 @@
 # The site (D46, PLAN.md section 11): the guide (mdBook) at /, the reference (Doxygen) at /api/
 # and the requirements (StrictDoc) at /requirements/, each requirement with the results of the
 # tests that cite it, built on every pull request with every warning an error and every internal
-# link checked (scripts/build_site.sh), and published to GitHub Pages from main. The guide's
-# print edition, a PDF on US Letter (guide/print/build.sh), is built beside it and kept as the
-# run's artifact, not published (D46). Carried from SampleRateTap's book-pages.yml and its ci.yml
-# book job (NOTICE.md).
+# link checked (scripts/build_site.sh), and published to GitHub Pages from main. The two print
+# editions, the guide's and Getting started's, each a PDF on US Letter (guide/print/build.sh), are
+# built with it, put at the site's root, where the pages link to them, and kept as the run's
+# artifact too, since a pull request's site is not published (D46). Carried from SampleRateTap's
+# book-pages.yml and its ci.yml book job (NOTICE.md).
 name: Docs
 
 on:
@@ -27,7 +28,7 @@ concurrency:
 env:
   MDBOOK_URL: https://github.com/rust-lang/mdBook/releases/download/v0.4.40/mdbook-v0.4.40-x86_64-unknown-linux-gnu.tar.gz
   MDBOOK_SHA256: "9ef07fd288ba58ff3b99d1c94e6d414d431c9a61fdb20348e5beb74b823d546b"
-  # The print edition's tools, pinned as SampleRateTap pinned them.
+  # The print editions' tools, pinned as SampleRateTap pinned them.
   PANDOC_URL: https://github.com/jgm/pandoc/releases/download/3.6.4/pandoc-3.6.4-linux-amd64.tar.gz
   PANDOC_SHA256: "5def6e1ff535e397becce292ee97767a947306150b9fb1488003b67ac3417c5e"
   TYPST_URL: https://github.com/typst/typst/releases/download/v0.13.1/typst-x86_64-unknown-linux-musl.tar.xz
@@ -72,10 +73,7 @@ jobs:
           mdbook --version
           strictdoc version
 
-      - name: Build the site (warnings are errors, links checked)
-        run: CATENAE_TESTS="$(cat build/tests/catenae_test_images.txt)" scripts/build_site.sh
-
-      - name: Install pandoc, Typst and Inter (pinned; the print edition)
+      - name: Install pandoc, Typst and Inter (pinned; the print editions)
         run: |
           curl -sfLo /tmp/pandoc.tar.gz "$PANDOC_URL"
           curl -sfLo /tmp/typst.tar.xz "$TYPST_URL"
@@ -86,16 +84,19 @@ jobs:
           scripts/apt_install.sh --no-install-recommends fonts-inter
           dpkg-query -W fonts-inter
 
-      - name: Build the print edition (warnings are errors)
+      - name: Build the site and its two PDFs (warnings are errors, links checked)
         run: |
+          CATENAE_TESTS="$(cat build/tests/catenae_test_images.txt)" \
           PANDOC=/tmp/pandoc-3.6.4/bin/pandoc TYPST=/tmp/typst-x86_64-unknown-linux-musl/typst \
-            guide/print/build.sh
+            scripts/build_site.sh
 
-      - name: Keep the print edition as the run's artifact
+      - name: Keep the two PDFs as the run's artifact
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: catenae-guide-pdf
-          path: build-docs/print/catenae.pdf
+          name: catenae-pdfs
+          path: |
+            build-docs/site/catenae-guide.pdf
+            build-docs/site/catenae-getting-started.pdf
           if-no-files-found: error
 
       - name: Upload the site for Pages

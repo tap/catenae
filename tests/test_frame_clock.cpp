@@ -4,12 +4,18 @@
 // Copyright 2026 Timothy Place
 
 #include <cstdint>
+#include <initializer_list>
 #include <type_traits>
 
 #if defined(CATENAE_TEST_THREADS)
 #include <atomic>
+#include <chrono>
+#include <cstdio>
 #include <memory>
 #include <thread>
+#if defined(__linux__)
+#include <sched.h>
+#endif
 #endif
 
 #include <gtest/gtest.h>
@@ -118,8 +124,63 @@ namespace {
         EXPECT_LT(after, before);
     }
 
+    // A stall. A timer of 1 MHz at 48 kHz, 125 ticks in 6 frames, and buffers of 48 frames, 1000
+    // ticks. After the first buffer the audio side makes no call for a second, 1,000,000 ticks and
+    // 48,000 frames past the tick the next was due; a reading is taken half a second into the
+    // stall and another 10 ms after the audio resumes. The frames expected are the ticks times 6
+    // over 125, worked here. Uncounted, the reading in the stall, taken 24,000 frames before the
+    // audio resumed, is stamped 24,000 frames after the resume's first frame, so it is due that
+    // long and the latency after the resume, a second and the latency after it arrived, and the
+    // reading after the resume is stamped 23,520 frames below it. With the stall's frames counted
+    // by `end` before the next `begin`, the reading in the stall is the frame it fell in, 24,000
+    // before the resume's first, its latency has passed, and the later reading is stamped after it.
+    // @relation(CAT-FRAME-CLOCK-008, scope=function)
+    TEST(frame_clock, AStallMovesItsStampsAheadUnlessItsFramesAreCounted) {
+        const frame_clock       clock   = frame_clock::from_spec({125u, 6u, 48u}).value();
+        constexpr std::uint32_t due     = 1000u;    // the tick the second buffer was due
+        constexpr std::uint32_t stall   = 1000000u; // ticks the audio side made no call past it
+        constexpr std::uint32_t into    = 500000u;  // ticks into the stall the first reading is taken
+        constexpr std::uint32_t after   = 10000u;   // ticks after the resume the second is taken
+        constexpr std::uint32_t missed  = 48000u;   // 1,000,000 * 6 / 125: the stall in frames
+        constexpr std::uint32_t taken   = 24000u;   // 500,000 * 6 / 125
+        constexpr std::uint32_t latency = 48u;
+        static_assert(static_cast<std::uint64_t>(stall) * 6u == static_cast<std::uint64_t>(missed) * 125u
+                          && static_cast<std::uint64_t>(into) * 6u == static_cast<std::uint64_t>(taken) * 125u
+                          && static_cast<std::uint64_t>(after) * 6u == 480u * 125u,
+                      "the frames of the test's ticks");
+        for (const bool counted : {false, true}) {
+            frame_clock_state st{};
+            EXPECT_EQ(clock.begin(st, 0u), 0u);
+            clock.end(st, 48u);
+            const std::uint32_t in_stall = clock.stamp(st, due + into);
+            EXPECT_EQ(in_stall, 48u + taken);
+            if (counted) {
+                clock.end(st, missed);
+            }
+            const std::uint32_t resumed = clock.begin(st, due + stall);
+            const std::uint32_t later   = clock.stamp(st, due + stall + after);
+            if (counted) {
+                EXPECT_EQ(resumed, 48u + missed);
+                EXPECT_EQ(resumed - in_stall, taken);                       // the frame it fell in
+                EXPECT_EQ(resumed - (in_stall + latency), taken - latency); // its latency passed that long ago
+                EXPECT_EQ(later - in_stall, taken + 480u);                  // and the later reading is after it
+            }
+            else {
+                EXPECT_EQ(resumed, 48u);
+                EXPECT_EQ(in_stall - resumed, taken);                     // as far ahead as it was into the stall
+                EXPECT_EQ(in_stall + latency - resumed, taken + latency); // due that long and the latency after
+                EXPECT_EQ(in_stall - later, taken - 480u);                // the later reading 23,520 frames below
+            }
+        }
+    }
+
+    // A latency of 2^31 frames or more is refused where the spec is a constant too.
+    static_assert(frame_clock::from_spec({3125u, 6u, 0x7FFFFFFFu}).has_value()
+                      && !frame_clock::from_spec({3125u, 6u, 0x80000000u}).has_value(),
+                  "the largest latency is 2^31 - 1 frames");
+
     // @relation(CAT-FRAME-CLOCK-001, scope=function)
-    TEST(frame_clock, FromSpecRefusesAZeroAndNothingElse) {
+    TEST(frame_clock, FromSpecRefusesAZeroAndALatencyOf2To31FramesOrMore) {
         EXPECT_EQ(frame_clock::from_spec({3125u, 0u, 64u}).error(), catenae::status::invalid_argument);
         EXPECT_EQ(frame_clock::from_spec({0u, 6u, 64u}).error(), catenae::status::invalid_argument);
         EXPECT_EQ(frame_clock::from_spec({3125u, 6u, 0u}).error(), catenae::status::invalid_argument);
@@ -128,8 +189,67 @@ namespace {
             frame_clock_spec{}.with_ticks_numerator(125u).with_ticks_denominator(6u).with_latency_frames(64u);
         ASSERT_TRUE(frame_clock::from_spec(spec).has_value());
         EXPECT_EQ(frame_clock::from_spec(spec)->design().ticks_numerator, 125u);
-        EXPECT_TRUE(frame_clock::from_spec({0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu}).has_value());
         EXPECT_TRUE(frame_clock::from_spec({1u, 0xFFFFFFFFu, 1u}).has_value());
+        // The latency: 2^31 - 1 frames is the largest taken, with any ratio; 2^31 and 2^32 - 1 are
+        // refused, by the clock's from_spec and by the design's.
+        const auto largest = frame_clock::from_spec({0xFFFFFFFFu, 0xFFFFFFFFu, 0x7FFFFFFFu});
+        ASSERT_TRUE(largest.has_value());
+        EXPECT_EQ(largest->latency_frames(), 0x7FFFFFFFu);
+        EXPECT_TRUE(catenae::frame_clock_design::from_spec({3125u, 6u, 0x7FFFFFFFu}).has_value());
+        for (const std::uint32_t latency : {0x80000000u, 0x80000001u, 0xFFFFFFFFu}) {
+            const auto clock  = frame_clock::from_spec({3125u, 6u, latency});
+            const auto design = catenae::frame_clock_design::from_spec({3125u, 6u, latency});
+            ASSERT_FALSE(clock.has_value()) << latency;
+            ASSERT_FALSE(design.has_value()) << latency;
+            EXPECT_EQ(clock.error(), catenae::status::invalid_argument) << latency;
+            EXPECT_EQ(design.error(), catenae::status::invalid_argument) << latency;
+        }
+    }
+
+    /// A ratio and its design, each number worked by hand from d = q n + r and 2^32 r / n.
+    struct designed {
+        std::uint32_t n;
+        std::uint32_t d;
+        std::uint32_t q;
+        std::uint32_t r;
+        std::uint32_t multiplier;
+    };
+
+    // The design's numbers against a table, and its multiplier against the ceiling's two
+    // inequalities in 64 bits: m is the least integer with m n >= 2^32 r. Where n divides 2^32 r
+    // (a tick of half a frame, a counter of 32.768 kHz, whole frames a tick) the ceiling is the
+    // quotient itself and floor plus one is one too many, which moves the published number and,
+    // the correction taking it back, no stamp.
+    // @relation(CAT-FRAME-CLOCK-001, scope=function)
+    TEST(frame_clock, ItsMultiplierIsTheCeiling) {
+        const designed rows[]  = {{3125u, 6u, 0u, 6u, 8246338u},
+                                  {250000u, 441u, 0u, 441u, 7576323u},
+                                  {125u, 6u, 0u, 6u, 206158431u},
+                                  {2u, 1u, 0u, 1u, 2147483648u},
+                                  {32768u, 48000u, 1u, 15232u, 1996488704u},
+                                  {32768u, 44100u, 1u, 11332u, 1485307904u},
+                                  {1000u, 48000u, 48u, 0u, 0u},
+                                  {1u, 1u, 1u, 0u, 0u},
+                                  {3u, 4294967291u, 1431655763u, 2u, 2863311531u},
+                                  {4294967291u, 4294967279u, 0u, 4294967279u, 4294967284u}};
+        std::uint32_t  divides = 0;
+        for (const designed& row : rows) {
+            const auto design = catenae::frame_clock_design::from_spec({row.n, row.d, 64u}).value();
+            EXPECT_EQ(design.whole_frames_per_tick, row.q) << row.n << " / " << row.d;
+            EXPECT_EQ(design.fraction_numerator, row.r) << row.n << " / " << row.d;
+            EXPECT_EQ(design.frames_per_tick_q32, row.multiplier) << row.n << " / " << row.d;
+            const std::uint64_t scaled = static_cast<std::uint64_t>(design.fraction_numerator) << 32u; // 2^32 r
+            const std::uint64_t m      = design.frames_per_tick_q32;
+            EXPECT_GE(m * row.n, scaled) << row.n << " / " << row.d;
+            if (m != 0u) {
+                EXPECT_LT((m - 1u) * row.n, scaled) << row.n << " / " << row.d;
+            }
+            if (scaled % row.n == 0u) {
+                EXPECT_EQ(m * row.n, scaled) << row.n << " / " << row.d;
+                ++divides;
+            }
+        }
+        EXPECT_EQ(divides, 5u) << "the rows where floor plus one is not the ceiling";
     }
 
     /// floor(ticks d / n) and ceil(ticks d / n) modulo 2^32, in 64 bits.
@@ -168,6 +288,39 @@ namespace {
                 }
             }
             EXPECT_EQ(wrong, 0u) << rc.n << " / " << rc.d;
+        }
+    }
+
+    // The reading exactly 2^31 ticks from a buffer's start, which the sweep above steps over. One
+    // tick short of 2^31 after the start is ahead, floor(since d / n) frames after the first; 2^31
+    // exactly is read as 2^31 ticks behind, ceil(2^31 d / n) frames before it; and one tick more
+    // is 2^31 - 1 behind. Each ratio is one at which ahead and behind differ at 2^31, which a tick
+    // of a frame or of 48 frames is not, so a clock that took 2^31 as ahead fails here. The floor
+    // and the ceiling are the 64-bit quotients above, at 2^31 and at the counter's last tick.
+    // @relation(CAT-FRAME-CLOCK-005, CAT-FRAME-CLOCK-006, scope=function)
+    TEST(frame_clock, AReadingExactly2To31TicksFromTheStartIsBehind) {
+        const ratio             ratios[] = {{3125u, 6u},      {250000u, 441u},  {125u, 6u},        {2u, 1u},
+                                            {32768u, 48000u}, {32768u, 44100u}, {3u, 4294967291u}, {4294967291u, 4294967279u}};
+        constexpr std::uint32_t half     = 0x80000000u;
+        for (const ratio rc : ratios) {
+            const frame_clock   clock  = frame_clock::from_spec({rc.n, rc.d, 64u}).value();
+            const std::uint32_t ahead  = floor_frames(half, rc.n, rc.d);
+            const std::uint32_t behind = 0u - ceil_frames(half, rc.n, rc.d);
+            ASSERT_NE(ahead, behind) << rc.n << " / " << rc.d << ": the ratio tells the two apart";
+            for (const std::uint32_t start : {1000u, 0x7FFFFFFFu, 0xFFFFFF00u}) {
+                frame_clock_state st{};
+                st.next_frame             = 0x12345600u;
+                const std::uint32_t first = clock.begin(st, start);
+                EXPECT_EQ(clock.stamp(st, start + (half - 1u)), first + floor_frames(half - 1u, rc.n, rc.d))
+                    << rc.n << " / " << rc.d;
+                EXPECT_EQ(clock.stamp(st, start + half), first + behind) << rc.n << " / " << rc.d;
+                EXPECT_EQ(clock.stamp(st, start + (half + 1u)), first - ceil_frames(half - 1u, rc.n, rc.d))
+                    << rc.n << " / " << rc.d;
+            }
+            for (const std::uint32_t ticks : {half - 1u, half, half + 1u, 0xFFFFFFFFu}) {
+                EXPECT_EQ(clock.frames_since(ticks), floor_frames(ticks, rc.n, rc.d)) << rc.n << " / " << rc.d;
+                EXPECT_EQ(clock.frames_until(ticks), ceil_frames(ticks, rc.n, rc.d)) << rc.n << " / " << rc.d;
+            }
         }
     }
 
@@ -218,24 +371,82 @@ namespace {
     }
 
 #if defined(CATENAE_TEST_THREADS)
+    // The torn read's stamps: a hundred million natively. The thread sanitizer runs the two
+    // threads some fifty times slower and Hexagon's emulator translates them, so each takes fewer.
 #if defined(__SANITIZE_THREAD__)
-    constexpr std::uint32_t k_torn_stamps = 2000000u; // the sanitizer is some fifty times slower
+    constexpr std::uint32_t k_torn_stamps = 2000000u;
 #elif defined(__has_feature)
 #if __has_feature(thread_sanitizer)
     constexpr std::uint32_t k_torn_stamps = 2000000u;
-#else
+#elif defined(__hexagon__)
     constexpr std::uint32_t k_torn_stamps = 20000000u;
+#else
+    constexpr std::uint32_t k_torn_stamps = 100000000u;
 #endif
 #else
-    constexpr std::uint32_t k_torn_stamps = 20000000u;
+    constexpr std::uint32_t k_torn_stamps = 100000000u;
 #endif
+    // The stamps the test goes on for beside the audio side, a tenth of that count, the seconds
+    // it goes on for them, and the stamps beside it asks for, a hundredth.
+    constexpr std::uint32_t k_torn_beside  = k_torn_stamps / 10u;
+    constexpr int           k_torn_seconds = 30;
+    constexpr std::uint32_t k_torn_least   = k_torn_stamps / 100u;
+
+#if defined(__linux__) && defined(__GLIBC__)
+#define CATENAE_TEST_PLACES_THREADS 1
+
+    /// The processors the calling thread may run on, into `allowed`: their count, 0 if the host
+    /// does not say.
+    unsigned allowed_processors(cpu_set_t& allowed) {
+        CPU_ZERO(&allowed);
+        return sched_getaffinity(0, sizeof(allowed), &allowed) == 0 ? static_cast<unsigned>(CPU_COUNT(&allowed)) : 0u;
+    }
+
+    /// Keeps the calling thread to the `nth` of the processors in `allowed`, if the host lets it.
+    void keep_to_processor(const cpu_set_t& allowed, unsigned nth) {
+        unsigned seen = 0;
+        for (unsigned cpu = 0; cpu < CPU_SETSIZE; ++cpu) {
+            if (CPU_ISSET(cpu, &allowed)) {
+                if (seen == nth) {
+                    cpu_set_t one;
+                    CPU_ZERO(&one);
+                    CPU_SET(cpu, &one);
+                    static_cast<void>(sched_setaffinity(0, sizeof(one), &one));
+                    return;
+                }
+                ++seen;
+            }
+        }
+    }
+#endif
+
+    // What the two threaded tests show of CAT-FRAME-CLOCK-004, and what they do not. They show the
+    // reading again: a stamp made while the audio side publishes is its reading's frame, where a
+    // clock that used a slot after its count had moved gives a frame of one buffer with a reading
+    // of another. They do not show the six memory orders, the three release stores and the three
+    // acquire loads. With each made relaxed both tests pass, natively and under the thread
+    // sanitizer: every word the two sides share is read and written by an atomic operation, so the
+    // sanitizer has no plain access to report, and on x86-64 an ordered load or store is the
+    // instruction a relaxed one is, which GCC 13 emits in the same order either way, so no run of
+    // its code can differ. The orders are held by the argument in the requirement's rationale and
+    // in src/frame_clock.cpp.
 
     // The torn read. The audio side begins and ends buffers of 64 frames in a tight loop, each 128
     // ticks of a counter at two ticks a frame after the last; another thread reads the counter and
     // stamps it in a tight loop, and counts the stamps that are not its reading's frame, its reading
     // / 2 - 64 modulo 2^31. The window is a buffer published while a producer makes its three reads,
-    // which the tight loop reaches: with a second read that accepted a count moved by one, it counts
-    // wrong stamps.
+    // and only a run that reaches it could fail. So the producer loads the count of buffers after
+    // each stamp: where it moved since the load after the stamp before, a buffer was published
+    // under that stamp, and where it moved by fewer than 64 the audio side was running beside the
+    // stamp, on another processor, which is the window. With two processors or more the test
+    // stamps on until a tenth of its count of stamps were made so, for at most half a minute, and
+    // asks that a hundredth were; where the host lets it, it keeps its two threads to two
+    // processors, since a busy host can leave both on one for the whole run. On one processor the
+    // count moves under a stamp only where the producer is preempted and the audio side runs a
+    // whole time slice, thousands of buffers: such a run shows that a slot is not used after that,
+    // which a clock with no second read fails in most runs, and it could not fail for a second
+    // read that accepted a count moved by one. The test is a likelihood, and the algorithm's proof
+    // is the argument.
     // @relation(CAT-FRAME-CLOCK-004, scope=function)
     TEST(frame_clock, ATornReadIsReadAgain) {
         auto st                 = std::make_unique<frame_clock_state>();
@@ -244,21 +455,59 @@ namespace {
         std::uint32_t     ticks = 128u;
         clock.begin(*st, 128u);
         clock.end(*st, 64u);
+#if defined(CATENAE_TEST_PLACES_THREADS)
+        cpu_set_t      allowed;
+        const unsigned cores = allowed_processors(allowed);
+#else
+        const unsigned cores = std::thread::hardware_concurrency();
+#endif
         std::atomic<bool> go{false};
         std::atomic<bool> stop{false};
-        std::uint32_t     wrong = 0;
+        std::uint64_t     stamps = 0;
+        std::uint64_t     wrong  = 0;
+        std::uint64_t     under  = 0; // stamps the count of buffers moved under
+        std::uint64_t     beside = 0; // of those, by fewer than 64: made while the audio side ran
         std::thread       producer([&] {
+#if defined(CATENAE_TEST_PLACES_THREADS)
+            if (cores >= 2u) {
+                keep_to_processor(allowed, 1u);
+            }
+#endif
             while (!go.load()) {
             }
-            for (std::uint32_t i = 0; i < k_torn_stamps; ++i) {
-                const std::uint32_t now = catenae::detail::atomic_load_relaxed(ticks);
-                const std::uint32_t got = catenae_test::on_audio_path([&]() noexcept { return clock.stamp(*st, now); });
-                wrong += ((got - ((now >> 1u) - 64u)) & 0x7FFFFFFFu) != 0u ? 1u : 0u;
+            const auto    give_up = std::chrono::steady_clock::now() + std::chrono::seconds(k_torn_seconds);
+            std::uint64_t made[4] = {0u, 0u, 0u, 0u}; // stamps, wrong, under, beside
+            std::uint32_t before  = catenae::detail::atomic_load_relaxed(st->published);
+            for (bool more = true; more;) {
+                // A million stamps and more, then a look at the count beside and at the time.
+                for (std::uint32_t i = 0; i < (1u << 20u); ++i) {
+                    const std::uint32_t now = catenae::detail::atomic_load_relaxed(ticks);
+                    const std::uint32_t got =
+                        catenae_test::on_audio_path([&]() noexcept { return clock.stamp(*st, now); });
+                    const std::uint32_t after = catenae::detail::atomic_load_relaxed(st->published);
+                    const std::uint32_t moved = after - before;
+                    before                    = after;
+                    made[1] += ((got - ((now >> 1u) - 64u)) & 0x7FFFFFFFu) != 0u ? 1u : 0u;
+                    made[2] += moved != 0u ? 1u : 0u;
+                    made[3] += moved - 1u < 63u ? 1u : 0u;
+                }
+                made[0] += 1u << 20u;
+                more = made[0] < k_torn_stamps
+                       || (cores >= 2u && made[3] < k_torn_beside && std::chrono::steady_clock::now() < give_up);
             }
+            stamps = made[0];
+            wrong  = made[1];
+            under  = made[2];
+            beside = made[3];
             stop.store(true);
         });
+#if defined(CATENAE_TEST_PLACES_THREADS)
+        if (cores >= 2u) {
+            keep_to_processor(allowed, 0u);
+        }
+#endif
         go.store(true);
-        std::uint32_t buffers = 0;
+        std::uint64_t buffers = 0;
         while (!stop.load(std::memory_order_relaxed)) {
             const std::uint32_t now = catenae::detail::atomic_load_relaxed(ticks) + 128u;
             catenae::detail::atomic_store_relaxed(ticks, now);
@@ -269,8 +518,22 @@ namespace {
             ++buffers;
         }
         producer.join();
+#if defined(CATENAE_TEST_PLACES_THREADS)
+        if (cores >= 2u) {
+            static_cast<void>(sched_setaffinity(0, sizeof(allowed), &allowed)); // this thread where it was
+        }
+#endif
+        std::printf("[ torn read ] %llu stamps over %llu buffers on %u processors: %llu with a buffer published under "
+                    "them, %llu beside the audio side, %llu wrong\n",
+                    static_cast<unsigned long long>(stamps), static_cast<unsigned long long>(buffers), cores,
+                    static_cast<unsigned long long>(under), static_cast<unsigned long long>(beside),
+                    static_cast<unsigned long long>(wrong));
         EXPECT_EQ(wrong, 0u);
         EXPECT_GT(buffers, 1000u);
+        if (cores >= 2u) {
+            EXPECT_GE(beside, k_torn_least) << "too few stamps were made while the audio side ran: this run could "
+                                               "not fail for a torn read";
+        }
     }
 
     /// An item of the queue and clock test: the producer's count of items kept before it, and its stamp.
@@ -320,7 +583,10 @@ namespace {
     // drains it and publishes buffers. Every stamp is its reading's frame whichever buffer it is
     // reckoned from, and every item taken is the next kept. The consumer waits when it is four
     // million buffers (2^29 ticks) past the last the producer waited for, so a reading stays within
-    // the 2^31 ticks of the latest buffer that a stamp asks.
+    // the 2^31 ticks of the latest buffer that a stamp asks. Of the clock's orders it shows what
+    // the torn read does and no more (the comment above that test): the composition of a queue and
+    // its clock under the thread sanitizer, whose report would be of the queue's ring, plain
+    // memory, and readings on either side of a buffer's start between two threads.
     // @relation(CAT-FRAME-CLOCK-004, CAT-FRAME-CLOCK-006, scope=function)
     TEST(frame_clock, AQueueAndItsClockBetweenTwoThreads) {
         constexpr std::uint32_t items = 1000000u;

@@ -551,9 +551,16 @@ namespace {
         std::uint32_t              ticks;   // a counter both read
         std::atomic<std::uint32_t> buffers; // the consumer's buffers, which pace the producer
         std::atomic<std::uint32_t> seen;    // the last of them the producer waited for, which paces the consumer
+        std::atomic<bool>          done;    // the producer has pushed its last item
+        std::atomic<bool>          stop;    // the consumer gave up: a failure, not a hang
     };
 
-    /// The producer: `items` stamped and pushed, waiting for a new buffer every `pace`.
+    /// The seconds the queue and clock test gives its two threads before it gives up, under the
+    /// 300 s CTest gives a test, so that a run that does not end fails in the test's own words.
+    constexpr int k_pair_seconds = 120;
+
+    /// The producer: `items` stamped and pushed, waiting for a new buffer every `pace`, and no
+    /// longer where the consumer has given up.
     void produce(shared& s, const frame_clock& clock, std::uint32_t items, std::uint32_t pace, std::uint32_t& kept,
                  std::uint32_t& paced, std::uint32_t& wrong) {
         const counted_queue q{};
@@ -562,6 +569,9 @@ namespace {
             if (i % pace == 0u) {
                 std::uint32_t now = s.buffers.load();
                 while (now == seen) {
+                    if (s.stop.load()) {
+                        return;
+                    }
                     std::this_thread::yield();
                     now = s.buffers.load();
                 }
@@ -586,7 +596,12 @@ namespace {
     // the 2^31 ticks of the latest buffer that a stamp asks. Of the clock's orders it shows what
     // the torn read does and no more (the comment above that test): the composition of a queue and
     // its clock under the thread sanitizer, whose report would be of the queue's ring, plain
-    // memory, and readings on either side of a buffer's start between two threads.
+    // memory, and readings on either side of a buffer's start between two threads. The consumer's
+    // loop ends where the producer has pushed its last item, as the queue's own test of two
+    // threads does, and no more items are taken than were pushed: a queue that miscounts its
+    // drops, or whose front never empties, fails an expectation below where it would turn the loop
+    // for ever. The loop has a bound in time too, as the helper's test of two threads has: past it
+    // both threads stop and the test fails.
     // @relation(CAT-FRAME-CLOCK-004, CAT-FRAME-CLOCK-006, scope=function)
     TEST(frame_clock, AQueueAndItsClockBetweenTwoThreads) {
         constexpr std::uint32_t items = 1000000u;
@@ -602,13 +617,30 @@ namespace {
         std::uint32_t kept  = 0;
         std::uint32_t paced = 0;
         std::uint32_t wrong = 0;
-        std::thread   producer([&] { produce(*s, clock, items, pace, kept, paced, wrong); });
+        std::thread   producer([&] {
+            produce(*s, clock, items, pace, kept, paced, wrong);
+            s->done.store(true);
+        });
         std::uint32_t taken   = 0;
         std::uint32_t order   = 0;
         std::uint32_t buffers = 0;
-        while (q.dropped(s->q) + taken != items) {
-            while (buffers - s->seen.load() > 4000000u) {
+        // What the queue holds, taken: at most one item more than the producer pushes in all.
+        const auto drain = [&] {
+            for (const counted* c = q.front(s->q); c != nullptr && taken <= items; c = q.front(s->q)) {
+                order += c->kept == taken ? 0u : 1u;
+                ++taken;
+                q.pop(s->q);
+            }
+        };
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(k_pair_seconds);
+        while (!s->done.load()) {
+            while (buffers - s->seen.load() > 4000000u && !s->done.load() && !s->stop.load()) {
                 std::this_thread::yield(); // the producer far behind: let it run
+                s->stop.store(std::chrono::steady_clock::now() > deadline);
+            }
+            if (s->stop.load() || ((buffers % 65536u) == 0u && std::chrono::steady_clock::now() > deadline)) {
+                s->stop.store(true); // a producer that does not end would keep both threads here
+                break;
             }
             const std::uint32_t now = catenae::detail::atomic_load_relaxed(s->ticks) + 128u;
             catenae::detail::atomic_store_relaxed(s->ticks, now);
@@ -616,13 +648,11 @@ namespace {
             clock.end(s->clock, 64u);
             ++buffers;
             s->buffers.store(buffers);
-            for (const counted* c = q.front(s->q); c != nullptr; c = q.front(s->q)) {
-                order += c->kept == taken ? 0u : 1u;
-                ++taken;
-                q.pop(s->q);
-            }
+            drain();
         }
         producer.join();
+        ASSERT_FALSE(s->stop.load()) << "the producer had not pushed its items after " << k_pair_seconds << " s";
+        drain(); // what the producer kept after the last look
         EXPECT_EQ(paced, items / pace);
         EXPECT_GT(kept, counted_queue::capacity);
         EXPECT_EQ(wrong, 0u);

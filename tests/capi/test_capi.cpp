@@ -899,6 +899,10 @@ namespace {
         ASSERT_EQ(catenae_c_midi_voice_configuration_copy(c, l.configuration_size), CATENAE_C_OK);
         EXPECT_EQ(catenae_c_midi_voice_init(c, l.configuration_size, s, l.state_size, 1, 0, 64),
                   CATENAE_C_INVALID_ARGUMENT);
+        // The clock refuses a latency of 2^31 frames or more, and takes the largest below it.
+        EXPECT_EQ(catenae_c_midi_voice_init(c, l.configuration_size, s, l.state_size, 1, 1, 0x80000000u),
+                  CATENAE_C_INVALID_ARGUMENT);
+        EXPECT_EQ(catenae_c_midi_voice_init(c, l.configuration_size, s, l.state_size, 1, 1, 0x7FFFFFFFu), CATENAE_C_OK);
         ASSERT_EQ(catenae_c_midi_voice_init(c, l.configuration_size, s, l.state_size, 1, 1, 64), CATENAE_C_OK);
         const std::vector<float> silence(2 * 65);
         std::vector<float>       frequency(65, 0.02f);

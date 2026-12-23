@@ -69,6 +69,7 @@ Each frame's largest magnitude is the largest magnitude of ``points`` of that ch
 frames, frames before reset zero, so each result is the window's largest of those, bit for bit.
 <<<
 RATIONALE: >>>
-The meter's interpolator is this one, made public with no bit moved, so a stage that limits a true
-peak and the meter that measures it read the same points.
+The meter sums this interpolator's taps in its own loop, each point compared as it is made, so its
+instructions are what they were; a stage that limits a true peak and the meter that measures it read
+the same points.
 <<<

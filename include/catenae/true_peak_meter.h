@@ -150,7 +150,11 @@ class true_peak_meter {
     /// The largest magnitude of a frame's four points, from its last 12 frames, oldest first.
     static peak_type largest_point(const value_type* w) noexcept {
         peak_type largest = peak_type{};
-        for (const peak_type point : interpolator::points(span<const value_type, k_taps>(w, k_taps))) {
+        for (std::size_t k = 0; k < 4; ++k) {
+            peak_type point = peak_type{};
+            for (std::size_t m = 0; m < k_taps; ++m) {
+                point += interpolator::taps[k][m] * static_cast<peak_type>(w[m]);
+            }
             largest = detail::meter_larger(largest, magnitude(point));
         }
         return largest;

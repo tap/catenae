@@ -8,8 +8,14 @@ trap 'rm -rf "$d"' EXIT
 prefix=${CROSS_COMPILE:-}
 cxx=${CXX:-${prefix}g++}
 flags="-Iinclude -std=c++17 -Os -fno-exceptions -fno-rtti -ffreestanding -fno-pie -fno-stack-protector -ffunction-sections -fdata-sections -fstack-usage ${TARGET_FLAGS:-}"
-"$cxx" -dumpmachine
-"$cxx" -dumpfullversion
+machine=$("$cxx" -dumpmachine)
+version=$("$cxx" -dumpfullversion)
+echo "$machine"
+echo "$version"
+enforce=no
+if [ "$machine" = x86_64-linux-gnu ] && [ "$version" = 14.2.0 ] && [ -z "${TARGET_FLAGS:-}" ]; then
+    enforce=yes
+fi
 printf "%s\n" "$flags" | sed 's/ *$//'
 "$cxx" $flags -c src/foundation.cpp -o "$d/core.o"
 # A header-only helper in the discarded sections must not hide a dependency.
@@ -43,6 +49,17 @@ for kind in manual cursor; do
     "${prefix}size" -A "$d/$kind.elf" >"$d/sections"
     awk '/^\.(text|rodata|data|bss|eh_frame|ARM.exidx|ARM.extab)/ {print $1,$2}
         /^\.(init_array|ctors)/ {exit 1}' "$d/sections"
+    if [ "$enforce" = yes ] && [ "$kind" = cursor ]; then
+        ceiling=192
+        if [ "$workload" = word ]; then ceiling=128; fi
+        # GNU size's Berkeley data and bss totals include writable sections.
+        "${prefix}size" "$d/$kind.elf" >"$d/totals"
+        awk 'NR==2 {ok=($2==0 && $3==0)} END {exit !ok}' "$d/totals"
+        awk -v limit="$ceiling" '$1 ~ /^\.text/ {n+=$2}
+            END {print "host code budget", n, "/", limit; exit !(n>0 && n<=limit)}' "$d/sections"
+        "${prefix}nm" -u "$d/$kind.elf" >"$d/unresolved"
+        test ! -s "$d/unresolved"
+    fi
     if [ -f "$d/$kind.su" ]; then cat "$d/$kind.su"; fi
     for report in "$d"/*.ltrans*.su; do
         if [ -f "$report" ]; then cat "$report"; rm "$report"; fi

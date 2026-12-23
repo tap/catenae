@@ -108,8 +108,7 @@ not flash budgets, execution times or results for complete packets.
 
 **S4 stays open.** Collect linked results and instruction counts on the
 applicable targets, check full stack paths and both levels, extend the probes
-to complete packet workloads, and review the proposed ceilings with the
-maintainer before accepting S4. See the [delivery gates](../docs/design/osc/delivery.md).
+to complete packet workloads, and review additional target ceilings with the maintainer. See the [delivery gates](../docs/design/osc/delivery.md).
 
 ### S4 transfer probes
 
@@ -131,7 +130,7 @@ this call path, excluding the caller. Confirm call graphs on each target.
 The Linux GNU Arm boundary CTest configuration also registers link-only
 grin_size tests for Cortex-M0, M4, M33 and M55 using a software float ABI.
 These probe images are separate from the audio firmware. Target output and
-dynamic instruction counts remain outstanding. No ceiling is set by this run.
+dynamic instruction counts remain outstanding. The embedded results are still required before proposing embedded ceilings.
 
 ## Packet-only API · S5 and S6 work in progress
 
@@ -168,3 +167,13 @@ Run sh grin/tests/codec.sh /absolute/OscTap with the reference pinned in
 [the study](../docs/sketches/osc/studies/README.md). Omit the path only for
 a local run without interoperability. Full independent implementation vectors,
 target coverage, bounded fuzz campaigns and production acceptance remain open.
+
+### Approved initial ceilings · O112
+
+The maintainer approved x86_64-linux-gnu GCC 14.2.0, boundary, -Os, no LTO,
+without extra TARGET_FLAGS. For the cursor images enforce .text at most 128
+bytes for word, 192 for write4 and 192 for read4. Require zero initialized
+and uninitialized writable static bytes and no unresolved helpers. The
+measurement script enforces these checks for this configuration. Other
+configurations report evidence only. Embedded verification remains open
+while implementation proceeds.

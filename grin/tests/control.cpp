@@ -20,7 +20,13 @@ namespace {
 int main() {
     using namespace grin;
     endpoint<1, 1> peer{};
-    auto&          h = peer.hosts[0];
+    auto           invalid = gain;
+    invalid.units          = static_cast<unit>(255);
+    CHECK(!valid(invalid));
+    invalid        = gain;
+    invalid.policy = static_cast<range_policy>(255);
+    CHECK(compare(invalid, invalid) == compatibility::incompatible);
+    auto& h          = peer.hosts[0];
     h.target         = {3, 0, gain.initial};
     auto& r          = peer.remotes[0];
     r.watch          = 1;

@@ -97,6 +97,19 @@ namespace grin {
             }
 
           public:
+            session(const session&)            = delete;
+            session& operator=(const session&) = delete;
+            session& operator=(session&& next) noexcept {
+                if (this != &next) {
+                    m_records         = next.m_records;
+                    m_high            = next.m_high;
+                    m_identity        = next.m_identity;
+                    m_generation      = next.m_generation;
+                    next.m_identity   = 0;
+                    next.m_generation = 0;
+                }
+                return *this;
+            }
             constexpr session(word peer, word epoch) noexcept
             : m_identity(peer)
             , m_generation(epoch) {}
@@ -145,7 +158,7 @@ namespace grin {
             [[nodiscard]] outcome poll(word peer, word epoch, bool allowed, time_tag now, word id,
                                        const std::array<parameter, N>&       space,
                                        const std::array<parameter_state, N>& hosts, storage dest, bytes& out) noexcept {
-                if (!allowed || peer != m_identity || epoch != m_generation) {
+                if (!allowed || !m_identity || !m_generation || peer != m_identity || epoch != m_generation) {
                     return outcome::denied;
                 }
                 for (auto& r : m_records) {

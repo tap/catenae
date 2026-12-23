@@ -3,6 +3,7 @@
 #define GRIN_INTERFACE_H
 #include <array>
 
+#include "grin/literal.h"
 #include "grin/osc.h"
 
 namespace grin {
@@ -24,22 +25,6 @@ namespace grin {
             }
             for (std::size_t i = 0; i < a.size; ++i) {
                 if (a.data[i] != b.data[i]) {
-                    return false;
-                }
-            }
-            return true;
-        }
-        constexpr bool literal(bytes path) noexcept {
-            if (path.size < 2 || path.size > 64 || !path.data || path.data[0] != '/') {
-                return false;
-            }
-            for (std::size_t i = 1; i < path.size; ++i) {
-                const auto c = path.data[i];
-                if (c == '/' && (i + 1U == path.size || path.data[i - 1U] == '/')) {
-                    return false;
-                }
-                if (c < 33U || c > 126U || c == '#' || c == '*' || c == '?' || c == ',' || c == '[' || c == ']'
-                    || c == '{' || c == '}') {
                     return false;
                 }
             }
@@ -91,7 +76,8 @@ namespace grin {
                     return false;
                 }
                 for (std::size_t i = 0; i < count; ++i) {
-                    if (!literal(nodes[i].path) || !signature(nodes[i].signature)) {
+                    if (nodes[i].role > operation::observation || !literal(nodes[i].path)
+                        || !signature(nodes[i].signature)) {
                         return false;
                     }
                     for (std::size_t j = 0; j < i; ++j) {

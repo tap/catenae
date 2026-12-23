@@ -28,8 +28,8 @@ namespace grin {
             return v >= std::numeric_limits<float>::lowest() && v <= std::numeric_limits<float>::max();
         }
         constexpr bool valid(const parameter& p) noexcept {
-            return literal(p.path) && finite(p.minimum) && finite(p.maximum) && p.minimum <= p.initial
-                   && p.initial <= p.maximum;
+            return p.units <= unit::linear && p.policy <= range_policy::clamp && literal(p.path) && finite(p.minimum)
+                   && finite(p.maximum) && p.minimum <= p.initial && p.initial <= p.maximum;
         }
         constexpr bool differs(float a, float b) noexcept {
             return a < b || a > b;

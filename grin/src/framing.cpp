@@ -34,7 +34,7 @@ namespace grin {
             if (closed) {
                 return {progress::closed, 0, {}};
             }
-            if (input.size && !input.data) {
+            if (mode > framing::slip || (input.size && !input.data)) {
                 return {progress::invalid, 0, {}};
             }
             if (mode == framing::datagram) {
@@ -122,6 +122,9 @@ namespace grin {
         }
 
         result frame(framing mode, bytes packet, storage output, bytes& out) noexcept {
+            if (mode > framing::slip) {
+                return {fault::unsupported, 0};
+            }
             if (!packet.data || (!output.data && output.size)) {
                 return {fault::invalid_storage, 0};
             }

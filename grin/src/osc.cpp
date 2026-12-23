@@ -373,7 +373,7 @@ namespace grin {
                 if (depth && previous != immediate && (date == immediate || date < previous)) {
                     return {fault::earlier_child, offset + 8U};
                 }
-                w.stack[depth++] = {{b.data + 16, b.size - 16U}, date};
+                w.stack[depth++] = {{b.data + 16, b.size - 16U}, date, offset};
                 return {};
             }
             result child(bytes root, bytes& rest, bytes& b, std::size_t& left) noexcept {
@@ -406,8 +406,26 @@ namespace grin {
                 }
                 return {};
             }
+            struct collector {
+                traversal*  output;
+                std::size_t count;
+                bool        emit;
+                result      collect(bytes b, std::size_t offset, const limits& bounds, std::size_t depth, time_tag date,
+                                    std::size_t group) noexcept {
+                    message    m{};
+                    const auto decoded = decode(b, m, bounds);
+                    if (!decoded) {
+                        return {decoded.code, offset + decoded.offset};
+                    }
+                    if (output && emit) {
+                        output->data[count] = {m, date, group, depth};
+                    }
+                    ++count;
+                    return {};
+                }
+            };
             result walk(bytes root, workspace w, std::size_t& left, const limits& bounds, std::size_t depth,
-                        time_tag parent) noexcept {
+                        time_tag parent, collector& sink) noexcept {
                 const auto checked = valid_root(root, w, bounds);
                 if (!checked) {
                     return checked;
@@ -415,20 +433,12 @@ namespace grin {
                 const auto floor = depth;
                 auto       b     = root;
                 for (;;) {
-                    const auto offset = static_cast<std::size_t>(b.data - root.data);
-                    if (b.data[0] == '#') {
-                        const auto previous = depth == floor ? parent : w.stack[depth - 1U].date;
-                        const auto r        = enter(b, offset, w, depth, previous);
-                        if (!r) {
-                            return r;
-                        }
-                    }
-                    else {
-                        message    m{};
-                        const auto r = decode(b, m, bounds);
-                        if (!r) {
-                            return {r.code, offset + r.offset};
-                        }
+                    const auto  offset = static_cast<std::size_t>(b.data - root.data);
+                    const level top    = depth == floor ? level{{}, parent, 0} : w.stack[depth - 1U];
+                    const auto  r      = b.data[0] == '#' ? enter(b, offset, w, depth, top.date)
+                                                          : sink.collect(b, offset, bounds, depth, top.date, top.offset);
+                    if (!r) {
+                        return r;
                     }
                     while (depth > floor && !w.stack[depth - 1U].remaining.size) {
                         --depth;
@@ -444,9 +454,31 @@ namespace grin {
             }
         } // namespace
 
+        result inspect(bytes packet, workspace scratch, traversal& out, limits bounds) noexcept {
+            if (!out.data && out.capacity) {
+                return {fault::invalid_storage, 0};
+            }
+            auto       left = bounds.elements;
+            collector  measure_only{};
+            const auto r = walk(packet, scratch, left, bounds, 0, immediate, measure_only);
+            if (!r) {
+                return r;
+            }
+            if (measure_only.count > out.capacity) {
+                return {fault::no_space, measure_only.count};
+            }
+            collector fill{&out, 0, true};
+            left              = bounds.elements;
+            const auto filled = walk(packet, scratch, left, bounds, 0, immediate, fill);
+            if (filled) {
+                out.used = fill.count;
+            }
+            return filled;
+        }
         result validate(bytes packet, workspace scratch, limits bounds) noexcept {
-            auto left = bounds.elements;
-            return walk(packet, scratch, left, bounds, 0, immediate);
+            auto      left = bounds.elements;
+            collector sink{};
+            return walk(packet, scratch, left, bounds, 0, immediate, sink);
         }
 
         result bundle(storage destination, time_tag date, const bytes* packets, std::size_t count, workspace scratch,
@@ -463,7 +495,8 @@ namespace grin {
                 if (maximum - total < 4U || packets[i].size > maximum - total - 4U) {
                     return {fault::limit, total};
                 }
-                const auto r = walk(packets[i], scratch, left, bounds, 1, date);
+                collector  sink{};
+                const auto r = walk(packets[i], scratch, left, bounds, 1, date, sink);
                 if (!r) {
                     return {r.code, total + 4U + r.offset};
                 }

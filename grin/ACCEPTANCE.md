@@ -60,11 +60,19 @@ runs included ASan and UBSan with leak detection disabled. Moving the edit
 one NTP tick later failed the explicit frame assertion. Changing the expected
 output, a source excerpt or a chapter link independently failed the book check.
 
-The [public API review](audits/public-api.md) adds six observations to the
-earlier design and implementation reviews. The bridge ticket and insertion
-payload cases need resolution before freezing the interface. Reproduce the
-findings with `sh audits/probes/run.sh` from the GRIN directory.
-The probes leave library behavior and the approved budgets unchanged.
+All six [public API findings](audits/public-api.md) have dispositions and
+regression checks. Five fixes cover actual forwarded IDs, insertion from a
+pending payload, raw-word type checking, declaration completeness and periodic
+conversion. The sixth retains replay through the original deadline and tests
+the capacity boundary. Run `sh audits/probes/run.sh` from the GRIN directory.
+The [ergonomics study](audits/ergonomics.md) also covers generated paths.
+
+After the changes, the Linux tests passed at both levels under GCC 14.2
+in C++17, 20 and 23. The S4 text sizes remained 111/163/168 bytes. All 55
+scaling configurations kept their checksums. The 112 ELF and 14 WebAssembly
+rows in the primary embedded experiment matched the recorded CSVs. The
+periodic adapter grew in the isolated host probe. See the review for details.
+No ceiling, release status or board qualification changed.
 
 ## Implementation review and regressions
 
@@ -87,7 +95,7 @@ original 25 design findings remain traceable in the design ledger.
 
 | Surface | Current contract |
 |---|---|
-| C++ source | Provisional C++17 headers, borrowed descriptors, level-specific namespace. Rebuild all objects when changing levels. The bundle workspace now retains group offsets. |
+| C++ source | Provisional C++17 headers, borrowed descriptors, level-specific namespace. Rebuild all objects when changing levels. Use `reply_map::forward` for bridging, arrays for method paths and unsigned 32-bit words for prepared writers. |
 | C ABI | Optional v1, target C layout, fixed-width status codes and caller buffers. No cross-architecture binary portability guarantee. |
 | Wire | Tagged OSC and selected optional tags, bounded bundles, explicit transport framing. The /grin request and board handshake conventions are opt-in. |
 | Interface | Compare full paths, type, unit, range, default and policy before writable binding. Reject unknown or incompatible semantics. |

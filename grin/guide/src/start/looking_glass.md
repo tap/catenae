@@ -90,5 +90,7 @@ If a notification arrives before the snapshot or skips a revision,
 treat the display as stale and request a fresh watch. Replace the session
 on reconnect so late replies from the old connection cannot move the fader.
 
-An ended watch holds a host record until expiry. Leave room for a
-replacement. Next, [choose the exact sample for the change](schedule.md).
+An ended watch holds a host record until its original deadline so the host
+can recognize a repeated unwatch. If its last record expires at tick 100,
+a replacement may still get `busy` at 99. Leave room for a replacement or
+wait until 100. Next, [choose the exact sample for the change](schedule.md).

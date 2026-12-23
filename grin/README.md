@@ -11,7 +11,8 @@ transport. You can build this directory on its own.
 its first packet through a query, a watch and a sample-timed edit you can hear.
 **[The Guide](guide/src/SUMMARY.md#guide)** measures the cost of seven design
 choices. [Build the examples and the book](guide/README.md) or read the
-[public API audit](audits/public-api.md) before integrating a bridge or scheduler.
+[public API audit](audits/public-api.md) and [ergonomics review](audits/ergonomics.md)
+for migration guidance and measured alternatives.
 
 This implementation on OSC follows [O107–O112](../docs/design/osc/decisions.md#post-audit-acceptance).
 Packaging and licensing remain open.
@@ -223,9 +224,9 @@ require a synchronized anchor.
 
 Value-initialize window, set pending.start and pending.frames before admission,
 and let exactly one owner commit complete, self-contained trivial payloads.
-Keep input separate from the pending entries. Insertion can move them before
-the payload is copied. Copy a reused value to a local first. Do not edit
-committed entries. Reserve downstream capacity and deadline budget
+`commit` captures the payload before moving entries. Reusing a pending
+payload is safe, but an index can refer to a different event after insertion.
+Do not edit committed entries. Reserve downstream capacity and deadline budget
 before commitment. An urgent reservation is local to one window. The owner
 can seal once into separate storage and publish the immutable plan by value.
 Visit once for each adjacent, non-overlapping call on the consumer. A callback
@@ -281,8 +282,9 @@ components and canonical decimal indices. Check literal on the final view.
 The method size includes terminators, padding and payload. Variable-length
 fields use the dynamic interface. See tests/schema.cpp for a complete example.
 
-Pass native floating-point values to a typed method. A prepared writer for
-tag `'f'` takes a raw word. Passing `0.5F` there can silently encode zero.
+Pass native floating-point values to a typed method. For a fixed raw
+payload, `prepared::write` accepts unsigned 32-bit words only. Pass
+`0x3f000000U` to send binary32 one half. A native `0.5F` fails to compile.
 See [The cost of one gain change](guide/src/guide/packet_cost.md).
 
 GRIN_BUILD_C_API adds the optional grin_c static archive and a C11 test.
@@ -350,8 +352,12 @@ means busy. A response that cannot be encoded leaves state unchanged. Watch
 registers and sends /grin/snapshot. Poll emits /grin/update after a change. A
 repeated active watch returns the latest retained snapshot. A gap at the
 remote requires resynchronization. Unwatch succeeds with empty output.
-The ended watch retains a host slot through expiry. Include it when sizing
-the session for replacements.
+An ended watch retains one record until its original exclusive deadline.
+A duplicate unwatch succeeds without extending that deadline. A late copy
+of the watch cannot restart it. Budget one slot per retained ID, including
+ended watches. For example, if both slots are retained until tick 20,
+a replacement request returns busy at tick 19 and can enter at tick 20.
+Retry its original bytes while its own deadline is still in the future.
 Call poll for each active subscription after each change with reserved output
 capacity. No automatic delivery, persistence across restarts or applied
 confirmation is provided. The connectionless request profile remains open.
@@ -441,16 +447,17 @@ and immutable through the last use. Use lookup<N> only with exactly N
 validated, unique nodes. Only literal searches use its index. Include
 adapt.h separately for exact int32 and binary32 conversion, periodic wrap
 or fold, a nonthrowing custom conversion and Hz to fraction of Nyquist.
-Periodic conversion uses double and fmod on the control owner. Validate
-precision over the application's numeric domain before enabling it. Preserve
-in-range inputs explicitly for asymmetric wrap intervals. See the
-[rounding example](audits/public-api.md).
+`periodic` preserves values inside the interval, including signed zero.
+Wrap maps the upper endpoint to the lower one. Fold includes both endpoints.
+Outside the interval, reduction on the control owner uses double precision
+and may call `fmod`. Check precision over the application's numeric domain.
 
-For dynamic registration, publish a complete node array to registry<N>
-under one owner. Check `valid()` on a space before extracting its entries.
-An entry array alone loses the space's completeness flag. Acquire and
-release leases on that owner, synchronize
-reader handoffs and return every lease before destroying the registry.
+For dynamic registration, call `registry.publish(table)` with the complete
+space. Construction failure, invalid entries, duplicates or excess capacity
+leave the active generation unchanged. Use `publish(nodes, count)` for
+independently built nodes. An array cannot tell you about a failed empty
+subgroup. Acquire and release leases on one owner, synchronize reader
+handoffs and return every lease before destroying the registry.
 A retained generation can block reuse of its bank. Failure leaves the
 live catalogue unchanged. Replace sessions and pending bindings when
 the generation becomes incompatible. The owner checks compatibility
@@ -479,15 +486,21 @@ with a receipt tick. An early update or revision gap makes a watch stale.
 Unwatch and replace it with a fresh ID. A successful set means accepted
 target. Use a separate applied report to confirm execution.
 
-A `reply_map` and a `remote` assign upstream IDs independently.
-[API-1](audits/public-api.md) shows how a local query can make a forwarded
-reply impossible to route. Dedicate a binding to forwarding. After downstream
-validation and authorization, reserve a route, submit the request, and compare
-the two upstream tickets **before sending**. On failure or mismatch discard
-the unsent packet and reset the binding with a fresh generation. Validate
-the expected response with the upstream remote before consuming a mapping.
-Expire routes on disconnect. Keep sessions under one owner and never infer
-a return address from an OSC string.
+Use one serialized `remote` for a given upstream peer and session. It can
+send local queries and forwarded requests. Validate, authorize and deduplicate
+the downstream request first. Replace the old `reserve` plus `submit` sequence
+with a single call to `routes.forward(client, down, kind, spec, input, now,
+until, dest, packet, sent)`. The map checks capacity before submission and
+records the ticket assigned by the remote. Only transmit on `outcome::ok`.
+A retry uses the saved packet. Submitting again creates a new request.
+
+Pass an incoming packet through `client.receive` before looking up its
+validated ticket. Use `routes.reverse(result.request, now, down)` for a
+single reply. That call consumes the route. Pass `false` as the fourth
+argument for each watch snapshot and update. Retire the route on unwatch.
+Disconnect downstream mappings when the peer leaves. On upstream reconnect
+use a fresh generation, remote and map. See the [bridge tests](tests/remote.cpp).
+Never infer a return address from an OSC string.
 
 ## Standalone packaging
 

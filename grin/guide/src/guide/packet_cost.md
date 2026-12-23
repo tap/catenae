@@ -94,9 +94,10 @@ On `no_space`, `offset` gives the required capacity. The previous packet
 still contains 0.5. Sending it after a failed write would repeat the old
 level. Check the result before handing anything to the transport.
 
-If the application holds a native float, use a typed method. A numeric
-conversion from 0.5 to an integer would lose the fraction. The method
-preserves its binary32 representation.
+Try passing `0.5F` in place of `half` to the prepared writer. The compiler
+rejects it. The writer takes unsigned 32-bit words, and a numeric cast to
+integer would lose the fraction. For a native float, use a typed method.
+It preserves the binary32 representation.
 
 <!-- source: tutorial/packet_cost.cpp#typed -->
 ```cpp

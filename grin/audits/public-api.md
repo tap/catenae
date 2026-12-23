@@ -2,19 +2,27 @@
 
 # GRIN public API audit
 
-Reviewed the public C++17 surface at `79bbee7515e304e4b6ab5b0f33d1765da67a3f9a`
-as a first-time client. An independent AI reviewer exercised the published
-headers, read the contracts and existing tests, and wrote a separate
-[consumer](probes/observations.cpp). No private GRIN symbols are used.
-This is an internal engineering review. It covers a Linux host and selected
-examples, with no device timing or general interoperability claim.
+**All six findings have regression coverage.** Five required code changes.
+API-6 defines the cost of retaining an ended watch for duplicate detection.
+The [ergonomics review](ergonomics.md) compares alternative client code and
+records the costs of the fixes.
 
-**Recommendation.** Teach the portable examples now. Before committing to a
-stable public API, resolve the two cases where independently reasonable calls
-compose incorrectly. They affect forwarded replies and ordered event insertion.
-The other four cases concern raw inputs, validation, numerical precision and
-capacity. The dispositions below are recommendations. This report changes no
-library behavior.
+An independent AI reviewer exercised the C++17 public headers as a first-time
+client at `79bbee75`. The [original report and failures](https://github.com/tap/catenae/blob/605acf87c2135b78a45f26625c3f29e98861df13/grin/audits/public-api.md)
+remain available. A second AI reviewer checked the repairs with separate
+client code. Both are internal engineering reviews.
+
+## Migrating a client
+
+| Previous use | Current use |
+|---|---|
+| Reserve a bridge ID and separately submit a packet | Call `reply_map::forward` once with the upstream remote. Keep the successful packet for retries. |
+| Pass a float or signed integer to `prepared::write` | Use `method` for a native value. Supply an unsigned 32-bit word to preserve raw bits. Rebuild clients taking the address of the writer. |
+| Publish a table by stripping off `.entries` | Pass the whole space to `registry::publish`. The pointer/count overload remains for independent nodes. |
+| Supply a pointer as a method's path | Supply a terminated constant byte array. The array extent determines the packet size. |
+
+The provisional C++ API has source changes. Wire formats, the C ABI, the
+two check levels and approved S4 budgets are unchanged.
 
 ## Surface reviewed
 
@@ -41,188 +49,130 @@ and a trusted in-memory transport.
 
 ## Reproduce
 
-From the directory containing GRIN's own CMakeLists.txt, run
-
-```sh
-sh audits/probes/run.sh
-```
-
-The script uses a temporary directory and C11 and C++17 compilers. It
-includes each C++ header twice as the only include in a fresh translation
-unit at both check levels and checks the C header as both C and C++.
-All passed. A failed control aborts even in a release build. The six questionable outcomes are
-printed observations. Preserving them as required behavior would make a
-correction fail the check. This was the output per check level on x86-64
-Linux with GCC 14.2.0 at -O2 and NDEBUG.
+From the GRIN directory, run `sh audits/probes/run.sh` using a C11 compiler,
+a C++17 compiler and a POSIX shell. Each C++ header is included twice on its
+own at each check level. The C header is checked under C11 and C++17.
+The [client](probes/observations.cpp) exits on any failed expectation,
+including in a release build. Its output at both check levels was
 
 ```text
-bridge local=1 reserved=1 sent=2 reversed=0
-watch third_id=3 host_busy=1
-prepared accepts_float=1 raw_bits=00000000
-leaf valid=0 published=1 tag_count=1
-wrap accepted=1 result=-1
-insertion expected=22 actual=11
+bridge local=1 sent=2 downstream=87
+watch third_id=3 host_busy=1 (retained until tick 20)
+prepared accepts_float=0 typed_and_raw=3f000000
+leaf valid=0 published=0 raw_published=0
+wrap accepted=1 result=0
+insertion expected=22 actual=22
 slip interior_splits=19 required_bytes=20
 ```
 
-The observations also reproduced under C++17, 20 and 23 at the boundary
-level with Catenae's GCC warnings enabled. The C++17 ASan and UBSan build
-reported no diagnostics with leak detection disabled. A separate consumer
-using the installed CMake package reproduced the results.
+The script also runs the [periodic conversion oracle](probes/periodic.cpp).
+The [release driver](../tests/release.sh) includes this check. For compile
+failures, the [battery](../tests/battery.sh) uses the parent warning lists.
 
 ## High priority
 
-### API-1 · Match a forwarded request to the ID actually sent
+### API-1 · Route the request that actually went upstream
 
-[remote.h](../include/grin/remote.h) · probe `bridge`
+[Remote and map](../include/grin/remote.h) · [bridge tests](../tests/remote.cpp)
 
-A bridge uses one upstream connection for its own queries and a forwarded
-query. After one successful local get, `reply_map::reserve` assigns upstream
-ID 1 to downstream ID 87. The upstream `remote::submit` assigns ID 2 to
-the actual forwarded get. The session answers it, the remote accepts it,
-and `reverse` cannot find the route. The two independent counters each
-worked as specified. They had different histories.
+Previously, a local get used ID 1 while the bridge still expected to assign
+1 to downstream request 87. The forwarded packet carried ID 2. Its valid
+reply could not find its caller.
 
-**Use now.** Give forwarding its own binding and one owner. Reserve capacity
-before forwarding. Compare the actual and reserved tickets before sending.
-On a mismatch discard the unsent request and reset the binding with a fresh
-generation. Equal starting counters alone cannot account for a failed submit.
+One serialized remote now owns all upstream IDs for a binding. After
+downstream validation and authorization, `forward` checks the binding,
+deadline, conflicts and route capacity before calling `submit`. A successful
+submission supplies the actual ticket. Recording it cannot fail. The map
+remembers the highest forwarded serial to reject a reset owner. This guard
+cannot replace the application rule of one owner per binding. Use a new
+generation, remote and map on reconnect.
 
-**Decision to make.** Specify one owner of upstream IDs. Consider reserving
-a slot and then binding the ticket issued by the remote. Require a
-cancellation path if encoding fails. Check local and forwarded requests
-interleaved, failed submissions, two downstream peers using the same ID,
-and replies returned in reverse order. Each successful reply should find
-only its original caller.
+Check the response with `receive` before reversing the validated ticket.
+One-shot lookups consume the route. For a watch, pass `false` to `reverse`
+for the snapshot and each update. Retire the route on unwatch. The tests
+exercise two peers with the same downstream ID, out-of-order replies, a
+local query, a short buffer, a full map, a retried write, a watch through
+its first update, expiry and disconnect.
 
-### API-2 · Insertion can overwrite the input payload
+### API-2 · Preserve the payload across insertion
 
-[events.h](../include/grin/events.h) · probe `insertion`
+[Window](../include/grin/events.h) · [insertion tests](../tests/events.cpp)
 
-A window contains payload 11 at offset 2 and payload 22 at offset 3.
-The caller repeats the second event earlier, passing
-`events.pending.entries[1].payload` by reference to `commit`. Shifting the
-entries overwrites that location with 11 before the final assignment. The
-call succeeds and the sealed plan places 11 at offset 1. This uses a live,
-in-bounds reference in a single thread.
+Reinserting the second pending value, 22, ahead of 11 used to commit 11.
+The argument was a live reference into the range that shifted. After all
+admission checks succeed, `commit` now captures the complete entry before
+moving any earlier entries. The source slot can change during insertion.
 
-**Use now.** Copy a pending payload into a local value before inserting it
-again. Give the schedule owned data that is independent of its storage.
-
-**Decision to make.** Preserve the input before any shift or explicitly
-require disjoint input. Test head, middle and tail insertion with a source in
-the shifted range. Measure the extra copy for large payloads before settling
-the contract.
+The suite tries each existing source against four insertion positions,
+including equal time and source. Rejections preserve the pending plan.
+A separate review varied the source slot, offset and priority across 840
+insertions. Both the copied payload and the order of the other entries held.
 
 ## Medium priority
 
-### API-3 · A floating-point value can silently become a zero word
+### API-3 · Require raw words at the prepared boundary
 
-[prepared.h](../include/grin/prepared.h) · probe `prepared_input`
+[Prepared writer](../include/grin/prepared.h) · [schema tests](../tests/schema.cpp)
 
-A prepared writer with tag `'f'` takes a raw unsigned word. C++ can convert
-`0.5F` to that word numerically. The writer then succeeds with four zero bytes.
-A direct call compiled under GCC with -Wall -Wextra -Werror. Adding
--Wconversion caught the literal. The probe also checks the generic case
-through `std::invoke`.
+A native `0.5F` previously converted to integer zero before encoding.
+The writer now accepts an unsigned 32-bit word for either tag. Its parameter
+also enforces this rule through a function pointer. Direct misuse fails
+compilation. Numeric casts cannot preserve binary32 bit patterns.
+`method<gain_path, float>::write` given `0.5F` and the prepared writer given
+`0x3f000000U` produce the same payload. Raw round trips include signed zero,
+a NaN payload and the all-ones word.
 
-**Use now.** Pass native values to `method<gain_path, float>::write`.
-Pass `0x3f000000U` to the prepared writer for this specific binary32 value.
-Both controls produced the same correct payload.
+### API-4 · Preserve declaration validity at publication
 
-**Recommendation.** Consider a distinctly named raw-bit entry point or
-a compile-time rejection of floating inputs. Include a negative compile
-test for an accidental native argument and preserve exact word round trips.
+[Spaces and registry](../include/grin/space.h) · [publication tests](../tests/space.cpp)
 
-### API-4 · Taking entries loses declaration validity
+The unterminated array containing f and i once produced a plausible one-tag
+node despite the incomplete space. A malformed leaf now returns an empty,
+invalid node and an incomplete space. Both publication paths reject it.
 
-[space.h](../include/grin/space.h) · probe `names`
+The space overload checks completion before passing nodes through the
+existing validator. A failed empty group can leave no malformed node to
+inspect, so use this overload for declarative input. A complete, empty
+space is a valid way to clear a registry. Invalid input preserves the
+generation and the read leases already held.
 
-Passing an unterminated two-character tag array containing f and i to `leaf`
-correctly produces an incomplete space. Its entries retain one tag, f.
-Publishing the raw entries succeeds because the registry sees a valid
-single-tag node. It cannot see the original space's completeness flag.
-Ordinary string literals include the terminator.
+### API-5 · Preserve values inside a periodic domain
 
-**Use now.** Check `table.valid()` on the whole space before passing its
-entries to a registry. For a static table instantiate `declared`.
+[Conversion](../include/grin/adapt.h) · [edge tests](../tests/adapt.cpp)
 
-**Recommendation.** Consider a publication overload accepting the complete
-space. Reject incomplete tables without advancing the active generation.
-Keep the node-array entry point for independently assembled nodes.
+Wrapping zero in [−1, 10⁻²⁰) previously returned −1 because the computed
+width rounded to one. Valid inputs inside the interval now pass through
+unchanged, including signed zero. Wrap maps the high endpoint to the low
+one. Fold preserves both. Excursions use the crossed edge. Reducing large
+values before subtracting the edge preserves phase in cases such as
+2⁸⁰ on [1, 4).
 
-### API-5 · Wrapping can move an in-range value to the lower limit
+An integer remainder oracle at powers of two checked 7,616,700 exact
+results including subnormals. A separate million finite binary32 triples
+checked range containment and bitwise identity for in-range values in both
+modes. Large out-of-range cases still depend on how accurately double
+precision represents the interval width. Test the intended domain.
 
-[adapt.h](../include/grin/adapt.h) · probe `wrap`
+### API-6 · Size the session for replay
 
-Zero is inside the half-open interval from −1 to 1e−20. The call succeeds
-and returns −1. In double precision, subtracting −1 from the upper bound
-rounds the interval width to 1. Reducing the offset of 1 modulo that width
-gives zero. The same input over the symmetric interval from −1 to 1
-returns zero as expected.
+[Host](../include/grin/session.h) · [deadline tests](../tests/session.cpp)
 
-**Use now.** Pass through values already inside the interval. Exercise the
-actual application domain before enabling wrap or fold.
+**Retain the record.** Unwatch stops notifications immediately. Until the
+original deadline, duplicate unwatch succeeds with empty output and a
+delayed copy of the watch conflicts. Immediate reuse of the record would
+lose this distinction. Neither operation extends the deadline.
 
-**Recommendation.** Check in-range identity before modular arithmetic.
-Test asymmetric bounds, values adjacent to both endpoints and the different
-upper endpoint rules for wrap and fold. Document the remaining numerical
-domain for out-of-range inputs.
+Budget for every retained ID, including reads, writes and ended watches.
+A session with a watch expiring at 11 and a write expiring at 12 rejects a
+replacement at 10 when both slots are occupied. The same request succeeds
+at 11. The write still replays once at 11 without advancing the revision.
+At 12 the old write has expired. The remote and host have independent
+budgets. Retry the original bytes within the remote deadline.
 
-### API-6 · Ending a watch leaves its host slot occupied
+## Scope of the evidence
 
-[session.h](../include/grin/session.h) · probe `renewal`
-
-With two host slots, start and end two successive watches before the
-original deadlines. Both unwatch operations succeed, and polls confirm the
-watches have ended. The remote submits ID 3 successfully. The host returns
-`busy` because it retains both ended records for replay. This is a capacity
-and documentation issue. The probe observed no duplicate execution.
-
-**Use now.** Size the host for retained records through expiry, including
-ended watches and ordinary requests. Treat `busy` as an admission failure.
-Keep the original bytes when retrying within the deadline.
-
-**Recommendation.** State the retention cost next to unwatch. Test
-renewal immediately before and at expiry, including duplicate unwatch.
-Any change to retention must preserve request replay behavior.
-
-## What the examples made hard to express
-
-These are design suggestions, separate from the six observed behaviors.
-
-- **One declaration for a control.** In the [voice](../tutorial/voice.h)
-  the method, access flags and numerical limits live in related tables.
-  A client must pair the rows by index. The [instrument](../tutorial/instrument.cpp)
-  also repeats the address when declaring a typed writer and checks it at
-  startup. Try deriving the writer and parameter view from one declaration.
-  Keep a separate path for a controller that knows only its own contract.
-- **Readable permissions.** The three Boolean arguments to `leaf` mean
-  read, write and observe, in that order. With two flags set, a transposition
-  can change who may edit a control. Try named access flags. Keep the user's
-  runtime authorization decision separate from the published capability.
-- **Calls that state their intent.** The [query](../tutorial/link.h) passes
-  a dummy float for reads and watches. A typed overload could omit that
-  argument while keeping `submit` for generic code. Compare the packet bytes,
-  compiled size and diagnostics before accepting an additional public name.
-
-Keep the codec usable on its own. None of these experiments should require a
-session or an instrument declaration to write [one message](../tutorial/message.cpp).
-
-## Positive controls and packaging
-
-- Both the typed and raw encoders reproduced the binary32 payload for
-  one half. The [framing control](../include/grin/framing.h) round-tripped
-  a 16-byte packet containing both SLIP escape values at all 19 internal
-  cuts of its 20-byte frame. Offering 19 output bytes reported a required
-  extent of 20.
-- The installed C and C++ targets worked from a separate CMake 3.31.6
-  consumer with the optional C boundary enabled. The C test used
-  [capi.c](../tests/capi.c). The C++ test used this review's consumer.
-  The [isolation script](../tests/breakout.sh) also exercises installed
-  consumers and the amalgamated source.
-- The [release driver](../tests/release.sh) expects the parent Catenae tree,
-  generated configuration and toolchains. At the reviewed revision, native
-  Rust test registration in [CMake](../CMakeLists.txt) also required Catenae
-  targets. Before extracting the project, separate portable CI from
-  integration-only checks and verify the installed consumer in isolation.
+The [framing control](../include/grin/framing.h) still checks every internal
+split of an escaped SLIP frame. [Package isolation](../tests/breakout.sh)
+builds C and C++ consumers and all twelve book programs. The full release
+driver still requires Catenae, optional SDKs and pinned external references.
+See the [acceptance report](../ACCEPTANCE.md) for deployment limits.

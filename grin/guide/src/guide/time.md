@@ -55,9 +55,10 @@ static_assert(dated.code == grin::timing::ok && dated.due.frame == 94);
   the edit never plays early. Adding 64 again would make the edit late.
 
 One owner prepares the window for frames 64 through 127. It commits the
-later event first. The two payloads identify the edits. Both are independent
-of the array. If you want to reuse a pending payload, copy it to a local
-value before insertion can move it. See [API-2](../../../audits/public-api.md).
+later event first. The two payloads identify the edits. You can also pass a
+payload already in the window. GRIN copies its value before moving any
+entries. After insertion the old slot may hold a different event.
+See [API-2](../../../audits/public-api.md).
 
 <!-- source: tutorial/time.cpp#prepare -->
 ```cpp

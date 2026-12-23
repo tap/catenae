@@ -90,8 +90,11 @@ peers explicitly negotiate another framing and the worst-case bound matters.
 ## A prepared message
 
 [prepared.h](../include/grin/prepared.h) precomputes a literal address and
-the tag for exactly one raw 32-bit integer or binary32 payload. Use ordinary
-`encode` for a changing signature or address. This example needs only headers.
+the tag for one raw 32-bit payload. For both `'i'` and `'f'`, supply the
+bits in an unsigned 32-bit word. The compiler rejects a native float or
+signed integer. Use [a typed method](../guide/src/guide/packet_cost.md)
+for native values and `encode` for a changing signature or address.
+This example needs only headers.
 
 ```cpp
 #include "grin/prepared.h"

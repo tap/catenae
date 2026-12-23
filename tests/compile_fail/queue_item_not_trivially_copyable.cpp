@@ -2,7 +2,7 @@
 //
 // A queue of an item whose copy assignment is the user's, against one whose is trivial: a push
 // and a take copy an item as plain storage, which only a trivial copy is. The item is trivially
-// default constructible, so this refusal's message prints and the default constructor's does not.
+// default constructible, asserted below, so its copy is the one condition it breaks.
 // @relation(CAT-QUEUE-005, scope=line)
 // Expect: catenae: a queue carries a trivially copyable item
 

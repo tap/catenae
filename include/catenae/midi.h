@@ -22,9 +22,11 @@
 /// left is a start, continues and an end, well formed, that are neither message. The queue's
 /// `dropped` moves when the drop happens and the packets either side of it are taken later, so
 /// the count read as such a message's start is handled and again at its end can be the same. A
-/// handler that gathers SysEx reads `dropped` at each packet, and where it sees the count move it
-/// discards the message it is gathering and each one that starts at that packet or among the
-/// `Capacity` - 1 taken after it, the queue's rule for a message of several items.
+/// handler that gathers SysEx reads `dropped` at each packet while it is the front, before its
+/// `pop`, as a handler of `play` is given it, and where the count differs from its reading at the
+/// packet before, or at its first packet from 0, the count of a queue at rest, it discards the
+/// message it is gathering and each one that starts at that packet or among the `Capacity` - 1
+/// taken after it. That is the queue's rule for a message of several items, the count modulo 2^32.
 ///
 /// | Contract    |                                                                                             |
 /// |-------------|---------------------------------------------------------------------------------------------|

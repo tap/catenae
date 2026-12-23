@@ -802,11 +802,12 @@ over the counter's 2^32 ticks with no division, and a reading taken before that 
 the buffer before. Its state is 24 bytes, two slots and a count of buffers published that names the
 latest, read as a seqlock by release and acquire on the words themselves: a producer reads the
 count, the slot and the count again, and reads again only while a buffer is published under it, so
-it is lock-free and not wait-free. A packet is applied `latency_frames` after its stamp. One writer
-and a reading within 2^31 ticks of the latest buffer's start are its assumptions of use. MIDI's
-packets come from `catenae/midi.h`: `byte_parser` turns MIDI 1.0's bytes into Universal MIDI
-Packets and `translator` the MIDI 1.0 protocol's channel voice into the MIDI 2.0 protocol's, each
-compiled once and run where the bytes arrive.
+it is lock-free and not wait-free. A packet is applied `latency_frames` after its stamp, a latency
+of 1 to 2^31 - 1 frames. One writer and a reading less than 2^31 ticks after the latest buffer's
+start or at most 2^31 before it are its assumptions of use. MIDI's packets come from
+`catenae/midi.h`: `byte_parser` turns MIDI 1.0's bytes into Universal MIDI Packets and
+`translator` the MIDI 1.0 protocol's channel voice into the MIDI 2.0 protocol's, each compiled
+once and run where the bytes arrive.
 
 ## 7. The build
 

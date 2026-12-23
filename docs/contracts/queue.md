@@ -53,11 +53,17 @@ well formed, and neither message. A continue dropped from the middle of one leav
 message shorter than the one sent. No item says so. Only `dropped` moved, and it moved when the
 drop happened, while the items either side of the drop are taken later, so the count read when
 such a sequence's start is handled and again at its end can be the same (CAT-QUEUE-008). What
-bounds it is that a queue that drops is full: the items either side of a drop are among the
-`Capacity` it then held. A handler that gathers SysEx reads `dropped` at each item, and where it
-sees the count move it holds in doubt the message it is gathering and each one that starts at that
-item or among the `Capacity` - 1 taken after it. For a MIDI queue and its SysEx the Limit is
-CAT-MIDI-013's, with the same rule. The producer knows at once, by `push`'s return.
+bounds it is that a queue that drops is full: the items kept before a drop and not yet taken are
+the `Capacity` it then held, the item before the drop the last of them. A consumer that gathers
+SysEx reads `dropped` at each item while that item is the front, before its `pop`, as a handler
+of `play` is given it, and compares the count with its reading at the item before, its first
+reading with 0, the count of a queue at rest. Where the count differs it holds in doubt the
+message it is gathering and each one that starts at that item or among the `Capacity` - 1 taken
+after it. Each condition binds: a count read after an item's `pop` puts one item more in doubt,
+the `Capacity` taken after it; a first reading compared with a count read later than rest, the
+drop already made, shows no difference; and the count is modulo 2^32, so 2^32 drops between two
+readings read as none. For a MIDI queue and its SysEx the Limit is CAT-MIDI-013's, with the same
+rule. The producer knows at once, by `push`'s return.
 
 ## The frame clock
 
@@ -118,10 +124,11 @@ buffer's stamps early by d ticks, relative to the frames, so a stamp can fall be
 it. And the stamps taken while the stall lasted were reckoned from the buffer before it: each runs
 ahead of the frames by as far into the stall as it was taken, up to d. Its item is then due that
 long after the audio resumes, and the latency more, and being a front until then it holds every
-later item behind it, each applied late when it goes. The clock has the remedy: the audio side
-counts the frames it missed, `end(state, missed)`, before its next `begin`. The frames then keep
-step with the counter, and an item stamped during the stall is applied in the first call after it:
-at its frame or, where that has passed, at frame 0, counted late.
+later item behind it, each whose frame has passed by then applied late when it goes. The clock
+has the remedy: the audio side counts the frames it missed, `end(state, missed)`, before its next
+`begin`. The frames then keep step with the counter, and an item stamped during the stall is
+applied at its frame, the latency after its stamp, or, where the frames counted have passed that
+frame, where the call that resumes stands, frame 0 before any piece, and counted late.
 
 ## Playing a chain from queues
 
@@ -162,11 +169,14 @@ what is late.
 
 No call being longer than the latency, an item stamped during one buffer is due after it: in the
 next, at the same offset, where every call is the latency's length. An item can still be late,
-for three reasons that are not a call's length (CAT-PLAY-009): its stamp is below the one before
-it in its queue, as a call that began late gives; its producer was held between the reading and
-the push, past its frame; or its reading was taken just before a buffer began and it was pushed
-after that buffer's call had looked at its queues. Such an item is applied at frame 0 of the next
-call, or where the call stands, and counted late.
+for one of four reasons, none of them a call's length (CAT-PLAY-009): its producer was held
+between its reading and its push, past its frame; its reading was taken just before a buffer
+began and it was pushed after that buffer's call looked at its queue; its stamp is below the one
+before it in its queue, as a call that began late gives; or the audio side counted frames it
+missed, `end(state, missed)` after a stall, past the item's frame, so that no call held that
+frame and the item is applied where the call that resumes stands. Such an item is applied where
+its call stands, frame 0 before any piece, and counted late. Pushed before the call its frame
+falls in looks at its queue, in stamp order, with no frames counted past it, an item is on time.
 
 The `what` a handler is given is the queue's own item, in its slot. It stands until the handler
 returns: `play` then takes the item, and the producer may write that slot again. A handler that
@@ -193,7 +203,9 @@ number of producers stamp, and `dropped` is read from either side.
   and natively (`tests/test_frame_clock.cpp`). The test counts the stamps made while the audio
   side ran beside them and, with two processors or more, fails unless they are a hundredth of the
   stamps it sets out to make. It shows the reading again and not the memory orders, which are
-  held by argument.
+  held by argument. On the bare-metal Cortex-M legs a timer interrupt is the audio side and the
+  main loop stamps, the emulator run so that it takes an interrupt after any instruction, between
+  the reader's two loads of a slot too (`tests/bare_metal/frame_clock_interrupt.cpp`).
 - **A reading less than 2^31 ticks after the latest buffer's start, or at most 2^31 before it**
   (AOU-021): 4.47 s at 480 MHz, 35.8 minutes for a 1 MHz timer. A reading further behind is taken
   as ahead, and one further ahead as behind. The counter is the caller's; the clock reads none.
@@ -204,8 +216,9 @@ number of producers stamp, and `dropped` is read from either side.
 - **A `pop` for each front, and no other** (CAT-QUEUE-007). A `pop` that no `front` gave an item
   for discards an item unread where one is held. On an empty queue it takes the count of items
   taken past the count kept, and the next item pushed is kept and never seen. Nothing checks it
-  at either check level: a check at the audit level would need a check code of its own, and none
-  is given it. `play` pops only the front it has just read.
+  at either check level. One compare at the audit level would catch the empty case, and not a
+  second `pop` for one front while another item is held; it is not made, the audit having left
+  the precondition stated. `play` pops only the front it has just read.
 - **A handler that leaves the queues alone** (AOU-023). `play` holds the front it read across a
   piece of the call: a handler that takes from a queue, pushes into one as its consumer, or calls
   `play` again on the same sources is a race with the helper no check can see. A handler sets a

@@ -1,8 +1,8 @@
 // Copyright 2026 Timothy Place
 //
 // A queue of an item whose default constructor is the user's, against one whose is trivial: its
-// state would not be plain storage, empty when all zero. The item is trivially copyable, so this
-// refusal's message prints and the copy's does not.
+// state would not be plain storage, empty when all zero. The item is trivially copyable, asserted
+// below, so its default constructor is the one condition it breaks.
 // @relation(CAT-QUEUE-005, scope=line)
 // Expect: catenae: a queue carries a trivially default constructible item
 

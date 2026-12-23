@@ -52,8 +52,10 @@ CATENAE_BEGIN_NAMESPACE
 /// queue drops its item and counts it, and nobody waits.
 template <typename T, std::size_t Capacity>
 class queue {
-    // Six refusals, each with a message of its own, which prints alone where its condition alone
-    // is broken: a capacity of zero is not also told that it is no power of two.
+    // Six refusals, each with a message of its own. Each assertion asks its own condition and no
+    // other, so one condition broken is one assertion failed. A capacity of zero passes the test of
+    // a power of two by itself, 0 & (0 - 1) being 0: the guard there only says so, and changes no
+    // message.
     static_assert(std::is_trivially_copyable<T>::value,
                   "catenae: a queue carries a trivially copyable item, so a push and a take copy plain storage");
     static_assert(std::is_trivially_default_constructible<T>::value,
@@ -115,7 +117,10 @@ class queue {
     }
 
     /// Either thread: the items dropped so far, modulo 2^32. Nothing clears it, so a rate is the
-    /// difference of two readings.
+    /// difference of two readings. A consumer that gathers messages of several items reads it at
+    /// each item while that item is the front, before its `pop`, its first reading compared with
+    /// 0: where the count differs, the message being gathered is in doubt, and each that starts
+    /// at that item or among the `Capacity` - 1 taken after it.
     std::uint32_t dropped(state& st) const noexcept {
         return detail::atomic_load_relaxed(st.dropped);
     }

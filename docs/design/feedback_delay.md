@@ -74,7 +74,7 @@ recommended.
 | E24 | The stage is `feedback_delay<S, Ch, Read, Loop, Chunk, Control>`, with `feedback_delay_spec`, `feedback_delay_design` and `feedback_delay_control`, beside `delay` and `delay_line`: an echo is a higher abstraction than the stage, which is the mechanism, and the tape-loop echo is the example built from it. Its default loop stage is `dc_blocker<S, Ch>`, a stage of the library, R fixed by E23. *The maintainer's own choice, over E12.* |
 | E25 | In fixed point the feedback's product is truncated toward zero, so every setting measured comes to rest, its floor up to 16.4 dB above a saved remainder's at a feedback of 0.99 (section 8.2.3). |
 | E26 | In fixed point the spec's feedback and mix are Q1.30 in an `int32_t`, `delay_line`'s weights' format (section 8.2.1). |
-| E27 | In fixed point the glide's speed is one `int64` whose fraction the design sets by its length, ending up to 0.7 % sooner than `double`'s (section 8.2.5). *The figure is of the glides and jumps it was measured at, 1 to 48,000 and 2^20 frames over 800 frames and more: a glide of 480,000 frames over one frame rests 2.8 % sooner (CAT-FEEDBACK-DELAY-037). E27's choice is not reopened by this; its figures are.* |
+| E27 | In fixed point the glide's speed is one `int64` whose fraction the design sets by its length, ending up to 0.7 % sooner than `double`'s (section 8.2.5). *Measured since at other glides and jumps, where the figure does not hold: section 8.2.5, CAT-FEEDBACK-DELAY-037.* |
 
 ## 2. Scope, sources, and what the work changes
 
@@ -876,15 +876,25 @@ time 4,096 to 12,765 x 2^-32 frames away, at 2^24 - 1 to 6,091,433. Now a speed 
 stay 0 short of the time is made one unit toward it, so the point crawls there, 2^-32 frames a
 frame, and the glide ends; the step changes nowhere else (CAT-FEEDBACK-DELAY-027;
 `catenae_tests_feedback_delay --gtest_filter='feedback_delay_fixed_step.*:feedback_delay_fixed_crawl.*:*AGlideFromWithinTheBandCrawlsToItsTime'`).
-A long glide ends in a crawl of its own accord, the mend apart: near its time the step's change of
-speed, a(2v + a e), rounds to 0 while v is still about 0.25 / a of its word, 0.6 to 1.2 x 2^-32
-frames a frame at a long G, and the point's step rounds that away from zero, to 1 or 2 x 2^-32
-frames a frame. So the table's figures are of its own glides and jumps: a glide of 480,000 frames
-over one frame, its last frames 2 x 2^-32 frames each, rests on frame 960,448 against `double`'s
-987,974, 2.8 % sooner and at most 7.36e-6 frames apart, and one of 2^24 frames from 4,800 to 9,600,
-its last frames 1 x 2^-32 frames each and its points read every 64 frames, on 47,526,976 against
-47,881,984, 0.74 % sooner and at most 1.07e-4 frames apart
+The mend apart, a long glide ends in a crawl in every format: the point's step is the speed
+rounded away from zero to 2^-32 frames, in `float` and `double` as here. What is fixed point's own
+is that the step's change of speed, a(2v + a e), rounds to 0 wherever 2v + a e is under 0.5 / a of
+the speed's word, 1.2 to 2.4 x 2^-32 frames a frame at a long G, and the speed then stands where it
+is. Nearing its time it stands above `double`'s and the glide rests sooner; leaving rest toward a
+time very near it stands below what `double`'s rises to, and the glide rests later. So the table's
+figures are of its own glides and jumps, and past them the frame of rest parts from `double`'s
+either way. A glide of 480,000 frames over one frame, its last frames 2 x 2^-32 frames each, rests
+on frame 960,448 against `double`'s 987,974, 2.786 % sooner and at most 7.36e-6 frames apart. One
+of 2^24 frames from 4,800 to 9,600, its last frames 1 x 2^-32 frames each and its points read every
+64 frames, rests on 47,526,976 against 47,881,984, 0.741 % sooner and at most 1.07e-4 frames apart;
+one of 2^24 - 1 frames, a sigma lower and its last frames 2 x 2^-32 frames each, on 46,907,648,
+2.035 % sooner and 2.28e-4 frames apart. And a glide of 48,000 frames over 28,772 x 2^-32 frames
+moves 1 x 2^-32 frames a frame throughout and rests on frame 24,679 against `double`'s 16,170,
+52.6 % later. They are measured glides, and no bound
 (CAT-FEEDBACK-DELAY-037, `--gtest_filter='feedback_delay_fixed_limits.ALongGlidePartsFromDoubles'`).
+A glide of the table's own range can also end the frame after `double`'s, 480 frames from 4,900 to
+5,000 on frame 1,562 against 1,561, which CAT-FEEDBACK-DELAY-035 now says
+(`--gtest_filter='feedback_delay_fixed_limits.AGlideFollowsDoublesWithinItsBound'`).
 
 #### 8.2.6 The mix
 

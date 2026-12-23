@@ -556,7 +556,9 @@ namespace {
     // difference held to int64; 2 v + a e and the new speed, formed in 128 bits, are inside int64
     // before anything holds them; the step's point is the point moved by the speed, rounded away
     // from zero and at most 2^31 frames less the last bit of its scale, and held to its word, and
-    // its speed the new speed held to 2^61.
+    // its speed the new speed held to 2^61, or one unit toward the time where the speed and the new
+    // speed are both 0 short of it, which no corner is: two points at rest 12,765 x 2^-32 frames
+    // from their time, at a glide of 48,000 frames, are stepped beside them.
     //
     // @relation(CAT-FEEDBACK-DELAY-036, scope=function)
     TEST(feedback_delay_fixed_step, ItsSumsStayInsideTheWordAtItsCorners) {
@@ -581,8 +583,14 @@ namespace {
                 }
             }
         }
+        const catenae::detail::glide_fixed_words banded = catenae::detail::glide_fixed(48000u);
+        const std::int64_t                       time   = std::int64_t{20000} << 32u;
+        for (const std::int64_t e : {std::int64_t{12765}, std::int64_t{-12765}}) {
+            wrong += corner_step_is_right(banded, time + e, time, 0) ? 0u : 1u;
+            ++steps;
+        }
         EXPECT_EQ(wrong, 0u);
-        EXPECT_EQ(steps, 82u * 7u * 4u * 7u);
+        EXPECT_EQ(steps, (82u * 7u * 4u * 7u) + 2u);
     }
 
     // --- The glide that would not end ---------------------------------------------------------
@@ -1374,13 +1382,14 @@ namespace {
                     static_cast<unsigned>(glide), static_cast<unsigned>(from), static_cast<unsigned>(to), within_f,
                     within_d, end_f, end_d, static_cast<double>(most));
         EXPECT_EQ(within_f, within_d);
-        EXPECT_LE(end_f, end_d);
+        EXPECT_LE(end_f, end_d + 1u);
         EXPECT_GE(static_cast<double>(end_f), 0.99 * static_cast<double>(end_d));
         EXPECT_LE(static_cast<double>(most), 2e-6);
     }
 
     // A limit: the glide in integers against double's, the frame each comes within 1 % the same, its
-    // end on double's frame or up to 1 % sooner, the read points within 2e-6 frames, no overshoot.
+    // end on double's frame, the frame after it or up to 1 % sooner, the read points within 2e-6
+    // frames, no overshoot. A glide of 480 frames from 4,900 to 5,000 ends the frame after double's.
     //
     // @relation(CAT-FEEDBACK-DELAY-035, scope=function)
     TEST(feedback_delay_fixed_limits, AGlideFollowsDoublesWithinItsBound) {
@@ -1388,12 +1397,14 @@ namespace {
         glide_follows_double<q15>(20u, 100u, 900u);
         glide_follows_double<q4_27>(480u, 3000u, 2000u);
         glide_follows_double<q31>(4800u, 4800u, 9600u);
+        glide_follows_double<q31>(480u, 4900u, 5000u);
     }
 
     /// What a long glide measured against double's: the frames each came within 1 % of its jump on,
     /// the frames each ended on, the largest distance between the two read points, in frames,
     /// whether the fixed one passed its time, and what the fixed point moved a frame, in 2^-32
-    /// frames, over the last call it was still gliding after.
+    /// frames, over the last call it was still gliding after, or 0 where that call's frames did not
+    /// each move it the same.
     struct against_double {
         std::size_t  within_fixed, within_double, end_fixed, end_double;
         double       apart;
@@ -1401,10 +1412,12 @@ namespace {
         std::int64_t crawl;
     };
 
-    /// What a point moved a frame, in 2^-32 frames, over a call of `call` frames, either way.
+    /// What a point moved a frame, in 2^-32 frames, over a call of `call` frames, either way: the
+    /// whole number of units where the call's move is that many a frame exactly, else 0.
     std::int64_t units_a_frame(std::int64_t before, std::int64_t after, std::size_t call) {
-        const std::int64_t moved = after - before;
-        return (moved < 0 ? -moved : moved) / static_cast<std::int64_t>(call);
+        const std::int64_t moved = after < before ? before - after : after - before;
+        const auto         each  = static_cast<std::int64_t>(call);
+        return moved % each == 0 ? moved / each : 0;
     }
 
     /// The frame `n` where it is the first on which a point `p` is within 1 % of `jump` of `to`, else `first`.
@@ -1412,17 +1425,27 @@ namespace {
         return first == 0 && std::fabs(p - to) <= 0.01L * std::fabs(jump) ? n : first;
     }
 
-    /// The q31 glide against double's at the same G and jump, the points read after every `call` frames.
+    /// How much sooner the fixed glide ended than double's, as a fraction of double's frames: below
+    /// 0 where it ended later.
+    double sooner(const against_double& a) {
+        return (static_cast<double>(a.end_double) - static_cast<double>(a.end_fixed))
+               / static_cast<double>(a.end_double);
+    }
+
+    /// The q31 glide against double's at the same G, from `from` frames to `to` frames and `units` x
+    /// 2^-32 frames more, the points read after every `call` frames.
     against_double long_glide_against_double(std::uint32_t glide, std::uint32_t from, std::uint32_t to,
-                                             std::size_t call) {
-        using fixed_stage  = feedback_delay<q31, 1>;
-        using double_stage = feedback_delay<double, 1>;
+                                             std::uint32_t units, std::size_t call) {
+        using fixed_stage         = feedback_delay<q31, 1>;
+        using double_stage        = feedback_delay<double, 1>;
+        const double         part = std::ldexp(static_cast<double>(units), -32);
         runner<fixed_stage>  rf(made<fixed_stage>(spec<q31>(from, 0.0, 10000, glide, 0.0, 0.0, 0)));
         runner<double_stage> rd(made<double_stage>(feedback_delay_spec<double>{from, 0.0, 10000, glide, 0.0, 0.0, 0}));
-        rf.stage.set_design(design_of<fixed_stage>(spec<q31>(to, 0.0, 10000, glide, 0.0, 0.0, 0)));
+        rf.stage.set_design(design_of<fixed_stage>(spec<q31>(to, part, 10000, glide, 0.0, 0.0, 0)));
         rd.stage.set_design(
-            *double_stage::design_type::from_spec(feedback_delay_spec<double>{to, 0.0, 10000, glide, 0.0, 0.0, 0}));
-        const long double         jump = static_cast<long double>(to) - from;
+            *double_stage::design_type::from_spec(feedback_delay_spec<double>{to, part, 10000, glide, 0.0, 0.0, 0}));
+        const long double         goal = static_cast<long double>(to) + static_cast<long double>(part);
+        const long double         jump = goal - from;
         against_double            out{0, 0, 0, 0, 0.0, false, 0};
         long double               most = 0.0L;
         std::vector<std::int32_t> x(call, 0), y(call);
@@ -1435,32 +1458,34 @@ namespace {
             out.crawl            = rf.st->gliding != 0u ? units_a_frame(before, rf.st->position, call) : out.crawl;
             const long double pf = rf.position(), pd = rd.position();
             most              = std::max(most, std::fabs(pf - pd));
-            out.within_fixed  = first_within(out.within_fixed, n, pf, to, jump);
-            out.within_double = first_within(out.within_double, n, pd, to, jump);
+            out.within_fixed  = first_within(out.within_fixed, n, pf, goal, jump);
+            out.within_double = first_within(out.within_double, n, pd, goal, jump);
             out.end_fixed     = out.end_fixed == 0 && rf.st->gliding == 0u ? n : out.end_fixed;
             out.end_double    = out.end_double == 0 && rd.st->gliding == 0u ? n : out.end_double;
-            out.overshot      = out.overshot || (jump > 0 ? pf > to : pf < to);
+            out.overshot      = out.overshot || (jump > 0 ? pf > goal : pf < goal);
         }
         out.apart = static_cast<double>(most);
         std::printf(
-            "[ measured ] glide %u, %u to %u: 1 %% on %lu and %lu, ends on %lu and %lu, %.3f %% sooner, apart by"
-            " %.3g frames, its last frames %d x 2^-32 frames a frame\n",
+            "[ measured ] glide %u, %u to %u and %u units: 1 %% on %lu and %lu, ends on %lu and %lu, %.3f %% sooner,"
+            " apart by %.3g frames, its last frames %d x 2^-32 frames a frame\n",
             static_cast<unsigned>(glide), static_cast<unsigned>(from), static_cast<unsigned>(to),
-            printed(out.within_fixed), printed(out.within_double), printed(out.end_fixed), printed(out.end_double),
-            100.0 * (static_cast<double>(out.end_double) - static_cast<double>(out.end_fixed))
-                / static_cast<double>(out.end_double),
-            out.apart, static_cast<int>(out.crawl));
+            static_cast<unsigned>(units), printed(out.within_fixed), printed(out.within_double), printed(out.end_fixed),
+            printed(out.end_double), 100.0 * sooner(out), out.apart, static_cast<int>(out.crawl));
         return out;
     }
 
-    // A limit: past the glides and jumps the bound above was measured at, a fixed glide parts from
-    // double's. Near its time the step's change of speed rounds to 0 while the speed is still about
-    // 2^-32 frames a frame, and the point's step rounds that away from zero, so where double's glide
-    // decays the fixed one's end is a crawl at a steady speed. A glide of 480,000 frames over one
-    // frame, crawling 2 x 2^-32 frames a frame, rests 2.8 % sooner; one of 2^24 frames over 4,800,
-    // its points read every 64 frames, crawls 1 x 2^-32 and stands up to 1.07e-4 frames from
-    // double's point. Under an emulator the first alone, one way: the second is 48 million frames in
-    // each format.
+    // A limit: past the glides and jumps the bound above was measured at, a fixed glide rests on
+    // another frame than double's, sooner or later. In every format the point's step is the speed
+    // rounded away from zero to 2^-32 frames, so a long glide ends in a crawl of whole units a
+    // frame, double's too; in fixed point the step's change of speed rounds to 0 wherever twice the
+    // speed and the pull are under 0.5 / a of the speed's word, and the speed stands where it is.
+    // Nearing its time it stands above double's: a glide of 480,000 frames over one frame keeps 2 x
+    // 2^-32 frames a frame and rests 2.8 % sooner; one of 2^24 frames over 4,800, its points read
+    // every 64 frames, keeps 1 and rests 0.7 % sooner, and one of 2^24 - 1, a sigma lower, keeps 2
+    // and rests 2.0 % sooner, 2.3e-4 frames from double's point. Leaving rest toward a time very
+    // near it stands below what double's rises to: a glide of 48,000 frames over 28,772 x 2^-32
+    // frames moves 1 x 2^-32 frames a frame throughout and rests 53 % later. Under an emulator the
+    // first, one way, and the last: the others are 47 million frames in each format.
     //
     // @relation(CAT-FEEDBACK-DELAY-037, scope=function)
     TEST(feedback_delay_fixed_limits, ALongGlidePartsFromDoubles) {
@@ -1470,28 +1495,45 @@ namespace {
         const std::vector<std::pair<std::uint32_t, std::uint32_t>> jumps = {{1000u, 1001u}, {1001u, 1000u}};
 #endif
         for (const auto& jump : jumps) {
-            const against_double a = long_glide_against_double(480000u, jump.first, jump.second, 1);
+            const against_double a = long_glide_against_double(480000u, jump.first, jump.second, 0u, 1);
             ASSERT_NE(a.end_fixed, 0u);
             ASSERT_NE(a.end_double, 0u);
             EXPECT_EQ(a.end_fixed, 960448u);
-            EXPECT_LE(static_cast<double>(a.end_fixed), 0.973 * static_cast<double>(a.end_double));
-            EXPECT_GE(static_cast<double>(a.end_fixed), 0.972 * static_cast<double>(a.end_double));
+            EXPECT_GE(sooner(a), 0.027);
+            EXPECT_LE(sooner(a), 0.028);
             EXPECT_LE(a.within_fixed, a.within_double);
             EXPECT_LE(a.within_double - a.within_fixed, 1u);
             EXPECT_LE(a.apart, 7.5e-6);
             EXPECT_FALSE(a.overshot);
             EXPECT_EQ(a.crawl, 2);
         }
+        const against_double near = long_glide_against_double(48000u, 1000u, 1000u, 28772u, 1);
+        ASSERT_NE(near.end_fixed, 0u);
+        ASSERT_NE(near.end_double, 0u);
+        EXPECT_EQ(near.end_fixed, 24679u);
+        EXPECT_LE(sooner(near), -0.52);
+        EXPECT_GE(sooner(near), -0.53);
+        EXPECT_FALSE(near.overshot);
+        EXPECT_EQ(near.crawl, 1);
 #if !defined(CATENAE_TEST_EMULATED)
-        const against_double b = long_glide_against_double(1u << 24u, 4800u, 9600u, 64);
+        const against_double b = long_glide_against_double(1u << 24u, 4800u, 9600u, 0u, 64);
         ASSERT_NE(b.end_fixed, 0u);
         ASSERT_NE(b.end_double, 0u);
-        EXPECT_LE(static_cast<double>(b.end_fixed), 0.993 * static_cast<double>(b.end_double));
-        EXPECT_GE(static_cast<double>(b.end_fixed), 0.992 * static_cast<double>(b.end_double));
+        EXPECT_GE(sooner(b), 0.007);
+        EXPECT_LE(sooner(b), 0.008);
         EXPECT_GT(b.apart, 1e-4);
         EXPECT_LE(b.apart, 1.1e-4);
         EXPECT_FALSE(b.overshot);
         EXPECT_EQ(b.crawl, 1);
+        const against_double c = long_glide_against_double((1u << 24u) - 1u, 4800u, 9600u, 0u, 64);
+        ASSERT_NE(c.end_fixed, 0u);
+        ASSERT_NE(c.end_double, 0u);
+        EXPECT_GE(sooner(c), 0.020);
+        EXPECT_LE(sooner(c), 0.021);
+        EXPECT_GT(c.apart, 2.2e-4);
+        EXPECT_LE(c.apart, 2.3e-4);
+        EXPECT_FALSE(c.overshot);
+        EXPECT_EQ(c.crawl, 2);
 #endif
     }
 

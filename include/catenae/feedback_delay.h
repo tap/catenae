@@ -44,7 +44,7 @@
 /// point crawls there and its glide ends; the ramps step by quotient and remainder; a time control
 /// is Q23.8. Its floor against `double` is the repeats' rounding times the loop's noise gain; a
 /// glide of 1 to 4,800 frames over 100 to 4,800 comes within 1 % on `double`'s frame and stays within
-/// 2e-6 frames of it, and a longer one rests sooner, by 2.8 % at 480,000 frames over one frame.
+/// 2e-6 frames of it, and a longer one, or one over far less than a frame, rests on another frame.
 ///
 /// | Contract   |                                                                                       |
 /// |------------|---------------------------------------------------------------------------------------|

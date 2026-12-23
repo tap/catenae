@@ -6,7 +6,8 @@
 
 namespace {
     // ANCHOR: catalogue
-    constexpr auto gain     = grin::leaf("gain", "f", grin::operation::parameter, true, true, true);
+    constexpr auto editable = grin::access::read | grin::access::write | grin::access::observe;
+    constexpr auto gain     = grin::leaf("gain", "f", grin::operation::parameter, editable);
     constexpr auto channels = grin::indexed<3>("channel", 9, gain);
 
     constexpr grin::declared<channels>  mixer{};
@@ -23,13 +24,16 @@ namespace {
 
 
 int main() {
-    constexpr grin::byte one[] = "/channel/10/gain";
     constexpr grin::byte all[] = "/channel/*/gain";
     grin::byte           wire[32]{};
     grin::message        message{};
-    if (!make_message(one, {wire, sizeof wire}, message)) {
+    // ANCHOR: local
+    using middle = grin::writer_for<channels, 1>;
+    grin::bytes packet{};
+    if (!middle::write({wire, sizeof wire}, packet, 0.5F) || !grin::decode(packet, message)) {
         return 1;
     }
+    // ANCHOR_END: local
 
     // ANCHOR: literal
     std::size_t   slot{};

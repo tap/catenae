@@ -33,7 +33,13 @@ on this run. A pattern still visits the catalogue. In a separate
 took 73.2 µs and one matching all 512 took 74.5 µs. A small result set
 can still entail a full scan.
 
-Reproduce both experiments from `grin/` with GCC, GNU binutils and
+What if the sender needs only one channel? A [separate experiment](../../../audits/probes/writer_size.sh)
+linked just the writer for channel 1. With 1, 16 and 128 declared gains,
+both the explicit path and the derived writer used 1,191 bytes of code and
+143 bytes of read-only data on this host. The receiver still needs its
+catalogue for lookup. Run `sh audits/probes/writer_size.sh` from `grin/`.
+
+Reproduce the lookup experiments from `grin/` with GCC, GNU binutils and
 Python 3.11 or newer.
 
 ```sh
@@ -54,17 +60,33 @@ objects live for the duration of the program.
 
 <!-- source: tutorial/routing.cpp#catalogue -->
 ```cpp
-constexpr auto gain     = grin::leaf("gain", "f", grin::operation::parameter, true, true, true);
+constexpr auto editable = grin::access::read | grin::access::write | grin::access::observe;
+constexpr auto gain     = grin::leaf("gain", "f", grin::operation::parameter, editable);
 constexpr auto channels = grin::indexed<3>("channel", 9, gain);
 
 constexpr grin::declared<channels>  mixer{};
 constexpr grin::lookup<mixer.count> index_by_path{mixer.nodes.data()};
 ```
 
+The numbers 9, 10 and 11 label channels on the panel. The slots in
+the table are 0, 1 and 2. A local writer for slot 1 therefore sends
+`/channel/10/gain`. It checks the whole declaration and refuses a leaf
+without write access. Try changing the argument to an integer. A tag of
+`f` requires a `float`.
+
+<!-- source: tutorial/routing.cpp#local -->
+```cpp
+using middle = grin::writer_for<channels, 1>;
+grin::bytes packet{};
+if (!middle::write({wire, sizeof wire}, packet, 0.5F) || !grin::decode(packet, message)) {
+    return 1;
+}
+```
+
 Alphabetically, 10 precedes 9. The index sorts references and preserves
 the original array. Both lookups below return slot 1 for channel 10.
-The [program](../../../tutorial/routing.cpp) decodes the incoming packet
-before either lookup.
+The [program](../../../tutorial/routing.cpp) decodes the packet before
+either lookup.
 
 <!-- source: tutorial/routing.cpp#literal -->
 ```cpp
@@ -80,7 +102,8 @@ if (index_by_path.find(message, hit) != grin::resolution::ok || hit.used != 1 ||
 }
 ```
 
-Now decode the wildcard packet into `message`. Reserve just two result
+A wildcard describes a set of destinations at runtime. Use `encode` to
+send the pattern, then decode it into `message`. Reserve just two result
 slots and check that both sentinel values survive rejection. Then offer
 all three slots.
 

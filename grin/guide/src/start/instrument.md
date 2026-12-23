@@ -19,41 +19,45 @@ Rejected -6 as a linear gain. Revision unchanged.
 ## Declare the instrument
 
 Open [voice.h](../../../tutorial/voice.h). A leaf names one method.
-A group supplies a common path component. The last three arguments to
-each leaf allow reading, writing and observing. `declared` checks the
-whole tree at compile time, including duplicate addresses.
+A group supplies a common path component. Combine capabilities with
+`|`. A client can read either control, write it and observe changes.
+A meter could advertise just `read | observe`. The owner still decides
+which clients may use those capabilities. `declared` checks the whole
+tree at compile time, including duplicate addresses.
 
 <!-- source: tutorial/voice.h#catalogue -->
 ```cpp
-inline constexpr auto voice =
-    grin::group("synth", grin::leaf("gain", "f", grin::operation::parameter, true, true, true),
-                grin::leaf("pitch", "f", grin::operation::parameter, true, true, true));
+inline constexpr auto editable = grin::access::read | grin::access::write | grin::access::observe;
+inline constexpr auto voice    = grin::group("synth", grin::leaf("gain", "f", grin::operation::parameter, editable),
+                                             grin::leaf("pitch", "f", grin::operation::parameter, editable));
 inline constexpr grin::declared<voice> published{};
 ```
 
 Both controls accept a float. The next table gives those floats meaning.
 Each row names a path, unit, minimum, maximum, initial value, range
-policy and permission to write. The example checks both rows with
-`grin::valid` before accepting an edit.
+policy and permission to write. We take the path and writable flag
+from the same leaf. The example checks both rows with `grin::valid`
+before accepting an edit.
 
 <!-- source: tutorial/voice.h#parameters -->
 ```cpp
-inline constexpr std::array controls{
-    grin::parameter{published.nodes[0].path, grin::unit::linear, 0.F, 1.F, 1.F, grin::range_policy::reject, true},
-    grin::parameter{published.nodes[1].path, grin::unit::hertz, 20.F, 20000.F, 440.F, grin::range_policy::reject,
-                    true}};
+inline constexpr std::array controls{grin::parameter{published.nodes[0].path, grin::unit::linear, 0.F, 1.F, 1.F,
+                                                     grin::range_policy::reject, voice.entries[0].writable},
+                                     grin::parameter{published.nodes[1].path, grin::unit::hertz, 20.F, 20000.F,
+                                                     440.F, grin::range_policy::reject, voice.entries[1].writable}};
 ```
 
 ## Move one control
 
-In [instrument.cpp](../../../tutorial/instrument.cpp), `fader` is a
-`grin::method` for `/synth/gain` with one native `float`. It puts the
-same bits on the wire as lesson 1. You can now write `0.5F` directly.
+In [instrument.cpp](../../../tutorial/instrument.cpp), `writer_for` takes
+the voice and the zero-based slot of its gain. Slot 0 supplies the path
+`/synth/gain` and the tag `f`. The writer checks the argument type at
+compile time. Giving it the native float `0.5F` produces the same 20 bytes
+as lesson 1.
 
 <!-- source: tutorial/instrument.cpp#apply -->
 ```cpp
-constexpr grin::byte gain_address[] = "/synth/gain";
-using fader                         = grin::method<gain_address, float>;
+using fader = grin::writer_for<synth::voice, 0>;
 
 grin::control_result apply(float value, grin::parameter_state& state) {
     grin::byte    buffer[fader::size]{};
@@ -99,6 +103,9 @@ is outside the declared interval, so the instrument keeps the earlier
 value and revision. A real knob marked −6 dB needs an explicit
 [conversion](../guide/units.md).
 
-**Try it.** Rename the pitch leaf to `gain`. Rebuild and look for
-`GRIN invalid space`. Restore `pitch` and rebuild. Next, [ask the
-instrument where its fader is](conversation.md).
+**Try it.** Remove `grin::access::write` from `editable` and rebuild.
+The writer reports `GRIN writer needs a writable leaf`. Restore it and
+rename the pitch leaf to `gain`. This time the declaration itself fails
+with `GRIN invalid space`. Restore `pitch` and rebuild.
+
+Next, [ask the instrument where its fader is](conversation.md).

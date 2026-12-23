@@ -34,14 +34,20 @@ changes. There is no reason to repeat this scan for every audio block.
 
 ## How GRIN checks a binding
 
-The [program](../../../tutorial/units.cpp) borrows the gain path and gives
-the mixer a range from −96 to 0 dB. It also tries a control with no unit.
+The [program](../../../tutorial/units.cpp) gives the mixer its own path
+and a range from −96 to 0 dB. The controller needs that independent
+declaration to detect a mismatch. Deriving a local writer from the synth
+is convenient for its presets. Using the synth's own contract as the
+controller's expectation would make the test meaningless.
+
+The second comparison changes only the unit to unspecified.
 
 <!-- source: tutorial/units.cpp#compare -->
 ```cpp
-const auto&           synth_gain = synth::controls[0];
+const auto&           synth_gain   = synth::controls[0];
+constexpr grin::byte  panel_path[] = "/synth/gain";
 const grin::parameter panel{
-    synth_gain.path, grin::unit::decibels, -96.F, 0.F, 0.F, grin::range_policy::reject, true};
+    {panel_path, sizeof panel_path - 1}, grin::unit::decibels, -96.F, 0.F, 0.F, grin::range_policy::reject, true};
 auto unknown  = synth_gain;
 unknown.units = grin::unit::unspecified;
 if (grin::compare(synth_gain, panel) != grin::compatibility::incompatible

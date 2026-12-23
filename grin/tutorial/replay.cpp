@@ -1,8 +1,7 @@
 // Copyright 2026 Timothy Place
 #include <cstdio>
 
-#include "grin/remote.h"
-#include "voice.h"
+#include "link.h"
 
 namespace {
     // A trusted link in memory. Both clocks count the same ticks here.
@@ -44,11 +43,10 @@ int main() {
     // ANCHOR: send
     instrument      synth_host;
     grin::remote<1> client{synth_link};
-    const auto&     gain = synth::controls[0];
     grin::byte      saved[40]{};
     grin::bytes     write{};
     grin::ticket    edit{};
-    if (client.submit(grin::intent::set, gain, 0.5F, 1, 10, {saved, sizeof saved}, write, edit) != grin::outcome::ok) {
+    if (client.submit(grin::set(0.5F), panel::gain, 1, 10, {saved, sizeof saved}, write, edit) != grin::outcome::ok) {
         return 1;
     }
     // ANCHOR_END: send
@@ -62,15 +60,17 @@ int main() {
         return 2;
     }
 
+    // ANCHOR: ask
     grin::byte   buffer[32]{};
     grin::bytes  read{};
     grin::ticket query{};
     const auto   ask = [&](grin::time_tag now) {
-        return client.submit(grin::intent::get, gain, 0.F, now, 10, {buffer, sizeof buffer}, read, query);
+        return client.submit(grin::get(), panel::gain, now, 10, {buffer, sizeof buffer}, read, query);
     };
     if (ask(2) != grin::outcome::busy) {
         return 3;
     }
+    // ANCHOR_END: ask
 
     // ANCHOR: retry
     if (synth_host.deliver(write, 3, 9, inbox, replay) != grin::outcome::ok || !grin::equal(lost, replay)

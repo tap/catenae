@@ -28,9 +28,11 @@ synth's published catalogue in memory. Finding a device on a network
 is a separate step. The optional [hosted adapters](../../../hosted/README.md)
 show DNS-SD and OSCQuery.
 
-The controller describes its own fader independently. It expects a
-writable linear parameter at `/synth/gain` with a range of 0 to 1,
-a default of 1 and a policy that rejects values outside the range.
+Use [the panel's own declaration](conversation.md) as the test.
+`can_bind(panel::gain)` looks for a writable linear parameter at
+`/synth/gain` with a range of 0 to 1, a default of 1 and a policy that
+rejects values outside the range. A watch also needs read and observe
+access.
 
 <!-- source: tutorial/looking_glass.cpp#discover -->
 ```cpp
@@ -40,28 +42,31 @@ const auto& offered = synth::controls[i];
 if (method.role == grin::operation::parameter && grin::equal(method.path, wanted.path)
     && grin::equal(method.signature, {tag, 1}) && access.readable && access.observable && access.writable
     && offered.writable && grin::compare(wanted, offered) == grin::compatibility::compatible) {
-    return &offered;
+    return true;
 }
 ```
 
 The three tables come from [the same voice](../../../tutorial/voice.h).
 At each index we inspect the method, its access flags and its meaning.
-The test changes just the expected unit to decibels. The path and float
-type still match, but the second binding fails. An unspecified unit would
-also keep the fader disconnected until someone supplied a policy.
+The example changes the expected unit to decibels and tries again.
+The path and float type still match, but the binding fails. A third
+check with an unspecified unit also leaves the fader disconnected.
+Copying the synth's declaration into the panel would hide both problems.
 
 ## Keep the fader current
 
-A single read can get out of date before you start listening. Instead,
-ask for a watch. The host registers it and captures the initial state
-in one serialized operation. Save the ticket that comes with that snapshot.
+A single read can get out of date before you start listening.
+`grin::watch()` asks for the initial value and future changes in one
+request. Like `grin::get()`, it carries only the ID and path on the wire.
+The host registers the watch and captures the initial state in one
+serialized operation. Save the ticket that comes with the snapshot.
 
 <!-- source: tutorial/looking_glass.cpp#watch -->
 ```cpp
 synth::cable      wire;
 grin::observation first{}, accepted{}, change{};
-if (!wire.exchange(grin::intent::watch, *gain, 0.F, 1, first)
-    || !wire.exchange(grin::intent::set, *gain, 0.5F, 2, accepted)) {
+if (!wire.exchange(grin::watch(), panel::gain, 1, first)
+    || !wire.exchange(grin::set(0.5F), panel::gain, 2, accepted)) {
     return 2;
 }
 grin::bytes update{};

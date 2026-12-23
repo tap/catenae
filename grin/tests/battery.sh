@@ -38,3 +38,15 @@ for case_name in TOO_DEEP TOO_WIDE; do
 done
 if "$cxx" $flags -std=c++17 -DGRIN_NEGATIVE -c tests/space.cpp -o "$d/bad.o" 2>"$d/log"; then exit 1; fi
 grep -q 'GRIN invalid space' "$d/log"
+for case_name in READ_ONLY BAD_SLOT DYNAMIC_TAG WRONG_TYPE; do
+    case "$case_name" in
+        READ_ONLY) diagnostic="needs a writable leaf" ;;
+        BAD_SLOT) diagnostic="slot out of bounds" ;;
+        DYNAMIC_TAG) diagnostic="needs native fields" ;;
+        WRONG_TYPE) diagnostic="signature mismatch" ;;
+    esac
+    if "$cxx" $flags -std=c++17 -DGRIN_$case_name -c tests/space.cpp -o "$d/bad.o" 2>"$d/log"; then exit 1; fi
+    grep -q "GRIN writer $diagnostic" "$d/log"
+done
+if "$cxx" $flags -std=c++17 -DGRIN_EMPTY_SET -c tests/remote.cpp -o "$d/bad.o" 2>"$d/log"; then exit 1; fi
+grep -q 'grin::set' "$d/log"

@@ -4,8 +4,8 @@
 
 **All six findings have regression coverage.** Five required code changes.
 API-6 defines the cost of retaining an ended watch for duplicate detection.
-The [ergonomics review](ergonomics.md) compares alternative client code and
-records the costs of the fixes.
+The [ergonomics review](ergonomics.md) measures the three new C++ interfaces
+against the earlier calls and records the costs of the fixes.
 
 An independent AI reviewer exercised the C++17 public headers as a first-time
 client at `79bbee75`. The [original report and failures](https://github.com/tap/catenae/blob/605acf87c2135b78a45f26625c3f29e98861df13/grin/audits/public-api.md)
@@ -20,6 +20,9 @@ client code. Both are internal engineering reviews.
 | Pass a float or signed integer to `prepared::write` | Use `method` for a native value. Supply an unsigned 32-bit word to preserve raw bits. Rebuild clients taking the address of the writer. |
 | Publish a table by stripping off `.entries` | Pass the whole space to `registry::publish`. The pointer/count overload remains for independent nodes. |
 | Supply a pointer as a method's path | Supply a terminated constant byte array. The array extent determines the packet size. |
+| Pass three Booleans to `leaf` | Combine `grin::access::read`, `write` and `observe` with `\|`. The Boolean overload remains available. |
+| Pass a placeholder value for a read or subscription | Use `grin::get()` or `grin::watch()` with `submit` and `forward`. Only `grin::set(0.5F)` needs a value. The generic overloads remain available. |
+| Repeat an address from a local static space | Use `grin::writer_for<voice, 0>` for a writable control at slot 0. Keep a remote's expected contract independent. |
 
 The provisional C++ API has source changes. Wire formats, the C ABI, the
 two check levels and approved S4 budgets are unchanged.

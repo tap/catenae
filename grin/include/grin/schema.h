@@ -105,6 +105,26 @@ namespace grin {
                     std::apply([&](const auto&... v) noexcept { (fields<T>::emit(out, i, v), ...); }, value);
                 }
             };
+            // Shared encoding for explicit methods and writers bound to a local declaration.
+            template <class... Types>
+            struct native_message {
+                using layout = fields<std::tuple<Types...>>;
+                struct tag_list {
+                    std::array<byte, layout::count + 1> data{};
+                    constexpr tag_list() noexcept {
+                        std::size_t i = 0;
+                        layout::signature(data.data(), i);
+                    }
+                };
+                static constexpr auto tags = tag_list{}.data;
+                static_assert(detail::signature({tags.data(), layout::count}), "GRIN invalid signature depth");
+                static result write(storage dest, bytes path, bytes& out, const Types&... values) noexcept {
+                    std::array<argument, layout::count> data{};
+                    [[maybe_unused]] std::size_t        i = 0;
+                    (fields<Types>::emit(data.data(), i, values), ...);
+                    return encode(dest, path, data.data(), data.size(), out);
+                }
+            };
         } // namespace detail
         template <auto& Path, class... Types>
         struct method {
@@ -115,15 +135,8 @@ namespace grin {
                           "GRIN method path requires an array");
             static constexpr bytes path{Path, sizeof(Path) - 1U};
             static_assert(Path[sizeof(Path) - 1U] == 0 && detail::literal_text(path), "GRIN invalid path");
-            struct tag_list {
-                std::array<byte, layout::count + 1> data{};
-                constexpr tag_list() noexcept {
-                    std::size_t i = 0;
-                    layout::signature(data.data(), i);
-                }
-            };
-            static constexpr auto tags = tag_list{}.data;
-            static_assert(detail::signature({tags.data(), layout::count}), "GRIN invalid signature depth");
+            using tag_list                    = typename detail::native_message<Types...>::tag_list;
+            static constexpr auto        tags = detail::native_message<Types...>::tags;
             static constexpr std::size_t size =
                 field_extent<sizeof(Path)>::padded + field_extent<layout::count + 2U>::padded + layout::payload;
             static constexpr descriptor describe() noexcept {
@@ -132,10 +145,7 @@ namespace grin {
             template <class... Values>
             [[nodiscard]] static result write(storage dest, bytes& out, const Values&... values) noexcept {
                 static_assert(std::is_same_v<method, method<Path, Values...>>, "GRIN signature mismatch");
-                std::array<argument, layout::count> data{};
-                [[maybe_unused]] std::size_t        i = 0;
-                (detail::fields<Types>::emit(data.data(), i, values), ...);
-                return encode(dest, path, data.data(), data.size(), out);
+                return detail::native_message<Types...>::write(dest, path, out, values...);
             }
         };
         // Owned path spelling. Support stable by-value composition during constant evaluation.

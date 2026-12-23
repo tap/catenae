@@ -7,9 +7,10 @@
 
 int main() {
     // ANCHOR: compare
-    const auto&           synth_gain = synth::controls[0];
+    const auto&           synth_gain   = synth::controls[0];
+    constexpr grin::byte  panel_path[] = "/synth/gain";
     const grin::parameter panel{
-        synth_gain.path, grin::unit::decibels, -96.F, 0.F, 0.F, grin::range_policy::reject, true};
+        {panel_path, sizeof panel_path - 1}, grin::unit::decibels, -96.F, 0.F, 0.F, grin::range_policy::reject, true};
     auto unknown  = synth_gain;
     unknown.units = grin::unit::unspecified;
     if (grin::compare(synth_gain, panel) != grin::compatibility::incompatible

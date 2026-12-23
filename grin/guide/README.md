@@ -9,6 +9,11 @@
 The controller and instrument exchange packets in memory. The final
 lesson writes a WAV file. A C++17 compiler and CMake 3.25 are enough.
 
+For a local instrument, [declare the permissions and derive a writer](src/start/instrument.md).
+For a controller, [ask and set](src/start/conversation.md), then
+[check the binding and subscribe](src/start/looking_glass.md). The controller
+keeps its own idea of what the fader means.
+
 **[The Guide](src/guide/packet_cost.md)** explores seven design questions.
 Each chapter starts with a small problem, counts bytes or measures work,
 then follows a compiled solution. You can go straight to

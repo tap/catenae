@@ -5,8 +5,7 @@
 
 namespace {
     // ANCHOR: apply
-    constexpr grin::byte gain_address[] = "/synth/gain";
-    using fader                         = grin::method<gain_address, float>;
+    using fader = grin::writer_for<synth::voice, 0>;
 
     grin::control_result apply(float value, grin::parameter_state& state) {
         grin::byte    buffer[fader::size]{};

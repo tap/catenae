@@ -9,9 +9,9 @@ cxx=${CXX:-g++}
 "$cxx" -dumpmachine
 "$cxx" -dumpfullversion
 echo 'variant wire_bytes text_bytes data_bytes bss_bytes'
-for variant in current access path intent combined; do
+for variant in baseline access path intent combined; do
     case "$variant" in
-        current) flags="" ;;
+        baseline) flags="" ;;
         access) flags="-DTRIAL_ACCESS" ;;
         path) flags="-DTRIAL_PATH" ;;
         intent) flags="-DTRIAL_INTENT" ;;
@@ -21,7 +21,7 @@ for variant in current access path intent combined; do
         -Wall -Wextra -Wpedantic -Werror -ffunction-sections -fdata-sections -Wl,--gc-sections \
         $flags audits/probes/ergonomics.cpp src/*.cpp -o "$d/test"
     "$d/test" > "$d/$variant"
-    cmp "$d/current" "$d/$variant"
+    cmp "$d/baseline" "$d/$variant"
     printf '%s %s ' "$variant" "$(wc -c < "$d/$variant")"
     size "$d/test" | awk 'NR==2 {print $1,$2,$3}'
 done

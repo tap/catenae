@@ -9,6 +9,36 @@ namespace grin {
     inline namespace boundary {
 #endif
         enum class intent : byte { get, set, watch };
+
+        // A request owns only the operation. The caller supplies the control,
+        // deadline and output buffer at submission, including when forwarding.
+        class request {
+            intent m_kind;
+            float  m_input;
+            constexpr request(intent kind, float input) noexcept
+            : m_kind(kind)
+            , m_input(input) {}
+            friend constexpr request get() noexcept;
+            friend constexpr request watch() noexcept;
+            template <class T>
+            friend constexpr std::enable_if_t<std::is_same_v<T, float>, request> set(T) noexcept;
+            template <std::size_t>
+            friend class remote;
+            template <std::size_t>
+            friend class reply_map;
+        };
+        [[nodiscard]] constexpr request get() noexcept {
+            return {intent::get, 0.F};
+        }
+        [[nodiscard]] constexpr request watch() noexcept {
+            return {intent::watch, 0.F};
+        }
+        // Deduce the argument so a braced initializer cannot silently supply zero.
+        template <class T>
+        [[nodiscard]] constexpr std::enable_if_t<std::is_same_v<T, float>, request> set(T value) noexcept {
+            return {intent::set, value};
+        }
+
         struct binding {
             word           peer;
             word           session;
@@ -110,6 +140,11 @@ namespace grin {
             remote& operator=(const remote&) = delete;
             explicit constexpr remote(binding link) noexcept
             : m_link(link) {}
+            [[nodiscard]] outcome submit(request op, const parameter& spec, time_tag now, time_tag until, storage dest,
+                                         bytes& out, ticket& assigned) noexcept {
+                return submit(op.m_kind, spec, op.m_input, now, until, dest, out, assigned);
+            }
+            // Dynamic translators can still provide a runtime intent and input.
             [[nodiscard]] outcome submit(intent kind, const parameter& spec, float input, time_tag now, time_tag until,
                                          storage dest, bytes& out, ticket& assigned) noexcept {
                 if (kind > intent::watch || !m_link.accepts(m_link) || !valid(spec)) {
@@ -131,10 +166,10 @@ namespace grin {
                 if (!slot) {
                     return outcome::busy;
                 }
-                constexpr byte get[] = "/grin/get", set[] = "/grin/set", watch[] = "/grin/watch";
-                const auto     path     = kind == intent::watch ? detail::route(watch)
-                                          : kind == intent::set ? detail::route(set)
-                                                                : detail::route(get);
+                constexpr byte get_path[] = "/grin/get", set_path[] = "/grin/set", watch_path[] = "/grin/watch";
+                const auto     path     = kind == intent::watch ? detail::route(watch_path)
+                                          : kind == intent::set ? detail::route(set_path)
+                                                                : detail::route(get_path);
                 const word     id       = m_serial + 1;
                 const argument args[]   = {{'i', id, {}}, {'s', 0, spec.path}, detail::native(input)};
                 float          expected = input;
@@ -211,6 +246,12 @@ namespace grin {
             reply_map& operator=(const reply_map&) = delete;
             explicit constexpr reply_map(binding upstream) noexcept
             : m_upstream(upstream) {}
+            template <std::size_t Pending>
+            [[nodiscard]] outcome forward(remote<Pending>& client, ticket down, request op, const parameter& spec,
+                                          time_tag now, time_tag until, storage dest, bytes& out,
+                                          ticket& assigned) noexcept {
+                return forward(client, down, op.m_kind, spec, op.m_input, now, until, dest, out, assigned);
+            }
             template <std::size_t Pending>
             [[nodiscard]] outcome forward(remote<Pending>& client, ticket down, intent kind, const parameter& spec,
                                           float input, time_tag now, time_tag until, storage dest, bytes& out,

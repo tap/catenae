@@ -43,6 +43,10 @@ The example checks these packet lengths before printing. One exchange
 costs 88 OSC bytes. Losing the receipt and repeating both packets
 doubles that to 176 bytes sent, before transport framing.
 
+A read takes 32 bytes. The `,is` type string fits in four bytes and
+the request carries only the ID and path. That saves four bytes of
+type string and four bytes of payload compared with the write.
+
 The slots have different lifetimes. We count both ends in the same test
 ticks so you can see where they overlap.
 
@@ -63,19 +67,20 @@ API. The example has no automatic busy message on the wire.
 
 ## How GRIN recognizes a retry
 
-Call `submit` once. The ticket identifies the request, while `write`
-borrows the packet in `saved`. Keep those bytes unchanged until you
-have finished retrying and every transport loan has ended.
+Submit the edit once. `grin::set(0.5F)` describes the edit and
+[`panel::gain`](../start/conversation.md) supplies the controller's
+contract. The ticket identifies the request. The view `write` borrows
+the packet in `saved`. Keep those bytes unchanged until you have finished
+retrying and every transport loan has ended.
 
 <!-- source: tutorial/replay.cpp#send -->
 ```cpp
 instrument      synth_host;
 grin::remote<1> client{synth_link};
-const auto&     gain = synth::controls[0];
 grin::byte      saved[40]{};
 grin::bytes     write{};
 grin::ticket    edit{};
-if (client.submit(grin::intent::set, gain, 0.5F, 1, 10, {saved, sizeof saved}, write, edit) != grin::outcome::ok) {
+if (client.submit(grin::set(0.5F), panel::gain, 1, 10, {saved, sizeof saved}, write, edit) != grin::outcome::ok) {
     return 1;
 }
 ```
@@ -99,7 +104,23 @@ grin::outcome deliver(grin::bytes packet, grin::time_tag now, grin::time_tag unt
 ```
 
 The harness withholds the first receipt from the controller and keeps
-it for comparison. At tick 3, deliver exactly the same request again.
+it for comparison. At tick 2 the pending edit occupies the controller's
+only slot. The read fails locally and consumes no ID.
+
+<!-- source: tutorial/replay.cpp#ask -->
+```cpp
+grin::byte   buffer[32]{};
+grin::bytes  read{};
+grin::ticket query{};
+const auto   ask = [&](grin::time_tag now) {
+    return client.submit(grin::get(), panel::gain, now, 10, {buffer, sizeof buffer}, read, query);
+};
+if (ask(2) != grin::outcome::busy) {
+    return 3;
+}
+```
+
+At tick 3, deliver exactly the same write packet again.
 `confirm` decodes the new answer, passes it to `client.receive` and checks
 the ticket, revision and value. A change to the request's value under
 the same live ID would yield `conflict`.

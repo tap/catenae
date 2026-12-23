@@ -19,6 +19,9 @@ Come back to the chapters in any order.
 
 | Question | Start here |
 |---|---|
+| Can I write a preset without repeating each address? | [A local writer](start/instrument.md) |
+| How do I read a control before I move it? | [Ask, set and ask again](start/conversation.md) |
+| How does the panel follow the knob? | [Check the binding and watch](start/looking_glass.md) |
 | What fits on a small controller? | [A prepared message](guide/packet_cost.md) |
 | Can two faders safely share an address? | [Units and binding](guide/units.md) |
 | How much work can one wildcard request? | [Routing](guide/routing.md) |

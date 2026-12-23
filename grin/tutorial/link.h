@@ -7,6 +7,14 @@
 #include "grin/remote.h"
 #include "voice.h"
 
+// ANCHOR: panel
+namespace panel {
+    inline constexpr grin::byte      gain_path[] = "/synth/gain";
+    inline constexpr grin::parameter gain{
+        {gain_path, sizeof gain_path - 1}, grin::unit::linear, 0.F, 1.F, 1.F, grin::range_policy::reject, true};
+} // namespace panel
+// ANCHOR_END: panel
+
 namespace synth {
     // A trusted, synchronous cable. Every delivery crosses a real OSC byte boundary.
     struct cable {
@@ -61,11 +69,11 @@ namespace synth {
         }
 
         // ANCHOR: exchange
-        bool exchange(grin::intent kind, const grin::parameter& control, float value, grin::time_tag now,
+        bool exchange(grin::request action, const grin::parameter& control, grin::time_tag now,
                       grin::observation& result) {
             grin::ticket sent{};
             grin::bytes  packet{}, reply{};
-            if (controller.submit(kind, control, value, now, expiry, {outgoing, sizeof outgoing}, packet, sent)
+            if (controller.submit(action, control, now, expiry, {outgoing, sizeof outgoing}, packet, sent)
                 != grin::outcome::ok) {
                 return false;
             }

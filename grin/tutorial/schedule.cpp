@@ -6,8 +6,7 @@
 #include "voice.h"
 
 namespace {
-    constexpr grin::byte gain_address[] = "/synth/gain";
-    using fader                         = grin::method<gain_address, float>;
+    using fader = grin::writer_for<synth::voice, 0>;
     // ANCHOR: window
     using timeline = grin::window<float, 1, 0>;
     // ANCHOR_END: window

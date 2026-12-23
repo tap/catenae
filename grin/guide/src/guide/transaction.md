@@ -50,9 +50,21 @@ slots, as the [routing example](routing.md) illustrates.
 
 ## How GRIN prepares the pair
 
-The two typed writers encode floats. The bundle copies both messages
-into the caller's buffer with one time tag. The sender's temporary
-arrays can go out of scope once the function returns.
+This preset belongs to the instrument. Both writers use the local
+declaration, so a path change in the voice reaches the preset too.
+Slot numbers follow declaration order. Swapping two float leaves can
+change the destination without changing the type. Keep the aliases
+beside the declaration or test the paths when reordering the voice.
+
+<!-- source: tutorial/transaction.cpp#writers -->
+```cpp
+using gain  = grin::writer_for<synth::voice, 0>;
+using pitch = grin::writer_for<synth::voice, 1>;
+```
+
+The bundle copies both messages into the caller's buffer with one time
+tag. The sender's temporary arrays can go out of scope once the function
+returns.
 
 <!-- source: tutorial/transaction.cpp#bundle -->
 ```cpp

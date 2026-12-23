@@ -86,22 +86,34 @@ namespace grin {
                 }
             }
         };
+        // Capabilities published by the owner. The caller still authorizes each peer.
+        enum class access : byte { read = 1, write = 2, observe = 4 };
+        constexpr access operator|(access a, access b) noexcept {
+            return static_cast<access>(static_cast<byte>(a) | static_cast<byte>(b));
+        }
         template <std::size_t A, std::size_t T>
-        constexpr space<1> leaf(const char (&part)[A], const char (&types)[T], operation role, bool read, bool write,
-                                bool notify) noexcept {
+        constexpr space<1> leaf(const char (&part)[A], const char (&types)[T], operation role, access flags) noexcept {
+            constexpr auto all = access::read | access::write | access::observe;
             static_assert(T <= 33, "GRIN too many tags");
-            // Reject a missing terminator before constructing a usable node. A
-            // caller can pass the entries alone to a dynamic registry.
-            if (types[T - 1] != 0) {
+            if (types[T - 1] != 0 || (flags | all) != all) {
                 return {{}, false};
             }
-            space<1> table{};
-            auto&    entry = table.entries[0];
-            entry          = {name{}.child(part), {}, T - 1, role, read, write, notify};
+            const auto has = [flags](access flag) { return (flags | flag) == flags; };
+            space<1>   table{};
+            auto&      entry = table.entries[0];
+            entry = {name{}.child(part), {}, T - 1, role, has(access::read), has(access::write), has(access::observe)};
             for (std::size_t i = 0; i < T - 1; ++i) {
                 entry.tags[i] = static_cast<byte>(types[i]);
             }
             return table;
+        }
+        // Retain existing source callers while keeping a single validation path.
+        template <std::size_t A, std::size_t T>
+        constexpr space<1> leaf(const char (&part)[A], const char (&types)[T], operation role, bool read, bool write,
+                                bool notify) noexcept {
+            return leaf(part, types, role,
+                        (read ? access::read : access{}) | (write ? access::write : access{})
+                            | (notify ? access::observe : access{}));
         }
         template <std::size_t... N>
         constexpr space<(0U + ... + N)> compose(const space<N>&... branches) noexcept {
@@ -141,6 +153,79 @@ namespace grin {
             std::array<descriptor, count> nodes{};
             constexpr declared() noexcept {
                 Declaration.describe(nodes);
+            }
+        };
+
+        // A static writer derives its address from one leaf. Native arguments must
+        // reproduce the declared signature, including OSC array brackets.
+        template <auto& Declaration, std::size_t Slot>
+        struct writer_for {
+            static_assert(Slot < declared<Declaration>::count, "GRIN writer slot out of bounds");
+
+          private:
+            static constexpr auto& entry = Declaration.entries[Slot];
+            static_assert(entry.writable, "GRIN writer needs a writable leaf");
+            // A pointer into the original table would retain all its unused siblings.
+            template <std::size_t N, std::size_t Capacity>
+            static constexpr auto copy(const std::array<byte, Capacity>& source) noexcept {
+                std::array<byte, N + 1> result{};
+                for (std::size_t i = 0; i < N; ++i) {
+                    result[i] = source[i];
+                }
+                return result;
+            }
+            static constexpr auto address   = copy<entry.address.used>(entry.address.data);
+            static constexpr auto signature = copy<entry.used>(entry.tags);
+            struct extent {
+                std::size_t bytes;
+                bool        supported;
+            };
+            static constexpr extent payload() noexcept {
+                std::size_t total = 0;
+                for (std::size_t i = 0; i < entry.used; ++i) {
+                    switch (entry.tags[i]) {
+                    case 'i':
+                    case 'f':
+                        total += 4;
+                        break;
+                    case 'T':
+                    case 'F':
+                    case '[':
+                    case ']':
+                        break;
+                    default:
+                        return {0, false};
+                    }
+                }
+                return {total, true};
+            }
+            static_assert(payload().supported, "GRIN writer needs native fields");
+            template <class Message>
+            static constexpr bool matches() noexcept {
+                if (Message::layout::count != entry.used) {
+                    return false;
+                }
+                for (std::size_t i = 0; i < entry.used; ++i) {
+                    const auto tag = entry.tags[i];
+                    if (Message::tags[i] != (tag == 'F' ? 'T' : tag)) {
+                        return false;
+                    }
+                }
+                return true;
+            }
+
+          public:
+            static constexpr bytes       path{address.data(), entry.address.used};
+            static constexpr std::size_t size =
+                field_extent<path.size + 1>::padded + field_extent<entry.used + 2>::padded + payload().bytes;
+            static constexpr descriptor describe() noexcept {
+                return {path, {signature.data(), entry.used}, entry.role};
+            }
+            template <class... Values>
+            [[nodiscard]] static result write(storage dest, bytes& out, const Values&... values) noexcept {
+                using packet = detail::native_message<Values...>;
+                static_assert(matches<packet>(), "GRIN writer signature mismatch");
+                return packet::write(dest, path, out, values...);
             }
         };
 

@@ -2,83 +2,104 @@
 
 # Using GRIN from a controller
 
-**Prefer named permissions and value-free reads. Keep the controller's
-contract independent of the device.** A local, statically declared
-instrument can derive a typed writer from its own table. The same shortcut
-on a remote could make a compatibility check compare the device to itself.
+**Name the permissions, supply a value only for a set and derive local
+writers from the instrument.** All three forms are available in the C++17
+headers. The packet codec remains independently usable. The
+[migration table](public-api.md) also covers the six earlier findings.
 
-The [six repairs](public-api.md) are part of GRIN. The three designs below
-are [compiled client experiments](probes/ergonomics.cpp). They introduce no
-new public vocabulary. They leave the packet codec independently usable.
+## What to write
 
-## What changed for a client
-
-| Task | Recommendation | Reason |
+| Task | Public call or type | Check |
 |---|---|---|
-| Forward a request | Use a single `forward` call on the map. | Capacity and ticket ownership must agree at the same instant. |
-| Write one native float | Use `method`. Use `prepared` for raw words. | A numeric cast destroys the original bits. The compiler now catches a mix-up. |
-| Publish a declarative interface | Pass the space itself. | The space knows whether all its groups were built successfully. |
-| Describe access | Prefer named access flags in the next interface revision. | With three adjacent Boolean arguments, swapping write and observe can silently change a capability. |
-| Read or watch a control | Prefer operations that require a value only for a set. Retain generic submission for translators. | A reader should never need to guess whether a dummy zero will mute the synth. |
-| Build a local writer from a declaration | Keep the derivation optional and local for now. | It removes a repeated path, but introduces a template index and additional diagnostics. |
-| Forward a watch | Keep the route for every snapshot and update. Retire it when the watch ends. | The current `reverse` call defaults to consuming the route. A named lifetime argument would make this easier to review. |
+| Publish a meter | `leaf("peak", "f", operation::observation, access::read \| access::observe)` | The meter cannot advertise a write. |
+| Read or subscribe | `client.submit(grin::get(), spec, now, until, dest, packet, sent)` or substitute `grin::watch()` | A read has no placeholder value. Both operations still require a deadline, buffer and ticket. |
+| Forward a set | `routes.forward(client, down, grin::set(0.5F), spec, now, until, dest, packet, sent)` | A float is required. On success the map records the actual upstream ticket. |
+| Send a local preset | `using gain = grin::writer_for<synth::voice, 0>;` | The declaration must be valid and slot 0 must accept writes. |
+| Bind to a different device | [Check the panel against the offer](../guide/src/start/looking_glass.md) | A controller that copies the device's contract into its own expectation would accept a change of units. |
 
-## Three trials
+### Permissions
 
-**Access.** Compare the last three arguments of
-`leaf("gain", "f", operation::parameter, true, true, true)` with
-`control("gain", access::read | access::write | access::observe)`.
-The trial checks that a read-and-observe meter has no write capability.
-A public version should check combinations for every role and preserve the
-dynamic declaration path. A declared capability still needs separate peer
-authorization at runtime.
+Combine `grin::access::read`, `grin::access::write` and
+`grin::access::observe` with `|`. A parameter needs a nonempty subset.
+An invocation requires write alone. An observation allows read, observe or
+both. [Space tests](../tests/space.cpp) check all 256 possible masks for
+each role. The Boolean overload delegates to the same implementation.
+Publish the whole space for dynamic registration. A peer still needs
+authorization from the application.
 
-**Intent.** The [conversation](../guide/src/start/conversation.md) submits a
-get with `0.F` in the value position. The trial expresses the three calls
-as `submit(get())`, `submit(set(0.5F))` and `submit(watch())`. This is a
-small adapter for one bound control. The public design should keep deadlines,
-destination storage and the returned ticket visible. Both submission and
-forwarding need the same intent rules. Avoid adding a second request engine.
+### Controller and bridge
 
-**One declaration.** The baseline spells the gain address a second time.
-The trial's `fader<voice, 0>` derives a terminated byte array for a method
-from a validated, writable float leaf. It shares the path and writable bit
-with the local parameter. The unit, range and policy remain explicit.
-A positional index still couples the writer to declaration order. Consider
-a named leaf handle if a second instrument needs this pattern. A remote
-should continue to specify its own expected contract and call `compare`.
+The [conversation](../guide/src/start/conversation.md) gives the panel
+its own parameter. A `grin::request` carries the operation to either
+`submit` or `forward`. Ordinary calls to `grin::set` must supply a float.
+The tests reject missing, braced, integer, Boolean and double inputs.
+Translators can keep passing an intent and a value. Both forms use the
+same remote and ticket allocator. [Remote tests](../tests/remote.cpp)
+compare direct and forwarded packets, tickets and failure behavior.
 
-This trial exposed a real portability problem. GCC 14.2 with address
-instrumentation could reject the redundant null check on a generated
-static array during constant evaluation. A pointer supplied as a path
-could also cause `sizeof` to measure the pointer. The typed method now
-requires an array reference and checks its contents and final NUL directly.
-The runtime check on borrowed paths is unchanged. See the
-[positive case](../tests/schema.cpp) and [compile-fail tests](../tests/battery.sh).
+Check the outcome before sending, keep the bytes for retries and validate
+the reply through the remote. A bridge must keep a watch route for the
+snapshot and every update. Pass `false` as the fourth argument of
+`reverse` and retire the route when the watch ends.
+
+### Local writer
+
+The [instrument](../guide/src/start/instrument.md) derives a writer for
+a zero-based slot of a static space. Reordering two writable floats can
+still change which control the slot selects. Keep the alias close to the
+declaration and test the intended destination. Units, range and admission
+remain separate from the type check.
+
+`writer_for` exposes `path`, `size`, `describe()` and `write`. It shares
+the encoder with `method` and checks the native fields against the leaf's
+tags. These include int32, float, Boolean, tuples, flat repetitions and
+bracketed arrays. An empty signature accepts no fields. Use the general
+codec for variable-length values. The [negative tests](../tests/battery.sh)
+cover invalid declarations, slot bounds, permission, unsupported tags and
+mismatched arguments. Use `method` with an explicit array path when no
+local space is needed. Use `prepared` for 32-bit raw words.
 
 ## Same workload, five builds
 
 Run `sh audits/probes/ergonomics.sh` from the GRIN directory on Linux.
-Each program emits a plain half-gain message, a get, a set and a watch
-for `/synth/gain`. The [script](probes/ergonomics.sh) compares the complete
-wire output with `cmp` and reports GNU `size`. With x86-64 GCC 14.2.0,
-C++17, boundary checks, `-Os`, section garbage collection and no LTO,
-all five builds produced these results.
+The [sender](probes/ergonomics.cpp) emits a plain half-gain message, a get,
+a set and a watch for `/synth/gain`. The [script](probes/ergonomics.sh)
+compares all output with `cmp` and reports GNU `size`. These measurements
+use x86-64 GCC 14.2.0, C++17, boundary checks, `-Os`, section garbage
+collection and no LTO. Each row uses the current public headers.
 
 | Variant | Wire bytes | Text | Data | BSS |
 |---|---:|---:|---:|---:|
-| Existing calls | 124 | 4,612 | 656 | 16 |
-| Named access | 124 | 4,612 | 656 | 16 |
-| Derived writer | 124 | 4,612 | 656 | 16 |
-| Intent helpers | 124 | 4,612 | 656 | 16 |
-| All three together | 124 | 4,612 | 656 | 16 |
+| Boolean permissions, explicit method and generic submission | 124 | 4,612 | 656 | 16 |
+| Named permissions only | 124 | 4,612 | 656 | 16 |
+| Derived writer only | 124 | 4,612 | 656 | 16 |
+| Request helpers only | 124 | 4,616 | 656 | 16 |
+| All three together | 124 | 4,616 | 656 | 16 |
 
-The counts include hosted startup and output. Equal sizes for this sender
-do not establish equal compilation time, diagnostic quality, device cost
-or readability. The baseline and combined trials also agreed byte for byte
-under GCC C++17, 20 and 23 at both check levels, including C++17 ASan/UBSan.
+The request helpers added four linked text bytes in this program, including
+hosted startup and output. All five generated identical packets. Baseline
+and combined output also agreed under GCC C++17, 20 and 23 at both check
+levels, with ASan and UBSan on the C++17 runs.
 
-## What the corrections cost
+## Does one writer pull in the whole mixer?
+
+It did in a first implementation. Pointing at a leaf in the original table
+kept 15,503 bytes of read-only data in the 128-channel case. The current
+writer stores just the selected path and signature as constants.
+
+Run `sh audits/probes/writer_size.sh`. The [link probe](probes/writer_size.cpp)
+writes a runtime float to `/channel/1/gain` without otherwise using the
+catalogue. At 1, 16 and 128 entries, both the derived writer and an explicit
+method linked to 1,191 bytes of `.text` and 143 bytes of `.rodata` each.
+These GNU ELF section counts exclude startup, unused sections and external
+helper implementations. They measure a different program from the sender
+above. A receiver that also uses its catalogue must budget for that storage.
+Neither experiment establishes a device ceiling or compile-time cost.
+
+## What the six earlier corrections cost
+
+The following comparison was recorded at `1a435b15`, before the three new
+interfaces. Its baseline is `605acf87`.
 
 For a comparison with the previous OSC revision, run these commands at the
 Catenae root in a checkout containing the earlier commit. Only the extracted

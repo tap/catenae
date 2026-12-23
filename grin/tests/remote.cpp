@@ -2,12 +2,71 @@
 #include "grin/remote.h"
 
 #include <cstdlib>
+#include <utility>
 namespace {
     using namespace grin;
+#ifdef GRIN_EMPTY_SET
+    constexpr auto missing_value = grin::set({});
+#endif
+    template <class, class... Args>
+    constexpr bool accepts_set = false;
+    template <class... Args>
+    constexpr bool accepts_set<std::void_t<decltype(grin::set(std::declval<Args>()...))>, Args...> = true;
+    static_assert(accepts_set<void, float> && accepts_set<void, const float&>);
+    static_assert(!accepts_set<void> && !accepts_set<void, float, float>);
+    static_assert(!accepts_set<void, double> && !accepts_set<void, int> && !accepts_set<void, bool>);
+    static_assert(!std::is_invocable_v<decltype(&grin::get), float>
+                  && !std::is_invocable_v<decltype(&grin::watch), float>);
+    static_assert(!std::is_constructible_v<request, intent, float> && !std::is_default_constructible_v<request>
+                  && std::is_trivially_copyable_v<request>);
     void require(bool ok) noexcept {
         if (!ok) {
             std::abort();
         }
+    }
+    void typed_requests() {
+        constexpr byte    gain[] = "/gain";
+        constexpr binding upstream{9, 2};
+        const parameter   spec{{gain, 5}, unit::linear, 0.F, 1.F, 1.F, range_policy::reject, true};
+        remote<3>         generic{upstream}, direct{upstream}, forwarded{upstream};
+        reply_map<3>      routes{upstream};
+        const auto        compare = [&](request op, intent kind, float value, word id) {
+            byte         a[64]{}, b[64]{}, c[64]{};
+            bytes        original{}, packet{}, relayed{};
+            ticket       first{}, second{}, third{};
+            const ticket down{{20, 3}, id + 10};
+            require(generic.submit(kind, spec, value, 1, 5, {a, sizeof a}, original, first) == outcome::ok);
+            require(direct.submit(op, spec, 1, 5, {b, sizeof b}, packet, second) == outcome::ok);
+            require(routes.forward(forwarded, down, op, spec, 1, 5, {c, sizeof c}, relayed, third) == outcome::ok);
+            require(first.id == id && first.accepts(second) && first.accepts(third));
+            require(equal(original, packet) && equal(packet, relayed));
+        };
+        // The generic read and watch ignore their input, even when it is nonzero.
+        compare(get(), intent::get, 1.F, 1);
+        compare(set(0.5F), intent::set, 0.5F, 2);
+        compare(watch(), intent::watch, 1.F, 3);
+    }
+    void typed_rejections() {
+        constexpr byte    gain[] = "/gain";
+        constexpr binding upstream{9, 2};
+        const parameter   spec{{gain, 5}, unit::linear, 0.F, 1.F, 1.F, range_policy::reject, true};
+        remote<1>         client{upstream};
+        reply_map<1>      routes{upstream};
+        const ticket      down{{20, 3}, 11};
+        byte              wire[64]{42};
+        const storage     dest{wire, sizeof wire};
+        bytes             out{wire, 1};
+        ticket            sent = down;
+        require(client.submit(get(), spec, 2, 2, dest, out, sent) == outcome::expired);
+        require(routes.forward(client, down, watch(), spec, 2, 2, dest, out, sent) == outcome::expired);
+        require(routes.forward(client, down, set(2.F), spec, 2, 3, dest, out, sent) == outcome::rejected);
+        require(routes.forward(client, down, get(), spec, 2, 3, {wire, 1}, out, sent) == outcome::no_space);
+        require(out.data == wire && out.size == 1 && wire[0] == 42 && sent.accepts(down));
+        require(routes.forward(client, down, watch(), spec, 2, 3, dest, out, sent) == outcome::ok && sent.id == 1);
+        require(client.submit(get(), spec, 2, 5, dest, out, sent) == outcome::busy && sent.id == 1);
+        ticket back{};
+        require(!routes.reverse(sent, 3, back));
+        require(client.submit(get(), spec, 3, 5, dest, out, sent) == outcome::ok && sent.id == 2);
     }
     void exercise() {
         constexpr byte    gain[] = "/gain";
@@ -24,23 +83,23 @@ namespace {
         require(client.submit(static_cast<intent>(255), space[0], 0.F, 1, 10, {req, sizeof req}, a, t)
                     == outcome::rejected
                 && !t.id);
-        const auto submit = [&](intent what) {
-            require(client.submit(what, space[0], 2.F, 1, 10, {req, sizeof req}, a, t) == outcome::ok);
+        const auto submit = [&](grin::request what) {
+            require(client.submit(what, space[0], 1, 10, {req, sizeof req}, a, t) == outcome::ok);
             require(static_cast<bool>(decode(a, request)));
             require(server.request(8, 3, true, 1, 10, space, host, request, {res, sizeof res}, b) == outcome::ok);
             require(static_cast<bool>(decode(b, response)));
         };
-        submit(intent::watch);
+        submit(watch());
         host[0].target = {3, 1, 0.5F};
         require(server.poll(8, 3, true, 2, t.id, space, host, {change, sizeof change}, c) == outcome::ok
                 && decode(c, update));
         require(client.receive(link, 2, update, result) == control_result::gap);
         require(client.receive(link, 3, response, result) == control_result::stale);
-        submit(intent::watch);
+        submit(watch());
         require(client.receive({8, 2}, 3, response, result) == control_result::denied);
         require(client.receive(link, 3, response, result) == control_result::ok && result.value.revision == 1);
         const auto active = t;
-        submit(intent::set);
+        submit(set(2.F));
         const auto     original = response.path;
         constexpr byte wrong[]  = "/grin/value";
         response.path           = {wrong, sizeof(wrong) - 1};
@@ -54,7 +113,7 @@ namespace {
         require(client.unwatch(active, 6, {req, sizeof req}, a) == outcome::ok && decode(a, request));
         require(server.request(8, 3, true, 6, 10, space, host, request, {res, sizeof res}, b) == outcome::ok
                 && !b.size);
-        submit(intent::get);
+        submit(get());
         require(client.receive(link, 10, response, result) == control_result::stale);
     }
     void bridge() {
@@ -146,7 +205,7 @@ namespace {
             require(decode(response, decoded) && client.receive(upstream, now, decoded, result) == control_result::ok);
             require(routes.reverse(result.request, now, back, false) && back.accepts(down));
         };
-        require(routes.forward(client, down, intent::watch, space[0], 0.F, 1, 8, dest, packet, up) == outcome::ok
+        require(routes.forward(client, down, watch(), space[0], 1, 8, dest, packet, up) == outcome::ok
                 && decode(packet, request));
         require(server.request(7, 1, true, 1, 8, space, host, request, answer, response) == outcome::ok);
         receive(1);
@@ -160,6 +219,8 @@ namespace {
     }
 } // namespace
 int main() {
+    typed_requests();
+    typed_rejections();
     exercise();
     bridge();
     forwarded_watch();

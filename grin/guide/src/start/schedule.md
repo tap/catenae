@@ -37,7 +37,7 @@ constexpr grin::time_tag half_second = grin::time_tag{1} << 31U;
 constexpr grin::mapping  clock_map{origin, {0, 7}, synth::rate, synth::rate};
 ```
 
-Put the fader message into a dated OSC bundle. Inspect the whole bundle
+Reuse the local writer from lesson 2. Put its message into a dated OSC bundle. Inspect the whole bundle
 before using the message. This exercise expects one direct child.
 
 <!-- source: tutorial/schedule.cpp#bundle -->

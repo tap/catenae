@@ -7,12 +7,12 @@
 #include "voice.h"
 
 namespace {
-    constexpr grin::byte level_path[] = "/synth/gain";
-    constexpr grin::byte pitch_path[] = "/synth/pitch";
-    using gain                        = grin::method<level_path, float>;
-    using pitch                       = grin::method<pitch_path, float>;
-    static_assert(grin::equal(gain::path, synth::controls[0].path));
-    static_assert(grin::equal(pitch::path, synth::controls[1].path));
+    // ANCHOR: writers
+    using gain  = grin::writer_for<synth::voice, 0>;
+    using pitch = grin::writer_for<synth::voice, 1>;
+    // ANCHOR_END: writers
+    static_assert(synth::controls[0].units == grin::unit::linear);
+    static_assert(synth::controls[1].units == grin::unit::hertz);
     static_assert(gain::size == 20 && pitch::size == 24);
 
     // ANCHOR: bundle

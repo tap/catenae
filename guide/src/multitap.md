@@ -6,7 +6,7 @@ A multitap delay is one input heard several times: a pattern of echoes, each at 
 own time, level and place between two loudspeakers. [A tape-loop echo](tape_echo.md)
 read one line at one point and sent the read back. This page reads one line at four
 points and sends nothing back: a dotted eighth, a quarter, a dotted quarter and a half
-note behind the input, at a tempo a host sets and may change.
+note behind the input, at a tempo a host may change.
 
 ## What you would naturally write
 
@@ -37,7 +37,7 @@ ramps its two gains the same way.
 - **A time ramped in a straight line holds one wrong pitch.** While its time moves, a
   tap plays the line faster or slower than it was written. The notebook ramps a time
   from 1,000 frames to 1,500 over 4,800: the tap plays at 0.8958 of its pitch for the
-  whole of the ramp. It steps to that pitch and back.
+  whole of the ramp.
 - **Two gains ramped in a straight line are not a pan.** A pan keeps the sum of the two
   channels' powers. Halfway from the left to the right both gains are a half, and the
   power is half: the notebook measures 3.01 dB down at the middle of the move, and
@@ -68,7 +68,7 @@ place are its column.
 {{#include ../../examples/multitap_pattern.h:design}}
 ```
 
-A spec holds each tap's time, as whole frames and a fraction of a frame, the longest
+A spec holds each tap's time, as whole frames and a fraction, the longest
 time the line is bound for, and the length of a glide. The host's rate and tempo turn
 beats into frames. `from_spec()` returns the design or a status: it refuses a fraction
 outside [0, 1), a time past the longest, and a Hermite tap at less than 1 frame. A
@@ -83,8 +83,7 @@ bounds the taps: at most 62 in `float` and 30 in `double`, where the design reac
 {{#include ../../examples/multitap_pattern.h:pan}}
 ```
 
-Tap t goes to the left at g cos θ and to the right at g sin θ. The squares of the two
-sum to g², wherever the tap is placed: this is the equal-power path. The cosine and
+Tap t goes to the left at g cos θ and to the right at g sin θ. Their squares sum to g², wherever the tap is placed: this is the equal-power path. The cosine and
 sine are the host's, taken between calls.
 
 ```cpp
@@ -108,10 +107,16 @@ its state to ramp between. With eight taps of one channel and `mix<float, 8, 2>`
 workspace is 2,308 bytes, the mix's state 196 and its design 68. The multitap's own
 state for eight Hermite taps is 472 bytes. They grow with the taps.
 
+The joint costs time too. After those eight taps, the `mix` to two channels adds 35.1
+to 38.1 instructions a frame on a Cortex-M with `float` in hardware, where a sum inside
+the stage would add 45.0 to 67.5. On Hexagon it adds 55.8 packets, against 13.0 to
+16.1. The counts are
+[the design's](https://github.com/tap/catenae/blob/main/docs/design/taps.md), section
+4.8, on its sketch in the ratchet's build.
+
 ### A tap at rest is a delay line's read
 
-At rest, each tap is `delay_line`'s read at its time, bit for bit: the same weights
-over the same frames. The notebook sends an impulse through four taps 1,000 frames
+At rest, each tap is `delay_line`'s read at its time, bit for bit. The notebook sends an impulse through four taps 1,000 frames
 apart, and each tap gives it back whole on its frame. Spaced 1,000.5 frames, the first
 and third taps fall between two frames, and Hermite's cubic spreads the impulse over
 four with the weights -1/16, 9/16, 9/16 and -1/16. The centre of that response is
@@ -128,11 +133,11 @@ The example's pattern, at 48 kHz and 120 beats a minute, puts its taps at 18,000
 
 A new tempo is a new design, set between calls. A tap whose time in it is new glides
 there by [the feedback delay's glide](tape_echo.md): a critically damped step from
-where its read point is, at the speed it has. Each tap glides alone, and a tap whose
-time did not change is not touched. At 90 beats a minute the example's taps come to
+where its read point is, at the speed it has. A tap whose time did not change is not
+touched. At 90 beats a minute the example's taps come to
 rest at 24,000, 32,000, 48,000 and 64,000 frames, at the same levels and places.
 
-While a tap glides, its pitch bends, and each tap's by its own jump. The notebook
+A gliding tap's pitch bends, each by its own jump. The notebook
 moves four taps from a spacing of 1,000 frames to 1,500 with a glide of 4,800, so tap
 t jumps by 500 (t + 1) frames. Every tap is within 1 % of its new time 4,801 frames
 after the change. A tap's largest change in a frame is 2.4421 times its jump over the
@@ -147,27 +152,25 @@ glide, and its playing speed is 1 less that:
 
 ![Over 10,000 frames after a change of time, a linear ramp of the time from 1,000 to 1,500 frames over 4,800 frames plays at 0.90 of the pitch throughout, stepping down at its start and back at its end; tap 0's glide over the same change falls smoothly to 0.75 near frame 720 and returns smoothly to 1; tap 3's glide, four times the jump, falls below 0, reading backward for a while, and returns to 1.](figures/multitap/glide.svg)
 
-Tap 0 makes the straight ramp's move. The ramp holds 0.8958 and steps in and out of
-it. The glide has no step and a deeper bend, to 0.7456. Its fastest speed is 2.44
+Tap 0 makes the straight ramp's move. The ramp steps in and out of 0.8958. The glide has no step and a deeper bend, to 0.7456. Its fastest speed is 2.44
 times a linear ramp's over the same length.
 
 Tap 3 goes below 0. A tap that lengthens its time by more than the glide divided by
-2.44 has a read point that moves away faster than the line is written, and for a while
-it reads backward.
+2.44 moves its read point away faster than the line is written, and for a while reads
+backward.
 
 ### A pan is the host's, in steps
 
 `mix` ramps coefficients, not a pan: each moves to a new matrix in a straight line.
 One ramp of 960 frames from the left to the right dips 3.01 dB at its middle.
 
-The host walks the path itself. Every callback of 64 frames it sets a new matrix a
-little further along the equal-power path, ramped over those 64 frames, as the
+The host walks the path itself. Every callback of 64 frames it sets a new matrix
+further along the equal-power path, ramped over those 64 frames, as the
 example's `set_pan` does. Each short ramp is a chord of the path.
 
 ![Over a pan of 960 frames from the left to the right, one ramp of the mix's coefficients dips to 3.01 dB down at its middle; a new matrix on the equal-power path every 256 frames dips by at most 0.19 dB in each of four arcs, and every 64 frames by 0.012 dB, a line at 0 dB at this scale.](figures/multitap/pan.svg)
 
-A new matrix every 64 frames holds the dip to 0.012 dB. Every 256 frames holds it to
-0.192 dB.
+A new matrix every 64 frames holds the dip to 0.012 dB, and every 256 to 0.192 dB.
 
 ### What it costs
 
@@ -184,8 +187,8 @@ Hermite's taps given new times before every buffer cost 1,217.2. Each gliding ta
 than its name: a tap is within 1 % after `glide_frames`, and stays gliding, and costs
 as such, for 3.6 to 3.9 times that.
 
-Where `float` is software the same frames cost 234.7 to 13,773.1 instructions, on the
-Cortex-M4 without an FPU. On Hexagon they cost 18.3 to 428.6 packets. Making a design
+On the Cortex-M4, `float` in software, the same frames cost 234.7 to
+13,773.1 instructions. On Hexagon they cost 18.3 to 428.6 packets. Making a design
 of eight Hermite taps is at most 301 instructions on the M33.
 
 The size probe holds four stereo Hermite taps. On the M33 its state is 256 bytes, a
@@ -196,7 +199,7 @@ recorded in `bench/README.md`.
 
 ### What was given up
 
-**A long move over a short glide reads backward.** The stage allows it. A host that
+**A long move over a short glide reads backward.** A host that
 does not want it keeps its glide at 2.44 times its longest lengthening move or more.
 
 **A moving read folds.** A read moving at speed s folds what the line holds above

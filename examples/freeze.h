@@ -12,6 +12,8 @@
 #ifndef CATENAE_EXAMPLES_FREEZE_H
 #define CATENAE_EXAMPLES_FREEZE_H
 
+#include <cmath>
+
 #include "catenae/line.h"
 #include "catenae/stage.h"
 
@@ -36,13 +38,14 @@ namespace example {
     /// Not frozen, each frame is written into the line and leaves as it came. Frozen, nothing is
     /// written, the line holds what it held and the frame written next stays where it was, and a
     /// read point moves over the loop: it starts 1 frame behind the newest frame, Hermite's least,
-    /// moves `speed` frames a frame, and wraps around the loop's two ends. Each frame out is the
-    /// line read by Hermite's cubic at the point (Keys, "Cubic convolution interpolation for
-    /// digital image processing", IEEE Trans. ASSP 29(6), 1981), so a speed of 0.5 plays the loop
-    /// an octave down and twice as long. Every time it reads is held to the line its state holds,
-    /// where it enters: the loop to the frames the line holds, and the point, each frame, to
-    /// `line_least_frames` and `line_most_frames`, so a design longer than the line it was reset
-    /// with, or a speed that is not a number, reads only frames the line holds.
+    /// moves `speed` frames a frame, and wraps around the loop's two ends, as many turns as a
+    /// speed longer than the loop takes it. Each frame out is the line read by Hermite's cubic at
+    /// the point (Keys, "Cubic convolution interpolation for digital image processing", IEEE Trans.
+    /// ASSP 29(6), 1981), so a speed of 0.5 plays the loop an octave down and twice as long. Every
+    /// time it reads is held to the line its state holds, where it enters: the loop to the frames
+    /// the line holds, and the point, each frame, to `line_least_frames` and `line_most_frames`, so
+    /// a design longer than the line it was reset with, or a speed that is not a number, reads only
+    /// frames the line holds.
     ///
     /// | Contract   |                                                                              |
     /// |------------|------------------------------------------------------------------------------|
@@ -159,6 +162,9 @@ namespace example {
                 else if (p >= first + span) {
                     p -= span;
                 }
+                if (!(p >= first && p < first + span)) {
+                    p = wrapped(p, first, span); // a speed past the loop's length: more than one turn
+                }
             }
             st.point  = held(p, least, most);
             st.frozen = 1u;
@@ -189,6 +195,16 @@ namespace example {
             const auto lo = static_cast<float>(least);
             const auto hi = static_cast<float>(most);
             return p > lo ? (p < hi ? p : hi) : lo;
+        }
+
+        /// A point that one turn did not bring back, taken round the loop as many turns as it is
+        /// past it, into [first, first + span); one that is not a number stays so, held where it enters.
+        static float wrapped(float p, float first, float span) noexcept {
+            float q = std::fmod(p - first, span);
+            if (q < 0.0f) {
+                q += span;
+            }
+            return q < span ? first + q : first; // q + span may round up to span
         }
 
         /// A loop held to [1, frames].

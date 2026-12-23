@@ -5,8 +5,8 @@
 // Copyright 2026 Timothy Place
 //
 // The rate and the tempo are the host's, so the chain is made at run time, and its line is the
-// caller's, sized from backing_sizes() and bound at the reset. The designs are made in float, so an
-// image of them links no software double; the pan's cosine and sine are the host's, between calls.
+// caller's, sized from backing_sizes() and bound at the reset. The designs are the host's, made
+// between calls in double from the rate and the tempo, as are the pan's cosine and sine.
 
 #ifndef CATENAE_EXAMPLES_MULTITAP_PATTERN_H
 #define CATENAE_EXAMPLES_MULTITAP_PATTERN_H

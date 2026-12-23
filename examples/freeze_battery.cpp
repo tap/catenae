@@ -111,6 +111,30 @@ namespace {
     }
 
 
+    // A speed longer than the loop takes the point round as many turns as it passes, so it stays on
+    // the loop: on a loop of 4 frames, speeds of 5, 9 and 13 read what 1 reads, and -5, -9 and -13
+    // what -1 reads, bit for bit, where one turn a frame would leave the loop.
+    // @relation(CAT-LINE-006, scope=function)
+    TEST(freeze, ASpeedPastTheLoopStaysOnIt) {
+        const auto frozen_at = [](float speed) {
+            rig<1> r{{8u, 4u, 1.0f, false}};
+            static_cast<void>(r.run(ramp(20)));
+            r.set(true, speed);
+            return r.run(std::vector<float>(12, 0.0f));
+        };
+        for (const float base : {1.0f, -1.0f}) {
+            const std::vector<float> expect = frozen_at(base);
+            for (const float turns : {1.0f, 2.0f, 3.0f}) {
+                const float              speed = base * (1.0f + (4.0f * turns)); // 5, 9, 13 frames a frame
+                const std::vector<float> out   = frozen_at(speed);
+                for (std::size_t n = 0; n < out.size(); ++n) {
+                    EXPECT_TRUE(same(out[n], expect[n])) << speed << ' ' << n;
+                }
+            }
+        }
+    }
+
+
     // Frozen, the line holds what it held: its values and the frame written next do not move, and
     // a second call goes on where the first left off.
     // @relation(CAT-LINE-003, scope=function)

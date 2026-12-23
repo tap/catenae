@@ -59,6 +59,7 @@ catenae_add_test_image(catenae_tests
         test_sample_format.cpp
         test_sample_traits.cpp
         test_sanitize.cpp
+        test_schroeder_allpass.cpp
         test_span.cpp
         test_stage_traits.cpp
         test_steady.cpp

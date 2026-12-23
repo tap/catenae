@@ -2,7 +2,7 @@
 //
 // The entry's checks alone, asked with a control in a unit its stage does not take: check_call
 // refuses the controls process refuses, with the same message.
-// @relation(CAT-CHAIN-032, scope=line)
+// @relation(CAT-CHAIN-033, scope=line)
 // Expect: catenae: a control's unit is not one its stage takes
 
 #include <array>

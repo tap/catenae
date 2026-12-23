@@ -149,12 +149,12 @@ Its card is on [its header's page](play_8h.html), and its requirements, from
 
 `play` checks the whole call once, at its entry, a call of no frames too, before it publishes
 the buffer, before any piece runs and before any item is handled or taken (CAT-PLAY-002). The
-checks are the chain's own, made by its `check_call` (CAT-CHAIN-032) with the chain's codes and in
+checks are the chain's own, made by its `check_call` (CAT-CHAIN-033) with the chain's codes and in
 its order: in every build whole frames in, each control's and the key's length and the output's
 room, and at the audit level the state, the backings and each overlap. Then a call longer than
 the clock's latency is refused with `call_above_latency`, code 13. So a call that is refused has
 run no frame, handled no item and published no buffer. The pieces run by the chain's `run_call`
-(CAT-CHAIN-033), which trusts that check for the caller's buffers. A chain whose `input_group` is
+(CAT-CHAIN-034), which trusts that check for the caller's buffers. A chain whose `input_group` is
 above 1 takes its input a group of frames at a time, cannot be cut at an item's frame, and does
 not compile; nor does a queue whose item's `stamp` is not a `std::uint32_t`, since a narrower
 stamp would be timed rightly only until the frames passed its width.

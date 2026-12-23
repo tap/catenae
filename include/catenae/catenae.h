@@ -107,6 +107,7 @@
 #include "catenae/sample_format.h"
 #include "catenae/sample_traits.h"
 #include "catenae/sanitize.h"
+#include "catenae/schroeder_allpass.h"
 #include "catenae/shift.h"
 #include "catenae/span.h"
 #include "catenae/stage.h"

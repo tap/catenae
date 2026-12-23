@@ -2412,7 +2412,7 @@ checks; on the M55 the compiler inlined the two alike. On the host the fit's cos
 negative, sixteen packets a call standing nearer their split than one does: it is no packet's cost.
 
 The three `play` rows moved with the change that has `play` make the chain's whole entry once and
-run its pieces without the entry's checks (CAT-CHAIN-032 and 033). They rose by up to 2.4 % on the
+run its pieces without the entry's checks (CAT-CHAIN-033 and 034). They rose by up to 2.4 % on the
 host, the M33 and the M4F while the code of the callback that calls `play` got shorter by 46 to 54
 bytes on the four Cortex-M keys (`code.process` of the probe `midi`, its artifacts in the same run
 beside those of `main`'s Bench run

@@ -88,7 +88,7 @@ and holds no buffer at all.
 UID: CAT-CHAIN-006
 TITLE: The flush
 KIND: Promise
-WHEN: A chain is flushed (``flush``), in one call or in several.
+WHEN: A chain is flushed within the limits of CAT-CHAIN-032, in one call or in several.
 THEN: >>>
 It writes what zero-padding the input by the chain's tail would, bit for bit, in calls that each
 fill as much of their output as one more burst would not overflow; ``flush_remaining`` counts
@@ -121,7 +121,7 @@ each stage's carried the same way (3 frames, then a 1:2 stage of 1/2, then 5 fra
 UID: CAT-CHAIN-009
 TITLE: The tail
 KIND: Promise
-WHEN: A chain's ``tail_frames()`` is read.
+WHEN: A chain's ``tail_frames()`` is read within the limits of CAT-CHAIN-032.
 THEN: >>>
 It is composed backward: each stage's own tail plus the most input it needs, from any state, for
 the frames the stages after it need; after that many zero frames the output of a chain of stages
@@ -494,6 +494,20 @@ they hold over frames that are not the call's, as they do a control's, or own th
 
 [REQUIREMENT]
 UID: CAT-CHAIN-032
+TITLE: A composed tail must fit the flush counter
+KIND: Limit
+WHEN: >>>
+A chain computes its practical or exact tail, including for a flush, with representable
+rate conversions but a sum outside the range of ``size_t`` or a final input count
+above 2^32 - 1.
+<<<
+THEN: >>>
+In every build the chain fails ``check::argument_out_of_range`` before the addition
+can wrap or the count can reach the 32-bit flush cursor.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CHAIN-033
 TITLE: The entry's checks alone
 KIND: Promise
 WHEN: ``check_call(state, in, out, controls...)`` is called with what ``process`` over views takes.
@@ -515,7 +529,7 @@ output can overlap it as a whole call and in no part.
 <<<
 
 [REQUIREMENT]
-UID: CAT-CHAIN-033
+UID: CAT-CHAIN-034
 TITLE: A call already checked
 KIND: Promise
 WHEN: >>>
@@ -537,4 +551,3 @@ is frame-synchronous, whose count of frames written is its type's, or where noth
 between them. A design set between two parts can ask another backing, which the audit level still
 catches in the part after it.
 <<<
-

@@ -992,7 +992,7 @@ namespace {
     // Each call below is given the code the chain's contract names for it, written here, and
     // `checked` compares it with what `process` does of the same call. The stereo chain takes
     // its frames four at a time, so its output's room depends on what its state holds.
-    // @relation(CAT-CHAIN-032, scope=function)
+    // @relation(CAT-CHAIN-033, scope=function)
     TEST(chain, CheckCallMakesTheEntrysChecksInItsOrderAndRunsNothing) {
         constexpr auto c = catenae::gain<float, 2>{1.0f, 0} | segmented_stage<2, 4>{};
         using c_t        = std::remove_const_t<decltype(c)>;
@@ -1035,7 +1035,7 @@ namespace {
 
     // A control's length and a key's, each by its own values a frame, before the output's room;
     // at the audit level a control or a key over the output.
-    // @relation(CAT-CHAIN-032, scope=function)
+    // @relation(CAT-CHAIN-033, scope=function)
     TEST(chain, CheckCallChecksEachControlAndTheKeyAsProcessDoes) {
         namespace unit = catenae::unit;
         using swept_t  = catenae_fixtures::swept<1>;
@@ -1082,7 +1082,7 @@ namespace {
 
     // The audit level's checks of a backing: its size against its stage's design, and its place
     // against the call's input and output.
-    // @relation(CAT-CHAIN-032, scope=function)
+    // @relation(CAT-CHAIN-033, scope=function)
     TEST(chain, CheckCallChecksTheBackingsAtTheAuditLevel) {
         using lag_t          = catenae_fixtures::lagged<float, 1>;
         auto c               = lag_t{catenae_fixtures::lagged_design{4, 8}} | catenae::gain<float, 1>{0.5f, 0};
@@ -1114,7 +1114,7 @@ namespace {
     // level's checks of the state, of a backing's size and of a backing's place are made there
     // too. One array holds the line in its values 0 to 8, an input from 100, an output from 200
     // and the control from 300.
-    // @relation(CAT-CHAIN-032, scope=function)
+    // @relation(CAT-CHAIN-033, scope=function)
     TEST(chain, CheckCallOfAChainThatTakesAControlChecksItsStateAndItsBackings) {
         using lag_t          = catenae_fixtures::lagged<float, 1>;
         using swept_t        = catenae_fixtures::swept<1>;
@@ -1150,7 +1150,7 @@ namespace {
     // bit for bit, and the same state after, read by what each does next. The delay's three frames
     // and the fixture's one are a tail of four, so a flush counts what the state remembers of the
     // input.
-    // @relation(CAT-CHAIN-033, scope=function)
+    // @relation(CAT-CHAIN-034, scope=function)
     TEST(chain, RunCallRunsACheckedCallInPartsAsProcessRunsItWhole) {
         namespace unit = catenae::unit;
         using swept_t  = catenae_fixtures::swept<1>;
@@ -1217,7 +1217,7 @@ namespace {
     // A chain with no control, whose `run_call` is the entry's other branch: new input starts a
     // flush's tail again there too, and a part of no frames does not. The tail is the delay's
     // three frames: one flushed leaves two, and a frame of input makes it three again.
-    // @relation(CAT-CHAIN-033, scope=function)
+    // @relation(CAT-CHAIN-034, scope=function)
     TEST(chain, RunCallOfAChainWithNoControlStartsAFlushAgain) {
         const auto c = catenae::gain<float, 1>{0.5f, 0} | catenae::delay<float, 1, 3>{};
         using c_t    = std::remove_const_t<decltype(c)>;
@@ -1241,7 +1241,7 @@ namespace {
     // input of three frames and a half is run as three, and at the boundary level three frames are
     // written to a view of two (its array has the room). At the audit level it still makes the
     // checks of the state, of a backing and of a control over the output.
-    // @relation(CAT-CHAIN-033, scope=function)
+    // @relation(CAT-CHAIN-034, scope=function)
     TEST(chain, RunCallMakesNoCheckOfTheCallersBuffersAndKeepsTheAuditLevels) {
         namespace unit   = catenae::unit;
         constexpr auto c = catenae::chain(catenae::gain<float, 2>{0.5f, 0});
@@ -1321,7 +1321,7 @@ namespace {
     // input from 100, its output from 200 and its control from 300. The state never reset is a
     // chain's with no backing, so that a library with no such check runs a gain and fails the
     // expectation, where a line never bound would stop the image.
-    // @relation(CAT-CHAIN-033, scope=function)
+    // @relation(CAT-CHAIN-034, scope=function)
     TEST(chain, RunCallOfAChainThatTakesAControlKeepsTheAuditLevelsChecks) {
         using lag_t   = catenae_fixtures::lagged<float, 1>;
         using swept_t = catenae_fixtures::swept<1>;

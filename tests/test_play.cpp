@@ -966,7 +966,7 @@ namespace {
     // an item falls due at frame 30. The call overlaps as a whole and in neither piece: frames 0
     // to 29 read the control's values 0 to 29 and write 36 to 65, and frames 30 to 63 read 30 to
     // 63 and write 66 to 99. Only a check of the whole call, at the entry, sees it.
-    // @relation(CAT-PLAY-002, CAT-CHAIN-032, scope=function)
+    // @relation(CAT-PLAY-002, CAT-CHAIN-033, scope=function)
     TEST(play, AControlOverTheOutputAsAWholeCallIsCaughtAtTheAuditLevel) {
         const auto chain = catenae::chain(swept_t{});
         using c_t        = decltype(chain);

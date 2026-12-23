@@ -1,11 +1,12 @@
 // Copyright 2026 Timothy Place
 //
-// The pandoc template of the guide's print edition (guide/print/build.sh): pandoc writes the
-// renderer's book.md as Typst through this file, and Typst sets the PDF. A chapter is a level-2
-// heading and starts a page, with a running head on the pages after its first; its sections are
-// level 3 and below. Text is Libertinus Serif and code DejaVu Sans Mono, the fonts Typst embeds,
-// so they are the same on every host; the figures name Inter, the site's, which the host
-// provides (Ubuntu's fonts-inter).
+// The pandoc template of the print editions (guide/print/build.sh): pandoc writes each of the
+// renderer's Markdown files, book.md and getting_started.md, as Typst through this file, and
+// Typst sets its PDF. A PDF's own title is the title and the subtitle, so the two are told apart
+// where a viewer shows it. A chapter is a level-2 heading and starts a page, with a running head
+// on the pages after its first; its sections are level 3 and below. Text is Libertinus Serif and
+// code DejaVu Sans Mono, the fonts Typst embeds, so they are the same on every host; the figures
+// name Inter, the site's, which the host provides (Ubuntu's fonts-inter).
 
 #let conf(
   title: none,
@@ -17,7 +18,7 @@
   toc-depth: 2,
   doc,
 ) = {
-  set document(title: title, author: authors.map(a => a.name))
+  set document(title: if subtitle == none { title } else { title + [: ] + subtitle }, author: authors.map(a => a.name))
   set page(
     paper: paper,
     margin: (top: 1in, bottom: 1in, inside: 1.1in, outside: 0.9in),

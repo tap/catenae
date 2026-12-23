@@ -14,19 +14,20 @@
 /// is that frame, by a comparison of two products in 64 bits.
 ///
 /// A stamp can only be wrong where the interrupt comes between the reader's load of the slot's
-/// frame and its load of the slot's reading, two adjacent instructions. QEMU takes an interrupt
-/// only between two translation blocks, and those two loads are in one, so under the emulator's
-/// usual command this image could not fail. CTest runs it with `-accel tcg,one-insn-per-tb=on`,
-/// which makes every instruction a block of its own. The image checks that for itself: each turn
-/// of its loop loads the handler's count of its runs twice, in two adjacent instructions, and
-/// counts the turns in which the two differ. It runs until 16 have, so the interrupt has come
-/// between two given adjacent instructions 16 times, or until the handler has run 40,000 times,
-/// and fails if fewer than 16 did, since such a run shows nothing. Both counts are of interrupts
-/// and neither of time: measured, one interrupt in 25 to 350 falls between the two loads, by the
-/// board. The interrupt comes every 10,000 processor clocks, 0.3 ms to 0.5 ms by the board, long
-/// enough that a loaded host still runs the loop between two of them. A clock whose reader uses
-/// its slot without reading the count again fails the image with wrong stamps; without the flag
-/// the same clock gives none, and the image fails on its own count instead.
+/// frame and its load of the slot's reading, two loads a few instructions apart, with no branch
+/// between them. QEMU takes an interrupt only between two translation blocks, and those two
+/// loads are in one, so under the emulator's usual command this image could not fail. CTest runs
+/// it with `-accel tcg,one-insn-per-tb=on`, which makes every instruction a translation block of
+/// its own. The image checks that for itself: each turn of its loop loads the handler's count of
+/// its runs twice, in two adjacent instructions, and counts the turns in which the two differ. It
+/// runs until 16 have, so the interrupt has come between two given adjacent instructions 16
+/// times, or until the handler has run 40,000 times, and fails if fewer than 16 did, since such a
+/// run shows nothing. Both counts are of interrupts and neither of time: the 16 turns take some
+/// hundreds to some thousands of interrupts, by the board (docs/design/midi.md 7.1 has the runs
+/// and their command). The interrupt comes every 10,000 processor clocks, 0.3 ms to 0.5 ms by the
+/// board, long enough that a loaded host still runs the loop between two of them. A clock whose
+/// reader uses its slot without reading the count again fails the image with wrong stamps;
+/// without the flag the same clock gives none, and the image fails on its own count instead.
 //
 // Copyright 2026 Timothy Place
 

@@ -32,10 +32,11 @@
 /// | Order    | by frame; at one frame the lower queue first; each queue's order kept                  |
 /// | Refuses  | a chain whose `input_group` is above 1; a stamp that is no `std::uint32_t`            |
 /// | Thread   | the audio thread: the consumer of every queue and the clock's writer                  |
+/// | Distance | signed, of 32 bits: a stamp plus the latency 2^31 frames past the call reads as passed |
 /// | Limits   | exact behind stages of ratio 1, at f R behind an integer rate R; a stamp's own error   |
 ///
-/// Its requirements, @reqref{CAT-PLAY-001} to @reqref{CAT-PLAY-009}, are in
-/// `requirements/play.sdoc`, its limits @reqref{CAT-PLAY-008} and @reqref{CAT-PLAY-009}.
+/// Its requirements, @reqref{CAT-PLAY-001} to @reqref{CAT-PLAY-010}, are in
+/// `requirements/play.sdoc`, its limits @reqref{CAT-PLAY-008} to @reqref{CAT-PLAY-010}.
 //
 // Copyright 2026 Timothy Place
 
@@ -150,7 +151,8 @@ namespace detail {
             return;
         }
         // The frame it falls due on, counted from the call's first, as a signed distance: a
-        // stamp is within 2^31 frames of the call.
+        // stamp plus the latency is within 2^31 frames of the call's first frame. The clock
+        // refuses a latency of 2^31 frames or more.
         const auto due = static_cast<std::int32_t>(front->stamp + latency - first);
         if (due >= 0 && static_cast<std::size_t>(due) >= frames) {
             return; // due at or after the call's length: a later call's

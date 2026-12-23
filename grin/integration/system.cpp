@@ -31,47 +31,48 @@ namespace {
             std::abort();
         }
     }
-    constexpr word         frames = 256;
-    constexpr word         block  = 64;
-    constexpr word         epoch  = 7;
-    constexpr time_tag     ntp    = time_tag{100} << 32U;
-    constexpr clock_sample clock_map{ntp, {0, epoch}, 0, 48000, 1, 1, block};
-    constexpr clock_sample drift{ntp, {0, epoch}, 0, 480024, 10, 1, block};
-    constexpr arrival      now{0, epoch};
+    constexpr word         trace_frames = 256;
+    constexpr word         block        = 64;
+    constexpr word         trace_epoch  = 7;
+    constexpr time_tag     ntp          = time_tag{100} << 32U;
+    constexpr clock_sample clock_map{ntp, {0, trace_epoch}, 0, 48000, 1, 1, block};
+    constexpr clock_sample drift{ntp, {0, trace_epoch}, 0, 480024, 10, 1, block};
+    constexpr arrival      trace_arrival{0, trace_epoch};
     constexpr time_tag     filter_date = ntp + (1U << 23U);
-    static_assert(locate(clock_map, 0, filter_date, now, 1).due.frame == 94);
-    static_assert(locate(drift, 0, ntp + (time_tag{1} << 32U), now, 1).due.frame == 48003);
-    static_assert(locate(clock_map, 1, filter_date, now, 1).code == timing::stale);
-    static_assert(locate(clock_map, 0, filter_date, now, 0).code == timing::stale);
-    static_assert(locate(clock_map, 0, filter_date, {65, epoch}, 1).code == timing::stale);
-    static_assert(locate(clock_map, 0, ntp + 1, now, 1).due.frame == 1);
-    static_assert(locate(clock_map, 0, ntp - 1, now, 1).code == timing::late);
-    constexpr clock_sample near_wrap{ntp, {~time_tag{0}, epoch}, 0, 48000, 1, 1, ~time_tag{0}};
-    static_assert(locate(near_wrap, 0, ntp + 1, {~time_tag{0}, epoch}, 1).code == timing::range);
+    static_assert(locate(clock_map, 0, filter_date, trace_arrival, 1).due.frame == 94);
+    static_assert(locate(drift, 0, ntp + (time_tag{1} << 32U), trace_arrival, 1).due.frame == 48003);
+    static_assert(locate(clock_map, 1, filter_date, trace_arrival, 1).code == timing::stale);
+    static_assert(locate(clock_map, 0, filter_date, trace_arrival, 0).code == timing::stale);
+    static_assert(locate(clock_map, 0, filter_date, {65, trace_epoch}, 1).code == timing::stale);
+    static_assert(locate(clock_map, 0, ntp + 1, trace_arrival, 1).due.frame == 1);
+    static_assert(locate(clock_map, 0, ntp - 1, trace_arrival, 1).code == timing::late);
+    constexpr clock_sample near_wrap{ntp, {~time_tag{0}, trace_epoch}, 0, 48000, 1, 1, ~time_tag{0}};
+    static_assert(locate(near_wrap, 0, ntp + 1, {~time_tag{0}, trace_epoch}, 1).code == timing::range);
 
     template <std::size_t N>
     constexpr bytes view(const byte (&name)[N]) noexcept {
         return {name, N - 1};
     }
     constexpr byte system_id[] = "/system/id", gain[] = "/audio/gain", mute[] = "/audio/mute",
-                   cutoff[] = "/filter/cutoff", q[] = "/filter/q", peak[] = "/meter/peak", encoder[] = "/panel/encoder",
-                   led[] = "/panel/led", uncertainty[] = "/clock/uncertainty";
-    constexpr byte       f[] = "f", i32[] = "i", boolean[] = "T";
+                   cutoff[] = "/filter/cutoff", resonance_path[] = "/filter/q", peak[] = "/meter/peak",
+                   encoder[] = "/panel/encoder", led[] = "/panel/led", uncertainty[] = "/clock/uncertainty";
+    constexpr byte       float_tag[] = "f", i32[] = "i", boolean[] = "T";
     constexpr std::array nodes{descriptor{view(system_id), view(i32), operation::observation},
-                               descriptor{view(gain), view(f), operation::parameter},
+                               descriptor{view(gain), view(float_tag), operation::parameter},
                                descriptor{view(mute), view(boolean), operation::parameter},
-                               descriptor{view(cutoff), view(f), operation::parameter},
-                               descriptor{view(q), view(f), operation::parameter},
-                               descriptor{view(peak), view(f), operation::observation},
-                               descriptor{view(encoder), view(f), operation::parameter},
+                               descriptor{view(cutoff), view(float_tag), operation::parameter},
+                               descriptor{view(resonance_path), view(float_tag), operation::parameter},
+                               descriptor{view(peak), view(float_tag), operation::observation},
+                               descriptor{view(encoder), view(float_tag), operation::parameter},
                                descriptor{view(led), view(boolean), operation::observation},
                                descriptor{view(uncertainty), view(i32), operation::observation}};
     static_assert(catalogue<nodes>::count == 9);
-    constexpr std::array controls{parameter{view(gain), unit::linear, 0, 1, 1, range_policy::reject, true},
-                                  parameter{view(cutoff), unit::hertz, 30, 16000, 1000, range_policy::reject, true},
-                                  parameter{view(q), unit::linear, 0.5F, 4, 1, range_policy::reject, true}};
-    constexpr byte       watch[] = "/grin/watch", set[] = "/grin/set", accepted[] = "/grin/accepted",
-                   initial[] = "/grin/snapshot", update[] = "/grin/update", response_tags[] = "isif";
+    constexpr std::array controls{
+        parameter{view(gain), unit::linear, 0, 1, 1, range_policy::reject, true},
+        parameter{view(cutoff), unit::hertz, 30, 16000, 1000, range_policy::reject, true},
+        parameter{view(resonance_path), unit::linear, 0.5F, 4, 1, range_policy::reject, true}};
+    constexpr byte watch_path[] = "/grin/watch", set_path[] = "/grin/set", accepted_path[] = "/grin/accepted",
+                   snapshot_path[] = "/grin/snapshot", update_path[] = "/grin/update", response_tags[] = "isif";
 
     enum class field : byte { level, filter, muting };
     using design = ca::biquad_design<float>;
@@ -166,14 +167,14 @@ namespace {
             incompatible.units = unit::decibels;
             REQUIRE(compare(incompatible, controls[0]) == compatibility::incompatible);
             bridge.hosts[0].target = {1, 0, 1};
-            owner.start            = {0, epoch};
+            owner.start            = {0, trace_epoch};
         }
         snapshot request(bytes operation, word id, float value, bytes expected, bytes target = view(gain)) noexcept {
             byte           buffer[128]{}, reply[128]{};
             bytes          input{}, output{};
             const argument args[] = {{'i', id, {}}, {'s', 0, target}, detail::native(value)};
             REQUIRE(static_cast<bool>(
-                encode({buffer, sizeof buffer}, operation, args, equal(operation, view(set)) ? 3U : 2U, input)));
+                encode({buffer, sizeof buffer}, operation, args, equal(operation, view(set_path)) ? 3U : 2U, input)));
             message command{};
             REQUIRE(static_cast<bool>(decode(link.transfer(input), command)));
             REQUIRE(connection.request(1, generation, true, 1, 100, controls, device.hosts, command,
@@ -196,7 +197,7 @@ namespace {
             bytes output{};
             REQUIRE(connection.poll(1, generation, true, 2, 1, controls, device.hosts, {reply, sizeof reply}, output)
                     == outcome::ok);
-            observe(receive(link.transfer(output), view(update), 1, generation), false);
+            observe(receive(link.transfer(output), view(update_path), 1, generation), false);
         }
         void post(deadline due, word source, change change_data) noexcept {
             handle token{};
@@ -204,15 +205,15 @@ namespace {
         }
         void toggle(word frame, bool on) noexcept {
             const auto value = transmit<mute>(link, on, 2);
-            post({frame, epoch}, 0, {field::muting, value.tag == 'T' ? 1.F : 0.F, 0, {}});
+            post({frame, trace_epoch}, 0, {field::muting, value.tag == 'T' ? 1.F : 0.F, 0, {}});
         }
         void edit() noexcept {
-            observe(request(view(watch), 1, 0, view(initial)), true);
-            const auto sent = request(view(set), 2, 0.75F, view(accepted));
+            observe(request(view(watch_path), 1, 0, view(snapshot_path)), true);
+            const auto sent = request(view(set_path), 2, 0.75F, view(accepted_path));
             ++lost; // Suppress delivery of the first receipt and retry.
-            const auto replay = request(view(set), 2, 0.75F, view(accepted));
+            const auto replay = request(view(set_path), 2, 0.75F, view(accepted_path));
             REQUIRE(sent.revision == 1 && replay.revision == 1 && device.hosts[0].target.revision == 1);
-            const auto due = at(immediate, {}, arrival{3, epoch}, block).due;
+            const auto due = at(immediate, {}, arrival{3, trace_epoch}, block).due;
             post(due, 0, {field::level, replay.value, replay.revision, {}});
             poll();
             // A physical edit has the same timestamp as the UI edit, and a higher source rank.
@@ -224,7 +225,7 @@ namespace {
             auto local = controls[0];
             local.path = view(encoder);
             REQUIRE(bridge.hosts[0].write(local, m, true) == control_result::ok);
-            const auto panel = request(view(set), 3, bridge.hosts[0].target.value, view(accepted));
+            const auto panel = request(view(set_path), 3, bridge.hosts[0].target.value, view(accepted_path));
             post(due, 1, {field::level, panel.value, panel.revision, {}});
             poll();
             REQUIRE(panel.revision == 2 && !differs(controller.remotes[0].cached.value, 0.5F));
@@ -236,10 +237,10 @@ namespace {
             for (auto& h : device.hosts) {
                 h.target.session = generation;
             }
-            observe(request(view(watch), 1, 0, view(initial)), true);
+            observe(request(view(watch_path), 1, 0, view(snapshot_path)), true);
             constexpr byte get[] = "/grin/get", value[] = "/grin/value";
             const auto     frequency = request(view(get), 2, 0, view(value), view(cutoff));
-            const auto     resonance = request(view(get), 3, 0, view(value), view(q));
+            const auto     resonance = request(view(get), 3, 0, view(value), view(resonance_path));
             REQUIRE(frequency.revision == 2 && resonance.revision == 2);
             REQUIRE(!differs(frequency.value, 2000.F) && !differs(resonance.value, 0.75F));
             REQUIRE(controller.remotes[0].receive(9, old, false) == control_result::stale);
@@ -254,7 +255,7 @@ namespace {
         dated_message messages[2]{};
         traversal     parsed{messages, 2, 0};
         if (!inspect(wire, {scratch, 1}, parsed) || parsed.used != 2 || !equal(messages[0].value.path, view(cutoff))
-            || !equal(messages[1].value.path, view(q))) {
+            || !equal(messages[1].value.path, view(resonance_path))) {
             return false;
         }
         constexpr std::array permissions{permission{1, true}, permission{1, true}, permission{1, true}};
@@ -275,7 +276,7 @@ namespace {
         }
         prepared_filter value{shadow[1].target.value, shadow[2].target.value, {}};
         std::memcpy(value.image.data(), &*selected, sizeof(design));
-        const calendar::request r{{0, epoch}, date, 0, 0, false, {field::filter, 0.F, 0, value}};
+        const calendar::request r{{0, trace_epoch}, date, 0, 0, false, {field::filter, 0.F, 0, value}};
         return app.owner.submit(r, id) == timing::ok;
     }
     bool send_filter(fixture& app, time_tag date, float frequency, float resonance) noexcept {
@@ -283,7 +284,7 @@ namespace {
         bytes children[2]{}, out{};
         level scratch[1]{};
         REQUIRE(method<cutoff, float>::write({a, sizeof a}, children[0], frequency)
-                && method<q, float>::write({b, sizeof b}, children[1], resonance));
+                && method<resonance_path, float>::write({b, sizeof b}, children[1], resonance));
         REQUIRE(static_cast<bool>(bundle({packet, sizeof packet}, date, children, 2, {scratch, 1}, out)));
         return prepare_filter(app, app.link.transfer(out));
     }
@@ -292,7 +293,7 @@ namespace {
     static_assert(chain::input_group == 1);
     constexpr auto clock_design = ca::frame_clock::from_spec({1, 1, block});
     static_assert(clock_design.has_value());
-    using audio = std::array<float, frames>;
+    using audio = std::array<float, trace_frames>;
     struct report {
         word  frame;
         word  revision;
@@ -373,7 +374,7 @@ namespace {
             // At most two windows intersect one call. Their lifetime spans every call.
             const word last = (first + count - 1U) / block;
             for (word index = first / block; index <= last; ++index) {
-                REQUIRE(calendar::timeline::visit(schedules[index], {first, epoch}, count, cut) == timing::ok);
+                REQUIRE(calendar::timeline::visit(schedules[index], {first, trace_epoch}, count, cut) == timing::ok);
             }
             piece(input, out, first + cursor, count - cursor);
         }
@@ -387,11 +388,11 @@ namespace {
         REQUIRE(queue.push(dsp.midi, {{{0x20903c40U}}, 115}));
         trace result{};
         audio input{};
-        for (word frame = 0; frame < frames; ++frame) {
+        for (word frame = 0; frame < trace_frames; ++frame) {
             input[frame] = frame % 31U == 0 || frame == 94 || frame == 188 ? 0.5F : 0.F;
         }
-        for (word first = 0; first < frames; first += size) {
-            const auto n = frames - first < size ? frames - first : size;
+        for (word first = 0; first < trace_frames; first += size) {
+            const auto n = trace_frames - first < size ? trace_frames - first : size;
 #ifdef GRIN_RENDER_PROBE
             render_probe::interval guard(n);
 #endif
@@ -431,10 +432,10 @@ namespace {
     }
     void calendar_contract() noexcept {
         calendar pending{};
-        pending.start = {64, epoch};
+        pending.start = {64, trace_epoch};
         handle                  token{};
-        const calendar::request late{{0, epoch}, ntp - 1, 0, 0, false, {}};
-        const calendar::request missed{{63, epoch}, immediate, 0, 0, false, {}};
+        const calendar::request late{{0, trace_epoch}, ntp - 1, 0, 0, false, {}};
+        const calendar::request missed{{63, trace_epoch}, immediate, 0, 0, false, {}};
         REQUIRE(pending.submit(late, token) == timing::ok);
         REQUIRE(pending.submit(missed, token) == timing::ok);
         REQUIRE(pending.submit(missed, token) == timing::ok);
@@ -442,17 +443,17 @@ namespace {
         plans result{};
         result[0].used = 9;
         calendar::counts observed{};
-        REQUIRE(pending.seal(clock_map, now, 1, result, observed) == timing::full);
+        REQUIRE(pending.seal(clock_map, trace_arrival, 1, result, observed) == timing::full);
         REQUIRE(result[0].used == 9 && observed.late == 0);
         REQUIRE(pending.edit(token, nullptr) == timing::ok && pending.edit(token, nullptr) == timing::stale);
         auto urgent   = missed;
         urgent.urgent = true;
         REQUIRE(pending.submit(missed, token) == timing::ok && pending.edit(token, &urgent) == timing::ok);
-        REQUIRE(pending.seal(clock_map, now, 1, result, observed) == timing::ok);
+        REQUIRE(pending.seal(clock_map, trace_arrival, 1, result, observed) == timing::ok);
         REQUIRE(observed.late == 1 && observed.missed == 3 && result[0].used == 4);
         REQUIRE(pending.edit(token, nullptr) == timing::sealed);
         pending       = {};
-        pending.start = {64, epoch + 1};
+        pending.start = {64, trace_epoch + 1};
         REQUIRE(pending.edit(token, nullptr) == timing::stale);
         REQUIRE(pending.submit(missed, token) == timing::stale);
     }
@@ -460,12 +461,12 @@ namespace {
         // A rate correction moves a pending event by three frames. A later
         // correction cannot move it after sealing.
         calendar staged{};
-        staged.start = {48000, epoch};
-        const calendar::request future{{0, epoch}, ntp + (time_tag{1} << 32U), 0, 0, false, {}};
+        staged.start = {48000, trace_epoch};
+        const calendar::request future{{0, trace_epoch}, ntp + (time_tag{1} << 32U), 0, 0, false, {}};
         handle                  id{};
         REQUIRE(staged.submit(future, id) == timing::ok);
         calendar next_window{};
-        next_window.start = {48000 + frames, epoch};
+        next_window.start = {48000 + trace_frames, trace_epoch};
         handle later{};
         REQUIRE(next_window.submit(future, later) == timing::ok);
         REQUIRE(next_window.edit(id, nullptr) == timing::stale && next_window.used == 1);
@@ -473,14 +474,14 @@ namespace {
         auto             nominal = staged;
         plans            a{}, b{};
         calendar::counts counts{};
-        REQUIRE(staged.seal(drift, now, 0, a, counts) == timing::stale && !staged.closed);
-        REQUIRE(staged.seal(drift, now, 1, a, counts) == timing::ok);
-        REQUIRE(nominal.seal(clock_map, now, 1, b, counts) == timing::ok);
-        REQUIRE(staged.seal(clock_map, now, 1, a, counts) == timing::sealed);
+        REQUIRE(staged.seal(drift, trace_arrival, 0, a, counts) == timing::stale && !staged.closed);
+        REQUIRE(staged.seal(drift, trace_arrival, 1, a, counts) == timing::ok);
+        REQUIRE(nominal.seal(clock_map, trace_arrival, 1, b, counts) == timing::ok);
+        REQUIRE(staged.seal(clock_map, trace_arrival, 1, a, counts) == timing::sealed);
         REQUIRE(a[0].entries[0].offset == 3 && b[0].entries[0].offset == 0);
         // Quiescent restart. Both unsealed handles and sealed plans belong to the old epoch.
         calendar reset{};
-        reset.start      = {48000, epoch + 1};
+        reset.start      = {48000, trace_epoch + 1};
         unsigned   calls = 0;
         const auto visit = [&](word, const change&) noexcept { ++calls; };
         REQUIRE(calendar::timeline::visit(a[0], reset.start, block, visit) == timing::stale && !calls);
@@ -516,7 +517,7 @@ namespace {
         app.toggle(128, false);
         plans            plan{};
         calendar::counts stats{};
-        REQUIRE(app.owner.seal(drift, now, 1, plan, stats) == timing::ok);
+        REQUIRE(app.owner.seal(drift, trace_arrival, 1, plan, stats) == timing::ok);
         const auto oracle = render(plan, *first, 1);
         verify(oracle);
         auto control = plan;
@@ -534,7 +535,7 @@ namespace {
         for (word n = 2; n <= block; ++n) {
             const auto result = render(plan, *first, n);
             verify(result);
-            REQUIRE(std::memcmp(oracle.samples.data(), result.samples.data(), frames * sizeof(float)) == 0);
+            REQUIRE(std::memcmp(oracle.samples.data(), result.samples.data(), trace_frames * sizeof(float)) == 0);
         }
         REQUIRE(app.device.hosts[1].target.revision == 0 && app.device.hosts[2].target.revision == 0);
         acknowledge(app, oracle);
@@ -550,8 +551,8 @@ namespace {
         REQUIRE(!differs(value_of(transmit<peak>(app.link, oracle.meter, 5)), oracle.meter));
         std::printf(
             "frames=%u calls=1..64 gain=%.2f meter=%.8g revision=%u late=%u missed=%u lost=%u stale=%u rejected=%u\n",
-            frames, static_cast<double>(final.level), static_cast<double>(oracle.meter), final.revision, stats.late,
-            stats.missed, app.lost, app.stale, app.rejected);
+            trace_frames, static_cast<double>(final.level), static_cast<double>(oracle.meter), final.revision,
+            stats.late, stats.missed, app.lost, app.stale, app.rejected);
     }
 } // namespace
 int main() {

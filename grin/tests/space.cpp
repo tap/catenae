@@ -15,6 +15,12 @@ namespace {
     static_assert(!group("a/b", gain).valid());
     static_assert(!indexed<2>("x", 0xffffffffU, gain).valid());
     static_assert(!leaf("reset", "", operation::invoke, true, true, false).valid());
+    constexpr char missing_nul[] = {'f', 'i'};
+    constexpr auto truncated     = leaf("gain", missing_nul, operation::parameter, true, true, true);
+    static_assert(!truncated.complete && !truncated.valid());
+    static_assert(!group("synth", truncated).valid());
+    constexpr auto incomplete = group("a/b", compose());
+    static_assert(!incomplete.complete && incomplete.count == 0);
 #ifdef GRIN_NEGATIVE
     constexpr auto              invalid = compose(gain, gain);
     constexpr declared<invalid> duplicate{};
@@ -27,8 +33,15 @@ int main() {
         return 6;
     }
     registry<2>::lease previous{}, current{};
-    if (live.acquire(previous) || !live.publish(gain.entries.data(), 1) || !live.acquire(previous)) {
+    if (live.acquire(previous) || !live.publish(gain) || !live.acquire(previous)) {
         return 1;
+    }
+    auto partial     = gain;
+    partial.complete = false;
+    if (live.publish(truncated) || live.publish(truncated.entries.data(), 1) || live.publish(partial)
+        || live.publish(incomplete) || live.publish(rack) || live.publish(bad_space)
+        || live.generation() != previous.generation()) {
+        return 7;
     }
     if (!live.publish(reset.entries.data(), 1) || !live.acquire(current)
         || previous.generation() == live.generation()) {
@@ -45,6 +58,10 @@ int main() {
     }
     if (!live.publish(nullptr, 0) || current.at(1) || current.size() != 1) {
         return 5;
+    }
+    current.release();
+    if (!live.publish(compose()) || live.generation() != 4) {
+        return 8;
     }
     return 0;
 }

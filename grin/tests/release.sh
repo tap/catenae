@@ -16,6 +16,7 @@ sh grin/tests/battery.sh
 sh grin/tests/codec.sh "$reference"
 sh grin/tests/components.sh
 sh grin/tests/breakout.sh
+sh grin/audits/probes/run.sh
 python3 grin/tests/python_osc.py
 sh grin/fuzz/run.sh smoke
 CXX="${FUZZ_CXX:-clang++}" sh grin/fuzz/run.sh campaign

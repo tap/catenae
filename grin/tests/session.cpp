@@ -53,7 +53,15 @@ int main() {
     CHECK(poll(128) == outcome::ok && out.size == 0);
     CHECK(run("/grin/unwatch", 1, 0, 3, 128, 5) == outcome::ok);
     CHECK(poll(128) == outcome::expired);
+    // Watch 1 expires at 11. Set 2 is still retained until 12.
+    CHECK(run("/grin/unwatch", 1, 0, 3, 0, 10) == outcome::ok && out.size == 0);
+    CHECK(run("/grin/watch", 1, 0, 3, 128, 10) == outcome::conflict);
+    CHECK(run("/grin/watch", 3, 0, 3, 128, 10) == outcome::busy);
+    CHECK(run("/grin/unwatch", 1, 0, 3, 0, 11) == outcome::expired);
+    CHECK(run("/grin/watch", 1, 0, 3, 128, 11) == outcome::expired);
+    CHECK(run("/grin/watch", 3, 0, 3, 128, 11) == outcome::ok);
+    CHECK(run("/grin/set", 2, -6, 3, 128, 11) == outcome::ok && node.hosts[0].target.revision == 1);
     CHECK(run("/grin/set", 2, -6, 3, 128, 12) == outcome::expired);
-    CHECK(run("/grin/get", 3, 0, 3, 128, 12) == outcome::ok);
+    CHECK(run("/grin/get", 4, 0, 3, 128, 12) == outcome::ok);
     return 0;
 }

@@ -64,6 +64,8 @@ namespace grin {
         // Return encoded bytes to the caller. An incoming notification never sends.
         template <std::size_t Capacity>
         class remote {
+            template <std::size_t>
+            friend class reply_map;
             struct pending {
                 intent       kind;
                 parameter    spec;
@@ -191,8 +193,8 @@ namespace grin {
             }
         };
 
-        // One upstream connection. Downstream requests have independent ID spaces.
-        // Keep the downstream session's high-water mark at its ingress (session).
+        // One serialized upstream remote owns all IDs, including local requests.
+        // Authorize and deduplicate downstream at ingress. Retry the original bytes.
         template <std::size_t Capacity>
         class reply_map {
             struct entry {
@@ -209,11 +211,15 @@ namespace grin {
             reply_map& operator=(const reply_map&) = delete;
             explicit constexpr reply_map(binding upstream) noexcept
             : m_upstream(upstream) {}
-            [[nodiscard]] outcome reserve(ticket down, time_tag now, time_tag until, ticket& out) noexcept {
-                if (!down.accepts(down) || !m_upstream.accepts(m_upstream) || down.id > 0x7fffffffU) {
+            template <std::size_t Pending>
+            [[nodiscard]] outcome forward(remote<Pending>& client, ticket down, intent kind, const parameter& spec,
+                                          float input, time_tag now, time_tag until, storage dest, bytes& out,
+                                          ticket& assigned) noexcept {
+                if (!down.accepts(down) || down.id > 0x7fffffffU || !m_upstream.accepts(client.m_link)) {
                     return outcome::denied;
                 }
-                if (until <= now || m_high == 0x7fffffffU) {
+                // A reset serial would permit reuse of an earlier forwarded ticket.
+                if (until <= now || client.m_serial < m_high) {
                     return outcome::expired;
                 }
                 entry* slot = nullptr;
@@ -228,9 +234,13 @@ namespace grin {
                 if (!slot) {
                     return outcome::busy;
                 }
-                out   = {m_upstream, ++m_high};
-                *slot = {down, out, until};
-                return outcome::ok;
+                // Capacity is settled before submit. No fallible work follows success.
+                const auto status = client.submit(kind, spec, input, now, until, dest, out, assigned);
+                if (status == outcome::ok) {
+                    *slot  = {down, assigned, until};
+                    m_high = assigned.id;
+                }
+                return status;
             }
             [[nodiscard]] bool reverse(ticket from, time_tag now, ticket& out, bool terminal = true) noexcept {
                 for (auto& r : m_routes) {

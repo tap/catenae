@@ -109,8 +109,12 @@ namespace grin {
         template <auto& Path, class... Types>
         struct method {
             using layout = detail::fields<std::tuple<Types...>>;
+            // An array reference proves storage and gives the extent. A pointer's
+            // size would describe the pointer itself, not the OSC address.
+            static_assert(std::is_array_v<std::remove_reference_t<decltype(Path)>>,
+                          "GRIN method path requires an array");
             static constexpr bytes path{Path, sizeof(Path) - 1U};
-            static_assert(Path[sizeof(Path) - 1U] == 0 && literal(path), "GRIN invalid path");
+            static_assert(Path[sizeof(Path) - 1U] == 0 && detail::literal_text(path), "GRIN invalid path");
             struct tag_list {
                 std::array<byte, layout::count + 1> data{};
                 constexpr tag_list() noexcept {

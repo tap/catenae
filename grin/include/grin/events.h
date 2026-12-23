@@ -102,7 +102,9 @@ namespace grin {
                 if (pending.used >= Capacity || (!urgent && ordinary >= Capacity - Urgent)) {
                     return timing::full;
                 }
-                auto i = pending.used;
+                // The caller may reuse a pending payload. Capture it before moving any entries.
+                const entry next{static_cast<word>(offset), source, data};
+                auto        i = pending.used;
                 while (i) {
                     const auto& before = pending.entries[i - 1U];
                     if (before.offset < offset || (before.offset == offset && before.source <= source)) {
@@ -111,7 +113,7 @@ namespace grin {
                     pending.entries[i] = before;
                     --i;
                 }
-                pending.entries[i] = {static_cast<word>(offset), source, data};
+                pending.entries[i] = next;
                 ++pending.used;
                 if (!urgent) {
                     ++ordinary;

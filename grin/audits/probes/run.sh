@@ -1,6 +1,6 @@
 #!/bin/sh
 # Copyright 2026 Timothy Place
-# Deliberately observe questionable results. Only the controls are assertions.
+# Run the public header checks and executable regressions with NDEBUG.
 set -eu
 cd "$(dirname "$0")/../.."
 d=$(mktemp -d)
@@ -22,3 +22,6 @@ for audit in 0 1; do
     echo "GRIN_AUDIT=$audit"
     "$d/observe"
 done
+"${CXX:-c++}" -Iinclude -std=c++17 -O2 -DNDEBUG -fno-exceptions -fno-rtti \
+    -Wall -Wextra -Wpedantic -Werror audits/probes/periodic.cpp -o "$d/periodic"
+"$d/periodic"

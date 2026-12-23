@@ -28,6 +28,10 @@ suite -std=c++17 -O1 -g -no-pie -fsanitize=address,undefined -fno-sanitize-recov
 
 if "$cxx" $flags -std=c++17 -DGRIN_NEGATIVE -c tests/schema.cpp -o "$d/bad.o" 2>"$d/log"; then exit 1; fi
 grep -q 'GRIN signature mismatch' "$d/log"
+if "$cxx" $flags -std=c++17 -DGRIN_RAW_FLOAT -c tests/schema.cpp -o "$d/bad.o" 2>"$d/log"; then exit 1; fi
+grep -q 'raw_word' "$d/log"
+if "$cxx" $flags -std=c++17 -DGRIN_POINTER_PATH -c tests/schema.cpp -o "$d/bad.o" 2>"$d/log"; then exit 1; fi
+grep -q 'GRIN method path requires an array' "$d/log"
 for case_name in TOO_DEEP TOO_WIDE; do
     if "$cxx" $flags -std=c++17 -DGRIN_$case_name -c tests/schema.cpp -o "$d/bad.o" 2>"$d/log"; then exit 1; fi
     grep -Eq 'GRIN invalid (signature depth|repetition)' "$d/log"

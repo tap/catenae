@@ -12,7 +12,8 @@ namespace grin {
         enum class outcome : byte { ok, denied, malformed, conflict, busy, expired, no_space, rejected };
 
         // One authenticated transport binding, one immutable catalogue, one serialized owner.
-        // Request IDs increase within a m_generation. Unwatch refers to the watch ID.
+        // Capacity counts retained requests, including completed reads, writes and
+        // ended watches until their original exclusive deadline. IDs increase per generation.
         template <std::size_t Capacity, std::size_t N>
         class session {
             enum class action : byte { free, get, set, watch, ended };
@@ -137,6 +138,8 @@ namespace grin {
                         continue;
                     }
                     if (kind == action::ended && (r.kind == action::watch || r.kind == action::ended)) {
+                        // A duplicate unwatch succeeds without extending the record.
+                        // Keep the ID reserved so a delayed watch cannot reopen it.
                         r.kind = action::ended;
                         out    = {};
                         return outcome::ok;

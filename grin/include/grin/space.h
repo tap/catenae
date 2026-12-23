@@ -90,10 +90,14 @@ namespace grin {
         constexpr space<1> leaf(const char (&part)[A], const char (&types)[T], operation role, bool read, bool write,
                                 bool notify) noexcept {
             static_assert(T <= 33, "GRIN too many tags");
+            // Reject a missing terminator before constructing a usable node. A
+            // caller can pass the entries alone to a dynamic registry.
+            if (types[T - 1] != 0) {
+                return {{}, false};
+            }
             space<1> table{};
             auto&    entry = table.entries[0];
             entry          = {name{}.child(part), {}, T - 1, role, read, write, notify};
-            table.complete = types[T - 1] == 0;
             for (std::size_t i = 0; i < T - 1; ++i) {
                 entry.tags[i] = static_cast<byte>(types[i]);
             }
@@ -195,6 +199,12 @@ namespace grin {
             }
             word generation() const noexcept {
                 return m_banks[m_active].generation;
+            }
+            // Preserve construction failure, including for a zero-entry space.
+            // The node overload handles validation and uniqueness in one pass.
+            template <std::size_t N>
+            bool publish(const space<N>& table) noexcept {
+                return table.complete && publish(table.entries.data(), N);
             }
             bool publish(const node* nodes, std::size_t count) noexcept {
                 auto& next = m_banks[1U - m_active];

@@ -12,6 +12,17 @@ namespace grin {
         // Literal address, one raw word. Only the caller-supplied payload varies.
         template <auto& Path, char Tag>
         struct prepared {
+          private:
+            // Keep the raw boundary even when callers take &prepared::write.
+            // An unsigned 32-bit literal can have a different type from uint32_t.
+            struct raw_word {
+                word value;
+                template <class T, std::enable_if_t<std::is_unsigned_v<T> && sizeof(T) == sizeof(word), int> = 0>
+                constexpr raw_word(T bits) noexcept
+                : value(static_cast<word>(bits)) {}
+            };
+
+          public:
             static_assert(std::is_array_v<std::remove_reference_t<decltype(Path)>>,
                           "GRIN prepared path requires an array");
             static_assert(Tag == 'f' || Tag == 'i', "GRIN prepared word requires f or i");
@@ -30,7 +41,7 @@ namespace grin {
                 }
             };
             static constexpr fields     prefix{};
-            [[nodiscard]] static result write(storage dest, word bits, bytes& out) noexcept {
+            [[nodiscard]] static result write(storage dest, raw_word bits, bytes& out) noexcept {
                 if (!dest.data && dest.size) {
                     return {fault::invalid_storage, 0};
                 }
@@ -43,7 +54,7 @@ namespace grin {
                 // The preflight covers the entire packet. A second generic cursor
                 // check here retains an out-of-line call on AArch64 at -Os.
                 for (unsigned i = 0; i < 4; ++i) {
-                    dest.data[sizeof(prefix.data) + i] = static_cast<byte>(bits >> (24U - 8U * i));
+                    dest.data[sizeof(prefix.data) + i] = static_cast<byte>(bits.value >> (24U - 8U * i));
                 }
                 out = {dest.data, size};
                 return {};

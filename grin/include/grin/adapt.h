@@ -35,18 +35,36 @@ namespace grin {
             if (!finite(value) || !finite(lower) || !finite(upper) || lower >= upper || mode > cycle::fold) {
                 return false;
             }
+            // Subtracting a distant endpoint can erase an in-range value, even in double.
+            if (value >= lower && value <= upper) {
+                out = mode == cycle::wrap && value >= upper ? lower : value;
+                return true;
+            }
             const auto lo     = static_cast<double>(lower);
-            const auto width  = static_cast<double>(upper) - lo;
+            const auto hi     = static_cast<double>(upper);
+            const auto width  = hi - lo;
             const auto period = mode == cycle::fold ? width * 2.0 : width;
-            auto       pos    = std::fmod(static_cast<double>(value) - lo, period);
+            // Measure from the crossed edge. Reduce large excursions before subtracting
+            // the edge so a large value cannot absorb the interval's origin.
+            const bool above    = value > upper;
+            const auto sample   = static_cast<double>(value);
+            const auto distance = above ? sample - hi : lo - sample;
+            auto       pos      = distance;
+            if (distance >= period) {
+                const auto reduced = std::fmod(sample, period);
+                pos                = std::fmod(above ? reduced - hi : lo - reduced, period);
+            }
             if (pos < 0.0) {
                 pos += period;
             }
             if (mode == cycle::fold && pos > width) {
                 pos = period - pos;
             }
-            const auto adjusted = static_cast<float>(lo + pos);
-            out                 = mode == cycle::wrap && adjusted >= upper ? lower : adjusted;
+            const bool from_high = mode == cycle::fold ? above : !above;
+            const auto adjusted  = from_high ? hi - pos : lo + pos;
+            // The width of an asymmetric interval may round. Restore its declared bounds.
+            const auto bounded = adjusted <= lo ? lower : adjusted >= hi ? upper : static_cast<float>(adjusted);
+            out                = mode == cycle::wrap && bounded >= upper ? lower : bounded;
             return true;
         }
         template <class Policy>

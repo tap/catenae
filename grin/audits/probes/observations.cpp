@@ -1,8 +1,8 @@
 // Copyright 2026 Timothy Place
-// Reproduce findings without making the current shortcomings correctness requirements.
+// Exercise the six public API dispositions from a standalone client.
 #include <cstdio>
 #include <cstdlib>
-#include <functional>
+#include <type_traits>
 
 #include "grin/adapt.h"
 #include "grin/events.h"
@@ -25,12 +25,14 @@ namespace {
         remote<2>                      client{peer};
         session<2, 1>                  server{peer.peer, peer.session};
         std::array<parameter_state, 1> host{{{{peer.session, 0, controls[0].initial}}}};
-        outcome                        round_trip(intent kind, ticket& assigned) {
-            byte        question[80]{}, answer[80]{};
-            bytes       a{}, b{};
-            message     request{}, response{};
-            observation receipt{};
-            const auto  sent = client.submit(kind, controls[0], 0.F, 1, 20, {question, sizeof question}, a, assigned);
+        outcome round_trip(intent kind, ticket& assigned, reply_map<1>* routes = nullptr, ticket down = {}) {
+            byte          question[80]{}, answer[80]{};
+            bytes         a{}, b{};
+            message       request{}, response{};
+            observation   receipt{};
+            const storage dest{question, sizeof question};
+            const auto sent = routes ? routes->forward(client, down, kind, controls[0], 0.F, 1, 20, dest, a, assigned)
+                                     : client.submit(kind, controls[0], 0.F, 1, 20, dest, a, assigned);
             require(sent == outcome::ok && decode(a, request));
             const storage destination{answer, sizeof answer};
             const auto    status =
@@ -46,13 +48,12 @@ namespace {
     void bridge() {
         pair         up{};
         const ticket down{{2, 1}, 87};
-        ticket       local{}, reserved{}, sent{}, result{};
+        ticket       local{}, sent{}, result{};
         reply_map<1> routes{peer};
         require(up.round_trip(intent::get, local) == outcome::ok);
-        require(routes.reserve(down, 1, 20, reserved) == outcome::ok);
-        require(up.round_trip(intent::get, sent) == outcome::ok);
-        const bool matched = routes.reverse(sent, 1, result);
-        std::printf("bridge local=%u reserved=%u sent=%u reversed=%d\n", local.id, reserved.id, sent.id, matched);
+        require(up.round_trip(intent::get, sent, &routes, down) == outcome::ok);
+        require(!routes.reverse(local, 1, result) && routes.reverse(sent, 1, result) && result.accepts(down));
+        std::printf("bridge local=%u sent=%u downstream=%u\n", local.id, sent.id, result.id);
     }
     void renewal() {
         pair   up{};
@@ -76,21 +77,8 @@ namespace {
             }
         }
         const auto status = up.round_trip(intent::watch, next);
-        std::printf("watch third_id=%u host_busy=%d\n", next.id, status == outcome::busy);
-    }
-    // A generic caller can supply a native float to a raw-word writer.
-    template <class Raw>
-    void print_float(byte (&packet)[32], bytes& view) {
-        if constexpr (std::is_invocable_v<decltype(&Raw::write), storage, float, bytes&>) {
-            message  decoded{};
-            argument field{};
-            require(std::invoke(&Raw::write, storage{packet, sizeof packet}, 0.5F, view) && decode(view, decoded)
-                    && arguments{decoded}.next(field));
-            std::printf("prepared accepts_float=1 raw_bits=%08x\n", static_cast<word>(field.bits));
-        }
-        else {
-            std::puts("prepared accepts_float=0");
-        }
+        require(next.id == 3 && status == outcome::busy);
+        std::printf("watch third_id=%u host_busy=1 (retained until tick 20)\n", next.id);
     }
     void prepared_input() {
         byte     packet[32]{};
@@ -104,19 +92,22 @@ namespace {
         require(field.bits == 0x3f000000U);
         require(raw::write({packet, sizeof packet}, 0x3f000000U, view) && decode(view, decoded)
                 && arguments{decoded}.next(field) && field.bits == 0x3f000000U);
-        print_float<raw>(packet, view);
+        static_assert(!std::is_invocable_v<decltype(&raw::write), storage, float, bytes&>);
+        std::puts("prepared accepts_float=0 typed_and_raw=3f000000");
     }
     void names() {
         constexpr char missing_nul[] = {'f', 'i'};
         constexpr auto bad           = leaf("gain", missing_nul, operation::parameter, true, true, true);
         registry<1>    directory{};
-        const bool     published = directory.publish(bad.entries.data(), bad.count);
-        std::printf("leaf valid=%d published=%d tag_count=%zu\n", bad.valid(), published, bad.entries[0].used);
+        require(!bad.valid() && !directory.publish(bad) && !directory.publish(bad.entries.data(), bad.count));
+        require(directory.generation() == 0);
+        std::puts("leaf valid=0 published=0 raw_published=0");
     }
     void wrap() {
         float control{}, value{};
         require(periodic(0.F, -1.F, 1.F, cycle::wrap, control) && !differs(control, 0.F));
         const bool accepted = periodic(0.F, -1.F, 1.e-20F, cycle::wrap, value);
+        require(accepted && !differs(value, 0.F));
         std::printf("wrap accepted=%d result=%.9g\n", accepted, static_cast<double>(value));
     }
     void wire() {
@@ -149,6 +140,7 @@ namespace {
         require(events.commit({1, 0}, 0, events.pending.entries[1].payload) == timing::ok);
         calendar::plan result{};
         require(events.seal(result) == timing::ok);
+        require(result.used == 3 && result.entries[0].payload == before && before == 22);
         std::printf("insertion expected=%u actual=%u\n", before, result.entries[0].payload);
     }
 } // namespace

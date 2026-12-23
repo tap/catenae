@@ -15,7 +15,8 @@ choices. [Build the examples and the book](guide/README.md) or read the
 for migration guidance and measured alternatives.
 
 This implementation on OSC follows [O107–O112](../docs/design/osc/decisions.md#post-audit-acceptance).
-Packaging and licensing remain open.
+See the [extraction review](audits/extraction.md) for the proposed split,
+the standalone checks and the remaining packaging and licensing work.
 
 [Implementation and acceptance](ACCEPTANCE.md) · [Performance](bench/README.md) ·
 [Hosted adapters](hosted/README.md) · [Embedded links](embedded/README.md) ·
@@ -390,8 +391,8 @@ WebSocket support. The JSON fixture describes the two initial controls.
 Export version 1 is experimental and covers this float profile only.
 
 An isolated copy of this directory builds with CMake and with waf 2.1.4
-using configure build --checks=audit --alltests. The former passed 15
-checks with the C boundary enabled and the latter passed 14 C++ checks.
+using configure build --checks=audit --alltests. With the book, CMake passed 28
+checks with the C boundary enabled and waf passed 26 checks.
 The optional Catenae clock test needs the parent tree. The direct warning
 scripts also read the parent warning lists. This verifies a source build
 without a dependency on the DSP library. Release packaging, cross-platform certification
@@ -432,15 +433,29 @@ C++17 ASan/UBSan and TSan builds using -O1 -g -no-pie and -pthread.
 ```cpp
 #include "grin/space.h"
 using namespace grin;
-constexpr auto gain = leaf("gain", "f", operation::parameter, true, true, true);
-constexpr auto reset = leaf("reset", "", operation::invoke, false, true, false);
+constexpr auto editable = grin::access::read | grin::access::write | grin::access::observe;
+constexpr auto gain = leaf("gain", "f", operation::parameter, editable);
+constexpr auto reset = leaf("reset", "", operation::invoke, grin::access::write);
 constexpr auto mixer = indexed<16>("channel", 1, compose(gain, reset));
 constexpr declared<mixer> surface{};
 static_assert(surface.count == 32);
+using first_gain = writer_for<mixer, 0>;
+static_assert(first_gain::size == 24);
 ```
 
-The final three arguments are readable, writable and observable. Compose
-preserves order, group adds one validated component and indexed expands
+Each leaf needs at least one capability. An invocation takes only write
+access. An observation can offer read, observe or both. These flags describe
+the interface. The host authorizes each peer separately. The Boolean overload
+still accepts readable, writable and observable in that order.
+
+The [local writer](guide/src/start/instrument.md) selects a zero-based slot
+in a validated static declaration. Here slot 0 sends `/channel/1/gain`.
+Call `first_gain::write(dest, packet, 0.5F)` and check the result. The
+compiler checks the signature and write capability. The application still
+checks units, range and admission. A controller for a different device
+should [compare its own contract](guide/src/guide/units.md) with the offer.
+
+`compose` preserves order, group adds one validated component and indexed expands
 from the explicit origin. A declaration owns names and signatures.
 Descriptors borrow that storage. Keep the declaration and any lookup alive
 and immutable through the last use. Use lookup<N> only with exactly N
@@ -477,8 +492,11 @@ single publication. Retain the old generation until its last reader exits.
 
 ## Controller and bridge
 
-remote<N> in remote.h owns N pending slots on one authenticated binding.
-Submit encodes a get, set or watch and returns a fresh ticket, leaving
+`remote<N>` in `remote.h` owns N pending slots on one authenticated binding.
+Use `client.submit(grin::get(), spec, now, until, dest, packet, sent)`
+to read a control. Substitute `grin::watch()` to subscribe or
+`grin::set(0.5F)` to write a float. See the [conversation](guide/src/start/conversation.md).
+A successful submission encodes the request and returns a fresh ticket, leaving
 transport to the caller. Retain the original bytes for an exact retry.
 Receive accepts a decoded response only from that binding, checks the
 operation, path, revision and finite value, and produces an observation
@@ -489,8 +507,10 @@ target. Use a separate applied report to confirm execution.
 Use one serialized `remote` for a given upstream peer and session. It can
 send local queries and forwarded requests. Validate, authorize and deduplicate
 the downstream request first. Replace the old `reserve` plus `submit` sequence
-with a single call to `routes.forward(client, down, kind, spec, input, now,
-until, dest, packet, sent)`. The map checks capacity before submission and
+with a single call to `routes.forward(client, down, op, spec, now, until,
+dest, packet, sent)`. Use the same request helpers for `op`. Translators
+can still pass `kind, spec, input` to either operation in place of `op, spec`.
+The map checks capacity before submission and
 records the ticket assigned by the remote. Only transmit on `outcome::ok`.
 A retry uses the saved packet. Submitting again creates a new request.
 

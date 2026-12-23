@@ -1,6 +1,6 @@
 <!-- Copyright 2026 Timothy Place -->
 
-# GRIN implementation evidence · 22 December 2026
+# GRIN implementation evidence · 23 December 2026
 
 [Delivery gates](../docs/design/osc/delivery.md) ·
 [Decision register](../docs/design/osc/decisions.md) ·
@@ -74,6 +74,31 @@ rows in the primary embedded experiment matched the recorded CSVs. The
 periodic adapter grew in the isolated host probe. See the review for details.
 No ceiling, release status or board qualification changed.
 
+## Client API and extraction rehearsal · 23 December
+
+Named access flags, `get()`, `watch()`, `set(float)` and local
+`writer_for<space, slot>` are in the public C++ headers. Existing Boolean
+and generic intent calls remain supported. The [client comparison](audits/ergonomics.md)
+produced identical 124-byte streams with four extra linked text bytes for
+the combined example. The S4 cursor sizes remained 111/163/168 bytes.
+Changing the number of declared gains from 1 to 128 left the isolated
+single writer at 1,191 code and 143 read-only bytes on this host.
+
+All twelve examples, 48 excerpts, transcripts and the WAV checks passed
+under GCC 14.2 in C++17, 20 and 23 at both GRIN levels. C++17 included
+ASan and UBSan with leak detection disabled. Removing write permission,
+duplicating a leaf and supplying an integer to a float writer each
+produced the expected diagnostic.
+
+The [installed consumer](integration/installed.sh) passed the clock,
+playback and mixed chain tests in all four combinations of Catenae and
+GRIN check levels. The separate mixed-chain runner produced 14 identical
+traces across both Catenae settings, six language and GRIN configurations
+and a sanitizer run per setting. With Catenae boundary checks, each GRIN
+level recorded zero monitored allocations, releases or locks in 1,758
+render calls. The injected faults were detected. See the
+[extraction review](audits/extraction.md) for scope and reproduction.
+
 ## Implementation review and regressions
 
 Separate AI reviewers inspected the control, transport and scheduling code
@@ -103,11 +128,11 @@ original 25 design findings remain traceable in the design ledger.
 | Resources | Enforce only approved configurations. Neither emulated instructions nor average lookup time establishes a live deadline. |
 | Export | Version 1 readable and writable float declarations. [Negative fixtures](bindings/check.py) detect semantic changes despite equal wire signatures. |
 
-**O103 recommendation.** Keep GRIN in Catenae as a separately buildable
-directory through board qualification. The standalone build, optional
-adapters and public-interface integration preserve a future split. A
-second repository would require a release owner, version policy and a
-cross-project compatibility matrix.
+**O103 recommendation.** The installed-consumer evidence supports preparing
+a separate GRIN repository before board qualification. This updates the
+earlier recommendation to wait for hardware. Keep OSC authoritative until
+the [migration checks](audits/extraction.md) pass. Board qualification
+remains a separate delivery gate.
 
 **O104.** Licensing remains a maintainer decision. No separate license
 is granted here. No third-party implementation is vendored. Keep test

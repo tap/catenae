@@ -6,6 +6,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <type_traits>
 
 #if defined(CATENAE_TEST_THREADS)
@@ -161,6 +162,293 @@ namespace {
         EXPECT_EQ(kept + dropped, next_in);
         EXPECT_GT(dropped, 0u);
         EXPECT_LT(st.head, 0xFFFFF000u); // it passed through 2^32
+    }
+
+    using wide_t = catenae::queue<std::uint32_t, 65536>;
+
+    // A queue of 2^16 items, 256 KB of plain storage in .bss: more than a test's stack holds on the
+    // bare-metal legs.
+    CATENAE_CONSTINIT wide_t::state s_wide{};
+
+    /// Item n of the wide queue's test: a word that names n and is not n, so an item out of its
+    /// place is seen.
+    constexpr std::uint32_t wide_item(std::uint32_t n) noexcept {
+        return n * 2654435761u + 0x9E3779B9u;
+    }
+
+    // A queue whose capacity is 2^16, filled, and two more pushed. The items held are the difference
+    // of the two counts as 32-bit words: a full test made on the counts' low 16 bits takes this
+    // queue's full for empty, and writes the next push over the oldest item, or its empty for full,
+    // and keeps nothing. The counts start 2^15 below 2^32, so the fill passes the low 16 bits' wrap
+    // and the counts' own. Each expected word is the test's: item n is `wide_item(n)`, and its slot
+    // the low 16 bits of the count the test started from plus n.
+    // @relation(CAT-QUEUE-002, CAT-QUEUE-004, scope=function)
+    TEST(queue, AQueueOf65536ItemsFillsAndDropsTheNext) {
+        constexpr std::uint32_t capacity = 65536;
+        constexpr std::uint32_t start    = 0xFFFF8000u;
+        const wide_t            q{};
+        s_wide.head    = start; // the ring is written whole below, so only the counts are set
+        s_wide.tail    = start;
+        s_wide.dropped = 0u;
+        EXPECT_EQ(q.front(s_wide), nullptr);
+        std::uint32_t kept = 0;
+        for (std::uint32_t n = 0; n < capacity; ++n) {
+            kept += q.push(s_wide, wide_item(n)) ? 1u : 0u;
+        }
+        EXPECT_EQ(kept, capacity); // every one found room
+        EXPECT_EQ(q.dropped(s_wide), 0u);
+        EXPECT_EQ(s_wide.head, 0x00008000u);                   // 2^16 past the start, through 2^32
+        EXPECT_FALSE(q.push(s_wide, wide_item(capacity)));     // full: dropped and counted
+        EXPECT_FALSE(q.push(s_wide, wide_item(capacity + 1))); // and again
+        EXPECT_EQ(q.dropped(s_wide), 2u);
+        EXPECT_EQ(s_wide.head, 0x00008000u);
+        std::uint32_t moved = 0; // slots that do not hold the item pushed into them: a drop writes none
+        for (std::uint32_t n = 0; n < capacity; ++n) {
+            moved += s_wide.ring[(start + n) & 0xFFFFu] == wide_item(n) ? 0u : 1u;
+        }
+        EXPECT_EQ(moved, 0u);
+        std::uint32_t taken = 0;
+        std::uint32_t order = 0; // items taken that are not the next pushed
+        for (const std::uint32_t* front = q.front(s_wide); front != nullptr && taken < 2u * capacity;
+             front                      = q.front(s_wide)) {
+            order += *front == wide_item(taken) ? 0u : 1u;
+            ++taken;
+            q.pop(s_wide);
+        }
+        EXPECT_EQ(taken, capacity); // the 2^16 kept, and neither of the two dropped
+        EXPECT_EQ(order, 0u);
+        EXPECT_EQ(s_wide.tail, 0x00008000u);
+        EXPECT_TRUE(q.push(s_wide, 7u)); // room again
+        const std::uint32_t* last = q.front(s_wide);
+        ASSERT_NE(last, nullptr);
+        EXPECT_EQ(last != nullptr ? *last : 0u, 7u);
+        EXPECT_EQ(q.dropped(s_wide), 2u); // nothing clears it
+    }
+
+    // A `pop` follows a `front` that gave an item, once for that item, and nothing checks it at
+    // either check level. Where the queue holds nothing, the count of items taken passes the count
+    // kept: the next item pushed is kept, by its return and the producer's count, and `front` never
+    // gives it. Where the queue holds an item the consumer has not read, that item is gone unread.
+    // @relation(CAT-QUEUE-007, scope=function)
+    TEST(queue, APopThatNoFrontGaveAnItemFor) {
+        const small_t  q{};
+        small_t::state st{};
+        ASSERT_EQ(q.front(st), nullptr);
+        q.pop(st); // no front gave an item
+        EXPECT_EQ(st.tail - st.head, 1u);
+        EXPECT_TRUE(q.push(st, 7u)); // kept
+        EXPECT_EQ(st.head, 1u);
+        EXPECT_EQ(q.dropped(st), 0u);
+        EXPECT_EQ(q.front(st), nullptr); // and never seen
+        EXPECT_TRUE(q.push(st, 8u));
+        EXPECT_EQ(take(q, st), 8u); // the items after it are taken as they were pushed
+        EXPECT_EQ(q.front(st), nullptr);
+
+        small_t::state held{};
+        EXPECT_TRUE(q.push(held, 1u));
+        EXPECT_TRUE(q.push(held, 2u));
+        EXPECT_TRUE(q.push(held, 3u));
+        EXPECT_EQ(take(q, held), 1u);
+        q.pop(held); // a second pop for one front: 2 is gone unread
+        EXPECT_EQ(take(q, held), 3u);
+        EXPECT_EQ(q.front(held), nullptr);
+        EXPECT_EQ(q.dropped(held), 0u);
+    }
+
+    /// A piece of a message of several items: which message, and whether it starts it, continues
+    /// it or ends it.
+    constexpr std::uint32_t piece(std::uint32_t message, std::uint32_t part) noexcept {
+        return message * 16u + part;
+    }
+
+    constexpr std::uint32_t k_start    = 1;
+    constexpr std::uint32_t k_continue = 2;
+    constexpr std::uint32_t k_end      = 3;
+
+    // A full queue drops the end of message 1 and the start of message 2, and the consumer takes a
+    // start, three continues and an end with nothing between them: well formed, and neither message.
+    // The count of drops moved when the drops happened, before either end of that sequence was
+    // handled, so it reads the same at its start and at its end. It was seen to move at the item
+    // before the sequence's start, which is within the queue's capacity of it.
+    // @relation(CAT-QUEUE-008, scope=function)
+    TEST(queue, AFullQueueCanSpliceTwoMessages) {
+        const small_t  q{};
+        small_t::state st{};
+        // What the handler sees: each item taken, and the count of drops read as it is handled.
+        std::array<std::uint32_t, 6> taken{};
+        std::array<std::uint32_t, 6> drops{};
+        std::size_t                  n      = 0;
+        const auto                   handle = [&] {
+            const std::uint32_t* front = q.front(st);
+            ASSERT_NE(front, nullptr);
+            ASSERT_LT(n, taken.size());
+            taken[n]   = front != nullptr ? *front : 0u;
+            drops[n++] = q.dropped(st);
+            q.pop(st);
+        };
+        EXPECT_EQ(q.dropped(st), 0u);                  // the consumer's last reading: nothing dropped
+        EXPECT_TRUE(q.push(st, piece(0, k_end)));      // the message before ends
+        EXPECT_TRUE(q.push(st, piece(1, k_start)));    // message 1: its start,
+        EXPECT_TRUE(q.push(st, piece(1, k_continue))); // a continue,
+        EXPECT_TRUE(q.push(st, piece(1, k_continue))); // another, and the queue is full
+        EXPECT_FALSE(q.push(st, piece(1, k_end)));     // its end is dropped,
+        EXPECT_FALSE(q.push(st, piece(2, k_start)));   // and message 2's start
+        handle();                                      // the consumer takes one: room for one
+        EXPECT_TRUE(q.push(st, piece(2, k_continue))); // message 2 continues
+        handle();
+        EXPECT_TRUE(q.push(st, piece(2, k_end))); // and ends
+        handle();
+        handle();
+        handle();
+        handle();
+        EXPECT_EQ(q.front(st), nullptr);
+        ASSERT_EQ(n, 6u);
+
+        // The parts taken after the end of the message before: a start, three continues and an end,
+        // as one message's are, the first three of message 1 and the last two of message 2.
+        const std::array<std::uint32_t, 6> expected{piece(0, k_end),      piece(1, k_start),    piece(1, k_continue),
+                                                    piece(1, k_continue), piece(2, k_continue), piece(2, k_end)};
+        EXPECT_EQ(taken, expected);
+        EXPECT_EQ(taken[1] % 16u, k_start);
+        EXPECT_EQ(taken[5] % 16u, k_end);
+        EXPECT_NE(taken[1] / 16u, taken[5] / 16u); // its start and its end are of two messages
+
+        EXPECT_EQ(drops[1], drops[5]); // read at its start and at its end, the count is the same
+        // Where the consumer saw the count move from its last reading, 0, and where the sequence
+        // in doubt starts: that item or one of the capacity less one taken after it.
+        std::size_t moved_at  = taken.size();
+        std::size_t starts_at = taken.size();
+        for (std::size_t i = taken.size(); i-- > 0;) {
+            moved_at  = drops[i] != (i == 0 ? 0u : drops[i - 1]) ? i : moved_at;
+            starts_at = taken[i] % 16u == k_start ? i : starts_at;
+        }
+        EXPECT_EQ(moved_at, 0u);
+        EXPECT_EQ(drops[moved_at], 2u);
+        EXPECT_GE(starts_at, moved_at);
+        EXPECT_LT(starts_at - moved_at, small_t::capacity);
+    }
+
+    /// What a consumer that gathers messages keeps: the count of drops it last read, the items
+    /// within which a start is in doubt, and the sequence it is gathering.
+    struct gatherer {
+        std::uint32_t window;      ///< the items a move of the count puts in doubt, that item the first
+        std::uint32_t handled;     ///< items handled so far
+        std::uint32_t last_drops;  ///< the count of drops as it last read it
+        std::uint32_t doubt_until; ///< a start among the items before this one is in doubt
+        bool          gathering;   ///< a start was taken and no end yet
+        bool          doubted;     ///< the sequence being gathered is in doubt
+        bool          genuine;     ///< its pieces so far are one message's, in order
+        std::uint32_t message;     ///< the message its start was of
+        std::uint32_t next;        ///< the piece that message has next
+        std::uint32_t start_drops; ///< the count of drops read at its start
+        std::uint32_t whole;       ///< well-formed sequences that were a message the producer sent
+        std::uint32_t trusted;     ///< of those, the ones not in doubt
+        std::uint32_t spliced;     ///< well-formed sequences that were no message
+        std::uint32_t missed;      ///< of those, the ones not in doubt: the rule's failures
+        std::uint32_t same_count;  ///< of those, the ones whose start and end read one count of drops
+    };
+
+    /// One item handled by the rule of CAT-QUEUE-008. An item is a message's number above its
+    /// low byte, the piece's index in bits 4 to 7 and the message's count of pieces in bits 0 to 3.
+    void gather(gatherer& g, std::uint32_t item, std::uint32_t drops) {
+        if (drops != g.last_drops) {
+            g.last_drops  = drops;
+            g.doubt_until = g.handled + g.window; // this item and those of the window after it
+            g.doubted     = true;                 // and what is being gathered
+        }
+        const std::uint32_t message = item >> 8u;
+        const std::uint32_t index   = (item >> 4u) & 15u;
+        const std::uint32_t pieces  = item & 15u;
+        if (index == 0u) { // a start: what was being gathered had no end, and is seen to be broken
+            g.gathering   = true;
+            g.doubted     = g.handled < g.doubt_until;
+            g.genuine     = true;
+            g.message     = message;
+            g.next        = 1u;
+            g.start_drops = drops;
+        }
+        else if (g.gathering) {
+            g.genuine = g.genuine && message == g.message && index == g.next;
+            g.next    = index + 1u;
+            if (index + 1u == pieces) { // an end: the sequence is well formed
+                g.whole += g.genuine ? 1u : 0u;
+                g.trusted += g.genuine && !g.doubted ? 1u : 0u;
+                g.spliced += g.genuine ? 0u : 1u;
+                g.missed += !g.genuine && !g.doubted ? 1u : 0u;
+                g.same_count += !g.genuine && drops == g.start_drops ? 1u : 0u;
+                g.gathering = false;
+            }
+        }
+        ++g.handled;
+    }
+
+    // The bound of CAT-QUEUE-008 over many arrangements. A producer pushes messages of two to five
+    // pieces, a piece the queue has no room for lost, and a consumer takes them in three steps (the
+    // front, the count of drops, the pop) that fall anywhere among the pushes, the two sides fast and
+    // slow by turns so that the queue fills and empties. Every sequence the consumer gathers that is
+    // well formed and is no message the producer sent was in doubt by the rule: the count was seen to
+    // move while it was gathered, or at an item no more than the capacity less one before its start.
+    // The run has such sequences, and messages the rule trusts, or it shows nothing. Two weaker rules
+    // run beside it and each trusts a sequence that is no message: a window one item shorter, and
+    // the count read at a sequence's start and again at its end, which can be the same.
+    // @relation(CAT-QUEUE-008, scope=function)
+    TEST(queue, ASplicedMessageIsWithinTheCapacityOfTheMoveSeen) {
+        const small_t  q{};
+        small_t::state st{};
+        gatherer       rule{};
+        gatherer       shorter{};
+        rule.window           = small_t::capacity;
+        shorter.window        = small_t::capacity - 1u;
+        std::uint32_t lcg     = 2463534242u;
+        std::uint32_t message = 0; // the producer's: the message it is pushing,
+        std::uint32_t index   = 0; // the piece it pushes next
+        std::uint32_t pieces  = 3; // and that message's count of pieces
+        std::uint32_t step    = 0; // the consumer's: 0 the front, 1 the count of drops, 2 the pop
+        std::uint32_t item    = 0; // the front it read
+        std::uint32_t dropped = 0; // pushes that returned false
+        for (std::uint32_t round = 0; round < 400000; ++round) {
+            lcg = lcg * 1664525u + 1013904223u;
+            // The producer's share of the steps, by turns of 64 rounds: 7/8, 1/2, 1/8, 1/2.
+            const std::uint32_t turn  = (round / 64u) % 4u;
+            const std::uint32_t share = turn == 0u ? 224u : turn == 2u ? 32u : 128u;
+            if ((lcg >> 24u) < share) {
+                dropped += q.push(st, (message << 8u) | (index << 4u) | pieces) ? 0u : 1u;
+                if (++index == pieces) {
+                    ++message;
+                    index  = 0;
+                    pieces = 2u + (lcg >> 12u) % 4u;
+                }
+            }
+            else if (step == 0u) {
+                const std::uint32_t* front = q.front(st);
+                item                       = front != nullptr ? *front : 0u;
+                step                       = front != nullptr ? 1u : 0u;
+            }
+            else if (step == 1u) {
+                const std::uint32_t drops = q.dropped(st);
+                gather(rule, item, drops);
+                gather(shorter, item, drops);
+                step = 2u;
+            }
+            else {
+                q.pop(st);
+                step = 0u;
+            }
+        }
+        EXPECT_EQ(q.dropped(st), dropped);
+        EXPECT_GT(dropped, 1000u);
+        EXPECT_GT(rule.spliced, 100u);  // the run made what the rule is for,
+        EXPECT_GT(rule.trusted, 100u);  // and messages the rule lets through
+        EXPECT_EQ(rule.missed, 0u);     // no spliced sequence was trusted
+        EXPECT_GT(shorter.missed, 0u);  // a window one item shorter trusts one
+        EXPECT_GT(rule.same_count, 0u); // and so does the count read at its start and at its end
+        EXPECT_EQ(shorter.spliced, rule.spliced);
+        std::printf(
+            "[ measured ] a queue of 4, %u pieces dropped: %u spliced sequences, %u trusted by the rule, %u by a "
+            "window one item shorter, %u by one count at their start and end; %u whole, %u trusted\n",
+            static_cast<unsigned>(dropped), static_cast<unsigned>(rule.spliced), static_cast<unsigned>(rule.missed),
+            static_cast<unsigned>(shorter.missed), static_cast<unsigned>(rule.same_count),
+            static_cast<unsigned>(rule.whole), static_cast<unsigned>(rule.trusted));
     }
 
     /// An item that refers to storage it does not own and does not say so: `holds_view` is false

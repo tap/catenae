@@ -19,10 +19,17 @@
 /// | State    | the ring and three 32-bit words; at rest all zero, which is empty                   |
 /// | Waits    | never: a push into a full queue drops its item and counts it                        |
 /// | Order    | items are taken in the order they were pushed, none lost until it is full           |
-/// | Limits   | an item that refers to storage it does not own and does not say so                  |
+/// | Refuses  | a capacity or an item outside these, at compile time, each by a message of its own  |
+/// | Limits   | an item that points at storage and does not say so; a `pop` no `front` gave an item |
+/// |          | for; a message of several items, of which a full queue drops some                   |
 ///
-/// Its requirements, @reqref{CAT-QUEUE-001} to @reqref{CAT-QUEUE-006}, are in
-/// `requirements/queue.sdoc`, its limit @reqref{CAT-QUEUE-006}.
+/// A `pop` follows a `front` that gave an item, once for that item. Nothing checks it at either
+/// check level: a `pop` with no such `front` before it discards an item the consumer never read
+/// or, where none is held, takes the count of items taken past the count of items kept, and the
+/// next item pushed is kept and never seen.
+///
+/// Its requirements, @reqref{CAT-QUEUE-001} to @reqref{CAT-QUEUE-008}, are in
+/// `requirements/queue.sdoc`, its limits @reqref{CAT-QUEUE-006} to @reqref{CAT-QUEUE-008}.
 //
 // Copyright 2026 Timothy Place
 
@@ -45,12 +52,17 @@ CATENAE_BEGIN_NAMESPACE
 /// queue drops its item and counts it, and nobody waits.
 template <typename T, std::size_t Capacity>
 class queue {
-    static_assert(std::is_trivially_copyable<T>::value && std::is_trivially_default_constructible<T>::value,
-                  "catenae: a queue carries a trivially copyable, trivially default constructible item, so "
-                  "its state is plain storage");
+    // Six refusals, each with a message of its own, which prints alone where its condition alone
+    // is broken: a capacity of zero is not also told that it is no power of two.
+    static_assert(std::is_trivially_copyable<T>::value,
+                  "catenae: a queue carries a trivially copyable item, so a push and a take copy plain storage");
+    static_assert(std::is_trivially_default_constructible<T>::value,
+                  "catenae: a queue carries a trivially default constructible item, so its state is plain "
+                  "storage, empty when all zero");
     static_assert(!holds_view<T>::value,
                   "catenae: a queue carries an item that owns what it refers to, not one that holds a view");
-    static_assert(Capacity != 0 && (Capacity & (Capacity - 1)) == 0, "catenae: a queue's capacity is a power of two");
+    static_assert(Capacity != 0, "catenae: a queue holds at least one item");
+    static_assert(Capacity == 0 || (Capacity & (Capacity - 1)) == 0, "catenae: a queue's capacity is a power of two");
     static_assert(Capacity <= 0x80000000u, "catenae: a queue holds at most 2^31 items");
 
     static constexpr std::uint32_t k_capacity = static_cast<std::uint32_t>(Capacity);
@@ -69,7 +81,10 @@ class queue {
     };
 
     /// The producer's thread, and only it. Keeps `item` and returns true, or, when the queue is
-    /// full, drops it, counts it and returns false. Never waits.
+    /// full, drops it, counts it and returns false. Never waits. An item is dropped alone: where a
+    /// message is several items, the consumer can take the start of one and then the end of it or
+    /// of the next with nothing where the dropped items were, and only this return and `dropped`
+    /// say so.
     bool push(state& st, const T& item) const noexcept {
         const std::uint32_t head = detail::atomic_load_relaxed(st.head);
         const std::uint32_t tail = detail::atomic_load_acquire(st.tail); // the slot it freed is free
@@ -90,8 +105,11 @@ class queue {
         return head == tail ? nullptr : &st.ring[tail & k_mask];
     }
 
-    /// The consumer's thread, and only it, after `front` gave an item: that item is gone, and its
-    /// slot the producer's again.
+    /// The consumer's thread, and only it, after `front` gave an item, once for that item: the item
+    /// is gone, and its slot the producer's again. That order is the caller's to keep, and nothing
+    /// checks it at either check level. A `pop` that no `front` gave an item for discards the next
+    /// item unread where one is held; where none is, it takes the count of items taken past the
+    /// count of items kept, and the next item pushed is kept and never seen.
     void pop(state& st) const noexcept {
         detail::atomic_store_release(st.tail, detail::atomic_load_relaxed(st.tail) + 1u);
     }

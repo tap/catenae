@@ -9,7 +9,9 @@ with, both into OUT_DIR.
 The stream: a program change after a bank select, notes under running status with a clock byte
 inside one, a controller, pitch bend, an RPN gathered from four controllers, an NRPN, a SysEx of 40
 bytes with a clock inside it, a song position, an active sensing byte, and notes on of velocity 0;
-the whole repeated on channels 1 to 4. It is 380 bytes, and 92 packets once translated.
+the whole repeated on channels 1 to 4. The stream's last note on, on channel 4, has a velocity of
+80 and no note off after it, so the voice uart.cpp plays is left open when the stream ends. It is
+380 bytes, and 92 packets once translated.
 """
 import os
 import sys
@@ -25,7 +27,7 @@ def stream():
         out += [99, 1, 98, 8, 6, 0x7F, 38, 0x7F]
         out += [0xF0] + [(i * 7 + ch) & 0x7F for i in range(20)] + [0xF8] + [(i * 3) & 0x7F for i in range(20)] + [0xF7]
         out += [0xF2, 0x10, 0x20, 0xFE]
-        out += [0x90 | ch, 60, 0, 62, 0, 64, 0]
+        out += [0x90 | ch, 60, 0, 62, 0, 64, 0 if ch < 3 else 80]
     return bytes(out)
 
 

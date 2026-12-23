@@ -2122,9 +2122,17 @@ class chain_body {
     }
 
     template <std::size_t I>
+    std::size_t stage_tail(tail which) const noexcept {
+        if (which == tail::exact) {
+            return stage<I>().tail_frames();
+        }
+        return stage<I>().practical_tail_frames();
+    }
+
+    template <std::size_t I>
     std::size_t tail_back(std::size_t after, tail which) const noexcept {
         using tr               = stage_traits<stage_t<I>>;
-        const std::size_t own  = which == tail::exact ? stage<I>().tail_frames() : stage<I>().practical_tail_frames();
+        const std::size_t own  = stage_tail<I>(which);
         const std::size_t need = detail::most_frames_in(tr::rate_ratio, tr::max_shortfall, tr::max_lead, after);
         // Neither an intermediate sum nor the final input count may wrap. A wider
         // size_t can represent a count that the resumable flush cannot consume.

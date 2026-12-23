@@ -29,6 +29,14 @@ and off. C++17 audit with flushing off also passed ASan and UBSan. The
 standalone verifier exercised the same twelve combinations. Clang-Tidy
 18 ran over the tests and the new benchmark paths.
 
+The existing `test_chain.cpp` battery also exercised the changed tail code.
+GCC 14.2 diagnosed identical branches in the original ternary for
+`delay<float, 2, 32> | deinterleave<float, 2>`. This reproduced with
+the unchanged `chain.h` at `6612959`. Selecting the tail in a small
+helper with an early return preserves the choice when the two counts
+differ. All 23 existing chain tests passed with the full warning set in
+C++17, boundary and audit, with flushing enabled.
+
 An isolated CMake build ran the ten layout executables, six comparisons
 and one host link check. These are local checks on the changed code.
 Full repository builds, target link images, generated reference and

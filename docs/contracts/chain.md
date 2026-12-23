@@ -25,6 +25,12 @@ two parts, as a stage's is: a `state` per instance and a `workspace` per thread 
 | `controls`, `latency_before<T>()` | The entries of the stages with a control the chain holds, in order (@reqref{CAT-CONTROL-003}), and the latency of the stages ahead of the stage `T` finds, asked in order: a direct member of type `T` or named `T`, a stage with a control through every holder that carries one, a direct member with no name that holds a `T`; refused, as `stage<T>()` is, where one direct member is of type `T` or named `T` and another, with no name, holds a `T` (@reqref{CAT-CHAIN-023}). |
 | The arrival numbers, latency, tails | Composed from the stages' (PLAN.md section 4): the arrival numbers (@reqref{CAT-CHAIN-002}, checked against counting by @reqref{CAT-CHAIN-013}), the latency (@reqref{CAT-CHAIN-008}), the tail (@reqref{CAT-CHAIN-009}) and the residue (@reqref{CAT-CHAIN-018}). |
 
+**Flush counts.** When reading a tail or flushing, the converted count at each
+stage must be representable. The chain checks each addition before summing in
+`size_t` and checks that the requested input count fits the 32-bit progress
+counter (@reqref{CAT-CHAIN-032}). Check long exact tails at configuration time.
+A shorter practical tail is computed independently.
+
 ## A chain with a backing
 
 A stage with a backing (the @ref stage_contract "stage contract") leaves its storage to the caller,

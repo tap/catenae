@@ -40,7 +40,7 @@
 /// | Backings | each at the reset, `backing<Stage>(values)`, its length checked at the boundary                 |
 /// | Sizes    | `backing_sizes()`: each backing's `backing_size()`, in the order of `backings`                  |
 ///
-/// Its requirements, @reqref{CAT-CHAIN-001} to @reqref{CAT-CHAIN-031}, are in
+/// Its requirements, @reqref{CAT-CHAIN-001} to @reqref{CAT-CHAIN-032}, are in
 /// `requirements/chain.sdoc`, and the control contract's, @reqref{CAT-CONTROL-001} to
 /// @reqref{CAT-CONTROL-011}, in `requirements/control.sdoc`.
 //
@@ -54,6 +54,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <iterator>
+#include <limits>
 #include <tuple>
 #include <type_traits>
 #include <utility>
@@ -1428,7 +1429,8 @@ class chain_body {
     }
 
     /// Zero input frames after which the output is silence within each stage's residue:
-    /// each stage's tail plus what it needs to drain the stages after it.
+    /// each stage's tail plus what it needs to drain the stages after it. The sum must fit
+    /// the flush counter, as must the practical tail when requested (CAT-CHAIN-032).
     std::size_t tail_frames() const noexcept {
         return tail_back<k_count - 1>(0, tail::exact);
     }
@@ -2120,14 +2122,29 @@ class chain_body {
     }
 
     template <std::size_t I>
+    std::size_t stage_tail(tail which) const noexcept {
+        if (which == tail::exact) {
+            return stage<I>().tail_frames();
+        }
+        return stage<I>().practical_tail_frames();
+    }
+
+    template <std::size_t I>
     std::size_t tail_back(std::size_t after, tail which) const noexcept {
-        using tr                = stage_traits<stage_t<I>>;
-        const std::size_t own   = which == tail::exact ? stage<I>().tail_frames() : stage<I>().practical_tail_frames();
-        const std::size_t total = own + detail::most_frames_in(tr::rate_ratio, tr::max_shortfall, tr::max_lead, after);
+        using tr               = stage_traits<stage_t<I>>;
+        const std::size_t own  = stage_tail<I>(which);
+        const std::size_t need = detail::most_frames_in(tr::rate_ratio, tr::max_shortfall, tr::max_lead, after);
+        // Neither an intermediate sum nor the final input count may wrap. A wider
+        // size_t can represent a count that the resumable flush cannot consume.
+        check_always(need <= std::numeric_limits<std::size_t>::max() - own, check::argument_out_of_range);
+        const std::size_t total = own + need;
         if constexpr (I > 0) {
             return tail_back<I - 1>(total, which);
         }
         else {
+            if constexpr (sizeof(std::size_t) > sizeof(std::uint32_t)) {
+                check_always(total <= 0xFFFFFFFFu, check::argument_out_of_range);
+            }
             return total;
         }
     }

@@ -22,6 +22,7 @@
 //                          7 fft_fir: catenae::fft_fir of 255 taps at a hop of 256 in
 //                            catenae::steady, the low-pass at 0.1 from its spectrum
 //                            (examples/fft_fir_tables.h): the FFT FIR's row
+//                          8 schroeder: a 32-frame allpass at +0.5, designed before the count
 //   CATENAE_LAYOUT_CH      channels: 1, 2, 6 (5.1) or 12 (7.1.4)
 //   CATENAE_LAYOUT_PLANAR  0: one configuration of Ch channels over interleaved frames
 //                          1: Ch mono configurations, each with its own state, each over its
@@ -76,6 +77,12 @@
 #include "fft_fir_tables.h"
 #endif
 
+#if CATENAE_LAYOUT_KIND == 8
+#include <optional>
+
+#include "catenae/schroeder_allpass.h"
+#endif
+
 #ifndef CATENAE_LAYOUT_KIND
 #define CATENAE_LAYOUT_KIND 0
 #endif
@@ -107,6 +114,12 @@ namespace {
     };
 #endif
 
+#if CATENAE_LAYOUT_KIND == 8
+    template <std::size_t Ch>
+    auto make_config() noexcept {
+        return catenae::chain(*catenae::schroeder_allpass<float, Ch, 32>::from_spec({}));
+    }
+#else
     template <std::size_t Ch>
     constexpr auto make_config() noexcept {
 #if CATENAE_LAYOUT_KIND == 0
@@ -129,9 +142,10 @@ namespace {
         return catenae::chain(catenae::steady<catenae::fft_fir<float, Ch, 255>>{
             catenae::fft_fir<float, Ch, 255>{example::long_lowpass_fft}});
 #else
-#error "CATENAE_LAYOUT_KIND: 0 gain, 1 delay, 2 map, 3 strip, 4 biquad, 5 fir, 6 overdrive or 7 fft_fir"
+#error "CATENAE_LAYOUT_KIND: 0 gain, 1 delay, 2 map, 3 strip, 4 biquad, 5 fir, 6 overdrive, 7 fft_fir or 8 schroeder"
 #endif
     }
+#endif
 
     /// After reset: the gain kinds are set to a new level once, so the first buffer ramps.
     template <typename Config>
@@ -153,20 +167,32 @@ namespace {
         return {{(static_cast<void>(I), value)...}};
     }
 
-    using config_t                                        = decltype(make_config<1>());
+    using config_t = decltype(make_config<1>());
+#if CATENAE_LAYOUT_KIND == 8
+    CATENAE_CONSTINIT std::optional<std::array<config_t, k_ch>> s_runtime{};
+#else
     CATENAE_CONSTINIT std::array<config_t, k_ch> s_config = copies(make_config<1>(), std::make_index_sequence<k_ch>{});
+#endif
     CATENAE_CONSTINIT std::array<catenae::memory_of<config_t>, k_ch> s_memory{};
     CATENAE_CONSTINIT std::array<std::array<float, k_call>, k_ch> s_in{};
     CATENAE_CONSTINIT std::array<std::array<float, k_call>, k_ch> s_out{};
 #elif CATENAE_LAYOUT_PLANAR == 2
-    using config_t                      = decltype(catenae::chain(catenae::planar<k_ch>(make_config<1>())));
+    using config_t = decltype(catenae::chain(catenae::planar<k_ch>(make_config<1>())));
+#if CATENAE_LAYOUT_KIND == 8
+    CATENAE_CONSTINIT std::optional<config_t> s_runtime{};
+#else
     CATENAE_CONSTINIT config_t s_config = catenae::chain(catenae::planar<k_ch>(make_config<1>()));
+#endif
     CATENAE_CONSTINIT catenae::memory_of<config_t> s_memory{};
     CATENAE_CONSTINIT std::array<float, k_call * k_ch> s_in{};
     CATENAE_CONSTINIT std::array<float, k_call * k_ch> s_out{};
 #else
-    using config_t                      = decltype(make_config<k_ch>());
+    using config_t = decltype(make_config<k_ch>());
+#if CATENAE_LAYOUT_KIND == 8
+    CATENAE_CONSTINIT std::optional<config_t> s_runtime{};
+#else
     CATENAE_CONSTINIT config_t s_config = make_config<k_ch>();
+#endif
     CATENAE_CONSTINIT catenae::memory_of<config_t> s_memory{};
     CATENAE_CONSTINIT std::array<float, k_call * k_ch> s_in{};
     CATENAE_CONSTINIT std::array<float, k_call * k_ch> s_out{};
@@ -203,6 +229,9 @@ namespace {
 
 // One step, between the markers: what is counted.
 extern "C" CATENAE_PROBE_NOINLINE void catenae_host_counted() noexcept {
+#if CATENAE_LAYOUT_KIND == 8
+    auto& s_config = *s_runtime;
+#endif
     catenae_call_begin();
 #if CATENAE_LAYOUT_PLANAR == 1
     for (std::size_t c = 0; c < k_ch; ++c) {
@@ -216,6 +245,16 @@ extern "C" CATENAE_PROBE_NOINLINE void catenae_host_counted() noexcept {
 
 
 int main() {
+#if CATENAE_LAYOUT_KIND == 8
+    // This designer runs once at setup. All layouts read the same validated design.
+#if CATENAE_LAYOUT_PLANAR == 1
+    auto& s_config = s_runtime.emplace(copies(make_config<1>(), std::make_index_sequence<k_ch>{}));
+#elif CATENAE_LAYOUT_PLANAR == 2
+    auto& s_config = s_runtime.emplace(catenae::chain(catenae::planar<k_ch>(make_config<1>())));
+#else
+    auto& s_config = s_runtime.emplace(make_config<k_ch>());
+#endif
+#endif
 #if CATENAE_LAYOUT_PLANAR == 1
     for (std::size_t c = 0; c < k_ch; ++c) {
         s_config[c].reset(s_memory[c].state);

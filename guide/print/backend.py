@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 # Copyright 2026 Timothy Place
-"""An mdBook renderer that writes the guide as one Markdown file for the print edition.
+"""An mdBook renderer that writes each print edition as one Markdown file: the guide's, book.md,
+and Getting started's, getting_started.md.
 
-    guide/print/build.sh runs it: this file, then pandoc, then Typst.
+    guide/print/build.sh runs it: this file, then pandoc and Typst for each edition.
 
 mdBook runs a renderer after its preprocessors, so every `{{#include path:anchor}}` is already
 expanded: the PDF's code is the same compiled examples the site shows, from the same tree. What
@@ -16,9 +17,11 @@ this renderer changes is only what paper needs:
   figures colour by `var(--name, #fallback)` so that the site's themes can restyle them, and
   Typst does not read CSS variables, so each is replaced by its fallback, the light theme's.
 
-The print edition is the guide's. Getting started, a document of its own that shares the book
-(`getting_started/` in SUMMARY.md), is left out, and a link to one of its pages becomes its text
-as any other chapter's does.
+There are two editions, since the book holds two documents: the guide's chapters, beside
+SUMMARY.md, and Getting started's pages (`getting_started/` in SUMMARY.md), each a PDF of its own.
+A link from one to a page of the other becomes its text, as any link to a chapter does. Getting
+started's pages hold no figure, and one that did would stop this renderer: the figures are copied
+for the chapters beside SUMMARY.md, whose paths to them are the output's.
 
 mdBook runs it as `[output.print] command`, with the render context (`root`, `config`,
 `destination` and the book) as JSON on its standard input.
@@ -36,8 +39,11 @@ FENCE = re.compile(r"^(```|~~~)")
 # [text](target) that is not an image; the text may run over several lines, so these run over
 # whole stretches of prose, never line by line.
 LINK = re.compile(r"(?<!\!)\[([^\]]+)\]\(([^)\s]+)\)")
-# Getting started's pages: in the book, a document of their own, and not in the print edition.
-NOT_PRINTED = pathlib.PurePath("getting_started")
+# Getting started's pages: in the book, a document of their own, and an edition of their own.
+GETTING_STARTED = pathlib.PurePath("getting_started")
+# A figure in a page's prose, however it is written; a listing may hold the same characters.
+IMAGE = re.compile(r"!\[[^\]]*\][(\[]|<img\b")
+FENCED = re.compile(r"^(```|~~~).*?^\1[ \t]*$", re.MULTILINE | re.DOTALL)
 CSS_VARIABLE = re.compile(r"var\(--[A-Za-z0-9-]+,\s*(#[0-9A-Fa-f]{3,8})\s*\)")
 
 
@@ -100,26 +106,33 @@ def main() -> None:
     dest.mkdir(parents=True, exist_ok=True)
     resolved = copy_figures(src / "figures", dest / "figures")
 
-    parts = []
-    left_out = 0
+    guide: list[str] = []
+    getting_started: list[str] = []
     for item in context["book"]["sections"]:
         if item == "Separator" or "PartTitle" in item:
             continue
         chapter = item["Chapter"]
         if chapter.get("path") is None:
             continue
-        if pathlib.PurePath(chapter["path"]).parent == NOT_PRINTED:
-            left_out += 1
-            continue
-        if pathlib.PurePath(chapter["path"]).parent != pathlib.PurePath("."):
-            sys.exit(f"print backend: {chapter['path']} is not beside SUMMARY.md, as figures/ assumes")
         if chapter.get("sub_items"):
-            sys.exit("print backend: the guide has no nested chapters, and this renderer prints none")
-        parts.append(chapter_markdown(chapter["content"]))
+            sys.exit("print backend: the book has no nested chapters, and this renderer prints none")
+        folder = pathlib.PurePath(chapter["path"]).parent
+        if folder == GETTING_STARTED:
+            if IMAGE.search(FENCED.sub("", chapter["content"])):
+                sys.exit(f"print backend: {chapter['path']} holds a figure, and Getting started's edition copies none")
+            getting_started.append(chapter_markdown(chapter["content"]))
+        elif folder == pathlib.PurePath("."):
+            guide.append(chapter_markdown(chapter["content"]))
+        else:
+            sys.exit(f"print backend: {chapter['path']} is neither beside SUMMARY.md nor one of Getting started's")
+    if not guide or not getting_started:
+        sys.exit("print backend: an edition with no chapter")
 
-    (dest / "book.md").write_text("\n".join(parts), encoding="utf-8")
-    print(f"print backend: {len(parts)} chapters, {left_out} of Getting started's left out, "
-          f"{resolved} figures' colours resolved, into {dest / 'book.md'}", file=sys.stderr)
+    (dest / "book.md").write_text("\n".join(guide), encoding="utf-8")
+    (dest / "getting_started.md").write_text("\n".join(getting_started), encoding="utf-8")
+    print(f"print backend: the guide's {len(guide)} chapters into book.md, Getting started's "
+          f"{len(getting_started)} pages into getting_started.md, {resolved} figures' colours resolved",
+          file=sys.stderr)
 
 
 if __name__ == "__main__":

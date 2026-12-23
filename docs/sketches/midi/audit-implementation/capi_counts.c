@@ -5,7 +5,13 @@
  *
  * Seventy Note Ons are pushed into the voice's queue of 64, so six are dropped. A call takes
  * them. Then one packet is pushed at a reading three buffers old and a call takes it, late.
- * `mutants.py` builds and runs this over the library and over each mutant of the two counts. */
+ * `mutants.py` builds and runs this over the library and over each mutant of the two counts that
+ * the battery passes. Over the corrected tree the battery passes none, and it is built by hand,
+ * from the repository's root, over a tree with `catenae_c` built:
+ *
+ *   gcc -std=c11 -O1 -Wall -Wextra -Icapi -Ibuild-midi/capi -Ibuild-midi/generated/include
+ *       docs/sketches/midi/audit-implementation/capi_counts.c -o build-midi/capi_counts
+ *       -Lbuild-midi/capi -lcatenae_c -Wl,-rpath,$PWD/build-midi/capi */
 
 #include <stdint.h>
 #include <stdio.h>

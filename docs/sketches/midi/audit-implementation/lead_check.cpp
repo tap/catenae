@@ -24,6 +24,11 @@
 //       -o build-midi/lead_check
 //
 // and the same with build-audit-midi, a tree configured with -DCATENAE_CHECKS=audit.
+//
+// It builds unchanged over the corrected tree (the head 69585d0e of the corrections), in trees of
+// any name. What the audit's record quotes is what it printed over the tree at 4d50f86e. Over the
+// corrected tree `entry <which> play` and `entry reset play0` print the check's code and no
+// handler's line before it, `overlap_whole` prints "check 72", and `scale 1 1 7` prints 0000007F.
 
 #include <array>
 #include <cstdint>

@@ -332,7 +332,7 @@ queue's contract page (M22). Its spec and design:
 struct frame_clock_spec {
     std::uint32_t ticks_numerator;     // ticks in ticks_denominator frames: 25 MHz at 48 kHz is 3125 / 6
     std::uint32_t ticks_denominator;
-    std::uint32_t latency_frames;      // at least the largest call's frames (4.6, M24)
+    std::uint32_t latency_frames;      // at least the largest call's frames (4.6, M24), and at most 2^31 - 1
     // with_ticks_numerator(), with_ticks_denominator(), with_latency_frames()
 };
 struct frame_clock_design {
@@ -445,11 +445,11 @@ stamp checked against its reading's frame, and the workload `stamp_behind` count
 
 ### 4.4 The counter
 
-The counter is the caller's, 32 bits, its wrap taken by the subtraction: a reading must be within
-2^31 ticks of the latest buffer's start either way, 4.47 s at 480 MHz and 35.8 minutes for a
-1 MHz timer, an assumption of use (section 8). A cycle counter (DWT's on a Cortex-M), a timer or
-a host's monotonic clock in some unit is named by the caller; the clock reads nothing itself.
-`S/host_check` stamps across the counter's wrap.
+The counter is the caller's, 32 bits, its wrap taken by the subtraction: a reading must be less
+than 2^31 ticks after the latest buffer's start or at most 2^31 before it, 4.47 s at 480 MHz and
+35.8 minutes for a 1 MHz timer, an assumption of use (section 8). A cycle counter (DWT's on a
+Cortex-M), a timer or a host's monotonic clock in some unit is named by the caller; the clock
+reads nothing itself. `S/host_check` stamps across the counter's wrap.
 
 ### 4.5 The stamp's error
 
@@ -892,8 +892,10 @@ Writing it found four things the library's test must carry:
   bit 1, STATE's bit 1). On the hardware a byte arriving between a read and a clear would be lost
   the same way, so the test's handler is the example a reader's driver follows.
 - **No pacing.** QEMU's model ignores BAUDDIV and hands a byte when the buffer is empty and its
-  character device is read, so the test checks what arrives, in what order and with what account,
-  not its timing; the timing is the counts' (5.5) and the frame clock's tests'.
+  character device is read, so the test asks nothing of when a byte arrives: it checks what
+  arrives, in what order and with what account, and, since the audit of the implementation, each
+  packet's frame against its own stamp; the stamp itself is the frame clock's tests', and a
+  byte's cost the counts' (5.5).
 
 ### 7.2 The ratchet and the probes
 
@@ -993,10 +995,10 @@ second adds "and its frame clock".
   writer of a frame clock and any number of readers. On one core an interrupt counts as a thread,
   and runs whole between two of the other side's instructions where it preempts them; where the
   audio side is the interrupt of higher priority, a frame clock's reader reads again."
-- **New assumptions**, the second and third pull requests: a reading within 2^31 ticks of the
-  latest buffer's start (4.4); the receive interrupt reading a byte within a byte's time at
-  MIDI's rate (5.5); and a C handler's limits (7.3). A latency at least every call is a check
-  (M24), not an assumption.
+- **New assumptions**, the second and third pull requests: a reading less than 2^31 ticks after
+  the latest buffer's start or at most 2^31 before it (4.4); the receive interrupt reading a byte
+  within a byte's time at MIDI's rate (5.5); and a C handler's limits (7.3). A latency at least
+  every call is a check (M24), not an assumption.
 - **AOU-010**, third pull request. "A setter is called between calls, never during one." gains:
   "A handler `play` calls is between two of the chain's calls, and may set a design."
 - **`PLAN.md` 11.2's rule 6**, fourth pull request. Its list of a chain's words "(chain, strip,

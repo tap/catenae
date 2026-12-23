@@ -231,16 +231,20 @@ continues and an end that are well formed and are neither message: the first one
 and then the second one's closing bytes. No packet shows it; the queue's ``dropped`` alone
 moved, and it moved when the drop happened, while the packets either side of the drop are taken
 later: the count read as such a message's start is handled and again at its end can be the same.
-A handler that gathers SysEx reads ``dropped`` at each packet, and where it sees the count move it
-discards the message it is gathering and each one that starts at that packet or among the
-``Capacity`` - 1 taken after it, which is the queue's rule for a message of several items
-(CAT-QUEUE-008).
+A handler that gathers SysEx reads ``dropped`` at each packet while that packet is the front,
+before its ``pop``, as a handler of ``play`` is given it, and compares the count with its reading
+at the packet before, its first reading with 0, the count of a queue at rest. Where the count
+differs it discards the message it is gathering and each one that starts at that packet or among
+the ``Capacity`` - 1 taken after it, which is the queue's rule for a message of several items
+(CAT-QUEUE-008), with that rule's conditions: a count read after a packet's ``pop`` puts one
+packet more in doubt, a first reading compared with a count read later than rest can hide a drop,
+and the count is modulo 2^32.
 <<<
 RATIONALE: >>>
 M2-104-UM 7.7 marks a packet a start, a continue or an end and numbers none, so a receiver cannot
 see that packets are missing between two it holds. The parser cannot hold a whole SysEx back in
 14 bytes of state, and the queue drops the arriving item so that neither side waits. The rule is
-the ring's bound: a queue that drops is full, so the packets either side of a drop are among the
-``Capacity`` it then held, and the battery's test of CAT-QUEUE-008 shows that a count read at a
-spliced message's two ends alone lets one through.
+the ring's bound: a queue that drops is full, so the packets kept before a drop and not yet taken
+are the ``Capacity`` it then held, and the battery's tests of CAT-QUEUE-008 show that a count read
+at a spliced message's two ends alone lets one through, and what each condition holds off.
 <<<

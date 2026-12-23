@@ -1,7 +1,8 @@
 // Copyright 2026 Timothy Place
 //
-// A queue of no items against a queue of one: with no slot every push would drop, and the rule of
-// a power of two does not speak of zero, so a capacity of zero is refused by a message of its own.
+// A queue of no items against a queue of one: with no slot every push would drop. Zero passes the
+// test of a power of two, 0 & (0 - 1) being 0, and the bound of 2^31, so it is the one condition
+// this capacity breaks, refused by a message of its own.
 // @relation(CAT-QUEUE-005, scope=line)
 // Expect: catenae: a queue holds at least one item
 

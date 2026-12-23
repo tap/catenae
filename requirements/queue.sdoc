@@ -94,17 +94,21 @@ WHEN: >>>
 is not trivially default constructible, or holds a view (``holds_view<T>`` is true).
 <<<
 THEN: >>>
-The queue does not compile. Each of the six conditions has a message of its own, and where one
-alone is broken its message is the only one of the queue's that prints: a capacity of zero is not
-also told that it is no power of two, and an item whose copy is not trivial is not also told of
-its default constructor.
+The queue does not compile, each of the six conditions refused by a message of its own.
 <<<
 RATIONALE: >>>
 The capacity's rule is CAT-QUEUE-004's, and a queue of no items would drop every push. A state
 that holds the ring is plain storage, empty when all zero, only when its item is: an item is
 copied into its slot and out of it as storage, and all zero must be an item. An item that holds a
 view would hand the race it refers to back to the two threads, as a mailbox's value would. A
-message for each condition names the one rule its reader broke.
+message for each condition names the one rule its reader broke. The six are six assertions, in
+the order the item's copy, its default constructor, its view, then the capacity's zero, its
+power of two and its bound, and each asks its own condition and no other, so that one condition
+broken is one assertion failed and one message of the queue's: a capacity of zero passes the
+test of a power of two, 0 & (0 - 1) being 0, and the bound; a capacity that is no power of two
+and at most 2^31 passes the other two; and an item's copy, its default constructor and its view
+are asked apart. No case fails for a second message printed beside the one it expects: a
+compile-fail case is judged by the message it expects alone.
 <<<
 
 [REQUIREMENT]
@@ -143,8 +147,8 @@ RATIONALE: >>>
 ``pop`` adds one to the consumer's count and reads nothing else, so the consumer's side of a take
 ends in one store. A ``pop`` follows a ``front`` that gave an item, once for that item, and that is
 the caller's to keep: ``play`` pops only the front it has just read. One compare at the audit
-level would catch the empty case; it would need a check code of its own, and none is given it, so
-the precondition is stated and its effect pinned.
+level would catch the empty case, and not a second ``pop`` for one front while another item is
+held; it is not made, the audit having left the precondition stated, and its effect is pinned.
 <<<
 
 [REQUIREMENT]
@@ -161,15 +165,27 @@ then the last items of that message or of a later one, with nothing where the dr
 a sequence as well formed as a message that is no message the producer sent, and no item it takes
 says so. ``dropped`` alone moved, and it moved when the drop happened, while the items either
 side of the drop are taken later: the count read when such a sequence's first item is handled and
-read again at its last can be the same. A queue that drops is full, so the items either side of a
-drop are among the ``Capacity`` it then held: where the consumer, reading ``dropped`` at each
-item, sees the count move at one, the message in doubt is the one it is then gathering, or one
-whose first item is that item or one of the ``Capacity`` - 1 taken after it. The producer knows
-at once, by ``push``'s return.
+read again at its last can be the same. A queue that drops is full: the items kept before a drop
+and not yet taken are the ``Capacity`` it then held, the item before the drop the last of them.
+So a consumer that gathers messages reads ``dropped`` at each item while that item is the front,
+before its ``pop``, and compares the count with its reading at the item before, its first reading
+with 0, the count of a queue at rest. Where the count differs at an item, the message in doubt is
+the one the consumer is then gathering, or one whose first item is that item or one of the
+``Capacity`` - 1 taken after it. Each condition binds. A consumer that reads the count after an
+item's ``pop`` doubts one item more, the ``Capacity`` taken after it. One that compares its first
+reading with a count it read later than rest, the drop already made, sees no difference and
+trusts such a sequence. And the count is modulo 2^32, so 2^32 drops between two of the consumer's
+readings read as none. The producer knows at once, by ``push``'s return.
 <<<
 RATIONALE: >>>
 A queue carries items and knows nothing of what several of them make, and the count of drops is
 a word beside the ring, not an item in it, so it says that items were lost and not where. The
 bound is the ring's: an item pushed before a drop and not yet taken was one of the ``Capacity``
-held when the queue was full.
+held when the queue was full. Between the consumer's readings at two items one after the other,
+each made while its item is the front, the front is the first of them or the second, so a drop
+made between them leaves its gap after the last of the ``Capacity`` held from one of those two:
+at most ``Capacity`` - 1 items after the second, where the count is seen to differ. Read after
+the ``pop``, the front can be the item after the second, and the gap one item further. A handler
+of ``play`` is given an item while it is the front, and ``play`` pops it when the handler
+returns.
 <<<

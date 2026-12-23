@@ -74,9 +74,10 @@ for key in "${keys[@]}"; do
             "$work/$key-$variant-catenae_icount_callmax_design_feedback_delay.json" "$out/${key}_$variant.json" <<'PY'
 import json, sys
 key, rows, callmax, to = sys.argv[1:]
-merged = {}
-for path in (rows, callmax):
-    merged.update(json.load(open(path))[key])
+merged = {}  # icount.py records a row by what follows the prefix it was given
+for path, stem in ((rows, "feedback_delay"), (callmax, "callmax_design_feedback_delay")):
+    for name, row in json.load(open(path))[key].items():
+        merged[stem + name] = row
 json.dump({key: dict(sorted(merged.items()))}, open(to, "w"), indent=1, sort_keys=True)
 open(to, "a").write("\n")
 PY

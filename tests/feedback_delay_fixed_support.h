@@ -163,6 +163,78 @@ namespace feedback_delay_fixed_support {
         return half_up(mul(k_one - u, t), 30u);
     }
 
+    // ---- The glide (CAT-FEEDBACK-DELAY-027 and 036) ----
+
+    /// A glide's one word: a = mantissa 2^-shift, the speed's fraction 32 + sigma bits.
+    struct glide_word {
+        std::uint32_t mantissa; ///< 0 for a glide of 0
+        int           shift;
+        int           sigma;
+    };
+
+    /// The speed, of 32 + `from` bits of fraction, at 32 + `to`: the quotient toward zero where
+    /// the scale narrows, the product held to 2^61 in magnitude where it widens.
+    inline std::int64_t speed_at(std::int64_t v, int from, int to) {
+        const std::int64_t most = std::int64_t{1} << 61u;
+        if (to < from) {
+            return v / (std::int64_t{1} << static_cast<unsigned>(from - to));
+        }
+        const wide product = mul(v, std::int64_t{1} << static_cast<unsigned>(to - from));
+        const wide size    = negative(product) ? negate(product) : product;
+        if (size.hi != 0u || size.lo > static_cast<std::uint64_t>(most)) {
+            return negative(product) ? -most : most;
+        }
+        return static_cast<std::int64_t>(product.lo);
+    }
+
+    /// `x` held to int64.
+    inline std::int64_t in_word(wide x) {
+        constexpr std::int64_t least = std::numeric_limits<std::int64_t>::min();
+        constexpr std::int64_t most  = std::numeric_limits<std::int64_t>::max();
+        if (negative(x)) {
+            return x.hi != ~std::uint64_t{0} || (x.lo >> 63u) == 0u ? least : static_cast<std::int64_t>(x.lo);
+        }
+        return x.hi != 0u || (x.lo >> 63u) != 0u ? most : static_cast<std::int64_t>(x.lo);
+    }
+
+    /// One step of a glide on the word `g` from where the read point is: P by v rounded away from zero and
+    /// held to its word, then v' = v - a (2 v + a e), each product of a rounded half up, held to
+    /// 2^61 in magnitude, e the error held to its word; the end where the error and the speed
+    /// were both under 2^-20 frames. Where the glide does not end and v and v' are both 0, v' is
+    /// one unit toward the time: down for a point past it, up for one short of it.
+    inline void glide_step(std::int64_t& position, std::int64_t& speed, bool& gliding, std::int64_t goal,
+                           const glide_word& g) {
+        const std::int64_t  e     = in_word(add(from(position), negate(from(goal))));
+        const std::int64_t  v     = speed;
+        const int           sigma = g.sigma;
+        const std::uint64_t mag   = magnitude(v);
+        std::uint64_t       size  = 0;
+        if (sigma >= 0) {
+            const std::uint64_t unit = std::uint64_t{1} << static_cast<unsigned>(sigma);
+            size                     = (mag / unit) + (mag % unit != 0u ? 1u : 0u);
+        }
+        else {
+            const auto          bits = static_cast<unsigned>(-sigma);
+            const std::uint64_t most = (std::uint64_t{1} << (63u - bits)) - 1u; // under 2^31 frames a frame
+            size                     = (mag < most ? mag : most) * (std::uint64_t{1} << bits);
+        }
+        const wide moved     = {0u, size}; // a size is under 2^63
+        position             = in_word(add(from(position), v < 0 ? negate(moved) : moved));
+        const bool ended     = e < 4096 && e > -4096 && mag < (std::uint64_t{1} << static_cast<unsigned>(12 + sigma));
+        const std::int64_t w = half_up(mul(g.mantissa, e), static_cast<unsigned>(g.shift - sigma));
+        const std::int64_t most = std::int64_t{1} << 61u;
+        const std::int64_t next = v - half_up(mul(g.mantissa, (2 * v) + w), static_cast<unsigned>(g.shift));
+        speed                   = next > most ? most : (next < -most ? -most : next);
+        if (ended) {
+            position = goal;
+            speed    = 0;
+            gliding  = false;
+        }
+        else if (v == 0 && speed == 0) {
+            speed = e > 0 ? -1 : 1; // toward the time: the point crawls there
+        }
+    }
+
     // ---- The stage ----
 
     /// What a design gives the model: its time, longest, glide word, feedback, mix and ramp.
@@ -288,21 +360,6 @@ namespace feedback_delay_fixed_support {
             }
         }
 
-        /// The speed, of 32 + `from` bits of fraction, at 32 + `to`: the quotient toward zero where
-        /// the scale narrows, the product held to 2^61 in magnitude where it widens.
-        static std::int64_t speed_at(std::int64_t v, int from, int to) {
-            const std::int64_t most = std::int64_t{1} << 61u;
-            if (to < from) {
-                return v / (std::int64_t{1} << static_cast<unsigned>(from - to));
-            }
-            const wide product = mul(v, std::int64_t{1} << static_cast<unsigned>(to - from));
-            const wide size    = negative(product) ? negate(product) : product;
-            if (size.hi != 0u || size.lo > static_cast<std::uint64_t>(most)) {
-                return negative(product) ? -most : most;
-            }
-            return static_cast<std::int64_t>(product.lo);
-        }
-
         /// At the top of a call: the speed is taken to the new glide's scale, a new time glides (or
         /// jumps where the glide is 0), a new feedback or mix ramps from where each is.
         void take() {
@@ -373,51 +430,8 @@ namespace feedback_delay_fixed_support {
             }
         }
 
-        /// `x` held to int64.
-        static std::int64_t in_word(wide x) {
-            constexpr std::int64_t least = std::numeric_limits<std::int64_t>::min();
-            constexpr std::int64_t most  = std::numeric_limits<std::int64_t>::max();
-            if (negative(x)) {
-                return x.hi != ~std::uint64_t{0} || (x.lo >> 63u) == 0u ? least : static_cast<std::int64_t>(x.lo);
-            }
-            return x.hi != 0u || (x.lo >> 63u) != 0u ? most : static_cast<std::int64_t>(x.lo);
-        }
-
-        /// One step of the glide from where the read point is: P by v rounded away from zero and
-        /// held to its word, then v' = v - a (2 v + a e), each product of a rounded half up, held to
-        /// 2^61 in magnitude, e the error held to its word; the end where the error and the speed
-        /// were both under 2^-20 frames. Where the glide does not end and v and v' are both 0, v' is
-        /// one unit toward the time: down for a point past it, up for one short of it.
         void step() {
-            const std::int64_t  e     = in_word(add(from(m_position), negate(from(m_goal))));
-            const std::int64_t  v     = m_speed;
-            const int           sigma = m_set.sigma;
-            const std::uint64_t mag   = magnitude(v);
-            std::uint64_t       size  = 0;
-            if (sigma >= 0) {
-                const std::uint64_t unit = std::uint64_t{1} << static_cast<unsigned>(sigma);
-                size                     = (mag / unit) + (mag % unit != 0u ? 1u : 0u);
-            }
-            else {
-                const auto          bits = static_cast<unsigned>(-sigma);
-                const std::uint64_t most = (std::uint64_t{1} << (63u - bits)) - 1u; // under 2^31 frames a frame
-                size                     = (mag < most ? mag : most) * (std::uint64_t{1} << bits);
-            }
-            const wide moved = {0u, size}; // a size is under 2^63
-            m_position       = in_word(add(from(m_position), v < 0 ? negate(moved) : moved));
-            const bool ended = e < 4096 && e > -4096 && mag < (std::uint64_t{1} << static_cast<unsigned>(12 + sigma));
-            const std::int64_t w    = half_up(mul(m_set.mantissa, e), static_cast<unsigned>(m_set.shift - sigma));
-            const std::int64_t most = std::int64_t{1} << 61u;
-            const std::int64_t next = v - half_up(mul(m_set.mantissa, (2 * v) + w), static_cast<unsigned>(m_set.shift));
-            m_speed                 = next > most ? most : (next < -most ? -most : next);
-            if (ended) {
-                m_position = m_goal;
-                m_speed    = 0;
-                m_gliding  = false;
-            }
-            else if (v == 0 && m_speed == 0) {
-                m_speed = e > 0 ? -1 : 1; // toward the time: the point crawls there
-            }
+            glide_step(m_position, m_speed, m_gliding, m_goal, {m_set.mantissa, m_set.shift, m_set.sigma});
         }
 
         settings                    m_set;

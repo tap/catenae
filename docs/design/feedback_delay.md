@@ -860,7 +860,8 @@ model, `docs/design/taps.md` H19 and H20). As first built the step added the spe
 and took the point's error from its time, in `int64` with nothing held, and a chain of designs of
 rising sigma, each taken up while the speed is high, carried the point past its word: eleven
 designs over 761 frames on a line of 20,000 frames, where the sum is undefined
-(`docs/sketches/multitap_fixed/`, whose `README.md` has the chain and the counts). Now the point is
+(the multitap's fixed-point model, whose `README.md` has the chain and the counts:
+`docs/sketches/multitap_fixed/` at commit `5d14a8e`, the last that holds it). Now the point is
 held to its word as `float`'s is (section 4.3), the error is the difference held to `int64`, which a
 time, never negative, lets it leave only downward, and the new speed is held to 2^61 as a speed
 taken to a wider scale is. From a speed within 2^61 and an error inside the word no sum of the step

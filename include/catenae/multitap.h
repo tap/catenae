@@ -12,9 +12,11 @@
 /// the design's of that change, ending under 2^-20 frames), and no other tap is touched; a glide of
 /// 0 frames jumps the taps whose time is new. Every frame is in the line before a tap reads it, so a
 /// truncated or linear tap's least time is 0 frames and a Hermite tap's 1. The stage reads frame by
-/// frame for a truncated or linear read and tap by tap, `Chunk` frames at a time, for Hermite's; the
-/// two orders write the same values and the order is not contract, so the line is `Chunk - 1` frames
-/// longer whatever the read. Every time is held to the line the state holds.
+/// frame, or for Hermite's in `float` and `double` tap by tap, `Chunk` frames at a time; the two
+/// orders write the same values and the order is not contract, so the line is `Chunk - 1` frames
+/// longer whatever the read. Every time is held to the line the state holds. In q15, q31 and Q4.27
+/// a time's fraction counts 2^-32 frames, a read is summed exactly, rounded once and saturated, and
+/// the designer and the glide work in integers alone.
 ///
 /// A gliding tap bends its own pitch, down as its time grows and up as it shrinks, and a read
 /// moving at speed s folds what the line holds above 0.5/s cycles a frame; one that lengthens a
@@ -22,15 +24,17 @@
 /// running, and costs as such, for 3.6 to 3.9 times `glide_frames`. A moving read's error is the
 /// feedback delay's: 28.8, 68.9 and 110.9 dB on a tone of 0.01 cycles a frame for the three reads.
 /// A new `glide_frames` in the middle of a tap's own glide can carry its point past the line, where
-/// the tap reads at its least time until the point returns. A time past the line the state holds is
-/// read at its most. `mix` ramps coefficients, not a pan: a pan across two channels through it dips
-/// 3.01 dB at its middle, and a host's new matrix on the equal-power path every 64 frames holds the
-/// dip to 0.012 dB. After 8 taps a `mix` to 2 channels adds 35.1 to 38.1 instructions a frame on a
-/// Cortex-M with `float` in hardware, where a sum inside would add 45.0 to 67.5, and 55.8 packets on
-/// Hexagon, against 13.0 to 16.1; its joint is the chain's workspace, 2,308 bytes at 8 taps of one
-/// channel and 16,132 at 62, and its state 196 and 1,492. Every tap is read every frame. A value
-/// that is not finite leaves the line after the tail, and two orders may spell a NaN with different
-/// bits. The reads' limits at rest are `delay_line`'s.
+/// the tap reads at its least time until the point returns, in fixed point 1.3 and 4.8 % sooner than
+/// in `double` over two measured. A fixed-point glide's point is within 2e-6 frames, 2^-33 of `glide_frames` and 2^-32
+/// of its jump of `double`'s. A time past the line the state holds is read at its most. `mix` ramps
+/// coefficients, not a pan: a pan across two channels through it dips 3.01 dB at its middle, and a
+/// host's new matrix on the equal-power path every 64 frames holds the dip to 0.012 dB. After 8 taps
+/// a `mix` to 2 channels adds 35.1 to 38.1 instructions a frame on a Cortex-M with `float` in
+/// hardware, where a sum inside would add 45.0 to 67.5, and 55.8 packets on Hexagon, against 13.0 to
+/// 16.1; its joint is the chain's workspace, 2,308 bytes at 8 taps of one channel and 16,132 at 62,
+/// and its state 196 and 1,492. Every tap is read every frame. A value that is not finite leaves the
+/// line after the tail, and two orders may spell a NaN with different bits. The reads' limits at
+/// rest are `delay_line`'s.
 ///
 /// | Contract   |                                                                                      |
 /// |------------|--------------------------------------------------------------------------------------|
@@ -40,18 +44,19 @@
 /// | Backing    | `line_frames_for<Read>(longest_frames + Chunk - 1) x Ch` values, one `line<S, Ch>`   |
 /// | State      | the line, and each tap's read point, goal, speed, glide words and read               |
 /// | Workspace  | none                                                                                 |
-/// | Taps       | at most 62 in `float` and 30 in `double`: the design is at most 512 bytes            |
+/// | Taps       | at most 62 in `float`, 30 in `double`, 61 in fixed point: 512 bytes of design        |
 /// | Least      | 0 frames, 1 for Hermite; every time held to the line                                 |
 /// | Glide      | the feedback delay's, each tap on the words of its own change; 0 jumps               |
 /// | Latency    | nominal 0, not exact: each tap is late by its own time                               |
 /// | Tail       | `longest_frames + delay_read_before<Read> + 1` frames, exact and practical; no residue |
-/// | Formats    | float, double                                                                        |
+/// | Formats    | float, double, q15, q31, Q4.27 (Q0.32 fractions, Q1.30 weights)                      |
 /// | Limits     | a moving read's error, the fold, reading backward, the settling, the corner, `mix`'s |
-/// |            | dip, non-finite input                                                                |
+/// |            | dip, non-finite input; in fixed point the glide against `double`'s                   |
 ///
 /// It assumes that `in` and `out` do not overlap and that `set_design()` is called between calls of
-/// `run`. Its requirements, @reqref{CAT-MULTITAP-001} to @reqref{CAT-MULTITAP-018}, are in
-/// `requirements/multitap.sdoc`, its limits @reqref{CAT-MULTITAP-012} to @reqref{CAT-MULTITAP-018}.
+/// `run`. Its requirements, @reqref{CAT-MULTITAP-001} to @reqref{CAT-MULTITAP-024}, are in
+/// `requirements/multitap.sdoc`, its limits @reqref{CAT-MULTITAP-012} to @reqref{CAT-MULTITAP-018}
+/// and @reqref{CAT-MULTITAP-022} to @reqref{CAT-MULTITAP-024}.
 //
 // Copyright 2026 Timothy Place
 
@@ -67,10 +72,11 @@
 CATENAE_BEGIN_NAMESPACE
 
 
-/// A tap's time: whole frames and a fraction of a frame, in the stage's type.
+/// A tap's time: whole frames and a fraction of a frame, in the stage's type; in q15, q31 and Q4.27
+/// the fraction counts 2^-32 frames.
 template <typename S>
 struct tap_time {
-    using fraction_type = detail::delay_fraction_t<S>; ///< the format
+    using fraction_type = detail::delay_fraction_t<S>; ///< the format, or Q0.32 in fixed point
 
     std::uint32_t frames   = 4800;             ///< its whole frames
     fraction_type fraction = fraction_type{0}; ///< its fraction of a frame, on [0, 1)
@@ -91,7 +97,15 @@ namespace detail {
 
     /// The most taps a design of the format holds in 512 bytes.
     template <typename S>
-    inline constexpr std::size_t k_multitap_most = std::is_same<S, double>::value ? 30u : 62u;
+    inline constexpr std::size_t k_multitap_most = std::is_same<S, double>::value ? 30u
+                                                   : k_glide_fixed<S>             ? 61u
+                                                                                  : 62u;
+
+    /// Whether a multitap is in the format.
+    template <typename S>
+    inline constexpr bool k_multitap_format =
+        std::is_same<S, float>::value || std::is_same<S, double>::value || std::is_same<S, q15>::value
+        || std::is_same<S, q31>::value || std::is_same<S, q4_27>::value;
 
 } // namespace detail
 
@@ -122,22 +136,23 @@ struct multitap_spec {
 };
 
 
-/// A multitap's design: its spec, a truncated read's fractions dropped, and the glide's two words,
-/// made by `from_spec()` in the stage's own type. It holds nothing else, so that it is at most 512
-/// bytes at 62 taps in `float` and 30 in `double`.
+/// A multitap's design: its spec, a truncated read's fractions dropped, and the glide's words, made
+/// by `from_spec()` in the stage's own type, in fixed point in integers alone. It holds nothing else,
+/// so that it is at most 512 bytes at 62 taps in `float`, 30 in `double` and 61 in fixed point.
 template <typename S, std::size_t Taps, delay_read Read>
 class multitap_design {
-    static_assert(std::is_same<S, float>::value || std::is_same<S, double>::value,
-                  "catenae: a multitap is in float or double");
+    static_assert(detail::k_multitap_format<S>, "catenae: a multitap is in float, double, q15, q31 or Q4.27");
     static_assert(Taps >= 1, "catenae: a multitap has at least one tap");
     static_assert(Taps <= detail::k_multitap_most<S>,
-                  "catenae: a multitap's design holds at most 62 taps in float and 30 in double, so that it is "
-                  "a configuration of at most 512 bytes");
+                  "catenae: a multitap's design holds at most 62 taps in float, 30 in double and 61 in fixed point, so "
+                  "that it is a configuration of at most 512 bytes");
+
+    static constexpr bool k_fixed = detail::k_glide_fixed<S>;
 
   public:
     using spec_type     = multitap_spec<S, Taps>;      ///< what it is made from
-    using fraction_type = detail::delay_fraction_t<S>; ///< the format
-    using glide_type    = detail::glide_words<S>;      ///< the glide's decay and pull
+    using fraction_type = detail::delay_fraction_t<S>; ///< the format, or Q0.32 in fixed point
+    using glide_type    = detail::glide_t<S>;          ///< the glide's two words, or its one in fixed point
 
     /// The least whole time: every frame is in the line before a tap reads it.
     static constexpr std::uint32_t least_frames = line_least_frames<Read>(0);
@@ -150,13 +165,16 @@ class multitap_design {
     static constexpr std::uint32_t most_frames = 0x7FFFFFFFu - delay_read_before<Read>;
 
     /// The design of `spec`, or `invalid_argument` for a fraction outside [0, 1) or not a number,
-    /// and `out_of_range` for a glide past 2^24 frames, a `longest_frames` past `most_frames`, or a
-    /// time below the read's least or past `longest_frames`, a fraction at the longest among them;
-    /// a truncated read's fraction is accepted and dropped. Outside the audio path.
+    /// which no fixed-point fraction is, and `out_of_range` for a glide past 2^24 frames, a
+    /// `longest_frames` past `most_frames`, or a time below the read's least or past `longest_frames`,
+    /// a fraction at the longest among them; a truncated read's fraction is accepted and dropped.
+    /// Outside the audio path.
     static expected<multitap_design, status> from_spec(const spec_type& spec) noexcept {
-        for (const tap_time<S>& t : spec.taps) {
-            if (!(t.fraction >= S{0} && t.fraction < S{1})) {
-                return unexpected(status::invalid_argument);
+        if constexpr (!k_fixed) {
+            for (const tap_time<S>& t : spec.taps) {
+                if (!(t.fraction >= S{0} && t.fraction < S{1})) {
+                    return unexpected(status::invalid_argument);
+                }
             }
         }
         if (spec.glide_frames > most_glide_frames || spec.longest_frames > most_frames) {
@@ -165,14 +183,14 @@ class multitap_design {
         spec_type kept = spec;
         for (tap_time<S>& t : kept.taps) {
             if constexpr (Read == delay_read::truncated) {
-                t.fraction = S{0};
+                t.fraction = fraction_type{0};
             }
             if (t.frames < least_frames || t.frames > spec.longest_frames
-                || (t.frames == spec.longest_frames && t.fraction > S{0})) {
+                || (t.frames == spec.longest_frames && t.fraction > fraction_type{0})) {
                 return unexpected(status::out_of_range);
             }
         }
-        return multitap_design(kept, detail::glide_of(spec.glide_frames, S{}));
+        return multitap_design(kept, detail::glide_for<S>(spec.glide_frames));
     }
 
     /// The spec it was made from, a truncated read's fractions dropped.
@@ -195,7 +213,7 @@ class multitap_design {
         return m_spec.glide_frames;
     }
 
-    /// The glide's words: its decay, 1 - 2a, and its pull, a^2.
+    /// The glide's words: its decay, 1 - 2a, and its pull, a^2; in fixed point a and the speed's scale.
     constexpr const glide_type& glide() const noexcept {
         return m_glide;
     }
@@ -214,8 +232,7 @@ class multitap_design {
 /// one, its line in a backing the caller supplies; a frame out is the taps' frames, tap by tap.
 template <typename S, std::size_t Ch, std::size_t Taps, delay_read Read = delay_read::hermite, std::size_t Chunk = 64>
 class multitap : public one_to_one {
-    static_assert(std::is_same<S, float>::value || std::is_same<S, double>::value,
-                  "catenae: a multitap is in float or double");
+    static_assert(detail::k_multitap_format<S>, "catenae: a multitap is in float, double, q15, q31 or Q4.27");
     static_assert(Ch >= 1, "catenae: a multitap has at least one channel");
     static_assert(Taps >= 1, "catenae: a multitap has at least one tap");
     static_assert(Chunk >= 1 && Chunk <= 65536, "catenae: a multitap's chunk is 1 to 65536 frames");
@@ -229,6 +246,9 @@ class multitap : public one_to_one {
     using read_type     = delay_line_read<S, Read>;       ///< a read's frames and weights
     using workspace     = no_workspace;                   ///< nothing
     using line_type     = line<S, Ch>;                    ///< the line it keeps
+    using fraction_type = detail::delay_fraction_t<S>;    ///< the format, or Q0.32 in fixed point
+    using speed_type    = detail::glide_speed_t<S>;       ///< a glide's speed: the format, or a scaled word
+    using glide_type    = detail::glide_t<S>;             ///< a glide's words
 
     static constexpr bool  is_in_place       = false;
     static constexpr bool  has_exact_latency = false; ///< each tap is late by its own time
@@ -242,9 +262,8 @@ class multitap : public one_to_one {
     struct tap_state {
         std::int64_t  position; ///< the read point, Q32.32
         std::int64_t  goal;     ///< the time it glides to, Q32.32
-        S             speed;    ///< frames a frame
-        S             decay;    ///< its glide's 1 - 2a: the design's that gave it its time
-        S             pull;     ///< its glide's a^2
+        speed_type    speed;    ///< frames a frame; in fixed point with 32 + `glide.sigma` bits of fraction
+        glide_type    glide;    ///< its glide's words: the design's that gave it its time
         std::uint32_t gliding;  ///< 1 while the read point moves
         read_type     target;   ///< the time it rests at or glides to, and its weights
     };
@@ -351,16 +370,18 @@ class multitap : public one_to_one {
 
   private:
     static constexpr std::size_t   k_out    = Taps * Ch;
-    static constexpr bool          k_by_tap = Read == delay_read::hermite;
+    static constexpr bool          k_fixed  = detail::k_glide_fixed<S>;
+    static constexpr bool          k_by_tap = Read == delay_read::hermite && !k_fixed;
     static constexpr std::uint32_t k_least  = line_least_frames<Read>(0);
 
     /// The read at `whole` frames and a fraction, held to the least time and the line's most.
-    static CATENAE_ALWAYS_INLINE read_type held(std::int64_t whole, S fraction, std::uint32_t top) noexcept {
+    static CATENAE_ALWAYS_INLINE read_type held(std::int64_t whole, fraction_type fraction,
+                                                std::uint32_t top) noexcept {
         if (whole < std::int64_t{k_least}) {
-            return delay_weights<S, Read>(k_least, S{0});
+            return delay_weights<S, Read>(k_least, fraction_type{0});
         }
         if (whole >= std::int64_t{top}) {
-            return delay_weights<S, Read>(top, S{0});
+            return delay_weights<S, Read>(top, fraction_type{0});
         }
         return delay_weights<S, Read>(static_cast<std::uint32_t>(whole), fraction);
     }
@@ -368,16 +389,32 @@ class multitap : public one_to_one {
     /// A design's time held to the least time and the line's most, where a fraction is dropped.
     static tap_time<S> held_time(const tap_time<S>& t, std::uint32_t top) noexcept {
         if (t.frames < k_least) {
-            return {k_least, S{0}};
+            return {k_least, fraction_type{0}};
         }
         if (t.frames >= top) {
-            return {top, S{0}};
+            return {top, fraction_type{0}};
         }
-        return {t.frames, t.fraction > S{0} ? t.fraction : S{0}};
+        return {t.frames, t.fraction > fraction_type{0} ? t.fraction : fraction_type{0}};
+    }
+
+    /// The design's glide words to a tap, in fixed point its speed first taken from its own words' scale
+    /// to theirs. The two of a float glide a member at a time: copied as a struct they cost the
+    /// truncated read's loop, inlined beside this, an instruction a tap on the Cortex-M4F and M33.
+    void take_glide(tap_state& tap) const noexcept {
+        const glide_type& g = m_design.glide();
+        if constexpr (k_fixed) {
+            tap.speed = detail::glide_speed_at(tap.speed, tap.glide.sigma, g.sigma);
+            tap.glide = g;
+        }
+        else {
+            tap.glide.decay = g.decay;
+            tap.glide.pull  = g.pull;
+        }
     }
 
     /// At the top of a call: a tap whose time is new takes the design's glide and starts from where
-    /// it is, or jumps where the design's glide is 0; no other tap is touched.
+    /// it is at the speed it has, which in fixed point it takes to the design's scale, or jumps where
+    /// the design's glide is 0; no other tap is touched.
     void take_design(state& st) const noexcept {
         const std::uint32_t top     = most(st);
         std::uint32_t       gliding = 0u;
@@ -389,12 +426,11 @@ class multitap : public one_to_one {
                 tap.goal   = detail::glide_point_of<S>(next.frames, next.fraction);
                 if (m_design.glide_frames() == 0u) {
                     tap.position = tap.goal;
-                    tap.speed    = S{0};
+                    tap.speed    = speed_type{0};
                     tap.gliding  = 0u;
                 }
                 else {
-                    tap.decay   = m_design.glide().decay;
-                    tap.pull    = m_design.glide().pull;
+                    take_glide(tap);
                     tap.gliding = 1u;
                 }
             }
@@ -415,13 +451,20 @@ class multitap : public one_to_one {
     static CATENAE_ALWAYS_INLINE void glide_frame(const line_type& ln, tap_state& tap, std::uint32_t w, std::size_t t,
                                                   value_type* y, std::uint32_t top) noexcept {
         const std::int64_t whole = shift_right(tap.position, 32);
-        const S            q     = static_cast<S>(detail::glide_low(tap.position));
-        emit(ln, held(whole, q * detail::k_glide_two_m32<S>, top), w, t, y);
-        const std::int64_t goal_whole    = shift_right(tap.goal, 32);
-        const S            goal_fraction = static_cast<S>(detail::glide_low(tap.goal));
-        detail::glide_step(tap.position, tap.speed, tap.gliding, tap.goal,
-                           static_cast<S>(whole - goal_whole) + ((q - goal_fraction) * detail::k_glide_two_m32<S>),
-                           tap.decay, tap.pull);
+        if constexpr (k_fixed) {
+            emit(ln, held(whole, detail::glide_low(tap.position), top), w, t, y);
+            detail::glide_step_fixed(tap.position, tap.speed, tap.gliding, tap.goal,
+                                     detail::glide_error(tap.position, tap.goal), tap.glide);
+        }
+        else {
+            const S q = static_cast<S>(detail::glide_low(tap.position));
+            emit(ln, held(whole, q * detail::k_glide_two_m32<S>, top), w, t, y);
+            const std::int64_t goal_whole    = shift_right(tap.goal, 32);
+            const S            goal_fraction = static_cast<S>(detail::glide_low(tap.goal));
+            detail::glide_step(tap.position, tap.speed, tap.gliding, tap.goal,
+                               static_cast<S>(whole - goal_whole) + ((q - goal_fraction) * detail::k_glide_two_m32<S>),
+                               tap.glide.decay, tap.glide.pull);
+        }
     }
 
     // Each kernel works on a copy of the line and `write` is stored back, so a value it writes

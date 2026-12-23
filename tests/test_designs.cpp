@@ -449,6 +449,10 @@ namespace {
             (catenae::delay_line<S, 1, delay_read::linear>::from_spec(catenae::delay_line_spec<S>{}).has_value()));
         EXPECT_TRUE(
             (catenae::delay_line<S, 1, delay_read::hermite>::from_spec(catenae::delay_line_spec<S>{}).has_value()));
+        EXPECT_TRUE(
+            (catenae::multitap<S, 2, 4, delay_read::truncated>::from_spec(catenae::multitap_spec<S, 4>{}).has_value()));
+        EXPECT_TRUE(
+            (catenae::multitap<S, 1, 30, delay_read::hermite>::from_spec(catenae::multitap_spec<S, 30>{}).has_value()));
     }
 
     /// `fft_spec{}` through a plan made at run time in `S`.
@@ -512,6 +516,10 @@ namespace {
         static_assert(taps.taps[0].frames == 4800 && taps.taps[3].frames == 19200 && same(taps.taps[2].fraction, 0.0f)
                           && taps.longest_frames == 19200 && taps.glide_frames == 0,
                       "multitap_spec: taps 100 ms apart, the longest the last");
+        constexpr catenae::multitap_spec<catenae::q31, 4> taps_fixed{};
+        static_assert(taps_fixed.taps[3].frames == 19200 && taps_fixed.taps[3].fraction == 0u
+                          && taps_fixed.longest_frames == 19200,
+                      "in fixed point the same, its fraction in Q0.32");
         static_assert(catenae::fft_spec{}.length == 1024, "fft_spec");
         constexpr catenae::frame_clock_spec clock{};
         static_assert(clock.ticks_numerator == 125 && clock.ticks_denominator == 6 && clock.latency_frames == 1024,

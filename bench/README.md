@@ -2278,7 +2278,10 @@ Arm key (`link_gate.FeedbackDelayFixedImageHasNoSoftwareDouble`).
 first buffer and running at the last (`multitap_glide_<read>_f32`), and Hermite's with a design
 before every buffer that gives every tap a new time, 97 frames less and back, at the same glide
 (`multitap_retime_f32`). Its designs are made at run time by the compiled glide's designer, inside
-the count. `callmax_design_multitap` is the worst single call of `multitap_design<float, 8,
+the count. In fixed point the same shapes are counted with a linear and a Hermite read
+(`multitap_linear_q31`, `multitap_hermite_q31`, `multitap_glide_linear_q31`,
+`multitap_glide_hermite_q31`, `multitap_retime_q31`, and Hermite's in q15), and the designer's worst
+call in q31 (`callmax_design_multitap_q31`). `callmax_design_multitap` is the worst single call of `multitap_design<float, 8,
 hermite>::from_spec()` over glides of 0, 480, 4800, 48,000 and 2^20 frames. Each scenario folds the
 first and last values written each buffer into a checksum. The truncated reads print one checksum
 on every key, at rest and gliding. The linear and Hermite reads and the new times print one where
@@ -2308,7 +2311,8 @@ The probe `multitap` holds four stereo Hermite taps, their line a backing for a 
 12,000 frames in `.bss`, their design made at run time with a glide of 480 frames. On the M33 its
 state is 256 bytes, its call takes 216 bytes of stack static and painted, and its code is 1,704
 bytes for the call, 572 for the reset and 1,436 for the design. The link-stage gate finds no
-software `double` in the image on any Arm key (`link_gate.MultitapImageHasNoSoftwareDouble`).
+software `double` in the image on any Arm key (`link_gate.MultitapImageHasNoSoftwareDouble`). The
+probe `multitap_fixed` is the same in q31 (`link_gate.MultitapFixedImageHasNoSoftwareDouble`).
 
 ### The queue
 

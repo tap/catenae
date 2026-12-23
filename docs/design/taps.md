@@ -950,7 +950,8 @@ repeats it.
 
 ### 5.1 What the model measured, and what the maintainer chose
 
-The model is `docs/sketches/multitap_fixed/` (throwaway evidence: a model in Python integers
+The model was `docs/sketches/multitap_fixed/`, removed with the fourth pull request, as it said it
+would be; commit `5d14a8e` is the last that holds it (throwaway evidence: a model in Python integers
 written from this section, the same arithmetic composed from the library's own headers, and the
 programs that hold one to the other; it was reviewed, and its `README.md` says what the review
 found). Every number here is in its `out/`, written by its `measure.sh` and, for the keys,
@@ -1045,6 +1046,35 @@ a later tree its patch of the step does not apply, the step being the library's.
   `double`'s is held at the point's word, and rests after 5,468,697 frames against 5,746,115
   (`out/model_corner.txt`). Both are past E27's 0.7 %, which was measured on single glides.
 
+### 5.2 What was built
+
+The fourth pull request builds it by this section and H19 to H26, in `catenae/multitap.h`: the
+stage's fixed tap is composed from the library's read and glide, and its battery
+(`tests/test_multitap_fixed.cpp`) holds it bit for bit to a model written again from the
+requirements, over the whole input and no ring, whose glide is the feedback delay's battery's.
+
+- **Each tap** holds the 12 bytes of its glide's words and its speed in an `int64`; a new time takes
+  the speed to the new scale before the words (H10, H11). A tap takes a glide's length only with a
+  new time, so a length that changes every few frames does not restart it.
+- **The order** in fixed point is frame by frame, Hermite's too, where `float` and `double` read
+  Hermite tap by tap. Counted in the ratchet's build with this machine's toolchains, frame by frame
+  over tap by tap is -5.13, -7.03 and -3.71 % for `multitap_hermite_q31` on the M4F, the M33 and the
+  M55 and -2.93 % on Hexagon, +0.82 % on the host; gliding -1.62, -2.41, -3.04, -10.72 and -0.58 %;
+  and q15 at rest -2.58, -0.42, -1.13, +3.52 and +10.34 %. A linear read is cheaper frame by frame
+  as in `float` (`multitap_linear_q31` tap by tap is +12.5 to +23.2 %), and a truncated one is read
+  so too, not counted here. Every row
+  prints one checksum in both orders on every key.
+- **The limit of a gliding tap** (H25). Its point is within 2e-6 + G 2^-33 + J 2^-32 frames of
+  `double`'s, G the glide's length and J its jump, the term in G being the longer glide's that the
+  model left to this part. A search of 1,009,816 drawn glides and directed ones around its worst
+  found 0.6176 of that, at a glide of 9 frames over the longest jump, 0.3088 frames, which the
+  battery pins with a sweep of the lengths (CAT-MULTITAP-022). Beside it the output's floor against
+  the `double` read at the fixed tap's own point.
+- **The held error and the corner** are CAT-MULTITAP-023 and 024, on the model's rows (H21, H23).
+- **What `float` pays.** Its rows count as they were recorded, within 0.14 % on every key with this
+  machine's toolchains. The two words of its glide are written a member at a time: copied as the
+  struct the fixed point's are, they cost `multitap_truncated_f32` 8 % on the M4F and the M33.
+
 ## 6. The harness, the C ABI and the pages
 
 ### 6.1 The batteries
@@ -1078,7 +1108,7 @@ The two stages' rows and probes stay and are gated as they are; what the first p
 records again is section 3.5's. The multitap gains rows at rest and gliding in each read in
 `float`, a row that takes up new times every call, then rows in q31 and q15, and a
 `callmax_design_multitap`; a probe set `multitap` with
-`link_gate.MultitapImageHasNoSoftwareDouble`. Their baselines and ceilings are copied from the
+`link_gate.MultitapImageHasNoSoftwareDouble`, and `multitap_fixed` with its own (H22). Their baselines and ceilings are copied from the
 first Bench run that measures them.
 
 ### 6.3 The C ABI, the examples, the notebooks and the guide's pages
@@ -1258,7 +1288,8 @@ in a pull request of its own after 146 merges (H12): pull request 152.
   a stage of the multitap's channel counts in its place, a `mix` of `Ch` to `Taps x Ch`.
 - The glide is not shared: the sketch copies the step and calls `detail`'s designer.
   `feedback_delay` over a shared glide is not built or counted.
-- Fixed point is not sketched for the multitap. Its model is section 5's.
+- Fixed point is not sketched for the multitap. Its model is section 5's, and what was built of it
+  section 5.2.
 - The outside project's stage over the line is not written here; the audit's reviewer wrote one
   over the audited surface, and it does not survive.
 - The kernel's copy is measured in `float` only; where a store may alias the line's words, in

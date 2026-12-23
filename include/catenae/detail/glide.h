@@ -11,8 +11,10 @@
 // frame where its error and its speed are both under 2^-20 frames. In float and double the words
 // are 1 - 2a and a^2, rounded so the poles stay real; in fixed point a is one mantissa and its
 // shift, and v a signed word of 32 + sigma bits of fraction, sigma from G
-// (docs/design/feedback_delay.md 8.2.5). The designers are compiled, in `src/glide_design.cpp`.
-// Each stage keeps its own point, goal, speed and flag, and calls the step with them.
+// (docs/design/feedback_delay.md 8.2.5); there a speed of 0 that would stay 0 short of the goal is
+// made one unit toward it, so the point crawls to its goal, 2^-32 frames a frame, and no glide
+// stands short of it. The designers are compiled, in `src/glide_design.cpp`. Each stage keeps its
+// own point, goal, speed and flag, and calls the step with them.
 
 #ifndef CATENAE_DETAIL_GLIDE_H
 #define CATENAE_DETAIL_GLIDE_H
@@ -196,7 +198,9 @@ namespace detail {
     /// + a e), each product of a rounded half up, held to 2^61 in magnitude; the end where both are
     /// under 2^-20 frames, which puts the point on its goal. With a speed of at most 2^61 and an
     /// error inside the word no sum here leaves int64: a 2^sigma is under 0.415, so |2 v + a e| is
-    /// under 2^62 + 0.415 2^63, and a is under 1.
+    /// under 2^62 + 0.415 2^63, and a is under 1. A speed of 0 that would stay 0 short of the goal,
+    /// which every later frame would find again, is made one unit toward it: the point then crawls
+    /// there, 2^-32 frames a frame, and the glide ends.
     CATENAE_ALWAYS_INLINE void glide_step_fixed(std::int64_t& position, std::int64_t& speed, std::uint32_t& gliding,
                                                 std::int64_t goal, std::int64_t e,
                                                 const glide_fixed_words& g) noexcept {
@@ -220,7 +224,9 @@ namespace detail {
         const std::int64_t w    = glide_times_a(g.mantissa, e, g.shift - sigma);
         const std::int64_t next = v - glide_times_a(g.mantissa, (2 * v) + w, g.shift);
         constexpr auto     most = static_cast<std::int64_t>(k_glide_most_speed);
-        speed                   = next > most ? most : (next < -most ? -most : next);
+        const std::int64_t held = next > most ? most : (next < -most ? -most : next);
+        // At rest short of the goal, and staying so, every later frame would be this one: it crawls.
+        speed = (v == 0 && held == 0) ? (e > 0 ? -1 : 1) : held;
         if (ended) {
             position = goal;
             speed    = 0;

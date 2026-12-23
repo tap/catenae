@@ -251,6 +251,16 @@ namespace feedback_delay_fixed_support {
             return m_gliding;
         }
 
+        /// One step of the glide alone, from a read point, a time and a speed the caller gives, for
+        /// a test of the step: the state after it is `position()`, `speed()` and `gliding()`.
+        void step_from(std::int64_t position, std::int64_t goal, std::int64_t speed) {
+            m_position = position;
+            m_goal     = goal;
+            m_speed    = speed;
+            m_gliding  = true;
+            step();
+        }
+
       private:
         static constexpr std::uint32_t k_span = Read == catenae::delay_read::truncated ? 0u
                                                 : Read == catenae::delay_read::linear  ? 1u
@@ -376,7 +386,8 @@ namespace feedback_delay_fixed_support {
         /// One step of the glide from where the read point is: P by v rounded away from zero and
         /// held to its word, then v' = v - a (2 v + a e), each product of a rounded half up, held to
         /// 2^61 in magnitude, e the error held to its word; the end where the error and the speed
-        /// were both under 2^-20 frames.
+        /// were both under 2^-20 frames. Where the glide does not end and v and v' are both 0, v' is
+        /// one unit toward the time: down for a point past it, up for one short of it.
         void step() {
             const std::int64_t  e     = in_word(add(from(m_position), negate(from(m_goal))));
             const std::int64_t  v     = m_speed;
@@ -403,6 +414,9 @@ namespace feedback_delay_fixed_support {
                 m_position = m_goal;
                 m_speed    = 0;
                 m_gliding  = false;
+            }
+            else if (v == 0 && m_speed == 0) {
+                m_speed = e > 0 ? -1 : 1; // toward the time: the point crawls there
             }
         }
 

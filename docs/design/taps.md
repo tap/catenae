@@ -81,6 +81,12 @@ has what it measured), each answered as recommended.
 | H24 | The multitap states no floor of its own for a tap at rest: it pins that such a tap is `delay_line`'s read bit for bit. `delay_line`'s own requirement, which the model's input passes, is looked at apart. |
 | H25 | A gliding tap's distance from `double`'s is stated as a function of the jump: over glides of 1 to 48,000 frames, which the model measured by the jump, the larger of 2e-6 frames and half the jump times 2^-32. A longer glide adds a term the jump does not carry (6.594e-06 frames at a glide of 1,048,576 over a jump of 1,000), which the fourth part measures before it states the limit. With it the output's floor against the `double` read at the fixed tap's own point. |
 
+H26 is the maintainer's answer of 2026-12-23 to a second finding of the same step, as recommended.
+
+| Row | What was settled |
+|---|---|
+| H26 | A fixed-point glide can fail to end: from rest, a time 2^-20 frames or a little more away gives a speed that rounds to 0 and stays 0, and the step gives back the state it was given on every later frame. It is mended in the shared `detail::glide_step_fixed`, in the hold's pull request or the change that follows it: a speed of 0 that would stay 0 short of the time is made one unit toward it, so the point crawls there, 2^-32 frames a frame, and the glide ends. The step changes nowhere else; CAT-FEEDBACK-DELAY-027 says it, and tests pin where it acts and the frames such glides end on. |
+
 ## 2. Scope, sources, and what the work changes
 
 ### 2.1 Scope
@@ -972,6 +978,38 @@ a later tree its patch of the step does not apply, the step being the library's.
   host, by 3.33 % and 3.79 % on Hexagon, and by -7.72 to -12.11 % on the four Cortex-M keys
   with this machine's toolchains (`out/cost.txt`, `out/keys.txt`); they are recorded again from
   that pull request's Bench run.
+- **A glide that never ended** (H26). This bullet's numbers are not the model's: each is the
+  library's battery's on the tree that holds the mend, printed or pinned by the test its filter
+  names. From rest a time e away gives v' = -round(a round(a 2^sigma e)), which is 0 where e is
+  under about 0.5 / (a^2 2^sigma); where e is also 2^-20 frames or more, 4,096 units of 2^-32
+  frames, the end's test fails too, and the step gave back the state it was given: the stage
+  glided for ever, its point standing. The finding is a second model's, of the same day, whose
+  record is this branch's history at `eff3543` and which is not in the tree. Such a band is at
+  glides of 13,593 to 16,383 frames and of 19,222 and more, and at no other; it reaches 12,765
+  units at a glide of 48,000 frames and 6,091,433, 1.42e-3 frames, at 2^24 - 1, the farthest of
+  any
+  (`catenae_tests_feedback_delay --gtest_filter='feedback_delay_fixed_step.*'`, whose
+  `ABandIsAtGlidesOf13593To16383AndFrom19222Frames` steps every glide length). The step now
+  makes a speed of 0 that would stay 0 short of the time one unit toward it, and changes
+  nowhere else: of 4,368 steps over sixteen glides, at the end's threshold and each band's
+  edges, it acts on 60, and every step is the battery's model's (the same filter's
+  `ASpeedOfZeroThatWouldStayZeroIsOneUnitTowardTheTime`). A glide of 48,000 frames from rest
+  to a time 4,096 or 12,765 units away, either way, ends on frames 3 and 8,672, and one of
+  2^24 - 1 frames from its band's edge on frame 6,087,340; a glide of 48,000 frames over one
+  frame, which rests on frame 112,043, given, 10, 1,000 or 3,000 frames before that, a time
+  4,096 units behind its point, ends 16,989, 16,709 and 15,067 frames later, at most 12,760
+  units past that time
+  (`--gtest_filter='*AGlideFromWithinTheBandCrawlsToItsTime:feedback_delay_fixed_crawl.*'`). A
+  long glide ends in a crawl of its own accord, the point's step rounding a small speed away
+  from zero, to 2 x 2^-32 frames a frame at a glide of 480,000 frames and 1 at 2^24, so E27's
+  0.7 % is of the glides and jumps it was measured at: a glide of 480,000 frames over one frame
+  rests on frame 960,448 against `double`'s 987,974, 2.786 % sooner and at most 7.36e-6 frames
+  apart, and one of 2^24 frames from 4,800 to 9,600, its points read every 64 frames, on
+  47,526,976 against 47,881,984, 0.741 % sooner and at most 1.07e-4 frames apart
+  (`--gtest_filter='feedback_delay_fixed_limits.ALongGlidePartsFromDoubles'`,
+  CAT-FEEDBACK-DELAY-037). The mend adds a test to every gliding frame and moves the code
+  beside it, so the stage's fixed-point rows and the probe set `feedback_delay_fixed` are taken
+  once more from the Bench run of the pull request that carries it.
 - **The held error is one-sided** (H21). A goal is a time and not negative, so the error leaves
   int64 only where the point is more than 2^31 frames under its goal, and there it is taken as
   2^31 frames under: from the word's least the fixed tap is pulled by half of what `double`'s
@@ -1178,7 +1216,8 @@ in a pull request of its own after 146 merges (H12): pull request 152.
 3. **The pages.** The two examples, the C ABI's sections, the notebooks and the guide's pages.
 4. **Fixed point**, after its model and the maintainer's reading of it (H17): q15, q31 and
    Q4.27, by section 5. Ahead of it, and not CH's, the fixed-point glide step is held in a
-   pull request of its own (H19, H20), as 152 was ahead of the first.
+   pull request of its own (H19, H20, and with it or after it H26's mend), as 152 was ahead of
+   the first.
 
 ## 11. What would stop the work
 

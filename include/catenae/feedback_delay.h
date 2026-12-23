@@ -40,9 +40,11 @@
 /// longest time at most 8,388,607 frames, and the designer works in integers alone. A read's products
 /// are summed exactly and rounded once, half up; the repeats are rounded toward zero, so a line comes
 /// to rest; the glide's speed is held at 32 + sigma bits and to 2^61, its point and error to their
-/// words; the ramps step by quotient and remainder; a time control is Q23.8. Its floor against
-/// `double` is the repeats' rounding times the loop's noise gain, and a glide comes within 1 % on
-/// `double`'s frame and stays within 2e-6 frames of it.
+/// words, and a speed that rounding leaves at 0 short of the time is one unit toward it, so the
+/// point crawls there and its glide ends; the ramps step by quotient and remainder; a time control
+/// is Q23.8. Its floor against `double` is the repeats' rounding times the loop's noise gain; a
+/// glide of 1 to 4,800 frames over 100 to 4,800 comes within 1 % on `double`'s frame and stays within
+/// 2e-6 frames of it, and a longer one rests sooner, by 2.8 % at 480,000 frames over one frame.
 ///
 /// | Contract   |                                                                                       |
 /// |------------|---------------------------------------------------------------------------------------|
@@ -60,15 +62,15 @@
 /// | Tail       | a bound over any loop stage of gain at most 1; practical without the loop's; 1e-6     |
 /// | Formats    | float, double, q15, q31, Q4.27                                                        |
 /// | Limits     | the pitch, the fold, the tails, non-finite input, subnormals, a float time and glide, |
-/// |            | fixed point's floor, its rest and its glide                                           |
+/// |            | fixed point's floor, its rest, its glide and its long glides                          |
 ///
 /// It assumes that `in` and `out` are one buffer or do not overlap, that `set_design()` is called
 /// between calls of `run`, that a design's `longest_frames` is the one its states were bound with,
 /// and that the loop stage's gain is at most 1 where its tail is read. Its requirements,
-/// @reqref{CAT-FEEDBACK-DELAY-001} to @reqref{CAT-FEEDBACK-DELAY-036}, are in
+/// @reqref{CAT-FEEDBACK-DELAY-001} to @reqref{CAT-FEEDBACK-DELAY-037}, are in
 /// `requirements/feedback_delay.sdoc`, its limits @reqref{CAT-FEEDBACK-DELAY-017} to
-/// @reqref{CAT-FEEDBACK-DELAY-024} and @reqref{CAT-FEEDBACK-DELAY-033} to
-/// @reqref{CAT-FEEDBACK-DELAY-035}.
+/// @reqref{CAT-FEEDBACK-DELAY-024}, @reqref{CAT-FEEDBACK-DELAY-033} to
+/// @reqref{CAT-FEEDBACK-DELAY-035} and @reqref{CAT-FEEDBACK-DELAY-037}.
 //
 // Copyright 2026 Timothy Place
 

@@ -74,7 +74,7 @@ recommended.
 | E24 | The stage is `feedback_delay<S, Ch, Read, Loop, Chunk, Control>`, with `feedback_delay_spec`, `feedback_delay_design` and `feedback_delay_control`, beside `delay` and `delay_line`: an echo is a higher abstraction than the stage, which is the mechanism, and the tape-loop echo is the example built from it. Its default loop stage is `dc_blocker<S, Ch>`, a stage of the library, R fixed by E23. *The maintainer's own choice, over E12.* |
 | E25 | In fixed point the feedback's product is truncated toward zero, so every setting measured comes to rest, its floor up to 16.4 dB above a saved remainder's at a feedback of 0.99 (section 8.2.3). |
 | E26 | In fixed point the spec's feedback and mix are Q1.30 in an `int32_t`, `delay_line`'s weights' format (section 8.2.1). |
-| E27 | In fixed point the glide's speed is one `int64` whose fraction the design sets by its length, ending up to 0.7 % sooner than `double`'s (section 8.2.5). |
+| E27 | In fixed point the glide's speed is one `int64` whose fraction the design sets by its length, ending up to 0.7 % sooner than `double`'s (section 8.2.5). *The figure is of the glides and jumps it was measured at, 1 to 48,000 and 2^20 frames over 800 frames and more: a glide of 480,000 frames over one frame rests 2.8 % sooner (CAT-FEEDBACK-DELAY-037). E27's choice is not reopened by this; its figures are.* |
 
 ## 2. Scope, sources, and what the work changes
 
@@ -867,6 +867,24 @@ taken to a wider scale is. From a speed within 2^61 and an error inside the word
 can leave `int64`, a 2^sigma being under 0.415, so the step is total with nothing to prove of the
 speed's path. No bit moves where the step was defined: no run of the battery or the model reaches
 the speed's hold.
+
+A glide could also fail to end, a second finding of the same step that day (`docs/design/taps.md`
+H26 and section 5.1). From rest a time e away gives v' = -round(a round(a 2^sigma e)), which is 0
+where e is under about 0.5 / (a^2 2^sigma); where e is also 2^-20 frames or more the end's test
+fails too, and the step gave back the state it was given on every later frame: at a G of 48,000 a
+time 4,096 to 12,765 x 2^-32 frames away, at 2^24 - 1 to 6,091,433. Now a speed of 0 that would
+stay 0 short of the time is made one unit toward it, so the point crawls there, 2^-32 frames a
+frame, and the glide ends; the step changes nowhere else (CAT-FEEDBACK-DELAY-027;
+`catenae_tests_feedback_delay --gtest_filter='feedback_delay_fixed_step.*:feedback_delay_fixed_crawl.*:*AGlideFromWithinTheBandCrawlsToItsTime'`).
+A long glide ends in a crawl of its own accord, the mend apart: near its time the step's change of
+speed, a(2v + a e), rounds to 0 while v is still about 0.25 / a of its word, 0.6 to 1.2 x 2^-32
+frames a frame at a long G, and the point's step rounds that away from zero, to 1 or 2 x 2^-32
+frames a frame. So the table's figures are of its own glides and jumps: a glide of 480,000 frames
+over one frame, its last frames 2 x 2^-32 frames each, rests on frame 960,448 against `double`'s
+987,974, 2.8 % sooner and at most 7.36e-6 frames apart, and one of 2^24 frames from 4,800 to 9,600,
+its last frames 1 x 2^-32 frames each and its points read every 64 frames, on 47,526,976 against
+47,881,984, 0.74 % sooner and at most 1.07e-4 frames apart
+(CAT-FEEDBACK-DELAY-037, `--gtest_filter='feedback_delay_fixed_limits.ALongGlidePartsFromDoubles'`).
 
 #### 8.2.6 The mix
 

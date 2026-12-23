@@ -761,6 +761,15 @@ the stage gives it its error from `detail::glide_error`, so no sum of it can lea
 ways, and the step at its corners. No bit moves where the step was defined; its two ratchet rows
 that glide in fixed point and the probe set `feedback_delay_fixed` are recorded again from that pull
 request's Bench run, 51376635260, on every key but `hexagon`.
+With the hold or after it the glide that never ended is mended in the same step (H26, the
+maintainer's choice of 2026-12-23): from rest, a time 2^-20 frames or a little more away, at a glide
+of 13,593 to 16,383 frames or of 19,222 and more, gave a speed that rounds to 0 and stays 0, and
+such a speed is now one unit toward the time, so the point crawls there, 2^-32 frames a frame, and
+the glide ends, the step changing nowhere else (CAT-FEEDBACK-DELAY-027, its tests the band over
+every glide length and the frames the crawls end on); the stage's fixed-point rows and that probe
+set are recorded once more from the Bench run of the pull request that carries it.
+CAT-FEEDBACK-DELAY-037 is a Limit beside 035: a glide of 480,000 frames over one frame rests 2.8 %
+sooner than `double`'s, at a glide and jump E27's 0.7 % was not measured at.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design

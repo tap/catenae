@@ -832,6 +832,29 @@ least one dropped and the queue held full. Two runs on each board kept 21 to 45 
 4 held, 0 overruns: ok. QEMU's timing on the host sets how many, so the test checks the account and
 not a count.
 
+Those counts are an idle host's, and the sketch's. On CI's runners the library's images ran at
+another pace (runs 50870294564 and 51056745802, each leg's lines read by
+`sh docs/sketches/midi/audit-implementation/ci_uart.sh`): with a queue of 128 the 380 bytes came in
+4 to 14 interrupts, 96 to 271 bytes in one, and one run was 3 buffers in all; with a queue of 4 the
+image kept 8 to 26 of the 92, and once 91. The 21 to 45 above was the sketch's figure, not the
+library's image's.
+
+The library's images were then rewritten to ask nothing of the pace (`tests/bare_metal/uart.cpp`,
+the counter SysTick; and a third image, `tests/bare_metal/frame_clock_interrupt.cpp`, in which
+SysTick's handler is the clock's audio side and the main loop its reader, run with
+`-accel tcg,one-insn-per-tb=on`). Their lines over five runs on each of the four boards and on the
+M55 at the audit level
+(`ctest --test-dir BUILD -R 'midi_uart|frame_clock_interrupt' -V --repeat until-fail:5` in each
+leg's tree, QEMU 8.2.2; the host's four cores had a load average of 10, other builds running beside
+it, so these are not an idle host's): `catenae_midi_uart` printed
+"380 bytes, 92 packets of 92, 0 dropped" in every run, with 13 to 81 packets on their frame, 11 to
+79 later and as many counted late, 0 early, and the voice from the frame its first open note was
+handed at, in 79 to 506 buffers and 4 to 377 interrupts, 3 to 366 bytes in one, at most 7 to 92
+packets held, in 0.4 to 1.0 s; `catenae_midi_uart_small` drained 4 to 29 of the 92, the fifth packet
+the first dropped and 0 differing in every run, in 1 to 9 buffers and 2 to 373 interrupts, in 0.1 to
+1.0 s; `catenae_frame_clock_interrupt` took 50,996 to 524,627 stamps, 0 wrong, over 618 to 3,917
+interrupts, 16 turns split between two adjacent instructions in every run, in 0.5 to 2.8 s.
+
 Writing it found four things the library's test must carry:
 
 - **The vector table.** `platform/cortexm_startup.c` has the 16 core vectors and no external

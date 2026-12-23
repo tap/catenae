@@ -254,8 +254,10 @@ if(Threads_FOUND)
 endif()
 # On a bare-metal leg the board's first UART's receive interrupt is the MIDI queue's producer
 # (PLAN.md 7.3): it parses, translates, stamps and pushes each byte QEMU feeds it through a
-# character device, and the main loop drains the queue. Two images of their own, each one CTest
-# test judged on the line it prints: a queue of 128, and one of 4 that a slow drain fills.
+# character device, the frame clock's counter SysTick, and the main loop is the audio side. Two
+# images of their own, each one GoogleTest test under the battery's one-shot main and one CTest
+# test, which passes on the line the test prints followed by the main's "CATENAE_TESTS_COMPLETE
+# rc=0": a queue of 128 played by `play`, and one of 4 that a slow drain fills.
 if(CATENAE_BARE_METAL)
     find_package(Python3 REQUIRED COMPONENTS Interpreter)
     set(_midi_stream_dir "${CMAKE_CURRENT_BINARY_DIR}/midi_stream")
@@ -271,11 +273,11 @@ if(CATENAE_BARE_METAL)
         # The battery's floating_point.cpp applies the build's flush-to-zero at start-up, which the
         # voice's chain checks at the audit level.
         add_executable(${_uart} bare_metal/uart.cpp "${_midi_stream_dir}/midi_stream.h"
-                                support/catenae_test/floating_point.cpp)
+                                support/catenae_test/floating_point.cpp bare_metal_main.cpp)
         target_include_directories(${_uart} PRIVATE "${_midi_stream_dir}" "${CMAKE_CURRENT_SOURCE_DIR}/../examples"
                                                     "${CMAKE_CURRENT_SOURCE_DIR}/support")
-        target_link_libraries(${_uart} PRIVATE catenae::catenae catenae::trap_handler catenae_test_warnings
-                                               catenae_contraction)
+        target_link_libraries(${_uart} PRIVATE catenae::catenae catenae::trap_handler GTest::gtest
+                                               catenae_test_warnings catenae_contraction)
         if(_midi_machine STREQUAL "mps2-an505")
             target_compile_definitions(${_uart} PRIVATE CATENAE_MIDI_BOARD_AN505)
         elseif(_midi_machine STREQUAL "mps3-an547")
@@ -286,11 +288,33 @@ if(CATENAE_BARE_METAL)
                          -chardev "file,id=midi,path=${CMAKE_CURRENT_BINARY_DIR}/${_uart}.serial,input-path=${_midi_stream_dir}/midi_stream.bin"
                          -serial chardev:midi -kernel $<TARGET_FILE:${_uart}>)
         set_tests_properties(${_uart}_emulated PROPERTIES
-            PASS_REGULAR_EXPRESSION "${_uart}: .* overruns: ok"
-            FAIL_REGULAR_EXPRESSION "FAIL;CATENAE_TESTS_FAULT"
+            PASS_REGULAR_EXPRESSION "${_uart}: .*CATENAE_TESTS_COMPLETE rc=0 "
+            FAIL_REGULAR_EXPRESSION "\\[  FAILED  \\];CATENAE_TESTS_FAULT"
             TIMEOUT 300)
     endforeach()
     target_compile_definitions(catenae_midi_uart_small PRIVATE CATENAE_MIDI_UART_SMALL)
+
+    # The frame clock's audio side as a timer interrupt and the main loop its reader, the deployment
+    # on one core in which a reader reads again. QEMU takes an interrupt only between two translation
+    # blocks, and the reader's two loads that an interrupt must come between are in one, so the image
+    # is run with every instruction a block of its own: without that it could not fail, which it
+    # checks for itself. The option is `one-insn-per-tb` from QEMU 8.1 (8.2.2 is Ubuntu 24.04's,
+    # which CI installs) and `-singlestep` before it.
+    execute_process(COMMAND "${_midi_qemu}" --version OUTPUT_VARIABLE _midi_qemu_version ERROR_QUIET)
+    set(_midi_one_insn -accel tcg,one-insn-per-tb=on)
+    if(_midi_qemu_version MATCHES "version ([0-9]+\\.[0-9]+)" AND CMAKE_MATCH_1 VERSION_LESS 8.1)
+        set(_midi_one_insn -singlestep)
+    endif()
+    add_executable(catenae_frame_clock_interrupt bare_metal/frame_clock_interrupt.cpp bare_metal_main.cpp)
+    target_link_libraries(catenae_frame_clock_interrupt PRIVATE catenae::catenae catenae::trap_handler GTest::gtest
+                                                                catenae_test_warnings catenae_contraction)
+    add_test(NAME catenae_frame_clock_interrupt_emulated
+             COMMAND "${_midi_qemu}" -M ${_midi_machine} ${_midi_one_insn} -nographic -semihosting
+                     -kernel $<TARGET_FILE:catenae_frame_clock_interrupt>)
+    set_tests_properties(catenae_frame_clock_interrupt_emulated PROPERTIES
+        PASS_REGULAR_EXPRESSION "catenae_frame_clock_interrupt: .*CATENAE_TESTS_COMPLETE rc=0 "
+        FAIL_REGULAR_EXPRESSION "\\[  FAILED  \\];CATENAE_TESTS_FAULT"
+        TIMEOUT 300)
 endif()
 
 # The delay line (CL): its designer, each read against its definition in long double, the fade and

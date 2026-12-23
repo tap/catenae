@@ -25,7 +25,6 @@ catenae_add_test_image(catenae_tests
         test_convert.cpp
         test_convert_shift.cpp
         test_delay.cpp
-        test_schroeder_allpass.cpp
         test_dither.cpp
         test_expected.cpp
         test_feeding.cpp
@@ -60,6 +59,7 @@ catenae_add_test_image(catenae_tests
         test_sample_format.cpp
         test_sample_traits.cpp
         test_sanitize.cpp
+        test_schroeder_allpass.cpp
         test_span.cpp
         test_stage_traits.cpp
         test_steady.cpp
@@ -70,8 +70,8 @@ catenae_add_test_image(catenae_tests
         test_window.cpp
         test_wire.cpp
         # The guide's stages of its own (examples/difference.h, examples/amplifier.h,
-        # examples/ring_modulator.h) and the spectral gate of PLAN.md 9.5 (examples/spectral_gate.h):
-        # their batteries run with this one.
+        # examples/ring_modulator.h) and the spectral gate of PLAN.md 9.5
+        # (examples/spectral_gate.h): their batteries run with this one.
         ../examples/amplifier_battery.cpp
         ../examples/difference_battery.cpp
         ../examples/ring_modulator_battery.cpp
@@ -296,15 +296,17 @@ endif()
 
 # The delay line (CL): its designer, each read against its definition in long double, the fade and
 # a design set while one runs under any split and chunk, its backing's checks, the generic harness
-# over it and its holders, and the limits its card states, each measured on its output. An image
-# of its own, as the oscillator's is.
+# over it and its holders, and the limits its card states, each measured on its output; the line,
+# and the guide's stage of its own over it (examples/freeze.h). An image of its own, as the
+# oscillator's is: the main image has passed the M55's 2 MB of code once.
 catenae_add_test_image(catenae_tests_delay_line
     SOURCES
         test_delay_line.cpp
         test_delay_line_fixed.cpp
         test_delay_line_limits.cpp
-        test_line.cpp)
-target_include_directories(catenae_tests_delay_line PRIVATE support fixtures)
+        test_line.cpp
+        ../examples/freeze_battery.cpp)
+target_include_directories(catenae_tests_delay_line PRIVATE support fixtures ../examples)
 
 # The frequency shifter: the shift, its image and its pair's band, the oscillator's phase and
 # magnitude, the bypass at 0 and a design set between calls, against the pair's own response. An
@@ -619,6 +621,23 @@ add_test(NAME consumer.BuildsAndPassesItsTests
                  --test-command "${CMAKE_CTEST_COMMAND}" --output-on-failure -C $<CONFIG>)
 set_tests_properties(consumer.BuildsAndPassesItsTests PROPERTIES
     LABELS consumer TIMEOUT 2400 PROCESSORS 4 ENVIRONMENT "CMAKE_BUILD_PARALLEL_LEVEL=4")
+
+# Getting started's programs (tutorial/), a project of their own as a reader's is: CTest builds them
+# with this build's toolchain and choices, under catenae's warnings as errors, and runs each step
+# that writes a file and the check that step 3's callbacks write step 2's file, bit for bit; on a
+# Cortex-M board step 1 alone, the others asking for more memory than it has. It runs a program
+# that breaks a rule too, and reads the failed check's code from what the tutorial's handler
+# prints. The step that opens a sound card is left out here: ci.yml compiles it on a push to main.
+set(_catenae_tutorial_options ${_catenae_consumer_options})
+list(FILTER _catenae_tutorial_options EXCLUDE REGEX "^-DFETCHCONTENT_SOURCE_DIR_GOOGLETEST=")
+list(APPEND _catenae_tutorial_options -DTUTORIAL_LIVE=OFF -DTUTORIAL_CHECKED=ON)
+add_test(NAME tutorial.BuildsAndSoundsTheSame
+         COMMAND "${CMAKE_CTEST_COMMAND}" --build-and-test "${PROJECT_SOURCE_DIR}/tutorial"
+                 "${CMAKE_CURRENT_BINARY_DIR}/tutorial" ${_catenae_consumer_generator} --build-config $<CONFIG>
+                 --build-options ${_catenae_tutorial_options}
+                 --test-command "${CMAKE_CTEST_COMMAND}" --output-on-failure -C $<CONFIG>)
+set_tests_properties(tutorial.BuildsAndSoundsTheSame PROPERTIES
+    LABELS tutorial TIMEOUT 2400 PROCESSORS 4 ENVIRONMENT "CMAKE_BUILD_PARALLEL_LEVEL=4")
 
 # The README's quick start is compiled (PLAN.md section 11.2, rule 7): its first ```cpp block,
 # under the test warning set, on every leg.

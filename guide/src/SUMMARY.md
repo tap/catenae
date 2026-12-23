@@ -2,6 +2,16 @@
 
 [About this guide](about.md)
 
+# Getting started
+
+- [A first sound](getting_started/first_sound.md)
+- [A bassline](getting_started/bassline.md)
+- [Through the sound card](getting_started/live.md)
+- [An echo](getting_started/echo.md)
+- [A stage of your own](getting_started/vca.md)
+
+# The guide
+
 - [Where memory lives](where_memory_lives.md)
 - [The audio callback](audio_callback.md)
 - [What arithmetic costs](what_arithmetic_costs.md)
@@ -16,6 +26,7 @@
 - [A key](key.md)
 - [A line the caller owns](slapback.md)
 - [A tape-loop echo](tape_echo.md)
+- [Several reads of one line](multitap.md)
 - [A voice](voice.md)
 - [A voice from MIDI](midi_voice.md)
 - [Long filters](long_filters.md)
@@ -31,5 +42,6 @@
 - [Measuring](measuring.md)
 - [Writing a stage](writing_a_stage.md)
 - [Writing a controlled stage](writing_a_controlled_stage.md)
+- [A line of your own](freeze.md)
 
 [Glossary](glossary.md)

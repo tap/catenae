@@ -738,6 +738,16 @@ to 018, its limits 012 to 018: a moving read's error, the fold, reading backward
 corner, `mix`'s dip, non-finite input); its ratchet rows `bench/icount/multitap_main.cpp`'s, the
 probe set `multitap` with `link_gate.MultitapImageHasNoSoftwareDouble`, their baselines and
 ceilings from its Bench run.
+Its third part is written too: the pages. `examples/freeze.h` and `.cpp`, a stage of the reader's
+own over the line, its input passed until a host freezes it and then the frames before the newest
+played round as a loop at any speed either way, each time held to the line where it enters (its
+battery `examples/freeze_battery.cpp`, in `catenae_tests_delay_line`); `examples/multitap_pattern.h`
+and `.cpp`, `multitap | mix`, four taps at a pattern's beats, their times moved by a host between
+calls and their places along the equal-power path, a new matrix every 64 frames, since `mix` ramps
+coefficients and not a pan. The C ABI's sections are `capi/freeze.cpp` (`freeze`, `freeze_mono`)
+and `capi/multitap.cpp` (`pattern` and `taps`, rows of the ninth kind, and `pan`); the notebooks
+`notebooks/freeze.ipynb` and `notebooks/multitap.ipynb`; the guide's pages A line of your own, after
+Writing a controlled stage, and Several reads of one line, after A tape-loop echo.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design
@@ -1189,6 +1199,26 @@ spec written by position still names every member. The one place that leaned on 
 the chorus of `examples/tape_echo.h`, names its feedback. With defaults on `svf_spec`, whatever their
 values, GCC at `-Os` keeps `from_spec` out of line in the `designers` probe, which reads no design:
 its `svf` figures, the designer unchanged, are Bench run 50440547929's (`bench/README.md`).
+Its fourth part is written too: `tutorial/` and the five pages. `tutorial/` is a project of its own
+that adds the checkout, as a reader's does: `first_sound.cpp`, `bassline.cpp`, `bassline.h` with
+`live.cpp` (RtAudio 6.0.1 fetched at its commit; `-DTUTORIAL_LIVE=OFF` leaves it out), `echo.cpp`
+(the bassline into `feedback_delay`, its line a `std::vector` bound at the reset) and `vca.h` with
+`bassline_vca.cpp`, each writing a WAV file by `wav.h`, flushing subnormals on its thread by
+`flush_to_zero.h` (AOU-008: the audit level stops one that does not) and linking the tutorial's own
+handler, `check_failed.cpp`, which prints the failed check's code and stops
+(`tutorial.a_failed_check_says_which`, over `short_output.cpp`, which no page shows), and `same_sound.cpp`, the check that step 3's
+callbacks of 256, 1, 480, 63, 512, 1024 and 7 frames write step 2's file bit for bit; the steps link
+`catenae::contraction`, without which two programs' bits differ where GCC fuses a multiply and an add.
+CTest builds it at the build's standard under the test warnings as errors and runs each step and the
+check (`tutorial.BuildsAndSoundsTheSame`, `-L tutorial`); the Cortex-M boards run step 1 and build the
+rest, 4 MB of data (the M55's 2) holding its 1.5 MB and no other step's 6, which stands (the
+maintainer's choice of 2026-12-23). `ci.yml`'s hosted job compiles `live.cpp` on a push to
+main on Linux GCC, macOS and MSVC (`scripts/ci_scope.py`'s `live`). The pages are
+`guide/src/getting_started/`, the guide's book's first part, 600 words each (`check_budgets.py`),
+written by D53's rule; the guide's About page points to them first, and the print edition leaves them
+out (`guide/print/backend.py`): a PDF of their own follows, in a pull request after the pages' (the
+maintainer's choice of 2026-12-23; `PLAN.md` section 13 has what is open of it). The chapter on a library built on
+catenae is catedyn's own Getting started (its Y16).
 **The cancellers** (D71, the maintainer's choices of 2026-12-18, numbered when it lands): MuTap's
 echo and feedback cancellers, built as stages on the branch `AEC` (CX, its design
 `docs/design/cancellers.md` there), move once from its head `4a3c42d` to `tap/cat-af`, a library
@@ -1353,7 +1383,7 @@ one at a time); the measurements are of the shipping level, `boundary`. What a r
 kind's (`scripts/ci_scope.py`, the maintainer's choices of 2026-12-10 and, for the audit level,
 2026-12-18): a pull request runs every leg at C++17 and `boundary`, `audit` too on the five legs
 whose row says "every run", and waf on Linux GCC 13 alone; a push to main runs the same, with waf
-on every hosted leg; the nightly (12:17 UTC, when main has a commit from the last day) runs GCC,
+on every hosted leg and Getting started's `tutorial/live.cpp` compiled on Linux GCC, macOS and MSVC; the nightly (12:17 UTC, when main has a commit from the last day) runs GCC,
 Clang and MSVC at C++20 and 23, both levels and waf, and its sweep, every other leg at C++17 and
 `audit` alone (macOS and macOS with vDSP with waf too), and builds no notebook, no coverage, and
 nothing on the ASan and UBSan leg or the M55.
@@ -1442,8 +1472,8 @@ export of the guide's figures into `guide/src/figures/<notebook>/` (PLAN.md sect
 notebook is its page's measurement record and the source of its figures, each chapter at least
 one); `tests/` the battery, with `tests/fixtures/` (the fixture stages, junction and
 analyzer) and `tests/support/` (the check trap and the generic harness every stage runs);
-`examples/` what the guide includes (its strip, three stages of the reader's own, the second with a
-control and the third with a key, each with its battery,
+`tutorial/` Getting started's programs, a project of their own; `examples/` what the guide includes (its strip, four stages of the reader's own, the second with a
+control, the third with a key and the fourth over the line, each with its battery,
 the run-time graph the guide measures the chain against, a block stage bare and in
 `steady<>`, whose trace `scripts/figure_steady.py` draws `guide/src/figures/steady.svg` from, a
 CTest check failing when the committed figure is not what they draw, and a mailbox and a

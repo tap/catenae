@@ -511,10 +511,12 @@ in order, from one thread to one other, a push into a full queue dropping its it
 it is a configuration, empty, and a state, a ring and three 32-bit words empty when all zero, its
 item trivially copyable and trivially default constructible and holding no view, its capacity a
 power of two at most 2^31. Its contract page is `docs/contracts/queue.md` (`PLAN.md` 6.5), its
-requirements `requirements/queue.sdoc` (CAT-QUEUE-003 its memory orders, Lamport's argument); its
+requirements `requirements/queue.sdoc` (CAT-QUEUE-003 its memory orders, Lamport's argument, 007 and
+008 Limits: a `pop` that no `front` gave an item for, and a message of several items a full queue
+splices); its
 battery an image of its own, `catenae_tests_midi` (`tests/test_queue.cpp`, a million items between
 two threads, each weakened order caught by the thread sanitizer), with the timer interrupt's
-bare-metal test pushing into one too and four compile-fail cases (`queue_*`); its ratchet row
+bare-metal test pushing into one too and six compile-fail cases (`queue_*`), one for each refusal's message; its ratchet row
 `queue_push_take` (`bench/icount/queue_main.cpp`).
 Its second part is written too: the frame clock, the parser and the translation, each compiled in
 `catenae`. `frame_clock` (`catenae/frame_clock.h`, `src/frame_clock.cpp`) stamps a counter's
@@ -526,12 +528,15 @@ release and acquire, again where the count moved (CAT-FRAME-CLOCK-004). `byte_pa
 messages into the MIDI 2.0 protocol's by M2-104-UM's D.3 (`catenae/midi.h`, `src/midi.cpp`: `parse`
 and `translate` compiled, `feed` the header's over them; the group refused above 15 with
 `invalid_argument`). The clock has its section of `docs/contracts/queue.md`; the requirements are
-`frame_clock.sdoc` and `midi.sdoc`, AOU-021 and 022 new; the battery is `tests/test_frame_clock.cpp`
+`frame_clock.sdoc` and `midi.sdoc`, AOU-021, 022 and 025 (one translation is one group's) new; the
+clock refuses a latency of 2^31 frames or more; the battery is `tests/test_frame_clock.cpp`
 (every frame's edge over 2^32 ticks at six ratios, a torn read read again under two threads) and
 `tests/test_midi.cpp` in `catenae_tests_midi`; on the Cortex-M legs two images of their own,
 `catenae_midi_uart` and `catenae_midi_uart_small` (`tests/bare_metal/uart.cpp`), take a stream of 380
 bytes through the board's UART under QEMU, its receive interrupt parsing, translating, stamping
-and pushing, the main loop draining a buffer at a time without the helper; and the ratchet's five
+and pushing, and a third, `catenae_frame_clock_interrupt`
+(`tests/bare_metal/frame_clock_interrupt.cpp`), has the clock's audio side in SysTick's handler and
+its reader in the main loop, run with `-accel tcg,one-insn-per-tb=on`; and the ratchet's five
 producer rows are `bench/icount/midi_main.cpp`'s (`midi_isr_f32`, `midi_isr_two_f32`,
 `midi_translate`, `midi_stamp`, `midi_stamp_behind`).
 Its third part is written too: the helper. `play` (`catenae/play.h`) takes a chain's call as `process`
@@ -543,11 +548,14 @@ the chain's codes and refuses one longer than the clock's latency with `check::c
 code 13 (D67's backing took 12 first); an item whose frame
 has passed is applied where the call stands and counted in `sources::late`; a chain whose
 `input_group` is above 1 does not compile. Its requirements are `requirements/play.sdoc`
-(CAT-PLAY-001 to 008, 008 the Limit at f R behind an integer rate), AOU-010 reworded and AOU-023
-new, and `docs/contracts/queue.md` has its section; its battery is `tests/test_play.cpp` in
-`catenae_tests_midi`, with the compile-fail case `play_input_group_above_one`; `catenae_midi_uart`
-now plays a voice by `play`, its handler logging each packet and opening the gain at a note, every
-packet at frame 0 of the buffer after its stamp's and none late; and the ratchet's six rows are
+(CAT-PLAY-001 to 010, its Limits 008 at f R behind an integer rate, 009 the four reasons an item is
+late, 010 the signed distance's edge), AOU-010 reworded and AOU-023
+new, and `docs/contracts/queue.md` has its section. The entry's checks are the chain's own,
+`check_call`, which runs nothing, and the pieces run by `run_call`, which trusts them (`chain.h`,
+CAT-CHAIN-032 and 033). Its battery is `tests/test_play.cpp` in
+`catenae_tests_midi`, with seven compile-fail cases (`play_*`); `catenae_midi_uart`
+now plays a voice by `play`, its counter SysTick, each packet handed over at its stamp plus the
+latency or later and counted late, the chain cut there; and the ratchet's six rows are
 `bench/icount/midi_play_main.cpp`'s (`midi_play_process_f32`, `midi_play_none_f32`,
 `midi_play_1_f32`, `midi_play_split_1_f32`, `midi_play_16_f32`, `midi_play_split_16_f32`), their
 baselines Bench run 50158465272's, each `play` row's checksum its split's on every key.
@@ -573,7 +581,12 @@ What was built was audited on 2026-12-22 and 23, at `2c88668e` (`docs/audits/202
 7 major findings among 52; the lead's checks are `docs/sketches/midi/audit-implementation/`). No wrong
 output was found at the shipping level. Six of the major findings are tests that cannot fail for the
 sentence they cite, and one is `play` making three of the chain's audit checks after a handler has run.
-The record's ten choices are the maintainer's, and nothing is changed until he makes them.
+The maintainer took the record's ten choices as recommended on 2026-12-23, and what was built is
+corrected by them and by every finding (`docs/audits/2026-12-22-midi-implementation-response.md` says
+what was done for each): `play` makes the chain's whole entry once, before it publishes the buffer;
+the clock refuses a latency of 2^31 frames or more; `min_center_max` takes one bit's 1 to all bits
+set; a stamp that is no `std::uint32_t` does not compile; and the batteries fail for each of the
+audit's mutants. The bridge's test, `tests/capi/bridge.py`, runs in CI's notebooks job.
 **CL**, storage the caller supplies (D67, decided on 2026-12-16), answers T5: a *backing*, storage the
 caller supplies for one state, which the state views, bound at the chain's reset by
 `backing<Stage>(values)`, and its first user `delay_line<S, Ch, Read>`, a delay whose time and

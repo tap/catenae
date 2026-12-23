@@ -64,7 +64,7 @@ and the guide prints the same rows. The contracts the words belong to are @ref s
 | **damping** | What a frame of a state-variable filter section takes from the determinant of its transition: `2 k a2` for its row, `2 (1 - a1 - g a2)` for the words a stage holds, which both makers check against it. |
 | **morph** | The state-variable filter's response that walks five *stops* by its `position`, blending the mixes of two neighbours between them. |
 | **stop** | One of the morph's five responses, a quarter apart: low-pass, band-pass, high-pass, notch, low-pass. A filter's *corner* is a frequency, never a stop. |
-| **latency** | How long after a frame enters a stage the output that answers it leaves, in output frames: *exact*, a ratio, when every frequency is delayed alike, and otherwise *nominal* with a stated deviation. |
+| **latency** | How long after a frame enters a stage the output that answers it leaves, in output frames: *exact*, a ratio, when every frequency is delayed alike, and otherwise *nominal* with a stated deviation. Apart from this sense, a frame clock's *latency* is its `latency_frames`: the frames after its stamp an item is applied, a number the caller states, at least the longest call's frames. It is the clock's and no stage's, and a chain's latency does not count it. |
 | **input group** | The smallest number of input frames after which a stage's output keeps pace exactly; 1 for a frame-synchronous stage. |
 | **frame-synchronous** | Of a stage or a chain whose input group is 1: every call writes all the output its input gives, so at 1:1 n frames in are n frames out. |
 | **shortfall** | How far a stage's output trails the input times its ratio, at most `max_shortfall`. |
@@ -92,9 +92,10 @@ and the guide prints the same rows. The contracts the words belong to are @ref s
 | **mailbox** | A value carried from one thread to another, the latest replacing the last (D44). |
 | **queue** | Every item carried, in order, from one thread to another, an item that arrives when it is full dropped and counted (D69). |
 | **frame clock** | The queue's companion: the audio side publishes each buffer's first frame and a counter's reading when it began, and any number of producers turn a reading into its frame (D69). |
-| **stamp** | The frame an item arrived in, as the frame clock gives it from the counter's reading. |
+| **stamp** | The frame an item arrived in, as the frame clock gives it from the counter's reading: a `std::uint32_t`, which wraps with the count of frames. |
 | **packet** | A Universal MIDI Packet, one to four 32-bit words, its message type and its group in the first word's top byte. |
 | **group** | Of a packet, one of its sixteen groups, bits 24 to 27 of its first word; not a stage's *input group*. |
+| **sources** | Of `play`, what one call drains: the frame clock, its state, the consumer's side of each queue and the count of items applied late (`sources_of<Queues...>`, and `sources<Capacities...>` over MIDI queues). One audio thread runs `play` over a set of sources. Not a *sync source*, which is a signal. |
 | **handler** | Of `play`, the caller's function called between the pieces of a chain's call, given an item and its frame; not the check handler, `check_failed`, which a failed check calls. |
 | **late** | Of an item, applied after its frame: `play` reached it when its frame had passed, applied it where the call stood and counted it. |
 

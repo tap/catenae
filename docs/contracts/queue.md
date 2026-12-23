@@ -3,25 +3,25 @@
 <!-- Copyright 2026 Timothy Place -->
 
 A queue carries every item, in order, from one thread to one other: one producer, one consumer,
-neither ever waiting (D44, D69), and its frame clock stamps each with the frame it arrived in. It is how a stream of events reaches the thread that runs a
-chain when every event matters: MIDI's packets from a receive interrupt, a control thread's
-notes. Where a mailbox carries a state, the newest value replacing one never taken, a queue keeps
-each item until the consumer takes it, and when it is full it drops the item that arrives and
-counts it. It joins no chain, so it is not a junction. `catenae::queue<T, Capacity>`
-(`catenae/queue.h`) is the one queue; its card is on [its header's page](queue_8h.html), and its
-requirements, @reqref{CAT-QUEUE-001} to @reqref{CAT-QUEUE-006}, are in `requirements/queue.sdoc`.
-Its members are documented here, once.
+neither ever waiting (D44, D69), and its frame clock stamps each with the frame it arrived in. It
+is how a stream of events reaches the thread that runs a chain when every event matters: MIDI's
+packets from a receive interrupt, a control thread's notes. Where a mailbox carries a state, the
+newest value replacing one never taken, a queue keeps each item until the consumer takes it, and
+when it is full it drops the item that arrives and counts it. It joins no chain, so it is not a
+junction. `catenae::queue<T, Capacity>` (`catenae/queue.h`) is the one queue; its card is on
+[its header's page](queue_8h.html), and its requirements, @reqref{CAT-QUEUE-001} to
+@reqref{CAT-QUEUE-008}, are in `requirements/queue.sdoc`. Its members are documented here, once.
 
 | Member | Meaning |
 |---|---|
-| `queue<T, Capacity>` | The configuration: empty, trivially copyable, `constexpr`. `Capacity` is a power of two, at most 2^31, and a queue of any other does not compile (CAT-QUEUE-005). |
+| `queue<T, Capacity>` | The configuration: empty, trivially copyable, `constexpr`. `Capacity` is a power of two, at least 1 and at most 2^31: a queue of no items, of a capacity that is no power of two or of more than 2^31 does not compile, each by a message of its own (CAT-QUEUE-005). Where `std::size_t` is 32 bits the compiler's bound binds first: a state of 2^31 items is past its largest object and does not form (CAT-QUEUE-004). |
 | `state` | The ring of `Capacity` items and three 32-bit words, the producer's count of items kept, the consumer's of items taken and the producer's of items dropped. A plain aggregate: all zero is empty, so a static one is in `.bss` and needs no start-up code and no reset. |
 | `push(state, item) noexcept` | Exactly one thread, the producer. Keeps `item` and returns true, or, when `Capacity` items are held, writes nothing, counts a drop and returns false. Never waits. |
 | `front(state) noexcept` | Exactly one other thread, the consumer. The oldest item not yet taken, or null when there is none. It stays the front, its slot the consumer's, until `pop`. Never waits. |
-| `pop(state) noexcept` | The consumer, after `front` gave an item: that item is gone and its slot the producer's again. |
+| `pop(state) noexcept` | The consumer, after `front` gave an item, once for that item: the item is gone and its slot the producer's again. Nothing checks that a `front` came first, at either check level (CAT-QUEUE-007, below). |
 | `dropped(state) noexcept` | Either thread: the items dropped so far, modulo 2^32. Nothing clears it, so a rate is the difference of two readings. |
 | `capacity`, `value_type` | `Capacity` and `T`. |
-| `T` | Trivially copyable and trivially default constructible, asserted, so that the state holding it is plain storage: a packet and its stamp, a note and its frame. It owns everything it refers to: a `T` that says it holds a view, `holds_view<T>`, does not compile (CAT-QUEUE-005), as a mailbox's value does not. |
+| `T` | Trivially copyable and trivially default constructible, each asserted by a message of its own, so that the state holding it is plain storage: a packet and its stamp, a note and its frame. It owns everything it refers to: a `T` that says it holds a view, `holds_view<T>`, does not compile, by a third message (CAT-QUEUE-005), as a mailbox's value does not. |
 
 ## How it works
 
@@ -46,22 +46,34 @@ so the order is kept. Sizing the queue is the integrator's: a queue fed by a UAR
 that can arrive between two drains, and one fed by a host or a USB source what that source can
 send in that time.
 
+A full queue drops items, never messages, and a message can be several items: a System Exclusive
+message is a packet for each six bytes. When the items dropped are the end of one SysEx and the
+start of the next, the consumer takes a start, continues and an end with nothing between them:
+well formed, and neither message. A continue dropped from the middle of one leaves the same, a
+message shorter than the one sent. No item says so. Only `dropped` moved, and it moved when the
+drop happened, while the items either side of the drop are taken later, so the count read when
+such a sequence's start is handled and again at its end can be the same (CAT-QUEUE-008). What
+bounds it is that a queue that drops is full: the items either side of a drop are among the
+`Capacity` it then held. A handler that gathers SysEx reads `dropped` at each item, and where it
+sees the count move it holds in doubt the message it is gathering and each one that starts at that
+item or among the `Capacity` - 1 taken after it. The producer knows at once, by `push`'s return.
+
 ## The frame clock
 
 A *frame clock* is the queue's companion: it stamps an item with the frame it arrived in, so the
 audio thread can apply it there (D69). `catenae::frame_clock` (`catenae/frame_clock.h`) is the one
-clock; its card is on [its header's page](frame__clock_8h.html), and its requirements,
-@reqref{CAT-FRAME-CLOCK-001} to @reqref{CAT-FRAME-CLOCK-008}, are in `requirements/frame_clock.sdoc`.
-Its sides and its conversion are compiled once (`src/frame_clock.cpp`).
+clock; its card is on [its header's page](frame__clock_8h.html), and its requirements, from
+@reqref{CAT-FRAME-CLOCK-001}, are in `requirements/frame_clock.sdoc`. Its sides and its conversion
+are compiled once (`src/frame_clock.cpp`).
 
 | Member | Meaning |
 |---|---|
-| `frame_clock_spec` | The counter's ticks in frames as two integers, `ticks_numerator` ticks in `ticks_denominator` frames (25 MHz at 48 kHz is 3125 in 6, a 1 MHz timer 125 in 6), and `latency_frames`, the frames after its stamp an item is applied, at least the largest call's. A `with_` setter for each. |
-| `frame_clock_design` | The spec, and with d = q n + r what a producer converts by: q, r and the multiplier ceil(2^32 r / n). `from_spec` refuses a 0 anywhere (`invalid_argument`) and takes any other ratio, a counter slower than the frames among them. |
+| `frame_clock_spec` | The counter's ticks in frames as two integers, `ticks_numerator` ticks in `ticks_denominator` frames (25 MHz at 48 kHz is 3125 in 6, a 1 MHz timer 125 in 6), and `latency_frames`, the clock's *latency*: the frames after its stamp an item is applied, at least the largest call's, from 1 to 2^31 - 1. A `with_` setter for each. |
+| `frame_clock_design` | The spec, and with d = q n + r what a producer converts by: q, r and the multiplier ceil(2^32 r / n). `from_spec` refuses a numerator or a denominator of 0, a latency of 0 and a latency of 2^31 frames or more, each with `invalid_argument` (CAT-FRAME-CLOCK-001), and takes any other ratio, a counter slower than the frames among them. |
 | `frame_clock` | The configuration: its design, `from_spec(spec)`, `design()` and `latency_frames()`, each a constant expression where the spec is one. |
 | `frame_clock_state` | 24 bytes: two slots of a buffer's first frame and the counter's reading when it began, the count of buffers published, whose low bit names the latest's slot, and the audio side's next frame. All zero is no buffer yet. |
 | `begin(state, ticks) noexcept` | The audio side, and only it, as a buffer begins: publishes the buffer with the counter's reading and returns its first frame. |
-| `end(state, frames) noexcept` | The audio side, after the buffer: its frames counted. |
+| `end(state, frames) noexcept` | The audio side, after the buffer: its frames counted, so the next buffer's first frame follows them. Also the frames a stall missed, counted before the next `begin` (below). |
 | `stamp(state, ticks) noexcept` | Any producer, on any thread: the frame its reading falls in, 0 before any buffer. |
 | `frames_since(ticks)`, `frames_until(ticks)` | floor(ticks d / n) and ceil(ticks d / n), modulo 2^32: the conversion `stamp` makes either side of a buffer's start. |
 
@@ -79,16 +91,30 @@ slot the latest buffer does not name, each word with release, then publishes the
 release; `stamp` loads the count with acquire, the slot it names with acquire and the count again,
 and uses the slot only if the count has not moved. The audio side rewrites a slot two buffers
 after it was published, and begins to only after it has published the buffer in between, so a
-producer that read a word of that rewrite has seen the count move. It is a seqlock of two slots
-ordered by release and acquire on the words themselves and no fence, which the thread sanitizer
-does not model; it is lock-free and not wait-free, reading again only while a buffer is published under
-it. Where the producer interrupts the audio side on one core, it reads once (CAT-FRAME-CLOCK-004).
+producer that read a word of that rewrite has seen the count move, which is why its second load of
+the count is relaxed. It is a seqlock of two slots ordered by release and acquire on the words
+themselves and no fence, which the thread sanitizer does not model; it is lock-free and not
+wait-free, reading again only while a buffer is published under it. Where the producer interrupts
+the audio side on one core, it reads once (CAT-FRAME-CLOCK-004).
+
+A latency of 2^31 frames or more is refused because the audio thread reckons an item's frame as
+a signed distance of 32 bits from its call's first frame, which so long a latency would wrap; 2^31
+frames are 12.4 hours at 48 kHz.
 
 What lies between a stamp and the moment a message was sent is outside the clock and is its
 Limit (CAT-FRAME-CLOCK-008): the wire (a UART's message is read at its last byte), the interrupt's
-latency, a call that begins late, which moves its buffer's stamps early so that a stamp can fall
-below the one before, and the two clocks' nominal ratio, converted only from the latest buffer's
-start.
+latency, a call that begins late, and the two clocks' nominal ratio, converted only from the
+latest buffer's start.
+
+A stall of the audio side, a call that begins d ticks late, does two things. It moves the late
+buffer's stamps early by d ticks, relative to the frames, so a stamp can fall below the one before
+it. And the stamps taken while the stall lasted were reckoned from the buffer before it: each runs
+ahead of the frames by as far into the stall as it was taken, up to d. Its item is then due that
+long after the audio resumes, and the latency more, and being a front until then it holds every
+later item behind it, each applied late when it goes. The clock has the remedy: the audio side
+counts the frames it missed, `end(state, missed)`, before its next call. The frames then keep step
+with the counter, and an item stamped during the stall is applied in the first call after it: at
+its frame or, where that has passed, at frame 0, counted late.
 
 ## Playing a chain from queues
 
@@ -98,24 +124,46 @@ state and the consumer's side of each queue) and the counter's reading when the 
 publishes the buffer to the clock, runs the chain up to the frame the earliest due item falls on,
 calls the caller's *handler*, `handle(what, frame)`, takes the item and goes on, and runs the
 rest after the last; its output is bit for bit the same calls split by hand at the same frames.
-Its card is on [its header's page](play_8h.html), and its requirements, @reqref{CAT-PLAY-001} to
-@reqref{CAT-PLAY-008}, are in `requirements/play.sdoc`.
+Its card is on [its header's page](play_8h.html), and its requirements, from
+@reqref{CAT-PLAY-001}, are in `requirements/play.sdoc`.
 
 | Member | Meaning |
 |---|---|
-| `sources_of<Queues...>` | The clock, its state, a pointer to each queue's state and `late`, the count of items applied after their frame, the consumer's, read on the audio thread. Each queue is a `queue<T, Capacity>` whose `T` has a `stamp` and a `what`. |
+| `sources_of<Queues...>` | The clock, its state, a pointer to each queue's state and `late`, the count of items applied after their frame, the consumer's, a plain word read on the audio thread. Each queue is a `queue<T, Capacity>` whose `T` has a `stamp`, a `std::uint32_t`, which `play` asserts at compile time, and a `what`. |
 | `sources<Capacities...>` | `sources_of` over MIDI queues, each of its own capacity. |
 | `play(chain, state, workspace, in, out, sources, ticks, handle, controls...)` | The chain's call, split at each due item. Also with the chain's `memory` in place of the state and the workspace. Returns what `process` returns. |
+
+`play` makes the chain's whole entry once for the whole call, a call of no frames among them,
+before it publishes the buffer and before any handler is called: the chain's boundary checks
+and, at the audit level, its state, its backings and its overlaps (CAT-PLAY-002). So a call that
+is refused has run no frame, handled no item and published no buffer. A call longer than the clock's
+latency is refused there too, with `call_above_latency`, code 13. A chain whose `input_group` is
+above 1 takes its input a group of frames at a time, cannot be cut at an item's frame, and does
+not compile; nor does a queue whose item's `stamp` is not a `std::uint32_t`, since a narrower
+stamp would be timed rightly only until the frames passed its width.
 
 An item is due when its stamp plus the clock's latency, counted from the buffer's first frame,
 falls inside the call; its frame within the call is that count. One due at the call's length is
 the next call's first frame. One whose frame has passed, before the call or before the frame the
-helper has reached, is applied where the call stands and counted late, a stamp below the one
-before it among them. At one frame the lower queue in `sources` goes first; each queue's order is
-kept, since only fronts are taken. The whole call is checked once, at its entry, by the chain's
-own codes, and a call longer than the clock's latency is refused with `call_above_latency`, code
-13, so no item can be due before its stamp arrived. A chain whose `input_group` is above 1 takes
-its input a group of frames at a time, cannot be cut at an item's frame, and does not compile.
+helper has reached, is applied where the call stands, frame 0 before any piece, and counted late
+(CAT-PLAY-004). At one frame the lower queue in `sources` goes first; each queue's order is
+kept, since only fronts are taken. A call of no frames publishes its buffer and applies only
+what is late.
+
+No call being longer than the latency, an item stamped during one buffer is due after it: in the
+next, at the same offset, where every call is the latency's length. An item can still be late,
+three ways: its stamp is below the one before it in its queue, as a call that began late gives;
+its producer was held between the reading and the push, past its frame; or its reading was taken
+just before a buffer began and it was pushed after that buffer's call had looked at its queues.
+Such an item is applied at frame 0 of the next call, or where the call stands, and counted late.
+
+The `what` a handler is given is the queue's own item, in its slot. It stands until the handler
+returns: `play` then takes the item, and the producer may write that slot again. A handler that
+keeps what it was given copies it.
+
+One audio thread runs `play` over a set of sources: it is the clock's one writer and the
+consumer of every queue in them, and `late` is its own. Each queue has one producer thread, any
+number of producers stamp, and `dropped` is read from either side.
 
 ## What the compiler cannot check
 
@@ -138,7 +186,11 @@ its input a group of frames at a time, cannot be cut at an item's frame, and doe
   race back to its two threads. A type that holds a view says so by specialising `holds_view`
   (`catenae/table_view.h`), and the queue refuses it; a raw pointer says nothing, so it stays the
   integrator's to keep out.
-
+- **A `pop` for each front, and no other** (CAT-QUEUE-007). A `pop` that no `front` gave an item
+  for discards an item unread where one is held. On an empty queue it takes the count of items
+  taken past the count kept, and the next item pushed is kept and never seen. Nothing checks it
+  at either check level: a check at the audit level would need a check code of its own, and none
+  is given it. `play` pops only the front it has just read.
 - **A handler that leaves the queues alone** (AOU-023). `play` holds the front it read across a
   piece of the call: a handler that takes from a queue, pushes into one as its consumer, or calls
   `play` again on the same sources is a race with the helper no check can see. A handler sets a

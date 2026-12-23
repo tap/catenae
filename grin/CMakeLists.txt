@@ -3,6 +3,7 @@ cmake_minimum_required(VERSION 3.25)
 project(grin LANGUAGES CXX)
 
 option(GRIN_BUILD_TESTS "Build GRIN's host contract checks" ${PROJECT_IS_TOP_LEVEL})
+option(GRIN_BUILD_TUTORIAL "Build the GRIN tutorial and Guide examples" ${GRIN_BUILD_TESTS})
 option(GRIN_AUDIT "Check GRIN's internal invariants" OFF)
 add_library(grin STATIC src/framing.cpp src/interface.cpp src/foundation.cpp src/osc.cpp)
 add_library(grin::grin ALIAS grin)
@@ -53,6 +54,10 @@ if(GRIN_BUILD_TESTS)
             endif()
         endif()
     endif()
+endif()
+
+if(GRIN_BUILD_TUTORIAL)
+    add_subdirectory(tutorial)
 endif()
 
 option(GRIN_BUILD_C_API "Build the optional GRIN C11 boundary" OFF)

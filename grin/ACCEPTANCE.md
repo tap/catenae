@@ -46,6 +46,26 @@ partial evidence. The combined release driver has not passed end to end
 in this environment. It builds local test images only, without signing,
 flashing, deployment or publication.
 
+## Getting Started, Guide and public API review
+
+The preceding counts describe the earlier implementation run. With the
+[book](guide/README.md) enabled, separate Linux Release builds with GCC 14.2,
+CMake 3.31.6, Python and the C boundary passed 28 tests at each check level.
+The 13 added tests run twelve chapters and compare the excerpts, transcripts
+and audio with their expected results. All twelve programs also passed against
+the installed CMake package. Standalone waf 2.1.4 passed 26 tests at audit level.
+
+GCC ran the programs in C++17, 20 and 23 at both check levels. The C++17
+runs included ASan and UBSan with leak detection disabled. Moving the edit
+one NTP tick later failed the explicit frame assertion. Changing the expected
+output, a source excerpt or a chapter link independently failed the book check.
+
+The [public API review](audits/public-api.md) adds six observations to the
+earlier design and implementation reviews. The bridge ticket and insertion
+payload cases need resolution before freezing the interface. Reproduce the
+findings with `sh audits/probes/run.sh` from the GRIN directory.
+The probes leave library behavior and the approved budgets unchanged.
+
 ## Implementation review and regressions
 
 Separate AI reviewers inspected the control, transport and scheduling code

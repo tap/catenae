@@ -2,16 +2,25 @@
 
 # GRIN Reflects Interfaces Natively
 
-Incremental implementation under [O107–O112](../docs/design/osc/decisions.md#post-audit-acceptance).
-The packet codec, dispatch and framing can be built independently.
-The directory is a source-build boundary for the O103 experiment. No repository
-or licensing choice is implied.
+GRIN is a C++17 library for Open Sound Control (OSC). Send a packet, describe
+an instrument, or connect a controller to it. The packet codec, dispatch and
+framing work independently. The application owns the storage and chooses the
+transport. You can build this directory on its own.
+
+**[Getting Started](guide/src/start/message.md)** follows one gain fader from
+its first packet through a query, a watch and a sample-timed edit you can hear.
+**[The Guide](guide/src/SUMMARY.md#guide)** measures the cost of seven design
+choices. [Build the examples and the book](guide/README.md) or read the
+[public API audit](audits/public-api.md) before integrating a bridge or scheduler.
+
+This implementation on OSC follows [O107–O112](../docs/design/osc/decisions.md#post-audit-acceptance).
+Packaging and licensing remain open.
 
 [Implementation and acceptance](ACCEPTANCE.md) · [Performance](bench/README.md) ·
 [Hosted adapters](hosted/README.md) · [Embedded links](embedded/README.md) ·
 [Bindings](bindings/README.md) · [DSP](integration/README.md) · [Devices](devices/README.md)
 
-## Use
+## Reading and writing one raw word
 
 ```cpp
 #include "grin/foundation.h"
@@ -214,7 +223,9 @@ require a synchronized anchor.
 
 Value-initialize window, set pending.start and pending.frames before admission,
 and let exactly one owner commit complete, self-contained trivial payloads.
-Do not edit committed entries. Reserve downstream capacity and deadline budget
+Keep input separate from the pending entries. Insertion can move them before
+the payload is copied. Copy a reused value to a local first. Do not edit
+committed entries. Reserve downstream capacity and deadline budget
 before commitment. An urgent reservation is local to one window. The owner
 can seal once into separate storage and publish the immutable plan by value.
 Visit once for each adjacent, non-overlapping call on the consumer. A callback
@@ -269,6 +280,10 @@ both Boolean tags. Each encoding writes the actual T or F. name builds owned
 components and canonical decimal indices. Check literal on the final view.
 The method size includes terminators, padding and payload. Variable-length
 fields use the dynamic interface. See tests/schema.cpp for a complete example.
+
+Pass native floating-point values to a typed method. A prepared writer for
+tag `'f'` takes a raw word. Passing `0.5F` there can silently encode zero.
+See [The cost of one gain change](guide/src/guide/packet_cost.md).
 
 GRIN_BUILD_C_API adds the optional grin_c static archive and a C11 test.
 capi/grin.h exposes version 1. It accepts eight encoding arguments, the
@@ -335,6 +350,8 @@ means busy. A response that cannot be encoded leaves state unchanged. Watch
 registers and sends /grin/snapshot. Poll emits /grin/update after a change. A
 repeated active watch returns the latest retained snapshot. A gap at the
 remote requires resynchronization. Unwatch succeeds with empty output.
+The ended watch retains a host slot through expiry. Include it when sizing
+the session for replacements.
 Call poll for each active subscription after each change with reserved output
 capacity. No automatic delivery, persistence across restarts or applied
 confirmation is provided. The connectionless request profile remains open.
@@ -425,10 +442,14 @@ validated, unique nodes. Only literal searches use its index. Include
 adapt.h separately for exact int32 and binary32 conversion, periodic wrap
 or fold, a nonthrowing custom conversion and Hz to fraction of Nyquist.
 Periodic conversion uses double and fmod on the control owner. Validate
-precision over the application's numeric domain before enabling it.
+precision over the application's numeric domain before enabling it. Preserve
+in-range inputs explicitly for asymmetric wrap intervals. See the
+[rounding example](audits/public-api.md).
 
 For dynamic registration, publish a complete node array to registry<N>
-under one owner. Acquire and release leases on that owner, synchronize
+under one owner. Check `valid()` on a space before extracting its entries.
+An entry array alone loses the space's completeness flag. Acquire and
+release leases on that owner, synchronize
 reader handoffs and return every lease before destroying the registry.
 A retained generation can block reuse of its bank. Failure leaves the
 live catalogue unchanged. Replace sessions and pending bindings when
@@ -458,11 +479,15 @@ with a receipt tick. An early update or revision gap makes a watch stale.
 Unwatch and replace it with a fresh ID. A successful set means accepted
 target. Use a separate applied report to confirm execution.
 
-A reply_map owns a separate upstream ID sequence. Use it after downstream
-session validation and authorization. A colliding ID on another peer is a
-different ticket. Validate the expected response with the upstream remote
-before consuming a mapping. Expire routes on disconnect. Do not copy
-session owners, reuse epochs or infer a return address from an OSC string.
+A `reply_map` and a `remote` assign upstream IDs independently.
+[API-1](audits/public-api.md) shows how a local query can make a forwarded
+reply impossible to route. Dedicate a binding to forwarding. After downstream
+validation and authorization, reserve a route, submit the request, and compare
+the two upstream tickets **before sending**. On failure or mismatch discard
+the unsent packet and reset the binding with a fresh generation. Validate
+the expected response with the upstream remote before consuming a mapping.
+Expire routes on disconnect. Keep sessions under one owner and never infer
+a return address from an OSC string.
 
 ## Standalone packaging
 
@@ -470,7 +495,8 @@ The standalone CMake project installs headers, libraries and the grin
 package configuration into a chosen prefix. Use find_package(grin CONFIG)
 and link grin::grin or the optional grin::grin_c. A parent build does not
 install these targets. Run sh grin/tests/breakout.sh to build isolated C
-and C++ consumers, generate two byte-identical source pairs and compile
+and C++ consumers, test the twelve [book programs](tutorial) against the
+installed package, generate two byte-identical source pairs and compile
 the combined source in all six language and check configurations.
 Run python3 grin/tools/amalgamate.py with a fresh output directory and
 compile its grin.cpp once. Keep the generated grin.h separate from the

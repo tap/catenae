@@ -79,6 +79,15 @@ def build(bld):
             defines=[define],
             cxxflags=test_flags,
         )
+    for source in bld.path.ant_glob("tutorial/*.cpp"):
+        bld.program(
+            target="grin_book_" + source.name[:-4],
+            features="cxx cxxprogram test",
+            source=[source],
+            use=["grin"],
+            defines=[define],
+            cxxflags=test_flags,
+        )
     if hosted:
         bld.program(
             target="grin_playback",

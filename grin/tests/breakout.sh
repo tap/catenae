@@ -3,6 +3,7 @@
 # Run in an isolated checkout. Never installs to the system prefix.
 set -eu
 cd "$(dirname "$0")/.."
+checkout=$PWD
 d=$(mktemp -d)
 trap 'rm -rf "$d"' EXIT
 mkdir "$d/grin" "$d/user"
@@ -35,7 +36,7 @@ add_executable(c_consumer capi.c)
 target_link_libraries(c_consumer PRIVATE grin::grin_c)
 BODY
 cp tests/capi.c "$d/user"
-cmake -S . -B "$d/build" -DGRIN_BUILD_C_API=ON -DCMAKE_INSTALL_PREFIX="$d/install" -DCMAKE_BUILD_TYPE=Release
+cmake -S . -B "$d/build" -DGRIN_BUILD_C_API=ON -DGRIN_BUILD_TUTORIAL=OFF -DCMAKE_INSTALL_PREFIX="$d/install" -DCMAKE_BUILD_TYPE=Release
 cmake --build "$d/build" --parallel 3
 ctest --test-dir "$d/build" --output-on-failure
 cmake --install "$d/build"
@@ -43,6 +44,10 @@ cmake -S "$d/user" -B "$d/use" -DCMAKE_PREFIX_PATH="$d/install"
 cmake --build "$d/use"
 "$d/use/consumer"
 "$d/use/c_consumer"
+# Treat each chapter as an external package consumer, with no checkout include flags.
+cmake -S "$checkout/tutorial" -B "$d/chapters" -DCMAKE_PREFIX_PATH="$d/install" -DCMAKE_BUILD_TYPE=Release
+cmake --build "$d/chapters" --parallel 3
+ctest --test-dir "$d/chapters" --output-on-failure
 sed '/#include "grin\//d' "$d/user/main.cpp" >"$d/a/main.cpp"
 for std in 17 20 23; do
     for level in 0 1; do

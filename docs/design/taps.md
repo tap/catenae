@@ -1014,9 +1014,9 @@ a later tree its patch of the step does not apply, the step being the library's.
   (`--gtest_filter='feedback_delay_fixed_limits.ALongGlidePartsFromDoubles'`,
   CAT-FEEDBACK-DELAY-037, four measured glides and no bound). The fourth part's limit on a
   gliding tap (H25) is of the point's distance, not of the frame it rests on. The mend adds a
-  test to every gliding frame and moves the code beside it, so the stage's fixed-point rows and
-  the probe set `feedback_delay_fixed` are to be taken once more, from the Bench run that
-  counts it in the hold's pull request.
+  test to every gliding frame and moves the code beside it, so the two rows that glide in fixed
+  point and the probe set `feedback_delay_fixed` are taken once more, on every key, from the
+  Bench run that counted it in the hold's pull request, 51403090592 (`bench/README.md`).
 - **The held error is one-sided** (H21). A goal is a time and not negative, so the error leaves
   int64 only where the point is more than 2^31 frames under its goal, and there it is taken as
   2^31 frames under: from the word's least the fixed tap is pulled by half of what `double`'s

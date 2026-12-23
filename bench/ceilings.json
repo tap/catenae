@@ -516,8 +516,8 @@
         "recorded": 31
       },
       "image.text": {
-        "ceiling": 14464,
-        "recorded": 14004
+        "ceiling": 14592,
+        "recorded": 14132
       },
       "startup.functions": {
         "ceiling": 0,
@@ -536,8 +536,8 @@
         "recorded": 20
       },
       "unit.text": {
-        "ceiling": 5376,
-        "recorded": 5168
+        "ceiling": 5504,
+        "recorded": 5300
       }
     },
     "fft": {
@@ -2935,7 +2935,7 @@
       },
       "code.process": {
         "ceiling": 4608,
-        "recorded": 4416
+        "recorded": 4470
       },
       "code.reset": {
         "ceiling": 448,
@@ -2970,8 +2970,8 @@
         "recorded": 116
       },
       "image.text": {
-        "ceiling": 14848,
-        "recorded": 14404
+        "ceiling": 14912,
+        "recorded": 14460
       },
       "sizeof.state": {
         "ceiling": 192,
@@ -3022,8 +3022,8 @@
         "recorded": 28
       },
       "unit.text": {
-        "ceiling": 4416,
-        "recorded": 4258
+        "ceiling": 4480,
+        "recorded": 4314
       }
     },
     "fft": {
@@ -6460,8 +6460,8 @@
         "recorded": 3396
       },
       "code.process": {
-        "ceiling": 4480,
-        "recorded": 4326
+        "ceiling": 4544,
+        "recorded": 4388
       },
       "code.reset": {
         "ceiling": 448,
@@ -6496,8 +6496,8 @@
         "recorded": 116
       },
       "image.text": {
-        "ceiling": 14976,
-        "recorded": 14488
+        "ceiling": 15040,
+        "recorded": 14552
       },
       "sizeof.state": {
         "ceiling": 192,
@@ -6548,8 +6548,8 @@
         "recorded": 28
       },
       "unit.text": {
-        "ceiling": 4416,
-        "recorded": 4232
+        "ceiling": 4480,
+        "recorded": 4294
       }
     },
     "fft": {
@@ -9986,8 +9986,8 @@
         "recorded": 3396
       },
       "code.process": {
-        "ceiling": 4480,
-        "recorded": 4346
+        "ceiling": 4544,
+        "recorded": 4408
       },
       "code.reset": {
         "ceiling": 448,
@@ -10022,8 +10022,8 @@
         "recorded": 116
       },
       "image.text": {
-        "ceiling": 15040,
-        "recorded": 14552
+        "ceiling": 15104,
+        "recorded": 14616
       },
       "sizeof.state": {
         "ceiling": 192,
@@ -10074,8 +10074,8 @@
         "recorded": 28
       },
       "unit.text": {
-        "ceiling": 4416,
-        "recorded": 4254
+        "ceiling": 4480,
+        "recorded": 4314
       }
     },
     "fft": {
@@ -13513,7 +13513,7 @@
       },
       "code.process": {
         "ceiling": 4672,
-        "recorded": 4480
+        "recorded": 4510
       },
       "code.reset": {
         "ceiling": 448,
@@ -13549,7 +13549,7 @@
       },
       "image.text": {
         "ceiling": 14720,
-        "recorded": 14244
+        "recorded": 14268
       },
       "sizeof.state": {
         "ceiling": 192,
@@ -13600,8 +13600,8 @@
         "recorded": 28
       },
       "unit.text": {
-        "ceiling": 4480,
-        "recorded": 4328
+        "ceiling": 4544,
+        "recorded": 4358
       }
     },
     "fft": {

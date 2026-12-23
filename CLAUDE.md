@@ -759,19 +759,20 @@ the stage gives it its error from `detail::glide_error`, so no sum of it can lea
 (CAT-FEEDBACK-DELAY-036, with 008 and 027 reworded); the battery's model holds the same, and
 `tests/test_feedback_delay_fixed.cpp` runs the chain that carried the point past its word, both
 ways, and the step at its corners. No bit moves where the step was defined; its two ratchet rows
-that glide in fixed point and the probe set `feedback_delay_fixed` are recorded again from that pull
-request's Bench run, 51376635260, on every key but `hexagon`.
+that glide in fixed point and the probe set `feedback_delay_fixed` were recorded again from that
+pull request's Bench run, 51376635260, on every key but `hexagon`.
 In the same pull request the glide that never ended is mended in the same step (H26, the
 maintainer's choice of 2026-12-23): from rest, a time 2^-20 frames or more away, to 1.42e-3 frames
 at the longest glide, at a glide of 13,593 to 16,383 frames or of 19,222 and more, gave a speed
 that rounds to 0 and stays 0, and such a speed is now one unit toward the time, so the point crawls
 there, 2^-32 frames a frame, and the glide ends, the step changing nowhere else
 (CAT-FEEDBACK-DELAY-027, its tests the band over every glide length and the frames the crawls end
-on); the stage's fixed-point rows and that probe set are to be recorded once more, from the Bench
-run that counts the mend. CAT-FEEDBACK-DELAY-037 is a Limit beside 035: past 035's glides and jumps
-a fixed glide rests on another frame than `double`'s, 2.8 % sooner at 480,000 frames over one frame
-and 53 % later at 48,000 frames over 6.7e-6 frames, four measured glides and no bound; and 035 says
-that a glide of its own range can end the frame after `double`'s.
+on); the two rows that glide in fixed point and that probe set are recorded once more, on every
+key, from the Bench run that counted the mend, 51403090592. CAT-FEEDBACK-DELAY-037 is a Limit
+beside 035: past 035's glides and jumps a fixed glide rests on another frame than `double`'s,
+2.8 % sooner at 480,000 frames over one frame and 53 % later at 48,000 frames over 6.7e-6 frames,
+four measured glides and no bound; and 035 says that a glide of its own range can end the frame
+after `double`'s.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design

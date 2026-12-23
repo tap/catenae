@@ -72,6 +72,11 @@ namespace grin {
             }
             template <std::size_t N>
             constexpr name child(const char (&part)[N]) const noexcept {
+                if (N < 2 || part[N - 1] != 0) {
+                    name invalid{};
+                    invalid.used = invalid.data.size() + 1;
+                    return invalid;
+                }
                 name n = *this;
                 if (!n.append('/')) {
                     return n;

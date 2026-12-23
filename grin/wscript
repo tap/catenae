@@ -1,0 +1,88 @@
+# Copyright 2026 Timothy Place
+"""Standalone or hosted Catenae waf build."""
+from waflib.Tools import waf_unit_test
+
+
+def options(opt):
+    opt.load("compiler_cxx waf_unit_test")
+    opt.add_option("--std", default="17", choices=("17", "20", "23"), action="store")
+    opt.add_option(
+        "--checks", default="boundary", choices=("boundary", "audit"), action="store"
+    )
+
+
+def configure(conf):
+    conf.load("compiler_cxx waf_unit_test")
+    conf.env.GRIN_LEVEL = conf.options.checks
+    if conf.env.CXX_NAME == "msvc":
+        mode = "latest" if conf.options.std == "23" else "c++" + conf.options.std
+        conf.env.append_value("CXXFLAGS", ["/std:" + mode, "/EHs-c-", "/GR-", "/W4"])
+    else:
+        conf.env.append_value(
+            "CXXFLAGS",
+            [
+                "-std=c++" + conf.options.std,
+                "-fno-exceptions",
+                "-fno-rtti",
+                "-Wall",
+                "-Wextra",
+                "-Wpedantic",
+                "-Werror",
+            ],
+        )
+
+
+def build(bld):
+    env = bld.env
+    hosted = bool(env.CATENAE_CHECKS)
+    level = env.CATENAE_CHECKS if hosted else env.GRIN_LEVEL
+    define = "GRIN_AUDIT=" + ("1" if level == "audit" else "0")
+    lib_flags = (
+        list(env.CATENAE_WARNINGS)
+        + list(env.CATENAE_LIBRARY_ONLY)
+        + list(env.CATENAE_WERROR)
+    )
+    test_flags = (
+        list(env.CATENAE_WARNINGS)
+        + list(env.CATENAE_TEST_ONLY)
+        + list(env.CATENAE_WERROR)
+    )
+    bld.stlib(
+        target="grin",
+        source=bld.path.ant_glob("src/*.cpp"),
+        includes=["include"],
+        export_includes=["include"],
+        defines=[define],
+        cxxflags=lib_flags,
+    )
+    for name, source in (
+        ("tests", "foundation"),
+        ("codec", "osc"),
+        ("interface", "interface"),
+        ("events", "events"),
+        ("framing", "framing"),
+        ("control", "control"),
+        ("schema", "schema"),
+        ("session", "session"),
+        ("stress", "stress"),
+    ):
+        bld.program(
+            target="grin_" + name,
+            features="cxx cxxprogram test",
+            source=["tests/" + source + ".cpp"],
+            use=["grin"],
+            defines=[define],
+            cxxflags=test_flags,
+        )
+    if hosted:
+        bld.program(
+            target="grin_clock_test",
+            features="cxx cxxprogram test",
+            source=["tests/catenae.cpp"],
+            use=["grin", "catenae", "catenae_trap_handler"],
+            defines=[define],
+            cxxflags=test_flags,
+        )
+    else:
+        bld.add_post_fun(waf_unit_test.summary)
+        bld.add_post_fun(waf_unit_test.set_exit_code)

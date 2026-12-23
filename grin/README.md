@@ -2,7 +2,7 @@
 
 # GRIN Reflects Interfaces Natively
 
-S4 foundation and provisional S5–S6 codec under [O107–O112](../docs/design/osc/decisions.md#post-audit-acceptance).
+Incremental implementation under [O107–O112](../docs/design/osc/decisions.md#post-audit-acceptance).
 The packet codec, dispatch and framing can be built independently.
 The directory is a source-build boundary for the O103 experiment. No repository
 or licensing choice is implied.
@@ -78,7 +78,7 @@ configured, using the existing --checks selection. Neither links the audio
 library. Follow [the parent build instructions](../CLAUDE.md#build-and-test).
 A consumer adding only Catenae as a subdirectory gains no GRIN requirement.
 
-## Cost before budget approval
+## Linked cost and host budgets
 
 ```sh
 sh grin/bench/measure.sh
@@ -102,8 +102,7 @@ to the same observable bit. The probes check dynamic size and null input.
 
 No writable sections or unresolved helpers in these probes. Stack reports are
 per function and exclude callees. LTO narrows the gap, consistent with removing
-call and state overhead. Compare an inline specialization against the compiled
-body before setting ceilings. These are linked code sizes for one operation,
+call and state overhead. The batch comparison below isolates the effect of validating once. These are linked code sizes for one operation,
 not flash budgets, execution times or results for complete packets.
 
 **S4 stays open.** Collect linked results and instruction counts on the
@@ -129,8 +128,8 @@ the called cursor function reports eight. Use 72 as a conservative sum for
 this call path, excluding the caller. Confirm call graphs on each target.
 The Linux GNU Arm boundary CTest configuration also registers link-only
 grin_size tests for Cortex-M0, M4, M33 and M55 using a software float ABI.
-These probe images are separate from the audio firmware. Target output and
-dynamic instruction counts remain outstanding. The embedded results are still required before proposing embedded ceilings.
+These probe images are separate from the audio firmware. GNU Arm results and
+hardware timings remain outstanding. The embedded results are still required before proposing embedded ceilings.
 
 ## Packet-only API · S5 and S6 work in progress
 
@@ -253,7 +252,7 @@ the buffer on zero progress and consumes exactly the number of bytes sent.
 Release backing storage only once pending is empty or after abort. Neither
 core component creates threads, sockets or timers.
 
-Run sh grin/tests/battery.sh for the combined six-program GCC matrix.
+Run sh grin/tests/battery.sh for the combined nine-program GCC matrix.
 The negative, interoperability, D69 and linked-probe checks are separate.
 
 ## Typed methods and the versioned C boundary
@@ -294,7 +293,78 @@ emulator has no M55 CPU model.
 | M33 | 102, 160, 162 | 48 |
 | M55 | 102, 158, 160 | unavailable |
 
-These are observations, not approved embedded ceilings. The M4 read4 trace
-took 151 instruction hooks compared with 38 for its manual baseline. Investigate
-inlining and the multiword path before recommending an embedded performance
-budget.
+The optional read_words<N> and write_words<N> check an entire nonempty
+transfer once. Supply a disjoint array of N words. Both cursors leave the
+destination and position intact on failure. A failing batch reports the
+starting position. The short path can cost more than a manual size check.
+
+| Four words | Cursor hooks | Batch hooks | Manual hooks |
+|---|---:|---:|---:|
+| M0 read | 195 | 103 | 77 |
+| M0 write | 176 | 102 | 161 |
+| M4 read | 151 | 61 | 38 |
+| M4 write | 143 | 102 | 136 |
+
+On the approved host configuration, batch writes and reads linked to 79
+and 55 text bytes respectively. With LTO the existing cursor took 53 for
+each, so keep the batch choice explicit. The cursor ceilings remain unchanged.
+
+## Transport-bound requests
+
+Include grin/session.h for the optional scalar host convention from the
+[interface design](../docs/design/osc/interfaces.md). A session owns a fixed
+number of retained requests for a single authenticated peer and generation.
+The caller supplies a validated immutable parameter array and its corresponding
+live host states throughout the binding. Replace the session on reconnect,
+authorization change or registry replacement. Keep all calls serialized.
+Only pass messages returned by decode. Authenticate and authorize outside the
+codec before each operation. Neither a network address nor a request ID
+establishes identity. Use a nonzero binding and fresh generation.
+
+Use positive increasing signed 32-bit IDs, except for retries and unwatch.
+A new ID accepted out of sequence retires unused lower IDs. Supply monotonic
+ticks and an exclusive expiry. Retain gets and accepted writes through expiry,
+including their original result. Exact retries replay the result. Changed
+payloads conflict. An expired ID cannot repeat a side effect. All slots in use
+means busy. A response that cannot be encoded leaves state unchanged. Watch
+registers a snapshot and poll emits the latest revision after a change. A
+repeated active watch returns the latest retained snapshot. A gap at the
+remote requires resynchronization. Unwatch succeeds with empty output.
+Call poll for each active subscription after each change with reserved output
+capacity. No automatic delivery, persistence across restarts or applied
+confirmation is provided. The connectionless request profile remains open.
+
+## Reproduce the hosted experiments
+
+From the parent directory on Linux with GCC and Python 3.11 or newer, run
+
+```sh
+python3 grin/examples/loopback.py --export /tmp/mixer.json
+cmp /tmp/mixer.json grin/examples/mixer.json
+python3 grin/tests/python_osc.py
+```
+
+Only the last check needs python-osc 1.9.3. It checks 1,024 mixed int,
+float, string and blob cases in both directions through the C ABI. The
+stress executable independently enumerates 84,568 short pattern/name pairs
+and runs 20,000 seeded mutations and random inputs through packet and stream
+parsers. This finite corpus complements longer fuzzing campaigns.
+
+The demo builds a temporary shared library from the C++ implementation and
+uses ephemeral IPv4 and IPv6 loopback sockets. One trusted controller reads
+an HTTP tree and individual values, sends a plain UDP write and makes
+transport-bound TCP requests. The bridge round-trips packets through an
+in-memory SLIP link. It simulates an encoder, atomic rejection, split input,
+reconnect and a dropped reply. The demo treats one connection as trusted,
+uses a logical request clock, and echoes ordinary writes for testing. It
+must stay on loopback. Its HTTP subset does not advertise discovery or
+WebSocket support. The JSON fixture describes the two initial controls.
+Export version 1 is experimental and covers this float profile only.
+
+An isolated copy of this directory builds with CMake and with waf 2.1.4
+using configure build --checks=audit --alltests. The former passed ten
+checks with the C boundary enabled and the latter passed nine C++ checks.
+The optional Catenae clock test needs the parent tree. The direct warning
+scripts also read the parent warning lists. This verifies a source build
+without a dependency on the DSP library. Packaging, cross-platform certification
+and a repository decision remain open.

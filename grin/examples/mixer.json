@@ -1,0 +1,29 @@
+{
+  "parameters": [
+    {
+      "access": 3,
+      "default": 0.0,
+      "limits": {
+        "MAX": 12.0,
+        "MIN": -96.0
+      },
+      "path": "/channel/1/gain",
+      "policy": "reject",
+      "tags": "f",
+      "unit": "dB"
+    },
+    {
+      "access": 3,
+      "default": 0.0,
+      "limits": {
+        "MAX": 1.0,
+        "MIN": -1.0
+      },
+      "path": "/channel/1/pan",
+      "policy": "reject",
+      "tags": "f",
+      "unit": "linear"
+    }
+  ],
+  "version": 1
+}

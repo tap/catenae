@@ -14,22 +14,29 @@
 /// that plays, the UART receives once the first buffer has run, since a stamp before the clock's
 /// first buffer is 0 whatever the reading.
 ///
-/// Under QEMU the counter and the bytes move at the host's pace: on an idle host a byte comes
-/// every second buffer, and on a loaded one hundreds come in one interrupt and a buffer overruns
-/// its ticks. Nothing asked below depends on the pace.
+/// Under QEMU the counter and the bytes move at the host's pace: in one run each byte has an
+/// interrupt of its own and several come in a buffer, in the next hundreds come in one interrupt
+/// and a buffer overruns its ticks. Nothing asked below depends on the pace.
 ///
 /// `catenae_midi_uart` has a queue of 128 and plays a voice, a ramped gain and the LFO example's
 /// filter, by `play` a buffer at a time, its handler logging each packet with the frame it was
-/// handed at and setting the gain at a note. It asks that the log is the stream's packets, whole
-/// and in order, none dropped; that each packet was handed over at its stamp plus the latency
-/// exactly, or later than that, at the frame the call had reached, and counted late; that the
-/// packets handed over late are as many as `sources::late`; that at least one was on its frame
-/// within a buffer, so a call was cut; and that the voice's first frame that is not silent is
-/// the frame of the first Note On left open, and each whole buffer after the last Note On sounds.
-/// One packet in eight is stamped with a reading 2^30 ticks old, as a producer held that long
-/// would give, so that late packets are in every run; and the first packet, which is on its frame
-/// at any pace, is stamped a frame later where its frame would be a buffer's first, so that a
-/// packet on its frame within a buffer is in every run too.
+/// handed at and setting the gain at a note. The interrupt records, with each stamp, the reading
+/// it was made of and the buffer it was reckoned from, and the main loop the reading each buffer
+/// began at. The image asks that the log is the stream's packets, whole and in order, none
+/// dropped; that each stamp is the frame of its reading, by a comparison of two products and no
+/// call of the clock; that each packet was handed over at its stamp plus the latency exactly, or
+/// later than that, at the frame the call had reached, and counted late; that a packet is late
+/// only for cause, its reading an old one or the packet ahead of it handed over after its frame;
+/// that the packets handed over late are as many as `sources::late`; that when a packet is handed
+/// over the chain has written the call's frames before the packet's and not the packet's own,
+/// which the handler reads in the caller's output, filled before each call with a value the voice
+/// never gives; that at least one packet was on its frame within a buffer; and that the voice's
+/// first frame that is not silent is the frame of the first Note On left open, and each whole
+/// buffer after the last Note On sounds. One packet in eight is stamped with a reading 2^30 ticks
+/// old, as a producer held that long would give, so that late packets and readings behind the
+/// latest buffer are in every run; and the first packet, which is on its frame at any pace, is
+/// stamped a frame later where its frame would be a buffer's first, so that a packet on its
+/// frame within a buffer is in every run too.
 ///
 /// `catenae_midi_uart_small` (`CATENAE_MIDI_UART_SMALL`) has a queue of 4 and drains it without
 /// `play`, a buffer's `begin` and `end` around the drain. It waits before its first drain until
@@ -115,8 +122,10 @@ namespace {
 
     alignas(512) std::array<std::uintptr_t, 128> s_vectors{};
 
-    constexpr std::uint32_t k_frames = 64u; // a buffer's frames, and the clock's latency
-    constexpr std::size_t   k_most   = 128; // the most packets a record or a log holds
+    constexpr std::uint32_t k_numerator   = 3125u; // the clock's ratio: ticks in
+    constexpr std::uint32_t k_denominator = 6u;    // this many frames
+    constexpr std::uint32_t k_frames      = 64u;   // a buffer's frames, and the clock's latency
+    constexpr std::size_t   k_most        = 128;   // the most packets a record or a log holds
 #if defined(CATENAE_MIDI_UART_SMALL)
     constexpr std::size_t   k_capacity = 4;
     constexpr std::uint32_t k_wait     = 100000u; // long enough that the queue fills
@@ -129,12 +138,19 @@ namespace {
     constexpr std::uint32_t k_stale       = 0x40000000u; // how old a reading one packet in eight is stamped with
     constexpr std::uint32_t k_frame_ticks = 521u;        // a frame's ticks, rounded up
     constexpr std::uint32_t k_tail        = 2u;          // whole buffers run after the last packet
+    constexpr float         k_unwritten   = 8.0f;        // what a frame the chain has not written holds
     const char* const       k_name        = "catenae_midi_uart";
+
+    static_assert(static_cast<std::uint64_t>(k_ticks) * k_denominator
+                      >= static_cast<std::uint64_t>(k_frames) * k_numerator,
+                  "a buffer's ticks are its frames or more, so a reading taken a buffer's ticks after a buffer "
+                  "began is stamped at or after the next buffer's first frame");
 #endif
 
     using queue_t = catenae::midi_queue<k_capacity>;
 
-    constexpr catenae::frame_clock k_clock = catenae::frame_clock::from_spec({3125u, 6u, k_frames}).value();
+    constexpr catenae::frame_clock k_clock =
+        catenae::frame_clock::from_spec({k_numerator, k_denominator, k_frames}).value();
 
     /// What the interrupt did with a packet, its own record beside the queue: the stamp it gave
     /// and whether the push kept it.
@@ -156,6 +172,22 @@ namespace {
     std::uint32_t                    s_most_bytes; // the most bytes one run read
     std::uint32_t                    s_most_held;  // the most packets the queue held after a push
     std::uint32_t                    s_overruns;   // runs that found the overrun bit set
+
+#if !defined(CATENAE_MIDI_UART_SMALL)
+    /// What a stamp was made of, the interrupt's record: the reading, the buffer the clock
+    /// reckoned it from, counted from 0, and the reading that buffer began at.
+    struct reckoned {
+        std::uint32_t reading;
+        std::uint32_t buffer;
+        std::uint32_t began;
+    };
+
+    std::array<reckoned, k_most> s_reckoned; // the interrupt's record of each stamp
+    // The reading each of the last two buffers began at, by the buffer's parity. The main loop
+    // writes a buffer's before it publishes the buffer, so the one the interrupt finds latest, and
+    // the one before it where the interrupt falls between the write and the publishing, is whole.
+    std::array<std::uint32_t, 2> s_began;
+#endif
 
     /// The counter, read where no interrupt can come between: in the interrupt, or with interrupts
     /// masked. SysTick counts down through 24 bits; it is counted up here, and a turn is added
@@ -195,7 +227,14 @@ namespace {
             // The first packet is on its frame at any pace: nothing is ahead of it in the queue, and
             // its frame is not before its buffer's first. Where that frame would be a buffer's first
             // its reading is taken a frame later, so every run has a packet within a buffer.
-            at = k_clock.stamp(s_clock, reading + k_frame_ticks);
+            reading += k_frame_ticks;
+            at = k_clock.stamp(s_clock, reading);
+        }
+        if (made < s_reckoned.size()) {
+            // The latest buffer here is the one `stamp` found: the main loop, which publishes, does
+            // not run under this interrupt.
+            const std::uint32_t buffer = catenae::detail::atomic_load_acquire(s_clock.published) - 1u;
+            s_reckoned[made] = reckoned{reading, buffer, catenae::detail::atomic_load_relaxed(s_began[buffer & 1u])};
         }
 #endif
         const bool kept = queue_t{}.push(s_queue, catenae::stamped{p, at}); // a full queue counts it
@@ -450,10 +489,46 @@ namespace {
         return false;
     }
 
-    // A packet due in a call under a real interrupt: handed over at its stamp plus the latency,
-    // the chain cut there; one whose frame has passed handed over where the call stands and
-    // counted.
-    // @relation(CAT-PLAY-003, CAT-PLAY-004, CAT-PLAY-006, scope=function)
+    /// Whether the chain stands at `frame` of the call: it has written the frame before and not
+    /// this one. The second half rests on this chain writing a piece's frames alone into the
+    /// caller's output, as the gain and the filter do; a chain that used the output's room past
+    /// its piece would fail it with no defect of `play`.
+    bool stands_at(const std::array<float, k_frames * 2u>& out, std::size_t frame) noexcept {
+        if (frame >= k_frames) {
+            return false; // no frame of the call
+        }
+        const float half   = 0.5f * k_unwritten;
+        const bool  before = frame == 0u || (out[2u * frame - 2u] < half && out[2u * frame - 1u] < half);
+        const bool  here   = out[2u * frame] > half && out[2u * frame + 1u] > half;
+        return before && here;
+    }
+
+    /// The stamps, of the first `n`, that are not the frame of their reading, by two products in
+    /// 64 bits and no call of the clock: counted from the first frame of the buffer it was
+    /// reckoned from, a stamp is floor(6 since / 3125), `since` the reading's ticks after that
+    /// buffer began, below zero for a reading behind it. Every buffer is `k_frames`.
+    std::uint32_t misstamped(std::size_t n) noexcept {
+        constexpr std::int64_t ticks  = k_numerator;
+        constexpr std::int64_t frames = k_denominator;
+        std::uint32_t          wrong  = 0;
+        for (std::size_t i = 0; i < n; ++i) {
+            const reckoned&    r      = s_reckoned[i];
+            const auto         since  = static_cast<std::int32_t>(r.reading - r.began);
+            const auto         stamp  = static_cast<std::int32_t>(s_pushed[i].stamp - r.buffer * k_frames);
+            const std::int64_t scaled = static_cast<std::int64_t>(since) * frames;
+            const std::int64_t whole  = static_cast<std::int64_t>(stamp) * ticks;
+            wrong += whole <= scaled && scaled - whole < ticks ? 0u : 1u;
+        }
+        return wrong;
+    }
+
+    // A packet due in a call under a real interrupt: stamped with the frame of its reading, a
+    // reading behind the latest buffer among them; handed over at its stamp plus the latency, the
+    // chain cut there; one whose frame has passed handed over where the call stands and counted.
+    // That an item is taken from its queue only after its handler is the host battery's
+    // (tests/test_play.cpp): the handler here does not read the queue, and this image cannot
+    // show it.
+    // @relation(CAT-PLAY-003, CAT-PLAY-004, CAT-PLAY-006, CAT-FRAME-CLOCK-005, CAT-FRAME-CLOCK-006, scope=function)
     TEST(midi_uart, EachPacketIsHandedOverAtItsStampPlusTheLatencyOrCountedLate) {
         install();
         const expected_packets want    = expected();
@@ -467,6 +542,7 @@ namespace {
         in.fill(0.25f);
         cutoff.fill(0.1f);
         static voice_log voice{};
+        std::uint32_t    uncut       = 0;     // packets handed over where the chain did not stand
         bool             sounded     = false; // a frame of the voice's output not 0
         std::uint32_t    first_sound = 0;     // the first such frame
         std::uint32_t    tail        = 0;     // whole buffers after every packet was handed over
@@ -477,9 +553,14 @@ namespace {
                              && voice.logged + q.dropped(s_queue) >= want.count;
             const std::uint32_t now = counter();
             voice.first             = buffers * k_frames;
+            catenae::detail::atomic_store_relaxed(s_began[buffers & 1u], now); // before the buffer is published
+            out.fill(k_unwritten);
             catenae::play(
                 s_voice, s_memory, in, out, src, now,
-                [&](const catenae::packet& p, std::size_t frame) { handle(voice, p, frame); },
+                [&](const catenae::packet& p, std::size_t frame) {
+                    uncut += stands_at(out, frame) ? 0u : 1u;
+                    handle(voice, p, frame);
+                },
                 catenae::control<example::lfo_filter_t, catenae::unit::frequency>(cutoff));
             bool sounds = false;
             for (std::size_t i = 0; i < k_frames; ++i) {
@@ -513,17 +594,21 @@ namespace {
         }
         // Each frame against the interrupt's record of the stamp. None dropped, the queue's order is
         // the pushes', so packet i's stamp is record i's.
-        const std::size_t n        = made();
-        std::uint32_t     on_frame = 0; // handed over at the stamp plus the latency
-        std::uint32_t     cut      = 0; // those of them not at a buffer's first frame: a call was cut
-        std::uint32_t     later    = 0; // handed over after it
-        std::uint32_t     early    = 0; // handed over before it
-        std::uint32_t     adrift   = 0; // later, and not where the call stood
-        std::uint32_t     stale    = 0; // stamped with the old reading
+        const std::size_t n          = made();
+        std::uint32_t     on_frame   = 0; // handed over at the stamp plus the latency
+        std::uint32_t     cut        = 0; // those of them not at a buffer's first frame
+        std::uint32_t     later      = 0; // handed over after it
+        std::uint32_t     early      = 0; // handed over before it
+        std::uint32_t     adrift     = 0; // later, and not where the call stood
+        std::uint32_t     unforced   = 0; // later, for no cause
+        std::uint32_t     stale      = 0; // stamped with the old reading
+        std::uint32_t     stale_late = 0; // those of them handed over after their frame
         for (std::size_t i = 0; i < voice.logged && i < n; ++i) {
-            const auto apart =
-                static_cast<std::int32_t>(voice.log[i].frame - (s_pushed[i].stamp + k_clock.latency_frames()));
-            stale += i % 8u == 7u ? 1u : 0u;
+            const std::uint32_t due   = s_pushed[i].stamp + k_clock.latency_frames();
+            const auto          apart = static_cast<std::int32_t>(voice.log[i].frame - due);
+            const bool          old   = i % 8u == 7u;
+            stale += old ? 1u : 0u;
+            stale_late += old && apart > 0 ? 1u : 0u;
             if (apart == 0) {
                 ++on_frame;
                 cut += voice.log[i].frame % k_frames != 0u ? 1u : 0u;
@@ -537,29 +622,49 @@ namespace {
                 const bool stood =
                     voice.log[i].frame % k_frames == 0u || (i > 0u && voice.log[i].frame == voice.log[i - 1u].frame);
                 adrift += stood ? 0u : 1u;
+                // The cause. A reading that is not old is at or after the latest buffer's, or, where
+                // the interrupt fell between the main loop's reading and the buffer's publishing, a
+                // buffer's ticks or more after the buffer before's: its stamp is not before the first
+                // frame of the buffer its push fell in, so its frame is in a call that begins after
+                // the push, and that call hands it over on its frame unless the packet ahead of it
+                // was handed over after that frame.
+                const bool held = i > 0u && static_cast<std::int32_t>(voice.log[i - 1u].frame - due) > 0;
+                unforced += old || held ? 0u : 1u;
             }
         }
-        std::uint32_t open_frame = 0;
-        const bool    opened     = first_open(voice, open_frame);
-        std::printf("%s: %" PRIu32 " bytes, %u packets of %u, %" PRIu32 " dropped; %" PRIu32 " on their frame, %" PRIu32
-                    " of them within a buffer, %" PRIu32 " later of %" PRIu32 " counted late, %" PRIu32
-                    " early; the voice from frame %" PRIu32 ", opened at %" PRIu32 "; %" PRIu32 " buffers; %" PRIu32
-                    " interrupts, at most %" PRIu32 " bytes in one, at most %" PRIu32 " packets held of %u\n",
-                    k_name, s_bytes, static_cast<unsigned>(voice.logged), static_cast<unsigned>(want.count), dropped,
-                    on_frame, cut, later, src.late, early, first_sound, open_frame, buffers, s_interrupts, s_most_bytes,
-                    s_most_held, static_cast<unsigned>(k_capacity));
+        const std::uint32_t wrong_stamps = misstamped(n);
+        std::uint32_t       open_frame   = 0;
+        const bool          opened       = first_open(voice, open_frame);
+        std::printf(
+            "%s: %" PRIu32 " bytes, %u packets of %u, %" PRIu32 " dropped; %" PRIu32 " stamps not their reading's "
+            "frame; %" PRIu32 " on their frame, %" PRIu32 " of them within a buffer, %" PRIu32 " later of %" PRIu32
+            " counted late, %" PRIu32 " of them for no cause, %" PRIu32 " early, %" PRIu32 " of %" PRIu32
+            " old readings late; %" PRIu32 " handed over where the chain did not stand; the voice from frame %" PRIu32
+            ", opened at %" PRIu32 "; %" PRIu32 " buffers; %" PRIu32 " interrupts, at most %" PRIu32
+            " bytes in one, at most %" PRIu32 " packets held of %u\n",
+            k_name, s_bytes, static_cast<unsigned>(voice.logged), static_cast<unsigned>(want.count), dropped,
+            wrong_stamps, on_frame, cut, later, src.late, unforced, early, stale_late, stale, uncut, first_sound,
+            open_frame, buffers, s_interrupts, s_most_bytes, s_most_held, static_cast<unsigned>(k_capacity));
         EXPECT_EQ(s_bytes, midi_stream.size());
         EXPECT_EQ(differing, 0u) << "the log is the stream's packets, whole and in order";
         EXPECT_EQ(dropped, 0u);
         EXPECT_EQ(n, want.count) << "the interrupt made the stream's packets";
+        EXPECT_EQ(wrong_stamps, 0u) << "a stamp that is not the frame of its reading";
         EXPECT_EQ(early, 0u) << "no packet before its stamp plus the latency";
         EXPECT_EQ(later, src.late) << "a packet handed over after its frame is counted late, and no other";
         EXPECT_EQ(adrift, 0u) << "a late packet is handed over where the call stands";
-        EXPECT_GE(later, stale) << "the packets stamped with a reading 2^30 ticks old are late";
-        EXPECT_GT(cut, 0u) << "no packet fell on its frame within a buffer: the run cut no call and shows nothing";
+        EXPECT_EQ(unforced, 0u)
+            << "a packet late though its reading was not old and nothing ahead of it was handed over after its frame";
+        EXPECT_EQ(stale_late, stale)
+            << "the test's own premise: a reading 2^30 ticks old is stamped behind any frame a call can hand it at";
+        EXPECT_EQ(uncut, 0u)
+            << "the chain had not run the call's frames before a packet's when it was handed over, or had run past it";
+        EXPECT_GT(cut, 0u) << "no packet was on its frame within a buffer, though the first packet is stamped to be";
         EXPECT_TRUE(opened) << "the stream's last note is left open";
         EXPECT_TRUE(sounded);
-        EXPECT_EQ(first_sound, open_frame) << "the voice is silent until the frame its first open note was handed at";
+        EXPECT_EQ(first_sound, open_frame)
+            << "the voice is silent until the frame its first open note was handed at, which shows a cut only where "
+               "that note opens within a buffer";
         EXPECT_EQ(tail, k_tail);
         EXPECT_EQ(tail_sounds, tail) << "each whole buffer after the last Note On sounds";
         EXPECT_EQ(s_overruns, 0u) << "a board's: under QEMU the bit is never set";

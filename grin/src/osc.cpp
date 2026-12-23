@@ -356,8 +356,45 @@ namespace grin {
         }
 
         namespace {
-            result walk(bytes root, workspace w, std::size_t& left, const limits& bounds, std::size_t depth,
-                        time_tag parent) noexcept {
+            result enter(bytes b, std::size_t offset, workspace w, std::size_t& depth, time_tag previous) noexcept {
+                if (depth >= w.depth) {
+                    return {fault::limit, offset};
+                }
+                if (b.size < 16U) {
+                    return {fault::truncated, offset};
+                }
+                for (std::size_t i = 0; i < 8U; ++i) {
+                    if (b.data[i] != marker[i]) {
+                        return {fault::malformed, offset + i};
+                    }
+                }
+                const auto date = (time_tag{get(b.data + 8)} << 32U) | get(b.data + 12);
+
+                if (depth && previous != immediate && (date == immediate || date < previous)) {
+                    return {fault::earlier_child, offset + 8U};
+                }
+                w.stack[depth++] = {{b.data + 16, b.size - 16U}, date};
+                return {};
+            }
+            result child(bytes root, bytes& rest, bytes& b, std::size_t& left) noexcept {
+                const auto at = static_cast<std::size_t>(rest.data - root.data);
+                if (!left) {
+                    return {fault::limit, at};
+                }
+                --left;
+                // Nonempty remainders are positive multiples of four.
+                const word length = get(rest.data);
+                if (!length || length % 4U || length > maximum) {
+                    return {fault::malformed, at};
+                }
+                if (length > rest.size - 4U) {
+                    return {fault::truncated, at};
+                }
+                b    = {rest.data + 4, length};
+                rest = {b.data + length, rest.size - 4U - length};
+                return {};
+            }
+            result valid_root(bytes root, workspace w, const limits& bounds) noexcept {
                 if (!valid(root) || (!w.stack && w.depth)) {
                     return {fault::invalid_storage, 0};
                 }
@@ -367,28 +404,24 @@ namespace grin {
                 if (!root.size || root.size % 4U) {
                     return {fault::malformed, 0};
                 }
+                return {};
+            }
+            result walk(bytes root, workspace w, std::size_t& left, const limits& bounds, std::size_t depth,
+                        time_tag parent) noexcept {
+                const auto checked = valid_root(root, w, bounds);
+                if (!checked) {
+                    return checked;
+                }
                 const auto floor = depth;
                 auto       b     = root;
                 for (;;) {
                     const auto offset = static_cast<std::size_t>(b.data - root.data);
                     if (b.data[0] == '#') {
-                        if (depth >= w.depth) {
-                            return {fault::limit, offset};
-                        }
-                        if (b.size < 16U) {
-                            return {fault::truncated, offset};
-                        }
-                        for (std::size_t i = 0; i < 8U; ++i) {
-                            if (b.data[i] != marker[i]) {
-                                return {fault::malformed, offset + i};
-                            }
-                        }
-                        const auto date     = (time_tag{get(b.data + 8)} << 32U) | get(b.data + 12);
                         const auto previous = depth == floor ? parent : w.stack[depth - 1U].date;
-                        if (depth && previous != immediate && (date == immediate || date < previous)) {
-                            return {fault::earlier_child, offset + 8U};
+                        const auto r        = enter(b, offset, w, depth, previous);
+                        if (!r) {
+                            return r;
                         }
-                        w.stack[depth++] = {{b.data + 16, b.size - 16U}, date};
                     }
                     else {
                         message    m{};
@@ -403,22 +436,10 @@ namespace grin {
                     if (depth == floor) {
                         return {};
                     }
-                    auto&      rest = w.stack[depth - 1U].remaining;
-                    const auto at   = static_cast<std::size_t>(rest.data - root.data);
-                    if (!left) {
-                        return {fault::limit, at};
+                    const auto next = child(root, w.stack[depth - 1U].remaining, b, left);
+                    if (!next) {
+                        return next;
                     }
-                    --left;
-                    // Nonempty remainders are positive multiples of four.
-                    const word length = get(rest.data);
-                    if (!length || length % 4U || length > maximum) {
-                        return {fault::malformed, at};
-                    }
-                    if (length > rest.size - 4U) {
-                        return {fault::truncated, at};
-                    }
-                    b    = {rest.data + 4, length};
-                    rest = {b.data + length, rest.size - 4U - length};
                 }
             }
         } // namespace

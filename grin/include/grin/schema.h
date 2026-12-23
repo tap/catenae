@@ -62,20 +62,26 @@ namespace grin {
                 static_assert(count <= 32 && fields<T>::count > 0, "GRIN invalid repetition");
                 static constexpr std::size_t payload = N * fields<T>::payload;
                 static constexpr void        signature(byte* tags, std::size_t& i) noexcept {
-                    if constexpr (Brackets)
+                    if constexpr (Brackets) {
                         tags[i++] = '[';
-                    for (std::size_t j = 0; j < N; ++j)
+                    }
+                    for (std::size_t j = 0; j < N; ++j) {
                         fields<T>::signature(tags, i);
-                    if constexpr (Brackets)
+                    }
+                    if constexpr (Brackets) {
                         tags[i++] = ']';
+                    }
                 }
                 static void emit(argument* out, std::size_t& i, const std::array<T, N>& values) noexcept {
-                    if constexpr (Brackets)
+                    if constexpr (Brackets) {
                         out[i++] = {'[', 0, {}};
-                    for (const auto& value : values)
+                    }
+                    for (const auto& value : values) {
                         fields<T>::emit(out, i, value);
-                    if constexpr (Brackets)
+                    }
+                    if constexpr (Brackets) {
                         out[i++] = {']', 0, {}};
+                    }
                 }
             };
             template <class T, std::size_t N>
@@ -105,12 +111,14 @@ namespace grin {
             using layout = detail::fields<std::tuple<Types...>>;
             static constexpr bytes path{Path, sizeof(Path) - 1U};
             static_assert(Path[sizeof(Path) - 1U] == 0 && literal(path), "GRIN invalid path");
-            static constexpr auto tags = []() constexpr {
-                std::array<byte, layout::count + 1> result_tags{};
-                std::size_t                         i = 0;
-                layout::signature(result_tags.data(), i);
-                return result_tags;
-            }();
+            struct tag_list {
+                std::array<byte, layout::count + 1> data{};
+                constexpr tag_list() noexcept {
+                    std::size_t i = 0;
+                    layout::signature(data.data(), i);
+                }
+            };
+            static constexpr auto tags = tag_list{}.data;
             static_assert(detail::signature({tags.data(), layout::count}), "GRIN invalid signature depth");
             static constexpr std::size_t size =
                 field_extent<sizeof(Path)>::padded + field_extent<layout::count + 2U>::padded + layout::payload;

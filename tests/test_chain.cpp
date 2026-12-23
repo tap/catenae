@@ -1110,6 +1110,41 @@ namespace {
         }
     }
 
+    // A chain that takes a control makes its checks by the entry's other branch: the audit
+    // level's checks of the state, of a backing's size and of a backing's place are made there
+    // too. One array holds the line in its values 0 to 8, an input from 100, an output from 200
+    // and the control from 300.
+    // @relation(CAT-CHAIN-032, scope=function)
+    TEST(chain, CheckCallOfAChainThatTakesAControlChecksItsStateAndItsBackings) {
+        using lag_t          = catenae_fixtures::lagged<float, 1>;
+        using swept_t        = catenae_fixtures::swept<1>;
+        auto c               = lag_t{catenae_fixtures::lagged_design{4, 8}} | swept_t{};
+        using c_t            = decltype(c);
+        auto               m = std::make_unique<catenae::memory_of<c_t>>();
+        std::vector<float> store(400, 0.0f);
+        const auto         call = [&](std::size_t in_at, std::size_t out_at) {
+            return checked(
+                c, *m, catenae::span<const float>(store.data() + in_at, 64),
+                catenae::span<float>(store.data() + out_at, 64),
+                catenae::control<swept_t, catenae::unit::level>(catenae::span<const float>(store.data() + 300, 64)));
+        };
+        if constexpr (catenae::detail::k_audit_level) {
+            EXPECT_EQ(call(100, 200), k_reset); // never reset, no line bound
+        }
+        c.reset(m->state, catenae::backing<lag_t>(catenae::span<float>(store.data(), 9)));
+        EXPECT_EQ(call(100, 200), k_no_check);
+        if constexpr (catenae::detail::k_audit_level) {
+            EXPECT_EQ(call(8, 200), k_overlap); // the input over the line's last value
+            EXPECT_EQ(call(100, 8), k_overlap); // the output over it
+            EXPECT_EQ(call(9, 200), k_no_check);
+        }
+        // A design that asks a longer line than the one bound.
+        catenae::apply_design<lag_t>(c, catenae_fixtures::lagged_design{4, 16});
+        if constexpr (catenae::detail::k_audit_level) {
+            EXPECT_EQ(call(100, 200), k_changed);
+        }
+    }
+
     // One call run whole by `process`, and the same call checked once and run in parts by
     // `run_call`, an empty part among them, the control cut at the same frames: the same output,
     // bit for bit, and the same state after, read by what each does next. The delay's three frames
@@ -1177,6 +1212,29 @@ namespace {
         EXPECT_EQ(c.flush(*whole, catenae::span<float>(tail_whole)), 4u);
         EXPECT_EQ(c.flush(*parts, catenae::span<float>(tail_parts)), 4u);
         EXPECT_EQ(tail_whole, tail_parts);
+    }
+
+    // A chain with no control, whose `run_call` is the entry's other branch: new input starts a
+    // flush's tail again there too, and a part of no frames does not. The tail is the delay's
+    // three frames: one flushed leaves two, and a frame of input makes it three again.
+    // @relation(CAT-CHAIN-033, scope=function)
+    TEST(chain, RunCallOfAChainWithNoControlStartsAFlushAgain) {
+        const auto c = catenae::gain<float, 1>{0.5f, 0} | catenae::delay<float, 1, 3>{};
+        using c_t    = std::remove_const_t<decltype(c)>;
+        auto m       = std::make_unique<catenae::memory_of<c_t>>();
+        c.reset(m->state);
+        const std::vector<float> in = ramp_input(8);
+        std::array<float, 8>     out{};
+        EXPECT_EQ(c.run_call(m->state, m->workspace, catenae::span<const float>(in), catenae::span<float>(out)), 8u);
+        EXPECT_EQ(c.flush_remaining(m->state), 3u);
+        EXPECT_EQ(c.flush(*m, catenae::span<float>(out.data(), 1)), 1u);
+        EXPECT_EQ(c.flush_remaining(m->state), 2u);
+        EXPECT_EQ(c.run_call(m->state, m->workspace, catenae::span<const float>(), catenae::span<float>()), 0u);
+        EXPECT_EQ(c.flush_remaining(m->state), 2u);
+        EXPECT_EQ(c.run_call(m->state, m->workspace, catenae::span<const float>(in.data(), 1),
+                             catenae::span<float>(out.data(), 1)),
+                  1u);
+        EXPECT_EQ(c.flush_remaining(m->state), 3u);
     }
 
     // `run_call` trusts its caller for the checks of every build, where `process` makes them: an
@@ -1254,6 +1312,51 @@ namespace {
                                                        catenae::span<float>(out.data(), 8)));
                       }),
                       k_changed);
+        }
+    }
+
+    // With a control `run_call` is the entry's other branch: at the audit level it makes the same
+    // checks there, of the state, of a backing's place and of a backing's size as a design set
+    // between two parts has left it. One array holds the line in its values 0 to 8, a part's
+    // input from 100, its output from 200 and its control from 300. The state never reset is a
+    // chain's with no backing, so that a library with no such check runs a gain and fails the
+    // expectation, where a line never bound would stop the image.
+    // @relation(CAT-CHAIN-033, scope=function)
+    TEST(chain, RunCallOfAChainThatTakesAControlKeepsTheAuditLevelsChecks) {
+        using lag_t   = catenae_fixtures::lagged<float, 1>;
+        using swept_t = catenae_fixtures::swept<1>;
+        std::vector<float> store(400, 0.0f);
+        const auto         part_of = [&](const auto& chain, auto& mem, std::size_t in_at) {
+            return code_of([&] {
+                static_cast<void>(chain.run_call(mem.state, mem.workspace,
+                                                         catenae::span<const float>(store.data() + in_at, 8),
+                                                         catenae::span<float>(store.data() + 200, 8),
+                                                         catenae::control<swept_t, catenae::unit::level>(
+                                                     catenae::span<const float>(store.data() + 300, 8))));
+            });
+        };
+        const auto g = catenae::gain<float, 1>{1.0f, 0} | swept_t{};
+        using g_t    = std::remove_const_t<decltype(g)>;
+        auto never   = std::make_unique<catenae::memory_of<g_t>>();
+        if constexpr (catenae::detail::k_audit_level) {
+            EXPECT_EQ(part_of(g, *never, 100), k_reset);
+        }
+        g.reset(never->state);
+        EXPECT_EQ(part_of(g, *never, 100), k_no_check);
+
+        auto c    = lag_t{catenae_fixtures::lagged_design{4, 8}} | swept_t{};
+        using c_t = decltype(c);
+        auto m    = std::make_unique<catenae::memory_of<c_t>>();
+        c.reset(m->state, catenae::backing<lag_t>(catenae::span<float>(store.data(), 9)));
+        EXPECT_EQ(part_of(c, *m, 100), k_no_check);
+        if constexpr (catenae::detail::k_audit_level) {
+            EXPECT_EQ(part_of(c, *m, 8), k_overlap); // the part's input over the line's last value
+            EXPECT_EQ(part_of(c, *m, 9), k_no_check);
+        }
+        // A design set between two parts that asks a longer line than the one bound.
+        catenae::apply_design<lag_t>(c, catenae_fixtures::lagged_design{4, 16});
+        if constexpr (catenae::detail::k_audit_level) {
+            EXPECT_EQ(part_of(c, *m, 100), k_changed);
         }
     }
 

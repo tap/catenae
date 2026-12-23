@@ -528,7 +528,8 @@ same frames written, bit for bit, the same state after, a flush's progress clear
 and each control and the key taken as ``process`` takes them, in any order. It makes none of the
 checks of every build, of whole frames, of a length or of the output's room, and trusts its caller
 for them; at the audit level it makes the checks of the state, of the backings and of a control or
-a key over the output, as ``process`` does.
+a key over the output, as ``process`` does. It refuses at compile time the controls ``process``
+refuses, with the same message.
 <<<
 RATIONALE: >>>
 The parts of a checked call are whole frames, and have room by the whole's check where the chain

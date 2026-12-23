@@ -52,18 +52,22 @@ reset (``check::state_not_reset``), each backing of the size its stage's design 
 the output (``check::buffers_overlap``). Then a call of more frames than the frame clock's
 ``latency_frames`` is refused with ``check::call_above_latency``, code 13. A call of no frames is
 checked as any other. A buffer of fixed extent in and out is checked by the compiler, as the
-chain's fixed entry is. The pieces run by the chain's ``run_call``, which makes none of the
-checks of every build again and, at the audit level, those of the state, the backings and a
-control over the output for each piece.
+chain's fixed entry is. At the audit level each piece makes the chain's checks of the state, of
+the backings and of a control or a key over the output again, as they then are: a design set in a
+handler that asks another backing stops the call in the piece after that handler, with
+``check::backing_changed``, the frames before it written and none after.
 <<<
 RATIONALE: >>>
 A check after the first piece would leave a call half run, a buffer published and an item
 handled; so a state not reset, a backing changed or a buffer over another stops the call where
 ``process`` would stop it, with nothing done. A control over the output can overlap it as a whole
-call and in no piece. A piece has room by the whole call's check whatever a handler did, since a
-chain of input group 1 writes a count of frames that is its type's. A packet is applied
-``latency_frames`` after its stamp, so a call longer than the latency would find a packet due
-before its stamp had arrived.
+call and in no piece. The pieces are run by the chain's ``run_call``, which makes none of the
+checks of every build again: a piece of a checked call is whole frames, its controls and its key
+cut to its length, and it has room by the whole call's check whatever a handler did, since a
+chain of input group 1 writes a count of frames that is its type's. What a handler can change
+between two pieces is a design, and so the backing a stage asks, which only a check made in the
+piece after it can see. A packet is applied ``latency_frames`` after its stamp, so a call longer
+than the latency would find a packet due before its stamp had arrived.
 <<<
 
 [REQUIREMENT]
@@ -176,21 +180,29 @@ TITLE: An item late though no call is longer than the latency
 KIND: Limit
 WHEN: Every call is at most the clock's ``latency_frames`` and an item's frame has passed when a call finds it.
 THEN: >>>
-It is applied where that call stands and counted in ``sources::late``, for one of three reasons,
+It is applied where that call stands and counted in ``sources::late``, for one of four reasons,
 none of them a call's length. Its producer was held between its reading and its push past the
 item's frame, by an interrupt of higher priority or a thread descheduled. Its reading was taken
 just before a buffer began and it was pushed after that buffer's call had looked at its queue: a
 reading in frame 61 of a first buffer of 64 is due at frame 125, in the second buffer, and pushed
 after the second call found the queue empty it is the third call's frame 0, late, a hold of
-three frames or more. Or its stamp is below the one before it in its queue, as a call that began
-late gives, and the one before it stays at the front of the queue past its frame. Pushed before
-the call its frame falls in looks at its queue, with no later stamp ahead of it, an item is
-applied at its frame and is not late.
+three frames or more. Its stamp is below the one before it in its queue, as a call that began
+late gives, and the one before it stays at the front of the queue past its frame. Or the audio
+side counted frames it missed, ``end(state, missed)`` after a stall, past the item's frame, so
+that no call held that frame and the item is applied where the call that resumes stands: after a
+first buffer of 64 frames and a stall of 192, a reading taken in the stall at frame 100 and
+pushed at once is due at frame 164; with the 192 frames counted the call that resumes begins at
+frame 256 and applies the item at its frame 0, late, and with none counted that call begins at
+frame 64, the stamp has run ahead of it, and the item is applied at its frame, frame 36 of the
+call after. Pushed before the call its frame falls in looks at its queue, in stamp order, with
+no frames counted past it, an item is on time: applied at its frame and not late.
 <<<
 RATIONALE: >>>
 The latency covers the longest call and not the producer's own delay between its reading and its
 push: ``play`` looks at a queue where the call stands and cannot wait for a push that has not
-come. The count says how often it happened.
+come. Frames counted as missed were held by no call, so an item due in them has no frame left to
+be applied at; counting them is the frame clock's remedy for a stall, without which every stamp
+taken in the stall runs ahead of the frames. The count says how often it happened.
 <<<
 
 [REQUIREMENT]

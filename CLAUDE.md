@@ -738,6 +738,16 @@ to 018, its limits 012 to 018: a moving read's error, the fold, reading backward
 corner, `mix`'s dip, non-finite input); its ratchet rows `bench/icount/multitap_main.cpp`'s, the
 probe set `multitap` with `link_gate.MultitapImageHasNoSoftwareDouble`, their baselines and
 ceilings from its Bench run.
+Its third part is written too: the pages. `examples/freeze.h` and `.cpp`, a stage of the reader's
+own over the line, its input passed until a host freezes it and then the frames before the newest
+played round as a loop at any speed either way, each time held to the line where it enters (its
+battery `examples/freeze_battery.cpp`, in `catenae_tests_delay_line`); `examples/multitap_pattern.h`
+and `.cpp`, `multitap | mix`, four taps at a pattern's beats, their times moved by a host between
+calls and their places along the equal-power path, a new matrix every 64 frames, since `mix` ramps
+coefficients and not a pan. The C ABI's sections are `capi/freeze.cpp` (`freeze`, `freeze_mono`)
+and `capi/multitap.cpp` (`pattern` and `taps`, rows of the ninth kind, and `pan`); the notebooks
+`notebooks/freeze.ipynb` and `notebooks/multitap.ipynb`; the guide's pages A line of your own, after
+Writing a controlled stage, and Several reads of one line, after A tape-loop echo.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design
@@ -1464,8 +1474,8 @@ export of the guide's figures into `guide/src/figures/<notebook>/` (PLAN.md sect
 notebook is its page's measurement record and the source of its figures, each chapter at least
 one); `tests/` the battery, with `tests/fixtures/` (the fixture stages, junction and
 analyzer) and `tests/support/` (the check trap and the generic harness every stage runs);
-`tutorial/` Getting started's programs, a project of their own; `examples/` what the guide includes (its strip, three stages of the reader's own, the second with a
-control and the third with a key, each with its battery,
+`tutorial/` Getting started's programs, a project of their own; `examples/` what the guide includes (its strip, four stages of the reader's own, the second with a
+control, the third with a key and the fourth over the line, each with its battery,
 the run-time graph the guide measures the chain against, a block stage bare and in
 `steady<>`, whose trace `scripts/figure_steady.py` draws `guide/src/figures/steady.svg` from, a
 CTest check failing when the committed figure is not what they draw, and a mailbox and a

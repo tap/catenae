@@ -434,6 +434,42 @@
     P(midi_pitch, note_octaves, float) \
     X(midi_brightness, float, 1, float, 1, 64, 16, 64, 16, 576, 16, midi_pitch)
 
+/* notebooks/freeze.ipynb: the freeze of examples/freeze.h, a stage of the reader's own over the
+ * library's line, stereo and mono, made from frames, its line the caller's; frozen, its loop and its
+ * speed set between calls. */
+#define CATENAE_C_FREEZE(X, J, M, D, P, R, K, Y, B, BK, Q, E) \
+    B(freeze, float, 2, float, 2, 64, 16, 64, 16, 576, 16, freeze, \
+      (float* line, size_t line_values), (line, line_values)) \
+    M(freeze, make, (double longest_frames, double loop_frames, double speed), (longest_frames, loop_frames, speed)) \
+    P(freeze, frozen, uint32_t) \
+    P(freeze, loop_frames, double) \
+    P(freeze, speed, double) \
+    B(freeze_mono, float, 1, float, 1, 64, 16, 64, 16, 320, 16, freeze_mono, \
+      (float* line, size_t line_values), (line, line_values)) \
+    M(freeze_mono, make, (double longest_frames, double loop_frames, double speed), \
+      (longest_frames, loop_frames, speed)) \
+    P(freeze_mono, frozen, uint32_t) \
+    P(freeze_mono, loop_frames, double) \
+    P(freeze_mono, speed, double)
+
+/* notebooks/multitap.ipynb: the pattern of examples/multitap_pattern.h, made at a rate and a tempo,
+ * its line the caller's and its tempo set between calls; four taps of one mono line alone, made from
+ * frames, their spacing set between calls; and a mix of one channel to two, its place set on the
+ * equal-power path and ramped. */
+#define CATENAE_C_MULTITAP(X, J, M, D, P, R, K, Y, B, BK, Q, E) \
+    B(pattern, float, 1, float, 2, 128, 16, 384, 16, 1344, 16, pattern, \
+      (float* line, size_t line_values), (line, line_values)) \
+    M(pattern, make, (double rate, double bpm), (rate, bpm)) \
+    P(pattern, bpm, double) \
+    B(taps, float, 1, float, 4, 64, 16, 320, 16, 320, 16, taps, \
+      (float* line, size_t line_values), (line, line_values)) \
+    M(taps, make, (double spacing_frames, double longest_frames, double glide_frames), \
+      (spacing_frames, longest_frames, glide_frames)) \
+    P(taps, spacing_frames, double) \
+    X(pan, float, 1, float, 2, 64, 16, 64, 16, 320, 16, pan) \
+    P(pan, position, double) \
+    P(pan, ramp_frames, double)
+
 /* clang-format on */
 
 /* Every section. */
@@ -462,6 +498,8 @@
     CATENAE_C_KEY(X, J, M, D, P, R, K, Y, B, BK, Q, E)                                                                 \
     CATENAE_C_SLAPBACK(X, J, M, D, P, R, K, Y, B, BK, Q, E)                                                            \
     CATENAE_C_TAPE_ECHO(X, J, M, D, P, R, K, Y, B, BK, Q, E)                                                           \
-    CATENAE_C_MIDI_VOICE(X, J, M, D, P, R, K, Y, B, BK, Q, E)
+    CATENAE_C_MIDI_VOICE(X, J, M, D, P, R, K, Y, B, BK, Q, E)                                                          \
+    CATENAE_C_FREEZE(X, J, M, D, P, R, K, Y, B, BK, Q, E)                                                              \
+    CATENAE_C_MULTITAP(X, J, M, D, P, R, K, Y, B, BK, Q, E)
 
 #endif /* CATENAE_CAPI_CATENAE_MANIFEST_H */

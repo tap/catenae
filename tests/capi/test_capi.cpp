@@ -35,8 +35,10 @@
 #include "catenae/svf_design.h"
 #include "catenae_c.h"
 #include "channel_strip.h"
+#include "freeze.h"
 #include "lfo_sweep.h"
 #include "midi_voice.h"
+#include "multitap_pattern.h"
 #include "ring_modulator.h"
 #include "slapback.h"
 #include "tape_echo.h"
@@ -851,6 +853,137 @@ namespace {
                 ASSERT_EQ(catenae_c_tape_echo_process(m->configuration->get(), l.configuration_size, m->state->get(),
                                                       l.state_size, m->workspace->get(), l.workspace_size, in.data(),
                                                       in.size(), got.data(), got.size(), &written),
+                          CATENAE_C_OK);
+                ASSERT_EQ(written, got.size());
+                ASSERT_EQ(std::memcmp(got.data(), want.data(), got.size() * sizeof(float)), 0) << call;
+            }
+        }
+    }
+
+    // The freeze is the example's stage over a line of its own, bit for bit, passed through,
+    // frozen at a speed, its loop shortened and played backward, and passed through again; one made
+    // from the example's numbers is the example's, and a loop of no frames is refused.
+    //
+    // @relation(CAT-CAPI-006, CAT-CAPI-009, scope=function)
+    TEST(capi, TheFreezeIsItsChainBitForBit) {
+        entry_memory shipped(catenae_c_freeze_layout);
+        entry_memory made(catenae_c_freeze_layout);
+        const auto&  l = shipped.l;
+        ASSERT_EQ(catenae_c_freeze_configuration_copy(shipped.configuration->get(), l.configuration_size),
+                  CATENAE_C_OK);
+        EXPECT_EQ(catenae_c_freeze_make(made.configuration->get(), l.configuration_size, 48000.0, 0.0, 1.0),
+                  CATENAE_C_INVALID_ARGUMENT);
+        ASSERT_EQ(catenae_c_freeze_make(made.configuration->get(), l.configuration_size, 48000.0, 12000.0, 1.0),
+                  CATENAE_C_OK);
+        for (entry_memory* m : {&shipped, &made}) {
+            std::size_t size = 0;
+            ASSERT_EQ(catenae_c_freeze_backing_sizes(m->configuration->get(), l.configuration_size, &size, 1),
+                      CATENAE_C_OK);
+            EXPECT_EQ(size, 2u * (48000u + 4u));
+            m->line.assign(size, 99.0f);
+            ASSERT_EQ(catenae_c_freeze_init(m->configuration->get(), l.configuration_size, m->state->get(),
+                                            l.state_size, m->line.data(), m->line.size()),
+                      CATENAE_C_OK);
+        }
+        auto               path = catenae::chain(example::freeze_t{example::freeze_design{}});
+        auto               mem  = std::make_unique<catenae::memory_of<decltype(path)>>();
+        std::vector<float> line(path.backing_sizes()[0]);
+        path.reset(*mem, catenae::backing<example::freeze_t>(line));
+        std::uint32_t seed = 61;
+        for (int call = 0; call < 600; ++call) {
+            example::freeze_design design = path.stage<example::freeze_t>().design();
+            bool                   moved  = true;
+            if (call == 200) { // frozen at 0.75
+                design.frozen = true;
+                design.speed  = 0.75f;
+            }
+            else if (call == 300) { // a loop of 1,000 frames, backward
+                design.loop_frames = 1000;
+                design.speed       = -1.0f;
+            }
+            else if (call == 400) { // passed through again
+                design.frozen = false;
+            }
+            else {
+                moved = false;
+            }
+            if (moved) {
+                catenae::apply_design<example::freeze_t>(path, design);
+                for (entry_memory* m : {&shipped, &made}) {
+                    void* const c = m->configuration->get();
+                    ASSERT_EQ(catenae_c_freeze_set_frozen(c, l.configuration_size, design.frozen ? 1u : 0u),
+                              CATENAE_C_OK);
+                    ASSERT_EQ(catenae_c_freeze_set_loop_frames(c, l.configuration_size, design.loop_frames),
+                              CATENAE_C_OK);
+                    ASSERT_EQ(catenae_c_freeze_set_speed(c, l.configuration_size, static_cast<double>(design.speed)),
+                              CATENAE_C_OK);
+                }
+            }
+            const std::vector<float> in = noise(2 * 64, seed);
+            std::vector<float>       want(in.size());
+            ASSERT_EQ(path.process(*mem, in, want), 64u);
+            for (entry_memory* m : {&shipped, &made}) {
+                std::vector<float> got(in.size());
+                std::size_t        written = 0;
+                ASSERT_EQ(catenae_c_freeze_process(m->configuration->get(), l.configuration_size, m->state->get(),
+                                                   l.state_size, m->workspace->get(), l.workspace_size, in.data(),
+                                                   in.size(), got.data(), got.size(), &written),
+                          CATENAE_C_OK);
+                ASSERT_EQ(written, got.size());
+                ASSERT_EQ(std::memcmp(got.data(), want.data(), got.size() * sizeof(float)), 0) << call;
+            }
+        }
+    }
+
+    // The pattern is the example's chain over a line of its own, bit for bit, through a new tempo
+    // between calls, its taps gliding; one made from the example's numbers is the example's, a tempo
+    // below 60 is refused, and so is a new one below it, which leaves the tempo as it was.
+    //
+    // @relation(CAT-CAPI-006, CAT-CAPI-009, scope=function)
+    TEST(capi, ThePatternIsItsChainBitForBit) {
+        entry_memory shipped(catenae_c_pattern_layout);
+        entry_memory made(catenae_c_pattern_layout);
+        const auto&  l = shipped.l;
+        ASSERT_EQ(catenae_c_pattern_configuration_copy(shipped.configuration->get(), l.configuration_size),
+                  CATENAE_C_OK);
+        EXPECT_EQ(catenae_c_pattern_make(made.configuration->get(), l.configuration_size, 48000.0, 59.0),
+                  CATENAE_C_INVALID_ARGUMENT);
+        ASSERT_EQ(catenae_c_pattern_make(made.configuration->get(), l.configuration_size, 48000.0, 120.0),
+                  CATENAE_C_OK);
+        for (entry_memory* m : {&shipped, &made}) {
+            std::size_t size = 0;
+            ASSERT_EQ(catenae_c_pattern_backing_sizes(m->configuration->get(), l.configuration_size, &size, 1),
+                      CATENAE_C_OK);
+            EXPECT_EQ(size, 96000u + 63u + 3u);
+            m->line.assign(size, 99.0f);
+            ASSERT_EQ(catenae_c_pattern_init(m->configuration->get(), l.configuration_size, m->state->get(),
+                                             l.state_size, m->line.data(), m->line.size()),
+                      CATENAE_C_OK);
+        }
+        auto               path = *example::multitap_pattern(48000.0, 120.0);
+        auto               mem  = std::make_unique<catenae::memory_of<decltype(path)>>();
+        std::vector<float> line(path.backing_sizes()[0]);
+        path.reset(*mem, catenae::backing<example::pattern_taps_t>(line));
+        std::uint32_t seed = 67;
+        for (int call = 0; call < 1500; ++call) {
+            if (call == 1000) { // to 97 beats a minute, each tap gliding there
+                catenae::apply_design<example::pattern_taps_t>(path, *example::pattern_design(48000.0, 97.0));
+                for (entry_memory* m : {&shipped, &made}) {
+                    ASSERT_EQ(catenae_c_pattern_set_bpm(m->configuration->get(), l.configuration_size, 97.0),
+                              CATENAE_C_OK);
+                    ASSERT_EQ(catenae_c_pattern_set_bpm(m->configuration->get(), l.configuration_size, 30.0),
+                              CATENAE_C_OK); // refused: the tempo stays 97
+                }
+            }
+            const std::vector<float> in = noise(64, seed);
+            std::vector<float>       want(2 * 64);
+            ASSERT_EQ(path.process(*mem, in, want), 64u);
+            for (entry_memory* m : {&shipped, &made}) {
+                std::vector<float> got(want.size());
+                std::size_t        written = 0;
+                ASSERT_EQ(catenae_c_pattern_process(m->configuration->get(), l.configuration_size, m->state->get(),
+                                                    l.state_size, m->workspace->get(), l.workspace_size, in.data(),
+                                                    in.size(), got.data(), got.size(), &written),
                           CATENAE_C_OK);
                 ASSERT_EQ(written, got.size());
                 ASSERT_EQ(std::memcmp(got.data(), want.data(), got.size() * sizeof(float)), 0) << call;

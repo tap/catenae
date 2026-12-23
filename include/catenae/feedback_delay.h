@@ -21,9 +21,9 @@
 /// is a control of `unit::frames` a frame, every channel's, the read point itself: no glide, held
 /// to the least time and the longest, a value not a number the least; `run_held` reads at the last
 /// value given, or the design's time before any. Its latency is nominal 0, the input's; its tail a
-/// bound for any loop stage of gain at most 1, `(longest + 1 + loop's tail)(repeats + 1) + span`,
-/// the repeats those that take 1/(1 - |feedback|) to 1e-6, and its practical tail the same without
-/// the loop's tail; its residue is 1e-6.
+/// bound for any loop stage of gain at most 1, `(longest + 1 + loop's tail)(repeats + 1)` and
+/// `delay_read_before<Read>` more, the repeats those that take 1/(1 - |feedback|) to 1e-6, and its
+/// practical tail the same without the loop's tail; its residue is 1e-6.
 ///
 /// Reading toward a shorter time bends the pitch up and toward a longer one down, a glide's speed
 /// at most K jump / `glide_frames`, K 2.4421 from 4,800 frames; a lengthening glide of at least 100

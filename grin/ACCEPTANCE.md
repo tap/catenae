@@ -15,16 +15,16 @@ reports are separate sources.
 
 | Stage | Executable evidence | Limit of the result |
 |---|---|---|
-| S4 | [Cursor checks](tests/run.sh), [ELF and WebAssembly](embedded/README.md) | 111/163/168 bytes against approved host limits 128/192/192. Prepared M0/M0+ and M4/M33 equal the manual text size. Embedded budgets remain a trial. |
+| S4 | [Cursor checks](tests/run.sh), [ELF and WebAssembly](embedded/README.md) | 111/163/168 bytes against approved host limits 128/192/192. Prepared M0/M0+ and M4/M33 equal the manual text size. Across packets and transfers, 240 ELF images linked, 210 ran, and 30 Wasm modules ran. Embedded budgets remain a trial. |
 | S5–6 | [Codec](tests/codec.sh), [traversal](tests/transaction.cpp), [fuzzing](fuzz/README.md) | 1,024 pairs each against OscTap and python-osc. Four times 100,000 coverage-guided executions and four times 40,000 deterministic cases plus seeds. Tagged profile. No universal legacy, extension or OSC 1.1 compatibility claim. |
 | S7–8 | [Composite space](tests/space.cpp), [pattern oracle](tests/stress.cpp), [index](tests/lookup.cpp) | Owned registration, duplicate rejection, 84,568 short wildcard comparisons plus set, negation, range and alternative fixtures. The independent exhaustive oracle covers only a finite alphabet and length. |
 | S9 and S14 | [Remote](tests/remote.cpp), [session](tests/session.cpp), [admission](tests/transaction.cpp) | Transport-bound scalar operations with replay and expiry, gaps, collisions and whole-group rejection. External authentication, datagram identity and larger distributed policy remain application responsibilities. |
-| S10–11 | [Mixed chain and calendar](integration/README.md), [concurrent playback](tests/playback.cpp) | Two filter swaps, MIDI and panel ties with identical samples across 64 callback sizes. Two threads transferred 100,000 synthetic groups without a torn update or drop. Synthetic clocks, no live deadline proof. |
+| S10–11 | [Mixed chain and calendar](integration/README.md), [concurrent playback](tests/playback.cpp) | Two filter swaps, MIDI and panel ties with identical samples across 64 callback sizes. Two threads transferred 100,000 synthetic groups without a torn update or drop. [Callback instrumentation](integration/rt/README.md) saw zero monitored allocation, release and lock calls per level. Synthetic clocks, no live deadline proof. |
 | S12 | [Embedded links](embedded/verify.sh) | CDC, UART, SPI, lwIP-style buffer chains and shared memory tested with host drivers. DMA, cache behavior and interrupts require boards. |
 | S13 and S15 | [Hosted tests](hosted/test_hosted.py) | Ten tests including IPv4/IPv6, DNS-SD, backpressure, independent HTTP peers and WebSocket subscriptions. Scalar OSCQuery subset. Loopback only. |
 | S16 | [ABI](tests/capi.c), [generation](bindings/README.md) | C, TypeScript and Kotlin consumers passed. Rust syntax checked. A Linux parent test invokes rustc where installed. Native Rust execution remains unverified here. |
 | S17 | [Controller and serial test](devices/README.md), [Pico test](devices/pico/README.md) | Kotlin/JVM through a real TCP socket and pseudo-terminal to the board host passed. Android SDK, Pi 5 and Pico 2 W still need separate hardware runs. |
-| S18 | [Isolated builds](tests/breakout.sh), [P0–P8](bench/README.md) | Both package consumers link. Source pair is reproducible. Costs cover representative slices. Hardware cycles, full stack bounds and release decisions are outstanding. |
+| S18 | [Isolated builds](tests/breakout.sh), [P0–P8](bench/README.md) | Both package consumers link. Source pair is reproducible. Costs include [55 input cases](bench/sweep.md) and a [matched P8 baseline](bench/hosted.md). Hardware cycles, full stack bounds and release decisions are outstanding. |
 
 The Linux x86-64 run used GCC 14.2, C++17/20/23, both check levels, CMake
 3.31.6 and waf 2.1.4. Isolated CMake passed 15 tests including C, isolated
@@ -39,7 +39,7 @@ evaluated at its own revision.
 
 The combined [Linux release driver](tests/release.sh) requires a clean,
 pinned OscTap checkout and Catenae's generated include directory. It uses
-the installed C++ and embedded toolchains, Python dependencies documented
+the installed Linux x86-64 GNU and embedded toolchains, Python dependencies documented
 per experiment, libFuzzer, Rust, Node, Kotlin, the Android SDK and Pico
 SDK. Missing legs are errors. Run the helper scripts individually for
 partial evidence. The combined release driver has not passed end to end

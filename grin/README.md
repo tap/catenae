@@ -109,9 +109,9 @@ per function and exclude callees. LTO narrows the gap, consistent with removing
 call and state overhead. The batch comparison below isolates the effect of validating once. These are linked code sizes for one operation,
 not flash budgets, execution times or results for complete packets.
 
-**S4 stays open.** Collect linked results and instruction counts on the
-applicable targets, check full stack paths and both levels, extend the probes
-to complete packet workloads, and review additional target ceilings with the maintainer. See the [delivery gates](../docs/design/osc/delivery.md).
+**S4 stays open.** The [embedded probes](embedded/README.md) now include
+transfers and complete packets at both levels. Confirm full stack paths,
+target behavior and additional ceilings with the maintainer. See the [delivery gates](../docs/design/osc/delivery.md).
 
 ### S4 transfer probes
 
@@ -133,9 +133,9 @@ this call path, excluding the caller. Confirm call graphs on each target.
 The Linux GNU Arm boundary CTest configuration also registers link-only
 grin_size tests for Cortex-M0, M4, M33 and M55 using a software float ABI.
 These probe images are separate from the audio firmware. GNU Arm results and
-hardware timings remain outstanding. The embedded results are still required before proposing embedded ceilings.
+hardware timings remain outstanding. Only the x86-64 host ceilings are approved.
 
-## Packet-only API · S5 and S6 work in progress
+## Packet-only API · S5 and S6
 
 Include grin/osc.h. Build src/osc.cpp. No endpoint, session, clock, network or
 Catenae object is required. This is a strict tagged wire profile. It does not
@@ -226,8 +226,9 @@ tests/catenae.cpp uses a real D69 frame clock and queue with synthetic ticks.
 It distinguishes an arrival at frame 3 plus 64 from an absolute deadline at
 frame 94 in the same buffer. This is a single-thread functional test of an
 already prepared plan, not a live deadline guarantee. No changes to MIDI play.
-Pending cancellation, end-to-end admission, live drift and DSP timing gates
-remain in the separate investigation.
+See the [mixed-chain experiment](integration/README.md) for pending
+cancellation, group admission, synthetic drift and callback instrumentation.
+Live clock capture and device timing remain open.
 
 ## Endpoints and links · S9, S12 and S14 increments
 

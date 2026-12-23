@@ -2,9 +2,8 @@
 
 # GRIN Reflects Interfaces Natively
 
-S4 implementation in progress under [O107–O112](../docs/design/osc/decisions.md#post-audit-acceptance).
-This first increment covers the byte boundary beneath a packet. Message parsing,
-framing, parameters, clocks and the S5 wire codec remain outside this target.
+S4 foundation and provisional S5–S6 codec under [O107–O112](../docs/design/osc/decisions.md#post-audit-acceptance).
+The core contains word cursors and a packet-only codec. The latter can be built independently of the cursor object file.
 The directory is a source-build boundary for the O103 experiment. No repository
 or licensing choice is implied.
 
@@ -70,7 +69,7 @@ The shell runner includes compile-fail, link-fail, ASan/UBSan and linked size
 checks. In a traced sandbox use ASAN_OPTIONS=detect_leaks=0 when LeakSanitizer
 cannot run. The CMake test executable checks runtime contracts with NDEBUG too.
 For a standalone consumer add_subdirectory(grin) and link grin::grin. Or compile
-src/foundation.cpp with include/ on the search path. Use -fno-exceptions and
+src/foundation.cpp and src/osc.cpp with include/ on the search path. Use -fno-exceptions and
 -fno-rtti and the same GRIN_AUDIT value (0 or 1) throughout the image.
 
 Catenae's hosted top-level CMake battery builds the independent target when
@@ -133,3 +132,39 @@ The Linux GNU Arm boundary CTest configuration also registers link-only
 grin_size tests for Cortex-M0, M4, M33 and M55 using a software float ABI.
 These probe images are separate from the audio firmware. Target output and
 dynamic instruction counts remain outstanding. No ceiling is set by this run.
+
+## Packet-only API · S5 and S6 work in progress
+
+Include grin/osc.h. Build src/osc.cpp. No endpoint, session, clock, network or
+Catenae object is required. This is a strict tagged wire profile. It does not
+infer legacy typeless arguments, resolve patterns or synchronize NTP eras.
+
+| Requirement | API and test |
+|---|---|
+| GRIN-S5-001 | encode preflights address, tags, arguments and capacity. Tests cover the 440 Hz OSC example and every shorter capacity. Failure leaves both destination and output descriptor unchanged. |
+| GRIN-S5-002 | decode borrows path, tags without comma and payload. arguments::next consumes one tag, including brackets. Test exact raw words, empty strings and blobs, nested arrays, signed zero, NaN, bounds and unsupported tags. |
+| GRIN-S6-001 | validate traverses all children iteratively. Scratch needs one level per active bundle. Count elements across the complete tree. Reject earlier children in one ordered era. |
+| GRIN-S6-002 | bundle takes prebuilt immutable children and validates all before the first store. The test corrupts a final field, checks depth limits, nested dates, mixed sibling lengths and an empty bundle. |
+
+For numeric values supply the raw bits in the low 32 or 64 bits of argument.
+Supply strings and blobs without length, padding or terminator. Byte spans,
+argument descriptors, levels and result variables must be live and disjoint
+from writable output and from each other where modified. Input must stay
+immutable across validation, both encoding passes and use of returned views.
+Scratch is clobbered even on failure. Do not call next after the last tag.
+The address check here is structural (ASCII, initial slash, length). Address
+grammar, authorization and unit policies are separate operations.
+
+A no_space offset gives required capacity. For malformed fields the offset
+identifies the field or tag. Limit failures identify the point or requested
+extent that exceeded the profile. Workspace depth is independent of array
+depth. Resource limits bound accepted messages. Caller-provided text and
+blob spans must remain valid for their declared extent during preflight.
+Absolute dates in nested packets require a common era. This layer rejects
+an immediate child under an absolute parent because it cannot resolve that
+child without a clock. Resolve immediate before submission for that case.
+
+Run sh grin/tests/codec.sh /absolute/OscTap with the reference pinned in
+[the study](../docs/sketches/osc/studies/README.md). Omit the path only for
+a local run without interoperability. Full independent implementation vectors,
+target coverage, bounded fuzz campaigns and production acceptance remain open.

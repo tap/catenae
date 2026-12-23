@@ -23,11 +23,16 @@ a container, a built-in array or a planar chain's channels in the caller's own c
 writes the output in place; it takes each control and the key as ``process`` does, in any order,
 and refuses at compile time what ``process`` refuses, with ``process``'s message alone. It returns
 what ``process`` returns for the same arguments: nothing for a buffer of fixed extent in and out
-through a frame-synchronous chain, otherwise the frames written.
+through a frame-synchronous chain, otherwise the frames written. In one case it is stricter than
+``process`` and earlier: an input and an output whose extents are both fixed but which ``process``
+takes as views, a span of fixed extent in and a ``std::array`` out, ``process`` checks as it runs,
+and ``play`` checks by the compiler, as it does every pair of fixed extents, and returns the
+frames written as ``process`` does.
 <<<
 RATIONALE: >>>
 A caller moves a chain's call to ``play`` by adding its sources, its reading and its handler,
-and changes nothing else.
+and changes nothing else. A call whose extents the compiler knows and that could only stop when it
+runs is refused where it is written.
 <<<
 
 [REQUIREMENT]
@@ -36,18 +41,29 @@ TITLE: Its checks, at its entry
 KIND: Promise
 WHEN: ``play`` is called.
 THEN: >>>
-Before any piece of the chain runs and before any item is taken, it checks the whole call by the
-chain's own codes, in every build: an input of whole frames (``check::input_not_whole_frames``),
-each control's length (``check::control_length``) and the key's (``check::key_length``), each by
-its own values a frame, and the output's room (``check::output_too_small``); at the audit level,
-that no control or key overlaps the output (``check::buffers_overlap``). A call of more frames
-than the frame clock's ``latency_frames`` is refused with ``check::call_above_latency``, code 13.
-A buffer of fixed extent in and out is checked by the compiler, as the chain's fixed entry is.
+Before the buffer is published to the frame clock, before any piece of the chain runs and before
+any item is handled or taken, it makes every check the chain's ``process`` makes of the whole
+call, once, by the chain's ``check_call`` and so by the chain's own codes and in its order. In
+every build: an input of whole frames (``check::input_not_whole_frames``), each control's length
+(``check::control_length``) and the key's (``check::key_length``), each by its own values a
+frame, and the output's room (``check::output_too_small``). At the audit level: a state that was
+reset (``check::state_not_reset``), each backing of the size its stage's design asks
+(``check::backing_changed``), no backing over the input or the output, and no control or key over
+the output (``check::buffers_overlap``). Then a call of more frames than the frame clock's
+``latency_frames`` is refused with ``check::call_above_latency``, code 13. A call of no frames is
+checked as any other. A buffer of fixed extent in and out is checked by the compiler, as the
+chain's fixed entry is. The pieces run by the chain's ``run_call``, which makes none of the
+checks of every build again and, at the audit level, those of the state, the backings and a
+control over the output for each piece.
 <<<
 RATIONALE: >>>
-A check after the first piece would leave a call half run and an item handled. A packet is
-applied ``latency_frames`` after its stamp, so a call longer than the latency would find a packet
-due before its stamp had arrived.
+A check after the first piece would leave a call half run, a buffer published and an item
+handled; so a state not reset, a backing changed or a buffer over another stops the call where
+``process`` would stop it, with nothing done. A control over the output can overlap it as a whole
+call and in no piece. A piece has room by the whole call's check whatever a handler did, since a
+chain of input group 1 writes a count of frames that is its type's. A packet is applied
+``latency_frames`` after its stamp, so a call longer than the latency would find a packet due
+before its stamp had arrived.
 <<<
 
 [REQUIREMENT]
@@ -94,12 +110,16 @@ Items are applied in the order of their frames; at one frame, the queue of the l
 ``sources`` first, late items among them; each queue's own order is kept, since only fronts are
 taken. Several items at one frame are handled in turn with no piece of the chain between them.
 ``sources<Capacities...>`` holds MIDI queues, each of its own capacity; ``sources_of<Queues...>``
-holds any ``queue<T, Capacity>`` whose item has a ``stamp`` and a ``what``, and the handler is
-given the item's ``what``.
+holds any ``queue<T, Capacity>`` whose item has a ``what`` and a ``stamp`` that is a
+``std::uint32_t``, as the frame clock gives one, and the handler is given the item's ``what``. A
+queue whose item's ``stamp`` is of another type, or is missing, does not compile, with a message
+of its own that prints alone. With no queue the call is the chain's own, its buffer published.
 <<<
 RATIONALE: >>>
 A control thread's own events are applied at their frames as packets are, from a queue of their
-own beside the MIDI queues.
+own beside the MIDI queues. A stamp is compared with the clock's frames modulo 2^32: one of 16
+bits is right for 65,536 frames and then wraps where the clock's does not, and every item after
+is late.
 <<<
 
 [REQUIREMENT]
@@ -148,4 +168,27 @@ reads, the frame is not stated.
 RATIONALE: >>>
 With an input group of 1 every stage ahead receives f R frames for the call's f and writes them
 whole, and a segmented stage inside ``steady`` declares no shortfall to the chain.
+<<<
+
+[REQUIREMENT]
+UID: CAT-PLAY-009
+TITLE: An item late though no call is longer than the latency
+KIND: Limit
+WHEN: Every call is at most the clock's ``latency_frames`` and an item's frame has passed when a call finds it.
+THEN: >>>
+It is applied where that call stands and counted in ``sources::late``, for one of three reasons,
+none of them a call's length. Its producer was held between its reading and its push past the
+item's frame, by an interrupt of higher priority or a thread descheduled. Its reading was taken
+just before a buffer began and it was pushed after that buffer's call had looked at its queue: a
+reading in frame 61 of a first buffer of 64 is due at frame 125, in the second buffer, and pushed
+after the second call found the queue empty it is the third call's frame 0, late, a hold of
+three frames or more. Or its stamp is below the one before it in its queue, as a call that began
+late gives, and the one before it stays at the front of the queue past its frame. Pushed before
+the call its frame falls in looks at its queue, with no later stamp ahead of it, an item is
+applied at its frame and is not late.
+<<<
+RATIONALE: >>>
+The latency covers the longest call and not the producer's own delay between its reading and its
+push: ``play`` looks at a queue where the call stands and cannot wait for a push that has not
+come. The count says how often it happened.
 <<<

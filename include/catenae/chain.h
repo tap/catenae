@@ -8,7 +8,9 @@
 /// for one instance and a `workspace` for one thread, and `memory_of<Chain>` holds one of each.
 /// `process` makes the one check, where the caller's buffers enter, then runs the stages a chunk at
 /// a time, a run of in-place stages sharing one buffer; `run` is the same work unchecked, what an
-/// enclosing chain calls. Its arrival numbers, its latency and its tail are composed from its
+/// enclosing chain calls. `check_call` makes the entry's checks and runs nothing, and `run_call`
+/// runs a call so checked, or a part of one, for a caller that cuts one call into parts. Its
+/// arrival numbers, its latency and its tail are composed from its
 /// stages', and the residue it reports is the largest of its stages' own, each at its own output:
 /// it carries none through a later stage's gain. A flush is resumable, and writes what zero-padding
 /// the input by the composed tail would. It assumes that a state is reset before its first use,
@@ -30,6 +32,7 @@
 /// | Memory   | configuration (the object), `state` (one instance), `workspace` (one thread)                    |
 /// | Entry    | `process`: the one boundary check, then a chunk at a time (64 frames, or `with_chunk<N>`)       |
 /// | Fixed    | a fixed extent is checked by the compiler and through a frame-synchronous chain returns nothing |
+/// | Parts    | `check_call`: the entry's checks, nothing run; `run_call`: a call so checked, or a part of one  |
 /// | Arrival  | `input_group`, `max_shortfall`, `max_lead`, `output_quantum` composed from the stages'          |
 /// | Latency  | each stage's carried to the output rate and summed; exact when every one is                     |
 /// | Tail     | composed backward, each stage's own plus what the stages after it need                          |
@@ -40,7 +43,7 @@
 /// | Backings | each at the reset, `backing<Stage>(values)`, its length checked at the boundary                 |
 /// | Sizes    | `backing_sizes()`: each backing's `backing_size()`, in the order of `backings`                  |
 ///
-/// Its requirements, @reqref{CAT-CHAIN-001} to @reqref{CAT-CHAIN-031}, are in
+/// Its requirements, @reqref{CAT-CHAIN-001} to @reqref{CAT-CHAIN-033}, are in
 /// `requirements/chain.sdoc`, and the control contract's, @reqref{CAT-CONTROL-001} to
 /// @reqref{CAT-CONTROL-011}, in `requirements/control.sdoc`.
 //
@@ -1604,6 +1607,58 @@ class chain_body {
     void process(memory<state, workspace>& m, const std::array<in_value, N>& in, std::array<out_value, M>& out,
                  const Cs&... cs) const noexcept {
         static_cast<void>(fixed<N, M>(m.state, m.workspace, in_view_t(in), out_view_t(out), cs...));
+    }
+
+    /// The entry's checks of a call, and nothing run: what `process` checks of the same
+    /// arguments, in its order, the state and the buffers left as they were. In every build, whole
+    /// frames in, each control's and the key's length, and room in the output; at the audit level,
+    /// a state that was reset, each backing of the size its design asks, no backing over the
+    /// input or the output, and no control or key over the output. A caller that runs one call in
+    /// parts checks the whole of it here first (CAT-CHAIN-032).
+    template <typename... Cs>
+    void check_call(const state& st, in_view_t in, out_view_t out, const Cs&... cs) const noexcept {
+        if constexpr (!k_has_controls && sizeof...(Cs) == 0) {
+            check_always(in_views::whole(in), check::input_not_whole_frames);
+            check_always(out_views::frames(out) >= outputs_for(st, in_views::frames(in)), check::output_too_small);
+            check_audit(st.ready == k_ready, check::state_not_reset);
+            check_bound(st);
+            check_apart(st, in, out);
+        }
+        else if constexpr (accepts<dynamic_extent, Cs...>()) {
+            check_always(in_views::whole(in), check::input_not_whole_frames);
+            const std::size_t frames = in_views::frames(in);
+            (check_length<Cs>(cs, frames), ...);
+            check_always(out_views::frames(out) >= outputs_for(st, frames), check::output_too_small);
+            check_audit(st.ready == k_ready, check::state_not_reset);
+            check_bound(st);
+            check_apart(st, in, out);
+            (check_audit(apart_from_output(cs, out), check::buffers_overlap), ...);
+        }
+        else {
+            static_cast<void>(st);
+            static_cast<void>(in);
+            static_cast<void>(out);
+            (static_cast<void>(cs), ...);
+        }
+    }
+
+    /// A call that `check_call` has passed, or a part of one: `process` without its checks of
+    /// the caller's buffers, so the same frames, the same state, and a flush's tail started
+    /// again by new input. It takes each control and the key as `process` does, in any order.
+    /// It trusts that the input is whole frames, that each control and the key has the part's
+    /// length and that the output has room; at the audit level it makes the entry's other
+    /// checks again, of the state and the backings as they then are (CAT-CHAIN-033).
+    template <typename... Cs>
+    std::size_t run_call(state& st, workspace& ws, in_view_t in, out_view_t out, const Cs&... cs) const noexcept {
+        if constexpr (!k_has_controls && sizeof...(Cs) == 0) {
+            return enter(st, ws, in, out, in_views::frames(in));
+        }
+        else if constexpr (accepts<dynamic_extent, Cs...>()) {
+            return enter_with(st, ws, in, out, in_views::frames(in), cs...);
+        }
+        else {
+            return 0;
+        }
     }
 
     /// The end of the stream, resumable: feeds zeros until the output cannot take another

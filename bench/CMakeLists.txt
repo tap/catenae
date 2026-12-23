@@ -671,6 +671,12 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
     add_test(NAME link_gate.RecursiveImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_recursive>)
+    # The fixed Schroeder section's audio path, with its design supplied by the caller.
+    add_executable(catenae_gate_schroeder link_gate/schroeder.cpp)
+    target_link_libraries(catenae_gate_schroeder PRIVATE catenae_bench_support catenae::trap_handler)
+    add_test(NAME link_gate.SchroederImageHasNoSoftwareDouble
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
+                     $<TARGET_FILE:catenae_gate_schroeder>)
     add_test(NAME link_gate.RecursiveFixedImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_recursive_fixed>)
@@ -773,7 +779,7 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
     # program writes it, one object on the heap, is the gate's own proof: it must be refused.
     get_property(_probes GLOBAL PROPERTY CATENAE_PROBES)
     list(REMOVE_ITEM _probes strip_object)
-    set(_probe_objects)
+    set(_probe_objects $<TARGET_OBJECTS:catenae_gate_schroeder>)
     foreach(_probe IN LISTS _probes)
         list(APPEND _probe_objects $<TARGET_OBJECTS:catenae_probe_${_probe}>)
     endforeach()

@@ -11,6 +11,11 @@ require extra state and a per-call check. Keep replacement a precondition.
 Independent banks pay for every line and cursor. Leave live modulation,
 moving delays and caller-backed storage out of this interface.
 
+The [implementation audit and response](../../audits/2026-12-23-schroeder-implementation-response.md)
+record the corrected limits. At g = 0.5, 288 M frames must fit in 32 bits.
+M is therefore at most 14,913,080. Check the whole chain's requested
+tail before flushing. Its input count must fit the same 32-bit counter.
+
 ## Numeric contract
 
 Use round-to-nearest and no fast math. For unit-bounded input put a = |g|
@@ -32,7 +37,7 @@ Use 16 blocks for practical silence (4 exp(−16) < 10^-6) and 72 for
 exact drain (4 exp(−72) < 2^-96). These conservative counts replace
 the minimal ideal count in the proposal. Check the integer quotient before
 multiplication. At zero gain the output is the M-frame delay and drains
-in M. Bound phase delay about the stored DC value using both endpoints
+in M. Bound group delay about the stored DC value using both endpoints
 and outward rounding. This is unrelated to added input buffering.
 
 ## Reproduce
@@ -53,10 +58,12 @@ GCC 14.2 x86-64, generated configuration from the template. The standalone
 verify harness passed C++17/20/23 × audit/boundary × flush on/off and
 C++17 ASan/UBSan. It checks both signs, stereo, arbitrary splits, in-place,
 reset, rejection, recurrence, phase-delay bounds and both tails. The
-independent check covers ideal impulse energy and finite replay. Both
-compile-fail cases rejected the invalid type or delay and compiled their
-controls. Full project CI including GoogleTest, traceability and target
-builds remains a release gate.
+independent check covers ideal impulse energy and finite replay. The
+[review](../../audits/2026-12-23-schroeder-implementation.md) adds the
+actual impulse spectrum, slope, near-unit DC limit and counter example.
+Four compile-fail cases reject invalid format, delay or storage and accept
+their controls. The stage's GoogleTests passed locally. Full project CI,
+including traceability and target builds, remains a release gate.
 
 The isolated cost kernels omit clearing. In 10,000 calls of 80 frames
 at g = 0.85 the largest absolute difference was 2.98e−7. Single/direct

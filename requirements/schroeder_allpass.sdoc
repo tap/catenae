@@ -20,7 +20,8 @@ KIND: Promise
 WHEN: Whole interleaved frames arrive after reset in float or double.
 THEN: >>>
 The response from rest has g at zero, 1-g^2 at M and subsequent echoes
-multiplied by -g until numerical clearing. In place and split calls agree.
+multiplied by -g until numerical clearing, subject to rounding (CAT-SCHROEDER-006).
+At zero gain, each sample is delayed M frames bit for bit. In place and split calls agree.
 <<<
 
 [REQUIREMENT]
@@ -40,7 +41,7 @@ TITLE: Gain and frame counts
 KIND: Promise
 WHEN: The designer is called.
 THEN: >>>
-The default coefficient is +0.5. Nonfinite gains return invalid_argument.
+The default coefficient is +0.5 and is accepted throughout the delay range. Nonfinite gains return invalid_argument.
 Gains with 1 - abs(g) below 64 machine epsilons or with a full tail above
 the unsigned 32-bit frame limit return out_of_range.
 <<<
@@ -58,8 +59,26 @@ The second output is 1.25. No scaling or clipping is applied.
 UID: CAT-SCHROEDER-005
 TITLE: Representable storage and delay
 KIND: Limit
-WHEN: The format is outside float and double, or M is outside 1 through floor((2^32 - 1) / 144).
+WHEN: >>>
+The format is outside float and double, M is outside 1 through floor((2^32 - 1) / 288),
+or the channel count is zero or exceeds the space left in PTRDIFF_MAX bytes for the
+line after reserving the cursor and worst case alignment padding.
+<<<
 THEN: >>>
-The section fails to compile. The smallest nonzero gain budget reserves
-two visits per block and 72 blocks of M frames.
+The section fails to compile. The default gain requires four visits per block
+and 72 blocks of M frames. This also keeps every delay exactly representable in float.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SCHROEDER-006
+TITLE: Roundoff in long decays
+KIND: Limit
+WHEN: >>>
+The single-precision pole is close to unity, as for M = 1 and
+g = -1 + 64 times float epsilon under steady input.
+<<<
+THEN: >>>
+The finite drain and group delay bounds do not imply exact magnitude response
+in rounded arithmetic. Even the response to a constant can settle away from
+the input. Use double where the accumulated error in float is unacceptable.
 <<<

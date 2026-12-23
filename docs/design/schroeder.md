@@ -1,15 +1,18 @@
 <!-- Copyright 2026 Timothy Place -->
 
 # A Schroeder allpass and correlation over a finite window
-See the [feature branch implementation and measurements](../sketches/schroeder/RESULTS.md) for the selected realization and conservative drain policy.
 
+**Implementation review, 2026-12-23.** The [audit](../audits/2026-12-23-schroeder-implementation.md)
+and [response](../audits/2026-12-23-schroeder-implementation-response.md) cover the
+float and double section. The [measurements](../sketches/schroeder/RESULTS.md)
+record the selected realization and conservative drain policy. The
+[receive study](https://github.com/tap/catedyn/pull/11) closed without an
+adaptive stage. The fixed section has independent uses in reverberation
+and diffusion.
 
 **Design direction accepted 2026-12-22.** [SA1–SA4](../../PLAN.md) record the
-maintainer's decisions. The [audit response](../audits/2026-12-22-schroeder-design-response.md)
-maps each finding to its disposition. The [sketch](../sketches/schroeder/check.cpp)
-is evidence. Public names, representation and numeric bounds still need implementation review.
-The fixed section stands on its own for reverberation and diffusion even if
-[catedyn #10](https://github.com/tap/catedyn/pull/10) ends without a processor.
+maintainer's decisions. The [design audit response](../audits/2026-12-22-schroeder-design-response.md)
+maps each original finding to its disposition.
 
 ## 1. Scope
 
@@ -28,8 +31,7 @@ dependency, audio corpus or dynamics policy belongs in the core.
 
 ## 2. The section
 
-Proposed public header `catenae/schroeder_allpass.h`. An example of the requested
-surface, pending review, is
+Use `catenae/schroeder_allpass.h` to construct a fixed section off the audio path.
 
 ```cpp
 using section = catenae::schroeder_allpass<float, 2, 32>;
@@ -45,16 +47,19 @@ auto made = section::from_spec(catenae::schroeder_allpass_spec<float>{}.with_gai
   Require a finite stored gain with |g| < 1 and representable tail and latency
   metadata. Refuse invalid or unreportable designs before running. Recheck the
   quantized value. Near unity, pole stability alone does not establish that
-  the metadata or roundoff budget fits. Make the admissible range a tested
-  requirement per format before shipping.
+  the metadata or roundoff budget fits. Require a gap of at least 64 epsilons of S
+  from unity in magnitude and an exact drain that fits 32 unsigned bits.
+  Limit M to floor((2^32−1)/288) to admit the default coefficient.
+  For poles close to unity in magnitude, prefer double to reduce drift.
 - D34, D49, D50 and D54 apply. The trivially copyable configuration holds the
   immutable validated design. Plain state holds independent channel histories
   and one frame cursor. Declare `rests_at_zero = true` and use the trait reset.
   Use `no_workspace`. A gain change requires a fresh reset of each affected
   state, including state embedded in a chain. No live `set_design()` on the
   fixed section. Document this precondition at construction and use. Test
-  replacement with reset against a new instance. Investigate a stale-state
-  diagnostic at audit level without requiring per-sample checks.
+  replacement with reset against a new instance. Use `gain()` to read
+  the fixed value. The reset precondition keeps the state zero-initializable
+  without a cookie for the last design.
 - Opt in via `is_stage`. One interleaved input and output port of the same
   format and width. Ratio 1:1, input group and output quantum one, maximum
   lead and shortfall zero. Consume and emit every frame, including a zero
@@ -84,9 +89,9 @@ u = x - g y
 ```
 
 That costs two multiplies and one line. The two forms are equivalent over
-the reals with rest initial conditions. Their rounded states differ. Benchmark
-both in the sketch phase and choose one per documented contract before freezing
-any bit-level tests. Start with direct form for the one-multiply trial.
+the reals with rest initial conditions. Their rounded states differ. The
+implementation uses the single line to reduce persistent storage. It copies the
+delayed sample directly for either signed zero coefficient.
 For B independent direct sections count 2 Ch sum(M_i) stored samples, plus
 cursors and padding. The downstream shared-input estimate assumes a specialized
 bank and cannot be charged to independent stage instances. Measure before
@@ -130,7 +135,7 @@ For frequency ω in radians per frame, differentiating the phase gives
 τmax = M (1 + a) / (1 − a)
 ```
 
-Propose the stored DC value as nominal latency and a deviation covering both
+Use the stored DC value as nominal latency and a deviation covering both
 extrema, rounded outward about the stored nominal. The type has no exact
 latency and cannot promise automatic alignment. At g = 0 the individual
 design is an exact M-frame delay with zero deviation if representable. This
@@ -143,8 +148,11 @@ The absolute impulse sum is 1 + 2a. This bounds output for arbitrary unit-bounde
 input and explains why unit magnitude response does not ensure headroom.
 After qM silent frames every subsequent sample is bounded in exact arithmetic by
 (1+a) a^q, the remaining absolute impulse sum. For g = 0 drain M frames.
-Otherwise choose the smallest nonnegative q satisfying the desired bound,
-verify the inequality after rounding and check qM for overflow. Use 10^−6 for
+The ideal
+minimum q omits roundoff. The implementation takes blocks of ceil(2/(1−a))
+visits per cell, 16 blocks for the practical tail and 72 for exact silence.
+The [bound](../sketches/schroeder/RESULTS.md) includes numerical clearing.
+The selected composed tail must also fit the chain's flush counter (CAT-CHAIN-032). Use 10^−6 for
 the practical target. For the full tail, budget the implemented recursion's
 rounding and subnormal residue separately at both flush settings. A per-echo
 absolute error ε contributes at most ε/(1−a). Establish ε for the actual

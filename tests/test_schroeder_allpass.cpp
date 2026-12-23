@@ -4,13 +4,92 @@
 // Copyright 2026 Timothy Place
 
 #include <array>
+#include <cmath>
+#include <cstddef>
+#include <cstring>
 #include <limits>
 
 #include <gtest/gtest.h>
 
 #include "catenae/schroeder_allpass.h"
+#include "catenae_test/check_trap.h"
+#include "catenae_test/floating_point.h"
+#include "catenae_test/harness.h"
 
 namespace {
+
+    template <typename S>
+    class schroeder_formats : public ::testing::Test {};
+
+    using formats = ::testing::Types<float, double>;
+    TYPED_TEST_SUITE(schroeder_formats, formats, );
+
+    // @relation(CAT-SCHROEDER-001, scope=function)
+    TYPED_TEST(schroeder_formats, StageContract) {
+        using section   = catenae::schroeder_allpass<TypeParam, 2, 7>;
+        const auto made = section::from_spec({TypeParam{-0.75}});
+        ASSERT_TRUE(made.has_value());
+        EXPECT_TRUE(catenae_test::reset_ignores_storage(*made));
+        EXPECT_TRUE(catenae_test::counts_are_exact(*made));
+        EXPECT_TRUE(catenae_test::arrival_numbers_hold(*made, true));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(*made));
+    }
+
+    // @relation(CAT-SCHROEDER-001, scope=function)
+    TYPED_TEST(schroeder_formats, ZeroGainDelaysBitsEvenWhenSubnormalArithmeticFlushes) {
+        using section                       = catenae::schroeder_allpass<TypeParam, 1, 3>;
+        constexpr auto                 tiny = std::numeric_limits<TypeParam>::denorm_min();
+        const std::array<TypeParam, 6> input{TypeParam{-0.0}, tiny, -tiny, TypeParam{1}, TypeParam{-1}, TypeParam{0}};
+        for (const auto gain : {TypeParam{0}, TypeParam{-0.0}}) {
+            const auto made = section::from_spec({gain});
+            ASSERT_TRUE(made.has_value());
+            typename section::state     st{};
+            typename section::workspace ws{};
+            catenae::stage_traits<section>::reset(*made, st);
+            std::array<TypeParam, 9> block{};
+            std::memcpy(block.data(), input.data(), input.size() * sizeof(TypeParam));
+            ASSERT_EQ(made->run(st, ws, block, block), block.size());
+            const std::array<TypeParam, 3> rest{};
+            EXPECT_EQ(std::memcmp(block.data(), rest.data(), rest.size() * sizeof(TypeParam)), 0);
+            EXPECT_EQ(std::memcmp(block.data() + 3, input.data(), input.size() * sizeof(TypeParam)), 0);
+        }
+    }
+
+    // @relation(CAT-SCHROEDER-003, scope=function)
+    TYPED_TEST(schroeder_formats, LargestDelayAcceptsDefaultWithoutAllocatingTheLine) {
+        // Four visits per block at g = 0.5, with 72 blocks to drain the line.
+        constexpr std::size_t longest = 0xFFFFFFFFu / 288u;
+        using section                 = catenae::schroeder_allpass<TypeParam, 1, longest>;
+        const auto made               = section::from_spec({});
+        ASSERT_TRUE(made.has_value());
+        EXPECT_EQ(made->tail_frames(), longest * 288u);
+        EXPECT_EQ(made->practical_tail_frames(), longest * 64u);
+        const auto beyond = section::from_spec({TypeParam{0.75}});
+        ASSERT_FALSE(beyond.has_value());
+        EXPECT_EQ(beyond.error(), catenae::status::out_of_range);
+    }
+
+    // @relation(CAT-SCHROEDER-002, scope=function)
+    TEST(schroeder_allpass, AtAuditRunChecksTheFlushToZeroSetting) {
+        using section   = catenae::schroeder_allpass<float, 1, 3>;
+        const auto made = section::from_spec({});
+        ASSERT_TRUE(made.has_value());
+        section::state       st{};
+        section::workspace   ws{};
+        std::array<float, 8> buffer{};
+        const auto           run = [&] { static_cast<void>(made->run(st, ws, buffer, buffer)); };
+        run();
+        if constexpr (catenae::detail::k_subnormal_control<float>) {
+            const catenae_test::flush_to_zero_scope other(CATENAE_FLUSH_TO_ZERO == 0);
+            if constexpr (catenae::detail::k_audit_level) {
+                CATENAE_EXPECT_CHECK(catenae::check::flush_to_zero, run());
+            }
+            else {
+                run();
+            }
+        }
+        EXPECT_TRUE(catenae::detail::flush_to_zero_as_stated<float>());
+    }
 
     // @relation(CAT-SCHROEDER-001, scope=function)
     TEST(schroeder_allpass, ImpulseAndReset) {
@@ -69,11 +148,17 @@ namespace {
         using section = catenae::schroeder_allpass<float, 1, 16>;
         constexpr catenae::schroeder_allpass_spec<float> spec{};
         constexpr auto                                   changed = spec.with_gain(-0.75F);
-        static_assert(spec.gain == 0.5F && changed.gain == -0.75F);
+        EXPECT_FLOAT_EQ(spec.gain, 0.5F);
+        EXPECT_FLOAT_EQ(changed.gain, -0.75F);
         EXPECT_TRUE(section::from_spec(changed).has_value());
         EXPECT_FALSE(section::from_spec({1.0F}).has_value());
         EXPECT_FALSE(section::from_spec({-1.0F}).has_value());
-        EXPECT_FALSE(section::from_spec({std::numeric_limits<float>::quiet_NaN()}).has_value());
+        for (const auto gain : {std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::infinity(),
+                                -std::numeric_limits<float>::infinity()}) {
+            const auto rejected = section::from_spec({gain});
+            ASSERT_FALSE(rejected.has_value());
+            EXPECT_EQ(rejected.error(), catenae::status::invalid_argument);
+        }
         using wide = catenae::schroeder_allpass<double, 1, 112>;
         EXPECT_FALSE(wide::from_spec({0.9999999}).has_value());
     }
@@ -120,6 +205,39 @@ namespace {
         const double   limit  = 1. - 2. / blocks;
         EXPECT_TRUE(large::from_spec({std::nextafter(limit, 0.)}).has_value());
         EXPECT_FALSE(large::from_spec({std::nextafter(limit, 1.)}).has_value());
+    }
+
+    // @relation(CAT-CHAIN-032, CAT-CHAIN-006, CAT-CHAIN-009, scope=function)
+    TEST(schroeder_allpass, ComposedTailMustFitTheFlushCounter) {
+        using section   = catenae::schroeder_allpass<double, 1, 32>;
+        const auto made = section::from_spec({0.999998});
+        ASSERT_TRUE(made.has_value());
+        const auto            pair = *made | *made;
+        decltype(pair)::state st{};
+        pair.reset(st);
+        EXPECT_GT(made->tail_frames(), 0xFFFFFFFFu / 2u);
+        EXPECT_EQ(pair.flush_remaining(st), 2u * made->practical_tail_frames());
+        CATENAE_EXPECT_CHECK(catenae::check::argument_out_of_range, static_cast<void>(pair.tail_frames()));
+        CATENAE_EXPECT_CHECK(catenae::check::argument_out_of_range,
+                             static_cast<void>(pair.flush_remaining(st, catenae::tail::exact)));
+    }
+
+    // @relation(CAT-SCHROEDER-006, scope=function)
+    TEST(schroeder_allpass, RoundingAtTheFloatPoleLimit) {
+        using section   = catenae::schroeder_allpass<float, 1, 1>;
+        const auto made = section::from_spec({-1.0F + 64.0F * std::numeric_limits<float>::epsilon()});
+        ASSERT_TRUE(made.has_value());
+        section::state     st{};
+        section::workspace ws{};
+        catenae::stage_traits<section>::reset(*made, st);
+        // The final recurrence step at a DC plateau, without a multi-million-frame warmup.
+        // A cell just below 2 can round back to itself under a constant unit input.
+        st.line[0] = 1.9882738590240478515625F;
+        std::array<float, 1> sample{1.0F};
+        EXPECT_EQ(made->run(st, ws, sample, sample), 1u);
+        EXPECT_LT(sample[0], 0.995F);
+        EXPECT_GT(sample[0], 0.98F);
+        EXPECT_NEAR(st.line[0], 1.9882738590240478515625F, 2.0F * std::numeric_limits<float>::epsilon());
     }
 
 } // namespace

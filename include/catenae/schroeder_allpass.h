@@ -1,19 +1,27 @@
 /// @file schroeder_allpass.h
 /// @brief A fixed Schroeder allpass with one circular line and a reset-only gain.
 ///
-/// H = (g + z^-M)/(1 + g z^-M), following Schlecht et al., ICASSP 2022, equation 1.
-/// Changing a configuration requires a fresh reset. No modulation or automatic attenuation.
+/// `H = (g + z^-M)/(1 + g z^-M)`, following Schlecht et al., ICASSP 2022, equation 1.
+/// Changing the coefficient requires a new section and a fresh reset of every associated state.
+/// With zero gain this copies the input bit for bit after M frames. In the recursion, a zero
+/// input clears an updated cell below 2^-96 in magnitude. The thread's flush mode must match
+/// CATENAE_FLUSH_TO_ZERO. Audit builds check this where a control bit governs it.
+/// For gains close to unity in magnitude, roundoff may accumulate even with a stable pole.
+/// Prefer double for long decays. Check the total flush count before composing long tails in
+/// a chain. It must fit in 32 unsigned bits, including rate conversion and the other stages.
 ///
 /// | Contract | Description |
 /// |----------|-------------|
-/// | Ports | float or double interleaved, 1:1, in place, one frame at a time |
+/// | Ports | float or double, interleaved, 1:1, in place or disjoint, whole frames |
+/// | Delay | M from 1 through 14,913,080 frames, with storage representable on the host |
 /// | State | M frames and a cursor, zero at rest, no workspace |
 /// | Latency | DC group delay with a deviation covering the full band |
 /// | Tail | From unit-bounded input, a practical bound and a finite drain to zero |
 /// | Limits | Near-unit gains and unrepresentable tails refused. Peaks can exceed one. |
 ///
-/// Its requirements, @reqref{CAT-SCHROEDER-001} to @reqref{CAT-SCHROEDER-005}, are in
-/// requirements/schroeder_allpass.sdoc. Its limit is @reqref{CAT-SCHROEDER-004}.
+/// Its requirements, @reqref{CAT-SCHROEDER-001} to @reqref{CAT-SCHROEDER-006}, are in
+/// requirements/schroeder_allpass.sdoc. See the limits @reqref{CAT-SCHROEDER-004},
+/// @reqref{CAT-SCHROEDER-005} and @reqref{CAT-SCHROEDER-006}.
 //
 // Copyright 2026 Timothy Place
 
@@ -31,7 +39,7 @@ CATENAE_BEGIN_NAMESPACE
 /// The coefficient from one reset to the next.
 template <typename S>
 struct schroeder_allpass_spec {
-    S gain = S{0.5};
+    S gain = S{0.5}; ///< feedthrough coefficient, +0.5 by default
 
     /// A copy with this gain.
     constexpr schroeder_allpass_spec with_gain(S value) const noexcept {
@@ -45,20 +53,22 @@ template <typename S, std::size_t M>
 class schroeder_allpass_design {
     static_assert(std::is_same_v<S, float> || std::is_same_v<S, double>,
                   "catenae: a Schroeder section needs float or double");
-    static_assert(M >= 1 && M <= 0xFFFFFFFFu / 144u, "catenae: Schroeder delay outside the tail range");
+    static_assert(M >= 1 && M <= 0xFFFFFFFFu / 288u, "catenae: Schroeder delay outside the tail range");
 
   public:
     /// Refuse nonfinite input and poles too close to the unit circle for the arithmetic or the counts.
     static expected<schroeder_allpass_design, status> from_spec(const schroeder_allpass_spec<S>& spec) noexcept {
-        const double g = static_cast<double>(spec.gain);
-        if (!std::isfinite(g)) {
+        using fields = ieee_fields<S>;
+        typename fields::bits bits{};
+        std::memcpy(&bits, &spec.gain, sizeof(bits));
+        if ((bits & fields::exponent) == fields::exponent) {
             return unexpected(status::invalid_argument);
         }
-        if (g == 0.) {
-            const auto nominal = static_cast<float>(M);
-            const auto error   = static_cast<float>(std::abs(static_cast<double>(nominal) - static_cast<double>(M)));
-            return schroeder_allpass_design(S{}, stage_latency{nominal, error}, M, M);
+        if ((bits & fields::magnitude) == 0) {
+            // The default's 288*M bound also puts M below 2^24, exactly representable.
+            return schroeder_allpass_design(S{}, stage_latency{static_cast<float>(M), 0.0f}, M, M);
         }
+        const double g   = static_cast<double>(spec.gain);
         const double a   = std::abs(g);
         const double gap = 1. - a;
         if (gap < 64. * static_cast<double>(std::numeric_limits<S>::epsilon())) {
@@ -119,52 +129,62 @@ class schroeder_allpass_design {
 /// One Schroeder section per channel with a common immutable design.
 template <typename S, std::size_t Ch, std::size_t M>
 class schroeder_allpass : public one_to_one {
-    static_assert(M >= 1 && M <= 0xFFFFFFFFu / 144u, "catenae: Schroeder delay outside the tail range");
-    static_assert(Ch >= 1 && Ch <= (std::numeric_limits<std::size_t>::max() / sizeof(S) - 1) / (M == 0 ? 1 : M),
+    static_assert(M >= 1 && M <= 0xFFFFFFFFu / 288u, "catenae: Schroeder delay outside the tail range");
+    // Reserve the cursor and the largest possible alignment gap before sizing the array.
+    static constexpr std::size_t k_room = static_cast<std::size_t>(std::numeric_limits<std::ptrdiff_t>::max())
+                                          - sizeof(std::size_t) - (std::max(alignof(S), alignof(std::size_t)) - 1);
+    static_assert(Ch >= 1 && Ch <= k_room / sizeof(S) / (M == 0 ? 1 : M),
                   "catenae: Schroeder storage outside the address range");
 
   public:
-    using input_port                        = port<S, Ch>;
-    using output_port                       = port<S, Ch>;
-    using design_type                       = schroeder_allpass_design<S, M>;
-    using workspace                         = no_workspace;
-    static constexpr bool is_in_place       = true;
-    static constexpr bool has_exact_latency = false;
-    static constexpr bool rests_at_zero     = true;
+    using input_port                        = port<S, Ch>;  ///< what it reads
+    using output_port                       = port<S, Ch>;  ///< what it writes
+    using workspace                         = no_workspace; ///< no temporary storage
+    static constexpr bool is_in_place       = true;         ///< each input is read first
+    static constexpr bool has_exact_latency = false;        ///< phase depends on frequency
+    static constexpr bool rests_at_zero     = true;         ///< an empty line is silent
 
     /// Each slot is read before it is replaced.
     struct state {
-        std::array<S, M * Ch> line;
-        std::size_t           at;
+        std::array<S, M * Ch> line; ///< interleaved cells of the circular line
+        std::size_t           at;   ///< index of the next frame to replace
     };
 
     /// Reset every associated state when replacing the design.
-    explicit constexpr schroeder_allpass(const design_type& design) noexcept
+    explicit constexpr schroeder_allpass(const schroeder_allpass_design<S, M>& design) noexcept
     : m_design(design) {}
 
     /// Make a section off the audio path.
     static expected<schroeder_allpass, status> from_spec(const schroeder_allpass_spec<S>& spec) noexcept {
-        return made<schroeder_allpass>(design_type::from_spec(spec));
+        return made<schroeder_allpass>(schroeder_allpass_design<S, M>::from_spec(spec));
     }
 
-    /// The design held by this section.
-    constexpr const design_type& design() const noexcept {
-        return m_design;
+    /// The coefficient fixed at construction.
+    constexpr S gain() const noexcept {
+        return m_design.gain();
     }
 
     /// Process whole frames. Suppress only the final minute residue on a zero input.
     std::size_t run(state& st, workspace&, span<const S> in, span<S> out) const noexcept {
-        check_audit(out.size() >= in.size(), check::index_out_of_range);
-        check_audit(detail::flush_to_zero_as_stated<S>(), check::flush_to_zero);
+        if constexpr (detail::k_audit_level) {
+            check_audit(out.size() >= in.size(), check::index_out_of_range);
+            check_audit(detail::flush_to_zero_as_stated<S>(), check::flush_to_zero);
+        }
         const S    g      = m_design.gain();
+        const bool copy   = is_zero(g);
         const auto frames = in.size() / Ch;
         for (std::size_t f = 0; f < frames; ++f) {
             for (std::size_t c = 0; c < Ch; ++c) {
-                S&      slot    = st.line[st.at * Ch + c];
-                const S x       = in[f * Ch + c];
+                S&      slot = st.line[st.at * Ch + c];
+                const S x    = in[f * Ch + c];
+                if (copy) {
+                    out[f * Ch + c] = slot;
+                    slot            = x;
+                    continue;
+                }
                 const S y       = g * x + slot;
                 const S next    = x - g * y;
-                slot            = (x == S{} && std::abs(next) < S{0x1p-96}) ? S{} : next;
+                slot            = (is_zero(x) && std::abs(next) < S{0x1p-96}) ? S{} : next;
                 out[f * Ch + c] = y;
             }
             st.at = st.at + 1 == M ? 0 : st.at + 1;
@@ -193,7 +213,14 @@ class schroeder_allpass : public one_to_one {
     }
 
   private:
-    design_type m_design;
+    // Inspect either signed zero independently of the thread's treatment of subnormals.
+    static bool is_zero(S value) noexcept {
+        typename ieee_fields<S>::bits bits{};
+        std::memcpy(&bits, &value, sizeof(bits));
+        return (bits & ieee_fields<S>::magnitude) == 0;
+    }
+
+    schroeder_allpass_design<S, M> m_design;
 };
 
 

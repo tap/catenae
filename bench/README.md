@@ -2373,8 +2373,9 @@ where a call has packets, each is a controller pushed into a `midi_queue<32>` be
 stamped a buffer before its frame, and the handler sets the gain's level from its value:
 
 - `midi_play_process_f32`: the voice by `process()`, no queue.
-- `midi_play_none_f32`: by `play()`, one queue, no packet: the clock published and the entry's
-  checks over `process()`, the same checksum.
+- `midi_play_none_f32`: by `play()`, one queue, no packet: the entry's checks, which are the
+  chain's `check_call` and then the latency's, the clock published and the call run by the chain's
+  `run_call`, the same checksum as `process()`.
 - `midi_play_1_f32` and `midi_play_split_1_f32`: one packet a call at frame 32, by `play()` and by
   hand, the packet taken from the queue at its frame and the call cut there: the same checksum.
 - `midi_play_16_f32` and `midi_play_split_16_f32`: sixteen a call, every fourth frame from 2.

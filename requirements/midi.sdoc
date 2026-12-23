@@ -229,11 +229,18 @@ Each packet of a SysEx is an item of its own, and the queue drops those that arr
 full. Where they are one SysEx's end and the next one's start, the consumer takes a start,
 continues and an end that are well formed and are neither message: the first one's opening bytes
 and then the second one's closing bytes. No packet shows it; the queue's ``dropped`` alone
-moved. A handler that gathers a SysEx reads ``dropped`` before its start and after its end, and
-discards the message where the count moved.
+moved, and it moved when the drop happened, while the packets either side of the drop are taken
+later: the count read as such a message's start is handled and again at its end can be the same.
+A handler that gathers SysEx reads ``dropped`` at each packet, and where it sees the count move it
+discards the message it is gathering and each one that starts at that packet or among the
+``Capacity`` - 1 taken after it, which is the queue's rule for a message of several items
+(CAT-QUEUE-008).
 <<<
 RATIONALE: >>>
 M2-104-UM 7.7 marks a packet a start, a continue or an end and numbers none, so a receiver cannot
 see that packets are missing between two it holds. The parser cannot hold a whole SysEx back in
-14 bytes of state, and the queue drops the arriving item so that neither side waits.
+14 bytes of state, and the queue drops the arriving item so that neither side waits. The rule is
+the ring's bound: a queue that drops is full, so the packets either side of a drop are among the
+``Capacity`` it then held, and the battery's test of CAT-QUEUE-008 shows that a count read at a
+spliced message's two ends alone lets one through.
 <<<

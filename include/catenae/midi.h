@@ -19,9 +19,12 @@
 /// state by a packet's channel and does not read its group, so a caller whose packets are of
 /// several groups holds a state for each. A SysEx is several slots of the queue, and a full queue
 /// drops the slots that arrive: where they are one SysEx's end and the next one's start, what is
-/// left is a start, continues and an end, well formed, that are neither message. A handler that
-/// gathers a SysEx reads the queue's `dropped` before its start and after its end, and discards
-/// the message where the count moved.
+/// left is a start, continues and an end, well formed, that are neither message. The queue's
+/// `dropped` moves when the drop happens and the packets either side of it are taken later, so
+/// the count read as such a message's start is handled and again at its end can be the same. A
+/// handler that gathers SysEx reads `dropped` at each packet, and where it sees the count move it
+/// discards the message it is gathering and each one that starts at that packet or among the
+/// `Capacity` - 1 taken after it, the queue's rule for a message of several items.
 ///
 /// | Contract    |                                                                                             |
 /// |-------------|---------------------------------------------------------------------------------------------|

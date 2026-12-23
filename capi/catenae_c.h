@@ -115,12 +115,12 @@
  * again: a handler that keeps a packet copies it. _late read inside the handler does not yet count
  * the packets the call in progress applies late: the count moves when _process returns.
  *
- * The row holds one translation, whose state is one group's. So the MIDI 1.0 packets given to
- * _push are of one group, the group _feed parses as, the first: a controller of another group
- * would complete an RPN the first selected. _push returns CATENAE_C_OK whether or not it queued a
- * packet: the translation holds a bank select and the parts of an RPN or NRPN until the message
- * they belong to is whole, and a packet of type 2 that is no channel voice message is queued
- * nowhere.
+ * The row holds one translation, whose state is one group's (AOU-025). So the MIDI 1.0 packets
+ * given to _push are of one group, the group _feed parses as, the first: a controller of another
+ * group would complete an RPN the first selected. _push returns CATENAE_C_OK whether or not it
+ * queued a packet: the translation holds a bank select and the parts of an RPN or NRPN until the
+ * message they belong to is whole, and a packet of type 2 that is no channel voice message is
+ * queued nowhere.
  *
  * For a junction `name`, run by push on one thread and pull on another (D19):
  *

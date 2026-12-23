@@ -56,7 +56,8 @@ such a sequence's start is handled and again at its end can be the same (CAT-QUE
 bounds it is that a queue that drops is full: the items either side of a drop are among the
 `Capacity` it then held. A handler that gathers SysEx reads `dropped` at each item, and where it
 sees the count move it holds in doubt the message it is gathering and each one that starts at that
-item or among the `Capacity` - 1 taken after it. The producer knows at once, by `push`'s return.
+item or among the `Capacity` - 1 taken after it. For a MIDI queue and its SysEx the Limit is
+CAT-MIDI-013's, with the same rule. The producer knows at once, by `push`'s return.
 
 ## The frame clock
 
@@ -73,7 +74,7 @@ are compiled once (`src/frame_clock.cpp`).
 | `frame_clock` | The configuration: its design, `from_spec(spec)`, `design()` and `latency_frames()`, each a constant expression where the spec is one. |
 | `frame_clock_state` | 24 bytes: two slots of a buffer's first frame and the counter's reading when it began, the count of buffers published, whose low bit names the latest's slot, and the audio side's next frame. All zero is no buffer yet. |
 | `begin(state, ticks) noexcept` | The audio side, and only it, as a buffer begins: publishes the buffer with the counter's reading and returns its first frame. |
-| `end(state, frames) noexcept` | The audio side, after the buffer: its frames counted, so the next buffer's first frame follows them. Also the frames a stall missed, counted before the next `begin` (below). |
+| `end(state, frames) noexcept` | The audio side, after the buffer: its frames counted, so the next buffer's first frame follows them. A second call before the next `begin` counts the frames a stall missed (below). |
 | `stamp(state, ticks) noexcept` | Any producer, on any thread: the frame its reading falls in, 0 before any buffer. |
 | `frames_since(ticks)`, `frames_until(ticks)` | floor(ticks d / n) and ceil(ticks d / n), modulo 2^32: the conversion `stamp` makes either side of a buffer's start. |
 
@@ -89,22 +90,28 @@ before the buffer's first (CAT-FRAME-CLOCK-006). The count of buffers skips 0 wh
 The audio side alone writes the state, and any number of producers read it. `begin` writes the
 slot the latest buffer does not name, each word with release, then publishes the count with
 release; `stamp` loads the count with acquire, the slot it names with acquire and the count again,
-and uses the slot only if the count has not moved. The audio side rewrites a slot two buffers
-after it was published, and begins to only after it has published the buffer in between, so a
-producer that read a word of that rewrite has seen the count move, which is why its second load of
-the count is relaxed. It is a seqlock of two slots ordered by release and acquire on the words
-themselves and no fence, which the thread sanitizer does not model; it is lock-free and not
-wait-free, reading again only while a buffer is published under it. Where the producer interrupts
-the audio side on one core, it reads once (CAT-FRAME-CLOCK-004).
+relaxed, and uses the slot only if the count has not moved. The audio side rewrites a slot two
+buffers after it was published, and begins to only after it has published the buffer in between,
+so a producer that read a word of that rewrite has seen the count move, which is why its second
+load of the count needs no order. It is a seqlock of two slots ordered by release and acquire on
+the words themselves and no fence, which the thread sanitizer does not model; it is lock-free and
+not wait-free, reading again only while a buffer is published under it. Where the producer
+interrupts the audio side on one core, it reads once (CAT-FRAME-CLOCK-004). The three release
+stores and the three acquire loads are held by the argument in that requirement's rationale and by
+no test: every word the two sides share is read and written by an atomic operation, so the thread
+sanitizer has no plain access to report where an order is made relaxed, and the battery has no
+test that fails for it.
 
-A latency of 2^31 frames or more is refused because the audio thread reckons an item's frame as
-a signed distance of 32 bits from its call's first frame, which so long a latency would wrap; 2^31
-frames are 12.4 hours at 48 kHz.
+A latency of 0 is refused, and so is one of 2^31 frames or more: the audio thread reckons an
+item's frame as a signed distance of 32 bits from its call's first frame, which so long a latency
+would wrap; 2^31 frames are 12.4 hours at 48 kHz. The distance is of the stamp plus the latency,
+so a latency taken leaves the stamp that much less: an item stamped k frames after a call's first
+frame is read as passed once k plus the latency reaches 2^31 (AOU-023).
 
 What lies between a stamp and the moment a message was sent is outside the clock and is its
 Limit (CAT-FRAME-CLOCK-008): the wire (a UART's message is read at its last byte), the interrupt's
-latency, a call that begins late, and the two clocks' nominal ratio, converted only from the
-latest buffer's start.
+latency, a call that begins late, a stall of the audio side whose frames are not counted, and the
+two clocks' nominal ratio, converted only from the latest buffer's start.
 
 A stall of the audio side, a call that begins d ticks late, does two things. It moves the late
 buffer's stamps early by d ticks, relative to the frames, so a stamp can fall below the one before
@@ -112,9 +119,9 @@ it. And the stamps taken while the stall lasted were reckoned from the buffer be
 ahead of the frames by as far into the stall as it was taken, up to d. Its item is then due that
 long after the audio resumes, and the latency more, and being a front until then it holds every
 later item behind it, each applied late when it goes. The clock has the remedy: the audio side
-counts the frames it missed, `end(state, missed)`, before its next call. The frames then keep step
-with the counter, and an item stamped during the stall is applied in the first call after it: at
-its frame or, where that has passed, at frame 0, counted late.
+counts the frames it missed, `end(state, missed)`, before its next `begin`. The frames then keep
+step with the counter, and an item stamped during the stall is applied in the first call after it:
+at its frame or, where that has passed, at frame 0, counted late.
 
 ## Playing a chain from queues
 
@@ -133,11 +140,14 @@ Its card is on [its header's page](play_8h.html), and its requirements, from
 | `sources<Capacities...>` | `sources_of` over MIDI queues, each of its own capacity. |
 | `play(chain, state, workspace, in, out, sources, ticks, handle, controls...)` | The chain's call, split at each due item. Also with the chain's `memory` in place of the state and the workspace. Returns what `process` returns. |
 
-`play` makes the chain's whole entry once for the whole call, a call of no frames among them,
-before it publishes the buffer and before any handler is called: the chain's boundary checks
-and, at the audit level, its state, its backings and its overlaps (CAT-PLAY-002). So a call that
-is refused has run no frame, handled no item and published no buffer. A call longer than the clock's
-latency is refused there too, with `call_above_latency`, code 13. A chain whose `input_group` is
+`play` checks the whole call once, at its entry, a call of no frames too, before it publishes
+the buffer, before any piece runs and before any item is handled or taken (CAT-PLAY-002). The
+checks are the chain's own, made by its `check_call` (CAT-CHAIN-032) with the chain's codes and in
+its order: in every build whole frames in, each control's and the key's length and the output's
+room, and at the audit level the state, the backings and each overlap. Then a call longer than
+the clock's latency is refused with `call_above_latency`, code 13. So a call that is refused has
+run no frame, handled no item and published no buffer. The pieces run by the chain's `run_call`
+(CAT-CHAIN-033), which trusts that check for the caller's buffers. A chain whose `input_group` is
 above 1 takes its input a group of frames at a time, cannot be cut at an item's frame, and does
 not compile; nor does a queue whose item's `stamp` is not a `std::uint32_t`, since a narrower
 stamp would be timed rightly only until the frames passed its width.
@@ -152,10 +162,11 @@ what is late.
 
 No call being longer than the latency, an item stamped during one buffer is due after it: in the
 next, at the same offset, where every call is the latency's length. An item can still be late,
-three ways: its stamp is below the one before it in its queue, as a call that began late gives;
-its producer was held between the reading and the push, past its frame; or its reading was taken
-just before a buffer began and it was pushed after that buffer's call had looked at its queues.
-Such an item is applied at frame 0 of the next call, or where the call stands, and counted late.
+for three reasons that are not a call's length (CAT-PLAY-009): its stamp is below the one before
+it in its queue, as a call that began late gives; its producer was held between the reading and
+the push, past its frame; or its reading was taken just before a buffer began and it was pushed
+after that buffer's call had looked at its queues. Such an item is applied at frame 0 of the next
+call, or where the call stands, and counted late.
 
 The `what` a handler is given is the queue's own item, in its slot. It stands until the handler
 returns: `play` then takes the item, and the producer may write that slot again. A handler that
@@ -179,9 +190,13 @@ number of producers stamp, and `dropped` is read from either side.
   producer, the producer reads again. The torn read, a buffer published while a producer makes its
   three reads, is reached by a test that publishes buffers in a tight loop against a thread that
   stamps in another, each stamp checked against its reading's frame, under the thread sanitizer
-  and natively (`tests/test_frame_clock.cpp`).
-- **A reading within 2^31 ticks of the latest buffer's start** (AOU-021), either way: 4.47 s at
-  480 MHz, 35.8 minutes for a 1 MHz timer. The counter is the caller's; the clock reads none.
+  and natively (`tests/test_frame_clock.cpp`). The test counts the stamps made while the audio
+  side ran beside them and, with two processors or more, fails unless they are a hundredth of the
+  stamps it sets out to make. It shows the reading again and not the memory orders, which are
+  held by argument.
+- **A reading less than 2^31 ticks after the latest buffer's start, or at most 2^31 before it**
+  (AOU-021): 4.47 s at 480 MHz, 35.8 minutes for a 1 MHz timer. A reading further behind is taken
+  as ahead, and one further ahead as behind. The counter is the caller's; the clock reads none.
 - **An item owns what it refers to** (AOU-004, CAT-QUEUE-006). A pointer inside an item hands the
   race back to its two threads. A type that holds a view says so by specialising `holds_view`
   (`catenae/table_view.h`), and the queue refuses it; a raw pointer says nothing, so it stays the
@@ -195,5 +210,10 @@ number of producers stamp, and `dropped` is read from either side.
   piece of the call: a handler that takes from a queue, pushes into one as its consumer, or calls
   `play` again on the same sources is a race with the helper no check can see. A handler sets a
   design between two of the chain's calls (AOU-010) and writes a control's values from its frame
-  on; one audio thread runs `play` over a set of sources, and a stamp stands within 2^31 frames of
-  the call that takes it.
+  on; one audio thread runs `play` over a set of sources; and a stamp plus the clock's latency
+  stands less than 2^31 frames after the first frame of the call that takes it, and at most 2^31
+  before it.
+- **A translation's state given one group's packets** (AOU-025). `translate` (`catenae/midi.h`)
+  finds its state by a packet's channel and does not read its group: a caller whose packets are
+  of several groups holds a `translator_state` for each, or one state completes on one group the
+  RPN, the NRPN or the bank that the other half gathered (CAT-MIDI-006).

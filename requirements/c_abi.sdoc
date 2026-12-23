@@ -160,11 +160,11 @@ the spec, no buffer yet published. A row is initialised before any other of its 
 promised of one that was not, and no status names it.
 ``_feed`` parses MIDI 1.0's bytes as the first group's, translates each packet into the MIDI 2.0
 protocol, stamps it at the counter's reading given and pushes it; ``_push`` does the same with a
-packet of four words. The row holds one translation, whose state is one group's, so the MIDI 1.0
-packets given to ``_push`` are of one group, the group ``_feed`` parses as. ``_push`` returns
-``CATENAE_C_OK`` whether or not it queued a packet: what the translation holds until its message is
-whole, and a packet of type 2 that is no channel voice message, are queued nowhere. Null bytes with
-a count and null words are ``CATENAE_C_NULL``.
+packet of four words. The row holds one translation, whose state is one group's (AOU-025), so
+the MIDI 1.0 packets given to ``_push`` are of one group, the group ``_feed`` parses as. ``_push``
+returns ``CATENAE_C_OK`` whether or not it queued a packet: what the translation holds until its
+message is whole, and a packet of type 2 that is no channel voice message, are queued nowhere. Null
+bytes with a count and null words are ``CATENAE_C_NULL``.
 ``_process`` is ``play``: after ``written`` it takes the counter's reading, the handler and its user
 pointer, then each control as a controlled entry's, and calls the handler with each due packet's
 words at the frame of the call where the chain stands, the C++ chain played from a queue of its

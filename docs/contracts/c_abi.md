@@ -93,11 +93,11 @@ does not.
   - `_feed` takes MIDI 1.0's bytes, parsed as the first group's, and `_push` a packet of four
     words; each packet is translated where it is MIDI 1.0's channel voice (type 2), stamped at
     the counter's reading given and pushed. The row holds one translation, whose state is one
-    group's, so the MIDI 1.0 packets given to `_push` are of one group, the group `_feed`
-    parses as: a controller of another group would complete an RPN the first selected. `_push`
-    returns `CATENAE_C_OK` whether or not it queued a packet: the translation holds a bank
-    select and the parts of an RPN or NRPN until the message they belong to is whole, and a
-    packet of type 2 that is no channel voice message returns 0 and is queued nowhere. Null
+    group's (AOU-025), so the MIDI 1.0 packets given to `_push` are of one group, the group
+    `_feed` parses as: a controller of another group would complete an RPN the first selected.
+    `_push` returns `CATENAE_C_OK` whether or not it queued a packet: the translation holds a
+    bank select and the parts of an RPN or NRPN until the message they belong to is whole, and
+    a packet of type 2 that is no channel voice message returns 0 and is queued nowhere. Null
     bytes with a count and null words are `CATENAE_C_NULL`.
   - `_process` is `play`: after `written` the counter's reading, a `catenae_c_handler` and its
     user pointer, then each control as a `K` row's. The handler is called with each due

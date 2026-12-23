@@ -1,5 +1,6 @@
 # Copyright 2026 Timothy Place
 """Bounded freestanding probe matrix. Run with ziglang 0.13.0, pyelftools 0.32 and unicorn 2.1.4."""
+import argparse
 import csv
 import os
 from pathlib import Path
@@ -107,7 +108,39 @@ def inspect(image):
     ]
 
 
+# Reuse the host probe translation units and keep their ABI. The word array
+# is naturally aligned and target native. The packet always starts unaligned.
+words = (bits, 0x80000000, 0xFFFFFFFF, 0x01234567)
+transfers = {}
+for operation in ("word", "write4", "read4"):
+    for mode in ("manual", "cursor", "batch"):
+        if mode == "batch" and operation == "word":
+            continue
+        source = "bench/word.cpp" if operation == "word" else "bench/transfer.cpp"
+        options = [] if mode == "cursor" else ["-DGRIN_" + mode.upper()]
+        if operation == "read4":
+            options.append("-DGRIN_READ")
+        transfers[operation + "_" + mode] = (source, options)
+
+
+def native_words(work, short, little_endian):
+    if not work.startswith(("write4_", "read4_")):
+        return b"", b""
+    native = struct.pack(("<" if little_endian else ">") + "4I", *words)
+    if work.startswith("write4_"):
+        return native, native
+    fill = b"\x5a" * 16
+    return fill, fill if short else native
+
+
 def vectors(work, short):
+    if work in transfers:
+        wire = struct.pack(">4I", *words)
+        if work.startswith("read4_"):
+            return wire, wire
+        size = 4 if work.startswith("word_") else 16
+        fill = b"\xa5" * size
+        return fill, fill if short else wire[:size]
     data = {
         "bundle": bundle,
         "slip": serial,
@@ -163,12 +196,16 @@ def trace(image, model, work, short):
     machine.mem_map(addr - 1, 4096)
     data, expected = vectors(work, short)
     machine.mem_write(addr - 1, b"X" + data + b"Y")
+    native, result = native_words(work, short, image.little_endian)
+    aligned = addr + 127
+    if native:
+        machine.mem_write(aligned - 1, b"L" + native + b"R")
     for reg, value in [
         (sp, top),
         (lr, stop + int(model != "arm64")),
         (a, addr),
         (b, len(data) - int(short)),
-        (c, bits),
+        (c, aligned if native else bits),
     ]:
         machine.reg_write(reg, value)
     stats = [0, 0]
@@ -182,6 +219,8 @@ def trace(image, model, work, short):
     assert machine.reg_read(pc) == stop
     assert machine.reg_read(a) == int(not short), (work, short, machine.reg_read(a))
     assert machine.mem_read(addr - 1, len(data) + 2) == b"X" + expected + b"Y"
+    if native:
+        assert machine.mem_read(aligned - 1, 18) == b"L" + result + b"R"
     return stats
 
 
@@ -209,6 +248,7 @@ def wasm(out, d, target, level, work):
         check=True,
     )
     data, expected = vectors(work, False)
+    native, result = native_words(work, False, True)
     subprocess.run(
         [
             "node",
@@ -217,6 +257,8 @@ def wasm(out, d, target, level, work):
             data.hex(),
             expected.hex(),
             str(bits),
+            native.hex(),
+            result.hex(),
         ],
         check=True,
     )
@@ -230,15 +272,12 @@ def run(out, d, cpu, triple, model, level):
         subprocess.run(
             cc + ["src/" + src + ".cpp", "-o", str(d / src) + ".o"], check=True
         )
-    for work in ("direct", "cursor", "prepared", "packet", "bundle", "slip", "spi"):
+    for work in workloads:
+        source, options = transfers.get(
+            work, ("embedded/probe.cpp", ["-DGRIN_" + work.upper()])
+        )
         subprocess.run(
-            cc
-            + [
-                "-DGRIN_" + work.upper(),
-                "embedded/probe.cpp",
-                "-o",
-                str(d / "probe.o"),
-            ],
+            cc + options + [source, "-o", str(d / "probe.o")],
             check=True,
         )
         if triple.startswith("wasm32-"):
@@ -281,14 +320,21 @@ def run(out, d, cpu, triple, model, level):
 
 
 out = csv.writer(sys.stdout, lineterminator="\n")
-if sys.argv[1:] == ["--wasm"]:
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--wasm", action="store_true")
+parser.add_argument("--transfers", action="store_true")
+args = parser.parse_args()
+workloads = (
+    transfers
+    if args.transfers
+    else ("direct", "cursor", "prepared", "packet", "bundle", "slip", "spi")
+)
+if args.wasm:
     out.writerow(["audit", "work", "module_bytes"])
     with tempfile.TemporaryDirectory() as d:
         for level in (0, 1):
             run(out, Path(d), "generic", "wasm32-freestanding-none", None, level)
     raise SystemExit(0)
-if len(sys.argv) > 1:
-    raise SystemExit("Usage: measure.py [--wasm]")
 out.writerow(
     [
         "cpu",

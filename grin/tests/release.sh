@@ -20,11 +20,20 @@ python3 grin/tests/python_osc.py
 sh grin/fuzz/run.sh smoke
 CXX="${FUZZ_CXX:-clang++}" sh grin/fuzz/run.sh campaign
 sh grin/integration/run.sh "$configured"
+sh grin/integration/rt/run.sh "$configured"
+sh grin/bench/sweep.sh > "$d/sweep.csv"
+cut -d, -f1-4,6 "$d/sweep.csv" > "$d/actual"
+cut -d, -f1-4,6 grin/bench/sweep.csv > "$d/expected"
+diff -u "$d/expected" "$d/actual"
 sh grin/embedded/verify.sh
 python3 grin/embedded/measure.py > "$d/elf.csv"
 diff -u grin/embedded/results.csv "$d/elf.csv"
 python3 grin/embedded/measure.py --wasm > "$d/wasm.csv"
 diff -u grin/embedded/wasm.csv "$d/wasm.csv"
+python3 grin/embedded/measure.py --transfers > "$d/transfers.csv"
+diff -u grin/embedded/transfers.csv "$d/transfers.csv"
+python3 grin/embedded/measure.py --transfers --wasm > "$d/transfers_wasm.csv"
+diff -u grin/embedded/transfers_wasm.csv "$d/transfers_wasm.csv"
 NO_PROXY=127.0.0.1,::1 python3 -m unittest -v grin.hosted.test_hosted
 python3 grin/examples/loopback.py --export "$d/mixer.json"
 cmp "$d/mixer.json" grin/examples/mixer.json

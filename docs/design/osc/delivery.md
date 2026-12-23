@@ -34,17 +34,21 @@ implementation with embedded verification open. S4 acceptance remains pending.
 
 ### Workloads and regression rules
 
-| Profile | Increment | Evidence today |
+Current [performance report](../../../grin/bench/README.md) and
+[qualification limits](../../../grin/ACCEPTANCE.md). The results cover
+bounded workloads on the stated tools. Remaining requirements follow the table.
+
+| Profile | Increment | Implementation evidence |
 |---|---|---|
-| P0 | Constant encode | Minimal object comparison |
-| P1 | Changing float | Host encoder and manual comparison |
-| P2 | Known route | Exact signature read |
-| P3 | General supported packet | Subset reader, bundle and mutation probes |
-| P4 | 16 parameters | Route lookup slice only |
-| P5 | 128 scheduled parameters | Separate route and event experiments only |
-| P6 | 512 mixer parameters | Regular route family only |
-| P7 | 4096 distributed parameters | Regular route family only |
-| P8 | Hosted discovery and OSCQuery | Pending. Local transport probe only |
+| P0 | Constant encode | Manual, hybrid and single translation unit with and without LTO |
+| P1 | Changing float | Manual and prepared encoder on host, Arm and Wasm |
+| P2 | Known route | Exact signature read and malformed padding |
+| P3 | General supported packet | Tagged decoder, strings, arguments, nested bundles and malformed tails |
+| P4 | 16 parameters | Direct, scanning and sorted literal lookup |
+| P5 | 128 scheduled parameters | Combined lookup and reverse-order commits plus separate order sweep |
+| P6 | 512 mixer parameters | Literal and wildcard density, varying signatures |
+| P7 | 4096 distributed parameters | Local regular and irregular catalogue, indexed lookup and semantic comparisons |
+| P8 | Hosted discovery and OSCQuery | Cached, direct and GRIN HTTP plus direct and GRIN loopback DNS-SD |
 
 For each P build an empty harness, the smallest equivalent direct implementation
 and the candidate with identical inputs, target flags and observable outputs.

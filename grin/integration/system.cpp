@@ -13,6 +13,9 @@
 #include "grin/framing.h"
 #include "grin/session.h"
 #include "grin/transaction.h"
+#ifdef GRIN_RENDER_PROBE
+#include "rt/probe.h"
+#endif
 
 namespace {
     namespace ca = catenae;
@@ -389,6 +392,9 @@ namespace {
         }
         for (word first = 0; first < frames; first += size) {
             const auto n = frames - first < size ? frames - first : size;
+#ifdef GRIN_RENDER_PROBE
+            render_probe::interval guard(n);
+#endif
             dsp.process(schedules, input, result.samples, first, n);
         }
         while (const auto* value = reports.front(dsp.output)) {
@@ -552,5 +558,9 @@ int main() {
     calendar_contract();
     mapping_contract();
     system_contract();
+#ifdef GRIN_RENDER_PROBE
+    return render_probe::finish();
+#else
     return 0;
+#endif
 }

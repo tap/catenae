@@ -2,7 +2,7 @@
 
 # GRIN cost experiments
 
-[Host measurements](profiles.csv) · [Hosted operations](hosted.csv) ·
+[Host measurements](profiles.csv) · [Input sweep](sweep.md) · [Hosted operations](hosted.md) ·
 [Approved host limits](../README.md#approved-initial-ceilings--o112) ·
 [Target results](../embedded/README.md)
 
@@ -54,11 +54,14 @@ general path checks a range of packets. The separate mutation and
 The hosted executable includes runtime and timer overhead. Its sizes do
 not replace freestanding linked probes.
 
-P8 advertised a loopback DNS-SD service and browsed for it with a 2.5 s
-collection interval. The complete operation took 4.22 s including setup.
-A first HTTP fetch took 6.51 ms. On 100 subsequent queries of the same
-gain node, median latency was 451 µs and the 95th order statistic was
-734 µs. The client checked the value and semantic compatibility after
-each timed fetch. Discovery time includes the fixed wait. LAN behavior,
-hardware deadlines, full worst-case stack, diverse signatures, all
-profile slopes and a matched direct P8 baseline are still unmeasured.
+The [55-case input sweep](sweep.md) adds varying sizes, malformed tails,
+nesting, signatures, catalogue structure, compatibility checks, match
+density and event order. In one run the 128-event batch took 0.67 µs
+in ascending order and 10.10 µs in descending order. Preparation time
+depends on arrival order even when the rendered schedule is identical.
+
+The [P8 comparison](hosted.md) covers 909 timed HTTP requests and six
+loopback discovery trials. The warm median was 172 µs with a cached
+response, 171 µs for the direct implementation and 233 µs for GRIN.
+DNS-SD trials took 4.120–4.263 s including a fixed 2.5 s collection window.
+LAN behavior, full stack bounds and device deadlines remain open.

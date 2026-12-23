@@ -177,3 +177,25 @@ and uninitialized writable static bytes and no unresolved helpers. The
 measurement script enforces these checks for this configuration. Other
 configurations report evidence only. Embedded verification remains open
 while implementation proceeds.
+
+## Declaration and dispatch increment
+
+Include grin/interface.h. See tests/interface.cpp for the executable declaration.
+A catalogue of static descriptors validates the complete path values and
+signature strings at compile time. A dynamic caller must validate the array
+with valid_space before use and keep it immutable while resolving. The current
+bounded profile supports paths through 64 bytes, signatures through 32 tags
+and four array levels. Two methods may not share a path. Method indices
+are local to the declaration. Metadata, indexed group generation and
+semantic compatibility remain separate obligations.
+
+resolve takes a decoded message and an exclusive index span disjoint from
+the catalogue and packet. It validates first, then writes once per concrete
+method in declaration order. No partial output on capacity or signature
+failure. A literal uses exact matching. The iterative pattern path tracks
+active positions within one concrete address. Two rows of 65 bytes suffice.
+Stars and question marks never consume a slash. Sets, ranges, negated sets
+and lists of nonempty literal alternatives are supported. A wildcard cannot
+reach /grin or its descendants. Resolution does not imply authorization.
+Bound work by count times path length times pattern length, across two passes.
+Run sh grin/tests/components.sh to check both levels and duplicate rejection.

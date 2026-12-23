@@ -1,6 +1,8 @@
 // Copyright 2026 Timothy Place
 #ifndef GRIN_SCHEMA_H
 #define GRIN_SCHEMA_H
+#include <tuple>
+
 #include "grin/control.h"
 
 namespace grin {
@@ -11,6 +13,11 @@ namespace grin {
 #endif
 
         // Fixed-width native parameters. The general argument API handles variable fields.
+        // Repetition is flat on the wire. std::array adds OSC brackets.
+        template <class T, std::size_t N>
+        struct repeat {
+            std::array<T, N> values;
+        };
         namespace detail {
             constexpr char wire(float) noexcept {
                 return 'f';
@@ -35,29 +42,90 @@ namespace grin {
             template <class T>
             inline constexpr bool scalar =
                 std::is_same_v<T, float> || std::is_same_v<T, std::int32_t> || std::is_same_v<T, bool>;
-        } // namespace detail
 
+            template <class T>
+            struct fields {
+                static_assert(scalar<T>, "GRIN unsupported native field");
+                static constexpr std::size_t count   = 1;
+                static constexpr std::size_t payload = std::is_same_v<T, bool> ? 0 : 4;
+                static constexpr void        signature(byte* tags, std::size_t& i) noexcept {
+                    tags[i++] = static_cast<byte>(wire(T{}));
+                }
+                static void emit(argument* out, std::size_t& i, T value) noexcept {
+                    out[i++] = native(value);
+                }
+            };
+            template <class T, std::size_t N, bool Brackets>
+            struct sequence {
+                static_assert(N <= 32, "GRIN oversized repetition");
+                static constexpr std::size_t count = N * fields<T>::count + (Brackets ? 2U : 0U);
+                static_assert(count <= 32 && fields<T>::count > 0, "GRIN invalid repetition");
+                static constexpr std::size_t payload = N * fields<T>::payload;
+                static constexpr void        signature(byte* tags, std::size_t& i) noexcept {
+                    if constexpr (Brackets)
+                        tags[i++] = '[';
+                    for (std::size_t j = 0; j < N; ++j)
+                        fields<T>::signature(tags, i);
+                    if constexpr (Brackets)
+                        tags[i++] = ']';
+                }
+                static void emit(argument* out, std::size_t& i, const std::array<T, N>& values) noexcept {
+                    if constexpr (Brackets)
+                        out[i++] = {'[', 0, {}};
+                    for (const auto& value : values)
+                        fields<T>::emit(out, i, value);
+                    if constexpr (Brackets)
+                        out[i++] = {']', 0, {}};
+                }
+            };
+            template <class T, std::size_t N>
+            struct fields<std::array<T, N>> : sequence<T, N, true> {};
+            template <class T, std::size_t N>
+            struct fields<repeat<T, N>> : sequence<T, N, false> {
+                static void emit(argument* out, std::size_t& i, const repeat<T, N>& value) noexcept {
+                    sequence<T, N, false>::emit(out, i, value.values);
+                }
+            };
+            template <class... T>
+            struct fields<std::tuple<T...>> {
+                static constexpr std::size_t count = (0U + ... + fields<T>::count);
+                static_assert(count <= 32, "GRIN too many tags");
+                static constexpr std::size_t payload = (0U + ... + fields<T>::payload);
+                static constexpr void        signature([[maybe_unused]] byte* tags, std::size_t& i) noexcept {
+                    (fields<T>::signature(tags, i), ...);
+                }
+                static void emit([[maybe_unused]] argument* out, std::size_t& i,
+                                 const std::tuple<T...>& value) noexcept {
+                    std::apply([&](const auto&... v) noexcept { (fields<T>::emit(out, i, v), ...); }, value);
+                }
+            };
+        } // namespace detail
         template <auto& Path, class... Types>
         struct method {
-            static_assert((detail::scalar<Types> && ...), "GRIN unsupported native field");
-            static_assert(sizeof...(Types) <= 32, "GRIN too many tags");
+            using layout = detail::fields<std::tuple<Types...>>;
             static constexpr bytes path{Path, sizeof(Path) - 1U};
             static_assert(Path[sizeof(Path) - 1U] == 0 && literal(path), "GRIN invalid path");
-            static constexpr byte        tags[] = {static_cast<byte>(detail::wire(Types{}))..., 0};
-            static constexpr std::size_t size   = field_extent<sizeof(Path)>::padded
-                                                + field_extent<sizeof...(Types) + 2U>::padded
-                                                + (0U + ... + (std::is_same_v<Types, bool> ? 0U : 4U));
+            static constexpr auto tags = []() constexpr {
+                std::array<byte, layout::count + 1> result_tags{};
+                std::size_t                         i = 0;
+                layout::signature(result_tags.data(), i);
+                return result_tags;
+            }();
+            static_assert(detail::signature({tags.data(), layout::count}), "GRIN invalid signature depth");
+            static constexpr std::size_t size =
+                field_extent<sizeof(Path)>::padded + field_extent<layout::count + 2U>::padded + layout::payload;
             static constexpr descriptor describe() noexcept {
-                return {path, {tags, sizeof...(Types)}, operation::invoke};
+                return {path, {tags.data(), layout::count}, operation::invoke};
             }
             template <class... Values>
-            [[nodiscard]] static result write(storage dest, bytes& out, Values... values) noexcept {
+            [[nodiscard]] static result write(storage dest, bytes& out, const Values&... values) noexcept {
                 static_assert(std::is_same_v<method, method<Path, Values...>>, "GRIN signature mismatch");
-                const std::array<argument, sizeof...(Values)> data{detail::native(values)...};
+                std::array<argument, layout::count> data{};
+                [[maybe_unused]] std::size_t        i = 0;
+                (detail::fields<Types>::emit(data.data(), i, values), ...);
                 return encode(dest, path, data.data(), data.size(), out);
             }
         };
-
         // Owned path spelling. Support stable by-value composition during constant evaluation.
         struct name {
             std::array<byte, 64> data{};

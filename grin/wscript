@@ -76,6 +76,14 @@ def build(bld):
         )
     if hosted:
         bld.program(
+            target="grin_playback",
+            features="cxx cxxprogram test",
+            source=["tests/playback.cpp"],
+            use=["grin", "catenae", "catenae_trap_handler"],
+            defines=[define],
+            cxxflags=test_flags,
+        )
+        bld.program(
             target="grin_clock_test",
             features="cxx cxxprogram test",
             source=["tests/catenae.cpp"],

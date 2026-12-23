@@ -368,3 +368,33 @@ The optional Catenae clock test needs the parent tree. The direct warning
 scripts also read the parent warning lists. This verifies a source build
 without a dependency on the DSP library. Packaging, cross-platform certification
 and a repository decision remain open.
+
+## Composite methods and simultaneous playback
+
+A method accepts std::tuple for an ordered record, repeat<T,N> for N
+unbracketed values and std::array<T,N> for an OSC array. These nest within
+the 32-tag, four-level profile. The declaration computes exact packet size
+and expected signature, including both brackets per array. Runtime Boolean
+values select T or F. A zero-argument method has only a comma in its type
+string. The schema test sends two flat IDs followed by an array of two
+float/Boolean records. The battery also verifies compilation fails for a
+wrong native argument, a fifth array level and 33 tags.
+
+The hosted grin_playback test runs one control owner and one simulated
+audio consumer on separate threads. Each accepted plan reserves a logical
+credit covering a forward queue slot and a return slot. One report releases
+one credit. Every update carries cutoff, resonance and mute together. Verify
+the complete tuple at every sample, the exact applied frame, the synthetic
+peak and zero drops for 100,000 windows across every pair of callback sizes
+and offsets from 1–64 and 0–63 respectively. Yielding occurs in the harness
+outside render. This is a queue and timing semantics test. It does not
+measure wall-clock deadlines, actual filter responses or hardware jitter.
+
+In a Linux test build with thread instrumentation enabled run
+
+```sh
+ctest --test-dir build -R '^grin_playback$' --output-on-failure
+```
+
+Local direct runs passed GCC 14.2 in C++17, 20 and 23, with separate
+C++17 ASan/UBSan and TSan builds using -O1 -g -no-pie and -pthread.

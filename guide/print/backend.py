@@ -16,6 +16,10 @@ this renderer changes is only what paper needs:
   figures colour by `var(--name, #fallback)` so that the site's themes can restyle them, and
   Typst does not read CSS variables, so each is replaced by its fallback, the light theme's.
 
+The print edition is the guide's. Getting started, a document of its own that shares the book
+(`getting_started/` in SUMMARY.md), is left out, and a link to one of its pages becomes its text
+as any other chapter's does.
+
 mdBook runs it as `[output.print] command`, with the render context (`root`, `config`,
 `destination` and the book) as JSON on its standard input.
 """
@@ -32,6 +36,8 @@ FENCE = re.compile(r"^(```|~~~)")
 # [text](target) that is not an image; the text may run over several lines, so these run over
 # whole stretches of prose, never line by line.
 LINK = re.compile(r"(?<!\!)\[([^\]]+)\]\(([^)\s]+)\)")
+# Getting started's pages: in the book, a document of their own, and not in the print edition.
+NOT_PRINTED = pathlib.PurePath("getting_started")
 CSS_VARIABLE = re.compile(r"var\(--[A-Za-z0-9-]+,\s*(#[0-9A-Fa-f]{3,8})\s*\)")
 
 
@@ -95,11 +101,15 @@ def main() -> None:
     resolved = copy_figures(src / "figures", dest / "figures")
 
     parts = []
+    left_out = 0
     for item in context["book"]["sections"]:
         if item == "Separator" or "PartTitle" in item:
             continue
         chapter = item["Chapter"]
         if chapter.get("path") is None:
+            continue
+        if pathlib.PurePath(chapter["path"]).parent == NOT_PRINTED:
+            left_out += 1
             continue
         if pathlib.PurePath(chapter["path"]).parent != pathlib.PurePath("."):
             sys.exit(f"print backend: {chapter['path']} is not beside SUMMARY.md, as figures/ assumes")
@@ -108,8 +118,8 @@ def main() -> None:
         parts.append(chapter_markdown(chapter["content"]))
 
     (dest / "book.md").write_text("\n".join(parts), encoding="utf-8")
-    print(f"print backend: {len(parts)} chapters, {resolved} figures' colours resolved, "
-          f"into {dest / 'book.md'}", file=sys.stderr)
+    print(f"print backend: {len(parts)} chapters, {left_out} of Getting started's left out, "
+          f"{resolved} figures' colours resolved, into {dest / 'book.md'}", file=sys.stderr)
 
 
 if __name__ == "__main__":

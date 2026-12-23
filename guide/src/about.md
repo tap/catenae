@@ -10,6 +10,10 @@ three separate things. A chain is a type you write, not an object you build at r
 None of this is taste. Each part answers a constraint that a desktop machine never shows
 you, and an embedded engineer meets every day.
 
+If you would rather hear something first, start with
+[Getting started](getting_started/first_sound.md): five short pages that take you from a
+clone to a bassline through your sound card. Come back here for the why.
+
 ## The shape of a chapter
 
 Every chapter has three steps and nothing else:

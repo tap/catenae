@@ -12,8 +12,9 @@ umbrella = "include/catenae/catenae.h"   # check_umbrella.py: every header of in
 namespace_prefix = "CATENAE_"            # check_layout.py: CATENAE_BEGIN_NAMESPACE and the like
 
 [public_surface]
-# check_detail.py: the code held to catenae's public surface, and the guide's pages.
-dirs = ["examples", "bench", "tests/consumer"]
+# check_detail.py: the code held to catenae's public surface (Getting started's in tutorial/), and the
+# guide's pages.
+dirs = ["examples", "bench", "tests/consumer", "tutorial"]
 guide = "guide/src"
 
 [requirements]

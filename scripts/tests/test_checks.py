@@ -437,6 +437,14 @@ class Budgets(Tree):
         self.assertRefuses(run("check_budgets.py", "--root", str(self.root)),
                            "README.md: 1001 words", "guide/src/page.md: 1701 words", "include/catenae/h.h:1: a header comment of 73 lines")
 
+    def test_a_page_of_getting_started_has_600_words(self):
+        write(self.root, {"README.md": "word",
+                          "guide/src/getting_started/step.md": "word " * 600 + "\n{{#include ../../../tutorial/x.cpp}}\n"})
+        self.assertPasses(run("check_budgets.py", "--root", str(self.root)))
+        write(self.root, {"guide/src/getting_started/step.md": "word " * 601})
+        self.assertRefuses(run("check_budgets.py", "--root", str(self.root)),
+                           "guide/src/getting_started/step.md: 601 words, above a page of Getting started's budget of 600")
+
 
 class Layout(Tree):
     GOOD = """
@@ -969,6 +977,15 @@ class CiScope(unittest.TestCase):
         self.assertEqual(waf("schedule"), [(c, s, "boundary" if c == "msvc" else "boundary audit")
                                            for s in ("20", "23") for c in ("gcc", "clang", "msvc")]
                          + [("apple", "17", "audit")])
+
+    def test_a_push_to_main_compiles_the_sound_card_s_step_once_on_each_system(self):
+        def live(kind: str) -> list[str]:
+            return [leg["compiler"] for leg in self.run_(kind)["matrix"] if leg["live"]]
+        self.assertEqual(live("push"), ["gcc", "apple", "msvc"])
+        self.assertEqual(live("pull_request"), [])
+        self.assertEqual(live("schedule"), [])
+        self.assertEqual({leg["os"] for leg in self.run_("push")["matrix"] if leg["live"]},
+                         {"ubuntu-24.04", "macos-latest", "windows-latest"})
 
     def test_every_hosted_leg_builds_each_level_in_some_run(self):
         for compiler in ("gcc", "clang", "apple", "msvc"):

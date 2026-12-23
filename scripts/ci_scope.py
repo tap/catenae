@@ -12,7 +12,8 @@ names, a pull request's unless it names another:
                 it on every run (AUDITED, and in ci.yml the ASan and UBSan leg and the
                 Cortex-M55), and waf on Linux GCC alone.
   push          a push to main: as a pull request, and waf on every hosted leg, MSVC's at the
-                boundary level alone.
+                boundary level alone; and Getting started's step that opens a sound card
+                (tutorial/live.cpp) compiled on Linux, macOS and Windows (LIVE).
   schedule      the nightly: the hosted legs but macOS at C++20 and 23, each at both levels and
                 with waf, MSVC's at the boundary level alone; and the sweep, the audit level
                 alone at C++17 on every other leg whose audit no run before it builds (macOS
@@ -24,7 +25,7 @@ build, and `measures`, whether the notebooks and coverage do (each false when `-
 change to prose alone); `sweep`, whether the other legs build the audit level alone, the
 nightly's; `waf`, whether macOS with vDSP builds with waf too, as every hosted leg does on a push
 and in the nightly; and `matrix`, the hosted job's legs as JSON, each with its standard, its
-levels, whether it runs waf and waf's levels.
+levels, whether it runs waf and waf's levels, and whether it compiles the sound card's step.
 """
 import argparse
 import json
@@ -52,6 +53,10 @@ WAF = ("gcc",)
 # CMake's audit level built again by the same compiler, which the leg runs.
 WAF_BOUNDARY = ("msvc",)
 
+# The hosted legs that compile Getting started's step that opens a sound card on a push to main,
+# one on each of the three systems.
+LIVE = ("gcc", "apple", "msvc")
+
 # How recent a commit to main the nightly builds for: a day, and two hours for a late start.
 RECENT = 26 * 3600
 
@@ -64,10 +69,11 @@ def kind(event: str, like: str) -> str:
     return event if event in KINDS else "pull_request"
 
 
-def leg_at(leg: dict[str, str], std: str, levels: str, waf: bool) -> dict[str, object]:
-    """A hosted leg at a standard and its levels, whether it runs waf, and waf's levels."""
+def leg_at(leg: dict[str, str], std: str, levels: str, waf: bool, live: bool = False) -> dict[str, object]:
+    """A hosted leg at a standard and its levels, whether it runs waf, waf's levels, and whether
+    it compiles the sound card's step."""
     waf_levels = "boundary" if leg["compiler"] in WAF_BOUNDARY and "boundary" in levels.split() else levels
-    return dict(leg, std=std, levels=levels, waf=waf, waf_levels=waf_levels)
+    return dict(leg, std=std, levels=levels, waf=waf, waf_levels=waf_levels, live=live)
 
 
 def scope(event: str, like: str, code: bool, committed: float | None, now: float) -> dict[str, str]:
@@ -82,7 +88,7 @@ def scope(event: str, like: str, code: bool, committed: float | None, now: float
         hosted, others, measures, sweep, waf = builds, builds, False, True, True
     else:
         matrix = [leg_at(leg, "17", "boundary audit" if leg["compiler"] in AUDITED else "boundary",
-                         k == "push" or leg["compiler"] in WAF)
+                         k == "push" or leg["compiler"] in WAF, k == "push" and leg["compiler"] in LIVE)
                   for leg in HOSTED]
         hosted = others = measures = code
         sweep, waf = False, k == "push"

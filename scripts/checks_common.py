@@ -27,7 +27,7 @@ WORKSHOP = "workshop.toml"
 EXCLUDED = ("docs/sketches/", "scripts/tests/fixtures/", "build", ".git/", "_deps/")
 
 # The directories catenae's own C and C++ code lives in.
-CODE_DIRS = ("include", "src", "tests", "examples", "bench", "tools", "platform")
+CODE_DIRS = ("include", "src", "tests", "examples", "bench", "tools", "platform", "tutorial")
 LIBRARY_DIRS = ("include", "src")
 
 

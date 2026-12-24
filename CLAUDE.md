@@ -783,8 +783,8 @@ again from the requirements, whose glide is the feedback delay's battery's
 three limits: a gliding point within 2e-6 + G 2^-33 + J 2^-32 frames of `double`'s, G the glide's
 length and J its jump, a point more than 2^31 frames under its time, and the corner. Its ratchet rows
 are `multitap_*_q31`, `_q15` and `callmax_design_multitap_q31`, and its probe set `multitap_fixed`
-with `link_gate.MultitapFixedImageHasNoSoftwareDouble`, their baselines and ceilings from its Bench
-run. In `float` the glide's two words are written to a tap a member at a time: copied as a struct
+with `link_gate.MultitapFixedImageHasNoSoftwareDouble`, their baselines and ceilings Bench run
+51475970650's. In `float` the glide's two words are written to a tap a member at a time: copied as a struct
 they cost `multitap_truncated_f32` 8 % on the M4F and the M33.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of

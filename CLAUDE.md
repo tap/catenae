@@ -645,8 +645,10 @@ counting 2^-32 frames and the designer works in integers alone; the weights are 
 adjusted so they sum to 1 exactly; a read's products are summed exactly in an `int64`, faded there
 with the gain `floor(k 2^32 / L)`, carried by quotient and remainder, and rounded once, half up,
 and saturated. Its battery is `tests/test_delay_line_fixed.cpp` in `catenae_tests_delay_line`, bit
-for bit against a model written again from the requirements, its floors against `double` 0.5001,
-6 and 1 of the last bit (CAT-DELAY-LINE-024 to 028); the model the choices were measured on is
+for bit against a model written again from the requirements, its error against `double` for any
+input (Q4.27's to 1.0) at most 0.5002, 8.5 and 1 of the last bit at rest and 0.5002, 11 and 1.2 in a fade
+(CAT-DELAY-LINE-024 to 028; the weights' part over all 2^32 fractions,
+`docs/sketches/delay_line_fixed/every_fraction.cpp`); the model the choices were measured on is
 `docs/sketches/delay_line_fixed/model.py`, throwaway evidence. Its ratchet rows are
 `delay_line_hermite_*_q31`, `_q15` and `callmax_design_delay_line_q31`.
 **CD**, a feedback delay (D68, decided on 2026-12-16), follows CL: `feedback_delay<S, Ch, Read,

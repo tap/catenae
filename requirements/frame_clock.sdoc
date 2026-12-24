@@ -18,16 +18,22 @@ TITLE: Its spec and design
 KIND: Promise
 WHEN: ``frame_clock::from_spec`` or ``frame_clock_design::from_spec`` is given a spec.
 THEN: >>>
-A numerator, a denominator or a latency of 0 is refused with ``invalid_argument``; any other ratio
-of 32-bit integers is taken, a counter faster than the frames, one of a tick a frame and one
-slower among them. The design holds the spec's three numbers, q = floor(d / n), r = d mod n and
+A numerator, a denominator or a latency of 0 is refused with ``invalid_argument``, and so is a
+latency of 2^31 frames or more; a latency of 1 to 2^31 - 1 frames is taken with any other ratio of
+32-bit integers, a counter faster than the frames, one of a tick a frame and one slower among
+them. The design holds the spec's three numbers, q = floor(d / n), r = d mod n and
 ceil(2^32 r / n), n the numerator and d the denominator, and ``latency_frames()`` gives the
 spec's latency. Each is a constant expression where the spec is one, and the spec has a ``with_``
 setter for each member.
 <<<
 RATIONALE: >>>
 A ratio of integers states a counter and a rate exactly, 25 MHz at 48 kHz as 3125 ticks in 6
-frames, where a rate in floating point would drift; a ratio with a 0 converts nothing.
+frames, where a rate in floating point would drift; a ratio with a 0 converts nothing. A frame
+that is due is told from one that has passed by the signed distance of 32 bits from a call's
+first frame to a stamp plus the latency, so a latency of 2^31 frames or more, 12.4 hours at
+48 kHz, could not be honoured, and it is refused where the clock is made. The multiplier is the
+ceiling and not the floor plus one: where n divides 2^32 r the two differ, and the number is the
+design's to publish.
 <<<
 
 [REQUIREMENT]
@@ -61,27 +67,56 @@ TITLE: Memory orders
 KIND: Promise
 WHEN: A producer stamps while the audio side publishes buffers, on another core or interrupting it.
 THEN: >>>
-The audio side writes the slot the latest buffer does not name, each word with release, then
-publishes the count of buffers with release. A producer loads the count with acquire, the slot it
-names with acquire and the count again, and uses the slot only if the count has not moved;
-otherwise it reads again. So a stamp is never made of a frame from one buffer and a reading from
-another, and a producer never waits on a lock: it reads again only while the audio side publishes.
-Where the producer interrupts the audio side on one core, it reads once. Readings stamped from
-another thread while buffers are published in a tight loop are each their reading's frame, under
-the thread sanitizer's leg as well as natively.
+The audio side writes the slot the latest buffer does not name, each of its two words with
+release, then publishes the count of buffers with release. A producer loads the count with
+acquire, the two words of the slot it names with acquire and the count again, relaxed, since that
+load needs no order, and uses the slot only if the count is the one it first read; otherwise it
+reads again. So a stamp is never made of a frame from one buffer and a reading from another, and
+a producer never waits on a lock: it reads again only while the audio side publishes. Where the
+producer interrupts the audio side on one core, it reads once. The three release stores and the
+three acquire loads are held by the argument below and by no test that has been seen to fail for
+them. What the battery shows is the reading again: readings stamped from another thread while
+buffers are published in a tight loop are each their reading's frame, natively and under the
+thread sanitizer's leg, in a run that counts the stamps made while the audio side ran beside them
+and, with two processors or more, fails unless they are a hundredth of the stamps it sets out to
+make. On the Cortex-M legs an image in which the audio side is an interrupt and the reader the
+main loop (``tests/bare_metal/frame_clock_interrupt.cpp``) checks every stamp the same way, counts
+the turns of its loop in which the interrupt fell between two adjacent instructions, and fails
+unless 16 did.
 <<<
 RATIONALE: >>>
 It is a seqlock of two slots, ordered by release and acquire on the words themselves and no
-fence. The audio side rewrites a slot two buffers after it was published, and begins to only
-after it has published the buffer in between; a producer that read a word of that rewrite, a
-release store read by an acquire load, has seen the count move, and its second read sees it.
+fence. The audio side writes a buffer's slot again only two buffers later, after it has stored
+the count of the buffer in between. Three stores must each be seen by a load. The first pair is
+the count's: the producer's acquire load of a count reads the release store that published it, so
+that buffer's two stores into its slot, made before it, happen before the producer loads the
+slot, and each word it loads is that buffer's or a later one's, never an older one's. The second
+and third pairs are the slot's two words': a word that is not that buffer's was written two
+buffers later or after, the producer's acquire load of it reads a release store, and the count of
+the buffer in between was stored before that store, so that count's store happens before the
+producer's second load of the count. The second load then needs no order of its own: a load of
+an atomic word takes its value from the last store that happens before it or from a later one,
+whatever the load's order, so it reads a later count than the first and the slot is not used, and
+nothing is read after it that it would have to carry. So each of the six orders is needed and a
+seventh is not. A later count is the first again only after the 2^32 - 2 buffers that bring it
+round, 66 days of buffers of 64 frames at 48 kHz, which no producer's two loads span. On x86-64,
+where it was tried, no test fails for the six orders made relaxed, natively or under the thread
+sanitizer: every word the two sides share is read and written by an atomic operation, so the
+sanitizer has no plain access to report, and there an ordered load or store is the instruction a
+relaxed one is, which GCC 13 emits in the same order either way, so no run of its code can
+differ. On arm64 the ordered forms are other instructions (``ldar`` or ``ldapr``, and ``stlr``),
+and the battery has not been run there with them relaxed. The queue differs, its ring being plain
+memory.
 <<<
 
 [REQUIREMENT]
 UID: CAT-FRAME-CLOCK-005
 TITLE: The stamp
 KIND: Promise
-WHEN: A producer calls ``stamp(ticks)`` with a reading within 2^31 ticks after the latest buffer's start.
+WHEN: >>>
+A producer calls ``stamp(ticks)`` with a reading less than 2^31 ticks after the latest buffer's
+start: ``since``, the ticks from that start modulo 2^32, is below 2^31.
+<<<
 THEN: >>>
 It returns that buffer's first frame plus floor(since d / n), ``since`` the ticks from the
 buffer's start, modulo 2^32: the frame the reading falls in. The conversion is exact for every
@@ -101,7 +136,8 @@ TITLE: A reading behind the latest buffer
 KIND: Promise
 WHEN: >>>
 A producer stamps a reading taken before the latest buffer began, which the audio side published
-between the reading and the stamp: ``since`` is 2^31 or more.
+between the reading and the stamp: ``since`` is 2^31 or more, a reading exactly 2^31 ticks from
+the start among them.
 <<<
 THEN: >>>
 It returns that buffer's first frame less ceil(behind d / n), ``behind`` the ticks the reading
@@ -109,8 +145,10 @@ lies before the buffer's start, modulo 2^32: the frame of the buffer before that
 in. ``frames_until`` gives the ceiling alone.
 <<<
 RATIONALE: >>>
-Taken as ahead, such a reading would wrap to nearly 2^32 ticks, and its packet would be due some
-hours later.
+Taken as ahead, such a reading would wrap to nearly 2^32 ticks, and its packet would be due that
+much later: 8.9 s for a counter of 480 MHz, 172 s for one of 25 MHz and 71.6 minutes for a timer
+of 1 MHz, and for a counter of 32.768 kHz at 48 kHz, whose frames wrap with its ticks, 11.6
+hours.
 <<<
 
 [REQUIREMENT]
@@ -135,10 +173,22 @@ began, 46 frames at 48 kHz) and when its interrupt runs; the audio side's readin
 its call begins, so a call that begins late by d ticks moves every stamp of that buffer d ticks
 early relative to the frames, and a stamp can fall below the one before it; and the ratio is the
 two clocks' nominal rates, so where they differ by a part in 10^4 a stamp moves by 0.0064 frames
-over a buffer of 64.
+over a buffer of 64. A stall is the other half of a late call: while the audio side makes no
+call, the buffer before the stall stays the latest, and a reading taken under it is stamped
+ahead of the frames the audio side has counted by as far into the stall as it was taken, up to
+the stall's length. Each such stamp is due that long, and the latency, after the audio resumes,
+and a stamp taken less than that long after the resume is below it. ``end(missed)`` with the
+frames the stall missed, before the next ``begin``, is the remedy: the next buffer's first frame
+then follows them, a stamp taken in the stall is the frame its reading fell in, and one whose
+latency has passed is late, applied as the audio resumes. With a timer of 1 MHz at 48 kHz and a
+stall of 48,000 frames, a reading taken 24,000 frames into it is stamped 24,000 frames after the
+resume's first frame, and a reading 480 frames after the resume 23,520 frames below it; with the
+48,000 frames counted the first is stamped 24,000 frames before the resume's first frame and the
+second 24,480 after the first.
 <<<
 RATIONALE: >>>
 Each is outside the clock: the wire's and the receiver's, the host's scheduling and the two
 crystals'. Only the time since the latest buffer's start is converted, so the ratio's error does
-not grow beyond a buffer.
+not grow beyond a buffer. The clock counts the frames it is told of and reads no counter itself,
+so only its caller knows that frames were missed, and how many.
 <<<

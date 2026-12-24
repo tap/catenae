@@ -76,27 +76,63 @@ does not.
   (<backings>)`. A `BK` row's `_init` and `_backing_sizes` are a `B` row's and its `_process` a
   `K` row's, each control checked as a `K` row checks it (@reqref{CAT-CAPI-010}), and
   `catenae_c_manifest()` describes it as `backed_controlled <name> <in> <values> <out> <values>
-  (<backings>) (<controls>)`. A `Q` row's state holds the frame clock, the queue, the parser's
-  and the translation's states and a count of packets applied late beside the chain's, so its
-  `_init` takes the clock's spec after the state (ticks' numerator and denominator, latency in
-  frames) and returns `from_spec()`'s status for one it refuses. `_feed` takes MIDI 1.0's bytes
-  and `_push` a packet of four words, each stamped at the counter's reading given, and
-  `_process` is `play`: after `written` the counter's reading, a `catenae_c_handler` and its
-  user pointer, then each control as a `K` row's. The handler is called with each due packet's
-  words at its frame within the call, and may set a parameter through the section's setters
-  and write a control's values from its frame on; a null handler is `CATENAE_C_NULL` and a call
-  longer than the clock's latency `CATENAE_C_CALL_ABOVE_LATENCY` (@reqref{CAT-CAPI-011}).
-  `_dropped` and `_late` read the two counts, and `catenae_c_manifest()` describes the row as
-  `played <name> <in> <values> <out> <values> <queue capacity> (<controls>)`. **`_push`** and
-  **`_pull`** take at most the junction's largest, one thread each (D19,
-  @reqref{CAT-CAPI-008}).
+  (<backings>) (<controls>)`. **`_push`** and **`_pull`** take at most the junction's largest,
+  one thread each (D19, @reqref{CAT-CAPI-008}).
+- **A `Q` row** is a chain played from a MIDI queue (@reqref{CAT-CAPI-011}), which
+  `catenae_c_manifest()` describes as
+  `played <name> <in> <values> <out> <values> <queue capacity> (<controls>)`. Its state holds
+  the frame clock, the queue, the parser's and the translation's states and a count of packets
+  applied late beside the chain's.
+  - `_init` takes the clock's spec after the state (ticks' numerator and denominator, latency
+    in frames). A spec `from_spec()` refuses is that status, returned before anything is reset:
+    the row is as it was. Otherwise the row is reset whole: the chain's state, the queue
+    emptied, the parser and the translation at rest, both counts 0, and the clock made from the
+    spec, no buffer yet published. A row is given its `_init`, and `CATENAE_C_OK` by it, before
+    any other of its calls: nothing is promised of a row that was not, and no status names the
+    mistake.
+  - `_feed` takes MIDI 1.0's bytes, parsed as the first group's, and `_push` a packet of four
+    words; each packet is translated where it is MIDI 1.0's channel voice (type 2), stamped at
+    the counter's reading given and pushed. The row holds one translation, whose state is one
+    group's (AOU-025), so the MIDI 1.0 packets given to `_push` are of one group, the group
+    `_feed` parses as: a controller of another group would complete an RPN the first selected.
+    `_push` returns `CATENAE_C_OK` whether or not it queued a packet: the translation holds a
+    bank select and the parts of an RPN or NRPN until the message they belong to is whole, and
+    a packet of type 2 that is no channel voice message returns 0 and is queued nowhere. Null
+    bytes with a count and null words are `CATENAE_C_NULL`.
+  - `_process` is `play`: after `written` the counter's reading, a `catenae_c_handler` and its
+    user pointer, then each control as a `K` row's. The handler is called with each due
+    packet's words at its frame within the call, and may set a parameter through the section's
+    setters and write a control's values from its frame on: the call reads each control as the
+    chain reaches it, not as it enters. The words are the packet's place in the queue, which is
+    the producer's again once the handler returns: they stand until then, and a handler that
+    keeps a packet copies its four words. The checks are a `K` row's in a `K` row's order, a
+    null handler `CATENAE_C_NULL` with the null buffers, and last a call longer than the
+    clock's latency, `CATENAE_C_CALL_ABOVE_LATENCY`; a call that is refused publishes no buffer
+    and takes no packet.
+  - `_dropped` reads the packets the queue had no room for since `_init`, and `_late` those
+    applied after their frame had passed; a null count is `CATENAE_C_NULL`. `_late` moves when
+    `_process` returns, so read inside the handler it does not yet count the packets the call
+    in progress applies late.
+  - The threads are the header's. `_init` runs while no other call of the row does.
+    `_process`, `_outputs_for` and `_late` are the audio thread's, and so are the section's
+    setters, between two calls of `_process` or inside the handler; `_late` is a plain count
+    that `_process` writes. One thread is the producer of `_feed` and `_push`. `_dropped` is
+    safe from either thread.
 - **An `E` row's `_<event>`** takes the configuration and the state, checked as `_init`'s are,
   and calls the entry's event on the state, as its stage's event is called between calls: it
   acts from the next frame the stage runs, and the entry's output after it is the C++ chain's
   after the same event, bit for bit (@reqref{CAT-CAPI-012}). Which stage it reaches is the
   definitions file's; `catenae_c_manifest()` describes the row as `event <name> <event>`.
-- **A wrong call is a status, never the handler**, since a notebook kernel must survive it
-  (@reqref{CAT-CAPI-005}); the statuses are these (@reqref{CAT-CAPI-001}).
+- **A wrong size or pointer is a status, and at the boundary level never the handler**, since
+  a notebook kernel must survive it (@reqref{CAT-CAPI-005}). A library built at the audit level
+  makes its own audit checks behind the statuses, for every kind of row, and a call that fails
+  one reaches the check handler. Among them: a control or a key that lies over the call's
+  output; a backing that lies over the call's buffers or, at `_init`, over the row's state; a
+  state that was never initialised; a configuration whose backing's size changed since `_init`;
+  and a call of a row that holds a recursive stage on a thread whose flush-to-zero is not the
+  build's (`catenae_c_set_flush_to_zero`). No status names these: a C caller keeps its buffers
+  and its backings apart, its state initialised and each thread's flush-to-zero as the build
+  states it. The statuses are these (@reqref{CAT-CAPI-001}).
 
 | Status | Value | Meaning |
 |---|--:|---|
@@ -138,11 +174,14 @@ event's.
 
 Each guide page whose numbers are measured has a notebook beside it, `notebooks/<page>.ipynb`,
 committed executed. It loads the shared target through `notebooks/catenae_py.py`, which reads
-`catenae_c_manifest()` and gives each entry a `process`, `make`, `design`, `set` and `read`,
-with numpy buffers aligned as the layouts ask. A cell that reproduces a page's number asserts
-it. `scripts/notebooks.py check` runs every notebook again against the built library and fails
-on an assertion or on any text that differs from what is committed. A figure is compared by a
-digest of the arrays it draws, kept in its output's metadata, and a figure the guide places by
-its SVG, `guide/src/figures/<notebook>/<name>.svg`, byte for byte. The figures are drawn in
-Inter, whose text's extents set their layout, and the check refuses to run without it. CI runs it
-on Linux with the Python packages `notebooks/requirements.txt` pins and Ubuntu's `fonts-inter`.
+`catenae_c_manifest()` and gives each entry a `process`, `make`, `design`, `set` and `read`, with
+numpy buffers aligned as the layouts ask. A `Q` row is bound by `lib.play` alone, and `lib.chain`
+refuses one and names `lib.play`; each call names its counter's reading, a spec or a reading that is
+not a 32-bit unsigned word is refused before the C call, and what a Python handler raises is kept,
+the first of a call, and raised when the C call has returned. A cell that reproduces a page's number
+asserts it. `scripts/notebooks.py check` runs every notebook again against the built library and
+fails on an assertion or on any text that differs from what is committed. A figure is compared by a
+digest of the arrays it draws, kept in its output's metadata, and a figure the guide places by its
+SVG, `guide/src/figures/<notebook>/<name>.svg`, byte for byte. The figures are drawn in Inter, whose
+text's extents set their layout, and the check refuses to run without it. CI runs it on Linux with
+the Python packages `notebooks/requirements.txt` pins and Ubuntu's `fonts-inter`.

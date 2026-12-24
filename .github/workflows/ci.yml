@@ -764,6 +764,14 @@ jobs:
       - name: Execute every notebook again and compare
         run: '"$RUNNER_TEMP/notebooks/bin/python" scripts/notebooks.py check'
 
+      # The bridge's own test (tests/capi/bridge.py), where it plays a chain from a MIDI queue:
+      # what it refuses before the C call, a packet's words and frame as the handler is handed
+      # them, a handler that raises. CTest registers it only where the Python that configures a
+      # build imports numpy, which no leg installs there, so it runs here, in the notebooks'
+      # environment over the library they load; it exits 1 unless every check held.
+      - name: The bridge plays a chain from a MIDI queue
+        run: '"$RUNNER_TEMP/notebooks/bin/python" tests/capi/bridge.py . build/capi/libcatenae_c.so'
+
       # The reference independent of both libraries C7 checks the converters against (PLAN.md
       # section 10): scipy's output, written again in the same environment and compared with what
       # is committed.

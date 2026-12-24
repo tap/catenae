@@ -505,3 +505,49 @@ THEN: >>>
 In every build the chain fails ``check::argument_out_of_range`` before the addition
 can wrap or the count can reach the 32-bit flush cursor.
 <<<
+
+[REQUIREMENT]
+UID: CAT-CHAIN-033
+TITLE: The entry's checks alone
+KIND: Promise
+WHEN: ``check_call(state, in, out, controls...)`` is called with what ``process`` over views takes.
+THEN: >>>
+It makes every check ``process`` makes of the same arguments, in ``process``'s order, and runs no
+stage: the state, the input and the output are as they were. In every build: an input of whole
+frames (``check::input_not_whole_frames``), each control's length (``check::control_length``) and
+the key's (``check::key_length``), and the output's room for ``outputs_for`` of the input's frames
+(``check::output_too_small``). At the audit level: a state that was reset
+(``check::state_not_reset``), each backing of the size its stage's design asks
+(``check::backing_changed``), no backing over the input or the output, and no control or key over
+the output (``check::buffers_overlap``). A call of no frames is checked as any other. It refuses
+at compile time the controls ``process`` refuses, with the same message.
+<<<
+RATIONALE: >>>
+A caller that runs one call in parts, with its own work between them, has the whole call checked
+before any part runs: a check made in a part would leave the call half run. A control over the
+output can overlap it as a whole call and in no part.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CHAIN-034
+TITLE: A call already checked
+KIND: Promise
+WHEN: >>>
+``run_call(state, workspace, in, out, controls...)`` is called for a call ``check_call`` has
+passed, or for a part of one cut at a frame, each control and the key cut at the same frame.
+<<<
+THEN: >>>
+It does what ``process`` does of the same arguments after its checks of the caller's buffers: the
+same frames written, bit for bit, the same state after, a flush's progress cleared by new input,
+and each control and the key taken as ``process`` takes them, in any order. It makes none of the
+checks of every build, of whole frames, of a length or of the output's room, and trusts its caller
+for them; at the audit level it makes the checks of the state, of the backings and of a control or
+a key over the output, as ``process`` does. It refuses at compile time the controls ``process``
+refuses, with the same message.
+<<<
+RATIONALE: >>>
+The parts of a checked call are whole frames, and have room by the whole's check where the chain
+is frame-synchronous, whose count of frames written is its type's, or where nothing moved its state
+between them. A design set between two parts can ask another backing, which the audit level still
+catches in the part after it.
+<<<

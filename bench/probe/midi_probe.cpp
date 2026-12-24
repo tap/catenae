@@ -11,6 +11,10 @@
 // voice, an oscillator under a frequency control, a gain and the filter under a cutoff control,
 // and the two chains of gain, offset and octaves_to_frequency that make those controls; the
 // producer's is the compiled parser, translation and frame clock, integers alone.
+//
+// The stack measured for the callback is of a call in which no packet falls due: the probe's one
+// callback is the first buffer, and its Note On is due in the next, so the handler does not run in
+// the measured call. The static bound and the gate read the whole image, the handler with it.
 
 #include <array>
 #include <cstddef>

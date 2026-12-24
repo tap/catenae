@@ -49,7 +49,9 @@ typedef int catenae_c_status;
 #define CATENAE_C_CALL_ABOVE_LATENCY 13 /* a played call longer than its frame clock's latency */
 
 /* What a played chain's process calls at each packet due in the call: its user pointer, the
- * packet's four words, the first first, and the frame of the call it falls on. */
+ * packet's four words, the first first, and the frame of the call it falls on. The words are the
+ * packet's place in the row's queue, which is the producer's again once the handler returns: they
+ * stand until then, and a handler that keeps a packet copies its four words. */
 typedef void (*catenae_c_handler)(void* user, const uint32_t words[4], size_t frame);
 
 

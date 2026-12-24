@@ -1030,8 +1030,9 @@ a later tree its patch of the step does not apply, the step being the library's.
   fractions it measures 0.5000, 5.9456 and 0.8050 of the last bit in q15, q31 and Q4.27 with a
   Hermite read; an input
   found by search reaches 0.500105, 7.5126 and 0.9383 through the library's own `delay_line`,
-  past the 0.5001 and 6 that stage's requirement states (`out/model_floor_rest.txt`,
-  `out/compose_worst.txt`). The multitap pins the parity and states no floor of its own.
+  past the 0.5001 and 6 that stage's requirement then stated (`out/model_floor_rest.txt`,
+  `out/compose_worst.txt`); CAT-DELAY-LINE-027 now states bounds for any input (Q4.27's to 1.0),
+  0.5002, 8.5 and 1 at rest, over every fraction. The multitap pins the parity and states no floor of its own.
 - **A gliding tap against `double`** (H25). Over glides of 1 to 4,800 frames and jumps to 4,800
   the two points are within 9.61e-07 frames. Over glides of 1 to 48,000 frames a distance past
   2e-6 frames is at most 0.4201 of the jump times 2^-32, which is 0.21 frames at the multitap's

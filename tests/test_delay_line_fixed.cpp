@@ -466,14 +466,14 @@ namespace {
     }
 
 
-    /// The largest error in last bits of `Line` against the same delay in double, over `steps`,
-    /// in noise to `amplitude`, where the double read is inside the word.
+    /// The largest error in last bits of `Line` over `in` against the same delay in double, with
+    /// `steps`, where the double read is inside the word.
     template <typename Line>
-    double floor_of(const std::vector<step>& steps, double amplitude, std::uint32_t seed) {
+    double error_over(const std::vector<step>&                                      steps,
+                      const std::vector<storage_t<typename line_of<Line>::format>>& in) {
         using format             = typename line_of<Line>::format;
         constexpr std::size_t ch = Line::input_port::channels;
         using twin               = delay_line<double, ch, read_of<Line>>;
-        const auto          in   = words<format>(ch * 3000, seed, amplitude);
         std::vector<double> din(in.size());
         for (std::size_t i = 0; i < in.size(); ++i) {
             din[i] = static_cast<double>(in[i]) / whole<format>;
@@ -491,6 +491,13 @@ namespace {
         return most;
     }
 
+    /// The same over 3000 frames of noise to `amplitude`.
+    template <typename Line>
+    double floor_of(const std::vector<step>& steps, double amplitude, std::uint32_t seed) {
+        return error_over<Line>(
+            steps, words<typename line_of<Line>::format>(Line::input_port::channels * 3000, seed, amplitude));
+    }
+
     /// The steps with each fraction a Q0.32 word, so `double`'s design reads the same fraction.
     std::vector<step> in_words(std::vector<step> steps) {
         for (step& s : steps) {
@@ -499,29 +506,117 @@ namespace {
         return steps;
     }
 
-    /// The floor the card states, in last bits: q15's and Q4.27's their rounding, q31's its weights'.
+    /// The bound the card states at rest, in last bits: the one rounding's half, and the weights'
+    /// distances from Keys' values, 4 of Q1.30's last bits summed, times the input's peak.
     template <typename S>
-    constexpr double stated_floor = std::is_same<S, q15>::value   ? 0.5001
-                                    : std::is_same<S, q31>::value ? 6.0
-                                                                  : 1.0;
+    constexpr double stated_at_rest = std::is_same<S, q15>::value   ? 0.5002
+                                      : std::is_same<S, q31>::value ? 8.5
+                                                                    : 1.0;
+
+    /// The bound through a fade: a gain under k / L by less than 2^-32 besides, twice in three reads.
+    template <typename S>
+    constexpr double stated_in_a_fade = std::is_same<S, q15>::value   ? 0.5002
+                                        : std::is_same<S, q31>::value ? 11.0
+                                                                      : 1.2;
 
 
     // @relation(CAT-DELAY-LINE-027, scope=function)
     TYPED_TEST(delay_line_fixed, ItsFloorAgainstDoubleIsStated) {
-        using format = TypeParam;
-        double most  = 0.0;
-        // At rest over fractions, and through fades in two and three reads.
-        std::uint32_t seed = 20u;
+        using format         = TypeParam;
+        double        rest   = 0.0;
+        double        fading = 0.0;
+        std::uint32_t seed   = 20u;
         for (const double f : {0.013, 0.25, 0.37, 0.5, 0.71, 0.9, 0.9999}) {
             const auto steps = in_words({{0, 6, f, 0}});
-            most             = std::max(most, floor_of<delay_line<format, 1>>(steps, 0.89, ++seed));
-            most             = std::max(most, floor_of<delay_line<format, 2, delay_read::linear>>(steps, 0.89, ++seed));
+            rest             = std::max(rest, floor_of<delay_line<format, 1>>(steps, 0.89, ++seed));
+            rest             = std::max(rest, floor_of<delay_line<format, 2, delay_read::linear>>(steps, 0.89, ++seed));
         }
+        // Fades in two and three reads.
         const auto fades = in_words({{0, 6, 0.37, 1000}, {400, 20, 0.81, 1000}, {900, 3, 0.5, 700}, {2900, 3, 0.5, 0}});
-        most             = std::max(most, floor_of<delay_line<format, 2>>(fades, 0.89, ++seed));
-        most             = std::max(most, floor_of<delay_line<format, 1, delay_read::linear>>(fades, 0.89, ++seed));
-        EXPECT_LE(most, stated_floor<format>);
-        std::printf("[ measured ] the floor against double: %.3f of the last bit\n", most);
+        fading           = std::max(fading, floor_of<delay_line<format, 2>>(fades, 0.89, ++seed));
+        fading           = std::max(fading, floor_of<delay_line<format, 1, delay_read::linear>>(fades, 0.89, ++seed));
+        EXPECT_LE(rest, stated_at_rest<format>);
+        EXPECT_LE(fading, stated_in_a_fade<format>);
+        std::printf("[ measured ] the floor against double in noise: %.3f of the last bit at rest, %.3f in fades\n",
+                    rest, fading);
+    }
+
+
+    /// The four frames a Hermite read takes, oldest first, for its output at frame `at`.
+    template <typename S>
+    void place(std::vector<storage_t<S>>& in, std::size_t at, std::size_t frames,
+               const std::array<std::int32_t, 4>& x) {
+        for (std::size_t j = 0; j < 4u; ++j) {
+            in[(at - frames - 2u) + j] = static_cast<storage_t<S>>(x[j]);
+        }
+    }
+
+    /// The fraction, over 2^32, at which Hermite's four weights are furthest from Keys' values, 3.9963
+    /// of Q1.30's last bits summed: `docs/sketches/delay_line_fixed/every_fraction.cpp` tries all 2^32.
+    constexpr std::uint32_t furthest = 2092540u;
+
+    /// Four frames for a read there, signed as the weights differ from Keys' and rounded the same
+    /// way, found by search: q15's two outer ones differ so that its read stands at a half.
+    template <typename S>
+    constexpr std::array<std::int32_t, 4> worst = {134203730, 134216695, -134217722, 134217726};
+    template <>
+    constexpr std::array<std::int32_t, 4> worst<q15> = {-32193, -32768, 32761, -30874};
+    template <>
+    constexpr std::array<std::int32_t, 4> worst<q31> = {2147404534, 2147444657, -2147483647, 2147483617};
+
+
+    // @relation(CAT-DELAY-LINE-027, scope=function)
+    TYPED_TEST(delay_line_fixed, AnInputComesToTheBoundAtRest) {
+        using format     = TypeParam;
+        const auto error = [](const std::array<std::int32_t, 4>& x) {
+            std::vector<storage_t<format>> in(8, 0);
+            place<format>(in, 5u, 1u, x);
+            return error_over<delay_line<format, 1>>({{0, 1, std::ldexp(static_cast<double>(furthest), -32), 0}}, in);
+        };
+        const double reached = error(worst<format>);
+        EXPECT_LE(reached, stated_at_rest<format>);
+        EXPECT_GE(reached, (std::is_same<format, q15>::value ? 0.50012 : 0.999 * stated_at_rest<format>));
+        std::printf("[ measured ] an input at rest reads %.6f of the last bit from double\n", reached);
+        if constexpr (std::is_same<format, q4_27>::value) { // past 1.0 its words, and so its errors, are q31's
+            const double past = error(worst<q31>);
+            EXPECT_LE(past, stated_at_rest<q31>);
+            EXPECT_GE(past, 0.999 * stated_at_rest<q31>);
+        }
+    }
+
+
+    // @relation(CAT-DELAY-LINE-027, scope=function)
+    TYPED_TEST(delay_line_fixed, AFadesGainAddsToTheWeightsErrors) {
+        using format = TypeParam;
+        // 255 divides 2^32 - 1, so the gain at frame 254 of a fade of 255 is under 254 / 255 by
+        // 254 / 255 of 2^-32, and 641 divides 2^32 + 1, so the gain at a fade of 641's first frame is
+        // under 1 / 641 by 640 / 641 of it. Each leaves the output nearer the read faded from: here
+        // Hermite's overshoot at a half, 1.25, on the side to which the read at `furthest` is off.
+        const double            f        = std::ldexp(static_cast<double>(furthest), -32);
+        constexpr std::size_t   at       = 40u + 254u;
+        const std::vector<step> two      = {{0, 10, 0.5, 255}, {41, 2, f, 255}};
+        const std::vector<step> three    = {{0, 10, 0.5, 255}, {40, 2, f, 255}, {at, 20, 0.5, 641}};
+        const std::int32_t      sign     = worst<format>[0] < 0 ? -1 : 1;
+        double                  in_two   = 0.0;
+        double                  in_three = 0.0;
+        for (std::int32_t d = 0; d < 100; ++d) { // the reads faded from a little less each time: another rounding
+            const std::int32_t             y = sign * (std::abs(worst<format>[2]) - (d * 3));
+            std::vector<storage_t<format>> in(at + 1u, 0);
+            place<format>(in, at, 2u, worst<format>);
+            place<format>(in, at, 10u, {-y, y, y, -y});
+            place<format>(in, at, 20u, {y, -y, -y, y});
+            in_two   = std::max(in_two, error_over<delay_line<format, 1>>(two, in));
+            in_three = std::max(in_three, error_over<delay_line<format, 1>>(three, in));
+        }
+        EXPECT_LE(in_two, stated_in_a_fade<format>);
+        EXPECT_LE(in_three, stated_in_a_fade<format>);
+        if constexpr (!std::is_same<format, q15>::value) { // q15's gain adds under 2^-15 of its last bit
+            EXPECT_GE(in_two, 1.05 * stated_at_rest<format>);
+            EXPECT_GE(in_three, in_two);
+        }
+        std::printf(
+            "[ measured ] an input in a fade reads %.6f of the last bit from double in two reads, %.6f in three\n",
+            in_two, in_three);
     }
 
 

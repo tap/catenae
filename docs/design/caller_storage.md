@@ -571,8 +571,9 @@ truncated read is the fixed `delay` bit for bit. At rest, noise to -1 dBFS (1.0 
 | Q4.27 | Hermite | 0.807 LSB | -173.2 |
 
 A word's own rounding, 1/sqrt(12) of its last bit, is -101.1 dB in q15, -197.4 in q31 and -173.4
-in Q4.27, so q15 and Q4.27 reach it. q31's floor is its weights': each is within 2^-31 of Keys' value, up to a bit of a full-scale
-sample, and at -6 dBFS the error falls to 3.277 LSB and -191.8 dB. Hermite overshoots by up to 5/4
+in Q4.27, so q15 and Q4.27 reach it. q31's floor is its weights': Hermite's four are up to 3.9963 of
+Q1.30's last bits from Keys' values, summed (`docs/sketches/delay_line_fixed/every_fraction.cpp`, over all 2^32
+fractions), and at -6 dBFS the error falls to 3.277 LSB and -191.8 dB. Hermite overshoots by up to 5/4
 (section 4.6): in q15 and q31, 103 of the 262,144 frames at -1 dBFS pass the rail and are saturated
 there; Q4.27 has the headroom.
 `sample_traits`' Q1.14 for q15, as this section first said, gave 3.887 LSB and -92.4 dB with
@@ -601,7 +602,8 @@ The state's gain and its remainder replace `float`'s reciprocal, the design hold
 remainder of 2^32 by `fade_frames`, and q31 and Q4.27 are one kernel, their words the same. A fade
 longer than 2^32 - 1 frames is the spec's limit already. Its floors are pinned by the battery
 against `double` as Limits, and its bits by a model in the battery written again from the
-requirements.
+requirements. The tables above are of noise, whose signs seldom follow the weights'
+errors: the bounds for any input, at rest and in a fade, are CAT-DELAY-LINE-027's.
 
 ## 6. The harness, the C ABI and the pages
 

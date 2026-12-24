@@ -26,8 +26,7 @@ private:
 };
 ```
 
-Four echoes are four delays. A new tempo ramps each time in a straight line, and a pan
-ramps its two gains the same way.
+Four echoes are four delays, and every change a straight ramp.
 
 ## What it costs on the target
 
@@ -75,15 +74,15 @@ outside [0, 1), a time past the longest, and a Hermite tap at less than 1 frame.
 truncated or linear tap may read at 0 frames, since every frame is in the line before
 a tap reads it.
 
-The design holds the spec and two words for the glide, and it is held by value. That
-bounds the taps: at most 62 in `float` and 30 in `double`, where the design reaches
+The design holds the spec and the glide's words, and it is held by value. That
+bounds the taps: at most 62 in `float`, 30 in `double` and 61 in fixed point, by the design's limit of
 512 bytes.
 
 ```cpp
 {{#include ../../examples/multitap_pattern.h:pan}}
 ```
 
-Tap t goes to the left at g cos θ and to the right at g sin θ. Their squares sum to g², wherever the tap is placed: this is the equal-power path. The cosine and
+Tap t goes to the left at g cos θ and to the right at g sin θ. Their squares sum to g² wherever the tap is: the equal-power path. The cosine and
 sine are the host's, taken between calls.
 
 ```cpp
@@ -97,15 +96,15 @@ sine are the host's, taken between calls.
 ```
 
 The line is a backing, bound at the chain's reset as [the slapback's](slapback.md) was.
-A Hermite multitap writes a chunk of frames, 64 unless its type says otherwise, and
-then reads them tap by tap, so the line is 63 frames longer than a `delay_line`'s:
-two seconds, 63 frames and Hermite's 3 are 96,066 values.
+In `float` and `double` a Hermite multitap writes a chunk of frames, 64 unless its type
+says otherwise, and then reads them tap by tap; fixed point reads frame by frame.
+Either way the line is 63 frames longer than a `delay_line`'s: two seconds, 63 frames and Hermite's 3 are 96,066 values.
 
 The taps cost memory elsewhere. The joint between the multitap and `mix` is the
 chain's workspace, a chunk of every tap's channels, and `mix` holds three matrices in
 its state to ramp between. With eight taps of one channel and `mix<float, 8, 2>`, the
 workspace is 2,308 bytes, the mix's state 196 and its design 68. The multitap's own
-state for eight Hermite taps is 472 bytes. They grow with the taps.
+state for eight Hermite taps is 472 bytes.
 
 The joint costs time too. After those eight taps, the `mix` to two channels adds 35.1
 to 38.1 instructions a frame on a Cortex-M with `float` in hardware, where a sum inside
@@ -135,7 +134,7 @@ A new tempo is a new design, set between calls. A tap whose time in it is new gl
 there by [the feedback delay's glide](tape_echo.md): a critically damped step from
 where its read point is, at the speed it has. A tap whose time did not change is not
 touched. At 90 beats a minute the example's taps come to
-rest at 24,000, 32,000, 48,000 and 64,000 frames, at the same levels and places.
+rest at 24,000, 32,000, 48,000 and 64,000 frames.
 
 A gliding tap's pitch bends, each by its own jump. The notebook
 moves four taps from a spacing of 1,000 frames to 1,500 with a glide of 4,800, so tap
@@ -152,8 +151,7 @@ glide, and its playing speed is 1 less that:
 
 ![Over 10,000 frames after a change of time, a linear ramp of the time from 1,000 to 1,500 frames over 4,800 frames plays at 0.90 of the pitch throughout, stepping down at its start and back at its end; tap 0's glide over the same change falls smoothly to 0.75 near frame 720 and returns smoothly to 1; tap 3's glide, four times the jump, falls below 0, reading backward for a while, and returns to 1.](figures/multitap/glide.svg)
 
-Tap 0 makes the straight ramp's move. The ramp steps in and out of 0.8958. The glide has no step and a deeper bend, to 0.7456. Its fastest speed is 2.44
-times a linear ramp's over the same length.
+Tap 0 makes the straight ramp's move. The ramp steps in and out of 0.8958. The glide has no step and a deeper bend, to 0.7456.
 
 Tap 3 goes below 0. A tap that lengthens its time by more than the glide divided by
 2.44 moves its read point away faster than the line is written, and for a while reads
@@ -184,8 +182,8 @@ Cortex-M33, in instructions a frame for all eight taps:
 | Hermite | 218.8 | 1,155.8 |
 
 Hermite's taps given new times before every buffer cost 1,217.2. Each gliding tap makes new weights every frame, and a glide lasts longer
-than its name: a tap is within 1 % after `glide_frames`, and stays gliding, and costs
-as such, for 3.6 to 3.9 times that.
+than its name: a tap is within 1 % after `glide_frames`, and costs as gliding
+for 3.6 to 3.9 times that.
 
 On the Cortex-M4, `float` in software, the same frames cost 234.7 to
 13,773.1 instructions. On Hexagon they cost 18.3 to 428.6 packets. Making a design
@@ -205,8 +203,8 @@ does not want it keeps its glide at 2.44 times its longest lengthening move or m
 **A moving read folds.** A read moving at speed s folds what the line holds above
 0.5/s cycles a frame. No filter stands before the read.
 
-**A new glide length in the middle of a tap's own glide can pin the tap.** Its speed,
-right for the short glide, is carried into the long one, and the point can run past
+**A new glide length in the middle of a tap's own glide can pin the tap.** Its speed
+is carried into the long one, and the point can run past
 the line's end. The tap then reads at its least time, the input itself, until the
 point returns.
 
@@ -215,9 +213,12 @@ wanted is silenced in the mix, and still costs its read.
 
 **The latency is a nominal 0, and not exact.** Each tap is late by its own time.
 
-**Fixed point is a later part.** The stage is in `float` and `double`.
+**Fixed point glides near `double`.** In q15, q31 and Q4.27 a tap's fraction is a
+`std::uint32_t` counting 2^-32 frames, and a read is rounded once and saturates. From
+rest, a gliding tap's point stays within 2e-6 frames, plus 2^-33 of `glide_frames` and 2^-32
+of its jump, of `double`'s.
 
 The card is on the page of [`multitap.h`](api/multitap_8h.html), the mix's on
 [`mix.h`](api/mix_8h.html), and the words are in the [glossary](glossary.md).
 
-[Its notebook](https://github.com/tap/catenae/blob/main/notebooks/multitap.ipynb) measures this page's numbers again, on the shipping code.
+[Its notebook](https://github.com/tap/catenae/blob/main/notebooks/multitap.ipynb) measures this page's numbers on the shipping code.

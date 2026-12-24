@@ -767,7 +767,7 @@ and `capi/multitap.cpp` (`pattern` and `taps`, rows of the ninth kind, and `pan`
 `notebooks/freeze.ipynb` and `notebooks/multitap.ipynb`; the guide's pages A line of your own, after
 Writing a controlled stage, and Several reads of one line, after A tape-loop echo.
 Its fourth part, fixed point, follows a model (`docs/sketches/multitap_fixed/`, throwaway evidence,
-reviewed, its `README.md` the record) and the maintainer's reading of it on 2026-12-23 (H19 to H25,
+reviewed, which commit `5d14a8e` is the last to hold) and the maintainer's reading of it on 2026-12-23 (H19 to H25,
 `taps.md` 5.1). The model found the two orders of the loop the same bits, a tap at rest
 `delay_line`'s read and a gliding tap's point `feedback_delay`'s, and found the library's
 fixed-point glide step leaving int64 for designs the designers accept, in `feedback_delay` itself.
@@ -791,6 +791,19 @@ beside 035: past 035's glides and jumps a fixed glide rests on another frame tha
 2.8 % sooner at 480,000 frames over one frame and 53 % later at 48,000 frames over 6.7e-6 frames,
 four measured glides and no bound; and 035 says that a glide of its own range can end the frame
 after `double`'s.
+The fourth part is written too: `multitap` in q15, q31 and Q4.27 (`taps.md` 5.2), its fractions
+2^-32 frames, its designer and its glide in integers alone, at most 61 taps. Each tap keeps its own
+glide's word, and a new time takes its speed to the new word's scale before the word; every read is
+frame by frame there, Hermite's too, where `float` and `double` read Hermite tap by tap. Its battery
+is `tests/test_multitap_fixed.cpp` in `catenae_tests_multitap`, bit for bit against a model written
+again from the requirements, whose glide is the feedback delay's battery's
+(`tests/feedback_delay_fixed_support.h`); its requirements are CAT-MULTITAP-019 to 024, the last
+three limits: a gliding point within 2e-6 + G 2^-33 + J 2^-32 frames of `double`'s, G the glide's
+length and J its jump, a point more than 2^31 frames under its time, and the corner. Its ratchet rows
+are `multitap_*_q31`, `_q15` and `callmax_design_multitap_q31`, and its probe set `multitap_fixed`
+with `link_gate.MultitapFixedImageHasNoSoftwareDouble`, their baselines and ceilings Bench run
+51475970650's. In `float` the glide's two words are written to a tap a member at a time: copied as a struct
+they cost `multitap_truncated_f32` 8 % on the M4F and the M33.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design

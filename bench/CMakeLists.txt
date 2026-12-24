@@ -412,10 +412,14 @@ endforeach()
 
 # The multitap (CH): eight taps of mono float at rest and gliding in each read, and eight taking up
 # new times every buffer, its line a backing, whose length the reset checks, so each links the
-# handler; and what its designer's from_spec() costs (QEMU keys only).
+# handler; and what its designer's from_spec() costs (QEMU keys only); and in q31 the linear and
+# Hermite reads at rest and gliding, the new times and the designer, in q15 Hermite's two.
 foreach(_kind IN ITEMS multitap_truncated_f32:0 multitap_linear_f32:1 multitap_hermite_f32:2
                        multitap_glide_truncated_f32:3 multitap_glide_linear_f32:4 multitap_glide_hermite_f32:5
-                       multitap_retime_f32:6 callmax_design_multitap:7)
+                       multitap_retime_f32:6 callmax_design_multitap:7
+                       multitap_linear_q31:8 multitap_hermite_q31:9 multitap_glide_linear_q31:10
+                       multitap_glide_hermite_q31:11 multitap_retime_q31:12 multitap_hermite_q15:13
+                       multitap_glide_hermite_q15:14 callmax_design_multitap_q31:15)
     string(REPLACE ":" ";" _parts "${_kind}")
     list(GET _parts 0 _kname)
     list(GET _parts 1 _kid)
@@ -617,6 +621,10 @@ target_link_libraries(catenae_stack_feedback_delay_fixed PRIVATE catenae::trap_h
 catenae_add_probe(multitap probe/multitap_probe.cpp)
 target_link_libraries(catenae_probe_multitap PRIVATE catenae::trap_handler)
 target_link_libraries(catenae_stack_multitap PRIVATE catenae::trap_handler)
+# D72's in fixed point: the same in q31, its design made at run time in integers.
+catenae_add_probe(multitap_fixed probe/multitap_fixed_probe.cpp)
+target_link_libraries(catenae_probe_multitap_fixed PRIVATE catenae::trap_handler)
+target_link_libraries(catenae_stack_multitap_fixed PRIVATE catenae::trap_handler)
 foreach(_probe IN ITEMS rational iir bridge iir_thirdband svf_float_designer svf svf_control key midi)
     target_include_directories(catenae_probe_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
     target_include_directories(catenae_stack_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
@@ -749,6 +757,9 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
     add_test(NAME link_gate.MultitapImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_multitap>)
+    add_test(NAME link_gate.MultitapFixedImageHasNoSoftwareDouble
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
+                     $<TARGET_FILE:catenae_probe_multitap_fixed>)
     # CAT-OSCILLATOR-017: a float voice whose designs are constants links no software double; an
     # oscillator whose design is made at run time links what realises its frequency, where double
     # is software.

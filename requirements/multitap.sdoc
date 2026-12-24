@@ -17,10 +17,10 @@ delay's glide, its taps as channels; and what it leaves, measured.
 UID: CAT-MULTITAP-001
 TITLE: The designer
 KIND: Promise
-WHEN: ``multitap_design<S, Taps, Read>::from_spec()`` is given a ``multitap_spec<S, Taps>``, in ``float`` or ``double``.
+WHEN: ``multitap_design<S, Taps, Read>::from_spec()`` is given a ``multitap_spec<S, Taps>``.
 THEN: >>>
 It makes the design, or returns ``invalid_argument`` for a tap's fraction outside [0, 1) or not a
-number, and ``out_of_range`` for a ``glide_frames`` past 2^24, a ``longest_frames`` past 2^31 - 1
+number, in ``float`` and ``double``, whose fractions are of the stage's type, and ``out_of_range`` for a ``glide_frames`` past 2^24, a ``longest_frames`` past 2^31 - 1
 less ``delay_read_before<Read>``, or a tap's time below the read's least (1 frame for Hermite's, 0
 for the others) or past ``longest_frames``, a fraction at the longest among them. A truncated read's
 fraction is accepted and dropped. The stage's ``from_spec()`` returns the stage of that design or
@@ -40,10 +40,11 @@ TITLE: Its design, by value
 KIND: Promise
 WHEN: A ``multitap_design<S, Taps, Read>`` is formed, and the stage that holds it.
 THEN: >>>
-The design holds its spec, a truncated read's fractions dropped, and the glide's two words that
+The design holds its spec, a truncated read's fractions dropped, and the glide's words that
 ``feedback_delay``'s designer makes for its ``glide_frames``, and nothing else: 512 bytes at 62
-taps in ``float`` and 504 at 30 in ``double``. The stage holds the design by value and is trivially
-copyable; one of more taps than that does not compile, by the multitap's own message.
+taps in ``float``, 504 at 30 in ``double`` and 508 at 61 in fixed point. The stage holds the design
+by value and is trivially copyable; one of more taps than that does not compile, by the multitap's
+own message.
 <<<
 RATIONALE: >>>
 A configuration is at most 512 bytes. A tap's weights are made into its state where a design is
@@ -57,8 +58,8 @@ KIND: Promise
 WHEN: A ``multitap<S, Ch, Taps, Read, Chunk>`` is formed and run.
 THEN: >>>
 It takes ``port<S, Ch>`` and writes ``port<S, Taps x Ch>``, 1:1 and not in place: channel
-``t Ch + c`` of a frame out is tap t's read of channel c. It is in ``float`` and ``double``; a
-stage of no tap, of a chunk outside 1 to 65,536 frames or of another format does not compile.
+``t Ch + c`` of a frame out is tap t's read of channel c. It is in ``float``, ``double``, q15,
+q31 and Q4.27; a stage of no tap, of a chunk outside 1 to 65,536 frames or of another format does not compile.
 <<<
 RATIONALE: >>>
 With the taps as channels a tap's gain and pan are a ``mix`` after it, and the frame is tap by tap so
@@ -139,7 +140,7 @@ design that gives it a new time, so moving one tap never bends another's pitch.
 UID: CAT-MULTITAP-008
 TITLE: A gliding tap
 KIND: Promise
-WHEN: A tap glides, in ``float`` or ``double``.
+WHEN: A tap glides, its numbers in ``float`` and ``double`` (CAT-MULTITAP-021 has fixed point's).
 THEN: >>>
 Its read point, a signed Q32.32 word, steps by ``feedback_delay``'s glide, and is that stage's after
 every call; its output is that stage's at no feedback and all repeats wherever the point is at or
@@ -159,7 +160,7 @@ The glide is not written again: its step, its point and the designer of its word
 UID: CAT-MULTITAP-009
 TITLE: Its two orders
 KIND: Promise
-WHEN: Its read is truncated or linear, which it reads frame by frame, or Hermite, which it reads tap by tap a chunk at a time.
+WHEN: Its read is truncated or linear, or its format a fixed-point one, which it reads frame by frame, or Hermite in ``float`` or ``double``, which it reads tap by tap a chunk at a time.
 THEN: >>>
 The orders write the same values, a NaN's bits aside: eight stereo taps, three of them gliding twice,
 over 40,000 frames, give the same bits at a chunk of 64, 7 and 1, and each read is the read at the
@@ -168,7 +169,8 @@ contract, and ``backing_size()`` does not depend on it.
 <<<
 RATIONALE: >>>
 A tap's read takes only frames already in the line, and its step only its own state, so reading one
-tap's frames before the next tap's changes no value; tap by tap is cheaper for Hermite's read.
+tap's frames before the next tap's changes no value; tap by tap is the cheaper for Hermite's read
+where ``float`` is hardware, and frame by frame in fixed point on every Cortex-M.
 <<<
 
 [REQUIREMENT]
@@ -281,4 +283,103 @@ WHEN: One frame of input is not a number, a tap at 4,800 frames and another glid
 THEN: >>>
 It reaches the tap at 4,800 frames on the frame its read's last weight takes it, one frame early
 where that weight is 0, and leaves every tap within the tail; no reset is needed.
+<<<
+
+[REQUIREMENT]
+UID: CAT-MULTITAP-019
+TITLE: Its spec and its design in fixed point
+KIND: Promise
+WHEN: A ``multitap_spec<S, Taps>`` in q15, q31 or Q4.27 is given to ``from_spec()``.
+THEN: >>>
+A tap's ``fraction`` is a ``std::uint32_t`` counting 2^-32 frames, none of its values refused but at
+the longest time, and the rest is refused as CAT-MULTITAP-001 says, the longest time 2^31 - 1 less
+``delay_read_before<Read>`` as in ``float`` and not ``feedback_delay``'s 8,388,607: a tap at
+20,000,000 frames is heard there. The design is the spec and the 12 bytes of the fixed-point glide's
+words, made in integers alone: at most 61 taps, one of 62 refused by the multitap's own message.
+<<<
+RATIONALE: >>>
+``feedback_delay``'s longest time in fixed point is its Q23.8 control's, and the multitap takes none.
+A design in integers is the same bits on every target and links no ``float``.
+<<<
+
+[REQUIREMENT]
+UID: CAT-MULTITAP-020
+TITLE: A tap's frame in fixed point
+KIND: Promise
+WHEN: A tap in q15, q31 or Q4.27 is read, at rest or gliding.
+THEN: >>>
+Its weights are the delay line's in Q1.30 at the time or the point it reads (CAT-DELAY-LINE-024),
+summing to 1 exactly, its products summed exactly in 64 bits, and the output rounded once, half up,
+and saturated to the word, so a constant passes a tap unchanged at rest and while it glides.
+<<<
+RATIONALE: >>>
+With the taps as channels nothing is summed inside the stage but one read's products; ``mix`` sums
+the taps by its own rules.
+<<<
+
+[REQUIREMENT]
+UID: CAT-MULTITAP-021
+TITLE: A gliding tap in fixed point
+KIND: Promise
+WHEN: A tap in q15, q31 or Q4.27 glides, alone or while other taps are given new times.
+THEN: >>>
+Its point steps as CAT-FEEDBACK-DELAY-027 and 036 say, and is ``feedback_delay``'s after every
+call. Each tap keeps the word and the sigma of the design that gave it its time; given a new time it
+takes the new design's, its speed taken to their scale, rounded toward zero to a lower sigma and held
+to 2^61 to a higher; a ``glide_frames`` of 0 sets its point on its time and its speed to 0. Values
+and points are the same bits as a model's written from the requirements, over the whole input and no
+ring, in each read and format, eight stereo taps retimed in the middle of their glides.
+<<<
+RATIONALE: >>>
+A speed's scale is its glide's, so a design that gives another tap a new time moves no scale but
+that tap's.
+<<<
+
+[REQUIREMENT]
+UID: CAT-MULTITAP-022
+TITLE: A gliding tap in fixed point against double
+KIND: Limit
+WHEN: A tap glides from rest over J frames at a ``glide_frames`` of G, in fixed point and in ``double``.
+THEN: >>>
+Its point is within 2e-6 + G 2^-33 + J 2^-32 frames of ``double``'s on every frame, over glides of 1
+to 2^20 frames and jumps of 1/16 of a frame to the longest, 2^31 - 3: 0.62 of that at the worst, at
+9 frames over the longest jump, where the two are 0.3088 frames apart. Beside the ``double`` read at
+the tap's own point its output, over noise to 0.89 of the format's one and held to its word, is exact
+with a truncated read and within 0.5003, 8 and 1 of the last bit in q15, q31 and Q4.27 with the
+others, 0.500, 3.681 and 0.648 measured.
+<<<
+RATIONALE: >>>
+The glide's word is a mantissa of 32 bits, so the distance grows with the jump, and each step rounds,
+so it grows with the glide. The output's floor is the weights', as a tap's at rest is
+(CAT-DELAY-LINE-027).
+<<<
+
+[REQUIREMENT]
+UID: CAT-MULTITAP-023
+TITLE: A point far under its time
+KIND: Limit
+WHEN: A fixed-point tap's point is more than 2^31 frames under its time.
+THEN: >>>
+It is pulled as from 2^31 frames under, and comes later than ``double``'s: from the word's least to
+the longest time it is within 1 % of its jump on frame 76, 5,566 and 55,636 at glides of 64, 4,800
+and 48,000, ``double``'s on 65, 4,801 and 48,001. From 0 frames the two come on one frame.
+<<<
+RATIONALE: >>>
+The error is held to 64 bits (CAT-FEEDBACK-DELAY-036), and only a point under 0 frames, which the
+corner of CAT-MULTITAP-016 gives, can be so far from a time.
+<<<
+
+[REQUIREMENT]
+UID: CAT-MULTITAP-024
+TITLE: The corner in fixed point
+KIND: Limit
+WHEN: A fixed-point tap in the middle of a glide is given a new time with a longer ``glide_frames``.
+THEN: >>>
+It rests sooner than ``double``'s. From 9,000 to 3,000 frames
+and then to 3,001, at 480 then 4,800, 72 frames in, it rests 19,343 frames after the change
+(``double``'s 19,348); at 4,800 then 480,000, 723 frames in, 1,893,809 (1,919,051), its point down to
+-74,969.2 frames as ``double``'s. From 100 to 48,100 and then to 48,000, at 1 then 1,048,576, a frame
+in, 5,468,697 (5,746,115), 4.83 % sooner, by more than a glide from rest does: its speed is held to
+2^61 where the design is taken up, so its point turns at 476,046,615 frames where ``double``'s runs
+to 2^31.
 <<<

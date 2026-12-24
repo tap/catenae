@@ -126,7 +126,7 @@ point and moves it: a critically damped step toward the new time, started from w
 the point is and at the speed it has. While the point moves the line is played past it
 faster or slower than it was recorded, and the pitch bends.
 
-How far is a number. For a jump of J frames over a glide of G, the read point is within
+For a jump of J frames over a glide of G, the read point is within
 1 % of its new time on frame G + 1, and its largest change in a frame is 2.4421 J / G.
 The playing speed is 1 less that change, so shortening the time plays the line at up
 to 1 + 2.4421 J / G times its speed.
@@ -134,7 +134,7 @@ to 1 + 2.4421 J / G times its speed.
 ![Above, the time read rises or falls smoothly from 4800 frames to its new value, halving within about 4800 frames and doubling within 4800 or, more slowly, 11,800. Below, the playing speed: halving rises to about 2.2 and returns to 1; doubling over 4800 frames falls to about -1.4, reading backward, and over 11,800 frames dips to just above 0.](figures/tape_echo/glide.svg)
 
 Halving 4800 frames over a glide of 4800 plays the line at up to 2.22 times its speed,
-a little over an octave up. Doubling it over the same glide takes the speed to -1.44:
+over an octave up. Doubling it over the same glide takes the speed to -1.44:
 the read point moves away faster than the line is written, and for a while the echo
 plays backward. A lengthening glide of at least 2.443 times its jump never does.
 Doubling over 11,800 frames keeps the speed above 0, at 0.0066 at its least.
@@ -197,7 +197,7 @@ Measured on the stage, the comb is the formula's to 1e-4 dB above 100 Hz.
 
 ### What was given up
 
-**A long turn over a short glide reads backward.** The stage allows it. A host that
+**A long turn over a short glide reads backward.** A host that
 does not want it keeps its glide at 2.443 times the longest lengthening turn.
 
 **A fast read folds.** A band-limited read is not designed.
@@ -215,10 +215,12 @@ feedback.
 **A controlled time has no glide.** What the control asks for is read that frame, so a
 control that jumps clicks.
 
-**Fixed point is a later part.** The stage is in `float` and `double`.
+**Fixed point** counts a spec's fraction in 2^-32 frames and its feedback and mix in
+Q1.30, holds its longest time to 8,388,607 frames, and rounds repeats toward zero,
+so a line rests.
 
 The card is on the page of [`feedback_delay.h`](api/feedback__delay_8h.html), the
 default loop's on [`dc_blocker.h`](api/dc__blocker_8h.html), and the words are in the
 [glossary](glossary.md).
 
-[Its notebook](https://github.com/tap/catenae/blob/main/notebooks/tape_echo.ipynb) measures this page's numbers again, on the shipping code.
+[Its notebook](https://github.com/tap/catenae/blob/main/notebooks/tape_echo.ipynb) measures this page's numbers on the shipping code.

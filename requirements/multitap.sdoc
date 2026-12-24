@@ -40,10 +40,11 @@ TITLE: Its design, by value
 KIND: Promise
 WHEN: A ``multitap_design<S, Taps, Read>`` is formed, and the stage that holds it.
 THEN: >>>
-The design holds its spec, a truncated read's fractions dropped, and the glide's two words that
+The design holds its spec, a truncated read's fractions dropped, and the glide's words that
 ``feedback_delay``'s designer makes for its ``glide_frames``, and nothing else: 512 bytes at 62
-taps in ``float``, 504 at 30 in ``double`` and 508 at 61 in fixed point. The stage holds the design by value and is trivially
-copyable; one of more taps than that does not compile, by the multitap's own message.
+taps in ``float``, 504 at 30 in ``double`` and 508 at 61 in fixed point. The stage holds the design
+by value and is trivially copyable; one of more taps than that does not compile, by the multitap's
+own message.
 <<<
 RATIONALE: >>>
 A configuration is at most 512 bytes. A tap's weights are made into its state where a design is
@@ -294,8 +295,7 @@ A tap's ``fraction`` is a ``std::uint32_t`` counting 2^-32 frames, none of its v
 the longest time, and the rest is refused as CAT-MULTITAP-001 says, the longest time 2^31 - 1 less
 ``delay_read_before<Read>`` as in ``float`` and not ``feedback_delay``'s 8,388,607: a tap at
 20,000,000 frames is heard there. The design is the spec and the 12 bytes of the fixed-point glide's
-words, made in integers alone, in a constant expression or at run time: at most 61 taps, one of 62
-refused by the multitap's own message.
+words, made in integers alone: at most 61 taps, one of 62 refused by the multitap's own message.
 <<<
 RATIONALE: >>>
 ``feedback_delay``'s longest time in fixed point is its Q23.8 control's, and the multitap takes none.
@@ -375,10 +375,11 @@ TITLE: The corner in fixed point
 KIND: Limit
 WHEN: A fixed-point tap in the middle of a glide is given a new time with a longer ``glide_frames``.
 THEN: >>>
-It rests sooner than ``double``'s, by more than a glide from rest does. From 9,000 to 3,000 frames
+It rests sooner than ``double``'s. From 9,000 to 3,000 frames
 and then to 3,001, at 480 then 4,800, 72 frames in, it rests 19,343 frames after the change
 (``double``'s 19,348); at 4,800 then 480,000, 723 frames in, 1,893,809 (1,919,051), its point down to
 -74,969.2 frames as ``double``'s. From 100 to 48,100 and then to 48,000, at 1 then 1,048,576, a frame
-in, 5,468,697 (5,746,115): its speed is held to 2^61 where the design is taken up, so its point turns
-at 476,046,615 frames where ``double``'s runs to 2^31.
+in, 5,468,697 (5,746,115), 4.83 % sooner, by more than a glide from rest does: its speed is held to
+2^61 where the design is taken up, so its point turns at 476,046,615 frames where ``double``'s runs
+to 2^31.
 <<<

@@ -1096,9 +1096,10 @@ requirements, over the whole input and no ring, whose glide is the feedback dela
   numbers; a design whose longest is not the one bound; the point's word under the sanitizer;
   the tail, a value not finite, the held read; its limits measured. Its requirements are
   `requirements/multitap.sdoc`.
-- Compile-fail cases, the multitap's own alone: a design past 512 bytes, which expects the
-  multitap's message; `Taps` of 0; a `Chunk` of 0; a format the stage has not. The holders that
-  refuse a backing are a fixture's cases already and are not repeated (note 44).
+- Compile-fail cases, the multitap's own alone: a design past 512 bytes, in `float`, `double` and
+  q31, each of which expects the multitap's message; `Taps` of 0; a `Chunk` of 0; a format the
+  stage has not. The holders that refuse a backing are a fixture's cases already and are not
+  repeated (note 44).
 - The line's example's battery (section 6.3) goes in `catenae_tests_delay_line` and not in the
   main image, which has passed the M55's 2 MB of code once.
 

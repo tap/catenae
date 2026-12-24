@@ -239,16 +239,17 @@ namespace {
         }
     }
 
-    /// Three taps over full-range words in calls of 0 to 150 frames, a new design before about one call
+    /// Eight taps over full-range words in calls of 0 to 150 frames, a new design before about one call
     /// in three, each tap's time kept or moved, on glides of 0 to 60,000 frames; the values and the tap
     /// states that differ from the model's.
     template <typename S, std::size_t Ch, delay_read Read, std::size_t Chunk>
     void against_the_model(std::uint32_t seed, std::size_t frames, std::size_t& values, std::size_t& states) {
-        constexpr std::size_t   taps    = 3;
+        constexpr std::size_t   taps    = 8;
         constexpr std::uint32_t longest = 700;
         using stage_type                = multitap<S, Ch, taps, Read, Chunk>;
         draw                          d{seed};
-        std::array<tap_time<S>, taps> times{{{5, k_f}, {300, 0u}, {longest, 0u}}};
+        std::array<tap_time<S>, taps> times{
+            {{5, k_f}, {300, 0u}, {longest, 0u}, {17, 9u}, {400, k_f}, {64, 0u}, {1, 0u}, {650, k_f}}};
         runner<stage_type>            r(stage_type(design<S, taps, Read>(times, longest, 0)));
         taps_model<S, Ch, taps, Read> m(r.stage.design(), stage_type::most(*r.st));
         const auto                    in = words<S>(frames * Ch, seed + 1u);
@@ -275,18 +276,18 @@ namespace {
         }
     }
 
-    // Each read, mono and stereo, at a chunk of 64, 7 and 1, at rest, gliding, retimed in the middle of
-    // a glide and jumped: every value is the model's, and every tap's point and speed after every
-    // call.
+    // Each read in stereo at a chunk of 64, Hermite's at 7 too and in mono at 1, its taps at rest,
+    // gliding, retimed in the middle of a glide and jumped: every value is the model's, and every tap's
+    // point and speed after every call.
     //
     // @relation(CAT-MULTITAP-009, CAT-MULTITAP-020, CAT-MULTITAP-021, scope=function)
     TYPED_TEST(multitap_fixed, EachTapIsItsModelBitForBit) {
         using format       = TypeParam;
         std::size_t values = 0, states = 0;
         for (std::uint32_t k = 0; k < 3; ++k) {
-            against_the_model<format, 1, delay_read::truncated, 64>(100u + k, 5000, values, states);
+            against_the_model<format, 2, delay_read::truncated, 64>(100u + k, 5000, values, states);
             against_the_model<format, 2, delay_read::linear, 64>(200u + k, 5000, values, states);
-            against_the_model<format, 1, delay_read::hermite, 64>(300u + k, 5000, values, states);
+            against_the_model<format, 2, delay_read::hermite, 64>(300u + k, 5000, values, states);
             against_the_model<format, 2, delay_read::hermite, 7>(400u + k, 5000, values, states);
             against_the_model<format, 1, delay_read::hermite, 1>(500u + k, 5000, values, states);
         }
@@ -711,10 +712,10 @@ namespace {
         } while (r.st->taps[0].gliding != 0u);
     }
 
-    // A limit: a speed taken up into a much longer glide comes to rest sooner than double's, by more
-    // than a glide from rest does: 1.32 % at 4,800 then 480,000 frames and 4.83 % at 1 then
-    // 1,048,576, whose speed is held to 2^61 where the design is taken up, so the point turns where
-    // double's runs to its word's end.
+    // A limit: a speed taken up into a much longer glide comes to rest sooner than double's: 1.32 % at
+    // 4,800 then 480,000 frames and 4.83 % at 1 then 1,048,576, more than a glide from rest does,
+    // whose speed is held to 2^61 where the design is taken up, so the point turns where double's runs
+    // to its word's end.
     //
     // @relation(CAT-MULTITAP-024, scope=function)
     TEST(multitap_fixed_limits, ASpeedTakenIntoALongGlideRestsSooner) {

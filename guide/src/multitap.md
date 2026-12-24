@@ -74,8 +74,8 @@ outside [0, 1), a time past the longest, and a Hermite tap at less than 1 frame.
 truncated or linear tap may read at 0 frames, since every frame is in the line before
 a tap reads it.
 
-The design holds the spec and two words for the glide, and it is held by value. That
-bounds the taps: at most 62 in `float`, 30 in `double` and 61 in fixed point, where the design reaches
+The design holds the spec and the glide's words, and it is held by value. That
+bounds the taps: at most 62 in `float`, 30 in `double` and 61 in fixed point, by the design's limit of
 512 bytes.
 
 ```cpp
@@ -214,8 +214,8 @@ wanted is silenced in the mix, and still costs its read.
 **The latency is a nominal 0, and not exact.** Each tap is late by its own time.
 
 **Fixed point glides near `double`.** In q15, q31 and Q4.27 a tap's fraction is a
-`std::uint32_t` counting 2^-32 frames, and a read is rounded once and saturates. A
-gliding tap's point stays within 2e-6 frames, plus 2^-33 of `glide_frames` and 2^-32
+`std::uint32_t` counting 2^-32 frames, and a read is rounded once and saturates. From
+rest, a gliding tap's point stays within 2e-6 frames, plus 2^-33 of `glide_frames` and 2^-32
 of its jump, of `double`'s.
 
 The card is on the page of [`multitap.h`](api/multitap_8h.html), the mix's on

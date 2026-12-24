@@ -24,17 +24,17 @@
 /// running, and costs as such, for 3.6 to 3.9 times `glide_frames`. A moving read's error is the
 /// feedback delay's: 28.8, 68.9 and 110.9 dB on a tone of 0.01 cycles a frame for the three reads.
 /// A new `glide_frames` in the middle of a tap's own glide can carry its point past the line, where
-/// the tap reads at its least time until the point returns, in fixed point 1.3 and 4.8 % sooner than
-/// in `double` over two measured. A fixed-point glide's point is within 2e-6 frames, 2^-33 of `glide_frames` and 2^-32
-/// of its jump of `double`'s. A time past the line the state holds is read at its most. `mix` ramps
-/// coefficients, not a pan: a pan across two channels through it dips 3.01 dB at its middle, and a
-/// host's new matrix on the equal-power path every 64 frames holds the dip to 0.012 dB. After 8 taps
-/// a `mix` to 2 channels adds 35.1 to 38.1 instructions a frame on a Cortex-M with `float` in
-/// hardware, where a sum inside would add 45.0 to 67.5, and 55.8 packets on Hexagon, against 13.0 to
-/// 16.1; its joint is the chain's workspace, 2,308 bytes at 8 taps of one channel and 16,132 at 62,
-/// and its state 196 and 1,492. Every tap is read every frame. A value that is not finite leaves the
-/// line after the tail, and two orders may spell a NaN with different bits. The reads' limits at
-/// rest are `delay_line`'s.
+/// the tap reads at its least time until the point returns; in fixed point two such glides measured
+/// come to rest 1.3 and 4.8 % sooner than in `double`. A fixed-point glide from rest is within 2e-6
+/// frames, 2^-33 of `glide_frames` and 2^-32 of its jump of `double`'s. A time past the line the
+/// state holds is read at its most. `mix` ramps coefficients, not a pan: a pan across two channels
+/// through it dips 3.01 dB at its middle, and a host's new matrix on the equal-power path every 64
+/// frames holds the dip to 0.012 dB. After 8 taps a `mix` to 2 channels adds 35.1 to 38.1
+/// instructions a frame on a Cortex-M with `float` in hardware, where a sum inside would add 45.0
+/// to 67.5, and 55.8 packets on Hexagon, against 13.0 to 16.1; its joint is the chain's workspace,
+/// 2,308 bytes at 8 taps of one channel and 16,132 at 62, and its state 196 and 1,492. Every tap is
+/// read every frame. A value that is not finite leaves the line after the tail, and two orders may
+/// spell a NaN with different bits. The reads' limits at rest are `delay_line`'s.
 ///
 /// | Contract   |                                                                                      |
 /// |------------|--------------------------------------------------------------------------------------|

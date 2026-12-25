@@ -14,12 +14,13 @@
 ///   SKETCH_X_FORM     0 the static form; 1 the moving form at rest; 2 the moving form with a new
 ///                     design before every buffer and a ramp of the buffer's 64 frames, so that every
 ///                     frame is a ramp's; 3 the static form as a constant expression, its design in
-///                     read-only memory (rest_loop.sh)
+///                     read-only memory (rest_loop.sh); 4 the static form with its design hidden
+///                     from the compiler, which sees that of form 0 to be a constant (rest_board.py)
 ///
-/// The bands are spaced evenly in the logarithm: the crossovers of forms 0, 1 and 3, and of form 2's
+/// The bands are spaced evenly in the logarithm: the crossovers of forms 0, 1, 3 and 4, and of form 2's
 /// first design, run from 100 Hz to 8 kHz at 48 kHz, and form 2's second design is a third of an
 /// octave above. Each prints a checksum of the first and the last value of every buffer written;
-/// forms 0, 1 and 3 of one shape print one checksum.
+/// forms 0, 1, 3 and 4 of one shape print one checksum.
 
 #include <array>
 #include <cinttypes>
@@ -108,7 +109,7 @@ namespace {
     constexpr filter k_second = design_at(1);
 #endif
 
-#if SKETCH_X_FORM == 0
+#if SKETCH_X_FORM == 0 || SKETCH_X_FORM == 4
     using stage_t = sketch::crossover<sample, k_ch, k_bands, k_order, sketch::redesign::steps>;
     stage_t s_stage{k_first};
 #elif SKETCH_X_FORM == 3
@@ -152,6 +153,9 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
 
 
 int main() {
+#if SKETCH_X_FORM == 4
+    __asm__ volatile("" : "+m"(s_stage)); // written, for all the compiler knows: no word of it is folded
+#endif
     catenae::stage_traits<stage_t>::reset(s_stage, s_state);
     const std::uint64_t hash = catenae_host_counted();
     const auto          high = static_cast<std::uint32_t>(hash / 4294967296ull);

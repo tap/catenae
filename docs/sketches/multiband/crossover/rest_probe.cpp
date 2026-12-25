@@ -10,12 +10,11 @@
 /// Throwaway (docs/sketches/multiband). The tests are compiled with contraction off, where a
 /// multiply and an add are never fused. A consumer's flags may fuse them, and a compiler may fuse
 /// them in one inlined copy of a loop and not in another: rest_loop.sh compiles this file with such
-/// flags, and with the resting loop one function, out of line with clones allowed, and inlined into
-/// each form (SKETCH_CROSSOVER_SHARED_REST), to see which of the form's promises hold there. One
-/// function is one arithmetic for calls cut alike and no more: a loop's vectorised or unrolled body and
-/// its remainder may fuse differently, so which a frame meets is its place in its call. The
-/// shapes are orders 1 to 16 at 2, 3 and 4 bands, mono and stereo, in `float` and `double`, and six
-/// of more bands.
+/// flags, and with the resting loop a function of each form, as the sketch has it, one function that both
+/// call, and inlined into each form (SKETCH_CROSSOVER_SHARED_REST), to see what holds there, where
+/// nothing is promised. A loop's vectorised or unrolled body and its remainder may fuse differently, so
+/// which a frame meets is its place in its call. The shapes are orders 1 to 16 at 2, 3 and 4 bands, mono and stereo, in
+/// `float` and `double`, and six of more bands.
 
 #include <array>
 #include <cmath>
@@ -258,8 +257,8 @@ int main() {
 #endif
     std::printf("the moving form against the static one, the resting loop %s:\n",
                 SKETCH_CROSSOVER_SHARED_REST == 2
-                    ? "one function"
-                    : (SKETCH_CROSSOVER_SHARED_REST == 1 ? "out of line" : "inlined into each form"));
+                    ? "one function of both"
+                    : (SKETCH_CROSSOVER_SHARED_REST == 1 ? "a function of each form" : "inlined into each form"));
     tally sums{};
     every_shape<float>(sums);
     every_shape<double>(sums);

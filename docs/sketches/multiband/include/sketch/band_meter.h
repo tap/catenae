@@ -42,6 +42,7 @@
 /// | Configured | a `band_meter_design<S, Bands, Sections>`: the bank's design and the coefficient       |
 /// | Made by    | `from_spec(spec)`, `from_spec(spec, table)` where the bank's design views, or          |
 /// |            | `from_table(bank, coefficient)`, checked                                               |
+/// | Held       | the bank's edge: a band whose upper edge would pass 0.49 of the rate reads low         |
 /// | Refused    | the bank's refusals; `invalid_argument`: a time constant not finite or not above 0;    |
 /// |            | `out_of_range`: one below a frame, or above 2^(digits - 4) frames of the format        |
 /// | State      | the bank's memory, a level a band and a channel, the latest result, two counts;        |

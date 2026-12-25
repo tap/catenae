@@ -36,14 +36,20 @@ namespace {
     /// by the seam's fit, the reported numbers any that are finite.
     template <typename Split>
     constexpr Split split() {
-        using filter = sketch::crossover_design<float, Split::bands, 4>;
-        typename filter::gs_type g{};
-        float                    f = 120.0f / 48000.0f;
+        typename sketch::crossover_design<float, Split::bands, 4>::gs_type g{};
+        float                                                              f = 120.0f / 48000.0f;
         for (float& at : g) {
             at = sketch::g_fit(f);
             f *= 2.0f;
         }
-        return Split{filter::from_table(g, {8.0f, 8.0f, 1600, 210, 1.0e-33f})};
+        using design_type = typename Split::design_type;
+        constexpr catenae::svf_numbers numbers{8.0f, 8.0f, 1600, 210, 1.0e-33f};
+        if constexpr (holder_test::form_of<Split>::value == redesign::ramps) {
+            return Split{design_type::from_table(g, numbers, 480)};
+        }
+        else {
+            return Split{design_type::from_table(g, numbers)};
+        }
     }
 
     template <typename Stage, std::size_t... I>

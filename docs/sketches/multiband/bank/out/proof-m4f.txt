@@ -1,20 +1,32 @@
 arm-none-eabi-g++: arm-none-eabi-g++ (15:13.2.rel1-2) 13.2.1 20231009
 m4f, boundary: passed
-    100% tests passed, 0 tests failed out of 15
-    bank.link_gate.float_probe ..............................   Passed
-    bank.link_gate.float_probe_with_double ..................   Passed
-    compile_fail.bank_constant_small_table_rejected .........   Passed
-    compile_fail.bank_constant_table_rejected ...............   Passed
-    compile_fail.bank_five_sections .........................   Passed
-    compile_fail.bank_fixed_point ...........................   Passed
-    compile_fail.bank_joint_channels ........................   Passed
-    compile_fail.bank_mailbox_of_a_view .....................   Passed
-    compile_fail.bank_meter_hop_zero ........................   Passed
-    compile_fail.bank_meter_under_a_tap_of_other_channels ...   Passed
-    compile_fail.bank_no_bands ..............................   Passed
-    compile_fail.bank_ramps .................................   Passed
-    compile_fail.bank_value_from_spec_and_table .............   Passed
-    compile_fail.bank_view_from_spec ........................   Passed
-    sketch_bank_tests_emulated ..............................   Passed
+    100% tests passed, 0 tests failed out of 27
+    bank.link_gate.float_probe ........................................   Passed
+    bank.link_gate.float_probe_with_double ............................   Passed
+    compile_fail.bank_constant_small_table_rejected ...................   Passed
+    compile_fail.bank_constant_table_rejected .........................   Passed
+    compile_fail.bank_five_sections ...................................   Passed
+    compile_fail.bank_fixed_point .....................................   Passed
+    compile_fail.bank_joint_channels ..................................   Passed
+    compile_fail.bank_mailbox_of_a_view ...............................   Passed
+    compile_fail.bank_meter_hop_zero ..................................   Passed
+    compile_fail.bank_meter_under_a_tap_of_other_channels .............   Passed
+    compile_fail.bank_no_bands ........................................   Passed
+    compile_fail.bank_ramps_design_from_a_filter_alone ................   Passed
+    compile_fail.bank_ramps_from_spec_over_a_table_without_a_length ...   Passed
+    compile_fail.bank_ramps_from_spec_without_a_length ................   Passed
+    compile_fail.bank_ramps_from_table_without_a_length ...............   Passed
+    compile_fail.bank_ramps_mailbox_of_a_view .........................   Passed
+    compile_fail.bank_ramps_set_a_filter_alone ........................   Passed
+    compile_fail.bank_ramps_takes_a_filter_alone ......................   Passed
+    compile_fail.bank_ramps_value_from_spec_and_table .................   Passed
+    compile_fail.bank_ramps_view_from_spec ............................   Passed
+    compile_fail.bank_steps_from_spec_over_a_table_with_a_ramp ........   Passed
+    compile_fail.bank_steps_from_spec_with_a_ramp .....................   Passed
+    compile_fail.bank_steps_set_a_ramped_design .......................   Passed
+    compile_fail.bank_steps_takes_a_ramped_design .....................   Passed
+    compile_fail.bank_value_from_spec_and_table .......................   Passed
+    compile_fail.bank_view_from_spec ..................................   Passed
+    sketch_bank_tests_emulated ........................................   Passed
     warnings in the build: 0
     the float probe, run under the emulator, returned 0

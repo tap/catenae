@@ -36,6 +36,26 @@ namespace crossover_test {
         return sizeof(T) == 4 ? "float" : "double";
     }
 
+    /// Which form a crossover is.
+    template <typename Crossover>
+    struct form_of;
+    template <typename S, std::size_t Ch, std::size_t Bands, std::size_t Order, sketch::redesign Form>
+    struct form_of<sketch::crossover<S, Ch, Bands, Order, Form>> {
+        static constexpr sketch::redesign value = Form;
+    };
+
+    /// A crossover of either form from a spec, one that jumps where it is the moving form, whose length
+    /// is always written; or the designer's status.
+    template <typename Stage>
+    catenae::expected<Stage, catenae::status> one_of(const typename Stage::spec_type& spec) {
+        if constexpr (form_of<Stage>::value == sketch::redesign::ramps) {
+            return Stage::from_spec(spec, 0);
+        }
+        else {
+            return Stage::from_spec(spec);
+        }
+    }
+
     /// A value's bits.
     template <typename T>
     std::uint64_t bits_of(T x) {

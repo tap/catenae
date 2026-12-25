@@ -10,6 +10,9 @@ crossover of 4 bands, order 8: at rest and static           1536000 values, 0 di
 crossover of 2 bands, order 1: at rest and static            768000 values, 0 differ
 crossover of 2 bands, order 2: at rest and static            768000 values, 0 differ
 crossover of 2 bands, order 3: at rest and static            768000 values, 0 differ
+bank of 10 bands, sections 1: at rest and static            3840000 values, 0 differ
+bank of 31 bands, sections 1: at rest and static           11904000 values, 0 differ
+bank of 31 bands, sections 3: at rest and static           11904000 values, 0 differ
 each_band of 4 gains and parallels nested one a level       1536000 values, 0 differ
 each_band of 4 gains and parallels nested in halves         1536000 values, 0 differ
 each_band of 8 gains and parallels nested one a level       3072000 values, 0 differ

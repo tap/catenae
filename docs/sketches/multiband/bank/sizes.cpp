@@ -2,7 +2,7 @@
 
 /// @file sizes.cpp
 /// @brief Prints the bytes of a filter bank's design under each way of holding it, and the bytes of
-/// the bank's and the band meter's configuration, state and workspace as built.
+/// the bank's, its ramping form's and the band meter's configuration, state and workspace as built.
 ///
 /// Throwaway (docs/sketches/multiband). Every figure is `sizeof` of a type on the target it runs
 /// on; bank/README.md quotes its output.
@@ -70,6 +70,30 @@ namespace {
         static_assert(std::is_empty<typename bank_t::workspace>::value, "the bank has no workspace");
     }
 
+    /// The ramping form's: a state is the static form's, eight words a section and a count.
+    template <typename S, std::size_t Ch, std::size_t Bands, std::size_t Sections>
+    void ramps_row() {
+        using still_t = sketch::filter_bank<S, Ch, Bands, Sections>;
+        using bank_t  = sketch::filter_bank<S, Ch, Bands, Sections, sketch::redesign::ramps>;
+        std::printf("[ bank ] ramps: %-6s %lu ch %2lu bands x %lu section(s): configuration %3lu (%s) over the static "
+                    "form's %3lu, state %5lu over its %5lu, workspace none\n",
+                    sizeof(S) == 4 ? "float" : "double", count(Ch), count(Bands), count(Sections),
+                    count(sizeof(bank_t)), bank_t::design_type::holds_by_value ? "by value" : "a view",
+                    count(sizeof(still_t)), count(sizeof(typename bank_t::state)),
+                    count(sizeof(typename still_t::state)));
+        static_assert(std::is_empty<typename bank_t::workspace>::value, "the bank has no workspace");
+    }
+
+    template <typename S, std::size_t Ch>
+    void ramps() {
+        ramps_row<S, Ch, 10, 1>();
+        ramps_row<S, Ch, 10, 3>();
+        ramps_row<S, Ch, 24, 1>();
+        ramps_row<S, Ch, 24, 3>();
+        ramps_row<S, Ch, 31, 1>();
+        ramps_row<S, Ch, 31, 3>();
+    }
+
     template <typename S, std::size_t Ch>
     void built() {
         built_row<S, Ch, 10, 1>();
@@ -99,5 +123,10 @@ int main() {
     built<float, 2>();
     built<double, 1>();
     built<double, 2>();
+    std::printf("[ bank ] ramps: the ramping form, `filter_bank<S, Ch, Bands, Sections, redesign::ramps>`\n");
+    ramps<float, 1>();
+    ramps<float, 2>();
+    ramps<double, 1>();
+    ramps<double, 2>();
     return 0;
 }

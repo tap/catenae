@@ -2,11 +2,11 @@
   "host": {
     "multitap_glide_hermite_f32": {
       "checksum": "fa609f9a68410774",
-      "insns": 67405854
+      "insns": 67404861
     },
     "multitap_glide_linear_f32": {
       "checksum": "508d7186ac056a4a",
-      "insns": 49819395
+      "insns": 49819396
     },
     "multitap_glide_truncated_f32": {
       "checksum": "4e2e34e0794ae2fe",
@@ -22,7 +22,7 @@
     },
     "multitap_retime_f32": {
       "checksum": "c557698b39065741",
-      "insns": 68191363
+      "insns": 68181362
     },
     "multitap_truncated_f32": {
       "checksum": "0589c3659c534369",

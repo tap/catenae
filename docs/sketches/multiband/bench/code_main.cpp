@@ -33,8 +33,32 @@ namespace {
     std::array<float, 64 * 2>   s_in{};
     std::array<float, 64 * 124> s_out{};
 
+#if SK_CODE == 2
+    using bank_t = shapes::bank<2, SK_BANDS, SK_SECTIONS, k_form>;
+#endif
+
 #if SK_SPEC && (SK_CODE == 2 || SK_CODE == 3)
+    // The ends of the list: 10 octave bands or 31 third-octave ones.
+    constexpr float k_lowest  = SK_BANDS == 10 ? 31.5f : 20.0f;
+    constexpr float k_highest = SK_BANDS == 10 ? 16000.0f : 20000.0f;
+#if !(SK_CODE == 2 && SK_BANDS == 10)
     std::array<sketch::band_section<float>, SK_BANDS * SK_SECTIONS> s_table{};
+#endif
+#endif
+
+#if SK_SPEC && SK_CODE == 2
+    /// The bank of a spec by its form's own maker: held by value at 10 bands, over s_table at 31.
+    auto made(const typename bank_t::spec_type& spec) noexcept {
+#if SK_BANDS == 10 && SK_FORM == 0
+        return bank_t::from_spec(spec);
+#elif SK_BANDS == 10
+        return bank_t::from_spec(spec, shapes::ramp_frames);
+#elif SK_FORM == 0
+        return bank_t::from_spec(spec, s_table);
+#else
+        return bank_t::from_spec(spec, s_table, shapes::ramp_frames);
+#endif
+    }
 #endif
 
     /// Not used by the images with no stage.
@@ -66,26 +90,29 @@ int main() {
         f = hertz / s_rate;
         hertz *= 4.0f;
     }
+#if SK_FORM == 0
     const auto stage = split::from_spec(spec);
+#else
+    const auto stage = split::from_spec(spec, shapes::ramp_frames);
+#endif
     if (!stage) {
         return 1;
     }
     run(catenae::chain(*stage));
 #elif SK_CODE == 2 && !SK_SPEC
-    static constexpr auto path = catenae::chain(
-        sketch::filter_bank<float, 2, SK_BANDS, SK_SECTIONS>{shapes::bank_design<SK_BANDS, SK_SECTIONS>()});
+    static constexpr auto path = catenae::chain(bank_t{shapes::bank_design_of<2, SK_BANDS, SK_SECTIONS, k_form>()});
     run(path);
 #elif SK_CODE == 3 && !SK_SPEC
     static constexpr auto path = catenae::chain(shapes::metered<2, SK_BANDS, SK_SECTIONS>());
     run(path);
 #elif SK_CODE == 2 || SK_CODE == 3
     const float rate = s_rate;
-    const auto  list = sketch::at_rate<float>(*sketch::standard_bands<SK_BANDS>(20.0f, 20000.0f), rate);
+    const auto  list = sketch::at_rate<float>(*sketch::standard_bands<SK_BANDS>(k_lowest, k_highest), rate);
     if (!list) {
         return 1;
     }
 #if SK_CODE == 2
-    const auto stage = sketch::filter_bank<float, 2, SK_BANDS, SK_SECTIONS>::from_spec({*list}, s_table);
+    const auto stage = made(typename bank_t::spec_type{*list});
     if (!stage) {
         return 1;
     }

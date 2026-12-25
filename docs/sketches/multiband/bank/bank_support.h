@@ -10,6 +10,7 @@
 #ifndef SKETCH_BANK_BANK_SUPPORT_H
 #define SKETCH_BANK_BANK_SUPPORT_H
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <complex>
@@ -140,6 +141,14 @@ namespace bank_test {
         return *at;
     }
 
+    /// The 31 third-octave bands at 40.5 kHz, read by their edges: the top band's centre, 19.95 kHz, is
+    /// under Nyquist, where the seam takes the list, and past 0.49 of the rate, where the designer
+    /// refuses it, after the thirty before it.
+    template <typename S>
+    sketch::filter_bank_spec<S, 31> refused_at_the_top() {
+        return {third_octaves<S>(S(40500)), sketch::band_fit::edges};
+    }
+
     /// A vocoder's 24 bands, log-even from 50 Hz to 12 kHz, each of Q 20, at `rate`.
     template <typename S>
     sketch::normalized_bands<S, 24> vocoder_bands(S rate) {
@@ -168,6 +177,25 @@ namespace bank_test {
 
     // --- The closed form ----------------------------------------------------------------------------
 
+    /// The two edges of a band read by `band_fit::edges`, in cycles per sample: an upper edge past
+    /// 0.49 of the rate stands there, as the designer holds it.
+    template <typename R>
+    std::array<long double, 2> edges_of(R centre, R q) {
+        const long double c    = static_cast<long double>(centre);
+        const long double h    = 1.0L / (2.0L * static_cast<long double>(q));
+        const long double root = std::sqrt(1.0L + h * h);
+        const long double held = static_cast<long double>(sketch::filter_bank_highest_edge<R>);
+        return {c * (root - h), std::min(c * (root + h), held)};
+    }
+
+    /// Whether the designer holds a band's upper edge.
+    template <typename R>
+    bool is_held(R centre, R q) {
+        const long double h = 1.0L / (2.0L * static_cast<long double>(q));
+        return static_cast<long double>(centre) * (std::sqrt(1.0L + h * h) + h)
+               > static_cast<long double>(sketch::filter_bank_highest_edge<R>);
+    }
+
     /// A band of a spec, in long double: its warped centre `g0` and its warped width `width`, as the
     /// header words the two fits.
     struct band_form {
@@ -177,24 +205,14 @@ namespace bank_test {
 
     template <typename R>
     band_form form_of(R centre, R q, sketch::band_fit fit) {
-        const long double c = static_cast<long double>(centre);
-        const long double h = 1.0L / (2.0L * static_cast<long double>(q));
         if (fit == sketch::band_fit::centre) {
-            const long double g0 = std::tan(k_pi * c);
+            const long double g0 = std::tan(k_pi * static_cast<long double>(centre));
             return {g0, g0 / static_cast<long double>(q)};
         }
-        const long double root = std::sqrt(1.0L + h * h);
-        const long double t1   = std::tan(k_pi * c * (root - h));
-        const long double t2   = std::tan(k_pi * c * (root + h));
+        const auto        edges = edges_of(centre, q);
+        const long double t1    = std::tan(k_pi * edges[0]);
+        const long double t2    = std::tan(k_pi * edges[1]);
         return {std::sqrt(t1 * t2), t2 - t1};
-    }
-
-    /// The two edges of a band read by `band_fit::edges`, in cycles per sample.
-    template <typename R>
-    std::array<long double, 2> edges_of(R centre, R q) {
-        const long double h    = 1.0L / (2.0L * static_cast<long double>(q));
-        const long double root = std::sqrt(1.0L + h * h);
-        return {static_cast<long double>(centre) * (root - h), static_cast<long double>(centre) * (root + h)};
     }
 
     /// The gain of the Butterworth band-pass of order `2 * sections` at `f` cycles per sample: the

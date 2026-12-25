@@ -656,15 +656,21 @@ namespace {
         const int out_of_range = static_cast<int>(catenae::status::out_of_range);
         const int invalid      = static_cast<int>(catenae::status::invalid_argument);
 
-        // At 44.1 kHz the top third-octave band's centre, 19.95 kHz, is under Nyquist and the seam
-        // accepts the list; its upper edge, 22.39 kHz, is past it.
+        // At 44.1 kHz the top third-octave band's upper edge, 22.39 kHz, is past Nyquist: by its edges
+        // it is held (test_held_edge.cpp), by its centre its peak is on 19.95 kHz, and neither is
+        // refused.
         const spec_t cd{bank_test::third_octaves<S>(S(44100)), band_fit::edges};
-        EXPECT_EQ(status_of(cd), out_of_range);
-        EXPECT_EQ(table_t::refused_band(cd), 30u);
-        // By its centre the same band is designed, its peak on 19.95 kHz.
+        EXPECT_EQ(status_of(cd), 0);
+        EXPECT_EQ(table_t::refused_band(cd), 31u);
         const spec_t cd_centre{bank_test::third_octaves<S>(S(44100)), band_fit::centre};
         EXPECT_EQ(status_of(cd_centre), 0);
         EXPECT_EQ(table_t::refused_band(cd_centre), 31u);
+        // A rate a little lower takes the same centre past 0.49 of it, which the seam still accepts:
+        // by its edges the band is refused, and by its centre it stands.
+        const spec_t past = bank_test::refused_at_the_top<S>();
+        EXPECT_EQ(status_of(past), out_of_range);
+        EXPECT_EQ(table_t::refused_band(past), 30u);
+        EXPECT_EQ(status_of(past.with_fit(band_fit::centre)), 0);
         // At 48 kHz every band is designed either way.
         const spec_t good{bank_test::third_octaves<S>(S(48000)), band_fit::edges};
         EXPECT_EQ(status_of(good), 0);
@@ -709,9 +715,10 @@ namespace {
         two.bands.q[20] = S(0);
         two.bands.q[9]  = S(-3);
         EXPECT_EQ(table_t::refused_band(two), 9u);
-        std::printf("[ bank ] refusals: %s: the 31 third-octave bands at 44100 Hz are refused by their edges, "
-                    "out_of_range at band %lu, and designed by their centres; each refusal names its band\n",
-                    name_of<S>(), count(table_t::refused_band(cd)));
+        std::printf("[ bank ] refusals: %s: the 31 third-octave bands at 40500 Hz, whose top centre is at %.4f of the "
+                    "rate, are refused by their edges, out_of_range at band %lu, and designed by their centres; each "
+                    "refusal names its band\n",
+                    name_of<S>(), static_cast<double>(past.bands.centre[30]), count(table_t::refused_band(past)));
     }
 
     /// What the 31 third-octave bands, 20 Hz to 20 kHz, come to at `rate` in `S`: -2 where the seam's
@@ -729,10 +736,10 @@ namespace {
     }
 
     TYPED_TEST(banks_in, the_rates_that_hold_the_third_octave_list) {
-        // The RTA's list has a lowest rate and, in float, a highest: its top band's upper edge,
-        // 22.39 kHz, is past Nyquist at 44.1 kHz, and its bottom band's lower edge, 17.8 Hz, is under
-        // float's lowest corner at 192 kHz. Each rate a converter names, each fit, one section and
-        // three.
+        // The RTA's list has a lowest rate and, in float, a highest: its top band's centre, 19.95 kHz,
+        // is past 0.49 of any rate under 40.7 kHz, and its bottom band's lower edge, 17.8 Hz, is under
+        // float's lowest corner at 192 kHz. At 44.1 kHz the top band's upper edge is held. Each rate a
+        // converter names, each fit, one section and three.
         using S                              = TypeParam;
         const bool                  in_float = sizeof(S) == 4;
         const std::array<double, 9> rates    = {22050.0, 32000.0,  44100.0,  48000.0, 88200.0,
@@ -760,16 +767,13 @@ namespace {
                         "3; by centre %s at 1 section and %s at 3\n",
                         name_of<S>(), rates[r], words[0].data(), words[1].data(), words[2].data(), words[3].data());
         }
-        const std::array<int, 4> none     = {-2, -2, -2, -2};
-        const std::array<int, 4> every    = {31, 31, 31, 31};
-        const std::array<int, 4> top_edge = {30, 30, 31, 31};
-        // Under 44.1 kHz the list's top centre is past Nyquist and the seam gives no list.
+        const std::array<int, 4> none  = {-2, -2, -2, -2};
+        const std::array<int, 4> every = {31, 31, 31, 31};
+        // At 32 kHz and below the list's top centre is past Nyquist and the seam gives no list.
         EXPECT_EQ(got[0], none);
         EXPECT_EQ(got[1], none);
-        // At 44.1 kHz the top band's upper edge is past Nyquist: by its centre it is designed.
-        EXPECT_EQ(got[2], top_edge);
-        // From 48 kHz to 176.4 kHz every band is designed, either fit, either order, either format.
-        for (std::size_t r = 3; r <= 6; ++r) {
+        // From 44.1 kHz to 176.4 kHz every band is designed, either fit, either order, either format.
+        for (std::size_t r = 2; r <= 6; ++r) {
             EXPECT_EQ(got[r], every) << rates[r];
         }
         if (in_float) {
@@ -797,7 +801,7 @@ namespace {
         using spec_t  = sketch::filter_bank_spec<S, 31>;
         static bank_test::rows_of<S, 31, 1> table{};
         const spec_t                        good{bank_test::third_octaves<S>(S(48000)), band_fit::edges};
-        const spec_t                        cd{bank_test::third_octaves<S>(S(44100)), band_fit::edges};
+        const spec_t                        past = bank_test::refused_at_the_top<S>();
         const spec_t                        other{good.bands.with_q(S(8)), band_fit::centre};
         const auto                          bank = bank_t::from_spec(good, table);
         ASSERT_TRUE(bank.has_value());
@@ -819,14 +823,14 @@ namespace {
         };
         const std::vector<S> first = ran();
 
-        const auto refused = bank_t::from_spec(cd, table);
+        const auto refused = bank_t::from_spec(past, table);
         ASSERT_FALSE(refused.has_value());
         EXPECT_EQ(static_cast<int>(refused.error()), static_cast<int>(catenae::status::out_of_range));
-        EXPECT_EQ((sketch::filter_bank_table<S, 31, 1>::refused_band(cd)), 30u) << "refused at its last band";
+        EXPECT_EQ((sketch::filter_bank_table<S, 31, 1>::refused_band(past)), 30u) << "refused at its last band";
         const std::size_t after_bank = changed();
         EXPECT_EQ(after_bank, 0u) << "a refused spec writes no row";
 
-        const auto no_bank = meter_t::from_spec({cd, S(6000)}, table);
+        const auto no_bank = meter_t::from_spec({past, S(6000)}, table);
         ASSERT_FALSE(no_bank.has_value());
         EXPECT_EQ(static_cast<int>(no_bank.error()), static_cast<int>(catenae::status::out_of_range));
         const auto no_time = meter_t::from_spec({other, S(0)}, table);

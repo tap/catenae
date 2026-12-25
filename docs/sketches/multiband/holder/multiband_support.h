@@ -37,11 +37,25 @@ namespace holder_test {
         return sketch::crossover_spec<S, Bands>{}.with_frequency(f);
     }
 
-    /// A crossover of `Bands` in either form, 120 Hz to at most 7.7 kHz.
+    /// Which form a crossover is.
+    template <typename Crossover>
+    struct form_of;
+    template <typename S, std::size_t Ch, std::size_t Bands, std::size_t Order, sketch::redesign Form>
+    struct form_of<sketch::crossover<S, Ch, Bands, Order, Form>> {
+        static constexpr sketch::redesign value = Form;
+    };
+
+    /// A crossover of `Bands` in either form, 120 Hz to at most 7.7 kHz. The moving form's length is
+    /// always written: these jump.
     template <typename Crossover>
     Crossover crossed(double lowest = 120.0, double ratio = 2.0) {
-        return Crossover::from_spec(splits<typename Crossover::input_port::value_type, Crossover::bands>(lowest, ratio))
-            .value();
+        const auto spec = splits<typename Crossover::input_port::value_type, Crossover::bands>(lowest, ratio);
+        if constexpr (form_of<Crossover>::value == sketch::redesign::ramps) {
+            return Crossover::from_spec(spec, 0).value();
+        }
+        else {
+            return Crossover::from_spec(spec).value();
+        }
     }
 
     /// A stage's type at every index, and a multiband of one stage in every band: how a library's own

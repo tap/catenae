@@ -2,31 +2,31 @@
   "m33": {
     "multitap_glide_hermite_f32": {
       "checksum": "819ea8b81ec7e1ec",
-      "insns": 73971014
+      "insns": 73971019
     },
     "multitap_glide_linear_f32": {
       "checksum": "6596a02b1da771bd",
-      "insns": 63368870
+      "insns": 63368875
     },
     "multitap_glide_truncated_f32": {
       "checksum": "4e2e34e0794ae2fe",
-      "insns": 55319126
+      "insns": 55319131
     },
     "multitap_hermite_f32": {
       "checksum": "7c01cbe4eb771bd0",
-      "insns": 14000020
+      "insns": 14000024
     },
     "multitap_linear_f32": {
       "checksum": "1ca97244b95906bb",
-      "insns": 12018851
+      "insns": 12034855
     },
     "multitap_retime_f32": {
       "checksum": "5978e1e05840135c",
-      "insns": 77900083
+      "insns": 77900088
     },
     "multitap_truncated_f32": {
       "checksum": "0589c3659c534369",
-      "insns": 6399642
+      "insns": 6399646
     },
     "ramped_biquad_rest": {
       "checksum": "adc3c78fb10efbd9",

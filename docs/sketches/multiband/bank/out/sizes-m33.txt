@@ -54,3 +54,28 @@
 [ bank ] built: double 2 ch 31 bands x 1 section(s): bank configuration  24 (a view), table 1264, state   992, workspace none; meter configuration  32, state  1992;  62 sections a frame
 [ bank ] built: double 2 ch 31 bands x 2 section(s): bank configuration  24 (a view), table 2504, state  1984, workspace none; meter configuration  32, state  2984; 124 sections a frame
 [ bank ] built: double 2 ch 31 bands x 3 section(s): bank configuration  24 (a view), table 3744, state  2976, workspace none; meter configuration  32, state  3976; 186 sections a frame
+[ bank ] ramps: the ramping form, `filter_bank<S, Ch, Bands, Sections, redesign::ramps>`
+[ bank ] ramps: float  1 ch 10 bands x 1 section(s): configuration 224 (by value) over the static form's 220, state   404 over its    80, workspace none
+[ bank ] ramps: float  1 ch 10 bands x 3 section(s): configuration  28 (a view) over the static form's  24, state  1204 over its   240, workspace none
+[ bank ] ramps: float  1 ch 24 bands x 1 section(s): configuration 504 (by value) over the static form's 500, state   964 over its   192, workspace none
+[ bank ] ramps: float  1 ch 24 bands x 3 section(s): configuration  28 (a view) over the static form's  24, state  2884 over its   576, workspace none
+[ bank ] ramps: float  1 ch 31 bands x 1 section(s): configuration  28 (a view) over the static form's  24, state  1244 over its   248, workspace none
+[ bank ] ramps: float  1 ch 31 bands x 3 section(s): configuration  28 (a view) over the static form's  24, state  3724 over its   744, workspace none
+[ bank ] ramps: float  2 ch 10 bands x 1 section(s): configuration 224 (by value) over the static form's 220, state   484 over its   160, workspace none
+[ bank ] ramps: float  2 ch 10 bands x 3 section(s): configuration  28 (a view) over the static form's  24, state  1444 over its   480, workspace none
+[ bank ] ramps: float  2 ch 24 bands x 1 section(s): configuration 504 (by value) over the static form's 500, state  1156 over its   384, workspace none
+[ bank ] ramps: float  2 ch 24 bands x 3 section(s): configuration  28 (a view) over the static form's  24, state  3460 over its  1152, workspace none
+[ bank ] ramps: float  2 ch 31 bands x 1 section(s): configuration  28 (a view) over the static form's  24, state  1492 over its   496, workspace none
+[ bank ] ramps: float  2 ch 31 bands x 3 section(s): configuration  28 (a view) over the static form's  24, state  4468 over its  1488, workspace none
+[ bank ] ramps: double 1 ch 10 bands x 1 section(s): configuration 432 (by value) over the static form's 424, state   808 over its   160, workspace none
+[ bank ] ramps: double 1 ch 10 bands x 3 section(s): configuration  28 (a view) over the static form's  24, state  2408 over its   480, workspace none
+[ bank ] ramps: double 1 ch 24 bands x 1 section(s): configuration  28 (a view) over the static form's  24, state  1928 over its   384, workspace none
+[ bank ] ramps: double 1 ch 24 bands x 3 section(s): configuration  28 (a view) over the static form's  24, state  5768 over its  1152, workspace none
+[ bank ] ramps: double 1 ch 31 bands x 1 section(s): configuration  28 (a view) over the static form's  24, state  2488 over its   496, workspace none
+[ bank ] ramps: double 1 ch 31 bands x 3 section(s): configuration  28 (a view) over the static form's  24, state  7448 over its  1488, workspace none
+[ bank ] ramps: double 2 ch 10 bands x 1 section(s): configuration 432 (by value) over the static form's 424, state   968 over its   320, workspace none
+[ bank ] ramps: double 2 ch 10 bands x 3 section(s): configuration  28 (a view) over the static form's  24, state  2888 over its   960, workspace none
+[ bank ] ramps: double 2 ch 24 bands x 1 section(s): configuration  28 (a view) over the static form's  24, state  2312 over its   768, workspace none
+[ bank ] ramps: double 2 ch 24 bands x 3 section(s): configuration  28 (a view) over the static form's  24, state  6920 over its  2304, workspace none
+[ bank ] ramps: double 2 ch 31 bands x 1 section(s): configuration  28 (a view) over the static form's  24, state  2984 over its   992, workspace none
+[ bank ] ramps: double 2 ch 31 bands x 3 section(s): configuration  28 (a view) over the static form's  24, state  8936 over its  2976, workspace none

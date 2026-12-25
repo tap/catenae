@@ -1,12 +1,12 @@
 Instructions a frame on m4f: 64000 frames in buffers of 64 (crossover/out/icount-m4f.json).
 
 bands order channels type      static   at rest   ramping rest/static ramp/static  at rest it is the static form's checksum
-    4 LR2   stereo   float      123.6     124.6     173.3      1.0087      1.4027  yes
-    4 LR4   stereo   double   16010.2   16011.1   19014.0      1.0001      1.1876  yes
-    4 LR4   mono     float      123.6     124.9     168.5      1.0104      1.3627  yes
-    2 LR4   stereo   float       85.3      86.6     110.2      1.0152      1.2918  yes
-    3 LR4   stereo   float      155.9     157.2     209.4      1.0084      1.3431  yes
-    4 LR4   stereo   float      248.7     249.2     366.0      1.0019      1.4718  yes
-    8 LR4   stereo   float      837.3     838.3     944.6      1.0012      1.1282  yes
-   10 LR4   stereo   float     1168.8    1170.2    1319.0      1.0011      1.1284  yes
-    4 LR8   stereo   float      655.0     655.4     733.3      1.0005      1.1195  yes
+    4 LR2   stereo   float      127.4     124.6     173.3      0.9787      1.3609  yes
+    4 LR4   stereo   double   16039.7   16011.1   19014.0      0.9982      1.1854  yes
+    4 LR4   mono     float      177.6     124.9     168.5      0.7033      0.9486  yes
+    2 LR4   stereo   float       83.1      86.6     110.2      1.0415      1.3253  yes
+    3 LR4   stereo   float      153.7     157.2     209.4      1.0226      1.3619  yes
+    4 LR4   stereo   float      348.8     249.2     366.0      0.7144      1.0494  yes
+    8 LR4   stereo   float     1246.2     838.3     944.6      0.6727      0.7580  yes
+   10 LR4   stereo   float     1749.3    1170.2    1319.0      0.6689      0.7540  yes
+    4 LR8   stereo   float      976.5     655.4     733.3      0.6711      0.7510  yes

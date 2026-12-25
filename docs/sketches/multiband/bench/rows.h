@@ -18,11 +18,12 @@
 #define SK_TODAY 7                 // two bands of gains from mix, parallel and cookbook sections
 #define SK_EACH_BAND 8             // each_band of gains, its input the bands
 #define SK_NESTED 9                // the same gains in nested parallels
-#define SK_BANK 10                 // the filter bank
+#define SK_BANK 10                 // catenae::chain(the filter bank)
 #define SK_METER 11                // tap{band_meter}
 #define SK_TODAY_TWO 12            // SK_TODAY with each band's two sections in one biquad
 #define SK_BALANCED 13             // the same gains in parallels nested in halves
 #define SK_SVF4 14                 // catenae's svf of four sections
+#define SK_BANK_BARE 15            // the filter bank's run() alone
 
 #ifndef SK_FRAMES
 #define SK_FRAMES 64
@@ -44,8 +45,8 @@
 #define SK_SECTIONS 1
 #endif
 
-// 0 the static form, 1 the moving form at rest, 2 a new design before every call, 3 the static form as
-// a constant.
+// Of the crossover, a multiband's, or the bank: 0 the static form, 1 the moving form at rest, 2 the moving
+// form with a new design before every call, 3 the static form as a constant.
 #ifndef SK_FORM
 #define SK_FORM 0
 #endif

@@ -2,6 +2,7 @@
 //
 // A design past the configuration's 512 bytes: 16 bands at order 16 in double.
 // Expect: sketch: a crossover.s design is at most 512 bytes: fewer bands, a lower order, or float
+// Alone
 
 #include "sketch/band_sum.h"
 #include "sketch/crossover.h"

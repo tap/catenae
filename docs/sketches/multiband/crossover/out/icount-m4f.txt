@@ -1,3 +1,12 @@
+crossover_hidden_10_f32: 74670794 insns, checksum ef51d49b4732c864
+crossover_hidden_2_f32: 5322110 insns, checksum 659eebe38d80cae0
+crossover_hidden_3_f32: 9840312 insns, checksum dc6f1e83a676bda6
+crossover_hidden_4_f32: 15778512 insns, checksum 9a386f4fed0505bc
+crossover_hidden_4_f64: 1022208906 insns, checksum b705424256e51af6
+crossover_hidden_4_lr2_f32: 7771442 insns, checksum 1aedf31a92f7ee0b
+crossover_hidden_4_lr8_f32: 41778652 insns, checksum 10fe1e324a174cae
+crossover_hidden_4_mono_f32: 7841057 insns, checksum 1273f7096d196fdc
+crossover_hidden_8_f32: 53442354 insns, checksum 95b159c6f8e01a0a
 crossover_ramp_10_f32: 84413919 insns, checksum a3e2bb7acf54e5c3
 crossover_ramp_2_f32: 7052125 insns, checksum 86dc265d9aec4318
 crossover_ramp_3_f32: 13400334 insns, checksum fc1c07abb8f688d4
@@ -16,15 +25,15 @@ crossover_rest_4_lr2_f32: 7977466 insns, checksum 1aedf31a92f7ee0b
 crossover_rest_4_lr8_f32: 41942675 insns, checksum 10fe1e324a174cae
 crossover_rest_4_mono_f32: 7994091 insns, checksum 1273f7096d196fdc
 crossover_rest_8_f32: 53651417 insns, checksum 95b159c6f8e01a0a
-crossover_steps_10_f32: 74805795 insns, checksum ef51d49b4732c864
-crossover_steps_2_f32: 5459111 insns, checksum 659eebe38d80cae0
-crossover_steps_3_f32: 9977311 insns, checksum dc6f1e83a676bda6
-crossover_steps_4_f32: 15916511 insns, checksum 9a386f4fed0505bc
-crossover_steps_4_f64: 1024649905 insns, checksum b705424256e51af6
-crossover_steps_4_lr2_f32: 7908441 insns, checksum 1aedf31a92f7ee0b
-crossover_steps_4_lr8_f32: 41922651 insns, checksum 10fe1e324a174cae
-crossover_steps_4_mono_f32: 7912056 insns, checksum 1273f7096d196fdc
-crossover_steps_8_f32: 53586353 insns, checksum 95b159c6f8e01a0a
+crossover_steps_10_f32: 111952793 insns, checksum ef51d49b4732c864
+crossover_steps_2_f32: 5321109 insns, checksum 659eebe38d80cae0
+crossover_steps_3_f32: 9839311 insns, checksum dc6f1e83a676bda6
+crossover_steps_4_f32: 22322511 insns, checksum 9a386f4fed0505bc
+crossover_steps_4_f64: 1026541905 insns, checksum b705424256e51af6
+crossover_steps_4_lr2_f32: 8151441 insns, checksum 1aedf31a92f7ee0b
+crossover_steps_4_lr8_f32: 62496651 insns, checksum 10fe1e324a174cae
+crossover_steps_4_mono_f32: 11366056 insns, checksum 1273f7096d196fdc
+crossover_steps_8_f32: 79757353 insns, checksum 95b159c6f8e01a0a
 design_latency_10_lr4_f32: 4697076 insns in 1 steps, worst step 4697076, checksum 5107eac548ccc7ee
 design_latency_10_lr8_f32: 7425460 insns in 1 steps, worst step 7425460, checksum b2613506a4d753ec
 design_latency_2_lr4_f32: 67125 insns in 1 steps, worst step 67125, checksum 0dff66803d1da3cd

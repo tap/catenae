@@ -2,6 +2,7 @@
 //
 // The static form made from the moving form's design, which holds a ramp's length: refused, in words.
 // Expect: sketch: the static form takes no ramp: a crossover that ramps is redesign::ramps
+// Alone
 
 #include "sketch/band_sum.h"
 #include "sketch/crossover.h"

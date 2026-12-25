@@ -66,7 +66,8 @@ catenae's stricter sets warn, and are errors under `STRICT=1`.
 Only the parts named are configured, with the parts each says it builds on, so a part that is half
 written does not stop another's build. A tree remembers the parts it was last configured with, so
 two builds at once each take a `SKETCH_BUILD` of their own. `./build.sh -t` prints the tree the
-settings name: a part's test image is `<tree>/<part>/sketch_<part>_tests`, a program
+settings name: a part's test image is `<tree>/<part>/sketch_<part>_tests` (the crossover's battery is
+two images on a board, which `crossover/boards.sh` records as one), a program
 `<tree>/<part>/sketch_<part>_<name>` and a workload `<tree>/icount/<part>/sketch_icount_<name>`.
 
 ## Adding a part

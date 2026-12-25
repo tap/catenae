@@ -13,15 +13,17 @@ Every number below is printed by a test, a program or a script of this directory
 | `crossover_design.cpp` | the designer's numbers (latency, tails, residue), compiled into the library `sketch` |
 | `test_*.cpp`, `crossover_generic.h`, `crossover_support.h` | the tests |
 | `compile_fail/`, `compile_fail.sh` | what does not compile, with the text each refusal prints |
-| `mutants.py` | 28 defects, one at a time, and which the tests miss |
+| `mutants.py` | 32 defects, one at a time, and which the tests miss |
 | `sizes.cpp` | the bytes |
 | `bounds.cpp` | the designer's bounds against what they bound |
 | `workload.cpp`, `per_frame.py` | the counted rows |
 | `design_workload.cpp`, `design_cost.py` | what a design costs to make |
 | `motion.cpp` | a crossover whose design moves: the peaks, the noise, the lag; and a quiet tone on a constant |
-| `rest_probe.cpp`, `rest_loop.sh` | the resting loop one function or inlined, and calls cut otherwise |
+| `rest_probe.cpp`, `rest_loop.sh` | the resting loop a function of each form, one of both or inlined, and calls cut otherwise |
 | `paired_poles.sh` | a side's two real poles as one section or as two |
-| `last_frame.sh` | a ramp's last frame run by the resting function, or in the ramp's own loop |
+| `rest_board.py` | the resting loop each way on a board, and with no copy made, over nine counted shapes |
+| `boards.sh` | the tests on boards, both images of each in one record |
+| `last_frame.sh` | a ramp's last frame run by the form's resting function, or in the ramp's own loop |
 | `compare_with_model.py` | the stage's flatness beside the model's |
 
 It takes these names of `catenae::detail` beside the seam's (`nodes.h`): `svf_finite`,
@@ -32,7 +34,7 @@ It takes these names of `catenae::detail` beside the seam's (`nodes.h`): `svf_fi
 ## Commands
 
 ```sh
-./build.sh crossover                                   # g++, the boundary level: 171 tests
+./build.sh crossover                                   # g++, the boundary level: 174 tests
 LEVEL=audit ./build.sh crossover                       # the audit level
 CXX=clang++-18 ./build.sh crossover                    # clang, and with LEVEL=audit
 RECORD=1 ./build.sh crossover                          # writes crossover/out/tests-<tree>.txt
@@ -46,6 +48,9 @@ python3 crossover/compare_with_model.py                # crossover/out/flatness-
 crossover/rest_loop.sh                                 # crossover/out/rest-loop.txt
 crossover/paired_poles.sh                              # crossover/out/paired-poles.txt
 crossover/last_frame.sh                                # crossover/out/last-frame.txt
+PLUGIN=/path/to/insn_count.so python3 crossover/rest_board.py m4f    # and m55, host: out/rest-board-m4f.txt
+TYPE=Release crossover/boards.sh m4f                   # out/tests-m4f-boundary-Release.txt
+crossover/boards.sh m55                                # out/tests-m55-boundary.txt
 ./count.sh crossover host && python3 crossover/per_frame.py host     # out/icount-host.*, out/per-frame-host.txt
 python3 crossover/design_cost.py host                  # out/design-cost-host.txt, from the same counts
 PLUGIN=/path/to/insn_count.so ./count.sh crossover m4f && python3 crossover/per_frame.py m4f     # and design_cost.py m4f
@@ -56,17 +61,22 @@ read the same two and build on the tree `./build.sh -t` names. `rest_loop.sh` an
 need valgrind, and they and `last_frame.sh` both compilers.
 
 What was run, and where: the four host trees (g++ 13.3 and clang 18.1.3, each at both levels) pass
-all 171 tests (169 of GoogleTest's and the two programs), and their four records hold the same lines
+all 174 tests (172 of GoogleTest's and the two programs), and their four records hold the same lines
 but the two the audit level does not run (flush-to-zero off). With `STRICT=1` the part builds under
-both compilers with no warning; its tests were not run in those trees. On the Cortex-M4F under QEMU
-(`KEY=m4f TYPE=Release RECORD=1 ./build.sh crossover`, ten minutes a run) the 168 tests built there
-pass at the boundary level (`out/tests-m4f-boundary-Release.txt`). Their sweeps are shorter, as the
-record's own lines say, and the image is near the board's 4 MB of code (its last line, `[ image ]`,
-4,166,668 bytes): the ramps followed by a tail, half of the click's cases and the latency's points
-in `double` are left out of it. The counted rows were counted on the host and on that board. Nothing
-was built for the M4 without a floating-point unit, the M33 or the M55, and there is no Hexagon
-toolchain on this machine, so nothing was built or counted for Hexagon and no figure for it is
-estimated.
+both compilers with no warning; its tests were not run in those trees. On two boards under QEMU
+the 171 tests built there pass at the boundary level: the Cortex-M4F at `-O3` (`boards.sh` with
+`TYPE=Release`, `out/tests-m4f-boundary-Release.txt`) and the M55 at `-Os`
+(`out/tests-m55-boundary.txt`). Their sweeps are shorter, as the records' own lines say: the ramps
+followed by a tail, half of the click's cases and the latency's points in `double` are left out. The
+battery does not fit a board's code memory in one image (4 MB, the M55's 2), so the generic harness's
+ten tests are an image of their own there, and each record holds both images' lines and sizes; the
+M55's second is some 2,064,000 bytes, near its 2 MB, and a record's count of its bytes moves
+with where the sketch is: the image holds `crossover_generic.h`'s path as its assertions print it
+(`strings IMAGE | grep generic`), and a copy whose path was 46 characters longer made one of 48 bytes
+more. The counted rows were counted on the host and on
+the M4F, and the resting loop's (`rest_board.py`) on the M55 too. Nothing was built for the M4
+without a floating-point unit or the M33, and there is no Hexagon toolchain on this machine, so
+nothing was built or counted for Hexagon and no figure for it is estimated.
 
 ## What is built
 
@@ -89,6 +99,11 @@ short:
   ramp, and a design set between calls runs from the next frame. `redesign::ramps`: its design is
   `ramped_crossover_design`, that design and `ramp_frames`; it ramps one word a crossover, `g`, by
   the state-variable filter's law, and derives the other words from it each frame.
+- **A ramp's length is written.** The moving form is made by `from_spec(spec, ramp_frames)`, on the
+  stage or on its design; by the design's `from_table(g, numbers, ramp_frames)`, a constant
+  expression; or of a filter and a length, `{filter, ramp_frames}`. 0 is a length like another, and
+  jumps. What leaves it out does not compile, in words that say to write it (below). `with_filter()`
+  keeps the length its design was given, and `with_ramp_frames()` writes one.
 - **`from_spec()`.** `crossover_spec<S, Bands>` holds the `Bands - 1` frequencies, ascending, in
   cycles per sample; `from_bands()` makes one from the seam's list of bands. `crossover_spec{}` is
   `Bands` bands spaced log-evenly from 100 Hz to 10 kHz at 48 kHz, two bands crossing at 1 kHz.
@@ -118,6 +133,7 @@ the same lines.
 | `CrossoverStage.AChainsFlushIsTheSameInEitherForm` | a chain's flush is the same length whichever form it holds: 7832 frames (practical) and 51639 (exact) in `float` at 4 bands, LR4; 388549 exact in `double` |
 | `CrossoverStage.AChainFindsItByTypeAndByName` | `stage<T>(chain)` and `apply_design<T>(chain, design)` by the crossover's type and by a `named` name |
 | `CrossoverStage.TheWordsAreTheSeams` | a design's words are the seam's functions of its `g`, bit for bit |
+| `CrossoverStage.TheRampsLengthIsTheOneWritten` | `from_spec()`, `from_table()` as a constant and a filter with a length each give a design of the length written, 0 among them; the design is no aggregate and has no default constructor; a table's length above 2^24 frames is refused (`check::table_rejected`) |
 | `CrossoverStage.ADefaultSpecIsMade` | `crossover_spec{}` is made at every order and in both forms |
 | `CrossoverStage.ADefaultSpecIsMadeAtEveryShape` | the default spec at every order and every count of bands within 512 bytes, 207 shapes in `float` and 136 in `double`: made, its tails counts and its residue at most 1.3e-28 |
 | `CrossoverStage.EveryCornerOfTheFormatIsTaken` | 12816 corners a format from its lowest to its highest, orders 1 to 16 at 2 bands: none refused, the largest residue 1.4e-25 |
@@ -132,6 +148,7 @@ the same lines.
 | `CrossoverRamp.AStateThatIsNotFiniteJumps` | from a word that is not finite a new design is jumped to, whatever its ramp, as `svf` does |
 | `CrossoverRamp.ARampIsTheSameInAnySplit` | a ramp cut into calls of any lengths gives the same outputs and the same state |
 | `CrossoverFloor.ALongRampsFirstWordsAreHeldAtItsLowerEnd` | the ramp's lower bound binds: see the Limits |
+| `CrossoverFloor.ALengthPastTheLongestInADesignWrittenByHandRunsAsTheLongest` | 2^24 + 5 and 2^32 - 1 frames, written by `{filter, ramp_frames}` or by `with_ramp_frames()`, run bit for bit as 2^24 does |
 | `CrossoverResponse.TheSumIsFlatAsTheModelMeasuresIt` | flatness, below |
 | `CrossoverResponse.AtOrderOneTheSumIsTheInput` | at order 1 the sum is the input: within 0.8 of the type's epsilon on noise through 10 bands, both types |
 | `CrossoverResponse.EachBandIsTheClosedForm` | each band alone, and their sum, against the closed form of the tree, below |
@@ -154,12 +171,15 @@ kernel does not accept, and, in the moving form, for a ramp above 2^24 frames. T
 close` lines are the witness of the fourth: 0.01 cycles per sample and the next `float` above it are
 one `g`, and are refused.
 
-**What does not compile** (`out/compile-fail.txt`: 13 cases under each compiler, each refused with
-its expected text, each control compiling): a ramped design given to the static form, by its
-constructor, by `from_spec(spec, frames)` and by `set_design()`; one band, seventeen bands, an order
-of 0 and of 17, a fixed-point format in either form, no channel, a design past 512 bytes; a band sum
-of one band, and a band sum joined to a crossover of another count of bands, which the chain's own
-message refuses.
+**What does not compile** (`out/compile-fail.txt`: 19 cases under each compiler, each refused with
+its expected text, 17 of them with that one error alone, each control compiling): a ramped design
+given to the static form, by its constructor, by `from_spec(spec, frames)` and by `set_design()`;
+the moving form with no length, by `from_spec(spec)` on the stage and on its design, by
+`from_table(g, numbers)`, and by the static form's design alone given to its constructor, to
+`set_design()` and to its design's braces, each saying "a crossover that ramps takes its ramp's
+length: write ...; 0 jumps"; one band, seventeen bands, an order of 0 and of 17, a fixed-point
+format in either form, no channel, a design past 512 bytes; a band sum of one band, and a band sum
+joined to a crossover of another count of bands, which the chain's own message refuses.
 
 ## Flatness, the bands and their phase
 
@@ -282,22 +302,27 @@ band out):
 
 | Bands | Order | Channels | Type | Host: static, at rest, ramping | M4F: static, at rest, ramping |
 |---|---|---|---|---|---|
-| 2 | LR4 | stereo | `float` | 151.1, 152.4, 220.3 | 85.3, 86.6, 110.2 |
-| 3 | LR4 | stereo | `float` | 348.1, 349.6, 358.3 | 155.9, 157.2, 209.4 |
-| 4 | LR4 | stereo | `float` | 525.3, 525.9, 547.8 | 248.7, 249.2, 366.0 |
-| 8 | LR4 | stereo | `float` | 1485.1, 1486.1, 1562.3 | 837.3, 838.3, 944.6 |
-| 10 | LR4 | stereo | `float` | 2124.4, 2125.6, 2097.8 | 1168.8, 1170.2, 1319.0 |
-| 4 | LR4 | mono | `float` | 264.8, 267.7, 398.1 | 123.6, 124.9, 168.5 |
-| 4 | LR2 | stereo | `float` | 215.6, 217.0, 287.6 | 123.6, 124.6, 173.3 |
-| 4 | LR8 | stereo | `float` | 1161.3, 1161.9, 1222.1 | 655.0, 655.4, 733.3 |
-| 4 | LR4 | stereo | `double` | 529.4, 530.0, 547.0 | 16010.2, 16011.1, 19014.0 |
+| 2 | LR4 | stereo | `float` | 146.8, 152.4, 220.3 | 83.1, 86.6, 110.2 |
+| 3 | LR4 | stereo | `float` | 342.1, 349.6, 358.3 | 153.7, 157.2, 209.4 |
+| 4 | LR4 | stereo | `float` | 512.8, 525.9, 547.8 | 348.8, 249.2, 366.0 |
+| 8 | LR4 | stereo | `float` | 1504.6, 1486.1, 1562.3 | 1246.2, 838.3, 944.6 |
+| 10 | LR4 | stereo | `float` | 2089.6, 2125.6, 2097.8 | 1749.3, 1170.2, 1319.0 |
+| 4 | LR4 | mono | `float` | 253.5, 267.7, 430.9 | 177.6, 124.9, 168.5 |
+| 4 | LR2 | stereo | `float` | 211.1, 217.0, 287.6 | 127.4, 124.6, 173.3 |
+| 4 | LR8 | stereo | `float` | 1142.9, 1161.9, 1222.1 | 976.5, 655.4, 733.3 |
+| 4 | LR4 | stereo | `double` | 514.8, 530.0, 547.0 | 16039.7, 16011.1, 19014.0 |
 
 (`out/per-frame-host.txt` from `out/icount-host.json`, g++ 13.3 at `-O3`; `out/per-frame-m4f.txt`
 from `out/icount-m4f.json`, arm-none-eabi-g++ 13.2.1, Release as `count.sh` builds a board's rows,
-under QEMU's counting plugin. The M4F's `double` is software.) On both keys the moving form at rest prints the static form's checksum
-in every row, and costs 0.01 to 1.5 % more than it: the compare of each crossover's `g` once a call.
-On the host the ramping row at 10 bands counts under the static one: there the resting loop is a
-function the compiler may neither inline nor clone, and the ramp's frames are inlined into `run`.
+under QEMU's counting plugin. The M4F's `double` is software.) On both keys the moving form at rest
+prints the static form's checksum in every row. On the host it costs from 1.2 % less to 5.6 % more
+than the static form. On the M4F the static column is the dearer from 4 bands up, by as much as half
+again, and that is this row's shape and not the form's: the row calls `run()` bare, at one call site,
+with a design that is a constant the compiler sees, and g++ copies the resting loop for that call and
+folds the words, which costs more there than reading them. In a chain, which is how a stage is run,
+the static form costs what one function of both forms costs, to the instruction, its design a
+constant or hidden (choice 6). Bare with the design hidden it counts 0.9 %
+less than one function at 4 bands and 0.2 % less at 10 (`out/rest-board-m4f.txt`).
 
 ## Choices the design must record
 
@@ -310,8 +335,8 @@ Each is a choice this sketch made where the answers left room, with what was mea
 2. **What ramps.** One word a crossover, `g`, linearly, by the state-variable filter's law: each
    frame's `g` is the goal less the step times the frames left, held at or above the lower of the
    two ends, never accumulated. The other words are derived from it each frame by the seam's own
-   functions. A ramp's last frame is a frame at rest: it runs the design's own words, by the function
-   the static form runs, and not in the ramp's loop. `out/last-frame.txt` has why, over 198 shapes:
+   functions. A ramp's last frame is a frame at rest: it runs the design's own words, by the form's
+   resting function, and not in the ramp's loop. `out/last-frame.txt` has why, over 198 shapes:
    in the ramp's loop, with `-ffp-contract=fast -march=haswell`, that frame is not the static form's
    in 31 shapes under clang and 1 under g++ with the words copied, and in 14 and 1 with them derived;
    by the resting function it differs in none.
@@ -319,50 +344,101 @@ Each is a choice this sketch made where the answers left room, with what was mea
    ones the state is going to, from the words the last frame ran. A call of no frame starts nothing;
    a design set and replaced before a frame ran is never ramped from; a new `ramp_frames` alone
    starts nothing. A ramp runs on each crossover whose `g` moved and on no other. From a word that is
-   not finite the new design is jumped to. A stage made from a spec with no length written has
-   `ramp_frames` 0, and so jumps: whether the moving form should have a length by default is open.
+   not finite the new design is jumped to.
+
+   A ramp's length is always written, as `ramped_biquad`'s is, and each way there was to a length
+   nobody wrote is closed: the second argument of `from_spec()` has no default; `from_table()` has a
+   third; `ramp_frames` has no default of its own; and the design has constructors where
+   `ramped_biquad_design` is an aggregate, since an aggregate takes `{filter}`, and with it
+   `set_design({filter})`, and makes the length 0 in silence. Two ways stay, since a length was
+   written in each: `with_filter()` keeps its design's, and empty braces written in the length's
+   place, `{filter, {}}`, are 0.
+
+   Two things the words do not reach. **A type trait sees no refusal.** The constructor a filter alone
+   is refused in is declared, and its body is what does not compile, so
+   `std::is_constructible_v<design, filter>`, `std::is_convertible_v<filter, design>` and
+   `std::is_constructible_v<crossover, filter>` are all true (`CrossoverStage.TheRampsLengthIsTheOneWritten`
+   pins it), as they are for the ramping bank and for the static form's constructor from a ramped design,
+   and code that chooses by such a trait chooses the refusal. Deleting the constructor makes the traits
+   answer false and takes the words away: both compilers then print that a deleted constructor was
+   called and not what to write, and C++17 has no reason to give a deletion. **A length converts.** It is
+   a `std::uint32_t`, and `from_spec(spec, false)` is a jump, `from_spec(spec, 480.7)` is 480 frames and
+   `from_spec(spec, -1)` is a length past 2^24, which compiles and is refused when it runs; between
+   braces, `{filter, -1}` and `{filter, 480.7}` are narrowing and do not compile. g++ says nothing of the
+   three under `-Wall -Wextra -Wpedantic` and warns of the last two under catenae's own set, which has
+   `-Wconversion` and `-Wsign-conversion`; of `false` neither says a word. `ramped_biquad_design::from_spec`
+   has the same signature and takes the same arguments.
+
+   **A length past 2^24 written by hand runs as 2^24.** The makers refuse one, `out_of_range` or
+   `check::table_rejected`; `{filter, ramp_frames}` and `with_ramp_frames()` hold what they are given, and
+   the stage holds the ramp to the longest, whose count of frames a `float` has exactly. The card says so
+   (`CrossoverFloor.ALengthPastTheLongestInADesignWrittenByHandRunsAsTheLongest`).
 4. **Too close.** Two neighbouring crossovers are refused where their `g` is one word of the format
    (`out_of_range`), and by nothing wider: the tree is exact for any two distinct corners, and how
    far apart two bands should be is the caller's. The witness is the record's `too close` lines.
 5. **The default spec.** `Bands` bands spaced log-evenly from 100 Hz to 10 kHz at 48 kHz, the
    crossovers the geometric means of neighbouring centres, so two bands cross at 1 kHz.
-6. **The resting loop is one function, and bit for bit needs it.** `out/rest-loop.txt` compiles the
-   loop three ways (`SKETCH_CROSSOVER_SHARED_REST`), under g++ and clang, at the compilers' defaults
-   and with `-ffp-contract=fast -march=haswell`, and compares the two forms over 198 shapes: every
-   order at 2, 3 and 4 bands, one channel and two, both types, and six shapes of more bands. At the
-   defaults, where nothing is fused on this target, they differ in no value any way. Where a
-   multiply and an add may be fused, inlined into each form the loop is fused in one way in one and
-   in another in the other: outside the ramp they differ in 5 shapes under g++ and in 2 under clang
-   (how many follows what else the image holds, since the compiler inlines by a budget). As one
-   function they differ at rest, at a ramp's last frame and after it in none of the 198, under any
-   of the flags; out of line with clones allowed they differed in none either, but nothing holds a
-   clone to its original. So the promise that the moving form at rest is the static form holds under
-   a caller's own flags only with one function, and that is the sketch's default.
+6. **The resting loop is a function of each form, out of line, and the same bits are promised with
+   contraction off alone.** Each form's `run` calls its own, marked `CATENAE_NOINLINE` as the library
+   has it; a compiler may copy it. That the two forms at rest are the same bits, outputs and memory,
+   is held where no multiply and add may be fused, as the tests and catenae's battery are built
+   (`CrossoverRamp.*`, `crossover.rest_probe`). Under a consumer's flags it is no promise, and
+   `out/rest-loop.txt` says what was seen: it compiles the loop three ways
+   (`SKETCH_CROSSOVER_SHARED_REST`: 1, a function of each form, the default; 2, one function that
+   both call and no compiler may copy; 0, inlined into each form), under g++ and clang, at the
+   compilers' defaults and with `-ffp-contract=fast -march=haswell`, and compares the two forms over
+   198 shapes: every order at 2, 3 and 4 bands, one channel and two, both types, and six shapes of
+   more bands. At the defaults, where nothing is fused on this target, they differ in no value any
+   way. Where a multiply and an add may be fused, two functions of one text were compiled to one
+   arithmetic in every shape tried: outside a ramp the forms differed in none of the 198, as one
+   function did, and nothing holds a compiler to that. Inlined into each form they differed, outside
+   the ramp, in 5 shapes under g++ and in 2 under clang (how many follows what else the image
+   holds, since the compiler inlines by a budget).
 
-   Bit for bit is of the same calls. With `-ffp-contract=fast -march=haswell` g++ fuses a loop's
-   body and its remainder differently, so the static form's own output changes when its calls are
-   cut into 1, 37 or all of its frames where they were 64, in 4 of the 198 shapes as one function,
-   all mono of 3 bands at orders 3 and 5, by 3.73e-09 at most in `float`; at the defaults in none,
-   and under clang in none.
+   A consumer's flags move the bits of one form too. With `-ffp-contract=fast -march=haswell` g++
+   fuses a loop's body and its remainder differently, so the static form's own output changes when
+   its calls are cut into 1, 37 or all of its frames where they were 64, in 4 of the 198 shapes, all
+   mono of 3 bands at orders 3 and 5, by 3.73e-09 at most in `float`; at the defaults in none, and
+   under clang in none.
 
    The counts, for stereo, 4 bands, LR4 in `float` (instructions a frame: static, moving at rest,
    ramping):
 
-   | Build | One function, no clone | Out of line | Inlined |
+   | Build | A function of each form | One function of both | Inlined into each |
    |---|---|---|---|
-   | g++, defaults | 525.3, 525.9, 547.8 | 512.8, 525.9, 547.8 | 512.9, 537.9, 534.4 |
-   | g++, fast and haswell | 323.3, 324.0, 352.4 | 304.8, 324.0, 352.4 | 320.9, 294.0, 336.1 |
+   | g++, defaults | 512.8, 525.9, 547.8 | 525.3, 525.9, 547.8 | 512.9, 537.9, 534.4 |
+   | g++, fast and haswell | 304.8, 324.0, 352.4 | 323.3, 324.0, 352.4 | 320.9, 294.0, 336.1 |
    | clang, defaults | 558.1, 559.1, 641.9 | 558.1, 559.1, 641.9 | 558.3, 554.8, 647.5 |
    | clang, fast and haswell | 371.8, 372.8, 445.7 | 371.8, 372.8, 445.7 | 371.9, 370.5, 451.2 |
 
-   Under g++ a function marked not to be inlined is still copied for a call site's constants (a
-   `.constprop` clone), which is the static form's cheaper "out of line" count (512.8 against
-   525.3). One function in fact needs `noclone` too, which costs the static form 2.4 % under g++ at
-   its defaults and 6.1 % with FMA, at this shape; clang makes one copy either way. Over seven
-   shapes and five targets it is from 33.9 % less to 13.6 % more than the loop inlined
-   (`../bench/out/tables.txt`, section 8, row i). The library's `CATENAE_NOINLINE` alone does not
-   make one function under GCC. The static form as a constant expression, its words in read-only
-   memory, counts the same as one in memory that is written, in all twelve builds.
+   Under g++ the static form's function is copied for its one call site's constants (a `.constprop`
+   clone), which is what it saves over one function that may not be copied: 2.4 % at the defaults and
+   5.7 % with FMA, at this shape, the moving form being the same either way. clang makes no such copy
+   and counts the two the same. The static form as a constant expression, its words in read-only
+   memory, counts the same as one in memory that nothing writes, in all twelve builds.
+
+   **Called bare on a board, the copy can cost half again.** `out/rest-board-m4f.txt`, `rest-board-m55.txt` and
+   `rest-board-host.txt` (`rest_board.py`) count nine shapes four ways, the three above and a function of each form with g++
+   told to make no copy (`-fno-ipa-cp`), the static form's design a constant the compiler sees
+   (*folded*) and hidden from it. Over one function of both, for a function of each form:
+
+   | | folded | hidden | moving, at rest |
+   |---|---|---|---|
+   | The host, the nine shapes | -4.3 to +1.3 % | -2.9 to +4.6 % | 0 |
+   | M4F, 2 and 3 bands LR4 | -2.5 and -1.4 % | -2.5 and -1.4 % | 0 |
+   | M4F, 4, 8 and 10 bands LR4, stereo | +40.2, +48.8 and +49.7 % | -0.9, -0.3 and -0.2 % | 0 |
+   | M4F, 4 bands LR4 mono; LR2; LR8; LR4 `double` | +43.7; +3.1; +49.1; +0.2 % | -0.9; -1.7; -0.3; -0.2 % | 0 |
+   | M55, the nine shapes | -1.8 to +6.8 % | -0.5 to +0.2 %, and +19.9 % at 2 bands | 0 |
+
+   These rows call `run()` bare, at one call site, and the dearer ones are the copy g++ makes for
+   that call with a constant design. A stage runs in a chain, and there it is not seen: a function
+   of each form costs what one function of both does, not one instruction apart, on all five keys,
+   over seven shapes and twelve chains with a sum, the design a constant or hidden
+   (`../bench/README.md`, **i**, over `../bench/out/tables.txt`). So the choice stands on every key
+   counted, and nothing is left of it to settle but on Hexagon, which was not counted. Bare, a
+   function of each form that is not copied counts what one function of both does in every row, on
+   both boards and on the host. Inlined it is worse again (up to +50.0 % on the M4F and +72.6 % on
+   the M55).
 7. **A side's two real poles as one section** (`SKETCH_CROSSOVER_PAIRED_POLES`, on by default). At
    orders 2, 6, 10 and 14 each side of a split has two first-order sections at the crossover's
    corner. The sketch runs them as one second-order section of Q 1/2 (`k` = 2), as the model's tree
@@ -373,7 +449,7 @@ Each is a choice this sketch made where the answers left room, with what was mea
    |---|---|---|
    | Sections a channel, words a crossover | 5, 4 | 11, 2 |
    | Configuration (steps, ramps), state at 2 channels (steps, ramps) | 80, 88; 64, 104 bytes | 56, 64; 88, 128 bytes |
-   | g++: static, at rest, ramping | 215.6, 217.0, 287.6 | 263.6, 265.5, 294.5 |
+   | g++: static, at rest, ramping | 211.1, 217.0, 287.6 | 257.3, 265.5, 294.5 |
    | clang: static, at rest, ramping | 319.4, 320.3, 382.4 | 321.3, 322.2, 351.8 |
    | Flatness, `float`, the four layouts | 0.000101 dB | 1.16e-05 dB |
    | Bands against the closed form, `float` | 9.62e-06 | 1.98e-07 |
@@ -389,7 +465,7 @@ Each is a choice this sketch made where the answers left room, with what was mea
    filter's card takes stated points. Between them is a Limit, below.
 
 **What a design costs** (`out/design-cost-host.txt`, `out/design-cost-m4f.txt`): `from_spec()` is
-35,820 instructions at 4 bands LR4 on the host and 40,944 on the M4F, 1.1 and 2.6 buffers of 64
+35,820 instructions at 4 bands LR4 on the host and 40,944 on the M4F, 1.1 and 1.8 buffers of 64
 stereo frames of the static form, and 229,706 and 251,940 at 10. Nearly all of it is the numbers a
 design reports: the bound under the tails is 34 to 74 % over the shapes counted, less the more bands
 there are, and the latency's points most of the rest. `from_table()` of numbers made once is 361 and
@@ -432,9 +508,9 @@ Each was measured; the test or the file that holds it is named.
    contraction off, as the sketch's tests and catenae's battery are built, every ramp frame is a
    static crossover of that frame's words, bit for bit (the oracle). With `-ffp-contract=fast
    -march=haswell` a ramp's frames before its last differ from it in some value in 117 of the 198
-   shapes under clang and in 6 under g++, since the ramp's loop fuses differently from the resting
-   one; at rest, at the ramp's last frame and after it the two forms
-   still differ in no value (`out/rest-loop.txt`).
+   shapes under clang and in 3 under g++, since the ramp's loop fuses differently from the resting
+   one; at rest, at the ramp's last frame and after it the two forms were seen to differ in no value,
+   which is no promise (`out/rest-loop.txt`, choice 6).
 5. **The ramp's lower bound binds, rarely.** Of 3600 long `float` ramps searched, the first word of
    15 computes below the ramp's start, and the stage runs the start instead: one of 10000000 frames
    from `g` 0.000490088481 computes 0.00048828125 (`CrossoverFloor`).
@@ -474,10 +550,11 @@ Each was measured; the test or the file that holds it is named.
 ## The mutants
 
 `mutants.py` copies the sketch, breaks one thing in the copy, and builds and runs the tests there
-(g++, the boundary level, the host): 28 defects in the header, the band sum and the designer.
+(g++, the boundary level, the host): 32 defects in the header, the band sum and the designer.
 `out/mutants.txt` lists, for each, the tests that fail, and ends with the survivors.
 
-Of the 28, 25 are killed, each by a test that fails (none by the compiler), and three survive:
+Of the 32, 29 are killed, 28 by a test that fails and one (`table_length_lost`) by a test's static
+assertion, so that the part does not build, and three survive:
 
 - `growth_scale_lost` and `residue_of_the_last_section`: the tail's bound forgets what it took its
   scale down by, and the residue counts the last section of a path alone. The tests read a tail and a

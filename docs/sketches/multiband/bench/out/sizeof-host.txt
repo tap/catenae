@@ -75,6 +75,12 @@ SIZEOF bank_31x3_ch1          stage    32    744      0  chain    32    752    2
 SIZEOF bank_31x3_ch2          stage    32   1488      0  chain    32   1496    516  table  1860
 SIZEOF bank_24x1_ch1          stage   500    192      0  chain   500    200    260  table     0
 SIZEOF bank_24x1_ch2          stage   500    384      0  chain   500    392    516  table     0
+SIZEOF bank_ramps_10x1_ch1    stage   224    404      0  chain   224    412    260  table     0
+SIZEOF bank_ramps_10x1_ch2    stage   224    484      0  chain   224    492    516  table     0
+SIZEOF bank_ramps_31x1_ch1    stage    40   1244      0  chain    40   1252    260  table   620
+SIZEOF bank_ramps_31x1_ch2    stage    40   1492      0  chain    40   1500    516  table   620
+SIZEOF bank_ramps_31x3_ch1    stage    40   3724      0  chain    40   3732    260  table  1860
+SIZEOF bank_ramps_31x3_ch2    stage    40   4468      0  chain    40   4476    516  table  1860
 SIZEOF meter_31x1_ch1         stage    40    504      0  chain    40    512    260  table   620
 SIZEOF meter_31x1_ch2         stage    40   1000      0  chain    40   1008    516  table   620
 SIZEOF meter_31x3_ch1         stage    40   1000      0  chain    40   1008    260  table  1860

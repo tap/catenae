@@ -1,0 +1,22 @@
+Instructions on m33 (bank/out/icount-m33.json): filter_bank<float, 1, 31, 3>, 93 sections a frame.
+a frame:             955.3   (61138295 over 64000 frames; 10.3 a section)
+a table taken:     15431.5   (16386834 over 1000 calls of from_table(), set_design() and one frame, less a frame)
+a table taken is 16.2 frames of the bank, 165.9 instructions a section checked
+a table made by filter_bank_table<float, Bands, Sections>::from_spec(), over 32 each, and by a design that views its
+table, from_spec(spec, table), which judges the spec and then writes, so designs the bands twice:
+  10x1       214,272      428,543      21,427 a section
+  31x1       655,765    1,311,529      21,154 a section
+  31x3     1,873,846    3,747,692      20,149 a section, 61 buffers of 64 frames of the bank, twice
+
+the ramping form, mono, calls of 64 frames:
+              at rest,   the static   more a call   of the      a frame of   of a frame   a ramp
+              a call     form's       at rest       call, %     a ramp       at rest      started
+  10x1       9,961.2      9,725.0        236.2       2.43         386.8         2.55      1,358.1
+  31x3      62,806.0     61,133.7      1,672.3       2.74       3,042.2         3.18      8,751.2
+
+a new design noticed, 31 bands of three sections, a call where nothing changed:
+    1,504.0   three words a section, stopping at a section that differs: what the bank does
+    1,507.0   three words a section, one answer at the end
+    4,219.0   all five words of a copy, by the C library's memcmp
+       20.0   one 64-bit word the design's maker hashed; blind to a table written again
+    1,181.0   each band's three words as the resting loop loads them, over the loop without

@@ -40,10 +40,27 @@ endif()
 
 add_custom_target(sketch_rows)
 add_custom_target(sketch_images)
+add_custom_target(sketch_small) # the rows run.sh counts at MinSizeRel too
+
+# sketch_way(<target>): how the crossover's resting loop is compiled in it, by the end of its name.
+function(sketch_way target)
+    if(target MATCHES "_one$")
+        target_compile_definitions(${target} PRIVATE SKETCH_CROSSOVER_SHARED_REST=2)
+    elseif(target MATCHES "_inl$")
+        target_compile_definitions(${target} PRIVATE SKETCH_CROSSOVER_SHARED_REST=0)
+    elseif(target MATCHES "_nc$")
+        target_compile_options(${target} PRIVATE -fno-ipa-cp)
+    elseif(target MATCHES "_off$")
+        target_compile_options(${target} PRIVATE -ffp-contract=off)
+    endif()
+endfunction()
 
 # sketch_row(<name> <WHAT> [KEY=VALUE...]): sketch_main.cpp with SK_WHAT and each SK_<KEY> defined. A name
-# that ends in _patched or _channel is built over the patched headers, one that ends in _novec with the
-# compiler's vectorisers off, and one that ends in _inl with the crossover's resting loop inlined into its run().
+# that ends in _patched or _channel is built over the patched headers, and one that ends in _novec with the
+# compiler's vectorisers off. The crossover's resting loop is the header's, a function of each form that the
+# compiler may copy, but in a name that ends in _one (one function of both forms, never copied), _inl (inlined
+# into run()) or _nc (a function of each form, GCC told to copy none for a call's constants). One that ends in
+# _off is built with contraction off, where every other row has the compiler's default.
 function(sketch_row name what)
     set(_bench sketch_bench)
     if(name MATCHES "(_patched|_channel)$")
@@ -56,9 +73,8 @@ function(sketch_row name what)
     endforeach()
     if(name MATCHES "_novec$")
         target_compile_options(catenae_sketch_${name} PRIVATE -fno-tree-vectorize -fno-tree-slp-vectorize)
-    elseif(name MATCHES "_inl$")
-        target_compile_definitions(catenae_sketch_${name} PRIVATE SKETCH_CROSSOVER_SHARED_REST=0)
     endif()
+    sketch_way(catenae_sketch_${name})
     target_link_libraries(catenae_sketch_${name} PRIVATE ${_bench} catenae::trap_handler)
     add_dependencies(sketch_rows catenae_sketch_${name})
 endfunction()
@@ -96,26 +112,45 @@ foreach(_shape 2:4 3:4 4:4 5:4 6:4 8:4 2:8 3:8 4:8 2:1 2:2 2:3)
         endforeach()
         sketch_row(xo_${_fname}_b${_b}_o${_o}_n64_novec CROSSOVER FORM=${_fid} BANDS=${_b} ORDER=${_o})
     endforeach()
+    sketch_row(xo_const_b${_b}_o${_o}_n64 CROSSOVER FORM=3 BANDS=${_b} ORDER=${_o})
+    sketch_row(xoc_const_b${_b}_o${_o}_n64 CROSSOVER_CHAIN FORM=3 BANDS=${_b} ORDER=${_o})
     foreach(_of patched channel)
         sketch_row(xo_ramp_b${_b}_o${_o}_n64_${_of} CROSSOVER FORM=2 BANDS=${_b} ORDER=${_o})
     endforeach()
 endforeach()
 
-# A ramp of 4,096 frames set again before every call, so that no frame of a row is a ramp's last; and the static
-# form with its resting loop inlined, held where the compiler cannot see it and as a constant.
+# A ramp of 4,096 frames set again before every call, so that no frame of a row is a ramp's last; and the resting
+# loop the other ways: the static form's design held where the compiler cannot see it and as a constant, and the
+# moving form at rest.
 foreach(_shape 2:4 3:4 4:4 5:4 8:4 2:8 3:8)
     string(REPLACE ":" ";" _s "${_shape}")
     list(GET _s 0 _b)
     list(GET _s 1 _o)
     sketch_row(xo_long_b${_b}_o${_o}_n64 CROSSOVER FORM=2 BANDS=${_b} ORDER=${_o} RAMP=4096)
-    sketch_row(xo_steps_b${_b}_o${_o}_n64_inl CROSSOVER FORM=0 BANDS=${_b} ORDER=${_o})
-    sketch_row(xo_const_b${_b}_o${_o}_n64_inl CROSSOVER FORM=3 BANDS=${_b} ORDER=${_o})
+    foreach(_way one inl nc)
+        sketch_row(xo_steps_b${_b}_o${_o}_n64_${_way} CROSSOVER FORM=0 BANDS=${_b} ORDER=${_o})
+        sketch_row(xo_const_b${_b}_o${_o}_n64_${_way} CROSSOVER FORM=3 BANDS=${_b} ORDER=${_o})
+        sketch_row(xo_rest_b${_b}_o${_o}_n64_${_way} CROSSOVER FORM=1 BANDS=${_b} ORDER=${_o})
+        sketch_row(xoc_steps_b${_b}_o${_o}_n64_${_way} CROSSOVER_CHAIN FORM=0 BANDS=${_b} ORDER=${_o})
+        sketch_row(xoc_const_b${_b}_o${_o}_n64_${_way} CROSSOVER_CHAIN FORM=3 BANDS=${_b} ORDER=${_o})
+    endforeach()
+    foreach(_form steps const)
+        add_dependencies(sketch_small catenae_sketch_xo_${_form}_b${_b}_o${_o}_n64
+                                      catenae_sketch_xo_${_form}_b${_b}_o${_o}_n64_one)
+    endforeach()
 endforeach()
 
-# The static form as a constant the compiler sees, which the rows above keep from it.
+# crossover | band_sum and a multiband of gains, all of each a constant the compiler sees, and the same with the
+# resting loop the other ways.
 foreach(_b 2 3 4 8)
-    sketch_row(xo_const_b${_b}_o4_n64 CROSSOVER FORM=3 BANDS=${_b})
     sketch_row(mb_gain_const_b${_b} MULTIBAND_GAINS FORM=3 BANDS=${_b})
+    sketch_row(split_sum_const_b${_b} SPLIT_SUM FORM=3 BANDS=${_b})
+    foreach(_way one inl)
+        sketch_row(split_sum_const_b${_b}_${_way} SPLIT_SUM FORM=3 BANDS=${_b})
+        sketch_row(split_sum_steps_b${_b}_${_way} SPLIT_SUM FORM=0 BANDS=${_b})
+        sketch_row(mb_gain_const_b${_b}_${_way} MULTIBAND_GAINS FORM=3 BANDS=${_b})
+        sketch_row(mb_gain_steps_b${_b}_${_way} MULTIBAND_GAINS FORM=0 BANDS=${_b})
+    endforeach()
 endforeach()
 
 # crossover | band_sum, and the multiband of gains, each form; and of catedyn's compressor.
@@ -140,9 +175,28 @@ if(_sketch_catedyn)
         sketch_row(mb_comp_ramp_b${_b}_patched MULTIBAND_COMPRESSORS FORM=2 BANDS=${_b})
     endforeach()
     sketch_row(mb_comp_ramp_b3_o8_patched MULTIBAND_COMPRESSORS FORM=2 BANDS=3 ORDER=8)
+    # And a constant, with the resting loop each way.
+    foreach(_shape 3:4: 4:4: 5:4: 3:8:_o8)
+        string(REPLACE ":" ";" _s "${_shape}")
+        list(GET _s 0 _b)
+        list(GET _s 1 _o)
+        list(GET _s 2 _tail)
+        sketch_row(mb_comp_const_b${_b}${_tail} MULTIBAND_COMPRESSORS FORM=3 BANDS=${_b} ORDER=${_o})
+        foreach(_way one inl)
+            sketch_row(mb_comp_const_b${_b}${_tail}_${_way} MULTIBAND_COMPRESSORS FORM=3 BANDS=${_b} ORDER=${_o})
+            sketch_row(mb_comp_steps_b${_b}${_tail}_${_way} MULTIBAND_COMPRESSORS FORM=0 BANDS=${_b} ORDER=${_o})
+        endforeach()
+    endforeach()
 endif()
 if(_sketch_catedyn)
     sketch_row(compressor COMPRESSOR)
+    # A constant compressor and a hidden one, and a multiband of each, where nothing is fused and where the
+    # compiler may fuse a multiply and an add: the bits of the two differ on a board in the second alone.
+    sketch_row(compressor_const COMPRESSOR FORM=3)
+    sketch_row(compressor_off COMPRESSOR)
+    sketch_row(compressor_const_off COMPRESSOR FORM=3)
+    sketch_row(mb_comp_steps_b3_off MULTIBAND_COMPRESSORS FORM=0 BANDS=3)
+    sketch_row(mb_comp_const_b3_off MULTIBAND_COMPRESSORS FORM=3 BANDS=3)
 endif()
 # Two bands as catedyn's tests/test_multiband.cpp composes them today, gains for its compressors.
 sketch_row(today_gain_b2 TODAY BANDS=2)
@@ -171,6 +225,37 @@ foreach(_ch 1 2)
     endforeach()
 endforeach()
 
+# The bank's two forms as a chain of one (the static form's rows of 64 frames are the ones above): at rest at calls
+# of 1, 8, 64 and 512 frames; a new design before every call of 64, its ramp the call's length; one of 4,096 frames
+# set again before every call of 1 and of 64, so that every frame ramps; and the static form as a constant. And
+# bare at 64 frames, as the bank part's own rows are.
+foreach(_ch 1 2)
+    foreach(_bank 10:1 31:1 31:3)
+        string(REPLACE ":" ";" _s "${_bank}")
+        list(GET _s 0 _b)
+        list(GET _s 1 _n)
+        set(_at ${_b}x${_n}_ch${_ch})
+        set(_is BANDS=${_b} SECTIONS=${_n} CH=${_ch})
+        foreach(_frames 1 8 64 512)
+            if(NOT _frames EQUAL 64)
+                sketch_row(bank_${_at}_n${_frames} BANK FORM=0 FRAMES=${_frames} ${_is})
+            endif()
+            sketch_row(bank_rest_${_at}_n${_frames} BANK FORM=1 FRAMES=${_frames} ${_is})
+        endforeach()
+        sketch_row(bank_ramp_${_at}_n64 BANK FORM=2 ${_is})
+        sketch_row(bank_long_${_at}_n1 BANK FORM=2 FRAMES=1 RAMP=4096 ${_is})
+        sketch_row(bank_long_${_at}_n64 BANK FORM=2 RAMP=4096 ${_is})
+        sketch_row(bank_bare_steps_${_at}_n64 BANK_BARE FORM=0 ${_is})
+        sketch_row(bank_bare_rest_${_at}_n64 BANK_BARE FORM=1 ${_is})
+        sketch_row(bank_bare_ramp_${_at}_n64 BANK_BARE FORM=2 ${_is})
+        sketch_row(bank_const_${_at} BANK FORM=3 ${_is})
+    endforeach()
+endforeach()
+
+# For scale beside the crossover's rows at MinSizeRel: the harness, catenae's svf and a bank.
+add_dependencies(sketch_small catenae_sketch_harness_n64 catenae_sketch_harness_mono_n64 catenae_sketch_svf4
+                              catenae_sketch_bank_31x1_ch1)
+
 # The code images: one stage in main, its design a constant (table) or made there (spec).
 function(sketch_code name)
     set(_bench sketch_bench)
@@ -181,6 +266,7 @@ function(sketch_code name)
     foreach(_pair IN LISTS ARGN)
         target_compile_definitions(sketchcode_${name} PRIVATE SK_${_pair})
     endforeach()
+    sketch_way(sketchcode_${name})
     target_link_libraries(sketchcode_${name} PRIVATE ${_bench} catenae::trap_handler)
     add_dependencies(sketch_images sketchcode_${name})
 endfunction()
@@ -198,10 +284,20 @@ foreach(_design table:0 spec:1)
             sketch_code(xo_${_fname}_b${_b}_${_dname}_patched CODE=1 FORM=${_fid} BANDS=${_b} SPEC=${_did})
         endforeach()
     endforeach()
-    foreach(_n 1 3)
-        sketch_code(bank_31x${_n}_${_dname} CODE=2 BANDS=31 SECTIONS=${_n} SPEC=${_did})
+    foreach(_bank 10:1 31:1 31:3)
+        string(REPLACE ":" ";" _s "${_bank}")
+        list(GET _s 0 _b)
+        list(GET _s 1 _n)
+        sketch_code(bank_${_b}x${_n}_${_dname} CODE=2 FORM=0 BANDS=${_b} SECTIONS=${_n} SPEC=${_did})
+        sketch_code(bank_ramps_${_b}x${_n}_${_dname} CODE=2 FORM=1 BANDS=${_b} SECTIONS=${_n} SPEC=${_did})
     endforeach()
     sketch_code(meter_31x1_${_dname} CODE=3 BANDS=31 SECTIONS=1 SPEC=${_did})
+endforeach()
+foreach(_b 2 4)
+    foreach(_way one inl)
+        sketch_code(xo_steps_b${_b}_table_${_way} CODE=1 FORM=0 BANDS=${_b} SPEC=0)
+        sketch_code(xo_ramps_b${_b}_table_${_way} CODE=1 FORM=1 BANDS=${_b} SPEC=0)
+    endforeach()
 endforeach()
 sketch_code(mb_gain_steps_b4_table CODE=4 FORM=0 BANDS=4 SPEC=0)
 sketch_code(mb_gain_ramps_b4_table CODE=4 FORM=1 BANDS=4 SPEC=0)

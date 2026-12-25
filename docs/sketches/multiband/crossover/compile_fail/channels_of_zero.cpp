@@ -2,6 +2,7 @@
 //
 // A crossover of no channel.
 // Expect: sketch: a crossover has a channel or more
+// Alone
 
 #include "sketch/band_sum.h"
 #include "sketch/crossover.h"

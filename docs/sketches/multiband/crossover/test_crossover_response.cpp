@@ -805,11 +805,6 @@ namespace {
         const auto a  = crossover_design<double, 2, Order>::from_spec({{from / k_rate}});
         const auto b  = crossover_design<double, 2, Order>::from_spec({{to / k_rate}});
         EXPECT_TRUE(a.has_value() && b.has_value());
-        constexpr std::size_t half = 48000;
-        std::vector<double>   in(2 * half);
-        for (std::size_t n = 0; n < in.size(); ++n) {
-            in[n] = std::sin(2.0 * k_pi * tone / k_rate * static_cast<double>(n));
-        }
         const auto design_of = [ramp](const crossover_design<double, 2, Order>& d) {
             if constexpr (Form == redesign::ramps) {
                 return typename stage_t::design_type{d, ramp};
@@ -820,18 +815,31 @@ namespace {
             }
         };
         crossover_test::rig<double, 1, 2, Order, Form> mine(stage_t{design_of(*a)});
-        std::vector<double>                            out(4 * half);
-        mine.run(in.data(), half, out.data());
-        mine.stage.set_design(design_of(*b));
-        mine.run(in.data() + half, half, out.data() + 2 * half);
-        moved      got{};
-        const auto sum = [&out](std::size_t n) { return out[2 * n] + out[2 * n + 1]; };
-        for (std::size_t n = half / 2; n < 2 * half; ++n) {
-            const double step = std::fabs(sum(n) - sum(n - 1));
-            double&      into = n < half ? got.before : got.after;
-            into              = std::max(into, step);
-            if (n >= half) {
-                got.peak = std::max(got.peak, std::fabs(sum(n)));
+        // Calls of 4800 frames, so that a board holds them: a second of each design.
+        constexpr std::size_t half  = 48000;
+        constexpr std::size_t piece = 4800;
+        std::vector<double>   in(piece);
+        std::vector<double>   out(2 * piece);
+        moved                 got{};
+        double                last = 0.0;
+        for (std::size_t at = 0; at < 2 * half; at += piece) {
+            for (std::size_t n = 0; n < piece; ++n) {
+                in[n] = std::sin(2.0 * k_pi * tone / k_rate * static_cast<double>(at + n));
+            }
+            if (at == half) {
+                mine.stage.set_design(design_of(*b));
+            }
+            mine.run(in.data(), piece, out.data());
+            for (std::size_t n = 0; n < piece; ++n) {
+                const double sum = out[2 * n] + out[2 * n + 1];
+                if (at + n >= half / 2) {
+                    double& into = at < half ? got.before : got.after;
+                    into         = std::max(into, std::fabs(sum - last));
+                }
+                if (at >= half) {
+                    got.peak = std::max(got.peak, std::fabs(sum));
+                }
+                last = sum;
             }
         }
         return got;

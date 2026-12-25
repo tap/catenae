@@ -3,28 +3,30 @@
 #
 # Counts one key in a copy that apply.sh made, with the copy's own bench and scripts/icount.py:
 #
-#   ./run.sh COPY KEY [baseline|rows|code ...]     KEY: host, m4-softfp, m4f, m33 or m55
+#   ./run.sh COPY KEY [baseline|rows|small|code ...]     KEY: host, m4-softfp, m4f, m33 or m55
 #
 #   baseline   the library's own rows, against the copy's bench/baselines.json: out/baseline-KEY.json
 #   rows       the sketch's rows: out/counts-KEY.json; on the host sketchcheck runs first
+#   small      the static crossover's rows as it stands and by one resting function, and three for scale, at
+#              MinSizeRel, where every other count is Release: out/small-KEY.json
 #   code       MinSizeRel: the code images' sections and symbols, the link-stage gate on each, and the
 #              bytes of every type on the target: out/code-KEY.json, out/sizeof-KEY.txt (the host has
 #              the last alone)
 #
-# All three by default. PLUGIN names the counting plugin for a board (tools/qemu_insn_plugin/insn_count.c,
+# All four by default. PLUGIN names the counting plugin for a board (tools/qemu_insn_plugin/insn_count.c,
 # built as .github/workflows/bench.yml builds it); JOBS is the build's jobs, 4 by default. Keys do not
 # share a directory, so they can run at once.
 set -eu
 
 [ $# -ge 2 ] || {
-    echo "usage: ./run.sh COPY KEY [baseline|rows|code ...]" >&2
+    echo "usage: ./run.sh COPY KEY [baseline|rows|small|code ...]" >&2
     exit 2
 }
 here=$(cd "$(dirname "$0")" && pwd)
 copy=$(cd "$1" && pwd)
 key=$2
 shift 2
-[ $# -gt 0 ] || set -- baseline rows code
+[ $# -gt 0 ] || set -- baseline rows small code
 jobs=${JOBS:-4}
 plugin=
 case $key in
@@ -89,12 +91,19 @@ for what in "$@"; do
         python3 -B "$copy/scripts/icount.py" --key "$key" --build-dir "$copy/build-$key" --prefix catenae_sketch_ \
             --report-only --record "$here/out/counts-$key.json" $plugin
         ;;
+    small)
+        build "$copy/build-size-$key" MinSizeRel sketch_small
+        rm -f "$here/out/small-$key.json"
+        # shellcheck disable=SC2086
+        python3 -B "$copy/scripts/icount.py" --key "$key" --build-dir "$copy/build-size-$key" --prefix catenae_sketch_ \
+            --report-only --record "$here/out/small-$key.json" $plugin
+        ;;
     code)
         build "$copy/build-size-$key" MinSizeRel sketch_images
         python3 -B "$here/code.py" "$copy" "$key"
         ;;
     *)
-        echo "run.sh: $what is baseline, rows or code" >&2
+        echo "run.sh: $what is baseline, rows, small or code" >&2
         exit 2
         ;;
     esac

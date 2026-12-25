@@ -383,6 +383,38 @@ namespace {
         }
     }
 
+    // A length no maker takes can still be written into a design by hand: by `{filter, ramp_frames}` or
+    // by `with_ramp_frames()`. The stage holds it to the longest, whose count a `float` has exactly.
+    TEST(CrossoverFloor, ALengthPastTheLongestInADesignWrittenByHandRunsAsTheLongest) {
+        using design_t      = ramped_crossover_design<float, 2>;
+        using moving        = rig<float, 1, 2, 4, redesign::ramps>;
+        const std::size_t n = 480;
+        const auto        a = design_t::from_spec(sketch::crossover_spec<float, 2>{{0.01F}}, 0);
+        const auto        b = design_t::from_spec(sketch::crossover_spec<float, 2>{{0.2F}}, 0);
+        ASSERT_TRUE(a.has_value() && b.has_value());
+        const auto in   = noise_of<float>(n + 1, 43);
+        const auto over = [&](const design_t& to, std::uint32_t& left) {
+            moving             mine(moving::stage_type{*a});
+            std::vector<float> out(2 * (n + 1));
+            mine.run(in.data(), 1, out.data());
+            mine.stage.set_design(to);
+            mine.run(in.data() + 1, 1, out.data() + 2);
+            left = mine.st.remaining;
+            mine.run(in.data() + 2, n - 1, out.data() + 4);
+            return out;
+        };
+        const std::uint32_t most = sketch::crossover_max_ramp_frames;
+        std::uint32_t       left = 0;
+        const auto          held = over(b->with_ramp_frames(most), left);
+        EXPECT_EQ(left, most - 1);
+        for (const std::uint32_t past : {most + 5, std::uint32_t{0xffffffffU}}) {
+            EXPECT_EQ(differing(over(b->with_ramp_frames(past), left), held), 0U) << past;
+            EXPECT_EQ(left, most - 1) << past;
+            EXPECT_EQ(differing(over(design_t{b->filter, past}, left), held), 0U) << past;
+            EXPECT_EQ(left, most - 1) << past;
+        }
+    }
+
     // The ramp's floor: a word never falls below the lower end of its ramp. In float a long ramp from
     // a low crossover to a high one has first frames whose word, worked from the goal, is below where
     // it started; the stage runs the start's word there. The case is searched for, so that it is one.

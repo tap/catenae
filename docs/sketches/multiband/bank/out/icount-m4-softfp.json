@@ -1,0 +1,80 @@
+{
+  "m4-softfp": {
+    "bank_frames_31x3_f32": {
+      "checksum": "1e1041b6a355dbce",
+      "insns": 2802210304
+    },
+    "bank_notice_loop_31x3_f32": {
+      "checksum": "12633b178b17a745",
+      "insns": 2722295605
+    },
+    "bank_notice_loop_with_words_31x3_f32": {
+      "checksum": "12633b178b17a745",
+      "insns": 2723413605
+    },
+    "bank_notice_memcmp_31x3_f32": {
+      "checksum": "12633b178b17a745",
+      "insns": 4219016
+    },
+    "bank_notice_stamp_31x3_f32": {
+      "checksum": "12633b178b17a745",
+      "insns": 20017
+    },
+    "bank_notice_words_31x3_f32": {
+      "checksum": "12633b178b17a745",
+      "insns": 1504016
+    },
+    "bank_notice_words_at_the_end_31x3_f32": {
+      "checksum": "12633b178b17a745",
+      "insns": 1507016
+    },
+    "bank_resting_10x1_f32": {
+      "checksum": "46b6f2bf438dc1ed",
+      "insns": 310701434
+    },
+    "bank_resting_31x3_f32": {
+      "checksum": "1e1041b6a355dbce",
+      "insns": 2806048179
+    },
+    "bank_running_10x1_f32": {
+      "checksum": "805635e1b1ab8079",
+      "insns": 760418345
+    },
+    "bank_running_31x3_f32": {
+      "checksum": "fc5599d0da04bc6d",
+      "insns": 6885633298
+    },
+    "bank_starting_10x1_f32": {
+      "checksum": "526f26cab13acf0b",
+      "insns": 28917684
+    },
+    "bank_starting_31x3_f32": {
+      "checksum": "360925638cb5ac43",
+      "insns": 267651635
+    },
+    "bank_static_10x1_f32": {
+      "checksum": "46b6f2bf438dc1ed",
+      "insns": 310538219
+    },
+    "bank_static_31x3_f32": {
+      "checksum": "1e1041b6a355dbce",
+      "insns": 2804219676
+    },
+    "bank_take_table_31x3_f32": {
+      "checksum": "a69e324985a253da",
+      "insns": 372620360
+    },
+    "design_bank_10x1_f32": {
+      "checksum": "3e41279b1b08c623",
+      "insns": 111609073
+    },
+    "design_bank_31x1_f32": {
+      "checksum": "b7a8ae92125155b1",
+      "insns": 339924177
+    },
+    "design_bank_31x3_f32": {
+      "checksum": "dd5a57c55aa0791d",
+      "insns": 982840400
+    }
+  }
+}

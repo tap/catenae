@@ -5,12 +5,12 @@ beside it. 'from_table()' is given numbers made once. 'a buffer' is the static f
 frames, and 'buffers' how many of them one from_spec() is.
 
 bands order  from_spec()      numbers    latency  the bound from_table()   a buffer  buffers
-    2 LR4          7,144        6,928      2,221        66%          132      9,671      0.7
-    3 LR4         19,506       19,085      8,122        56%          248     22,280      0.9
-    4 LR4         35,820       35,192     17,527        49%          361     33,622      1.1
-   10 LR4        229,706      227,694    149,820        34%        1,120    135,959      1.7
+    2 LR4          7,144        6,928      2,221        66%          132      9,393      0.8
+    3 LR4         19,506       19,085      8,122        56%          248     21,893      0.9
+    4 LR4         35,820       35,192     17,527        49%          361     32,820      1.1
+   10 LR4        229,706      227,694    149,820        34%        1,120    133,733      1.7
     2 LR8         11,524       11,203      3,223        69%          235          -        -
     3 LR8         32,359       31,721     11,963        61%          479          -        -
-    4 LR8         61,939       60,974     26,043        56%          712     74,320      0.8
+    4 LR8         61,939       60,974     26,043        56%          712     73,144      0.8
    10 LR8        409,449      406,521    224,939        44%        2,056          -        -
 catenae::svf_design<float, 1>::from_spec(), a low-pass: 18,246

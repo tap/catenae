@@ -686,10 +686,10 @@ namespace {
         ASSERT_FALSE(past_double.has_value());
         EXPECT_EQ(static_cast<int>(past_double.error()), static_cast<int>(catenae::status::out_of_range));
         // The bank's refusal is the meter's.
-        const auto cd = sketch::band_meter<float, 1, 31>::design_type::spec_type{
-            {bank_test::third_octaves<float>(44100.0f), band_fit::edges}, 6000.0f};
+        const auto past =
+            sketch::band_meter<float, 1, 31>::design_type::spec_type{bank_test::refused_at_the_top<float>(), 6000.0f};
         static bank_test::rows_of<float, 31, 1> rows{};
-        const auto                              refused = sketch::band_meter<float, 1, 31>::from_spec(cd, rows);
+        const auto                              refused = sketch::band_meter<float, 1, 31>::from_spec(past, rows);
         ASSERT_FALSE(refused.has_value());
         EXPECT_EQ(static_cast<int>(refused.error()), static_cast<int>(catenae::status::out_of_range));
         // The coefficient is 1 - exp(-1 / T).

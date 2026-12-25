@@ -206,10 +206,42 @@ namespace shapes {
         }
     }
 
+    /// The bands a ramping row moves to and back from: the same centres at a Q of 8, as
+    /// bank/ramp_workload.cpp's are.
+    template <std::size_t Bands, std::size_t Sections>
+    constexpr const sketch::filter_bank_table<float, Bands, Sections>& other_table_of() noexcept {
+        if constexpr (Bands == 10) {
+            return octaves_10x1_q8;
+        }
+        else if constexpr (Sections == 1) {
+            return thirds_31x1_q8;
+        }
+        else {
+            return thirds_31x3_q8;
+        }
+    }
+
     template <std::size_t Bands, std::size_t Sections>
     constexpr sketch::filter_bank_design<float, Bands, Sections> bank_design() noexcept {
         constexpr const auto& t = table_of<Bands, Sections>();
         return sketch::filter_bank_design<float, Bands, Sections>::from_table(t.sections, t.numbers);
+    }
+
+    template <std::size_t Ch, std::size_t Bands, std::size_t Sections, redesign Form>
+    using bank = sketch::filter_bank<float, Ch, Bands, Sections, Form>;
+
+    /// A form's design over the counted table, or over the other one.
+    template <std::size_t Ch, std::size_t Bands, std::size_t Sections, redesign Form>
+    constexpr typename bank<Ch, Bands, Sections, Form>::design_type bank_design_of(int other = 0) noexcept {
+        if constexpr (Form == redesign::ramps) {
+            using design  = typename bank<Ch, Bands, Sections, Form>::design_type;
+            const auto& t = other != 0 ? other_table_of<Bands, Sections>() : table_of<Bands, Sections>();
+            return design::from_table(t.sections, t.numbers, ramp_frames);
+        }
+        else {
+            static_cast<void>(other);
+            return bank_design<Bands, Sections>();
+        }
     }
 
     template <std::size_t Ch, std::size_t Bands, std::size_t Sections>

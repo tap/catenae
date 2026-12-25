@@ -23,6 +23,9 @@
 #include "rows.h"
 #include "shapes.h"
 
+// Whether the row runs a stage's run() alone, with no chain.
+#define SK_BARE (SK_WHAT == SK_CROSSOVER || SK_WHAT == SK_BANK_BARE)
+
 extern "C" std::uint64_t catenae_host_counted() noexcept;
 
 
@@ -35,7 +38,7 @@ namespace {
     [[maybe_unused]] constexpr shapes::redesign k_form =
         SK_FORM == 0 || SK_FORM == 3 ? shapes::redesign::steps : shapes::redesign::ramps;
 
-    /// What runs: a chain, or the bare crossover.
+    /// What runs: a chain, or the bare crossover or bank.
     constexpr auto path() noexcept {
 #if SK_WHAT == SK_HARNESS
         return catenae::chain(shapes::half); // never run
@@ -66,8 +69,11 @@ namespace {
 #elif SK_WHAT == SK_SVF4
         return shapes::svf_4();
 #elif SK_WHAT == SK_BANK
-        return catenae::chain(
-            sketch::filter_bank<float, SK_CH, SK_BANDS, SK_SECTIONS>{shapes::bank_design<SK_BANDS, SK_SECTIONS>()});
+        return catenae::chain(shapes::bank<SK_CH, SK_BANDS, SK_SECTIONS, k_form>{
+            shapes::bank_design_of<SK_CH, SK_BANDS, SK_SECTIONS, k_form>()});
+#elif SK_WHAT == SK_BANK_BARE
+        return shapes::bank<SK_CH, SK_BANDS, SK_SECTIONS, k_form>{
+            shapes::bank_design_of<SK_CH, SK_BANDS, SK_SECTIONS, k_form>()};
 #elif SK_WHAT == SK_METER
         return catenae::chain(shapes::metered<SK_CH, SK_BANDS, SK_SECTIONS>());
 #else
@@ -76,6 +82,17 @@ namespace {
     }
 
     using path_t = decltype(path());
+
+#if SK_FORM == 2
+    /// The two designs a ramping row sets in turn.
+    constexpr auto design(int which) noexcept {
+#if SK_WHAT == SK_BANK || SK_WHAT == SK_BANK_BARE
+        return shapes::bank_design_of<SK_CH, SK_BANDS, SK_SECTIONS, k_form>(which);
+#else
+        return shapes::split_design<SK_CH, SK_BANDS, SK_ORDER, k_form>(which);
+#endif
+    }
+#endif
 
     constexpr std::size_t k_in = SK_WHAT == SK_HARNESS ? std::size_t{SK_CH} : path_t::input_port::values_per_frame;
     [[maybe_unused]] constexpr std::size_t k_out =
@@ -91,7 +108,7 @@ namespace {
     std::array<float, SK_FRAMES * k_out> s_out{};
 #endif
     CATENAE_CONSTINIT catenae::state_of<path_t> s_state{};
-#if SK_WHAT != SK_CROSSOVER && SK_WHAT != SK_HARNESS
+#if !SK_BARE && SK_WHAT != SK_HARNESS
     catenae::workspace_of<path_t> s_workspace{};
 #endif
 
@@ -127,8 +144,8 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
     std::uint64_t hash = k_fnv_basis;
     std::uint32_t seed = 1;
 #if SK_FORM == 2
-    constexpr auto k_first  = shapes::split_design<SK_CH, SK_BANDS, SK_ORDER, k_form>(0);
-    constexpr auto k_second = shapes::split_design<SK_CH, SK_BANDS, SK_ORDER, k_form>(1);
+    static constexpr auto k_first  = design(0);
+    static constexpr auto k_second = design(1);
 #endif
 #if SK_FORM != 3
     opaque(s_path);
@@ -141,7 +158,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
         fold(hash, s_in.front());
         fold(hash, s_in.back());
 #else
-#if SK_FORM == 2 && SK_WHAT == SK_CROSSOVER
+#if SK_FORM == 2 && SK_BARE
         s_path.set_design(call % 2 == 0 ? k_second : k_first);
 #elif SK_FORM == 2
         catenae::apply_design<0>(s_path, call % 2 == 0 ? k_second : k_first);
@@ -149,7 +166,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
 #if SK_FORM == 2
         opaque(s_path); // the new design hidden as the first is
 #endif
-#if SK_WHAT == SK_CROSSOVER
+#if SK_BARE
         catenae::no_workspace none{};
         static_cast<void>(s_path.run(s_state, none, catenae::span<const float>(s_in), catenae::span<float>(s_out)));
 #else
@@ -171,7 +188,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
 
 
 int main() {
-#if SK_WHAT == SK_CROSSOVER
+#if SK_BARE
     catenae::stage_traits<path_t>::reset(s_path, s_state);
 #else
     s_path.reset(s_state);

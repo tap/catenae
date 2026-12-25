@@ -79,12 +79,12 @@ namespace {
         path_row("balanced", Bands, shapes::balanced<Bands>(shapes::half));
     }
 
-    template <std::size_t Ch, std::size_t Bands, std::size_t Sections>
+    template <std::size_t Ch, std::size_t Bands, std::size_t Sections, redesign Form = redesign::steps>
     void bank() {
-        using stage = sketch::filter_bank<float, Ch, Bands, Sections>;
+        using stage = shapes::bank<Ch, Bands, Sections, Form>;
         char name[32];
-        std::snprintf(name, sizeof name, "bank_%dx%d_ch%d", static_cast<int>(Bands), static_cast<int>(Sections),
-                      static_cast<int>(Ch));
+        std::snprintf(name, sizeof name, Form == redesign::ramps ? "bank_ramps_%dx%d_ch%d" : "bank_%dx%d_ch%d",
+                      static_cast<int>(Bands), static_cast<int>(Sections), static_cast<int>(Ch));
         row<stage>(name,
                    stage::design_type::holds_by_value ? 0 : sizeof(typename stage::design_type::table_type::rows_type));
     }
@@ -139,6 +139,12 @@ int main() {
     bank<2, 31, 3>();
     bank<1, 24, 1>();
     bank<2, 24, 1>();
+    bank<1, 10, 1, redesign::ramps>();
+    bank<2, 10, 1, redesign::ramps>();
+    bank<1, 31, 1, redesign::ramps>();
+    bank<2, 31, 1, redesign::ramps>();
+    bank<1, 31, 3, redesign::ramps>();
+    bank<2, 31, 3, redesign::ramps>();
     meter<1, 1>();
     meter<2, 1>();
     meter<1, 3>();

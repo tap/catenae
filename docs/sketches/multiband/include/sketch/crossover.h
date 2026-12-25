@@ -31,8 +31,10 @@
 /// from the next frame over the memory the old one left, as `catenae::biquad`'s does. Its
 /// `design_type` is `crossover_design<S, Bands, Order>`, which knows nothing of a ramp.
 /// `redesign::ramps`, the default: its `design_type` is `ramped_crossover_design`, that design and
-/// `ramp_frames`, as `catenae::ramped_biquad_design` holds a `biquad_design`. It ramps one word a
-/// crossover, `g`, by `catenae::svf`'s law: a ramp starts in the first call of a frame or more whose
+/// `ramp_frames`, as `catenae::ramped_biquad_design` holds a `biquad_design`. The length is always
+/// written, 0 for a jump: `from_spec(spec, ramp_frames)`, `from_table(g, numbers, ramp_frames)` or
+/// `{filter, ramp_frames}`, and what leaves it out does not compile. It ramps one word a crossover,
+/// `g`, by `catenae::svf`'s law: a ramp starts in the first call of a frame or more whose
 /// design's `g` words are not the ones the state is going to, from the words the last frame ran, so
 /// a design set and replaced before a frame ran is never ramped from; each frame's `g` is the goal
 /// less the step times the frames left, not below the lower of the two ends, never accumulated; the
@@ -40,10 +42,10 @@
 /// a frame at rest, run through the design's own words; and a length of 0 is a jump, as is a new
 /// design where a word the state holds is not finite. At rest, after a jump, at a ramp's last frame
 /// and after it the moving form is the static form bit for bit, outputs and memory, over the same
-/// calls: with contraction off whatever the compiler does, and where it may fuse a multiply and an
-/// add only because both forms' frames at rest are one function (`SKETCH_CROSSOVER_SHARED_REST`;
-/// crossover/README.md has what differs without it). Where it may fuse them, either form's bits can
-/// follow how its calls are cut. A new `ramp_frames` alone starts nothing.
+/// calls, where the compiler may not fuse a multiply and an add (contraction off). Where it may, no
+/// bits are promised: each form's frames at rest are a function of its own, out of line, which a
+/// compiler may copy (`SKETCH_CROSSOVER_SHARED_REST`; crossover/README.md has what was seen), and
+/// either form's bits can follow how its calls are cut. A new `ramp_frames` alone starts nothing.
 ///
 /// | Contract    |                                                                                              |
 /// |-------------|----------------------------------------------------------------------------------------------|
@@ -54,6 +56,8 @@
 /// | A spec      | `crossover_spec<S, Bands>`: the Bands - 1 frequencies, ascending, in cycles per sample       |
 /// | Rejects     | `invalid_argument`: not finite, not ascending; `out_of_range`: outside the format's corners, |
 /// |             | two neighbours whose `g` is one word, a ramp above 2^24 frames                                |
+/// | A ramp      | 0 to 2^24 frames; a longer one written into a design by hand, `{filter, ramp_frames}` or     |
+/// |             | `with_ramp_frames()`, is refused by nothing and runs as 2^24                                 |
 /// | Latency     | the sum's group delay at DC, and its largest departure over the card's points; not exact     |
 /// | Tails       | the design's alone, in either form: the longest band's, by a bound written from `svf`'s     |
 /// | Limits      | a running ramp is in no tail; an odd order's bands are not in phase, and order 1's delay is  |
@@ -74,16 +78,18 @@
 #include "sketch/nodes.h"
 #include "sketch/redesign.h"
 
-/// How the resting loop is compiled, measured each way (crossover/README.md):
+/// How the resting loop is compiled. The first is what the sketch is; the other two are built to be
+/// counted against it (crossover/README.md). One program is compiled one way.
 ///
-///   2   one function out of line that both forms call, and that the compiler may not copy: no
-///       inlining and, on GCC, no clone (GCC specialises a function it may not inline for a call
-///       site's constants, as a `.constprop` clone, so "not inlined" alone is two functions there).
-///       The moving form at rest is then the static form bit for bit under any flags
-///   1   out of line, clones allowed
-///   0   inlined into each form's `run`: bit for bit with contraction off alone
+///   1   a function of each form, out of line (`CATENAE_NOINLINE`); a compiler may copy it, as GCC
+///       does for a call site's constants (a `.constprop` clone)
+///   2   one function out of line that both forms call, and that the compiler may not copy: on GCC
+///       no clone either
+///   0   inlined into each form's `run`
+///
+/// The two forms at rest are the same bits with contraction off, any of the three ways.
 #ifndef SKETCH_CROSSOVER_SHARED_REST
-#define SKETCH_CROSSOVER_SHARED_REST 2
+#define SKETCH_CROSSOVER_SHARED_REST 1
 #endif
 
 /// Whether, at an order whose split cascades a Butterworth of odd order twice (2, 6, 10 and 14), a
@@ -308,6 +314,11 @@ namespace sketch {
             return differing == 0;
         }
 
+        /// Which resting loop a form's frames at rest are: its own, or, where the two are built as one
+        /// function to be counted (`SKETCH_CROSSOVER_SHARED_REST` 2), the static form's.
+        template <redesign Form>
+        inline constexpr redesign resting_loop_of = SKETCH_CROSSOVER_SHARED_REST == 2 ? redesign::steps : Form;
+
         /// The tree of `Bands` bands at `Order` in T: its words, its memory, one frame of one channel
         /// and the resting loop. Every index is a template argument, so a frame is straight-line code
         /// whose offsets are constants.
@@ -464,8 +475,9 @@ namespace sketch {
             }
 
             /// `frames` frames of Ch channels at rest, through `words`: a channel at a time, the words
-            /// and that channel's memory in locals, as `catenae::svf`'s steady loop holds them.
-            template <std::size_t Ch>
+            /// and that channel's memory in locals, as `catenae::svf`'s steady loop holds them. `Form` is
+            /// `resting_loop_of<>` of the form that calls it, so that each has its own.
+            template <std::size_t Ch, redesign Form>
             static SKETCH_CROSSOVER_REST void rest(const words_type& words, std::array<memory_type, Ch>& ic,
                                                    const T* in, T* out, std::size_t frames) noexcept {
                 const words_type w = words;
@@ -698,20 +710,37 @@ namespace sketch {
 
 
     /// The moving form's design: the static form's design and the frames a stage takes to reach it,
-    /// as `catenae::ramped_biquad_design` holds a `biquad_design`. An aggregate. A length of 0 is a
-    /// jump.
+    /// as `catenae::ramped_biquad_design` holds a `biquad_design`. Its length is always written, and 0
+    /// is a jump: it is made by `from_spec(spec, ramp_frames)`, by `from_table(g, numbers,
+    /// ramp_frames)` or as `{filter, ramp_frames}`. It has constructors, where an aggregate would take
+    /// `{filter}` and make the length 0.
     template <typename S, std::size_t Bands, std::size_t Order = 4>
     struct ramped_crossover_design {
         using filter_type = crossover_design<S, Bands, Order>; ///< the words ramped to
         using spec_type   = crossover_spec<S, Bands>;          ///< what the filter is made from
+        using gs_type     = typename filter_type::gs_type;     ///< every crossover's `g`
 
-        filter_type   filter;          ///< where a ramp goes
-        std::uint32_t ramp_frames = 0; ///< how long it takes; 0 jumps
+        filter_type   filter;      ///< where a ramp goes
+        std::uint32_t ramp_frames; ///< how long it takes; 0 jumps, and more than 2^24 runs as 2^24
+
+        /// This filter, reached over `frames`.
+        constexpr ramped_crossover_design(const filter_type& to, std::uint32_t frames) noexcept
+        : filter(to)
+        , ramp_frames(frames) {}
+
+        /// A filter alone is no design of this form, nor of its stage: this constructor exists to say so.
+        template <typename Never = void>
+        constexpr ramped_crossover_design(const filter_type& to) noexcept
+        : ramped_crossover_design(to, 0) {
+            static_assert(
+                sizeof(Never*) == 0,
+                "sketch: a crossover that ramps takes its ramp's length: write {filter, ramp_frames}; 0 jumps");
+        }
 
         /// The design of a spec at this length. The filter's refusals, and `out_of_range` for a
         /// length above `crossover_max_ramp_frames`.
-        static catenae::expected<ramped_crossover_design, catenae::status>
-        from_spec(const spec_type& spec, std::uint32_t frames = 0) noexcept {
+        static catenae::expected<ramped_crossover_design, catenae::status> from_spec(const spec_type& spec,
+                                                                                     std::uint32_t    frames) noexcept {
             if (frames > crossover_max_ramp_frames) {
                 return catenae::unexpected(catenae::status::out_of_range);
             }
@@ -722,7 +751,33 @@ namespace sketch {
             return ramped_crossover_design{*made, frames};
         }
 
-        /// A copy with this filter.
+        /// The length is written: this overload exists to say so.
+        template <typename Never = void>
+        static catenae::expected<ramped_crossover_design, catenae::status> from_spec(const spec_type&) noexcept {
+            static_assert(
+                sizeof(Never*) == 0,
+                "sketch: a crossover that ramps takes its ramp's length: write from_spec(spec, ramp_frames); 0 jumps");
+            return catenae::unexpected(catenae::status::unsupported);
+        }
+
+        /// The design of a table at this length: the filter's `from_table()`, and a length above
+        /// `crossover_max_ramp_frames` refused as its words are (`check::table_rejected`).
+        static constexpr ramped_crossover_design from_table(const gs_type& g, const catenae::svf_numbers& numbers,
+                                                            std::uint32_t frames) noexcept {
+            catenae::check_always(frames <= crossover_max_ramp_frames, catenae::check::table_rejected);
+            return ramped_crossover_design{filter_type::from_table(g, numbers), frames};
+        }
+
+        /// The length is written: this overload exists to say so.
+        template <typename Never = void>
+        static constexpr ramped_crossover_design from_table(const gs_type&              g,
+                                                            const catenae::svf_numbers& numbers) noexcept {
+            static_assert(sizeof(Never*) == 0, "sketch: a crossover that ramps takes its ramp's length: write "
+                                               "from_table(g, numbers, ramp_frames); 0 jumps");
+            return from_table(g, numbers, 0);
+        }
+
+        /// A copy with this filter, reached over the length this one was given.
         constexpr ramped_crossover_design with_filter(const filter_type& value) const noexcept {
             return ramped_crossover_design{value, ramp_frames};
         }
@@ -811,7 +866,8 @@ namespace sketch {
                 catenae::check_audit(out.size() >= frames * Bands * Ch, catenae::check::index_out_of_range);
                 catenae::check_audit(catenae::detail::flush_to_zero_as_stated<S>(), catenae::check::flush_to_zero);
             }
-            kernel::template rest<Ch>(m_design.words(), st.ic, in.data(), out.data(), frames);
+            kernel::template rest<Ch, detail::resting_loop_of<redesign::steps>>(m_design.words(), st.ic, in.data(),
+                                                                                out.data(), frames);
             return frames;
         }
 
@@ -840,8 +896,8 @@ namespace sketch {
     };
 
 
-    /// The moving form: at rest the static form bit for bit, and a design whose `g` words are new is
-    /// ramped to over its `ramp_frames`.
+    /// The moving form: at rest the static form, bit for bit with contraction off, and a design whose
+    /// `g` words are new is ramped to over its `ramp_frames`.
     template <typename S, std::size_t Ch, std::size_t Bands, std::size_t Order>
     class crossover<S, Ch, Bands, Order, redesign::ramps> : public detail::crossover_base<S, Ch, Bands, Order> {
         using kernel = detail::crossover_kernel<S, Bands, Order>;
@@ -865,18 +921,27 @@ namespace sketch {
         static_assert(sizeof(design_type) <= catenae::max_configuration_bytes,
                       "sketch: a crossover's design is at most 512 bytes: fewer bands, a lower order, or float");
 
-        /// A crossover of a design.
+        /// A crossover of a design. A filter alone is none, and is refused by the design's own words.
         explicit constexpr crossover(const design_type& design) noexcept
         : m_design(design) {}
 
-        /// A crossover of a filter that jumps to a new one.
-        explicit constexpr crossover(const filter_type& filter) noexcept
-        : m_design{filter, 0} {}
+        /// A crossover running `filter`, which ramps over `ramp_frames` when it is changed.
+        constexpr crossover(const filter_type& filter, std::uint32_t ramp_frames) noexcept
+        : m_design(filter, ramp_frames) {}
 
         /// The crossover of a spec that ramps over `ramp_frames`, or the designer's status.
         static catenae::expected<crossover, catenae::status> from_spec(const spec_type& spec,
-                                                                       std::uint32_t    ramp_frames = 0) noexcept {
+                                                                       std::uint32_t    ramp_frames) noexcept {
             return catenae::made<crossover>(design_type::from_spec(spec, ramp_frames));
+        }
+
+        /// The length is written: this overload exists to say so.
+        template <typename Never = void>
+        static catenae::expected<crossover, catenae::status> from_spec(const spec_type&) noexcept {
+            static_assert(
+                sizeof(Never*) == 0,
+                "sketch: a crossover that ramps takes its ramp's length: write from_spec(spec, ramp_frames); 0 jumps");
+            return catenae::unexpected(catenae::status::unsupported);
         }
 
         /// The design it runs or is ramping to.
@@ -884,7 +949,8 @@ namespace sketch {
             return m_design;
         }
 
-        /// A new design, ramped to from the next call of a frame or more. Between calls only.
+        /// A new design, ramped to from the next call of a frame or more. Between calls only. A filter
+        /// alone is refused by the design's own words.
         constexpr void set_design(const design_type& design) noexcept {
             m_design = design;
         }
@@ -927,11 +993,11 @@ namespace sketch {
                 }
             }
             if (frame < frames) {
-                // A ramp's last frame runs the design's own words, so it is a frame at rest: the
-                // static form's frame, by the static form's function.
+                // A ramp's last frame runs the design's own words, so it is a frame at rest, by this
+                // form's function for one.
                 st.remaining = 0;
-                kernel::template rest<Ch>(m_design.filter.words(), st.ic, from + frame * Ch, to + frame * Bands * Ch,
-                                          frames - frame);
+                kernel::template rest<Ch, detail::resting_loop_of<redesign::ramps>>(
+                    m_design.filter.words(), st.ic, from + frame * Ch, to + frame * Bands * Ch, frames - frame);
             }
             return frames;
         }

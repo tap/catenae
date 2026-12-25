@@ -107,6 +107,52 @@ namespace {
         return sum_of(out);
     }
 
+    /// Ten octave bands, stereo, that ramp over 480 frames: by value, a wider Q set after a buffer and
+    /// ramped to. The state is not at rest as it stands and is reset.
+    double ramping_octave_bank() {
+        using bank_t     = sketch::filter_bank<float, 2, 10, 1, sketch::redesign::ramps>;
+        auto       bank  = bank_t::from_spec({octaves(), sketch::band_fit::edges}, 480);
+        const auto wider = bank_t::design_type::from_spec({octaves().with_q(1.0f), sketch::band_fit::edges}, 480);
+        if (!bank.has_value() || !wider.has_value()) {
+            return -1.0;
+        }
+        static bank_t::state                    state{};
+        static std::array<float, k_frames * 20> out{};
+        catenae::no_workspace                   workspace{};
+        const auto                              in = input<2>();
+        bank->reset(state);
+        static_cast<void>(bank->run(state, workspace, in, out));
+        bank->set_design(*wider);
+        static_cast<void>(bank->run(state, workspace, in, out));
+        return sum_of(out);
+    }
+
+    /// 31 third-octave bands, stereo, `Sections` sections a band, that ramp over 480 frames: a view of a
+    /// table kept here, written again between two calls and ramped to from the state's own copy.
+    template <std::size_t Sections>
+    double ramping_third_octave_bank() {
+        using bank_t = sketch::filter_bank<float, 2, 31, Sections, sketch::redesign::ramps>;
+        static std::array<sketch::band_section<float>, 31 * Sections> table{};
+        auto bank = bank_t::from_spec({third_octaves(), sketch::band_fit::edges}, table, 480);
+        if (!bank.has_value()) {
+            return -1.0;
+        }
+        static typename bank_t::state           state{};
+        static std::array<float, k_frames * 62> out{};
+        catenae::no_workspace                   workspace{};
+        const auto                              in = input<2>();
+        bank->reset(state);
+        static_cast<void>(bank->run(state, workspace, in, out));
+        const auto wider =
+            bank_t::design_type::from_spec({third_octaves().with_q(3.0f), sketch::band_fit::edges}, table, 480);
+        if (!wider.has_value()) {
+            return -1.0;
+        }
+        bank->set_design(*wider);
+        static_cast<void>(bank->run(state, workspace, in, out));
+        return sum_of(out);
+    }
+
     /// The meter over the 31 third-octave bands, `Ch` channels, time weighting F, a result every
     /// 480 frames: a view of a table kept here.
     template <std::size_t Ch, std::size_t Sections>
@@ -136,6 +182,9 @@ int main() {
     std::printf("[ bank ] shapes: filter_bank<float, 2, 31, 1>: %.9g\n", third_octave_bank<1>());
     std::printf("[ bank ] shapes: filter_bank<float, 2, 31, 3>: %.9g\n", third_octave_bank<3>());
     std::printf("[ bank ] shapes: filter_bank<float, 1, 24>: %.9g\n", q_20_bank());
+    std::printf("[ bank ] shapes: filter_bank<float, 2, 10, 1, ramps>: %.9g\n", ramping_octave_bank());
+    std::printf("[ bank ] shapes: filter_bank<float, 2, 31, 1, ramps>: %.9g\n", ramping_third_octave_bank<1>());
+    std::printf("[ bank ] shapes: filter_bank<float, 2, 31, 3, ramps>: %.9g\n", ramping_third_octave_bank<3>());
     std::printf("[ bank ] shapes: band_meter<float, 1, 31, 1>: %.9g\n", third_octave_meter<1, 1>());
     std::printf("[ bank ] shapes: band_meter<float, 2, 31, 1>: %.9g\n", third_octave_meter<2, 1>());
     std::printf("[ bank ] shapes: band_meter<float, 2, 31, 3>: %.9g\n", third_octave_meter<2, 3>());

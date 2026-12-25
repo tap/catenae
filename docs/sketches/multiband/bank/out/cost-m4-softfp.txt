@@ -1,0 +1,22 @@
+Instructions on m4-softfp (bank/out/icount-m4-softfp.json): filter_bank<float, 1, 31, 3>, 93 sections a frame.
+a frame:           43784.5   (2802210304 over 64000 frames; 470.8 a section)
+a table taken:    328835.8   (372620360 over 1000 calls of from_table(), set_design() and one frame, less a frame)
+a table taken is 7.5 frames of the bank, 3535.9 instructions a section checked
+a table made by filter_bank_table<float, Bands, Sections>::from_spec(), over 32 each, and by a design that views its
+table, from_spec(spec, table), which judges the spec and then writes, so designs the bands twice:
+  10x1     3,487,784    6,975,567     348,778 a section
+  31x1    10,622,631   21,245,261     342,666 a section
+  31x3    30,713,762   61,427,525     330,256 a section, 22 buffers of 64 frames of the bank, twice
+
+the ramping form, mono, calls of 64 frames:
+              at rest,   the static   more a call   of the      a frame of   of a frame   a ramp
+              a call     form's       at rest       call, %     a ramp       at rest      started
+  10x1     310,701.4    310,538.2        163.2       0.05      11,881.5         2.45     17,036.1
+  31x3   2,806,048.2  2,804,219.7      1,828.5       0.07     107,588.0         2.46    160,063.6
+
+a new design noticed, 31 bands of three sections, a call where nothing changed:
+    1,504.0   three words a section, stopping at a section that differs: what the bank does
+    1,507.0   three words a section, one answer at the end
+    4,219.0   all five words of a copy, by the C library's memcmp
+       20.0   one 64-bit word the design's maker hashed; blind to a table written again
+    1,118.0   each band's three words as the resting loop loads them, over the loop without

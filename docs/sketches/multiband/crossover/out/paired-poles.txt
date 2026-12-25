@@ -20,7 +20,7 @@ A side's two real poles as one section of Q 1/2 (paired) and as two first-order 
   float   10   LR2         25       4     176    184    136    272     248    384         0
   double   4   LR2          5       4     128    136     64    128     144    208         0
   double  10   LR2         25       4     320    328    272    544     496    768         0
-  g++ (Ubuntu, LR2, stereo, 4 bands, float, the static form: 215.6 instructions a frame (13799358)
+  g++ (Ubuntu, LR2, stereo, 4 bands, float, the static form: 211.1 instructions a frame (13509354)
   g++ (Ubuntu, LR2, stereo, 4 bands, float, the moving form at rest: 217.0 instructions a frame (13885361)
   g++ (Ubuntu, LR2, stereo, 4 bands, float, the moving form ramping: 287.6 instructions a frame (18403363)
   Ubuntu clang, LR2, stereo, 4 bands, float, the static form: 319.4 instructions a frame (20439064)
@@ -47,7 +47,7 @@ A side's two real poles as one section of Q 1/2 (paired) and as two first-order 
   float   10   LR2         43       2     104    112    172    344     284    456         0
   double   4   LR2         11       2      80     88     88    176     168    256         0
   double  10   LR2         43       2     176    184    344    688     568    912         0
-  g++ (Ubuntu, LR2, stereo, 4 bands, float, the static form: 263.6 instructions a frame (16868358)
+  g++ (Ubuntu, LR2, stereo, 4 bands, float, the static form: 257.3 instructions a frame (16465354)
   g++ (Ubuntu, LR2, stereo, 4 bands, float, the moving form at rest: 265.5 instructions a frame (16990359)
   g++ (Ubuntu, LR2, stereo, 4 bands, float, the moving form ramping: 294.5 instructions a frame (18846362)
   Ubuntu clang, LR2, stereo, 4 bands, float, the static form: 321.3 instructions a frame (20563064)

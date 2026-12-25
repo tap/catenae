@@ -2,6 +2,7 @@
 //
 // The static form given the moving form's design between calls: its set_design takes the static design alone.
 // Expect: sketch: the static form takes no ramp: a crossover that ramps is redesign::ramps
+// Alone
 
 #include "sketch/band_sum.h"
 #include "sketch/crossover.h"

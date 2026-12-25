@@ -1,9 +1,22 @@
 Instructions on m4f (bank/out/icount-m4f.json): filter_bank<float, 1, 31, 3>, 93 sections a frame.
-a frame:             955.1   (61128488 over 64000 frames; 10.3 a section)
-a table taken:     15579.9   (16535021 over 1000 calls of from_table(), set_design() and one frame, less a frame)
-a table taken is 16.3 frames of the bank, 167.5 instructions a section checked
+a frame:             955.3   (61138481 over 64000 frames; 10.3 a section)
+a table taken:     15617.6   (16572927 over 1000 calls of from_table(), set_design() and one frame, less a frame)
+a table taken is 16.3 frames of the bank, 167.9 instructions a section checked
 a table made by filter_bank_table<float, Bands, Sections>::from_spec(), over 32 each, and by a design that views its
 table, from_spec(spec, table), which judges the spec and then writes, so designs the bands twice:
-  10x1       215,672      431,344      21,567 a section
-  31x1       660,126    1,320,253      21,294 a section
-  31x3     1,882,822    3,765,643      20,245 a section, 62 buffers of 64 frames of the bank, twice
+  10x1       215,813      431,626      21,581 a section
+  31x1       660,493    1,320,986      21,306 a section
+  31x3     1,883,854    3,767,708      20,256 a section, 62 buffers of 64 frames of the bank, twice
+
+the ramping form, mono, calls of 64 frames:
+              at rest,   the static   more a call   of the      a frame of   of a frame   a ramp
+              a call     form's       at rest       call, %     a ramp       at rest      started
+  10x1       9,957.2      9,725.0        232.2       2.39         386.7         2.55      1,413.0
+  31x3      62,807.1     61,133.8      1,673.2       2.74       3,227.8         3.38      9,061.7
+
+a new design noticed, 31 bands of three sections, a call where nothing changed:
+    1,504.0   three words a section, stopping at a section that differs: what the bank does
+    1,507.0   three words a section, one answer at the end
+    4,219.0   all five words of a copy, by the C library's memcmp
+       20.0   one 64-bit word the design's maker hashed; blind to a table written again
+    1,179.0   each band's three words as the resting loop loads them, over the loop without

@@ -2,11 +2,11 @@ patches/patched, the tests of seam, g++: 100% tests passed, 0 tests failed out o
    the numbers they print are the unpatched record's, line for line
 patches/patched, the tests of seam, clang++-18: 100% tests passed, 0 tests failed out of 50
    the numbers they print are the unpatched record's, line for line
-patches/patched, the tests of crossover, g++: 100% tests passed, 0 tests failed out of 171
+patches/patched, the tests of crossover, g++: 100% tests passed, 0 tests failed out of 174
    the numbers they print are the unpatched record's, line for line
-patches/patched, the tests of crossover, clang++-18: 100% tests passed, 0 tests failed out of 171
+patches/patched, the tests of crossover, clang++-18: 100% tests passed, 0 tests failed out of 174
    the numbers they print are the unpatched record's, line for line
-patches/channel, the tests of crossover, g++: 100% tests passed, 0 tests failed out of 171
+patches/channel, the tests of crossover, g++: 100% tests passed, 0 tests failed out of 174
    the numbers they print are the unpatched record's, line for line
-patches/channel, the tests of crossover, clang++-18: 100% tests passed, 0 tests failed out of 171
+patches/channel, the tests of crossover, clang++-18: 100% tests passed, 0 tests failed out of 174
    the numbers they print are the unpatched record's, line for line

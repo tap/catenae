@@ -1,4 +1,4 @@
-[==========] Running 46 tests from 11 test suites.
+[==========] Running 47 tests from 11 test suites.
 [ holder ] and to the end of a flush: float, double, q15, q31 and Q4.27, chunks of 7, 64 and 300, 2 to 20 bands: the same bits
 [ holder ] each_band against nested parallel: 2 to 8 bands, 1 to 3 channels, calls of 1, 37, 64 and 700: the same bits
 [ holder ] a multiband of unity gains at 2, 3, 4, 5 and 8 bands, LR4 and LR8, either form: the bits of crossover | band_sum
@@ -47,6 +47,6 @@
 [ holder ] 3 compressors alike (-22 dB, 4:1), LR8 at 200 Hz and 4 kHz, a tone at 4000 Hz:  -7.25 dB, one alone -11.98 dB, 4.73 dB less
 [ holder ] a 48-frame look-ahead limiter in the middle of 3 bands: the sum's least gain -0.0000 dB aligned, -12.4 dB with no delay placed
 [ holder ] 3-band compressor below its thresholds, half dry: least gain -0.0000 dB with a dry gain in each band, -36.7 dB with the input beside it
-[==========] 46 tests from 11 test suites ran.
-[  PASSED  ] 46 tests.
-[ image ] 2366352 bytes of text, 2052 of data, 4126780 of bss
+[==========] 47 tests from 11 test suites ran.
+[  PASSED  ] 47 tests.
+[ image ] 2388280 bytes of text, 2052 of data, 4126780 of bss

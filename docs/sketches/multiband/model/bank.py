@@ -46,9 +46,11 @@ def edges_of(g0, d):
 
 
 def sections(g0, d, n):
-    """The n sections (g, k, m1) of the band, the widest (lowest Q) first."""
+    """The n sections (g, k, m1) of the band, the widest (lowest Q) first, a pair's lower corner first: the order of
+    the prototype's poles, as the bank's designer has it, so that two designs' sections of one index are one pole's.
+    A sort by the damping would take a pair's two, equal but for their rounding, in either order."""
     out = []
-    for p in c.butterworth_poles(n):
+    for p in sorted(c.butterworth_poles(n), key=lambda pole: pole.real):
         if p.imag < -1e-12:
             continue
         b = p * d * g0
@@ -58,10 +60,10 @@ def sections(g0, d, n):
         elif abs(roots[0].imag) < 1e-12:      # a real pole of a band wider than Q 1/2: one section still
             out.append((g0, d, d))
             continue
-        for r in roots:
+        for r in sorted(roots, key=abs):
             g = abs(r)
             out.append((g, -2.0 * r.real / g, d * g0 / g))
-    return sorted(out, key=lambda sec: (-round(sec[1], 12), sec[0]))
+    return out
 
 
 def response(secs, f):

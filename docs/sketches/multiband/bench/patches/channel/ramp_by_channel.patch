@@ -1,6 +1,6 @@
 --- a/include/sketch/crossover.h
 +++ b/include/sketch/crossover.h
-@@ -906,18 +906,30 @@
+@@ -977,18 +977,30 @@
              if (!detail::same_words(st.goal, m_design.filter.g())) {
                  start(st);
              }
@@ -39,8 +39,8 @@
 +                frame += count;
              }
              if (frame < frames) {
-                 // A ramp's last frame runs the design's own words, so it is a frame at rest: the
-@@ -950,6 +962,8 @@
+                 // A ramp's last frame runs the design's own words, so it is a frame at rest, by this
+@@ -1021,6 +1033,8 @@
          }
  
        private:

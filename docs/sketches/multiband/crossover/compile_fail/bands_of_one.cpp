@@ -2,6 +2,7 @@
 //
 // A crossover of one band has no split.
 // Expect: sketch: a crossover has two bands or more
+// Alone
 
 #include "sketch/band_sum.h"
 #include "sketch/crossover.h"

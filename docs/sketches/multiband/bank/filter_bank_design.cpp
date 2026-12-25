@@ -20,6 +20,11 @@
 /// one section of corner `g0` and damping `d`. The band's gain is then 1 at `g0` and one half, in
 /// power, where the prototype's frequency is 1: at `g0 (sqrt(1 + d^2 / 4) -+ d / 2)`.
 ///
+/// Read by its edges, a band whose upper edge would pass 0.49 of the rate
+/// (`filter_bank_highest_edge`) has it held there, whichever band of the list it is, and its lower
+/// edge where it was asked for: `g0` and `d` are then the held band's, and so are its delay and its
+/// tail. Read by its centre nothing is held.
+///
 /// The latency is the group delay, which the bilinear map carries exactly: a section's at the
 /// warped frequency w is `k (1 + x^2) / ((1 - x^2)^2 + k^2 x^2) / g`, x = w / g, times
 /// `(1 + w^2) / 2`. Each band's is taken across its own pass band, at its centre, its two -3 dB
@@ -71,11 +76,10 @@ namespace sketch {
                     why = catenae::status::invalid_argument;
                     return false;
                 }
-                why                = catenae::status::out_of_range;
-                const R low_bound  = catenae::svf_min_frequency<R>;
-                const R high_bound = catenae::svf_max_frequency<R>;
+                why               = catenae::status::out_of_range;
+                const R low_bound = catenae::svf_min_frequency<R>;
                 if (fit == band_fit::centre) {
-                    if (centre < low_bound || centre > high_bound) {
+                    if (centre < low_bound || centre > catenae::svf_max_frequency<R>) {
                         return false;
                     }
                     out.g0 = g_of(centre);
@@ -85,17 +89,24 @@ namespace sketch {
                 // The two edges whose geometric mean is the centre and whose difference is the centre
                 // over Q: centre (sqrt(1 + h^2) -+ h), h = 1 / (2 Q), the lower by its reciprocal so
                 // that a wide band's does not cancel.
-                const R h    = R{1} / (q + q);
-                const R root = std::sqrt(R{1} + h * h);
-                const R low  = centre / (root + h);
-                const R high = centre * (root + h);
-                if (!finite(low) || !finite(high) || low < low_bound || high > high_bound) {
+                const R h     = R{1} / (q + q);
+                const R root  = std::sqrt(R{1} + h * h);
+                const R low   = centre / (root + h);
+                const R asked = centre * (root + h);
+                // An upper edge past 0.49 of the rate is held there, and the lower one stays where it was
+                // asked for, so the band stands under the edge and is narrower than its Q. A band whose
+                // centre is not below the held edge has nothing to hold it to.
+                const R held = filter_bank_highest_edge<R>;
+                static_assert(filter_bank_highest_edge<R> <= catenae::svf_max_frequency<R>,
+                              "sketch: the held edge is a frequency the format has");
+                if (!finite(low) || low < low_bound || !(centre < held)) {
                     return false;
                 }
-                const R t1 = g_of(low);
-                const R t2 = g_of(high);
-                out.g0     = std::sqrt(t1 * t2);
-                out.d      = (t2 - t1) / out.g0;
+                const R high = asked < held ? asked : held;
+                const R t1   = g_of(low);
+                const R t2   = g_of(high);
+                out.g0       = std::sqrt(t1 * t2);
+                out.d        = (t2 - t1) / out.g0;
                 return true;
             }
 

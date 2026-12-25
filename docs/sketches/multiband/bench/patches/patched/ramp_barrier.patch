@@ -1,6 +1,6 @@
 --- a/include/sketch/crossover.h
 +++ b/include/sketch/crossover.h
-@@ -916,6 +916,9 @@
+@@ -987,6 +987,9 @@
                      w[s] = kernel::derive(word_at(st, s));
                  }
                  for (std::size_t c = 0; c < Ch; ++c) {

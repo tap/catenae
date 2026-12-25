@@ -2,6 +2,7 @@
 //
 // A band sum of one band sums nothing.
 // Expect: sketch: a band sum has two bands or more
+// Alone
 
 #include "sketch/band_sum.h"
 #include "sketch/crossover.h"

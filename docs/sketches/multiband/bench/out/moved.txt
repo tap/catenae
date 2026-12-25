@@ -1,0 +1,130 @@
+The records here beside 07e11a7's (moved.py).
+
+host: 399 rows in both, 256 new, 0 gone; every checksum the same
+   nothing of the crossover's or the bank's: 19 of 19 rows equal
+   the crossover static or at rest, in a chain: 117 of 138 rows equal; the others -2.80% (xoc_rest_b2_o1_n1) to +2.09% (xoc_steps_b2_o3_n1)
+   the crossover static or at rest, bare: 46 of 124 rows equal; the others -53.19% (xo_steps_b2_o1_n1) to +49.13% (xo_steps_b3_o8_n1)
+   the crossover, its resting loop inlined, as it was then: 14 of 14 rows equal
+   the crossover ramping, bare or in a chain, patched or not: 0 of 80 rows equal; the others -1.11% (xo_ramp_b2_o2_n64_patched) to +1.54% (xoc_ramp_b3_o8_n64)
+   the crossover ramping, over the patch of patches/channel: 0 of 12 rows equal; the others -12.50% (xo_ramp_b8_o4_n64_channel) to +14.28% (xo_ramp_b3_o8_n64_channel)
+   the bank and the meter: 4 of 12 rows equal; the others -7.78% (bank_10x1_ch2) to +3.69% (bank_31x3_ch2)
+      bank_10x1_ch2: 32724031 to 30179034, -7.78%
+      bank_31x1_ch2: 90227031 to 90239034, +0.01%
+      bank_31x1_ch1: 44967031 to 45006034, +0.09%
+      bank_24x1_ch2: 70155032 to 70219034, +0.09%
+      bank_24x1_ch1: 34992029 to 35024034, +0.09%
+      bank_10x1_ch1: 15042029 to 15060034, +0.12%
+      bank_31x3_ch1: 112919031 to 115101034, +1.93%
+      bank_31x3_ch2: 222040031 to 230240034, +3.69%
+   and of the crossover, against the same row here by one function of both forms: 41 of 41 rows equal
+   the library's own: 9 of 12 rows equal; the others -0.01% (multitap_retime_f32) to +0.00% (multitap_glide_linear_f32)
+      multitap_retime_f32: 68191363 to 68181362, -0.01%
+      multitap_glide_hermite_f32: 67405854 to 67404861, -0.00%
+      multitap_glide_linear_f32: 49819395 to 49819396, +0.00%
+
+m4-softfp: 399 rows in both, 256 new, 0 gone; every checksum the same
+   nothing of the crossover's or the bank's: 19 of 19 rows equal
+   the crossover static or at rest, in a chain: 138 of 138 rows equal
+   the crossover static or at rest, bare: 60 of 124 rows equal; the others -6.02% (xo_steps_b2_o1_n1) to +0.02% (xo_steps_b8_o4_n512)
+   the crossover, its resting loop inlined, as it was then: 14 of 14 rows equal
+   the crossover ramping, bare or in a chain, patched or not: 0 of 80 rows equal; the others -0.00% (xoc_ramp_b2_o2_n64) to +0.01% (xo_ramp_b3_o8_n64_novec)
+   the crossover ramping, over the patch of patches/channel: 0 of 12 rows equal; the others -0.00% (xo_ramp_b2_o2_n64_channel) to +0.07% (xo_ramp_b4_o4_n64_channel)
+   the bank and the meter: 4 of 12 rows equal; the others -1.05% (bank_10x1_ch2) to +0.21% (bank_31x3_ch2)
+      bank_10x1_ch2: 628851244 to 622228244, -1.05%
+      bank_31x1_ch1: 956859398 to 946977400, -1.03%
+      bank_24x1_ch1: 740640975 to 734694975, -0.80%
+      bank_10x1_ch1: 312975609 to 310505608, -0.79%
+      bank_31x1_ch2: 1909765401 to 1897897401, -0.62%
+      bank_24x1_ch2: 1481329402 to 1472407405, -0.60%
+      bank_31x3_ch1: 2809921013 to 2804069014, -0.21%
+      bank_31x3_ch2: 5607754898 to 5619444898, +0.21%
+   and of the crossover, against the same row here by one function of both forms: 41 of 41 rows equal
+   the library's own: 10 of 12 rows equal; the others +0.00% (multitap_glide_linear_f32) to +0.02% (multitap_linear_f32)
+      multitap_glide_linear_f32: 467687606 to 467688606, +0.00%
+      multitap_linear_f32: 91718026 to 91734026, +0.02%
+   the code images: 25 of 27 have the .text they had; bank_31x1_spec -64, bank_31x1_table +64
+   the bytes of a type: 82 of 82 as they were
+
+m4f: 399 rows in both, 256 new, 0 gone; every checksum the same
+   nothing of the crossover's or the bank's: 19 of 19 rows equal
+   the crossover static or at rest, in a chain: 138 of 138 rows equal
+   the crossover static or at rest, bare: 60 of 124 rows equal; the others -32.16% (xo_steps_b2_o1_n1) to +48.83% (xo_const_b8_o4_n64)
+   the crossover, its resting loop inlined, as it was then: 14 of 14 rows equal
+   the crossover ramping, bare or in a chain, patched or not: 0 of 80 rows equal; the others -1.84% (mb_gain_ramp_b4) to +0.10% (mb_comp_ramp_b3)
+   the crossover ramping, over the patch of patches/channel: 0 of 12 rows equal; the others -1.34% (xo_ramp_b4_o4_n64_channel) to +0.11% (xo_ramp_b2_o3_n64_channel)
+   the bank and the meter: 4 of 12 rows equal; the others -10.46% (bank_10x1_ch2) to +0.24% (bank_31x1_ch1)
+      bank_10x1_ch2: 24643399 to 22065396, -10.46%
+      bank_31x1_ch2: 70026969 to 65874966, -5.93%
+      bank_31x3_ch2: 134259592 to 130143587, -3.07%
+      bank_24x1_ch2: 51409775 to 51271776, -0.27%
+      bank_31x3_ch1: 61132574 to 61173570, +0.07%
+      bank_24x1_ch1: 22510660 to 22539656, +0.13%
+      bank_10x1_ch1: 9741470 to 9756466, +0.15%
+      bank_31x1_ch1: 28862266 to 28931260, +0.24%
+   and of the crossover, against the same row here by one function of both forms: 41 of 41 rows equal
+   the library's own: 5 of 12 rows equal; the others +0.00% (multitap_retime_f32) to +0.13% (multitap_linear_f32)
+      multitap_retime_f32: 77890034 to 77890039, +0.00%
+      multitap_glide_hermite_f32: 73964962 to 73964967, +0.00%
+      multitap_glide_linear_f32: 63361828 to 63361833, +0.00%
+      multitap_glide_truncated_f32: 55311091 to 55311096, +0.00%
+      multitap_hermite_f32: 14001985 to 14001989, +0.00%
+      multitap_truncated_f32: 6379584 to 6379588, +0.00%
+      multitap_linear_f32: 12028826 to 12044830, +0.13%
+   the code images: 26 of 27 have the .text they had; bank_31x3_table +64
+   the bytes of a type: 82 of 82 as they were
+
+m33: 399 rows in both, 256 new, 0 gone; every checksum the same
+   nothing of the crossover's or the bank's: 19 of 19 rows equal
+   the crossover static or at rest, in a chain: 138 of 138 rows equal
+   the crossover static or at rest, bare: 60 of 124 rows equal; the others -31.52% (xo_steps_b2_o1_n1) to +6.04% (xo_const_b8_o4_n64)
+   the crossover, its resting loop inlined, as it was then: 14 of 14 rows equal
+   the crossover ramping, bare or in a chain, patched or not: 0 of 80 rows equal; the others -0.40% (mb_gain_ramp_b4) to +0.40% (xoc_ramp_b3_o8_n64)
+   the crossover ramping, over the patch of patches/channel: 0 of 12 rows equal; the others -0.93% (xo_ramp_b5_o4_n64_channel) to +0.43% (xo_ramp_b3_o8_n64_channel)
+   the bank and the meter: 4 of 12 rows equal; the others -10.37% (bank_10x1_ch2) to +0.25% (bank_31x1_ch1)
+      bank_10x1_ch2: 24639402 to 22084401, -10.37%
+      bank_31x1_ch2: 70024975 to 65935971, -5.84%
+      bank_31x3_ch2: 134257598 to 130204592, -3.02%
+      bank_24x1_ch2: 51410780 to 51318781, -0.18%
+      bank_31x3_ch1: 61131578 to 61172575, +0.07%
+      bank_24x1_ch1: 22506662 to 22538661, +0.14%
+      bank_10x1_ch1: 9737472 to 9755471, +0.18%
+      bank_31x1_ch1: 28859268 to 28930265, +0.25%
+   and of the crossover, against the same row here by one function of both forms: 41 of 41 rows equal
+   the library's own: 5 of 12 rows equal; the others +0.00% (multitap_retime_f32) to +0.13% (multitap_linear_f32)
+      multitap_retime_f32: 77900083 to 77900088, +0.00%
+      multitap_glide_hermite_f32: 73971014 to 73971019, +0.00%
+      multitap_glide_linear_f32: 63368870 to 63368875, +0.00%
+      multitap_glide_truncated_f32: 55319126 to 55319131, +0.00%
+      multitap_hermite_f32: 14000020 to 14000024, +0.00%
+      multitap_truncated_f32: 6399642 to 6399646, +0.00%
+      multitap_linear_f32: 12018851 to 12034855, +0.13%
+   the code images: 20 of 27 have the .text they had; bank_31x1_spec -24, bank_31x1_table +8, bank_31x3_spec -8, bank_31x3_table +40, meter_31x1_spec +4, xo_ramps_b4_spec -4, xo_ramps_b4_spec_patched -4
+   the bytes of a type: 82 of 82 as they were
+
+m55: 399 rows in both, 256 new, 0 gone; every checksum the same
+   nothing of the crossover's or the bank's: 19 of 19 rows equal
+   the crossover static or at rest, in a chain: 138 of 138 rows equal
+   the crossover static or at rest, bare: 60 of 124 rows equal; the others -24.89% (xo_steps_b2_o2_n1) to +20.42% (xo_steps_b2_o4_n512)
+   the crossover, its resting loop inlined, as it was then: 14 of 14 rows equal
+   the crossover ramping, bare or in a chain, patched or not: 0 of 80 rows equal; the others -1.87% (xo_long_b5_o4_n64) to +0.51% (xo_ramp_b5_o4_n64_patched)
+   the crossover ramping, over the patch of patches/channel: 0 of 12 rows equal; the others -24.42% (xo_ramp_b6_o4_n64_channel) to +31.18% (xo_ramp_b3_o8_n64_channel)
+   the bank and the meter: 4 of 12 rows equal; the others -5.50% (bank_10x1_ch2) to +0.61% (bank_31x1_ch1)
+      bank_10x1_ch2: 21988403 to 20779404, -5.50%
+      bank_24x1_ch2: 48301783 to 48361784, +0.12%
+      bank_31x3_ch2: 126130597 to 126418595, +0.23%
+      bank_31x3_ch1: 59147580 to 59310578, +0.28%
+      bank_31x1_ch2: 61899974 to 62152974, +0.41%
+      bank_24x1_ch1: 20955664 to 21057664, +0.49%
+      bank_10x1_ch1: 9054474 to 9100474, +0.51%
+      bank_31x1_ch1: 26873268 to 27037268, +0.61%
+   and of the crossover, against the same row here by one function of both forms: 41 of 41 rows equal
+   the library's own: 5 of 12 rows equal; the others +0.00% (multitap_retime_f32) to +0.14% (multitap_linear_f32)
+      multitap_retime_f32: 77832122 to 77832127, +0.00%
+      multitap_glide_hermite_f32: 73889067 to 73889072, +0.00%
+      multitap_glide_linear_f32: 63229903 to 63229908, +0.00%
+      multitap_glide_truncated_f32: 55572145 to 55572150, +0.00%
+      multitap_hermite_f32: 14430058 to 14430062, +0.00%
+      multitap_truncated_f32: 6780663 to 6780667, +0.00%
+      multitap_linear_f32: 11814885 to 11831889, +0.14%
+   the code images: 20 of 27 have the .text they had; bank_31x1_spec -16, bank_31x1_table +12, bank_31x3_spec -8, bank_31x3_table +44, meter_31x1_spec +4, xo_ramps_b4_spec -8, xo_ramps_b4_spec_patched -8
+   the bytes of a type: 82 of 82 as they were

@@ -5,12 +5,18 @@
 
 sketch_add_sources(filter_bank_design.cpp)
 
-sketch_add_tests(bank SOURCES test_filter_bank.cpp test_band_meter.cpp TIMEOUT 600 EMULATED_TIMEOUT 3600)
+sketch_add_tests(bank
+                 SOURCES test_filter_bank.cpp test_filter_bank_ramp.cpp test_held_edge.cpp test_band_meter.cpp
+                 TIMEOUT 600 EMULATED_TIMEOUT 3600)
 
 # The bytes of a design under each way of holding it, and of the bank and the meter as built.
 sketch_add_program(bank sizes SOURCES sizes.cpp RUN)
 # The shapes a workload takes: each type the counts are asked of, made and run once.
 sketch_add_program(bank shapes SOURCES shapes.cpp RUN)
+
+# A band that moves under a tone, by the ramp's length, and what its words do between two designs: some
+# half a minute, so it is built with the part and run by bank/motion.sh.
+sketch_add_program(bank motion SOURCES motion.cpp)
 
 # What does not compile, and the words it is refused with: each source of refusals/ is a case that
 # must fail with the message on its "// Expect: " line, and compiles as its own control, with
@@ -57,4 +63,27 @@ foreach(_shape 10x1 31x1 31x3)
     list(GET _pair 1 _sections)
     sketch_add_workload(bank design_bank_${_shape}_f32 SOURCES workload.cpp
                         DEFINITIONS SKETCH_BANK_FORM=2 SKETCH_BANK_BANDS=${_bands} SKETCH_BANK_SECTIONS=${_sections})
+endforeach()
+
+# The ramping form's rows (ramp_workload.cpp): a call at rest beside the static form's, a frame of a
+# running ramp and a ramp started, over 31 bands of three sections and 10 of one; and each way a new
+# design could be noticed, over the 31.
+set(_ramp_forms static resting running starting)
+foreach(_shape 10x1 31x3)
+    string(REPLACE "x" ";" _pair ${_shape})
+    list(GET _pair 0 _bands)
+    list(GET _pair 1 _sections)
+    foreach(_form 0 1 2 3)
+        list(GET _ramp_forms ${_form} _name)
+        sketch_add_workload(bank bank_${_name}_${_shape}_f32 SOURCES ramp_workload.cpp
+                            DEFINITIONS SKETCH_RAMP_FORM=${_form} SKETCH_RAMP_BANDS=${_bands}
+                                        SKETCH_RAMP_SECTIONS=${_sections})
+    endforeach()
+endforeach()
+set(_notice_forms words words_at_the_end memcmp stamp loop loop_with_words)
+foreach(_form 0 1 2 3 4 5)
+    list(GET _notice_forms ${_form} _name)
+    math(EXPR _number "${_form} + 4")
+    sketch_add_workload(bank bank_notice_${_name}_31x3_f32 SOURCES ramp_workload.cpp
+                        DEFINITIONS SKETCH_RAMP_FORM=${_number})
 endforeach()

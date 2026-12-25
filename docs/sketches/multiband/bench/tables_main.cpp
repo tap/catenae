@@ -41,9 +41,11 @@ namespace {
 
 int main() {
     using sketch::band_fit;
-    const auto octaves = *sketch::at_rate<float>(*sketch::standard_bands<10>(31.5f, 16000.0f), 48000.0f);
-    const auto thirds  = *sketch::at_rate<float>(*sketch::standard_bands<31>(20.0f, 20000.0f), 48000.0f);
-    const auto q20     = *sketch::at_rate<float>(sketch::spaced_bands<24>(50.0f, 12000.0f)->with_q(20.0f), 48000.0f);
+    const auto octaves    = *sketch::at_rate<float>(*sketch::standard_bands<10>(31.5f, 16000.0f), 48000.0f);
+    const auto thirds     = *sketch::at_rate<float>(*sketch::standard_bands<31>(20.0f, 20000.0f), 48000.0f);
+    const auto q20        = *sketch::at_rate<float>(sketch::spaced_bands<24>(50.0f, 12000.0f)->with_q(20.0f), 48000.0f);
+    const auto octaves_q8 = octaves.with_q(8.0f);
+    const auto thirds_q8  = thirds.with_q(8.0f);
     const auto f = sketch::band_meter_design<float, 31>::coefficient_of(sketch::time_weighting_fast<float>(48000));
     std::printf("// Copyright 2026 Timothy Place\n\n"
                 "/// @file bank_tables.h\n"
@@ -57,6 +59,10 @@ int main() {
         write<31, 1>("thirds_31x1", "31 third-octave bands, 20 Hz to 20 kHz, by their edges", thirds, band_fit::edges);
     ok &= write<31, 3>("thirds_31x3", "The same at three sections a band", thirds, band_fit::edges);
     ok &= write<24, 1>("q20_24x1", "24 bands of Q 20, 50 Hz to 12 kHz, by their centres", q20, band_fit::centre);
+    // What the ramping rows move to.
+    ok &= write<10, 1>("octaves_10x1_q8", "The ten octave bands' centres at a Q of 8", octaves_q8, band_fit::centre);
+    ok &= write<31, 1>("thirds_31x1_q8", "The 31 third-octave bands' centres at a Q of 8", thirds_q8, band_fit::centre);
+    ok &= write<31, 3>("thirds_31x3_q8", "The same at three sections a band", thirds_q8, band_fit::centre);
     if (ok) {
         std::printf("    /// The meter's coefficient for F, 125 ms at 48 kHz.\n"
                     "    inline constexpr float meter_fast = %af;\n",

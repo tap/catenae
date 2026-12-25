@@ -16,6 +16,7 @@
 #include <gtest/gtest.h>
 
 #include "catenae_test/harness.h"
+#include "crossover_support.h"
 #include "sketch/crossover.h"
 
 namespace crossover_generic {
@@ -25,7 +26,7 @@ namespace crossover_generic {
     template <typename Stage>
     void generic(const char* form, std::size_t ch, std::size_t bands, std::size_t order) {
         SCOPED_TRACE(::testing::Message() << form << ", " << ch << " ch, " << bands << " bands, order " << order);
-        const auto made = Stage::from_spec(typename Stage::spec_type{});
+        const auto made = crossover_test::one_of<Stage>(typename Stage::spec_type{});
         ASSERT_TRUE(made.has_value());
         const Stage stage = *made;
         EXPECT_TRUE(catenae_test::reset_ignores_storage(stage));

@@ -2,6 +2,9 @@
 [ bank ] shapes: filter_bank<float, 2, 31, 1>: -0.715835556
 [ bank ] shapes: filter_bank<float, 2, 31, 3>: 0.0930823957
 [ bank ] shapes: filter_bank<float, 1, 24>: -0.070217889
+[ bank ] shapes: filter_bank<float, 2, 10, 1, ramps>: -0.654380668
+[ bank ] shapes: filter_bank<float, 2, 31, 1, ramps>: -0.825672962
+[ bank ] shapes: filter_bank<float, 2, 31, 3, ramps>: -0.0929408858
 [ bank ] shapes: band_meter<float, 1, 31, 1>: 1.00658985
 [ bank ] shapes: band_meter<float, 2, 31, 1>: 1.0131797
 [ bank ] shapes: band_meter<float, 2, 31, 3>: 1.00954226

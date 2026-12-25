@@ -2,23 +2,79 @@
   "m4f": {
     "bank_frames_31x3_f32": {
       "checksum": "82b92b75fc56b6fa",
-      "insns": 61128488
+      "insns": 61138481
+    },
+    "bank_notice_loop_31x3_f32": {
+      "checksum": "12633b178b17a745",
+      "insns": 52471016
+    },
+    "bank_notice_loop_with_words_31x3_f32": {
+      "checksum": "12633b178b17a745",
+      "insns": 53650016
+    },
+    "bank_notice_memcmp_31x3_f32": {
+      "checksum": "12633b178b17a745",
+      "insns": 4219016
+    },
+    "bank_notice_stamp_31x3_f32": {
+      "checksum": "12633b178b17a745",
+      "insns": 20017
+    },
+    "bank_notice_words_31x3_f32": {
+      "checksum": "12633b178b17a745",
+      "insns": 1504016
+    },
+    "bank_notice_words_at_the_end_31x3_f32": {
+      "checksum": "12633b178b17a745",
+      "insns": 1507016
+    },
+    "bank_resting_10x1_f32": {
+      "checksum": "a76c4cbe7a508a36",
+      "insns": 9957198
+    },
+    "bank_resting_31x3_f32": {
+      "checksum": "82b92b75fc56b6fa",
+      "insns": 62807080
+    },
+    "bank_running_10x1_f32": {
+      "checksum": "bcf3c796211409b3",
+      "insns": 24751959
+    },
+    "bank_running_31x3_f32": {
+      "checksum": "d8057d44c3b772a0",
+      "insns": 206579670
+    },
+    "bank_starting_10x1_f32": {
+      "checksum": "fcd2254abe845fea",
+      "insns": 1799778
+    },
+    "bank_starting_31x3_f32": {
+      "checksum": "eb48aef39a6c60be",
+      "insns": 12289504
+    },
+    "bank_static_10x1_f32": {
+      "checksum": "a76c4cbe7a508a36",
+      "insns": 9724970
+    },
+    "bank_static_31x3_f32": {
+      "checksum": "82b92b75fc56b6fa",
+      "insns": 61133848
     },
     "bank_take_table_31x3_f32": {
       "checksum": "dfd89f02b3b8b163",
-      "insns": 16535021
+      "insns": 16572927
     },
     "design_bank_10x1_f32": {
-      "checksum": "d6b42e778f826da5",
-      "insns": 6901503
+      "checksum": "d391416c022765a5",
+      "insns": 6906015
     },
     "design_bank_31x1_f32": {
-      "checksum": "45b68f9e33507185",
-      "insns": 21124047
+      "checksum": "8ede393ea09ca536",
+      "insns": 21135775
     },
     "design_bank_31x3_f32": {
-      "checksum": "45b68f9e33507185",
-      "insns": 60250288
+      "checksum": "0ca055676f3d0da6",
+      "insns": 60283326
     }
   }
 }

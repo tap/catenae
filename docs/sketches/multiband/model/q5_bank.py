@@ -21,7 +21,7 @@ import common as c
 
 K_LOW, K_HIGH = 0.01, 16.0        # the least and greatest k catenae/detail/svf_kernel.h's rows hold
 ORDERS = (1, 2, 3)                # sections a band
-HELD = 0.49                       # of the rate: where section D2 holds an edge that is past it
+HELD = 0.49                       # of the rate: where the bank holds an edge that is past it
 
 
 def design(centre, b, rate, n):
@@ -193,13 +193,14 @@ def section_power():
     print(c.table(rows, ["rate", "series", "bands", "order", "white: reads, highest", "lowest", "sum",
                          "pink: reads, highest", "lowest", "sum"]))
     print()
-    print("   (At 44.1 kHz the third-octave bank is 30 bands: the 20 kHz band has no design from its edges.)")
+    print("   (At 44.1 kHz a band whose upper edge is past Nyquist is left out here, the 20 kHz third-octave band and the")
+    print("   16 kHz octave band; D3 has them as the bank designs them, the edge held.)")
     print()
 
 
 def section_centres():
     print("D2. The top third-octave bands of an analyzer read by their centres and Qs, and with the last edge held.")
-    print("   One type has one count of bands, and at 44.1 kHz the 31st has no design from its edges. 'by centre': every")
+    print("   One type has one count of bands, and at 44.1 kHz the 31st has an edge past Nyquist. 'by centre': every")
     print(f"   band g0 = tan(pi fc), d = 1 / Q, Q = {bands.exact(3, 0) / (bands.edges(1000.0, 3)[1] - bands.edges(1000.0, 3)[0]):.4f}."
           f" 'held': by edges, an edge past {HELD} of the rate put there. 'wide' is what")
     print("   lies between the band's two -3 dB points and 'asked' its edges' difference, Hz; 'pink' and 'white' the")
@@ -227,6 +228,50 @@ def section_centres():
                                  f"{high - low:.0f}", f"{10.0 * math.log10(pink):+.2f}", f"{10.0 * math.log10(white):+.2f}",
                                  f"{at(secs, centre, rate):+.2f}"])
     print(c.table(rows, ["rate", "read", "order", "band", "wide", "asked", "pink", "white", "at fc"]))
+    print()
+    print(f"D3. The held band of each list at 44.1 kHz, as the bank designs it: by its edges, the upper one at {HELD} of")
+    print("   the rate. 'asked' and 'wide' its two edges' difference as the list has it and as it stands, Hz; 'Q asked'")
+    print("   the list's and 'Q' the centre of the band as it stands, its edges' geometric mean, over its width; 'peak'")
+    print("   where its gain is 1, Hz; 'at fc' the gain at the list's centre; 'pink' its power against the width asked's,")
+    print("   'low' how far that is under the same list's band at 1 kHz.")
+    print()
+    rate = 44100.0
+    f = c.log_grid(0.01 / rate, 0.5 - 1e-9, 400000)
+    weights = np.gradient(f)
+    rows = []
+    for b, last in ((3, 13), (1, 4)):
+        centre = bands.exact(b, last)
+        low, high = bands.edges(centre, b)
+        for n in ORDERS:
+            g0, d = bank.from_edges(low / rate, min(high / rate, HELD))
+            secs = bank.sections(g0, d, n)
+            e1, e2 = bank.edges_of(g0, d)
+            read = 10.0 * math.log10(powers(1.0 / f, f, weights, secs) / math.log(high / low))
+            middle = 10.0 * math.log10(powers(1.0 / f, f, weights, design(1000.0, b, rate, n)) / math.log(high / low))
+            rows.append([bands.SERIES[b], f"{bands.label(b, last):g}", 2 * n, f"{high - low:.0f}", f"{rate * (e2 - e1):.0f}",
+                         f"{centre / (high - low):.4f}", f"{math.sqrt(e1 * e2) / (e2 - e1):.4f}",
+                         f"{rate * math.atan(g0) / math.pi:.0f}", f"{at(secs, centre, rate):+.2f}", f"{read:+.2f}",
+                         f"{middle - read:.2f}"])
+    print(c.table(rows, ["series", "band", "order", "asked", "wide", "Q asked", "Q", "peak", "at fc", "pink", "low"]))
+    print()
+    print("   The 20 kHz third-octave band at rates about that one: how far under the 1 kHz band's reading the held band")
+    print(f"   is on pink noise, dB, by the order. As its centre nears {HELD} of the rate what is left of it is half the band")
+    print("   and it reads some 3 dB low; at a rate that puts the centre there it is refused.")
+    print()
+    rows = []
+    centre = bands.exact(3, 13)
+    low, high = bands.edges(centre, 3)
+    for rate in (40750.0, 41000.0, 42000.0, 43000.0, 44100.0, 45000.0, 45500.0):
+        f = c.log_grid(0.01 / rate, 0.5 - 1e-9, 400000)
+        weights = np.gradient(f)
+        cells = [f"{rate:.0f}", f"{centre / rate:.4f}"]
+        for n in ORDERS:
+            secs = bank.sections(*bank.from_edges(low / rate, min(high / rate, HELD)), n)
+            read = 10.0 * math.log10(powers(1.0 / f, f, weights, secs) / math.log(high / low))
+            middle = 10.0 * math.log10(powers(1.0 / f, f, weights, design(1000.0, 3, rate, n)) / math.log(high / low))
+            cells.append(f"{middle - read:.2f}")
+        rows.append(cells)
+    print(c.table(rows, ["rate", "centre, of the rate", "order 2", "order 4", "order 6"]))
     print()
 
 

@@ -3,7 +3,8 @@
 #
 # The crossover's compile-fail cases: each source of crossover/compile_fail/ must fail to compile with
 # its "// Expect: " text (a regular expression) among the compiler's messages, and must compile with
-# SKETCH_CF_CONTROL defined, which takes its defect away.
+# SKETCH_CF_CONTROL defined, which takes its defect away. A case that says "// Alone" must print that
+# one error and no other.
 #
 #   crossover/compile_fail.sh       run from docs/sketches/multiband; writes crossover/out/compile-fail.txt
 #
@@ -38,15 +39,18 @@ bad=0
             elif ! grep -Eq "$expect" "$log"; then
                 echo "  FAILED  $name: it does not say \"$expect\""
                 bad=1
+            elif grep -q "^// Alone" "$case" && [ "$(grep -c "error:" "$log")" != 1 ]; then
+                echo "  FAILED  $name: it prints $(grep -c "error:" "$log") errors and not one"
+                bad=1
             elif ! $cxx $flags -Werror -DSKETCH_CF_CONTROL "$case" >"$log" 2>&1; then
                 echo "  FAILED  $name: its control does not compile"
                 bad=1
             else
-                echo "  ok      $name: refused with \"$expect\"; its control compiles"
+                echo "  ok      $name: refused with \"$expect\"$(grep -q "^// Alone" "$case" && echo ", alone"); its control compiles"
             fi
         done
     done
     [ $bad = 0 ] && echo "every case is refused as expected, and every control compiles" || echo "a case FAILED"
 } | tee "$out"
-grep -q FAILED "$out" && exit 1
-exit 0
+# The last line, and not the want of a FAILED: a run that stops short says neither.
+grep -q "^every case is refused" "$out"

@@ -1,3 +1,12 @@
+crossover_hidden_10_f32: 135051744 insns, checksum 14d8bee83a9fa28d
+crossover_hidden_2_f32: 9393226 insns, checksum 8541df2e95e042b8
+crossover_hidden_3_f32: 22413290 insns, checksum 9af0789cee242f3d
+crossover_hidden_4_f32: 34778356 insns, checksum ff13a54352d7e7c9
+crossover_hidden_4_f64: 34906678 insns, checksum b705424256e51af6
+crossover_hidden_4_lr2_f32: 13784352 insns, checksum ded56cc314575f93
+crossover_hidden_4_lr8_f32: 77768356 insns, checksum 99411f05b4153186
+crossover_hidden_4_mono_f32: 17271190 insns, checksum c602659f6c88cb3f
+crossover_hidden_8_f32: 97599616 insns, checksum def675bae7c370e4
 crossover_ramp_10_f32: 134259744 insns, checksum b7a52139f7ea4245
 crossover_ramp_2_f32: 14101232 insns, checksum 6fa5217d1715f45b
 crossover_ramp_3_f32: 22929298 insns, checksum 2a80d477c20b282a
@@ -5,7 +14,7 @@ crossover_ramp_4_f32: 35057362 insns, checksum 043f15b1c6105899
 crossover_ramp_4_f64: 35005679 insns, checksum 33514e8ab5d94fca
 crossover_ramp_4_lr2_f32: 18403363 insns, checksum 3f48c59c94a92111
 crossover_ramp_4_lr8_f32: 78211357 insns, checksum 32e00d4274ec7453
-crossover_ramp_4_mono_f32: 25480201 insns, checksum 171e436d821b7e76
+crossover_ramp_4_mono_f32: 27576201 insns, checksum 171e436d821b7e76
 crossover_ramp_8_f32: 99987617 insns, checksum eb312c5afdaf01b1
 crossover_rest_10_f32: 136038743 insns, checksum 14d8bee83a9fa28d
 crossover_rest_2_f32: 9754230 insns, checksum 8541df2e95e042b8
@@ -16,15 +25,15 @@ crossover_rest_4_lr2_f32: 13885361 insns, checksum ded56cc314575f93
 crossover_rest_4_lr8_f32: 74359361 insns, checksum 99411f05b4153186
 crossover_rest_4_mono_f32: 17130200 insns, checksum c602659f6c88cb3f
 crossover_rest_8_f32: 95111618 insns, checksum def675bae7c370e4
-crossover_steps_10_f32: 135958744 insns, checksum 14d8bee83a9fa28d
-crossover_steps_2_f32: 9671230 insns, checksum 8541df2e95e042b8
-crossover_steps_3_f32: 22280294 insns, checksum 9af0789cee242f3d
-crossover_steps_4_f32: 33622358 insns, checksum ff13a54352d7e7c9
-crossover_steps_4_f64: 33878680 insns, checksum b705424256e51af6
-crossover_steps_4_lr2_f32: 13799358 insns, checksum ded56cc314575f93
-crossover_steps_4_lr8_f32: 74320358 insns, checksum 99411f05b4153186
-crossover_steps_4_mono_f32: 16950198 insns, checksum c602659f6c88cb3f
-crossover_steps_8_f32: 95047616 insns, checksum def675bae7c370e4
+crossover_steps_10_f32: 133732744 insns, checksum 14d8bee83a9fa28d
+crossover_steps_2_f32: 9393226 insns, checksum 8541df2e95e042b8
+crossover_steps_3_f32: 21893290 insns, checksum 9af0789cee242f3d
+crossover_steps_4_f32: 32820356 insns, checksum ff13a54352d7e7c9
+crossover_steps_4_f64: 32948678 insns, checksum b705424256e51af6
+crossover_steps_4_lr2_f32: 13509354 insns, checksum ded56cc314575f93
+crossover_steps_4_lr8_f32: 73144356 insns, checksum 99411f05b4153186
+crossover_steps_4_mono_f32: 16224190 insns, checksum c602659f6c88cb3f
+crossover_steps_8_f32: 96292616 insns, checksum def675bae7c370e4
 design_latency_10_lr4_f32: 4794225 insns in 1 steps, checksum 5107eac548ccc7ee
 design_latency_10_lr8_f32: 7198033 insns in 1 steps, checksum b2613606a4d7559f
 design_latency_2_lr4_f32: 71057 insns in 1 steps, checksum 0dff66803d1da3cd

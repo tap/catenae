@@ -17,7 +17,7 @@ where an answer left room is under Choices.
 | `../patch/beside_dry.cpp`, `one_stage.cpp`, `held_large.cpp` | what the proof compiles before the patches and after them |
 | `test_*.cpp`, `*_support.h`, `dry_path.h` | the tests and what they share |
 | `multiband_class.h` | the second spelling, a class of its own |
-| `compile_fail/`, `compile_fail.sh` | 32 cases that do not compile, with the text each refusal prints |
+| `compile_fail/`, `compile_fail.sh` | 33 cases that do not compile, with the text each refusal prints |
 | `prove.sh` | the records of the tests and the programs, the tests under two sanitizers, and the sources at C++17, 20 and 23 |
 | `mutants.py` | 45 defects, one at a time, and which the tests miss |
 | `sizes.cpp`, `shapes.cpp` | the bytes; and every type the counted rows are of, built and run once |
@@ -31,7 +31,7 @@ where an answer left room is under Choices.
 ## Commands
 
 ```sh
-./build.sh holder                        # g++, the boundary level: 48 tests (LEVEL=audit, CXX=clang++-18)
+./build.sh holder                        # g++, the boundary level: 49 tests (LEVEL=audit, CXX=clang++-18)
 holder/prove.sh                          # four trees with STRICT=1; sizes, shapes, sanitized and standards.txt
 holder/compile_fail.sh                   # out/compile-fail.txt, under both compilers
 python3 holder/mutants.py                # out/mutants.txt
@@ -119,6 +119,7 @@ The four host records (`out/tests-host-*-strict.txt`, by `holder/prove.sh`) hold
 | `multiband.CarriesItsBandsBackings` | a feedback delay in each of two bands, its line given at the chain's reset in either order: each is that delay alone on its band |
 | `multiband.AFilterBankMayStandInTheCrossoversPlace` | a `filter_bank` forms one: its type alone is read, none is run |
 | `multiband.AStaticOneIsAConstant` | the static form from a table is `constexpr` |
+| `multiband.ARampingOneIsAConstantOfTheLengthWritten` | so is the moving form, its ramp's length the third argument of `from_table()`: a new table in it is ramped to as the crossover alone ramps |
 | `multiband.BandsOfNoExactLatencyAreAlignedByTheCaller` | a filter in a band: `multiband_of<align::by_caller>`, equal to the chain written out |
 | `multiband.TheClassSpellingIsTheSameSound`, `multiband_generic.*` | the second spelling's bits; the harness over whole multibands, 2 to 8 bands, both forms |
 | `dry_path.*`, `multiband_compressor.*` | below |
@@ -269,9 +270,9 @@ proposed to catedyn yet.
 | a single stage of 516 bytes, alone or in a band | refused in those words | refused in the same words |
 
 Those are the same under g++ 13.3 and clang 18.1.3. catenae's whole battery over the patched copy
-passes with g++ at both levels, 2,274 of 2,274 tests each, the compile-fail cases
+passes with g++ at both levels, 2,408 of 2,408 tests each, the compile-fail cases
 `stage_configuration_too_large` and the patch's `parallel_arm_too_large` among them; so do the copy's
-source checks (layout, budgets, the requirements' trace, the umbrella, the guards) and this part's 49
+source checks (layout, budgets, the requirements' trace, the umbrella, the guards) and this part's 50
 tests, one of which exists only there. The patched battery was not run with Clang, on a board or through waf,
 and catedyn's own battery was not run over the patch.
 
@@ -294,10 +295,14 @@ and catedyn's own battery was not run over the patch.
 
 ## Choices the design must record
 
-Each is this sketch's, made where the answers left room; none has been put to the maintainer. They are
-numbered on from his last answer.
+Each was this sketch's, made where the answers left room, and numbered on from his last answer. They were
+put to the maintainer on 2026-12-25 and he took every one as it was drafted: MB26's names, `multiband_of()`
+among them, all kept; MB28, that a filter in a band is refused until `by_caller` is written; and MB27 and
+MB29 to MB34 in one answer, MB30's two hops named to him. What follows is what he read: the choice, and
+the alternatives he passed over.
 
-**MB26. The multiband's spelling.** He answered an alias `multiband<...>` for the chain; what makes one is open.
+**MB26. The multiband's spelling.** He had answered an alias `multiband<...>` for the chain; what makes one
+was open.
 
 | | Written | Its type | Cost |
 |---|---|---|---|
@@ -306,7 +311,7 @@ numbered on from his last answer.
 | B, a class | `multiband{x, a, b, c}` | a class over the chain, by a deduction guide | departs from "an alias"; not flattened: inside another chain 512 more bytes of workspace (stereo: 2,576 against 3,088 at two bands, 5,656 against 6,168 at eight); a header more; may offer `band<low>()`, one hop |
 | C, written out | `x \| each_band{a, b, c} \| band_sum<float, 2, 3>{}` | the chain | the band count and the format said twice; a band of the wrong width with the right total is not refused |
 
-The sketch recommends A. One name for both cannot be had in C++17: arguments are not deduced through an
+The sketch recommended A, and he kept it. One name for both cannot be had in C++17: arguments are not deduced through an
 alias, and a function and an alias cannot share a name.
 
 **MB27. Two templates for the two alignments.** `parallel` takes `align` as a third argument; a pack leaves no
@@ -387,8 +392,11 @@ prints a checksum a type; each pair below gives the same bits (`out/shapes.txt`)
 constexpr auto g = gain<float, 2>{0.5f, 0};
 static constexpr auto flat = catenae::chain(each_band{g, g, g, g});                       // and of 8
 static constexpr auto deep = catenae::chain(parallel{g, parallel{g, parallel{g, g}}});    // and of 8
-constexpr auto split = crossover<float, 2, 4, 4, redesign::steps>{                        // redesign::ramps, too
-    crossover_design<float, 4, 4>::from_table(gs, {8.0f, 8.0f, 1600, 210, 1.0e-33f})};    // gs by g_fit()
+constexpr catenae::svf_numbers numbers{8.0f, 8.0f, 1600, 210, 1.0e-33f};
+constexpr auto split = crossover<float, 2, 4, 4, redesign::steps>{                        // gs by g_fit()
+    crossover_design<float, 4, 4>::from_table(gs, numbers)};
+constexpr auto moves = crossover<float, 2, 4>{                                            // redesign::ramps: a ramp's
+    ramped_crossover_design<float, 4>::from_table(gs, numbers, 480)};                     // length is written, 0 to jump
 constexpr auto mb = multiband_of(split, g, g, g, g);                                      // 2, 3, 4 and 8 bands
 constexpr auto mbc = multiband_of(split, comp, comp, comp, comp);   // comp{example::bus_design}, catedyn's
 ```
@@ -398,10 +406,10 @@ constexpr auto mbc = multiband_of(split, comp, comp, comp, comp);   // comp{exam
 
 ## What was run, and where
 
-The four host trees (g++ 13.3 and clang 18.1.3, each at both levels, under `STRICT=1`) pass the 48 tests, 46 of
+The four host trees (g++ 13.3 and clang 18.1.3, each at both levels, under `STRICT=1`) pass the 49 tests, 47 of
 GoogleTest's and the two programs, with the same recorded lines. The test sources and programs compile, syntax alone, at
 C++17, 20 and 23 under both compilers (`out/standards.txt`); the battery itself is run at C++17. Under
-QEMU at the boundary level the 46 pass on the Cortex-M4F at `-O3`, and on the M33, the M55 and the M4 without a
+QEMU at the boundary level the 47 pass on the Cortex-M4F at `-O3`, and on the M33, the M55 and the M4 without a
 floating-point unit at `-Os` (the two programs were not run there). The boards' lines are one another's, and
 differ from the host's in the bytes of `svf | svf | gain` (a `size_t` is 4 bytes there: 560, 112 and 632) and in
 which frequency a response flat to its last printed digit is least at. The tests at `-O3` do not fit the
@@ -409,7 +417,7 @@ M55's 2 MB of code, so that image is `-Os` alone. On the host they pass under g+
 sanitizers at the audit level too (`out/sanitized.txt`). There is no Hexagon toolchain on this machine, so nothing was built for it and no figure for it is
 estimated. No instruction was counted here: the counts are another part's.
 
-`compile_fail.sh` builds each of the 32 cases and its control, the case without its defect, under both compilers;
+`compile_fail.sh` builds each of the 33 cases and its control, the case without its defect, under both compilers;
 a case marked `// Alone` must print one error and no other.
 
 `mutants.py` breaks one thing at a time in the two headers (45 of them: where a band reads and writes, the

@@ -1,4 +1,56 @@
 {
+  "bank_10x1_spec": {
+    "bss": 33444,
+    "called_by": [],
+    "data": 1372,
+    "returned": 0,
+    "rodata": 1372,
+    "rodata_over_none": 1284,
+    "runtime": [
+      "__ieee754_expf",
+      "__ieee754_logf",
+      "__ieee754_rem_pio2f",
+      "__ieee754_sqrtf",
+      "__kernel_rem_pio2f",
+      "__kernel_tanf",
+      "__math_divzerof",
+      "__math_invalidf",
+      "__math_oflowf",
+      "__math_uflowf",
+      "atanf",
+      "expf",
+      "fabsf",
+      "finitef",
+      "floorf",
+      "hypotf",
+      "log1pf",
+      "logf",
+      "memcpy",
+      "nanf",
+      "scalbnf",
+      "sqrtf",
+      "tanf",
+      "with_errnof",
+      "xflowf"
+    ],
+    "runtime_text": 5716,
+    "software_double": [],
+    "text": 20680,
+    "text_over_none": 13372
+  },
+  "bank_10x1_table": {
+    "bss": 33444,
+    "called_by": [],
+    "data": 1372,
+    "returned": 0,
+    "rodata": 308,
+    "rodata_over_none": 220,
+    "runtime": [],
+    "runtime_text": 0,
+    "software_double": [],
+    "text": 7572,
+    "text_over_none": 264
+  },
   "bank_31x1_spec": {
     "bss": 34400,
     "called_by": [],
@@ -35,8 +87,8 @@
     ],
     "runtime_text": 5716,
     "software_double": [],
-    "text": 20748,
-    "text_over_none": 13440
+    "text": 20724,
+    "text_over_none": 13416
   },
   "bank_31x1_table": {
     "bss": 33780,
@@ -48,8 +100,8 @@
     "runtime": [],
     "runtime_text": 0,
     "software_double": [],
-    "text": 7564,
-    "text_over_none": 256
+    "text": 7572,
+    "text_over_none": 264
   },
   "bank_31x3_spec": {
     "bss": 36632,
@@ -87,8 +139,8 @@
     ],
     "runtime_text": 5716,
     "software_double": [],
-    "text": 20856,
-    "text_over_none": 13548
+    "text": 20848,
+    "text_over_none": 13540
   },
   "bank_31x3_table": {
     "bss": 34772,
@@ -100,8 +152,166 @@
     "runtime": [],
     "runtime_text": 0,
     "software_double": [],
-    "text": 7664,
-    "text_over_none": 356
+    "text": 7704,
+    "text_over_none": 396
+  },
+  "bank_ramps_10x1_spec": {
+    "bss": 33768,
+    "called_by": [],
+    "data": 1372,
+    "returned": 0,
+    "rodata": 1372,
+    "rodata_over_none": 1284,
+    "runtime": [
+      "__ieee754_expf",
+      "__ieee754_logf",
+      "__ieee754_rem_pio2f",
+      "__ieee754_sqrtf",
+      "__kernel_rem_pio2f",
+      "__kernel_tanf",
+      "__math_divzerof",
+      "__math_invalidf",
+      "__math_oflowf",
+      "__math_uflowf",
+      "atanf",
+      "expf",
+      "fabsf",
+      "finitef",
+      "floorf",
+      "hypotf",
+      "log1pf",
+      "logf",
+      "memcpy",
+      "nanf",
+      "scalbnf",
+      "sqrtf",
+      "tanf",
+      "with_errnof",
+      "xflowf"
+    ],
+    "runtime_text": 5716,
+    "software_double": [],
+    "text": 21736,
+    "text_over_none": 14428
+  },
+  "bank_ramps_10x1_table": {
+    "bss": 33768,
+    "called_by": [],
+    "data": 1372,
+    "returned": 0,
+    "rodata": 312,
+    "rodata_over_none": 224,
+    "runtime": [],
+    "runtime_text": 0,
+    "software_double": [],
+    "text": 8568,
+    "text_over_none": 1260
+  },
+  "bank_ramps_31x1_spec": {
+    "bss": 35396,
+    "called_by": [],
+    "data": 1372,
+    "returned": 0,
+    "rodata": 1540,
+    "rodata_over_none": 1452,
+    "runtime": [
+      "__ieee754_expf",
+      "__ieee754_logf",
+      "__ieee754_rem_pio2f",
+      "__ieee754_sqrtf",
+      "__kernel_rem_pio2f",
+      "__kernel_tanf",
+      "__math_divzerof",
+      "__math_invalidf",
+      "__math_oflowf",
+      "__math_uflowf",
+      "atanf",
+      "expf",
+      "fabsf",
+      "finitef",
+      "floorf",
+      "hypotf",
+      "log1pf",
+      "logf",
+      "memcpy",
+      "nanf",
+      "scalbnf",
+      "sqrtf",
+      "tanf",
+      "with_errnof",
+      "xflowf"
+    ],
+    "runtime_text": 5716,
+    "software_double": [],
+    "text": 21804,
+    "text_over_none": 14496
+  },
+  "bank_ramps_31x1_table": {
+    "bss": 34776,
+    "called_by": [],
+    "data": 1372,
+    "returned": 0,
+    "rodata": 756,
+    "rodata_over_none": 668,
+    "runtime": [],
+    "runtime_text": 0,
+    "software_double": [],
+    "text": 8580,
+    "text_over_none": 1272
+  },
+  "bank_ramps_31x3_spec": {
+    "bss": 39612,
+    "called_by": [],
+    "data": 1372,
+    "returned": 0,
+    "rodata": 1540,
+    "rodata_over_none": 1452,
+    "runtime": [
+      "__ieee754_expf",
+      "__ieee754_logf",
+      "__ieee754_rem_pio2f",
+      "__ieee754_sqrtf",
+      "__kernel_rem_pio2f",
+      "__kernel_tanf",
+      "__math_divzerof",
+      "__math_invalidf",
+      "__math_oflowf",
+      "__math_uflowf",
+      "atanf",
+      "expf",
+      "fabsf",
+      "finitef",
+      "floorf",
+      "hypotf",
+      "log1pf",
+      "logf",
+      "memcpy",
+      "nanf",
+      "scalbnf",
+      "sqrtf",
+      "tanf",
+      "with_errnof",
+      "xflowf"
+    ],
+    "runtime_text": 5716,
+    "software_double": [],
+    "text": 21924,
+    "text_over_none": 14616
+  },
+  "bank_ramps_31x3_table": {
+    "bss": 37752,
+    "called_by": [],
+    "data": 1372,
+    "returned": 0,
+    "rodata": 1996,
+    "rodata_over_none": 1908,
+    "runtime": [
+      "memcpy"
+    ],
+    "runtime_text": 236,
+    "software_double": [],
+    "text": 8940,
+    "text_over_none": 1632
   },
   "mb_gain_ramps_b4_table": {
     "bss": 36660,
@@ -170,8 +380,8 @@
     ],
     "runtime_text": 6340,
     "software_double": [],
-    "text": 21812,
-    "text_over_none": 14504
+    "text": 21816,
+    "text_over_none": 14508
   },
   "meter_31x1_table": {
     "bss": 34284,
@@ -363,6 +573,32 @@
     "text": 8400,
     "text_over_none": 1092
   },
+  "xo_ramps_b2_table_inl": {
+    "bss": 33348,
+    "called_by": [],
+    "data": 1372,
+    "returned": 0,
+    "rodata": 124,
+    "rodata_over_none": 36,
+    "runtime": [],
+    "runtime_text": 0,
+    "software_double": [],
+    "text": 8512,
+    "text_over_none": 1204
+  },
+  "xo_ramps_b2_table_one": {
+    "bss": 33348,
+    "called_by": [],
+    "data": 1372,
+    "returned": 0,
+    "rodata": 124,
+    "rodata_over_none": 36,
+    "runtime": [],
+    "runtime_text": 0,
+    "software_double": [],
+    "text": 8400,
+    "text_over_none": 1092
+  },
   "xo_ramps_b2_table_patched": {
     "bss": 33348,
     "called_by": [],
@@ -416,8 +652,8 @@
       "__aeabi_d2f",
       "__truncdfsf2"
     ],
-    "text": 19788,
-    "text_over_none": 12480
+    "text": 19784,
+    "text_over_none": 12476
   },
   "xo_ramps_b4_spec_patched": {
     "bss": 33500,
@@ -452,10 +688,36 @@
     ],
     "runtime_text": 5008,
     "software_double": [],
-    "text": 19628,
-    "text_over_none": 12320
+    "text": 19624,
+    "text_over_none": 12316
   },
   "xo_ramps_b4_table": {
+    "bss": 33500,
+    "called_by": [],
+    "data": 1372,
+    "returned": 0,
+    "rodata": 148,
+    "rodata_over_none": 60,
+    "runtime": [],
+    "runtime_text": 0,
+    "software_double": [],
+    "text": 10348,
+    "text_over_none": 3040
+  },
+  "xo_ramps_b4_table_inl": {
+    "bss": 33500,
+    "called_by": [],
+    "data": 1372,
+    "returned": 0,
+    "rodata": 148,
+    "rodata_over_none": 60,
+    "runtime": [],
+    "runtime_text": 0,
+    "software_double": [],
+    "text": 10404,
+    "text_over_none": 3096
+  },
+  "xo_ramps_b4_table_one": {
     "bss": 33500,
     "called_by": [],
     "data": 1372,
@@ -573,6 +835,32 @@
     "text": 7872,
     "text_over_none": 564
   },
+  "xo_steps_b2_table_inl": {
+    "bss": 33332,
+    "called_by": [],
+    "data": 1372,
+    "returned": 0,
+    "rodata": 88,
+    "rodata_over_none": 0,
+    "runtime": [],
+    "runtime_text": 0,
+    "software_double": [],
+    "text": 7840,
+    "text_over_none": 532
+  },
+  "xo_steps_b2_table_one": {
+    "bss": 33332,
+    "called_by": [],
+    "data": 1372,
+    "returned": 0,
+    "rodata": 120,
+    "rodata_over_none": 32,
+    "runtime": [],
+    "runtime_text": 0,
+    "software_double": [],
+    "text": 7872,
+    "text_over_none": 564
+  },
   "xo_steps_b2_table_patched": {
     "bss": 33332,
     "called_by": [],
@@ -666,6 +954,32 @@
     "text_over_none": 10740
   },
   "xo_steps_b4_table": {
+    "bss": 33460,
+    "called_by": [],
+    "data": 1372,
+    "returned": 0,
+    "rodata": 144,
+    "rodata_over_none": 56,
+    "runtime": [],
+    "runtime_text": 0,
+    "software_double": [],
+    "text": 8868,
+    "text_over_none": 1560
+  },
+  "xo_steps_b4_table_inl": {
+    "bss": 33460,
+    "called_by": [],
+    "data": 1372,
+    "returned": 0,
+    "rodata": 144,
+    "rodata_over_none": 56,
+    "runtime": [],
+    "runtime_text": 0,
+    "software_double": [],
+    "text": 8876,
+    "text_over_none": 1568
+  },
+  "xo_steps_b4_table_one": {
     "bss": 33460,
     "called_by": [],
     "data": 1372,

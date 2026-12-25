@@ -1,4 +1,4 @@
-[==========] Running 168 tests from 32 test suites.
+[==========] Running 161 tests from 22 test suites.
 [ crossover ] sections a channel, 2 bands: order 1 1, LR2 1, order 3 3, LR4 3, LR8 7
 [ crossover ] sections a channel, 3 bands: order 1 2, LR2 3, order 3 7, LR4 7, LR8 16
 [ crossover ] sections a channel, 4 bands: order 1 3, LR2 5, order 3 11, LR4 11, LR8 25
@@ -97,6 +97,10 @@
 [ crossover ] limit, a running ramp: from 40 Hz toward 8 kHz over 48000 frames the design's practical tail is 32 frames (it was 5361), and after that many frames of zero input the output is 27.6 dB below the peak, not 120
 [ crossover ] limit, a new design, double, 2 bands, LR4, 500 to 2000 Hz under a 1 kHz sine of peak 1: the largest step between two frames of the sum is 0.1308 before it, 0.3110 after the static form's step, and over a ramp of 64, 480 and 4800 frames 0.1578, 0.1358 and 0.1313
 [ crossover ] limit, a low corner, float, 2 bands: a constant's sum is 0.0012, 0.0041 and 0.0044 dB from it at LR4, LR8 and LR16 crossing at 5 Hz, and 0.0012, 0.0042 and 0.0045 at the lowest corner the format takes, 4.8 Hz
-[==========] 168 tests from 32 test suites ran.
-[  PASSED  ] 168 tests.
-[ image ] 4166668 bytes of text, 2056 of data, 4126780 of bss
+[==========] 161 tests from 22 test suites ran.
+[  PASSED  ] 161 tests.
+[ image ] 2265124 bytes of text, 2036 of data, 4126780 of bss
+[==========] Running 10 tests from 10 test suites.
+[==========] 10 tests from 10 test suites ran.
+[  PASSED  ] 10 tests.
+[ image ] 2703908 bytes of text, 2044 of data, 4126780 of bss

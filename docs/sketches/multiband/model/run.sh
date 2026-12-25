@@ -18,7 +18,7 @@ python=${PYTHON:-python3}
 export PYTHONDONTWRITEBYTECODE=1
 
 if [ "$#" -eq 0 ]; then
-    set -- q1_family q2_tree q3_centres q4_low_corners q5_bank q6_motion q7_limits q8_headroom
+    set -- q1_family q2_tree q3_centres q4_low_corners q5_bank q6_motion q7_limits q8_headroom q9_bank_motion
 fi
 
 mkdir -p "$here/out"

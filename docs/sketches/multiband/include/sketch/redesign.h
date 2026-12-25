@@ -27,10 +27,12 @@ namespace sketch {
         steps,
         /// The moving form. The stage's state also holds where its words are going and how many frames
         /// are left; its design is the static form's design and `ramp_frames`, as
-        /// `catenae::ramped_biquad_design` holds a `biquad_design`. A new design is ramped to from the
-        /// first call of at least one frame after it, each word computed from the goal and the frames
-        /// left, as `catenae::svf` ramps; at rest it is the static form bit for bit. Its latency and
-        /// tails are the design's alone, so a ramp that is running when a chain flushes is a Limit.
+        /// `catenae::ramped_biquad_design` holds a `biquad_design`, and the length is always written,
+        /// 0 for a jump: what leaves it out does not compile. A new design is ramped to from the first
+        /// call of at least one frame after it, each word computed from the goal and the frames left,
+        /// as `catenae::svf` ramps; at rest it is the static form, bit for bit with contraction off.
+        /// Its latency and tails are the design's alone, so a ramp that is running when a chain
+        /// flushes is a Limit.
         ramps,
     };
 

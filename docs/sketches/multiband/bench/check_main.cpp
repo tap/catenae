@@ -6,9 +6,9 @@
 ///
 /// Throwaway (docs/sketches/multiband). 1000 calls of 64 stereo frames of each of three inputs, the
 /// rows' noise, one frame of 1 and then silence, and a constant 1: the moving crossover at rest is the
-/// static one, and each_band is nested parallels however they are nested, bit for bit; the multiband of
-/// two gains is, to a rounding that it prints, the two bands composed as they are today; and a filter bank's row
-/// writes what a bank made from its spec writes. It returns 1 where one is not.
+/// static one, as the ramping bank at rest is the static bank, and each_band is nested parallels however they are
+/// nested, bit for bit; the multiband of two gains is, to a rounding that it prints, the two bands composed as they are
+/// today; and a filter bank's row writes what a bank made from its spec writes. It returns 1 where one is not.
 
 #include <array>
 #include <cmath>
@@ -90,6 +90,18 @@ namespace {
                         shapes::split_design<2, Bands, Order, redesign::steps>()}));
     }
 
+    template <std::size_t Bands, std::size_t Sections>
+    bool banks() {
+        char what[64];
+        std::snprintf(what, sizeof what, "bank of %d bands, sections %d: at rest and static", static_cast<int>(Bands),
+                      static_cast<int>(Sections));
+        return same(what,
+                    catenae::chain(shapes::bank<2, Bands, Sections, redesign::ramps>{
+                        shapes::bank_design_of<2, Bands, Sections, redesign::ramps>()}),
+                    catenae::chain(shapes::bank<2, Bands, Sections, redesign::steps>{
+                        shapes::bank_design_of<2, Bands, Sections, redesign::steps>()}));
+    }
+
     template <std::size_t Bands>
     bool holders() {
         char       what[64];
@@ -127,6 +139,7 @@ namespace {
 int main() {
     bool ok = forms<2, 4>() && forms<3, 4>() && forms<4, 4>() && forms<5, 4>() && forms<6, 4>() && forms<8, 4>()
               && forms<2, 8>() && forms<3, 8>() && forms<4, 8>() && forms<2, 1>() && forms<2, 2>() && forms<2, 3>();
+    ok = banks<10, 1>() && banks<31, 1>() && banks<31, 3>() && ok;
     ok = holders<4>() && holders<8>() && ok;
     ok = same("today's composition, a band's sections in two stages and in one", shapes::today(shapes::half),
               shapes::today_two(shapes::half))

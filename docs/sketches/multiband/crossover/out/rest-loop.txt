@@ -1,61 +1,61 @@
-The resting loop one function, out of line and inlined into each form: values that differ between the
-two forms, the copies of the loop in the probe's image, and instructions a frame (stereo, 4 bands,
-LR4, float; callgrind, 64000 frames).
+The resting loop a function of each form, one function of both, and inlined into each form: values that
+differ between the two forms, the functions the loop is in the probe's image, and instructions a frame
+(stereo, 4 bands, LR4, float; callgrind, 64000 frames).
 
-== g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0, -O3 (the compiler's defaults), the resting loop one function
+== g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0, -O3 (the compiler's defaults), the resting loop a function of each form
   of 198 shapes the forms differ at rest in 0, inside the ramp in 0, at its last frame in 0, after it in 0
   and the static form's own output changes with the cut of its calls, 1, 37 or all of its frames against 64, in 0
-  the probe returned 0; copies of the float, stereo, 4 bands, LR4 resting loop in its image: 1
-  the static form: 525.3 instructions a frame (33622358), checksum ff13a54352d7e7c9
-  the static form, a constant: 525.3 instructions a frame (33622358), checksum ff13a54352d7e7c9
-  the moving form at rest: 525.9 instructions a frame (33660363), checksum ff13a54352d7e7c9
-  the moving form ramping: 547.8 instructions a frame (35057362), checksum 043f15b1c6105899
-
-== g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0, -O3 (the compiler's defaults), the resting loop out of line
-  of 198 shapes the forms differ at rest in 0, inside the ramp in 0, at its last frame in 0, after it in 0
-  and the static form's own output changes with the cut of its calls, 1, 37 or all of its frames against 64, in 0
-  the probe returned 0; copies of the float, stereo, 4 bands, LR4 resting loop in its image: 1
+  the probe returned 0; the float, stereo, 4 bands, LR4 resting loop in its image: 2 functions under 2 names
   the static form: 512.8 instructions a frame (32820356), checksum ff13a54352d7e7c9
   the static form, a constant: 512.8 instructions a frame (32820356), checksum ff13a54352d7e7c9
   the moving form at rest: 525.9 instructions a frame (33660363), checksum ff13a54352d7e7c9
   the moving form ramping: 547.8 instructions a frame (35057362), checksum 043f15b1c6105899
 
-== g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0, -O3 (the compiler's defaults), the resting loop inlined
+== g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0, -O3 (the compiler's defaults), the resting loop one function of both
   of 198 shapes the forms differ at rest in 0, inside the ramp in 0, at its last frame in 0, after it in 0
   and the static form's own output changes with the cut of its calls, 1, 37 or all of its frames against 64, in 0
-  the probe returned 0; copies of the float, stereo, 4 bands, LR4 resting loop in its image: 0
+  the probe returned 0; the float, stereo, 4 bands, LR4 resting loop in its image: 1 functions under 1 names
+  the static form: 525.3 instructions a frame (33622358), checksum ff13a54352d7e7c9
+  the static form, a constant: 525.3 instructions a frame (33622358), checksum ff13a54352d7e7c9
+  the moving form at rest: 525.9 instructions a frame (33660363), checksum ff13a54352d7e7c9
+  the moving form ramping: 547.8 instructions a frame (35057362), checksum 043f15b1c6105899
+
+== g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0, -O3 (the compiler's defaults), the resting loop inlined into each form
+  of 198 shapes the forms differ at rest in 0, inside the ramp in 0, at its last frame in 0, after it in 0
+  and the static form's own output changes with the cut of its calls, 1, 37 or all of its frames against 64, in 0
+  the probe returned 0; the float, stereo, 4 bands, LR4 resting loop in its image: 0 functions under 0 names
   the static form: 512.9 instructions a frame (32824356), checksum ff13a54352d7e7c9
   the static form, a constant: 512.9 instructions a frame (32824356), checksum ff13a54352d7e7c9
   the moving form at rest: 537.9 instructions a frame (34425363), checksum ff13a54352d7e7c9
   the moving form ramping: 534.4 instructions a frame (34199363), checksum 043f15b1c6105899
 
-== g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0, -O3 -ffp-contract=fast -march=haswell, the resting loop one function
-  float,  1 ch, 3 bands, order  3: 23 of the static form's 38700 values change with the cut of its calls, by 9.31e-10 at most
-  float,  1 ch, 3 bands, order  5: 263 of the static form's 38700 values change with the cut of its calls, by 3.73e-09 at most
-  double, 1 ch, 3 bands, order  3: 95 of the static form's 38700 values change with the cut of its calls, by 6.94e-18 at most
-  double, 1 ch, 3 bands, order  5: 194 of the static form's 38700 values change with the cut of its calls, by 6.94e-18 at most
-  of 198 shapes the forms differ at rest in 0, inside the ramp in 6, at its last frame in 0, after it in 0
-  and the static form's own output changes with the cut of its calls, 1, 37 or all of its frames against 64, in 4
-  the probe returned 0; copies of the float, stereo, 4 bands, LR4 resting loop in its image: 1
-  the static form: 323.3 instructions a frame (20692241), checksum 9a386f4fed0505bc
-  the static form, a constant: 323.3 instructions a frame (20692241), checksum 9a386f4fed0505bc
-  the moving form at rest: 324.0 instructions a frame (20734245), checksum 9a386f4fed0505bc
-  the moving form ramping: 352.4 instructions a frame (22556247), checksum 3d865114b24d2ef8
-
-== g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0, -O3 -ffp-contract=fast -march=haswell, the resting loop out of line
+== g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0, -O3 -ffp-contract=fast -march=haswell, the resting loop a function of each form
   float,  1 ch, 3 bands, order  3: 23 of the static form's 38700 values change with the cut of its calls, by 9.31e-10 at most
   float,  1 ch, 3 bands, order  5: 263 of the static form's 38700 values change with the cut of its calls, by 3.73e-09 at most
   double, 1 ch, 3 bands, order  3: 95 of the static form's 38700 values change with the cut of its calls, by 6.94e-18 at most
   double, 1 ch, 3 bands, order  5: 194 of the static form's 38700 values change with the cut of its calls, by 6.94e-18 at most
   of 198 shapes the forms differ at rest in 0, inside the ramp in 3, at its last frame in 0, after it in 0
   and the static form's own output changes with the cut of its calls, 1, 37 or all of its frames against 64, in 4
-  the probe returned 0; copies of the float, stereo, 4 bands, LR4 resting loop in its image: 1
-  the static form: 304.8 instructions a frame (19509234), checksum 9a386f4fed0505bc
-  the static form, a constant: 304.8 instructions a frame (19509234), checksum 9a386f4fed0505bc
+  the probe returned 0; the float, stereo, 4 bands, LR4 resting loop in its image: 2 functions under 2 names
+  the static form: 304.8 instructions a frame (19509227), checksum 9a386f4fed0505bc
+  the static form, a constant: 304.8 instructions a frame (19509227), checksum 9a386f4fed0505bc
   the moving form at rest: 324.0 instructions a frame (20734245), checksum 9a386f4fed0505bc
   the moving form ramping: 352.4 instructions a frame (22556247), checksum 3d865114b24d2ef8
 
-== g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0, -O3 -ffp-contract=fast -march=haswell, the resting loop inlined
+== g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0, -O3 -ffp-contract=fast -march=haswell, the resting loop one function of both
+  float,  1 ch, 3 bands, order  3: 23 of the static form's 38700 values change with the cut of its calls, by 9.31e-10 at most
+  float,  1 ch, 3 bands, order  5: 263 of the static form's 38700 values change with the cut of its calls, by 3.73e-09 at most
+  double, 1 ch, 3 bands, order  3: 95 of the static form's 38700 values change with the cut of its calls, by 6.94e-18 at most
+  double, 1 ch, 3 bands, order  5: 194 of the static form's 38700 values change with the cut of its calls, by 6.94e-18 at most
+  of 198 shapes the forms differ at rest in 0, inside the ramp in 6, at its last frame in 0, after it in 0
+  and the static form's own output changes with the cut of its calls, 1, 37 or all of its frames against 64, in 4
+  the probe returned 0; the float, stereo, 4 bands, LR4 resting loop in its image: 1 functions under 1 names
+  the static form: 323.3 instructions a frame (20692234), checksum 9a386f4fed0505bc
+  the static form, a constant: 323.3 instructions a frame (20692234), checksum 9a386f4fed0505bc
+  the moving form at rest: 324.0 instructions a frame (20734245), checksum 9a386f4fed0505bc
+  the moving form ramping: 352.4 instructions a frame (22556247), checksum 3d865114b24d2ef8
+
+== g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0, -O3 -ffp-contract=fast -march=haswell, the resting loop inlined into each form
   float,  1 ch, 3 bands, order 10: 3724 of the static form's 38700 values change with the cut of its calls, by 8.38e-09 at most
   float, 1 ch, 3 bands, order 10: values that differ at rest    842, in the ramp      0, at its last frame   0, after it   1485
   float, 1 ch, 3 bands, order 12: values that differ at rest    817, in the ramp    576, at its last frame   0, after it   1507
@@ -65,63 +65,63 @@ LR4, float; callgrind, 64000 frames).
   double, 1 ch, 3 bands, order 12: values that differ at rest      0, in the ramp    552, at its last frame   1, after it      0
   of 198 shapes the forms differ at rest in 4, inside the ramp in 11, at its last frame in 1, after it in 4
   and the static form's own output changes with the cut of its calls, 1, 37 or all of its frames against 64, in 2
-  the probe returned 1; copies of the float, stereo, 4 bands, LR4 resting loop in its image: 0
-  the static form: 320.9 instructions a frame (20536237), checksum 9a386f4fed0505bc
-  the static form, a constant: 320.9 instructions a frame (20536237), checksum 9a386f4fed0505bc
+  the probe returned 1; the float, stereo, 4 bands, LR4 resting loop in its image: 0 functions under 0 names
+  the static form: 320.9 instructions a frame (20536230), checksum 9a386f4fed0505bc
+  the static form, a constant: 320.9 instructions a frame (20536230), checksum 9a386f4fed0505bc
   the moving form at rest: 294.0 instructions a frame (18814246), checksum 9a386f4fed0505bc
   the moving form ramping: 336.1 instructions a frame (21513248), checksum 3d865114b24d2ef8
 
-== Ubuntu clang version 18.1.3 (1ubuntu1), -O3 (the compiler's defaults), the resting loop one function
+== Ubuntu clang version 18.1.3 (1ubuntu1), -O3 (the compiler's defaults), the resting loop a function of each form
   of 198 shapes the forms differ at rest in 0, inside the ramp in 0, at its last frame in 0, after it in 0
   and the static form's own output changes with the cut of its calls, 1, 37 or all of its frames against 64, in 0
-  the probe returned 0; copies of the float, stereo, 4 bands, LR4 resting loop in its image: 1
+  the probe returned 0; the float, stereo, 4 bands, LR4 resting loop in its image: 2 functions under 2 names
   the static form: 558.1 instructions a frame (35720064), checksum ff13a54352d7e7c9
   the static form, a constant: 558.1 instructions a frame (35720064), checksum ff13a54352d7e7c9
   the moving form at rest: 559.1 instructions a frame (35784065), checksum ff13a54352d7e7c9
   the moving form ramping: 641.9 instructions a frame (41084065), checksum 043f15b1c6105899
 
-== Ubuntu clang version 18.1.3 (1ubuntu1), -O3 (the compiler's defaults), the resting loop out of line
+== Ubuntu clang version 18.1.3 (1ubuntu1), -O3 (the compiler's defaults), the resting loop one function of both
   of 198 shapes the forms differ at rest in 0, inside the ramp in 0, at its last frame in 0, after it in 0
   and the static form's own output changes with the cut of its calls, 1, 37 or all of its frames against 64, in 0
-  the probe returned 0; copies of the float, stereo, 4 bands, LR4 resting loop in its image: 1
+  the probe returned 0; the float, stereo, 4 bands, LR4 resting loop in its image: 1 functions under 1 names
   the static form: 558.1 instructions a frame (35720064), checksum ff13a54352d7e7c9
   the static form, a constant: 558.1 instructions a frame (35720064), checksum ff13a54352d7e7c9
   the moving form at rest: 559.1 instructions a frame (35784065), checksum ff13a54352d7e7c9
   the moving form ramping: 641.9 instructions a frame (41084065), checksum 043f15b1c6105899
 
-== Ubuntu clang version 18.1.3 (1ubuntu1), -O3 (the compiler's defaults), the resting loop inlined
+== Ubuntu clang version 18.1.3 (1ubuntu1), -O3 (the compiler's defaults), the resting loop inlined into each form
   of 198 shapes the forms differ at rest in 0, inside the ramp in 0, at its last frame in 0, after it in 0
   and the static form's own output changes with the cut of its calls, 1, 37 or all of its frames against 64, in 0
-  the probe returned 0; copies of the float, stereo, 4 bands, LR4 resting loop in its image: 0
+  the probe returned 0; the float, stereo, 4 bands, LR4 resting loop in its image: 0 functions under 0 names
   the static form: 558.3 instructions a frame (35728065), checksum ff13a54352d7e7c9
   the static form, a constant: 558.3 instructions a frame (35728065), checksum ff13a54352d7e7c9
   the moving form at rest: 554.8 instructions a frame (35507065), checksum ff13a54352d7e7c9
   the moving form ramping: 647.5 instructions a frame (41438065), checksum 043f15b1c6105899
 
-== Ubuntu clang version 18.1.3 (1ubuntu1), -O3 -ffp-contract=fast -march=haswell, the resting loop one function
+== Ubuntu clang version 18.1.3 (1ubuntu1), -O3 -ffp-contract=fast -march=haswell, the resting loop a function of each form
   of 198 shapes the forms differ at rest in 0, inside the ramp in 117, at its last frame in 0, after it in 0
   and the static form's own output changes with the cut of its calls, 1, 37 or all of its frames against 64, in 0
-  the probe returned 0; copies of the float, stereo, 4 bands, LR4 resting loop in its image: 1
+  the probe returned 0; the float, stereo, 4 bands, LR4 resting loop in its image: 2 functions under 2 names
   the static form: 371.8 instructions a frame (23796028), checksum 9a386f4fed0505bc
   the static form, a constant: 371.8 instructions a frame (23796028), checksum 9a386f4fed0505bc
   the moving form at rest: 372.8 instructions a frame (23862028), checksum 9a386f4fed0505bc
   the moving form ramping: 445.7 instructions a frame (28523028), checksum 3d865114b24d2ef8
 
-== Ubuntu clang version 18.1.3 (1ubuntu1), -O3 -ffp-contract=fast -march=haswell, the resting loop out of line
+== Ubuntu clang version 18.1.3 (1ubuntu1), -O3 -ffp-contract=fast -march=haswell, the resting loop one function of both
   of 198 shapes the forms differ at rest in 0, inside the ramp in 117, at its last frame in 0, after it in 0
   and the static form's own output changes with the cut of its calls, 1, 37 or all of its frames against 64, in 0
-  the probe returned 0; copies of the float, stereo, 4 bands, LR4 resting loop in its image: 1
+  the probe returned 0; the float, stereo, 4 bands, LR4 resting loop in its image: 1 functions under 1 names
   the static form: 371.8 instructions a frame (23796028), checksum 9a386f4fed0505bc
   the static form, a constant: 371.8 instructions a frame (23796028), checksum 9a386f4fed0505bc
   the moving form at rest: 372.8 instructions a frame (23862028), checksum 9a386f4fed0505bc
   the moving form ramping: 445.7 instructions a frame (28523028), checksum 3d865114b24d2ef8
 
-== Ubuntu clang version 18.1.3 (1ubuntu1), -O3 -ffp-contract=fast -march=haswell, the resting loop inlined
+== Ubuntu clang version 18.1.3 (1ubuntu1), -O3 -ffp-contract=fast -march=haswell, the resting loop inlined into each form
   float, 1 ch, 2 bands, order  2: values that differ at rest      0, in the ramp     92, at its last frame   1, after it   2956
   float, 2 ch, 2 bands, order  2: values that differ at rest      0, in the ramp      0, at its last frame   0, after it   3043
   of 198 shapes the forms differ at rest in 0, inside the ramp in 121, at its last frame in 1, after it in 2
   and the static form's own output changes with the cut of its calls, 1, 37 or all of its frames against 64, in 0
-  the probe returned 1; copies of the float, stereo, 4 bands, LR4 resting loop in its image: 0
+  the probe returned 1; the float, stereo, 4 bands, LR4 resting loop in its image: 0 functions under 0 names
   the static form: 371.9 instructions a frame (23804028), checksum 9a386f4fed0505bc
   the static form, a constant: 371.9 instructions a frame (23804028), checksum 9a386f4fed0505bc
   the moving form at rest: 370.5 instructions a frame (23711028), checksum 9a386f4fed0505bc

@@ -23,6 +23,7 @@
 
 #include "catenae/chain.h"
 #include "catenae/named.h"
+#include "catenae_test/check_trap.h"
 #include "catenae_test/harness.h"
 #include "crossover_support.h"
 #include "sketch/band_sum.h"
@@ -84,7 +85,7 @@ namespace {
 
     template <typename Stage>
     Stage made() {
-        const auto stage = Stage::from_spec(typename Stage::spec_type{});
+        const auto stage = crossover_test::one_of<Stage>(typename Stage::spec_type{});
         EXPECT_TRUE(stage.has_value());
         return *stage;
     }
@@ -258,6 +259,7 @@ namespace {
         EXPECT_EQ(c.process(m, catenae::span<const S>(in.data(), in.size()), catenae::span<S>(out.data(), out.size())),
                   in.size() / ch);
         std::vector<S> piece(256 * ch);
+        out.reserve(out.size() + (c.flush_remaining(m.state, which) + 256) * ch); // the M55 has 2 MB for three of these
         flushed = 0;
         while (c.flush_remaining(m.state, which) > 0) {
             const std::size_t n = c.flush(m, catenae::span<S>(piece.data(), piece.size()), which);
@@ -416,15 +418,58 @@ namespace {
         EXPECT_EQ(crossover_test::bits_of(rom.g()[0]), crossover_test::bits_of(S(0.0655)));
     }
 
+    // The moving form's length is the one written, whichever way its design is made: from a spec, from
+    // a table as a constant, or of a filter; 0 is written as any other is; and a table's length above
+    // the longest is refused as its words are.
+    TYPED_TEST(CrossoverStage, TheRampsLengthIsTheOneWritten) {
+        using S      = TypeParam;
+        using design = ramped_crossover_design<S, 2>;
+        using moving = crossover<S, 1, 2>;
+        static_assert(!std::is_aggregate<design>::value && !std::is_default_constructible<design>::value,
+                      "no design whose length nobody wrote");
+        static_assert(std::is_trivially_copyable<design>::value, "");
+        // What a filter alone does not make, a trait says it does: it reads the declaration, and the
+        // refusal, in words, is in the body (crossover/README.md).
+        static_assert(std::is_constructible<design, crossover_design<S, 2>>::value
+                          && std::is_convertible<crossover_design<S, 2>, design>::value
+                          && std::is_constructible<moving, crossover_design<S, 2>>::value,
+                      "the traits do not see the refusal");
+        constexpr catenae::svf_numbers numbers{4.0f, 0.5f, 100, 50, 0.0f};
+        constexpr design               rom  = design::from_table({S(0.0655)}, numbers, 480);
+        constexpr design               jump = design::from_table({S(0.0655)}, numbers, 0);
+        static_assert(rom.ramp_frames == 480 && jump.ramp_frames == 0, "the length written, in a constant expression");
+        static_assert(moving{rom}.design().ramp_frames == 480, "and a stage is a constant of it");
+        static_assert(moving{rom.filter, 7}.design().ramp_frames == 7, "a filter and a length");
+        static_assert(design{rom.filter, 0}.with_ramp_frames(9).ramp_frames == 9, "");
+        static_assert(jump.with_ramp_frames(9).with_filter(rom.filter).ramp_frames == 9, "a filter alone changed");
+        const auto filter = crossover_design<S, 2>::from_spec(crossover_spec<S, 2>{});
+        ASSERT_TRUE(filter.has_value());
+        for (const std::uint32_t frames : {std::uint32_t{0}, std::uint32_t{480}, sketch::crossover_max_ramp_frames}) {
+            const auto made  = design::from_spec(crossover_spec<S, 2>{}, frames);
+            const auto stage = moving::from_spec(crossover_spec<S, 2>{}, frames);
+            ASSERT_TRUE(made.has_value() && stage.has_value());
+            EXPECT_EQ(made->ramp_frames, frames);
+            EXPECT_EQ(stage->design().ramp_frames, frames);
+            EXPECT_EQ(design::from_table(filter->g(), filter->numbers(), frames).ramp_frames, frames);
+        }
+        EXPECT_EQ(
+            crossover_test::differing_bytes(design::from_table(filter->g(), filter->numbers(), 480).filter.words(),
+                                            design::from_spec(crossover_spec<S, 2>{}, 480)->filter.words()),
+            0U);
+        CATENAE_EXPECT_CHECK(catenae::check::table_rejected,
+                             static_cast<void>(design::from_table(filter->g(), filter->numbers(),
+                                                                  sketch::crossover_max_ramp_frames + 1)));
+    }
+
     // A default spec is made by its designer at every count of bands, and is what its comment says:
     // bands spaced evenly in the logarithm from 100 Hz to 10 kHz at 48 kHz, two crossing at 1 kHz.
     TYPED_TEST(CrossoverStage, ADefaultSpecIsMade) {
         using S = TypeParam;
         const crossover_spec<S, 2> two{};
         EXPECT_NEAR(static_cast<double>(two.frequency[0]) * 48000.0, 1000.0, 1e-3);
-        EXPECT_TRUE((crossover<S, 1, 2>::from_spec(crossover_spec<S, 2>{}).has_value()));
-        EXPECT_TRUE((crossover<S, 1, 3, 8>::from_spec(crossover_spec<S, 3>{}).has_value()));
-        EXPECT_TRUE((crossover<S, 1, 10, 4>::from_spec(crossover_spec<S, 10>{}).has_value()));
+        EXPECT_TRUE((crossover<S, 1, 2>::from_spec(crossover_spec<S, 2>{}, 0).has_value()));
+        EXPECT_TRUE((crossover<S, 1, 3, 8>::from_spec(crossover_spec<S, 3>{}, 0).has_value()));
+        EXPECT_TRUE((crossover<S, 1, 10, 4>::from_spec(crossover_spec<S, 10>{}, 0).has_value()));
         EXPECT_TRUE((crossover<S, 1, 16, 4, redesign::steps>::from_spec(crossover_spec<S, 16>{}).has_value()));
         const crossover_spec<S, 4> four{};
         EXPECT_NEAR(static_cast<double>(four.frequency[0]) * 48000.0, 100.0 * std::pow(100.0, 1.0 / 6.0), 0.05);
@@ -461,7 +506,7 @@ namespace {
         constexpr bool here = true;
 #endif
         if constexpr (here && sizeof(moving) <= catenae::max_configuration_bytes) {
-            const auto made = moving::from_spec(crossover_spec<S, Bands>{});
+            const auto made = moving::from_spec(crossover_spec<S, Bands>{}, 0);
             ASSERT_TRUE(made.has_value()) << Bands << " bands, order " << Order;
             const catenae::svf_numbers& n = made->filter.numbers();
             EXPECT_TRUE(usable(n)) << Bands << " bands, order " << Order << ": tails " << n.tail_frames << ", "
@@ -556,8 +601,8 @@ namespace {
     template <typename S, redesign Form>
     void not_finite(S bad) {
         using stage_t     = crossover<S, 2, 4, 4, Form>;
-        const auto first  = stage_t::from_spec(crossover_spec<S, 4>{});
-        const auto second = stage_t::from_spec(crossover_spec<S, 4>{}.with_frequency(0, S(0.001)));
+        const auto first  = crossover_test::one_of<stage_t>(crossover_spec<S, 4>{});
+        const auto second = crossover_test::one_of<stage_t>(crossover_spec<S, 4>{}.with_frequency(0, S(0.001)));
         ASSERT_TRUE(first.has_value() && second.has_value());
         crossover_test::rig<S, 2, 4, 4, Form> mine(*first);
         std::vector<S>                        in(2 * 1000, S(0.25));

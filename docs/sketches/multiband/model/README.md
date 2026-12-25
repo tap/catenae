@@ -23,7 +23,8 @@ and nothing is estimated for it) or on any Cortex-M target, and no instruction w
 Commands are run from `docs/sketches/multiband`. The interpreter needs numpy and scipy, which the
 notebooks' pinned environment has (`pip install -r notebooks/requirements.txt` at the repository's
 root, in a virtual environment); `out/` was written by Python 3.13.18 with numpy 2.5.5 and scipy
-1.18.1, the two pins. A system `python3` without scipy does not run the model: name the
+1.18.1, the two pins; `q5_bank` and `q9_bank_motion`, whose tables of held bands were added since, were
+run again under numpy 2.5.3, and every line they had before came out the same. A system `python3` without scipy does not run the model: name the
 environment's interpreter with `PYTHON`.
 
 ```sh
@@ -34,14 +35,14 @@ model/kernel_check.sh                         # the float figures on the library
 ```
 
 `run.sh` writes `out/<name>.txt`, sets `PYTHONDONTWRITEBYTECODE` so that no `__pycache__` is left
-in the sketch, and prints each script's seconds as it ends. On four cores the eight take about
+in the sketch, and prints each script's seconds as it ends. On four cores the nine take about
 half an hour: `q8_headroom` some fourteen minutes, `q2_tree` and `q7_limits` some five each,
-`q4_low_corners`, `q5_bank` and `q6_motion` under a minute each, `q1_family` and `q3_centres`
+`q4_low_corners`, `q5_bank`, `q6_motion` and `q9_bank_motion` under a minute each, `q1_family` and `q3_centres`
 seconds. `kernel_check.sh` takes about two and a half minutes. This paragraph is the only
 statement of the times.
 
-Run twice here, `run.sh` wrote the same eight files byte for byte. The first line of
-`out/q1_family.txt` names the numpy that wrote it; an earlier state of the eight scripts, run under
+Run twice here, `run.sh` wrote the same files byte for byte. The first line of
+`out/q1_family.txt` names the numpy that wrote it; an earlier state of the first eight scripts, run under
 numpy 2.5.3 and under 2.5.5, differed in that line alone. Another machine's maths library may move
 a last printed digit of the `float32` figures. `out/kernel_check.txt` is this host's and these compilers' (x86-64, g++
 13.3.0 and clang 18.1.3).
@@ -51,9 +52,9 @@ a last printed digit of the `float32` figures. `out/kernel_check.txt` is this ho
 | `common.py` | The family's transfer functions, the sections and the tree as recurrences over lanes and as scipy's digital filters, the tone fit, and a recurrence as matrices (for noise through a filter that moves). |
 | `bands.py` | Band centres: the base-10 series, its labels, the nominal maker in two forms (a tolerance, a table of labels), the log-even maker, crossovers, band edges, and what of a list lies past Nyquist. |
 | `bank.py` | A Butterworth band-pass on state-variable sections from two edges, or from a centre and a Q. |
-| `q1_family.py` to `q8_headroom.py` | A question each, below. |
+| `q1_family.py` to `q9_bank_motion.py` | A question each, below. |
 | `kernel_check.cpp`, `kernel_check.sh` | The float figures of questions 2, 4 and 7 on `svf_frame` and `biquad_cascade_frame`, built with multiply and add never fused and fused. |
-| `run.sh` | Runs the eight, or the ones named, and writes `out/<name>.txt`. |
+| `run.sh` | Runs the nine, or the ones named, and writes `out/<name>.txt`. |
 | `out/` | What they printed. |
 
 ## 1. The family of orders 1 to 16
@@ -186,7 +187,8 @@ No class of IEC 61260-1 is claimed and no mask is quoted: the mask was not read.
 - A third-octave band at 1 kHz reads -7.03, -12.41 and -18.29 dB at the next band's centre below at
   orders 2, 4 and 6, and -12.57, -24.65 and -36.96 dB two bands below.
 - Near Nyquist: at 44.1 kHz the 20 kHz third-octave band (upper edge 22387 Hz) and the 16 kHz
-  octave band have no design from their edges. At 48 kHz the 20 kHz third-octave band's lower
+  octave band have an edge past Nyquist, which the bank holds at 0.49 of the rate (D3, below). At
+  48 kHz the 20 kHz third-octave band's lower
   skirt is short of the analogue filter's by 1.60, 3.83 and 6.12 dB at the 16 kHz centre (orders 2,
   4, 6), and the 16 kHz band's by 0.85, 2.02 and 3.19 dB; at 96 kHz the 20 kHz band's by 0.30, 0.70
   and 1.09 dB.
@@ -195,6 +197,13 @@ No class of IEC 61260-1 is claimed and no mask is quoted: the mask was not read.
   kHz band 0.78. With its upper edge held at 0.49 of the rate it is 3826 Hz wide and reads 0.51 dB
   low, and the bands below it are the list's. At 48 kHz by their centres the 20 kHz band reads 6.92
   dB low.
+- The held band (D3), its upper edge at 0.49 of 44.1 kHz. The 20 kHz third-octave band is 3826 Hz
+  wide of 4604, a Q of 5.1233 where the list's is 4.3334, its peak at 20661 Hz, and reads pink noise
+  0.75, 0.69 and 0.71 dB under the 1 kHz band's reading at orders 2, 4 and 6. The 16 kHz octave band
+  is 10389 Hz wide of 11167, a Q of 1.4988 for 1.4193, its peak at 19620 Hz, and reads 0.61, 0.34 and
+  0.27 dB under. How much is the rate's: as the 20 kHz band's centre nears 0.49 of the rate half of it
+  is left, and it reads 1.88, 1.93 and 1.96 dB under at 42 kHz, 2.61, 2.71 and 2.74 at 41 and 2.81,
+  2.94 and 2.96 at 40.75.
 - What an RTA reads: an order-6 third-octave band reads white noise 0.146 to 0.200 dB above the
   power between its own edges at 48 kHz, and pink 0.186 to 0.200 dB; order 2 reads white up to
   1.960 dB high. The analogue figures are +1.961, +0.456 and +0.200 dB at orders 2, 4 and 6.
@@ -323,6 +332,46 @@ or layouts run, and none is a bound over every layout.
   300 Hz a step makes a port of 13.97 and 24.99 at four bands and 23.31 and 40.49 at ten, past the 16
   of Q4.27 in the last three, with a joint of 35.70 and a state of 6.82; over 64 or 480 frames no port
   passes 6.32 nor a sum 15.73. What was met over these moves, and no bound.
+
+## 9. A bank's band that ramps
+
+*What does a band's output do when its centre or its Q ramps over 64, 480 or 4,800 frames, beside a
+step, and is a band part way louder than either end?* (`model/run.sh q9_bank_motion`)
+
+A band of one, two or three sections, whose g, k and mix move linearly, computed from the goal, a1
+and a2 derived each frame. Seven moves, 51 tones each. "Jump" is the largest change of a tone's
+envelope from a frame to the next, against the tone. `../bank/motion.sh` runs section A on the stage
+and finds the same 84 rows.
+
+- The ramp takes the click. A third-octave band at 1 kHz moved a third of an octave up jumps -29.64
+  dB in a step at order 2 and -47.97 over 480 frames; an octave up -18.15 and -38.25; to 8 kHz -1.91
+  and -25.52. At order 6 the same are -28.95 and -38.92, -17.23 and -29.12, -0.87 and -17.49. A band
+  at 100 Hz moves so slowly itself that its step is -49.35 dB and 480 frames give -53.10.
+- A Q of 20 taken to 5 at 1 kHz stands a tone at the centre at +11.96 dB in a step at order 2, +9.51
+  over 64 frames, +4.23 over 480 and +1.02 over 4,800; at order 6 +11.58, +11.36, +7.55 and +2.16.
+  The ramp takes the jump, +9.43 dB to -44.11 over 480 frames, before it takes the level, which waits
+  for the sections' memory to fall. Taken from 5 to 20 nothing overshoots at order 2.
+- A band that moves passes what lies between, as it must: a tone between the two centres stands up to
+  20 dB over the louder of its two rests, more over a slower ramp, and at order 2 no tone comes out
+  above +0.29 dB of its input in any move of a centre. At order 6 the most is +1.05 dB, 8 kHz to 1
+  kHz over 4,800 frames.
+- It is settled, within a hundredth of the tone, a ramp's length and most of the band's own settling
+  after the design is set: 242 frames in a step and 629 over 480 for a third of an octave at 1 kHz at
+  order 2, 548 and 939 at order 6.
+- Part way (B). At order 2 a section's mix is its damping, so words part way are a band of 0 dB peak:
+  no row is louder than either end, over 600 pairs drawn. At orders 4 to 8 it is so where the two
+  bands have one damping `d`, and not where they differ. By their centres one Q is one `d` (+0.00 dB
+  over 200 pairs an order); one centre and
+  two Qs reach +3.20, +5.14 and +8.34 dB at orders 4, 6 and 8 over 200 pairs of Q 0.35 to 20, and
+  both moved +11.60, +18.15 and +28.21. Q 20 to 5 is +0.01 to +0.06 dB. By their edges two bands of
+  one Q have dampings of their own, and it matters where an upper edge is held at 0.49 of the rate:
+  +0.00 dB over 400 pairs an order with none held, and +1.61, +1.53 and +3.20 dB over 200 with one or
+  both. A pair picked for it, Q 0.353 from 7,986 to 23,218 Hz, reaches +2.76, +2.91 and +5.52 dB, and
+  at order 8 one with no edge held, Q 1.618 from 17,329 to 15,172 Hz, +0.35. The two standard lists
+  at 44.1 kHz, whose last band is held, are at +0.00 dB between that band and each other.
+- With no input nothing grows (C): new words every frame, drawn at random, never raise the energy of
+  a band's first section's memory, which a frame changes by 4 g (v0 v1 - k v1^2), v0 = 0, whatever
+  the words are; and a cascade's later sections come to rest after it.
 
 ## The float figures on the library's kernels
 

@@ -11,7 +11,8 @@
 #
 # host: for g++ and clang++-18, at boundary and at audit, the part's tests, its programs and its
 #   compile-fail cases, with the tests' printed numbers recorded (bank/out/tests-<tree>.txt); the
-#   part built once more with each compiler under catenae's own warning sets as errors; then,
+#   part built once more with each compiler under catenae's own warning sets as errors; the tests under
+#   g++'s address and undefined-behaviour sanitizers at audit (bank/out/sanitized.txt); then,
 #   from the g++ boundary tree, the programs' own output (bank/out/sizes-host.txt,
 #   bank/out/shapes-host.txt, and on x86-64, from both boundary trees, bank/out/contracted-host.txt)
 #   and each refusal's words (bank/out/refusals-host.txt). What CTest answered is bank/out/proof-host.txt.
@@ -75,6 +76,22 @@ for key in "$@"; do
             one "host, $compiler, boundary, catenae's warning sets as errors, built" KEY=host CXX=$compiler LEVEL=boundary \
                 STRICT=1 TESTS=0 RECORD=0 || status=1
         done
+        # The tests under two sanitizers: a design that views a table outlives it in no test.
+        flags="-g1 -fsanitize=address,undefined -fno-sanitize-recover=all"
+        image=$(env KEY=host CXX=g++ LEVEL=audit STRICT=0 "$here/build.sh" -B "$build/sanitized" -t)/bank/sketch_bank_tests
+        if env KEY=host CXX=g++ LEVEL=audit STRICT=0 TESTS=0 CXXFLAGS="$flags" LDFLAGS="$flags" \
+            "$here/build.sh" -B "$build/sanitized" bank >"$log" 2>&1 &&
+            [ "$(nm "$image" | grep -c "__asan_init\|__ubsan_handle_type_mismatch")" != 0 ]; then
+            ASAN_OPTIONS=detect_stack_use_after_return=1 "$image" >"$log" 2>&1 || status=1
+            {
+                echo "g++, the audit level, $flags"
+                grep -E "^\[==|^\[  PASSED|^\[  FAILED|ERROR: |runtime error" "$log" | sed 's/ ([0-9]* ms total)//'
+            } >"$here/bank/out/sanitized.txt"
+        else
+            echo "the sanitized image was not built" >"$here/bank/out/sanitized.txt"
+            status=1
+        fi
+        tail -1 "$here/bank/out/sanitized.txt" >&2
         tree=$(env KEY=host CXX=g++ LEVEL=boundary STRICT=0 "$here/build.sh" -B "$build" -t)
         "$tree/bank/sketch_bank_sizes" >"$here/bank/out/sizes-host.txt" || status=1
         "$tree/bank/sketch_bank_shapes" >"$here/bank/out/shapes-host.txt" || status=1

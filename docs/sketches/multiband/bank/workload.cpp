@@ -19,6 +19,9 @@
 ///                                           from_spec(), the third-octave bands from 20 Hz or the
 ///                                           octaves from 31.5 Hz, the odd ones at a Q of 8
 ///
+/// A frame's checksum is of the first band's and the last's outputs; a made table's is of every word of
+/// every section, taken after the counted region, so a row says which table it made.
+///
 /// Both tables of the first two are designed before the counted region, by from_spec(spec, table), and the
 /// region is bracketed, so a board counts it alone as the host does and not the whole run. bank/cost.py
 /// reads the counts and prints a frame's cost and a taken table's, the second row's less its
@@ -73,6 +76,7 @@ namespace {
 #if SKETCH_BANK_FORM == 2
     using made_t = sketch::filter_bank_table<float, SKETCH_BANK_BANDS, SKETCH_BANK_SECTIONS>;
     std::array<sketch::filter_bank_spec<float, SKETCH_BANK_BANDS>, 2> s_specs{};
+    std::array<made_t, 2>                                             s_made{};
 #endif
 
 #if SKETCH_BANK_FORM == 1
@@ -94,7 +98,9 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
 #if SKETCH_BANK_FORM == 2
     for (std::size_t i = 0; i < 32; ++i) {
         const auto made = made_t::from_spec(s_specs[i % 2]);
-        hash            = mixed(hash, made ? made->sections[0].g : 0.0F);
+        if (made) {
+            s_made[i % 2] = *made;
+        }
     }
     static_cast<void>(bank);
     static_cast<void>(workspace);
@@ -145,6 +151,15 @@ int main() {
         catenae_call_begin();
         hash = catenae_host_counted();
         catenae_call_end();
+#if SKETCH_BANK_FORM == 2
+        for (const made_t& made_table : s_made) {
+            for (const auto& s : made_table.sections) {
+                for (const float word : {s.g, s.k, s.m1, s.a1, s.a2}) {
+                    hash = mixed(hash, word);
+                }
+            }
+        }
+#endif
     }
     const auto high = static_cast<std::uint32_t>(hash / 4294967296ull);
     const auto low  = static_cast<std::uint32_t>(hash % 4294967296ull);

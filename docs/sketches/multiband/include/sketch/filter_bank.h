@@ -37,33 +37,68 @@
 /// says so (`catenae::holds_view`) and a mailbox refuses it, so a design that moves across threads
 /// travels as its table and is taken up on the audio thread into storage that thread keeps.
 ///
-/// `Redesign` is the seam's argument, the one enum the crossover takes. `redesign::steps` is the
-/// only form written, and the default here by the sketch's own choice (the design's answers give a
-/// default to the crossover alone): the state is the sections' memory and nothing else and rests at
-/// zero, a call compares nothing, and `set_design()` is an assignment, the next frame running the
-/// new words over the memory the old ones left. `redesign::ramps` does not compile: a bank that
-/// ramps is not yet written.
+/// Two forms, one template (redesign.h), the crossover's two. `redesign::steps`, the default: the
+/// state is the sections' memory and nothing else and rests at zero, a call compares nothing, and a
+/// design set between calls runs from the next frame over the memory the old one left, as
+/// `catenae::biquad`'s does. Its `design_type` is `filter_bank_design`, which knows nothing of a
+/// ramp. `redesign::ramps`: its `design_type` is `ramped_filter_bank_design`, that design and
+/// `ramp_frames`, as `catenae::ramped_biquad_design` holds a `biquad_design`; the length is always
+/// written, and 0 may be. It ramps three words a section, `g`, `k` and `m1`, by `catenae::svf`'s law:
+/// a ramp starts in the first call of a frame or more whose design's words are not the ones the
+/// state is going to, from the words the last frame ran, so a design set and replaced before a frame
+/// ran is never ramped from; a frame's word is the goal less the step times the frames left, `g` and
+/// `k` not below the lower of their two ends, never accumulated; `a1` and `a2` are derived from it
+/// each frame by the library's own function; a ramp's last frame is a frame at rest, run on the
+/// design's own words; one count of frames serves every band; and a length of 0 is a jump, as is a
+/// new design where a word the state holds is not finite. A new `ramp_frames` alone starts nothing.
+///
+/// A design past 512 bytes views a table its caller may write again, so what a ramp runs from and
+/// goes to is the state's own copy, and a new design is noticed by its words: each call compares the
+/// three words of every section with the state's goal. A table written again between two calls is
+/// therefore a new design, ramped to like any other, whether `set_design()` was called or not, and
+/// the same storage serves every design of a bank that ramps. The numbers a bank reports are its
+/// design's, so they are the old ones until the design made with the new table is set. No table is
+/// written while a call runs.
+///
+/// At rest, after a jump, at a ramp's last frame and after it the ramping form is the static form
+/// bit for bit, outputs and memory, where both are compiled with contraction off, as catenae's core
+/// and battery are. The loop at rest is out of line in each form, and a compiler may copy it, so
+/// where it may fuse a multiply and an add nothing holds the two forms' bits together.
 ///
 /// | Contract   |                                                                                          |
 /// |------------|------------------------------------------------------------------------------------------|
 /// | Ports      | `port<S, Ch>` in; `port<S, Bands * Ch>` out, band b's channel c at `b * Ch + c`          |
 /// | Ratio      | 1:1, not in place, input group 1                                                         |
-/// | Configured | a `filter_bank_design<S, Bands, Sections>`, by value to 512 bytes and by view beyond     |
-/// | Made by    | `from_spec(spec)`, `from_spec(spec, table)` where it views, or `from_table()`, checked   |
+/// | Configured | a `filter_bank_design<S, Bands, Sections>`, by value to 512 bytes and by view beyond;    |
+/// |            | the ramping form a `ramped_filter_bank_design`, that and `ramp_frames`                   |
+/// | Made by    | `from_spec(spec)`, `from_spec(spec, table)` where it views, or `from_table()`, checked;  |
+/// |            | the ramping form each of them with `ramp_frames` last, which is always written           |
 /// | Table      | a refused `from_spec(spec, table)` leaves `table` as it was; one that is made writes it, |
 /// |            | so no bank that views `table` runs during the call                                       |
-/// | Refused    | `invalid_argument`: a number not finite or not above 0; `out_of_range`: an edge or a     |
-/// |            | section's corner outside the format's frequencies, a `k` outside 1/100 to 16             |
-/// | State      | two values a section, a channel and a band; at rest all zero (`rests_at_zero`)           |
+/// | Held       | by its edges, a band's upper edge past 0.49 of the rate stands there, whichever band it  |
+/// |            | is, and nothing says so: the band is narrower than asked and reads noise low, by some    |
+/// |            | 3 dB as its centre nears 0.49 (bank/README.md)                                           |
+/// | Refused    | `invalid_argument`: a number not finite or not above 0; `out_of_range`: by its edges a   |
+/// |            | centre at or past 0.49 of the rate, an edge or a section's corner outside the format's   |
+/// |            | frequencies, a `k` outside 1/100 to 16, a ramp above 2^24 frames                         |
+/// | A ramp     | 0 to 2^24 frames; a longer one written into a design by hand, `{filter, ramp_frames}` or |
+/// |            | `with_ramp_frames()`, is refused by nothing and runs as 2^24                             |
+/// | State      | two values a section, a channel and a band; at rest all zero (`rests_at_zero`). The      |
+/// |            | ramping form's adds eight words a section and the frames left, and is reset              |
 /// | Workspace  | none                                                                                     |
 /// | Latency    | not exact: the middle of the bands' group delays across each band's own pass band (its   |
 /// |            | centre, its edges and 63 frequencies between them), and half their spread                |
-/// | Tail       | the slowest band's: each band's the sum of its sections', as `svf_design` gives them     |
+/// | Tail       | the slowest band's: each band's the sum of its sections', as `svf_design` gives them; in |
+/// |            | either form the design's alone                                                           |
 /// | Formats    | float and double                                                                         |
-/// | Limits     | a design stepped under a signal clicks; bands near Nyquist; the lowest band's tail       |
+/// | Limits     | a design stepped under a signal clicks; a ramp takes the click first, and the loudness   |
+/// |            | only where it is longer than a band's own memory; a running ramp is in no tail; at two   |
+/// |            | sections or more words between bands of unlike dampings can be louder than either, as of |
+/// |            | unlike Qs, or of one Q by the edges with an edge held; a held band reads low; bands near |
+/// |            | Nyquist; the lowest band's tail                                                          |
 ///
-/// Of `catenae::detail` it names `svf_damped`, `svf_finite`, `k_audit_level` and
-/// `flush_to_zero_as_stated`, with the seam's names.
+/// Of `catenae::detail` it names `svf_damped`, `svf_finite`, `k_svf_max_ramp_frames`, `k_audit_level`
+/// and `flush_to_zero_as_stated`, with the seam's names.
 
 #ifndef SKETCH_FILTER_BANK_H
 #define SKETCH_FILTER_BANK_H
@@ -71,10 +106,13 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <limits>
 #include <type_traits>
+#include <utility>
 
 #include "catenae/check.h"
+#include "catenae/compiler.h"
 #include "catenae/detail/svf_kernel.h"
 #include "catenae/expected.h"
 #include "catenae/made.h"
@@ -91,12 +129,25 @@ namespace sketch {
     enum class band_fit : std::uint8_t {
         /// The band's two -3 dB edges are where the list puts them: the two frequencies whose
         /// geometric mean is the centre and whose difference is the centre over Q, each taken through
-        /// the tangent. An RTA's fractional-octave band.
+        /// the tangent. An RTA's fractional-octave band. An upper edge past
+        /// `filter_bank_highest_edge` is held there.
         edges,
         /// The band's peak is on the centre and its Q is the prototype's: `g0 = tan(pi fc)`,
         /// `d = 1 / Q`. At one section the cookbook's band-pass of 0 dB peak; a vocoder's band.
         centre,
     };
+
+
+    /// The highest upper edge a band read by its edges has, in cycles per sample: 0.49 of the rate, in
+    /// either format. A band whose edge would pass it has it held there and its lower edge where the list
+    /// puts it, so the band is narrower than its Q says; one whose centre is at or past it is refused.
+    template <typename S>
+    inline constexpr typename catenae::svf_spec<S>::real filter_bank_highest_edge =
+        static_cast<typename catenae::svf_spec<S>::real>(0.49);
+
+
+    /// The most frames a ramp takes, 2^24: a count a `float` holds exactly, `catenae::svf`'s own.
+    inline constexpr std::uint32_t filter_bank_max_ramp_frames = catenae::detail::k_svf_max_ramp_frames;
 
 
     namespace detail {
@@ -401,6 +452,133 @@ namespace sketch {
     };
 
 
+    /// The ramping form's design: the static form's design and the frames a stage takes to reach it,
+    /// as `ramped_crossover_design` holds a `crossover_design`. Its length is always written, and 0 is
+    /// a jump: it is made by `from_spec(spec, ramp_frames)`, by `from_spec(spec, table, ramp_frames)`
+    /// where the design views its table, by `from_table(table, numbers, ramp_frames)` or as
+    /// `{filter, ramp_frames}`. It has constructors, where an aggregate would take `{filter}` and make
+    /// the length 0.
+    template <typename S, std::size_t Bands, std::size_t Sections = 1>
+    struct ramped_filter_bank_design {
+        using filter_type  = filter_bank_design<S, Bands, Sections>; ///< the words ramped to
+        using table_type   = typename filter_type::table_type;       ///< the owned words
+        using section_type = typename filter_type::section_type;     ///< one section's words
+        using spec_type    = typename filter_type::spec_type;        ///< what the filter is made from
+        using rows_holder  = typename filter_type::rows_holder;      ///< the sections, or a view of the caller's
+
+        static constexpr bool holds_by_value = filter_type::holds_by_value; ///< as the filter does
+
+        filter_type   filter;      ///< where a ramp goes
+        std::uint32_t ramp_frames; ///< how long it takes; 0 jumps, and more than 2^24 runs as 2^24
+
+        /// This filter, reached over `frames`.
+        constexpr ramped_filter_bank_design(const filter_type& to, std::uint32_t frames) noexcept
+        : filter(to)
+        , ramp_frames(frames) {}
+
+        /// A filter alone is no design of this form, nor of its stage: this constructor exists to say so.
+        template <typename Never = void>
+        constexpr ramped_filter_bank_design(const filter_type& to) noexcept
+        : ramped_filter_bank_design(to, 0) {
+            static_assert(
+                sizeof(Never*) == 0,
+                "sketch: a filter bank that ramps takes its ramp's length: write {filter, ramp_frames}; 0 jumps");
+        }
+
+        /// The design of a spec at this length, held by value. The filter's refusals, and
+        /// `out_of_range` for a length above `filter_bank_max_ramp_frames`. Outside the audio path.
+        static catenae::expected<ramped_filter_bank_design, catenae::status> from_spec(const spec_type& spec,
+                                                                                       std::uint32_t frames) noexcept {
+            if constexpr (holds_by_value) {
+                if (frames > filter_bank_max_ramp_frames) {
+                    return catenae::unexpected(catenae::status::out_of_range);
+                }
+                return reached(filter_type::from_spec(spec), frames);
+            }
+            else {
+                static_assert(holds_by_value, "sketch: a ramping filter bank's design this large is a view of a table "
+                                              "its caller keeps: from_spec(spec, table, ramp_frames)");
+                return catenae::unexpected(catenae::status::unsupported);
+            }
+        }
+
+        /// The length is written: this overload exists to say so.
+        template <typename Never = void>
+        static catenae::expected<ramped_filter_bank_design, catenae::status> from_spec(const spec_type&) noexcept {
+            static_assert(
+                sizeof(Never*) == 0,
+                "sketch: a filter bank that ramps takes its ramp's length: write from_spec(spec, ramp_frames), or "
+                "from_spec(spec, table, ramp_frames) where its design views a table; 0 jumps");
+            return catenae::unexpected(catenae::status::unsupported);
+        }
+
+        /// A larger design at this length, its sections written into `table`, which it views and its
+        /// caller keeps. A refusal, the length's too, leaves `table` as it was. Outside the audio path.
+        static catenae::expected<ramped_filter_bank_design, catenae::status>
+        from_spec(const spec_type& spec, catenae::span<section_type, Bands * Sections> table,
+                  std::uint32_t frames) noexcept {
+            if constexpr (!holds_by_value) {
+                if (frames > filter_bank_max_ramp_frames) {
+                    return catenae::unexpected(catenae::status::out_of_range);
+                }
+                return reached(filter_type::from_spec(spec, table), frames);
+            }
+            else {
+                static_assert(!holds_by_value, "sketch: a ramping filter bank's design this small is held by value: "
+                                               "from_spec(spec, ramp_frames)");
+                return catenae::unexpected(catenae::status::unsupported);
+            }
+        }
+
+        /// The length is written: this overload exists to say so.
+        template <typename Never = void>
+        static catenae::expected<ramped_filter_bank_design, catenae::status>
+        from_spec(const spec_type&, catenae::span<section_type, Bands * Sections>) noexcept {
+            static_assert(sizeof(Never*) == 0,
+                          "sketch: a filter bank that ramps takes its ramp's length: write from_spec(spec, table, "
+                          "ramp_frames); 0 jumps");
+            return catenae::unexpected(catenae::status::unsupported);
+        }
+
+        /// The design of a table at this length: the filter's `from_table()`, and a length above
+        /// `filter_bank_max_ramp_frames` refused as its words are (`check::table_rejected`).
+        static constexpr ramped_filter_bank_design
+        from_table(const rows_holder& table, const filter_bank_numbers& numbers, std::uint32_t frames) noexcept {
+            catenae::check_always(frames <= filter_bank_max_ramp_frames, catenae::check::table_rejected);
+            return ramped_filter_bank_design{filter_type::from_table(table, numbers), frames};
+        }
+
+        /// The length is written: this overload exists to say so.
+        template <typename Never = void>
+        static constexpr ramped_filter_bank_design from_table(const rows_holder&         table,
+                                                              const filter_bank_numbers& numbers) noexcept {
+            static_assert(sizeof(Never*) == 0, "sketch: a filter bank that ramps takes its ramp's length: write "
+                                               "from_table(table, numbers, ramp_frames); 0 jumps");
+            return from_table(table, numbers, 0);
+        }
+
+        /// A copy with this filter, reached over the length this one was given.
+        constexpr ramped_filter_bank_design with_filter(const filter_type& value) const noexcept {
+            return ramped_filter_bank_design{value, ramp_frames};
+        }
+
+        /// A copy with this length.
+        constexpr ramped_filter_bank_design with_ramp_frames(std::uint32_t value) const noexcept {
+            return ramped_filter_bank_design{filter, value};
+        }
+
+      private:
+        /// A filter's maker's answer as this design's.
+        static catenae::expected<ramped_filter_bank_design, catenae::status>
+        reached(const catenae::expected<filter_type, catenae::status>& made, std::uint32_t frames) noexcept {
+            if (!made) {
+                return catenae::unexpected(made.error());
+            }
+            return ramped_filter_bank_design{*made, frames};
+        }
+    };
+
+
     namespace detail {
 
         /// One frame of one band: the input through the band's sections, each read at its band node
@@ -415,42 +593,137 @@ namespace sketch {
             return x;
         }
 
+        /// The sections' memory of a bank: two values a section, a channel and a band.
+        template <typename T, std::size_t Ch, std::size_t Bands, std::size_t Sections>
+        using bank_memory = std::array<std::array<std::array<pair<T>, Sections>, Ch>, Bands>;
+
+        /// Every frame at rest through every band of `rows`, a band and a channel at a time: the band's
+        /// words and the channel's memory are locals over the frames, which a store through `to` cannot
+        /// reach. Out of line, a function of each form (`Redesign` is in its name and nowhere in it); a
+        /// compiler may copy it.
+        template <redesign Redesign, typename T, std::size_t Ch, std::size_t Bands, std::size_t Sections>
+        CATENAE_NOINLINE void bank_rest(const band_section<T>* rows, bank_memory<T, Ch, Bands, Sections>& memory,
+                                        const T* from, T* to, std::size_t frames) noexcept {
+            for (std::size_t b = 0; b < Bands; ++b) {
+                std::array<band_section<T>, Sections> words{};
+                for (std::size_t s = 0; s < Sections; ++s) {
+                    words[s] = rows[b * Sections + s];
+                }
+                for (std::size_t c = 0; c < Ch; ++c) {
+                    std::array<pair<T>, Sections> ic = memory[b][c];
+                    for (std::size_t f = 0; f < frames; ++f) {
+                        to[f * (Bands * Ch) + b * Ch + c] = band_frame(words, ic, from[f * Ch + c]);
+                    }
+                    memory[b][c] = ic;
+                }
+            }
+        }
+
+        /// The three words of a section that ramp, where they are going, what a frame adds to each and
+        /// the lower end of `g`'s and `k`'s.
+        template <typename T>
+        struct band_ramp {
+            std::array<T, 3> goal;  ///< `g`, `k` and `m1`, the words of the design last seen
+            std::array<T, 3> step;  ///< what a frame adds to each
+            std::array<T, 2> floor; ///< what `g` and `k` are not below
+        };
+
+        /// The words of a section that a new design is noticed by, and that ramp.
+        template <typename T>
+        constexpr std::array<T, 3> band_moving(const band_section<T>& s) noexcept {
+            return {s.g, s.k, s.m1};
+        }
+
+        /// Whether two sections' moving words are the same bits. An integer copy of each and a compare,
+        /// so a -0 is not a 0, and no call of the C library's compare.
+        template <typename T>
+        bool band_same_words(const std::array<T, 3>& a, const std::array<T, 3>& b) noexcept {
+            using bits_type =
+                typename std::conditional<sizeof(T) == sizeof(std::uint32_t), std::uint32_t, std::uint64_t>::type;
+            static_assert(sizeof(T) == sizeof(bits_type), "sketch: a word is 32 or 64 bits");
+            bits_type differing = 0;
+            for (std::size_t i = 0; i < 3; ++i) {
+                bits_type x{};
+                bits_type y{};
+                std::memcpy(&x, &a[i], sizeof(T));
+                std::memcpy(&y, &b[i], sizeof(T));
+                differing |= static_cast<bits_type>(x ^ y);
+            }
+            return differing == 0;
+        }
+
+        /// A section's moving words with `left` frames of ramp left: each the goal less the step times
+        /// the frames left, `g` and `k` not below their lower ends; the goal itself with none left.
+        template <typename T>
+        std::array<T, 3> band_word_at(const band_ramp<T>& r, std::uint32_t left) noexcept {
+            if (left == 0) {
+                return r.goal;
+            }
+            const auto       frames = static_cast<T>(left);
+            std::array<T, 3> word   = {r.goal[0] - r.step[0] * frames, r.goal[1] - r.step[1] * frames,
+                                       r.goal[2] - r.step[2] * frames};
+            word[0]                 = word[0] < r.floor[0] ? r.floor[0] : word[0];
+            word[1]                 = word[1] < r.floor[1] ? r.floor[1] : word[1];
+            return word;
+        }
+
+        /// What the bank's two forms share: the ports and what they publish of themselves.
+        template <typename S, std::size_t Ch, std::size_t Bands, std::size_t Sections, redesign Redesign>
+        class filter_bank_base : public catenae::one_to_one {
+            static_assert(Ch >= 1, "sketch: a filter bank has at least one channel");
+            static_assert(Bands >= 1, "sketch: a filter bank has a band or more");
+
+          public:
+            using input_port  = catenae::port<S, Ch>;         ///< what it reads
+            using output_port = catenae::port<S, Bands * Ch>; ///< band b's channel c at b * Ch + c
+            using workspace   = catenae::no_workspace;        ///< nothing
+
+            static constexpr std::size_t bands             = Bands;    ///< how many bands
+            static constexpr std::size_t sections          = Sections; ///< sections a band
+            static constexpr redesign    redesigns         = Redesign; ///< what a new design does
+            static constexpr bool        is_in_place       = false;    ///< its output is wider than its input
+            static constexpr bool        has_exact_latency = false; ///< a recursion delays each frequency its own way
+        };
+
     } // namespace detail
 
 
     /// A band-pass at each of `Bands` bands of a `port<S, Ch>`, the bands side by side on a
-    /// `port<S, Bands * Ch>`.
+    /// `port<S, Bands * Ch>`. `Redesign` chooses its form, and the two forms are its two
+    /// specialisations.
     template <typename S, std::size_t Ch, std::size_t Bands, std::size_t Sections = 1,
               redesign Redesign = redesign::steps>
-    class filter_bank : public catenae::one_to_one {
-        static_assert(Redesign == redesign::steps,
-                      "sketch: a filter bank that ramps to a new design is not yet written: "
-                      "filter_bank<S, Ch, Bands, Sections> is the static form, whose set_design() steps");
-        static_assert(Ch >= 1, "sketch: a filter bank has at least one channel");
-        static_assert(Bands >= 1, "sketch: a filter bank has a band or more");
+    class filter_bank;
 
+
+    /// The static form: its state is the sections' memory, it rests at zero, and a design set between
+    /// calls runs from the next frame over the memory the old one left.
+    template <typename S, std::size_t Ch, std::size_t Bands, std::size_t Sections>
+    class filter_bank<S, Ch, Bands, Sections, redesign::steps>
+    : public detail::filter_bank_base<S, Ch, Bands, Sections, redesign::steps> {
       public:
-        using input_port  = catenae::port<S, Ch>;                   ///< what it reads
-        using output_port = catenae::port<S, Bands * Ch>;           ///< band b's channel c at b * Ch + c
         using design_type = filter_bank_design<S, Bands, Sections>; ///< what it runs
         using spec_type   = typename design_type::spec_type;        ///< what a design is made from
         using workspace   = catenae::no_workspace;                  ///< nothing
 
-        static constexpr std::size_t bands             = Bands;    ///< how many bands
-        static constexpr std::size_t sections          = Sections; ///< sections a band
-        static constexpr redesign    redesigns         = Redesign; ///< what a new design does
-        static constexpr bool        is_in_place       = false;    ///< its output is wider than its input
-        static constexpr bool        has_exact_latency = false;    ///< a recursion delays each frequency its own way
-        static constexpr bool        rests_at_zero     = true;     ///< all zero is at rest
+        static constexpr bool rests_at_zero = true; ///< all zero is at rest
 
-        /// The sections' memory and nothing else: two values a section, a channel and a band.
+        /// The sections' memory and nothing else.
         struct state {
-            std::array<std::array<std::array<pair<S>, Sections>, Ch>, Bands> ic; ///< ic1eq and ic2eq
+            detail::bank_memory<S, Ch, Bands, Sections> ic; ///< ic1eq and ic2eq
         };
 
         /// A bank running `design`.
         explicit constexpr filter_bank(const design_type& design) noexcept
         : m_design(design) {}
+
+        /// The static form takes no ramp: this constructor exists to say so.
+        template <typename Other, typename = decltype(std::declval<const Other&>().ramp_frames)>
+        explicit constexpr filter_bank(const Other& other) noexcept
+        : m_design(other.filter) {
+            static_assert(sizeof(Other) == 0,
+                          "sketch: the static form takes no ramp: a filter bank that ramps is redesign::ramps");
+        }
 
         /// The bank of the design `spec` asks for, held by value, or the designer's status. Outside
         /// the audio path.
@@ -465,6 +738,23 @@ namespace sketch {
             return catenae::made<filter_bank>(design_type::from_spec(spec, table));
         }
 
+        /// The static form takes no ramp: this overload exists to say so.
+        template <typename Frames, typename = std::enable_if_t<std::is_arithmetic<Frames>::value>>
+        static catenae::expected<filter_bank, catenae::status> from_spec(const spec_type&, Frames) noexcept {
+            static_assert(sizeof(Frames) == 0,
+                          "sketch: the static form takes no ramp: a filter bank that ramps is redesign::ramps");
+            return catenae::unexpected(catenae::status::unsupported);
+        }
+
+        /// The static form takes no ramp: this overload exists to say so.
+        template <typename Frames>
+        static catenae::expected<filter_bank, catenae::status>
+        from_spec(const spec_type&, catenae::span<band_section<S>, Bands * Sections>, Frames) noexcept {
+            static_assert(sizeof(Frames) == 0,
+                          "sketch: the static form takes no ramp: a filter bank that ramps is redesign::ramps");
+            return catenae::unexpected(catenae::status::unsupported);
+        }
+
         /// The design it runs.
         constexpr const design_type& design() const noexcept {
             return m_design;
@@ -476,30 +766,23 @@ namespace sketch {
             m_design = design;
         }
 
-        /// Every frame through every band, a band and a channel at a time: the band's words and the
-        /// channel's memory are locals over the frames, which a store through `out` cannot reach.
+        /// The static form takes no ramp: this overload exists to say so.
+        template <typename Other, typename = decltype(std::declval<const Other&>().ramp_frames)>
+        constexpr void set_design(const Other& other) noexcept {
+            static_assert(sizeof(Other) == 0,
+                          "sketch: the static form takes no ramp: a filter bank that ramps is redesign::ramps");
+            m_design = other.filter;
+        }
+
+        /// Every frame through every band.
         std::size_t run(state& st, workspace&, catenae::span<const S> in, catenae::span<S> out) const noexcept {
             const std::size_t frames = in.size() / Ch;
             if constexpr (catenae::detail::k_audit_level) {
                 catenae::check_audit(out.size() >= frames * (Bands * Ch), catenae::check::index_out_of_range);
                 catenae::check_audit(catenae::detail::flush_to_zero_as_stated<S>(), catenae::check::flush_to_zero);
             }
-            const S* const               from = in.data();
-            S* const                     to   = out.data();
-            const band_section<S>* const rows = m_design.data();
-            for (std::size_t b = 0; b < Bands; ++b) {
-                std::array<band_section<S>, Sections> words{};
-                for (std::size_t s = 0; s < Sections; ++s) {
-                    words[s] = rows[b * Sections + s];
-                }
-                for (std::size_t c = 0; c < Ch; ++c) {
-                    std::array<pair<S>, Sections> ic = st.ic[b][c];
-                    for (std::size_t f = 0; f < frames; ++f) {
-                        to[f * (Bands * Ch) + b * Ch + c] = detail::band_frame(words, ic, from[f * Ch + c]);
-                    }
-                    st.ic[b][c] = ic;
-                }
-            }
+            detail::bank_rest<redesign::steps, S, Ch, Bands, Sections>(m_design.data(), st.ic, in.data(), out.data(),
+                                                                       frames);
             return frames;
         }
 
@@ -528,6 +811,226 @@ namespace sketch {
     };
 
 
+    /// The ramping form: at rest the static form, bit for bit with contraction off, and a design whose
+    /// `g`, `k` or `m1` words are new is ramped to over its `ramp_frames`.
+    template <typename S, std::size_t Ch, std::size_t Bands, std::size_t Sections>
+    class filter_bank<S, Ch, Bands, Sections, redesign::ramps>
+    : public detail::filter_bank_base<S, Ch, Bands, Sections, redesign::ramps> {
+      public:
+        using design_type = ramped_filter_bank_design<S, Bands, Sections>; ///< the filter and the ramp's length
+        using filter_type = filter_bank_design<S, Bands, Sections>;        ///< the static form's design
+        using spec_type   = typename design_type::spec_type;               ///< what a design is made from
+        using workspace   = catenae::no_workspace;                         ///< nothing
+
+        static_assert(sizeof(design_type) <= catenae::max_configuration_bytes,
+                      "sketch: a filter bank's design is at most 512 bytes");
+
+        /// Where the words are going, how far they have to go, and the sections' memory. The words are
+        /// the state's own copy: a design that views a table does not keep them from its caller.
+        struct state {
+            std::array<detail::band_ramp<S>, Bands * Sections> ramp;      ///< each section's moving words
+            std::uint32_t                                      remaining; ///< frames of ramp left
+            detail::bank_memory<S, Ch, Bands, Sections>        ic;        ///< ic1eq and ic2eq
+        };
+
+        /// A bank of a design. A filter alone is none, and is refused by the design's own words.
+        explicit constexpr filter_bank(const design_type& design) noexcept
+        : m_design(design) {}
+
+        /// A bank running `filter`, which ramps over `ramp_frames` when it is changed.
+        constexpr filter_bank(const filter_type& filter, std::uint32_t ramp_frames) noexcept
+        : m_design(filter, ramp_frames) {}
+
+        /// The bank of a spec that ramps over `ramp_frames`, its design held by value, or the
+        /// designer's status. Outside the audio path.
+        static catenae::expected<filter_bank, catenae::status> from_spec(const spec_type& spec,
+                                                                         std::uint32_t    ramp_frames) noexcept {
+            return catenae::made<filter_bank>(design_type::from_spec(spec, ramp_frames));
+        }
+
+        /// The length is written: this overload exists to say so.
+        template <typename Never = void>
+        static catenae::expected<filter_bank, catenae::status> from_spec(const spec_type&) noexcept {
+            static_assert(
+                sizeof(Never*) == 0,
+                "sketch: a filter bank that ramps takes its ramp's length: write from_spec(spec, ramp_frames), or "
+                "from_spec(spec, table, ramp_frames) where its design views a table; 0 jumps");
+            return catenae::unexpected(catenae::status::unsupported);
+        }
+
+        /// The bank of a larger design, its sections written into `table`, which the bank views and
+        /// its caller keeps. Outside the audio path.
+        static catenae::expected<filter_bank, catenae::status>
+        from_spec(const spec_type& spec, catenae::span<band_section<S>, Bands * Sections> table,
+                  std::uint32_t ramp_frames) noexcept {
+            return catenae::made<filter_bank>(design_type::from_spec(spec, table, ramp_frames));
+        }
+
+        /// The length is written: this overload exists to say so.
+        template <typename Never = void>
+        static catenae::expected<filter_bank, catenae::status>
+        from_spec(const spec_type&, catenae::span<band_section<S>, Bands * Sections>) noexcept {
+            static_assert(sizeof(Never*) == 0,
+                          "sketch: a filter bank that ramps takes its ramp's length: write from_spec(spec, table, "
+                          "ramp_frames); 0 jumps");
+            return catenae::unexpected(catenae::status::unsupported);
+        }
+
+        /// The design it runs or is ramping to.
+        constexpr const design_type& design() const noexcept {
+            return m_design;
+        }
+
+        /// A new design, ramped to from the next call of a frame or more. Between calls only. A filter
+        /// alone is refused by the design's own words.
+        constexpr void set_design(const design_type& design) noexcept {
+            m_design = design;
+        }
+
+        /// At the design, with no ramp running and empty memory.
+        void reset(state& st) const noexcept {
+            settle(st);
+            st.ic = {};
+        }
+
+        /// Every frame through every band, ramping where the design's words are new.
+        std::size_t run(state& st, workspace&, catenae::span<const S> in, catenae::span<S> out) const noexcept {
+            const std::size_t frames = in.size() / Ch;
+            if constexpr (catenae::detail::k_audit_level) {
+                catenae::check_audit(out.size() >= frames * (Bands * Ch), catenae::check::index_out_of_range);
+                catenae::check_audit(catenae::detail::flush_to_zero_as_stated<S>(), catenae::check::flush_to_zero);
+            }
+            if (frames == 0) {
+                return 0;
+            }
+            // A ramp starts here and nowhere else, so the words it starts from are ones a frame ran:
+            // a design set and replaced before any frame ran is never ramped from.
+            if (is_new(st)) {
+                start(st);
+            }
+            std::size_t moving = 0;
+            if (st.remaining > 1) {
+                const std::size_t before_last = st.remaining - 1;
+                moving                        = frames < before_last ? frames : before_last;
+                ramp(st, in.data(), out.data(), moving);
+                st.remaining -= static_cast<std::uint32_t>(moving);
+            }
+            if (moving < frames) {
+                // A ramp's last frame runs the design's own words, so it is a frame at rest, by this
+                // form's function for one.
+                st.remaining = 0;
+                detail::bank_rest<redesign::ramps, S, Ch, Bands, Sections>(
+                    m_design.filter.data(), st.ic, in.data() + moving * Ch, out.data() + moving * (Bands * Ch),
+                    frames - moving);
+            }
+            return frames;
+        }
+
+        /// The design's `{nominal, deviation}`. A ramp that is running is not in it.
+        catenae::stage_latency latency() const noexcept {
+            return m_design.filter.latency();
+        }
+
+        /// The design's exact tail. A ramp that is running is not in it.
+        std::size_t tail_frames() const noexcept {
+            return m_design.filter.tail_frames();
+        }
+
+        /// The design's practical tail. A ramp that is running is not in it.
+        std::size_t practical_tail_frames() const noexcept {
+            return m_design.filter.practical_tail_frames();
+        }
+
+        /// The design's residue bound.
+        float flush_residue() const noexcept {
+            return m_design.filter.flush_residue();
+        }
+
+      private:
+        /// Whether the design's moving words are other than the ones the state is going to, read
+        /// through the design's view where it holds one. At rest every section is read, so this is
+        /// what a call costs over the static form's.
+        bool is_new(const state& st) const noexcept {
+            const band_section<S>* const rows = m_design.filter.data();
+            for (std::size_t i = 0; i < Bands * Sections; ++i) {
+                if (!detail::band_same_words(st.ramp[i].goal, detail::band_moving(rows[i]))) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// The state at the design's words with no ramp running, its memory left alone.
+        void settle(state& st) const noexcept {
+            const band_section<S>* const rows = m_design.filter.data();
+            for (std::size_t i = 0; i < Bands * Sections; ++i) {
+                const std::array<S, 3> goal = detail::band_moving(rows[i]);
+                st.ramp[i]                  = {goal, {}, {goal[0], goal[1]}};
+            }
+            st.remaining = 0;
+        }
+
+        /// A ramp from the words the last frame ran to the design's, or a jump: at a length of 0, and
+        /// where a word the state holds is not finite, from which a ramp would not be either.
+        void start(state& st) const noexcept {
+            const std::uint32_t length =
+                m_design.ramp_frames > filter_bank_max_ramp_frames ? filter_bank_max_ramp_frames : m_design.ramp_frames;
+            bool jump = length == 0;
+            for (std::size_t i = 0; i < Bands * Sections && !jump; ++i) {
+                for (const S word : detail::band_word_at(st.ramp[i], st.remaining)) {
+                    jump = jump || !catenae::detail::svf_finite(word);
+                }
+            }
+            if (jump) {
+                settle(st);
+                return;
+            }
+            const band_section<S>* const rows = m_design.filter.data();
+            for (std::size_t i = 0; i < Bands * Sections; ++i) {
+                detail::band_ramp<S>&  r   = st.ramp[i];
+                const std::array<S, 3> now = detail::band_word_at(r, st.remaining);
+                r.goal                     = detail::band_moving(rows[i]);
+                for (std::size_t w = 0; w < 3; ++w) {
+                    r.step[w] = (r.goal[w] - now[w]) / static_cast<S>(length);
+                }
+                for (std::size_t w = 0; w < 2; ++w) {
+                    r.floor[w] = now[w] < r.goal[w] ? now[w] : r.goal[w];
+                }
+            }
+            st.remaining = length;
+        }
+
+        /// `frames` frames of a running ramp, fewer than it has left, a band at a time: each frame's
+        /// words from the goal and the frames left, `a1` and `a2` derived from them, and every channel
+        /// through the band's sections.
+        static void ramp(state& st, const S* from, S* to, std::size_t frames) noexcept {
+            for (std::size_t b = 0; b < Bands; ++b) {
+                std::array<detail::band_ramp<S>, Sections> r{};
+                for (std::size_t s = 0; s < Sections; ++s) {
+                    r[s] = st.ramp[b * Sections + s];
+                }
+                std::array<std::array<pair<S>, Sections>, Ch> ic   = st.ic[b];
+                std::uint32_t                                 left = st.remaining;
+                for (std::size_t f = 0; f < frames; ++f) {
+                    --left;
+                    std::array<band_section<S>, Sections> words{};
+                    for (std::size_t s = 0; s < Sections; ++s) {
+                        const std::array<S, 3> w       = detail::band_word_at(r[s], left);
+                        const pair<S>          derived = two_pole_derived(w[0], w[1]);
+                        words[s]                       = {w[0], w[1], w[2], derived[0], derived[1]};
+                    }
+                    for (std::size_t c = 0; c < Ch; ++c) {
+                        to[f * (Bands * Ch) + b * Ch + c] = detail::band_frame(words, ic[c], from[f * Ch + c]);
+                    }
+                }
+                st.ic[b] = ic;
+            }
+        }
+
+        design_type m_design;
+    };
+
+
 } // namespace sketch
 
 
@@ -540,6 +1043,10 @@ namespace catenae {
     template <typename S, std::size_t Bands, std::size_t Sections>
     struct holds_view<sketch::filter_bank_design<S, Bands, Sections>>
     : std::bool_constant<!sketch::filter_bank_design<S, Bands, Sections>::holds_by_value> {};
+
+    template <typename S, std::size_t Bands, std::size_t Sections>
+    struct holds_view<sketch::ramped_filter_bank_design<S, Bands, Sections>>
+    : holds_view<sketch::filter_bank_design<S, Bands, Sections>> {};
 
     template <typename S, std::size_t Ch, std::size_t Bands, std::size_t Sections, sketch::redesign Redesign>
     struct holds_view<sketch::filter_bank<S, Ch, Bands, Sections, Redesign>>

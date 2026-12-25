@@ -1,4 +1,4 @@
-[==========] Running 47 tests from 18 test suites.
+[==========] Running 179 tests from 33 test suites.
 [ bank ] contract: 10 octave, float, 1 channel(s), 1 section(s): the harness's four checks pass; configuration 220 bytes, by value
 [ bank ] contract: 10 octave, float, 2 channel(s), 2 section(s): the harness's four checks pass; configuration 420 bytes, by value
 [ bank ] contract: 31 third-octave, float, 1 channel(s), 1 section(s): the harness's four checks pass; configuration 24 bytes, a view
@@ -15,8 +15,8 @@
 [ bank ] response: 10 octave bands at 48000 Hz, float, 2 section(s): within 3.15e-04 dB of the closed form, centres within 1.01e-01 dB of 0, edges within 3.15e-04 dB of -3.0103
 [ bank ] words: 31 third-octave bands in double, 1 section(s), edges fit: within 2.49e-14 dB of the closed form at 400 frequencies a band
 [ bank ] words: 31 third-octave bands in double, 2 section(s), edges fit: within 5.68e-14 dB of the closed form at 400 frequencies a band
-[ bank ] words: 31 third-octave bands in double, 3 section(s), edges fit: within 8.88e-14 dB of the closed form at 400 frequencies a band
-[ bank ] words: 31 third-octave bands in double, 4 section(s), edges fit: within 1.14e-13 dB of the closed form at 400 frequencies a band
+[ bank ] words: 31 third-octave bands in double, 3 section(s), edges fit: within 8.53e-14 dB of the closed form at 400 frequencies a band
+[ bank ] words: 31 third-octave bands in double, 4 section(s), edges fit: within 9.95e-14 dB of the closed form at 400 frequencies a band
 [ bank ] words: 31 third-octave bands in double, 1 section(s), centre fit: within 2.26e-14 dB of the closed form at 400 frequencies a band
 [ bank ] words: 31 third-octave bands in double, 2 section(s), centre fit: within 5.60e-14 dB of the closed form at 400 frequencies a band
 [ bank ] words: 31 third-octave bands in double, 3 section(s), centre fit: within 9.41e-14 dB of the closed form at 400 frequencies a band
@@ -37,10 +37,10 @@
 [ bank ] svf: 31 third-octave bands, float, 4 section(s): under noise, of 15872 values 15872 are svf's bits, 0 zeros of the other sign, 0 differ; under one frame of 1 and silence, of 31744 values 31744 are svf's bits, 0 zeros of the other sign (the bank's the negative one in 0), 0 differ; of 496 states 496 the same bits, 0 differ
 [ bank ] svf: 24 bands of Q 20, float, 1 section(s): under noise, of 12288 values 12288 are svf's bits, 0 zeros of the other sign, 0 differ; under one frame of 1 and silence, of 24576 values 24576 are svf's bits, 0 zeros of the other sign (the bank's the negative one in 0), 0 differ; of 96 states 96 the same bits, 0 differ
 [ bank ] svf: 24 bands of Q 20, float, 2 section(s): under noise, of 12288 values 12288 are svf's bits, 0 zeros of the other sign, 0 differ; under one frame of 1 and silence, of 24576 values 24576 are svf's bits, 0 zeros of the other sign (the bank's the negative one in 0), 0 differ; of 192 states 192 the same bits, 0 differ
-[ bank ] refusals: float: the 31 third-octave bands at 44100 Hz are refused by their edges, out_of_range at band 30, and designed by their centres; each refusal names its band
+[ bank ] refusals: float: the 31 third-octave bands at 40500 Hz, whose top centre is at 0.4927 of the rate, are refused by their edges, out_of_range at band 30, and designed by their centres; each refusal names its band
 [ bank ] rates: float, the 31 third-octave bands at 22050 Hz: by edges no list at 1 section and no list at 3; by centre no list at 1 section and no list at 3
 [ bank ] rates: float, the 31 third-octave bands at 32000 Hz: by edges no list at 1 section and no list at 3; by centre no list at 1 section and no list at 3
-[ bank ] rates: float, the 31 third-octave bands at 44100 Hz: by edges refused at band 30 at 1 section and refused at band 30 at 3; by centre designed at 1 section and designed at 3
+[ bank ] rates: float, the 31 third-octave bands at 44100 Hz: by edges designed at 1 section and designed at 3; by centre designed at 1 section and designed at 3
 [ bank ] rates: float, the 31 third-octave bands at 48000 Hz: by edges designed at 1 section and designed at 3; by centre designed at 1 section and designed at 3
 [ bank ] rates: float, the 31 third-octave bands at 88200 Hz: by edges designed at 1 section and designed at 3; by centre designed at 1 section and designed at 3
 [ bank ] rates: float, the 31 third-octave bands at 96000 Hz: by edges designed at 1 section and designed at 3; by centre designed at 1 section and designed at 3
@@ -48,20 +48,20 @@
 [ bank ] rates: float, the 31 third-octave bands at 192000 Hz: by edges refused at band 0 at 1 section and refused at band 0 at 3; by centre designed at 1 section and refused at band 0 at 3
 [ bank ] rates: float, the 31 third-octave bands at 384000 Hz: by edges no list at 1 section and no list at 3; by centre no list at 1 section and no list at 3
 [ bank ] refused: float: a bank views a table of 31 sections; from_spec(spec, table) of a spec refused at band 30 leaves 0 of them changed, a meter's refused specs 0, and the bank writes the bits it wrote; a spec that is made changes 31
-[ bank ] taken: float, 1 section(s): of 500 lists of eight bands at random 315 are designed, and from_table()'s check refuses 0 of those
-[ bank ] taken: float, 2 section(s): of 500 lists of eight bands at random 294 are designed, and from_table()'s check refuses 0 of those
-[ bank ] taken: float, 3 section(s): of 500 lists of eight bands at random 263 are designed, and from_table()'s check refuses 0 of those
-[ bank ] taken: float, 4 section(s): of 500 lists of eight bands at random 267 are designed, and from_table()'s check refuses 0 of those
+[ bank ] taken: float, 1 section(s): of 500 lists of eight bands at random 320 are designed, and from_table()'s check refuses 0 of those
+[ bank ] taken: float, 2 section(s): of 500 lists of eight bands at random 305 are designed, and from_table()'s check refuses 0 of those
+[ bank ] taken: float, 3 section(s): of 500 lists of eight bands at random 268 are designed, and from_table()'s check refuses 0 of those
+[ bank ] taken: float, 4 section(s): of 500 lists of eight bands at random 278 are designed, and from_table()'s check refuses 0 of those
 [ bank ] svf: 31 third-octave bands, double, 1 section(s): under noise, of 15872 values 15872 are svf's bits, 0 zeros of the other sign, 0 differ; under one frame of 1 and silence, of 31744 values 31744 are svf's bits, 0 zeros of the other sign (the bank's the negative one in 0), 0 differ; of 124 states 124 the same bits, 0 differ
 [ bank ] svf: 31 third-octave bands, double, 2 section(s): under noise, of 15872 values 15872 are svf's bits, 0 zeros of the other sign, 0 differ; under one frame of 1 and silence, of 31744 values 31744 are svf's bits, 0 zeros of the other sign (the bank's the negative one in 0), 0 differ; of 248 states 248 the same bits, 0 differ
 [ bank ] svf: 31 third-octave bands, double, 3 section(s): under noise, of 15872 values 15872 are svf's bits, 0 zeros of the other sign, 0 differ; under one frame of 1 and silence, of 31744 values 31744 are svf's bits, 0 zeros of the other sign (the bank's the negative one in 0), 0 differ; of 372 states 372 the same bits, 0 differ
 [ bank ] svf: 31 third-octave bands, double, 4 section(s): under noise, of 15872 values 15872 are svf's bits, 0 zeros of the other sign, 0 differ; under one frame of 1 and silence, of 31744 values 31744 are svf's bits, 0 zeros of the other sign (the bank's the negative one in 0), 0 differ; of 496 states 496 the same bits, 0 differ
 [ bank ] svf: 24 bands of Q 20, double, 1 section(s): under noise, of 12288 values 12288 are svf's bits, 0 zeros of the other sign, 0 differ; under one frame of 1 and silence, of 24576 values 24576 are svf's bits, 0 zeros of the other sign (the bank's the negative one in 0), 0 differ; of 96 states 96 the same bits, 0 differ
 [ bank ] svf: 24 bands of Q 20, double, 2 section(s): under noise, of 12288 values 12288 are svf's bits, 0 zeros of the other sign, 0 differ; under one frame of 1 and silence, of 24576 values 24576 are svf's bits, 0 zeros of the other sign (the bank's the negative one in 0), 0 differ; of 192 states 192 the same bits, 0 differ
-[ bank ] refusals: double: the 31 third-octave bands at 44100 Hz are refused by their edges, out_of_range at band 30, and designed by their centres; each refusal names its band
+[ bank ] refusals: double: the 31 third-octave bands at 40500 Hz, whose top centre is at 0.4927 of the rate, are refused by their edges, out_of_range at band 30, and designed by their centres; each refusal names its band
 [ bank ] rates: double, the 31 third-octave bands at 22050 Hz: by edges no list at 1 section and no list at 3; by centre no list at 1 section and no list at 3
 [ bank ] rates: double, the 31 third-octave bands at 32000 Hz: by edges no list at 1 section and no list at 3; by centre no list at 1 section and no list at 3
-[ bank ] rates: double, the 31 third-octave bands at 44100 Hz: by edges refused at band 30 at 1 section and refused at band 30 at 3; by centre designed at 1 section and designed at 3
+[ bank ] rates: double, the 31 third-octave bands at 44100 Hz: by edges designed at 1 section and designed at 3; by centre designed at 1 section and designed at 3
 [ bank ] rates: double, the 31 third-octave bands at 48000 Hz: by edges designed at 1 section and designed at 3; by centre designed at 1 section and designed at 3
 [ bank ] rates: double, the 31 third-octave bands at 88200 Hz: by edges designed at 1 section and designed at 3; by centre designed at 1 section and designed at 3
 [ bank ] rates: double, the 31 third-octave bands at 96000 Hz: by edges designed at 1 section and designed at 3; by centre designed at 1 section and designed at 3
@@ -69,14 +69,51 @@
 [ bank ] rates: double, the 31 third-octave bands at 192000 Hz: by edges designed at 1 section and designed at 3; by centre designed at 1 section and designed at 3
 [ bank ] rates: double, the 31 third-octave bands at 384000 Hz: by edges designed at 1 section and designed at 3; by centre designed at 1 section and designed at 3
 [ bank ] refused: double: a bank views a table of 31 sections; from_spec(spec, table) of a spec refused at band 30 leaves 0 of them changed, a meter's refused specs 0, and the bank writes the bits it wrote; a spec that is made changes 31
-[ bank ] taken: double, 1 section(s): of 500 lists of eight bands at random 405 are designed, and from_table()'s check refuses 0 of those
-[ bank ] taken: double, 2 section(s): of 500 lists of eight bands at random 394 are designed, and from_table()'s check refuses 0 of those
-[ bank ] taken: double, 3 section(s): of 500 lists of eight bands at random 351 are designed, and from_table()'s check refuses 0 of those
-[ bank ] taken: double, 4 section(s): of 500 lists of eight bands at random 361 are designed, and from_table()'s check refuses 0 of those
+[ bank ] taken: double, 1 section(s): of 500 lists of eight bands at random 410 are designed, and from_table()'s check refuses 0 of those
+[ bank ] taken: double, 2 section(s): of 500 lists of eight bands at random 405 are designed, and from_table()'s check refuses 0 of those
+[ bank ] taken: double, 3 section(s): of 500 lists of eight bands at random 356 are designed, and from_table()'s check refuses 0 of those
+[ bank ] taken: double, 4 section(s): of 500 lists of eight bands at random 372 are designed, and from_table()'s check refuses 0 of those
+[ bank ] floor: of 256 ramps of 16777215 frames whose k rises, the first word of 103 is under its start, and is held there
+[ bank ] floor: of 256 ramps of 16777215 frames whose g rises, the first word of 102 is under its start, and is held there
+[ bank ] ramp: a band at 1 kHz under a tone at its centre, Q 20 to Q 5: the output rises to +11.96 dB in a step, +4.22 over 480 frames and +1.02 over 4,800
+[ bank ] held: float, the 31 third-octave bands at 44100 Hz, 1 section(s): the band of centre 19953 Hz and Q 4.3334, edges asked 17783 and 22387 Hz, is -3 dB at 17783 and 21609: 3826 Hz wide of 4604, a Q of 5.1233, its peak at 20661 Hz and -0.38 dB at its centre
+[ bank ] held: float, the 31 third-octave bands at 44100 Hz, 1 section(s): on pink noise the held band reads +0.91 dB of the power in the width asked, the band under it +1.46 and the middle one +1.66, so the held band reads 0.75 dB low beside the middle one
+[ bank ] held: float, the 31 third-octave bands at 44100 Hz, 2 section(s): the band of centre 19953 Hz and Q 4.3334, edges asked 17783 and 22387 Hz, is -3 dB at 17783 and 21609: 3826 Hz wide of 4604, a Q of 5.1233, its peak at 20661 Hz and -0.04 dB at its centre
+[ bank ] held: float, the 31 third-octave bands at 44100 Hz, 2 section(s): on pink noise the held band reads -0.25 dB of the power in the width asked, the band under it +0.42 and the middle one +0.44, so the held band reads 0.69 dB low beside the middle one
+[ bank ] held: float, the 31 third-octave bands at 44100 Hz, 3 section(s): the band of centre 19953 Hz and Q 4.3334, edges asked 17783 and 22387 Hz, is -3 dB at 17783 and 21609: 3826 Hz wide of 4604, a Q of 5.1233, its peak at 20661 Hz and -0.00 dB at its centre
+[ bank ] held: float, the 31 third-octave bands at 44100 Hz, 3 section(s): on pink noise the held band reads -0.51 dB of the power in the width asked, the band under it +0.19 and the middle one +0.20, so the held band reads 0.71 dB low beside the middle one
+[ bank ] held: float, the 10 octave bands at 44100 Hz, 1 section(s): the band of centre 15849 Hz and Q 1.4193, edges asked 11220 and 22387 Hz, is -3 dB at 11220 and 21609: 10389 Hz wide of 11167, a Q of 1.4988, its peak at 19620 Hz and -0.75 dB at its centre
+[ bank ] held: float, the 10 octave bands at 44100 Hz, 1 section(s): on pink noise the held band reads +0.57 dB of the power in the width asked, the band under it +0.89 and the middle one +1.18, so the held band reads 0.61 dB low beside the middle one
+[ bank ] held: float, the 10 octave bands at 44100 Hz, 2 section(s): the band of centre 15849 Hz and Q 1.4193, edges asked 11220 and 22387 Hz, is -3 dB at 11220 and 21609: 10389 Hz wide of 11167, a Q of 1.4988, its peak at 19620 Hz and -0.15 dB at its centre
+[ bank ] held: float, the 10 octave bands at 44100 Hz, 2 section(s): on pink noise the held band reads +0.02 dB of the power in the width asked, the band under it +0.28 and the middle one +0.36, so the held band reads 0.34 dB low beside the middle one
+[ bank ] held: float, the 10 octave bands at 44100 Hz, 3 section(s): the band of centre 15849 Hz and Q 1.4193, edges asked 11220 and 22387 Hz, is -3 dB at 11220 and 21609: 10389 Hz wide of 11167, a Q of 1.4988, its peak at 19620 Hz and -0.03 dB at its centre
+[ bank ] held: float, the 10 octave bands at 44100 Hz, 3 section(s): on pink noise the held band reads -0.11 dB of the power in the width asked, the band under it +0.13 and the middle one +0.16, so the held band reads 0.27 dB low beside the middle one
+[ bank ] held: float: at 48000 Hz no band of either list is held; the highest edge asked is 0.4664 of the rate
+[ bank ] held: float: of four bands of Q 1, 0.5, 0.7 and 4 at 0.01, 0.3, 0.35 and 0.4 of the rate the second and the third are held; a centre at 0.49 or past it is refused; read by their centres none is held
+[ bank ] held: float: a band of Q 87.7 at 0.490245 of the rate, its edges asked 0.487458 and 0.493048, is refused; between those edges it would be a damping of 0.5990
+[ bank ] held: float: a band of Q 55.5 at 0.491018 of the rate, its edges asked 0.486614 and 0.495461, is refused; between those edges it would be a damping of 1.1357
+[ bank ] held: float: a band of Q 100.0 at 0.492500 of the rate, its edges asked 0.490044 and 0.494969, is refused; between those edges it would be a damping of 0.6961
+[ bank ] held: double, the 31 third-octave bands at 44100 Hz, 1 section(s): the band of centre 19953 Hz and Q 4.3334, edges asked 17783 and 22387 Hz, is -3 dB at 17783 and 21609: 3826 Hz wide of 4604, a Q of 5.1233, its peak at 20661 Hz and -0.38 dB at its centre
+[ bank ] held: double, the 31 third-octave bands at 44100 Hz, 1 section(s): on pink noise the held band reads +0.91 dB of the power in the width asked, the band under it +1.46 and the middle one +1.66, so the held band reads 0.75 dB low beside the middle one
+[ bank ] held: double, the 31 third-octave bands at 44100 Hz, 2 section(s): the band of centre 19953 Hz and Q 4.3334, edges asked 17783 and 22387 Hz, is -3 dB at 17783 and 21609: 3826 Hz wide of 4604, a Q of 5.1233, its peak at 20661 Hz and -0.04 dB at its centre
+[ bank ] held: double, the 31 third-octave bands at 44100 Hz, 2 section(s): on pink noise the held band reads -0.25 dB of the power in the width asked, the band under it +0.42 and the middle one +0.44, so the held band reads 0.69 dB low beside the middle one
+[ bank ] held: double, the 31 third-octave bands at 44100 Hz, 3 section(s): the band of centre 19953 Hz and Q 4.3334, edges asked 17783 and 22387 Hz, is -3 dB at 17783 and 21609: 3826 Hz wide of 4604, a Q of 5.1233, its peak at 20661 Hz and -0.00 dB at its centre
+[ bank ] held: double, the 31 third-octave bands at 44100 Hz, 3 section(s): on pink noise the held band reads -0.51 dB of the power in the width asked, the band under it +0.19 and the middle one +0.20, so the held band reads 0.71 dB low beside the middle one
+[ bank ] held: double, the 10 octave bands at 44100 Hz, 1 section(s): the band of centre 15849 Hz and Q 1.4193, edges asked 11220 and 22387 Hz, is -3 dB at 11220 and 21609: 10389 Hz wide of 11167, a Q of 1.4988, its peak at 19620 Hz and -0.75 dB at its centre
+[ bank ] held: double, the 10 octave bands at 44100 Hz, 1 section(s): on pink noise the held band reads +0.57 dB of the power in the width asked, the band under it +0.89 and the middle one +1.18, so the held band reads 0.61 dB low beside the middle one
+[ bank ] held: double, the 10 octave bands at 44100 Hz, 2 section(s): the band of centre 15849 Hz and Q 1.4193, edges asked 11220 and 22387 Hz, is -3 dB at 11220 and 21609: 10389 Hz wide of 11167, a Q of 1.4988, its peak at 19620 Hz and -0.15 dB at its centre
+[ bank ] held: double, the 10 octave bands at 44100 Hz, 2 section(s): on pink noise the held band reads +0.02 dB of the power in the width asked, the band under it +0.28 and the middle one +0.36, so the held band reads 0.34 dB low beside the middle one
+[ bank ] held: double, the 10 octave bands at 44100 Hz, 3 section(s): the band of centre 15849 Hz and Q 1.4193, edges asked 11220 and 22387 Hz, is -3 dB at 11220 and 21609: 10389 Hz wide of 11167, a Q of 1.4988, its peak at 19620 Hz and -0.03 dB at its centre
+[ bank ] held: double, the 10 octave bands at 44100 Hz, 3 section(s): on pink noise the held band reads -0.11 dB of the power in the width asked, the band under it +0.13 and the middle one +0.16, so the held band reads 0.27 dB low beside the middle one
+[ bank ] held: double: at 48000 Hz no band of either list is held; the highest edge asked is 0.4664 of the rate
+[ bank ] held: double: of four bands of Q 1, 0.5, 0.7 and 4 at 0.01, 0.3, 0.35 and 0.4 of the rate the second and the third are held; a centre at 0.49 or past it is refused; read by their centres none is held
+[ bank ] held: double: a band of Q 87.7 at 0.490245 of the rate, its edges asked 0.487458 and 0.493048, is refused; between those edges it would be a damping of 0.5990
+[ bank ] held: double: a band of Q 55.5 at 0.491018 of the rate, its edges asked 0.486614 and 0.495462, is refused; between those edges it would be a damping of 1.1357
+[ bank ] held: double: a band of Q 100.0 at 0.492500 of the rate, its edges asked 0.490044 and 0.494969, is refused; between those edges it would be a damping of 0.6961
 [ bank ] meter contract: tap over a meter of 10 bands (224 bytes, by value) and of 31 bands at 3 sections (28 bytes, a view): the harness's four checks pass
 [ bank ] tone: 1 section(s): a tone of amplitude 0.5 at 1 kHz reads -9.0305 dB in the 1 kHz band (-9.0309 is half its amplitude squared), -7.037 and -7.034 dB of that in the bands either side; the five bands about it within 0.0024 dB of the closed form
 [ bank ] ballistics: F (0.125 s) at 48000 Hz, double: rising within 0.1145 dB of (1 - exp(-t/T))/2 at T/2, T, 2T and 4T, and within 0.0388 dB of it 66 frames late, the band's own delay; falling within 0.0240 dB of exp(-t/T) there, -4.319 dB a time constant; within 0.1 dB of its final reading 0.475 s after the tone starts; the final reading -3.0101 dB
 [ bank ] ballistics: F (0.125 s) at 48000 Hz, float: rising within 0.1145 dB of (1 - exp(-t/T))/2 at T/2, T, 2T and 4T, and within 0.0388 dB of it 66 frames late, the band's own delay; falling within 0.0240 dB of exp(-t/T) there, -4.319 dB a time constant; within 0.1 dB of its final reading 0.475 s after the tone starts; the final reading -3.0101 dB
-[==========] 47 tests from 18 test suites ran.
-[  PASSED  ] 47 tests.
-[ image ] 600736 bytes of text, 2032 of data, 4126780 of bss
+[==========] 179 tests from 33 test suites ran.
+[  PASSED  ] 179 tests.
+[ image ] 868760 bytes of text, 2040 of data, 4126780 of bss

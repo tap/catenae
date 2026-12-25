@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 
 /// @file float_probe.cpp
-/// @brief An image that makes a bank and a meter in `float` at run time and runs them, for
+/// @brief An image that makes a bank in each form and a meter in `float` at run time and runs them, for
 /// catenae's link-stage gate to read: it must link no software double.
 ///
 /// Throwaway (docs/sketches/multiband). The rate and the range come through volatiles, so the
@@ -42,6 +42,7 @@ namespace {
     constexpr std::size_t k_frames = 64;
 
     std::array<sketch::band_section<float>, 31 * 3> s_bank_table{};
+    std::array<sketch::band_section<float>, 31 * 3> s_ramp_table{};
     std::array<sketch::band_section<float>, 31>     s_meter_table{};
 
 } // namespace
@@ -65,6 +66,12 @@ int main() {
     if (!bank.has_value()) {
         return 4;
     }
+    // The ramping form over the same bands, moved to a wider Q while it runs, its ramp 40 frames.
+    using ramping_t = sketch::filter_bank<float, 2, 31, 3, sketch::redesign::ramps>;
+    auto ramping    = ramping_t::from_spec({*here, sketch::band_fit::edges}, s_ramp_table, 40);
+    if (!ramping.has_value()) {
+        return 8;
+    }
     // The meter: the same bands at one section, time weighting F.
     using meter_t = sketch::band_meter<float, 2, 31, 1, 32>;
     const auto meter =
@@ -83,6 +90,16 @@ int main() {
     }
     catenae::no_workspace workspace{};
     static_cast<void>(bank->run(bank_state, workspace, in, out));
+    static ramping_t::state ramping_state{};
+    ramping->reset(ramping_state);
+    static_cast<void>(ramping->run(ramping_state, workspace, in, out));
+    const auto wider =
+        ramping_t::design_type::from_spec({here->with_q(3.0f), sketch::band_fit::edges}, s_ramp_table, 40);
+    if (!wider.has_value()) {
+        return 9;
+    }
+    ramping->set_design(*wider);
+    static_cast<void>(ramping->run(ramping_state, workspace, in, out));
     meter->analyze(meter_state, in);
 
     std::uint32_t hash = 2166136261u;

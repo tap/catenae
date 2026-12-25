@@ -1,5 +1,41 @@
 {
   "m4f": {
+    "crossover_hidden_10_f32": {
+      "checksum": "ef51d49b4732c864",
+      "insns": 74670794
+    },
+    "crossover_hidden_2_f32": {
+      "checksum": "659eebe38d80cae0",
+      "insns": 5322110
+    },
+    "crossover_hidden_3_f32": {
+      "checksum": "dc6f1e83a676bda6",
+      "insns": 9840312
+    },
+    "crossover_hidden_4_f32": {
+      "checksum": "9a386f4fed0505bc",
+      "insns": 15778512
+    },
+    "crossover_hidden_4_f64": {
+      "checksum": "b705424256e51af6",
+      "insns": 1022208906
+    },
+    "crossover_hidden_4_lr2_f32": {
+      "checksum": "1aedf31a92f7ee0b",
+      "insns": 7771442
+    },
+    "crossover_hidden_4_lr8_f32": {
+      "checksum": "10fe1e324a174cae",
+      "insns": 41778652
+    },
+    "crossover_hidden_4_mono_f32": {
+      "checksum": "1273f7096d196fdc",
+      "insns": 7841057
+    },
+    "crossover_hidden_8_f32": {
+      "checksum": "95b159c6f8e01a0a",
+      "insns": 53442354
+    },
     "crossover_ramp_10_f32": {
       "checksum": "a3e2bb7acf54e5c3",
       "insns": 84413919
@@ -74,39 +110,39 @@
     },
     "crossover_steps_10_f32": {
       "checksum": "ef51d49b4732c864",
-      "insns": 74805795
+      "insns": 111952793
     },
     "crossover_steps_2_f32": {
       "checksum": "659eebe38d80cae0",
-      "insns": 5459111
+      "insns": 5321109
     },
     "crossover_steps_3_f32": {
       "checksum": "dc6f1e83a676bda6",
-      "insns": 9977311
+      "insns": 9839311
     },
     "crossover_steps_4_f32": {
       "checksum": "9a386f4fed0505bc",
-      "insns": 15916511
+      "insns": 22322511
     },
     "crossover_steps_4_f64": {
       "checksum": "b705424256e51af6",
-      "insns": 1024649905
+      "insns": 1026541905
     },
     "crossover_steps_4_lr2_f32": {
       "checksum": "1aedf31a92f7ee0b",
-      "insns": 7908441
+      "insns": 8151441
     },
     "crossover_steps_4_lr8_f32": {
       "checksum": "10fe1e324a174cae",
-      "insns": 41922651
+      "insns": 62496651
     },
     "crossover_steps_4_mono_f32": {
       "checksum": "1273f7096d196fdc",
-      "insns": 7912056
+      "insns": 11366056
     },
     "crossover_steps_8_f32": {
       "checksum": "95b159c6f8e01a0a",
-      "insns": 53586353
+      "insns": 79757353
     },
     "design_latency_10_lr4_f32": {
       "checksum": "5107eac548ccc7ee",

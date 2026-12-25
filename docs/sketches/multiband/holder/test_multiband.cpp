@@ -258,6 +258,28 @@ namespace {
         EXPECT_TRUE(same_bits(run(rom, in, 300), run(made, in, 300)));
     }
 
+    // One that ramps is a constant too, its crossover a table whose length is written with it: given a new
+    // table by `apply_design`, it is the crossover's own ramp and not a jump.
+    TEST(multiband, ARampingOneIsAConstantOfTheLengthWritten) {
+        using split  = crossover<float, 2, 2>;
+        using design = split::design_type;
+        constexpr catenae::svf_numbers numbers{4.0f, 0.5f, 100, 50, 0.0f};
+        static constexpr auto          x   = split{design::from_table({0.0655f}, numbers, 480)};
+        static constexpr auto          rom = multiband_of(x, gain<float, 2>{1.0f, 0}, gain<float, 2>{1.0f, 0});
+        static_assert(rom.stage<0>().design().ramp_frames == 480, "read in a constant expression");
+        const auto in    = noise<float>(2000, 2);
+        const auto moved = [&](std::uint32_t frames) {
+            return [=](auto& c, std::size_t frame) {
+                if (frame == 500) {
+                    catenae::apply_design<0>(c, design::from_table({0.131f}, numbers, frames));
+                }
+            };
+        };
+        const auto got = run_between(rom, in, 100, moved(480));
+        EXPECT_TRUE(same_bits(got, run_between(x | band_sum<float, 2, 2>{}, in, 100, moved(480))));
+        EXPECT_FALSE(same_bits(got, run_between(rom, in, 100, moved(0))));
+    }
+
     // A band whose latency is not exact: aligned by the caller. The holder's latency is
     // then the latest nominal.
     TEST(multiband, BandsOfNoExactLatencyAreAlignedByTheCaller) {

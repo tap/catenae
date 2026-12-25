@@ -1,0 +1,132 @@
+{
+  "m4-softfp": {
+    "bank_31x1_ch1": {
+      "checksum": "95e5466d9e43088c",
+      "insns": 966690492
+    },
+    "harness_mono_n64": {
+      "checksum": "bc242ff0dde0ffaf",
+      "insns": 7456461
+    },
+    "harness_n64": {
+      "checksum": "d882e336c10403c3",
+      "insns": 14880555
+    },
+    "svf4": {
+      "checksum": "f0c7f6c094fd3aa7",
+      "insns": 309623930
+    },
+    "xo_const_b2_o4_n64": {
+      "checksum": "8541df2e95e042b8",
+      "insns": 252483540
+    },
+    "xo_const_b2_o4_n64_one": {
+      "checksum": "8541df2e95e042b8",
+      "insns": 252483540
+    },
+    "xo_const_b2_o8_n64": {
+      "checksum": "f789b15e62820b24",
+      "insns": 567685072
+    },
+    "xo_const_b2_o8_n64_one": {
+      "checksum": "f789b15e62820b24",
+      "insns": 567685072
+    },
+    "xo_const_b3_o4_n64": {
+      "checksum": "9af0789cee242f3d",
+      "insns": 581777926
+    },
+    "xo_const_b3_o4_n64_one": {
+      "checksum": "9af0789cee242f3d",
+      "insns": 581777926
+    },
+    "xo_const_b3_o8_n64": {
+      "checksum": "2baa901c5b96fe5e",
+      "insns": 1306750732
+    },
+    "xo_const_b3_o8_n64_one": {
+      "checksum": "2baa901c5b96fe5e",
+      "insns": 1306750732
+    },
+    "xo_const_b4_o4_n64": {
+      "checksum": "ff13a54352d7e7c9",
+      "insns": 909231632
+    },
+    "xo_const_b4_o4_n64_one": {
+      "checksum": "ff13a54352d7e7c9",
+      "insns": 909231632
+    },
+    "xo_const_b5_o4_n64": {
+      "checksum": "dda493bddd7fd23d",
+      "insns": 1329497288
+    },
+    "xo_const_b5_o4_n64_one": {
+      "checksum": "dda493bddd7fd23d",
+      "insns": 1329497288
+    },
+    "xo_const_b8_o4_n64": {
+      "checksum": "def675bae7c370e4",
+      "insns": 2586504427
+    },
+    "xo_const_b8_o4_n64_one": {
+      "checksum": "def675bae7c370e4",
+      "insns": 2586504427
+    },
+    "xo_steps_b2_o4_n64": {
+      "checksum": "8541df2e95e042b8",
+      "insns": 252483541
+    },
+    "xo_steps_b2_o4_n64_one": {
+      "checksum": "8541df2e95e042b8",
+      "insns": 252483541
+    },
+    "xo_steps_b2_o8_n64": {
+      "checksum": "f789b15e62820b24",
+      "insns": 567685073
+    },
+    "xo_steps_b2_o8_n64_one": {
+      "checksum": "f789b15e62820b24",
+      "insns": 567685073
+    },
+    "xo_steps_b3_o4_n64": {
+      "checksum": "9af0789cee242f3d",
+      "insns": 581777918
+    },
+    "xo_steps_b3_o4_n64_one": {
+      "checksum": "9af0789cee242f3d",
+      "insns": 581777918
+    },
+    "xo_steps_b3_o8_n64": {
+      "checksum": "2baa901c5b96fe5e",
+      "insns": 1306750724
+    },
+    "xo_steps_b3_o8_n64_one": {
+      "checksum": "2baa901c5b96fe5e",
+      "insns": 1306750724
+    },
+    "xo_steps_b4_o4_n64": {
+      "checksum": "ff13a54352d7e7c9",
+      "insns": 909231633
+    },
+    "xo_steps_b4_o4_n64_one": {
+      "checksum": "ff13a54352d7e7c9",
+      "insns": 909231633
+    },
+    "xo_steps_b5_o4_n64": {
+      "checksum": "dda493bddd7fd23d",
+      "insns": 1329497280
+    },
+    "xo_steps_b5_o4_n64_one": {
+      "checksum": "dda493bddd7fd23d",
+      "insns": 1329497280
+    },
+    "xo_steps_b8_o4_n64": {
+      "checksum": "def675bae7c370e4",
+      "insns": 2586504428
+    },
+    "xo_steps_b8_o4_n64_one": {
+      "checksum": "def675bae7c370e4",
+      "insns": 2586504428
+    }
+  }
+}

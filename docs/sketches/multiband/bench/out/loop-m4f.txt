@@ -1,0 +1,18 @@
+The static crossover's resting function on m4f, its design a constant, by its instructions (loop.py): as the
+sketch stands, and one function of both forms.
+
+                                          all       loads      stores       moves  arithmetic       other   copied
+2 bands LR4   each form's own              70          15           9           4          22          20   yes
+              one of both                  68          13           9           4          22          20   no
+3 bands LR4   each form's own             131          28          19           9          51          24   yes
+              one of both                 125          26          19           9          51          20   no
+4 bands LR4   each form's own             264          78          58          19          80          29   yes
+              one of both                 200          49          37          12          80          22   no
+5 bands LR4   each form's own             423         138         101          34         116          34   yes
+              one of both                 337          92          77          28         116          24   no
+8 bands LR4   each form's own             896         331         234          64         224          43   yes
+              one of both                 716         216         189          63         224          24   no
+2 bands LR8   each form's own             127          27          18           8          50          24   yes
+              one of both                 122          25          18           8          50          21   no
+3 bands LR8   each form's own             415         128          95          44         114          34   yes
+              one of both                 327          87          71          29         114          26   no

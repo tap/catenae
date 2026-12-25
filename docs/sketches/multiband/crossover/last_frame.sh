@@ -1,13 +1,12 @@
 #!/bin/sh
 # Copyright 2026 Timothy Place
 #
-# A ramp's last frame: does it have to be the static form's own frame, run by the static form's
-# function?
+# A ramp's last frame: at rest, or in the ramp's own loop?
 #
 #   crossover/last_frame.sh       run from docs/sketches/multiband; writes crossover/out/last-frame.txt
 #
 # crossover.h leaves a ramp one frame before its end and gives that frame, whose words are the
-# design's own, to the function both forms rest in. Two other ways to write it are made here in
+# design's own, to the function it rests in. Two other ways to write it are made here in
 # copies of the header: the ramp's loop runs its last frame with the design's words copied, or with
 # the words derived from the goal's g as its other frames' are (mutants.py's `last_frame_derived`).
 # The tests cannot tell the three apart, being built with contraction off. This compiles

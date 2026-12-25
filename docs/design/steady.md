@@ -555,6 +555,18 @@ Over the library as built, on 2026-12-25:
   images, each whose sources include `named.h` among them, under GCC 13 at both levels and under
   Clang 18, and the same cases, links and project as after the first. `tests/test_backing.cpp`
   compiles at C++20 and 23 under both.
+- **After a third reading**, of `named`'s `reset` alone, which found that it loses more of an author's
+  calls than section 6 said, and two that it need not: a reset that is not const, by the name, and a
+  trusted reset that takes its views by reference. Both are mended and the rest is listed in section
+  6. Over the library as it then stood: the nine images, 1,114 tests, and the cases as after the
+  second; the four images of the boards' line and the delay line's, on the M55 at `audit` and on the
+  M4F at `boundary` under QEMU, the M55's main image still at 1,830,404 bytes of code; those four
+  under CI's Clang 18 with its address and undefined-behaviour sanitizers, at both levels; and the
+  objects of the core, the examples, the C ABI and the bench, each compared with `1cad1908`'s: 605 of
+  605 the same for the M55, and 605 of 606 for the host, the one a test of the C ABI that has its
+  build directory's path in it.
+- **Before that third reading, and not since**: waf's whole battery under GCC 13 at `boundary`, the
+  amalgamation with the controls' image, the C ABI's tests and its bridge, and the site.
 
 What has not:
 
@@ -562,8 +574,7 @@ What has not:
   takes no room under MSVC, nor `named`'s, is reasoned from `emit`'s, which has the same form, and
   not shown. `named` inherits its constructors through one more `using` than it did, and its
   `reset` over a holder with a backing answers by the type of the holder's.
-- **The sanitizer legs, waf, the amalgamation, the M4, the M33 and the notebooks.** GCC's address
-  and undefined-behaviour sanitizers ran over two of the images, and not CI's Clang.
-- **The ratchet and the ceilings.** That no baseline moves is from the host's objects alone.
-- **No independent reader has read the last mends.** Two rounds of reviewers read the draft and the
-  sketch's patch, and two more what was built.
+- **The thread and real-time sanitizers, the soft-float M4, the M33 and arm64.**
+- **The ratchet and the ceilings.** That no baseline moves is from the host's and the M55's objects.
+- **No independent reader has read the last mends**, those after the third reading. Two rounds of
+  reviewers read the draft and the sketch's patch, and three what was built.

@@ -6,7 +6,7 @@
 # (tests/CMakeLists.txt, consumer.BuildsAndPassesItsTests), so that the offer is tried as such a
 # library meets it without catenae naming one. It holds one stage in a namespace of its own, opened
 # with the check level's word, and a function that answers by a transform in a second, opened with
-# the FFT back ends'; its battery on an image catenae_add_test_image() makes; one compile-fail case;
+# the FFT back ends'; its battery on an image catenae_add_test_image() makes; three compile-fail cases;
 # and link cases that show its compiled functions, which take no type of catenae's, built at one
 # level, or for one choice of back ends, do not link into an image built at the other or for
 # another.
@@ -72,6 +72,13 @@ endif()
 
 # What must not compile.
 catenae_add_compile_fail_cases(outside DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/compile_fail" LINK_LIBRARIES outside)
+# Two of the cases print the text of a "// Never: " line, or have two such lines: each one's test
+# passes only on the runner's refusal, whose words a message may break into lines.
+string(REPLACE " " "[ \r\n]+" _never_printed "failed, but with 'outside: the words refused' too")
+string(REPLACE " " "[ \r\n]+" _never_twice "has 2 '// Never: ' lines, not one")
+set_tests_properties(compile_fail.never_printed PROPERTIES PASS_REGULAR_EXPRESSION "${_never_printed}")
+set_tests_properties(compile_fail.never_twice PROPERTIES PASS_REGULAR_EXPRESSION "${_never_twice}")
+
 
 # What must and must not link: its compiled function at each level, into a probe at each level.
 foreach(_level IN ITEMS boundary audit)

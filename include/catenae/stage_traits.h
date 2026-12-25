@@ -121,7 +121,7 @@ struct backing_list {
 
 
 /// An entry of a list: `Stage`'s backing of `Value`s, `Stage` the stage that declares it, or the
-/// `named` stage it is.
+/// `named` stage it is. An entry inside a holder with a name derives from this.
 template <typename Stage, typename Value>
 struct backing_at {
     using stage_type = Stage; ///< the stage it backs
@@ -156,6 +156,19 @@ namespace detail {
     template <typename T, bool Own>
     struct backings_of<T, Own, true> {
         using type = typename T::backings;
+    };
+
+    /// An entry inside a holder with a name: the entry it was, found by that name too.
+    template <typename Name, typename Entry>
+    struct backing_under : Entry {};
+
+    /// The list of a holder with a name: each entry of the holder's under it.
+    template <typename Name, typename List>
+    struct backings_under;
+
+    template <typename Name, typename... Es>
+    struct backings_under<Name, backing_list<Es...>> {
+        using type = backing_list<backing_under<Name, Es>...>;
     };
 
     template <typename... Lists>

@@ -688,9 +688,10 @@ namespace {
         every_check_passes(*multitap<double, 2, 2, delay_read::linear, 5>::from_spec({{{{0, 0.25}, {9, 0.0}}}, 9, 4}));
         every_check_passes(*multitap<float, 1, 1, delay_read::hermite, 1>::from_spec({{{{3, 0.5f}}}, 4, 0}));
         every_check_passes(catenae::gain<float, 2>(0.5f, 0) | h);
-        // steady<> is in place, so it holds a multitap whose ports are one type: one tap.
+        // In steady<>, one tap, whose ports are one type, and three, whose are not.
         every_check_passes(
             catenae::steady<multitap<float, 2, 1>>(*multitap<float, 2, 1>::from_spec({{{{7, 0.37f}}}, 40, 16})));
+        every_check_passes(catenae::steady<multitap<float, 2, 3>>(h));
         every_check_passes(catenae::name<pattern>(h));
         every_check_passes(catenae::parallel<multitap<float, 2, 3>, catenae::gain<float, 1>, catenae::align::by_caller>(
             h, catenae::gain<float, 1>(0.5f, 0)));

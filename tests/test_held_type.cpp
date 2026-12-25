@@ -1,6 +1,6 @@
 /// @file test_held_type.cpp
-/// @brief An `emit`, an `overlay` and a `tap` found by the type of what they hold, and their held
-/// thing's design (include/catenae/chain.h, emit.h, overlay.h, tap.h).
+/// @brief An `emit`, an `overlay`, a `tap` and a `steady` found by what they hold, and their held
+/// thing's design (include/catenae/chain.h, emit.h, overlay.h, tap.h, steady.h).
 //
 // Copyright 2026 Timothy Place
 
@@ -15,6 +15,7 @@
 #include "catenae/chain.h"
 #include "catenae/delay.h"
 #include "catenae/emit.h"
+#include "catenae/feedback_delay.h"
 #include "catenae/gain.h"
 #include "catenae/loudness_meter.h"
 #include "catenae/named.h"
@@ -22,10 +23,15 @@
 #include "catenae/overlay.h"
 #include "catenae/peak_meter.h"
 #include "catenae/ppm_meter.h"
+#include "catenae/steady.h"
+#include "catenae/svf.h"
 #include "catenae/tap.h"
 #include "catenae/tone.h"
 #include "catenae/unit.h"
+#include "catenae_fixtures/backed.h"
 #include "catenae_fixtures/controlled.h"
+#include "catenae_fixtures/keyed.h"
+#include "catenae_fixtures/stages.h"
 
 namespace held_type_test {
 
@@ -117,6 +123,14 @@ namespace held_type_test {
         void generate(state&, catenae::span<float>) const noexcept {}
     };
 
+
+    /// What converts to a gain's design and is not one.
+    struct gives_a_design {
+        constexpr operator catenae::gain<float, 2>::design_type() const noexcept {
+            return {};
+        }
+    };
+
 } // namespace held_type_test
 
 
@@ -157,6 +171,9 @@ namespace {
     using loudness_t = catenae::loudness_meter<float, 2, 480, 10>;
     using delay3_t   = catenae::delay<float, 2, 3>;
     using delay7_t   = catenae::delay<float, 2, 7>;
+    using gain_t     = catenae::gain<float, 2>;
+    using region_t   = catenae_fixtures::segmented_stage<2, 32>;
+    using lag_t      = catenae_fixtures::lagged<float, 2>;
 
     struct first;
     struct second;
@@ -183,6 +200,23 @@ namespace {
     struct takes_a_design<T, D, std::void_t<decltype(std::declval<T&>().set_design(std::declval<const D&>()))>>
     : std::true_type {};
 
+    /// Whether T has a `design()` that takes a template argument D.
+    template <typename T, typename D, typename = void>
+    struct returns_a_design_as : std::false_type {};
+
+    template <typename T, typename D>
+    struct returns_a_design_as<T, D, std::void_t<decltype(std::declval<const T&>().template design<D>())>>
+    : std::true_type {};
+
+    /// Whether T has a `set_design()` that takes a template argument D and a D's design.
+    template <typename T, typename D, typename = void>
+    struct takes_a_design_as : std::false_type {};
+
+    template <typename T, typename D>
+    struct takes_a_design_as<T, D,
+                             std::void_t<decltype(std::declval<T&>().template set_design<D>(
+                                 std::declval<const typename D::design_type&>()))>> : std::true_type {};
+
     /// Whether a holder has none of the four parts of a design's surface, for a design D.
     template <typename Holder, typename D>
     constexpr bool has_no_design =
@@ -193,6 +227,12 @@ namespace {
     template <typename Holder, typename Held>
     constexpr bool is_as_its_held = sizeof(Holder) == sizeof(Held) && std::is_trivially_copyable<Holder>::value
                                     && std::is_standard_layout<Holder>::value;
+
+    /// Whether two stages are one object, whatever type each is asked for by.
+    template <typename A, typename B>
+    bool is_one_stage(const A& a, const B& b) {
+        return static_cast<const void*>(&a) == static_cast<const void*>(&b);
+    }
 
     /// A level that moves every frame, inside the fixtures' clamp.
     std::vector<float> moving(std::size_t frames, float from) {
@@ -533,6 +573,248 @@ namespace {
         expected.set_design(*slow);
         EXPECT_EQ(std::memcmp(&strip.stage<ppm_t>().analyzer(), &expected, sizeof(ppm_t)), 0);
         EXPECT_NE(std::memcmp(&strip.stage<ppm_t>().analyzer(), &before, sizeof(ppm_t)), 0);
+    }
+
+
+    // Fails if a steady is not found by its configuration's type, or is found by its inner stage.
+    //
+    // @relation(CAT-STEADY-007, CAT-CHAIN-016, CAT-CHAIN-023, scope=function)
+    TEST(held_type, ASteadyIsFoundByItsConfigurationsType) {
+        constexpr auto k_region = region_t{} | gain_t{0.5f, 0};
+        using region_chain      = std::remove_const_t<decltype(k_region)>;
+        constexpr auto found    = delay7_t{} | catenae::steady(k_region) | catenae::steady(gain_t{1.0f, 0});
+
+        // The member, a chain in the one and a stage in the other, and by the steady's own type still.
+        static_assert(std::is_same<decltype(found.stage<region_chain>()), const catenae::steady<region_chain>&>::value,
+                      "the steady");
+        static_assert(std::is_same<decltype(catenae::stage<gain_t>(found)), const catenae::steady<gain_t>&>::value,
+                      "the steady");
+        static_assert(std::is_same<decltype(found.stage<gain_t>().inner()), const gain_t&>::value, "its configuration");
+        EXPECT_TRUE(is_one_stage(found.stage<region_chain>(), found.stage<1>()));
+        EXPECT_TRUE(is_one_stage(found.stage<catenae::steady<region_chain>>(), found.stage<1>()));
+        EXPECT_TRUE(is_one_stage(found.stage<gain_t>(), found.stage<2>()));
+
+        // The steady's own part of a state, its FIFO with it, and the configuration's inside.
+        catenae::memory_of<decltype(found)> memory{};
+        static_assert(std::is_same<decltype(found.stage_state<gain_t>(memory.state)),
+                                   catenae::state_of<catenae::steady<gain_t>>&>::value,
+                      "the steady's state");
+        EXPECT_EQ(&found.stage_state<gain_t>(memory.state), &found.stage_state<2>(memory.state));
+        EXPECT_EQ(&found.stage_state<region_chain>(memory.state).inner, &found.stage_state<1>(memory.state).inner);
+
+        // The latency ahead of it: the delay's 7 frames, and those and the segmented stage's 31.
+        EXPECT_EQ(found.latency_before<region_chain>().nominal, 7.0f);
+        EXPECT_EQ(found.latency_before<gain_t>().nominal, 38.0f);
+    }
+
+
+    // One type is one stage to a call and to a lookup, as an emit's generator's is.
+    //
+    // @relation(CAT-STEADY-007, CAT-CONTROL-003, CAT-CHAIN-023, scope=function)
+    TEST(held_type, ACallAndALookupReachTheStageInASteady) {
+        const std::vector<float> level = moving(64, 0.5f);
+        constexpr auto           bare  = delay3_t{} | swept_t{};
+        constexpr auto           held  = delay3_t{} | catenae::steady(swept_t{});
+        EXPECT_EQ(render(held, 64, 1.0f, catenae::control<swept_t, unit::level>(level)),
+                  render(bare, 64, 1.0f, catenae::control<swept_t, unit::level>(level)));
+        EXPECT_TRUE(is_one_stage(held.stage<swept_t>(), held.stage<1>()));
+        EXPECT_EQ(held.latency_before<swept_t>().nominal, 3.0f);
+
+        // A key, and the generator's type through an emit inside the steady.
+        using added_t               = catenae_fixtures::added<float, 2, 1>;
+        constexpr auto keyed        = catenae::chain(catenae::steady(added_t{}));
+        const auto     through      = render(keyed, 64, 1.0f, catenae::key<added_t>(level));
+        const auto     without      = render(catenae::chain(added_t{}), 64, 1.0f, catenae::key<added_t>(level));
+        constexpr auto voiced       = catenae::chain(catenae::steady(catenae::emit{leveled_t{}}));
+        const auto     by_generator = render(voiced, 64, 0.0f, catenae::control<leveled_t, unit::level>(level));
+        EXPECT_EQ(through, without);
+        EXPECT_TRUE(is_one_stage(keyed.stage<added_t>(), keyed.stage<0>()));
+        EXPECT_EQ(by_generator, leveled_frames(level));
+
+        // A stage of the chain a steady holds is a call's, and no lookup's (the compile-fail battery).
+        constexpr auto ahead = delay7_t{} | catenae::steady(delay3_t{} | swept_t{} | region_t{});
+        EXPECT_EQ(ahead.latency_before<swept_t>().nominal, 10.0f);
+        using inner_t         = catenae::steady<catenae::named<first, swept_t>>;
+        constexpr auto deeper = delay7_t{} | catenae::steady<inner_t>(inner_t(catenae::name<first>(swept_t{})));
+        EXPECT_EQ(deeper.latency_before<first>().nominal, 7.0f);
+    }
+
+
+    // Where a call's control of T reaches a stage inside another member, latency_before<T>() is that
+    // stage's, and the steady that holds a T is not found by it (the compile-fail battery).
+    //
+    // @relation(CAT-STEADY-007, CAT-EMIT-005, CAT-CHAIN-023, scope=function)
+    TEST(held_type, TheLatencyBeforeIsTheControlledStages) {
+        constexpr auto apart = catenae::steady(gain_t{0.5f, 0}) | delay7_t{}
+                               | catenae::steady(delay3_t{} | catenae::name<gain_t>(swept_t{}));
+        EXPECT_EQ(apart.latency_before<gain_t>().nominal, 10.0f);
+
+        // Through a named steady of a T with a control, whose entry it publishes.
+        constexpr auto named = delay7_t{} | catenae::name<first>(catenae::steady(swept_t{}));
+        EXPECT_EQ(named.latency_before<swept_t>().nominal, 7.0f);
+
+        // Where a backing of T is another stage's too, the control is asked first, whether it is the
+        // steady's own, an emit's, or the backed stage's.
+        constexpr auto swept_ahead =
+            catenae::steady(swept_t{}) | catenae::steady(delay7_t{} | catenae::name<swept_t>(lag_t({4, 8})));
+        EXPECT_EQ(swept_ahead.latency_before<swept_t>().nominal, 0.0f);
+        constexpr auto voice = catenae::emit{leveled_t{}} | delay7_t{}
+                               | catenae::steady(catenae::name<leveled_t>(lag_t({4, 8})) | region_t{});
+        EXPECT_EQ(voice.latency_before<leveled_t>().nominal, 0.0f);
+        using echo_t = catenae::feedback_delay<float, 2, catenae::delay_read::linear, catenae::dc_blocker<float, 2>, 16,
+                                               catenae::feedback_delay_control::frames>;
+        const auto echoing = catenae::steady(gain_t{0.5f, 0})
+                             | catenae::steady(delay7_t{} | catenae::name<gain_t>(*echo_t::from_spec({})));
+        EXPECT_EQ(echoing.latency_before<gain_t>().nominal, 7.0f);
+
+        // The clash inside a chain a steady holds is mended there, by a name on the inner steady.
+        constexpr auto inside = delay7_t{}
+                                | catenae::steady(catenae::name<gain_t>(swept_t{})
+                                                  | catenae::name<first>(catenae::steady(gain_t{0.5f, 0})));
+        EXPECT_EQ(inside.latency_before<gain_t>().nominal, 7.0f);
+    }
+
+
+    // Fails if the name on the stage a steady holds finds no steady, or if a name on the steady is
+    // not preferred to it.
+    //
+    // @relation(CAT-STEADY-007, CAT-CHAIN-016, CAT-CHAIN-020, CAT-NAMED-002, scope=function)
+    TEST(held_type, ASteadyIsFoundByTheNameOfTheStageItHolds) {
+        auto strip = delay7_t{} | catenae::steady(catenae::name<first>(gain_t{0.5f, 0}))
+                     | catenae::steady(catenae::name<second>(swept_t{}));
+        EXPECT_TRUE(is_one_stage(strip.stage<first>(), strip.stage<1>()));
+        EXPECT_TRUE(is_one_stage(strip.stage<catenae::named<first, gain_t>>(), strip.stage<1>()));
+        EXPECT_EQ(strip.latency_before<first>().nominal, 7.0f);
+        catenae::memory_of<decltype(strip)> memory{};
+        EXPECT_EQ(&strip.stage_state<first>(memory.state), &strip.stage_state<1>(memory.state));
+        catenae::apply_design<first>(strip, gain_t::design_type{0.25f, 0});
+        EXPECT_EQ(strip.stage<1>().inner().design().level, 0.25f);
+
+        // The name a call's control takes is the one a lookup takes.
+        const std::vector<float> level = moving(32, 0.5f);
+        EXPECT_TRUE(is_one_stage(strip.stage<second>(), strip.stage<2>()));
+        EXPECT_EQ(
+            render(strip, 32, 1.0f, catenae::control<second, unit::level>(level)),
+            render(delay7_t{} | gain_t{0.25f, 0} | swept_t{}, 32, 1.0f, catenae::control<swept_t, unit::level>(level)));
+
+        // A name on the steady hides what it holds, the stage's type and its name.
+        constexpr auto outer = catenae::name<second>(catenae::steady(catenae::name<first>(gain_t{0.5f, 0})))
+                               | catenae::name<first>(delay3_t{}) | gain_t{1.0f, 0};
+        EXPECT_TRUE(is_one_stage(outer.stage<first>(), outer.stage<1>()));
+        EXPECT_TRUE(is_one_stage(outer.stage<second>(), outer.stage<0>()));
+        EXPECT_TRUE(is_one_stage(outer.stage<gain_t>(), outer.stage<2>()));
+    }
+
+
+    // Of two steadys of one type the one with no name is found by the type, wherever it stands.
+    //
+    // @relation(CAT-STEADY-007, CAT-NAMED-002, scope=function)
+    TEST(held_type, OfTwoSteadysTheTypeFindsTheOneWithNoName) {
+        const auto held  = catenae::steady(lag_t({4, 8}));
+        const auto ahead = held | catenae::name<first>(held);
+        const auto after = catenae::name<first>(held) | held;
+        EXPECT_TRUE(is_one_stage(ahead.stage<lag_t>(), ahead.stage<0>()));
+        EXPECT_TRUE(is_one_stage(after.stage<lag_t>(), after.stage<1>()));
+        EXPECT_TRUE(is_one_stage(after.stage<first>(), after.stage<0>()));
+    }
+
+
+    // A name that a reset refuses, since it finds two backings, is no stage of a reset's, and the
+    // holder is found by what it holds. Fails if the backings are counted by member.
+    //
+    // @relation(CAT-CHAIN-016, scope=function)
+    TEST(held_type, ANameThatBindsNoBackingRefusesNoLookup) {
+        const auto pair = lag_t({4, 8}) | catenae::name<second>(lag_t({4, 8}));
+        const auto c    = catenae::steady(catenae::name<first>(pair) | region_t{})
+                       | catenae::steady(catenae::name<first>(gain_t{0.5f, 0}));
+        EXPECT_TRUE(is_one_stage(c.stage<first>(), c.stage<1>()));
+    }
+
+
+    // Whole or not at all, by the steady's own members and its constructor.
+    //
+    // @relation(CAT-STEADY-008, CAT-STAGE-014, CAT-CHAIN-020, scope=function)
+    TEST(held_type, ASteadyHasItsConfigurationsDesign) {
+        using steady_t = catenae::steady<gain_t>;
+        using design_t = gain_t::design_type;
+        using twice_t  = catenae::steady<steady_t>;
+
+        static_assert(std::is_same<steady_t::design_type, design_t>::value, "the configuration's design_type");
+        static_assert(std::is_constructible<steady_t, const design_t&>::value, "made from one");
+        static_assert(!std::is_convertible<const design_t&, steady_t>::value, "explicitly");
+        static_assert(std::is_constructible<gain_t, const held_type_test::gives_a_design&>::value
+                          && !std::is_constructible<steady_t, const held_type_test::gives_a_design&>::value,
+                      "and by no conversion, which the configuration takes");
+        static_assert(std::is_same<decltype(std::declval<const steady_t&>().design()),
+                                   decltype(std::declval<const gain_t&>().design())>::value,
+                      "the configuration's design(), as it returns it");
+        static_assert(noexcept(std::declval<const steady_t&>().design())
+                          && noexcept(std::declval<steady_t&>().set_design(std::declval<const design_t&>())),
+                      "neither can fail");
+
+        // A chain has none, nor a stage with no design, nor one its design alone does not make: the
+        // feedback delay over a loop stage with no default constructor has a design() and a
+        // set_design() of its own, and its steady neither.
+        using echo_t = catenae::feedback_delay<float, 2, catenae::delay_read::hermite, catenae::svf<float, 2, 1>>;
+        static_assert(returns_a_design<echo_t>::value && takes_a_design<echo_t, echo_t::design_type>::value
+                          && !std::is_constructible<echo_t, const echo_t::design_type&>::value,
+                      "the feedback delay's own");
+        static_assert(has_no_design<catenae::steady<echo_t>, echo_t::design_type>, "its steady has none of the four");
+        static_assert(has_no_design<catenae::steady<region_t>, int>, "a stage with no design");
+        static_assert(has_no_design<catenae::steady<catenae::chain<gain_t, region_t>>, design_t>, "a chain");
+
+        // Neither is askable of another type, which has a design where the configuration has none.
+        static_assert(returns_a_design_as<steady_t, gain_t>::value && takes_a_design_as<steady_t, gain_t>::value,
+                      "of the configuration's own type");
+        static_assert(!returns_a_design_as<catenae::steady<delay3_t>, gain_t>::value
+                          && !takes_a_design_as<catenae::steady<delay3_t>, gain_t>::value,
+                      "of another");
+
+        // The size and the layout of what it holds, a steady of a steady too: an empty base for
+        // each configuration, and not one for all.
+        static_assert(is_as_its_held<steady_t, gain_t> && is_as_its_held<twice_t, gain_t>
+                          && is_as_its_held<catenae::steady<twice_t>, gain_t>
+                          && is_as_its_held<catenae::steady<region_t>, region_t>
+                          && is_as_its_held<catenae::steady<delay3_t>, delay3_t>,
+                      "a steady is as what it holds");
+
+        // Made from a design, it holds the configuration that design makes, in a constant expression;
+        // apply_design<Config>() is the configuration's set_design().
+        constexpr design_t half{0.5f, 0};
+        constexpr steady_t made{half};
+        static_assert(sizeof(made) == sizeof(gain_t), "a constant");
+        const auto halved = render(catenae::chain(gain_t{half}), 48, 1.0f);
+        EXPECT_EQ(render(catenae::chain(made), 48, 1.0f), halved);
+        auto strip = delay3_t{} | catenae::steady(gain_t{1.0f, 0});
+        catenae::apply_design<gain_t>(strip, catenae::stage<gain_t>(strip).design().with_level(0.5f));
+        EXPECT_EQ(render(strip, 48, 1.0f), render(delay3_t{} | gain_t{half}, 48, 1.0f));
+        twice_t twice{steady_t{gain_t{1.0f, 0}}};
+        twice.set_design(half);
+        EXPECT_EQ(render(catenae::chain(twice), 48, 1.0f), halved);
+
+        // Two of one type, each by its name.
+        auto pair = catenae::name<first>(catenae::steady(gain_t{1.0f, 0}))
+                    | catenae::name<second>(catenae::steady(gain_t{1.0f, 0}));
+        catenae::apply_design<second>(pair, half);
+        EXPECT_EQ(pair.stage<0>().design().level, 1.0f);
+        EXPECT_EQ(pair.stage<1>().design().level, 0.5f);
+    }
+
+
+    // @relation(CAT-STEADY-008, scope=function)
+    TEST(held_type, ASteadyMadeFromADesignIsAtTheDefaultSeed) {
+        using emit_t = catenae::emit<2, noise_t>;
+        constexpr noise_t::design_type quiet{0.25f};
+        constexpr noise_t::design_type loud{0.5f};
+        constexpr std::uint32_t        seed = 12345;
+
+        const catenae::steady<emit_t> from_design{quiet};
+        EXPECT_EQ(render(catenae::chain(from_design), 64, 0.0f),
+                  render(catenae::chain(catenae::emit{noise_t{quiet}}), 64, 0.0f));
+        catenae::steady<emit_t> seeded{catenae::emit{noise_t{quiet, seed}}};
+        seeded.set_design(loud);
+        EXPECT_EQ(render(catenae::chain(seeded), 64, 0.0f),
+                  render(catenae::chain(catenae::emit{noise_t{loud, seed}}), 64, 0.0f));
     }
 
 } // namespace

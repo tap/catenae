@@ -87,8 +87,10 @@ one generator type that takes a control do not form a chain, nor does such a hol
 controlled stage named by its generator's type (@reqref{CAT-CONTROL-004}): one of the two is
 given a name. Among a chain's members a holder is found by what it holds where no stage is of
 that type or of that name. Where one is, a lookup by the type finds neither and does not
-compile, and its message says to give the holder a name; so does one where a call's control of
-that type reaches another stage (@reqref{CAT-CHAIN-016}).
+compile, and its message says to give the holder a name; so do `stage`, `stage_state` and
+`apply_design` where a call's control of that type, or a reset's backing of it, reaches a stage
+inside another member, and `latency_before` where a backing does and no control or key of that
+type is found (@reqref{CAT-CHAIN-016}, @reqref{CAT-CHAIN-023}).
 
 A holder has its generator's design, whole or not at all (@reqref{CAT-EMIT-006},
 @reqref{CAT-OVERLAY-006}). Where the generator names a `design_type`, is made from one, returns

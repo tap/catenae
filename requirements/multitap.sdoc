@@ -196,9 +196,8 @@ KIND: Promise
 WHEN: The generic harness runs it, alone and held, and an output too short for its taps is passed at the audit level.
 THEN: >>>
 Every check passes, with its backing, in each read and format, inside a chain, ``named``,
-``parallel`` and ``steady``, the last over one tap, whose ports are one type, since ``steady``
-is in place. At the audit level an output that cannot hold its taps' frames traps with
-``check::index_out_of_range``.
+``parallel`` and ``steady``, over one tap and over several. At the audit level an output that cannot
+hold its taps' frames traps with ``check::index_out_of_range``.
 <<<
 RATIONALE: >>>
 It has a backing and no control or key, so the holders that carry a backing carry it, and those

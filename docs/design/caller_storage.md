@@ -303,7 +303,10 @@ A name on a holder does not name the backings inside it: `backing<A>` over
 `name<A>(steady<H>)` is refused as naming no stage, and a chain of two named holders of one stage
 type is told to give each a name. Controls behave the same way, so the rule is one; the
 message's advice, which names the stage and not the holder, is reworded in the first pull request
-to say that a backing names the stage, by its own name.
+to say that a backing names the stage, by its own name. Replaced for a backing on 2026-12-25 by
+`docs/design/steady.md` 4.4: a holder's name binds the backing inside it, where there is one. A
+control is still named by its stage, so the rule is no longer one for both; what a control does
+under a holder's name is an item of its own (that note's Q2).
 
 A holder written outside the library cannot yet carry a backing: it would need
 `detail::reset_member` and `detail::concat_backings`, which `scripts/check_detail.py` keeps out

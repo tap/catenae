@@ -58,11 +58,14 @@ A chain holds a ``tap`` with no name over an analyzer of type ``A``, and ``A`` i
 ``stage<A>()``, ``stage_state<A>(state)``, ``apply_design<A>()`` or ``latency_before<A>()``.
 <<<
 THEN: >>>
-Each finds what the tap's own type, ``tap<Ch, A>``, finds: the same member and the same part of
-a state. ``analyzer()`` reaches the ``A``. A named tap answers to its name and to its own type,
-and not to ``A``. Where another stage of the chain is named ``A``, or a call's control or key of
-``A`` reaches another stage, the lookups by ``A`` are refused and none is preferred
-(CAT-CHAIN-016, CAT-CHAIN-023).
+Each finds what the tap's own type, ``tap<Ch, A>``, finds: the same member and the same part of a
+state. ``analyzer()`` reaches the ``A``. A named tap answers to its name and to its own type, and
+not to ``A``. Where another member of the chain is of type ``A`` or named ``A``, the four lookups
+are refused and none is preferred. Where none is, and a call's control or key of ``A`` reaches a
+stage inside another member, ``stage``, ``stage_state`` and ``apply_design`` are refused, and
+``latency_before<A>()`` is that stage's; where a reset's backing of ``A`` binds one inside another
+member, those three are refused, and ``latency_before<A>()`` too where no control or key of ``A`` is
+found (CAT-CHAIN-016, CAT-CHAIN-023).
 <<<
 RATIONALE: >>>
 ``tap{analyzer}`` deduces a type its caller never wrote; the analyzer's type is the one the

@@ -3,7 +3,7 @@
 // A stage asked for by an analyzer's type that two taps with no name hold: those are reached by
 // position, or by a name each.
 // @relation(CAT-CHAIN-016, CAT-TAP-005, scope=line)
-// Expect: catenae: stage<T>\(\): this chain has more than one stage of type T, named T or holding a T: reach it by
+// Expect: catenae: stage<T>\(\): this chain has more than one stage of type T, named T, or holding a T or a stage
 
 #include "catenae/gain.h"
 #include "catenae/peak_meter.h"

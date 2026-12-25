@@ -12,12 +12,20 @@
 /// configuration's segmented stage is carried: `steady` publishes the configuration's controls and
 /// hands each the frames of each piece it runs. A stage with a backing is carried too: `steady`
 /// publishes the configuration's backings and `backing_sizes()`, and its trusted reset gives each.
+/// Where the configuration's two ports are one type it is in place; where they differ its output
+/// shares no memory with its input. With no name on it, it answers to its configuration's type and
+/// to a name on that as to its own type: `stage<Config>()` reaches it. Where the configuration has
+/// the whole of a design's surface the steady has it too: made from that design alone it holds the
+/// configuration so made, and its `set_design()` is the configuration's.
 ///
 /// | Contract   |                                                                                          |
 /// |------------|------------------------------------------------------------------------------------------|
 /// | Ports      | the configuration's                                                                      |
-/// | Ratio      | 1:1, in place, input group 1, around a configuration of ratio 1:1                        |
+/// | Ratio      | 1:1, input group 1, around a configuration of ratio 1:1                                  |
+/// | In place   | where the configuration's two ports are one type; else the output is a buffer apart      |
 /// | Configured | by the configuration it wraps; `inner()` reaches it                                      |
+/// | Found by   | its type, a name on it, or with no name its configuration's type or name                 |
+/// | Design     | the configuration's `design_type`, `design()` and `set_design()`, whole or not at all    |
 /// | State      | the configuration's, a FIFO and two counts; at rest the FIFO holds the priming (`reset`) |
 /// | Workspace  | the configuration's, and one burst of its output                                         |
 /// | Latency    | the configuration's plus the priming, `ceil(max_shortfall)` frames                       |
@@ -27,7 +35,7 @@
 /// | Backings   | the configuration's, `backing_sizes()` and each given at the chain's reset               |
 /// | Limits     | it evens out the frames, not the work                                                    |
 ///
-/// Its requirements, @reqref{CAT-STEADY-001} to @reqref{CAT-STEADY-006}, are in
+/// Its requirements, @reqref{CAT-STEADY-001} to @reqref{CAT-STEADY-008}, are in
 /// `requirements/steady.sdoc`, its limit @reqref{CAT-STEADY-005}; what it carries of a backing is
 /// @reqref{CAT-CHAIN-031}.
 //
@@ -50,13 +58,18 @@ namespace detail {
         return (std::size_t{r.up} + r.down - 1) / r.down;
     }
 
+    /// Nothing, and a type of its own for each configuration: a `steady` around a `steady` then has
+    /// no base twice, and is the size of what it holds.
+    template <typename Config>
+    struct steady_base {};
+
 } // namespace detail
 
 
 /// A 1:1 configuration that writes in bursts, presented frame by frame: n frames
 /// out for every n in, the configuration's worst shortfall later.
 template <typename Config>
-class steady {
+class steady : public detail::held_design<Config, detail::steady_base<Config>> {
     using inner_traits = stage_traits<Config>;
     static_assert(inner_traits::rate_ratio == (ratio{1, 1}),
                   "catenae: steady<> wraps a 1:1 configuration: it evens out frames, not rates");
@@ -78,13 +91,17 @@ class steady {
     static_assert(k_capacity <= 0xFFFFFFFFu, "catenae: steady<>'s FIFO holds fewer than 2^32 frames");
 
   public:
-    static constexpr ratio       rate_ratio{1, 1};         ///< 1:1
-    static constexpr std::size_t input_group = 1;          ///< frame by frame
-    static constexpr ratio       max_shortfall{0, 1};      ///< never behind
-    static constexpr ratio       max_lead{0, 1};           ///< never ahead
-    static constexpr std::size_t output_quantum    = 1;    ///< a frame at a time
-    static constexpr bool        is_in_place       = true; ///< each piece is read before it is written
-    static constexpr bool        has_exact_latency = inner_traits::has_exact_latency; ///< when the configuration's is
+    static constexpr ratio       rate_ratio{1, 1};    ///< 1:1
+    static constexpr std::size_t input_group = 1;     ///< frame by frame
+    static constexpr ratio       max_shortfall{0, 1}; ///< never behind
+    static constexpr ratio       max_lead{0, 1};      ///< never ahead
+    static constexpr std::size_t output_quantum = 1;  ///< a frame at a time
+
+    /// In place when the two ports are one type: each piece is read before it is written.
+    static constexpr bool is_in_place = std::is_same<input_port, output_port>::value;
+
+    /// When the configuration's is.
+    static constexpr bool has_exact_latency = inner_traits::has_exact_latency;
 
     /// The configuration's exact latency and the priming; 0 when it has none.
     static constexpr ratio exact_latency =
@@ -111,6 +128,13 @@ class steady {
     explicit constexpr steady(const Config& configuration) noexcept
     : m_inner(configuration) {}
 
+    /// Wraps the configuration a design makes, where the configuration has the whole of a design's
+    /// surface: the one its own constructor makes from that design alone. The design is given as its
+    /// own type, with no conversion.
+    template <typename D, std::enable_if_t<detail::is_design_of<D, Config>::value, int> = 0>
+    explicit constexpr steady(const D& design) noexcept(std::is_nothrow_constructible<Config, const D&>::value)
+    : m_inner(Config(design)) {}
+
     /// The configuration it wraps.
     constexpr const Config& inner() const noexcept {
         return m_inner;
@@ -119,6 +143,21 @@ class steady {
     /// The configuration it wraps, to change a parameter between calls.
     constexpr Config& inner() noexcept {
         return m_inner;
+    }
+
+    /// The configuration's design, where it has the whole of a design's surface.
+    template <typename C                                                                                    = Config,
+              std::enable_if_t<std::is_same<C, Config>::value && detail::has_design_surface<C>::value, int> = 0>
+    constexpr decltype(auto) design() const noexcept {
+        return m_inner.design();
+    }
+
+    /// A new design for the configuration, where it has that surface: the configuration's own
+    /// `set_design()`, which keeps what its design does not hold. Between calls only.
+    template <typename C                                                                                    = Config,
+              std::enable_if_t<std::is_same<C, Config>::value && detail::has_design_surface<C>::value, int> = 0>
+    constexpr void set_design(const typename C::design_type& design) noexcept {
+        m_inner.set_design(design);
     }
 
     /// The configuration's part of a state.
@@ -311,6 +350,16 @@ struct is_stage<steady<Config>> : std::true_type {};
 /// steady<> holds a view when the configuration it wraps does.
 template <typename Config>
 struct holds_view<steady<Config>> : holds_view<Config> {};
+
+
+namespace detail {
+
+    /// A chain finds a steady by its configuration's type or name too. The controls it publishes are
+    /// the configuration's own entries, which either finds already.
+    template <typename T, typename Config>
+    struct holds_a<T, steady<Config>> : is_or_named<T, Config> {};
+
+} // namespace detail
 
 
 CATENAE_END_NAMESPACE

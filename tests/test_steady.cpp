@@ -15,7 +15,15 @@
 #include "catenae/chain.h"
 #include "catenae/check.h"
 #include "catenae/gain.h"
+#include "catenae/interleave.h"
+#include "catenae/mix.h"
+#include "catenae/multitap.h"
+#include "catenae/octaves_to_frequency.h"
+#include "catenae/parallel.h"
 #include "catenae/steady.h"
+#include "catenae/unpack.h"
+#include "catenae/wire.h"
+#include "catenae_fixtures/controlled.h"
 #include "catenae_fixtures/stages.h"
 #include "catenae_test/check_trap.h"
 #include "catenae_test/harness.h"
@@ -153,6 +161,89 @@ namespace {
     TEST(steady, ReproducesLeadingAndTrailingChainsAtItsDelay) {
         EXPECT_TRUE(reproduces_at_its_delay(k_leads, 1001));
         EXPECT_TRUE(reproduces_at_its_delay(k_trails, 1001));
+    }
+
+    // Regions whose input and output are not one port type: from one channel to two, and from two to
+    // one. The output's frame is the wider in the one and the narrower in the other.
+    constexpr auto k_widens  = segmented_stage<1, 128>{} | catenae::mix<float, 1, 2>{{0.5f, -0.25f}, 0};
+    constexpr auto k_narrows = segmented_stage<2, 96>{} | catenae::mix<float, 2, 1>{{0.5f, 0.25f}, 0};
+    using widens             = std::remove_const_t<decltype(k_widens)>;
+    using narrows            = std::remove_const_t<decltype(k_narrows)>;
+
+    // Two channels in and out by either layout, and by one of each.
+    constexpr auto k_to_planar   = segmented_stage<2, 32>{} | catenae::deinterleave<float, 2>{};
+    constexpr auto k_from_planar = catenae::interleave<float, 2>{} | segmented_stage<2, 32>{};
+    constexpr auto k_planar      = k_from_planar | catenae::deinterleave<float, 2>{};
+
+    template <typename T>
+    constexpr bool k_in_place = catenae::stage_traits<T>::is_in_place;
+
+    // Fails if it is in place whatever its ports are, or never.
+    // @relation(CAT-STEADY-001, scope=function)
+    TEST(steady, IsInPlaceWhereItsPortsAreOneType) {
+        using bytes  = catenae::unpack<catenae::wire::s24le_packed, 2>;
+        using octave = catenae::octaves_to_frequency<float>;
+        static_assert(k_in_place<steady<segmented_stage<2, 128>>> && k_in_place<steady<nest_96_128>>,
+                      "one port type, interleaved: in place");
+        static_assert(k_in_place<decltype(steady(k_planar))>, "one port type, planar: in place");
+        static_assert(!k_in_place<steady<widens>> && !k_in_place<steady<narrows>>, "another channel count: not");
+        static_assert(!k_in_place<decltype(steady(k_to_planar))> && !k_in_place<decltype(steady(k_from_planar))>,
+                      "another layout: not");
+        static_assert(!k_in_place<steady<bytes>>, "bytes to samples: not");
+        static_assert(!k_in_place<steady<octave>>, "octaves to a frequency, one format and two units: not");
+        static_assert(!k_in_place<steady<catenae::multitap<float, 1, 3>>>, "three taps of one channel: not");
+        static_assert(!decltype(chain(steady(k_widens)))::is_in_place, "nor is a chain of one in place");
+        static_assert(std::is_same<steady<widens>::input_port, catenae::port<float, 1>>::value
+                          && std::is_same<steady<widens>::output_port, catenae::port<float, 2>>::value,
+                      "its ports are the configuration's");
+        SUCCEED();
+    }
+
+    // In calls of up to 1000 frames, past the chunk of 64, the output apart from the input, where a
+    // frame of the output is wider than the input's, narrower, or of another layout.
+    // @relation(CAT-STEADY-001, CAT-STEADY-002, scope=function)
+    TEST(steady, ReproducesARegionWhosePortsDiffer) {
+        EXPECT_TRUE(reproduces_at_its_delay(k_widens, 3000));
+        EXPECT_TRUE(reproduces_at_its_delay(k_narrows, 3000));
+        // Through the planar layout and back is the interleaved segmented stage in steady<>.
+        const auto in = ramp_input(2 * 1000);
+        EXPECT_EQ(run_pattern(steady(k_to_planar) | catenae::interleave<float, 2>{}, in, pattern{37, 100}),
+                  run_pattern(chain(steady(segmented_stage<2, 32>{})), in, pattern{64, 64}));
+    }
+
+    /// The generic tests that drive a stage from its reset, with its controls' signals.
+    template <typename Stage, typename... Signals>
+    void passes_the_generic_tests(const Stage& stage, const Signals&... sig) {
+        EXPECT_TRUE(catenae_test::reset_ignores_storage(stage, 700, sig...));
+        EXPECT_TRUE(catenae_test::counts_are_exact(stage, 1000, sig...));
+        EXPECT_TRUE(catenae_test::splitting_is_bit_exact(stage, 1000, sig...));
+    }
+
+    // @relation(CAT-STEADY-001, CAT-STAGE-009, CAT-STAGE-010, CAT-STAGE-012, scope=function)
+    TEST(steady, PassesTheGenericTestsWherePortsDiffer) {
+        // Alone, between stages in place, and one after the other.
+        passes_the_generic_tests(steady(k_widens));
+        passes_the_generic_tests(catenae::gain<float, 1>{0.5f, 0} | steady(k_widens)
+                                 | catenae::gain<float, 2>{0.5f, 0});
+        passes_the_generic_tests(steady(k_widens) | steady(k_narrows));
+        // The layouts: to planar and from it, each beside its other half, and planar both ways.
+        passes_the_generic_tests(steady(k_to_planar) | catenae::interleave<float, 2>{});
+        passes_the_generic_tests(catenae::deinterleave<float, 2>{} | steady(k_from_planar));
+        passes_the_generic_tests(catenae::deinterleave<float, 2>{} | steady(k_planar)
+                                 | catenae::interleave<float, 2>{});
+        // Bytes to samples, and a control of one unit to a control of another.
+        passes_the_generic_tests(steady(catenae::unpack<catenae::wire::s24le_packed, 2>{}));
+        passes_the_generic_tests(steady(catenae::octaves_to_frequency<float>{}));
+        // Over an arm of parallel<> that widens, two channels to three.
+        passes_the_generic_tests(steady(chain(catenae::parallel(steady(k_widens), catenae::gain<float, 1>{1.0f, 0}))));
+    }
+
+    // @relation(CAT-STEADY-001, CAT-STEADY-006, scope=function)
+    TEST(steady, HandsAControlOnWherePortsDiffer) {
+        const auto level = [](std::size_t i) { return 0.01f * static_cast<float>(i % 100); };
+        passes_the_generic_tests(steady(catenae_fixtures::swept<1>{} | segmented_stage<1, 48>{}
+                                        | catenae::mix<float, 1, 2>{{1.0f, 0.5f}, 0}),
+                                 catenae_test::signals(level));
     }
 
     // @relation(CAT-STAGE-009, CAT-STAGE-010, CAT-STAGE-011, CAT-STAGE-012, scope=function)

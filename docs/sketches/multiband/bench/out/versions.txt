@@ -1,0 +1,9 @@
+g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+arm-none-eabi-g++ (15:13.2.rel1-2) 13.2.1 20231009
+QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20)
+valgrind-3.22.0
+cmake version 3.28.3
+Python 3.13.18
+catenae 41e22bc1c7eab9d6bccf0a5995dbbdc9c8c7fd97
+catedyn 5325b65e346a9509359bde0c39b26859d493819f
+the sketch's sources 3b21ef3e98be7db0

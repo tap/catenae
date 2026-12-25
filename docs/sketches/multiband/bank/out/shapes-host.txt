@@ -1,0 +1,7 @@
+[ bank ] shapes: filter_bank<float, 2, 10>: -0.640884989
+[ bank ] shapes: filter_bank<float, 2, 31, 1>: -0.715835556
+[ bank ] shapes: filter_bank<float, 2, 31, 3>: 0.0930823834
+[ bank ] shapes: filter_bank<float, 1, 24>: -0.070217889
+[ bank ] shapes: band_meter<float, 1, 31, 1>: 1.00658985
+[ bank ] shapes: band_meter<float, 2, 31, 1>: 1.0131797
+[ bank ] shapes: band_meter<float, 2, 31, 3>: 1.00954226

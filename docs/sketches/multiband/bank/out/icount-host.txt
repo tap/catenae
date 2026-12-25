@@ -1,0 +1,5 @@
+bank_frames_31x3_f32: 106914968 insns in 1 steps, checksum 1e1041b6a355dbce
+bank_take_table_31x3_f32: 16450958 insns in 1 steps, checksum a69e324985a253da
+design_bank_10x1_f32: 6825670 insns in 1 steps, checksum d6b42e778f826da5
+design_bank_31x1_f32: 20870246 insns in 1 steps, checksum 45b68f9e33507185
+design_bank_31x3_f32: 59524486 insns in 1 steps, checksum 45b68f9e33507185

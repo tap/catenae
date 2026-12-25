@@ -1,0 +1,12 @@
+Instructions a frame on host: 64000 frames in buffers of 64 (crossover/out/icount-host.json).
+
+bands order channels type      static   at rest   ramping rest/static ramp/static  at rest it is the static form's checksum
+    4 LR2   stereo   float      215.6     217.0     287.6      1.0062      1.3336  yes
+    4 LR4   stereo   double     529.4     530.0     547.0      1.0012      1.0333  yes
+    4 LR4   mono     float      264.8     267.7     398.1      1.0106      1.5032  yes
+    2 LR4   stereo   float      151.1     152.4     220.3      1.0086      1.4581  yes
+    3 LR4   stereo   float      348.1     349.6     358.3      1.0042      1.0291  yes
+    4 LR4   stereo   float      525.3     525.9     547.8      1.0011      1.0427  yes
+    8 LR4   stereo   float     1485.1    1486.1    1562.3      1.0007      1.0520  yes
+   10 LR4   stereo   float     2124.4    2125.6    2097.8      1.0006      0.9875  yes
+    4 LR8   stereo   float     1161.3    1161.9    1222.1      1.0005      1.0524  yes

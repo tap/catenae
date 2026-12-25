@@ -1,0 +1,108 @@
+Question 1: the family of orders 1 to 16 (numpy 2.5.5, double)
+
+A. The family. A split is the low side's sections twice less the first, which one section gives both
+   sides of. Counts are second-order sections + one-poles. 'sign' multiplies the high side.
+   'sum' is the worst |low + sign * high| from 0 dB over 20,000 frequencies, 1 Hz to Nyquist, at a 1 kHz
+   crossover; 'scipy' the largest distance of either side from scipy.signal.butter's, same grid.
+
+order           kind  sign                              a side's sections: Q, or 1p  a side  a split  sum, dB    scipy
+-----  -------------  ----  -------------------------------------------------------  ------  -------  -------  -------
+1        Butterworth    +1                                                       1p   0 + 1    0 + 1  1.9e-15  2.0e-15
+2      LR (B1 twice)    -1                                                   0.5000   1 + 0    1 + 0  3.9e-15  3.8e-15
+3        Butterworth    +1                                                1p 1.0000   1 + 1    2 + 1  7.7e-15  1.3e-14
+4      LR (B2 twice)    +1                                            0.7071 0.7071   2 + 0    3 + 0  5.8e-15  2.4e-14
+5        Butterworth    +1                                         1p 0.6180 1.6180   2 + 1    4 + 1  6.8e-15  2.4e-14
+6      LR (B3 twice)    -1                                     0.5000 1.0000 1.0000   3 + 0    5 + 0  7.7e-15  2.2e-14
+7        Butterworth    +1                                  1p 0.5550 0.8019 2.2470   3 + 1    6 + 1  1.1e-14  3.6e-14
+8      LR (B4 twice)    +1                              0.5412 1.3066 0.5412 1.3066   4 + 0    7 + 0  9.6e-15  3.9e-14
+9        Butterworth    +1                           1p 0.5321 0.6527 1.0000 2.8794   4 + 1    8 + 1  9.6e-15  5.1e-14
+10     LR (B5 twice)    -1                       0.5000 0.6180 1.6180 0.6180 1.6180   5 + 0    9 + 0  1.2e-14  4.3e-14
+11       Butterworth    +1                    1p 0.5211 0.5944 0.7635 1.2036 3.5133   5 + 1   10 + 1  1.2e-14  6.1e-14
+12     LR (B6 twice)    +1                0.5176 0.7071 1.9319 0.5176 0.7071 1.9319   6 + 0   11 + 0  1.4e-14  5.3e-14
+13       Butterworth    +1             1p 0.5150 0.5647 0.6680 0.8802 1.4100 4.1481   6 + 1   12 + 1  1.4e-14  7.7e-14
+14     LR (B7 twice)    -1         0.5000 0.5550 0.8019 2.2470 0.5550 0.8019 2.2470   7 + 0   13 + 0  1.5e-14  6.2e-14
+15       Butterworth    +1      1p 0.5112 0.5473 0.6180 0.7472 1.0000 1.6180 4.7834   7 + 1   14 + 1  1.2e-14  1.1e-13
+16     LR (B8 twice)    +1  0.5098 0.6013 0.9000 2.5629 0.5098 0.6013 0.9000 2.5629   8 + 0   15 + 0  1.7e-14  7.0e-14
+
+B. The sum, which is the all-pass that compensates a branch for the crossover, and its group delay.
+   'other sign' is the all-pass an odd order sums to with its high side inverted: both signs are
+   all-pass at an odd order, and only one at an even order (the other sign's null is in section D).
+   Group delay is the peak over frequency, in ms at 48 kHz, for a 100 Hz and a 1 kHz crossover,
+   and the delay at DC; 'frames' the 100 Hz peak in frames.
+
+order  all-pass sections: Q, or 1p  count               other sign  100 Hz peak   at DC  1 kHz peak  at DC  frames  other sign's 100 Hz peak
+-----  ---------------------------  -----  -----------------------  -----------  ------  ----------  -----  ------  ------------------------
+1                             none  0 + 0                       1p        0.000   0.000       0.000  0.000     0.0                     3.183
+2                               1p  0 + 1                        -        3.183   3.183       0.318  0.318   152.8                         -
+3                           1.0000  1 + 0                       1p        6.859   3.184       0.687  0.318   329.2                     3.183
+4                           0.7071  1 + 0                        -        5.434   4.502       0.544  0.450   260.8                         -
+5                           0.6180  1 + 0                1p 1.6180        5.314   5.150       0.531  0.514   255.1                    12.246
+6                        1p 1.0000  1 + 1                        -        8.731   6.366       0.874  0.636   419.1                         -
+7                    0.5550 2.2470  2 + 0                1p 0.8019       18.124   7.153       1.817  0.714   869.9                     7.939
+8                    0.5412 1.3066  2 + 0                        -       12.444   8.318       1.247  0.831   597.3                         -
+9                    0.5321 1.0000  2 + 0         1p 0.6527 2.8794       10.901   9.166       1.091  0.915   523.2                    24.321
+10                1p 0.6180 1.6180  2 + 1                        -       16.443  10.301       1.648  1.029   789.3                         -
+11            0.5211 0.7635 3.5133  3 + 0         1p 0.5944 1.2036       30.759  11.184       3.084  1.117  1476.4                    14.111
+12            0.5176 0.7071 1.9319  3 + 0                        -       20.662  12.299       2.071  1.228   991.8                         -
+13            0.5150 0.6680 1.4100  3 + 0  1p 0.5647 0.8802 4.1481       17.521  13.204       1.755  1.319   841.0                    37.390
+14         1p 0.5550 0.8019 2.2470  3 + 1                        -       25.062  14.305       2.512  1.428  1203.0                         -
+15     0.5112 0.6180 1.0000 4.7834  4 + 0  1p 0.5473 0.7472 1.6180       44.182  15.226       4.430  1.520  2120.7                    21.096
+16     0.5098 0.6013 0.9000 2.5629  4 + 0                        -       29.614  16.316       2.969  1.629  1421.5                         -
+
+   The closed form against scipy.signal.group_delay of the same all-pass's sections as digital filters,
+   LR4 and LR8 at 100 Hz, the largest difference in frames over 200 frequencies from 20 Hz to 2 kHz:
+     LR4: 5.41e-06
+     LR8: 9.78e-06
+
+   The peak at other rates, LR4 and LR8, ms (the crossover in Hz the same):
+rate   LR4 100 Hz  LR4 1 kHz  LR8 100 Hz  LR8 1 kHz
+-----  ----------  ---------  ----------  ---------
+44100      5.4339     0.5436     12.4443     1.2473
+48000      5.4339     0.5436     12.4443     1.2468
+96000      5.4339     0.5434     12.4441     1.2450
+
+C. Which orders need a one-pole, and what stands in for one.
+   a one-pole in the split:                       [1, 3, 5, 7, 9, 11, 13, 15]
+   a one-pole in the compensating all-pass only:  [2, 6, 10, 14]
+   second-order sections alone:                   [4, 8, 12, 16]
+   (Orders 2, 6, 10 and 14 split with second-order sections alone: the half order's real pole comes
+    twice, and (s + 1)^2 is one section of Q 1/2. Their all-pass keeps one real pole.)
+   One section of Q 1/2 as a one-pole, the largest distance over the grid:
+     low + band  against 1 / (1 + s):        3.3e-16
+     band + high against s / (1 + s):        3.7e-16
+     low - high  against (1 - s) / (1 + s):  4.6e-16
+   The same as recurrences in float32, a tone a lane, 60 tones from 20 Hz to 20 kHz, corner 1 kHz:
+     float64: low - high of the section within 2.0e-15 of the first-order all-pass; the one-pole's own within 2.0e-15
+     float32: low - high of the section within 3.6e-07 of the first-order all-pass; the one-pole's own within 9.0e-08
+
+D. Unequal band gains: the low side at 0 dB, the high side at +12 dB (and the other way round).
+   'outside' is how far the sum's magnitude leaves the range of the two gains, dB, worst over the grid;
+   'at fc' its magnitude at the crossover, dB; 'phase' the largest turn of the sum's phase from the
+   equal-gains sum's, degrees. A first-order shelf of 12 dB turns asin((r - 1) / (r + 1)) =
+   36.761 degrees. 'wrong sign' is low - sign * high: all-pass too, or a null (its size at fc).
+
+order  high +12: outside  at fc   phase  low +12: outside  at fc   phase            wrong sign
+-----  -----------------  -----  ------  ----------------  -----  ------  --------------------
+1                0.0e+00  9.255  36.761           0.0e+00  9.255  36.761              all-pass
+2                0.0e+00  7.926   0.000           0.0e+00  7.926   0.000  a null at fc (0e+00)
+3                3.6e-15  9.255  36.761           3.6e-15  9.255  36.761              all-pass
+4                0.0e+00  7.926   0.000          -0.0e+00  7.926   0.000  a null at fc (0e+00)
+5                4.8e-15  9.255  36.761           4.8e-15  9.255  36.761              all-pass
+6                5.8e-15  7.926   0.000           4.8e-15  7.926   0.000  a null at fc (0e+00)
+7                7.1e-15  9.255  36.761           8.7e-15  9.255  36.761              all-pass
+8                7.1e-15  7.926   0.000           7.1e-15  7.926   0.000  a null at fc (0e+00)
+9                7.1e-15  9.255  36.761           9.6e-15  9.255  36.761              all-pass
+10               1.1e-14  7.926   0.000           7.7e-15  7.926   0.000  a null at fc (0e+00)
+11               1.1e-14  9.255  36.761           1.1e-14  9.255  36.761              all-pass
+12               9.6e-15  7.926   0.000           1.4e-14  7.926   0.000  a null at fc (0e+00)
+13               1.1e-14  9.255  36.761           1.2e-14  9.255  36.761              all-pass
+14               1.1e-14  7.926   0.000           1.2e-14  7.926   0.000  a null at fc (0e+00)
+15               1.2e-14  9.255  36.761           1.2e-14  9.255  36.761              all-pass
+16               1.4e-14  7.926   0.000           1.5e-14  7.926   0.000  a null at fc (0e+00)
+
+   At an even order the two sides are in phase everywhere, so the sum is gl |low| + gh |high| and its
+   phase is the all-pass's whatever the gains. At an odd order they are a quarter turn apart, so the
+   sum's power is gl^2 |low|^2 + gh^2 |high|^2. The largest departure from each rule, over the grid:
+     even orders, |sum| - (|low| + r |high|):            1.8e-15
+     odd orders, |sum|^2 - (|low|^2 + r^2 |high|^2):     1.4e-14
+

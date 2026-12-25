@@ -1,0 +1,55 @@
+A side's two real poles as one section of Q 1/2 (paired) and as two first-order sections (unpaired).
+
+== paired (SKETCH_CROSSOVER_PAIRED_POLES=1)
+[ crossover ] flat, 2 to 10 bands and 36 tones, float, LR2: worst |sum| from 0 dB, by layout: octave 6.66e-05, third 5.72e-06, low third 0.000101, wide 8.17e-05; the four 0.000101 dB
+[ crossover ] bands, float, LR2 at 2 and 5 bands: the bands and their sum within 9.62e-06 of the closed form at 5 tones; the closed form's sum within 2.22e-16 of magnitude 1
+[ crossover ] bands, float, orders 5, 6 and 7 at 3 bands: the bands and their sum within 1.43e-05 of the closed form at 5 tones; the closed form's sum within 6.66e-16 of magnitude 1
+[ crossover ] bands, float, orders 9 to 12 at 3 bands: the bands and their sum within 0.000103 of the closed form at 5 tones; the closed form's sum within 7.77e-16 of magnitude 1
+[ crossover ] bands, float, orders 13 to 16 at 3 bands: the bands and their sum within 4.87e-05 of the closed form at 5 tones; the closed form's sum within 7.77e-16 of magnitude 1
+[ crossover ] phase between neighbours at their crossover, float: at 4 bands LR2, LR4 and LR8 within 0.00103, 0.00231 and 0.000395 degrees of 0 from 40 Hz to 12 kHz and 6.99e-05, 0.000106 and 0.000189 a third of an octave apart; a
+[ crossover ] flat, 2 to 10 bands and 36 tones, double, LR2: worst |sum| from 0 dB, by layout: octave 1.14e-12, third 7.27e-13, low third 1.36e-12, wide 9.16e-13; the four 1.36e-12 dB
+[ crossover ] bands, double, LR2 at 2 and 5 bands: the bands and their sum within 5.71e-14 of the closed form at 5 tones; the closed form's sum within 4.44e-16 of magnitude 1
+[ crossover ] bands, double, orders 5, 6 and 7 at 3 bands: the bands and their sum within 1.08e-13 of the closed form at 5 tones; the closed form's sum within 6.66e-16 of magnitude 1
+[ crossover ] bands, double, orders 9 to 12 at 3 bands: the bands and their sum within 1.07e-13 of the closed form at 5 tones; the closed form's sum within 5.55e-16 of magnitude 1
+[ crossover ] bands, double, orders 13 to 16 at 3 bands: the bands and their sum within 1.51e-13 of the closed form at 5 tones; the closed form's sum within 1.11e-15 of magnitude 1
+[ crossover ] phase between neighbours at their crossover, double: at 4 bands LR2, LR4 and LR8 within 2.15e-12, 1.74e-13 and 1.59e-12 degrees of 0 from 40 Hz to 12 kHz and 2.95e-13, 2.03e-13 and 2.84e-13 a third of an octave apart
+[  PASSED  ] 6 tests.
+                       sections  words  configuration   steps: state  ramps: state
+  type    bands order  a channel a split  steps  ramps   1 ch   2 ch    1 ch   2 ch  workspace
+  float    4   LR2          5       4      80     88     32     64      72    104         0
+  float   10   LR2         25       4     176    184    136    272     248    384         0
+  double   4   LR2          5       4     128    136     64    128     144    208         0
+  double  10   LR2         25       4     320    328    272    544     496    768         0
+  g++ (Ubuntu, LR2, stereo, 4 bands, float, the static form: 215.6 instructions a frame (13799358)
+  g++ (Ubuntu, LR2, stereo, 4 bands, float, the moving form at rest: 217.0 instructions a frame (13885361)
+  g++ (Ubuntu, LR2, stereo, 4 bands, float, the moving form ramping: 287.6 instructions a frame (18403363)
+  Ubuntu clang, LR2, stereo, 4 bands, float, the static form: 319.4 instructions a frame (20439064)
+  Ubuntu clang, LR2, stereo, 4 bands, float, the moving form at rest: 320.3 instructions a frame (20496065)
+  Ubuntu clang, LR2, stereo, 4 bands, float, the moving form ramping: 382.4 instructions a frame (24474065)
+
+== unpaired (SKETCH_CROSSOVER_PAIRED_POLES=0)
+[ crossover ] flat, 2 to 10 bands and 36 tones, float, LR2: worst |sum| from 0 dB, by layout: octave 4.56e-06, third 6.75e-07, low third 1.16e-05, wide 4.04e-06; the four 1.16e-05 dB
+[ crossover ] bands, float, LR2 at 2 and 5 bands: the bands and their sum within 1.98e-07 of the closed form at 5 tones; the closed form's sum within 2.22e-16 of magnitude 1
+[ crossover ] bands, float, orders 5, 6 and 7 at 3 bands: the bands and their sum within 2.12e-05 of the closed form at 5 tones; the closed form's sum within 6.66e-16 of magnitude 1
+[ crossover ] bands, float, orders 9 to 12 at 3 bands: the bands and their sum within 0.000103 of the closed form at 5 tones; the closed form's sum within 7.77e-16 of magnitude 1
+[ crossover ] bands, float, orders 13 to 16 at 3 bands: the bands and their sum within 4.87e-05 of the closed form at 5 tones; the closed form's sum within 7.77e-16 of magnitude 1
+[ crossover ] phase between neighbours at their crossover, float: at 4 bands LR2, LR4 and LR8 within 3.67e-05, 0.00231 and 0.000395 degrees of 0 from 40 Hz to 12 kHz and 1.18e-06, 0.000106 and 0.000189 a third of an octave apart; 
+[ crossover ] flat, 2 to 10 bands and 36 tones, double, LR2: worst |sum| from 0 dB, by layout: octave 1.14e-12, third 7.27e-13, low third 1.36e-12, wide 9.16e-13; the four 1.36e-12 dB
+[ crossover ] bands, double, LR2 at 2 and 5 bands: the bands and their sum within 5.71e-14 of the closed form at 5 tones; the closed form's sum within 4.44e-16 of magnitude 1
+[ crossover ] bands, double, orders 5, 6 and 7 at 3 bands: the bands and their sum within 1.08e-13 of the closed form at 5 tones; the closed form's sum within 6.66e-16 of magnitude 1
+[ crossover ] bands, double, orders 9 to 12 at 3 bands: the bands and their sum within 1.07e-13 of the closed form at 5 tones; the closed form's sum within 5.55e-16 of magnitude 1
+[ crossover ] bands, double, orders 13 to 16 at 3 bands: the bands and their sum within 1.51e-13 of the closed form at 5 tones; the closed form's sum within 1.11e-15 of magnitude 1
+[ crossover ] phase between neighbours at their crossover, double: at 4 bands LR2, LR4 and LR8 within 1.98e-14, 1.74e-13 and 1.59e-12 degrees of 0 from 40 Hz to 12 kHz and 2.63e-13, 2.03e-13 and 2.84e-13 a third of an octave apart
+[  PASSED  ] 6 tests.
+                       sections  words  configuration   steps: state  ramps: state
+  type    bands order  a channel a split  steps  ramps   1 ch   2 ch    1 ch   2 ch  workspace
+  float    4   LR2         11       2      56     64     44     88      84    128         0
+  float   10   LR2         43       2     104    112    172    344     284    456         0
+  double   4   LR2         11       2      80     88     88    176     168    256         0
+  double  10   LR2         43       2     176    184    344    688     568    912         0
+  g++ (Ubuntu, LR2, stereo, 4 bands, float, the static form: 263.6 instructions a frame (16868358)
+  g++ (Ubuntu, LR2, stereo, 4 bands, float, the moving form at rest: 265.5 instructions a frame (16990359)
+  g++ (Ubuntu, LR2, stereo, 4 bands, float, the moving form ramping: 294.5 instructions a frame (18846362)
+  Ubuntu clang, LR2, stereo, 4 bands, float, the static form: 321.3 instructions a frame (20563064)
+  Ubuntu clang, LR2, stereo, 4 bands, float, the moving form at rest: 322.2 instructions a frame (20620065)
+  Ubuntu clang, LR2, stereo, 4 bands, float, the moving form ramping: 351.8 instructions a frame (22515065)

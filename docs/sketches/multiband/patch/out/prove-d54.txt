@@ -1,0 +1,80 @@
+d54.patch over 41e22bc: 16 files
+  g++, the library as it is and with the patch; refused is by "catenae: a stage's configuration is at most 512 bytes; a larger table is held by view (D54)"
+    refused   as it is: a multiband past 512 bytes in one arm of a parallel beside a dry arm
+    compiles  patched:  a multiband past 512 bytes in one arm of a parallel beside a dry arm
+    compiles  as it is: a feedback delay around an each_band past 512 bytes
+    compiles  patched:  a feedback delay around an each_band past 512 bytes
+    refused   as it is: a feedback delay around a parallel past 512 bytes
+    compiles  patched:  a feedback delay around a parallel past 512 bytes
+    refused   as it is: a feedback delay around a steady of a chain in a parallel
+    compiles  patched:  a feedback delay around a steady of a chain in a parallel
+    refused   as it is: a feedback delay around an each_band of a stage of 516 bytes
+    refused   patched:  a feedback delay around an each_band of a stage of 516 bytes
+    compiles  as it is: a single stage of 512 bytes
+    compiles  patched:  a single stage of 512 bytes
+    refused   as it is: a single stage of 516 bytes
+    refused   patched:  a single stage of 516 bytes
+    refused   as it is: a stage of 516 bytes in a band
+    refused   patched:  a stage of 516 bytes in a band
+  g++, catedyn's compressor, its detector's filter past 512 bytes, as it is and with catedyn.patch
+    compiles  as it is: the filter an each_band
+    compiles  patched:  the filter an each_band
+    refused   d54.patch and not catedyn.patch: the same
+    refused   as it is: the filter a parallel
+    compiles  patched:  the filter a parallel
+    refused   as it is: the filter an each_band of a stage of 516 bytes
+    refused   patched:  the filter an each_band of a stage of 516 bytes
+  clang++-18, the library as it is and with the patch; refused is by "catenae: a stage's configuration is at most 512 bytes; a larger table is held by view (D54)"
+    refused   as it is: a multiband past 512 bytes in one arm of a parallel beside a dry arm
+    compiles  patched:  a multiband past 512 bytes in one arm of a parallel beside a dry arm
+    compiles  as it is: a feedback delay around an each_band past 512 bytes
+    compiles  patched:  a feedback delay around an each_band past 512 bytes
+    refused   as it is: a feedback delay around a parallel past 512 bytes
+    compiles  patched:  a feedback delay around a parallel past 512 bytes
+    refused   as it is: a feedback delay around a steady of a chain in a parallel
+    compiles  patched:  a feedback delay around a steady of a chain in a parallel
+    refused   as it is: a feedback delay around an each_band of a stage of 516 bytes
+    refused   patched:  a feedback delay around an each_band of a stage of 516 bytes
+    compiles  as it is: a single stage of 512 bytes
+    compiles  patched:  a single stage of 512 bytes
+    refused   as it is: a single stage of 516 bytes
+    refused   patched:  a single stage of 516 bytes
+    refused   as it is: a stage of 516 bytes in a band
+    refused   patched:  a stage of 516 bytes in a band
+  clang++-18, catedyn's compressor, its detector's filter past 512 bytes, as it is and with catedyn.patch
+    compiles  as it is: the filter an each_band
+    compiles  patched:  the filter an each_band
+    refused   d54.patch and not catedyn.patch: the same
+    refused   as it is: the filter a parallel
+    compiles  patched:  the filter a parallel
+    refused   as it is: the filter an each_band of a stage of 516 bytes
+    refused   patched:  the filter an each_band of a stage of 516 bytes
+  the copy's source checks
+    check_layout: layout: 945 file(s), each as STYLE.md section 2 lays it out.
+    check_budgets: Every document is within its budget.
+    check_requirements: requirements trace: 853 requirement(s) in requirements/, 1549 test(s), each traced.
+    check_umbrella: The umbrella includes each of the 109 public header(s), once.
+    check_guards: D40: 257 header(s), each with its include guard.
+  catenae's battery with the patch, g++, boundary: 100% tests passed, 0 tests failed out of 2274
+    among them parallel.IsNotHeldToAStagesSize
+    among them stage_traits.ConfigurationIsSmallAndOptsIn
+    among them steady.FollowsWhatItWrapsInSize
+    among them feedback_delay.FollowsItsLoopInSize
+    among them compile_fail.feeding_push_too_large
+    among them compile_fail.parallel_arm_too_large
+    among them compile_fail.stage_configuration_too_large
+  catenae's battery with the patch, g++, audit: 100% tests passed, 0 tests failed out of 2274
+    among them parallel.IsNotHeldToAStagesSize
+    among them stage_traits.ConfigurationIsSmallAndOptsIn
+    among them steady.FollowsWhatItWrapsInSize
+    among them feedback_delay.FollowsItsLoopInSize
+    among them compile_fail.feeding_push_too_large
+    among them compile_fail.parallel_arm_too_large
+    among them compile_fail.stage_configuration_too_large
+  the holder's tests over the copy, g++, boundary: 100% tests passed, 0 tests failed out of 49
+    [ holder ] five bands of svf | svf | gain: each_band 760 bytes, one band 152, the multiband 848
+    [ holder ] a multiband of 848 bytes beside a dry gain: a parallel of 856
+  the holder's tests over the copy, g++, audit: 100% tests passed, 0 tests failed out of 49
+    [ holder ] five bands of svf | svf | gain: each_band 760 bytes, one band 152, the multiband 848
+    [ holder ] a multiband of 848 bytes beside a dry gain: a parallel of 856
+the end

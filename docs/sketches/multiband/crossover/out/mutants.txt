@@ -1,0 +1,58 @@
+The crossover's mutants (g++, the boundary level, the host). As it is the part passes its tests.
+
+killed    latency_misses_a_split: the latency leaves the lowest crossover's all-pass out
+          2 tests fail: CrossoverNumbers.TheLatencyIsTheSumsDelay, CrossoverResponse.TheLatencyIsTheSumsDelayAtEveryOrder
+killed    deviation_without_nyquist: the latency's deviation is not taken at Nyquist
+          2 tests fail: CrossoverNumbers.TheLatencyIsTheSumsDelay, CrossoverResponse.TheLatencyIsTheSumsDelayAtEveryOrder
+killed    tail_halved: the tails are half what the bound gives
+          2 tests fail: CrossoverResponse.AfterItsTailEveryBandIsWithinTheResidue, CrossoverResponse.ThePracticalTailCoversTheDecay
+killed    tail_of_the_last_band: the exact tail is the highest band's, not the longest
+          3 tests fail: CrossoverResponse.AfterItsTailEveryBandIsWithinTheResidue, CrossoverResponse.ThePracticalTailCoversTheDecay, CrossoverStage.ADefaultSpecIsMadeAtEveryShape
+killed    practical_of_the_last_band: the practical tail is the highest band's, not the longest
+          1 tests fail: CrossoverResponse.ThePracticalTailCoversTheDecay
+killed    residue_too_small: the residue is a thousandth of the bound
+          1 tests fail: CrossoverResponse.AfterItsTailEveryBandIsWithinTheResidue
+SURVIVED  growth_scale_lost: the tail's bound forgets what it took its scale down by
+SURVIVED  residue_of_the_last_section: the residue is what the last section of a band's path holds, not every section's
+killed    pair_without_skew: a transition's powers are taken as its poles', with nothing for what its states share
+          1 tests fail: CrossoverResponse.ThePracticalTailCoversTheDecay
+killed    floor: the ramp's floor is gone: a word may fall below the lower end of its ramp
+          1 tests fail: CrossoverFloor.ALongRampsFirstWordsAreHeldAtItsLowerEnd
+killed    sign: the high side is not inverted at the orders that invert it (2, 6, 10, 14)
+          3 tests fail: CrossoverResponse.EachBandIsTheClosedForm, CrossoverResponse.TheBandsArePhasedAsTheirOrderIs, CrossoverResponse.TheSumIsFlatAsTheModelMeasuresIt
+killed    allpass_dropped: the low side misses the first of its compensating all-passes
+          4 tests fail: CrossoverNumbers.TheLatencyIsTheSumsDelay, CrossoverResponse.EachBandIsTheClosedForm, CrossoverResponse.TheBandsArePhasedAsTheirOrderIs, CrossoverResponse.TheSumIsFlatAsTheModelMeasuresIt
+killed    allpass_swapped: the high side is the low side through the high side's all-passes
+          7 tests fail: CrossoverNumbers.ALowCornerInFloatHoldsAConstantLess, CrossoverNumbers.ANewDesignIsAStepInTheStaticFormAndSmallerOverARamp, CrossoverNumbers.TheLatencyIsTheSumsDelay, CrossoverResponse.AtOrderOneTheSumIsTheInput, CrossoverResponse.EachBandIsTheClosedForm, CrossoverResponse.TheBandsArePhasedAsTheirOrderIs, CrossoverResponse.TheSumIsFlatAsTheModelMeasuresIt
+killed    ramp_a_frame_late: every frame of a ramp but its last runs the frame before's words
+          5 tests fail: CrossoverFloor.ALongRampsFirstWordsAreHeldAtItsLowerEnd, CrossoverRamp.ARampStartsWhicheverCrossoverMoved, CrossoverRamp.AThirdDesignMidRampStartsFromTheLastFramesWords, CrossoverRamp.EveryRampFrameIsAStaticCrossoverOfItsWords, CrossoverRamp.OnlyAFrameStartsARamp
+SURVIVED  last_frame_derived: the ramp's last frame runs in the ramp's loop, its words derived from the goal's g
+killed    ramp_from_not_finite: a ramp starts from a word that is not finite
+          1 tests fail: CrossoverRamp.AStateThatIsNotFiniteJumps
+killed    ramp_a_frame_long: a ramp runs a frame longer than its design says, and a length of 0 is a frame
+          5 tests fail: CrossoverFloor.ALongRampsFirstWordsAreHeldAtItsLowerEnd, CrossoverRamp.ARampStartsWhicheverCrossoverMoved, CrossoverRamp.AThirdDesignMidRampStartsFromTheLastFramesWords, CrossoverRamp.EveryRampFrameIsAStaticCrossoverOfItsWords, CrossoverRamp.OnlyAFrameStartsARamp
+killed    step_divisor: a ramp's step is the distance over one frame more
+          5 tests fail: CrossoverFloor.ALongRampsFirstWordsAreHeldAtItsLowerEnd, CrossoverRamp.ARampStartsWhicheverCrossoverMoved, CrossoverRamp.AThirdDesignMidRampStartsFromTheLastFramesWords, CrossoverRamp.EveryRampFrameIsAStaticCrossoverOfItsWords, CrossoverRamp.OnlyAFrameStartsARamp
+killed    start_from_goal: a design set while a ramp runs is ramped to from the old goal, not from the last frame's words
+          1 tests fail: CrossoverRamp.AThirdDesignMidRampStartsFromTheLastFramesWords
+killed    one_k: every second-order section has the first pair's k
+          5 tests fail: CrossoverNumbers.TheLatencyIsTheSumsDelay, CrossoverResponse.EachBandIsTheClosedForm, CrossoverResponse.TheBandsArePhasedAsTheirOrderIs, CrossoverResponse.TheSumIsFlatAsTheModelMeasuresIt, CrossoverStage.TheWordsAreTheSeams
+killed    equal_neighbours: two crossovers whose g is one word are accepted
+          1 tests fail: CrossoverStage.TheDesignerRefuses
+killed    ramp_channel: a ramp's frames run every channel through the first channel's memory
+          4 tests fail: CrossoverRamp.ARampStartsWhicheverCrossoverMoved, CrossoverRamp.AThirdDesignMidRampStartsFromTheLastFramesWords, CrossoverRamp.EveryRampFrameIsAStaticCrossoverOfItsWords, CrossoverRamp.OnlyAFrameStartsARamp
+killed    reset_keeps_memory: the moving form's reset leaves its memory as it was
+          9 tests fail: CrossoverGenericOrder1.From2To10Bands, CrossoverGenericOrder2.From2To10Bands, CrossoverGenericOrder3.From2To10Bands, CrossoverGenericOrder4.From2To10Bands, CrossoverGenericOrder8.From2To10Bands, CrossoverStage.AValueThatIsNotFiniteStaysUntilAReset, CrossoverStage.GenericHarnessAtEveryOrder, CrossoverStage.TheBandSumAndTheChainWithIt, CrossoverStageLimits.GenericHarnessAtTheMostBands
+killed    first_section_nodes: the low side's later sections are fed the first section's high node
+          7 tests fail: CrossoverNumbers.ALowCornerInFloatHoldsAConstantLess, CrossoverNumbers.ANewDesignIsAStepInTheStaticFormAndSmallerOverARamp, CrossoverNumbers.TheLatencyIsTheSumsDelay, CrossoverResponse.AtOrderOneTheSumIsTheInput, CrossoverResponse.EachBandIsTheClosedForm, CrossoverResponse.TheBandsArePhasedAsTheirOrderIs, CrossoverResponse.TheSumIsFlatAsTheModelMeasuresIt
+killed    ramp_above_most: a ramp one frame above the most is made
+          1 tests fail: CrossoverStage.TheDesignerRefuses
+killed    sum_misses_a_band: the band sum leaves band 1 out
+          1 tests fail: CrossoverStage.TheBandSumIsEveryBandAdded
+killed    first_split_alone: a design whose first crossover has not moved starts no ramp, whatever the others did
+          1 tests fail: CrossoverRamp.ARampStartsWhicheverCrossoverMoved
+killed    tree_middle: the tree splits at the upper middle crossover, not the lower
+          1 tests fail: CrossoverResponse.EachBandIsTheClosedForm
+
+With the last mutant taken out again the part passes its tests.
+3 of the 28 run survived: growth_scale_lost, residue_of_the_last_section, last_frame_derived

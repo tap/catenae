@@ -1,0 +1,52 @@
+{
+  "host": {
+    "multitap_glide_hermite_f32": {
+      "checksum": "fa609f9a68410774",
+      "insns": 67405854
+    },
+    "multitap_glide_linear_f32": {
+      "checksum": "508d7186ac056a4a",
+      "insns": 49819395
+    },
+    "multitap_glide_truncated_f32": {
+      "checksum": "4e2e34e0794ae2fe",
+      "insns": 42754091
+    },
+    "multitap_hermite_f32": {
+      "checksum": "678a879f3c3b304f",
+      "insns": 17310326
+    },
+    "multitap_linear_f32": {
+      "checksum": "b411a3274fcc8b8d",
+      "insns": 12610163
+    },
+    "multitap_retime_f32": {
+      "checksum": "c557698b39065741",
+      "insns": 68191363
+    },
+    "multitap_truncated_f32": {
+      "checksum": "0589c3659c534369",
+      "insns": 6773570
+    },
+    "ramped_biquad_rest": {
+      "checksum": "9c50ad246f351745",
+      "insns": 5922166
+    },
+    "recursive": {
+      "checksum": "9c50ad246f351745",
+      "insns": 5887167
+    },
+    "svf_1": {
+      "checksum": "7e6cae045f254d95",
+      "insns": 5338175
+    },
+    "svf_2": {
+      "checksum": "b6b01a262e4bb5fa",
+      "insns": 7945174
+    },
+    "svf_4": {
+      "checksum": "f0c7f6c094fd3aa7",
+      "insns": 13554183
+    }
+  }
+}

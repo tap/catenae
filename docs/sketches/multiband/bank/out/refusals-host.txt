@@ -1,0 +1,12 @@
+bank_constant_small_table_rejected: call to non-'constexpr' function 'void catenae::boundary::detail::check_failed_then_trap(catenae::boundary::check)'
+bank_constant_table_rejected: call to non-'constexpr' function 'void catenae::boundary::detail::check_failed_then_trap(catenae::boundary::check)'
+bank_five_sections: sketch: a band of a filter bank has 1 to 4 sections
+bank_fixed_point: sketch: a filter bank is float's or double's
+bank_joint_channels: catenae: one stage's output and the next stage's input have different channel counts
+bank_mailbox_of_a_view: catenae: a mailbox carries a value that owns what it refers to, not one that holds a view; a table design is replaced through an acknowledgement (PLAN.md 6.3)
+bank_meter_hop_zero: sketch: a meter's hop is 1 to 2^31 frames
+bank_meter_under_a_tap_of_other_channels: catenae: a tap's channel count is its analyzer's port's
+bank_no_bands: sketch: a filter bank has a band or more
+bank_ramps: sketch: a filter bank that ramps to a new design is not yet written: filter_bank<S, Ch, Bands, Sections> is the static form, whose set_design() steps
+bank_value_from_spec_and_table: sketch: a filter bank's design this small is held by value: from_spec(spec)
+bank_view_from_spec: sketch: a filter bank's design this large is a view of a table its caller keeps: from_spec(spec, table), or from_table() over a filter_bank_table's sections

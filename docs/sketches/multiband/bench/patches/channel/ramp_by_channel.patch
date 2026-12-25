@@ -1,0 +1,51 @@
+--- a/include/sketch/crossover.h
++++ b/include/sketch/crossover.h
+@@ -906,18 +906,30 @@
+             if (!detail::same_words(st.goal, m_design.filter.g())) {
+                 start(st);
+             }
+-            const S* const from  = in.data();
+-            S* const       to    = out.data();
+-            std::size_t    frame = 0;
+-            for (; frame < frames && st.remaining > 1; ++frame) {
+-                --st.remaining;
+-                typename kernel::words_type w{};
+-                for (std::size_t s = 0; s < Bands - 1; ++s) {
+-                    w[s] = kernel::derive(word_at(st, s));
++            const S* const    from  = in.data();
++            S* const          to    = out.data();
++            std::size_t       frame = 0;
++            // A few frames' words at a time and then a channel at a time through them, the memory in a local
++            // as the resting loop holds it: the words are derived once a frame, and no loop over the
++            // channels is inside the frames' for a compiler to vectorise.
++            while (frame < frames && st.remaining > 1) {
++                std::array<typename kernel::words_type, k_ramp_words> w;
++                std::size_t                                           count = 0;
++                for (; count < k_ramp_words && frame + count < frames && st.remaining > 1; ++count) {
++                    --st.remaining;
++                    for (std::size_t s = 0; s < Bands - 1; ++s) {
++                        w[count][s] = kernel::derive(word_at(st, s));
++                    }
+                 }
+                 for (std::size_t c = 0; c < Ch; ++c) {
+-                    kernel::frame(w, st.ic[c], from[frame * Ch + c], to + frame * Bands * Ch + c, Ch);
++                    typename kernel::memory_type m = st.ic[c];
++                    for (std::size_t f = 0; f < count; ++f) {
++                        const std::size_t at = frame + f;
++                        kernel::frame(w[f], m, from[at * Ch + c], to + at * Bands * Ch + c, Ch);
++                    }
++                    st.ic[c] = m;
+                 }
++                frame += count;
+             }
+             if (frame < frames) {
+                 // A ramp's last frame runs the design's own words, so it is a frame at rest: the
+@@ -950,6 +962,8 @@
+         }
+ 
+       private:
++        static constexpr std::size_t k_ramp_words = 8; ///< frames whose words a ramp derives before it runs them
++
+         /// Crossover s's `g` with `st.remaining` frames left: the goal less the step times the frames
+         /// left, not below the ramp's lower end; the goal itself with none left.
+         static S word_at(const state& st, std::size_t s) noexcept {

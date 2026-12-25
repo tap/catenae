@@ -1,0 +1,240 @@
+The model's float32 figures on the library's kernels (catenae/detail/svf_kernel.h, biquad_kernel.h),
+by compiler, with multiply and add never fused (-ffp-contract=off) and fused (-ffp-contract=fast -mfma).
+x86_64; the figures are this host's and these compilers'.
+
+== g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0, -O2 -ffp-contract=off
+
+A. The compensated tree's sum, float: the worst |sum| from 0 dB over 36 tones of peak 0.5 from 20 Hz
+   to 20 kHz, 20000 frames to settle and 12000 measured, by layout, dB.
+   LR4  2 bands:  octave 0.00017  third 0.00000  low third 0.00045  wide 0.00001
+   LR4  3 bands:  octave 0.00012  third 0.00001  low third 0.00058  wide 0.00023
+   LR4  4 bands:  octave 0.00012  third 0.00001  low third 0.00067  wide 0.00023
+   LR4  5 bands:  octave 0.00012  third 0.00002  low third 0.00078  wide 0.00023
+   LR4  6 bands:  octave 0.00012  third 0.00000  low third 0.00077  wide 0.00024
+   LR4  7 bands:  octave 0.00011  third 0.00001  low third 0.00080  wide 0.00024
+   LR4  8 bands:  octave 0.00012  third 0.00001  low third 0.00077  wide 0.00023
+   LR4  9 bands:  octave 0.00012  third 0.00002  low third 0.00076  wide 0.00021
+   LR4 10 bands:  octave 0.00012  third 0.00002  low third 0.00077  wide 0.00030
+   LR4, the worst over 2 to 10 bands:  octave 0.00017  third 0.00002  low third 0.00080  wide 0.00030
+   LR8  2 bands:  octave 0.00037  third 0.00000  low third 0.00093  wide 0.00000
+   LR8  3 bands:  octave 0.00035  third 0.00002  low third 0.00070  wide 0.00013
+   LR8  4 bands:  octave 0.00035  third 0.00001  low third 0.00076  wide 0.00013
+   LR8  5 bands:  octave 0.00036  third 0.00002  low third 0.00067  wide 0.00012
+   LR8  6 bands:  octave 0.00036  third 0.00001  low third 0.00067  wide 0.00012
+   LR8  7 bands:  octave 0.00036  third 0.00002  low third 0.00069  wide 0.00012
+   LR8  8 bands:  octave 0.00035  third 0.00004  low third 0.00069  wide 0.00012
+   LR8  9 bands:  octave 0.00035  third 0.00003  low third 0.00076  wide 0.00018
+   LR8 10 bands:  octave 0.00036  third 0.00003  low third 0.00073  wide 0.00030
+   LR8, the worst over 2 to 10 bands:  octave 0.00037  third 0.00004  low third 0.00093  wide 0.00030
+
+B. A two-way LR4 at a low corner, float: the worst |low + high| from 0 dB over the corner and ten
+   within 2 % of it, 17 tones from a quarter of the corner to four times it at peaks 0.9 and 0.0009,
+   half a second to settle and half a second measured; on the state-variable kernel and on the
+   biquad kernel with the cookbook's rows made in double and rounded once. dB.
+    20 Hz at 48000 Hz: state-variable 0.00061, biquad 0.1616
+   100 Hz at 48000 Hz: state-variable 0.00010, biquad 0.0070
+    20 Hz at 96000 Hz: state-variable 0.00145, biquad 0.6288
+   100 Hz at 96000 Hz: state-variable 0.00030, biquad 0.0331
+
+C. A constant c into a two-way crossover from rest, float, four seconds: the largest over the last
+   1000 frames of |low - c| / c and of |low + high - c| / c, dB.
+   LR4   20 Hz c = 1: low short of c -83.5, sum off c -83.5
+   LR4   20 Hz c = 0.5: low short of c -83.5, sum off c -83.5
+   LR4   20 Hz c = 0.001: low short of c -83.9, sum off c -83.9
+   LR4  100 Hz c = 1: low short of c -101.7, sum off c -101.7
+   LR4  100 Hz c = 0.5: low short of c -101.7, sum off c -101.7
+   LR4  100 Hz c = 0.001: low short of c -100.7, sum off c -100.7
+   LR4 1000 Hz c = 1: low short of c -132.5, sum off c -132.5
+   LR4 1000 Hz c = 0.5: low short of c -132.5, sum off c -132.5
+   LR4 1000 Hz c = 0.001: low short of c -138.7, sum off c -138.7
+   LR8   20 Hz c = 1: low short of c -111.6, sum off c -111.6
+   LR8   20 Hz c = 0.5: low short of c -111.6, sum off c -111.6
+   LR8   20 Hz c = 0.001: low short of c -93.4, sum off c -93.4
+   LR8  100 Hz c = 1: low short of c -103.7, sum off c -103.7
+   LR8  100 Hz c = 0.5: low short of c -103.7, sum off c -103.7
+   LR8  100 Hz c = 0.001: low short of c -102.8, sum off c -102.8
+   LR8 1000 Hz c = 1: low short of c -119.4, sum off c -119.4
+   LR8 1000 Hz c = 0.5: low short of c -119.4, sum off c -119.4
+   LR8 1000 Hz c = 0.001: low short of c -123.1, sum off c -123.1
+
+D. A dry path beside the bands, float: out = 0.5 in + 0.5 (low + high), a two-way LR4 at 1 kHz, a
+   tone of peak 0.5 at its null, 1 kHz, 12000 frames to settle and 24000 measured: the level, dB.
+   LR4: -129.2
+
+== g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0, -O2 -ffp-contract=fast -mfma
+
+A. The compensated tree's sum, float: the worst |sum| from 0 dB over 36 tones of peak 0.5 from 20 Hz
+   to 20 kHz, 20000 frames to settle and 12000 measured, by layout, dB.
+   LR4  2 bands:  octave 0.00017  third 0.00000  low third 0.00044  wide 0.00001
+   LR4  3 bands:  octave 0.00012  third 0.00001  low third 0.00058  wide 0.00023
+   LR4  4 bands:  octave 0.00012  third 0.00001  low third 0.00068  wide 0.00023
+   LR4  5 bands:  octave 0.00012  third 0.00002  low third 0.00078  wide 0.00023
+   LR4  6 bands:  octave 0.00012  third 0.00000  low third 0.00077  wide 0.00024
+   LR4  7 bands:  octave 0.00012  third 0.00001  low third 0.00080  wide 0.00024
+   LR4  8 bands:  octave 0.00012  third 0.00001  low third 0.00076  wide 0.00023
+   LR4  9 bands:  octave 0.00012  third 0.00002  low third 0.00076  wide 0.00021
+   LR4 10 bands:  octave 0.00011  third 0.00002  low third 0.00077  wide 0.00030
+   LR4, the worst over 2 to 10 bands:  octave 0.00017  third 0.00002  low third 0.00080  wide 0.00030
+   LR8  2 bands:  octave 0.00037  third 0.00000  low third 0.00093  wide 0.00000
+   LR8  3 bands:  octave 0.00035  third 0.00002  low third 0.00071  wide 0.00012
+   LR8  4 bands:  octave 0.00036  third 0.00003  low third 0.00076  wide 0.00013
+   LR8  5 bands:  octave 0.00036  third 0.00003  low third 0.00069  wide 0.00012
+   LR8  6 bands:  octave 0.00035  third 0.00004  low third 0.00070  wide 0.00012
+   LR8  7 bands:  octave 0.00036  third 0.00003  low third 0.00072  wide 0.00012
+   LR8  8 bands:  octave 0.00035  third 0.00006  low third 0.00074  wide 0.00012
+   LR8  9 bands:  octave 0.00035  third 0.00004  low third 0.00072  wide 0.00018
+   LR8 10 bands:  octave 0.00036  third 0.00006  low third 0.00070  wide 0.00031
+   LR8, the worst over 2 to 10 bands:  octave 0.00037  third 0.00006  low third 0.00093  wide 0.00031
+
+B. A two-way LR4 at a low corner, float: the worst |low + high| from 0 dB over the corner and ten
+   within 2 % of it, 17 tones from a quarter of the corner to four times it at peaks 0.9 and 0.0009,
+   half a second to settle and half a second measured; on the state-variable kernel and on the
+   biquad kernel with the cookbook's rows made in double and rounded once. dB.
+    20 Hz at 48000 Hz: state-variable 0.00061, biquad 0.1618
+   100 Hz at 48000 Hz: state-variable 0.00010, biquad 0.0070
+    20 Hz at 96000 Hz: state-variable 0.00145, biquad 0.6302
+   100 Hz at 96000 Hz: state-variable 0.00029, biquad 0.0332
+
+C. A constant c into a two-way crossover from rest, float, four seconds: the largest over the last
+   1000 frames of |low - c| / c and of |low + high - c| / c, dB.
+   LR4   20 Hz c = 1: low short of c -83.5, sum off c -83.5
+   LR4   20 Hz c = 0.5: low short of c -83.5, sum off c -83.5
+   LR4   20 Hz c = 0.001: low short of c -83.9, sum off c -83.9
+   LR4  100 Hz c = 1: low short of c -101.8, sum off c -101.8
+   LR4  100 Hz c = 0.5: low short of c -101.8, sum off c -101.8
+   LR4  100 Hz c = 0.001: low short of c -100.7, sum off c -100.7
+   LR4 1000 Hz c = 1: low short of c -132.5, sum off c -132.5
+   LR4 1000 Hz c = 0.5: low short of c -132.5, sum off c -132.5
+   LR4 1000 Hz c = 0.001: low short of c -132.7, sum off c -132.7
+   LR8   20 Hz c = 1: low short of c -111.6, sum off c -111.6
+   LR8   20 Hz c = 0.5: low short of c -111.6, sum off c -111.6
+   LR8   20 Hz c = 0.001: low short of c -93.4, sum off c -93.4
+   LR8  100 Hz c = 1: low short of c -103.7, sum off c -103.7
+   LR8  100 Hz c = 0.5: low short of c -103.7, sum off c -103.7
+   LR8  100 Hz c = 0.001: low short of c -103.1, sum off c -103.1
+   LR8 1000 Hz c = 1: low short of c -119.4, sum off c -119.4
+   LR8 1000 Hz c = 0.5: low short of c -119.4, sum off c -119.4
+   LR8 1000 Hz c = 0.001: low short of c -121.8, sum off c -121.8
+
+D. A dry path beside the bands, float: out = 0.5 in + 0.5 (low + high), a two-way LR4 at 1 kHz, a
+   tone of peak 0.5 at its null, 1 kHz, 12000 frames to settle and 24000 measured: the level, dB.
+   LR4: -127.8
+
+== Ubuntu clang version 18.1.3 (1ubuntu1), -O2 -ffp-contract=off
+
+A. The compensated tree's sum, float: the worst |sum| from 0 dB over 36 tones of peak 0.5 from 20 Hz
+   to 20 kHz, 20000 frames to settle and 12000 measured, by layout, dB.
+   LR4  2 bands:  octave 0.00017  third 0.00000  low third 0.00045  wide 0.00001
+   LR4  3 bands:  octave 0.00012  third 0.00001  low third 0.00058  wide 0.00023
+   LR4  4 bands:  octave 0.00012  third 0.00001  low third 0.00067  wide 0.00023
+   LR4  5 bands:  octave 0.00012  third 0.00002  low third 0.00078  wide 0.00023
+   LR4  6 bands:  octave 0.00012  third 0.00000  low third 0.00077  wide 0.00024
+   LR4  7 bands:  octave 0.00011  third 0.00001  low third 0.00080  wide 0.00024
+   LR4  8 bands:  octave 0.00012  third 0.00001  low third 0.00077  wide 0.00023
+   LR4  9 bands:  octave 0.00012  third 0.00002  low third 0.00076  wide 0.00021
+   LR4 10 bands:  octave 0.00012  third 0.00002  low third 0.00077  wide 0.00030
+   LR4, the worst over 2 to 10 bands:  octave 0.00017  third 0.00002  low third 0.00080  wide 0.00030
+   LR8  2 bands:  octave 0.00037  third 0.00000  low third 0.00093  wide 0.00000
+   LR8  3 bands:  octave 0.00035  third 0.00002  low third 0.00070  wide 0.00013
+   LR8  4 bands:  octave 0.00035  third 0.00001  low third 0.00076  wide 0.00013
+   LR8  5 bands:  octave 0.00036  third 0.00002  low third 0.00067  wide 0.00012
+   LR8  6 bands:  octave 0.00036  third 0.00001  low third 0.00067  wide 0.00012
+   LR8  7 bands:  octave 0.00036  third 0.00002  low third 0.00069  wide 0.00012
+   LR8  8 bands:  octave 0.00035  third 0.00004  low third 0.00069  wide 0.00012
+   LR8  9 bands:  octave 0.00035  third 0.00003  low third 0.00076  wide 0.00018
+   LR8 10 bands:  octave 0.00036  third 0.00003  low third 0.00073  wide 0.00030
+   LR8, the worst over 2 to 10 bands:  octave 0.00037  third 0.00004  low third 0.00093  wide 0.00030
+
+B. A two-way LR4 at a low corner, float: the worst |low + high| from 0 dB over the corner and ten
+   within 2 % of it, 17 tones from a quarter of the corner to four times it at peaks 0.9 and 0.0009,
+   half a second to settle and half a second measured; on the state-variable kernel and on the
+   biquad kernel with the cookbook's rows made in double and rounded once. dB.
+    20 Hz at 48000 Hz: state-variable 0.00061, biquad 0.1616
+   100 Hz at 48000 Hz: state-variable 0.00010, biquad 0.0070
+    20 Hz at 96000 Hz: state-variable 0.00145, biquad 0.6288
+   100 Hz at 96000 Hz: state-variable 0.00030, biquad 0.0331
+
+C. A constant c into a two-way crossover from rest, float, four seconds: the largest over the last
+   1000 frames of |low - c| / c and of |low + high - c| / c, dB.
+   LR4   20 Hz c = 1: low short of c -83.5, sum off c -83.5
+   LR4   20 Hz c = 0.5: low short of c -83.5, sum off c -83.5
+   LR4   20 Hz c = 0.001: low short of c -83.9, sum off c -83.9
+   LR4  100 Hz c = 1: low short of c -101.7, sum off c -101.7
+   LR4  100 Hz c = 0.5: low short of c -101.7, sum off c -101.7
+   LR4  100 Hz c = 0.001: low short of c -100.7, sum off c -100.7
+   LR4 1000 Hz c = 1: low short of c -132.5, sum off c -132.5
+   LR4 1000 Hz c = 0.5: low short of c -132.5, sum off c -132.5
+   LR4 1000 Hz c = 0.001: low short of c -138.7, sum off c -138.7
+   LR8   20 Hz c = 1: low short of c -111.6, sum off c -111.6
+   LR8   20 Hz c = 0.5: low short of c -111.6, sum off c -111.6
+   LR8   20 Hz c = 0.001: low short of c -93.4, sum off c -93.4
+   LR8  100 Hz c = 1: low short of c -103.7, sum off c -103.7
+   LR8  100 Hz c = 0.5: low short of c -103.7, sum off c -103.7
+   LR8  100 Hz c = 0.001: low short of c -102.8, sum off c -102.8
+   LR8 1000 Hz c = 1: low short of c -119.4, sum off c -119.4
+   LR8 1000 Hz c = 0.5: low short of c -119.4, sum off c -119.4
+   LR8 1000 Hz c = 0.001: low short of c -123.1, sum off c -123.1
+
+D. A dry path beside the bands, float: out = 0.5 in + 0.5 (low + high), a two-way LR4 at 1 kHz, a
+   tone of peak 0.5 at its null, 1 kHz, 12000 frames to settle and 24000 measured: the level, dB.
+   LR4: -129.2
+
+== Ubuntu clang version 18.1.3 (1ubuntu1), -O2 -ffp-contract=fast -mfma
+
+A. The compensated tree's sum, float: the worst |sum| from 0 dB over 36 tones of peak 0.5 from 20 Hz
+   to 20 kHz, 20000 frames to settle and 12000 measured, by layout, dB.
+   LR4  2 bands:  octave 0.00017  third 0.00000  low third 0.00044  wide 0.00001
+   LR4  3 bands:  octave 0.00012  third 0.00001  low third 0.00058  wide 0.00023
+   LR4  4 bands:  octave 0.00012  third 0.00001  low third 0.00068  wide 0.00023
+   LR4  5 bands:  octave 0.00012  third 0.00002  low third 0.00078  wide 0.00023
+   LR4  6 bands:  octave 0.00012  third 0.00000  low third 0.00077  wide 0.00024
+   LR4  7 bands:  octave 0.00012  third 0.00001  low third 0.00080  wide 0.00024
+   LR4  8 bands:  octave 0.00012  third 0.00001  low third 0.00076  wide 0.00023
+   LR4  9 bands:  octave 0.00012  third 0.00002  low third 0.00076  wide 0.00021
+   LR4 10 bands:  octave 0.00011  third 0.00002  low third 0.00077  wide 0.00030
+   LR4, the worst over 2 to 10 bands:  octave 0.00017  third 0.00002  low third 0.00080  wide 0.00030
+   LR8  2 bands:  octave 0.00037  third 0.00000  low third 0.00093  wide 0.00000
+   LR8  3 bands:  octave 0.00035  third 0.00002  low third 0.00071  wide 0.00012
+   LR8  4 bands:  octave 0.00036  third 0.00003  low third 0.00076  wide 0.00013
+   LR8  5 bands:  octave 0.00036  third 0.00003  low third 0.00069  wide 0.00012
+   LR8  6 bands:  octave 0.00035  third 0.00004  low third 0.00070  wide 0.00012
+   LR8  7 bands:  octave 0.00036  third 0.00003  low third 0.00072  wide 0.00012
+   LR8  8 bands:  octave 0.00035  third 0.00006  low third 0.00074  wide 0.00012
+   LR8  9 bands:  octave 0.00035  third 0.00004  low third 0.00072  wide 0.00018
+   LR8 10 bands:  octave 0.00036  third 0.00006  low third 0.00070  wide 0.00031
+   LR8, the worst over 2 to 10 bands:  octave 0.00037  third 0.00006  low third 0.00093  wide 0.00031
+
+B. A two-way LR4 at a low corner, float: the worst |low + high| from 0 dB over the corner and ten
+   within 2 % of it, 17 tones from a quarter of the corner to four times it at peaks 0.9 and 0.0009,
+   half a second to settle and half a second measured; on the state-variable kernel and on the
+   biquad kernel with the cookbook's rows made in double and rounded once. dB.
+    20 Hz at 48000 Hz: state-variable 0.00061, biquad 0.1605
+   100 Hz at 48000 Hz: state-variable 0.00010, biquad 0.0070
+    20 Hz at 96000 Hz: state-variable 0.00145, biquad 0.6363
+   100 Hz at 96000 Hz: state-variable 0.00029, biquad 0.0322
+
+C. A constant c into a two-way crossover from rest, float, four seconds: the largest over the last
+   1000 frames of |low - c| / c and of |low + high - c| / c, dB.
+   LR4   20 Hz c = 1: low short of c -83.5, sum off c -83.5
+   LR4   20 Hz c = 0.5: low short of c -83.5, sum off c -83.5
+   LR4   20 Hz c = 0.001: low short of c -83.9, sum off c -83.9
+   LR4  100 Hz c = 1: low short of c -101.8, sum off c -101.8
+   LR4  100 Hz c = 0.5: low short of c -101.8, sum off c -101.8
+   LR4  100 Hz c = 0.001: low short of c -100.7, sum off c -100.7
+   LR4 1000 Hz c = 1: low short of c -132.5, sum off c -132.5
+   LR4 1000 Hz c = 0.5: low short of c -132.5, sum off c -132.5
+   LR4 1000 Hz c = 0.001: low short of c -132.7, sum off c -132.7
+   LR8   20 Hz c = 1: low short of c -111.6, sum off c -111.6
+   LR8   20 Hz c = 0.5: low short of c -111.6, sum off c -111.6
+   LR8   20 Hz c = 0.001: low short of c -93.4, sum off c -93.4
+   LR8  100 Hz c = 1: low short of c -103.7, sum off c -103.7
+   LR8  100 Hz c = 0.5: low short of c -103.7, sum off c -103.7
+   LR8  100 Hz c = 0.001: low short of c -103.1, sum off c -103.1
+   LR8 1000 Hz c = 1: low short of c -119.4, sum off c -119.4
+   LR8 1000 Hz c = 0.5: low short of c -119.4, sum off c -119.4
+   LR8 1000 Hz c = 0.001: low short of c -121.8, sum off c -121.8
+
+D. A dry path beside the bands, float: out = 0.5 in + 0.5 (low + high), a two-way LR4 at 1 kHz, a
+   tone of peak 0.5 at its null, 1 kHz, 12000 frames to settle and 24000 measured: the level, dB.
+   LR4: -127.8
+

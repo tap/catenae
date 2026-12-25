@@ -1,0 +1,12 @@
+{
+  "host": {
+    "seam_svf_f32": {
+      "checksum": "c1b442dc6636e35d",
+      "insns": 8575138
+    },
+    "seam_two_pole_f32": {
+      "checksum": "c1b442dc6636e35d",
+      "insns": 5132109
+    }
+  }
+}

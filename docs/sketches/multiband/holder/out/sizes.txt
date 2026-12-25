@@ -1,0 +1,30 @@
+bytes, float: configuration, state, workspace (an empty struct counted as 0)
+  2 bands of 1 ch, gains                     each_band     16      36    260   nested parallel     16      40   1028
+  2 bands of 1 ch, matrices, not in place    each_band     16      36    516   nested parallel     16      40   1028
+  2 bands of 1 ch, delays of 8 to 8 N        each_band      2     140    260   nested parallel      2     140   1028
+  2 bands of 2 ch, gains                     each_band     16      36    516   nested parallel     16      40   2052
+  2 bands of 2 ch, matrices, not in place    each_band     40     108   1028   nested parallel     40     112   2052
+  2 bands of 2 ch, delays of 8 to 8 N        each_band      2     268    516   nested parallel      2     268   2052
+  4 bands of 2 ch, gains                     each_band     32      68    520   nested parallel     32      88   9228
+  4 bands of 2 ch, matrices, not in place    each_band     80     212   1028   nested parallel     80     232   9228
+  4 bands of 2 ch, delays of 8 to 8 N        each_band      4    1052    520   nested parallel      4    1052   9228
+  8 bands of 2 ch, gains                     each_band     64     132    524   nested parallel     64     184  35868
+  8 bands of 2 ch, matrices, not in place    each_band    160     420   1032   nested parallel    160     472  35868
+  8 bands of 2 ch, delays of 8 to 8 N        each_band      8    4156    524   nested parallel      8    4156  35868
+whole multibands, stereo, LR4: configuration, state, workspace
+  2 bands, steps, gains                            72      96   2060   after a gain: flattened   2576, the class   3088
+  2 bands, ramps, gains                            80     112   2060   after a gain: flattened   2576, the class   3088
+  2 bands, steps, catedyn's compressors           128      80   2060   after a gain: flattened   2576, the class   3088
+  2 bands, ramps, catedyn's compressors           136      96   2060   after a gain: flattened   2576, the class   3088
+  3 bands, steps, gains                            88     176   2572   after a gain: flattened   3088, the class   3600
+  3 bands, ramps, gains                            96     204   2572   after a gain: flattened   3088, the class   3600
+  3 bands, steps, catedyn's compressors           168     152   2572   after a gain: flattened   3088, the class   3600
+  3 bands, ramps, catedyn's compressors           176     180   2572   after a gain: flattened   3088, the class   3600
+  4 bands, steps, gains                           112     256   3088   after a gain: flattened   3604, the class   4116
+  4 bands, ramps, gains                           120     296   3088   after a gain: flattened   3604, the class   4116
+  4 bands, steps, catedyn's compressors           224     224   3088   after a gain: flattened   3604, the class   4116
+  4 bands, ramps, catedyn's compressors           232     264   3088   after a gain: flattened   3604, the class   4116
+  8 bands, steps, gains                           192     640   5140   after a gain: flattened   5656, the class   6168
+  8 bands, ramps, gains                           200     728   5140   after a gain: flattened   5656, the class   6168
+  8 bands, steps, catedyn's compressors           416     576   5140   after a gain: flattened   5656, the class   6168
+  8 bands, ramps, catedyn's compressors           424     664   5140   after a gain: flattened   5656, the class   6168

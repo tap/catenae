@@ -1,0 +1,231 @@
+Question 5: the band-pass bank
+
+A. The design. Two numbers a band whatever its order: g0 = sqrt(tan(pi f1) tan(pi f2)) and
+   d = (tan(pi f2) - tan(pi f1)) / g0 from its edges, or g0 = tan(pi fc) and d = 1 / Q from a centre and a
+   Q. The sections (g, k, m1) follow from the Butterworth prototype's poles. At 1 kHz and 48 kHz:
+
+   octave band, edges 707.946 and 1412.538 Hz: g0 = 0.06556680, d = 0.70685972 (Q 1.4147); tan(pi 1000 / 48000) = 0.06554346
+order  section           g           k  Q = 1 / k          m1  its own centre, Hz
+-----  -------  ----------  ----------  ---------  ----------  ------------------
+2            0  0.06556680  0.70685972     1.4147  0.70685972            1000.355
+4            0  0.05081879  0.48402743     2.0660  0.91199596             775.787
+             1  0.08459480  0.48402743     2.0660  0.54786500            1289.443
+6            0  0.06556680  0.70685972     1.4147  0.70685972            1000.355
+             1  0.04829471  0.33753016     2.9627  0.95966065             737.316
+             2  0.08901608  0.33753016     2.9627  0.52065349            1356.490
+
+   third-octave band, edges 891.251 and 1122.018 Hz: g0 = 0.06554596, d = 0.23143670 (Q 4.3208); tan(pi 1000 / 48000) = 0.06554346
+order  section           g           k  Q = 1 / k          m1  its own centre, Hz
+-----  -------  ----------  ----------  ---------  ----------  ------------------
+2            0  0.06554596  0.23143670     4.3208  0.23143670            1000.038
+4            0  0.06038525  0.16310171     6.1311  0.25121600             921.500
+             1  0.07114773  0.16310171     6.1311  0.21321470            1085.229
+6            0  0.06554596  0.23143670     4.3208  0.23143670            1000.038
+             1  0.05929577  0.11513970     8.6851  0.25583177             904.913
+             2  0.07245498  0.11513970     8.6851  0.20936784            1105.099
+
+   Against scipy.signal.butter(n, [2 f1, 2 f2], 'bandpass'), the largest distance of |H| over 3,000
+   frequencies from 5 Hz to Nyquist, worst over every band of each series at 48 kHz; and the range of k
+   over those bands (a row of the kernel holds 0.01 to 16):
+series        order  against scipy  least k  greatest k
+------------  -----  -------------  -------  ----------
+octave            2        4.2e-12   0.7046      2.9241
+octave            4        2.5e-11   0.4826      1.2471
+octave            6        4.9e-11   0.3365      2.9241
+third-octave      2        2.9e-11   0.2308      1.5210
+third-octave      4        1.0e-10   0.1626      0.9200
+third-octave      6        1.3e-10   0.1148      1.5210
+
+B. The response at the band's edges and at its neighbours' centres, dB, the 1 kHz band at 48 kHz, beside
+   the analogue Butterworth band-pass of the same edges (no warping). '-1' is the next band below.
+
+   octave:
+order  lower edge  upper edge    centre    -2 (analogue)    -1 (analogue)    +1 (analogue)    +2 (analogue)
+-----  ----------  ----------  --------  ---------------  ---------------  ---------------  ---------------
+2         -3.0103     -3.0103  -4.4e-06  -14.62 (-14.63)    -7.39 (-7.40)    -7.42 (-7.40)  -14.80 (-14.63)
+4         -3.0103     -3.0103  -4.5e-12  -28.93 (-28.96)  -13.25 (-13.27)  -13.32 (-13.27)  -29.32 (-28.96)
+6         -3.0103     -3.0103  -3.9e-15  -43.39 (-43.43)  -19.61 (-19.63)  -19.72 (-19.63)  -43.97 (-43.43)
+
+   third-octave:
+order  lower edge  upper edge    centre    -2 (analogue)    -1 (analogue)    +1 (analogue)    +2 (analogue)
+-----  ----------  ----------  --------  ---------------  ---------------  ---------------  ---------------
+2         -3.0103     -3.0103  -4.7e-07  -12.57 (-12.57)    -7.03 (-7.04)    -7.04 (-7.04)  -12.59 (-12.57)
+4         -3.0103     -3.0103  -6.3e-14  -24.65 (-24.67)  -12.41 (-12.41)  -12.42 (-12.41)  -24.70 (-24.67)
+6         -3.0103     -3.0103   1.9e-14  -36.96 (-36.98)  -18.29 (-18.30)  -18.32 (-18.30)  -37.03 (-36.98)
+
+C. The top bands. A band has a design from its edges while its upper edge is below Nyquist. The bilinear
+   map squeezes what lies between a high band and Nyquist, so its skirts are not the analogue filter's:
+   the lower skirt is short of it (less attenuation) and the upper one past it. 'short' is the digital
+   response less the analogue one at the centre of the next band below, dB, positive where the skirt is
+   short; 'above' the same at the centre of the next band above, where that is under Nyquist.
+
+   third-octave bands:
+rate    band  upper edge, Hz                                design  order 2: below (short)         order 4         order 6  above: order 2  order 4  order 6
+-----  -----  --------------  ------------------------------------  ----------------------  --------------  --------------  --------------  -------  -------
+44100   6300            7079                                   yes           -6.90 (+0.13)  -12.10 (+0.32)  -17.80 (+0.50)           -0.23    -0.54    -0.84
+44100   8000            8913                                   yes           -6.82 (+0.22)  -11.90 (+0.51)  -17.49 (+0.81)           -0.39    -0.90    -1.41
+44100  10000           11220                                   yes           -6.68 (+0.36)  -11.57 (+0.84)  -16.98 (+1.32)           -0.69    -1.61    -2.51
+44100  12500           14125                                   yes           -6.44 (+0.60)  -11.00 (+1.42)  -16.06 (+2.23)           -1.40    -3.24    -5.01
+44100  16000           17783                                   yes           -5.98 (+1.06)   -9.90 (+2.51)  -14.31 (+3.99)           -4.54   -10.14   -15.50
+44100  20000           22387  none: the upper edge is past Nyquist
+48000   6300            7079                                   yes           -6.92 (+0.11)  -12.15 (+0.27)  -17.88 (+0.42)           -0.19    -0.44    -0.70
+48000   8000            8913                                   yes           -6.85 (+0.18)  -11.98 (+0.43)  -17.63 (+0.67)           -0.32    -0.74    -1.16
+48000  10000           11220                                   yes           -6.74 (+0.30)  -11.71 (+0.70)  -17.20 (+1.10)           -0.55    -1.29    -2.01
+48000  12500           14125                                   yes           -6.54 (+0.49)  -11.25 (+1.16)  -16.46 (+1.83)           -1.05    -2.45    -3.80
+48000  16000           17783                                   yes           -6.19 (+0.85)  -10.40 (+2.02)  -15.11 (+3.19)           -2.61    -5.95    -9.15
+48000  20000           22387                                   yes           -5.43 (+1.60)   -8.59 (+3.83)  -12.18 (+6.12)               -        -        -
+96000   6300            7079                                   yes           -7.01 (+0.03)  -12.35 (+0.07)  -18.20 (+0.10)           -0.04    -0.10    -0.16
+96000   8000            8913                                   yes           -6.99 (+0.04)  -12.31 (+0.10)  -18.14 (+0.16)           -0.07    -0.17    -0.26
+96000  10000           11220                                   yes           -6.97 (+0.07)  -12.25 (+0.17)  -18.04 (+0.26)           -0.12    -0.27    -0.42
+96000  12500           14125                                   yes           -6.92 (+0.11)  -12.15 (+0.26)  -17.88 (+0.42)           -0.19    -0.44    -0.69
+96000  16000           17783                                   yes           -6.85 (+0.18)  -11.99 (+0.43)  -17.63 (+0.67)           -0.32    -0.74    -1.15
+96000  20000           22387                                   yes           -6.74 (+0.30)  -11.72 (+0.70)  -17.20 (+1.09)           -0.55    -1.28    -2.00
+
+   octave bands:
+rate    band  upper edge, Hz                                design  order 2: below (short)         order 4         order 6  above: order 2  order 4  order 6
+-----  -----  --------------  ------------------------------------  ----------------------  --------------  --------------  --------------  -------  -------
+44100   4000            5623                                   yes           -7.29 (+0.11)  -13.01 (+0.26)  -19.23 (+0.41)           -0.49    -1.14    -1.76
+44100   8000           11220                                   yes           -6.95 (+0.45)  -12.21 (+1.06)  -17.98 (+1.65)           -3.00    -6.74   -10.32
+44100  16000           22387  none: the upper edge is past Nyquist
+48000   4000            5623                                   yes           -7.31 (+0.09)  -13.05 (+0.22)  -19.29 (+0.34)           -0.41    -0.94    -1.47
+48000   8000           11220                                   yes           -7.02 (+0.38)  -12.38 (+0.89)  -18.25 (+1.39)           -2.27    -5.15    -7.90
+48000  16000           22387                                   yes           -5.81 (+1.59)   -9.50 (+3.77)  -13.66 (+5.97)               -        -        -
+96000   4000            5623                                   yes           -7.38 (+0.02)  -13.21 (+0.05)  -19.55 (+0.09)           -0.10    -0.22    -0.34
+96000   8000           11220                                   yes           -7.31 (+0.09)  -13.05 (+0.22)  -19.29 (+0.34)           -0.41    -0.94    -1.46
+96000  16000           22387                                   yes           -7.02 (+0.38)  -12.38 (+0.88)  -18.25 (+1.38)           -2.25    -5.11    -7.85
+
+   The 20 kHz third-octave band at 44.1 kHz from its centre and a Q in place of its edges,
+   g0 = tan(pi fc), d = 1 / Q with Q = fc / (f2 - f1) = 4.3334: its edges fall at 19701.2 and 20177.9 Hz where the band's are 17782.8 and 22387.2,
+   and at the 16 kHz centre it reads -65.25 dB against the analogue -18.30 dB.
+   So a centre and a Q do not stand in for edges near Nyquist: the width is a width of tan(pi f).
+   As a band's upper edge goes to Nyquist the band becomes a Butterworth high-pass at its lower edge.
+   That high-pass, of the band's order in the prototype (n), at the 20 kHz band's lower edge and 44.1 kHz,
+   reads at the 16 kHz and 12.5 kHz centres, against the analogue band-pass there:
+     n = 1: -5.15 (-7.04) and -8.74 (-12.57) dB
+     n = 2: -7.90 (-12.41) and -16.34 (-24.67) dB
+     n = 3: -11.05 (-18.30) and -24.37 (-36.98) dB
+
+D. What an RTA reads: each band's output power for white and for pink noise against the input's power
+   between the band's own edges ('reads', dB: the highest and the lowest band), and the sum of the bands'
+   powers against the input's power between the lowest edge and the highest ('sum', dB). Integrals over
+   400,000 frequencies from 0.01 Hz to Nyquist. An analogue Butterworth of order n passes white noise in
+   (pi / 2n) / sin(pi / 2n) of its band: +1.961 dB at order 2, +0.456 dB at order 4, +0.200 dB at order 6.
+
+rate         series  bands  order  white: reads, highest  lowest     sum  pink: reads, highest  lowest     sum
+-----  ------------  -----  -----  ---------------------  ------  ------  --------------------  ------  ------
+44100        octave      9      2                 +1.954  +0.674  +1.085                +1.204  +0.885  +1.144
+44100        octave      9      4                 +0.456  +0.237  +0.325                +0.359  +0.280  +0.346
+44100        octave      9      6                 +0.200  +0.115  +0.150                +0.165  +0.132  +0.160
+44100  third-octave     30      2                 +1.960  +1.035  +1.427                +1.668  +1.457  +1.631
+44100  third-octave     30      4                 +0.456  +0.337  +0.403                +0.440  +0.412  +0.436
+44100  third-octave     30      6                 +0.200  +0.158  +0.182                +0.196  +0.186  +0.194
+48000        octave     10      2                 +1.955  +0.069  +0.638                +1.204  +0.760  +1.112
+48000        octave     10      4                 +0.456  +0.026  +0.186                +0.359  +0.236  +0.337
+48000        octave     10      6                 +0.200  +0.013  +0.085                +0.165  +0.112  +0.156
+48000  third-octave     31      2                 +1.960  +0.920  +1.357                +1.668  +1.451  +1.629
+48000  third-octave     31      4                 +0.456  +0.308  +0.389                +0.440  +0.412  +0.437
+48000  third-octave     31      6                 +0.200  +0.146  +0.177                +0.200  +0.186  +0.195
+96000        octave     10      2                 +1.958  +0.754  +1.142                +1.204  +0.911  +1.155
+96000        octave     10      4                 +0.456  +0.262  +0.340                +0.359  +0.288  +0.349
+96000        octave     10      6                 +0.200  +0.126  +0.157                +0.165  +0.136  +0.161
+96000  third-octave     31      2                 +1.961  +1.380  +1.631                +1.668  +1.503  +1.648
+96000  third-octave     31      4                 +0.456  +0.407  +0.435                +0.440  +0.421  +0.438
+96000  third-octave     31      6                 +0.200  +0.185  +0.194                +0.196  +0.189  +0.195
+
+   (At 44.1 kHz the third-octave bank is 30 bands: the 20 kHz band has no design from its edges.)
+
+D2. The top third-octave bands of an analyzer read by their centres and Qs, and with the last edge held.
+   One type has one count of bands, and at 44.1 kHz the 31st has no design from its edges. 'by centre': every
+   band g0 = tan(pi fc), d = 1 / Q, Q = 4.3334. 'held': by edges, an edge past 0.49 of the rate put there. 'wide' is what
+   lies between the band's two -3 dB points and 'asked' its edges' difference, Hz; 'pink' and 'white' the
+   band's output power against the input's between the edges asked, below Nyquist or not, dB; 'at fc' the
+   gain at the band's exact centre, dB.
+
+rate        read  order   band  wide  asked   pink  white  at fc
+-----  ---------  -----  -----  ----  -----  -----  -----  -----
+44100  by centre      2   8000  1461   1833  +0.63  +0.56  +0.00
+44100  by centre      2  10000  1596   2308  +0.03  -0.09  +0.00
+44100  by centre      2  12500  1573   2905  -0.98  -1.15  +0.00
+44100  by centre      2  16000  1249   3657  -2.87  -3.07  +0.00
+44100  by centre      2  20000   477   4604  -7.90  -8.03  +0.00
+44100  by centre      6   8000  1461   1833  -0.78  -0.79  +0.00
+44100  by centre      6  10000  1596   2308  -1.39  -1.41  +0.00
+44100  by centre      6  12500  1573   2905  -2.45  -2.47  -0.00
+44100  by centre      6  16000  1249   3657  -4.45  -4.47  -0.00
+44100  by centre      6  20000   477   4604  -9.64  -9.65  -0.00
+44100       held      2   8000  1833   1833  +1.53  +1.45  -0.00
+44100       held      2  10000  2308   2308  +1.49  +1.33  -0.01
+44100       held      2  12500  2905   2905  +1.46  +1.20  -0.03
+44100       held      2  16000  3657   3657  +1.46  +1.03  -0.12
+44100       held      2  20000  3826   4604  +0.91  +0.20  -0.38
+44100       held      6   8000  1833   1833  +0.19  +0.19  -0.00
+44100       held      6  10000  2308   2308  +0.19  +0.18  -0.00
+44100       held      6  12500  2905   2905  +0.19  +0.17  -0.00
+44100       held      6  16000  3657   3657  +0.19  +0.16  -0.00
+44100       held      6  20000  3826   4604  -0.51  -0.65  -0.00
+48000  by centre      2   8000  1515   1833  +0.79  +0.74  -0.00
+48000  by centre      2  10000  1696   2308  +0.29  +0.18  -0.00
+48000  by centre      2  12500  1750   2905  -0.54  -0.69  +0.00
+48000  by centre      2  16000  1539   3657  -2.01  -2.20  +0.00
+48000  by centre      2  20000   890   4604  -5.25  -5.42  +0.00
+48000  by centre      6   8000  1515   1833  -0.62  -0.63  +0.00
+48000  by centre      6  10000  1696   2308  -1.13  -1.15  -0.00
+48000  by centre      6  12500  1750   2905  -1.99  -2.01  +0.00
+48000  by centre      6  16000  1539   3657  -3.54  -3.57  -0.00
+48000  by centre      6  20000   890   4604  -6.92  -6.94  +0.00
+48000       held      2   8000  1833   1833  +1.54  +1.49  -0.00
+48000       held      2  10000  2308   2308  +1.50  +1.38  -0.01
+48000       held      2  12500  2905   2905  +1.47  +1.25  -0.02
+48000       held      2  16000  3657   3657  +1.45  +1.10  -0.07
+48000       held      2  20000  4604   4604  +1.52  +0.92  -0.42
+48000       held      6   8000  1833   1833  +0.19  +0.19  -0.00
+48000       held      6  10000  2308   2308  +0.19  +0.18  -0.00
+48000       held      6  12500  2905   2905  +0.19  +0.18  -0.00
+48000       held      6  16000  3657   3657  +0.19  +0.16  -0.00
+48000       held      6  20000  4604   4604  +0.20  +0.15  -0.00
+
+E. A vocoder's bank: 24 bands at Q 20, their centres log-even from 80 Hz to 12 kHz, one section a band,
+   at 48 kHz. The same two numbers say it: g0 = tan(pi fc), d = 1 / Q = 0.05; the section is g = g0,
+   k = m1 = d.
+
+band  centre, Hz         g      k     m1  at centre, dB  -3 dB edges, Hz            fc / width  at an edge, dB  at a neighbour's centre, dB
+----  ----------  --------  -----  -----  -------------  ---------------  --------  ----------  --------------  ---------------------------
+0          80.00  0.005236  0.050  0.050        0.0e+00            78.03     82.02      20.000         -3.0103                       -18.93
+1          99.47  0.006511  0.050  0.050       -9.6e-16            97.02    101.99      20.001         -3.0103                       -18.93
+11        878.68  0.057573  0.050  0.050        0.0e+00           857.03    900.87      20.044         -3.0103                       -18.95
+12       1092.55  0.071629  0.050  0.050        0.0e+00          1065.67   1120.11      20.068         -3.0103                       -18.97
+22       9650.92  0.731647  0.050  0.050       -9.6e-16          9469.61   9833.60      26.514         -3.0103                       -22.10
+23      12000.00  1.000000  0.050  0.050        0.0e+00         11809.05  12190.95      31.422         -3.0103                       -22.10
+
+   Against the cookbook's band-pass of 0 dB peak at the same centre and Q (src/biquad_design.cpp's row, by
+   scipy.signal.freqz), the largest distance over 6,000 frequencies and the 24 bands: 4.1e-11
+   The bands do not sum to their input: |sum| from 80 Hz to 12 kHz runs from -20.67 to 0.56 dB.
+
+   The same design at other Qs and section counts, band 12 (its centre 1092.55 Hz): the -3 dB width
+   found by root-finding on the response, as fc / width, and the gain at the next band's centre.
+Q    order  fc / width  at the next centre, dB  least k  greatest k  k within 0.01 to 16
+---  -----  ----------  ----------------------  -------  ----------  -------------------
+0.5      2      0.5051                   -0.21  2.00000     2.00000                  yes
+0.5      4      0.5051                   -0.01  1.08239     1.08239                  yes
+0.5      6      0.5051                   -0.00  0.73205     2.00000                  yes
+5        2      5.0174                   -7.68  0.20000     0.20000                  yes
+5        4      5.0174                  -13.92  0.14107     0.14107                  yes
+5        6      5.0174                  -20.65  0.09963     0.20000                  yes
+20       2     20.0684                  -18.97  0.05000     0.05000                  yes
+20       4     20.0684                  -37.82  0.03535     0.03535                  yes
+20       6     20.0684                  -56.73  0.02499     0.05000                  yes
+100      2    100.3417                  -32.89  0.01000     0.01000                  yes
+100      4    100.3417                  -65.78  0.00707     0.00707                   no
+100      6    100.3417                  -98.67  0.00500     0.01000                   no
+200      2    200.6834                  -38.91  0.00500     0.00500                   no
+200      4    200.6834                  -77.82  0.00354     0.00354                   no
+200      6    200.6834                 -116.73  0.00250     0.00500                   no
+
+   The narrowest band whose sections the kernel's least k holds, by order (the least k of a band of d = 0.001
+   against its d):
+     order 2: the least k is 1.0000 d, so Q up to 100.0
+     order 4: the least k is 0.7071 d, so Q up to 70.7
+     order 6: the least k is 0.5000 d, so Q up to 50.0
+   CatTools' tap.vocoder~ (include/cattools/vocoder.h) spaces its 24 centres from 50 Hz to 12 kHz and takes a
+   Q of 0.5 to 200; its own bank is one section a band.
+

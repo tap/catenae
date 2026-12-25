@@ -1,0 +1,12 @@
+--- a/include/sketch/crossover.h
++++ b/include/sketch/crossover.h
+@@ -916,6 +916,9 @@
+                     w[s] = kernel::derive(word_at(st, s));
+                 }
+                 for (std::size_t c = 0; c < Ch; ++c) {
++                    // Nothing, but the compiler takes the channels' memory as read and written here, so it
++                    // vectorises nothing across the channels.
++                    __asm__ volatile("" : : "r"(&st.ic) : "memory");
+                     kernel::frame(w, st.ic[c], from[frame * Ch + c], to + frame * Bands * Ch + c, Ch);
+                 }
+             }

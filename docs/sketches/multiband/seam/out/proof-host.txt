@@ -1,0 +1,15 @@
+seam_tables.h: as written
+g++: g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+host, g++, boundary, from nothing: built
+    100% tests passed, 0 tests failed out of 50
+    seam.float_probe ..........................................................................   Passed
+host, g++, audit, from nothing: built
+    100% tests passed, 0 tests failed out of 50
+    seam.float_probe ..........................................................................   Passed
+clang++-18: Ubuntu clang version 18.1.3 (1ubuntu1)
+host, clang++-18, boundary, from nothing: built
+    100% tests passed, 0 tests failed out of 50
+    seam.float_probe ..........................................................................   Passed
+host, clang++-18, audit, from nothing: built
+    100% tests passed, 0 tests failed out of 50
+    seam.float_probe ..........................................................................   Passed

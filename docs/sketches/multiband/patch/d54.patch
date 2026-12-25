@@ -1,0 +1,408 @@
+diff --git a/docs/contracts/glossary.md b/docs/contracts/glossary.md
+index 8c0a0c6..c5fe243 100644
+--- a/docs/contracts/glossary.md
++++ b/docs/contracts/glossary.md
+@@ -41,7 +41,7 @@ and the guide prints the same rows. The contracts the words belong to are @ref s
+ | Word | Meaning |
+ |---|---|
+ | **stage** | A unit of processing, read through `stage_traits`: a configuration, with a state and a workspace beside it. The object a caller writes is the configuration. |
+-| **configuration** | A stage's parameters: a small, trivially copyable constant, at most 512 bytes (D34, D54). |
++| **configuration** | A stage's parameters: a small, trivially copyable constant, at most 512 bytes, or the stages it holds, each at most that (D34, D54). |
+ | **state** | What one instance of a stage remembers between calls: plain storage, apart from the configuration, or a view of its backing. All zero is "not yet reset". |
+ | **backing** | Storage the caller supplies for one state, whose size its stage's design gives, a delay's line: `backing_size()` values of its `backing_value`, given at the chain's reset as `backing<Stage>(values)` (D67). Apart from this sense, a setter *backs* the member it sets (`with.h`), and an FFT's *back end* is the engine a build chooses for it. |
+ | **line** | The frames a stage keeps on its backing, the newest written over the oldest: `line<S, Ch>` is the type that views them, with their count and its write point, and reads any time it holds through a fixed filter of weights. `delay_line`, `feedback_delay` and `multitap` are stages that read one; *delay line* names the first. A read takes `delay_read_points<Read>` frames, `delay_read_before<Read>` of them before the time and the rest after. |
+diff --git a/include/catenae/feedback_delay.h b/include/catenae/feedback_delay.h
+index 793de9b..afcf710 100644
+--- a/include/catenae/feedback_delay.h
++++ b/include/catenae/feedback_delay.h
+@@ -1067,6 +1067,10 @@ struct holds_view<feedback_delay<S, Ch, Read, Loop, Chunk, Control>> : holds_vie
+ template <typename S, std::size_t Ch, delay_read Read, typename Loop, std::size_t Chunk, feedback_delay_control Control>
+ struct is_chain<feedback_delay<S, Ch, Read, Loop, Chunk, Control>> : is_chain<Loop> {};
+ 
++/// Around a loop stage that is exempt from a stage's size, a parallel among them, so is the delay.
++template <typename S, std::size_t Ch, delay_read Read, typename Loop, std::size_t Chunk, feedback_delay_control Control>
++struct is_size_exempt<feedback_delay<S, Ch, Read, Loop, Chunk, Control>> : is_size_exempt<Loop> {};
++
+ 
+ CATENAE_END_NAMESPACE
+ 
+diff --git a/include/catenae/fwd.h b/include/catenae/fwd.h
+index 027820c..ca976f2 100644
+--- a/include/catenae/fwd.h
++++ b/include/catenae/fwd.h
+@@ -90,6 +90,8 @@ struct is_stage;
+ template <typename T>
+ struct is_chain;
+ template <typename T>
++struct is_size_exempt;
++template <typename T>
+ struct stage_traits;
+ 
+ enum class clocks : std::uint8_t;
+diff --git a/include/catenae/named.h b/include/catenae/named.h
+index f7e6340..b9dea49 100644
+--- a/include/catenae/named.h
++++ b/include/catenae/named.h
+@@ -63,6 +63,10 @@ struct is_stage<named<Name, Stage>> : is_stage<Stage> {};
+ template <typename Name, typename Stage>
+ struct is_chain<named<Name, Stage>> : is_chain<Stage> {};
+ 
++/// A named stage is exempt from a stage's size where its stage is.
++template <typename Name, typename Stage>
++struct is_size_exempt<named<Name, Stage>> : is_size_exempt<Stage> {};
++
+ /// A named stage holds a view when its stage does.
+ template <typename Name, typename Stage>
+ struct holds_view<named<Name, Stage>> : holds_view<Stage> {};
+diff --git a/include/catenae/parallel.h b/include/catenae/parallel.h
+index 81484d4..f9cf1fc 100644
+--- a/include/catenae/parallel.h
++++ b/include/catenae/parallel.h
+@@ -20,6 +20,7 @@
+ /// | Latency    | `by_type`: the larger arm's, exactly; `by_caller`: not exact, the later arm's nominal             |
+ /// | Tail       | each arm's with the frames the delay on its output holds, the larger; the larger residue          |
+ /// | Formats    | the arms', one on each side                                                                       |
++/// | Size       | the arms', each held to its own 512 bytes and the pair not                                        |
+ /// | Backings   | A's and then B's, with `backing_sizes()`; each given at the chain's reset                         |
+ ///
+ /// Its requirements, @reqref{CAT-PARALLEL-001} to @reqref{CAT-PARALLEL-005}, are in
+@@ -351,6 +352,10 @@ parallel(A, B) -> parallel<A, B>;
+ template <typename A, typename B, align Align>
+ struct is_stage<parallel<A, B, Align>> : std::true_type {};
+ 
++/// parallel<> is its two arms' configurations, each held to a stage's size and the pair not.
++template <typename A, typename B, align Align>
++struct is_size_exempt<parallel<A, B, Align>> : std::true_type {};
++
+ 
+ /// parallel<> holds a view when either arm does.
+ template <typename A, typename B, align Align>
+diff --git a/include/catenae/stage_traits.h b/include/catenae/stage_traits.h
+index efed772..2273888 100644
+--- a/include/catenae/stage_traits.h
++++ b/include/catenae/stage_traits.h
+@@ -25,7 +25,7 @@
+ /// | Checks   | one `static_assert`, with one fixed message, per missing or ill-typed member                 |
+ /// | Rest     | `reset(state&)` or `rests_at_zero = true`, exactly one; neither with a backing               |
+ /// | Plain    | state and workspace: plain aggregates, no constructor, no default member initialiser         |
+-/// | Size     | a configuration is trivially copyable, and at most 512 bytes unless it is a chain            |
++/// | Size     | a configuration is trivially copyable, and at most 512 bytes unless `is_size_exempt<T>`      |
+ /// | Derived  | `is_frame_synchronous`, never declared; `outputs_from_rest(n)`, n L/M at an input group of 1 |
+ /// | Opt-in   | `is_stage<T>`, specialised by the stage's author; the traits do not require it               |
+ /// | Controls | `controls`, a `control_list`; `run` with each view after `out`, `run_held`, no `run` of four |
+@@ -66,7 +66,8 @@ struct is_stage : std::false_type {};
+ template <typename T>
+ struct is_stage<const T> : is_stage<T> {};
+ 
+-/// Whether a type is a chain, which the limit of 512 bytes on a configuration exempts.
++/// Whether a type is a chain: composed through where its arrival is counted, and the one kind of
++/// stage that declares `is_frame_synchronous`.
+ template <typename T>
+ struct is_chain : std::false_type {};
+ 
+@@ -74,6 +75,16 @@ struct is_chain : std::false_type {};
+ template <typename T>
+ struct is_chain<const T> : is_chain<T> {};
+ 
++/// Whether the limit of 512 bytes is on the stages a type holds, each of them wherever it is held,
++/// and not on the type: a chain's is. What else holds more than one stage says so, and what holds
++/// one says what that one is.
++template <typename T>
++struct is_size_exempt : is_chain<T> {};
++
++/// A const type is exempt where its type is.
++template <typename T>
++struct is_size_exempt<const T> : is_size_exempt<T> {};
++
+ 
+ namespace detail {
+ 
+@@ -656,7 +667,7 @@ struct stage_traits {
+     static_assert(detail::k_is_detected_exact<float, detail::flush_residue_op, T>,
+                   "catenae: a stage declares float flush_residue() const");
+     static_assert(std::is_trivially_copyable<T>::value, "catenae: a stage's configuration is trivially copyable (D54)");
+-    static_assert(is_chain<T>::value || sizeof(T) <= max_configuration_bytes,
++    static_assert(is_size_exempt<T>::value || sizeof(T) <= max_configuration_bytes,
+                   "catenae: a stage's configuration is at most 512 bytes; a larger table is held by view (D54)");
+ 
+     static constexpr ratio       rate_ratio        = detail::rate_ratio_of<T>();             ///< L/M, reduced
+diff --git a/include/catenae/steady.h b/include/catenae/steady.h
+index 0b27b7b..6976910 100644
+--- a/include/catenae/steady.h
++++ b/include/catenae/steady.h
+@@ -308,6 +308,10 @@ steady(Config) -> steady<Config>;
+ template <typename Config>
+ struct is_stage<steady<Config>> : std::true_type {};
+ 
++/// steady<> is the configuration it wraps, and exempt from a stage's size when that is.
++template <typename Config>
++struct is_size_exempt<steady<Config>> : is_size_exempt<Config> {};
++
+ /// steady<> holds a view when the configuration it wraps does.
+ template <typename Config>
+ struct holds_view<steady<Config>> : holds_view<Config> {};
+diff --git a/requirements/chain.sdoc b/requirements/chain.sdoc
+index 4238d07..62c4f32 100644
+--- a/requirements/chain.sdoc
++++ b/requirements/chain.sdoc
+@@ -238,9 +238,9 @@ A chain's type is read through ``decltype``, the const type of a ``constexpr`` c
+ is held by what holds one.
+ <<<
+ THEN: >>>
+-``is_stage``, ``is_chain``, ``holds_view``, ``stage_traits``, ``state_of``, ``workspace_of`` and
+-``memory_of`` give for ``decltype(channel_strip)`` what they give for the chain's type, so none
+-needs ``std::remove_cv_t``. What holds a stage holds its own type: a chain, a ``parallel`` or a
++``is_stage``, ``is_chain``, ``is_size_exempt``, ``holds_view``, ``stage_traits``, ``state_of``,
++``workspace_of`` and ``memory_of`` give for ``decltype(channel_strip)`` what they give for the
++chain's type, so none needs ``std::remove_cv_t``. What holds a stage holds its own type: a chain, a ``parallel`` or a
+ ``steady`` written with a const stage's type does not compile, with one message.
+ <<<
+ 
+diff --git a/requirements/feedback_delay.sdoc b/requirements/feedback_delay.sdoc
+index f457cb9..91788f6 100644
+--- a/requirements/feedback_delay.sdoc
++++ b/requirements/feedback_delay.sdoc
+@@ -78,7 +78,7 @@ line to zero, resets the loop stage and brings the read point, the feedback and
+ the design's, so that what follows is the same bits as from a fresh state. Its ``from_spec()``
+ returns the stage of the designer's design or the status, with a default loop stage or a given one.
+ It meets the stage contract alone and inside a chain, ``steady``, ``named`` and ``parallel``, and
+-``holds_view`` and ``is_chain`` are its loop stage's.
++``holds_view``, ``is_chain`` and ``is_size_exempt`` are its loop stage's.
+ <<<
+ 
+ [REQUIREMENT]
+diff --git a/requirements/named.sdoc b/requirements/named.sdoc
+index 2f151f8..6fd63ec 100644
+--- a/requirements/named.sdoc
++++ b/requirements/named.sdoc
+@@ -19,8 +19,8 @@ KIND: Promise
+ WHEN: A stage is named, ``named<Name, Stage>``.
+ THEN: >>>
+ It meets the stage contract as ``Stage`` does: ``Stage``'s ports, numbers, state and workspace,
+-its size and its bits; it is trivially copyable, and ``is_chain`` and ``holds_view`` say of it
+-what they say of ``Stage``.
++its size and its bits; it is trivially copyable, and ``is_chain``, ``is_size_exempt`` and
++``holds_view`` say of it what they say of ``Stage``.
+ <<<
+ 
+ [REQUIREMENT]
+diff --git a/requirements/stage.sdoc b/requirements/stage.sdoc
+index 577dc13..11a8d6f 100644
+--- a/requirements/stage.sdoc
++++ b/requirements/stage.sdoc
+@@ -97,12 +97,16 @@ TITLE: The configuration's size
+ KIND: Promise
+ WHEN: ``stage_traits<T>`` reads a stage's configuration.
+ THEN: >>>
+-It is trivially copyable and, unless ``is_chain<T>`` says it is a chain, at most
+-``max_configuration_bytes`` (512) bytes: 512 compiles, 516 does not.
++It is trivially copyable and, unless ``is_size_exempt<T>`` is true, at most
++``max_configuration_bytes`` (512) bytes: 512 compiles, 516 does not. It is true of a chain,
++``oversample``, ``planar_section`` and ``parallel``, and of a ``steady``, a ``named`` or a
++``feedback_delay`` when it is true of the stage they hold, or of the loop stage. Each stage such a
++type holds is held to the 512 bytes itself, wherever it is held.
+ <<<
+ RATIONALE: >>>
+-A configuration is a small constant; a larger table is held by view. A chain holds its stages'
+-configurations and nothing else, so it is exempt.
++A configuration is a small constant; a larger table is held by view. What holds stages holds
++their configurations, and a ``feedback_delay`` its own small design beside them, so its size is
++their count and no table of its own.
+ <<<
+ 
+ [REQUIREMENT]
+diff --git a/tests/compile_fail/parallel_arm_too_large.cpp b/tests/compile_fail/parallel_arm_too_large.cpp
+new file mode 100644
+index 0000000..d119e8e
+--- /dev/null
++++ b/tests/compile_fail/parallel_arm_too_large.cpp
+@@ -0,0 +1,51 @@
++// Copyright 2026 Timothy Place
++//
++// A parallel is exempt from the 512 bytes and its arms are not: an arm of 516 beside one of 4.
++// @relation(CAT-STAGE-007, scope=line)
++// Expect: catenae: a stage's configuration is at most 512 bytes
++
++#include "catenae/parallel.h"
++
++namespace cf {
++
++    template <std::size_t Values>
++    class table : public catenae::one_to_one_immediate {
++      public:
++        using input_port                    = catenae::port<float, 1>;
++        using output_port                   = catenae::port<float, 1>;
++        static constexpr bool is_in_place   = true;
++        static constexpr bool rests_at_zero = true;
++
++        struct state {};
++
++        using workspace = catenae::no_workspace;
++
++        std::size_t run(state&, workspace&, catenae::span<const float> in, catenae::span<float> out) const noexcept {
++            for (std::size_t f = 0; f < in.size(); ++f) {
++                out[f] = in[f] * m_values[f % Values];
++            }
++            return in.size();
++        }
++
++      private:
++        std::array<float, Values> m_values{};
++    };
++
++#ifdef CATENAE_CF_CONTROL
++    using arm = table<128>; // 512 bytes, and the pair 516
++#else
++    using arm = table<129>;
++#endif
++
++} // namespace cf
++
++
++namespace catenae {
++
++    template <std::size_t Values>
++    struct is_stage<cf::table<Values>> : std::true_type {};
++
++} // namespace catenae
++
++
++static_assert(catenae::stage_traits<catenae::parallel<cf::arm, cf::table<1>>>::input_group == 1, "the pair is a stage");
+diff --git a/tests/test_feedback_delay.cpp b/tests/test_feedback_delay.cpp
+index b6e04f6..22f77fc 100644
+--- a/tests/test_feedback_delay.cpp
++++ b/tests/test_feedback_delay.cpp
+@@ -23,9 +23,11 @@
+ #include "catenae/delay.h"
+ #include "catenae/feedback_delay.h"
+ #include "catenae/gain.h"
++#include "catenae/mix.h"
+ #include "catenae/named.h"
+ #include "catenae/parallel.h"
+ #include "catenae/steady.h"
++#include "catenae_fixtures/stages.h"
+ #include "catenae_test/check_trap.h"
+ #include "catenae_test/floating_point.h"
+ #include "catenae_test/harness.h"
+@@ -331,6 +333,27 @@ namespace {
+         static_assert(!catenae::holds_view<stage>::value && !catenae::is_chain<stage>::value, "its loop's");
+         using chained = decltype(catenae::chain(catenae::gain<float, 1>(1.0f, 0)) | dc_blocker<float, 1>{});
+         static_assert(catenae::is_chain<feedback_delay<float, 1, delay_read::hermite, chained>>::value, "its loop's");
++        static_assert(!catenae::is_size_exempt<stage>::value
++                          && catenae::is_size_exempt<feedback_delay<float, 1, delay_read::hermite, chained>>::value,
++                      "its loop's");
++    }
++
++    // Around a loop past 512 bytes that is no chain, a parallel of two matrices or a steady of a chain, the delay
++    // is past them too and is a stage: each stage in the loop is held to them, and the pair is not.
++    // @relation(CAT-STAGE-007, CAT-FEEDBACK-DELAY-004, scope=function)
++    TEST(feedback_delay, FollowsItsLoopInSize) {
++        using table = catenae::mix<float, 8, 8>;
++        using pair  = catenae::parallel<table, table>;
++        using delay = feedback_delay<float, 16, delay_read::linear, pair>;
++        static_assert(sizeof(table) <= catenae::max_configuration_bytes
++                          && sizeof(delay) > catenae::max_configuration_bytes,
++                      "past it, its members not");
++        static_assert(catenae::is_size_exempt<delay>::value && !catenae::is_chain<delay>::value, "its loop's");
++        static_assert(catenae::stage_traits<delay>::input_group == 1, "a stage");
++        using chained = catenae::chain<table, table, catenae_fixtures::segmented_stage<8, 4>>;
++        using held    = feedback_delay<float, 8, delay_read::linear, catenae::steady<chained>>;
++        static_assert(catenae::is_size_exempt<held>::value, "a steady's, which is its chain's");
++        SUCCEED();
+     }
+ 
+ 
+diff --git a/tests/test_parallel.cpp b/tests/test_parallel.cpp
+index 81e0f64..1a1b426 100644
+--- a/tests/test_parallel.cpp
++++ b/tests/test_parallel.cpp
+@@ -16,6 +16,8 @@
+ #include "catenae/delay.h"
+ #include "catenae/gain.h"
+ #include "catenae/interleave.h"
++#include "catenae/mix.h"
++#include "catenae/named.h"
+ #include "catenae/parallel.h"
+ #include "catenae_fixtures/stages.h"
+ #include "catenae_test/harness.h"
+@@ -258,6 +260,33 @@ namespace {
+         EXPECT_TRUE(catenae_test::splitting_is_bit_exact(inside));
+     }
+ 
++    // Two arms of 484 bytes are a parallel of 968: each arm is held to 512 and the pair is not, in a
++    // chain, named, and as an arm of another.
++    // @relation(CAT-STAGE-007, scope=function)
++    TEST(parallel, IsNotHeldToAStagesSize) {
++        using table = catenae::mix<float, 8, 15>;
++        using pair  = parallel<table, table>;
++        static_assert(sizeof(table) == 484 && sizeof(pair) == 968 && 968 > catenae::max_configuration_bytes, "past it");
++        static_assert(catenae::is_size_exempt<pair>::value && !catenae::is_chain<pair>::value, "it holds stages");
++        static_assert(catenae::is_size_exempt<const pair>::value && !catenae::is_size_exempt<table>::value,
++                      "and its arms do not");
++        static_assert(catenae::is_size_exempt<catenae::named<struct wide, pair>>::value, "named, the same");
++        std::array<float, 8 * 15> m{};
++        for (std::size_t i = 0; i < m.size(); ++i) {
++            m[i] = static_cast<float>(i) * 0.01f - 0.5f;
++        }
++        const table arm(m, 0);
++        const auto  dry = parallel{catenae::gain<float, 1>{1.0f, 0}, catenae::name<struct wide>(pair{arm, arm})};
++        static_assert(sizeof(dry) > 968, "larger still beside a dry arm");
++        const auto in  = ramp_input(17 * 200, 0.01f);
++        const auto out = run_in_calls(chain(dry), in, 33);
++        const auto a   = run_in_calls(chain(arm), channels(in, 17, 1, 8), 200);
++        const auto b   = run_in_calls(chain(arm), channels(in, 17, 9, 8), 200);
++        EXPECT_TRUE(catenae_test::bit_equal(channels(out, 31, 0, 1), channels(in, 17, 0, 1)));
++        EXPECT_TRUE(catenae_test::bit_equal(channels(out, 31, 1, 15), a));
++        EXPECT_TRUE(catenae_test::bit_equal(channels(out, 31, 16, 15), b));
++    }
++
+     // Planar ports, in and out.
+     // @relation(CAT-PARALLEL-001, scope=function)
+     TEST(parallel, CarriesPlanarPorts) {
+diff --git a/tests/test_stage_traits.cpp b/tests/test_stage_traits.cpp
+index 2327db7..5b7be6c 100644
+--- a/tests/test_stage_traits.cpp
++++ b/tests/test_stage_traits.cpp
+@@ -193,6 +193,8 @@ namespace {
+                       "the fixtures opt in");
+         static_assert(!stage_traits<gain>::opted_in, "a stage whose author did not specialise is_stage");
+         static_assert(!catenae::is_chain<gain>::value, "nothing is a chain until C1 says so");
++        static_assert(!catenae::is_size_exempt<gain>::value && !catenae::is_size_exempt<const gain>::value,
++                      "nor holds stages: it is held to the 512 bytes");
+         SUCCEED();
+     }
+ 
+diff --git a/tests/test_steady.cpp b/tests/test_steady.cpp
+index 4ca1a9d..f61b104 100644
+--- a/tests/test_steady.cpp
++++ b/tests/test_steady.cpp
+@@ -15,6 +15,8 @@
+ #include "catenae/chain.h"
+ #include "catenae/check.h"
+ #include "catenae/gain.h"
++#include "catenae/mix.h"
++#include "catenae/named.h"
+ #include "catenae/steady.h"
+ #include "catenae_fixtures/stages.h"
+ #include "catenae_test/check_trap.h"
+@@ -301,4 +303,20 @@ namespace {
+         }
+     }
+ 
++    // steady<> is as large as what it wraps, and exempt from a stage's size when that is: a chain of two
++    // matrices of 484 bytes ahead of a segmented stage.
++    // @relation(CAT-STAGE-007, scope=function)
++    TEST(steady, FollowsWhatItWrapsInSize) {
++        using wide = catenae::chain<catenae::mix<float, 8, 15>, catenae::mix<float, 15, 8>, segmented_stage<8, 4>>;
++        static_assert(sizeof(steady<wide>) > catenae::max_configuration_bytes, "past a stage's size");
++        static_assert(catenae::is_size_exempt<steady<wide>>::value && !catenae::is_chain<steady<wide>>::value,
++                      "a chain's");
++        static_assert(catenae::is_size_exempt<catenae::named<struct wide_name, steady<wide>>>::value,
++                      "named, the same");
++        static_assert(!catenae::is_size_exempt<steady<segmented_stage<1, 4>>>::value,
++                      "around one stage it is held to it");
++        static_assert(catenae::stage_traits<steady<wide>>::input_group == 1, "a stage");
++        SUCCEED();
++    }
++
+ } // namespace

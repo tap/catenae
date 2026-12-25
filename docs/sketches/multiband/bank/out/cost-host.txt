@@ -1,0 +1,9 @@
+Instructions on host (bank/out/icount-host.json): filter_bank<float, 1, 31, 3>, 93 sections a frame.
+a frame:            1670.5   (106914968 over 64000 frames; 18.0 a section)
+a table taken:     14780.4   (16450958 over 1000 calls of from_table(), set_design() and one frame, less a frame)
+a table taken is 8.8 frames of the bank, 158.9 instructions a section checked
+a table made by filter_bank_table<float, Bands, Sections>::from_spec(), over 32 each, and by a design that views its
+table, from_spec(spec, table), which judges the spec and then writes, so designs the bands twice:
+  10x1       213,302      426,604      21,330 a section
+  31x1       652,195    1,304,390      21,039 a section
+  31x3     1,860,140    3,720,280      20,002 a section, 35 buffers of 64 frames of the bank, twice

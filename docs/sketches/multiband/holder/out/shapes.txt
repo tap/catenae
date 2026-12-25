@@ -1,0 +1,18 @@
+each shape's output, 2,048 frames of a noise of half full scale, FNV-1a
+  each_band of 4 stereo gains                  5d7c1efa
+  nested parallel of 4 stereo gains            5d7c1efa
+  each_band of 8 stereo gains                  8319d46d
+  nested parallel of 8 stereo gains            8319d46d
+  multiband of 2 gains, steps                  deebfd6b
+  multiband of 2 gains, ramps at rest          deebfd6b
+  multiband of 3 gains, steps                  06ba3225
+  multiband of 3 gains, ramps at rest          06ba3225
+  multiband of 4 gains, steps                  d2c97d07
+  multiband of 4 gains, ramps at rest          d2c97d07
+  multiband of 8 gains, steps                  02d6ba30
+  multiband of 8 gains, ramps at rest          02d6ba30
+  multiband compressor of 3, steps             39f14a35
+  multiband compressor of 3, ramps at rest     39f14a35
+  multiband compressor of 4, steps             ab54207f
+  multiband compressor of 4, ramps at rest     ab54207f
+each pair is the same bits

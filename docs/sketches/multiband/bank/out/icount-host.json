@@ -1,0 +1,24 @@
+{
+  "host": {
+    "bank_frames_31x3_f32": {
+      "checksum": "1e1041b6a355dbce",
+      "insns": 106914968
+    },
+    "bank_take_table_31x3_f32": {
+      "checksum": "a69e324985a253da",
+      "insns": 16450958
+    },
+    "design_bank_10x1_f32": {
+      "checksum": "d6b42e778f826da5",
+      "insns": 6825670
+    },
+    "design_bank_31x1_f32": {
+      "checksum": "45b68f9e33507185",
+      "insns": 20870246
+    },
+    "design_bank_31x3_f32": {
+      "checksum": "45b68f9e33507185",
+      "insns": 59524486
+    }
+  }
+}

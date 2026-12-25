@@ -1,0 +1,110 @@
+A ramp's last frame at rest (crossover.h as it is), and in the ramp's own loop with the design's words
+copied or derived from the goal's g: the shapes whose two forms differ outside a ramp, and the counts
+(rest_probe.cpp).
+
+== g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0, -O3 (the compiler's defaults), the last frame rest
+  of 198 shapes the forms differ at rest in 0, inside the ramp in 0, at its last frame in 0, after it in 0
+  and the static form's own output changes with the cut of its calls, 1, 37 or all of its frames against 64, in 0
+
+== g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0, -O3 (the compiler's defaults), the last frame copied
+  of 198 shapes the forms differ at rest in 0, inside the ramp in 0, at its last frame in 0, after it in 0
+  and the static form's own output changes with the cut of its calls, 1, 37 or all of its frames against 64, in 0
+
+== g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0, -O3 (the compiler's defaults), the last frame derived
+  of 198 shapes the forms differ at rest in 0, inside the ramp in 0, at its last frame in 0, after it in 0
+  and the static form's own output changes with the cut of its calls, 1, 37 or all of its frames against 64, in 0
+
+== g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0, -O3 -ffp-contract=fast -march=haswell, the last frame rest
+  float,  1 ch, 3 bands, order  3: 23 of the static form's 38700 values change with the cut of its calls, by 9.31e-10 at most
+  float,  1 ch, 3 bands, order  5: 263 of the static form's 38700 values change with the cut of its calls, by 3.73e-09 at most
+  double, 1 ch, 3 bands, order  3: 95 of the static form's 38700 values change with the cut of its calls, by 6.94e-18 at most
+  double, 1 ch, 3 bands, order  5: 194 of the static form's 38700 values change with the cut of its calls, by 6.94e-18 at most
+  of 198 shapes the forms differ at rest in 0, inside the ramp in 6, at its last frame in 0, after it in 0
+  and the static form's own output changes with the cut of its calls, 1, 37 or all of its frames against 64, in 4
+
+== g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0, -O3 -ffp-contract=fast -march=haswell, the last frame copied
+  float,  1 ch, 3 bands, order  3: 23 of the static form's 38700 values change with the cut of its calls, by 9.31e-10 at most
+  float,  1 ch, 3 bands, order  5: 263 of the static form's 38700 values change with the cut of its calls, by 3.73e-09 at most
+  double, 1 ch, 3 bands, order  3: 95 of the static form's 38700 values change with the cut of its calls, by 6.94e-18 at most
+  double, 1 ch, 3 bands, order  5: 194 of the static form's 38700 values change with the cut of its calls, by 6.94e-18 at most
+  double, 1 ch, 3 bands, order  5: values that differ at rest      0, in the ramp     89, at its last frame   1, after it      0
+  of 198 shapes the forms differ at rest in 0, inside the ramp in 8, at its last frame in 1, after it in 0
+  and the static form's own output changes with the cut of its calls, 1, 37 or all of its frames against 64, in 4
+
+== g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0, -O3 -ffp-contract=fast -march=haswell, the last frame derived
+  float,  1 ch, 3 bands, order  3: 23 of the static form's 38700 values change with the cut of its calls, by 9.31e-10 at most
+  float,  1 ch, 3 bands, order  5: 263 of the static form's 38700 values change with the cut of its calls, by 3.73e-09 at most
+  double, 1 ch, 3 bands, order  3: 95 of the static form's 38700 values change with the cut of its calls, by 6.94e-18 at most
+  double, 1 ch, 3 bands, order  5: 194 of the static form's 38700 values change with the cut of its calls, by 6.94e-18 at most
+  double, 1 ch, 3 bands, order  5: values that differ at rest      0, in the ramp     89, at its last frame   1, after it      0
+  of 198 shapes the forms differ at rest in 0, inside the ramp in 7, at its last frame in 1, after it in 0
+  and the static form's own output changes with the cut of its calls, 1, 37 or all of its frames against 64, in 4
+
+== Ubuntu clang version 18.1.3 (1ubuntu1), -O3 (the compiler's defaults), the last frame rest
+  of 198 shapes the forms differ at rest in 0, inside the ramp in 0, at its last frame in 0, after it in 0
+  and the static form's own output changes with the cut of its calls, 1, 37 or all of its frames against 64, in 0
+
+== Ubuntu clang version 18.1.3 (1ubuntu1), -O3 (the compiler's defaults), the last frame copied
+  of 198 shapes the forms differ at rest in 0, inside the ramp in 0, at its last frame in 0, after it in 0
+  and the static form's own output changes with the cut of its calls, 1, 37 or all of its frames against 64, in 0
+
+== Ubuntu clang version 18.1.3 (1ubuntu1), -O3 (the compiler's defaults), the last frame derived
+  of 198 shapes the forms differ at rest in 0, inside the ramp in 0, at its last frame in 0, after it in 0
+  and the static form's own output changes with the cut of its calls, 1, 37 or all of its frames against 64, in 0
+
+== Ubuntu clang version 18.1.3 (1ubuntu1), -O3 -ffp-contract=fast -march=haswell, the last frame rest
+  of 198 shapes the forms differ at rest in 0, inside the ramp in 117, at its last frame in 0, after it in 0
+  and the static form's own output changes with the cut of its calls, 1, 37 or all of its frames against 64, in 0
+
+== Ubuntu clang version 18.1.3 (1ubuntu1), -O3 -ffp-contract=fast -march=haswell, the last frame copied
+  float, 1 ch, 2 bands, order  2: values that differ at rest      0, in the ramp     94, at its last frame   2, after it      0
+  float, 1 ch, 2 bands, order 15: values that differ at rest      0, in the ramp    335, at its last frame   2, after it      0
+  float, 1 ch, 3 bands, order  2: values that differ at rest      0, in the ramp    184, at its last frame   3, after it      0
+  float, 1 ch, 3 bands, order  3: values that differ at rest      0, in the ramp    123, at its last frame   2, after it      0
+  float, 1 ch, 3 bands, order 12: values that differ at rest      0, in the ramp    110, at its last frame   1, after it      0
+  float, 1 ch, 3 bands, order 15: values that differ at rest      0, in the ramp    933, at its last frame   3, after it      0
+  float, 1 ch, 4 bands, order  2: values that differ at rest      0, in the ramp    358, at its last frame   3, after it      0
+  float, 1 ch, 4 bands, order  5: values that differ at rest      0, in the ramp    307, at its last frame   1, after it      0
+  float, 1 ch, 4 bands, order  6: values that differ at rest      0, in the ramp    213, at its last frame   2, after it      0
+  float, 1 ch, 4 bands, order 15: values that differ at rest      0, in the ramp   1721, at its last frame   5, after it      0
+  float, 2 ch, 2 bands, order  6: values that differ at rest      0, in the ramp    190, at its last frame   1, after it      0
+  float, 2 ch, 2 bands, order 10: values that differ at rest      0, in the ramp    224, at its last frame   1, after it      0
+  float, 2 ch, 2 bands, order 15: values that differ at rest      0, in the ramp    673, at its last frame   2, after it      0
+  float, 2 ch, 3 bands, order  2: values that differ at rest      0, in the ramp    451, at its last frame   2, after it      0
+  float, 2 ch, 3 bands, order  5: values that differ at rest      0, in the ramp    627, at its last frame   6, after it      0
+  float, 2 ch, 3 bands, order 10: values that differ at rest      0, in the ramp    233, at its last frame   1, after it      0
+  float, 2 ch, 3 bands, order 15: values that differ at rest      0, in the ramp   2012, at its last frame   6, after it      0
+  float, 2 ch, 4 bands, order  2: values that differ at rest      0, in the ramp    710, at its last frame   1, after it      0
+  float, 2 ch, 4 bands, order  5: values that differ at rest      0, in the ramp    617, at its last frame   2, after it      0
+  float, 2 ch, 4 bands, order  6: values that differ at rest      0, in the ramp   1179, at its last frame   6, after it      0
+  float, 2 ch, 4 bands, order 15: values that differ at rest      0, in the ramp   3589, at its last frame   7, after it      0
+  double, 1 ch, 2 bands, order  7: values that differ at rest      0, in the ramp     90, at its last frame   1, after it      0
+  double, 1 ch, 3 bands, order  7: values that differ at rest      0, in the ramp    170, at its last frame   1, after it      0
+  double, 1 ch, 3 bands, order 11: values that differ at rest      0, in the ramp    364, at its last frame   2, after it      0
+  double, 1 ch, 3 bands, order 12: values that differ at rest      0, in the ramp     93, at its last frame   1, after it      0
+  double, 1 ch, 4 bands, order  7: values that differ at rest      0, in the ramp    281, at its last frame   1, after it      0
+  double, 1 ch, 4 bands, order 10: values that differ at rest      0, in the ramp    515, at its last frame   2, after it      0
+  double, 2 ch, 2 bands, order  7: values that differ at rest      0, in the ramp    182, at its last frame   1, after it      0
+  double, 2 ch, 3 bands, order  7: values that differ at rest      0, in the ramp    330, at its last frame   1, after it      0
+  double, 2 ch, 3 bands, order 12: values that differ at rest      0, in the ramp    264, at its last frame   4, after it      0
+  double, 2 ch, 4 bands, order  7: values that differ at rest      0, in the ramp    524, at its last frame   1, after it      0
+  of 198 shapes the forms differ at rest in 0, inside the ramp in 117, at its last frame in 31, after it in 0
+  and the static form's own output changes with the cut of its calls, 1, 37 or all of its frames against 64, in 0
+
+== Ubuntu clang version 18.1.3 (1ubuntu1), -O3 -ffp-contract=fast -march=haswell, the last frame derived
+  float, 1 ch, 3 bands, order  2: values that differ at rest      0, in the ramp     88, at its last frame   2, after it      0
+  float, 1 ch, 4 bands, order  2: values that differ at rest      0, in the ramp    230, at its last frame   3, after it      0
+  float, 1 ch, 4 bands, order 15: values that differ at rest      0, in the ramp     70, at its last frame   4, after it      0
+  float, 2 ch, 4 bands, order  2: values that differ at rest      0, in the ramp    450, at its last frame   1, after it      0
+  float, 2 ch, 4 bands, order  6: values that differ at rest      0, in the ramp    500, at its last frame   5, after it      0
+  float, 2 ch, 4 bands, order 15: values that differ at rest      0, in the ramp     83, at its last frame  10, after it      0
+  double, 1 ch, 3 bands, order 11: values that differ at rest      0, in the ramp    364, at its last frame   2, after it      0
+  double, 1 ch, 3 bands, order 13: values that differ at rest      0, in the ramp     17, at its last frame   2, after it      0
+  double, 1 ch, 4 bands, order 15: values that differ at rest      0, in the ramp     42, at its last frame   6, after it      0
+  double, 2 ch, 3 bands, order  3: values that differ at rest      0, in the ramp    189, at its last frame   2, after it      0
+  double, 2 ch, 3 bands, order 13: values that differ at rest      0, in the ramp     30, at its last frame   9, after it      0
+  double, 2 ch, 4 bands, order 13: values that differ at rest      0, in the ramp    130, at its last frame   3, after it      0
+  double, 2 ch, 4 bands, order 15: values that differ at rest      0, in the ramp    126, at its last frame   8, after it      0
+  double, 2 ch, 8 bands, order  4: values that differ at rest      0, in the ramp   1391, at its last frame   8, after it      0
+  of 198 shapes the forms differ at rest in 0, inside the ramp in 105, at its last frame in 14, after it in 0
+  and the static form's own output changes with the cut of its calls, 1, 37 or all of its frames against 64, in 0

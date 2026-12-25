@@ -1,0 +1,52 @@
+[==========] Running 46 tests from 11 test suites.
+[ holder ] and to the end of a flush: float, double, q15, q31 and Q4.27, chunks of 7, 64 and 300, 2 to 20 bands: the same bits
+[ holder ] each_band against nested parallel: 2 to 8 bands, 1 to 3 channels, calls of 1, 37, 64 and 700: the same bits
+[ holder ] a multiband of unity gains at 2, 3, 4, 5 and 8 bands, LR4 and LR8, either form: the bits of crossover | band_sum
+[ holder ] 2 bands LR4 at 1 kHz, unity gains, half the input beside it: -300.4 dB at 1 kHz
+[ holder ] the same in float: -130.6 dB at 1 kHz
+[ holder ] the input beside 2 unity bands at LR4: at the crossovers 1000 Hz -300.41 dB; nulls at 1000 Hz, each below -280 dB
+[ holder ] the input beside 2 unity bands at LR8: at the crossovers 1000 Hz -0.00 dB; nulls at 569 Hz, 1753 Hz, each below -290 dB
+[ holder ] the input beside 3 unity bands at LR4: at the crossovers 250 Hz -21.27 dB, 4000 Hz -21.27 dB; nulls at 236 Hz, 4226 Hz, each below -280 dB
+[ holder ] the input beside 3 unity bands at LR8: at the crossovers 250 Hz -0.11 dB, 4000 Hz -0.11 dB; nulls at 135 Hz, 387 Hz, 2616 Hz, 7027 Hz, each below -280 dB
+[ holder ] the input beside 3 unity bands at LR4: at the crossovers 1000 Hz -3.31 dB, 2000 Hz -3.31 dB; nulls at 686 Hz, 2898 Hz, each below -280 dB
+[ holder ] the input beside 3 unity bands at LR8: at the crossovers 1000 Hz -13.36 dB, 2000 Hz -13.36 dB; nulls at 395 Hz, 1042 Hz, 1919 Hz, 4924 Hz, each below -280 dB
+[ holder ] half dry, unity bands, a crossover at 1 kHz
+[ holder ] 2 bands, the input beside the multiband                 from -300.405128 dB (  1000 Hz) to -0.000658 dB
+[ holder ] 2 bands, a dry gain inside each band                    from   -0.000000 dB (   306 Hz) to  0.000000 dB
+[ holder ] 2 bands, the unprocessed bands' sum                     from   -0.000000 dB (   306 Hz) to  0.000000 dB
+[ holder ] half dry, unity bands, crossovers at 250 Hz and 4 kHz
+[ holder ] 3 bands, the input beside the multiband                 from  -87.276837 dB (   236 Hz) to -0.000248 dB
+[ holder ] 3 bands, a dry gain inside each band                    from   -0.000000 dB (   172 Hz) to  0.000000 dB
+[ holder ] 3 bands, the unprocessed bands' sum                     from   -0.000000 dB (   172 Hz) to  0.000000 dB
+[ holder ] half dry, unity bands, crossovers at 125 Hz, 1 and 8 kHz
+[ holder ] 4 bands, the input beside the multiband                 from  -37.887122 dB (  8724 Hz) to -0.000048 dB
+[ holder ] 4 bands, a dry gain inside each band                    from   -0.000000 dB (    22 Hz) to  0.000000 dB
+[ holder ] 4 bands, the unprocessed bands' sum                     from   -0.000000 dB (    22 Hz) to  0.000000 dB
+[ holder ] half dry, unity bands at LR8, crossovers at 250 Hz and 4 kHz
+[ holder ] 3 bands, the input beside the multiband                 from  -39.254156 dB (   386 Hz) to -0.000799 dB
+[ holder ] 3 bands, a dry gain inside each band                    from   -0.000000 dB (    22 Hz) to  0.000000 dB
+[ holder ] 3 bands, the unprocessed bands' sum                     from   -0.000000 dB (    22 Hz) to  0.000000 dB
+[ holder ] half dry, bands at -12, 0 and -6 dB, crossovers at 250 Hz and 4 kHz
+[ holder ] 3 bands, the input beside the multiband                 from  -17.255456 dB (  4117 Hz) to -0.020595 dB
+[ holder ] 3 bands, a dry gain inside each band                    from   -4.082175 dB (    20 Hz) to -0.019757 dB
+[ holder ] 3 bands, the unprocessed bands' sum                     from   -4.082175 dB (    20 Hz) to -0.019757 dB
+[ holder ] 2 bands, a dry gain beside a stage 48 frames late       from   -0.000000 dB (    43 Hz) to  0.000000 dB
+[ holder ] five bands of svf | svf | gain: each_band 560 bytes, one band 112, the multiband 632
+[ holder ] 3-band compressor, a tone at    40 Hz in the low  band (threshold -30 dB): -17.48 dB, that compressor alone -17.58 dB, its static curve -17.98 dB
+[ holder ] 3-band compressor, a tone at   900 Hz in the mid  band (threshold -22 dB): -11.81 dB, that compressor alone -11.96 dB, its static curve -11.98 dB
+[ holder ] 3-band compressor, a tone at 14000 Hz in the high band (threshold -14 dB): -5.92 dB, that compressor alone -5.98 dB, its static curve -5.98 dB
+[ holder ] 3 compressors alike (-22 dB, 4:1), LR4 at 200 Hz and 4 kHz, a tone at  120 Hz:  -8.79 dB, one alone -11.82 dB, 3.03 dB less
+[ holder ] 3 compressors alike (-22 dB, 4:1), LR4 at 200 Hz and 4 kHz, a tone at  200 Hz:  -7.38 dB, one alone -11.88 dB, 4.50 dB less
+[ holder ] 3 compressors alike (-22 dB, 4:1), LR4 at 200 Hz and 4 kHz, a tone at  900 Hz: -11.81 dB, one alone -11.96 dB, 0.15 dB less
+[ holder ] 3 compressors alike (-22 dB, 4:1), LR4 at 200 Hz and 4 kHz, a tone at 2500 Hz:  -8.64 dB, one alone -11.96 dB, 3.33 dB less
+[ holder ] 3 compressors alike (-22 dB, 4:1), LR4 at 200 Hz and 4 kHz, a tone at 4000 Hz:  -7.40 dB, one alone -11.98 dB, 4.58 dB less
+[ holder ] 3 compressors alike (-22 dB, 4:1), LR8 at 200 Hz and 4 kHz, a tone at  120 Hz: -11.31 dB, one alone -11.82 dB, 0.51 dB less
+[ holder ] 3 compressors alike (-22 dB, 4:1), LR8 at 200 Hz and 4 kHz, a tone at  200 Hz:  -7.38 dB, one alone -11.88 dB, 4.50 dB less
+[ holder ] 3 compressors alike (-22 dB, 4:1), LR8 at 200 Hz and 4 kHz, a tone at  900 Hz: -11.96 dB, one alone -11.96 dB, 0.00 dB less
+[ holder ] 3 compressors alike (-22 dB, 4:1), LR8 at 200 Hz and 4 kHz, a tone at 2500 Hz: -11.33 dB, one alone -11.96 dB, 0.63 dB less
+[ holder ] 3 compressors alike (-22 dB, 4:1), LR8 at 200 Hz and 4 kHz, a tone at 4000 Hz:  -7.25 dB, one alone -11.98 dB, 4.73 dB less
+[ holder ] a 48-frame look-ahead limiter in the middle of 3 bands: the sum's least gain -0.0000 dB aligned, -12.4 dB with no delay placed
+[ holder ] 3-band compressor below its thresholds, half dry: least gain -0.0000 dB with a dry gain in each band, -36.7 dB with the input beside it
+[==========] 46 tests from 11 test suites ran.
+[  PASSED  ] 46 tests.
+[ image ] 1167024 bytes of text, 2048 of data, 4126780 of bss

@@ -1,0 +1,67 @@
+== g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+  ok      band_const: refused with "catenae: .*const"; its control compiles
+  ok      band_not_a_stage: refused with "sketch: each_band<>'s bands are stages"; its control compiles
+  ok      band_past_the_last: refused with "sketch: stage<I>..: this each_band<> has fewer bands"; its control compiles
+  ok      band_that_bursts: refused with "sketch: each_band<>'s bands are frame-synchronous: wrap a bursting band in steady<>"; its control compiles
+  ok      band_type_absent: refused with "sketch: stage<T>..: this each_band<> has no band of type T and none named T"; its control compiles
+  ok      band_type_held_too: refused with "sketch: stage<T>..: T is the type or the name of one band of this each_band<>, and an emit, overlay or tap"; its control compiles
+  ok      band_type_twice: refused with "sketch: stage<T>..: this each_band<> has more than one band of type T"; its control compiles
+  ok      configuration_of_one_stage: refused with "catenae: a stage's configuration is at most 512 bytes"; its control compiles
+  ok      control_in_a_band: refused with "sketch: each_band<> carries no control: a stage in a band moves by its design", alone; its control compiles
+  ok      crossover_by_a_const_type: refused with "catenae: stage<T>..: this chain has no stage of type T, none named T"; its control compiles
+  ok      formats_unlike: refused with "sketch: each_band<>'s bands read one sample format and one layout", alone; its control compiles
+  ok      formats_unlike_out: refused with "sketch: each_band<>'s bands write one sample format and one layout", alone; its control compiles
+  ok      joint_not_the_crossovers: refused with "catenae: one stage's output and the next stage's input have different channel counts"; its control compiles
+  ok      key_in_a_band: refused with "sketch: each_band<> carries no key: a stage in a band hears its own band alone", alone; its control compiles
+  ok      latency_not_exact: refused with "sketch: each_band<> aligns bands whose latency is exact; .*each_band_by_caller<...> and place a delay", alone; its control compiles
+  ok      latency_of_half_a_frame: refused with "sketch: each_band<> aligns by whole frames"; its control compiles
+  ok      layouts_unlike: refused with "sketch: each_band<>'s bands read one sample format and one layout", alone; its control compiles
+  ok      multiband_band_not_a_stage: refused with "sketch: a multiband's bands are stages", alone; its control compiles
+  ok      multiband_band_width: refused with "sketch: a multiband's band reads as many channels as its crossover does", alone; its control compiles
+  ok      multiband_band_writes_mono: refused with "sketch: a multiband's band writes as many channels as its crossover reads", alone; its control compiles
+  ok      multiband_control: refused with "sketch: a multiband carries no control: a stage in a band moves by its design", alone; its control compiles
+  ok      multiband_key: refused with "sketch: a multiband carries no key: a stage in a band hears its own band alone", alone; its control compiles
+  ok      multiband_latency_not_exact: refused with "sketch: a multiband aligns bands whose latency is exact; .*write multiband_of<align::by_caller>", alone; its control compiles
+  ok      multiband_of_a_band_sum: refused with "sketch: a multiband's first part is a crossover", alone; its control compiles
+  ok      multiband_of_four_for_three: refused with "sketch: a multiband has one stage for each of its crossover's bands", alone; its control compiles
+  ok      multiband_of_two_by_its_maker: refused with "sketch: a multiband has one stage for each of its crossover's bands", alone; its control compiles
+  ok      multiband_of_two_for_three: refused with "sketch: a multiband has one stage for each of its crossover's bands", alone; its control compiles
+  ok      multiband_without_a_crossover: refused with "sketch: a multiband's first part is a crossover", alone; its control compiles
+  ok      name_through_the_chain: refused with "catenae: stage<T>..: this chain has no stage of type T, none named T"; its control compiles
+  ok      no_band: refused with "sketch: each_band<> has at least one band", alone; its control compiles
+  ok      port_not_audio: refused with "sketch: each_band<> splits the channels of an audio port"; its control compiles
+  ok      ratios_unlike: refused with "sketch: each_band<>'s bands run at one ratio", alone; its control compiles
+== Ubuntu clang version 18.1.3 (1ubuntu1)
+  ok      band_const: refused with "catenae: .*const"; its control compiles
+  ok      band_not_a_stage: refused with "sketch: each_band<>'s bands are stages"; its control compiles
+  ok      band_past_the_last: refused with "sketch: stage<I>..: this each_band<> has fewer bands"; its control compiles
+  ok      band_that_bursts: refused with "sketch: each_band<>'s bands are frame-synchronous: wrap a bursting band in steady<>"; its control compiles
+  ok      band_type_absent: refused with "sketch: stage<T>..: this each_band<> has no band of type T and none named T"; its control compiles
+  ok      band_type_held_too: refused with "sketch: stage<T>..: T is the type or the name of one band of this each_band<>, and an emit, overlay or tap"; its control compiles
+  ok      band_type_twice: refused with "sketch: stage<T>..: this each_band<> has more than one band of type T"; its control compiles
+  ok      configuration_of_one_stage: refused with "catenae: a stage's configuration is at most 512 bytes"; its control compiles
+  ok      control_in_a_band: refused with "sketch: each_band<> carries no control: a stage in a band moves by its design", alone; its control compiles
+  ok      crossover_by_a_const_type: refused with "catenae: stage<T>..: this chain has no stage of type T, none named T"; its control compiles
+  ok      formats_unlike: refused with "sketch: each_band<>'s bands read one sample format and one layout", alone; its control compiles
+  ok      formats_unlike_out: refused with "sketch: each_band<>'s bands write one sample format and one layout", alone; its control compiles
+  ok      joint_not_the_crossovers: refused with "catenae: one stage's output and the next stage's input have different channel counts"; its control compiles
+  ok      key_in_a_band: refused with "sketch: each_band<> carries no key: a stage in a band hears its own band alone", alone; its control compiles
+  ok      latency_not_exact: refused with "sketch: each_band<> aligns bands whose latency is exact; .*each_band_by_caller<...> and place a delay", alone; its control compiles
+  ok      latency_of_half_a_frame: refused with "sketch: each_band<> aligns by whole frames"; its control compiles
+  ok      layouts_unlike: refused with "sketch: each_band<>'s bands read one sample format and one layout", alone; its control compiles
+  ok      multiband_band_not_a_stage: refused with "sketch: a multiband's bands are stages", alone; its control compiles
+  ok      multiband_band_width: refused with "sketch: a multiband's band reads as many channels as its crossover does", alone; its control compiles
+  ok      multiband_band_writes_mono: refused with "sketch: a multiband's band writes as many channels as its crossover reads", alone; its control compiles
+  ok      multiband_control: refused with "sketch: a multiband carries no control: a stage in a band moves by its design", alone; its control compiles
+  ok      multiband_key: refused with "sketch: a multiband carries no key: a stage in a band hears its own band alone", alone; its control compiles
+  ok      multiband_latency_not_exact: refused with "sketch: a multiband aligns bands whose latency is exact; .*write multiband_of<align::by_caller>", alone; its control compiles
+  ok      multiband_of_a_band_sum: refused with "sketch: a multiband's first part is a crossover", alone; its control compiles
+  ok      multiband_of_four_for_three: refused with "sketch: a multiband has one stage for each of its crossover's bands", alone; its control compiles
+  ok      multiband_of_two_by_its_maker: refused with "sketch: a multiband has one stage for each of its crossover's bands", alone; its control compiles
+  ok      multiband_of_two_for_three: refused with "sketch: a multiband has one stage for each of its crossover's bands", alone; its control compiles
+  ok      multiband_without_a_crossover: refused with "sketch: a multiband's first part is a crossover", alone; its control compiles
+  ok      name_through_the_chain: refused with "catenae: stage<T>..: this chain has no stage of type T, none named T"; its control compiles
+  ok      no_band: refused with "sketch: each_band<> has at least one band", alone; its control compiles
+  ok      port_not_audio: refused with "sketch: each_band<> splits the channels of an audio port"; its control compiles
+  ok      ratios_unlike: refused with "sketch: each_band<>'s bands run at one ratio", alone; its control compiles
+every case is refused as expected, and every control compiles

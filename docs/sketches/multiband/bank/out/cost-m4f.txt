@@ -1,0 +1,9 @@
+Instructions on m4f (bank/out/icount-m4f.json): filter_bank<float, 1, 31, 3>, 93 sections a frame.
+a frame:             955.1   (61128488 over 64000 frames; 10.3 a section)
+a table taken:     15579.9   (16535021 over 1000 calls of from_table(), set_design() and one frame, less a frame)
+a table taken is 16.3 frames of the bank, 167.5 instructions a section checked
+a table made by filter_bank_table<float, Bands, Sections>::from_spec(), over 32 each, and by a design that views its
+table, from_spec(spec, table), which judges the spec and then writes, so designs the bands twice:
+  10x1       215,672      431,344      21,567 a section
+  31x1       660,126    1,320,253      21,294 a section
+  31x3     1,882,822    3,765,643      20,245 a section, 62 buffers of 64 frames of the bank, twice

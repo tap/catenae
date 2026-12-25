@@ -1,0 +1,24 @@
+{
+  "m4f": {
+    "bank_frames_31x3_f32": {
+      "checksum": "82b92b75fc56b6fa",
+      "insns": 61128488
+    },
+    "bank_take_table_31x3_f32": {
+      "checksum": "dfd89f02b3b8b163",
+      "insns": 16535021
+    },
+    "design_bank_10x1_f32": {
+      "checksum": "d6b42e778f826da5",
+      "insns": 6901503
+    },
+    "design_bank_31x1_f32": {
+      "checksum": "45b68f9e33507185",
+      "insns": 21124047
+    },
+    "design_bank_31x3_f32": {
+      "checksum": "45b68f9e33507185",
+      "insns": 60250288
+    }
+  }
+}

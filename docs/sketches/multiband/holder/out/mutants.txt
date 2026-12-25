@@ -1,0 +1,95 @@
+The holder's mutants (g++, the boundary level, the host). As it is the part passes its tests.
+
+killed    gather_from: every band reads the first band's channels
+          24 tests or cases fail: dry_path.InsideEachBandItDoesNot, dry_path.TheDryArmWaitsForALateStage, dry_path.TheNullsAreWhereThePhaseIsHalfATurn, each_band.AWaitAtARatioIsCountedInInputFrames, each_band.ByCallerNoBandWaits, each_band.ByTypeEveryBandWaitsForTheLatest, each_band.CarriesBackings, each_band.CarriesPlanarPorts, each_band.CountsAndTailsAtARatio, each_band.InPlaceWhereEveryBandKeepsItsChannels, each_band.IsNestedParallelsBitForBit, each_band.IsNestedParallelsToTheEndOfAFlush, each_band.PortsAreTheBandsSideBySide, multiband.BandsOfNoExactLatencyAreAlignedByTheCaller, multiband.CarriesItsBandsBackings, multiband.ItsCrossoverIsRedesignedByApplyDesign, multiband.UnityBandsAreTheCrossoversSumBitForBit, multiband.UnityBandsToTheEndOfAFlush, multiband.WithoutTheSumTheBandsLeaveSideBySide, multiband_compressor.ADryGainBesideEachCompressor, multiband_compressor.ALimiterAtWorkInABandIsThatLimiterAlone, multiband_compressor.ALookAheadLimiterInABandIsAligned, multiband_compressor.AToneAtACrossoverIsReducedLess, multiband_compressor.EachBandActsAloneAndIsFoundByItsName
+killed    gather_chunk: every chunk reads the first chunk of the call
+          6 tests or cases fail: each_band.CarriesPlanarPorts, each_band.InPlaceWhereEveryBandKeepsItsChannels, each_band.IsNestedParallelsToTheEndOfAFlush, each_band_generic.FixedPoint, each_band_generic.From2To8Bands, each_band_generic.WhatABandMayBe
+killed    scatter_to: a band writes where its input was and not where its output is
+          2 tests or cases fail: dry_path.InsideEachBandItDoesNot, each_band.PortsAreTheBandsSideBySide
+killed    scatter_ratio: the output's place is counted in input frames
+          1 tests or cases fail: each_band_generic.WhatABandMayBe
+killed    planar_out_ratio: a planar output's place is counted in input frames
+          1 tests or cases fail: each_band.CarriesPlanarPorts
+killed    planar_in_channel: a planar band reads the first band's spans
+          1 tests or cases fail: each_band.CarriesPlanarPorts
+killed    over_the_out: a band that is not in place is run over its own input
+          the part does not build
+killed    widest_input: the input's buffer is sized without the last band
+          the part does not build
+killed    widest_output: the output's buffer is the first band's width and not the widest's
+          2 tests or cases fail: each_band_generic.FixedPoint, each_band_generic.WhatABandMayBe
+killed    hold_none: no band waits
+          8 tests or cases fail: each_band.AWaitAtARatioIsCountedInInputFrames, each_band.ByTypeEveryBandWaitsForTheLatest, each_band.CarriesPlanarPorts, each_band.IsNestedParallelsBitForBit, each_band.IsNestedParallelsToTheEndOfAFlush, each_band.PortsAreTheBandsSideBySide, multiband_compressor.ALimiterAtWorkInABandIsThatLimiterAlone, multiband_compressor.ALookAheadLimiterInABandIsAligned
+killed    hold_one_less: a band waits one frame too few
+          9 tests or cases fail: each_band.ATailCountsTheWait, each_band.AWaitAtARatioIsCountedInInputFrames, each_band.ByTypeEveryBandWaitsForTheLatest, each_band.CarriesPlanarPorts, each_band.IsNestedParallelsBitForBit, each_band.IsNestedParallelsToTheEndOfAFlush, each_band.PortsAreTheBandsSideBySide, multiband_compressor.ALimiterAtWorkInABandIsThatLimiterAlone, multiband_compressor.ALookAheadLimiterInABandIsAligned
+killed    hold_wrap: a wait's line is a frame longer than it is
+          16 tests or cases fail: each_band.AWaitAtARatioIsCountedInInputFrames, each_band.ByTypeEveryBandWaitsForTheLatest, each_band.CarriesPlanarPorts, each_band.InPlaceWhereEveryBandKeepsItsChannels, each_band.IsNestedParallelsBitForBit, each_band.IsNestedParallelsToTheEndOfAFlush, each_band.PortsAreTheBandsSideBySide, each_band_generic.FixedPoint, each_band_generic.From2To8Bands, each_band_generic.WhatABandMayBe, multiband.IsAChainOfThreeStages, multiband_compressor.ALimiterAtWorkInABandIsThatLimiterAlone, multiband_compressor.ALookAheadLimiterInABandIsAligned, multiband_compressor.PassesTheGenericHarness, multiband_generic.From2To8Bands, multiband_generic.TheClassSpelling
+killed    hold_line: every waiting band shares the first one's line
+          12 tests or cases fail: each_band.AWaitAtARatioIsCountedInInputFrames, each_band.ByTypeEveryBandWaitsForTheLatest, each_band.IsNestedParallelsBitForBit, each_band.IsNestedParallelsToTheEndOfAFlush, each_band.PortsAreTheBandsSideBySide, each_band_generic.FixedPoint, each_band_generic.From2To8Bands, multiband_compressor.ALimiterAtWorkInABandIsThatLimiterAlone, multiband_compressor.ALookAheadLimiterInABandIsAligned, multiband_compressor.PassesTheGenericHarness, multiband_generic.From2To8Bands, multiband_generic.TheClassSpelling
+killed    hold_write: every waiting band shares one write position
+          12 tests or cases fail: each_band.AWaitAtARatioIsCountedInInputFrames, each_band.ByTypeEveryBandWaitsForTheLatest, each_band.IsNestedParallelsBitForBit, each_band.IsNestedParallelsToTheEndOfAFlush, each_band.PortsAreTheBandsSideBySide, each_band_generic.FixedPoint, each_band_generic.From2To8Bands, multiband_compressor.ALimiterAtWorkInABandIsThatLimiterAlone, multiband_compressor.ALookAheadLimiterInABandIsAligned, multiband_compressor.PassesTheGenericHarness, multiband_generic.From2To8Bands, multiband_generic.TheClassSpelling
+killed    reset_lines: a reset leaves the waits' lines as they were
+          7 tests or cases fail: each_band.IsNestedParallelsToTheEndOfAFlush, each_band_generic.FixedPoint, each_band_generic.From2To8Bands, each_band_generic.WhatABandMayBe, multiband_compressor.PassesTheGenericHarness, multiband_generic.From2To8Bands, multiband_generic.TheClassSpelling
+killed    reset_write: a reset leaves the waits' positions as they were
+          7 tests or cases fail: each_band.IsNestedParallelsToTheEndOfAFlush, each_band_generic.FixedPoint, each_band_generic.From2To8Bands, each_band_generic.WhatABandMayBe, multiband_compressor.PassesTheGenericHarness, multiband_generic.From2To8Bands, multiband_generic.TheClassSpelling
+killed    reset_first_only: a reset brings the first band alone to rest
+          12 tests or cases fail: each_band.AWaitAtARatioIsCountedInInputFrames, each_band.CarriesBackings, each_band.CarriesPlanarPorts, each_band.IsNestedParallelsToTheEndOfAFlush, each_band_generic.FixedPoint, each_band_generic.From2To8Bands, each_band_generic.WhatABandMayBe, large.FiveLightBandsPass512Bytes, multiband.CarriesItsBandsBackings, multiband_compressor.PassesTheGenericHarness, multiband_generic.From2To8Bands, multiband_generic.TheClassSpelling
+killed    in_place_total: in place wherever the totals are equal, so a band may write over the next one's input
+          the part does not build
+killed    in_place_planar: a planar holder claims to run in place though a band of it does not
+          the part does not build
+killed    exact_first: the exact latency is the first band's
+          the part does not build
+killed    latency_wait: the nominal latency does not count the wait, and the deviation reaches the earliest band
+          1 tests or cases fail: each_band.ByTypeEveryBandWaitsForTheLatest
+killed    latency_spread: by the caller the deviation does not reach the earliest band
+          2 tests or cases fail: each_band.ByCallerNoBandWaits, each_band.CountsAndTailsAtARatio
+killed    latency_widest: the deviation is the first band's and not the widest
+          1 tests or cases fail: each_band.ByCallerNoBandWaits
+killed    tail_wait: the tail does not count the frames a wait holds
+          1 tests or cases fail: each_band.ATailCountsTheWait
+killed    tail_rounding: the frames a wait holds are rounded down to the input's
+          1 tests or cases fail: each_band.ATailCountsTheWait
+killed    tail_last: the tail is the last band's
+          2 tests or cases fail: each_band.ATailCountsTheWait, each_band.ResidueAndViewsFollowTheBands
+killed    residue_last: the residue is the last band's
+          1 tests or cases fail: each_band.ResidueAndViewsFollowTheBands
+killed    quantum: the output quantum is 1 at any ratio
+          the part does not build
+killed    frames_needed: frames_needed rounds down
+          2 tests or cases fail: each_band.CountsAndTailsAtARatio, each_band_generic.WhatABandMayBe
+killed    holds_view: it holds a view only where every band does
+          the part does not build
+killed    sizes_backwards: the backings' sizes are in the reverse order
+          3 tests or cases fail: each_band.CarriesBackings, each_band_generic.WhatABandMayBe, multiband.CarriesItsBandsBackings
+killed    key_check: a key in a band is not refused in the holder's words
+          1 tests or cases fail: compile_fail/key_in_a_band
+killed    control_check: a control in a band is not refused in the holder's words
+          1 tests or cases fail: compile_fail/control_in_a_band
+killed    const_band: a band of a const type is not refused as a holder refuses it
+          1 tests or cases fail: compile_fail/band_const
+killed    two_ways: a type that names one band and that a tap in another holds finds the first
+          1 tests or cases fail: compile_fail/band_type_held_too
+killed    more_stages: a multiband takes more stages than bands
+          1 tests or cases fail: compile_fail/multiband_of_four_for_three
+killed    fewer_stages: a multiband takes fewer stages than bands
+          2 tests or cases fail: compile_fail/multiband_of_two_by_its_maker, compile_fail/multiband_of_two_for_three
+killed    any_first_part: a first part is any stage that counts its bands
+          1 tests or cases fail: compile_fail/multiband_of_a_band_sum
+killed    maker_key: a key in a band is left to the holder's words
+          1 tests or cases fail: compile_fail/multiband_key
+killed    maker_control: a control in a band is left to the holder's words
+          1 tests or cases fail: compile_fail/multiband_control
+killed    maker_latency: a filter in a band is told the holder's remedy and not the maker's
+          1 tests or cases fail: compile_fail/multiband_latency_not_exact
+killed    maker_silent: the maker refuses and says nothing
+          2 tests or cases fail: compile_fail/multiband_latency_not_exact, compile_fail/multiband_of_two_by_its_maker
+killed    by_caller_aligned: by the caller the bands are aligned by type
+          the part does not build
+killed    band_reads: a band's input width is not compared with the crossover's
+          1 tests or cases fail: compile_fail/multiband_band_width
+killed    band_writes: a band's output width is not compared with the crossover's
+          1 tests or cases fail: compile_fail/multiband_band_writes_mono
+
+With the last mutant taken out again the part passes its tests.
+none of the 45 run survived

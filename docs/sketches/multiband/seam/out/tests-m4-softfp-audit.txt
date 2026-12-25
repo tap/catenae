@@ -1,0 +1,71 @@
+[==========] Running 49 tests from 6 test suites.
+[ seam ] standard octaves, 10 from 31.5 Hz, float: worst 0.2989 of a last place from 1000 10^(3n/10)
+[ seam ] standard third-octaves, 31 from 20 Hz, float: worst 0.4553 of a last place from 1000 10^(n/10)
+[ seam ] standard series made, float: 374, worst centre 0.4707 of a last place from the formula
+[ seam ] a nominal label's distance from its exact centre, float: at most 0.953 %
+[ seam ] plain spacing, float,   2 bands from 100 to 8000: worst centre 0.00 last places, 0.00e+00 of its value
+[ seam ] plain spacing, float,   3 bands from 100 to 8000: worst centre 0.10 last places, 6.64e-09 of its value
+[ seam ] plain spacing, float,   4 bands from 80 to 12000: worst centre 0.60 last places, 6.25e-08 of its value
+[ seam ] plain spacing, float,   7 bands from 33.3 to 17777.7: worst centre 1.30 last places, 1.03e-07 of its value
+[ seam ] plain spacing, float,  10 bands from 31.5 to 16000: worst centre 3.33 last places, 2.03e-07 of its value
+[ seam ] plain spacing, float,  16 bands from 20 to 20000: worst centre 7.92 last places, 4.81e-07 of its value
+[ seam ] plain spacing, float,  24 bands from 100 to 8000: worst centre 6.91 last places, 4.36e-07 of its value
+[ seam ] plain spacing, float,  31 bands from 20 to 20000: worst centre 12.92 last places, 8.14e-07 of its value
+[ seam ] plain spacing, float,  64 bands from 20 to 20000: worst centre 25.41 last places, 1.84e-06 of its value
+[ seam ] plain spacing, float,   5 bands from 1000 to 1001: worst centre 0.95 last places, 5.81e-08 of its value
+[ seam ] plain spacing, float,  33 bands from 0.001 to 1e+06: worst centre 8.69 last places, 5.41e-07 of its value
+[ seam ] plain spacing, float, 200 bands from 20 to 20000: worst centre 22.31 last places, 1.57e-06 of its value
+[ seam ] crossover frequencies, six lists, float: worst 0.9088 of a last place from sqrt(c[i] c[i+1])
+[ seam ] the spacing's own Q, float: octaves 1.4193, third-octaves 4.3334
+[ seam ] 31 third-octave centres from 20 Hz at a rate, float: 32000 refused, 40000 made, 44100 made, 48000 made, 88200 made, 96000 made, 192000 made, 384000 refused
+[ seam ] standard octaves, 10 from 31.5 Hz, double: worst 1.0000 of a last place from 1000 10^(3n/10)
+[ seam ] standard third-octaves, 31 from 20 Hz, double: worst 2.0000 of a last place from 1000 10^(n/10)
+[ seam ] standard series made, double: 374, worst centre 3.0000 of a last place from the formula
+[ seam ] a nominal label's distance from its exact centre, double: at most 0.953 %
+[ seam ] plain spacing, double,   2 bands from 100 to 8000: worst centre 0.00 last places, 0.00e+00 of its value
+[ seam ] plain spacing, double,   3 bands from 100 to 8000: worst centre 0.00 last places, 0.00e+00 of its value
+[ seam ] plain spacing, double,   4 bands from 80 to 12000: worst centre 1.00 last places, 2.01e-16 of its value
+[ seam ] plain spacing, double,   7 bands from 33.3 to 17777.7: worst centre 1.00 last places, 2.08e-16 of its value
+[ seam ] plain spacing, double,  10 bands from 31.5 to 16000: worst centre 3.00 last places, 3.40e-16 of its value
+[ seam ] plain spacing, double,  16 bands from 20 to 20000: worst centre 5.00 last places, 7.21e-16 of its value
+[ seam ] plain spacing, double,  24 bands from 100 to 8000: worst centre 4.00 last places, 5.35e-16 of its value
+[ seam ] plain spacing, double,  31 bands from 20 to 20000: worst centre 7.00 last places, 8.99e-16 of its value
+[ seam ] plain spacing, double,  64 bands from 20 to 20000: worst centre 20.00 last places, 2.73e-15 of its value
+[ seam ] plain spacing, double,   5 bands from 1000 to 1001: worst centre 4.00 last places, 4.55e-16 of its value
+[ seam ] plain spacing, double,  33 bands from 0.001 to 1e+06: worst centre 6.00 last places, 6.74e-16 of its value
+[ seam ] plain spacing, double, 200 bands from 20 to 20000: worst centre 82.00 last places, 9.89e-15 of its value
+[ seam ] crossover frequencies, six lists, double: worst 1.0000 of a last place from sqrt(c[i] c[i+1])
+[ seam ] the spacing's own Q, double: octaves 1.4193, third-octaves 4.3334
+[ seam ] 31 third-octave centres from 20 Hz at a rate, double: 32000 refused, 40000 made, 44100 made, 48000 made, 88200 made, 96000 made, 192000 made, 384000 made
+[ seam ] g_of, k and the derived pair against svf_design::from_spec, float: 2004 designs, every word the same bits
+[ seam ] g against tan(pi f) in long double over 4,001 corners, float: g_of within 1.601e-07 of it, g_fit within 2.287e-07
+[ seam ] low-pass  node against catenae::svf, float: 294912 frames, 294912 the same bits, 0 zeros of the other sign, 0 other; 144 states, 144 the same bits
+[ seam ] high-pass node against catenae::svf, float: 294912 frames, 294912 the same bits, 0 zeros of the other sign, 0 other; 144 states, 144 the same bits
+[ seam ] band-pass node against catenae::svf, float: 294912 frames, 294674 the same bits, 238 zeros of the other sign, 0 other; 144 states, 144 the same bits
+[ seam ] all-pass  node against catenae::svf, float: 294912 frames, 294912 the same bits, 0 zeros of the other sign, 0 other; 144 states, 144 the same bits
+[ seam ] notch     node against catenae::svf, float: 294912 frames, 294912 the same bits, 0 zeros of the other sign, 0 other; 144 states, 144 the same bits
+[ seam ] the all-pass as low - k band + high against x - 2 k band, float: 294912 frames, 169143 the same bits, 125764 other, furthest 2.086e-07
+[ seam ] Butterworth 4 and 8 from butterworth_k against svf of 2 and 4 sections, float: 81920 frames, 81920 the same bits, 0 zeros of the other sign, 0 other
+[ seam ] one-pole impulse response against G, 2G(1-G)(1-2G)^(n-1), float: 2,000 frames at each corner, furthest 5.222e-08
+[ seam ] one-pole low + high against the input, float: 49152 frames, 48307 the same bits, 12 zeros of the other sign, 833 other, furthest 2.980e-08
+[ seam ] through the ticks, low + high against the all-pass list, float, 5 corners, 4,096 frames each, the furthest by order 1 to 16:
+[ seam ]   3.0e-08 1.8e-07 2.8e-07 2.4e-07 3.3e-07 3.0e-07 3.6e-07 3.0e-07 4.2e-07 4.2e-07 7.2e-07 7.2e-07 6.1e-07 5.2e-07 6.6e-07 7.9e-07
+[ seam ] g_of, k and the derived pair against svf_design::from_spec, double: 2004 designs, every word the same bits
+[ seam ] g against tan(pi f) in long double over 4,001 corners, double: g_of within 3.997e-12 of it, g_fit within 3.997e-12
+[ seam ] low-pass  node against catenae::svf, double: 294912 frames, 294912 the same bits, 0 zeros of the other sign, 0 other; 144 states, 144 the same bits
+[ seam ] high-pass node against catenae::svf, double: 294912 frames, 294912 the same bits, 0 zeros of the other sign, 0 other; 144 states, 144 the same bits
+[ seam ] band-pass node against catenae::svf, double: 294912 frames, 294912 the same bits, 0 zeros of the other sign, 0 other; 144 states, 144 the same bits
+[ seam ] all-pass  node against catenae::svf, double: 294912 frames, 294912 the same bits, 0 zeros of the other sign, 0 other; 144 states, 144 the same bits
+[ seam ] notch     node against catenae::svf, double: 294912 frames, 294912 the same bits, 0 zeros of the other sign, 0 other; 144 states, 144 the same bits
+[ seam ] the all-pass as low - k band + high against x - 2 k band, double: 294912 frames, 168836 the same bits, 126076 other, furthest 4.441e-16
+[ seam ] Butterworth 4 and 8 from butterworth_k against svf of 2 and 4 sections, double: 81920 frames, 81920 the same bits, 0 zeros of the other sign, 0 other
+[ seam ] one-pole impulse response against G, 2G(1-G)(1-2G)^(n-1), double: 2,000 frames at each corner, furthest 1.110e-16
+[ seam ] one-pole low + high against the input, double: 49152 frames, 48310 the same bits, 12 zeros of the other sign, 830 other, furthest 5.551e-17
+[ seam ] through the ticks, low + high against the all-pass list, double, 5 corners, 4,096 frames each, the furthest by order 1 to 16:
+[ seam ]   5.6e-17 2.8e-16 6.1e-16 6.1e-16 6.7e-16 5.6e-16 1.0e-15 5.8e-16 1.1e-15 6.7e-16 1.7e-15 1.2e-15 1.3e-15 1.4e-15 9.4e-16 1.1e-15
+[ seam ] Butterworth Qs of orders 1 to 16 against 1/(2 sin((2j+1) pi/(2N))): 64 values, worst 1.0000 of a double's last place
+[ seam ] each order's low and high sides against Butterworth's and Linkwitz-Riley's magnitudes, orders 1 to 16 at 7 frequencies: furthest 1.394e-15 of the value
+[ seam ] low + high (the high inverted at 2, 6, 10, 14) against the all-pass list, orders 1 to 16 at 81 frequencies: furthest 1.078e-15
+[==========] 49 tests from 6 test suites ran.
+[  PASSED  ] 49 tests.
+[ image ] 601188 bytes of text, 2028 of data, 4126780 of bss

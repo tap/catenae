@@ -1,0 +1,4 @@
+g++, the audit level, -g1 -fsanitize=address,undefined -fno-sanitize-recover=all
+[==========] Running 46 tests from 11 test suites.
+[==========] 46 tests from 11 test suites ran.
+[  PASSED  ] 46 tests.

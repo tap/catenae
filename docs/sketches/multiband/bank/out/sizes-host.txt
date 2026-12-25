@@ -1,0 +1,56 @@
+[ bank ] options: bytes of a design held by value, with its numbers (20 bytes); * is past the 512 bytes a stage's configuration may be
+[ bank ] options: float  10 bands x 1 section(s): five words a section   220   four   180   three   140   two a band  100 
+[ bank ] options: float  10 bands x 2 section(s): five words a section   420   four   340   three   260   two a band  100 
+[ bank ] options: float  10 bands x 3 section(s): five words a section   620*  four   500   three   380   two a band  100 
+[ bank ] options: float  24 bands x 1 section(s): five words a section   500   four   404   three   308   two a band  212 
+[ bank ] options: float  24 bands x 2 section(s): five words a section   980*  four   788*  three   596*  two a band  212 
+[ bank ] options: float  24 bands x 3 section(s): five words a section  1460*  four  1172*  three   884*  two a band  212 
+[ bank ] options: float  31 bands x 1 section(s): five words a section   640*  four   516*  three   392   two a band  268 
+[ bank ] options: float  31 bands x 2 section(s): five words a section  1260*  four  1012*  three   764*  two a band  268 
+[ bank ] options: float  31 bands x 3 section(s): five words a section  1880*  four  1508*  three  1136*  two a band  268 
+[ bank ] options: double 10 bands x 1 section(s): five words a section   424   four   344   three   264   two a band  184 
+[ bank ] options: double 10 bands x 2 section(s): five words a section   824*  four   664*  three   504   two a band  184 
+[ bank ] options: double 10 bands x 3 section(s): five words a section  1224*  four   984*  three   744*  two a band  184 
+[ bank ] options: double 24 bands x 1 section(s): five words a section   984*  four   792*  three   600*  two a band  408 
+[ bank ] options: double 24 bands x 2 section(s): five words a section  1944*  four  1560*  three  1176*  two a band  408 
+[ bank ] options: double 24 bands x 3 section(s): five words a section  2904*  four  2328*  three  1752*  two a band  408 
+[ bank ] options: double 31 bands x 1 section(s): five words a section  1264*  four  1016*  three   768*  two a band  520*
+[ bank ] options: double 31 bands x 2 section(s): five words a section  2504*  four  2008*  three  1512*  two a band  520*
+[ bank ] options: double 31 bands x 3 section(s): five words a section  3744*  four  3000*  three  2256*  two a band  520*
+[ bank ] built: bytes as built, five words a section, by value to 512 bytes and a view beyond; a pointer here is 8 bytes
+[ bank ] built: float  1 ch 10 bands x 1 section(s): bank configuration 220 (by value), table  220, state    80, workspace none; meter configuration 224, state   168;  10 sections a frame
+[ bank ] built: float  1 ch 10 bands x 2 section(s): bank configuration 420 (by value), table  420, state   160, workspace none; meter configuration 424, state   248;  20 sections a frame
+[ bank ] built: float  1 ch 10 bands x 3 section(s): bank configuration  32 (a view), table  620, state   240, workspace none; meter configuration  40, state   328;  30 sections a frame
+[ bank ] built: float  1 ch 24 bands x 1 section(s): bank configuration 500 (by value), table  500, state   192, workspace none; meter configuration 504, state   392;  24 sections a frame
+[ bank ] built: float  1 ch 24 bands x 2 section(s): bank configuration  32 (a view), table  980, state   384, workspace none; meter configuration  40, state   584;  48 sections a frame
+[ bank ] built: float  1 ch 24 bands x 3 section(s): bank configuration  32 (a view), table 1460, state   576, workspace none; meter configuration  40, state   776;  72 sections a frame
+[ bank ] built: float  1 ch 31 bands x 1 section(s): bank configuration  32 (a view), table  640, state   248, workspace none; meter configuration  40, state   504;  31 sections a frame
+[ bank ] built: float  1 ch 31 bands x 2 section(s): bank configuration  32 (a view), table 1260, state   496, workspace none; meter configuration  40, state   752;  62 sections a frame
+[ bank ] built: float  1 ch 31 bands x 3 section(s): bank configuration  32 (a view), table 1880, state   744, workspace none; meter configuration  40, state  1000;  93 sections a frame
+[ bank ] built: float  2 ch 10 bands x 1 section(s): bank configuration 220 (by value), table  220, state   160, workspace none; meter configuration 224, state   328;  20 sections a frame
+[ bank ] built: float  2 ch 10 bands x 2 section(s): bank configuration 420 (by value), table  420, state   320, workspace none; meter configuration 424, state   488;  40 sections a frame
+[ bank ] built: float  2 ch 10 bands x 3 section(s): bank configuration  32 (a view), table  620, state   480, workspace none; meter configuration  40, state   648;  60 sections a frame
+[ bank ] built: float  2 ch 24 bands x 1 section(s): bank configuration 500 (by value), table  500, state   384, workspace none; meter configuration 504, state   776;  48 sections a frame
+[ bank ] built: float  2 ch 24 bands x 2 section(s): bank configuration  32 (a view), table  980, state   768, workspace none; meter configuration  40, state  1160;  96 sections a frame
+[ bank ] built: float  2 ch 24 bands x 3 section(s): bank configuration  32 (a view), table 1460, state  1152, workspace none; meter configuration  40, state  1544; 144 sections a frame
+[ bank ] built: float  2 ch 31 bands x 1 section(s): bank configuration  32 (a view), table  640, state   496, workspace none; meter configuration  40, state  1000;  62 sections a frame
+[ bank ] built: float  2 ch 31 bands x 2 section(s): bank configuration  32 (a view), table 1260, state   992, workspace none; meter configuration  40, state  1496; 124 sections a frame
+[ bank ] built: float  2 ch 31 bands x 3 section(s): bank configuration  32 (a view), table 1880, state  1488, workspace none; meter configuration  40, state  1992; 186 sections a frame
+[ bank ] built: double 1 ch 10 bands x 1 section(s): bank configuration 424 (by value), table  424, state   160, workspace none; meter configuration 432, state   328;  10 sections a frame
+[ bank ] built: double 1 ch 10 bands x 2 section(s): bank configuration  32 (a view), table  824, state   320, workspace none; meter configuration  40, state   488;  20 sections a frame
+[ bank ] built: double 1 ch 10 bands x 3 section(s): bank configuration  32 (a view), table 1224, state   480, workspace none; meter configuration  40, state   648;  30 sections a frame
+[ bank ] built: double 1 ch 24 bands x 1 section(s): bank configuration  32 (a view), table  984, state   384, workspace none; meter configuration  40, state   776;  24 sections a frame
+[ bank ] built: double 1 ch 24 bands x 2 section(s): bank configuration  32 (a view), table 1944, state   768, workspace none; meter configuration  40, state  1160;  48 sections a frame
+[ bank ] built: double 1 ch 24 bands x 3 section(s): bank configuration  32 (a view), table 2904, state  1152, workspace none; meter configuration  40, state  1544;  72 sections a frame
+[ bank ] built: double 1 ch 31 bands x 1 section(s): bank configuration  32 (a view), table 1264, state   496, workspace none; meter configuration  40, state  1000;  31 sections a frame
+[ bank ] built: double 1 ch 31 bands x 2 section(s): bank configuration  32 (a view), table 2504, state   992, workspace none; meter configuration  40, state  1496;  62 sections a frame
+[ bank ] built: double 1 ch 31 bands x 3 section(s): bank configuration  32 (a view), table 3744, state  1488, workspace none; meter configuration  40, state  1992;  93 sections a frame
+[ bank ] built: double 2 ch 10 bands x 1 section(s): bank configuration 424 (by value), table  424, state   320, workspace none; meter configuration 432, state   648;  20 sections a frame
+[ bank ] built: double 2 ch 10 bands x 2 section(s): bank configuration  32 (a view), table  824, state   640, workspace none; meter configuration  40, state   968;  40 sections a frame
+[ bank ] built: double 2 ch 10 bands x 3 section(s): bank configuration  32 (a view), table 1224, state   960, workspace none; meter configuration  40, state  1288;  60 sections a frame
+[ bank ] built: double 2 ch 24 bands x 1 section(s): bank configuration  32 (a view), table  984, state   768, workspace none; meter configuration  40, state  1544;  48 sections a frame
+[ bank ] built: double 2 ch 24 bands x 2 section(s): bank configuration  32 (a view), table 1944, state  1536, workspace none; meter configuration  40, state  2312;  96 sections a frame
+[ bank ] built: double 2 ch 24 bands x 3 section(s): bank configuration  32 (a view), table 2904, state  2304, workspace none; meter configuration  40, state  3080; 144 sections a frame
+[ bank ] built: double 2 ch 31 bands x 1 section(s): bank configuration  32 (a view), table 1264, state   992, workspace none; meter configuration  40, state  1992;  62 sections a frame
+[ bank ] built: double 2 ch 31 bands x 2 section(s): bank configuration  32 (a view), table 2504, state  1984, workspace none; meter configuration  40, state  2984; 124 sections a frame
+[ bank ] built: double 2 ch 31 bands x 3 section(s): bank configuration  32 (a view), table 3744, state  2976, workspace none; meter configuration  40, state  3976; 186 sections a frame

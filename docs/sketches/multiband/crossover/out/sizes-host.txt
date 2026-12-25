@@ -1,0 +1,55 @@
+A crossover's bytes on this target (a pointer is 8 bytes, svf_numbers 32).
+The configuration is the stage, which holds its design; the state is per instance; neither form has a
+workspace. The paired form of a side's real poles is on.
+
+                       sections  words  configuration   steps: state  ramps: state
+  type    bands order  a channel a split  steps  ramps   1 ch   2 ch    1 ch   2 ch  workspace
+  float    2   LR4          3       3      48     56     24     48      40     64         0
+  float    3   LR4          7       3      56     64     56    112      84    140         0
+  float    4   LR4         11       3      72     80     88    176     128    216         0
+  float    8   LR4         31       3     120    128    248    496     336    584         0
+  float   10   LR4         43       3     144    152    344    688     456    800         0
+  float    2   LR8          7       5      56     64     56    112      72    128         0
+  float    3   LR8         16       5      72     80    128    256     156    284         0
+  float    4   LR8         25       5      96    104    200    400     240    440         0
+  float    8   LR8         69       5     176    184    552   1104     640   1192         0
+  float   10   LR8         95       5     216    224    760   1520     872   1632         0
+  double   2   LR4          3       3      56     64     48     96      80    128         0
+  double   3   LR4          7       3      80     88    112    224     168    280         0
+  double   4   LR4         11       3     104    112    176    352     256    432         0
+  double   8   LR4         31       3     200    208    496    992     672   1168         0
+  double  10   LR4         43       3     248    256    688   1376     912   1600         0
+  double   2   LR8          7       5      72     80    112    224     144    256         0
+  double   3   LR8         16       5     112    120    256    512     312    568         0
+  double   4   LR8         25       5     152    160    400    800     480    880         0
+  double   8   LR8         69       5     312    320   1104   2208    1280   2384         0
+  double  10   LR8         95       5     392    400   1520   3040    1744   3264         0
+
+At LR2, where the paired form makes a side's two real poles one section:
+
+  float    4   LR2          5       4      80     88     32     64      72    104         0
+  float   10   LR2         25       4     176    184    136    272     248    384         0
+  double   4   LR2          5       4     128    136     64    128     144    208         0
+  double  10   LR2         25       4     320    328    272    544     496    768         0
+
+band_sum: configuration 1, state 1 (both empty types), workspace 0, at any count of bands.
+
+The most bands, to the sketch's 16, whose design is within the configuration's 512 bytes:
+
+  order  words  float: steps        ramps  double: steps       ramps
+      1      2            16           16            16           16
+      2      4            16           16            16           15
+      3      4            16           16            16           15
+      4      3            16           16            16           16
+      5      6            16           16            11           10
+      6      6            16           16            11           10
+      7      8            16           15             8            8
+      8      5            16           16            13           12
+      9     10            13           12             7            6
+     10      8            16           15             8            8
+     11     12            11           10             6            5
+     12      7            16           16             9            9
+     13     14             9            9             5            5
+     14     10            13           12             7            6
+     15     16             8            8             4            4
+     16      9            14           14             7            7

@@ -68,6 +68,25 @@ H18 is the maintainer's answer of 2026-12-19 on reading the revision.
 |---|---|
 | H18 | Section 9's sixteen items, what the revision decided that no answer covered, stand as written. With no question open, the design is decided. |
 
+H19 to H25 are the maintainer's reading of the fixed-point model, of 2026-12-23 (H17; section 5.1
+has what it measured), each answered as recommended.
+
+| Row | What was settled |
+|---|---|
+| H19 | The library's fixed-point glide step leaves int64 for designs the designers accept, in `feedback_delay` itself. It is held in the shared `detail::glide_step_fixed`, for both stages, in a pull request of its own before the multitap's fixed point, as a fix to `feedback_delay` and as H12's was for `float` and `double`: with a requirement saying the point is held at its word's ends, and a test that runs such a chain. No bit of `feedback_delay` moves where its step was defined. |
+| H20 | The step holds the read point, the error and the new speed: the point to its word, the error to int64, the speed to 2^61 as a design taken up holds it, so that no sum of the step can leave int64 at any glide length, with nothing to prove. The error's precondition, a goal that is not negative, is checked at the audit level. |
+| H21 | With the error held, a point more than 2^31 frames under its goal is pulled as though 2^31 frames under, and returns later than `double`'s. That is a Limit beside the corner's, pinned by a test from the word's least; the error is not carried in 65 bits. |
+| H22 | The fixed-point multitap has a probe set of its own, `multitap_fixed`, with its link gate, as `feedback_delay`'s fixed point has. |
+| H23 | The corner of section 4.4 in fixed point, across widening sigmas, passes E27's 0.7 %: it is a Limit of the multitap's own, its measured rows pinned. |
+| H24 | The multitap states no floor of its own for a tap at rest: it pins that such a tap is `delay_line`'s read bit for bit. `delay_line`'s own requirement, which the model's input passes, is looked at apart. |
+| H25 | A gliding tap's distance from `double`'s is stated as a function of the jump: over glides of 1 to 48,000 frames, which the model measured by the jump, the larger of 2e-6 frames and half the jump times 2^-32. A longer glide adds a term the jump does not carry (6.594e-06 frames at a glide of 1,048,576 over a jump of 1,000), which the fourth part measures before it states the limit. With it the output's floor against the `double` read at the fixed tap's own point. |
+
+H26 is the maintainer's answer of 2026-12-23 to a second finding of the same step, as recommended.
+
+| Row | What was settled |
+|---|---|
+| H26 | A fixed-point glide can fail to end: from rest, a time 2^-20 frames or more away, to 1.42e-3 frames at the longest glide, gives a speed that rounds to 0 and stays 0, and the step gives back the state it was given on every later frame. It is mended in the shared `detail::glide_step_fixed`, in the hold's pull request: a speed of 0 that would stay 0 short of the time is made one unit toward it, so the point crawls there, 2^-32 frames a frame, and the glide ends. The step changes nowhere else; CAT-FEEDBACK-DELAY-027 says it, and tests pin where it acts and the frames such glides end on. |
+
 ## 2. Scope, sources, and what the work changes
 
 ### 2.1 Scope
@@ -929,6 +948,134 @@ one fixed-point tap from the line's read, `delay_weights` and `feedback_delay`'s
 was each stage bit for bit, at rest and gliding; that program does not survive, and the model
 repeats it.
 
+### 5.1 What the model measured, and what the maintainer chose
+
+The model was `docs/sketches/multitap_fixed/`, removed with the fourth pull request, as it said it
+would be; commit `5d14a8e` is the last that holds it (throwaway evidence: a model in Python integers
+written from this section, the same arithmetic composed from the library's own headers, and the
+programs that hold one to the other; it was reviewed, and its `README.md` says what the review
+found). Every number here is in its `out/`, written by its `measure.sh` and, for the keys,
+`keys.sh`, on the tree at commit `cdc5837`, the last before the held step reached the library: on
+a later tree its patch of the step does not apply, the step being the library's.
+
+- **The two orders are the same bits**, so section 11's stop does not arise: 168 pairs of
+  scenarios, 2,176,192 values a side, frame by frame against tap by tap a chunk at a time, 0
+  differ, and 0 differ from the same reads with no ring (`out/model_orders.txt`). Which order
+  each read runs is chosen on the pull request's count (section 9, item 13).
+- **A tap at rest is `delay_line`'s read**, bit for bit against the library's stage, and **a
+  gliding tap's point is `feedback_delay`'s** on every frame, against the library's stage,
+  wherever that stage's step is defined (`out/agreement.txt`, parts 7 and 8).
+- **Where it is not defined.** `detail::glide_step_fixed` adds the step to the point, and
+  `feedback_delay` subtracts the goal from it, in int64 with no hold. A chain of designs of
+  rising sigma, each taken up while the speed is high, carries the point past the word: in
+  `feedback_delay` itself 11 designs over 761 frames on a line of 20,000 frames, where the
+  undefined-behaviour sanitizer stops the library's stage at `glide.h:204:26`
+  (`out/model_search.txt`, `out/agreement.txt` part 7). Drawn at random it is rare inside
+  `feedback_delay`'s longest time, 0 of 3,000 cases, and 58 of 3,000 at the multitap's. The
+  step is held (H19, H20): the point to its word, the error to int64, the new speed to 2^61.
+  With the hold the stage runs those chains with no report, and no bit moves where the step was
+  defined: `feedback_delay`'s battery and the multitap's pass over it. In the ratchet's build
+  it moves `feedback_delay`'s two rows that glide in fixed point by 6.67 % and 6.76 % on the
+  host, by 3.33 % and 3.79 % on Hexagon, and by -7.72 to -12.11 % on the four Cortex-M keys
+  with this machine's toolchains (`out/cost.txt`, `out/keys.txt`); they are recorded again from
+  that pull request's Bench run.
+- **A glide that never ended** (H26). This bullet's numbers are not the model's: each is the
+  library's battery's on the tree that holds the mend, printed or pinned by the test its filter
+  names. From rest a time e away gives v' = -round(a round(a 2^sigma e)), which is 0 where e is
+  under about 0.5 / (a^2 2^sigma); where e is also 2^-20 frames or more, 4,096 units of 2^-32
+  frames, the end's test fails too, and the step gave back the state it was given: the stage
+  glided for ever, its point standing. The finding is a second model's, of the same day, kept at
+  `eff3543` on the branch `claude/hopeful-galileo-2jvhh2`, which is not merged; nothing here
+  rests on it. Such a band is at
+  glides of 13,593 to 16,383 frames and of 19,222 and more, and at no other; it reaches 12,765
+  units at a glide of 48,000 frames and 6,091,433, 1.42e-3 frames, at 2^24 - 1, the farthest of
+  any
+  (`catenae_tests_feedback_delay --gtest_filter='feedback_delay_fixed_step.*'`, whose
+  `ABandIsAtGlidesOf13593To16383AndFrom19222Frames` steps every glide length). The step now
+  makes a speed of 0 that would stay 0 short of the time one unit toward it, and changes
+  nowhere else: of 4,368 steps over sixteen glides, at the end's threshold and each band's
+  edges, it acts on 60, and every step is the battery's model's (the same filter's
+  `ASpeedOfZeroThatWouldStayZeroIsOneUnitTowardTheTime`). A glide of 48,000 frames from rest
+  to a time 4,096 or 12,765 units away, either way, ends on frames 3 and 8,672, and one of
+  2^24 - 1 frames from its band's edge on frame 6,087,340; a glide of 48,000 frames over one
+  frame, which rests on frame 112,043, given, 10, 1,000 or 3,000 frames before that, a time
+  4,096 units behind its point, ends 16,989, 16,709 and 15,067 frames later, at most 12,760
+  units past that time
+  (`--gtest_filter='*AGlideFromWithinTheBandCrawlsToItsTime:feedback_delay_fixed_crawl.*'`). The
+  mend apart, a long glide ends in a crawl in every format, the point's step rounding a small
+  speed away from zero; in fixed point the speed also stands where the step's change of it
+  rounds to 0, above `double`'s nearing its time and below what `double`'s rises to on leaving
+  rest toward a time very near. So E27's 0.7 % is of the glides and jumps it was measured at,
+  and past them the frame of rest parts from `double`'s either way: a glide of 480,000 frames
+  over one frame rests on frame 960,448 against `double`'s 987,974, 2.786 % sooner and at most
+  7.36e-6 frames apart; one of 2^24 frames from 4,800 to 9,600, its points read every 64
+  frames, on 47,526,976 against 47,881,984, 0.741 % sooner and 1.07e-4 frames apart, and one of
+  2^24 - 1 frames on 46,907,648, 2.035 % sooner and 2.28e-4 frames apart; and one of 48,000
+  frames over 28,772 units on frame 24,679 against 16,170, 52.6 % later
+  (`--gtest_filter='feedback_delay_fixed_limits.ALongGlidePartsFromDoubles'`,
+  CAT-FEEDBACK-DELAY-037, four measured glides and no bound). The fourth part's limit on a
+  gliding tap (H25) is of the point's distance, not of the frame it rests on. The mend adds a
+  test to every gliding frame and moves the code beside it, so the two rows that glide in fixed
+  point and the probe set `feedback_delay_fixed` are taken once more, on every key, from the
+  Bench run that counted it in the hold's pull request, 51403090592 (`bench/README.md`).
+- **The held error is one-sided** (H21). A goal is a time and not negative, so the error leaves
+  int64 only where the point is more than 2^31 frames under its goal, and there it is taken as
+  2^31 frames under: from the word's least the fixed tap is pulled by half of what `double`'s
+  is, and is within 1 % of its jump 15.9 to 16.9 % later (`out/model_corner.txt`). A point is
+  under 0 frames only in the corner of section 4.4.
+- **A tap's state** is 56, 56 and 64 bytes with a truncated, linear and Hermite read, against
+  48, 48 and 56 in `float`; a design of 61 taps is 508 bytes and one of 62 does not compile
+  (`out/model_state.txt`, `out/compose_sizes.txt`).
+- **The floor at rest** is `delay_line`'s, the tap being its read (H24). Over noise at 200 drawn
+  fractions it measures 0.5000, 5.9456 and 0.8050 of the last bit in q15, q31 and Q4.27 with a
+  Hermite read; an input
+  found by search reaches 0.500105, 7.5126 and 0.9383 through the library's own `delay_line`,
+  past the 0.5001 and 6 that stage's requirement then stated (`out/model_floor_rest.txt`,
+  `out/compose_worst.txt`); CAT-DELAY-LINE-027 now states bounds for any input (Q4.27's to 1.0),
+  0.5002, 8.5 and 1 at rest, over every fraction. The multitap pins the parity and states no floor of its own.
+- **A gliding tap against `double`** (H25). Over glides of 1 to 4,800 frames and jumps to 4,800
+  the two points are within 9.61e-07 frames. Over glides of 1 to 48,000 frames a distance past
+  2e-6 frames is at most 0.4201 of the jump times 2^-32, which is 0.21 frames at the multitap's
+  longest jump, the glide's word being a mantissa of 32 bits, and one under it at most 1.364e-06
+  frames (`out/model_floor_glide.txt`). A longer glide passes both: 1,048,576 frames over a jump
+  of 1,000 reaches 6.594e-06 frames, a term the jump does not carry, which the fourth part
+  measures across the glide's lengths before it states the limit.
+- **The corner across widening sigmas** (H23). A glide of 4,800 frames given one of 480,000
+  some frames in comes to rest 1.32 % sooner than `double`'s (1,893,809 frames against
+  1,919,051), and a glide of 1 frame given one of 1,048,576, whose speed is held to 2^61 where
+  the design is taken up, 4.83 % sooner: the fixed tap turns at 476,046,615 frames where
+  `double`'s is held at the point's word, and rests after 5,468,697 frames against 5,746,115
+  (`out/model_corner.txt`). Both are past E27's 0.7 %, which was measured on single glides.
+
+### 5.2 What was built
+
+The fourth pull request builds it by this section and H19 to H26, in `catenae/multitap.h`: the
+stage's fixed tap is composed from the library's read and glide, and its battery
+(`tests/test_multitap_fixed.cpp`) holds it bit for bit to a model written again from the
+requirements, over the whole input and no ring, whose glide is the feedback delay's battery's.
+
+- **Each tap** holds the 12 bytes of its glide's words and its speed in an `int64`; a new time takes
+  the speed to the new scale before the words (H10, H11). A tap takes a glide's length only with a
+  new time, so a length that changes every few frames does not restart it.
+- **The order** in fixed point is frame by frame, Hermite's too, where `float` and `double` read
+  Hermite tap by tap. Counted in the ratchet's build with this machine's toolchains, frame by frame
+  over tap by tap is -5.13, -7.03 and -3.71 % for `multitap_hermite_q31` on the M4F, the M33 and the
+  M55 and -2.93 % on Hexagon, +0.82 % on the host; gliding -1.62, -2.41, -3.04, -10.72 and -0.58 %;
+  and q15 at rest -2.58, -0.42, -1.13, +3.52 and +10.34 %. A linear read is cheaper frame by frame
+  as in `float` (`multitap_linear_q31` tap by tap is +12.5 to +23.2 %), and a truncated one is read
+  so too, not counted here. Every row
+  prints one checksum in both orders on every key.
+- **The limit of a gliding tap** (H25). Its point is within 2e-6 + G 2^-33 + J 2^-32 frames of
+  `double`'s, G the glide's length and J its jump, the term in G being the longer glide's that the
+  model left to this part. A search of 1,009,816 drawn glides and directed ones around its worst
+  found 0.6176 of that, at a glide of 9 frames over the longest jump, 0.3088 frames, which the
+  battery pins with a sweep of the lengths (CAT-MULTITAP-022). Beside it the output's floor against
+  the `double` read at the fixed tap's own point.
+- **The held error and the corner** are CAT-MULTITAP-023 and 024, on the model's rows (H21, H23).
+- **What `float` pays.** Its rows count as they were recorded, within 0.14 % on every key with this
+  machine's toolchains. The two words of its glide are written a member at a time: copied as the
+  struct the fixed point's are, they cost `multitap_truncated_f32` 8 % on the M4F and the M33.
+
 ## 6. The harness, the C ABI and the pages
 
 ### 6.1 The batteries
@@ -950,9 +1097,10 @@ repeats it.
   numbers; a design whose longest is not the one bound; the point's word under the sanitizer;
   the tail, a value not finite, the held read; its limits measured. Its requirements are
   `requirements/multitap.sdoc`.
-- Compile-fail cases, the multitap's own alone: a design past 512 bytes, which expects the
-  multitap's message; `Taps` of 0; a `Chunk` of 0; a format the stage has not. The holders that
-  refuse a backing are a fixture's cases already and are not repeated (note 44).
+- Compile-fail cases, the multitap's own alone: a design past 512 bytes, in `float`, `double` and
+  q31, each of which expects the multitap's message; `Taps` of 0; a `Chunk` of 0; a format the
+  stage has not. The holders that refuse a backing are a fixture's cases already and are not
+  repeated (note 44).
 - The line's example's battery (section 6.3) goes in `catenae_tests_delay_line` and not in the
   main image, which has passed the M55's 2 MB of code once.
 
@@ -962,7 +1110,7 @@ The two stages' rows and probes stay and are gated as they are; what the first p
 records again is section 3.5's. The multitap gains rows at rest and gliding in each read in
 `float`, a row that takes up new times every call, then rows in q31 and q15, and a
 `callmax_design_multitap`; a probe set `multitap` with
-`link_gate.MultitapImageHasNoSoftwareDouble`. Their baselines and ceilings are copied from the
+`link_gate.MultitapImageHasNoSoftwareDouble`, and `multitap_fixed` with its own (H22). Their baselines and ceilings are copied from the
 first Bench run that measures them.
 
 ### 6.3 The C ABI, the examples, the notebooks and the guide's pages
@@ -1106,7 +1254,9 @@ in a pull request of its own after 146 merges (H12): pull request 152.
    probe and the link gate.
 3. **The pages.** The two examples, the C ABI's sections, the notebooks and the guide's pages.
 4. **Fixed point**, after its model and the maintainer's reading of it (H17): q15, q31 and
-   Q4.27, by section 5.
+   Q4.27, by section 5. Ahead of it, and not CH's, the fixed-point glide step is held in a
+   pull request of its own (H19, H20, and with it H26's mend), as 152 was ahead of
+   the first.
 
 ## 11. What would stop the work
 
@@ -1125,7 +1275,8 @@ in a pull request of its own after 146 merges (H12): pull request 152.
   gliding tap's read point not `feedback_delay`'s, once the glide is shared, the work stops and
   reports it. The sketch holds both for a tap's bits; the sharing it does not have.
 - If the fixed-point model finds that a tap read a chunk at a time is not the tap read frame by
-  frame, bit for bit, the fourth pull request waits on the maintainer.
+  frame, bit for bit, the fourth pull request waits on the maintainer. It found them the same
+  (section 5.1).
 - If a multitap pattern is found claimed by a patent in force, the stage waits on the
   maintainer. None is known: a tapped delay line is in print from 1979, and the one patent
   found names a crossfader and has ended. No search for a multitap whose taps glide has been
@@ -1139,7 +1290,8 @@ in a pull request of its own after 146 merges (H12): pull request 152.
   a stage of the multitap's channel counts in its place, a `mix` of `Ch` to `Taps x Ch`.
 - The glide is not shared: the sketch copies the step and calls `detail`'s designer.
   `feedback_delay` over a shared glide is not built or counted.
-- Fixed point is not sketched for the multitap. Its model is section 5's.
+- Fixed point is not sketched for the multitap. Its model is section 5's, and what was built of it
+  section 5.2.
 - The outside project's stage over the line is not written here; the audit's reviewer wrote one
   over the audited surface, and it does not survive.
 - The kernel's copy is measured in `float` only; where a store may alias the line's words, in

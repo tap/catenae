@@ -141,8 +141,10 @@ Each was read on 2026-12-16 at the place cited. A page is the document's own pri
   electrical specification's rate, which `control.md` meant to read separately: the rate is on
   its p. 1.
 - MIDI Association and AMEI, M2-104-UM, *Universal MIDI Packet (UMP) Format and MIDI 2.0
-  Protocol*, version 1.1.2 (published 2023-11-10). Version 1.1.1, which `control.md` read, is no
-  longer served; 1.1.2 is the later one, and its Table 1 names its changes, among them D.3.1. Read:
+  Protocol*, version 1.1.2 (published 2023-11-10). Version 1.1.1, which `control.md` read, is the
+  earlier one; 1.1.2 is the one followed, and its Table 1 names its changes, among them D.3.1: a
+  Note On of velocity 0 becomes a Note Off of velocity 0x8000, where version 1.1.1's became one of
+  velocity 0. Read:
   a packet's words by its message type (2.1, 2.1.4, Table 4); the group in each packet's first
   word (2.1.2, Appendix F); the layouts of message types 1 to 4 (7.3, 7.4, 7.6, 7.7, Tables 27 to
   30); SysEx 7 in 64-bit packets, a real-time message allowed between them (7.7, 7.7.1); the
@@ -330,7 +332,7 @@ queue's contract page (M22). Its spec and design:
 struct frame_clock_spec {
     std::uint32_t ticks_numerator;     // ticks in ticks_denominator frames: 25 MHz at 48 kHz is 3125 / 6
     std::uint32_t ticks_denominator;
-    std::uint32_t latency_frames;      // at least the largest call's frames (4.6, M24)
+    std::uint32_t latency_frames;      // at least the largest call's frames (4.6, M24), and at most 2^31 - 1
     // with_ticks_numerator(), with_ticks_denominator(), with_latency_frames()
 };
 struct frame_clock_design {
@@ -342,10 +344,11 @@ struct frame_clock_design {
 ```
 
 `frame_clock::from_spec(spec)` and `frame_clock_design::from_spec(spec)` refuse a numerator, a
-denominator or a latency of 0 (`invalid_argument`) and accept any other ratio: a tick shorter
-than a frame (a cycle counter, q = 0), one of a frame, or one longer (a 1 kHz host clock or a
-32.768 kHz RTC at 48 kHz, q of 48 or 1). The spec has the `with_` setters (CAT-STAGE-015) and
-`from_spec` takes it (CAT-STAGE-017). A 1 MHz timer at 48 kHz is 125 / 6.
+denominator or a latency of 0 and, since the audit of the implementation, a latency of 2^31 frames
+or more (`invalid_argument`), and accept any other ratio: a tick shorter than a frame (a cycle
+counter, q = 0), one of a frame, or one longer (a 1 kHz host clock or a 32.768 kHz RTC at 48 kHz, q
+of 48 or 1). The spec has the `with_` setters (CAT-STAGE-015) and `from_spec` takes it
+(CAT-STAGE-017). A 1 MHz timer at 48 kHz is 125 / 6.
 
 Its state is 24 bytes: two slots of a frame and a reading, the count of buffers published, whose
 low bit names the slot of the latest, and the audio side's next frame. All zero is no buffer
@@ -362,16 +365,17 @@ with release; `end(frames)` adds the buffer's frames to its next frame. The help
 (section 6).
 
 A producer's `stamp(ticks)` reads the count (acquire), the slot it names (acquire), and the count
-again, and uses the slot only if the count has not moved; otherwise it reads again. The audio side
-rewrites a slot two buffers after it was published, and begins to only after it has published the
-buffer in between: so a producer that read a word of that rewrite (a release store, read by an
-acquire load) has seen the count move. It is a seqlock of two slots, ordered by release and
-acquire on the words themselves and no fence, which the thread sanitizer does not model (GCC's
-`-Wtsan` warns at a fence). So `stamp` is lock-free and not wait-free: it reads again only while
-the audio side publishes. Where the producer interrupts the audio on one core, the audio side
-cannot run while it reads, and it reads once. Where the audio side can run while a producer reads,
-on another core or in an interrupt of higher priority than the producer's (an audio DMA's above
-the UART's), the loop is what makes it right, and it is right either way.
+again, relaxed, and uses the slot only if the count has not moved; otherwise it reads again. The
+audio side rewrites a slot two buffers after it was published, and begins to only after it has
+published the buffer in between: so a producer that read a word of that rewrite (a release store,
+read by an acquire load) has seen the count move. It is a seqlock of two slots, ordered by release
+and acquire on the words themselves and no fence, which the thread sanitizer does not model (GCC's
+`-Wtsan` warns at a fence). No test fails for the six orders made relaxed; they are held by the
+argument in CAT-FRAME-CLOCK-004's rationale. So `stamp` is lock-free and not wait-free: it reads
+again only while the audio side publishes. Where the producer interrupts the audio on one core, the
+audio side cannot run while it reads, and it reads once. Where the audio side can run while a
+producer reads, on another core or in an interrupt of higher priority than the producer's (an audio
+DMA's above the UART's), the loop is what makes it right, and it is right either way.
 
 The window the second read guards is a buffer published while a producer makes its three reads;
 it needs no stall, only buffers published as fast as stamps are taken. `S/clock_threads` publishes
@@ -387,6 +391,20 @@ where the machine is shared by other jobs the two threads may not run at once, s
 runs a hundred million beside `queue_threads`, which reached it too: its `seqlock_first_form` was
 caught by `queue_threads` in one full run and by the sanitizer's `queue_threads` in another, and
 `seqlock_no_recheck` by `clock_threads` each time (5.1).
+
+The battery's test (`frame_clock.ATornReadIsReadAgain`, `tests/test_frame_clock.cpp`) was written
+again after the audit of the implementation, which found that it asked nothing of the two threads
+overlapping: with both on one processor it passed over a clock whose second read accepted a count
+moved by one. It makes a hundred million stamps natively, two million under the thread sanitizer and
+twenty million under Hexagon's emulator, counts the stamps made while the audio side ran beside
+them, stamps on until those are a tenth of its count, for at most half a minute, and with two
+processors or more fails where they are under a hundredth. With `stamp`'s second read made to accept
+a count that had moved by one (`- count < 2u` for `== count` in `src/frame_clock.cpp`) it failed in
+5 of 5 native runs, by 1 to 3 wrong stamps among 1.3 to 2.5 million beside the audio side, each run
+its full half minute on a host of four processors at a load average of 12 to 18; with the six orders
+made relaxed all the clock's tests passed in 3 of 3 (`./build/tests/catenae_tests_midi
+--gtest_filter='frame_clock.*'` over each change, GCC 13, Release). So the test is a likelihood, as
+the sketch's was, and what it shows is the second read, not the orders.
 
 ### 4.3 The conversion
 
@@ -427,11 +445,11 @@ stamp checked against its reading's frame, and the workload `stamp_behind` count
 
 ### 4.4 The counter
 
-The counter is the caller's, 32 bits, its wrap taken by the subtraction: a reading must be within
-2^31 ticks of the latest buffer's start either way, 4.47 s at 480 MHz and 35.8 minutes for a
-1 MHz timer, an assumption of use (section 8). A cycle counter (DWT's on a Cortex-M), a timer or
-a host's monotonic clock in some unit is named by the caller; the clock reads nothing itself.
-`S/host_check` stamps across the counter's wrap.
+The counter is the caller's, 32 bits, its wrap taken by the subtraction: a reading must be less
+than 2^31 ticks after the latest buffer's start or at most 2^31 before it, 4.47 s at 480 MHz and
+35.8 minutes for a 1 MHz timer, an assumption of use (section 8). A cycle counter (DWT's on a
+Cortex-M), a timer or a host's monotonic clock in some unit is named by the caller; the clock
+reads nothing itself. `S/host_check` stamps across the counter's wrap.
 
 ### 4.5 The stamp's error
 
@@ -832,6 +850,28 @@ least one dropped and the queue held full. Two runs on each board kept 21 to 45 
 4 held, 0 overruns: ok. QEMU's timing on the host sets how many, so the test checks the account and
 not a count.
 
+Those counts are an idle host's, and the sketch's. On CI's runners the library's images ran at
+another pace (runs 50870294564 and 51056745802, each leg's lines read by
+`sh docs/sketches/midi/audit-implementation/ci_uart.sh`): with a queue of 128 the 380 bytes came in
+4 to 14 interrupts, 96 to 271 bytes in one, and one run was 3 buffers in all; with a queue of 4 the
+image kept 8 to 26 of the 92, and once 91. The 21 to 45 above was the sketch's figure, not the
+library's image's.
+
+The library's images were then rewritten to ask nothing of the pace (`tests/bare_metal/uart.cpp`,
+the counter SysTick; and a third image, `tests/bare_metal/frame_clock_interrupt.cpp`, in which
+SysTick's handler is the clock's audio side and the main loop its reader, run with
+`-accel tcg,one-insn-per-tb=on`). Their lines over twenty runs on each of the four boards and on
+the M55 at the audit level, ten with nothing else running and ten beside four busy loops on the
+host's four cores (`ctest --test-dir BUILD -R 'midi_uart|frame_clock_interrupt' -V --repeat
+until-fail:10` in each leg's tree, QEMU 8.2.2), every run passing: `catenae_midi_uart` printed "380
+bytes, 92 packets of 92, 0 dropped; 0 stamps not their reading's frame", with 6 to 81 packets on
+their frame, 11 to 86 later and as many counted late, 0 of them for no cause, 0 early, and 0 handed
+over where the chain did not stand, in 14 to 504 buffers and 2 to 377 interrupts, 3 to 380 bytes in
+one, at most 8 to 92 packets held; `catenae_midi_uart_small` drained 4 to 56 of the 92, the fifth
+packet the first dropped and 0 differing in every run, in 1 to 43 buffers;
+`catenae_frame_clock_interrupt` took 39,965 to 1,153,406 stamps, 0 wrong, over 442 to 4,744
+interrupts, 16 turns split between two adjacent instructions in every run.
+
 Writing it found four things the library's test must carry:
 
 - **The vector table.** `platform/cortexm_startup.c` has the 16 core vectors and no external
@@ -851,8 +891,10 @@ Writing it found four things the library's test must carry:
   bit 1, STATE's bit 1). On the hardware a byte arriving between a read and a clear would be lost
   the same way, so the test's handler is the example a reader's driver follows.
 - **No pacing.** QEMU's model ignores BAUDDIV and hands a byte when the buffer is empty and its
-  character device is read, so the test checks what arrives, in what order and with what account,
-  not its timing; the timing is the counts' (5.5) and the frame clock's tests'.
+  character device is read, so the test asks nothing of when a byte arrives: it checks what
+  arrives, in what order and with what account, and, since the audit of the implementation, each
+  packet's frame against its own stamp and each stamp against its own reading; a byte's cost is
+  the counts' (5.5).
 
 ### 7.2 The ratchet and the probes
 
@@ -952,10 +994,10 @@ second adds "and its frame clock".
   writer of a frame clock and any number of readers. On one core an interrupt counts as a thread,
   and runs whole between two of the other side's instructions where it preempts them; where the
   audio side is the interrupt of higher priority, a frame clock's reader reads again."
-- **New assumptions**, the second and third pull requests: a reading within 2^31 ticks of the
-  latest buffer's start (4.4); the receive interrupt reading a byte within a byte's time at
-  MIDI's rate (5.5); and a C handler's limits (7.3). A latency at least every call is a check
-  (M24), not an assumption.
+- **New assumptions**, the second and third pull requests: a reading less than 2^31 ticks after
+  the latest buffer's start or at most 2^31 before it (4.4); the receive interrupt reading a byte
+  within a byte's time at MIDI's rate (5.5); and a C handler's limits (7.3). A latency at least
+  every call is a check (M24), not an assumption.
 - **AOU-010**, third pull request. "A setter is called between calls, never during one." gains:
   "A handler `play` calls is between two of the chain's calls, and may set a design."
 - **`PLAN.md` 11.2's rule 6**, fourth pull request. Its list of a chain's words "(chain, strip,

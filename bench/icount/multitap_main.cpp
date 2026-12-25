@@ -1,11 +1,11 @@
 /// @file multitap_main.cpp
 /// @brief The multitap in the ratchet: eight taps at rest and gliding in each read, eight taking up
-/// new times every buffer, and the worst single call of its designer.
+/// new times every buffer, and the worst single call of its designer, in float and in fixed point.
 //
 // Copyright 2026 Timothy Place
 //
-// One scenario per binary, chosen at compile time (bare-metal targets have no argv). Each but the
-// last runs 1000 buffers of 64 frames of mono float noise through a multitap<float, 1, 8, Read>
+// One scenario per binary, chosen at compile time (bare-metal targets have no argv). Each but a
+// designer's runs 1000 buffers of 64 frames of mono noise through a multitap<S, 1, 8, Read>
 // as a chain of one, its line a backing for a longest time of 9600 frames, tap t at 560 (t + 1)
 // frames and 0.37 (0 for a truncated read), and folds the first and last value written each buffer
 // into a checksum:
@@ -25,6 +25,16 @@
 //                                                at the glides 0, 480, 4800, 48000 and 2^20, each
 //                                                bracketed by tools/probe/call_marker.h's markers:
 //                                                the worst single call (QEMU keys only)
+//   catenae_icount_multitap_linear_q31           8: 1 in q31, its fraction 0.37 as a Q0.32 word
+//   catenae_icount_multitap_hermite_q31          9: 2 in q31
+//   catenae_icount_multitap_glide_linear_q31     10: 4 in q31
+//   catenae_icount_multitap_glide_hermite_q31    11: 5 in q31
+//   catenae_icount_multitap_retime_q31           12: 6 in q31
+//   catenae_icount_multitap_hermite_q15          13: 2 in q15
+//   catenae_icount_multitap_glide_hermite_q15    14: 5 in q15
+//   catenae_icount_callmax_design_multitap_q31   15: 7 in q31, in integers
+//
+// The noise is made from integers alone in fixed point.
 
 #include <array>
 #include <cinttypes>
@@ -32,6 +42,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <limits>
 
 #include "call_marker.h"
 #include "catenae/catenae.h"
@@ -49,7 +60,16 @@ namespace {
     constexpr std::uint64_t k_fnv_basis = 14695981039346656037ull;
     constexpr std::uint64_t k_fnv_prime = 1099511628211ull;
     constexpr std::size_t   k_taps      = 8;
-    constexpr int           k_mode      = CATENAE_MULTITAP_KIND;
+    constexpr int           k_kind      = CATENAE_MULTITAP_KIND;
+
+    /// The scenario's mode, 0 to 7 as in float.
+    constexpr int k_mode = k_kind < 8     ? k_kind
+                           : k_kind == 8  ? 1
+                           : k_kind == 9  ? 2
+                           : k_kind < 13  ? k_kind - 6
+                           : k_kind == 13 ? 2
+                           : k_kind == 14 ? 5
+                                          : 7;
 
     /// `hash` with `value`'s bytes folded in, FNV-1a-64.
     template <typename T>
@@ -63,14 +83,27 @@ namespace {
         return hash;
     }
 
-    constexpr catenae::delay_read k_read     = (k_mode == 0 || k_mode == 3)   ? catenae::delay_read::truncated
-                                               : (k_mode == 1 || k_mode == 4) ? catenae::delay_read::linear
-                                                                              : catenae::delay_read::hermite;
-    constexpr float               k_fraction = k_read == catenae::delay_read::truncated ? 0.0f : 0.37f;
-    constexpr std::uint32_t       k_glide    = k_mode >= 3 ? 48000u : 0u;
+    constexpr catenae::delay_read k_read = (k_mode == 0 || k_mode == 3)   ? catenae::delay_read::truncated
+                                           : (k_mode == 1 || k_mode == 4) ? catenae::delay_read::linear
+                                                                          : catenae::delay_read::hermite;
 
-    using taps_type = catenae::multitap<float, 1, k_taps, k_read>;
-    using spec_type = catenae::multitap_spec<float, k_taps>;
+#if CATENAE_MULTITAP_KIND < 8
+    using format               = float;
+    constexpr float k_fraction = k_read == catenae::delay_read::truncated ? 0.0f : 0.37f;
+#else
+#if CATENAE_MULTITAP_KIND == 13 || CATENAE_MULTITAP_KIND == 14
+    using format = catenae::q15;
+#else
+    using format = catenae::q31;
+#endif
+    constexpr std::uint32_t k_fraction = 1589137900u; ///< 0.37 in Q0.32
+#endif
+    using word = catenae::storage_t<format>;
+
+    constexpr std::uint32_t k_glide = k_mode >= 3 ? 48000u : 0u;
+
+    using taps_type = catenae::multitap<format, 1, k_taps, k_read>;
+    using spec_type = catenae::multitap_spec<format, k_taps>;
 
     /// Tap t at 560 (t + 1) frames, less `less`.
     constexpr spec_type spec_of(std::uint32_t less) noexcept {
@@ -83,17 +116,26 @@ namespace {
         return s;
     }
 
-#if CATENAE_MULTITAP_KIND <= 6
+#if CATENAE_MULTITAP_KIND != 7 && CATENAE_MULTITAP_KIND != 15
     constexpr int         k_blocks = 1000;
     constexpr std::size_t k_frames = 64;
 
-    /// A noise value on [-0.25, 0.25).
-    constexpr float noise_value(std::uint32_t seed) noexcept {
+    /// A noise value on [-0.25, 0.25) in the format.
+#if CATENAE_MULTITAP_KIND < 8
+    constexpr word noise_value(std::uint32_t seed) noexcept {
         return 0.25f * (static_cast<float>(seed >> 8) / 8388608.0f - 1.0f);
     }
+#else
+    constexpr word noise_value(std::uint32_t seed) noexcept {
+        // The top bits as a signed word, a quarter of full scale.
+        constexpr int bits = std::numeric_limits<word>::digits + 1;
+        const auto    v    = static_cast<std::int64_t>(seed >> (32 - bits)) - (std::int64_t{1} << (bits - 1));
+        return static_cast<word>(catenae::shift_right(v, 2));
+    }
+#endif
 
     CATENAE_CONSTINIT catenae::memory_of<catenae::chain<taps_type>> s_memory{};
-    CATENAE_CONSTINIT std::array<float, catenae::line_frames_for<k_read>(9600u + 63u)> s_line{};
+    CATENAE_CONSTINIT std::array<word, catenae::line_frames_for<k_read>(9600u + 63u)> s_line{};
 #endif
 
 } // namespace
@@ -102,7 +144,7 @@ namespace {
 // The counted region: callgrind's --toggle-collect names it on the host.
 extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept {
     std::uint64_t hash = k_fnv_basis;
-#if CATENAE_MULTITAP_KIND <= 6
+#if CATENAE_MULTITAP_KIND != 7 && CATENAE_MULTITAP_KIND != 15
     // The designs are made at run time, by the compiled glide's designer, as a host makes them.
     const auto rest  = *taps_type::design_type::from_spec(spec_of(0));
     const auto moved = *taps_type::design_type::from_spec(spec_of(97));
@@ -111,14 +153,14 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
     if constexpr (k_mode >= 3 && k_mode <= 5) {
         catenae::apply_design<taps_type>(path, moved);
     }
-    std::array<float, k_frames>          in{};
-    std::array<float, k_frames * k_taps> out{};
-    std::uint32_t                        seed = 1;
+    std::array<word, k_frames>          in{};
+    std::array<word, k_frames * k_taps> out{};
+    std::uint32_t                       seed = 1;
     for (int b = 0; b < k_blocks; ++b) {
         if constexpr (k_mode == 6) {
             catenae::apply_design<taps_type>(path, (b % 2) == 0 ? moved : rest);
         }
-        for (float& v : in) {
+        for (word& v : in) {
             seed = seed * 1664525u + 1013904223u;
             v    = noise_value(seed);
         }
@@ -131,9 +173,13 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
         const volatile std::uint32_t v = g; // read at run time: the designer is not folded away
         s.glide_frames                 = v;
         catenae_call_begin();
-        const auto d = catenae::multitap_design<float, k_taps, catenae::delay_read::hermite>::from_spec(s);
+        const auto d = catenae::multitap_design<format, k_taps, catenae::delay_read::hermite>::from_spec(s);
         catenae_call_end();
+#if CATENAE_MULTITAP_KIND == 7
         hash = d ? fold(fold(hash, d->glide().decay), d->glide().pull) : hash;
+#else
+        hash = d ? fold(fold(hash, d->glide().mantissa), d->glide().shift) : hash;
+#endif
     }
 #endif
     return hash;

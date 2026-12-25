@@ -112,8 +112,8 @@ octaves. Its Note Off sets the level to 0. Pitch bend and controller 74 change w
 held. Then every case writes the two controls again, from the packet's frame to the
 call's end, so the frames before it keep what they had.
 
-A design is set between two of a chain's calls, never during one. The handler may set
-one because `play` calls it between two of the chain's calls.
+A design is set between two of a chain's calls, never during one, and that is where
+`play` calls the handler.
 
 ```cpp
 {{#include ../../examples/midi_voice.h:words}}
@@ -145,9 +145,10 @@ packet and goes on, and runs the rest after the last. The output is bit for bit 
 the same calls split by hand at the same frames.
 
 The whole call is checked once, as it enters, by the chain's own checks. A call longer
-than the clock's latency is refused with `check::call_above_latency`, so no packet can
-be due before it arrived. A packet whose frame has passed all the same, its producer
-held past it, is applied where the call stands and counted in the sources' `late`.
+than the clock's latency is refused with `check::call_above_latency`. So a packet lands
+on its frame when it was pushed in stamp order, before the call holding that frame
+looked at the queue, and the audio side has counted no missed frames past it. Any other
+is late: applied where the call stands and counted in the sources' `late`.
 
 ### What it measures
 
@@ -171,15 +172,15 @@ build/examples/catenae_example_midi_voice
 CATENAE_EXAMPLE_DONE ok=1
 ```
 
-Every one of the 22 messages is applied exactly 64 frames, 1.33 ms, after the frame its
-last byte arrived in, wherever that falls in a callback. None is dropped and none is
-late. The notebook measures the same through the C ABI.
+Each of the 22 messages is applied exactly 64 frames, 1.33 ms, after its last byte's
+frame, wherever that falls in a callback, none dropped or late.
 
 ![The phrase over its 1.25 seconds: the voice's output, each note opening and closing, and the carrier's frequency the controls make, stepping through the notes and up the bend, against the frames each message's last byte arrived at.](figures/midi_voice/phrase.svg)
 
-The carrier follows the notes: A3 at 220.00 Hz, C4 at 261.63, E4 at 329.63 and A4 at
-440.00, the bend's four steps at 452.89, 466.17, 479.83 and 493.88 Hz, two semitones
-above A4, and A2 at 110.00. Each is measured within 0.018 cents of equal temperament.
+The carrier follows the notes, A3, C4, E4 and A4, then the bend's four steps to two
+semitones above A4: the eight of the example's line, within 0.018 cents of equal
+temperament. The notebook measures them through the C ABI with the phrase's last note
+too, A2 at 110.00 Hz, and holds the nine within a twentieth of a cent.
 
 ### What it costs
 
@@ -198,24 +199,26 @@ of the queue's drain. The numbers are from bench runs
 ### What was given up
 
 **A message is a latency late.** The latency is at least the longest call, so every
-message waits that long, here 1.33 ms. What was bought is that the wait is the same for
-each.
+message waits that long. What was bought is that the wait is the same for each that is
+not late.
 
 **The stamp is the last byte's.** A Note On of three bytes is stamped when its third
 arrives. The wire's time, the interrupt's latency and a callback that starts late are
-outside the clock, and its card states them as a limit.
+outside the clock, and its card states them as a limit. A stamp taken during a stall
+runs ahead of the frames the audio side has counted, unless it counts those it missed,
+the clock's `end(state, missed)`, before the next `play`; a packet due in those frames
+is late.
 
-**It is exact for a chain of input group 1.** The voice here is frame-synchronous and
-of ratio 1, so a note lands on its frame. A chain whose input group is above 1 takes
-its input a group of frames at a time and cannot be cut at any frame: `play` does not
-compile around it. [A voice](voice.md)'s `twice`, the oscillator at twice the rate into
-`down2`, is one, its input group 2. Such a voice is given its packets by a split
-written by hand, at a buffer's start or at a multiple of its group.
+**It is exact for a chain of input group 1.** The voice here is frame-synchronous, of
+ratio 1, so a note lands on its frame. A chain whose input group is above 1 cannot
+be cut at any frame: `play` does not compile around it. [A voice](voice.md)'s `twice`,
+the oscillator at twice the rate into `down2`, is one, its input group 2. Such a voice
+is given its packets by a split written by hand, at a buffer's start or at a multiple of
+its group.
 
 **A full queue drops.** Neither side waits, so a queue too small for its source loses
 the packet that arrives, a Note Off as readily as any. Its capacity is the integrator's
-to choose, from the bytes that can arrive between two callbacks, and `dropped` is there
-to watch.
+to choose, from the bytes that can arrive between two callbacks.
 
 **One thread on each side.** The queue has one producer and one consumer. The clock
 has one writer, the audio side, and any number of producers reading. The handler

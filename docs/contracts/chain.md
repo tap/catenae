@@ -16,6 +16,7 @@ two parts, as a stage's is: a `state` per instance and a `workspace` per thread 
 | `C{}` | When every stage has a default configuration, the chain of them, `constexpr` when theirs are; otherwise a chain has no default (@reqref{CAT-CHAIN-014}). |
 | `process(state, workspace, in, out)` | The caller's entry: the input is whole frames and the output holds `outputs_for(n)` (boundary checks, every build), then the work a chunk at a time (@reqref{CAT-CHAIN-004}). Fixed extents (`std::array`, a built-in array, a span of static extent) are checked by the compiler instead: whole frames, whole input groups, room for `max_outputs_for` (@reqref{CAT-CHAIN-015}). A planar chain also takes its channels in the caller's own containers: `Ch` of them in a `std::array`, or a class derived from one, each a container a span views; an output that is const or a temporary holds views. Their sizes are checked at the boundary whatever the channels' type: a planar chain has no fixed extent (@reqref{CAT-CHAIN-019}). A chain that holds a stage with a control takes each control after `out`, `control<Stage, Unit>(values)`, in any order, and checks its length at the boundary, with a fixed extent too (@reqref{CAT-CHAIN-021}); its call refuses controls that are not its own (@reqref{CAT-CHAIN-022}). The @ref control_contract "control contract" says the rest. |
 | `run(state, workspace, in, out)` | The same work with no check: what an enclosing chain calls. With controls, each control's view after `out`, in the order of the chain's `controls`, and `run_held(state, workspace, in, out)` beside it. |
+| `check_call(state, in, out)`, `run_call(state, workspace, in, out)` | The entry in two halves, for a caller that runs one call in parts: its checks alone, and a call so checked (@reqref{CAT-CHAIN-033}, @reqref{CAT-CHAIN-034}), below. |
 | `reset(state)` | Each stage resets its own part and the state is ready (audit: `check::state_not_reset`). A chain that holds a stage with a backing is reset only with each, `reset(state, backing<Stage>(values)...)`, below. |
 | `backings`, `backing_sizes()`, `reset_backings(state, backings...)` | The entries of the stages with a backing the chain holds, in order; the `backing_size()` of each, in that order (@reqref{CAT-CHAIN-030}); and the trusted reset an enclosing holder calls, which does not compile where a stage is given none (@reqref{CAT-CHAIN-031}). |
 | `flush(state, workspace, out[, tail::exact])` | The end of the stream, resumable: zeros until `out` cannot take another burst or the tail is fed. Finished when `flush_remaining(state)` is 0 (@reqref{CAT-CHAIN-006}). A planar output's channels are taken in the caller's own containers too, as `process` takes them (@reqref{CAT-CHAIN-019}). A stage with a control is run held (@reqref{CAT-CONTROL-007}). |
@@ -65,9 +66,38 @@ overlaps its input or output, `check::buffers_overlap` (@reqref{CAT-CHAIN-029}, 
 `planar_section`, `oversample`, `feeding`, `fed_by` and a generator refuse one, each with its own message (@reqref{CAT-CHAIN-031}). The caller sizes every
 backing from the chain alone, through `backing_sizes()`.
 
+## A call run in parts
+
+A caller that cuts one call into parts, with work of its own between them, checks the whole call
+first and then runs each part without the checks of its buffers again. `play` (`catenae/play.h`)
+is such a caller: it runs a handler between the parts.
+
+```cpp
+strip.check_call(memory.state, in, out, catenae::control<cutoff, unit>(sweep));   // every check, nothing run
+written += strip.run_call(memory.state, memory.workspace, first_in, first_out, first_sweep);
+// the caller's own work: a design set, a control written from here on
+written += strip.run_call(memory.state, memory.workspace, rest_in, rest_out, rest_sweep);
+```
+
+`check_call(state, in, out, controls...)` takes what `process` over views takes, without the
+workspace, makes every check `process` makes of them in the same order, and runs no stage: whole
+frames, each control's and the key's length and the output's room in every build, and at the audit
+level the state, the backings and each overlap. A call of no frames is checked as any other
+(@reqref{CAT-CHAIN-033}). `run_call(state, workspace, in, out, controls...)` is `process` after
+those checks of the caller's buffers: the same frames and the same state, a flush's progress cleared
+by new input, the controls in any order. It trusts its caller for whole frames, each length and the
+output's room, and at the audit level still checks the state, the backings and the overlaps, since
+a design set between two parts can ask another backing (@reqref{CAT-CHAIN-034}).
+
+The whole call's check covers its parts where nothing between them moves what it read. The frames a
+frame-synchronous chain writes are its type's, so its parts fit the room the whole was given
+whatever is done to its state between them, and `play` takes no other chain. Any other chain's count
+depends on its state: a caller whose work between two parts may reset the state checks the output's
+room again before the part after it, by `outputs_for`.
+
 ## Requirements
 
-The chain contract's requirements, @reqref{CAT-CHAIN-001} to @reqref{CAT-CHAIN-031}, are in
+The chain contract's requirements, @reqref{CAT-CHAIN-001} to @reqref{CAT-CHAIN-034}, are in
 `requirements/chain.sdoc`. Four are of no member above: a run of in-place stages shares one
 buffer (@reqref{CAT-CHAIN-005}), a planar port is carried as one span per channel
 (@reqref{CAT-CHAIN-012}), a chain's type read through `decltype` is read as the chain's

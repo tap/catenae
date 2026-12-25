@@ -6,28 +6,45 @@
 /// UART's, into packets of the MIDI 1.0 protocol: message type 1 for system common and real-time,
 /// 2 for channel voice and 3 for SysEx in pieces of up to six bytes, by MIDI 1.0's rules of
 /// running status, real-time bytes inside a message and a status that cuts one short.
-/// `translator` turns a packet of type 2 into the MIDI 2.0 protocol's type 4 by M2-104-UM's
-/// Appendix D.3, values taken up by its Min-Center-Max scaling (`min_center_max`), a bank held for
-/// a program change and the controllers of an RPN or NRPN gathered into one message; every other
-/// packet passes as it is. Each runs where the bytes arrive, in a receive interrupt, and gives at
-/// most two packets a byte and one a packet: `parse` and `translate` are compiled once
-/// (`src/midi.cpp`) and write them, and `feed` calls a function with each. A packet and the frame
-/// clock's stamp make the MIDI queue's slot (`stamped`), 20 bytes whatever the packet's size.
+/// `translator` turns a packet of type 2 into the MIDI 2.0 protocol's type 4 by Appendix D.3 of
+/// M2-104-UM version 1.1.2, values taken up by its Min-Center-Max scaling (`min_center_max`), a
+/// bank held for a program change and the controllers of an RPN or NRPN gathered into one message;
+/// every other packet passes as it is. Each runs where the bytes arrive, in a receive interrupt,
+/// and gives at most two packets a byte and one a packet: `parse` and `translate` are compiled
+/// once (`src/midi.cpp`) and write them, and `feed` calls a function with each. A packet and the
+/// frame clock's stamp make the MIDI queue's slot (`stamped`), 20 bytes whatever the packet's
+/// size.
 ///
-/// | Contract    |                                                                                          |
-/// |-------------|------------------------------------------------------------------------------------------|
-/// | Parser      | MIDI 1.0's bytes to types 1, 2 and 3, at most two packets a byte; its state 14 bytes      |
-/// | Real-time   | F8 and above sent at once, inside a message or SysEx; F9 and FD dropped                   |
-/// | Status      | 80 to EF the running status; F1 to F7 clear it; a status cuts a message short             |
-/// | SysEx       | pieces of six: complete, start, continue, end, the last held until it ends                |
-/// | Group       | the parser's design's, 0 to 15; `from_spec` refuses a larger one (`invalid_argument`)     |
-/// | Translation | type 2 to type 4 by M2-104-UM D.3, other types passed; its state 160 bytes, one group's   |
-/// | Scaling     | Min-Center-Max (D.1.3), an RPN of index 0 to 31 by zero extension (M2-115-U 4.1)          |
-/// | Held        | CC 0 and 32 for a program change; CC 6 and 98 to 101 until a message is whole             |
-/// | Limits      | a CC 6 with no CC 38 is sent with the next CC 6, CC 38 or number, without bound           |
+/// It assumes that a translation's state is given the packets of one group: `translate` finds its
+/// state by a packet's channel and does not read its group, so a caller whose packets are of
+/// several groups holds a state for each. A SysEx is several slots of the queue, and a full queue
+/// drops the slots that arrive: where they are one SysEx's end and the next one's start, what is
+/// left is a start, continues and an end, well formed, that are neither message. The queue's
+/// `dropped` moves when the drop happens and the packets either side of it are taken later, so
+/// the count read as such a message's start is handled and again at its end can be the same. A
+/// handler that gathers SysEx reads `dropped` at each packet while it is the front, before its
+/// `pop`, as a handler of `play` is given it, and where the count differs from its reading at the
+/// packet before, or at its first packet from 0, the count of a queue at rest, it discards the
+/// message it is gathering and each one that starts at that packet or among the `Capacity` - 1
+/// taken after it. That is the queue's rule for a message of several items, the count modulo 2^32.
 ///
-/// Its requirements, @reqref{CAT-MIDI-001} to @reqref{CAT-MIDI-012}, are in
-/// `requirements/midi.sdoc`, its limit @reqref{CAT-MIDI-012}.
+/// | Contract    |                                                                                             |
+/// |-------------|---------------------------------------------------------------------------------------------|
+/// | Parser      | MIDI 1.0's bytes to types 1, 2 and 3, at most two packets a byte; its state 14 bytes        |
+/// | Real-time   | F8 and above sent at once, inside a message or SysEx; F9 and FD dropped                     |
+/// | Status      | 80 to EF the running status; F1 to F7 clear it; a status cuts a message short               |
+/// | SysEx       | pieces of six: complete, start, continue, end, the last held until it ends                  |
+/// | Group       | the parser's design's, 0 to 15; `from_spec` refuses a larger one (`invalid_argument`)       |
+/// | Translation | type 2 to type 4 by M2-104-UM 1.1.2's D.3, other types passed; its state 160 bytes          |
+/// | Scaling     | Min-Center-Max (D.1.3), one bit's 1 to all bits set (M2-115-U 3.3)                          |
+/// | Parameters  | an RPN of index 0 to 31 by zero extension (M2-115-U 4.1), every other by Min-Center-Max     |
+/// | Held        | CC 0 and 32 for a program change; CC 6 and 98 to 101 until a message is whole               |
+/// | One group   | a translation's state is one group's; given two, one completes what the other half gathered |
+/// | Limits      | a CC 6 with no CC 38 is sent with the next CC 6, CC 38 or number, without bound;            |
+/// |             | a full queue can drop one SysEx's end and the next one's start: a whole message, neither    |
+///
+/// Its requirements, @reqref{CAT-MIDI-001} to @reqref{CAT-MIDI-013}, are in
+/// `requirements/midi.sdoc`, its limits @reqref{CAT-MIDI-012} and @reqref{CAT-MIDI-013}.
 //
 // Copyright 2026 Timothy Place
 
@@ -84,8 +101,12 @@ using midi_queue = queue<stamped, Capacity>;
 
 /// M2-104-UM D.1.3's Min-Center-Max scaling of `value` from `from_bits` bits to `to_bits`, 1 to 31
 /// and `from_bits` to 32: a value at or below the centre shifted up, one above it with the bits
-/// below its top one repeated to fill those below, so the largest is the largest.
+/// below its top one repeated to fill those below, so the largest is the largest. One bit has no
+/// bits to repeat, and by M2-115-U's 3.3 its 1 is all of `to_bits` bits set and its 0 is 0.
 constexpr std::uint32_t min_center_max(std::uint32_t value, std::uint32_t from_bits, std::uint32_t to_bits) noexcept {
+    if (from_bits == 1u) {
+        return value != 0u ? 0xFFFFFFFFu >> (32u - to_bits) : 0u;
+    }
     const std::uint32_t scale_bits = to_bits - from_bits;
     std::uint32_t       shifted    = value << scale_bits;
     const std::uint32_t center     = 1u << (from_bits - 1u);
@@ -196,8 +217,11 @@ struct translator_state {
 };
 
 
-/// Packets of the MIDI 1.0 protocol's channel voice, type 2, to the MIDI 2.0 protocol's, type 4;
-/// every other packet passed as it is.
+/// Packets of the MIDI 1.0 protocol's channel voice, type 2, to the MIDI 2.0 protocol's, type 4,
+/// by Appendix D.3 of M2-104-UM version 1.1.2; every other packet passed as it is. It keeps a
+/// packet's group and does not read it: a state is one group's, and a caller whose packets are of
+/// several groups holds a state for each. One state given two groups completes on one group the
+/// RPN, the NRPN or the bank that the other half gathered.
 class translator {
   public:
     /// One packet: writes what it becomes to `out` and returns true, or returns false where it is

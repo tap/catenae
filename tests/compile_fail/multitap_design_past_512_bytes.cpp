@@ -2,7 +2,7 @@
 //
 // A multitap of 63 taps in float, whose design would pass 512 bytes.
 // @relation(CAT-MULTITAP-002, scope=line)
-// Expect: a multitap's design holds at most 62 taps in float and 30 in double
+// Expect: a multitap's design holds at most 62 taps in float, 30 in double and 61 in fixed point
 
 #include "catenae/multitap.h"
 

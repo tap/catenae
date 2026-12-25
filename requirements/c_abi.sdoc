@@ -74,11 +74,27 @@ A call is given storage that is not the entry's, or buffers that cannot be run: 
 not exactly its size, storage smaller than its size, either misaligned or null, values that are
 not whole frames, an output too small, a control that is null with values or whose count is
 not the call's frames, a key that is null with values or whose count is not the call's frames
-times its values a frame, or a backing that is null with values or shorter than its configuration's
-size for it.
+times its values a frame, a backing that is null with values or shorter than its configuration's
+size for it, or, at a chain played from a MIDI queue, a null handler, null bytes with a count,
+null words or a null count.
 <<<
-THEN: Each is a status the call returns.
-RATIONALE: A wrong call is a status, never the handler, since a notebook kernel must survive it.
+THEN: >>>
+Each is a status the call returns, and at the boundary level the library's check handler is not
+reached. At the audit level the library's own audit checks are made behind these statuses, for
+every kind of row, and a call that fails one reaches the handler. Among them: a control or a key
+that lies over the call's output; a backing that lies over the call's buffers or, at ``_init``,
+over the row's state; a state never initialised; a backing's size that its configuration changed
+since ``_init``; and a call of a row that holds a recursive stage on a thread whose flush-to-zero
+is not the build's. No status names these.
+<<<
+RATIONALE: >>>
+A wrong size or pointer is a status, and at the boundary level never the handler, since a notebook
+kernel must survive it. What the audit level checks behind the statuses is what the library
+promises itself of a caller that kept its buffers and its backings apart, its state initialised
+and its thread's flush-to-zero as the build states it, and a C caller keeps them. The list names
+the checks a caller's own storage and thread can fail; it is not every audit check the library
+makes.
+<<<
 
 [REQUIREMENT]
 UID: CAT-CAPI-006
@@ -141,20 +157,40 @@ KIND: Promise
 WHEN: An entry whose chain is played from a MIDI queue is initialised, fed or called.
 THEN: >>>
 ``_init`` takes the frame clock's spec after the state, its ticks' numerator and denominator and
-its latency in frames, and returns the status ``frame_clock_design::from_spec`` gives a spec it
-refuses. ``_feed`` parses MIDI 1.0's bytes, translates each packet into the MIDI 2.0 protocol,
-stamps it at the counter's reading given and pushes it; ``_push`` does the same with a packet of
-four words. ``_process`` is ``play``: after ``written`` it takes the counter's reading, the handler
-and its user pointer, then each control as a controlled entry's, and calls the handler with each
-due packet's words at the frame of the call where the chain stands, the C++ chain played from a
-queue of its own bit for bit; a null handler is ``CATENAE_C_NULL`` and a call longer than the
-clock's latency ``CATENAE_C_CALL_ABOVE_LATENCY``. ``_dropped`` and ``_late`` read the packets the
-queue had no room for and those applied after their frame had passed.
+its latency in frames. A spec ``frame_clock_design::from_spec`` refuses is that status, returned
+before anything is reset, the row as it was; otherwise the row is reset whole: the chain's state,
+the queue emptied, the parser and the translation at rest, both counts 0, and the clock made from
+the spec, no buffer yet published. A row is initialised before any other of its calls: nothing is
+promised of one that was not, and no status names it.
+``_feed`` parses MIDI 1.0's bytes as the first group's, translates each packet into the MIDI 2.0
+protocol, stamps it at the counter's reading given and pushes it; ``_push`` does the same with a
+packet of four words. The row holds one translation, whose state is one group's (AOU-025), so
+the MIDI 1.0 packets given to ``_push`` are of one group, the group ``_feed`` parses as. ``_push``
+returns ``CATENAE_C_OK`` whether or not it queued a packet: what the translation holds until its
+message is whole, and a packet of type 2 that is no channel voice message, are queued nowhere. Null
+bytes with a count and null words are ``CATENAE_C_NULL``.
+``_process`` is ``play``: after ``written`` it takes the counter's reading, the handler and its user
+pointer, then each control as a controlled entry's, and calls the handler with each due packet's
+words at the frame of the call where the chain stands, the C++ chain played from a queue of its
+own bit for bit. It reads each control's values as the chain reaches them, so what the handler
+writes from its frame on is what the chain reads. The handler's words stand until it returns. Its
+checks are a controlled entry's in their order, a null handler ``CATENAE_C_NULL`` with the null
+buffers, and last a call longer than the clock's latency, ``CATENAE_C_CALL_ABOVE_LATENCY``; a call
+that is refused publishes no buffer and takes no packet.
+``_dropped`` reads the packets the queue had no room for since ``_init`` and ``_late`` those applied
+after their frame had passed, a null count ``CATENAE_C_NULL``. ``_late`` moves when ``_process``
+returns: read inside the handler, it does not yet count the call's own.
+``_init`` runs while no other call of the row does. ``_process``, ``_outputs_for``, ``_late`` and the
+section's setters are the audio thread's, ``_feed`` and ``_push`` one producer's, and ``_dropped``
+is safe from either thread.
 <<<
 RATIONALE: >>>
 A notebook plays a voice from a phrase as a host would, its producer and its audio side on one
 thread in turn, so the clock, the queue and the parser are held beside the chain's state, and the
-handler sets the configuration's parameters through the section's setters.
+handler sets the configuration's parameters through the section's setters. The words are the
+packet's place in the queue, which the producer writes again once the handler returns, so a handler
+that keeps a packet copies it. The late count is a plain word that ``_process`` writes after its
+call, and the dropped count the queue's own, read by a relaxed load.
 <<<
 
 [REQUIREMENT]

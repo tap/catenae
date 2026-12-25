@@ -345,12 +345,20 @@ bits (``python3 docs/sketches/delay_line_fixed/model.py``).
 UID: CAT-DELAY-LINE-027
 TITLE: The floor in fixed point
 KIND: Limit
-WHEN: Noise to 0.89 of full scale, at rest at seven fractions and through fades in two and three reads, against the same delay in ``double``.
+WHEN: Any input, Q4.27's to its 1.0, at rest and through fades in two and three reads, against the same delay in ``double``.
 THEN: >>>
-Where the ``double`` read is inside the word, the output is within 0.5001, 6 and 1 of the last bit in
-q15, q31 and Q4.27, measured 0.500, 4.275 and 0.681. q15's and Q4.27's are their rounding with the
-weights' 2^-31; q31's is its weights': each within 2 of Q1.30's last bit of Keys' value (1.739
-measured), up to a bit of a full-scale word apiece.
+Where the ``double`` read is inside the word, the output is at rest within 0.5002, 8.5 and 1 of the
+last bit in q15, q31 and Q4.27, and through a fade within 0.5002, 11 and 1.2. Q4.27 driven past 1.0
+is within q31's. Inputs found by search read 0.500120, 8.492 and 0.9995 at rest, and 9.695 and 1.071
+in q31's and Q4.27's fades of three reads; noise to 0.89 of full scale at seven fractions, 0.500, 4.275 and 0.681.
+<<<
+RATIONALE: >>>
+The one rounding is half a bit. Hermite's four weights are at most 3.9963 of Q1.30's last bits from
+Keys' values, summed, over all 2^32 fractions (``docs/sketches/delay_line_fixed/every_fraction.cpp``),
+which an input signed as they are takes times 2 in q31 at full scale, 2^-15 in q15 and 1/8 in Q4.27
+at 1.0. A fade's gain is under k / L by less than 2^-32, over a difference of at
+most 2.5 of full scale, Hermite's overshoot both ways: at most 1.25 of q31's last bits more, and
+twice that in three reads.
 <<<
 
 [REQUIREMENT]

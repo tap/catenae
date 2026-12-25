@@ -21,13 +21,14 @@
 /// A crossfade between two times of one signal is a comb filter while it lasts, and at its middle
 /// two uncorrelated reads are 3.01 dB down. A fade of 0 clicks, and past 2^24 frames its gain
 /// steps in `float`. An interpolated read is a low-pass at most fractions, and Hermite's overshoots
-/// by up to 5/4, saturated in q15 and q31. Fixed point is within 0.5001, 6 and 1 of its last bit of
-/// `double`'s read in q15, q31 and Q4.27, q31's floor its weights'. A value that is not finite spoils each frame that
-/// reads it, up to three times the read's weights in three reads. Hermite at a fraction of 0 is the truncated read for
-/// finite input other than -0. The latency's deviation is stated to half of Nyquist and is larger above it. A design
-/// whose longest is not the one a state was bound with is the caller's error, caught at the audit level; at the
-/// boundary level each read is clamped to the line, and the latency and the tails stay the design's. A copy of a state
-/// views the same line and is not a second delay. It has no feedback.
+/// by up to 5/4, saturated in q15 and q31. Fixed point is within 0.5002, 8.5
+/// and 1 of its last bit of `double`'s read in q15, q31 and Q4.27 (to 1.0) at rest, and within 0.5002, 11 and 1.2 in a
+/// fade. A value that is not finite spoils each frame that reads it, up to three times the read's weights in three
+/// reads. Hermite at a fraction of 0 is the truncated read for finite input other than -0. The latency's deviation is
+/// stated to half of Nyquist and is larger above it. A design whose longest is not the one a state was bound with is
+/// the caller's error, caught at the audit level; at the boundary level each read is clamped to the line, and the
+/// latency and the tails stay the design's. A copy of a state views the same line and is not a second delay. It has no
+/// feedback.
 ///
 /// | Contract   |                                                                                          |
 /// |------------|------------------------------------------------------------------------------------------|

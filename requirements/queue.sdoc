@@ -79,7 +79,10 @@ are the difference of the two counts, and an item's slot is its count's low bits
 RATIONALE: >>>
 A capacity that is a power of two, at most 2^31, divides 2^32, so a count modulo 2^32 is also
 one modulo the capacity, and the difference of two counts within 2^31 of each other is the true
-difference.
+difference. Where ``std::size_t`` is 32 bits the bound of 2^31 items is never the one that binds:
+the state of such a queue holds a ring of 2^31 bytes or more, past the largest object the compiler
+forms there, 2^31 - 1 bytes, so it is refused by the compiler's own message, and the largest
+queue that has a state there is one of 2^30 items of a byte each.
 <<<
 
 [REQUIREMENT]
@@ -90,11 +93,22 @@ WHEN: >>>
 ``Capacity`` is zero, is not a power of two or is above 2^31, or ``T`` is not trivially copyable,
 is not trivially default constructible, or holds a view (``holds_view<T>`` is true).
 <<<
-THEN: The queue does not compile, each with a message of its own.
+THEN: >>>
+The queue does not compile, each of the six conditions refused by a message of its own.
+<<<
 RATIONALE: >>>
-The capacity's rule is CAT-QUEUE-004's. A state that holds the ring is plain storage, empty when
-all zero, only when its item is; and an item that holds a view would hand the race it refers to
-back to the two threads, as a mailbox's value would.
+The capacity's rule is CAT-QUEUE-004's, and a queue of no items would drop every push. A state
+that holds the ring is plain storage, empty when all zero, only when its item is: an item is
+copied into its slot and out of it as storage, and all zero must be an item. An item that holds a
+view would hand the race it refers to back to the two threads, as a mailbox's value would. A
+message for each condition names the one rule its reader broke. The six are six assertions, in
+the order the item's copy, its default constructor, its view, then the capacity's zero, its
+power of two and its bound, and each asks its own condition and no other, so that one condition
+broken is one assertion failed and one message of the queue's: a capacity of zero passes the
+test of a power of two, 0 & (0 - 1) being 0, and the bound; a capacity that is no power of two
+and at most 2^31 passes the other two; and an item's copy, its default constructor and its view
+are asked apart. No case fails for a second message printed beside the one it expects: a
+compile-fail case is judged by the message it expects alone.
 <<<
 
 [REQUIREMENT]
@@ -113,4 +127,65 @@ see.
 RATIONALE: >>>
 Whether an item owns what it refers to is not in its type unless the type says so through
 ``holds_view``, so a queue assumes that an item owns everything it refers to.
+<<<
+
+[REQUIREMENT]
+UID: CAT-QUEUE-007
+TITLE: A pop that no front gave an item for
+KIND: Limit
+WHEN: >>>
+The consumer calls ``pop`` where ``front`` gave it no item for that call: on an empty queue, or a
+second time for one front.
+<<<
+THEN: >>>
+Nothing checks it, at either check level. Where the queue holds an item, that item is gone
+unread. Where it holds none, the count of items taken passes the count of items kept: the next
+item pushed is kept, by ``push``'s return and the producer's count, and ``front`` never gives it;
+the items pushed after it are taken as they were pushed.
+<<<
+RATIONALE: >>>
+``pop`` adds one to the consumer's count and reads nothing else, so the consumer's side of a take
+ends in one store. A ``pop`` follows a ``front`` that gave an item, once for that item, and that is
+the caller's to keep: ``play`` pops only the front it has just read. One compare at the audit
+level would catch the empty case, and not a second ``pop`` for one front while another item is
+held; it is not made, the audit having left the precondition stated, and its effect is pinned.
+<<<
+
+[REQUIREMENT]
+UID: CAT-QUEUE-008
+TITLE: A message of several items
+KIND: Limit
+WHEN: >>>
+A producer pushes a message as several items, a System Exclusive message as a packet for each six
+bytes, and the queue is full for some of them.
+<<<
+THEN: >>>
+The queue drops items, never messages: the consumer can take the first items of one message and
+then the last items of that message or of a later one, with nothing where the dropped items were,
+a sequence as well formed as a message that is no message the producer sent, and no item it takes
+says so. ``dropped`` alone moved, and it moved when the drop happened, while the items either
+side of the drop are taken later: the count read when such a sequence's first item is handled and
+read again at its last can be the same. A queue that drops is full: the items kept before a drop
+and not yet taken are the ``Capacity`` it then held, the item before the drop the last of them.
+So a consumer that gathers messages reads ``dropped`` at each item while that item is the front,
+before its ``pop``, and compares the count with its reading at the item before, its first reading
+with 0, the count of a queue at rest. Where the count differs at an item, the message in doubt is
+the one the consumer is then gathering, or one whose first item is that item or one of the
+``Capacity`` - 1 taken after it. Each condition binds. A consumer that reads the count after an
+item's ``pop`` doubts one item more, the ``Capacity`` taken after it. One that compares its first
+reading with a count it read later than rest, the drop already made, sees no difference and
+trusts such a sequence. And the count is modulo 2^32, so 2^32 drops between two of the consumer's
+readings read as none. The producer knows at once, by ``push``'s return.
+<<<
+RATIONALE: >>>
+A queue carries items and knows nothing of what several of them make, and the count of drops is
+a word beside the ring, not an item in it, so it says that items were lost and not where. The
+bound is the ring's: an item pushed before a drop and not yet taken was one of the ``Capacity``
+held when the queue was full. Between the consumer's readings at two items one after the other,
+each made while its item is the front, the front is the first of them or the second, so a drop
+made between them leaves its gap after the last of the ``Capacity`` held from one of those two:
+at most ``Capacity`` - 1 items after the second, where the count is seen to differ. Read after
+the ``pop``, the front can be the item after the second, and the gap one item further. A handler
+of ``play`` is given an item while it is the front, and ``play`` pops it when the handler
+returns.
 <<<

@@ -511,10 +511,12 @@ in order, from one thread to one other, a push into a full queue dropping its it
 it is a configuration, empty, and a state, a ring and three 32-bit words empty when all zero, its
 item trivially copyable and trivially default constructible and holding no view, its capacity a
 power of two at most 2^31. Its contract page is `docs/contracts/queue.md` (`PLAN.md` 6.5), its
-requirements `requirements/queue.sdoc` (CAT-QUEUE-003 its memory orders, Lamport's argument); its
+requirements `requirements/queue.sdoc` (CAT-QUEUE-003 its memory orders, Lamport's argument, 007 and
+008 Limits: a `pop` that no `front` gave an item for, and a message of several items a full queue
+splices); its
 battery an image of its own, `catenae_tests_midi` (`tests/test_queue.cpp`, a million items between
 two threads, each weakened order caught by the thread sanitizer), with the timer interrupt's
-bare-metal test pushing into one too and four compile-fail cases (`queue_*`); its ratchet row
+bare-metal test pushing into one too and six compile-fail cases (`queue_*`), one for each refusal's message; its ratchet row
 `queue_push_take` (`bench/icount/queue_main.cpp`).
 Its second part is written too: the frame clock, the parser and the translation, each compiled in
 `catenae`. `frame_clock` (`catenae/frame_clock.h`, `src/frame_clock.cpp`) stamps a counter's
@@ -526,12 +528,15 @@ release and acquire, again where the count moved (CAT-FRAME-CLOCK-004). `byte_pa
 messages into the MIDI 2.0 protocol's by M2-104-UM's D.3 (`catenae/midi.h`, `src/midi.cpp`: `parse`
 and `translate` compiled, `feed` the header's over them; the group refused above 15 with
 `invalid_argument`). The clock has its section of `docs/contracts/queue.md`; the requirements are
-`frame_clock.sdoc` and `midi.sdoc`, AOU-021 and 022 new; the battery is `tests/test_frame_clock.cpp`
+`frame_clock.sdoc` and `midi.sdoc`, AOU-021, 022 and 025 (one translation is one group's) new; the
+clock refuses a latency of 2^31 frames or more; the battery is `tests/test_frame_clock.cpp`
 (every frame's edge over 2^32 ticks at six ratios, a torn read read again under two threads) and
 `tests/test_midi.cpp` in `catenae_tests_midi`; on the Cortex-M legs two images of their own,
 `catenae_midi_uart` and `catenae_midi_uart_small` (`tests/bare_metal/uart.cpp`), take a stream of 380
 bytes through the board's UART under QEMU, its receive interrupt parsing, translating, stamping
-and pushing, the main loop draining a buffer at a time without the helper; and the ratchet's five
+and pushing, and a third, `catenae_frame_clock_interrupt`
+(`tests/bare_metal/frame_clock_interrupt.cpp`), has the clock's audio side in SysTick's handler and
+its reader in the main loop, run with `-accel tcg,one-insn-per-tb=on`; and the ratchet's five
 producer rows are `bench/icount/midi_main.cpp`'s (`midi_isr_f32`, `midi_isr_two_f32`,
 `midi_translate`, `midi_stamp`, `midi_stamp_behind`).
 Its third part is written too: the helper. `play` (`catenae/play.h`) takes a chain's call as `process`
@@ -543,14 +548,17 @@ the chain's codes and refuses one longer than the clock's latency with `check::c
 code 13 (D67's backing took 12 first); an item whose frame
 has passed is applied where the call stands and counted in `sources::late`; a chain whose
 `input_group` is above 1 does not compile. Its requirements are `requirements/play.sdoc`
-(CAT-PLAY-001 to 008, 008 the Limit at f R behind an integer rate), AOU-010 reworded and AOU-023
-new, and `docs/contracts/queue.md` has its section; its battery is `tests/test_play.cpp` in
-`catenae_tests_midi`, with the compile-fail case `play_input_group_above_one`; `catenae_midi_uart`
-now plays a voice by `play`, its handler logging each packet and opening the gain at a note, every
-packet at frame 0 of the buffer after its stamp's and none late; and the ratchet's six rows are
+(CAT-PLAY-001 to 010, its Limits 008 at f R behind an integer rate, 009 the four reasons an item is
+late, 010 the signed distance's edge), AOU-010 reworded and AOU-023
+new, and `docs/contracts/queue.md` has its section. The entry's checks are the chain's own,
+`check_call`, which runs nothing, and the pieces run by `run_call`, which trusts them (`chain.h`,
+CAT-CHAIN-033 and 034). Its battery is `tests/test_play.cpp` in
+`catenae_tests_midi`, with seven compile-fail cases (`play_*`); `catenae_midi_uart`
+now plays a voice by `play`, its counter SysTick, each packet handed over at its stamp plus the
+latency or later and counted late, the chain cut there; and the ratchet's six rows are
 `bench/icount/midi_play_main.cpp`'s (`midi_play_process_f32`, `midi_play_none_f32`,
 `midi_play_1_f32`, `midi_play_split_1_f32`, `midi_play_16_f32`, `midi_play_split_16_f32`), their
-baselines Bench run 50158465272's, each `play` row's checksum its split's on every key.
+baselines Bench run 50158465272's, the three `play` rows' 51348446614's, each `play` row's checksum its split's on every key.
 Its fourth part is written too: the harness and the pages. `examples/midi_voice.h` and `.cpp`, a voice
 played from a phrase of 58 MIDI 1.0 bytes, each byte parsed, translated, stamped and pushed as it
 arrives and each callback of 64 frames played by `play`, whose handler opens a ramped `gain` at a Note
@@ -569,6 +577,16 @@ a queue and the producer's side, with `link_gate.MidiImageHasNoSoftwareDouble`, 
 50293038462's; and the rest of `midi.md`'s section 8 (the
 charter, the opening line, `PLAN.md` 7.5, 11.2's rule 6, 11.3's table, D61's sentence, CC's row,
 section 13 and `control.md` 4.4).
+What was built was audited on 2026-12-22 and 23, at `2c88668e` (`docs/audits/2026-12-22-midi-implementation.md`,
+7 major findings among 52; the lead's checks are `docs/sketches/midi/audit-implementation/`). No wrong
+output was found at the shipping level. Six of the major findings are tests that cannot fail for the
+sentence they cite, and one is `play` making three of the chain's audit checks after a handler has run.
+The maintainer took the record's ten choices as recommended on 2026-12-23, and what was built is
+corrected by them and by every finding (`docs/audits/2026-12-22-midi-implementation-response.md` says
+what was done for each): `play` makes the chain's whole entry once, before it publishes the buffer;
+the clock refuses a latency of 2^31 frames or more; `min_center_max` takes one bit's 1 to all bits
+set; a stamp that is no `std::uint32_t` does not compile; and the batteries fail for each of the
+audit's mutants. The bridge's test, `tests/capi/bridge.py`, runs in CI's notebooks job.
 **CL**, storage the caller supplies (D67, decided on 2026-12-16), answers T5: a *backing*, storage the
 caller supplies for one state, which the state views, bound at the chain's reset by
 `backing<Stage>(values)`, and its first user `delay_line<S, Ch, Read>`, a delay whose time and
@@ -627,8 +645,10 @@ counting 2^-32 frames and the designer works in integers alone; the weights are 
 adjusted so they sum to 1 exactly; a read's products are summed exactly in an `int64`, faded there
 with the gain `floor(k 2^32 / L)`, carried by quotient and remainder, and rounded once, half up,
 and saturated. Its battery is `tests/test_delay_line_fixed.cpp` in `catenae_tests_delay_line`, bit
-for bit against a model written again from the requirements, its floors against `double` 0.5001,
-6 and 1 of the last bit (CAT-DELAY-LINE-024 to 028); the model the choices were measured on is
+for bit against a model written again from the requirements, its error against `double` for any
+input (Q4.27's to 1.0) at most 0.5002, 8.5 and 1 of the last bit at rest and 0.5002, 11 and 1.2 in a fade
+(CAT-DELAY-LINE-024 to 028; the weights' part over all 2^32 fractions,
+`docs/sketches/delay_line_fixed/every_fraction.cpp`); the model the choices were measured on is
 `docs/sketches/delay_line_fixed/model.py`, throwaway evidence. Its ratchet rows are
 `delay_line_hermite_*_q31`, `_q15` and `callmax_design_delay_line_q31`.
 **CD**, a feedback delay (D68, decided on 2026-12-16), follows CL: `feedback_delay<S, Ch, Read,
@@ -748,6 +768,44 @@ coefficients and not a pan. The C ABI's sections are `capi/freeze.cpp` (`freeze`
 and `capi/multitap.cpp` (`pattern` and `taps`, rows of the ninth kind, and `pan`); the notebooks
 `notebooks/freeze.ipynb` and `notebooks/multitap.ipynb`; the guide's pages A line of your own, after
 Writing a controlled stage, and Several reads of one line, after A tape-loop echo.
+Its fourth part, fixed point, follows a model (`docs/sketches/multitap_fixed/`, throwaway evidence,
+reviewed, which commit `5d14a8e` is the last to hold) and the maintainer's reading of it on 2026-12-23 (H19 to H25,
+`taps.md` 5.1). The model found the two orders of the loop the same bits, a tap at rest
+`delay_line`'s read and a gliding tap's point `feedback_delay`'s, and found the library's
+fixed-point glide step leaving int64 for designs the designers accept, in `feedback_delay` itself.
+Ahead of the fourth part, and not its own, the step is held in a pull request of its own (H19, H20):
+`detail::glide_step_fixed` moves the point by `glide_moved` and holds the new speed to 2^61, and
+the stage gives it its error from `detail::glide_error`, so no sum of it can leave int64
+(CAT-FEEDBACK-DELAY-036, with 008 and 027 reworded); the battery's model holds the same, and
+`tests/test_feedback_delay_fixed.cpp` runs the chain that carried the point past its word, both
+ways, and the step at its corners. No bit moves where the step was defined; its two ratchet rows
+that glide in fixed point and the probe set `feedback_delay_fixed` were recorded again from that
+pull request's Bench run, 51376635260, on every key but `hexagon`.
+In the same pull request the glide that never ended is mended in the same step (H26, the
+maintainer's choice of 2026-12-23): from rest, a time 2^-20 frames or more away, to 1.42e-3 frames
+at the longest glide, at a glide of 13,593 to 16,383 frames or of 19,222 and more, gave a speed
+that rounds to 0 and stays 0, and such a speed is now one unit toward the time, so the point crawls
+there, 2^-32 frames a frame, and the glide ends, the step changing nowhere else
+(CAT-FEEDBACK-DELAY-027, its tests the band over every glide length and the frames the crawls end
+on); the two rows that glide in fixed point and that probe set are recorded once more, on every
+key, from the Bench run that counted the mend, 51403090592. CAT-FEEDBACK-DELAY-037 is a Limit
+beside 035: past 035's glides and jumps a fixed glide rests on another frame than `double`'s,
+2.8 % sooner at 480,000 frames over one frame and 53 % later at 48,000 frames over 6.7e-6 frames,
+four measured glides and no bound; and 035 says that a glide of its own range can end the frame
+after `double`'s.
+The fourth part is written too: `multitap` in q15, q31 and Q4.27 (`taps.md` 5.2), its fractions
+2^-32 frames, its designer and its glide in integers alone, at most 61 taps. Each tap keeps its own
+glide's word, and a new time takes its speed to the new word's scale before the word; every read is
+frame by frame there, Hermite's too, where `float` and `double` read Hermite tap by tap. Its battery
+is `tests/test_multitap_fixed.cpp` in `catenae_tests_multitap`, bit for bit against a model written
+again from the requirements, whose glide is the feedback delay's battery's
+(`tests/feedback_delay_fixed_support.h`); its requirements are CAT-MULTITAP-019 to 024, the last
+three limits: a gliding point within 2e-6 + G 2^-33 + J 2^-32 frames of `double`'s, G the glide's
+length and J its jump, a point more than 2^31 frames under its time, and the corner. Its ratchet rows
+are `multitap_*_q31`, `_q15` and `callmax_design_multitap_q31`, and its probe set `multitap_fixed`
+with `link_gate.MultitapFixedImageHasNoSoftwareDouble`, their baselines and ceilings Bench run
+51475970650's. In `float` the glide's two words are written to a tap a member at a time: copied as a struct
+they cost `multitap_truncated_f32` 8 % on the M4F and the M33.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design

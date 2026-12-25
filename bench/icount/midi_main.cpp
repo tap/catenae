@@ -9,10 +9,10 @@
 // inlined into the caller:
 //
 //    1  midi_isr_f32       100 rounds of the mixed stream, 36 bytes a round (notes under running
-//                          status, a controller, pitch bend, an RPN, clocks inside messages and a
-//                          short SysEx): each byte parsed, each packet translated, stamped and
-//                          pushed, as a UART's receive interrupt does; then the queue drained and
-//                          each item folded into the checksum
+//                          status, a controller, pitch bend, an RPN, three clock bytes, each after
+//                          a complete message, and a short SysEx): each byte parsed, each packet
+//                          translated, stamped and pushed, as a UART's receive interrupt does; then
+//                          the queue drained and each item folded into the checksum
 //    2  midi_isr_two_f32   the same over F0 01 F6, 36 bytes a round: every third byte, F6, ends a
 //                          SysEx and is a message of its own, two packets from one byte, the
 //                          interrupt's worst
@@ -170,7 +170,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
 
 
 int main() {
-    // A buffer of 64 frames from frame 64000, its first tick 1,000,000: 33,333.3 ticks long, so
+    // A buffer of 64 frames from frame 0, its first tick 1,000,000: 33,333.3 ticks long, so
     // kind 4's readings are within it, every 16 ticks, and kind 5's to 31.2 buffers before it.
     static_cast<void>(k_clock.begin(s_clock, 1000000u));
     const std::uint64_t hash = catenae_host_counted();

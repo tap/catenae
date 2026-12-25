@@ -1,0 +1,88 @@
+$ ./bin/xthreads 30000 2 0 0 0
+2 slots, Spread 0, form 0, first table slot 0, first generation 0: 30000 posts, 30000 takes, 37154439 calls, 20901094 hops (30000 faded), the control thread waited 1215190 times; posted() 30000, released() 30000; 0 of 334417504 values differ, 0 not a number, 0 takes out of order
+PASS
+exit 0
+$ ./bin/xthreads 30000 2 0 7 4294967000
+2 slots, Spread 7, form 0, first table slot 0, first generation 4294967000: 30000 posts, 30000 takes, 1457926 calls, 820699 hops (30000 faded), the control thread waited 524750 times; posted() 29704, released() 29704; 0 of 13131184 values differ, 0 not a number, 0 takes out of order
+PASS
+exit 0
+$ ./bin/xthreads 30000 3 0 0 4294967000
+3 slots, Spread 0, form 0, first table slot 0, first generation 4294967000: 30000 posts, 29653 takes, 719895 calls, 405334 hops (26282 faded), the control thread waited 566729 times; posted() 29704, released() 29704; 0 of 6485344 values differ, 0 not a number, 0 takes out of order
+PASS
+exit 0
+$ ./bin/xthreads 30000 3 0 7 0
+3 slots, Spread 7, form 0, first table slot 0, first generation 0: 30000 posts, 28811 takes, 816893 calls, 459845 hops (21159 faded), the control thread waited 871178 times; posted() 30000, released() 30000; 0 of 7357520 values differ, 0 not a number, 0 takes out of order
+PASS
+exit 0
+$ ./bin/xthreads 30000 4 0 16 2147483000
+4 slots, Spread 16, form 0, first table slot 0, first generation 2147483000: 30000 posts, 23224 takes, 274943 calls, 154876 hops (15902 faded), the control thread waited 587277 times; posted() 2147513000, released() 2147513000; 0 of 2478016 values differ, 0 not a number, 0 takes out of order
+PASS
+exit 0
+$ ./bin/xthreads 30000 2 10 7 0
+2 slots, Spread 7, form 0, first table elsewhere, first generation 0: 30000 posts, 29999 takes, 751318 calls, 422970 hops (29999 faded), the control thread waited 794880 times; posted() 30000, released() 30000; 0 of 6767520 values differ, 0 not a number, 0 takes out of order
+PASS
+exit 0
+$ ./bin/xthreads 30000 3 10 7 4294967000
+3 slots, Spread 7, form 0, first table elsewhere, first generation 4294967000: 30000 posts, 29158 takes, 299961 calls, 169048 hops (21819 faded), the control thread waited 328687 times; posted() 29704, released() 29704; 0 of 2704768 values differ, 0 not a number, 0 takes out of order
+PASS
+exit 0
+$ ./bin/xthreads_tsan 3000 2 0 0 0
+2 slots, Spread 0, form 0, first table slot 0, first generation 0: 3000 posts, 3000 takes, 146051 calls, 82319 hops (3000 faded), the control thread waited 625201 times; posted() 3000, released() 3000; 0 of 1317104 values differ, 0 not a number, 0 takes out of order
+PASS
+exit 0
+$ ./bin/xthreads_tsan 3000 2 0 7 4294967000
+2 slots, Spread 7, form 0, first table slot 0, first generation 4294967000: 3000 posts, 3000 takes, 129678 calls, 73073 hops (3000 faded), the control thread waited 849670 times; posted() 2704, released() 2704; 0 of 1169168 values differ, 0 not a number, 0 takes out of order
+PASS
+exit 0
+$ ./bin/xthreads_tsan 3000 3 0 7 4294967000
+3 slots, Spread 7, form 0, first table slot 0, first generation 4294967000: 3000 posts, 2301 takes, 69740 calls, 39236 hops (1770 faded), the control thread waited 317055 times; posted() 2704, released() 2704; 0 of 627776 values differ, 0 not a number, 0 takes out of order
+PASS
+exit 0
+$ ./bin/xthreads_tsan 3000 4 0 16 0
+4 slots, Spread 16, form 0, first table slot 0, first generation 0: 3000 posts, 2093 takes, 100448 calls, 56555 hops (1423 faded), the control thread waited 130425 times; posted() 3000, released() 3000; 0 of 904880 values differ, 0 not a number, 0 takes out of order
+PASS
+exit 0
+$ ./bin/xthreads_tsan 3000 3 10 7 0
+3 slots, Spread 7, form 0, first table elsewhere, first generation 0: 3000 posts, 2156 takes, 22333 calls, 12557 hops (1700 faded), the control thread waited 943227 times; posted() 3000, released() 3000; 0 of 200912 values differ, 0 not a number, 0 takes out of order
+PASS
+exit 0
+$ ./bin/xthreads 30000 2 1 7 0
+2 slots, Spread 7, form 1, first table slot 0, first generation 0: 30000 posts, 30000 takes, 386013 calls, 217461 hops (29914 faded), the control thread waited 519706 times; posted() 30000, released() 30000; 362064 of 3479376 values differ, 194576 not a number, 0 takes out of order
+FAIL
+exit 1
+$ ./bin/xthreads 30000 3 1 0 0
+3 slots, Spread 0, form 1, first table slot 0, first generation 0: 30000 posts, 20154 takes, 798723 calls, 449669 hops (16343 faded), the control thread waited 169749 times; posted() 30000, released() 30000; 115073 of 7194704 values differ, 72800 not a number, 0 takes out of order
+FAIL
+exit 1
+$ ./bin/xthreads_tsan 3000 2 1 7 0
+==================
+WARNING: ThreadSanitizer: data race (pid=21508)
+  Read of size 4 at 0x559197d7bc88 by main thread:
+    #0 first_of<float> /home/user/catenae/docs/sketches/partitioned_fir/second/partitioned_fir_kernel2.cpp:38 (xthreads_tsan+0x10576) (BuildId: 0e440de692ad24220a8ba154ee8c15eeea081584)
+    #1 sketch2::boundary::fft_own_own_own_own::partitioned_fir_first(catenae::boundary::complex<float>*, catenae::boundary::complex<float> const*, catenae::boundary::complex<float> const*, unsigned long) /home/user/catenae/docs/sketches/partitioned_fir/second/partitioned_fir_kernel2.cpp:81 (xthreads_tsan+0x10c34) (BuildId: 0e440de692ad24220a8ba154ee8c15eeea081584)
+    #2 sketch2::boundary::fft_own_own_own_own::partitioned_fir<float, 1ul, 1ul, 16ul, 7ul, (sketch2::boundary::fft_own_own_own_own::exchange)1, (sketch2::boundary::fft_own_own_own_own::latch_by)0>::term(catenae::boundary::complex<float>*, catenae::boundary::complex<float> const*, catenae::boundary::complex<float> const*, bool) /home/user/catenae/docs/sketches/partitioned_fir/second/partitioned_fir_sketch2.h:1028 (xthreads_tsan+0xc92a) (BuildId: 0e440de692ad24220a8ba154ee8c15eeea081584)
+    #3 sketch2::boundary::fft_own_own_own_own::partitioned_fir<float, 1ul, 1ul, 16ul, 7ul, (sketch2::boundary::fft_own_own_own_own::exchange)1, (sketch2::boundary::fft_own_own_own_own::latch_by)0>::advance(sketch2::boundary::fft_own_own_own_own::partitioned_fir<float, 1ul, 1ul, 16ul, 7ul, (sketch2::boundary::fft_own_own_own_own::exchange)1, (sketch2::boundary::fft_own_own_own_own::latch_by)0>::state const&, sketch2::boundary::fft_own_own_own_own::partitioned_fir<float, 1ul, 1ul, 16ul, 7ul, (sketch2::boundary::fft_own_own_own_own::exchange)1, (sketch2::boundary::fft_own_own_own_own::latch_by)0>::source const&, sketch2::boundary::fft_own_own_own_own::parts::cursor&, catenae::boundary::complex<float>*, unsigned int) /home/user/catenae/docs/sketches/partitioned_fir/second/partitioned_fir_sketch2.h:1176 (xthreads_tsan+0xc92a)
+    #4 sketch2::boundary::fft_own_own_own_own::partitioned_fir<float, 1ul, 1ul, 16ul, 7ul, (sketch2::boundary::fft_own_own_own_own::exchange)1, (sketch2::boundary::fft_own_own_own_own::latch_by)0>::run(sketch2::boundary::fft_own_own_own_own::partitioned_fir<float, 1ul, 1ul, 16ul, 7ul, (sketch2::boundary::fft_own_own_own_own::exchange)1, (sketch2::boundary::fft_own_own_own_own::latch_by)0>::state&, sketch2::boundary::fft_own_own_own_own::parts::frame_workspace<catenae::boundary::complex<float>, 17ul, catenae::boundary::complex<float>, 0ul>&, catenae::boundary::span<float const, 18446744073709551615ul>, catenae::boundary::span<float, 18446744073709551615ul>) const /home/user/catenae/docs/sketches/partitioned_fir/second/partitioned_fir_sketch2.h:876 (xthreads_tsan+0xd91a) (BuildId: 0e440de692ad24220a8ba154ee8c15eeea081584)
+    #5 run<7, 2> src/xthreads.cpp:156 (xthreads_tsan+0x94d6) (BuildId: 0e440de692ad24220a8ba154ee8c15eeea081584)
+    #6 main src/xthreads.cpp:224 (xthreads_tsan+0xaf57) (BuildId: 0e440de692ad24220a8ba154ee8c15eeea081584)
+
+  Previous write of size 4 at 0x559197d7bc88 by thread T1:
+    #0 operator() src/xthreads.cpp:105 (xthreads_tsan+0x3821) (BuildId: 0e440de692ad24220a8ba154ee8c15eeea081584)
+    #1 __invoke_impl<void, (anonymous namespace)::run<7, 2>(uint32_t, int, uint32_t)::<lambda()> > /usr/include/c++/13/bits/invoke.h:61 (xthreads_tsan+0x3821)
+    #2 __invoke<(anonymous namespace)::run<7, 2>(uint32_t, int, uint32_t)::<lambda()> > /usr/include/c++/13/bits/invoke.h:96 (xthreads_tsan+0x3821)
+    #3 _M_invoke<0> /usr/include/c++/13/bits/std_thread.h:292 (xthreads_tsan+0x3821)
+    #4 operator() /usr/include/c++/13/bits/std_thread.h:299 (xthreads_tsan+0x3821)
+    #5 _M_run /usr/include/c++/13/bits/std_thread.h:244 (xthreads_tsan+0x3821)
+    #6 <null> <null> (libstdc++.so.6+0xecdb3) (BuildId: 57a9dd43a3235c9d3e79061b1d6305ac556a754e)
+
+  Location is global '(anonymous namespace)::run<7ul, 2ul>(unsigned int, int, unsigned int)::tables' of size 816 at 0x559197d7b9e0 (xthreads_tsan+0x205c88)
+
+  Thread T1 (tid=21510, running) created by main thread at:
+    #0 pthread_create ../../../../src/libsanitizer/tsan/tsan_interceptors_posix.cpp:1022 (libtsan.so.2+0x5ac1a) (BuildId: 5fc0f2e673f5b4be0aad3d8655c5e64df1182c0e)
+    #1 std::thread::_M_start_thread(std::unique_ptr<std::thread::_State, std::default_delete<std::thread::_State> >, void (*)()) <null> (libstdc++.so.6+0xeceb0) (BuildId: 57a9dd43a3235c9d3e79061b1d6305ac556a754e)
+    #2 main src/xthreads.cpp:224 (xthreads_tsan+0xaf57) (BuildId: 0e440de692ad24220a8ba154ee8c15eeea081584)
+
+SUMMARY: ThreadSanitizer: data race /home/user/catenae/docs/sketches/partitioned_fir/second/partitioned_fir_kernel2.cpp:38 in first_of<float>
+==================
+exit 66
+done

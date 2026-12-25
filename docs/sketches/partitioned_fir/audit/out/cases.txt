@@ -1,0 +1,9 @@
+case 1, g++-13 -Wall -Wextra: compiles, 0 warnings
+case 2, g++-13: refused: error: cannot convert 'std::vector<float>' to 'catenae::boundary::span<const float, 18446744073709551615>'
+case 3, g++-13 -Wall -Wextra: compiles, 0 warnings
+case 4, g++-13: refused: error: static assertion failed: catenae: a mailbox carries a value that owns what it refers to, not one that holds a view; a table design is replaced
+case 5, g++-13: refused: error: no matching function for call to 'sketch2::boundary::fft_own_own_own_own::sized_table_view<catenae::boundary::complex<float> >::sized_table_vie
+case 6, g++-13: refused: error: no matching function for call to 'sketch2::boundary::fft_own_own_own_own::sized_table_view<catenae::boundary::complex<float> >::sized_table_vie
+case 7, g++-13 -Wall -Wextra: compiles, 0 warnings
+case 1, clang++-18 -Wall -Wextra -Wdangling: compiles, 0 warnings
+case 1 under the address sanitizer: AddressSanitizer: stack-use-after-scope

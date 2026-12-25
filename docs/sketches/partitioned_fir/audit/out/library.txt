@@ -1,0 +1,95 @@
+CAT-CHECK-002, its sentences on code 14 and code 73:
+39-latency another, ``check::call_above_latency``, code 13, and an argument to a function of a
+40-stage's own besides its run that names what the stage does not hold (a channel it lacks, a buffer
+41-of another length than it states) another, ``check::argument_out_of_range``, code 14. That either
+43-that asks a backing of another size than its state was bound with is an audit check,
+44-``check::backing_changed``, code 73.
+
+where a setter is said not to fail:
+docs/contracts/stage.md:47:| `design_type`, `design()`, `set_design(const design_type&)` | A stage whose parameters can change names what it is config
+requirements/chain.sdoc:441:A configuration serves every state it is given and ``set_design`` cannot fail, so a design that
+requirements/biquad.sdoc:12:biquad sections, a buffer at a time, from a design that cannot fail to apply; ``butterworth`` is
+requirements/biquad.sdoc:37:Setting a design cannot fail, and it keeps the history: under a live signal the change is a step,
+guide/src/audio_callback.md:84:slow, so it happens off the audio path. Applying one cannot fail and is a copy. The
+include/catenae/biquad.h:2:/// @brief `biquad`: a cascade of biquad sections, run from a design that cannot fail to apply.
+include/catenae/biquad.h:117:    /// only; it cannot fail.
+include/catenae/fft_fir.h:143:    /// calls only; it cannot fail.
+include/catenae/fir.h:103:    /// calls only; it cannot fail.
+include/catenae/ramped_biquad.h:194:    /// only; it cannot fail.
+include/catenae/svf.h:139:    /// `ramp_frames`. Between calls only; it cannot fail.
+include/catenae/svf.h:399:    /// `ramp_frames`. Between calls only; it cannot fail.
+PLAN.md:215:| accessors and setters | A parameter is the configuration's. A stage whose parameters can change names a `design_type` and has `design()`
+PLAN.md:1217:    constexpr void set_design(const lowpass_design<float>& design) noexcept;   // cannot fail
+68:a stage is built from a design and cannot.
+
+D21, where what can fail may fail:
+42:Whatever can fail returns a `status` or an `expected<T, status>`, and only outside the audio path.
+
+PLAN.md's lines that list a mailbox and a queue:
+73:| D19 | A *junction* is a first-class concept with its own contract, for the place where two threads or two
+76:| D44 | A *mailbox* carries one value between two threads: one poster, one taker, the newest wins, nobody w
+89:| D69 | **The MIDI queue.** *Accepted 2026-12-16, on section 13's MIDI queue, which D61 left to a design an
+143:and the test signals among them (D55); junctions; mailboxes; queues and their frame clock, with MIDI's
+603:## 6. Junctions, analyzers, mailboxes, queues and generators
+672:**Cores.** A junction, a mailbox, a queue and a frame clock need lock-free 32-bit atomic operations (asser
+743:**Assumptions of use.** A junction, a mailbox and a queue each assume one thread per side,
+791:mailbox carries a state and the newest value wins, a queue keeps each item until it is taken.
+927:  junction, the mailbox, the queue and the frame clock run under the thread sanitizer, and under stress on
+933:  junctions', the mailbox's and the queue's tests their audio-side calls through a test function marked
+1044:  One thread per side of a junction, a mailbox or a queue, and one writer of a frame clock; a
+1063:- Each junction, the mailbox, the queue and the frame clock carries a requirement that states its memory
+1660:   strip, generator, analyzer, tap, junction, mailbox, queue, frame clock), of the transform
+1691:| Threads and clocks | Two call sites that cannot share a lock | Junctions, mailboxes and queues |
+
+a holder's name and a backing (D67's design, 3.6; CAT-CHAIN-026; the compile-fail case):
+302:A name on a holder does not name the backings inside it: `backing<A>` over
+303-`name<A>(steady<H>)` is refused as naming no stage, and a chain of two named holders of one stage
+304-type is told to give each a name. Controls behave the same way, so the rule is one; the
+305-message's advice, which names the stage and not the holder, is reworded in the first pull request
+403:it names the stage by its type or its own name, not a holder's"; "a backing names a stage this
+tests/compile_fail/backing_names_holder.cpp
+
+the status for storage too small:
+requirements/fft.sdoc:82:``status::out_of_range`` otherwise and ``status::size_mismatch`` for a workspace below
+src/fft_plan.h:146:        return unexpected(status::size_mismatch);
+include/catenae/expected.h:50:    size_mismatch    = 4,          ///< storage of the wrong size or alignment (the C ABI)
+include/catenae/expected.h:64:    case status::size_mismatch:
+93:            return CATENAE_C_WRONG_SIZE;
+109:            return CATENAE_C_WRONG_SIZE;
+
+the design's lines that name a size function or a chunk: 0 and 0
+
+delay_line's fade, which section 7.2 cites as its form:
+12:/// calls whose time differs is faded to: frame `k` of a fade of `L` writes `a + g (b - a)`, `g = k (1/L)` from the
+650:    /// Two reads: `a + g (b - a)`, `g = k (1/L)`, and `b` itself on the fade's last frame.
+
+steady's ports and its in-place word:
+86:    static constexpr bool        is_in_place       = true; ///< each piece is read before it is written
+197:``parallel`` and ``steady``, the last over one tap, whose ports are one type, since ``steady``
+
+the design on one configuration and many states:
+614:one table serves any number of states.
+
+the design on the bound in every spec:
+754:into every spec, though it moves no bit of the table (together 68). A shorter response in a slot
+1162:13). A design that unloads carries the bound as every spec does,
+1574:every spec, the empty start's included (section 4.1), and cuts a response longer than the bound
+753-product will ever load and pays that ring from the start; the control thread writes that bound
+
+what from_spec() takes: CAT-STAGE-017, D64 and the stage contract's row:
+214:It has a static ``from_spec()`` that takes the designer's arguments and returns
+85:every one takes a spec: `butterworth_design::from_spec(butterworth_spec{cutoff})`,
+85:fft_plan<S>::from_spec(fft_spec{n}, workspace)
+46:the designer's spec and any other arguments in
+the lines of requirements/ and docs/contracts/ that say 'takes a spec': 0
+
+a constexpr factory that returns a status:
+206:    static constexpr expected<delay_line_design, status> from_spec(const delay_line_spec<S>& spec) noexcept {
+135:        constexpr auto made = delay_line<double, 1, delay_read::linear>::from_spec({7, 0.5, 9, 3});
+
+N26, and section 15's first pull request on V15:
+2140:- **N26.** The design has one `constexpr from_table()`, as the house's table designs have, which
+2141-  checks by comparisons and fails through `check::table_rejected` (34). The sketches' second
+2142-  factory, `from_constant_table()`, is not carried (section 4.6). A status in the handler's place,
+2143-  for a table a host filled at run time, is the alternative.
+2229:   V22, and R1 answered, and of V15 whether `Change` is an argument and what its default is; and

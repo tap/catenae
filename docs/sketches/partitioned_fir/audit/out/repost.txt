@@ -1,0 +1,4 @@
+B designed into slot 1 and posted by the helper as generation 1; 12 callbacks on, released 1
+A, held, posted again by the exchange's own post(a) as generation 2; 12 callbacks on, released 2, the stage settled 1 on the table of slot 0; acquire() gives slot 0 (2 is none): the table the stage reads
+B designed into slot 1 and posted by the helper as generation 1; 12 callbacks on, released 1
+A, held, posted again by the helper's post(exchange, 0, a), no acquire before it as generation 2; 12 callbacks on, released 2, the stage settled 1 on the table of slot 0; acquire() gives slot 1 (2 is none): not the table the stage reads

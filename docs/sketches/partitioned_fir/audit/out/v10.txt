@@ -1,0 +1,7 @@
+a spec written by with_response() alone, 2 partitions: most_partitions 2, backing_size 130 bins
+a spec written by with_response() alone, 6 partitions: most_partitions 6, backing_size 390 bins
+a spec written by with_response() alone, 2 partitions: most_partitions 2, backing_size 130 bins
+the same three, each spec with_most_partitions(6) as section 4.5 has every spec carry the bound: most_partitions 6, backing_size 390 bins; most_partitions 6, backing_size 390 bins; most_partitions 6, backing_size 390 bins; partitioned_fir_spec{}.with_most_partitions(6): most_partitions 6, backing_size 390 bins
+partitioned_fir_spec{}: most_partitions 0, backing_size 65; a design of one partition: most_partitions 1, backing_size 65: the compare of most_partitions refuses the pair, the sizes are equal
+bound for 6 partitions, then a design of 2 whose most_partitions is 2 (the compare's 2 != 6): from its first hop on, 0 of 896 values differ from a stage that ran the 2 partitions alone, a ring of its own
+reset for 2 partitions, then 'stage = stage_t(design of 6)', no set_design(): no check at the boundary level; 0 of 1536 values differ from the response cut to 2 partitions

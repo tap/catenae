@@ -1,0 +1,1 @@
+steady<stage of 1 by 2>, run bare in calls of 37, 1, 64 and 129 frames: 0 of 3736 values differ from the bare stage's 63 frames later; steady<...>::is_in_place is 1

@@ -1,0 +1,41 @@
+Case 1: A written again in place and set again
+  case 1, Spread  0, step: values of hops 0 to 8 that differ: 0 0 0 0 0 0 0 0 0
+  case 1, Spread 32, step: values of hops 0 to 8 that differ: 0 0 0 0 0 0 0 0 0
+  case 1, Spread  0, fade: values of hops 0 to 8 that differ: 0 0 0 0 0 0 0 0 0
+  case 1, Spread  1, fade: values of hops 0 to 8 that differ: 0 0 0 0 0 0 0 0 0
+  case 1, Spread 32, fade: values of hops 0 to 8 that differ: 0 0 0 0 0 0 0 0 0
+  case 1, Spread 63, fade: values of hops 0 to 8 that differ: 0 0 0 0 0 0 0 0 0
+  case 1, Spread 64, fade: values of hops 0 to 8 that differ: 0 0 0 0 0 0 0 0 0
+Case 2: B set, A written again in place and set again, no call between (the second README's finding 27)
+  case 2, Spread  0, step: values of hops 0 to 8 that differ: 0 0 0 0 0 0 0 0 0
+  case 2, Spread 32, step: values of hops 0 to 8 that differ: 0 0 0 0 0 0 0 0 0
+  case 2, Spread  0, fade: values of hops 0 to 8 that differ: 0 0 0 0 0 0 0 0 0
+  case 2, Spread  1, fade: values of hops 0 to 8 that differ: 0 0 0 0 0 0 0 0 0
+  case 2, Spread 32, fade: values of hops 0 to 8 that differ: 0 0 0 0 0 0 0 0 0
+  case 2, Spread 63, fade: values of hops 0 to 8 that differ: 0 0 0 0 0 0 0 0 0
+  case 2, Spread 64, fade: values of hops 0 to 8 that differ: 0 0 0 0 0 0 0 0 0
+Case 3: A written again in place and set again, then B set, no call between
+  case 3, Spread  0, step: values of hops 0 to 8 that differ: 0 0 0 0 0 0 0 0 0
+  case 3, Spread 32, step: values of hops 0 to 8 that differ: 0 0 0 0 0 0 0 0 0
+  case 3, Spread  0, fade: values of hops 0 to 8 that differ: 0 0 0 0 0 0 0 0 0
+  case 3, Spread  1, fade: values of hops 0 to 8 that differ: 0 0 0 0 0 63 0 0 0; the largest difference -3.2 dB re the output's peak
+  case 3, Spread 32, fade: values of hops 0 to 8 that differ: 0 0 0 0 0 63 0 0 0; the largest difference -3.2 dB re the output's peak
+  case 3, Spread 63, fade: values of hops 0 to 8 that differ: 0 0 0 0 0 63 0 0 0; the largest difference -13.2 dB re the output's peak
+  case 3, Spread 64, fade: values of hops 0 to 8 that differ: 0 0 0 0 0 63 0 0 0; the largest difference -13.2 dB re the output's peak
+Case 4: A written again in place and set again, a call of no frame, then B set
+  case 4, Spread  0, step: values of hops 0 to 8 that differ: 0 0 0 0 0 0 0 0 0
+  case 4, Spread 32, step: values of hops 0 to 8 that differ: 0 0 0 0 0 0 0 0 0
+  case 4, Spread  0, fade: values of hops 0 to 8 that differ: 0 0 0 0 0 0 0 0 0
+  case 4, Spread  1, fade: values of hops 0 to 8 that differ: 0 0 0 0 0 0 0 0 0
+  case 4, Spread 32, fade: values of hops 0 to 8 that differ: 0 0 0 0 0 0 0 0 0
+  case 4, Spread 63, fade: values of hops 0 to 8 that differ: 0 0 0 0 0 0 0 0 0
+  case 4, Spread 64, fade: values of hops 0 to 8 that differ: 0 0 0 0 0 0 0 0 0
+Case 5: B set, A written again in place and set again, then B set, no call between
+  case 5, Spread  0, step: values of hops 0 to 8 that differ: 0 0 0 0 0 0 0 0 0
+  case 5, Spread 32, step: values of hops 0 to 8 that differ: 0 0 0 0 0 0 0 0 0
+  case 5, Spread  0, fade: values of hops 0 to 8 that differ: 0 0 0 0 0 0 0 0 0
+  case 5, Spread  1, fade: values of hops 0 to 8 that differ: 0 0 0 0 0 63 0 0 0; the largest difference -3.2 dB re the output's peak
+  case 5, Spread 32, fade: values of hops 0 to 8 that differ: 0 0 0 0 0 63 0 0 0; the largest difference -3.2 dB re the output's peak
+  case 5, Spread 63, fade: values of hops 0 to 8 that differ: 0 0 0 0 0 63 0 0 0; the largest difference -13.2 dB re the output's peak
+  case 5, Spread 64, fade: values of hops 0 to 8 that differ: 0 0 0 0 0 63 0 0 0; the largest difference -13.2 dB re the output's peak
+exit 0

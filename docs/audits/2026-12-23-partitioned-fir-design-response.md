@@ -5,8 +5,9 @@
 The audit is `2026-12-23-partitioned-fir-design.md`: 66 findings, 3 of them major, and 14 questions
 on the draft of `docs/design/partitioned_fir.md` and its sketches. This file records what was done
 about it. It is a record: it is not kept up to date with the design, and where the two differ the
-design is right, and `PLAN.md` over both. Nothing of the stage or the exchange is built, no contract
-header has changed, and the design is not yet decided.
+design is right, and `PLAN.md` over both. Nothing of the stage or the exchange is built and no
+contract header has changed. The maintainer decided the design on 2026-12-25, after this file was
+written (D74).
 
 "Design" below is `docs/design/partitioned_fir.md` at the commit that adds this file, and a number
 one of its sections. The maintainer changed the stage's structure after the audit, so the design was
@@ -222,8 +223,10 @@ The others, by what they touch:
 ## What stays open
 
 - **V23**, whether `steady` passes on `settled(state)`. The design stands on the two lines through
-  `inner()` and `inner_state()` until it is answered (12).
-- **The decision itself**, and section 13's 41 items, which it takes in or overturns.
+  `inner()` and `inner_state()` until it is answered (12). Answered since, on 2026-12-25:
+  `steady` passes it on.
+- **The decision itself**, and section 13's 41 items. The maintainer has made it since, on
+  2026-12-25: the items stand as written.
 - **The code**, by section 2.2's last sentence, and `steady`'s change, by its own note.
 - **What was not measured**, which section 17 lists. The first of it: no arm64 thread, no interrupt
   and no board with a back end of its own ran any of it, nothing was built by MSVC or AppleClang,

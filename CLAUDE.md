@@ -750,14 +750,13 @@ taps in `float`, 30 in `double`), and only a tap whose time is new takes a desig
 it or, at a glide of 0, jumping. A Hermite read writes a chunk of frames and then reads them tap
 by tap through one copy of the line; the sketch's second copy for each chunk counts no less on
 any key (the design's 3.6). A tap at rest is `delay_line`'s read bit for bit and a gliding tap's
-point `feedback_delay`'s. `steady` holds a multitap of one tap alone, since it runs its stage in
-place (CAT-MULTITAP-011). Its battery is an image of its own, `catenae_tests_multitap`
-(`tests/test_multitap.cpp`, `test_multitap_limits.cpp`, over `tests/multitap_support.h`), with four
-compile-fail cases (`multitap_*`); its requirements `requirements/multitap.sdoc` (CAT-MULTITAP-001
-to 018, its limits 012 to 018: a moving read's error, the fold, reading backward, the settling, the
-corner, `mix`'s dip, non-finite input); its ratchet rows `bench/icount/multitap_main.cpp`'s, the
-probe set `multitap` with `link_gate.MultitapImageHasNoSoftwareDouble`, their baselines and
-ceilings from its Bench run.
+point `feedback_delay`'s. Its battery is an image of its own, `catenae_tests_multitap`
+(`tests/test_multitap.cpp`, `test_multitap_limits.cpp`, over `tests/multitap_support.h`), with
+four compile-fail cases (`multitap_*`); its requirements `requirements/multitap.sdoc`
+(CAT-MULTITAP-001 to 018, its limits 012 to 018: a moving read's error, the fold, reading
+backward, the settling, the corner, `mix`'s dip, non-finite input); its ratchet rows
+`bench/icount/multitap_main.cpp`'s, the probe set `multitap` with
+`link_gate.MultitapImageHasNoSoftwareDouble`, their baselines and ceilings from its Bench run.
 Its third part is written too: the pages. `examples/freeze.h` and `.cpp`, a stage of the reader's
 own over the line, its input passed until a host freezes it and then the frames before the newest
 played round as a loop at any speed either way, each time held to the line where it enters (its
@@ -1226,8 +1225,9 @@ generator's type, and a controlled stage named by another's whole type, which th
 through, are refused, each remedied by a name. And a holder takes its held thing's design, whole
 or not at all (CAT-EMIT-006, CAT-OVERLAY-006, CAT-TAP-006): made from exactly its
 `design_type`, at the default seed, with the held thing's `design()` and `set_design()`. The
-mechanism is private, specialisations in `detail` for the library's three holders (`holds_a`,
-`entry_key`, `held_design` in `chain.h`); a holder written outside is given a name. Its battery
+mechanism is private, specialisations in `detail` for the library's holders (three then, and
+`steady` since CV's first part; `holds_a`, `entry_key`, `held_design` in `chain.h`); a holder
+written outside is given a name. Its battery
 is `tests/test_held_type.cpp` in `catenae_tests_control`, with sixteen compile-fail cases
 (`held_type_*`, `control_stage_named_by_a_named_type`, `chain_latency_before_none`), the six that
 pinned the reworded messages' openings now pinning their new words too. The examples, the bench and the
@@ -1315,6 +1315,34 @@ library's, written on the public surface, as the charter had a process with its 
 `PLAN.md` section 13 has what a reading of DspTap's three found such a library to meet (no unit
 for a transposition, issue 133; no control at or after a segmented stage; an LPC that reads the
 segment in time). No code changed for it.
+**CV**, a response of any length (D74, the maintainer's choices of 2026-12-23 to 2026-12-25 on issue
+131, numbered when it lands), comes before C9: `partitioned_fir<S, In, Out, Hop, Change>`, a matrix
+of paths each convolved with a response whose length a host learns at run time, its partitions 3
+hops of taps, its input's spectra a ring on a backing and its responses' a table the design views by
+a view whose length is a number, `sized_table_view<T>`; and `exchange<T>` with `exchange_slots<N>`,
+by which a control thread hands over a design that holds a view and learns when its table may be
+written again, a fourth place where two threads meet. Its design is `docs/design/partitioned_fir.md`
+(the maintainer's V1 to V23, Q1 to Q14 and R1 to R9, and its N1 to N41 as written), over throwaway
+sketches (`docs/sketches/partitioned_fir/`); it was audited on 2026-12-23
+(`docs/audits/2026-12-23-partitioned-fir-design.md`, 3 major findings among 66), the design and its
+sketch are revised by the answers and by every finding
+(`docs/audits/2026-12-23-partitioned-fir-design-response.md`), and the maintainer decided it on
+2026-12-25. **No code of it is written until the maintainer says that a reading by someone qualified
+is done**: none of the stage, of the exchange or of `settled(state)`, which `fft_fir` gains and
+`steady` passes on with the exchange (V23). Its six pull requests are in CV's row, the change to
+`steady` first, which does not wait.
+Its first part is written: `steady` and a holder's name, by a note of its own,
+`docs/design/steady.md` (R4 to R6, its W1 to W13 and its Q1 to Q4), over a throwaway sketch
+(`docs/sketches/steady/`). `steady` is in place only where its configuration's two ports are one
+type and out of place where they differ, so it holds a region that widens and a multitap of any
+count of taps (CAT-STEADY-001, CAT-MULTITAP-011). With no name it answers to the type or the name of
+the stage it holds, as an `emit` does to its generator's type, and takes that stage's design, whole
+or not at all: over a stage its design alone does not make, the tape echo's, it has none, and
+`inner()` reaches the stage (CAT-STEADY-007 and 008). A holder's name binds the one backing inside
+it, `backing<Name>(values)` (CAT-NAMED-005). And a lookup that would find a holder by what it holds
+is refused where a backing of that type or name reaches another stage, as it was for a control or a
+key (CAT-CHAIN-016). `control<Name>` and `key<Name>` over a named holder are an item of their own,
+not built (`PLAN.md` section 13).
 
 ## How to work here
 
@@ -1571,7 +1599,8 @@ junction, mailbox and analyzer contract pages, the glossary, the card and requir
 `requirements/` the StrictDoc documents of the requirements, `docs/design/` the design documents
 a stage is written from (`svf.md`, `fft_lengths.md`; `control.md`, D61's, its first part built;
 `oscillator.md`, its fourth step's, D62's; `key.md`, the key's, D65's; `midi.md`, the MIDI queue's, D69's;
-`breakout.md`, CB's plan; `caller_storage.md`, D67's; `feedback_delay.md`, D68's; `taps.md`, D72's),
+`breakout.md`, CB's plan; `caller_storage.md`, D67's; `feedback_delay.md`, D68's; `taps.md`, D72's;
+`partitioned_fir.md`, D74's, and `steady.md`, the change to `steady` ahead of it),
 `docs/assumptions.md` (AOU-nnn) and `docs/deviations.md` (DEV-nnn); `.github/workflows/` CI
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).
 `docs/sketches/config-state/` is still throwaway evidence for the plan: none of the above

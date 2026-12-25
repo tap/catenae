@@ -2,13 +2,14 @@
 
 # A partitioned FIR: a response of any length loaded at run time, and the exchange that replaces it
 
-**Status: revised on 2026-12-25 by the audit of the draft
+**Status: decided on 2026-12-25. It is D74 of `PLAN.md`, *A response of any length, and the
+exchange that replaces it*, numbered when it lands, and its work is the milestone CV, before C9. It
+was revised the same day by the audit of the draft
 (`docs/audits/2026-12-23-partitioned-fir-design.md`, 66 findings and 14 questions) and by the
 maintainer's answers of 2026-12-23 to 25. What was done for each finding is in
-`docs/audits/2026-12-23-partitioned-fir-design-response.md`. Every question the draft and its audit
-asked is answered (section 1); the revision raises one, V23 (section 12). The design is not yet
-decided: its decision is numbered when it lands, its work the milestone CV, before C9. Nothing in
-the library has changed for it.**
+`docs/audits/2026-12-23-partitioned-fir-design-response.md`. The maintainer accepted section 13's 41
+items as written, and no question is open (section 12). Of its pull requests the first, the change
+to `steady`, is written; none of the stage's or the exchange's code is (section 2.2).**
 
 This is the design issue 131 asks for, *A partitioned convolution with an impulse response loaded
 at run time*. `fft_fir` runs a response whose length is in its type, a whole response a hop. A
@@ -50,11 +51,11 @@ N numbers are the draft's.
 
 ## 1. What was settled
 
-V rows are the draft's questions, Q rows the audit's, and R rows what the draft raised for the
-owners of other contracts (section 14). The dates are of December 2026. V1 and V2 were answered
-before the draft, and the rest of the 23rd's after the audit. V8 was the first of the 24th's, and
-the structure was then chosen beside four others. V4, V9, V16 and Q11, with all of the 25th's, were
-answered after the fourth sketch.
+V rows are the draft's questions, but for V23, which the revision raised. Q rows are the audit's,
+and R rows what the draft raised for the owners of other contracts (section 14). The dates are of
+December 2026. V1 and V2 were answered before the draft, and the rest of the 23rd's after the audit.
+V8 was the first of the 24th's, and the structure was then chosen beside four others. V4, V9, V16
+and Q11, with all of the 25th's, were answered after the fourth sketch.
 
 The rows use words the sections below define. A *partition* is 3 `Hop` taps of a response. The
 *binding* is the reset that gives a state its ring of input spectra, sized for the longest response
@@ -100,6 +101,8 @@ path in the design that stands.
 | V20, Q14 | A milestone, CV, before C9. | 23 |
 | Q7 | The design cites only what was read. | 24 |
 | Code | The design goes on now, and the code waits (section 2.2). | 24 |
+| V23 | `steady` passes on `settled(state)` where the stage it holds has it. It is read as landing with the exchange (section 12). | 25 |
+| N1 to N41 | Section 13's items, each as written. | 25 |
 | R1 | D37 gains a clause: a table the caller supplies may have its size a number. | 23 |
 | R2 | `fir_design` does not view a table for this. The limit is stated, and `PLAN.md` section 13 gains a row. | 24 |
 | R4 | `steady` runs in place only where the stage it holds has one port type, and otherwise out of place. | 24 |
@@ -107,6 +110,11 @@ path in the design that stands.
 | R6 | A holder's name binds the backing of what it holds. | 24 |
 | R7 | The exchange is a fourth place where two threads meet, and D44's rule on ownership excepts it. | 23 |
 | R9 | Answered by the contracts as they stand (the audit's note 59). | 23 |
+
+The change to `steady` that R4 to R6 ask is `docs/design/steady.md`, called the note on `steady`
+here. The maintainer decided it on 2026-12-25, with two answers more. A `steady` answers to the name
+of the stage it holds as well as to its type. And a lookup that would find a `steady` by what it
+holds is refused where a backing of that type or name reaches another stage.
 
 ## 2. Scope, sources, and what the work changes
 
@@ -186,8 +194,8 @@ No library code is written until the maintainer says that a reading by someone q
 - **The acknowledgement as a type**, a fourth place where two threads meet (section 6).
 - **A question the exchange asks of a stage**, `settled(state)`, which this stage has and `fft_fir`
   gains (section 7.1).
-- **`steady`**, by a change of its own ahead of this work, the note on `steady` (sections 3.8 and
-  14).
+- **`steady`**, twice: by a change of its own ahead of this work, the note on `steady` (sections
+  3.8 and 14), and by the `settled(state)` it passes on, which comes with the exchange (V23).
 
 ## 3. The stage
 
@@ -447,8 +455,12 @@ refuses this one (D67).
 Three things a caller needs of `steady` and the chain are the note on `steady`'s, a change of its
 own that lands ahead of the stage (R4 to R6; section 15): a stage whose port types differ, a room
 from one input to two outputs, runs in `steady`; the stage and its design are reached inside
-`steady` by the stage's own type; and a holder's name binds the ring. A stage bare in a chain needs
-none of them: its type or its own name finds it and binds its ring.
+`steady` by the stage's own type or its name; and a holder's name binds the ring. A stage bare in a
+chain needs none of them: its type or its own name finds it and binds its ring.
+
+A fourth comes with the exchange (V23): a `steady` has `settled(state)` where the stage it holds has
+one, asked of the `steady`'s own state, and its answer is the held stage's. The call that hands a
+design over is then one text, whether the stage is bare or in `steady` (section 7.4).
 
 What the stage costs in a chain and in `steady`, and what they add to its bytes, were not measured
 for this structure.
@@ -921,7 +933,7 @@ static constexpr bool settled(const state&) noexcept { return true; }
 designs of `fft_fir_any<float, 2, 33, 64>` crossed two threads through two tables with the bits of a
 replay on one thread, and no report from the thread sanitizer (`served4`, `served4_tsan`). `fir` and
 `mix` over a table hold no view in their states either; they were not run and gain nothing here
-(N33).
+(N33). `steady` is asked as the stage it holds is, by the `settled(state)` it passes on (V23).
 
 Each of these does not compile, with one message of the library's by GCC 13 and Clang 18: a constant
 stage, no state named, a stage with no `settled(state)`, and a `T` that holds no view (`refused.sh`
@@ -1160,12 +1172,19 @@ designs.take_into(stage, state);
 return stage.run(state, workspace, in, out);
 ```
 
-It is the same text for a stage that steps and one that fades. Bare in a chain the two arguments are
-found by the stage's type, `stage<T>()` and `stage_state<T>(state)`, as `served4` finds them. Inside
-`steady` two lines more find them, by `inner()` and `inner_state()` (`page4`). By the note on
-`steady` the stage's type finds the `steady` that holds it. The call would then take the `steady`
-and its state, and compiles only if `steady` passes on `settled(state)` beside `design()` and
-`set_design()`, which no answer says (`refused.sh` of `together4/`; section 12).
+It is the same text for a stage that steps and one that fades. In a chain the two arguments are
+found by the stage's type or its name, and the text is one whether the stage is bare or in `steady`:
+
+```cpp
+designs.take_into(chain.stage<convolver>(), chain.stage_state<convolver>(state));
+```
+
+Bare, it is the stage and its state that are found, as `served4` finds them. In `steady` it is the
+`steady` and its own state, by the note on `steady`. The call needs two members of it:
+`set_design()`, which is that note's, and `settled(state)`, which comes with the exchange (V23).
+**That form was not built.** At `1cad1908` a `steady` has neither, and does not compile in the call
+(`refused.sh` of `together4/`). The sketches that run the stage in one reach it by two lines more,
+through `inner()` and `inner_state()` (`page4`).
 
 Over the stage itself it costs 18 instructions on the M4F where nothing waits and at most 78 where a
 design does (`take4.py m4f`). The callback that completes a hop, at Hop 128, one path and 0.5 s, is
@@ -1371,6 +1390,9 @@ back end's lengths as read and not run.
   audio side on the Cortex-M legs.
 - `fft_fir` through the exchange, as `served4` runs it, but for its pacing: on a busy machine that
   program can end in FAIL with no value differing, and the battery's test must not.
+- `steady`'s `settled(state)`: `fft_fir` bare and in `steady` through one text of the call, found by
+  its type and by its name, and a `steady` over a stage that has no `settled(state)`, which has
+  none.
 - A host that keeps its own record by `post()` and `retired(g)`, with no slots: a row of the
   two-thread test.
 - On one thread, `facts4` having the form of each but the last: a number that is no slot given to
@@ -1386,7 +1408,8 @@ back end's lengths as read and not run.
   a callback.
 
 **The two together** join the stage's image with the fade: `two_threads4`'s twelve rows by this
-rule, and `mistakes4.py`'s forms that name a wrong state.
+rule, those in `steady` through its own `settled(state)`, and `mistakes4.py`'s forms that name a
+wrong state.
 
 **Compile-fail cases:** a hop the transform has not; more than 124 paths; a design, and a spec, in a
 mailbox; a temporary's taps; a control or a key given to the stage; and for the exchange a constant
@@ -1397,8 +1420,8 @@ some (N11).
 
 **Requirements** (N37): `requirements/partitioned_fir.sdoc` (CAT-PARTITIONED-FIR-),
 `partitioned_fir_design.sdoc` (CAT-PARTITIONED-FIR-DESIGN-) and `exchange.sdoc` (CAT-EXCHANGE-),
-with rows in `table_view.sdoc`, `mailbox.sdoc`, `fft_fir.sdoc` and `c_abi.sdoc`. The exchange's
-two memory orders are a requirement of their own (section 6.3).
+with rows in `table_view.sdoc`, `mailbox.sdoc`, `fft_fir.sdoc`, `steady.sdoc` and `c_abi.sdoc`. The
+exchange's two memory orders are a requirement of their own (section 6.3).
 
 **Assumptions of use** (N32), seven, numbered when they land; the last today is AOU-025.
 
@@ -1441,7 +1464,9 @@ table that a fading state views.
 
 - **The example**, `examples/room.h` and `room.cpp` (N38): a stereo room, 2 by 2, in `steady`, a
   control thread that loads responses into two tables while the audio thread runs. The sketch's form
-  is 6 lines for the audio thread, 15 for the control thread and 17 of set-up (`page4.cpp`).
+  is 6 lines for the audio thread, 15 for the control thread and 17 of set-up (`page4.cpp`). Two of
+  the audio thread's 6 reach the stage through `inner()` and `inner_state()`. The example finds it
+  by its type, as section 7.4 has it, which no sketch compiles.
 - **The C ABI**, `capi/room.cpp` (N40). The stage is a row of the ninth kind, its backing's value a
   bin. Its design is made by a row of the thirteenth kind,
 
@@ -1475,18 +1500,20 @@ table that a fading state views.
 | Pull request | Files |
 |---|---|
 | The stage | New: `include/catenae/partitioned_fir_design.h`, `partitioned_fir.h`, `detail/partitioned_fir_kernel.h`, `src/partitioned_fir.cpp`, the one compiled unit. Changed: `table_view.h`, the umbrella `catenae.h`, `CMakeLists.txt`, `tests/CMakeLists.txt`, `bench/CMakeLists.txt`, `bench/baselines.json`, `bench/ceilings.json`, `workshop.toml`'s `[ceilings]`, `docs/assumptions.md`, the glossary, `PLAN.md`, `CLAUDE.md`. |
-| The exchange | New: `include/catenae/exchange.h`, `detail/triple_buffer.h`, `docs/contracts/exchange.md`. Changed: `mailbox.h`; `scripts/check_slots.py`, which follows the member `m_slots` and, not finding it, reports no use and passes; `docs/deviations.md`'s DEV-013; CAT-MAILBOX-002, 003 and 004; `docs/contracts/mailbox.md`; `check.h`'s comment on code 14 and `requirements/check.sdoc`; `fft_fir.h`; the one sentence of `guide/src/threads_and_clocks.md`; `tests/bare_metal/`; the build's list, `tests/` and `bench/` as above. |
+| The exchange | New: `include/catenae/exchange.h`, `detail/triple_buffer.h`, `docs/contracts/exchange.md`. Changed: `mailbox.h`; `scripts/check_slots.py`, which follows the member `m_slots` and, not finding it, reports no use and passes; `docs/deviations.md`'s DEV-013; CAT-MAILBOX-002, 003 and 004; `docs/contracts/mailbox.md`; `check.h`'s comment on code 14 and `requirements/check.sdoc`; `fft_fir.h`; `steady.h`, its `settled(state)`, card and requirement; the one sentence of `guide/src/threads_and_clocks.md`; `tests/bare_metal/`; the build's list, `tests/` and `bench/` as above. |
 | The fade | The stage's header, kernel, battery and requirements, the glossary, the ratchet's rows and the second probe set. |
 | The pages | `capi/`'s macros, entries, manifest, header and `exports.txt`; `tests/capi/`; `docs/contracts/c_abi.md`; `tests/consumer/`'s manifest; `notebooks/catenae_py.py`; `examples/CMakeLists.txt`; `guide/src/SUMMARY.md`. |
 
 ## 11. What this decision rewords
 
-Places are named as they stand at `1cad1908`. What the note on `steady` rewords (D67's rule on a
-backing's name, CAT-CHAIN-026, CAT-MULTITAP-011, the `steady` card) is that note's.
+Places are named as they stand at `1cad1908`. What the note on `steady` rewords is that note's, in
+its section 7: D67's rule on a backing's name, CAT-CHAIN-026, CAT-MULTITAP-011 and the `steady`
+card among them. Three rows below land with this decision's record, ahead of the stage. Each of the
+others keeps its place's words until the pull request it names.
 
 | Place | What changes | With |
 |---|---|---|
-| `PLAN.md` section 1 | The decision's own row. | the stage |
+| `PLAN.md` section 1 | The decision's own row, D74. | the record |
 | D37 | "A design that fixes a size (a tap count) is a type" gains: unless the size is of a table the caller supplies, which may be a number of the design (R1). | the stage |
 | D37, D39 | A design "stores its latency"; here a response's own delay is content, and the stage reports {0, 0} and not exact, as a multitap's times are (V21). | the stage |
 | D34, and the glossary's *state* | A state may also view the table of a design it is fading from. | the fade |
@@ -1503,8 +1530,9 @@ backing's name, CAT-CHAIN-026, CAT-MULTITAP-011, the `steady` card) is that note
 | `PLAN.md`, each list of what threads meet through | The charter; section 6's title, its list of cores and its assumptions; section 7.3's sanitizer lines; section 8's assumption, its placement `new` and its memory orders; 11.2's rule 6; 11.3's table. | the exchange |
 | `guide/src/threads_and_clocks.md` | "Two threads meet in three places only" becomes four, the exchange named, so that the published page is not false until the pages land. What the page shows of it comes with the pages. | the exchange |
 | `README.md` and `CLAUDE.md` | The opening line, and `CLAUDE.md`'s rule that two threads meet only through what it lists. | the exchange |
-| `PLAN.md` section 10 | CV's row. | the stage |
-| `PLAN.md` section 13 | A row for R2: a `fir_design` that views a table it would hold by value. | the stage |
+| `PLAN.md` section 10 | CV's row. | the record |
+| `PLAN.md` section 13 | A row for R2: a `fir_design` that views a table it would hold by value. | the record |
+| `steady.h`'s card and `requirements/steady.sdoc` | `settled(state)`, where the stage it holds has one (V23). | the exchange |
 | `fft_fir.h`'s card, and the page Long filters | `settled(state)`; the cheaper stage at `Hop` + 1 taps or fewer. The page's sentence comes with the pages. | the exchange |
 | `CLAUDE.md` | The milestone's paragraph, as its parts land. | each |
 
@@ -1534,26 +1562,29 @@ number and for the headers, by the rows above.
 
 ## 12. Questions
 
-Every question the draft and its audit asked is answered. One is new, and no answer covers it.
+None is open. The draft's, its audit's and the owners' are answered in section 1, and so is the one
+the revision raised:
 
 **V23. Does `steady` pass on `settled(state)` too, where the stage it holds has it?** R5's answer
 names `design()` and `set_design()`. The audio thread's call needs a third thing of the stage it is
 given, and through a `steady` that lacks it the call does not compile (`refused.sh` of
 `together4/`).
 
-- **(a) It does. Recommended.** In a chain the call is then
-  `designs.take_into(chain.stage<convolver>(), chain.stage_state<convolver>(state))`, one text bare
-  and in `steady`. It costs `steady` one member, present where the held stage has it, and it lands
-  with the note on `steady` or with the exchange. It was not built.
-- **(b) It does not.** The two lines through `inner()` and `inner_state()` stay in the example and
-  on the page, as `page4` compiles them today.
+- **(a) It does. The maintainer's answer of 2026-12-25, as recommended.** In a chain the call is one
+  text, bare and in `steady` (section 7.4). It costs `steady` one member, present where the held
+  stage has it. It was not built.
+- **(b) It does not.** The two lines through `inner()` and `inner_state()` would have stayed in the
+  example and on the page, as `page4` compiles them.
 
-Until it is answered this document stands on (b).
+The answer does not say when the member lands, and it is read so: with the exchange, and not with
+the change that the note on `steady` makes. No stage of the library has a `settled(state)` before
+this work, nothing asks for one before the exchange does, and what the member must answer is the
+exchange's requirement (R8).
 
 ## 13. What this revision decides that no answer covers
 
-Each is the maintainer's to overturn. The numbers are this document's; the draft's N numbers are the
-audit's.
+The maintainer accepted them on 2026-12-25, each as written. The numbers are this document's; the
+draft's N numbers are the audit's.
 
 The stage:
 
@@ -1565,9 +1596,9 @@ The stage:
   pointer is 32 bits.
 - **N4.** The public members are those of the tables of sections 3.1 and 4.1, and with
   `partitioned_fir_spec`, `partitioned_fir_change`, `sized_table_view`, `exchange`, `exchange_slots`
-  and `fft_fir`'s `settled` they are what C9 freezes. The sketch's `data()` is left out, `table()`
-  having it, and so is its size from counts of partitions. The kernel and the triple buffer are
-  private.
+  and the `settled` of `fft_fir` and `steady` they are what C9 freezes. The sketch's `data()` is
+  left out, `table()` having it, and so is its size from counts of partitions. The kernel and the
+  triple buffer are private.
 - **N5.** A sum's first term overwrites, which saves zeroing the sum first.
 - **N6.** An output with no path is written as zeros with no transform, and is exactly silent. An
   input with no path is transformed all the same, or a later design would find its history missing.
@@ -1636,14 +1667,15 @@ The exchange:
 - **N32.** Seven assumptions of use are new and three change (section 10.1). One asks that every
   state named run on the thread that makes the call. There is no form of the call over an array of
   states, which nothing here needs.
-- **N33.** `fft_fir` alone gains `settled(state)`. `fir` and `mix` over a table would need the same
-  one line, and neither was run.
+- **N33.** Of the library's stages with a design, `fft_fir` alone gains `settled(state)`. `fir` and
+  `mix` over a table would need the same one line, and neither was run.
 
 The scope, the harness and the pages:
 
 - **N34.** Section 2.1's list of what is not in the work.
 - **N35.** The proposal of 2026-12-10 is superseded, and its branch stays unmerged.
-- **N36.** Section 2.2 names four patents. The list may go whole; its last sentence stays.
+- **N36.** Section 2.2 names four patents, and its last sentence holds the code. The maintainer
+  kept both.
 - **N37.** The names of section 10: two test images, two probe sets, the ratchet's source and three
   requirement prefixes.
 - **N38.** The example is `room`, its page `guide/src/room.md` after Long filters. Its chain is an
@@ -1660,30 +1692,31 @@ The scope, the harness and the pages:
 R1 to R9 are answered (section 1), and three change something of another owner's by this work: D37
 (R1, section 4.2), the mailbox's header (R3, section 6.3), and D19 and D44 (R7, section 11). R4 to
 R6 are one change to `steady` and the chain's rule for a holder's name, by the note on `steady`. R2
-puts a row in `PLAN.md` section 13. R8 and R9 change nothing.
+puts a row in `PLAN.md` section 13. R8 and R9 change nothing. V23 gives `steady` one member more,
+with the exchange (section 12).
 
 What no question asked, for the owner of each:
 
 | Whose | What |
 |---|---|
-| `steady` | V23 (section 12). |
 | The C ABI | A bin in C: the struct, the mapping and the deviation of section 10.3, proposed with the pages. Nothing is owed for a configuration made for another bound: `docs/contracts/c_abi.md` and CAT-CAPI-005 already say that such a call reaches the handler at the audit level, for every kind of row. |
 | The guide | `guide/src/figures/two_meetings.svg` is titled "Two threads meet in two places only", which the queue's work left as it was. |
 | `fft_fir` | `fft_fir.h`, and the page Long filters, cite Stockham 1966 for overlap-save. The paper, read for this work, describes overlap-add; Oppenheim and Schafer's section 8.7.3 is the source this design uses. |
 
 ## 15. Pull requests
 
-No code of the work's is written before what section 2.2's last sentence asks. `steady`'s change is
-not this work's and waits on its own note alone.
+No code of the work's is written before what section 2.2's last sentence asks: none of the stage,
+the exchange, `fft_fir`'s `settled(state)` or `steady`'s. The first pull request is not held by it.
+It is `steady`'s own change, whose note is decided, and it is written.
 
 1. **`steady`**, by its note: R4, R5 and R6. The stage's battery and the example stand on it.
 2. **The stage in `float` and `double`, stepping.** `sized_table_view` and D37's clause; the design
    and its designer; the kernel, scalar; the stage with its backing and its `settled(state)`, which
    is always true while it steps; its battery, requirements, ratchet rows and first probe set.
 3. **The exchange.** The triple buffer factored out of `mailbox.h`, no instruction of the mailbox
-   moving at -O1 or above (`mailbox_moves.sh`); `exchange<T>` and `exchange_slots<N>`;
-   `fft_fir`'s `settled(state)` and its card's sentence; the contract page, the battery, the
-   rewordings of D19 and D44.
+   moving at -O1 or above (`mailbox_moves.sh`); `exchange<T>` and `exchange_slots<N>`; `fft_fir`'s
+   `settled(state)` and its card's sentence; `steady`'s `settled(state)`; the contract page, the
+   battery, the rewordings of D19 and D44.
 4. **The fade**, and the stage through the exchange: `Change`, the state's view, the two together
    between threads, the second probe set.
 5. **The pages.** The example, the C ABI's thirteenth kind of row, the notebook, the guide's
@@ -1729,7 +1762,7 @@ Each goes to the maintainer before the pull request that finds it lands.
   and two such stages behind one exchange. The three orders of the sum were compared at rest and not
   with a design being set. `fft_fir` was counted at one channel.
 - **The calls between callbacks.** `take_into()` was counted by itself (section 7.4) and not with
-  the run.
+  the run. Its form through a `steady` that passes on `settled(state)` was not built.
 - **Section 8.** The zero-latency composition with this stage, a response replaced in it, the second
   stage beside the first, and any port of tap.convolve~.
 - **The designer** at 2 s, and `from_table()`'s cost at run time.

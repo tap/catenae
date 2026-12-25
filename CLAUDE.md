@@ -1308,6 +1308,13 @@ entry's event sent to its state between calls (CAT-CAPI-012, `send()` in the bri
 cancellers' feedback notebook drives as a host does; catenae's own manifest has none, and the
 consumer's project's `delayed` pins it from C, from Python and against its chain
 (`tests/consumer/tests/test_capi.cpp`). Every manifest's sections take one more argument, `E`, after the MIDI queue's `Q`.
+**Pitch** (D73, the maintainer's choice of 2026-12-23 on issue 132, numbered when it lands): a pitch
+detector is catenae's, an analyzer beside `autocorrelation` by a design of its own, YIN the first,
+and that design is not begun; a pitch shifter (TD-PSOLA, a phase vocoder with its LPC envelope) is a
+library's, written on the public surface, as the charter had a process with its own framing.
+`PLAN.md` section 13 has what a reading of DspTap's three found such a library to meet (no unit
+for a transposition, issue 133; no control at or after a segmented stage; an LPC that reads the
+segment in time). No code changed for it.
 
 ## How to work here
 

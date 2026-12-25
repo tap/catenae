@@ -984,9 +984,8 @@ a later tree its patch of the step does not apply, the step being the library's.
   names. From rest a time e away gives v' = -round(a round(a 2^sigma e)), which is 0 where e is
   under about 0.5 / (a^2 2^sigma); where e is also 2^-20 frames or more, 4,096 units of 2^-32
   frames, the end's test fails too, and the step gave back the state it was given: the stage
-  glided for ever, its point standing. The finding is a second model's, of the same day, kept at
-  `eff3543` on the branch `claude/hopeful-galileo-2jvhh2`, which is not merged; nothing here
-  rests on it. Such a band is at
+  glided for ever, its point standing. The finding is a second model's, of the same day, written on
+  another branch and not kept; nothing here rests on it. Such a band is at
   glides of 13,593 to 16,383 frames and of 19,222 and more, and at no other; it reaches 12,765
   units at a glide of 48,000 frames and 6,091,433, 1.42e-3 frames, at 2^24 - 1, the farthest of
   any

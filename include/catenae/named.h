@@ -116,8 +116,21 @@ namespace detail {
         }
     };
 
-    /// What `named<Name, Stage>` derives from: its stage, or the class above over a stage that holds
-    /// one with a backing.
+    /// The class above over a holder whose backings are `List`, and the holder itself where it has
+    /// none. The list is an argument and its `size` is not asked through the holder's own name for
+    /// it: MSVC holds a list read so to the access an author's private base has.
+    template <typename Name, typename Holder, typename List>
+    struct named_over {
+        using type = named_holder<Name, Holder>;
+    };
+
+    template <typename Name, typename Holder>
+    struct named_over<Name, Holder, backing_list<>> {
+        using type = Holder;
+    };
+
+    /// What `named<Name, Stage>` derives from: its stage, or `named_holder` over a stage that
+    /// holds one with a backing.
     template <typename Name, typename Stage, bool Holds = k_is_detected<backings_op, Stage>>
     struct named_base {
         using type = held_t<Stage>;
@@ -126,7 +139,7 @@ namespace detail {
     template <typename Name, typename Stage>
     struct named_base<Name, Stage, true> {
         using held = held_t<Stage>;
-        using type = std::conditional_t<held::backings::size == 0, held, named_holder<Name, held>>;
+        using type = typename named_over<Name, held, typename held::backings>::type;
     };
 
 } // namespace detail

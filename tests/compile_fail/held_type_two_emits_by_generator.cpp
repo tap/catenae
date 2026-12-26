@@ -3,7 +3,7 @@
 // A stage asked for by a generator's type that an emit and an overlay with no name both hold:
 // those are reached by position, or by a name each.
 // @relation(CAT-CHAIN-016, CAT-EMIT-005, CAT-OVERLAY-005, scope=line)
-// Expect: catenae: stage<T>\(\): this chain has more than one stage of type T, named T or holding a T: reach it by
+// Expect: catenae: stage<T>\(\): this chain has more than one stage of type T, named T, or holding a T or a stage
 
 #include "catenae/emit.h"
 #include "catenae/gain.h"

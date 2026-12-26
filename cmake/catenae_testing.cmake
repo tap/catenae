@@ -184,14 +184,14 @@ endfunction()
 #                                [LINK_LIBRARIES <target>...])
 #
 # Each source of <dir> is a case: it must not compile, and must fail with the message on its
-# "// Expect: " line, a regex. Each also compiles as its own control, with CATENAE_CF_CONTROL
-# defined, in the ordinary build, so that a case fails for the reason it names and no other. A
-# "// Compilers: " line lists the CMAKE_CXX_COMPILER_IDs a case is for (without one it is for
-# all), and a "// Requires: " line pairs of a variable and its value this build must have
-# (`CATENAE_FFT_F32=cmsis`). A case is the target <prefix>_cf_<name>, outside the default build,
-# and the CTest test compile_fail.<name>, labelled compile_fail; the controls are
-# <prefix>_cf_controls. Each compiles over catenae with the test warning set, <dir> and the
-# directories given on its include path.
+# "// Expect: " line, a regex. A "// Never: " line is a regex its output must not match. Each also
+# compiles as its own control, with CATENAE_CF_CONTROL defined, in the ordinary build, so that a
+# case fails for the reason it names and no other. A "// Compilers: " line lists the
+# CMAKE_CXX_COMPILER_IDs a case is for (without one it is for all), and a "// Requires: " line pairs
+# of a variable and its value this build must have (`CATENAE_FFT_F32=cmsis`). A case is the target
+# <prefix>_cf_<name>, outside the default build, and the CTest test compile_fail.<name>, labelled
+# compile_fail; the controls are <prefix>_cf_controls. Each compiles over catenae with the test
+# warning set, <dir> and the directories given on its include path.
 function(catenae_add_compile_fail_cases prefix)
     cmake_parse_arguments(PARSE_ARGV 1 arg "" "DIRECTORY" "INCLUDE_DIRECTORIES;LINK_LIBRARIES")
     if(arg_UNPARSED_ARGUMENTS OR NOT arg_DIRECTORY)

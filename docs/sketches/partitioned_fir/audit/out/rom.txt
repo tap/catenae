@@ -1,0 +1,6 @@
+one path of 2 s at Hop 512, the comparisons in line, 96444 bins, g++-13: a constant
+one path of 2 s at Hop 512, through fir_finite and fir_same, 96444 bins, g++-13: a constant
+one path of 2 s at Hop 512, the comparisons in line, 96444 bins, clang++-18: a constant
+one path of 2 s at Hop 512, through fir_finite and fir_same, 96444 bins, clang++-18: refused: evaluation hit maximum step limit
+2 by 2 of 3 s at Hop 512, the comparisons in line, 578664 bins, g++-13: refused: evaluation operation count exceeds limit of 33554432
+2 by 2 of 3 s at Hop 512, the comparisons in line, 578664 bins, clang++-18: refused: evaluation hit maximum step limit

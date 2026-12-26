@@ -1,0 +1,21 @@
+PASS  1: the edge cases, 2 slots
+PASS  1: the edge cases, 3 slots
+PASS  1: the edge cases, 4 slots
+PASS  2: from generation          0, stage steps: 2000 runs of 3000 calls with 2, 3 and 4 slots, 16396696 answers compared, 1447018 slots handed out
+PASS  2: from generation          0, stage fades: 2000 runs of 3000 calls with 2, 3 and 4 slots, 16825709 answers compared, 1086807 slots handed out
+PASS  2: from generation          1, stage steps: 2000 runs of 3000 calls with 2, 3 and 4 slots, 16392969 answers compared, 1447236 slots handed out
+PASS  2: from generation          1, stage fades: 2000 runs of 3000 calls with 2, 3 and 4 slots, 16841247 answers compared, 1085724 slots handed out
+PASS  2: from generation 2147483632, stage steps: 2000 runs of 3000 calls with 2, 3 and 4 slots, 16378468 answers compared, 1445858 slots handed out
+PASS  2: from generation 2147483632, stage fades: 2000 runs of 3000 calls with 2, 3 and 4 slots, 16833003 answers compared, 1086123 slots handed out
+PASS  2: from generation 2147483647, stage steps: 2000 runs of 3000 calls with 2, 3 and 4 slots, 16386176 answers compared, 1446905 slots handed out
+PASS  2: from generation 2147483647, stage fades: 2000 runs of 3000 calls with 2, 3 and 4 slots, 16840572 answers compared, 1086477 slots handed out
+PASS  2: from generation 2147483648, stage steps: 2000 runs of 3000 calls with 2, 3 and 4 slots, 16394951 answers compared, 1447855 slots handed out
+PASS  2: from generation 2147483648, stage fades: 2000 runs of 3000 calls with 2, 3 and 4 slots, 16834772 answers compared, 1087685 slots handed out
+PASS  2: from generation 4294967040, stage steps: 2000 runs of 3000 calls with 2, 3 and 4 slots, 16385377 answers compared, 1446481 slots handed out
+PASS  2: from generation 4294967040, stage fades: 2000 runs of 3000 calls with 2, 3 and 4 slots, 16817459 answers compared, 1085681 slots handed out
+PASS  2: from generation 4294967280, stage steps: 2000 runs of 3000 calls with 2, 3 and 4 slots, 16390649 answers compared, 1447214 slots handed out
+PASS  2: from generation 4294967280, stage fades: 2000 runs of 3000 calls with 2, 3 and 4 slots, 16833128 answers compared, 1087353 slots handed out
+PASS  2: from generation 4294967295, stage steps: 2000 runs of 3000 calls with 2, 3 and 4 slots, 16403792 answers compared, 1446807 slots handed out
+PASS  2: from generation 4294967295, stage fades: 2000 runs of 3000 calls with 2, 3 and 4 slots, 16839826 answers compared, 1087650 slots handed out
+0 FAIL
+exit 0

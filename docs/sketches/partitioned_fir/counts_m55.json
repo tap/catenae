@@ -1,0 +1,902 @@
+{
+ "chain_four_128_0s5": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "6356e15496d67e14",
+  "mean": 1071805.0,
+  "text": 60900,
+  "total": 68595520,
+  "worst": 2136370,
+  "worst_call": 2
+ },
+ "chain_four_128_0s5_spread": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "6356e15496d67e14",
+  "mean": 1078709.0,
+  "text": 59376,
+  "total": 69037376,
+  "worst": 2067873,
+  "worst_call": 1
+ },
+ "chain_four_512_0s5": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "1e2e0a5cfb3bb148",
+  "mean": 304170.5,
+  "text": 61116,
+  "total": 19466912,
+  "worst": 2381508,
+  "worst_call": 8
+ },
+ "chain_four_512_0s5_spread": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "1e2e0a5cfb3bb148",
+  "mean": 303827.75,
+  "text": 59496,
+  "total": 19444976,
+  "worst": 396560,
+  "worst_call": 8
+ },
+ "design_128_2s": {
+  "big": 0,
+  "calls": 1,
+  "checksum": "71ac7872d1d8447c",
+  "mean": 10627520.0,
+  "text": 32824,
+  "total": 10627520,
+  "worst": 10627520,
+  "worst_call": 1
+ },
+ "design_512_2s": {
+  "big": 0,
+  "calls": 1,
+  "checksum": "d3f7dc43a17dc553",
+  "mean": 12302280.0,
+  "text": 32888,
+  "total": 12302280,
+  "worst": 12302280,
+  "worst_call": 1
+ },
+ "fft_fir_mono": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "d6839eb42e6fc465",
+  "mean": 10567.25,
+  "text": 47028,
+  "total": 676304,
+  "worst": 41672,
+  "worst_call": 4
+ },
+ "fft_fir_stereo": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "9c5b823a81530502",
+  "mean": 21415.5,
+  "text": 47308,
+  "total": 1370592,
+  "worst": 84615,
+  "worst_call": 4
+ },
+ "four_128_0s05": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "0519f2576a67c03d",
+  "mean": 137547.0,
+  "text": 48404,
+  "total": 8803008,
+  "worst": 274142,
+  "worst_call": 2
+ },
+ "four_128_0s05_spread": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "0519f2576a67c03d",
+  "mean": 138406.5,
+  "text": 48956,
+  "total": 8858016,
+  "worst": 197143,
+  "worst_call": 1
+ },
+ "four_128_0s25": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "323b701dbff20784",
+  "mean": 548247.0,
+  "text": 48412,
+  "total": 35087808,
+  "worst": 1095542,
+  "worst_call": 2
+ },
+ "four_128_0s25_spread": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "323b701dbff20784",
+  "mean": 552106.5,
+  "text": 48964,
+  "total": 35334816,
+  "worst": 1024543,
+  "worst_call": 1
+ },
+ "four_128_0s5": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "98b48640808e7420",
+  "mean": 1062991.0,
+  "text": 48412,
+  "total": 68031424,
+  "worst": 2125030,
+  "worst_call": 2
+ },
+ "four_128_0s5_spread": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "98b48640808e7420",
+  "mean": 1070610.5,
+  "text": 48964,
+  "total": 68519072,
+  "worst": 2061551,
+  "worst_call": 1
+ },
+ "four_128_2s": {
+  "big": 6192000,
+  "calls": 64,
+  "checksum": "507e1161c7e3c2f6",
+  "mean": 4140503.0,
+  "text": 48420,
+  "total": 264992192,
+  "worst": 8280054,
+  "worst_call": 2
+ },
+ "four_128_2s_spread": {
+  "big": 6192000,
+  "calls": 64,
+  "checksum": "507e1161c7e3c2f6",
+  "mean": 4170602.5,
+  "text": 48972,
+  "total": 266918560,
+  "worst": 8261535,
+  "worst_call": 1
+ },
+ "four_512_0s05": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "ead52e39f0bd9c12",
+  "mean": 68152.25,
+  "text": 48452,
+  "total": 4361744,
+  "worst": 538470,
+  "worst_call": 8
+ },
+ "four_512_0s05_spread": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "ead52e39f0bd9c12",
+  "mean": 68429.25,
+  "text": 49132,
+  "total": 4379472,
+  "worst": 376011,
+  "worst_call": 8
+ },
+ "four_512_0s25": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "f277cb26b462d215",
+  "mean": 170780.75,
+  "text": 48468,
+  "total": 10929968,
+  "worst": 1359498,
+  "worst_call": 8
+ },
+ "four_512_0s25_spread": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "f277cb26b462d215",
+  "mean": 171257.25,
+  "text": 49148,
+  "total": 10960464,
+  "worst": 376011,
+  "worst_call": 8
+ },
+ "four_512_0s5": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "c6a25eaf18860681",
+  "mean": 295015.25,
+  "text": 48468,
+  "total": 18880976,
+  "worst": 2353374,
+  "worst_call": 8
+ },
+ "four_512_0s5_spread": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "c6a25eaf18860681",
+  "mean": 295733.25,
+  "text": 49148,
+  "total": 18926928,
+  "worst": 376011,
+  "worst_call": 8
+ },
+ "four_512_2s": {
+  "big": 6172416,
+  "calls": 64,
+  "checksum": "4712f70662fc2dc9",
+  "mean": 1056626.75,
+  "text": 48468,
+  "total": 67624112,
+  "worst": 8446266,
+  "worst_call": 8
+ },
+ "four_512_2s_spread": {
+  "big": 6172416,
+  "calls": 64,
+  "checksum": "4712f70662fc2dc9",
+  "mean": 1058825.25,
+  "text": 49148,
+  "total": 67764816,
+  "worst": 1170209,
+  "worst_call": 2
+ },
+ "mono_128_0s05": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "db526ef337ff8ac1",
+  "mean": 34359.0,
+  "text": 47652,
+  "total": 2198976,
+  "worst": 68516,
+  "worst_call": 2
+ },
+ "mono_128_0s05_spread": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "db526ef337ff8ac1",
+  "mean": 34588.5,
+  "text": 48292,
+  "total": 2213664,
+  "worst": 49291,
+  "worst_call": 1
+ },
+ "mono_128_0s25": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "640a0de3b14f9f66",
+  "mean": 137071.5,
+  "text": 47652,
+  "total": 8772576,
+  "worst": 273941,
+  "worst_call": 2
+ },
+ "mono_128_0s25_spread": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "640a0de3b14f9f66",
+  "mean": 138088.5,
+  "text": 48292,
+  "total": 8837664,
+  "worst": 256291,
+  "worst_call": 1
+ },
+ "mono_128_0s5": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "9583031c77c87e77",
+  "mean": 265804.5,
+  "text": 47660,
+  "total": 17011488,
+  "worst": 531407,
+  "worst_call": 2
+ },
+ "mono_128_0s5_spread": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "9583031c77c87e77",
+  "mean": 267808.5,
+  "text": 48300,
+  "total": 17139744,
+  "worst": 515731,
+  "worst_call": 1
+ },
+ "mono_128_2s": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "fb4c83bfd9747fef",
+  "mean": 1035463.5,
+  "text": 47660,
+  "total": 66269664,
+  "worst": 2070725,
+  "worst_call": 2
+ },
+ "mono_128_2s_spread": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "fb4c83bfd9747fef",
+  "mean": 1043368.5,
+  "text": 48300,
+  "total": 66775584,
+  "worst": 2066851,
+  "worst_call": 1
+ },
+ "mono_512_0s05": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "57e604ef65773909",
+  "mean": 16996.25,
+  "text": 47684,
+  "total": 1087760,
+  "worst": 134556,
+  "worst_call": 8
+ },
+ "mono_512_0s05_spread": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "57e604ef65773909",
+  "mean": 17061.5,
+  "text": 48340,
+  "total": 1091936,
+  "worst": 93929,
+  "worst_call": 8
+ },
+ "mono_512_0s25": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "d38392d35421203d",
+  "mean": 42655.75,
+  "text": 47684,
+  "total": 2729968,
+  "worst": 339832,
+  "worst_call": 8
+ },
+ "mono_512_0s25_spread": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "d38392d35421203d",
+  "mean": 42768.5,
+  "text": 48340,
+  "total": 2737184,
+  "worst": 93929,
+  "worst_call": 8
+ },
+ "mono_512_0s5": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "4687f8965b2dd6f7",
+  "mean": 73717.25,
+  "text": 47692,
+  "total": 4717904,
+  "worst": 588324,
+  "worst_call": 8
+ },
+ "mono_512_0s5_spread": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "4687f8965b2dd6f7",
+  "mean": 73887.5,
+  "text": 48348,
+  "total": 4728800,
+  "worst": 93929,
+  "worst_call": 8
+ },
+ "mono_512_2s": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "90b046425a6fb197",
+  "mean": 264137.75,
+  "text": 47692,
+  "total": 16904816,
+  "worst": 2111688,
+  "worst_call": 8
+ },
+ "mono_512_2s_spread": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "90b046425a6fb197",
+  "mean": 264660.5,
+  "text": 48348,
+  "total": 16938272,
+  "worst": 292511,
+  "worst_call": 2
+ },
+ "one_mono": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "d6839eb42e6fc465",
+  "mean": 10583.0,
+  "text": 47668,
+  "total": 677312,
+  "worst": 41726,
+  "worst_call": 4
+ },
+ "one_stereo": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "9c5b823a81530502",
+  "mean": 21429.0,
+  "text": 48556,
+  "total": 1371456,
+  "worst": 84669,
+  "worst_call": 4
+ },
+ "steady_mono_128_0s5": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "b4fc534caeb0394a",
+  "mean": 266887.5,
+  "text": 48188,
+  "total": 17080800,
+  "worst": 532915,
+  "worst_call": 2
+ },
+ "steady_mono_128_0s5_spread": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "b4fc534caeb0394a",
+  "mean": 269255.5,
+  "text": 48788,
+  "total": 17232352,
+  "worst": 516938,
+  "worst_call": 1
+ },
+ "steady_mono_512_0s5": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "d47fc2ca4ceb579b",
+  "mean": 74889.25,
+  "text": 48204,
+  "total": 4792912,
+  "worst": 593094,
+  "worst_call": 8
+ },
+ "steady_mono_512_0s5_spread": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "d47fc2ca4ceb579b",
+  "mean": 74935.75,
+  "text": 48788,
+  "total": 4795888,
+  "worst": 98125,
+  "worst_call": 8
+ },
+ "steady_stereo_128_0s5": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "bd7b8b0b9a7f3614",
+  "mean": 1049472.0,
+  "text": 50020,
+  "total": 67166208,
+  "worst": 2097857,
+  "worst_call": 2
+ },
+ "steady_stereo_128_0s5_spread": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "bd7b8b0b9a7f3614",
+  "mean": 1056386.0,
+  "text": 50832,
+  "total": 67608704,
+  "worst": 2064605,
+  "worst_call": 1
+ },
+ "steady_stereo_512_0s5": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "ebd6502b4cbdd769",
+  "mean": 276059.625,
+  "text": 48988,
+  "total": 17667816,
+  "worst": 2200875,
+  "worst_call": 8
+ },
+ "steady_stereo_512_0s5_spread": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "ebd6502b4cbdd769",
+  "mean": 276715.125,
+  "text": 49920,
+  "total": 17709768,
+  "worst": 291052,
+  "worst_call": 4
+ },
+ "stereo_128_0s05": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "d148b9a09857eb98",
+  "mean": 121125.0,
+  "text": 49652,
+  "total": 7752000,
+  "worst": 241900,
+  "worst_call": 2
+ },
+ "stereo_128_0s05_spread": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "d148b9a09857eb98",
+  "mean": 121928.5,
+  "text": 50308,
+  "total": 7803424,
+  "worst": 197866,
+  "worst_call": 1
+ },
+ "stereo_128_0s25": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "79f4d82e12f23683",
+  "mean": 531975.0,
+  "text": 49652,
+  "total": 34046400,
+  "worst": 1063600,
+  "worst_call": 2
+ },
+ "stereo_128_0s25_spread": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "79f4d82e12f23683",
+  "mean": 535778.5,
+  "text": 50308,
+  "total": 34289824,
+  "worst": 1025566,
+  "worst_call": 1
+ },
+ "stereo_128_0s5": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "0a0d6e0160c4d4e0",
+  "mean": 1046907.0,
+  "text": 49660,
+  "total": 67002048,
+  "worst": 2093464,
+  "worst_call": 2
+ },
+ "stereo_128_0s5_byinput": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "4de33845658c5750",
+  "mean": 1047283.0,
+  "text": 49444,
+  "total": 67026112,
+  "worst": 2094212,
+  "worst_call": 2
+ },
+ "stereo_128_0s5_c16": {
+  "big": 0,
+  "calls": 256,
+  "checksum": "0a0d6e0160c4d4e0",
+  "mean": 261773.25,
+  "text": 49660,
+  "total": 67013952,
+  "worst": 2093248,
+  "worst_call": 8
+ },
+ "stereo_128_0s5_c16_spread": {
+  "big": 0,
+  "calls": 256,
+  "checksum": "0a0d6e0160c4d4e0",
+  "mean": 263749.75,
+  "text": 50364,
+  "total": 67519936,
+  "worst": 295474,
+  "worst_call": 2
+ },
+ "stereo_128_0s5_c32": {
+  "big": 0,
+  "calls": 128,
+  "checksum": "0a0d6e0160c4d4e0",
+  "mean": 523484.5,
+  "text": 49660,
+  "total": 67006016,
+  "worst": 2093320,
+  "worst_call": 4
+ },
+ "stereo_128_0s5_c32_spread": {
+  "big": 0,
+  "calls": 128,
+  "checksum": "0a0d6e0160c4d4e0",
+  "mean": 527506.75,
+  "text": 50340,
+  "total": 67520864,
+  "worst": 689693,
+  "worst_call": 1
+ },
+ "stereo_128_0s5_scalars": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "0a0d6e0160c4d4e0",
+  "mean": 1047122.0,
+  "text": 49652,
+  "total": 67015808,
+  "worst": 2093892,
+  "worst_call": 2
+ },
+ "stereo_128_0s5_spread": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "0a0d6e0160c4d4e0",
+  "mean": 1054470.5,
+  "text": 50316,
+  "total": 67486112,
+  "worst": 2062950,
+  "worst_call": 1
+ },
+ "stereo_128_0s5_twopass": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "0a0d6e0160c4d4e0",
+  "mean": 407498.0,
+  "text": 52084,
+  "total": 26079872,
+  "worst": 814646,
+  "worst_call": 2
+ },
+ "stereo_128_0s5_vector": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "ad29b9dc48c1ad15",
+  "mean": 234509.0,
+  "text": 49972,
+  "total": 15008576,
+  "worst": 468668,
+  "worst_call": 2
+ },
+ "stereo_128_2s": {
+  "big": 4644000,
+  "calls": 64,
+  "checksum": "63212b4a8650b5db",
+  "mean": 4125543.0,
+  "text": 49660,
+  "total": 264034752,
+  "worst": 8250736,
+  "worst_call": 2
+ },
+ "stereo_128_2s_spread": {
+  "big": 4644000,
+  "calls": 64,
+  "checksum": "63212b4a8650b5db",
+  "mean": 4155586.5,
+  "text": 50316,
+  "total": 265957536,
+  "worst": 8265182,
+  "worst_call": 1
+ },
+ "stereo_512_0s05": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "08c16df7f7a6fd99",
+  "mean": 47739.5,
+  "text": 48684,
+  "total": 3055328,
+  "worst": 379473,
+  "worst_call": 8
+ },
+ "stereo_512_0s05_spread": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "08c16df7f7a6fd99",
+  "mean": 47884.125,
+  "text": 49348,
+  "total": 3064584,
+  "worst": 211735,
+  "worst_call": 8
+ },
+ "stereo_512_0s25": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "f8e85f84e76056e4",
+  "mean": 150377.5,
+  "text": 48684,
+  "total": 9624160,
+  "worst": 1200577,
+  "worst_call": 8
+ },
+ "stereo_512_0s25_spread": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "f8e85f84e76056e4",
+  "mean": 150702.625,
+  "text": 49348,
+  "total": 9644968,
+  "worst": 211735,
+  "worst_call": 8
+ },
+ "stereo_512_0s5": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "c6cc769b671fa2f0",
+  "mean": 274623.5,
+  "text": 48692,
+  "total": 17575904,
+  "worst": 2194545,
+  "worst_call": 8
+ },
+ "stereo_512_0s5_byinput": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "361decc379fd6ba3",
+  "mean": 274651.25,
+  "text": 48468,
+  "total": 17577680,
+  "worst": 2194725,
+  "worst_call": 8
+ },
+ "stereo_512_0s5_c128": {
+  "big": 0,
+  "calls": 32,
+  "checksum": "c6cc769b671fa2f0",
+  "mean": 549186.0,
+  "text": 48692,
+  "total": 17573952,
+  "worst": 2194833,
+  "worst_call": 4
+ },
+ "stereo_512_0s5_c128_spread": {
+  "big": 0,
+  "calls": 32,
+  "checksum": "c6cc769b671fa2f0",
+  "mean": 550154.5,
+  "text": 49324,
+  "total": 17604944,
+  "worst": 669231,
+  "worst_call": 1
+ },
+ "stereo_512_0s5_c16": {
+  "big": 0,
+  "calls": 256,
+  "checksum": "c6cc769b671fa2f0",
+  "mean": 68701.625,
+  "text": 48692,
+  "total": 17587616,
+  "worst": 2194329,
+  "worst_call": 32
+ },
+ "stereo_512_0s5_c16_spread": {
+  "big": 0,
+  "calls": 256,
+  "checksum": "c6cc769b671fa2f0",
+  "mean": 68927.21875,
+  "text": 49340,
+  "total": 17645368,
+  "worst": 211519,
+  "worst_call": 32
+ },
+ "stereo_512_0s5_c256": {
+  "big": 0,
+  "calls": 16,
+  "checksum": "c6cc769b671fa2f0",
+  "mean": 1098311.0,
+  "text": 48692,
+  "total": 17572976,
+  "worst": 2195409,
+  "worst_call": 2
+ },
+ "stereo_512_0s5_c256_spread": {
+  "big": 0,
+  "calls": 16,
+  "checksum": "c6cc769b671fa2f0",
+  "mean": 1100136.5,
+  "text": 49292,
+  "total": 17602184,
+  "worst": 1987674,
+  "worst_call": 1
+ },
+ "stereo_512_0s5_c32": {
+  "big": 0,
+  "calls": 128,
+  "checksum": "c6cc769b671fa2f0",
+  "mean": 137342.25,
+  "text": 48692,
+  "total": 17579808,
+  "worst": 2194401,
+  "worst_call": 16
+ },
+ "stereo_512_0s5_c32_spread": {
+  "big": 0,
+  "calls": 128,
+  "checksum": "c6cc769b671fa2f0",
+  "mean": 137671.875,
+  "text": 49332,
+  "total": 17622000,
+  "worst": 211591,
+  "worst_call": 16
+ },
+ "stereo_512_0s5_scalars": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "c6cc769b671fa2f0",
+  "mean": 274845.0,
+  "text": 48572,
+  "total": 17590080,
+  "worst": 2196282,
+  "worst_call": 8
+ },
+ "stereo_512_0s5_spread": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "c6cc769b671fa2f0",
+  "mean": 275167.125,
+  "text": 49356,
+  "total": 17610696,
+  "worst": 290143,
+  "worst_call": 4
+ },
+ "stereo_512_0s5_twopass": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "c6cc769b671fa2f0",
+  "mean": 110805.25,
+  "text": 51116,
+  "total": 7091536,
+  "worst": 883999,
+  "worst_call": 8
+ },
+ "stereo_512_0s5_vector": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "61dbb1f9fcc0cdee",
+  "mean": 70921.0,
+  "text": 48996,
+  "total": 4538944,
+  "worst": 564925,
+  "worst_call": 8
+ },
+ "stereo_512_2s": {
+  "big": 4629312,
+  "calls": 64,
+  "checksum": "c287a58020ba8018",
+  "mean": 1036305.5,
+  "text": 48692,
+  "total": 66323552,
+  "worst": 8288001,
+  "worst_call": 8
+ },
+ "stereo_512_2s_spread": {
+  "big": 4629312,
+  "calls": 64,
+  "checksum": "c287a58020ba8018",
+  "mean": 1038188.625,
+  "text": 49356,
+  "total": 66444072,
+  "worst": 1158539,
+  "worst_call": 2
+ },
+ "xfade_mono_128_0s5": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "9fc93747e64142a7",
+  "mean": 527380.5,
+  "text": 48076,
+  "total": 33752352,
+  "worst": 1054589,
+  "worst_call": 2
+ },
+ "xfade_mono_512_0s5": {
+  "big": 0,
+  "calls": 64,
+  "checksum": "9aae28bcaf8a7bda",
+  "mean": 142630.125,
+  "text": 48132,
+  "total": 9128328,
+  "worst": 1139627,
+  "worst_call": 8
+ },
+ "xfade_stereo_128_0s5": {
+  "big": 1940160,
+  "calls": 64,
+  "checksum": "5210f8d7499982d6",
+  "mean": 2084517.5,
+  "text": 50380,
+  "total": 133409120,
+  "worst": 4168678,
+  "worst_call": 2
+ },
+ "xfade_stereo_512_0s5": {
+  "big": 1928880,
+  "calls": 64,
+  "checksum": "5f156fee272ca725",
+  "mean": 539531.125,
+  "text": 49404,
+  "total": 34529992,
+  "worst": 4313778,
+  "worst_call": 8
+ }
+}

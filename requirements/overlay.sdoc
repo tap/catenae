@@ -70,9 +70,12 @@ THEN: >>>
 Each finds what the overlay's own type, ``overlay<Ch, G, Chunk>``, finds: the same member, the
 same part of a state, and the same control, bit for bit. ``generator()`` reaches the ``G``. The
 published entry is still ``control_at<overlay<Ch, G, Chunk>, Port>``, so no chain's type moves.
-A named overlay answers to its name and to its own type, and not to ``G``. Where another stage
-of the chain is of type ``G`` or named ``G``, or a call's control of ``G`` reaches another
-stage, the four lookups by ``G`` are refused and none is preferred (CAT-CHAIN-016,
+A named overlay answers to its name and to its own type, and not to ``G``. Where another member of
+the chain is of type ``G`` or named ``G``, the four lookups are refused and none is preferred.
+Where none is, and a call's control or key of ``G`` reaches a stage inside another member,
+``stage``, ``stage_state`` and ``apply_design`` are refused, and ``latency_before<G>()`` is that
+stage's; where a reset's backing of ``G`` binds one inside another member, those three are refused,
+and ``latency_before<G>()`` too where no control or key of ``G`` is found (CAT-CHAIN-016,
 CAT-CHAIN-023).
 <<<
 RATIONALE: >>>

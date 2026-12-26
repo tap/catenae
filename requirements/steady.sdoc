@@ -19,7 +19,8 @@ KIND: Promise
 WHEN: ``steady<Config>`` wraps a configuration, whatever its input group, shortfall and lead.
 THEN: >>>
 It presents input group 1, no shortfall, no lead and an output quantum of 1: every call of n
-frames writes exactly n. A configuration whose ratio is not 1:1 does not compile.
+frames writes exactly n. A configuration whose ratio is not 1:1 does not compile. Its ports are
+the configuration's. It is in place where they are one type, and out of place where they differ.
 <<<
 
 [REQUIREMENT]
@@ -93,4 +94,54 @@ It publishes the configuration's entries and hands each control the frames of ea
 hands the configuration; its held form runs the configuration's. A stage with a control at or
 after the configuration's segmented stage is refused when the configuration's type is formed
 (CAT-CONTROL-005).
+<<<
+
+[REQUIREMENT]
+UID: CAT-STEADY-007
+TITLE: Found by what it holds
+KIND: Promise
+WHEN: >>>
+A chain holds a ``steady`` with no name over a configuration of type ``Config``, and ``T`` is
+``Config`` or, where the configuration has a name, that name.
+<<<
+THEN: >>>
+``stage<T>()``, ``stage_state<T>(state)``, ``apply_design<T>()`` and ``latency_before<T>()``
+find what the steady's own type finds. ``inner()`` reaches the configuration, and ``inner`` its
+part of the state. The type of a stage that has a name finds nothing. Nor do the first three find
+a stage by its type or name inside a chain or a ``steady`` that the steady holds, where
+``latency_before`` finds one that has a control or a key (CAT-CHAIN-023). A named ``steady``
+answers to its name and to its own type, and the first three do not find it by ``T``;
+``latency_before<T>()`` does where the configuration is itself the stage with a control or a key,
+whose entry the steady publishes. Where another member of the chain is of type ``T`` or named
+``T``, the four are refused and none is preferred. Where none is, and a call's control or key of
+``T`` reaches a stage inside another member, the first three are refused, and
+``latency_before<T>()`` is that stage's; where a reset's backing of ``T`` binds one inside another
+member, the first three are refused, and ``latency_before<T>()`` too where no control or key of
+``T`` is found (CAT-CHAIN-016, CAT-CHAIN-023).
+<<<
+RATIONALE: >>>
+A control, a key and a backing reach through the steady by the configuration's type or name, so
+a lookup by the same word finds the stage they reach.
+<<<
+
+[REQUIREMENT]
+UID: CAT-STEADY-008
+TITLE: Its configuration's design
+KIND: Promise
+WHEN: A ``steady`` wraps a configuration.
+THEN: >>>
+Where the configuration names a ``design_type``, is made from one, returns it from ``design()``
+and takes it in a ``set_design()`` that returns nothing, neither able to fail, the steady names
+that ``design_type``; is made from one, given as exactly that type and by no conversion, and
+then holds the configuration its own constructor makes from that design alone, what the design
+does not hold, a generator's seed among it, at its default; and has a ``design()`` and a
+``set_design()`` that are the configuration's, neither able to fail and neither askable of
+another type. Where any part is missing the steady has none of the four. A stage that its design
+alone does not make, a ``feedback_delay`` over a loop stage with no default constructor, gives
+its ``steady`` none of the four. A steady is the size of what it holds, trivially copyable, and
+of standard layout where that is.
+<<<
+RATIONALE: >>>
+So ``apply_design<Config>(chain, design)`` is the configuration's ``set_design(design)``, as an
+``emit``'s is its generator's (CAT-EMIT-006).
 <<<

@@ -1,0 +1,25 @@
+Section 1: the closed and the stepped share against min(T, ceil(T count / Spread)) in 64 bits
+PASS  every Spread from 1 to 640, 1469 values of T from 0 to 69820, count from 0 to 700: 659052160 triples, closed form wrong 0, stepped wrong 0, stepped in one jump wrong 0
+PASS  nine Spreads from 641 to 32768, 55 values of T to 2^31 - 1, count from 0 to 33000: 16335495 triples, closed form wrong 0
+PASS  Spreads 4097, 32767 and 32768, 36 values of T below 2^25: 2556108 triples, stepped wrong 0, stepped in one jump wrong 0
+PASS  Spread 32768, T 2^31 - 1, count to 40: stepped wrong 0 of 41
+  (not claimed) T of 2^31, 2^32 - 32768 and 2^32 - 1 at Spreads 4097 and 32768: closed form wrong 0 of 198006
+
+Section 2: the terms the stage sums in each call, counted by this program's kernel
+  Hop 256 in calls of 64, Spread 0, step, the old design 14 older terms and 4 of partition 0, the new 10 and 4, no design set: hop 3's calls sum 0 0 0 18; the most a call sums 18; as the formula in every call of six hops
+  Hop 256 in calls of 64, Spread 256, step, the old design 14 older terms and 4 of partition 0, the new 10 and 4, no design set: hop 3's calls sum 4 3 4 7; the most a call sums 7; as the formula in every call of six hops
+  Hop 256 in calls of 64, Spread 192, step, the old design 14 older terms and 4 of partition 0, the new 10 and 4, no design set: hop 3's calls sum 5 5 4 4; the most a call sums 5; as the formula in every call of six hops
+  Hop 256 in calls of 64, Spread 128, step, the old design 14 older terms and 4 of partition 0, the new 10 and 4, no design set: hop 3's calls sum 7 7 0 4; the most a call sums 7; as the formula in every call of six hops
+  Hop 256 in calls of 64, Spread 0, fade, the old design 14 older terms and 4 of partition 0, the new 10 and 4: hop 3's calls sum 0 0 0 32; the most a call sums 32; as the formula in every call of six hops
+  Hop 256 in calls of 64, Spread 128, fade, the old design 14 older terms and 4 of partition 0, the new 10 and 4: hop 3's calls sum 7 17 0 8; the most a call sums 17; as the formula in every call of six hops
+  Hop 256 in calls of 64, Spread 128, fade, the old design 14 older terms and 4 of partition 0, the new 10 and 4: hop 3's calls sum 7 7 0 18; the most a call sums 18; as the formula in every call of six hops
+  Hop 256 in calls of 64, Spread 192, fade, the old design 14 older terms and 4 of partition 0, the new 10 and 4: hop 3's calls sum 5 12 7 8; the most a call sums 12; as the formula in every call of six hops
+  Hop 256 in calls of 64, Spread 192, fade, the old design 14 older terms and 4 of partition 0, the new 10 and 4: hop 3's calls sum 5 5 4 18; the most a call sums 18; as the formula in every call of six hops
+  Hop 256 in calls of 64, Spread 256, fade, the old design 14 older terms and 4 of partition 0, the new 10 and 4: hop 3's calls sum 4 8 7 13; the most a call sums 13; as the formula in every call of six hops
+  Hop 256 in calls of 64, Spread 256, fade, the old design 14 older terms and 4 of partition 0, the new 10 and 4: hop 3's calls sum 4 3 4 21; the most a call sums 21; as the formula in every call of six hops
+  Hop 256 in calls of 64, Spread 128, step, the old design 14 older terms and 4 of partition 0, the new 10 and 4: hop 3's calls sum 7 7 10 4; the most a call sums 10; as the formula in every call of six hops
+PASS  the calls above sum what the formula gives, in every call of six hops
+PASS  calls of 1 to 256 frames, a design set before each call of hop 3 in turn (to the 40th): every call sums the formula's terms; in calls of 64 the worst call of a faded exchange is 18 terms at Spread 128, 18 at 192, 21 at 256 and 32 not spread
+
+0 FAIL
+exit 0

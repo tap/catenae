@@ -114,7 +114,8 @@ the values one state needs, a member of the configuration since it comes from th
 to rest, a delay's to zero, at a cost of the backing's length once, off the audio path. It has
 neither `reset(state&)` nor `rests_at_zero`, so no state of it rests without its backing.
 `stage_traits` publishes `backings`, a `backing_list` of one `backing_at<Stage, backing_value>`,
-with `has_backing` and `owns_backing`; a stage that holds stages publishes its members' entries.
+with `has_backing` and `owns_backing`; a stage that holds stages publishes its members' entries,
+under its name where it has one (@reqref{CAT-NAMED-005}).
 The state is still plain storage, all zero still "not yet reset", but a copy of it views the same
 values: a second instance is a second state reset with a backing of its own (AOU-018), and a
 backing lives and serves nothing else while its state runs (AOU-019). The generic harness fills

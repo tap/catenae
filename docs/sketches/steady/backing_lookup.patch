@@ -1,0 +1,66 @@
+diff --git a/include/catenae/chain.h b/include/catenae/chain.h
+--- a/include/catenae/chain.h
++++ b/include/catenae/chain.h
+@@ -270,8 +270,8 @@
+     /// The one of a chain's members that answers to `T`: where it is, and its type. `Carrying` is
+     /// the member whose controls or key a call's `T` reaches, `sizeof...(Ts)` where there is none:
+     /// a holder is not found by what it holds where that is another member, so `T` is one stage to
+-    /// a lookup and to a call. Each refusal prints alone.
+-    template <typename T, std::size_t Carrying, typename... Ts>
++    /// a lookup and to a call. `Backed` is the same of a reset's backing. Each refusal prints alone.
++    template <typename T, std::size_t Carrying, std::size_t Backed, typename... Ts>
+     struct answering {
+         static constexpr std::size_t k_count = count_among<T, Ts...>();
+         static_assert(!k_found_two_ways<T, Ts...>,
+@@ -291,6 +291,10 @@
+             !k_held || Carrying == sizeof...(Ts) || Carrying == k_index,
+             "catenae: stage<T>(): an emit, overlay, steady or tap without a name holds a T, and a control or a "
+             "key named T reaches another stage of this chain: give the holder a name (catenae/named.h)");
++        static_assert(!k_held || (Carrying != sizeof...(Ts) && Carrying != k_index) || Backed == sizeof...(Ts)
++                          || Backed == k_index,
++                      "catenae: stage<T>(): an emit, overlay, steady or tap without a name holds a T, and a backing "
++                      "named T is another stage's of this chain: give the holder a name (catenae/named.h)");
+     };
+ 
+     /// A chain's member, admitted with catenae's own message before its traits are read.
+@@ -956,6 +960,31 @@
+         return h;
+     }
+ 
++    /// Whether a backing named `T` is of `List`.
++    template <typename T, typename List>
++    struct backs;
++
++    template <typename T, typename... Es>
++    struct backs<T, backing_list<Es...>>
++    : std::bool_constant<(backing_meets<backing_view<T, typename Es::value_type, true>, Es>::k_stage || ...)> {};
++
++    /// The one member a backing named `T` is inside of: `sizeof...(Ts)` where there is none, or
++    /// several, which the reset refuses itself.
++    template <typename T, typename... Ts>
++    constexpr std::size_t member_backed() noexcept {
++        const bool  is_backed[] = {backs<T, typename stage_traits<Ts>::backings>::value...};
++        std::size_t found       = sizeof...(Ts);
++        for (std::size_t i = 0; i < sizeof...(Ts); ++i) {
++            if (is_backed[i]) {
++                if (found != sizeof...(Ts)) {
++                    return sizeof...(Ts);
++                }
++                found = i;
++            }
++        }
++        return found;
++    }
++
+     /// Where the first of a reset's views that names entry E is: `sizeof...(Views)` where none does.
+     template <typename E, typename... Views>
+     constexpr std::size_t backing_position() noexcept {
+@@ -1265,7 +1294,7 @@
+ 
+     /// The one member that answers to `T`, or the refusal that says why none does.
+     template <typename T>
+-    using found = detail::answering<T, k_carrying<T>, Stages...>;
++    using found = detail::answering<T, k_carrying<T>, detail::member_backed<T, Stages...>(), Stages...>;
+ 
+   public:
+     /// L/M: the product of the stages' ratios.

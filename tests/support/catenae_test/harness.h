@@ -137,6 +137,23 @@ namespace catenae_test {
             {std::is_same<typename P::unit_type, catenae::key_kind>::value..., false}};
     };
 
+    /// Whether `Name` finds one entry of a list alone, as a caller's `backing<Name>` has to.
+    template <typename Name, typename List>
+    inline constexpr bool finds_one = catenae::detail::entries_named<Name, List>::k_count == 1;
+
+    /// What a caller names an entry by: its stage's type or name where that finds it alone, and the
+    /// name of the innermost holder that does otherwise.
+    template <typename Entry, typename List, bool = finds_one<typename Entry::stage_type, List>>
+    struct one_name {
+        using type = typename Entry::stage_type;
+    };
+
+    template <typename Name, typename Entry, typename List>
+    struct one_name<catenae::detail::backing_under<Name, Entry>, List, false> {
+        using inner = typename one_name<Entry, List>::type;
+        using type  = std::conditional_t<finds_one<inner, List>, inner, Name>;
+    };
+
     /// A stage's backings, in its list's order: one vector of each entry's values, filled with the
     /// test's byte and sized by the stage's `backing_sizes()` (a holder) or `backing_size()` (its
     /// own), and the reset that gives each to the stage that names it.
@@ -175,7 +192,9 @@ namespace catenae_test {
                 configuration.reset(st, catenae::span<typename Es::value_type...>(std::get<I>(values)...));
             }
             else {
-                configuration.reset_backings(st, catenae::backing<typename Es::stage_type>(std::get<I>(values))...);
+                configuration.reset_backings(
+                    st, catenae::backing<typename one_name<Es, catenae::backing_list<Es...>>::type>(
+                            std::get<I>(values))...);
             }
         }
     };

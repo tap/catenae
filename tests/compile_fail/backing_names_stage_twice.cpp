@@ -2,7 +2,7 @@
 //
 // A backing that names a stage the chain has two of: each takes a name.
 // @relation(CAT-CHAIN-026, scope=line)
-// Expect: catenae: a backing names a stage this chain has two of: give each stage a name of its own
+// Expect: catenae: a backing's type or name finds more than one stage of this chain that takes one: name each
 
 #include <vector>
 

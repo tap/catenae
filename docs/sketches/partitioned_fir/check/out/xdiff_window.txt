@@ -1,0 +1,7 @@
+  2147483648 designs that view no slot posted, none taken: posted() 2147483648, released() 0
+  acquire() gives slot 1
+  a design that views slot 1 posted as generation 2147483649; it is not taken
+  acquire() again gives slot 1 (none is 2); retired(2147483649) is 1
+  the audio side now takes generation 2147483649, whose design views slot 1
+FINDING  3: after 2^31 posts recorded nowhere the helper hands out the slot of a design posted and not yet taken
+exit 0

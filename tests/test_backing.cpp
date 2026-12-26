@@ -12,12 +12,16 @@
 #include <cstring>
 #include <memory>
 #include <type_traits>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
 
 #include "catenae/chain.h"
+#include "catenae/delay_line.h"
+#include "catenae/feedback_delay.h"
 #include "catenae/gain.h"
+#include "catenae/multitap.h"
 #include "catenae/named.h"
 #include "catenae/parallel.h"
 #include "catenae/steady.h"
@@ -25,8 +29,264 @@
 #include "catenae_test/check_trap.h"
 #include "catenae_test/harness.h"
 
+namespace backing_test {
+
+    /// A holder of an author's own over `steady`, which publishes the member `backings` of what it
+    /// holds and not the traits' list.
+    template <typename Held>
+    struct republished : catenae::steady<Held> {
+        using catenae::steady<Held>::steady;
+        using backings = typename Held::backings;
+    };
+
+
+    /// A holder that says it is a chain, to be free of a configuration's limit of 512 bytes, and has
+    /// a reset of its own over a span.
+    struct own_reset : catenae::steady<catenae_fixtures::lagged<float, 2>> {
+        using base = catenae::steady<catenae_fixtures::lagged<float, 2>>;
+        using base::base;
+        using base::reset;
+
+        void reset(state& st, catenae::span<float> line) const noexcept {
+            base::reset_backings(st, catenae::backing<catenae_fixtures::lagged<float, 2>>(line));
+        }
+    };
+
+
+    using strip_base = catenae::chain<catenae::gain<float, 2>, catenae_fixtures::lagged<float, 2>>;
+
+
+    /// An author's chain, with a reset over a span beside the chain's own.
+    struct strip_beside : strip_base {
+        using strip_base::reset;
+
+        explicit constexpr strip_beside(const strip_base& c) noexcept
+        : strip_base(c) {}
+
+        void reset(state& st, catenae::span<float> line) const noexcept {
+            strip_base::reset(st, catenae::backing<catenae_fixtures::lagged<float, 2>>(line));
+        }
+    };
+
+
+    /// The same with the chain's reset hidden: a container converts to the span. And one that is not
+    /// const.
+    struct strip_instead : strip_base {
+        explicit constexpr strip_instead(const strip_base& c) noexcept
+        : strip_base(c) {}
+
+        void reset(state&) const noexcept {}
+
+        void reset(state& st, catenae::span<float> line) const noexcept {
+            strip_base::reset(st, catenae::backing<catenae_fixtures::lagged<float, 2>>(line));
+        }
+
+        void reset(state& st, std::uint32_t flushed) noexcept {
+            st.flushed = flushed;
+        }
+    };
+
+
+    /// The chain's reset beside a helper of the author's own, private and of the same name.
+    struct strip_helped : strip_base {
+        using strip_base::reset;
+
+        explicit constexpr strip_helped(const strip_base& c) noexcept
+        : strip_base(c) {}
+
+      private:
+        void reset(state& st, int flushed) const noexcept {
+            st.flushed = static_cast<std::uint32_t>(flushed);
+        }
+    };
+
+
+    /// A reset of the author's own that takes any backings, by value.
+    struct strip_by_value : strip_base {
+        explicit constexpr strip_by_value(const strip_base& c) noexcept
+        : strip_base(c) {}
+
+        template <typename... Bs>
+        void reset(state& st, Bs... bs) const noexcept {
+            strip_base::reset(st, bs...);
+        }
+    };
+
+
+    /// The same, each as it is given.
+    struct strip_forwarding : strip_base {
+        explicit constexpr strip_forwarding(const strip_base& c) noexcept
+        : strip_base(c) {}
+
+        template <typename... Bs>
+        void reset(state& st, Bs&&... bs) const noexcept {
+            strip_base::reset(st, std::forward<Bs>(bs)...);
+        }
+    };
+
+
+    /// A reset of the chain's own form that answers.
+    struct strip_answering : strip_base {
+        explicit constexpr strip_answering(const strip_base& c) noexcept
+        : strip_base(c) {}
+
+        void reset(state&) const noexcept {}
+
+        template <typename... Bs>
+        bool reset(state& st, const Bs&... bs) const noexcept {
+            strip_base::reset(st, bs...);
+            return true;
+        }
+    };
+
+
+    /// A reset of one backing, whose form is a closer match than a chain's.
+    struct strip_of_one : strip_base {
+        explicit constexpr strip_of_one(const strip_base& c) noexcept
+        : strip_base(c) {}
+
+        void reset(state&) const noexcept {}
+
+        template <typename B>
+        void reset(state& st, const B& b) const noexcept {
+            strip_base::reset(st, b);
+        }
+    };
+
+
+    /// An author's stage that is a chain in private, and publishes the contract by its names.
+    class strip_within : strip_base {
+      public:
+        using strip_base::backing_sizes;
+        using strip_base::backings;
+        using strip_base::exact_latency;
+        using strip_base::flush_residue;
+        using strip_base::frames_needed;
+        using strip_base::has_exact_latency;
+        using strip_base::input_group;
+        using strip_base::input_port;
+        using strip_base::is_in_place;
+        using strip_base::latency;
+        using strip_base::max_lead;
+        using strip_base::max_outputs_for;
+        using strip_base::max_shortfall;
+        using strip_base::output_port;
+        using strip_base::output_quantum;
+        using strip_base::outputs_for;
+        using strip_base::practical_tail_frames;
+        using strip_base::rate_ratio;
+        using strip_base::reset;
+        using strip_base::reset_backings;
+        using strip_base::run;
+        using strip_base::state;
+        using strip_base::tail_frames;
+        using strip_base::workspace;
+
+        explicit constexpr strip_within(const strip_base& c) noexcept
+        : strip_base(c) {}
+    };
+
+
+    /// Two resets by a backing, the one that is not const marking what it reset; one whose answer is
+    /// constant; and a trusted reset that takes each view as the chain hands it on.
+    struct strip_marking : strip_base {
+        explicit constexpr strip_marking(const strip_base& c) noexcept
+        : strip_base(c) {}
+
+        void reset(state&) const noexcept {}
+
+        template <typename B>
+        void reset(state& st, const B& b) const noexcept {
+            strip_base::reset(st, b);
+        }
+
+        template <typename B>
+        void reset(state& st, const B& b) noexcept {
+            strip_base::reset(st, b);
+            st.flushed = 7;
+        }
+
+        constexpr int reset(int frames) const noexcept {
+            return frames + 1;
+        }
+
+        template <typename... Bs>
+        void reset_backings(state& st, Bs&... bs) const noexcept {
+            strip_base::reset_backings(st, bs...);
+        }
+    };
+
+} // namespace backing_test
+
+
+namespace catenae {
+
+    template <typename Held>
+    struct is_stage<backing_test::republished<Held>> : std::true_type {};
+
+    template <>
+    struct is_stage<backing_test::own_reset> : std::true_type {};
+
+    template <>
+    struct is_chain<backing_test::own_reset> : std::true_type {};
+
+    template <>
+    struct is_stage<backing_test::strip_beside> : std::true_type {};
+
+    template <>
+    struct is_chain<backing_test::strip_beside> : std::true_type {};
+
+    template <>
+    struct is_stage<backing_test::strip_instead> : std::true_type {};
+
+    template <>
+    struct is_chain<backing_test::strip_instead> : std::true_type {};
+
+    template <>
+    struct is_stage<backing_test::strip_within> : std::true_type {};
+
+    template <>
+    struct is_stage<backing_test::strip_helped> : std::true_type {};
+
+    template <>
+    struct is_chain<backing_test::strip_helped> : std::true_type {};
+
+    template <>
+    struct is_stage<backing_test::strip_by_value> : std::true_type {};
+
+    template <>
+    struct is_chain<backing_test::strip_by_value> : std::true_type {};
+
+    template <>
+    struct is_stage<backing_test::strip_forwarding> : std::true_type {};
+
+    template <>
+    struct is_chain<backing_test::strip_forwarding> : std::true_type {};
+
+    template <>
+    struct is_stage<backing_test::strip_answering> : std::true_type {};
+
+    template <>
+    struct is_chain<backing_test::strip_answering> : std::true_type {};
+
+    template <>
+    struct is_stage<backing_test::strip_of_one> : std::true_type {};
+
+    template <>
+    struct is_chain<backing_test::strip_of_one> : std::true_type {};
+
+    template <>
+    struct is_stage<backing_test::strip_marking> : std::true_type {};
+
+    template <>
+    struct is_chain<backing_test::strip_marking> : std::true_type {};
+
+} // namespace catenae
+
+
 namespace {
 
+    using catenae::steady;
     using catenae_fixtures::lagged;
     using catenae_fixtures::lagged_design;
 
@@ -36,6 +296,7 @@ namespace {
     struct slap {};
     struct echo {};
     struct group {};
+    struct outer {};
 
     /// Frames of `ch` channels, each value distinct and none zero.
     std::vector<float> input(std::size_t frames, std::size_t ch) {
@@ -369,6 +630,339 @@ namespace {
     }
 
 
+    // Fails if the name binds nothing, or hides the type of the stage inside.
+    //
+    // @relation(CAT-NAMED-005, CAT-CHAIN-025, CAT-CHAIN-031, scope=function)
+    TEST(backing, AHoldersNameBindsTheBackingInside) {
+        const auto         x    = input(2048, 2);
+        const auto         c    = catenae::gain<float, 2>(0.5f, 0) | catenae::name<slap>(steady(lag2({480, 1000})));
+        const auto         want = delayed(x, 2, 480, 0.5f);
+        std::vector<float> line(c.backing_sizes()[0]);
+        EXPECT_TRUE(same_bits(through(c, no_change, 0, x, 2, 64, catenae::backing<slap>(line)), want));
+        EXPECT_TRUE(same_bits(through(c, no_change, 0, x, 2, 64, catenae::backing<lag2>(line)), want));
+
+        // One entry, a holder's still, of the stage inside; the holder's member lists it too.
+        using holder = std::remove_const_t<std::remove_reference_t<decltype(c.stage<1>())>>;
+        using traits = catenae::stage_traits<holder>;
+        static_assert(traits::has_backing && !traits::owns_backing && traits::backings::size == 1, "a holder's one");
+        static_assert(std::is_same<traits::backings, holder::backings>::value, "its member");
+        static_assert(sizeof(holder) == sizeof(lag2) && std::is_standard_layout<holder>::value
+                          && std::is_trivially_copyable<holder>::value,
+                      "the name adds no byte");
+        // A holder with no backing is named as it was: its base is the holder itself.
+        static_assert(std::is_base_of<steady<catenae::gain<float, 2>>,
+                                      catenae::named<slap, steady<catenae::gain<float, 2>>>>::value,
+                      "a steady");
+    }
+
+
+    // Two of one stage type, which neither the type nor, before the holders' names bound, a name
+    // could tell apart. Fails if both names bind one storage.
+    //
+    // @relation(CAT-NAMED-005, CAT-CHAIN-025, scope=function)
+    TEST(backing, TwoNamedSteadysOfOneTypeAreEachGivenTheirs) {
+        const auto x = input(2048, 2);
+        const auto c = catenae::name<slap>(steady(lag2({300, 400}))) | catenae::name<echo>(steady(lag2({70, 90})));
+        std::vector<float> s0(c.backing_sizes()[0], 9.0f);
+        std::vector<float> s1(c.backing_sizes()[1], 9.0f);
+        const auto         want = delayed(x, 2, 370);
+        EXPECT_TRUE(same_bits(
+            through(c, no_change, 0, x, 2, 64, catenae::backing<slap>(s0), catenae::backing<echo>(s1)), want));
+        EXPECT_TRUE(same_bits(
+            through(c, no_change, 0, x, 2, 64, catenae::backing<echo>(s1), catenae::backing<slap>(s0)), want));
+        // Each line has the last frames of what reached it, so neither was the other's.
+        EXPECT_TRUE(std::none_of(s0.begin(), s0.end(), [](float v) { return same(v, 9.0f); }));
+        EXPECT_TRUE(std::none_of(s1.begin(), s1.end(), [](float v) { return same(v, 9.0f); }));
+    }
+
+
+    // Every holder that carries a backing, by each name on the way to it.
+    //
+    // @relation(CAT-NAMED-005, CAT-CHAIN-031, scope=function)
+    TEST(backing, EachNameOnTheWayToABackingBindsIt) {
+        const lagged_design a{480, 1000};
+        const auto          x    = input(2048, 2);
+        const auto          want = delayed(x, 2, 480);
+        std::vector<float>  line(lag2(a).backing_size());
+        const auto          binds = [&](const auto& c, const auto& given) {
+            return same_bits(through(c, no_change, 0, x, 2, 64, given), want);
+        };
+        // A name on a name, over a steady in a steady.
+        const auto deep =
+            catenae::chain(catenae::name<slap>(catenae::name<echo>(steady<steady<lag2>>(steady(lag2(a))))));
+        EXPECT_TRUE(binds(deep, catenae::backing<slap>(line)));
+        EXPECT_TRUE(binds(deep, catenae::backing<echo>(line)));
+        // A chain's name, and the name of a steady and of the stage inside it.
+        const auto in_a_chain =
+            catenae::name<group>(catenae::gain<float, 2>(1.0f, 0) | steady(lag2(a))) | catenae::gain<float, 2>(1.0f, 0);
+        EXPECT_TRUE(binds(in_a_chain, catenae::backing<group>(line)));
+        const auto both = catenae::chain(catenae::name<slap>(steady(catenae::name<echo>(lag2(a)))));
+        EXPECT_TRUE(binds(both, catenae::backing<slap>(line)));
+        EXPECT_TRUE(binds(both, catenae::backing<echo>(line)));
+        // Through chains of their own chunk.
+        const auto chunked = catenae::with_chunk<16>(catenae::name<group>(catenae::with_chunk<48>(both)));
+        EXPECT_TRUE(binds(chunked, catenae::backing<group>(line)));
+        EXPECT_TRUE(binds(chunked, catenae::backing<slap>(line)));
+        // One name on the holder and on the stage inside it is one backing.
+        const auto twice = catenae::chain(catenae::name<slap>(steady(catenae::name<slap>(lag2(a)))));
+        EXPECT_TRUE(binds(twice, catenae::backing<slap>(line)));
+        // An author's own holder that publishes the member of what it holds keeps the name.
+        const auto held   = catenae::name<slap>(steady(lag2(a)));
+        using republishes = backing_test::republished<std::remove_const_t<decltype(held)>>;
+        EXPECT_TRUE(binds(catenae::chain(republishes(held)), catenae::backing<slap>(line)));
+        EXPECT_TRUE(binds(catenae::chain(republishes(held)), catenae::backing<lag2>(line)));
+    }
+
+
+    // @relation(CAT-NAMED-005, CAT-CHAIN-031, scope=function)
+    TEST(backing, ANamedParallelBindsItsArms) {
+        const auto x2  = input(2048, 2);
+        const auto one = catenae::parallel<lag1, catenae::gain<float, 1>, catenae::align::by_caller>(
+            lag1({480, 1000}), catenae::gain<float, 1>(1.0f, 0));
+        const auto         c = catenae::chain(catenae::name<group>(one));
+        std::vector<float> line(c.backing_sizes()[0]);
+        EXPECT_TRUE(same_bits(through(c, no_change, 0, x2, 2, 64, catenae::backing<group>(line)),
+                              through(catenae::chain(one), no_change, 0, x2, 2, 64, catenae::backing<lag1>(line))));
+        // Two arms, each a named steady of one type; the parallel's name would find both, so it
+        // binds neither (the compile-fail battery), and each arm's binds its own.
+        using slap_arm = catenae::named<slap, steady<lag1>>;
+        using echo_arm = catenae::named<echo, steady<lag1>>;
+        const auto two =
+            catenae::chain(catenae::name<group>(catenae::parallel<slap_arm, echo_arm, catenae::align::by_caller>(
+                slap_arm(steady(lag1({5, 9}))), echo_arm(steady(lag1({7, 9}))))));
+        std::vector<float> s0(two.backing_sizes()[0]);
+        std::vector<float> s1(two.backing_sizes()[1]);
+        const auto got = through(two, no_change, 0, x2, 2, 64, catenae::backing<echo>(s1), catenae::backing<slap>(s0));
+        bool       ok  = true;
+        for (std::size_t f = 7; f < 2048; ++f) {
+            ok = ok && same(got[f * 2], x2[(f - 5) * 2]) && same(got[(f * 2) + 1], x2[((f - 7) * 2) + 1]);
+        }
+        EXPECT_TRUE(ok);
+    }
+
+
+    // The name is on the chain that is reset itself. Fails if its reset is the chain's, which the
+    // name does not reach.
+    //
+    // @relation(CAT-NAMED-005, scope=function)
+    TEST(backing, ANamedChainIsResetByItsOwnName) {
+        const auto x    = input(2048, 2);
+        const auto want = delayed(x, 2, 480);
+        const auto c    = catenae::name<slap>(catenae::gain<float, 2>(1.0f, 0) | lag2({480, 1000}));
+        using named_t   = std::remove_const_t<decltype(c)>;
+        static_assert(sizeof(named_t) == sizeof(named_t::stage_type) && std::is_standard_layout<named_t>::value
+                          && std::is_trivially_copyable<named_t>::value,
+                      "the size and the layout of the chain");
+        std::vector<float> line(c.backing_sizes()[0]);
+        EXPECT_TRUE(same_bits(through(c, no_change, 0, x, 2, 64, catenae::backing<slap>(line)), want));
+        EXPECT_TRUE(same_bits(through(c, no_change, 0, x, 2, 64, catenae::backing<lag2>(line)), want));
+        // Over one instance's memory; and with two more names over chains, by the outermost and by the
+        // innermost.
+        auto m = std::make_unique<catenae::memory_of<named_t>>();
+        c.reset(*m, catenae::backing<slap>(line));
+        std::vector<float> out(x.size());
+        static_cast<void>(c.process(*m, catenae::span<const float>(x), catenae::span<float>(out)));
+        EXPECT_TRUE(same_bits(out, want));
+        const auto more = catenae::name<outer>(catenae::with_chunk<16>(catenae::name<echo>(c)));
+        EXPECT_TRUE(same_bits(through(more, no_change, 0, x, 2, 64, catenae::backing<outer>(line)), want));
+        EXPECT_TRUE(same_bits(through(more, no_change, 0, x, 2, 64, catenae::backing<slap>(line)), want));
+
+        // A holder that says it is a chain and is none keeps the reset it has, under a name too.
+        const auto own = catenae::name<slap>(backing_test::own_reset(lag2({480, 1000})));
+        auto       st  = std::make_unique<catenae::state_of<decltype(own)>>();
+        own.reset(*st, catenae::span<float>(line));
+        EXPECT_EQ(st->inner.line, line.data());
+    }
+
+
+    // Fails to compile if a name hides a reset an author's type has, or asks it for a base it keeps
+    // private.
+    //
+    // @relation(CAT-NAMED-001, CAT-NAMED-005, scope=function)
+    TEST(backing, ANameLeavesAnAuthorsOwnResets) {
+        const backing_test::strip_base c(catenae::gain<float, 2>(1.0f, 0), lag2({480, 1000}));
+        const auto                     beside  = catenae::name<slap>(backing_test::strip_beside(c));
+        const auto                     instead = catenae::name<slap>(backing_test::strip_instead(c));
+        const auto                     within  = catenae::name<slap>(backing_test::strip_within(c));
+        std::vector<float>             line(c.backing_sizes()[0]);
+        const auto                     bound = [&line](const auto& strip, const auto& reset) {
+            auto st = std::make_unique<catenae::state_of<std::decay_t<decltype(strip)>>>();
+            reset(strip, *st);
+            return backing_test::strip_base::stage_state<1>(*st).line == line.data();
+        };
+        // By the author's own form, and, where the chain's is there beside it, by the name and the type.
+        const auto by_span = [&line](const auto& strip, auto& st) { strip.reset(st, catenae::span<float>(line)); };
+        const auto by_name = [&line](const auto& strip, auto& st) { strip.reset(st, catenae::backing<slap>(line)); };
+        const auto by_type = [&line](const auto& strip, auto& st) { strip.reset(st, catenae::backing<lag2>(line)); };
+        EXPECT_TRUE(bound(beside, by_span) && bound(beside, by_name) && bound(beside, by_type));
+        EXPECT_TRUE(bound(instead, by_span));
+        EXPECT_TRUE(bound(instead, [&line](const auto& strip, auto& st) { strip.reset(st, line); }));
+        EXPECT_TRUE(bound(within, by_name) && bound(within, by_type));
+
+        auto changed = instead;
+        auto st      = std::make_unique<catenae::state_of<decltype(changed)>>();
+        changed.reset(*st, 3u);
+        EXPECT_EQ(st->flushed, 3u);
+
+        // Each in a chain, by the name.
+        const auto x    = input(2048, 2);
+        const auto want = delayed(x, 2, 480);
+        EXPECT_TRUE(
+            same_bits(through(catenae::chain(beside), no_change, 0, x, 2, 64, catenae::backing<slap>(line)), want));
+        EXPECT_TRUE(
+            same_bits(through(catenae::chain(instead), no_change, 0, x, 2, 64, catenae::backing<slap>(line)), want));
+        EXPECT_TRUE(
+            same_bits(through(catenae::chain(within), no_change, 0, x, 2, 64, catenae::backing<slap>(line)), want));
+    }
+
+
+    // The same of a reset that takes a backing as a chain's does and is not of a chain's form exactly:
+    // with a private one beside it, by value, as given, with an answer, and of one backing alone.
+    // Fails to compile if the name's own reset is an overload beside any of the five.
+    //
+    // @relation(CAT-NAMED-001, CAT-NAMED-005, scope=function)
+    TEST(backing, ANameLeavesAnAuthorsOwnResetOfBackings) {
+        const backing_test::strip_base c(catenae::gain<float, 2>(1.0f, 0), lag2({480, 1000}));
+        std::vector<float>             line(c.backing_sizes()[0]);
+        const auto                     x     = input(2048, 2);
+        const auto                     want  = delayed(x, 2, 480);
+        const auto                     holds = [&](const auto& strip) {
+            auto       st    = std::make_unique<catenae::state_of<std::decay_t<decltype(strip)>>>();
+            const auto bound = [&](const auto& view) {
+                st->ready = 0;
+                strip.reset(*st, view);
+                return st->ready != 0 && backing_test::strip_base::stage_state<1>(*st).line == line.data();
+            };
+            return bound(catenae::backing<slap>(line)) && bound(catenae::backing<lag2>(line))
+                   && same_bits(through(catenae::chain(strip), no_change, 0, x, 2, 64, catenae::backing<slap>(line)),
+                                                    want)
+                   && same_bits(through(catenae::chain(strip), no_change, 0, x, 2, 64, catenae::backing<lag2>(line)),
+                                                    want);
+        };
+        EXPECT_TRUE(holds(catenae::name<slap>(backing_test::strip_helped(c))));
+        EXPECT_TRUE(holds(catenae::name<slap>(backing_test::strip_by_value(c))));
+        EXPECT_TRUE(holds(catenae::name<slap>(backing_test::strip_forwarding(c))));
+        EXPECT_TRUE(holds(catenae::name<slap>(backing_test::strip_of_one(c))));
+
+        const auto answering = catenae::name<slap>(backing_test::strip_answering(c));
+        EXPECT_TRUE(holds(answering));
+        auto st = std::make_unique<catenae::state_of<std::decay_t<decltype(answering)>>>();
+        EXPECT_TRUE(answering.reset(*st, catenae::backing<slap>(line)));
+        EXPECT_TRUE(answering.reset(*st, catenae::backing<lag2>(line)));
+    }
+
+
+    // A configuration that is not const reaches the author's reset that is not, by the name as by the
+    // type; an answer known when the program is compiled still is; and a chain hands a trusted
+    // reset the views that do not name the holder as it was given them.
+    //
+    // @relation(CAT-NAMED-001, CAT-NAMED-005, scope=function)
+    TEST(backing, ANamedHolderThatIsNotConstReachesItsOwnReset) {
+        const backing_test::strip_base c(catenae::gain<float, 2>(1.0f, 0), lag2({480, 1000}));
+        std::vector<float>             line(c.backing_sizes()[0]);
+        const auto                     steadfast = catenae::name<slap>(backing_test::strip_marking(c));
+        auto                           moving    = steadfast;
+        const auto                     flushed   = [](auto& strip, const auto& view) {
+            auto st = std::make_unique<catenae::state_of<std::decay_t<decltype(strip)>>>();
+            strip.reset(*st, view);
+            return st->flushed;
+        };
+        EXPECT_EQ(flushed(steadfast, catenae::backing<slap>(line)), 0u);
+        EXPECT_EQ(flushed(moving, catenae::backing<slap>(line)), 7u);
+        EXPECT_EQ(flushed(moving, catenae::backing<lag2>(line)), 7u);
+
+        constexpr auto fixed = catenae::name<slap>(
+            backing_test::strip_marking(backing_test::strip_base(catenae::gain<float, 2>(1.0f, 0), lag2({4, 8}))));
+        static_assert(fixed.reset(4) == 5, "a constant answer through the name");
+
+        const auto x = input(2048, 2);
+        EXPECT_TRUE(same_bits(through(catenae::chain(steadfast), no_change, 0, x, 2, 64, catenae::backing<lag2>(line)),
+                              delayed(x, 2, 480)));
+    }
+
+
+    // Made as its holder is: by the holder's own constructors, from a holder, and by default where
+    // the holder is.
+    //
+    // @relation(CAT-NAMED-001, CAT-NAMED-005, scope=function)
+    TEST(backing, ANamedHolderIsMadeAsItsHolderIs) {
+        using unity      = catenae::gain<float, 2>;
+        using held       = steady<lag2>;
+        using strip      = catenae::chain<unity, lag2>;
+        using arms       = catenae::parallel<lag1, catenae::gain<float, 1>, catenae::align::by_caller>;
+        using held_n     = catenae::named<slap, held>;
+        using strip_n    = catenae::named<slap, strip>;
+        const auto sizes = [](const auto& c) { return c.backing_sizes()[0]; };
+
+        constexpr held_n                       in_a_steady{lag2({4, 8})};
+        constexpr catenae::named<echo, held_n> twice{lag2({4, 8})};
+        constexpr strip_n                      in_a_chain{unity{0.5f, 0}, lag2({4, 8})};
+        constexpr catenae::named<slap, arms>   in_a_parallel{lag1({4, 8}), catenae::gain<float, 1>{1.0f, 0}};
+        const auto                             asked = lag2({4, 8}).backing_size();
+        EXPECT_EQ(sizes(in_a_steady), asked);
+        EXPECT_EQ(sizes(twice), asked);
+        EXPECT_EQ(sizes(in_a_chain), asked);
+        EXPECT_EQ(sizes(in_a_parallel), lag1({4, 8}).backing_size());
+        EXPECT_EQ(in_a_chain.stage<unity>().design().level, 0.5f);
+
+        static_assert(std::is_constructible<held_n, const held&>::value
+                          && !std::is_convertible<const held&, held_n>::value,
+                      "from a holder, explicitly");
+        static_assert(std::is_default_constructible<catenae::chain<lag2>>::value
+                          && std::is_default_constructible<catenae::named<slap, catenae::chain<lag2>>>::value,
+                      "by default, as the chain is");
+        static_assert(!std::is_default_constructible<held>::value && !std::is_default_constructible<held_n>::value
+                          && !std::is_default_constructible<strip>::value
+                          && !std::is_default_constructible<strip_n>::value,
+                      "and not where the holder is not");
+    }
+
+
+    // The library's own stages with a line, each in a steady with a name.
+    //
+    // @relation(CAT-NAMED-005, CAT-CHAIN-020, scope=function)
+    TEST(backing, TheLibrarysLinesAreBoundByTheirHoldersNames) {
+        using taps_t = catenae::multitap<float, 2, 2>;
+        using line_t = catenae::delay_line<float, 2>;
+        using echo_t = catenae::feedback_delay<float, 2>;
+        catenae::delay_line_spec<float> fixed;
+        fixed.frames         = 20;
+        fixed.longest_frames = 64;
+        catenae::feedback_delay_spec<float> echoing;
+        echoing.frames         = 100;
+        echoing.longest_frames = 200;
+        const auto line        = *line_t::from_spec(fixed);
+        const auto repeats     = *echo_t::from_spec(echoing);
+        const auto taps        = *taps_t::from_spec({{{{7, 0.0f}, {20, 0.0f}}}, 40, 0});
+        const auto bare        = line | repeats | taps;
+        const auto c           = catenae::name<slap>(steady(line)) | catenae::name<echo>(steady(repeats))
+                       | catenae::name<group>(steady(taps));
+        EXPECT_EQ(c.backing_sizes(), bare.backing_sizes());
+        const auto run = [](const auto& chain, const std::vector<float>& in,
+                            const auto&... given) -> std::vector<float> {
+            auto m = std::make_unique<catenae::memory_of<std::decay_t<decltype(chain)>>>();
+            chain.reset(*m, given...);
+            std::vector<float> out(in.size() * 2);
+            static_cast<void>(chain.process(*m, catenae::span<const float>(in), catenae::span<float>(out)));
+            return out;
+        };
+        const auto         sizes = c.backing_sizes();
+        const auto         x     = input(1024, 2);
+        std::vector<float> s0(sizes[0]);
+        std::vector<float> s1(sizes[1]);
+        std::vector<float> s2(sizes[2]);
+        const auto         want =
+            run(bare, x, catenae::backing<line_t>(s0), catenae::backing<echo_t>(s1), catenae::backing<taps_t>(s2));
+        EXPECT_TRUE(same_bits(
+            run(c, x, catenae::backing<group>(s2), catenae::backing<slap>(s0), catenae::backing<echo>(s1)), want));
+        // And the name that binds the line takes the stage's design.
+        auto later = c;
+        catenae::apply_design<slap>(later, line_t::from_spec(fixed.with_frames(40))->design());
+        EXPECT_FALSE(same_bits(
+            run(later, x, catenae::backing<group>(s2), catenae::backing<slap>(s0), catenae::backing<echo>(s1)), want));
+    }
+
+
     template <typename Stage>
     void every_check_passes(const Stage& stage) {
         EXPECT_TRUE(catenae_test::reset_ignores_storage(stage, 1000));
@@ -389,6 +983,21 @@ namespace {
         every_check_passes(catenae::gain<float, 2>(0.5f, 0) | lag2({7, 40}));
         every_check_passes(catenae::steady<lag2>(lag2({7, 40})));
         every_check_passes(catenae::name<slap>(lag2({7, 40})) | catenae::name<echo>(lag2({3, 9})));
+    }
+
+
+    // Two named holders of one stage type: the driver gives each backing by a name that finds it
+    // alone, as a caller does. Fails where it names each by its stage's type, which finds both, so
+    // that the two stages share one storage and the output is wrong.
+    //
+    // @relation(CAT-STAGE-026, CAT-NAMED-005, scope=function)
+    TEST(backing_harness, EachBackingIsGivenByANameThatFindsItAlone) {
+        const auto two = catenae::name<slap>(steady(lag2({48, 100}))) | catenae::name<echo>(steady(lag2({5, 9})));
+        every_check_passes(two);
+        // Inside a third name, which finds both; beside another; and a name on a name.
+        every_check_passes(catenae::chain(catenae::name<group>(two)));
+        every_check_passes(catenae::name<group>(two) | catenae::name<outer>(steady(lag2({3, 4}))));
+        every_check_passes(catenae::name<group>(catenae::name<slap>(steady(lag2({48, 100})))) | lag2({5, 9}));
     }
 
 

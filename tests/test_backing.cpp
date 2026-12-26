@@ -938,7 +938,8 @@ namespace {
         const auto c           = catenae::name<slap>(steady(line)) | catenae::name<echo>(steady(repeats))
                        | catenae::name<group>(steady(taps));
         EXPECT_EQ(c.backing_sizes(), bare.backing_sizes());
-        const auto run = [](const auto& chain, const std::vector<float>& in, const auto&... given) {
+        const auto run = [](const auto& chain, const std::vector<float>& in,
+                            const auto&... given) -> std::vector<float> {
             auto m = std::make_unique<catenae::memory_of<std::decay_t<decltype(chain)>>>();
             chain.reset(*m, given...);
             std::vector<float> out(in.size() * 2);

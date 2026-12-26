@@ -6,7 +6,7 @@
 # (tests/consumer). It is here where CATENAE_TEST_SUPPORT is on: catenae's battery turns it on,
 # and a project that adds catenae as a subdirectory sets it before doing so.
 #
-#   catenae::test_support         the generic harness and the instruments
+#   catenae::test_support         the generic harness, a stage's and an analyzer's, and the instruments
 #                                 (tests/support/catenae_test/, included as "catenae_test/...")
 #   catenae::check_trap           the battery's check_failed, which returns to a test that
 #                                 expected the check (catenae_test/check_trap.h)

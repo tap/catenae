@@ -10,8 +10,9 @@ IMPORT_FROM_FILE: catenae.sgra
 STATEMENT: >>>
 What the analyzer contract (``docs/contracts/analyzer.md``, read by ``analyzer_traits`` in
 ``include/catenae/analyzer_traits.h``) promises: the members an analyzer declares, which reads a
-signal and writes none, are read and checked when its type is, and its results are read without
-changing it.
+signal and writes none, are read and checked when its type is; what a stage may take and an
+analyzer may not is refused; and its results are the same however its input is split, and are read
+without changing it.
 <<<
 
 [REQUIREMENT]
@@ -21,8 +22,9 @@ KIND: Promise
 WHEN: ``analyzer_traits<T>`` is instantiated for an analyzer ``T``.
 THEN: >>>
 It reads each member of the analyzer contract's table, and a member that is missing or of the
-wrong type fails to compile with one ``static_assert`` whose message names it; an analyzer that
-declares an output port fails too.
+wrong type, or a ``hop_frames`` or ``window_frames`` that is no constant expression, fails to
+compile with one ``static_assert`` whose message names it; an analyzer that declares an output
+port fails too.
 <<<
 
 [REQUIREMENT]
@@ -44,4 +46,64 @@ as its ``result_type``; neither changes the state.
 RATIONALE: >>>
 The count runs from reset and wraps: the reader keeps the last count it saw and takes the
 difference, so reading changes nothing.
+<<<
+
+[REQUIREMENT]
+UID: CAT-ANALYZER-004
+TITLE: What an analyzer does not take
+KIND: Promise
+WHEN: >>>
+An analyzer declares a public type named as a stage's backing (``backing_value``, or a holder's
+``backings``), ``controls`` or ``key_port`` is, whatever type it is, an empty list among them.
+<<<
+THEN: >>>
+It does not compile, each with a message of its own: "catenae: an analyzer takes no backing",
+"catenae: an analyzer takes no control", "catenae: an analyzer takes no key". Where the analyzer
+rests by the reset that takes its backing, or its ``analyze`` takes a control's view or a key's,
+that message is printed alone.
+<<<
+RATIONALE: >>>
+``tap`` binds no backing and passes no view, so what such a member declares would be left unused
+without a word. An analyzer's parameters are its design's, set between calls. The four names are
+reserved in an analyzer, so one of the author's own for something else is refused too; a private
+declaration cannot be seen and is let through, as is a member that is not a type.
+<<<
+
+[REQUIREMENT]
+UID: CAT-ANALYZER-005
+TITLE: A hop of a frame at least
+KIND: Promise
+WHEN: An analyzer declares ``hop_frames`` as 0.
+THEN: >>>
+It does not compile: "catenae: an analyzer's hop_frames is at least 1". A hop of 1 frame does.
+<<<
+RATIONALE: >>>
+A result completes every ``hop_frames``, and a reader divides by it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-ANALYZER-006
+TITLE: Any split into calls
+KIND: Promise
+WHEN: One input is divided into calls of any sizes, 0 and more than a hop included.
+THEN: >>>
+After each call ``result`` is bit for bit the result of the same count under any other split, and
+every split completes as many.
+<<<
+RATIONALE: >>>
+As a stage's output is. A call that completes several results shows the last of them alone.
+<<<
+
+[REQUIREMENT]
+UID: CAT-ANALYZER-007
+TITLE: A reset over any bytes
+KIND: Promise
+WHEN: A state is reset over any bytes (0xA5, 0x5A, 0x7F, 0xFF), and another over zero.
+THEN: >>>
+The two give the same count and the same reading at rest and after every call, bit for bit, over a
+signal and over silence.
+<<<
+RATIONALE: >>>
+A reset that forgets a running peak shows only where what the storage held is the larger: bytes of
+0x7F are a fixed-point format's largest samples, and silence hides none of them.
 <<<

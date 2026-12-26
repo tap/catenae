@@ -44,6 +44,30 @@ A stage of its namespace opts in by specialising `is_stage` in plain `namespace 
 joins catenae's stages through `catenae::chain(a) | b` or `using catenae::operator|;`, since
 argument-dependent lookup finds catenae's `|` only when one operand is a catenae type.
 
+## An analyzer of its own
+
+An analyzer of its namespace opts in the same way, by specialising `is_analyzer`, and goes in a
+chain by catenae's `tap`. Its generic tests are `catenae_test/analyzer_harness.h`, apart from a
+stage's (@reqref{CAT-OUTSIDE-004}): a tap's checks see the audio it passes, and these the results.
+Each takes the analyzer and returns whether it holds, over the hops that fill `window_frames`, 12
+more and half of another, unless it is given a count of hops. An analyzer whose results reach
+further back than the window it declares is given more; a count that does not fill the window leaves
+what goes wrong with it full unseen.
+
+| Check | What it holds an analyzer to |
+|---|---|
+| `results_ignore_storage` | the same counts and results over storage that held garbage before its reset, over noise and over silence (@reqref{CAT-ANALYZER-007}); a check of an analyzer that writes its own reset, since one that rests at zero is zeroed by its tap |
+| `results_complete_each_hop` | a count of n / `hop_frames` results after n frames, in calls of any size (@reqref{CAT-ANALYZER-003}) |
+| `reading_changes_nothing` | `result` and `results_ready` leave the state as it was (@reqref{CAT-ANALYZER-003}) |
+| `splitting_gives_the_same_results` | the same results, bit for bit, under any split (@reqref{CAT-ANALYZER-006}) |
+
+`results_of(analyzer, in, largest, seed)` is every result an analyzer completes over a signal, in
+calls of up to `largest` frames, for a model written from the analyzer's own requirements; `largest`
+is at most a hop, or 0 for one call and its last result alone. Results are compared by their bytes;
+one that holds a view, or whose type has padding, is given a function that returns what it says as a
+vector of values. A view or an array of them without one does not compile; a view inside a struct
+is not seen, and there the check that fails says what to give it.
+
 ## What the build offers
 
 A project adds a catenae checkout with `add_subdirectory()` and sets `CATENAE_TEST_SUPPORT` on
@@ -55,7 +79,7 @@ included, and the project has:
 | `catenae::catenae` | The library, its headers and its compiled core at the build's level. |
 | `catenae::no_exceptions`, `catenae::contraction` | The flags catenae's battery is built with: no exceptions and no RTTI, and contraction off, so the numeric contracts pinned there hold. |
 | `catenae::warnings`, `catenae::library_warnings`, `catenae::test_warnings` | The warning sets of `tools/warnings/`, as errors where `CATENAE_WERROR` is on. |
-| `catenae::test_support` | The generic harness (`catenae_test/harness.h` and its checks, which every stage runs) and the instruments, with GoogleTest. |
+| `catenae::test_support` | The generic harness (`catenae_test/harness.h` and its checks, which every stage runs, and `catenae_test/analyzer_harness.h`, which every analyzer does) and the instruments, with GoogleTest. |
 | `catenae::check_trap` | The battery's `check_failed`, which returns to a test that expected the check (`catenae_test/check_trap.h`). |
 | `catenae_add_test_image(target SOURCES ... [OWN_HANDLER] [MAIN_FILTER filter] [LABELS ...] [TIMEOUT s] [EMULATED_TIMEOUT s] [TEST_PREFIX prefix] [NOT_ON_SITE])` | An image of GoogleTest tests over the two, built as catenae's are: on a hosted target an executable whose tests CTest finds; on a bare-metal leg one run under the emulator, its `main` catenae's, its summary judged (@reqref{CAT-OUTSIDE-001}). `OWN_HANDLER` leaves the trap out. `TIMEOUT` is each hosted test's limit, 300 s unless given, and `EMULATED_TIMEOUT` the emulated image's, 1,200 s; `TEST_PREFIX` stands before each hosted test's name, for an image built from another's sources; `NOT_ON_SITE` keeps the image off the list of images whose results the site carries. |
 | `catenae_add_compile_fail_cases(prefix DIRECTORY dir [INCLUDE_DIRECTORIES ...] [LINK_LIBRARIES ...])` | Each source of `dir` a case CTest builds and must see fail, its `// Expect: ` regex in the compiler's output and its `// Never: ` regex, where it has one, not, and the cases' controls built in the ordinary build (@reqref{CAT-OUTSIDE-002}). |
@@ -71,8 +95,9 @@ under its own names; the trap and the harness are catenae's, built once.
 
 catenae's battery builds such a library as one outside it would be (`tests/consumer/`): a
 project of its own, `outside`, with two stages in a namespace opened by the level's word, the
-second a scrub over catenae's `line` that reads back through its own frames, and a function that answers by a transform in a second opened by the back ends', its battery through
-the generic harness, a compile-fail case and two whose own runs must be refused, and link cases showing that its compiled functions
+second a scrub over catenae's `line` that reads back through its own frames, an analyzer that
+counts changes of sign, and a function that answers by a transform in a second opened by the back
+ends', its battery through the generic harness, two compile-fail cases and two whose own runs must be refused, and link cases showing that its compiled functions
 built at one level, or for one choice of back ends, do not link into an image built at the other
 or for another. CTest configures, builds and tests it as `consumer.BuildsAndPassesItsTests`, with
 the toolchain and the options of the build that runs it, so it runs on every leg.

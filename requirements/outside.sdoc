@@ -71,3 +71,25 @@ RATIONALE: >>>
 That a library's compiled code built at one level does not link into an image built at the other
 is a property of its names, and only a link shows it.
 <<<
+
+[REQUIREMENT]
+UID: CAT-OUTSIDE-004
+TITLE: An analyzer's generic tests
+KIND: Promise
+WHEN: >>>
+A test on an image that ``catenae_add_test_image()`` makes includes
+``catenae_test/analyzer_harness.h`` and gives its checks an analyzer of the project's own.
+<<<
+THEN: >>>
+Each check drives the analyzer from reset through its own ``analyze``, over its window and 12 hops
+more unless it is given a count of hops, and says whether it holds: its results over storage that
+held garbage, one result each hop, a state that reading leaves as it was, and the same results
+under any split; and ``results_of`` gives every result it completes over a signal, in calls of at
+most a hop, for a model to be compared with. The analyzer reads one span, as a tap's does. A result
+that is a view, or an array of them, is not compared by its bytes: a span is read as the values it
+views, and any other without a function that reads what it says does not compile.
+<<<
+RATIONALE: >>>
+A tap's own checks see the audio it passes through and not the results, so an analyzer written
+outside had no generic test of what it is for.
+<<<

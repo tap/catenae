@@ -1,0 +1,54 @@
+host: one channel, in a chain, calls of 64 frames, instructions a frame less the harness
+  2 bands order 4  static   59.4, moving at rest   60.1 ( +1.03 % as counted, the same bits); ramping over resting 1.636
+  3 bands order 4  static  160.2, moving at rest  162.3 ( +1.20 % as counted, the same bits); ramping over resting 1.159
+  4 bands order 4  static  252.7, moving at rest  255.2 ( +0.94 % as counted, the same bits); ramping over resting 1.518
+  5 bands order 4  static  347.7, moving at rest  351.3 ( +1.02 % as counted, the same bits); ramping over resting 1.748
+  8 bands order 4  static  718.8, moving at rest  725.7 ( +0.94 % as counted, the same bits); ramping over resting 1.730
+  2 bands order 8  static  150.0, moving at rest  151.4 ( +0.85 % as counted, the same bits); ramping over resting 1.512
+  3 bands order 8  static  363.4, moving at rest  365.1 ( +0.44 % as counted, the same bits); ramping over resting 1.083
+  2 bands order 1  static   14.3, moving at rest   14.6 ( +1.18 % as counted, the same bits); ramping over resting 1.609
+  2 bands order 2  static   26.4, moving at rest   26.8 ( +1.09 % as counted, the same bits); ramping over resting 1.722
+  2 bands order 3  static   48.5, moving at rest   48.9 ( +0.62 % as counted, the same bits); ramping over resting 1.366
+host: the multiband with a compressor in every band, stereo, a constant against one that is hidden
+  threshold -18 dB, 3 bands LR4: hidden   856.5 a frame, the constant 13.81 % cheaper as counted
+  threshold -18 dB, 5 bands LR4: hidden  1622.7 a frame, the constant 10.40 % cheaper as counted
+  threshold -18 dB, 3 bands LR8: hidden  1262.9 a frame, the constant  9.46 % cheaper as counted
+  threshold -40 dB, 3 bands LR4: hidden   850.9 a frame, the constant  8.73 % cheaper as counted
+  threshold -40 dB, 5 bands LR4: hidden  1612.5 a frame, the constant  7.76 % cheaper as counted
+  threshold -40 dB, 3 bands LR8: hidden  1257.3 a frame, the constant  5.98 % cheaper as counted
+m4f: one channel, in a chain, calls of 64 frames, instructions a frame less the harness
+  2 bands order 4  static   32.5, moving at rest   33.0 ( +1.00 % as counted, the same bits); ramping over resting 1.414
+  3 bands order 4  static   67.9, moving at rest   68.6 ( +0.95 % as counted, the same bits); ramping over resting 1.380
+  4 bands order 4  static  114.4, moving at rest  115.6 ( +1.01 % as counted, the same bits); ramping over resting 1.337
+  5 bands order 4  static  191.3, moving at rest  193.1 ( +0.91 % as counted, the same bits); ramping over resting 1.240
+  8 bands order 4  static  408.7, moving at rest  412.1 ( +0.81 % as counted, the same bits); ramping over resting 1.210
+  2 bands order 8  static   64.9, moving at rest   65.5 ( +0.78 % as counted, the same bits); ramping over resting 1.315
+  3 bands order 8  static  179.2, moving at rest  180.7 ( +0.80 % as counted, the same bits); ramping over resting 1.191
+  2 bands order 1  static   11.3, moving at rest   11.7 ( +1.73 % as counted, the same bits); ramping over resting 1.685
+  2 bands order 2  static   17.4, moving at rest   17.8 ( +1.45 % as counted, the same bits); ramping over resting 1.642
+  2 bands order 3  static   27.5, moving at rest   27.9 ( +1.18 % as counted, the same bits); ramping over resting 1.495
+m4f: the multiband with a compressor in every band, stereo, a constant against one that is hidden
+  threshold -18 dB, 3 bands LR4: hidden   837.3 a frame, the constant 10.53 % cheaper as counted
+  threshold -18 dB, 5 bands LR4: hidden  1545.7 a frame, the constant  5.75 % cheaper as counted
+  threshold -18 dB, 3 bands LR8: hidden  1063.9 a frame, the constant  8.34 % cheaper as counted
+  threshold -40 dB, 3 bands LR4: hidden   856.2 a frame, the constant  1.47 % cheaper as counted
+  threshold -40 dB, 5 bands LR4: hidden  1583.0 a frame, the constant  1.39 % cheaper as counted
+  threshold -40 dB, 3 bands LR8: hidden  1080.2 a frame, the constant  1.21 % cheaper as counted
+m55: one channel, in a chain, calls of 64 frames, instructions a frame less the harness
+  2 bands order 4  static   38.5, moving at rest   31.2 (-15.56 % as counted, the same bits); ramping over resting 1.789
+  3 bands order 4  static   98.7, moving at rest   66.5 (-30.08 % as counted, the same bits); ramping over resting 2.253
+  4 bands order 4  static  115.4, moving at rest  117.8 ( +1.92 % as counted, the same bits); ramping over resting 2.036
+  5 bands order 4  static  193.4, moving at rest  196.9 ( +1.73 % as counted, the same bits); ramping over resting 1.985
+  8 bands order 4  static  434.8, moving at rest  441.1 ( +1.42 % as counted, the same bits); ramping over resting 2.008
+  2 bands order 8  static   63.9, moving at rest   65.3 ( +1.94 % as counted, the same bits); ramping over resting 2.108
+  3 bands order 8  static  181.2, moving at rest  184.3 ( +1.62 % as counted, the same bits); ramping over resting 1.985
+  2 bands order 1  static    9.3, moving at rest    9.7 ( +2.11 % as counted, the same bits); ramping over resting 1.852
+  2 bands order 2  static   15.4, moving at rest   15.8 ( +1.70 % as counted, the same bits); ramping over resting 1.802
+  2 bands order 3  static   27.7, moving at rest   28.1 ( +1.25 % as counted, the same bits); ramping over resting 1.560
+m55: the multiband with a compressor in every band, stereo, a constant against one that is hidden
+  threshold -18 dB, 3 bands LR4: hidden   573.8 a frame, the constant  7.83 % cheaper as counted
+  threshold -18 dB, 5 bands LR4: hidden  1114.4 a frame, the constant  3.97 % cheaper as counted
+  threshold -18 dB, 3 bands LR8: hidden   806.4 a frame, the constant  5.63 % cheaper as counted
+  threshold -40 dB, 3 bands LR4: hidden   569.9 a frame, the constant  1.97 % cheaper as counted
+  threshold -40 dB, 5 bands LR4: hidden  1111.8 a frame, the constant  1.58 % cheaper as counted
+  threshold -40 dB, 3 bands LR8: hidden   802.6 a frame, the constant  1.44 % cheaper as counted

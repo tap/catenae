@@ -1,0 +1,56 @@
+A. Bands at 0 or 12 dB, every choice but all alike, or on or muted: the sum over 20 Hz to 23.9 kHz
+  order 1, 2 bands from 500 Hz an octave apart: the sum from  +0.00 to +12.00 dB; some bands muted, up to -0.00 dB
+  order 1, 3 bands from 500 Hz an octave apart: the sum from  -2.24 to +12.82 dB; some bands muted, up to +1.14 dB
+  order 1, 4 bands from 250 Hz an octave apart: the sum from  -7.84 to +13.21 dB; some bands muted, up to +1.58 dB
+  order 3, 4 bands from 250 Hz an octave apart: the sum from  -3.34 to +12.67 dB; some bands muted, up to +0.89 dB
+  order 5, 4 bands from 250 Hz an octave apart: the sum from  -0.82 to +12.19 dB; some bands muted, up to +0.26 dB
+  order 2, 4 bands from 250 Hz an octave apart: the sum from  +0.00 to +12.00 dB; some bands muted, up to +0.00 dB
+  order 4, 4 bands from 250 Hz an octave apart: the sum from  -0.00 to +12.00 dB; some bands muted, up to +0.00 dB
+
+B. The sum's delay
+  LR4 at  1000 Hz: the sum's delay 21.577 frames at DC, 0.093 at Nyquist, at most 26.085; the design states 21.577, deviation 21.484
+  LR4 at 12000 Hz: the sum's delay 1.414 frames at DC, 1.414 at Nyquist, at most 2.828; the design states 1.414, deviation 1.414
+  LR4 at 20000 Hz: the sum's delay 0.379 frames at DC, 5.278 at Nyquist, at most 6.570; the design states 0.379, deviation 6.182
+
+C. The float sum at low corners, by how many bands and where
+  LR4   2 bands, 5 Hz                       a constant's sum 0.00122 dB off
+  LR4   4 bands, 5, 5.2 and 5.4 Hz          a constant's sum 0.00754 dB off
+  LR4  10 bands, thirds from 5 Hz           a constant's sum 0.01044 dB off
+  LR4  13 bands, thirds from 5 Hz           a constant's sum 0.01145 dB off
+  LR8   2 bands, 5 Hz                       a constant's sum 0.00406 dB off
+  LR8  10 bands, thirds from 5 Hz           a constant's sum 0.00022 dB off
+  LR16  2 bands, 5 Hz                       a constant's sum 0.00439 dB off
+  LR16 10 bands, thirds from 5 Hz           a constant's sum 0.00012 dB off
+  LR4   4 bands, 100 to 8000 Hz, even in log 20 Hz at -100 dB on a constant of 0.5 comes out 10.68 dB low
+  LR4   4 bands, 100, 200 and 400 Hz        20 Hz at -100 dB on a constant of 0.5 comes out 52.36 dB low
+  LR4   4 bands, 40, 400 and 4000 Hz        20 Hz at -100 dB on a constant of 0.5 comes out 23.39 dB low
+
+D. The largest the bands' sum, a band and a state can be at rest, an input of at most 1
+  LR8 10 bands, octaves from 44.7 Hz           sum  13.93   band  2.14   state    2.9
+  LR8 10 bands, 5 Hz to 23.5 kHz, searched     sum  16.08   band  4.02   state   43.7
+  LR8 11 bands, 5 Hz to 23.5 kHz, even in log  sum  16.59   band  3.77   state   43.7
+  LR8 12 bands, 5 Hz to 23.5 kHz, even in log  sum  17.40   band  3.68   state   43.7
+  LR8 13 bands, 20 Hz to 20 kHz, searched      sum  16.75   band  3.14   state    5.6
+  LR8  2 bands, 23519 Hz                       sum   4.53   band  3.77   state   45.5
+  LR8 10 bands, 23515 to 23519 Hz              sum  11.62   band  8.66   state  118.6
+  LR8 13 bands, 23515 to 23519 Hz              sum  13.26   band  9.94   state  132.4
+
+E. What a float crossover rests at after a constant, 1.2 million frames of silence later
+  order 1 at 4.8 Hz: 0.1667 of the residue its design states
+  order 4 at 4.8 Hz: 0.0000 of the residue its design states
+  order 8 at 4.8 Hz: 0.0000 of the residue its design states
+
+F. The numbers of a table made once for a range
+  LR4 from    60 to  2000 Hz, the largest over the lowest corner's: practical tail 1.000, exact tail 1.000, residue 1.000, deviation 1.000
+  LR4 from  2000 to 20000 Hz, the largest over the lowest corner's: practical tail 1.000, exact tail 1.000, residue 1.202, deviation 1.000
+  LR4 from 10000 to 20000 Hz, the largest over the lowest corner's: practical tail 2.071, exact tail 2.218, residue 4.776, deviation 5.482
+
+G. The ramp's floor at a crossover that is not the lowest
+  the upper crossover from 10 Hz up: 15 of 3591 ramps start under their lower end but for the floor
+
+H. The sections a band passes at most: 68 at order 16 and 14 bands, the most a float design holds; 38 at LR8 and 16
+
+I. A fixed-point designer that counts as svf's does, on the M4F
+  LR4  4 bands, 100 to 10000 Hz  11 sections,  117 section-frames a frame, a practical tail of  3109 frames: 25 million instructions
+  LR8  4 bands, 100 to 10000 Hz  25 sections,  489 section-frames a frame, a practical tail of  8251 frames: 276 million instructions
+  LR8 10 bands, octaves          95 sections, 4881 section-frames a frame, a practical tail of 37053 frames: 12358 million instructions

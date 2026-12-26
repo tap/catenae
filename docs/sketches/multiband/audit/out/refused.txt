@@ -1,0 +1,6 @@
+What multiband_of() prints of a band it refuses: how many errors, and g++'s first
+  a latency of a half frame  g++ 1, clang++ 5: sketch: each_band<> aligns by whole frames: each band's exact latency is a whole number of frames
+  a band that bursts         g++ 1, clang++ 5: sketch: each_band<>'s bands are frame-synchronous: wrap a bursting band in steady<>
+  another ratio              g++ 1, clang++ 5: sketch: each_band<>'s bands run at one ratio
+  planar channels            g++ 1, clang++ 5: sketch: each_band<>'s bands write one sample format and one layout
+  another format             g++ 2, clang++ 5: sketch: each_band<>'s bands read one sample format and one layout

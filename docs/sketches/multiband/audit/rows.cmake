@@ -1,0 +1,35 @@
+# Copyright 2026 Timothy Place
+#
+# The rows longer.sh adds to the sketch's (it puts this file in the copy beside the sketch's
+# CMakeLists.txt, which includes it): the crossover at one channel in its three rows, and the
+# multiband of compressors hidden and constant, at the example's threshold of -18 dB and at -40.
+foreach(_shape 2:4 3:4 4:4 5:4 8:4 2:8 3:8 2:1 2:2 2:3)
+    string(REPLACE ":" ";" _s "${_shape}")
+    list(GET _s 0 _b)
+    list(GET _s 1 _o)
+    foreach(_form steps:0 rest:1 ramp:2)
+        string(REPLACE ":" ";" _f "${_form}")
+        list(GET _f 0 _n)
+        list(GET _f 1 _i)
+        sketch_row(audit_mono_${_n}_b${_b}_o${_o} CROSSOVER_CHAIN FORM=${_i} BANDS=${_b} ORDER=${_o} CH=1)
+        list(APPEND _audit catenae_sketch_audit_mono_${_n}_b${_b}_o${_o})
+    endforeach()
+endforeach()
+foreach(_shape 3:4 5:4 3:8)
+    string(REPLACE ":" ";" _s "${_shape}")
+    list(GET _s 0 _b)
+    list(GET _s 1 _o)
+    foreach(_form steps:0 const:3)
+        string(REPLACE ":" ";" _f "${_form}")
+        list(GET _f 0 _n)
+        list(GET _f 1 _i)
+        foreach(_level 18:example::bus_design 40:audit::low_design)
+            string(REGEX MATCH "^[0-9]+" _db "${_level}")
+            string(REGEX REPLACE "^[0-9]+:" "" _design "${_level}")
+            sketch_row(audit_comp${_db}_${_n}_b${_b}_o${_o} MULTIBAND_COMPRESSORS FORM=${_i} BANDS=${_b} ORDER=${_o}
+                       BUS=${_design})
+            list(APPEND _audit catenae_sketch_audit_comp${_db}_${_n}_b${_b}_o${_o})
+        endforeach()
+    endforeach()
+endforeach()
+add_custom_target(audit_rows DEPENDS ${_audit} catenae_sketch_harness_n64 catenae_sketch_harness_mono_n64)

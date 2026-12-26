@@ -1,0 +1,26 @@
+The static crossover, stereo, float, its design hidden: instructions a frame less the harness, at MinSizeRel as
+the sketch has it, there with the section always inlined, and at Release; and whether every row's checksum is one
+  host: 32 rows, checksums the same
+    2 bands LR4:   337.3   128.9   118.6   2.84 times Release, inlined 1.09
+    3 bands LR4:   764.0   287.7   326.0   2.34 times Release, inlined 0.88
+    4 bands LR4:  1171.1   442.8   519.2   2.26 times Release, inlined 0.85
+    5 bands LR4:  1682.5   630.2   738.7   2.28 times Release, inlined 0.85
+    8 bands LR4:  3216.5  1200.4  1500.8   2.14 times Release, inlined 0.80
+    2 bands LR8:   742.0   285.7   306.0   2.43 times Release, inlined 0.93
+    3 bands LR8:  1638.4   618.1   738.5   2.22 times Release, inlined 0.84
+  m4f: 32 rows, checksums the same
+    2 bands LR4:   265.1    69.0    64.8   4.09 times Release, inlined 1.06
+    3 bands LR4:   639.8   137.6   135.4   4.72 times Release, inlined 1.02
+    4 bands LR4:  1046.5   246.4   228.2   4.59 times Release, inlined 1.08
+    5 bands LR4:  1512.0   423.7   380.0   3.98 times Release, inlined 1.12
+    8 bands LR4:  2926.4   953.9   816.7   3.58 times Release, inlined 1.17
+    2 bands LR8:   603.7   133.6   129.4   4.67 times Release, inlined 1.03
+    3 bands LR8:  1487.9   395.7   358.0   4.16 times Release, inlined 1.11
+  m55: 32 rows, checksums the same
+    2 bands LR4:   299.6    67.0    78.7   3.80 times Release, inlined 0.85
+    3 bands LR4:   680.8   135.6   131.5   5.18 times Release, inlined 1.03
+    4 bands LR4:  1051.9   244.4   230.5   4.56 times Release, inlined 1.06
+    5 bands LR4:  1529.3   421.7   384.4   3.98 times Release, inlined 1.10
+    8 bands LR4:  2969.3   951.9   843.2   3.52 times Release, inlined 1.13
+    2 bands LR8:   656.7   131.6   129.4   5.07 times Release, inlined 1.02
+    3 bands LR8:  1505.3   393.7   366.1   4.11 times Release, inlined 1.08

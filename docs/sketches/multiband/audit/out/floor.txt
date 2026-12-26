@@ -1,0 +1,6 @@
+The level raised to nothing at the end of every piece of a call, as the sketch has it:
+  nothing flushed   : 4 of 6004 results differ between calls of 16 frames and of 1; the last is 0
+  subnormals flushed: 0 of 6004 results differ between calls of 16 frames and of 1; the last is 1.87567e-37
+Raised at the hop alone:
+  nothing flushed   : 0 of 6004 results differ between calls of 16 frames and of 1; the last is 0
+  subnormals flushed: 0 of 6004 results differ between calls of 16 frames and of 1; the last is 1.87567e-37

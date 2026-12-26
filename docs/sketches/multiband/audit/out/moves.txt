@@ -1,0 +1,85 @@
+A. Two bands, one change of design over 0, 64 and 480 frames: the largest the sum and a band of the
+   float stage come to under an input of at most 1, each by its own input; g is the old corner's
+  LR4   5000 to  1000 Hz at 48000, g   0.3:     0: sum    3.5 band    2.8    64: sum    3.4 band    2.6   480: sum    3.4 band    2.6
+  LR4  10000 to  1000 Hz at 48000, g   0.8:     0: sum    4.2 band    3.7    64: sum    3.4 band    2.6   480: sum    3.4 band    2.6
+  LR4  15000 to  1000 Hz at 48000, g   1.5:     0: sum    5.5 band    5.5    64: sum    3.4 band    2.7   480: sum    3.4 band    2.6
+  LR4  20000 to  1000 Hz at 48000, g   3.7:     0: sum   11.5 band   11.6    64: sum    3.5 band    2.7   480: sum    3.4 band    2.6
+  LR4  22000 to  1000 Hz at 48000, g   7.6:     0: sum   22.3 band   22.6    64: sum    3.6 band    2.9   480: sum    3.4 band    2.7
+  LR4  23000 to  1000 Hz at 48000, g  15.3:     0: sum   43.8 band   44.6    64: sum    3.8 band    3.0   480: sum    3.4 band    2.7
+  LR4  23520 to  1000 Hz at 48000, g  31.8:     0: sum   90.7 band   92.0    64: sum    5.1 band    4.4   480: sum    3.7 band    2.8
+  LR8   5000 to  1000 Hz at 48000, g   0.3:     0: sum    4.9 band    4.1    64: sum    4.3 band    3.5   480: sum    4.3 band    3.5
+  LR8  10000 to  1000 Hz at 48000, g   0.8:     0: sum    6.5 band    5.7    64: sum    4.3 band    3.6   480: sum    4.3 band    3.5
+  LR8  15000 to  1000 Hz at 48000, g   1.5:     0: sum    9.4 band    9.1    64: sum    4.4 band    3.7   480: sum    4.3 band    3.5
+  LR8  20000 to  1000 Hz at 48000, g   3.7:     0: sum   20.3 band   20.1    64: sum    4.7 band    3.9   480: sum    4.3 band    3.5
+  LR8  22000 to  1000 Hz at 48000, g   7.6:     0: sum   39.8 band   39.6    64: sum    5.0 band    4.3   480: sum    4.4 band    3.6
+  LR8  23000 to  1000 Hz at 48000, g  15.3:     0: sum   79.0 band   78.6    64: sum    6.9 band    6.0   480: sum    4.5 band    3.7
+  LR8  23520 to  1000 Hz at 48000, g  31.8:     0: sum  164.4 band  163.2    64: sum   14.2 band   13.9   480: sum    4.9 band    3.9
+  LR8  15000 to   100 Hz at 48000, g   1.5:     0: sum   10.8 band   10.5    64: sum    4.9 band    4.2   480: sum    4.8 band    4.0
+  LR8  23520 to   100 Hz at 48000, g  31.8:     0: sum  187.9 band  187.1    64: sum   14.5 band   14.4   480: sum    5.2 band    4.4
+  LR4   1000 to 23520 Hz at 48000, g   0.1:     0: sum    3.0 band    2.6    64: sum    3.4 band    2.7   480: sum    3.5 band    2.8
+  LR8   1000 to 23520 Hz at 48000, g   0.1:     0: sum    2.9 band    2.9    64: sum    3.7 band    3.4   480: sum    4.4 band    3.7
+  LR4  20000 to  1000 Hz at 44100, g   6.8:     0: sum   19.9 band   20.2    64: sum    3.5 band    2.8   480: sum    3.3 band    2.6
+  LR8  20000 to  1000 Hz at 44100, g   6.8:     0: sum   35.3 band   35.1    64: sum    5.0 band    4.1   480: sum    4.3 band    3.6
+  LR4  22000 to  1000 Hz at 44100, g 280.7:     0: sum  787.2 band  798.5    64: sum  373.3 band  403.3   480: sum    5.8 band    5.1
+  LR8  22000 to  1000 Hz at 44100, g 280.7:     0: sum 1426.4 band 1415.0    64: sum 1043.3 band 1066.0   480: sum   21.6 band   24.8
+
+B. The same with more bands, their corners evenly in the logarithm, at 48 kHz
+  LR8 10 bands  2000..20000 to   30.. 300 Hz:     0: sum  45.2 band  40.5    64: sum  15.7 band   6.1   480: sum  14.7 band   5.5
+  LR8 11 bands  2000..20000 to   30.. 300 Hz:     0: sum  48.5 band  43.0    64: sum  16.5 band   6.6   480: sum  15.4 band   5.7
+  LR8 12 bands  2000..20000 to   30.. 300 Hz:     0: sum  51.8 band  45.5    64: sum  17.4 band   7.0   480: sum  16.1 band   5.9
+  LR8 10 bands  2000..23000 to   30.. 300 Hz:     0: sum 109.3 band 108.9    64: sum  17.7 band   7.9   480: sum  15.9 band   5.1
+  LR8 10 bands  2000..23520 to  100..1000 Hz:     0: sum 177.1 band 176.5    64: sum  22.7 band  16.7   480: sum  15.1 band   5.2
+  LR8  4 bands 23000..23500 to    5..  50 Hz:     0: sum 374.9 band 368.3    64: sum  58.8 band  49.9   480: sum   9.0 band   6.7
+
+C. A sine of peak 1, any phase, and a step: the largest sum of the float stage
+  LR4  15000 to 1000 Hz at 48000:   4.69 at 23988 Hz; by tones to 20 kHz   4.49
+  LR8  15000 to  100 Hz at 48000:   8.66 at 23988 Hz; by tones to 20 kHz   6.86
+  LR4  20000 to 1000 Hz at 48000:  10.45 at 23988 Hz; by tones to 20 kHz   6.52
+  LR8  20000 to 1000 Hz at 48000:  17.22 at 23988 Hz; by tones to 20 kHz   5.77
+  LR4  20000 to 1000 Hz at 44100:  18.20 at 22039 Hz; by tones to 20 kHz  12.25
+  LR8  20000 to 1000 Hz at 44100:  30.33 at 22039 Hz; by tones to 20 kHz  10.34
+  LR4  22000 to 1000 Hz at 44100: 716.69 at 22039 Hz; by tones to 20 kHz   9.66
+  LR8  22000 to 1000 Hz at 44100: 1164.98 at 22039 Hz; by tones to 20 kHz  10.43
+
+D. A step by what is done with the memory, in a model of the audit's own: the largest sum under an
+   input of at most 1, the memory kept as the library's filters keep it, cleared, or carried over
+  LR4 15000 to  1000 Hz:   kept    5.5   cleared  3.36   carried  3.67
+  LR8 15000 to  1000 Hz:   kept    9.4   cleared  4.26   carried  4.77
+  LR4 20000 to  1000 Hz:   kept   11.5   cleared  3.36   carried  4.30
+  LR8 20000 to  1000 Hz:   kept   20.3   cleared  4.26   carried  5.30
+  LR4 23000 to  1000 Hz:   kept   43.8   cleared  3.36   carried  4.89
+  LR8 23000 to  1000 Hz:   kept   79.0   cleared  4.26   carried  6.13
+  LR4 23520 to  1000 Hz:   kept   90.7   cleared  3.36   carried  5.02
+  LR8 23520 to  1000 Hz:   kept  164.4   cleared  4.26   carried  6.37
+  LR8 23520 to   100 Hz:   kept  187.9   cleared  3.60   carried  6.91
+  LR4  1000 to 20000 Hz:   kept    2.6   cleared  2.64   carried  4.03
+  LR8  1000 to 23520 Hz:   kept    4.5   cleared  4.53   carried  6.42
+  LR4   500 to  2000 Hz:   kept    3.1   cleared  3.08   carried  3.10
+
+E. The click over a tone's phases, two bands of LR4
+  500 to 2000 Hz under 1 kHz, over  0 frames: the largest jump between two frames 0.3110 at phase 0, 0.1900 to 0.4598 over 48 phases
+  500 to 2000 Hz under 1 kHz, over 64 frames: the largest jump between two frames 0.1578 at phase 0, 0.1561 to 0.1592 over 48 phases
+  8000 to 200 Hz under 1 kHz, over   0 frames: the largest sum 1.40 at phase 0, 1.19 to 2.34 over 48 phases
+  8000 to 200 Hz under 1 kHz, over 480 frames: the largest sum 1.97 at phase 0, 1.40 to 1.97 over 48 phases
+
+F. A knob turned under a tone of 1, two bands: the largest sum over 40 tones and two phases
+  LR4  200 to  4000 Hz and back in 1.0 s each way, a design every  64 frames, ramp   0, at 48000: 1.00 (  251 Hz)
+  LR8  200 to  4000 Hz and back in 1.0 s each way, a design every  64 frames, ramp   0, at 48000: 1.01 (  251 Hz)
+  LR4 1000 to 20000 Hz and back in 1.0 s each way, a design every 512 frames, ramp   0, at 48000: 1.18 (19230 Hz)
+  LR8 1000 to 20000 Hz and back in 1.0 s each way, a design every 512 frames, ramp   0, at 48000: 1.20 (19230 Hz)
+  LR4 1000 to 20000 Hz and back in 1.0 s each way, a design every 512 frames, ramp   0, at 44100: 1.35 (21168 Hz)
+  LR8 1000 to 20000 Hz and back in 1.0 s each way, a design every 512 frames, ramp   0, at 44100: 1.37 (21168 Hz)
+  LR4 1000 to 20000 Hz and back in 0.2 s each way, a design every 512 frames, ramp   0, at 48000: 1.86 (23040 Hz)
+  LR8 1000 to 20000 Hz and back in 0.2 s each way, a design every 512 frames, ramp   0, at 48000: 1.88 (19230 Hz)
+  LR4 1000 to 20000 Hz and back in 0.2 s each way, a design every  64 frames, ramp   0, at 48000: 1.11 (19230 Hz)
+  LR8 1000 to 20000 Hz and back in 0.2 s each way, a design every  64 frames, ramp   0, at 48000: 1.14 (19230 Hz)
+  LR8 1000 to 20000 Hz and back in 1.0 s each way, a design every 512 frames, ramp 512, at 44100: 1.01 (21168 Hz)
+  LR8 1000 to 20000 Hz and back in 0.2 s each way, a design every 512 frames, ramp 512, at 48000: 1.02 (19230 Hz)
+
+G. Silence after a move, and while a crossover moves every frame
+  LR4 23000 to 1000 Hz over  0 frames, silent from the move: the sum reaches 42.93
+  LR4 23000 to 1000 Hz over 64 frames, silent from the move: the sum reaches 2.57
+  LR4, a random corner every frame and no input, 20 runs of 20000 frames: the first section's energy is at most 0.999999999991 of the frame before's; the bands end at 9.8e-308
+
+H. A design set after reset() and before a frame ran
+  reset at 200 Hz, then 8000 Hz set before a frame ran, ramp 480: 479 frames of ramp left after one frame; under an impulse the bands stand up to 0.744 from a stage reset at 8000 Hz

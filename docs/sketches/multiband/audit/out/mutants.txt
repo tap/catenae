@@ -1,0 +1,9 @@
+The crossover's mutants (g++, the boundary level, the host). As it is the part passes its tests.
+
+SURVIVED  floor_first_only: the ramp's floor is held at the lowest crossover alone
+SURVIVED  longer_length_cut: a longer length set while a ramp runs is cut to what that ramp has left
+killed    ramp_a_frame_long: a ramp runs a frame longer than its design says
+          6 tests fail: CrossoverFloor.ALengthPastTheLongestInADesignWrittenByHandRunsAsTheLongest, CrossoverFloor.ALongRampsFirstWordsAreHeldAtItsLowerEnd, CrossoverRamp.ARampStartsWhicheverCrossoverMoved, CrossoverRamp.AThirdDesignMidRampStartsFromTheLastFramesWords, CrossoverRamp.EveryRampFrameIsAStaticCrossoverOfItsWords, CrossoverRamp.OnlyAFrameStartsARamp
+
+With the last mutant taken out again the part passes its tests.
+2 of the 3 run survived: floor_first_only, longer_length_cut

@@ -31,10 +31,11 @@ WHEN: ``stage<Name>()`` or ``stage_state<Name>(state)`` is called on a chain.
 THEN: >>>
 They reach the one stage of the chain named ``Name`` and its part of a state, the ones its
 position reaches, so two stages of one type are each reached by a name; a name two stages share
-does not compile. A name hides what its stage holds: a named ``emit``, ``overlay`` or ``tap``
-answers to its name and to its own whole type, and not to the type of its generator or analyzer.
-A name that is the type a holder with no name in the same chain holds finds neither, and does
-not compile (CAT-CHAIN-016).
+does not compile. A name hides what its stage holds: a named ``emit``, ``overlay``, ``steady``
+or ``tap`` answers to its name and to its own whole type, and not to the type of its generator,
+configuration or analyzer, nor to a name on that. A name that is the type a holder with no name
+in the same chain holds, or the name of the stage it holds, finds neither, and does not compile
+(CAT-CHAIN-016).
 <<<
 
 [REQUIREMENT]
@@ -56,4 +57,25 @@ THEN: >>>
 Its entries carry the name, ``control_at<named<Name, Stage>, Port>``, and a call names its
 control by ``Name``; a named ``emit`` or ``overlay`` is not found by its generator's type, which
 is how two of one generator type are told apart.
+<<<
+
+[REQUIREMENT]
+UID: CAT-NAMED-005
+TITLE: A named holder's backing
+KIND: Promise
+WHEN: A holder that carries a backing is named.
+THEN: >>>
+Its entries are found by the name too, beside the type or name of the stage each backs, in the
+reset of the chain that holds it and, where it is a chain or its reset takes a backing as a
+chain's does, in its own. Any other call of a reset an author's holder has reaches the holder's with
+its arguments forwarded, so what a forwarding reference does not carry is written out: a braced
+list as the span it makes, a null pointer as ``nullptr``, a bit-field or a constant with no
+definition as a value; and such a call gives no template argument explicitly. A reset by
+``backing<Name>(values)`` gives the one backing inside; a reset by a name over more than one does
+not compile (CAT-CHAIN-026). The type of a holder that carries a backing and does not own it binds
+nothing. A name on a stage that owns its backing hides that stage's type and any name under it.
+<<<
+RATIONALE: >>>
+A caller names the part of a chain it built, an echo in its ``steady``, and that one word then
+reaches its design, its state and its storage; two of one stage type are told apart by it.
 <<<

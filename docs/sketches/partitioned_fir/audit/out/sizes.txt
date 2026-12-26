@@ -1,0 +1,6 @@
+the configuration, no serial, a pointer of 8 bytes: 1 by 1 24, 2 by 2 32, 4 by 4 80, 11 by 11 504, 1 by 124 512, 1 by 125 520 bytes
+fft_accepts_constant<float>(2 Hop): Hop 480 1, 7680 1, 9600 0, 15360 0, 32768 1, 65536 0; fft_accepts_constant<q31>(960) 0
+section 8 in double at Hop 64: fir<double, 1, 63, any> 512 bytes; parallel<fir, steady<stage>, by_caller> 536, the stage with no serial
+partitioned_fir_spec<float, 2, 2>: 72 bytes; holds_view 0; trivially copyable 1
+the state, 2 by 2, float, Hop 64: a step not spread 1080, a fade not spread 1112, a step spread over 48 2160, a fade spread over 48 3256 bytes; Hop 512: 8248, 8280, spread over 448 16496, 24760
+the design: 1 by 1 24, 2 by 2 32 bytes; a mirror of its members 24 and 32; the mirror with a generation of 32 bits 24 and 40

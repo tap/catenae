@@ -20,6 +20,7 @@
 #include "catenae/async_servo.h"
 #include "catenae/biquad.h"
 #include "catenae/biquad_design.h"
+#include "catenae/delay.h"
 #include "catenae/delay_line.h"
 #include "catenae/emit.h"
 #include "catenae/feedback_delay.h"
@@ -43,6 +44,7 @@
 #include "catenae/ppm_meter.h"
 #include "catenae/ramped_biquad.h"
 #include "catenae/ratio.h"
+#include "catenae/steady.h"
 #include "catenae/svf.h"
 #include "catenae/tap.h"
 #include "catenae/tone.h"
@@ -234,11 +236,21 @@ namespace {
             all_have_the_surface<catenae::emit<1, catenae::tone<float, 1>>, catenae::emit<2, catenae::noise<double, 2>>,
                                  catenae::overlay<1, catenae::impulse_train<float, 1>>,
                                  catenae::overlay<1, catenae::pink_noise<float, 1>, 32>,
-                                 catenae::tap<2, catenae::ppm_meter<float, 2, 48>>>,
+                                 catenae::tap<2, catenae::ppm_meter<float, 2, 48>>,
+                                 catenae::steady<catenae::fft_fir<float, 1, 255>>,
+                                 catenae::steady<catenae::feedback_delay<float, 2>>,
+                                 catenae::steady<catenae::steady<catenae::gain<float, 2>>>>,
             "the holders");
         static_assert(!has_design_surface<catenae::tap<2, catenae::peak_meter<float, 2, 48>>>::value
                           && !has_design_surface<catenae::tap<2, catenae::loudness_meter<float, 2, 480, 10>>>::value,
                       "a tap of a meter with no design of its own to change");
+        // The feedback delay over a loop stage with no default constructor has a design() and a
+        // set_design(), and its design alone does not make it: its steady has none.
+        using echo = catenae::feedback_delay<float, 2, catenae::delay_read::hermite, catenae::svf<float, 2, 1>>;
+        static_assert(!std::is_constructible<echo, const echo::design_type&>::value, "not made from its design");
+        static_assert(!has_design_surface<catenae::steady<echo>>::value
+                          && !has_design_surface<catenae::steady<catenae::delay<float, 2, 8>>>::value,
+                      "a steady of a stage no design makes, and of one with no design");
         // One piece of generic code moves a parameter of any of them.
         catenae::gain<float, 2> fader{1.0f, 96};
         catenae::tone<float, 1> pilot{0.25, 0.5f};

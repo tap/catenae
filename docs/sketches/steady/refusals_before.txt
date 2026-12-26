@@ -1,0 +1,62 @@
+01_ports_that_differ: 1: catenae: a stage is in place only with one port type, input_group 1 and max_outputs_for(n) == n
+02_ports_that_differ_no_chain: compiles
+03_ports_that_differ_three_taps: 1: catenae: a stage is in place only with one port type, input_group 1 and max_outputs_for(n) == n
+04_by_the_type_held: 2: catenae: stage<T>(): this chain has no stage of type T, none named T, and no emit, overlay or tap without a name that holds a T
+05_stage_beside_a_holder: compiles
+06_design_beside_a_holder: compiles
+07_state_beside_a_holder: compiles
+08_latency_beside_a_holder: compiles
+09_named_by_a_held_type: compiles
+10_two_steadys_of_one_type: 1: catenae: stage<T>(): this chain has no stage of type T, none named T, and no emit, overlay or tap without a name that holds a T
+11_named_steady_by_the_type_held: 1: catenae: stage<T>(): this chain has no stage of type T, none named T, and no emit, overlay or tap without a name that holds a T
+12_a_stage_of_the_chain_held: 1: catenae: stage<T>(): this chain has no stage of type T, none named T, and no emit, overlay or tap without a name that holds a T
+13_through_two_steadys: 1: catenae: stage<T>(): this chain has no stage of type T, none named T, and no emit, overlay or tap without a name that holds a T
+14_by_the_held_name: 1: catenae: stage<T>(): this chain has no stage of type T, none named T, and no emit, overlay or tap without a name that holds a T
+15_design_of_a_stage_without_one: 1: catenae: stage<T>(): this chain has no stage of type T, none named T, and no emit, overlay or tap without a name that holds a T
+16_design_as_another_type: the compiler's own error
+17_a_control_named_by_the_type_held: 1: catenae: stage<T>(): this chain has no stage of type T, none named T, and no emit, overlay or tap without a name that holds a T
+18_controlled_beside_a_holder: 1: catenae: a stage with a control or a key has one type or name in its chain, and an emit or an overlay its generator's type too: give one of the two a name of its own (catenae/named.h)
+19_control_by_the_holders_name: 1: catenae: a control names no one controlled stage of this chain
+20_backing_by_the_holders_name: 1: catenae: a backing names no stage of this chain that takes one: it names the stage by its type or its own name, not a holder's
+21_two_named_steadys_by_name: 1: catenae: a backing names no stage of this chain that takes one: it names the stage by its type or its own name, not a holder's
+22_two_named_steadys_by_type: 1: catenae: a backing names a stage this chain has two of: give each stage a name of its own
+23_a_name_over_two_backings: 1: catenae: a backing names no stage of this chain that takes one: it names the stage by its type or its own name, not a holder's
+24_by_name_and_by_type: 1: catenae: a backing names no stage of this chain that takes one: it names the stage by its type or its own name, not a holder's
+25_a_name_used_inside_and_out: compiles
+26_a_name_used_beside: compiles
+27_a_named_steady_beside_its_stage: 1: catenae: a backing names no stage of this chain that takes one: it names the stage by its type or its own name, not a holder's
+28_backing_by_the_steadys_type: 1: catenae: a backing names no stage of this chain that takes one: it names the stage by its type or its own name, not a holder's
+29_a_name_over_none: 1: catenae: a backing names no stage of this chain that takes one: it names the stage by its type or its own name, not a holder's
+30_missing_under_a_name: 1: catenae: a stage of this chain takes a backing the reset does not give
+31_value_under_a_name: 1: catenae: a backing names no stage of this chain that takes one: it names the stage by its type or its own name, not a holder's
+32_not_one_to_one: 1: catenae: steady<> wraps a 1:1 configuration: it evens out frames, not rates
+33_a_const_stage: 1: catenae: a stage that another holds is named by its own type, not the const type decltype gives a constant: let the constructor deduce it, or write std::remove_const_t
+34_a_name_beside_the_same_name_held: compiles
+35_one_name_inside_and_out: compiles
+36_a_control_by_the_type_and_the_name_held: compiles
+37_a_named_chain_by_its_name: 1: catenae: a backing names no stage of this chain that takes one: it names the stage by its type or its own name, not a holder's
+38_a_named_chain_over_two: 1: catenae: a backing names no stage of this chain that takes one: it names the stage by its type or its own name, not a holder's
+39_latency_beside_a_controlled_stage: compiles
+40_design_of_a_stage_no_design_makes: 1: catenae: stage<T>(): this chain has no stage of type T, none named T, and no emit, overlay or tap without a name that holds a T
+41_a_backing_and_a_lookup: 1: catenae: stage<T>(): this chain has no stage of type T, none named T, and no emit, overlay or tap without a name that holds a T
+42_a_backing_and_an_emit: compiles
+43_a_backing_and_a_control: 1: catenae: a backing names no stage of this chain that takes one: it names the stage by its type or its own name, not a holder's
+44_the_same_by_the_stages_names: compiles
+45_a_name_under_a_name: 1: catenae: a backing names no stage of this chain that takes one: it names the stage by its type or its own name, not a holder's
+46_one_steady_named_and_one_not: 1: catenae: a backing names no stage of this chain that takes one: it names the stage by its type or its own name, not a holder's
+47_backing_by_the_named_holders_type: 1: catenae: a backing names no stage of this chain that takes one: it names the stage by its type or its own name, not a holder's
+48_backing_by_the_chain_held: 1: catenae: a backing names no stage of this chain that takes one: it names the stage by its type or its own name, not a holder's
+49_a_name_over_two_types: 1: catenae: a backing names no stage of this chain that takes one: it names the stage by its type or its own name, not a holder's
+50_a_backing_and_a_named_holder: compiles
+51_a_name_inside_a_chain_held: 1: catenae: stage<T>(): this chain has no stage of type T, none named T, and no emit, overlay or tap without a name that holds a T
+52_design_made_from_a_design: the compiler's own error
+53_latency_inside_a_chain_held: compiles
+54_latency_inside_a_chain_held_named: compiles
+55_latency_through_a_named_steady: compiles
+56_latency_of_a_named_controlled_stage: compiles
+57_a_lookup_and_a_backing_deeper: 1: catenae: stage<T>(): this chain has no stage of type T, none named T, and no emit, overlay or tap without a name that holds a T
+58_an_emit_and_a_backing_deeper: compiles
+59_the_one_not_named_first: 1: catenae: stage<T>(): this chain has no stage of type T, none named T, and no emit, overlay or tap without a name that holds a T
+60_the_one_not_named_last: 1: catenae: stage<T>(): this chain has no stage of type T, none named T, and no emit, overlay or tap without a name that holds a T
+61_a_holders_list_from_the_member: 1: catenae: a backing names no stage of this chain that takes one: it names the stage by its type or its own name, not a holder's
+62_a_holder_that_says_is_chain: compiles

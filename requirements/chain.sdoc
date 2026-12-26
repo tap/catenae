@@ -206,27 +206,30 @@ TITLE: A stage by type
 KIND: Promise
 WHEN: ``stage<T>()`` or ``stage_state<T>(state)`` is called.
 THEN: >>>
-They reach the one stage that answers to ``T`` and its part of a state, the ones ``stage<I>()``
-and ``stage_state<I>(state)`` reach at its position. A stage of type ``T`` or named ``T``
-answers; in a chain with neither, an ``emit``, an ``overlay`` or a ``tap`` with no name that
-holds a ``T`` answers. Where none answers they do not compile, "catenae: stage<T>(): this
-chain has no stage of type T, none named T, and no emit, overlay or tap without a name that
-holds a T"; nor where more than one does, "catenae: stage<T>(): this chain has more than one
-stage of type T, named T or holding a T: reach it by position, or give each a name
-(catenae/named.h)". Where one stage is of type ``T`` or named ``T`` and a holder with no name
-holds a ``T``, neither is preferred and they do not compile, "catenae: stage<T>(): T is the
-type or the name of one stage of this chain, and an emit, overlay or tap without a name holds
-a T: give the holder a name (catenae/named.h)". And where a call's control or key of ``T``
-reaches a stage that is not the holder, the holder is not found by what it holds: "catenae:
-stage<T>(): an emit, overlay or tap without a name holds a T, and a control or a key named T
-reaches another stage of this chain: give the holder a name (catenae/named.h)". Each refusal
-is printed alone.
+They reach the one stage that answers to ``T`` and its part of a state, the ones ``stage<I>()`` and
+``stage_state<I>(state)`` reach at its position. A stage of type ``T`` or named ``T`` answers; in a
+chain with neither, an ``emit``, an ``overlay``, a ``steady`` or a ``tap`` with no name that holds a
+``T``, or a stage named ``T``, answers. Where none answers they do not compile, "catenae:
+stage<T>(): this chain has no stage of type T, none named T, and no emit, overlay, steady or tap
+without a name that holds a T, or a stage named T"; nor where more than one does, "catenae:
+stage<T>(): this chain has more than one stage of type T, named T, or holding a T or a stage named
+T: reach it by position, or give each a name (catenae/named.h)". Where one stage is of type ``T`` or
+named ``T`` and a holder with no name holds one, neither is preferred and they do not compile,
+"catenae: stage<T>(): T is the type or the name of one stage of this chain, and an emit, overlay,
+steady or tap without a name holds a T, or a stage named T: give the holder a name
+(catenae/named.h)". Where a call's control or key of ``T`` reaches a stage that is not the holder,
+the holder is not found by what it holds: "catenae: stage<T>(): an emit, overlay, steady or tap
+without a name holds a T, or a stage named T, and a control or a key named T reaches another stage
+of this chain: give the holder a name (catenae/named.h)". Nor is it where ``backing<T>`` would bind
+the one backing it finds in another member: "catenae: stage<T>(): an emit, overlay, steady or tap
+without a name holds a T, or a stage named T, and a backing named T is another stage's of this
+chain: give the holder a name (catenae/named.h)". Each refusal is printed alone.
 <<<
 RATIONALE: >>>
-One type is one stage, to a lookup and to a call. Were a name preferred to what a holder
-holds, a name given later beside a holder would take, unseen, the lookups that found the
-holder; refused, the same edit is an error that says its remedy. The rule reads the chain's
-own members, so a chain with no holder of a ``T`` among them is as it was.
+One type is one stage, to a lookup that finds a holder, to a call and to a reset. Were a name
+preferred to what a holder holds, a name given later beside a holder would take, unseen, the lookups
+that found the holder; refused, the same edit is an error that says its remedy. The rule reads the
+chain's own members, so a chain with no holder of a ``T`` among them is as it was.
 <<<
 
 [REQUIREMENT]
@@ -293,8 +296,11 @@ THEN: >>>
 ``chain.stage<T>()`` give, the same object, const from a const chain and in a constant
 expression from a constant one; ``apply_design<I>(chain, design)`` and
 ``apply_design<T>(chain, design)`` are that stage's ``set_design(design)``: of an ``emit``, an
-``overlay`` or a ``tap`` found by what it holds, the held thing's. A ``T`` that the member
-refuses does not compile, with the member's message.
+``overlay``, a ``steady`` or a ``tap`` found by what it holds, the held thing's. A ``T`` that the
+member refuses does not compile, with the member's message. Nor does a stage that has no
+``set_design()`` for the design: "catenae: apply_design(): the stage found has no set_design()
+that takes this design: an emit, overlay, steady or tap has one only where what it holds is made
+from its design alone, and is otherwise reached through it, as by inner() (catenae/steady.h)".
 <<<
 RATIONALE: >>>
 Where a chain's type depends on a template parameter the member is written
@@ -346,11 +352,13 @@ the stages ahead of the holder that holds it and of those ahead of it inside, th
 chains of their own chunk, ``named`` and ``steady``. ``T`` is asked, in order, of the chain's
 direct members of type ``T`` or named ``T``; of the stages with a control that answer to ``T``,
 through every holder that carries one; and of the direct members with no name that hold a
-``T``. A ``T`` none of them answers to does not compile. Nor does a ``T`` that is the type or
-the name of one direct member where another, with no name, holds a ``T``: "catenae:
-latency_before<T>(): T is the type or the name of one stage of this chain, and an emit,
-overlay or tap without a name holds a T: give the holder a name (catenae/named.h)", printed
-alone, by the chain asked or by the chain of a holder it asks.
+``T`` or a stage named ``T``. A ``T`` none of them answers to does not compile. Nor does a
+``T`` that is the type or the name of one direct member where another, with no name, holds one:
+"catenae: latency_before<T>(): T is the type or the name of one stage of this chain, and an emit,
+overlay, steady or tap without a name holds a T, or a stage named T: give the holder a name
+(catenae/named.h)", printed alone, by the chain asked or by the chain of a holder it asks. A
+holder asked for by what it holds is refused, with ``stage<T>()``'s message, where another holder
+answers to ``T`` too or a backing named ``T`` is another stage's (CAT-CHAIN-016).
 <<<
 RATIONALE: >>>
 The three are asked in the order the first two were before a holder answered to what it holds,
@@ -379,8 +387,9 @@ KIND: Promise
 WHEN: A chain holds a stage with a backing, and is reset.
 THEN: >>>
 Its reset takes the state, or one instance's memory, and then each backing as
-``backing<Stage>(values)``, ``Stage`` the type or the name of the stage it backs, ``values`` a
-writable container a span views, in any order. Each stage is given the first ``backing_size()``
+``backing<Stage>(values)``, ``Stage`` the type or the name of the stage it backs, or the name of
+a holder in which that stage alone has a backing, ``values`` a writable container a span views,
+in any order. Each stage is given the first ``backing_size()``
 values of its backing, the rest untouched, and its output is the bits of the stage reset and run
 alone over those values. A chain with no backing keeps ``reset(state&)``; one with a backing has
 no reset without them.
@@ -396,18 +405,19 @@ TITLE: A reset's backings, refused in order
 KIND: Promise
 WHEN: A chain's reset is given backings that are not its own.
 THEN: >>>
-It does not compile, and only the first of these that fails prints: "this chain takes no
-backing"; "a backing is given as backing<Stage>(values)", where one is a bare span; "a backing is
-a container a span views", where one is a value or a pointer; "a backing is written: a container
-that is neither const nor a temporary"; "a backing names no stage of this chain that takes one:
-it names the stage by its type or its own name, not a holder's"; "a backing names a stage this
-chain has two of: give each stage a name of its own"; "a backing is given twice"; "a stage of
-this chain takes a backing the reset does not give"; "a backing's values are its stage's
-backing_value". Each begins "catenae: ".
+It does not compile, and only the first of these that fails prints: "this chain takes no backing";
+"a backing is given as backing<Stage>(values)", where one is a bare span; "a backing is a container
+a span views", where one is a value or a pointer; "a backing is written: a container that is neither
+const nor a temporary"; "a backing names no stage of this chain that takes one: it names the stage
+by its type or its name, or by the name of what holds it"; "a backing's type or name finds more than
+one stage of this chain that takes one: name each stage, or its holder, and write that name in the
+backing (catenae/named.h)"; "a backing is given twice"; "a stage of this chain takes a backing the
+reset does not give"; "a backing's values are its stage's backing_value". Each begins "catenae: ".
 <<<
 RATIONALE: >>>
-A temporary container would be freed while the state views it. A name on a holder names the
-holder, not the stages inside it, so the advice says which name a backing takes.
+A temporary container would be freed while the state views it. A name on a holder finds each backing
+inside it, so two holders of one stage type are told apart by their names. A name that finds two is
+refused, since which was meant cannot be told.
 <<<
 
 [REQUIREMENT]
@@ -481,10 +491,11 @@ KIND: Promise
 WHEN: A stage with a backing is held by a holder, or a generator declares ``backing_value``.
 THEN: >>>
 A chain, a chain of its own chunk, ``named``, ``steady`` and ``parallel`` carry it, publish its
-entry and give it its backing by their trusted reset, ``reset_backings(state&, backings...)``,
-which does not compile where a stage of theirs is given none. ``planar_section``,
-``oversample``, ``feeding`` and ``fed_by`` do not compile, each with its own message ("catenae:
-planar_section<> carries no backing", and so on), and a generator does not compile: "catenae: a generator takes no backing".
+entry (a named holder's under its name, CAT-NAMED-005) and give it its backing by their trusted
+reset, ``reset_backings(state&, backings...)``, which does not compile where a stage of theirs is
+given none. ``planar_section``, ``oversample``, ``feeding`` and ``fed_by`` do not compile, each with
+its own message ("catenae: planar_section<> carries no backing", and so on), and a generator does
+not compile: "catenae: a generator takes no backing".
 <<<
 RATIONALE: >>>
 ``planar_section`` runs one configuration over a state a channel, which one backing cannot bind;

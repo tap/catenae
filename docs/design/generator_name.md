@@ -386,6 +386,12 @@ author's own opinion, which agreed and added R12, and chose both.
 | R11 | Where `T` is the type or the name of one stage of a chain and a holder with no name among its members holds a `T`, `stage<T>()`, `stage_state<T>()`, `apply_design<T>()` and `latency_before<T>()` are refused, and neither is preferred (4.1, 4.4). It replaces R9, whose order of `latency_before<T>()` it keeps. | A name given beside a holder took the holder's lookups unseen; nowhere else does one member come ahead of another. It refuses lookups that compile today (section 5, rows 13 and 14), none in the tree. |
 | R12 | A holder with no name is not found by what it holds where a call's control or key of that type reaches another stage of the chain (4.1). | Under R9 and under R11 alone, `stage<T>()` found the holder and a call's `T` the other stage. It refuses nothing that compiles today. |
 
+**R12 was amended on 2026-12-25** (`docs/design/steady.md`, Q3): a reset's `backing<T>` that binds
+a stage of another member refuses the lookup as a control or a key does, with a message of its own.
+The same note makes `steady` a fourth holder found by what it holds, and by the name of the stage
+it holds, so the messages quoted here read "emit, overlay, steady or tap" and "holds a T, or a
+stage named T" in the library.
+
 ## 9. What this note has not done
 
 - **Only GCC 13 ran the whole battery.** Clang 18 compiled `host_check` at C++17, 20 and 23

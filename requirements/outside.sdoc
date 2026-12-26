@@ -45,8 +45,9 @@ hold a line ``// Expect:`` and the text expected.
 <<<
 THEN: >>>
 Each source is a CTest test that passes only when the source fails to compile with the expected
-text in the compiler's output, and each source built with ``CATENAE_CF_CONTROL`` defined is
-compiled in the ordinary build.
+text in the compiler's output, and without the text of a line ``// Never:`` where it has one; a
+source with two such lines does not pass; and each source built with ``CATENAE_CF_CONTROL``
+defined is compiled in the ordinary build.
 <<<
 RATIONALE: >>>
 A refusal a library promises is a test of its own, and the control shows that what fails is the

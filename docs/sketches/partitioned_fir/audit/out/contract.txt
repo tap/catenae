@@ -1,0 +1,8 @@
+-O2 -mfma -ffp-contract=fast: 0 fused instructions in the image
+-O2 -mfma -ffp-contract=off: 0 fused instructions in the image
+float, Hop 64, 6 partitions: taps 8565e02e6f383b74, table of 390 bins aca9fd5ace96d88f
+float, Hop 480, 3 partitions: taps 815129aa9b3d3395, table of 1443 bins 94a5f75300875f34
+float, Hop 512, 47 partitions: taps 3120b4ab7c896592, table of 24111 bins b21e5d2b3eabbf58
+double, Hop 64, 6 partitions: taps 65ee65dfb60a4311, table of 390 bins 8d0a965cd311fe7e
+double, Hop 480, 3 partitions: taps 11fac40a2d066145, table of 1443 bins e553bb878553adaf
+the two builds print the same lines

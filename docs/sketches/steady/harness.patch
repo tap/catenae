@@ -1,0 +1,46 @@
+--- a/tests/support/catenae_test/harness.h
++++ b/tests/support/catenae_test/harness.h
+@@ -137,6 +137,32 @@
+             {std::is_same<typename P::unit_type, catenae::key_kind>::value..., false}};
+     };
+ 
++    /// Whether `Name` finds one entry of a list, as a caller's `backing<Name>` has to.
++    template <typename Name, typename List>
++    struct finds_one;
++
++    template <typename Name, typename... Es>
++    struct finds_one<Name, catenae::backing_list<Es...>>
++    : std::bool_constant<
++          (std::size_t{0} + ...
++           + (catenae::detail::backing_meets<catenae::backing_view<Name, typename Es::value_type, true>, Es>::k_stage
++                  ? std::size_t{1}
++                  : std::size_t{0}))
++          == 1> {};
++
++    /// What a caller names an entry by: its stage's type or name where that finds it alone, and the
++    /// name of the innermost holder that does otherwise.
++    template <typename Entry, typename List, bool = finds_one<typename Entry::stage_type, List>::value>
++    struct one_name {
++        using type = typename Entry::stage_type;
++    };
++
++    template <typename Name, typename Entry, typename List>
++    struct one_name<catenae::detail::backing_under<Name, Entry>, List, false> {
++        using inner = typename one_name<Entry, List>::type;
++        using type  = std::conditional_t<finds_one<inner, List>::value, inner, Name>;
++    };
++
+     /// A stage's backings, in its list's order: one vector of each entry's values, filled with the
+     /// test's byte and sized by the stage's `backing_sizes()` (a holder) or `backing_size()` (its
+     /// own), and the reset that gives each to the stage that names it.
+@@ -175,7 +201,9 @@
+                 configuration.reset(st, catenae::span<typename Es::value_type...>(std::get<I>(values)...));
+             }
+             else {
+-                configuration.reset_backings(st, catenae::backing<typename Es::stage_type>(std::get<I>(values))...);
++                configuration.reset_backings(
++                    st, catenae::backing<typename one_name<Es, catenae::backing_list<Es...>>::type>(
++                            std::get<I>(values))...);
+             }
+         }
+     };

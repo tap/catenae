@@ -1,0 +1,188 @@
+Section 1: the rule as stated, the helper as written, the mailbox's own steps
+  2 slots, stage steps, first table slot 0   , take, run, release if settled       :       262 states        524 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 1; largest distance between live generations 1
+  2 slots, stage steps, first table slot 0   , take, release if settled, run       :       249 states        498 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 1; largest distance between live generations 1
+  2 slots, stage steps, first table slot 0   , take, release, run                  :       249 states        498 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 1; largest distance between live generations 1
+  2 slots, stage fades, first table slot 0   , take, run, release if settled       :       286 states        578 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 1; largest distance between live generations 1
+  2 slots, stage fades, first table slot 0   , take, run, release if settled       , stage reset mid-fade:       298 states        608 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 1; largest distance between live generations 1
+  2 slots, stage fades, first table slot 0   , take, release if settled, run       :       285 states        576 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 1; largest distance between live generations 1
+  2 slots, stage fades, first table slot 0   , take, release if settled, run       , stage reset mid-fade:       285 states        582 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 1; largest distance between live generations 1
+  2 slots, stage steps, first table elsewhere, take, run, release if settled       :       961 states       1922 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 2; largest distance between live generations 2
+  2 slots, stage steps, first table elsewhere, take, release if settled, run       :       890 states       1780 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 2; largest distance between live generations 2
+  2 slots, stage steps, first table elsewhere, take, release, run                  :       890 states       1780 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 2; largest distance between live generations 2
+  2 slots, stage fades, first table elsewhere, take, run, release if settled       :      1364 states       2764 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 2; largest distance between live generations 2
+  2 slots, stage fades, first table elsewhere, take, run, release if settled       , stage reset mid-fade:      1444 states       2962 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 2; largest distance between live generations 2
+  2 slots, stage fades, first table elsewhere, take, release if settled, run       :      1358 states       2753 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 2; largest distance between live generations 2
+  2 slots, stage fades, first table elsewhere, take, release if settled, run       , stage reset mid-fade:      1358 states       2790 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 2; largest distance between live generations 2
+  3 slots, stage steps, first table slot 0   , take, run, release if settled       :     35104 states      70208 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 2; largest distance between live generations 2
+  3 slots, stage steps, first table slot 0   , take, release if settled, run       :     30567 states      61134 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 2; largest distance between live generations 2
+  3 slots, stage steps, first table slot 0   , take, release, run                  :     30567 states      61134 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 2; largest distance between live generations 2
+  3 slots, stage fades, first table slot 0   , take, run, release if settled       :     44608 states      91484 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 2; largest distance between live generations 2
+  3 slots, stage fades, first table slot 0   , take, run, release if settled       , stage reset mid-fade:     50872 states     106712 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 2; largest distance between live generations 2
+  3 slots, stage fades, first table slot 0   , take, release if settled, run       :     46119 states      94722 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 2; largest distance between live generations 2
+  3 slots, stage fades, first table slot 0   , take, release if settled, run       , stage reset mid-fade:     46119 states      97206 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 2; largest distance between live generations 2
+  3 slots, stage steps, first table elsewhere, take, run, release if settled       :     35649 states      71298 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 3; largest distance between live generations 3
+  3 slots, stage steps, first table elsewhere, take, release if settled, run       :     31028 states      62056 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 3; largest distance between live generations 3
+  3 slots, stage steps, first table elsewhere, take, release, run                  :     31028 states      62056 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 3; largest distance between live generations 3
+  3 slots, stage fades, first table elsewhere, take, run, release if settled       :     45522 states      93370 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 3; largest distance between live generations 3
+  3 slots, stage fades, first table elsewhere, take, run, release if settled       , stage reset mid-fade:     52013 states     109138 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 3; largest distance between live generations 3
+  3 slots, stage fades, first table elsewhere, take, release if settled, run       :     47130 states      96816 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 3; largest distance between live generations 3
+  3 slots, stage fades, first table elsewhere, take, release if settled, run       , stage reset mid-fade:     47130 states      99372 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 3; largest distance between live generations 3
+  4 slots, stage steps, first table slot 0   , take, run, release if settled       :    293476 states     586952 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 3; largest distance between live generations 3
+  4 slots, stage steps, first table slot 0   , take, release if settled, run       :    256899 states     513798 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 3; largest distance between live generations 3
+  4 slots, stage steps, first table slot 0   , take, release, run                  :    256899 states     513798 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 3; largest distance between live generations 3
+  4 slots, stage fades, first table slot 0   , take, run, release if settled       :    427108 states     882872 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 3; largest distance between live generations 3
+  4 slots, stage fades, first table slot 0   , take, run, release if settled       , stage reset mid-fade:    564772 states    1206728 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 3; largest distance between live generations 3
+  4 slots, stage fades, first table slot 0   , take, release if settled, run       :    518259 states    1075110 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 3; largest distance between live generations 3
+  4 slots, stage fades, first table slot 0   , take, release if settled, run       , stage reset mid-fade:    518259 states    1113702 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 3; largest distance between live generations 3
+  4 slots, stage steps, first table elsewhere, take, run, release if settled       :    294574 states     589148 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 4; largest distance between live generations 4
+  4 slots, stage steps, first table elsewhere, take, release if settled, run       :    257839 states     515678 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 4; largest distance between live generations 4
+  4 slots, stage steps, first table elsewhere, take, release, run                  :    257839 states     515678 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 4; largest distance between live generations 4
+  4 slots, stage fades, first table elsewhere, take, run, release if settled       :    429630 states     888088 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 4; largest distance between live generations 4
+  4 slots, stage fades, first table elsewhere, take, run, release if settled       , stage reset mid-fade:    568147 states    1213952 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 4; largest distance between live generations 4
+  4 slots, stage fades, first table elsewhere, take, release if settled, run       :    521273 states    1081375 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 4; largest distance between live generations 4
+  4 slots, stage fades, first table elsewhere, take, release if settled, run       , stage reset mid-fade:    521273 states    1120204 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 4; largest distance between live generations 4
+PASS  1: no schedule reads a table written since its design was posted, or while it is written; the mailboxes' slots stay a permutation
+PASS  1: in every reachable state, once the audio side has taken, settled and released, the control side has a slot
+PASS  1: alone, the control side posts N - 1 designs with the first table in a slot and N with it in none
+
+Section 2: the model sees the breaks
+  2 slots, stage steps, first table slot 0   , take, run, release if settled       , MUTANT >=:     13216 states      26432 steps; VIOLATED: the audio side reads a table the control side is writing; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 2; largest distance between live generations 2
+      the shortest schedule, 4 steps:
+        control: released() finds nothing; free_slot gives slot 0
+        control: begins to write table 0
+        audio: take() loads the forward word: nothing
+        audio: begins to read the table 0
+PASS  2: a slot free once its own generation is released (>=) is caught
+  2 slots, stage fades, first table slot 0   , take, release, run                  :       573 states       1200 steps; VIOLATED: the audio side reads a table the control side is writing; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 1; largest distance between live generations 1
+      the shortest schedule, 17 steps:
+        control: released() finds nothing; free_slot gives slot 1
+        control: begins to write table 1
+        control: has written table 1
+        control: post() begins the value in its slot
+        control: post() has the value in its slot
+        control: post() exchanges the forward word: generation 1 views table 1
+        audio: take() loads the forward word: fresh
+        audio: take() exchanges the forward word
+        audio: take() reads generation 1, table 1, and the stage is given it
+        audio: release() begins generation 1 in its back slot
+        audio: release() has the generation in its back slot
+        audio: release() exchanges the back word: generation 1 released
+        control: released() loads the back word: fresh
+        control: released() exchanges the back word
+        control: released() reads the generation released (the audio side's acknowledged, 0); free_slot gives slot 0
+        control: begins to write table 0
+        audio: begins to read the old table 0
+PASS  2: a fading stage that releases straight after the take is caught
+  2 slots, stage fades, first table slot 0   , settled?, take, release if so, run  :       748 states       1604 steps; VIOLATED: the audio side reads a table the control side is writing; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 1; largest distance between live generations 1
+      the shortest schedule, 17 steps:
+        control: released() finds nothing; free_slot gives slot 1
+        control: begins to write table 1
+        control: has written table 1
+        control: post() begins the value in its slot
+        control: post() has the value in its slot
+        control: post() exchanges the forward word: generation 1 views table 1
+        audio: asks settled (1); audio: take() loads the forward word: fresh
+        audio: take() exchanges the forward word
+        audio: take() reads generation 1, table 1, and the stage is given it
+        audio: release() begins generation 1 in its back slot
+        audio: release() has the generation in its back slot
+        audio: release() exchanges the back word: generation 1 released
+        control: released() loads the back word: fresh
+        control: released() exchanges the back word
+        control: released() reads the generation released (the audio side's acknowledged, 0); free_slot gives slot 0
+        control: begins to write table 0
+        audio: begins to read the old table 0
+PASS  2: settled asked before the take and believed after it is caught
+  3 slots, stage fades, first table slot 0   , settled?, take, release if so, run  :    124852 states     265364 steps; VIOLATED: the audio side reads a table the control side is writing; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 2; largest distance between live generations 2
+      the shortest schedule, 17 steps:
+        control: released() finds nothing; free_slot gives slot 1
+        control: begins to write table 1
+        control: has written table 1
+        control: post() begins the value in its slot
+        control: post() has the value in its slot
+        control: post() exchanges the forward word: generation 1 views table 1
+        audio: asks settled (1); audio: take() loads the forward word: fresh
+        audio: take() exchanges the forward word
+        audio: take() reads generation 1, table 1, and the stage is given it
+        audio: release() begins generation 1 in its back slot
+        audio: release() has the generation in its back slot
+        audio: release() exchanges the back word: generation 1 released
+        control: released() loads the back word: fresh
+        control: released() exchanges the back word
+        control: released() reads the generation released (the audio side's acknowledged, 0); free_slot gives slot 0
+        control: begins to write table 0
+        audio: begins to read the old table 0
+PASS  2: the same with 3 slots is caught
+
+Section 3: exchange.reset() with first_is(the stage's design's slot), neither side inside a call
+  2 slots, stage steps, first table slot 0   , take, run, release if settled       , exchange reset any time between calls:       274 states        564 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 1; largest distance between live generations 1
+  2 slots, stage fades, first table slot 0   , take, run, release if settled       , exchange reset between calls while settled:       298 states        618 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 1; largest distance between live generations 1
+  2 slots, stage fades, first table slot 0   , take, run, release if settled       , exchange reset any time between calls:       386 states        820 steps; VIOLATED: the audio side reads a table the control side is writing; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 1; largest distance between live generations 1
+      the shortest schedule, 19 steps:
+        control: released() finds nothing; free_slot gives slot 1
+        control: begins to write table 1
+        control: has written table 1
+        control: post() begins the value in its slot
+        control: post() has the value in its slot
+        control: post() exchanges the forward word: generation 1 views table 1
+        audio: take() loads the forward word: fresh
+        audio: take() exchanges the forward word
+        audio: take() reads generation 1, table 1, and the stage is given it
+        audio: begins to read the old table 0
+        audio: has read the old table
+        audio: begins to read the table 1
+        audio: has run; the hop is not out yet
+        audio: release() is not called; the callback returns
+        neither side running: exchange.reset(), first_is(the stage's design's slot)
+        control: released() finds nothing; free_slot gives slot 0
+        control: begins to write table 0
+        audio: take() loads the forward word: nothing
+        audio: begins to read the old table 0
+  3 slots, stage steps, first table slot 0   , take, run, release if settled       , exchange reset any time between calls:     35136 states      71145 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 2; largest distance between live generations 2
+  3 slots, stage fades, first table slot 0   , take, run, release if settled       , exchange reset between calls while settled:     44640 states      92421 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 2; largest distance between live generations 2
+  3 slots, stage fades, first table slot 0   , take, run, release if settled       , exchange reset any time between calls:     45423 states      94893 steps; VIOLATED: the audio side reads a table the control side is writing; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 2; largest distance between live generations 2
+      the shortest schedule, 19 steps:
+        control: released() finds nothing; free_slot gives slot 1
+        control: begins to write table 1
+        control: has written table 1
+        control: post() begins the value in its slot
+        control: post() has the value in its slot
+        control: post() exchanges the forward word: generation 1 views table 1
+        audio: take() loads the forward word: fresh
+        audio: take() exchanges the forward word
+        audio: take() reads generation 1, table 1, and the stage is given it
+        audio: begins to read the old table 0
+        audio: has read the old table
+        audio: begins to read the table 1
+        audio: has run; the hop is not out yet
+        audio: release() is not called; the callback returns
+        neither side running: exchange.reset(), first_is(the stage's design's slot)
+        control: released() finds nothing; free_slot gives slot 0
+        control: begins to write table 0
+        audio: take() loads the forward word: nothing
+        audio: begins to read the old table 0
+PASS  3: reset with a stage that steps, or one that fades and has settled, is sound and leaves the control side able to post
+PASS  3: reset while a stage is mid-fade, the helper told the new design's slot alone, reads the old table written again (a FINDING)
+
+Section 4: the take left out of any callback (a gate of any kind); designs that view no slot posted beside the slots'
+  2 slots, stage steps, first table slot 0   , take, run, release if settled       , takes left out at will:       262 states        579 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 1; largest distance between live generations 1
+  2 slots, stage steps, first table slot 0   , take, run, release if settled       , designs of no slot posted:    498144 states    1032651 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 1; largest distance between live generations 5
+  2 slots, stage steps, first table slot 0   , take, run, release if settled       , takes left out at will, designs of no slot posted:    530984 states    1151016 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 1; largest distance between live generations 5
+  2 slots, stage steps, first table slot 0   , take, release if settled, run       , takes left out at will:       249 states        553 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 1; largest distance between live generations 1
+  2 slots, stage steps, first table slot 0   , take, release if settled, run       , designs of no slot posted:    434205 states     898746 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 1; largest distance between live generations 5
+  2 slots, stage steps, first table slot 0   , take, release if settled, run       , takes left out at will, designs of no slot posted:    448553 states     979767 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 1; largest distance between live generations 5
+  2 slots, stage fades, first table slot 0   , take, run, release if settled       , stage reset mid-fade, takes left out at will:       298 states        669 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 1; largest distance between live generations 1
+  2 slots, stage fades, first table slot 0   , take, run, release if settled       , stage reset mid-fade, designs of no slot posted:    974820 states    2183697 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 1; largest distance between live generations 5
+  2 slots, stage fades, first table slot 0   , take, run, release if settled       , stage reset mid-fade, takes left out at will, designs of no slot posted:   1007830 states    2383340 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 1; largest distance between live generations 5
+  2 slots, stage fades, first table slot 0   , take, release if settled, run       , stage reset mid-fade, takes left out at will:       285 states        649 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 1; largest distance between live generations 1
+  2 slots, stage fades, first table slot 0   , take, release if settled, run       , stage reset mid-fade, designs of no slot posted:    889489 states    2005196 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 1; largest distance between live generations 5
+  2 slots, stage fades, first table slot 0   , take, release if settled, run       , stage reset mid-fade, takes left out at will, designs of no slot posted:    903920 states    2226990 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 1; largest distance between live generations 5
+  3 slots, stage steps, first table slot 0   , take, run, release if settled       , takes left out at will:     35104 states      75069 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 2; largest distance between live generations 2
+  3 slots, stage steps, first table slot 0   , take, release if settled, run       , takes left out at will:     30567 states      65995 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 2; largest distance between live generations 2
+  3 slots, stage fades, first table slot 0   , take, run, release if settled       , stage reset mid-fade, takes left out at will:     50872 states     114057 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 2; largest distance between live generations 2
+  3 slots, stage fades, first table slot 0   , take, release if settled, run       , stage reset mid-fade, takes left out at will:     46119 states     106819 steps; no read of a table written since its post, none overlapping a write; mailbox slots a permutation always; cannot post after the audio side has settled and released: 0 states; posts alone 2; largest distance between live generations 2
+PASS  4: no schedule reads a table written since its design was posted, or while it is written
+PASS  4: once the audio side has taken, settled and released, the control side has a slot
+
+0 FAIL
+exit 0

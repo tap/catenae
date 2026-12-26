@@ -181,8 +181,9 @@ UID: CAT-STAGE-014
 TITLE: One design to change
 KIND: Promise
 WHEN: >>>
-A stage, a generator or an analyzer has parameters that can change, or a stage holds a generator
-or an analyzer that has: an ``emit``, an ``overlay``, a ``tap``.
+A stage, a generator or an analyzer has parameters that can change, or a stage holds a generator,
+an analyzer or a stage that has, and that is made from its design alone: an ``emit``, an
+``overlay``, a ``tap``, a ``steady`` (CAT-EMIT-006, CAT-OVERLAY-006, CAT-TAP-006, CAT-STEADY-008).
 <<<
 THEN: >>>
 It names a ``design_type``, is constructible from one (together with the stage it holds by
@@ -337,13 +338,14 @@ TITLE: What a stage with a backing declares
 KIND: Promise
 WHEN: A stage declares ``backing_value``, the type of one value of storage its caller supplies.
 THEN: >>>
-It declares ``std::size_t backing_size() const noexcept``, the values one state needs as its
-design asks them, and ``void reset(state&, span<backing_value>) const noexcept``, which binds its
-state to the values and brings them to rest, and neither ``reset(state&)`` nor
-``rests_at_zero``. ``stage_traits<T>`` publishes ``backings``, a ``backing_list`` of one
-``backing_at<T, backing_value>``, ``has_backing`` and ``owns_backing`` true. A stage that holds
-stages publishes its members' entries as ``backings`` and has ``has_backing`` true and
-``owns_backing`` false; any other stage has an empty list. Each refusal has its own message.
+It declares ``std::size_t backing_size() const noexcept``, the values one state needs as its design
+asks them, and ``void reset(state&, span<backing_value>) const noexcept``, which binds its state to
+the values and brings them to rest, and neither ``reset(state&)`` nor ``rests_at_zero``.
+``stage_traits<T>`` publishes ``backings``, a ``backing_list`` of one ``backing_at<T,
+backing_value>``, ``has_backing`` and ``owns_backing`` true. A stage that holds stages publishes its
+members' entries as ``backings``, a named one under its name (CAT-NAMED-005), and has
+``has_backing`` true and ``owns_backing`` false; any other stage has an empty list. Each refusal has
+its own message.
 <<<
 RATIONALE: >>>
 A backing is storage whose length comes from the design, a delay's longest time, which no type

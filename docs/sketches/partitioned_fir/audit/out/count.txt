@@ -1,0 +1,56 @@
+Hop 512, 0.5 s a path (47 partitions), Spread 448, callbacks of 64 frames; the worst callback of 64 counted,
+by how far into a hop the callbacks begin; in brackets over the same stage's worst callback, no design set,
+callbacks begun on a hop's first frame (the design's share).
+one path, step, no design set, begun  0 frames in:  104888 instructions (1.000); 0.189 of the hop not spread (553596)
+one path, step, no design set, begun 16 frames in:  123557 instructions (1.178); 0.223 of the hop not spread (553596)
+one path, step, no design set, begun 32 frames in:  143173 instructions (1.365); 0.259 of the hop not spread (553596)
+one path, step, no design set, begun 48 frames in:  152978 instructions (1.458); 0.276 of the hop not spread (553596)
+one path, step, no design set, begun 63 frames in:  172579 instructions (1.645); 0.312 of the hop not spread (553596)
+one path, fade, a design before every hop, begun  0 frames in:  171471 instructions (1.635); 0.310 of the hop not spread (553596)
+one path, fade, a design before every hop, begun 16 frames in:  208796 instructions (1.990); 0.377 of the hop not spread (553596)
+one path, fade, a design before every hop, begun 32 frames in:  248036 instructions (2.364); 0.448 of the hop not spread (553596)
+one path, fade, a design before every hop, begun 48 frames in:  267653 instructions (2.551); 0.483 of the hop not spread (553596)
+one path, fade, a design before every hop, begun 63 frames in:  306880 instructions (2.925); 0.554 of the hop not spread (553596)
+true stereo, step, no design set, begun  0 frames in:  263976 instructions (1.000); 0.130 of the hop not spread (2030017)
+true stereo, step, no design set, begun 16 frames in:  299763 instructions (1.136); 0.148 of the hop not spread (2030017)
+true stereo, step, no design set, begun 32 frames in:  368385 instructions (1.396); 0.181 of the hop not spread (2030017)
+true stereo, step, no design set, begun 48 frames in:  427254 instructions (1.619); 0.210 of the hop not spread (2030017)
+true stereo, step, no design set, begun 63 frames in:  486099 instructions (1.841); 0.239 of the hop not spread (2030017)
+true stereo, fade, a design before every hop, begun  0 frames in:  527821 instructions (1.999); 0.260 of the hop not spread (2030017)
+true stereo, fade, a design before every hop, begun 16 frames in:  529819 instructions (2.007); 0.261 of the hop not spread (2030017)
+true stereo, fade, a design before every hop, begun 32 frames in:  659552 instructions (2.498); 0.325 of the hop not spread (2030017)
+true stereo, fade, a design before every hop, begun 48 frames in:  777263 instructions (2.944); 0.383 of the hop not spread (2030017)
+true stereo, fade, a design before every hop, begun 63 frames in:  894950 instructions (3.390); 0.441 of the hop not spread (2030017)
+
+Hop 512, 2 s (188 partitions), one path, step, no design set:
+begun  0 frames in: 264909 instructions, 0.137 of the hop not spread (1932153)
+begun 63 frames in: 368719 instructions, 0.191 of the hop not spread (1932153)
+
+Hop 512, 0.5 s, one path, step, no design set, callbacks of 48 frames (512 = 10 x 48 + 32), Spread 464:
+109 callbacks: the worst 143163 instructions, the median 49155 (2.91 times it); 0.259 of the hop not spread; the callbacks past 100,000: [104888, 123549, 143163]
+
+Hop 512, one path, step, no design set, callbacks of 480 frames (the hop less 32); over the hop of the stage
+that does not spread, in callbacks of 64 frames, above:
+0.5 s, Spread 32: 32 callbacks, 30 of them complete a hop: the worst 555269 instructions, 1.003 of the hop not spread (553596); the least 105065
+0.5 s, Spread 448: 32 callbacks, 30 of them complete a hop: the worst 555250 instructions, 1.003 of the hop not spread (553596); the least 450429
+0.5 s, Spread 512: 32 callbacks, 30 of them complete a hop: the worst 535684 instructions, 0.968 of the hop not spread (553596); the least 430805
+0.5 s, not spread: 32 callbacks, 30 of them complete a hop: the worst 553831 instructions, 1.000 of the hop not spread (553596); the least 282
+2 s, Spread 32: 32 callbacks, 30 of them complete a hop: the worst 1938056 instructions, 1.003 of the hop not spread (1932153); the least 105065
+
+Hop 480 (a transform of 960, D60's), 0.5 s (50 partitions), Spread 416, callbacks of 64 frames (480 = 7.5 x 64):
+the worst callback of each kind; a callback that completes a hop does so on its last frame every second hop
+and inside it, 32 frames from its end, every other, and then holds 32 frames of the next hop. In brackets the
+last over the worst of the other two; then the worst over the hop of the Hop 480 stage that does not spread.
+one path, step, no design set: 84 callbacks; completes no hop 73663, completes one on its last frame 131965, completes one inside it 167857 instructions (1.272); the worst 0.289 of the hop not spread (580165)
+one path, fade, a design before every hop: 84 callbacks; completes no hop 147247, completes one on its last frame 211274, completes one inside it 283039 instructions (1.340); the worst 0.488 of the hop not spread (580165)
+true stereo, step, no design set: 84 callbacks; completes no hop 284233, completes one on its last frame 284802, completes one inside it 430998 instructions (1.513); the worst 0.207 of the hop not spread (2080522)
+true stereo, fade, a design before every hop: 84 callbacks; completes no hop 568305, completes one on its last frame 463698, completes one inside it 756086 instructions (1.330); the worst 0.363 of the hop not spread (2080522)
+
+One from_spec() of P partitions at Hop 512, one path, float, over one hop of the stage that runs its design
+(not spread, a call of 512 frames, the mean of four):
+P   1: the designer     65567 instructions, 65567 a partition; a hop 104042; 0.63 hops' work
+P   2: the designer    131062 instructions, 65531 a partition; a hop 113832; 1.15 hops' work
+P  10: the designer    655022 instructions, 65502 a partition; a hop 192038; 3.41 hops' work
+P  30: the designer   1964922 instructions, 65497 a partition; a hop 387578; 5.07 hops' work
+P  47: the designer   3078337 instructions, 65497 a partition; a hop 553786; 5.56 hops' work
+P 188: the designer  12313132 instructions, 65495 a partition; a hop 1932344; 6.37 hops' work

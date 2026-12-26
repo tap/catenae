@@ -5,7 +5,7 @@
 // and another to the lookup, so the lookup is refused. With the emit named, it is found by its
 // name, and the type is the stage the control reaches.
 // @relation(CAT-CHAIN-016, CAT-CONTROL-003, CAT-EMIT-005, scope=line)
-// Expect: catenae: stage<T>\(\): an emit, overlay or tap without a name holds a T, and a control or a key.*a name
+// Expect: catenae: stage<T>\(\): an emit, overlay, steady or tap without a name holds a T.*a control or a key.*a name
 
 #include "catenae/delay.h"
 #include "catenae/emit.h"

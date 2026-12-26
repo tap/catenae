@@ -1,36 +1,35 @@
 // Copyright 2026 Timothy Place
 //
-// A backing that names a holder: a name on steady<> names the holder, not the stage inside.
-// @relation(CAT-CHAIN-026, scope=line)
-// Expect: catenae: a backing names no stage of this chain that takes one: it names the stage by
+// A backing that names a holder of two stages with one each: the name finds both, and which was
+// meant cannot be told. A holder of one is bound by its name.
+// @relation(CAT-CHAIN-026, CAT-NAMED-005, scope=line)
+// Expect: catenae: a backing's type or name finds more than one stage of this chain that takes one: name each
 
 #include <vector>
 
 #include "catenae/chain.h"
-#include "catenae/gain.h"
 #include "catenae/named.h"
 #include "catenae/steady.h"
 #include "catenae_fixtures/backed.h"
 
 using lag_t = catenae_fixtures::lagged<float, 2>;
+struct first;
+struct second;
 
-void reset_it(std::vector<float>& line) noexcept;
+void reset_it(std::vector<float>& line, std::vector<float>& other) noexcept;
 
 
-void reset_it(std::vector<float>& line) noexcept {
-    const auto                      c = catenae::gain<float, 2>(1.0f, 0) | lag_t({4, 8});
-    catenae::memory_of<decltype(c)> m{};
+void reset_it(std::vector<float>& line, std::vector<float>& other) noexcept {
+    const auto                        pair = catenae::name<second>(lag_t({4, 8})) | lag_t({4, 8});
+    const auto                        one  = catenae::chain(catenae::name<first>(catenae::steady(lag_t({4, 8}))));
+    const auto                        c    = catenae::chain(catenae::name<first>(pair));
+    catenae::memory_of<decltype(one)> n{};
+    catenae::memory_of<decltype(c)>   m{};
 #ifdef CATENAE_CF_CONTROL
-    struct outer {};
-    const auto                      h = catenae::chain(catenae::name<outer>(catenae::steady<lag_t>(lag_t({4, 8}))));
-    catenae::memory_of<decltype(h)> n{};
-    h.reset(n.state, catenae::backing<lag_t>(line));
-    c.reset(m.state, catenae::backing<lag_t>(line));
+    one.reset(n, catenae::backing<first>(line));
+    c.reset(m, catenae::backing<second>(line), catenae::backing<lag_t>(other));
 #else
-    struct outer {};
-    const auto                      h = catenae::chain(catenae::name<outer>(catenae::steady<lag_t>(lag_t({4, 8}))));
-    catenae::memory_of<decltype(h)> n{};
-    h.reset(n.state, catenae::backing<outer>(line));
-    c.reset(m.state, catenae::backing<lag_t>(line));
+    one.reset(n, catenae::backing<first>(line));
+    c.reset(m, catenae::backing<first>(other));
 #endif
 }

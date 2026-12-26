@@ -1,0 +1,14 @@
+diff --git a/include/catenae/steady.h b/include/catenae/steady.h
+--- a/include/catenae/steady.h
++++ b/include/catenae/steady.h
+@@ -352,8 +352,8 @@
+ 
+     /// A chain finds a steady by its configuration's type too. The controls it publishes are the
+     /// configuration's own entries, which that type finds already.
+-    template <typename Config>
+-    struct holds_a<Config, steady<Config>> : std::true_type {};
++    template <typename T, typename Config>
++    struct holds_a<T, steady<Config>> : is_or_named<T, Config> {};
+ 
+ } // namespace detail
+ 

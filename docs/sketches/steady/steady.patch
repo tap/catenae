@@ -1,0 +1,536 @@
+diff --git a/include/catenae/chain.h b/include/catenae/chain.h
+--- a/include/catenae/chain.h
++++ b/include/catenae/chain.h
+@@ -172,7 +172,8 @@
+     };
+ 
+     /// Whether `Member` holds a `T` and has no name: an `emit` or an `overlay` of a generator of
+-    /// type `T`, a `tap` of an analyzer of type `T`, each by a specialisation in its own header.
++    /// type `T`, a `steady` of a configuration of type `T`, a `tap` of an analyzer of type `T`, each
++    /// by a specialisation in its own header.
+     template <typename T, typename Member>
+     struct holds_a : std::false_type {};
+ 
+@@ -275,9 +276,9 @@
+         static constexpr std::size_t k_count = count_among<T, Ts...>();
+         static_assert(!k_found_two_ways<T, Ts...>,
+                       "catenae: stage<T>(): T is the type or the name of one stage of this chain, and an emit, "
+-                      "overlay or tap without a name holds a T: give the holder a name (catenae/named.h)");
++                      "overlay, steady or tap without a name holds a T: give the holder a name (catenae/named.h)");
+         static_assert(k_count != 0, "catenae: stage<T>(): this chain has no stage of type T, none named T, and "
+-                                    "no emit, overlay or tap without a name that holds a T");
++                                    "no emit, overlay, steady or tap without a name that holds a T");
+         static_assert(k_count <= 1, "catenae: stage<T>(): this chain has more than one stage of type T, named T "
+                                     "or holding a T: reach it by position, or give each a name (catenae/named.h)");
+ 
+@@ -286,9 +287,10 @@
+         using type                           = std::tuple_element_t<k_index, std::tuple<Ts...>>;
+ 
+         static constexpr bool k_held = k_count == 1 && count_by_name<T, Ts...>() == 0;
+-        static_assert(!k_held || Carrying == sizeof...(Ts) || Carrying == k_index,
+-                      "catenae: stage<T>(): an emit, overlay or tap without a name holds a T, and a control or a "
+-                      "key named T reaches another stage of this chain: give the holder a name (catenae/named.h)");
++        static_assert(
++            !k_held || Carrying == sizeof...(Ts) || Carrying == k_index,
++            "catenae: stage<T>(): an emit, overlay, steady or tap without a name holds a T, and a control or a "
++            "key named T reaches another stage of this chain: give the holder a name (catenae/named.h)");
+     };
+ 
+     /// A chain's member, admitted with catenae's own message before its traits are read.
+@@ -788,7 +790,7 @@
+ template <typename Stage, typename Value, bool Writable, bool Viewable = true>
+ class backing_view {
+   public:
+-    using stage_type               = Stage; ///< the stage it backs, by type or by name
++    using stage_type               = Stage; ///< the stage it backs, by its type, its name or its holder's
+     using value_type               = Value; ///< what it holds
+     static constexpr bool writable = true;  ///< a container the caller can write
+     static constexpr bool viewable = true;  ///< a container a span views
+@@ -832,9 +834,10 @@
+ } // namespace detail
+ 
+ 
+-/// A backing for the stage of type or name `Stage`: a view of `values`, any container a span
+-/// views that is neither const nor a temporary (a span itself, which views, may be one), at least
+-/// the stage's `backing_size()` values. `echo.reset(memory.state, backing<slapback>(s_line))`.
++/// A backing for the stage of type or name `Stage`, or for the one a holder named `Stage` holds: a
++/// view of `values`, any container a span views that is neither const nor a temporary (a span
++/// itself, which views, may be one), at least the stage's `backing_size()` values.
++/// `echo.reset(memory.state, backing<slapback>(s_line))`.
+ template <typename Stage, typename C>
+ constexpr auto backing(C&& values) noexcept {
+     using container = std::remove_reference_t<C>;
+@@ -860,6 +863,13 @@
+     template <typename St, typename V, bool W, bool Vw>
+     struct is_backing_view<backing_view<St, V, W, Vw>> : std::true_type {};
+ 
++    /// Whether a reset's argument is a backing the caller can write, for the stage `Name`.
++    template <typename Name, typename View>
++    struct is_view_named : std::false_type {};
++
++    template <typename Name, typename V>
++    struct is_view_named<Name, backing_view<Name, V, true, true>> : std::true_type {};
++
+     /// How a reset's argument meets an entry: whether it names the entry's stage, and whether its
+     /// values are the entry's.
+     template <typename View, typename Entry, bool = is_backing_view<View>::value>
+@@ -874,6 +884,14 @@
+         static constexpr bool k_value = std::is_same<typename View::value_type, V>::value;
+     };
+ 
++    /// An entry under a holder's name is met by that name as by what the entry itself answers to.
++    template <typename View, typename Name, typename Entry>
++    struct backing_meets<View, backing_under<Name, Entry>, true> {
++        static constexpr bool k_stage =
++            std::is_same<typename View::stage_type, Name>::value || backing_meets<View, Entry>::k_stage;
++        static constexpr bool k_value = backing_meets<View, Entry>::k_value;
++    };
++
+     /// A reset's backings against a chain's list, in the order its refusals are asked.
+     template <typename List, typename... Views>
+     struct backing_facts;
+@@ -906,6 +924,38 @@
+         static constexpr bool k_values   = (k_value_of<Views> && ...);                  // 8
+     };
+ 
++    /// Whether a reset's backings are those of `List`, each refusal printed alone in a backing's
++    /// words. Asked by the chain, and by a chain with a name, whose list has the name.
++    template <typename List, typename... Bs>
++    constexpr bool accepts_backings() noexcept {
++        using facts      = backing_facts<List, Bs...>;
++        constexpr bool a = facts::k_takes;
++        constexpr bool v = a && facts::k_views;
++        constexpr bool b = v && facts::k_viewable;
++        constexpr bool c = b && facts::k_writable;
++        constexpr bool d = c && facts::k_stage;
++        constexpr bool e = d && facts::k_one;
++        constexpr bool f = e && facts::k_once;
++        constexpr bool g = f && facts::k_all;
++        constexpr bool h = g && facts::k_values;
++        static_assert(a, "catenae: this chain takes no backing");
++        static_assert(!a || v, "catenae: a backing is given as backing<Stage>(values)");
++        static_assert(!v || b, "catenae: a backing is a container a span views");
++        static_assert(!b || c, "catenae: a backing is written: a container that is neither const nor a temporary");
++        static_assert(
++            !c || d,
++            "catenae: a backing names no stage of this chain that takes one: it names the stage by its type or its "
++            "name, or by the name of what holds it");
++        static_assert(
++            !d || e,
++            "catenae: a backing's type or name finds more than one stage of this chain that takes one: name each "
++            "stage, or its holder, and write that name in the backing (catenae/named.h)");
++        static_assert(!e || f, "catenae: a backing is given twice");
++        static_assert(!f || g, "catenae: a stage of this chain takes a backing the reset does not give");
++        static_assert(!g || h, "catenae: a backing's values are its stage's backing_value");
++        return h;
++    }
++
+     /// Where the first of a reset's views that names entry E is: `sizeof...(Views)` where none does.
+     template <typename E, typename... Views>
+     constexpr std::size_t backing_position() noexcept {
+@@ -952,6 +1002,21 @@
+         }
+     }
+ 
++    /// A view of a reset's as a holder named `Name` hands it to what it names, whose backings are
++    /// `List`: a view that names the holder names the one stage inside that takes a backing, by that
++    /// stage's own type, and any other argument is as it was. A name over more than one is no
++    /// stage's (CAT-CHAIN-026).
++    template <typename Name, typename List, typename View>
++    constexpr auto handed_on(const View& view) noexcept {
++        if constexpr (is_view_named<Name, View>::value && List::size == 1) {
++            using held = typename backing_entry<0, List>::type::stage_type;
++            return backing_view<held, typename View::value_type, true>(view.values());
++        }
++        else {
++            return view;
++        }
++    }
++
+     /// One member brought to rest: with the view that names it where it owns a backing, its
+     /// length checked at the boundary and its first `backing_size()` values given; through its
+     /// own members where it holds a backing; as before where it takes none. Views that name
+@@ -1333,7 +1398,7 @@
+     /// any order, and checks that each holds the stage's `backing_size()` values.
+     template <typename... Bs>
+     void reset(state& st, const Bs&... bs) const noexcept {
+-        if constexpr (accepts_backings<Bs...>()) {
++        if constexpr (detail::accepts_backings<backings, Bs...>()) {
+             if constexpr (k_records) {
+                 // Before any stage writes: no two backings share a byte, and none is the state's.
+                 const auto places = places_of(std::make_index_sequence<backings::size>{}, bs...);
+@@ -1406,7 +1471,7 @@
+         if constexpr (detail::k_found_two_ways<T, Stages...>) {
+             static_assert(!detail::k_found_two_ways<T, Stages...>,
+                           "catenae: latency_before<T>(): T is the type or the name of one stage of this chain, "
+-                          "and an emit, overlay or tap without a name holds a T: give the holder a name "
++                          "and an emit, overlay, steady or tap without a name holds a T: give the holder a name "
+                           "(catenae/named.h)");
+             return {};
+         }
+@@ -1424,9 +1489,10 @@
+             return latency_ahead<at>();
+         }
+         else {
+-            static_assert(detail::count_among<T, Stages...>() != 0,
+-                          "catenae: latency_before<T>(): this chain has no stage of type T, none named T and no "
+-                          "emit, overlay or tap without a name that holds a T, among its members or its controls");
++            static_assert(
++                detail::count_among<T, Stages...>() != 0,
++                "catenae: latency_before<T>(): this chain has no stage of type T, none named T and no "
++                "emit, overlay, steady or tap without a name that holds a T, among its members or its controls");
+             return {};
+         }
+     }
+@@ -2091,35 +2157,6 @@
+         return detail::join_sizes(detail::backing_sizes_of(stage<I>())...);
+     }
+ 
+-    /// A reset's backings, each refusal printed alone in a backing's words.
+-    template <typename... Bs>
+-    static constexpr bool accepts_backings() noexcept {
+-        using facts      = detail::backing_facts<backings, Bs...>;
+-        constexpr bool a = facts::k_takes;
+-        constexpr bool v = a && facts::k_views;
+-        constexpr bool b = v && facts::k_viewable;
+-        constexpr bool c = b && facts::k_writable;
+-        constexpr bool d = c && facts::k_stage;
+-        constexpr bool e = d && facts::k_one;
+-        constexpr bool f = e && facts::k_once;
+-        constexpr bool g = f && facts::k_all;
+-        constexpr bool h = g && facts::k_values;
+-        static_assert(a, "catenae: this chain takes no backing");
+-        static_assert(!a || v, "catenae: a backing is given as backing<Stage>(values)");
+-        static_assert(!v || b, "catenae: a backing is a container a span views");
+-        static_assert(!b || c, "catenae: a backing is written: a container that is neither const nor a temporary");
+-        static_assert(
+-            !c || d,
+-            "catenae: a backing names no stage of this chain that takes one: it names the stage by its type or "
+-            "its own name, not a holder's");
+-        static_assert(!d || e,
+-                      "catenae: a backing names a stage this chain has two of: give each stage a name of its own");
+-        static_assert(!e || f, "catenae: a backing is given twice");
+-        static_assert(!f || g, "catenae: a stage of this chain takes a backing the reset does not give");
+-        static_assert(!g || h, "catenae: a backing's values are its stage's backing_value");
+-        return h;
+-    }
+-
+     template <std::size_t I>
+     static constexpr std::size_t most_out(std::size_t n) noexcept {
+         const std::size_t made = stage_t<I>::max_outputs_for(n);
+@@ -2287,19 +2324,41 @@
+ }
+ 
+ 
++namespace detail {
++
++    template <typename T, typename Design>
++    using takes_design_op = decltype(std::declval<T&>().set_design(std::declval<const Design&>()));
++
++    /// A stage's `set_design(design)`, with a message of catenae's where it has none for this design.
++    template <typename T, typename Design>
++    constexpr void give_design(T& stage, const Design& design) noexcept {
++        constexpr bool k_takes = k_is_detected<takes_design_op, std::remove_const_t<T>, Design>;
++        static_assert(k_takes,
++                      "catenae: apply_design(): the stage found has no set_design() that takes this design: an "
++                      "emit, overlay, steady or tap has one only where what it holds is made from its design "
++                      "alone, and is otherwise reached through it, as by inner() (catenae/steady.h)");
++        if constexpr (k_takes) {
++            stage.set_design(design);
++        }
++    }
++
++} // namespace detail
++
++
+ /// Gives stage `I` of a chain a design, between calls: `stage<I>(c).set_design(design)`, as
+ /// `apply_design<0>(m_chain, design)` (CAT-CHAIN-020).
+ template <std::size_t I, typename Chain, typename Design>
+ constexpr void apply_design(Chain& c, const Design& design) noexcept {
+-    stage<I>(c).set_design(design);
++    detail::give_design(stage<I>(c), design);
+ }
+ 
+ 
+ /// Gives the one stage that answers to `T` a design, between calls:
+-/// `apply_design<fader>(m_chain, design)` (CAT-CHAIN-020).
++/// `apply_design<fader>(m_chain, design)` (CAT-CHAIN-020). A stage whose `set_design()` does not take
++/// the design is refused, as a holder is whose held stage is not made from its design alone.
+ template <typename T, typename Chain, typename Design>
+ constexpr void apply_design(Chain& c, const Design& design) noexcept {
+-    stage<T>(c).set_design(design);
++    detail::give_design(stage<T>(c), design);
+ }
+ 
+ 
+diff --git a/include/catenae/named.h b/include/catenae/named.h
+--- a/include/catenae/named.h
++++ b/include/catenae/named.h
+@@ -20,7 +20,7 @@
+ /// | Made     | by the stage's constructors, from a stage (`trim{stage}`), or by `name<Name>(stage)`, deduced       |
+ /// | Size     | the stage's: the name adds no byte to a configuration, a state or a workspace, and no instruction   |
+ /// | Controls | its stage's, each entry carrying the name, so a call names a control by `Name`                      |
+-/// | Backing  | its stage's, its entry carrying the name, so a reset names it `backing<Name>(values)`               |
++/// | Backing  | its stage's, or the one a holder it names holds: a reset names it `backing<Name>(values)`           |
+ ///
+ /// Its requirements, @reqref{CAT-NAMED-001} to @reqref{CAT-NAMED-004}, are in
+ /// `requirements/named.sdoc`; what it carries of a backing is @reqref{CAT-CHAIN-031}.
+@@ -35,23 +35,103 @@
+ CATENAE_BEGIN_NAMESPACE
+ 
+ 
++namespace detail {
++
++    /// What a name adds to a holder that carries a backing: its trusted reset hands a view that names
++    /// the holder on as the held stage's. Empty but for what it names.
++    template <typename Name, typename Stage>
++    class named_holder : public Stage {
++      protected:
++        using held_backings = typename stage_traits<Stage>::backings;
++
++      public:
++        /// The holder's, each found by the name too: the name binds the backing of what it holds
++        /// (CAT-CHAIN-026).
++        using backings = typename backings_under<Name, held_backings>::type;
++
++        using Stage::Stage;
++
++        named_holder() = default;
++
++        explicit constexpr named_holder(const Stage& stage) noexcept
++        : Stage(stage) {}
++
++        template <typename... Bs>
++        void reset_backings(state_of<Stage>& st, const Bs&... bs) const noexcept {
++            Stage::reset_backings(st, handed_on<Name, held_backings>(bs)...);
++        }
++    };
++
++    /// The same of a chain, whose own reset a caller gives the backings to.
++    template <typename Name, typename Stage>
++    class named_chain : public named_holder<Name, Stage> {
++        using held_base = named_holder<Name, Stage>;
++
++      public:
++        using held_base::held_base;
++
++        named_chain() = default;
++
++        template <typename... Bs>
++        void reset(state_of<Stage>& st, const Bs&... bs) const noexcept {
++            if constexpr (accepts_backings<typename backings_under<Name, typename held_base::held_backings>::type,
++                                           Bs...>()) {
++                Stage::reset(st, handed_on<Name, typename held_base::held_backings>(bs)...);
++            }
++        }
++
++        template <typename... Bs>
++        void reset(memory_of<Stage>& m, const Bs&... bs) const noexcept {
++            reset(m.state, bs...);
++        }
++    };
++
++    /// Whether a holder is a chain or derives from one, so has a chain's reset. `is_chain` does not
++    /// say so: any holder may specialise it, to be exempt from a configuration's limit of 512 bytes.
++    template <std::size_t Chunk, typename... Stages>
++    std::true_type  derives_from_chain(const chain_body<Chunk, Stages...>*);
++    std::false_type derives_from_chain(const void*);
++
++    template <typename Stage>
++    struct has_chain_reset
++    : std::bool_constant<decltype(derives_from_chain(static_cast<const Stage*>(nullptr)))::value> {};
++
++    /// What `named<Name, Stage>` derives from: its stage, with the resets above where the stage is a
++    /// holder that carries a backing.
++    template <typename Name, typename Stage, bool Holds = k_is_detected<backings_op, Stage>>
++    struct named_base {
++        using type = held_t<Stage>;
++    };
++
++    template <typename Name, typename Stage>
++    struct named_base<Name, Stage, true> {
++        using held = held_t<Stage>;
++        using type = std::conditional_t<
++            held::backings::size == 0, held,
++            std::conditional_t<has_chain_reset<held>::value, named_chain<Name, held>, named_holder<Name, held>>>;
++    };
++
++} // namespace detail
++
++
+ /// `Stage`, which a chain finds by the type `Name` (`channel_strip.stage<Name>()`).
+ template <typename Name, typename Stage>
+-class named : public held_t<Stage> {
++class named : public detail::named_base<Name, Stage>::type {
+     static_assert(is_stage<Stage>::value, "catenae: named<Name, Stage> names a stage");
++    using held_base = typename detail::named_base<Name, Stage>::type;
+ 
+   public:
+     using name_type  = Name;  ///< what a chain finds it by
+     using stage_type = Stage; ///< the stage it is
+ 
+-    using Stage::Stage;
++    using held_base::held_base;
+ 
+     /// The stage's default configuration, where it has one.
+     named() = default;
+ 
+     /// `stage`, named.
+     explicit constexpr named(const Stage& stage) noexcept
+-    : Stage(stage) {}
++    : held_base(stage) {}
+ };
+ 
+ 
+diff --git a/include/catenae/stage_traits.h b/include/catenae/stage_traits.h
+--- a/include/catenae/stage_traits.h
++++ b/include/catenae/stage_traits.h
+@@ -121,7 +121,7 @@
+ 
+ 
+ /// An entry of a list: `Stage`'s backing of `Value`s, `Stage` the stage that declares it, or the
+-/// `named` stage it is.
++/// `named` stage it is. Inside a holder with a name, the entry is one that derives from this.
+ template <typename Stage, typename Value>
+ struct backing_at {
+     using stage_type = Stage; ///< the stage it backs
+@@ -158,6 +158,19 @@
+         using type = typename T::backings;
+     };
+ 
++    /// An entry inside a holder with a name: the entry it is, found by that name too.
++    template <typename Name, typename Entry>
++    struct backing_under : Entry {};
++
++    /// A holder's list where the holder has a name: each entry under it.
++    template <typename Name, typename List>
++    struct backings_under;
++
++    template <typename Name, typename... Es>
++    struct backings_under<Name, backing_list<Es...>> {
++        using type = backing_list<backing_under<Name, Es>...>;
++    };
++
+     template <typename... Lists>
+     struct concat_backings {
+         using type = backing_list<>;
+diff --git a/include/catenae/steady.h b/include/catenae/steady.h
+--- a/include/catenae/steady.h
++++ b/include/catenae/steady.h
+@@ -12,12 +12,16 @@
+ /// configuration's segmented stage is carried: `steady` publishes the configuration's controls and
+ /// hands each the frames of each piece it runs. A stage with a backing is carried too: `steady`
+ /// publishes the configuration's backings and `backing_sizes()`, and its trusted reset gives each.
++/// It is in place where the configuration has one port type, and out of place where its input and
++/// output differ. With no name it answers to the configuration's type, and it takes its design.
+ ///
+ /// | Contract   |                                                                                          |
+ /// |------------|------------------------------------------------------------------------------------------|
+ /// | Ports      | the configuration's                                                                      |
+-/// | Ratio      | 1:1, in place, input group 1, around a configuration of ratio 1:1                        |
+-/// | Configured | by the configuration it wraps; `inner()` reaches it                                      |
++/// | Ratio      | 1:1, input group 1, around a configuration of ratio 1:1                                  |
++/// | In place   | only where the configuration's two ports are one type; else the output is a buffer apart  |
++/// | Configured | by the configuration it wraps, or its design where it has one; `inner()` reaches it      |
++/// | Found by   | its own type, or the configuration's where it has no name: `stage<Config>(chain)`        |
+ /// | State      | the configuration's, a FIFO and two counts; at rest the FIFO holds the priming (`reset`) |
+ /// | Workspace  | the configuration's, and one burst of its output                                         |
+ /// | Latency    | the configuration's plus the priming, `ceil(max_shortfall)` frames                       |
+@@ -50,13 +54,18 @@
+         return (std::size_t{r.up} + r.down - 1) / r.down;
+     }
+ 
++    /// Nothing, and a type of its own for each configuration, so that a `steady` around a `steady`
++    /// has no base twice and stays the size of what it holds.
++    template <typename Config>
++    struct steady_base {};
++
+ } // namespace detail
+ 
+ 
+ /// A 1:1 configuration that writes in bursts, presented frame by frame: n frames
+ /// out for every n in, the configuration's worst shortfall later.
+ template <typename Config>
+-class steady {
++class steady : public detail::held_design<Config, detail::steady_base<Config>> {
+     using inner_traits = stage_traits<Config>;
+     static_assert(inner_traits::rate_ratio == (ratio{1, 1}),
+                   "catenae: steady<> wraps a 1:1 configuration: it evens out frames, not rates");
+@@ -78,13 +87,17 @@
+     static_assert(k_capacity <= 0xFFFFFFFFu, "catenae: steady<>'s FIFO holds fewer than 2^32 frames");
+ 
+   public:
+-    static constexpr ratio       rate_ratio{1, 1};         ///< 1:1
+-    static constexpr std::size_t input_group = 1;          ///< frame by frame
+-    static constexpr ratio       max_shortfall{0, 1};      ///< never behind
+-    static constexpr ratio       max_lead{0, 1};           ///< never ahead
+-    static constexpr std::size_t output_quantum    = 1;    ///< a frame at a time
+-    static constexpr bool        is_in_place       = true; ///< each piece is read before it is written
+-    static constexpr bool        has_exact_latency = inner_traits::has_exact_latency; ///< when the configuration's is
++    static constexpr ratio       rate_ratio{1, 1};    ///< 1:1
++    static constexpr std::size_t input_group = 1;     ///< frame by frame
++    static constexpr ratio       max_shortfall{0, 1}; ///< never behind
++    static constexpr ratio       max_lead{0, 1};      ///< never ahead
++    static constexpr std::size_t output_quantum = 1;  ///< a frame at a time
++
++    /// In place when the two ports are one type: each piece is read before it is written.
++    static constexpr bool is_in_place = std::is_same<input_port, output_port>::value;
++
++    /// When the configuration's is.
++    static constexpr bool has_exact_latency = inner_traits::has_exact_latency;
+ 
+     /// The configuration's exact latency and the priming; 0 when it has none.
+     static constexpr ratio exact_latency =
+@@ -111,6 +124,13 @@
+     explicit constexpr steady(const Config& configuration) noexcept
+     : m_inner(configuration) {}
+ 
++    /// Wraps the configuration a design makes, where the configuration has the whole of a design's
++    /// surface: the one its own constructor makes from that design alone. The design is given as its
++    /// own type, with no conversion.
++    template <typename D, std::enable_if_t<detail::is_design_of<D, Config>::value, int> = 0>
++    explicit constexpr steady(const D& design) noexcept(std::is_nothrow_constructible<Config, const D&>::value)
++    : m_inner(Config(design)) {}
++
+     /// The configuration it wraps.
+     constexpr const Config& inner() const noexcept {
+         return m_inner;
+@@ -121,6 +141,21 @@
+         return m_inner;
+     }
+ 
++    /// The configuration's design, where it has the whole of a design's surface.
++    template <typename C                                                                                    = Config,
++              std::enable_if_t<std::is_same<C, Config>::value && detail::has_design_surface<C>::value, int> = 0>
++    constexpr decltype(auto) design() const noexcept {
++        return m_inner.design();
++    }
++
++    /// A new design for the configuration, where it has that surface: the configuration's own
++    /// `set_design()`, which keeps what its design does not hold. Between calls only.
++    template <typename C                                                                                    = Config,
++              std::enable_if_t<std::is_same<C, Config>::value && detail::has_design_surface<C>::value, int> = 0>
++    constexpr void set_design(const typename C::design_type& design) noexcept {
++        m_inner.set_design(design);
++    }
++
+     /// The configuration's part of a state.
+     static constexpr const state_of<Config>& inner_state(const state& st) noexcept {
+         return st.inner;
+@@ -313,6 +348,16 @@
+ struct holds_view<steady<Config>> : holds_view<Config> {};
+ 
+ 
++namespace detail {
++
++    /// A chain finds a steady by its configuration's type too. The controls it publishes are the
++    /// configuration's own entries, which that type finds already.
++    template <typename Config>
++    struct holds_a<Config, steady<Config>> : std::true_type {};
++
++} // namespace detail
++
++
+ CATENAE_END_NAMESPACE
+ 
+ #endif // CATENAE_STEADY_H

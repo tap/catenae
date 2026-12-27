@@ -3,13 +3,13 @@
 """What the crossover costs at MinSizeRel with its section always inlined, beside the sketch's records.
 
     inlined.py WORK KEY...      reads WORK/inlined-KEY.json, which longer.sh counted, and the sketch's
-                                bench/out/small-KEY.json and counts-KEY.json, as they were audited
+                                small-KEY.json and counts-KEY.json of as_audited/bench/out
 """
 import json
 import pathlib
 import sys
 
-BENCH = pathlib.Path(__file__).resolve().parent.parent / "bench" / "out"
+BENCH = pathlib.Path(__file__).resolve().parent.parent / "as_audited" / "bench" / "out"
 FRAMES = 64000
 
 

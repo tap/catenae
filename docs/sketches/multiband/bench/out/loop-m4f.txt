@@ -15,4 +15,4 @@ sketch stands, and one function of both forms.
 2 bands LR8   each form's own             127          27          18           8          50          24   yes
               one of both                 122          25          18           8          50          21   no
 3 bands LR8   each form's own             415         128          95          44         114          34   yes
-              one of both                 327          87          71          29         114          26   no
+              one of both                 329          87          71          31         114          26   no

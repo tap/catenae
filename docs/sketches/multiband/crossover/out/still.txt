@@ -1,0 +1,152 @@
+A crossover that stands still, at 48 kHz, over the whole range of corners it takes.
+
+A. The sum over 240 tones from 20 Hz to 23.9 kHz, each band at 0 or 12 dB, every choice but all
+   alike; and with some bands muted and the rest at 0 dB
+
+   order  1, 2 bands from 500 Hz an octave apart:  +0.00 to +12.00 dB; some muted, to -0.00 dB
+   order  1, 3 bands from 500 Hz an octave apart:  -2.24 to +12.82 dB; some muted, to +1.14 dB
+   order  1, 4 bands from 250 Hz an octave apart:  -7.84 to +13.21 dB; some muted, to +1.58 dB
+   order  2, 2 bands from 500 Hz an octave apart:  +0.00 to +12.00 dB; some muted, to -0.00 dB
+   order  2, 3 bands from 500 Hz an octave apart:  +0.00 to +12.00 dB; some muted, to -0.00 dB
+   order  2, 4 bands from 250 Hz an octave apart:  +0.00 to +12.00 dB; some muted, to +0.00 dB
+   order  3, 2 bands from 500 Hz an octave apart:  -0.00 to +12.00 dB; some muted, to -0.00 dB
+   order  3, 3 bands from 500 Hz an octave apart:  -1.26 to +12.43 dB; some muted, to +0.59 dB
+   order  3, 4 bands from 250 Hz an octave apart:  -3.34 to +12.67 dB; some muted, to +0.89 dB
+   order  4, 2 bands from 500 Hz an octave apart:  +0.00 to +12.00 dB; some muted, to -0.00 dB
+   order  4, 3 bands from 500 Hz an octave apart:  +0.00 to +12.00 dB; some muted, to -0.00 dB
+   order  4, 4 bands from 250 Hz an octave apart:  -0.00 to +12.00 dB; some muted, to +0.00 dB
+   order  5, 2 bands from 500 Hz an octave apart:  -0.00 to +12.00 dB; some muted, to +0.00 dB
+   order  5, 3 bands from 500 Hz an octave apart:  -0.49 to +12.15 dB; some muted, to +0.20 dB
+   order  5, 4 bands from 250 Hz an octave apart:  -0.82 to +12.19 dB; some muted, to +0.26 dB
+   order  6, 2 bands from 500 Hz an octave apart:  -0.00 to +12.00 dB; some muted, to +0.00 dB
+   order  6, 3 bands from 500 Hz an octave apart:  -0.00 to +12.00 dB; some muted, to +0.00 dB
+   order  6, 4 bands from 250 Hz an octave apart:  -0.00 to +12.00 dB; some muted, to +0.00 dB
+   order  7, 2 bands from 500 Hz an octave apart:  -0.00 to +12.00 dB; some muted, to +0.00 dB
+   order  7, 3 bands from 500 Hz an octave apart:  -0.15 to +12.04 dB; some muted, to +0.06 dB
+   order  7, 4 bands from 250 Hz an octave apart:  -0.20 to +12.05 dB; some muted, to +0.07 dB
+   order  8, 2 bands from 500 Hz an octave apart:  -0.00 to +12.00 dB; some muted, to +0.00 dB
+   order  8, 3 bands from 500 Hz an octave apart:  -0.00 to +12.00 dB; some muted, to +0.00 dB
+   order  8, 4 bands from 250 Hz an octave apart:  -0.00 to +12.00 dB; some muted, to +0.00 dB
+   order  9, 2 bands from 500 Hz an octave apart:  -0.00 to +12.00 dB; some muted, to +0.00 dB
+   order  9, 3 bands from 500 Hz an octave apart:  -0.04 to +12.01 dB; some muted, to +0.02 dB
+   order  9, 4 bands from 250 Hz an octave apart:  -0.05 to +12.01 dB; some muted, to +0.02 dB
+   order 15, 2 bands from 500 Hz an octave apart:  -0.00 to +12.00 dB; some muted, to +0.00 dB
+   order 15, 3 bands from 500 Hz an octave apart:  -0.00 to +12.00 dB; some muted, to +0.00 dB
+   order 15, 4 bands from 250 Hz an octave apart:  -0.00 to +12.00 dB; some muted, to +0.00 dB
+
+B. The delay of two bands' sum, at 401 tones from DC to Nyquist, and what the design states
+
+   LR4 at   200 Hz:  108.032 frames at DC,    0.019 at Nyquist, at most  130.074; the design's  108.032, its deviation  108.013
+   LR4 at  1000 Hz:   21.577 frames at DC,    0.093 at Nyquist, at most   26.085; the design's   21.577, its deviation   21.484
+   LR4 at  5000 Hz:    4.166 frames at DC,    0.480 at Nyquist, at most    5.288; the design's    4.166, its deviation    3.686
+   LR4 at 10000 Hz:    1.843 frames at DC,    1.085 at Nyquist, at most    2.976; the design's    1.843, its deviation    1.128
+   LR4 at 12000 Hz:    1.414 frames at DC,    1.414 at Nyquist, at most    2.828; the design's    1.414, its deviation    1.414
+   LR4 at 15000 Hz:    0.945 frames at DC,    2.117 at Nyquist, at most    3.170; the design's    0.945, its deviation    2.224
+   LR4 at 20000 Hz:    0.379 frames at DC,    5.278 at Nyquist, at most    6.570; the design's    0.379, its deviation    6.182
+   LR4 at 23000 Hz:    0.093 frames at DC,   21.577 at Nyquist, at most   26.085; the design's    0.093, its deviation   25.907
+   LR4 at 23520 Hz:    0.044 frames at DC,   45.001 at Nyquist, at most   54.315; the design's    0.044, its deviation   54.118
+   LR8 at   200 Hz:  199.617 frames at DC,    0.034 at Nyquist, at most  298.493; the design's  199.617, its deviation  199.583
+   LR8 at  1000 Hz:   39.869 frames at DC,    0.171 at Nyquist, at most   59.817; the design's   39.869, its deviation   39.697
+   LR8 at  5000 Hz:    7.698 frames at DC,    0.887 at Nyquist, at most   12.588; the design's    7.698, its deviation    6.811
+   LR8 at 10000 Hz:    3.405 frames at DC,    2.005 at Nyquist, at most    7.682; the design's    3.405, its deviation    4.246
+   LR8 at 12000 Hz:    2.613 frames at DC,    2.613 at Nyquist, at most    7.391; the design's    2.613, its deviation    4.778
+   LR8 at 15000 Hz:    1.746 frames at DC,    3.911 at Nyquist, at most    8.070; the design's    1.746, its deviation    6.254
+   LR8 at 20000 Hz:    0.700 frames at DC,    9.752 at Nyquist, at most   15.427; the design's    0.700, its deviation   14.495
+   LR8 at 23000 Hz:    0.171 frames at DC,   39.869 at Nyquist, at most   59.817; the design's    0.171, its deviation   59.127
+   LR8 at 23520 Hz:    0.082 frames at DC,   83.151 at Nyquist, at most  124.406; the design's    0.082, its deviation  123.304
+
+C. `float` at low corners: what a constant's sum comes to, 480,000 frames on, and a quiet tone of 20
+   Hz on a constant of 0.5, over its last 100 periods
+
+   LR4   2 bands, 5 Hz                         the sum of a constant is  0.00122 dB
+   LR4   4 bands, 5, 5.2 and 5.4 Hz            the sum of a constant is  0.00754 dB
+   LR4  10 bands, thirds of an octave from 5 Hz the sum of a constant is  0.01044 dB
+   LR4  13 bands, thirds of an octave from 5 Hz the sum of a constant is  0.01145 dB
+   LR4  16 bands, thirds of an octave from 5 Hz the sum of a constant is  0.00861 dB
+   LR4  10 bands, octaves from 31.5 Hz         the sum of a constant is  0.00001 dB
+   LR8   2 bands, 5 Hz                         the sum of a constant is  0.00406 dB
+   LR8  10 bands, thirds of an octave from 5 Hz the sum of a constant is -0.00022 dB
+   LR16  2 bands, 5 Hz                         the sum of a constant is  0.00439 dB
+   LR16 10 bands, thirds of an octave from 5 Hz the sum of a constant is -0.00012 dB
+   LR4   2 bands, 100 Hz                       20 Hz at -100 dB on a constant of 0.5 is   8.04 dB low
+   LR4   2 bands, 1000 Hz                      20 Hz at -100 dB on a constant of 0.5 is   0.29 dB low
+   LR4   4 bands, 100, 894 and 8000 Hz         20 Hz at -100 dB on a constant of 0.5 is  10.68 dB low
+   LR4   4 bands, 100, 200 and 400 Hz          20 Hz at -100 dB on a constant of 0.5 is  52.36 dB low
+   LR4   4 bands, 40, 400 and 4000 Hz          20 Hz at -100 dB on a constant of 0.5 is  23.39 dB low
+
+D. The largest the bands' sum, a band and a value of the memory can be at rest under any input
+   within full scale, followed until the memory is 1e-9 of its largest
+
+   LR4  2 bands, 1000 Hz                        sum   3.36   band  2.63   memory    1.1
+   LR4  2 bands, 23520 Hz                       sum   3.53   band  2.79   memory   36.1
+   LR8  2 bands, 1000 Hz                        sum   4.26   band  3.50   memory    1.4
+   LR8  2 bands, 23000 Hz                       sum   4.26   band  3.50   memory   21.9
+   LR8  2 bands, 23520 Hz                       sum   4.53   band  3.77   memory   45.6
+   LR4 10 bands, octaves from 44.7 Hz           sum  10.01   band  1.59   memory    2.2
+   LR8 10 bands, octaves from 44.7 Hz           sum  13.93   band  2.14   memory    2.9
+   LR8  9 bands, 5 Hz to 23.5 kHz, even in log  sum  14.94   band  3.81   memory   43.7
+   LR8 10 bands, 5 Hz to 23.5 kHz, even in log  sum  15.63   band  3.69   memory   43.7
+   LR8 10 bands, 5 Hz to 23.5 kHz, uneven       sum  16.08   band  4.02   memory   43.7
+   LR8 11 bands, 5 Hz to 23.5 kHz, even in log  sum  16.59   band  3.77   memory   43.7
+   LR8 12 bands, 5 Hz to 23.5 kHz, even in log  sum  17.40   band  3.68   memory   43.7
+   LR8 13 bands, 20 Hz to 20 kHz, uneven        sum  16.75   band  3.14   memory    5.6
+   LR8 10 bands, 23515 to 23520 Hz              sum  11.62   band  8.66   memory  118.6
+   LR8 13 bands, 23515 to 23520 Hz              sum  13.26   band  9.94   memory  132.5
+
+E. What a `float` crossover of two bands rests at after a constant, 1.2 million frames of silence later
+
+   order 1 at     4.8 Hz: 0.1667 of the residue its design states
+   order 3 at     4.8 Hz: 0.0006 of the residue its design states
+   order 4 at     4.8 Hz: 0.0000 of the residue its design states
+   order 8 at     4.8 Hz: 0.0000 of the residue its design states
+   order 1 at    20.0 Hz: 0.1666 of the residue its design states
+   order 3 at    20.0 Hz: 0.0028 of the residue its design states
+   order 4 at    20.0 Hz: 0.0000 of the residue its design states
+   order 8 at    20.0 Hz: 0.0000 of the residue its design states
+   order 1 at  1000.0 Hz: 0.1487 of the residue its design states
+   order 3 at  1000.0 Hz: 0.0101 of the residue its design states
+   order 4 at  1000.0 Hz: 0.0009 of the residue its design states
+   order 8 at  1000.0 Hz: 0.0002 of the residue its design states
+   order 1 at 23520.0 Hz: 0.0936 of the residue its design states
+   order 3 at 23520.0 Hz: 0.0007 of the residue its design states
+   order 4 at 23520.0 Hz: 0.0000 of the residue its design states
+   order 8 at 23520.0 Hz: 0.0000 of the residue its design states
+
+F. The largest of a range's numbers over its lowest corner's, two bands, 201 corners a range
+
+   LR4    60 to  2000 Hz: practical tail 1.000, exact tail 1.000, residue 1.000, deviation 1.000
+   LR4    60 to 10000 Hz: practical tail 1.000, exact tail 1.000, residue 1.000, deviation 1.000
+   LR4  2000 to 20000 Hz: practical tail 1.000, exact tail 1.000, residue 1.202, deviation 1.000
+   LR4 10000 to 20000 Hz: practical tail 2.071, exact tail 2.218, residue 4.776, deviation 5.482
+   LR4    20 to 23520 Hz: practical tail 1.000, exact tail 1.000, residue 1.000, deviation 1.000
+   LR8    60 to  2000 Hz: practical tail 1.000, exact tail 1.000, residue 1.000, deviation 1.000
+   LR8    60 to 10000 Hz: practical tail 1.000, exact tail 1.000, residue 1.000, deviation 1.000
+   LR8  2000 to 20000 Hz: practical tail 1.000, exact tail 1.000, residue 1.072, deviation 1.000
+   LR8 10000 to 20000 Hz: practical tail 1.957, exact tail 1.979, residue 5.762, deviation 3.414
+   LR8    20 to 23520 Hz: practical tail 1.000, exact tail 1.000, residue 1.000, deviation 1.000
+
+G. `float`'s own rounding: a two-band stage's error against the `double` stage of the same words, white
+   noise in, dB from the input's level, over 96,000 frames
+
+   LR4 at     5.0 Hz, g   0.00033: the sum's error  -110.2 dB, the low band's  -117.5, the high band's  -112.6
+   LR4 at    20.0 Hz, g   0.00131: the sum's error  -123.7 dB, the low band's  -130.9, the high band's  -126.2
+   LR4 at   100.0 Hz, g   0.00655: the sum's error  -124.3 dB, the low band's  -131.1, the high band's  -126.9
+   LR4 at  1000.0 Hz, g   0.06554: the sum's error  -135.3 dB, the low band's  -142.0, the high band's  -137.6
+   LR4 at  5000.0 Hz, g   0.33945: the sum's error  -134.9 dB, the low band's  -140.8, the high band's  -137.7
+   LR4 at 12000.0 Hz, g   1.00000: the sum's error  -132.5 dB, the low band's  -137.6, the high band's  -135.9
+   LR4 at 18000.0 Hz, g   2.41421: the sum's error  -136.0 dB, the low band's  -139.2, the high band's  -140.5
+   LR4 at 20000.0 Hz, g   3.73205: the sum's error  -136.9 dB, the low band's  -138.7, the high band's  -142.7
+   LR4 at 22000.0 Hz, g   7.59576: the sum's error  -127.9 dB, the low band's  -130.7, the high band's  -134.2
+   LR4 at 23000.0 Hz, g  15.25704: the sum's error  -124.8 dB, the low band's  -127.3, the high band's  -131.3
+   LR4 at 23519.0 Hz, g  31.75435: the sum's error  -128.1 dB, the low band's  -129.3, the high band's  -135.8
+   LR8 at     5.0 Hz, g   0.00033: the sum's error  -116.8 dB, the low band's  -127.3, the high band's  -117.2
+   LR8 at    20.0 Hz, g   0.00131: the sum's error  -113.8 dB, the low band's  -118.8, the high band's  -117.5
+   LR8 at   100.0 Hz, g   0.00655: the sum's error  -127.1 dB, the low band's  -132.7, the high band's  -129.7
+   LR8 at  1000.0 Hz, g   0.06554: the sum's error  -137.1 dB, the low band's  -143.2, the high band's  -138.5
+   LR8 at  5000.0 Hz, g   0.33945: the sum's error  -135.7 dB, the low band's  -141.3, the high band's  -137.4
+   LR8 at 12000.0 Hz, g   1.00000: the sum's error  -131.7 dB, the low band's  -135.2, the high band's  -136.0
+   LR8 at 18000.0 Hz, g   2.41421: the sum's error  -130.4 dB, the low band's  -133.2, the high band's  -135.3
+   LR8 at 20000.0 Hz, g   3.73205: the sum's error  -130.9 dB, the low band's  -132.8, the high band's  -136.6
+   LR8 at 22000.0 Hz, g   7.59576: the sum's error  -126.6 dB, the low band's  -128.3, the high band's  -133.8
+   LR8 at 23000.0 Hz, g  15.25704: the sum's error  -121.9 dB, the low band's  -123.8, the high band's  -129.6
+   LR8 at 23519.0 Hz, g  31.75435: the sum's error  -121.8 dB, the low band's  -123.3, the high band's  -129.9

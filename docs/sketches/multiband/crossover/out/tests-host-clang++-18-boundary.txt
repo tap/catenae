@@ -1,4 +1,4 @@
-[==========] Running 172 tests from 32 test suites.
+[==========] Running 209 tests from 35 test suites.
 [ crossover ] sections a channel, 2 bands: order 1 1, LR2 1, order 3 3, LR4 3, LR8 7
 [ crossover ] sections a channel, 3 bands: order 1 2, LR2 3, order 3 7, LR4 7, LR8 16
 [ crossover ] sections a channel, 4 bands: order 1 3, LR2 5, order 3 11, LR4 11, LR8 25
@@ -11,12 +11,14 @@
 [ crossover ] flush, float, 4 bands, LR4, practical tail: 7832 frames in either form
 [ crossover ] flush, float, 4 bands, LR4, exact tail: 51639 frames in either form
 [ crossover ] default specs, float: made at 207 shapes of 2 to 16 bands and orders 1 to 16, the longest exact tail 142331 frames, the largest residue 1.3e-28
-[ crossover ] corners, float, 2 bands, orders 1 to 16: 12816 tried from the format's lowest to its highest, 0 refused; the largest residue 1.4e-25
+[ crossover ] corners, float, 2 bands, orders 1 to 16: 12816 tried from the format's lowest to 0.49, 0 refused; the largest residue 7.7e-29
+[ crossover ] the highest corner, float: 0.49000000953674316 cycles per sample is taken, g 31.820547103881836 by the tangent and 31.820547103881836 by the fit; the next above it, 0.49000003933906555, is refused, g 31.820640563964844 and 31.820644378662109; the bound between them is 31.820592880249023
 [ crossover ] too close, float: 0.0099999997764825821 and the next value above it are one g, 0.031426265835762024: refused
 [ crossover ] flush, double, 4 bands, LR4, practical tail: 7832 frames in either form
 [ crossover ] flush, double, 4 bands, LR4, exact tail: 388549 frames in either form
 [ crossover ] default specs, double: made at 136 shapes of 2 to 16 bands and orders 1 to 16, the longest exact tail 522704 frames, the largest residue 0
-[ crossover ] corners, double, 2 bands, orders 1 to 16: 12816 tried from the format's lowest to its highest, 0 refused; the largest residue 0
+[ crossover ] corners, double, 2 bands, orders 1 to 16: 12816 tried from the format's lowest to 0.49, 0 refused; the largest residue 0
+[ crossover ] the highest corner, double: 0.48999999999999999 cycles per sample is taken, g 31.820515953773928 by the tangent and 31.820515953773931 by the fit; the next above it, 0.49000000000000005, is refused, g 31.820515953774109 and 31.820515953774109; the bound between them is 31.820515953774017
 [ crossover ] too close, double: 0.01 and the next value above it are one g, 0.03142626604335115: refused
 [ crossover ] oracle, float, 1 ch, 2 bands, order 4: 540 ramp frames, each the static crossover of its words
 [ crossover ] oracle, double, 1 ch, 2 bands, order 4: 540 ramp frames, each the static crossover of its words
@@ -32,8 +34,9 @@
 [ crossover ] oracle, double, 1 ch, 4 bands, order 1: 540 ramp frames, each the static crossover of its words
 [ crossover ] oracle, float, 1 ch, 3 bands, order 6: 540 ramp frames, each the static crossover of its words
 [ crossover ] oracle, double, 2 ch, 8 bands, order 4: 540 ramp frames, each the static crossover of its words
-[ crossover ] floor: a ramp of 10000000 frames from g 0.000490088481 to g 318.312958 works its first word as 0.00048828125, below the start; the stage runs 0.000490088481
-[ crossover ] floor: of 3600 long float ramps searched, the first word of 15 is below its start
+[ crossover ] floor: a ramp of 16251675 frames from g 0.000351858384 to g 16.3031673 works its first word as 0.000350952148, below the start; the stage runs 0.000351858384
+[ crossover ] floor: of 3600 long float ramps searched, the first word of 605 is below its start
+[ crossover ] floor: of 3600 long float ramps of an upper crossover searched, the first word of 595 is below its start
 [ crossover ] flat, 2 to 10 bands and 36 tones, float, LR4: worst |sum| from 0 dB, by layout: octave 0.000173, third 2.2e-05, low third 0.000798, wide 0.000297; the four 0.000798 dB
 [ crossover ] flat, 2 to 10 bands and 36 tones, float, LR8: worst |sum| from 0 dB, by layout: octave 0.000369, third 3.64e-05, low third 0.000925, wide 0.000304; the four 0.000925 dB
 [ crossover ] flat, 2 to 10 bands and 36 tones, float, LR2: worst |sum| from 0 dB, by layout: octave 6.66e-05, third 5.72e-06, low third 0.000101, wide 8.17e-05; the four 0.000101 dB
@@ -130,8 +133,27 @@
 [ crossover ] latency, double, 3 bands, 'third': order 3 30.72 +/- 33.37, order 7 69.02 +/- 83.44, order 11 107.92 +/- 131.92, order 15 146.93 +/- 185.09 frames
 [ crossover ] limit, a running ramp: after the ramp's frames and then the new design's practical tail of zero input the output is at least 229.8 dB below the peak, over 8 ramps
 [ crossover ] limit, a running ramp: from 40 Hz toward 8 kHz over 48000 frames the design's practical tail is 32 frames (it was 5361), and after that many frames of zero input the output is 27.6 dB below the peak, not 120
-[ crossover ] limit, a new design, double, 2 bands, LR4, 500 to 2000 Hz under a 1 kHz sine of peak 1: the largest step between two frames of the sum is 0.1308 before it, 0.3110 after the static form's step, and over a ramp of 64, 480 and 4800 frames 0.1578, 0.1358 and 0.1313
-[ crossover ] limit, a new design, double, 2 bands: LR8, 500 to 2000 Hz under 1 kHz, 0.1307 before, 0.5246 after a step and 0.1492 over 480 frames; LR4, 40 to 8000 Hz under 50 Hz, 0.0065, 0.7014 and 0.0614; LR4, 8000 to 200 Hz under 1 kHz, the sum's peak 1.40 after a step and 1.97 over 480 frames
+[ crossover ] limit, a new design, double, 2 bands, LR4, 500 to 2000 Hz under a 1 kHz sine of peak 1, any phase: the largest step between two frames of the sum is 0.1308 before it, 0.4602 after the static form's step, and over a ramp of 64, 480 and 4800 frames 0.1593, 0.1359 and 0.1313
+[ crossover ] limit, a new design, double, 2 bands: LR8, 500 to 2000 Hz under 1 kHz, 0.1308 before, 0.5312 after a step and 0.1493 over 480 frames; LR4, 40 to 8000 Hz under 50 Hz, 0.0065, 0.8926 and 0.0805; 8000 to 200 Hz under 1 kHz, the sum's peak 2.34 after a step and 1.97 over 480 frames at LR4, 2.25 and 2.61 at LR8
 [ crossover ] limit, a low corner, float, 2 bands: a constant's sum is 0.0012, 0.0041 and 0.0044 dB from it at LR4, LR8 and LR16 crossing at 5 Hz, and 0.0012, 0.0042 and 0.0045 at the lowest corner the format takes, 4.8 Hz
-[==========] 172 tests from 32 test suites ran.
-[  PASSED  ] 172 tests.
+[ crossover ] limit, a low corner, float, a third of an octave apart from 5 Hz: 0.01044 and 0.01146 dB at 10 and 13 bands of LR4, -0.00022 at 10 of LR8
+[ crossover ] limit, any input within full scale, float, 2 bands to 1 kHz at 48 kHz: a step from 0.49, the sum comes to 90.65 at LR4 and 164.40 at LR8
+[ crossover ] limit, any input within full scale, float, 2 bands to 1 kHz at 48 kHz: 64 frames from 0.49, the sum comes to 5.06 at LR4 and 14.22 at LR8
+[ crossover ] limit, any input within full scale, float, 2 bands to 1 kHz at 48 kHz: 480 frames from 0.49, the sum comes to 3.65 at LR4 and 4.87 at LR8
+[ crossover ] limit, any input within full scale, float, 2 bands to 1 kHz at 48 kHz: a step from 20 kHz, the sum comes to 11.46 at LR4 and 20.28 at LR8
+[ crossover ] limit, any input within full scale, float, 2 bands to 1 kHz at 48 kHz: 64 frames from 20 kHz, the sum comes to 3.46 at LR4 and 4.72 at LR8
+[ crossover ] limit, any input within full scale, float, 2 bands to 0.0208 of the rate: LR4, 64 frames from 20 kHz at 44.1 kHz, the sum comes to 3.54, 1.05 times the louder rest
+[ crossover ] limit, any input within full scale, float, 2 bands to 0.0208 of the rate: LR8, 64 frames from 20 kHz at 44.1 kHz, the sum comes to 5.05, 1.19 times the louder rest
+[ crossover ] limit, any input within full scale, float, 2 bands to 0.0208 of the rate: order 15, 64 frames from 20 kHz at 44.1 kHz, the sum comes to 11.29, 1.79 times the louder rest
+[ crossover ] limit, any input within full scale, float, 2 bands to 0.0208 of the rate: LR8, 64 frames from 15,680 Hz at 32 kHz, the sum comes to 14.22, 3.14 times the louder rest
+[ crossover ] limit, any input within full scale, float, 2 bands to 0.0208 of the rate: LR8, 480 frames from 15,680 Hz at 32 kHz, the sum comes to 4.87, 1.07 times the louder rest
+[ crossover ] limit, bands at 0 or 12 dB an octave apart: order 1, two bands, the sum from +0.00 to +12.00 dB, and with some muted up to -0.00
+[ crossover ] limit, bands at 0 or 12 dB an octave apart: order 1, three bands, the sum from -2.24 to +12.82 dB, and with some muted up to +1.14
+[ crossover ] limit, bands at 0 or 12 dB an octave apart: order 1, four bands, the sum from -7.87 to +13.21 dB, and with some muted up to +1.58
+[ crossover ] limit, bands at 0 or 12 dB an octave apart: order 3, four bands, the sum from -3.35 to +12.67 dB, and with some muted up to +0.89
+[ crossover ] limit, bands at 0 or 12 dB an octave apart: order 5, four bands, the sum from -0.82 to +12.19 dB, and with some muted up to +0.26
+[ crossover ] limit, bands at 0 or 12 dB an octave apart: LR4, four bands, the sum from -0.00 to +12.00 dB, and with some muted up to +0.00
+[ crossover ] silence, float: corners new every frame, or every 7 on ramps of 100, over 20000 frames with no input: the first section's energy at most 0.99992924810156381 of the frame before's, the bands' largest value at the end 6.9e-38
+[ crossover ] silence, double: corners new every frame, or every 7 on ramps of 100, over 20000 frames with no input: the first section's energy at most 0.99992939511292744 of the frame before's, the bands' largest value at the end 1.1e-307
+[==========] 209 tests from 35 test suites ran.
+[  PASSED  ] 209 tests.

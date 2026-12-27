@@ -51,11 +51,11 @@ namespace {
 #elif SK_WHAT == SK_SPLIT_SUM
         return shapes::split_sum<SK_CH, SK_BANDS, SK_ORDER, k_form>();
 #elif SK_WHAT == SK_MULTIBAND_GAINS
-        return shapes::multiband<SK_CH, SK_BANDS, SK_ORDER, k_form>(shapes::half);
+        return shapes::multiband<SK_CH, SK_BANDS, SK_ORDER, k_form>(shapes::half_of<SK_CH>);
 #elif SK_WHAT == SK_MULTIBAND_COMPRESSORS
-        return shapes::multiband<SK_CH, SK_BANDS, SK_ORDER, k_form>(catedyn::compressor<float, 2>{example::bus_design});
+        return shapes::multiband<SK_CH, SK_BANDS, SK_ORDER, k_form>(catedyn::compressor<float, 2>{SK_BUS});
 #elif SK_WHAT == SK_COMPRESSOR
-        return catenae::chain(catedyn::compressor<float, 2>{example::bus_design});
+        return catenae::chain(catedyn::compressor<float, 2>{SK_BUS});
 #elif SK_WHAT == SK_TODAY
         return shapes::today(shapes::half);
 #elif SK_WHAT == SK_EACH_BAND

@@ -14,9 +14,11 @@
 ///
 /// A band is a centre and a Q, one row of the seam's list (sketch/bands.h). `band_fit` says how the
 /// two are read. `edges`, the default, an RTA's: the band's two -3 dB edges are the two frequencies
-/// whose geometric mean is the centre and whose difference is the centre over Q, which for a list a
-/// maker gave are the list's own edges, and each edge is taken through the tangent, so the edges
-/// fall where they are asked at any rate and the peak a little off the centre near Nyquist.
+/// whose geometric mean is the centre and whose difference is the centre over Q, each taken through
+/// the tangent, so the edges fall where they are asked at any rate and the peak a little off the
+/// centre near Nyquist. They are the list's own edges, `band_edges()`'s, where the list's centres are
+/// evenly spaced in their logarithms; elsewhere a band is as wide as the list has it and its edges are
+/// its own, even in ratio about its centre, which the list's are not.
 /// `centre`, a vocoder's: the peak is on the centre and the Q is the prototype's, `g0 = tan(pi fc)`
 /// and `d = 1 / Q`, which at one section is the cookbook's band-pass of 0 dB peak. Either way a band
 /// is two numbers, `g0` and `d`, and its sections follow by the analogue low-pass to band-pass map,
@@ -45,8 +47,9 @@
 /// `ramp_frames`, as `catenae::ramped_biquad_design` holds a `biquad_design`; the length is always
 /// written, and 0 may be. It ramps three words a section, `g`, `k` and `m1`, by `catenae::svf`'s law:
 /// a ramp starts in the first call of a frame or more whose design's words are not the ones the
-/// state is going to, from the words the last frame ran, so a design set and replaced before a frame
-/// ran is never ramped from; a frame's word is the goal less the step times the frames left, `g` and
+/// state is going to, from the words the last frame ran, or from the design's the state was reset at
+/// where none has run, so a design set and replaced before a frame ran is never ramped from, but for
+/// the one it was reset at; a frame's word is the goal less the step times the frames left, `g` and
 /// `k` not below the lower of their two ends, never accumulated; `a1` and `a2` are derived from it
 /// each frame by the library's own function; a ramp's last frame is a frame at rest, run on the
 /// design's own words; one count of frames serves every band; and a length of 0 is a jump, as is a
@@ -86,16 +89,23 @@
 /// | State      | two values a section, a channel and a band; at rest all zero (`rests_at_zero`). The      |
 /// |            | ramping form's adds eight words a section and the frames left, and is reset              |
 /// | Workspace  | none                                                                                     |
-/// | Latency    | not exact: the middle of the bands' group delays across each band's own pass band (its   |
-/// |            | centre, its edges and 63 frequencies between them), and half their spread                |
+/// | Latency    | not exact: the middle of the bands' group delays across each band's own pass band, and   |
+/// |            | half their spread, each the largest and the least of a scan of 66 frequencies a band:    |
+/// |            | its centre, its edges and 63 between them                                                |
 /// | Tail       | the slowest band's: each band's the sum of its sections', as `svf_design` gives them; in |
 /// |            | either form the design's alone                                                           |
 /// | Formats    | float and double                                                                         |
 /// | Limits     | a design stepped under a signal clicks; a ramp takes the click first, and the loudness   |
-/// |            | only where it is longer than a band's own memory; a running ramp is in no tail; at two   |
-/// |            | sections or more words between bands of unlike dampings can be louder than either, as of |
-/// |            | unlike Qs, or of one Q by the edges with an edge held; a held band reads low; bands near |
-/// |            | Nyquist; the lowest band's tail                                                          |
+/// |            | only where it is longer than a band's own memory, Q over its centre in frames; a running |
+/// |            | ramp is in no tail; at two sections or more words between bands of unlike dampings can   |
+/// |            | be louder than either, by some 10 dB for an octave at 125 Hz taken to a third at 8 kHz   |
+/// |            | and by far more between bands further apart, so a far move goes through designs between, |
+/// |            | even in the logarithms of centre and Q, one for each third of an octave and each over    |
+/// |            | 480 frames or more, the whole over the band's memory where its Q or its centre falls;    |
+/// |            | words of one Q by their centres are never louder; a held band reads low; bands near      |
+/// |            | Nyquist; the lowest band's tail; a default spec of 600 bands or more is refused, of 424, |
+/// |            | 300 and 230 at two, three and four sections (bank/README.md, "How loud a band is on the  |
+/// |            | way")                                                                                    |
 ///
 /// Of `catenae::detail` it names `svf_damped`, `svf_finite`, `k_svf_max_ramp_frames`, `k_audit_level`
 /// and `flush_to_zero_as_stated`, with the seam's names.
@@ -127,9 +137,9 @@ namespace sketch {
 
     /// How a band's centre and Q are read.
     enum class band_fit : std::uint8_t {
-        /// The band's two -3 dB edges are where the list puts them: the two frequencies whose
-        /// geometric mean is the centre and whose difference is the centre over Q, each taken through
-        /// the tangent. An RTA's fractional-octave band. An upper edge past
+        /// The band's two -3 dB edges are its row's: the two frequencies whose geometric mean is the
+        /// centre and whose difference is the centre over Q, each taken through the tangent; an evenly
+        /// spaced list's own edges. An RTA's fractional-octave band. An upper edge past
         /// `filter_bank_highest_edge` is held there.
         edges,
         /// The band's peak is on the centre and its Q is the prototype's: `g0 = tan(pi fc)`,
@@ -582,10 +592,12 @@ namespace sketch {
     namespace detail {
 
         /// One frame of one band: the input through the band's sections, each read at its band node
-        /// and scaled by its mix, the sections' memory moved on.
+        /// and scaled by its mix, the sections' memory moved on. Always inlined, as `band_word_at` is: at
+        /// `-Os` a compiler leaves either out of line where two loops call it, as the ramping form's two
+        /// do (bank/README.md, "At MinSizeRel").
         template <typename T, std::size_t Sections>
-        constexpr T band_frame(const std::array<band_section<T>, Sections>& words, std::array<pair<T>, Sections>& ic,
-                               T x) noexcept {
+        constexpr CATENAE_ALWAYS_INLINE T band_frame(const std::array<band_section<T>, Sections>& words,
+                                                     std::array<pair<T>, Sections>& ic, T x) noexcept {
             for (std::size_t s = 0; s < Sections; ++s) {
                 const band_section<T>& w = words[s];
                 x                        = w.m1 * two_pole_tick(w.g, w.k, pair<T>{w.a1, w.a2}, ic[s], x).band;
@@ -655,7 +667,7 @@ namespace sketch {
         /// A section's moving words with `left` frames of ramp left: each the goal less the step times
         /// the frames left, `g` and `k` not below their lower ends; the goal itself with none left.
         template <typename T>
-        std::array<T, 3> band_word_at(const band_ramp<T>& r, std::uint32_t left) noexcept {
+        CATENAE_ALWAYS_INLINE std::array<T, 3> band_word_at(const band_ramp<T>& r, std::uint32_t left) noexcept {
             if (left == 0) {
                 return r.goal;
             }
@@ -904,7 +916,8 @@ namespace sketch {
                 return 0;
             }
             // A ramp starts here and nowhere else, so the words it starts from are ones a frame ran:
-            // a design set and replaced before any frame ran is never ramped from.
+            // a design set and replaced before any frame ran is never ramped from, but for the one the
+            // state was reset at, whose words the reset took.
             if (is_new(st)) {
                 start(st);
             }

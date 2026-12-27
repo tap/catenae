@@ -186,19 +186,19 @@ namespace {
         return made;
     }
 
+    /// Every series of every count the labels name, from 2 bands to 51.
+    template <typename R, std::size_t... I>
+    std::size_t every_count(long double& worst, std::index_sequence<I...>) {
+        return (every_series<R, I + 2>(worst) + ...);
+    }
+
     TYPED_TEST(bands_in, every_series_the_labels_name_is_the_formula_s) {
-        using R            = TypeParam;
-        long double worst  = 0.0L;
-        std::size_t series = 0;
-        series += every_series<R, 2>(worst);
-        series += every_series<R, 3>(worst);
-        series += every_series<R, 5>(worst);
-        series += every_series<R, 10>(worst);
-        series += every_series<R, 11>(worst);
-        series += every_series<R, 17>(worst);
-        series += every_series<R, 24>(worst);
-        series += every_series<R, 31>(worst);
-        series += every_series<R, 51>(worst);
+        using R                  = TypeParam;
+        long double       worst  = 0.0L;
+        const std::size_t series = every_count<R>(worst, std::make_index_sequence<k_labels.size() - 1>{});
+        // 51 labels make 51 * 50 / 2 pairs of ends of a third-octave series, and the 17 of them on the
+        // octave series 17 * 16 / 2 more.
+        EXPECT_EQ(series, 1275U + 136U);
         std::printf("[ seam ] standard series made, %s: %lu, worst centre %.4f of a last place from the formula\n",
                     sizeof(R) == 4 ? "float" : "double", count(series), plain(worst));
     }
@@ -286,6 +286,33 @@ namespace {
             sizeof(R) == 4 ? "float" : "double", count(N), static_cast<double>(low), static_cast<double>(high),
             plain(worst), plain(ratio));
         return worst;
+    }
+
+    // More centres than R has numbers between the ends: 64 from 1000 to 1000.002 Hz in `float`, which has 32
+    // there; three neighbours each a last place apart ascend, and the middle one's edges may be one number.
+    TYPED_TEST(bands_in, a_list_that_cannot_ascend_is_refused) {
+        using R      = TypeParam;
+        const R next = std::nextafter(R(1000), R(2000));
+        EXPECT_EQ(refusal(spaced_bands<64>(R(1000), next)), k_invalid);
+        EXPECT_EQ(refusal(spaced_bands<3>(R(1000), next)), k_invalid);
+        EXPECT_TRUE(spaced_bands<2>(R(1000), R(1001)).has_value());
+        EXPECT_EQ(refusal(spaced_bands<64>(1000.0F, 1000.002F)), k_invalid);
+        EXPECT_TRUE(spaced_bands<64>(1000.0, 1000.002).has_value());
+        std::size_t made = 0;
+        std::size_t kept = 0;
+        R           low  = R(1000);
+        for (int i = 0; i < 1000; ++i) {
+            const R    mid  = std::nextafter(low, R(2000));
+            const auto list = sketch::explicit_bands(std::array<R, 3>{low, mid, std::nextafter(mid, R(2000))});
+            made += list.has_value() ? 1U : 0U;
+            for (std::size_t b = 0; list.has_value() && b < 3; ++b) {
+                kept += std::isfinite(list->q[b]) && list->q[b] > R(0) ? 1U : 0U;
+            }
+            low = mid;
+        }
+        EXPECT_EQ(kept, 3 * made) << "a list that is made has every Q";
+        std::printf("[ seam ] three centres a last place apart, 1000 lists from 1000 Hz, %s: %lu made\n",
+                    sizeof(R) == 4 ? "float" : "double", count(made));
     }
 
     TYPED_TEST(bands_in, any_count_is_spaced_evenly_through_exactly_the_two_numbers) {

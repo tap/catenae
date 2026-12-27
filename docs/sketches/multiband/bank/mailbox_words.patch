@@ -1,0 +1,88 @@
+--- a/docs/contracts/mailbox.md
++++ b/docs/contracts/mailbox.md
+@@ -49,8 +49,16 @@
+ 
+ ## A table design
+ 
+-A table design is held by view, so a mailbox cannot carry the table itself. It is replaced
+-while the audio thread runs only with an acknowledgement: the control thread posts the new
+-table's identity, the audio thread posts back the generation it now runs through a second
+-mailbox, and the control thread reuses a table's storage only after it sees a later
+-generation acknowledged (PLAN.md section 6.3). The first table design arrives at C3.
++A table design is held by view, so a mailbox carries no such design. It is replaced while the
++audio thread runs in one of two ways.
++
++- **The table crosses whole.** A type that owns the table's words, plain storage of any size, holds
++  no view, and a mailbox carries it in its three slots. The audio thread copies what it takes into
++  storage of its own, makes the design over that storage and sets it, all between two calls. The
++  control thread never writes what the design views, so nothing is acknowledged.
++- **The table stays where it was written, with an acknowledgement.** The control thread posts the new
++  table's identity, the audio thread posts back the generation it now runs through a second
++  mailbox, and the control thread reuses a table's storage only after it sees a later generation
++  acknowledged (PLAN.md section 6.3).
++
++The first table design arrives at C3.
+--- a/include/catenae/mailbox.h
++++ b/include/catenae/mailbox.h
+@@ -6,8 +6,11 @@
+ /// one in the middle through one atomic word, so a value is never read while it is written and
+ /// neither side waits. It assumes one thread on each side, an interrupt handler counting as one,
+ /// and a posted value that owns everything it refers to. A `T` that says it holds a view
+-/// (`holds_view<T>`, a table design) does not compile: a table design is replaced through an
+-/// acknowledgement instead, its generation posted back through a second mailbox.
++/// (`holds_view<T>`, a table design) does not compile. A table design is replaced one of two ways: a
++/// type that owns the table's words crosses here whole, and the taker copies it into storage of its
++/// own that its design views, which it writes between calls; or the poster writes the table where it
++/// stands and waits for an acknowledgement, its generation posted back through a second mailbox,
++/// before it writes there again.
+ ///
+ /// | Contract |                                                                              |
+ /// |----------|------------------------------------------------------------------------------|
+@@ -45,7 +48,8 @@
+                   "catenae: a mailbox carries a trivially copyable, trivially destructible value");
+     static_assert(!holds_view<T>::value,
+                   "catenae: a mailbox carries a value that owns what it refers to, not one that holds a "
+-                  "view; a table design is replaced through an acknowledgement (PLAN.md 6.3)");
++                  "view; post the table's own words, for the taker to copy into the storage its design views, or "
++                  "replace the table through an acknowledgement (docs/contracts/mailbox.md)");
+     static_assert(std::atomic<std::uint32_t>::is_always_lock_free,
+                   "catenae: a mailbox needs lock-free 32-bit atomic operations (PLAN.md section 6.1)");
+ 
+--- a/include/catenae/table_view.h
++++ b/include/catenae/table_view.h
+@@ -10,7 +10,8 @@
+ /// refuse a table that ends before it does. A copy of a type that holds a view refers to storage
+ /// it does not own, and the compiler cannot see that, so the type's author says it: `holds_view`
+ /// is false unless specialised, a chain composes it, and a mailbox, whose posted value owns what
+-/// it refers to, refuses it. A table design is replaced through an acknowledgement instead.
++/// it refers to, refuses it. A table design is replaced by its table's own words, posted whole and
++/// copied by the taker into the storage its design views, or through an acknowledgement.
+ ///
+ /// | Contract  |                                                                                                  |
+ /// |-----------|--------------------------------------------------------------------------------------------------|
+@@ -41,7 +42,8 @@
+ 
+ /// Whether a copy of a T refers to storage it does not own: false unless its author
+ /// specialises it. A mailbox refuses such a value, since a posted value owns what it refers
+-/// to; a table design is replaced through an acknowledgement instead.
++/// to; a table design is replaced by its table's own words, posted whole, or through an
++/// acknowledgement.
+ template <typename T>
+ struct holds_view : std::false_type {};
+ 
+--- a/requirements/mailbox.sdoc
++++ b/requirements/mailbox.sdoc
+@@ -61,8 +61,11 @@
+ <<<
+ THEN: A mailbox of it does not compile.
+ RATIONALE: >>>
+-A posted value owns what it refers to. A table design is held by view, so it is replaced through
+-an acknowledgement instead: the control thread posts the new table's identity, the audio thread
++A posted value owns what it refers to. A table design is held by view, so it is replaced one of two
++ways. A type that owns the table's words, and holds no view, crosses whole: the audio thread copies
++it into storage of its own between calls, makes the design over that storage and sets it, and
++nothing need be acknowledged, since the control thread never writes what the design views. Or the
++table stays where the control thread wrote it, and is replaced through an acknowledgement: the control thread posts the new table's identity, the audio thread
+ posts back the generation it now runs through a second mailbox, and the control thread reuses a
+ table's storage only after seeing a later generation acknowledged.
+ <<<

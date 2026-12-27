@@ -105,10 +105,16 @@ namespace sketch {
                 }
             }
 
-            /// The path of band `band` over the crossovers `g`, as `numbers_for` walks it.
+            /// A path's sections, for the shape the longest path is worked of.
             template <typename R>
-            path<R> path_of(const std::vector<R>& g, std::size_t order, std::size_t band) {
-                path<R>     p;
+            using storage = std::vector<section_numbers<R>>;
+
+            /// The path of band `band` over the crossovers `g`, as `numbers_for` walks it, its sections in
+            /// `held`, which holds as many as the header says the longest path has and is checked to.
+            template <typename R>
+            path<R> path_of(const std::vector<R>& g, std::size_t order, std::size_t band, storage<R>& held) {
+                held.assign(sketch::crossover_path_sections(g.size() + 1, order), section_numbers<R>{});
+                path<R>     p{held.data()};
                 std::size_t lo = 0;
                 std::size_t hi = g.size();
                 while (lo < hi) {
@@ -173,7 +179,8 @@ namespace sketch {
                     g.push_back(sketch::g_of(lowest * std::pow(spacing, static_cast<double>(s)) / 48000.0));
                 }
                 for (std::size_t band = 0; band <= splits; ++band) {
-                    const path<double>        p     = path_of(g, order, band);
+                    storage<double>           held;
+                    const path<double>        p     = path_of(g, order, band, held);
                     const std::vector<runner> all   = runners_of(g, order, band);
                     double                    most  = 1.0;
                     double                    slope = 0.0;
@@ -213,11 +220,12 @@ namespace sketch {
                             std::size_t last_e = 0;
                             std::size_t last_q = 0;
                             for (std::size_t band = 0; band <= splits; ++band) {
-                                const path<R> p = path_of(g, order, band);
-                                last_e = tail_for(p.sections.data(), p.count, k_range_nepers<R> - std::log(p.least));
-                                last_q = tail_for(p.sections.data(), p.count, k_practical_nepers<R>);
-                                e      = std::max(e, last_e);
-                                q      = std::max(q, last_q);
+                                storage<R>    held;
+                                const path<R> p = path_of(g, order, band, held);
+                                last_e          = tail_for(p.sections, p.count, k_range_nepers<R> - std::log(p.least));
+                                last_q          = tail_for(p.sections, p.count, k_practical_nepers<R>);
+                                e               = std::max(e, last_e);
+                                q               = std::max(q, last_q);
                             }
                             exact     = std::max(exact, static_cast<double>(e) / static_cast<double>(last_e));
                             practical = std::max(practical, static_cast<double>(q) / static_cast<double>(last_q));
@@ -279,13 +287,13 @@ namespace sketch {
                                     static_cast<R>(40.0 * std::pow(spacing, static_cast<double>(s)) / 48000.0)));
                             }
                             for (std::size_t band = 0; band <= splits; ++band) {
-                                const path<R> p = path_of(g, order, band);
+                                storage<R>    held;
+                                const path<R> p = path_of(g, order, band, held);
                                 for (const double n : {100.0, 10000.0, 1000000.0}) {
                                     const double plain = growth_plain(p, n);
-                                    nepers =
-                                        std::max(nepers, std::fabs(static_cast<double>(growth(
-                                                                       p.sections.data(), p.count, static_cast<R>(n)))
-                                                                   - plain));
+                                    nepers  = std::max(nepers, std::fabs(static_cast<double>(growth(p.sections, p.count,
+                                                                                                    static_cast<R>(n)))
+                                                                         - plain));
                                     largest = std::max(largest, plain);
                                 }
                                 level = std::max(level, std::fabs(static_cast<double>(p.held()) / held_plain(p) - 1.0));
@@ -293,6 +301,51 @@ namespace sketch {
                         }
                     }
                 }
+            }
+
+            /// Whether the longest of the bands' paths, walked, is what `crossover_path_sections()` says, at
+            /// every order and every count of bands to 16; and the longest a design in R that fits holds.
+            template <typename R>
+            bool longest_paths(const char* what, std::size_t words_and_numbers) {
+                bool        ok    = true;
+                std::size_t most  = 0;
+                std::size_t at[2] = {0, 0};
+                for (std::size_t order = 1; order <= 16; ++order) {
+                    for (std::size_t splits = 1; splits <= 15; ++splits) {
+                        std::vector<R> g;
+                        for (std::size_t s = 0; s < splits; ++s) {
+                            g.push_back(sketch::g_of(static_cast<R>(0.01 + 0.03 * static_cast<double>(s))));
+                        }
+                        const std::size_t said    = sketch::crossover_path_sections(splits + 1, order);
+                        std::size_t       longest = 0;
+                        // Counted before any is stored past the end: a walk of the plan alone.
+                        for (std::size_t band = 0; band <= splits; ++band) {
+                            std::size_t count = 0;
+                            std::size_t lo    = 0;
+                            std::size_t hi    = splits;
+                            while (lo < hi) {
+                                const std::size_t mid = tree_middle(lo, hi);
+                                count += side_count(order, true)
+                                         + allpass_count(order) * (band > mid ? mid - lo : hi - mid - 1);
+                                (band > mid ? lo : hi) = band > mid ? mid + 1 : mid;
+                            }
+                            longest = std::max(longest, count);
+                            ok      = ok && count <= said;
+                            if (count <= said) {
+                                storage<R> held;
+                                ok = ok && path_of(g, order, band, held).count == count;
+                            }
+                        }
+                        ok = ok && longest == said;
+                        if (splits * plan_words(order, true) * sizeof(R) + words_and_numbers <= 512 && longest > most) {
+                            most  = longest;
+                            at[0] = order;
+                            at[1] = splits + 1;
+                        }
+                    }
+                }
+                std::printf("  %-6s  %zu sections, order %zu at %zu bands\n", what, most, at[0], at[1]);
+                return ok;
             }
 
             template <typename R>
@@ -377,6 +430,11 @@ int main() {
         bands_apart<double>(order, de, dp);
         std::printf("  order %2lu  %7.3f %7.3f    %7.3f %7.3f\n", static_cast<unsigned long>(order), fe, fp, de, dp);
     }
+    std::printf(
+        "\nthe longest band's path, walked, against crossover_path_sections() at every order and 2 to 16 bands, and the\n"
+        "longest a design of 512 bytes or less holds\n");
+    ok = longest_paths<float>("float", sizeof(catenae::svf_numbers)) && ok;
+    ok = longest_paths<double>("double", sizeof(catenae::svf_numbers)) && ok;
     std::printf("\n%s\n", ok ? "every bound holds" : "a bound does NOT hold");
     return ok ? 0 : 1;
 }

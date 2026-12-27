@@ -41,6 +41,10 @@
 #ifndef SK_RAMP
 #define SK_RAMP 64
 #endif
+// The design of a row's compressor, where the row has one.
+#ifndef SK_BUS
+#define SK_BUS example::bus_design
+#endif
 #ifndef SK_SECTIONS
 #define SK_SECTIONS 1
 #endif

@@ -34,7 +34,7 @@ DESIGNER = "bank/filter_bank_design.cpp"
 
 # The tests that take a second or more, run where the others found nothing.
 SLOW = ("compile_fail|link_gate|butterworth_band_pass|closed_form|latency_spans|tails_cover|designer_makes|"
-        "pink_noise|white_noise|quiet_tone|long_time_constant")
+        "pink_noise|white_noise|quiet_tone|long_time_constant|stops_short|sharpest_section_holds")
 
 # name, file, the text as written, the fault, what the fault is
 MUTANTS = [
@@ -208,8 +208,11 @@ MUTANTS = [
     # --- the meter -----------------------------------------------------------------------------
     ("level_never_falls", METER, "m += (y * y - m) * a;", "m += (y * y) * a;", "a level is a running sum"),
     ("level_of_the_value", METER, "m += (y * y - m) * a;", "m += (y - m) * a;", "a level is the mean and not the mean square"),
-    ("no_floor", METER, "st.level[b * Ch + c] = m < std::numeric_limits<S>::min() ? S{} : m;", "st.level[b * Ch + c] = m;",
+    ("no_floor", METER, "level = level < std::numeric_limits<S>::min() ? S{} : level;", "level = level < S{} ? S{} : level;",
      "a subnormal level is kept"),
+    ("floor_at_the_call_s_end", METER, "st.level[b * Ch + c] = m;",
+     "st.level[b * Ch + c] = m < std::numeric_limits<S>::min() ? S{} : m;",
+     "a subnormal level becomes 0 at the end of every piece, so where the caller's calls end, too"),
     ("results_not_counted", METER, "++st.ready;", "static_cast<void>(st.ready);", "results_ready() does not move"),
     ("no_split_at_the_hop", METER,
      "const std::size_t n = frames - done < Hop - st.frames ? frames - done : Hop - st.frames;",
@@ -223,7 +226,7 @@ MUTANTS = [
      "decibels() is 20 log10 of a mean square"),
     ("meter_set_design_ignored", METER, "m_design = design;", "static_cast<void>(design);",
      "the meter's set_design() does nothing"),
-    ("meter_memory_not_kept", METER, "st.bank.ic[b][c] = ic;", "static_cast<void>(st.bank);",
+    ("meter_memory_not_kept", METER, "st.bank.ic[b][c]     = ic;", "static_cast<void>(st.bank);",
      "a call's filter memory is not written back"),
     ("levels_from_channel_0", METER, "S                             m  = st.level[b * Ch + c];",
      "S                             m  = st.level[b * Ch];", "every channel's level starts from channel 0's"),
@@ -234,9 +237,12 @@ MUTANTS = [
      "if (!catenae::detail::svf_finite(frames)) {", "a time constant of 0 or below is not an invalid argument"),
     ("time_constant_of_any_length", METER, "if (frames < 1 || frames > longest_time_constant_frames) {",
      "if (frames < 1) {", "a time constant past the format's longest is taken where its coefficient is"),
-    ("coefficient_to_the_smallest_normal", METER, "return a >= k_meter_least_coefficient<T> && a <= T{1};",
-     "return a >= std::numeric_limits<T>::min() && a <= T{1};",
+    ("coefficient_to_the_smallest_normal", METER, "return a >= k_meter_least_coefficient<T> && a <= k_meter_largest_coefficient<T>;",
+     "return a >= std::numeric_limits<T>::min() && a <= k_meter_largest_coefficient<T>;",
      "a coefficient is accepted down to the format's smallest normal value"),
+    ("coefficient_to_one", METER, "return a >= k_meter_least_coefficient<T> && a <= k_meter_largest_coefficient<T>;",
+     "return a >= k_meter_least_coefficient<T> && a <= T{1};",
+     "a coefficient above the shortest time constant's is accepted, to 1"),
     ("longest_is_sixteen_times_longer", METER,
      "static_cast<T>(std::uint64_t{1} << static_cast<unsigned>(std::numeric_limits<T>::digits - 4));",
      "static_cast<T>(std::uint64_t{1} << static_cast<unsigned>(std::numeric_limits<T>::digits));",

@@ -1,7 +1,8 @@
 // Copyright 2026 Timothy Place
 //
 // A band looked up by a type that names one band and that an unnamed tap in another holds.
-// Expect: sketch: stage<T>..: T is the type or the name of one band of this each_band<>, and an emit, overlay or tap
+// Expect: sketch: stage<T>..: T is the type or the name of one band of this each_band<>, and an emit, overlay, steady
+// or tap
 
 #include "catenae/gain.h"
 #include "catenae/named.h"

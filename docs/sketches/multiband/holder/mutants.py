@@ -27,6 +27,7 @@ import tempfile
 
 HEADER = "include/sketch/each_band.h"
 MULTIBAND = "include/sketch/multiband.h"
+SPLITS = "include/sketch/splits_into_bands.h"
 
 # (name, file, the text replaced, what replaces it, what is broken)
 MUTANTS = [
@@ -94,16 +95,33 @@ MUTANTS = [
      "a band of a const type is not refused as a holder refuses it"),
     ("two_ways", HEADER, "static_assert(!catenae::detail::k_found_two_ways<T, Stages...>,", "static_assert(true,",
      "a type that names one band and that a tap in another holds finds the first"),
-    ("more_stages", MULTIBAND, "sizeof...(Stages) != Crossover::bands)", "sizeof...(Stages) < Crossover::bands)", "a multiband takes more stages than bands"),
-    ("fewer_stages", MULTIBAND, "sizeof...(Stages) != Crossover::bands)", "sizeof...(Stages) > Crossover::bands)", "a multiband takes fewer stages than bands"),
-    ("any_first_part", MULTIBAND, "== T::bands * k_audio_channels<typename T::input_port>;", "!= 0;",
-     "a first part is any stage that counts its bands"),
+    ("more_stages", MULTIBAND, "sizeof...(Stages) != splits_into_bands<Crossover>::value)", "sizeof...(Stages) < splits_into_bands<Crossover>::value)", "a multiband takes more stages than bands"),
+    ("fewer_stages", MULTIBAND, "sizeof...(Stages) != splits_into_bands<Crossover>::value)", "sizeof...(Stages) > splits_into_bands<Crossover>::value)", "a multiband takes fewer stages than bands"),
+    ("any_first_part", MULTIBAND, "== splits_into_bands<T>::value * k_audio_channels<typename T::input_port>;",
+     "% k_audio_channels<typename T::input_port> == 0;",
+     "a first part is any stage whose output's width is a multiple of its input's, whether it says it splits or not"),
+    ("trait_through_a_name", SPLITS, "struct splits_into_bands<catenae::named<Name, Stage>> : splits_into_bands<Stage> {};",
+     "struct splits_into_bands<catenae::named<Name, Stage>> : splits_into_bands<Name> {};", "a crossover with a name is no first part"),
+    ("trait_of_a_bank", SPLITS, ": std::integral_constant<std::size_t, Bands> {};\n\n\n} // namespace sketch",
+     ": std::integral_constant<std::size_t, 0> {};\n\n\n} // namespace sketch", "a filter bank is no first part"),
     ("maker_key", MULTIBAND, "else if constexpr ((catenae::stage_traits<Stages>::has_key || ...)) {", "else if constexpr (false) {",
      "a key in a band is left to the holder's words"),
     ("maker_control", MULTIBAND, "else if constexpr ((catenae::stage_traits<Stages>::has_controls || ...)) {", "else if constexpr (false) {",
      "a control in a band is left to the holder's words"),
     ("maker_latency", MULTIBAND, "return multiband_refusal::latency;", "return multiband_refusal::none;",
      "a filter in a band is told the holder's remedy and not the maker's"),
+    ("maker_format", MULTIBAND, "return multiband_refusal::format;", "return multiband_refusal::none;",
+     "a band of another sample format is left to the chain's words"),
+    ("maker_layout", MULTIBAND, "return multiband_refusal::layout;", "return multiband_refusal::none;",
+     "a planar band is left to the chain's words"),
+    ("maker_ratio", MULTIBAND, "return multiband_refusal::ratio;", "return multiband_refusal::none;",
+     "bands at unlike ratios are left to the holder's words"),
+    ("maker_bursts", MULTIBAND, "return multiband_refusal::bursts;", "return multiband_refusal::none;",
+     "a bursting band is left to the holder's words"),
+    ("maker_fraction", MULTIBAND, "return multiband_refusal::fraction;", "return multiband_refusal::none;",
+     "a band whose exact latency has a fraction is left to the holder's words"),
+    ("backed_elsewhere", HEADER, "|| backed == sizeof...(Stages) || backed == index,", "|| true,",
+     "a band found by what it holds may stand beside another whose backing has that name"),
     ("maker_silent", MULTIBAND, "return detail::multiband_parts<Align, Crossover, Stages...>::make(crossover, stages...);",
      "return detail::multiband_stages_for<Align, Crossover, Stages...>::make(crossover, stages...);", "the maker refuses and says nothing"),
     ("by_caller_aligned", MULTIBAND, "std::conditional_t<Align == catenae::align::by_type, each_band<Stages...>,", "std::conditional_t<true, each_band<Stages...>,",

@@ -11,8 +11,8 @@ table, from_spec(spec, table), which judges the spec and then writes, so designs
 the ramping form, mono, calls of 64 frames:
               at rest,   the static   more a call   of the      a frame of   of a frame   a ramp
               a call     form's       at rest       call, %     a ramp       at rest      started
-  10x1     310,701.4    310,538.2        163.2       0.05      11,881.5         2.45     17,036.1
-  31x3   2,806,048.2  2,804,219.7      1,828.5       0.07     107,588.0         2.46    160,063.6
+  10x1     310,700.4    310,538.2        162.2       0.05      11,881.1         2.45     16,986.5
+  31x3   2,806,019.2  2,804,219.7      1,799.5       0.06     107,867.0         2.46    159,785.8
 
 a new design noticed, 31 bands of three sections, a call where nothing changed:
     1,504.0   three words a section, stopping at a section that differs: what the bank does

@@ -13,7 +13,7 @@ handed back. Throwaway, as the rest of the sketch is.
 | `../include/sketch/bands.h` | the list, the makers, the crossover frequencies, hertz to cycles per sample |
 | `../include/sketch/nodes.h`, `../src/nodes.cpp` | the section's nodes, the first-order section, the designer's pieces |
 | `../include/sketch/seam_tables.h` | 10^(m/10) and the Butterworth Qs, written by `make_tables.py` |
-| `test_bands.cpp`, `test_nodes.cpp` | the tests, 49 of them, typed over `float` and `double` |
+| `test_bands.cpp`, `test_nodes.cpp` | the tests, 51 of them, typed over `float` and `double` |
 | `workload.cpp` | two counted rows: four sections by the nodes, and by `catenae::svf` |
 | `float_probe.cpp` | the whole seam in `float` at build time and at run time, for the link-stage gate |
 | `prove.sh`, `prove_parts.sh` | the from-nothing proof of the build, and that a part is its own files |
@@ -34,13 +34,13 @@ python3 seam/make_tables.py --check     # the committed tables are the generator
 
 `seam/prove.sh` removes its trees and runs `./build.sh seam` from nothing in each configuration.
 `out/proof-host.txt`: g++ 13.3.0 and clang 18.1.3, each at `boundary` and at `audit`, four trees,
-each "100% tests passed, 0 tests failed out of 50" (the image's 49 tests and the float probe run).
+each "100% tests passed, 0 tests failed out of 52" (the image's 51 tests and the float probe run).
 The four records of the tests' printed numbers, `out/tests-host-*.txt`, are the same text: no number
 below depends on the compiler or the level (`cmp out/tests-host-g++-boundary.txt
 out/tests-host-clang++-18-audit.txt`).
 
 `out/proof-<key>.txt` for the four Cortex-M boards under qemu-system-arm 8.2.2, arm-none-eabi-g++
-13.2.1, MinSizeRel, both levels: the image's 49 tests pass on each, with the link-stage gate's tests
+13.2.1, MinSizeRel, both levels: the image's 51 tests pass on each, with the link-stage gate's tests
 (section 6), and `out/tests-<key>-<level>.txt` holds what they printed there. On the M4F, the M33 and
 the M55 every line of a `float` number is the host's text; section 5 says what differs on the M4
 without an FPU and in `double`. There is no Hexagon toolchain on this machine: nothing here was
@@ -115,7 +115,9 @@ crossover frequencies are the N - 1 geometric means of neighbouring centres.
 series (9 or 11 bands from 31.5 to 16000; 30 or 32 from 20 to 20000; 4 from 20 to 160, octaves
 apart and not octave labels; 10 from 30, from 32 or from the exact centre 31.6227766; the ends the
 wrong way round). `spaced_bands` and `explicit_bands`: `invalid_argument` for a number that is not
-finite or not above 0, or centres that do not ascend. `at_rate`: `invalid_argument` for a rate that
+finite or not above 0, or centres that do not ascend, or that stand so near one another that a band
+between two has no width in R: 64 bands from 1000 to 1000.002 Hz are refused in `float`, which has 32
+numbers there, and made in `double`. `at_rate`: `invalid_argument` for a rate that
 is not finite or not above 0, `out_of_range` for a centre outside `catenae::svf_min_frequency<S>` to
 `svf_max_frequency<S>`, so at Nyquist or past it, or under the format's lowest corner. The 31
 third-octaves to 20 kHz are refused at 32 kHz and at exactly twice the top centre, and accepted at
@@ -150,7 +152,7 @@ test bounds what an error there could be: each label is within 0.953 % of the ex
 
 | | `float` | `double` |
 |---|---|---|
-| Standard centres against 1000 10^(n/10) in long double, the 374 series the labels name | within 0.4707 of a last place | 0.4976 |
+| Standard centres against 1000 10^(n/10) in long double, every series the labels name, 1,275 of third-octaves and 136 of octaves | within 0.4707 of a last place | 0.4976 |
 | Crossover frequencies against `sqrt(c[i] c[i+1])`, six lists | 0.9088 of a last place | 0.8784 |
 | Plain spacing, 10 bands from 31.5 to 16000, worst centre | 3.33 last places | 0.89 |
 | Plain spacing, 31 bands from 20 to 20000 | 12.92 | 6.63 |

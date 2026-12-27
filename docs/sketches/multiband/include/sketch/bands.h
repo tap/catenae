@@ -250,6 +250,25 @@ namespace sketch {
             return list;
         }
 
+        /// The same as a maker returns it: `invalid_argument` where a centre is not finite or not above 0,
+        /// where they do not ascend, or where two are so near that a band between them has no width in R.
+        template <typename R, std::size_t N>
+        constexpr catenae::expected<bands<R, N>, catenae::status>
+        checked_list_of(const std::array<R, N>& centre) noexcept {
+            for (std::size_t i = 0; i < N; ++i) {
+                if (!band_finite(centre[i]) || !(centre[i] > R{0}) || (i > 0 && !(centre[i - 1] < centre[i]))) {
+                    return catenae::unexpected(catenae::status::invalid_argument);
+                }
+            }
+            const std::array<R, N + 1> edge = band_edges_of(centre);
+            for (std::size_t i = 0; i < N; ++i) {
+                if (!band_finite(edge[i]) || !band_finite(edge[i + 1]) || !(edge[i] < edge[i + 1])) {
+                    return catenae::unexpected(catenae::status::invalid_argument);
+                }
+            }
+            return band_list_of(centre);
+        }
+
     } // namespace detail
 
 
@@ -291,8 +310,8 @@ namespace sketch {
 
     /// N centres spaced log-evenly through exactly the two numbers given, in hertz: the first is `low`
     /// and the last `high`, to the bit, and each between is the one before times the same ratio, within
-    /// a few of R's last bits. `invalid_argument` where an end is not finite or not above 0, or `low`
-    /// is not below `high`.
+    /// a few of R's last bits. `invalid_argument` where an end is not finite or not above 0, `low` is
+    /// not below `high`, or R has no N centres that ascend between them, each band with a width.
     template <std::size_t N, typename R>
     constexpr catenae::expected<bands<R, N>, catenae::status> spaced_bands(R low, detail::same<R> high) noexcept {
         static_assert(std::is_same<R, float>::value || std::is_same<R, double>::value,
@@ -308,21 +327,17 @@ namespace sketch {
             // each toward the middle only.
             centre[i] = 2 * i < N ? low * detail::band_power(ratio, i) : high / detail::band_power(ratio, N - 1 - i);
         }
-        return detail::band_list_of(centre);
+        return detail::checked_list_of(centre);
     }
 
 
     /// The caller's own centres, two or more, in hertz, each band's Q its spacing's.
-    /// `invalid_argument` where one is not finite or not above 0, or they do not ascend.
+    /// `invalid_argument` where one is not finite or not above 0, they do not ascend, or two are so near
+    /// that a band between them has no width in R.
     template <typename R, std::size_t N>
     constexpr catenae::expected<bands<R, N>, catenae::status> explicit_bands(const std::array<R, N>& centre) noexcept {
         static_assert(N >= 2, "sketch: explicit_bands(centres): two bands or more; one band is given its Q");
-        for (std::size_t i = 0; i < N; ++i) {
-            if (!detail::band_finite(centre[i]) || !(centre[i] > R{0}) || (i > 0 && !(centre[i - 1] < centre[i]))) {
-                return catenae::unexpected(catenae::status::invalid_argument);
-            }
-        }
-        return detail::band_list_of(centre);
+        return detail::checked_list_of(centre);
     }
 
 

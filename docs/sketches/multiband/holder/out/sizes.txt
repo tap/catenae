@@ -11,6 +11,9 @@ bytes, float: configuration, state, workspace (an empty struct counted as 0)
   8 bands of 2 ch, gains                     each_band     64     132    524   nested parallel     64     184  35868
   8 bands of 2 ch, matrices, not in place    each_band    160     420   1032   nested parallel    160     472  35868
   8 bands of 2 ch, delays of 8 to 8 N        each_band      8    4156    524   nested parallel      8    4156  35868
+a band with a workspace of its own: its bytes
+  a band of gain | gain, stereo           516   each_band of 1, 4 and 8 of them   1032   2580   4644
+  a band of steady<fft_fir>, 257 taps    3080   each_band of 1, 4 and 8 of them   3340  12580  24900
 whole multibands, stereo, LR4: configuration, state, workspace
   2 bands, steps, gains                            72      96   2060   after a gain: flattened   2576, the class   3088
   2 bands, ramps, gains                            80     112   2060   after a gain: flattened   2576, the class   3088

@@ -17,28 +17,35 @@ copied or derived from the goal's g: the shapes whose two forms differ outside a
 == g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0, -O3 -ffp-contract=fast -march=haswell, the last frame rest
   float,  1 ch, 3 bands, order  3: 23 of the static form's 38700 values change with the cut of its calls, by 9.31e-10 at most
   float,  1 ch, 3 bands, order  5: 263 of the static form's 38700 values change with the cut of its calls, by 3.73e-09 at most
+  float,  1 ch, 3 bands, order 10: 3724 of the static form's 38700 values change with the cut of its calls, by 8.38e-09 at most
+  float, 1 ch, 3 bands, order 10: values that differ at rest      0, in the ramp      0, at its last frame   1, after it      0
   double, 1 ch, 3 bands, order  3: 95 of the static form's 38700 values change with the cut of its calls, by 6.94e-18 at most
   double, 1 ch, 3 bands, order  5: 194 of the static form's 38700 values change with the cut of its calls, by 6.94e-18 at most
-  of 198 shapes the forms differ at rest in 0, inside the ramp in 3, at its last frame in 0, after it in 0
-  and the static form's own output changes with the cut of its calls, 1, 37 or all of its frames against 64, in 4
+  double, 1 ch, 3 bands, order 10: 4116 of the static form's 38700 values change with the cut of its calls, by 2.78e-17 at most
+  of 198 shapes the forms differ at rest in 0, inside the ramp in 3, at its last frame in 1, after it in 0
+  and the static form's own output changes with the cut of its calls, 1, 37 or all of its frames against 64, in 6
 
 == g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0, -O3 -ffp-contract=fast -march=haswell, the last frame copied
   float,  1 ch, 3 bands, order  3: 23 of the static form's 38700 values change with the cut of its calls, by 9.31e-10 at most
   float,  1 ch, 3 bands, order  5: 263 of the static form's 38700 values change with the cut of its calls, by 3.73e-09 at most
+  float,  1 ch, 3 bands, order 10: 3724 of the static form's 38700 values change with the cut of its calls, by 8.38e-09 at most
   double, 1 ch, 3 bands, order  3: 95 of the static form's 38700 values change with the cut of its calls, by 6.94e-18 at most
   double, 1 ch, 3 bands, order  5: 194 of the static form's 38700 values change with the cut of its calls, by 6.94e-18 at most
   double, 1 ch, 3 bands, order  5: values that differ at rest      0, in the ramp     89, at its last frame   1, after it      0
+  double, 1 ch, 3 bands, order 10: 4116 of the static form's 38700 values change with the cut of its calls, by 2.78e-17 at most
   of 198 shapes the forms differ at rest in 0, inside the ramp in 5, at its last frame in 1, after it in 0
-  and the static form's own output changes with the cut of its calls, 1, 37 or all of its frames against 64, in 4
+  and the static form's own output changes with the cut of its calls, 1, 37 or all of its frames against 64, in 6
 
 == g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0, -O3 -ffp-contract=fast -march=haswell, the last frame derived
   float,  1 ch, 3 bands, order  3: 23 of the static form's 38700 values change with the cut of its calls, by 9.31e-10 at most
   float,  1 ch, 3 bands, order  5: 263 of the static form's 38700 values change with the cut of its calls, by 3.73e-09 at most
+  float,  1 ch, 3 bands, order 10: 3724 of the static form's 38700 values change with the cut of its calls, by 8.38e-09 at most
   double, 1 ch, 3 bands, order  3: 95 of the static form's 38700 values change with the cut of its calls, by 6.94e-18 at most
   double, 1 ch, 3 bands, order  5: 194 of the static form's 38700 values change with the cut of its calls, by 6.94e-18 at most
   double, 1 ch, 3 bands, order  5: values that differ at rest      0, in the ramp     89, at its last frame   1, after it      0
+  double, 1 ch, 3 bands, order 10: 4116 of the static form's 38700 values change with the cut of its calls, by 2.78e-17 at most
   of 198 shapes the forms differ at rest in 0, inside the ramp in 4, at its last frame in 1, after it in 0
-  and the static form's own output changes with the cut of its calls, 1, 37 or all of its frames against 64, in 4
+  and the static form's own output changes with the cut of its calls, 1, 37 or all of its frames against 64, in 6
 
 == Ubuntu clang version 18.1.3 (1ubuntu1), -O3 (the compiler's defaults), the last frame rest
   of 198 shapes the forms differ at rest in 0, inside the ramp in 0, at its last frame in 0, after it in 0
@@ -53,7 +60,7 @@ copied or derived from the goal's g: the shapes whose two forms differ outside a
   and the static form's own output changes with the cut of its calls, 1, 37 or all of its frames against 64, in 0
 
 == Ubuntu clang version 18.1.3 (1ubuntu1), -O3 -ffp-contract=fast -march=haswell, the last frame rest
-  of 198 shapes the forms differ at rest in 0, inside the ramp in 117, at its last frame in 0, after it in 0
+  of 198 shapes the forms differ at rest in 0, inside the ramp in 119, at its last frame in 0, after it in 0
   and the static form's own output changes with the cut of its calls, 1, 37 or all of its frames against 64, in 0
 
 == Ubuntu clang version 18.1.3 (1ubuntu1), -O3 -ffp-contract=fast -march=haswell, the last frame copied
@@ -88,7 +95,7 @@ copied or derived from the goal's g: the shapes whose two forms differ outside a
   double, 2 ch, 3 bands, order  7: values that differ at rest      0, in the ramp    330, at its last frame   1, after it      0
   double, 2 ch, 3 bands, order 12: values that differ at rest      0, in the ramp    264, at its last frame   4, after it      0
   double, 2 ch, 4 bands, order  7: values that differ at rest      0, in the ramp    524, at its last frame   1, after it      0
-  of 198 shapes the forms differ at rest in 0, inside the ramp in 117, at its last frame in 31, after it in 0
+  of 198 shapes the forms differ at rest in 0, inside the ramp in 119, at its last frame in 31, after it in 0
   and the static form's own output changes with the cut of its calls, 1, 37 or all of its frames against 64, in 0
 
 == Ubuntu clang version 18.1.3 (1ubuntu1), -O3 -ffp-contract=fast -march=haswell, the last frame derived
@@ -106,5 +113,5 @@ copied or derived from the goal's g: the shapes whose two forms differ outside a
   double, 2 ch, 4 bands, order 13: values that differ at rest      0, in the ramp    130, at its last frame   3, after it      0
   double, 2 ch, 4 bands, order 15: values that differ at rest      0, in the ramp    126, at its last frame   8, after it      0
   double, 2 ch, 8 bands, order  4: values that differ at rest      0, in the ramp   1391, at its last frame   8, after it      0
-  of 198 shapes the forms differ at rest in 0, inside the ramp in 105, at its last frame in 14, after it in 0
+  of 198 shapes the forms differ at rest in 0, inside the ramp in 107, at its last frame in 14, after it in 0
   and the static form's own output changes with the cut of its calls, 1, 37 or all of its frames against 64, in 0

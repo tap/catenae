@@ -7,9 +7,9 @@ sketch stands, and one function of both forms.
 3 bands LR4   each form's own             131          28          19           8          51          25   yes
               one of both                 125          26          19           8          51          21   no
 4 bands LR4   each form's own             208          49          36          13          80          30   yes
-              one of both                 207          50          41          13          80          23   no
+              one of both                 213          50          41          19          80          23   no
 5 bands LR4   each form's own             340          89          77          25         116          33   yes
-              one of both                 356          92          81          43         116          24   no
+              one of both                 350          92          81          37         116          24   no
 8 bands LR4   each form's own             727         230         186          45         224          42   yes
               one of both                 747         234         197          67         224          25   no
 2 bands LR8   each form's own             127          27          18           9          50          23   yes

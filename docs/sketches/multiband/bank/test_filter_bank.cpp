@@ -909,6 +909,52 @@ namespace {
         default_specs_are_made<double>();
     }
 
+    /// Whether every band of the default list of `bands` bands is designed, each by itself: the list's own
+    /// two rules, 50 Hz to 20 kHz at 48 kHz side by side, at a count that is a number here and not a type.
+    template <typename S, std::size_t Sections>
+    bool default_list_made(std::size_t bands) {
+        const double ratio = std::pow(400.0, 1.0 / static_cast<double>(bands));
+        const S      q     = static_cast<S>(std::sqrt(ratio) / (ratio - 1.0));
+        for (std::size_t b = 0; b < bands; ++b) {
+            const double at     = (static_cast<double>(b) + 0.5) / static_cast<double>(bands);
+            const S      centre = static_cast<S>(50.0 / 48000.0 * std::pow(400.0, at));
+            if (!sketch::filter_bank_table<S, 1, Sections>::from_spec({{{centre}, {q}}, band_fit::edges})) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    template <typename S, std::size_t Sections, std::size_t Last>
+    void default_made_to() {
+        std::size_t bands = 2;
+        while (bands < 1000 && default_list_made<S, Sections>(bands)) {
+            ++bands;
+        }
+        EXPECT_EQ(bands - 1, Last);
+        // The type's own default list on either side of it.
+        static const sketch::filter_bank_spec<S, Last>     made{};
+        static const sketch::filter_bank_spec<S, Last + 1> past{};
+        EXPECT_EQ((sketch::filter_bank_table<S, Last, Sections>::refused_band(made)), Last) << "none is refused";
+        EXPECT_LT((sketch::filter_bank_table<S, Last + 1, Sections>::refused_band(past)), Last + 1);
+        std::printf("[ bank ] default: %s, %lu section(s): a default spec is made at every count to %lu bands and "
+                    "refused at %lu, whose bands are of Q %.1f\n",
+                    name_of<S>(), count(Sections), count(bands - 1), count(bands),
+                    static_cast<double>(past.bands.q[0]));
+    }
+
+    BANK_HOSTED_TEST(bank, a_default_spec_is_made_to_the_count_its_sharpest_section_holds) {
+        // More bands over the same decades are sharper ones, and a section's damping is 1/100 at least.
+        default_made_to<float, 1, 599>();
+        default_made_to<float, 2, 423>();
+        default_made_to<float, 3, 299>();
+        default_made_to<float, 4, 229>();
+        default_made_to<double, 1, 599>();
+        default_made_to<double, 2, 423>();
+        default_made_to<double, 3, 299>();
+        default_made_to<double, 4, 229>();
+    }
+
     template <typename S>
     void a_default_spec_is_what_it_says() {
         // Bands of one ratio's width side by side, the first edge at 50 Hz and the last at 20 kHz.
@@ -933,6 +979,67 @@ namespace {
         a_default_spec_is_what_it_says<float>();
         a_default_spec_is_what_it_says<double>();
         ASSERT_TRUE((sketch::filter_bank<float, 2, 10>::from_spec({}).has_value()));
+    }
+
+    TEST(bank, an_uneven_list_s_bands_do_not_meet_at_its_edges) {
+        // A band is a centre and one Q, so its two edges are even about its centre, in ratio, and
+        // `band_edges()`, the list's own, are the means of neighbouring centres. The two are one where the
+        // centres are evenly spaced; elsewhere a band is as wide as the list has it and stands to one side.
+        using bank_t                      = sketch::filter_bank<double, 1, 4>;
+        const std::array<double, 4> hertz = {100.0, 200.0, 1000.0, 4000.0};
+        const auto                  list  = sketch::at_rate<double>(*sketch::explicit_bands(hertz), 48000.0);
+        ASSERT_TRUE(list.has_value());
+        const auto bank = bank_t::from_spec({*list, band_fit::edges});
+        ASSERT_TRUE(bank.has_value());
+        const auto theirs = sketch::band_edges(*list);
+        const auto third  = [&](std::size_t b, double f) {
+            return plain(bank_test::db(
+                std::abs(bank_test::words_response(&bank->design().section(b, 0), 1, static_cast<long double>(f)))));
+        };
+        const std::array<std::array<double, 4>, 2> want = {
+            {{141.4214, 447.2136, 98.8522, 404.6445}, {447.2136, 2000.0, 489.6188, 2042.4052}}};
+        for (std::size_t i = 0; i < 2; ++i) {
+            const std::size_t b     = i + 1;
+            const auto        edges = bank_test::edges_of(list->centre[b], list->q[b]);
+            const double      low   = plain(edges[0]);
+            const double      high  = plain(edges[1]);
+            EXPECT_NEAR(theirs[b] * 48000.0, want[i][0], 0.01);
+            EXPECT_NEAR(theirs[b + 1] * 48000.0, want[i][1], 0.01);
+            EXPECT_NEAR(low * 48000.0, want[i][2], 0.01);
+            EXPECT_NEAR(high * 48000.0, want[i][3], 0.01);
+            EXPECT_NEAR(third(b, low), -3.0103, 1e-4) << "the band's own edges are its -3 dB points";
+            EXPECT_NEAR(third(b, high), -3.0103, 1e-4);
+            EXPECT_NEAR(high - low, theirs[b + 1] - theirs[b], 1e-12) << "as wide as the list has it";
+            std::printf("[ bank ] uneven: of centres 100, 200, 1000 and 4000 Hz the band at %.0f Hz is -3 dB at %.1f "
+                        "and %.1f Hz; the list's edges are %.1f and %.1f, where it stands at %+.2f and %+.2f dB\n",
+                        hertz[b], low * 48000.0, high * 48000.0, theirs[b] * 48000.0, theirs[b + 1] * 48000.0,
+                        third(b, theirs[b]), third(b, theirs[b + 1]));
+        }
+    }
+
+    TEST(bank, two_bands_of_one_centre_are_made) {
+        // `explicit_bands()` refuses a list that does not ascend and the bank asks nothing of the order: a
+        // list written as an aggregate may hold a centre twice, as a vocoder's does whose upper centres
+        // are held under the top of a low rate, and the two bands are the same words and the same output.
+        using bank_t = sketch::filter_bank<float, 1, 4, 2>;
+        EXPECT_FALSE(sketch::explicit_bands(std::array<float, 4>{0.1f, 0.2f, 0.45f, 0.45f}).has_value());
+        sketch::filter_bank_spec<float, 4> spec{};
+        spec.bands.centre = {0.1f, 0.2f, 0.45f, 0.45f};
+        spec.bands.q      = {20.0f, 20.0f, 20.0f, 20.0f};
+        spec.fit          = band_fit::centre;
+        const auto bank   = bank_t::from_spec(spec);
+        ASSERT_TRUE(bank.has_value());
+        const std::vector<float> x = bank_test::noise<float>(256, 5);
+        std::vector<float>       y(256 * 4);
+        bank_t::state            st{};
+        catenae::no_workspace    ws{};
+        ASSERT_EQ(bank->run(st, ws, x, y), 256u);
+        float loudest = 0.0f;
+        for (std::size_t f = 0; f < 256; ++f) {
+            ASSERT_EQ(bank_test::bits_of(y[f * 4 + 2]), bank_test::bits_of(y[f * 4 + 3])) << f;
+            loudest = std::max(loudest, std::fabs(y[f * 4 + 3]));
+        }
+        EXPECT_GT(loudest, 0.01f);
     }
 
     TEST(bank, the_sharpest_band_each_order_holds) {

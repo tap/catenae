@@ -18,7 +18,8 @@ if(CATENAE_BARE_METAL)
     set(_orders)
 endif()
 sketch_add_tests(crossover
-    SOURCES test_crossover.cpp test_crossover_ramp.cpp test_crossover_response.cpp ${_orders}
+    SOURCES test_crossover.cpp test_crossover_ramp.cpp test_crossover_response.cpp
+            test_crossover_limits.cpp ${_orders}
     TIMEOUT 600 EMULATED_TIMEOUT 3600)
 
 # What a crossover's memory is, printed.
@@ -33,6 +34,13 @@ sketch_add_program(crossover bounds SOURCES bounds.cpp)
 
 # A design that moves under a signal, and a quiet tone on a constant (minutes: run by hand, README.md).
 sketch_add_program(crossover motion SOURCES motion.cpp)
+
+# How loud a move is by where the old corners were, over the whole range (a quarter of an hour), and what a
+# crossover that stands still does over it (a minute): run by hand, on the host alone.
+if(NOT CATENAE_BARE_METAL)
+    sketch_add_program(crossover loud SOURCES loud.cpp)
+    sketch_add_program(crossover still SOURCES still.cpp)
+endif()
 
 # The counted rows: the static form, the moving form at rest and the moving form ramping every frame.
 foreach(_bands 2 3 4 8 10)

@@ -12,26 +12,27 @@ where an answer left room is under Choices.
 |---|---|
 | `../include/sketch/each_band.h` | `each_band<Stages...>`, one stage a band, and `each_band_by_caller<Stages...>` |
 | `../include/sketch/multiband.h` | `multiband<Crossover, Stages...>`, an alias of the chain of three stages; `multiband_by_caller<...>`; and `multiband_of(crossover, stages...)`, which makes one |
+| `../include/sketch/splits_into_bands.h` | `splits_into_bands<T>`, what makes a stage a multiband's first part: the count of bands it says it writes side by side |
 | `../patch/d54.patch`, `../patch/prove_d54.sh` | the limit of 512 bytes follows the holders: a patch over the library, and its proof |
 | `../patch/catedyn.patch` | the line that patch asks of four of catedyn's stages |
 | `../patch/beside_dry.cpp`, `one_stage.cpp`, `held_large.cpp` | what the proof compiles before the patches and after them |
 | `test_*.cpp`, `*_support.h`, `dry_path.h` | the tests and what they share |
 | `multiband_class.h` | the second spelling, a class of its own |
-| `compile_fail/`, `compile_fail.sh` | 33 cases that do not compile, with the text each refusal prints |
+| `compile_fail/`, `compile_fail.sh` | 41 cases that do not compile, with the text each refusal prints |
 | `prove.sh` | the records of the tests and the programs, the tests under two sanitizers, and the sources at C++17, 20 and 23 |
-| `mutants.py` | 45 defects, one at a time, and which the tests miss |
+| `mutants.py` | 53 defects, one at a time, and which the tests miss |
 | `sizes.cpp`, `shapes.cpp` | the bytes; and every type the counted rows are of, built and run once |
 
 `each_band.h` takes from `catenae::detail` what `chain.h` and `parallel.h` are written with: `pack`,
 `packed`, `pack_at`, `port_facts`, `views`, `k_is_planar`, `concat_backings`, `reset_member`,
-`join_sizes`, `backing_sizes_of`, `residue_of`, `larger_residue`, `count_among`, `first_among` and
-`k_found_two_ways`; `multiband.h` takes `k_is_detected_exact`. In the library both would be headers beside
+`join_sizes`, `backing_sizes_of`, `residue_of`, `larger_residue`, `count_among`, `first_among`,
+`count_by_name`, `member_backed` and `k_found_two_ways`; `multiband.h` takes `port_facts`. In the library both would be headers beside
 `parallel.h`, which is where those names are at home; a holder written outside would need them public.
 
 ## Commands
 
 ```sh
-./build.sh holder                        # g++, the boundary level: 49 tests (LEVEL=audit, CXX=clang++-18)
+./build.sh holder                        # g++, the boundary level: 55 tests (LEVEL=audit, CXX=clang++-18)
 holder/prove.sh                          # four trees with STRICT=1; sizes, shapes, sanitized and standards.txt
 holder/compile_fail.sh                   # out/compile-fail.txt, under both compilers
 python3 holder/mutants.py                # out/mutants.txt
@@ -56,19 +57,34 @@ change the rate, all of them by one L/1. It knows nothing of a crossover.
   its output. A band of no exact latency does not compile there, and the message names
   `each_band_by_caller<...>`, which delays nothing and says so in its latency: the latest band's nominal
   with a deviation that reaches the earliest.
-- **The workspace does not multiply.** A band at a time is gathered into one buffer, run, and put in its
-  place in the output, so the buffers are the widest band's and not every band's at every level.
+- **The buffers do not multiply.** A band at a time is gathered into one buffer, run, and put in its
+  place in the output, so the holder's own buffers are the widest band's and not every band's at every
+  level. A band's own workspace is held as well, one a band, since a chain's or a `steady`'s is inside
+  its type: four bands of `gain | gain` take 2,580 bytes where one takes 1,032 (Sizes).
 - **A key or a control in a band is refused**, in the holder's own words. **A backing in a band is
   carried**: the holder publishes the bands' in order, with `backing_sizes()` and the trusted
   `reset_backings`, so the chain around it is reset with `backing<Stage>(values)` as any is.
 - **A band is found** as a chain's stage is: `stage<I>()`, `stage<T>()` by type or by name,
-  `stage_state<...>(state)`, by the members and by the library's free functions, which call them.
+  `stage_state<...>(state)`, by the members and by the library's free functions, which call them. As in a
+  chain, a band with no name of its own is found by what it holds: an `emit`, an `overlay`, a `tap` or a
+  `steady` by its stage's type or by the name on that. `T` finds one band or is refused: two that answer,
+  one by its own type and another by what it holds, and a holder with no name beside a band whose backing
+  has that name are each refused in words that say to name the holder.
+- **A name on the holder binds its one backing.** `name<bands>(each_band{...})` with one backing inside
+  is reset with `backing<bands>(values)` or with the band's own name, as any named holder of catenae's is
+  since `steady` was finished; with two, each is given by its band's.
+- **An event reaches a band** by the band's own stage and state: `c.stage<0>().stage<T>()` and
+  `holder::stage_state<T>(chain::stage_state<0>(state))`, applied between two calls. A call split at the
+  event's frame is the same bits however the frames either side are divided, by catenae's own check of a
+  stage's events.
 
 **`multiband<Crossover, A, B, C>`** is an alias of the chain `crossover | each_band<A, B, C> | band_sum`, as he
 answered; bands that are not to be summed are the chain written without its last stage. `multiband_by_caller<...>`
 is the same over `each_band_by_caller`. **`multiband_of(crossover, a, b, c)`** makes one, and
 `multiband_of<catenae::align::by_caller>(...)` the other. They add one thing to the written chain, their
-refusals. The chain's own joints compare total channel counts, so bands of 1, 2 and 3 channels join a
+refusals. **A first part says it is one**: `splits_into_bands<T>` is the count of bands `T` writes of its
+input's channels, side by side, and 0 for a stage that says nothing. The crossover and the filter bank say
+it, a `named` of either is one too, and a caller's own splitter says it by one specialisation. The chain's own joints compare total channel counts, so bands of 1, 2 and 3 channels join a
 stereo crossover of three; these refuse them. A multiband that is refused forms no chain, so its one
 message is the only one, by the type or by the maker.
 
@@ -91,6 +107,11 @@ apply_design<low>(catenae::stage<1>(mb), gentler); // a band's: the chain's hop,
 name, or a place, and is not asked for by `decltype(x)`: `x` is a constant, so that is a const type, and
 catenae's lookup finds no stage of one (`compile_fail/crossover_by_a_const_type.cpp`).
 
+**With two multibands in a chain**, or one in a longer chain, `stage<1>` is not the holder: `|` flattens
+the multiband, and `stage<1>` is the second stage of the whole. Give each multiband a name, which keeps it
+one stage of the chain, `apply_design<low>(stage<1>(stage<voice>(chain)), design)`, or reach the holder by
+its type (`multiband.WithTwoInAChainEachIsReachedByItsNameOrItsHoldersType`).
+
 The second hop is there because catenae's lookup ends at a holder: `stage<low>(mb)` does not compile, as it
 does not through a `parallel` today (`compile_fail/name_through_the_chain.cpp`).
 
@@ -102,13 +123,16 @@ The four host records (`out/tests-host-*-strict.txt`, by `holder/prove.sh`) hold
 |---|---|
 | `each_band.IsNestedParallelsBitForBit` | the outputs of `each_band` are nested parallels', bit for bit: 2 to 8 bands, 1 to 3 channels, calls of 1, 37, 64 and 700 frames |
 | `each_band.IsNestedParallelsToTheEndOfAFlush` | the same through calls of random lengths, some empty, over storage full of 0xA5, to the last frame of a flush: `float`, `double`, q15, q31 and Q4.27 over their whole range, a NaN and an infinity among the input, chunks of 7, 64 and 300, 2 to 20 bands |
+| `each_band.AtARatioItsFlushIsNestedParallelsAsFarAsItGoes` | at 1:2 the wait is rounded up to input frames once, where nested parallels round at every level: a chain's flush gives the same bits and may end sooner, its tail theirs or shorter |
 | `each_band.PortsAreTheBandsSideBySide`, `OfOneIsItsStage` | the ports, the channel each band starts at, and one band as that stage |
-| `each_band.ByTypeEveryBandWaitsForTheLatest`, `ByCallerNoBandWaits` | the two alignments: the exact latency is the latest's, or the deviation reaches the earliest, both nested parallels' numbers |
+| `each_band.ByTypeEveryBandWaitsForTheLatest`, `ByCallerNoBandWaits` | the two alignments: the exact latency is the latest's, nested parallels' too, or the deviation reaches the earliest |
+| `each_band.ByCallerTheDeviationReachesTheEarliestBandOnce` | by the caller the deviation is the widest band's own and the frames from the earliest nominal to the latest: 20 at three bands of 0, 10 and 20 frames, where nested parallels add a level's spread to the next's and say 30, for the same bits |
 | `each_band.CountsAndTailsAtARatio`, `AWaitAtARatioIsCountedInInputFrames` | at 1:2, counts, half-frame latencies, and a wait counted in output frames whose tail is in input frames, rounded up |
 | `each_band.ATailCountsTheWait` | a band whose own tail is the longest and that waits: a FIR's 30 frames and a wait of 5 are 35, and at 1:2 a wait of 7 output frames is 4 of the input's |
 | `each_band.InPlaceWhereEveryBandKeepsItsChannels` | equal totals are not enough: a band of 1 to 2 channels before one of 2 to 1 is not in place, and the holder says so |
 | `each_band.ResidueAndViewsFollowTheBands` | the largest residue, the longest tail, and `holds_view` from any band |
 | `each_band.ABandIsFoundAsAChainsStageIs` | by position, type and name, configuration and state |
+| `each_band.ASteadyBandIsFoundByWhatItHolds`, `AHoldersNameBindsTheOneBackingInside`, `AnEventReachesABand` | the three of What is built |
 | `each_band.CarriesPlanarPorts`, `CarriesBackings` | planar on either side and both, and out at 1:2; two backings of unlike sizes, each to its own band |
 | `each_band_generic.*` | catenae's generic harness over the holder: 2 to 8 bands, 1 and 2 channels, `float` and `double`; what a band may be (a rate change, a backing, a holder in a band, a bursting stage in `steady`); q15, q31 and Q4.27 |
 | `large.FiveLightBandsPass512Bytes` | five bands of `svf \| svf \| gain`: the holder is 760 bytes, a band 152, the multiband 848, and the harness passes |
@@ -117,7 +141,8 @@ The four host records (`out/tests-host-*-strict.txt`, by `holder/prove.sh`) hold
 | `multiband.ItsCrossoverIsRedesignedByApplyDesign`, `ABandIsFoundByItsNameInTwoHops` | the two redesigns above, the second over three stages of one type, heard in one band alone |
 | `multiband.TheReadmesExampleRuns` | the example above, the crossover found by its name |
 | `multiband.CarriesItsBandsBackings` | a feedback delay in each of two bands, its line given at the chain's reset in either order: each is that delay alone on its band |
-| `multiband.AFilterBankMayStandInTheCrossoversPlace` | a `filter_bank` forms one: its type alone is read, none is run |
+| `multiband.WithTwoInAChainEachIsReachedByItsNameOrItsHoldersType` | two multibands in one chain, a band of each redesigned |
+| `multiband.AFilterBankMayStandInTheCrossoversPlace` | what may be a first part: a `filter_bank`, its type alone read, a crossover with a name, and a splitter of the test's own, run; a stage that says nothing, two stages side by side and a chain that ends in a crossover may not |
 | `multiband.AStaticOneIsAConstant` | the static form from a table is `constexpr` |
 | `multiband.ARampingOneIsAConstantOfTheLengthWritten` | so is the moving form, its ramp's length the third argument of `from_table()`: a new table in it is ramped to as the crossover alone ramps |
 | `multiband.BandsOfNoExactLatencyAreAlignedByTheCaller` | a filter in a band: `multiband_of<align::by_caller>`, equal to the chain written out |
@@ -231,6 +256,13 @@ Most of the workspace is the chain's joint, a chunk of `Bands * Ch` channels tha
 writes and the holder runs in place, and two chunks of the stage's own width, the holder's and the
 flush's zeros: at eight bands 4,096 bytes and 1,024, in 5,140.
 
+A band with a workspace of its own adds it, one a band:
+
+| A stereo band | its workspace | `each_band` of 1, 4 and 8 |
+|---|---|---|
+| `gain \| gain` | 516 | 1,032, 2,580, 4,644 |
+| `steady<fft_fir>`, 257 taps | 3,080 | 3,340, 12,580, 24,900 |
+
 ## The size limit's patch
 
 `../patch/d54.patch` is 16 files over the library: a trait, `is_size_exempt<T>`, says whether the limit of 512
@@ -270,9 +302,9 @@ proposed to catedyn yet.
 | a single stage of 516 bytes, alone or in a band | refused in those words | refused in the same words |
 
 Those are the same under g++ 13.3 and clang 18.1.3. catenae's whole battery over the patched copy
-passes with g++ at both levels, 2,408 of 2,408 tests each, the compile-fail cases
+passes with g++ at both levels, 2,463 of 2,463 tests each, the compile-fail cases
 `stage_configuration_too_large` and the patch's `parallel_arm_too_large` among them; so do the copy's
-source checks (layout, budgets, the requirements' trace, the umbrella, the guards) and this part's 50
+source checks (layout, budgets, the requirements' trace, the umbrella, the guards) and this part's 56
 tests, one of which exists only there. The patched battery was not run with Clang, on a board or through waf,
 and catedyn's own battery was not run over the patch.
 
@@ -341,13 +373,17 @@ holder. The alternative keeps the glossary's word and is true of every holder, s
 held to the 512 bytes itself; it would also let a `feedback_delay` around one small stage grow its own design
 without the limit, which no one asked for.
 
-**MB33. What a first part may be.** The refusal asks that the first part write `bands` bands of its input's
+**MB33. What a first part may be.** The refusal asks that the first part write bands of its input's
 channels side by side, so a `filter_bank` forms a multiband (the vocoder's other side is that chain) and a
-`band_sum` or an `each_band` does not. The alternative is to ask for a `crossover` alone, whose sum is
+`band_sum` or an `each_band` does not. The first sketch inferred it, from a member named `bands` and a
+product of widths, and two mono stages each widened to stereo passed it, whose sum is left plus right on
+both sides; now a stage says it, `splits_into_bands<T>`, as it says `is_stage`. The alternative is to ask for a `crossover` alone, whose sum is
 all-pass where a bank's is not; the bank's chain would then be written out.
 
 **MB34. One message a refusal.** The alias and the maker stop at the first thing wrong and form nothing, so
-one text is printed; it costs a placeholder type and a ladder of eight cases in the header. Without it a
+one text is printed; it costs a placeholder type and a ladder of thirteen cases in the header, the last five what the
+holder would refuse next: a band of another sample format, a planar one, bands at unlike ratios, one that
+bursts, and one whose exact latency has a fraction of a frame. Without it a
 band of the wrong width prints the sum's or the joint's refusal too.
 
 ## Against catedyn's answers
@@ -381,6 +417,11 @@ What catedyn's design asks of these three stages, by his answers of the same day
   their skirts, 0.15 dB at most over the three tones above (`multiband_compressor.EachBandActsAloneAndIsFoundByItsName`).
 - A chain written out does not check a band's width, only the total (`compile_fail/multiband_band_width.cpp`
   is refused by `multiband<...>` and `multiband_of()` alone).
+- A band that has a tail without an end reports `tail_frames()` of the largest count there is, and with
+  a wait added that count wraps: such a band beside a delay of 10 frames reports 10, the delay's own tail, and the chain's
+  check, which would refuse a sum of tails past the largest, does not see it. It is `parallel`'s own
+  behaviour, carried here and not changed: a finding for the library
+  (`../audit/out/holder.txt`, E).
 - The state holds the wait of every band that is not the latest: at eight bands, a look-ahead in one delays seven.
 
 ## For the counted rows
@@ -406,10 +447,10 @@ constexpr auto mbc = multiband_of(split, comp, comp, comp, comp);   // comp{exam
 
 ## What was run, and where
 
-The four host trees (g++ 13.3 and clang 18.1.3, each at both levels, under `STRICT=1`) pass the 49 tests, 47 of
+The four host trees (g++ 13.3 and clang 18.1.3, each at both levels, under `STRICT=1`) pass the 55 tests, 53 of
 GoogleTest's and the two programs, with the same recorded lines. The test sources and programs compile, syntax alone, at
 C++17, 20 and 23 under both compilers (`out/standards.txt`); the battery itself is run at C++17. Under
-QEMU at the boundary level the 47 pass on the Cortex-M4F at `-O3`, and on the M33, the M55 and the M4 without a
+QEMU at the boundary level the 53 pass on the Cortex-M4F at `-O3`, and on the M33, the M55 and the M4 without a
 floating-point unit at `-Os` (the two programs were not run there). The boards' lines are one another's, and
 differ from the host's in the bytes of `svf | svf | gain` (a `size_t` is 4 bytes there: 560, 112 and 632) and in
 which frequency a response flat to its last printed digit is least at. The tests at `-O3` do not fit the
@@ -417,10 +458,10 @@ M55's 2 MB of code, so that image is `-Os` alone. On the host they pass under g+
 sanitizers at the audit level too (`out/sanitized.txt`). There is no Hexagon toolchain on this machine, so nothing was built for it and no figure for it is
 estimated. No instruction was counted here: the counts are another part's.
 
-`compile_fail.sh` builds each of the 33 cases and its control, the case without its defect, under both compilers;
+`compile_fail.sh` builds each of the 41 cases and its control, the case without its defect, under both compilers;
 a case marked `// Alone` must print one error and no other.
 
-`mutants.py` breaks one thing at a time in the two headers (45 of them: where a band reads and writes, the
+`mutants.py` breaks one thing at a time in the three headers (53 of them: where a band reads and writes, the
 waits, the reset, in place, the published numbers, the refusals) and runs the tests and the compile-fail
-cases: none of the 45 survives (`out/mutants.txt`). A mutant whose defect a static assertion of a test
+cases: none of the 53 survives (`out/mutants.txt`). A mutant whose defect a static assertion of a test
 meets is recorded as a part that does not build. It is run with g++ at the boundary level.

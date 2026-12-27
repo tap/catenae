@@ -27,16 +27,19 @@
 /// pair's `k` is a constant of the order and is in no design.
 ///
 /// Two forms, one template (redesign.h). `redesign::steps`: the state is the sections' memory and
-/// nothing else, it rests at zero, a call compares nothing, and a design set between calls runs
-/// from the next frame over the memory the old one left, as `catenae::biquad`'s does. Its
-/// `design_type` is `crossover_design<S, Bands, Order>`, which knows nothing of a ramp.
-/// `redesign::ramps`, the default: its `design_type` is `ramped_crossover_design`, that design and
-/// `ramp_frames`, as `catenae::ramped_biquad_design` holds a `biquad_design`. The length is always
-/// written, 0 for a jump: `from_spec(spec, ramp_frames)`, `from_table(g, numbers, ramp_frames)` or
+/// nothing else, it rests at zero, a call compares nothing, and a design set between calls runs from the next frame
+/// over the memory the old one left, as `catenae::biquad`'s does. That memory grows with the `g` of the corner that
+/// left it, so a step from a corner near the top is loud. Hosts ramp there: 64 frames from a corner at or under
+/// 0.4535 of the rate, which is 20 kHz at 44.1 kHz, and 480 from above it or where many bands crowd near the top
+/// (crossover/README.md, Limit 8). Its `design_type` is `crossover_design<S, Bands, Order>`, which knows nothing of
+/// a ramp. `redesign::ramps`, the default: its `design_type` is `ramped_crossover_design`, that design and
+/// `ramp_frames`, as `catenae::ramped_biquad_design` holds a `biquad_design`. The length is always written, 0 for a
+/// jump: `from_spec(spec, ramp_frames)`, `from_table(g, numbers, ramp_frames)` or
 /// `{filter, ramp_frames}`, and what leaves it out does not compile. It ramps one word a crossover,
 /// `g`, by `catenae::svf`'s law: a ramp starts in the first call of a frame or more whose
 /// design's `g` words are not the ones the state is going to, from the words the last frame ran, so
-/// a design set and replaced before a frame ran is never ramped from; each frame's `g` is the goal
+/// a design set and replaced before a frame ran is never ramped from, but for the design the stage was
+/// reset at, whose words a reset takes; each frame's `g` is the goal
 /// less the step times the frames left, not below the lower of the two ends, never accumulated; the
 /// other words are derived from it each frame by the library's own function; a ramp's last frame is
 /// a frame at rest, run through the design's own words; and a length of 0 is a jump, as is a new
@@ -45,7 +48,10 @@
 /// calls, where the compiler may not fuse a multiply and an add (contraction off). Where it may, no
 /// bits are promised: each form's frames at rest are a function of its own, out of line, which a
 /// compiler may copy (`SKETCH_CROSSOVER_SHARED_REST`; crossover/README.md has what was seen), and
-/// either form's bits can follow how its calls are cut. A new `ramp_frames` alone starts nothing.
+/// either form's bits can follow how its calls are cut. A new `ramp_frames` alone starts nothing, and a new design
+/// is taken over its own length whole, whatever a ramp that was running had left. In silence the first
+/// section's energy never rises, whatever the words and however they move, and the sections after it
+/// are fed by it and come to rest after it.
 ///
 /// | Contract    |                                                                                              |
 /// |-------------|----------------------------------------------------------------------------------------------|
@@ -54,14 +60,19 @@
 /// | Orders      | 1 to 16, 6 dB an octave a step                                                               |
 /// | Bands       | 2 to 16, and a configuration of at most 512 bytes (crossover/README.md has the table)        |
 /// | A spec      | `crossover_spec<S, Bands>`: the Bands - 1 frequencies, ascending, in cycles per sample       |
-/// | Rejects     | `invalid_argument`: not finite, not ascending; `out_of_range`: outside the format's corners, |
-/// |             | two neighbours whose `g` is one word, a ramp above 2^24 frames                                |
+/// | Corners     | `catenae::svf_min_frequency<S>` to 0.49 cycles per sample in either format, the S nearest it |
+/// |             | (`crossover_max_frequency<S>`)                                                               |
+/// | Rejects     | `invalid_argument`: not finite, not ascending; `out_of_range`: outside those corners, two     |
+/// |             | neighbours whose `g` is one word, a ramp above 2^24 frames; a table by the same rules         |
+/// | Its stack   | `from_spec()` holds 44 bytes in `float` and 88 in `double` for each section of the longest    |
+/// |             | band's path, `crossover_path_sections(Bands, Order)` of them                                  |
 /// | A ramp      | 0 to 2^24 frames; a longer one written into a design by hand, `{filter, ramp_frames}` or     |
 /// |             | `with_ramp_frames()`, is refused by nothing and runs as 2^24                                 |
 /// | Latency     | the sum's group delay at DC, and its largest departure over the card's points; not exact     |
 /// | Tails       | the design's alone, in either form: the longest band's, by a bound written from `svf`'s     |
 /// | Limits      | a running ramp is in no tail; an odd order's bands are not in phase, and order 1's delay is  |
-/// |             | not reported; the static form's output steps at a new design, the moving one's moves; a      |
+/// |             | not reported; the static form's output steps at a new design, by more the higher the old top  |
+/// |             | corner, the moving one's moves; an odd order's sum can leave its bands' gains' range; a      |
 /// |             | value that is not finite stays until a reset; words between two designs are no design        |
 
 #ifndef SKETCH_CROSSOVER_H
@@ -111,12 +122,20 @@
 namespace sketch {
 
 
-    /// The most bands a crossover here has. The tree is general; the sketch's designer holds a band's
-    /// path in an array of this many crossovers, and a design past 512 bytes stops a count sooner.
+    /// The most bands a crossover here has. The tree is general and has no limit of its own; a design
+    /// past 512 bytes stops most counts sooner.
     inline constexpr std::size_t crossover_max_bands = 16;
 
     /// The most frames a ramp takes, 2^24: a count a `float` holds exactly, `catenae::svf`'s own.
     inline constexpr std::uint32_t crossover_max_ramp_frames = catenae::detail::k_svf_max_ramp_frames;
+
+
+    /// The highest corner a crossover takes, in cycles per sample: 0.49 in either format, the S nearest
+    /// it, as fixed point and a band read by its edges have it. A corner one S above is refused. What a
+    /// section's memory is left at grows with its corner's `g`, 31.82 here and 3,183 at the state-variable
+    /// filter's own `float` bound, and a step or a short ramp from there would be as much the louder.
+    template <typename S>
+    inline constexpr S crossover_max_frequency = static_cast<S>(0.49);
 
 
     /// Whether a side's two real poles are paired into one section of Q 1/2 where there are two.
@@ -236,12 +255,62 @@ namespace sketch {
             return i < plan_pair_count(order) ? butterworth_k<T>(split_prototype(order), i) : T{2};
         }
 
+        /// The largest `g` a design holds: the tangent halfway from `crossover_max_frequency<S>` to the
+        /// next S above it, where a step of S moves the tangent by 50 of its last bits. So whichever way a
+        /// table's `g` was made, by a maths library's tangent or by the fit, the highest corner's is taken
+        /// and the next S's is not.
+        template <typename S>
+        inline constexpr S k_crossover_g_high =
+            std::is_same<S, float>::value ? static_cast<S>(31.82059376782597) : static_cast<S>(31.820515953774018);
+
+        /// The middle crossover of the range `[lo, hi)`, the smaller half below it.
+        constexpr std::size_t tree_middle(std::size_t lo, std::size_t hi) noexcept {
+            return lo + (hi - lo - 1) / 2;
+        }
+
+        /// The most sections a band passes in the tree over the crossovers `[lo, hi)`: a side of the
+        /// split, the all-passes that side is given, and the longest path below it.
+        constexpr std::size_t longest_path(std::size_t order, bool paired, std::size_t lo, std::size_t hi) noexcept {
+            if (lo == hi) {
+                return 0;
+            }
+            const std::size_t mid   = tree_middle(lo, hi);
+            const std::size_t below = allpass_count(order) * (hi - mid - 1) + longest_path(order, paired, lo, mid);
+            const std::size_t above = allpass_count(order) * (mid - lo) + longest_path(order, paired, mid + 1, hi);
+            return side_count(order, paired) + (below < above ? above : below);
+        }
+
+        /// What the tails and the residue take from one section of a band's path
+        /// (crossover/crossover_design.cpp). The designer's caller holds the longest path's of them, so
+        /// its stack is its own shape's.
+        template <typename R>
+        struct section_numbers {
+            R decay; ///< nepers a frame, of the slower pole
+            R rho;   ///< exp(-decay)
+            R away;  ///< 1 - rho, with no subtraction
+            R kappa; ///< the condition of the transition's eigenvectors
+            R skew;  ///< the transition's element above the diagonal in Schur's form
+            R b;     ///< what a frame of input adds to the states, its norm
+            R c;     ///< what the states give the output, its norm
+            R d;     ///< what the input gives the output
+            R most;  ///< the largest magnitude of its response, a bound
+            R slope; ///< the largest magnitude of its response's derivative in frequency, a bound
+            R held;  ///< what its flushed values can hold its node at, with no input
+        };
+
     } // namespace detail
 
 
     /// How many words a design holds for each crossover at `order`: 3 at LR4 and 5 at LR8.
     constexpr std::size_t crossover_words(std::size_t order) noexcept {
         return detail::plan_words(order, crossover_pairs_real_poles);
+    }
+
+
+    /// How many sections the longest band's path has: 68 at the most a `float` design holds, order 16 at
+    /// 14 bands.
+    constexpr std::size_t crossover_path_sections(std::size_t bands, std::size_t order) noexcept {
+        return detail::longest_path(order, crossover_pairs_real_poles, 0, bands - 1);
     }
 
 
@@ -262,11 +331,6 @@ namespace sketch {
             static constexpr std::size_t allpass_sections = allpass_count(Order);
             static constexpr std::size_t allpass_memory   = allpass_offset(Order, allpass_sections);
         };
-
-        /// The middle crossover of the range `[lo, hi)`, the smaller half below it.
-        constexpr std::size_t tree_middle(std::size_t lo, std::size_t hi) noexcept {
-            return lo + (hi - lo - 1) / 2;
-        }
 
         /// How many sections a channel the tree over the crossovers `[lo, hi)` runs: at each split one
         /// shared first section, the rest of each side, and an all-pass for each other crossover of
@@ -516,11 +580,12 @@ namespace sketch {
         /// its largest departure at DC, at Nyquist and at each crossover's corner times 2^(j/4), j from
         /// -8 to 8. The tails and the residue are the longest band's, each band a cascade of the
         /// sections it passes, by bounds written from the state-variable filter's own. A residue that
-        /// cannot be bounded is an infinity, which `from_spec()` refuses.
-        catenae::svf_numbers crossover_numbers(const float* g, std::size_t splits, std::size_t order,
-                                               bool paired) noexcept;
-        catenae::svf_numbers crossover_numbers(const double* g, std::size_t splits, std::size_t order,
-                                               bool paired) noexcept;
+        /// cannot be bounded is an infinity, which `from_spec()` refuses. `path` is scratch, one for each
+        /// section of the longest band's path, `crossover_path_sections()` of them.
+        catenae::svf_numbers crossover_numbers(const float* g, std::size_t splits, std::size_t order, bool paired,
+                                               section_numbers<float>* path) noexcept;
+        catenae::svf_numbers crossover_numbers(const double* g, std::size_t splits, std::size_t order, bool paired,
+                                               section_numbers<double>* path) noexcept;
 
         /// What both forms declare, and what neither compiles without.
         template <typename S, std::size_t Ch, std::size_t Bands, std::size_t Order>
@@ -591,7 +656,7 @@ namespace sketch {
 
         /// The design of a spec. `invalid_argument` where a frequency is not finite or they do not
         /// ascend; `out_of_range` where one is outside `catenae::svf_min_frequency<S>` to
-        /// `catenae::svf_max_frequency<S>`, or two neighbours are so close that their `g` is one
+        /// `crossover_max_frequency<S>`, or two neighbours are so close that their `g` is one
         /// word. Outside the audio path: it calls the maths library.
         static catenae::expected<crossover_design, catenae::status> from_spec(const spec_type& spec) noexcept {
             for (std::size_t s = 0; s < splits; ++s) {
@@ -607,7 +672,7 @@ namespace sketch {
             gs_type g{};
             for (std::size_t s = 0; s < splits; ++s) {
                 if (spec.frequency[s] < catenae::svf_min_frequency<S>
-                    || spec.frequency[s] > catenae::svf_max_frequency<S>) {
+                    || spec.frequency[s] > crossover_max_frequency<S>) {
                     return catenae::unexpected(catenae::status::out_of_range);
                 }
                 g[s] = g_of(spec.frequency[s]);
@@ -616,8 +681,9 @@ namespace sketch {
             if (!accepted(g, words)) {
                 return catenae::unexpected(catenae::status::out_of_range);
             }
-            const catenae::svf_numbers numbers =
-                detail::crossover_numbers(g.data(), splits, Order, crossover_pairs_real_poles);
+            std::array<detail::section_numbers<S>, crossover_path_sections(Bands, Order)> path{};
+            const catenae::svf_numbers                                                    numbers =
+                detail::crossover_numbers(g.data(), splits, Order, crossover_pairs_real_poles, path.data());
             if (!catenae::detail::svf_finite(numbers.nominal_latency)
                 || !catenae::detail::svf_finite(numbers.latency_deviation)
                 || !catenae::detail::svf_finite(numbers.flush_residue)) {
@@ -679,12 +745,13 @@ namespace sketch {
         }
 
       private:
-        /// Whether these `g` words make a design, their words into `words`: each finite and within the
-        /// format's bounds, ascending strictly, and every pair damped as the library's rows are.
+        /// Whether these `g` words make a design, their words into `words`: each finite, at or above the
+        /// format's lowest and at or below the highest corner's (`k_crossover_g_high<S>`), ascending strictly, and
+        /// every pair damped as the library's rows are.
         static constexpr bool accepted(const gs_type& g, words_type& words) noexcept {
             for (std::size_t s = 0; s < splits; ++s) {
                 if (!catenae::detail::svf_finite(g[s]) || g[s] < catenae::detail::k_svf_g_low<S>
-                    || g[s] > catenae::detail::k_svf_g_high<S> || (s > 0 && !(g[s - 1] < g[s]))) {
+                    || g[s] > detail::k_crossover_g_high<S> || (s > 0 && !(g[s - 1] < g[s]))) {
                     return false;
                 }
                 words[s] = kernel::derive(g[s]);
@@ -975,7 +1042,8 @@ namespace sketch {
                 return 0;
             }
             // A ramp starts here and nowhere else, so the words it starts from are ones a frame ran:
-            // a design set and replaced before any frame ran is never ramped from.
+            // a design set and replaced before any frame ran is never ramped from, but for the one the
+            // stage was reset at.
             if (!detail::same_words(st.goal, m_design.filter.g())) {
                 start(st);
             }

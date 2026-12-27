@@ -548,7 +548,7 @@ namespace {
             crossover_test::name_of<S>(), count(shapes), count(longest), residue);
     }
 
-    /// Corners from the lowest the format takes to its highest, at one order and two bands: how many are
+    /// Corners from the lowest the format takes to the crossover's highest, at one order and two bands: how many are
     /// refused, or reported unusably.
     template <typename S, std::size_t Order>
     void corners_at(std::size_t& tried, std::size_t& refused, double& residue) {
@@ -558,14 +558,14 @@ namespace {
         constexpr int steps = 400;
 #endif
         const double low  = static_cast<double>(catenae::svf_min_frequency<S>);
-        const double high = static_cast<double>(catenae::svf_max_frequency<S>);
+        const double high = static_cast<double>(sketch::crossover_max_frequency<S>);
         for (int i = 0; i <= 2 * steps; ++i) {
             // Evenly in the logarithm from the bottom, then towards the top from a tenth below Nyquist.
             const double t = static_cast<double>(i % (steps + 1)) / steps;
             const double nu =
                 i <= steps ? low * std::pow(high / low, t) : 0.5 - 0.05 * std::pow((0.5 - high) / 0.05, t);
-            const S at =
-                std::min(std::max(static_cast<S>(nu), catenae::svf_min_frequency<S>), catenae::svf_max_frequency<S>);
+            const S    at   = std::min(std::max(static_cast<S>(nu), catenae::svf_min_frequency<S>),
+                                       sketch::crossover_max_frequency<S>);
             const auto made = crossover_design<S, 2, Order>::from_spec({{at}});
             ++tried;
             if (!made.has_value() || !usable(made->numbers())) {
@@ -582,18 +582,86 @@ namespace {
         (corners_at<S, Orders + 1>(tried, refused, residue), ...);
     }
 
-    // Every corner within the format's range is taken, at every order: the card's refusals are all.
-    TYPED_TEST(CrossoverStage, EveryCornerOfTheFormatIsTaken) {
+    // Every corner of the card's range is taken, at every order: the card's refusals are all.
+    TYPED_TEST(CrossoverStage, EveryCornerOfTheRangeIsTaken) {
         using S             = TypeParam;
         std::size_t tried   = 0;
         std::size_t refused = 0;
         double      residue = 0.0;
         corners_at_every_order<S>(tried, refused, residue, std::make_index_sequence<16>{});
         std::printf(
-            "[ crossover ] corners, %s, 2 bands, orders 1 to 16: %lu tried from the format's lowest to its highest, %lu "
+            "[ crossover ] corners, %s, 2 bands, orders 1 to 16: %lu tried from the format's lowest to 0.49, %lu "
             "refused; the largest residue %.2g\n",
             crossover_test::name_of<S>(), count(tried), count(refused), residue);
         EXPECT_EQ(refused, 0U);
+    }
+
+    // The highest corner is the S nearest 0.49: it is taken and the next S above it is refused, by the
+    // designer in both forms and as a table, whose `g` may be a maths library's tangent or the fit's, at
+    // run time and in a constant expression (the refusal there is compile_fail/table_above_the_highest_corner.cpp).
+    TYPED_TEST(CrossoverStage, TheHighestCornerIsTakenAndTheNextAboveItIsNot) {
+        using S             = TypeParam;
+        using design        = crossover_design<S, 2>;
+        using moving        = ramped_crossover_design<S, 2>;
+        constexpr S    top  = sketch::crossover_max_frequency<S>;
+        const S        up   = std::nextafter(top, S(1));
+        constexpr auto most = sketch::detail::k_crossover_g_high<S>;
+        static_assert(!(top < static_cast<S>(0.49)) && !(top > static_cast<S>(0.49)), "the S nearest 0.49");
+        EXPECT_LE(std::fabs(static_cast<double>(top) - 0.49),
+                  0.5 * (static_cast<double>(up) - static_cast<double>(top)));
+        const auto made = design::from_spec({{top}});
+        ASSERT_TRUE(made.has_value());
+        EXPECT_TRUE(design::from_spec({{S(23520.0) / S(48000.0)}}).has_value());
+        EXPECT_TRUE(moving::from_spec({{top}}, 480).has_value());
+        const auto refused = design::from_spec({{up}});
+        ASSERT_FALSE(refused.has_value());
+        EXPECT_EQ(refused.error(), catenae::status::out_of_range);
+        const auto also = moving::from_spec({{up}}, 480);
+        ASSERT_FALSE(also.has_value());
+        EXPECT_EQ(also.error(), catenae::status::out_of_range);
+        // As tables: the tangent of each, by the maths library and by the fit.
+        constexpr catenae::svf_numbers none{};
+        constexpr design               rom = design::from_table({{sketch::g_fit(top)}}, none);
+        static_assert(rom.g()[0] <= most, "a constant of the highest corner");
+        for (const S g : {sketch::g_of(top), sketch::g_fit(top), most}) {
+            EXPECT_EQ(crossover_test::bits_of(design::from_table({{g}}, none).g()[0]), crossover_test::bits_of(g));
+            EXPECT_EQ(moving::from_table({{g}}, none, 64).ramp_frames, 64U);
+        }
+        for (const S g : {sketch::g_of(up), sketch::g_fit(up), std::nextafter(most, S(100))}) {
+            CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(design::from_table({{g}}, none)));
+            CATENAE_EXPECT_CHECK(catenae::check::table_rejected,
+                                 static_cast<void>(moving::from_table({{g}}, none, 64)));
+        }
+        std::printf(
+            "[ crossover ] the highest corner, %s: %.17g cycles per sample is taken, g %.17g by the tangent and "
+            "%.17g by the fit; the next above it, %.17g, is refused, g %.17g and %.17g; the bound between them "
+            "is %.17g\n",
+            crossover_test::name_of<S>(), static_cast<double>(top), static_cast<double>(sketch::g_of(top)),
+            static_cast<double>(sketch::g_fit(top)), static_cast<double>(up), static_cast<double>(sketch::g_of(up)),
+            static_cast<double>(sketch::g_fit(up)), static_cast<double>(most));
+    }
+
+    // The scratch its designer holds is the longest band's path: 68 sections at the most a `float` design
+    // holds. crossover/bounds.cpp walks every path against this count.
+    TEST(CrossoverPlan, TheLongestPathIsTheShapesOwn) {
+        static_assert(sketch::crossover_path_sections(2, 4) == 2, "two bands of LR4");
+        static_assert(sketch::crossover_path_sections(4, 4) == 5, "a side, an all-pass and a side");
+        static_assert(sketch::crossover_path_sections(16, 8) == 38, "");
+        static_assert(sketch::crossover_path_sections(14, 16) == 68, "");
+        static_assert(sizeof(sketch::detail::section_numbers<float>) == 44
+                          && sizeof(sketch::detail::section_numbers<double>) == 88,
+                      "what the card says a section costs");
+        std::size_t most = 0;
+        for (std::size_t order = 1; order <= sketch::max_order; ++order) {
+            for (std::size_t bands = 2; bands <= sketch::crossover_max_bands; ++bands) {
+                const std::size_t bytes =
+                    (bands - 1) * sketch::crossover_words(order) * sizeof(float) + sizeof(catenae::svf_numbers);
+                if (bytes <= catenae::max_configuration_bytes) {
+                    most = std::max(most, sketch::crossover_path_sections(bands, order));
+                }
+            }
+        }
+        EXPECT_EQ(most, 68U);
     }
 
     /// A value that is not finite in one channel of either form: it stays in that channel's every band,
@@ -657,7 +725,9 @@ namespace {
         EXPECT_EQ(status_of({{S(0.0), S(0.1)}}), outside);
         EXPECT_EQ(status_of({{S(-0.1), S(0.1)}}), outside);
         EXPECT_EQ(status_of({{S(0.1), S(0.5)}}), outside);
-        EXPECT_EQ(status_of({{catenae::svf_min_frequency<S>, catenae::svf_max_frequency<S>}}), 0);
+        EXPECT_EQ(status_of({{catenae::svf_min_frequency<S>, sketch::crossover_max_frequency<S>}}), 0);
+        EXPECT_EQ(status_of({{S(0.1), std::nextafter(sketch::crossover_max_frequency<S>, S(1))}}), outside);
+        EXPECT_EQ(status_of({{S(0.1), catenae::svf_max_frequency<S>}}), outside);
         // Too close: two frequencies that ascend and whose `g` is one word. Searched for, so it is one.
         std::size_t found = 0;
         S           at    = S(0.01);

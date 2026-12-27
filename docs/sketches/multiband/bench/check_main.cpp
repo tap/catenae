@@ -4,11 +4,14 @@
 /// @brief What the rows assume of one another, checked on every value rather than on a row's checksum of
 /// two values a call: run on the host by run.sh before anything is counted.
 ///
-/// Throwaway (docs/sketches/multiband). 1000 calls of 64 stereo frames of each of three inputs, the
+/// Throwaway (docs/sketches/multiband). 1000 calls of 64 frames, stereo but where it says mono, of each of
+/// three inputs, the
 /// rows' noise, one frame of 1 and then silence, and a constant 1: the moving crossover at rest is the
 /// static one, as the ramping bank at rest is the static bank, and each_band is nested parallels however they are
 /// nested, bit for bit; the multiband of two gains is, to a rounding that it prints, the two bands composed as they are
 /// today; and a filter bank's row writes what a bank made from its spec writes. It returns 1 where one is not.
+/// Last it says how much of the rows' noise each band's compressor is at work on, at each threshold the rows
+/// have, and returns 1 where at the lower one a band is not at work.
 
 #include <array>
 #include <cmath>
@@ -78,16 +81,21 @@ namespace {
         return n == 0;
     }
 
+    template <std::size_t Bands, std::size_t Order, std::size_t Ch>
+    bool forms_of() {
+        char what[64];
+        std::snprintf(what, sizeof what, "crossover of %d bands, order %d%s: at rest and static",
+                      static_cast<int>(Bands), static_cast<int>(Order), Ch == 1 ? ", mono" : "");
+        return same(what,
+                    catenae::chain(shapes::split<Ch, Bands, Order, redesign::ramps>{
+                        shapes::split_design<Ch, Bands, Order, redesign::ramps>()}),
+                    catenae::chain(shapes::split<Ch, Bands, Order, redesign::steps>{
+                        shapes::split_design<Ch, Bands, Order, redesign::steps>()}));
+    }
+
     template <std::size_t Bands, std::size_t Order>
     bool forms() {
-        char what[64];
-        std::snprintf(what, sizeof what, "crossover of %d bands, order %d: at rest and static", static_cast<int>(Bands),
-                      static_cast<int>(Order));
-        return same(what,
-                    catenae::chain(shapes::split<2, Bands, Order, redesign::ramps>{
-                        shapes::split_design<2, Bands, Order, redesign::ramps>()}),
-                    catenae::chain(shapes::split<2, Bands, Order, redesign::steps>{
-                        shapes::split_design<2, Bands, Order, redesign::steps>()}));
+        return forms_of<Bands, Order, 2>() && forms_of<Bands, Order, 1>();
     }
 
     template <std::size_t Bands, std::size_t Sections>
@@ -134,6 +142,54 @@ namespace {
         return ok;
     }
 
+#if SK_HAS_CATEDYN
+    /// How much of the rows' noise each band's compressor is at work on: the share of a band's frames whose level is
+    /// over the foot of the knee, 3 dB under the threshold, and the least and the most the reduction it
+    /// applies is once the first tenth of the run is past. Whether every band's reduction stays above 0.
+    template <std::size_t Bands, std::size_t Order>
+    bool at_work(const catedyn::compressor_design<float>& design, double threshold_db, const char* name) {
+        const auto path = catenae::chain(
+            shapes::split<2, Bands, Order, redesign::steps>{shapes::split_design<2, Bands, Order, redesign::steps>()});
+        const std::vector<float>            bands = run(path, input::noise);
+        const catedyn::compressor<float, 2> stage{design};
+        const float                         foot   = static_cast<float>(std::pow(10.0, (threshold_db - 3.0) / 20.0));
+        const std::size_t                   frames = bands.size() / (2 * Bands);
+        bool                                all    = true;
+        std::printf(
+            "%s, %d bands of order %d: a band's frames over the knee's foot; its reduction, dB, least and most\n", name,
+            static_cast<int>(Bands), static_cast<int>(Order));
+        for (std::size_t b = 0; b < Bands; ++b) {
+            catenae::state_of<catedyn::compressor<float, 2>> st{};
+            catenae::stage_traits<catedyn::compressor<float, 2>>::reset(stage, st);
+            typename catedyn::compressor<float, 2>::workspace ws{};
+            std::size_t                                       over  = 0;
+            double                                            least = 1e9;
+            double                                            most  = 0.0;
+            for (std::size_t f = 0; f < frames; ++f) {
+                const std::array<float, 2> in = {bands[(f * Bands + b) * 2], bands[(f * Bands + b) * 2 + 1]};
+                std::array<float, 2>       out{};
+                stage.run(st, ws, in, out);
+                over += std::fmax(std::fabs(in[0]), std::fabs(in[1])) > foot ? 1u : 0u;
+                if (f >= frames / 10) {
+                    const double db = static_cast<double>(st.reduced) * 8.685889638065035;
+                    least           = std::fmin(least, db);
+                    most            = std::fmax(most, db);
+                }
+            }
+            std::printf("   band %d: %5.1f %%, %6.2f to %5.2f\n", static_cast<int>(b),
+                        100.0 * static_cast<double>(over) / static_cast<double>(frames), least, most);
+            all = all && least > 0.0;
+        }
+        return all;
+    }
+
+    template <std::size_t Bands, std::size_t Order>
+    bool at_both() {
+        at_work<Bands, Order>(example::bus_design, -18.0, "-18 dB");
+        return at_work<Bands, Order>(shapes::low_bus, -40.0, "-40 dB");
+    }
+#endif
+
 } // namespace
 
 int main() {
@@ -154,6 +210,18 @@ int main() {
     ok                = same("bank_tables.h's 31 bands of 3 sections and from_spec()'s",
                              catenae::chain(bank{shapes::bank_design<31, 3>()}), catenae::chain(*bank::from_spec({thirds}, table)))
          && ok;
+#if SK_HAS_CATEDYN
+    bool work = at_both<2, 4>();
+    work &= at_both<3, 4>();
+    work &= at_both<4, 4>();
+    work &= at_both<5, 4>();
+    work &= at_both<6, 4>();
+    work &= at_both<3, 8>();
+    std::printf(work ? "at -40 dB every band's compressor is at work throughout\n"
+                     : "at -40 dB a band's compressor is NOT at work throughout\n");
+#else
+    const bool work = true;
+#endif
     std::printf(ok ? "every pair is as the rows take it\n" : "a pair is NOT as the rows take it\n");
-    return ok ? 0 : 1;
+    return ok && work ? 0 : 1;
 }

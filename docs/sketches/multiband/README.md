@@ -24,8 +24,10 @@ says which names it takes from there.
 | `crossover/`, `bank/`, `holder/` | the parts built on the seam, each with a README of its own |
 | `patch/` | the size limit's patch over the library and its proof ([holder/README.md](holder/README.md)) |
 | `bench/` | the counts, built inside a copy of catenae's own bench and not by `build.sh` ([bench/README.md](bench/README.md)) |
+| `audit/` | the checks of the design's audit of 2026-12-25 ([audit/README.md](audit/README.md)). They build against `as_audited/` and are not kept up with the sketch |
+| `as_audited/` | what those checks read of the sketch, each file as it was then, never edited; audit/README.md lists them |
 
-A part is a directory with a `CMakeLists.txt`, `bench/` apart. Nothing else names it: a part is added by adding files
+A part is a directory with a `CMakeLists.txt`; `patch/`, `model/`, `bench/`, `audit/` and `as_audited/` are none. Nothing else names it: a part is added by adding files
 in its own directory, and no file outside it changes.
 
 ## Building

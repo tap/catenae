@@ -21,13 +21,18 @@
 /// `summed`, a band's levels added over the channels.
 ///
 /// A reading is a mean square, 1/2 for a sine of amplitude 1 at a band's centre; `decibels()` is 10
-/// log10 of one, off the audio path, 0 dB for a mean square of 1. A level below the format's
-/// smallest normal value reads as 0; one that is not a number stays so until a reset.
+/// log10 of one, off the audio path, 0 dB for a mean square of 1. At each whole hop, and nowhere
+/// else, a level below the format's smallest normal value becomes 0, so no result depends on how the
+/// frames were split into calls, on a thread that flushes subnormals and on one that does not; one
+/// that is not a number stays so until a reset.
 ///
-/// A time constant is at most `longest_time_constant_frames`, 2^(digits - 4) frames of the format:
-/// 1,048,576 in float, 21.8 s at 48 kHz, and 2^49 in double. The step is `(y^2 - m) a`, and a level
-/// moves by about `a` of itself a frame; past that length the move is under sixteen of the level's
-/// last places and its rounding shows in the reading (bank/README.md has the measurements), so a
+/// A level has a dead band. Its step is `(y^2 - m) a`, and a step under half the level's last place
+/// leaves it where it stands, so a level stops short of a steady square by up to half its last place
+/// over `a`: T 2^-24 of itself in float, a time constant of T frames, which is 0.012 dB at 48,000 frames
+/// and a sixteenth, 0.26 dB low where it rose and 0.28 high where it fell, at the longest. A band whose
+/// square moves within the time constant dithers its own rounding and stops nearer (bank/README.md). A
+/// time constant is at most `longest_time_constant_frames`, 2^(digits - 4) frames of the format,
+/// where that dead band is a sixteenth: 1,048,576 in float, 21.8 s at 48 kHz, and 2^49 in double. A
 /// longer average is refused in float and is double's.
 ///
 /// The meter is held to the bytes a stage may be, since `tap` is a stage and its configuration is
@@ -41,7 +46,8 @@
 /// |            | Lanes `Ch` for `each` and 1 for `summed`; every `Hop` frames                           |
 /// | Configured | a `band_meter_design<S, Bands, Sections>`: the bank's design and the coefficient       |
 /// | Made by    | `from_spec(spec)`, `from_spec(spec, table)` where the bank's design views, or          |
-/// |            | `from_table(bank, coefficient)`, checked                                               |
+/// |            | `from_table(bank, coefficient)`, checked: the coefficient of 1 to 2^(digits - 4)       |
+/// |            | frames, as a spec's                                                                    |
 /// | Held       | the bank's edge: a band whose upper edge would pass 0.49 of the rate reads low         |
 /// | Refused    | the bank's refusals; `invalid_argument`: a time constant not finite or not above 0;    |
 /// |            | `out_of_range`: one below a frame, or above 2^(digits - 4) frames of the format        |
@@ -50,7 +56,8 @@
 /// | Cost       | `Bands * Sections * Ch` sections a frame, and two multiplies and two adds a band's     |
 /// |            | channel                                                                                |
 /// | Formats    | float and double                                                                       |
-/// | Limits     | float's rounding at long time constants, to 0.04 dB at the longest; the bank's own     |
+/// | Limits     | a level's dead band, T 2^-24 of it in float: 0.28 dB at the longest time constant,     |
+/// |            | 0.012 at 48,000 frames; the bank's own                                                 |
 ///
 /// Of `catenae::detail` it names `power_db` and `reading_t`, with the filter bank's names.
 
@@ -120,8 +127,8 @@ namespace sketch {
         float  meter_coefficient(float frames) noexcept;
         double meter_coefficient(double frames) noexcept;
 
-        /// The longest time constant a meter takes, in frames: 2^(digits - 4) of the format, so that
-        /// a level's step, about 1 / T of it, is sixteen of its last places or more.
+        /// The longest time constant a meter takes, in frames: 2^(digits - 4) of the format, where a
+        /// level's dead band, T 2^-digits of it, is a sixteenth.
         template <typename T>
         constexpr T k_meter_longest_frames =
             static_cast<T>(std::uint64_t{1} << static_cast<unsigned>(std::numeric_limits<T>::digits - 4));
@@ -133,11 +140,18 @@ namespace sketch {
         constexpr T k_meter_least_coefficient =
             (T{1} / k_meter_longest_frames<T>)*(T{1} - T{1} / k_meter_longest_frames<T>);
 
+        /// The largest coefficient a meter steps by, that of the shortest time constant, one frame:
+        /// `1 - 1 / e`, and four of its last places over, since a maths library's `expm1` may round
+        /// its own up.
+        template <typename T>
+        constexpr T k_meter_largest_coefficient =
+            static_cast<T>(0.632120558828557678404476229838539) * (T{1} + T{4} * std::numeric_limits<T>::epsilon());
+
         /// Whether a coefficient is one a meter steps by: at least the longest time constant's, at
-        /// most 1.
+        /// most the shortest's.
         template <typename T>
         constexpr bool meter_coefficient_accepted(T a) noexcept {
-            return a >= k_meter_least_coefficient<T> && a <= T{1};
+            return a >= k_meter_least_coefficient<T> && a <= k_meter_largest_coefficient<T>;
         }
 
     } // namespace detail
@@ -189,8 +203,8 @@ namespace sketch {
         }
 
         /// A design from a bank's design and a coefficient, checked: the coefficient at least the
-        /// longest time constant's and at most 1. One that fails does not initialise a constant; at
-        /// run time it reaches the handler.
+        /// longest time constant's and at most the shortest's, one frame's. One that fails does not
+        /// initialise a constant; at run time it reaches the handler.
         static constexpr band_meter_design from_table(const bank_type& bank, S coefficient) noexcept {
             catenae::check_always(detail::meter_coefficient_accepted(coefficient), catenae::check::table_rejected);
             return band_meter_design(bank, coefficient);
@@ -299,8 +313,8 @@ namespace sketch {
             m_design = design;
         }
 
-        /// The frames of `in` through every band, each band's level stepped every frame; the result
-        /// taken at each whole hop.
+        /// The frames of `in` through every band, each band's level stepped every frame; at each whole
+        /// hop a level under the smallest normal value becomes 0 and the result is taken.
         void analyze(state& st, catenae::span<const S> in) const noexcept {
             const std::size_t            frames = in.size() / Ch;
             const S* const               x      = in.data();
@@ -321,14 +335,19 @@ namespace sketch {
                             const S y = detail::band_frame(words, ic, x[f * Ch + c]);
                             m += (y * y - m) * a;
                         }
-                        st.bank.ic[b][c] = ic;
-                        // A subnormal level, where nothing flushes one, reads as 0.
-                        st.level[b * Ch + c] = m < std::numeric_limits<S>::min() ? S{} : m;
+                        st.bank.ic[b][c]     = ic;
+                        st.level[b * Ch + c] = m;
                     }
                 }
                 done += n;
                 st.frames += static_cast<std::uint32_t>(n);
                 if (st.frames == Hop) {
+                    // A level that is subnormal, where nothing flushes one, becomes 0 here and not at
+                    // the end of a piece, which is where the caller's call ends: a result hangs on the
+                    // hops alone.
+                    for (S& level : st.level) {
+                        level = level < std::numeric_limits<S>::min() ? S{} : level;
+                    }
                     take(st);
                     st.frames = 0;
                     ++st.ready;

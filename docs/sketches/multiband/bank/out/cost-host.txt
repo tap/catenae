@@ -1,18 +1,18 @@
 Instructions on host (bank/out/icount-host.json): filter_bank<float, 1, 31, 3>, 93 sections a frame.
-a frame:            1797.5   (115041693 over 64000 frames; 19.3 a section)
-a table taken:     14998.2   (16795681 over 1000 calls of from_table(), set_design() and one frame, less a frame)
-a table taken is 8.3 frames of the bank, 161.3 instructions a section checked
+a frame:            1702.6   (108965693 over 64000 frames; 18.3 a section)
+a table taken:     15031.1   (16733681 over 1000 calls of from_table(), set_design() and one frame, less a frame)
+a table taken is 8.8 frames of the bank, 161.6 instructions a section checked
 a table made by filter_bank_table<float, Bands, Sections>::from_spec(), over 32 each, and by a design that views its
 table, from_spec(spec, table), which judges the spec and then writes, so designs the bands twice:
   10x1       213,332      426,664      21,333 a section
   31x1       652,279    1,304,558      21,041 a section
-  31x3     1,860,378    3,720,756      20,004 a section, 32 buffers of 64 frames of the bank, twice
+  31x3     1,860,378    3,720,756      20,004 a section, 34 buffers of 64 frames of the bank, twice
 
 the ramping form, mono, calls of 64 frames:
               at rest,   the static   more a call   of the      a frame of   of a frame   a ramp
               a call     form's       at rest       call, %     a ramp       at rest      started
-  10x1      15,197.9     15,018.7        179.2       1.19         520.6         2.22        893.3
-  31x3     116,332.6    115,039.6      1,293.0       1.12       4,216.9         2.35      7,253.3
+  10x1      15,222.0     15,018.7        203.2       1.35         530.6         2.26        859.3
+  31x3     116,332.6    108,963.6      7,369.0       6.76       4,216.0         2.48      7,532.9
 
 a new design noticed, 31 bands of three sections, a call where nothing changed:
     1,223.0   three words a section, stopping at a section that differs: what the bank does

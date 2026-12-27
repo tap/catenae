@@ -121,8 +121,9 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
         const auto made = design::from_spec(s_specs[i]);
         hash            = mixed(hash, made ? made->flush_residue() + made->g()[0] : 0.0F);
 #elif SKETCH_D_FORM == 1
-        const catenae::svf_numbers got =
-            sketch::detail::crossover_numbers(s_gs[i].data(), k_bands - 1, k_order, sketch::crossover_pairs_real_poles);
+        std::array<sketch::detail::section_numbers<float>, sketch::crossover_path_sections(k_bands, k_order)> path{};
+        const catenae::svf_numbers got = sketch::detail::crossover_numbers(
+            s_gs[i].data(), k_bands - 1, k_order, sketch::crossover_pairs_real_poles, path.data());
         hash = mixed(hash, got.nominal_latency);
 #elif SKETCH_D_FORM == 2
         hash = mixed(hash, design::from_table(s_gs[i], s_numbers[0]).words()[k_bands - 2][0]);

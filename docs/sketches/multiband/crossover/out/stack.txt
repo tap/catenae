@@ -1,0 +1,28 @@
+== arm-none-eabi-g++ (15:13.2.rel1-2) 13.2.1 20231009, Cortex-M4F, -Os
+from_spec(), by shape: the sections of its longest path, its own frame, and the whole call's, which is that
+frame and the deepest chain of frames under it; bytes
+  float   2 bands, order  4:  2 sections   200   520
+  float   4 bands, order  4:  5 sections   384   704
+  float   8 bands, order  4: 10 sections   720  1040
+  float  10 bands, order  4: 13 sections   904  1224
+  float  10 bands, order  8: 26 sections  1624  1944
+  float  13 bands, order  8: 32 sections  2016  2336
+  float  16 bands, order  8: 38 sections  2416  2736
+  float  14 bands, order 16: 68 sections  4064  4384
+  double  2 bands, order  4:  2 sections   384   928
+  double  4 bands, order  4:  5 sections   696  1240
+  double  8 bands, order  4: 10 sections  1360  1904
+  double 10 bands, order  4: 13 sections  1736  2280
+  double 10 bands, order  8: 26 sections  3168  3712
+The deepest chain under it, compiled once a type
+  float: 320 bytes
+      128  catenae::boundary::svf_numbers sketch::detail::crossover_numbers(const float*, std::size_t, std::size_t, bool, section_numbers<float>*)
+       64  void sketch::detail::{anonymous}::allpass_of(path<R>&, R, std::size_t) [with R = float]
+      104  void sketch::detail::{anonymous}::path<R>::pair_of(R, R, const sketch::detail::{anonymous}::node_mix<R>&) [with R = float]
+       24  constexpr T catenae::boundary::detail::svf_half_damping(T, T, T) [with T = float]
+  double: 544 bytes
+      168  catenae::boundary::svf_numbers sketch::detail::crossover_numbers(const double*, std::size_t, std::size_t, bool, section_numbers<double>*)
+       96  void sketch::detail::{anonymous}::allpass_of(path<R>&, R, std::size_t) [with R = double]
+      184  void sketch::detail::{anonymous}::path<R>::pair_of(R, R, const sketch::detail::{anonymous}::node_mix<R>&) [with R = double]
+       96  constexpr T catenae::boundary::detail::svf_half_damping(T, T, T) [with T = double]
+Called and compiled elsewhere, in no figure: __aeabi_d2f, __aeabi_d2uiz, __aeabi_dadd, __aeabi_dcmpge, __aeabi_dcmpgt, __aeabi_dcmple, __aeabi_dcmplt, __aeabi_ddiv, __aeabi_dmul, __aeabi_dsub, __aeabi_ui2d, exp, expf, log, log1p, log1pf, logf, memcpy, memset, sqrt, sqrtf, tan, tanf

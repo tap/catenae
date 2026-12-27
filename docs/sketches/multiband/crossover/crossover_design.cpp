@@ -9,8 +9,9 @@
 /// the state-variable filter's own (src/svf_design.cpp's `numbers_of`, `growth`, `tail_for` and
 /// `section_held`, private there), with a section's row replaced by the mix its node is and a
 /// first-order section's numbers added in the same terms. The filter's own bounds are for four
-/// sections at most. A band here passes up to 76, and they are changed in three places, since
-/// a product with a factor a section passes `float`'s largest value (crossover/README.md):
+/// sections at most. A band here passes up to 68, order 16 at 14 bands, and they are changed in three
+/// places, since a product with a factor a section passes `float`'s largest value
+/// (crossover/README.md):
 ///
 ///   - the powers of a section's transition A. With A in Schur's form, its poles' larger magnitude
 ///     rho and the element above the diagonal t, |A^n| <= rho^n + n t rho^(n - 1). For this kernel t is
@@ -21,7 +22,6 @@
 ///   - what a section's flushed values can be at the band's output is taken through the rest of the
 ///     path at once, and not a section at a time: see `gain_of`.
 
-#include <array>
 #include <cmath>
 #include <cstddef>
 #include <limits>
@@ -67,27 +67,6 @@ namespace sketch {
             /// The passes the tail's recurrence may take.
             constexpr int k_tail_passes = 64;
 
-            /// The most sections a side of a split has at any order, or its all-pass.
-            constexpr std::size_t most_sections(bool side) noexcept {
-                std::size_t most = 0;
-                for (std::size_t order = 1; order <= max_order; ++order) {
-                    for (const bool paired : {false, true}) {
-                        const std::size_t n = side ? side_count(order, paired) : allpass_count(order);
-                        most                = n > most ? n : most;
-                    }
-                }
-                return most;
-            }
-
-            /// The most sections a band passes: every crossover once, as a side of its split at each of
-            /// the tree's levels, four at 16 bands, and as its all-pass at the others.
-            constexpr std::size_t k_tree_levels = 4;
-            constexpr std::size_t k_path_sections =
-                k_tree_levels * most_sections(true) + (crossover_max_bands - 1 - k_tree_levels) * most_sections(false);
-            static_assert(k_path_sections == 76, "what this file's comment says a band passes");
-            static_assert(crossover_max_bands <= (std::size_t{1} << k_tree_levels),
-                          "the tree's levels cover its bands");
-
             template <typename R>
             constexpr R magnitude(R x) noexcept {
                 return x < R{0} ? -x : x;
@@ -110,23 +89,6 @@ namespace sketch {
                 R m0;
                 R m1;
                 R m2;
-            };
-
-            /// What the tails and the residue take from a section's words: src/svf_design.cpp's, and
-            /// three of this file's.
-            template <typename R>
-            struct section_numbers {
-                R decay; ///< nepers a frame, of the slower pole
-                R rho;   ///< exp(-decay)
-                R away;  ///< 1 - rho, with no subtraction
-                R kappa; ///< the condition of the transition's eigenvectors
-                R skew;  ///< the transition's element above the diagonal in Schur's form
-                R b;     ///< what a frame of input adds to the states, its norm
-                R c;     ///< what the states give the output, its norm
-                R d;     ///< what the input gives the output
-                R most;  ///< the largest magnitude of its response, a bound
-                R slope; ///< the largest magnitude of its response's derivative in frequency, a bound
-                R held;  ///< what its flushed values can hold its node at, with no input
             };
 
             /// The most the powers of a section's transition sum to.
@@ -318,9 +280,12 @@ namespace sketch {
             /// One band's path, a section at a time, and what its output can be held at.
             template <typename R>
             struct path {
-                std::array<section_numbers<R>, k_path_sections> sections{};
-                std::size_t                                     count = 0;
-                R                                               least = std::numeric_limits<R>::max();
+                section_numbers<R>* sections; ///< the caller's, as many as the longest path has
+                std::size_t         count = 0;
+                R                   least = std::numeric_limits<R>::max();
+
+                explicit path(section_numbers<R>* storage) noexcept
+                : sections(storage) {}
 
                 void pole(R g, const node_mix<R>& mix) noexcept {
                     sections[count]      = numbers_of_pole(g, one_pole_derived(g), mix);
@@ -426,7 +391,8 @@ namespace sketch {
             }
 
             template <typename R>
-            catenae::svf_numbers numbers_for(const R* g, std::size_t splits, std::size_t order, bool paired) noexcept {
+            catenae::svf_numbers numbers_for(const R* g, std::size_t splits, std::size_t order, bool paired,
+                                             section_numbers<R>* storage) noexcept {
                 catenae::svf_numbers numbers{};
 
                 // The latency: the sum's delay at DC, and its largest departure over the card's points.
@@ -448,7 +414,7 @@ namespace sketch {
                 R           held      = R{0};
                 bool        finite    = true;
                 for (std::size_t band = 0; band <= splits; ++band) {
-                    path<R>     p;
+                    path<R>     p{storage};
                     std::size_t lo = 0;
                     std::size_t hi = splits;
                     while (lo < hi) {
@@ -468,8 +434,8 @@ namespace sketch {
                             hi = mid;
                         }
                     }
-                    const std::size_t e = tail_for(p.sections.data(), p.count, k_range_nepers<R> - std::log(p.least));
-                    const std::size_t q = tail_for(p.sections.data(), p.count, k_practical_nepers<R>);
+                    const std::size_t e = tail_for(p.sections, p.count, k_range_nepers<R> - std::log(p.least));
+                    const std::size_t q = tail_for(p.sections, p.count, k_practical_nepers<R>);
                     exact               = e > exact ? e : exact;
                     practical           = q > practical ? q : practical;
                     const R h           = p.held();
@@ -491,14 +457,14 @@ namespace sketch {
 
         } // namespace
 
-        catenae::svf_numbers crossover_numbers(const float* g, std::size_t splits, std::size_t order,
-                                               bool paired) noexcept {
-            return numbers_for(g, splits, order, paired);
+        catenae::svf_numbers crossover_numbers(const float* g, std::size_t splits, std::size_t order, bool paired,
+                                               section_numbers<float>* path) noexcept {
+            return numbers_for(g, splits, order, paired, path);
         }
 
-        catenae::svf_numbers crossover_numbers(const double* g, std::size_t splits, std::size_t order,
-                                               bool paired) noexcept {
-            return numbers_for(g, splits, order, paired);
+        catenae::svf_numbers crossover_numbers(const double* g, std::size_t splits, std::size_t order, bool paired,
+                                               section_numbers<double>* path) noexcept {
+            return numbers_for(g, splits, order, paired, path);
         }
 
     } // namespace detail

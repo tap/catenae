@@ -2,18 +2,18 @@
 # Copyright 2026 Timothy Place
 """What the sketch's recorded counts say beside what the design quotes of them.
 
-    python3 -B audit/counts.py              the records of bench/out, read again
+    python3 -B audit/counts.py              the records of as_audited/bench/out, read again
     python3 -B audit/counts.py KEY=JSON...  the rows longer.sh counted, a file a key
 
-Throwaway (docs/sketches/multiband/audit). It counts nothing: bench/out/counts-KEY.json is the
-sketch's record, and longer.sh's files are what it prints. A percentage is given twice: of the row as
+Throwaway (docs/sketches/multiband/audit). It counts nothing: as_audited/bench/out/counts-KEY.json is
+the sketch's record, and longer.sh's files are what it prints. A percentage is given twice: of the row as
 counted, which holds the harness (its input made and its checksum folded), and less the harness.
 """
 import json
 import pathlib
 import sys
 
-SKETCH = pathlib.Path(__file__).resolve().parent.parent
+SKETCH = pathlib.Path(__file__).resolve().parent.parent / "as_audited"
 KEYS = ("host", "m4-softfp", "m4f", "m33", "m55")
 SHAPES = ((2, 4), (3, 4), (4, 4), (5, 4), (6, 4), (8, 4), (2, 8), (3, 8), (4, 8), (2, 1), (2, 2), (2, 3))
 FRAMES = 1000

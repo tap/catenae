@@ -295,8 +295,8 @@
     ],
     "runtime_text": 5910,
     "software_double": [],
-    "text": 22296,
-    "text_over_none": 14848
+    "text": 22488,
+    "text_over_none": 15040
   },
   "bank_ramps_31x3_table": {
     "bss": 37752,
@@ -310,8 +310,8 @@
     ],
     "runtime_text": 308,
     "software_double": [],
-    "text": 9112,
-    "text_over_none": 1664
+    "text": 9304,
+    "text_over_none": 1856
   },
   "mb_gain_ramps_b4_table": {
     "bss": 36660,
@@ -325,8 +325,8 @@
     ],
     "runtime_text": 92,
     "software_double": [],
-    "text": 11672,
-    "text_over_none": 4224
+    "text": 10648,
+    "text_over_none": 3200
   },
   "mb_gain_steps_b4_table": {
     "bss": 36620,
@@ -340,8 +340,8 @@
     ],
     "runtime_text": 92,
     "software_double": [],
-    "text": 10136,
-    "text_over_none": 2688
+    "text": 9432,
+    "text_over_none": 1984
   },
   "meter_31x1_spec": {
     "bss": 34904,
@@ -521,8 +521,8 @@
       "__aeabi_d2f",
       "__truncdfsf2"
     ],
-    "text": 17944,
-    "text_over_none": 10496
+    "text": 17560,
+    "text_over_none": 10112
   },
   "xo_ramps_b2_spec_patched": {
     "bss": 33348,
@@ -557,8 +557,8 @@
     ],
     "runtime_text": 5126,
     "software_double": [],
-    "text": 17816,
-    "text_over_none": 10368
+    "text": 17432,
+    "text_over_none": 9984
   },
   "xo_ramps_b2_table": {
     "bss": 33348,
@@ -570,8 +570,8 @@
     "runtime": [],
     "runtime_text": 0,
     "software_double": [],
-    "text": 8536,
-    "text_over_none": 1088
+    "text": 8216,
+    "text_over_none": 768
   },
   "xo_ramps_b2_table_inl": {
     "bss": 33348,
@@ -583,8 +583,8 @@
     "runtime": [],
     "runtime_text": 0,
     "software_double": [],
-    "text": 8664,
-    "text_over_none": 1216
+    "text": 8216,
+    "text_over_none": 768
   },
   "xo_ramps_b2_table_one": {
     "bss": 33348,
@@ -596,8 +596,8 @@
     "runtime": [],
     "runtime_text": 0,
     "software_double": [],
-    "text": 8536,
-    "text_over_none": 1088
+    "text": 8216,
+    "text_over_none": 768
   },
   "xo_ramps_b2_table_patched": {
     "bss": 33348,
@@ -609,8 +609,8 @@
     "runtime": [],
     "runtime_text": 0,
     "software_double": [],
-    "text": 8536,
-    "text_over_none": 1088
+    "text": 8216,
+    "text_over_none": 768
   },
   "xo_ramps_b4_spec": {
     "bss": 33500,
@@ -652,8 +652,8 @@
       "__aeabi_d2f",
       "__truncdfsf2"
     ],
-    "text": 20056,
-    "text_over_none": 12608
+    "text": 19032,
+    "text_over_none": 11584
   },
   "xo_ramps_b4_spec_patched": {
     "bss": 33500,
@@ -688,8 +688,8 @@
     ],
     "runtime_text": 5126,
     "software_double": [],
-    "text": 19928,
-    "text_over_none": 12480
+    "text": 18840,
+    "text_over_none": 11392
   },
   "xo_ramps_b4_table": {
     "bss": 33500,
@@ -701,8 +701,8 @@
     "runtime": [],
     "runtime_text": 0,
     "software_double": [],
-    "text": 10520,
-    "text_over_none": 3072
+    "text": 9496,
+    "text_over_none": 2048
   },
   "xo_ramps_b4_table_inl": {
     "bss": 33500,
@@ -714,8 +714,8 @@
     "runtime": [],
     "runtime_text": 0,
     "software_double": [],
-    "text": 10520,
-    "text_over_none": 3072
+    "text": 9432,
+    "text_over_none": 1984
   },
   "xo_ramps_b4_table_one": {
     "bss": 33500,
@@ -727,8 +727,8 @@
     "runtime": [],
     "runtime_text": 0,
     "software_double": [],
-    "text": 10520,
-    "text_over_none": 3072
+    "text": 9496,
+    "text_over_none": 2048
   },
   "xo_ramps_b4_table_patched": {
     "bss": 33500,
@@ -740,8 +740,8 @@
     "runtime": [],
     "runtime_text": 0,
     "software_double": [],
-    "text": 10520,
-    "text_over_none": 3072
+    "text": 9496,
+    "text_over_none": 2048
   },
   "xo_steps_b2_spec": {
     "bss": 33332,
@@ -783,8 +783,8 @@
       "__aeabi_d2f",
       "__truncdfsf2"
     ],
-    "text": 17304,
-    "text_over_none": 9856
+    "text": 17048,
+    "text_over_none": 9600
   },
   "xo_steps_b2_spec_patched": {
     "bss": 33332,
@@ -819,8 +819,8 @@
     ],
     "runtime_text": 5126,
     "software_double": [],
-    "text": 17176,
-    "text_over_none": 9728
+    "text": 16856,
+    "text_over_none": 9408
   },
   "xo_steps_b2_table": {
     "bss": 33332,
@@ -832,8 +832,8 @@
     "runtime": [],
     "runtime_text": 0,
     "software_double": [],
-    "text": 8024,
-    "text_over_none": 576
+    "text": 7768,
+    "text_over_none": 320
   },
   "xo_steps_b2_table_inl": {
     "bss": 33332,
@@ -845,8 +845,8 @@
     "runtime": [],
     "runtime_text": 0,
     "software_double": [],
-    "text": 7960,
-    "text_over_none": 512
+    "text": 7768,
+    "text_over_none": 320
   },
   "xo_steps_b2_table_one": {
     "bss": 33332,
@@ -858,8 +858,8 @@
     "runtime": [],
     "runtime_text": 0,
     "software_double": [],
-    "text": 8024,
-    "text_over_none": 576
+    "text": 7768,
+    "text_over_none": 320
   },
   "xo_steps_b2_table_patched": {
     "bss": 33332,
@@ -871,8 +871,8 @@
     "runtime": [],
     "runtime_text": 0,
     "software_double": [],
-    "text": 8024,
-    "text_over_none": 576
+    "text": 7768,
+    "text_over_none": 320
   },
   "xo_steps_b4_spec": {
     "bss": 33460,
@@ -914,8 +914,8 @@
       "__aeabi_d2f",
       "__truncdfsf2"
     ],
-    "text": 18456,
-    "text_over_none": 11008
+    "text": 17752,
+    "text_over_none": 10304
   },
   "xo_steps_b4_spec_patched": {
     "bss": 33460,
@@ -950,8 +950,8 @@
     ],
     "runtime_text": 5126,
     "software_double": [],
-    "text": 18328,
-    "text_over_none": 10880
+    "text": 17624,
+    "text_over_none": 10176
   },
   "xo_steps_b4_table": {
     "bss": 33460,
@@ -963,21 +963,21 @@
     "runtime": [],
     "runtime_text": 0,
     "software_double": [],
-    "text": 8984,
-    "text_over_none": 1536
+    "text": 8344,
+    "text_over_none": 896
   },
   "xo_steps_b4_table_inl": {
     "bss": 33460,
     "called_by": [],
     "data": 1372,
     "returned": 0,
-    "rodata": 144,
-    "rodata_over_none": 56,
+    "rodata": 88,
+    "rodata_over_none": 0,
     "runtime": [],
     "runtime_text": 0,
     "software_double": [],
-    "text": 8984,
-    "text_over_none": 1536
+    "text": 8280,
+    "text_over_none": 832
   },
   "xo_steps_b4_table_one": {
     "bss": 33460,
@@ -989,8 +989,8 @@
     "runtime": [],
     "runtime_text": 0,
     "software_double": [],
-    "text": 8984,
-    "text_over_none": 1536
+    "text": 8344,
+    "text_over_none": 896
   },
   "xo_steps_b4_table_patched": {
     "bss": 33460,
@@ -1002,7 +1002,7 @@
     "runtime": [],
     "runtime_text": 0,
     "software_double": [],
-    "text": 8984,
-    "text_over_none": 1536
+    "text": 8344,
+    "text_over_none": 896
   }
 }

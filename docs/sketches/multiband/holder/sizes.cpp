@@ -8,8 +8,11 @@
 
 #include <cstdio>
 #include <type_traits>
+#include <utility>
 
 #include "catenae/biquad.h"
+#include "catenae/fft_fir.h"
+#include "catenae/steady.h"
 #include "multiband_class.h"
 #include "multiband_support.h"
 #if defined(SKETCH_HAS_CATEDYN)
@@ -83,6 +86,16 @@ namespace {
                && workspace_bytes<alias>() == workspace_bytes<braces>();
     }
 
+    /// A band with a workspace of its own, by itself and in holders of 1, 4 and 8 of it: every band's is
+    /// held.
+    template <typename Stage>
+    void own_workspace_row(const char* what) {
+        std::printf("  a band of %-26s %6lu   each_band of 1, 4 and 8 of them %6lu %6lu %6lu\n", what,
+                    count(workspace_bytes<Stage>()), count(workspace_bytes<each_band<Stage>>()),
+                    count(workspace_bytes<each_band<Stage, Stage, Stage, Stage>>()),
+                    count(workspace_bytes<each_band<Stage, Stage, Stage, Stage, Stage, Stage, Stage, Stage>>()));
+    }
+
     template <std::size_t Bands>
     bool multiband_rows() {
         constexpr std::make_index_sequence<Bands> all{};
@@ -106,6 +119,10 @@ int main() {
     ok &= holder_rows<2, 2>();
     ok &= holder_rows<4, 2>();
     ok &= holder_rows<8, 2>();
+    std::printf("a band with a workspace of its own: its bytes\n");
+    using trim = gain<float, 2>;
+    own_workspace_row<decltype(std::declval<const trim&>() | std::declval<const trim&>())>("gain | gain, stereo");
+    own_workspace_row<catenae::steady<catenae::fft_fir<float, 1, 257, 256>>>("steady<fft_fir>, 257 taps");
     std::printf("whole multibands, stereo, LR4: configuration, state, workspace\n");
     ok &= multiband_rows<2>();
     ok &= multiband_rows<3>();

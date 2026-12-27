@@ -8,6 +8,7 @@
 /// Throwaway (docs/sketches/multiband). A line that opens "[ bank ]" is a number bank/README.md
 /// quotes.
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -610,8 +611,9 @@ namespace {
     BANK_HOSTED_TEST(meter, a_long_time_constant_in_float_is_right_to_its_bound) {
         // Float steps a level by about 1 / T of itself a frame, and past 2^20 frames the step is
         // under sixteen of the level's last places: the reading wanders and the fall is no longer
-        // exp(-t / T). To the bound the meter is measured; past it the meter refuses, and the step
-        // alone is measured, with the coefficient it would have had.
+        // exp(-t / T). A tone whose square moves, as this one's does, dithers the step; the test after
+        // this one holds the worst, a square that does not. To the bound the meter is measured; past it the meter
+        // refuses, and the step alone is measured, with the coefficient it would have had.
         const std::array<double, 3> amplitudes = {1.0, 0.5, 0.3};
         const auto                  worst_of   = [&](double frames, bool in_meter, bool in_float) {
             std::array<double, 2> worst{};
@@ -635,7 +637,7 @@ namespace {
         const std::array<double, 2> bound = worst_of(1048576.0, true, true);
         const std::array<double, 2> wide  = worst_of(1048576.0, true, false);
         for (const std::array<double, 2>& got : {s_192, half, bound}) {
-            EXPECT_LT(std::fabs(got[0]), 0.05) << "to the bound a float reading is within 0.05 dB";
+            EXPECT_LT(std::fabs(got[0]), 0.05) << "to the bound a float reading of this tone is within 0.05 dB";
             EXPECT_LT(std::fabs(got[1]), 0.01) << "and its fall within 0.01 dB a time constant";
         }
         EXPECT_LT(std::fabs(wide[0]), 0.001);
@@ -648,6 +650,81 @@ namespace {
         const std::array<double, 2> sixteen = worst_of(16777216.0, false, true);
         EXPECT_GT(std::fabs(four[1]), 0.05) << "four times the bound: the fall is off by more than 0.05 dB";
         EXPECT_GT(std::fabs(sixteen[1]), 1.0) << "sixteen times: by more than 1 dB a time constant";
+    }
+
+    /// A level's step alone, `m += (y^2 - m) a`, from `from` to where it moves no more under a constant
+    /// square, over that square, in dB: what the dead band leaves.
+    double stuck(float a, float square, float from) {
+        float m = from;
+        for (float was = from + 1.0f; bank_test::bits_of(was) != bank_test::bits_of(m);) {
+            was = m;
+            m += (square - m) * a;
+        }
+        return 10.0 * std::log10(static_cast<double>(m) / static_cast<double>(square));
+    }
+
+    BANK_HOSTED_TEST(meter, a_level_stops_short_of_a_steady_square_by_its_dead_band) {
+        // A level moves by (y^2 - m) a, and by nothing where that is under half its last place: with a
+        // square that does not move it stops short by up to half a last place over a, T 2^-24 of itself.
+        // The step alone, over 256 squares of an octave from 0.25 to 0.5, from nothing and from four times
+        // the square; and the meter, on a tone at a quarter of the rate and an eighth of a turn, whose
+        // square is the same every frame.
+        using meter_f = sketch::band_meter<float, 1, 1, 1, 4096>;
+        using meter_d = sketch::band_meter<double, 1, 1, 1, 4096>;
+        for (const double frames : {48000.0, 524288.0, 1048576.0}) {
+            const auto a = meter_f::design_type::coefficient_of(static_cast<float>(frames));
+            ASSERT_TRUE(a.has_value());
+            const double band = frames / 16777216.0;
+            const double low  = 10.0 * std::log10(1.0 + band);
+            const double high = -10.0 * std::log10(1.0 - band);
+            double       rose = 0.0;
+            double       fell = 0.0;
+            for (int i = 0; i < 256; ++i) {
+                // An odd last place, so that no square is one a level reaches by an even step.
+                const float square = 0.25f * (1.0f + static_cast<float>(i) / 256.0f) + 0x1p-24f;
+                rose               = std::min(rose, stuck(*a, square, 0.0f));
+                fell               = std::max(fell, stuck(*a, square, 4.0f * square));
+            }
+            std::printf("[ bank ] dead band: a time constant of %.0f frames in float: a level that rose to a steady "
+                        "square stops up to %.4f dB low and one that fell to it %.4f dB high; half a last place "
+                        "over the step is %.4f and %.4f\n",
+                        frames, rose, fell, low, high);
+            EXPECT_GT(rose, -low * 1.001) << "no further than half a last place over the step";
+            EXPECT_LT(fell, high * 1.001);
+            EXPECT_LT(rose, -low * 0.9) << "and near to it";
+            EXPECT_GT(fell, high * 0.9);
+            // The meter: float beside double, after ten time constants.
+            const sketch::filter_bank_spec<float, 1>  one_f{{{0.25f}, {4.3334f}}, band_fit::centre};
+            const sketch::filter_bank_spec<double, 1> one_d{{{0.25}, {4.3334}}, band_fit::centre};
+            const auto in_float  = meter_f::from_spec({one_f, static_cast<float>(frames)});
+            const auto in_double = meter_d::from_spec({one_d, frames});
+            ASSERT_TRUE(in_float.has_value() && in_double.has_value());
+            double worst = 0.0;
+            for (const double peak : {0.7, 0.735}) {
+                std::vector<float>  x(4096);
+                std::vector<double> y(4096);
+                const double        side = peak * std::sqrt(0.5);
+                for (std::size_t n = 0; n < x.size(); ++n) {
+                    // sin(pi n / 2 + pi / 4) times the peak: a value and its negative, two and two.
+                    y[n] = (n / 2) % 2 == 0 ? side : -side;
+                    x[n] = static_cast<float>(y[n]);
+                }
+                meter_f::state f{};
+                meter_d::state d{};
+                for (double n = 0.0; n < 10.0 * frames; n += 4096.0) {
+                    in_float->analyze(f, x);
+                    in_double->analyze(d, y);
+                }
+                const double apart =
+                    10.0 * std::log10(static_cast<double>(in_float->result(f)[0]) / in_double->result(d)[0]);
+                worst = std::fabs(apart) > std::fabs(worst) ? apart : worst;
+            }
+            std::printf("[ bank ] dead band: the same through the meter, a tone at a quarter of the rate: float "
+                        "reads %+.4f dB from double\n",
+                        worst);
+            EXPECT_LT(worst, -low * 0.5) << "the dead band shows";
+            EXPECT_GT(worst, -low * 1.05) << "and is no wider than it is said to be";
+        }
     }
 
     // --- What it refuses, and what is not a number --------------------------------------------------
@@ -668,6 +745,8 @@ namespace {
         EXPECT_EQ(status_of(std::numeric_limits<float>::quiet_NaN()),
                   static_cast<int>(catenae::status::invalid_argument));
         EXPECT_EQ(status_of(0.5f), static_cast<int>(catenae::status::out_of_range));
+        // And just under a frame, whose coefficient is the shortest's to a last place.
+        EXPECT_EQ(status_of(std::nextafter(1.0f, 0.0f)), static_cast<int>(catenae::status::out_of_range));
         // The longest: 2^(digits - 4) frames of the format, 2^20 in float and 2^49 in double, and
         // nothing above it.
         using design_f = meter_t::design_type;
@@ -699,10 +778,30 @@ namespace {
         const auto in_double = sketch::band_meter<double, 1, 10>::design_type::coefficient_of(6000.0);
         ASSERT_TRUE(in_double.has_value());
         EXPECT_NEAR(*in_double, -std::expm1(-1.0 / 6000.0), 1e-18);
-        // from_table() takes a coefficient that is a normal number and at most 1, and no other.
+        // The largest coefficient from_table() takes is the shortest time constant's, one frame's, and a
+        // few of its last places over it, since another maths library may round that one up: a level is
+        // stepped by no other a spec could not have given.
         const auto bank_design = made->design().bank();
-        EXPECT_EQ(bank_test::bits_of(meter_t::design_type::from_table(bank_design, 1.0f).coefficient()),
-                  bank_test::bits_of(1.0f));
+        const auto shortest    = design_f::coefficient_of(1.0f);
+        ASSERT_TRUE(shortest.has_value());
+        EXPECT_NEAR(static_cast<double>(*shortest), 0.6321205588285577, 1e-7);
+        EXPECT_EQ(bank_test::bits_of(design_f::from_table(bank_design, *shortest).coefficient()),
+                  bank_test::bits_of(*shortest));
+        const float above = std::nextafter(std::nextafter(*shortest, 1.0f), 1.0f);
+        EXPECT_EQ(bank_test::bits_of(design_f::from_table(bank_design, above).coefficient()),
+                  bank_test::bits_of(above));
+        const auto shortest_d = design_d::coefficient_of(1.0);
+        ASSERT_TRUE(shortest_d.has_value());
+        const auto wide_bank = sketch::band_meter<double, 1, 10>::from_spec({});
+        ASSERT_TRUE(wide_bank.has_value());
+        EXPECT_EQ(bank_test::bits_of(design_d::from_table(wide_bank->design().bank(), *shortest_d).coefficient()),
+                  bank_test::bits_of(*shortest_d));
+        CATENAE_EXPECT_CHECK(catenae::check::table_rejected,
+                             static_cast<void>(design_d::from_table(wide_bank->design().bank(), 0.6321206)));
+        CATENAE_EXPECT_CHECK(catenae::check::table_rejected,
+                             static_cast<void>(design_f::from_table(bank_design, 0.633f)));
+        CATENAE_EXPECT_CHECK(catenae::check::table_rejected,
+                             static_cast<void>(design_f::from_table(bank_design, 1.0f)));
         CATENAE_EXPECT_CHECK(catenae::check::table_rejected,
                              static_cast<void>(meter_t::design_type::from_table(bank_design, 0.0f)));
         CATENAE_EXPECT_CHECK(catenae::check::table_rejected,
@@ -752,7 +851,7 @@ namespace {
         // On a thread that neither flushes a subnormal result to zero nor reads a subnormal operand
         // as zero, a level steps down until its step rounds to nothing and would stand there, a
         // subnormal that never reaches 0: the meter takes a level below the smallest normal value
-        // as 0 at the end of each piece. The thread's two bits are cleared here and put back.
+        // as 0 at each whole hop. The thread's two bits are cleared here and put back.
         using meter_t = sketch::band_meter<float, 1, 1, 1, 16>;
         const auto meter =
             meter_t::from_spec({{sketch::normalized_bands<float, 1>{{0.25f}, {0.5f}}, band_fit::centre}, 16.0f});
@@ -771,14 +870,13 @@ namespace {
         EXPECT_EQ(quiet, 0u) << "and silence reads exactly 0";
     }
 
-    TEST(meter, where_nothing_flushes_a_level_under_the_smallest_normal_depends_on_the_split) {
-        // The floor is taken at the end of each piece of a call, so on a thread that does not flush,
-        // where a level passes through the subnormals, how a caller splits its input decides at which
-        // frame the level becomes 0: the results of two splits differ there, and only there. On a
-        // thread that flushes, as the build states, no result depends on the split. A band of Q 20
+    TEST(meter, a_split_changes_no_result_where_nothing_flushes) {
+        // The floor is taken at each whole hop and never where a call ends, so no result depends on how
+        // a caller splits its input, on a thread that flushes and on one that does not. A band of Q 20
         // at a hundredth of the rate, which rings for tens of thousands of frames, under a time
         // constant of 16 frames, so that the level follows the ring down through the bottom of the
-        // format over hundreds of results.
+        // format over hundreds of results: with the floor at a call's end the two splits below differed
+        // there.
         using meter_t = sketch::band_meter<float, 1, 1, 1, 16>;
         const auto meter =
             meter_t::from_spec({{sketch::normalized_bands<float, 1>{{0.01f}, {20.0f}}, band_fit::centre}, 16.0f});
@@ -788,10 +886,12 @@ namespace {
         const std::size_t        frames = x.size();
         std::vector<std::size_t> sevens(frames / 7, 7);
         sevens.push_back(frames % 7);
+        const float least = std::numeric_limits<float>::min();
         struct outcome {
             std::size_t results;
             std::size_t differ;
-            float       largest; // the largest level at which two splits' results differ
+            std::size_t low;       // results above 0 and under 64 times the smallest normal value
+            std::size_t subnormal; // results above 0 and under the smallest normal value
         };
         const auto compare = [&] {
             meter_t::state                          a{};
@@ -800,13 +900,13 @@ namespace {
             const std::vector<meter_t::result_type> hops =
                 results_of(*meter, b, x, std::vector<std::size_t>(frames / 16, 16));
             EXPECT_EQ(split.size(), hops.size());
-            outcome o{hops.size(), 0, 0.0f};
+            outcome o{hops.size(), 0, 0, 0};
             for (std::size_t r = 0; r < hops.size() && r < split.size(); ++r) {
-                if (bank_test::bits_of(hops[r][0]) != bank_test::bits_of(split[r][0])) {
-                    ++o.differ;
-                    const float larger = hops[r][0] > split[r][0] ? hops[r][0] : split[r][0];
-                    o.largest          = larger > o.largest ? larger : o.largest;
-                }
+                const std::uint64_t bits = bank_test::bits_of(hops[r][0]);
+                o.differ += bits != bank_test::bits_of(split[r][0]) ? 1u : 0u;
+                // Read by their bits: a thread that flushes compares a subnormal as 0.
+                o.subnormal += bits > 0 && bits < bank_test::bits_of(least) ? 1u : 0u;
+                o.low += bits > 0 && bits < bank_test::bits_of(least * 64.0f) ? 1u : 0u;
             }
             return o;
         };
@@ -816,13 +916,15 @@ namespace {
         const outcome bare = compare();
         _mm_setcsr(before);
         std::printf("[ bank ] split: a level falling through the bottom of float, %lu results, a hop at a time "
-                    "against seven frames at a time: on a thread that flushes %lu differ; on one that does not %lu "
-                    "differ, the largest of them a level of %.3g, %.2f times the smallest normal value\n",
-                    count(bare.results), count(flushed.differ), count(bare.differ), static_cast<double>(bare.largest),
-                    static_cast<double>(bare.largest / std::numeric_limits<float>::min()));
+                    "against seven frames at a time: on a thread that flushes %lu differ and on one that does not %lu; "
+                    "%lu of the latter's results are above 0 and under 64 times the smallest normal value, and %lu are "
+                    "subnormal\n",
+                    count(bare.results), count(flushed.differ), count(bare.differ), count(bare.low),
+                    count(bare.subnormal));
         EXPECT_EQ(flushed.differ, 0u) << "where the thread flushes no result depends on the split";
-        EXPECT_GT(bare.differ, 0u) << "where it does not, some do";
-        EXPECT_LT(bare.largest, std::numeric_limits<float>::min() * 64.0f) << "and only at the bottom of the format";
+        EXPECT_EQ(bare.differ, 0u) << "and where it does not, none does";
+        EXPECT_GT(bare.low, 0u) << "a level passed the bottom of the format, or the test says nothing";
+        EXPECT_EQ(bare.subnormal, 0u) << "no result is subnormal";
     }
 #endif
 

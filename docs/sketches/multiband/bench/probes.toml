@@ -1,0 +1,18 @@
+# Copyright 2026 Timothy Place
+#
+# What catenae's scripts/ceilings.py reads of the sketch's probes: apply.sh puts it in COPY/bench/sketch as
+# workshop.toml, and run.sh's part `probes` measures that tree with it (README.md). It records figures and
+# gates none, so there is no record of ceilings beside it.
+
+[ceilings]
+prefix = "sketch"
+root_namespace = "sketch_probe"
+libraries = ["sketch_compiled", "catenae"]
+record = "ceilings.json"
+calls_core = ["crossover", "designers"]
+
+[ceilings.probes]
+crossover = ["reset", "process", "make", "process_moving"]
+multiband = ["reset", "process"]
+filter_bank = ["reset", "analyze", "take", "process_moving"]
+designers = ["crossover_4_lr4", "crossover_10_lr8", "bank_31x3", "meter_31x1", "svf"]

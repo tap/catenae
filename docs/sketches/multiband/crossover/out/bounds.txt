@@ -53,4 +53,9 @@ the longest band's tail over the highest band's, the most over 2 to 10 bands, fr
   order 15    1.054   1.154      1.009   1.154
   order 16    1.058   1.127      1.013   1.127
 
+the longest band's path, walked, against crossover_path_sections() at every order and 2 to 16 bands, and the
+longest a design of 512 bytes or less holds
+  float   68 sections, order 16 at 14 bands
+  double  36 sections, order 12 at 9 bands
+
 every bound holds

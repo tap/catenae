@@ -1,8 +1,9 @@
-[==========] Running 49 tests from 6 test suites.
+[==========] Running 51 tests from 6 test suites.
 [ seam ] standard octaves, 10 from 31.5 Hz, float: worst 0.2989 of a last place from 1000 10^(3n/10)
 [ seam ] standard third-octaves, 31 from 20 Hz, float: worst 0.4553 of a last place from 1000 10^(n/10)
-[ seam ] standard series made, float: 374, worst centre 0.4707 of a last place from the formula
+[ seam ] standard series made, float: 1411, worst centre 0.4707 of a last place from the formula
 [ seam ] a nominal label's distance from its exact centre, float: at most 0.953 %
+[ seam ] three centres a last place apart, 1000 lists from 1000 Hz, float: 0 made
 [ seam ] plain spacing, float,   2 bands from 100 to 8000: worst centre 0.00 last places, 0.00e+00 of its value
 [ seam ] plain spacing, float,   3 bands from 100 to 8000: worst centre 0.10 last places, 6.64e-09 of its value
 [ seam ] plain spacing, float,   4 bands from 80 to 12000: worst centre 0.60 last places, 6.25e-08 of its value
@@ -20,8 +21,9 @@
 [ seam ] 31 third-octave centres from 20 Hz at a rate, float: 32000 refused, 40000 made, 44100 made, 48000 made, 88200 made, 96000 made, 192000 made, 384000 refused
 [ seam ] standard octaves, 10 from 31.5 Hz, double: worst 1.0000 of a last place from 1000 10^(3n/10)
 [ seam ] standard third-octaves, 31 from 20 Hz, double: worst 2.0000 of a last place from 1000 10^(n/10)
-[ seam ] standard series made, double: 374, worst centre 3.0000 of a last place from the formula
+[ seam ] standard series made, double: 1411, worst centre 3.0000 of a last place from the formula
 [ seam ] a nominal label's distance from its exact centre, double: at most 0.953 %
+[ seam ] three centres a last place apart, 1000 lists from 1000 Hz, double: 0 made
 [ seam ] plain spacing, double,   2 bands from 100 to 8000: worst centre 0.00 last places, 0.00e+00 of its value
 [ seam ] plain spacing, double,   3 bands from 100 to 8000: worst centre 0.00 last places, 0.00e+00 of its value
 [ seam ] plain spacing, double,   4 bands from 80 to 12000: worst centre 1.00 last places, 2.01e-16 of its value
@@ -66,6 +68,6 @@
 [ seam ] Butterworth Qs of orders 1 to 16 against 1/(2 sin((2j+1) pi/(2N))): 64 values, worst 1.0000 of a double's last place
 [ seam ] each order's low and high sides against Butterworth's and Linkwitz-Riley's magnitudes, orders 1 to 16 at 7 frequencies: furthest 1.394e-15 of the value
 [ seam ] low + high (the high inverted at 2, 6, 10, 14) against the all-pass list, orders 1 to 16 at 81 frequencies: furthest 9.037e-16
-[==========] 49 tests from 6 test suites ran.
-[  PASSED  ] 49 tests.
-[ image ] 581932 bytes of text, 2032 of data, 2095164 of bss
+[==========] 51 tests from 6 test suites ran.
+[  PASSED  ] 51 tests.
+[ image ] 654140 bytes of text, 2032 of data, 2095164 of bss

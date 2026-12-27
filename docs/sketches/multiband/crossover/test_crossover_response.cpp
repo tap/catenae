@@ -792,7 +792,8 @@ namespace {
         EXPECT_GT(left, 1e-6 * peak);
     }
 
-    /// What a new design does to the sum of two bands under a steady sine.
+    /// What a new design does to the sum of two bands under a steady sine, at the phase each is largest
+    /// at: the stage is linear, so its two channels, given the sine and the cosine, are every phase.
     struct moved {
         double before; ///< the largest step between two frames of the sum, before it
         double after;  ///< and from it on
@@ -801,7 +802,7 @@ namespace {
 
     template <redesign Form, std::size_t Order>
     moved move_under(double from, double to, double tone, std::uint32_t ramp) {
-        using stage_t = crossover<double, 1, 2, Order, Form>;
+        using stage_t = crossover<double, 2, 2, Order, Form>;
         const auto a  = crossover_design<double, 2, Order>::from_spec({{from / k_rate}});
         const auto b  = crossover_design<double, 2, Order>::from_spec({{to / k_rate}});
         EXPECT_TRUE(a.has_value() && b.has_value());
@@ -814,30 +815,32 @@ namespace {
                 return d;
             }
         };
-        crossover_test::rig<double, 1, 2, Order, Form> mine(stage_t{design_of(*a)});
+        crossover_test::rig<double, 2, 2, Order, Form> mine(stage_t{design_of(*a)});
         // Calls of 4800 frames, so that a board holds them: a second of each design.
         constexpr std::size_t half  = 48000;
         constexpr std::size_t piece = 4800;
-        std::vector<double>   in(piece);
-        std::vector<double>   out(2 * piece);
+        std::vector<double>   in(2 * piece);
+        std::vector<double>   out(4 * piece);
         moved                 got{};
-        double                last = 0.0;
+        std::array<double, 2> last{};
         for (std::size_t at = 0; at < 2 * half; at += piece) {
             for (std::size_t n = 0; n < piece; ++n) {
-                in[n] = std::sin(2.0 * k_pi * tone / k_rate * static_cast<double>(at + n));
+                const double phase = 2.0 * k_pi * tone / k_rate * static_cast<double>(at + n);
+                in[2 * n]          = std::sin(phase);
+                in[2 * n + 1]      = std::cos(phase);
             }
             if (at == half) {
                 mine.stage.set_design(design_of(*b));
             }
             mine.run(in.data(), piece, out.data());
             for (std::size_t n = 0; n < piece; ++n) {
-                const double sum = out[2 * n] + out[2 * n + 1];
+                const std::array<double, 2> sum = {out[4 * n] + out[4 * n + 2], out[4 * n + 1] + out[4 * n + 3]};
                 if (at + n >= half / 2) {
                     double& into = at < half ? got.before : got.after;
-                    into         = std::max(into, std::fabs(sum - last));
+                    into         = std::max(into, std::hypot(sum[0] - last[0], sum[1] - last[1]));
                 }
                 if (at >= half) {
-                    got.peak = std::max(got.peak, std::fabs(sum));
+                    got.peak = std::max(got.peak, std::hypot(sum[0], sum[1]));
                 }
                 last = sum;
             }
@@ -855,8 +858,8 @@ namespace {
         const moved r480 = move_under<redesign::ramps, 4>(500.0, 2000.0, 1000.0, 480);
         const moved r4k8 = move_under<redesign::ramps, 4>(500.0, 2000.0, 1000.0, 4800);
         std::printf(
-            "[ crossover ] limit, a new design, double, 2 bands, LR4, 500 to 2000 Hz under a 1 kHz sine of peak 1: the "
-            "largest step between two frames of the sum is %.4f before it, %.4f after the static form's step, and over a "
+            "[ crossover ] limit, a new design, double, 2 bands, LR4, 500 to 2000 Hz under a 1 kHz sine of peak 1, "
+            "any phase: the largest step between two frames of the sum is %.4f before it, %.4f after the static form's step, and over a "
             "ramp of 64, 480 and 4800 frames %.4f, %.4f and %.4f\n",
             step.before, step.after, r64.after, r480.after, r4k8.after);
         EXPECT_GT(step.after, 2.0 * step.before);
@@ -871,25 +874,35 @@ namespace {
         const moved bassr = move_under<redesign::ramps, 4>(40.0, 8000.0, 50.0, 480);
         const moved down  = move_under<redesign::steps, 4>(8000.0, 200.0, 1000.0, 0);
         const moved downr = move_under<redesign::ramps, 4>(8000.0, 200.0, 1000.0, 480);
+        const moved deep  = move_under<redesign::steps, 8>(8000.0, 200.0, 1000.0, 0);
+        const moved deepr = move_under<redesign::ramps, 8>(8000.0, 200.0, 1000.0, 480);
         std::printf(
             "[ crossover ] limit, a new design, double, 2 bands: LR8, 500 to 2000 Hz under 1 kHz, %.4f before, %.4f after a "
-            "step and %.4f over 480 frames; LR4, 40 to 8000 Hz under 50 Hz, %.4f, %.4f and %.4f; LR4, 8000 to 200 Hz under "
-            "1 kHz, the sum's peak %.2f after a step and %.2f over 480 frames\n",
-            lr8.before, lr8.after, lr8r.after, bass.before, bass.after, bassr.after, down.peak, downr.peak);
+            "step and %.4f over 480 frames; LR4, 40 to 8000 Hz under 50 Hz, %.4f, %.4f and %.4f; 8000 to 200 Hz under "
+            "1 kHz, the sum's peak %.2f after a step and %.2f over 480 frames at LR4, %.2f and %.2f at LR8\n",
+            lr8.before, lr8.after, lr8r.after, bass.before, bass.after, bassr.after, down.peak, downr.peak, deep.peak,
+            deepr.peak);
         EXPECT_GT(bass.after, 50.0 * bass.before);
-        EXPECT_GT(down.peak, 1.2);
+        EXPECT_GT(down.peak, downr.peak);
+        // A ramp makes the click smaller and not always the level: at LR8 this one is the louder.
+        EXPECT_GT(deepr.peak, 1.1 * deep.peak);
 #endif
     }
 
-    /// What the bands of a unit step sum to once the practical tail has passed, in decibels from 1.
-    template <std::size_t Order>
-    double held_at(float frequency) {
-        const auto design = crossover_design<float, 2, Order>::from_spec({{frequency}});
+    /// What the bands of a unit step sum to once the practical tail has passed, in decibels from 1, the
+    /// lowest crossover at `frequency` and each `apart` times the one below.
+    template <std::size_t Order, std::size_t Bands = 2>
+    double held_at(float frequency, double apart = 1.0) {
+        std::array<float, Bands - 1> corners{};
+        for (std::size_t s = 0; s + 1 < Bands; ++s) {
+            corners[s] = static_cast<float>(static_cast<double>(frequency) * std::pow(apart, static_cast<double>(s)));
+        }
+        const auto design = crossover_design<float, Bands, Order>::from_spec({corners});
         EXPECT_TRUE(design.has_value());
-        crossover_test::rig<float, 1, 2, Order, redesign::steps> mine(
-            crossover<float, 1, 2, Order, redesign::steps>{*design});
+        crossover_test::rig<float, 1, Bands, Order, redesign::steps> mine(
+            crossover<float, 1, Bands, Order, redesign::steps>{*design});
         const std::vector<float> ones(4096, 1.0f);
-        std::vector<float>       out(2 * ones.size());
+        std::vector<float>       out(Bands * ones.size());
         for (std::size_t left = design->practical_tail_frames(); left > 0;) {
             const std::size_t n = left < ones.size() ? left : ones.size();
             mine.run(ones.data(), n, out.data());
@@ -919,6 +932,19 @@ namespace {
             "LR8 and LR16 crossing at 5 Hz, and %.2g, %.2g and %.2g at the lowest corner the format takes, %.3g Hz\n",
             a4, a8, a16, b4, b8, b16, static_cast<double>(lowest) * k_rate);
         for (const double v : {a4, a8, a16, b4, b8, b16}) {
+            EXPECT_LT(std::fabs(v), 0.02);
+        }
+        // It is the layout's too: the crossovers a third of an octave apart from 5 Hz.
+        const double third = std::exp2(1.0 / 3.0);
+        const double c10   = held_at<4, 10>(five, third);
+        const double c13   = held_at<4, 13>(five, third);
+        const double d10   = held_at<8, 10>(five, third);
+        std::printf(
+            "[ crossover ] limit, a low corner, float, a third of an octave apart from 5 Hz: %.5f and %.5f dB at 10 "
+            "and 13 bands of LR4, %.5f at 10 of LR8\n",
+            c10, c13, d10);
+        EXPECT_GT(std::fabs(c13), 2.0 * std::fabs(a4));
+        for (const double v : {c10, c13, d10}) {
             EXPECT_LT(std::fabs(v), 0.02);
         }
     }

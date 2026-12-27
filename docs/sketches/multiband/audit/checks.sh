@@ -1,20 +1,22 @@
 #!/bin/sh
 # Copyright 2026 Timothy Place
 #
-# Builds the audit's programs over the sketch and runs them, about a minute and a half (README.md).
+# Builds the audit's programs over the sketch as it was audited, ../as_audited, and runs them, about a minute
+# and a half (README.md).
 #
 #   ./checks.sh        writes out/moves.txt, rest.txt, bank.txt, floor.txt, holder.txt, refused.txt,
 #                      counts.txt and, where arm-none-eabi-g++ is on PATH, stack.txt
 #
-#   AUDIT_BUILD   where the tree goes, ${TMPDIR:-/tmp}/catenae-audit-multiband by default
-#   JOBS          2 by default
+#   AUDIT_BUILD    where the tree goes, ${TMPDIR:-/tmp}/catenae-audit-multiband by default
+#   CATENAE_ROOT   the catenae checkout whose library they are built over, this one by default
+#   JOBS           2 by default
 #
 # Every program is compiled by g++, which runs, and by clang++-18, -Wall -Wextra -Wpedantic as errors.
 set -eu
 
 here=$(cd "$(dirname "$0")" && pwd)
-sketch=$(dirname "$here")
-root=$(cd "$sketch/../../.." && pwd)
+sketch=$(cd "$here/../as_audited" && pwd)
+root=${CATENAE_ROOT:-$(cd "$here/../../../.." && pwd)}
 work=${AUDIT_BUILD:-${TMPDIR:-/tmp}/catenae-audit-multiband}
 out=$here/out
 mkdir -p "$work/objects" "$out"

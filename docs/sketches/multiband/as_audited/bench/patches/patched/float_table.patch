@@ -1,0 +1,36 @@
+--- a/include/sketch/nodes.h
++++ b/include/sketch/nodes.h
+@@ -208,12 +208,31 @@
+     }
+ 
+ 
++    namespace detail {
++
++        /// The table of Butterworth Qs in T, each the double's cast, made by the compiler.
++        template <typename T>
++        constexpr std::array<T, k_butterworth_q.size()> butterworth_qs_as() noexcept {
++            std::array<T, k_butterworth_q.size()> out{};
++            for (std::size_t n = 0; n < out.size(); ++n) {
++                out[n] = static_cast<T>(k_butterworth_q[n]);
++            }
++            return out;
++        }
++
++        template <typename T>
++        inline constexpr std::array<T, k_butterworth_q.size()> butterworth_qs = butterworth_qs_as<T>();
++
++    } // namespace detail
++
++
+     /// The Q of pair `i` of the Butterworth of `order`, 1 to 16: `1 / (2 sin((2j + 1) pi / (2 order)))`
+     /// with j counted from the sharpest, the pairs in ascending Q, the sharpest last, as the library's
+-    /// designer holds orders 4 and 8. The table's double, cast.
++    /// designer holds orders 4 and 8. The table's double, cast by the compiler, so a `float` designer whose
++    /// order is known at run time alone links no software double.
+     template <typename T>
+     constexpr T butterworth_q(std::size_t order, std::size_t i) noexcept {
+-        return static_cast<T>(detail::k_butterworth_q[((order - 1) * (order - 1)) / 4 + i]);
++        return detail::butterworth_qs<T>[((order - 1) * (order - 1)) / 4 + i];
+     }
+ 
+ 

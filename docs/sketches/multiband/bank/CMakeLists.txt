@@ -17,6 +17,9 @@ sketch_add_program(bank shapes SOURCES shapes.cpp RUN)
 # A band that moves under a tone, by the ramp's length, and what its words do between two designs: some
 # half a minute, so it is built with the part and run by bank/motion.sh.
 sketch_add_program(bank motion SOURCES motion.cpp)
+# How loud a band is on the way between two designs, and what a move through designs between takes from
+# it: some minutes, so it is built with the part and run by bank/between.sh.
+sketch_add_program(bank between SOURCES between.cpp)
 
 # What does not compile, and the words it is refused with: each source of refusals/ is a case that
 # must fail with the message on its "// Expect: " line, and compiles as its own control, with

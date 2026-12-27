@@ -1,5 +1,5 @@
 diff --git a/docs/contracts/glossary.md b/docs/contracts/glossary.md
-index 8c0a0c6..c5fe243 100644
+index fd58554..003b2f0 100644
 --- a/docs/contracts/glossary.md
 +++ b/docs/contracts/glossary.md
 @@ -41,7 +41,7 @@ and the guide prints the same rows. The contracts the words belong to are @ref s
@@ -12,10 +12,10 @@ index 8c0a0c6..c5fe243 100644
  | **backing** | Storage the caller supplies for one state, whose size its stage's design gives, a delay's line: `backing_size()` values of its `backing_value`, given at the chain's reset as `backing<Stage>(values)` (D67). Apart from this sense, a setter *backs* the member it sets (`with.h`), and an FFT's *back end* is the engine a build chooses for it. |
  | **line** | The frames a stage keeps on its backing, the newest written over the oldest: `line<S, Ch>` is the type that views them, with their count and its write point, and reads any time it holds through a fixed filter of weights. `delay_line`, `feedback_delay` and `multitap` are stages that read one; *delay line* names the first. A read takes `delay_read_points<Read>` frames, `delay_read_before<Read>` of them before the time and the rest after. |
 diff --git a/include/catenae/feedback_delay.h b/include/catenae/feedback_delay.h
-index 793de9b..afcf710 100644
+index d643503..c88c451 100644
 --- a/include/catenae/feedback_delay.h
 +++ b/include/catenae/feedback_delay.h
-@@ -1067,6 +1067,10 @@ struct holds_view<feedback_delay<S, Ch, Read, Loop, Chunk, Control>> : holds_vie
+@@ -1071,6 +1071,10 @@ struct holds_view<feedback_delay<S, Ch, Read, Loop, Chunk, Control>> : holds_vie
  template <typename S, std::size_t Ch, delay_read Read, typename Loop, std::size_t Chunk, feedback_delay_control Control>
  struct is_chain<feedback_delay<S, Ch, Read, Loop, Chunk, Control>> : is_chain<Loop> {};
  
@@ -40,10 +40,10 @@ index 027820c..ca976f2 100644
  
  enum class clocks : std::uint8_t;
 diff --git a/include/catenae/named.h b/include/catenae/named.h
-index f7e6340..b9dea49 100644
+index 6479836..69a9ae3 100644
 --- a/include/catenae/named.h
 +++ b/include/catenae/named.h
-@@ -63,6 +63,10 @@ struct is_stage<named<Name, Stage>> : is_stage<Stage> {};
+@@ -174,6 +174,10 @@ struct is_stage<named<Name, Stage>> : is_stage<Stage> {};
  template <typename Name, typename Stage>
  struct is_chain<named<Name, Stage>> : is_chain<Stage> {};
  
@@ -78,7 +78,7 @@ index 81484d4..f9cf1fc 100644
  /// parallel<> holds a view when either arm does.
  template <typename A, typename B, align Align>
 diff --git a/include/catenae/stage_traits.h b/include/catenae/stage_traits.h
-index efed772..2273888 100644
+index 6caed86..452df5c 100644
 --- a/include/catenae/stage_traits.h
 +++ b/include/catenae/stage_traits.h
 @@ -25,7 +25,7 @@
@@ -117,7 +117,7 @@ index efed772..2273888 100644
  
  namespace detail {
  
-@@ -656,7 +667,7 @@ struct stage_traits {
+@@ -669,7 +680,7 @@ struct stage_traits {
      static_assert(detail::k_is_detected_exact<float, detail::flush_residue_op, T>,
                    "catenae: a stage declares float flush_residue() const");
      static_assert(std::is_trivially_copyable<T>::value, "catenae: a stage's configuration is trivially copyable (D54)");
@@ -127,10 +127,10 @@ index efed772..2273888 100644
  
      static constexpr ratio       rate_ratio        = detail::rate_ratio_of<T>();             ///< L/M, reduced
 diff --git a/include/catenae/steady.h b/include/catenae/steady.h
-index 0b27b7b..6976910 100644
+index 378079a..fc80f68 100644
 --- a/include/catenae/steady.h
 +++ b/include/catenae/steady.h
-@@ -308,6 +308,10 @@ steady(Config) -> steady<Config>;
+@@ -347,6 +347,10 @@ steady(Config) -> steady<Config>;
  template <typename Config>
  struct is_stage<steady<Config>> : std::true_type {};
  
@@ -142,10 +142,10 @@ index 0b27b7b..6976910 100644
  template <typename Config>
  struct holds_view<steady<Config>> : holds_view<Config> {};
 diff --git a/requirements/chain.sdoc b/requirements/chain.sdoc
-index 4238d07..62c4f32 100644
+index b0b17d9..7ab69cc 100644
 --- a/requirements/chain.sdoc
 +++ b/requirements/chain.sdoc
-@@ -238,9 +238,9 @@ A chain's type is read through ``decltype``, the const type of a ``constexpr`` c
+@@ -241,9 +241,9 @@ A chain's type is read through ``decltype``, the const type of a ``constexpr`` c
  is held by what holds one.
  <<<
  THEN: >>>
@@ -159,7 +159,7 @@ index 4238d07..62c4f32 100644
  <<<
  
 diff --git a/requirements/feedback_delay.sdoc b/requirements/feedback_delay.sdoc
-index f457cb9..91788f6 100644
+index 54de285..0603f4b 100644
 --- a/requirements/feedback_delay.sdoc
 +++ b/requirements/feedback_delay.sdoc
 @@ -78,7 +78,7 @@ line to zero, resets the loop stage and brings the read point, the feedback and
@@ -172,7 +172,7 @@ index f457cb9..91788f6 100644
  
  [REQUIREMENT]
 diff --git a/requirements/named.sdoc b/requirements/named.sdoc
-index 2f151f8..6fd63ec 100644
+index 2cf19c6..b02cdce 100644
 --- a/requirements/named.sdoc
 +++ b/requirements/named.sdoc
 @@ -19,8 +19,8 @@ KIND: Promise
@@ -187,7 +187,7 @@ index 2f151f8..6fd63ec 100644
  
  [REQUIREMENT]
 diff --git a/requirements/stage.sdoc b/requirements/stage.sdoc
-index 577dc13..11a8d6f 100644
+index 53744f1..5bd95b5 100644
 --- a/requirements/stage.sdoc
 +++ b/requirements/stage.sdoc
 @@ -97,12 +97,16 @@ TITLE: The configuration's size
@@ -373,19 +373,18 @@ index 2327db7..5b7be6c 100644
      }
  
 diff --git a/tests/test_steady.cpp b/tests/test_steady.cpp
-index 4ca1a9d..f61b104 100644
+index dfa23ca..05cf512 100644
 --- a/tests/test_steady.cpp
 +++ b/tests/test_steady.cpp
-@@ -15,6 +15,8 @@
- #include "catenae/chain.h"
- #include "catenae/check.h"
- #include "catenae/gain.h"
-+#include "catenae/mix.h"
+@@ -18,6 +18,7 @@
+ #include "catenae/interleave.h"
+ #include "catenae/mix.h"
+ #include "catenae/multitap.h"
 +#include "catenae/named.h"
+ #include "catenae/octaves_to_frequency.h"
+ #include "catenae/parallel.h"
  #include "catenae/steady.h"
- #include "catenae_fixtures/stages.h"
- #include "catenae_test/check_trap.h"
-@@ -301,4 +303,20 @@ namespace {
+@@ -392,4 +393,20 @@ namespace {
          }
      }
  

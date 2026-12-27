@@ -1,18 +1,35 @@
 #!/usr/bin/env python3
 # Copyright 2026 Timothy Place
-"""Three more mutants of the crossover, run by the sketch's own runner (crossover/mutants.py).
+"""Three more mutants of the crossover, run by the audited sketch's own runner (as_audited/crossover/mutants.py).
 
     python3 -B audit/mutants.py
 
 Throwaway (docs/sketches/multiband/audit). Two break a sentence of the ramp that the design states;
 the third is one the sketch's battery is known to kill, so that a run in which nothing dies shows.
+
+The runner takes the sketch's CMakeLists.txt and build.sh from the directory that holds crossover/. as_audited/
+keeps the two in project/, since the sketch's own build takes every directory of the sketch that holds a
+CMakeLists.txt for a part. So the audited sketch is laid out as it was under SKETCH_BUILD, and run from there.
+
+    SKETCH_BUILD, GTEST_SOURCE, CATENAE_ROOT, JOBS    as the runner reads them; CATENAE_ROOT is this checkout
 """
 import importlib.util
+import os
 import pathlib
+import shutil
 import sys
+import tempfile
 
 HERE = pathlib.Path(__file__).resolve().parent
-spec = importlib.util.spec_from_file_location("mutants_of_the_crossover", HERE.parent / "crossover" / "mutants.py")
+AUDITED = HERE.parent / "as_audited"
+os.environ.setdefault("CATENAE_ROOT", str(HERE.parents[3]))
+laid = pathlib.Path(os.environ.get("SKETCH_BUILD", pathlib.Path(tempfile.gettempdir()) / "catenae-audit-multiband")) / "as_audited"
+shutil.rmtree(laid, ignore_errors=True)
+shutil.copytree(AUDITED, laid)
+for name in ("CMakeLists.txt", "build.sh"):
+    shutil.copy2(AUDITED / "project" / name, laid / name)
+
+spec = importlib.util.spec_from_file_location("mutants_of_the_crossover", laid / "crossover" / "mutants.py")
 runner = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(runner)
 

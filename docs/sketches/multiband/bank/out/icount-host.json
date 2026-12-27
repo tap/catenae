@@ -2,7 +2,7 @@
   "host": {
     "bank_frames_31x3_f32": {
       "checksum": "1e1041b6a355dbce",
-      "insns": 115041693
+      "insns": 108965693
     },
     "bank_notice_loop_31x3_f32": {
       "checksum": "12633b178b17a745",
@@ -30,7 +30,7 @@
     },
     "bank_resting_10x1_f32": {
       "checksum": "46b6f2bf438dc1ed",
-      "insns": 15197935
+      "insns": 15221958
     },
     "bank_resting_31x3_f32": {
       "checksum": "1e1041b6a355dbce",
@@ -38,19 +38,19 @@
     },
     "bank_running_10x1_f32": {
       "checksum": "805635e1b1ab8079",
-      "insns": 33317776
+      "insns": 33957764
     },
     "bank_running_31x3_f32": {
       "checksum": "fc5599d0da04bc6d",
-      "insns": 269884057
+      "insns": 269822150
     },
     "bank_starting_10x1_f32": {
       "checksum": "526f26cab13acf0b",
-      "insns": 1413885
+      "insns": 1389923
     },
     "bank_starting_31x3_f32": {
       "checksum": "360925638cb5ac43",
-      "insns": 11470281
+      "insns": 11748907
     },
     "bank_static_10x1_f32": {
       "checksum": "46b6f2bf438dc1ed",
@@ -58,11 +58,11 @@
     },
     "bank_static_31x3_f32": {
       "checksum": "1e1041b6a355dbce",
-      "insns": 115039649
+      "insns": 108963649
     },
     "bank_take_table_31x3_f32": {
       "checksum": "a69e324985a253da",
-      "insns": 16795681
+      "insns": 16733681
     },
     "design_bank_10x1_f32": {
       "checksum": "3e41279b1b08c623",

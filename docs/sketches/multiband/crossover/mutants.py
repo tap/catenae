@@ -32,6 +32,18 @@ DESIGNER = "crossover/crossover_design.cpp"
 MUTANTS = [
     ("floor", HEADER, "return word < st.floor[s] ? st.floor[s] : word;", "return word;",
      "the ramp's floor is gone: a word may fall below the lower end of its ramp"),
+    ("floor_first_only", HEADER, "return word < st.floor[s] ? st.floor[s] : word;",
+     "return s == 0 && word < st.floor[s] ? st.floor[s] : word;", "the floor holds the lowest crossover's word alone"),
+    ("longer_length_cut", HEADER, "const std::uint32_t ramp = finite ? asked : 0;",
+     "const std::uint32_t ramp = !finite                                    ? 0\n"
+     "                                       : st.remaining != 0 && asked > st.remaining ? st.remaining\n"
+     "                                                                                 : asked;",
+     "a longer length set while a ramp runs is cut to what that ramp had left"),
+    ("spec_above_the_highest", HEADER, "crossover_max_frequency = static_cast<S>(0.49);",
+     "crossover_max_frequency = catenae::svf_max_frequency<S>;",
+     "a corner is taken past 0.49 cycles per sample, to the library's filter's own highest"),
+    ("table_above_the_highest", HEADER, "|| g[s] > detail::k_crossover_g_high<S> ||", "|| g[s] > catenae::detail::k_svf_g_high<S> ||",
+     "a table's g is taken past the highest corner's"),
     ("sign", HEADER, "                        high = -high;", "                        high = +high;",
      "the high side is not inverted at the orders that invert it (2, 6, 10, 14)"),
     ("allpass_dropped", HEADER, "low            = allpasses<mid + 1, Hi>(w, above, low);",
@@ -61,6 +73,8 @@ MUTANTS = [
      "every second-order section has the first pair's k"),
     ("equal_neighbours", HEADER, "|| (s > 0 && !(g[s - 1] < g[s]))) {", "|| (s > 0 && g[s - 1] > g[s])) {",
      "two crossovers whose g is one word are accepted"),
+    ("path_misses_the_first_split", HEADER, "crossover_pairs_real_poles, 0, bands - 1);",
+     "crossover_pairs_real_poles, 1, bands - 1);", "the longest path is counted without the lowest crossover"),
     ("ramp_channel", HEADER, "kernel::frame(w, st.ic[c], from[frame * Ch + c], to + frame * Bands * Ch + c, Ch);",
      "kernel::frame(w, st.ic[0], from[frame * Ch + c], to + frame * Bands * Ch + c, Ch);",
      "a ramp's frames run every channel through the first channel's memory"),

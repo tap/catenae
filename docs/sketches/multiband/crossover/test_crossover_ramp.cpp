@@ -313,6 +313,59 @@ namespace {
         EXPECT_EQ(wrong, 0U);
     }
 
+    // A new design is taken over its own length whole, whatever a running ramp had left: a longer one is not
+    // cut to it.
+    TYPED_TEST(CrossoverRamp, ALongerLengthSetWhileARampRunsIsTakenWhole) {
+        using o               = oracle<TypeParam>;
+        using S               = typename o::S;
+        const auto  a         = o::design_of(layout::wide);
+        const auto  b         = o::design_of(layout::third);
+        const auto  c         = o::design_of(layout::octave);
+        auto        mine      = o::moving_of(a, 0);
+        auto        reference = o::fixed_of(a);
+        const auto  in        = noise_of<S>(600 * o::ch, 53);
+        std::size_t at        = 0;
+        std::size_t wrong     = o::rest_frames(mine, reference, 20, in, at);
+        mine.stage.set_design(o::to(b, 40));
+        const typename o::ramp first(a.g(), b.g(), 40);
+        wrong += o::ramp_frames(mine, reference, first, b, 0, 30, in, at);
+        EXPECT_EQ(mine.st.remaining, 10U);
+        mine.stage.set_design(o::to(c, 300));
+        const typename o::ramp second(first.at(29), c.g(), 300);
+        wrong += o::ramp_frames(mine, reference, second, c, 0, 1, in, at);
+        EXPECT_EQ(mine.st.remaining, 299U);
+        wrong += o::ramp_frames(mine, reference, second, c, 1, 300, in, at);
+        EXPECT_EQ(mine.st.remaining, 0U);
+        reference.stage.set_design(c);
+        wrong += o::rest_frames(mine, reference, 50, in, at);
+        EXPECT_EQ(wrong, 0U);
+    }
+
+    // A reset takes its design's words, so a design set after it and before a frame ran is ramped to from
+    // them, as it is after a frame: that one design is the exception to "never ramped from".
+    TYPED_TEST(CrossoverRamp, ADesignSetAfterAResetIsRampedTo) {
+        using o               = oracle<TypeParam>;
+        using S               = typename o::S;
+        const auto  a         = o::design_of(layout::wide);
+        const auto  b         = o::design_of(layout::third);
+        auto        mine      = o::moving_of(a, 0);
+        auto        reference = o::fixed_of(a);
+        const auto  in        = noise_of<S>(200 * o::ch, 59);
+        std::size_t at        = 0;
+        mine.stage.set_design(o::to(b, 100));
+        const typename o::ramp r(a.g(), b.g(), 100);
+        std::size_t            wrong = o::ramp_frames(mine, reference, r, b, 0, 1, in, at);
+        EXPECT_EQ(mine.st.remaining, 99U);
+        wrong += o::ramp_frames(mine, reference, r, b, 1, 100, in, at);
+        // Reset at the new design, it starts there.
+        mine.stage.reset(mine.st);
+        EXPECT_EQ(differing(mine.st.goal.data(), b.g().data(), o::bands - 1), 0U);
+        reference = o::fixed_of(b);
+        wrong += o::rest_frames(mine, reference, 50, in, at);
+        EXPECT_EQ(mine.st.remaining, 0U);
+        EXPECT_EQ(wrong, 0U);
+    }
+
     // A state whose words are not finite: a new design is jumped to, whatever its ramp, since a ramp from
     // such a word would not be finite either.
     TYPED_TEST(CrossoverRamp, AStateThatIsNotFiniteJumps) {
@@ -425,9 +478,8 @@ namespace {
         std::size_t searched = 0;
         std::size_t binding  = 0;
         std::size_t wrong    = 0;
-        for (const std::uint32_t length :
-             {sketch::crossover_max_ramp_frames, std::uint32_t{10000000}, std::uint32_t{4194304}}) {
-            for (const float top : {0.4999f, 0.499f, 0.49f}) {
+        for (const std::uint32_t length : {std::uint32_t{16251675}, std::uint32_t{15000000}, std::uint32_t{13000000}}) {
+            for (const float top : {0.4805f, 0.4627f, 0.44f}) {
                 for (int i = 0; i < 400; ++i) {
                     sketch::crossover_spec<float, 2> low{};
                     sketch::crossover_spec<float, 2> high{};
@@ -473,6 +525,60 @@ namespace {
         }
         std::printf("[ crossover ] floor: of %lu long float ramps searched, the first word of %lu is below its start\n",
                     count(searched), count(binding));
+        EXPECT_GT(binding, 0U);
+        EXPECT_EQ(wrong, 0U);
+    }
+
+    // The same of a crossover that is not the lowest, the lowest standing still: each is held at its own
+    // lower end.
+    TEST(CrossoverFloor, AnUpperCrossoversFirstWordsAreHeldToo) {
+        using filter         = crossover_design<float, 3, 4>;
+        using moving         = rig<float, 1, 3, 4, redesign::ramps>;
+        using fixed          = rig<float, 1, 3, 4, redesign::steps>;
+        std::size_t searched = 0;
+        std::size_t binding  = 0;
+        std::size_t wrong    = 0;
+        for (const std::uint32_t length : {std::uint32_t{16251675}, std::uint32_t{15000000}, std::uint32_t{13000000}}) {
+            for (const float top : {0.4805f, 0.4627f, 0.44f}) {
+                for (int i = 0; i < 400; ++i) {
+                    sketch::crossover_spec<float, 3> low{};
+                    sketch::crossover_spec<float, 3> high{};
+                    low.frequency  = {1.0e-4f, 1.1e-4f * (1.0f + 0.01f * static_cast<float>(i))};
+                    high.frequency = {1.0e-4f, top};
+                    const auto a   = filter::from_spec(low);
+                    const auto b   = filter::from_spec(high);
+                    ASSERT_TRUE(a.has_value() && b.has_value());
+                    ++searched;
+                    const float now  = a->g()[1];
+                    const float goal = b->g()[1];
+                    const float step = (goal - now) / static_cast<float>(length);
+                    if (!(goal - step * static_cast<float>(length - 1) < now)) {
+                        continue;
+                    }
+                    ++binding;
+                    moving             mine(moving::stage_type(ramped_crossover_design<float, 3, 4>{*a, length}));
+                    fixed              reference(fixed::stage_type{*a});
+                    const auto         in = noise_of<float>(16, 37);
+                    std::vector<float> x(3);
+                    std::vector<float> y(3);
+                    mine.run(in.data(), 1, x.data());
+                    reference.run(in.data(), 1, y.data());
+                    mine.stage.set_design(ramped_crossover_design<float, 3, 4>{*b, length});
+                    for (std::uint32_t n = 1; n < 16; ++n) {
+                        const float worked = goal - step * static_cast<float>(length - n);
+                        mine.run(in.data() + n, 1, x.data());
+                        reference.stage.set_design(
+                            filter::from_table({{a->g()[0], worked < now ? now : worked}}, b->numbers()));
+                        reference.run(in.data() + n, 1, y.data());
+                        wrong += differing(x, y) + differing_bytes(mine.st.ic, reference.st.ic);
+                    }
+                }
+            }
+        }
+        std::printf(
+            "[ crossover ] floor: of %lu long float ramps of an upper crossover searched, the first word of %lu is "
+            "below its start\n",
+            count(searched), count(binding));
         EXPECT_GT(binding, 0U);
         EXPECT_EQ(wrong, 0U);
     }

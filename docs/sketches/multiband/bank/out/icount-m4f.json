@@ -30,15 +30,15 @@
     },
     "bank_resting_10x1_f32": {
       "checksum": "a76c4cbe7a508a36",
-      "insns": 9957198
+      "insns": 9903247
     },
     "bank_resting_31x3_f32": {
       "checksum": "82b92b75fc56b6fa",
-      "insns": 62807080
+      "insns": 62806987
     },
     "bank_running_10x1_f32": {
       "checksum": "bcf3c796211409b3",
-      "insns": 24751959
+      "insns": 24764949
     },
     "bank_running_31x3_f32": {
       "checksum": "d8057d44c3b772a0",
@@ -46,11 +46,11 @@
     },
     "bank_starting_10x1_f32": {
       "checksum": "fcd2254abe845fea",
-      "insns": 1799778
+      "insns": 1783784
     },
     "bank_starting_31x3_f32": {
       "checksum": "eb48aef39a6c60be",
-      "insns": 12289504
+      "insns": 12197690
     },
     "bank_static_10x1_f32": {
       "checksum": "a76c4cbe7a508a36",

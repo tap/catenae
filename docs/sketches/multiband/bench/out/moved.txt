@@ -1,130 +1,136 @@
-The records here beside 07e11a7's (moved.py).
+The records here beside 4df664a's (moved.py).
 
-host: 399 rows in both, 256 new, 0 gone; every checksum the same
-   nothing of the crossover's or the bank's: 19 of 19 rows equal
-   the crossover static or at rest, in a chain: 117 of 138 rows equal; the others -2.80% (xoc_rest_b2_o1_n1) to +2.09% (xoc_steps_b2_o3_n1)
-   the crossover static or at rest, bare: 46 of 124 rows equal; the others -53.19% (xo_steps_b2_o1_n1) to +49.13% (xo_steps_b3_o8_n1)
-   the crossover, its resting loop inlined, as it was then: 14 of 14 rows equal
-   the crossover ramping, bare or in a chain, patched or not: 0 of 80 rows equal; the others -1.11% (xo_ramp_b2_o2_n64_patched) to +1.54% (xoc_ramp_b3_o8_n64)
-   the crossover ramping, over the patch of patches/channel: 0 of 12 rows equal; the others -12.50% (xo_ramp_b8_o4_n64_channel) to +14.28% (xo_ramp_b3_o8_n64_channel)
-   the bank and the meter: 4 of 12 rows equal; the others -7.78% (bank_10x1_ch2) to +3.69% (bank_31x3_ch2)
-      bank_10x1_ch2: 32724031 to 30179034, -7.78%
-      bank_31x1_ch2: 90227031 to 90239034, +0.01%
-      bank_31x1_ch1: 44967031 to 45006034, +0.09%
-      bank_24x1_ch2: 70155032 to 70219034, +0.09%
-      bank_24x1_ch1: 34992029 to 35024034, +0.09%
-      bank_10x1_ch1: 15042029 to 15060034, +0.12%
-      bank_31x3_ch1: 112919031 to 115101034, +1.93%
-      bank_31x3_ch2: 222040031 to 230240034, +3.69%
-   and of the crossover, against the same row here by one function of both forms: 41 of 41 rows equal
-   the library's own: 9 of 12 rows equal; the others -0.01% (multitap_retime_f32) to +0.00% (multitap_glide_linear_f32)
-      multitap_retime_f32: 68191363 to 68181362, -0.01%
-      multitap_glide_hermite_f32: 67405854 to 67404861, -0.00%
-      multitap_glide_linear_f32: 49819395 to 49819396, +0.00%
+host: 655 rows in both, 344 new, 0 gone; every checksum the same
+   nothing of the crossover's or the bank's: 22 of 22 rows equal
+   the crossover static or at rest, in a chain: 116 of 250 rows equal; the others -5.42% (xoc_const_b2_o4_n64_inl) to +3.67% (mb_gain_steps_b2_inl)
+   the crossover static or at rest, bare: 126 of 195 rows equal; the others -31.85% (xo_steps_b2_o2_n8) to +5.74% (xo_const_b2_o4_n64_inl)
+   the crossover ramping, bare or in a chain, patched or not: 36 of 80 rows equal; the others +0.01% (mb_comp_ramp_b6) to +0.19% (mb_comp_ramp_b2_patched)
+   the crossover ramping, over the patch of patches/channel: 5 of 12 rows equal; the others +0.02% (xo_ramp_b6_o4_n64_channel) to +3.16% (xo_ramp_b2_o4_n64_channel)
+   the bank and the meter: 45 of 96 rows equal; the others -14.37% (bank_31x3_ch2_n1) to +5.08% (meter_31x3_ch1)
+      bank_31x3_ch2_n1: 6074034 to 5201034, -14.37%
+      bank_rest_31x3_ch2_n1: 7293033 to 6420033, -11.97%
+      bank_31x3_ch2_n8: 30962034 to 28353034, -8.43%
+      bank_rest_31x3_ch2_n8: 32184032 to 29575032, -8.11%
+      bank_31x3_ch2_n512: 1841850033 to 1709874033, -7.17%
+      bank_const_31x3_ch2: 230240033 to 213743033, -7.17%
+      bank_31x3_ch2: 230240034 to 213743034, -7.17%
+      bank_rest_31x3_ch2_n512: 1851649034 to 1719673034, -7.13%
+      bank_bare_rest_31x3_ch2_n64: 231462031 to 214965031, -7.13%
+      bank_rest_31x3_ch2_n64: 231462032 to 214965032, -7.13%
+      bank_ramp_31x3_ch2_n64: 397543032 to 386936032, -2.67%
+      bank_long_10x1_ch2_n1: 1811682 to 1766683, -2.48%
+      bank_long_31x3_ch2_n64: 400818776 to 391116589, -2.42%
+      bank_long_31x3_ch2_n1: 12959776 to 13237497, +2.14%
+      bank_long_31x1_ch2_n1: 4281070 to 4373977, +2.17%
+      bank_long_31x3_ch1_n1: 11525776 to 11804497, +2.42%
+      meter_31x1_ch2: 98559461 to 102339179, +3.83%
+      meter_31x3_ch1: 113415949 to 119182671, +5.08%
+   with nothing asked inline, the crossover's: 42 of 42 rows equal
+   with nothing asked inline, the bank's: 18 of 18 rows equal
+   with nothing asked inline, the meter's: 0 of 4 rows equal; the others -1.97% (meter_31x3_ch1) to -0.04% (meter_31x3_ch2)
+   at MinSizeRel, every checksum the same: 4 of 32 rows equal; the others -62.25% (xo_const_b8_o4_n64) to -57.94% (xo_steps_b2_o4_n64_one)
+   with nothing asked inline, the crossover's: 7 of 7 rows equal
+   with nothing asked inline, the bank's: 1 of 1 rows equal
+   the library's own: 12 of 12 rows equal
 
-m4-softfp: 399 rows in both, 256 new, 0 gone; every checksum the same
-   nothing of the crossover's or the bank's: 19 of 19 rows equal
-   the crossover static or at rest, in a chain: 138 of 138 rows equal
-   the crossover static or at rest, bare: 60 of 124 rows equal; the others -6.02% (xo_steps_b2_o1_n1) to +0.02% (xo_steps_b8_o4_n512)
-   the crossover, its resting loop inlined, as it was then: 14 of 14 rows equal
-   the crossover ramping, bare or in a chain, patched or not: 0 of 80 rows equal; the others -0.00% (xoc_ramp_b2_o2_n64) to +0.01% (xo_ramp_b3_o8_n64_novec)
-   the crossover ramping, over the patch of patches/channel: 0 of 12 rows equal; the others -0.00% (xo_ramp_b2_o2_n64_channel) to +0.07% (xo_ramp_b4_o4_n64_channel)
-   the bank and the meter: 4 of 12 rows equal; the others -1.05% (bank_10x1_ch2) to +0.21% (bank_31x3_ch2)
-      bank_10x1_ch2: 628851244 to 622228244, -1.05%
-      bank_31x1_ch1: 956859398 to 946977400, -1.03%
-      bank_24x1_ch1: 740640975 to 734694975, -0.80%
-      bank_10x1_ch1: 312975609 to 310505608, -0.79%
-      bank_31x1_ch2: 1909765401 to 1897897401, -0.62%
-      bank_24x1_ch2: 1481329402 to 1472407405, -0.60%
-      bank_31x3_ch1: 2809921013 to 2804069014, -0.21%
-      bank_31x3_ch2: 5607754898 to 5619444898, +0.21%
-   and of the crossover, against the same row here by one function of both forms: 41 of 41 rows equal
-   the library's own: 10 of 12 rows equal; the others +0.00% (multitap_glide_linear_f32) to +0.02% (multitap_linear_f32)
-      multitap_glide_linear_f32: 467687606 to 467688606, +0.00%
-      multitap_linear_f32: 91718026 to 91734026, +0.02%
-   the code images: 25 of 27 have the .text they had; bank_31x1_spec -64, bank_31x1_table +64
-   the bytes of a type: 82 of 82 as they were
+m4-softfp: 655 rows in both, 344 new, 0 gone; every checksum the same
+   nothing of the crossover's or the bank's: 22 of 22 rows equal
+   the crossover static or at rest, in a chain: 119 of 250 rows equal; the others -0.14% (xoc_steps_b2_o3_n1) to +0.02% (xoc_rest_b8_o4_n512)
+   the crossover static or at rest, bare: 114 of 195 rows equal; the others -0.15% (xo_steps_b2_o2_n512) to +0.08% (xo_steps_b2_o3_n8)
+   the crossover ramping, bare or in a chain, patched or not: 38 of 80 rows equal; the others -0.00% (xo_ramp_b4_o8_n64) to +0.12% (mb_gain_ramp_b2)
+   the crossover ramping, over the patch of patches/channel: 5 of 12 rows equal; the others -0.00% (xo_ramp_b4_o8_n64_channel) to +0.00% (xo_ramp_b2_o3_n64_channel)
+   the bank and the meter: 40 of 96 rows equal; the others -0.50% (bank_bare_ramp_31x1_ch1_n64) to +0.48% (bank_long_10x1_ch2_n64)
+   with nothing asked inline, the crossover's: 42 of 42 rows equal
+   with nothing asked inline, the bank's: 18 of 18 rows equal
+   with nothing asked inline, the meter's: 0 of 4 rows equal; the others -0.39% (meter_31x1_ch1) to +0.03% (meter_31x3_ch1)
+   at MinSizeRel, every checksum the same: 4 of 32 rows equal; the others -17.56% (xo_const_b8_o4_n64) to -12.15% (xo_steps_b2_o4_n64_one)
+   with nothing asked inline, the crossover's: 7 of 7 rows equal
+   with nothing asked inline, the bank's: 1 of 1 rows equal
+   the library's own: 12 of 12 rows equal
+   the code images: 15 of 43 have the .text they had; bank_ramps_10x1_spec +256, bank_ramps_10x1_table +256, bank_ramps_31x1_spec +256, bank_ramps_31x1_table +256, bank_ramps_31x3_spec +384, bank_ramps_31x3_table +320, mb_gain_ramps_b4_table +960, mb_gain_steps_b4_table +384, xo_ramps_b2_spec +192, xo_ramps_b2_spec_patched +192, xo_ramps_b2_table +256, xo_ramps_b2_table_inl +192, xo_ramps_b2_table_one +256, xo_ramps_b2_table_patched +256, xo_ramps_b4_spec +960, xo_ramps_b4_spec_patched +960, xo_ramps_b4_table +960, xo_ramps_b4_table_inl +960, xo_ramps_b4_table_one +960, xo_ramps_b4_table_patched +960, xo_steps_b2_spec_patched +64, xo_steps_b2_table_inl +64, xo_steps_b4_spec +384, xo_steps_b4_spec_patched +384, xo_steps_b4_table +384, xo_steps_b4_table_inl +384, xo_steps_b4_table_one +384, xo_steps_b4_table_patched +384
+   the bytes of a type: 88 of 88 as they were
 
-m4f: 399 rows in both, 256 new, 0 gone; every checksum the same
-   nothing of the crossover's or the bank's: 19 of 19 rows equal
-   the crossover static or at rest, in a chain: 138 of 138 rows equal
-   the crossover static or at rest, bare: 60 of 124 rows equal; the others -32.16% (xo_steps_b2_o1_n1) to +48.83% (xo_const_b8_o4_n64)
-   the crossover, its resting loop inlined, as it was then: 14 of 14 rows equal
-   the crossover ramping, bare or in a chain, patched or not: 0 of 80 rows equal; the others -1.84% (mb_gain_ramp_b4) to +0.10% (mb_comp_ramp_b3)
-   the crossover ramping, over the patch of patches/channel: 0 of 12 rows equal; the others -1.34% (xo_ramp_b4_o4_n64_channel) to +0.11% (xo_ramp_b2_o3_n64_channel)
-   the bank and the meter: 4 of 12 rows equal; the others -10.46% (bank_10x1_ch2) to +0.24% (bank_31x1_ch1)
-      bank_10x1_ch2: 24643399 to 22065396, -10.46%
-      bank_31x1_ch2: 70026969 to 65874966, -5.93%
-      bank_31x3_ch2: 134259592 to 130143587, -3.07%
-      bank_24x1_ch2: 51409775 to 51271776, -0.27%
-      bank_31x3_ch1: 61132574 to 61173570, +0.07%
-      bank_24x1_ch1: 22510660 to 22539656, +0.13%
-      bank_10x1_ch1: 9741470 to 9756466, +0.15%
-      bank_31x1_ch1: 28862266 to 28931260, +0.24%
-   and of the crossover, against the same row here by one function of both forms: 41 of 41 rows equal
-   the library's own: 5 of 12 rows equal; the others +0.00% (multitap_retime_f32) to +0.13% (multitap_linear_f32)
-      multitap_retime_f32: 77890034 to 77890039, +0.00%
-      multitap_glide_hermite_f32: 73964962 to 73964967, +0.00%
-      multitap_glide_linear_f32: 63361828 to 63361833, +0.00%
-      multitap_glide_truncated_f32: 55311091 to 55311096, +0.00%
-      multitap_hermite_f32: 14001985 to 14001989, +0.00%
-      multitap_truncated_f32: 6379584 to 6379588, +0.00%
-      multitap_linear_f32: 12028826 to 12044830, +0.13%
-   the code images: 26 of 27 have the .text they had; bank_31x3_table +64
-   the bytes of a type: 82 of 82 as they were
+m4f: 655 rows in both, 344 new, 0 gone; every checksum the same
+   nothing of the crossover's or the bank's: 22 of 22 rows equal
+   the crossover static or at rest, in a chain: 193 of 250 rows equal; the others -5.20% (xoc_rest_b2_o4_n8) to +2.65% (xoc_steps_b6_o4_n1)
+   the crossover static or at rest, bare: 159 of 195 rows equal; the others -5.42% (xo_rest_b2_o4_n8) to +2.55% (xo_rest_b6_o4_n1)
+   the crossover ramping, bare or in a chain, patched or not: 46 of 80 rows equal; the others -10.54% (xo_ramp_b2_o4_n64_novec) to +0.06% (xoc_ramp_b6_o4_n64)
+   the crossover ramping, over the patch of patches/channel: 6 of 12 rows equal; the others -0.07% (xo_ramp_b2_o3_n64_channel) to +0.22% (xo_ramp_b2_o4_n64_channel)
+   the bank and the meter: 50 of 96 rows equal; the others -6.22% (bank_long_10x1_ch1_n1) to +3.82% (bank_rest_10x1_ch1_n1)
+      bank_long_10x1_ch1_n1: 1864887 to 1748955, -6.22%
+      bank_long_10x1_ch2_n1: 2004935 to 1901018, -5.18%
+      bank_long_31x3_ch2_n1: 13272283 to 13613096, +2.57%
+      bank_rest_10x1_ch1_n1: 576376 to 598377, +3.82%
+   with nothing asked inline, the crossover's: 42 of 42 rows equal
+   with nothing asked inline, the bank's: 18 of 18 rows equal
+   with nothing asked inline, the meter's: 0 of 4 rows equal; the others -0.29% (meter_31x1_ch2) to +0.05% (meter_31x3_ch2)
+   at MinSizeRel, every checksum the same: 4 of 32 rows equal; the others -76.05% (xo_steps_b3_o4_n64) to -66.94% (xo_steps_b8_o4_n64_one)
+   with nothing asked inline, the crossover's: 7 of 7 rows equal
+   with nothing asked inline, the bank's: 1 of 1 rows equal
+   the library's own: 12 of 12 rows equal
+   the code images: 15 of 43 have the .text they had; bank_ramps_31x3_spec +192, bank_ramps_31x3_table +192, mb_gain_ramps_b4_table -1024, mb_gain_steps_b4_table -704, xo_ramps_b2_spec -384, xo_ramps_b2_spec_patched -384, xo_ramps_b2_table -320, xo_ramps_b2_table_inl -448, xo_ramps_b2_table_one -320, xo_ramps_b2_table_patched -320, xo_ramps_b4_spec -1024, xo_ramps_b4_spec_patched -1088, xo_ramps_b4_table -1024, xo_ramps_b4_table_inl -1088, xo_ramps_b4_table_one -1024, xo_ramps_b4_table_patched -1024, xo_steps_b2_spec -256, xo_steps_b2_spec_patched -320, xo_steps_b2_table -256, xo_steps_b2_table_inl -192, xo_steps_b2_table_one -256, xo_steps_b2_table_patched -256, xo_steps_b4_spec -704, xo_steps_b4_spec_patched -704, xo_steps_b4_table -640, xo_steps_b4_table_inl -704, xo_steps_b4_table_one -640, xo_steps_b4_table_patched -640
+   the bytes of a type: 88 of 88 as they were
 
-m33: 399 rows in both, 256 new, 0 gone; every checksum the same
-   nothing of the crossover's or the bank's: 19 of 19 rows equal
-   the crossover static or at rest, in a chain: 138 of 138 rows equal
-   the crossover static or at rest, bare: 60 of 124 rows equal; the others -31.52% (xo_steps_b2_o1_n1) to +6.04% (xo_const_b8_o4_n64)
-   the crossover, its resting loop inlined, as it was then: 14 of 14 rows equal
-   the crossover ramping, bare or in a chain, patched or not: 0 of 80 rows equal; the others -0.40% (mb_gain_ramp_b4) to +0.40% (xoc_ramp_b3_o8_n64)
-   the crossover ramping, over the patch of patches/channel: 0 of 12 rows equal; the others -0.93% (xo_ramp_b5_o4_n64_channel) to +0.43% (xo_ramp_b3_o8_n64_channel)
-   the bank and the meter: 4 of 12 rows equal; the others -10.37% (bank_10x1_ch2) to +0.25% (bank_31x1_ch1)
-      bank_10x1_ch2: 24639402 to 22084401, -10.37%
-      bank_31x1_ch2: 70024975 to 65935971, -5.84%
-      bank_31x3_ch2: 134257598 to 130204592, -3.02%
-      bank_24x1_ch2: 51410780 to 51318781, -0.18%
-      bank_31x3_ch1: 61131578 to 61172575, +0.07%
-      bank_24x1_ch1: 22506662 to 22538661, +0.14%
-      bank_10x1_ch1: 9737472 to 9755471, +0.18%
-      bank_31x1_ch1: 28859268 to 28930265, +0.25%
-   and of the crossover, against the same row here by one function of both forms: 41 of 41 rows equal
-   the library's own: 5 of 12 rows equal; the others +0.00% (multitap_retime_f32) to +0.13% (multitap_linear_f32)
-      multitap_retime_f32: 77900083 to 77900088, +0.00%
-      multitap_glide_hermite_f32: 73971014 to 73971019, +0.00%
-      multitap_glide_linear_f32: 63368870 to 63368875, +0.00%
-      multitap_glide_truncated_f32: 55319126 to 55319131, +0.00%
-      multitap_hermite_f32: 14000020 to 14000024, +0.00%
-      multitap_truncated_f32: 6399642 to 6399646, +0.00%
-      multitap_linear_f32: 12018851 to 12034855, +0.13%
-   the code images: 20 of 27 have the .text they had; bank_31x1_spec -24, bank_31x1_table +8, bank_31x3_spec -8, bank_31x3_table +40, meter_31x1_spec +4, xo_ramps_b4_spec -4, xo_ramps_b4_spec_patched -4
-   the bytes of a type: 82 of 82 as they were
+m33: 655 rows in both, 344 new, 0 gone; every checksum the same
+   nothing of the crossover's or the bank's: 22 of 22 rows equal
+   the crossover static or at rest, in a chain: 171 of 250 rows equal; the others -5.08% (xoc_rest_b2_o4_n8) to +2.75% (xoc_steps_b4_o4_n1)
+   the crossover static or at rest, bare: 156 of 195 rows equal; the others -5.42% (xo_rest_b2_o4_n8) to +2.65% (xo_rest_b4_o4_n1)
+   the crossover ramping, bare or in a chain, patched or not: 45 of 80 rows equal; the others -11.41% (xo_ramp_b2_o4_n64_novec) to +0.06% (xoc_ramp_b6_o4_n64)
+   the crossover ramping, over the patch of patches/channel: 6 of 12 rows equal; the others -0.04% (xo_ramp_b5_o4_n64_channel) to +0.22% (xo_ramp_b2_o4_n64_channel)
+   the bank and the meter: 50 of 96 rows equal; the others -5.72% (bank_long_10x1_ch1_n1) to +3.76% (bank_rest_10x1_ch1_n1)
+      bank_long_10x1_ch1_n1: 1834894 to 1729989, -5.72%
+      bank_long_10x1_ch2_n1: 2005974 to 1901063, -5.23%
+      bank_long_10x1_ch2_n64: 32891725 to 31582775, -3.98%
+      bank_ramp_10x1_ch2_n64: 32791099 to 31548102, -3.79%
+      bank_bare_ramp_31x1_ch1_n64: 76472471 to 74550471, -2.51%
+      bank_ramp_31x1_ch1_n64: 76417482 to 74526482, -2.47%
+      bank_long_31x1_ch1_n64: 77482580 to 75591549, -2.44%
+      bank_bare_ramp_10x1_ch1_n64: 25551169 to 24968169, -2.28%
+      bank_ramp_31x1_ch2_n64: 94106189 to 95997189, +2.01%
+      bank_bare_ramp_31x3_ch1_n64: 197779181 to 201779181, +2.02%
+      bank_long_31x1_ch2_n1: 4496279 to 4588248, +2.05%
+      bank_long_31x1_ch2_n64: 94148287 to 96101256, +2.07%
+      bank_rest_10x1_ch1_n1: 585412 to 607414, +3.76%
+   with nothing asked inline, the crossover's: 42 of 42 rows equal
+   with nothing asked inline, the bank's: 18 of 18 rows equal
+   with nothing asked inline, the meter's: 0 of 4 rows equal; the others -0.21% (meter_31x1_ch1) to +0.05% (meter_31x3_ch2)
+   at MinSizeRel, every checksum the same: 4 of 32 rows equal; the others -76.05% (xo_const_b3_o4_n64) to -66.94% (xo_steps_b8_o4_n64_one)
+   with nothing asked inline, the crossover's: 7 of 7 rows equal
+   with nothing asked inline, the bank's: 1 of 1 rows equal
+   the library's own: 12 of 12 rows equal
+   the code images: 9 of 43 have the .text they had; bank_ramps_10x1_spec +36, bank_ramps_10x1_table +36, bank_ramps_31x1_spec +36, bank_ramps_31x1_table +36, bank_ramps_31x3_spec +188, bank_ramps_31x3_table +188, mb_gain_ramps_b4_table -1020, mb_gain_steps_b4_table -656, meter_31x1_spec +28, meter_31x1_table +20, xo_ramps_b2_spec -364, xo_ramps_b2_spec_patched -364, xo_ramps_b2_table -300, xo_ramps_b2_table_inl -424, xo_ramps_b2_table_one -300, xo_ramps_b2_table_patched -296, xo_ramps_b4_spec -1052, xo_ramps_b4_spec_patched -1052, xo_ramps_b4_table -976, xo_ramps_b4_table_inl -1092, xo_ramps_b4_table_one -976, xo_ramps_b4_table_patched -980, xo_steps_b2_spec -280, xo_steps_b2_spec_patched -280, xo_steps_b2_table -216, xo_steps_b2_table_inl -204, xo_steps_b2_table_one -216, xo_steps_b2_table_patched -216, xo_steps_b4_spec -724, xo_steps_b4_spec_patched -724, xo_steps_b4_table -656, xo_steps_b4_table_inl -720, xo_steps_b4_table_one -656, xo_steps_b4_table_patched -656
+   the bytes of a type: 88 of 88 as they were
 
-m55: 399 rows in both, 256 new, 0 gone; every checksum the same
-   nothing of the crossover's or the bank's: 19 of 19 rows equal
-   the crossover static or at rest, in a chain: 138 of 138 rows equal
-   the crossover static or at rest, bare: 60 of 124 rows equal; the others -24.89% (xo_steps_b2_o2_n1) to +20.42% (xo_steps_b2_o4_n512)
-   the crossover, its resting loop inlined, as it was then: 14 of 14 rows equal
-   the crossover ramping, bare or in a chain, patched or not: 0 of 80 rows equal; the others -1.87% (xo_long_b5_o4_n64) to +0.51% (xo_ramp_b5_o4_n64_patched)
-   the crossover ramping, over the patch of patches/channel: 0 of 12 rows equal; the others -24.42% (xo_ramp_b6_o4_n64_channel) to +31.18% (xo_ramp_b3_o8_n64_channel)
-   the bank and the meter: 4 of 12 rows equal; the others -5.50% (bank_10x1_ch2) to +0.61% (bank_31x1_ch1)
-      bank_10x1_ch2: 21988403 to 20779404, -5.50%
-      bank_24x1_ch2: 48301783 to 48361784, +0.12%
-      bank_31x3_ch2: 126130597 to 126418595, +0.23%
-      bank_31x3_ch1: 59147580 to 59310578, +0.28%
-      bank_31x1_ch2: 61899974 to 62152974, +0.41%
-      bank_24x1_ch1: 20955664 to 21057664, +0.49%
-      bank_10x1_ch1: 9054474 to 9100474, +0.51%
-      bank_31x1_ch1: 26873268 to 27037268, +0.61%
-   and of the crossover, against the same row here by one function of both forms: 41 of 41 rows equal
-   the library's own: 5 of 12 rows equal; the others +0.00% (multitap_retime_f32) to +0.14% (multitap_linear_f32)
-      multitap_retime_f32: 77832122 to 77832127, +0.00%
-      multitap_glide_hermite_f32: 73889067 to 73889072, +0.00%
-      multitap_glide_linear_f32: 63229903 to 63229908, +0.00%
-      multitap_glide_truncated_f32: 55572145 to 55572150, +0.00%
-      multitap_hermite_f32: 14430058 to 14430062, +0.00%
-      multitap_truncated_f32: 6780663 to 6780667, +0.00%
-      multitap_linear_f32: 11814885 to 11831889, +0.14%
-   the code images: 20 of 27 have the .text they had; bank_31x1_spec -16, bank_31x1_table +12, bank_31x3_spec -8, bank_31x3_table +44, meter_31x1_spec +4, xo_ramps_b4_spec -8, xo_ramps_b4_spec_patched -8
-   the bytes of a type: 82 of 82 as they were
+m55: 655 rows in both, 344 new, 0 gone; every checksum the same
+   nothing of the crossover's or the bank's: 22 of 22 rows equal
+   the crossover static or at rest, in a chain: 143 of 250 rows equal; the others -13.47% (mb_gain_steps_b2_inl) to +19.95% (xoc_steps_b2_o4_n64_inl)
+   the crossover static or at rest, bare: 134 of 195 rows equal; the others -16.98% (xo_steps_b2_o4_n512) to +19.95% (xo_steps_b2_o4_n64_inl)
+   the crossover ramping, bare or in a chain, patched or not: 32 of 80 rows equal; the others -9.82% (xo_ramp_b2_o4_n64_novec) to +32.21% (xoc_ramp_b2_o4_n64)
+   the crossover ramping, over the patch of patches/channel: 4 of 12 rows equal; the others -10.56% (xo_ramp_b2_o4_n64_channel) to +0.05% (xo_ramp_b6_o4_n64_channel)
+   the bank and the meter: 47 of 96 rows equal; the others -3.34% (bank_long_10x1_ch2_n64) to +21.66% (bank_31x3_ch2_n512)
+      bank_long_10x1_ch2_n64: 37766887 to 36505880, -3.34%
+      bank_ramp_10x1_ch2_n64: 37803127 to 36554128, -3.30%
+      bank_bare_ramp_31x1_ch1_n64: 76565478 to 74643478, -2.51%
+      bank_ramp_31x1_ch1_n64: 80446480 to 78555480, -2.35%
+      bank_bare_ramp_10x1_ch1_n64: 25590188 to 24995187, -2.33%
+      bank_long_31x1_ch1_n64: 81448579 to 79557548, -2.32%
+      bank_long_10x1_ch2_n1: 1893139 to 1853162, -2.11%
+      bank_rest_10x1_ch1_n1: 627440 to 641441, +2.23%
+      bank_long_31x3_ch2_n1: 13189386 to 13624106, +3.30%
+      bank_rest_31x3_ch2_n8: 19288736 to 22358736, +15.92%
+      bank_31x3_ch2_n8: 17859115 to 20929115, +17.19%
+      bank_rest_31x3_ch2_n64: 127848216 to 155222216, +21.41%
+      bank_bare_rest_31x3_ch2_n64: 127845204 to 155219204, +21.41%
+      bank_rest_31x3_ch2_n512: 1022546054 to 1241538054, +21.42%
+      bank_31x3_ch2: 126418595 to 153792595, +21.65%
+      bank_const_31x3_ch2: 126418594 to 153792594, +21.65%
+      bank_31x3_ch2_n512: 1011147437 to 1230139437, +21.66%
+   with nothing asked inline, the crossover's: 42 of 42 rows equal
+   with nothing asked inline, the bank's: 18 of 18 rows equal
+   with nothing asked inline, the meter's: 0 of 4 rows equal; the others -0.18% (meter_31x1_ch2) to +22.96% (meter_31x3_ch1)
+   at MinSizeRel, every checksum the same: 4 of 32 rows equal; the others -77.74% (xo_const_b3_o4_n64) to -67.48% (xo_steps_b8_o4_n64_one)
+   with nothing asked inline, the crossover's: 7 of 7 rows equal
+   with nothing asked inline, the bank's: 1 of 1 rows equal
+   the library's own: 12 of 12 rows equal
+   the code images: 9 of 43 have the .text they had; bank_ramps_10x1_spec +32, bank_ramps_10x1_table +32, bank_ramps_31x1_spec +32, bank_ramps_31x1_table +32, bank_ramps_31x3_spec +184, bank_ramps_31x3_table +184, mb_gain_ramps_b4_table -1172, mb_gain_steps_b4_table -788, meter_31x1_spec +36, meter_31x1_table +28, xo_ramps_b2_spec -440, xo_ramps_b2_spec_patched -440, xo_ramps_b2_table -376, xo_ramps_b2_table_inl -516, xo_ramps_b2_table_one -376, xo_ramps_b2_table_patched -376, xo_ramps_b4_spec -1196, xo_ramps_b4_spec_patched -1196, xo_ramps_b4_table -1140, xo_ramps_b4_table_inl -1248, xo_ramps_b4_table_one -1140, xo_ramps_b4_table_patched -1144, xo_steps_b2_spec -340, xo_steps_b2_spec_patched -340, xo_steps_b2_table -292, xo_steps_b2_table_inl -280, xo_steps_b2_table_one -292, xo_steps_b2_table_patched -292, xo_steps_b4_spec -844, xo_steps_b4_spec_patched -844, xo_steps_b4_table -792, xo_steps_b4_table_inl -876, xo_steps_b4_table_one -792, xo_steps_b4_table_patched -792
+   the bytes of a type: 88 of 88 as they were

@@ -1,0 +1,36 @@
+[==========] Running 198 tests from 25 test suites.
+[ crossover ] sections a channel, 2 bands: order 1 1, LR2 1, order 3 3, LR4 3, LR8 7
+[ crossover ] sections a channel, 3 bands: order 1 2, LR2 3, order 3 7, LR4 7, LR8 16
+[ crossover ] sections a channel, 4 bands: order 1 3, LR2 5, order 3 11, LR4 11, LR8 25
+[ crossover ] sections a channel, 5 bands: order 1 4, LR2 8, order 3 16, LR4 16, LR8 36
+[ crossover ] sections a channel, 6 bands: order 1 5, LR2 11, order 3 21, LR4 21, LR8 47
+[ crossover ] sections a channel, 7 bands: order 1 6, LR2 14, order 3 26, LR4 26, LR8 58
+[ crossover ] sections a channel, 8 bands: order 1 7, LR2 17, order 3 31, LR4 31, LR8 69
+[ crossover ] sections a channel, 9 bands: order 1 8, LR2 21, order 3 37, LR4 37, LR8 82
+[ crossover ] sections a channel, 10 bands: order 1 9, LR2 25, order 3 43, LR4 43, LR8 95
+[ crossover ] flush, float, 4 bands, LR4, practical tail: 7832 frames in either form
+[ crossover ] flush, float, 4 bands, LR4, exact tail: 51639 frames in either form
+[ crossover ] default specs, float: made at 53 shapes of 2 to 16 bands and orders 1 to 16, the longest exact tail 142331 frames, the largest residue 1.3e-28
+[ crossover ] corners, float, 2 bands, orders 1 to 16: 272 tried from the format's lowest to 0.49, 0 refused; the largest residue 7.7e-29
+[ crossover ] the highest corner, float: 0.49000000953674316 cycles per sample is taken, g 31.820547103881836 by the tangent and 31.820547103881836 by the fit; the next above it, 0.49000003933906555, is refused, g 31.820640563964844 and 31.820644378662109; the bound between them is 31.820592880249023
+[ crossover ] too close, float: 0.0099999997764825821 and the next value above it are one g, 0.031426265835762024: refused
+[ crossover ] flush, double, 4 bands, LR4, practical tail: 7832 frames in either form
+[ crossover ] default specs, double: made at 0 shapes of 2 to 16 bands and orders 1 to 16, the longest exact tail 0 frames, the largest residue 0
+[ crossover ] corners, double, 2 bands, orders 1 to 16: 272 tried from the format's lowest to 0.49, 0 refused; the largest residue 1.4e-45
+[ crossover ] the highest corner, double: 0.48999999999999999 cycles per sample is taken, g 31.820515953773928 by the tangent and 31.820515953773931 by the fit; the next above it, 0.49000000000000005, is refused, g 31.820515953774109 and 31.820515953774109; the bound between them is 31.820515953774017
+[ crossover ] too close, double: 0.01 and the next value above it are one g, 0.03142626604335115: refused
+[ crossover ] oracle, float, 1 ch, 2 bands, order 4: 540 ramp frames, each the static crossover of its words
+[ crossover ] oracle, double, 1 ch, 2 bands, order 4: 540 ramp frames, each the static crossover of its words
+[ crossover ] oracle, float, 2 ch, 3 bands, order 4: 540 ramp frames, each the static crossover of its words
+[ crossover ] oracle, double, 2 ch, 3 bands, order 4: 540 ramp frames, each the static crossover of its words
+[ crossover ] oracle, float, 2 ch, 4 bands, order 8: 540 ramp frames, each the static crossover of its words
+[ crossover ] oracle, double, 2 ch, 4 bands, order 8: 540 ramp frames, each the static crossover of its words
+[ crossover ] oracle, float, 1 ch, 5 bands, order 3: 540 ramp frames, each the static crossover of its words
+[ crossover ] oracle, double, 1 ch, 5 bands, order 3: 540 ramp frames, each the static crossover of its words
+[ crossover ] oracle, float, 2 ch, 3 bands, order 2: 540 ramp frames, each the static crossover of its words
+[ crossover ] oracle, double, 2 ch, 3 bands, order 2: 540 ramp frames, each the static crossover of its words
+[ crossover ] oracle, float, 1 ch, 4 bands, order 1: 540 ramp frames, each the static crossover of its words
+[ crossover ] oracle, double, 1 ch, 4 bands, order 1: 540 ramp frames, each the static crossover of its words
+[ crossover ] oracle, float, 1 ch, 3 bands, order 6: 540 ramp frames, each the static crossover of its words
+[ crossover ] oracle, double, 2 ch, 8 bands, order 4: 540 ramp frames, each the static crossover of its words
+[ crossover ] floor: a ramp of 16251675 frames from

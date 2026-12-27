@@ -13,8 +13,9 @@
 /// A chunk at a time and a band at a time: the band's channels are gathered into one buffer of the
 /// workspace, the band runs (over that buffer, where it runs in place), and what it wrote is put in
 /// its channels of the output. The buffers are the widest band's and shared by the bands in turn,
-/// so the workspace does not grow with the count of bands beyond what the stages' own ask, where
-/// nested `parallel`s hold a chunk of both arms' ports at every level. A planar side is not copied:
+/// so they do not grow with the count of bands, where nested `parallel`s hold a chunk of both arms'
+/// ports at every level. A band's own workspace, which a chain or a `steady` has, is held beside
+/// every other band's. A planar side is not copied:
 /// a band is given its own spans of it.
 ///
 /// Alignment is `parallel`'s. `each_band<Stages...>` aligns by type: every band has an exact
@@ -26,9 +27,10 @@
 /// place for `parallel`'s third argument.
 ///
 /// A band is reached as a chain's stage is: `stage<I>()`, `stage<T>()` by the type or the name of
-/// one band, `stage_state<...>(state)`, and so the free `catenae::stage` and
-/// `catenae::apply_design` over the holder. A chain's own lookup ends at the holder, as it ends at
-/// a `parallel`: `catenae::apply_design<low>(catenae::stage<1>(chain), design)`.
+/// one band, or by what a band without a name holds (a `steady`'s segmented stage), with
+/// `stage_state<...>(state)`, and so the free `catenae::stage` and `catenae::apply_design` over the
+/// holder. A name given to the holder is its own, and binds the one backing inside it at a reset. A chain's own lookup
+/// ends at the holder, as it ends at a `parallel`: `catenae::apply_design<low>(catenae::stage<1>(chain), design)`.
 ///
 /// | Contract   |                                                                                           |
 /// |------------|-------------------------------------------------------------------------------------------|
@@ -110,18 +112,31 @@ namespace sketch {
         };
 
         /// The one band that answers to `T`, by the rule a chain finds its stages by: its type, its
-        /// name, or, where it has no name, what it holds. In a band holder's own words.
+        /// name, or, where it has no name, what it holds. A band found by what it holds is not found
+        /// where a backing named `T` is another band's, so `T` is one band to a lookup and to a reset.
+        /// In a band holder's own words, each refusal alone.
         template <typename T, typename... Stages>
         struct band_answering {
             static constexpr std::size_t count = catenae::detail::count_among<T, Stages...>();
             static_assert(!catenae::detail::k_found_two_ways<T, Stages...>,
                           "sketch: stage<T>(): T is the type or the name of one band of this each_band<>, and an emit, "
-                          "overlay or tap without a name holds a T: give the holder a name (catenae/named.h)");
-            static_assert(count != 0, "sketch: stage<T>(): this each_band<> has no band of type T and none named T");
-            static_assert(count <= 1, "sketch: stage<T>(): this each_band<> has more than one band of type T or named "
-                                      "T: reach it by position, or give each a name (catenae/named.h)");
+                          "overlay, steady or tap without a name holds a T, or a stage named T: give the holder a "
+                          "name (catenae/named.h)");
+            static_assert(count != 0,
+                          "sketch: stage<T>(): this each_band<> has no band of type T, none named T, and no emit, "
+                          "overlay, steady or tap without a name that holds a T, or a stage named T");
+            static_assert(count <= 1, "sketch: stage<T>(): this each_band<> has more than one band of type T, named T, "
+                                      "or holding a T or a stage named T: reach it by position, or give each a name "
+                                      "(catenae/named.h)");
             static constexpr std::size_t index = count == 1 ? catenae::detail::first_among<T, Stages...>() : 0;
             using type                         = std::tuple_element_t<index, std::tuple<Stages...>>;
+
+            static constexpr std::size_t backed = catenae::detail::member_backed<T, Stages...>();
+            static_assert(count != 1 || catenae::detail::count_by_name<T, Stages...>() != 0
+                              || backed == sizeof...(Stages) || backed == index,
+                          "sketch: stage<T>(): an emit, overlay, steady or tap without a name holds a T, or a stage "
+                          "named T, and a backing named T is another band's of this each_band<>: give the holder a "
+                          "name (catenae/named.h)");
         };
 
     } // namespace detail

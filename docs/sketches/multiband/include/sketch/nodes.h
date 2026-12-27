@@ -56,6 +56,7 @@
 #include <cstdint>
 #include <type_traits>
 
+#include "catenae/compiler.h"
 #include "catenae/detail/svf_kernel.h"
 #include "catenae/svf_controlled_design.h"
 #include "catenae/svf_design.h"
@@ -110,9 +111,12 @@ namespace sketch {
 
     /// One frame of one second-order section: its three nodes for the input `x`, the states `ic` moved
     /// on. The kernel's frame (`catenae::detail::svf_frame`) less its mix: the same five statements, so
-    /// the same states, bit for bit.
+    /// the same states, bit for bit. Always inlined, with the function after it: at `-Os` a compiler
+    /// leaves a frame of this size out of line, which cost a crossover three to five times its
+    /// instructions on a core with an FPU (crossover/README.md).
     template <typename T>
-    constexpr two_pole_nodes<T> two_pole_tick(T g, T k, const pair<T>& derived, pair<T>& ic, T x) noexcept {
+    constexpr CATENAE_ALWAYS_INLINE two_pole_nodes<T> two_pole_tick(T g, T k, const pair<T>& derived, pair<T>& ic,
+                                                                    T x) noexcept {
         const T v3 = x - ic[1];
         const T v1 = derived[0] * ic[0] + derived[1] * v3;
         const T v2 = ic[1] + g * v1;
@@ -125,7 +129,7 @@ namespace sketch {
     /// The section's all-pass from a frame's input and nodes, in the kernel's own form, `x - (2 k)
     /// band`: what `svf` forms for its all-pass mix.
     template <typename T>
-    constexpr T two_pole_allpass(T k, T x, const two_pole_nodes<T>& nodes) noexcept {
+    constexpr CATENAE_ALWAYS_INLINE T two_pole_allpass(T k, T x, const two_pole_nodes<T>& nodes) noexcept {
         return x - (T{2} * k) * nodes.band;
     }
 

@@ -9,9 +9,9 @@
 # COPY, a directory outside this repository, is made from this checkout's HEAD if it is not there. The
 # sketch's headers, its compiled designers and the files of this directory go in COPY/bench/sketch, and
 # one line, add_subdirectory(sketch), at the end of COPY/bench/CMakeLists.txt. Nothing else of the copy
-# is changed. The sketch's headers go there three times: as they stand, and with patches/patched/*.patch and
-# patches/channel/*.patch applied, in include_patched and include_channel, which the rows and images of those
-# names are built over. Run again it brings the copy's sketch up to date. catedyn's compressor comes from
+# is changed. The sketch's headers go there four times: as they stand, and with the patches of patches/patched,
+# patches/channel and patches/left applied, in include_patched, include_channel and include_left, which the rows
+# and images of those names are built over. Run again it brings the copy's sketch up to date. catedyn's compressor comes from
 # CATEDYN_ROOT (../catedyn beside this repository by default); without it the rows that hold a
 # compressor are left out, and it says so.
 set -eu
@@ -33,7 +33,7 @@ copy=$(cd "$1" && pwd)
 to=$copy/bench/sketch
 mkdir -p "$to/include" "$to/src" "$to/catedyn"
 cp -r -p "$part/include/sketch" "$to/include/"
-for of in patched channel; do
+for of in patched channel left; do
     rm -rf "$to/new"
     mkdir -p "$to/new/include" "$to/include_$of/sketch"
     cp -r "$part/include/sketch" "$to/new/include/"
@@ -48,6 +48,7 @@ for of in patched channel; do
 done
 cp -p "$part/src/nodes.cpp" "$part/crossover/crossover_design.cpp" "$part/bank/filter_bank_design.cpp" "$to/src/"
 cp -p "$here"/*.cpp "$here"/*.h "$here/CMakeLists.txt" "$to/"
+cp -p "$here/probes.toml" "$to/workshop.toml" # what scripts/ceilings.py reads of a tree
 if [ -e "$catedyn/include/catedyn/compressor.h" ]; then
     cp -r -p "$catedyn/include" "$catedyn/src" "$to/catedyn/"
     mkdir -p "$to/catedyn/examples"

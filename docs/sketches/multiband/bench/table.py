@@ -57,6 +57,7 @@ class Key:
         self.library = load(f"baseline-{key}.json").get(key, {})
         self.code = load(f"code-{key}.json")
         self.small = load(f"small-{key}.json").get(key, {})
+        self.probes = load(f"probes-{key}.json").get(key, {})
 
     def has(self, row):
         return row in self.rows
@@ -72,6 +73,18 @@ class Key:
 
     def net(self, row, harness="harness_n64", frames=FRAMES):
         return (self.n(row) - self.n(harness)) / CALLS / frames
+
+
+    def over(self, x, y, harness=None):
+        """x's count over y's, or with `harness` each less that row's."""
+        less = self.n(harness) if harness else 0
+        return (self.n(x) - less) / (self.n(y) - less)
+
+
+def spread(values):
+    """The least and the most of some ratios, as percent apart from 1."""
+    values = list(values)
+    return f"{min(values) - 1:+.1%}/{max(values) - 1:+.1%}"
 
 
 def table(title, keys, head, rows, cell):
@@ -109,14 +122,25 @@ def must_agree(keys):
                   (f"xo_ramp_{at}", f"xo_ramp_{at}_channel")]
         pairs += [(f"xo_{form}_{at}", f"xo_{form}_{at}_novec") for form in ("steps", "rest", "ramp")]
         pairs += [(f"xo_steps_{at}", f"xo_const_{at}"), (f"xo_steps_{at}", f"xoc_const_{at}")]
+        pairs += [(f"xoc_{form}_{at}", f"xoc_{form}_{at}_novec") for form in ("steps", "rest", "ramp")]
+        pairs += [(f"xoc_ramp_{at}", f"xoc_ramp_{at}_{of}") for of in ("patched", "channel")]
+        mono = f"b{b}_o{o}_ch1"
+        pairs += [(f"xoc_steps_{mono}_n{n}", f"xoc_rest_{mono}_n{n}") for n in (1, 64)]
+        pairs += [(f"xoc_steps_{mono}_n64", f"xoc_{form}_{mono}_n64{end}") for form, end in (("const", ""), ("rest", "_novec"))]
+        pairs.append((f"xoc_ramp_{mono}_n64", f"xoc_ramp_{mono}_n64_novec"))
     for b, o in PROBED:
+        pairs += [(f"xoc_{form}_b{b}_o{o}_{at}", f"xoc_{form}_b{b}_o{o}_{at}_left") for form in ("steps", "rest", "ramp")
+                  for at in ("n64", "ch1_n64")]
+        pairs.append((f"xo_long_b{b}_o{o}_n64", f"xoc_long_b{b}_o{o}_n64"))
         pairs += [(f"xo_steps_b{b}_o{o}_n64", f"xo_{form}_b{b}_o{o}_n64{way}")
                   for form in ("steps", "const", "rest") for way, _ in WAYS[1:]]
         pairs += [(f"xo_steps_b{b}_o{o}_n64", f"xoc_{form}_b{b}_o{o}_n64{way}") for form in ("steps", "const") for way, _ in WAYS[1:]]
     for b in SUMS:
         pairs += [(f"split_sum_steps_b{b}", f"split_sum_rest_b{b}"), (f"mb_gain_steps_b{b}", f"mb_gain_rest_b{b}")]
+        pairs += [(f"{what}_steps_b{b}_{at}", f"{what}_rest_b{b}_{at}") for what in ("split_sum", "mb_gain") for at in ("n1", "ch1")]
     pairs.append(("split_sum_steps_b3_o8", "split_sum_rest_b3_o8"))
     for at, _, _ in ASKED:
+        pairs += [(f"mb_comp40_steps_{at}", f"mb_comp40_rest_{at}")]
         pairs += [(f"mb_comp_steps_{at}", f"mb_comp_rest_{at}"), (f"mb_comp_ramp_{at}", f"mb_comp_ramp_{at}_patched")]
     for b in (2, 3, 4, 8):
         pairs += [(f"mb_gain_steps_b{b}", f"mb_gain_{form}_b{b}{way}") for form in ("steps", "const")
@@ -126,7 +150,8 @@ def must_agree(keys):
     for at, _, _ in COMPOSED:
         pairs += [(f"mb_comp_{form}_{at}", f"mb_comp_{form}_{at}{way}") for form in ("steps", "const") for way in ("_one", "_inl")]
     # Where the compiler may fuse, a constant compressor's bits are its own (below): asked of the rows that fuse nothing.
-    pairs += [("compressor_off", "compressor_const_off"), ("mb_comp_steps_b3_off", "mb_comp_const_b3_off")]
+    pairs += [("compressor_off", "compressor_const_off"), ("mb_comp_steps_b3_off", "mb_comp_const_b3_off"),
+              ("mb_comp40_steps_b3_off", "mb_comp40_const_b3_off")]
     for b, s in BANKS:
         for c in (1, 2):
             for n in LENGTHS:
@@ -134,6 +159,8 @@ def must_agree(keys):
             pairs += [(bank_row("steps", b, s, c, 64), bank_row(form, b, s, c, 64, True)) for form in ("steps", "rest")]
             pairs += [(bank_row("steps", b, s, c, 64), f"bank_const_{b}x{s}_ch{c}"),
                       (bank_row("ramp", b, s, c, 64), bank_row("ramp", b, s, c, 64, True))]
+            pairs += [(bank_row(form, b, s, c, 64), bank_row(form, b, s, c, 64) + "_left") for form in ("steps", "rest", "ramp")]
+    pairs += [(f"meter_31x{s}_ch{c}", f"meter_31x{s}_ch{c}_left") for s in (1, 3) for c in (1, 2)]
     pairs += [(f"each_band_b{b}", f"{how}_b{b}") for b in (4, 8) for how in ("nested", "balanced")]
     pairs += [("today_gain_b2", "today_two_gain_b2"), ("svf4", "svf4_const"), ("harness_n64", "harness_n64_novec")]
     for k in keys:
@@ -155,6 +182,10 @@ def must_agree(keys):
                      if k.rows[x]["checksum"] == k.rows[y]["checksum"]]
             say(f"{k.key}: at the compiler's own contraction, a constant compressor's bits are a hidden one's in "
                 + (" and ".join(alike) if alike else "neither the compressor alone nor the multiband of three"))
+        if k.small:
+            apart = sorted(r for r in k.small if k.has(r) and k.small[r]["checksum"] != k.rows[r]["checksum"])
+            say(f"{k.key}: of {len(k.small)} rows counted at MinSizeRel too, {len(k.small) - len(apart)} print the checksum they "
+                "print at Release" + (f"; not {', '.join(apart)}" if apart else ""))
     # The other parts' own rows of the same shapes and input, counted in their own build.
     for k in keys:
         path = HERE.parent / "crossover" / "out" / f"icount-{k.key}.json"
@@ -233,9 +264,64 @@ def scale(keys):
     table("The harness, instructions a call.", keys, ["a call"], rows, lambda k, r: [f"{k.call(r[1]):.0f}"])
 
 
+def one_channel(b, o, n=64):
+    return f"b{b}_o{o}_ch1_n{n}"
+
+
+HARNESS = {(2, 1): "harness_n1", (2, 8): "harness_n8", (2, 64): "harness_n64", (2, 512): "harness_n512",
+           (1, 1): "harness_mono_n1", (1, 64): "harness_mono_n64"}
+
+
+def in_a_chain(keys, rows):
+    """The crossover as it is called, a stage of a chain: the figures a design states."""
+    mono = [(shape_name(b, o), one_channel(b, o)) for b, o in SHAPES]
+    for words, at, harness in (("Stereo", rows, "harness_n64"), ("Mono", mono, "harness_mono_n64")):
+        table(f"{words}, in a chain of one, instructions a frame{' of both channels' if words == 'Stereo' else ''}: static, "
+              "moving at rest, ramping (63 of the 64 frames).", keys, ["steps", "rest", "ramp"], at,
+              lambda k, r: [f"{k.frame(f'xoc_{f}_{r[1]}'):.1f}" for f in ("steps", "rest", "ramp")])
+        table("The same less the harness.", keys, ["steps", "rest", "ramp"], at,
+              lambda k, r: [f"{k.net(f'xoc_{f}_{r[1]}', harness):.1f}" for f in ("steps", "rest", "ramp")])
+    table("A mono frame over a stereo frame, static and in a chain, each less its harness.", keys, ["mono", "stereo", "over"],
+          [(shape_name(b, o), one_channel(b, o), f"b{b}_o{o}_n64") for b, o in SHAPES],
+          lambda k, r: (lambda x, y: [f"{x:.1f}", f"{y:.1f}", f"{x / y:.2f}"])(
+              k.net(f"xoc_steps_{r[1]}", "harness_mono_n64"), k.net(f"xoc_steps_{r[2]}")))
+    for words, at, c in (("Stereo", rows, 2), ("Mono", mono, 1)):
+        table(f"{words}, a call that ramps over one at rest, in a chain: as counted and less the harness; and with the "
+              "compiler's vectorisers off in both, as counted.", keys, ["counted", "less", "none"], at,
+              lambda k, r: [f"{k.over(f'xoc_ramp_{r[1]}', f'xoc_rest_{r[1]}'):.3f}",
+                            f"{k.over(f'xoc_ramp_{r[1]}', f'xoc_rest_{r[1]}', HARNESS[c, 64]):.3f}",
+                            f"{k.over(f'xoc_ramp_{r[1]}_novec', f'xoc_rest_{r[1]}_novec'):.3f}"])
+    table("Stereo, in a chain, a call that ramps over one at rest, as counted: with a barrier between the channels "
+          "(patches/patched/ramp_barrier.patch) and a channel at a time (patches/channel/ramp_by_channel.patch), each over "
+          "the sketch's own at rest.", keys, ["barrier", "channel"], rows,
+          lambda k, r: [f"{k.over(f'xoc_ramp_{r[1]}_{of}', f'xoc_rest_{r[1]}'):.3f}" for of in ("patched", "channel")])
+    taken = [(f"{shape_name(b, o)}, {'stereo' if c == 2 else 'mono'}", b, o, c) for c in (2, 1) for b, o in PROBED]
+    table("In a chain, a new design with a ramp of 4,096 frames set before every call: a call of 1 frame at rest and one that "
+          "takes the design up and ramps, instructions; and a frame inside a ramp, (a call of 64 less a call of 1) / 63, and "
+          "over the same at rest.", keys, ["1, rest", "1, ramp", "a frame", "over"], taken, long_ramp)
+    for c, words, lengths in ((2, "Stereo", LENGTHS), (1, "Mono", (1, 64))):
+        table(f"{words}, in a chain, the moving form at rest over the static form, by the length of a call: as counted, and "
+              "less the harness.", keys, ["counted", "less"],
+              [(f"{shape_name(b, o)}, calls of {n}", f"b{b}_o{o}_n{n}" if c == 2 else one_channel(b, o, n), HARNESS[c, n])
+               for b, o in SHAPES for n in lengths],
+              lambda k, r: [f"{k.over(f'xoc_rest_{r[1]}', f'xoc_steps_{r[1]}') - 1:+.2%}",
+                            f"{k.over(f'xoc_rest_{r[1]}', f'xoc_steps_{r[1]}', r[2]) - 1:+.2%}"])
+
+
+def long_ramp(k, r):
+    """A crossover's call that takes a design up, and a frame inside a ramp, in a chain."""
+    b, o, c = r[1:]
+    call = lambda form, n: k.call(f"xoc_{form}_" + (f"b{b}_o{o}_n{n}" if c == 2 else one_channel(b, o, n)))
+    ramping, resting = ((call(form, 64) - call(form, 1)) / 63 for form in ("long", "rest"))
+    return [f"{call('rest', 1):.0f}", f"{call('long', 1):.0f}", f"{ramping:.1f}", f"{ramping / resting:.2f}"]
+
+
 def crossovers(keys):
     rows = [(shape_name(b, o), f"b{b}_o{o}_n64") for b, o in SHAPES]
-    say("3. The crossover, stereo, float, calls of 64 frames")
+    say("3. The crossover, float, calls of 64 frames")
+    say()
+    in_a_chain(keys, rows)
+    say("The rest of this section is the crossover stereo, and bare where it does not say a chain.")
     say()
     table("Bare (its run alone), instructions a stereo frame: static, moving at rest, ramping (63 of the 64 frames, the "
           "last a frame at rest).", keys,
@@ -297,12 +383,10 @@ def crossovers(keys):
               + [f"{k.small[f'xo_{f}_{r[1]}']['insns'] / k.small[f'xo_{f}_{r[1]}_one']['insns'] - 1:+.1%}"
                  for f in ("steps", "const")])
         small = [(shape_name(b, o), f"xo_steps_b{b}_o{o}_n64", "harness_n64") for b, o in PROBED]
-        small += [("svf of four sections", "svf4", "harness_n64"),
-                 ("31 bands of 1 section, mono", "bank_31x1_ch1", "harness_mono_n64")]
-        table("Instructions a frame less the harness at MinSizeRel and at Release, and the first over the second.", keys,
+        table("Instructions a frame less the harness at MinSizeRel and at Release, and the first over the second; in a chain "
+              "in section 9.", keys,
               ["small", "Release", "over"], small,
-              lambda k, r: (lambda x, y: [f"{x:.1f}", f"{y:.1f}", f"{x / y:.2f}"])(
-                  (k.small[r[1]]["insns"] - k.small[r[2]]["insns"]) / 64000, k.net(r[1], r[2])))
+              lambda k, r: (lambda x, y: [f"{x:.1f}", f"{y:.1f}", f"{x / y:.2f}"])(small_net(k, r[1], r[2]), k.net(r[1], r[2])))
     table("As a chain of one, instructions a call over the bare stage's.", keys, ["steps", "rest", "ramp"], rows,
           lambda k, r: [f"{k.call(f'xoc_{f}_{r[1]}') - k.call(f'xo_{f}_{r[1]}'):+.0f}" for f in ("steps", "rest", "ramp")])
     rows = [(shape_name(b, o), f"b{b}_o{o}_n64") for b, o in SHAPES]
@@ -323,6 +407,11 @@ def crossovers(keys):
                         f"{k.n(f'xoc_rest_{r[1]}') / k.n(f'xoc_steps_{r[1]}') - 1:+.2%}"])
 
 
+def small_net(k, row, harness):
+    """A row's instructions a frame of 64 at MinSizeRel, less the harness there."""
+    return (k.small[row]["insns"] - k.small[harness]["insns"]) / 64000
+
+
 def composed(keys):
     """The rows of a multiband held as a constant, (name, row with a form in it)."""
     rows = [(f"{words}, {b} bands LR4", f"{row}_{{}}_b{b}") for words, row in
@@ -330,6 +419,32 @@ def composed(keys):
     if keys[0].has("mb_comp_const_b3"):
         rows += [(f"multiband of compressors, {shape_name(b, o)}", f"mb_comp_{{}}_{at}") for at, b, o in COMPOSED]
     return rows
+
+
+def compressing(k, at, bus, form="steps"):
+    return f"mb_comp{bus}_{form}_{at}"
+
+
+def at_two_thresholds(keys):
+    """A multiband of compressors at the example's threshold and at one under which every band is at work."""
+    say("The compressor's threshold is the example's, -18 dB, in the rows above. The noise of the rows leaves the lowest band "
+        "under its knee there, so that band's compressor computes no reduction; at -40 dB every band's does "
+        "(out/check-host.txt), and the rows below are at both.")
+    say()
+    rows = [(shape_name(b, o), at) for at, b, o in ASKED]
+    table("The multiband of compressors at each threshold, steps, a stereo frame less the harness, and at -40 dB over -18.",
+          keys, ["-18", "-40", "over"], rows,
+          lambda k, r: (lambda x, y: [f"{x:.1f}", f"{y:.1f}", f"{y / x:.2f}"])(
+              *(k.net(compressing(k, r[1], bus)) for bus in ("", "40"))))
+    table("At -40 dB: at rest over static, and ramping over at rest, as counted.", keys, ["rest", "ramp/rest"], rows,
+          lambda k, r: [f"{k.over(compressing(k, r[1], '40', 'rest'), compressing(k, r[1], '40')) - 1:+.2%}",
+                        f"{k.over(compressing(k, r[1], '40', 'ramp'), compressing(k, r[1], '40', 'rest')):.2f}"])
+    table("The multiband held as a constant the compiler sees, over the same held where it cannot, at each threshold, as "
+          "counted and less the harness; and the compressor alone.", keys, ["-18", "less", "-40", "less"],
+          [(shape_name(b, o), f"mb_comp{{}}_const_{at}", f"mb_comp{{}}_steps_{at}") for at, b, o in COMPOSED]
+          + [("the compressor alone", "compressor{}_const", "compressor{}")],
+          lambda k, r: [f"{k.over(r[1].format(bus), r[2].format(bus), h) - 1:+.2%}" for bus in ("", "40")
+                        for h in (None, "harness_n64")])
 
 
 def held(k, row, bands):
@@ -364,6 +479,20 @@ def multibands(keys):
           lambda k, r: (lambda const, hidden: [f"{k.frame(const):.1f}", f"{k.n(const) / k.n(hidden) - 1:+.1%}"]
                         + [f"{k.n(x + w) / k.n(x + '_one') - 1:+.1%}" for w in ("", "_inl") for x in (const, hidden)])(
               r[1].format("const"), r[1].format("steps")))
+    rows = [(f"{what}, {b} bands", f"{row}_{{}}_b{b}") for what, row in
+            (("crossover | band_sum", "split_sum"), ("multiband of gains", "mb_gain")) for b in SUMS]
+    table("The moving form at rest over the static form, with the sum and in the multiband of gains: calls of 64 stereo "
+          "frames and of 1, and of 64 mono, each as counted and less the harness.", keys,
+          ["64", "less", "1", "less", "mono", "less"], rows,
+          lambda k, r: [f"{k.over(r[1].format('rest') + end, r[1].format('steps') + end, h) - 1:+.2%}"
+                        for end, harness in (("", "harness_n64"), ("_n1", "harness_n1"), ("_ch1", "harness_mono_n64"))
+                        for h in (None, harness)])
+    table("The same rows static, less the harness: a stereo frame in calls of 64, the same in calls of 1, and a mono frame.",
+          keys, ["64", "1", "mono"], rows,
+          lambda k, r: [f"{k.net(r[1].format('steps')):.1f}", f"{k.net(r[1].format('steps') + '_n1', 'harness_n1', 1):.1f}",
+                        f"{k.net(r[1].format('steps') + '_ch1', 'harness_mono_n64'):.1f}"])
+    if keys[0].has("mb_comp40_steps_b2"):
+        at_two_thresholds(keys)
     rows = [("today: mix | parallel | mix", "today_gain_b2"), ("today, a band's sections in one stage", "today_two_gain_b2"),
             ("the multiband of 2 gains", "mb_gain_steps_b2")]
     table("Two bands of gains as composed today (tests/test_multiband.cpp of catedyn's, two biquads of a section a band; and "
@@ -504,44 +633,123 @@ def code(keys):
     say()
 
 
+def at_min_size(keys):
+    """Section 9: the counts at -Os beside the ratchet's."""
+    keys = [k for k in keys if k.small]
+    if not keys:
+        return
+    say("9. At MinSizeRel, -Os, beside Release, -O3: calls of 64 frames, in a chain, less the harness of each build")
+    say()
+    forms = (("steps", "static"), ("rest", "at rest"), ("ramp", "ramping"))
+    beside = lambda k, r: (lambda x, y: [f"{x:.1f}", f"{y:.1f}", f"{x / y:.2f}"])(small_net(k, r[1], r[2]), k.net(r[1], r[2]))
+    for c, words, harness in ((2, "stereo", "harness_n64"), (1, "mono", "harness_mono_n64")):
+        table(f"The crossover, {words}: instructions a frame at -Os and at -O3, and the first over the second.", keys,
+              ["-Os", "-O3", "over"],
+              [(f"{shape_name(b, o)}, {what}", f"xoc_{f}_" + (f"b{b}_o{o}_n64" if c == 2 else one_channel(b, o)), harness)
+               for f, what in forms for b, o in PROBED], beside)
+    rows = [(f"{what}, {b} bands, {said}", f"{row}_{f}_b{b}", "harness_n64") for what, row in
+            (("crossover | band_sum", "split_sum"), ("multiband of gains", "mb_gain"), ("of compressors at -40 dB", "mb_comp40"))
+            if keys[0].has(f"{row}_steps_b3") for f, said in forms for b in (3, 4, 5)]
+    if keys[0].has("mb_comp40_const_b3"):
+        rows += [(f"of compressors at -40 dB, {b} bands, a constant", f"mb_comp40_const_b{b}", "harness_n64") for b in (3, 4, 5)]
+    rows += [("each_band of 4 gains", "each_band_b4", "harness_c8_n64"), ("the same nested", "nested_b4", "harness_c8_n64"),
+             ("svf of four sections", "svf4", "harness_n64")]
+    table("The multibands and the holder, stereo, and svf of four sections for scale.", keys, ["-Os", "-O3", "over"], rows, beside)
+    rows = [(f"{bank_name(b, s, c)}, {said}", bank_row(f, b, s, c, 64), HARNESS[c, 64])
+            for f, said in forms for b, s in BANKS for c in (1, 2)]
+    rows += [("the meter, 31 bands x 1, mono", "meter_31x1_ch1", "harness_mono_n64"),
+             ("the meter, 31 bands x 3, stereo", "meter_31x3_ch2", "harness_n64")]
+    table("The bank and the meter.", keys, ["-Os", "-O3", "over"], rows, beside)
+    rows = [(f"crossover, {shape_name(b, o)}, {said}{also}", f"xoc_{f}_b{b}_o{o}_{at}")
+            for also, at in ((", stereo", "n64"), (", mono", "ch1_n64")) for f, said in forms for b, o in PROBED]
+    rows += [(f"{bank_name(b, s, c)}, {said}", bank_row(f, b, s, c, 64)) for f, said in forms for b, s in BANKS for c in (1, 2)]
+    rows += [(f"the meter, {bank_name(31, s, c)}", f"meter_31x{s}_ch{c}") for s in (1, 3) for c in (1, 2)]
+    table("What asking for the section and the band's frame inline is worth (nodes.h and filter_bank.h): the sketch as it stands "
+          "over the same with nothing asked (patches/left), as counted, at -Os and at -O3.", keys, ["-Os", "-O3"], rows,
+          lambda k, r: [f"{k.small[r[1]]['insns'] / k.small[r[1] + '_left']['insns'] - 1:+.1%}" if r[1] + "_left" in k.small
+                        else "",
+                        f"{k.n(r[1]) / k.n(r[1] + '_left') - 1:+.1%}"])
+
+
+PROBE_CALLS = {"crossover": ["reset", "process", "make", "process_moving"], "multiband": ["reset", "process"],
+               "filter_bank": ["reset", "analyze", "take", "process_moving"],
+               "designers": ["crossover_4_lr4", "crossover_10_lr8", "bank_31x3", "meter_31x1", "svf"]}
+
+
+def probes(keys):
+    """Section 10: what catenae's scripts/ceilings.py measures of the sets of probe_main.cpp."""
+    boards = [k for k in keys if k.probes]
+    if not boards:
+        return
+    say("10. The size and stack probes (probe_main.cpp), measured by scripts/ceilings.py at MinSizeRel")
+    say()
+    table("An image's bytes, and of them the compiled core's (catenae's archive and the sketch's own).", boards,
+          [".text", ".rodata", ".bss", "core .text"], [(s, s) for s in PROBE_CALLS],
+          lambda k, r: [str(k.probes[r[1]][f]) for f in ("image.text", "image.rodata", "image.bss", "core.text")])
+    table("Each call's stack, bytes: the static bound and the painted figure; and the code it reaches, the runtime's not in it.",
+          boards, ["bound", "painted", "code"], [(f"{s}, {c}", s, c) for s, calls in PROBE_CALLS.items() for c in calls],
+          lambda k, r: [str(k.probes[r[1]][f]) for f in (f"stack.{r[2]}.static", f"stack.{r[2]}.measured", f"code.{r[2]}")])
+
+
 def quoted(keys):
     """The figures a design would quote, each from the tables above."""
     say("8. The figures to quote, by key")
     say()
-    row = lambda name, f: say(f"{name:<98}" + "".join(f"{f(k):>15}" for k in keys))
+    row = lambda name, f: say(f"{name:<112}" + "".join(f"{f(k):>16}" for k in keys))
     row("", lambda k: k.key)
     for b in (2, 3, 4, 5, 6, 8):
-        row(f"a: crossover, {b} bands LR4, static, instructions a stereo frame less the harness",
-            lambda k: f"{k.net(f'xo_steps_b{b}_o4_n64'):.1f}")
-    row("   3 bands LR8", lambda k: f"{k.net('xo_steps_b3_o8_n64'):.1f}")
+        row(f"a: crossover, {b} bands LR4, static, in a chain, instructions a stereo frame less the harness",
+            lambda k: f"{k.net(f'xoc_steps_b{b}_o4_n64'):.1f}")
+        row("   a mono frame", lambda k: f"{k.net(f'xoc_steps_b{b}_o4_ch1_n64', 'harness_mono_n64'):.1f}")
+    row("   3 bands LR8", lambda k: f"{k.net('xoc_steps_b3_o8_n64'):.1f}")
+    row("   a mono frame", lambda k: f"{k.net('xoc_steps_b3_o8_ch1_n64', 'harness_mono_n64'):.1f}")
     row("   and svf of four sections, counted and held as they are, for scale", lambda k: f"{k.net('svf4'):.1f}")
-    row("   4 bands LR4 over it", lambda k: f"{k.net('xo_steps_b4_o4_n64') / k.net('svf4'):.2f}")
-    row("   8 bands LR4 over 4", lambda k: f"{k.net('xo_steps_b8_o4_n64') / k.net('xo_steps_b4_o4_n64'):.2f}")
-    rested = lambda k, kind, n: [(k.n(f"{kind}_rest_b{b}_o{o}_n{n}"), k.n(f"{kind}_steps_b{b}_o{o}_n{n}")) for b, o in SHAPES]
-    for kind, words in (("xo", "bare"), ("xoc", "in a chain of one, whose run is 64 frames")):
-        row(f"b: the moving form at rest over the static, {words}, the most of the twelve shapes,",
+    row("   4 bands LR4 over it", lambda k: f"{k.net('xoc_steps_b4_o4_n64') / k.net('svf4'):.2f}")
+    row("   8 bands LR4 over 4", lambda k: f"{k.net('xoc_steps_b8_o4_n64') / k.net('xoc_steps_b4_o4_n64'):.2f}")
+    ended = lambda c, n: f"n{n}" if c == 2 else f"ch1_n{n}"
+    def rested(k, kind, c, n, harness=None):
+        return max(k.over(f"{kind}_rest_b{b}_o{o}_{ended(c, n)}", f"{kind}_steps_b{b}_o{o}_{ended(c, n)}", harness)
+                   for b, o in SHAPES) - 1
+    for c, lengths in ((2, LENGTHS), (1, (1, 64))):
+        row(f"b: the moving form at rest over the static, {'stereo' if c == 2 else 'mono'}, in a chain, whose run is 64 frames,",
             lambda k: "")
-        for n in LENGTHS:
-            row(f"   a call of {n} frame{'s' if n > 1 else ''}",
-                lambda k: f"{max(r / s - 1 for r, s in rested(k, kind, n)):+.2%}")
-        row("   and in instructions a call of 64 frames",
-            lambda k: f"{max(r - s for r, s in rested(k, kind, 64)) / CALLS:+.0f}")
-    def held_most(k):
-        names = [(f"{what}_rest_b{b}", f"{what}_steps_b{b}") for what in ("split_sum", "mb_gain") for b in SUMS]
-        return max(k.n(x) / k.n(y) - 1 for x, y in names)
-    row("   in crossover | band_sum and the multiband of gains, 2 to 8 bands, the most, calls of 64",
-        lambda k: f"{held_most(k):+.2%}")
+        for n in lengths:
+            row(f"   the most of the twelve shapes, a call of {n} frame{'s' if n > 1 else ''}: as counted / less the harness",
+                lambda k: f"{rested(k, 'xoc', c, n):.2%}/{rested(k, 'xoc', c, n, HARNESS[c, n]):.2%}")
+    row("   and in instructions a stereo call of 64 frames",
+        lambda k: f"{max(k.call(f'xoc_rest_b{b}_o{o}_n64') - k.call(f'xoc_steps_b{b}_o{o}_n64') for b, o in SHAPES):+.0f}")
+    def held_most(k, end, harness=None):
+        return max(k.over(f"{what}_rest_b{b}{end}", f"{what}_steps_b{b}{end}", harness)
+                   for what in ("split_sum", "mb_gain") for b in SUMS) - 1
+    for end, words, harness in (("", "calls of 64", "harness_n64"), ("_n1", "calls of 1", "harness_n1"),
+                                ("_ch1", "calls of 64, mono", "harness_mono_n64")):
+        row(f"   with band_sum behind and in the multiband of gains, 2 to 8 bands LR4, the most, {words}",
+            lambda k: f"{held_most(k, end):.2%}/{held_most(k, end, harness):.2%}")
+    for n in (1, 64):
+        row(f"   and called bare, the most of the twelve shapes, a call of {n} frame{'s' if n > 1 else ''}",
+            lambda k: f"{rested(k, 'xo', 2, n):.2%}")
     kinds = (("as it is", "", ""), ("no vectoriser", "_novec", "_novec"), ("barrier", "_patched", ""), ("channel", "_channel", ""))
+    ramps = lambda k, kind, at, ramp="", rest="": k.over(f"{kind}_ramp_{at}{ramp}", f"{kind}_rest_{at}{rest}")
     for at, words in (("b4_o4", "4 bands LR4"), ("b5_o4", "5 bands LR4"), ("b3_o8", "3 bands LR8")):
         for name, ramp, rest in kinds:
-            row((f"c: a call that ramps over one at rest, {words}, " if not ramp else "   ") + name,
-                lambda k: f"{k.n(f'xo_ramp_{at}_n64{ramp}') / k.n(f'xo_rest_{at}_n64{rest}'):.2f}")
+            row((f"c: a call that ramps over one at rest, stereo, in a chain, {words}, " if not ramp else "   ") + name,
+                lambda k: f"{ramps(k, 'xoc', f'{at}_n64', ramp, rest):.2f}")
+        row("   mono, as it is", lambda k: f"{ramps(k, 'xoc', f'{at}_ch1_n64'):.2f}")
     for name, ramp, rest in kinds:
-        row(("   the most of the twelve shapes, " if not ramp else "   ") + name,
-            lambda k: f"{max(k.n(f'xo_ramp_b{b}_o{o}_n64{ramp}') / k.n(f'xo_rest_b{b}_o{o}_n64{rest}') for b, o in SHAPES):.2f}")
-    longer = lambda k: [(k.n(f"xo_long_b{b}_o{o}_n64") - k.n(f"xo_ramp_b{b}_o{o}_n64")) / k.n(f"xo_rest_b{b}_o{o}_n64")
-                        for b, o in PROBED]
-    row("   a ramp of 4,096 frames over a ramp of 64, the ratio's largest change over seven shapes",
+        row(("c: the most of the twelve shapes, stereo, in a chain, " if not ramp else "   ") + name,
+            lambda k: f"{max(ramps(k, 'xoc', f'b{b}_o{o}_n64', ramp, rest) for b, o in SHAPES):.3f}")
+        if not ramp:
+            row("      at (bands/order)", lambda k: max((ramps(k, "xoc", f"b{b}_o{o}_n64"), f"{b}/{o}") for b, o in SHAPES)[1])
+    row("   the same less the harness", lambda k: f"{max(k.over(f'xoc_ramp_b{b}_o{o}_n64', f'xoc_rest_b{b}_o{o}_n64', 'harness_n64') for b, o in SHAPES):.3f}")
+    row("c: the most of the twelve shapes, mono, in a chain, as it is",
+        lambda k: f"{max(ramps(k, 'xoc', f'b{b}_o{o}_ch1_n64') for b, o in SHAPES):.3f}")
+    row("      at (bands/order)", lambda k: max((ramps(k, "xoc", f"b{b}_o{o}_ch1_n64"), f"{b}/{o}") for b, o in SHAPES)[1])
+    row("   the same less the harness", lambda k: f"{max(k.over(f'xoc_ramp_b{b}_o{o}_ch1_n64', f'xoc_rest_b{b}_o{o}_ch1_n64', 'harness_mono_n64') for b, o in SHAPES):.3f}")
+    row("   no vectoriser", lambda k: f"{max(ramps(k, 'xoc', f'b{b}_o{o}_ch1_n64', '_novec', '_novec') for b, o in SHAPES):.3f}")
+    row("   called bare, stereo, the most of the twelve", lambda k: f"{max(ramps(k, 'xo', f'b{b}_o{o}_n64') for b, o in SHAPES):.3f}")
+    longer = lambda k: [(k.n(f"xoc_long_b{b}_o{o}_{at}") - k.n(f"xoc_ramp_b{b}_o{o}_{at}")) / k.n(f"xoc_rest_b{b}_o{o}_{at}")
+                        for b, o in PROBED for at in ("n64", "ch1_n64")]
+    row("   a ramp of 4,096 frames over a ramp of 64, the ratio's largest change over seven shapes, stereo and mono",
         lambda k: f"{max(longer(k), key=abs):+.3f}")
     bare = lambda k: [k.n(f"xo_{f}_b{b}_o{o}_n64_novec") / k.n(f"xo_{f}_b{b}_o{o}_n64") - 1 for b, o in SHAPES for f in ("steps", "rest")]
     row("   what the vectorisers change at rest and static, the largest of the twelve shapes",
@@ -567,9 +775,16 @@ def quoted(keys):
                 lambda k: f"{k.net(f'mb_comp_steps_{at}'):.0f}")
         row("   the holder and its compressors' part of it at 4 bands, in place",
             lambda k: f"{in_place(k, 'b4') / k.net('mb_comp_steps_b4'):.0%}")
-        row("   at 4 bands LR4, millions of instructions a second at 48 kHz",
-            lambda k: f"{k.net('mb_comp_steps_b4') * 48000 / 1e6:.1f}")
-    row("   and the crossover of 4 bands LR4 alone", lambda k: f"{k.net('xo_steps_b4_o4_n64') * 48000 / 1e6:.1f}")
+        for at, b, o in ASKED[1:]:
+            row(f"f: {shape_name(b, o)}, every band compressing (-40 dB), a stereo frame less the harness",
+                lambda k: f"{k.net(f'mb_comp40_steps_{at}'):.0f}")
+        for bus, words in (("", "-18 dB"), ("40", "-40 dB, every band compressing")):
+            row(f"f: four multibands of compressors as constants over hidden, {words}: the least and the most",
+                lambda k: spread(k.over(f"mb_comp{bus}_const_{at}", f"mb_comp{bus}_steps_{at}") for at, _, _ in COMPOSED))
+            row("   the compressor alone", lambda k: f"{k.over(f'compressor{bus}_const', f'compressor{bus}') - 1:+.1%}")
+        row("   at 4 bands LR4, every band compressing, millions of instructions a second at 48 kHz",
+            lambda k: f"{k.net('mb_comp40_steps_b4') * 48000 / 1e6:.1f}")
+    row("   and the crossover of 4 bands LR4 alone", lambda k: f"{k.net('xoc_steps_b4_o4_n64') * 48000 / 1e6:.1f}")
     row("g: 31 third-octave bands of 3 sections, mono, less the harness, a section of a band",
         lambda k: f"{k.net('bank_31x3_ch1', 'harness_mono_n64') / 93:.1f}")
     for s, c in ((3, 1), (3, 2), (1, 1), (1, 2)):
@@ -579,7 +794,7 @@ def quoted(keys):
     seven = lambda k, x, y: [(k.n(f"{x[0]}_b{b}_o{o}_n64{x[1]}") / k.n(f"{y[0]}_b{b}_o{o}_n64{y[1]}") - 1, f"{b}/{o}")
                              for b, o in PROBED]
 
-    def spread(words, x, y):
+    def between(words, x, y):
         row(f"   {words}, the least of seven shapes", lambda k: f"{min(seven(k, x, y))[0]:+.1%}")
         row("      at (bands/order)", lambda k: min(seven(k, x, y))[1])
         row("   and the most", lambda k: f"{max(seven(k, x, y))[0]:+.1%}")
@@ -593,10 +808,10 @@ def quoted(keys):
             row("   inlined into each", lambda k: f"{k.frame(f'{kind}_{form}_b4_o4_n64_inl'):.1f}")
     for kind, words in (("xo", "bare"), ("xoc", "in a chain")):
         for form, held_as in (("steps", "hidden"), ("const", "constant")):
-            spread(f"each form's over the one function, {words}, {held_as}", (f"{kind}_{form}", ""), (f"{kind}_{form}", "_one"))
-            spread(f"inlined over the one function, {words}, {held_as}", (f"{kind}_{form}", "_inl"), (f"{kind}_{form}", "_one"))
-        spread(f"a constant over a hidden design, each form's, {words}", (f"{kind}_const", ""), (f"{kind}_steps", ""))
-    spread("each form's, not copied, over the one function, bare, constant", ("xo_const", "_nc"), ("xo_const", "_one"))
+            between(f"each form's over the one function, {words}, {held_as}", (f"{kind}_{form}", ""), (f"{kind}_{form}", "_one"))
+            between(f"inlined over the one function, {words}, {held_as}", (f"{kind}_{form}", "_inl"), (f"{kind}_{form}", "_one"))
+        between(f"a constant over a hidden design, each form's, {words}", (f"{kind}_const", ""), (f"{kind}_steps", ""))
+    between("each form's, not copied, over the one function, bare, constant", ("xo_const", "_nc"), ("xo_const", "_one"))
     if all(k.small for k in keys):
         row("   each form's over the one function at MinSizeRel, constant or hidden, the most of seven shapes",
             lambda k: f"{max((k.small[f'xo_{f}_b{b}_o{o}_n64']['insns'] / k.small[f'xo_{f}_b{b}_o{o}_n64_one']['insns'] - 1 for f in ('steps', 'const') for b, o in PROBED), key=abs):+.1%}")
@@ -617,6 +832,18 @@ def quoted(keys):
     for b, s, c in every:
         row(f"k: a call of the bank that ramps over one at rest, {bank_name(b, s, c)}",
             lambda k: f"{k.n(bank_row('ramp', b, s, c, 64)) / k.n(bank_row('rest', b, s, c, 64)):.2f}")
+    if all(k.small for k in keys):
+        def sizes_over(k, c, form):
+            harness = HARNESS[c, 64]
+            return spread(small_net(k, f"xoc_{form}_b{b}_o{o}_{ended(c, 64)}", harness)
+                          / k.net(f"xoc_{form}_b{b}_o{o}_{ended(c, 64)}", harness) for b, o in PROBED)
+        for form, words in (("steps", "static"), ("rest", "at rest"), ("ramp", "ramping")):
+            for c in (2, 1):
+                row(f"l: the crossover at -Os over -O3, less the harness, {words}, {'stereo' if c == 2 else 'mono'}, "
+                    "seven shapes, least and most", lambda k: sizes_over(k, c, form))
+            row(f"   a bank, {words}, six shapes, least and most", lambda k: spread(
+                small_net(k, bank_row(form, b, s, c, 64), HARNESS[c, 64]) / k.net(bank_row(form, b, s, c, 64), HARNESS[c, 64])
+                for b, s, c in every))
     boards = [k for k in keys if k.code]
     if boards:
         row("j: of the .text a static crossover of 4 LR4 bands made on the target adds, the C library's",
@@ -639,6 +866,8 @@ def main():
     sizes(keys)
     code(keys)
     quoted(keys)
+    at_min_size(keys)
+    probes(keys)
     text = "\n".join(LINES).rstrip() + "\n"
     sys.stdout.write(text)
     if not sys.argv[1:]:

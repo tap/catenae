@@ -20,6 +20,38 @@
 
 namespace {
 
+    /// A stage of a caller's own that splits its input: every band is the input itself.
+    struct sideways : catenae::one_to_one_immediate {
+        using input_port                    = catenae::port<float, 2>;
+        using output_port                   = catenae::port<float, 4>;
+        using workspace                     = catenae::no_workspace;
+        static constexpr bool is_in_place   = false;
+        static constexpr bool rests_at_zero = true;
+
+        struct state {};
+
+        std::size_t run(state&, workspace&, catenae::span<const float> in, catenae::span<float> out) const noexcept {
+            for (std::size_t f = 0; f < in.size() / 2; ++f) {
+                for (std::size_t c = 0; c < 4; ++c) {
+                    out[4 * f + c] = in[2 * f + c % 2];
+                }
+            }
+            return in.size() / 2;
+        }
+    };
+
+} // namespace
+
+
+template <>
+struct catenae::is_stage<sideways> : std::true_type {};
+
+template <>
+struct sketch::splits_into_bands<sideways> : std::integral_constant<std::size_t, 2> {};
+
+
+namespace {
+
     using catenae::delay;
     using catenae::gain;
     using catenae::operator|;
@@ -234,15 +266,61 @@ namespace {
                               holder_test::run_to_the_end(x | band_sum<float, 2, 4>{}, in, 6, 37)));
     }
 
-    // What a first part is asked is that it writes `bands` bands of its input's channels, so a filter bank is
-    // one: a vocoder's synthesis side is this chain. Its unity sum is not its input's all-pass; nothing says so.
+    // A multiband flattens into a chain around it, so with two in one chain `stage<1>` is the first's holder.
+    // A name on the multiband keeps it one stage of the chain, found by it; and a holder whose type is its own
+    // is found by its type.
+    TEST(multiband, WithTwoInAChainEachIsReachedByItsNameOrItsHoldersType) {
+        struct voice;
+        struct music;
+        struct low;
+        struct high;
+        using catenae::name;
+        using split      = crossover<float, 1, 2, 4, redesign::steps>;
+        const auto x     = crossed<split>(1000.0);
+        const auto still = level<float, 1>(1.0);
+        const auto half  = still.design().with_level(0.5f);
+        const auto one   = multiband_of(x, name<low>(still), name<high>(still));
+        auto       both  = name<voice>(one) | name<music>(one);
+        static_assert(stages_in<decltype(both)> == 2, "each is one stage");
+        catenae::apply_design<low>(catenae::stage<1>(catenae::stage<music>(both)), half);
+        EXPECT_EQ(catenae::stage<low>(catenae::stage<1>(catenae::stage<voice>(both))).design().level, 1.0f);
+        EXPECT_EQ(catenae::stage<low>(catenae::stage<1>(catenae::stage<music>(both))).design().level, 0.5f);
+        const auto in = noise<float>(400, 1);
+        EXPECT_TRUE(same_bits(run(both, in, 64),
+                              run(one | multiband_of(x, name<low>(level<float, 1>(0.5)), name<high>(still)), in, 64)));
+        // By the holder's type, in a chain the multiband is flattened into.
+        struct deep;
+        const auto second = multiband_of(x, name<deep>(still), name<high>(still));
+        using holder      = plain<decltype(second.stage<1>())>;
+        auto flat         = still | one | second;
+        static_assert(stages_in<decltype(flat)> == 7, "flattened");
+        catenae::apply_design<deep>(catenae::stage<holder>(flat), half);
+        EXPECT_EQ(catenae::stage<holder>(flat).stage<deep>().design().level, 0.5f);
+    }
+
+    // What a first part is asked is that it says it splits its input into bands, so a filter bank is
+    // one, and a caller's own stage that says so, and either with a name: a vocoder's synthesis side is this chain. Its
+    // unity sum is not its input's all-pass; nothing says so.
     TEST(multiband, AFilterBankMayStandInTheCrossoversPlace) {
         using bank = sketch::filter_bank<float, 2, 3>;
         using trim = gain<float, 2>;
         static_assert(std::is_same<multiband<bank, trim, trim, trim>,
                                    catenae::chain<bank, each_band<trim, trim, trim>, band_sum<float, 2, 3>>>::value,
                       "the chain written out");
-        SUCCEED();
+        struct split;
+        static_assert(sketch::splits_into_bands<catenae::named<split, bank>>::value == 3, "with a name");
+        static_assert(sketch::splits_into_bands<const crossover<float, 1, 5>>::value == 5, "the crossover");
+        static_assert(sketch::splits_into_bands<trim>::value == 0
+                          && sketch::splits_into_bands<each_band<trim, trim>>::value == 0
+                          && sketch::splits_into_bands<catenae::chain<trim, crossover<float, 2, 5>>>::value == 0,
+                      "no other stage does, a chain that ends in one among them");
+        // A caller's own.
+        const auto one = multiband_of(sideways{}, level<float, 2>(0.5), level<float, 2>(2.0));
+        const auto in  = noise<float>(100, 2);
+        const auto out = run(one, in, 33);
+        for (std::size_t i = 0; i < in.size(); ++i) {
+            ASSERT_EQ(out[i], in[i] * 0.5f + in[i] * 2.0f);
+        }
     }
 
     // A static multiband is a constant: its crossover a table, its bands constants.

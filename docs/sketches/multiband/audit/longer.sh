@@ -4,27 +4,41 @@
 # The audit's runs that take longer than checks.sh: the crossover's mutants (a build of the part's
 # battery each, some fifteen minutes), the rows the sketch did not count, one channel and a lower
 # threshold (a few minutes a key), and the sketch's rows at MinSizeRel with the crossover's section
-# always inlined (a minute or two a key).
+# always inlined (a minute or two a key). The sketch is ../as_audited, as it was audited.
 #
 #   ./longer.sh [mutants|rows|inlined]      all by default; writes out/mutants.txt, rows.txt and inlined.txt
 #
 #   AUDIT_BUILD     where the trees go, ${TMPDIR:-/tmp}/catenae-audit-multiband by default
-#   GTEST_SOURCE    a GoogleTest checkout, as ../build.sh reads it
-#   CATEDYN_ROOT    a catedyn checkout, ../catedyn beside this repository by default
+#   GTEST_SOURCE    a GoogleTest checkout, as ../as_audited/project/build.sh reads it
+#   CATENAE_ROOT    the catenae checkout whose library is built over, at its HEAD; this one by default
+#   CATEDYN_ROOT    a catedyn checkout, ../catedyn beside that one by default
 #   KEYS            host by default; "host m4f m55" with arm-none-eabi-g++ and qemu-system-arm on PATH
-#   PLUGIN          the counting plugin for a board (../bench/run.sh)
+#   PLUGIN          the counting plugin for a board, tools/qemu_insn_plugin/insn_count.c built as
+#                   .github/workflows/bench.yml builds it
 #   JOBS            2 by default
 set -eu
 
 here=$(cd "$(dirname "$0")" && pwd)
-sketch=$(dirname "$here")
-root=$(cd "$sketch/../../.." && pwd)
+sketch=$(cd "$here/../as_audited" && pwd)
+root=${CATENAE_ROOT:-$(cd "$here/../../../.." && pwd)}
 work=${AUDIT_BUILD:-${TMPDIR:-/tmp}/catenae-audit-multiband}
-catedyn=${CATEDYN_ROOT:-$root/../catedyn}
+CATENAE_ROOT=$root
+CATEDYN_ROOT=${CATEDYN_ROOT:-$root/../catedyn}
 JOBS=${JOBS:-2}
-export JOBS
+export CATENAE_ROOT CATEDYN_ROOT JOBS
 mkdir -p "$work" "$here/out"
 [ $# -gt 0 ] || set -- mutants rows inlined
+
+# lay COPY: a copy of the library's tree with the audited sketch in its bench. The tree is copied here and not
+# by as_audited/bench/apply.sh, which is kept as it was and takes the repository's root to be three directories
+# above the sketch, where it is four above as_audited/.
+lay() {
+    if [ ! -e "$1/bench/CMakeLists.txt" ]; then
+        mkdir -p "$1"
+        git -C "$root" archive HEAD | tar -x -C "$1"
+    fi
+    "$sketch/bench/apply.sh" "$1"
+}
 
 # choose KEY: the key's toolchain and its counting plugin, for a copy of the tree in $copy.
 choose() {
@@ -47,13 +61,13 @@ for what in "$@"; do
         cp "$work/mutants.txt" "$here/out/mutants.txt"
         ;;
     rows)
-        copy=$("$sketch/bench/apply.sh" "$work/copy")
+        copy=$(lay "$work/copy")
         to=$copy/bench/sketch
         cp "$here/rows.cmake" "$to/"
         printf '\ninclude(rows.cmake)\n' >>"$to/CMakeLists.txt"
         cmake -S "$root" -B "$work/config" -DCATENAE_BUILD_TESTS=OFF -DCATENAE_BUILD_EXAMPLES=OFF >/dev/null
-        g++ -std=c++17 -I"$root/include" -I"$work/config/generated/include" -I"$catedyn/include" "$here/level.cpp" \
-            "$catedyn/src/dynamics_design.cpp" "$root"/src/handler/*.cpp -o "$work/level"
+        g++ -std=c++17 -I"$root/include" -I"$work/config/generated/include" -I"$CATEDYN_ROOT/include" "$here/level.cpp" \
+            "$CATEDYN_ROOT/src/dynamics_design.cpp" "$root"/src/handler/*.cpp -o "$work/level"
         "$work/level" >"$to/audit_level.h"
         # The compressor of a row is SK_BUS where the row names one.
         sed -i -e 's/{example::bus_design}/{SK_BUS}/' \
@@ -79,7 +93,7 @@ for what in "$@"; do
         cp "$work/rows.txt" "$here/out/rows.txt"
         ;;
     inlined)
-        copy=$("$sketch/bench/apply.sh" "$work/copy-inlined")
+        copy=$(lay "$work/copy-inlined")
         nodes=$copy/bench/sketch/include/sketch/nodes.h
         sed -i -e 's/constexpr two_pole_nodes<T> two_pole_tick(/constexpr CATENAE_ALWAYS_INLINE two_pole_nodes<T> two_pole_tick(/' \
             -e 's/constexpr T two_pole_allpass(/constexpr CATENAE_ALWAYS_INLINE T two_pole_allpass(/' "$nodes"

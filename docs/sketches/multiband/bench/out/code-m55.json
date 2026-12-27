@@ -179,8 +179,8 @@
     ],
     "runtime_text": 4948,
     "software_double": [],
-    "text": 21104,
-    "text_over_none": 13788
+    "text": 21136,
+    "text_over_none": 13820
   },
   "bank_ramps_10x1_table": {
     "bss": 33768,
@@ -192,8 +192,8 @@
     "runtime": [],
     "runtime_text": 0,
     "software_double": [],
-    "text": 8584,
-    "text_over_none": 1268
+    "text": 8616,
+    "text_over_none": 1300
   },
   "bank_ramps_31x1_spec": {
     "bss": 35396,
@@ -228,8 +228,8 @@
     ],
     "runtime_text": 4948,
     "software_double": [],
-    "text": 21168,
-    "text_over_none": 13852
+    "text": 21200,
+    "text_over_none": 13884
   },
   "bank_ramps_31x1_table": {
     "bss": 34776,
@@ -241,8 +241,8 @@
     "runtime": [],
     "runtime_text": 0,
     "software_double": [],
-    "text": 8596,
-    "text_over_none": 1280
+    "text": 8628,
+    "text_over_none": 1312
   },
   "bank_ramps_31x3_spec": {
     "bss": 39612,
@@ -277,8 +277,8 @@
     ],
     "runtime_text": 4948,
     "software_double": [],
-    "text": 21292,
-    "text_over_none": 13976
+    "text": 21476,
+    "text_over_none": 14160
   },
   "bank_ramps_31x3_table": {
     "bss": 37752,
@@ -292,8 +292,8 @@
     ],
     "runtime_text": 236,
     "software_double": [],
-    "text": 8960,
-    "text_over_none": 1644
+    "text": 9144,
+    "text_over_none": 1828
   },
   "mb_gain_ramps_b4_table": {
     "bss": 36660,
@@ -307,8 +307,8 @@
     ],
     "runtime_text": 92,
     "software_double": [],
-    "text": 11784,
-    "text_over_none": 4468
+    "text": 10612,
+    "text_over_none": 3296
   },
   "mb_gain_steps_b4_table": {
     "bss": 36620,
@@ -322,8 +322,8 @@
     ],
     "runtime_text": 92,
     "software_double": [],
-    "text": 10240,
-    "text_over_none": 2924
+    "text": 9452,
+    "text_over_none": 2136
   },
   "meter_31x1_spec": {
     "bss": 34904,
@@ -359,8 +359,8 @@
     ],
     "runtime_text": 5572,
     "software_double": [],
-    "text": 21196,
-    "text_over_none": 13880
+    "text": 21232,
+    "text_over_none": 13916
   },
   "meter_31x1_table": {
     "bss": 34284,
@@ -374,8 +374,8 @@
     ],
     "runtime_text": 236,
     "software_double": [],
-    "text": 8024,
-    "text_over_none": 708
+    "text": 8052,
+    "text_over_none": 736
   },
   "none": {
     "bss": 32764,
@@ -449,8 +449,8 @@
     ],
     "runtime_text": 4240,
     "software_double": [],
-    "text": 16844,
-    "text_over_none": 9528
+    "text": 16404,
+    "text_over_none": 9088
   },
   "xo_ramps_b2_spec_patched": {
     "bss": 33348,
@@ -482,8 +482,8 @@
     ],
     "runtime_text": 4240,
     "software_double": [],
-    "text": 16856,
-    "text_over_none": 9540
+    "text": 16416,
+    "text_over_none": 9100
   },
   "xo_ramps_b2_table": {
     "bss": 33348,
@@ -495,8 +495,8 @@
     "runtime": [],
     "runtime_text": 0,
     "software_double": [],
-    "text": 8496,
-    "text_over_none": 1180
+    "text": 8120,
+    "text_over_none": 804
   },
   "xo_ramps_b2_table_inl": {
     "bss": 33348,
@@ -508,8 +508,8 @@
     "runtime": [],
     "runtime_text": 0,
     "software_double": [],
-    "text": 8620,
-    "text_over_none": 1304
+    "text": 8104,
+    "text_over_none": 788
   },
   "xo_ramps_b2_table_one": {
     "bss": 33348,
@@ -521,8 +521,8 @@
     "runtime": [],
     "runtime_text": 0,
     "software_double": [],
-    "text": 8496,
-    "text_over_none": 1180
+    "text": 8120,
+    "text_over_none": 804
   },
   "xo_ramps_b2_table_patched": {
     "bss": 33348,
@@ -534,8 +534,8 @@
     "runtime": [],
     "runtime_text": 0,
     "software_double": [],
-    "text": 8500,
-    "text_over_none": 1184
+    "text": 8124,
+    "text_over_none": 808
   },
   "xo_ramps_b4_spec": {
     "bss": 33500,
@@ -567,8 +567,8 @@
     ],
     "runtime_text": 4240,
     "software_double": [],
-    "text": 19012,
-    "text_over_none": 11696
+    "text": 17816,
+    "text_over_none": 10500
   },
   "xo_ramps_b4_spec_patched": {
     "bss": 33500,
@@ -600,8 +600,8 @@
     ],
     "runtime_text": 4240,
     "software_double": [],
-    "text": 19016,
-    "text_over_none": 11700
+    "text": 17820,
+    "text_over_none": 10504
   },
   "xo_ramps_b4_table": {
     "bss": 33500,
@@ -613,8 +613,8 @@
     "runtime": [],
     "runtime_text": 0,
     "software_double": [],
-    "text": 10520,
-    "text_over_none": 3204
+    "text": 9380,
+    "text_over_none": 2064
   },
   "xo_ramps_b4_table_inl": {
     "bss": 33500,
@@ -626,8 +626,8 @@
     "runtime": [],
     "runtime_text": 0,
     "software_double": [],
-    "text": 10564,
-    "text_over_none": 3248
+    "text": 9316,
+    "text_over_none": 2000
   },
   "xo_ramps_b4_table_one": {
     "bss": 33500,
@@ -639,8 +639,8 @@
     "runtime": [],
     "runtime_text": 0,
     "software_double": [],
-    "text": 10520,
-    "text_over_none": 3204
+    "text": 9380,
+    "text_over_none": 2064
   },
   "xo_ramps_b4_table_patched": {
     "bss": 33500,
@@ -652,8 +652,8 @@
     "runtime": [],
     "runtime_text": 0,
     "software_double": [],
-    "text": 10528,
-    "text_over_none": 3212
+    "text": 9384,
+    "text_over_none": 2068
   },
   "xo_steps_b2_spec": {
     "bss": 33332,
@@ -685,8 +685,8 @@
     ],
     "runtime_text": 4240,
     "software_double": [],
-    "text": 16212,
-    "text_over_none": 8896
+    "text": 15872,
+    "text_over_none": 8556
   },
   "xo_steps_b2_spec_patched": {
     "bss": 33332,
@@ -718,8 +718,8 @@
     ],
     "runtime_text": 4240,
     "software_double": [],
-    "text": 16208,
-    "text_over_none": 8892
+    "text": 15868,
+    "text_over_none": 8552
   },
   "xo_steps_b2_table": {
     "bss": 33332,
@@ -731,8 +731,8 @@
     "runtime": [],
     "runtime_text": 0,
     "software_double": [],
-    "text": 7960,
-    "text_over_none": 644
+    "text": 7668,
+    "text_over_none": 352
   },
   "xo_steps_b2_table_inl": {
     "bss": 33332,
@@ -744,8 +744,8 @@
     "runtime": [],
     "runtime_text": 0,
     "software_double": [],
-    "text": 7936,
-    "text_over_none": 620
+    "text": 7656,
+    "text_over_none": 340
   },
   "xo_steps_b2_table_one": {
     "bss": 33332,
@@ -757,8 +757,8 @@
     "runtime": [],
     "runtime_text": 0,
     "software_double": [],
-    "text": 7960,
-    "text_over_none": 644
+    "text": 7668,
+    "text_over_none": 352
   },
   "xo_steps_b2_table_patched": {
     "bss": 33332,
@@ -770,8 +770,8 @@
     "runtime": [],
     "runtime_text": 0,
     "software_double": [],
-    "text": 7960,
-    "text_over_none": 644
+    "text": 7668,
+    "text_over_none": 352
   },
   "xo_steps_b4_spec": {
     "bss": 33460,
@@ -803,8 +803,8 @@
     ],
     "runtime_text": 4240,
     "software_double": [],
-    "text": 17436,
-    "text_over_none": 10120
+    "text": 16592,
+    "text_over_none": 9276
   },
   "xo_steps_b4_spec_patched": {
     "bss": 33460,
@@ -836,8 +836,8 @@
     ],
     "runtime_text": 4240,
     "software_double": [],
-    "text": 17432,
-    "text_over_none": 10116
+    "text": 16588,
+    "text_over_none": 9272
   },
   "xo_steps_b4_table": {
     "bss": 33460,
@@ -849,21 +849,21 @@
     "runtime": [],
     "runtime_text": 0,
     "software_double": [],
-    "text": 9016,
-    "text_over_none": 1700
+    "text": 8224,
+    "text_over_none": 908
   },
   "xo_steps_b4_table_inl": {
     "bss": 33460,
     "called_by": [],
     "data": 1372,
     "returned": 0,
-    "rodata": 144,
-    "rodata_over_none": 56,
+    "rodata": 88,
+    "rodata_over_none": 0,
     "runtime": [],
     "runtime_text": 0,
     "software_double": [],
-    "text": 9048,
-    "text_over_none": 1732
+    "text": 8172,
+    "text_over_none": 856
   },
   "xo_steps_b4_table_one": {
     "bss": 33460,
@@ -875,8 +875,8 @@
     "runtime": [],
     "runtime_text": 0,
     "software_double": [],
-    "text": 9016,
-    "text_over_none": 1700
+    "text": 8224,
+    "text_over_none": 908
   },
   "xo_steps_b4_table_patched": {
     "bss": 33460,
@@ -888,7 +888,7 @@
     "runtime": [],
     "runtime_text": 0,
     "software_double": [],
-    "text": 9016,
-    "text_over_none": 1700
+    "text": 8224,
+    "text_over_none": 908
   }
 }

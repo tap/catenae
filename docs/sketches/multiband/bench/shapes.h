@@ -26,6 +26,7 @@
 #include "sketch/filter_bank.h"
 #include "sketch/multiband.h"
 #if SK_HAS_CATEDYN
+#include "bus_tables.h"
 #include "catedyn/compressor.h"
 #include "dynamics_tables.h"
 #endif
@@ -89,7 +90,10 @@ namespace shapes {
 
     // --- Stages in the bands ----------------------------------------------------------------------
 
-    inline constexpr catenae::gain<float, 2> half{0.5f, 0};
+    template <std::size_t Ch>
+    inline constexpr catenae::gain<float, Ch> half_of{0.5f, 0};
+
+    inline constexpr catenae::gain<float, 2> half = half_of<2>;
 
     template <typename Stage, std::size_t... I>
     constexpr auto flat(const Stage& stage, std::index_sequence<I...>) noexcept {

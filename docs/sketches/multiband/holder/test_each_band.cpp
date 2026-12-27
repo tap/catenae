@@ -9,6 +9,7 @@
 #include <array>
 #include <cstdio>
 #include <cstring>
+#include <memory>
 #include <tuple>
 #include <type_traits>
 
@@ -22,7 +23,9 @@
 #include "catenae/resample.h"
 #include "catenae/steady.h"
 #include "catenae_fixtures/backed.h"
+#include "catenae_fixtures/controlled.h"
 #include "catenae_fixtures/stages.h"
+#include "catenae_test/harness.h"
 #include "holder_support.h"
 
 namespace {
@@ -273,6 +276,31 @@ namespace {
                   static_cast<const void*>(&holder::stage_state<1>(still)));
     }
 
+    // A band without a name is found by what it holds, as a chain's stage is: a `steady` by its segmented
+    // stage's type and by that stage's name. A name on the band is found alone.
+    TEST(each_band, ASteadyBandIsFoundByWhatItHolds) {
+        struct long_one;
+        using trim      = gain<float, 1>;
+        using segmented = catenae_fixtures::segmented_stage<1, 16>;
+        auto stage      = each_band{catenae::steady{trim(0.5f, 0)}, catenae::steady{name<long_one>(segmented{})},
+                               delay<float, 1, 3>{}};
+        using bands     = decltype(stage);
+        EXPECT_EQ(static_cast<const void*>(&stage.stage<trim>()), static_cast<const void*>(&stage.stage<0>()));
+        EXPECT_EQ(static_cast<const void*>(&stage.stage<long_one>()), static_cast<const void*>(&stage.stage<1>()));
+        static_assert(std::is_same<decltype(bands::stage_state<long_one>(std::declval<bands::state&>())),
+                                   decltype(bands::stage_state<1>(std::declval<bands::state&>()))>::value,
+                      "and its state");
+        // Its design is the segmented stage's, set through the steady.
+        catenae::apply_design<trim>(stage, trim::design_type{}.with_level(0.25f));
+        const auto in = noise<float>(500, 3);
+        EXPECT_TRUE(same_bits(
+            run_stage(stage, in, 70),
+            run_stage(each_band{catenae::steady{trim(0.25f, 0)}, catenae::steady{segmented{}}, delay<float, 1, 3>{}},
+                      in, 70)));
+        // `inner()` is a hop further, as in a chain.
+        EXPECT_EQ(stage.stage<trim>().inner().design().level, 0.25f);
+    }
+
     // Planar ports, each side alone and both, over spans the bands read and write themselves.
     TEST(each_band, CarriesPlanarPorts) {
         using to_planar = each_band<catenae::deinterleave<float, 2>, catenae::deinterleave<float, 1>>;
@@ -368,6 +396,51 @@ namespace {
         EXPECT_TRUE(same_bits(out, run_stage(same, in, 77, catenae::backing<near>(one), catenae::backing<far>(two))));
     }
 
+    // A name given to the holder binds the one backing inside it, and the band's own name still does.
+    TEST(each_band, AHoldersNameBindsTheOneBackingInside) {
+        struct bands;
+        struct line;
+        using lag = catenae_fixtures::lagged<float, 2>;
+        const lag          a({30, 100});
+        const auto         stage = name<bands>(each_band_by_caller{level<float, 1>(0.5), name<line>(a)});
+        const auto         in    = noise<float>(700, 3);
+        std::vector<float> one(a.backing_size(), 1.0f);
+        std::vector<float> two(a.backing_size(), 2.0f);
+        const auto         by_holder = run_stage(stage, in, 77, catenae::backing<bands>(one));
+        EXPECT_TRUE(same_bits(channels(by_holder, 3, 1, 2), later(channels(in, 3, 1, 2), 2, 30)));
+        EXPECT_TRUE(same_bits(by_holder, run_stage(stage, in, 700, catenae::backing<line>(two))));
+        auto c = catenae::chain(stage);
+        EXPECT_EQ(c.stage<bands>().stage<line>().backing_size(), a.backing_size());
+    }
+
+    // An event reaches a band through the holder: the band's stage by `stage<T>()`, its state by
+    // `stage_state<T>()`. Applied after a frame, the call split there, it is the same bits however the frames
+    // either side are divided.
+    TEST(each_band, AnEventReachesABand) {
+        struct struck;
+        using env          = catenae_fixtures::envelope<1>;
+        using trim         = gain<float, 1>;
+        const auto stage   = catenae::chain(each_band{trim(0.5f, 0), name<struck>(env{})});
+        using chain_t      = std::remove_const_t<decltype(stage)>;
+        using holder       = each_band<trim, named<struck, env>>;
+        const auto trigger = [](const chain_t& c, chain_t::state& st) {
+            c.stage<0>().stage<struck>().trigger(holder::stage_state<struck>(chain_t::stage_state<0>(st)));
+        };
+        EXPECT_TRUE(catenae_test::events_are_exact_at_a_split(stage, std::make_tuple(trigger)));
+        // And it is heard in that band alone, from the frame it is applied before.
+        auto m = std::make_unique<catenae::memory_of<chain_t>>();
+        stage.reset(m->state);
+        const auto         in = noise<float>(16, 2);
+        std::vector<float> before(32);
+        std::vector<float> after(32);
+        EXPECT_EQ(stage.process(*m, catenae::span<const float>(in), catenae::span<float>(before)), 16u);
+        trigger(stage, m->state);
+        EXPECT_EQ(stage.process(*m, catenae::span<const float>(in), catenae::span<float>(after)), 16u);
+        EXPECT_TRUE(same_bits(channels(before, 2, 0, 1), channels(after, 2, 0, 1)));
+        EXPECT_EQ(before[1], 0.0f);
+        EXPECT_NE(after[1], 0.0f);
+    }
+
     // Nested parallels bit for bit: every count of bands from 2 to 8, bands of unlike stages, in one,
     // two and three channels, aligned by type.
     template <typename S, std::size_t Ch, std::size_t I>
@@ -433,6 +506,50 @@ namespace {
         std::printf(
             "[ holder ] and to the end of a flush: float, double, q15, q31 and Q4.27, chunks of 7, 64 and 300, 2 to "
             "20 bands: the same bits\n");
+    }
+
+    /// Bands of 1 frame in and L out, with the frames each waits: the frames that both holders give to the
+    /// end of a flush are the same bits, and the holder's tail is at most the nested pairs'.
+    template <typename... Stages>
+    void beside_nested_at_a_ratio(const char* what, const Stages&... stages) {
+        const auto flat = catenae::chain(each_band{stages...});
+        const auto deep = catenae::chain(nested(stages...));
+        const auto in   = noise<float>(1311, sizeof...(Stages));
+        const auto a    = holder_test::run_to_the_end(flat, in, 1, 200);
+        const auto b    = holder_test::run_to_the_end(deep, in, 2, 90);
+        EXPECT_LE(flat.tail_frames(), deep.tail_frames()) << what;
+        ASSERT_LE(a.size(), b.size()) << what;
+        EXPECT_TRUE(same_bits(a, std::vector<float>(b.begin(), b.begin() + static_cast<std::ptrdiff_t>(a.size()))))
+            << what;
+        std::printf("[ holder ] to the end of a flush at %s: each_band gives %lu values and nested parallel %lu, what "
+                    "both give the same bits; tails of %lu and %lu\n",
+                    what, static_cast<unsigned long>(a.size()), static_cast<unsigned long>(b.size()),
+                    static_cast<unsigned long>(flat.tail_frames()), static_cast<unsigned long>(deep.tail_frames()));
+    }
+
+    // At a ratio above 1:1 the holder rounds its wait to input frames once, where nested parallels round at
+    // every level: its tail is theirs or shorter.
+    TEST(each_band, AtARatioItsFlushIsNestedParallelsAsFarAsItGoes) {
+        const catenae::up2<float, 1> up{};
+        const auto                   one   = up | delay<float, 1, 1>{};
+        const auto                   two   = up | delay<float, 1, 2>{};
+        const auto                   three = up | delay<float, 1, 3>{};
+        beside_nested_at_a_ratio("1:2, delays 2, 0 and 1", two, up, one);
+        beside_nested_at_a_ratio("1:2, delays 3, 2, 0 and 1", three, two, up, one);
+        beside_nested_at_a_ratio("1:2, delays 0, 1, 2, 3 and 0", up, one, two, three, up);
+    }
+
+    // By the caller the deviation is the widest band's and the frames from the earliest band to the latest:
+    // nested parallels add a level's spread to the one below's.
+    TEST(each_band, ByCallerTheDeviationReachesTheEarliestBandOnce) {
+        const gain<float, 1> still(1.0f, 0);
+        const auto           three = each_band_by_caller{still, delay<float, 1, 10>{}, delay<float, 1, 20>{}};
+        const auto           pairs = nested_by_caller(still, delay<float, 1, 10>{}, delay<float, 1, 20>{});
+        EXPECT_EQ(three.latency().nominal, 20.0f);
+        EXPECT_EQ(three.latency().deviation, 20.0f);
+        EXPECT_EQ(pairs.latency().deviation, 30.0f);
+        const auto in = noise<float>(300, 3);
+        EXPECT_TRUE(same_bits(run_stage(three, in, 41), run_stage(pairs, in, 41)));
     }
 
     template <typename S, std::size_t Ch>

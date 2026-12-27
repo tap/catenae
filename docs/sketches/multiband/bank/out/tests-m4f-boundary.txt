@@ -1,4 +1,4 @@
-[==========] Running 179 tests from 33 test suites.
+[==========] Running 194 tests from 33 test suites.
 [ bank ] contract: 10 octave, float, 1 channel(s), 1 section(s): the harness's four checks pass; configuration 220 bytes, by value
 [ bank ] contract: 10 octave, float, 2 channel(s), 2 section(s): the harness's four checks pass; configuration 420 bytes, by value
 [ bank ] contract: 31 third-octave, float, 1 channel(s), 1 section(s): the harness's four checks pass; configuration 24 bytes, a view
@@ -26,6 +26,8 @@
 [ bank ] nyquist: the 20 kHz band at 48 kHz by its centre, 1 section(s): +0.0000 dB at the centre, -12.6192 and -19.5139 dB at the list's edges, the peak at 19952.6 Hz
 [ bank ] nyquist: the 20 kHz band at 48 kHz by its centre, 3 section(s): +0.0000 dB at the centre, -37.1255 and -58.3951 dB at the list's edges, the peak at 19952.6 Hz
 [ bank ] step: a band at 1 kHz under a tone at its centre, Q 20 stepped to Q 5: the output leaps to +11.96 dB of the tone and is within 0.1 dB of it 432 frames on
+[ bank ] uneven: of centres 100, 200, 1000 and 4000 Hz the band at 200 Hz is -3 dB at 98.9 and 404.6 Hz; the list's edges are 141.4 and 447.2, where it stands at -0.84 and -3.75 dB
+[ bank ] uneven: of centres 100, 200, 1000 and 4000 Hz the band at 1000 Hz is -3 dB at 489.6 and 2042.4 Hz; the list's edges are 447.2 and 2000.0, where it stands at -3.67 and -2.86 dB
 [ bank ] range: a band at 1000 Hz at 48 kHz by its centre, 1 section(s): the sharpest Q designed is 100.00 and the widest 0.0625
 [ bank ] range: a band at 1000 Hz at 48 kHz by its centre, 2 section(s): the sharpest Q designed is 70.00 and the widest 0.0100
 [ bank ] range: a band at 1000 Hz at 48 kHz by its centre, 3 section(s): the sharpest Q designed is 49.00 and the widest 0.0625
@@ -76,6 +78,7 @@
 [ bank ] floor: of 256 ramps of 16777215 frames whose k rises, the first word of 103 is under its start, and is held there
 [ bank ] floor: of 256 ramps of 16777215 frames whose g rises, the first word of 102 is under its start, and is held there
 [ bank ] ramp: a band at 1 kHz under a tone at its centre, Q 20 to Q 5: the output rises to +11.96 dB in a step, +4.22 over 480 frames and +1.02 over 4,800
+[ bank ] ramp: a band at 20 Hz whose Q rises from 0.35, through designs a third of an octave apart, at two, three and four sections: +7.30, +9.13 and +10.60 dB with 64 frames each, +0.76, +1.92 and +4.16 with 480
 [ bank ] held: float, the 31 third-octave bands at 44100 Hz, 1 section(s): the band of centre 19953 Hz and Q 4.3334, edges asked 17783 and 22387 Hz, is -3 dB at 17783 and 21609: 3826 Hz wide of 4604, a Q of 5.1233, its peak at 20661 Hz and -0.38 dB at its centre
 [ bank ] held: float, the 31 third-octave bands at 44100 Hz, 1 section(s): on pink noise the held band reads +0.91 dB of the power in the width asked, the band under it +1.46 and the middle one +1.66, so the held band reads 0.75 dB low beside the middle one
 [ bank ] held: float, the 31 third-octave bands at 44100 Hz, 2 section(s): the band of centre 19953 Hz and Q 4.3334, edges asked 17783 and 22387 Hz, is -3 dB at 17783 and 21609: 3826 Hz wide of 4604, a Q of 5.1233, its peak at 20661 Hz and -0.04 dB at its centre
@@ -114,6 +117,6 @@
 [ bank ] tone: 1 section(s): a tone of amplitude 0.5 at 1 kHz reads -9.0305 dB in the 1 kHz band (-9.0309 is half its amplitude squared), -7.037 and -7.034 dB of that in the bands either side; the five bands about it within 0.0024 dB of the closed form
 [ bank ] ballistics: F (0.125 s) at 48000 Hz, double: rising within 0.1145 dB of (1 - exp(-t/T))/2 at T/2, T, 2T and 4T, and within 0.0388 dB of it 66 frames late, the band's own delay; falling within 0.0240 dB of exp(-t/T) there, -4.319 dB a time constant; within 0.1 dB of its final reading 0.475 s after the tone starts; the final reading -3.0101 dB
 [ bank ] ballistics: F (0.125 s) at 48000 Hz, float: rising within 0.1145 dB of (1 - exp(-t/T))/2 at T/2, T, 2T and 4T, and within 0.0388 dB of it 66 frames late, the band's own delay; falling within 0.0240 dB of exp(-t/T) there, -4.319 dB a time constant; within 0.1 dB of its final reading 0.475 s after the tone starts; the final reading -3.0101 dB
-[==========] 179 tests from 33 test suites ran.
-[  PASSED  ] 179 tests.
-[ image ] 868760 bytes of text, 2040 of data, 4126780 of bss
+[==========] 194 tests from 33 test suites ran.
+[  PASSED  ] 194 tests.
+[ image ] 905784 bytes of text, 2040 of data, 4126780 of bss

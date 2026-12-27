@@ -467,6 +467,33 @@ namespace {
         EXPECT_EQ(mine.st.remaining, 0u);
     }
 
+    TYPED_TEST(ramping_banks, a_design_set_after_a_reset_is_ramped_to_from_the_reset_s_words) {
+        // A reset takes its design's words, so it is the one place a ramp starts from that no frame ran: a
+        // design set after it and before a frame is ramped to over its whole length. Of two designs set
+        // before a frame the first is never ramped from.
+        using S = typename TypeParam::sample;
+        using o = oracle<TypeParam>;
+        static typename TypeParam::rows_t rows_a{};
+        static typename TypeParam::rows_t rows_b{};
+        static typename TypeParam::rows_t rows_c{};
+        const auto                        a      = o::filter_of(place::list, rows_a);
+        const auto                        b      = o::filter_of(place::up, rows_b);
+        const auto                        c      = o::filter_of(place::down, rows_c);
+        const std::uint32_t               length = 40;
+        rig<typename TypeParam::moving_t> mine(typename TypeParam::moving_t(a, length));
+        rig<typename TypeParam::fixed_t>  reference{typename TypeParam::fixed_t(a)};
+        mine.stage.set_design({b, length});
+        mine.stage.set_design({c, length});
+        const std::vector<S>   x  = bank_test::noise<S>(100 * o::ch, 23);
+        std::size_t            at = 0;
+        const typename o::ramp from_a{o::copy_of(a), o::copy_of(c), length};
+        std::size_t            wrong = o::frames_of(mine, reference, from_a, c.numbers(), 0, 1, x, at);
+        EXPECT_EQ(mine.st.remaining, length - 1);
+        wrong += o::frames_of(mine, reference, from_a, c.numbers(), 1, length, x, at);
+        wrong += o::together(mine, reference, x, at, 60);
+        EXPECT_EQ(wrong, 0u);
+    }
+
     TYPED_TEST(ramping_banks, a_table_written_again_is_a_new_design_whenever_it_is_written) {
         // The one storage serves every design of a bank that views: written again between two calls it
         // is noticed by its words, whether set_design() is called or not, and under a running ramp the
@@ -671,6 +698,65 @@ namespace {
         EXPECT_GT(step, 11.8);
         EXPECT_LT(mid, step);
         EXPECT_LT(slow, mid);
+    }
+
+    /// What a band moved from one centre and Q to another comes to under one tone, in decibels, through
+    /// `designs` designs even in the logarithms of both, each over `length` frames: the output's envelope,
+    /// from the move's first frame to a fifth of a second after its last.
+    template <std::size_t Sections>
+    double moved_through(double hertz, double from_q, double to_hertz, double to_q, std::size_t designs,
+                         std::uint32_t length, double tone) {
+        using bank_t      = sketch::filter_bank<float, 2, 1, Sections, redesign::ramps>;
+        const double rate = 48000.0;
+        const auto   at   = [&](double along) {
+            const double f = hertz * std::pow(to_hertz / hertz, along) / rate;
+            const double q = from_q * std::pow(to_q / from_q, along);
+            const auto   made =
+                bank_t::from_spec({{{static_cast<float>(f)}, {static_cast<float>(q)}}, band_fit::centre}, length);
+            EXPECT_TRUE(made.has_value());
+            return *made;
+        };
+        // The two channels are the tone a quarter turn apart, so their magnitude is its envelope.
+        const std::size_t    before = 24000;
+        const std::size_t    after  = 9600;
+        rig<bank_t>          r(at(0.0));
+        std::array<float, 2> y{};
+        double               peak = 0.0;
+        for (std::size_t n = 0; n < before + designs * length + after; ++n) {
+            if (n >= before && (n - before) % length == 0 && (n - before) / length < designs) {
+                r.stage.set_design(
+                    at(static_cast<double>((n - before) / length + 1) / static_cast<double>(designs)).design());
+            }
+            const double w = 2.0 * static_cast<double>(bank_test::k_pi) * tone / rate * static_cast<double>(n);
+            const std::array<float, 2> x = {static_cast<float>(std::cos(w)), static_cast<float>(std::sin(w))};
+            r.run(x.data(), 1, y.data());
+            if (n >= before) {
+                peak = std::max(peak, std::hypot(static_cast<double>(y[0]), static_cast<double>(y[1])));
+            }
+        }
+        return plain(bank_test::db(static_cast<long double>(peak)));
+    }
+
+    // The rule for a host sets a least length for each design, whichever way the Q goes: a low band whose Q
+    // rises is loud through designs a third of an octave apart where each has a buffer of 64 frames, and
+    // those moves are not where each has 480.
+    TEST(ramping_bank, a_rising_q_is_loud_through_designs_of_64_frames_and_not_of_480) {
+        const double two   = moved_through<2>(20.0, 0.35, 20.0, 0.8819, 4, 64, 7.1);
+        const double three = moved_through<3>(20.0, 0.35, 20.0, 0.8819, 4, 64, 7.3);
+        const double four  = moved_through<4>(20.0, 0.35, 20.0, 0.7, 3, 64, 7.6);
+        const double long2 = moved_through<2>(20.0, 0.35, 20.0, 0.8819, 4, 480, 7.1);
+        const double long3 = moved_through<3>(20.0, 0.35, 20.0, 0.8819, 4, 480, 7.3);
+        const double long4 = moved_through<4>(20.0, 0.35, 20.0, 0.7, 3, 480, 7.6);
+        std::printf("[ bank ] ramp: a band at 20 Hz whose Q rises from 0.35, through designs a third of an octave "
+                    "apart, at two, three and four sections: %+.2f, %+.2f and %+.2f dB with 64 frames each, %+.2f, "
+                    "%+.2f and %+.2f with 480\n",
+                    two, three, four, long2, long3, long4);
+        EXPECT_NEAR(two, 7.30, 0.05);
+        EXPECT_NEAR(three, 9.13, 0.05);
+        EXPECT_NEAR(four, 10.58, 0.05);
+        EXPECT_LT(long2, 2.6);
+        EXPECT_LT(long3, 3.9);
+        EXPECT_LT(long4, 4.8);
     }
 
 } // namespace

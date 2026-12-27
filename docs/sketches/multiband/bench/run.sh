@@ -3,30 +3,36 @@
 #
 # Counts one key in a copy that apply.sh made, with the copy's own bench and scripts/icount.py:
 #
-#   ./run.sh COPY KEY [baseline|rows|small|code ...]     KEY: host, m4-softfp, m4f, m33 or m55
+#   ./run.sh COPY KEY [baseline|rows|small|code|probes ...]     KEY: host, m4-softfp, m4f, m33 or m55
 #
 #   baseline   the library's own rows, against the copy's bench/baselines.json: out/baseline-KEY.json
 #   rows       the sketch's rows: out/counts-KEY.json; on the host sketchcheck runs first
-#   small      the static crossover's rows as it stands and by one resting function, and three for scale, at
-#              MinSizeRel, where every other count is Release: out/small-KEY.json
+#   small      at MinSizeRel, where every other count is Release: the crossover in a chain, stereo and mono,
+#              the multibands, the bank and the meter, and the crossover and the bank with nothing asked
+#              to be inlined: out/small-KEY.json
 #   code       MinSizeRel: the code images' sections and symbols, the link-stage gate on each, and the
 #              bytes of every type on the target: out/code-KEY.json, out/sizeof-KEY.txt (the host has
 #              the last alone)
+#   probes     MinSizeRel, a board: the size and stack probes by the copy's scripts/ceilings.py, which here
+#              records its figures and gates none: out/probes-KEY.json
 #
-# All four by default. PLUGIN names the counting plugin for a board (tools/qemu_insn_plugin/insn_count.c,
+# All five by default, a board's. PLUGIN names the counting plugin for a board (tools/qemu_insn_plugin/insn_count.c,
 # built as .github/workflows/bench.yml builds it); JOBS is the build's jobs, 4 by default. Keys do not
 # share a directory, so they can run at once.
 set -eu
 
 [ $# -ge 2 ] || {
-    echo "usage: ./run.sh COPY KEY [baseline|rows|small|code ...]" >&2
+    echo "usage: ./run.sh COPY KEY [baseline|rows|small|code|probes ...]" >&2
     exit 2
 }
 here=$(cd "$(dirname "$0")" && pwd)
 copy=$(cd "$1" && pwd)
 key=$2
 shift 2
-[ $# -gt 0 ] || set -- baseline rows small code
+if [ $# -eq 0 ]; then
+    set -- baseline rows small code
+    [ "$key" = host ] || set -- "$@" probes
+fi
 jobs=${JOBS:-4}
 plugin=
 case $key in
@@ -102,8 +108,20 @@ for what in "$@"; do
         build "$copy/build-size-$key" MinSizeRel sketch_images
         python3 -B "$here/code.py" "$copy" "$key"
         ;;
+    probes)
+        [ "$key" != host ] || {
+            echo "run.sh: scripts/ceilings.py measures boards" >&2
+            exit 2
+        }
+        build "$copy/build-size-$key" MinSizeRel sketch_probes
+        # --update to a file of the copy's, since a figure with no ceiling is a failure and none is set here.
+        rm -f "$here/out/probes-$key.json" "$copy/ceilings-$key.json"
+        python3 -B "$copy/scripts/ceilings.py" measure --root "$copy/bench/sketch" --key "$key" \
+            --build-dir "$copy/build-size-$key" --ceilings "$copy/ceilings-$key.json" --update \
+            --record "$here/out/probes-$key.json"
+        ;;
     *)
-        echo "run.sh: $what is baseline, rows, small or code" >&2
+        echo "run.sh: $what is baseline, rows, small, code or probes" >&2
         exit 2
         ;;
     esac

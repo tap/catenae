@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A band looked up by a type none has.
-// Expect: sketch: stage<T>..: this each_band<> has no band of type T and none named T
+// Expect: sketch: stage<T>..: this each_band<> has no band of type T, none named T, and no emit, overlay, steady or tap
 
 #include "catenae/delay.h"
 #include "catenae/gain.h"

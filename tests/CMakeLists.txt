@@ -174,16 +174,24 @@ target_include_directories(catenae_tests_ramped_biquad PRIVATE support fixtures 
 # 2 MB of code at the audit level.
 catenae_add_test_image(catenae_tests_analyzers
     SOURCES
+        test_analyzer_harness.cpp
         test_analyzer_traits.cpp
         test_correlation.cpp
         test_loudness.cpp
         test_meters.cpp
         test_ppm.cpp
         test_tap.cpp
+        test_tap_reset.cpp
         test_true_peak.cpp
         test_true_peak_interpolator.cpp)
 # test_loudness.cpp and test_ppm.cpp read the examples' designs (examples/loudness.h, meters.h).
 target_include_directories(catenae_tests_analyzers PRIVATE support fixtures ../examples)
+# A tap's reset makes no second state on the stack (CAT-TAP-007), which only Clang without
+# optimization would: there this file is built so, and a frame of half its state is an error.
+if(CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND NOT MSVC)
+    set_source_files_properties(test_tap_reset.cpp PROPERTIES
+        COMPILE_OPTIONS "-O0;-Wframe-larger-than=8192;-Werror=frame-larger-than")
+endif()
 
 # The state-variable filter (CS): its designs and the stage, with the reference its battery holds
 # them against (svf_reference.h). An image of their own, as the analyzers are.

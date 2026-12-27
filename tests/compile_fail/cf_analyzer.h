@@ -3,7 +3,10 @@
 //
 // Copyright 2026 Timothy Place
 //
-//   CF_OMIT_<MEMBER>  REST, RESULTS_READY
+//   CF_OMIT_<MEMBER>  REST, ANALYZE, RESULTS_READY
+//   CF_HOP_FRAMES     its hop_frames, 4 unless given
+//   CF_HOP            the whole declaration of hop_frames
+//   CF_WINDOW         the whole declaration of window_frames
 //   CF_MEMBERS        members, after the rest
 
 #ifndef CATENAE_TESTS_COMPILE_FAIL_CF_ANALYZER_H
@@ -16,6 +19,15 @@
 #include "catenae/port.h"
 #include "catenae/span.h"
 
+#ifndef CF_HOP_FRAMES
+#define CF_HOP_FRAMES 4
+#endif
+#ifndef CF_HOP
+#define CF_HOP static constexpr std::size_t hop_frames = CF_HOP_FRAMES;
+#endif
+#ifndef CF_WINDOW
+#define CF_WINDOW static constexpr std::size_t window_frames = 4;
+#endif
 #ifndef CF_MEMBERS
 #define CF_MEMBERS
 #endif
@@ -24,10 +36,10 @@ namespace cf {
 
     class analyzer {
       public:
-        using input_port                           = catenae::port<float, 1>;
-        using result_type                          = float;
-        static constexpr std::size_t hop_frames    = 4;
-        static constexpr std::size_t window_frames = 4;
+        using input_port  = catenae::port<float, 1>;
+        using result_type = float;
+        CF_HOP
+        CF_WINDOW
 #ifndef CF_OMIT_REST
         static constexpr bool rests_at_zero = true;
 #endif
@@ -38,6 +50,7 @@ namespace cf {
             std::uint32_t ready;
         };
 
+#ifndef CF_OMIT_ANALYZE
         void analyze(state& st, catenae::span<const float> in) const noexcept {
             for (const float v : in) {
                 st.sum += v;
@@ -49,6 +62,7 @@ namespace cf {
                 }
             }
         }
+#endif
 
         float result(const state& st) const noexcept {
             return st.last;

@@ -1310,11 +1310,20 @@ consumer's project's `delayed` pins it from C, from Python and against its chain
 (`tests/consumer/tests/test_capi.cpp`). Every manifest's sections take one more argument, `E`, after the MIDI queue's `Q`.
 **Pitch** (D73, the maintainer's choice of 2026-12-23 on issue 132, numbered when it lands): a pitch
 detector is catenae's, an analyzer beside `autocorrelation` by a design of its own, YIN the first,
-and that design is not begun; a pitch shifter (TD-PSOLA, a phase vocoder with its LPC envelope) is a
+and that design is being written; a pitch shifter (TD-PSOLA, a phase vocoder with its LPC envelope) is a
 library's, written on the public surface, as the charter had a process with its own framing.
 `PLAN.md` section 13 has what a reading of DspTap's three found such a library to meet (no unit
 for a transposition, issue 133; no control at or after a segmented stage; an LPC that reads the
-segment in time). No code changed for it.
+segment in time). The analyzer contract is mended ahead of the detector, the maintainer's choice of
+2026-12-26, both before C9: an analyzer that declares a public type named as a stage's backing,
+`controls` or `key_port`, or a `hop_frames` of 0, does not compile, each with its own message, and its
+hop and window are constants (CAT-ANALYZER-004 and 005); its results are the same bits under any split
+and over whatever its storage held (CAT-ANALYZER-006 and 007); a tap over an analyzer that rests at
+zero is zeroed where it stands, with no second state on the stack (CAT-TAP-007, its test a source that
+Clang builds at `-O0`, `tests/test_tap_reset.cpp`); and the generic checks of an analyzer are public
+and provisional, `catenae_test/analyzer_harness.h` (CAT-OUTSIDE-004, `docs/contracts/outside.md`),
+which each of the library's analyzers runs and the consumer's project runs over one of its own,
+`outside::crossings`.
 **CV**, a response of any length (D74, the maintainer's choices of 2026-12-23 to 2026-12-25 on issue
 131, numbered when it lands), comes before C9: `partitioned_fir<S, In, Out, Hop, Change>`, a matrix
 of paths each convolved with a response whose length a host learns at run time, its partitions 3

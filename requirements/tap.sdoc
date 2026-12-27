@@ -90,3 +90,19 @@ RATIONALE: >>>
 So ``apply_design<A>(chain, design)`` is the analyzer's ``set_design(design)``, and the tap has
 one design to change as what it holds has.
 <<<
+
+[REQUIREMENT]
+UID: CAT-TAP-007
+TITLE: A reset in place
+KIND: Promise
+WHEN: A tap over an analyzer that rests at zero is reset, whatever its state held.
+THEN: >>>
+Every byte of the state is zero, written where it stands: no second state is made on the stack, so
+a state larger than the stack is reset.
+<<<
+RATIONALE: >>>
+An analyzer's state may be large, a correlation's or a pitch detector's tens of kilobytes. Assigned
+from a temporary, it takes its own size of stack again where Clang does not optimize, so the test
+is compiled that way there, a large frame an error; an optimized build writes it in place either
+way.
+<<<

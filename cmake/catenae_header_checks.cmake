@@ -23,3 +23,13 @@ endforeach()
 add_library(catenae_header_checks OBJECT ${_catenae_header_check_sources})
 target_include_directories(catenae_header_checks PRIVATE "${_catenae_include}")
 target_link_libraries(catenae_header_checks PRIVATE catenae_library_warnings catenae_no_exceptions)
+
+# MSVC compiles C++17 by its own older rules unless told /permissive-, which catenae's warning set
+# says and a consumer need not. So every public header is compiled once as a consumer's project does
+# by default, with no option of catenae's but the policy on exceptions.
+if(MSVC)
+    add_library(catenae_header_checks_by_default OBJECT
+                "${PROJECT_BINARY_DIR}/header_checks/catenae_catenae_h.cpp")
+    target_include_directories(catenae_header_checks_by_default PRIVATE "${_catenae_include}")
+    target_link_libraries(catenae_header_checks_by_default PRIVATE catenae_no_exceptions)
+endif()

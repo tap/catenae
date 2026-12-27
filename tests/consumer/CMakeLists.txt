@@ -4,9 +4,9 @@
 # adds a catenae checkout as a subdirectory and is tested with the test support catenae offers
 # (cmake/catenae_testing.cmake). catenae's battery configures, builds and tests it
 # (tests/CMakeLists.txt, consumer.BuildsAndPassesItsTests), so that the offer is tried as such a
-# library meets it without catenae naming one. It holds one stage in a namespace of its own, opened
-# with the check level's word, and a function that answers by a transform in a second, opened with
-# the FFT back ends'; its battery on an image catenae_add_test_image() makes; three compile-fail cases;
+# library meets it without catenae naming one. It holds two stages and an analyzer in a namespace of
+# its own, opened with the check level's word, and a function that answers by a transform in a
+# second, opened with the FFT back ends'; its battery on an image catenae_add_test_image() makes; four compile-fail cases;
 # and link cases that show its compiled functions, which take no type of catenae's, built at one
 # level, or for one choice of back ends, do not link into an image built at the other or for
 # another.
@@ -46,7 +46,7 @@ target_link_libraries(outside PUBLIC catenae::catenae outside_headers PRIVATE ca
                                                                               catenae::contraction)
 
 # Its battery.
-catenae_add_test_image(outside_tests SOURCES tests/test_trim.cpp tests/test_scrub.cpp)
+catenae_add_test_image(outside_tests SOURCES tests/test_crossings.cpp tests/test_scrub.cpp tests/test_trim.cpp)
 target_link_libraries(outside_tests PRIVATE outside)
 
 # The battery again, as an image built from another's sources is: its tests under a prefix, with a
@@ -70,8 +70,9 @@ if(NOT CMAKE_CROSSCOMPILING)
                      -DBUILD_DIR=${CMAKE_CURRENT_BINARY_DIR} -P "${CMAKE_CURRENT_SOURCE_DIR}/check_options.cmake")
 endif()
 
-# What must not compile.
-catenae_add_compile_fail_cases(outside DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/compile_fail" LINK_LIBRARIES outside)
+# What must not compile, a result the analyzer's harness cannot compare among them.
+catenae_add_compile_fail_cases(outside DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/compile_fail"
+                               LINK_LIBRARIES outside catenae::test_support)
 # Two of the cases print the text of a "// Never: " line, or have two such lines: each one's test
 # passes only on the runner's refusal, whose words a message may break into lines.
 string(REPLACE " " "[ \r\n]+" _never_printed "failed, but with 'outside: the words refused' too")

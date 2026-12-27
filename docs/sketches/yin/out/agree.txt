@@ -1,0 +1,13 @@
+agree: every result from rest on, the first windows only partly full. `near`, periods within 0.02 of a whole lag, clean
+       and at 20 dB; `alone`, a sine and noise over the detector's whole band, given to the detector itself
+       the worst difference over every result; `parted`, results where one has a pitch and the other none,
+       or, float from double, another one
+         results pitched | double from the model: parted, frames (median, 99th in 100, worst), over 1e-2, cents, aperiodicity | float from double: parted, cents, aperiodicity
+  clean     1440    1240 | 0 9.0e-07 6.5e-06 2.3e-03 0 4.25e-02 5.6e-16 | 0 1.24e-03 4.1e-07
+  20 dB     1440    1234 | 0 1.0e-06 5.7e-05 2.9e-03 0 1.25e-01 7.8e-16 | 0 1.98e-03 2.9e-07
+  10 dB     1440    1111 | 0 1.2e-06 2.6e-04 2.5e-03 0 1.09e-01 7.8e-16 | 0 1.15e-03 6.0e-07
+  glide      400     283 | 0 1.2e-06 7.2e-04 2.8e-03 0 6.20e-02 2.8e-16 | 0 2.37e-04 2.1e-07
+  noise      100       0 | 0 0.0e+00 0.0e+00 0.0e+00 0 0.00e+00 4.4e-16 | 0 0.00e+00 4.0e-07
+  near      8000    5588 | 0 2.3e-04 4.5e-03 4.9e-03 0 4.00e-01 1.2e-15 | 0 7.82e-03 5.0e-07
+  near20    8000    5563 | 0 2.3e-05 3.8e-03 5.5e-03 0 4.04e-01 1.0e-15 | 0 1.32e-02 4.8e-07
+  alone     4000    2761 | 0 6.2e-05 1.7e-03 9.3e-01 1 1.00e+01 7.8e-16 | 0 7.34e-03 6.9e-07

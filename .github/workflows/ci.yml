@@ -200,7 +200,7 @@ jobs:
         if: matrix.waf
         shell: bash
         run: |
-          curl -sfLo waf "$WAF_URL"
+          curl -sfL --retry 6 --retry-delay 10 --retry-all-errors -o waf "$WAF_URL"
           echo "$WAF_SHA256  waf" | sha256sum -c -
           git init -q "$RUNNER_TEMP/googletest"
           git -C "$RUNNER_TEMP/googletest" fetch -q --depth 1 https://github.com/google/googletest.git "$GTEST_COMMIT"
@@ -584,7 +584,7 @@ jobs:
       - name: Fetch waf and GoogleTest (pinned)
         if: needs.changes.outputs.waf == 'true'
         run: |
-          curl -sfLo waf "$WAF_URL"
+          curl -sfL --retry 6 --retry-delay 10 --retry-all-errors -o waf "$WAF_URL"
           echo "$WAF_SHA256  waf" | shasum -a 256 -c -
           git init -q "$RUNNER_TEMP/googletest"
           git -C "$RUNNER_TEMP/googletest" fetch -q --depth 1 https://github.com/google/googletest.git "$GTEST_COMMIT"

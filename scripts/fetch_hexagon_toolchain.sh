@@ -22,11 +22,11 @@ dest="${1:?usage: $0 DIR}"
 mkdir -p "$dest"
 cd "$dest"
 if [ ! -f .verified ]; then
-    curl -sfLo toolchain.tar.zst "$HEXAGON_TOOLCHAIN_URL"
+    curl -sfL --retry 6 --retry-delay 10 --retry-all-errors -o toolchain.tar.zst "$HEXAGON_TOOLCHAIN_URL"
     actual=$(sha256sum toolchain.tar.zst | cut -d' ' -f1)
     # The published SHA256SUMS catches corruption and cache poisoning; only the pin catches an
     # origin compromise.
-    curl -sfLo SHA256SUMS "$(dirname "$HEXAGON_TOOLCHAIN_URL")/SHA256SUMS"
+    curl -sfL --retry 6 --retry-delay 10 --retry-all-errors -o SHA256SUMS "$(dirname "$HEXAGON_TOOLCHAIN_URL")/SHA256SUMS"
     expected=$(grep "$(basename "$HEXAGON_TOOLCHAIN_URL")" SHA256SUMS | awk '{print $1}' | head -1)
     if [ -z "$expected" ] || [ "$actual" != "$expected" ]; then
         echo "::error::toolchain does not match the published SHA256SUMS"

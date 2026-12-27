@@ -54,7 +54,7 @@ jobs:
 
       - name: Install mdBook (pinned)
         run: |
-          curl -sfLo /tmp/mdbook.tar.gz "$MDBOOK_URL"
+          curl -sfL --retry 6 --retry-delay 10 --retry-all-errors -o /tmp/mdbook.tar.gz "$MDBOOK_URL"
           echo "$MDBOOK_SHA256  /tmp/mdbook.tar.gz" | sha256sum -c -
           mkdir -p "$HOME/.local/bin"
           tar -xzf /tmp/mdbook.tar.gz -C "$HOME/.local/bin"
@@ -75,8 +75,8 @@ jobs:
 
       - name: Install pandoc, Typst and Inter (pinned; the print editions)
         run: |
-          curl -sfLo /tmp/pandoc.tar.gz "$PANDOC_URL"
-          curl -sfLo /tmp/typst.tar.xz "$TYPST_URL"
+          curl -sfL --retry 6 --retry-delay 10 --retry-all-errors -o /tmp/pandoc.tar.gz "$PANDOC_URL"
+          curl -sfL --retry 6 --retry-delay 10 --retry-all-errors -o /tmp/typst.tar.xz "$TYPST_URL"
           echo "$PANDOC_SHA256  /tmp/pandoc.tar.gz" | sha256sum -c -
           echo "$TYPST_SHA256  /tmp/typst.tar.xz" | sha256sum -c -
           tar -xzf /tmp/pandoc.tar.gz -C /tmp

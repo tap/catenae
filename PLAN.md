@@ -925,6 +925,8 @@ Each set is `-Werror` (`/WX`) on every CI leg.
   between fixed-width types and `int`, `long`, `size_t` go through one named helper.
 - **Float equality** goes through one named helper, so each exact comparison is deliberate.
 - **A consumer's view.** Each public header is compiled alone under each compiler's set.
+  MSVC compiles them all once more with no option of catenae's but the policy on exceptions, as a
+  project of a reader's does by default: `/permissive-` is catenae's set's and not the compiler's.
   The promise is: clean under those sets, with Clang's exclusion list published. catenae's
   headers are never marked as system headers; third-party ones are.
 - **Warnings as errors is the default where catenae is the project being built and off where

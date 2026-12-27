@@ -1,0 +1,50 @@
+check: configuration 12 bytes; state 8728 mono, 16200 stereo, 17440 double; the sinc's rows 2048, in float
+  ok     1 / Longest is a lowest pitch the type has, for every Longest from 20 to 1019, float and double
+         a row's weights sum to 1 within 1.63e-04 before they are divided by it
+  ok     the state is the same bits however the input is split, calls of 0 to 500 frames
+  ok     after 120,000 frames of 1, 1e18, 1e38, infinity or NaN, a result is a fresh detector's, bit for bit, 720 frames on
+  ok     any bytes as input give a finite period and aperiodicity
+  ok     a period is 0 or on (1, Longest + 1), an aperiodicity on [0, 1], under the threshold with a pitch
+         (1000 results of the usual type, 58 pitches in both)
+  ok     one NaN, infinity or 1e25 at any place of a hop: no pitch and 1 while a result rests on it, right after
+         the first right result ends 669 to 788 frames after it
+         float reads a tone right from a level of 1e-18 to 1e16, where the thread flushes subnormals to zero
+         a tone under a constant, subnormals flushed: read from -120.0 dB up, none from -120.5 down, within 3.2 cents
+  ok     11 periods by 0.1 dB: the tone's own pitch or none, never a multiple of it
+         a tone alone, subnormals flushed: read from -357.8 dB up, none from -358.2 down, within 20.2 cents
+  ok     11 periods by 0.1 dB: the tone's own pitch or none, never a multiple of it
+         float reads a tone right from a level of 1e-18 to 1e16, where it does not
+         a tone under a constant, subnormals kept: read from -120.0 dB up, none from -120.5 down, within 3.2 cents
+  ok     11 periods by 0.1 dB: the tone's own pitch or none, never a multiple of it
+         a tone alone, subnormals kept: read from -357.8 dB up, none from -358.3 down, within 0.2 cents
+  ok     11 periods by 0.1 dB: the tone's own pitch or none, never a multiple of it
+         a longest period of 20 asked for: a sine is read to 20.50, 43 cents below it
+         a longest period of 100 asked for: a sine is read to 100.50, 9 cents below it
+         a shortest period of 10.00 asked for: a sine is read from 9.52, 85 cents above it
+         a shortest period of 5.71 asked for: a sine is read from 4.52, 404 cents above it
+  ok     a design set through a tap in mid-hop is, from the next result, a detector's that had it from reset; the audio passes
+  ok     each channel of two is a detector of one, bit for bit
+  ok     at rest, before a result: 0 and 0, no result ready
+  ok     a constant given to the detector itself: no pitch, aperiodicity 1
+  ok     silence: no pitch, aperiodicity 1
+  ok     an rms_meter just before the detector moves no bit of the pitch and reads the last Window frames it heard
+         the chain by 4 with the meter: 9500 bytes
+         by 4 in calls of 64 frames, four seconds: 400 results, 0 gone before the call returned
+         by 4 in calls of 480 frames, four seconds: 400 results, 0 gone before the call returned
+         by 4 in calls of 512 frames, four seconds: 400 results, 25 gone before the call returned
+         by 4 in calls of 1024 frames, four seconds: 398 results, 211 gone before the call returned
+         by 4 in calls of 2048 frames, four seconds: 396 results, 303 gone before the call returned
+         by 2: input group 2
+  ok     the whole chain in calls of 1, 48 and 441 frames is the bits of one call
+         by 3: input group 3
+  ok     the whole chain in calls of 1, 48 and 441 frames is the bits of one call
+         by 4: input group 4
+  ok     the whole chain in calls of 1, 48 and 441 frames is the bits of one call
+         by 8: input group 8
+  ok     the whole chain in calls of 1, 48 and 441 frames is the bits of one call
+         by 16: input group 16
+  ok     the whole chain in calls of 1, 48 and 441 frames is the bits of one call
+check: every one held
+check_clang: the same lines
+check_san: the same lines
+check_audit: the same lines

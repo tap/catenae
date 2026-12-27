@@ -26,7 +26,7 @@
 /// | Results    | `result(state)` and `results_ready(state)`, the analyzer's                             |
 /// | Formats    | the analyzer's                                                                         |
 ///
-/// Its requirements, @reqref{CAT-TAP-001} to @reqref{CAT-TAP-006}, are in `requirements/tap.sdoc`.
+/// Its requirements, @reqref{CAT-TAP-001} to @reqref{CAT-TAP-007}, are in `requirements/tap.sdoc`.
 //
 // Copyright 2026 Timothy Place
 
@@ -100,10 +100,10 @@ class tap : public detail::held_design<Analyzer, one_to_one_immediate> {
         m_analyzer.set_design(design);
     }
 
-    /// At rest as the analyzer is: its own reset, or zero where it rests at zero.
+    /// At rest as the analyzer is: its own reset, or zero, in place, where it rests at zero.
     void reset(state& st) const noexcept {
         if constexpr (traits::rests_at_zero) {
-            st = state{};
+            std::memset(&st, 0, sizeof(state)); // the memset behind rests_at_zero (DEV-006)
         }
         else {
             m_analyzer.reset(st);

@@ -568,13 +568,18 @@ Over the library as built, on 2026-12-25:
 - **Before that third reading, and not since**: waf's whole battery under GCC 13 at `boundary`, the
   amalgamation with the controls' image, the C ABI's tests and its bridge, and the site.
 
+- **In CI, on the pull request that brought it** (174, at `ef30163c`, run 51884288480, and Bench run
+  51884288447): every leg a pull request builds, at C++17. AppleClang and Hexagon's clang refused a
+  test's lambda with no return type written, and MSVC refused `held::backings::size` over an author's
+  stage that is a chain in private, which it holds to that class's access; both are mended, the
+  second in `named.h`, which now chooses a named holder's base by its list. With them the battery and
+  the cases pass everywhere, MSVC's 2,444 tests at each level among them, and no baseline or ceiling
+  moved. That `steady`'s empty base takes no room, nor `named`'s, is so under MSVC too:
+  `tests/test_backing.cpp` asserts the size of a name over a `steady`.
+
 What has not:
 
-- **MSVC, AppleClang and Hexagon's clang have compiled none of it.** That `steady`'s empty base
-  takes no room under MSVC, nor `named`'s, is reasoned from `emit`'s, which has the same form, and
-  not shown. `named` inherits its constructors through one more `using` than it did, and its
-  `reset` over a holder with a backing answers by the type of the holder's.
-- **The thread and real-time sanitizers, the soft-float M4, the M33 and arm64.**
-- **The ratchet and the ceilings.** That no baseline moves is from the host's and the M55's objects.
+- **C++20 and 23 but for the touched files, and `audit` on the legs that build it at night alone.**
+  The nightly runs both.
 - **No independent reader has read the last mends**, those after the third reading. Two rounds of
   reviewers read the draft and the sketch's patch, and three what was built.

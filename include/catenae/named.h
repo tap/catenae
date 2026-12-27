@@ -45,6 +45,11 @@ namespace detail {
     template <typename Name, typename V>
     struct is_view_named<Name, backing_view<Name, V, true, true>> : std::true_type {};
 
+    /// Whether any of a reset's arguments is one. Named, for a template's parameter list: MSVC, as it
+    /// compiles C++17 unless told `/permissive-`, reads a fold over `::value` there as a type.
+    template <typename Name, typename... Args>
+    inline constexpr bool k_names_a_view = (is_view_named<Name, std::decay_t<Args>>::value || ...);
+
     /// A reset's argument as a holder named `Name` hands it on to what it names, whose backings are
     /// `List`: a view that names the holder becomes one that names the one stage inside with a
     /// backing, by that stage's own type. Any other argument is as it was, and so is a name over
@@ -87,7 +92,7 @@ namespace detail {
 
         /// A chain's reset, of a state or of one instance's memory, given a view that names the
         /// holder: its refusals are asked of the backings under the name.
-        template <typename Memory, typename... Bs, std::enable_if_t<(is_view_named<Name, Bs>::value || ...), int> = 0>
+        template <typename Memory, typename... Bs, std::enable_if_t<k_names_a_view<Name, Bs...>, int> = 0>
         decltype(auto) reset(Memory& m, const Bs&... bs) const noexcept {
             if constexpr (accepts_backings<backings, Bs...>()) {
                 return static_cast<const Stage&>(*this).reset(m, handed_on<Name, held_backings>(bs)...);
@@ -95,7 +100,7 @@ namespace detail {
         }
 
         /// The same of a configuration that is not const, whose author's reset may not be.
-        template <typename Memory, typename... Bs, std::enable_if_t<(is_view_named<Name, Bs>::value || ...), int> = 0>
+        template <typename Memory, typename... Bs, std::enable_if_t<k_names_a_view<Name, Bs...>, int> = 0>
         decltype(auto) reset(Memory& m, const Bs&... bs) noexcept {
             if constexpr (accepts_backings<backings, Bs...>()) {
                 return static_cast<Stage&>(*this).reset(m, handed_on<Name, held_backings>(bs)...);
@@ -103,14 +108,14 @@ namespace detail {
         }
 
         /// Any other reset the holder has, its arguments forwarded.
-        template <typename... As, std::enable_if_t<!(is_view_named<Name, std::decay_t<As>>::value || ...), int> = 0>
+        template <typename... As, std::enable_if_t<!k_names_a_view<Name, As...>, int> = 0>
         constexpr auto
         reset(As&&... as) const noexcept -> decltype(std::declval<const Stage&>().reset(std::forward<As>(as)...)) {
             return static_cast<const Stage&>(*this).reset(std::forward<As>(as)...);
         }
 
         /// The same of a configuration that is not const.
-        template <typename... As, std::enable_if_t<!(is_view_named<Name, std::decay_t<As>>::value || ...), int> = 0>
+        template <typename... As, std::enable_if_t<!k_names_a_view<Name, As...>, int> = 0>
         constexpr auto reset(As&&... as) noexcept -> decltype(std::declval<Stage&>().reset(std::forward<As>(as)...)) {
             return static_cast<Stage&>(*this).reset(std::forward<As>(as)...);
         }

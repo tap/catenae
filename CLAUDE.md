@@ -1309,17 +1309,26 @@ cancellers' feedback notebook drives as a host does; catenae's own manifest has 
 consumer's project's `delayed` pins it from C, from Python and against its chain
 (`tests/consumer/tests/test_capi.cpp`). Every manifest's sections take one more argument, `E`, after the MIDI queue's `Q`.
 **Pitch** (D73, the maintainer's choice of 2026-12-23 on issue 132, numbered when it lands): a pitch
-detector is catenae's, an analyzer beside `autocorrelation` by a design of its own, YIN the first,
-and that design is being written; a pitch shifter (TD-PSOLA, a phase vocoder with its LPC envelope) is a
+detector is catenae's, an analyzer beside `autocorrelation` by a design of its own, YIN the first
+(D75, below); a pitch shifter (TD-PSOLA, a phase vocoder with its LPC envelope) is a
 library's, written on the public surface, as the charter had a process with its own framing.
 `PLAN.md` section 13 has what a reading of DspTap's three found such a library to meet (no unit
 for a transposition, issue 133; no control at or after a segmented stage; an LPC that reads the
-segment in time). The analyzer contract is mended ahead of the detector, the maintainer's choice of
-2026-12-26, both before C9: an analyzer that declares a public type named as a stage's backing,
-`controls` or `key_port`, or a `hop_frames` of 0, does not compile, each with its own message, and its
-hop and window are constants (CAT-ANALYZER-004 and 005); its results are the same bits under any split
-and over whatever its storage held (CAT-ANALYZER-006 and 007); a tap over an analyzer that rests at
-zero is zeroed where it stands, with no second state on the stack (CAT-TAP-007, its test a source that
+segment in time).
+**CP**, the detector (D75, numbered when it lands), comes before C9: `yin<S, Ch, Longest, Hop,
+Window>`, steps 1 to 5 of de Cheveigné and Kawahara with the period read by a 16-lag sinc, behind a
+chain of the caller's that brings any rate near 12 kHz. Its design is `docs/design/yin.md` (the
+maintainer's Y1 to Y12 of 2026-12-26 and 2026-12-27), over a throwaway sketch
+(`docs/sketches/yin/`), read twice (`docs/audits/2026-12-26-yin-design.md`) and revised by what was
+found, and the maintainer decided it on 2026-12-27. **No code of it is written until the maintainer
+says that a reading by someone qualified is done**, which includes looking up FR 2825505 at its
+register. Its four pull requests are in CP's row.
+Its first part is written, and did not wait: the analyzer contract's mend, the maintainer's choice
+of 2026-12-26: an analyzer that declares a public type named as a stage's backing, `controls` or
+`key_port`, or a `hop_frames` of 0, does not compile, each with its own message, and its hop and
+window are constants (CAT-ANALYZER-004 and 005); its results are the same bits under any split and
+over whatever its storage held (CAT-ANALYZER-006 and 007); a tap over an analyzer that rests at zero
+is zeroed where it stands, with no second state on the stack (CAT-TAP-007, its test a source that
 Clang builds at `-O0`, `tests/test_tap_reset.cpp`); and the generic checks of an analyzer are public
 and provisional, `catenae_test/analyzer_harness.h` (CAT-OUTSIDE-004, `docs/contracts/outside.md`),
 which each of the library's analyzers runs and the consumer's project runs over one of its own,
@@ -1609,7 +1618,7 @@ junction, mailbox and analyzer contract pages, the glossary, the card and requir
 a stage is written from (`svf.md`, `fft_lengths.md`; `control.md`, D61's, its first part built;
 `oscillator.md`, its fourth step's, D62's; `key.md`, the key's, D65's; `midi.md`, the MIDI queue's, D69's;
 `breakout.md`, CB's plan; `caller_storage.md`, D67's; `feedback_delay.md`, D68's; `taps.md`, D72's;
-`partitioned_fir.md`, D74's, and `steady.md`, the change to `steady` ahead of it),
+`partitioned_fir.md`, D74's, and `steady.md`, the change to `steady` ahead of it; `yin.md`, D75's),
 `docs/assumptions.md` (AOU-nnn) and `docs/deviations.md` (DEV-nnn); `.github/workflows/` CI
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).
 `docs/sketches/config-state/` is still throwaway evidence for the plan: none of the above

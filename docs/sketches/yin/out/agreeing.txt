@@ -1,0 +1,8 @@
+agreeing: `change`'s jumps, 80 a row: the longest run of successive wrong results within 50 cents of each other;
+          the changes whose longest is 0, 1, 2 and 3 results
+   1000 Hz, fifth        below:  31   9  22  18
+   1320 Hz, fifth        below:   0   0  30  50
+   1760 Hz, fourth       below:   0   0  42  38
+   1760 Hz, major third  below:   0   7  73   0
+   1320 Hz, whole tone   below:   0  80   0   0
+   1760 Hz, whole tone   below:   0  80   0   0

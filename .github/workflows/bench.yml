@@ -66,7 +66,9 @@ jobs:
     # Pinned image: the counts follow the image's toolchain packages, so a run must not
     # straddle an image rollout unnoticed; the versions step records them.
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    # Hexagon builds its workloads at three standards with a slower compiler: 18 to 23 minutes as a
+    # rule and 34 on a slow runner (run 52058884907), which 45 minutes cut off.
+    timeout-minutes: ${{ matrix.key == 'hexagon' && 60 || 45 }}
     strategy:
       fail-fast: false
       matrix:
@@ -140,7 +142,7 @@ jobs:
       - name: Build the plugin-enabled qemu-hexagon
         if: matrix.key == 'hexagon' && steps.qemu-hex.outputs.cache-hit != 'true'
         run: |
-          curl -sfLo /tmp/qemu-src.tar.xz "$QEMU_SRC_URL"
+          curl -sfL --retry 6 --retry-delay 10 --retry-all-errors -o /tmp/qemu-src.tar.xz "$QEMU_SRC_URL"
           echo "$QEMU_SRC_SHA256  /tmp/qemu-src.tar.xz" | sha256sum -c -
           tar -xJf /tmp/qemu-src.tar.xz -C /tmp
           cd /tmp/qemu-8.2.2
@@ -169,7 +171,7 @@ jobs:
       - name: Build the counting plugin
         if: matrix.key != 'host'
         run: |
-          curl -sfLo /tmp/qemu-plugin.h "$QEMU_PLUGIN_HEADER_URL"
+          curl -sfL --retry 6 --retry-delay 10 --retry-all-errors -o /tmp/qemu-plugin.h "$QEMU_PLUGIN_HEADER_URL"
           echo "$QEMU_PLUGIN_HEADER_SHA256  /tmp/qemu-plugin.h" | sha256sum -c -
           gcc -shared -fPIC $(pkg-config --cflags glib-2.0) -I/tmp -o "$PLUGIN" tools/qemu_insn_plugin/insn_count.c
 

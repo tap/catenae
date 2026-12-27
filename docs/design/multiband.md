@@ -5,7 +5,7 @@
 **Status: drafted on 2026-12-24 over the maintainer's answers and a throwaway sketch, audited on
 2026-12-25 (`docs/audits/2026-12-25-multiband-design.md`, 2 major findings among 48), and revised by his
 answers of 2026-12-26 and by every finding. It awaits his decision. Nothing in the library has changed
-for it.** It is one decision, *Bands* (MB16), numbered when it lands (D75 is the next free number today),
+for it.** It is one decision, *Bands* (MB16), numbered when it lands (D76 is the next free number today),
 its work the milestone CQ (MB18), before C9 (MB17).
 
 Section 1 is what the maintainer settled. Section 2 is the scope, the sources and what the work

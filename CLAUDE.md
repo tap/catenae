@@ -1320,9 +1320,9 @@ Window>`, steps 1 to 5 of de Cheveigné and Kawahara with the period read by a 1
 chain of the caller's that brings any rate near 12 kHz. Its design is `docs/design/yin.md` (the
 maintainer's Y1 to Y12 of 2026-12-26 and 2026-12-27), over a throwaway sketch
 (`docs/sketches/yin/`), read twice (`docs/audits/2026-12-26-yin-design.md`) and revised by what was
-found; it is not yet decided. **No code of it is written until the maintainer says that a reading by
-someone qualified is done**, which includes looking up FR 2825505 at its register. Its four pull
-requests are in CP's row.
+found, and the maintainer decided it on 2026-12-27. **No code of it is written until the maintainer
+says that a reading by someone qualified is done**, which includes looking up FR 2825505 at its
+register. Its four pull requests are in CP's row.
 Its first part is written, and did not wait: the analyzer contract's mend, the maintainer's choice
 of 2026-12-26: an analyzer that declares a public type named as a stage's backing, `controls` or
 `key_port`, or a `hop_frames` of 0, does not compile, each with its own message, and its hop and

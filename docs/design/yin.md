@@ -2,11 +2,11 @@
 
 # YIN, a pitch detector: its design
 
-**Status: designed on 2026-12-26, its three questions answered on 2026-12-27 (Y10 to Y12), and not
-yet decided. No library code of the detector is written until the maintainer says that a reading by
-someone qualified is done (Y2, section 2.2).** What does not wait is this document, its model and
-the mend of the analyzer contract (Y6, section 12). It was read twice on 2026-12-26, by three
-reviewers and then by two, and is revised by what each found:
+**Status: designed on 2026-12-26, and decided on 2026-12-27 with its three questions answered (Y10
+to Y12): it is D75. No library code of the detector is written until the maintainer says that a
+reading by someone qualified is done (Y2, section 2.2).** What does not wait is this document, its
+model and the mend of the analyzer contract (Y6, section 12). It was read twice on 2026-12-26, by
+three reviewers and then by two, and is revised by what each found:
 `docs/audits/2026-12-26-yin-design.md`.
 
 D73 made a pitch detector catenae's, an analyzer beside `autocorrelation`, YIN the first, by a

@@ -687,11 +687,15 @@ by `4 g (v0 v1 - k v1^2)`, which with no input is not above 0, whatever the word
 run of designs makes a band's first section louder in silence. The later ones are fed by it and rest after
 it, so the band's whole energy, the sum over its sections, can grow while they fill: with one design
 throughout, after an impulse at 1 kHz and a third of an octave, by up to 1.06e-02 of itself in a frame at
-three sections and 1.52e-02 at four, while the first section's falls every frame (`bank/out/between.txt`,
-8). Measured with a new design before every frame, 31 bands' centres and Qs drawn at random, over 40,000
-frames of silence (`bank/out/motion.txt`, C): the first section's energy grows in a frame by at most 1.4e-07
-of itself in `float`, its rounding, and by nothing in `double`, and the output comes to 0 in `float`. With
-an input no bound is claimed.
+three sections and 1.52e-02 at four, while the first section's falls every frame. That is one memory. From
+the one that makes the most of it, whether or not an input leaves it, the growth in a frame is far larger
+the wider the band is, over eight centres from 50 Hz to 20 kHz: at two, three and four sections 1.7, 3.4 and
+4.1 times itself at a Q of 4.32, 230, 360 and 410 at 1.41, and 5.1e6, 1.7e5 and 1.3e7 at 0.1, and at two
+sections none at a Q of 20 (`bank/out/between.txt`, 8, the largest singular value of a frame's map).
+Measured with a new design before every frame, 31 bands' centres and Qs drawn at random, over 40,000 frames
+of silence (`bank/out/motion.txt`, C): the first section's energy grows in a frame by at most 1.4e-07 of
+itself in `float`, its rounding, and by nothing in `double`, and the output comes to 0 in `float`. With an
+input no bound is claimed.
 
 **The top bands near Nyquist** (`nyquist:`, `response:`, `refusals:`). The tangent moves a band's
 peak off its centre when its edges are held. The 20 kHz third-octave band at 48 kHz by its edges:

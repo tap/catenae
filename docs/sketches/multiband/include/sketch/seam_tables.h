@@ -9,6 +9,8 @@
 #include <array>
 #include <cstddef>
 
+// clang-format off: the layout is the generator's
+
 namespace sketch {
 namespace detail {
 
@@ -193,5 +195,7 @@ namespace detail {
 
 } // namespace detail
 } // namespace sketch
+
+// clang-format on
 
 #endif // SKETCH_SEAM_TABLES_H

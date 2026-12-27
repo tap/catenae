@@ -49,14 +49,14 @@ python3 crossover/compare_with_model.py                # crossover/out/flatness-
 "$(./build.sh -t)"/crossover/sketch_crossover_sizes > crossover/out/sizes-host.txt
 "$(./build.sh -t)"/crossover/sketch_crossover_bounds > crossover/out/bounds.txt     # half a minute
 "$(./build.sh -t)"/crossover/sketch_crossover_motion > crossover/out/motion.txt     # some minutes
-crossover/loud.sh                                      # crossover/out/loud.txt (an hour, two parts at a time)
+crossover/loud.sh                                      # crossover/out/loud.txt (an hour and a quarter, two parts at a time)
 "$(./build.sh -t)"/crossover/sketch_crossover_still > crossover/out/still.txt       # half a minute
 crossover/stack.sh                                     # crossover/out/stack.txt
 crossover/rest_loop.sh                                 # crossover/out/rest-loop.txt
 crossover/paired_poles.sh                              # crossover/out/paired-poles.txt
 crossover/last_frame.sh                                # crossover/out/last-frame.txt
 PLUGIN=/path/to/insn_count.so python3 crossover/rest_board.py m4f    # and m55, host: out/rest-board-m4f.txt
-TYPE=Release crossover/boards.sh m4f                   # out/tests-m4f-boundary-Release.txt
+TYPE=Release crossover/boards.sh m4f                   # out/tests-m4f-boundary-Release.txt; LEVEL=audit for the other
 crossover/boards.sh m55                                # out/tests-m55-boundary.txt
 ./count.sh crossover host && python3 crossover/per_frame.py host     # out/icount-host.*, out/per-frame-host.txt
 python3 crossover/design_cost.py host                  # out/design-cost-host.txt, from the same counts
@@ -71,13 +71,13 @@ What was run, and where: the four host trees (g++ 13.3 and clang 18.1.3, each at
 all 211 tests (209 of GoogleTest's and the two programs), and their four records hold the same lines
 but the two the audit level does not run (flush-to-zero off). With `STRICT=1` the part builds under
 both compilers with no warning; its tests were not run in those trees. On two boards under QEMU
-the 208 tests built there pass at the boundary level: the Cortex-M4F at `-O3` (`boards.sh` with
-`TYPE=Release`, `out/tests-m4f-boundary-Release.txt`) and the M55 at `-Os`
-(`out/tests-m55-boundary.txt`). Their sweeps are shorter, as the records' own lines say: the ramps
+the 208 tests built there pass: the Cortex-M4F at `-O3` at both levels (`boards.sh` with
+`TYPE=Release`, `out/tests-m4f-boundary-Release.txt` and `out/tests-m4f-audit-Release.txt`) and the M55
+at `-Os` at the boundary level (`out/tests-m55-boundary.txt`). Their sweeps are shorter, as the records' own lines say: the ramps
 followed by a tail, half of the click's cases and the latency's points in `double` are left out. The
 battery does not fit a board's code memory in one image (4 MB, the M55's 2), so the generic harness's
 ten tests are an image of their own there, and each record holds both images' lines and sizes: on the M55
-1,360,544 and 1,718,568 bytes. A record's count of an image's bytes moves with where the sketch is: the
+1,366,176 and 1,718,568 bytes. A record's count of an image's bytes moves with where the sketch is: the
 image holds `crossover_generic.h`'s path as its assertions print it (`strings IMAGE | grep generic`).
 `loud.cpp` and `still.cpp` are built on the host alone. The counted rows were counted on the host and on
 the M4F, and the resting loop's (`rest_board.py`) on the M55 too. Nothing was built for the M4
@@ -307,8 +307,21 @@ largest of the range where it starts well under a quarter of the rate: from 60 H
 20 Hz to the highest corner, every number's largest is the lowest corner's. From 2 to 20 kHz the residue
 alone passes it, by 1.20 times at LR4 and 1.07 at LR8. From 10 to 20 kHz none holds: the practical tail is
 2.07 and 1.96 times the lowest corner's, the exact one 2.22 and 1.98, the residue 4.78 and 5.76, the
-deviation 5.48 and 3.41 (`out/still.txt`, F). There a host makes both ends' and keeps the larger of each. A stage of a host's own that takes its corner
-from a control gets its `g` from the public `catenae::svf_fit_g`, as the controlled filter does.
+deviation 5.48 and 3.41 (`out/still.txt`, F, which has the rest of this too). At two bands of LR4 or LR8 the
+larger of the two ends' is enough, each number apart: no corner between any two of 4,001 from 20 Hz to
+23,520 reports more, nor at orders 1, 3, 5, 7, 12 and 16. It does at orders 2 and 6, whose practical tail
+between is up to 1.006 and 1.146 times the larger end's.
+
+With more bands the ends are not enough at either order. Four bands of LR4 moved from 252, 8,147 and
+13,224 Hz to 291, 11,860 and 20,000 report 1,369 and 1,131 frames at the ends and 1,549 on the way. Over
+4,420 to 5,910 ranges drawn at each of three, four, six and ten bands of LR4, and at the first three of LR8,
+a design between reports up to 1.22 times the larger end's practical tail, 1.04 times its exact one and 1.02
+times its deviation; over the largest of nine designs evenly spaced on the way, up to 1.18, 1.04 and 1.002.
+So past two bands a host takes the largest of nine and a quarter more, which held every range drawn and is
+no bound, or makes each design's own.
+
+A stage of a host's own that takes its corner from a control gets its `g` from the public `catenae::svf_fit_g`,
+as the controlled filter does.
 
 **The designer's stack** (`out/stack.txt`, GCC's `-fstack-usage` and `-fcallgraph-info=su` on the M4F at
 `-Os`). `from_spec()` holds eleven numbers for each section of its own shape's longest path, and the
@@ -537,12 +550,13 @@ Each is a choice this sketch made where the answers left room, with what was mea
    DC, Nyquist and each crossover's corner times 2^(j/4), j from -8 to 8, as the state-variable
    filter's card takes stated points. Between them is a Limit, below.
 
-**What a design costs** (`out/design-cost-host.txt`, `out/design-cost-m4f.txt`): `from_spec()` is
-33,093 instructions at 4 bands LR4 on the host and 36,008 on the M4F, 1.0 and 1.6 buffers of 64
-stereo frames of the static form, and 218,118 and 235,166 at 10. Nearly all of it is the numbers a
-design reports: the bound under the tails is 30 to 69 % over the shapes counted, less the more bands
-there are, and the latency's points most of the rest. `from_table()` of numbers made once is 361 and
-328 at 4 bands.
+**What a design costs** (`out/design-cost-host.txt`, `out/design-cost-m4f.txt`): `from_spec()` is 33,093
+instructions at 4 bands LR4 on the host and 36,008 on the M4F, 1.0 and 2.4 buffers of 64 stereo frames of
+the static form in a chain (`../bench/out/tables.txt`, 3; the bare row's constant design is the dearer on
+the M4F, and by it the second is 1.6), and 218,118 and 235,166 at 10. Nearly all of it is the numbers a
+design reports: the bound under the tails is 30 to 69 % over the shapes counted, less the more bands there
+are, and the latency's points most of the rest. `from_table()` of numbers made once is 361 and 328 at 4
+bands.
 
 ## Limits
 
@@ -586,10 +600,10 @@ Each was measured; the test or the file that holds it is named.
 4. **A ramp's frames are the static form of their words only where neither is contracted.** With
    contraction off, as the sketch's tests and catenae's battery are built, every ramp frame is a
    static crossover of that frame's words, bit for bit (the oracle). With `-ffp-contract=fast
-   -march=haswell` a ramp's frames before its last differ from it in some value in 117 of the 198
+   -march=haswell` a ramp's frames before its last differ from it in some value in 119 of the 198
    shapes under clang and in 3 under g++, since the ramp's loop fuses differently from the resting
-   one; at rest, at the ramp's last frame and after it the two forms were seen to differ in no value,
-   which is no promise (`out/rest-loop.txt`, choice 6).
+   one. The ramp's last frame differed in 1 shape under g++ and in none under clang, and at rest the two
+   forms were seen to differ in no value, which is no promise (`out/rest-loop.txt`, choice 6).
 5. **The ramp's lower bound binds, in very long ramps from low corners.** The words of a ramp are
    worked from its goal, so a first word can round to under the ramp's start; the stage runs the start
    instead. In `float` over the range of corners taken it was found only from ramps of 8.4 million
@@ -657,8 +671,20 @@ Each was measured; the test or the file that holds it is named.
      LR8 at 48 kHz with eight. Four of LR4 are loudest with one there and two far below, and among C's even
      layouts three, four and six of LR4 with the lowest corner at 1,000 Hz, not with all of them near the
      top. Over 64 frames from 0.49 ten bands of LR8 come to 658.8, and by a step to 1081.7; four of LR4 to
-     13.7 and 208.6 (C). So with many bands crowded near the top a host ramps 480 frames from 20 kHz too;
-     from 0.49 ten bands of LR8 are 3.2 times their rest even so.
+     13.7 and 208.6 (C).
+
+     From lower tops, over 64 frames, the climbs' largest is (M):
+
+     | Bands, order | Old corners to 10 kHz | to 15 kHz | to 20 kHz: at 48, at 44.1 kHz |
+     |---|---|---|---|
+     | 3, LR8 | 9.47 (6.43) | | 9.74 (6.67), 10.11 (6.74) |
+     | 4, LR8 | 11.91 (9.42) | | 13.57 (9.18), 15.45 (9.17) |
+     | 10, LR4 | 16.96 (11.41) | | 18.98 (10.90), 20.28 (9.26) |
+     | 10, LR8 | 24.83 (15.79) | 26.68 (15.45) | 35.14 (14.35), 67.20 (14.25) |
+
+     So with more than two bands a host ramps 480 frames from any corner above 0.2083 of the rate, which is
+     10 kHz at 48 kHz, and 64 from lower. That holds the shapes climbed within 1.72 times their rest, but ten
+     bands of LR8 from 0.49, which are 3.2 times theirs even so.
    - *High orders.* At order 15 two bands give 7.25 at rest at the lowest corner, 0.0001 of the rate, and
      that is where its loudest moves go: 12.18 over 64 frames from 20 kHz at 44.1 kHz, 9.38 at 48, and 10.33
      over 480 frames from 0.49 (H). To 1 kHz at 48 kHz it is 9.25 from 23.52 kHz over 480 and 8.44 from 20
@@ -681,7 +707,8 @@ Each was measured; the test or the file that holds it is named.
    tones to Nyquist at every phase (F). From 200 to 4000 Hz in a second the sum comes to 1.05 at the most,
    by steps, in buffers of 64 or 512 frames. From 1 to 20 kHz in a second, by steps, it comes to 1.07 in
    buffers of 64 and in buffers of 512 to 1.24 at 48 kHz and 1.53 at 44.1; in a fifth of a second to 2.12
-   and 3.32. Ramped over the buffer it is 1.04 at the most to 20 kHz, and 1.21 up to the highest corner.
+   and 3.32. Ramped over the buffer it is 1.02 at the most in a second to 20 kHz, 1.04 in a fifth
+   of one, and 1.21 up to the highest corner.
 
    **In silence** the first section's energy never rises, however its words move, and the sections after it
    are fed by it and rest after it (`CrossoverSilence`). That bounds the memory and not what is read of it: a

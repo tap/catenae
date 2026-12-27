@@ -101,6 +101,11 @@ catedyn 08e6c3df54fb7c19748ea5a454cb41b300228e7f
 the sketch's sources 32aa812dcead6713
 ```
 
+The last line names the sources as they were counted. `./versions.sh` prints another there now, since four
+headers moved after the counts: `crossover.h`, `filter_bank.h` and `seam_tables.h` in their comments alone, and
+`bands.h` in what `spaced_bands` and `explicit_bands` refuse. No row or probe calls either; the program that writes
+`bank_tables.h` does, and `./tables.sh` finds that table the same. So nothing was counted again.
+
 ## What a row is
 
 1,000 calls of 64 stereo frames in `float`, unless its name says otherwise (`_ch1` is mono, `_nN` a

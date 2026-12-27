@@ -30,7 +30,8 @@
 /// nothing else, it rests at zero, a call compares nothing, and a design set between calls runs from the next frame
 /// over the memory the old one left, as `catenae::biquad`'s does. That memory grows with the `g` of the corner that
 /// left it, so a step from a corner near the top is loud. Hosts ramp there: 64 frames from a corner at or under
-/// 0.4535 of the rate, which is 20 kHz at 44.1 kHz, and 480 from above it or where many bands crowd near the top
+/// 0.4535 of the rate, which is 20 kHz at 44.1 kHz, and 480 from above it; with more than two bands, 480 from any
+/// corner above 0.2083 of the rate, which is 10 kHz at 48 kHz
 /// (crossover/README.md, Limit 8). Its `design_type` is `crossover_design<S, Bands, Order>`, which knows nothing of
 /// a ramp. `redesign::ramps`, the default: its `design_type` is `ramped_crossover_design`, that design and
 /// `ramp_frames`, as `catenae::ramped_biquad_design` holds a `biquad_design`. The length is always written, 0 for a

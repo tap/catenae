@@ -423,3 +423,27 @@ I. Many bands, any corners: the largest sum under any input that climbs over eve
    10 bands LR8, 48000, top 23520, 480 frames:  46.14, a band  30.55, frame  499; the climbs 46.14 43.23 43.23 29.46; at rest 11.62 and 14.42
       from 23513.0 23513.6 23515.4 23515.9 23516.4 23516.8 23519.1 23519.5 23520.0
       to   4.8 4.8 4.8 4.8 4.8 4.8 4.8 4.8 2637.7
+
+   The same from lower tops, over 64 frames
+
+    3 bands LR8, 48000, top 10000,  64 frames:   9.47, a band   5.40, frame  310; the climbs 9.47 9.47 9.47 9.47 9.47 9.47 9.47 9.47 9.47 9.45 9.45 9.45; at rest 6.30 and 6.43
+      from 16.9 9999.9
+      to   33.3 33.3
+    3 bands LR8, 48000, top 20000,  64 frames:   9.74, a band   5.57, frame  309; the climbs 9.74 9.73 9.73 9.73 9.73 9.73 9.73 9.73 9.71 9.71 9.71 9.01; at rest 6.67 and 6.43
+      from 38.8 19985.9
+      to   32.0 32.0
+    3 bands LR8, 44100, top 20000,  64 frames:  10.11, a band   5.81, frame  309; the climbs 10.11 10.11 10.11 10.11 10.11 10.11 10.11 10.11 10.11 10.09 10.09 9.36; at rest 6.74 and 6.43
+      from 43.0 19986.6
+      to   29.7 29.7
+    4 bands LR8, 48000, top 10000,  64 frames:  11.91, a band   6.14, frame  131; the climbs 11.91 11.91 11.91 11.90 11.79 11.77 11.77 11.40 11.32 11.30 10.99 10.99; at rest 4.12 and 9.42
+      from 9399.9 9990.0 9990.2
+      to   4.8 4.8 825.9
+   10 bands LR4, 48000, top 10000,  64 frames:  16.96, a band   4.54, frame  170; the climbs 16.92 16.76 16.68 15.81; at rest 9.17 and 11.41
+      from 4.8 92.5 1163.9 7028.2 7035.4 9998.2 9999.0 9999.2 9999.4
+      to   4.8 4.8 4.8 4.8 4.8 4.8 583.4 585.3 1552.6
+   10 bands LR8, 48000, top 10000,  64 frames:  24.83, a band   8.26, frame  147; the climbs 24.67 24.30 21.30 20.21; at rest 12.50 and 15.79
+      from 4.8 39.3 154.5 9993.4 9996.5 9997.4 9997.9 9999.2 9999.4
+      to   4.8 4.8 4.8 4.8 4.8 4.8 382.9 875.6 2600.8
+   10 bands LR8, 48000, top 15000,  64 frames:  26.68, a band   8.30, frame  167; the climbs 26.47 24.53 20.91 20.78; at rest 12.50 and 15.45
+      from 4.8 36.1 151.0 14996.0 14997.5 14998.4 14998.8 14999.1 14999.6
+      to   4.8 4.8 4.8 4.8 4.8 4.8 950.3 1256.1 3664.9

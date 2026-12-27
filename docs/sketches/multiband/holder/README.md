@@ -37,7 +37,7 @@ holder/prove.sh                          # four trees with STRICT=1; sizes, shap
 holder/compile_fail.sh                   # out/compile-fail.txt, under both compilers
 python3 holder/mutants.py                # out/mutants.txt
 patch/prove_d54.sh                       # patch/out/prove-d54.txt: catenae's battery over a patched copy
-RECORD=1 KEY=m4f TYPE=Release ./build.sh holder          # out/tests-m4f-boundary-Release.txt
+RECORD=1 KEY=m4f TYPE=Release ./build.sh holder          # out/tests-m4f-boundary-Release.txt; LEVEL=audit for the other
 for key in m33 m55 m4-softfp; do RECORD=1 KEY=$key ./build.sh holder; done     # out/tests-<key>-boundary.txt
 ```
 
@@ -450,8 +450,8 @@ constexpr auto mbc = multiband_of(split, comp, comp, comp, comp);   // comp{exam
 The four host trees (g++ 13.3 and clang 18.1.3, each at both levels, under `STRICT=1`) pass the 55 tests, 53 of
 GoogleTest's and the two programs, with the same recorded lines. The test sources and programs compile, syntax alone, at
 C++17, 20 and 23 under both compilers (`out/standards.txt`); the battery itself is run at C++17. Under
-QEMU at the boundary level the 53 pass on the Cortex-M4F at `-O3`, and on the M33, the M55 and the M4 without a
-floating-point unit at `-Os` (the two programs were not run there). The boards' lines are one another's, and
+QEMU the 53 pass on the Cortex-M4F at `-O3` at both levels, and at the boundary level on the M33, the M55 and the M4
+without a floating-point unit at `-Os` (the two programs were not run there). The boards' lines are one another's, and
 differ from the host's in the bytes of `svf | svf | gain` (a `size_t` is 4 bytes there: 560, 112 and 632) and in
 which frequency a response flat to its last printed digit is least at. The tests at `-O3` do not fit the
 M55's 2 MB of code, so that image is `-Os` alone. On the host they pass under g++'s address and undefined

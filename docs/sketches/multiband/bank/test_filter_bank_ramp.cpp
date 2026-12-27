@@ -717,7 +717,8 @@ namespace {
             return *made;
         };
         // The two channels are the tone a quarter turn apart, so their magnitude is its envelope.
-        const std::size_t    before = 24000;
+        // A second before the move: with half of one the tone's own start is still 0.02 dB of what four sections give.
+        const std::size_t    before = 48000;
         const std::size_t    after  = 9600;
         rig<bank_t>          r(at(0.0));
         std::array<float, 2> y{};

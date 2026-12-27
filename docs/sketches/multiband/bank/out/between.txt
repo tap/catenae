@@ -447,3 +447,12 @@ a Q that does not fall, a design each third of an octave, over one memory, no bu
   2    1000 Hz, Q 4.319   the first section's -1.62e-09, the band's -2.03e-04
   3    1000 Hz, Q 4.319   the first section's -1.46e-08, the band's +1.06e-02
   4    1000 Hz, Q 4.319   the first section's -1.27e-09, the band's +1.52e-02
+
+   From any memory whatever, the most the band's can grow in a frame, of itself, by Q: the most of
+   eight centres from 50 Hz to 20 kHz, and the centre in Hz.
+
+      Q 0.1           Q 0.35          Q 0.5           Q 0.7071        Q 1.414         Q 4.319         Q 20            Q 38          
+  1   +2.2e-16  1000  +0.0e+00    50  +2.2e-16   200  +2.2e-16  8000  +0.0e+00    50  +2.2e-16    50  +2.2e-16   200  +2.2e-16   200
+  2   +5.1e+06  4000  +8.4e+04  8000  +1.4e+04 12000  +2.6e+03 16000  +2.3e+02 20000  +1.7e+00 20000  +2.2e-16  1000  +2.2e-16  1000
+  3   +1.7e+05 20000  +1.0e+05  8000  +1.8e+04 12000  +3.9e+03 16000  +3.6e+02 20000  +3.4e+00 20000  +6.2e-02 20000  +2.4e-02 20000
+  4   +1.3e+07  4000  +1.9e+05  8000  +2.9e+04 12000  +5.2e+03 16000  +4.1e+02 20000  +4.1e+00 20000  +9.8e-02 20000  +4.3e-02 20000

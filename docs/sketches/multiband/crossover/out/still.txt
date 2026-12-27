@@ -125,6 +125,54 @@ F. The largest of a range's numbers over its lowest corner's, two bands, 201 cor
    LR8 10000 to 20000 Hz: practical tail 1.957, exact tail 1.979, residue 5.762, deviation 3.414
    LR8    20 to 23520 Hz: practical tail 1.000, exact tail 1.000, residue 1.000, deviation 1.000
 
+   Two bands: the most a corner inside a range reports over the larger of the range's two ends,
+   over every range between two of 4,001 corners from 20 Hz to 23,520; 1 where the ends hold it
+
+   order  1 float   practical tail 1.0000  exact tail 1.0000  residue 1.0000  deviation 1.0000
+   order  2 float   practical tail 1.0061  exact tail 1.0056  residue 1.0105  deviation 1.0000
+   order  3 float   practical tail 1.0000  exact tail 1.0000  residue 1.0000  deviation 1.0000
+   order  4 float   practical tail 1.0000  exact tail 1.0000  residue 1.0000  deviation 1.0000
+   order  4 double  practical tail 1.0000  exact tail 1.0000  residue 1.0000  deviation 1.0000
+   order  5 float   practical tail 1.0000  exact tail 1.0000  residue 1.0000  deviation 1.0000
+   order  6 float   practical tail 1.1455  exact tail 1.0141  residue 1.0057  deviation 1.0000
+   order  7 float   practical tail 1.0000  exact tail 1.0000  residue 1.0000  deviation 1.0000
+   order  8 float   practical tail 1.0000  exact tail 1.0000  residue 1.0000  deviation 1.0000
+   order  8 double  practical tail 1.0000  exact tail 1.0000  residue 1.0000  deviation 1.0000
+   order 12 float   practical tail 1.0000  exact tail 1.0000  residue 1.0000  deviation 1.0000
+   order 16 float   practical tail 1.0000  exact tail 1.0000  residue 1.0000  deviation 1.0000
+
+   More bands, in `float`: a design moving up, every corner 0.2 to 3.2 octaves or one alone, evenly in the
+   logarithm, the corners drawn from 40 Hz to 23,520 and 49 designs read on each way: the most one
+   reports over the larger of the two ends, and over the largest of nine designs evenly spaced
+
+    2 bands LR4, 6000 ranges, over the ends'  practical tail 1.0000 exact tail 1.0000 residue 1.0000 deviation 1.0000
+                                 over nine designs' practical tail 1.0000 exact tail 1.0000 residue 1.0000 deviation 1.0000
+    2 bands LR8, 6000 ranges, over the ends'  practical tail 1.0000 exact tail 1.0000 residue 1.0000 deviation 1.0000
+                                 over nine designs' practical tail 1.0000 exact tail 1.0000 residue 1.0000 deviation 1.0000
+    3 bands LR4, 5910 ranges, over the ends'  practical tail 1.0233 exact tail 1.0036 residue 1.0000 deviation 1.0073
+                                 over nine designs' practical tail 1.0127 exact tail 1.0005 residue 1.0000 deviation 1.0001
+      the practical tail's from 9096.9 11159.1 to 11047.5 11159.1 Hz: 43 and 42 frames at the ends, 44 at 26/48 of the way
+    3 bands LR8, 5910 ranges, over the ends'  practical tail 1.0756 exact tail 1.0226 residue 1.0000 deviation 1.0150
+                                 over nine designs' practical tail 1.0595 exact tail 1.0178 residue 1.0000 deviation 1.0015
+      the practical tail's from 12639.2 22636.3 to 22410.0 22636.3 Hz: 595 and 586 frames at the ends, 640 at 41/48 of the way
+    4 bands LR4, 5738 ranges, over the ends'  practical tail 1.2198 exact tail 1.0402 residue 1.0000 deviation 1.0181
+                                 over nine designs' practical tail 1.1841 exact tail 1.0378 residue 1.0000 deviation 1.0017
+      the practical tail's from 61.0 5882.4 15495.2 to 61.0 5882.4 23520.0 Hz: 5700 and 5627 frames at the ends, 6953 at 18/48 of the way
+    4 bands LR8, 5738 ranges, over the ends'  practical tail 1.1655 exact tail 1.0342 residue 1.0000 deviation 1.0133
+                                 over nine designs' practical tail 1.1270 exact tail 1.0337 residue 1.0000 deviation 1.0003
+      the practical tail's from 61.0 5882.4 15495.2 to 61.0 5882.4 23520.0 Hz: 14389 and 14282 frames at the ends, 16771 at 18/48 of the way
+    6 bands LR4, 5295 ranges, over the ends'  practical tail 1.1854 exact tail 1.0370 residue 1.0000 deviation 1.0053
+                                 over nine designs' practical tail 1.1587 exact tail 1.0370 residue 1.0000 deviation 1.0001
+      the practical tail's from 139.2 263.2 2636.7 4722.2 14815.5 to 139.2 263.2 2636.7 4722.2 23520.0 Hz: 2952 and 2961 frames at the ends, 3510 at 38/48 of the way
+    6 bands LR8, 5295 ranges, over the ends'  practical tail 1.1142 exact tail 1.0293 residue 1.0000 deviation 1.0049
+                                 over nine designs' practical tail 1.0874 exact tail 1.0235 residue 1.0000 deviation 1.0001
+      the practical tail's from 59.3 329.3 4942.0 10428.7 16075.8 to 59.3 329.3 4942.0 10428.7 23520.0 Hz: 19412 and 19429 frames at the ends, 21648 at 40/48 of the way
+   10 bands LR4, 4420 ranges, over the ends'  practical tail 1.1386 exact tail 1.0288 residue 1.0000 deviation 1.0016
+                                 over nine designs' practical tail 1.1167 exact tail 1.0288 residue 1.0000 deviation 1.0001
+      the practical tail's from 104.2 548.9 2122.3 2335.2 4254.2 8737.0 10679.2 16330.4 23014.4 to 104.2 2101.1 2122.3 2335.2 4254.2 8737.0 10679.2 16330.4 23014.4 Hz: 5381 and 4906 frames at the ends, 6127 at 21/48 of the way
+   4 bands LR4, 252.0 8146.8 13223.9 to 290.9 11859.6 20000.0 Hz: practical tails of 1369 and 1131 at the ends, 1549 at 0.2917 of the way
+   4 bands LR8, 252.0 8146.8 13223.9 to 290.9 11859.6 20000.0 Hz: practical tails of 3475 and 3046 at the ends, 3754 at 0.2917 of the way
+
 G. `float`'s own rounding: a two-band stage's error against the `double` stage of the same words, white
    noise in, dB from the input's level, over 96,000 frames
 

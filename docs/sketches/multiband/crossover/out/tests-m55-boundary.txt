@@ -1,4 +1,4 @@
-[==========] Running 197 tests from 25 test suites.
+[==========] Running 198 tests from 25 test suites.
 [ crossover ] sections a channel, 2 bands: order 1 1, LR2 1, order 3 3, LR4 3, LR8 7
 [ crossover ] sections a channel, 3 bands: order 1 2, LR2 3, order 3 7, LR4 7, LR8 16
 [ crossover ] sections a channel, 4 bands: order 1 3, LR2 5, order 3 11, LR4 11, LR8 25
@@ -106,6 +106,11 @@
 [ crossover ] limit, any input within full scale, float, 2 bands to 1 kHz at 48 kHz: 480 frames from 0.49, the sum comes to 3.65 at LR4 and 4.87 at LR8
 [ crossover ] limit, any input within full scale, float, 2 bands to 1 kHz at 48 kHz: a step from 20 kHz, the sum comes to 11.46 at LR4 and 20.28 at LR8
 [ crossover ] limit, any input within full scale, float, 2 bands to 1 kHz at 48 kHz: 64 frames from 20 kHz, the sum comes to 3.46 at LR4 and 4.72 at LR8
+[ crossover ] limit, any input within full scale, float, 2 bands to 0.0208 of the rate: LR4, 64 frames from 20 kHz at 44.1 kHz, the sum comes to 3.54, 1.05 times the louder rest
+[ crossover ] limit, any input within full scale, float, 2 bands to 0.0208 of the rate: LR8, 64 frames from 20 kHz at 44.1 kHz, the sum comes to 5.05, 1.19 times the louder rest
+[ crossover ] limit, any input within full scale, float, 2 bands to 0.0208 of the rate: order 15, 64 frames from 20 kHz at 44.1 kHz, the sum comes to 11.29, 1.79 times the louder rest
+[ crossover ] limit, any input within full scale, float, 2 bands to 0.0208 of the rate: LR8, 64 frames from 15,680 Hz at 32 kHz, the sum comes to 14.22, 3.14 times the louder rest
+[ crossover ] limit, any input within full scale, float, 2 bands to 0.0208 of the rate: LR8, 480 frames from 15,680 Hz at 32 kHz, the sum comes to 4.87, 1.07 times the louder rest
 [ crossover ] limit, bands at 0 or 12 dB an octave apart: order 1, two bands, the sum from +0.00 to +12.00 dB, and with some muted up to -0.00
 [ crossover ] limit, bands at 0 or 12 dB an octave apart: order 1, three bands, the sum from -2.24 to +12.82 dB, and with some muted up to +1.14
 [ crossover ] limit, bands at 0 or 12 dB an octave apart: order 1, four bands, the sum from -7.87 to +13.21 dB, and with some muted up to +1.58
@@ -114,9 +119,9 @@
 [ crossover ] limit, bands at 0 or 12 dB an octave apart: LR4, four bands, the sum from -0.00 to +12.00 dB, and with some muted up to +0.00
 [ crossover ] silence, float: corners new every frame, or every 7 on ramps of 100, over 20000 frames with no input: the first section's energy at most 0.99992924810156381 of the frame before's, the bands' largest value at the end 6.9e-38
 [ crossover ] silence, double: corners new every frame, or every 7 on ramps of 100, over 20000 frames with no input: the first section's energy at most 0.99992939511292744 of the frame before's, the bands' largest value at the end 1.1e-307
-[==========] 197 tests from 25 test suites ran.
-[  PASSED  ] 197 tests.
-[ image ] 1360544 bytes of text, 2040 of data, 2095164 of bss
+[==========] 198 tests from 25 test suites ran.
+[  PASSED  ] 198 tests.
+[ image ] 1366176 bytes of text, 2040 of data, 2095164 of bss
 [==========] Running 10 tests from 10 test suites.
 [==========] 10 tests from 10 test suites ran.
 [  PASSED  ] 10 tests.

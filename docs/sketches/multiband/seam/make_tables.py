@@ -104,6 +104,8 @@ def text():
     out("#include <array>")
     out("#include <cstddef>")
     out("")
+    out("// clang-format off: the layout is the generator's")
+    out("")
     out("namespace sketch {")
     out("namespace detail {")
     out("")
@@ -135,6 +137,8 @@ def text():
     out("")
     out("} // namespace detail")
     out("} // namespace sketch")
+    out("")
+    out("// clang-format on")
     out("")
     out("#endif // SKETCH_SEAM_TABLES_H")
     return "\n".join(lines) + "\n"

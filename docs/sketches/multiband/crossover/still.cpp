@@ -17,6 +17,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <random>
 #include <string>
 #include <vector>
 
@@ -386,6 +387,157 @@ namespace {
                     over([](const auto& s) { return s.latency().deviation; }));
     }
 
+    /// What a host reads of a design to flush by: its two tails, its residue and its deviation.
+    using reported = std::array<double, 4>;
+
+    constexpr std::array<const char*, 4> k_reported = {"practical tail", "exact tail", "residue", "deviation"};
+
+    /// A design's numbers, or nothing where the corners make none: two that move past each other.
+    template <typename S, std::size_t Bands, std::size_t Order>
+    bool report(const hertz<Bands>& hz, reported& numbers) {
+        sketch::crossover_spec<S, Bands> spec{};
+        for (std::size_t i = 0; i + 1 < Bands; ++i) {
+            spec.frequency[i] = static_cast<S>(hz[i] / k_rate);
+        }
+        const auto made = still<S, Bands, Order>::from_spec(spec);
+        if (!made) {
+            return false;
+        }
+        numbers = {static_cast<double>(made->practical_tail_frames()), static_cast<double>(made->tail_frames()),
+                   static_cast<double>(made->flush_residue()), static_cast<double>(made->latency().deviation)};
+        return true;
+    }
+
+    /// Two bands, every range whose ends are two of 4,001 corners from 20 Hz to 23,520: how far a corner inside a
+    /// range reports more than both of its ends, the most of each number.
+    template <typename S, std::size_t Order>
+    void inside_two_bands() {
+        std::vector<reported> all;
+        for (int i = 0; i <= 4000; ++i) {
+            reported numbers{};
+            if (report<S, 2, Order>({20.0 * std::pow(23520.0 / 20.0, i / 4000.0)}, numbers)) {
+                all.push_back(numbers);
+            }
+        }
+        std::printf("   order %2lu %-6s", count(Order), sizeof(S) == 4 ? "float" : "double");
+        for (std::size_t k = 0; k < k_reported.size(); ++k) {
+            // The range that shows a corner up the most has the least on either side of it for its ends.
+            std::vector<double> after(all.size());
+            for (std::size_t i = all.size(); i-- > 0;) {
+                after[i] = i + 1 < all.size() ? std::min(after[i + 1], all[i][k]) : all[i][k];
+            }
+            double most   = 1.0;
+            double before = all.front()[k];
+            for (std::size_t i = 0; i < all.size(); ++i) {
+                before = std::min(before, all[i][k]);
+                most   = std::max(most, all[i][k] / std::max(before, after[i]));
+            }
+            std::printf("  %s %.4f", k_reported[k], most);
+        }
+        std::printf("\n");
+    }
+
+    /// More bands, every corner moving at once from one design to another, evenly in the logarithm.
+    template <std::size_t Bands>
+    hertz<Bands> on_the_way(const hertz<Bands>& from, const hertz<Bands>& to, double part) {
+        hertz<Bands> hz{};
+        for (std::size_t i = 0; i + 1 < Bands; ++i) {
+            hz[i] = from[i] * std::pow(to[i] / from[i], part);
+        }
+        return hz;
+    }
+
+    template <std::size_t Bands, std::size_t Order>
+    void inside_ranges() {
+        std::mt19937 word(7);
+        const auto   draw = [&word] { return static_cast<double>(word()) / 4294967296.0; };
+        reported     ends{1.0, 1.0, 1.0, 1.0};
+        reported     nine{1.0, 1.0, 1.0, 1.0};
+        hertz<Bands> worst_from{};
+        hertz<Bands> worst_to{};
+        int          worst_step = 0;
+        reported     worst{};
+        int          ranges = 0;
+        for (int trial = 0; trial < 6000; ++trial) {
+            hertz<Bands> from{};
+            hertz<Bands> to{};
+            for (std::size_t i = 0; i + 1 < Bands; ++i) {
+                from[i] = 40.0 * std::pow(23520.0 / 40.0, draw());
+                to[i]   = std::min(23520.0, from[i] * std::pow(2.0, 0.2 + 3.0 * draw()));
+            }
+            std::sort(from.begin(), from.end());
+            std::sort(to.begin(), to.end());
+            if (trial % 2 != 0) { // one corner alone moves
+                const std::size_t moved = static_cast<std::size_t>(word()) % (Bands - 1);
+                const double goal = std::min(moved + 2 < Bands ? 0.99 * from[moved + 1] : 23520.0, 8.0 * from[moved]);
+                to                = from;
+                to[moved]         = goal;
+            }
+            std::array<reported, 49> way{};
+            bool                     made = true;
+            for (std::size_t i = 0; i < way.size() && made; ++i) {
+                made = report<float, Bands, Order>(on_the_way<Bands>(from, to, static_cast<double>(i) / 48.0), way[i]);
+            }
+            if (!made) {
+                continue;
+            }
+            ++ranges;
+            for (std::size_t k = 0; k < k_reported.size(); ++k) {
+                double sixths = 0.0;
+                for (std::size_t i = 0; i < way.size(); i += 6) {
+                    sixths = std::max(sixths, way[i][k]);
+                }
+                for (std::size_t i = 0; i < way.size(); ++i) {
+                    const double over = way[i][k] / std::max(way.front()[k], way.back()[k]);
+                    if (k == 0 && over > ends[k]) {
+                        worst_from = from;
+                        worst_to   = to;
+                        worst_step = static_cast<int>(i);
+                        worst      = {way.front()[k], way.back()[k], way[i][k], 0.0};
+                    }
+                    ends[k] = std::max(ends[k], over);
+                    nine[k] = std::max(nine[k], way[i][k] / sixths);
+                }
+            }
+        }
+        std::printf("   %2lu bands LR%lu, %4d ranges, over the ends' ", count(Bands), count(Order), ranges);
+        for (std::size_t k = 0; k < k_reported.size(); ++k) {
+            std::printf(" %s %.4f", k_reported[k], ends[k]);
+        }
+        std::printf("\n%32s over nine designs'", "");
+        for (std::size_t k = 0; k < k_reported.size(); ++k) {
+            std::printf(" %s %.4f", k_reported[k], nine[k]);
+        }
+        if (ends[0] > 1.0) {
+            std::printf("\n      the practical tail's from");
+            for (const double hz : worst_from) {
+                std::printf(" %.1f", hz);
+            }
+            std::printf(" to");
+            for (const double hz : worst_to) {
+                std::printf(" %.1f", hz);
+            }
+            std::printf(" Hz: %.0f and %.0f frames at the ends, %.0f at %d/48 of the way", worst[0], worst[1], worst[2],
+                        worst_step);
+        }
+        std::printf("\n");
+    }
+
+    /// One way worked beside the draws.
+    template <std::size_t Order>
+    void inside_one(const hertz<4>& from, const hertz<4>& to, double part) {
+        reported a{};
+        reported b{};
+        reported at{};
+        if (report<float, 4, Order>(from, a) && report<float, 4, Order>(to, b)
+            && report<float, 4, Order>(on_the_way<4>(from, to, part), at)) {
+            std::printf(
+                "   4 bands LR%lu, %.1f %.1f %.1f to %.1f %.1f %.1f Hz: practical tails of %.0f and %.0f at the ends,"
+                " %.0f at %.4f of the way\n",
+                count(Order), from[0], from[1], from[2], to[0], to[1], to[2], a[0], b[0], at[0], part);
+        }
+    }
+
     void section_f() {
         std::printf("F. The largest of a range's numbers over its lowest corner's, two bands, 201 corners a range\n\n");
         numbers<4>(60.0, 2000.0);
@@ -398,6 +550,36 @@ namespace {
         numbers<8>(2000.0, 20000.0);
         numbers<8>(10000.0, 20000.0);
         numbers<8>(20.0, 23520.0);
+        std::printf(
+            "\n   Two bands: the most a corner inside a range reports over the larger of the range's two ends,\n"
+            "   over every range between two of 4,001 corners from 20 Hz to 23,520; 1 where the ends hold it\n\n");
+        inside_two_bands<float, 1>();
+        inside_two_bands<float, 2>();
+        inside_two_bands<float, 3>();
+        inside_two_bands<float, 4>();
+        inside_two_bands<double, 4>();
+        inside_two_bands<float, 5>();
+        inside_two_bands<float, 6>();
+        inside_two_bands<float, 7>();
+        inside_two_bands<float, 8>();
+        inside_two_bands<double, 8>();
+        inside_two_bands<float, 12>();
+        inside_two_bands<float, 16>();
+        std::printf(
+            "\n   More bands, in `float`: a design moving up, every corner 0.2 to 3.2 octaves or one alone, evenly in the\n"
+            "   logarithm, the corners drawn from 40 Hz to 23,520 and 49 designs read on each way: the most one\n"
+            "   reports over the larger of the two ends, and over the largest of nine designs evenly spaced\n\n");
+        inside_ranges<2, 4>();
+        inside_ranges<2, 8>();
+        inside_ranges<3, 4>();
+        inside_ranges<3, 8>();
+        inside_ranges<4, 4>();
+        inside_ranges<4, 8>();
+        inside_ranges<6, 4>();
+        inside_ranges<6, 8>();
+        inside_ranges<10, 4>();
+        inside_one<4>({252.0, 8146.8, 13223.9}, {290.9, 11859.6, 20000.0}, 7.0 / 24.0);
+        inside_one<8>({252.0, 8146.8, 13223.9}, {290.9, 11859.6, 20000.0}, 7.0 / 24.0);
         std::printf("\n");
     }
 

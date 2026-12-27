@@ -1060,6 +1060,18 @@ namespace {
         climbed<Bands, Order>(k_top * 48000.0, 48000.0, 480, climbs, tries);
     }
 
+    /// From how far down 64 frames are too few for more than two bands: the lower tops.
+    void lower_tops() {
+        std::printf("\n   The same from lower tops, over 64 frames\n\n");
+        climbed<3, 8>(10000.0, 48000.0, 64, 12, 500);
+        climbed<3, 8>(20000.0, 48000.0, 64, 12, 500);
+        climbed<3, 8>(20000.0, 44100.0, 64, 12, 500);
+        climbed<4, 8>(10000.0, 48000.0, 64, 12, 500);
+        climbed<10, 4>(10000.0, 48000.0, 64, 4, 600);
+        climbed<10, 8>(10000.0, 48000.0, 64, 4, 600);
+        climbed<10, 8>(15000.0, 48000.0, 64, 4, 600);
+    }
+
     void section_i() {
         std::printf(
             "I. Many bands, any corners: the largest sum under any input that climbs over every old corner and every\n"
@@ -1076,7 +1088,7 @@ int main(int argc, char** argv) {
 #if defined(__SSE__)
     _mm_setcsr(_mm_getcsr() | 0x8040U); // subnormals flushed, as the library assumes
 #endif
-    const std::string wanted = argc > 1 ? argv[1] : "ABCDEFGHIJKL";
+    const std::string wanted = argc > 1 ? argv[1] : "ABCDEFGHIJKLM";
     const auto        asked  = [&](char section) { return wanted.find(section) != std::string::npos; };
     if (asked('A')) {
         std::printf(
@@ -1104,7 +1116,7 @@ int main(int argc, char** argv) {
     if (asked('H')) {
         section_h();
     }
-    // The climbs' four parts, their own letters so that they run side by side.
+    // The climbs' five parts, their own letters so that they run side by side.
     if (asked('I')) {
         section_i();
         climbs_of<4, 4>(12, 500);
@@ -1117,6 +1129,9 @@ int main(int argc, char** argv) {
     }
     if (asked('L')) {
         climbs_of<10, 8>(4, 600);
+    }
+    if (asked('M')) {
+        lower_tops();
     }
     return 0;
 }

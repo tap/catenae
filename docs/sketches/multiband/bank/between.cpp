@@ -1013,24 +1013,30 @@ namespace {
                     loudest<N>(m, fit, 480, designs, 4800).top, designs);
     }
 
-    /// The most a section's `ic1^2 + ic2^2`, and the band's sum of them, grows in a frame of silence, of
-    /// itself, after an impulse, one design run throughout.
-    template <std::size_t N>
-    void silent_row(double hertz, double q) {
-        using bank_type = sketch::filter_bank<double, 1, 1, N>;
+    constexpr std::array<double, 8> k_silent_q = {0.1, 0.35, 0.5, 0.7071, 1.4142, 4.3185, 20.0, 38.0};
+
+    sketch::filter_bank_spec<double, 1> row_of(double hertz, double q) {
         sketch::filter_bank_spec<double, 1> spec{};
         spec.bands.centre = {hertz / k_rate};
         spec.bands.q      = {q};
-        const auto bank   = bank_type::from_spec(spec);
-        g_good            = g_good && bank.has_value();
+        return spec;
+    }
+
+    /// The most a band's first section's `ic1^2 + ic2^2`, and the band's sum of them, grows in a frame of
+    /// silence, of itself, after an impulse, one design run throughout.
+    template <std::size_t N>
+    void silent_row(double hertz, double q) {
+        using bank_type = sketch::filter_bank<double, 1, 1, N>;
+        const auto bank = bank_type::from_spec(row_of(hertz, q));
+        g_good          = g_good && bank.has_value();
         if (!bank.has_value()) {
             return;
         }
         typename bank_type::state st{};
         catenae::no_workspace     ws{};
-        std::array<double, 1>     in  = {1.0};
-        std::array<double, 1>     out = {0.0};
-        std::array<double, 2>     was{};
+        std::array<double, 1>     in   = {1.0};
+        std::array<double, 1>     out  = {0.0};
+        std::array<double, 2>     was  = {};
         std::array<double, 2>     most = {-1.0, -1.0};
         for (int n = 0; n < 4000; ++n) {
             bank->run(st, ws, in, out);
@@ -1049,6 +1055,79 @@ namespace {
         }
         std::printf("  %zu  %6.0f Hz, Q %.4g   the first section's %+.2e, the band's %+.2e\n", N, hertz, q, most[0],
                     most[1]);
+    }
+
+    /// The most the band's sum grows in a frame of silence, of itself, from any memory whatever: the square of
+    /// the largest singular value of the frame's map of the memory, less 1, by the power method.
+    template <std::size_t N>
+    double most_growth(const sketch::filter_bank<double, 1, 1, N>& bank) {
+        constexpr std::size_t                                values = 2 * N;
+        std::array<std::array<double, values>, values>       map{};
+        typename sketch::filter_bank<double, 1, 1, N>::state st{};
+        catenae::no_workspace                                ws{};
+        const std::array<double, 1>                          in  = {0.0};
+        std::array<double, 1>                                out = {0.0};
+        for (std::size_t from = 0; from < values; ++from) {
+            for (std::size_t at = 0; at < values; ++at) {
+                st.ic[0][0][at / 2][at % 2] = at == from ? 1.0 : 0.0;
+            }
+            bank.run(st, ws, in, out);
+            for (std::size_t to = 0; to < values; ++to) {
+                map[to][from] = st.ic[0][0][to / 2][to % 2];
+            }
+        }
+        std::array<double, values> v{};
+        v.fill(1.0);
+        double most = 0.0;
+        for (int pass = 0; pass < 20000; ++pass) {
+            std::array<double, values> image{};
+            std::array<double, values> back{};
+            for (std::size_t i = 0; i < values; ++i) {
+                for (std::size_t j = 0; j < values; ++j) {
+                    image[i] += map[i][j] * v[j];
+                }
+            }
+            double length = 0.0;
+            for (std::size_t j = 0; j < values; ++j) {
+                for (std::size_t i = 0; i < values; ++i) {
+                    back[j] += map[i][j] * image[i];
+                }
+                length += back[j] * back[j];
+            }
+            most = std::sqrt(length);
+            for (std::size_t j = 0; j < values; ++j) {
+                v[j] = back[j] / most;
+            }
+        }
+        return most - 1.0;
+    }
+
+    /// That, by Q: the most over eight centres and where; a band the designer refuses is passed over.
+    template <std::size_t N>
+    void growth_row() {
+        std::printf("  %zu ", N);
+        for (const double q : k_silent_q) {
+            double most = -1.0;
+            double at   = 0.0;
+            for (const double hertz : {50.0, 200.0, 1000.0, 4000.0, 8000.0, 12000.0, 16000.0, 20000.0}) {
+                const auto bank = sketch::filter_bank<double, 1, 1, N>::from_spec(row_of(hertz, q));
+                if (!bank.has_value()) {
+                    continue;
+                }
+                const double grown = most_growth<N>(*bank);
+                if (grown > most) {
+                    most = grown;
+                    at   = hertz;
+                }
+            }
+            if (at > 0.0) {
+                std::printf(" %+9.1e %5.0f", most, at);
+            }
+            else {
+                std::printf(" %9s %5s", "refused", "");
+            }
+        }
+        std::printf("\n");
     }
 
     void the_rest() {
@@ -1081,6 +1160,17 @@ namespace {
         silent_row<2>(1000.0, 4.3185);
         silent_row<3>(1000.0, 4.3185);
         silent_row<4>(1000.0, 4.3185);
+        std::printf(
+            "\n   From any memory whatever, the most the band's can grow in a frame, of itself, by Q: the most of\n"
+            "   eight centres from 50 Hz to 20 kHz, and the centre in Hz.\n\n    ");
+        for (const double q : k_silent_q) {
+            std::printf("  Q %-12.4g", q);
+        }
+        std::printf("\n");
+        growth_row<1>();
+        growth_row<2>();
+        growth_row<3>();
+        growth_row<4>();
     }
 
 } // namespace

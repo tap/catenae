@@ -1396,9 +1396,10 @@ true of `parallel`, and in `steady`, `named` and `feedback_delay` that of the st
 (CAT-STAGE-007; AOU-026, an outside author's promise). The seam is `svf`'s
 advance apart from its mix: `svf_advance` (`detail/svf_kernel.h`) moves a section's states on and
 returns its two nodes, in `float` and `double` and in both fixed forms, and `svf_frame` mixes them, no
-bit moving. The fixed advances are left to the compiler to inline: forced, one of `svf`'s q31 rows rose
-past the ratchet's tolerance on three keys, which would have sent MB39 back by the design's section
-16. No pin had held the fixed kernel's bits, and one does now (CAT-SVF-041,
+bit moving. The fixed advance over 64-bit states is `CATENAE_CLANG_ALWAYS_INLINE` (`compiler.h`):
+under GCC, forced, one of `svf`'s q31 rows rose past the ratchet's tolerance on three keys, and under
+Hexagon's clang, left to choose, fourteen did, either of which would have sent MB39 back by the design's
+section 16. No pin had held the fixed kernel's bits, and one does now (CAT-SVF-041,
 `tests/support/svf_fixed_fingerprints.h`). Over it, private, `detail/band_nodes.h` has a section's low,
 band and high nodes, `svf`'s in value while they are finite, the first-order section, and the
 sections of a split's side and of its all-pass for orders 1 to 16 (CAT-BAND-NODES-001 to 008, its

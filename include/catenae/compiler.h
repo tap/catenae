@@ -17,7 +17,7 @@
 /// | Contract   |                                                                                           |
 /// |------------|-------------------------------------------------------------------------------------------|
 /// | Constant   | `CATENAE_CONSTINIT`: a static that start-up code would build does not compile (DEV-001)   |
-/// | Inlining   | `CATENAE_NOINLINE`, `CATENAE_ALWAYS_INLINE` (DEV-002)                                     |
+/// | Inlining   | `CATENAE_NOINLINE`, `CATENAE_ALWAYS_INLINE`, `CATENAE_CLANG_ALWAYS_INLINE` (DEV-002)      |
 /// | No alias   | `CATENAE_RESTRICT`: no aliasing between a kernel's pointers (DEV-003)                     |
 /// | Atomics    | `detail::atomic_*` on a `std::uint32_t`: the words a junction's two sides share (DEV-004) |
 /// | On a float | `detail::atomic_load_*`, `_store_*` on a `float`: a number one side measures (DEV-004)    |
@@ -83,6 +83,14 @@
 #define CATENAE_ALWAYS_INLINE inline __attribute__((always_inline))
 /// A pointer through which nothing else the function reaches is accessed (DEV-003).
 #define CATENAE_RESTRICT __restrict__
+#endif
+
+/// An inline function Clang inlines wherever it is called and another compiler where it chooses
+/// (DEV-002), for a function whose counts ask for each.
+#if defined(__clang__)
+#define CATENAE_CLANG_ALWAYS_INLINE CATENAE_ALWAYS_INLINE
+#else
+#define CATENAE_CLANG_ALWAYS_INLINE inline
 #endif
 
 CATENAE_BEGIN_NAMESPACE

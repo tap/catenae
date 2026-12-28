@@ -460,10 +460,12 @@ namespace detail {
     /// One frame's advance of one fixed section over int64 states, for an input within the joint's
     /// limit and states within theirs: `v1` and `v2` in a state's format, the states moved on. `v1`
     /// is within the word by the limits; `v2` is clamped to it, where `ic2` saturates whatever it
-    /// was. Inlined where the compiler chooses, as the frame over it is: forced, `svf`'s ramps in
-    /// q31 cost a Cortex-M more.
-    inline svf_nodes<std::int64_t> svf_advance(std::int32_t g, const svf_pair<std::int32_t>& derived,
-                                               svf_pair<std::int64_t>& ic, std::int64_t v0) noexcept {
+    /// was. Clang is told to inline it, and left to choose its q31 filters cost Hexagon more; GCC
+    /// chooses, and told to, its q31 ramps cost a Cortex-M more.
+    CATENAE_CLANG_ALWAYS_INLINE svf_nodes<std::int64_t> svf_advance(std::int32_t                  g,
+                                                                    const svf_pair<std::int32_t>& derived,
+                                                                    svf_pair<std::int64_t>&       ic,
+                                                                    std::int64_t                  v0) noexcept {
         constexpr std::int64_t most = std::numeric_limits<std::int64_t>::max();
         const std::int64_t     v3   = v0 - ic[1];
         svf_sum                s1{0, 0};

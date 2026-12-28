@@ -65,6 +65,13 @@ namespace detail {
         template <typename R>
         constexpr R k_kappa_cap = static_cast<R>(1e6);
 
+        /// The Butterworth Qs of order 4 and of order 8, sharpest last. Copies of this file's own: read
+        /// where they are shared, the two tables were 24 bytes more of the core on Hexagon.
+        template <typename R>
+        constexpr std::array<R, 2> k_q_of_two = k_butterworth_qs<R, 4>;
+        template <typename R>
+        constexpr std::array<R, 4> k_q_of_four = k_butterworth_qs<R, 8>;
+
         /// The eight points of an octave, 2^(j/8).
         template <typename R>
         constexpr std::array<R, 8> k_octave = {static_cast<R>(1.0),
@@ -656,7 +663,7 @@ namespace detail {
         bool section_of(const svf_request<R>& request, std::size_t s, std::size_t count, R g, R a, R root_a,
                         svf_row<R>& row, svf_pair<R>& pair) noexcept {
             const bool one = count == 1;
-            R k = R{1} / (one ? request.q : (count == 2 ? k_butterworth_qs<R, 4>[s] : k_butterworth_qs<R, 8>[s]));
+            R          k   = R{1} / (one ? request.q : (count == 2 ? k_q_of_two<R>[s] : k_q_of_four<R>[s]));
             if (!one && s + 1 == count) {
                 k = larger(k * (R{1} - request.resonance), k_svf_k_low<R>);
             }

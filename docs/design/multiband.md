@@ -366,10 +366,12 @@ the library's own `svf_frame`, in `float`: the battery's checksums did not move,
 what they did but for one inside the ratchet's tolerance. So `svf`'s rows on every key, the fixed ones among
 them, are a gate of the first pull request (section 16).
 
-Built in the library, the split moves no bit of `svf`, in `float`, `double` or fixed point, and the two
-fixed advances are left to the compiler to inline, as `svf_frame` is. Forced inline they put one of `svf`'s q31
-rows past the ratchet's tolerance on three keys, which section 16 would have stopped at; as they are no row
-passes it on the five keys counted here.
+Built in the library, the split moves no bit of `svf`, in `float`, `double` or fixed point. The advance over
+64-bit states is inlined by order under Clang and where the compiler chooses under GCC, since each asks for
+its own: under GCC, forced, it put one of `svf`'s q31 rows past the ratchet's tolerance on three Cortex-M keys,
+and under Hexagon's clang, left to choose, it put fourteen of the q31 and Q4.27 rows past it, by up to 5.31 %
+(Bench run 52279055194). Either is what section 16 would have stopped at. Written so, no row rises past it on
+any of the six keys, and Hexagon's q31 and Q4.27 rows count what they did before the split.
 
 The library writes its table of Qs in each type. The sketch's was in `double`, so its `float` designer linked
 software `double`, which catenae's link-stage gate refused; cast in a constant expression it passes, no number

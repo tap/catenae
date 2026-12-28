@@ -214,10 +214,22 @@ namespace {
     }
 
 
-    /// Every series of N bands the labels name, each centre against the formula: how many, and the
-    /// furthest centre in `worst`.
+    /// The Q of a band as wide as its spacing, a ratio of 10^(decades): the centre over the width
+    /// between the geometric means, 1 / (r^(1/2) - r^(-1/2)) at ratio r.
+    long double spacing_q(long double decades) {
+        return 1.0L / (std::pow(10.0L, 0.5L * decades) - std::pow(10.0L, -0.5L * decades));
+    }
+
+    /// The furthest of the standard's series from the formulas.
+    struct furthest_series {
+        long double centre = 0.0L; ///< a centre, in last places
+        long double q      = 0.0L; ///< a Q, as a part of itself
+    };
+
+    /// Every series of N bands the labels name, each centre and each Q against its formula: how many,
+    /// and the furthest in `worst`.
     template <typename R, std::size_t N>
-    std::size_t every_series(long double& worst) {
+    std::size_t every_series(furthest_series& worst) {
         std::size_t made   = 0;
         const auto  series = [&](std::size_t first, std::size_t step) {
             const auto list =
@@ -227,8 +239,11 @@ namespace {
                 return false;
             }
             ++made;
+            const long double q = spacing_q(step == 1 ? 0.1L : 0.3L);
             for (std::size_t b = 0; b < N; ++b) {
-                worst = std::max(worst, places(list->centre[b], exact_centre(static_cast<int>(first + step * b) - 30)));
+                worst.centre = std::max(worst.centre,
+                                         places(list->centre[b], exact_centre(static_cast<int>(first + step * b) - 30)));
+                worst.q      = std::max(worst.q, std::fabs(static_cast<long double>(list->q[b]) / q - 1.0L));
             }
             return true;
         };
@@ -242,21 +257,24 @@ namespace {
     }
 
     template <typename R, std::size_t... I>
-    std::size_t every_count(long double& worst, std::index_sequence<I...> /*2 bands to 51*/) {
+    std::size_t every_count(furthest_series& worst, std::index_sequence<I...> /*2 bands to 51*/) {
         return (every_series<R, I + 2>(worst) + ...);
     }
 
-    // @relation(CAT-BANDS-002, CAT-BANDS-004, scope=function)
+    // @relation(CAT-BANDS-002, CAT-BANDS-004, CAT-BANDS-008, scope=function)
     TYPED_TEST(bands_in, EverySeriesTheLabelsNameIsTheFormulas) {
-        using real_t             = TypeParam;
-        long double       worst  = 0.0L;
+        using real_t = TypeParam;
+        furthest_series   worst;
         const std::size_t series = every_count<real_t>(worst, std::make_index_sequence<k_labels - 1>{});
         // Two of 51 labels are a third-octave series' ends, and two of the 17 that name octaves an
         // octave series'.
         EXPECT_EQ(series, 51u * 50u / 2u + 17u * 16u / 2u);
-        EXPECT_LE(worst, k_nearest<real_t>);
-        std::printf("[ measured ] bands: %lu standard series in %s, each centre within %.4f of a last place\n",
-                    count(series), name_of<real_t>(), static_cast<double>(worst));
+        EXPECT_LE(worst.centre, k_nearest<real_t>);
+        // Where long double is double the spacing's own Q is a few roundings off.
+        EXPECT_LE(worst.q, sizeof(real_t) == sizeof(float) ? 1.2e-6L : k_wide ? 2e-15L : 4e-15L);
+        std::printf("[ measured ] bands: %lu standard series in %s, each centre within %.4f of a last place and each Q "
+                    "within %.3g of the spacing's\n",
+                    count(series), name_of<real_t>(), static_cast<double>(worst.centre), static_cast<double>(worst.q));
     }
 
 
@@ -406,14 +424,20 @@ namespace {
         // 64 bands from 20 Hz to 20 kHz: 0.004 of a cent.
         EXPECT_NEAR(worst, 34.59, 0.02);
         EXPECT_NEAR(part, 2.34e-6, 0.01e-6);
+        // 31 bands over the same range, the eighth list: a longer list than most, and nearer.
+        EXPECT_NEAR(in_float[7].places, 3.27, 0.02);
 
         double furthest = 0.0;
+        part            = 0.0;
         for (const drift& one : every_spacing<double>()) {
             furthest = std::max(furthest, one.places);
+            part     = std::max(part, one.part);
         }
-        std::printf("[ limit ] bands: the furthest of the twelve in double: %.2f last places\n", furthest);
+        std::printf("[ limit ] bands: the furthest of the twelve in double: %.2f last places, %.3g of the centre\n",
+                    furthest, part);
         // 200 bands from 20 Hz to 20 kHz; on Arm the reference is itself a double's.
         EXPECT_NEAR(furthest, 80.25, k_wide ? 0.02 : 8.0);
+        EXPECT_NEAR(part, 9.6e-15, k_wide ? 0.05e-15 : 1.0e-15);
     }
 
 
@@ -500,12 +524,26 @@ namespace {
     }
 
 
-    // Three centres side by side ascend, and one of them can have no width: either the list is
-    // refused or every band of it has a Q.
-    // @relation(CAT-BANDS-007, CAT-BANDS-008, scope=function)
+    /// Whether each centre of a list is strictly between its band's edges.
+    template <typename R, std::size_t N, band_unit Unit>
+    bool is_between_its_edges(const catenae::band_list<R, N, Unit>& list) {
+        const std::array<R, N + 1> edge = band_edges(list);
+        for (std::size_t b = 0; b < N; ++b) {
+            if (!(edge[b] < list.centre[b]) || !(list.centre[b] < edge[b + 1])) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // Three centres side by side ascend, and R can hold no number between one and its edge: either the
+    // list is refused or every centre is between its band's edges and every band has a Q. At a rate the
+    // same: a list whose quotients meet is refused and not given with a band of no width.
+    // @relation(CAT-BANDS-007, CAT-BANDS-008, CAT-BANDS-009, CAT-BANDS-010, scope=function)
     TYPED_TEST(bands_in, AListThatIsMadeHasEveryQ) {
-        using real_t     = TypeParam;
-        std::size_t made = 0;
+        using real_t            = TypeParam;
+        std::size_t made        = 0;
+        std::size_t no_quotient = 0;
         for (real_t low = real_t(1000);
              low < real_t(1000) * (real_t(1) + real_t(1000) * std::numeric_limits<real_t>::epsilon());
              low = above(low)) {
@@ -524,6 +562,15 @@ namespace {
                     for (const real_t q : list->q) {
                         ASSERT_TRUE(std::isfinite(q) && q > real_t(0));
                     }
+                    ASSERT_TRUE(is_between_its_edges(*list));
+                    const auto here = at_rate<real_t>(*list, 48000);
+                    if (here.has_value()) {
+                        ASSERT_TRUE(is_between_its_edges(*here));
+                    }
+                    else {
+                        ASSERT_TRUE(is_refused(here, status::invalid_argument));
+                        ++no_quotient;
+                    }
                 }
                 else {
                     ASSERT_NE(apart, 4u) << "four last places apart, each band has a width";
@@ -531,6 +578,14 @@ namespace {
             }
         }
         EXPECT_GT(made, 0u);
+        EXPECT_GT(no_quotient, 0u);
+        // So far below 1 that a mean is the product of two roots, three roundings and not one.
+        const real_t tiny = std::numeric_limits<real_t>::min() * real_t(1048576);
+        for (real_t low = tiny; low < tiny * (real_t(1) + real_t(1000) * std::numeric_limits<real_t>::epsilon());
+             low        = above(low)) {
+            const auto list = explicit_bands(std::array<real_t, 3>{low, above(above(low)), above(above(above(low)))});
+            ASSERT_TRUE(!list.has_value() || is_between_its_edges(*list));
+        }
     }
 
 
@@ -538,25 +593,16 @@ namespace {
 
     // @relation(CAT-BANDS-008, scope=function)
     TYPED_TEST(bands_in, ABandsQIsItsSpacingsUntilItIsSet) {
-        using real_t      = TypeParam;
-        const double near = sizeof(real_t) == sizeof(float) ? 7e-7 : 2e-15;
-        // The centre over the width between the geometric means: 1 / (r^(1/2) - r^(-1/2)) at ratio r.
-        const double octave_q = 1.0 / (std::pow(10.0, 0.15) - std::pow(10.0, -0.15));
-        const double third_q  = 1.0 / (std::pow(10.0, 0.05) - std::pow(10.0, -0.05));
-        EXPECT_NEAR(octave_q, 1.4193, 5e-5);
-        EXPECT_NEAR(third_q, 4.3334, 5e-5);
-        const auto octaves  = *standard_bands<10>(real_t(31.5), real_t(16000));
-        const auto thirds   = *standard_bands<31>(real_t(20), real_t(20000));
-        double     furthest = 0.0;
+        using real_t = TypeParam;
+        // The standard's two, which EverySeriesTheLabelsNameIsTheFormulas holds every series to.
+        const auto octaves = *standard_bands<10>(real_t(31.5), real_t(16000));
+        const auto thirds  = *standard_bands<31>(real_t(20), real_t(20000));
         for (const real_t q : octaves.q) {
-            furthest = std::max(furthest, std::fabs(static_cast<double>(q) / octave_q - 1.0));
+            EXPECT_NEAR(static_cast<double>(q), 1.4193, 5e-5);
         }
         for (const real_t q : thirds.q) {
-            furthest = std::max(furthest, std::fabs(static_cast<double>(q) / third_q - 1.0));
+            EXPECT_NEAR(static_cast<double>(q), 4.3334, 5e-5);
         }
-        EXPECT_LE(furthest, near);
-        std::printf("[ measured ] bands: a standard list's Qs in %s within %.3g of the spacing's\n", name_of<real_t>(),
-                    furthest);
         // An uneven list: each band's own neighbours decide.
         const std::array<real_t, 3> centres = {real_t(100), real_t(400), real_t(800)};
         const auto                  uneven  = *explicit_bands(centres);
@@ -685,6 +731,21 @@ namespace {
     }
 
 
+    // Each end of a format's corners is one of them, and the next number past it is not.
+    // @relation(CAT-BANDS-010, scope=function)
+    TYPED_TEST(bands_in, AFormatsFirstAndLastCornersAreTaken) {
+        using real_t       = TypeParam;
+        const real_t first = catenae::svf_min_frequency<real_t>;
+        const real_t last  = catenae::svf_max_frequency<real_t>;
+        const auto   list  = [](real_t low, real_t high) {
+            return at_rate<real_t>(*explicit_bands(std::array<real_t, 2>{low, high}), 1);
+        };
+        EXPECT_TRUE(list(first, last).has_value());
+        EXPECT_TRUE(is_refused(list(std::nextafter(first, real_t(0)), last), status::out_of_range));
+        EXPECT_TRUE(is_refused(list(first, above(last)), status::out_of_range));
+    }
+
+
     // A fixed-point stage's list is in float and its corners stop at 0.49.
     // @relation(CAT-BANDS-010, scope=function)
     TEST(bands, AFixedPointStagesListIsInFloat) {
@@ -723,7 +784,7 @@ namespace {
     constexpr auto k_thirds     = standard_bands<31>(20.0, 20000.0);
     constexpr auto k_spaced     = spaced_bands<31>(20.0f, 20000.0f);
     constexpr auto k_long       = spaced_bands<200>(20.0f, 20000.0f);
-    constexpr auto k_far        = spaced_bands<5>(1.0f, 1.0e30f);
+    constexpr auto k_far        = spaced_bands<200>(1.0f, 1.0e30f);
     constexpr auto k_own        = explicit_bands(std::array<double, 3>{100.0, 400.0, 800.0});
     constexpr auto k_narrow     = k_own->with_q(20.0).with_q(1, 9.0);
     static_assert(k_octaves.has_value() && k_at_48k.has_value() && k_thirds.has_value() && k_spaced.has_value()
@@ -734,7 +795,17 @@ namespace {
     static_assert(!standard_bands<9>(31.5, 16000.0).has_value(), "a refusal is a constant");
     static_assert(!spaced_bands<4>(1.0e-30f, 1.0e30f).has_value(), "of a ratio past the format too");
     static_assert(!spaced_bands<3>(1.0f, 3.0e38f).has_value(), "and of an edge past it");
+    static_assert(!explicit_bands(std::array<float, 2>{1e-45f, 1e38f}).has_value()
+                      && !explicit_bands(std::array<float, 2>{0x1.483946p79f, 0x1.b978dep111f}).has_value()
+                      && !explicit_bands(std::array<double, 2>{0x1p-1074, 0x1p1000}).has_value(),
+                  "of centres whose ratio, or its product, is past the format");
     static_assert(!at_rate<float>(*k_octaves, 0).has_value(), "and of a rate");
+    static_assert(noexcept(standard_bands<10>(31.5f, 16000.0f)) && noexcept(spaced_bands<31>(20.0f, 20000.0f))
+                      && noexcept(explicit_bands(k_own->centre)) && noexcept(explicit_bands(k_own->centre, k_own->q))
+                      && noexcept(at_rate<float>(*k_octaves, 48000)) && noexcept(crossover_frequencies(*k_at_48k))
+                      && noexcept(band_edges(*k_at_48k)) && noexcept(k_own->with_q(20.0))
+                      && noexcept(k_own->with_q(1, 9.0)),
+                  "no function of a list can throw");
 
     // @relation(CAT-BANDS-012, scope=function)
     TEST(bands, AListMadeAtRunTimeIsTheConstantsBits) {

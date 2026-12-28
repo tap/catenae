@@ -78,7 +78,8 @@ struct is_chain<const T> : is_chain<T> {};
 /// Whether the limit of 512 bytes on a configuration is on the stages a type holds, each of them, and
 /// not on the type: a chain's is. The author of anything else that holds stages specialises it, as
 /// true where it holds several and as that stage's where it holds one. It is the author's promise,
-/// which nothing checks, that the type keeps no table of its own beside them.
+/// which nothing checks, that the type reads `stage_traits` of each stage it holds, where each is held
+/// to the limit, and keeps no table of its own beside them.
 template <typename T>
 struct is_size_exempt : is_chain<T> {};
 
@@ -349,7 +350,8 @@ struct stage_latency {
 };
 
 
-/// The largest configuration of a stage that is not a chain, in bytes; a larger table is held by view.
+/// The largest configuration of a single stage, in bytes; a larger table is held by view. What holds
+/// stages, where `is_size_exempt<T>` is true, may be larger.
 inline constexpr std::size_t max_configuration_bytes = 512;
 
 

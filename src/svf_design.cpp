@@ -5,9 +5,10 @@
 // Copyright 2026 Timothy Place
 //
 // The filter and its mixes are Simper's ("Solving the continuous SVF equations using trapezoidal
-// integration and equivalent currents", Cytomic, 2013), the Butterworth Qs Oppenheim and
-// Schafer's ("Discrete-Time Signal Processing", 3rd ed., 7.2). How a resonance is spread over two
-// or four sections and the morph's walk are TapTools' choices, carried as ideas (NOTICE.md).
+// integration and equivalent currents", Cytomic, 2013). The tangent and the Butterworth Qs are
+// src/svf_design_parts.h's, which every designer of these sections shares. How a resonance is spread
+// over two or four sections and the morph's walk are TapTools' choices, carried as ideas
+// (NOTICE.md).
 //
 // Everything is in the type R the stage's words are in, each constant written in R: the float
 // designer calls `tan`, `atan`, `exp`, `sqrt`, `log` and `log1p` in single precision and nothing
@@ -30,6 +31,7 @@
 #include "catenae/expected.h"
 #include "catenae/span.h"
 #include "catenae/svf_controlled_design.h"
+#include "svf_design_parts.h"
 
 CATENAE_BEGIN_NAMESPACE
 
@@ -38,8 +40,6 @@ namespace detail {
 
     namespace {
 
-        template <typename R>
-        constexpr R k_svf_pi = static_cast<R>(3.141592653589793238462643383279502884);
         template <typename R>
         constexpr R k_root_two = static_cast<R>(1.4142135623730951);
         template <typename R>
@@ -64,15 +64,6 @@ namespace detail {
         /// The condition past which a section's eigenvectors are taken as coincident.
         template <typename R>
         constexpr R k_kappa_cap = static_cast<R>(1e6);
-
-        /// The Butterworth Qs of order 4 and of order 8, sharpest last.
-        template <typename R>
-        constexpr std::array<R, 2> k_q_of_two = {static_cast<R>(0.54119610014619698),
-                                                 static_cast<R>(1.30656296487637653)};
-        template <typename R>
-        constexpr std::array<R, 4> k_q_of_four = {
-            static_cast<R>(0.50979557910415917), static_cast<R>(0.60134488693504529),
-            static_cast<R>(0.89997622313641570), static_cast<R>(2.56291544774150618)};
 
         /// The eight points of an octave, 2^(j/8).
         template <typename R>
@@ -133,16 +124,6 @@ namespace detail {
         /// Whether the deviation is read at every point: a response with no stopband.
         constexpr bool passes_everywhere(svf_response r) noexcept {
             return r == svf_response::allpass || has_gain(r);
-        }
-
-        /// g = tan(pi f), by its reciprocal above a quarter of the rate, so the argument of `tan`
-        /// is never near its pole.
-        template <typename R>
-        R g_of(R f) noexcept {
-            if (f <= static_cast<R>(0.25)) {
-                return std::tan(k_svf_pi<R> * f);
-            }
-            return R{1} / std::tan(k_svf_pi<R> * (static_cast<R>(0.5) - f));
         }
 
         /// A section's row from the corner's `g`, its `k` and the gain's A and its root.
@@ -675,7 +656,7 @@ namespace detail {
         bool section_of(const svf_request<R>& request, std::size_t s, std::size_t count, R g, R a, R root_a,
                         svf_row<R>& row, svf_pair<R>& pair) noexcept {
             const bool one = count == 1;
-            R          k   = R{1} / (one ? request.q : (count == 2 ? k_q_of_two<R>[s] : k_q_of_four<R>[s]));
+            R k = R{1} / (one ? request.q : (count == 2 ? k_butterworth_qs<R, 4>[s] : k_butterworth_qs<R, 8>[s]));
             if (!one && s + 1 == count) {
                 k = larger(k * (R{1} - request.resonance), k_svf_k_low<R>);
             }

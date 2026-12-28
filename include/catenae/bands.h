@@ -36,7 +36,7 @@
 /// | `band_edges(list)`            | those and an outer edge at each end, N + 1, in the list's unit                |
 /// | Rejects                       | `invalid_argument`, and `out_of_range` for a centre no section in S is at     |
 /// | Labels                        | exact, from 1 Hz to 100 kHz, two bands or more: 31.5 and 63, not 32 or 64     |
-/// | Limits                        | a spaced list's centres drift between its ends, more in a longer list         |
+/// | Limits                        | a spaced list's centres drift between its ends: 34.6 last places at 64 bands  |
 ///
 /// Its requirements, @reqref{CAT-BANDS-001} to @reqref{CAT-BANDS-013}, are in
 /// `requirements/bands.sdoc`, its limit @reqref{CAT-BANDS-006}.
@@ -128,8 +128,8 @@ namespace detail {
     // --- Roots, in constant expressions and in R alone ------------------------------------------
 
     /// The square root of x, a number above 0, by Newton's iteration from above, which halves until
-    /// it is near and then falls to the root in a few steps; so it takes at most the 512 halvings
-    /// from a double's largest number, and a few.
+    /// it is near and then falls to the root in a few steps; so it takes at most the 537 halvings to
+    /// the root of a double's smallest number, or the 512 from its largest, and a few.
     template <typename R>
     constexpr R band_root(R x) noexcept {
         R y = x > R{1} ? x : R{1};
@@ -199,13 +199,26 @@ namespace detail {
         return band_root(low * high);
     }
 
+    /// The power of two whose square is the first past R's largest number.
+    template <typename R>
+    inline constexpr R k_band_root_of_range = static_cast<R>(std::is_same<R, float>::value ? 0x1p64 : 0x1p512);
+
     /// The outer edge of an end band, as far from its centre in ratio as the inner edge is; infinity
-    /// where R does not hold it, which no list has for an edge.
+    /// where R does not hold it, which no list has for an edge. Nothing here passes R, so a refusal is
+    /// a constant expression: `inner` is the mean of the centre and its neighbour, so the ratio
+    /// passes R only where both it and the centre are past `k_band_root_of_range`, and the product is
+    /// first formed over that number's square, a power of two.
     template <typename R>
     constexpr R band_outer_edge(R centre, R inner) noexcept {
+        constexpr R root     = k_band_root_of_range<R>;
+        constexpr R infinity = std::numeric_limits<R>::infinity();
+        if (centre > root && centre / root > inner) {
+            return infinity;
+        }
         const R ratio = centre / inner;
-        if (centre > R{1} && ratio > std::numeric_limits<R>::max() / centre) {
-            return std::numeric_limits<R>::infinity();
+        if ((centre >= root || ratio >= root)
+            && (centre / root) * (ratio / root) > std::numeric_limits<R>::max() / root / root) {
+            return infinity;
         }
         return centre * ratio;
     }
@@ -299,7 +312,8 @@ namespace detail {
         return edge;
     }
 
-    /// Whether these are centres: numbers above 0, ascending, each band with a width in R.
+    /// Whether these are centres: numbers above 0, ascending, each strictly between its band's two
+    /// edges as R holds them, so a band has a width and a crossover is between its two centres.
     template <typename R, std::size_t N>
     constexpr bool are_band_centres(const std::array<R, N>& centre) noexcept {
         for (std::size_t b = 0; b < N; ++b) {
@@ -310,7 +324,8 @@ namespace detail {
         if constexpr (N >= 2) {
             const std::array<R, N + 1> edge = band_edges_of(centre);
             for (std::size_t b = 0; b < N; ++b) {
-                if (!is_band_number(edge[b]) || !is_band_number(edge[b + 1]) || !(edge[b] < edge[b + 1])) {
+                if (!is_band_number(edge[b]) || !is_band_number(edge[b + 1]) || !(edge[b] < centre[b])
+                    || !(centre[b] < edge[b + 1])) {
                     return false;
                 }
             }
@@ -373,9 +388,8 @@ constexpr expected<bands<R, N>, status> standard_bands(R low, typename detail::b
 /// N centres in hertz spaced log-evenly from exactly `low` to exactly `high`: a centre between them
 /// is the nearer end times or over a power of one ratio. Each Q is the spacing's.
 /// `invalid_argument` where an end is not finite or not above 0, where they do not ascend, and where
-/// they stand so near that a band has no width in R, or so far that R does not hold their ratio or an
-/// outer edge.
-/// The type of the first end is the list's.
+/// they stand so near that R does not hold each centre between its band's two edges, or so far that it
+/// does not hold their ratio or an outer edge. The type of the first end is the list's.
 template <std::size_t N, typename R>
 constexpr expected<bands<R, N>, status> spaced_bands(R low, typename detail::band_end<R>::type high) noexcept {
     static_assert(N >= 2, "catenae: spaced_bands(): two bands or more");
@@ -398,8 +412,9 @@ constexpr expected<bands<R, N>, status> spaced_bands(R low, typename detail::ban
 
 
 /// The caller's own centres, two or more, in hertz, each Q the spacing's. `invalid_argument` where
-/// one is not finite or not above 0, where they do not ascend, and where two stand so near that a
-/// band has no width in R.
+/// one is not finite or not above 0, where they do not ascend, and where two stand so near that R does
+/// not hold each centre between its band's two edges, or so far apart that it does not hold an outer
+/// edge.
 template <typename R, std::size_t N>
 constexpr expected<bands<R, N>, status> explicit_bands(const std::array<R, N>& centres) noexcept {
     static_assert(N >= 2, "catenae: explicit_bands(centres): two bands or more; one band is given its Q");
@@ -452,7 +467,8 @@ constexpr std::array<R, N + 1> band_edges(const band_list<R, N, Unit>& list) noe
 /// A list in hertz as cycles per sample at `rate`, for a stage in the format S: each centre
 /// `cycles_per_sample(centre, rate)`, one division, and each Q as it was. The list is in `float` for
 /// `float` and the fixed-point formats and in `double` for `double`; the rate is a number of hertz of
-/// any arithmetic type. `invalid_argument` where the rate is not finite or not above 0, and
+/// any arithmetic type. `invalid_argument` where the rate is not finite or not above 0, and where two
+/// centres stood so near that the quotients, rounded, are no list `explicit_bands()` would make; and
 /// `out_of_range` where a centre is below `svf_min_frequency<S>` or above `svf_max_frequency<S>`, the
 /// corners a section in S is designed within: at Nyquist, past it, or below the format's lowest.
 template <typename S, typename R, std::size_t N, band_unit Unit, typename Rate>
@@ -479,6 +495,9 @@ constexpr expected<normalized_bands<R, N>, status> at_rate(const band_list<R, N,
             return unexpected(status::out_of_range);
         }
         out.centre[b] = frequency;
+    }
+    if (!detail::are_band_centres(out.centre)) {
+        return unexpected(status::invalid_argument);
     }
     return out;
 }

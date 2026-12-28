@@ -217,8 +217,11 @@ one. Section 13 lists each place that repeats E12.
 
 None of these was read against its text for this design: the papers' titles, issues and what each is cited
 for are as recalled, or as the library's documents cite them, and the standards' base-10 centres, nominal
-labels and time weightings F and S are from memory. The labels are to be read against IEC 61260-1 before
-the first pull request lands (MB37). No patent was searched for beyond what MB14 names.
+labels and time weightings F and S are from memory. The labels were to be read against IEC 61260-1 before
+the first pull request lands (MB37). Building it, they were read against ISO 266:1997, the preferred
+frequencies, whose table 1 has all ten of a decade and which of them name octaves, and none differs;
+IEC 61260-1:2014's own table of them, its Annex E, was not read. No patent was searched for beyond what
+MB14 names.
 
 ### 2.3 What the work changes in the library
 
@@ -261,9 +264,9 @@ template <typename R, std::size_t N> using normalized_bands = band_list<R, N, ba
 | Maker | Gives | Refuses |
 |---|---|---|
 | `standard_bands<N>(low, high)` | The N exact base-10 centres from one nominal label to the other, on the octave or the third-octave series, whichever the count and the ends name | `invalid_argument`: an end that is no label from 1 Hz to 100 kHz; labels that are not N - 1 octaves or N - 1 third-octaves apart; ends the wrong way round |
-| `spaced_bands<N>(low, high)` | N centres log-evenly from exactly the one number to exactly the other | `invalid_argument`: an end not finite or not above 0; ends that do not ascend, or that stand so near that a band between has no width in the format |
+| `spaced_bands<N>(low, high)` | N centres log-evenly from exactly the one number to exactly the other | `invalid_argument`: an end not finite or not above 0; ends that do not ascend, or that stand so near that a band between has no width in the format, or, as built, that a centre is not strictly between its band's two edges |
 | `explicit_bands(centres)`, `(centres, qs)` | The centres given, each band's Q from the spacing or as given | `invalid_argument`: the same of the centres; a Q not finite or not above 0 |
-| `at_rate<S>(list, rate)` | The list in cycles per sample, for a stage in the format `S` | `invalid_argument`: a rate not finite or not above 0; `out_of_range`: a centre outside the corners the format's sections are designed within, so at Nyquist, past it or below the format's lowest |
+| `at_rate<S>(list, rate)` | The list in cycles per sample, for a stage in the format `S` | `invalid_argument`: a rate not finite or not above 0, and, as built, centres so near that their quotients are no such list; `out_of_range`: a centre outside the corners the format's sections are designed within, so at Nyquist, past it or below the format's lowest |
 
 Each returns `expected<..., status>`. Two functions read a list in either unit and answer in it:
 `crossover_frequencies(list)`, the N - 1 geometric means of neighbouring centres (MB10), and
@@ -322,6 +325,12 @@ bit. Its error between them is larger at larger counts, though not steadily: of 
 1.57e-06. A Limit
 (MB38, section 10.4).
 
+These are the sketch's figures. The library takes its root otherwise, since the sketch's passed a `float`
+in a constant expression of 31 bands under g++, and its plain spacing drifts otherwise in `float`: over the
+same twelve lists the most is 34.59 last places, 2.34e-06 of the centre, at 64 bands, where 31 bands stand at
+3.27 and 200 at 22.31. In `double` the most is the sketch's, 80.25 at 200 bands. CAT-BANDS-006 states them, and
+`catenae_tests_crossover --gtest_filter='bands.ASpacedListDriftsBetweenItsEnds'` prints them.
+
 ## 4. The kernel's seam
 
 The crossover and the bank run on the section `svf` runs on. A two-way LR4 at 20 Hz and 48 kHz in
@@ -356,6 +365,11 @@ Handing the nodes back costs less than the mixed form (`seam/out/icount-host.txt
 the library's own `svf_frame`, in `float`: the battery's checksums did not move, and `svf`'s rows counted
 what they did but for one inside the ratchet's tolerance. So `svf`'s rows on every key, the fixed ones among
 them, are a gate of the first pull request (section 16).
+
+Built in the library, the split moves no bit of `svf`, in `float`, `double` or fixed point, and the two
+fixed advances are left to the compiler to inline, as `svf_frame` is. Forced inline they put one of `svf`'s q31
+rows past the ratchet's tolerance on three keys, which section 16 would have stopped at; as they are no row
+passes it on the five keys counted here.
 
 The library writes its table of Qs in each type. The sketch's was in `double`, so its `float` designer linked
 software `double`, which catenae's link-stage gate refused; cast in a constant expression it passes, no number
@@ -1503,7 +1517,7 @@ centre above 20 kHz it takes 4,800 frames.
 
 | Limit | Measured | Pinned by |
 |---|---|---|
-| The plain maker's centres between its two ends are off by more last places in a longer list, though not steadily (MB38) | Section 3.3, over the twelve lists tried in `float`: 12.92 last places at 31 bands, 25.41 at 64, which is 1.84e-06 of the centre and the most, and 22.31 at 200 | `any_count_is_spaced_evenly_through_exactly_the_two_numbers` |
+| The plain maker's centres between its two ends are off by more last places in a longer list, though not steadily (MB38) | Section 3.3, over the twelve lists tried in `float`: 12.92 last places at 31 bands, 25.41 at 64, which is 1.84e-06 of the centre and the most, and 22.31 at 200. The library's own are 3.27, 34.59 (2.34e-06) and 22.31 (section 3.3, CAT-BANDS-006) | `any_count_is_spaced_evenly_through_exactly_the_two_numbers` |
 
 ## 11. Fixed point
 

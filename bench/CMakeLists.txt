@@ -685,7 +685,7 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
     add_test(NAME link_gate.SchroederImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_gate_schroeder>)
-    # The band lists, made in float at run time.
+    # The band lists, made in float at run time: no double's arithmetic (CAT-BANDS-012).
     add_executable(catenae_gate_bands link_gate/bands.cpp)
     target_link_libraries(catenae_gate_bands PRIVATE catenae_bench_support catenae::trap_handler)
     add_test(NAME link_gate.BandsImageHasNoSoftwareDouble

@@ -5,7 +5,7 @@
 //
 // Every function of catenae/bands.h, in float, over numbers the compiler does not see: each maker, a
 // Q set, a list taken to a host's rate, its edges and its crossovers. An image of it holds software
-// double only if one of them does a double's arithmetic.
+// double only if one of them does a double's arithmetic, which CAT-BANDS-012 says none does.
 
 #include "catenae/bands.h"
 

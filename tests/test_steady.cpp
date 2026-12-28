@@ -406,6 +406,13 @@ namespace {
                       "exempt as its chain is, and no chain");
         static_assert(catenae::is_size_exempt<catenae::named<struct region_name, steady<region>>>::value,
                       "with a name, the same");
+        // parallel is exempt and is no chain, so what steady asks of its stage is the size and not the chain.
+        using arms = catenae::parallel<wider, wider>;
+        static_assert(sizeof(steady<arms>) > catenae::max_configuration_bytes && !catenae::is_chain<arms>::value,
+                      "around parallel, past a stage's size and no chain");
+        static_assert(catenae::is_size_exempt<steady<arms>>::value
+                          && catenae::stage_traits<steady<arms>>::input_port::channels == 16,
+                      "exempt as parallel is, and a stage");
         static_assert(!catenae::is_size_exempt<steady<segmented_stage<1, 4>>>::value,
                       "around a single stage it is held to it");
         std::array<float, 8 * 15> gains{};

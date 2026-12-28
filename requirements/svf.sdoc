@@ -571,3 +571,21 @@ RATIONALE: >>>
 Under a control ``g`` takes values no design holds, up to 3,183 at the top of the range, where a
 float's rounding of ``a1`` is large beside a damping as small as ``k a2``.
 <<<
+
+[REQUIREMENT]
+UID: CAT-SVF-041
+TITLE: The kernel's bits, in fixed point
+KIND: Promise
+WHEN: A stage in q15, q31 or Q4.27 runs a frame of a design's words.
+THEN: >>>
+Its output and the states it leaves are the same bits on every target: on full-scale squares at the
+corners of three resonant designs, whose states pass 128 full scales in q31 and Q4.27 and 32 in q15,
+they are the battery's pins (``tests/support/svf_fixed_fingerprints.h``). The sum its output is
+rounded from is the three products of the mixes exactly, for any mixes a design may hold.
+<<<
+RATIONALE: >>>
+The kernel is integers alone, so a compiler moves none of them. The error a double model finds is
+far wider than a last bit, and few signals reach the clamp of ``v2``, so neither says that a kernel
+rewritten kept its output; a pin does. ``svf_sum`` holds two products' low halves and not three, so
+the third waits for a carry.
+<<<

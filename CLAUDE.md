@@ -1378,7 +1378,7 @@ are revised by the maintainer's answers and by every finding
 (`docs/audits/2026-12-25-multiband-design-response.md`), and the maintainer decided it on 2026-12-28.
 Its nine pull requests are in CQ's row, in two runs, the crossover and the holder and then the bank
 and the meter.
-Its first part is written but for the seam. `catenae/bands.h` has the lists: `bands<R, N>`, N centres
+Its first part is written. `catenae/bands.h` has the lists: `bands<R, N>`, N centres
 in hertz and a Q each, and `normalized_bands<R, N>`, the same in cycles per sample, a type of its
 own; `standard_bands<N>(low, high)`, the exact base-10 centres between two nominal labels, matched
 exactly from 1 Hz to 100 kHz, `spaced_bands<N>(low, high)`, any count log-evenly through the two
@@ -1392,10 +1392,17 @@ list's drift between its ends). `catenae/redesign.h` is `redesign { steps, ramps
 IEC 61260-1:2014's Annex E, its own table of them, was not read. And the 512 bytes are each stage's
 and not what holds them: `is_size_exempt<T>` (`stage_traits.h`), public, is a chain's by default,
 true of `parallel`, and in `steady`, `named` and `feedback_delay` that of the stage they hold
-(CAT-STAGE-007; AOU-026, an outside author's promise). The seam, `svf`'s advance apart from its mix
-with the designer's tangent and Butterworth Qs shared, is not in it: split as the design words it, no
-bit of `svf` moved, but one of its q31 rows, counted locally, rose past the ratchet's tolerance on
-three keys, so MB39 goes back to the maintainer by the design's section 16.
+(CAT-STAGE-007; AOU-026, an outside author's promise). The seam is `svf`'s
+advance apart from its mix: `svf_advance` (`detail/svf_kernel.h`) moves a section's states on and
+returns its two nodes, in `float` and `double` and in both fixed forms, and `svf_frame` mixes them, no
+bit moving. The fixed advances are left to the compiler to inline: forced, one of `svf`'s q31 rows rose
+past the ratchet's tolerance on three keys, which would have sent MB39 back by the design's section
+16. No pin had held the fixed kernel's bits, and one does now (CAT-SVF-041,
+`tests/support/svf_fixed_fingerprints.h`). Over it, private, `detail/band_nodes.h` has a section's low,
+band and high nodes, `svf`'s in value while they are finite, the first-order section, and the
+sections of a split's side and of its all-pass for orders 1 to 16 (CAT-BAND-NODES-001 to 008, its
+battery `tests/test_band_nodes.cpp` in the same image), and `src/svf_design_parts.h` the tangent
+and the Butterworth Qs the designers share.
 
 ## How to work here
 

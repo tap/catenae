@@ -94,8 +94,8 @@ WHEN: ``spaced_bands<N>(low, high)`` is called.
 THEN: >>>
 It gives N centres that ascend, log-evenly, the first ``low`` and the last ``high`` to the bit. It
 returns ``invalid_argument`` where an end is not finite or not above 0, where the ends do not ascend,
-where they stand so near that a band has no width in R, and where they stand so far apart that R does
-not hold their ratio or an outer edge.
+where they stand so near that R does not hold each centre between its band's two edges, and where they
+stand so far apart that R does not hold their ratio or an outer edge.
 <<<
 RATIONALE: >>>
 Its centres pass through the two numbers written, where the standard's pass through 1 kHz: that is the
@@ -132,9 +132,8 @@ WHEN: ``explicit_bands(centres)`` or ``explicit_bands(centres, qs)`` is called.
 THEN: >>>
 It gives a list of those centres, to the bit, with the Qs of their spacing, or with the Qs given, to
 the bit. It returns ``invalid_argument`` where a centre is not finite or not above 0, where the
-centres do not ascend, where two stand so near, or so far apart, that R does not hold a band's two
-edges with a width between them, and where a Q is not finite or not above 0. With Qs, one band is a
-list.
+centres do not ascend, where two stand so near, or so far apart, that R does not hold each centre
+between its band's two edges, and where a Q is not finite or not above 0. With Qs, one band is a list.
 <<<
 RATIONALE: >>>
 What makes a list and what reads one agree on what a list is, so no reader checks again. A single band
@@ -149,21 +148,26 @@ WHEN: A maker gives a list without Qs of the caller's.
 THEN: >>>
 Each band's Q is its centre over the width between its two edges (CAT-BANDS-009), a finite number above
 0. For octave bands of the standard that is 1.4193 and for third-octaves 4.3334, the same in every
-band, in ``float`` to 7e-7 of it.
+band of every series the labels name, in ``float`` to 1.2e-6 of it and in ``double`` to 2e-15.
 <<<
 RATIONALE: >>>
 A band-pass of that Q is as wide between its 3 dB points as the band is between its edges, before the
 bilinear transform narrows it near Nyquist, so a list says its filters as well as their centres until
-``with_q()`` says otherwise. An uneven list's Qs are each its own band's.
+``with_q()`` says otherwise. An uneven list's Qs are each its own band's. A Q is taken of a
+difference of two edges, so it is off by more of itself than a centre is, and by more in a
+third-octave than in an octave: over the 1,411 series the furthest is 1.12e-6 in ``float``.
 <<<
 
 [REQUIREMENT]
 UID: CAT-BANDS-009
 TITLE: Edges and crossovers
 KIND: Promise
-WHEN: ``crossover_frequencies(list)`` or ``band_edges(list)`` is called, over a list in either unit.
+WHEN: >>>
+``crossover_frequencies(list)`` or ``band_edges(list)`` is called, over a list a maker or ``at_rate()``
+gave, in either unit.
+<<<
 THEN: >>>
-The first gives the N - 1 geometric means of neighbouring centres, ascending, each between its two:
+The first gives the N - 1 geometric means of neighbouring centres, ascending, each strictly between its two:
 within one and a quarter last places of the mean where both centres are within 2^-60 to 2^60, and
 within three elsewhere. The second gives those, the same bits, with an outer edge at each end as far
 from its centre, in ratio, as the inner one: N + 1. Both answer in the list's unit and read no Q.
@@ -183,14 +187,18 @@ THEN: >>>
 It gives the list in cycles per sample, each centre ``cycles_per_sample(centre, rate)`` to the bit and
 each Q as it was. The rate is in hertz and of any arithmetic type, converted to R. It returns
 ``invalid_argument`` where the rate is not finite, not above 0 or past R's largest number, and
-``out_of_range`` where a centre is below ``svf_min_frequency<S>`` or above ``svf_max_frequency<S>``.
+``out_of_range`` where a centre is below ``svf_min_frequency<S>`` or above ``svf_max_frequency<S>``,
+a centre at either among those it takes. Where two centres stand so near, a few last places apart, that
+their quotients are no list ``explicit_bands`` would make, it returns ``invalid_argument``.
 <<<
 RATIONALE: >>>
 A standard's centres are in hertz whatever the rate, so the list is one constant and the rate is what
 a host learns. The refusal is at the list and names the centre's trouble, where a designer given the
 list later could only name its own. It is the format's: 20 Hz at 384 kHz is below ``float``'s lowest
 corner and not ``double``'s, and a fixed-point section's highest is 0.49. The top third-octave band is
-named 20 kHz and stands at 19,952.6 Hz, so a list to it is made at 40 kHz and refused at 32.
+named 20 kHz and stands at 19,952.6 Hz, so a list to it is made at 40 kHz and refused at 32. A
+division rounds, so two centres that were two numbers of R can come out as one; a reader is given no
+such list.
 <<<
 
 [REQUIREMENT]

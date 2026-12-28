@@ -1,4 +1,4 @@
-# Findings of the exploration (R1 to R13)
+# Findings of the exploration (R1 to R14)
 
 What `README.md` section 1 asks, measured on 2026-12-06 against the library at `3db42b2`; R9 to
 R12 answer the maintainer's question of the same day, whether the arithmetic should saturate.
@@ -262,3 +262,58 @@ its cap on Hexagon, where the emulator stops at 65536. The ratchet's `hexagon` k
 in Bench run 47820068078 (pull request 60): 124 of its 126 counts moved, the float dynamics'
 furthest (the strip 107,403,921 packets to 62,317,567), and every workload printed the checksum it
 printed with 19.1.5, so no output's bits moved; `bench/README.md` records them.
+
+## R14. Hexagon's clang 22.1.8 drops the last frame of a loop it unrolls in part
+
+Not of the ramp: it is here beside R13, the other thing Hexagon's compiler got wrong. The nightly's
+audit build of `d9de769f` (CI run 52107990381) failed one test of 2371,
+`steady.PassesTheGenericTestsWherePortsDiffer`, in `steady(octaves_to_frequency<float>)`: the last
+frame of a call of an odd number of frames was whatever an earlier call had left there. The boundary
+level's build passes. At `d9de769f`:
+
+```sh
+cmake -S . -B build-hexagon -DCMAKE_BUILD_TYPE=Release -DCATENAE_CHECKS=audit -DCMAKE_TOOLCHAIN_FILE=cmake/hexagon-linux-musl.cmake
+cmake --build build-hexagon --target catenae_tests
+ctest --test-dir build-hexagon -R steady.PassesTheGenericTestsWherePortsDiffer --output-on-failure
+```
+
+`tests/test_steady.cpp` compiled again by the build's own command with one option added, linked,
+and its 12 tests of `steady` run:
+
+| Added | The test |
+|---|---|
+| nothing (`-O3`) | fails |
+| `-O2` | fails |
+| `-fno-vectorize -fno-slp-vectorize` | fails |
+| `-O1` | passes |
+| `-fno-unroll-loops` | passes |
+| `-mllvm -unroll-allow-partial=0` | passes |
+| `-mllvm -disable-hexagon-hwloops` | passes |
+
+The loop is `octaves_to_frequency`'s, over at most 64 frames, inlined into `steady`'s `run`. Its
+bound n is not known but its largest value is, so LLVM unrolls it by two in part, which keeps the
+exit half way through the body: it ends where i + 1 is n, or at the latch where i + 2 is n. That is
+right, and the optimised intermediate code (`-S -emit-llvm`) says it. The hardware-loop pass then
+counts the loop from its latch alone: `r22 = lsr(r19,#1)`, `loop0(.LBB3_3,r22)`, n over two rounded
+down, so for an odd n the body that would leave half way never starts. The pass
+(`HexagonHardwareLoops.cpp`, `computeCount`) rounds a count up for every comparison but one for
+equality, where it takes the bound to be a multiple of the step, as it is in a loop with one exit.
+On LLVM's main branch, read on 2026-12-27, that is unchanged; its later refusal of loops with
+several exits (llvm/llvm-project pull request 239112) is of an exit into code that does not
+return, which the latch's here is not.
+
+In `steady` it is the audit level's check of an index against the buffer's 64 frames that goes with
+the loop's shape; the boundary level's build of the same source has no loop of it.
+`partial_exits.py` compiles each source of a build again to intermediate code and names each loop
+that is left part way through a body unrolled by a power of two, the only unrolling the pass counts:
+
+```sh
+python3 docs/sketches/fixed-ramp/partial_exits.py build-hexagon --jobs 4
+```
+
+A loop it names is a candidate, not a wrong one: its bound may always be a multiple of the step.
+
+The maintainer chose (2026-12-28) to build the audit level on Hexagon with
+`-mllvm -unroll-allow-partial=0` (`cmake/hexagon-linux-musl.cmake`), and the shipping level as it
+was, so that its counts stand and the battery runs over the code a user's own build makes. A
+user who builds the audit level for Hexagon with a toolchain file of their own needs the option too.

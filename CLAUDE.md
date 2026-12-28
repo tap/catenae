@@ -1389,7 +1389,8 @@ list's drift between its ends). `catenae/redesign.h` is `redesign { steps, ramps
 (CAT-REDESIGN-001). Their battery is an image of its own, `catenae_tests_crossover`
 (`tests/test_bands.cpp`, `test_redesign.cpp`), with twelve compile-fail cases (`bands_*`) and
 `link_gate.BandsImageHasNoSoftwareDouble`. The labels were read against ISO 266:1997's table 1;
-IEC 61260-1:2014's Annex E, its own table of them, was not read. And the 512 bytes are each stage's
+IEC 61260-1:2014's Annex E, its own table of them, was not read, and the maintainer accepted the one
+in the other's place on 2026-12-28. And the 512 bytes are each stage's
 and not what holds them: `is_size_exempt<T>` (`stage_traits.h`), public, is a chain's by default,
 true of `parallel`, and in `steady`, `named` and `feedback_delay` that of the stage they hold
 (CAT-STAGE-007; AOU-026, an outside author's promise). The seam is `svf`'s

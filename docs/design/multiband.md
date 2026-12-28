@@ -220,8 +220,8 @@ for are as recalled, or as the library's documents cite them, and the standards'
 labels and time weightings F and S are from memory. The labels were to be read against IEC 61260-1 before
 the first pull request lands (MB37). Building it, they were read against ISO 266:1997, the preferred
 frequencies, whose table 1 has all ten of a decade and which of them name octaves, and none differs;
-IEC 61260-1:2014's own table of them, its Annex E, was not read. No patent was searched for beyond what
-MB14 names.
+IEC 61260-1:2014's own table of them, its Annex E, was not read. The maintainer accepted the one in the
+other's place on 2026-12-28. No patent was searched for beyond what MB14 names.
 
 ### 2.3 What the work changes in the library
 

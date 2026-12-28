@@ -1027,7 +1027,7 @@ than the format's largest value, whose ramp is not finite. Its ratchet rows are
 `ramped_biquad_rest`, whose output is `recursive`'s, and `ramped_biquad_ramp`, a new filter before
 every block.
 Then the maintainer's choices of 2026-12-06, on an exploration whose findings are
-`docs/sketches/fixed-ramp/` (R1 to R13, throwaway evidence as the third band's are), in one pull
+`docs/sketches/fixed-ramp/` (R1 to R14, throwaway evidence as the third band's are), in one pull
 request. `ramped_biquad` is in every format `biquad` is: in q15, q31 and Q4.27 a ramp runs at the
 larger of the two filters' gain shifts, its rows integers computed from the goal with steps of
 Q2.60, and every channel's last joint and its previous value are taken to the shift of the rows
@@ -1052,7 +1052,11 @@ and its 22.1.8 hosted on musl do not run on the runner. With it the two tests an
 built as they are elsewhere, every workload prints the checksum it printed with 19.1.5, and its
 `hexagon` records, with the guide's Hexagon rows, are Bench run 47820068078's, the fixed-point
 state-variable filter's, which reached main beside it, Bench run 47861319082's, and the
-leveler's in fixed point Bench run 47907675227's.
+leveler's in fixed point Bench run 47907675227's. Clang 22.1.8 drops the last frame of a loop it
+unrolls in part and leaves half way through (findings R14, found by the nightly in
+`steady(octaves_to_frequency)` at the audit level); the maintainer chose (2026-12-28) to build
+Hexagon's audit level with `-mllvm -unroll-allow-partial=0` (`cmake/hexagon-linux-musl.cmake`) and
+the shipping level as it was.
 **CB**, the dynamics' breakout (D66, the maintainer's choices of 2026-12-16), is under way:
 `compressor`, `limiter`, `expander` and `agc`, with `detect` and everything of theirs, move to
 `tap/catedyn`, a library of its own in namespace `catedyn::`, started fresh, its `NOTICE.md` naming

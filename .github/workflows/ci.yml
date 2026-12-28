@@ -605,14 +605,15 @@ jobs:
   # (clang 22), pinned by digest, and the distribution's qemu-user. Its compiler links libc++ and
   # ships none for its host, so Ubuntu's (LLVM 18's) is installed beside it, every symbol binding;
   # CodeLinaro's 23.1.2, and its 22.1.8 hosted on musl, do not run on this host, and 19.1.5
-  # miscompiled two tests at -O3 (docs/sketches/fixed-ramp/findings.md, R13). CTest runs four tests at a
-  # time, one emulator each: serially the battery took 28 of the job's 30 minutes after C6's
-  # second part, and in parallel it runs in a quarter of the time. With C7's reference image and
-  # C8's two each level takes about 17 minutes (9 building, 8 testing; run 46418412240), so the
-  # two no longer fit 30 and the job has 45, as the CMSIS-DSP legs do. With bridge's two images
-  # (C7's fourth part) the job took 30 and 36 minutes, and on a slower runner at the same code
-  # the boundary level alone took 24 and the job ran out of 45 (run 46538849170): it had 75.
-  # With the recursive stages by 3 and their two images the job took 52 minutes (run
+  # miscompiled two tests at -O3 (docs/sketches/fixed-ramp/findings.md, R13). The toolchain file
+  # turns partial unrolling off at the audit level, where 22.1.8 dropped a loop's last frame (R14).
+  # CTest runs four tests at a time, one emulator each: serially the battery took 28 of the job's
+  # 30 minutes after C6's second part, and in parallel it runs in a quarter of the time. With C7's
+  # reference image and C8's two each level takes about 17 minutes (9 building, 8 testing; run
+  # 46418412240), so the two no longer fit 30 and the job has 45, as the CMSIS-DSP legs do. With
+  # bridge's two images (C7's fourth part) the job took 30 and 36 minutes, and on a slower runner
+  # at the same code the boundary level alone took 24 and the job ran out of 45 (run 46538849170):
+  # it had 75. With the recursive stages by 3 and their two images the job took 52 minutes (run
   # 47571717897), and main without them took 68 on another runner (run 47594729276). On a slower
   # runner the two together took 39 for the boundary level, 28 building and 12 testing, and ran
   # out of 75 in the second level's build (run 47605933346): it has 120.

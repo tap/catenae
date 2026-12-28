@@ -308,10 +308,21 @@ the loop's shape; the boundary level's build of the same source has no loop of i
 that is left part way through a body unrolled by a power of two, the only unrolling the pass counts:
 
 ```sh
+cmake build-hexagon -DCMAKE_EXPORT_COMPILE_COMMANDS=ON    # the boundary build with -DCATENAE_BUILD_BENCH=ON too
 python3 docs/sketches/fixed-ramp/partial_exits.py build-hexagon --jobs 4
 ```
 
-A loop it names is a candidate, not a wrong one: its bound may always be a multiple of the step.
+| Build | Compilations | Candidate loops |
+|---|---|---|
+| boundary, the bench's programs in it | 1266 | 1: `tests/test_iir_cascade.cpp`, by 8 |
+| audit | 808 | 4: that one; `capi/edges.cpp` and `examples/edges.cpp`, by 4; `tests/test_steady.cpp`, by 2 |
+| audit, with the option | 808 | 0 |
+
+A loop it names is a candidate, not a wrong one: the pass may leave it alone, or its bound may
+always be a multiple of the step. The test of the cascades passes at both levels. A chain of
+`edges`' stages, its output for each call of 1 to 130 frames compared with the same source built
+at `-O1`, with the option and at boundary, is the same bits in all four. So the one wrong output
+found is `steady`'s, and no candidate at the shipping level is library code.
 
 The maintainer chose (2026-12-28) to build the audit level on Hexagon with
 `-mllvm -unroll-allow-partial=0` (`cmake/hexagon-linux-musl.cmake`), and the shipping level as it

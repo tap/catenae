@@ -14,6 +14,13 @@
 #   -mv68                   the newest revision the shipped sysroot libraries and
 #                           qemu-hexagon agree on.
 #   -mhvx -mhvx-length=128b the 128-byte HVX unit, for auto-vectorization.
+#   -mllvm -unroll-allow-partial=0, at the audit level alone
+#                           clang 22.1.8 can drop the last frame of a loop it unrolls in part: a
+#                           loop then left half way through its body is still counted as its
+#                           bound over the unrolling, rounded down, by the hardware-loop pass.
+#                           The audit level's checks on an index are what gave a stage such a
+#                           loop (docs/sketches/fixed-ramp/findings.md, R14). The shipping level
+#                           is built without it, as a user's is.
 set(CMAKE_SYSTEM_NAME Linux)
 set(CMAKE_SYSTEM_PROCESSOR Hexagon)
 
@@ -40,6 +47,9 @@ else()
 endif()
 
 set(_catenae_hexagon_arch "-mv68 -mhvx -mhvx-length=128b")
+if(CATENAE_CHECKS STREQUAL "audit")
+    string(APPEND _catenae_hexagon_arch " -mllvm -unroll-allow-partial=0")
+endif()
 set(CMAKE_C_FLAGS_INIT "${_catenae_hexagon_arch} -ffunction-sections -fdata-sections")
 set(CMAKE_CXX_FLAGS_INIT "${_catenae_hexagon_arch} -ffunction-sections -fdata-sections")
 # --eh-frame-hdr: not implied for -static links; kept from the Tap copy so a stack unwinder

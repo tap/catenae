@@ -1,0 +1,246 @@
+[DOCUMENT]
+TITLE: bands
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What the lists of band centres (``include/catenae/bands.h``) promise: what a list is, what each maker
+gives and refuses, the Qs and the edges a list's spacing implies, its change to cycles per sample at a
+rate, and how far an even spacing drifts between its ends.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BANDS-001
+TITLE: A list
+KIND: Promise
+WHEN: ``bands<R, N>`` or ``normalized_bands<R, N>`` is used.
+THEN: >>>
+It is an aggregate, trivially copyable and of standard layout, of N centres and N Qs in R and nothing
+else, with its type, its count and its unit as members of the type: hertz for the first and cycles per
+sample for the second. ``with_q(value)`` is a copy with that Q in every band and ``with_q(band,
+value)`` one with it in that band, the centres and the other Qs as they were; a band of N or above is
+an audit check, ``check::index_out_of_range``.
+<<<
+RATIONALE: >>>
+"N bands from A to B" is asked of a crossover, of a filter bank, of an analyzer and of a graphic
+equaliser, and is to mean one thing in each, so it is one value that each takes. It is numbers and no
+stage, so a host can read it, draw it and keep it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BANDS-002
+TITLE: The standard's centres
+KIND: Promise
+WHEN: >>>
+``standard_bands<N>(low, high)`` is given two labels (CAT-BANDS-003) from 1 Hz to 100 kHz that are
+N - 1 third-octaves apart, or that name octave bands N - 1 octaves apart.
+<<<
+THEN: >>>
+It gives the N centres of that series from the first label's band to the second's, each the number of
+R nearest IEC 61260-1's exact base-10 centre: 1000 times 10^(n/10) Hz for a third-octave band and
+1000 times 10^(3n/10) for an octave one, n an integer. ``standard_bands<10>(31.5, 16000.0)`` is 31.62,
+63.10, 125.89, 251.19, 501.19, 1000, 1995.26, 3981.07, 7943.28 and 15848.93 Hz.
+<<<
+RATIONALE: >>>
+A label is a rounded name, and the filters are at the exact centres: a bank whose centres were its
+labels would have uneven spacings, off by up to 1.7 %. The count and the ends name the series between
+them, so no argument says octaves or thirds. The centres are constants, 51 of them, each written in
+decimal: ten numbers are the ten of every decade, and a test compares each with the formula.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BANDS-003
+TITLE: The labels
+KIND: Promise
+WHEN: ``standard_bands<N>(low, high)`` reads an end.
+THEN: >>>
+A label is one of ISO 266's preferred frequencies: 1, 1.25, 1.6, 2, 2.5, 3.15, 4, 5, 6.3 and 8 Hz and
+their multiples by 10, 100, 1000 and 10000, with 100 kHz the last, 51 in all; every third from 1 Hz (1,
+2, 4, 8, 16, 31.5, 63, 125, 250 and 500, and those by 1000) names an octave band besides. An end is a
+label where it is R's nearest number to that decimal, and no other number is one, the exact centre
+included. No label is more than 0.954 % from the centre it names.
+<<<
+RATIONALE: >>>
+The labels are read from table 1 of ISO 266:1997, whose calculated frequencies and octave column the
+test transcribes. An end that is near a label and is none, 32 for 31.5 or 1024 for 1000, is more often
+a mistake than a rounding, and a tolerance would have to say how near. The centres themselves are no
+labels because a list that began from one would have to guess which of the two was meant.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BANDS-004
+TITLE: What is no series
+KIND: Promise
+WHEN: >>>
+``standard_bands<N>(low, high)`` is given an end that is no label, labels that are neither N - 1
+third-octaves apart nor octave bands' labels N - 1 octaves apart, or ends that do not ascend.
+<<<
+THEN: It returns ``invalid_argument``, and gives no nearer list.
+RATIONALE: >>>
+The count is in the type, so a count and two ends that disagree are one mistake of the three, and the
+maker cannot tell which. A series two thirds of an octave apart is in neither of the standard's
+fractions that this library names; ``explicit_bands`` takes its centres.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BANDS-005
+TITLE: An even spacing
+KIND: Promise
+WHEN: ``spaced_bands<N>(low, high)`` is called.
+THEN: >>>
+It gives N centres that ascend, log-evenly, the first ``low`` and the last ``high`` to the bit. It
+returns ``invalid_argument`` where an end is not finite or not above 0, where the ends do not ascend,
+where they stand so near that a band has no width in R, and where they stand so far apart that R does
+not hold their ratio or an outer edge.
+<<<
+RATIONALE: >>>
+Its centres pass through the two numbers written, where the standard's pass through 1 kHz: that is the
+difference between the two makers, and neither gives the other's list. How near is too near is the
+format's to say: 64 bands from 1000 to 1000.002 Hz have numbers enough in ``double`` and not in
+``float``, and a band without a width would have a Q that is no number.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BANDS-006
+TITLE: An even spacing drifts between its ends
+KIND: Limit
+WHEN: ``spaced_bands<N>(low, high)`` gives its centres in R.
+THEN: >>>
+A centre between the ends is the nearer end times or over a power of one rounded ratio, so it stands
+off its place by more the further it is from an end. Over twelve lists of 2 to 200 bands the furthest
+is 34.6 of a ``float``'s last places, 2.34e-6 of the centre or 0.004 of a cent, at 64 bands from 20 Hz
+to 20 kHz, where 31 bands over the same range are within 3.3; in ``double`` it is 80.3 last places,
+9.6e-15 of the centre, at 200 bands over the same range. The figures are of those twelve lists and are
+no bound.
+<<<
+RATIONALE: >>>
+The centres are made in R with no maths library, so that a ``float`` list costs a small core no
+``double`` arithmetic. The rounding of one root grows with the power taken of it. Nothing hears four
+thousandths of a cent, and a filter's words round a frequency further; a caller who needs less makes
+the list in ``double``.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BANDS-007
+TITLE: The caller's own centres
+KIND: Promise
+WHEN: ``explicit_bands(centres)`` or ``explicit_bands(centres, qs)`` is called.
+THEN: >>>
+It gives a list of those centres, to the bit, with the Qs of their spacing, or with the Qs given, to
+the bit. It returns ``invalid_argument`` where a centre is not finite or not above 0, where the
+centres do not ascend, where two stand so near, or so far apart, that R does not hold a band's two
+edges with a width between them, and where a Q is not finite or not above 0. With Qs, one band is a
+list.
+<<<
+RATIONALE: >>>
+What makes a list and what reads one agree on what a list is, so no reader checks again. A single band
+has no neighbour, so no spacing and no Q but the one it is given.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BANDS-008
+TITLE: A band's Q
+KIND: Promise
+WHEN: A maker gives a list without Qs of the caller's.
+THEN: >>>
+Each band's Q is its centre over the width between its two edges (CAT-BANDS-009), a finite number above
+0. For octave bands of the standard that is 1.4193 and for third-octaves 4.3334, the same in every
+band, in ``float`` to 7e-7 of it.
+<<<
+RATIONALE: >>>
+A band-pass of that Q is as wide between its 3 dB points as the band is between its edges, before the
+bilinear transform narrows it near Nyquist, so a list says its filters as well as their centres until
+``with_q()`` says otherwise. An uneven list's Qs are each its own band's.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BANDS-009
+TITLE: Edges and crossovers
+KIND: Promise
+WHEN: ``crossover_frequencies(list)`` or ``band_edges(list)`` is called, over a list in either unit.
+THEN: >>>
+The first gives the N - 1 geometric means of neighbouring centres, ascending, each between its two:
+within one and a quarter last places of the mean where both centres are within 2^-60 to 2^60, and
+within three elsewhere. The second gives those, the same bits, with an outer edge at each end as far
+from its centre, in ratio, as the inner one: N + 1. Both answer in the list's unit and read no Q.
+<<<
+RATIONALE: >>>
+A crossover of N bands divides at N - 1 frequencies, and takes them from the same list a bank takes
+its N centres from, so the two have the same bands. Of a standard list they are the standard's own
+band edges.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BANDS-010
+TITLE: A list at a rate
+KIND: Promise
+WHEN: ``at_rate<S>(list, rate)`` is called, the list in hertz.
+THEN: >>>
+It gives the list in cycles per sample, each centre ``cycles_per_sample(centre, rate)`` to the bit and
+each Q as it was. The rate is in hertz and of any arithmetic type, converted to R. It returns
+``invalid_argument`` where the rate is not finite, not above 0 or past R's largest number, and
+``out_of_range`` where a centre is below ``svf_min_frequency<S>`` or above ``svf_max_frequency<S>``.
+<<<
+RATIONALE: >>>
+A standard's centres are in hertz whatever the rate, so the list is one constant and the rate is what
+a host learns. The refusal is at the list and names the centre's trouble, where a designer given the
+list later could only name its own. It is the format's: 20 Hz at 384 kHz is below ``float``'s lowest
+corner and not ``double``'s, and a fixed-point section's highest is 0.49. The top third-octave band is
+named 20 kHz and stands at 19,952.6 Hz, so a list to it is made at 40 kHz and refused at 32.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BANDS-011
+TITLE: The unit is in the type
+KIND: Promise
+WHEN: >>>
+A list in hertz is given where one in cycles per sample is asked for, or the other way round, or a
+list in cycles per sample is given to ``at_rate()``.
+<<<
+THEN: >>>
+It does not compile: neither converts to, constructs or assigns the other, and ``at_rate()`` says that
+the list is in cycles per sample already.
+<<<
+RATIONALE: >>>
+Either is an array of numbers, and a design made from hertz would be refused as out of range at run
+time, or, divided by the rate twice, made at a frequency nobody asked for.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BANDS-012
+TITLE: Constants, and in the list's own type
+KIND: Promise
+WHEN: Any function of ``catenae/bands.h`` is called.
+THEN: >>>
+It is ``constexpr`` and ``noexcept``, its refusals included, calls no function of the maths library,
+and gives the same bits at run time as in a constant expression where the build contracts no product
+into a sum. In ``float`` it does its arithmetic in ``float``: an image that makes a ``float`` list, sets
+its Qs, takes it to a rate and reads its edges links no software ``double`` on a core whose unit is
+single precision.
+<<<
+RATIONALE: >>>
+A list that is known when the program is built belongs in ROM, and one made when a host's rate changes
+is made on the core that runs the audio.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BANDS-013
+TITLE: What does not compile
+KIND: Promise
+WHEN: A list or a function of ``catenae/bands.h`` is formed over a type or a count it does not take.
+THEN: >>>
+A list of no bands does not compile, nor one in any type but ``float`` and ``double``, a list begun from
+an integer among them; nor do ``standard_bands``, ``spaced_bands``, ``explicit_bands(centres)``,
+``crossover_frequencies`` and ``band_edges`` of one band; nor ``at_rate<S>`` of a list in ``double`` for a
+stage in ``float`` or fixed point, or in ``float`` for one in ``double``, or at a rate that is no
+number. Each says which it is.
+<<<
+RATIONALE: >>>
+One band has no spacing. A list's type is the one its first end is written in, so 32 where 31.5f was
+meant would make a list of integers. A design's numbers are in the format's designer's type, and a list
+in the other would cost a ``float`` program a conversion it did not write.
+<<<

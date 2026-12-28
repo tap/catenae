@@ -2,16 +2,16 @@
 
 # Bands: a crossover, a holder of bands, a filter bank and a band meter: its design
 
-**Status: drafted on 2026-12-24 over the maintainer's answers and a throwaway sketch, audited on
-2026-12-25 (`docs/audits/2026-12-25-multiband-design.md`, 2 major findings among 48), and revised by his
-answers of 2026-12-26 and by every finding. It awaits his decision. Nothing in the library has changed
-for it.** It is one decision, *Bands* (MB16), numbered when it lands (D76 is the next free number today),
+**Status: decided on 2026-12-28.** Drafted on 2026-12-24 over the maintainer's answers and a throwaway
+sketch, audited on 2026-12-25 (`docs/audits/2026-12-25-multiband-design.md`, 2 major findings among 48),
+revised by his answers of 2026-12-26 and by every finding, and accepted with three more answers (section
+1.4). It is one decision, *Bands* (MB16), numbered when it lands (D76 is the next free number today),
 its work the milestone CQ (MB18), before C9 (MB17).
 
 Section 1 is what the maintainer settled. Section 2 is the scope, the sources and what the work
 changes. Sections 3 to 9 are the design, a part a section, and section 10 its Limits. Section 11 is
 fixed point, section 12 the harness, the C ABI and the pages, section 13 the records the decision
-rewords, section 14 what awaits him, section 15 the pull requests, section 16 what would
+rewords, section 14 what the revision settled, section 15 the pull requests, section 16 what would
 stop the work and section 17 what this design has not done. A choice the maintainer made is marked
 with its row, as (MB2). Where this document and `PLAN.md` disagree, `PLAN.md` is right.
 
@@ -139,12 +139,22 @@ asks a line of catenae.
 
 | Row | What was settled |
 |---|---|
-| MB74 | A step stays what it is: the static form runs a new design over the memory the old one left, `redesign::ramps` stays a crossover's own default and `redesign::steps` catedyn's alias's, and the Limit says how loud a move is by where the old corner stood. A host that moves a crossover from high up ramps: 64 frames from a corner up to 20 kHz, 480 from one above it. He was told 20 kHz; that it is read as a fraction of the rate, 20 kHz as it stands at 44.1 kHz, 0.4535, is this design's reading, and so is what a crossover of more than two bands does (sections 10.1 and 14). |
+| MB74 | A step stays what it is: the static form runs a new design over the memory the old one left, `redesign::ramps` stays a crossover's own default and `redesign::steps` catedyn's alias's, and the Limit says how loud a move is by where the old corner stood. A host that moves a crossover from high up ramps: 64 frames from a corner up to 20 kHz, 480 from one above it. He was told 20 kHz; that it is read as a fraction of the rate, 20 kHz as it stands at 44.1 kHz, 0.4535, is this design's reading, and so is what a crossover of more than two bands does (sections 10.1 and 14; MB78). |
 | MB75 | A crossover's corner is at most 0.49 cycles per sample in every format, and a higher one is refused. |
 | MB76 | The bank's ramp keeps its straight line of `g`, `k` and mix, its Limit stated, on the state-variable sections that hold low corners in `float`. A host makes a far move through about 16 designs between, and the bank makes none itself. Sixteen alone are enough where neither the Q nor the centre falls; where one does, the move also lasts as long as section 10.3's third rule says. |
 | MB72 | A bank that ramps notices a new design by comparing every section's three words with its own copy, every call. |
 | MB73 | Every band read by its edges whose upper edge would pass 0.49 of the rate is held there, wherever it stands in the list. |
 | MC44 | A chain's state names its chain: `chain_type` in each of a chain's two states, in catenae's `chain.h`, with a requirement and a test of catenae's own (section 7.7). |
+
+### 1.4 On 2026-12-28
+
+He accepted the design as revised, section 14's readings with it, and three things beside.
+
+| Row | What was settled |
+|---|---|
+| MB77 | **The design is accepted.** |
+| MB78 | **A crossover of more than two bands ramps over 480 frames from any corner above 0.2083 of the rate**, 10 kHz at 48 kHz, and over 64 from lower. It takes the place, at more than two bands, of the 64 frames up to 20 kHz he was told under MB74 (section 10.1). |
+| MB79 | **A bank's band has a Q of at least 1/16 at every count of sections**, and a lower one is refused at two and four as it is at one and three (sections 8.5 and 10.3). The sketch takes them still; the refusal and its test are the seventh pull request's. |
 
 ## 2. Scope, sources, and what the work changes
 
@@ -216,7 +226,7 @@ New headers, each public: `catenae/bands.h`, `catenae/redesign.h`, `catenae/cros
 `catenae/crossover.h`, `catenae/splits_into_bands.h`, `catenae/band_sum.h`, `catenae/each_band.h`,
 `catenae/multiband.h`, `catenae/filter_bank_design.h`, `catenae/filter_bank.h` and `catenae/band_meter.h`;
 and two compiled designers, `src/crossover_design.cpp` and `src/filter_bank_design.cpp`. `splits_into_bands<T>`
-is a public name none of the maintainer's answers gave (section 14).
+is a public name the revision gave, accepted with the design (section 14).
 
 New and private, with the first pull request: `catenae/detail/band_nodes.h`, a section's nodes, the one-pole,
 and the lists of a split's sections and of its all-pass (section 4); and `src/svf_design_parts.h`, the
@@ -1181,10 +1191,10 @@ By its centre a band at 1 kHz holds a Q to 100, 70.70, 49.99 and 38.26 at one, t
 and by its edges one at 10 kHz to 135.51, 95.82, 67.75 and 51.85 (`range:`). The lowest Q depends on whether
 the count is odd. At one and three sections one section is as wide as the band, and its damping passes the
 kernel's 16 under a Q of 1/16 by the centre; by the edges the lowest at 10 kHz is 0.2. At two and four
-sections none is so wide, and a Q of 0.01, the lowest that test asks, is made by either reading; the
+sections none is so wide, and the sketch takes a Q of 0.01, the lowest that test asks, by either reading; the
 searches of section 10.3 met one of 0.0003 at 12 kHz in `float`, whose words on the way to a sharp band are
-the loudest there are. A floor of 1/16 at every count is a refusal the maintainer was not asked for (section
-14). CatTools' vocoder takes a Q up to 200, so its sharpest are refused, and the range comes back in the
+the loudest there are. **So a Q under 1/16 is refused, `out_of_range`, at every count and by either reading**
+(MB79), which the sketch does not do. CatTools' vocoder takes a Q up to 200, so its sharpest are refused, and the range comes back in the
 vocoder's design (MB56).
 
 ### 8.6 Latency and tails
@@ -1369,7 +1379,7 @@ bounds):
 | 10, LR8 | 24.83 (15.79) | 35.14 (14.35), 67.20 (14.25) | 23.80 (15.43), 24.62 (14.90) | 46.14 (14.42) |
 
 So a crossover of more than two bands, with any corner above 0.2083 of the rate, which is 10 kHz at 48 kHz,
-ramps over 480 frames, and over 64 from lower. That holds four bands within 1.5 times the louder rest, and
+ramps over 480 frames, and over 64 from lower (MB78). That holds four bands within 1.5 times the louder rest, and
 ten of LR4 within 1.72. Ten of LR8 it holds to 1.7 times from 20 kHz and 3.2 from the highest corner, and no
 length tried brought every such move near its rest: a Limit.
 
@@ -1423,14 +1433,15 @@ design carries that Limit, with its measurement, since the limiter is its own.
 
 **A band that moves far** (MB76): the largest gain of the words between two designs, at rest on them, dB over
 the band's 0, at two, three and four sections (`bank/out/between.txt`, 1). A longer ramp does not help, since
-the words are what is loud.
+the words are what is loud. With MB79 the second row is the most a bank in `float` can be asked for;
+the last two are what the refusal of a Q under 1/16 takes away.
 
 | The two designs | Read by the centre | By the edges |
 |---|---|---|
 | 20 Hz to 20 kHz at 48 kHz, Q 0.35 to 20 | +14.49, +21.14, +34.49 | +21.80, +24.21, +46.30 |
 | Any centre `float` takes, Q 1/16 to 100 | +42.21, +48.26, +90.43 | +62.00, +48.13, +125.48 |
-| Every band `float` accepts (section 8.5) | +130.05, +48.26, +261.42 | +90.03, +48.26, +181.40 |
-| Every band `double` accepts | +170.05, +48.26, +341.41 | +110.03, +48.26, +221.40 |
+| Every band the sketch accepts in `float`, a Q under 1/16 among them | +130.05, +48.26, +261.42 | +90.03, +48.26, +181.40 |
+| The same in `double` | +170.05, +48.26, +341.41 | +110.03, +48.26, +221.40 |
 
 There is a second cause, at one section too: a band's sections hold what their old words left, for about Q over
 the centre in frames, and where the Q or the centre falls the new words pass more of it. Sixteen designs over
@@ -1697,19 +1708,19 @@ Each row keeps its words until the pull request that changes the header or the p
 | `docs/design/breakout_names.md` | Its table excuses the files that name the dynamics, and its search finds `taps.md` and `schroeder.md` today | A row for each of the two and for this document, in the first pull request |
 | catedyn's `PLAN.md`, Y11 and section 8 | The multiband compressor fourth | catedyn's own change, by its own decision (MB19). |
 
-## 14. What awaits the maintainer
+## 14. What the revision settled
 
-The decision itself. Every question the design and its audit left is answered (section 1.3). In answering the
-audit's findings the revision settled what no answer of his words, and he may read each otherwise:
+Nothing awaits the maintainer. In answering the audit's findings the revision settled what no answer of his
+words, and he accepted each with the design on 2026-12-28 (MB77), two of them by a row of their own:
 
 | What the revision settled | Where |
 |---|---|
 | `splits_into_bands<T>`, a public trait in a header of its own, which he was not told of by name | 2.3, 7.2 |
 | His 20 kHz read as a fraction of the rate, as it stands at 44.1 kHz, 0.4535 | 10.1 |
-| A crossover of more than two bands ramps over 480 frames from any corner above 0.2083 of the rate, 10 kHz at 48 kHz, where he was told 64 up to 20 kHz | 10.1 |
+| A crossover of more than two bands ramps over 480 frames from any corner above 0.2083 of the rate, 10 kHz at 48 kHz, where he was told 64 up to 20 kHz (MB78) | 10.1 |
 | MB76's 16 designs made a rule of three parts, the third a length where the Q or the centre falls | 10.3 |
 | The figure he was given under MB76 has moved. He was told up to 80 dB in the range searched; it is 46.30 dB over 20 Hz to 20 kHz and a Q of 0.35 to 20, 125.48 over any centre and a Q of 1/16 to 100, and 261.42 over every band `float` accepts. An octave at 125 Hz to a third at 8 kHz, +8 to +11 dB as he was told, is +0.73 through 16 designs, and the worst list move tried +3.50. | 10.3 |
-| A Q of 0.01 and lower is taken at two and four sections, where one and three stop at 1/16. A floor of 1/16 at every count would take the last of those figures to 125.48. | 8.5, 10.3 |
+| The sketch took a Q of 0.01 and lower at two and four sections, where one and three stop at 1/16. He chose the floor of 1/16 at every count (MB79), which takes the last of those figures to 125.48. | 8.5, 10.3 |
 | `spaced_bands()` refuses ends so near that a band between has no width in the format | 3.1 |
 | `from_table()` of the meter refuses a coefficient no time constant has | 9 |
 | A section is always inlined, which saves 58 to 78 % at `-Os` and costs 32.2 % at one shape on the M55 at `-O3` | 5.7 |
@@ -1748,7 +1759,8 @@ The first run, the crossover and the holder:
 The second run, the bank and the meter:
 
 7. **The filter bank** in `float` and `double`, both forms, the static one the moving one's oracle as
-   the crossover's is, every fixed format refused, and the generator's second output.
+   the crossover's is, every fixed format and a Q under 1/16 refused (MB79), and the generator's second
+   output.
 8. **The band meter**, with the analyzer's example, its C ABI section, its notebook and its page, and
    `holds_view` of a `tap`.
 9. **Fixed point**, after its model and his reading of it, which decides whether the bank's message may name

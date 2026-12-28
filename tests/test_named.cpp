@@ -61,6 +61,9 @@ namespace {
         static_assert(catenae::is_chain<catenae::named<struct twice_name, twice_t>>::value
                           && !catenae::is_chain<trim_t>::value,
                       "a named chain is a chain, and a named gain is not");
+        static_assert(catenae::is_size_exempt<catenae::named<struct twice_name, twice_t>>::value
+                          && !catenae::is_size_exempt<trim_t>::value,
+                      "nor is it exempt from a stage's size, as a named chain is");
         static_assert(catenae::holds_view<catenae::named<struct frames_name, catenae::stft<float, 512, 128, 1>>>::value
                           && !catenae::holds_view<trim_t>::value,
                       "a named stage holds a view when its stage does");

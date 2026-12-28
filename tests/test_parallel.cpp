@@ -16,6 +16,8 @@
 #include "catenae/delay.h"
 #include "catenae/gain.h"
 #include "catenae/interleave.h"
+#include "catenae/mix.h"
+#include "catenae/named.h"
 #include "catenae/parallel.h"
 #include "catenae_fixtures/stages.h"
 #include "catenae_test/harness.h"
@@ -256,6 +258,35 @@ namespace {
         const auto inside = catenae::gain<float, 3>{0.5f, 0} | aligned | catenae::gain<float, 3>{2.0f, 0};
         EXPECT_TRUE(catenae_test::reset_ignores_storage(inside));
         EXPECT_TRUE(catenae_test::splitting_is_bit_exact(inside));
+    }
+
+    // Two arms of 484 bytes are a parallel of 968, and it is a stage: in a chain, with a name, and as an arm of
+    // another, each arm the same bits as alone.
+    // @relation(CAT-STAGE-007, scope=function)
+    TEST(parallel, IsNotHeldToAStagesSize) {
+        using matrix = catenae::mix<float, 8, 15>;
+        using pair   = parallel<matrix, matrix>;
+        static_assert(sizeof(matrix) == 484 && sizeof(pair) == 968 && sizeof(pair) > catenae::max_configuration_bytes,
+                      "past a stage's size, and its arms not");
+        static_assert(catenae::is_size_exempt<pair>::value && catenae::is_size_exempt<const pair>::value
+                          && !catenae::is_chain<pair>::value,
+                      "exempt, and no chain");
+        static_assert(!catenae::is_size_exempt<matrix>::value, "its arms are not");
+        std::array<float, 8 * 15> gains{};
+        for (std::size_t i = 0; i < gains.size(); ++i) {
+            gains[i] = static_cast<float>(i) * 0.01f - 0.5f;
+        }
+        const matrix arm(gains, 0);
+        const auto   wide   = catenae::name<struct wide_name>(pair{arm, arm});
+        const auto   beside = parallel{catenae::gain<float, 1>{1.0f, 0}, wide};
+        static_assert(catenae::is_size_exempt<std::remove_const_t<decltype(wide)>>::value, "with a name, the same");
+        const auto in    = ramp_input(17 * 200, 0.01f);
+        const auto out   = run_in_calls(chain(beside), in, 33);
+        const auto one   = run_in_calls(chain(arm), channels(in, 17, 1, 8), 200);
+        const auto other = run_in_calls(chain(arm), channels(in, 17, 9, 8), 200);
+        EXPECT_TRUE(catenae_test::bit_equal(channels(out, 31, 0, 1), channels(in, 17, 0, 1)));
+        EXPECT_TRUE(catenae_test::bit_equal(channels(out, 31, 1, 15), one));
+        EXPECT_TRUE(catenae_test::bit_equal(channels(out, 31, 16, 15), other));
     }
 
     // Planar ports, in and out.

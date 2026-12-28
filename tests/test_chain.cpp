@@ -501,6 +501,8 @@ namespace {
         using plain_t        = std::remove_const_t<const_t>;
         static_assert(std::is_const<const_t>::value, "a constexpr object's type is const");
         static_assert(catenae::is_stage<const_t>::value && catenae::is_chain<const_t>::value, "a stage and a chain");
+        static_assert(catenae::is_size_exempt<const_t>::value && catenae::is_size_exempt<plain_t>::value,
+                      "its stages are held to the 512 bytes, and it is not");
         static_assert(catenae::holds_view<const_t>::value == catenae::holds_view<plain_t>::value, "no view either way");
         static_assert(catenae::stage_traits<const_t>::opted_in
                           && catenae::stage_traits<const_t>::exact_latency
@@ -515,6 +517,7 @@ namespace {
         // A const stage that is not a chain reads the same way.
         constexpr catenae::gain<float, 2> level{1.0f, 0};
         static_assert(catenae::is_stage<decltype(level)>::value && !catenae::is_chain<decltype(level)>::value
+                          && !catenae::is_size_exempt<decltype(level)>::value
                           && catenae::stage_traits<decltype(level)>::is_in_place,
                       "a const gain");
         static_assert(!catenae::is_stage<const int>::value, "and what is no stage is none");

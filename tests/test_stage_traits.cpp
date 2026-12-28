@@ -193,6 +193,8 @@ namespace {
                       "the fixtures opt in");
         static_assert(!stage_traits<gain>::opted_in, "a stage whose author did not specialise is_stage");
         static_assert(!catenae::is_chain<gain>::value, "nothing is a chain until C1 says so");
+        static_assert(!catenae::is_size_exempt<gain>::value && !catenae::is_size_exempt<const gain>::value,
+                      "nor exempt from the 512 bytes until its author says so");
         SUCCEED();
     }
 

@@ -1071,6 +1071,10 @@ struct holds_view<feedback_delay<S, Ch, Read, Loop, Chunk, Control>> : holds_vie
 template <typename S, std::size_t Ch, delay_read Read, typename Loop, std::size_t Chunk, feedback_delay_control Control>
 struct is_chain<feedback_delay<S, Ch, Read, Loop, Chunk, Control>> : is_chain<Loop> {};
 
+/// Its design is small, so it is exempt from a stage's size where its loop stage is.
+template <typename S, std::size_t Ch, delay_read Read, typename Loop, std::size_t Chunk, feedback_delay_control Control>
+struct is_size_exempt<feedback_delay<S, Ch, Read, Loop, Chunk, Control>> : is_size_exempt<Loop> {};
+
 
 CATENAE_END_NAMESPACE
 

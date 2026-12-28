@@ -20,6 +20,7 @@
 /// | Latency    | `by_type`: the larger arm's, exactly; `by_caller`: not exact, the later arm's nominal             |
 /// | Tail       | each arm's with the frames the delay on its output holds, the larger; the larger residue          |
 /// | Formats    | the arms', one on each side                                                                       |
+/// | Size       | the arms': each is held to a stage's 512 bytes, and the pair is not                               |
 /// | Backings   | A's and then B's, with `backing_sizes()`; each given at the chain's reset                         |
 ///
 /// Its requirements, @reqref{CAT-PARALLEL-001} to @reqref{CAT-PARALLEL-005}, are in
@@ -350,6 +351,10 @@ parallel(A, B) -> parallel<A, B>;
 
 template <typename A, typename B, align Align>
 struct is_stage<parallel<A, B, Align>> : std::true_type {};
+
+/// parallel<> holds its two arms and nothing else: each is held to a stage's size, and the pair is not.
+template <typename A, typename B, align Align>
+struct is_size_exempt<parallel<A, B, Align>> : std::true_type {};
 
 
 /// parallel<> holds a view when either arm does.

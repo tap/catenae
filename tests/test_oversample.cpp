@@ -42,7 +42,7 @@ namespace {
         return out;
     }
 
-    // @relation(CAT-OVERSAMPLE-001, scope=function)
+    // @relation(CAT-OVERSAMPLE-001, CAT-STAGE-007, scope=function)
     TEST(oversample, ItsLatencyIsWhole) {
         using by2 = catenae::oversample<2, catenae::map<double, 1, identity>>;
         using by4 = catenae::oversample<4, catenae::map<double, 1, identity>>;
@@ -54,6 +54,7 @@ namespace {
         static_assert(catenae::stage_traits<by4>::rate_ratio == (catenae::ratio{1, 1})
                           && catenae::stage_traits<by4>::is_frame_synchronous,
                       "1:1, frame-synchronous");
+        static_assert(catenae::is_size_exempt<by2>::value, "what it holds is held to a stage's size, and it is not");
         // A stage of a quarter base frame at 4 times: the delay goes at the full inner rate.
         using q = catenae::oversample<4, catenae::delay<double, 1, 1>>;
         static_assert(q::bare_latency == (catenae::ratio{95, 4}) && q::delay_frames == 1 && q::delay_rate == 4, "1/4");

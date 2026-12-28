@@ -179,6 +179,10 @@ struct is_stage<named<Name, Stage>> : is_stage<Stage> {};
 template <typename Name, typename Stage>
 struct is_chain<named<Name, Stage>> : is_chain<Stage> {};
 
+/// A named stage is exempt from a stage's size where its stage is.
+template <typename Name, typename Stage>
+struct is_size_exempt<named<Name, Stage>> : is_size_exempt<Stage> {};
+
 /// A named stage holds a view when its stage does.
 template <typename Name, typename Stage>
 struct holds_view<named<Name, Stage>> : holds_view<Stage> {};

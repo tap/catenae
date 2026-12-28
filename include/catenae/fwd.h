@@ -90,6 +90,8 @@ struct is_stage;
 template <typename T>
 struct is_chain;
 template <typename T>
+struct is_size_exempt;
+template <typename T>
 struct stage_traits;
 
 enum class clocks : std::uint8_t;

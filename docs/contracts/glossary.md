@@ -41,7 +41,7 @@ and the guide prints the same rows. The contracts the words belong to are @ref s
 | Word | Meaning |
 |---|---|
 | **stage** | A unit of processing, read through `stage_traits`: a configuration, with a state and a workspace beside it. The object a caller writes is the configuration. |
-| **configuration** | A stage's parameters: a small, trivially copyable constant, at most 512 bytes (D34, D54). |
+| **configuration** | A stage's parameters: a small, trivially copyable constant, at most 512 bytes, or the stages it holds, each at most that (D34, D54). |
 | **state** | What one instance of a stage remembers between calls: plain storage, apart from the configuration, or a view of its backing. All zero is "not yet reset". |
 | **backing** | Storage the caller supplies for one state, whose size its stage's design gives, a delay's line: `backing_size()` values of its `backing_value`, given at the chain's reset as `backing<Stage>(values)` (D67). Apart from this sense, a setter *backs* the member it sets (`with.h`), and an FFT's *back end* is the engine a build chooses for it. |
 | **line** | The frames a stage keeps on its backing, the newest written over the oldest: `line<S, Ch>` is the type that views them, with their count and its write point, and reads any time it holds through a fixed filter of weights. `delay_line`, `feedback_delay` and `multitap` are stages that read one; *delay line* names the first. A read takes `delay_read_points<Read>` frames, `delay_read_before<Read>` of them before the time and the rest after. |

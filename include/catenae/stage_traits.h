@@ -25,7 +25,7 @@
 /// | Checks   | one `static_assert`, with one fixed message, per missing or ill-typed member                 |
 /// | Rest     | `reset(state&)` or `rests_at_zero = true`, exactly one; neither with a backing               |
 /// | Plain    | state and workspace: plain aggregates, no constructor, no default member initialiser         |
-/// | Size     | a configuration is trivially copyable, and at most 512 bytes unless it is a chain            |
+/// | Size     | a configuration is trivially copyable, and at most 512 bytes unless `is_size_exempt<T>`      |
 /// | Derived  | `is_frame_synchronous`, never declared; `outputs_from_rest(n)`, n L/M at an input group of 1 |
 /// | Opt-in   | `is_stage<T>`, specialised by the stage's author; the traits do not require it               |
 /// | Controls | `controls`, a `control_list`; `run` with each view after `out`, `run_held`, no `run` of four |
@@ -66,13 +66,25 @@ struct is_stage : std::false_type {};
 template <typename T>
 struct is_stage<const T> : is_stage<T> {};
 
-/// Whether a type is a chain, which the limit of 512 bytes on a configuration exempts.
+/// Whether a type is a chain: its arrival numbers are composed from its stages', and it alone may
+/// declare `is_frame_synchronous`.
 template <typename T>
 struct is_chain : std::false_type {};
 
 /// A const chain is a chain.
 template <typename T>
 struct is_chain<const T> : is_chain<T> {};
+
+/// Whether the limit of 512 bytes on a configuration is on the stages a type holds, each of them, and
+/// not on the type: a chain's is. The author of anything else that holds stages specialises it, as
+/// true where it holds several and as that stage's where it holds one. It is the author's promise,
+/// which nothing checks, that the type keeps no table of its own beside them.
+template <typename T>
+struct is_size_exempt : is_chain<T> {};
+
+/// A const type is exempt where its type is.
+template <typename T>
+struct is_size_exempt<const T> : is_size_exempt<T> {};
 
 
 namespace detail {
@@ -669,7 +681,7 @@ struct stage_traits {
     static_assert(detail::k_is_detected_exact<float, detail::flush_residue_op, T>,
                   "catenae: a stage declares float flush_residue() const");
     static_assert(std::is_trivially_copyable<T>::value, "catenae: a stage's configuration is trivially copyable (D54)");
-    static_assert(is_chain<T>::value || sizeof(T) <= max_configuration_bytes,
+    static_assert(is_size_exempt<T>::value || sizeof(T) <= max_configuration_bytes,
                   "catenae: a stage's configuration is at most 512 bytes; a larger table is held by view (D54)");
 
     static constexpr ratio       rate_ratio        = detail::rate_ratio_of<T>();             ///< L/M, reduced

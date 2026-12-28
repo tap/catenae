@@ -241,10 +241,10 @@ A chain's type is read through ``decltype``, the const type of a ``constexpr`` c
 is held by what holds one.
 <<<
 THEN: >>>
-``is_stage``, ``is_chain``, ``holds_view``, ``stage_traits``, ``state_of``, ``workspace_of`` and
-``memory_of`` give for ``decltype(channel_strip)`` what they give for the chain's type, so none
-needs ``std::remove_cv_t``. What holds a stage holds its own type: a chain, a ``parallel`` or a
-``steady`` written with a const stage's type does not compile, with one message.
+``is_stage``, ``is_chain``, ``is_size_exempt``, ``holds_view``, ``stage_traits``, ``state_of``,
+``workspace_of`` and ``memory_of`` give for ``decltype(channel_strip)`` what they give for the
+chain's type, so none needs ``std::remove_cv_t``. What holds a stage holds its own type: a chain, a
+``parallel`` or a ``steady`` written with a const stage's type does not compile, with one message.
 <<<
 
 [REQUIREMENT]

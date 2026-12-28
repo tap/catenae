@@ -347,6 +347,10 @@ steady(Config) -> steady<Config>;
 template <typename Config>
 struct is_stage<steady<Config>> : std::true_type {};
 
+/// steady<> is the size of the configuration it wraps, and exempt from a stage's where that is.
+template <typename Config>
+struct is_size_exempt<steady<Config>> : is_size_exempt<Config> {};
+
 /// steady<> holds a view when the configuration it wraps does.
 template <typename Config>
 struct holds_view<steady<Config>> : holds_view<Config> {};

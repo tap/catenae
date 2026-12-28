@@ -31,5 +31,8 @@ Run without `$except`, they print every line the table excuses.
 | `docs/design/caller_storage.md` | The caller's storage's design, which records the holders it was written beside. |
 | `docs/design/feedback_delay.md` | The feedback delay's design, which records the dynamics it was measured beside. |
 | `docs/design/midi.md` | The MIDI queue's design, which records an example it was written beside. |
+| `docs/design/taps.md` | The line's and the multitap's design, which quotes the list of holders that refused a backing, the leveler's weighting and a detector's filter among them. |
+| `docs/design/schroeder.md` | The Schroeder section's design, whose scope says that it depends on no dynamics. |
+| `docs/design/multiband.md` | The bands' design, which says that the multiband compressor is catedyn's and measures the holder with catedyn's stages in it. |
 | `docs/audits/**` | The audits and their responses, records of what happened. |
 | `docs/sketches/**` | The designs' throwaway evidence, records of what happened. |

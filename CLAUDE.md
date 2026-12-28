@@ -1361,6 +1361,41 @@ it, `backing<Name>(values)` (CAT-NAMED-005). And a lookup that would find a hold
 is refused where a backing of that type or name reaches another stage, as it was for a control or a
 key (CAT-CHAIN-016). `control<Name>` and `key<Name>` over a named holder are an item of their own,
 not built (`PLAN.md` section 13).
+**CQ**, bands (D76, the maintainer's choices of 2026-12-23 to 2026-12-28, numbered when it lands),
+comes before C9, which waits for all of it and for catedyn's first pull request on the holder: lists
+of band centres; `crossover<S, Ch, Bands, Order, Redesign>`, whose bands stand side by side as
+channels and sum to the input through an all-pass, in a static form and one that ramps to a new
+design, `redesign` in its type saying which; `band_sum`; `each_band<Stages...>`, a stage of any kind
+in each band, and `multiband`, an alias for the three in a chain; `filter_bank`, a band-pass at each
+centre in the same two forms; and `band_meter`, an analyzer over it. The multiband compressor is
+catedyn's, on that holder. So D76 amends what the breakout plan's E12 says, that no band split is
+asked of catenae, and E34's roadmap, where the multiband compressor comes forward to follow the
+holder; those sentences keep their words until the crossover's pull request. Its design is
+`docs/design/multiband.md` (the maintainer's MB1 to MB79, and MC40 and MC44 of catedyn's), over a
+throwaway sketch (`docs/sketches/multiband/`); it was audited on 2026-12-25
+(`docs/audits/2026-12-25-multiband-design.md`, 2 major findings among 48), the design and its sketch
+are revised by the maintainer's answers and by every finding
+(`docs/audits/2026-12-25-multiband-design-response.md`), and the maintainer decided it on 2026-12-28.
+Its nine pull requests are in CQ's row, in two runs, the crossover and the holder and then the bank
+and the meter.
+Its first part is written but for the seam. `catenae/bands.h` has the lists: `bands<R, N>`, N centres
+in hertz and a Q each, and `normalized_bands<R, N>`, the same in cycles per sample, a type of its
+own; `standard_bands<N>(low, high)`, the exact base-10 centres between two nominal labels, matched
+exactly from 1 Hz to 100 kHz, `spaced_bands<N>(low, high)`, any count log-evenly through the two
+numbers, and `explicit_bands`; and `at_rate<S>()`, `crossover_frequencies()` and `band_edges()`.
+Every one is a constant expression in the list's own type, with no maths library, its powers of ten
+51 constants the battery checks against the formula (CAT-BANDS-001 to 013, 006 a Limit, a spaced
+list's drift between its ends). `catenae/redesign.h` is `redesign { steps, ramps }`
+(CAT-REDESIGN-001). Their battery is an image of its own, `catenae_tests_crossover`
+(`tests/test_bands.cpp`, `test_redesign.cpp`), with twelve compile-fail cases (`bands_*`) and
+`link_gate.BandsImageHasNoSoftwareDouble`. The labels were read against ISO 266:1997's table 1;
+IEC 61260-1:2014's Annex E, its own table of them, was not read. And the 512 bytes are each stage's
+and not what holds them: `is_size_exempt<T>` (`stage_traits.h`), public, is a chain's by default,
+true of `parallel`, and in `steady`, `named` and `feedback_delay` that of the stage they hold
+(CAT-STAGE-007; AOU-026, an outside author's promise). The seam, `svf`'s advance apart from its mix
+with the designer's tangent and Butterworth Qs shared, is not in it: split as the design words it, no
+bit of `svf` moved, but one of its q31 rows, counted locally, rose past the ratchet's tolerance on
+three keys, so MB39 goes back to the maintainer by the design's section 16.
 
 ## How to work here
 
@@ -1618,7 +1653,8 @@ junction, mailbox and analyzer contract pages, the glossary, the card and requir
 a stage is written from (`svf.md`, `fft_lengths.md`; `control.md`, D61's, its first part built;
 `oscillator.md`, its fourth step's, D62's; `key.md`, the key's, D65's; `midi.md`, the MIDI queue's, D69's;
 `breakout.md`, CB's plan; `caller_storage.md`, D67's; `feedback_delay.md`, D68's; `taps.md`, D72's;
-`partitioned_fir.md`, D74's, and `steady.md`, the change to `steady` ahead of it; `yin.md`, D75's),
+`partitioned_fir.md`, D74's, and `steady.md`, the change to `steady` ahead of it; `yin.md`, D75's;
+`multiband.md`, D76's),
 `docs/assumptions.md` (AOU-nnn) and `docs/deviations.md` (DEV-nnn); `.github/workflows/` CI
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).
 `docs/sketches/config-state/` is still throwaway evidence for the plan: none of the above

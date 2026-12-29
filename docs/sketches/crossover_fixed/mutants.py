@@ -25,7 +25,7 @@ CHANGES = [
      "if False:\n                    pass\n                else:\n                    a1 = reciprocal(d)\n                    self"),
     ("the ramp's step rounded to minus infinity", "return n // d if n >= 0 else -((-n) // d)", "return n // d"),
     ("a frame of ramp too many", "if self.remaining > 1:", "if self.remaining > 0:"),
-    ("all-passes in a split's memory swapped", "above = highs + side - 1", "above = highs + side"),
+    ("a split's two sides in one memory", "highs = lows + side - 1", "highs = lows"),
     ("a side's pairs in the other order", "ops.append((kind, mid, j % pairs,", "ops.append((kind, mid, (j + 1) % pairs,"),
     ("a split a band further up", "return lo + (hi - lo - 1) // 2", "return lo + (hi - lo) // 2"),
 ]
@@ -52,8 +52,5 @@ print("%-46s %d of %d scenarios differ" % (("model.py as it is",) + run(source))
 for name, old, new in CHANGES:
     if source.count(old) != 1:
         sys.exit(f"{name}: the text is there {source.count(old)} times")
-    try:
-        said = "%d of %d scenarios differ" % run(source.replace(old, new))
-    except IndexError:
-        said = "does not run"
+    said = "%d of %d scenarios differ" % run(source.replace(old, new))
     print("%-46s %s" % (name, said), flush=True)

@@ -50,7 +50,7 @@
 /// | Limits     | steps, a ramp's level and tail, words between unlike bands, the latency, not finite, contraction   |
 ///
 /// Its requirements, @reqref{CAT-FILTER-BANK-001} to @reqref{CAT-FILTER-BANK-035}, are in
-/// `requirements/filter_bank.sdoc`, its limits @reqref{CAT-FILTER-BANK-026} to
+/// `requirements/filter_bank.sdoc`, its limits @reqref{CAT-FILTER-BANK-027} to
 /// @reqref{CAT-FILTER-BANK-035}.
 //
 // Copyright 2026 Timothy Place

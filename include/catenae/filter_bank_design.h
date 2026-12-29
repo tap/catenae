@@ -52,9 +52,9 @@
 /// | Contraction | `from_spec()` is compiled with it off                                                             |
 /// | Limits      | a held band reads low; bands near Nyquist; a Q by the centre; tails longer than the decay         |
 ///
-/// Its requirements, @reqref{CAT-FILTER-BANK-DESIGN-001} to @reqref{CAT-FILTER-BANK-DESIGN-027}, are
-/// in `requirements/filter_bank_design.sdoc`, its limits @reqref{CAT-FILTER-BANK-DESIGN-022} to
-/// @reqref{CAT-FILTER-BANK-DESIGN-027}.
+/// Its requirements, @reqref{CAT-FILTER-BANK-DESIGN-001} to @reqref{CAT-FILTER-BANK-DESIGN-031}, are
+/// in `requirements/filter_bank_design.sdoc`, its limits @reqref{CAT-FILTER-BANK-DESIGN-023} to
+/// @reqref{CAT-FILTER-BANK-DESIGN-031}.
 //
 // Copyright 2026 Timothy Place
 

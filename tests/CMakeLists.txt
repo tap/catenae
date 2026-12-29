@@ -228,6 +228,18 @@ catenae_add_test_image(catenae_tests_crossover
 # test_crossover_design.cpp reads the example's tables (examples/three_bands_tables.h).
 target_include_directories(catenae_tests_crossover PRIVATE support fixtures ../examples)
 
+# The filter bank (CQ): its designs by either fit, the held edge, the two sizes of design and the table a
+# mailbox carries; a band against svf of the same words and against the closed form; the moving form
+# against the static one; and its limits under a tone. An image of its own.
+catenae_add_test_image(catenae_tests_filter_bank
+    SOURCES
+        test_filter_bank.cpp
+        test_filter_bank_design.cpp
+        test_filter_bank_limits.cpp
+        test_filter_bank_ramp.cpp)
+# test_filter_bank_design.cpp reads the example's table (examples/third_octaves_tables.h).
+target_include_directories(catenae_tests_filter_bank PRIVATE support fixtures ../examples)
+
 # The holder of bands and the multiband (CQ): each_band against nested parallels, its waits, its
 # tails, its lookups and the backings it carries; the multiband against its crossover and the sum
 # alone, its refusals' controls, and the input beside one. An image of its own.

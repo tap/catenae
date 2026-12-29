@@ -1,0 +1,511 @@
+[DOCUMENT]
+TITLE: filter_bank_design
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What the filter bank's designs (``include/catenae/filter_bank_design.h``) promise: what a spec holds
+and is by default, the two ways a band is read, the words the designer makes of a band and what it
+refuses, the two sizes of design and the table both are made from, the length of a ramp, which is
+always written, and the latency, the tails and the residue a design states, with what those numbers
+do not say. A promise that names no format is of ``float`` and ``double``. A frequency in hertz is
+at a rate of 48 kHz unless another is named. The numbers quoted are the ones the battery prints on
+the hosted Linux leg (GCC 13, glibc), ``build/tests/catenae_tests_filter_bank``.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-DESIGN-001
+TITLE: A spec
+KIND: Promise
+WHEN: ``filter_bank_spec<S, Bands>`` is used, S ``float`` or ``double`` and Bands 1 or more.
+THEN: >>>
+It is an aggregate of a list of Bands bands, ``normalized_bands<S, Bands>``, a centre in cycles per
+sample and a Q each, and of ``fit``, how each is read, ``band_fit::edges`` unless it says
+``band_fit::centre``. ``with_bands()`` and ``with_fit()`` are copies with that member new, in a
+constant expression. Each band is designed from its own row, and nothing is asked of their order:
+two bands of one centre are made, and are two of the same.
+<<<
+RATIONALE: >>>
+A list is made once, by what ``bands.h`` has or by hand, and serves an analyzer, a crossover and a
+vocoder; how it is read is what tells an analyzer from a vocoder, so it stands beside the list.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-DESIGN-002
+TITLE: A spec by default
+KIND: Promise
+WHEN: ``filter_bank_spec<S, Bands>{}`` is written.
+THEN: >>>
+It is Bands bands of one width in ratio, side by side from a lower edge at 50 Hz to an upper one at
+20 kHz at a rate of 48 kHz, each band's upper edge the next one's lower; one band alone is the
+octave about 1 kHz. It is read by its edges. Its designer makes it at each count of sections up to
+the count of bands the limits of this document give.
+<<<
+RATIONALE: >>>
+A default is made as written or it is a trap. Bands side by side at any count are what an analyzer
+with no list of its own wants.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-DESIGN-003
+TITLE: A band by its edges
+KIND: Promise
+WHEN: >>>
+A band of centre f and quality Q is read with ``band_fit::edges``, and its upper edge is at most
+0.49 of the rate.
+<<<
+THEN: >>>
+Its two edges, the frequencies at which it passes half the power, are the two whose geometric mean
+is f and whose difference is f / Q, each taken through the tangent: so they stand where the list
+puts them, at any rate and any count of sections, in ``float`` to 2e-3 dB of -3.0103 and in
+``double`` to 1e-10.
+<<<
+RATIONALE: >>>
+An analyzer's bands are defined by their edges, and a bilinear design that takes the centre and the
+Q as they are moves both edges near Nyquist, by more the higher the band.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-DESIGN-004
+TITLE: A band by its centre
+KIND: Promise
+WHEN: A band of centre f and quality Q is read with ``band_fit::centre``.
+THEN: >>>
+Its peak, 0 dB, is on f, and its width is the analogue prototype's of that Q between the tangents of
+its edges, so every section's damping is of Q alone. Nothing is held: a centre past 0.49 of the rate
+is made, to the highest frequency a section of S has.
+<<<
+RATIONALE: >>>
+A vocoder's band is tuned to its centre, and a list whose bands all have one Q has then one damping,
+whose words between two such designs are never loud.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-DESIGN-005
+TITLE: The held edge
+KIND: Promise
+WHEN: >>>
+A band read by its edges would have its upper edge past 0.49 of the rate, and its centre is under
+it.
+<<<
+THEN: >>>
+The upper edge stands at ``filter_bank_highest_edge<S>``, the S nearest 0.49, 23,520 Hz at 48 kHz,
+and the lower one where the list puts it; the band between is a Butterworth band-pass of those two
+edges as any other is. It is so of any band of a list, and the other bands have the words of a bank
+of them alone, bit for bit. No status says that a band is held.
+<<<
+RATIONALE: >>>
+One type then serves a list at 44.1 and at 48 kHz: the third-octave list's 20 kHz band has its upper
+edge past Nyquist at 44.1 kHz, and to refuse it would refuse the list at the commonest rate there
+is.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-DESIGN-006
+TITLE: A centre past the held edge
+KIND: Promise
+WHEN: A band read by its edges has a centre at or past 0.49 of the rate.
+THEN: >>>
+It is refused with ``status::out_of_range``, however sharp the band is and though both its own edges
+are frequencies S holds. By its centre the same band is made.
+<<<
+RATIONALE: >>>
+With its upper edge held under its centre a band would not hold the frequency it is named for.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-DESIGN-007
+TITLE: A band's response
+KIND: Promise
+WHEN: A band is designed with Sections sections, 1 to 4.
+THEN: >>>
+Its response is that of the Butterworth low-pass of Sections poles taken to a band-pass of twice
+that order between its edges and through the bilinear map: at a frequency whose tangent is w, with
+g0 the band's centre there and B its width, the gain is ``1 / sqrt(1 + p^(2 Sections))``, p being
+``(w^2 - g0^2) / (B w)``. The words hold it, with no rounding of a stage's in it, to 2e-3 dB in
+``float`` and to 1e-10 in ``double``, over two octaves either side of each centre of a third-octave
+list, an octave list and 24 bands of a Q of 20. The largest gain of a band is 0 dB.
+<<<
+RATIONALE: >>>
+The band-pass transform of a Butterworth prototype is flat in the band and falls evenly outside it,
+and its closed form is a check that owes nothing to the designer.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-DESIGN-008
+TITLE: The words and their order
+KIND: Promise
+WHEN: A design's sections are read, by ``section(b, s)`` or from ``data()``.
+THEN: >>>
+Band b's section s stands at ``b * Sections + s`` and is the five words ``{g, k, m1, a1, a2}``: the
+tangent of pi times its corner, its damping, what its band node is scaled by, ``1 / (1 + g (g +
+k))`` and that times g, the last two derived from the first two as the kernel derives them, bit for
+bit. At an odd count the section of the prototype's real pole is first, at the band's own centre and
+damping, and then each pair of poles gives two sections of one damping, the one of the lower corner
+first, the most damped pair first. At one section m1 is k.
+<<<
+RATIONALE: >>>
+The order is the bank's bits and part of what a table in ROM means, so it is promised and not left
+to the designer.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-DESIGN-009
+TITLE: A number that is none
+KIND: Promise
+WHEN: A band's centre or its Q is not finite, or is not above 0.
+THEN: >>>
+The spec is refused with ``status::invalid_argument``.
+<<<
+RATIONALE: >>>
+It is no band at all, where the bands that are out of range are bands the format cannot hold.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-DESIGN-010
+TITLE: A band no section holds
+KIND: Promise
+WHEN: A band is a band, and S's sections do not hold it.
+THEN: >>>
+The spec is refused with ``status::out_of_range``: where a band read by its edges has its lower
+edge, or one read by its centre its centre, outside the frequencies a section of S has
+(``svf_min_frequency<S>`` to ``svf_max_frequency<S>``), where a section's corner is outside them,
+and where a section's damping is outside 1/100 to 16. So by the centre at 1 kHz a band is made to a
+Q of 100, 70.70, 49.99 and 38.26 at one to four sections, and by its edges at 10 kHz to 135.51,
+95.82, 67.75 and 51.85.
+<<<
+RATIONALE: >>>
+The bounds are the state-variable filter's own, whose advance a section runs. A sharper band has
+less damped sections, and more of them are less damped still.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-DESIGN-011
+TITLE: A Q under 1/16
+KIND: Promise
+WHEN: A band's Q is under 1/16, at any count of sections and by either reading.
+THEN: >>>
+The spec is refused with ``status::out_of_range``. One of 1/16 is made by its centre at every count.
+<<<
+RATIONALE: >>>
+At one and three sections a section as wide as the band has a damping of 1 / Q, whose most is 16. At
+two and four no section is so wide and
+such a band could be made, but a move to one passes words far louder still than the limits of the
+stage give (``requirements/filter_bank.sdoc``), so one rule serves every count.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-DESIGN-012
+TITLE: Which band
+KIND: Promise
+WHEN: ``refused_band(spec)`` is asked of a ``filter_bank_table``.
+THEN: >>>
+It is the index of the first band that is refused, or Bands where none is; and the status
+``from_spec()`` returns is that band's.
+<<<
+RATIONALE: >>>
+A list of thirty-one numbers refused with one status is a search for whoever wrote it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-DESIGN-013
+TITLE: A table
+KIND: Promise
+WHEN: ``filter_bank_table<S, Bands, Sections>::from_spec(spec)`` is called.
+THEN: >>>
+It returns the words of every section and the numbers the bank reports, an aggregate that owns them,
+of any size: 20 bytes a section in ``float`` and 40 in ``double``, and 20 for the numbers, padded in
+``double``. It holds no view.
+<<<
+RATIONALE: >>>
+A generator writes one as a constant and a mailbox carries one, neither of which a view allows.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-DESIGN-014
+TITLE: Held or viewed
+KIND: Promise
+WHEN: A ``filter_bank_design<S, Bands, Sections>`` or a ``ramped_filter_bank_design`` is formed.
+THEN: >>>
+It holds its sections by value where the table of that shape is at most 512 bytes, 24 sections in
+``float`` and 12 in ``double``, and views them in its caller's storage beyond; ``holds_by_value``
+says which, ``holds_view`` is true of a design, and of a bank, that views, and both are at most 512
+bytes. A design that holds is made by ``from_spec(spec)`` and one that views by ``from_spec(spec,
+table)``, the sections written into ``table``, which has the words ``filter_bank_table`` has. The
+other's maker does not compile, and says which to write.
+<<<
+RATIONALE: >>>
+A configuration is at most 512 bytes and a third-octave analyzer's words are 640 at the least. The
+type decides, so that a design does not change its meaning with its numbers.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-DESIGN-015
+TITLE: A refusal writes nothing
+KIND: Promise
+WHEN: ``from_spec()`` is given a table and refuses the spec, or its ramp's length.
+THEN: >>>
+Every row of the table is as it was. A spec that is made writes every row.
+<<<
+RATIONALE: >>>
+The table may be the one a bank is running from: a control thread that asks for a band the format
+does not hold must not stop the bank with half a list.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-DESIGN-016
+TITLE: A constant
+KIND: Promise
+WHEN: A design is made by ``from_table(sections, numbers)`` in a constant expression.
+THEN: >>>
+It is a constant, and so are a bank of it, its numbers and its sections read from it, whether it
+holds or views; where a check of the next requirement fails there, the source does not compile. The
+third-octave table that the library's generator writes (``examples/third_octaves_tables.h``) is made
+so, and is the designer's to 4e-6 of each word, with its tails and its residue no shorter than the
+designer's.
+<<<
+RATIONALE: >>>
+An analyzer whose list is known at build time then needs no designer in its image.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-DESIGN-017
+TITLE: A table checked
+KIND: Promise
+WHEN: ``from_table()`` is called.
+THEN: >>>
+It calls ``check_failed(check::table_rejected)`` where a section is one no bank runs: a word that is
+not finite, a corner outside S's, a damping outside 1/100 to 16, or an ``a1`` or an ``a2`` more than
+4 last bits from its own row's; and where a number the bank would report is not finite or is under
+0. Every table that ``from_spec()`` makes, in either format, is taken.
+<<<
+RATIONALE: >>>
+A table in ROM is checked once where it is taken up, so the audio path checks nothing. ``a1`` and
+``a2`` are held to their row and not to the last bit, since a table written by another compiler may
+differ there.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-DESIGN-018
+TITLE: Across a mailbox
+KIND: Promise
+WHEN: A bank whose design views is given a new list from a control thread.
+THEN: >>>
+Its table is what a mailbox carries, with a ramp's length beside it where the bank ramps: the audio
+side copies the table into storage it views and sets the design made over that storage, and the bank
+runs as one whose design was set to the new table. A mailbox of the design itself does not compile.
+<<<
+RATIONALE: >>>
+The view would refer to storage that the control thread writes again.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-DESIGN-019
+TITLE: The moving form's design
+KIND: Promise
+WHEN: ``ramped_filter_bank_design<S, Bands, Sections>`` is made.
+THEN: >>>
+It is the static form's design, ``filter``, and ``ramp_frames``, the length of the ramp to it, 0 for
+a jump. The length is written each time: ``from_spec()`` and ``from_table()`` take it last, the
+constructor is ``{filter, ramp_frames}``, and each of them without it, from a filter alone, a spec,
+a spec and its table or a table, does not compile and says what to write. A length above 2^24 frames
+is refused by ``from_spec()`` with ``status::out_of_range`` and fails ``from_table()``'s check.
+``with_filter()`` and ``with_ramp_frames()`` are copies with that member new.
+<<<
+RATIONALE: >>>
+A length left out would be a jump, which clicks, in the form chosen for not clicking.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-DESIGN-020
+TITLE: The latency
+KIND: Promise
+WHEN: A design is asked for its latency.
+THEN: >>>
+It is the middle of the group delays that the bands have across their own pass bands, edge to edge,
+and half their spread: for the 31 third-octave bands at 48 kHz 1,665.27 frames and 1,664.14 either
+way at one section, 3,068.59 and 3,065.38 at two, 5,032.57 and 5,026.91 at three and 7,232.34 and
+7,225.05 at four; and for the ten octave bands 354.88 and 354.27 at one. Each end is within a
+2,000th of itself, and a thousandth of a frame, of the words' own delays.
+<<<
+RATIONALE: >>>
+The bands' delays differ by as much as their widths do, so one number is no band's, and the pair
+says how far off it can be.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-DESIGN-021
+TITLE: The tails and the residue
+KIND: Promise
+WHEN: A design is asked for its tails or its residue.
+THEN: >>>
+Both tails are the slowest band's, and a band's are the sums of its sections', each section's the
+ones ``svf_design`` states of a band-pass at that corner and that damping. After the exact tail in
+silence the bank writes nothing above the residue, which is at least ``float``'s smallest normal
+number in a ``float`` design and ``float``'s smallest value of all in a ``double`` one. An exact
+tail past 32 bits is no end.
+<<<
+RATIONALE: >>>
+Sections in cascade ring one after another, and a sum covers them whatever their order. The numbers
+are 32 bits on every target, so that a table is one size on all of them.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-DESIGN-022
+TITLE: What does not compile
+KIND: Promise
+WHEN: A spec, a table or a design is formed.
+THEN: >>>
+A fixed-point format is refused with a message that says to convert to ``float`` or ``double``
+before the bank and back after its bands; a type that is no format, no band, and a count of sections
+outside 1 to 4 are refused, each in words of its own.
+<<<
+RATIONALE: >>>
+A bank is a stage of an analyzer or a vocoder, whose products are wide in range, and is not built in
+fixed point. A refusal that says what to do instead saves the reader a page.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-DESIGN-023
+TITLE: The most bands a default list has
+KIND: Limit
+WHEN: ``filter_bank_spec<S, Bands>{}`` is designed with many bands.
+THEN: >>>
+It is made to 599 bands at one section, 423 at two, 299 at three and 229 at four, in either format,
+and one more is refused with ``status::out_of_range``.
+<<<
+RATIONALE: >>>
+Bands side by side over one range are sharper the more there are, and a section's damping is 1/100
+at the least.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-DESIGN-024
+TITLE: A held band reads low
+KIND: Limit
+WHEN: A list's top band is held under 0.49 of the rate.
+THEN: >>>
+It is narrower than the list asks and reads noise low by as much. At 44.1 kHz the 20 kHz
+third-octave band runs from 17,783 to 21,609 Hz, 3,826 Hz wide of 4,604, a Q of 5.1233 where the
+list's is 4.3334, its peak at 20,661 Hz: at one, two and three sections it is 0.38, 0.04 and 0.00 dB
+down at the list's centre and reads pink noise 0.75, 0.69 and 0.71 dB low against the middle band.
+The octave list's 16 kHz band there runs from 11,220 Hz, 10,389 Hz wide of 11,167, and reads 0.61,
+0.34 and 0.27 dB low. As the centre nears 0.49 the band closes: at 40.75 kHz, the 20 kHz centre at
+0.4896 of the rate, it reads 2.82, 2.94 and 2.96 dB low. At 48 kHz no band of either list is held.
+<<<
+RATIONALE: >>>
+What the band would pass above the held edge is mostly above Nyquist, and is not in the signal. A
+host that shows levels can say which band is held: the list's own upper edge is past 0.49.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-DESIGN-025
+TITLE: The top bands near Nyquist
+KIND: Limit
+WHEN: A band read by its edges stands near half the rate.
+THEN: >>>
+Its peak is not on its centre, and its lower skirt falls short of the analogue filter's. The 20 kHz
+third-octave band at 48 kHz is -0.4153 dB at its centre at one section, and at the 16 kHz centre it
+is 1.60, 3.83 and 6.12 dB less far down than the analogue band-pass between the same edges, at one,
+two and three sections.
+<<<
+RATIONALE: >>>
+The bilinear map puts the edges right and bends what lies between and outside them; a bank at twice
+the rate bends it less.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-DESIGN-026
+TITLE: A Q read by the centre
+KIND: Limit
+WHEN: A band is read with ``band_fit::centre`` high in the range.
+THEN: >>>
+Its Q is the prototype's, in the tangent's domain, and the ratio of its centre to its width in hertz
+is larger: at 48 kHz a Q of 20 is a ratio of 31.422 at 12 kHz, where at 100 Hz it is 20.001.
+<<<
+RATIONALE: >>>
+One Q gives one damping at every centre, which is what lets a sweep move with no words between that
+are loud.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-DESIGN-027
+TITLE: The rates that hold a list
+KIND: Limit
+WHEN: The 31 third-octave bands from 20 Hz to 20 kHz are designed at one rate and another.
+THEN: >>>
+At 32 kHz and under ``at_rate()`` refuses the list, a centre being past half the rate. At 40.5 kHz
+the designer refuses its last band by its edges, the centre being past 0.49, and makes it by its
+centre. From 44.1 to 176.4 kHz it makes every one. In ``float`` at 192 kHz it refuses the 20 Hz band
+by its edges, and by its centre at three sections, and at 384 kHz the list is refused; in ``double``
+it makes both.
+<<<
+RATIONALE: >>>
+The lowest corner a section has in ``float`` is a ten-thousandth of the rate, 19.2 Hz at 192 kHz,
+under which its memory loses the signal in rounding.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-DESIGN-028
+TITLE: A type trait
+KIND: Limit
+WHEN: >>>
+``std::is_constructible`` is asked whether the moving form's design, or the moving form, is made
+from a filter alone.
+<<<
+THEN: >>>
+It says yes, and the construction does not compile.
+<<<
+RATIONALE: >>>
+The refusal is an assertion in the constructor's body, so that it can print what to write, and a
+trait reads the declaration alone.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-DESIGN-029
+TITLE: The latency is no band's
+KIND: Limit
+WHEN: One latency stands for a bank of unlike bands.
+THEN: >>>
+The low bands are later than it and the high ones earlier: across the 31 third-octave bands at 48
+kHz and one section the delays run from 1.1 frames to 3,329.5, and at three sections from 5.7 to
+10,059.6. Two bands compared frame by frame are not of one moment.
+<<<
+RATIONALE: >>>
+A bank that aligned its bands would delay every one by the lowest's, which no analyzer wants and a
+caller can do.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-DESIGN-030
+TITLE: An uneven list
+KIND: Limit
+WHEN: The centres of a list are not evenly spaced in ratio, and its bands are read by their edges.
+THEN: >>>
+Its bands do not meet at the list's own edges, ``band_edges()``: each is even in ratio about its
+centre and as wide as the list has it. Of a list at 100, 200, 1,000 and 4,000 Hz the 200 Hz band
+runs from 98.85 to 404.64 Hz where the list has 141.42 and 447.21.
+<<<
+RATIONALE: >>>
+A band-pass is even in ratio about its centre and cannot be otherwise. Bands that meet are a
+crossover's.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FILTER-BANK-DESIGN-031
+TITLE: A practical tail is a sum
+KIND: Limit
+WHEN: A bank of more than one section a band states its practical tail.
+THEN: >>>
+It is longer than the band's decay to 120 dB under its peak. At 48 kHz the 20 Hz third-octave band
+states 47,428 frames at one section in ``double`` and falls 120 dB in 45,024; at three it states
+238,250 and falls in 102,930.
+<<<
+RATIONALE: >>>
+The sections ring together and not one after another. The sum is a bound that needs no search of the
+cascade's own decay, and a host that flushes by it flushes long.
+<<<

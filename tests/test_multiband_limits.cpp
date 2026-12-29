@@ -168,7 +168,7 @@ namespace {
         const std::array<double, n> g = {{gains...}};
         const auto                  x = crossed<split_of<n, Order>>(lowest, ratio);
         const closed_form           exact(x.design());
-        const auto                  weighted = [&](double hz, double dry, double wet) {
+        const auto                  weighted = [&](double hz, double dry, double wet) -> complex_long {
             const std::vector<complex_long> bands = bands_at(exact, hz);
             complex_long                    sum(0.0L);
             for (std::size_t b = 0; b < n; ++b) {

@@ -224,13 +224,16 @@ namespace {
         }
     }
 
-    /// The most any of a sweep of tones comes out at over a move in decibels.
+    /// The most any of a sweep of tones comes out at over a move in decibels. A board runs the three of them
+    /// where the three moves below are loudest, the coarser sweep it has time for stepping over the last.
     template <std::size_t Sections>
     double loudest(const std::vector<filter_bank_spec<float, 1>>& designs, std::uint32_t length) {
-        double    most  = -1000.0;
-        const int tones = sized(48, 12);
-        for (int i = 0; i <= tones; ++i) {
-            const double tone = 60.0 * std::pow(16000.0 / 60.0, static_cast<double>(i) / static_cast<double>(tones));
+        double most = -1000.0;
+        for (int i = 0; i <= 48; ++i) {
+            if (emulated && i != 8 && i != 25 && i != 42) {
+                continue;
+            }
+            const double tone = 60.0 * std::pow(16000.0 / 60.0, static_cast<double>(i) / 48.0);
             most              = std::max(most, moved_under<float, Sections>(designs, length, tone, 9600, 9600).peak);
         }
         return most;

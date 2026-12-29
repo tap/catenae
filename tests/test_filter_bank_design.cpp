@@ -786,6 +786,27 @@ namespace {
         CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(design_t::from_table(rows, {})));
     }
 
+    // Four epsilon of a word are 4 of its last bits where it is a little over a power of two and 7 where it is
+    // a little under one: `a1` is 0.988, 0.87 and 0.5025 here.
+    //
+    // @relation(CAT-FILTER-BANK-DESIGN-017, scope=function)
+    TEST(filter_bank_design_table, AWordIsHeldToFourEpsilonOfItsRows) {
+        const auto most_taken = [](float g) -> int {
+            const float k       = 0.2F;
+            const auto  derived = catenae::detail::svf_derived(g, k);
+            float       a1      = derived[0];
+            int         taken   = -1;
+            while (catenae::detail::band_section_accepted(band_section<float>{g, k, k, a1, derived[1]})) {
+                a1 = std::nextafter(a1, 0.0F);
+                ++taken;
+            }
+            return taken;
+        };
+        EXPECT_EQ(most_taken(0.05F), 7);
+        EXPECT_EQ(most_taken(0.3F), 6);
+        EXPECT_EQ(most_taken(0.9F), 4);
+    }
+
     /// Lists of four bands at random: a centre from 1e-5 to 1/2 of the rate and a Q from 1/20 to 200,
     /// evenly in ratio, by either fit. Every one that is made is one from_table() takes.
     template <std::size_t Sections, typename S>
@@ -963,33 +984,52 @@ namespace {
 
     // --- The latency and the tails ---------------------------------------------------------------
 
-    /// The stated span of a bank's delays against the words' own across every band's pass band, edge to
-    /// edge, by the phase's slope and over a scan many times as fine as the designer's.
-    template <std::size_t Sections, typename S, std::size_t Bands>
-    void its_span_is_its_delays(const filter_bank_spec<S, Bands>& spec, double nominal, double deviation) {
-        const auto  made  = table_of<Sections>(spec);
-        const int   scan  = sized(1024, 66);
+    /// The least and the greatest delay of a bank.
+    struct delays {
         long double least = std::numeric_limits<long double>::max();
         long double most  = 0.0L;
+    };
+
+    /// The words' own delays across every band's pass band, edge to edge, by the phase's slope and at
+    /// `scan` steps a band, many times as fine as the designer's.
+    template <std::size_t Sections, typename S, std::size_t Bands>
+    delays delays_of(const filter_bank_table<S, Bands, Sections>& made, const filter_bank_spec<S, Bands>& spec,
+                     int scan) {
+        delays out;
         for (std::size_t b = 0; b < Bands; ++b) {
-            const auto edge = edges_of(spec.bands.centre[b], spec.bands.q[b]);
+            const auto        form  = form_of(spec.bands.centre[b], spec.bands.q[b], spec.fit);
+            const long double half  = form.width / (2.0L * form.g0);
+            const long double reach = std::sqrt(1.0L + half * half) + half;
             for (int i = 0; i <= scan; ++i) {
-                const long double f =
-                    edge[0] * std::pow(edge[1] / edge[0], static_cast<long double>(i) / static_cast<long double>(scan));
-                const long double delay = filter_bank_support::delay_of(&made.sections[b * Sections], Sections, f);
-                least                   = std::min(least, delay);
-                most                    = std::max(most, delay);
+                const long double w =
+                    form.g0 / reach
+                    * std::pow(reach * reach, static_cast<long double>(i) / static_cast<long double>(scan));
+                const long double delay = filter_bank_support::delay_of(&made.sections[b * Sections], Sections,
+                                                                        std::atan(w) / filter_bank_support::pi_long);
+                out.least               = std::min(out.least, delay);
+                out.most                = std::max(out.most, delay);
             }
         }
-        const double middle = static_cast<double>(made.numbers.nominal_latency);
-        const double half   = static_cast<double>(made.numbers.latency_deviation);
+        return out;
+    }
+
+    /// The stated span of a bank's delays against the words' own.
+    template <std::size_t Sections, typename S, std::size_t Bands>
+    void its_span_is_its_delays(const filter_bank_spec<S, Bands>& spec, double nominal, double deviation) {
+        const auto        made   = table_of<Sections>(spec);
+        const delays      own    = delays_of(made, spec, sized(1024, 66));
+        const long double least  = own.least;
+        const long double most   = own.most;
+        const double      middle = static_cast<double>(made.numbers.nominal_latency);
+        const double      half   = static_cast<double>(made.numbers.latency_deviation);
         std::printf("[ filter bank ] latency: %s, %lu bands of %lu: %.2f +- %.2f frames; the words' own delays %.3f to "
                     "%.3f\n",
                     name_of<S>(), count(Bands), count(Sections), middle, half, static_cast<double>(least),
                     static_cast<double>(most));
         EXPECT_NEAR(middle, nominal, nominal * 1e-4);
         EXPECT_NEAR(half, deviation, deviation * 1e-4);
-        // Each end within a 2000th of itself: the designer's scan is coarser, and two floats carry it.
+        // Each end within a 2,000th of itself at these bands: the designer's scan is coarser, and two floats
+        // carry it.
         EXPECT_NEAR(middle - half, static_cast<double>(least), static_cast<double>(least) / 2000.0 + 1e-3);
         EXPECT_NEAR(middle + half, static_cast<double>(most), static_cast<double>(most) / 2000.0);
     }
@@ -1005,6 +1045,65 @@ namespace {
         // The least delay of one section far under Nyquist is at the upper edge itself: an octave at 1 kHz.
         const auto one = one_band<sample>(1000.0, std::sqrt(2.0), band_fit::edges);
         its_span_is_its_delays<1>(one, 15.2272, 7.1011);
+    }
+
+    /// How far the stated greatest delay of one band is under the words' own, and the stated least over
+    /// theirs, each of itself; a thousandth of a frame is none.
+    template <std::size_t Sections, typename S>
+    std::array<double, 2> its_scan_misses(const filter_bank_spec<S, 1>& spec, int scan) {
+        const auto   made    = table_of<Sections>(spec);
+        const delays own     = delays_of(made, spec, scan);
+        const double nominal = static_cast<double>(made.numbers.nominal_latency);
+        const double half    = static_cast<double>(made.numbers.latency_deviation);
+        const double under   = static_cast<double>(own.most) - (nominal + half);
+        const double over    = nominal - half - static_cast<double>(own.least);
+        return {std::fabs(under) < 1e-3 ? 0.0 : under / static_cast<double>(own.most),
+                std::fabs(over) < 1e-3 ? 0.0 : over / static_cast<double>(own.least)};
+    }
+
+    /// Bands at random, by either fit, of a Q from 0.4 to 4.8, each of whose ends is within a 650th.
+    template <std::size_t Sections, typename S>
+    void any_bands_ends_are_within_a_650th() {
+        filter_bank_support::noise source(static_cast<std::uint32_t>(41 + Sections));
+        const auto                 unit  = [&source] { return 0.5 * (source.next() + 1.0); };
+        double                     worst = 0.0;
+        for (std::size_t i = 0; i < sized<std::size_t>(200, 1); ++i) {
+            const double hertz = 100.0 * std::pow(200.0, unit());
+            const double q     = 0.4 * std::pow(12.0, unit());
+            const auto   ends  = its_scan_misses<Sections>(
+                one_band<S>(hertz, q, (i & 1U) != 0 ? band_fit::edges : band_fit::centre), sized(1024, 256));
+            worst = std::max({worst, std::fabs(ends[0]), std::fabs(ends[1])});
+        }
+        std::printf("[ filter bank ] latency: %s, a band of %lu at random: an end off by a %.0fth of itself at most\n",
+                    name_of<S>(), count(Sections), 1.0 / worst);
+        EXPECT_LT(worst, 1.0 / 650.0) << Sections;
+    }
+
+    // Where a search of centres and Qs found the designer's 66 frequencies furthest from the words' own
+    // ends: the greatest delay stepped over at one section to four, and the least at four.
+    //
+    // @relation(CAT-FILTER-BANK-DESIGN-020, scope=function)
+    TYPED_TEST(filter_bank_designs, TheScanStepsOverAPeakByA650thAtMost) {
+        using sample  = TypeParam;
+        const auto at = [](double cycles, double q, band_fit fit) {
+            return one_band<sample>(cycles * filter_bank_support::rate, q, fit);
+        };
+        const int  scan  = sized(2048, 256);
+        const auto under = [](double got, double part) {
+            EXPECT_NEAR(got * part, 1.0, sized(0.02, 0.1)) << "a " << part << "th";
+            EXPECT_LT(got, 1.0 / 650.0);
+        };
+        under(its_scan_misses<4>(at(0.223648594, 0.9949239, band_fit::edges), scan)[0], 682.5);
+        under(its_scan_misses<3>(at(0.251529082, 0.5502078, band_fit::centre), scan)[0], 1143.0);
+        if constexpr (!emulated) {
+            under(its_scan_misses<2>(at(0.0111782711, 1.669336, band_fit::centre), scan)[0], 2617.1);
+            under(its_scan_misses<1>(at(0.485, 15.94096, band_fit::centre), scan)[0], 4106.8);
+            under(its_scan_misses<4>(at(0.457654417, 0.1550068, band_fit::centre), scan)[1], 1954.8);
+            any_bands_ends_are_within_a_650th<1, sample>();
+            any_bands_ends_are_within_a_650th<2, sample>();
+            any_bands_ends_are_within_a_650th<3, sample>();
+        }
+        any_bands_ends_are_within_a_650th<4, sample>();
     }
 
     /// The band-pass section `svf_design` makes of a section's corner and Q, whose tails a band's are the
@@ -1060,6 +1159,84 @@ namespace {
         its_tails_are_the_slowest_bands<3>(third_octaves<sample>());
         its_tails_are_the_slowest_bands<4>(third_octaves<sample>());
         its_tails_are_the_slowest_bands<2>(vocoder<sample>());
+    }
+
+    /// The sum of the magnitudes of what a section of these words gives of one frame of 1, in double: the
+    /// most it makes of an input within 1, met by one of the signs of its response.
+    double most_of(const band_section<float>& s) {
+        const double g  = static_cast<double>(s.g);
+        const double k  = static_cast<double>(s.k);
+        const double a1 = 1.0 / (1.0 + g * (g + k));
+        // The response is read a turn or so at a time, so that a zero it crosses ends nothing.
+        const auto turn    = static_cast<std::size_t>(4.0 / g) + 4;
+        double     u       = 0.0;
+        double     v       = 0.0;
+        double     x       = 1.0;
+        double     sum     = 0.0;
+        double     largest = 0.0;
+        double     lately  = 0.0;
+        for (std::size_t n = 0;; ++n) {
+            const double band = a1 * (u + g * (x - v));
+            const double low  = v + g * band;
+            u                 = 2.0 * band - u;
+            v                 = 2.0 * low - v;
+            x                 = 0.0;
+            sum += std::fabs(band);
+            largest = std::max(largest, std::fabs(band));
+            lately  = std::max(lately, std::fabs(band));
+            if (n % turn == turn - 1) {
+                if (lately < 1e-7 * largest) {
+                    return sum * static_cast<double>(s.m1);
+                }
+                lately = 0.0;
+            }
+        }
+    }
+
+    /// The residue of a bank worked again from its words: each section's own, as `svf_design` states it,
+    /// carried through what every later section of its band makes of it at the most, the largest band's.
+    /// The stated one is no less, and is it at one section, whose residue goes through nothing.
+    template <std::size_t Sections, std::size_t Bands>
+    void its_residue_holds_the_cascades(const filter_bank_spec<float, Bands>& spec, double stated_at) {
+        const auto made = table_of<Sections>(spec);
+        double     held = 0.0;
+        for (std::size_t b = 0; b < Bands; ++b) {
+            double mine = 0.0;
+            for (std::size_t s = 0; s < Sections; ++s) {
+                const band_section<float>& words = made.sections[b * Sections + s];
+                mine                             = mine * most_of(words)
+                       + static_cast<double>(as_svf(words).flush_residue()) * static_cast<double>(words.m1);
+            }
+            held = std::max(held, mine);
+        }
+        const double stated = static_cast<double>(made.numbers.flush_residue);
+        std::printf("[ filter bank ] residue: %lu bands of %lu: %.3g stated, %.3f of what the words hold\n",
+                    count(Bands), count(Sections), stated, stated / held);
+        EXPECT_GE(stated, held * (1.0 - 1e-5)) << Sections;
+        if (Sections == 1) {
+            EXPECT_LE(stated, held * (1.0 + 1e-5));
+        }
+        EXPECT_NEAR(stated / stated_at, 1.0, 0.03) << Sections;
+        // The largest band's, whichever place in the list it has.
+        filter_bank_spec<float, Bands> turned = spec;
+        std::reverse(turned.bands.centre.begin(), turned.bands.centre.end());
+        std::reverse(turned.bands.q.begin(), turned.bands.q.end());
+        EXPECT_EQ(bits_of(table_of<Sections>(turned).numbers.flush_residue), bits_of(made.numbers.flush_residue));
+    }
+
+    // @relation(CAT-FILTER-BANK-DESIGN-021, scope=function)
+    TEST(filter_bank_design_residue, HoldsWhatEverySectionLeavesThroughTheOnesAfterIt) {
+        its_residue_holds_the_cascades<1>(octaves<float>(), 1.42e-34);
+        its_residue_holds_the_cascades<2>(octaves<float>(), 2.45e-32);
+        if constexpr (!emulated) {
+            its_residue_holds_the_cascades<3>(octaves<float>(), 5.77e-30);
+            its_residue_holds_the_cascades<4>(octaves<float>(), 1.128e-27);
+            its_residue_holds_the_cascades<1>(third_octaves<float>(), 1.74e-34);
+            its_residue_holds_the_cascades<2>(third_octaves<float>(), 6.13e-32);
+            its_residue_holds_the_cascades<3>(third_octaves<float>(), 2.99e-29);
+            its_residue_holds_the_cascades<4>(third_octaves<float>(), 1.203e-26);
+            its_residue_holds_the_cascades<2>(vocoder<float>(), 2.99e-32);
+        }
     }
 
     // A tail past 32 bits is stated as no end. No spec makes one: float's longest is a table's own.

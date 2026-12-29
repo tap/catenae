@@ -279,14 +279,17 @@ KIND: Promise
 WHEN: ``from_table()`` is called.
 THEN: >>>
 It calls ``check_failed(check::table_rejected)`` where a section is one no bank runs: a word that is
-not finite, a corner outside S's, a damping outside 1/100 to 16, or an ``a1`` or an ``a2`` more than
-4 last bits from its own row's; and where a number the bank would report is not finite or is under
-0. Every table that ``from_spec()`` makes, in either format, is taken.
+not finite, a corner outside S's, a damping outside 1/100 to 16, an ``a1`` or an ``a2`` further from
+its own row's than 4 of the format's epsilon times it, which is 4 to 7 last bits, or words whose own
+damping, ``1 - a1 - g a2``, is not within an eighth of their row's, ``k a2``; and where a number the
+bank would report is not finite or is under 0. Every table that ``from_spec()`` makes, in either
+format, is taken.
 <<<
 RATIONALE: >>>
 A table in ROM is checked once where it is taken up, so the audio path checks nothing. ``a1`` and
 ``a2`` are held to their row and not to the last bit, since a table written by another compiler may
-differ there.
+differ there. At the lowest corners what damps a section is a few last bits of ``a1``, so words that
+near their row's can still ring far longer than it asks, or grow.
 <<<
 
 [REQUIREMENT]
@@ -329,12 +332,14 @@ THEN: >>>
 It is the middle of the group delays that the bands have across their own pass bands, edge to edge,
 and half their spread: for the 31 third-octave bands at 48 kHz 1,665.27 frames and 1,664.14 either
 way at one section, 3,068.59 and 3,065.38 at two, 5,032.57 and 5,026.91 at three and 7,232.34 and
-7,225.05 at four; and for the ten octave bands 354.88 and 354.27 at one. Each end is within a
-2,000th of itself, and a thousandth of a frame, of the words' own delays.
+7,225.05 at four; and for the ten octave bands 354.88 and 354.27 at one. Each end is the delay at
+one of 66 frequencies a band, so the greatest is a little under the words' own and the least a
+little over: of these lists each within a 2,000th of itself, or a thousandth of a frame, and of any
+band within a 650th, the furthest met, a 683rd, at four sections.
 <<<
 RATIONALE: >>>
 The bands' delays differ by as much as their widths do, so one number is no band's, and the pair
-says how far off it can be.
+says how far off it can be. It differs from band to band by far more than the scan misses.
 <<<
 
 [REQUIREMENT]
@@ -346,12 +351,18 @@ THEN: >>>
 Both tails are the slowest band's, and a band's are the sums of its sections', each section's the
 ones ``svf_design`` states of a band-pass at that corner and that damping. After the exact tail in
 silence the bank writes nothing above the residue, which in ``float`` holds what the flush of its
-subnormal states can leave there, and is ``float``'s smallest value of all where that is under its
-smallest normal number, as it is of every ``double`` design. An exact tail past 32 bits is no end.
+subnormal states can leave there: the largest of the bands', a band's each section's as
+``svf_design`` states it, times its mix and no less than the most every later section makes of a
+bounded input, the sum of its response's magnitudes. It is 1.7e-34, 6.1e-32, 3.0e-29 and 1.2e-26 for
+the 31 third-octave bands at one to four sections, and ``float``'s smallest value of all where it
+would be under its smallest normal number, as it is of every ``double`` design. An exact tail past
+32 bits is no end.
 <<<
 RATIONALE: >>>
 Sections in cascade ring one after another, and a sum covers them whatever their order. The numbers
-are 32 bits on every target, so that a table is one size on all of them.
+are 32 bits on every target, so that a table is one size on all of them. What a later section makes
+of an input is a bound from two numbers of its response and not that sum, which would be run frame
+by frame; at a low corner it is a hundred times the sum or more, on a level nobody hears.
 <<<
 
 [REQUIREMENT]

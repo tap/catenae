@@ -25,12 +25,13 @@
 /// not see that.
 ///
 /// The latency is the middle of the group delays the bands have across their own pass bands, at the
-/// centre, the edges and 63 frequencies between, and half their spread: no band's own. The tails are
-/// the slowest band's, each band's the sum of its sections', as `svf_design` states them.
-/// `from_spec()` is for outside the audio path and works in the stage's type, so a `float` design
-/// does nothing in `double`. Given a table it judges the whole spec before it writes a word, so a
-/// refusal leaves the table as it was; a spec that is made writes every row, so no bank that views
-/// the table runs during the call. It assumes that a viewed table outlives the design.
+/// centre, the edges and 63 frequencies between, and half their spread: no band's own, and each end
+/// within a 650th of the words' own. The tails are the slowest band's, each band's the sum of its
+/// sections', as `svf_design` states them. `from_spec()` is for outside the audio path and works in
+/// the stage's type, so a `float` design does nothing in `double`. Given a table it judges the whole
+/// spec before it writes a word, so a refusal leaves the table as it was; a spec that is made writes
+/// every row, so no bank that views the table runs during the call. It assumes that a viewed table
+/// outlives the design.
 ///
 /// | Contract    |                                                                                                   |
 /// |-------------|---------------------------------------------------------------------------------------------------|
@@ -45,7 +46,8 @@
 /// | Rejects     | `invalid_argument`: a centre or a Q not finite or not above 0; `out_of_range`: a Q under 1/16, by |
 /// |             | its edges a centre at or past 0.49 of the rate, an edge or a corner outside S's frequencies, a    |
 /// |             | damping outside 1/100 to 16, a ramp above 2^24 frames; `refused_band()` says which band           |
-/// | Checks      | `from_table()`: `check::table_rejected` for words no bank runs, `a1` and `a2` within 4 last bits   |
+/// | Checks      | `from_table()`: `check::table_rejected` for words no bank runs: `a1` or `a2` further than 4       |
+/// |             | epsilon of it from its row's, or a damping not within an eighth of its row's, among them          |
 /// | Latency     | the middle and half the spread of the bands' delays, 66 frequencies a band                        |
 /// | Tails       | the slowest band's, exact and practical; a running ramp is in neither                             |
 /// | Formats     | float and double; a fixed-point stage converts to one of them and back                            |
@@ -186,8 +188,8 @@ namespace detail {
     filter_bank_answer filter_bank_designed(const filter_bank_request<double>& request, span<band_section<double>> rows,
                                             filter_bank_numbers& numbers) noexcept;
 
-    /// Whether the word a table holds is the one its row derives, within four of the format's last
-    /// bits: a table made under another compiler's contraction is taken.
+    /// Whether the word a table holds is the one its row derives, within four of the format's epsilon
+    /// times it, 4 to 7 last bits: a table made under another compiler's contraction is taken.
     template <typename T>
     constexpr bool is_band_word(T held, T derived) noexcept {
         const T off = held > derived ? held - derived : derived - held;

@@ -345,9 +345,9 @@ WHEN: A design is asked for its tails or its residue.
 THEN: >>>
 Both tails are the slowest band's, and a band's are the sums of its sections', each section's the
 ones ``svf_design`` states of a band-pass at that corner and that damping. After the exact tail in
-silence the bank writes nothing above the residue, which is at least ``float``'s smallest normal
-number in a ``float`` design and ``float``'s smallest value of all in a ``double`` one. An exact
-tail past 32 bits is no end.
+silence the bank writes nothing above the residue, which in ``float`` holds what the flush of its
+subnormal states can leave there, and is ``float``'s smallest value of all where that is under its
+smallest normal number, as it is of every ``double`` design. An exact tail past 32 bits is no end.
 <<<
 RATIONALE: >>>
 Sections in cascade ring one after another, and a sum covers them whatever their order. The numbers

@@ -245,27 +245,39 @@ namespace {
         const auto goal = TypeParam::filter::from_table(held, derived.numbers());
 
         // Two filters this close may round a frame alike, so thirty-two frames are tried.
-        const auto  in    = noise_of<sample>(TypeParam::ch, 200);
+        const auto  in    = noise_of<sample>(200 * TypeParam::ch, 41);
         std::size_t heard = 0;
         for (std::size_t from = 0; from < 32; ++from) {
             const sample*             at = in.data() + from * TypeParam::ch;
             const std::vector<sample> ramped(at, at + 7 * TypeParam::ch);
             const std::vector<sample> last(at + 7 * TypeParam::ch, at + 8 * TypeParam::ch);
+            const std::vector<sample> all(at, at + 8 * TypeParam::ch);
 
-            rig<typename TypeParam::ramps> mine(first, length);
-            static_cast<void>(mine.run(in));
-            mine.set(goal, length);
-            static_cast<void>(mine.run(ramped));
+            // One bank runs the ramp in one call, and one in two, the last frame alone in the second.
+            rig<typename TypeParam::ramps> whole(first, length);
+            rig<typename TypeParam::ramps> split(first, length);
+            for (rig<typename TypeParam::ramps>* one : {&whole, &split}) {
+                static_cast<void>(one->run(in));
+                one->set(goal, length);
+            }
+            static_cast<void>(split.run(ramped));
             rig<typename TypeParam::steps> stepped(goal);
             rig<typename TypeParam::steps> other(derived);
-            std::memcpy(static_cast<void*>(&stepped.st.ic), &mine.st.ic, sizeof(stepped.st.ic));
-            std::memcpy(static_cast<void*>(&other.st.ic), &mine.st.ic, sizeof(other.st.ic));
+            std::memcpy(static_cast<void*>(&stepped.st.ic), &split.st.ic, sizeof(stepped.st.ic));
+            std::memcpy(static_cast<void*>(&other.st.ic), &split.st.ic, sizeof(other.st.ic));
 
-            EXPECT_EQ(differing(mine.run(last), stepped.run(last)), 0U);
-            EXPECT_EQ(std::memcmp(&stepped.st.ic, &mine.st.ic, sizeof(stepped.st.ic)), 0);
             static_cast<void>(other.run(last));
-            heard += std::memcmp(&other.st.ic, &mine.st.ic, sizeof(other.st.ic)) != 0 ? 1U : 0U;
-            EXPECT_EQ(mine.st.remaining, 0U);
+            const std::vector<sample> want = stepped.run(last);
+            EXPECT_EQ(differing(split.run(last), want), 0U);
+            EXPECT_EQ(std::memcmp(&stepped.st.ic, &split.st.ic, sizeof(stepped.st.ic)), 0);
+            const std::vector<sample> got = whole.run(all);
+            EXPECT_EQ(
+                differing(std::vector<sample>(got.end() - static_cast<std::ptrdiff_t>(want.size()), got.end()), want),
+                0U);
+            EXPECT_EQ(std::memcmp(&stepped.st.ic, &whole.st.ic, sizeof(stepped.st.ic)), 0);
+            heard += std::memcmp(&other.st.ic, &stepped.st.ic, sizeof(other.st.ic)) != 0 ? 1U : 0U;
+            EXPECT_EQ(whole.st.remaining, 0U);
+            EXPECT_EQ(split.st.remaining, 0U);
         }
         EXPECT_GT(heard, 0U) << "the words differ, and nothing of it is seen";
     }

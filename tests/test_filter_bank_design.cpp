@@ -505,6 +505,10 @@ namespace {
         high.bands.centre[30] = sample(0.5);
         EXPECT_EQ(status_of<table_t>(high), out_of_range);
         EXPECT_EQ(table_t::refused_band(high), 30U);
+        // Past the whole rate the tangent comes round again, and such a centre is no less refused.
+        high.bands.centre[30] = sample(1.1);
+        EXPECT_EQ(status_of<table_t>(high), out_of_range);
+        EXPECT_EQ(table_t::refused_band(high), 30U);
         // A damping under 1/100.
         auto sharp       = good.with_fit(band_fit::centre);
         sharp.bands.q[7] = sample(100.5);
@@ -757,6 +761,31 @@ namespace {
         }
     }
 
+    // Where the corner is float's lowest and the damping the least, three and a half last bits of `a1` are
+    // over an eighth of what damps the section: such a word is within four of its row's, and the section is
+    // refused for its damping. At a corner of 1 kHz the same bits are nothing.
+    //
+    // @relation(CAT-FILTER-BANK-DESIGN-017, scope=function)
+    TEST(filter_bank_design_table, AWordNearItsRowsWhoseDampingIsNotIsRejected) {
+        using design_t   = filter_bank_design<float, 1>;
+        const auto taken = [](float g, float bits) -> bool {
+            const float k       = 0.0101F;
+            const auto  derived = catenae::detail::svf_derived(g, k);
+            const float a1      = derived[0] - bits * std::numeric_limits<float>::epsilon() * derived[0];
+            return catenae::detail::band_section_accepted(band_section<float>{g, k, k, a1, derived[1]});
+        };
+        const float lowest = 3.16e-4F;
+        EXPECT_TRUE(taken(lowest, 0.0F));
+        EXPECT_TRUE(taken(lowest, 1.0F));
+        EXPECT_FALSE(taken(lowest, 3.5F));
+        EXPECT_TRUE(taken(0.065F, 3.5F));
+
+        const auto                derived = catenae::detail::svf_derived(lowest, 0.0101F);
+        const float               off     = derived[0] - 3.5F * std::numeric_limits<float>::epsilon() * derived[0];
+        const design_t::rows_type rows    = {{{lowest, 0.0101F, 0.0101F, off, derived[1]}}};
+        CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(design_t::from_table(rows, {})));
+    }
+
     /// Lists of four bands at random: a centre from 1e-5 to 1/2 of the rate and a Q from 1/20 to 200,
     /// evenly in ratio, by either fit. Every one that is made is one from_table() takes.
     template <std::size_t Sections, typename S>
@@ -973,6 +1002,9 @@ namespace {
         its_span_is_its_delays<3>(third_octaves<sample>(), 5032.57, 5026.91);
         its_span_is_its_delays<4>(third_octaves<sample>(), 7232.34, 7225.05);
         its_span_is_its_delays<1>(octaves<sample>(), 354.88, 354.27);
+        // The least delay of one section far under Nyquist is at the upper edge itself: an octave at 1 kHz.
+        const auto one = one_band<sample>(1000.0, std::sqrt(2.0), band_fit::edges);
+        its_span_is_its_delays<1>(one, 15.2272, 7.1011);
     }
 
     /// The band-pass section `svf_design` makes of a section's corner and Q, whose tails a band's are the

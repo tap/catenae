@@ -2,12 +2,13 @@
 
 /// @file climb.cpp
 /// @brief A long search for the largest state and joint a crossover reaches as its design moves, under any
-/// input of peak 1: from corners at or under a height to any others, in one step or over a ramp.
+/// input of peak 1: from corners at or under a height to any others, in one step or over a ramp, once or by turns.
 ///
-///   climb ORDER RAMP HEIGHT FIRST MOST BANDS...
+///   climb ORDER RAMP[/EVERY] HEIGHT FIRST MOST BANDS...
 ///
-/// RAMP is in frames, 0 a step; HEIGHT is the highest corner before, 0.49 at most; FIRST and MOST are the least
-/// and the most steps of a climb.
+/// RAMP is in frames, 0 a step; EVERY sets the two designs by turns, each that many frames after the other, until
+/// what they reach has settled; HEIGHT is the highest corner before, 0.49 at most, and by turns of both designs;
+/// FIRST and MOST are the least and the most steps of a climb, 0 for none, what is printed then a list's alone.
 ///
 /// Throwaway (docs/sketches/crossover_fixed). As in lin.py, the tree is linear while its words move, so the
 /// most a node reaches is the sum of the magnitudes of the weights every input before it has there; here they
@@ -122,6 +123,35 @@ namespace {
             most = {};
         }
 
+        /// Drops the inputs that have left the memory less than 1e-7 of the largest, and makes room, in front, for
+        /// `after` inputs more.
+        void trim(std::size_t after) {
+            const std::size_t  nodes = 2 * m_t.sections;
+            std::vector<float> left(m_width);
+            for (std::size_t i = 0; i < nodes; ++i) {
+                for (std::size_t n = 0; n < m_width; ++n) {
+                    left[n] = std::max(left[n], std::fabs(m_ic[i * m_width + n]));
+                }
+            }
+            const float              least = 1.0e-7F * *std::max_element(left.begin(), left.end());
+            std::vector<std::size_t> kept;
+            for (std::size_t n = 0; n < m_width; ++n) {
+                if (left[n] > least) {
+                    kept.push_back(n);
+                }
+            }
+            const std::size_t  width = (after + kept.size() + k_lanes - 1) / k_lanes * k_lanes;
+            std::vector<float> ic(width * nodes);
+            for (std::size_t i = 0; i < nodes; ++i) {
+                for (std::size_t n = 0; n < kept.size(); ++n) {
+                    ic[i * width + after + n] = m_ic[i * m_width + kept[n]];
+                }
+            }
+            m_ic    = std::move(ic);
+            m_width = width;
+            m_v.assign(m_width * m_t.values, 0.0F);
+        }
+
         /// The frame at `words`, whose own input is the column `at`.
         void run(const std::vector<four<float>>& words, std::size_t at) {
             std::fill_n(m_v.begin(), m_width, 0.0F);
@@ -220,6 +250,91 @@ namespace {
         return w.most;
     }
 
+    /// Two designs set by turns, a frame at a time: the words each frame runs, by the moving form's law.
+    class turns {
+        std::array<std::vector<word>, 2>        m_designs;
+        std::size_t                             m_order;
+        std::uint32_t                           m_ramp, m_every, m_left = 0, m_frame = 0;
+        std::vector<word>                       m_goal;
+        std::vector<value>                      m_step;
+        std::array<std::vector<four<float>>, 2> m_rest;
+        std::vector<four<float>>                m_moving;
+
+        word at(std::size_t s) const {
+            return static_cast<word>(m_goal[s] - catenae::shift_right(m_step[s] * static_cast<value>(m_left), 30));
+        }
+
+      public:
+        turns(const move& m, std::size_t order, std::uint32_t ramp, std::uint32_t every)
+        : m_designs{words_of(m.from), words_of(m.to)}
+        , m_order(order)
+        , m_ramp(ramp)
+        , m_every(every)
+        , m_goal(m_designs[0])
+        , m_step(m_goal.size())
+        , m_rest{as_numbers<float>(fixed_words(m_designs[0], order)),
+                 as_numbers<float>(fixed_words(m_designs[1], order))} {}
+
+        const std::vector<four<float>>& rest() const {
+            return m_rest[0];
+        }
+
+        const std::vector<four<float>>& next() {
+            const std::size_t turn = m_frame / m_every;
+            if (m_frame % m_every == 0) {
+                std::vector<word> now;
+                for (std::size_t s = 0; s < m_goal.size(); ++s) {
+                    now.push_back(at(s));
+                }
+                m_goal = m_designs[(turn + 1) % 2];
+                m_left = m_ramp;
+                for (std::size_t s = 0; s < m_goal.size(); ++s) {
+                    m_step[s] = m_ramp == 0 ? 0 : d::svf_ramp_step(now[s], m_goal[s], m_ramp);
+                }
+            }
+            ++m_frame;
+            if (m_left <= 1) {
+                m_left = 0;
+                return m_rest[(turn + 1) % 2];
+            }
+            --m_left;
+            std::vector<word> g;
+            for (std::size_t s = 0; s < m_goal.size(); ++s) {
+                g.push_back(at(s));
+            }
+            m_moving = as_numbers<float>(fixed_words(g, m_order));
+            return m_moving;
+        }
+    };
+
+    /// The most of each kind as the two designs of `m` are set by turns, from a rest at the first: whole turns of 64
+    /// frames or more, until two in a row past the 256th frame change it by less than 0.2 %, or 8,192 frames.
+    figures reach_by_turns(const walk& t, const move& m, std::uint32_t ramp, std::uint32_t every, bool& settled) {
+        const std::size_t both = 2 * std::size_t{every}, block = (64 + both - 1) / both * both;
+        turns             design(m, t.order, ramp, every);
+        weights           w(t);
+        w.hold(design.rest(), 0);
+        figures     most{}, was{};
+        std::size_t still = 0, frames = 0;
+        while (still < 2 && frames < 8192) {
+            w.trim(block);
+            w.most = {};
+            for (std::size_t n = 0; n < block; ++n) {
+                w.run(design.next(), n);
+            }
+            frames += block;
+            bool same = true;
+            for (std::size_t k = 0; k < k_kinds; ++k) {
+                same    = same && std::fabs(w.most[k] - was[k]) < 0.002F * was[k];
+                most[k] = std::max(most[k], w.most[k]);
+            }
+            was   = w.most;
+            still = same && frames >= 256 ? still + 1 : 0;
+        }
+        settled = settled && still == 2;
+        return most;
+    }
+
     corners crowded(std::size_t count, float high) {
         corners f(count);
         for (std::size_t i = count; i-- > 0;) {
@@ -230,32 +345,32 @@ namespace {
     }
 
     /// `low` corners at consecutive words from the lowest, and the others crowded at `at`.
-    corners parted(std::size_t count, std::size_t low, float at) {
-        corners f = crowded(count, at);
+    corners parted(std::size_t count, std::size_t low, float at, float top) {
+        corners f = crowded(count, std::min(at, top));
         std::fill_n(f.begin(), low, k_floor);
-        ordered(f, k_top);
+        ordered(f, top);
         return f;
     }
 
     /// The low corners at consecutive words with none to three kept high.
-    std::vector<corners> crowds(std::size_t count) {
+    std::vector<corners> crowds(std::size_t count, float top) {
         std::vector<corners> out;
         for (const float at : {0.1F, 0.2F, 0.25F, 0.3F, 0.34F, 0.38F, 0.42F, 0.45F, 0.47F, 0.485F, k_top}) {
             for (std::size_t high = 0; high <= std::min<std::size_t>(count, 3); ++high) {
-                out.push_back(parted(count, count - high, at));
+                out.push_back(parted(count, count - high, at, top));
             }
         }
         return out;
     }
 
-    std::vector<corners> spreads(std::size_t count) {
+    std::vector<corners> spreads(std::size_t count, float top) {
         std::vector<corners> out;
         for (const double low : {1.0e-4, 1.0e-3, 0.01, 0.1}) {
             for (const double high : {1.001e-4, 1.2e-4, 1.0e-3, 0.01, 0.1, 0.2, 0.3, 0.49}) {
                 if (high > low) {
                     const std::vector<double> f = spread(count + 1, low, high);
                     out.emplace_back(f.begin(), f.end());
-                    ordered(out.back(), k_top);
+                    ordered(out.back(), top);
                 }
             }
         }
@@ -314,16 +429,32 @@ namespace {
         generator draw;
     };
 
-    void climb(const walk& t, climber& c, std::size_t kind, std::uint32_t ramp, float high, std::size_t steps) {
+    /// What a search is of: how a design is set, and the height of the corners before.
+    struct setting {
+        std::uint32_t ramp, every;
+        float         high;
+        bool*         settled;
+
+        /// How high the corners after go: a design set again is one before.
+        float top() const {
+            return every == 0 ? k_top : high;
+        }
+
+        figures of(const walk& t, const move& m) const {
+            return every == 0 ? reach(t, m, ramp) : reach_by_turns(t, m, ramp, every, *settled);
+        }
+    };
+
+    void climb(const walk& t, climber& c, std::size_t kind, const setting& how, std::size_t steps) {
         for (std::size_t n = 0; n < steps; ++n) {
             move next = c.at;
             if (drawn(c.draw) < 0.25) {
-                stir(next.from, high, c.size, c.draw);
+                stir(next.from, how.high, c.size, c.draw);
             }
             else {
-                stir(next.to, k_top, c.size, c.draw);
+                stir(next.to, how.top(), c.size, c.draw);
             }
-            const float now = reach(t, next, ramp)[kind];
+            const float now = how.of(t, next)[kind];
             if (now > c.best) {
                 c.at   = next;
                 c.best = now;
@@ -335,19 +466,32 @@ namespace {
         }
     }
 
-    /// The search from corners under `high`, over `ramp` frames.
     struct search {
-        const walk&   t;
-        std::uint32_t ramp;
-        float         high;
+        const walk& t;
+        setting     how;
 
-        /// The goals from the largest to the least, each from the corners crowded at the height.
-        std::vector<climber> ranked(const std::vector<corners>& to, std::size_t kind) const {
-            std::vector<climber> out;
+        /// Goals, each from the corners crowded at the height, with what they reach.
+        struct listed {
+            std::vector<move>    moves;
+            std::vector<figures> most;
+        };
+
+        listed worked(const std::vector<corners>& to) const {
+            listed out;
             for (const corners& f : to) {
+                out.moves.push_back({crowded(t.bands - 1, how.high), f});
+                out.most.push_back(how.of(t, out.moves.back()));
+            }
+            return out;
+        }
+
+        /// The goals from the largest to the least.
+        static std::vector<climber> ranked(const listed& goals, std::size_t kind) {
+            std::vector<climber> out;
+            for (std::size_t i = 0; i < goals.moves.size(); ++i) {
                 out.emplace_back();
-                out.back().at   = {crowded(t.bands - 1, high), f};
-                out.back().best = reach(t, out.back().at, ramp)[kind];
+                out.back().at   = goals.moves[i];
+                out.back().best = goals.most[i][kind];
             }
             std::stable_sort(out.begin(), out.end(),
                              [](const climber& x, const climber& y) { return x.best > y.best; });
@@ -363,29 +507,34 @@ namespace {
                 out.at.to[s]   = anywhere(out.draw);
                 out.at.from[s] = anywhere(out.draw);
             }
-            ordered(out.at.to, k_top);
-            ordered(out.at.from, high);
-            out.best = reach(t, out.at, ramp)[kind];
+            ordered(out.at.to, how.top());
+            ordered(out.at.from, how.high);
+            out.best = how.of(t, out.at)[kind];
             return out;
         }
 
-        void run(std::size_t kind, std::size_t first, std::size_t most) const {
-            const std::vector<climber> low    = ranked(crowds(t.bands - 1), kind);
-            const std::vector<climber> wide   = ranked(spreads(t.bands - 1), kind);
+        void run(const listed& crowd, const listed& spread, std::size_t kind, std::size_t first,
+                 std::size_t most) const {
+            const std::vector<climber> low    = ranked(crowd, kind);
+            const std::vector<climber> wide   = ranked(spread, kind);
             const auto                 seed   = static_cast<std::uint32_t>(1000 * t.bands + 10 * kind);
             std::array<climber, 4>     climbs = {low[0], low[2], wide[0], drawn_one(generator(seed + 3), kind)};
             for (std::uint32_t c = 0; c < 3; ++c) {
                 climbs[c].draw.seed(seed + c);
             }
-            std::printf("%zu bands %s ramp %u from %g: crowds %.1f, spreads %.1f, drawn %.1f; climbed", t.bands,
-                        k_names[kind], ramp, static_cast<double>(high), static_cast<double>(low[0].best),
-                        static_cast<double>(wide[0].best), static_cast<double>(climbs[3].best));
+            std::printf("%zu bands %s ramp %u ", t.bands, k_names[kind], how.ramp);
+            if (how.every != 0) {
+                std::printf("every %u ", how.every);
+            }
+            std::printf("from %g: crowds %.1f, spreads %.1f, drawn %.1f; climbed", static_cast<double>(how.high),
+                        static_cast<double>(low[0].best), static_cast<double>(wide[0].best),
+                        static_cast<double>(climbs[3].best));
             float       best = std::max(low[0].best, wide[0].best);
             std::size_t done = 0, still = 0;
-            for (std::size_t to = first; to <= most && still < 2; to *= 2) {
+            for (std::size_t to = first; to != 0 && to <= most && still < 2; to *= 2) {
                 const float was = best;
                 for (climber& c : climbs) {
-                    climb(t, c, kind, ramp, high, to - done);
+                    climb(t, c, kind, how, to - done);
                     best = std::max(best, c.best);
                 }
                 done  = to;
@@ -396,6 +545,9 @@ namespace {
             std::printf(", each");
             for (const climber& c : climbs) {
                 std::printf(" %.1f", static_cast<double>(c.best));
+            }
+            if (how.every != 0 && !*how.settled) {
+                std::printf(", some not settled");
             }
             const move& top = std::max_element(climbs.begin(), climbs.end(), [](const climber& x, const climber& y) {
                                   return x.best < y.best;
@@ -420,17 +572,25 @@ namespace {
 
 int main(int argc, char** argv) {
     if (argc < 7) {
-        std::puts("usage: climb ORDER RAMP HEIGHT FIRST MOST BANDS...");
+        std::puts("usage: climb ORDER RAMP[/EVERY] HEIGHT FIRST MOST BANDS...");
         return 2;
     }
 #if defined(__SSE2__)
     __builtin_ia32_ldmxcsr(__builtin_ia32_stmxcsr() | 0x8040u);
 #endif
     for (int a = 6; a < argc; ++a) {
-        const walk   t(std::stoul(argv[a]), std::stoul(argv[1]));
-        const search s{t, static_cast<std::uint32_t>(std::stoul(argv[2])), std::strtof(argv[3], nullptr)};
+        const walk        t(std::stoul(argv[a]), std::stoul(argv[1]));
+        const std::string ramp    = argv[2];
+        const std::size_t slash   = ramp.find('/');
+        const auto        every   = slash == std::string::npos ? 0 : std::stoul(ramp.substr(slash + 1));
+        bool              settled = true;
+        const search      s{t,
+                            {static_cast<std::uint32_t>(std::stoul(ramp)), static_cast<std::uint32_t>(every),
+                             std::strtof(argv[3], nullptr), &settled}};
+        const auto        crowd  = s.worked(crowds(t.bands - 1, s.how.top()));
+        const auto        spread = s.worked(spreads(t.bands - 1, s.how.top()));
         for (std::size_t kind = 0; kind < k_kinds; ++kind) {
-            s.run(kind, std::stoul(argv[4]), std::stoul(argv[5]));
+            s.run(crowd, spread, kind, std::stoul(argv[4]), std::stoul(argv[5]));
         }
     }
     return 0;

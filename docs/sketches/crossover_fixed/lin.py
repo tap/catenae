@@ -150,6 +150,48 @@ def move(shape, before, after, ramp=0, held=None, first=16, long=True):
     return best, held.shape[1]
 
 
+def turn_gs(before, after, ramp, every):
+    """Each frame's g words, without end, as `after` and `before` are set by turns, by the kernel's law."""
+    goal, step, left, turn = list(before), [0] * len(before), 0, 0
+    while True:
+        now = [b - ((st * left) >> 30) for b, st in zip(goal, step)]
+        goal = list(before if turn % 2 else after)
+        step = [model.toward_zero((b - a) << 30, ramp) if ramp else 0 for a, b in zip(now, goal)]
+        left, turn = ramp, turn + 1
+        for _ in range(every):
+            left = left - 1 if left > 1 else 0
+            yield [b - ((st * left) >> 30) for b, st in zip(goal, step)]
+
+
+def by_turns(shape, before, after, ramp, every):
+    """The most each kind of node reaches under any input as the two designs are set by turns from a rest at `before`:
+    whole turns of 64 frames or more until two in a row past the 256th frame change none of it by 0.1 %, or 8,192
+    frames; and whether they settled. The 4,096 inputs before the first turn are counted, as climb.cpp counts them, and one
+    that has left the memory less than 1e-7 of the largest is let go."""
+    z, gs, best = memory(shape, before, 1.0e-6, 4096), turn_gs(before, after, ramp, every), Best()
+    block = (64 + 2 * every - 1) // (2 * every) * 2 * every
+    was, still, frames = dict.fromkeys(KINDS, 0.0), 0, 0
+    while still < 2 and frames < 8192:
+        now = Best()
+        z = run_through(shape, z, [next(gs) for _ in range(block)], now, frames)
+        left = np.abs(z).max(axis=0)
+        z = z[:, left > 1.0e-7 * left.max()]
+        frames += block
+        same = all(abs(now.peak[k] - was[k]) < 0.001 * was[k] for k in KINDS)
+        for k in KINDS:
+            if now.peak[k] > best.peak[k]:
+                best.peak[k], best.frame[k] = now.peak[k], now.frame[k]
+        was, still = now.peak, still + 1 if same and frames >= 256 else 0
+    return best, still == 2
+
+
+def turns_radius(shape, before, after, every):
+    """The largest eigenvalue's magnitude of what a turn and its return do to the memory with no input: under 1, what
+    turns reach settles. Each section alone loses ic1^2 + ic2^2 at any design, so it is under 1 for any two."""
+    a, b = (np.linalg.matrix_power(system(shape, g)[0][:, :-1], every) for g in (after, before))
+    return float(np.abs(np.linalg.eigvals(b @ a)).max())
+
+
 def signs(weights, ages, frames):
     """The input of peak 1 that makes a row its total, the oldest sample first, silence after what it weighs."""
     out = np.where(weights < 0.0, -1, 1)

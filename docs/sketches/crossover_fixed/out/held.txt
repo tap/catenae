@@ -1,33 +1,34 @@
-The integers, limits on, inputs within 1: the most a state and a joint come to in the 24 frames from a step, in units of 1.0, where
-a state is held at 2880 and a joint at 1024; over 4000 turns of the signs of each of three inputs
-order bands   the unlimited tree's input   after the turns   the joint there
-LR4       2                         36.1              36.1               1.1
-LR4       3                        211.1             211.1             109.4
-LR4       4                        393.8             393.8             211.8
-LR4       5                        571.8             571.8             311.2
-LR4       6                        752.8             752.8             414.1
-LR4       7                        933.6             933.6             513.2
-LR4       8                       1114.1            1114.1             615.6
-LR4       9                       1288.0            1288.0             713.5
-LR4      10                       1467.1            1467.1             811.3
-LR4      11                       1646.0            1646.0             912.5
-LR4      12                       1824.5            1824.5            1009.7
-LR4      13                       1976.3            1976.3            1024.0
-LR4      14                       1976.4            1976.5            1024.0
-LR4      15                       1976.6            1976.7            1024.0
-LR4      16                       1976.7            1976.9            1024.0
-LR8       2                         51.0              51.0              62.2
-LR8       3                        374.5             374.5             212.3
-LR8       4                        714.8             714.8             414.2
-LR8       5                       1043.2            1043.2             609.2
-LR8       6                       1375.1            1375.1             806.9
-LR8       7                       1704.5            1704.5            1001.2
-LR8       8                       1953.0            1956.0            1024.0
-LR8       9                       1953.1            1956.3            1024.0
-LR8      10                       1953.6            1956.9            1024.0
-LR8      11                       1954.4            1958.7            1024.0
-LR8      12                       1955.0            1959.3            1024.0
-LR8      13                       1955.6            1959.9            1024.0
-LR8      14                       1956.3            1961.6            1024.0
-LR8      15                       1956.7            1962.0            1024.0
-LR8      16                       1957.1            1962.0            1024.0
+The integers, limits on, inputs within 1: the most a state and a joint come to in the 24 frames from a step, or in 384
+or more of a design set by turns every so many frames, in units of 1.0, where a state is held at 2880 and a joint at 1024;
+over 4000 turns of the signs of each of three inputs
+order bands every   the unlimited tree's input   after the turns   the joint there
+LR4       2  once                         36.1              36.1               1.1
+LR4       3  once                        211.1             211.1             109.4
+LR4       4  once                        393.8             393.8             211.8
+LR4       5  once                        571.8             571.8             311.2
+LR4       6  once                        752.8             752.8             414.1
+LR4       7  once                        933.6             933.6             513.2
+LR4       8  once                       1114.1            1114.1             615.6
+LR4       9  once                       1288.0            1288.0             713.5
+LR4      10  once                       1467.1            1467.1             811.3
+LR4      11  once                       1646.0            1646.0             912.5
+LR4      12  once                       1824.5            1824.5            1009.7
+LR4      13  once                       1976.3            1976.3            1024.0
+LR4      14  once                       1976.4            1976.5            1024.0
+LR4      15  once                       1976.6            1976.7            1024.0
+LR4      16  once                       1976.7            1976.9            1024.0
+LR8       2  once                         51.0              51.0              62.2
+LR8       3  once                        374.5             374.5             212.3
+LR8       4  once                        714.8             714.8             414.2
+LR8       5  once                       1043.2            1043.2             609.2
+LR8       6  once                       1375.1            1375.1             806.9
+LR8       7  once                       1704.5            1704.5            1001.2
+LR8       8  once                       1953.0            1956.0            1024.0
+LR8       9  once                       1953.1            1956.3            1024.0
+LR8      10  once                       1953.6            1956.9            1024.0
+LR8      11  once                       1954.4            1958.7            1024.0
+LR8      12  once                       1955.0            1959.3            1024.0
+LR8      13  once                       1955.6            1959.9            1024.0
+LR8      14  once                       1956.3            1961.6            1024.0
+LR8      15  once                       1956.7            1962.0            1024.0
+LR8      16  once                       1957.1            1962.0            1024.0

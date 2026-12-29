@@ -2,14 +2,14 @@
 
 /// @file held.cpp
 /// @brief `held PEAK STEPS`: the most a state and a joint come to in the kernel's integers, their limits on, as a
-/// design is set in one step, under inputs of peak PEAK searched for it.
+/// design is set in one step, once or by turns, under inputs of peak PEAK searched for it.
 ///
 /// Throwaway (docs/sketches/crossover_fixed). peaks.py works the tree with no limit, whose worst input may pass a
-/// joint before it reaches a state. Here the moves are the ones of out/climb-step-lr4.txt and -lr8.txt, read on
-/// standard input after a line `LR4` or `LR8`. For each, the three nodes and frames an input weighs most in, with no
-/// limit, give three inputs of plus and minus the peak; each runs through the integers and then has its signs turned
-/// one or a few at a time, STEPS times, whatever makes the state larger kept. What it prints is the largest met and no
-/// bound.
+/// joint before it reaches a state. Here the moves are the ones of out/climb-step-lr*.txt, or of
+/// out/climb-turn-lr*.txt with a design every so many frames, read on standard input after a line `LR4` or `LR8`. For
+/// each, the three nodes and frames an input weighs most in, with no limit (by turns, over 384 frames),
+/// give three inputs of plus and minus the peak; each runs through the integers and then has its signs turned one or a
+/// few at a time, STEPS times, whatever makes the state larger kept. What it prints is the largest met and no bound.
 
 #include <functional>
 #include <iostream>
@@ -24,10 +24,11 @@ namespace {
 
     using namespace sketch;
 
-    constexpr std::size_t k_after = 24; ///< frames looked at from the move
+    constexpr std::size_t k_after = 24;  ///< frames looked at from a move made once
+    constexpr std::size_t k_turns = 384; ///< and by turns, whole turns of these at the least
 
     struct move {
-        std::size_t       bands, order;
+        std::size_t       bands, order, every;
         std::vector<word> from, to;
     };
 
@@ -41,7 +42,9 @@ namespace {
                 order = std::stoul(line.substr(2));
                 continue;
             }
-            move m{std::stoul(line), order, {}, {}};
+            const std::size_t every = line.find("every ");
+            move              m{
+                std::stoul(line), order, every == std::string::npos ? 0 : std::stoul(line.substr(every + 6)), {}, {}};
             if (!std::getline(in, line)) {
                 break;
             }
@@ -66,9 +69,46 @@ namespace {
 
     /// Everything one move's runs share.
     class player {
-        walk                    m_t;
-        std::vector<four<word>> m_from, m_to;
-        std::vector<value>      m_ic, m_v, m_y;
+        walk                             m_t;
+        std::vector<four<word>>          m_from, m_to;
+        std::vector<value>               m_ic, m_v, m_y;
+        std::size_t                      m_every, m_frames;
+        std::vector<std::vector<double>> m_held;
+
+        /// Whether the frame n from the first move runs the design moved to.
+        bool gone(std::size_t n) const {
+            return m_every == 0 || n / m_every % 2 == 0;
+        }
+
+        /// The memory an impulse before the move leaves, by its age, until one leaves 1e-5 of the largest.
+        void remember() {
+            const std::vector<four<double>> from = as_numbers<double>(m_from);
+            std::vector<double>             ic(m_ic.size()), v(m_t.values), y(m_t.bands);
+            double                          largest = 0.0;
+            for (double now = 1.0; now >= 1.0e-5 * largest; m_held.push_back(ic)) {
+                frame(m_t, from, ic, m_held.empty() ? 1.0 : 0.0, v, y.data());
+                now = 0.0;
+                for (const double x : ic) {
+                    now = std::max(now, std::fabs(x));
+                }
+                largest = std::max(largest, now);
+            }
+            ages = m_held.size();
+        }
+
+        /// `take` given each input, the frames after it and its weights in every state there.
+        template <typename Take>
+        void weigh(Take&& take) {
+            const std::vector<four<double>> from = as_numbers<double>(m_from), to = as_numbers<double>(m_to);
+            std::vector<double>             v(m_t.values), y(m_t.bands);
+            for (std::size_t p = 0; p < ages + m_frames; ++p) {
+                std::vector<double> ic = p < ages ? m_held[ages - 1 - p] : std::vector<double>(m_ic.size());
+                for (std::size_t n = p < ages ? 0 : p - ages; n < m_frames; ++n) {
+                    frame(m_t, gone(n) ? to : from, ic, p == ages + n ? 1.0 : 0.0, v, y.data());
+                    take(p, n, ic);
+                }
+            }
+        }
 
       public:
         std::size_t ages = 0;
@@ -79,48 +119,33 @@ namespace {
         , m_to(fixed_words(m.to, m.order))
         , m_ic(2 * m_t.sections)
         , m_v(m_t.values)
-        , m_y(m_t.bands) {}
+        , m_y(m_t.bands)
+        , m_every(m.every)
+        , m_frames(m.every == 0 ? k_after : (k_turns + 2 * m.every - 1) / (2 * m.every) * 2 * m.every) {}
 
-        /// The inputs of most weight in a state at a frame from the move, the three largest, as signs.
+        /// The inputs of most weight in a state at a frame from the move, the three largest, as signs. Every input's
+        /// weight is taken twice: the sums of their magnitudes, then the signs of the three largest.
         std::vector<std::vector<int>> seeds() {
-            const std::vector<four<double>>  from = as_numbers<double>(m_from), to = as_numbers<double>(m_to);
-            const std::size_t                nodes = m_ic.size();
-            std::vector<std::vector<double>> held; // the memory an impulse leaves, by its age
-            std::vector<double>              ic(nodes), v(m_t.values), y(m_t.bands);
-            double                           largest = 0.0;
-            for (double now = 1.0; now >= 1.0e-5 * largest; held.push_back(ic)) {
-                frame(m_t, from, ic, held.empty() ? 1.0 : 0.0, v, y.data());
-                now = 0.0;
-                for (const double x : ic) {
-                    now = std::max(now, std::fabs(x));
-                }
-                largest = std::max(largest, now);
-            }
-            ages = held.size();
-            // weight[input][frame * nodes + node], the inputs in the order they are given.
-            std::vector<std::vector<double>> weight(ages + k_after, std::vector<double>(k_after * nodes));
-            for (std::size_t p = 0; p < weight.size(); ++p) {
-                ic = p < ages ? held[ages - 1 - p] : std::vector<double>(nodes);
-                for (std::size_t n = p < ages ? 0 : p - ages; n < k_after; ++n) {
-                    frame(m_t, to, ic, p == ages + n ? 1.0 : 0.0, v, y.data());
-                    std::copy(ic.begin(), ic.end(), weight[p].begin() + static_cast<std::ptrdiff_t>(n * nodes));
-                }
-            }
-            std::vector<std::pair<double, std::size_t>> totals(k_after * nodes);
+            const std::size_t nodes = m_ic.size();
+            remember();
+            std::vector<std::pair<double, std::size_t>> totals(m_frames * nodes);
             for (std::size_t i = 0; i < totals.size(); ++i) {
                 totals[i].second = i;
-                for (const std::vector<double>& w : weight) {
-                    totals[i].first += std::fabs(w[i]);
-                }
             }
+            weigh([&](std::size_t, std::size_t n, const std::vector<double>& ic) {
+                for (std::size_t i = 0; i < nodes; ++i) {
+                    totals[n * nodes + i].first += std::fabs(ic[i]);
+                }
+            });
             std::partial_sort(totals.begin(), totals.begin() + 3, totals.end(), std::greater<>());
-            std::vector<std::vector<int>> out;
-            for (std::size_t s = 0; s < 3; ++s) {
-                out.emplace_back();
-                for (const std::vector<double>& w : weight) {
-                    out.back().push_back(w[totals[s].second] < 0.0 ? -1 : 1);
+            std::vector<std::vector<int>> out(3, std::vector<int>(ages + m_frames, 1));
+            weigh([&](std::size_t p, std::size_t n, const std::vector<double>& ic) {
+                for (std::size_t s = 0; s < 3; ++s) {
+                    if (totals[s].second / nodes == n && ic[totals[s].second % nodes] < 0.0) {
+                        out[s][p] = -1;
+                    }
                 }
-            }
+            });
             return out;
         }
 
@@ -133,7 +158,7 @@ namespace {
                     frame(m_t, m_from, m_ic, x, m_v, m_y.data());
                     continue;
                 }
-                frame(m_t, m_to, m_ic, x, m_v, m_y.data());
+                frame(m_t, gone(n - ages) ? m_to : m_from, m_ic, x, m_v, m_y.data());
                 for (const value v : m_ic) {
                     out.state = std::max(out.state, std::abs(v));
                 }
@@ -182,9 +207,10 @@ int main(int argc, char** argv) {
     const double      unit  = std::ldexp(1.0, 27 + k_below);
     std::printf(
         "The integers, limits on, inputs within %g: the most a state and a joint come to in the %zu frames from a step, "
-        "in units of 1.0, where\na state is held at 2880 and a joint at 1024; over %zu turns of the signs of each of "
-        "three inputs\norder bands   the unlimited tree's input   after the turns   the joint there\n",
-        peak, k_after, steps);
+        "or in %zu\nor more of a design set by turns every so many frames, in units of 1.0, where a state is held at 2880 "
+        "and a joint at 1024;\nover %zu turns of the signs of each of three inputs\n"
+        "order bands every   the unlimited tree's input   after the turns   the joint there\n",
+        peak, k_after, k_turns, steps);
     for (const move& m : moves(std::cin)) {
         player       p(m);
         std::mt19937 draw(static_cast<std::uint32_t>(100 * m.order + m.bands));
@@ -194,7 +220,8 @@ int main(int argc, char** argv) {
             first = at.state > first.state ? at : first;
             best  = after.state > best.state ? after : best;
         }
-        std::printf("LR%-3zu %5zu %28.1f %17.1f %17.1f%s\n", m.order, m.bands, static_cast<double>(first.state) / unit,
+        std::printf("LR%-3zu %5zu %5s %28.1f %17.1f %17.1f%s\n", m.order, m.bands,
+                    m.every == 0 ? "once" : std::to_string(m.every).c_str(), static_cast<double>(first.state) / unit,
                     static_cast<double>(best.state) / unit, static_cast<double>(best.joint) / unit,
                     best.state >= d::k_svf_state_limit<value> ? "   HELD" : "");
         std::fflush(nullptr);

@@ -18,7 +18,7 @@
 /// |---------------|---------------------------------------------------------------------------------------|
 /// | Value         | the count of bands, the stage's output being that many times its input's channels     |
 /// | By default    | 0: the stage writes no bands                                                          |
-/// | Says it       | `crossover`, and an outside stage by a specialisation                                 |
+/// | Says it       | `crossover` and `filter_bank`, and an outside stage by a specialisation               |
 /// | Follows       | `named<Name, Stage>` is what its stage is; a const type is the type                   |
 /// | Layout        | band b's channel c is channel `b * Ch + c`, the lowest band first                     |
 ///

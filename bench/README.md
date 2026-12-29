@@ -84,6 +84,7 @@ is rooted at a noinline `catenae_probe::probe_<call>`. The sets and their calls 
 | `bridge` | bridge each way, `examples/between_44k1_and_48k.h`: 44.1 kHz to 48 kHz and back, stereo, in float, at economy, their tables in ROM; bridge's image for the link-stage gate | `reset` (both), `up` (147 frames into 160), `down` (160 frames into 147) |
 | `crossover` | The crossover, `include/catenae/crossover.h`: a static one of three bands of order 4 from its table in ROM (`examples/three_bands_tables.h`) with the band sum behind it, and a moving one of the same shape whose design is made on the target, stereo, in float; the crossover's image for the link-stage gate | `reset` (both), `process` (the static one, 64 stereo frames), `make` (the designer, and the design set), `process_moving` (the ramp to it, 64 stereo frames) |
 | `multiband` | The holder of bands, `include/catenae/multiband.h`: a static multiband of three stereo bands of order 4, its crossover the table in ROM (`examples/three_bands_tables.h`) and a gain in each band, in float; the holder's image for the link-stage gate | `reset`, `process` (64 stereo frames) |
+| `filter_bank` | The filter bank, `include/catenae/filter_bank.h`: the 31 third-octave bands of three sections of its table in ROM (`examples/third_octaves_tables.h`), as an analyzer's static bank and as one that ramps, one channel, in float, with no designer in the image; the bank's image for the link-stage gate | `reset` (both), `process` (the static one, 64 frames), `process_moving` (a design taken from a table in RAM, set, and the ramp to it, 64 frames) |
 
 `scripts/ceilings.py` reads, per key:
 
@@ -1449,7 +1450,12 @@ its table and a moving one whose design is made there in float
 forms' audio path alone links no function of the maths library either
 (`link_gate.CrossoverAudioPathLinksNoMathsLibrary`), and the holder of bands, a static multiband of
 gains whose crossover is the same table
-(`catenae_probe_multiband`, `link_gate.MultibandImageHasNoSoftwareDouble`). The `designers`
+(`catenae_probe_multiband`, `link_gate.MultibandImageHasNoSoftwareDouble`), and the filter bank, a
+third-octave analyzer from its table and a bank that ramps
+(`catenae_probe_filter_bank`, `link_gate.FilterBankImageHasNoSoftwareDouble`); an image of its two
+forms' audio path links no function of the maths library, and one of its float designer no software
+double (`link_gate.FilterBankAudioPathLinksNoMathsLibrary`,
+`link_gate.FilterBankDesignerHasNoSoftwareDouble`). The `designers`
 probe links `make()` and so its software double on purpose, and the gate does not read it.
 It also proves itself on two fixtures on every Arm key (`bench/link_gate/`, CTest label
 `link_gate`). On the M55, GCC's default FPU has double precision, so a double product is an
@@ -2497,6 +2503,36 @@ its state 140, the static call takes 92 bytes of stack and the ramping one 156, 
 designer 1,184 static and 1,060 painted; the code is 568 bytes for the static call, 1,402 for the moving
 one and 8,636 for the designer, the C library's part in it. The link-stage gate finds no software
 `double` in the image on any Arm key (`link_gate.CrossoverImageHasNoSoftwareDouble`).
+
+### The filter bank
+
+`filter_bank_main.cpp` runs 1000 buffers of 64 frames of float noise, one channel, through a chain of
+one `filter_bank<float, 1, Bands, Sections, Redesign>`: ten octave bands from 31.6 Hz to 15.8 kHz, or 31
+third-octaves from 20 Hz to 20 kHz, at 48 kHz, read by their centres, their words constants. The states
+are the crossover's: the static form (`steps`), the moving form of the same design at rest (`rest`), and
+the moving form with a new design before every buffer, a third of an octave down and back, over a ramp
+of the buffer's 64 frames (`ramp`).
+
+| Bands | Sections | Scenarios |
+|--:|--:|---|
+| 10 | 1 | `filter_bank_steps_10_1_f32`, `filter_bank_rest_10_1_f32`, `filter_bank_ramp_10_1_f32` |
+| 10 | 3 | `filter_bank_steps_10_3_f32` |
+| 31 | 1 | `filter_bank_steps_31_1_f32` |
+| 31 | 3 | `filter_bank_steps_31_3_f32`, `filter_bank_rest_31_3_f32`, `filter_bank_ramp_31_3_f32` |
+
+A shape's `rest` over its `steps` is what the comparison of a call and the ramp's memory cost: the
+design stops at 3 %. The two forms at rest print one checksum
+(`bench.filter_bank_at_rest_is_the_static_form_<shape>`, off the bare-metal keys). Each scenario folds
+the first and last value written each buffer into a checksum.
+
+`callmax_design_filter_bank` (`bench/icount/design_main.cpp`, QEMU keys only) is the worst single call of
+`filter_bank_design<float, Bands, Sections>::from_spec()` over four: the standard's ten octave bands and
+its 31 third-octaves, by their edges, each of one section a band and of three, the 31 written into a
+table. It checks that the lowest band's `g` is the geometric mean of its two edges' tangents within 1e-5
+of it.
+
+The probe `filter_bank` holds an analyzer's 31 bands of three sections from the example's table, static,
+and the same bank ramping, no designer in the image.
 
 ### The holder of bands
 

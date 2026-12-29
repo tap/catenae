@@ -56,15 +56,19 @@ UID: CAT-MAILBOX-004
 TITLE: A value that holds a view
 KIND: Promise
 WHEN: >>>
-``T`` holds a view: ``holds_view<T>`` is true, as for a ``table_view``, and for a chain,
-``steady<>``, ``parallel<>`` or ``each_band<>`` with a stage that holds one.
+``T`` holds a view: ``holds_view<T>`` is true, as for a ``table_view``, for a filter bank's two
+designs and the bank itself where their table is past 512 bytes, and for a chain, ``steady<>``,
+``parallel<>`` or ``each_band<>`` with a stage that holds one.
 <<<
 THEN: A mailbox of it does not compile.
 RATIONALE: >>>
-A posted value owns what it refers to. A table design is held by view, so it is replaced through
-an acknowledgement instead: the control thread posts the new table's identity, the audio thread
-posts back the generation it now runs through a second mailbox, and the control thread reuses a
-table's storage only after seeing a later generation acknowledged.
+A posted value owns what it refers to. A table design is held by view, so it is replaced in one of
+two ways. A type that owns the table's words, as ``filter_bank_table`` does, crosses whole: the
+audio thread copies it into storage of its own between calls, makes the design over that storage
+and sets it, and nothing need be acknowledged, since the control thread never writes what the design
+views. Or the table stays where the control thread wrote it: the control thread posts its identity,
+the audio thread posts back the generation it now runs through a second mailbox, and the control
+thread reuses a table's storage only after seeing a later generation acknowledged.
 <<<
 
 [REQUIREMENT]

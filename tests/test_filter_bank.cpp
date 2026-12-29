@@ -128,6 +128,24 @@ namespace {
         SUCCEED();
     }
 
+    // What a float image holds and computes in, by type; that it links no software double, and its audio
+    // path no maths library, is the link gate's (link_gate.FilterBankImageHasNoSoftwareDouble).
+    //
+    // @relation(CAT-FILTER-BANK-024, scope=function)
+    TEST(filter_bank, AFloatBankIsFloatThroughout) {
+        using design = filter_bank_design<float, 10, 2>;
+        using ramps  = catenae::ramped_filter_bank_design<float, 10, 2>;
+        static_assert(std::is_same<filter_bank_spec<float, 10>::real, float>::value, "a float spec");
+        static_assert(std::is_same<design::real, float>::value, "a float designer");
+        static_assert(std::is_same<decltype(catenae::filter_bank_highest_edge<float>), const float>::value, "its edge");
+        static_assert(std::is_same<decltype(filter_bank_numbers::nominal_latency), float>::value, "float numbers");
+        static_assert(sizeof(design) == 20 * sizeof(band_section<float>) + sizeof(filter_bank_numbers), "float words");
+        static_assert(sizeof(ramps) == sizeof(design) + sizeof(std::uint32_t), "and a length");
+        static_assert(sizeof(filter_bank<float, 2, 10, 2, redesign::ramps>::state) == 20 * 12 * sizeof(float) + 4,
+                      "four values and eight words a section, in float, and a count");
+        SUCCEED();
+    }
+
     // Reset from any storage, exact counts, the arrival numbers and any split.
     //
     // @relation(CAT-FILTER-BANK-002, scope=function)

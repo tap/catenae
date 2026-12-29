@@ -89,7 +89,7 @@ namespace {
     //
     // @relation(CAT-FILTER-BANK-029, scope=function)
     TEST(filter_bank_limits, ACentreThatMovesPassesWhatLiesBetween) {
-        const auto up   = between<float>(1000.0, third_q, 2000.0, third_q, band_fit::edges);
+        const auto up   = between<float>(1000.0, double{third_q}, 2000.0, double{third_q}, band_fit::edges);
         const auto over = [&up](std::uint32_t length) -> double {
             const double tone  = 1000.0 * std::sqrt(2.0);
             const auto   rest  = table_of<1>(up[0]);

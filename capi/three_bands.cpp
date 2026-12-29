@@ -11,6 +11,7 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <limits>
 
 #include "catenae/chain.h"
 #include "catenae/crossover.h"
@@ -26,10 +27,19 @@ namespace catenae_c_types {
         template <typename S, std::size_t Order, catenae::redesign Form = catenae::redesign::ramps>
         using split = catenae::crossover<S, 1, 3, Order, Form>;
 
+        /// A number of the caller's in S, an infinity where S does not reach it: a cast there is
+        /// undefined. What takes the number refuses the infinity.
+        template <typename S>
+        S number(double v) noexcept {
+            constexpr double most = static_cast<double>(std::numeric_limits<S>::max());
+            constexpr S      past = std::numeric_limits<S>::infinity();
+            return v > most ? past : v < -most ? -past : static_cast<S>(v);
+        }
+
         /// What its designer is asked for: two corners in cycles per sample.
         template <typename S>
         catenae::crossover_spec<S, 3> spec(double lower, double upper) noexcept {
-            return {{static_cast<S>(lower), static_cast<S>(upper)}};
+            return {{number<S>(lower), number<S>(upper)}};
         }
 
         /// The example's corners, 250 Hz and 4 kHz at 48 kHz.
@@ -58,14 +68,16 @@ namespace catenae_c_types {
         }
 
         /// Crossovers at `lower` and `upper`, in cycles per sample, reached over `ramp_frames`; each
-        /// band's level; and the share of every band that is dry. A state that runs on moves to them,
-        /// the levels and the share over the example's 480 frames.
+        /// band's level; and the share of every band that is dry, each finite in float. A state that
+        /// runs on moves to them, the levels and the share over the example's 480 frames.
         static catenae::expected<type, catenae::status> make(double lower, double upper, double low, double mid,
                                                              double high, double dry, unsigned ramp_frames) noexcept {
-            for (const double v : {low, mid, high, dry}) {
-                if (!std::isfinite(v)) {
-                    return catenae::unexpected(catenae::status::invalid_argument);
-                }
+            const std::array<float, 3> level = {
+                {bands::number<float>(low), bands::number<float>(mid), bands::number<float>(high)}};
+            const auto share = bands::number<float>(dry);
+            if (!std::isfinite(level[0]) || !std::isfinite(level[1]) || !std::isfinite(level[2])
+                || !std::isfinite(share)) {
+                return catenae::unexpected(catenae::status::invalid_argument);
             }
             const auto split = example::split_t::design_type::from_spec(bands::spec<float>(lower, upper), ramp_frames);
             if (!split) {
@@ -73,12 +85,12 @@ namespace catenae_c_types {
             }
             type bus = example::three_bands;
             catenae::apply_design<example::split>(bus, *split);
-            example::set_level(example::band<example::low>(bus), static_cast<float>(low));
-            example::set_level(example::band<example::mid>(bus), static_cast<float>(mid));
-            example::set_level(example::band<example::high>(bus), static_cast<float>(high));
-            example::set_dry(example::band<example::low>(bus), static_cast<float>(dry));
-            example::set_dry(example::band<example::mid>(bus), static_cast<float>(dry));
-            example::set_dry(example::band<example::high>(bus), static_cast<float>(dry));
+            example::set_level(example::band<example::low>(bus), level[0]);
+            example::set_level(example::band<example::mid>(bus), level[1]);
+            example::set_level(example::band<example::high>(bus), level[2]);
+            example::set_dry(example::band<example::low>(bus), share);
+            example::set_dry(example::band<example::mid>(bus), share);
+            example::set_dry(example::band<example::high>(bus), share);
             return bus;
         }
     };
@@ -113,7 +125,7 @@ namespace catenae_c_types {
         }
     };
 
-    /// The same at order 4 in double, what the two in float are measured against.
+    /// The same at order 4 in double, which the notebook reads the weights of a move from.
     struct split_lr4_f64 {
         using type = catenae::chain<bands::split<double, 4>>;
 

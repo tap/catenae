@@ -997,19 +997,20 @@ namespace {
 
     // The bus in three bands is the example's, bit for bit, where a host moves its crossovers, its
     // levels and its dry share between calls and the state runs on; a pair of crossovers that do not
-    // ascend, one above the designer's range and a number that is not finite are refused and change
-    // nothing.
+    // ascend, one above the designer's range, and a number in any place that is not finite, or that is
+    // finite in double and not in float, are refused and change nothing.
     //
     // @relation(CAT-CAPI-006, scope=function)
     TEST(capi, TheThreeBandsAreTheirChainBitForBit) {
         const flushing_as_built flushing;
         entry_memory            bus(catenae_c_three_bands_layout);
-        const auto&             l    = bus.l;
-        const auto              make = [&bus, &l](double lower, double upper, double high, double dry) {
-            return catenae_c_three_bands_make(bus.configuration->get(), l.configuration_size, lower, upper, 0.5, 0.75,
-                                                           high, dry, 64u);
+        const auto&             l = bus.l;
+        // The crossovers, the levels and the dry share.
+        using numbers   = std::array<double, 6>;
+        const auto make = [&bus, &l](const numbers& n) {
+            return catenae_c_three_bands_make(bus.configuration->get(), l.configuration_size, n[0], n[1], n[2], n[3],
+                                              n[4], n[5], 64u);
         };
-        constexpr double nan = std::numeric_limits<double>::quiet_NaN();
         ASSERT_EQ(catenae_c_three_bands_configuration_copy(bus.configuration->get(), l.configuration_size),
                   CATENAE_C_OK);
         ASSERT_EQ(
@@ -1029,15 +1030,24 @@ namespace {
                 example::set_dry(example::band<example::mid>(chain), 0.25f);
                 example::set_dry(example::band<example::high>(chain), 0.25f);
                 // The corners as the example divides them, in float.
-                ASSERT_EQ(
-                    make(static_cast<double>(200.0f / 48000.0f), static_cast<double>(3000.0f / 48000.0f), 1.25, 0.25),
-                    CATENAE_C_OK);
+                ASSERT_EQ(make({{static_cast<double>(200.0f / 48000.0f), static_cast<double>(3000.0f / 48000.0f), 0.5,
+                                 0.75, 1.25, 0.25}}),
+                          CATENAE_C_OK);
             }
             if (call == 60) {
-                EXPECT_EQ(make(0.1, 0.05, 1.0, 0.0), CATENAE_C_INVALID_ARGUMENT);
-                EXPECT_EQ(make(0.1, 0.495, 1.0, 0.0), CATENAE_C_OUT_OF_RANGE);
-                EXPECT_EQ(make(0.1, 0.2, nan, 0.0), CATENAE_C_INVALID_ARGUMENT);
-                EXPECT_EQ(make(0.1, 0.2, 1.0, nan), CATENAE_C_INVALID_ARGUMENT);
+                EXPECT_EQ(make({{0.1, 0.05, 1.0, 1.0, 1.0, 0.0}}), CATENAE_C_INVALID_ARGUMENT);
+                EXPECT_EQ(make({{0.1, 0.495, 1.0, 1.0, 1.0, 0.0}}), CATENAE_C_OUT_OF_RANGE);
+                constexpr double infinity = std::numeric_limits<double>::infinity();
+                for (const double v : {std::numeric_limits<double>::quiet_NaN(), infinity, -infinity, 1e39, -1e39}) {
+                    for (std::size_t place = 0; place < 6; ++place) {
+                        numbers n = {{0.1, 0.2, 1.0, 1.0, 1.0, 0.0}};
+                        n[place]  = v;
+                        EXPECT_NE(make(n), CATENAE_C_OK) << v << " in place " << place;
+                        if (place >= 2) {
+                            EXPECT_EQ(make(n), CATENAE_C_INVALID_ARGUMENT) << v << " in place " << place;
+                        }
+                    }
+                }
             }
             const std::vector<float> in = noise(2 * 64, seed);
             std::vector<float>       want(in.size());

@@ -53,11 +53,14 @@ KIND: Promise
 WHEN: A design is made.
 THEN: >>>
 A design fitting 512 bytes is held by value; a longer one views the caller's table, which
-``from_spec(spec, table, workspace)`` writes and a temporary cannot supply.
+``from_spec(spec, table, workspace)`` writes and a temporary cannot supply. ``holds_view`` is true
+of the longer design and false of the other, so a mailbox carries a design held by value and
+refuses one that views its table.
 <<<
 RATIONALE: >>>
 A configuration is a small constant, so a long design's taps stay in the caller's table, which
-the design views.
+the design views. A copy of such a design views the same table: posted between threads, it would
+read whatever that table holds each time it runs, after the take as before it.
 <<<
 
 [REQUIREMENT]

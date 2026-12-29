@@ -1365,6 +1365,11 @@ it, `backing<Name>(values)` (CAT-NAMED-005). And a lookup that would find a hold
 is refused where a backing of that type or name reaches another stage, as it was for a control or a
 key (CAT-CHAIN-016). `control<Name>` and `key<Name>` over a named holder are an item of their own,
 not built (`PLAN.md` section 13).
+And a mend beside it, which does not wait for `partitioned_fir` either: a mailbox refuses two values
+it had let through, since `holds_view` is now true of a `fir_design` that views its table (CAT-FIR-DESIGN-003)
+and of `fft_plan<S>`, whose length is known when it runs, on every engine (CAT-FFT-014), and an
+`expected`, a `map`, an `emit` and an `overlay` say what they hold says (CAT-EXPECTED-008,
+CAT-MAP-002, CAT-EMIT-007, CAT-OVERLAY-007); a `tap`'s is CQ's (MB69).
 **CQ**, bands (D76, the maintainer's choices of 2026-12-23 to 2026-12-28, numbered when it lands),
 comes before C9, which waits for all of it and for catedyn's first pull request on the holder: lists
 of band centres; `crossover<S, Ch, Bands, Order, Redesign>`, whose bands stand side by side as

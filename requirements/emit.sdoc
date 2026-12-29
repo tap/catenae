@@ -109,3 +109,16 @@ So ``apply_design<G>(chain, design)`` is the generator's ``set_design(design)``,
 has one design to change as what it holds has. The constructor takes the design's own type so
 that it never competes with a constructor of the generator's own.
 <<<
+
+[REQUIREMENT]
+UID: CAT-EMIT-007
+TITLE: A generator that holds a view
+KIND: Promise
+WHEN: ``holds_view`` is read of an ``emit``.
+THEN: >>>
+It is what ``holds_view`` says of the generator.
+<<<
+RATIONALE: >>>
+A generator may read a table it does not own; its author says so of the generator, and a mailbox
+refuses the emit.
+<<<

@@ -21,3 +21,16 @@ THEN: >>>
 Every value of every frame is replaced by ``F`` of it, in order, and a map in place writes the
 same as one that is not.
 <<<
+
+[REQUIREMENT]
+UID: CAT-MAP-002
+TITLE: A function that holds a view
+KIND: Promise
+WHEN: ``holds_view`` is read of a ``map<S, Ch, F>``.
+THEN: >>>
+It is what ``holds_view`` says of ``F``.
+<<<
+RATIONALE: >>>
+A waveshaper's function may read a table it does not own; its author says so of the function, and
+a mailbox refuses the map.
+<<<

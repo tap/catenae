@@ -21,6 +21,39 @@
 #include "catenae_test/harness.h"
 #include "generator_support.h"
 
+namespace emit_test {
+
+    /// A generator that reads a table it does not own, and says so.
+    struct table_reader {
+        using output_port = catenae::port<float, 1>;
+
+        struct state {};
+
+        static constexpr bool rests_at_zero = true;
+
+        void generate(state&, catenae::span<float> out) const noexcept {
+            for (float& y : out) {
+                y = table[0];
+            }
+        }
+
+        catenae::table_view<float, 4> table; ///< the caller's
+    };
+
+} // namespace emit_test
+
+
+namespace catenae {
+
+    template <>
+    struct is_generator<emit_test::table_reader> : std::true_type {};
+
+    template <>
+    struct holds_view<emit_test::table_reader> : std::true_type {};
+
+} // namespace catenae
+
+
 namespace {
 
     using ramp      = generator_test::ramp<float, 2>;
@@ -150,6 +183,21 @@ namespace {
             EXPECT_EQ(out,
                       (std::vector<std::int16_t>{static_cast<std::int16_t>(top - 1000), -900, bottom, -1100, -1000}));
         }
+    }
+
+    // @relation(CAT-EMIT-007, CAT-OVERLAY-007, scope=function)
+    TEST(emit, HoldsAViewWhenItsGeneratorDoes) {
+        using catenae::holds_view;
+        using emit_test::table_reader;
+        using toned = catenae::tone<float, 1>;
+        static_assert(!holds_view<catenae::emit<1, toned>>::value && !holds_view<catenae::overlay<1, toned>>::value,
+                      "a tone owns its numbers");
+        static_assert(holds_view<catenae::emit<1, table_reader>>::value, "an emit of one that reads a table");
+        static_assert(holds_view<catenae::overlay<1, table_reader>>::value
+                          && holds_view<catenae::overlay<1, table_reader, 16>>::value,
+                      "an overlay of it, at any chunk");
+        static_assert(holds_view<catenae::chain<catenae::emit<1, table_reader>, catenae::gain<float, 1>>>::value,
+                      "and a chain of it");
     }
 
 } // namespace

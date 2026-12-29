@@ -370,6 +370,14 @@ namespace {
         static_assert(catenae::fir_design<float, 301>::workspace_size == 151, "(Taps + 1) / 2");
         static_assert(takes_a_temporary<catenae::fir_design<float, 128>>::value, "a value is copied");
         static_assert(!takes_a_temporary<catenae::fir_design<float, 129>>::value, "a view refuses a temporary");
+        static_assert(!catenae::holds_view<catenae::fir_design<float, 128>>::value
+                          && !catenae::holds_view<catenae::fir_any_design<float, 126>>::value
+                          && !catenae::holds_view<catenae::fir_design<catenae::q15, 256>>::value,
+                      "a design held by value owns its taps");
+        static_assert(catenae::holds_view<catenae::fir_design<float, 129>>::value
+                          && catenae::holds_view<const catenae::fir_any_design<float, 127>>::value
+                          && catenae::holds_view<catenae::fir_design<catenae::q15, 257>>::value,
+                      "a longer one views the caller's table");
         static_assert(!catenae::holds_view<catenae::fir<float, 2, 128>>::value, "by value");
         static_assert(catenae::holds_view<catenae::fir<float, 2, 129>>::value, "a view");
         static_assert(catenae::holds_view<catenae::fir<catenae::q15, 1, 257>>::value, "a view");

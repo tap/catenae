@@ -17,7 +17,7 @@
 /// | Tail       | 0 frames                                                             |
 /// | Formats    | any: `F` maps the port's storage                                     |
 ///
-/// Its requirement, @reqref{CAT-MAP-001}, is in `requirements/map.sdoc`.
+/// Its requirements, @reqref{CAT-MAP-001} and @reqref{CAT-MAP-002}, are in `requirements/map.sdoc`.
 //
 // Copyright 2026 Timothy Place
 
@@ -74,6 +74,10 @@ class map : public one_to_one_immediate {
 
 template <typename S, std::size_t Ch, typename F>
 struct is_stage<map<S, Ch, F>> : std::true_type {};
+
+/// A map holds a view when its function does.
+template <typename S, std::size_t Ch, typename F>
+struct holds_view<map<S, Ch, F>> : holds_view<F> {};
 
 
 CATENAE_END_NAMESPACE

@@ -335,7 +335,8 @@ way at one section, 3,068.59 and 3,065.38 at two, 5,032.57 and 5,026.91 at three
 7,225.05 at four; and for the ten octave bands 354.88 and 354.27 at one. Each end is the delay at
 one of 66 frequencies a band, so the greatest is a little under the words' own and the least a
 little over: of these lists each within a 2,000th of itself, or a thousandth of a frame, and of any
-band within a 650th, the furthest met, a 683rd, at four sections.
+band within a 650th, the furthest met, a 683rd, at four sections. The pair is in float, so a least
+delay far under the greatest is off by the middle's last bit besides, to either side.
 <<<
 RATIONALE: >>>
 The bands' delays differ by as much as their widths do, so one number is no band's, and the pair

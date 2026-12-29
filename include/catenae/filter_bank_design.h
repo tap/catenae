@@ -26,12 +26,12 @@
 ///
 /// The latency is the middle of the group delays the bands have across their own pass bands, at the
 /// centre, the edges and 63 frequencies between, and half their spread: no band's own, and each end
-/// within a 650th of the words' own. The tails are the slowest band's, each band's the sum of its
-/// sections', as `svf_design` states them. `from_spec()` is for outside the audio path and works in
-/// the stage's type, so a `float` design does nothing in `double`. Given a table it judges the whole
-/// spec before it writes a word, so a refusal leaves the table as it was; a spec that is made writes
-/// every row, so no bank that views the table runs during the call. It assumes that a viewed table
-/// outlives the design.
+/// within a 650th of the words' own, or the middle's last bit in `float` where that is more. The
+/// tails are the slowest band's, each band's the sum of its sections', as `svf_design` states them.
+/// `from_spec()` is for outside the audio path and works in the stage's type, so a `float` design
+/// does nothing in `double`. Given a table it judges the whole spec before it writes a word, so a
+/// refusal leaves the table as it was; a spec that is made writes every row, so no bank that views
+/// the table runs during the call. It assumes that a viewed table outlives the design.
 ///
 /// | Contract    |                                                                                                   |
 /// |-------------|---------------------------------------------------------------------------------------------------|

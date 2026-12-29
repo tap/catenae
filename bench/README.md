@@ -82,6 +82,7 @@ is rooted at a noinline `catenae_probe::probe_<call>`. The sets and their calls 
 | `iir` | The monitor path of `examples/rate_within_a_family.h`: the recursive half-band down, nonlinear in phase, and its guard band filter, stereo, in float, at economy, their coefficients constants; the recursive converters' image for the link-stage gate | `reset`, `process` (128 frames in at 96 kHz) |
 | `iir_thirdband` | The codec path of `examples/rate_within_a_family.h`: the recursive stage down by 3, nonlinear in phase, and its guard band filter, stereo, in float, at economy, their coefficients constants; the stage by 3's image for the link-stage gate, apart from `iir`'s so that probe's figures stay what they were | `reset`, `process` (192 frames in at 48 kHz) |
 | `bridge` | bridge each way, `examples/between_44k1_and_48k.h`: 44.1 kHz to 48 kHz and back, stereo, in float, at economy, their tables in ROM; bridge's image for the link-stage gate | `reset` (both), `up` (147 frames into 160), `down` (160 frames into 147) |
+| `crossover` | The crossover, `include/catenae/crossover.h`: a static one of four bands of order 4 from a table in ROM with the band sum behind it, and a moving one of the same shape whose design is made on the target, stereo, in float; the crossover's image for the link-stage gate | `reset` (both), `process` (the static one, 64 stereo frames), `make` (the designer, and the design set), `process_moving` (the ramp to it, 64 stereo frames) |
 
 `scripts/ceilings.py` reads, per key:
 
@@ -1408,7 +1409,9 @@ and true peak, the K-weighting a table in ROM and the gating's log10 float's
 window and transforms are the core's float constants and plan and whose gate's design is a constant
 (`catenae_probe_denoise`, `link_gate.DenoiseImageHasNoSoftwareDouble`), and the state-variable filter,
 the guide's low-pass from its table and a design posted through a mailbox
-(`catenae_probe_svf`, `link_gate.SvfImageHasNoSoftwareDouble`). The `designers`
+(`catenae_probe_svf`, `link_gate.SvfImageHasNoSoftwareDouble`), and the crossover, a static one from
+its table and a moving one whose design is made there in float
+(`catenae_probe_crossover`, `link_gate.CrossoverImageHasNoSoftwareDouble`). The `designers`
 probe links `make()` and so its software double on purpose, and the gate does not read it.
 It also proves itself on two fixtures on every Arm key (`bench/link_gate/`, CTest label
 `link_gate`). On the M55, GCC's default FPU has double precision, so a double product is an
@@ -2369,6 +2372,42 @@ software `double` in the image on any Arm key (`link_gate.MultitapImageHasNoSoft
 probe `multitap_fixed` is the same in q31 (`link_gate.MultitapFixedImageHasNoSoftwareDouble`): on the
 M33 a state of 288 bytes, 216 bytes of stack for the call, static and painted, and 2,558 bytes of
 code for the call, 640 for the reset and 1,642 for the design.
+
+### The crossover
+
+`crossover_main.cpp` runs 1000 buffers of 64 frames of float noise through a chain of one
+`crossover<float, Ch, Bands, Order, Redesign>`, its crossovers evenly spaced in the logarithm from
+100 Hz to 8 kHz at 48 kHz, two bands crossing at 1 kHz, its designs constants. Each shape has a
+row in each of three states: the static form (`steps`), the moving form of the same design at rest
+(`rest`), and the moving form with a new design before every buffer, a third of an octave up and
+back, over a ramp of the buffer's 64 frames (`ramp`), so 63 of a buffer's frames ramp and its last is
+at rest. Two shapes have the ramping row alone.
+
+| Bands | Order | Channels | Scenarios |
+|--:|--:|--:|---|
+| 2 | 4 | 2 | `crossover_steps_lr4_2_f32`, `crossover_rest_lr4_2_f32`, `crossover_ramp_lr4_2_f32` |
+| 4 | 4 | 2 | `crossover_steps_lr4_4_f32`, `crossover_rest_lr4_4_f32`, `crossover_ramp_lr4_4_f32` |
+| 5 | 4 | 2 | `crossover_steps_lr4_5_f32`, `crossover_rest_lr4_5_f32`, `crossover_ramp_lr4_5_f32` |
+| 3 | 8 | 2 | `crossover_steps_lr8_3_f32`, `crossover_rest_lr8_3_f32`, `crossover_ramp_lr8_3_f32` |
+| 2 | 4 | 1 | `crossover_steps_lr4_2_mono_f32`, `crossover_rest_lr4_2_mono_f32`, `crossover_ramp_lr4_2_mono_f32` |
+| 4 | 4 | 1 | `crossover_steps_lr4_4_mono_f32`, `crossover_rest_lr4_4_mono_f32`, `crossover_ramp_lr4_4_mono_f32` |
+| 3 | 4 | 2 | `crossover_ramp_lr4_3_f32` |
+| 2 | 8 | 2 | `crossover_ramp_lr8_2_f32` |
+| 4 | 4 | 2 | `crossover_sum_lr4_4_f32`, the static form with a `band_sum` behind it |
+
+A shape's `rest` over its `steps` is what the comparison of a call and the ramp's memory cost, and its
+`ramp` over its `rest` is what the card states a ramp's cost by, the workload's own noise and fold
+counted in all three. The two forms at rest print one checksum
+(`bench.crossover_at_rest_is_the_static_form_<shape>`, off the bare-metal keys). Each scenario folds the
+first and last value written each buffer into a checksum.
+
+`callmax_design_crossover` (`bench/icount/design_main.cpp`, QEMU keys only) is the worst single call of
+`crossover_design<float, Bands, Order>::from_spec()` over twelve: two, four and five bands of order 4
+and three of order 8, the lowest crossover at 0.001, 0.05 and 0.2 of the rate and each other 4, 2 and
+1.25 times the one below it. It checks that the lowest crossover's `g` is tan(pi f) within 1e-5 of it.
+
+The counts, the probe's figures and their ceilings are copied from the first Bench run that measures
+them.
 
 ### The queue
 

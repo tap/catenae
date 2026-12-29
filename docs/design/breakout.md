@@ -46,7 +46,7 @@ each made after he asked what the other ways cost. E36 and E37 are his decision 
 | E4 | **catedyn is to grow.** It is the home of the dynamics that are not yet written, and four are on its roadmap: a noise gate, a multiband compressor, a ducker and a broadcast chain (section 8). This is what justifies a library of its own. |
 | E10 | **What his sentence meant.** "The 4" were those four stages, and "Yes" agreed to the assessment's four changes in substance (the proof apart from the removal, the tooling no product, a client for the key in catenae, a stage written new). Their wording is E13, E16, E19 and E11. |
 | E11 | **The stage written new is the gate, by a design of its own, and a composition is tested beside it.** The gate stays the roadmap's first and is said to be what it is: `expander`'s sibling, whose one new behaviour is hysteresis. It gets catedyn's first design, audit and decision, after the seed. And the seed's battery composes a compressor of two bands from catenae's holders and catedyn's stages, as a test. |
-| E12 | **No band split is asked of catenae.** A split is a composition of sections catenae has, and catedyn ships it with its multiband compressor. Whether `parallel` carries a key is raised with D65 when that stage's design needs a keyed band, and not before. |
+| E12 | **No band split is asked of catenae.** A split is a composition of sections catenae has, and catedyn ships it with its multiband compressor. Whether `parallel` carries a key is raised with D65 when that stage's design needs a keyed band, and not before. *Amended on 2026-12-28 by D76, Bands (`docs/design/multiband.md`): the crossover, the filter bank, the holder of bands and the meter are catenae's, and the multiband compressor is catedyn's, a chain it ships on catenae's holder. It takes no key, so a key into a band waits for the ducker's design.* |
 | E13 | **The decision after the proof is a way out, not a fork.** The stages are expected to leave. The decision exists to stop the removal if the proof fails; then catedyn keeps only what composes catenae's public stages and gives up its copies. |
 | E14 | **`tap/catedyn` stays.** The alternative, a second library inside catenae's tree, is not weighed again; this plan says what the repository buys and costs (1.1). |
 | E15 | **The check level reaches a library outside by a public word.** catenae publishes the level's word as the macro `CATENAE_CHECKS_NAMESPACE`; a library outside opens its namespace through a macro of its own that spells that word into an inline namespace, as catenae does, so an object of one level does not link into an image of the other. |
@@ -68,7 +68,7 @@ each made after he asked what the other ways cost. E36 and E37 are his decision 
 | E31 | **catedyn's own files and rules.** Its own `CLAUDE.md`, `PLAN.md` (section 8 its roadmap), `.clang-format`, `.clang-tidy` and workflows; CMake alone until waf is asked for; the legs of section 6, all of them from the seed. Its `PLAN.md` adopts catenae's rules by name or says which it does not. |
 | E32 | **catedyn's `main` is seeded with two files**, by his permission for that one push: `README.md` and `NOTICE.md` alone, commit `ca412f1` of `tap/catedyn`, its default branch. Everything after it arrives by pull request. |
 | E33 | **The licence is as catenae's**: none chosen, no identifier, no licence file. |
-| E34 | **The roadmap's order**: the gate, then the broadcast chain, then the ducker, then the multiband compressor (section 8). His own choice over the ducker second. |
+| E34 | **The roadmap's order**: the gate, then the broadcast chain, then the ducker, then the multiband compressor (section 8). His own choice over the ducker second. *Amended on 2026-12-28 by D76: the multiband compressor comes forward, ahead of the ducker, after catenae's holder of bands lands.* |
 | E35 | **catenae's keyed example is a ring modulator**, his choice of 2026-12-16 once CB2 was written, from two of his own suggestions. The example D65's fourth part wrote in catenae, a voice-over ducking music with a de-esser, is built on `compressor`, so it leaves with the stages, as E19 already sent ducking, the de-esser and Leveling in the `detect` form. In its place a stage of the reader's own (`examples/ring_modulator.h`) multiplies its input by its key, frame by frame, a mono key across a stereo input: frame-synchronous, of ratio 1 and of no latency, so it meets the key's rule (`key.md` K9) as it stands, and it shows a key that is not a level. It carries what the ducking example carries in catenae: the C ABI's eighth kind of row, the notebook, the probe set `key` and the guide's page A key. His other suggestion, a cross-synthesis or convolution of the two signals' spectra, is not taken up here: a stage of transforms is segmented, and the traits refuse a key at an input group above 1 (`key.md` 3.4), so it waits for a design of its own that hands a key to a segmented stage a group at a time, outside this work. |
 | E36 | **The stages leave.** The proof is whole (5.1): the seam, the consumer's project, the key's client, the seed, the rows equal to the instruction and the checksum on six keys, and the gate written outside with no name of `catenae::detail`. The removal (5.3) goes ahead: CB7, CB8, then CB9. |
 | E37 | **The carried code's findings are catedyn's to mend, after the removal.** F14, F15 and the question 4.3 adds, the fixed-point attack's first step, move to catedyn's plan as its own, and are mended there once CB9 makes its copy the source. Until then E20 holds: catenae's copy is not changed for them, and catedyn's is the script's output. |
@@ -148,7 +148,9 @@ Seven rules follow. The first six are the note's; the seventh is this plan's (E2
 5. **An outside library may write its own kernels.** Its public interface meets the contracts;
    how it gets its bits is its own.
 6. **It may ship chains**, not stages alone: a composition is expertise, and belongs with the
-   subject. A band split made of catenae's sections is one (E12).
+   subject. A band split made of catenae's sections is one (E12). By D76 the crossover, the
+   filter bank, the holder of bands and the meter are catenae's, and the multiband compressor on
+   them is catedyn's.
 7. **catenae names no outside library.** No header, test, example, requirement, guide page or
    record of catenae's needs catedyn in order to build, pass or be read. Its prose may say
    that catedyn exists.
@@ -215,7 +217,9 @@ those two calls, measured again at the removal, and catedyn takes the rest.
 | L7 | The probes `designers` and `designers_fixed`, which link every designer in one image, and `dynamics_fixed` (3.1). | Split: catenae's keep catenae's, and their ceilings are measured again; catedyn has its own. |
 | L8 | The key's client in catenae (E19). The keyed stages are the contract's only shipping clients, and they go, and the example D65's fourth part wrote is theirs. | An example of the reader's own, a ring modulator (E35): its input times its key, a mono key across a stereo input. Its battery runs the generic harness's checks of a key, and sees the key's silence in the held form as the fixtures do; ahead of it in the example's chain a stage with a latency shows `latency_before<T>()`, and a flush, its key silent, gives silence. It is an example, not a library stage, and no level is measured: a ducker is catedyn's (section 8). |
 
-A band split, which the first revision listed here as L9, is withdrawn (E12).
+A band split, which the first revision listed here as L9, is withdrawn (E12). By D76 it is
+catenae's after all: the crossover, the filter bank, the holder of bands and the meter are, and the
+multiband compressor is catedyn's.
 
 ## 4. What a library outside needs: findings
 
@@ -234,7 +238,7 @@ with what showed it. They are of two kinds.
 | F6 | **The compile-fail and link harnesses are CMake code inside catenae's `tests/`**, not functions a consumer can call, and they pass `${PROJECT_BINARY_DIR}`, so moved as they are they fail in a project that is not the top one. | `tests/compile_fail/CMakeLists.txt:53`, `tests/link/CMakeLists.txt:75` |
 | F7 | **The carried tests still name two of `detail`**: `k_audit_level` and `converter`. Each has a public form (`CATENAE_CHECKS`, `convert<From, To, 1>::value`); by E20 catenae's tests are rewritten to them before the seed. | `grep -rhoE 'catenae::detail::[a-z_0-9]+' WORK/out/tests`, after `carry` |
 | F12 | **`\|` between two stages of another namespace.** It is found only through a catenae base or argument. The carried stages join because each derives from `catenae::one_to_one`; one written without that base does not. catedyn's namespace header holds `using catenae::operator\|;`. | `checks adl`: "adl.cpp : error: no match for 'operator\|'", "adl.cpp -DUSING: compiles" |
-| F13 | **A keyed stage is refused by `parallel`.** A compressor of two bands composes from `mix`, `parallel`, the cookbook's sections and `compressor`, flat to 0.005 dB with the compressors out; a band whose compressor is keyed does not compile. By D65 `parallel` carries no key; by E12 the question waits for the multiband compressor's design. | `checks multiband`: "the multiband is a chain: configuration 384 bytes, state 312, workspace 4624"; "static assertion failed: catenae: parallel<> carries no key" |
+| F13 | **A keyed stage is refused by `parallel`.** A compressor of two bands composes from `mix`, `parallel`, the cookbook's sections and `compressor`, flat to 0.005 dB with the compressors out; a band whose compressor is keyed does not compile. By D65 `parallel` carries no key; by E12 the question waited for the multiband compressor's design, which takes no key, and by D76, which makes the crossover and the holder of bands catenae's, it waits for the ducker's. | `checks multiband`: "the multiband is a chain: configuration 384 bytes, state 312, workspace 4624"; "static assertion failed: catenae: parallel<> carries no key" |
 
 ### 4.2 The workshop
 
@@ -373,21 +377,22 @@ audit's choices before that.
 | Q9 | catedyn's own files, builds and rules. | E31: its own files, catenae's rules by name, CMake, every leg. |
 | Q10 | catedyn's first commit. | E32: `main` seeded with `README.md` and `NOTICE.md`, `ca412f1`. |
 | Q11 | The licence. | E33: as catenae's, none chosen. |
-| Q12 | The roadmap's order, and a band split. | E34: the gate, the broadcast chain, the ducker, the multiband compressor. E12: no split is asked of catenae. |
+| Q12 | The roadmap's order, and a band split. | E34: the gate, the broadcast chain, the ducker, the multiband compressor. E12: no split is asked of catenae. D76 amends both: the crossover, the filter bank, the holder of bands and the meter are catenae's, and the multiband compressor, catedyn's, comes ahead of the ducker. |
 
 ## 8. catedyn's roadmap
 
-The maintainer put these four on it (E4), in this order (E34). None is designed: each is a line
-here, and gets a design and a decision of its own in catedyn, as a stage does in catenae. The
-third column is what each would show of the architecture that the carried stages do not; the
-fourth is what it is expected to ask of catenae, to be found out and not assumed.
+The maintainer put these four on it (E4), in this order (E34), of which D76 brings the fourth
+ahead of the third. None is designed: each is a line here, and gets a design and a decision of
+its own in catedyn, as a stage does in catenae. The third column is what each would show of the
+architecture that the carried stages do not; the fourth is what it is expected to ask of
+catenae, to be found out and not assumed.
 
 | | What | What it shows | What it may ask of catenae |
 |---|---|---|---|
 | 1 | **A noise gate.** `expander` at a ratio of infinity is a gate already, with its range, its hold and its key (`expander.h`: "at a ratio of infinity a gate, with a range and a hold"). What a gate of its own adds is hysteresis, two thresholds. Part of this work (E11). | A stage taken through the whole method outside catenae: a design, an audit, a decision, a designer, fixed point, a key. It shares catedyn's kernel and detector, so it tries little of catenae's surface that the carried stages did not, and is not claimed to. | Unknown, and perhaps nothing. |
 | 2 | **A broadcast chain.** A high-pass, the leveler, a compressor and the look-ahead limiter, as one named thing with its designs. `examples/leveling.h`'s two strips are its nearest relatives. | Rule 6: how a library ships a chain, which is a type the caller writes, with the designs that make it what it is. | Perhaps nothing: catenae ships chains by name already, as alias templates over a chain's type (`rational_chain.h:144`). |
 | 3 | **A ducker.** A gain that a key takes down by a set depth: a voice over music. `compressor` under `detect::key<K>` ducks already; a ducker states the depth and the hold a ducker is asked for. | Whether a second stage shares catedyn's kernel and detector as the four do (rule 5), and the key's contract from a stage not designed with it. | Nothing expected. |
-| 4 | **A multiband compressor.** A band split, a compressor a band, and their sum. Two bands compose today from catenae's holders (F13), and the seed tests it (E11). | Rule 6 and the holders: how many bands, a split that sums flat, each band's design, the whole a chain catedyn ships. | A key in a band: `parallel` refuses one, by D65. Asked when the design needs it (E12). |
+| 4 | **A multiband compressor.** A band split, a compressor a band, and their sum. Two bands compose today from catenae's holders (F13), and the seed tests it (E11). By D76 the crossover, the holder of bands and the sum are catenae's, and the compressor a chain catedyn ships on them. | Rule 6 and the holders: how many bands, a split that sums flat, each band's design, the whole a chain catedyn ships. | A key in a band: `parallel` refuses one, by D65. Asked when the design needs it (E12): this one takes none, and by D76 a key into a band is designed with the ducker. |
 
 ## 9. What this plan has not done
 

@@ -39,7 +39,7 @@
 /// |------------|----------------------------------------------------------------------------------------------------|
 /// | Ports      | `port<S, Ch>` in, `port<S, Bands * Ch>` out, band b's channel c at `b * Ch + c`; not in place      |
 /// | Ratio      | 1:1, input group 1                                                                                 |
-/// | Bands      | 2 to 16, in a design of at most 512 bytes: in double at order 8, 13 and, ramping, 12               |
+/// | Bands      | 2 to 16, in a design of at most 512 bytes: in double at order 8, 13, and 12 if ramping at 64 bits |
 /// | Orders     | 4 and 8                                                                                            |
 /// | Configured | `steps`: a `crossover_design`; `ramps`: a `ramped_crossover_design`; `set_design()` between calls  |
 /// | State      | two values a section a channel; `ramps` adds each crossover's goal, step and floor, and a count    |
@@ -51,10 +51,11 @@
 /// | Tail       | the design's, in either form; a running ramp is in neither                                         |
 /// | Cost       | a ramping frame is at most 2.44 times one at rest in stereo, 2.25 in mono; the vectoriser's        |
 /// | Formats    | float and double                                                                                   |
-/// | Limits     | steps, a ramp's tail and level, low corners, quiet tones on a constant, peaks, not finite, dry beside
-/// |
+/// | Limits     | steps, a ramp's tail and level, low corners, quiet tones on a constant, peaks, not finite, dry path |
 ///
-/// Its requirements are in `requirements/crossover.sdoc`.
+/// Its requirements, @reqref{CAT-CROSSOVER-001} to @reqref{CAT-CROSSOVER-047}, are in
+/// `requirements/crossover.sdoc`, its limits @reqref{CAT-CROSSOVER-033} to
+/// @reqref{CAT-CROSSOVER-047}.
 //
 // Copyright 2026 Timothy Place
 
@@ -349,7 +350,10 @@ class crossover<S, Ch, Bands, Order, redesign::ramps> : public detail::crossover
         gs_type             now{};
         for (std::size_t s = 0; s < Bands - 1; ++s) {
             now[s] = g_at(st, s);
-            ramp   = detail::svf_finite(now[s]) ? ramp : 0;
+            // The step too: an infinite one leaves a word that the ramp's floor holds, and hides it.
+            const bool whole =
+                detail::svf_finite(now[s]) && detail::svf_finite(st.goal[s]) && detail::svf_finite(st.step[s]);
+            ramp = whole ? ramp : 0;
         }
         const gs_type goal = m_design.filter.g();
         for (std::size_t s = 0; s < Bands - 1; ++s) {

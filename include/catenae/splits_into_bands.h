@@ -22,7 +22,8 @@
 /// | Follows       | `named<Name, Stage>` is what its stage is; a const type is the type                   |
 /// | Layout        | band b's channel c is channel `b * Ch + c`, the lowest band first                     |
 ///
-/// Its requirements are in `requirements/splits_into_bands.sdoc`.
+/// Its requirements, @reqref{CAT-SPLITS-INTO-BANDS-001} to @reqref{CAT-SPLITS-INTO-BANDS-005}, are
+/// in `requirements/splits_into_bands.sdoc`.
 //
 // Copyright 2026 Timothy Place
 

@@ -220,8 +220,13 @@ catenae_add_test_image(catenae_tests_crossover
     SOURCES
         test_band_nodes.cpp
         test_bands.cpp
+        test_crossover.cpp
+        test_crossover_design.cpp
+        test_crossover_limits.cpp
+        test_crossover_ramp.cpp
         test_redesign.cpp)
-target_include_directories(catenae_tests_crossover PRIVATE support fixtures)
+# test_crossover_design.cpp reads the example's tables (examples/three_bands_tables.h).
+target_include_directories(catenae_tests_crossover PRIVATE support fixtures ../examples)
 
 # The control input (CC): the control port, a stage's controls, the chain's entries that pass
 # them, the holders that carry or refuse them, a generator's controls and the emit and overlay that
@@ -627,6 +632,16 @@ if(NOT CMAKE_CROSSCOMPILING AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
                      "-DCOMMITTED=${PROJECT_SOURCE_DIR}/include/catenae/detail/feedback_delay_tables.h"
                      "-DWORK=${CMAKE_CURRENT_BINARY_DIR}"
                      -P "${PROJECT_SOURCE_DIR}/tools/tablegen/check_feedback_delay.cmake")
+    # The three-band crossover's table: each g by the generator's own tangent, which calls no libm,
+    # and the numbers the library's designer reports of those words, so the generator links the core
+    # and the header is compared whole on every hosted Linux leg.
+    add_executable(catenae_tablegen_bands "${PROJECT_SOURCE_DIR}/tools/tablegen/band_tables.cpp")
+    target_link_libraries(catenae_tablegen_bands PRIVATE catenae::catenae catenae::trap_handler
+                                                         catenae_test_warnings catenae_contraction)
+    add_test(NAME tablegen.ThreeBandsTablesAreTheGeneratorsOutput
+             COMMAND "${CMAKE_COMMAND}" -DGENERATOR=$<TARGET_FILE:catenae_tablegen_bands>
+                     "-DCOMMITTED=${PROJECT_SOURCE_DIR}/examples/three_bands_tables.h"
+                     "-DWORK=${CMAKE_CURRENT_BINARY_DIR}" -P "${PROJECT_SOURCE_DIR}/tools/tablegen/check_bands.cmake")
 endif()
 
 # What must not compile (tests/compile_fail) and what must and must not link (tests/link).

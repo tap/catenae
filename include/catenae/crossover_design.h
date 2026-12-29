@@ -52,7 +52,9 @@
 /// | Contraction | `from_spec()` is compiled with it off; `from_table()` derives `a1` under its caller's flags       |
 /// | Limits      | the deviation between its points; tails longer than the decay; numbers over a range of corners    |
 ///
-/// Its requirements are in `requirements/crossover_design.sdoc`.
+/// Its requirements, @reqref{CAT-CROSSOVER-DESIGN-001} to @reqref{CAT-CROSSOVER-DESIGN-026}, are in
+/// `requirements/crossover_design.sdoc`, its limits @reqref{CAT-CROSSOVER-DESIGN-023} to
+/// @reqref{CAT-CROSSOVER-DESIGN-026}.
 //
 // Copyright 2026 Timothy Place
 
@@ -92,12 +94,10 @@ namespace detail {
     /// What no crossover, spec or design of one compiles without, each with its own words.
     template <typename S, std::size_t Bands>
     struct crossover_bands_checks {
-        static_assert(!format_traits<S>::is_fixed_point,
+        static_assert(is_sample_format<S>::value, "catenae: a crossover's samples are float or double");
+        static_assert(!is_sample_format<S>::value || std::is_same<S, float>::value || std::is_same<S, double>::value,
                       "catenae: a crossover is float's or double's: in a fixed-point chain, convert to float or double "
                       "before it and back after its bands");
-        static_assert(format_traits<S>::is_fixed_point || std::is_same<S, float>::value
-                          || std::is_same<S, double>::value,
-                      "catenae: a crossover's samples are float or double");
         static_assert(Bands >= k_crossover_min_bands, "catenae: a crossover has two bands or more");
         static_assert(Bands <= k_crossover_max_bands, "catenae: a crossover has at most 16 bands");
 
@@ -163,8 +163,10 @@ struct crossover_spec {
         return with(*this, &crossover_spec::frequency, value);
     }
 
-    /// A copy with this frequency at crossover `split`, 0 the lowest.
+    /// A copy with this frequency at crossover `split`, 0 the lowest, which the audit level checks is
+    /// below `Bands - 1`.
     constexpr crossover_spec with_frequency(std::size_t split, S value) const noexcept {
+        check_audit(split + 1 < Bands, check::index_out_of_range);
         crossover_spec copy   = *this;
         copy.frequency[split] = value;
         return copy;

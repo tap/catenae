@@ -23,7 +23,8 @@
 /// | Formats    | float and double                                                                         |
 /// | Limits     | makes no headroom                                                                        |
 ///
-/// Its requirements are in `requirements/band_sum.sdoc`.
+/// Its requirements, @reqref{CAT-BAND-SUM-001} to @reqref{CAT-BAND-SUM-006}, are in
+/// `requirements/band_sum.sdoc`, its limit @reqref{CAT-BAND-SUM-006}.
 //
 // Copyright 2026 Timothy Place
 
@@ -39,11 +40,10 @@ CATENAE_BEGIN_NAMESPACE
 /// The sum of `Bands` bands of `Ch` channels.
 template <typename S, std::size_t Ch, std::size_t Bands>
 class band_sum : public one_to_one_immediate {
-    static_assert(!format_traits<S>::is_fixed_point,
+    static_assert(is_sample_format<S>::value, "catenae: a band sum's samples are float or double");
+    static_assert(!is_sample_format<S>::value || std::is_same<S, float>::value || std::is_same<S, double>::value,
                   "catenae: a band sum is float's or double's: in a fixed-point chain, convert to float or double "
                   "before the bands and back after their sum");
-    static_assert(format_traits<S>::is_fixed_point || std::is_same<S, float>::value || std::is_same<S, double>::value,
-                  "catenae: a band sum's samples are float or double");
     static_assert(Ch >= 1, "catenae: a band sum has a channel or more");
     static_assert(Bands >= 2, "catenae: a band sum has two bands or more");
 

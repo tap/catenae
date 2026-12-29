@@ -180,8 +180,9 @@ namespace detail {
         using memory_type = std::array<T, 2 * sections>;     ///< one channel's, two values a section
         using gs_type     = std::array<T, splits>;           ///< every crossover's `g`
 
-        static_assert(split_section_count(Order) == 2 * crossover_pairs(Order)
-                          && allpass_section_count(Order) == crossover_pairs(Order),
+        static_assert(!crossover_has_order(Order)
+                          || (split_section_count(Order) == 2 * crossover_pairs(Order)
+                              && allpass_section_count(Order) == crossover_pairs(Order)),
                       "catenae: this tree's sides are its Butterworth's pairs twice, its all-pass those pairs once");
 
         /// A crossover's words from its `g`: one division and one product a pair.
@@ -261,13 +262,14 @@ namespace detail {
                 out[Lo * stride] = x;
             }
             else {
-                constexpr std::size_t   mid    = crossover_middle(Lo, Hi);
-                T* const                lows   = at + 2;
-                T* const                highs  = lows + 2 * (side - 1);
-                T* const                above  = highs + 2 * (side - 1);
-                T* const                below  = above + 2 * allpass * (Hi - mid - 1);
-                T* const                left   = below + 2 * allpass * (mid - Lo);
-                T* const                right  = left + 2 * crossover_sections(Order, Lo, mid);
+                constexpr std::size_t mid    = crossover_middle(Lo, Hi);
+                constexpr std::size_t inside = 2 * crossover_sections(Order, Lo, mid); // a constant, not a call a frame
+                T* const              lows   = at + 2;
+                T* const              highs  = lows + 2 * (side - 1);
+                T* const              above  = highs + 2 * (side - 1);
+                T* const              below  = above + 2 * allpass * (Hi - mid - 1);
+                T* const              left   = below + 2 * allpass * (mid - Lo);
+                T* const              right  = left + inside;
                 const two_pole_nodes<T> shared = tick<0>(w[mid], at, x);
                 const T low  = allpasses<mid + 1, Hi>(w, above, side_from<false, 1>(w[mid], lows, shared.low));
                 const T high = allpasses<Lo, mid>(w, below, side_from<true, 1>(w[mid], highs, shared.high));

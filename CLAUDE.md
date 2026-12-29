@@ -1094,10 +1094,10 @@ source checks and ratchet are taught a second tree's names and stay its workshop
 one. While there are two copies catenae's is the source and catedyn's a script's output at the
 pin, never edited by hand; cost is compared exactly, in one job. The gate, `expander`'s sibling
 with hysteresis, gets catedyn's first design, and the seed's battery composes a compressor of
-two bands. No band split is asked of catenae. The key's fourth pull request is split, catenae's
-half (the harness's checks of a key, a keyed example with its page and notebook, the C ABI's
-eighth kind of row, the probe set `key`) taken up ahead of the MIDI queue. The seam's
-corrections from the audit are made: an audit check's condition is an argument, evaluated at
+two bands. No band split was asked of catenae, which D76 amends (**CQ**, below). The key's fourth
+pull request is split, catenae's half (the harness's checks of a key, a keyed example with its page
+and notebook, the C ABI's eighth kind of row, the probe set `key`) taken up ahead of the MIDI queue.
+The seam's corrections from the audit are made: an audit check's condition is an argument, evaluated at
 either level (CAT-CHECK-007); the log domain's accuracy is stated (CAT-LOG-DOMAIN-006 and 007)
 and its edges are stated, checked or refused (CAT-LOG-DOMAIN-008: a zero reads as one, an
 exponent of 4 bits or more is an audit check, and `apply_q4_27` takes a signed sample of 32 bits
@@ -1111,8 +1111,8 @@ guides. catedyn's requirements are `CDY-`, their numbers kept while the carry sc
 closed up once at the removal, his own choice. The proof comes before C9's freeze; the removal
 may fall either side. catenae's CI does not build catedyn. catedyn has its own `PLAN.md`,
 `CLAUDE.md` and workflows, adopts catenae's rules by name, builds with CMake alone and runs
-every leg; its licence is as catenae's, none. Its roadmap runs the gate, the broadcast chain,
-the ducker, the multiband compressor, his own choice. Its `main` is seeded, by his permission
+every leg; its licence is as catenae's, none. Its roadmap ran the gate, the broadcast chain,
+the ducker, the multiband compressor, his own choice, the last now ahead of the ducker by D76. Its `main` is seeded, by his permission
 for that one push, with a `README.md` and a `NOTICE.md` alone (`ca412f1`); everything else
 reaches it by pull request, and until the removal its carried files are the script's output.
 Its second part is written too: what the build offers an author, public and provisional
@@ -1372,9 +1372,9 @@ channels and sum to the input through an all-pass, in a static form and one that
 design, `redesign` in its type saying which; `band_sum`; `each_band<Stages...>`, a stage of any kind
 in each band, and `multiband`, an alias for the three in a chain; `filter_bank`, a band-pass at each
 centre in the same two forms; and `band_meter`, an analyzer over it. The multiband compressor is
-catedyn's, on that holder. So D76 amends what the breakout plan's E12 says, that no band split is
+catedyn's, on that holder. So D76 amends what the breakout plan's E12 said, that no band split is
 asked of catenae, and E34's roadmap, where the multiband compressor comes forward to follow the
-holder; those sentences keep their words until the crossover's pull request. Its design is
+holder, ahead of the ducker, as both rows and what repeats them now say. Its design is
 `docs/design/multiband.md` (the maintainer's MB1 to MB79, and MC40 and MC44 of catedyn's), over a
 throwaway sketch (`docs/sketches/multiband/`); it was audited on 2026-12-25
 (`docs/audits/2026-12-25-multiband-design.md`, 2 major findings among 48), the design and its sketch
@@ -1409,6 +1409,31 @@ band and high nodes, `svf`'s in value while they are finite, the first-order sec
 sections of a split's side and of its all-pass for orders 1 to 16 (CAT-BAND-NODES-001 to 008, its
 battery `tests/test_band_nodes.cpp` in the same image), and `src/svf_design_parts.h` the tangent
 and the Butterworth Qs the designers share.
+Its second part is written: the crossover and the band sum, in `float` and `double`.
+`crossover<S, Ch, Bands, Order, Redesign>` (`catenae/crossover.h`) writes 2 to 16 bands side by side,
+band b's channel c its output channel `b * Ch + c`, by Linkwitz-Riley pairs of order 4 or 8 in a tree
+whose branches are compensated (`detail/crossover_kernel.h`, over `detail/band_nodes.h`'s sections),
+so the bands sum to the input through one all-pass; every other order and every fixed format is
+refused in words that say what there is. `redesign::steps`, the static form, runs a
+`crossover_design`, each crossover's words and the numbers its stage reports, and rests at zero;
+`redesign::ramps`, the default, runs a `ramped_crossover_design`, that and `ramp_frames`, which is
+always written, 0 for a jump, each crossover's `g` moving linearly and its other words derived from it
+frame by frame; at rest it is the static form bit for bit with contraction off, and the static form is
+its oracle. The designs (`catenae/crossover_design.h`) are made from a `crossover_spec`, the
+frequencies in cycles per sample, 0.49 at most, written or taken from a list by `from_bands()`: by the
+compiled designer (`src/crossover_design.cpp`), for each type and working in it, or by
+`from_table()`, a constant expression. `band_sum<S, Ch, Bands>` (`catenae/band_sum.h`) adds the bands
+from the lowest up, and `splits_into_bands<T>` (`catenae/splits_into_bands.h`), a trait an outside
+author specialises, is the count of bands a stage writes side by side. Their battery joins the lists'
+in `catenae_tests_crossover` (`tests/test_crossover.cpp`, `test_crossover_design.cpp`,
+`test_crossover_ramp.cpp` and `test_crossover_limits.cpp`, over `tests/crossover_support.h`); their
+requirements are `requirements/crossover_design.sdoc`, `crossover.sdoc`, `band_sum.sdoc` and
+`splits_into_bands.sdoc` (CAT-CROSSOVER-DESIGN-001 to 026, its limits from 023; CAT-CROSSOVER-001 to
+047, from 033; CAT-BAND-SUM-001 to 006, its limit 006; CAT-SPLITS-INTO-BANDS-001 to 005), with 29
+compile-fail cases (`crossover_*`, `band_sum_*`). `tools/tablegen/band_tables.cpp` writes the words and numbers a table design
+is made from, its first output `examples/three_bands_tables.h`; the ratchet's rows are
+`bench/icount/crossover_main.cpp`'s and `callmax_design_crossover`, and the probe set is `crossover`,
+with `link_gate.CrossoverImageHasNoSoftwareDouble`, their baselines and ceilings from its Bench run.
 
 ## How to work here
 
@@ -1650,11 +1675,12 @@ junction's producer); `docs/fit.md` CF's findings (its skeletons, `fit/`, were r
 with CD's first part); `bench/` the harness's workloads
 and records; `cmake/` and `platform/` the targets; `tools/warnings/` the warning sets, read by
 both builds; `tools/tablegen/` the table generators, whose outputs
-`include/catenae/nyquist_tables.h`, `examples/fft_fir_tables.h` and
+`include/catenae/nyquist_tables.h`, `examples/fft_fir_tables.h`, `examples/three_bands_tables.h`,
 `include/catenae/detail/log_domain_tables.h`, `include/catenae/iir_tables.h`,
 `include/catenae/bridge_tables.h`, `include/catenae/detail/control_tables.h` and
 `include/catenae/detail/feedback_delay_tables.h` are and CTest checks
 (`tablegen.TablesAreTheGeneratorsOutput`, `tablegen.FftFirTablesAreTheGeneratorsOutput`,
+`tablegen.ThreeBandsTablesAreTheGeneratorsOutput`,
 `tablegen.LogDomainTablesAreTheGeneratorsOutput`, `tablegen.IirTablesAreTheGeneratorsOutput`,
 `tablegen.BridgeTablesAreTheGeneratorsOutput`, `tablegen.ControlTablesAreTheGeneratorsOutput`,
 `tablegen.FeedbackDelayTablesAreTheGeneratorsOutput`; the

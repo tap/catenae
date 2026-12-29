@@ -1225,6 +1225,34 @@ Probe `crossover`: each cell is the recorded figure / its ceiling, in bytes (sta
 | `code.process` | 2,072 / 2,176 | 568 / 640 | 568 / 640 | 564 / 640 |  |
 | `code.process_moving` | 3,848 / 3,968 | 1,402 / 1,472 | 1,402 / 1,472 | 1,398 / 1,472 |  |
 | `code.reset` | 276 / 320 | 272 / 320 | 272 / 320 | 272 / 320 |  |
+
+Probe `multiband`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
+
+| figure | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` |
+|---|--:|--:|--:|--:|--:|
+| `image.bss` | 3,764 / 3,904 | 3,764 / 3,904 | 3,764 / 3,904 | 3,764 / 3,904 | 3,036 / 3,136 |
+| `image.data` | 1,444 / 1,536 | 1,444 / 1,536 | 1,444 / 1,536 | 1,444 / 1,536 | 76 / 128 |
+| `image.rodata` | 88 / 128 | 88 / 128 | 88 / 128 | 88 / 128 | 11 / 64 |
+| `image.text` | 10,712 / 11,072 | 8,856 / 9,152 | 8,728 / 9,024 | 8,792 / 9,088 | 9,708 / 10,048 |
+| `core.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.rodata` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.text` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `unit.bss` | 2,748 / 2,880 | 2,748 / 2,880 | 2,748 / 2,880 | 2,748 / 2,880 | 2,748 / 2,880 |
+| `unit.data` | 72 / 128 | 72 / 128 | 72 / 128 | 72 / 128 | 72 / 128 |
+| `unit.rodata` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `unit.text` | 1,816 / 1,920 | 1,372 / 1,472 | 1,372 / 1,472 | 1,430 / 1,536 | 2,528 / 2,624 |
+| `sizeof.configuration` | 72 / 128 | 72 / 128 | 72 / 128 | 72 / 128 |  |
+| `sizeof.state` | 176 / 192 | 176 / 192 | 176 / 192 | 176 / 192 |  |
+| `sizeof.workspace` | 2,572 / 2,688 | 2,572 / 2,688 | 2,572 / 2,688 | 2,572 / 2,688 |  |
+| `startup.functions` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `startup.stack` | 12 / 16 | 12 / 16 | 12 / 16 | 12 / 16 |  |
+| `stack.process.measured` | 176 / 184 | 108 / 112 | 108 / 112 | 108 / 112 |  |
+| `stack.process.static` | 176 / 184 | 108 / 112 | 108 / 112 | 108 / 112 |  |
+| `stack.reset.measured` | 20 / 24 | 20 / 24 | 24 / 32 | 24 / 32 |  |
+| `stack.reset.static` | 20 / 24 | 20 / 24 | 24 / 32 | 24 / 32 |  |
+| `code.process` | 3,344 / 3,456 | 1,316 / 1,408 | 1,316 / 1,408 | 1,372 / 1,472 |  |
+| `code.reset` | 254 / 320 | 254 / 320 | 254 / 320 | 254 / 320 |  |
 <!-- ceilings:end -->
 
 ## The layout benchmark (informational, never a gate)
@@ -1553,6 +1581,7 @@ ctest --test-dir build-size -L link_gate
 | `ceilings.json`: the probe set `designers`, every key but `host` | Bench run [50440547929](https://github.com/tap/catenae/actions/runs/50440547929) at `883b0b4`, 2026-12-19 (the run of pull request 150): its `ceilings-measured-<key>.json` artifacts, each figure of the set that differed from its record copied and its ceiling computed by `scripts/ceilings.py`'s rule. That change gives `svf_spec`'s members defaults, and with them, whatever their values, GCC at `-Os` keeps `svf_design<S, 4>::from_spec` out of line in the probe where it inlined it before. The probe asks only whether a design was made, so inlined, the design's copy was dropped; out of line it is made. The designer is as it was (`svf_designed` is 1,404 B on the soft-float M4 before and after, by `arm-none-eabi-nm -S -C` over `catenae_stack_designers` built at `294a956` and at `883b0b4`), and the probe's `svf` and `svf_double` calls take 328 to 584 B more stack painted (on the M33 800 to 1,128 B in float and 1,456 to 2,040 B in double) and reach 368 to 460 B more code, the unit's `.rodata` 88 B more, the two specs. The run's gate failed on those figures on the four Cortex-M keys; Hexagon's two figures moved by 32 B and passed. A caller that keeps its design pays less than the probe's figures moved by: the `svf_float_designer` probe, which sets the design it makes, measured 60 B more code for `make` on the M33 in the same run (10,584 to 10,644) and 4 B less stack static, inside its ceilings and not recorded again. Every count within its baseline's margin |
 | `baselines.json`: `hexagon`'s 15 workloads of the state-variable filter in q15: `svf_q15_` and `svf_ramp_q15_` at one, two and four sections, and `svf_ctl_rest_q15_`, `svf_ctl_slow_q15_` and `svf_ctl_fast_q15_` at one, two and eight channels | Bench run [52279055194](https://github.com/tap/catenae/actions/runs/52279055194) at `97ef4254`, 2026-12-28 (the first run of pull request 179): its `measured-hexagon.json`, the counts copied. The kernel's frame is split into an advance and a mix, and with it the 15 fell by 0.63 % to 11.53 %, ten of them past the tolerance, every checksum the one it was. The same run counted 14 of `hexagon`'s q31 and Q4.27 workloads of the filter 3.02 % to 5.31 % higher, past the tolerance, and `svf_float_designer`'s `core.rodata` at 132 B against its ceiling of 128: clang 22.1.8 had left the 64-bit advance out of line, and kept two tables of Qs that a header now shares. Neither is recorded. The commit after it has Clang inline that advance and gives the designer its own copies, and with the same toolchain and emulator in a development container every q31 and Q4.27 workload of the filter then counts its record exactly, the q15 ones this run's, and the two tables are gone from the probe's map. On the other five keys every workload was within the tolerance of its record and every figure within its ceiling, the records kept |
 | `baselines.json`: the 21 `crossover_*_f32` scenarios, every key, and `callmax_design_crossover`, every key but `host`; `ceilings.json`: the probe set `crossover`, every key but `host` | Bench run [52453364036](https://github.com/tap/catenae/actions/runs/52453364036) at `35ad496f`, 2026-12-29 (the second run of pull request 180): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The crossover's first counts and figures, which failed that run's gates for want of a record and are recorded as measured; nothing else failed. Every other count within the tolerance of its record, the records kept (the largest the host's `feedback_delay_glide_f32` at +2.88 % and `m55`'s at +2.86 %), every other figure within its ceiling, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.CrossoverImageHasNoSoftwareDouble` and `link_gate.CrossoverAudioPathLinksNoMathsLibrary` among its tests |
+| `baselines.json`: `each_band_4_f32`, `each_band_8_f32`, `multiband_3_f32` and `multiband_5_f32`, every key; `ceilings.json`: the probe set `multiband`, every key but `host` | Bench run [52512098913](https://github.com/tap/catenae/actions/runs/52512098913) at `e6e2f4b5`, 2026-12-29 (pull request 181): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The holder's first counts and figures, which failed that run's gates for want of a record and are recorded as measured; nothing else failed. Every other count within the tolerance of its record, the records kept (the largest `host`'s `feedback_delay_glide_f32` at +2.88 % and `m55`'s `feedback_delay_glide_f32` at +2.86 %), every other figure within its ceiling, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.MultibandImageHasNoSoftwareDouble` among its tests |
 
 That run's toolchains, from its "Toolchain versions" steps: `arm-none-eabi-gcc` 13.2.1
 (Ubuntu's `gcc-arm-none-eabi` 15:13.2.rel1-2) and `qemu-system-arm` 8.2.2 for the Arm keys;
@@ -2517,9 +2546,26 @@ rows fold. The `each_band` rows make 4 and 8 times a stereo signal's noise, whic
 scenario folds the last frame written each buffer, every channel of it, into a checksum, so a band that
 stands in another's place moves it.
 
+The counts are Bench run [52512098913](https://github.com/tap/catenae/actions/runs/52512098913)'s, `hexagon`'s in packets.
+
+| Scenario | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` | `host` |
+|---|--:|--:|--:|--:|--:|--:|
+| `each_band_4_f32` | 81,319,737 | 10,562,636 | 10,627,641 | 7,352,642 | 3,266,338 | 8,636,035 |
+| `each_band_8_f32` | 162,564,480 | 21,097,600 | 21,146,604 | 14,666,603 | 6,489,848 | 17,326,038 |
+| `multiband_3_f32` | 525,983,020 | 15,295,774 | 15,292,778 | 12,920,781 | 7,455,244 | 24,202,038 |
+| `multiband_5_f32` | 1,166,779,819 | 34,529,207 | 35,059,211 | 31,236,216 | 14,837,375 | 51,864,038 |
+
+Over the crossover alone, the holder, five gains and the sum cost 138.8 instructions a frame on
+both the M33 and the M4F. Twice the bands cost 1.987 to 2.006 times the count. Each `each_band` row
+prints one checksum on every key; each `multiband` row, as the crossover's do, one on the four keys with a
+fused multiply-add and one on `m4-softfp` and the host.
+
 The probe `multiband` holds a static multiband of three stereo bands of gains, its crossover the
 example's table: its configuration, state and workspace as the target lays them out, and the stack and
-the code of `reset` and `process`.
+the code of `reset` and `process`. On the M33 its configuration is 72 bytes, its state 176 and its
+workspace 2,572; `process` is 1,316 bytes of code and takes 108 of stack, static and painted alike.
+The link-stage gate finds no software `double` in the image on any Arm key
+(`link_gate.MultibandImageHasNoSoftwareDouble`).
 
 ### The queue
 

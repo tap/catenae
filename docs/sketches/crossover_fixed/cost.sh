@@ -9,6 +9,7 @@
 #   PLUGIN   the counting plugin, for a board: tools/qemu_insn_plugin/insn_count.c built as
 #            .github/workflows/bench.yml builds it
 #   LOCK     a command to run the build under
+#   ROWS     the targets to build, every row where empty
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../../.." && pwd)
@@ -28,7 +29,7 @@ for key in "$@"; do
     # shellcheck disable=SC2086
     cmake -S "$here" -B "$build/$key" -G Ninja -DCMAKE_BUILD_TYPE=Release $chain >"$build/$key.log" 2>&1
     # shellcheck disable=SC2086
-    ${LOCK:-} ninja -j2 -C "$build/$key" all >>"$build/$key.log" 2>&1
+    ${LOCK:-} ninja -j2 -C "$build/$key" ${ROWS:-all} >>"$build/$key.log" 2>&1
     # shellcheck disable=SC2086
     python3 "$root/scripts/icount.py" --key "$key" --build-dir "$build/$key/icount" --prefix sketch_icount_ \
         --report-only $plugin

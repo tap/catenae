@@ -1,0 +1,21 @@
+LR8: the worst input of a step played through the integers, at a peak of 1.0 and of 16.0 (Q4.27's own), then
+silence, beside the same tree in 160 fraction bits with no limit but the sample's
+'late' is the last frame after the move at which a band's sample differs from the unlimited tree's by more than
+2 of its last bit, and 'zero' the last at which one of its own is not 0. The largest are in the input's peaks
+bands  for    peak    state    joint   frames a limit held    late    zero    the design's practical tail of 120 dB
+    2  joint   1.0     41.3    189.9            0               0    6000+        57457
+    2  joint  16.0     41.3    129.7          672            6000+   6000+        57457
+    2  state   1.0     51.0     65.1            0               0      83+           56
+    2  state  16.0     50.4     65.1            1              83+     83+           56
+    4  joint   1.0     55.4    543.6            0               0    6000+        57457
+    4  joint  16.0     55.4    183.2          673            5240    6000+        57457
+    4  state   1.0    697.3    389.5            0               0    6000+        57457
+    4  state  16.0    138.2    180.3          724            5913    6000+        57457
+    8  joint   1.0     74.6   1130.0           17            6000+   6000+        57457
+    8  joint  16.0     74.6    189.9          667            6000+   6000+        57457
+    8  state   1.0   1183.3    633.2            0               0    6002+        57457
+    8  state  16.0    141.8    181.4          542            6002+   6002+        57457
+   16  joint   1.0     96.2   1154.0           42            6000+   6000+        57457
+   16  joint  16.0     96.2    194.5         1465            6000+   6000+        57457
+   16  state   1.0   1827.5   1094.6            1            3710    6007+        57457
+   16  state  16.0    180.0    181.3          542            5280    6007+        57457

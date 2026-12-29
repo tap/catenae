@@ -1,0 +1,15 @@
+model.py as it is                              0 of 108 scenarios differ
+a state held at 181 full scales                1 of 108 scenarios differ
+a joint held at 65                             12 of 108 scenarios differ
+a sample rounded down                          108 of 108 scenarios differ
+a sample not saturated                         44 of 108 scenarios differ
+the sum not saturated                          44 of 108 scenarios differ
+a high-pass rounded down                       108 of 108 scenarios differ
+an all-pass rounded down                       83 of 108 scenarios differ
+one Newton step in a ramp                      59 of 108 scenarios differ
+the quotient in every ramping frame            22 of 108 scenarios differ
+the ramp's step rounded to minus infinity      18 of 108 scenarios differ
+a frame of ramp too many                       7 of 108 scenarios differ
+all-passes in a split's memory swapped         does not run
+a side's pairs in the other order              54 of 108 scenarios differ
+a split a band further up                      108 of 108 scenarios differ

@@ -105,7 +105,8 @@ def starts(bands, top):
         ("at", [top])]
 
 
-def step(order, climbs=30):
+def step(order):
+    climbs = 30 if order <= 8 else 0
     print(f"LR{order}: a design set in one step from corners crowded at 0.49, the largest over eleven goals and climbs of "
           f"{climbs} steps, for an input of peak 1.0;\n{LIMITS}")
     print("bands    state (frame)    joint (frame)     band      sum   the input's peak at which a state, a joint saturates")

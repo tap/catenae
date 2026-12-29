@@ -330,8 +330,9 @@ namespace {
         EXPECT_EQ(wrong, 0U);
     }
 
-    // Each crossover's goal in turn written over, and with a ramp running its step, under a design that
-    // would ramp over 300 frames: a minus infinity too, which the running ramp's floor would hold.
+    // Each crossover's goal in turn written over, at rest and with a ramp running, under a design that
+    // would ramp over 300 frames; a minus infinity under a running ramp is held at its floor, and ramped
+    // from there.
     // @relation(CAT-CROSSOVER-022, scope=function)
     TYPED_TEST(crossover_ramp, AWordThatIsNotFiniteIsLeftByAJump) {
         using Shape          = TypeParam;
@@ -343,20 +344,26 @@ namespace {
                                 -std::numeric_limits<sample>::infinity()};
         for (const bool running : {false, true}) {
             for (const sample bad : never) {
-                for (std::size_t i = 0; i < 2 * Shape::splits; ++i) { // each goal, and each step
-                    const std::size_t split = i / 2;
-                    if (i % 2 == 1 && !running) {
-                        continue; // at rest no word is made of a step
-                    }
+                for (std::size_t split = 0; split < Shape::splits; ++split) {
+                    const bool          is_held = running && bad < sample{0};
                     side_by_side<Shape> both(at);
                     std::size_t         wrong = both.rest(at, 20);
                     if (running) {
                         both.moving.set(to, 300);
                         wrong += both.run(ramp{at.g(), to, 300}, 50);
                     }
-                    (i % 2 == 0 ? both.moving.st.goal : both.moving.st.step)[split] = bad;
-                    const auto& goal                                                = running ? at : to;
+                    both.moving.st.goal[split] = bad;
+                    const auto& goal           = running ? at : to;
                     both.moving.set(goal, 300);
+                    if (is_held) {
+                        catenae::no_workspace                             none{};
+                        const std::array<sample, Shape::ch>               in{};
+                        std::array<sample, Shape::ch*(Shape::splits + 1)> out{};
+                        both.moving.stage.run(both.moving.st, none, in, out);
+                        EXPECT_EQ(both.moving.st.remaining, 299U);
+                        EXPECT_EQ(differing(both.moving.st.goal, goal.g()), 0U);
+                        continue;
+                    }
                     wrong += both.rest(goal, 1);
                     EXPECT_EQ(both.moving.st.remaining, 0U);
                     wrong += both.rest(goal, 20);

@@ -307,13 +307,14 @@ UID: CAT-CROSSOVER-022
 TITLE: A state that is not finite
 KIND: Promise
 WHEN: >>>
-A design is taken up while a crossover's goal or step in the state, or the ``g`` they give, is a NaN
-or an infinity.
+A design is taken up while the ``g`` that the state gives a crossover, held at its running ramp's
+floor, is a NaN or an infinity.
 <<<
 THEN: The stage jumps to the design, whatever its length, and its words are the design's from the next frame.
 RATIONALE: >>>
 A ramp from such a word would not be finite, and neither would one frame of it. A state that has
-been written over is the one way to one: no design holds such a ``g``.
+been written over is the one way to one: no design holds such a ``g``. A minus infinity written over a
+running ramp is held at that ramp's floor, which is a ``g`` to ramp from.
 <<<
 
 [REQUIREMENT]

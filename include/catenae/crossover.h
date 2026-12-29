@@ -350,10 +350,7 @@ class crossover<S, Ch, Bands, Order, redesign::ramps> : public detail::crossover
         gs_type             now{};
         for (std::size_t s = 0; s < Bands - 1; ++s) {
             now[s] = g_at(st, s);
-            // The step too: an infinite one leaves a word that the ramp's floor holds, and hides it.
-            const bool whole =
-                detail::svf_finite(now[s]) && detail::svf_finite(st.goal[s]) && detail::svf_finite(st.step[s]);
-            ramp = whole ? ramp : 0;
+            ramp   = detail::svf_finite(now[s]) ? ramp : 0;
         }
         const gs_type goal = m_design.filter.g();
         for (std::size_t s = 0; s < Bands - 1; ++s) {

@@ -1,0 +1,3 @@
+640 scenarios of 1,538 frames, orders 4, 8, 12 and 16: the model and the kernel print the same digests
+walk.h over 40 shapes, 6,000 frames each: 0 frames differ from kernel.h in a band or in the memory,
+0 from catenae's own crossover_kernel<double, ...>

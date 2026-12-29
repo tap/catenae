@@ -63,6 +63,9 @@ namespace {
             if (s.kind == "square") {
                 x = (n / 24) % 2 == 0 ? 2147483647ll : -2147483648ll;
             }
+            else if (s.kind == "alternate") {
+                x = n % 2 == 0 ? 2147483647ll : -2147483648ll;
+            }
             else if (s.kind == "silence" && n >= total / 4) {
                 x = 0;
             }

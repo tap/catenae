@@ -61,6 +61,15 @@ namespace {
         return out;
     }
 
+    /// The float designer's own.
+    std::vector<real> float_gs(const std::vector<double>& cycles) {
+        std::vector<real> out;
+        for (const double f : cycles) {
+            out.push_back(static_cast<real>(g_of(f)));
+        }
+        return out;
+    }
+
     /// A tree in the kernel's integers whose `g` move by svf.md 10.7's law.
     struct moving_tree {
         const walk&             t;
@@ -193,7 +202,7 @@ namespace {
                        std::size_t move, std::uint32_t ramp, std::size_t settle, double tone) {
         moving_tree          fixed(t, g_words(from));
         moving_real<real>    ideal(t, exact_gs(from));
-        moving_real<float>   single(t, exact_gs(from));
+        moving_real<float>   single(t, float_gs(from));
         std::vector<real>    own_ic(2 * t.sections, 0), own_v(t.values);
         std::vector<value>   y(t.bands);
         std::vector<real>    a(t.bands), b(t.bands);
@@ -205,7 +214,7 @@ namespace {
             if (n == move && move != 0) {
                 fixed.to(g_words(to), ramp);
                 ideal.to(exact_gs(to), ramp);
-                single.to(exact_gs(to), ramp);
+                single.to(float_gs(to), ramp);
                 own_words = as_numbers<real>(fixed.words);
             }
             const auto x = tone > 0.0
@@ -394,7 +403,7 @@ namespace {
                     double       gain[2]{};
                     for (int which = 0; which < 2; ++which) {
                         moving_tree        stage(t, g_words(cycles));
-                        moving_real<float> single(t, exact_gs(cycles));
+                        moving_real<float> single(t, float_gs(cycles));
                         std::vector<value> y(bands);
                         std::vector<float> z(bands);
                         double             c = 0.0, s = 0.0, cx = 0.0, sx = 0.0;
@@ -472,9 +481,9 @@ namespace {
                         state = std::max(state, std::abs(v));
                     }
                 }
-                std::printf("LR%-3zu %5zu  %-20s %6lld %6lld   %10zu %10zu %8lld %14.2e\n", order, bands, l.name,
+                std::printf("LR%-3zu %5zu  %-20s %6lld %6lld   %10zu %10zu %8lld %14.2e %12.3f\n", order, bands, l.name,
                             static_cast<long long>(off), static_cast<long long>(spilt), tail, last, static_cast<long long>(left),
-                            static_cast<double>(state) / 16777216.0);
+                            static_cast<double>(state) / 16777216.0, n.rounding + n.left);
             }
         }
     }
@@ -562,7 +571,7 @@ int main(int argc, char** argv) {
     const std::vector<std::size_t> orders =
         argc > 2 ? std::vector<std::size_t>{std::stoul(argv[2])} : std::vector<std::size_t>{4, 8};
     if (mode == "error") {
-        std::printf("At rest, white noise of peak 1.0, the first quarter of the run left out; the float tree beside, over the "
+        std::printf("At rest, white noise of peak 1.0, the first quarter of the run left out; the float stage's beside, both over the "
                     "exact corners\n");
         header();
         for (const std::size_t o : orders) {
@@ -594,7 +603,7 @@ int main(int argc, char** argv) {
     }
     else if (mode == "settle") {
         std::printf("Eight constants, each held for the exact tail, then silence for twice it\n"
-                    "order bands  corners       the sum off, a high band   exact tail   last not 0   left after    the memory at rest, last bits\n");
+                    "order bands  corners       the sum off, a high band   exact tail   last not 0   left after   the memory at rest   the bound, last bits\n");
         for (const std::size_t o : orders) {
             settle(o);
         }

@@ -6,7 +6,7 @@
 #   python3 peaks.py MODE ORDER
 #     step     a design set in one step, from corners crowded at the highest, at every count of bands
 #     caps     the same from corners no higher than each of several, so what a corner's height costs
-#     ramp     over 64, 480, 4,800 and 48,000 frames
+#     ramp     over 64 and 480 frames, and 4,800 at two bands
 #     turn     two designs set by turns, every so many frames
 #     play     the inputs that make the largest joints and states, through model.py's integers: what they
 #              reach there, what saturates, and when the outputs are the unlimited tree's again
@@ -148,7 +148,7 @@ def ramp(order):
     for bands in (2, 4, 10, 16) if order <= 8 else (2, 4, 10):
         shape = lin.Shape(bands, order)
         for top in (0.4167, 0.49):
-            for frames in (0, 64, 480) + ((4800,) if bands <= 4 or (bands == 10 and order == 4) else ()):
+            for frames in (0, 64, 480) + ((4800,) if bands == 2 else ()):
                 found, _ = largest(shape, words(crowded(bands, model.f32(top))), frames, 0, None, frames == 0)
                 print(f"{bands:5d}  {top:.4f} {frames:7d} " + " ".join(f"{found[k][0]:9.1f}" for k in lin.KINDS), flush=True)
 

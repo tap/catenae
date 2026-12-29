@@ -13,6 +13,7 @@
 #     exact            the error of the bands and of the sum against 160 fraction bits, at rest and in
 #                      a ramp, over corners from the lowest to the highest
 #     reciprocal       a ramp's `a1` against the exact quotient, over random ramps
+#     corners          the words of the corners cost.cpp counts, for CMakeLists.txt
 #
 # Python 3 and nothing else. Every draw is seeded. peaks.py imports this file.
 
@@ -417,6 +418,8 @@ def scenario_input(kind, shift, seed, frames):
         x = next(draw)
         if kind == "square":
             x = INT32 if (n // 24) % 2 == 0 else -INT32 - 1
+        elif kind == "alternate":
+            x = INT32 if n % 2 == 0 else -INT32 - 1
         elif kind == "silence":
             x = x if n < frames // 4 else 0
         out.append(x >> shift)
@@ -435,6 +438,7 @@ def layouts(bands):
         "low": spread(1.0e-4, 1.0e-4 * 1.3 ** max(1, n - 1)),
         "all": spread(1.0e-4, 0.49),
         "top": [0.49 - 2.0e-4 * (n - 1 - i) for i in range(n)],
+        "crowd": [0.49 - 1.0e-6 * (n - 1 - i) for i in range(n)],
     }
 
 
@@ -456,6 +460,11 @@ def scenarios():
                              (61, ramp, made[name]), (frames, 64, made["wide"])]
                     out.append((f"lr{order}_{bands}_{name}_{to}_{ramp}", bands, order, kind, shift,
                                 draw.randrange(1 << 32), calls))
+            # An input that fills Q4.27, at the Nyquist frequency, from the corners that hold it best: past the
+            # limits of the joints and, from 4 bands, of the states.
+            for to in ("low", "all"):
+                calls = [(200, 0, made["crowd"]), (37, 0, made[to]), (200, 0, made["crowd"]), (100, 64, made[to])]
+                out.append((f"lr{order}_{bands}_crowd_{to}_full", bands, order, "alternate", 0, 0, calls))
     return out
 
 
@@ -594,13 +603,21 @@ def exact_mode():
                     print(f"   LR{order:<3d} {bands:5d} {name:>7s}  {how:14s} {cells}", flush=True)
 
 
+def corners_mode():
+    for hertz in ([1000.0], [100.0, 8000.0], [100.0, 894.4271909999159, 8000.0],
+                  [100.0, 430.8869380063767, 1856.635533445111, 8000.0]):
+        n = len(hertz) + 1
+        for name, up in (("g", 1.0), ("up", 1.2599210498948732)):
+            print(f"set(_{name}_{n} {','.join(str(g_word(f * up / 48000.0)) for f in hertz)})")
+
+
 def reciprocal_mode():
     draw = random.Random(4)
     print("A ramp's a1 against the exact quotient, in Q1.30's last bit, random ramps of 1 to 16,384 frames between corners")
     print("   drawn log-evenly from 1e-4 to 0.49, 60 ramps an order, up to 1,500 frames of each")
     for order in ORDERS:
         ks = ks_of(order)
-        worst, most, frames, quotients = 0.0, 0.0, 0, 0
+        worst, most, frames, quotients, alone, bits = 0.0, 0.0, 0, 0, 0.0, 0
         for _ in range(60):
             a, b = (g_word(1.0e-4 * 4900.0 ** draw.random()) for _ in range(2))
             ramp = max(2, round(2.0 ** draw.uniform(0.0, 14.0)))
@@ -619,11 +636,15 @@ def reciprocal_mode():
                     error = ((1 << 114) // d - (a1 << 32)) / (1 << 32)
                     worst, most = max(worst, error), min(most, error)
                     frames += 1
-        print(f"   LR{order:<3d} {frames:7d} words, {quotients:6d} by the quotient: below the exact by {most:.3f} to {worst:.3f}")
+                    other = reciprocal(d)
+                    alone = max(alone, ((1 << 114) // d - (other << 32)) / (1 << 32))
+                    bits += other != a1
+        print(f"   LR{order:<3d} {frames:7d} words, {quotients:6d} by the quotient: below the exact by {most:.3f} to {worst:.3f};"
+              f" the quotient alone by up to {alone:.3f}, another word in {bits}")
 
 
 MODES = {"scenarios": print_scenarios, "run": run_scenarios, "words": words_mode, "exact": exact_mode,
-         "reciprocal": reciprocal_mode}
+         "reciprocal": reciprocal_mode, "corners": corners_mode}
 
 if __name__ == "__main__":
     if len(sys.argv) != 2 or sys.argv[1] not in MODES:

@@ -22,6 +22,10 @@
 #include "catenae/detail/svf_kernel.h"
 #include "catenae/shift.h"
 
+#ifndef SKETCH_PLAIN_NODES
+#define SKETCH_PLAIN_NODES 0
+#endif
+
 namespace sketch {
 
     namespace d = catenae::detail;
@@ -55,11 +59,16 @@ namespace sketch {
     CATENAE_ALWAYS_INLINE value less(value v0, word by, const d::svf_nodes<value>& v) noexcept {
         d::svf_sum sum{0, 0};
         sum.add(-by, v.v1);
+#if SKETCH_PLAIN_NODES
+        // The same bits while neither difference leaves the word, for its cost alone (cost.cpp).
+        return held(v0 - (High ? v.v2 : value{0}) + sum.rounded(26));
+#else
         sum.add_row_one(v0);
         if constexpr (High) {
             sum.add_row_one(-v.v2);
         }
         return sum.rounded(26, -k_joint, k_joint);
+#endif
     }
 
     /// The tree of `Bands` bands at `Order`: catenae's `crossover_kernel`, in fixed point.
@@ -164,7 +173,7 @@ namespace sketch {
             node<0, k_splits>(w, ic.data(), catenae::shift_left(static_cast<value>(x), k_below), out, stride);
         }
 
-        template <std::size_t Ch, int Form>
+        template <std::size_t Ch>
         static CATENAE_NOINLINE void rest(const words_type& words, std::array<memory_type, Ch>& ic, const sample* in,
                                           sample* out, std::size_t frames) noexcept {
             const words_type w = words;
@@ -277,7 +286,7 @@ namespace sketch {
             if (f < frames) {
                 st.remaining = 0;
                 st.ran       = words;
-                kernel::template rest<Ch, 1>(words, st.ic, in + f * Ch, out + f * Bands * Ch, frames - f);
+                kernel::template rest<Ch>(words, st.ic, in + f * Ch, out + f * Bands * Ch, frames - f);
             }
         }
     };

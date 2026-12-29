@@ -1433,7 +1433,8 @@ requirements are `requirements/crossover_design.sdoc`, `crossover.sdoc`, `band_s
 compile-fail cases (`crossover_*`, `band_sum_*`). `tools/tablegen/band_tables.cpp` writes the words and numbers a table design
 is made from, its first output `examples/three_bands_tables.h`; the ratchet's rows are
 `bench/icount/crossover_main.cpp`'s and `callmax_design_crossover`, and the probe set is `crossover`,
-with `link_gate.CrossoverImageHasNoSoftwareDouble`, their baselines and ceilings from its Bench run.
+with `link_gate.CrossoverImageHasNoSoftwareDouble`, their baselines and ceilings Bench run
+52453364036's.
 
 ## How to work here
 
